@@ -222,6 +222,35 @@ def stateConsts : List Lean.Name :=
   [``Solidity.State, ``Solidity.Storage, ``Solidity.Fml, ``Solidity.holds, ``Solidity.Fml.Valid,
    ``Solidity.SRef, ``Solidity.CloseS.Landed, ``Solidity.CloseS.LandedAll]
 
+/-- The operations through which `e` still reads the state `xs`: the head
+of each application that takes a state local, or a projection of one, as
+an argument (`Storage.len`, `HRef…`, `rdU` at an array slot). -/
+partial def readers (xs : Array FVarId) (e : Expr) (acc : Array Lean.Name) : Array Lean.Name :=
+  let isState (a : Expr) : Bool :=
+    let rec base (a : Expr) : Expr :=
+      match a.consumeMData with
+      | .proj _ _ s => base s
+      | .app f x => if f.getAppFn.isConst && f.getAppNumArgs ≤ 3 && x.isFVar then x else a
+      | a => a
+    let b := base a
+    b.isFVar && xs.contains b.fvarId!
+  let acc :=
+    match e.getAppFn with
+    | .const c _ =>
+      if e.getAppArgs.any isState && !acc.contains c then acc.push c else acc
+    | _ => acc
+  match e with
+  | .app f a => readers xs a (readers xs f acc)
+  | .lam _ d b _ | .forallE _ d b _ => readers xs b (readers xs d acc)
+  | .letE _ t v b _ => readers xs b (readers xs v (readers xs t acc))
+  | .mdata _ s | .proj _ _ s => readers xs s acc
+  | _ => acc
+
+/-- The readers, at most four, by their last component. -/
+def readersMsg (rs : Array Lean.Name) : String :=
+  let names := rs.toList.map (fun n => match n with | .str p s => s!"{p.components.getLast?.getD .anonymous}.{s}" | n => toString n)
+  ", ".intercalate (names.take 4)
+
 /-- What of the state the goal still mentions, `none` when it is plain. -/
 def residual : TacticM (Option MessageData) := withMainContext do
   let xs ← stateLocals
@@ -229,7 +258,10 @@ def residual : TacticM (Option MessageData) := withMainContext do
     (e.find? fun x => (x.isFVar && xs.contains x.fvarId!) ||
       (x.isConst && stateConsts.contains x.constName!)).isSome
   let t ← instantiateMVars (← getMainTarget)
-  if hit t then return some m!"the goal still reads the state:{indentExpr t}"
+  if hit t then
+    let consts := stateConsts.filter fun c => (t.find? (·.isConstOf c)).isSome
+    let rs := readers xs t #[]
+    return some m!"the goal still reads the state through {readersMsg rs}{if consts.isEmpty then "" else s!" ({consts})"}"
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     if xs.contains d.fvarId then return some m!"a state local is left: {d.userName}"
