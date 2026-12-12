@@ -37,7 +37,8 @@ otherwise `{"binding": …, "items": [{"assumption", "position": {"line", "chara
   names). A prefix that halts ends the trace.
 * **Position.** The statement node's `src` byte offset in `source`, as a UTF-16
   line and character. Nothing else supplies a position.
-* **Assumption.** `assume x == 3 && r == 4;`: the value parameters and locals in
+* **Assumption.** `assume 3 == x && 4 == r;`, value first as `normalize()` reads
+  it (shown as `x == 3, r == 4`; copied as written): the value parameters and locals in
   declaration order, then the value state variables no parameter shadows; `assume true;`
   when there are none. Reference locals and roots are not printed.
 
@@ -213,7 +214,7 @@ private def valueText : Semantics.CallValue → String
   | .uint n => toString n.1
   | .int n => toString n.1
 
-/-- `assume x == 3 && r == 4;` for the locals `declared` names, outermost
+/-- `assume 3 == x && 4 == r;` for the locals `declared` names, outermost
 first, then the value state variables no such name shadows. -/
 def assumption {C : Contract} {Γ : Ctx} (declared : List String) (names : List Var)
     (σ : State C Γ) : String :=
@@ -221,7 +222,7 @@ def assumption {C : Contract} {Γ : Ctx} (declared : List String) (names : List 
     fun (x, _) => declared.contains x
   let roots := C.vars.filterMap fun (r, T) =>
     if T.isPrimitive && !(locals.any (·.1 == r)) then (fmtRoot σ.storage r).map (r, ·) else none
-  let facts := (locals ++ roots).map fun (x, v) => s!"{x} == {v}"
+  let facts := (locals ++ roots).map fun (x, v) => s!"{v} == {x}"
   s!"assume {if facts.isEmpty then "true" else " && ".intercalate facts};"
 
 /-- One item per top-level statement of the body that the replay reaches. -/
