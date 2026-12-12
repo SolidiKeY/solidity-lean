@@ -25,6 +25,7 @@ Lowering.Sim.Match.AssociationV2.Provenance	330070
 Lowering.Sim.Match.AssociationV2.Recursive	30371
 Lowering.Sim.Match.AssociationV2.Recursive.CallerCoverage	9799
 Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance	17616
+Lowering.Sim.Match.UncheckedV2.ProducerPower.UnsignedWriteback	222726
 Lowering.Total.Contract	3274
 Lowering.Total.Coverage	86318
 Lowering.Total.Coverage.Checks	825
