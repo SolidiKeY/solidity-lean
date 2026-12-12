@@ -688,6 +688,336 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
     (notBuilt Γ).eval G F 1 = halt .timeout ∧
       Typed.inferN 2 Γ (.unaryPrefix .not (Decode.num 1)) = none ∧
       Typed.inferN 2 Γ (.unaryPrefix .bitNot (.lit (.bool true))) = none := ⟨rfl, rfl, rfl⟩
+private def negCtx (τ : STy) : Source.Ctx :=
+  { env := (Syn.unit .nil).env, scope := none, locals := [("x", τ)] }
+private def negLocal (τ : STy) : Typed (negCtx τ) (.ident "x") τ :=
+  ((Typed.inferN 2 (negCtx τ) (.ident "x")).get (by rfl)).2
+private def negI8 : IntTy := ⟨true, 8, by decide⟩
+private def negEntry : CallSpelling := ⟨"#neg", fun _ => some (.unaryPrefix .neg (.ident "x"))⟩
+private def negBuilt (τ : STy) (checked : Bool) (mode : Mode) : Expr (negCtx τ).env (negCtx τ).tys τ :=
+  Expr.unary .neg checked ⟨(negLocal τ).toR, mode⟩
+/-- The selected registered signed branch retains its chosen local and complete child mode. -/
+example (T : Decode.Tables) (checked : Bool) (mode : Mode) :
+    (Registered.infer T [negEntry] (negCtx (.int negI8)) "#neg" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (negBuilt (.int negI8) checked mode).mode⟩) =
+      some (⟨.int negI8, negBuilt (.int negI8) checked mode⟩ :
+        Σ τ, Expr (negCtx (.int negI8)).env (negCtx (.int negI8)).tys τ) := by
+  exact Registered.infer_neg_int (n := 2) (entry := negEntry) (da := negLocal (.int negI8))
+    rfl rfl rfl rfl rfl (fun _ => true) mode checked
+/-- Fixed negation's selected inference preserves the fixed operand type without conversion. -/
+example (T : Decode.Tables) (t : FixTy) (checked : Bool) (mode : Mode) :
+    (Registered.infer T [negEntry] (negCtx (.fixed t)) "#neg" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (negBuilt (.fixed t) checked mode).mode⟩) =
+      some (⟨.fixed t, negBuilt (.fixed t) checked mode⟩ :
+        Σ τ, Expr (negCtx (.fixed t)).env (negCtx (.fixed t)).tys τ) := by
+  exact Registered.infer_neg_fixed (n := 2) (entry := negEntry) (da := negLocal (.fixed t))
+    rfl rfl rfl rfl (fun _ => true) mode checked
+example (τ : STy) (checked : Bool) (mode : Mode) :
+    (negBuilt τ checked mode).at [0] = some ⟨τ, ⟨(negLocal τ).toR, mode⟩⟩ := Expr.unary_child _ _ _
+/-- Checked signed-minimum negation preserves the complete initial state and arithmetic panic. -/
+example (G : Glob (negCtx (.int negI8)).env) (F : Fr)
+    (state : Source.St (negCtx (.int negI8)).env) (mode : Mode) :
+    ((negBuilt (.int negI8) true mode).eval G F 2).run (.cons (intWrap negI8 (-128)) .nil, state) =
+      (.error (.revert (panicData .arithmetic)), (.cons (intWrap negI8 (-128)) .nil, state)) := rfl
+/-- Wrapping the same selected operation returns the signed minimum with unchanged state. -/
+example (G : Glob (negCtx (.int negI8)).env) (F : Fr)
+    (state : Source.St (negCtx (.int negI8)).env) (mode : Mode) :
+    ((negBuilt (.int negI8) false mode).eval G F 2).run (.cons (intWrap negI8 (-128)) .nil, state) =
+      (.ok (.val (intWrap negI8 (-128))), (.cons (intWrap negI8 (-128)) .nil, state)) := rfl
+/-- The actual registered procedure refuses unsigned negation. -/
+example (T : Decode.Tables) :
+    Registered.infer T [negEntry] (negCtx (.int IntTy.u8)) "#neg" [] 3 (fun _ => true) = none := rfl
+private def negConstantEntry : CallSpelling :=
+  ⟨"#negConstant", fun _ => some (.unaryPrefix .neg (Decode.num 1))⟩
+/-- Constant negation succeeds before child inference, unlike the procedural signed branch. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [negConstantEntry] Γ "#negConstant" [] 1 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational (Q.ofInt 1).neg, ⟨.const (Q.ofInt 1).neg, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧ Typed.inferN 0 Γ (Decode.num 1) = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_neg_const (n := 0) (entry := negConstantEntry)
+    rfl rfl rfl (fun _ => true) mode
+/-- The folded rational has no runtime operand, even at deeper queried paths. -/
+example {Γ} (q : Q) (mode : Mode) (i : Nat) (suffix : List Nat) :
+    (Expr.mk (E := E) (Γ := Γ) (.const q.neg) mode).at (i :: suffix) = none := rfl
+/-- One root tick returns the folded rational and preserves the full machine state. -/
+example {Γ} (q : Q) (mode : Mode) (G : Glob E) (F : Fr)
+    (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.const q.neg) mode).eval G F 1).run (locals, state) =
+      (.ok (.const q.neg), (locals, state)) := rfl
+/-- Zero fuel still times out before evaluating the folded constant. -/
+example {Γ} (q : Q) (mode : Mode) (G : Glob E) (F : Fr) :
+    (Expr.mk (Γ := Γ) (.const q.neg) mode).eval G F 0 = halt .timeout := rfl
+private def bitNotConstantEntry (a : Syn .expr) : CallSpelling :=
+  ⟨"#bitNotConstant", fun _ => some (.unaryPrefix .bitNot a)⟩
+/-- Integer constant complement folds before child inference and retains the chosen annotation. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [bitNotConstantEntry (Decode.num 6)] Γ "#bitNotConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational (Q.ofInt (-7)), ⟨.const (Q.ofInt (-7)), mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧ Typed.inferN 0 Γ (Decode.num 6) = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_bitNot_const (n := 0) (entry := bitNotConstantEntry (Decode.num 6))
+    rfl rfl rfl rfl (fun _ => true) mode
+/-- The rational result has no runtime operand and preserves the entire state under both pipelines. -/
+example {Γ} (mode : Mode) (G : Glob E) (F : Fr)
+    (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    (Expr.mk (E := E) (Γ := Γ) (.const (Q.ofInt (-7))) mode).at [0] = none ∧
+      ((Expr.mk (.const (Q.ofInt (-7))) mode).eval G F 1).run (locals, state) =
+        (.ok (.const (Q.ofInt (-7))), (locals, state)) := ⟨rfl, rfl⟩
+/-- A nonintegral constant is not admitted by either constant folding or the procedural bits guard. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    let half := Syn.mulDivMod .div (Decode.num 1) (Decode.num 2)
+    half.const.isSome = true ∧ (half.const.bind Q.int?) = none ∧
+      Registered.infer T [bitNotConstantEntry half] Γ "#bitNotConstant" [] 3
+        (fun _ => true) = none := ⟨rfl, rfl, rfl⟩
+private def divisionConstantEntry (divisor : Nat) : CallSpelling :=
+  ⟨"#divisionConstant", fun _ => some (.mulDivMod .div (Decode.num 1) (Decode.num divisor))⟩
+private def positiveHalf : Q := ⟨1, 2, by decide⟩
+/-- Registered rational division succeeds with only parent inference fuel and no child derivations. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [divisionConstantEntry 2] Γ "#divisionConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational positiveHalf, ⟨.const positiveHalf, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧ Typed.inferN 0 Γ (Decode.num 2) = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_div_const (n := 0) (entry := divisionConstantEntry 2)
+    (quotient := positiveHalf) rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- The nonintegral result remains a rational leaf and retains the entire machine state. -/
+example {Γ} (mode : Mode) (G : Glob E) (F : Fr)
+    (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    (Expr.mk (E := E) (Γ := Γ) (.const positiveHalf) mode).at [1] = none ∧
+      ((Expr.mk (.const positiveHalf) mode).eval G F 1).run (locals, state) =
+        (.ok (.const positiveHalf), (locals, state)) := ⟨rfl, rfl⟩
+/-- Zero division fails constant evaluation and actual registered inference; it is not rounded. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Syn.mulDivMod .div (Decode.num 1) (Decode.num 0)).const = none ∧
+      Registered.infer T [divisionConstantEntry 0] Γ "#divisionConstant" [] 3
+        (fun _ => true) = none := ⟨rfl, rfl⟩
+private def powerConstantEntry (base : Nat) (exponent : Syn .expr) : CallSpelling :=
+  ⟨"#powerConstant", fun _ => some (.exp (Decode.num base) exponent)⟩
+/-- Negative integral exponents are folded as rational reciprocals before child inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    let exponent := Syn.unaryPrefix .neg (Decode.num 1)
+    (Registered.infer T [powerConstantEntry 2 exponent] Γ "#powerConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational positiveHalf, ⟨.const positiveHalf, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧ Typed.inferN 0 Γ exponent = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_pow_const (n := 0)
+    (entry := powerConstantEntry 2 (.unaryPrefix .neg (Decode.num 1)))
+    rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- The selected power's rational leaf has no operand query and evaluates at one root tick. -/
+example {Γ} (mode : Mode) (G : Glob E) (F : Fr) :
+    (Expr.mk (E := E) (Γ := Γ) (.const positiveHalf) mode).at [0] = none ∧
+      (Expr.mk (Γ := Γ) (.const positiveHalf) mode).eval G F 1 = pure (.const positiveHalf) := ⟨rfl, rfl⟩
+/-- Zero with a negative exponent and a nonintegral exponent are refused by actual registered inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Registered.infer T [powerConstantEntry 0 (.unaryPrefix .neg (Decode.num 1))]
+      Γ "#powerConstant" [] 3 (fun _ => true) = none ∧
+      Registered.infer T [powerConstantEntry 2 (.mulDivMod .div (Decode.num 1) (Decode.num 2))]
+        Γ "#powerConstant" [] 3 (fun _ => true) = none := ⟨rfl, rfl⟩
+private def remainderConstantEntry (a b : Syn .expr) : CallSpelling :=
+  ⟨"#remainderConstant", fun _ => some (.mulDivMod .mod a b)⟩
+/-- Signed constant remainder truncates toward zero rather than taking a floor quotient. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [remainderConstantEntry (.unaryPrefix .neg (Decode.num 5)) (Decode.num 2)]
+      Γ "#remainderConstant" [] 1 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational (Q.ofInt (-1)), ⟨.const (Q.ofInt (-1)), mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_mod_const (n := 0)
+    (entry := remainderConstantEntry (.unaryPrefix .neg (Decode.num 5)) (Decode.num 2))
+    (remainder := Q.ofInt (-1)) rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- Fractional constant remainder is retained as a rational result before any child inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [remainderConstantEntry
+      (.mulDivMod .div (Decode.num 5) (Decode.num 2)) (Decode.num 1)]
+      Γ "#remainderConstant" [] 1 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational positiveHalf, ⟨.const positiveHalf, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_mod_const (n := 0)
+    (entry := remainderConstantEntry (.mulDivMod .div (Decode.num 5) (Decode.num 2)) (Decode.num 1))
+    (remainder := positiveHalf) rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- A zero divisor remains refused by the actual registered remainder procedure. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Registered.infer T [remainderConstantEntry (Decode.num 5) (Decode.num 0)]
+      Γ "#remainderConstant" [] 3 (fun _ => true) = none := rfl
+private def halfSource : Syn .expr := .mulDivMod .div (Decode.num 1) (Decode.num 2)
+private def sumConstantEntry (subtract : Bool) : CallSpelling :=
+  ⟨"#sumConstant", fun _ => some (.addSub (if subtract then .sub else .add) halfSource halfSource)⟩
+/-- Both rational sum branches reduce their intermediate denominators before registered inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (subtract : Bool) (mode : Mode) :
+    let result := Q.ofInt (if subtract then 0 else 1)
+    (Registered.infer T [sumConstantEntry subtract] Γ "#sumConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_addSub_const (n := 0) (entry := sumConstantEntry subtract)
+    subtract rfl rfl rfl rfl _ (fun _ => true) mode
+  cases subtract <;> rfl
+private def productConstantEntry : CallSpelling :=
+  ⟨"#productConstant", fun _ => some (.mulDivMod .mul halfSource (Decode.num 2))⟩
+/-- Rational multiplication constructs the reduced result without spending child inference fuel. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [productConstantEntry] Γ "#productConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational (Q.ofInt 1), ⟨.const (Q.ofInt 1), mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) ∧
+      Typed.inferN 0 Γ halfSource = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_mul_const (n := 0) (entry := productConstantEntry)
+    rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- The actual power-size estimate refuses a large exponent before constructing its result. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Q.ofInt 65536).pow 257 = none ∧
+      (Syn.exp (Decode.num 65536) (Decode.num 257)).const = none ∧
+      Registered.infer T [powerConstantEntry 65536 (Decode.num 257)] Γ "#powerConstant" [] 3
+        (fun _ => true) = none := by
+  constructor
+  · decide +kernel
+  constructor
+  · decide +kernel
+  · have hc : (Syn.exp (Decode.num 65536) (Decode.num 257)).const = none := by decide +kernel
+    have hn : Typed.inferN 3 Γ (.exp (Decode.num 65536) (Decode.num 257)) = none := by
+      rw [ArithmeticInference.inferN_bin rfl, ArithmeticInference.tryConst_none hc]
+      rfl
+    have hi : (Registered.infer T [powerConstantEntry 65536 (Decode.num 257)] Γ
+        "#powerConstant" [] 3 (fun _ => true)).isSome = false := by
+      rw [Registered.infer_isSome]
+      change (Typed.inferN 3 Γ (.exp (Decode.num 65536) (Decode.num 257))).isSome = false
+      rw [hn]; rfl
+    cases he : Registered.infer T [powerConstantEntry 65536 (Decode.num 257)] Γ
+      "#powerConstant" [] 3 (fun _ => true) <;> simp_all
+/-- The same exponent is admitted for zero by the actual kernel shortcut, not a blanket bound. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Q.ofInt 0).pow 257 = some (Q.ofInt 0) ∧
+      (Registered.infer T [powerConstantEntry 0 (Decode.num 257)] Γ "#powerConstant" [] 1
+        (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+        some (⟨.rational (Q.ofInt 0), ⟨.const (Q.ofInt 0), mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  have power : (Q.ofInt 0).pow 257 = some (Q.ofInt 0) := by decide +kernel
+  refine ⟨power, ?_⟩
+  exact Registered.infer_pow_const (n := 0) (entry := powerConstantEntry 0 (Decode.num 257))
+    rfl rfl rfl rfl rfl power (fun _ => true) mode
+private def parenEntry : CallSpelling :=
+  ⟨"#paren", fun _ => some (.tuple (.some (.ident "x")) .nil)⟩
+/-- Registered parentheses preserve the complete selected child's mode, including every suffix. -/
+example (T : Decode.Tables) (τ : STy) (mode : Mode) :
+    (Registered.infer T [parenEntry] (negCtx τ) "#paren" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨τ, ⟨(negLocal τ).toR, mode⟩⟩ : Σ σ, Expr (negCtx τ).env (negCtx τ).tys σ) := by
+  exact Registered.infer_paren (n := 2) (entry := parenEntry) (child := negLocal τ)
+    rfl rfl rfl rfl (fun _ => true) mode
+private def parenChosen (T : Decode.Tables) (mode : Mode) :=
+  ((Registered.infer T [parenEntry] (negCtx (.int IntTy.u8)) "#paren" [] 3
+    (fun _ => true)).get (by rfl)).2.val.annotate mode
+/-- The actual chosen parent is the local leaf, with no synthetic expression slot for parentheses. -/
+example (T : Decode.Tables) (mode : Mode) (i : Nat) (suffix : List Nat) :
+    parenChosen T mode = (⟨(negLocal (.int IntTy.u8)).toR, mode⟩ :
+      Expr (negCtx (.int IntTy.u8)).env (negCtx (.int IntTy.u8)).tys (.int IntTy.u8)) ∧
+      (parenChosen T mode).at (i :: suffix) = none := ⟨rfl, rfl⟩
+/-- Erased parentheses add no runtime tick and preserve the complete local-read state. -/
+example (T : Decode.Tables) (mode : Mode) (G : Glob (negCtx (.int IntTy.u8)).env) (F : Fr)
+    (state : Source.St (negCtx (.int IntTy.u8)).env) :
+    ((parenChosen T mode).eval G F 1).run (.cons (intWrap IntTy.u8 7) .nil, state) =
+      (.ok (.val (intWrap IntTy.u8 7)), (.cons (intWrap IntTy.u8 7) .nil, state)) := rfl
+private def parenLiteral (hex : Bool) : Syn .expr :=
+  if hex then .lit (.num (.hex [10, 11] false)) else Decode.num 1
+private def parenLiteralEntry (hex : Bool) : CallSpelling :=
+  ⟨"#parenLiteral", fun _ => some (.tuple (.some (parenLiteral hex)) .nil)⟩
+private def parenLiteralChild (Γ : Source.Ctx) (hex : Bool) :=
+  (Typed.inferN 1 Γ (parenLiteral hex)).get (by cases hex <;> rfl)
+/-- Both constant-first and hexadecimal-guard branches preserve the actual selected child and full mode. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (hex : Bool) (mode : Mode) :
+    let child := parenLiteralChild Γ hex
+    (Registered.infer T [parenLiteralEntry hex] Γ "#parenLiteral" [] 2 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨child.1, ⟨child.2.toR, mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_paren_selected (n := 1) (entry := parenLiteralEntry hex)
+    (child := (parenLiteralChild Γ hex).2) rfl rfl _ (fun _ => true) mode
+  cases hex <;> rfl
+/-- A present constant does not bypass the hexadecimal guard or its child inference fuel. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (parenLiteral true).const.isSome = true ∧
+      Registered.infer T [parenLiteralEntry true] Γ "#parenLiteral" [] 1 (fun _ => true) = none ∧
+      ((Registered.infer T [parenLiteralEntry true] Γ "#parenLiteral" [] 2 (fun _ => true)).map
+        fun ⟨τ, _⟩ => τ) = some (.hexConst (Q.ofInt 171) 1) ∧
+      ((Registered.infer T [parenLiteralEntry false] Γ "#parenLiteral" [] 1 (fun _ => true)).map
+        fun ⟨τ, _⟩ => τ) = some (.rational (Q.ofInt 1)) := ⟨rfl, rfl, rfl, rfl⟩
+private def tupleTailSource : Syn (.list (.opt .expr)) := .cons (.some (.lit (.bool false))) .nil
+private def tupleTail (Γ : Source.Ctx) :=
+  ((Source.TypedSlots.inferN 2 Γ tupleTailSource).get (by rfl)).2
+private def tupleEntry : CallSpelling :=
+  ⟨"#tuple", fun _ => some (.tuple (.some (.lit (.bool true))) tupleTailSource)⟩
+private def tupleBuilt (Γ : Source.Ctx) (headMode tailMode : Mode) :=
+  Expr.tuple false (Args.cons
+    ((Expr.mk (Γ := Γ.tys) (.bool true) headMode).convert true Source.mobile_conv)
+    ⟨(tupleTail Γ).toR, tailMode⟩)
+/-- Registered tuple inference constructs actual mobile conversions and retains independent component modes. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (headMode tailMode : Mode) :
+    (Registered.infer T [tupleEntry] Γ "#tuple" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (tupleBuilt Γ headMode tailMode).mode⟩) =
+      some (⟨_, tupleBuilt Γ headMode tailMode⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_tuple (n := 2) (entry := tupleEntry)
+    (head := Typed.bool true) (tail := tupleTail Γ) rfl rfl rfl rfl
+    (fun _ => true) headMode tailMode true false
+/-- The first original value is below the actual mobile conversion and argument helper. -/
+example (Γ : Source.Ctx) (headMode tailMode : Mode) :
+    (tupleBuilt Γ headMode tailMode).at [0, 0, 0] = some ⟨.bool, ⟨.bool true, headMode⟩⟩ := rfl
+/-- The complete tuple action returns both components under either pipeline. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (tupleBuilt Γ (fun _ => true) (fun _ => true)).eval G F 5 =
+      pure (.tuple (.cons (.val (.bool true)) (.cons (.val (.bool false)) .nil))) := rfl
+private def twoSlots (Γ : Source.Ctx) : Source.TypedSlots Γ
+    (.cons (.some (.lit (.bool true))) tupleTailSource) [.bool, .bool] :=
+  .cons (.bool true) (tupleTail Γ)
+/-- Recursively installed modes preserve the second original expression through the list and conversion. -/
+example (Γ : Source.Ctx) (ambient : Bool) (modes : Nat → Mode) :
+    (annotateSlots (twoSlots Γ) ambient modes).term = (twoSlots Γ).toR ∧
+      (annotateSlots (twoSlots Γ) ambient modes).at [1, 0, 0] =
+        some ⟨.bool, ⟨.bool false, modes 1⟩⟩ := by
+  refine ⟨annotateSlots_term _ _ _, ?_⟩
+  change (annotateSlots (.cons (.bool true) (tupleTail Γ)) ambient modes).at (1 :: [0, 0]) = _
+  rw [annotateSlots_tail]
+  exact annotateSlots_head (.bool false) .nil ambient (fun i => modes (i + 1))
+/-- Tuple assembly exposes both original component modes below their actual conversions. -/
+example (Γ : Source.Ctx) (modes : Nat → Mode) :
+    (Expr.tuple false (annotateSlots (twoSlots Γ) true modes)).at [0, 0, 0] =
+      some ⟨.bool, ⟨.bool true, modes 0⟩⟩ ∧
+    (Expr.tuple false (annotateSlots (twoSlots Γ) true modes)).at [0, 1, 0, 0] =
+      some ⟨.bool, ⟨.bool false, modes 1⟩⟩ := by
+  constructor
+  · exact annotateSlots_head (.bool true) (tupleTail Γ) true modes
+  · change (annotateSlots (.cons (.bool true) (tupleTail Γ)) true modes).at (1 :: [0, 0]) = _
+    rw [annotateSlots_tail]
+    exact annotateSlots_head (.bool false) .nil true (fun i => modes (i + 1))
+/-- The selected registered tuple uses the recursive component-mode constructor directly. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (modes : Nat → Mode) (ambient checked : Bool) :
+    let built := Expr.tuple checked (annotateSlots (twoSlots Γ) ambient modes)
+    (Registered.infer T [tupleEntry] Γ "#tuple" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨_, built⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_tuple_components (n := 2) (entry := tupleEntry)
+    (head := Typed.bool true) (tail := tupleTail Γ) rfl rfl rfl rfl
+    (fun _ => true) modes ambient checked
+/-- Independent component modes survive evaluation through the converted helper list. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) (modes : Nat → Mode) (ambient checked : Bool) :
+    (Expr.tuple checked (annotateSlots (twoSlots Γ) ambient modes)).eval G F 5 =
+      pure (.tuple (.cons (.val (.bool true)) (.cons (.val (.bool false)) .nil))) := rfl
+/-- Descendant queries retain the first component's entire mode, including missing paths. -/
+example {Γ : Source.Ctx} {a s τ τs} (first : Typed Γ a τ)
+    (rest : Source.TypedSlots Γ s τs) (modes : Nat → Mode) (ambient checked : Bool) (path : List Nat) :
+    (Expr.tuple checked (annotateSlots (.cons first rest) ambient modes)).at (0 :: 0 :: 0 :: path) =
+      (Expr.mk first.toR (modes 0)).at path :=
+  annotateSlots_head_at first rest ambient modes path
+/-- The second component retains descendants after crossing the actual tail helper. -/
+example {Γ : Source.Ctx} {a b s τ σ τs} (first : Typed Γ a τ) (second : Typed Γ b σ)
+    (rest : Source.TypedSlots Γ s τs) (modes : Nat → Mode) (ambient checked : Bool) (path : List Nat) :
+    (Expr.tuple checked (annotateSlots (.cons first (.cons second rest)) ambient modes)).at
+        (0 :: 1 :: 0 :: 0 :: path) = (Expr.mk second.toR (modes 1)).at path := by
+  change (annotateSlots (.cons first (.cons second rest)) ambient modes).at (1 :: 0 :: 0 :: path) = _
+  rw [annotateSlots_tail]
+  exact annotateSlots_head_at second rest ambient (fun i => modes (i + 1)) path
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
