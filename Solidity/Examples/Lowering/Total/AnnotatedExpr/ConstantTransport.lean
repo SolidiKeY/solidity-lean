@@ -1071,6 +1071,16 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
     (tupleFailureBuilt Γ false).eval G F 10 = Source.EM.lift (Source.panic .divZero) := by
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
+/-- Argument occurrence composition preserves arbitrary suffix modes and absent descendants. -/
+example {E : Source.Env} {Γ : Source.RCtx} {τs σ} (args : Decode.AnnotatedExpr.Args E Γ τs) (child : Expr E Γ σ)
+    (stem suffix : List Nat) (found : args.at stem = some ⟨σ, child⟩) :
+    args.at (stem ++ suffix) = child.at suffix := Args.at_after found suffix
+/-- The selected original slot component can be followed through any of its descendants. -/
+example {Γ : Source.Ctx} {a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → Mode) (suffix : List Nat) :
+    (annotateSlots (.cons first rest) ambient modes).at ([0, 0] ++ suffix) =
+      (Expr.mk first.toR (modes 0)).at suffix :=
+  Args.at_after (annotateSlots_head first rest ambient modes) suffix
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
