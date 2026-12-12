@@ -694,6 +694,38 @@ private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl :
     · rename_i s' h; cases Option.some.inj (h.symm.trans hs); split
       · rename_i h; cases hi.symm.trans h
       · rename_i out h; cases Option.some.inj (h.symm.trans hi); rfl
+/-- Actual nonempty tuple inference retains the head mobile conversion and converted slot-tail modes. -/
+theorem Registered.infer_tuple {T R Γ f raw entry a b bs τ σ σs n}
+    {head : Typed Γ a τ} {tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.tuple (.some a) (.cons b bs)))
+    (first : Typed.inferN n Γ a = some ⟨τ, head⟩)
+    (rest : Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩)
+    (rawMode headMode tailMode : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let converted := (AnnotatedExpr.Expr.mk head.toR headMode).convert ambient Source.mobile_conv
+    let args := AnnotatedExpr.Args.cons converted ⟨tail.toR, tailMode⟩
+    let built := AnnotatedExpr.Expr.tuple checked args
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨_, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  exact infer_project selected spelled (SuccessfulExpr.inferN_tuple first rest) rawMode _
+/-- Actual tuple inference consumes recursively installed component modes beneath all mobile conversions. -/
+theorem Registered.infer_tuple_components {T R Γ f raw entry a b bs τ σ σs n}
+    {head : Typed Γ a τ} {tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.tuple (.some a) (.cons b bs)))
+    (first : Typed.inferN n Γ a = some ⟨τ, head⟩)
+    (rest : Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩)
+    (rawMode : AnnotatedExpr.Mode) (modes : Nat → AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let built := AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨_, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  have h := infer_project (T := T) selected spelled (SuccessfulExpr.inferN_tuple first rest) rawMode
+    (AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)).mode
+  simpa only [AnnotatedExpr.Expr.tuple, annotateSlots_term] using h
 /-- An actual first-match local lookup constructs both registered derivations across a
 nonshadowing context extension. Opaque raw arguments remain independent of the Source name. -/
 theorem Registered.infer_local_push {T R Γ f raw entry x fresh τ σ i n}
@@ -1049,6 +1081,59 @@ theorem Registered.infer_neg_fixed {T R Γ f args entry a t n} {da : Typed Γ a 
     dsimp only [Option.orElse]
     rw [child]; rfl
   exact infer_project selected spelled inferred rawMode _
+/-- Nonconstant parentheses consume inference fuel but erase to the same resolved child and full mode. -/
+theorem Registered.infer_paren {T R Γ f args entry a τ n} {child : Typed Γ a τ}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.tuple (.some a) .nil))
+    (nonconstant : a.const = none) (inferred : Typed.inferN n Γ a = some ⟨τ, child⟩)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨τ, ⟨child.toR, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have constant : (Syn.tuple (.some a) .nil).const = none := nonconstant
+  have parent : Typed.inferN (n + 1) Γ (.tuple (.some a) .nil) = some ⟨τ, .paren child⟩ := by
+    rw [Typed.inferN, ArithmeticInference.tryConst_none constant]
+    dsimp only [Option.orElse]
+    rw [inferred]; rfl
+  exact infer_project selected spelled parent rawMode mode
+/-- Actual selected child inference transports through parentheses, including constant-first and literal guards. -/
+theorem Registered.infer_paren_selected {T R Γ f args entry a τ n} {child : Typed Γ a τ}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.tuple (.some a) .nil))
+    (inferred : Typed.inferN n Γ a = some ⟨τ, child⟩)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨τ, ⟨child.toR, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  cases n with
+  | zero => cases inferred
+  | succ k =>
+    cases hc : a.const with
+    | none => exact Registered.infer_paren selected spelled hc inferred rawMode mode
+    | some q =>
+      have fallback (hp : Source.tryConst Γ (.tuple (.some a) .nil) = none) :
+          Typed.inferN (k + 2) Γ (.tuple (.some a) .nil) = some ⟨τ, .paren child⟩ := by
+        rw [Typed.inferN, hp]
+        dsimp only [Option.orElse]
+        rw [inferred]; rfl
+      cases ha : a.isAddressLit with
+      | true =>
+        have hp : (.tuple (.some a) .nil : Syn .expr).isAddressLit = true := ha
+        have hq : (.tuple (.some a) .nil : Syn .expr).const = some q := hc
+        exact infer_project selected spelled (fallback (by unfold Source.tryConst; split <;> simp_all)) rawMode mode
+      | false =>
+        cases hx : a.hexLen? with
+        | some size =>
+          have hp : (.tuple (.some a) .nil : Syn .expr).isAddressLit = false := ha
+          have hq : (.tuple (.some a) .nil : Syn .expr).const = some q := hc
+          have hh : (.tuple (.some a) .nil : Syn .expr).hexLen? = some size := hx
+          exact infer_project selected spelled (fallback (by unfold Source.tryConst; split <;> simp_all)) rawMode mode
+        | none =>
+          have actual := ArithmeticInference.inferN_const (Γ := Γ) (n := k) hc ha hx
+          rw [actual] at inferred
+          cases inferred
+          exact infer_project selected spelled
+            (ArithmeticInference.inferN_const (s := .tuple (.some a) .nil) (n := k + 1) hc ha hx) rawMode mode
 /-- Constant collapse is a separate actual branch; it never requires child inference. -/
 theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :
