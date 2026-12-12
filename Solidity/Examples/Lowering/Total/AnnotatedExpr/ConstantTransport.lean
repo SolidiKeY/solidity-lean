@@ -1150,6 +1150,19 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
         built.eval G F fuel plan known = Source.evalE G F fuel (.tuple slots.toR) plan known :=
   Registered.infer_tuple_inherit (n := 5) (entry := tupleFailureEntry)
     (head := tupleSubHead Γ) (tail := tupleFailureTail Γ) rfl rfl rfl rfl (fun _ => true) G F
+/-- Real head and nil-tail inference install an independently supplied complete component mode. -/
+example (Γ : Source.Ctx) (ambient : Bool) (modes : Nat → Mode) :
+    (Source.TypedSlots.inferN 2 Γ (.cons (.some (.lit (.bool true))) .nil)).map
+      (fun ⟨types, slots⟩ => ⟨types, annotateSlots slots ambient modes⟩) =
+        some (⟨[.bool], annotateSlots (.cons (Typed.bool true) .nil) ambient modes⟩ :
+          Σ types, Decode.AnnotatedExpr.Args Γ.env Γ.tys (types.map STy.mobile)) :=
+  annotateSlots_infer_cons (n := 1) rfl rfl ambient modes
+/-- Helper fuel and omitted-slot refusals are retained by the actual slot inference procedure. -/
+example (Γ : Source.Ctx) (n : Nat) :
+    Source.TypedSlots.inferN 0 Γ (.nil) = none ∧
+      Source.TypedSlots.inferN 1 Γ (.cons (.some (.lit (.bool true))) .nil) = none ∧
+      Source.TypedSlots.inferN n Γ (.cons .none .nil) = none := by
+  cases n <;> exact ⟨rfl, rfl, rfl⟩
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

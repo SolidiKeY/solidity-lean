@@ -1202,6 +1202,20 @@ theorem annotateSlots_tail {Γ a s τ τs} (first : Typed Γ a τ) (rest : Sourc
     (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) (path : List Nat) :
     (annotateSlots (.cons first rest) ambient modes).at (1 :: path) =
       (annotateSlots rest ambient (fun i => modes (i + 1))).at path := rfl
+/-- Actual predecessor computations assemble a nonempty slot list before installing component modes. -/
+theorem annotateSlots_infer_cons {Γ a s τ τs n} {head : Typed Γ a τ}
+    {tail : Source.TypedSlots Γ s τs}
+    (first : Typed.inferN n Γ a = some ⟨τ, head⟩)
+    (rest : Source.TypedSlots.inferN n Γ s = some ⟨τs, tail⟩)
+    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) :
+    (Source.TypedSlots.inferN (n + 1) Γ (.cons (.some a) s)).map
+      (fun ⟨types, slots⟩ => ⟨types, annotateSlots slots ambient modes⟩) =
+        some (⟨τ :: τs, annotateSlots (.cons head tail) ambient modes⟩ :
+          Σ types, AnnotatedExpr.Args Γ.env Γ.tys (types.map STy.mobile)) := by
+  unfold Source.TypedSlots.inferN
+  dsimp only
+  rw [first, rest]
+  rfl
 /-- Uniform component and conversion modes recover complete Source argument evaluation in either order. -/
 theorem annotateSlots_eval_inherit {Γ s τs} (slots : Source.TypedSlots Γ s τs)
     (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
