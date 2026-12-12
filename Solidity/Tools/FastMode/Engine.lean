@@ -106,24 +106,26 @@ private def arithmeticLeaf {C : Contract} {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fm
     if prepared.modalFree && Tools.directArithmetic prepared then some [] else result
 
 
-/-- The names of an update's target context, from the names `ns` of its source. -/
-private def updNames {C : Contract} {Γ : Ctx} : {Δ : Ctx} → Upd C Γ Δ → List Var → List Var
-  | _, .nil, ns => ns
-  | _, .snoc U _, ns => updNames U ns
-  | _, .decl U x _, ns => x :: updNames U ns
-  | _, .pop U h, ns => (updNames U ns).drop h.depth
-  | _, .drop U h, ns => h.names (updNames U ns)
+/-- The first statement the frames `κ` still run, as Solidity. -/
+private def framesStatement {C : Contract} (ns : List Var) : {Γ Γ₀ : Ctx} → Frames C Γ Γ₀ → Option String
+  | _, _, .nil => none
+  | _, _, .seq ω κ => (Prog.toStrs 0 ns ω).head?.orElse fun _ => framesStatement (ω.outNames ns) κ
+  | _, _, .pop _ h κ => framesStatement (ns.drop h.depth) κ
+  | _, _, .drop h κ => framesStatement (h.names ns) κ
 
-/-- The first statement of the first program a leaf still runs, as Solidity:
-where the walk stopped. `none` when the leaf is past every program. -/
-private def stopStatement {C : Contract} : {Γ : Ctx} → List Var → Fml C Γ → Option String
-  | _, ns, .modal _ P _ _ => (Prog.toStrs 0 ns P).head?
-  | _, ns, .upd _ U φ => stopStatement (updNames U ns) φ
+/-- Where the walk stopped: `none` when the leaf is past every program;
+`some s` at the first program it still runs, `s` its first statement as
+Solidity (from the program, then its frames), `none` when neither prints one. -/
+private def stopStatement {C : Contract} : {Γ : Ctx} → List Var → Fml C Γ → Option (Option String)
+  | _, ns, .modal _ P κ _ =>
+    some ((Prog.toStrs 0 ns P).head?.orElse fun _ => framesStatement (P.outNames ns) κ)
+  | _, ns, .upd _ U φ => stopStatement (U.names ns) φ
   | _, ns, .all x _ φ => stopStatement (x :: ns) φ
   | _, ns, .bind _ x _ φ => stopStatement (x :: ns) φ
   | _, ns, .allocAll x _ φ => stopStatement (x :: ns) φ
   | _, ns, .not φ => stopStatement ns φ
   | _, ns, .havoc φ => stopStatement ns φ
+  | _, ns, .grow φ => stopStatement ns φ
   | _, ns, .anon _ φ => stopStatement ns φ
   | _, ns, .and φ ψ => (stopStatement ns φ).orElse fun _ => stopStatement ns ψ
   | _, ns, .imp φ ψ => (stopStatement ns φ).orElse fun _ => stopStatement ns ψ
@@ -140,7 +142,8 @@ private def openBranch {C : Contract} (index : Nat) (leaf : Seq.SLeaf C) : Json 
   let names := (formula.keyNames 0).map fun (k, x) =>
     Json.mkObj [("key", toJson k), ("name", toJson (toString x))]
   let stop := match stopStatement [] formula with
-    | some statement => Json.mkObj [("kind", toJson "program"), ("statement", toJson statement)]
+    | some (some statement) => Json.mkObj [("kind", toJson "program"), ("statement", toJson statement)]
+    | some none => Json.mkObj [("kind", toJson "program")]
     | none => Json.mkObj [("kind", toJson "exit")]
   Json.mkObj [("id", toJson s!"open/{index + 1}"), ("sequent", toJson text),
     ("names", toJson names.toArray), ("stop", stop)]

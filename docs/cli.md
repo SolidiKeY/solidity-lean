@@ -51,7 +51,8 @@ Import omissions and compiler failures prevent verification success.
 
 ### Failure reports
 
-Every `verify` row that is not `proved` carries `report`, one compact
+Every `verify` row that is not `proved` carries `report` (with `--compare`,
+the rows of both modes do), one compact
 source-level account of where verification stopped
 (`scripts/verify-report.mjs`); text mode prints it under the row in place of
 the internal sequents, which stay in `--json` as `openBranches`:
@@ -71,7 +72,8 @@ the whole report are bounded; a cut ends in `…[truncated]`. Fast-mode branches
 carry diagnostic `names` (the walk's binder-name table, `Fml.keyNames`: `key`
 is the `k` of `pos(k)`; `sol_prove` goals list their locals with an `internal`
 flag) and, from the compiled walk, `stop` (`{kind: "program", statement}`, the
-first statement it had not run, or `{kind: "exit"}`). The report names `pos(k)`
+first statement it had not run, from the program and then its frames;
+`{kind: "program"}` when none prints; or `{kind: "exit"}` past every program). The report names `pos(k)`
 from that table when the name is unique and declared in the source, and
 otherwise only when the leading binders line up with the parameters by position
 and type. The line is the source line matching the walk's stop statement
@@ -80,8 +82,9 @@ from the class and the residual program (`lineFrom: "source"`). Statements
 carry no source positions, so even a walk line is a textual match. A row
 without a readable source or range has `line: null`. The class comes from the row's status, reason and counterexample,
 the open branch and the function's source text: it is a heuristic hint, not a
-verdict. The goal `failureReportsReadable` checks the committed fixture
-reports (line inside the function, names declared in the fixture source or
+verdict. The goal `failureReportsReadable` checks a committed snapshot of the
+fixture reports, which `scripts/verify.test.mjs` compares with the builder's
+output (no gate runs that test by default) (line inside the function, names declared in the fixture source or
 `old(...)`, a listed class); it does not cover other sources.
 
 `--timeout 30s` bounds **each subprocess**: the initial build, compiler, and

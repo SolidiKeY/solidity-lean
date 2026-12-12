@@ -2,10 +2,11 @@ import Solidity.Tools.Goal
 
 /-! The plan goal `failureReportsReadable` (`ag3-failure-reports`), one module per goal.
 
-The rows are the committed `verify` fixture rows of `scripts/verify.test.mjs`
-with the report `scripts/verify-report.mjs` gives each of them; that test
-regenerates this table and fails when it differs, so the fact below is about
-what the report builder actually prints, not about a hand-written copy. -/
+The rows are a committed snapshot: the `verify` fixture rows of
+`scripts/verify.test.mjs` with the report `scripts/verify-report.mjs` gave each
+of them. That test compares this table with what the builder prints and fails
+when they differ, but no gate runs it by default, so the fact below is about the
+snapshot; it holds of the builder only as far as that test is run. -/
 
 namespace Solidity.Goals.FailureReports
 

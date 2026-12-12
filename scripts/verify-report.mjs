@@ -1,12 +1,16 @@
-/** Source-level failure reports for `verify` rows that are not proved.
+/** Source-level failure reports for `verify` rows that are not proved
+ * (docs/cli.md, "Failure reports").
  *
  * A report is presentation only: it never changes a row's status, and it is
  * built from what the row already carries (status, reason, counterexample,
- * openBranches, range) plus the source text. The Lean side does not emit
- * statement positions or the binder-to-name table yet, so the stop line is
- * located in the function's source text and a symbolic position `pos(k)` is
- * named only when it is one of the leading parameter binders; any other
- * internal name is listed in `unnamed`, never presented as a source name. */
+ * openBranches with their `names` and `stop`, range) plus the source text.
+ * `pos(k)` is named from the walk's binder-name table when that name is unique
+ * and declared in the source, else from the leading parameter binders when
+ * they line up by position and type; any other internal name is listed in
+ * `unnamed`, never presented as a source name. Statements carry no source
+ * positions, so the stop line is the source line matching the walk's stop
+ * statement (`lineFrom: 'walk'`), else one found in the function's source text
+ * (`lineFrom: 'source'`). */
 
 export const STUCK_CLASSES=['needs-invariant','nonlinear','search-budget','callback','unsupported-feature','likely-false'];
 export const LIMITS={field:240,name:64,items:8,state:12,report:2048};

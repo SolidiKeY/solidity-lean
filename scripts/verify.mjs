@@ -42,6 +42,7 @@ export function main(args) {
     }
     if(parsed.compare) {
       const result=differential(parsed.paths,parsed.options);
+      for(const side of [result.fast,result.certified]) if(Array.isArray(side?.results)) side.results=withReports(side.results);
       if(parsed.options.json) console.log(JSON.stringify(result,null,2));
       else {console.log(result.status==='bug'?'BUG: verification modes disagree or the comparison failed.':`Modes agree on ${result.obligations} obligations.`);for(const bug of result.bugs) console.error(bug);}
       return result.status==='bug'?2:Math.max(reportExitCode('verify',result.fast),reportExitCode('verify',result.certified));
