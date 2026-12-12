@@ -868,6 +868,37 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
   refine ⟨?_, rfl⟩
   exact Registered.infer_mul_const (n := 0) (entry := productConstantEntry)
     rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- The actual power-size estimate refuses a large exponent before constructing its result. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Q.ofInt 65536).pow 257 = none ∧
+      (Syn.exp (Decode.num 65536) (Decode.num 257)).const = none ∧
+      Registered.infer T [powerConstantEntry 65536 (Decode.num 257)] Γ "#powerConstant" [] 3
+        (fun _ => true) = none := by
+  constructor
+  · decide +kernel
+  constructor
+  · decide +kernel
+  · have hc : (Syn.exp (Decode.num 65536) (Decode.num 257)).const = none := by decide +kernel
+    have hn : Typed.inferN 3 Γ (.exp (Decode.num 65536) (Decode.num 257)) = none := by
+      rw [ArithmeticInference.inferN_bin rfl, ArithmeticInference.tryConst_none hc]
+      rfl
+    have hi : (Registered.infer T [powerConstantEntry 65536 (Decode.num 257)] Γ
+        "#powerConstant" [] 3 (fun _ => true)).isSome = false := by
+      rw [Registered.infer_isSome]
+      change (Typed.inferN 3 Γ (.exp (Decode.num 65536) (Decode.num 257))).isSome = false
+      rw [hn]; rfl
+    cases he : Registered.infer T [powerConstantEntry 65536 (Decode.num 257)] Γ
+      "#powerConstant" [] 3 (fun _ => true) <;> simp_all
+/-- The same exponent is admitted for zero by the actual kernel shortcut, not a blanket bound. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Q.ofInt 0).pow 257 = some (Q.ofInt 0) ∧
+      (Registered.infer T [powerConstantEntry 0 (Decode.num 257)] Γ "#powerConstant" [] 1
+        (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+        some (⟨.rational (Q.ofInt 0), ⟨.const (Q.ofInt 0), mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  have power : (Q.ofInt 0).pow 257 = some (Q.ofInt 0) := by decide +kernel
+  refine ⟨power, ?_⟩
+  exact Registered.infer_pow_const (n := 0) (entry := powerConstantEntry 0 (Decode.num 257))
+    rfl rfl rfl rfl rfl power (fun _ => true) mode
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
