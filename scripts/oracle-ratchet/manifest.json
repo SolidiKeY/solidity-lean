@@ -1095,7 +1095,7 @@
     {
       "id": "fuzz:arithmetic:1212:146:4ad2081cccc6",
       "pin": "known-mismatch",
-      "finding": "arithmetic:1212:146:4ad2081cccc6",
+      "finding": "arithmetic-3fab9cb6d2fcdf33883c97a8.json",
       "outcome": "a8cf131d3e650a05"
     },
     {
@@ -3305,26 +3305,26 @@
     {
       "id": "upstream:test/libsolidity/semanticTests/array/array_2d_assignment.sol",
       "pin": "known-mismatch",
-      "finding": "test/libsolidity/semanticTests/array/array_2d_assignment.sol",
-      "outcome": "08f0ed1c34a28d81"
+      "finding": "upstream:test/libsolidity/semanticTests/array/array_2d_assignment.sol",
+      "outcome": "28d1aecc13d7d01f"
     },
     {
       "id": "upstream:test/libsolidity/semanticTests/array/array_2d_new.sol",
       "pin": "known-mismatch",
-      "finding": "test/libsolidity/semanticTests/array/array_2d_new.sol",
-      "outcome": "08f0ed1c34a28d81"
+      "finding": "upstream:test/libsolidity/semanticTests/array/array_2d_new.sol",
+      "outcome": "28d1aecc13d7d01f"
     },
     {
       "id": "upstream:test/libsolidity/semanticTests/array/array_3d_assignment.sol",
       "pin": "known-mismatch",
-      "finding": "test/libsolidity/semanticTests/array/array_3d_assignment.sol",
-      "outcome": "903494837ae46d35"
+      "finding": "upstream:test/libsolidity/semanticTests/array/array_3d_assignment.sol",
+      "outcome": "42f0c74adb40d0b1"
     },
     {
       "id": "upstream:test/libsolidity/semanticTests/array/array_3d_new.sol",
       "pin": "known-mismatch",
-      "finding": "test/libsolidity/semanticTests/array/array_3d_new.sol",
-      "outcome": "903494837ae46d35"
+      "finding": "upstream:test/libsolidity/semanticTests/array/array_3d_new.sol",
+      "outcome": "42f0c74adb40d0b1"
     },
     {
       "id": "upstream:test/libsolidity/semanticTests/array/array_memory_create.sol",
@@ -4165,26 +4165,26 @@
     {
       "id": "upstream:test/libsolidity/semanticTests/viaYul/loops/break.sol",
       "pin": "known-mismatch",
-      "finding": "test/libsolidity/semanticTests/viaYul/loops/break.sol",
-      "outcome": "4664e9a53e798f62"
+      "finding": "upstream:test/libsolidity/semanticTests/viaYul/loops/break.sol",
+      "outcome": "aeb45c52745e9e8d"
     },
     {
       "id": "upstream:test/libsolidity/semanticTests/viaYul/loops/continue.sol",
       "pin": "known-mismatch",
-      "finding": "test/libsolidity/semanticTests/viaYul/loops/continue.sol",
-      "outcome": "278adcb6d911b1ce"
+      "finding": "upstream:test/libsolidity/semanticTests/viaYul/loops/continue.sol",
+      "outcome": "8477073be1e05299"
     },
     {
       "id": "upstream:test/libsolidity/semanticTests/viaYul/loops/return.sol",
       "pin": "known-mismatch",
-      "finding": "test/libsolidity/semanticTests/viaYul/loops/return.sol",
-      "outcome": "b770621413feb415"
+      "finding": "upstream:test/libsolidity/semanticTests/viaYul/loops/return.sol",
+      "outcome": "ca67fc3e5cc07ae1"
     },
     {
       "id": "upstream:test/libsolidity/semanticTests/viaYul/loops/simple.sol",
       "pin": "known-mismatch",
-      "finding": "test/libsolidity/semanticTests/viaYul/loops/simple.sol",
-      "outcome": "f338b06668c99c27"
+      "finding": "upstream:test/libsolidity/semanticTests/viaYul/loops/simple.sol",
+      "outcome": "d8f959ab89646736"
     },
     {
       "id": "upstream:test/libsolidity/semanticTests/viaYul/return.sol",
