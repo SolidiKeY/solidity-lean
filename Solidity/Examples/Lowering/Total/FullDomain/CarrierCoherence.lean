@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Decode.FullDomain.CarrierCoherence
 
-/-! Kernel-checked controls for the H7462 coherent local-carrier reading. -/
+/-! Kernel-checked controls for the coherent local-carrier reading. -/
 namespace Solidity.Examples.Lowering.Total.FullDomain.CarrierCoherence
 open Solidity.Correctness.Lowering.Total
 open Solidity.Correctness.Lowering.Total.Decode.FullDomain
@@ -26,7 +26,7 @@ private theorem slot_function (p : PrimTy) :
   slotCoherent_function refs E scope _ .caller 0 0
     [("f", (V2.CarrierCoherence.output p m).original)] "f" _ rfl rfl rfl
 
-/-- **The H7462 request, refused exactly.** The successful direct Request with
+/-- **The coherent-carrier request, refused exactly.** The successful direct Request with
 a `bool` local under a function marker is refused by both versioned readers.
 The existing example still holds: the unchanged reader succeeds on it with an
 output violating `Binding` (also by `V2.CarrierCoherence.boolean_not_binding`). -/

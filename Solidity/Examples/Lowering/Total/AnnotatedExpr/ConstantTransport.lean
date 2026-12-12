@@ -1132,6 +1132,136 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) (n : Nat)
       (if reverse then Source.evalArgsRev G F n slots.toR plan known
        else Source.evalArgs G F n slots.toR plan known) :=
   annotateSlots_eval_inherit _ G F n plan known reverse
+/-- The inferred arithmetic tuple retains the full Source action at zero and positive fuel alike. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    let slots := Source.TypedSlots.cons (tupleSubHead Γ) (tupleFailureTail Γ)
+    (Expr.tuple F.checked (annotateSlots slots F.checked (fun _ _ => F.checked))).eval G F n plan known =
+      Source.evalE G F n (.tuple slots.toR) plan known :=
+  annotateSlots_tuple_eval_inherit _ G F n plan known
+/-- Actual arithmetic tuple inference and complete evaluation agreement use the same assembled term. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    let slots := Source.TypedSlots.cons (tupleSubHead Γ) (tupleFailureTail Γ)
+    let built := Expr.tuple F.checked (annotateSlots slots F.checked (fun _ _ => F.checked))
+    (Registered.infer T [tupleFailureEntry] Γ "#tupleFailure" [] 6 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+        some (⟨_, built⟩ : Σ τ, Expr Γ.env Γ.tys τ) ∧
+      ∀ (fuel : Nat) (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F fuel plan known = Source.evalE G F fuel (.tuple slots.toR) plan known :=
+  Registered.infer_tuple_inherit (n := 5) (entry := tupleFailureEntry)
+    (head := tupleSubHead Γ) (tail := tupleFailureTail Γ) rfl rfl rfl rfl (fun _ => true) G F
+/-- Real head and nil-tail inference install an independently supplied complete component mode. -/
+example (Γ : Source.Ctx) (ambient : Bool) (modes : Nat → Mode) :
+    (Source.TypedSlots.inferN 2 Γ (.cons (.some (.lit (.bool true))) .nil)).map
+      (fun ⟨types, slots⟩ => ⟨types, annotateSlots slots ambient modes⟩) =
+        some (⟨[.bool], annotateSlots (.cons (Typed.bool true) .nil) ambient modes⟩ :
+          Σ types, Decode.AnnotatedExpr.Args Γ.env Γ.tys (types.map STy.mobile)) :=
+  annotateSlots_infer_cons (n := 1) rfl rfl ambient modes
+/-- Helper fuel and omitted-slot refusals are retained by the actual slot inference procedure. -/
+example (Γ : Source.Ctx) (n : Nat) :
+    Source.TypedSlots.inferN 0 Γ (.nil) = none ∧
+      Source.TypedSlots.inferN 1 Γ (.cons (.some (.lit (.bool true))) .nil) = none ∧
+      Source.TypedSlots.inferN n Γ (.cons .none .nil) = none := by
+  cases n <;> exact ⟨rfl, rfl, rfl⟩
+/-- Actual two-slot success yields both exact predecessor derivations without an assumed decomposition. -/
+example (Γ : Source.Ctx) :
+    ∃ (head : (τ : STy) × Typed Γ (.lit (.bool true)) τ)
+      (tail : (types : List STy) × Source.TypedSlots Γ tupleTailSource types),
+      Typed.inferN 2 Γ (.lit (.bool true)) = some head ∧
+        Source.TypedSlots.inferN 2 Γ tupleTailSource = some tail ∧
+        (⟨[.bool, .bool], twoSlots Γ⟩ : (types : List STy) ×
+          Source.TypedSlots Γ (.cons (.some (.lit (.bool true))) tupleTailSource) types) =
+          ⟨head.1 :: tail.1, .cons head.2 tail.2⟩ :=
+  (slots_infer_cons_iff (n := 2) ⟨[.bool, .bool], twoSlots Γ⟩).mp rfl
+private def tupleSelected (Γ : Source.Ctx) :=
+  (Typed.inferN 3 Γ (.tuple (.some (.lit (.bool true))) tupleTailSource)).get (by rfl)
+/-- Concrete tuple success recovers the exact selected head, nonempty tail and parent derivation. -/
+example (Γ : Source.Ctx) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ (.lit (.bool true)) τ)
+      (tail : Source.TypedSlots Γ tupleTailSource (σ :: σs)),
+      Typed.inferN 2 Γ (.lit (.bool true)) = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN 2 Γ tupleTailSource = some ⟨σ :: σs, tail⟩ ∧
+        tupleSelected Γ = ⟨_, .tuple head tail (List.cons_ne_nil σ σs)⟩ :=
+  tuple_infer_success (n := 2) (result := tupleSelected Γ) rfl
+/-- Computed tuple success assembles independently supplied complete modes on its exact chosen carrier. -/
+example (Γ : Source.Ctx) (ambient checked : Bool) (modes : Nat → Mode) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ (.lit (.bool true)) τ)
+      (tail : Source.TypedSlots Γ tupleTailSource (σ :: σs)),
+      Typed.inferN 2 Γ (.lit (.bool true)) = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN 2 Γ tupleTailSource = some ⟨σ :: σs, tail⟩ ∧
+        let built := Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+        (⟨(tupleSelected Γ).1, ⟨(tupleSelected Γ).2.toR, built.mode⟩⟩ : Σ type, Expr Γ.env Γ.tys type) =
+          ⟨_, built⟩ :=
+  tuple_infer_assembled (n := 2) (result := tupleSelected Γ) rfl ambient checked modes
+/-- The actual registered inference record supplies the receipt for recovering its tuple carrier. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (ambient checked : Bool) (modes : Nat → Mode) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ (.lit (.bool true)) τ)
+      (tail : Source.TypedSlots Γ tupleTailSource (σ :: σs)),
+      Typed.inferN 2 Γ (.lit (.bool true)) = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN 2 Γ tupleTailSource = some ⟨σ :: σs, tail⟩ ∧
+        let built := Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+        (⟨(tupleOriginChosen T Γ).1, (tupleOriginChosen T Γ).2.val.annotate built.mode⟩ :
+          Σ type, Expr Γ.env Γ.tys type) = ⟨_, built⟩ :=
+  Registered.tuple_assembled (n := 2) (tupleOriginChosen T Γ).2.val rfl
+    (tupleOriginChosen T Γ).2.property.1 ambient checked modes
+private def tupleWriteSource : Syn .expr := .assign .assign (.ident "x") (.lit (.bool true))
+private def tupleReadTail := (.cons (.some (.ident "x")) .nil : Syn (.list (.opt .expr)))
+private def tupleWriteHead : Typed (negCtx .bool) tupleWriteSource .bool :=
+  ((Typed.inferN 3 (negCtx .bool) tupleWriteSource).get (by rfl)).2
+private def tupleReadSlots :=
+  ((Source.TypedSlots.inferN 3 (negCtx .bool) tupleReadTail).get (by rfl)).2
+private def tupleWriteEntry : CallSpelling :=
+  ⟨"#tupleWrite", fun _ => some (.tuple (.some tupleWriteSource) tupleReadTail)⟩
+private def tupleWriteBuilt :=
+  Expr.tuple false (annotateSlots (.cons tupleWriteHead tupleReadSlots) true (fun _ _ => true))
+/-- The stateful tuple is admitted by actual registered head and tail inference. -/
+example (T : Decode.Tables) :
+    (Registered.infer T [tupleWriteEntry] (negCtx .bool) "#tupleWrite" [] 4 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate tupleWriteBuilt.mode⟩) =
+        some (⟨_, tupleWriteBuilt⟩ : Σ type, Expr (negCtx .bool).env (negCtx .bool).tys type) :=
+  Registered.infer_tuple_components (n := 3) (entry := tupleWriteEntry)
+    (head := tupleWriteHead) (tail := tupleReadSlots) rfl rfl rfl rfl
+    (fun _ => true) (fun _ _ => true) true false
+/-- The second component sees the first component's write; complete locals and other state are retained. -/
+example (G : Glob (negCtx .bool).env) (F : Fr) (state : Source.St (negCtx .bool).env) :
+    (tupleWriteBuilt.eval G F 9).run (.cons (.bool false) .nil, state) =
+      (.ok (.tuple (.cons (.val (.bool true)) (.cons (.val (.bool true)) .nil))),
+        (.cons (.bool true) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+private def tupleWriteFailureEntry : CallSpelling :=
+  ⟨"#tupleWriteFailure", fun _ =>
+    some (.tuple (.some tupleWriteSource) (.cons (.some tupleDivZero) .nil))⟩
+private def tupleWriteFailureBuilt :=
+  Expr.tuple false (annotateSlots
+    (.cons tupleWriteHead (tupleFailureTail (negCtx .bool))) true (fun _ _ => true))
+/-- Actual registered inference admits the write followed by the potentially failing division. -/
+example (T : Decode.Tables) :
+    (Registered.infer T [tupleWriteFailureEntry] (negCtx .bool) "#tupleWriteFailure" [] 6
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate tupleWriteFailureBuilt.mode⟩) =
+        some (⟨_, tupleWriteFailureBuilt⟩ : Σ type, Expr (negCtx .bool).env (negCtx .bool).tys type) :=
+  Registered.infer_tuple_components (n := 5) (entry := tupleWriteFailureEntry)
+    (head := tupleWriteHead) (tail := tupleFailureTail (negCtx .bool)) rfl rfl rfl rfl
+    (fun _ => true) (fun _ _ => true) true false
+/-- The later panic retains the earlier local write in this EM result, under both pipelines. -/
+example (G : Glob (negCtx .bool).env) (F : Fr) (state : Source.St (negCtx .bool).env) :
+    (tupleWriteFailureBuilt.eval G F 10).run (.cons (.bool false) .nil, state) =
+      (.error (.revert (panicData .divZero)), (.cons (.bool true) .nil, state)) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- Mode choices outside the two actual tuple components cannot change their assembled annotation. -/
+example (Γ : Source.Ctx) (ambient : Bool) (modes unused : Nat → Mode) :
+    annotateSlots (twoSlots Γ) ambient (fun i => if i < 2 then modes i else unused i) =
+      annotateSlots (twoSlots Γ) ambient modes := by
+  apply annotateSlots_modes_congr
+  intro i hi
+  exact if_pos hi
+/-- Equality of a two-component assembly recovers every descendant flag of its second component. -/
+example (Γ : Source.Ctx) (ambient : Bool) (left right : Nat → Mode) (path : List Nat)
+    (same : annotateSlots (twoSlots Γ) ambient left = annotateSlots (twoSlots Γ) ambient right) :
+    left 1 path = right 1 path := by
+  have agree := (annotateSlots_eq_iff (twoSlots Γ) ambient left right).mp same
+  exact congrFun (agree 1 (by decide)) path
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

@@ -3,10 +3,16 @@
 The name-by-name map from solkey's `solidityProgramRules.key` (plus
 `ifThenElseRules.key`) to `Solidity.Taclet` (`Calculus/Rules.lean`), then the
 symbol table for updates and the data-structure theories. **Pinned to solkey
-`473da8944c`**: 377 program taclets, enumerated in `Calculus/KeyTaclets.lean`.
+`473da8944c`** (2026-10-16): 377 program taclets, enumerated in
+`Calculus/KeyTaclets.lean`. Upstream has moved: `41aa6f4ec0` has 535.
+
+The Lean rules form a SolKey-inspired calculus, proved sound, with documented
+deviations; the map does not make SolKey or its taclets proved sound. The soundness theorem is about the Lean rules. `taclets_partitioned` and
+`storageMemoryTacletsClaimed` check a hand-written table of taclet names; no
+check compares a taclet's `find`/`replacewith` text with the Lean rule.
 
 These tables are the prose companion of `Calculus/RuleShapes.lean`, which
-checks the correspondence: `tacletOrigins` gives every constructor a typed
+checks the name correspondence: `tacletOrigins` gives every constructor a typed
 `KeyOrigin` (`.taclet t` or `.merged [t₁, …]`; a missing or misspelled row
 fails the build), `unclaimedTaclets` excuses the rest with a reason,
 `callbackOrigins` does the same for `CallbackTaclet`, `storageOrigins` for

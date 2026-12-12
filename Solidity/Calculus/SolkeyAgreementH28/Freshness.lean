@@ -1,9 +1,8 @@
 import Solidity.Theory.Typed.MemMirror
 
-/-! Intrinsic threshold reading of the two selected H28 freshness clauses.
-For `a[i] = x`, successful writes preserve the typing, even when x is a
-reference. A storage copy allocates; its threshold therefore only grows.
--/
+/-! Intrinsic threshold reading of two freshness clauses. For `a[i] = x`,
+successful writes preserve the typing, even when x is a reference. A storage copy allocates; its
+threshold therefore only grows. -/
 namespace Solidity.SolkeyAgreementH28
 
 /-- An identity is beyond every allocated object in this actual heap typing. -/
@@ -126,9 +125,9 @@ theorem Operations.separate {H K : HTy} {hp : Heap H} {hq : Heap K}
   change H.length ≤ id at hb
   omega
 
-/-- Copied roots retain separation through any later copy/write sequence.
-For `b = copy(a); b[i] = x`, this talks about identities even after writes
-change the copied contents; it does not assert that contents still mirror a. -/
+/-- Copied roots retain separation through any later copy/write sequence. For
+`b = copy(a); b[i] = x`, this talks about identities even after writes change the copied contents;
+it does not assert that contents still mirror a. -/
 theorem copy_then_witness {H K : HTy} (hp : Heap H) {R S : RefTy}
     (v : SVal (.ref R)) (hm : (Ty.ref R).mapFree = true) (old : HRef H S)
     {hq : Heap K} (suffix : Operations (v.copyStToM hp hm).heap hq) :
@@ -143,8 +142,8 @@ theorem copy_then_witness {H K : HTy} (hp : Heap H) {R S : RefTy}
   change old.id ≠ (v.copyStToM hp hm).val.id
   omega
 
-/-- Copies separated by arbitrary actual operations have strictly ordered roots.
-No injectivity or separation assumption is supplied by the caller. -/
+/-- Copies separated by arbitrary actual operations have strictly ordered roots. No injectivity or
+separation assumption is supplied by the caller. -/
 theorem copies_ordered {H K : HTy} (hp : Heap H) {R S : RefTy}
     (v : SVal (.ref R)) (hv : (Ty.ref R).mapFree = true) {hq : Heap K}
     (middle : Operations (v.copyStToM hp hv).heap hq)
