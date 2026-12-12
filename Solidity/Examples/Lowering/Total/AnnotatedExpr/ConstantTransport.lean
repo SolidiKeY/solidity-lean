@@ -845,6 +845,29 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
 example (T : Decode.Tables) (Γ : Source.Ctx) :
     Registered.infer T [remainderConstantEntry (Decode.num 5) (Decode.num 0)]
       Γ "#remainderConstant" [] 3 (fun _ => true) = none := rfl
+private def halfSource : Syn .expr := .mulDivMod .div (Decode.num 1) (Decode.num 2)
+private def sumConstantEntry (subtract : Bool) : CallSpelling :=
+  ⟨"#sumConstant", fun _ => some (.addSub (if subtract then .sub else .add) halfSource halfSource)⟩
+/-- Both rational sum branches reduce their intermediate denominators before registered inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (subtract : Bool) (mode : Mode) :
+    let result := Q.ofInt (if subtract then 0 else 1)
+    (Registered.infer T [sumConstantEntry subtract] Γ "#sumConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_addSub_const (n := 0) (entry := sumConstantEntry subtract)
+    subtract rfl rfl rfl rfl _ (fun _ => true) mode
+  cases subtract <;> rfl
+private def productConstantEntry : CallSpelling :=
+  ⟨"#productConstant", fun _ => some (.mulDivMod .mul halfSource (Decode.num 2))⟩
+/-- Rational multiplication constructs the reduced result without spending child inference fuel. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [productConstantEntry] Γ "#productConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational (Q.ofInt 1), ⟨.const (Q.ofInt 1), mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) ∧
+      Typed.inferN 0 Γ halfSource = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_mul_const (n := 0) (entry := productConstantEntry)
+    rfl rfl rfl rfl rfl (fun _ => true) mode
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
