@@ -772,6 +772,29 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     half.const.isSome = true ∧ (half.const.bind Q.int?) = none ∧
       Registered.infer T [bitNotConstantEntry half] Γ "#bitNotConstant" [] 3
         (fun _ => true) = none := ⟨rfl, rfl, rfl⟩
+private def divisionConstantEntry (divisor : Nat) : CallSpelling :=
+  ⟨"#divisionConstant", fun _ => some (.mulDivMod .div (Decode.num 1) (Decode.num divisor))⟩
+private def positiveHalf : Q := ⟨1, 2, by decide⟩
+/-- Registered rational division succeeds with only parent inference fuel and no child derivations. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [divisionConstantEntry 2] Γ "#divisionConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational positiveHalf, ⟨.const positiveHalf, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧ Typed.inferN 0 Γ (Decode.num 2) = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_div_const (n := 0) (entry := divisionConstantEntry 2)
+    (quotient := positiveHalf) rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- The nonintegral result remains a rational leaf and retains the entire machine state. -/
+example {Γ} (mode : Mode) (G : Glob E) (F : Fr)
+    (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    (Expr.mk (E := E) (Γ := Γ) (.const positiveHalf) mode).at [1] = none ∧
+      ((Expr.mk (.const positiveHalf) mode).eval G F 1).run (locals, state) =
+        (.ok (.const positiveHalf), (locals, state)) := ⟨rfl, rfl⟩
+/-- Zero division fails constant evaluation and actual registered inference; it is not rounded. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Syn.mulDivMod .div (Decode.num 1) (Decode.num 0)).const = none ∧
+      Registered.infer T [divisionConstantEntry 0] Γ "#divisionConstant" [] 3
+        (fun _ => true) = none := ⟨rfl, rfl⟩
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
