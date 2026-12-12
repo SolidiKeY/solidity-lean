@@ -1054,6 +1054,17 @@ theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :
     (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) = some (⟨.rational q, ⟨.const q, m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
   infer_project hl hs (ArithmeticInference.inferN_const hc ha hx) rawMode m
+/-- Constant negation derives the folded parent from the operand's actual Source constant receipt. -/
+theorem Registered.infer_neg_const {T R Γ f args entry a q n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.unaryPrefix .neg a))
+    (constant : a.const = some q) (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational q.neg, ⟨.const q.neg, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change a.const.map Source.Q.neg = some q.neg
+  rw [constant]; rfl
 /-- Power keeps the converted base, unconverted amount, and all actual inference guards. -/
 theorem Registered.infer_exp {T R Γ f args c s a b τa τb n} {da : Typed Γ a τa} {db : Typed Γ b τb}
     (hl : R.lookup f = some c) (hs : c.spell args = some s) (hk : s.binOp? = some (.exp, a, b)) (hconst : s.const = none)

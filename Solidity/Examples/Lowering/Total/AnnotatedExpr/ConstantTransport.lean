@@ -727,6 +727,28 @@ example (G : Glob (negCtx (.int negI8)).env) (F : Fr)
 /-- The actual registered procedure refuses unsigned negation. -/
 example (T : Decode.Tables) :
     Registered.infer T [negEntry] (negCtx (.int IntTy.u8)) "#neg" [] 3 (fun _ => true) = none := rfl
+private def negConstantEntry : CallSpelling :=
+  ⟨"#negConstant", fun _ => some (.unaryPrefix .neg (Decode.num 1))⟩
+/-- Constant negation succeeds before child inference, unlike the procedural signed branch. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [negConstantEntry] Γ "#negConstant" [] 1 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational (Q.ofInt 1).neg, ⟨.const (Q.ofInt 1).neg, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧ Typed.inferN 0 Γ (Decode.num 1) = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_neg_const (n := 0) (entry := negConstantEntry)
+    rfl rfl rfl (fun _ => true) mode
+/-- The folded rational has no runtime operand, even at deeper queried paths. -/
+example {Γ} (q : Q) (mode : Mode) (i : Nat) (suffix : List Nat) :
+    (Expr.mk (E := E) (Γ := Γ) (.const q.neg) mode).at (i :: suffix) = none := rfl
+/-- One root tick returns the folded rational and preserves the full machine state. -/
+example {Γ} (q : Q) (mode : Mode) (G : Glob E) (F : Fr)
+    (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.const q.neg) mode).eval G F 1).run (locals, state) =
+      (.ok (.const q.neg), (locals, state)) := rfl
+/-- Zero fuel still times out before evaluating the folded constant. -/
+example {Γ} (q : Q) (mode : Mode) (G : Glob E) (F : Fr) :
+    (Expr.mk (Γ := Γ) (.const q.neg) mode).eval G F 0 = halt .timeout := rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
