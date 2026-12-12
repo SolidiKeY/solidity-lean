@@ -14,8 +14,7 @@ function batch(doc) {
 }
 function register(server) {
   const service = server.service;
-  if (!service || typeof service.notify !== 'function' || !(service.docs instanceof Map)) return;
-  const original = Object.hasOwn(service, 'notify') ? service.notify : null, inherited = service.notify;
+  if (!service || typeof service.onDocumentStatus !== 'function' || !(service.docs instanceof Map)) return;
   let live = true, sent = new Map();
   const follow = params => queueMicrotask(() => {
     if (!live || service.closed || typeof params?.uri !== 'string') return;
@@ -26,16 +25,7 @@ function register(server) {
     if (sent.get(doc.uri) === key) return;
     sent.set(doc.uri, key); server.notify(method, next);
   });
-  const notify = function (name, params) {
-    const result = inherited.call(this, name, params);
-    if (name === 'textDocument/publishDiagnostics') follow(params);
-    return result;
-  };
-  service.notify = notify;
-  return {dispose() {
-    live = false; sent = new Map();
-    if (service.notify !== notify) return;
-    if (original) service.notify = original; else delete service.notify;
-  }};
+  const subscription = service.onDocumentStatus((name, params) => {if (name === 'textDocument/publishDiagnostics') follow(params);});
+  return {dispose() {live = false; sent = new Map(); subscription.dispose();}};
 }
 module.exports = {register, method, batch};
