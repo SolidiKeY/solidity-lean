@@ -9,8 +9,8 @@ import Solidity.Calculus.CorrectCallback
 A `System` has entry sites (constructor, loop entry) that must establish the
 invariant and step sites (public functions, loop bodies) that must preserve
 it; a site is a precondition and a storage program (`Prog C [] []`: no
-parameters or locals; the sites are given, `scripts/houdini/run.mjs` reads
-them from a source through `verify`).  `filter` checks per candidate `c`
+parameters or locals; the sites are given, not built from `C.ctor` and
+`C.funs`: `scripts/houdini/run.mjs` reads them from a source via `verify`).  `filter` checks per candidate `c`
 `pre → [prog] c` at each entry and `pre ∧ J → [prog] c` at each step, `J`
 the conjunction kept, drops every candidate with an unproved obligation and
 repeats to the fixpoint, at most `n` rounds.  It is sound, not complete.

@@ -7,13 +7,14 @@ namespace Solidity.Goals
 
 open Solidity Solidity.Goal Solidity.Houdini
 
-/-- **Houdini's filter is sound** (`Solidity/Tools/Houdini.lean`): the
-candidates it keeps are among those proposed, and their conjunction is
-inductive, established by every entry site (constructor, loop entry) and
-preserved by every step site (public function, loop body): for any oracle
-sound for a checker's validity, and in particular for the kernel's walk with
-derivations of the calculus (`Spec.Valid`, from `Proves.sound`) and with
-derivations under callbacks (`Spec.ValidC`, from `ProvesC.sound_of`). -/
+/-- **Houdini's filter is sound** (`Solidity/Tools/Houdini.lean`), relative to
+the sites of the system given: the candidates it keeps are among those
+proposed and their conjunction is inductive, established by every entry site
+and preserved by every step site, for any oracle sound for a checker's
+validity, and in particular for the walk with derivations (`Spec.Valid`, from
+`Proves.sound`) and under callbacks (`Spec.ValidC`, from `ProvesC.sound_of`).
+That the sites are a contract's constructor and public functions is not
+stated here (a `System.ofContract` with parameters bound is open). -/
 @[goal Solidity.Houdini.invariant_candidates_filtered "ag4-houdini-invariants"]
 def invariantCandidatesFiltered : Prop :=
   (∀ (C : Contract) (K : Checker C) (S : System C) (cs : List (Spec C []))
