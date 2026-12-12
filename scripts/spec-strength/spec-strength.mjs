@@ -12,7 +12,9 @@
  *      `--function`; a mutant whose obligations all still prove survives. Any
  *      survivor makes the spec `weak`, reported with its diff; none, `strong`.
  * Survivors are evidence, not proof, of weakness: an equivalent mutant also
- * survives, so read each diff.
+ * survives, so read each diff. Conversely a kill is any non-proved status; only
+ * `refuted` kills carry a counterexample (`refuted`/`unproved` counts per function),
+ * so a `strong` verdict built from `unproved` kills can rest on a prover gap.
  *
  * Usage: node scripts/spec-strength/spec-strength.mjs FILE_OR_DIR...
  *   [--mutants DIR] [--jobs N] [--timeout-ms N] [--solkey DIR] [--soljson DIR]
@@ -23,7 +25,7 @@
  *   from fixtures/expected.json and the report.
  * Output (stdout or --out): {schemaVersion, functions: [{source, contract, function,
  *   strength: strong|weak|vacuous|unproved, survivors: [{id, operator, diff}],
- *   mutants, killed: {id: status}}], errors}.
+ *   mutants, refuted, unproved, killed: {id: status}}], errors}.
  */
 import {spawn} from 'node:child_process';
 import {readFileSync, writeFileSync, readdirSync, statSync, mkdtempSync, rmSync} from 'node:fs';
@@ -117,10 +119,13 @@ export async function specStrength(paths, options = {}) {
       try { mutated = mutateSource(basename(file), readFileSync(file, 'utf8'), options); }
       catch (error) { report.errors.push({source, reason: error.message}); continue; }
       const dir = writeMutants(file, mutated, mutantRoot);
-      const audit = await auditPreconditions(file, {...options, build: first ? options.build : false});
-      first = false;
       const quiet = {...options, build: false};
-      const original = await verify(file, quiet);
+      let audit, original;
+      try {
+        audit = await auditPreconditions(file, {...options, build: first ? options.build : false});
+        first = false;
+        original = await verify(file, quiet);
+      } catch (error) { report.errors.push({source, stage: 'original', reason: error.message}); continue; }
       report.errors.push(...(audit.errors ?? []).map(e => ({source, stage: 'audit', reason: e.reason})));
       report.errors.push(...(original.errors ?? []).map(e => ({source, stage: 'original', reason: e.reason})));
       for (const f of mutated.functions) {
@@ -132,9 +137,17 @@ export async function specStrength(paths, options = {}) {
           try { return {...m, status: functionStatus(await verify(join(dir, mutantFile(m.id)), quiet, f.function), f.contract, f.function)}; }
           catch (error) { return {...m, status: 'error', reason: error.message}; }
         }) : [];
+        // A mutant the tool could not run is not a kill: report it, and the run fails.
+        for (const m of mutants) if (m.status === 'error' || m.status === 'missing')
+          report.errors.push({source, stage: 'mutant', mutant: m.id, reason: m.reason ?? `no ${m.status} row`});
         const v = verdict({preconditions, original: status, mutants});
+        const killedBy = status => mutants.filter(m => m.status === status).length;
         report.functions.push({source, contract: f.contract, function: f.function, name, ...v,
           preconditions: preconditions ?? null, original: status, mutants: f.mutants.length,
+          // `refuted` kills carry a counterexample; any other non-proved status only means
+          // the mutant's obligations did not prove (a prover gap can also cause it).
+          refuted: killedBy('refuted'),
+          unproved: mutants.filter(m => !['proved', 'refuted'].includes(m.status)).length,
           killed: Object.fromEntries(mutants.filter(m => m.status !== 'proved').map(m => [m.id, m.status]))});
       }
     }
@@ -190,8 +203,12 @@ export async function main(args) {
     console.error('usage: spec-strength.mjs FILE_OR_DIR... [--mutants DIR] [--jobs N] [--timeout-ms N] [--solkey DIR] [--soljson DIR] [--out FILE] [--emit-lean] [--no-build]');
     return 2;
   }
-  const options = {mutants: opt('--mutants'), jobs: opt('--jobs') ? Number(opt('--jobs')) : undefined,
-    timeoutMs: opt('--timeout-ms') ? Number(opt('--timeout-ms')) : undefined,
+  const jobs = opt('--jobs') === undefined ? undefined : Number(opt('--jobs'));
+  if (jobs !== undefined && !(Number.isSafeInteger(jobs) && jobs > 0)) { console.error('--jobs needs a positive integer'); return 2; }
+  const timeout = opt('--timeout-ms') === undefined ? undefined : Number(opt('--timeout-ms'));
+  if (timeout !== undefined && !(Number.isSafeInteger(timeout) && timeout > 0)) { console.error('--timeout-ms needs a positive integer'); return 2; }
+  const options = {mutants: opt('--mutants'), jobs,
+    timeoutMs: timeout,
     solkey: opt('--solkey'), soljson: opt('--soljson'), build: args.includes('--no-build') ? false : undefined};
   const report = await specStrength(paths, options);
   const text = JSON.stringify(report, null, 2) + '\n';

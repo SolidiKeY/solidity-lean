@@ -11,6 +11,8 @@
       "preconditions": "unknown",
       "original": "proved",
       "mutants": 6,
+      "refuted": 0,
+      "unproved": 6,
       "killed": {
         "Accounts.bump/storage-to-memory-1": "pending",
         "Accounts.bump/unchecked-1": "pending",
@@ -30,6 +32,8 @@
       "preconditions": "unknown",
       "original": "proved",
       "mutants": 7,
+      "refuted": 0,
+      "unproved": 7,
       "killed": {
         "Accounts.credit/drop-if-guard-1": "pending",
         "Accounts.credit/delete-statement-2": "pending",
@@ -50,6 +54,8 @@
       "preconditions": "impossible",
       "original": "proved",
       "mutants": 2,
+      "refuted": 0,
+      "unproved": 0,
       "killed": {}
     },
     {
@@ -62,6 +68,8 @@
       "preconditions": "unknown",
       "original": "proved",
       "mutants": 8,
+      "refuted": 0,
+      "unproved": 8,
       "killed": {
         "Ledger.deposit/unchecked-1": "pending",
         "Ledger.deposit/delete-statement-1": "pending",
@@ -119,6 +127,8 @@
       "preconditions": "unknown",
       "original": "proved",
       "mutants": 12,
+      "refuted": 0,
+      "unproved": 5,
       "killed": {
         "Ledger.withdraw/unchecked-1": "pending",
         "Ledger.withdraw/delete-statement-2": "pending",
@@ -137,6 +147,8 @@
       "preconditions": "impossible",
       "original": "proved",
       "mutants": 4,
+      "refuted": 0,
+      "unproved": 0,
       "killed": {}
     },
     {
@@ -149,6 +161,8 @@
       "preconditions": "possible",
       "original": "proved",
       "mutants": 6,
+      "refuted": 3,
+      "unproved": 3,
       "killed": {
         "Registry.isAdult/delete-statement-1": "refuted",
         "Registry.isAdult/comparison-off-by-one-1": "pending",
@@ -168,6 +182,8 @@
       "preconditions": "possible",
       "original": "proved",
       "mutants": 5,
+      "refuted": 5,
+      "unproved": 0,
       "killed": {
         "Registry.snapshot/delete-statement-1": "refuted",
         "Registry.snapshot/swap-state-writes-1": "refuted",
@@ -222,6 +238,8 @@
       "preconditions": "possible",
       "original": "proved",
       "mutants": 11,
+      "refuted": 3,
+      "unproved": 1,
       "killed": {
         "Registry.mint/drop-require-1": "refuted",
         "Registry.mint/bound-off-by-one-1": "pending",
@@ -285,6 +303,8 @@
       "preconditions": "possible",
       "original": "proved",
       "mutants": 9,
+      "refuted": 0,
+      "unproved": 0,
       "killed": {}
     }
   ],

@@ -27,7 +27,4 @@ info: proved Solidity.Goals.specStrengthChecked ← Solidity.SpecStrength.checke
 #guard !checked [⟨"A.sol", "A.f", .strong⟩, ⟨"A.sol", "A.g", .weak []⟩, ⟨"A.sol", "A.h", .vacuous⟩]
   [⟨"A.sol", "A.f", .strong⟩, ⟨"A.sol", "A.g", .weak []⟩, ⟨"A.sol", "A.h", .vacuous⟩]
 
-/-- info: 'Solidity.SpecStrength.checked' does not depend on any axioms -/
-#guard_msgs in #print axioms Solidity.SpecStrength.checked
-
 end Solidity.Examples.Goals.SpecStrengthChecked

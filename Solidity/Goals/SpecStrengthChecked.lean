@@ -6,7 +6,9 @@ import Solidity.Tools.Goal
 `scripts/spec-strength/fixtures/` and reruns certified verification: a mutant
 whose obligations all still prove survives, so the spec is weak; a function whose
 `requires` the precondition audit finds impossible is vacuous. `recorded` is the
-hand-assigned verdict of each fixture function; `reported` is the tool's report
+expected verdict of each fixture function (`fixtures/expected.json`: the fixtures
+were written to be strong, weak or vacuous, and each survivor's diff was reviewed
+by hand; its survivor ids are the tool's); `reported` is the tool's report
 (`fixtures/report.json`), written here by `spec-strength.mjs --emit-lean` and
 compared with a fresh run by `spec-strength.test.mjs`. This statement checks the
 committed tables only; it does not run the tool. -/

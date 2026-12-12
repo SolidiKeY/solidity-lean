@@ -117,7 +117,11 @@ export function defaultValue(typeString) {
 function returnStatement(fn) {
   const params = fn.returnParameters?.parameters ?? [];
   if (!params.length) return 'return;';
-  if (params.every(p => p.name)) return 'return;';
+  // solc requires return arguments even for named results: return their current values.
+  if (params.every(p => p.name)) {
+    const names = params.map(p => p.name);
+    return `return ${names.length === 1 ? names[0] : `(${names.join(', ')})`};`;
+  }
   const values = params.map(p => defaultValue(p.typeDescriptions?.typeString ?? ''));
   if (values.some(v => v === null)) return null;
   return `return ${values.length === 1 ? values[0] : `(${values.join(', ')})`};`;
@@ -135,7 +139,13 @@ function defaultReturn(fn) {
 function statementSpan(node, bytes) {
   const {start, end} = span(node);
   let i = end;
-  while (i < bytes.length && /\s/.test(String.fromCharCode(bytes[i]))) i++;
+  for (;;) {  // whitespace and comments may stand between a statement and its `;`
+    const rest = bytes.subarray(i, i + 2).toString();
+    if (i < bytes.length && /\s/.test(String.fromCharCode(bytes[i]))) i++;
+    else if (rest === '//') { while (i < bytes.length && bytes[i] !== 0x0a) i++; }
+    else if (rest === '/*') { const close = bytes.indexOf('*/', i + 2); i = close < 0 ? bytes.length : close + 2; }
+    else break;
+  }
   return {start, end: bytes[i] === 0x3b && bytes[end - 1] !== 0x7d ? i + 1 : end};
 }
 
@@ -178,7 +188,9 @@ export function candidates(fn, bytes, stateVars) {
       if (COMPARISONS[op] && between.includes(op))
         add('comparison-off-by-one', [[l.end, r.start, between.replace(op, COMPARISONS[op])]]);
       if (COMPARISONS[op]) for (const side of [node.leftExpression, node.rightExpression]) {
-        if (side.nodeType !== 'Literal' || side.kind !== 'number' || !/^\d+$/.test(side.value)) continue;
+        // A literal with a unit (`1 ether`, `2 days`) is skipped: ±1 would drop the unit.
+        if (side.nodeType !== 'Literal' || side.kind !== 'number' || side.subdenomination
+            || !/^\d+$/.test(side.value)) continue;
         const n = BigInt(side.value), s = span(side);
         add('bound-off-by-one', [[s.start, s.end, String(n + 1n)]]);
         if (n > 0n) add('bound-off-by-one', [[s.start, s.end, String(n - 1n)]]);
@@ -315,7 +327,13 @@ export function main(args) {
   const options = {solkey: opt('--solkey'), soljson: opt('--soljson')};
   const report = [];
   for (const file of files) {
-    const result = mutateSource(basename(file), readFileSync(file, 'utf8'), options);
+    let result;
+    try { result = mutateSource(basename(file), readFileSync(file, 'utf8'), options); }
+    catch (error) {
+      if (args.includes('--json')) console.log(JSON.stringify([{source: file, error: error.message}], null, 2));
+      else console.error(error.message);
+      return 1;
+    }
     if (opt('--out')) writeMutants(file, result, resolve(opt('--out')));
     report.push({source: file, functions: result.functions.map(f => ({...f,
       mutants: f.mutants.map(({text, ...m}) => m)})), discarded: result.discarded});

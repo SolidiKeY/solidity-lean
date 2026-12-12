@@ -96,6 +96,28 @@ test('candidates that do not compile are discarded', needsSolc, () => {
   for (const d of discarded) assert.ok(!ids.has(d.id));
 });
 
+const EDGES = `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.34;
+contract E {
+    uint256 x;
+    /// @custom:key ensures true
+    function f(uint256 v) public payable returns (uint256 r) {
+        require(msg.value < 1 ether);
+        x += v /* note */ ;
+        r = x;
+    }
+}
+`;
+
+test('named results, units and comments before a semicolon', needsSolc, () => {
+  const [f] = mutateSource('E.sol', EDGES).functions;
+  const by = op => f.mutants.filter(m => m.operator === op);
+  assert.ok(by('early-return').some(m => m.text.includes('return r; x += v')));
+  assert.ok(!by('bound-off-by-one').length, 'a literal with a unit is not shifted');
+  assert.ok(by('delete-statement').some(m => !m.text.includes('x += v') && !m.text.includes('note')));
+  assert.ok(by('unchecked').some(m => m.text.includes('unchecked { x += v /* note */ ; }')));
+});
+
 test('committed mutants are exactly the mutator output', needsSolc, () => {
   for (const file of fixtures) {
     const {functions} = mutateSource(file, readFileSync(join(FIXTURES, file), 'utf8'));
