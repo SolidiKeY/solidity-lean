@@ -2043,6 +2043,9 @@ import Solidity.Calculus.Lands
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafArithmetic
 import Solidity.Calculus.LeafDerive
+import Solidity.Calculus.LeafExport.Reads
+import Solidity.Calculus.LeafExport.State
+import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LeafInputs
 import Solidity.Calculus.LeafShare
 import Solidity.Calculus.LeafSplit
@@ -3592,6 +3595,7 @@ import Solidity.Goals.EditorFeaturesProposal
 import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.Endpoint
+import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.Finish
 import Solidity.Goals.FrontendValidation
