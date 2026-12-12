@@ -104,6 +104,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Controls/ImportMetadata.lean` | [co2-import-certificate-refresh.md](roadmap.d/co2-import-certificate-refresh.md) |  |
 | `Controls/ImportFingerprint.lean` | [co2-import-certificate-refresh.md](roadmap.d/co2-import-certificate-refresh.md) |  |
 | `Dedup/Preserved.lean` | [dd1-dedup-statements-preserved.md](roadmap.d/dd1-dedup-statements-preserved.md) |  |
+| `DocLint/Model.lean` | [dl1-doc-lint-clean.md](roadmap.d/dl1-doc-lint-clean.md) |  |
+| `DocLint/Corpus.lean` | [dl1-doc-lint-clean.md](roadmap.d/dl1-doc-lint-clean.md) |  |
+| `DocLint/Calibration.lean` | [dl1-doc-lint-clean.md](roadmap.d/dl1-doc-lint-clean.md) |  |
 | `Goals/ElabTotal.lean` | [et0-elab-total-goal.md](roadmap.d/et0-elab-total-goal.md) |  |
 | `Examples/Goals/ElabTotal.lean` | [et0-elab-total-goal.md](roadmap.d/et0-elab-total-goal.md) |  |
 | `Goals/FrontendValidation.lean` | [f1a-frontend-validation-goal.md](roadmap.d/f1a-frontend-validation-goal.md) |  |

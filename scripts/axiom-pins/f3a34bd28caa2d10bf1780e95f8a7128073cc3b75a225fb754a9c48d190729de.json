@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Finish/VerifierAssembly.lean:Solidity.Finish.verifier_finished_of_claimed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

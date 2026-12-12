@@ -1,6 +1,7 @@
 import Lean.Expr
 import Solidity.AST
 import Init.Data.Array.Find
+import Std.Data.DHashMap.Lemmas
 
 /-!
 # Versioned quote memo representation
@@ -141,4 +142,93 @@ theorem add_run (body : Body) (hs : List Name) (k e : Lean.Expr)
   rw [insert_eq_insertImpl]
 
 end QMemoV2
+
+/-! ## Certified quotation cache, version 2
+
+The fixed quotation function determines the meaning of every key. Future
+consumers must supply an immutable typed body identity and all quotation inputs;
+a bare identifier with no fixed interpretation is not such a key. This cache
+makes no claim about the compiled dependencies of a supplied quotation function
+or equivalence to the frozen partial quoters. -/
+
+namespace QMemoV2.Certified
+
+variable {Key : Type} [BEq Key] [Hashable Key] [LawfulBEq Key]
+
+/-- A cache entry contains the exact quotation for its key. The certificate is
+erased at runtime; a hit reads the stored expression without quoting again. -/
+abbrev Result (quote : Key → Lean.Expr) (key : Key) :=
+  { expr : Lean.Expr // expr = quote key }
+
+/-- One fixed interpretation of keys throughout a cache's lifetime. -/
+abbrev Cache (quote : Key → Lean.Expr) := Std.DHashMap Key (Result quote)
+
+/-- Read a certified quotation, using the same safe implementation in both readings. -/
+def find {quote : Key → Lean.Expr} (key : Key) (memo : Cache quote) :
+    Option (Result quote key) := memo.get? key
+
+/-- Store the certified result. Replacing an existing entry cannot change its
+expression: both certificates identify the same quotation. -/
+def add {quote : Key → Lean.Expr} (key : Key) (result : Result quote key)
+    (memo : Cache quote) : Cache quote := memo.insert key result
+
+/-- A stored result is retrieved under exactly its own key. -/
+theorem find_add {quote : Key → Lean.Expr} (key : Key) (result : Result quote key)
+    (memo : Cache quote) : find key (add key result memo) = some result := by
+  exact Std.DHashMap.get?_insert_self
+
+/-- Cache a quotation once, preserving the entire cache on a hit. -/
+def quoteWith (quote : Key → Lean.Expr) (key : Key) (memo : Cache quote) :
+    Lean.Expr × Cache quote :=
+  match find key memo with
+  | some result => (result.val, memo)
+  | none =>
+    let expr := quote key
+    (expr, add key ⟨expr, rfl⟩ memo)
+
+/-- Every certified cache is transparent to the returned quotation. -/
+theorem quoteWith_value (quote : Key → Lean.Expr) (key : Key) (memo : Cache quote) :
+    (quoteWith quote key memo).1 = quote key := by
+  unfold quoteWith
+  cases find key memo with
+  | none => rfl
+  | some result => exact result.property
+
+/-- A hit preserves the exact stored expression and complete cache. -/
+theorem quoteWith_hit (quote : Key → Lean.Expr) (key : Key) (memo : Cache quote)
+    (result : Result quote key) (h : find key memo = some result) :
+    quoteWith quote key memo = (result.val, memo) := by
+  simp only [quoteWith, h]
+
+/-- A miss computes once and inserts exactly its certified result. -/
+theorem quoteWith_miss (quote : Key → Lean.Expr) (key : Key) (memo : Cache quote)
+    (h : find key memo = none) :
+    quoteWith quote key memo = (quote key, add key ⟨quote key, rfl⟩ memo) := by
+  simp only [quoteWith, h]
+
+/-- Quoting a just-stored body is a hit, with no further state change. -/
+theorem quoteWith_add (quote : Key → Lean.Expr) (key : Key) (memo : Cache quote) :
+    quoteWith quote key (add key ⟨quote key, rfl⟩ memo) =
+      (quote key, add key ⟨quote key, rfl⟩ memo) := by
+  exact quoteWith_hit quote key _ _ (find_add key _ memo)
+
+/-- Repeating a quotation preserves the first call's full result and cache. -/
+theorem quoteWith_repeat (quote : Key → Lean.Expr) (key : Key) (memo : Cache quote) :
+    quoteWith quote key (quoteWith quote key memo).2 = quoteWith quote key memo := by
+  cases h : find key memo with
+  | some result => simp only [quoteWith_hit quote key memo result h]
+  | none =>
+    rw [quoteWith_miss quote key memo h]
+    exact quoteWith_add quote key memo
+
+/-- A client threading the cache through two requests gets the exact quotation
+and the first request's complete final state. -/
+example (quote : Key → Lean.Expr) (key : Key) (memo : Cache quote) :
+    quoteWith quote key (quoteWith quote key memo).2 =
+      (quote key, (quoteWith quote key memo).2) := by
+  rw [quoteWith_repeat]
+  exact Prod.ext (quoteWith_value quote key memo) rfl
+
+end QMemoV2.Certified
+
 end Solidity

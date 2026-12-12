@@ -1401,4 +1401,72 @@ theorem signedLogicalShiftRight_nat_agrees {D : Source.Layout} (bits : Nat) (che
     | storRef h _ => cases h
     | cdRef h _ _ => cases h
 
+/-- A finite word complement is XOR with its all-ones mask. The bound is
+internal word arithmetic, not a restriction on model metadata or callers. -/
+theorem Bitwise.mask_xor {n a : Nat} (ha : a < 2^n) :
+    (2^n - 1) ^^^ a = 2^n - (a + 1) := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  have high := Nat.testBit_mod_two_pow a n i
+  rw [Nat.mod_eq_of_lt ha] at high
+  rw [Nat.testBit_xor, Nat.testBit_two_pow_sub_one, Nat.testBit_two_pow_sub_succ ha]
+  cases h : decide (i < n) with
+  | false =>
+    have hz : a.testBit i = false := by simpa only [h, Bool.false_and] using high
+    simp only [hz]; rfl
+  | true => cases a.testBit i <;> rfl
+
+/-- Negative Source integers reduce to the complement of the reduced natural
+predecessor, for every word width including zero and arbitrary integer magnitude. -/
+theorem Bitwise.negSucc_word (n a : Nat) :
+    (Int.negSucc a % (2^n : Nat)).toNat = (2^n - 1) ^^^ (a % 2^n) := by
+  have positive := Nat.two_pow_pos n
+  have bound := Nat.mod_lt a positive
+  rw [Bitwise.mask_xor bound]
+  rw [Int.negSucc_emod a (by omega)]
+  have reduced : (a : Int) % (2^n : Nat) = ((a % 2^n : Nat) : Int) := rfl
+  rw [reduced]
+  omega
+
+/-- Native signed Source XOR commutes with reduction to a finite unsigned
+word. This is unconditional in both integers and the reduction width. -/
+theorem Bitwise.xor_word (n : Nat) (x y : Int) :
+    (Source.Int.bitXor x y % (2^n : Nat)).toNat =
+      (x % (2^n : Nat)).toNat ^^^ (y % (2^n : Nat)).toNat := by
+  have natWord (a : Nat) : (Int.ofNat a % (2^n : Nat)).toNat = a % 2^n := rfl
+  cases x <;> cases y <;>
+    simp only [Source.Int.bitXor, Bitwise.negSucc_word, natWord, Nat.xor_mod_two_pow]
+  · ac_rfl
+  · ac_rfl
+  · rename_i a b
+    symm
+    calc
+      ((2^n - 1) ^^^ (a % 2^n)) ^^^ ((2^n - 1) ^^^ (b % 2^n)) =
+          ((2^n - 1) ^^^ (2^n - 1)) ^^^ ((a % 2^n) ^^^ (b % 2^n)) := by ac_rfl
+      _ = _ := by simp only [Nat.xor_self, Nat.zero_xor]
+
+/-- Reducing both operands before native Source XOR preserves its result word;
+no input range or positive-width premise is required. -/
+theorem Bitwise.xor_emod (n : Nat) (x y : Int) :
+    Source.Int.bitXor (x % (2^n : Nat)) (y % (2^n : Nat)) % (2^n : Nat) =
+      Source.Int.bitXor x y % (2^n : Nat) := by
+  have reduced := Bitwise.xor_word n (x % (2^n : Nat)) (y % (2^n : Nat))
+  simp only [Int.emod_emod] at reduced
+  have original := Bitwise.xor_word n x y
+  have positive : (0 : Int) < (2^n : Nat) := by exact_mod_cast Nat.two_pow_pos n
+  have left := Int.emod_nonneg
+    (Source.Int.bitXor (x % (2^n : Nat)) (y % (2^n : Nat))) (by omega : ((2^n : Nat) : Int) ≠ 0)
+  have right := Int.emod_nonneg (Source.Int.bitXor x y) (by omega : ((2^n : Nat) : Int) ≠ 0)
+  omega
+
+/-- Unsigned operand transport followed by signed result interpretation
+preserves native signed-carrier XOR for all integer inputs and metadata widths. -/
+theorem signedXor_word (bits : Nat) (x y : Int) :
+    (Integer.carrier ⟨true, bits⟩).wrap
+      (Source.Int.bitXor ((Integer.carrier ⟨false, bits⟩).wrap x)
+        ((Integer.carrier ⟨false, bits⟩).wrap y)) =
+      (Integer.carrier ⟨true, bits⟩).wrap (Source.Int.bitXor x y) := by
+  simp only [Integer.carrier, Source.IntTy.wrap, Source.wrapBits,
+    Bool.false_eq_true, false_and, if_false, Bitwise.xor_emod]
+
 end Solidity.Source.ModelWidthV2

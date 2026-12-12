@@ -36,6 +36,7 @@ import Solidity.Examples.Benchmark.Defi.StakingRewards
 import Solidity.Examples.Benchmark.Defi.UniswapV2Library
 import Solidity.Examples.Benchmark.Defi.VestingWallet
 import Solidity.Examples.Benchmark.Defi.WrappedEther
+import Solidity.Examples.BenchmarkCorpus.Refutations.WrappedEther
 import Solidity.Examples.Benchmark.ERC20
 import Solidity.Examples.Benchmark.EtherWallet
 import Solidity.Examples.Benchmark.FixedPoint.BondingCurve
@@ -291,7 +292,7 @@ def census1 : List Entry := [
   duration ✓ duration_spec, released ✓ released_spec, _vestingSchedule ✓ _vestingSchedule_spec,
   vestedAmount ⁇ vestedAmount_obligation, releasable ⁇ releasable_obligation, release ⁇ release_obligation] },
   md% Defi.WrappedEther "Solmate v6 WETH mint/burn/payment kernel with source unchecked arithmetic: both unqualified deposit/withdraw equations refuted over arbitrary typed stores by kernel-checked counterexample runs. Balance=max/supply=0 wraps the deposit balance; balance=1/supply=0 wraps the withdrawal supply. These are unreachable inconsistent source stores, not WETH exploits. Exact specification obligations retained; global supply invariant is absent from typed layout." {
-  WrappedEther: [deposit ⁇ deposit_obligation, withdraw ⁇ withdraw_obligation] }, md% ERC20 { }, md% EtherWallet { },
+  WrappedEther: [deposit ✗ deposit_refuted, withdraw ✗ withdraw_refuted] }, md% ERC20 { }, md% EtherWallet { },
   md% FixedPoint.BondingCurve "Ratimon linear curve `getPoolBalance` (PRB `UD60x18` ops in `uint256`), `buy` and added mirror `sell`: both proved. Buy/sell round trip unknown: equal `getPoolBalance` chains under different fresh names; `sol_close` hits `simp` recursion." {
   BondingCurve: [buy ✓ buy_spec, sell ✓ sell_spec] },
   md% FixedPoint.FeeSplit "OpenZeppelin v4.9.6 `PaymentSplitter._pendingPayment` plus two-payee harness: pro-rata bound and parts summing to at most the amount unknown (quotient bounds, `a / d + b / d <= (a + b) / d`)." {

@@ -413,6 +413,8 @@
     "fixture": null,
     "fixtureSha256": null,
     "kind": "unresolved",
+    "openQuestion": "DP3-Q8",
+    "recordedAnswer": "H9821 (DP3-Q8, option B): not accepted as having no editor workload. An authentic physical Solidity input with a correspondence to this module is required; none has been supplied, so the entry stays unfinished. No exclusion, fabricated input or synthetic fixture.",
     "source": {
       "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
       "path": "Solidity/Examples/Benchmark/Algorithms/LeafKit.lean",

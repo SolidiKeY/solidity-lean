@@ -1,4 +1,9 @@
 import Solidity.Examples.BenchmarkCorpus.CorpusCensus
+import Solidity.Examples.BenchmarkCorpus.Refutations.HashForEther
+import Solidity.Examples.BenchmarkCorpus.Refutations.IntegerOverflowMinimal
+import Solidity.Examples.BenchmarkCorpus.Refutations.MultiOwnedVulnerable
+import Solidity.Examples.BenchmarkCorpus.Refutations.TimeLock
+import Solidity.Examples.BenchmarkCorpus.Refutations.WalletRefundNoSub
 import Solidity.Examples.Benchmark.Patterns.CircuitBreaker
 import Solidity.Examples.Benchmark.Patterns.CommitReveal
 import Solidity.Examples.Benchmark.Patterns.Mutex
@@ -105,9 +110,10 @@ theorem's type against the entry).  `#bench_census` fails unless the census modu
 the imported corpus modules and, for every corpus contract, the census lists each function at
 most once, every function with clauses, and every function whose obligation a declaration of its
 module states: proved, refuted and unknown partition the specified functions.  A refutation by an
-unnamed run `example` is no `¬ ⊢ spec[C]{f}` theorem; its function stays unknown
+unnamed run `example` is no `¬ ⊢ spec[C]{f}` theorem; a refuted entry names its theorem
 (`WrappedEther`'s two, `TimeLock.withdraw`, `HashForEther._sendWinnings`,
-`IntegerOverflowMinimal.run`, `MultiOwnedVulnerable.newOwner`, `WalletRefundNoSub.refund`).
+`IntegerOverflowMinimal.run`, `MultiOwnedVulnerable.newOwner` and `WalletRefundNoSub.refund`
+certify the counterexample state of their runs as `f_refuted`).
 Coverage and partition are checked by `#bench_census` when this module builds, not stated by the
 Prop: binding the candidate must freeze `census` together with the check.  The governance UNKNOWN ledger and the DutchAuction exclusion stay as recorded (`unknownLedger`, below). -/
 
@@ -182,7 +188,7 @@ def census2 : List Entry := [
   winnerName ⁇ winnerName_obligation] }, md% SolkeyMisc.FunctionModifier { FunctionModifier: [constructor ✓,
   changeOwner ✓, decrement ✓] },
   md% SolkeyMisc.TimeLock "solkey real-world `TimeLock` (0.8 overflow port): `deposit`, `increaseLockTime` proved. `withdraw` refuted by a kernel run: a self-withdrawal books no net debit." {
-  TimeLock: [deposit ✓, increaseLockTime ✓, withdraw ⁇ withdraw_obligation] },
+  TimeLock: [deposit ✓, increaseLockTime ✓, withdraw ✗ withdraw_refuted] },
   md% SolkeyMisc.WETH9 "solkey real-world `WETH9` (canonical WETH, 0.8 port): `deposit`, `approve` proved. `withdraw` unknown: the contract's own `transfer` shadows `address.transfer` in the front end. `transferFrom` unknown: closer exhausts heartbeats on consecutive mapping saves." {
   WETH9: [deposit ✓, withdraw ⁇, approve ✓, transferFrom ⁇ transferFrom_obligation] }, md% SolkeyOz.OZCounters {
   OZCounters: [current ✓, increment ✓, decrement ✓, reset ✓] },
@@ -197,18 +203,18 @@ def census2 : List Entry := [
   countLocalRecursive ✓, guardedCheckEntered ✓, unguardedCheckNotEntered ✓, constructor ✓] },
   md% SolkeyOz.SolmateOwned { SolmateOwned: [constructor ✓, setOwner ✓] },
   md% Swc.HashForEther "SWC-100 `visibility_not_set.sol`, default visibility written `public`: `_sendWinnings` (pays only a winner, `uint32(msg.sender) == 0`) refuted by a run paying account 1. `withdrawWinnings` proved." {
-  HashForEther: [_sendWinnings ⁇ sendWinnings_obligation, withdrawWinnings ✓] }, md% Swc.HashForEtherFixed {
+  HashForEther: [_sendWinnings ✗ _sendWinnings_refuted, withdrawWinnings ✓] }, md% Swc.HashForEtherFixed {
   HashForEther: [withdrawWinnings ✓] },
   md% Swc.IntegerOverflowMinimal "SWC-101 `integer_overflow_minimal.sol` (registry 1b62270), 0.4 wrapping `-=` as `unchecked`: `run` (`count == \\old(count) - input`) refuted by a kernel-checked run from `count = 1` wrapping to 2^256-1." {
-  IntegerOverflowMinimal: [run ⁇ run_obligation] }, md% Swc.IntegerOverflowMinimalFixed {
+  IntegerOverflowMinimal: [run ✗ run_refuted] }, md% Swc.IntegerOverflowMinimalFixed {
   IntegerOverflowMinimal: [run ✓] }, md% Swc.MultiOwnedFixed { MultiOwnable: [constructor ✓, newOwner ✓,
   deleteOwner ✓] },
   md% Swc.MultiOwnedVulnerable "SWC-105 `multiowned_vulnerable.sol`, `onlyOwner` missing on `newOwner`: `newOwner` (only an owner adds owners) refuted by a run where a non-owner makes itself owner. Constructor and `deleteOwner` proved." {
-  MultiOwnable: [constructor ✓, newOwner ⁇ newOwner_obligation, deleteOwner ✓] },
+  MultiOwnable: [constructor ✓, newOwner ✗ newOwner_refuted, deleteOwner ✓] },
   md% Swc.WalletOk "SWC-105 `wallet_01_ok.sol`: constructor, `withdraw`, `refund`, `migrateTo` proved. `deposit` unknown: `old` is not resolved through the parallel payable update after the mapping save (closer gap, as in Defi/Escrow)." {
   Wallet: [constructor ✓, deposit ⁇ deposit_obligation, withdraw ✓, refund ✓, migrateTo ✓] },
   md% Swc.WalletRefundNoSub "SWC-105 `wallet_02_refund_nosub.sol`: `refund` (`balances[msg.sender] == 0`) refuted by a run that pays and keeps the credit. Constructor, `withdraw`, `migrateTo` proved. `deposit` unknown (payable-snapshot leaf, as in WalletOk)." {
-  Wallet: [constructor ✓, deposit ⁇ deposit_obligation, withdraw ✓, refund ⁇ refund_obligation, migrateTo ✓] },
+  Wallet: [constructor ✓, deposit ⁇ deposit_obligation, withdraw ✓, refund ✗ refund_refuted, migrateTo ✓] },
   md% Syntax { },
   md% TokenExtensions.AllowanceDelta "Pinned OpenZeppelin 4.9.6 `increaseAllowance`/`decreaseAllowance` with `allowance`/`_approve`. Getter and `_approve` proved. `increaseAllowance`: unknown as one obligation (disjunctive two-key frame), every clause proved as a component. `decreaseAllowance`: unknown at guarded unchecked subtraction; frames proved." {
   AllowanceDelta: [allowance ✓ allowance_obligation, _approve ✓ approve_obligation,
@@ -367,7 +373,7 @@ elab "#bench_census" : command => do
 
 #bench_census
 
-#guard censusCounts == (153, 280, 12, 150)
+#guard censusCounts == (153, 280, 19, 143)
 
 /-! ## The governance UNKNOWN ledger and the DutchAuction exclusion, as recorded
 

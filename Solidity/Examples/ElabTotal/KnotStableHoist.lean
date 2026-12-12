@@ -1107,4 +1107,37 @@ theorem sliceDescriptorNumericLength_reversed
   apply ElabKnotLaws.Hoist.sliceDescriptorNumericLength_dispatch
   trivial
 
+/-- The actual leaf endpoint preserves the complete internal descriptor run;
+this does not assert source admission or bounds validity. -/
+theorem sliceDescriptorLeafLength_name
+    (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceLength" [.call "#sliceDesc" [.name "a", .num 0, .name "n"]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceDescriptorLeafLength_dispatch
+  trivial
+
+/-- The actual leaf endpoint preserves the complete internal descriptor run;
+this does not assert source admission or bounds validity. -/
+theorem sliceDescriptorLeafLength_bool
+    (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceLength" [.call "#sliceDesc" [.name "a", .num 0, .bool true]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceDescriptorLeafLength_dispatch
+  trivial
+
+/-- The actual leaf endpoint preserves the complete internal descriptor run;
+this does not assert source admission or bounds validity. -/
+theorem sliceDescriptorLeafLength_env
+    (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .call "#sliceLength" [.call "#sliceDesc" [.name "a", .num 0, .env .selfAddress]]
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.sliceDescriptorLeafLength_dispatch
+  trivial
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
