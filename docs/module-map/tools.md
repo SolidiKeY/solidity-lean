@@ -28,6 +28,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Automation/Summary/Run.lean` | [cs1-call-summary-sound.md](tools.d/cs1-call-summary-sound.md) |  |
 | `Automation/Summary/Sound.lean` | [cs1-call-summary-sound.md](tools.d/cs1-call-summary-sound.md) |  |
 | `Tools/VerifierMetadata.lean` | [dafny-parity.md](tools.d/dafny-parity.md) |  |
+| `Tools/PositionedTrace.lean` | [ed3-positioned-trace-producer.md](tools.d/ed3-positioned-trace-producer.md) |  |
+| `Examples/Tactics/PositionedTrace.lean` | [ed3-positioned-trace-producer.md](tools.d/ed3-positioned-trace-producer.md) |  |
 | `Tools/ExecutableGoalBinding.lean` | [executable-candidate-binding.md](tools.d/executable-candidate-binding.md) |  |
 | `Tools/GoalPins/Split.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
 | `Tools/GoalPins/Sha256.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |

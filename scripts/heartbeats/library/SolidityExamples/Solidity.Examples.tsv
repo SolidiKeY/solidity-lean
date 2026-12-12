@@ -160,7 +160,7 @@ Goals.Hash	11398
 Goals.Headline	7914
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	46600
+Goals.OffCriticalPath	46651
 Goals.OpcodeEval	486
 Goals.Panic	9316
 Goals.Pins	260265
@@ -349,6 +349,7 @@ Tactics.PaymentRules	87861
 Tactics.PaymentSource	25299
 Tactics.PaymentWitness	15146
 Tactics.PolySize	210527
+Tactics.PositionedTrace	74634
 Tactics.PrimitiveReturnProjection	6960
 Tactics.Print	92409
 Tactics.ProgramTrace	112443
