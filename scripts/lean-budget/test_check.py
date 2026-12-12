@@ -446,7 +446,7 @@ class Header(unittest.TestCase):
         self.assertEqual(goals["projectFinished"], "Solidity.Goals.projectFinished")
 
     def test_allow_json_closure(self):
-        self.assertIs(FULL["closure"]["require_goal"], False)  # report-only until the user answers Q-TRAILER
+        self.assertIs(FULL["closure"]["require_goal"], False)  # report-only until the factory adds Lean-Goal trailers (H10244)
         self.assertEqual(FULL["closure"]["free_roots"], ["Solidity.Finish.Verifier", "SolkeyTestSuite"])
         self.assertEqual(FULL["closure"]["parked_goals"], [
             "projectFinished", "Solidity.Finish.project_finished", "headlineIsNoPaymentRevert", "compilerEndpointCorrect",
