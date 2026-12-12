@@ -810,7 +810,7 @@ private theorem selfBindThree (x : Option α) (y : Option β) (z : Option γ)
       (x.isSome && y.isSome && z.isSome) := by
   cases x <;> cases y <;> cases z <;> rfl
 /-- Self-comparison support without redundant expression name/index comparisons. -/
-def selfSupport (leaf : Leaves) : Expr → Bool
+@[specialize leaf] def selfSupport (leaf : Leaves) : Expr → Bool
   | .bvar _ => true
   | .sort u => (leaf.level u u).isSome
   | .const _ us => (leaf.levels us us).isSome
