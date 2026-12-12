@@ -27,6 +27,12 @@ example : historyFree [⟨"docs/x.md", ["It was merged on 2026-10-29."]⟩] = fa
 example : historyFree [⟨"docs/x.md", ["The 2026-10-29 snapshot pins the corpus."]⟩] = true := by
   decide
 
+example : historyFree [⟨"docs/x.md", ["Merged 2026-10-29."]⟩] = false := by
+  decide
+
+example : historyFree [⟨"docs/x.md", ["v2026-10-29 was the tag."]⟩] = true := by
+  decide
+
 #guard HistoryPurged.corpus.all fun f => f.lines.all HistoryPurged.historyLine
 
 end Solidity.Goals

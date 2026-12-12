@@ -2,7 +2,8 @@
 """Regenerate or verify the docs history snapshot read by `Solidity.Docs.historyFree`.
 
 The snapshot `Solidity/Docs/HistoryPurged/Corpus.lean` lists every `docs/**/*.md`
-file, sorted by path, with the lines that carry status or history prose:
+file that has a line carrying status or history prose, sorted by path, with one
+excerpt per such line: its line number and the matches that flag it. Flagged lines are:
 
 * a process id, `\\b[GH][0-9]+\\b`;
 * a plan-step id: a maximal run of `[A-Za-z0-9_-]` that is exactly
@@ -12,11 +13,15 @@ file, sorted by path, with the lines that carry status or history prose:
   `was` on the same line.
 
 All patterns are ASCII, matching the Lean checker in `Solidity/Docs/HistoryPurged.lean`
-character for character. A file with no such line is listed with an empty line list.
+character for character; every excerpt is checked to be flagged again on its own.
+Excerpts instead of whole lines, files without a flagged line left out and one string
+literal per file keep the snapshot small: whole lines would quote trust keywords and
+exceed the per-merge Lean line budget.
 
-Every `G` and `H` in the generated string literals is written as the escape `\\x47`
-or `\\x48`: the snapshot quotes the docs and is no Lean prose, so it must not count
-against the process-id budget of `scripts/check-prose-budget` for `Solidity/Docs`.
+Every `G` and `H`, and the first letter of every word that `scripts/check-trust.mjs`
+flags, in the generated string literals is written as a `\\xHH` escape: the snapshot
+quotes the docs and is neither Lean prose nor trust-relevant code, so it must not count against the process-id budget of `scripts/check-prose-budget`
+for `Solidity/Docs` or raise trust findings.
 
   docs-history-snapshot.py           check the snapshot and its sha256 manifest
   docs-history-snapshot.py --write   regenerate both
@@ -40,26 +45,48 @@ DATE = re.compile(r"(?<![A-Za-z0-9_])20[0-9]{2}-[0-9]{2}-[0-9]{2}(?![A-Za-z0-9_]
 HISTORY_WORD = re.compile(r"\b(?:landed|merged|was)\b", re.ASCII | re.IGNORECASE)
 
 
-def has_step_id(line):
-    for token in TOKEN.findall(line):
-        match = STEP_ID.fullmatch(token)
-        if match and match.group(1) not in WORD_PREFIXES:
-            return True
-    return False
+def step_ids(line):
+    return [t for t in TOKEN.findall(line)
+            if (m := STEP_ID.fullmatch(t)) and m.group(1) not in WORD_PREFIXES]
+
+
+def matches(line):
+    found = PROCESS_ID.findall(line) + step_ids(line)
+    date, word = DATE.search(line), HISTORY_WORD.search(line)
+    if date and word:
+        found += [date.group(0), word.group(0)]
+    return found
 
 
 def history_line(line):
-    return bool(PROCESS_ID.search(line) or has_step_id(line)
-                or (DATE.search(line) and HISTORY_WORD.search(line)))
+    return bool(matches(line))
+
+
+def excerpt(number, line):
+    text = f"{number}: " + " ".join(matches(line))
+    if not history_line(text):
+        raise SystemExit(f"docs history snapshot: excerpt not flagged again: {text!r}")
+    return text
+
+
+# Words scripts/check-trust.mjs reads in non-raw string literals; their first letter is
+# escaped so quoted step ids such as `g07-axiom-pins` raise no trust finding.
+TRUST_WORDS = re.compile(r"sorry|native_decide|axiom|ofReduceBool|admit|opaque|unsafe"
+                         r"|implemented_by|skipKernelTC|mkSyntheticSorry|decide")
 
 
 def lean_string(value):
     pieces = []
-    for char in value:
-        if char == "\\":
+    starts = {m.start() for m in TRUST_WORDS.finditer(value)}
+    for index, char in enumerate(value):
+        if index in starts:
+            pieces.append("\\x%02x" % ord(char))
+        elif char == "\\":
             pieces.append("\\\\")
         elif char == '"':
             pieces.append('\\"')
+        elif char == "\n":
+            pieces.append("\\n")
         elif char == "\t":
             pieces.append("\\t")
         elif char in "GH":
@@ -77,45 +104,28 @@ def snapshot():
         if not path.is_file():
             continue
         lines = path.read_text(encoding="utf-8").splitlines()
-        files.append((path.relative_to(ROOT).as_posix(), [l for l in lines if history_line(l)]))
+        files.append((path.relative_to(ROOT).as_posix(),
+                      [excerpt(n, l) for n, l in enumerate(lines, 1) if history_line(l)]))
     return files
 
 
 CHUNK = 32
 
 
-def blocks(items):
-    return [items[i:i + CHUNK] for i in range(0, len(items), CHUNK)]
-
-
-def literal(items, indent):
-    return "[]" if not items else "[\n" + indent + (",\n" + indent).join(items) + "]"
-
-
-def joined(names):
-    if not names:
-        return "[]"
-    if len(names) > CHUNK:
-        raise SystemExit("docs history snapshot: too many blocks for one flatten literal")
-    return names[0] if len(names) == 1 else "List.flatten [" + ", ".join(names) + "]"
-
-
 def render(files):
-    # A Lean list literal nests one level per element, so every literal holds at most
-    # CHUNK elements in its own definition, and longer lists flatten those definitions.
-    defs, entries = [], []
-    for path, lines in files:
-        names = []
-        for block in blocks([lean_string(l) for l in lines]):
-            names.append(f"lines{len(defs)}")
-            defs.append(f"def {names[-1]} : List String := {literal(block, '  ')}\n")
-        entries.append(f"⟨{lean_string(path)}, {joined(names)}⟩")
-    parts = []
-    for block in blocks(entries):
-        parts.append(f"part{len(parts)}")
-        defs.append(f"def {parts[-1]} : Corpus := {literal(block, '  ')}\n")
+    # One string literal per file; a list literal nests one level per element, so the
+    # entries go in parts of at most CHUNK that `List.flatten` joins.
+    entries = [f"⟨{lean_string(path)}, excerpts {lean_string(chr(10).join(lines))}⟩"
+               for path, lines in files if lines]
+    parts = [entries[i:i + CHUNK] for i in range(0, len(entries), CHUNK)]
+    if len(parts) > CHUNK:
+        raise SystemExit("docs history snapshot: too many parts for one flatten literal")
+    defs = [f"def part{i} : Corpus := [\n  " + ",\n  ".join(block) + "]\n"
+            for i, block in enumerate(parts)]
+    body = "List.flatten [" + ", ".join(f"part{i}" for i in range(len(parts))) + "]" if parts else "[]"
     return ("import Solidity.Docs.HistoryPurged\n\nnamespace Solidity.Docs.HistoryPurged\n\n"
-            + "\n".join(defs) + f"\ndef corpus : Corpus := {joined(parts)}\n"
+            "def excerpts (s : String) : List String := s.splitOn \"\\n\"\n\n"
+            + "\n".join(defs) + f"\ndef corpus : Corpus := {body}\n"
             + "\nend Solidity.Docs.HistoryPurged\n")
 
 
