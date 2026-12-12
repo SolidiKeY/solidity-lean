@@ -716,7 +716,7 @@ theorem child_size {c b : Expr} (h : c ∈ children b) : sizeOf c < sizeOf b := 
     simp [children] at h
 
 /-- One reference-shaped layer; every recursive RHS is an explicit direct child. -/
-def layer (leaf : Leaves) (a b : Expr)
+@[inline] def layer (leaf : Leaves) (a b : Expr)
     (next : (x y : Expr) → y ∈ children b → Option (PLift (x = y))) :
     Option (PLift (a = b)) :=
   match b with
@@ -797,6 +797,99 @@ def layer (leaf : Leaves) (a b : Expr)
 
 abbrev Unfolds (leaf : Leaves) (ref : Cmp Expr) :=
   ∀ a b, layer leaf a b (fun x y _ => ref x y) = ref a b
+
+private theorem selfBindOne (x : Option α) (f : α → β) :
+    (x.bind fun a => some (f a)).isSome = x.isSome := by
+  cases x <;> rfl
+private theorem selfBindTwo (x : Option α) (y : Option β) (f : α → β → γ) :
+    (x.bind fun a => y.bind fun b => some (f a b)).isSome = (x.isSome && y.isSome) := by
+  cases x <;> cases y <;> rfl
+private theorem selfBindThree (x : Option α) (y : Option β) (z : Option γ)
+    (f : α → β → γ → δ) :
+    (x.bind fun a => y.bind fun b => z.bind fun c => some (f a b c)).isSome =
+      (x.isSome && y.isSome && z.isSome) := by
+  cases x <;> cases y <;> cases z <;> rfl
+/-- Self-comparison support without redundant expression name/index comparisons. -/
+@[specialize leaf] def selfSupport (leaf : Leaves) : Expr → Bool
+  | .bvar _ => true
+  | .sort u => (leaf.level u u).isSome
+  | .const _ us => (leaf.levels us us).isSome
+  | .app f a => selfSupport leaf f && selfSupport leaf a
+  | .lam _ t b i | .forallE _ t b i =>
+      selfSupport leaf t && selfSupport leaf b && (leaf.binder i i).isSome
+  | .letE _ t v b _ => selfSupport leaf t && selfSupport leaf v && selfSupport leaf b
+  | .lit l => (leaf.literal l l).isSome
+  | .proj _ _ e => selfSupport leaf e
+  | .fvar _ | .mvar _ | .mdata _ _ => false
+
+theorem selfSupport_eq (leaf : Leaves) (ref : Cmp Expr)
+    (unfolds : Unfolds leaf ref) (e : Expr) :
+    selfSupport leaf e = (ref e e).isSome := by
+  induction e with
+  | bvar i =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.bvar i) (Expr.bvar i)))
+    change selfSupport leaf (Expr.bvar i) = ((if _h : i = i then (some (⟨rfl⟩ : PLift ((Expr.bvar i) = (Expr.bvar i)))) else none)).isSome
+    rw [dif_pos rfl]
+    rfl
+  | fvar i =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.fvar i) (Expr.fvar i)))
+    rfl
+  | mvar i =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.mvar i) (Expr.mvar i)))
+    rfl
+  | sort u =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.sort u) (Expr.sort u)))
+    change selfSupport leaf (Expr.sort u) = ((leaf.level u u).bind fun _ => (some (⟨rfl⟩ : PLift ((Expr.sort u) = (Expr.sort u))))).isSome
+    rw [selfBindOne]
+    rfl
+  | const n us =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.const n us) (Expr.const n us)))
+    change selfSupport leaf (Expr.const n us) = ((if _h : n = n then (leaf.levels us us).bind fun _ => (some (⟨rfl⟩ : PLift ((Expr.const n us) = (Expr.const n us)))) else none)).isSome
+    rw [dif_pos rfl]
+    rw [selfBindOne]
+    rfl
+  | app f a hf ha =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.app f a) (Expr.app f a)))
+    change selfSupport leaf (Expr.app f a) = ((ref f f).bind fun _ => (ref a a).bind fun _ => (some (⟨rfl⟩ : PLift ((Expr.app f a) = (Expr.app f a))))).isSome
+    rw [selfBindTwo]
+    change ((selfSupport leaf f) && (selfSupport leaf a)) = _
+    rw [hf, ha]
+  | lam n t b i ht hb =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.lam n t b i) (Expr.lam n t b i)))
+    change selfSupport leaf (Expr.lam n t b i) = ((if _h : n = n then (ref t t).bind fun _ => (ref b b).bind fun _ => (leaf.binder i i).bind fun _ => (some (⟨rfl⟩ : PLift ((Expr.lam n t b i) = (Expr.lam n t b i)))) else none)).isSome
+    rw [dif_pos rfl]
+    rw [selfBindThree]
+    change ((selfSupport leaf t) && (selfSupport leaf b) && (leaf.binder i i).isSome) = _
+    rw [ht, hb]
+  | forallE n t b i ht hb =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.forallE n t b i) (Expr.forallE n t b i)))
+    change selfSupport leaf (Expr.forallE n t b i) = ((if _h : n = n then (ref t t).bind fun _ => (ref b b).bind fun _ => (leaf.binder i i).bind fun _ => (some (⟨rfl⟩ : PLift ((Expr.forallE n t b i) = (Expr.forallE n t b i)))) else none)).isSome
+    rw [dif_pos rfl]
+    rw [selfBindThree]
+    change ((selfSupport leaf t) && (selfSupport leaf b) && (leaf.binder i i).isSome) = _
+    rw [ht, hb]
+  | letE n t v b d ht hv hb =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.letE n t v b d) (Expr.letE n t v b d)))
+    change selfSupport leaf (Expr.letE n t v b d) = ((if _h : n = n then (if _h : d = d then (ref t t).bind fun _ => (ref v v).bind fun _ => (ref b b).bind fun _ => (some (⟨rfl⟩ : PLift ((Expr.letE n t v b d) = (Expr.letE n t v b d)))) else none) else none)).isSome
+    rw [dif_pos rfl, dif_pos rfl]
+    rw [selfBindThree]
+    change ((selfSupport leaf t) && (selfSupport leaf v) && (selfSupport leaf b)) = _
+    rw [ht, hv, hb]
+  | lit l =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.lit l) (Expr.lit l)))
+    change selfSupport leaf (Expr.lit l) = ((leaf.literal l l).bind fun _ => (some (⟨rfl⟩ : PLift ((Expr.lit l) = (Expr.lit l))))).isSome
+    rw [selfBindOne]
+    rfl
+  | mdata m e he =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.mdata m e) (Expr.mdata m e)))
+    rfl
+  | proj n i e he =>
+    apply Eq.trans ?_ (congrArg Option.isSome (unfolds (Expr.proj n i e) (Expr.proj n i e)))
+    change selfSupport leaf (Expr.proj n i e) = ((if _h : n = n then (if _h : i = i then (ref e e).bind fun _ => (some (⟨rfl⟩ : PLift ((Expr.proj n i e) = (Expr.proj n i e)))) else none) else none)).isSome
+    rw [dif_pos rfl, dif_pos rfl]
+    rw [selfBindOne]
+    change ((selfSupport leaf e)) = _
+    rw [he]
 
 /-- Application-specific erased support extraction, before general assembly. -/
 theorem app_support (leaf : Leaves) (ref : Cmp Expr) (f a : Expr)

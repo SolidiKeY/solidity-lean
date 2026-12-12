@@ -5,7 +5,7 @@ import Solidity.Source.Value
 
 /-! A counterexample to rational capture initializer execution agreement.
 Source constant conversion succeeds while the actual selected initializer reverts.
-H7430 authorizes counterexample delivery; the original universal execution
+The original universal execution
 obligation remains unresolved, without an added premise or nested-negation exclusion.
 -/
 namespace Solidity.Examples.Lowering.Total.CaptureRationalExecution

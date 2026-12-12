@@ -15,47 +15,18 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Transient/{WordSource,WordControls}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Backend/Transient/{Mixed,SourceCallback}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | Module (under `Bridge/SolidityBridge/`) | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/Queries.lean`, `HashBridge/Step.lean`, `HashBridge/Layout.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/Prefix.lean`, `HashBridge/PrefixControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/ChargedGuard.lean`, `HashBridge/Charged.lean`, `HashBridge/ChargedControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
+| `HashBridge/{CallControls,CallQueries,Charged,Charged*,Cut*,Frame,Frame*,HashCuts,Layout,PairControls,Prefix,PrefixControls,Queries,Query*,StaticQueries,StaticQueryControls,Step,ThetaControls,ThetaQueries,TwoHashCuts,XiControls,XiQueries}` | [00-base.md](label-execution.d/00-base.md) |  |
 | `ExternalEvm/OutcomeDriver.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/Frame.lean`, `HashBridge/FrameSound.lean`, `HashBridge/FrameHash.lean`, `HashBridge/FrameControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/QueryShape.lean`, `HashBridge/QueryUnique.lean`, `HashBridge/QueryControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/{QueryCut,CutSound,HashCuts,CutControls}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/CutComposition.lean`, `HashBridge/TwoHashCuts.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/PairControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/XiQueries.lean`, `HashBridge/XiControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/ThetaQueries.lean`, `HashBridge/ThetaControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/CallQueries.lean`, `HashBridge/CallControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `ExternalEvm/{DriverPush,ChargedDispatch,RequireCut,RequireLocalCut,RequireLocalState,StaticcallDriver}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/StaticQueries.lean`, `HashBridge/StaticQueryControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Yul/Adapters/AllocatedComputedFrame{,Controls}` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Yul/Adapters/P6CalldataHash{,Controls}` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Bridge/SolidityBridge/HashBridge/QueryPrepend.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Bridge/SolidityBridge/HashBridge/StopQueries.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Bridge/SolidityBridge/HashBridge/XiContextControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Bridge/SolidityBridge/HashBridge/XiContextMessage.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Bridge/SolidityBridge/HashBridge/XiContextRun.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Bridge/SolidityBridge/HashBridge/XiContextSetup.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/PrimitivePackets/UnsignedDiv/Composition.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/PrimitivePackets/UnsignedDiv/Data.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/PrimitivePackets/UnsignedDiv/Execution.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/PrimitivePackets/UnsignedDiv/Numeric.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/PrimitivePackets/UnsignedDiv/Selection.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/PrimitivePackets/UnsignedDiv/SourceOrigin.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/PrimitivePackets/UnsignedDiv/Witness.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/StructuredFlow/ConditionalSourceCompiler.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/StructuredFlow/ConditionalSourceCompilerControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/StructuredFlow/MappedBranch.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/StructuredFlow/MappedBranchControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/StructuredFlow/ScopedMappedSequence.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/StructuredFlow/ScopedMappedSequenceControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
+| `Bridge/SolidityBridge/HashBridge/{StopQueries,XiContextControls,XiContextMessage,XiContextRun,XiContextSetup}` | [00-base.md](label-execution.d/00-base.md) |  |
+| `Backend/PrimitivePackets/UnsignedDiv/{Composition,Data,Execution,Numeric,Selection,SourceOrigin,Witness}` | [00-base.md](label-execution.d/00-base.md) |  |
+| `Backend/StructuredFlow/{ConditionalSequenceCompiler,ConditionalSequenceCompilerControls,ConditionalSourceCompiler,ConditionalSourceCompilerControls,MappedBranch,MappedBranchControls,ScopedMappedSequence,ScopedMappedSequenceControls}` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Lowering/G19/ConditionalSequence.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Lowering/G19/ConditionalSequenceControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/StructuredFlow/ConditionalSequenceCompiler.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/StructuredFlow/ConditionalSequenceCompilerControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Lowering/G19/AssignmentReturnFlagControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
+| `Lowering/G19/{AssignmentReturnFlagControls,AssignmentWhileBreakControls}` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Lowering/G19/AssignmentWhileBreak.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Lowering/G19/AssignmentWhileBreakControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Backend/Transient/PayloadV2.lean` | [vy4-world.md](label-execution.d/vy4-world.md) |  |
 | `Backend/Transient/PayloadV2Controls.lean` | [vy4-world.md](label-execution.d/vy4-world.md) |  |

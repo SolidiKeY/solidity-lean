@@ -4,10 +4,6 @@ import Solidity.Calculus.RuleShapes
 import Solidity.Correctness.IntrinsicSession.Storage
 import Solidity.Correctness.IntrinsicSession.Main
 
-/-! Assembly of the verifier finish line (plan step `vf1-verifier-assembly`):
-`verifierFinished` from the taclet-claim component, with the other four conjuncts
-supplied by their existing theorems. -/
-
 namespace Solidity.Finish
 
 /-- `verifierFinished` holds once the storage and memory taclets are claimed. -/

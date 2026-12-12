@@ -1,9 +1,6 @@
 import Solidity.Finish.VerifierAssembly
 import Solidity.Finish.Taclets
 
-/-! The verifier finish line: the assembled components applied to the claimed
-storage and memory taclets. -/
-
 namespace Solidity.Finish
 
 /-- The verifier finish line holds. -/

@@ -1,0 +1,53 @@
+{
+  "_doc": "Blocking-reason classes for unknown benchmark verdicts (scoreboard.py). Ordered; the first class whose pattern (case-insensitive regex) matches the clause of the module's fragment row that names the function, else the whole row, wins.",
+  "reasons": [
+    [
+      "front end or clause language cannot state it",
+      "cannot name|unstatable|inexpressible|shadows|‹…›|no `\\*\\*`|cannot read the entry state|unnamed tuple|exact .* target retained pending specification lowering"
+    ],
+    [
+      "pay ledger rule missing",
+      "pay ledger|after `pay|payment update|payable|paid balance|refund|olddebit|oldnet|net debit|net clauses"
+    ],
+    [
+      "early-return form",
+      "early-return"
+    ],
+    [
+      "two-key or mapping frame closer",
+      "two-key|mapping frame|mapping/snapshot|mapping-save|snapshot|frame clos|link consistency|element frames|struct-member"
+    ],
+    [
+      "wrapped or unchecked arithmetic normalization",
+      "wrapped|unchecked|\\+%|piecewise|int128 index|wrapping"
+    ],
+    [
+      "bitwise laws",
+      "bitwise|xor|mask|bit"
+    ],
+    [
+      "nonlinear or quotient bounds",
+      "nonlinear|quotient|division|remainder|a \\* b / d|floor|ceil"
+    ],
+    [
+      "loop, quantified or existential leaf",
+      "loop|invariant|quantified|existential|inductive|inverse-index|sortedness|permutation|swap-and-pop"
+    ],
+    [
+      "sum over balances or supply",
+      "balance-sum|sum leaf|supply sum|filtered-sum|finite-support balance sum|summing"
+    ],
+    [
+      "closer heartbeat exhaustion",
+      "heartbeat"
+    ],
+    [
+      "memory arrays and bytes",
+      "memory|bytes|calldata|length"
+    ],
+    [
+      "read-after-save or delete normalization",
+      "read-after-save|repeated-save|delat|delete|stage arithmetic|old` is not resolved"
+    ]
+  ]
+}

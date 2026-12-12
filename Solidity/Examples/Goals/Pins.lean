@@ -62,6 +62,10 @@ run_cmd do
     if (← getEnv).contains name then
       throwError "pin fixture escaped its temporary environment: {name}"
 
+private def fixturePinRow (bytes : List Nat) : String :=
+  "#goal_pin Solidity.Examples.Goals.Pins.Fixture.target \"H503\" gp_bytes " ++
+    String.intercalate " " (bytes.map toString) ++ " end gp_fuel 24"
+
 /-- error: goal pin: digest mismatch for Solidity.Examples.Goals.Pins.Fixture.target -/
 #guard_msgs in
 run_cmd withoutModifyingEnv do
@@ -73,8 +77,7 @@ run_cmd withoutModifyingEnv do
   unless bytes.length == 32 do throwError "wrong-byte fixture digest is not 32 bytes"
   let wrong := bytes.modify 0 (fun byte => (byte + 1) % 256)
   unless wrong != bytes do throwError "wrong-byte fixture did not change a byte"
-  let row := "#goal_pin Solidity.Examples.Goals.Pins.Fixture.target \"H503\" gp_bytes " ++
-    String.intercalate " " (wrong.map toString) ++ " end gp_fuel 24"
+  let row := fixturePinRow wrong
   elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
 
 /-- error: goal pin: duplicate entry for Solidity.Examples.Goals.Pins.Fixture.target -/
@@ -85,8 +88,7 @@ run_cmd withoutModifyingEnv do
   let .ok bytes := Solidity.GoalPins.digest (← getEnv) 24
       `Solidity.Examples.Goals.Pins.Fixture.target
     | throwError "duplicate-row fixture digest failed"
-  let row := "#goal_pin Solidity.Examples.Goals.Pins.Fixture.target \"H503\" gp_bytes " ++
-    String.intercalate " " (bytes.map toString) ++ " end gp_fuel 24"
+  let row := fixturePinRow bytes
   elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
   unless (Solidity.GoalPins.pinExt.getState (← getEnv)).any
       (·.goal == `Solidity.Examples.Goals.Pins.Fixture.target) do
@@ -347,3 +349,197 @@ end Solidity.Examples.Goals.Pins.InferencePreparationFixture
 example (a b : Lean.BinderInfo) : Solidity.GoalPins.sameBinder a b =
     (by cases a <;> cases b <;> first | exact some ⟨rfl⟩ | exact none) := by
   cases a <;> exact Lean.BinderInfo.rec rfl rfl rfl rfl b
+
+/-! Prepared saving agrees with the former complete cache transition. -/
+namespace Solidity.Examples.Goals.Pins.PreparedSaveFixture
+run_cmd withoutModifyingEnv do
+  let helper (name : Lean.Name) : CommandElabM Ident := do
+    let name := mkPrivateNameCore `Solidity.Tools.GoalPins name
+    unless (← getEnv).contains name do throwError "missing private helper {name}"
+    pure (mkIdent name)
+  let supportEq ← helper `Solidity.GoalPins.selfExprSupport_eq
+  let localsSupportEq ← helper `Solidity.GoalPins.selfLocalsSupport_eq
+  let save ← helper `Solidity.GoalPins.CountStreamV2.save
+  let cache ← helper `Solidity.GoalPins.CountStreamV2.Cache
+  let cacheMk ← helper `Solidity.GoalPins.CountStreamV2.Cache.mk
+  let entries ← helper `Solidity.GoalPins.CountStreamV2.Cache.entries
+  let count ← helper `Solidity.GoalPins.CountStreamV2.Cache.count
+  let previous ← helper `Solidity.GoalPins.CountStreamV2.Cache.previous
+  let entryMk ← helper `Solidity.GoalPins.CountStreamV2.Entry.mk
+  let counted ← helper `Solidity.GoalPins.CountStreamV2.Counted
+  let spec ← helper `Solidity.GoalPins.CountStreamV2.countSpec
+  let forget ← helper `Solidity.GoalPins.forgetTask
+  let transport ← helper `Solidity.GoalPins.derive_forget_active
+  elabCommand (← `(def saveBefore (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
+      (value : ($counted:ident) env fuel task) (state : ($cache:ident) env) : ($cache:ident) env :=
+    let saved := ($forget:ident) task
+    if !task.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then state else
+    let normalized := saved
+    let supported := (sameLocals normalized.locals normalized.locals).isSome &&
+      (sameExpr normalized.expression normalized.expression).isSome
+    let base : ($cache:ident) env := if ($count:ident) state < 131072 then state
+      else ($cacheMk:ident) {} 0 (($entries:ident) state)
+    ($cacheMk:ident)
+      ((($entries:ident) base).insert key (($entryMk:ident) fuel saved ⟨supported, fun h => by
+        rw [show ($forget:ident) saved = normalized from ActiveMembership.normalizeTask_idem task]
+        exact Bool.and_eq_true_iff.mp h⟩ value.val (by
+          simpa only [saved, $spec:ident, $transport:ident] using value.property)
+        (ActiveMembership.normalizeTask_idem task) :: (($entries:ident) base).getD key []))
+      (($count:ident) base + 1) (($previous:ident) base)))
+  elabCommand (← `(theorem state_exact (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
+      (prepared : { t : Task // t = ($forget:ident) task })
+      (value : ($counted:ident) env fuel task) (state : ($cache:ident) env) :
+      ($save:ident) env fuel task key prepared value state = saveBefore env fuel task key value state := by
+    obtain ⟨t, h⟩ := prepared
+    cases h
+    have hl : (($forget:ident) task).locals = task.locals := by
+      simp only [$forget:ident, ActiveMembership.normalizeTask]
+      split <;> rfl
+    simp only [$save:ident, saveBefore, $supportEq:ident, $localsSupportEq:ident]
+    simp only [hl]))
+end Solidity.Examples.Goals.Pins.PreparedSaveFixture
+
+/-! The shared recursive layer preserves the former complete comparator result. -/
+namespace Solidity.Examples.Goals.Pins.ComparatorFixture
+open Lean Solidity.GoalPins RecursiveComparator
+run_cmd withoutModifyingEnv do
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
+    "def oldSameExpr : (a b : Expr) → Option (PLift (a = b))
+  | .bvar a, .bvar b => if h : a = b then some ⟨congrArg Expr.bvar h⟩ else none
+  | .sort a, .sort b =>
+    (sameLevel a b).bind fun h =>
+    some ⟨congrArg Expr.sort h.down⟩
+  | .const a us, .const b vs =>
+    if h : a = b then
+      (sameLevels us vs).bind fun k =>
+      some ⟨congr (congrArg Expr.const h) k.down⟩
+    else none
+  | .app a b, .app c d =>
+    (oldSameExpr a c).bind fun h =>
+    (oldSameExpr b d).bind fun k =>
+    some ⟨congr (congrArg Expr.app h.down) k.down⟩
+  | .lam n t b i, .lam m u c j =>
+    if hn : n = m then
+      (oldSameExpr t u).bind fun ht =>
+      (oldSameExpr b c).bind fun hb =>
+      (sameBinder i j).bind fun hi =>
+      some ⟨congr (congr (congr (congrArg Expr.lam hn) ht.down) hb.down) hi.down⟩
+    else none
+  | .forallE n t b i, .forallE m u c j =>
+    if hn : n = m then
+      (oldSameExpr t u).bind fun ht =>
+      (oldSameExpr b c).bind fun hb =>
+      (sameBinder i j).bind fun hi =>
+      some ⟨congr (congr (congr (congrArg Expr.forallE hn) ht.down) hb.down) hi.down⟩
+    else none
+  | .letE n t v b d, .letE m u w c e =>
+    if hn : n = m then
+      if hd : d = e then
+        (oldSameExpr t u).bind fun ht =>
+        (oldSameExpr v w).bind fun hv =>
+        (oldSameExpr b c).bind fun hb =>
+        some ⟨congr (congr (congr (congr (congrArg Expr.letE hn) ht.down) hv.down) hb.down) hd⟩
+      else none
+    else none
+  | .lit a, .lit b =>
+    (sameLiteral a b).bind fun h =>
+    some ⟨congrArg Expr.lit h.down⟩
+  | .proj n i a, .proj m j b =>
+    if hn : n = m then
+      if hi : i = j then
+        (oldSameExpr a b).bind fun h =>
+        some ⟨congr (congr (congrArg Expr.proj hn) hi) h.down⟩
+      else none
+    else none
+  | _, _ => none")
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
+    "private def leaves : Leaves := ⟨sameLevel, sameLevels, sameBinder, sameLiteral⟩")
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
+    "private theorem old_unfolds : Unfolds leaves oldSameExpr := by
+  intro a b
+  cases b <;> cases a <;> rfl")
+  elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command
+    "/-- Complete Option equality, with no self-support or supported-input premise. -/
+theorem exact_old (b a : Expr) : sameExpr a b = oldSameExpr a b := by
+  revert a
+  apply (measure (fun e : Expr => sizeOf e)).wf.induction b
+  intro b ih a
+  rw [sameExpr, ← old_unfolds]
+  change layer leaves a b (fun x y _ => sameExpr x y) =
+    layer leaves a b (fun x y _ => oldSameExpr x y)
+  apply congrArg (layer leaves a b)
+  funext x y hc
+  exact ih y (child_size hc) x")
+end Solidity.Examples.Goals.Pins.ComparatorFixture
+
+/-! The forest executor preserves the former complete state transition. -/
+namespace Solidity.Examples.Goals.Pins.ForestTransitionFixture
+run_cmd withoutModifyingEnv do
+  let helper (name : Lean.Name) : CommandElabM Ident := do
+    let name := mkPrivateNameCore `Solidity.Tools.GoalPins name
+    unless (← getEnv).contains name do throwError "missing private helper {name}"
+    pure (mkIdent name)
+  let certified ← helper `Solidity.GoalPins.CountStreamV2.feedChildren
+  let raw ← helper `Solidity.GoalPins.CountStreamV2.feedChildrenRaw
+  let equation ← helper `Solidity.GoalPins.CountStreamV2.feedChildrenRaw.eq_2
+  let state ← helper `Solidity.GoalPins.CountStreamV2.State
+  let fed ← helper `Solidity.GoalPins.CountStreamV2.Fed
+  let count ← helper `Solidity.GoalPins.CountStreamV2.count
+  -- Reserved parsed identifiers are replaced only by the verified private helpers above.
+  let replacements : Array (Lean.Name × Ident) := #[
+    (`forestCertified, certified), (`forestRaw, raw), (`forestEquation, equation),
+    (`forestState, state), (`forestFed, fed), (`forestCount, count)]
+  let elaborate (source : String) : CommandElabM Unit := do
+    let parsed ← ofExcept <| Parser.runParserCategory (← getEnv) `command source
+    let parsed ← parsed.replaceM fun node => do
+      if node.isIdent then
+        match replacements.find? (fun replacement => replacement.1 == node.getId) with
+        | some (_, replacement) => pure (some replacement.raw)
+        | none => pure none
+      else pure none
+    elabCommand parsed
+  elaborate "def beforeRun {α : Type} (env : Environment) (push : α → Nat → α)
+      (fuel : Nat) (recur : (t : Task) → (s : α) → StateM (forestState env) (forestFed env fuel t push s))
+      (tasks : List Task) (s : α) : StateM (forestState env) (Except Error α) := do
+    match tasks with
+    | [] => return .ok (push s 0)
+    | t :: ts =>
+      let amount ← (forestCount) env fuel t
+      match amount.val with
+      | .error err => return .error err
+      | .ok none => return .error .unsupported
+      | .ok (some n) =>
+        let before := (Solidity.Goals.GoalPinSpec.Encoding.number n).foldl push (push s 1)
+        let child ← recur t before
+        match child.val with
+        | .error err => return .error err
+        | .ok after => beforeRun env push fuel recur ts after
+    termination_by structural tasks"
+  elaborate "example {α : Type} (env : Environment) (push : α → Nat → α)
+      (fuel : Nat) (recur : (t : Task) → (s : α) → StateM (forestState env) (forestFed env fuel t push s))
+      (tasks : List Task) (s : α) (st : forestState env) :
+      (((forestCertified) env push fuel recur tasks s st).1.val,
+        ((forestCertified) env push fuel recur tasks s st).2) = beforeRun env push fuel recur tasks s st := by
+    change (forestRaw) env push fuel recur tasks s st = beforeRun env push fuel recur tasks s st
+    have hraw := (forestEquation) env push fuel recur
+    induction tasks generalizing s st with
+    | nil => rfl
+    | cons t ts ih =>
+      simp only [hraw, beforeRun]
+      cases hc : (forestCount) env fuel t st with
+      | mk amount next =>
+        simp only [hc, bind, StateT.bind, pure]
+        cases ha : amount.val with
+        | error err => simp only; rfl
+        | ok size =>
+          cases size with
+          | none => simp only; rfl
+          | some n =>
+            simp only
+            cases hf : recur t ((Solidity.Goals.GoalPinSpec.Encoding.number n).foldl push (push s 1)) next with
+            | mk child afterState =>
+              simp only [hf, bind, StateT.bind]
+              cases he : child.val with
+              | error err => simp only; rfl
+              | ok after => simp only; exact ih _ _"
+end Solidity.Examples.Goals.Pins.ForestTransitionFixture
