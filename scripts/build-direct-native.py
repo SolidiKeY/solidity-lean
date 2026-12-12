@@ -91,7 +91,7 @@ executable = output/'direct-check'
 bridge_source = output/('bridge-'+hashlib.sha256(bridge_bytes).hexdigest()+'.c')
 bridge_source.write_bytes(bridge_bytes)
 bridge = output/'bridge.o'
-subprocess.run([cc, *flags, '-DSOLIDITY_DIRECT_NATIVE', '-c',
+subprocess.run([cc, *flags, '-DSOLIDITY_DIRECT_NATIVE', '-DSOLIDITY_POSITIONED_TRACE', '-c',
                 str(bridge_source), '-o', str(bridge)], check=True)
 subprocess.run([str(compiler), *flags, '-DSOLIDITY_DIRECT_NATIVE',
                 str(bridge), str(output/'initialize.c'), *objects,

@@ -171,7 +171,7 @@ libraries.append(stage/'libuv/src/libuv/libuv.a')
 link_output=pathlib.Path(tempfile.mkdtemp(prefix='link-',dir=output))
 bridge_source=output/('bridge-'+hashlib.sha256(bridge_bytes).hexdigest()+'.c')
 bridge_source.write_bytes(bridge_bytes)
-subprocess.run([sys.executable,'-E',str(compiler.with_suffix('.py')),*flags,str(bridge_source),*objects,
+subprocess.run([sys.executable,'-E',str(compiler.with_suffix('.py')),*flags,'-DSOLIDITY_POSITIONED_TRACE',str(bridge_source),*objects,
     '-Wl,--start-group',*map(str,libraries),str(gmp),'-Wl,--end-group',
     '--no-entry','-fwasm-exceptions','-sMODULARIZE=1','-sEXPORT_NAME=createDirectVerifier','-sENVIRONMENT=worker,node',
     '-sALLOW_MEMORY_GROWTH=1','-sINITIAL_MEMORY=67108864','-sMAXIMUM_MEMORY=4294967296',
