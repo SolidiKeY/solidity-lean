@@ -22,10 +22,17 @@ parameters are bound by `∀`, outside by hidden binders. Import
 `#step` and the tree. `Examples/` shows each of
 these once; `.claude/rules/derivations.md` is the convention.
 
+**What is proved.** This is a SolKey-inspired calculus, proved sound, with
+documented deviations ([lean-key-rule-map.md](lean-key-rule-map.md),
+[solkey-migration.md](solkey-migration.md)); SolKey and its taclets are not
+proved sound. The soundness theorem is about the Lean rules. `taclets_partitioned` and
+`storageMemoryTacletsClaimed` check a hand-written table of taclet names; no
+check compares a taclet's `find`/`replacewith` text with the Lean rule.
+
 **The taclets.** A taclet is one constructor of `Taclet C k m s p`
 (`Calculus/Rules.lean`), named as solkey names it, typed `dl{ ⟨[ s; ]⟩ ⇝ p }`.
 `#taclet storageFieldWriteSave` (or a KeY name as a string) prints it with the
-solkey taclets it transcribes and its soundness theorem. Every statement has
+solkey taclets it is named after and its soundness theorem. Every statement has
 exactly one rule (`Stmt.step`), so the strategy never chooses. To prove
 `⊨ᶠ dl!{ pre → [ program ] post }`:
 
