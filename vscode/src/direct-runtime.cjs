@@ -8,6 +8,9 @@ const {trackChild,waitForClose}=require('./child-lifetime.cjs');
 const {terminateTree}=require('./backend.cjs');
 // Guard normal native-child retirement and replacement against unreaped owners.
 const loaded=new Map(),nativeChildren=new Set(),runtimeOwners=new WeakMap();let checks=0,stopping=false,disposal,retirementFailure;
+// The positioned trace producer (Solidity/Tools/PositionedTrace.lean): a build names it in
+// manifest.exports. A build without the name has no producer and is never sent a trace request.
+const traceExport='solidity_positioned_trace';let traces=Promise.resolve();
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 function candidates(root){return process.env.SOLIDITY_LEAN_DIRECT_DIR?[path.resolve(process.env.SOLIDITY_LEAN_DIRECT_DIR)]:[path.join(root,'.lake/direct-native'),path.join(root,'.lake/direct-runtime'),path.join(__dirname,'../runtime/native'),path.join(__dirname,'../runtime/direct')];}
 function stamp(file){try{const s=fs.statSync(file,{bigint:true});return [s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].map(String).join(':');}catch{return 'missing';}}
@@ -53,6 +56,9 @@ async function nativeRuntime(dir,manifest,isCurrent){
  return {manifest,bootMs:performance.now()-start,kind:'generated-c-native',close,async check(input){
   if(failed||pending)throw new Error('Compiled verifier is unavailable or busy');
   const result=next();child.stdin.write(JSON.stringify(input)+'\n',error=>{if(error)fail(error);});return result;
+ },async trace(input){
+  if(failed||pending)throw new Error('Compiled verifier is unavailable or busy');
+  const result=next();child.stdin.write('trace '+JSON.stringify(input)+'\n',error=>{if(error)fail(error);});return result;
  }};
 }
 async function load(root){
@@ -93,8 +99,26 @@ async function checkDirect(root,contract,options){
  result=decorate(contract,result);if(!result)return null;
  return {...result,timings:{backend:runtime.kind,checkSequence:++checks,checkMs:performance.now()-start,environmentImports:0},build:runtime.manifest.wasm??runtime.manifest.executable,bootMs:runtime.bootMs};
 }
+// The trace of one producer input {binding,source,request,counterexample}, through the runtime
+// the check selects: the producer's parsed output ({binding,items}, {gap}, or null when the input
+// has no counterexample), or null when no runtime is selected or the selected build lacks the
+// export. A runtime that fails during the call is retired and the failure is thrown.
+async function traceOnce(root,input){
+ const runtime=await load(root);if(stopping||retirementFailure)throw retirementFailure||Error('Compiled verifier is retiring');if(!runtime)return null;if(!runtimeCurrent(runtime)){await runtime.close?.();throw retirementError();}
+ if(!Array.isArray(runtime.manifest.exports)||!runtime.manifest.exports.includes(traceExport))return null;
+ let result;
+ try{result=runtime.trace?await runtime.trace(input):JSON.parse(runtime.module.ccall('direct_trace','string',['string'],[JSON.stringify(input)]));}
+ catch(error){await runtime.close?.();if(!runtimeCurrent(runtime))throw retirementError();evictOwn(runtime);throw Error('Compiled verifier failed to produce a trace: '+error.message);}
+ if(!runtimeCurrent(runtime)){await runtime.close?.();throw retirementError();}
+ return result;
+}
+// One trace at a time: a native runtime answers one request per line.
+function traceDirect(root,input){const run=traces.then(()=>traceOnce(root,input));traces=run.catch(()=>{});return run;}
+// Retire the loaded runtimes without ending this module's service, for an owner (the extension
+// host) that only traces: a later call loads a runtime again.
+async function releaseDirect(){const held=[...loaded.values()];loaded.clear();await Promise.all(held.map(async value=>{try{await(await value)?.close?.();}catch{}}));}
 function disposeDirect({deadline=Date.now()+1000}={}){
  if(disposal)return disposal;stopping=true;loaded.clear();
  disposal=Promise.all([...nativeChildren].map(owner=>owner.close({deadline}))).then(()=>{if(retirementFailure)throw retirementFailure;});disposal.catch(()=>{});return disposal;
 }
-module.exports={checkDirect,directFingerprint,disposeDirect};
+module.exports={checkDirect,traceDirect,releaseDirect,directFingerprint,disposeDirect};

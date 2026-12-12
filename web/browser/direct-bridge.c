@@ -12,6 +12,8 @@ extern lean_object* compact_initialize(void);
 #endif
 extern lean_object* initialize_Solidity_Tools_DirectRuntime(uint8_t, lean_object*);
 extern lean_object* solidity_direct_check(lean_object*);
+extern lean_object* initialize_Solidity_Tools_PositionedTrace(uint8_t, lean_object*);
+extern lean_object* solidity_positioned_trace(lean_object*);
 static lean_object* previous_result;
 static int initialized;
 EMSCRIPTEN_KEEPALIVE int direct_init(void) {
@@ -19,6 +21,9 @@ EMSCRIPTEN_KEEPALIVE int direct_init(void) {
 #ifdef SOLIDITY_DIRECT_FULL
   lean_initialize();
   lean_object* result = initialize_Solidity_Tools_DirectRuntime(1, lean_io_mk_world());
+  if (lean_io_result_is_ok(result)) {
+    lean_dec(result);result = initialize_Solidity_Tools_PositionedTrace(1, lean_io_mk_world());
+  }
 #else
   lean_initialize_runtime_module();
   lean_object* result = compact_initialize();
@@ -35,16 +40,27 @@ EMSCRIPTEN_KEEPALIVE const char* direct_check(const char* input) {
   previous_result=solidity_direct_check(lean_mk_string(input));
   return lean_string_cstr(previous_result);
 }
+/* Solidity/Tools/PositionedTrace.lean: JSON in, JSON out, as direct_check. */
+EMSCRIPTEN_KEEPALIVE const char* direct_trace(const char* input) {
+  if (!initialized) return "{\"gap\":\"runtime not initialized\"}";
+  if (previous_result) { lean_dec(previous_result); previous_result = NULL; }
+  previous_result=solidity_positioned_trace(lean_mk_string(input));
+  return lean_string_cstr(previous_result);
+}
 
 #ifdef SOLIDITY_DIRECT_NATIVE
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 int main(void) {
   if (direct_init()) return 2;
   puts("{\"ready\":true}");fflush(stdout);
   char *line = NULL;size_t capacity = 0;
   while (getline(&line, &capacity, stdin) >= 0) {
-    puts(direct_check(line));fflush(stdout);
+    /* A check request is one JSON object; `trace ` before one asks for its trace. */
+    if (!strncmp(line, "trace ", 6)) puts(direct_trace(line + 6));
+    else puts(direct_check(line));
+    fflush(stdout);
   }
   free(line);return 0;
 }

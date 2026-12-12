@@ -41,17 +41,22 @@ provenance=helper.snapshot_files(provenance_paths())
 if provenance[str(closure_path)]!=hashlib.sha256(closure_bytes).hexdigest(): raise ValueError('Closure changed before snapshot')
 if provenance[str(bridge_path)]!=hashlib.sha256(bridge_bytes).hexdigest(): raise ValueError('Bridge changed before snapshot')
 output.mkdir(parents=True, exist_ok=True)
-subprocess.run([str(prefix/'bin/lake'), 'build', 'Solidity.Tools.DirectRuntime'], cwd=root,
+entries = ['Solidity.Tools.DirectRuntime', *[name for name, _ in helper.TRACE_EXPORTS]]
+subprocess.run([str(prefix/'bin/lake'), 'build', *entries], cwd=root,
                env=dict(os.environ, LEAN_NUM_THREADS='1'), check=True)
 stage = output/'runtime'
 (stage/'lib').mkdir(parents=True, exist_ok=True)
 if not (stage/'lib/temp').exists():
     (stage/'lib/temp').symlink_to(source/'stage0/stdlib', target_is_directory=True)
 symbols = subprocess.check_output(['nm', '--undefined-only', '--format=posix', str(prefix/'lib/lean/libleanrt.a')], text=True)
-inputs, closure = helper.extract(root, stage, native_roots=set(re.findall(r'^(\w+) U ', symbols, re.M)))
+inputs, closure = helper.extract(root, stage, native_roots=set(re.findall(r'^(\w+) U ', symbols, re.M)),
+                                 exports=helper.TRACE_EXPORTS)
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-setup = json.loads((root/'.lake/build/ir/Solidity/Tools/DirectRuntime.setup.json').read_text())
-names = sorted({n for n in setup['importArts'] if n.startswith('Solidity.')} | {'Solidity.Tools.DirectRuntime'})
+names = set(entries)
+for entry in entries:
+    setup = json.loads((root/'.lake/build/ir'/(entry.replace('.', '/')+'.setup.json')).read_text())
+    names |= {n for n in setup['importArts'] if n.startswith('Solidity.')}
+names = sorted(names)
 sources = [{'module': n, 'sourceSha256': sha(root/(n.replace('.', '/')+'.lean')),
             'cSha256': sha(root/'.lake/build/ir'/(n.replace('.', '/')+'.c'))} for n in names]
 flags = ['-O2', '-ffunction-sections', '-fdata-sections', '-I'+str(prefix/'include')]
@@ -101,6 +106,7 @@ pathlib.Path(str(executable)+'.tmp').replace(executable)
 manifest = {'version': 1, 'toolchain': (root/'lean-toolchain').read_text().strip(),
             'leanCommit': commit, 'platform': sys.platform, 'arch': platform.machine(),
             'sourceFiles': sources, 'executable': sha(executable), 'closure': closure,
+            'exports': closure['exports'],
             'optimization': '-O2', 'bridgeSha256': hashlib.sha256(bridge_bytes).hexdigest(),
             'closureScriptSha256': hashlib.sha256(closure_bytes).hexdigest(),
             'buildInputs': provenance, 'compilerCommand': cc}
