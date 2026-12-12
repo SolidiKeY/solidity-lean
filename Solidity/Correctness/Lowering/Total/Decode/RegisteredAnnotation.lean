@@ -1116,6 +1116,30 @@ theorem Registered.infer_mod_const {T R Γ f args entry a b qa qb remainder resu
   apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
   change (a.const.bind fun x => b.const.bind fun y => (x.mod y).bind Source.Q.bounded) = _
   rw [left, right]; simp only [Option.bind_some, modulo, bounded]
+/-- Constant sums and differences retain the actual bounded reduction of the rational operands. -/
+theorem Registered.infer_addSub_const {T R Γ f args entry a b qa qb result n}
+    (subtract : Bool) (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.addSub (if subtract then .sub else .add) a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (bounded : (if subtract then qa.sub qb else qa.add qb).bounded = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  cases subtract <;> change (a.const.bind fun x => b.const.bind fun y => _ ) = _
+  all_goals rw [left, right]; exact bounded
+/-- Constant products retain the actual bounded reduction rather than assuming it always succeeds. -/
+theorem Registered.infer_mul_const {T R Γ f args entry a b qa qb result n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.mulDivMod .mul a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (bounded : (qa.mul qb).bounded = some result) (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun x => b.const.bind fun y => (x.mul y).bounded) = _
+  rw [left, right]; exact bounded
 /-- Power keeps the converted base, unconverted amount, and all actual inference guards. -/
 theorem Registered.infer_exp {T R Γ f args c s a b τa τb n} {da : Typed Γ a τa} {db : Typed Γ b τb}
     (hl : R.lookup f = some c) (hs : c.spell args = some s) (hk : s.binOp? = some (.exp, a, b)) (hconst : s.const = none)
