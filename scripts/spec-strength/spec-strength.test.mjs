@@ -1,0 +1,137 @@
+// Tests for the spec-strength mutator and verdicts (plan step ag2-spec-strength).
+// Compiler-backed tests need the pinned soljson (SOLJSON_DIR or the solkey checkout's
+// build/soljson) and skip without it. SPEC_STRENGTH_LIVE=1 also reruns certified
+// verification over the fixtures and compares with fixtures/report.json (minutes).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync, readFileSync, readdirSync, mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, basename} from 'node:path';
+import {mutateSource, lineDiff, defaultValue, pinnedCompiler, mutantFile} from './mutate.mjs';
+import {verdict, functionStatus, leanBlock, replaceLeanBlock, leanVerdict, specStrength,
+  FIXTURES, LEAN_GOAL} from './spec-strength.mjs';
+
+let compiler = null;
+try { compiler = pinnedCompiler(); } catch { /* skipped below */ }
+const needsSolc = compiler ? {} : {skip: 'pinned soljson not available'};
+
+const expected = JSON.parse(readFileSync(join(FIXTURES, 'expected.json'), 'utf8'));
+const report = JSON.parse(readFileSync(join(FIXTURES, 'report.json'), 'utf8'));
+const fixtures = readdirSync(FIXTURES).filter(f => f.endsWith('.sol')).sort();
+
+test('verdicts: vacuous first, unproved originals have none, survivors make weak', () => {
+  const m = (id, status) => ({id, operator: 'delete-statement', diff: 'd', status});
+  assert.equal(verdict({preconditions: 'impossible', original: 'proved', mutants: [m('a', 'proved')]}).strength, 'vacuous');
+  assert.equal(verdict({preconditions: 'possible', original: 'open', mutants: []}).strength, 'unproved');
+  assert.deepEqual(verdict({preconditions: 'notApplicable', original: 'proved', mutants: [m('a', 'open'), m('b', 'refuted')]}),
+    {strength: 'strong', survivors: []});
+  assert.deepEqual(verdict({original: 'proved', mutants: [m('a', 'open'), m('b', 'proved')]}),
+    {strength: 'weak', survivors: [{id: 'b', operator: 'delete-statement', diff: 'd'}]});
+});
+
+test('a function proves only when every row proves', () => {
+  const r = (status, fn = 'f') => ({contract: 'C', function: fn, status});
+  assert.equal(functionStatus({results: [r('proved'), r('proved')], errors: []}, 'C', 'f'), 'proved');
+  assert.equal(functionStatus({results: [r('proved'), r('open')], errors: []}, 'C', 'f'), 'open');
+  assert.equal(functionStatus({results: [r('proved', 'g')], errors: []}, 'C', 'f'), 'missing');
+  assert.equal(functionStatus({results: [], errors: [{reason: 'x'}]}, 'C', 'f'), 'error');
+});
+
+test('line diffs and default values', () => {
+  assert.equal(lineDiff('a\nb\nc', 'a\nx\nc'), '@@ -2,1 +2,1 @@\n-b\n+x');
+  assert.equal(defaultValue('uint256'), '0');
+  assert.equal(defaultValue('bool'), 'false');
+  assert.equal(defaultValue('address'), 'address(0)');
+  assert.equal(defaultValue('string'), null);
+  assert.equal(leanVerdict({strength: 'weak', survivors: [{id: 'C.f/x-1'}]}), '.weak ["C.f/x-1"]');
+  assert.throws(() => leanVerdict({strength: 'unproved'}), /no Lean verdict/);
+});
+
+const SAMPLE = `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.34;
+contract S {
+    struct P { uint256 a; uint256 b; }
+    mapping(uint256 => P) ps;
+    uint256 x;
+    uint256 y;
+    /// @custom:key ensures true
+    function f(uint256 k, uint256 n) public returns (uint256) {
+        require(n < 10);
+        if (k == 0) { return 1; }
+        P storage p = ps[k];
+        p.a += n;
+        x = y;
+        y = x + n;
+        return n - 1;
+    }
+    /// @custom:key ensures true
+    function g() public { x = 1; y = 2; }
+    function unspecified() public { x = 3; }
+}
+`;
+
+test('every operator fires on a sample, and every mutant compiles', needsSolc, () => {
+  const {functions} = mutateSource('S.sol', SAMPLE);
+  assert.deepEqual(functions.map(f => f.function), ['f', 'g']);
+  const ops = new Set(functions.flatMap(f => f.mutants.map(m => m.operator)));
+  for (const op of ['comparison-off-by-one', 'bound-off-by-one', 'drop-require', 'drop-if-guard',
+    'swap-operands', 'unchecked', 'storage-to-memory', 'delete-statement', 'compound-to-assign',
+    'swap-state-writes', 'early-return', 'empty-body', 'default-return'])
+    assert.ok(ops.has(op), `operator ${op} produced no compiling mutant`);
+  for (const f of functions) for (const m of f.mutants) {
+    assert.notEqual(m.text, SAMPLE);
+    assert.ok(m.id.startsWith(`S.${f.function}/${m.operator}-`));
+  }
+  // `x = 1; y = 2;` writes independent variables: swapping them is equivalent, so not generated.
+  assert.ok(!functions[1].mutants.some(m => m.operator === 'swap-state-writes'));
+  // The unspecified function is never mutated.
+  assert.ok(functions.every(f => f.mutants.every(m => !m.diff.includes('x = 3'))));
+});
+
+test('candidates that do not compile are discarded', needsSolc, () => {
+  const {functions, discarded} = mutateSource('S.sol', SAMPLE);
+  const ids = new Set(functions.flatMap(f => f.mutants.map(m => m.id)));
+  // Deleting the declaration of `p` leaves `p.a += n` unbound.
+  assert.ok(discarded.some(d => d.reason === 'does not compile' && d.operator === 'delete-statement'));
+  for (const d of discarded) assert.ok(!ids.has(d.id));
+});
+
+test('committed mutants are exactly the mutator output', needsSolc, () => {
+  for (const file of fixtures) {
+    const {functions} = mutateSource(file, readFileSync(join(FIXTURES, file), 'utf8'));
+    const dir = join(FIXTURES, 'mutants', basename(file, '.sol'));
+    const want = functions.flatMap(f => f.mutants).map(m => [mutantFile(m.id), m.text]).sort();
+    const have = readdirSync(dir).sort().map(n => [n, readFileSync(join(dir, n), 'utf8')]);
+    assert.deepEqual(have, want, file);
+  }
+});
+
+test('the report covers every fixture function and agrees with the recorded verdicts', () => {
+  const key = r => `${r.source} ${r.name}`;
+  assert.deepEqual(report.functions.map(key), expected.map(key));
+  assert.deepEqual(report.errors, []);
+  for (const [i, f] of report.functions.entries()) {
+    assert.equal(f.strength, expected[i].strength, key(f));
+    assert.deepEqual(f.survivors.map(s => s.id), expected[i].survivors, key(f));
+    for (const s of f.survivors)
+      assert.ok(existsSync(join(FIXTURES, 'mutants', basename(f.source, '.sol'), mutantFile(s.id))), s.id);
+  }
+});
+
+test('the goal module carries the generated tables', () => {
+  const text = readFileSync(LEAN_GOAL, 'utf8');
+  assert.equal(replaceLeanBlock(text, leanBlock(expected, report)), text);
+});
+
+const live = process.env.SPEC_STRENGTH_LIVE === '1' && compiler ? {timeout: 3_600_000}
+  : {skip: 'set SPEC_STRENGTH_LIVE=1 (needs Lean and soljson)'};
+test('a fresh run reproduces the committed report', live, async () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'spec-strength-test-'));
+  try {
+    const fresh = await specStrength(fixtures.map(f => join(FIXTURES, f)), {mutants: scratch, jobs: 3});
+    const strip = r => r.functions.map(({source, name, strength, survivors, killed}) =>
+      ({source, name, strength, survivors, killed}));
+    assert.deepEqual(fresh.errors, []);
+    assert.deepEqual(strip(fresh), strip(report));
+  } finally { rmSync(scratch, {recursive: true, force: true}); }
+});

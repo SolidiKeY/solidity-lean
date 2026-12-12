@@ -478,6 +478,7 @@ import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SoundnessRedTeam
+import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total

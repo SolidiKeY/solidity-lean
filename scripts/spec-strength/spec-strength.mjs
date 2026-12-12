@@ -1,0 +1,195 @@
+#!/usr/bin/env node
+/**
+ * Spec strength by mutation (plan step ag2-spec-strength).
+ *
+ * For each specified function of each source:
+ *   1. vacuity: `scripts/test-solidity.mjs --audit-preconditions` on the original;
+ *      a function whose entry condition is `impossible` is `vacuous` (every mutant
+ *      would trivially survive, so no mutant is run);
+ *   2. the original must verify (`verify --mode certified --json`): every row of
+ *      the function `proved`; otherwise the function has no verdict (`unproved`);
+ *   3. each compiling mutant of the function (`mutate.mjs`) is verified with
+ *      `--function`; a mutant whose obligations all still prove survives. Any
+ *      survivor makes the spec `weak`, reported with its diff; none, `strong`.
+ * Survivors are evidence, not proof, of weakness: an equivalent mutant also
+ * survives, so read each diff.
+ *
+ * Usage: node scripts/spec-strength/spec-strength.mjs FILE_OR_DIR...
+ *   [--mutants DIR] [--jobs N] [--timeout-ms N] [--solkey DIR] [--soljson DIR]
+ *   [--out FILE] [--emit-lean]
+ * --mutants writes the mutants under DIR/<stem>/ (default: a temporary directory).
+ * --emit-lean rewrites the generated block of Solidity/Goals/SpecStrengthChecked.lean
+ *   from fixtures/expected.json and the report.
+ * Output (stdout or --out): {schemaVersion, functions: [{source, contract, function,
+ *   strength: strong|weak|vacuous|unproved, survivors: [{id, operator, diff}],
+ *   mutants, killed: {id: status}}], errors}.
+ */
+import {spawn} from 'node:child_process';
+import {readFileSync, writeFileSync, readdirSync, statSync, mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {basename, dirname, join, relative, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {mutateSource, writeMutants, mutantFile, solkeyRoot, soljsonDir} from './mutate.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '../..');
+export const FIXTURES = join(HERE, 'fixtures');
+export const LEAN_GOAL = join(ROOT, 'Solidity/Goals/SpecStrengthChecked.lean');
+
+function run(args, options) {
+  return new Promise(resolvePromise => {
+    const child = spawn(process.execPath, args, {cwd: ROOT,
+      env: {...process.env, SOLKEY_ROOT: solkeyRoot(options)}, stdio: ['ignore', 'pipe', 'pipe']});
+    let out = '', err = '';
+    child.stdout.on('data', d => { out += d; });
+    child.stderr.on('data', d => { err += d; });
+    child.on('close', code => {
+      let json = null;
+      try { json = JSON.parse(out); } catch { /* reported below */ }
+      resolvePromise({code, json, stderr: err, stdout: out});
+    });
+  });
+}
+
+const common = options => ['--solkey', solkeyRoot(options), '--soljson', soljsonDir(options)];
+
+/** Certified verification of one file, optionally one function. */
+export async function verify(file, options, fn) {
+  const args = [join(ROOT, 'scripts/verify.mjs'), file, '--mode', 'certified', '--json', ...common(options)];
+  if (options.build === false) args.push('--no-build');
+  if (fn) args.push('--function', fn);
+  if (options.timeoutMs) args.push('--timeout', `${options.timeoutMs}ms`);
+  const r = await run(args, options);
+  if (!r.json) throw new Error(`verify produced no JSON for ${file}: ${r.stderr.slice(-2000)}`);
+  return r.json;
+}
+
+/** The precondition audit of test-solidity.mjs (read-only use). */
+export async function auditPreconditions(file, options) {
+  const args = [join(ROOT, 'scripts/test-solidity.mjs'), '--json', '--audit-preconditions', ...common(options)];
+  if (options.build === false) args.push('--no-build');
+  if (options.timeoutMs) args.push('--timeout-ms', String(options.timeoutMs));
+  const r = await run([...args, file], options);
+  if (!r.json) throw new Error(`test-solidity produced no JSON for ${file}: ${r.stderr.slice(-2000)}`);
+  return r.json;
+}
+
+/** `proved` when the function has rows and all of them are proved; else the first other status. */
+export function functionStatus(report, contract, fn) {
+  const rows = (report.results ?? []).filter(r => r.contract === contract && r.function === fn);
+  if (!rows.length) return (report.errors ?? []).length ? 'error' : 'missing';
+  const other = rows.find(r => r.status !== 'proved');
+  return other ? other.status : 'proved';
+}
+
+async function pool(items, jobs, work) {
+  const results = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({length: Math.max(1, jobs)}, async () => {
+    while (next < items.length) { const i = next++; results[i] = await work(items[i], i); }
+  }));
+  return results;
+}
+
+export function solidityFiles(paths) {
+  return paths.flatMap(p => statSync(p).isDirectory()
+    ? readdirSync(p).filter(f => f.endsWith('.sol')).sort().map(f => join(p, f)) : [p]);
+}
+
+/** The verdict of one function from its audit, original and mutant statuses. */
+export function verdict({preconditions, original, mutants}) {
+  if (preconditions === 'impossible') return {strength: 'vacuous', survivors: []};
+  if (original !== 'proved') return {strength: 'unproved', survivors: []};
+  const survivors = mutants.filter(m => m.status === 'proved').map(({id, operator, diff}) => ({id, operator, diff}));
+  return {strength: survivors.length ? 'weak' : 'strong', survivors};
+}
+
+export async function specStrength(paths, options = {}) {
+  const report = {schemaVersion: 1, functions: [], errors: []};
+  const scratch = options.mutants ? null : mkdtempSync(join(tmpdir(), 'spec-strength-'));
+  const mutantRoot = options.mutants ? resolve(options.mutants) : scratch;
+  try {
+    let first = true;
+    for (const file of solidityFiles(paths)) {
+      const source = relative(FIXTURES, resolve(file)).startsWith('..') ? file : relative(FIXTURES, resolve(file));
+      let mutated;
+      try { mutated = mutateSource(basename(file), readFileSync(file, 'utf8'), options); }
+      catch (error) { report.errors.push({source, reason: error.message}); continue; }
+      const dir = writeMutants(file, mutated, mutantRoot);
+      const audit = await auditPreconditions(file, {...options, build: first ? options.build : false});
+      first = false;
+      const quiet = {...options, build: false};
+      const original = await verify(file, quiet);
+      report.errors.push(...(audit.errors ?? []).map(e => ({source, stage: 'audit', reason: e.reason})));
+      report.errors.push(...(original.errors ?? []).map(e => ({source, stage: 'original', reason: e.reason})));
+      for (const f of mutated.functions) {
+        const name = `${f.contract}.${f.function}`;
+        const preconditions = (audit.results ?? []).find(r => r.contract === f.contract && r.function === f.function)?.preconditions;
+        const status = functionStatus(original, f.contract, f.function);
+        const runMutants = preconditions !== 'impossible' && status === 'proved';
+        const mutants = runMutants ? await pool(f.mutants, options.jobs ?? 2, async m => {
+          try { return {...m, status: functionStatus(await verify(join(dir, mutantFile(m.id)), quiet, f.function), f.contract, f.function)}; }
+          catch (error) { return {...m, status: 'error', reason: error.message}; }
+        }) : [];
+        const v = verdict({preconditions, original: status, mutants});
+        report.functions.push({source, contract: f.contract, function: f.function, name, ...v,
+          preconditions: preconditions ?? null, original: status, mutants: f.mutants.length,
+          killed: Object.fromEntries(mutants.filter(m => m.status !== 'proved').map(m => [m.id, m.status]))});
+      }
+    }
+  } finally { if (scratch) rmSync(scratch, {recursive: true, force: true}); }
+  return report;
+}
+
+/** Lean text of one verdict. */
+export function leanVerdict(v) {
+  if (v.strength === 'strong') return '.strong';
+  if (v.strength === 'vacuous') return '.vacuous';
+  if (v.strength === 'weak') return `.weak [${v.survivors.map(s => JSON.stringify(typeof s === 'string' ? s : s.id)).join(', ')}]`;
+  throw new Error(`no Lean verdict for strength ${v.strength}`);
+}
+
+const leanRows = rows => rows.map(r => `  ⟨${JSON.stringify(r.source)}, ${JSON.stringify(r.name)}, ${leanVerdict(r)}⟩`).join(',\n');
+
+/** The generated block of the goal module from the expected table and a report. */
+export function leanBlock(expected, report) {
+  const reported = report.functions.map(f => ({...f, survivors: f.survivors.map(s => s.id)}));
+  return `-- BEGIN GENERATED spec-strength.mjs --emit-lean
+/-- The verdict recorded for each fixture function (\`fixtures/expected.json\`). -/
+def recorded : List Row := [
+${leanRows(expected)}]
+
+/-- The verdict the tool reported for each fixture function (\`fixtures/report.json\`). -/
+def reported : List Row := [
+${leanRows(reported)}]
+-- END GENERATED`;
+}
+
+export function replaceLeanBlock(text, block) {
+  const re = /-- BEGIN GENERATED spec-strength\.mjs --emit-lean[\s\S]*?-- END GENERATED/;
+  if (!re.test(text)) throw new Error('goal module has no generated block');
+  return text.replace(re, block);
+}
+
+export async function main(args) {
+  const opt = flag => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined; };
+  const valued = new Set(['--mutants', '--jobs', '--timeout-ms', '--solkey', '--soljson', '--out']);
+  const paths = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
+  if (!paths.length) {
+    console.error('usage: spec-strength.mjs FILE_OR_DIR... [--mutants DIR] [--jobs N] [--timeout-ms N] [--solkey DIR] [--soljson DIR] [--out FILE] [--emit-lean] [--no-build]');
+    return 2;
+  }
+  const options = {mutants: opt('--mutants'), jobs: opt('--jobs') ? Number(opt('--jobs')) : undefined,
+    timeoutMs: opt('--timeout-ms') ? Number(opt('--timeout-ms')) : undefined,
+    solkey: opt('--solkey'), soljson: opt('--soljson'), build: args.includes('--no-build') ? false : undefined};
+  const report = await specStrength(paths, options);
+  const text = JSON.stringify(report, null, 2) + '\n';
+  if (opt('--out')) writeFileSync(opt('--out'), text); else process.stdout.write(text);
+  if (args.includes('--emit-lean')) {
+    const expected = JSON.parse(readFileSync(join(FIXTURES, 'expected.json'), 'utf8'));
+    writeFileSync(LEAN_GOAL, replaceLeanBlock(readFileSync(LEAN_GOAL, 'utf8'), leanBlock(expected, report)));
+  }
+  return report.errors.length || report.functions.some(f => f.strength === 'unproved') ? 1 : 0;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));
