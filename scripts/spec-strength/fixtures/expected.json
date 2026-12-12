@@ -1,0 +1,88 @@
+[
+  {
+    "source": "Accounts.sol",
+    "name": "Accounts.bump",
+    "strength": "strong",
+    "survivors": []
+  },
+  {
+    "source": "Accounts.sol",
+    "name": "Accounts.credit",
+    "strength": "strong",
+    "survivors": []
+  },
+  {
+    "source": "Accounts.sol",
+    "name": "Accounts.unpause",
+    "strength": "vacuous",
+    "survivors": []
+  },
+  {
+    "source": "Ledger.sol",
+    "name": "Ledger.deposit",
+    "strength": "strong",
+    "survivors": []
+  },
+  {
+    "source": "Ledger.sol",
+    "name": "Ledger.withdraw",
+    "strength": "weak",
+    "survivors": [
+      "Ledger.withdraw/drop-require-1",
+      "Ledger.withdraw/comparison-off-by-one-1",
+      "Ledger.withdraw/swap-operands-1",
+      "Ledger.withdraw/unchecked-2",
+      "Ledger.withdraw/delete-statement-3",
+      "Ledger.withdraw/early-return-2",
+      "Ledger.withdraw/compound-to-assign-2"
+    ]
+  },
+  {
+    "source": "Ledger.sol",
+    "name": "Ledger.burn",
+    "strength": "vacuous",
+    "survivors": []
+  },
+  {
+    "source": "Registry.sol",
+    "name": "Registry.isAdult",
+    "strength": "strong",
+    "survivors": []
+  },
+  {
+    "source": "Registry.sol",
+    "name": "Registry.snapshot",
+    "strength": "strong",
+    "survivors": []
+  },
+  {
+    "source": "Registry.sol",
+    "name": "Registry.mint",
+    "strength": "weak",
+    "survivors": [
+      "Registry.mint/unchecked-1",
+      "Registry.mint/comparison-off-by-one-1",
+      "Registry.mint/bound-off-by-one-2",
+      "Registry.mint/unchecked-2",
+      "Registry.mint/delete-statement-2",
+      "Registry.mint/early-return-1",
+      "Registry.mint/compound-to-assign-1"
+    ]
+  },
+  {
+    "source": "Registry.sol",
+    "name": "Registry.cut",
+    "strength": "weak",
+    "survivors": [
+      "Registry.cut/drop-if-guard-1",
+      "Registry.cut/comparison-off-by-one-1",
+      "Registry.cut/swap-operands-1",
+      "Registry.cut/delete-statement-2",
+      "Registry.cut/unchecked-1",
+      "Registry.cut/delete-statement-3",
+      "Registry.cut/early-return-1",
+      "Registry.cut/swap-operands-2",
+      "Registry.cut/default-return-1"
+    ]
+  }
+]

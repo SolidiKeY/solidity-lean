@@ -16,7 +16,8 @@
  *
  * Usage: node scripts/spec-strength/spec-strength.mjs FILE_OR_DIR...
  *   [--mutants DIR] [--jobs N] [--timeout-ms N] [--solkey DIR] [--soljson DIR]
- *   [--out FILE] [--emit-lean]
+ *   [--out FILE] [--emit-lean] [--no-build]
+ *        node scripts/spec-strength/spec-strength.mjs --emit-lean --report FILE
  * --mutants writes the mutants under DIR/<stem>/ (default: a temporary directory).
  * --emit-lean rewrites the generated block of Solidity/Goals/SpecStrengthChecked.lean
  *   from fixtures/expected.json and the report.
@@ -171,10 +172,20 @@ export function replaceLeanBlock(text, block) {
   return text.replace(re, block);
 }
 
+/** Rewrite the goal module's generated block from fixtures/expected.json and a report. */
+export function emitLean(report) {
+  const expected = JSON.parse(readFileSync(join(FIXTURES, 'expected.json'), 'utf8'));
+  writeFileSync(LEAN_GOAL, replaceLeanBlock(readFileSync(LEAN_GOAL, 'utf8'), leanBlock(expected, report)));
+}
+
 export async function main(args) {
   const opt = flag => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined; };
-  const valued = new Set(['--mutants', '--jobs', '--timeout-ms', '--solkey', '--soljson', '--out']);
+  const valued = new Set(['--report', '--mutants', '--jobs', '--timeout-ms', '--solkey', '--soljson', '--out']);
   const paths = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
+  if (opt('--report') && args.includes('--emit-lean')) {
+    emitLean(JSON.parse(readFileSync(opt('--report'), 'utf8')));
+    return 0;
+  }
   if (!paths.length) {
     console.error('usage: spec-strength.mjs FILE_OR_DIR... [--mutants DIR] [--jobs N] [--timeout-ms N] [--solkey DIR] [--soljson DIR] [--out FILE] [--emit-lean] [--no-build]');
     return 2;
@@ -185,10 +196,7 @@ export async function main(args) {
   const report = await specStrength(paths, options);
   const text = JSON.stringify(report, null, 2) + '\n';
   if (opt('--out')) writeFileSync(opt('--out'), text); else process.stdout.write(text);
-  if (args.includes('--emit-lean')) {
-    const expected = JSON.parse(readFileSync(join(FIXTURES, 'expected.json'), 'utf8'));
-    writeFileSync(LEAN_GOAL, replaceLeanBlock(readFileSync(LEAN_GOAL, 'utf8'), leanBlock(expected, report)));
-  }
+  if (args.includes('--emit-lean')) emitLean(report);
   return report.errors.length || report.functions.some(f => f.strength === 'unproved') ? 1 : 0;
 }
 

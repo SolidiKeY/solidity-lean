@@ -5,7 +5,8 @@ import Solidity.Goals.SpecStrengthChecked
 namespace Solidity.SpecStrength
 
 /-- The recorded fixture verdicts are the ones the spec-strength tool reported. -/
-theorem checked : Solidity.Goals.specStrengthChecked := by decide
+theorem checked : Solidity.Goals.specStrengthChecked := by
+  unfold Solidity.Goals.specStrengthChecked; decide
 
 end Solidity.SpecStrength
 
@@ -26,7 +27,7 @@ info: proved Solidity.Goals.specStrengthChecked ← Solidity.SpecStrength.checke
 #guard !checked [⟨"A.sol", "A.f", .strong⟩, ⟨"A.sol", "A.g", .weak []⟩, ⟨"A.sol", "A.h", .vacuous⟩]
   [⟨"A.sol", "A.f", .strong⟩, ⟨"A.sol", "A.g", .weak []⟩, ⟨"A.sol", "A.h", .vacuous⟩]
 
-/-- info: 'Solidity.SpecStrength.checked' depends on axioms: [propext] -/
+/-- info: 'Solidity.SpecStrength.checked' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.SpecStrength.checked
 
 end Solidity.Examples.Goals.SpecStrengthChecked

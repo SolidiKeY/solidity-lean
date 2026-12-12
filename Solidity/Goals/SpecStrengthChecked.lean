@@ -38,15 +38,29 @@ structure Row where
 -- BEGIN GENERATED spec-strength.mjs --emit-lean
 /-- The verdict recorded for each fixture function (`fixtures/expected.json`). -/
 def recorded : List Row := [
+  ⟨"Accounts.sol", "Accounts.bump", .strong⟩,
+  ⟨"Accounts.sol", "Accounts.credit", .strong⟩,
+  ⟨"Accounts.sol", "Accounts.unpause", .vacuous⟩,
   ⟨"Ledger.sol", "Ledger.deposit", .strong⟩,
-  ⟨"Ledger.sol", "Ledger.withdraw", .weak ["Ledger.withdraw/delete-statement-2"]⟩,
-  ⟨"Ledger.sol", "Ledger.burn", .vacuous⟩]
+  ⟨"Ledger.sol", "Ledger.withdraw", .weak ["Ledger.withdraw/drop-require-1", "Ledger.withdraw/comparison-off-by-one-1", "Ledger.withdraw/swap-operands-1", "Ledger.withdraw/unchecked-2", "Ledger.withdraw/delete-statement-3", "Ledger.withdraw/early-return-2", "Ledger.withdraw/compound-to-assign-2"]⟩,
+  ⟨"Ledger.sol", "Ledger.burn", .vacuous⟩,
+  ⟨"Registry.sol", "Registry.isAdult", .strong⟩,
+  ⟨"Registry.sol", "Registry.snapshot", .strong⟩,
+  ⟨"Registry.sol", "Registry.mint", .weak ["Registry.mint/unchecked-1", "Registry.mint/comparison-off-by-one-1", "Registry.mint/bound-off-by-one-2", "Registry.mint/unchecked-2", "Registry.mint/delete-statement-2", "Registry.mint/early-return-1", "Registry.mint/compound-to-assign-1"]⟩,
+  ⟨"Registry.sol", "Registry.cut", .weak ["Registry.cut/drop-if-guard-1", "Registry.cut/comparison-off-by-one-1", "Registry.cut/swap-operands-1", "Registry.cut/delete-statement-2", "Registry.cut/unchecked-1", "Registry.cut/delete-statement-3", "Registry.cut/early-return-1", "Registry.cut/swap-operands-2", "Registry.cut/default-return-1"]⟩]
 
 /-- The verdict the tool reported for each fixture function (`fixtures/report.json`). -/
 def reported : List Row := [
+  ⟨"Accounts.sol", "Accounts.bump", .strong⟩,
+  ⟨"Accounts.sol", "Accounts.credit", .strong⟩,
+  ⟨"Accounts.sol", "Accounts.unpause", .vacuous⟩,
   ⟨"Ledger.sol", "Ledger.deposit", .strong⟩,
-  ⟨"Ledger.sol", "Ledger.withdraw", .weak ["Ledger.withdraw/delete-statement-2"]⟩,
-  ⟨"Ledger.sol", "Ledger.burn", .vacuous⟩]
+  ⟨"Ledger.sol", "Ledger.withdraw", .weak ["Ledger.withdraw/drop-require-1", "Ledger.withdraw/comparison-off-by-one-1", "Ledger.withdraw/swap-operands-1", "Ledger.withdraw/unchecked-2", "Ledger.withdraw/delete-statement-3", "Ledger.withdraw/early-return-2", "Ledger.withdraw/compound-to-assign-2"]⟩,
+  ⟨"Ledger.sol", "Ledger.burn", .vacuous⟩,
+  ⟨"Registry.sol", "Registry.isAdult", .strong⟩,
+  ⟨"Registry.sol", "Registry.snapshot", .strong⟩,
+  ⟨"Registry.sol", "Registry.mint", .weak ["Registry.mint/unchecked-1", "Registry.mint/comparison-off-by-one-1", "Registry.mint/bound-off-by-one-2", "Registry.mint/unchecked-2", "Registry.mint/delete-statement-2", "Registry.mint/early-return-1", "Registry.mint/compound-to-assign-1"]⟩,
+  ⟨"Registry.sol", "Registry.cut", .weak ["Registry.cut/drop-if-guard-1", "Registry.cut/comparison-off-by-one-1", "Registry.cut/swap-operands-1", "Registry.cut/delete-statement-2", "Registry.cut/unchecked-1", "Registry.cut/delete-statement-3", "Registry.cut/early-return-1", "Registry.cut/swap-operands-2", "Registry.cut/default-return-1"]⟩]
 -- END GENERATED
 
 /-- Every recorded row is the reported row, in order, and the table exercises all

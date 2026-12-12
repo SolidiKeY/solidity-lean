@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 1,
+  "functions": [
+    {
+      "source": "Accounts.sol",
+      "contract": "Accounts",
+      "function": "bump",
+      "name": "Accounts.bump",
+      "strength": "strong",
+      "survivors": [],
+      "preconditions": "unknown",
+      "original": "proved",
+      "mutants": 6,
+      "killed": {
+        "Accounts.bump/storage-to-memory-1": "pending",
+        "Accounts.bump/unchecked-1": "pending",
+        "Accounts.bump/delete-statement-2": "pending",
+        "Accounts.bump/early-return-1": "pending",
+        "Accounts.bump/compound-to-assign-1": "pending",
+        "Accounts.bump/empty-body-1": "pending"
+      }
+    },
+    {
+      "source": "Accounts.sol",
+      "contract": "Accounts",
+      "function": "credit",
+      "name": "Accounts.credit",
+      "strength": "strong",
+      "survivors": [],
+      "preconditions": "unknown",
+      "original": "proved",
+      "mutants": 7,
+      "killed": {
+        "Accounts.credit/drop-if-guard-1": "pending",
+        "Accounts.credit/delete-statement-2": "pending",
+        "Accounts.credit/unchecked-1": "pending",
+        "Accounts.credit/delete-statement-3": "pending",
+        "Accounts.credit/early-return-1": "pending",
+        "Accounts.credit/compound-to-assign-1": "pending",
+        "Accounts.credit/empty-body-1": "pending"
+      }
+    },
+    {
+      "source": "Accounts.sol",
+      "contract": "Accounts",
+      "function": "unpause",
+      "name": "Accounts.unpause",
+      "strength": "vacuous",
+      "survivors": [],
+      "preconditions": "impossible",
+      "original": "proved",
+      "mutants": 2,
+      "killed": {}
+    },
+    {
+      "source": "Ledger.sol",
+      "contract": "Ledger",
+      "function": "deposit",
+      "name": "Ledger.deposit",
+      "strength": "strong",
+      "survivors": [],
+      "preconditions": "unknown",
+      "original": "proved",
+      "mutants": 8,
+      "killed": {
+        "Ledger.deposit/unchecked-1": "pending",
+        "Ledger.deposit/delete-statement-1": "pending",
+        "Ledger.deposit/compound-to-assign-1": "pending",
+        "Ledger.deposit/unchecked-2": "pending",
+        "Ledger.deposit/delete-statement-2": "pending",
+        "Ledger.deposit/early-return-1": "pending",
+        "Ledger.deposit/compound-to-assign-2": "pending",
+        "Ledger.deposit/empty-body-1": "pending"
+      }
+    },
+    {
+      "source": "Ledger.sol",
+      "contract": "Ledger",
+      "function": "withdraw",
+      "name": "Ledger.withdraw",
+      "strength": "weak",
+      "survivors": [
+        {
+          "id": "Ledger.withdraw/drop-require-1",
+          "operator": "drop-require",
+          "diff": "@@ -17,1 +17,1 @@\n-        require(balances[msg.sender] >= amount);\n+        "
+        },
+        {
+          "id": "Ledger.withdraw/comparison-off-by-one-1",
+          "operator": "comparison-off-by-one",
+          "diff": "@@ -17,1 +17,1 @@\n-        require(balances[msg.sender] >= amount);\n+        require(balances[msg.sender] > amount);"
+        },
+        {
+          "id": "Ledger.withdraw/swap-operands-1",
+          "operator": "swap-operands",
+          "diff": "@@ -17,1 +17,1 @@\n-        require(balances[msg.sender] >= amount);\n+        require(amount >= balances[msg.sender]);"
+        },
+        {
+          "id": "Ledger.withdraw/unchecked-2",
+          "operator": "unchecked",
+          "diff": "@@ -19,1 +19,1 @@\n-        total -= amount;\n+        unchecked { total -= amount; }"
+        },
+        {
+          "id": "Ledger.withdraw/delete-statement-3",
+          "operator": "delete-statement",
+          "diff": "@@ -19,1 +19,1 @@\n-        total -= amount;\n+        "
+        },
+        {
+          "id": "Ledger.withdraw/early-return-2",
+          "operator": "early-return",
+          "diff": "@@ -19,1 +19,1 @@\n-        total -= amount;\n+        return; total -= amount;"
+        },
+        {
+          "id": "Ledger.withdraw/compound-to-assign-2",
+          "operator": "compound-to-assign",
+          "diff": "@@ -19,1 +19,1 @@\n-        total -= amount;\n+        total = amount;"
+        }
+      ],
+      "preconditions": "unknown",
+      "original": "proved",
+      "mutants": 12,
+      "killed": {
+        "Ledger.withdraw/unchecked-1": "pending",
+        "Ledger.withdraw/delete-statement-2": "pending",
+        "Ledger.withdraw/early-return-1": "pending",
+        "Ledger.withdraw/compound-to-assign-1": "pending",
+        "Ledger.withdraw/empty-body-1": "pending"
+      }
+    },
+    {
+      "source": "Ledger.sol",
+      "contract": "Ledger",
+      "function": "burn",
+      "name": "Ledger.burn",
+      "strength": "vacuous",
+      "survivors": [],
+      "preconditions": "impossible",
+      "original": "proved",
+      "mutants": 4,
+      "killed": {}
+    },
+    {
+      "source": "Registry.sol",
+      "contract": "Registry",
+      "function": "isAdult",
+      "name": "Registry.isAdult",
+      "strength": "strong",
+      "survivors": [],
+      "preconditions": "possible",
+      "original": "proved",
+      "mutants": 6,
+      "killed": {
+        "Registry.isAdult/delete-statement-1": "refuted",
+        "Registry.isAdult/comparison-off-by-one-1": "pending",
+        "Registry.isAdult/bound-off-by-one-1": "pending",
+        "Registry.isAdult/bound-off-by-one-2": "pending",
+        "Registry.isAdult/swap-operands-1": "refuted",
+        "Registry.isAdult/default-return-1": "refuted"
+      }
+    },
+    {
+      "source": "Registry.sol",
+      "contract": "Registry",
+      "function": "snapshot",
+      "name": "Registry.snapshot",
+      "strength": "strong",
+      "survivors": [],
+      "preconditions": "possible",
+      "original": "proved",
+      "mutants": 5,
+      "killed": {
+        "Registry.snapshot/delete-statement-1": "refuted",
+        "Registry.snapshot/swap-state-writes-1": "refuted",
+        "Registry.snapshot/delete-statement-2": "refuted",
+        "Registry.snapshot/early-return-1": "refuted",
+        "Registry.snapshot/empty-body-1": "refuted"
+      }
+    },
+    {
+      "source": "Registry.sol",
+      "contract": "Registry",
+      "function": "mint",
+      "name": "Registry.mint",
+      "strength": "weak",
+      "survivors": [
+        {
+          "id": "Registry.mint/unchecked-1",
+          "operator": "unchecked",
+          "diff": "@@ -21,1 +21,1 @@\n-        require(supply + amount <= 100);\n+        unchecked { require(supply + amount <= 100); }"
+        },
+        {
+          "id": "Registry.mint/comparison-off-by-one-1",
+          "operator": "comparison-off-by-one",
+          "diff": "@@ -21,1 +21,1 @@\n-        require(supply + amount <= 100);\n+        require(supply + amount < 100);"
+        },
+        {
+          "id": "Registry.mint/bound-off-by-one-2",
+          "operator": "bound-off-by-one",
+          "diff": "@@ -21,1 +21,1 @@\n-        require(supply + amount <= 100);\n+        require(supply + amount <= 99);"
+        },
+        {
+          "id": "Registry.mint/unchecked-2",
+          "operator": "unchecked",
+          "diff": "@@ -22,1 +22,1 @@\n-        supply += amount;\n+        unchecked { supply += amount; }"
+        },
+        {
+          "id": "Registry.mint/delete-statement-2",
+          "operator": "delete-statement",
+          "diff": "@@ -22,1 +22,1 @@\n-        supply += amount;\n+        "
+        },
+        {
+          "id": "Registry.mint/early-return-1",
+          "operator": "early-return",
+          "diff": "@@ -22,1 +22,1 @@\n-        supply += amount;\n+        return; supply += amount;"
+        },
+        {
+          "id": "Registry.mint/compound-to-assign-1",
+          "operator": "compound-to-assign",
+          "diff": "@@ -22,1 +22,1 @@\n-        supply += amount;\n+        supply = amount;"
+        }
+      ],
+      "preconditions": "possible",
+      "original": "proved",
+      "mutants": 11,
+      "killed": {
+        "Registry.mint/drop-require-1": "refuted",
+        "Registry.mint/bound-off-by-one-1": "pending",
+        "Registry.mint/swap-operands-1": "refuted",
+        "Registry.mint/empty-body-1": "refuted"
+      }
+    },
+    {
+      "source": "Registry.sol",
+      "contract": "Registry",
+      "function": "cut",
+      "name": "Registry.cut",
+      "strength": "weak",
+      "survivors": [
+        {
+          "id": "Registry.cut/drop-if-guard-1",
+          "operator": "drop-if-guard",
+          "diff": "@@ -27,3 +27,1 @@\n-        if (b > a) {\n-            return 0;\n-        }\n+        "
+        },
+        {
+          "id": "Registry.cut/comparison-off-by-one-1",
+          "operator": "comparison-off-by-one",
+          "diff": "@@ -27,1 +27,1 @@\n-        if (b > a) {\n+        if (b >= a) {"
+        },
+        {
+          "id": "Registry.cut/swap-operands-1",
+          "operator": "swap-operands",
+          "diff": "@@ -27,1 +27,1 @@\n-        if (b > a) {\n+        if (a > b) {"
+        },
+        {
+          "id": "Registry.cut/delete-statement-2",
+          "operator": "delete-statement",
+          "diff": "@@ -28,1 +28,1 @@\n-            return 0;\n+            "
+        },
+        {
+          "id": "Registry.cut/unchecked-1",
+          "operator": "unchecked",
+          "diff": "@@ -30,1 +30,1 @@\n-        return a - b;\n+        unchecked { return a - b; }"
+        },
+        {
+          "id": "Registry.cut/delete-statement-3",
+          "operator": "delete-statement",
+          "diff": "@@ -30,1 +30,1 @@\n-        return a - b;\n+        "
+        },
+        {
+          "id": "Registry.cut/early-return-1",
+          "operator": "early-return",
+          "diff": "@@ -30,1 +30,1 @@\n-        return a - b;\n+        return 0; return a - b;"
+        },
+        {
+          "id": "Registry.cut/swap-operands-2",
+          "operator": "swap-operands",
+          "diff": "@@ -30,1 +30,1 @@\n-        return a - b;\n+        return b - a;"
+        },
+        {
+          "id": "Registry.cut/default-return-1",
+          "operator": "default-return",
+          "diff": "@@ -26,6 +26,1 @@\n-    function cut(uint256 a, uint256 b) public pure returns (uint256) {\n-        if (b > a) {\n-            return 0;\n-        }\n-        return a - b;\n-    }\n+    function cut(uint256 a, uint256 b) public pure returns (uint256) { return 0; }"
+        }
+      ],
+      "preconditions": "possible",
+      "original": "proved",
+      "mutants": 9,
+      "killed": {}
+    }
+  ],
+  "errors": []
+}
