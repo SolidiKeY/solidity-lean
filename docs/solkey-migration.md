@@ -4,13 +4,19 @@ How this package follows solkey upstream: the frozen inputs, the tooling that
 re-pins them, the decisions the migrations made that are still in force, and
 the parity gaps that remain.
 
-**The pin is solkey `473da8944c`** (`tests/migration/solkey.pin.json`, the
+This package is a SolKey-inspired calculus, proved sound, with documented
+deviations; SolKey and its taclets are not proved sound. The soundness theorem is about the Lean rules. `taclets_partitioned` and
+`storageMemoryTacletsClaimed` check a hand-written table of taclet names; no
+check compares a taclet's `find`/`replacewith` text with the Lean rule.
+
+**The pin is solkey `473da8944c` (2026-10-16)** (`tests/migration/solkey.pin.json`, the
 snapshot in `tests/migration/solkey`). At it `Calculus/KeyTaclets.lean`
 lists 377 program taclets, `RuleShapes.unclaimedTaclets` gives a reason for
 each one the rule table does not claim, `migrationPendingTaclets` is empty,
 and `solkeycheck` is at zero (131 read-bearing annotations). The TestSuite
 fixture is imported from the same snapshot (`docs/testsuite-proofs.md`;
-`TestSuite/Report.lean` has the counts). Upstream has moved on since:
+`TestSuite/Report.lean` has the counts). Upstream has moved on since: at
+`41aa6f4ec0` `solidityProgramRules.key` has 535 taclets (377 at the pin);
 `git -C ../solkey log 473da8944c..` is the next delta.
 
 ## The snapshot
@@ -54,7 +60,7 @@ One reviewable change; do the steps in this order.
    `lake exe solkeycheck --key <rules>` reports zero, `<rules>` the
    snapshot's
    `keyext.solidity.core/src/main/resources/org/key_project/solidity/proof/rules/solidityProgramRules.key`
-   (a manual check: no gate runs it). Delete `.lake/build/bin/solkeycheck`
+   (CI runs it against the frozen snapshot in `scripts/solidity-lean.test.mjs`). Delete `.lake/build/bin/solkeycheck`
    first: Lake 4.24 restores a cached executable only when the destination
    is absent, so a stale one could otherwise run.
 5. **The fixtures.** Re-import `TestSuite.sol` and the other solc fixtures
