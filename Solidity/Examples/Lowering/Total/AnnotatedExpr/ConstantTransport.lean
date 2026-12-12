@@ -1173,6 +1173,16 @@ example (Γ : Source.Ctx) :
           Source.TypedSlots Γ (.cons (.some (.lit (.bool true))) tupleTailSource) types) =
           ⟨head.1 :: tail.1, .cons head.2 tail.2⟩ :=
   (slots_infer_cons_iff (n := 2) ⟨[.bool, .bool], twoSlots Γ⟩).mp rfl
+private def tupleSelected (Γ : Source.Ctx) :=
+  (Typed.inferN 3 Γ (.tuple (.some (.lit (.bool true))) tupleTailSource)).get (by rfl)
+/-- Concrete tuple success recovers the exact selected head, nonempty tail and parent derivation. -/
+example (Γ : Source.Ctx) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ (.lit (.bool true)) τ)
+      (tail : Source.TypedSlots Γ tupleTailSource (σ :: σs)),
+      Typed.inferN 2 Γ (.lit (.bool true)) = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN 2 Γ tupleTailSource = some ⟨σ :: σs, tail⟩ ∧
+        tupleSelected Γ = ⟨_, .tuple head tail (List.cons_ne_nil σ σs)⟩ :=
+  tuple_infer_success (n := 2) (result := tupleSelected Γ) rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
