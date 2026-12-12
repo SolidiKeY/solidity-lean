@@ -17,14 +17,13 @@ and functions between them, with no `Fml`, `State` or `Storage` left, so
    (`LeafExport.rdU_of_find`);
 3. each `uint` read named: a root slot `rdU st r`, a slot of a `uint`-keyed
    mapping `m1 st r h a`, of a two-level one `m2 st r h a b`
-   (`Calculus/LeafExport/Reads.lean`);
+   (`Calculus/LeafExport/Reads.lean`), and defaults and in-range conversions
+   read as integers (`dflt_uint_val`, `uintOf_val_ite`), in one `simp` pass;
 4. each frame hypothesis instantiated with `frame_root`, `frame_m1`,
    `frame_m2`, its side condition (`Theory.diverges`) simplified to
    disequalities of keys, and each read's range recalled;
 5. the range of every typed value read as an integer (`x.val`, and the
-   value `v` of every `⟨v, h⟩` a checked operation wrote) recalled, and
-   defaults and in-range conversions read as integers (`dflt_uint_val`,
-   `uintOf_val_ite`);
+   value `v` of every `⟨v, h⟩` a checked operation wrote) recalled;
 6. every closed subterm of plain type that reads the state (a mapping as a
    function `Int → Int`, a slot or a transaction field as an `Int`)
    generalized to a fresh variable named after its root, and the state and
@@ -77,7 +76,9 @@ def evaluate : TacticM Unit := do
   -- the landed states as binders (`CloseS.landedAll_def`), then introduced
   evalTactic (← `(tactic| all_goals (try sol_close_landed); all_goals try intros))
 
-/-- Landed writes as equations, reads named. -/
+/-- Landed writes as equations, reads named, and defaults and in-range
+conversions read as integers (`dflt_uint_val`, `uintOf_val_ite`): one
+`simp` pass of equations, so nothing is lost. -/
 def nameReads : TacticM Unit := withMainContext do
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
@@ -91,9 +92,8 @@ def nameReads : TacticM Unit := withMainContext do
       catch _ => pure ()
   evalTactic (← `(tactic| (
     simp (config := { failIfUnchanged := false }) only
-      [LeafExport.read_rdU] at *
-    simp (config := { failIfUnchanged := false }) only
-      [LeafExport.rdU_m1, LeafExport.rdU_m2, LeafExport.rdU_m1v, LeafExport.rdU_m2v] at *)))
+      [LeafExport.read_rdU, LeafExport.rdU_m1, LeafExport.rdU_m2, LeafExport.rdU_m1v,
+        LeafExport.rdU_m2v, LeafExport.dflt_uint_val, LeafExport.uintOf_val_ite] at *)))
 
 /-- Frames instantiated at every read function, ranges recalled. -/
 def instantiateFrames : TacticM Unit := withMainContext do
@@ -200,12 +200,6 @@ def valueRanges : TacticM Unit := withMainContext do
       catch _ => pure ()
   replaceMainGoal [g]
 
-/-- Defaults and in-range conversions read as integers (`dflt_uint_val`,
-`uintOf_val_ite`): equations, so nothing is lost. -/
-def constants : TacticM Unit := do
-  evalTactic (← `(tactic| try simp only [LeafExport.dflt_uint_val,
-    LeafExport.uintOf_val_ite] at *))
-
 /-- The exported goal tidied, by `clear` only: a hypothesis stated twice
 once, and a variable the goal does not mention, with the facts about it
 alone, dropped. -/
@@ -254,7 +248,6 @@ def run (strict : Bool) : TacticM Nat := do
       nameReads
       instantiateFrames
       valueRanges
-      constants
       unless ← getBoolOption `sol_export.debug do
         dropped := dropped + (← generalizeState)
       if (← residual).isNone then tidy
