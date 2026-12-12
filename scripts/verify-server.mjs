@@ -27,12 +27,15 @@ import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {createInterface} from 'node:readline';
 import {cpus} from 'node:os';
-import {parse,contractOf,unitKeys,applyEdits,sha256} from './verify-server/source.mjs';
+import {parse,contractOf,unitKeys,applyEdits,importsOf,sha256} from './verify-server/source.mjs';
 import {zoomTrace,zoomLine} from './verify-server/zoom.mjs';
 import {withReports} from './verify.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const REASON=240;
+/** Variant files beside a source, removed on exit or signal (not on SIGKILL). */
+const live=new Set();
+export function removeVariants() {for(const file of live) rmSync(file,{force:true});live.clear();}
 
 /** Run a node script of this repository; resolve with its parsed JSON stdout. */
 function nodeJson(args,timeoutMs=900000) {
@@ -69,28 +72,42 @@ export function processRunner(flags=[]) {
 /** Identity of what a `--no-build` run would read: Lean sources, the
  * scripts, toolchain and lakefile (path, size, mtime). A change rebuilds and
  * empties the cache. */
-export function buildFingerprint() {
+export function buildFingerprint(flags=[]) {
   const entries=[];
+  const add=path=>{try {const s=statSync(path);entries.push([path,s.size,s.mtimeMs]);} catch {entries.push([path,null]);}};
   const walk=(dir,accept)=>{
-    for(const name of readdirSync(dir,{withFileTypes:true})) {
+    let list;try {list=readdirSync(dir,{withFileTypes:true});} catch {return;}
+    for(const name of list) {
       const path=join(dir,name.name);
-      if(name.isDirectory()) walk(path,accept);
-      else if(accept(name.name)) {const s=statSync(path);entries.push([path,s.size,s.mtimeMs]);}
+      if(name.isDirectory()) {if(!name.name.startsWith('.') && name.name!=='node_modules') walk(path,accept);}
+      else if(accept(name.name)) add(path);
     }
   };
-  walk(join(root,'Solidity'),n=>n.endsWith('.lean'));
-  walk(join(root,'scripts'),n=>/\.(?:mjs|py)$/.test(n) && !n.endsWith('.test.mjs'));
-  for(const f of ['lean-toolchain','lakefile.toml']) {const s=statSync(join(root,f));entries.push([f,s.size,s.mtimeMs]);}
+  for(const dir of ['Solidity','Bridge','vendor']) walk(join(root,dir),n=>n.endsWith('.lean'));
+  walk(join(root,'scripts'),n=>/\.(?:mjs|js|py|json)$/.test(n) && !n.endsWith('.test.mjs'));
+  for(const name of readdirSync(root)) if(/\.(?:lean|toml|json)$/.test(name) || name==='lean-toolchain') add(join(root,name));
+  // The solkey checkout and compiler a run reads (flags, else SOLKEY_ROOT, else ../solkey).
+  const flag=name=>{const i=flags.indexOf(name);return i<0?undefined:flags[i+1];};
+  const solkey=resolve(flag('--solkey')??process.env.SOLKEY_ROOT??join(root,'../solkey'));
+  add(join(solkey,'keyext.solidity.core/build.gradle'));add(join(solkey,'snapshot.json'));
+  walk(resolve(flag('--soljson')??join(solkey,'keyext.solidity.core/build/soljson')),()=>true);
   return sha256(JSON.stringify(entries.sort()));
 }
 
-/** Bytes of every file a source imports by a relative path, transitively. */
-function importsSalt(path,seen=new Set()) {
-  if(seen.has(path)) return [];seen.add(path);
-  let text;try {text=readFileSync(path,'utf8');} catch {return [[path,null]];}
-  const out=[[path,sha256(text)]];
-  for(const m of text.matchAll(/^\s*import\s+(?:[^"';]*from\s+)?["']([^"']+)["']/gm))
-    out.push(...(m[1].startsWith('.')?importsSalt(resolve(dirname(path),m[1]),seen):[[m[1],'unresolved']]));
+/** Content identity of every file `text` (at `path`) imports by a relative
+ * path, transitively. A non-relative import (remapped, include path) cannot
+ * be resolved here: it makes the input uncacheable (`null`). */
+function importsSalt(path,text,seen=new Set([path])) {
+  const out=[];
+  for(const spec of importsOf(text)) {
+    if(!spec.startsWith('.')) return null;
+    const file=resolve(dirname(path),spec);
+    if(seen.has(file)) continue;seen.add(file);
+    let body;try {body=readFileSync(file,'utf8');} catch {out.push([file,null]);continue;}
+    const inner=importsSalt(file,body,seen);
+    if(inner===null) return null;
+    out.push([file,sha256(body)],...inner);
+  }
   return out;
 }
 
@@ -105,13 +122,13 @@ class Pool {
 }
 
 const compact=row=>({row:row.id,function:row.function,signature:row.signature??row.function,status:row.status,
-  cached:row.cached,line:row.range?.start?.line===undefined?null:row.range.start.line+1,
+  cached:row.cached,...(row.checkedInput?{checkedInput:row.checkedInput.slice(0,12)}:{}),line:row.range?.start?.line===undefined?null:row.range.start.line+1,
   ...(row.status!=='proved' && row.reason?{reason:String(row.reason).slice(0,REASON)}:{}),
   ...(row.report?{report:row.report}:{})});
 
 export class VerifyServer {
-  constructor({runner,jobs=Math.max(1,Math.min(4,Math.floor(cpus().length/2))),flags=[],fingerprint=buildFingerprint,now=()=>performance.now()}={}) {
-    this.runner=runner??processRunner(flags);this.flags=flags;this.pool=new Pool(jobs);this.fingerprint=fingerprint;this.now=now;
+  constructor({runner,jobs=Math.max(1,Math.min(4,Math.floor(cpus().length/2))),flags=[],fingerprint,now=()=>performance.now()}={}) {
+    this.runner=runner??processRunner(flags);this.flags=flags;this.pool=new Pool(jobs);this.fingerprint=fingerprint??(()=>buildFingerprint(flags));this.now=now;
     this.units=new Map();      // unit key -> {rows, anchor, input}
     this.known=new Map();      // source#contract -> names seen in rows
     this.rows=new Map();       // row id -> {row, text, path, contract}
@@ -133,26 +150,29 @@ export class VerifyServer {
   materialize(path,text) {
     if(existsSync(path) && readFileSync(path,'utf8')===text) return {file:path,dispose:()=>{}};
     const file=join(dirname(path),`.${basename(path,'.sol')}.vs-${sha256(text).slice(0,12)}-${process.pid}-${++this.serial}.sol`);
-    writeFileSync(file,text);
-    return {file,dispose:()=>rmSync(file,{force:true})};
+    writeFileSync(file,text);live.add(file);
+    return {file,dispose:()=>{live.delete(file);rmSync(file,{force:true});}};
   }
 
   async candidate(source,contract,edits) {
     const path=resolve(source),base=readFileSync(path,'utf8');
     const model0=parse(base),name=contractOf(model0,contract).name;
     const text=applyEdits(base,edits??[],name),model=parse(text);
-    const salt=JSON.stringify([this.built,this.flags,importsSalt(path).slice(1)]);
+    const imports=importsSalt(path,text),cacheable=imports!==null;
+    // An uncacheable input gets a key nothing else shares: always re-checked, never served to another call.
+    const salt=JSON.stringify([this.built,this.flags,cacheable?imports:'uncacheable:'+(++this.serial)]);
     const knownKey=path+'#'+name;
     const keys=unitKeys(model,name,[...(this.known.get(knownKey)??[])],salt);
     const input=sha256(text),missing=[...keys].filter(([,u])=>!this.units.has(u.key));
     const errors=[],rechecked=[],fresh=new Map();let runs=0,mode='cache';
     this.stats.hits+=keys.size-missing.length;this.stats.misses+=missing.length;
-    if(!missing.length) return this.answer(path,name,text,input,keys,fresh,{mode,runs,rechecked,errors});
+    let own=0;
+    if(!missing.length) return this.answer(path,name,text,input,keys,fresh,{mode,runs,rechecked,errors,cacheable});
     const holder=this.materialize(path,text);
-    const keep=(u,rows,clean)=>{const entry={rows,anchor:u.anchor,input};fresh.set(u.key,entry);if(clean) this.units.set(u.key,entry);};
+    const keep=(u,rows,clean)=>{const entry={rows,anchor:u.anchor,input};fresh.set(u.key,entry);if(clean && cacheable) this.units.set(u.key,entry);};
     const whole=async()=>{
-      mode='contract';runs++;rechecked.length=0;errors.length=0;
-      const report=await this.shared('input:'+input+salt+name,()=>this.pool.run(()=>{this.stats.runs++;return this.runner.verify({file:holder.file,contract:name});}));
+      mode='contract';rechecked.length=0;errors.length=0;
+      const report=await this.shared('input:'+input+salt+name,()=>this.pool.run(()=>{this.stats.runs++;own++;return this.runner.verify({file:holder.file,contract:name});}));
       errors.push(...report.errors);
       const seen=report.results.map(r=>r.function);
       this.known.set(knownKey,new Set([...(this.known.get(knownKey)??[]),...seen]));
@@ -165,16 +185,20 @@ export class VerifyServer {
       if(!this.known.has(knownKey) || missing.length===keys.size) final=await whole();
       else {
         mode='functions';
-        const parts=await Promise.all(missing.map(([fn,u])=>this.shared(u.key+input,()=>this.pool.run(()=>{
-          this.stats.runs++;return this.runner.verify({file:holder.file,contract:name,fn});})).then(report=>({fn,u,report}))));
-        runs+=parts.length;
+        // allSettled: the variant file stays until every started run has finished.
+        const settled=await Promise.allSettled(missing.map(([fn,u])=>this.shared(u.key+input,()=>this.pool.run(()=>{
+          this.stats.runs++;own++;return this.runner.verify({file:holder.file,contract:name,fn});})).then(report=>({fn,u,report}))));
+        const failed=settled.find(p=>p.status==='rejected');
+        if(failed) throw failed.reason;
+        const parts=settled.map(p=>p.value);
         // A function run must answer for exactly that function; otherwise fall back to the contract.
         const odd=parts.some(p=>p.report.results.some(r=>r.function!==p.fn)
           || (!p.report.results.length && this.known.get(knownKey).has(p.fn)));
         if(odd) final=await whole();
         else for(const {fn,u,report} of parts) {rechecked.push(fn);errors.push(...report.errors);keep(u,report.results,!report.errors.length);}
       }
-      return this.answer(path,name,text,input,final,fresh,{mode,runs,rechecked,errors});
+      runs=own;
+      return this.answer(path,name,text,input,final,fresh,{mode,runs,rechecked,errors,cacheable});
     } finally {holder.dispose();}
   }
 
@@ -204,7 +228,8 @@ export class VerifyServer {
     rows.sort((a,b)=>(a.range?.start?.line??0)-(b.range?.start?.line??0));
     const summary={};for(const r of rows) summary[r.status]=(summary[r.status]??0)+1;
     return {source:path,contract,input,rows:rows.map(compact),summary,errors:meta.errors,
-      mode:meta.mode,runs:meta.runs,rechecked:meta.rechecked};
+      mode:meta.mode,runs:meta.runs,rechecked:meta.rechecked,
+      ...(meta.cacheable?{}:{cache:'off: a non-relative import cannot be fingerprinted here'})};
   }
 
   async zoom({row,line,step,open}) {
@@ -275,5 +300,7 @@ if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url))
   }
   if(jobs!==undefined && !(Number.isSafeInteger(jobs) && jobs>0)) {console.error('verify-server: --jobs must be positive');process.exit(2);}
   if(flags.includes('--no-build') || flags.includes('--')) {console.error('verify-server: the server owns --no-build and paths');process.exit(2);}
+  process.on('exit',removeVariants);
+  for(const signal of ['SIGINT','SIGTERM','SIGHUP']) process.on(signal,()=>{removeVariants();process.exit(130);});
   serve(process.stdin,process.stdout,new VerifyServer({jobs,flags})).then(code=>{process.exitCode=code;});
 }

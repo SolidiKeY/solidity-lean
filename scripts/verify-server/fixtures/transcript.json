@@ -3,25 +3,27 @@
  "source": "Agent.sol",
  "contract": "Agent",
  "oneShotMs": {
-  "3fc947379bea": 6662,
-  "4420ded2f46e": 7339,
-  "28343fb3583b": 7293,
-  "870431d18e10": 7125,
-  "4cbfb903bd60": 7432,
-  "1b3a06f2170c": 6726
+  "b49854c6541f": 16606,
+  "5cdb27b09ae2": 16278,
+  "f7d607642165": 15899,
+  "5886b9b0e610": 17758,
+  "8b41436a789f": 17012,
+  "58d29a4cf7fb": 17947,
+  "a6fa3d77b15e": 16919
  },
  "calls": [
   {
    "call": 1,
    "method": "verify",
    "note": "cold: whole contract",
-   "elapsedMs": 7041,
+   "elapsedMs": 16095,
    "mode": "contract",
    "runs": 1,
    "rechecked": [
     "inc",
     "set",
     "pick",
+    "twice",
     "countUp"
    ]
   },
@@ -29,7 +31,7 @@
    "call": 2,
    "method": "verify",
    "note": "warm: unchanged input, all from cache",
-   "elapsedMs": 46,
+   "elapsedMs": 67,
    "mode": "cache",
    "runs": 0,
    "rechecked": []
@@ -38,7 +40,7 @@
    "call": 3,
    "method": "verify",
    "note": "wrong ensures on set: re-checks set only",
-   "elapsedMs": 3219,
+   "elapsedMs": 3343,
    "mode": "functions",
    "runs": 1,
    "rechecked": [
@@ -47,44 +49,57 @@
   },
   {
    "call": 4,
-   "method": "batch",
-   "note": "loop invariant variants and a line-shifting spec edit",
-   "elapsedMs": 7327,
-   "runs": 3
+   "method": "verify",
+   "note": "weaker ensures on inc: re-checks inc and its caller twice",
+   "elapsedMs": 13769,
+   "mode": "functions",
+   "runs": 2,
+   "rechecked": [
+    "inc",
+    "twice"
+   ]
   },
   {
    "call": 5,
-   "method": "zoom",
-   "note": "trace to the stuck point of the weak invariant",
-   "elapsedMs": 3827,
-   "openGoals": 1
+   "method": "batch",
+   "note": "loop invariant variants and a line-shifting spec edit",
+   "elapsedMs": 16887,
+   "runs": 4
   },
   {
    "call": 6,
+   "method": "zoom",
+   "note": "trace to the stuck point of the weak invariant",
+   "elapsedMs": 3557,
+   "openGoals": 1
+  },
+  {
+   "call": 7,
    "method": "zoom",
    "note": "symbolic state at the loop body line",
    "elapsedMs": 1,
    "matched": true
   },
   {
-   "call": 7,
+   "call": 8,
    "method": "verify",
    "note": "contract invariant: every function's context changes",
-   "elapsedMs": 6824,
+   "elapsedMs": 16809,
    "mode": "contract",
    "runs": 1,
    "rechecked": [
     "inc",
     "set",
     "pick",
+    "twice",
     "countUp"
    ]
   },
   {
-   "call": 8,
+   "call": 9,
    "method": "verify",
    "note": "back to the original input: all from cache",
-   "elapsedMs": 40,
+   "elapsedMs": 48,
    "mode": "cache",
    "runs": 0,
    "rechecked": []
@@ -118,6 +133,14 @@
   {
    "call": 1,
    "candidate": "main",
+   "function": "twice()",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": false
+  },
+  {
+   "call": 1,
+   "candidate": "main",
    "function": "countUp()",
    "server": "proved",
    "oneShot": "proved",
@@ -143,6 +166,14 @@
    "call": 2,
    "candidate": "main",
    "function": "pick(uint,uint)",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": true
+  },
+  {
+   "call": 2,
+   "candidate": "main",
+   "function": "twice()",
    "server": "proved",
    "oneShot": "proved",
    "cached": true
@@ -182,6 +213,14 @@
   {
    "call": 3,
    "candidate": "main",
+   "function": "twice()",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": true
+  },
+  {
+   "call": 3,
+   "candidate": "main",
    "function": "countUp()",
    "server": "proved",
    "oneShot": "proved",
@@ -189,15 +228,15 @@
   },
   {
    "call": 4,
-   "candidate": "inv2",
+   "candidate": "main",
    "function": "inc()",
    "server": "proved",
    "oneShot": "proved",
-   "cached": true
+   "cached": false
   },
   {
    "call": 4,
-   "candidate": "inv2",
+   "candidate": "main",
    "function": "set(uint)",
    "server": "proved",
    "oneShot": "proved",
@@ -205,7 +244,7 @@
   },
   {
    "call": 4,
-   "candidate": "inv2",
+   "candidate": "main",
    "function": "pick(uint,uint)",
    "server": "proved",
    "oneShot": "proved",
@@ -213,6 +252,54 @@
   },
   {
    "call": 4,
+   "candidate": "main",
+   "function": "twice()",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": false
+  },
+  {
+   "call": 4,
+   "candidate": "main",
+   "function": "countUp()",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": true
+  },
+  {
+   "call": 5,
+   "candidate": "inv2",
+   "function": "inc()",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": true
+  },
+  {
+   "call": 5,
+   "candidate": "inv2",
+   "function": "set(uint)",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": true
+  },
+  {
+   "call": 5,
+   "candidate": "inv2",
+   "function": "pick(uint,uint)",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": true
+  },
+  {
+   "call": 5,
+   "candidate": "inv2",
+   "function": "twice()",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": true
+  },
+  {
+   "call": 5,
    "candidate": "inv2",
    "function": "countUp()",
    "server": "pending",
@@ -220,7 +307,7 @@
    "cached": false
   },
   {
-   "call": 4,
+   "call": 5,
    "candidate": "inv3",
    "function": "inc()",
    "server": "proved",
@@ -228,7 +315,7 @@
    "cached": true
   },
   {
-   "call": 4,
+   "call": 5,
    "candidate": "inv3",
    "function": "set(uint)",
    "server": "proved",
@@ -236,7 +323,7 @@
    "cached": true
   },
   {
-   "call": 4,
+   "call": 5,
    "candidate": "inv3",
    "function": "pick(uint,uint)",
    "server": "proved",
@@ -244,7 +331,15 @@
    "cached": true
   },
   {
-   "call": 4,
+   "call": 5,
+   "candidate": "inv3",
+   "function": "twice()",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": true
+  },
+  {
+   "call": 5,
    "candidate": "inv3",
    "function": "countUp()",
    "server": "proved",
@@ -252,7 +347,7 @@
    "cached": true
   },
   {
-   "call": 4,
+   "call": 5,
    "candidate": "inc-frame",
    "function": "inc()",
    "server": "proved",
@@ -260,7 +355,7 @@
    "cached": false
   },
   {
-   "call": 4,
+   "call": 5,
    "candidate": "inc-frame",
    "function": "set(uint)",
    "server": "proved",
@@ -268,7 +363,7 @@
    "cached": true
   },
   {
-   "call": 4,
+   "call": 5,
    "candidate": "inc-frame",
    "function": "pick(uint,uint)",
    "server": "proved",
@@ -276,7 +371,15 @@
    "cached": true
   },
   {
-   "call": 4,
+   "call": 5,
+   "candidate": "inc-frame",
+   "function": "twice()",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": false
+  },
+  {
+   "call": 5,
    "candidate": "inc-frame",
    "function": "countUp()",
    "server": "proved",
@@ -284,7 +387,7 @@
    "cached": true
   },
   {
-   "call": 4,
+   "call": 5,
    "candidate": "pick-b",
    "function": "inc()",
    "server": "proved",
@@ -292,7 +395,7 @@
    "cached": true
   },
   {
-   "call": 4,
+   "call": 5,
    "candidate": "pick-b",
    "function": "set(uint)",
    "server": "proved",
@@ -300,7 +403,7 @@
    "cached": true
   },
   {
-   "call": 4,
+   "call": 5,
    "candidate": "pick-b",
    "function": "pick(uint,uint)",
    "server": "refuted",
@@ -308,7 +411,15 @@
    "cached": false
   },
   {
-   "call": 4,
+   "call": 5,
+   "candidate": "pick-b",
+   "function": "twice()",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": true
+  },
+  {
+   "call": 5,
    "candidate": "pick-b",
    "function": "countUp()",
    "server": "proved",
@@ -316,7 +427,7 @@
    "cached": true
   },
   {
-   "call": 7,
+   "call": 8,
    "candidate": "main",
    "function": "inc()",
    "server": "proved",
@@ -324,7 +435,7 @@
    "cached": false
   },
   {
-   "call": 7,
+   "call": 8,
    "candidate": "main",
    "function": "set(uint)",
    "server": "proved",
@@ -332,7 +443,7 @@
    "cached": false
   },
   {
-   "call": 7,
+   "call": 8,
    "candidate": "main",
    "function": "pick(uint,uint)",
    "server": "proved",
@@ -340,7 +451,15 @@
    "cached": false
   },
   {
-   "call": 7,
+   "call": 8,
+   "candidate": "main",
+   "function": "twice()",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": false
+  },
+  {
+   "call": 8,
    "candidate": "main",
    "function": "countUp()",
    "server": "proved",
@@ -348,7 +467,7 @@
    "cached": false
   },
   {
-   "call": 8,
+   "call": 9,
    "candidate": "main",
    "function": "inc()",
    "server": "proved",
@@ -356,7 +475,7 @@
    "cached": true
   },
   {
-   "call": 8,
+   "call": 9,
    "candidate": "main",
    "function": "set(uint)",
    "server": "proved",
@@ -364,7 +483,7 @@
    "cached": true
   },
   {
-   "call": 8,
+   "call": 9,
    "candidate": "main",
    "function": "pick(uint,uint)",
    "server": "proved",
@@ -372,7 +491,15 @@
    "cached": true
   },
   {
-   "call": 8,
+   "call": 9,
+   "candidate": "main",
+   "function": "twice()",
+   "server": "proved",
+   "oneShot": "proved",
+   "cached": true
+  },
+  {
+   "call": 9,
    "candidate": "main",
    "function": "countUp()",
    "server": "proved",

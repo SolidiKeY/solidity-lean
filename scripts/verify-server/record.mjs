@@ -36,7 +36,7 @@ export function readLeanTable(text) {
 }
 /** JS mirror of `AgentServer.agrees`. */
 export function agrees(rows) {
-  return rows.length>0 && rows.every(r=>r.server===r.oneShot && r.server!=='missing')
+  return rows.length>0 && rows.every(r=>r.server===r.oneShot && r.server!=='missing' && r.server!=='ambiguous')
     && rows.some(r=>r.cached) && rows.some(r=>!r.cached);
 }
 /** Pair server rows with one-shot rows by signature. */

@@ -21,6 +21,18 @@ contract Agent {
     return a;
   }
 
+  modifier capped() {
+    require(total < 1000);
+    _;
+  }
+
+  /// @custom:key requires total < 50
+  /// @custom:key ensures total == \old(total) + 2
+  function twice() public capped {
+    inc();
+    inc();
+  }
+
   /// @custom:key box
   function countUp() public pure {
     uint i = 0;

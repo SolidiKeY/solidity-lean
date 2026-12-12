@@ -55,11 +55,16 @@ test('spec edits replace keyed clauses and keep other NatSpec',()=>{
   assert.throws(()=>applyEdits(agent,[{function:'set',clauses:['ensures */ x']}]),/one line/);
   assert.throws(()=>applyEdits(agent,[{function:'nope',clauses:[]}]),/no function/);
   assert.throws(()=>applyEdits(agent,[{function:'countUp',loop:1,clauses:[]}]),/no loop/);
+  const dw='contract W {\n  function f() public {\n    uint i;\n    do { i++; } while (i < 3);\n    /// @custom:key invariant i <= 9\n    while (i < 9) { i++; }\n  }\n}\n';
+  assert.equal(parse(dw).contracts[0].defs[0].loops.length,2);
+  assert.match(applyEdits(dw,[{function:'f',loop:1,clauses:['invariant i <= 10']}],'W'),/invariant i <= 10\n    while \(i < 9\)/);
+  assert.throws(()=>applyEdits('contract B {\n  /** @custom:key ensures true */\n  function f() public {}\n}\n',[{function:'f',clauses:['ensures false']}],'B'),/line edits/);
   const over='contract O {\n  function f(uint a) public {}\n  function f(bool b) public {}\n}\n';
   assert.throws(()=>applyEdits(over,[{function:'f',clauses:['ensures true']}]),/overloaded/);
   assert.match(applyEdits(over,[{function:'f',overload:1,clauses:['ensures true']}]),/ensures true\n  function f\(bool/);
 });
 
+const sk2=t=>Object.fromEntries([...unitKeys(parse(t),'M')].map(([n,u])=>[n,u.key]));
 const CALLS=`contract C {
   uint s;
   /// @custom:key ensures s == 1
@@ -83,6 +88,14 @@ test('unit keys change only for the edited function and its callers',()=>{
   assert.deepEqual(diff(CALLS+'contract D { function a() public {} }\n'),['a','b','c','helper']);
   // A function moved down by an edit above it keeps its key.
   assert.deepEqual(diff(applyEdits(CALLS,[{function:'a',clauses:['ensures s == 1','ensures s >= 1']}],'C')),['a']);
+  // A function named only in NatSpec, a modifier body or an invariant still counts.
+  const spec=CALLS.replace('ensures true','ensures s == helper2()').replace('}\n}\n','}\n  function helper2() internal returns (uint) { return 3; }\n}\n');
+  const sk=t=>Object.fromEntries([...unitKeys(parse(t),'C')].map(([n,u])=>[n,u.key]));
+  const k0=sk(spec),k1=sk(spec.replace('return 3;','return 4;'));
+  assert.deepEqual(Object.keys(k0).filter(n=>k0[n]!==k1[n]).sort(),['c','helper2']);
+  const mod='contract M {\n  modifier m() { check(); _; }\n  function check() internal {}\n  function f() public m {}\n  function g() public {}\n}\n';
+  const m0=sk2(mod),m1=sk2(mod.replace('function check() internal {}','function check() internal { require(false); }'));
+  assert.deepEqual(Object.keys(m0).filter(n=>m0[n]!==m1[n]).sort(),['check','f','g']);
   const strings=parse('contract S { string x = "}"; /* { */ function f() public {} }');
   assert.deepEqual(strings.contracts[0].defs.map(d=>d.name),['f']);
 });
@@ -159,7 +172,7 @@ test('batch shares runs, and odd or failing function runs are handled',async()=>
   // A run with errors is answered but never cached.
   let n=0;const e=server([],{verify:async({file,contract})=>{n++;return {results:fakeRunner([]).rowsOf(readFileSync(file,'utf8'),contract),errors:[{reason:'timeout'}]};}});
   const first=await e.handle({method:'verify',params:{source:AGENT,contract:'Agent'}});
-  assert.equal(first.result.rows.length,4);assert.equal(first.result.errors.length,1);
+  assert.equal(first.result.rows.length,5);assert.equal(first.result.errors.length,1);
   await e.handle({method:'verify',params:{source:AGENT,contract:'Agent'}});assert.equal(n,2);
 });
 
@@ -186,6 +199,16 @@ test('zoom: trace to the stuck point and the state at a source line',async()=>{
   assert.equal((await s.handle({method:'zoom',params:{row:'nope'}})).ok,false);
   // Default verify replies carry no trees, sequents or counterexamples.
   assert.ok(v.result.rows.every(r=>!('counterexample' in r) && !('openBranches' in r) && !('tree' in r)));
+});
+
+test('an input with a non-relative import is never served from the cache',async()=>{
+  const log=[],s=server(log);
+  const edits=[{line:2,insert:'import "@lib/X.sol";'}];
+  for(let i=0;i<2;i++) {
+    const r=await s.handle({method:'verify',params:{source:AGENT,contract:'Agent',edits}});
+    assert.ok(r.ok,r.error);assert.match(r.result.cache,/off/);assert.ok(r.result.rows.every(x=>!x.cached));
+  }
+  assert.deepEqual(log,['build','*','*']);
 });
 
 test('stdio protocol: ready line, one reply per request, errors stay replies',async()=>{

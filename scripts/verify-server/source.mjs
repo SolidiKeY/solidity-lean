@@ -72,7 +72,17 @@ export function parse(text) {
       const bodyOpen=body[i]==='{'?i:-1, defEnd=bodyOpen<0?i+1:matchBrace(masked,bodyOpen)+1;
       if(defEnd<=0) continue;
       const loops=[];
-      if(bodyOpen>=0) for(const l of masked.slice(bodyOpen,defEnd).matchAll(/\b(while|for|do)\b/g)) loops.push(bodyOpen+l.index);
+      const closing=new Set();
+      if(bodyOpen>=0) for(const l of masked.slice(bodyOpen,defEnd).matchAll(/\b(while|for|do)\b/g)) {
+        const at=bodyOpen+l.index;
+        if(closing.has(at)) continue;
+        loops.push(at);
+        if(l[1]==='do') {
+          const open=masked.indexOf('{',at),close=open<0?-1:matchBrace(masked,open);
+          const tail=close<0?null:/^\s*while\b/.exec(masked.slice(close+1));
+          if(tail) closing.add(close+1+tail[0].length-5);
+        }
+      }
       contract.defs.push({name,keyword:f.index,start:docStart(text,f.index),header:text.slice(f.index,bodyOpen<0?defEnd:bodyOpen),
         bodyOpen,end:defEnd,loops});
       re.lastIndex=defEnd;
@@ -94,36 +104,55 @@ export function contractOf(model,name) {
 
 /** Cache key per function name of contract `contract` (overloads share one
  * unit, as `verify --function NAME` selects them together). A unit's key
- * covers its own definitions with their NatSpec, the text of every function
- * of the file it may call (by name, transitively), the contract with every
- * function body removed but every header kept (state, modifiers, invariants,
- * signatures), everything outside the contract, and `salt` (build identity,
- * imports and verify flags). Another function's spec or body enters a key only
- * through a call, so editing one function re-checks it and its callers. */
+ * covers its own definitions with their NatSpec; the full text of every
+ * function of the file it may reach: any function name its text or NatSpec
+ * mentions (calls, `this.f`, pointers, selectors), transitively; the contract
+ * with every function body removed but every header kept (state, modifiers,
+ * invariants, signatures), plus every function the contract-level text
+ * (modifier bodies, invariants) mentions; everything outside the contract;
+ * and `salt` (build identity, imports, verify flags). Another function's spec
+ * or body enters a key only through such a mention, so editing one function
+ * re-checks it and the functions that mention it. */
 export function unitKeys(model,contract,extraNames=[],salt='') {
   const c=contractOf(model,contract),text=model.text;
   const all=model.contracts.flatMap(k=>k.defs);
   const byName=new Map();for(const d of all) {if(!byName.has(d.name)) byName.set(d.name,[]);byName.get(d.name).push(d);}
-  let skeleton=text.slice(c.start,c.end);
-  for(const d of [...c.defs].sort((a,b)=>b.start-a.start))
+  let skeleton=text.slice(c.start,c.end),bare=skeleton;
+  for(const d of [...c.defs].sort((a,b)=>b.start-a.start)) {
     skeleton=skeleton.slice(0,d.start-c.start)+d.header+skeleton.slice(d.end-c.start);
-  const context=sha256(JSON.stringify([text.slice(0,c.start),skeleton,text.slice(c.end),salt]));
-  const callees=d=>[...model.masked.slice(d.keyword,d.end).matchAll(/\b([A-Za-z_]\w*)\s*\(/g)].map(m=>m[1]);
+    bare=bare.slice(0,d.start-c.start)+bare.slice(d.end-c.start);
+  }
+  const mentions=t=>[...t.matchAll(/\b([A-Za-z_]\w*)\b/g)].map(m=>m[1]);
+  const closure=(start,names)=>{
+    const seen=new Set(names),queue=[...start],texts=[];
+    while(queue.length) {
+      const d=queue.shift();const t=text.slice(d.start,d.end);texts.push(t);
+      for(const n of mentions(t)) if(!seen.has(n) && byName.has(n)) {seen.add(n);queue.push(...byName.get(n));}
+    }
+    return texts.sort();
+  };
+  const shared=mentions(bare).filter(n=>byName.has(n));
+  const context=sha256(JSON.stringify([text.slice(0,c.start),skeleton,text.slice(c.end),
+    closure(shared.flatMap(n=>byName.get(n)),shared),salt]));
   const keys=new Map();
   for(const name of new Set([...c.defs.map(d=>d.name),...extraNames])) {
-    const seen=new Set([name]),queue=[...(byName.get(name)??[])],texts=[];
-    while(queue.length) {
-      const d=queue.shift();texts.push(text.slice(d.start,d.end));
-      for(const n of callees(d)) if(!seen.has(n) && byName.has(n)) {seen.add(n);queue.push(...byName.get(n));}
-    }
     const own=c.defs.filter(d=>d.name===name);
-    keys.set(name,{key:sha256(JSON.stringify([contract??c.name,name,context,texts.sort()])),
+    keys.set(name,{key:sha256(JSON.stringify([contract??c.name,name,context,closure(byName.get(name)??[],[name])])),
       anchor:own.length?lineOf(text,own[0].keyword):lineOf(text,c.keyword)});
   }
   return keys;
 }
 
 const KEYED=/^\s*\/\/\/\s*@custom:key\s+([A-Za-z_]+)/;
+/** Import paths named by `text` (comments ignored). */
+export function importsOf(text) {
+  const masked=mask(text),out=[];
+  for(const m of masked.matchAll(/^[ \t]*import\b[^;]*;/gm)) {
+    const raw=/["']([^"']+)["']/.exec(text.slice(m.index,m.index+m[0].length));
+    if(raw) out.push(raw[1]);
+  }
+  return out;
+}
 function checkClause(clause) {
   if(typeof clause!=='string' || !/^[a-z]+\b/.test(clause) || /[\r\n]|\*\//.test(clause) || clause.length>2000)
     throw new Error('a clause is one line starting with its keyword (requires, ensures, invariant, ...): '+JSON.stringify(clause));
@@ -136,6 +165,8 @@ function rewriteDocs(lines,line,clauses,replace) {
   const kws=new Set([...replace,...clauses.map(checkClause)]);
   let top=line-1;
   while(top>0 && (DOC.test(lines[top-1]) || /\*\/\s*$/.test(lines[top-1]))) top--;
+  if(lines.slice(top,line-1).some(l=>/@custom:key/.test(l) && !KEYED.test(l)))
+    throw new Error('clauses in a /** */ block or spanning lines: edit them with line edits');
   const indent=/^\s*/.exec(lines[line-1])[0];
   const kept=lines.slice(top,line-1).filter(l=>{const m=KEYED.exec(l);return !m || !kws.has(m[1]);});
   return [...lines.slice(0,top),...kept,...clauses.map(c=>`${indent}/// @custom:key ${c}`),...lines.slice(line-1)];
