@@ -1,0 +1,592 @@
+{
+  "schemaVersion": 1,
+  "mode": "certified",
+  "results": [
+    {
+      "tag": "specified",
+      "status": "refuted",
+      "sourceId": 21,
+      "signature": "increment()",
+      "reason": "kernel-checked counterexample to the tested obligation",
+      "reading": "solc",
+      "invalidSpecification": false,
+      "function": "increment",
+      "counterexample": {
+        "transaction": {
+          "timestamp": "0",
+          "selfAddress": "0",
+          "msgValue": "0",
+          "msgSender": "1",
+          "ext": []
+        },
+        "outcome": {
+          "storage": "count = 0; limit = 0",
+          "kind": "postStorage"
+        },
+        "lines": [
+          "msg.sender = 1, msg.value = 0",
+          "before: count = 0; limit = 0",
+          "after: count = 0; limit = 0"
+        ],
+        "kind": "model-state",
+        "initialStorage": "count = 0; limit = 0",
+        "initialLedger": [],
+        "initialBalance": "0",
+        "goalKind": "fmlValid",
+        "certified": true,
+        "certificateDeclaration": "SolTests.Counter.increment.refuted",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "arguments": []
+      },
+      "source": "scripts/agent-fixtures/counterexamples/Buggy.sol",
+      "contract": "Counter",
+      "sourceHash": "38422ec531a4b056c66d3770b96cfb6520581aad3bafcb82563e0fc77b2f7aca",
+      "range": {
+        "start": {
+          "line": 10,
+          "character": 4
+        },
+        "end": {
+          "line": 12,
+          "character": 5
+        }
+      },
+      "sourceLineKind": "declaration",
+      "compilationSha256": "5984bc6d93009639344f6c76080dad87e73ea772f96a9e711d1adedc2314a067",
+      "assumptions": {
+        "callback": "noCallback",
+        "overflow": "default",
+        "tails": "solc",
+        "order": "legacy",
+        "hash": "opaque",
+        "zeroAddress": "noCode"
+      },
+      "profile": {
+        "solc": "0.8.38+commit.1835d247",
+        "pipeline": "legacy",
+        "evmFork": "osaka"
+      },
+      "verification": "certified"
+    },
+    {
+      "tag": "specified",
+      "status": "proved",
+      "sourceId": 30,
+      "signature": "reset()",
+      "reason": "",
+      "reading": "solc",
+      "invalidSpecification": false,
+      "function": "reset",
+      "source": "scripts/agent-fixtures/counterexamples/Buggy.sol",
+      "contract": "Counter",
+      "sourceHash": "38422ec531a4b056c66d3770b96cfb6520581aad3bafcb82563e0fc77b2f7aca",
+      "range": {
+        "start": {
+          "line": 15,
+          "character": 4
+        },
+        "end": {
+          "line": 17,
+          "character": 5
+        }
+      },
+      "sourceLineKind": "declaration",
+      "compilationSha256": "5984bc6d93009639344f6c76080dad87e73ea772f96a9e711d1adedc2314a067",
+      "assumptions": {
+        "callback": "noCallback",
+        "overflow": "default",
+        "tails": "solc",
+        "order": "legacy",
+        "hash": "opaque",
+        "zeroAddress": "noCode"
+      },
+      "profile": {
+        "solc": "0.8.38+commit.1835d247",
+        "pipeline": "legacy",
+        "evmFork": "osaka"
+      },
+      "verification": "certified"
+    },
+    {
+      "tag": "specified",
+      "status": "refuted",
+      "sourceId": 49,
+      "signature": "deposit()",
+      "reason": "kernel-checked counterexample to the tested obligation",
+      "reading": "solc",
+      "invalidSpecification": false,
+      "function": "deposit",
+      "counterexample": {
+        "transaction": {
+          "timestamp": "0",
+          "selfAddress": "0",
+          "msgValue": "1",
+          "msgSender": "1",
+          "ext": []
+        },
+        "outcome": {
+          "storage": "total = 0; open = true",
+          "kind": "postStorage"
+        },
+        "lines": [
+          "msg.sender = 1, msg.value = 1",
+          "before: total = 0; open = true",
+          "after: total = 0; open = true"
+        ],
+        "kind": "model-state",
+        "initialStorage": "total = 0; open = true",
+        "initialLedger": [],
+        "initialBalance": "0",
+        "goalKind": "fmlValid",
+        "certified": true,
+        "certificateDeclaration": "SolTests.Vault.deposit.refuted",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "arguments": []
+      },
+      "source": "scripts/agent-fixtures/counterexamples/Buggy.sol",
+      "contract": "Vault",
+      "sourceHash": "38422ec531a4b056c66d3770b96cfb6520581aad3bafcb82563e0fc77b2f7aca",
+      "range": {
+        "start": {
+          "line": 26,
+          "character": 4
+        },
+        "end": {
+          "line": 28,
+          "character": 5
+        }
+      },
+      "sourceLineKind": "declaration",
+      "compilationSha256": "5984bc6d93009639344f6c76080dad87e73ea772f96a9e711d1adedc2314a067",
+      "assumptions": {
+        "callback": "noCallback",
+        "overflow": "default",
+        "tails": "solc",
+        "order": "legacy",
+        "hash": "opaque",
+        "zeroAddress": "noCode"
+      },
+      "profile": {
+        "solc": "0.8.38+commit.1835d247",
+        "pipeline": "legacy",
+        "evmFork": "osaka"
+      },
+      "verification": "certified"
+    },
+    {
+      "tag": "specified",
+      "status": "refuted",
+      "sourceId": 62,
+      "signature": "max(uint,uint)",
+      "reason": "kernel-checked counterexample to the tested obligation",
+      "reading": "solc",
+      "invalidSpecification": false,
+      "function": "max",
+      "counterexample": {
+        "transaction": {
+          "timestamp": "0",
+          "selfAddress": "0",
+          "msgValue": "0",
+          "msgSender": "1",
+          "ext": []
+        },
+        "outcome": {
+          "storage": "total = 0; open = false",
+          "kind": "postStorage"
+        },
+        "lines": [
+          "a = 0, b = 1, msg.sender = 1, msg.value = 0",
+          "before: total = 0; open = false",
+          "after: total = 0; open = false"
+        ],
+        "kind": "model-state",
+        "initialStorage": "total = 0; open = false",
+        "initialLedger": [],
+        "initialBalance": "0",
+        "goalKind": "fmlValid",
+        "certified": true,
+        "certificateDeclaration": "SolTests.Vault.max.refuted",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "arguments": [
+          {
+            "value": "0",
+            "type": "uint",
+            "paramIndex": 0,
+            "modelName": "a",
+            "sourceName": "a",
+            "sourceType": "uint256"
+          },
+          {
+            "value": "1",
+            "type": "uint",
+            "paramIndex": 1,
+            "modelName": "b",
+            "sourceName": "b",
+            "sourceType": "uint256"
+          }
+        ]
+      },
+      "source": "scripts/agent-fixtures/counterexamples/Buggy.sol",
+      "contract": "Vault",
+      "sourceHash": "38422ec531a4b056c66d3770b96cfb6520581aad3bafcb82563e0fc77b2f7aca",
+      "range": {
+        "start": {
+          "line": 31,
+          "character": 4
+        },
+        "end": {
+          "line": 33,
+          "character": 5
+        }
+      },
+      "sourceLineKind": "declaration",
+      "compilationSha256": "5984bc6d93009639344f6c76080dad87e73ea772f96a9e711d1adedc2314a067",
+      "assumptions": {
+        "callback": "noCallback",
+        "overflow": "default",
+        "tails": "solc",
+        "order": "legacy",
+        "hash": "opaque",
+        "zeroAddress": "noCode"
+      },
+      "profile": {
+        "solc": "0.8.38+commit.1835d247",
+        "pipeline": "legacy",
+        "evmFork": "osaka"
+      },
+      "verification": "certified"
+    },
+    {
+      "tag": "specified",
+      "status": "refuted",
+      "sourceId": 21,
+      "signature": "check(uint)",
+      "reason": "kernel-checked residual counterexample",
+      "reading": "solc",
+      "invalidSpecification": false,
+      "function": "check",
+      "source": "scripts/agent-fixtures/counterexamples/Residual.sol",
+      "contract": "Gate",
+      "sourceHash": "eb401b9b6ea192e9dcdb5e2466541977ebaeed7f6698acb130a621c2b6feb67d",
+      "range": {
+        "start": {
+          "line": 11,
+          "character": 4
+        },
+        "end": {
+          "line": 14,
+          "character": 5
+        }
+      },
+      "sourceLineKind": "declaration",
+      "compilationSha256": "732145575c8ddf0afc5e43bf8b1ad4bfec1468490abe0c424095be9d24629f4b",
+      "assumptions": {
+        "callback": "noCallback",
+        "overflow": "default",
+        "tails": "solc",
+        "order": "legacy",
+        "hash": "opaque",
+        "zeroAddress": "noCode"
+      },
+      "profile": {
+        "solc": "0.8.38+commit.1835d247",
+        "pipeline": "legacy",
+        "evmFork": "osaka"
+      },
+      "verification": "certified",
+      "counterexample": {
+        "arguments": [
+          {
+            "modelName": "amount",
+            "type": "uint",
+            "value": "1001",
+            "paramIndex": 0,
+            "sourceName": "amount",
+            "sourceType": "uint256"
+          }
+        ],
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "certificateDeclaration": "SolTests.Gate.check.residualRefuted",
+        "certified": true,
+        "goalKind": "fmlValid",
+        "initialBalance": "0",
+        "initialLedger": [],
+        "initialStorage": "opened = 0",
+        "kind": "model-state",
+        "lines": [
+          "amount = 1001, msg.sender = 1, msg.value = 0",
+          "before: opened = 0",
+          "after: opened = 0"
+        ],
+        "outcome": {
+          "kind": "postStorage",
+          "storage": "opened = 0"
+        },
+        "search": "residual",
+        "seed": 1212,
+        "transaction": {
+          "ext": [],
+          "msgSender": "1",
+          "msgValue": "0",
+          "selfAddress": "0",
+          "timestamp": "0"
+        }
+      },
+      "residual": true
+    },
+    {
+      "tag": "specified",
+      "status": "refuted",
+      "sourceId": 15,
+      "signature": "bad(bool)",
+      "reason": "kernel-checked counterexample to the tested obligation",
+      "reading": "solc",
+      "invalidSpecification": false,
+      "function": "bad",
+      "counterexample": {
+        "transaction": {
+          "timestamp": "0",
+          "selfAddress": "0",
+          "msgValue": "0",
+          "msgSender": "1",
+          "ext": []
+        },
+        "outcome": {
+          "storage": "count = 0",
+          "kind": "postStorage"
+        },
+        "lines": [
+          "flag = false, msg.sender = 1, msg.value = 0",
+          "before: count = 0",
+          "after: count = 0"
+        ],
+        "kind": "model-state",
+        "initialStorage": "count = 0",
+        "initialLedger": [],
+        "initialBalance": "0",
+        "goalKind": "fmlValid",
+        "certified": true,
+        "certificateDeclaration": "SolTests.Model.bad.refuted",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "arguments": [
+          {
+            "value": false,
+            "type": "bool",
+            "paramIndex": 0,
+            "modelName": "flag",
+            "sourceName": "flag",
+            "sourceType": "bool"
+          }
+        ]
+      },
+      "source": "scripts/agent-fixtures/counterexamples/SourceCounterexample.sol",
+      "contract": "Model",
+      "sourceHash": "940bf071f6f3c1df7bf9a2ca8a2b38a59aca6266192fe8697ce67326ad4e09b5",
+      "range": {
+        "start": {
+          "line": 9,
+          "character": 4
+        },
+        "end": {
+          "line": 9,
+          "character": 71
+        }
+      },
+      "sourceLineKind": "declaration",
+      "compilationSha256": "97b5681a11e800b6a513c5457cfc40e29f8d1f13e87a9e0eba7b9dfc54eac543",
+      "assumptions": {
+        "callback": "noCallback",
+        "overflow": "default",
+        "tails": "solc",
+        "order": "legacy",
+        "hash": "opaque",
+        "zeroAddress": "noCode"
+      },
+      "profile": {
+        "solc": "0.8.38+commit.1835d247",
+        "pipeline": "legacy",
+        "evmFork": "osaka"
+      },
+      "verification": "certified"
+    },
+    {
+      "tag": "specified",
+      "status": "proved",
+      "sourceId": 26,
+      "signature": "good(bool)",
+      "reason": "",
+      "reading": "solc",
+      "invalidSpecification": false,
+      "function": "good",
+      "source": "scripts/agent-fixtures/counterexamples/SourceCounterexample.sol",
+      "contract": "Model",
+      "sourceHash": "940bf071f6f3c1df7bf9a2ca8a2b38a59aca6266192fe8697ce67326ad4e09b5",
+      "range": {
+        "start": {
+          "line": 12,
+          "character": 4
+        },
+        "end": {
+          "line": 12,
+          "character": 72
+        }
+      },
+      "sourceLineKind": "declaration",
+      "compilationSha256": "97b5681a11e800b6a513c5457cfc40e29f8d1f13e87a9e0eba7b9dfc54eac543",
+      "assumptions": {
+        "callback": "noCallback",
+        "overflow": "default",
+        "tails": "solc",
+        "order": "legacy",
+        "hash": "opaque",
+        "zeroAddress": "noCode"
+      },
+      "profile": {
+        "solc": "0.8.38+commit.1835d247",
+        "pipeline": "legacy",
+        "evmFork": "osaka"
+      },
+      "verification": "certified"
+    },
+    {
+      "tag": "specified",
+      "status": "proved",
+      "sourceId": 33,
+      "signature": "vacuous(uint)",
+      "reason": "",
+      "reading": "solc",
+      "invalidSpecification": false,
+      "function": "vacuous",
+      "source": "scripts/agent-fixtures/counterexamples/SourceCounterexample.sol",
+      "contract": "Model",
+      "sourceHash": "940bf071f6f3c1df7bf9a2ca8a2b38a59aca6266192fe8697ce67326ad4e09b5",
+      "range": {
+        "start": {
+          "line": 16,
+          "character": 4
+        },
+        "end": {
+          "line": 16,
+          "character": 48
+        }
+      },
+      "sourceLineKind": "declaration",
+      "compilationSha256": "97b5681a11e800b6a513c5457cfc40e29f8d1f13e87a9e0eba7b9dfc54eac543",
+      "assumptions": {
+        "callback": "noCallback",
+        "overflow": "default",
+        "tails": "solc",
+        "order": "legacy",
+        "hash": "opaque",
+        "zeroAddress": "noCode"
+      },
+      "profile": {
+        "solc": "0.8.38+commit.1835d247",
+        "pipeline": "legacy",
+        "evmFork": "osaka"
+      },
+      "verification": "certified"
+    },
+    {
+      "tag": "specified",
+      "status": "refuted",
+      "sourceId": 44,
+      "signature": "wide(uint)",
+      "reason": "kernel-checked counterexample to the tested obligation",
+      "reading": "solc",
+      "invalidSpecification": false,
+      "function": "wide",
+      "counterexample": {
+        "transaction": {
+          "timestamp": "0",
+          "selfAddress": "0",
+          "msgValue": "0",
+          "msgSender": "1",
+          "ext": []
+        },
+        "outcome": {
+          "storage": "count = 0",
+          "kind": "postStorage"
+        },
+        "lines": [
+          "amount = 115792089237316195423570985008687907853269984665640564039457584007913129639935, msg.sender = 1, msg.value = 0",
+          "before: count = 0",
+          "after: count = 0"
+        ],
+        "kind": "model-state",
+        "initialStorage": "count = 0",
+        "initialLedger": [],
+        "initialBalance": "0",
+        "goalKind": "fmlValid",
+        "certified": true,
+        "certificateDeclaration": "SolTests.Model.wide.refuted",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "arguments": [
+          {
+            "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+            "type": "uint",
+            "paramIndex": 0,
+            "modelName": "amount",
+            "sourceName": "amount",
+            "sourceType": "uint256"
+          }
+        ]
+      },
+      "source": "scripts/agent-fixtures/counterexamples/SourceCounterexample.sol",
+      "contract": "Model",
+      "sourceHash": "940bf071f6f3c1df7bf9a2ca8a2b38a59aca6266192fe8697ce67326ad4e09b5",
+      "range": {
+        "start": {
+          "line": 20,
+          "character": 4
+        },
+        "end": {
+          "line": 20,
+          "character": 71
+        }
+      },
+      "sourceLineKind": "declaration",
+      "compilationSha256": "97b5681a11e800b6a513c5457cfc40e29f8d1f13e87a9e0eba7b9dfc54eac543",
+      "assumptions": {
+        "callback": "noCallback",
+        "overflow": "default",
+        "tails": "solc",
+        "order": "legacy",
+        "hash": "opaque",
+        "zeroAddress": "noCode"
+      },
+      "profile": {
+        "solc": "0.8.38+commit.1835d247",
+        "pipeline": "legacy",
+        "evmFork": "osaka"
+      },
+      "verification": "certified"
+    }
+  ],
+  "errors": [],
+  "elapsedMs": 28036.648177
+}

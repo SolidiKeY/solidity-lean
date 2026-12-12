@@ -7,6 +7,7 @@ import Solidity.Goals.BenchmarkCorpus
 import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
 import Solidity.Goals.CommentsAsCode
+import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DedupStatementsPreserved
 import Solidity.Goals.DifferentialAgreement
 import Solidity.Goals.DocHistoryPurged

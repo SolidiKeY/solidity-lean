@@ -3583,6 +3583,7 @@ import Solidity.Goals.BenchmarkCorpus
 import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
 import Solidity.Goals.CommentsAsCode
+import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DedupStatementsPreserved
 import Solidity.Goals.DifferentialAgreement
 import Solidity.Goals.DocHistoryPurged
@@ -4728,6 +4729,7 @@ import Solidity.Tools.Preconditions
 import Solidity.Tools.ProgramTrace
 import Solidity.Tools.ProofTree
 import Solidity.Tools.QueryArithmetic
+import Solidity.Tools.ResidualFalsify
 import Solidity.Tools.Run
 import Solidity.Tools.Show
 import Solidity.Tools.SmtRefute.Leaf
