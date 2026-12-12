@@ -189,7 +189,7 @@ Lowering.Sim.AssociationV2.Recursive.CallerCoverage	12067
 Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAggregate	1519
 Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry	66437
 Lowering.Total.AddressEnvironment	34840
-Lowering.Total.AnnotatedExpr.ConstantTransport	262944
+Lowering.Total.AnnotatedExpr.ConstantTransport	263035
 Lowering.Total.CaptureRationalExecution	22655
 Lowering.Total.FullDomain.CarrierCoherence	9227
 Lowering.Total.FullDomain.RecordedThunk	6719
