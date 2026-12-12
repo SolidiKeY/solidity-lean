@@ -24,13 +24,13 @@ inductive Observed where
   | agree
   | mismatch (outcome : String)
   | blocked (reason : String)
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- The verdict the committed manifest pins for one case. -/
 inductive Pin where
   | agree
   | knownMismatch (finding : String) (outcome : String)
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- The observation a pin demands. -/
 def Pin.verdict : Pin → Observed
@@ -41,13 +41,11 @@ def Pin.verdict : Pin → Observed
 structure Case where
   id : String
   pin : Pin
-  deriving DecidableEq, Repr
 
 /-- One case of a run. -/
 structure Row where
   id : String
   observed : Observed
-  deriving DecidableEq, Repr
 
 def Observed.isMismatch : Observed → Bool
   | .mismatch _ => true
