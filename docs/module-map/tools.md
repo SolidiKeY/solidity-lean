@@ -28,6 +28,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Automation/Summary/Run.lean` | [cs1-call-summary-sound.md](tools.d/cs1-call-summary-sound.md) |  |
 | `Automation/Summary/Sound.lean` | [cs1-call-summary-sound.md](tools.d/cs1-call-summary-sound.md) |  |
 | `Tools/VerifierMetadata.lean` | [dafny-parity.md](tools.d/dafny-parity.md) |  |
+| `Tools/PositionedTrace.lean` | [ed3-positioned-trace-producer.md](tools.d/ed3-positioned-trace-producer.md) |  |
+| `Examples/Tactics/PositionedTrace.lean` | [ed3-positioned-trace-producer.md](tools.d/ed3-positioned-trace-producer.md) |  |
 | `Tools/ExecutableGoalBinding.lean` | [executable-candidate-binding.md](tools.d/executable-candidate-binding.md) |  |
 | `Tools/GoalPins/Split.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
 | `Tools/GoalPins/Sha256.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
@@ -71,6 +73,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Docs/ProseCalibrated/Classification.lean` | [pr2-prose-classification-laws.md](tools.d/pr2-prose-classification-laws.md) |  |
 | `Solidity/Docs/ProseCalibrated/Policy.lean` | [pr3-prose-policy-laws.md](tools.d/pr3-prose-policy-laws.md) |  |
 | `Solidity/Docs/ProseCalibrated.lean` | [pr3-prose-policy-laws.md](tools.d/pr3-prose-policy-laws.md) |  |
+| `Tools/SmtRefute/Leaf.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
+| `Examples/Tactics/SmtRefute/Leaf.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
+| `Tools/SmtRefute/Replay.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
+| `Tools/SmtRefute/Run.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
+| `Examples/Tactics/SmtRefute/Replay.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
 | `**/*Controls.lean` | [t2-controls-target.md](tools.d/t2-controls-target.md) |  |
 | `SolidityControls.lean` | [t2b-controls-root-split.md](tools.d/t2b-controls-root-split.md) |  |
 | `TrustSurface/{Pins,Extract,Closed}.lean` | [ts1-trusted-surface-closed.md](tools.d/ts1-trusted-surface-closed.md) |  |

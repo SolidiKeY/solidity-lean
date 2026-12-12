@@ -552,6 +552,7 @@ import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Signed256
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrow
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance
+import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAggregate
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Unsigned
 import Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerEffectRing
@@ -862,6 +863,7 @@ import Solidity.Examples.RedTeam.Source.ConstructorBalance
 import Solidity.Examples.RedTeam.Source.ConstructorSelfPayment
 import Solidity.Examples.RedTeam.Source.GetterIndexRevert
 import Solidity.Examples.RedTeam.Source.IndexedEventOrder
+import Solidity.Examples.RedTeam.Source.InlineArrayMobile
 import Solidity.Examples.RedTeam.Source.Run
 import Solidity.Examples.RedTeam.Source.StructSignature
 import Solidity.Examples.RedTeam.Statement
@@ -1077,6 +1079,7 @@ import Solidity.Examples.Tactics.PaymentRules
 import Solidity.Examples.Tactics.PaymentSource
 import Solidity.Examples.Tactics.PaymentWitness
 import Solidity.Examples.Tactics.PolySize
+import Solidity.Examples.Tactics.PositionedTrace
 import Solidity.Examples.Tactics.PrimitiveReturnProjection
 import Solidity.Examples.Tactics.Print
 import Solidity.Examples.Tactics.ProgramTrace
@@ -1108,6 +1111,8 @@ import Solidity.Examples.Tactics.SignedNumericImport
 import Solidity.Examples.Tactics.SliceCopies
 import Solidity.Examples.Tactics.SliceCopiesImport
 import Solidity.Examples.Tactics.SliceReferenceCopies
+import Solidity.Examples.Tactics.SmtRefute.Leaf
+import Solidity.Examples.Tactics.SmtRefute.Replay
 import Solidity.Examples.Tactics.SolSpec
 import Solidity.Examples.Tactics.SolcOpen
 import Solidity.Examples.Tactics.SourceAdmissionImport
@@ -1116,6 +1121,8 @@ import Solidity.Examples.Tactics.SourceLiteralsImport
 import Solidity.Examples.Tactics.SourceUnitsImport
 import Solidity.Examples.Tactics.SourceUnitsMetadata
 import Solidity.Examples.Tactics.Spec
+import Solidity.Examples.Tactics.SpecArithReading
+import Solidity.Examples.Tactics.SpecUnbounded
 import Solidity.Examples.Tactics.Specs
 import Solidity.Examples.Tactics.StaticStorageCompatibility
 import Solidity.Examples.Tactics.Step

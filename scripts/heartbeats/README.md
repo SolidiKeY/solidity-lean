@@ -79,6 +79,18 @@ per module and per declaration, never one global number: milliseconds per heartb
 vary 2.5× across modules. Regenerate them with `--write` on the merged head (or
 the merge base) and check them in; consumers (hb1–hb3) own their baseline files.
 
+## What a count depends on
+
+A count is deterministic for the module's source, the `.olean` files of every module it
+imports (directly or not), the toolchain and the options above. The same source and the
+same `.olean` of the module itself can still cost more or less to elaborate under other
+imports. `collect.sh` always elaborates, so its line is measured on the imports in place.
+The library ratchet (`library/ratchet.py`) also reuses counts it kept from earlier
+builds. It keeps each one under a fingerprint of all those inputs, writes them to
+`records/<Module>.inputs.json`, and never compares a count kept under other inputs
+(H10183: keyed by the `.olean` alone, one stale count reached three gates of an
+unchanged closure as +2%).
+
 Self-test: `python3 -B tests/heartbeats/test_collect.py`. It writes its fixture
 (no new Lean lines under `tests/`) to a temporary file and checks that the
 fixture's `decide +kernel` proof is counted, that repeated runs agree and that

@@ -2189,6 +2189,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
 import Solidity.Calculus.StatePartsScoped
 import Solidity.Calculus.StaticInvocation
@@ -2420,6 +2421,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.NegationCastTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Signed256
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Unsigned
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
@@ -4721,12 +4723,16 @@ import Solidity.Tools.LazyStorage
 import Solidity.Tools.LeafArithmetic
 import Solidity.Tools.LibraryTryReplay
 import Solidity.Tools.PaymentReplay
+import Solidity.Tools.PositionedTrace
 import Solidity.Tools.Preconditions
 import Solidity.Tools.ProgramTrace
 import Solidity.Tools.ProofTree
 import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.Run
 import Solidity.Tools.Show
+import Solidity.Tools.SmtRefute.Leaf
+import Solidity.Tools.SmtRefute.Replay
+import Solidity.Tools.SmtRefute.Run
 import Solidity.Tools.SolCases
 import Solidity.Tools.SourceCounterexample
 import Solidity.Tools.Taclet

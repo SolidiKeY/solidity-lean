@@ -24,8 +24,8 @@ test('an analysed document without a report offers Verify per compiler symbol, a
 });
 
 test('a running job replaces Verify by Cancel only on the declarations it covers', () => {
-  const key = selection => JSON.stringify(['file:///w/C.sol', 'hash', 'fixed', '', false, selection.contract || '', selection.function || '', false, false, false]);
-  const job = selection => ({verifyPromise: Promise.resolve(), verifyAbort: new AbortController(), verifyKey: key(selection)});
+  const pick = selection => ({listing: false, contract: selection.contract, function: selection.function});
+  const job = selection => ({verifyPromise: Promise.resolve(), verifyAbort: new AbortController(), verifySelection: pick(selection)});
   const one = document(job({contract: 'C', function: 'g'}));
   assert.deepEqual(titles(forDocument(service(one), {textDocument: {uri: one.uri}})), [[1, 'Verify', 'solidityLean.verifySymbol'], [5, 'Cancel', 'solidityLean.cancelVerifySymbol'], [5, 'verification in progress', '']]);
   const all = document({...job({}), report: {results: [row(1, 'f', 'proved'), row(5, 'g', 'error')], errors: []}});
@@ -34,10 +34,24 @@ test('a running job replaces Verify by Cancel only on the declarations it covers
   assert.deepEqual(values[2].command.arguments, [{uri: all.uri, version: 3, position: {line: 5, character: 11}}]);
   // A finished or aborted job, and a listing, leave the retained rows as they were.
   const aborted = job({}); aborted.verifyAbort.abort();
-  for (const idle of [{verifyPromise: null, verifyAbort: new AbortController(), verifyKey: key({})}, aborted, {...job({}), verifyKey: JSON.stringify(['u', 'h', 'g', '', true, '', '', false, false, false])}]) {
+  for (const idle of [{verifyPromise: null, verifyAbort: new AbortController(), verifySelection: pick({})}, aborted, {...job({}), verifySelection: {listing: true}}]) {
     const doc = document({...idle, report: all.report});
     assert.deepEqual(titles(forDocument(service(doc), {textDocument: {uri: doc.uri}})), [[1, 'Verify', 'solidityLean.codeLens.verify'], [1, 'proved (4 ms)', ''], [5, 'Verify', 'solidityLean.codeLens.verify'], [5, 'unknown (4 ms)', '']]);
   }
+});
+
+test('the job selection is read from the public verifySelection field, never from the cache key', () => {
+  const gutter = require('../../../src/server-features/verification-gutter.cjs');
+  const running = {verifyPromise: Promise.resolve(), verifyAbort: new AbortController()};
+  // A cache key alone, in the layout the service used to be parsed for, selects nothing.
+  const keyOnly = document({...running, verifyKey: JSON.stringify(['file:///w/C.sol', 'hash', 'fixed', '', false, 'C', 'g', false, false, false])});
+  assert.equal(gutter.jobSelection(keyOnly), null);
+  assert.deepEqual(gutter.activeSymbols(keyOnly), []);
+  // The public field wins over a contradicting key.
+  const both = document({...running, verifyKey: keyOnly.verifyKey, verifySelection: {listing: false, contract: 'C', function: 'f'}});
+  assert.deepEqual(gutter.jobSelection(both), {listing: false, contract: 'C', function: 'f'});
+  assert.deepEqual(gutter.activeSymbols(both).map(symbol => symbol.name), ['f']);
+  assert.deepEqual(gutter.jobSelection(document({verifySelection: {listing: true, contract: '', function: ''}})), {listing: true, contract: undefined, function: undefined});
 });
 
 test('the projection without live state is unchanged', () => {
@@ -51,7 +65,7 @@ test('symbol lenses are served by the one client command pair, with the lens tar
   t.after(() => feature.dispose());
   const open = h.document('/w/C.sol'); open.version = 3; h.show(open);
   const doc = document({uri: open.uri.toString()}), [verify] = forDocument(service(doc), {textDocument: {uri: doc.uri}});
-  const cancel = forDocument(service(document({uri: doc.uri, verifyPromise: Promise.resolve(), verifyAbort: new AbortController(), verifyKey: JSON.stringify(['u', 'h', 'g', '', false, '', '', false, false, false])})), {textDocument: {uri: doc.uri}})[0];
+  const cancel = forDocument(service(document({uri: doc.uri, verifyPromise: Promise.resolve(), verifyAbort: new AbortController(), verifySelection: {listing: false}})), {textDocument: {uri: doc.uri}})[0];
   for (const value of [verify, cancel]) assert.equal(await h.commands.get(value.command.command)(...value.command.arguments), true);
   assert.deepEqual(h.requests.map(request => [request.method, request.version, request.params]), [['dafny/textDocument/verifySymbol', 3, {position: {line: 1, character: 11}}], ['dafny/textDocument/cancelVerifySymbol', 3, {position: {line: 1, character: 11}}]]);
   open.version = 4;

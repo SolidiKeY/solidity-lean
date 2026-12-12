@@ -21,12 +21,16 @@ LazyStorage	559
 LeafArithmetic	1494
 LibraryTryReplay	8030
 PaymentReplay	15079
+PositionedTrace	10911
 Preconditions	9438
 ProgramTrace	10722
 ProofTree	8669
 QueryArithmetic	1444
 Run	25381
 Show	3909
+SmtRefute.Leaf	27583
+SmtRefute.Replay	10414
+SmtRefute.Run	9243
 SolCases	8996
 SourceCounterexample	19316
 Taclet	7509

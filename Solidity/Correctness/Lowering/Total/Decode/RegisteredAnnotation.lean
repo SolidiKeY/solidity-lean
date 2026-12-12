@@ -1020,6 +1020,35 @@ theorem Registered.infer_bitNot {T R Γ f args entry a τ n} {da : Typed Γ a τ
       (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
       some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
   infer_project selected spelled (ArithmeticInference.inferN_bitNot nonconstant da bits child) rawMode _
+/-- Procedural signed negation retains actual nonconstant, signedness and child inference guards. -/
+theorem Registered.infer_neg_int {T R Γ f args entry a t n} {da : Typed Γ a (.int t)}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.unaryPrefix .neg a))
+    (nonconstant : a.const = none) (signed : t.signed = true)
+    (child : Typed.inferN n Γ a = some ⟨.int t, da⟩)
+    (rawMode childMode : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.unary .neg checked ⟨da.toR, childMode⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.int t, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ (.unaryPrefix .neg a) = some ⟨.int t, .neg da signed⟩ := by
+    rw [Typed.inferN, ArithmeticInference.tryConst_none (ArithmeticInference.const_neg nonconstant)]
+    dsimp only [Option.orElse]
+    rw [child]; simp [signed]
+  exact infer_project selected spelled inferred rawMode _
+/-- Fixed negation preserves the actual fixed type with no invented integer conversion. -/
+theorem Registered.infer_neg_fixed {T R Γ f args entry a t n} {da : Typed Γ a (.fixed t)}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.unaryPrefix .neg a))
+    (nonconstant : a.const = none) (child : Typed.inferN n Γ a = some ⟨.fixed t, da⟩)
+    (rawMode childMode : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.unary .neg checked ⟨da.toR, childMode⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.fixed t, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ (.unaryPrefix .neg a) = some ⟨.fixed t, .negFixed da⟩ := by
+    rw [Typed.inferN, ArithmeticInference.tryConst_none (ArithmeticInference.const_neg nonconstant)]
+    dsimp only [Option.orElse]
+    rw [child]; rfl
+  exact infer_project selected spelled inferred rawMode _
 /-- Constant collapse is a separate actual branch; it never requires child inference. -/
 theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :

@@ -1,5 +1,6 @@
 'use strict';
-const { resolve, dirname } = require('node:path');
+const { resolve, dirname, join } = require('node:path');
+const fs = require('node:fs');
 const { createHash } = require('node:crypto');
 const { runBackend } = require('./backend.cjs');
 const model = require('./model.cjs');
@@ -39,7 +40,53 @@ function createExtension(vscode, context, backend = runBackend, service = null) 
       workers: cfg.get('workers', 1), automaticVerification: {onchange:'change',onsave:'save',never:'never'}[automatic] || 'never' };
   }
   const sourceCommands=require('./source-commands.cjs').install(vscode,context,{settings,output,cancelVerification:uri=>cancel(uri,true)});
-  const tracePresentation=require('./trace-presentation.cjs').install(vscode,context,{notify:message=>{output.appendLine(message);vscode.window.showInformationMessage?.(message);}});
+  // Positioned trace adapter. The producer (Solidity/Tools/PositionedTrace.lean, reached through
+  // direct-runtime.cjs) replays one refuted function from its counterexample; this builds its input
+  // from the document and the last report: the direct `refuted` rows of the bound text, each with the
+  // compiler's contract node of that same text. Positions and assumptions are the producer's only.
+  // null (no such row, no runtime, or a build without the export) keeps the absent-producer notice.
+  let traceRuntime=null;
+  async function traceCompile(config,source,text,signal){
+    const root=resolve(config.backendPath),directory=join(root,'.lake/editor-source-artifacts');fs.mkdirSync(directory,{recursive:true});
+    const scratch=fs.mkdtempSync(join(directory,'trace-')),input=join(scratch,'source.sol'),out=join(scratch,'trace.ast.json');
+    try{
+      fs.writeFileSync(input,text);
+      const args=['--source',source,'--project-root',config.projectRoot];for(const p of config.includePaths||[])args.push('--include-path',resolve(config.projectRoot||dirname(source),p));for(const r of config.remappings||[])args.push('--remapping',r);
+      // The editor worker's analysis call (lsp-worker.cjs), in its own process: the open text, not the file on disk.
+      const script="import{readFileSync,writeFileSync}from'node:fs';import{pathToFileURL}from'node:url';const[compiler,input,out,...args]=process.argv.slice(1);const{compileFixture}=await import(pathToFileURL(compiler).href);const c=compileFixture({args:[...args,'--out',out+'.fixture','--no-wrapper'],sourceBytes:readFileSync(input),analysisOnly:true,quiet:true});writeFileSync(out,JSON.stringify({ast:c.primaryAst??null,sourceHash:c.sourceHash,proofGap:c.proofGap??null}));";
+      const result=await require('./source-commands.cjs').processJob(config,['--input-type=module','-e',script,join(root,'scripts/solc-ast.mjs'),input,out,...args],signal,Math.min(config.timeoutMs,60000));
+      if(result.code!==0)throw new Error(result.stderr.trim()||result.stdout.trim()||'Compiler analysis failed');
+      return JSON.parse(fs.readFileSync(out,'utf8'));
+    }finally{fs.rmSync(scratch,{recursive:true,force:true});}
+  }
+  async function traceRequest(binding,{signal}={}){
+    const doc=documents.get(binding.uri),report=reports.get(binding.uri);if(!doc||doc.isClosed||!report)return null;
+    const text=doc.getText(),hashes=[hash(text),hash('\uFEFF'+text)];if(binding.sourceHash!==hashes[0])return null;
+    const rows=report.results.filter(row=>row.status==='refuted'&&row.verification==='direct'&&row.counterexample?.kind==='model-state'&&hashes.includes(row.sourceHash)&&Number.isSafeInteger(row.sourceId));
+    if(!rows.length)return null;
+    const config=settings(doc);traceRuntime??=require('./direct-runtime.cjs');
+    if(!await traceRuntime.traceAvailable(resolve(config.backendPath))||signal?.aborted)return null;
+    const compiled=await traceCompile(config,doc.uri.fsPath,text,signal);
+    if(signal?.aborted)return null;
+    if(compiled.sourceHash!==binding.sourceHash)throw new Error('Compiler analysis is not of the traced text');
+    if(!compiled.ast)throw new Error(compiled.proofGap||'Compiler analysis returned no syntax tree');
+    const items=[],gaps=[];let bound;
+    for(const row of rows){
+      const contract=compiled.ast.nodes.find(n=>n.nodeType==='ContractDefinition'&&n.name===row.contract);
+      if(!contract?.nodes.some(n=>n.nodeType==='FunctionDefinition'&&n.id===row.sourceId&&n.name===row.function))throw new Error('Refuted result does not belong to a declaration of the traced text');
+      const value=await traceRuntime.traceDirect(resolve(config.backendPath),{binding,source:text,request:{contract,function:row.function,sourceId:row.sourceId},counterexample:row.counterexample},{signal});
+      if(signal?.aborted||value===null)return null;
+      if(typeof value.gap==='string'){gaps.push(`${row.contract}.${row.signature||row.function}: ${value.gap}`);continue;}
+      if(!Array.isArray(value.items)||bound!==undefined&&JSON.stringify(value.binding)!==JSON.stringify(bound))throw new Error('Trace producer returned an unbound result');
+      bound=value.binding;items.push(...value.items);
+    }
+    // A function the producer refuses has no items; the refusal is reported, never replaced by a guess.
+    if(bound===undefined)throw new Error(gaps.join('; '));
+    for(const gap of gaps)output.appendLine('Verification trace omitted: '+gap);
+    return {binding:bound,items};
+  }
+  context.subscriptions.push({dispose:()=>traceRuntime?.releaseDirect()});
+  const tracePresentation=require('./trace-presentation.cjs').install(vscode,context,{request:traceRequest,notify:message=>{output.appendLine(message);vscode.window.showInformationMessage?.(message);},error:message=>{output.appendLine(message);vscode.window.showErrorMessage?.(message);}});
   function cancel(uri,preserveSource=false) {
     for(const [id,snapshot]of symbolSnapshots)if(snapshot.compilerOnly&&(!uri||id===key(uri))){snapshot.abort.abort();symbolSnapshots.delete(id);}
     if(!preserveSource)sourceCommands.cancel(uri?key(uri):undefined);
