@@ -795,6 +795,29 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
     (Syn.mulDivMod .div (Decode.num 1) (Decode.num 0)).const = none ∧
       Registered.infer T [divisionConstantEntry 0] Γ "#divisionConstant" [] 3
         (fun _ => true) = none := ⟨rfl, rfl⟩
+private def powerConstantEntry (base : Nat) (exponent : Syn .expr) : CallSpelling :=
+  ⟨"#powerConstant", fun _ => some (.exp (Decode.num base) exponent)⟩
+/-- Negative integral exponents are folded as rational reciprocals before child inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    let exponent := Syn.unaryPrefix .neg (Decode.num 1)
+    (Registered.infer T [powerConstantEntry 2 exponent] Γ "#powerConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational positiveHalf, ⟨.const positiveHalf, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧ Typed.inferN 0 Γ exponent = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_pow_const (n := 0)
+    (entry := powerConstantEntry 2 (.unaryPrefix .neg (Decode.num 1)))
+    rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- The selected power's rational leaf has no operand query and evaluates at one root tick. -/
+example {Γ} (mode : Mode) (G : Glob E) (F : Fr) :
+    (Expr.mk (E := E) (Γ := Γ) (.const positiveHalf) mode).at [0] = none ∧
+      (Expr.mk (Γ := Γ) (.const positiveHalf) mode).eval G F 1 = pure (.const positiveHalf) := ⟨rfl, rfl⟩
+/-- Zero with a negative exponent and a nonintegral exponent are refused by actual registered inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Registered.infer T [powerConstantEntry 0 (.unaryPrefix .neg (Decode.num 1))]
+      Γ "#powerConstant" [] 3 (fun _ => true) = none ∧
+      Registered.infer T [powerConstantEntry 2 (.mulDivMod .div (Decode.num 1) (Decode.num 2))]
+        Γ "#powerConstant" [] 3 (fun _ => true) = none := ⟨rfl, rfl⟩
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

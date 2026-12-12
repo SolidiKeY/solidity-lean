@@ -1091,6 +1091,18 @@ theorem Registered.infer_div_const {T R Γ f args entry a b qa qb quotient resul
   apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
   change (a.const.bind fun x => b.const.bind fun y => (x.div y).bind Source.Q.bounded) = _
   rw [left, right]; simp only [Option.bind_some, division, bounded]
+/-- Constant power uses actual integer extraction and the unchanged bounded power computation. -/
+theorem Registered.infer_pow_const {T R Γ f args entry a b qa qb exponent result n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.exp a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (integer : qb.int? = some exponent) (power : qa.pow exponent = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (b.const.bind fun y => y.int?.bind fun k => a.const.bind fun x => x.pow k) = _
+  rw [left, right]; simp only [Option.bind_some, integer, power]
 /-- Power keeps the converted base, unconverted amount, and all actual inference guards. -/
 theorem Registered.infer_exp {T R Γ f args c s a b τa τb n} {da : Typed Γ a τa} {db : Typed Γ b τb}
     (hl : R.lookup f = some c) (hs : c.spell args = some s) (hk : s.binOp? = some (.exp, a, b)) (hconst : s.const = none)
