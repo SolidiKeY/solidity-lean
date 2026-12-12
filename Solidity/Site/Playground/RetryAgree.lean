@@ -20,15 +20,16 @@ premise (b): a retry capture's obligation and its first evaluation's agree on
   decoded declaration, its body against `unrollLoops` of its body).
 
 `ObligationsAgree` itself is not proved, and with it `RetrySound` stays an open
-gap (H10080). The builder runs kernel-opaque
-`partial def`s on the two bodies, so their results cannot be related:
-
-* `Solidity.elabStmtP` (`Syntax/Elab/Stmt.lean`), on the plain path through
-  `elabProgAtS.go` and on the specified path through `specObligation`'s
-  `elabStmtsP` (with the partial `elabCallRet`). Its defining equation exists
-  only under the open goal `Solidity.Goals.elabKernelTotal`;
-* `Solidity.Frontend.hasLoopReturn` (`Frontend/Import.lean`), on the plain path
-  through `lowerBodyLoops`; no equation of it exists.
+gap (H10080). The builder runs the kernel-opaque `partial def`
+`Solidity.elabStmtP` (`Syntax/Elab/Stmt.lean`) on the two bodies, on the plain
+path through `elabProgAtS.go` and on the specified path through
+`specObligation`'s `elabStmtsP` (with the partial `elabCallRet`); its defining
+equation exists only under the open goal `Solidity.Goals.elabKernelTotal`.
+`Solidity.Frontend.hasLoopReturn`, read on the plain path by `lowerBodyLoops`, is
+structural, with its equation and its invariance under `unrollLoops`
+(`LoopReturnProof.hasLoopReturn_eq`, `lowerBodyLoops_cond_unrollLoops`,
+`Site/Playground/LoopReturn.lean`); its equation reads `Frontend.hasReturnDeep`,
+equal to the partial `RawStmt.hasReturn` only once `RawStmt.anyDeep` is total.
 
 Two more facts a later proof has to meet: `lowerLoop` lowers an unannotated
 `while` with an effectful condition differently from an annotated one, and
