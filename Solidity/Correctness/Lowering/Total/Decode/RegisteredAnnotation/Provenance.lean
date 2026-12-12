@@ -1228,4 +1228,18 @@ theorem annotateSlots_eval_inherit {Γ s τs} (slots : Source.TypedSlots Γ s τ
       cases reverse <;> simp only [Bool.false_eq_true, reduceIte, AnnotatedExpr.Expr.eval_inherit,
         annotateSlots_eval_inherit rest, Source.evalArgs, Source.evalArgsRev, Source.TypedSlots.toR]
 termination_by structural slots
+/-- Uniform slot assembly preserves the complete enclosing Source tuple action, including its wrapper fuel. -/
+theorem annotateSlots_tuple_eval_inherit {Γ s τs} (slots : Source.TypedSlots Γ s τs)
+    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (AnnotatedExpr.Expr.tuple F.checked (annotateSlots slots F.checked (fun _ _ => F.checked))).eval
+        G F n plan known = Source.evalE G F n (.tuple slots.toR) plan known := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    rw [AnnotatedExpr.Expr.eval_tuple]
+    change Source.withLibraryCalldata known (.tuple (τs.map STy.mobile))
+      (do pure (Source.RVal.tuple (← (annotateSlots slots F.checked (fun _ _ => F.checked)).eval G F n plan known false))) = _
+    rw [annotateSlots_eval_inherit]
+    rfl
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
