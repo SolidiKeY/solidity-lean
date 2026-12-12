@@ -259,6 +259,8 @@ def benchGoal : Prop := Unstated
 @[goal Solidity.Finish.project_finished "fl" ← benchGoal
     otherGoal]
 def projectFinished : Prop := benchGoal
+@[goal Solidity.Correctness.Lowering.lowerLoops_correct "e1-loops"]
+def lowerLoopsCorrect : Prop := Unstated
 end Solidity.Goals
 """
 
@@ -325,6 +327,11 @@ class ClosureFixture(unittest.TestCase):
     def test_parked_goal_refused(self):
         self.grow("Solidity/Correctness/Lowering/A.lean", 5, "work\n\nLean-Goal: projectFinished")
         ok, rep = self.run_check(); self.assertFalse(ok); self.assertIn("is parked", rep)
+        self.assertIn("FAIL budgeted area Solidity/Correctness", rep)
+
+    def test_lowering_goal_refused(self):
+        self.grow("Solidity/Correctness/Lowering/A.lean", 5, "work\n\nLean-Goal: lowerLoopsCorrect")
+        ok, rep = self.run_check(); self.assertFalse(ok); self.assertIn("lowerLoopsCorrect (Solidity.Goals.lowerLoopsCorrect) is parked", rep)
         self.assertIn("FAIL budgeted area Solidity/Correctness", rep)
 
     def test_unknown_goal_refused(self):
@@ -418,7 +425,14 @@ class Header(unittest.TestCase):
 
     def test_allow_json_closure(self):
         self.assertEqual(FULL["closure"]["free_roots"], ["Solidity.Finish.Verifier", "SolkeyTestSuite"])
-        self.assertEqual(FULL["closure"]["parked_goals"], ["projectFinished"])
+        self.assertEqual(FULL["closure"]["parked_goals"], [
+            "projectFinished", "Solidity.Finish.project_finished", "headlineIsNoPaymentRevert", "compilerEndpointCorrect",
+            "lowerLoopsCorrect", "compilerCorrectCollisionFree", "runCarriesPanicCodes", "compilerTotal",
+            "loweringBySimulation", "loweringBySimulationV3", "elabKernelTotal", "compilerCorrectNoPaymentRevert",
+            "yulLayoutView", "yulAcceptedCompilesWithArtifact", "hoistElabStmtTraceExists", "differentialAgreement",
+            "certificateCheckSound"])
+        for open_goal in ("benchmarkCorpus", "verifierFinished", "soundnessRedTeam", "oracleRatchetGated"):
+            self.assertNotIn(open_goal, FULL["closure"]["parked_goals"])
 
     def test_invalid_closure(self):
         with tempfile.TemporaryDirectory() as d:
