@@ -5,6 +5,8 @@ Contract	96963
 DispatchChain	330
 Elab	1
 Elab.Arms	415215
+Elab.CallFrameIntegrationV2	220296
+Elab.CallFrameProducerV2	203123
 Elab.Context	165083
 Elab.Lower	326505
 Elab.Panic	7744
@@ -20,6 +22,7 @@ NumericV2	11392
 NumericV2Correct	23764
 PushSource	1771
 Quote	25107
+QuoteMemoV2	2739
 Raw	49253
 Scoped	110962
 Splice	58028

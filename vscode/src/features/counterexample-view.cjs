@@ -2,21 +2,9 @@
 const {resolve} = require('node:path');
 const {fileURLToPath} = require('node:url');
 const {createHash} = require('node:crypto');
-const {validateCounterexample, escapedText} = require('../counterexample.cjs');
+const {validateCounterexample, escapedText, split, storageEntries} = require('../counterexample.cjs');
 const {tokens} = require('../solidity-text.cjs');
 const hash = text => createHash('sha256').update(text).digest('hex');
-// Split only at the current nesting level of the backend's fmtFoldShadow text.
-function split(text, delimiter, keepEmpty = false) {
-  const result = []; let depth = 0, start = 0;
-  for (let i = 0; i < text.length; i++) {
-    if ('[{'.includes(text[i])) depth++;
-    if (']}'.includes(text[i])) depth--;
-    if (depth < 0) return [text];
-    if (!depth && text[i] === delimiter) {result.push(text.slice(start, i).trim()); start = i + 1;}
-  }
-  if (depth) return [text];
-  result.push(text.slice(start).trim()); return keepEmpty ? result : result.filter(Boolean);
-}
 const node = (label, value, children = []) => ({label: escapedText(label), value: value === undefined ? undefined : escapedText(value), children});
 function valueNode(label, value) {
   const text = String(value).trim(); let children = [];
@@ -32,12 +20,6 @@ function valueNode(label, value) {
     });
   }
   return node(label, text, children);
-}
-function storageEntries(text) {
-  return split(text, ';').flatMap(entry => {
-    const match = /^([A-Za-z_$][\w$]*) = (.+)$/s.exec(entry);
-    return match ? [[match[1], match[2]]] : [];
-  });
 }
 function modelTree(row) {
   validateCounterexample(row);

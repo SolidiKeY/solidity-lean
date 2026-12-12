@@ -8,6 +8,9 @@ const {trackChild,waitForClose}=require('./child-lifetime.cjs');
 const {terminateTree}=require('./backend.cjs');
 // Guard normal native-child retirement and replacement against unreaped owners.
 const loaded=new Map(),nativeChildren=new Set(),runtimeOwners=new WeakMap();let checks=0,stopping=false,disposal,retirementFailure;
+// The positioned trace producer (Solidity/Tools/PositionedTrace.lean): a build names it in
+// manifest.exports. A build without the name has no producer and is never sent a trace request.
+const traceExport='solidity_positioned_trace';let traces=Promise.resolve(),traceEpoch=0;
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 function candidates(root){return process.env.SOLIDITY_LEAN_DIRECT_DIR?[path.resolve(process.env.SOLIDITY_LEAN_DIRECT_DIR)]:[path.join(root,'.lake/direct-native'),path.join(root,'.lake/direct-runtime'),path.join(__dirname,'../runtime/native'),path.join(__dirname,'../runtime/direct')];}
 function stamp(file){try{const s=fs.statSync(file,{bigint:true});return [s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].map(String).join(':');}catch{return 'missing';}}
@@ -53,6 +56,9 @@ async function nativeRuntime(dir,manifest,isCurrent){
  return {manifest,bootMs:performance.now()-start,kind:'generated-c-native',close,async check(input){
   if(failed||pending)throw new Error('Compiled verifier is unavailable or busy');
   const result=next();child.stdin.write(JSON.stringify(input)+'\n',error=>{if(error)fail(error);});return result;
+ },async trace(input){
+  if(failed||pending)throw new Error('Compiled verifier is unavailable or busy');
+  const result=next();child.stdin.write('trace '+JSON.stringify(input)+'\n',error=>{if(error)fail(error);});return result;
  }};
 }
 async function load(root){
@@ -93,8 +99,41 @@ async function checkDirect(root,contract,options){
  result=decorate(contract,result);if(!result)return null;
  return {...result,timings:{backend:runtime.kind,checkSequence:++checks,checkMs:performance.now()-start,environmentImports:0},build:runtime.manifest.wasm??runtime.manifest.executable,bootMs:runtime.bootMs};
 }
+// The trace of one producer input {binding,source,request,counterexample}, through the runtime
+// the check selects: the producer's parsed output ({binding,items}, {gap}, or null when the input
+// has no counterexample), or null when no runtime is selected or the selected build lacks the
+// export. A runtime that fails during the call is retired and the failure is thrown.
+// The selected runtime if it carries the producer, else null. The check's own sources are
+// manifest.sourceFiles (load() pins them); the producer's further sources are
+// manifest.traceSourceFiles, compared with the files on every call (they are not part of
+// directFingerprint), so a producer-only edit withdraws the trace at once, even from a runtime
+// that is already loaded, and never retires the check.
+async function traceRuntime(root){
+ const runtime=await load(root);if(stopping||retirementFailure)throw retirementFailure||Error('Compiled verifier is retiring');if(!runtime)return null;if(!runtimeCurrent(runtime)){await runtime.close?.();throw retirementError();}
+ const m=runtime.manifest;if(!Array.isArray(m.exports)||!m.exports.includes(traceExport))return null;
+ try{if(!Array.isArray(m.traceSourceFiles)||!m.traceSourceFiles.every(e=>typeof e.sourceSha256==='string'&&sha(fs.readFileSync(path.join(root,e.module.replaceAll('.','/')+'.lean')))===e.sourceSha256))return null;}catch{return null;}
+ return runtime;
+}
+async function traceOnce(root,input,{signal,timeoutMs=30000}={}){
+ if(signal?.aborted)return null;
+ const runtime=await traceRuntime(root);if(!runtime)return null;
+ let result,timer;
+ try{result=runtime.trace?await Promise.race([runtime.trace(input),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timed out')),timeoutMs);})]):JSON.parse(runtime.module.ccall('direct_trace','string',['string'],[JSON.stringify(input)]));}
+ catch(error){await runtime.close?.();if(!runtimeCurrent(runtime))throw retirementError();evictOwn(runtime);throw Error('Compiled verifier failed to produce a trace: '+error.message);}
+ finally{clearTimeout(timer);}
+ if(!runtimeCurrent(runtime)){await runtime.close?.();throw retirementError();}
+ return result;
+}
+// One trace at a time: a native runtime answers one request per line. A call still queued when
+// its owner releases the runtimes, or whose signal is aborted, never loads one.
+function traceDirect(root,input,options){const epoch=traceEpoch,run=traces.then(()=>{if(epoch!==traceEpoch)throw retirementError();return traceOnce(root,input,options);});traces=run.catch(()=>{});return run;}
+// Whether traceDirect has a producer to ask, before the caller pays for building its input.
+function traceAvailable(root){const epoch=traceEpoch,run=traces.then(async()=>{if(epoch!==traceEpoch)throw retirementError();return !!await traceRuntime(root);});traces=run.catch(()=>{});return run;}
+// Retire the loaded runtimes without ending this module's service, for an owner (the extension
+// host) that only traces: a later call loads a runtime again.
+async function releaseDirect(){traceEpoch++;const held=[...loaded.values()];loaded.clear();await Promise.all(held.map(async value=>{try{await(await value)?.close?.();}catch{}}));}
 function disposeDirect({deadline=Date.now()+1000}={}){
  if(disposal)return disposal;stopping=true;loaded.clear();
  disposal=Promise.all([...nativeChildren].map(owner=>owner.close({deadline}))).then(()=>{if(retirementFailure)throw retirementFailure;});disposal.catch(()=>{});return disposal;
 }
-module.exports={checkDirect,directFingerprint,disposeDirect};
+module.exports={checkDirect,traceDirect,traceAvailable,releaseDirect,directFingerprint,disposeDirect};

@@ -283,12 +283,14 @@ SolcJson	1
 SolcJson.Admission	28310
 SolcJson.Body	149069
 SolcJson.CallMetadata	9947
+SolcJson.CallMetadataControls	282915
 SolcJson.CallMetadataData	13373
 SolcJson.CallMetadataPath	4005
 SolcJson.CallMetadataSound	663
 SolcJson.Contract	207221
 SolcJson.Getters	11662
 SolcJson.IrImport	3134
+SolcJson.IrImportControls	42893
 SolcJson.TryPanicCallMetadata	421
 SolcJson.TryPanicSourceCaller	27858
 SolcJson.TryPanicSourceData	32908

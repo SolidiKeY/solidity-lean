@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Sim/Match/UncheckedV2/PowerCaptureTransport/SignedNarrowAcceptance.lean` | Aggregate narrow signed power export: simulation, complete returned state before any continuation, locals/globals, frame, alias-safe reads and exact operand failures through the actual two-capture prefix; effectful base in both pipeline orders. |
+| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureTransport/SignedNarrowAggregate.lean` | Controls consuming the aggregate at int8 ** uint16: the continuation law of `transport` and the exact returned state of `effect_simulates`. |

@@ -36,6 +36,7 @@ import Solidity.Examples.Benchmark.Defi.StakingRewards
 import Solidity.Examples.Benchmark.Defi.UniswapV2Library
 import Solidity.Examples.Benchmark.Defi.VestingWallet
 import Solidity.Examples.Benchmark.Defi.WrappedEther
+import Solidity.Examples.BenchmarkCorpus.Refutations.WrappedEther
 import Solidity.Examples.Benchmark.ERC20
 import Solidity.Examples.Benchmark.EtherWallet
 import Solidity.Examples.Benchmark.FixedPoint.BondingCurve

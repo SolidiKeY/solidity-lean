@@ -391,7 +391,7 @@ The second round asks no new question of this audit.
     built in parallel.
   - Run 2 (31 min): `lake build` completed (718 jobs), but
     the `SolkeyTestSuite` target's `Derived17` was killed with exit 137. It is known to
-    exceed 10 GiB ([integration.md](integration.md)).
+    exceed 10 GiB (integration.md).
   - Run 3 (6 min): `Derived17` built alone (262 jobs, success), and
     `check-solkey` reported 37 mismatches, the base count.
   - Neither kill comes from this branch, which changes no Lean. Peak memory

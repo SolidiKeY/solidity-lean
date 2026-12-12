@@ -173,8 +173,8 @@ LEAN_NUM_THREADS=1, disk caches and actual OS/disk headroom. No Lean -j1 invocat
 was necessary. Small lock-held outer source retrievals are distinguished from
 these bounded validation groups; no heavy job ran outside the group.
 Final commands/exits/timings/RSS/cgroup peaks and exact current/base documentation
-comparison are recorded in [validation](diamond-try-official-evmone/validation.json);
-[read-only reviews](diamond-try-official-evmone/reviews.txt) record actual scope.
+comparison are recorded in validation;
+read-only reviews record actual scope.
 Raw evidence and response bytes remain in the absolute evidence directory above. Historical documentation exit1 must remain exit1
 with identical20baseline findings and zero new findings before the latter is
 claimed. Prior full/TestSuite/Corpus/strict/trust/MCP/217audit receipts remain

@@ -4,7 +4,7 @@ namespace Solidity.Examples.Lowering.Total.AddressEnvironment
 open Solidity.Correctness.Lowering.Total
 open Version.AddressEnvironment
 
-/-- The checked msg.value loop request from H3765. -/
+/-- The checked msg.value loop request. -/
 def request : Request :=
   ⟨{ vars := [] },
     ⟨.ofPrefixes "se" "sp" "ie" "mv", none,

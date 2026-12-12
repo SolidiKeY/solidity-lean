@@ -30,10 +30,12 @@ function settings(value={}){
 }
 
 const VERIFIER_GENERATION=Symbol('verifier generation');
+// Notifications that publish one document's status to document-status listeners.
+const DOCUMENT_STATUS=new Set(['solidityLean/status','textDocument/publishDiagnostics']);
 
 class SolidityService {
   constructor(peer,root,configuration={},testing={}){
-    this.peer=peer;this.root=resolve(root);this.settings=settings(configuration);this.docs=new Map();this.cache=new Map();this.requests=new Map();this.hits=0;this.misses=0;
+    this.peer=peer;this.documentStatusListeners=new Set();this.root=resolve(root);this.settings=settings(configuration);this.docs=new Map();this.cache=new Map();this.requests=new Map();this.hits=0;this.misses=0;
     this.fingerprint=testing.fingerprint||(()=>fingerprint(this.root));this.generation=this.fingerprint();this.testing=testing;
     mkdirSync(join(this.root,'.lake'),{recursive:true});this.directory=mkdtempSync(join(this.root,'.lake/editor-lsp-'));
     this.analysisPool=new WorkerPool(this.root,join(this.directory,'analysis'),1,this.workerOptions('analysis'));
@@ -43,7 +45,17 @@ class SolidityService {
   registerOwned(kind,child){const params={pid:child.pid,birth:child.processBirth,kind};if(this.peer.ownedProcessRegistration&&this.peer.request)return this.peer.request('solidityLean/registerOwnedProcess',params,{timeoutMs:this.settings.timeoutMs}).then(accepted=>{if(accepted!==true)throw failure('Owner refused child registration',-32800);});this.notify('solidityLean/ownedProcess',{event:'spawn',...params});}
   releaseOwned(kind,child){this.notify('solidityLean/ownedProcess',{event:'closed',kind,pid:child.pid,birth:child.processBirth});}
   workerOptions(kind,extra={}){return{...extra,onSpawn:child=>this.registerOwned(kind,child),onRetire:child=>this.releaseOwned(kind,child)};}
-  notify(method,params){if(!this.closed&&!this.peer.closed)this.peer.notify(method,params);}
+  notify(method,params){if(!this.closed&&!this.peer.closed)this.peer.notify(method,params);if(DOCUMENT_STATUS.has(method))this.documentStatus(method,params);}
+  // Server features observe each document status (solidityLean/status) and diagnostics
+  // publish after notify sends it, in subscription order; a listener never changes what is sent.
+  onDocumentStatus(listener){
+    if(typeof listener!=='function')throw new TypeError('Document status listener must be a function');
+    const entry={listener};this.documentStatusListeners.add(entry);
+    return{dispose:()=>{this.documentStatusListeners.delete(entry);}};
+  }
+  documentStatus(method,params){
+    for(const {listener} of [...(this.documentStatusListeners||[])])try{listener(method,params);}catch(error){if(!this.closed&&!this.peer.closed)this.peer.notify('window/logMessage',{type:2,message:`Document status listener failed: ${error?.message||error}`});}
+  }
   current(doc,version,generation=this.generation){return !this.closed&&this.docs.get(doc.uri)===doc&&doc.version===version&&this.generation===generation;}
   status(doc,state,extra={}){
     const functions=doc.index?.nodes.filter(n=>n.nodeType==='FunctionDefinition').map(node=>{let parent=doc.index.parents.get(node);while(parent&&parent.nodeType!=='ContractDefinition')parent=doc.index.parents.get(parent);return{range:doc.index.nameRange(node),name:(parent?.name?parent.name+'.':'')+(node.name||node.kind||'constructor'),status:'ready'};}).filter(row=>row.range);
@@ -282,6 +294,8 @@ class SolidityService {
       options.counterexamples??this.settings.counterexamples,options.auditPreconditions??this.settings.auditPreconditions,options.certify===true]);
     if(doc.verifyPromise&&doc.verifyKey===key&&!doc.verifyAbort?.signal.aborted)return this.joinVerification(doc.verifyJob,signal);
     doc.verifyAbort?.abort();const controller=new AbortController();doc.verifyAbort=controller;doc.verifyKey=key;
+    // Public selection of the job; features read this, never the private cache key.
+    doc.verifySelection=Object.freeze({listing:!!options.listing,contract:options.contract||undefined,function:options.function||undefined});
     const job={controller,callers:new Set(),finished:false};doc.verifyJob=job;
     const version=doc.version,text=doc.text;
     const pending=(async()=>{
@@ -535,9 +549,11 @@ function startServer(input=process.stdin,output=process.stdout){
     featureStart=require('./server-features/index.cjs').register(peer,service);
     features=await featureStart;
     if(shuttingDown||peer.closed){await features.dispose();throw failure('Server stopped during initialization',-32002);}
-    return {serverInfo:identity(),capabilities:{...(features.codeLens?{codeLensProvider:{resolveProvider:false}}:{}),experimental:{solidityLeanRequests:features.requests},textDocumentSync:{openClose:true,change:2,save:{includeText:true}},hoverProvider:true,
-      completionProvider:{triggerCharacters:['.']},definitionProvider:true,referencesProvider:true,documentSymbolProvider:true,documentHighlightProvider:true,
-      workspaceSymbolProvider:true,documentFormattingProvider:true,codeActionProvider:{codeActionKinds:['quickfix'],resolveProvider:true},renameProvider:{prepareProvider:true},signatureHelpProvider:{triggerCharacters:['(',',']}}};
+    const capabilities={...(features.codeLens?{codeLensProvider:{resolveProvider:false}}:{}),experimental:{solidityLeanRequests:features.requests.filter(name=>name.startsWith('solidityLean/'))},textDocumentSync:{openClose:true,change:2,save:{includeText:true}},hoverProvider:true,
+      completionProvider:{triggerCharacters:['.']},definitionProvider:{},referencesProvider:{},documentSymbolProvider:{},documentHighlightProvider:true,
+      workspaceSymbolProvider:{},documentFormattingProvider:true,codeActionProvider:{codeActionKinds:['quickfix'],resolveProvider:true},renameProvider:{},signatureHelpProvider:{triggerCharacters:['(',',']}};
+    for(const key of Object.keys(features.capabilities||{}))if(Object.hasOwn(capabilities,key))peer.notify('window/logMessage',{type:2,message:`Server feature capability ignored; the server owns ${key}`});
+    return {serverInfo:identity(),capabilities:{...features.capabilities,...capabilities}};
   });
   const ready=()=>{if(!service||shuttingDown)throw failure('Server is not initialized',-32002);return service;};
   peer.onNotification('initialized',()=>{if(!versionSent){ready();peer.notify(versionNotification,identity());versionSent=true;}});

@@ -5,6 +5,19 @@ const {isDeepStrictEqual}=require('node:util');
 const {summarize,issueURL}=require('./status-summary.cjs');
 const model=require('./model.cjs');
 
+// The two project proof-help destinations (H80): docs/calculus.md ('guide') and
+// docs/README.md ('index') of the configured backend repository. Both must be
+// regular files inside that repository after resolving symlinks.
+function proofDocuments(vscode,uri){
+  const cfg=vscode.workspace.getConfiguration('solidityLean',uri),folder=vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath,configured=cfg.get('backendPath','');
+  try{
+    if(!configured&&!folder)throw Error('Missing backend configuration');
+    const fs=require('node:fs'),root=fs.realpathSync(resolve(folder||'.',configured||'.')),index=fs.realpathSync(join(root,'docs/README.md')),guide=fs.realpathSync(join(root,'docs/calculus.md'));
+    if(![index,guide].every(file=>file.startsWith(root+sep)&&fs.statSync(file).isFile()))throw Error('Documentation escapes configured repository');
+    return {guide,index};
+  }catch(cause){throw new Error('Project proof documentation is unavailable. Set solidityLean.backendPath to a complete repository containing docs/README.md and docs/calculus.md.',{cause});}
+}
+
 function install(vscode,context,servers,reportError){
   const {selector,isSolidityFile}=require('./editor-document.cjs');
   const codeActions=new WeakMap(),documentEpochs=new WeakMap();
@@ -137,9 +150,7 @@ function install(vscode,context,servers,reportError){
       if(owner?((documentEpochs.get(owner)||0)!==documentEpoch||owner.isClosed||owner.version!==version||owner.getText()!==text||pickerEpochs.get(owner.uri.toString())!==epoch):lifecycleRevision!==epoch)return;
       if(selected.proofHelp){
         const state=owner&&current(owner);if(!state||!summarize(state,owner).help)return;
-        const cfg=vscode.workspace.getConfiguration('solidityLean',owner.uri),folder=vscode.workspace.getWorkspaceFolder(owner.uri)?.uri.fsPath,configured=cfg.get('backendPath','');let destination;
-        try{if(!configured&&!folder)throw Error('Missing backend configuration');const fs=require('node:fs'),root=fs.realpathSync(resolve(folder||'.',configured||'.')),index=fs.realpathSync(join(root,'docs/README.md')),guide=fs.realpathSync(join(root,'docs/calculus.md'));if(![index,guide].every(file=>file.startsWith(root+sep)&&fs.statSync(file).isFile()))throw Error('Documentation escapes configured repository');destination=selected.proofHelp==='guide'?guide:index;}
-        catch(cause){reportError(new Error('Project proof documentation is unavailable. Set solidityLean.backendPath to a complete repository containing docs/README.md and docs/calculus.md.',{cause}));return;}
+        let destination;try{destination=proofDocuments(vscode,owner.uri)[selected.proofHelp];}catch(error){reportError(error);return;}
         await vscode.commands.executeCommand('vscode.open',vscode.Uri.file(destination));return;
       }
       const destination=selected.reportIssue?issueURL(owner&&identities.get(owner.uri.toString()),owner&&current(owner)):selected.uri;
@@ -153,4 +164,4 @@ function install(vscode,context,servers,reportError){
   context.subscriptions.push(...providers);
   return {clear,clearIdentity};
 }
-module.exports={install};
+module.exports={install,proofDocuments};

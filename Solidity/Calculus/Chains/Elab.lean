@@ -3,10 +3,7 @@ import Solidity.Calculus.Chains.Proofs
 /-!
 # Chains, elaborated
 
-The chain elaborated, `φ ~~> ψ` on scoped lines, `sol_chain`, printing.
-
-A piece of `Calculus/Chains.lean`, whose docstring describes the whole.
--/
+The chain elaborated, `φ ~~> ψ` on scoped lines, `sol_chain`, printing. -/
 
 namespace Solidity
 
@@ -23,9 +20,7 @@ open Lean Meta Elab Term
 /-- `Link.one`, `Link.many`, `Link.rule r` and the pair type of a chain. -/
 def linkTy (C : Expr) : Expr := mkApp (mkConst ``Link) C
 
-/-- Why no rewrite past the program gives the line written `w` after `L`:
-the rewrite applies nowhere (and why: a side condition, a modality), or
-what it gives; `~=>`, what each rewrite that applies gives. -/
+/-- Why no rewrite past the program gives the line written `w` after `L`. -/
 def pastRefusal (L : Expr) (w : Written) (rw? : Option (Option (Ident × RwArrow))) :
     TermElabM MessageData := do
   let written : TermElabM MessageData := writtenMsg w
@@ -54,10 +49,7 @@ def pastRefusal (L : Expr) (w : Written) (rw? : Option (Option (Ident × RwArrow
       m!"\n{MessageData.joinSep gives.toList "\n"}"
     return m!"~=>: no rewrite gives{← written}\nfrom{← indentLine L}{note}"
 
-/-- A written chain whose first line `A` is a scoped formula: every line
-after it computed, checked against its text (`matchWritten`), past the
-program by `Calculus/RewritePast.lean`'s and `Calculus/RewriteLaws.lean`'s
-rewrites. -/
+/-- A written chain from the scoped formula `A`, each line checked (`matchWritten`). -/
 def elabCoreChain (stx : Syntax) (A : Expr) : TermElabM Expr := do
   let (C, Γ) ← lineType A
   let fml := mkApp2 (mkConst ``Fml) C Γ
@@ -77,9 +69,8 @@ def elabCoreChain (stx : Syntax) (A : Expr) : TermElabM Expr := do
         else pure ((← rwArrow? r).map fun a => (some (r, a)))
       | `(chain_arrow| ~=>) => pure (some none)
       | _ => pure none
-    -- a merge or rewrite of the scoped line, while its program is open and
-    -- past it (`Calculus/RewriteScoped.lean`, `Calculus/RewritePast.lean`,
-    -- `Calculus/RewriteLaws.lean`)
+    -- a merge or rewrite of the scoped line, while its program is open and past it
+    -- (`Calculus/RewriteScoped.lean`, `Calculus/RewritePast.lean`, `Calculus/RewriteLaws.lean`)
     let isOpen ← if rw?.isSome then (·.isOpen) <$> runChain cur else pure false
     let onScoped := rw?.isSome
     -- past the program a written line the scoped reading refuses fits no rewrite
@@ -142,8 +133,8 @@ def elabCoreChain (stx : Syntax) (A : Expr) : TermElabM Expr := do
               pure (acc ++ m!"\n  ~[{r}]~>{← indentLine c.fml}")) m!""}"
     if let some none := rw? then
       if onScoped then
-        -- `~=>`: the first merge or rewrite of the scoped line that gives the
-        -- line written (`openRwSteps`)
+        -- `~=>`: the first merge or rewrite of the scoped line that gives the line written
+        -- (`openRwSteps`)
         let fits ← writtenMatcher w
         if let some st ← (← openRwSteps cur).findM?
             fun st => fitsS fits st.splice st.fml st.keys then
@@ -154,8 +145,8 @@ def elabCoreChain (stx : Syntax) (A : Expr) : TermElabM Expr := do
           throwError "~=>: no merge nor rewrite ({", ".intercalate (openRwNames.map toString)}) \
             of{← indentLine cur}\nis the line written{indentD (.ofSyntax l[1])}\n\
             while the program is open"
-        -- past the program: the first rewrite of `rwAnyArrows`, in order,
-        -- that gives the line written
+        -- past the program: the first rewrite of `rwAnyArrows`, in order, that gives the line
+        -- written
         let run ← runChain cur
         let arrows := (← rwAnyArrows).toArray
         let (sp, rs) ← scopedRwCandsMany cur (arrows.map (·.2)) (past := true)
@@ -171,9 +162,8 @@ def elabCoreChain (stx : Syntax) (A : Expr) : TermElabM Expr := do
     if onScoped && !isOpen then
       throwError (← pastRefusal cur w rw?)
     let run ← runChain cur
-    -- the line written, as a line prints where it elaborates alone (no
-    -- hole, no postcondition of the line before), else its text; lazily, so
-    -- that an error a search catches costs nothing
+    -- the line written, as a line prints where it elaborates alone (no hole, no postcondition of
+    -- the line before), else its text; lazily, so that an error a search catches costs nothing
     let written : TermElabM MessageData := do
       let stx := l[1]
       return indentD <| .ofLazyM do
@@ -243,24 +233,21 @@ def elabCoreChain (stx : Syntax) (A : Expr) : TermElabM Expr := do
   if let some e := single then return e
   return mkAppN (mkConst ``Fml.Via) #[C, Γ, A, ← mkListLit pairTy ws.toList]
 
-/-- A chain, read here when its first line is a scoped formula, and by
-`Calculus/RewriteChains.lean` otherwise. -/
+/-- A chain from a scoped line; else `Calculus/RewriteChains.lean`'s. -/
 syntax (name := chainAnyStx) "chain_any% " term : term
 
-/-- Every chain goes through `elabChainAny`, which reads its first line once
-to pick the reader. -/
+/-- Every chain goes through `elabChainAny`, which reads its first line once to pick the reader. -/
 @[macro Solidity.chainStx] def expandChainAny : Macro := fun stx =>
   return mkNode ``chainAnyStx #[mkAtom "chain_any% ", stx]
 
-/-- The written lines of `calc` steps, by the metavariable that stands for the
-line until `sol_chain` computes it from the line before: the text and the
-rule `~[r]~>` names. -/
+/-- The written lines of `calc` steps, by the metavariable that stands for the line until
+`sol_chain` computes it from the line before: the text and the rule `~[r]~>` names. -/
 initialize pendingLines : EnvExtension (Std.HashMap MVarId (Syntax × Option Lean.Name)) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
-/-- A `calc` step `_ R B` on scoped lines: `_` the line before, which `calc`
-fills in, and `B` a line computed from it, a metavariable for now that
-`sol_chain` assigns (`pendingLines`), the text checked then. -/
+/-- A `calc` step `_ R B` on scoped lines: `_` the line before, which `calc` fills in, and `B` a
+line computed from it, a metavariable for now that `sol_chain` assigns (`pendingLines`), the text
+checked then. -/
 def elabCalcStep (inner : Syntax) : TermElabM (Option Expr) := do
   let links := inner[1].getArgs
   unless links.size == 1 do return none
@@ -320,15 +307,9 @@ def elabCalcStep (inner : Syntax) : TermElabM (Option Expr) := do
 
 /-! ## `φ ~~> ψ` on scoped lines
 
-With `open scoped Solidity.Scoped`, `A ~~> B` whose first line is scoped
-reads `B` as the line of `A`'s derivation it is written as (`Fml.Leads`),
-else as a scoped line with a program still open (a merged line, or one up
-to `openRwDepth` merges and rewrites past a line of the derivation,
-`Fml.Leads`), else past the program, the line it names (`Fml.LeadsK`,
-`B` read where it stands, equal up to its binders' names to a line the
-rewrites reach from the strategy's last line); where the
-derivation stops on a modality variable the program is still open, and
-that last reading is refused. -/
+With `open scoped Solidity.Scoped`, `B` in `A ~~> B` is read as a line of `A`'s derivation
+(`Fml.Leads`), else as a line up to `openRwDepth` rewrites past one, else past the program up to
+binder names (`Fml.LeadsK`); the last is refused while the program is open. -/
 
 /-- `leads% A B`: `A ~~> B`, read by the first line's kind. -/
 syntax (name := leadsAnyStx) "leads% " term:max term:max : term
@@ -373,14 +354,14 @@ syntax (name := leadsAnyStx) "leads% " term:max term:max : term
     | none => m!""
   unless (← whnfR Γ).isAppOf ``List.nil do
     throwError "~~>: the line after is no line of the derivation of{← indentLine A}{stopNote}"
-  -- past the program the line after is `Update.lean`'s; where the derivation
-  -- stops on a modality variable, the program is still open
+  -- past the program the line after is `Update.lean`'s; where the derivation stops on a modality
+  -- variable, the program is still open
   if run.modalStop then
     throwError "~~>: the line after is no line of the derivation of{← indentLine A}\n\
       nor reached from one by {", ".intercalate (openRwNames.map toString)} \
       (at most {openRwDepth} of them) while the program is open{modalStopNote run}{stopNote}"
-  -- the line written, read where it stands: it names the line a chain of
-  -- rewrites reaches, up to its binders' names (`Fml.LeadsK`)
+  -- the line written, read where it stands: it names the line a chain of rewrites reaches, up to
+  -- its binders' names (`Fml.LeadsK`)
   let L ← writtenFml w
   unless ← isDefEq (← inferType L) (mkApp2 (mkConst ``Fml) C Γ) do
     throwError "~~>: the line after is no scoped line of the contract{indentExpr L}"
@@ -414,14 +395,13 @@ partial def isCoreGoal (ty : Expr) : MetaM Bool := do
   if ty.isAppOfArity ``Nonempty 1 then return ← isCoreGoal ty.appArg!
   return false
 
-/-- `sol_chain` on a scoped goal: each link by the kernel (`oneStepProof`,
-`stepByProof`, `stepsProof`, `kernelReflOrCases` for a rewrite or a merge),
-past the program too. -/
+/-- `sol_chain` on a scoped goal: each link by the kernel (`oneStepProof`, `stepByProof`,
+`stepsProof`, `kernelReflOrCases` for a rewrite or a merge), past the program too. -/
 partial def solveCore (g : MVarId) : TermElabM Unit := do
   let ty ← instantiateMVars (← g.getType)
-  -- a `calc` step: its line after computed from the line before, and checked
-  -- against the text while it is a metavariable (`pendingLines`, keyed by the
-  -- step's label, or by its line after for `~>`, `~*>`)
+  -- a `calc` step: its line after computed from the line before, and checked against the text while
+  -- it is a metavariable (`pendingLines`, keyed by the step's label, or by its line after for `~>`,
+  -- `~*>`)
   let args := ty.getAppArgs
   let key? : Option Expr :=
     if ty.isAppOf ``Fml.StepBy || ty.isAppOf ``Fml.MergeBy then args[2]?
@@ -531,11 +511,8 @@ elab_rules : tactic
     solveCore g
     Tactic.replaceMainGoal []
 
-/-- Whether the term `t` is today's notation (`dl!{ … }`, `dl[C]{ … }`)
-with the scope's switch off (`core_surface%`, `Calculus/Surface.lean`):
-it reads as `Update.lean`'s formula, which no command here reads, so the
-command refuses it without elaborating it (`notScopedNotation`;
-`Tools/ProofTree.lean`'s `elabCoreFormula?` does the same). -/
+/-- Whether `t` is the unscoped notation (`dl!{ … }`, `dl[C]{ … }`, `core_surface%`), which no
+command here reads, so it is refused unelaborated (`notScopedNotation`). -/
 def todaysNotation (t : Syntax) : TermElabM Bool := do
   let some (.atom _ v) := t.getHead? | return false
   unless v.startsWith "dl" do return false
@@ -548,8 +525,7 @@ def notScopedNotation {α : Type} (cmd : String) : TermElabM α :=
   throwError "{cmd}: not a scoped formula: write `cdl!\{ … }` or \
     `open scoped Solidity.Scoped`"
 
-/-- `#derivation φ` for a scoped `φ`: the lines the strategy takes, each with
-the rule that reached it. -/
+/-- `#derivation φ` for a scoped `φ`: each line with the rule that reached it. -/
 elab_rules : command
   | `(command| #derivation $t) => Command.runTermElabM fun _ => do
     if ← todaysNotation t then notScopedNotation "#derivation"
@@ -587,8 +563,8 @@ def linkLines (ws : Expr) : MetaM (Array (TSyntax `chain_arrow × Lean.Term)) :=
     guard (w.isAppOfArity ``Prod.mk 4)
     pure (← arrowOf (w.getArg! 2), ← ppCoreLine (w.getArg! 3))
 
-/-- A relation of one link, `A ⇝ B`, with `n` arguments, the lines its last
-two, printed with the arrow `arrow` reads off it. -/
+/-- A relation of one link, `A ⇝ B`, with `n` arguments, the lines its last two, printed with the
+arrow `arrow` reads off it. -/
 def delabLink (n : Nat) (arrow : Expr → MetaM (TSyntax `chain_arrow)) : Delab := do
   let e ← getExpr
   guard (e.getAppNumArgs == n)
@@ -612,8 +588,7 @@ def delabRwBy : Delab := delabLink 6 fun e => do
   let .lit (.strVal n) := e.getArg! 2 | failure
   `(chain_arrow| ~[$(mkIdent (.mkSimple n)):ident]~>)
 
-/-- `φ ~[sequentialToParallel]~> ψ`, a merge of the scoped line's spine
-(`Calculus/Merge.lean`). -/
+/-- `φ ~[sequentialToParallel]~> ψ`, a merge of the scoped line's spine (`Calculus/Merge.lean`). -/
 @[delab app.Solidity.Fml.MergeBy]
 def delabMergeBy : Delab := delabLink 6 fun _ =>
   `(chain_arrow| ~[$(mkIdent `sequentialToParallel):ident]~>)

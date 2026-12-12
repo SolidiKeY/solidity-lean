@@ -79,6 +79,46 @@ per module and per declaration, never one global number: milliseconds per heartb
 vary 2.5× across modules. Regenerate them with `--write` on the merged head (or
 the merge base) and check them in; consumers (hb1–hb3) own their baseline files.
 
+`collect.sh --write` also records with each module it writes the environment its count was
+measured under (below), as `environment` in the module's entry and the environment
+itself under `environments`. `--check` does not compare a module whose baseline names
+another environment: it prints `MISMATCH` with the entries that differ instead of a
+heartbeat delta, and fails. A module written without one is compared as before; so
+are the modules of a baseline written by calling `collect.d/ratchet.py` without
+`--lean`.
+
+## What a count depends on
+
+A count is deterministic for the module's source, the `.olean` files of every module it
+imports (directly or not), the toolchain and the options above. The same source and the
+same `.olean` of the module itself can still cost more or less to elaborate under other
+imports. `collect.sh` always elaborates, so its line is measured on the imports in place.
+The library ratchet (`library/ratchet.py`) also reuses counts it kept from earlier
+builds. It keeps each one under a fingerprint of all those inputs, writes them to
+`records/<Module>.inputs.json`, and never compares a count kept under other inputs
+(H10183: keyed by the `.olean` alone, one stale count reached three gates of an
+unchanged closure as +2%).
+
+The environment is part of those inputs: the toolchain by `lean --githash` and by the
+sha256 of `bin/lean` and `lib/lean/lib*.so` (one name can stand for another build), for
+`collect.sh` also the source of its driver, the machine, the counting options and the `LEAN_*`
+variables (and `LD_PRELOAD`) other than paths and `LEAN_NUM_THREADS`. Each run writes it
+to `DIR/environment.json`; `write` puts its fingerprint in a third column of each row it
+writes and the environment on a `# environment FP JSON` line of that file; rows written
+earlier have two columns and are compared as before. `check` compares a count only with
+a baseline measured under the same environment and otherwise reports `MISMATCH`, names
+the entries that differ and fails: no delta and no pass across environments (H10202).
+
+Measured for H10202 on 071cd2c60c8b merged onto f675d15456: the count of
+`Solidity.Tools.CreationTryReplay` and `LibraryTryReplay` (8201109/8030345 raw) is the
+same fresh from the ratchet's build and compiled afterwards, over imports built with
+`Elab.async=false` or by a plain `lake build` (71 of 83 import `.olean` hashes differ
+between the two), with `-o`/`-i`/`-c`/`--json`/`-R`, with `LEAN_NUM_THREADS` set or not,
+`-j1` or not, and with or without `--tstack`. Options do change it: `-j4` +0.009,
+`linter.all=true` +1.3, `diagnostics=true` +31, `linter.unusedVariables=false` -45,
+`linter.all=false` -46 units. Elaboration options therefore belong in the environment;
+the variant of an import's `.olean` did not change these counts.
+
 Self-test: `python3 -B tests/heartbeats/test_collect.py`. It writes its fixture
 (no new Lean lines under `tests/`) to a temporary file and checks that the
 fixture's `decide +kernel` proof is counted, that repeated runs agree and that

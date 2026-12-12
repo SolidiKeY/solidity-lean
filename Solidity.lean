@@ -2096,6 +2096,7 @@ import Solidity.Calculus.PaymentConditions
 import Solidity.Calculus.PaymentWitness
 import Solidity.Calculus.PortedMemory
 import Solidity.Calculus.PortedMemory.Delab
+import Solidity.Calculus.PortedMemory.Origins
 import Solidity.Calculus.PortedStorage
 import Solidity.Calculus.PortedStorage.Origins
 import Solidity.Calculus.PortedStorage.Print
@@ -2188,6 +2189,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
 import Solidity.Calculus.StatePartsScoped
 import Solidity.Calculus.StaticInvocation
@@ -2345,6 +2347,7 @@ import Solidity.Correctness.IntrinsicSession.Storage.Control
 import Solidity.Correctness.IntrinsicSession.Storage.Frames
 import Solidity.Correctness.IntrinsicSession.Storage.Fuel
 import Solidity.Correctness.IntrinsicSession.Storage.Program
+import Solidity.Correctness.IntrinsicSession.Storage.RunV2Bridge
 import Solidity.Correctness.IntrinsicSession.Storage.Session
 import Solidity.Correctness.IntrinsicSession.View
 import Solidity.Correctness.Lowering.Checker.Contract
@@ -2418,6 +2421,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.NegationCastTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Signed256
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Unsigned
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerEffectRing
@@ -2802,6 +2806,9 @@ import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
 import Solidity.Counterexamples.StaticRuntimeSort
 import Solidity.Dedup.Preserved
+import Solidity.DocLint.Calibration
+import Solidity.DocLint.Corpus
+import Solidity.DocLint.Model
 import Solidity.Docs.ProseCalibrated
 import Solidity.Docs.ProseCalibrated.Allowance
 import Solidity.Docs.ProseCalibrated.Classification
@@ -3064,6 +3071,8 @@ import Solidity.Evm.WideStack
 import Solidity.Evm.WideStackExamples
 import Solidity.Finish.Assembly
 import Solidity.Finish.Calculus
+import Solidity.Finish.Taclets
+import Solidity.Finish.Verifier
 import Solidity.Finish.VerifierAssembly
 import Solidity.FreshNames
 import Solidity.Frontend.AdditionalConstructorInitializationV1
@@ -3632,6 +3641,7 @@ import Solidity.Hash.CollisionBridge
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.Hash.CompilerCorrect
 import Solidity.Hash.CompilerCorrect.Prefix
+import Solidity.Hash.MachineV2Bridge
 import Solidity.Hashes
 import Solidity.Interfaces.FrontendExecution
 import Solidity.Interfaces.FrontendValidation
@@ -4308,8 +4318,10 @@ import Solidity.Semantics.TryCreateConditions
 import Solidity.Semantics.Value
 import Solidity.Signature
 import Solidity.Site.Playground
+import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.CoveredRetry
 import Solidity.Site.Playground.Examples
+import Solidity.Site.Playground.LowerUnroll
 import Solidity.Site.Playground.Refuses
 import Solidity.Site.Playground.RetryAgree
 import Solidity.Site.Playground.Sound
@@ -4712,12 +4724,16 @@ import Solidity.Tools.LazyStorage
 import Solidity.Tools.LeafArithmetic
 import Solidity.Tools.LibraryTryReplay
 import Solidity.Tools.PaymentReplay
+import Solidity.Tools.PositionedTrace
 import Solidity.Tools.Preconditions
 import Solidity.Tools.ProgramTrace
 import Solidity.Tools.ProofTree
 import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.Run
 import Solidity.Tools.Show
+import Solidity.Tools.SmtRefute.Leaf
+import Solidity.Tools.SmtRefute.Replay
+import Solidity.Tools.SmtRefute.Run
 import Solidity.Tools.SolCases
 import Solidity.Tools.SourceCounterexample
 import Solidity.Tools.Taclet

@@ -160,6 +160,23 @@ def Args.at {Γ τs} (args : Args E Γ τs) (path : List Nat) : Option (Σ τ, E
   match ← (Term.args args.term).at path with
   | .expr e => some ⟨_, ⟨e, args.mode.at path⟩⟩
   | _ => none
+/-- A successful argument occurrence composes with every descendant query, retaining full modes. -/
+theorem Args.at_after {Γ τs σ} {root : Args E Γ τs} {child : Expr E Γ σ}
+    {p : List Nat} (occurrence : root.at p = some ⟨σ, child⟩) (q : List Nat) :
+    root.at (p ++ q) = child.at q := by
+  unfold Args.at at occurrence ⊢
+  unfold Expr.at
+  rw [Term.at_append]
+  cases h : (Term.args root.term).at p with
+  | none => simp [h] at occurrence
+  | some t =>
+    cases t <;> simp only [h, Option.bind_some] at occurrence
+    case expr e =>
+      cases Option.some.inj occurrence
+      have modes : root.mode.at (p ++ q) = (root.mode.at p).at q := by
+        funext suffix; exact congrArg root.mode (List.append_assoc p q suffix)
+      rw [modes]; rfl
+    all_goals contradiction
 theorem Args.cons_head {Γ τ τs} (a : Expr E Γ τ) (rest : Args E Γ τs) :
     (Args.cons a rest).at [0] = some ⟨τ, a⟩ := rfl
 /-- Actual argument conversion preserves every expression occurrence and its path.

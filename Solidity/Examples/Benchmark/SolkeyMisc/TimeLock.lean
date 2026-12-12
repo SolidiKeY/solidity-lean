@@ -4,7 +4,6 @@ import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
 import Solidity.Tools.Run
-import Solidity.Tools.Counterexample
 
 /-!
 # Benchmark: solkey `TimeLock`
@@ -84,21 +83,5 @@ example :
       (sol{ withdraw(); })).toOption.map
         fun o => (Semantics.lookupBy (uintOfNat 2 : PrimTy.uint.Denote) o.st.net).getD 0) = some 0 := by
   decide +kernel
-
-/-- `withdraw()`, `require(balances[msg.sender] > 0); require(timeNow > lockTime[msg.sender]);`
-`balances[msg.sender] = 0; msg.sender.transfer(amount);`, against
-`ensures net(msg.sender) == \old(net(msg.sender)) - \old(balances[msg.sender])`: refuted.
-The contract `2`, holding `5` and credited `5` for itself, unlocked since time `1`,
-withdraws from itself: the self-payment books nothing, so its net entry stays `0`, not `-5`. -/
-theorem withdraw_refuted : ¬ (⊢ spec!{ withdraw }) := by
-  refine Proves.not_of_not_valid (Fml.not_valid_of_peel []
-    { State.ofStorage store with
-      selfBalance := uintOfNat 5, tx := { msgSender := uintOfNat 2, selfAddress := uintOfNat 2 } }
-    (Fml.not_holds_imp_of_eval3 (Tools.poolDom []) ?_ (by decide +kernel)))
-  repeat
-    first
-    | sol_decl_facts
-    | exact Fml.eval3_tt (dom := Tools.poolDom []) (by decide +kernel)
-    | apply Fml.holds_and_intro
 
 end Solidity.Examples.Benchmark.SolkeyMisc.TimeLock

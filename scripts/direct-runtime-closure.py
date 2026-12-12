@@ -1,7 +1,9 @@
 """Reachability for Lean-generated C with explicit, closed-data initialization.
 
 Retain every function/closure reference reachable from the exported pure API,
-including dependencies of all referenced closed values. Fail on unfamiliar
+including dependencies of all referenced closed values. `extract` roots at
+`solidity_direct_check` alone; a builder passes `exports=TRACE_EXPORTS` to
+root the positioned trace producer beside it, in the same closure. Fail on unfamiliar
 initialization rather than loading null or skipping a required effect.
 """
 import re
@@ -41,7 +43,11 @@ def end_brace(text,start):
             if depth==0:return m.end()
     raise ValueError('Unterminated generated C function')
 
-def collect(root,stage,module):
+# The second pure entry point (`Solidity/Tools/PositionedTrace.lean`): its
+# module and the C name `web/browser/direct-bridge.c` links.
+TRACE_EXPORTS=(('Solidity.Tools.PositionedTrace','solidity_positioned_trace'),)
+
+def collect(root,stage,module,more=()):
     seen={};order=[]
     def visit(name):
         if name in seen:return
@@ -74,11 +80,13 @@ def collect(root,stage,module):
         for dep in m[1].split():visit(dep)
         order.append(name)
     visit(module)
+    for name in more:visit(name)
     return seen,order
 
-def extract(root,stage,module='Solidity.Tools.DirectRuntime',native_roots=()):
+def extract(root,stage,module='Solidity.Tools.DirectRuntime',native_roots=(),exports=()):
     native_roots=set(native_roots)
-    modules,order=collect(root,stage,module)
+    exports=[tuple(e) for e in exports]
+    modules,order=collect(root,stage,module,[name for name,_ in exports])
     definitions={};global_defs={}
     for name,m in modules.items():
         for f,(_,_,body) in m['functions'].items():
@@ -89,6 +97,12 @@ def extract(root,stage,module='Solidity.Tools.DirectRuntime',native_roots=()):
             if g in global_defs:raise ValueError('Duplicate generated global: '+g)
             global_defs[g]=name
     functions=set();globals=set();pending=['solidity_direct_check','lean_io_eprintln','lean_list_to_array','lean_array_to_list_impl','lean_io_error_to_string','lean_mk_io_user_error','lean_stream_of_handle']
+    # An extra export is a root only where its own module defines it: a
+    # missing one is an incomplete runtime, never a silently smaller one.
+    for name,symbol in exports:
+        if symbol not in modules[name]['functions']:
+            raise ValueError('Missing exported entry point: '+symbol+' in '+name)
+        pending.append(symbol)
     initializer_names={m['init'] for m in modules.values()}
     # Archive undefined references include platform/libc symbols, which the
     # linker resolves. Generated Lean callbacks must instead exist in the
@@ -130,4 +144,6 @@ def extract(root,stage,module='Solidity.Tools.DirectRuntime',native_roots=()):
             replacement=initializer if f==m['init'] else body if f in functions else ''
             text=text[:start]+replacement+text[end:]
         outputs.append((name,text,m['path'],hashlib.sha256(m['text'].encode()).hexdigest()))
-    return outputs,{'modules':len(outputs),'functions':len(functions),'closedValues':len(globals),'sourceModules':len(modules),'nativeRoots':retained_native}
+    stats={'modules':len(outputs),'functions':len(functions),'closedValues':len(globals),'sourceModules':len(modules),'nativeRoots':retained_native}
+    if exports:stats['exports']=['solidity_direct_check',*[symbol for _,symbol in exports]]
+    return outputs,stats

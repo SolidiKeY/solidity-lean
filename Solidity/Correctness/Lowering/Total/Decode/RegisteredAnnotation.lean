@@ -610,6 +610,22 @@ theorem Registered.spelling {T R Γ f args τ} (a : Registered T R Γ f args τ)
 /-- Exact index bridge; mode placement is supplied separately, never a replacement derivation. -/
 def Registered.annotate {T R Γ f args τ} (r : Registered T R Γ f args τ) (m : AnnotatedExpr.Mode) : AnnotatedExpr.Expr Γ.env Γ.tys τ := ⟨r.typed.toR, m⟩
 theorem Registered.erase_annotate {T R Γ f args τ} (r : Registered T R Γ f args τ) (m : AnnotatedExpr.Mode) : (r.annotate m).erase = r.typed.toR := rfl
+/-- A successful registered tuple record recovers children and assembles its own chosen carrier. -/
+theorem Registered.tuple_assembled {T R Γ f raw type a b bs n}
+    (r : Registered T R Γ f raw type)
+    (shape : r.source = .tuple (.some a) (.cons b bs))
+    (success : Typed.inferN (n + 1) Γ r.source = some ⟨type, r.typed⟩)
+    (ambient checked : Bool) (modes : Nat → AnnotatedExpr.Mode) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ a τ)
+      (tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)),
+      Typed.inferN n Γ a = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩ ∧
+        let built := AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+        (⟨type, r.annotate built.mode⟩ : Σ type, AnnotatedExpr.Expr Γ.env Γ.tys type) = ⟨_, built⟩ := by
+  rcases r with ⟨entry, selected, source, spelled, typed, provenance⟩
+  dsimp only at shape success ⊢
+  cases shape
+  exact tuple_infer_assembled success ambient checked modes
 /-- Execute the actual selected spelling and inference, retaining the chosen derivation's equation. -/
 def Registered.infer (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : String) (args : List RawExpr) (n : Nat) (mode : List Nat → Bool) : Option (Σ τ, { r : Registered T R Γ f args τ // Typed.inferN n Γ r.source = some ⟨τ, r.typed⟩ }) :=
   match hl : R.lookup f with
@@ -694,6 +710,56 @@ private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl :
     · rename_i s' h; cases Option.some.inj (h.symm.trans hs); split
       · rename_i h; cases hi.symm.trans h
       · rename_i out h; cases Option.some.inj (h.symm.trans hi); rfl
+/-- Actual nonempty tuple inference retains the head mobile conversion and converted slot-tail modes. -/
+theorem Registered.infer_tuple {T R Γ f raw entry a b bs τ σ σs n}
+    {head : Typed Γ a τ} {tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.tuple (.some a) (.cons b bs)))
+    (first : Typed.inferN n Γ a = some ⟨τ, head⟩)
+    (rest : Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩)
+    (rawMode headMode tailMode : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let converted := (AnnotatedExpr.Expr.mk head.toR headMode).convert ambient Source.mobile_conv
+    let args := AnnotatedExpr.Args.cons converted ⟨tail.toR, tailMode⟩
+    let built := AnnotatedExpr.Expr.tuple checked args
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨_, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  exact infer_project selected spelled (SuccessfulExpr.inferN_tuple first rest) rawMode _
+/-- Actual tuple inference consumes recursively installed component modes beneath all mobile conversions. -/
+theorem Registered.infer_tuple_components {T R Γ f raw entry a b bs τ σ σs n}
+    {head : Typed Γ a τ} {tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.tuple (.some a) (.cons b bs)))
+    (first : Typed.inferN n Γ a = some ⟨τ, head⟩)
+    (rest : Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩)
+    (rawMode : AnnotatedExpr.Mode) (modes : Nat → AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let built := AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨_, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  have h := infer_project (T := T) selected spelled (SuccessfulExpr.inferN_tuple first rest) rawMode
+    (AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)).mode
+  simpa only [AnnotatedExpr.Expr.tuple, annotateSlots_term] using h
+/-- Actual registered tuple production and inherited Source evaluation share the same constructed carrier. -/
+theorem Registered.infer_tuple_inherit {T R Γ f raw entry a b bs τ σ σs n}
+    {head : Typed Γ a τ} {tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.tuple (.some a) (.cons b bs)))
+    (first : Typed.inferN n Γ a = some ⟨τ, head⟩)
+    (rest : Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩)
+    (rawMode : AnnotatedExpr.Mode) (G : Source.Glob Γ.env) (F : Source.Fr) :
+    let slots := Source.TypedSlots.cons head tail
+    let built := AnnotatedExpr.Expr.tuple F.checked (annotateSlots slots F.checked (fun _ _ => F.checked))
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+        some (⟨_, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) ∧
+      ∀ (fuel : Nat) (plan : Source.FailureExecution.RuntimePlan) (known : Bool),
+        built.eval G F fuel plan known = Source.evalE G F fuel (.tuple slots.toR) plan known := by
+  refine ⟨infer_tuple_components selected spelled first rest rawMode (fun _ _ => F.checked)
+    F.checked F.checked, ?_⟩
+  exact fun fuel plan known => annotateSlots_tuple_eval_inherit _ G F fuel plan known
 /-- An actual first-match local lookup constructs both registered derivations across a
 nonshadowing context extension. Opaque raw arguments remain independent of the Source name. -/
 theorem Registered.infer_local_push {T R Γ f raw entry x fresh τ σ i n}
@@ -1020,11 +1086,179 @@ theorem Registered.infer_bitNot {T R Γ f args entry a τ n} {da : Typed Γ a τ
       (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
       some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
   infer_project selected spelled (ArithmeticInference.inferN_bitNot nonconstant da bits child) rawMode _
+/-- Procedural signed negation retains actual nonconstant, signedness and child inference guards. -/
+theorem Registered.infer_neg_int {T R Γ f args entry a t n} {da : Typed Γ a (.int t)}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.unaryPrefix .neg a))
+    (nonconstant : a.const = none) (signed : t.signed = true)
+    (child : Typed.inferN n Γ a = some ⟨.int t, da⟩)
+    (rawMode childMode : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.unary .neg checked ⟨da.toR, childMode⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.int t, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ (.unaryPrefix .neg a) = some ⟨.int t, .neg da signed⟩ := by
+    rw [Typed.inferN, ArithmeticInference.tryConst_none (ArithmeticInference.const_neg nonconstant)]
+    dsimp only [Option.orElse]
+    rw [child]; simp [signed]
+  exact infer_project selected spelled inferred rawMode _
+/-- Fixed negation preserves the actual fixed type with no invented integer conversion. -/
+theorem Registered.infer_neg_fixed {T R Γ f args entry a t n} {da : Typed Γ a (.fixed t)}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.unaryPrefix .neg a))
+    (nonconstant : a.const = none) (child : Typed.inferN n Γ a = some ⟨.fixed t, da⟩)
+    (rawMode childMode : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.unary .neg checked ⟨da.toR, childMode⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.fixed t, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ (.unaryPrefix .neg a) = some ⟨.fixed t, .negFixed da⟩ := by
+    rw [Typed.inferN, ArithmeticInference.tryConst_none (ArithmeticInference.const_neg nonconstant)]
+    dsimp only [Option.orElse]
+    rw [child]; rfl
+  exact infer_project selected spelled inferred rawMode _
+/-- Nonconstant parentheses consume inference fuel but erase to the same resolved child and full mode. -/
+theorem Registered.infer_paren {T R Γ f args entry a τ n} {child : Typed Γ a τ}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.tuple (.some a) .nil))
+    (nonconstant : a.const = none) (inferred : Typed.inferN n Γ a = some ⟨τ, child⟩)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨τ, ⟨child.toR, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have constant : (Syn.tuple (.some a) .nil).const = none := nonconstant
+  have parent : Typed.inferN (n + 1) Γ (.tuple (.some a) .nil) = some ⟨τ, .paren child⟩ := by
+    rw [Typed.inferN, ArithmeticInference.tryConst_none constant]
+    dsimp only [Option.orElse]
+    rw [inferred]; rfl
+  exact infer_project selected spelled parent rawMode mode
+/-- Actual selected child inference transports through parentheses, including constant-first and literal guards. -/
+theorem Registered.infer_paren_selected {T R Γ f args entry a τ n} {child : Typed Γ a τ}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.tuple (.some a) .nil))
+    (inferred : Typed.inferN n Γ a = some ⟨τ, child⟩)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨τ, ⟨child.toR, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  cases n with
+  | zero => cases inferred
+  | succ k =>
+    cases hc : a.const with
+    | none => exact Registered.infer_paren selected spelled hc inferred rawMode mode
+    | some q =>
+      have fallback (hp : Source.tryConst Γ (.tuple (.some a) .nil) = none) :
+          Typed.inferN (k + 2) Γ (.tuple (.some a) .nil) = some ⟨τ, .paren child⟩ := by
+        rw [Typed.inferN, hp]
+        dsimp only [Option.orElse]
+        rw [inferred]; rfl
+      cases ha : a.isAddressLit with
+      | true =>
+        have hp : (.tuple (.some a) .nil : Syn .expr).isAddressLit = true := ha
+        have hq : (.tuple (.some a) .nil : Syn .expr).const = some q := hc
+        exact infer_project selected spelled (fallback (by unfold Source.tryConst; split <;> simp_all)) rawMode mode
+      | false =>
+        cases hx : a.hexLen? with
+        | some size =>
+          have hp : (.tuple (.some a) .nil : Syn .expr).isAddressLit = false := ha
+          have hq : (.tuple (.some a) .nil : Syn .expr).const = some q := hc
+          have hh : (.tuple (.some a) .nil : Syn .expr).hexLen? = some size := hx
+          exact infer_project selected spelled (fallback (by unfold Source.tryConst; split <;> simp_all)) rawMode mode
+        | none =>
+          have actual := ArithmeticInference.inferN_const (Γ := Γ) (n := k) hc ha hx
+          rw [actual] at inferred
+          cases inferred
+          exact infer_project selected spelled
+            (ArithmeticInference.inferN_const (s := .tuple (.some a) .nil) (n := k + 1) hc ha hx) rawMode mode
 /-- Constant collapse is a separate actual branch; it never requires child inference. -/
 theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :
     (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) = some (⟨.rational q, ⟨.const q, m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
   infer_project hl hs (ArithmeticInference.inferN_const hc ha hx) rawMode m
+/-- Constant negation derives the folded parent from the operand's actual Source constant receipt. -/
+theorem Registered.infer_neg_const {T R Γ f args entry a q n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.unaryPrefix .neg a))
+    (constant : a.const = some q) (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational q.neg, ⟨.const q.neg, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change a.const.map Source.Q.neg = some q.neg
+  rw [constant]; rfl
+/-- Constant complement requires the actual integer extraction, not just rational constancy. -/
+theorem Registered.infer_bitNot_const {T R Γ f args entry a q k n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.unaryPrefix .bitNot a))
+    (constant : a.const = some q) (integer : q.int? = some k)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    let result := Source.Q.ofInt (Source.Int.bitNot k)
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun q => q.int?.bind fun k => some (Source.Q.ofInt (Source.Int.bitNot k))) = _
+  rw [constant]; simp only [Option.bind_some, integer]
+/-- Constant division retains both the actual division and intermediate bounded-success receipts. -/
+theorem Registered.infer_div_const {T R Γ f args entry a b qa qb quotient result n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.mulDivMod .div a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (division : qa.div qb = some quotient) (bounded : quotient.bounded = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun x => b.const.bind fun y => (x.div y).bind Source.Q.bounded) = _
+  rw [left, right]; simp only [Option.bind_some, division, bounded]
+/-- Constant power uses actual integer extraction and the unchanged bounded power computation. -/
+theorem Registered.infer_pow_const {T R Γ f args entry a b qa qb exponent result n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.exp a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (integer : qb.int? = some exponent) (power : qa.pow exponent = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (b.const.bind fun y => y.int?.bind fun k => a.const.bind fun x => x.pow k) = _
+  rw [left, right]; simp only [Option.bind_some, integer, power]
+/-- Constant remainder preserves truncation in Q.mod and the actual bounded-result receipt. -/
+theorem Registered.infer_mod_const {T R Γ f args entry a b qa qb remainder result n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.mulDivMod .mod a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (modulo : qa.mod qb = some remainder) (bounded : remainder.bounded = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun x => b.const.bind fun y => (x.mod y).bind Source.Q.bounded) = _
+  rw [left, right]; simp only [Option.bind_some, modulo, bounded]
+/-- Constant sums and differences retain the actual bounded reduction of the rational operands. -/
+theorem Registered.infer_addSub_const {T R Γ f args entry a b qa qb result n}
+    (subtract : Bool) (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.addSub (if subtract then .sub else .add) a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (bounded : (if subtract then qa.sub qb else qa.add qb).bounded = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  cases subtract <;> change (a.const.bind fun x => b.const.bind fun y => _ ) = _
+  all_goals rw [left, right]; exact bounded
+/-- Constant products retain the actual bounded reduction rather than assuming it always succeeds. -/
+theorem Registered.infer_mul_const {T R Γ f args entry a b qa qb result n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.mulDivMod .mul a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (bounded : (qa.mul qb).bounded = some result) (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun x => b.const.bind fun y => (x.mul y).bounded) = _
+  rw [left, right]; exact bounded
 /-- Power keeps the converted base, unconverted amount, and all actual inference guards. -/
 theorem Registered.infer_exp {T R Γ f args c s a b τa τb n} {da : Typed Γ a τa} {db : Typed Γ b τb}
     (hl : R.lookup f = some c) (hs : c.spell args = some s) (hk : s.binOp? = some (.exp, a, b)) (hconst : s.const = none)

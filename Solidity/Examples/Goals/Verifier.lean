@@ -1,10 +1,11 @@
 import Solidity.Goals.Verifier
 import Solidity.Finish.Calculus
+import Solidity.Finish.Verifier
 
 /-! The verifier finish line's pinned checks. `calculusSound` is proved; the
 finish line itself is checked for what does not move as components land: its
 five registered dependencies, the statement as their conjunction, and status
-`open` until `Solidity.Finish.verifier_finished` exists. -/
+`proved` now that `Solidity.Finish.verifier_finished` exists, with its axioms pinned. -/
 
 namespace Solidity.Goals
 
@@ -39,5 +40,11 @@ run_cmd liftTermElabM do
       let cs ← Solidity.Goal.status ce
       unless cs == .proved do throwError "verifier finish line claimed with component {c} {cs.label}"
   else unless st == .open do throwError "verifier finish line reported {st.label} without its theorem"
+
+/--
+info: 'Solidity.Finish.verifier_finished' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Solidity.Finish.verifier_finished
 
 end Solidity.Goals

@@ -24,6 +24,7 @@ class SerialBuildTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
         self.tools = mock.Mock(args=["-j1", "--plugin=fixture"])
+        self.tools.environment = {"toolchain": "g", "binaries": {"bin/lean": "b"}}
         self.tools.kept.return_value = {}
         patch = mock.patch.object(ratchet, "Tools", return_value=self.tools)
         self.plugin = patch.start()
@@ -111,7 +112,7 @@ class SerialBuildTests(unittest.TestCase):
         with mock.patch.object(ratchet, "lake", side_effect=lake), \
              mock.patch.object(ratchet.subprocess, "call", side_effect=plain):
             self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
-        self.tools.kept.assert_called_once_with(["First"])
+        self.tools.kept.assert_called_once_with(["First"], records)
 
     def test_records_accumulate_and_cache_identity_is_preserved(self):
         records = self.directory / "records"
@@ -128,7 +129,7 @@ class SerialBuildTests(unittest.TestCase):
         self.tools.kept.return_value = {"First": kept}
         with mock.patch.object(ratchet, "lake", side_effect=lake):
             self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
-        self.tools.kept.assert_called_once_with(["First", "Second"])
+        self.tools.kept.assert_called_once_with(["First", "Second"], records)
         self.assertEqual(kept.read_text(), "first")
         self.assertEqual((records / "Second.tsv").read_text(), "second")
 
@@ -416,6 +417,271 @@ class ProtectedHeartbeatTests(unittest.TestCase):
         with mock.patch.object(ratchet, "check", return_value=7) as ordinary:
             self.assertEqual(ratchet.main(["check", "fixture-directory"]), 7)
         ordinary.assert_called_once_with("fixture-directory")
+
+
+class MeasurementInputsTests(unittest.TestCase):
+    """A kept record is reused only for the same module, imports and options (H10183)."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "root"
+        self.store = Path(self.temp.name) / "store"
+        self.store.mkdir()
+        patch = mock.patch.object(ratchet, "ROOT", self.root)
+        patch.start()
+        self.addCleanup(patch.stop)
+        for name, text in {"A/Top.lean": "/- c\n  import Not -/\n-- note\nimport A.Mid\npublic import Lean\n\n"
+                                         "def x := 1\nimport A.Late\n",
+                           "A/Mid.lean": "prelude\nimport A.Leaf\n/-! doc -/\nimport A.Late\n",
+                           "A/Leaf.lean": "def leaf := 0\n", "A/Late.lean": ""}.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(text)
+
+    def tools(self, hashes):
+        tools = object.__new__(ratchet.Tools)
+        tools.env = {"LEAN_GITHASH": "g"}
+        tools.store, tools.graph, tools.others = self.store, {}, None
+        tools.options = ["--tstack=131072", "-j1", "-DElab.async=false", "--plugin=HeartbeatLinter@k"]
+        tools.environment = {"toolchain": "g", "binaries": {"bin/lean": "b"}, "options": tools.options}
+        if not (self.root / "lakefile.toml").exists():
+            (self.root / "lakefile.toml").write_text("")
+        tools.oleans = lambda modules: {m: hashes[m] for m in modules if m in hashes}
+        return tools
+
+    def test_header_imports_stop_at_the_header(self):
+        self.assertEqual(ratchet.header_imports((self.root / "A/Top.lean").read_text()), ["A.Mid", "Lean"])
+        self.assertEqual(ratchet.header_imports((self.root / "A/Mid.lean").read_text()), ["A.Leaf"])
+
+    def test_header_forms(self):
+        text = ("/- a /- nested -/ import X -/ -- import Y\nimport A.B -- note\nimport C.D "
+                "public meta import E /- c -/ import all F\nimport G\ndef h := 1\nimport H\n")
+        self.assertEqual(ratchet.header_imports(text), ["A.B", "C.D", "E", "F", "G"])
+        self.assertEqual(ratchet.header_imports("module\nimport A\n/-- doc -/\nimport B\n"), ["A"])
+
+    def test_closure_is_transitive_and_local(self):
+        (self.root / "lakefile.toml").write_text('[[lean_lib]]\nname = "V"\nsrcDir = "vendor/V"\n')
+        self.assertEqual(ratchet.import_closure("A.Top", {}), {"A.Mid", "A.Leaf"})
+        (self.root / "vendor/V/V").mkdir(parents=True)
+        (self.root / "vendor/V/V/Core.lean").write_text("import A.Leaf\n")
+        (self.root / "A/Leaf.lean").write_text("")
+        (self.root / "A/Uses.lean").write_text("import V.Core\n")
+        self.assertEqual(ratchet.import_closure("A.Uses", {}), {"V.Core", "A.Leaf"})
+
+    def test_same_olean_under_other_imports_is_another_record(self):
+        # The 8201/8366 artefact: one module .olean, byte for byte, under two import closures.
+        same = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
+        other = dict(same, **{"A.Leaf": "4"})
+        records = Path(self.temp.name) / "records"
+        records.mkdir()
+        first = self.tools(same).kept(["A.Top"], records)["A.Top"]
+        inputs = json.loads((records / "A.Top.inputs.json").read_text())
+        self.assertEqual(inputs["imports"], {"A.Leaf": "3", "A.Mid": "2"})
+        self.assertEqual(inputs["fingerprint"], first.name.split(".")[-2])
+        self.assertEqual(first, self.tools(same).kept(["A.Top"])["A.Top"])
+        self.assertNotEqual(first, self.tools(other).kept(["A.Top"])["A.Top"])
+        changed = self.tools(same)
+        changed.options = changed.options[1:]
+        self.assertNotEqual(first, changed.kept(["A.Top"])["A.Top"])
+        self.assertEqual(self.tools({"A.Top": "1", "A.Mid": "2"}).kept(["A.Top"]), {})
+
+    def collect(self, hashes, measured=None):
+        tools = self.tools(hashes)
+        directory = Path(tempfile.mkdtemp(dir=self.temp.name))
+        def measure(_tools, module, records):
+            if measured is None:
+                raise AssertionError("compiled although a record for the same inputs is kept")
+            (records / f"{module}.tsv").write_text(measured)
+            return True
+        provenance, err = {}, []
+        with mock.patch.object(ratchet, "Tools", return_value=tools), \
+             mock.patch.object(ratchet, "measure", side_effect=measure), \
+             mock.patch.object(ratchet.subprocess, "run") as restore, \
+             mock.patch.object(ratchet.sys, "stderr", mock.Mock(write=err.append)):
+            rows = ratchet.collect(directory, ["A.Top"], provenance=provenance)
+        self.assertEqual(restore.call_count, int(measured is not None))
+        return rows, provenance, "".join(err)
+
+    def test_record_under_other_inputs_is_reported_and_not_used(self):
+        same = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
+        (self.store / "A.Top.1.tsv").write_text("1\t1\t8366000\tdefinition x\n")  # olean-only key
+        rows, provenance, err = self.collect(same, "1\t1\t8201000\tdefinition x\n")
+        self.assertEqual(rows["A.Top"][0][2], 8201000)
+        self.assertEqual(provenance, {"A.Top": "compiled"})
+        self.assertIn("1 kept record(s) measured under other imports, options or environment (or keyed by its .olean alone), not used", err)
+        kept = self.tools(same).kept(["A.Top"])["A.Top"]
+        self.assertEqual(kept.read_text(), "1\t1\t8201000\tdefinition x\n")
+        rows, provenance, err = self.collect(same)
+        self.assertEqual((rows["A.Top"][0][2], provenance), (8201000, {"A.Top": "kept"}))
+
+
+class EnvironmentTests(unittest.TestCase):
+    """A count is compared only with a baseline measured under the same environment (H10202)."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.dir = Path(self.temp.name)
+        self.prefix = self.dir / "toolchain"
+        (self.prefix / "bin").mkdir(parents=True)
+        (self.prefix / "lib/lean").mkdir(parents=True)
+        (self.prefix / "bin/lean").write_bytes(b"lean")
+        (self.prefix / "lib/lean/libleanshared.so").write_bytes(b"shared")
+        self.here = self.dir / "here"
+        (self.here / "Solidity").mkdir(parents=True)
+        for name, value in {"HERE": self.here, "ROOTS": ("Solidity",)}.items():
+            patch = mock.patch.object(ratchet, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def env(self, variables=None):
+        return ratchet.environment(self.prefix / "bin/lean", "g", ["-j1"], variables or {})
+
+    def test_binaries_variables_and_options_are_recorded(self):
+        env = self.env({"LEAN_PATH": "/x", "LEAN_NUM_THREADS": "1", "LEAN_EXTRA": "1", "HOME": "/root"})
+        self.assertEqual(set(env["binaries"]), {"bin/lean", "lib/lean/libleanshared.so"})
+        self.assertEqual(env["variables"], {"LEAN_EXTRA": "1"})
+        self.assertEqual(env["options"], ["-j1"])
+        same = ratchet.environment_fingerprint(self.env({"LEAN_PATH": "/y", "LEAN_NUM_THREADS": "4"}))
+        self.assertEqual(same, ratchet.environment_fingerprint(self.env()))
+        (self.prefix / "lib/lean/libleanshared.so").write_bytes(b"another build, same githash")
+        other = self.env()
+        self.assertNotEqual(ratchet.environment_fingerprint(other), same)
+        self.assertEqual(ratchet.environment_difference(env, other)[0].split(":")[0],
+                         "binaries.lib/lean/libleanshared.so")
+
+    def test_environment_is_part_of_the_record_inputs(self):
+        tools = object.__new__(ratchet.Tools)
+        tools.env, tools.graph, tools.others = {"LEAN_GITHASH": "g"}, {}, None
+        tools.options, tools.store = ["-j1"], self.dir
+        tools.oleans = lambda modules: {m: "1" for m in modules}
+        with mock.patch.object(ratchet, "ROOT", self.here), \
+             mock.patch.object(ratchet, "source_dirs", return_value=[self.here]):
+            tools.environment = self.env()
+            first = tools.kept(["A"])["A"]
+            tools.environment = self.env({"LEAN_EXTRA": "1"})
+            self.assertNotEqual(first, tools.kept(["A"])["A"])
+
+    def baseline(self, text):
+        (self.here / "Solidity/Solidity.Tools.tsv").write_text(ratchet.HEADER + text)
+
+    def run_check(self, units, fp):
+        records = self.dir / "run/records"
+        records.mkdir(parents=True, exist_ok=True)
+        (self.dir / "run/targets").write_text("Solidity.Tools.M\n")
+        ratchet.write_environment(self.dir / "run", dict(self.env(), variables={"LEAN_EXTRA": fp}))
+        rows = {"Solidity.Tools.M": [(1, 1, units * 1000, "definition x")]}
+        out = []
+        with mock.patch.object(ratchet, "collect", return_value=rows), \
+             mock.patch.object(ratchet, "git", return_value="base\n"), \
+             mock.patch.object(ratchet, "added_lines", return_value=None), \
+             mock.patch("builtins.print", side_effect=lambda *a, **k: out.append(" ".join(map(str, a)))):
+            status = ratchet.check(self.dir / "run")
+        return status, "\n".join(out), ratchet.read_environment(self.dir / "run")
+
+    def test_mismatch_is_reported_instead_of_a_delta_and_fails(self):
+        run_fp = ratchet.environment_fingerprint(dict(self.env(), variables={"LEAN_EXTRA": "runner"}))
+        base_env = dict(self.env(), variables={"LEAN_EXTRA": "container"})
+        base_fp = ratchet.environment_fingerprint(base_env)
+        self.baseline(f"{ratchet.ENVIRONMENT}{base_fp} {json.dumps(base_env)}\nM\t8201\t{base_fp}\n")
+        status, out, (fp, _) = self.run_check(8366, "runner")
+        self.assertEqual((status, fp), (1, run_fp))
+        self.assertIn(f"MISMATCH Solidity.Tools.M: 8366 measured under environment {run_fp}, baseline 8201 "
+                      f"under {base_fp}; not compared (variables.LEAN_EXTRA: 'container' -> 'runner')", out)
+        self.assertNotIn("FAIL", out)
+        self.assertIn("1 measured under another environment", out)
+
+    def test_same_environment_compares_the_delta(self):
+        env = dict(self.env(), variables={"LEAN_EXTRA": "same"})
+        fp = ratchet.environment_fingerprint(env)
+        self.baseline(f"{ratchet.ENVIRONMENT}{fp} {json.dumps(env)}\nM\t8201\t{fp}\n")
+        self.assertEqual(self.run_check(8201, "same")[0], 0)
+        status, out, _ = self.run_check(8366, "same")
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL Solidity.Tools.M: 8366 > 8201", out)
+
+    def test_baseline_without_environment_is_compared_and_counted(self):
+        self.baseline("M\t8201\n")
+        status, out, _ = self.run_check(8366, "any")
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL Solidity.Tools.M: 8366 > 8201", out)
+        self.assertIn("1 baseline(s) without one", out)
+
+    def test_write_records_the_environment_and_keeps_other_rows(self):
+        self.baseline("M\t8201\nOld\t7\n")
+        run = self.dir / "run"
+        (run / "records").mkdir(parents=True)
+        (run / "records/Solidity.Tools.M.tsv").write_text("1\t1\t8201109\tdefinition x\n")
+        env = self.env()
+        ratchet.write_environment(run, env)
+        fp = ratchet.environment_fingerprint(env)
+        libraries = {"Solidity": ["Solidity.Tools.M", "Solidity.Tools.Old"]}
+        with mock.patch.object(ratchet, "library_modules", return_value=libraries), \
+             mock.patch.object(ratchet, "ROOT", self.here):
+            ratchet.write(run)
+        text = (self.here / "Solidity/Solidity.Tools.tsv").read_text()
+        self.assertEqual(text, ratchet.HEADER + f"{ratchet.ENVIRONMENT}{fp} {json.dumps(env, sort_keys=True)}\n"
+                         f"M\t8201\t{fp}\nOld\t7\n")
+        measured = {}
+        self.assertEqual(ratchet.read_baselines(measured), {"Solidity.Tools.M": 8201, "Solidity.Tools.Old": 7})
+        self.assertEqual(measured, {"Solidity.Tools.M": (fp, env)})
+
+
+COLLECT_SPEC = importlib.util.spec_from_file_location(
+    "collect_ratchet", Path(__file__).resolve().parent.parent / "collect.d" / "ratchet.py")
+collect_ratchet = importlib.util.module_from_spec(COLLECT_SPEC)
+COLLECT_SPEC.loader.exec_module(collect_ratchet)
+
+
+class CollectEnvironmentTests(unittest.TestCase):
+    """collect.d/ratchet.py: a baseline module names its environment; another one is a mismatch."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.dir = Path(self.temp.name)
+        self.base = self.dir / "base.json"
+
+    def run_ratchet(self, mode, heartbeats, env=None):
+        run = self.dir / "run.jsonl"
+        run.write_text(json.dumps({"module": "M", "heartbeats": heartbeats, "errors": 0, "commands": [
+            {"name": "x", "kind": "theorem", "line": 1, "heartbeats": heartbeats}]}) + "\n")
+        argv = ["ratchet.py", mode, str(self.base), str(run)]
+        found = None
+        if env is not None:
+            argv += ["--lean", "lean"]
+            found = (ratchet.environment_fingerprint(env), env, ratchet.environment_difference)
+        out = []
+        with mock.patch.object(sys, "argv", argv), \
+             mock.patch.object(collect_ratchet, "environment", return_value=found), \
+             mock.patch("builtins.print", side_effect=lambda *a, **k: out.append(" ".join(map(str, a)))):
+            return collect_ratchet.main(), "\n".join(out)
+
+    def test_mismatch_instead_of_delta(self):
+        host = {"toolchain": "g", "binaries": {"bin/lean": "a"}}
+        runner = {"toolchain": "g", "binaries": {"bin/lean": "b"}}
+        self.assertEqual(self.run_ratchet("write", 8201.109, host)[0], 0)
+        written = json.loads(self.base.read_text())
+        fp = ratchet.environment_fingerprint(host)
+        self.assertEqual((written["modules"]["M"]["environment"], written["environments"]), (fp, {fp: host}))
+        self.assertEqual(self.run_ratchet("check", 8201.109, host)[0], 0)
+        status, out = self.run_ratchet("check", 8366.0, host)
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL M:", out)
+        status, out = self.run_ratchet("check", 8366.0, runner)
+        self.assertEqual(status, 1)
+        self.assertIn("MISMATCH M: 8366.000 measured under environment", out)
+        self.assertIn("binaries.bin/lean: 'a' -> 'b'", out)
+        self.assertNotIn("FAIL", out)
+        self.assertEqual(self.run_ratchet("check", 8201.109)[0], 1)  # no environment given: not compared
+
+    def test_baseline_without_environment_is_compared(self):
+        self.assertEqual(self.run_ratchet("write", 8201.109)[0], 0)
+        self.assertNotIn("environments", json.loads(self.base.read_text()))
+        self.assertEqual(self.run_ratchet("check", 8201.109, {"toolchain": "g"})[0], 0)
+        status, out = self.run_ratchet("check", 8366.0, {"toolchain": "g"})
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL M:", out)
 
 
 def observer_controls(directory):

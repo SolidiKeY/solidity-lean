@@ -7,11 +7,8 @@ import Solidity.Calculus.ExpandLaws
 /-!
 # Chains: the strategy
 
-The strategy as compiled code, a line's key, postconditions and the
-modality, printing a line, running the strategy.
-
-A piece of `Calculus/Chains.lean`, whose docstring describes the whole.
--/
+The strategy as compiled code, a line's key, postconditions and the modality, printing a line,
+running the strategy. -/
 
 namespace Solidity
 
@@ -26,9 +23,8 @@ def Ctx.positions : (Γ : Ctx) → List ((t : LTy) × Idx Γ t)
   | [] => []
   | t :: Γ => ⟨t, .here⟩ :: (Ctx.positions Γ).map fun x => ⟨x.1, .there x.2⟩
 
-/-- The slot of the `i`th postcondition while the strategy runs: a formula
-with no modality and no fresh name, as a postcondition is, that names
-every position of its context (`{anon(…)}`). -/
+/-- The slot of the `i`th postcondition while the strategy runs: a formula with no modality and no
+fresh name, as a postcondition is, that names every position of its context (`{anon(…)}`). -/
 def Fml.chainSlot {Γ : Ctx} (i : Nat) : Fml C Γ :=
   .anon (Ctx.positions Γ) (Fml.slotMark i)
 
@@ -57,10 +53,8 @@ def Focus.quoteRaw (c : Lean.Expr) : Focus C → Lean.Expr
       Quote.qCtxRaw Γ', (Quote.qStmt Γ Γ' s).go c]
   | .empty => Lean.mkApp (Lean.mkConst ``Focus.empty) c
 
-/-- A line of a derivation as compiled code leaves it: the line and the
-statement the step that reached it fired on (`Prod.mk f φ`, hash-consed
-together), the step's fresh index, and the line's key (`Fml.lineKey`,
-quoted). -/
+/-- A derivation line as compiled code leaves it: `Prod.mk f φ` (focus and line, hash-consed), the
+step's fresh index, and the quoted `Fml.lineKey`. -/
 structure LineQ where
   pair : Lean.Expr
   fresh : Nat
@@ -71,15 +65,11 @@ def Ctx.blankNames (Γ : Ctx) : List Var := List.replicate Γ.length (.user "_")
 
 /-! ### A line's key
 
-A written line is compared with a computed one by its text, read in names:
-the key of a line (`Fml.lineKey`) names each position as the line binds it
-(a hidden binder, a declaration, a `∀`), prints a term's symbols as they are
-(`Tm.keyStr`), and leaves out what a line prints as nothing: a hidden
-binder, a scope end, a pop.  A line the strategy reaches and the line
-written that names it are then one key, whatever bookkeeping each keeps. -/
+A written line is compared with a computed one by its key (`Fml.lineKey`): positions named as the
+line binds them, terms by `Tm.keyStr`, and hidden binders, scope ends and pops left out. -/
 
-/-! `Tm.keyStr`, a term's text by name, is `Calculus/NamedTerm.lean`'s, beside
-the key `NTm` reads a written term to. -/
+/-! `Tm.keyStr`, a term's text by name, is `Calculus/NamedTerm.lean`'s, beside the key `NTm` reads a
+written term to. -/
 
 /-- `x := r` as text, its right-hand side named by `ns`. -/
 def Rhs.keyStr {Γ : Ctx} (ns : List Var) (x : Var) : {t : LTy} → Rhs C Γ t → String
@@ -113,10 +103,7 @@ def Upd.keyStrs {Γ : Ctx} (ns : List Var) : {Δ : Ctx} → Upd C Γ Δ → List
 
 mutual
 
-/-- A statement as `Stmt.toStr` prints it, but a branch's, a loop body's and
-a `try` clause's statements by `Prog.keyStrs`: a block is flattened at every
-depth, as a line's print and the elaborator flatten it (`whileUnwind` leaves
-`if (c) { {body} while … }`). -/
+/-- `Stmt.toStr`, with nested statement lists by `Prog.keyStrs`, flattened as a printed line is. -/
 partial def Stmt.keyStr {Γ Γ' : Ctx} (ns : List Var) : Stmt C Γ Γ' → String
   | .ite c thn els =>
     s!"if ({c.toStr ns true}) {braced (Prog.keyStrs 0 ns thn)} else {braced (Prog.keyStrs 0 ns els)}"
@@ -137,9 +124,7 @@ partial def Stmt.keyStr {Γ Γ' : Ctx} (ns : List Var) : Stmt C Γ Γ' → Strin
     s!"{a.toStr ns}while ({c.toStr ns true}) {braced (Prog.keyStrs 0 ns body)}"
   | s => s.toStr ns
 
-/-- The statements of a block, one string each, as `Prog.toStrs` prints
-them, but a block statement (`{ … }`, what a call's expansion leaves) its
-statements, as a line's print flattens it, at every depth (`Stmt.keyStr`). -/
+/-- `Prog.toStrs`, with block statements (`{ … }`) flattened at every depth (`Stmt.keyStr`). -/
 partial def Prog.keyStrs (skip : Nat) (ns : List Var) {Γ Γ' : Ctx} : Prog C Γ Γ' → List String
   | .nil => []
   | .cons s P =>
@@ -161,24 +146,21 @@ partial def Prog.keyStrs (skip : Nat) (ns : List Var) {Γ Γ' : Ctx} : Prog C Γ
 
 end
 
-/-- The statements the frames hold, one string each (`Prog.keyStrs`): a
-scope end is nothing, as `}` is in a written line. -/
+/-- The frames' statements (`Prog.keyStrs`); a scope end is nothing. -/
 def Frames.keyStrs (ns : List Var) : {Γ Γ₀ : Ctx} → Frames C Γ Γ₀ → List String
   | _, _, .nil => []
   | _, _, .seq ω κ => Prog.keyStrs 0 ns ω ++ κ.keyStrs (ω.outNames ns)
   | _, _, .pop _ h κ => κ.keyStrs (ns.drop h.depth)
   | _, _, .drop h κ => κ.keyStrs (h.names ns)
 
-/-- The slot a formula is, if it is one: `{anon(…)}` over a slot's mark
-(`Fml.slotMark`; `Fml.chainSlot`, `Fml.slotC`). -/
+/-- The slot a formula is: `{anon(…)}` over a slot's mark (`Fml.slotMark`). -/
 def Fml.slot? {Γ : Ctx} : Fml C Γ → Option Nat
   | .anon _ φ | .allocAll _ _ φ | .grow φ => φ.slotMark?
   | _ => none
 
-/-- **A line's comparison key**, the positions named by `ns`: its terms and
-updates as text (`Tm.keyStr`, `Upd.keyStrs`), the modality with the
-program's text (`Prog.keyStrs`, then the frames'), a postcondition by its
-slot; a hidden binder and an update of pops only are nothing. -/
+/-- **A line's comparison key**, the positions named by `ns`: its terms and updates as text
+(`Tm.keyStr`, `Upd.keyStrs`), the modality with the program's text (`Prog.keyStrs`, then the
+frames'), a postcondition by its slot; a hidden binder and an update of pops only are nothing. -/
 def Fml.lineKey : {Γ : Ctx} → List Var → Fml C Γ → LineKey
   | _, ns, φ =>
     match φ.slot? with
@@ -205,8 +187,8 @@ def Fml.lineKey : {Γ : Ctx} → List Var → Fml C Γ → LineKey
     | .allocAll x _ φ => .anon [x] (φ.lineKey (x :: ns))
     | .grow φ => .anon [] (φ.lineKey ns)
 
-/-- The key of `φ` (`Fml.lineKey`), its context named `ns`, quoted: what a
-written line's reading is compared with (`readingMatches`). -/
+/-- The key of `φ` (`Fml.lineKey`), its context named `ns`, quoted: what a written line's reading is
+compared with (`readingMatches`). -/
 def Fml.lineKeyQ {Γ : Ctx} (ns : List Var) (φ : Fml C Γ) : Lean.Expr :=
   (φ.lineKey ns).quote
 
@@ -226,27 +208,24 @@ def Fml.chainLines (c : Lean.Expr) {Γ : Ctx} : Nat → Fml C Γ → List LineQ
       ⟨pair, k, ψ.lineKeyQ Γ.blankNames⟩ :: Fml.chainLines c n ψ
     | none => []
 
-/-- The lines of the derivation of `φ` and its key (`Fml.lineKey`, quoted):
-one evaluation. -/
+/-- The lines of the derivation of `φ` and its key (`Fml.lineKey`, quoted): one evaluation. -/
 def Fml.chainRunQ (c : Lean.Expr) {Γ : Ctx} (n : Nat) (φ : Fml C Γ) : List LineQ × Lean.Expr :=
   (Fml.chainLines c n φ, φ.lineKeyQ Γ.blankNames)
 
-/-- The merges of `φ`'s update spine (`Fml.mergeRun`), quoted: for each
-position `k` and count `n`, the longest first, that merges, the line and its
-key (`Fml.lineKey`, quoted). -/
+/-- The merges of `φ`'s update spine (`Fml.mergeRun`), quoted: for each position `k` and count `n`,
+the longest first, that merges, the line and its key (`Fml.lineKey`, quoted). -/
 def Fml.mergeCandsQ (c : Lean.Expr) {Γ : Ctx} (φ : Fml C Γ) :
     List (Nat × Nat × Lean.Expr × Lean.Expr) :=
   (List.range 8).flatMap fun k => (List.range 8).reverse.filterMap fun n =>
     (φ.mergeRun k (n + 1)).map fun ψ => (k, n + 1, (Quote.qFml Γ ψ).go c, ψ.lineKeyQ Γ.blankNames)
 
-/-- Each rewrite of `fs` on `φ` (`Calculus/RewriteScoped.lean`), quoted: the
-line it leaves and that line's key (`Fml.lineKey`, quoted), or `none`. -/
+/-- Each rewrite of `fs` on `φ`, quoted: its line and key, or `none`. -/
 def Fml.rwResultsQ (c : Lean.Expr) {Γ : Ctx} (φ : Fml C Γ)
     (fs : List (Fml C Γ → Option (Fml C Γ))) : List (Option (Lean.Expr × Lean.Expr)) :=
   fs.map fun f => (f φ).map fun ψ => ((Quote.qFml Γ ψ).go c, ψ.lineKeyQ Γ.blankNames)
 
-/-- `⟨[ s; … } ω ]⟩ φ`: a modality `m` that is a variable, its program
-running into the end of a block (`Delab`'s `core_item`). -/
+/-- `⟨[ s; … } ω ]⟩ φ`: a modality `m` that is a variable, its program running into the end of a
+block (`Delab`'s `core_item`). -/
 syntax:max "⟨" "[ " (sol_stmt "; ")* "} " core_item* "]" "⟩ " dl_fml:50 : dl_fml
 
 namespace Chain
@@ -255,8 +234,8 @@ open Lean Meta Elab Term
 
 /-! ## Postconditions and the modality, out of the way -/
 
-/-- The Lean terms of a line: its modality, a variable, and its
-postconditions `↑φ` (`Post.fml C Γ φ`), the `i`th in slot `i`. -/
+/-- The Lean terms of a line: its modality, a variable, and its postconditions `↑φ` (`Post.fml C Γ
+φ`), the `i`th in slot `i`. -/
 structure Splice where
   modality : Option Expr := none
   posts : Array Expr := #[]
@@ -292,8 +271,7 @@ def unpunch (sp : Splice) (e : Expr) : Expr :=
     let (i, _) ← slotIdxC? x
     sp.posts[i]?
 
-/-- The modality of a line with its postconditions in their slots, when it
-is a variable; no other variable may be left. -/
+/-- The line's modality if a variable (postconditions in slots); no other variable left. -/
 def modalityOf? (φ : Expr) : MetaM (Option Expr) := do
   let fvs := (collectFVars {} φ).fvarIds
   if fvs.isEmpty then return none
@@ -305,9 +283,8 @@ def modalityOf? (φ : Expr) : MetaM (Option Expr) := do
         postconditions `φ : Post C Γ` may be{indentExpr φ}"
   throwError "sol_chain: the line is under two modalities: take `cases` on one{indentExpr φ}"
 
-/-- The line whose readings at the diamond and at the box are `d` and `b`:
-the variable `m` where `d` has the diamond and `b` the box, the rest shared
-(a modality a line fixes, a hidden binder's `.box`, stays). -/
+/-- The line reading `d` at the diamond and `b` at the box: `m` where they differ, the rest
+shared. -/
 partial def mergeModality (m d b : Expr) : Option Expr :=
   if d == b then some d
   else if d.isConstOf ``Modality.diamond && b.isConstOf ``Modality.box then some m
@@ -318,8 +295,8 @@ partial def mergeModality (m d b : Expr) : Option Expr :=
 
 /-! ## Printing a line -/
 
-/-- `⟨[ … ]⟩ φ` with a block's end among its statements, as `Delab`'s
-`fixBlockEnds` prints `⟨ … ⟩ φ` and `[ … ] φ`. -/
+/-- `⟨[ … ]⟩ φ` with a block's end among its statements, as `Delab`'s `fixBlockEnds` prints
+`⟨ … ⟩ φ` and `[ … ] φ`. -/
 partial def fixEitherBlockEnds (stx : Syntax) : MetaM Syntax := do
   let .node info k args := stx | return stx
   let args ← args.mapM fixEitherBlockEnds
@@ -333,8 +310,8 @@ partial def fixEitherBlockEnds (stx : Syntax) : MetaM Syntax := do
   let φ : TSyntax `dl_fml := ⟨args[5]!⟩
   return (← `(dl_fml| ⟨[ $[$pre;]* } $rest* ]⟩ $φ)).raw
 
-/-- A scoped line: `dl{ φ }`, a postcondition `↑φ` printed as `φ` (a local
-of its name stands for it, which `Delab` prints as a formula variable). -/
+/-- A scoped line: `dl{ φ }`, a postcondition `↑φ` printed as `φ` (a local of its name stands for
+it, which `Delab` prints as a formula variable). -/
 def ppCoreLine (e : Expr) : MetaM Lean.Term := do
   let sp ← collectPosts e {}
   let rec go (i : Nat) (e : Expr) : MetaM Lean.Term := do
@@ -361,10 +338,8 @@ def indentLine (e : Expr) : MetaM MessageData := do
 
 /-! ## Running the strategy -/
 
-/-- A line of a derivation: the line and the statement the step that reached
-it fired on (`Focus`), its Lean terms back; the step's fresh index; and the
-line's key, its postconditions in their slots, once per modality it was
-run under (the diamond first). -/
+/-- A derivation line: its `Focus` and line as Lean terms, the step's fresh index, and its key per
+modality run (diamond first). -/
 structure Line where
   fml : Expr
   focus : Expr
@@ -374,21 +349,17 @@ structure Line where
 /-- The most lines a run computes. -/
 def runFuel : Nat := 200
 
-/-- `evalExpr` without the kernel's check of the throwaway definition it
-compiles (`debug.skipKernelTC`): the value is a quoted term, and every line
-or proof built from it is checked by the kernel where it is used.  The check
-was a third of a short chain's time (`docs/intrinsic.md`, W3 `chains`). -/
+/-- `evalExpr` skipping the kernel check of its throwaway definition (`debug.skipKernelTC`); results
+are kernel-checked where used. -/
 unsafe def evalQuoted (α) (ty e : Expr) : MetaM α :=
   withOptions (debug.skipKernelTC.set · true) (evalExpr α ty e)
 
-/-- The evaluated runs of this declaration, by their closed formula: a
-theorem's proof sees its binders as new variables, so `runCache` misses
-there, but the formula with its postconditions in slots is the same. -/
+/-- The evaluated runs of this declaration, by closed formula (postconditions in slots), which
+`runCache` misses inside a theorem's proof. -/
 initialize closedCache : EnvExtension (Std.HashMap Expr (List LineQ × Expr)) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
-/-- The lines of the derivation of the closed formula `φ : Fml C Γ`, and
-its key, quoted. -/
+/-- The lines of the derivation of the closed formula `φ : Fml C Γ`, and its key, quoted. -/
 def closedRun (n : Lean.Name) (C Γ φ : Expr) : MetaM (List LineQ × Expr) := do
   if let some r := (closedCache.getState (← getEnv))[φ]? then return r
   let ty := mkApp2 (mkConst ``Prod [0, 0]) (mkApp (mkConst ``List [0]) (mkConst ``LineQ))
@@ -398,21 +369,19 @@ def closedRun (n : Lean.Name) (C Γ φ : Expr) : MetaM (List LineQ × Expr) := d
   modifyEnv fun env => closedCache.modifyState env (·.insert φ r)
   return r
 
-/-- A derivation: the Lean terms of its first line, the key of that line
-(once per modality), its lines, and whether they stop because the next rule
-depends on the modality. -/
+/-- A derivation: the Lean terms of its first line, the key of that line (once per modality), its
+lines, and whether they stop because the next rule depends on the modality. -/
 structure Run where
   splice : Splice
   keys : Array Expr
   lines : List Line
   modalStop : Bool
 
-/-- Whether the program of the run's first line is still open: the strategy
-has a line to give, or, under a modality variable, a step that reads it. -/
+/-- Whether the program of the run's first line is still open: the strategy has a line to give, or,
+under a modality variable, a step that reads it. -/
 def Run.isOpen (r : Run) : Bool := !r.lines.isEmpty || r.modalStop
 
-/-- The runs of this declaration, by every line they pass (as
-today's chains' `runCache` did). -/
+/-- The runs of this declaration, by every line they pass. -/
 initialize runCache : EnvExtension (Std.HashMap Expr (Run × Nat)) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
 
@@ -422,9 +391,8 @@ def lineType (φ : Expr) : MetaM (Expr × Expr) := do
   unless ty.isAppOfArity ``Fml 2 do throwError "not a scoped formula{indentExpr φ}"
   return (ty.getArg! 0, ty.getArg! 1)
 
-/-- A scoped line as the compiled code reads it: its contract, its
-context, the contract's name, its postconditions in slots (`punch`), the
-line with them punched, and its modality, if it is a variable. -/
+/-- A scoped line as compiled code reads it: contract, context, contract name, postconditions
+(`punch`), the punched line, and its modality if a variable. -/
 structure Prepared where
   C : Expr
   Γ : Expr
@@ -451,16 +419,15 @@ def isCoreLine (e : Expr) : MetaM Bool := do
 /-- The pair `(f, ψ)` of a quoted line. -/
 def unpair (e : Expr) : Expr × Expr := (e.appFn!.appArg!, e.appArg!)
 
-/-- A merge of a line's update spine: the position, the count, the line it
-leaves, and that line's keys (once per modality it was computed under). -/
+/-- A spine merge: position, count, the line it leaves, and its keys per modality. -/
 structure MergeCand where
   k : Nat
   n : Nat
   fml : Expr
   keys : Array Expr
 
-/-- The merges of the scoped line `φ` (`Fml.mergeCandsQ`), its postconditions
-in slots and a modality `m` computed as the diamond and as the box. -/
+/-- The merges of the scoped line `φ` (`Fml.mergeCandsQ`), its postconditions in slots and a
+modality `m` computed as the diamond and as the box. -/
 def mergeCands (φ : Expr) : MetaM (Splice × List MergeCand) := do
   let φ ← instantiateMVars φ
   let { C, Γ, name := nm, sp, fml := φ', modality := m? } ← prepare φ
@@ -483,9 +450,8 @@ def mergeCands (φ : Expr) : MetaM (Splice × List MergeCand) := do
       pure { k, n, fml := unpunch sp g, keys := #[e, e'] }
     return (sp, out)
 
-/-- The paths to the updates of a line (a quoted constructor term, its
-postconditions in slots) below one of its connectives at least, at most
-`d` steps deep (`FmlRw.mergeIn`). -/
+/-- The paths to the updates of a line (a quoted constructor term, its postconditions in slots)
+below one of its connectives at least, at most `d` steps deep (`FmlRw.mergeIn`). -/
 partial def updPaths (e : Expr) : Nat → List (List PathStep)
   | 0 => []
   | d + 1 =>
@@ -498,21 +464,15 @@ partial def updPaths (e : Expr) : Nat → List (List PathStep)
       (updPaths e.appArg! d).map (.binder :: ·)
     else []
 
-/-- A rewrite of a scoped line while its program is open: the rewrite
-(`FmlRw`), the line it leaves, and that line's keys (once per modality
-it was computed under). -/
+/-- An open-program rewrite (`FmlRw`), the line it leaves, and its keys per modality. -/
 structure RwCand where
   rw : Expr
   fml : Expr
   keys : Array Expr
 
-/-- The law `c` in each update's right-hand sides past the program, at the
-update's scope (`FmlRw.lawUpdS`, `Calculus/RewriteLaws.lean`): at each of
-its instances in the scoped line `φ` (`lawInstances`) whose scope is an
-update's of the spine (`scopes`).  A term taclet onto a term that cannot
-halt where the update holds its write (`LawCov.covered`), a frame or
-delete-value law (`LawCov.ref`), a member-wise law (`LawCov.eqv`), a
-memory law (`LawCov.eval`, `evalLaw`). -/
+/-- The law `c` in each update's right-hand sides past the program, at the update's scope
+(`FmlRw.lawUpdS`): at each instance in `φ` (`lawInstances`) whose scope is a spine update's
+(`scopes`), by its covering (`LawCov`). -/
 def lawUpdCands (C : Expr) (c : Lean.Name) (evalLaw : Bool) (φ : Expr) (scopes : List Ctx)
     (keep : Expr → Bool := fun _ => true) : TermElabM (Array Expr × Option MessageData) := do
   if scopes.isEmpty then return (#[], none)
@@ -560,8 +520,7 @@ def lawUpdCands (C : Expr) (c : Lean.Name) (evalLaw : Bool) (φ : Expr) (scopes 
         out := out.push (mkAppN (mkConst ``FmlRw.lawUpdS) #[C, Γt, q, E, toExpr i])
   return (out, failed)
 
-/-- A scoped storage term holding no write: the state variable, a storage
-variable, or a member of one. -/
+/-- A storage term without a write: `storage`, a storage variable, or a member. -/
 partial def plainStorageS (s : Expr) : Bool :=
   let args := s.getAppArgs
   if s.isAppOf ``Tm.app0 then (args.back?.map (·.isAppOf ``Op0.storage)).getD false
@@ -571,9 +530,8 @@ partial def plainStorageS (s : Expr) : Bool :=
       plainStorageS args.back!
   else false
 
-/-- A read of the state as the program found it (`find(storage, p)`,
-`find(select(storage, r), p)`): nothing resolves it, and the member-wise laws
-that apply to it only respell it, so a search does not take them. -/
+/-- A read of the initial state (`find(storage, p)`, `find(select(storage, r), p)`): member-wise
+laws only respell it, so searches skip them. -/
 def plainReadAny (t : Expr) : Bool :=
   t.isAppOf ``Tm.app2 && t.getAppArgs.size ≥ 3 &&
     (t.getAppArgs[t.getAppArgs.size - 3]!.isAppOf ``Op2.find ||
@@ -585,28 +543,11 @@ partial def premisePath (e : Expr) (p : List PathStep) : List PathStep × Expr :
   let e := e.consumeMData
   if e.isAppOfArity ``Fml.imp 4 then premisePath e.appArg! (p ++ [.impR]) else (p, e)
 
-/-- The rewrites `~[r]~>` names on the scoped line `φ` while its program is
-open (`Calculus/RewriteScoped.lean`), each with the line it leaves, in the
-order they are tried: `applyOnRigid` at each update of the spine, along the
-skeleton of the formula under it; `concrete` below each number of updates; a
-literal law at each instance (found among the line's closed terms, as
-past the program) in each update's right-hand sides; a term taclet onto a literal
-in each box update's, its scoped twin (`TermTaclet`, `scopedLaw?`) matched
-against the line's closed terms read at the empty scope
-(`Tm.closedNilVals`); a law in the equations along the
-skeleton below each number of updates (`FmlRw.litEq`, `FmlRw.lawEq`);
-`simplifyUpdate` at each update (absorbing the scope ends after it where the line under it is an update); `applyOnPV` along the skeleton under
-each update (`FmlRw.applyOnPV`); `applyOnRigidBox` as `applyOnRigid`,
-`applyStorageBox` on a box update of the storage (`FmlRw.applyStorageBox`); for `sequentialToParallel`, the merges
-over a storage or memory write at each update (`FmlRw.stateMerge`) and the
-merges under a branch (`FmlRw.mergeIn`), the spine's own being `mergeCands`'; `applyOnRigid` through the
-scope ends under an update (`FmlRw.applyOnRigidPops`).  Past the program a line
-`A → ψ` is read through its premises (`premisePath`): each rewrite is computed
-on `ψ` and applied there (`FmlRw.inPath`), and `concrete`, a law in the
-equations and the merges under a branch also on the whole line, where they
-reach `A`.  Their postconditions in slots and a
-modality `m` computed as the diamond and as the box; and why a law found no
-instance. -/
+/-- The rewrites `~[r]~>` names on the scoped line `φ` while its program is open
+(`Calculus/RewriteScoped.lean`), each with the line it leaves, in the order they are tried (the
+cases below). Past the program a line `A → ψ` is read through its premises (`premisePath`,
+`FmlRw.inPath`). Postconditions in slots, a modality `m` computed as the diamond and as the box;
+and why a law found no instance. -/
 def scopedRwCandsMany (φ : Expr) (as : Array RwArrow)
     (branches := true) (past := false) (keep : Expr → Bool := fun _ => true) :
     TermElabM (Splice × Array (List RwCand × Option MessageData)) := do
@@ -615,24 +556,23 @@ def scopedRwCandsMany (φ : Expr) (as : Array RwArrow)
   let φb := match m? with
     | some m => φ'.replaceFVar m (mkConst ``Modality.box)
     | none => φ'
-  -- past the program, the premises the line begins with (`A → ψ`, an
-  -- obligation's `wt(storage)`) read through: the rewrites are
-  -- computed on `ψ` and applied there (`FmlRw.inPath`)
+  -- past the program, the premises the line begins with (`A → ψ`, an obligation's `wt(storage)`)
+  -- read through: the rewrites are computed on `ψ` and applied there (`FmlRw.inPath`)
   let (pre, φb₀) := if past then premisePath φb [] else ([], φb)
   let lift (r : Expr) : Expr :=
     if pre.isEmpty then r else mkApp3 (mkConst ``FmlRw.inPath) C (toExpr pre) r
   let φl := φb
   let φb := φb₀
-  -- the skeleton of the whole line, where it begins with premises: the
-  -- candidates there (`top`) are not lifted
+  -- the skeleton of the whole line, where it begins with premises: the candidates there (`top`) are
+  -- not lifted
   let skelL? : Option Skel ← if pre.isEmpty then pure none else
     pure (← unsafe evalQuoted (List Skel) (mkApp (mkConst ``List [0]) (mkConst ``Skel))
       (mkAppN (mkConst ``Fml.spineSkels) #[C, Γ, φl]))[0]?
   let skels ← unsafe evalQuoted (List Skel) (mkApp (mkConst ``List [0]) (mkConst ``Skel))
     (mkAppN (mkConst ``Fml.spineSkels) #[C, Γ, φb])
   let k := skels.length - 1
-  -- past the program, the scopes of the spine's updates, once
-  -- (`Fml.spineScopes`), for the laws read at an update's scope
+  -- past the program, the scopes of the spine's updates, once (`Fml.spineScopes`), for the laws
+  -- read at an update's scope
   let scopes : List Ctx ← if !past || !(← whnfR Γ).isAppOf ``List.nil then pure []
     else do
       let scopesE := mkAppN (mkConst ``Fml.spineScopes) #[C, Γ, φb]
@@ -650,9 +590,8 @@ def scopedRwCandsMany (φ : Expr) (as : Array RwArrow)
     match a with
     | .table n =>
       if n == `applyOnRigid || n == `applyOnRigidBox then
-        -- under the box `applyOnRigid` applies any update, under the diamond one
-        -- that cannot halt (`FmlRw.applyOnRigid`): `applyOnRigidBox` too
-        -- (proposal 105)
+        -- under the box `applyOnRigid` applies any update, under the diamond one that cannot halt
+        -- (`FmlRw.applyOnRigid`): `applyOnRigidBox` too
         for i in List.range k do
           let s := skels[i + 1]!
           if s.pushable then
@@ -661,14 +600,14 @@ def scopedRwCandsMany (φ : Expr) (as : Array RwArrow)
           if s matches .upd _ then
             rs := rs.push (mkApp2 (mkConst ``FmlRw.applyOnRigidPops) C (toExpr i))
       else if let some ek := ExpandKind.ofLink? n then
-        -- past the program: a whole value's write as its words, Lean only
-        -- (`FmlRw.expandPast`, `Calculus/ExpandLaws.lean`)
+        -- past the program: a whole value's write as its words, Lean only (`FmlRw.expandPast`,
+        -- `Calculus/ExpandLaws.lean`)
         if past then
           for i in List.range k do
             rs := rs.push (mkApp3 (mkConst ``FmlRw.expandPast) C (mkConst ek.constName) (toExpr i))
       else if n == `applyStorageBox then
-        -- past the program: a lone storage write on a first-order line, `storage`
-        -- substituted (`FmlRw.applyStorageBoxP`, `Calculus/RewritePast.lean`)
+        -- past the program: a lone storage write on a first-order line, `storage` substituted
+        -- (`FmlRw.applyStorageBoxP`, `Calculus/RewritePast.lean`)
         if past then
           for i in List.range k do
             rs := rs.push (mkApp2 (mkConst ``FmlRw.applyStorageBoxP) C (toExpr i))
@@ -695,30 +634,30 @@ def scopedRwCandsMany (φ : Expr) (as : Array RwArrow)
         if past then
           for i in List.range k do
             for every in [false, true] do
-              -- the scope ends after the update merged in only where the line
-              -- under it is an update: the kernel never looks into a postcondition
+              -- the scope ends after the update merged in only where the line under it is an
+              -- update: the kernel never looks into a postcondition
               for absorb in [true, false] do
                 if absorb && !(skels[i + 1]! matches .upd _) then continue
                 rs := rs.push (mkApp4 (mkConst ``FmlRw.simplifyPast) C (toExpr i) (toExpr every)
                   (toExpr absorb))
-        -- the scope ends after the update absorbed only where the line under it
-        -- is an update (`Fml.simpAtB`)
+        -- the scope ends after the update absorbed only where the line under it is an update
+        -- (`Fml.simpAtB`)
         for i in List.range k do
           for b in [false, true] do
             if b && !(skels[i + 1]! matches .upd _) then continue
             rs := rs.push (mkApp3 (mkConst ``FmlRw.simplifyUpdate) C (toExpr i) (toExpr b))
       else if n == `sequentialToParallel then
         if past then
-          -- past the program: the longest run of the spine from each position
-          -- that merges (`FmlRw.mergePast`, `Calculus/RewritePast.lean`)
+          -- past the program: the longest run of the spine from each position that merges
+          -- (`FmlRw.mergePast`, `Calculus/RewritePast.lean`)
           for i in List.range k do
             for j in (List.range (k - i)).reverse do
               rs := rs.push (mkApp3 (mkConst ``FmlRw.mergePast) C (toExpr i) (toExpr j))
         for i in List.range k do
           for r in [``MergeNameS.storage, ``MergeNameS.memory, ``MergeNameS.localsMemory] do
             rs := rs.push (mkApp3 (mkConst ``FmlRw.stateMerge) C (mkConst r) (toExpr i))
-        -- the merges under a branch, on the whole line; past the program not
-        -- those on the spine under the premises, which the lifted merges take
+        -- the merges under a branch, on the whole line; past the program not those on the spine
+        -- under the premises, which the lifted merges take
         let onSpine (p : List PathStep) : Bool := past && !pre.isEmpty &&
           p.take pre.length == pre && (p.drop pre.length).all (· matches .upd | .binder)
         let below := if !branches then [] else
@@ -748,9 +687,8 @@ def scopedRwCandsMany (φ : Expr) (as : Array RwArrow)
         if let some s := skelL? then
           if s.hasLit then top := top.push (← mkAppM ``FmlRw.litEq #[pf, toExpr 0, toExpr s])
     | .law c₀ =>
-      -- the law matched against the line's closed terms read at the empty scope;
-      -- a law with a twin in a storage of members (`findOnSave` and
-      -- `findOnSaveIn`, …) is either
+      -- the law matched against the line's closed terms read at the empty scope; a law with a twin
+      -- in a storage of members (`findOnSave` and `findOnSaveIn`, …) is either
       let ts ← match tsMemo with
         | some ts => pure ts
         | none => Tm.closedNilVals φl
@@ -772,18 +710,17 @@ def scopedRwCandsMany (φ : Expr) (as : Array RwArrow)
               rs := rs.push (← mkAppM ``FmlRw.lawEq #[pf, toExpr i, toExpr s])
           if let some s := skelL? then
             if s.hasLit then top := top.push (← mkAppM ``FmlRw.lawEq #[pf, toExpr 0, toExpr s])
-        -- past the program: in an update's right-hand sides under any modality,
-        -- the law at the update's scope (`FmlRw.lawUpdS`)
+        -- past the program: in an update's right-hand sides under any modality, the law at the
+        -- update's scope (`FmlRw.lawUpdS`)
         if past then
           let (es, f) ← lawUpdCands C c false φb scopes keep
           rs := rs ++ es
           -- the side condition, as solkey's taclet states it
           if f.isSome then failed := f
     | .evalLaw c =>
-      -- a law of a memory read, in an update's right-hand sides under any
-      -- modality, where the update holds the write it reads past
-      -- (`FmlRw.lawUpdS`)
-      -- (and its twin in a storage of members, `findOnCopyIn`)
+      -- a law of a memory read, in an update's right-hand sides under any modality, where the
+      -- update holds the write it reads past (`FmlRw.lawUpdS`) (and its twin in a storage of
+      -- members, `findOnCopyIn`)
       for c' in Chain.lawTwins (← getEnv) c do
         let (es, f) ← lawUpdCands C c' true φb scopes keep
         rs := rs ++ es
@@ -845,9 +782,8 @@ def scopedRwCands (φ : Expr) (a : RwArrow) (branches := true)
   let (cs, f) := rs[0]!
   return (sp, cs, f)
 
-/-- The derivation of `φ`: its postconditions in slots, and, under a
-modality `m`, run as the diamond and as the box, whose shared lines (read
-with `m` back) are the lines under `m`. -/
+/-- The derivation of `φ`: its postconditions in slots, and, under a modality `m`, run as the
+diamond and as the box, whose shared lines (read with `m` back) are the lines under `m`. -/
 def runChain (φ : Expr) : MetaM Run := do
   let φ ← instantiateMVars φ
   if φ.hasMVar then throwError "sol_chain: the formula is not known{indentExpr φ}"

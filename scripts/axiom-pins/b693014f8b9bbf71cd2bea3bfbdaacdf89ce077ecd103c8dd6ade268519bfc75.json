@@ -1,0 +1,14 @@
+{
+ "Solidity/Examples/Site/Playground/LowerUnroll.lean:Solidity.Site.Playground.LowerUnrollProof.lowerLoops_unrollLoops": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/LowerUnroll.lean:Solidity.Site.Playground.LowerUnrollProof.lowerStmt_unroll_effectful": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/LowerUnroll.lean:Solidity.Site.Playground.LowerUnrollProof.namesList_unrollLoops": [
+  "Quot.sound",
+  "propext"
+ ]
+}

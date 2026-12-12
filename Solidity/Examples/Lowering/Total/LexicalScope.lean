@@ -103,7 +103,7 @@ private def outerElse : Syn (.stmt .body) :=
 private def innerElse : Syn (.stmt .body) :=
   .ifStmt test (.ifStmt test (.returnStmt .none) (.some (.returnStmt .none))) .none
 
-/-- H3765: distinct branch associations have identical landed Source token yields.
+/-- Distinct branch associations have identical landed Source token yields.
 Both old Source trees typecheck and therefore must stay exact here. The frozen
 decoder itself produces the outer-else tree, whose tokens read as the inner-else one. Thus this
 repair cannot also establish a uniquely associated token roundtrip. More scope
@@ -180,7 +180,7 @@ theorem declaration_boundary_inference : ∃ d : StmtInferred C outer (decl (k :
   obtain ⟨d, hd⟩ : ∃ d, StmtD.inferN 1 C outer (decl (k := .body)) = some d := ⟨_, rfl⟩
   exact ⟨d, hd, Decode.LexicalScope.scoped_infer (n := 0) hd⟩
 
-/-- H3765 enclosure ambiguity is instantiated on the named, initialized declaration. -/
+/-- Enclosure ambiguity is instantiated on the named, initialized declaration. -/
 theorem declaration_brace_ambiguity :
     (decl (k := .body)) ≠ braced ∧
     Decode.LexicalScope.enclose (decl (k := .body)) = Decode.LexicalScope.enclose braced :=

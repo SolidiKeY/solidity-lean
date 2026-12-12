@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/Verifier.lean:Solidity.Finish.verifier_finished": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

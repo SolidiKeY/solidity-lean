@@ -89,6 +89,12 @@ for arg in "$@"; do
   fi
 done
 if [ -n "$mode" ]; then
-  python3 "$root/scripts/heartbeats/collect.d/ratchet.py" "$mode" "$baseline" "$out" "${ratchet_args[@]}" || { [ "$status" -ne 0 ] || status=1; }
+  prefix=$(lean --print-prefix) && [ -x "$prefix/bin/lean" ] || { echo "collect.sh: no lean toolchain" >&2; exit 2; }
+  # The baseline names the environment its counts were measured under (H10202): the
+  # toolchain's binaries, the driver's source, the machine, these options and Lean's variables.
+  python3 "$root/scripts/heartbeats/collect.d/ratchet.py" "$mode" "$baseline" "$out" "${ratchet_args[@]}" \
+    --lean "$prefix/bin/lean" --driver "$root/Tools/Heartbeats/Main.lean" \
+    --option=-DElab.async=false --option=LEAN_NUM_THREADS=1 --option=stack=131072 \
+    || { [ "$status" -ne 0 ] || status=1; }
 fi
 exit "$status"

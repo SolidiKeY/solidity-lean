@@ -53,6 +53,7 @@ test('server commits features in order, advertises requests and lenses, and roll
   assert.deepEqual(events,['a','b','z']);
   assert.match(logs[0], /b\.cjs.*broken/);
   assert.deepEqual(registry.requests,['solidityLean/good']);
+  assert.deepEqual(registry.notifications,[]);assert.deepEqual(registry.capabilities,{});
   assert.equal(registry.codeLens,true);
   assert.equal(peer.requests.get('solidityLean/good')(),42);
   assert.equal(peer.requests.has('solidityLean/bad'),false);
@@ -108,12 +109,15 @@ test('extension activates features once after client identity and dispatches com
   let instance;
   class Servers extends EventEmitter {constructor(){super();instance=this;} async open(){return {capabilities:{codeLensProvider:true}};} async request(){requests++;return [{range:{start:{line:0,character:0},end:{line:0,character:1}},command:{title:'lens',command:'x'}}];} cancel(){} save(){} close(){} async restart(){} async dispose(){} }
   clients.LanguageServers=Servers;
-  editor.create=(ctx,services)=>originalCreate(ctx,{...services,events},dir);
+  let created;editor.create=(ctx,services)=>(created=originalCreate(ctx,{...services,events},dir));
   Module._load=function(name,...args){return name==='vscode'?e.vscode:load.call(this,name,...args);};
   let api;
   try {
     api=require('../src/extension.cjs').activate(context);
     assert.deepEqual(events,[]);
+    // The package.json list minus the core extension's own commands is exactly the former hard-coded feature list.
+    assert.deepEqual([...created.commands].sort(),['solidityLean.runFunction','solidityLean.showCounterexample','solidityLean.showObligation']);
+    const contributed=editor.contributedCommands();assert.ok(contributed.every(name=>e.commands.has(name)),'every contributed command has a handler');
     e.commands.get('solidityLean.runFunction')();assert.match(notices.pop(),/not available in this build/);
     instance.emit('identity',{serverInfo:{version:'ready'}});instance.emit('identity',{serverInfo:{version:'again'}});
     await new Promise(resolve=>setImmediate(resolve));

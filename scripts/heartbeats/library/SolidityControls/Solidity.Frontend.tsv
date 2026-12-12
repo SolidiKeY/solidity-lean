@@ -15,7 +15,5 @@ QualifiedUnits.ReferenceControls	3626
 QualifiedUnits.SignatureMemberControls	11545
 QualifiedUnits.SignatureResolutionControls	44025
 QualifiedUnits.TargetControls	5142
-SolcJson.CallMetadataControls	282915
 SolcJson.CallMetadataPathControls	207120
-SolcJson.IrImportControls	42893
 StatementGrammarH28.ConstructorControls	3159

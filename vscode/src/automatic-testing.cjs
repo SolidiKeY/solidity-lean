@@ -23,7 +23,10 @@ function install({vscode,controller,itemsFor,cancel,current}){
   for(const item of items){const row=rows.find(row=>item.id===itemId(doc,row));if(!row)continue;
    const fingerprint=JSON.stringify([row,errors]),old=value.seen.get(item.id);value.seen.set(item.id,fingerprint);
    if(old===fingerprint||row.status==='ready'||manual.has(id(doc))||value.blocked||value.hidden)continue;
-   const g=group(value),kind=errors.length?'errored':model.resultKind(row),duration=row.elapsedMs??(g.startedAt.has(item.id)?Math.max(0,performance.now()-g.startedAt.get(item.id)):undefined);if(kind==='passed')g.run.passed(item,duration);else if(kind==='skipped')g.run.skipped(item);else g.run[kind](item,new vscode.TestMessage(errors.length?errors.map(error=>error.reason).join('\n'):model.detail(row)),duration);g.pending.delete(item.id);g.startedAt.delete(item.id);
+   const kind=errors.length?'errored':model.resultKind(row);
+   // A companion status already reported this skip in its own run; the report is not a second outcome.
+   if(kind==='skipped'&&statusSkips.has(old))continue;
+   const g=group(value),duration=elapsed(row.elapsedMs)??(g.startedAt.has(item.id)?Math.max(0,performance.now()-g.startedAt.get(item.id)):undefined);if(kind==='passed')g.run.passed(item,duration);else if(kind==='skipped')g.run.skipped(item);else g.run[kind](item,new vscode.TestMessage(errors.length?errors.map(error=>error.reason).join('\n'):model.detail(row)),duration);g.pending.delete(item.id);g.startedAt.delete(item.id);
   }
   if(value.group&&!value.group.pending.size){finish(value.group);value.group=null;}
  }
@@ -47,6 +50,9 @@ function install({vscode,controller,itemsFor,cancel,current}){
   visible(doc,visible){const value=state(doc);value.hidden=!visible;if(!visible)settle(value);},
   dispose(){disposed=true;for(const key of [...documents.keys()])clear(key);manual.clear();}};
 }
+// A reported duration is used only when it is a finite non-negative number; anything else is not a time.
+function elapsed(value){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:undefined;}
+const statusSkips=new Set(['stale','cancelled','skip','skipped','internal'].map(status=>JSON.stringify(['progress',status])));
 function sameRange(a,b){return !!a&&!!b&&['start','end'].every(end=>a[end]?.line===b[end]?.line&&a[end]?.character===b[end]?.character);}
 function itemId(doc,row){return `${doc.uri.toString()}#${encodeURIComponent(row.contract)}:${encodeURIComponent(row.signature||row.function)}`;}
 module.exports={install};

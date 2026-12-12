@@ -1,0 +1,12 @@
+{
+ "Solidity/Examples/Tactics/SpecArithReading.lean:Solidity.Examples.Tactics.SpecArithReading.average_checked_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Tactics/SpecArithReading.lean:Solidity.Examples.Tactics.SpecArithReading.ceilDiv_checked_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
