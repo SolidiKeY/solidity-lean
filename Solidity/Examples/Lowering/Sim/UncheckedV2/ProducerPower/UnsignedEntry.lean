@@ -296,4 +296,41 @@ example (scope : ElabScope) (counter : Nat) (memo : CallMemo) (state : State C [
 
 #print axioms ProducerPower.unsigned_entry_checked_execute_v2
 
+/-- A parsed destination/base collision cannot return an incremented compiler
+counter, even when the caller supplies an arbitrary final runtime state. -/
+example (scope : ElabScope) (counter : Nat) (memo cache : CallMemo)
+    (state : State C [.val .uint, .val .uint, .val .uint])
+    (final : Sigma (Out C state.H)) :
+    let names : ECtx := [("se01", .val .uint 8), ("se1", .val .uint 8), ("b", .val .uint 8)]
+    executeEntry names "se1" "se01" "b" scope counter memo state ≠
+      .ok (.ok (.ok final), (names, counter + 1), cache) := by
+  dsimp only
+  intro completed
+  have facts := ProducerPower.unsigned_entry_completed_v2 C
+    [("se01", .val .uint 8), ("se1", .val .uint 8), ("b", .val .uint 8)]
+    "se1" "se01" "b" 8 8 8 counter [] [] [] rfl rfl rfl
+    .uint .here rfl rfl {scope with unchecked := true} memo rfl state final
+    ([("se01", .val .uint 8), ("se1", .val .uint 8), ("b", .val .uint 8)], counter + 1)
+    cache completed
+  rcases facts with ⟨_, value, _, result, _, _, snapshot, _, _⟩
+  have bad := congrArg Prod.snd snapshot
+  omega
+
+/-- With all three names aliased, a completed unchecked power cannot replace
+an arbitrary prior memo by a different cache, at any raw width. -/
+example (width : Nat) (scope : ElabScope) (counter : Nat) (memo cache : CallMemo)
+    (different : cache ≠ memo) (state : State C [.val .uint])
+    (final : Sigma (Out C state.H)) :
+    executeEntry [("a", .val .uint width)] "a" "a" "a" scope counter memo state ≠
+      .ok (.ok (.ok final), ([("a", .val .uint width)], counter), cache) := by
+  intro completed
+  have facts := ProducerPower.unsigned_entry_completed_v2 C [("a", .val .uint width)]
+    "a" "a" "a" width width width counter [] [] [] rfl rfl rfl
+    .uint .here rfl rfl {scope with unchecked := true} memo rfl state final
+    ([("a", .val .uint width)], counter) cache completed
+  rcases facts with ⟨_, value, _, result, _, _, _, same, _⟩
+  exact different same
+
+#print axioms ProducerPower.unsigned_entry_completed_v2
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry

@@ -853,4 +853,66 @@ theorem unsigned_entry_checked_execute_v2 [FreshNames] (K : Contract) (names : E
       simp only [Except.map, runtime]
       cases value.evalT state <;> rfl
 
+/-- A completed transparent `destination = base ** exponent;` entry in unchecked
+scope exposes its actual fit check, checked value and evaluation. The snapshot and
+memo are unchanged, and the complete returned state is one local write. -/
+theorem unsigned_entry_completed_v2 [FreshNames] (K : Contract) (names : ECtx)
+    (destination base exponent : String) (width destinationWidth exponentWidth counter : Nat)
+    (rows destinationRows exponentRows : List (String × Nat))
+    (rawBase : Semantics.lookupBy base names = some (.val .uint width rows))
+    (rawDestination : Semantics.lookupBy destination names =
+      some (.val .uint destinationWidth destinationRows))
+    (rawExponent : Semantics.lookupBy exponent names =
+      some (.val .uint exponentWidth exponentRows))
+    (p : PrimTy) (out : Idx names.toNCtx.ctx (.val p))
+    (destinationType : names.toNCtx.lookupTy (Var.ofName destination) = some (.val p))
+    (destinationIndex : names.toNCtx.idx (Var.ofName destination) (.val p) = .ok out)
+    (scope : ElabScope) (memo : CallMemo) (unchecked : scope.unchecked = true)
+    (state : State K names.toNCtx.ctx)
+    (final : Sigma (Out K state.H)) (snapshot : ECtx × Nat) (cache : CallMemo)
+    (completed :
+    let execute := fun (P : SProg K) =>
+      (SProg.chain names.toNCtx.names names.toNCtx.ctx P).map
+        (fun ⟨ctx, code⟩ => (code.run state).map
+          (fun output => (⟨ctx, output⟩ : Sigma (Out K state.H))))
+    (elabStmtPWith K (elabRecCore K ())
+      (.assign (.name destination) (.binop .powW (.name base) (.name exponent)))
+      scope (names, counter) memo :
+        Except String ((SProg K × (ECtx × Nat)) × CallMemo)).map
+        (fun ((P, snapshot), cache) => (execute P, snapshot, cache)) = .ok (.ok (.ok final), snapshot, cache)) :
+    fitCheck K names .uint destinationWidth
+      (lowBits width (.binop .powW (.name base) (.name exponent))) = .ok () ∧
+    ∃ value : Val K names.toNCtx.ctx p,
+      check K names.toNCtx p
+        (lowBits width (.binop .powW (.name base) (.name exponent))) = .ok value ∧
+      ∃ result : p.Denote,
+        value.evalT state = .ok result ∧
+        final = (⟨names.toNCtx.ctx,
+          ⟨state.setLocal out result, List.prefix_refl _⟩⟩ : Sigma (Out K state.H)) ∧
+        snapshot = (names, counter) ∧ cache = memo ∧
+        TGFrame .pure state final.2.st := by
+  dsimp only at completed
+  rw [unsigned_entry_checked_execute_v2 K names destination base exponent width
+    destinationWidth exponentWidth counter rows destinationRows exponentRows
+    rawBase rawDestination rawExponent p out destinationType destinationIndex
+    scope memo unchecked state] at completed
+  cases hf : fitCheck K names .uint destinationWidth
+    (lowBits width (.binop .powW (.name base) (.name exponent))) with
+  | error err => simp only [hf, bind, Except.bind] at completed; cases completed
+  | ok success =>
+    cases success
+    simp only [hf, bind, Except.bind] at completed
+    cases hc : check K names.toNCtx p
+      (lowBits width (.binop .powW (.name base) (.name exponent))) with
+    | error err => simp only [hc, bind, Except.bind] at completed; cases completed
+    | ok value =>
+      simp only [hc, bind, Except.bind, pure, Except.pure] at completed
+      cases hv : value.evalT state with
+      | error err => simp only [hv, Except.map] at completed; cases completed
+      | ok result =>
+        simp only [hv, Except.map, Except.ok.injEq, Prod.mk.injEq] at completed
+        rcases completed with ⟨hfinal, hsnapshot, hcache⟩
+        subst final snapshot cache
+        exact ⟨rfl, value, rfl, result, hv, rfl, rfl, rfl, TGFrame.setLocal state out result⟩
+
 end Solidity.Correctness.Lowering.Sim.UncheckedV2.ProducerPower
