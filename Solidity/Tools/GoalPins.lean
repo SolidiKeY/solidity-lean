@@ -1249,7 +1249,7 @@ private theorem forest_success
       simp only [EncodingV2.forestBytes, Option.bind_eq_bind, Option.pure_def, Option.bind_eq_some_iff, Option.some.injEq] at hb
       rcases hb with ⟨head, hh, tail, hr, he⟩
       exact ⟨tree, rest, head, tail, rfl, rfl, hh, hr, he.symm⟩
-private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
+private def Fed (env : Environment) (fuel : Nat) (task : Task)
     (push : α → Nat → α) (initial : α) :=
   { result : Except Error α // ∀ tree bs, derive env fuel task = .ok tree →
       EncodingV2.treeBytes tree = some bs → result = .ok (bs.foldl push initial) }
@@ -1299,7 +1299,9 @@ private abbrev Fed (env : Environment) (fuel : Nat) (task : Task)
           have qr := rest.property tailTrees tail hr htail
           have hlen : n = head.length := Option.some.inj (Except.ok.inj (ha.symm.trans qn))
           have hafter : after = head.foldl push before := Except.ok.inj (hf.symm.trans qf)
-          simpa only [he, hafter, before, hlen, List.foldl_append, List.foldl_cons, List.foldl_nil] using qr⟩
+          have hfold : bs.foldl push s = tail.foldl push after := by
+            simp only [he, hafter, before, hlen, List.foldl_append, List.foldl_cons, List.foldl_nil]
+          exact qr.trans (congrArg Except.ok hfold.symm)⟩
 termination_by structural tasks
 @[specialize] private def feed (env : Environment) (push : α → Nat → α) :
     (fuel : Nat) → (task : Task) → (initial : α) → StateM (State env) (Fed env fuel task push initial)
