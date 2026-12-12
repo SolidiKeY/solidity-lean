@@ -1249,6 +1249,13 @@ example (G : Glob (negCtx .bool).env) (F : Fr) (state : Source.St (negCtx .bool)
       (.error (.revert (panicData .divZero)), (.cons (.bool true) .nil, state)) := by
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
+/-- Mode choices outside the two actual tuple components cannot change their assembled annotation. -/
+example (Γ : Source.Ctx) (ambient : Bool) (modes unused : Nat → Mode) :
+    annotateSlots (twoSlots Γ) ambient (fun i => if i < 2 then modes i else unused i) =
+      annotateSlots (twoSlots Γ) ambient modes := by
+  apply annotateSlots_modes_congr
+  intro i hi
+  exact if_pos hi
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
