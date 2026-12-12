@@ -1262,6 +1262,13 @@ example (Γ : Source.Ctx) (ambient : Bool) (left right : Nat → Mode) (path : L
     left 1 path = right 1 path := by
   have agree := (annotateSlots_eq_iff (twoSlots Γ) ambient left right).mp same
   exact congrFun (agree 1 (by decide)) path
+/-- The enclosing tuple annotation still determines every flag of its second component. -/
+example (Γ : Source.Ctx) (checked ambient : Bool) (left right : Nat → Mode) (path : List Nat)
+    (same : Expr.tuple checked (annotateSlots (twoSlots Γ) ambient left) =
+      Expr.tuple checked (annotateSlots (twoSlots Γ) ambient right)) :
+    left 1 path = right 1 path := by
+  have agree := (annotateSlots_tuple_eq_iff (twoSlots Γ) checked ambient left right).mp same
+  exact congrFun (agree 1 (by decide)) path
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

@@ -1351,4 +1351,17 @@ theorem annotateSlots_eq_iff {Γ s τs} (slots : Source.TypedSlots Γ s τs)
   · intro same
     exact annotateSlots_modes_of_eq slots ambient left right (congrArg AnnotatedExpr.Args.mode same)
   · exact annotateSlots_modes_congr slots ambient left right
+/-- The tuple wrapper preserves the exact component-mode equality criterion. -/
+theorem annotateSlots_tuple_eq_iff {Γ s τs} (slots : Source.TypedSlots Γ s τs)
+    (checked ambient : Bool) (left right : Nat → AnnotatedExpr.Mode) :
+    AnnotatedExpr.Expr.tuple checked (annotateSlots slots ambient left) =
+        AnnotatedExpr.Expr.tuple checked (annotateSlots slots ambient right) ↔
+      ∀ i, i < τs.length → left i = right i := by
+  constructor
+  · intro same
+    exact annotateSlots_modes_of_eq slots ambient left right
+      (congrArg (fun expr => AnnotatedExpr.Mode.child expr.mode 0) same)
+  · intro agree
+    exact congrArg (AnnotatedExpr.Expr.tuple checked)
+      (annotateSlots_modes_congr slots ambient left right agree)
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
