@@ -1311,4 +1311,18 @@ theorem annotateSlots_tuple_eval_inherit {Γ s τs} (slots : Source.TypedSlots �
       (do pure (Source.RVal.tuple (← (annotateSlots slots F.checked (fun _ _ => F.checked)).eval G F n plan known false))) = _
     rw [annotateSlots_eval_inherit]
     rfl
+/-- Assembly depends on complete modes only at indices of actual components. -/
+theorem annotateSlots_modes_congr {Γ s τs} (slots : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (left right : Nat → AnnotatedExpr.Mode)
+    (agree : ∀ i, i < τs.length → left i = right i) :
+    annotateSlots slots ambient left = annotateSlots slots ambient right := by
+  cases slots with
+  | nil => rfl
+  | cons first rest =>
+    change AnnotatedExpr.Args.cons _ (annotateSlots rest ambient (fun i => left (i + 1))) =
+      AnnotatedExpr.Args.cons _ (annotateSlots rest ambient (fun i => right (i + 1)))
+    rw [agree 0 (by simp)]
+    congr 1
+    exact annotateSlots_modes_congr rest ambient _ _ (fun i hi => agree (i + 1) (by simpa using Nat.succ_lt_succ hi))
+termination_by structural slots
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
