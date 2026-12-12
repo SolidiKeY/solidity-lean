@@ -1,4 +1,5 @@
 import Solidity.Goals.TacletShapesAgree
+import Solidity.Goals.Verifier
 
 /-! Pin for the plan goal `tacletShapesAgree`: stated, open until every claimed
 taclet agrees with its rule up to a declared deviation. -/
@@ -15,5 +16,22 @@ info: open Solidity.Goals.tacletShapesAgree ← Solidity.TacletShapes.taclet_sha
 example : KeyTaclet.all.all (fun t =>
     RuleShapes.claims t == TacletShapes.rows.any fun r => r.2.taclets.contains t) = true := by
   decide +kernel
+
+/-- **First checkpoint**: the storage and memory taclets of the verifier finish
+line (`storageMemoryTaclets`) agree with every rule that claims them, up to the
+declared deviations (`TacletShapes.storageMemoryDeviations`), by kernel
+evaluation. -/
+theorem storageMemoryTaclets_shapes_agree :
+    ∀ row ∈ TacletShapes.rows, ∀ t ∈ row.2.taclets, t ∈ storageMemoryTaclets →
+      TacletShapes.agreesAt row.1 t = true := by
+  have h : TacletShapes.rows.all (fun row => row.2.taclets.all fun t =>
+      !storageMemoryTaclets.contains t || TacletShapes.agreesAt row.1 t) = true := by
+    decide +kernel
+  intro row hrow t ht hs
+  have := List.all_eq_true.1 (List.all_eq_true.1 h row hrow) t ht
+  simpa [List.elem_eq_mem, hs] using this
+
+/-- info: 'Solidity.Goals.storageMemoryTaclets_shapes_agree' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms storageMemoryTaclets_shapes_agree
 
 end Solidity.Goals

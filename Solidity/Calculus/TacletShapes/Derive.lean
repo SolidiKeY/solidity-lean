@@ -21,6 +21,9 @@ What the reading fixes, each a convention of the notation and not of one rule:
 * the `\find`'s bracket gives `Shape.modality`, and every program modality is
   `⟨[ P ]⟩`;
 * a goal `h ⟹ p` is `\add(h ==>)` with `\replacewith(p)`;
+* a statement schema variable and a block carry their own end, so the `;`
+  after one is dropped; the call parts print as `fc`, `fbs`, `ic`
+  (`callVars`); a memory local is `Path[memory,simple]`;
 * the postcondition is the schema variable `post`; a local a `\replacewith`
   declares is a fresh variable (`["\\new", x]`), its declared type the
   anonymous type variable `T`;
@@ -190,7 +193,8 @@ def sortOf (ty : Expr) (simple? : Option Bool) (afterDot : Bool) : MetaM String 
   | some ``Idx =>
     let t := args[1]!.consumeMData
     if t.isAppOf ``LTy.alias then return "\\program Variable[storage]"
-    else if t.isAppOf ``LTy.mem then return "\\program Variable[memory]"
+    -- a memory local is a simple memory path (`nmp`, not a local, is a complex one)
+    else if t.isAppOf ``LTy.mem then return "\\program Path[memory,simple]"
     else return "\\program Variable"
   | some ``Simple => return "\\program SimpleExpression[primitive]"
   | some ``Val =>
@@ -206,6 +210,26 @@ def sortOf (ty : Expr) (simple? : Option Bool) (afterDot : Bool) : MetaM String 
     return if afterDot then "\\program Field" else "\\program Path[storage,simple,global]"
   | some c => return s!"lean:{c.eraseMacroScopes}"
   | none => return "lean:?"
+
+/-- The names the printer writes for a call's parts (`fc` for `f(args)`, KeY's
+`FunctionBody` `fbs`, `InternalCall` `ic`), and their solkey sorts. -/
+def callVars : List (String × String) :=
+  [("fc", "\\program InternalCallExpression"), ("fbs", "\\program FunctionBody"),
+    ("ic", "\\program InternalCall")]
+
+/-- The sorts of a schema variable that stands for a whole statement. -/
+def statementSorts : List String :=
+  ["\\program Statement", "\\program FunctionBody", "\\program InternalCall"]
+
+/-- A statement schema variable or a block carries its own end in solkey's text
+(`if (se) thenStm else elseStm`, `{ body while (cond) body }`): the `;` the
+printer writes after one is dropped. -/
+def dropStatementSemis (stmts : List String) : List String → List String
+  | a :: ";" :: rest =>
+    if stmts.contains a || a == "}" then dropStatementSemis stmts (a :: rest)
+    else a :: dropStatementSemis stmts (";" :: rest)
+  | a :: rest => a :: dropStatementSemis stmts rest
+  | [] => []
 
 /-! ## A rule's shape -/
 
@@ -274,8 +298,14 @@ def ruleShape (n : Lean.Name) : MetaM Shape := do
       if ← isProp d.type then continue
       let afterDot := (tokens.zip (tokens.drop 1)).any fun (a, b) => a == "." && b == name
       vars := vars ++ [(name, ← sortOf d.type (simple.lookup x.fvarId!) afterDot)]
+    -- the call schema variables the printer writes for a call's parts
+    for (x, sort) in callVars do
+      if tokens.contains x && !vars.any (·.1 == x) then vars := vars ++ [(x, sort)]
     let fresh := fresh.eraseDups.filter fun (x, _) => !vars.any (·.1 == x)
-    return { modality, find, goals
+    let stmts := (vars.filter fun (_, k) => statementSorts.contains k).map (·.1)
+    let trim := dropStatementSemis stmts
+    return { modality, find := trim find
+             goals := goals.map fun g => { g with replacewith := trim g.replacewith, add := trim g.add }
              varconds := fresh.map fun (x, _) => ["\\new", x]
              schemaVars := vars ++ fresh }
 
