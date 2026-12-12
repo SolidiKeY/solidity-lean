@@ -749,6 +749,29 @@ example {Γ} (q : Q) (mode : Mode) (G : Glob E) (F : Fr)
 /-- Zero fuel still times out before evaluating the folded constant. -/
 example {Γ} (q : Q) (mode : Mode) (G : Glob E) (F : Fr) :
     (Expr.mk (Γ := Γ) (.const q.neg) mode).eval G F 0 = halt .timeout := rfl
+private def bitNotConstantEntry (a : Syn .expr) : CallSpelling :=
+  ⟨"#bitNotConstant", fun _ => some (.unaryPrefix .bitNot a)⟩
+/-- Integer constant complement folds before child inference and retains the chosen annotation. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [bitNotConstantEntry (Decode.num 6)] Γ "#bitNotConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational (Q.ofInt (-7)), ⟨.const (Q.ofInt (-7)), mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧ Typed.inferN 0 Γ (Decode.num 6) = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_bitNot_const (n := 0) (entry := bitNotConstantEntry (Decode.num 6))
+    rfl rfl rfl rfl (fun _ => true) mode
+/-- The rational result has no runtime operand and preserves the entire state under both pipelines. -/
+example {Γ} (mode : Mode) (G : Glob E) (F : Fr)
+    (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    (Expr.mk (E := E) (Γ := Γ) (.const (Q.ofInt (-7))) mode).at [0] = none ∧
+      ((Expr.mk (.const (Q.ofInt (-7))) mode).eval G F 1).run (locals, state) =
+        (.ok (.const (Q.ofInt (-7))), (locals, state)) := ⟨rfl, rfl⟩
+/-- A nonintegral constant is not admitted by either constant folding or the procedural bits guard. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    let half := Syn.mulDivMod .div (Decode.num 1) (Decode.num 2)
+    half.const.isSome = true ∧ (half.const.bind Q.int?) = none ∧
+      Registered.infer T [bitNotConstantEntry half] Γ "#bitNotConstant" [] 3
+        (fun _ => true) = none := ⟨rfl, rfl, rfl⟩
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
