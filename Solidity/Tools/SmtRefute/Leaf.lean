@@ -11,7 +11,7 @@ closer's own reduction (`prepareLeaf`, `Fml.toLS`, `LFml.nfE`, `LFml.elimF`)
 and is printed as SMT-LIB (`query`). Operators without an exact encoding
 become uninterpreted functions with an uninterpreted definedness predicate.
 
-A `sat` answer is only a hint: the refuter's replay step (part 2) reads the
+A `sat` answer is only a hint: `Tools/SmtRefute/Replay.lean` reads the
 model back and replays it on the interpreter (`Fml.eval3Peel`), and only a
 failing replay is reported as a refutation. An `unsat` answer is never used.
 Adapted from the leaf translator of branch exp/velvet-smt (commit d1b46f73).

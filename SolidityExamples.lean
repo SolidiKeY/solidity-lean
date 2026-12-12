@@ -1078,6 +1078,7 @@ import Solidity.Examples.Tactics.PaymentRules
 import Solidity.Examples.Tactics.PaymentSource
 import Solidity.Examples.Tactics.PaymentWitness
 import Solidity.Examples.Tactics.PolySize
+import Solidity.Examples.Tactics.PositionedTrace
 import Solidity.Examples.Tactics.PrimitiveReturnProjection
 import Solidity.Examples.Tactics.Print
 import Solidity.Examples.Tactics.ProgramTrace
@@ -1110,6 +1111,7 @@ import Solidity.Examples.Tactics.SliceCopies
 import Solidity.Examples.Tactics.SliceCopiesImport
 import Solidity.Examples.Tactics.SliceReferenceCopies
 import Solidity.Examples.Tactics.SmtRefute.Leaf
+import Solidity.Examples.Tactics.SmtRefute.Replay
 import Solidity.Examples.Tactics.SolSpec
 import Solidity.Examples.Tactics.SolcOpen
 import Solidity.Examples.Tactics.SourceAdmissionImport
@@ -1118,6 +1120,7 @@ import Solidity.Examples.Tactics.SourceLiteralsImport
 import Solidity.Examples.Tactics.SourceUnitsImport
 import Solidity.Examples.Tactics.SourceUnitsMetadata
 import Solidity.Examples.Tactics.Spec
+import Solidity.Examples.Tactics.SpecArithReading
 import Solidity.Examples.Tactics.Specs
 import Solidity.Examples.Tactics.StaticStorageCompatibility
 import Solidity.Examples.Tactics.Step

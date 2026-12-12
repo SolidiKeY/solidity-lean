@@ -4722,6 +4722,7 @@ import Solidity.Tools.LazyStorage
 import Solidity.Tools.LeafArithmetic
 import Solidity.Tools.LibraryTryReplay
 import Solidity.Tools.PaymentReplay
+import Solidity.Tools.PositionedTrace
 import Solidity.Tools.Preconditions
 import Solidity.Tools.ProgramTrace
 import Solidity.Tools.ProofTree
@@ -4729,6 +4730,8 @@ import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.Run
 import Solidity.Tools.Show
 import Solidity.Tools.SmtRefute.Leaf
+import Solidity.Tools.SmtRefute.Replay
+import Solidity.Tools.SmtRefute.Run
 import Solidity.Tools.SolCases
 import Solidity.Tools.SourceCounterexample
 import Solidity.Tools.Taclet

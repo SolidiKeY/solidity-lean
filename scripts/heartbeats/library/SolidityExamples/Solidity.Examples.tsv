@@ -160,7 +160,7 @@ Goals.Hash	11398
 Goals.Headline	7914
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	46600
+Goals.OffCriticalPath	46651
 Goals.OpcodeEval	486
 Goals.Panic	9316
 Goals.Pins	260265
@@ -349,6 +349,7 @@ Tactics.PaymentRules	87861
 Tactics.PaymentSource	25299
 Tactics.PaymentWitness	15146
 Tactics.PolySize	210527
+Tactics.PositionedTrace	74634
 Tactics.PrimitiveReturnProjection	6960
 Tactics.Print	92409
 Tactics.ProgramTrace	112443
@@ -380,6 +381,7 @@ Tactics.SliceCopies	112408
 Tactics.SliceCopiesImport	116365
 Tactics.SliceReferenceCopies	237933
 Tactics.SmtRefute.Leaf	19585
+Tactics.SmtRefute.Replay	60460
 Tactics.SolSpec	147757
 Tactics.SolcOpen	91151
 Tactics.SourceAdmissionImport	50538
@@ -388,6 +390,7 @@ Tactics.SourceLiteralsImport	24899
 Tactics.SourceUnitsImport	48600
 Tactics.SourceUnitsMetadata	7089
 Tactics.Spec	5441
+Tactics.SpecArithReading	30680
 Tactics.Specs	162930
 Tactics.StaticStorageCompatibility	3346
 Tactics.Step	197093
