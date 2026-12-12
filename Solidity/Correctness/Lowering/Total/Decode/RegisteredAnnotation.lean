@@ -1065,6 +1065,19 @@ theorem Registered.infer_neg_const {T R Γ f args entry a q n}
   apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
   change a.const.map Source.Q.neg = some q.neg
   rw [constant]; rfl
+/-- Constant complement requires the actual integer extraction, not just rational constancy. -/
+theorem Registered.infer_bitNot_const {T R Γ f args entry a q k n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.unaryPrefix .bitNot a))
+    (constant : a.const = some q) (integer : q.int? = some k)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    let result := Source.Q.ofInt (Source.Int.bitNot k)
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun q => q.int?.bind fun k => some (Source.Q.ofInt (Source.Int.bitNot k))) = _
+  rw [constant]; simp only [Option.bind_some, integer]
 /-- Power keeps the converted base, unconverted amount, and all actual inference guards. -/
 theorem Registered.infer_exp {T R Γ f args c s a b τa τb n} {da : Typed Γ a τa} {db : Typed Γ b τb}
     (hl : R.lookup f = some c) (hs : c.spell args = some s) (hk : s.binOp? = some (.exp, a, b)) (hconst : s.const = none)
