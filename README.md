@@ -25,5 +25,11 @@ The core has no external dependencies. `Bridge/` is optional and has its own
 pinned dependencies. [AGENTS.md](AGENTS.md) holds working constraints;
 [docs/README.md](docs/README.md) locates retained guidance.
 
-The calculus follows [SolKey](https://github.com/SolidiKeY/solkey);
-[lean-key-rule-map.md](docs/lean-key-rule-map.md) records the rule correspondence.
+The calculus is a [SolKey](https://github.com/SolidiKeY/solkey)-inspired calculus,
+proved sound, with documented deviations; SolKey and its taclets are not proved
+sound here. The soundness theorem is about the Lean rules. `taclets_partitioned` and
+`storageMemoryTacletsClaimed` check a hand-written table of taclet names; no
+check compares a taclet's `find`/`replacewith` text with the Lean rule.
+The names are pinned to solkey `473da8944c` (2026-10-16); upstream has moved
+(377 → 535 taclets in `solidityProgramRules.key` at `41aa6f4ec0`).
+[lean-key-rule-map.md](docs/lean-key-rule-map.md) records the name correspondence.
