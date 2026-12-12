@@ -189,4 +189,111 @@ example (width exponentWidth : Nat) (rd ra rb : List (String × Nat))
 
 #print axioms ProducerPower.unsigned_entry_signed_destination_error_v2
 
+
+/-- Checking narrowed `base ** exponent` retains the actual synthesis failure. -/
+private theorem checked_power_failure (names : NCtx) (base exponent : String)
+    (width : Nat) (reason : String)
+    (failed : synth C names (.binop .powW (.name base) (.name exponent)) = .error reason) :
+    check C names .uint (lowBits width (.binop .powW (.name base) (.name exponent))) =
+      .error reason := by
+  have reject (op : BinOp) (a b : RawExpr)
+      (hc : (RawExpr.binop op a b).constRat? = none) (hl : a.isLit = false)
+      (hs : synth C names (.binop op a b) = .error reason) :
+      check C names .uint (.binop op a b) = .error reason := by
+    rw [check]
+    simp only [hc, hl, Bool.false_and, Bool.false_eq_true, ↓reduceIte, checkVia, hs]
+    rfl
+  by_cases wide : 256 ≤ width
+  · simp only [lowBits, wide, ↓reduceIte]
+    exact reject .powW _ _ rfl rfl failed
+  · simp only [lowBits, wide, ↓reduceIte]
+    apply reject .mod _ _ rfl rfl
+    rw [synth]
+    simp [RawExpr.constRat?, RawExpr.isLit, failed, bind, Except.bind, pure, Except.pure]
+    all_goals first | rfl | (intro h; cases h)
+
+/-- Raw unsigned base metadata does not make a signed parsed base admissible.
+After a fitting width check, the actual checker refuses the wrapping operator. -/
+example (width : Nat) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
+    executeEntry [("se01", .val .int 256), ("se1", .val .uint width),
+      ("z", .val .uint width), ("b", .val .uint 8)] "z" "se1" "b" scope counter memo state =
+      .error "operator **% does not take int" := by
+  dsimp only [executeEntry]
+  rw [ProducerPower.unsigned_entry_checked_execute_v2 C
+    [("se01", .val .int 256), ("se1", .val .uint width),
+      ("z", .val .uint width), ("b", .val .uint 8)]
+    "z" "se1" "b" width width 8 counter [] [] [] rfl rfl rfl
+    .uint (.there (.there .here)) rfl rfl {scope with unchecked := true} memo rfl state]
+  rw [ProducerPower.unsigned_power_fit C _ "se1" "b" width width [] rfl]
+  have sa := UncheckedQuotRemProducerV2.name_synth C
+    (ECtx.toNCtx [("se01", .val .int 256), ("se1", .val .uint width),
+      ("z", .val .uint width), ("b", .val .uint 8)])
+    "se1" .int .here rfl rfl
+  have failed : synth C
+      (ECtx.toNCtx [("se01", .val .int 256), ("se1", .val .uint width),
+        ("z", .val .uint width), ("b", .val .uint 8)])
+      (.binop .powW (.name "se1") (.name "b")) =
+      .error "operator **% does not take int" := by
+    rw [synth]
+    simp [RawExpr.constRat?, RawExpr.isLit, sa, bind, Except.bind,
+      pure, Except.pure, TExpr.toVal?, BinOp.accepts]
+    all_goals first | rfl | (intro h; cases h)
+  rw [checked_power_failure _ "se1" "b" width _ failed]
+  split <;> (try simp only [Nat.lt_irrefl, ↓reduceIte]) <;> rfl
+
+/-- A signed parsed exponent is refused by the actual operand checker after
+width checking, independently of the raw unsigned exponent declaration. -/
+example (width : Nat) (scope : ElabScope) (counter : Nat) (memo : CallMemo)
+    (state : State C [.val .int, .val .uint, .val .uint, .val .uint]) :
+    executeEntry [("sp01", .val .int 256), ("sp1", .val .uint 8),
+      ("z", .val .uint width), ("a", .val .uint width)] "z" "a" "sp1" scope counter memo state =
+      .error "a int where a uint is expected" := by
+  dsimp only [executeEntry]
+  rw [ProducerPower.unsigned_entry_checked_execute_v2 C
+    [("sp01", .val .int 256), ("sp1", .val .uint 8),
+      ("z", .val .uint width), ("a", .val .uint width)]
+    "z" "a" "sp1" width width 8 counter [] [] [] rfl rfl rfl
+    .uint (.there (.there .here)) rfl rfl {scope with unchecked := true} memo rfl state]
+  rw [ProducerPower.unsigned_power_fit C _ "a" "sp1" width width [] rfl]
+  let names : ECtx := [("sp01", .val .int 256), ("sp1", .val .uint 8),
+    ("z", .val .uint width), ("a", .val .uint width)]
+  have sa := UncheckedQuotRemProducerV2.name_synth C names.toNCtx "a" .uint
+    (.there (.there (.there .here))) rfl rfl
+  have ca := UncheckedQuotRemProducerV2.name_check C names.toNCtx "a" .uint
+    (.there (.there (.there .here))) rfl rfl
+  have cb := UncheckedQuotRemProducerV2.name_check_other C names.toNCtx "sp1" .uint .int
+    .here rfl rfl (by decide)
+  have failed : synth C names.toNCtx (.binop .powW (.name "a") (.name "sp1")) =
+      .error "a int where a uint is expected" := by
+    rw [synth]
+    simp [RawExpr.constRat?, RawExpr.isLit, sa, ca, cb, bind, Except.bind,
+      pure, Except.pure, TExpr.toVal?, BinOp.accepts, BinOp.ret]
+    all_goals first | rfl | (intro h; cases h)
+  rw [checked_power_failure names.toNCtx "a" "sp1" width _ failed]
+  split <;> (try simp only [Nat.lt_irrefl, ↓reduceIte]) <;> rfl
+
+/-- A parsed exponent alias reads the earlier slot's three, leaving the
+separate raw binding's five unchanged. The entire output state is retained. -/
+example (scope : ElabScope) (counter : Nat) (memo : CallMemo) (state : State C []) :
+    let names : ECtx := [("sp01", .val .uint 8), ("sp1", .val .uint 8),
+      ("z", .val .uint 8), ("a", .val .uint 8)]
+    executeEntry names "z" "a" "sp1" scope counter memo
+      ((((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint) ⟨0, by decide⟩).push (t := .val .uint) ⟨5, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩) =
+      .ok (.ok (.ok (⟨names.toNCtx.ctx,
+        ⟨(((state.push (t := .val .uint) ⟨2, by decide⟩).push (t := .val .uint) ⟨8, by decide⟩).push (t := .val .uint) ⟨5, by decide⟩).push (t := .val .uint) ⟨3, by decide⟩,
+          List.prefix_refl _⟩⟩ : Sigma (Out C state.H))), (names, counter), memo) := by
+  dsimp only [executeEntry]
+  rw [ProducerPower.unsigned_entry_checked_execute_v2 C
+    [("sp01", .val .uint 8), ("sp1", .val .uint 8), ("z", .val .uint 8), ("a", .val .uint 8)]
+    "z" "a" "sp1" 8 8 8 counter [] [] [] rfl rfl rfl
+    .uint (.there (.there .here)) rfl rfl {scope with unchecked := true} memo rfl _]
+  simp only [lowBits]
+  rw [ProducerPower.unsigned_power_check C
+    (ECtx.toNCtx [("sp01", .val .uint 8), ("sp1", .val .uint 8), ("z", .val .uint 8), ("a", .val .uint 8)])
+    8 (by decide) "a" "sp1" (.there (.there (.there .here))) .here rfl rfl rfl rfl]
+  rfl
+
+#print axioms ProducerPower.unsigned_entry_checked_execute_v2
+
 end Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry
