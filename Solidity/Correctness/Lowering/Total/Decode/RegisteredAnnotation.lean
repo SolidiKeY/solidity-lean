@@ -610,6 +610,22 @@ theorem Registered.spelling {T R Γ f args τ} (a : Registered T R Γ f args τ)
 /-- Exact index bridge; mode placement is supplied separately, never a replacement derivation. -/
 def Registered.annotate {T R Γ f args τ} (r : Registered T R Γ f args τ) (m : AnnotatedExpr.Mode) : AnnotatedExpr.Expr Γ.env Γ.tys τ := ⟨r.typed.toR, m⟩
 theorem Registered.erase_annotate {T R Γ f args τ} (r : Registered T R Γ f args τ) (m : AnnotatedExpr.Mode) : (r.annotate m).erase = r.typed.toR := rfl
+/-- A successful registered tuple record recovers children and assembles its own chosen carrier. -/
+theorem Registered.tuple_assembled {T R Γ f raw type a b bs n}
+    (r : Registered T R Γ f raw type)
+    (shape : r.source = .tuple (.some a) (.cons b bs))
+    (success : Typed.inferN (n + 1) Γ r.source = some ⟨type, r.typed⟩)
+    (ambient checked : Bool) (modes : Nat → AnnotatedExpr.Mode) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ a τ)
+      (tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)),
+      Typed.inferN n Γ a = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩ ∧
+        let built := AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+        (⟨type, r.annotate built.mode⟩ : Σ type, AnnotatedExpr.Expr Γ.env Γ.tys type) = ⟨_, built⟩ := by
+  rcases r with ⟨entry, selected, source, spelled, typed, provenance⟩
+  dsimp only at shape success ⊢
+  cases shape
+  exact tuple_infer_assembled success ambient checked modes
 /-- Execute the actual selected spelling and inference, retaining the chosen derivation's equation. -/
 def Registered.infer (T : Tables) (R : Registry) (Γ : Source.Ctx) (f : String) (args : List RawExpr) (n : Nat) (mode : List Nat → Bool) : Option (Σ τ, { r : Registered T R Γ f args τ // Typed.inferN n Γ r.source = some ⟨τ, r.typed⟩ }) :=
   match hl : R.lookup f with

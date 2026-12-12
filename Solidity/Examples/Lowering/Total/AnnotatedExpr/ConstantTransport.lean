@@ -1193,6 +1193,17 @@ example (Γ : Source.Ctx) (ambient checked : Bool) (modes : Nat → Mode) :
         (⟨(tupleSelected Γ).1, ⟨(tupleSelected Γ).2.toR, built.mode⟩⟩ : Σ type, Expr Γ.env Γ.tys type) =
           ⟨_, built⟩ :=
   tuple_infer_assembled (n := 2) (result := tupleSelected Γ) rfl ambient checked modes
+/-- The actual registered inference record supplies the receipt for recovering its tuple carrier. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (ambient checked : Bool) (modes : Nat → Mode) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ (.lit (.bool true)) τ)
+      (tail : Source.TypedSlots Γ tupleTailSource (σ :: σs)),
+      Typed.inferN 2 Γ (.lit (.bool true)) = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN 2 Γ tupleTailSource = some ⟨σ :: σs, tail⟩ ∧
+        let built := Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+        (⟨(tupleOriginChosen T Γ).1, (tupleOriginChosen T Γ).2.val.annotate built.mode⟩ :
+          Σ type, Expr Γ.env Γ.tys type) = ⟨_, built⟩ :=
+  Registered.tuple_assembled (n := 2) (tupleOriginChosen T Γ).2.val rfl
+    (tupleOriginChosen T Γ).2.property.1 ambient checked modes
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
