@@ -188,7 +188,7 @@ Lowering.Sim.AssociationV2.Recursive	5908
 Lowering.Sim.AssociationV2.Recursive.CallerCoverage	12067
 Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAggregate	1519
 Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry	66437
-Lowering.Total.AnnotatedExpr.ConstantTransport	229720
+Lowering.Total.AnnotatedExpr.ConstantTransport	262944
 Lowering.Total.FullDomain.RecordedThunk	6719
 MemoryFloor	5894
 MemoryInstantiation	18785
@@ -211,6 +211,7 @@ ReadRealization	3268
 ReadTrace	42794
 RecursiveCopy	16880
 RecursiveStorage	15459
+RedTeam.Panic.CoverageReview	315
 RedTeam.Source.InlineArrayMobile	788
 Roadmap.V16.AbiEntryConsumer	945
 Roadmap.V16.CalculusConsumer	2220

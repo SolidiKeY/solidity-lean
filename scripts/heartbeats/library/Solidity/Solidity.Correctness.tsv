@@ -34,8 +34,8 @@ Lowering.Total.Decode.AnnotatedExpr.ExternalCall	4542
 Lowering.Total.Decode.AnnotatedExpr.IndexedAccess	32092
 Lowering.Total.Decode.AnnotatedExpr.Projections	7643
 Lowering.Total.Decode.FullDomain.RecordedThunk	11441
-Lowering.Total.Decode.RegisteredAnnotation	100394
-Lowering.Total.Decode.RegisteredAnnotation.Provenance	63027
+Lowering.Total.Decode.RegisteredAnnotation	98802
+Lowering.Total.Decode.RegisteredAnnotation.Provenance	73182
 Lowering.Total.Decode.SuccessfulExpr.Normalize	654669
 Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Access	48925
 Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic	26961

@@ -449,6 +449,22 @@ theorem Placement.lift_paths {e E Δ τ σ ρ} {raw : Tree e}
     (inner : Placement raw parent child) :
     (Placement.lift outer inner).path = outer.path ++ inner.path ∧
       (Placement.lift outer inner).rawPath = inner.rawPath := ⟨rfl, rfl⟩
+/-- Lift an established component placement through a real tuple argument occurrence.
+The argument path includes every list helper and generated conversion actually traversed. -/
+def Placement.liftTuple {e E Δ τs σ ρ} {raw : Tree e}
+    {parent : AnnotatedExpr.Expr E Δ σ} {child : AnnotatedExpr.Expr E Δ ρ}
+    (args : AnnotatedExpr.Args E Δ τs) (checked : Bool) (path : List Nat)
+    (found : args.at path = some ⟨σ, parent⟩) (inner : Placement raw parent child) :
+    Placement raw (AnnotatedExpr.Expr.tuple checked args) child :=
+  inner.lift ⟨0 :: path, by exact found⟩
+/-- Tuple lifting extends only the resolved path and preserves the exact original raw subtree. -/
+theorem Placement.liftTuple_paths {e E Δ τs σ ρ} {raw : Tree e}
+    {parent : AnnotatedExpr.Expr E Δ σ} {child : AnnotatedExpr.Expr E Δ ρ}
+    (args : AnnotatedExpr.Args E Δ τs) (checked : Bool) (path : List Nat)
+    (found : args.at path = some ⟨σ, parent⟩) (inner : Placement raw parent child) :
+    (inner.liftTuple args checked path found).path = 0 :: (path ++ inner.path) ∧
+      (inner.liftTuple args checked path found).rawPath = inner.rawPath ∧
+      (inner.liftTuple args checked path found).tree = inner.tree := ⟨rfl, rfl, rfl⟩
 /-- Rebase through an actual raw prefix without adding a fictitious typed node.
 The queried subtree must be the exact original annotation, not merely the same syntax. -/
 def Placement.rebaseRaw {e e' E Δ τ σ} {raw : Tree e} {outer : Tree e'}
@@ -1153,4 +1169,160 @@ theorem bounded_cross {a q : Source.Q} {n d : Int} (run : a.bounded = some q)
     _ = (a.num * (q.den : Int)) * d := by rw [eqv]
     _ = (a.num * d) * (q.den : Int) := by ac_rfl
     _ = _ := by rw [value]; ac_rfl
+/-- Install component modes beneath every real mobile conversion in an inferred slot list. -/
+def annotateSlots {Γ s τs} (slots : Source.TypedSlots Γ s τs) (ambient : Bool)
+    (modes : Nat → AnnotatedExpr.Mode) : AnnotatedExpr.Args Γ.env Γ.tys (τs.map STy.mobile) :=
+  match slots with
+  | .nil => AnnotatedExpr.Args.nil
+  | .cons first rest => AnnotatedExpr.Args.cons
+      ((AnnotatedExpr.Expr.mk first.toR (modes 0)).convert ambient Source.mobile_conv)
+      (annotateSlots rest ambient (fun i => modes (i + 1)))
+/-- Recursive mode assembly leaves the actual resolved slot erasure unchanged. -/
+theorem annotateSlots_term {Γ s τs} (slots : Source.TypedSlots Γ s τs) (ambient : Bool)
+    (modes : Nat → AnnotatedExpr.Mode) : (annotateSlots slots ambient modes).term = slots.toR := by
+  cases slots with
+  | nil => rfl
+  | cons first rest =>
+    change Source.RArgs.cons (.conv first.toR Source.mobile_conv) _ =
+      Source.RArgs.cons (.conv first.toR Source.mobile_conv) _
+    rw [annotateSlots_term rest ambient (fun i => modes (i + 1))]
+termination_by structural slots
+/-- The original head is reached below its conversion with its entire component mode. -/
+theorem annotateSlots_head {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) :
+    (annotateSlots (.cons first rest) ambient modes).at [0, 0] =
+      some ⟨τ, ⟨first.toR, modes 0⟩⟩ := rfl
+/-- Every descendant of the original head retains its complete mode beneath the mobile conversion. -/
+theorem annotateSlots_head_at {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) (path : List Nat) :
+    (annotateSlots (.cons first rest) ambient modes).at (0 :: 0 :: path) =
+      (AnnotatedExpr.Expr.mk first.toR (modes 0)).at path := rfl
+/-- Tail queries follow the real list spine and increment only the component-mode index. -/
+theorem annotateSlots_tail {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) (path : List Nat) :
+    (annotateSlots (.cons first rest) ambient modes).at (1 :: path) =
+      (annotateSlots rest ambient (fun i => modes (i + 1))).at path := rfl
+/-- Actual predecessor computations assemble a nonempty slot list before installing component modes. -/
+theorem annotateSlots_infer_cons {Γ a s τ τs n} {head : Typed Γ a τ}
+    {tail : Source.TypedSlots Γ s τs}
+    (first : Typed.inferN n Γ a = some ⟨τ, head⟩)
+    (rest : Source.TypedSlots.inferN n Γ s = some ⟨τs, tail⟩)
+    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) :
+    (Source.TypedSlots.inferN (n + 1) Γ (.cons (.some a) s)).map
+      (fun ⟨types, slots⟩ => ⟨types, annotateSlots slots ambient modes⟩) =
+        some (⟨τ :: τs, annotateSlots (.cons head tail) ambient modes⟩ :
+          Σ types, AnnotatedExpr.Args Γ.env Γ.tys (types.map STy.mobile)) := by
+  unfold Source.TypedSlots.inferN
+  dsimp only
+  rw [first, rest]
+  rfl
+/-- Actual slot-cons success recovers the exact predecessor computations and selected derivations. -/
+theorem slots_infer_cons_iff {Γ a s n}
+    (result : (types : List STy) × Source.TypedSlots Γ (.cons (.some a) s) types) :
+    Source.TypedSlots.inferN (n + 1) Γ (.cons (.some a) s) = some result ↔
+      ∃ (head : (τ : STy) × Typed Γ a τ) (tail : (types : List STy) × Source.TypedSlots Γ s types),
+        Typed.inferN n Γ a = some head ∧ Source.TypedSlots.inferN n Γ s = some tail ∧
+          result = ⟨head.1 :: tail.1, .cons head.2 tail.2⟩ := by
+  conv => lhs; lhs; unfold Source.TypedSlots.inferN
+  dsimp only
+  cases first : Typed.inferN n Γ a with
+  | none => simp [first]
+  | some head =>
+    cases rest : Source.TypedSlots.inferN n Γ s with
+    | none => simp [first, rest]
+    | some tail => simp [first, rest, eq_comm]
+/-- Actual nonempty tuple success recovers its exact head and nonempty slot-tail derivations. -/
+theorem tuple_infer_success {Γ a b bs n} {result : Source.Inferred Γ (.tuple (.some a) (.cons b bs))}
+    (success : Typed.inferN (n + 1) Γ (.tuple (.some a) (.cons b bs)) = some result) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ a τ)
+      (tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)),
+      Typed.inferN n Γ a = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩ ∧
+        result = ⟨_, .tuple head tail (List.cons_ne_nil σ σs)⟩ := by
+  change (Typed.inferN n Γ a >>= _) = some result at success
+  cases first : Typed.inferN n Γ a with
+  | none => simp [first] at success
+  | some head =>
+    rcases head with ⟨τ, head⟩
+    simp only [first, Option.bind_some] at success
+    cases rest : Source.TypedSlots.inferN n Γ (.cons b bs) with
+    | none => simp [rest] at success
+    | some tail =>
+      rcases tail with ⟨types, tail⟩
+      cases types with
+      | nil => simp [rest] at success
+      | cons σ σs =>
+        refine ⟨τ, σ, σs, head, tail, rfl, rfl, ?_⟩
+        simp only [rest, Option.bind_some] at success
+        exact (Option.some.inj success).symm
+/-- Successful tuple inference constructs the annotated carrier from recovered children, not assumed decomposition. -/
+theorem tuple_infer_assembled {Γ a b bs n} {result : Source.Inferred Γ (.tuple (.some a) (.cons b bs))}
+    (success : Typed.inferN (n + 1) Γ (.tuple (.some a) (.cons b bs)) = some result)
+    (ambient checked : Bool) (modes : Nat → AnnotatedExpr.Mode) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ a τ)
+      (tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)),
+      Typed.inferN n Γ a = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩ ∧
+        let built := AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+        (⟨result.1, ⟨result.2.toR, built.mode⟩⟩ : Σ type, AnnotatedExpr.Expr Γ.env Γ.tys type) = ⟨_, built⟩ := by
+  obtain ⟨τ, σ, σs, head, tail, first, rest, same⟩ := tuple_infer_success success
+  subst result
+  refine ⟨τ, σ, σs, head, tail, first, rest, ?_⟩
+  dsimp only
+  simp only [AnnotatedExpr.Expr.tuple, annotateSlots_term]
+  rfl
+/-- Uniform component and conversion modes recover complete Source argument evaluation in either order. -/
+theorem annotateSlots_eval_inherit {Γ s τs} (slots : Source.TypedSlots Γ s τs)
+    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    (annotateSlots slots F.checked (fun _ _ => F.checked)).eval G F n plan known reverse =
+      (if reverse then Source.evalArgsRev G F n slots.toR plan known
+       else Source.evalArgs G F n slots.toR plan known) := by
+  cases slots with
+  | nil => cases n <;> cases reverse <;> rfl
+  | cons first rest =>
+    cases n with
+    | zero => cases reverse <;> rfl
+    | succ n =>
+      have converted :
+          (AnnotatedExpr.Expr.mk first.toR (fun _ => F.checked)).convert F.checked Source.mobile_conv =
+            AnnotatedExpr.Expr.inherit F.checked (.conv first.toR Source.mobile_conv) := by
+        unfold AnnotatedExpr.Expr.convert AnnotatedExpr.Expr.inherit
+        congr 1
+        funext path
+        cases path <;> rfl
+      change (AnnotatedExpr.Args.cons _ (annotateSlots rest F.checked (fun _ _ => F.checked))).eval
+        G F (n + 1) plan known reverse = _
+      rw [converted, AnnotatedExpr.Args.eval_cons]
+      cases reverse <;> simp only [Bool.false_eq_true, reduceIte, AnnotatedExpr.Expr.eval_inherit,
+        annotateSlots_eval_inherit rest, Source.evalArgs, Source.evalArgsRev, Source.TypedSlots.toR]
+termination_by structural slots
+/-- Uniform slot assembly preserves the complete enclosing Source tuple action, including its wrapper fuel. -/
+theorem annotateSlots_tuple_eval_inherit {Γ s τs} (slots : Source.TypedSlots Γ s τs)
+    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known : Bool) :
+    (AnnotatedExpr.Expr.tuple F.checked (annotateSlots slots F.checked (fun _ _ => F.checked))).eval
+        G F n plan known = Source.evalE G F n (.tuple slots.toR) plan known := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    rw [AnnotatedExpr.Expr.eval_tuple]
+    change Source.withLibraryCalldata known (.tuple (τs.map STy.mobile))
+      (do pure (Source.RVal.tuple (← (annotateSlots slots F.checked (fun _ _ => F.checked)).eval G F n plan known false))) = _
+    rw [annotateSlots_eval_inherit]
+    rfl
+/-- Assembly depends on complete modes only at indices of actual components. -/
+theorem annotateSlots_modes_congr {Γ s τs} (slots : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (left right : Nat → AnnotatedExpr.Mode)
+    (agree : ∀ i, i < τs.length → left i = right i) :
+    annotateSlots slots ambient left = annotateSlots slots ambient right := by
+  cases slots with
+  | nil => rfl
+  | cons first rest =>
+    change AnnotatedExpr.Args.cons _ (annotateSlots rest ambient (fun i => left (i + 1))) =
+      AnnotatedExpr.Args.cons _ (annotateSlots rest ambient (fun i => right (i + 1)))
+    rw [agree 0 (by simp)]
+    congr 1
+    exact annotateSlots_modes_congr rest ambient _ _ (fun i hi => agree (i + 1) (by simpa using Nat.succ_lt_succ hi))
+termination_by structural slots
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
