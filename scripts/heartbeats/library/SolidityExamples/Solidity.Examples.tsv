@@ -391,6 +391,7 @@ Tactics.SourceUnitsImport	48600
 Tactics.SourceUnitsMetadata	7089
 Tactics.Spec	5441
 Tactics.SpecArithReading	30680
+Tactics.SpecUnbounded	505487
 Tactics.Specs	162930
 Tactics.StaticStorageCompatibility	3346
 Tactics.Step	197093
