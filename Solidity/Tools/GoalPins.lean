@@ -673,14 +673,15 @@ private def rememberInference (env : Environment) (task : Task) :
     let entry : InferEntry env := ⟨input, inferClosed env key, rfl⟩
     modify fun state => ⟨state.trees, state.types.insert (hash key) (entry :: state.types.getD (hash key) []), state.typeCount + 1⟩
     return ⟨entry.result, rfl⟩
+private abbrev LabelMaker := Nat → List Lean.Name → List Nat → List Solidity.Goals.GoalPinSpec.Canonical → Except Error Label
 private def foldedWithLabel
-    (mkLabel : Nat → List Lean.Name → List Nat → List Solidity.Goals.GoalPinSpec.Canonical → Except Error Label)
+    (mkLabel : LabelMaker)
     (t : Task) (ci : ConstantInfo) (args : List Task) : Except Error (Label × List Task) :=
   (raw ci.levelParams 0 ci.type).bind fun ty =>
   let next := if t.active.contains ci.name then [] else [template t ci ci.type]
   (mkLabel 1 (ci.name :: ci.levelParams) [ci.levelParams.length] [ty]).bind fun lab => pure (lab, args ++ next)
 private def stepWithInferenceCore (initial : Except Error Expr) (inferFn : Task → Except Error Expr)
-    (mkLabel : Nat → List Lean.Name → List Nat → List Solidity.Goals.GoalPinSpec.Canonical → Except Error Label) (env : Environment) (fuel : Nat) (t : Task) : Except Error (Label × List Task) := do
+    (mkLabel : LabelMaker) (env : Environment) (fuel : Nat) (t : Task) : Except Error (Label × List Task) := do
   let e := erase t.expression
   let ty ← initial
   let family ← propResult env fuel ty
@@ -742,7 +743,7 @@ private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
     let initial ← rememberInference env task
     let state ← get
     let oracle := fun t => (inferenceOracle env state.types t).val
-    let mkLabel : Nat → List Lean.Name → List Nat → List Solidity.Goals.GoalPinSpec.Canonical → Except Error Label :=
+    let mkLabel : LabelMaker :=
       fun tag names numbers extras => .ok ⟨tag, task.params ++ names,
         task.params.length :: task.locals.length :: numbers, source :: extras⟩
     return ⟨stepWithInferenceCore initial.val oracle mkLabel env fuel task, by
@@ -794,7 +795,7 @@ theorem derive_sound (env : Environment) (fuel : Nat) :
     intro task
     cases h : step env fuel task with
     | error err =>
-      simpa [derive, h] using (Derives.failed h)
+      simpa only [derive, h, bind, Except.bind] using (Derives.failed h)
     | ok pair =>
       rcases pair with ⟨lab, tasks⟩
       have children : DerivesList env fuel tasks (tasks.map (derive env fuel)) := by
@@ -804,10 +805,10 @@ theorem derive_sound (env : Environment) (fuel : Nat) :
         | cons t ts hts => exact .cons (ih t) hts
       cases hc : collect (tasks.map (derive env fuel)) with
       | error err =>
-        simpa [derive, h, hc, Except.bind, Except.map, bind, Functor.map] using
+        simpa only [derive, h, hc, Except.bind, bind, Pure.pure, Except.pure] using
           (Derives.childFailed h children hc)
       | ok trees =>
-        simpa [derive, h, hc, Except.bind, Except.map, bind, Functor.map] using
+        simpa only [derive, h, hc, Except.bind, bind, Pure.pure, Except.pure] using
           (Derives.node h children hc)
 /-- Every reference derivation agrees with the executable traversal. -/
 theorem derive_complete (env : Environment) (fuel : Nat) :
@@ -828,13 +829,13 @@ theorem derive_complete (env : Environment) (fuel : Nat) :
         | cons first rest => simp only [List.map_cons, ih first, tail rest]
     intro task output h
     cases h with
-    | failed hs => simp [derive, hs, bind, Except.bind]
+    | failed hs => simp only [derive, hs, bind, Except.bind]
     | node hs children hc =>
       have he := list_complete children
-      simp [derive, hs, he, hc, Except.bind, bind, Pure.pure, Except.pure]
+      simp only [derive, hs, he, hc, Except.bind, bind, Pure.pure, Except.pure]
     | childFailed hs children hc =>
       have he := list_complete children
-      simp [derive, hs, he, hc, Except.bind, bind]
+      simp only [derive, hs, he, hc, Except.bind, bind]
 /-- Root recomputation agrees exactly with the reference graph. -/
 theorem recompute_exact (env : Environment) (fuel : Nat) (name : Lean.Name)
     (output : Except Error Tree) : recompute env fuel name = output ↔ RootGraph env fuel name output := by
@@ -923,12 +924,14 @@ private theorem utf8Size_eq (s : String) :
 private def numberLength (n : Nat) : Nat := (toString n).utf8ByteSize + 1
 private theorem numberLength_eq (n : Nat) :
     numberLength n = (Encoding.number n).length := by
-  simp [numberLength, Encoding.number, utf8Size_eq]
+  simp only [numberLength, Encoding.number, List.length_append, List.length_map,
+    Array.length_toList, utf8Size_eq, List.length_cons, List.length_nil]
 private def bytesLength (s : String) : Nat :=
   numberLength s.utf8ByteSize + s.utf8ByteSize
 private theorem bytesLength_eq (s : String) :
     bytesLength s = (Encoding.bytes s).length := by
-  simp [bytesLength, Encoding.bytes, ← numberLength_eq, utf8Size_eq]
+  simp only [bytesLength, Encoding.bytes, List.length_append, List.length_map,
+    Array.length_toList, utf8Size_eq, ← numberLength_eq]
 private def nameLength : Lean.Name → Nat
   | .anonymous => 1
   | .str p s => 1 + nameLength p + bytesLength s
@@ -1007,7 +1010,7 @@ private def headerLengthFast (lab : Label) : Option Nat :=
 private theorem headerLengthFast_eq (lab : Label) :
     headerLengthFast lab = (EncodingV2.labelBytes lab).map
       (fun bs => (Encoding.number bs.length).length + bs.length) := by
-  simp [headerLengthFast, numberLength_eq, labelLength_eq, Option.map_map, Function.comp_def]
+  simp only [headerLengthFast, numberLength_eq, labelLength_eq, Option.map_map, Function.comp_def]
 @[csimp] private theorem headerLength_eq_fast : headerLength = headerLengthFast := by
   funext lab
   exact Eq.symm (headerLengthFast_eq lab)
