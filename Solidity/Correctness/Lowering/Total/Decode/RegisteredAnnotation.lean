@@ -738,6 +738,22 @@ theorem Registered.infer_tuple {T R Γ f raw entry a b bs τ σ σs n}
       some (⟨_, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
   dsimp only
   exact infer_project selected spelled (SuccessfulExpr.inferN_tuple first rest) rawMode _
+/-- Actual tuple inference consumes recursively installed component modes beneath all mobile conversions. -/
+theorem Registered.infer_tuple_components {T R Γ f raw entry a b bs τ σ σs n}
+    {head : Typed Γ a τ} {tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.tuple (.some a) (.cons b bs)))
+    (first : Typed.inferN n Γ a = some ⟨τ, head⟩)
+    (rest : Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩)
+    (rawMode : AnnotatedExpr.Mode) (modes : Nat → AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let built := AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨_, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  have h := infer_project (T := T) selected spelled (SuccessfulExpr.inferN_tuple first rest) rawMode
+    (AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)).mode
+  simpa only [AnnotatedExpr.Expr.tuple, annotateSlots_term] using h
 /-- An actual first-match local lookup constructs both registered derivations across a
 nonshadowing context extension. Opaque raw arguments remain independent of the Source name. -/
 theorem Registered.infer_local_push {T R Γ f raw entry x fresh τ σ i n}
