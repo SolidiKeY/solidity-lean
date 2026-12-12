@@ -1,0 +1,395 @@
+import Solidity.Calculus.LeafExport.Reads
+
+/-!
+# `sol_export`: a leaf as a plain Lean goal
+
+After `sol_prove` a leaf is a sequent `H ⊢ φ` with no modality left.
+`sol_export` turns it into an ordinary Lean goal over `Int`, `Nat`, `Bool`
+and functions between them, with no `Fml`, `State` or `Storage` left, so
+`omega`, `grind`, `bv_decide` and hand lemmas apply to it directly:
+
+1. the sequent as `⊨ᶠ (H.wrap φ)` (`sol_leaf`), read in every typed state
+   and evaluated (`sol_close_unwrap_th; intro σ; sol_close_eval` and the
+   closer's naming passes, as `algo_leaf` runs them);
+2. each landed write `st'.find r = some v` read as an equation of integers
+   (`LeafExport.rdU_of_find`);
+3. each `uint` read named: a root slot `rdU st r`, a slot of a `uint`-keyed
+   mapping `m1 st r h a`, of a two-level one `m2 st r h a b`
+   (`Calculus/LeafExport/Reads.lean`);
+4. each write's frame instantiated at every function read, its
+   side condition (`Theory.diverges`) read as disequalities of keys
+   (`frame_root`, `frame_m1`, `frame_m2`), and each read's range recalled;
+5. every closed subterm of plain type that reads the state (a mapping as
+   a function `Int → Int`, a slot or a transaction field as an `Int`)
+   generalized to a fresh variable named after its root, and the state
+   and every hypothesis that still mentions it cleared.
+
+Steps 1–4 are equations and instances of hypotheses; step 5 only
+strengthens the goal (`generalize`, `clear`).  The proof the exported goal
+receives is therefore a proof of the leaf, through `Proves.closeHolds`
+(`LeafExport.sound`), checked by the kernel like any other tactic proof.
+
+`sol_export` fails, leaving the goal as it was, when a state read is left
+that no step names (a struct member, an array slot, a memory read, a
+`Fml` or `holds` the evaluation did not unfold): the message lists what
+is left.  `sol_export_partial` keeps what it could export instead.
+-/
+namespace Solidity.LeafExport
+
+/-- **Soundness of the export.** A leaf whose typed reading holds in every
+state is proved: the step `sol_export` ends on.  The exported goal is that
+reading, by equations, instances and generalizations only. -/
+theorem sound {C : Contract} {R : RuleSet} {Γ : Ctx} {H : Hyps C [] Γ} {φ : Fml C Γ}
+    (h : ∀ σ, holds σ (H.wrap φ)) (hm : (H.wrap φ).modalFree = true) : Proves C R [] H φ :=
+  .closeHolds h hm
+
+open Lean Meta Elab Tactic
+
+register_option sol_export.debug : Bool := {
+  defValue := false
+  descr := "report each frame `sol_export` could not instantiate at a read"
+}
+
+/-- A type the exported goal may mention: `Int`, `Nat`, `Bool`, and
+functions between them. -/
+partial def plainType (e : Expr) : Bool :=
+  match e.consumeMData with
+  | .const n _ => n == ``Int || n == ``Nat || n == ``Bool
+  | .forallE _ d b _ => !b.hasLooseBVars && plainType d && plainType b
+  | _ => false
+
+/-- A local of a type the exported goal may not mention (a state, a
+storage, a typed value): what the export removes. -/
+def stateLocal (d : LocalDecl) : MetaM Bool := do
+  if d.isImplementationDetail then return false
+  let ty ← instantiateMVars d.type
+  if ← isProp ty then return false
+  if plainType ty then return false
+  -- a sort or a type former (`Ty`, `Contract`) is not state
+  if (← whnfR ty).isSort then return false
+  return true
+
+/-- The state locals of the current goal. -/
+def stateLocals : TacticM (Array FVarId) := withMainContext do
+  let mut out := #[]
+  for d in ← getLCtx do
+    if ← stateLocal d then out := out.push d.fvarId
+  return out
+
+/-- The maximal closed subterms of `e` of plain type that mention one of
+`xs`: the atoms the export generalizes. -/
+partial def atoms (xs : Array FVarId) (e : Expr) (acc : Array Expr) : MetaM (Array Expr) := do
+  let e := e.consumeMData
+  let mentions := (e.find? fun x => x.isFVar && xs.contains x.fvarId!).isSome
+  if !mentions then return acc
+  let fn := e.getAppFn
+  if (fn.isConstOf ``m1 || fn.isConstOf ``m2) && e.getAppNumArgs > 4 then
+    -- the read function, then its keys
+    let args := e.getAppArgs
+    let mut acc ← atoms xs (mkAppN fn (args.extract 0 4)) acc
+    for a in args.extract 4 args.size do acc ← atoms xs a acc
+    return acc
+  if !e.hasLooseBVars && !e.isFVar then
+    let ty ← try some <$> (instantiateMVars (← inferType e)) catch _ => pure none
+    if let some ty := ty then
+      if plainType ty then
+        for y in acc do
+          if ← withReducible (isDefEq e y) then return acc
+        return acc.push e
+  match e with
+  | .app f a => do atoms xs a (← atoms xs f acc)
+  | .lam _ d b _ | .forallE _ d b _ => do atoms xs b (← atoms xs d acc)
+  | .letE _ t v b _ => do atoms xs b (← atoms xs v (← atoms xs t acc))
+  | .proj _ _ s => atoms xs s acc
+  | .mdata _ s => atoms xs s acc
+  | _ => return acc
+
+/-- A string literal. -/
+def strLit? (e : Expr) : Option String :=
+  match e.consumeMData with
+  | .lit (.strVal s) => some s
+  | _ => none
+
+/-- The last component of a name, as a name. -/
+def lastName (n : Lean.Name) : Lean.Name :=
+  match n with
+  | .str _ s => Lean.Name.mkSimple s
+  | _ => `x
+
+/-- A readable name for an atom: its root (`allowance`), its last field
+(`msgSender`), or `x`. -/
+partial def atomName (e : Expr) : MetaM Lean.Name := do
+  let e ← instantiateMVars e.consumeMData
+  let fn := e.getAppFn
+  let args := e.getAppArgs
+  if fn.isConstOf ``m1 || fn.isConstOf ``m2 then
+    if let some s := args[2]?.bind strLit? then return Lean.Name.mkSimple s
+  if fn.isConstOf ``rdU || fn.isConstOf ``rdI then
+    if let some ref := args[2]? then
+      if ref.getAppFn.isConstOf ``SRef.ofRoot then
+        if let some s := ref.getAppArgs[1]?.bind strLit? then return Lean.Name.mkSimple s
+  if fn.isConstOf ``Subtype.val then
+    if let some s := args[2]? then
+      let f := s.consumeMData.getAppFn
+      if let .const n _ := f then return lastName n
+      if let .proj _ i _ := s.consumeMData then return Lean.Name.mkSimple s!"f{i}"
+  if let .const n _ := fn then return lastName n
+  return `x
+
+/-- Generalize every atom in the goal and the hypotheses, then clear the
+state and what still mentions it. -/
+def generalizeState : TacticM Unit := withMainContext do
+  let xs ← stateLocals
+  if xs.isEmpty then return
+  let mut found : Array Expr := #[]
+  found ← atoms xs (← instantiateMVars (← getMainTarget)) found
+  for d in ← getLCtx do
+    if d.isImplementationDetail || xs.contains d.fvarId then continue
+    found ← atoms xs (← instantiateMVars d.type) found
+  if !found.isEmpty then
+    let hyps ← (← getLCtx).foldlM (init := #[]) fun acc d => do
+      if d.isImplementationDetail || xs.contains d.fvarId then return acc
+      let ty ← instantiateMVars d.type
+      if (ty.find? fun x => x.isFVar && xs.contains x.fvarId!).isSome then return acc.push d.fvarId
+      return acc
+    let mut used : Array Lean.Name := #[]
+    let mut args : Array GeneralizeArg := #[]
+    for e in found do
+      let base ← atomName e
+      let mut n := base
+      let mut i := 1
+      while used.contains n do
+        n := base.appendAfter s!"_{i}"; i := i + 1
+      used := used.push n
+      args := args.push { expr := e, xName? := n }
+    let (_, _, g) ← (← getMainGoal).generalizeHyp args hyps
+    replaceMainGoal [g]
+  -- clear what still mentions the state, latest first, then the state
+  withMainContext do
+    let xs ← stateLocals
+    let mut g ← getMainGoal
+    let decls := (← getLCtx).decls.toArray.filterMap id |>.reverse
+    for d in decls do
+      if d.isImplementationDetail then continue
+      let ty ← instantiateMVars d.type
+      if xs.contains d.fvarId || (ty.find? fun x => x.isFVar && xs.contains x.fvarId!).isSome then
+        g ← (try g.clear d.fvarId catch _ => pure g)
+    replaceMainGoal [g]
+
+/-- The constants an exported goal may not mention. -/
+def stateConsts : List Lean.Name :=
+  [``Solidity.State, ``Solidity.Storage, ``Solidity.Fml, ``Solidity.holds, ``Solidity.Fml.Valid,
+   ``Solidity.SRef, ``Solidity.CloseS.Landed, ``Solidity.CloseS.LandedAll]
+
+/-- What of the state the goal still mentions, `none` when it is plain. -/
+def residual : TacticM (Option MessageData) := withMainContext do
+  let xs ← stateLocals
+  let hit (e : Expr) : Bool :=
+    (e.find? fun x => (x.isFVar && xs.contains x.fvarId!) ||
+      (x.isConst && stateConsts.contains x.constName!)).isSome
+  let t ← instantiateMVars (← getMainTarget)
+  if hit t then return some m!"the goal still reads the state:{indentExpr t}"
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if xs.contains d.fvarId then return some m!"a state local is left: {d.userName}"
+    if hit (← instantiateMVars d.type) then
+      return some m!"a hypothesis still reads the state: {d.userName}"
+  return none
+
+/-- The read functions the goal and its hypotheses apply: `(head, root,
+proof)` for `m1`, `m2`, and `rdU` at a root. -/
+def readHeads : TacticM (Array (Lean.Name × Expr × Expr)) := withMainContext do
+  let mut out : Array (Lean.Name × Expr × Expr) := #[]
+  let mut es := #[← instantiateMVars (← getMainTarget)]
+  for d in ← getLCtx do
+    unless d.isImplementationDetail do es := es.push (← instantiateMVars d.type)
+  for e in es do
+    let rec go (x : Expr) (acc : Array (Lean.Name × Expr × Expr)) : Array (Lean.Name × Expr × Expr) :=
+      let acc :=
+        let fn := x.getAppFn
+        let args := x.getAppArgs
+        if (fn.isConstOf ``m1 || fn.isConstOf ``m2) && args.size ≥ 4 then
+          let k := (fn.constName!, args[2]!, args[3]!)
+          if acc.any (fun y => y.1 == k.1 && y.2.1 == k.2.1) then acc else acc.push k
+        else if fn.isConstOf ``rdU && args.size ≥ 3 &&
+            args[2]!.getAppFn.isConstOf ``SRef.ofRoot && args[2]!.getAppArgs.size ≥ 4 then
+          let ra := args[2]!.getAppArgs
+          let k := (``frame_root, ra[1]!, ra[3]!)
+          if acc.any (fun y => y.1 == k.1 && y.2.1 == k.2.1) then acc else acc.push k
+        else acc
+      match x with
+      | .app f a => go a (go f acc)
+      | .lam _ d b _ | .forallE _ d b _ => go b (go d acc)
+      | .letE _ t v b _ => go b (go v (go t acc))
+      | .mdata _ s | .proj _ _ s => go s acc
+      | _ => acc
+    out := go e out
+  return out
+
+end Solidity.LeafExport
+
+namespace Solidity
+
+/-- `sol_export`: a leaf as a plain Lean goal (`Calculus/LeafExport/Tactic.lean`).
+Fails where a state read is left. -/
+syntax (name := solExport) "sol_export" : tactic
+/-- `sol_export`, keeping whatever could be exported where a state read is left. -/
+syntax (name := solExportPartial) "sol_export_partial" : tactic
+
+namespace LeafExport
+open Lean Meta Elab Tactic
+
+/-- The evaluation, as `algo_leaf` runs it. -/
+def evaluate : TacticM Unit := do
+  let t ← whnfR (← instantiateMVars (← getMainTarget))
+  if t.isAppOf ``Proves then evalTactic (← `(tactic| sol_leaf_keep))
+  let t ← instantiateMVars (← getMainTarget)
+  if t.isAppOf ``Fml.Valid then
+    evalTactic (← `(tactic| (sol_close_unwrap_th; intro σ; sol_close_eval)))
+  evalTactic (← `(tactic| (
+    all_goals try sol_close_facts
+    all_goals try sol_close_reads
+    all_goals try sol_close_landed
+    all_goals try (intros; sol_close_reads_all)
+    all_goals try (subst_vars; sol_close_reads_all)
+    all_goals try intros)))
+
+/-- Landed writes as equations, reads named. -/
+def nameReads : TacticM Unit := withMainContext do
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    for lem in [``rdU_of_find, ``rdI_of_find] do
+      try
+        let pf ← mkAppM lem #[d.toExpr]
+        let ty ← inferType pf
+        let g ← getMainGoal
+        let (_, g) ← (← g.assert `hw ty pf).intro1P
+        replaceMainGoal [g]
+      catch _ => pure ()
+  evalTactic (← `(tactic| (
+    simp (config := { failIfUnchanged := false }) only
+      [LeafExport.read_rdU, LeafExport.read_rdI] at *
+    simp (config := { failIfUnchanged := false }) only
+      [LeafExport.rdU_m1, LeafExport.rdU_m2, LeafExport.rdU_m1v, LeafExport.rdU_m2v] at *)))
+
+/-- Frames instantiated at every read function, ranges recalled. -/
+def instantiateFrames : TacticM Unit := withMainContext do
+  let heads ← readHeads
+  let mut facts : Array Expr := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    unless (d.type.find? fun x => x.isConstOf ``Theory.diverges).isSome do continue
+    let hf := d.toExpr
+    for (k, r, h) in heads do
+      let lem := if k == ``m1 then ``frame_m1 else if k == ``m2 then ``frame_m2 else ``frame_root
+      try facts := facts.push (← mkAppM lem #[hf, r, h]) catch e =>
+        if (← getBoolOption `sol_export.debug) then logInfo m!"frame {lem}: {e.toMessageData}"
+        pure ()
+  let mut g ← getMainGoal
+  let mut names : Array Lean.Name := #[]
+  for pf in facts do
+    let ty ← inferType pf
+    let n := Lean.Name.mkSimple s!"hframe_{names.size}"
+    let (_, g') ← (← g.assert n ty pf).intro1P
+    g := g'
+    names := names.push n
+  replaceMainGoal [g]
+  -- ranges of the read functions on every storage
+  withMainContext do
+    let mut g ← getMainGoal
+    let mut es := #[← instantiateMVars (← getMainTarget)]
+    for d in ← getLCtx do
+      unless d.isImplementationDetail do es := es.push (← instantiateMVars d.type)
+    let mut seen : Array Expr := #[]
+    for e in es do
+      let rec go (x : Expr) (acc : Array Expr) : Array Expr :=
+        let acc :=
+          let fn := x.getAppFn
+          let n := x.getAppNumArgs
+          if (fn.isConstOf ``m1 && n == 4) || (fn.isConstOf ``m2 && n == 4) ||
+             ((fn.isConstOf ``rdU || fn.isConstOf ``rdI) && n == 3) then
+            if acc.contains x then acc else acc.push x
+          else acc
+        match x with
+        | .app f a => go a (go f acc)
+        | .lam _ d b _ | .forallE _ d b _ => go b (go d acc)
+        | .letE _ t v b _ => go b (go v (go t acc))
+        | .mdata _ s | .proj _ _ s => go s acc
+        | _ => acc
+      seen := go e seen
+    for x in seen do
+      let fn := x.getAppFn
+      let args := x.getAppArgs
+      let lem := if fn.isConstOf ``m1 then ``m1_range else if fn.isConstOf ``m2 then ``m2_range
+        else if fn.isConstOf ``rdU then ``rdU_range else ``rdI_range
+      let pf ← try some <$> mkAppM lem (args.extract 1 args.size) catch _ => pure none
+      if let some pf := pf then
+        let (_, g') ← (← g.assert `hrange (← inferType pf) pf).intro1P
+        g := g'
+    replaceMainGoal [g]
+  if names.isEmpty then return
+  let locs := names.map mkIdent
+  evalTactic (← `(tactic| (
+    simp (config := { failIfUnchanged := false, decide := true }) only
+        [CloseS.diverges_cons, CloseS.diverges_nil_left, CloseS.diverges_nil_right,
+         Semantics.Selector.root.injEq, Semantics.Selector.key.injEq, CloseS.sigma_key_eq,
+         Subtype.ext_iff, LeafExport.uint_eq_iff, LeafExport.uint_mk_val, LeafExport.uint_inRange_iff, String.reduceEq, and_imp, true_implies, forall_const,
+         reduceCtorEq, not_false_eq_true, not_true_eq_false, true_or, or_true, false_or, or_false,
+         or_self, ne_eq] at $locs*)))
+
+/-- Ranges of the transaction's and the locals' typed values read as `Int`s. -/
+def valueRanges : TacticM Unit := withMainContext do
+  let xs ← stateLocals
+  let mut es := #[← instantiateMVars (← getMainTarget)]
+  for d in ← getLCtx do
+    unless d.isImplementationDetail do es := es.push (← instantiateMVars d.type)
+  let mut seen : Array Expr := #[]
+  for e in es do
+    let rec go (x : Expr) (acc : Array Expr) : Array Expr :=
+      let acc :=
+        if x.isAppOfArity ``Subtype.val 3 && !x.hasLooseBVars &&
+            (x.find? fun y => y.isFVar && xs.contains y.fvarId!).isSome then
+          if acc.contains x then acc else acc.push x
+        else acc
+      match x with
+      | .app f a => go a (go f acc)
+      | .lam _ d b _ | .forallE _ d b _ => go b (go d acc)
+      | .letE _ t v b _ => go b (go v (go t acc))
+      | .mdata _ s | .proj _ _ s => go s acc
+      | _ => acc
+    seen := go e seen
+  let mut g ← getMainGoal
+  for x in seen do
+    let v := x.appArg!
+    for lem in [``uint_range, ``int_range] do
+      try
+        let pf ← mkAppM lem #[v]
+        let (_, g') ← (← g.assert `hrange (← inferType pf) pf).intro1P
+        g := g'
+      catch _ => pure ()
+  replaceMainGoal [g]
+
+def run (strict : Bool) : TacticM Unit := do
+  let saved ← saveState
+  let mut out := #[]
+  for g in ← getGoals do
+    setGoals [g]
+    evaluate
+    for g in ← getGoals do
+      setGoals [g]
+      nameReads
+      instantiateFrames
+      valueRanges
+      generalizeState
+      if strict then
+        if let some msg ← residual then
+          saved.restore
+          throwError "sol_export: {msg}"
+      out := out ++ (← getGoals)
+  setGoals out.toList
+
+@[tactic solExport] def evalSolExport : Tactic := fun _ => run true
+@[tactic solExportPartial] def evalSolExportPartial : Tactic := fun _ => run false
+
+end LeafExport
+end Solidity
