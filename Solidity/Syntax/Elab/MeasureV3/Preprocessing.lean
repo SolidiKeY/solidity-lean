@@ -253,7 +253,6 @@ theorem fnPure_statement_call_height_fresh [FreshNames] (C : Contract) (Γ : ECt
   cases out <;> simp only [RawStmt.exprs, ElabCallHeight.height, ElabCallHeight.heights] at hh ⊢ <;>
     omega
 
-
 /-- Function preprocessing is bounded by weighted source height, independently
 of argument-list width and without contract or context validity premises. -/
 theorem fnPure_weighted_height (C : Contract) (Γ : ECtx) (e out : RawExpr)
@@ -338,7 +337,6 @@ theorem zip_map_height_bound {α : Type} (F : α → RawExpr → RawExpr) (extra
       simp only [List.zip_cons_cons, List.map_cons, ElabCallHeight.heights]
       omega
 
-
 /-- Nested ABI tuple markers add one uniform reserve along each output path. -/
 theorem bytes_marked_args_height (mark : RawExpr → RawExpr → RawExpr)
     (hm : ∀ a b, ElabCallHeight.height (mark a b) ≤ ElabCallHeight.height b + 9)
@@ -358,7 +356,6 @@ theorem bytes_marked_args_height (mark : RawExpr → RawExpr → RawExpr)
     omega
   · exact hm a b
 
-
 /-- Rebuilt byte-prefix wrappers fit the original call's height reserve. -/
 theorem prefix_rebuild_height (f : String) (args : List RawExpr) (a b : RawExpr)
     (ha : ElabCallHeight.height a ≤ ElabCallHeight.heights args)
@@ -370,9 +367,7 @@ theorem prefix_rebuild_height (f : String) (args : List RawExpr) (a b : RawExpr)
   simp only [ElabCallHeight.height, ElabCallHeight.heights, Nat.max_zero, Nat.add_zero] at hp ⊢
   omega
 
-
 section GeneralBytePreprocessing
-
 variable [FreshNames]
 
 /-- The byte binary arm pays for both implicit widenings with one source level. -/
@@ -457,7 +452,6 @@ theorem bytesPure_index_height_step_fresh (C : Contract) (Γ : ECtx) (b i out : 
             cases h
             simp only [ElabCallHeight.height]
             omega
-
 
 /-- The byte ternary arm transports its actual operand height bounds. -/
 theorem bytesPure_ternary_height_step_fresh (C : Contract) (Γ : ECtx) (c a b out : RawExpr)
@@ -547,7 +541,6 @@ theorem bytesPure_field_height_step_fresh (C : Contract) (Γ : ECtx) (b out : Ra
     · exact hfield h
   · rw [bytesPure_field C Γ b f hf] at h
     exact hfield h
-
 
 /-- A rewritten tuple retains nine levels for later ABI argument markers. -/
 theorem bytesPure_tuple_height_reserve_fresh (C : Contract) (Γ : ECtx)
@@ -827,7 +820,6 @@ theorem bytesPure_weighted_height_fresh (C : Contract) (Γ : ECtx) (e out : RawE
 termination_by e.nodes
 decreasing_by assumption
 
-
 end GeneralBytePreprocessing
 
 /-- The byte binary arm pays for both implicit widenings with one source level. -/
@@ -888,8 +880,6 @@ theorem bytesPure_tuple_height_reserve (C : Contract) (Γ : ECtx)
     ElabCallHeight.height out + 9 ≤ 16 * ElabCallHeight.height (.tuple args) := by
   apply bytesPure_tuple_height_reserve_fresh <;> assumption
 
-
-
 /-- Function-parameter byte conversions fit a sixteenfold source-call bound. -/
 theorem bytesPure_call_args_height {α : Type} (C : Contract) (Γ : ECtx)
     (f : String) (params : List α) (width : α → Option Nat)
@@ -901,7 +891,6 @@ theorem bytesPure_call_args_height {α : Type} (C : Contract) (Γ : ECtx)
       toBytesAt? C Γ (width p.1.1) p.1.2 p.2) = .ok converted) :
     ElabCallHeight.height (.call f converted) ≤ 16 * ElabCallHeight.height (.call f args) := by
   apply bytesPure_call_args_height_fresh <;> assumption
-
 
 /-- A validated byte-prefix call rewrites only its witness's backing expression. -/
 theorem bytesPure_prefix_height_step (C : Contract) (Γ : ECtx) (f : String)
@@ -992,7 +981,6 @@ theorem bytesStmt_own_height_fresh [FreshNames] (C : Contract) (Γ : ECtx) (s ou
     simp only [RawStmt.exprs, ElabCallHeight.heights, Option.toList_some] at beforeCast ⊢
     omega
 
-
 /-- Byte statement preprocessing bounds the maximum of its own expressions.
 An expected-width conversion on a declaration, assignment or push adds at most
 ten height units; nested statements are not counted by `exprs`. -/
@@ -1024,7 +1012,6 @@ theorem fnStmt_bytes_narrow_weighted_height_fresh [FreshNames] (C : Contract) (�
     (fnPure_weighted_height_fresh C Γf) s f hf
   have := bytesStmt_narrow_weighted_height_fresh C Γb Γn unc f b out hb hn
   omega
-
 
 /-- Byte statement preprocessing bounds the maximum of its own expressions.
 An expected-width conversion on a declaration, assignment or push adds at most
@@ -1458,7 +1445,6 @@ theorem fnStmt_entry_stmtHeight_fresh [FreshNames] (C : Contract) (Γ : ECtx) (s
     · exact mapped _ _ run
   next => exact mapped _ _ run
 
-
 /-- At the actual byte and narrow preprocessing boundary before hoisting, the
 recursive byte-expression bound suffices for the whole statement. Child blocks
 remain unchanged, and the bound includes the outgoing direct callee's cost. -/
@@ -1492,7 +1478,6 @@ theorem bytesStmt_narrow_stmtHeight_fresh [FreshNames]
   bytesStmt_narrow_stmtHeight_of_byteHeight C Γb Γn unc s mid out bytes narrow
     (bytesPure_weighted_height_fresh C Γb)
 
-
 /-- The explicit mapped-function, byte-statement and mapped-narrow sequence
 bounds the whole statement under any fresh-name instance. Child blocks
 are preserved, so the direct-callee reserve is paid once. This does not cover
@@ -1511,6 +1496,5 @@ theorem fnStmt_bytes_narrow_stmtHeight_fresh [FreshNames] (C : Contract) (Γf Γ
   have full : ElabV2.stmtHeight out ≤ (2112 * ElabV2.stmtHeight s + 110) + 9 := by
     apply RawStmt.stmtHeight_le_of_blocks_eq keep <;> omega
   omega
-
 
 end Solidity.ElabV3
