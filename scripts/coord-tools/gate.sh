@@ -159,6 +159,8 @@ else
   if [ "${GATE_DECL_INDEX:-0}" = 1 ] && [ "$mode" = touched ] && [ "$failed" -eq 0 ]; then
     run_gate decl-index python3 -B scripts/decl-index/decl_index.py gate touched
   fi
+  # Oracle ratchet (or1-oracle-ratchet), opt-in: solc/EVM and semanticTests vs the committed baseline.
+  if [ "${GATE_ORACLE:-0}" = 1 ]; then run_gate oracle bash scripts/oracle-ratchet/gate.sh; fi
   if [ "$mode" != touched ]; then
     if [ "$mode" = full ]; then
       # H134: each slow example under its own 600 s one-core budget, as in CI
