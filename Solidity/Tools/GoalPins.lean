@@ -1332,7 +1332,9 @@ termination_by structural tasks
           obtain ⟨trees, head, tail, hc, hh, ht, he⟩ := node_success hs hd hb
           have same : (Encoding.number head.length ++ head).foldl push initial = start :=
             Option.some.inj (by simpa only [Streaming.framedLabel, hh, Option.map_some] using hl)
-          simpa only [he, ← same, List.foldl_append] using output.property trees tail hc ht⟩
+          have hfold : bs.foldl push initial = tail.foldl push start := by
+            simp only [he, ← same, List.foldl_append]
+          exact (output.property trees tail hc ht).trans (congrArg Except.ok hfold.symm)⟩
 termination_by structural fuel _ _ => fuel
 -- Root labels contain Canonicals too: return only lengths/state across body count.
 private def prepareRoot (env : Environment) (fuel : Nat) (name : Lean.Name) :
@@ -1342,17 +1344,19 @@ private def prepareRoot (env : Environment) (fuel : Nat) (name : Lean.Name) :
   let some n ← result.1.val | throw .unsupported
   let some h := head | throw .unsupported
   pure (n, h, result.2)
-private def execute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error (List Nat) := do
-  let (n, h, s) ← prepareRoot env fuel name
+private def execute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error (List Nat) :=
+  (prepareRoot env fuel name).bind fun (n, h, s) =>
   -- Regenerate the same pure root inspection instead of retaining its Label.
-  let (lab, task) ← root env name
+  (root env name).bind fun (lab, task) =>
   let push := Solidity.Hashes.ShaStream.push
-  let some headerState := Streaming.framedLabel termLength (fun d e => termLength_eq e d) labelLength labelLength_eq push lab
-    ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)) | throw .unsupported
-  let start := (([1] ++ Encoding.number n) : List Nat).foldl push headerState
-  let after ← ((feed env push fuel task start).run s).1.val
-  pure (Solidity.Hashes.ShaStream.finish
-    (4 + h + 1 + (Encoding.number n).length + n + 1) (push after 0))
+  match Streaming.framedLabel termLength (fun d e => termLength_eq e d) labelLength labelLength_eq push lab
+    ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)) with
+  | none => .error .unsupported
+  | some headerState =>
+    let start := (([1] ++ Encoding.number n) : List Nat).foldl push headerState
+    (((feed env push fuel task start).run s).1.val).bind fun after =>
+    .ok (Solidity.Hashes.ShaStream.finish
+      (4 + h + 1 + (Encoding.number n).length + n + 1) (push after 0))
 private theorem execute_eq : execute = digest := by
   funext env fuel name
   cases hr : root env name with
