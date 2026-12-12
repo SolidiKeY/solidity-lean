@@ -12,7 +12,15 @@ EntryReturn	5821
 FastMode.Engine	12903
 FastMode.Meta	20326
 Goal	6239
-GoalPins	34032
+GoalPins	58192
+GoalPins.Check	107548
+GoalPins.Correct	741
+GoalPins.Decode	9472
+GoalPins.EncodeDerive	145432
+GoalPins.EncodeTerms	6056
+GoalPins.EncodingPlan	78815
+GoalPins.Laws	417
+GoalPins.Split	5465
 Inspect	6351
 Latex	45647
 LatexSolkey	4656
