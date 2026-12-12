@@ -7,18 +7,12 @@ The helpers `sol_export` (module `Solidity.Calculus.LeafExport.Tactic`) uses to 
 the state from a leaf: which locals are state (`stateLocals`), the smallest
 plain-typed subterms that read it (`atoms`), their generalization to fresh
 variables named after their roots (`generalizeAtoms`), what still reads the
-state afterwards (`residual`, with the heads named), and the read functions
-a leaf applies (`readHeads`).  Everything here only generalizes and clears,
+state afterwards (`residual`).  Everything here only generalizes and clears,
 which strengthens a goal.
 -/
 namespace Solidity.LeafExport
 
 open Lean Meta Elab Tactic
-
-register_option sol_export.debug : Bool := {
-  defValue := false
-  descr := "debugging: report each frame hypothesis `sol_export` could not instantiate, and stop before the state is generalized and cleared"
-}
 
 /-- A type the exported goal may mention: `Int`, `Nat`, `Bool`, and
 functions between them. -/
@@ -61,7 +55,7 @@ partial def atoms (xs : Array FVarId) (e : Expr) (acc : Array Expr) : MetaM (Arr
   let mentions := (e.find? fun x => x.isFVar && xs.contains x.fvarId!).isSome
   if !mentions then return acc
   let fn := e.getAppFn
-  if (fn.isConstOf ``m1 || fn.isConstOf ``m2) && e.getAppNumArgs > 4 then
+  if fn.isConstOf ``m1 && e.getAppNumArgs > 4 then
     -- the read function, then its keys
     let args := e.getAppArgs
     let mut acc ← atoms xs (mkAppN fn (args.extract 0 4)) acc
@@ -102,9 +96,9 @@ partial def atomName (e : Expr) : MetaM Lean.Name := do
   let e ← instantiateMVars e.consumeMData
   let fn := e.getAppFn
   let args := e.getAppArgs
-  if fn.isConstOf ``m1 || fn.isConstOf ``m2 then
+  if fn.isConstOf ``m1 then
     if let some s := args[2]?.bind strLit? then return Lean.Name.mkSimple s
-  if fn.isConstOf ``rdU || fn.isConstOf ``rdI then
+  if fn.isConstOf ``rdU then
     if let some ref := args[2]? then
       if ref.getAppFn.isConstOf ``SRef.ofRoot then
         if let some s := ref.getAppArgs[1]?.bind strLit? then return Lean.Name.mkSimple s
@@ -195,35 +189,6 @@ def stateConsts : List Lean.Name :=
   [``Solidity.State, ``Solidity.Storage, ``Solidity.Fml, ``Solidity.holds, ``Solidity.Fml.Valid,
    ``Solidity.SRef, ``Solidity.CloseS.Landed, ``Solidity.CloseS.LandedAll]
 
-/-- The operations through which `e` still reads the state `xs`: the head
-of each application that takes a state local, or a projection of one, as
-an argument (`Storage.len`, `HRef…`, `rdU` at an array slot). -/
-partial def readers (xs : Array FVarId) (e : Expr) (acc : Array Lean.Name) : Array Lean.Name :=
-  let isState (a : Expr) : Bool :=
-    let rec base (a : Expr) : Expr :=
-      match a.consumeMData with
-      | .proj _ _ s => base s
-      | .app f x => if f.getAppFn.isConst && f.getAppNumArgs ≤ 3 && x.isFVar then x else a
-      | a => a
-    let b := base a
-    b.isFVar && xs.contains b.fvarId!
-  let acc :=
-    match e.getAppFn with
-    | .const c _ =>
-      if e.getAppArgs.any isState && !acc.contains c then acc.push c else acc
-    | _ => acc
-  match e with
-  | .app f a => readers xs a (readers xs f acc)
-  | .lam _ d b _ | .forallE _ d b _ => readers xs b (readers xs d acc)
-  | .letE _ t v b _ => readers xs b (readers xs v (readers xs t acc))
-  | .mdata _ s | .proj _ _ s => readers xs s acc
-  | _ => acc
-
-/-- The readers, at most four, by their last component. -/
-def readersMsg (rs : Array Lean.Name) : String :=
-  let names := rs.toList.map (fun n => match n with | .str p s => s!"{p.components.getLast?.getD .anonymous}.{s}" | n => toString n)
-  ", ".intercalate (names.take 4)
-
 /-- What of the state the goal still mentions, `none` when it is plain. -/
 def residual : TacticM (Option MessageData) := withMainContext do
   let xs ← stateLocals
@@ -233,44 +198,13 @@ def residual : TacticM (Option MessageData) := withMainContext do
   let t ← instantiateMVars (← getMainTarget)
   if hit t then
     let consts := stateConsts.filter fun c => (t.find? (·.isConstOf c)).isSome
-    let rs := readers xs t #[]
-    return some m!"the goal still reads the state through {readersMsg rs}{if consts.isEmpty then "" else s!" ({consts})"}"
+    return some m!"the goal still reads the state{if consts.isEmpty then "" else s!" ({consts})"}"
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     if xs.contains d.fvarId then return some m!"a state local is left: {d.userName}"
     if hit (← instantiateMVars d.type) then
       return some m!"a hypothesis still reads the state: {d.userName}"
   return none
-
-/-- The read functions the goal and its hypotheses apply: `(head, root,
-proof)` for `m1`, `m2`, and `rdU` at a root. -/
-def readHeads : TacticM (Array (Lean.Name × Expr × Expr)) := withMainContext do
-  let mut out : Array (Lean.Name × Expr × Expr) := #[]
-  let mut es := #[← instantiateMVars (← getMainTarget)]
-  for d in ← getLCtx do
-    unless d.isImplementationDetail do es := es.push (← instantiateMVars d.type)
-  for e in es do
-    let rec go (x : Expr) (acc : Array (Lean.Name × Expr × Expr)) : Array (Lean.Name × Expr × Expr) :=
-      let acc :=
-        let fn := x.getAppFn
-        let args := x.getAppArgs
-        if (fn.isConstOf ``m1 || fn.isConstOf ``m2) && args.size ≥ 4 then
-          let k := (fn.constName!, args[2]!, args[3]!)
-          if acc.any (fun y => y.1 == k.1 && y.2.1 == k.2.1) then acc else acc.push k
-        else if fn.isConstOf ``rdU && args.size ≥ 3 &&
-            args[2]!.getAppFn.isConstOf ``SRef.ofRoot && args[2]!.getAppArgs.size ≥ 4 then
-          let ra := args[2]!.getAppArgs
-          let k := (``frame_root, ra[1]!, ra[3]!)
-          if acc.any (fun y => y.1 == k.1 && y.2.1 == k.2.1) then acc else acc.push k
-        else acc
-      match x with
-      | .app f a => go a (go f acc)
-      | .lam _ d b _ | .forallE _ d b _ => go b (go d acc)
-      | .letE _ t v b _ => go b (go v (go t acc))
-      | .mdata _ s | .proj _ _ s => go s acc
-      | _ => acc
-    out := go e out
-  return out
 
 end Solidity.LeafExport
 
