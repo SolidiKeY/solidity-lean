@@ -694,6 +694,22 @@ private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl :
     · rename_i s' h; cases Option.some.inj (h.symm.trans hs); split
       · rename_i h; cases hi.symm.trans h
       · rename_i out h; cases Option.some.inj (h.symm.trans hi); rfl
+/-- Actual nonempty tuple inference retains the head mobile conversion and converted slot-tail modes. -/
+theorem Registered.infer_tuple {T R Γ f raw entry a b bs τ σ σs n}
+    {head : Typed Γ a τ} {tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.tuple (.some a) (.cons b bs)))
+    (first : Typed.inferN n Γ a = some ⟨τ, head⟩)
+    (rest : Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩)
+    (rawMode headMode tailMode : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let converted := (AnnotatedExpr.Expr.mk head.toR headMode).convert ambient Source.mobile_conv
+    let args := AnnotatedExpr.Args.cons converted ⟨tail.toR, tailMode⟩
+    let built := AnnotatedExpr.Expr.tuple checked args
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨_, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  exact infer_project selected spelled (SuccessfulExpr.inferN_tuple first rest) rawMode _
 /-- An actual first-match local lookup constructs both registered derivations across a
 nonshadowing context extension. Opaque raw arguments remain independent of the Source name. -/
 theorem Registered.infer_local_push {T R Γ f raw entry x fresh τ σ i n}
