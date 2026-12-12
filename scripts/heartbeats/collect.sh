@@ -93,7 +93,7 @@ if [ -n "$mode" ]; then
   # toolchain's binaries, the driver, the machine, these options and Lean's variables.
   python3 "$root/scripts/heartbeats/collect.d/ratchet.py" "$mode" "$baseline" "$out" "${ratchet_args[@]}" \
     --lean "$(lean --print-prefix)/bin/lean" --driver "$exe" \
-    --option -DElab.async=false --option LEAN_NUM_THREADS=1 --option stack=131072 \
+    --option=-DElab.async=false --option=LEAN_NUM_THREADS=1 --option=stack=131072 \
     || { [ "$status" -ne 0 ] || status=1; }
 fi
 exit "$status"
