@@ -469,3 +469,62 @@ theorem exact_old (b a : Expr) : sameExpr a b = oldSameExpr a b := by
   funext x y hc
   exact ih y (child_size hc) x")
 end Solidity.Examples.Goals.Pins.ComparatorFixture
+
+/-! The forest executor preserves the former complete state transition. -/
+namespace Solidity.Examples.Goals.Pins.ForestTransitionFixture
+run_cmd withoutModifyingEnv do
+  let helper (name : Lean.Name) : CommandElabM Ident := do
+    let name := mkPrivateNameCore `Solidity.Tools.GoalPins name
+    unless (← getEnv).contains name do throwError "missing private helper {name}"
+    pure (mkIdent name)
+  let certified ← helper `Solidity.GoalPins.CountStreamV2.feedChildren
+  let raw ← helper `Solidity.GoalPins.CountStreamV2.feedChildrenRaw
+  let equation ← helper `Solidity.GoalPins.CountStreamV2.feedChildrenRaw.eq_2
+  let state ← helper `Solidity.GoalPins.CountStreamV2.State
+  let fed ← helper `Solidity.GoalPins.CountStreamV2.Fed
+  let count ← helper `Solidity.GoalPins.CountStreamV2.count
+  elabCommand (← `(def beforeRun {α : Type} (env : Environment) (push : α → Nat → α)
+      (fuel : Nat) (recur : (t : Task) → (s : α) → StateM ($state:ident env) ($fed:ident env fuel t push s))
+      (tasks : List Task) (s : α) : StateM ($state:ident env) (Except Error α) := do
+    match tasks with
+    | [] => return .ok (push s 0)
+    | t :: ts =>
+      let amount ← ($count:ident) env fuel t
+      match amount.val with
+      | .error err => return .error err
+      | .ok none => return .error .unsupported
+      | .ok (some n) =>
+        let before := (Solidity.Goals.GoalPinSpec.Encoding.number n).foldl push (push s 1)
+        let child ← recur t before
+        match child.val with
+        | .error err => return .error err
+        | .ok after => beforeRun env push fuel recur ts after
+    termination_by structural tasks))
+  elabCommand (← `(example {α : Type} (env : Environment) (push : α → Nat → α)
+      (fuel : Nat) (recur : (t : Task) → (s : α) → StateM ($state:ident env) ($fed:ident env fuel t push s))
+      (tasks : List Task) (s : α) (st : $state:ident env) :
+      ((($certified:ident) env push fuel recur tasks s st).1.val,
+        (($certified:ident) env push fuel recur tasks s st).2) = beforeRun env push fuel recur tasks s st := by
+    change ($raw:ident) env push fuel recur tasks s st = beforeRun env push fuel recur tasks s st
+    have hraw := ($equation:ident) env push fuel recur
+    induction tasks generalizing s st with
+    | nil => rfl
+    | cons t ts ih =>
+      simp only [hraw, beforeRun]
+      cases hc : ($count:ident) env fuel t st with
+      | mk amount next =>
+        simp only [hc, bind, StateT.bind, pure, StateT.pure]
+        cases ha : amount.val with
+        | error err => simp only [ha]; rfl
+        | ok size =>
+          cases size with
+          | none => simp only [ha]; rfl
+          | some n =>
+            simp only [ha]
+            cases hf : recur t ((Solidity.Goals.GoalPinSpec.Encoding.number n).foldl push (push s 1)) next with
+            | mk child afterState =>
+              simp only [hf, bind, StateT.bind, pure, StateT.pure]
+              cases he : child.val with
+              | error err => simp only [he]; rfl
+              | ok after => simp only [he]; exact ih _ _))
+end Solidity.Examples.Goals.Pins.ForestTransitionFixture

@@ -1261,56 +1261,60 @@ private def Fed (env : Environment) (fuel : Nat) (task : Task)
     (push : α → Nat → α) (initial : α) :=
   { result : Except Error α // ∀ tree bs, derive env fuel task = .ok tree →
       EncodingV2.treeBytes tree = some bs → result = .ok (bs.foldl push initial) }
+@[specialize] private def feedChildrenRaw (env : Environment) (push : α → Nat → α)
+    (fuel : Nat) (recur : (t : Task) → (s : α) → StateM (State env) (Fed env fuel t push s))
+    (tasks : List Task) (s : α) : StateM (State env) (Except Error α) := fun state =>
+  match tasks with
+  | [] => (.ok (push s 0), state)
+  | t :: ts =>
+    let amount := count env fuel t state
+    match amount.1.val with
+    | .error err => (.error err, amount.2)
+    | .ok none => (.error .unsupported, amount.2)
+    | .ok (some n) =>
+      let before := (Encoding.number n).foldl push (push s 1)
+      let child := recur t before amount.2
+      match child.1.val with
+      | .error err => (.error err, child.2)
+      | .ok after => feedChildrenRaw env push fuel recur ts after child.2
+termination_by structural tasks
+private theorem feedChildrenRaw_correct (env : Environment) (push : α → Nat → α)
+    (fuel : Nat) (recur : (t : Task) → (s : α) → StateM (State env) (Fed env fuel t push s))
+    (tasks : List Task) : ∀ s state trees bs,
+    collect (tasks.map (derive env fuel)) = .ok trees →
+    EncodingV2.forestBytes trees = some bs →
+    (feedChildrenRaw env push fuel recur tasks s state).1 = .ok (bs.foldl push s) := by
+  induction tasks with
+  | nil =>
+    intro s state trees bs hd hb
+    have ht : trees = [] := (Except.ok.inj hd).symm
+    subst trees
+    have he : [0] = bs := Option.some.inj hb
+    subst bs
+    rfl
+  | cons t ts ih =>
+    intro s state trees bs hd hb
+    obtain ⟨tree, tailTrees, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
+    let amount := count env fuel t state
+    have qn := counted_bytes amount.1 tree head ht hh
+    let before := (Encoding.number head.length).foldl push (push s 1)
+    let child := recur t before amount.2
+    have qf := child.1.property tree head ht hh
+    rw [feedChildrenRaw, qn]
+    dsimp only
+    rw [qf]
+    have qr := ih (head.foldl push before) child.2 tailTrees tail hr htail
+    have hfold : bs.foldl push s = tail.foldl push (head.foldl push before) := by
+      simp only [he, before, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    exact qr.trans (congrArg Except.ok hfold.symm)
 @[specialize] private def feedChildren (env : Environment) (push : α → Nat → α)
     (fuel : Nat) (recur : (t : Task) → (s : α) → StateM (State env) (Fed env fuel t push s))
     (tasks : List Task) (s : α) : StateM (State env)
     { result : Except Error α // ∀ trees bs,
       collect (tasks.map (derive env fuel)) = .ok trees →
-      EncodingV2.forestBytes trees = some bs → result = .ok (bs.foldl push s) } := do
-  match tasks with
-  | [] => return ⟨.ok (push s 0), by
-      intro trees bs hd hb
-      simp [collect] at hd
-      subst trees
-      have he : [0] = bs := by simpa [EncodingV2.forestBytes] using hb
-      subst bs
-      rfl⟩
-  | t :: ts =>
-    let amount ← count env fuel t
-    match ha : amount.val with
-    | .error err => return ⟨.error err, by
-        intro trees bs hd hb
-        obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-        have q := counted_bytes amount tree head ht hh
-        exact Except.noConfusion (ha.symm.trans q)⟩
-    | .ok none => return ⟨.error .unsupported, by
-        intro trees bs hd hb
-        obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-        have q := counted_bytes amount tree head ht hh
-        exact Option.noConfusion (Except.ok.inj (ha.symm.trans q))⟩
-    | .ok (some n) =>
-      let before := (Encoding.number n).foldl push (push s 1)
-      let child ← recur t before
-      match hf : child.val with
-      | .error err => return ⟨.error err, by
-          intro trees bs hd hb
-          obtain ⟨tree, rest, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-          have q := child.property tree head ht hh
-          exact Except.noConfusion (hf.symm.trans q)⟩
-      | .ok after =>
-        let rest ← feedChildren env push fuel recur ts after
-        return ⟨rest.val, by
-          intro trees bs hd hb
-          obtain ⟨tree, tailTrees, head, tail, ht, hr, hh, htail, he⟩ := forest_success hd hb
-          have qn := counted_bytes amount tree head ht hh
-          have qf := child.property tree head ht hh
-          have qr := rest.property tailTrees tail hr htail
-          have hlen : n = head.length := Option.some.inj (Except.ok.inj (ha.symm.trans qn))
-          have hafter : after = head.foldl push before := Except.ok.inj (hf.symm.trans qf)
-          have hfold : bs.foldl push s = tail.foldl push after := by
-            simp only [he, hafter, before, hlen, List.foldl_append, List.foldl_cons, List.foldl_nil]
-          exact qr.trans (congrArg Except.ok hfold.symm)⟩
-termination_by structural tasks
+      EncodingV2.forestBytes trees = some bs → result = .ok (bs.foldl push s) } := fun state =>
+  let out := feedChildrenRaw env push fuel recur tasks s state
+  (⟨out.1, feedChildrenRaw_correct env push fuel recur tasks s state⟩, out.2)
 @[specialize] private def feed (env : Environment) (push : α → Nat → α) :
     (fuel : Nat) → (task : Task) → (initial : α) → StateM (State env) (Fed env fuel task push initial)
   | 0, task, initial => pure ⟨.error .resource, by
