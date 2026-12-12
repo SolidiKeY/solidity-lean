@@ -1124,6 +1124,14 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
   let placed := (tupleOriginHead T Γ).liftTuple (tupleOriginArgs Γ) true [0, 0]
     (annotateSlots_head (.bool true) (tupleTail Γ) true (fun _ _ => true))
   exact ⟨placed, rfl, rfl⟩
+/-- Actual inferred arithmetic slots inherit complete Source behavior at every horizon and in either order. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    let slots := Source.TypedSlots.cons (tupleSubHead Γ) (tupleFailureTail Γ)
+    (annotateSlots slots F.checked (fun _ _ => F.checked)).eval G F n plan known reverse =
+      (if reverse then Source.evalArgsRev G F n slots.toR plan known
+       else Source.evalArgs G F n slots.toR plan known) :=
+  annotateSlots_eval_inherit _ G F n plan known reverse
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

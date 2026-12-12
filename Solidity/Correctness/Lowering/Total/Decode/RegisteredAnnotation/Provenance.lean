@@ -1169,4 +1169,63 @@ theorem bounded_cross {a q : Source.Q} {n d : Int} (run : a.bounded = some q)
     _ = (a.num * (q.den : Int)) * d := by rw [eqv]
     _ = (a.num * d) * (q.den : Int) := by ac_rfl
     _ = _ := by rw [value]; ac_rfl
+/-- Install component modes beneath every real mobile conversion in an inferred slot list. -/
+def annotateSlots {Γ s τs} (slots : Source.TypedSlots Γ s τs) (ambient : Bool)
+    (modes : Nat → AnnotatedExpr.Mode) : AnnotatedExpr.Args Γ.env Γ.tys (τs.map STy.mobile) :=
+  match slots with
+  | .nil => AnnotatedExpr.Args.nil
+  | .cons first rest => AnnotatedExpr.Args.cons
+      ((AnnotatedExpr.Expr.mk first.toR (modes 0)).convert ambient Source.mobile_conv)
+      (annotateSlots rest ambient (fun i => modes (i + 1)))
+/-- Recursive mode assembly leaves the actual resolved slot erasure unchanged. -/
+theorem annotateSlots_term {Γ s τs} (slots : Source.TypedSlots Γ s τs) (ambient : Bool)
+    (modes : Nat → AnnotatedExpr.Mode) : (annotateSlots slots ambient modes).term = slots.toR := by
+  cases slots with
+  | nil => rfl
+  | cons first rest =>
+    change Source.RArgs.cons (.conv first.toR Source.mobile_conv) _ =
+      Source.RArgs.cons (.conv first.toR Source.mobile_conv) _
+    rw [annotateSlots_term rest ambient (fun i => modes (i + 1))]
+termination_by structural slots
+/-- The original head is reached below its conversion with its entire component mode. -/
+theorem annotateSlots_head {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) :
+    (annotateSlots (.cons first rest) ambient modes).at [0, 0] =
+      some ⟨τ, ⟨first.toR, modes 0⟩⟩ := rfl
+/-- Every descendant of the original head retains its complete mode beneath the mobile conversion. -/
+theorem annotateSlots_head_at {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) (path : List Nat) :
+    (annotateSlots (.cons first rest) ambient modes).at (0 :: 0 :: path) =
+      (AnnotatedExpr.Expr.mk first.toR (modes 0)).at path := rfl
+/-- Tail queries follow the real list spine and increment only the component-mode index. -/
+theorem annotateSlots_tail {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) (path : List Nat) :
+    (annotateSlots (.cons first rest) ambient modes).at (1 :: path) =
+      (annotateSlots rest ambient (fun i => modes (i + 1))).at path := rfl
+/-- Uniform component and conversion modes recover complete Source argument evaluation in either order. -/
+theorem annotateSlots_eval_inherit {Γ s τs} (slots : Source.TypedSlots Γ s τs)
+    (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
+    (plan : Source.FailureExecution.RuntimePlan) (known reverse : Bool) :
+    (annotateSlots slots F.checked (fun _ _ => F.checked)).eval G F n plan known reverse =
+      (if reverse then Source.evalArgsRev G F n slots.toR plan known
+       else Source.evalArgs G F n slots.toR plan known) := by
+  cases slots with
+  | nil => cases n <;> cases reverse <;> rfl
+  | cons first rest =>
+    cases n with
+    | zero => cases reverse <;> rfl
+    | succ n =>
+      have converted :
+          (AnnotatedExpr.Expr.mk first.toR (fun _ => F.checked)).convert F.checked Source.mobile_conv =
+            AnnotatedExpr.Expr.inherit F.checked (.conv first.toR Source.mobile_conv) := by
+        unfold AnnotatedExpr.Expr.convert AnnotatedExpr.Expr.inherit
+        congr 1
+        funext path
+        cases path <;> rfl
+      change (AnnotatedExpr.Args.cons _ (annotateSlots rest F.checked (fun _ _ => F.checked))).eval
+        G F (n + 1) plan known reverse = _
+      rw [converted, AnnotatedExpr.Args.eval_cons]
+      cases reverse <;> simp only [Bool.false_eq_true, reduceIte, AnnotatedExpr.Expr.eval_inherit,
+        annotateSlots_eval_inherit rest, Source.evalArgs, Source.evalArgsRev, Source.TypedSlots.toR]
+termination_by structural slots
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
