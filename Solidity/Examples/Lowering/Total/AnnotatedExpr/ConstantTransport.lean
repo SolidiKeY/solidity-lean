@@ -968,6 +968,29 @@ example (Γ : Source.Ctx) (headMode tailMode : Mode) :
 example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
     (tupleBuilt Γ (fun _ => true) (fun _ => true)).eval G F 5 =
       pure (.tuple (.cons (.val (.bool true)) (.cons (.val (.bool false)) .nil))) := rfl
+private def twoSlots (Γ : Source.Ctx) : Source.TypedSlots Γ
+    (.cons (.some (.lit (.bool true))) tupleTailSource) [.bool, .bool] :=
+  .cons (.bool true) (tupleTail Γ)
+/-- Recursively installed modes preserve the second original expression through the list and conversion. -/
+example (Γ : Source.Ctx) (ambient : Bool) (modes : Nat → Mode) :
+    (annotateSlots (twoSlots Γ) ambient modes).term = (twoSlots Γ).toR ∧
+      (annotateSlots (twoSlots Γ) ambient modes).at [1, 0, 0] =
+        some ⟨.bool, ⟨.bool false, modes 1⟩⟩ := by
+  refine ⟨annotateSlots_term _ _ _, ?_⟩
+  change (annotateSlots (.cons (.bool true) (tupleTail Γ)) ambient modes).at (1 :: [0, 0]) = _
+  rw [annotateSlots_tail]
+  exact annotateSlots_head (.bool false) .nil ambient (fun i => modes (i + 1))
+/-- Tuple assembly exposes both original component modes below their actual conversions. -/
+example (Γ : Source.Ctx) (modes : Nat → Mode) :
+    (Expr.tuple false (annotateSlots (twoSlots Γ) true modes)).at [0, 0, 0] =
+      some ⟨.bool, ⟨.bool true, modes 0⟩⟩ ∧
+    (Expr.tuple false (annotateSlots (twoSlots Γ) true modes)).at [0, 1, 0, 0] =
+      some ⟨.bool, ⟨.bool false, modes 1⟩⟩ := by
+  constructor
+  · exact annotateSlots_head (.bool true) (tupleTail Γ) true modes
+  · change (annotateSlots (.cons (.bool true) (tupleTail Γ)) true modes).at (1 :: [0, 0]) = _
+    rw [annotateSlots_tail]
+    exact annotateSlots_head (.bool false) .nil true (fun i => modes (i + 1))
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
