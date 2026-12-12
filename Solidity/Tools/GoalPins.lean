@@ -488,6 +488,11 @@ private theorem recursive_unfolds : RecursiveComparator.Unfolds recursiveLeaves 
   intro a b
   symm
   rw [sameExpr]
+private def selfExprSupport (e : Expr) : Bool :=
+  RecursiveComparator.selfSupport recursiveLeaves e
+private theorem selfExprSupport_eq (e : Expr) :
+    selfExprSupport e = (sameExpr e e).isSome :=
+  RecursiveComparator.selfSupport_eq recursiveLeaves sameExpr recursive_unfolds e
 private def recursiveSameExpr (a b : Expr) (self : (sameExpr b b).isSome = true) :
     { r // r = sameExpr a b } :=
   RecursiveComparator.recursive recursiveLeaves sameExpr recursive_unfolds b a self
@@ -1106,12 +1111,13 @@ private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
   if !saved.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then cache else
   let normalized := saved
   let supported := (sameLocals normalized.locals normalized.locals).isSome &&
-    (sameExpr normalized.expression normalized.expression).isSome
+    selfExprSupport normalized.expression
   let base : Cache env := if cache.count < 131072 then cache
     else { previous := cache.entries }
   { base with
     entries := base.entries.insert key (⟨fuel, saved, ⟨supported, fun h => by
       rw [show forgetTask saved = normalized from stable]
+      rw [← selfExprSupport_eq]
       exact Bool.and_eq_true_iff.mp h⟩, value.val, by
       simpa only [saved, prepared.property, countSpec, derive_forget_active] using value.property,
       stable⟩ ::
