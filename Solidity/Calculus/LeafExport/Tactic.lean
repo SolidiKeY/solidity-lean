@@ -46,13 +46,32 @@ such dropped hypotheses is what the export returns.
 `sol_export` fails, leaving the goal as it was, when the goal itself still
 reads the state after these steps (a struct member, an array slot, a memory
 read, a `Fml` or `holds` the evaluation did not unfold): the message names
-the heads left.
+the heads left.  `sol_export_partial` keeps what it could export instead.
 -/
 namespace Solidity
 
 /-- `sol_export`: a leaf as a plain Lean goal.
 Fails where a state read is left. -/
 syntax (name := solExport) "sol_export" : tactic
+/-- `sol_export`, keeping whatever could be exported where a state read is left. -/
+syntax (name := solExportPartial) "sol_export_partial" : tactic
+/-- `sol_export` with every hypothesis reverted: the leaf as one closed
+statement over plain values, for `exact` with a theorem proved on its own
+(`sol_export?` prints it). -/
+syntax (name := solExportRevert) "sol_export_revert" : tactic
+/-- `sol_export_revert`, the closed statement printed as a theorem to paste:
+its proof is then checked in a declaration of its own. -/
+syntax (name := solExportShow) "sol_export?" : tactic
+/-- `sol_export_into p`, for `p : ?P` a hypothesis of a statement still to
+be chosen: the leaf exported and each goal closed (`sol_export_revert`),
+and `p` their proof, so `?P` becomes the conjunction of the closed plain
+statements.  With
+`def X : (P : Prop) ×' (P → leaf) := by apply PSigma.mk; intro p; …;
+sol_export_into p`, `X.1` is the exported statement, proved in a
+declaration of its own (a heartbeat budget of its own) and handed back by
+`X.2`; nothing is pasted. -/
+syntax (name := solExportInto) "sol_export_into " ident : tactic
+
 /-- `sol_plain`: an exported goal split into its conjuncts under every
 premise, each closed by `omega` or `grind`.  Fails where one is left. -/
 macro "sol_plain" : tactic => `(tactic| (
@@ -261,6 +280,78 @@ def run (strict : Bool) : TacticM Nat := do
   setGoals out.toList
   return dropped
 
+/-- Every hypothesis reverted, in order, each first given a name that
+parses (`n`, `n_1`, …; `h`, `h_1`, … for a fact). -/
+def revertAll (keep : Array FVarId := #[]) : TacticM Unit := withMainContext do
+  let mut g ← getMainGoal
+  let mut used : Array Lean.Name := #[]
+  let mut fvars := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail || keep.contains d.fvarId then continue
+    let base := if ← isProp d.type then `h else d.userName.eraseMacroScopes
+    let base := if base.isAnonymous then `x else base
+    let mut n := base
+    let mut i := 1
+    while used.contains n do
+      n := base.appendAfter s!"_{i}"; i := i + 1
+    used := used.push n
+    g ← g.rename d.fvarId n
+    fvars := fvars.push d.fvarId
+  let (_, g') ← g.revert fvars (preserveOrder := true)
+  replaceMainGoal [g']
+
+/-- A closed statement as a theorem header: one binder per line. -/
+def showStatement (t : Expr) : MetaM MessageData :=
+  forallTelescope t fun xs body => do
+    let mut bs := #[]
+    for x in xs do
+      let d ← x.fvarId!.getDecl
+      bs := bs.push s!"    ({d.userName} : {(← ppExpr d.type).pretty 100 6})"
+    return m!"theorem _\n{"\n".intercalate bs.toList} :\n    {(← ppExpr body).pretty 100 4} := by\n  grind"
+
+
 @[tactic solExport] def evalSolExport : Tactic := fun _ => discard <| run true
+@[tactic solExportRevert] def evalSolExportRevert : Tactic := fun _ => do
+  discard <| run true
+  for g in ← getGoals do
+    setGoals [g]; revertAll
+@[tactic solExportShow] def evalSolExportShow : Tactic := fun stx => do
+  discard <| run true
+  let mut out := #[]
+  let mut gs := #[]
+  for g in ← getGoals do
+    setGoals [g]; revertAll
+    let g ← getMainGoal
+    out := out.push (← g.withContext do showStatement (← instantiateMVars (← g.getType)))
+    gs := gs.push g
+  setGoals gs.toList
+  logInfoAt stx (MessageData.joinSep out.toList "\n\n")
+@[tactic solExportInto] def evalSolExportInto : Tactic := fun stx => do
+  let h ← withMainContext do getFVarId stx[1]
+  -- the main goal only: `?P` itself may be among the goals
+  let main :: rest ← getGoals | throwError "sol_export_into: no goal"
+  setGoals [main]
+  discard <| run true
+  let mut gs := #[]
+  for g in ← getGoals do
+    setGoals [g]; revertAll #[h]; gs := gs.push (← getMainGoal)
+  if gs.isEmpty then throwError "sol_export_into: the evaluation closed the leaf"
+  -- `?P` is the conjunction of the closed statements, each goal one projection
+  let tys ← gs.mapM fun g => do instantiateMVars (← g.getType)
+  let conj := tys.pop.foldr (fun t acc => mkAnd t acc) tys.back!
+  let hE := mkFVar h
+  gs[0]!.withContext do
+    unless ← isDefEq (← inferType hE) conj do
+      throwError "sol_export_into: {hE} is not a statement to choose"
+    let mut pf := hE
+    for i in [0:gs.size] do
+      let g := gs[i]!
+      if i + 1 == gs.size then g.assign pf
+      else
+        g.assign (← mkAppM ``And.left #[pf])
+        pf ← mkAppM ``And.right #[pf]
+  setGoals (← rest.filterM fun g => return !(← g.isAssigned))
+@[tactic solExportPartial] def evalSolExportPartial : Tactic := fun _ => discard <| run false
+
 end LeafExport
 end Solidity
