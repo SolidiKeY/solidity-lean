@@ -20,6 +20,11 @@ namespace Solidity.LeafExport
 
 open Lean Meta Elab Tactic Command
 
+register_option sol_export_measure.show : Bool := {
+  defValue := false
+  descr := "print the exported goal of each leaf no closer closes"
+}
+
 /-- A message on one line, at most `n` characters; a heartbeat timeout as
 `heartbeats`, wherever it is nested. -/
 def firstLine (m : MessageData) (n : Nat := 160) : IO String := do
@@ -61,7 +66,10 @@ def measureLeaf (g : MVarId) : TermElabM String := do
       if ok then how := how.push name
     let lost := if dropped == 0 then "" else s!", {dropped} state premise{if dropped == 1 then "" else "s"} dropped"
     if how.isEmpty then
-      return s!"exported, open ({gs.length} goal{if gs.length == 1 then "" else "s"}{lost})"
+      let mut shown := ""
+      if ← getBoolOption `sol_export_measure.show then
+        for eg in gs do shown := shown ++ "\n" ++ toString (← ppGoal eg)
+      return s!"exported, open ({gs.length} goal{if gs.length == 1 then "" else "s"}{lost}){shown}"
     return s!"closed by {" | ".intercalate how.toList}{lost}"
 
 /-- `#sol_export_measure φ`: `sol_prove` on `⊢ φ`, then each leaf measured. -/

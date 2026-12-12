@@ -104,7 +104,10 @@ partial def atoms (xs : Array FVarId) (e : Expr) (acc : Array Expr) : MetaM (Arr
     let mut acc ← atoms xs (mkAppN fn (args.extract 0 4)) acc
     for a in args.extract 4 args.size do acc ← atoms xs a acc
     return acc
-  if !e.hasLooseBVars && !e.isFVar then
+  -- a branch is never an atom, not even partly applied (`ite c` is a plain
+  -- function of its arms): its condition is read instead
+  let branch := fn.isConstOf ``ite || fn.isConstOf ``dite || fn.isConstOf ``cond
+  if !e.hasLooseBVars && !e.isFVar && !branch then
     if ← plainState xs e then
       -- the smallest such term: an argument that is one itself is the atom
       let inner ← e.getAppArgs.anyM fun a => plainState xs a
