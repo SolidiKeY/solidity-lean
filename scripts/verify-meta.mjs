@@ -6,13 +6,15 @@ import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 import {createHash,randomBytes} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {runTool} from './test-solidity.mjs';
+import {runTool,withRunnerRecord,bytesIdentity} from './test-solidity.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const moduleName='Solidity.Tools.FastMode.Meta';
 const directory=join(root,'.lake/verify/meta');
 const sha=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
 const commit='797c613eb9b6d4ec95db23e3e00af9ac6657f24b';
 const prefix=()=>execFileSync('lean',['--print-prefix'],{encoding:'utf8'}).trim();
+const metaInputs=(fixtureBytes,contract,requests,options)=>({inputs:[bytesIdentity('fixture',fixtureBytes),
+  bytesIdentity('requests',Buffer.from(JSON.stringify(requests)))],options:{...options,contract,requestCount:requests.length}});
 
 export function metaBuild() {
   const path=join(directory,'build.json'),manifest=JSON.parse(readFileSync(path,'utf8'));
@@ -90,7 +92,8 @@ export function decodeMeta(text,diagnostics,requests,nonce) {
 }
 
 export function runExtended(fixtureBytes,contract,requests,options={}) {
-  return withTelemetryPhase('native-check', () => runExtendedImpl(fixtureBytes,contract,requests,options));
+  return withRunnerRecord('verify-meta.runExtended',()=>metaInputs(fixtureBytes,contract,requests,options),
+    () => withTelemetryPhase('native-check', () => runExtendedImpl(fixtureBytes,contract,requests,options)));
 }
 function runExtendedImpl(fixtureBytes,contract,requests,options={}) {
   if(!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(contract))throw new Error('invalid extended contract name');
@@ -155,7 +158,8 @@ export function decodeReadings(text,requests) {
   return rows;
 }
 export function runReadings(fixtureBytes,contract,requests,options={}) {
-  return withTelemetryPhase('prepare', () => runReadingsImpl(fixtureBytes,contract,requests,options));
+  return withRunnerRecord('verify-meta.runReadings',()=>metaInputs(fixtureBytes,contract,requests,options),
+    () => withTelemetryPhase('prepare', () => runReadingsImpl(fixtureBytes,contract,requests,options)));
 }
 function runReadingsImpl(fixtureBytes,contract,requests,options={}) {
   if(!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(contract))throw new Error('invalid discovery contract name');

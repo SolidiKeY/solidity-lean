@@ -1,0 +1,13 @@
+{
+ "Solidity/Examples/Site/Playground/RetryAgree.lean:Solidity.Site.Playground.RetryAgreeProof.checkWithGoals_built": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/RetryAgree.lean:Solidity.Site.Playground.RetryAgreeProof.checkWithGoals_retrySound_of_obligationsAgree": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/RetryAgree.lean:Solidity.Site.Playground.RetryAgreeProof.unrollLoops_eq_map": []
+}

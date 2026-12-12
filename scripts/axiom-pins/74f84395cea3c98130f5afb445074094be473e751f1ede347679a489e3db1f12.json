@@ -1,0 +1,42 @@
+{
+ "Solidity/Examples/Tactics/SpecUnbounded.lean:Solidity.Examples.Tactics.SpecUnbounded.average_int_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Tactics/SpecUnbounded.lean:Solidity.Examples.Tactics.SpecUnbounded.ceilDiv_int_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Tactics/SpecUnbounded.lean:Solidity.Examples.Tactics.SpecUnbounded.gdiv_int_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Tactics/SpecUnbounded.lean:Solidity.Examples.Tactics.SpecUnbounded.sdiv_checked_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Tactics/SpecUnbounded.lean:Solidity.Examples.Tactics.SpecUnbounded.sdiv_int_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Tactics/SpecUnbounded.lean:Solidity.Examples.Tactics.SpecUnbounded.tryAdd_int_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Tactics/SpecUnbounded.lean:Solidity.Examples.Tactics.SpecUnbounded.zeroDiv_int_valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Tactics/SpecUnbounded.lean:Solidity.Examples.Tactics.SpecUnbounded.zeroDivFixed_int_refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

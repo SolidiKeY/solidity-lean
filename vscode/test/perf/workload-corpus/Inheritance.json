@@ -391,6 +391,396 @@
           "argumentIndex": 0
         }
       ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Inheritance/ConstructorOrder.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "f42f669056c98752fdca25742626ed18df16206b5dba9ae2beee043722b33928",
+        "fixture": "fixtures/Inheritance/ConstructorOrder.sol",
+        "fixtureSha256": "96e04bd53864ce6b08e81c5d33513361fe64e65ff1e256084d53752e3e21516a"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Inheritance/ConstructorOrderCaller.sol"
+        },
+        "sha256": "e1fea73fe4bf8c910994b09d552ecaddaa2d83ad417375f625eb8fc31be58d02"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Inheritance/ConstructorOrder.sol"
+          },
+          "sha256": "96e04bd53864ce6b08e81c5d33513361fe64e65ff1e256084d53752e3e21516a",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/ConstructorOrderCaller.sol"
+          },
+          "sha256": "e1fea73fe4bf8c910994b09d552ecaddaa2d83ad417375f625eb8fc31be58d02",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "ConstructorOrderCaller",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/ConstructorOrderCaller.sol"
+          },
+          "sha256": "e1fea73fe4bf8c910994b09d552ecaddaa2d83ad417375f625eb8fc31be58d02",
+          "id": 14,
+          "src": "250:47:0",
+          "nameSrc": "259:8:0",
+          "range": {
+            "start": {
+              "line": 6,
+              "character": 4
+            },
+            "end": {
+              "line": 6,
+              "character": 51
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 6,
+              "character": 13
+            },
+            "end": {
+              "line": 6,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/ConstructorOrderCaller.sol"
+          },
+          "sha256": "e1fea73fe4bf8c910994b09d552ecaddaa2d83ad417375f625eb8fc31be58d02",
+          "id": 19,
+          "src": "326:11:0",
+          "nameSrc": "326:8:0",
+          "range": {
+            "start": {
+              "line": 7,
+              "character": 28
+            },
+            "end": {
+              "line": 7,
+              "character": 39
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 7,
+              "character": 28
+            },
+            "end": {
+              "line": 7,
+              "character": 36
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "X",
+          "signature": "f(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Inheritance/ConstructorOrderCaller.sol"
+            },
+            "sha256": "e1fea73fe4bf8c910994b09d552ecaddaa2d83ad417375f625eb8fc31be58d02",
+            "id": 11,
+            "src": "289:5:0",
+            "nameSrc": "289:1:0",
+            "range": {
+              "start": {
+                "line": 6,
+                "character": 43
+              },
+              "end": {
+                "line": 6,
+                "character": 48
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 6,
+                "character": 43
+              },
+              "end": {
+                "line": 6,
+                "character": 44
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Inheritance/ConstructorOrder.sol"
+            },
+            "sha256": "96e04bd53864ce6b08e81c5d33513361fe64e65ff1e256084d53752e3e21516a",
+            "id": 66,
+            "src": "575:59:1",
+            "nameSrc": "584:1:1",
+            "range": {
+              "start": {
+                "line": 14,
+                "character": 2
+              },
+              "end": {
+                "line": 14,
+                "character": 61
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 14,
+                "character": 11
+              },
+              "end": {
+                "line": 14,
+                "character": 12
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Inheritance/ConstructorOrderCaller.sol"
+            },
+            "sha256": "e1fea73fe4bf8c910994b09d552ecaddaa2d83ad417375f625eb8fc31be58d02",
+            "id": 6,
+            "src": "268:10:0",
+            "nameSrc": "276:2:0",
+            "range": {
+              "start": {
+                "line": 6,
+                "character": 22
+              },
+              "end": {
+                "line": 6,
+                "character": 32
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 6,
+                "character": 30
+              },
+              "end": {
+                "line": 6,
+                "character": 32
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/Inheritance/ModifierOrder.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "0c1e87159e732c48f2950fbdc284838aa67d1074ca1091a684fa2ab0a47121cb",
+        "fixture": "fixtures/Inheritance/ModifierOrder.sol",
+        "fixtureSha256": "a50548acf8ba36eb041b7392cbe0dcff373d8fd90910e7e5053abaae624ed205"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "Inheritance/ModifierOrderCaller.sol"
+        },
+        "sha256": "db54f7d5776c5926ba291b2890c7ed623f864f34cb575066703ade912f90142c"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/Inheritance/ModifierOrder.sol"
+          },
+          "sha256": "a50548acf8ba36eb041b7392cbe0dcff373d8fd90910e7e5053abaae624ed205",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/ModifierOrderCaller.sol"
+          },
+          "sha256": "db54f7d5776c5926ba291b2890c7ed623f864f34cb575066703ade912f90142c",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "ModifierOrderCaller",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/ModifierOrderCaller.sol"
+          },
+          "sha256": "db54f7d5776c5926ba291b2890c7ed623f864f34cb575066703ade912f90142c",
+          "id": 14,
+          "src": "244:45:0",
+          "nameSrc": "253:8:0",
+          "range": {
+            "start": {
+              "line": 6,
+              "character": 4
+            },
+            "end": {
+              "line": 6,
+              "character": 49
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 6,
+              "character": 13
+            },
+            "end": {
+              "line": 6,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "Inheritance/ModifierOrderCaller.sol"
+          },
+          "sha256": "db54f7d5776c5926ba291b2890c7ed623f864f34cb575066703ade912f90142c",
+          "id": 19,
+          "src": "318:11:0",
+          "nameSrc": "318:8:0",
+          "range": {
+            "start": {
+              "line": 7,
+              "character": 28
+            },
+            "end": {
+              "line": 7,
+              "character": 39
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 7,
+              "character": 28
+            },
+            "end": {
+              "line": 7,
+              "character": 36
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "D",
+          "signature": "f(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "Inheritance/ModifierOrderCaller.sol"
+            },
+            "sha256": "db54f7d5776c5926ba291b2890c7ed623f864f34cb575066703ade912f90142c",
+            "id": 11,
+            "src": "282:4:0",
+            "nameSrc": "282:1:0",
+            "range": {
+              "start": {
+                "line": 6,
+                "character": 42
+              },
+              "end": {
+                "line": 6,
+                "character": 46
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 6,
+                "character": 42
+              },
+              "end": {
+                "line": 6,
+                "character": 43
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/Inheritance/ModifierOrder.sol"
+            },
+            "sha256": "a50548acf8ba36eb041b7392cbe0dcff373d8fd90910e7e5053abaae624ed205",
+            "id": 62,
+            "src": "526:67:1",
+            "nameSrc": "535:1:1",
+            "range": {
+              "start": {
+                "line": 13,
+                "character": 2
+              },
+              "end": {
+                "line": 13,
+                "character": 69
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 13,
+                "character": 11
+              },
+              "end": {
+                "line": 13,
+                "character": 12
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "Inheritance/ModifierOrderCaller.sol"
+            },
+            "sha256": "db54f7d5776c5926ba291b2890c7ed623f864f34cb575066703ade912f90142c",
+            "id": 6,
+            "src": "262:9:0",
+            "nameSrc": "270:1:0",
+            "range": {
+              "start": {
+                "line": 6,
+                "character": 22
+              },
+              "end": {
+                "line": 6,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 6,
+                "character": 30
+              },
+              "end": {
+                "line": 6,
+                "character": 31
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,1271 @@
+{
+  "schemaVersion": 1,
+  "family": "DataStructures",
+  "workloads": [
+    {
+      "input": "Solidity/Examples/Benchmark/DataStructures/BitMap.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "d3feab9e6f1e006d93b250e9f89e8405d2a0e031e530c8e1f27af59062e3d405",
+        "fixture": "fixtures/DataStructures/BitMap.sol",
+        "fixtureSha256": "d755caf923d95773d525b8380155cbea2895ee0fa1f5e4c07c4ebfaa3fc795a1"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "DataStructures/BitMapCaller.sol"
+        },
+        "sha256": "4665d82c3c7772b29be4c0456f5bbb85d0e4369e03386ce483c8693656ff89fb"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/DataStructures/BitMap.sol"
+          },
+          "sha256": "d755caf923d95773d525b8380155cbea2895ee0fa1f5e4c07c4ebfaa3fc795a1",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/BitMapCaller.sol"
+          },
+          "sha256": "4665d82c3c7772b29be4c0456f5bbb85d0e4369e03386ce483c8693656ff89fb",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "BitMapWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/BitMapCaller.sol"
+          },
+          "sha256": "4665d82c3c7772b29be4c0456f5bbb85d0e4369e03386ce483c8693656ff89fb",
+          "id": 14,
+          "src": "310:72:0",
+          "nameSrc": "319:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/BitMapCaller.sol"
+          },
+          "sha256": "4665d82c3c7772b29be4c0456f5bbb85d0e4369e03386ce483c8693656ff89fb",
+          "id": 19,
+          "src": "427:11:0",
+          "nameSrc": "427:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "BitMap",
+          "signature": "get(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/BitMapCaller.sol"
+            },
+            "sha256": "4665d82c3c7772b29be4c0456f5bbb85d0e4369e03386ce483c8693656ff89fb",
+            "id": 11,
+            "src": "365:10:0",
+            "nameSrc": "365:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/DataStructures/BitMap.sol"
+            },
+            "sha256": "d755caf923d95773d525b8380155cbea2895ee0fa1f5e4c07c4ebfaa3fc795a1",
+            "id": 60,
+            "src": "368:171:1",
+            "nameSrc": "377:3:1",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 2
+              },
+              "end": {
+                "line": 12,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 11
+              },
+              "end": {
+                "line": 8,
+                "character": 14
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/BitMapCaller.sol"
+            },
+            "sha256": "4665d82c3c7772b29be4c0456f5bbb85d0e4369e03386ce483c8693656ff89fb",
+            "id": 6,
+            "src": "328:13:0",
+            "nameSrc": "336:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/DataStructures/EnumerableSet.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "893cd963ced2327332a7174c1f7680f9f21d25d744e37ad66165cadbd87e3a2a",
+        "fixture": "fixtures/DataStructures/EnumerableSet.sol",
+        "fixtureSha256": "5419ac7a29132db91a9c0cc14ede9a7303481c3590ee358eb4943a9a8697932d"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "DataStructures/EnumerableSetCaller.sol"
+        },
+        "sha256": "c51794306548700cb04d5f24037cc664bbb4dba92a6d98de86e47e2a1c61da93"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/DataStructures/EnumerableSet.sol"
+          },
+          "sha256": "5419ac7a29132db91a9c0cc14ede9a7303481c3590ee358eb4943a9a8697932d",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/EnumerableSetCaller.sol"
+          },
+          "sha256": "c51794306548700cb04d5f24037cc664bbb4dba92a6d98de86e47e2a1c61da93",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "EnumerableSetWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/EnumerableSetCaller.sol"
+          },
+          "sha256": "c51794306548700cb04d5f24037cc664bbb4dba92a6d98de86e47e2a1c61da93",
+          "id": 14,
+          "src": "331:67:0",
+          "nameSrc": "340:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/EnumerableSetCaller.sol"
+          },
+          "sha256": "c51794306548700cb04d5f24037cc664bbb4dba92a6d98de86e47e2a1c61da93",
+          "id": 19,
+          "src": "438:11:0",
+          "nameSrc": "438:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "EnumerableSet",
+          "signature": "add(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/EnumerableSetCaller.sol"
+            },
+            "sha256": "c51794306548700cb04d5f24037cc664bbb4dba92a6d98de86e47e2a1c61da93",
+            "id": 11,
+            "src": "381:10:0",
+            "nameSrc": "381:3:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 18
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 11
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/DataStructures/EnumerableSet.sol"
+            },
+            "sha256": "5419ac7a29132db91a9c0cc14ede9a7303481c3590ee358eb4943a9a8697932d",
+            "id": 67,
+            "src": "1262:215:1",
+            "nameSrc": "1271:3:1",
+            "range": {
+              "start": {
+                "line": 17,
+                "character": 2
+              },
+              "end": {
+                "line": 25,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 17,
+                "character": 11
+              },
+              "end": {
+                "line": 17,
+                "character": 14
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/EnumerableSetCaller.sol"
+            },
+            "sha256": "c51794306548700cb04d5f24037cc664bbb4dba92a6d98de86e47e2a1c61da93",
+            "id": 6,
+            "src": "349:13:0",
+            "nameSrc": "357:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/DataStructures/LinkedList.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "94a8937e3b2baf3f6085f6e19a366eebb066ac9ce75bac4ec794fb5e445c7ccb",
+        "fixture": "fixtures/DataStructures/LinkedList.sol",
+        "fixtureSha256": "c6db18c57d5f88cf2fe943efa883c9418900e5c5da45bc97682692b8d81ce73e"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "DataStructures/LinkedListCaller.sol"
+        },
+        "sha256": "88732eecce9bd44625d3ba3be8072cf5227442f75903f6ee22ec67058bea65c6"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/DataStructures/LinkedList.sol"
+          },
+          "sha256": "c6db18c57d5f88cf2fe943efa883c9418900e5c5da45bc97682692b8d81ce73e",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/LinkedListCaller.sol"
+          },
+          "sha256": "88732eecce9bd44625d3ba3be8072cf5227442f75903f6ee22ec67058bea65c6",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "LinkedListWorkload",
+        "signature": "scenario(uint256,uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/LinkedListCaller.sol"
+          },
+          "sha256": "88732eecce9bd44625d3ba3be8072cf5227442f75903f6ee22ec67058bea65c6",
+          "id": 17,
+          "src": "322:95:0",
+          "nameSrc": "331:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/LinkedListCaller.sol"
+          },
+          "sha256": "88732eecce9bd44625d3ba3be8072cf5227442f75903f6ee22ec67058bea65c6",
+          "id": 23,
+          "src": "457:14:0",
+          "nameSrc": "457:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 22
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "LinkedList",
+          "signature": "insertAfter(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/LinkedListCaller.sol"
+            },
+            "sha256": "88732eecce9bd44625d3ba3be8072cf5227442f75903f6ee22ec67058bea65c6",
+            "id": 14,
+            "src": "386:24:0",
+            "nameSrc": "386:11:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 32
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/DataStructures/LinkedList.sol"
+            },
+            "sha256": "c6db18c57d5f88cf2fe943efa883c9418900e5c5da45bc97682692b8d81ce73e",
+            "id": 153,
+            "src": "1231:526:1",
+            "nameSrc": "1240:11:1",
+            "range": {
+              "start": {
+                "line": 16,
+                "character": 2
+              },
+              "end": {
+                "line": 29,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 16,
+                "character": 11
+              },
+              "end": {
+                "line": 16,
+                "character": 22
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/LinkedListCaller.sol"
+            },
+            "sha256": "88732eecce9bd44625d3ba3be8072cf5227442f75903f6ee22ec67058bea65c6",
+            "id": 6,
+            "src": "340:13:0",
+            "nameSrc": "348:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        },
+        {
+          "contract": "LinkedList",
+          "signature": "insertAfter(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/LinkedListCaller.sol"
+            },
+            "sha256": "88732eecce9bd44625d3ba3be8072cf5227442f75903f6ee22ec67058bea65c6",
+            "id": 14,
+            "src": "386:24:0",
+            "nameSrc": "386:11:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 32
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/DataStructures/LinkedList.sol"
+            },
+            "sha256": "c6db18c57d5f88cf2fe943efa883c9418900e5c5da45bc97682692b8d81ce73e",
+            "id": 153,
+            "src": "1231:526:1",
+            "nameSrc": "1240:11:1",
+            "range": {
+              "start": {
+                "line": 16,
+                "character": 2
+              },
+              "end": {
+                "line": 29,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 16,
+                "character": 11
+              },
+              "end": {
+                "line": 16,
+                "character": 22
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/LinkedListCaller.sol"
+            },
+            "sha256": "88732eecce9bd44625d3ba3be8072cf5227442f75903f6ee22ec67058bea65c6",
+            "id": 8,
+            "src": "355:12:0",
+            "nameSrc": "363:4:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 37
+              },
+              "end": {
+                "line": 8,
+                "character": 49
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 45
+              },
+              "end": {
+                "line": 8,
+                "character": 49
+              }
+            }
+          },
+          "argumentIndex": 1
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/DataStructures/Queue.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "c200a74ee2b5fd8687dc1d5a559dbf10a00454d6e58576f64ea4e315f4952903",
+        "fixture": "fixtures/DataStructures/Queue.sol",
+        "fixtureSha256": "960776adad7b945f306205eac0657701385486301c56ca952657d36609395977"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "DataStructures/QueueCaller.sol"
+        },
+        "sha256": "adc9339d420c1c57b908c49c641ec064c988d6484b2c837c7a8c37e307feefde"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/DataStructures/Queue.sol"
+          },
+          "sha256": "960776adad7b945f306205eac0657701385486301c56ca952657d36609395977",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/QueueCaller.sol"
+          },
+          "sha256": "adc9339d420c1c57b908c49c641ec064c988d6484b2c837c7a8c37e307feefde",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "QueueWorkload",
+        "signature": "scenario(bytes32)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/QueueCaller.sol"
+          },
+          "sha256": "adc9339d420c1c57b908c49c641ec064c988d6484b2c837c7a8c37e307feefde",
+          "id": 14,
+          "src": "307:72:0",
+          "nameSrc": "316:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/QueueCaller.sol"
+          },
+          "sha256": "adc9339d420c1c57b908c49c641ec064c988d6484b2c837c7a8c37e307feefde",
+          "id": 22,
+          "src": "419:20:0",
+          "nameSrc": "419:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Queue",
+          "signature": "pushBack(bytes32)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/QueueCaller.sol"
+            },
+            "sha256": "adc9339d420c1c57b908c49c641ec064c988d6484b2c837c7a8c37e307feefde",
+            "id": 11,
+            "src": "357:15:0",
+            "nameSrc": "357:8:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 23
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 16
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/DataStructures/Queue.sol"
+            },
+            "sha256": "960776adad7b945f306205eac0657701385486301c56ca952657d36609395977",
+            "id": 61,
+            "src": "701:154:1",
+            "nameSrc": "710:8:1",
+            "range": {
+              "start": {
+                "line": 14,
+                "character": 2
+              },
+              "end": {
+                "line": 20,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 14,
+                "character": 11
+              },
+              "end": {
+                "line": 14,
+                "character": 19
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/QueueCaller.sol"
+            },
+            "sha256": "adc9339d420c1c57b908c49c641ec064c988d6484b2c837c7a8c37e307feefde",
+            "id": 6,
+            "src": "325:13:0",
+            "nameSrc": "333:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/DataStructures/RingBuffer.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "8228d6dffc6c87eed240785d6519c51eee034c23d09aec03f31dcfad6e44409c",
+        "fixture": "fixtures/DataStructures/RingBuffer.sol",
+        "fixtureSha256": "a99340d6ed6bf008bbab51193970c46506db83ed10ccc17e785f3af365848268"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "DataStructures/RingBufferCaller.sol"
+        },
+        "sha256": "feb85e95fe7625e5beb0c526d79661e457bf31098e6747697861e0c1494536b8"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/DataStructures/RingBuffer.sol"
+          },
+          "sha256": "a99340d6ed6bf008bbab51193970c46506db83ed10ccc17e785f3af365848268",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/RingBufferCaller.sol"
+          },
+          "sha256": "feb85e95fe7625e5beb0c526d79661e457bf31098e6747697861e0c1494536b8",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "RingBufferWorkload",
+        "signature": "scenario(bytes32)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/RingBufferCaller.sol"
+          },
+          "sha256": "feb85e95fe7625e5beb0c526d79661e457bf31098e6747697861e0c1494536b8",
+          "id": 14,
+          "src": "322:68:0",
+          "nameSrc": "331:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/RingBufferCaller.sol"
+          },
+          "sha256": "feb85e95fe7625e5beb0c526d79661e457bf31098e6747697861e0c1494536b8",
+          "id": 22,
+          "src": "430:20:0",
+          "nameSrc": "430:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 28
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "RingBuffer",
+          "signature": "push(bytes32)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/RingBufferCaller.sol"
+            },
+            "sha256": "feb85e95fe7625e5beb0c526d79661e457bf31098e6747697861e0c1494536b8",
+            "id": 11,
+            "src": "372:11:0",
+            "nameSrc": "372:4:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 19
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 12
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/DataStructures/RingBuffer.sol"
+            },
+            "sha256": "a99340d6ed6bf008bbab51193970c46506db83ed10ccc17e785f3af365848268",
+            "id": 58,
+            "src": "616:143:1",
+            "nameSrc": "625:4:1",
+            "range": {
+              "start": {
+                "line": 12,
+                "character": 2
+              },
+              "end": {
+                "line": 16,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 12,
+                "character": 11
+              },
+              "end": {
+                "line": 12,
+                "character": 15
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/RingBufferCaller.sol"
+            },
+            "sha256": "feb85e95fe7625e5beb0c526d79661e457bf31098e6747697861e0c1494536b8",
+            "id": 6,
+            "src": "340:13:0",
+            "nameSrc": "348:5:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 35
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
+      "input": "Solidity/Examples/Benchmark/DataStructures/Stack.lean",
+      "baseline": {
+        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputSha256": "377a09ba452a58fda80978537f78a81ca420112eeaa0d06c5b929e4611648e14",
+        "fixture": "fixtures/DataStructures/Stack.sol",
+        "fixtureSha256": "5f50404fb226ab23672c0fac003db523ea080d2cb3ae3ef817d64b36085ccfd9"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "DataStructures/StackCaller.sol"
+        },
+        "sha256": "dcac139a720a9086f2978d3489df44fbedaa563b05d440a8ae874ba1ce824b2d"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/DataStructures/Stack.sol"
+          },
+          "sha256": "5f50404fb226ab23672c0fac003db523ea080d2cb3ae3ef817d64b36085ccfd9",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/StackCaller.sol"
+          },
+          "sha256": "dcac139a720a9086f2978d3489df44fbedaa563b05d440a8ae874ba1ce824b2d",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "StackWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/StackCaller.sol"
+          },
+          "sha256": "dcac139a720a9086f2978d3489df44fbedaa563b05d440a8ae874ba1ce824b2d",
+          "id": 14,
+          "src": "307:60:0",
+          "nameSrc": "316:8:0",
+          "range": {
+            "start": {
+              "line": 8,
+              "character": 4
+            },
+            "end": {
+              "line": 10,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 8,
+              "character": 13
+            },
+            "end": {
+              "line": 8,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "DataStructures/StackCaller.sol"
+          },
+          "sha256": "dcac139a720a9086f2978d3489df44fbedaa563b05d440a8ae874ba1ce824b2d",
+          "id": 19,
+          "src": "407:11:0",
+          "nameSrc": "407:8:0",
+          "range": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 19
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 13,
+              "character": 8
+            },
+            "end": {
+              "line": 13,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "Stack",
+          "signature": "push(uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/StackCaller.sol"
+            },
+            "sha256": "dcac139a720a9086f2978d3489df44fbedaa563b05d440a8ae874ba1ce824b2d",
+            "id": 11,
+            "src": "353:7:0",
+            "nameSrc": "353:4:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 15
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 8
+              },
+              "end": {
+                "line": 9,
+                "character": 12
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/DataStructures/Stack.sol"
+            },
+            "sha256": "5f50404fb226ab23672c0fac003db523ea080d2cb3ae3ef817d64b36085ccfd9",
+            "id": 40,
+            "src": "580:54:1",
+            "nameSrc": "589:4:1",
+            "range": {
+              "start": {
+                "line": 11,
+                "character": 2
+              },
+              "end": {
+                "line": 13,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 11,
+                "character": 11
+              },
+              "end": {
+                "line": 11,
+                "character": 15
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "DataStructures/StackCaller.sol"
+            },
+            "sha256": "dcac139a720a9086f2978d3489df44fbedaa563b05d440a8ae874ba1ce824b2d",
+            "id": 6,
+            "src": "325:9:0",
+            "nameSrc": "333:1:0",
+            "range": {
+              "start": {
+                "line": 8,
+                "character": 22
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 8,
+                "character": 30
+              },
+              "end": {
+                "line": 8,
+                "character": 31
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    }
+  ]
+}

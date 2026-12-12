@@ -359,6 +359,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Summaries/StorageChain.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/Summaries/Support.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/Summaries/BodyHalts.lean` | [cs1-body-halt-controls.md](examples.d/cs1-body-halt-controls.md) |  |
+| `Examples/BenchmarkCorpus/Refutations/HashForEther.lean` | [dp3-corpus-refutations.md](examples.d/dp3-corpus-refutations.md) |  |
+| `Examples/BenchmarkCorpus/Refutations/IntegerOverflowMinimal.lean` | [dp3-corpus-refutations.md](examples.d/dp3-corpus-refutations.md) |  |
+| `Examples/BenchmarkCorpus/Refutations/MultiOwnedVulnerable.lean` | [dp3-corpus-refutations.md](examples.d/dp3-corpus-refutations.md) |  |
+| `Examples/BenchmarkCorpus/Refutations/TimeLock.lean` | [dp3-corpus-refutations.md](examples.d/dp3-corpus-refutations.md) |  |
+| `Examples/BenchmarkCorpus/Refutations/WalletRefundNoSub.lean` | [dp3-corpus-refutations.md](examples.d/dp3-corpus-refutations.md) |  |
+| `Examples/BenchmarkCorpus/Refutations/WrappedEther.lean` | [dp3-corpus-refutations.md](examples.d/dp3-corpus-refutations.md) |  |
 | `Examples/ExecutableGoalBinding.lean` | [executable-goal-binding.md](examples.d/executable-goal-binding.md) |  |
 | `Examples/ExecutableRequestData.lean` | [executable-request-data.md](examples.d/executable-request-data.md) |  |
 | `Examples/FrontendValidation/SolcJson.lean` | [f1b-solcjson.md](examples.d/f1b-solcjson.md) |  |
@@ -423,4 +429,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Typing/EnumConversions.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/Mutability.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
 | `Examples/RedTeam/Typing/NarrowRootWrite.lean` | [rt-typing.md](examples.d/rt-typing.md) |  |
+| `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
+| `Examples/Calculus/PortedMemory.lean` | [tp1-port-memory-taclets.md](examples.d/tp1-port-memory-taclets.md) |  |
+| `Examples/Calculus/PortedStorage.lean` | [tp2-port-storage-taclets.md](examples.d/tp2-port-storage-taclets.md) |  |
 | `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |

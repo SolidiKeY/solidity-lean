@@ -349,8 +349,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Syntax/QuoteMemoV2.lean` | [quote-memo.md](language.d/quote-memo.md) |  |
 | `Correctness/Elab/KnotStable/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
 | `Examples/ElabTotal/StmtTraceExistence/IntermediateV2.lean` | [selected-statement-cut.md](language.d/selected-statement-cut.md) |  |
+| `Correctness/Elab/KnotStable/SignedCompoundBudgets.lean` | [signed-compound-budgets.md](language.d/signed-compound-budgets.md) |  |
+| `Examples/ElabTotal/SignedCompoundBudgets.lean` | [signed-compound-budgets.md](language.d/signed-compound-budgets.md) |  |
 | `Syntax/Elab/MeasureV3/SignedWrapPotential.lean` | [signed-wrap-potential.md](language.d/signed-wrap-potential.md) |  |
 | `Examples/ElabTotal/MeasureV3/SignedWrapPotential.lean` | [signed-wrap-potential.md](language.d/signed-wrap-potential.md) |  |
+| `Calculus/SpecUnbounded.lean` | [spec-int-optin-form.md](language.d/spec-int-optin-form.md) |  |
+| `Examples/Tactics/SpecUnbounded.lean` | [spec-int-optin-form.md](language.d/spec-int-optin-form.md) |  |
+| `Correctness/IntrinsicSession/Storage/RunV2Bridge.lean` | [twin-redesign-qmemo.md](language.d/twin-redesign-qmemo.md) |  |
+| `Hash/MachineV2Bridge.lean` | [twin-redesign-qmemo.md](language.d/twin-redesign-qmemo.md) |  |
 | `Syntax/Elab/UncheckedPublicEntryV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |
 | `Examples/ElabTotal/UncheckedPublicEntryV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |
 | `Syntax/Elab/UncheckedNegationComputationV2.lean` | [unchecked-public-entry.md](language.d/unchecked-public-entry.md) |  |
@@ -369,6 +375,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Examples/ElabTotal/HoistEncodeCongruence.lean` | [w1-hoist-encode-congruence.md](language.d/w1-hoist-encode-congruence.md) |  |
 | `Correctness/Elab/KernelAssembly.lean` | [w1-kernel-assembly.md](language.d/w1-kernel-assembly.md) |  |
 | `Examples/ElabTotal/KernelAssembly.lean` | [w1-kernel-assembly.md](language.d/w1-kernel-assembly.md) |  |
+| `Syntax/Elab/SliceOpenTotal.lean` | [w1-kernel-total-slice-open-defs.md](language.d/w1-kernel-total-slice-open-defs.md) |  |
+| `Examples/ElabTotal/SliceOpenTotal.lean` | [w1-kernel-total-slice-open-defs.md](language.d/w1-kernel-total-slice-open-defs.md) |  |
 | `Correctness/Elab/StmtCongruence` | [w1-stmt-arm-congruence.md](language.d/w1-stmt-arm-congruence.md) |  |
 | `Examples/ElabTotal/StmtCongruence` | [w1-stmt-arm-congruence.md](language.d/w1-stmt-arm-congruence.md) |  |
 | `Correctness/Elab/CallBodyCut.lean` | [w1t-call-body-cut-agreement.md](language.d/w1t-call-body-cut-agreement.md) |  |
@@ -432,6 +440,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/NarrowPreprocessingTraversal.lean` | [w1t-narrow-preprocessing-traversal.md](language.d/w1t-narrow-preprocessing-traversal.md) |  |
 | `Correctness/Elab/CaptureAtoms.lean` | [w1t-power-capture-producer-extraction.md](language.d/w1t-power-capture-producer-extraction.md) |  |
 | `Correctness/Elab/PowerBody.lean` | [w1t-power-capture-producer-extraction.md](language.d/w1t-power-capture-producer-extraction.md) |  |
+| `Correctness/Elab/KnotStable/ShortCircuitPotential.lean` | [w1t-short-circuit-potential.md](language.d/w1t-short-circuit-potential.md) |  |
+| `Examples/ElabTotal/ShortCircuitPotential.lean` | [w1t-short-circuit-potential.md](language.d/w1t-short-circuit-potential.md) |  |
 | `Syntax/Elab/MeasureV3/SlicePrelude.lean` | [w1t-slice-prelude-potential-rest.md](language.d/w1t-slice-prelude-potential-rest.md) |  |
 | `Examples/ElabTotal/MeasureV3SlicePrelude.lean` | [w1t-slice-prelude-potential-rest.md](language.d/w1t-slice-prelude-potential-rest.md) |  |
 | `Solidity/Correctness/Elab/KnotStable/CallArmConditional.lean` | [w1t-stable-call-dispatch-conditional.md](language.d/w1t-stable-call-dispatch-conditional.md) |  |
@@ -492,3 +502,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Panic/ProvenanceControl.lean` | [w3y2-control.md](language.d/w3y2-control.md) |  |
 | `Correctness/Panic/Provenance/Updates.lean` | [w3y2-updates.md](language.d/w3y2-updates.md) |  |
 | `Examples/Panic/ProvenanceUpdates.lean` | [w3y2-updates.md](language.d/w3y2-updates.md) |  |
+| `Syntax/Elab/MeasureV3/WrittenCallBudgets.lean` | [written-call-budgets.md](language.d/written-call-budgets.md) |  |
+| `Examples/ElabTotal/MeasureV3/WrittenCallBudgets.lean` | [written-call-budgets.md](language.d/written-call-budgets.md) |  |
