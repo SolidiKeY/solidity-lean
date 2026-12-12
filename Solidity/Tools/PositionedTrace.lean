@@ -38,14 +38,18 @@ otherwise `{"binding": …, "items": [{"assumption", "position": {"line", "chara
 * **Position.** The statement node's `src` byte offset in `source`, as a UTF-16
   line and character. Nothing else supplies a position.
 * **Assumption.** `assume x == 3 && r == 4;`: the value parameters and locals in
-  declaration order, then the value state variables no local shadows; `assume true;`
+  declaration order, then the value state variables no parameter shadows; `assume true;`
   when there are none. Reference locals and roots are not printed.
 
 Limits (never guessed around): only the body's top-level statements have items
 (`RawStmt` carries no source range, so a nested statement cannot be paired with
 its state); the trace stops after the first statement holding a `return`, since
 what runs after it is not decided by a prefix; reference parameters are refused
-by the builder. Not checked here: that `request.contract` is the compiler's
+by the builder; a local that redeclares a state variable's or an outer local's
+name is refused by the elaborator (the direct check renames locals apart, which
+would lose the source's names); a replay that runs out of the loop bound
+(`loopFuel`) is refused; the state a failing postcondition is read in, after the
+last statement, has no item. Not checked here: that `request.contract` is the compiler's
 AST of `source` (only each range's bounds are); the caller's adapter owns that.
 -/
 
@@ -210,7 +214,7 @@ private def valueText : Semantics.CallValue → String
   | .int n => toString n.1
 
 /-- `assume x == 3 && r == 4;` for the locals `declared` names, outermost
-first, then the value state variables none of them shadows. -/
+first, then the value state variables no such name shadows. -/
 def assumption {C : Contract} {Γ : Ctx} (declared : List String) (names : List Var)
     (σ : State C Γ) : String :=
   let locals := ((localVals names σ.env).reverse.map fun (x, v) => (toString x, valueText v)).filter
@@ -229,6 +233,7 @@ def items (C : Contract) (d : FunDecl) (c : Cand C) (source : String) (declared 
     let ⟨Γ, _, P⟩ ← prefixProgram C d body
     let some σ := bindArgs c.vals Γ (c.tstate C) | throw "counterexample does not bind every parameter"
     match Prog.runF loopFuel P σ with
+    | .error .diverge | .error .exhausted => throw "the replay does not end within its loop bound"
     | .error _ => break
     | .ok τ =>
       let (line, character) ← statementPosition source s
@@ -247,6 +252,7 @@ def requestItems (request : Json) (source : String) (cx : Json) : Except String 
   let selectedId := (request.getObjValAs? Int "sourceId").toOption
   let matching := (← arr contractNode "nodes").toList.filter fun n =>
     J.kind n == "FunctionDefinition" && (selected.isSome || selectedId.isSome) &&
+      (J.str? n "visibility" == some "public" || J.str? n "visibility" == some "external") &&
       (selected.isNone || selected == J.str? n "name") && (selectedId.isNone || selectedId == J.id? n)
   let [n] := matching | throw "the request does not select exactly one function"
   let clauses ← keyClauses (docText n)
