@@ -17,8 +17,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Precompiles/PointEval.lean` | [00-base.md](precompiles.d/00-base.md) |  |
 | `Precompiles/Osaka.lean` | [00-base.md](precompiles.d/00-base.md) |  |
 | `Stipend/Rule.lean` | [00-base.md](precompiles.d/00-base.md) |  |
-| `Bridge/SolidityBridge/PrecompileAgreement/Bytes.lean` | [00-base.md](precompiles.d/00-base.md) |  |
-| `Bridge/SolidityBridge/PrecompileAgreement/Controls.lean` | [00-base.md](precompiles.d/00-base.md) |  |
-| `Bridge/SolidityBridge/PrecompileAgreement/Gas.lean` | [00-base.md](precompiles.d/00-base.md) |  |
-| `Bridge/SolidityBridge/PrecompileAgreement/Header.lean` | [00-base.md](precompiles.d/00-base.md) |  |
-| `Bridge/SolidityBridge/PrecompileAgreement/Identity.lean` | [00-base.md](precompiles.d/00-base.md) |  |
+| `Bridge/SolidityBridge/PrecompileAgreement/{Bytes,Controls,Gas,Header,Identity}` | [00-base.md](precompiles.d/00-base.md) |  |
