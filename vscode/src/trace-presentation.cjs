@@ -1,6 +1,9 @@
 // Positioned trace presentation only. Guards stale editor data, never derives positions from proof/model reports.
-// Production has NO positioned producer: request is null. Test injection exercises this consumer,
-// not certification. A future real adapter must establish provenance before supplying this boundary.
+// The producer is Solidity/Tools/PositionedTrace.lean, reached through extension.cjs's request
+// (direct-runtime.cjs trace): it replays a refuted function from its counterexample and returns the
+// caller's binding with one value-first assumption per reached top-level statement. A null answer
+// (nothing refuted, no runtime, or a build without the export) and an absent request (null) both
+// show the notice below. validate() still owns provenance: binding and in-source positions.
 // Request and copy failures use the error channel, as the pinned view does (showErrorMessage);
 // the absent-producer notice stays informational because it is not a failure.
 'use strict';

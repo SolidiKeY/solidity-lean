@@ -111,7 +111,7 @@ class SerialBuildTests(unittest.TestCase):
         with mock.patch.object(ratchet, "lake", side_effect=lake), \
              mock.patch.object(ratchet.subprocess, "call", side_effect=plain):
             self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
-        self.tools.kept.assert_called_once_with(["First"])
+        self.tools.kept.assert_called_once_with(["First"], records)
 
     def test_records_accumulate_and_cache_identity_is_preserved(self):
         records = self.directory / "records"
@@ -128,7 +128,7 @@ class SerialBuildTests(unittest.TestCase):
         self.tools.kept.return_value = {"First": kept}
         with mock.patch.object(ratchet, "lake", side_effect=lake):
             self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
-        self.tools.kept.assert_called_once_with(["First", "Second"])
+        self.tools.kept.assert_called_once_with(["First", "Second"], records)
         self.assertEqual(kept.read_text(), "first")
         self.assertEqual((records / "Second.tsv").read_text(), "second")
 
@@ -416,6 +416,101 @@ class ProtectedHeartbeatTests(unittest.TestCase):
         with mock.patch.object(ratchet, "check", return_value=7) as ordinary:
             self.assertEqual(ratchet.main(["check", "fixture-directory"]), 7)
         ordinary.assert_called_once_with("fixture-directory")
+
+
+class MeasurementInputsTests(unittest.TestCase):
+    """A kept record is reused only for the same module, imports and options (H10183)."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "root"
+        self.store = Path(self.temp.name) / "store"
+        self.store.mkdir()
+        patch = mock.patch.object(ratchet, "ROOT", self.root)
+        patch.start()
+        self.addCleanup(patch.stop)
+        for name, text in {"A/Top.lean": "/- c\n  import Not -/\n-- note\nimport A.Mid\npublic import Lean\n\n"
+                                         "def x := 1\nimport A.Late\n",
+                           "A/Mid.lean": "prelude\nimport A.Leaf\n/-! doc -/\nimport A.Late\n",
+                           "A/Leaf.lean": "def leaf := 0\n", "A/Late.lean": ""}.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(text)
+
+    def tools(self, hashes):
+        tools = object.__new__(ratchet.Tools)
+        tools.env = {"LEAN_GITHASH": "g"}
+        tools.store, tools.graph, tools.others = self.store, {}, None
+        tools.options = ["--tstack=131072", "-j1", "-DElab.async=false", "--plugin=HeartbeatLinter@k"]
+        if not (self.root / "lakefile.toml").exists():
+            (self.root / "lakefile.toml").write_text("")
+        tools.oleans = lambda modules: {m: hashes[m] for m in modules if m in hashes}
+        return tools
+
+    def test_header_imports_stop_at_the_header(self):
+        self.assertEqual(ratchet.header_imports((self.root / "A/Top.lean").read_text()), ["A.Mid", "Lean"])
+        self.assertEqual(ratchet.header_imports((self.root / "A/Mid.lean").read_text()), ["A.Leaf"])
+
+    def test_header_forms(self):
+        text = ("/- a /- nested -/ import X -/ -- import Y\nimport A.B -- note\nimport C.D "
+                "public meta import E /- c -/ import all F\nimport G\ndef h := 1\nimport H\n")
+        self.assertEqual(ratchet.header_imports(text), ["A.B", "C.D", "E", "F", "G"])
+        self.assertEqual(ratchet.header_imports("module\nimport A\n/-- doc -/\nimport B\n"), ["A"])
+
+    def test_closure_is_transitive_and_local(self):
+        (self.root / "lakefile.toml").write_text('[[lean_lib]]\nname = "V"\nsrcDir = "vendor/V"\n')
+        self.assertEqual(ratchet.import_closure("A.Top", {}), {"A.Mid", "A.Leaf"})
+        (self.root / "vendor/V/V").mkdir(parents=True)
+        (self.root / "vendor/V/V/Core.lean").write_text("import A.Leaf\n")
+        (self.root / "A/Leaf.lean").write_text("")
+        (self.root / "A/Uses.lean").write_text("import V.Core\n")
+        self.assertEqual(ratchet.import_closure("A.Uses", {}), {"V.Core", "A.Leaf"})
+
+    def test_same_olean_under_other_imports_is_another_record(self):
+        # The 8201/8366 artefact: one module .olean, byte for byte, under two import closures.
+        same = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
+        other = dict(same, **{"A.Leaf": "4"})
+        records = Path(self.temp.name) / "records"
+        records.mkdir()
+        first = self.tools(same).kept(["A.Top"], records)["A.Top"]
+        inputs = json.loads((records / "A.Top.inputs.json").read_text())
+        self.assertEqual(inputs["imports"], {"A.Leaf": "3", "A.Mid": "2"})
+        self.assertEqual(inputs["fingerprint"], first.name.split(".")[-2])
+        self.assertEqual(first, self.tools(same).kept(["A.Top"])["A.Top"])
+        self.assertNotEqual(first, self.tools(other).kept(["A.Top"])["A.Top"])
+        changed = self.tools(same)
+        changed.options = changed.options[1:]
+        self.assertNotEqual(first, changed.kept(["A.Top"])["A.Top"])
+        self.assertEqual(self.tools({"A.Top": "1", "A.Mid": "2"}).kept(["A.Top"]), {})
+
+    def collect(self, hashes, measured=None):
+        tools = self.tools(hashes)
+        directory = Path(tempfile.mkdtemp(dir=self.temp.name))
+        def measure(_tools, module, records):
+            if measured is None:
+                raise AssertionError("compiled although a record for the same inputs is kept")
+            (records / f"{module}.tsv").write_text(measured)
+            return True
+        provenance, err = {}, []
+        with mock.patch.object(ratchet, "Tools", return_value=tools), \
+             mock.patch.object(ratchet, "measure", side_effect=measure), \
+             mock.patch.object(ratchet.subprocess, "run") as restore, \
+             mock.patch.object(ratchet.sys, "stderr", mock.Mock(write=err.append)):
+            rows = ratchet.collect(directory, ["A.Top"], provenance=provenance)
+        self.assertEqual(restore.call_count, int(measured is not None))
+        return rows, provenance, "".join(err)
+
+    def test_record_under_other_inputs_is_reported_and_not_used(self):
+        same = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
+        (self.store / "A.Top.1.tsv").write_text("1\t1\t8366000\tdefinition x\n")  # olean-only key
+        rows, provenance, err = self.collect(same, "1\t1\t8201000\tdefinition x\n")
+        self.assertEqual(rows["A.Top"][0][2], 8201000)
+        self.assertEqual(provenance, {"A.Top": "compiled"})
+        self.assertIn("1 kept record(s) measured under other imports or options (or keyed by its .olean alone), not used", err)
+        kept = self.tools(same).kept(["A.Top"])["A.Top"]
+        self.assertEqual(kept.read_text(), "1\t1\t8201000\tdefinition x\n")
+        rows, provenance, err = self.collect(same)
+        self.assertEqual((rows["A.Top"][0][2], provenance), (8201000, {"A.Top": "kept"}))
 
 
 def observer_controls(directory):
