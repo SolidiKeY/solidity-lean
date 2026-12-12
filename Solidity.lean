@@ -2644,6 +2644,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Values
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Writes
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistStoragePush
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo

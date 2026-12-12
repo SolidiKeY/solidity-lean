@@ -531,6 +531,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlBranch.lean` | [w3l-control-branch-execution.md](unchecked-arithmetic.d/w3l-control-branch-execution.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ControlScope` | [w3l-control-scope-execution.md](unchecked-arithmetic.d/w3l-control-scope-execution.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistStoragePush.lean`, `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistStoragePush.lean` | [w3l-elab-floor-storage-push.md](unchecked-arithmetic.d/w3l-elab-floor-storage-push.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ExternalCallStatement.lean` | [w3l-external-call-statement-execution.md](unchecked-arithmetic.d/w3l-external-call-statement-execution.md) |  |
 | `Solidity/Correctness/Lowering/Total/Pipeline/Simulation/ExternalSelfTryCompose.lean` | [w3l-external-self-try-compose.md](unchecked-arithmetic.d/w3l-external-self-try-compose.md) |  |
