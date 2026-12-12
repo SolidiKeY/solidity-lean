@@ -12,7 +12,7 @@ EntryReturn	5821
 FastMode.Engine	12903
 FastMode.Meta	20326
 Goal	6239
-GoalPins	58192
+GoalPins	58235
 GoalPins.Check	107548
 GoalPins.Correct	741
 GoalPins.Decode	9472
@@ -24,7 +24,7 @@ GoalPins.Split	5465
 Inspect	6351
 Latex	45647
 LatexSolkey	4656
-LatexTerm	77866
+LatexTerm	77865
 LazyStorage	559
 LeafArithmetic	1494
 LibraryTryReplay	8030
