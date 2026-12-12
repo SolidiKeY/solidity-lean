@@ -74,6 +74,9 @@ export function pinsFrom(rows, findingOf = () => undefined) {
     .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
+/** The part an id belongs to (`finding:` ids are the `findings` part). */
+export const partOf = id => {const p = id.split(':')[0]; return p === 'finding' ? 'findings' : p;};
+
 export function counts(entries, key) {
   const c = {};
   for (const e of entries) c[e[key]] = (c[e[key]] ?? 0) + 1;
@@ -208,7 +211,7 @@ export async function main(args) {
   save(runPath, {schema: 1, parts: o.parts, compilerSha256: sha(readFileSync(o.compiler)),
     revision: execFileSync('git', ['rev-parse', 'HEAD'], {cwd: ROOT, encoding: 'utf8'}).trim(), rows});
   // A partial run is checked against the manifest's cases of those parts only.
-  const selected = c => o.parts.includes(c.id.split(':')[0]);
+  const selected = c => o.parts.includes(partOf(c.id));
   const recorded = (manifest?.cases ?? []).filter(selected);
   const scoped = join(o.out, 'manifest-scoped.json');
   save(scoped, {cases: recorded});
