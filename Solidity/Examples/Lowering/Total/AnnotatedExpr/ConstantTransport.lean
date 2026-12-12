@@ -921,6 +921,29 @@ example (T : Decode.Tables) (mode : Mode) (G : Glob (negCtx (.int IntTy.u8)).env
     (state : Source.St (negCtx (.int IntTy.u8)).env) :
     ((parenChosen T mode).eval G F 1).run (.cons (intWrap IntTy.u8 7) .nil, state) =
       (.ok (.val (intWrap IntTy.u8 7)), (.cons (intWrap IntTy.u8 7) .nil, state)) := rfl
+private def parenLiteral (hex : Bool) : Syn .expr :=
+  if hex then .lit (.num (.hex [10, 11] false)) else Decode.num 1
+private def parenLiteralEntry (hex : Bool) : CallSpelling :=
+  ⟨"#parenLiteral", fun _ => some (.tuple (.some (parenLiteral hex)) .nil)⟩
+private def parenLiteralChild (Γ : Source.Ctx) (hex : Bool) :=
+  (Typed.inferN 1 Γ (parenLiteral hex)).get (by cases hex <;> rfl)
+/-- Both constant-first and hexadecimal-guard branches preserve the actual selected child and full mode. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (hex : Bool) (mode : Mode) :
+    let child := parenLiteralChild Γ hex
+    (Registered.infer T [parenLiteralEntry hex] Γ "#parenLiteral" [] 2 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨child.1, ⟨child.2.toR, mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_paren_selected (n := 1) (entry := parenLiteralEntry hex)
+    (child := (parenLiteralChild Γ hex).2) rfl rfl _ (fun _ => true) mode
+  cases hex <;> rfl
+/-- A present constant does not bypass the hexadecimal guard or its child inference fuel. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (parenLiteral true).const.isSome = true ∧
+      Registered.infer T [parenLiteralEntry true] Γ "#parenLiteral" [] 1 (fun _ => true) = none ∧
+      ((Registered.infer T [parenLiteralEntry true] Γ "#parenLiteral" [] 2 (fun _ => true)).map
+        fun ⟨τ, _⟩ => τ) = some (.hexConst (Q.ofInt 171) 1) ∧
+      ((Registered.infer T [parenLiteralEntry false] Γ "#parenLiteral" [] 1 (fun _ => true)).map
+        fun ⟨τ, _⟩ => τ) = some (.rational (Q.ofInt 1)) := ⟨rfl, rfl, rfl, rfl⟩
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
