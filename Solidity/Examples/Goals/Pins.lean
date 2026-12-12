@@ -62,6 +62,10 @@ run_cmd do
     if (← getEnv).contains name then
       throwError "pin fixture escaped its temporary environment: {name}"
 
+private def fixturePinRow (bytes : List Nat) : String :=
+  "#goal_pin Solidity.Examples.Goals.Pins.Fixture.target \"H503\" gp_bytes " ++
+    String.intercalate " " (bytes.map toString) ++ " end gp_fuel 24"
+
 /-- error: goal pin: digest mismatch for Solidity.Examples.Goals.Pins.Fixture.target -/
 #guard_msgs in
 run_cmd withoutModifyingEnv do
@@ -73,8 +77,7 @@ run_cmd withoutModifyingEnv do
   unless bytes.length == 32 do throwError "wrong-byte fixture digest is not 32 bytes"
   let wrong := bytes.modify 0 (fun byte => (byte + 1) % 256)
   unless wrong != bytes do throwError "wrong-byte fixture did not change a byte"
-  let row := "#goal_pin Solidity.Examples.Goals.Pins.Fixture.target \"H503\" gp_bytes " ++
-    String.intercalate " " (wrong.map toString) ++ " end gp_fuel 24"
+  let row := fixturePinRow wrong
   elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
 
 /-- error: goal pin: duplicate entry for Solidity.Examples.Goals.Pins.Fixture.target -/
@@ -85,8 +88,7 @@ run_cmd withoutModifyingEnv do
   let .ok bytes := Solidity.GoalPins.digest (← getEnv) 24
       `Solidity.Examples.Goals.Pins.Fixture.target
     | throwError "duplicate-row fixture digest failed"
-  let row := "#goal_pin Solidity.Examples.Goals.Pins.Fixture.target \"H503\" gp_bytes " ++
-    String.intercalate " " (bytes.map toString) ++ " end gp_fuel 24"
+  let row := fixturePinRow bytes
   elabCommand (← ofExcept <| Parser.runParserCategory (← getEnv) `command row)
   unless (Solidity.GoalPins.pinExt.getState (← getEnv)).any
       (·.goal == `Solidity.Examples.Goals.Pins.Fixture.target) do
