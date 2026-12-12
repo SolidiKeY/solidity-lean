@@ -2809,6 +2809,8 @@ import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.DocLint.Corpus
 import Solidity.DocLint.Model
+import Solidity.Docs.HistoryPurged
+import Solidity.Docs.HistoryPurged.Corpus
 import Solidity.Docs.ProseCalibrated
 import Solidity.Docs.ProseCalibrated.Allowance
 import Solidity.Docs.ProseCalibrated.Classification
