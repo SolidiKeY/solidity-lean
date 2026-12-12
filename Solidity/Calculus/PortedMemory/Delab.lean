@@ -5,10 +5,8 @@ import Solidity.Calculus.DelabRules
 # Printing the ported memory taclets
 
 `PortedMemoryTaclet C k m s p` prints as the line that wrote it,
-`dl[PortedMemoryTaclet C k]{ ⟨[ s; ]⟩ ⇝ p }`, by the rule table's printer
-(`tacletLine?`, `Calculus/DelabRules.lean`), its side conditions and carried
-proofs out of sight as the table's are.
--/
+`dl[PortedMemoryTaclet C k]{ ⟨[ s; ]⟩ ⇝ p }`, by the rule table's printer (`tacletLine?`,
+`Calculus/DelabRules.lean`), its side conditions and carried proofs out of sight as the table's are. -/
 
 namespace Solidity.Delab
 
@@ -31,8 +29,8 @@ def delabPortedMemoryTaclet : Delab := do
   | Modality.diamond => `(dl[ $J ]{ ⟨ $s:sol_stmt; ⟩ ⇝ $p })
   | _ => `(dl[ $J ]{ ⟨[ $s:sol_stmt; ]⟩ ⇝ $p })
 
-/-- A ported taclet's type: its side conditions and carried proofs out of
-sight (`delabTacletSide` does it for the table's judgements). -/
+/-- A ported taclet's type: its side conditions and carried proofs out of sight (`delabTacletSide`
+does it for the table's judgements). -/
 @[delab forallE]
 def delabPortedMemoryTacletSide : Delab := do
   unless ← ppOn do failure
