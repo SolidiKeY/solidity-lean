@@ -2211,6 +2211,11 @@ import Solidity.Calculus.Symex
 import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.SyntaxSize
 import Solidity.Calculus.Taclet
+import Solidity.Calculus.TacletShapes.Checkpoint
+import Solidity.Calculus.TacletShapes.Derive
+import Solidity.Calculus.TacletShapes.Key
+import Solidity.Calculus.TacletShapes.Lean
+import Solidity.Calculus.TacletShapes.Shape
 import Solidity.Calculus.TacticSyntax
 import Solidity.Calculus.TailMode
 import Solidity.Calculus.TargetProfile
