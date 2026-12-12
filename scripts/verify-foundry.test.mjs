@@ -6,7 +6,7 @@ import {join, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {parseSpec, parseExpr, evalExpr, toSolidity, parseStorageLine, toWord, fromWord, encodeStorage,
-  decodeStorage, abiDecode, classify, matchesOutcome, leanTable, residualWrapper, soljsonPath, main, Blocked} from './verify-foundry.mjs';
+  decodeStorage, abiDecode, classify, matchesOutcome, leanTable, soljsonPath, main, Blocked} from './verify-foundry.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = join(ROOT, 'scripts/agent-fixtures/counterexamples');
@@ -71,15 +71,6 @@ test('the certificate outcome is compared, a mismatch is a finding', () => {
   assert.equal(matchesOutcome(null, ok).checked, false);
 });
 
-test('the residual wrapper certifies through ResidualFalsify and retains the theorem', () => {
-  const text = residualWrapper('source.ast.json', 'abc', 'Gate', ['check'], '/tmp/out.json');
-  assert.match(text, /import Solidity.Tools.ResidualFalsify/);
-  assert.match(text, /residualFalsify\? goal \(some f\)/);
-  assert.match(text, /addDecl <\| \.thmDecl \{name, levelParams := \[\], type := mkNot goal, value := found\.proof\}/);
-  assert.match(text, /cspec\[SolTests\.«Gate»\]\{check\}/);
-  assert.throws(() => residualWrapper('f', 'a', 'Bad-Name', [], 'o'));
-});
-
 const compiler = soljsonPath();
 const machineReady = existsSync(join(ROOT, 'scripts/evm-reference/node_modules/@ethereumjs/evm'));
 const skip = !compiler ? 'pinned soljson 0.8.38 not available' : !machineReady ? 'scripts/evm-reference dependencies not installed' : false;
@@ -102,14 +93,14 @@ test('every refuted fixture row replays on solc 0.8.38 and matches the Lean goal
     assert.equal(code, 0);
     assert.deepEqual(report.findings, []);
     const refuted = report.rows.filter(r => r.status === 'refuted');
-    assert.ok(refuted.length >= 6);
+    assert.ok(refuted.length >= 5);
     for (const r of refuted) {
       assert.equal(r.replay.status, 'agree', JSON.stringify(r));
       assert.equal(r.replay.specViolated, true);
       assert.ok(existsSync(r.foundryTest));
     }
-    // A pending row became refuted only through the residual certificate.
-    assert.ok(refuted.some(r => r.function === 'check' && r.certificateDeclaration.endsWith('residualRefuted')));
+    // Falsifying stuck goals is parked (H10285): the literal-only bug stays pending.
+    assert.equal(report.rows.find(r => r.function === 'check').status, 'pending');
     const lean = readFileSync(join(ROOT, 'Solidity/Goals/CounterexamplesReplayed.lean'), 'utf8');
     const table = lean.match(/def table : List Row := \[\n([\s\S]*?)\n\]/)[1];
     assert.equal(table, leanTable(report.rows), 'regenerate the goal table with --lean-table');

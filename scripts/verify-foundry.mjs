@@ -15,20 +15,19 @@
  * `blocked` (a pre-state or clause this script cannot reproduce); both are
  * reported in `findings` and make the exit status nonzero. Nothing is hidden.
  *
- * `--residual` tries Solidity/Tools/ResidualFalsify.lean on pending rows: a row
- * becomes refuted only through that tool's kernel-checked certificate.
+ * Pending rows are listed as they are: falsifying stuck goals is parked (an open
+ * gap, decision H10285), so no row becomes refuted here.
  * Running forge is optional (`--forge auto|skip`): skipped when absent.
  *
  * Usage: node scripts/verify-foundry.mjs (--input REPORT.json | --run FILE.sol...)
- *          --out DIR [--soljson DIR] [--residual] [--forge auto|skip] [--lean-table]
+ *          --out DIR [--soljson DIR] [--forge auto|skip] [--lean-table]
  */
-import {readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync, rmSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdirSync, existsSync} from 'node:fs';
 import {resolve, dirname, join, relative, basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
-import {execFileSync, spawnSync} from 'node:child_process';
-import {tmpdir} from 'node:os';
+import {spawnSync} from 'node:child_process';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha = data => createHash('sha256').update(data).digest('hex');
@@ -573,80 +572,10 @@ export function leanTable(rows) {
   }).join(',\n');
 }
 
-/* ------------------------------------------------------------- residual */
-
-const leanName = s => { if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(s)) throw new Error('unsupported name ' + s); return `SolTests.«${s}»`; };
-
-/** The Lean wrapper trying ResidualFalsify on the pending functions of one contract. */
-export function residualWrapper(fixture, hash, contract, functions, output) {
-  const N = leanName(contract);
-  const goals = functions.map((f, i) => `def «residualGoal${i}» : Solidity.Fml ${N} [] := cspec[${N}]{${f}}`).join('\n');
-  const calls = functions.map((f, i) => `  out := out.push (← attempt ${JSON.stringify(f)} \`\`«residualGoal${i}» \`${N}.«${f}».residualRefuted)`).join('\n');
-  return `import Solidity.Frontend.Testing
-import Solidity.Tools.ResidualFalsify
-solc_import ${JSON.stringify(fixture)} hash 0x${hash} as ${N} testing
-solc_scoped_problems ${N} decl
-open Solidity Lean Elab Term Meta in
-${goals}
-open Solidity Lean Elab Term Meta in
-def attempt (f : String) (goalName name : Lean.Name) : TermElabM Json := do
-  let goal ← mkAppM \`\`Solidity.Fml.Valid #[mkConst goalName]
-  let some found ← Solidity.Tools.residualFalsify? goal (some f) | return Json.mkObj [("function", toJson f), ("status", toJson "pending")]
-  addDecl <| .thmDecl {name, levelParams := [], type := mkNot goal, value := found.proof}
-  let axioms ← collectAxioms name
-  unless axioms.all ([\`\`propext, \`\`Classical.choice, \`\`Quot.sound].contains ·) do
-    return Json.mkObj [("function", toJson f), ("status", toJson "pending")]
-  return Json.mkObj [("function", toJson f), ("status", toJson "refuted"),
-    ("counterexample", Solidity.Tools.residualReport found name axioms)]
-open Lean Elab Command in
-run_cmd liftTermElabM do
-  let mut out : Array Json := #[]
-${calls}
-  IO.FS.writeFile ${JSON.stringify(output)} (Json.arr out).compress
-`;
-}
-
-/** Residual falsification of pending rows. Rows change only on a retained certificate. */
-export function residual(rows, options) {
-  const pending = rows.filter(r => r.status === 'pending' && (r.openBranches?.length || /open proof goals/.test(r.reason ?? '')));
-  const bySource = new Map();
-  for (const r of pending) { const k = r.source + '\u0000' + r.contract; bySource.set(k, [...(bySource.get(k) ?? []), r]); }
-  const lake = process.env.LAKE ?? 'lake';
-  for (const [, group] of bySource) {
-    const scratch = mkdtempSync(join(tmpdir(), 'verify-residual-'));
-    try {
-      const fixture = join(scratch, 'source.ast.json');
-      const args = ['scripts/solc-ast.mjs', '--source', resolve(group[0].source), '--out', fixture, '--no-wrapper'];
-      if (options.solkey) args.push('--solkey', resolve(options.solkey));
-      execFileSync(process.execPath, args, {cwd:ROOT, encoding:'utf8'});
-      let hash = 0xcbf29ce484222325n;
-      for (const byte of readFileSync(fixture)) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
-      const output = join(scratch, 'residual.json'), wrapper = join(scratch, 'Residual.lean');
-      writeFileSync(wrapper, residualWrapper('source.ast.json', hash.toString(16), group[0].contract, group.map(r => r.function), output));
-      try { execFileSync(lake, ['--quiet', '--no-build', 'lean', wrapper, '--', '--tstack=131072'], {cwd:ROOT, encoding:'utf8', timeout:900000}); }
-      catch (error) { throw new Error('residual Lean check failed: ' + ((error.stdout ?? '') + (error.stderr ?? '')).slice(0, 4000)); }
-      for (const found of JSON.parse(readFileSync(output, 'utf8'))) {
-        const row = group.find(r => r.function === found.function);
-        if (found.status !== 'refuted' || found.counterexample?.certified !== true) continue;
-        const ast = JSON.parse(readFileSync(fixture, 'utf8'));
-        const unit = ast.ast ?? ast.sourceUnits?.find(u => u.name === ast.header?.mainSource)?.ast;
-        const fn = unit?.nodes.find(n => n.name === row.contract)?.nodes.find(n => n.nodeType === 'FunctionDefinition' && n.name === row.function);
-        const params = fn?.parameters?.parameters ?? [];
-        found.counterexample.arguments = found.counterexample.arguments.map(a => {
-          const i = params.findIndex(q => q.name === a.modelName);
-          return i < 0 ? a : {...a, paramIndex:i, sourceName:params[i].name, sourceType:params[i].typeDescriptions.typeString};
-        });
-        Object.assign(row, {status:'refuted', reason:'kernel-checked residual counterexample', counterexample:found.counterexample, residual:true});
-      }
-    } finally { rmSync(scratch, {recursive:true, force:true}); }
-  }
-  return rows;
-}
-
 /* ----------------------------------------------------------------- main */
 
 export async function main(argv) {
-  const opts = {run:[], forge:'auto', residual:false, leanTable:false};
+  const opts = {run:[], forge:'auto', leanTable:false};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--input') opts.input = argv[++i];
@@ -655,10 +584,9 @@ export async function main(argv) {
     else if (a === '--soljson') opts.soljson = argv[++i];
     else if (a === '--solkey') opts.solkey = argv[++i];
     else if (a === '--forge') opts.forge = argv[++i];
-    else if (a === '--residual') opts.residual = true;
     else if (a === '--lean-table') opts.leanTable = true;
     else if (a === '--save-input') opts.saveInput = argv[++i];
-    else if (a === '-h' || a === '--help') { console.log('Usage: verify-foundry (--input REPORT.json | --run FILE.sol...) --out DIR [--soljson DIR] [--solkey DIR] [--residual] [--save-input FILE] [--forge auto|skip] [--lean-table]'); return 0; }
+    else if (a === '-h' || a === '--help') { console.log('Usage: verify-foundry (--input REPORT.json | --run FILE.sol...) --out DIR [--soljson DIR] [--solkey DIR] [--save-input FILE] [--forge auto|skip] [--lean-table]'); return 0; }
     else throw new Error('unknown option ' + a);
   }
   if (!opts.out || (!opts.input === !opts.run.length)) throw new Error('need --out and exactly one of --input or --run');
@@ -673,7 +601,6 @@ export async function main(argv) {
   if (report.mode !== 'certified') throw new Error('the input is not a certified verify report');
   // Relative sources are read from the repository root (committed fixtures).
   const rows = report.results.map(r => ({...r, source:r.source && resolve(ROOT, r.source)}));
-  if (opts.residual) residual(rows, opts);
   if (opts.saveInput) writeFileSync(opts.saveInput, JSON.stringify({...report, results:rows.map(({elapsedMs, diagnosticSource, ...r}) =>
     ({...r, source:relative(ROOT, r.source)}))}, null, 2) + '\n');
   const out = resolve(opts.out);

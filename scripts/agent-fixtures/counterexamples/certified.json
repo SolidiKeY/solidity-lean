@@ -270,10 +270,10 @@
     },
     {
       "tag": "specified",
-      "status": "refuted",
+      "status": "pending",
       "sourceId": 21,
       "signature": "check(uint)",
-      "reason": "kernel-checked residual counterexample",
+      "reason": "open proof goals",
       "reading": "solc",
       "invalidSpecification": false,
       "function": "check",
@@ -305,50 +305,7 @@
         "pipeline": "legacy",
         "evmFork": "osaka"
       },
-      "verification": "certified",
-      "counterexample": {
-        "arguments": [
-          {
-            "modelName": "amount",
-            "type": "uint",
-            "value": "1001",
-            "paramIndex": 0,
-            "sourceName": "amount",
-            "sourceType": "uint256"
-          }
-        ],
-        "axioms": [
-          "propext",
-          "Classical.choice",
-          "Quot.sound"
-        ],
-        "certificateDeclaration": "SolTests.Gate.check.residualRefuted",
-        "certified": true,
-        "goalKind": "fmlValid",
-        "initialBalance": "0",
-        "initialLedger": [],
-        "initialStorage": "opened = 0",
-        "kind": "model-state",
-        "lines": [
-          "amount = 1001, msg.sender = 1, msg.value = 0",
-          "before: opened = 0",
-          "after: opened = 0"
-        ],
-        "outcome": {
-          "kind": "postStorage",
-          "storage": "opened = 0"
-        },
-        "search": "residual",
-        "seed": 1212,
-        "transaction": {
-          "ext": [],
-          "msgSender": "1",
-          "msgValue": "0",
-          "selfAddress": "0",
-          "timestamp": "0"
-        }
-      },
-      "residual": true
+      "verification": "certified"
     },
     {
       "tag": "specified",

@@ -2,8 +2,8 @@
 pragma solidity ^0.8.34;
 
 /// A bug only the specification's own literals reach: the certified search
-/// tries pool values without them, so this row stays pending until
-/// Solidity/Tools/ResidualFalsify.lean instantiates `amount` near 1000.
+/// tries pool values without them, so this row stays pending. Falsifying such
+/// stuck goals is parked as an open gap (decision H10285).
 contract Gate {
     uint opened;
 

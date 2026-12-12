@@ -14,7 +14,7 @@ contracts of `Solidity/Examples/SourceCounterexample.lean` as source, plus small
 buggy contracts. `table` is the committed record of one run of
 `node scripts/verify-foundry.mjs --input scripts/agent-fixtures/counterexamples/certified.json
 --lean-table`: one row per obligation of `verify --mode certified --json` on those
-contracts (after `--residual`), with the EVM replay of each refuted row.
+contracts, with the EVM replay of each refuted row.
 
 A replay is `agree` when the pinned solc 0.8.38 bytecode, run by the
 repository's EthereumJS machine from the counterexample's arguments, message
@@ -27,7 +27,8 @@ table. It does not certify the replay script, the EthereumJS machine, solc, or
 that the table is the script's current output; `scripts/verify-foundry.test.mjs`
 regenerates the table from the committed verify report and compares it with this
 module. A refuted row's certificate is the frontend's kernel-checked theorem; the
-table records only that the row is certified. -/
+table records only that the row is certified. Pending rows stay pending:
+falsifying stuck goals is an open gap (decision H10285). -/
 namespace CounterexampleReplay
 
 /-- A verify row's status. -/
@@ -66,7 +67,7 @@ def table : List Row := [
   ⟨"Buggy.sol", "Counter", "reset", .proved, false, none⟩,
   ⟨"Buggy.sol", "Vault", "deposit", .refuted, true, some ⟨true, true, "Vault.deposit.t.sol"⟩⟩,
   ⟨"Buggy.sol", "Vault", "max", .refuted, true, some ⟨true, true, "Vault.max.t.sol"⟩⟩,
-  ⟨"Residual.sol", "Gate", "check", .refuted, true, some ⟨true, true, "Gate.check.t.sol"⟩⟩,
+  ⟨"Residual.sol", "Gate", "check", .pending, false, none⟩,
   ⟨"SourceCounterexample.sol", "Model", "bad", .refuted, true, some ⟨true, true, "Model.bad.t.sol"⟩⟩,
   ⟨"SourceCounterexample.sol", "Model", "good", .proved, false, none⟩,
   ⟨"SourceCounterexample.sol", "Model", "vacuous", .proved, false, none⟩,
