@@ -10,7 +10,7 @@ Historical timings, integration reports and completed plans are in Git.
 | Build, checks, resources and tactics | [contributing.md](contributing.md) |
 | Representation constraints | [intrinsic.md](intrinsic.md) |
 | Rule correspondence and semantic differences | [lean-key-rule-map.md](lean-key-rule-map.md), [solc-alignment.md](solc-alignment.md) |
-| Proof notation | [calculus.md](calculus.md) |
+| Proof notation (a SolKey-inspired calculus, proved sound, with documented deviations) | [calculus.md](calculus.md) |
 | External assumptions and remaining scope | [options.md](options.md), [semantic-gaps.md](semantic-gaps.md) |
 | Outstanding design and acceptance decisions | [coverage-plan.md](coverage-plan.md) |
 | Interface design | [audits](document-index.md#guides-audits-and-performance) |
