@@ -1212,9 +1212,11 @@ private def count (env : Environment) : (fuel : Nat) → (task : Task) →
           dsimp only [result]
           rw [← output.property]
           clear result output
-          cases hc : collect (tasks.map (derive env fuel)) <;>
-            simp only [countSpec, derive, hs, hc, Except.map, bind, Except.bind,
-              Pure.pure, Except.pure, node_length, hhead] <;> rfl⟩
+          rw [countSpec, derive, hs]
+          dsimp only [bind, Except.bind, Pure.pure, Except.pure, Except.map]
+          cases collect (tasks.map (derive env fuel)) with
+          | error err => rfl
+          | ok ts => exact congrArg Except.ok (by rw [node_length, hhead])⟩
     modify fun s => { s with counts := save env (fuel + 1) task key ⟨cacheTask, rfl⟩ value s.counts }
     return value
 termination_by structural fuel _ => fuel
