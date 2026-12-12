@@ -231,6 +231,28 @@ def dropStatementSemis (stmts : List String) : List String → List String
   | a :: rest => a :: dropStatementSemis stmts rest
   | [] => []
 
+/-- What a schema variable's name says of the path it stands for
+(`Calculus/RuleSyntax.lean`: `map`/`arr` fix how it is indexed, `parr`,
+`rarr`, `marr`, `darr`, `pmv`, `rmv` its element), as solkey's path
+qualifiers. -/
+def stemKinds (name : String) : List String :=
+  match String.mk (name.toList.filter (!·.isDigit)) with
+  | "map" => ["mapping"]
+  | "arr" => ["array"]
+  | "parr" | "pmv" => ["array", "primitiveElement"]
+  | "rarr" | "rmv" => ["array", "referenceElement", "nonMappingElement"]
+  | "marr" => ["array", "mappingElement"]
+  | "darr" => ["array", "nonMappingElement"]
+  | _ => []
+
+/-- A path sort with the qualifiers its variable's name gives added, once. -/
+def stemSort (name sort : String) : String :=
+  let ks := stemKinds name
+  if ks.isEmpty || !sort.endsWith "]" || !sort.startsWith "\\program Path[" then sort else
+  let parts := ((sort.drop "\\program Path[".length).dropRight 1).splitOn ","
+  let parts := parts.filter (· != "reference") ++ ks.filter (!parts.contains ·)
+  "\\program Path[" ++ ",".intercalate parts ++ "]"
+
 /-! ## A rule's shape -/
 
 private def families : List Lean.Name :=
@@ -297,7 +319,7 @@ def ruleShape (n : Lean.Name) : MetaM Shape := do
       unless tokens.contains name do continue
       if ← isProp d.type then continue
       let afterDot := (tokens.zip (tokens.drop 1)).any fun (a, b) => a == "." && b == name
-      vars := vars ++ [(name, ← sortOf d.type (simple.lookup x.fvarId!) afterDot)]
+      vars := vars ++ [(name, stemSort name (← sortOf d.type (simple.lookup x.fvarId!) afterDot))]
     -- the call schema variables the printer writes for a call's parts
     for (x, sort) in callVars do
       if tokens.contains x && !vars.any (·.1 == x) then vars := vars ++ [(x, sort)]

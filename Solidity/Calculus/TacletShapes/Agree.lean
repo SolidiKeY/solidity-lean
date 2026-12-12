@@ -9,7 +9,12 @@ import Solidity.Calculus.TacletShapes.Deviations
 The taclet's shape is first read in the rule notation's conventions
 (`Shape.normKey`), then edited by the deviations declared for the pair
 (`deviations`); both are read up to the names of their schema variables
-(`Shape.canonical`); what is left must be the rule's shape: the same modality,
+(`Shape.canonical`), and an expression sort up to `[primitive]`: an expression
+of the typed syntax is a primitive value (`Val`, `Simple`: a reference is a
+path, `SPath`, `MPath`) or a target (`SHole`, `VHole`), so solkey's
+unqualified `Expression`, `SimpleExpression`, `NonSimpleExpression` read
+`[primitive]` on both sides; where one side has a path, they still disagree.
+What is left must be the rule's shape: the same modality,
 `\find`, goals in order and flags, the same `\varcond` items and the same
 schema variables with the same sorts, in any order.
 
@@ -25,6 +30,10 @@ namespace Solidity.TacletShapes
 /-- The taclet's `\program Type` schema variables. -/
 def Shape.typeVars (s : Shape) : List String :=
   (s.schemaVars.filter (·.2 == "\\program Type")).map (·.1)
+
+/-- solkey's expression sorts that do not say what they range over. -/
+def expressionSorts : List String :=
+  ["\\program Expression", "\\program SimpleExpression", "\\program NonSimpleExpression"]
 
 /-- A taclet's shape in the rule notation's conventions. -/
 def Shape.normKey (s : Shape) : Shape :=
@@ -73,7 +82,8 @@ def Shape.canonical (s : Shape) : Shape :=
     goals := s.goals.map fun g =>
       { g with replacewith := re g.replacewith, add := re g.add, progvars := re g.progvars }
     varconds := s.varconds.map re
-    schemaVars := s.schemaVars.map fun (x, k) => (ren x, implied x k) }
+    schemaVars := s.schemaVars.map fun (x, k) =>
+      (ren x, implied x (if expressionSorts.contains k then k ++ "[primitive]" else k)) }
 
 /-- The same elements, in any order. -/
 def sameElems {α : Type} [BEq α] (a b : List α) : Bool :=
@@ -119,6 +129,15 @@ def disagreement (r : Lean.Name) (t : KeyTaclet) : List String :=
     part "schemaVars" (!sameElems k.schemaVars l.schemaVars)
       (toString (only k.schemaVars l.schemaVars)) (toString (only l.schemaVars k.schemaVars)) ++
     part "flags" (k.flags != l.flags) (toString k.flags) (toString l.flags)
+
+/-- A declared deviation is needed: each edit changes the taclet's shape, and
+its pair is a row's. -/
+def Deviation.needed (d : Deviation) : Bool :=
+  d.taclets.all fun t =>
+    (rows.any fun r => r.1 == d.rule && r.2.taclets.contains t) &&
+    (d.edits.foldl (fun (acc : Shape × Bool) e =>
+      let s' := e.apply acc.1
+      (s', acc.2 && s' != acc.1)) ((keyShape t).normKey, true)).2
 
 /-- Every pair of a rule and a taclet it claims whose shapes disagree, with
 how: the report of what `Solidity.Goals.tacletShapesAgree` still lacks. -/
