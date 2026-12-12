@@ -48,8 +48,17 @@ vacuous where the compiler is wrong.
 
 Why this is not caught today:
 
-- No outside oracle constrains the semantics: `differentialAgreement` (solc and EVM
-  differential testing) and `soundnessRedTeam` are still `Unstated`.
+- Outside oracles exist, but they only ratchet the semantics. `scripts/differential/run.mjs`
+  (generated programs and the committed findings, pinned solc 0.8.38 with EthereumJS) and
+  `scripts/solidity-upstream.mjs` (semanticTests, expectations from the solc test authors)
+  compare the typed run with real solc and an EVM. No gate ran them before
+  `oracleRatchetGated`; the last full semanticTests run is from 2026-10-28.
+  `scripts/oracle-ratchet/run.mjs` now replays the findings, a fixed-seed sample per family
+  and the semanticTests working list against `scripts/oracle-ratchet/manifest.json`, and
+  fails on a new mismatch or a changed known mismatch (`.github/workflows/oracle.yml`:
+  nightly, and on pushes and pull requests when `ORACLE_GATE` is `1`). Known mismatches
+  stay pinned, not fixed, and cases neither side could run (blocked) are not checked.
+  `differentialAgreement` and `soundnessRedTeam` are still `Unstated`.
 - The semantics move a lot: from Nov 15 to Dec 6, `Solidity/Source` changed
   +12k/−5.8k lines in 283 files, `Solidity/Semantics` +1.9k lines,
   `Solidity/Typing` −713 lines, and `Solidity/Evm` 29 files.

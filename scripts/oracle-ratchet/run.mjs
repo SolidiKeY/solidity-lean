@@ -55,7 +55,7 @@ export function fuzzRow(id, actual) {
 
 /** Map a solidity-upstream.mjs result row (working/broken/blocked) to a run row. */
 export function upstreamRow(id, row) {
-  if (row?.status === 'working') return {id, observed: 'agree'};
+  if (row?.status === 'working' && row.stage === 'lean-runtime') return {id, observed: 'agree'};
   if (row?.status === 'broken') return {id, observed: 'mismatch', outcome: sha(String(row.reason)).slice(0, 16),
     reason: String(row.reason).slice(0, 500)};
   return {id, observed: 'blocked', reason: String(row?.reason ?? 'no result').slice(0, 500)};
@@ -127,7 +127,7 @@ export function check(mode, a, b) {
 
 async function findingRows(compile, work) {
   const {replayFindings} = await import('../differential/run.mjs');
-  const rows = await replayFindings(compile, work);
+  const rows = await replayFindings(compile, work, {timeout: 3600000});
   return rows.map(r => fuzzRow('finding:' + r.path.split('/').at(-1), r.actual));
 }
 
@@ -169,7 +169,6 @@ function runUpstream(path, compiler, out) {
 
 async function upstreamRows(compiler, out, config, jobs) {
   execFileSync('node', ['scripts/solidity-upstream.mjs', 'verify'], {cwd: ROOT, stdio: 'inherit'});
-  build('Solidity.Tools.Upstream');
   const paths = workingList(config), rows = new Array(paths.length);
   let next = 0, completed = 0;
   const worker = async () => {
@@ -191,7 +190,8 @@ export async function main(args) {
   const manifest = existsSync(o.manifest) ? json(o.manifest) : null;
   require(manifest || o.update, 'no committed manifest; bootstrap one with --update');
   const config = manifest?.config ?? DEFAULT_CONFIG;
-  build('Solidity.Goals.OracleRatchetGated');
+  // Findings and fuzz replay through Solidity.Tools.Upstream too: build it before any part runs.
+  build('Solidity.Goals.OracleRatchetGated'); build('Solidity.Tools.Upstream');
   const {compiler} = await import('../evm-reference/generated.mjs');
   const compile = compiler(o.compiler);
   const work = join(o.out, 'work'); mkdirSync(work);
@@ -223,18 +223,29 @@ export async function main(args) {
     for (const f of verdict.failures) console.error('oracle-ratchet: ' + f);
     return verdict.accepted ? 0 : 1;
   }
+  // A baseline that records few cases would make the gate vacuous: refuse a part whose
+  // rows are more than a tenth blocked (blocked rows are not oracle cases and are never pinned).
+  for (const part of o.parts) {
+    const mine = rows.filter(r => partOf(r.id) === part), blocked = mine.filter(r => r.observed === 'blocked').length;
+    if (!mine.length || blocked * 10 > mine.length) {
+      console.error(`oracle-ratchet: ${part}: ${blocked} of ${mine.length} rows blocked; not recording a baseline`);
+      return 1;
+    }
+  }
   const pins = pinsFrom(rows, r => findingOf[r.id]);
   const proposed = join(o.out, 'manifest-proposed.json');
   save(proposed, {cases: pins});
-  if (manifest && !o.admit) {
-    const verdict = check('improves', scoped, proposed);
+  if (manifest) {
+    // --admit-new-mismatch admits only new known mismatches of committed finding fixtures;
+    // everything else still has to pass the proved `improves`.
+    const added = o.admit ? pins.filter(p => p.pin === 'known-mismatch' && partOf(p.id) === 'findings' &&
+      !recorded.some(c => c.id === p.id)) : [];
+    const checked = join(o.out, 'manifest-checked.json');
+    save(checked, {cases: pins.filter(p => !added.includes(p))});
+    const verdict = check('improves', scoped, checked);
     for (const f of verdict.failures) console.error('oracle-ratchet: ' + f);
+    for (const p of added) console.error('oracle-ratchet: admitted new known mismatch ' + p.id);
     if (!verdict.accepted) { console.log(JSON.stringify({update: false, summary})); return 1; }
-  }
-  if (manifest && o.admit) {
-    const lost = recorded.filter(c => c.pin === 'agree' && !pins.some(p => p.id === c.id && p.pin === 'agree'));
-    for (const c of lost) console.error('oracle-ratchet: agreement lost: ' + c.id);
-    if (lost.length) return 1;
   }
   const kept = (manifest?.cases ?? []).filter(c => !selected(c));
   const cases = [...kept, ...pins].sort((a, b) => a.id < b.id ? -1 : 1);

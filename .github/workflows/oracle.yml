@@ -1,0 +1,68 @@
+name: oracle
+
+# Oracle ratchet (or1-oracle-ratchet): replays the differential findings, a fixed-seed
+# fuzz sample per family and the semanticTests working list against pinned solc,
+# EthereumJS and the solc test authors' expectations, and fails on any new mismatch or
+# changed known mismatch (scripts/oracle-ratchet/run.mjs, manifest.json).
+# Nightly and on demand. On pushes and pull requests it runs only when the repository
+# variable ORACLE_GATE is '1' (off by default).
+
+on:
+  schedule:
+    # GitHub runs scheduled workflows only from the default branch.
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: 'Comma list of findings, fuzz, upstream'
+        default: 'findings,fuzz,upstream'
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oracle-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ratchet:
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || vars.ORACLE_GATE == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      LEAN_NUM_THREADS: '1'
+      LAKE_CACHE_DIR: ${{ github.workspace }}/.lake/refactor-cache/oracle-cache
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: leanprover/lean-action@v1
+        with:
+          build: 'false'
+          use-github-cache: 'false'
+          use-mathlib-cache: 'false'
+          test: 'false'
+          lint: 'false'
+      - run: bash scripts/ci/fetch-lake-cache.sh
+      - name: Runner unit tests
+        run: node --test scripts/oracle-ratchet/run.test.mjs
+      - name: Oracle ratchet
+        env:
+          GATE_ORACLE: '1'
+          ORACLE_PARTS: ${{ github.event.inputs.parts || 'findings,fuzz,upstream' }}
+          ORACLE_OUT: ${{ runner.temp }}/oracle-ratchet
+          ORACLE_JOBS: '2'
+        run: bash scripts/oracle-ratchet/gate.sh
+      - name: Keep the observations
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle-ratchet
+          path: |
+            ${{ runner.temp }}/oracle-ratchet/run.json
+            ${{ runner.temp }}/oracle-ratchet/verdict.json
+          if-no-files-found: ignore
