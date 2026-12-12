@@ -1020,11 +1020,102 @@ theorem Registered.infer_bitNot {T R Γ f args entry a τ n} {da : Typed Γ a τ
       (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
       some (⟨τ, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
   infer_project selected spelled (ArithmeticInference.inferN_bitNot nonconstant da bits child) rawMode _
+/-- Procedural signed negation retains actual nonconstant, signedness and child inference guards. -/
+theorem Registered.infer_neg_int {T R Γ f args entry a t n} {da : Typed Γ a (.int t)}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.unaryPrefix .neg a))
+    (nonconstant : a.const = none) (signed : t.signed = true)
+    (child : Typed.inferN n Γ a = some ⟨.int t, da⟩)
+    (rawMode childMode : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.unary .neg checked ⟨da.toR, childMode⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.int t, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ (.unaryPrefix .neg a) = some ⟨.int t, .neg da signed⟩ := by
+    rw [Typed.inferN, ArithmeticInference.tryConst_none (ArithmeticInference.const_neg nonconstant)]
+    dsimp only [Option.orElse]
+    rw [child]; simp [signed]
+  exact infer_project selected spelled inferred rawMode _
+/-- Fixed negation preserves the actual fixed type with no invented integer conversion. -/
+theorem Registered.infer_neg_fixed {T R Γ f args entry a t n} {da : Typed Γ a (.fixed t)}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.unaryPrefix .neg a))
+    (nonconstant : a.const = none) (child : Typed.inferN n Γ a = some ⟨.fixed t, da⟩)
+    (rawMode childMode : AnnotatedExpr.Mode) (checked : Bool) :
+    let built := AnnotatedExpr.Expr.unary .neg checked ⟨da.toR, childMode⟩
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨.fixed t, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have inferred : Typed.inferN (n + 1) Γ (.unaryPrefix .neg a) = some ⟨.fixed t, .negFixed da⟩ := by
+    rw [Typed.inferN, ArithmeticInference.tryConst_none (ArithmeticInference.const_neg nonconstant)]
+    dsimp only [Option.orElse]
+    rw [child]; rfl
+  exact infer_project selected spelled inferred rawMode _
 /-- Constant collapse is a separate actual branch; it never requires child inference. -/
 theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :
     (Registered.infer T R Γ f args (n + 1) rawMode).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate m⟩) = some (⟨.rational q, ⟨.const q, m⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) :=
   infer_project hl hs (ArithmeticInference.inferN_const hc ha hx) rawMode m
+/-- Constant negation derives the folded parent from the operand's actual Source constant receipt. -/
+theorem Registered.infer_neg_const {T R Γ f args entry a q n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.unaryPrefix .neg a))
+    (constant : a.const = some q) (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational q.neg, ⟨.const q.neg, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change a.const.map Source.Q.neg = some q.neg
+  rw [constant]; rfl
+/-- Constant complement requires the actual integer extraction, not just rational constancy. -/
+theorem Registered.infer_bitNot_const {T R Γ f args entry a q k n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.unaryPrefix .bitNot a))
+    (constant : a.const = some q) (integer : q.int? = some k)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    let result := Source.Q.ofInt (Source.Int.bitNot k)
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun q => q.int?.bind fun k => some (Source.Q.ofInt (Source.Int.bitNot k))) = _
+  rw [constant]; simp only [Option.bind_some, integer]
+/-- Constant division retains both the actual division and intermediate bounded-success receipts. -/
+theorem Registered.infer_div_const {T R Γ f args entry a b qa qb quotient result n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.mulDivMod .div a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (division : qa.div qb = some quotient) (bounded : quotient.bounded = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun x => b.const.bind fun y => (x.div y).bind Source.Q.bounded) = _
+  rw [left, right]; simp only [Option.bind_some, division, bounded]
+/-- Constant power uses actual integer extraction and the unchanged bounded power computation. -/
+theorem Registered.infer_pow_const {T R Γ f args entry a b qa qb exponent result n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.exp a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (integer : qb.int? = some exponent) (power : qa.pow exponent = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (b.const.bind fun y => y.int?.bind fun k => a.const.bind fun x => x.pow k) = _
+  rw [left, right]; simp only [Option.bind_some, integer, power]
+/-- Constant remainder preserves truncation in Q.mod and the actual bounded-result receipt. -/
+theorem Registered.infer_mod_const {T R Γ f args entry a b qa qb remainder result n}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.mulDivMod .mod a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (modulo : qa.mod qb = some remainder) (bounded : remainder.bounded = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun x => b.const.bind fun y => (x.mod y).bind Source.Q.bounded) = _
+  rw [left, right]; simp only [Option.bind_some, modulo, bounded]
 /-- Power keeps the converted base, unconverted amount, and all actual inference guards. -/
 theorem Registered.infer_exp {T R Γ f args c s a b τa τb n} {da : Typed Γ a τa} {db : Typed Γ b τb}
     (hl : R.lookup f = some c) (hs : c.spell args = some s) (hk : s.binOp? = some (.exp, a, b)) (hconst : s.const = none)
