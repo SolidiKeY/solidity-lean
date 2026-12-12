@@ -1045,6 +1045,42 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
       pure (.tuple (.cons (.val (intWrap IntTy.u8 2)) (.cons (.val (.bool false)) .nil))) := by
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
+private def tupleDivZero : Syn .expr := .mulDivMod .div (bitByte 1) (bitByte 0)
+private def tupleFailureTail (Γ : Source.Ctx) :=
+  ((Source.TypedSlots.inferN 5 Γ (.cons (.some tupleDivZero) .nil)).get (by rfl)).2
+private def tupleFailureEntry : CallSpelling :=
+  ⟨"#tupleFailure", fun _ => some (.tuple (.some tupleSub) (.cons (.some tupleDivZero) .nil))⟩
+private def tupleFailureBuilt (Γ : Source.Ctx) (checked : Bool) :=
+  Expr.tuple false (annotateSlots (.cons (tupleSubHead Γ) (tupleFailureTail Γ)) true
+    (fun i _ => if i = 0 then checked else true))
+/-- Both potentially failing components are admitted by actual registered tuple inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    (Registered.infer T [tupleFailureEntry] Γ "#tupleFailure" [] 6 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (tupleFailureBuilt Γ checked).mode⟩) =
+      some (⟨_, tupleFailureBuilt Γ checked⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_tuple_components (n := 5) (entry := tupleFailureEntry)
+    (head := tupleSubHead Γ) (tail := tupleFailureTail Γ) rfl rfl rfl rfl
+    (fun _ => true) (fun i _ => if i = 0 then checked else true) true false
+/-- The first checked component fails before the distinct second-component division failure. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (tupleFailureBuilt Γ true).eval G F 10 = Source.EM.lift (Source.panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- Wrapping the first component reaches the second component and retains its division failure. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (tupleFailureBuilt Γ false).eval G F 10 = Source.EM.lift (Source.panic .divZero) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- Argument occurrence composition preserves arbitrary suffix modes and absent descendants. -/
+example {E : Source.Env} {Γ : Source.RCtx} {τs σ} (args : Decode.AnnotatedExpr.Args E Γ τs) (child : Expr E Γ σ)
+    (stem suffix : List Nat) (found : args.at stem = some ⟨σ, child⟩) :
+    args.at (stem ++ suffix) = child.at suffix := Args.at_after found suffix
+/-- The selected original slot component can be followed through any of its descendants. -/
+example {Γ : Source.Ctx} {a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → Mode) (suffix : List Nat) :
+    (annotateSlots (.cons first rest) ambient modes).at ([0, 0] ++ suffix) =
+      (Expr.mk first.toR (modes 0)).at suffix :=
+  Args.at_after (annotateSlots_head first rest ambient modes) suffix
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
