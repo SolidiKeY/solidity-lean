@@ -944,6 +944,53 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
         fun ⟨τ, _⟩ => τ) = some (.hexConst (Q.ofInt 171) 1) ∧
       ((Registered.infer T [parenLiteralEntry false] Γ "#parenLiteral" [] 1 (fun _ => true)).map
         fun ⟨τ, _⟩ => τ) = some (.rational (Q.ofInt 1)) := ⟨rfl, rfl, rfl, rfl⟩
+private def tupleTailSource : Syn (.list (.opt .expr)) := .cons (.some (.lit (.bool false))) .nil
+private def tupleTail (Γ : Source.Ctx) :=
+  ((Source.TypedSlots.inferN 2 Γ tupleTailSource).get (by rfl)).2
+private def tupleEntry : CallSpelling :=
+  ⟨"#tuple", fun _ => some (.tuple (.some (.lit (.bool true))) tupleTailSource)⟩
+private def tupleBuilt (Γ : Source.Ctx) (headMode tailMode : Mode) :=
+  Expr.tuple false (Args.cons
+    ((Expr.mk (Γ := Γ.tys) (.bool true) headMode).convert true Source.mobile_conv)
+    ⟨(tupleTail Γ).toR, tailMode⟩)
+/-- Registered tuple inference constructs actual mobile conversions and retains independent component modes. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (headMode tailMode : Mode) :
+    (Registered.infer T [tupleEntry] Γ "#tuple" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (tupleBuilt Γ headMode tailMode).mode⟩) =
+      some (⟨_, tupleBuilt Γ headMode tailMode⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_tuple (n := 2) (entry := tupleEntry)
+    (head := Typed.bool true) (tail := tupleTail Γ) rfl rfl rfl rfl
+    (fun _ => true) headMode tailMode true false
+/-- The first original value is below the actual mobile conversion and argument helper. -/
+example (Γ : Source.Ctx) (headMode tailMode : Mode) :
+    (tupleBuilt Γ headMode tailMode).at [0, 0, 0] = some ⟨.bool, ⟨.bool true, headMode⟩⟩ := rfl
+/-- The complete tuple action returns both components under either pipeline. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (tupleBuilt Γ (fun _ => true) (fun _ => true)).eval G F 5 =
+      pure (.tuple (.cons (.val (.bool true)) (.cons (.val (.bool false)) .nil))) := rfl
+private def twoSlots (Γ : Source.Ctx) : Source.TypedSlots Γ
+    (.cons (.some (.lit (.bool true))) tupleTailSource) [.bool, .bool] :=
+  .cons (.bool true) (tupleTail Γ)
+/-- Recursively installed modes preserve the second original expression through the list and conversion. -/
+example (Γ : Source.Ctx) (ambient : Bool) (modes : Nat → Mode) :
+    (annotateSlots (twoSlots Γ) ambient modes).term = (twoSlots Γ).toR ∧
+      (annotateSlots (twoSlots Γ) ambient modes).at [1, 0, 0] =
+        some ⟨.bool, ⟨.bool false, modes 1⟩⟩ := by
+  refine ⟨annotateSlots_term _ _ _, ?_⟩
+  change (annotateSlots (.cons (.bool true) (tupleTail Γ)) ambient modes).at (1 :: [0, 0]) = _
+  rw [annotateSlots_tail]
+  exact annotateSlots_head (.bool false) .nil ambient (fun i => modes (i + 1))
+/-- Tuple assembly exposes both original component modes below their actual conversions. -/
+example (Γ : Source.Ctx) (modes : Nat → Mode) :
+    (Expr.tuple false (annotateSlots (twoSlots Γ) true modes)).at [0, 0, 0] =
+      some ⟨.bool, ⟨.bool true, modes 0⟩⟩ ∧
+    (Expr.tuple false (annotateSlots (twoSlots Γ) true modes)).at [0, 1, 0, 0] =
+      some ⟨.bool, ⟨.bool false, modes 1⟩⟩ := by
+  constructor
+  · exact annotateSlots_head (.bool true) (tupleTail Γ) true modes
+  · change (annotateSlots (.cons (.bool true) (tupleTail Γ)) true modes).at (1 :: [0, 0]) = _
+    rw [annotateSlots_tail]
+    exact annotateSlots_head (.bool false) .nil true (fun i => modes (i + 1))
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

@@ -694,6 +694,50 @@ private theorem infer_project {T R Γ f args c s τ n} {d : Typed Γ s τ} (hl :
     · rename_i s' h; cases Option.some.inj (h.symm.trans hs); split
       · rename_i h; cases hi.symm.trans h
       · rename_i out h; cases Option.some.inj (h.symm.trans hi); rfl
+/-- Install component modes beneath every real mobile conversion in an inferred slot list. -/
+def annotateSlots {Γ s τs} (slots : Source.TypedSlots Γ s τs) (ambient : Bool)
+    (modes : Nat → AnnotatedExpr.Mode) : AnnotatedExpr.Args Γ.env Γ.tys (τs.map STy.mobile) :=
+  match slots with
+  | .nil => AnnotatedExpr.Args.nil
+  | .cons first rest => AnnotatedExpr.Args.cons
+      ((AnnotatedExpr.Expr.mk first.toR (modes 0)).convert ambient Source.mobile_conv)
+      (annotateSlots rest ambient (fun i => modes (i + 1)))
+/-- Recursive mode assembly leaves the actual resolved slot erasure unchanged. -/
+theorem annotateSlots_term {Γ s τs} (slots : Source.TypedSlots Γ s τs) (ambient : Bool)
+    (modes : Nat → AnnotatedExpr.Mode) : (annotateSlots slots ambient modes).term = slots.toR := by
+  cases slots with
+  | nil => rfl
+  | cons first rest =>
+    change Source.RArgs.cons (.conv first.toR Source.mobile_conv) _ =
+      Source.RArgs.cons (.conv first.toR Source.mobile_conv) _
+    rw [annotateSlots_term rest ambient (fun i => modes (i + 1))]
+termination_by structural slots
+/-- The original head is reached below its conversion with its entire component mode. -/
+theorem annotateSlots_head {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) :
+    (annotateSlots (.cons first rest) ambient modes).at [0, 0] =
+      some ⟨τ, ⟨first.toR, modes 0⟩⟩ := rfl
+/-- Tail queries follow the real list spine and increment only the component-mode index. -/
+theorem annotateSlots_tail {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) (path : List Nat) :
+    (annotateSlots (.cons first rest) ambient modes).at (1 :: path) =
+      (annotateSlots rest ambient (fun i => modes (i + 1))).at path := rfl
+/-- Actual nonempty tuple inference retains the head mobile conversion and converted slot-tail modes. -/
+theorem Registered.infer_tuple {T R Γ f raw entry a b bs τ σ σs n}
+    {head : Typed Γ a τ} {tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell raw = some (.tuple (.some a) (.cons b bs)))
+    (first : Typed.inferN n Γ a = some ⟨τ, head⟩)
+    (rest : Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩)
+    (rawMode headMode tailMode : AnnotatedExpr.Mode) (ambient checked : Bool) :
+    let converted := (AnnotatedExpr.Expr.mk head.toR headMode).convert ambient Source.mobile_conv
+    let args := AnnotatedExpr.Args.cons converted ⟨tail.toR, tailMode⟩
+    let built := AnnotatedExpr.Expr.tuple checked args
+    (Registered.infer T R Γ f raw (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨_, built⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  dsimp only
+  exact infer_project selected spelled (SuccessfulExpr.inferN_tuple first rest) rawMode _
 /-- An actual first-match local lookup constructs both registered derivations across a
 nonshadowing context extension. Opaque raw arguments remain independent of the Source name. -/
 theorem Registered.infer_local_push {T R Γ f raw entry x fresh τ σ i n}
