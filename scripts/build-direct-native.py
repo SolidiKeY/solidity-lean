@@ -52,13 +52,16 @@ symbols = subprocess.check_output(['nm', '--undefined-only', '--format=posix', s
 inputs, closure = helper.extract(root, stage, native_roots=set(re.findall(r'^(\w+) U ', symbols, re.M)),
                                  exports=helper.TRACE_EXPORTS)
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-names = set(entries)
-for entry in entries:
+def source_closure(entry):
     setup = json.loads((root/'.lake/build/ir'/(entry.replace('.', '/')+'.setup.json')).read_text())
-    names |= {n for n in setup['importArts'] if n.startswith('Solidity.')}
-names = sorted(names)
-sources = [{'module': n, 'sourceSha256': sha(root/(n.replace('.', '/')+'.lean')),
-            'cSha256': sha(root/'.lake/build/ir'/(n.replace('.', '/')+'.c'))} for n in names]
+    return {n for n in setup['importArts'] if n.startswith('Solidity.')} | {entry}
+def source_entries(modules):
+    return [{'module': n, 'sourceSha256': sha(root/(n.replace('.', '/')+'.lean')),
+             'cSha256': sha(root/'.lake/build/ir'/(n.replace('.', '/')+'.c'))} for n in sorted(modules)]
+# The check's sources stay the check's; what only the trace producer adds is listed apart.
+names = source_closure(entries[0])
+sources = source_entries(names)
+trace_sources = source_entries(set().union(*map(source_closure, entries[1:])) - names)
 flags = ['-O2', '-ffunction-sections', '-fdata-sections', '-I'+str(prefix/'include')]
 compiler = prefix/'bin/leanc'
 identity = json.dumps(provenance,sort_keys=True)
@@ -98,7 +101,7 @@ subprocess.run([str(compiler), *flags, '-DSOLIDITY_DIRECT_NATIVE',
                 '-Wl,--gc-sections', '-o', str(executable)+'.tmp'], check=True)
 for _, _, original, expected in inputs:
     if sha(original) != expected: raise ValueError('Changed generated source during compilation')
-for entry in sources:
+for entry in sources + trace_sources:
     if sha(root/(entry['module'].replace('.', '/')+'.lean')) != entry['sourceSha256']:
         raise ValueError('Changed source during compilation')
 helper.verify_snapshot(provenance,provenance_paths())
@@ -106,7 +109,7 @@ pathlib.Path(str(executable)+'.tmp').replace(executable)
 manifest = {'version': 1, 'toolchain': (root/'lean-toolchain').read_text().strip(),
             'leanCommit': commit, 'platform': sys.platform, 'arch': platform.machine(),
             'sourceFiles': sources, 'executable': sha(executable), 'closure': closure,
-            'exports': closure['exports'],
+            'exports': closure['exports'], 'traceSourceFiles': trace_sources,
             'optimization': '-O2', 'bridgeSha256': hashlib.sha256(bridge_bytes).hexdigest(),
             'closureScriptSha256': hashlib.sha256(closure_bytes).hexdigest(),
             'buildInputs': provenance, 'compilerCommand': cc}

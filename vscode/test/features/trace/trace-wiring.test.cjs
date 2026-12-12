@@ -12,7 +12,7 @@ const {mock} = require('../../mock.cjs');
 const {evidence} = require('../../witness.cjs');
 const presentation = require('../../../src/trace-presentation.cjs');
 const {createExtension} = require('../../../src/extension.cjs');
-const {traceDirect, releaseDirect} = require('../../../src/direct-runtime.cjs');
+const {traceDirect, traceAvailable, checkDirect, releaseDirect} = require('../../../src/direct-runtime.cjs');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const text = 'contract C {\n  function f(uint x) public {\n    x = x + 1;\n    assert(x != 4);\n  }\n  function g() public {}\n}\n';
 const ast = {nodeType: 'SourceUnit', nodes: [{nodeType: 'ContractDefinition', name: 'C', id: 9, nodes: [
@@ -53,11 +53,13 @@ function backendRoot({exports = ['solidity_direct_check', 'solidity_positioned_t
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'trace-wiring-')), dir = path.join(root, '.lake/direct-runtime');
   for (const d of [dir, path.join(root, 'Solidity/Tools'), path.join(root, 'scripts')]) fs.mkdirSync(d, {recursive: true});
   const model = path.join(root, 'Solidity/Tools/DirectRuntime.lean'); fs.writeFileSync(model, '-- explicit test-only model');
+  const producer = path.join(root, 'Solidity/Tools/PositionedTrace.lean'); fs.writeFileSync(producer, '-- explicit test-only producer');
   fs.writeFileSync(path.join(root, 'lean-toolchain'), 'leanprover/lean4:v4.24.0');
   fs.writeFileSync(path.join(root, 'scripts/solc-ast.mjs'), compiler);
   fs.writeFileSync(path.join(dir, 'direct.js'), runtime); fs.writeFileSync(path.join(dir, 'direct.wasm'), 'test-only fake image');
   fs.writeFileSync(path.join(dir, 'build.json'), JSON.stringify({version: 1, toolchain: 'leanprover/lean4:v4.24.0', leanCommit: '797c613eb9b6d4ec95db23e3e00af9ac6657f24b',
-    sourceFiles: [{module: 'Solidity.Tools.DirectRuntime', sourceSha256: sha(fs.readFileSync(model))}], javascript: sha(runtime), wasm: sha('test-only fake image'), ...(exports ? {exports} : {})}));
+    sourceFiles: [{module: 'Solidity.Tools.DirectRuntime', sourceSha256: sha(fs.readFileSync(model))}], javascript: sha(runtime), wasm: sha('test-only fake image'),
+    ...(exports ? {exports, traceSourceFiles: [{module: 'Solidity.Tools.PositionedTrace', sourceSha256: sha(fs.readFileSync(producer))}]} : {})}));
   return root;
 }
 const settle = async () => {for (let i = 0; i < 3; i++) await new Promise(resolve => setImmediate(resolve));};
@@ -152,4 +154,44 @@ test('a producer refusal is an error, and a refused function beside a traced one
     assert.ok(beside.logs.includes('Verification trace omitted: C.g(): counterexample: argument type'));
     assert.deepEqual(beside.notices, []);
   } finally {await beside.close();}
+});
+
+test('a producer-only source edit withdraws the trace and leaves the check running', async () => {
+  const root = backendRoot(), input = {binding: {sourceHash: sha(text)}, source: text, request: {contract: ast.nodes[0], function: 'f', sourceId: 5}, counterexample: counterexample()};
+  const contract = {nodes: [{id: 1, name: 'f', nodeType: 'FunctionDefinition', parameters: {parameters: []}}]};
+  try {
+    assert.equal((await traceDirect(root, input)).items.length, 2);
+    fs.appendFileSync(path.join(root, 'Solidity/Tools/PositionedTrace.lean'), '\n-- changed');
+    await releaseDirect();
+    assert.equal(await traceAvailable(root), false);
+    assert.equal(await traceDirect(root, input), null);
+    // The check's runtime is still selected: its fake answers (a gap here), where a retired one gives null.
+    await assert.doesNotReject(checkDirect(root, contract, {}));
+    assert.equal(await traceDirect(root, input, {signal: AbortSignal.abort()}), null);
+  } finally {await releaseDirect(); fs.rmSync(root, {recursive: true, force: true});}
+});
+
+test('the native line protocol sends a trace as a `trace ` line and a released queue loads nothing', {skip: process.platform === 'win32'}, async () => {
+  const root = backendRoot(), dir = path.join(root, '.lake/direct-native'), executable = path.join(dir, 'direct-check');
+  fs.mkdirSync(dir, {recursive: true});
+  // The bridge's main(): `trace ` before a request asks for its trace; any other line is a check.
+  fs.writeFileSync(executable, `#!${process.execPath}
+console.log('{"ready":true}');
+require('node:readline').createInterface({input: process.stdin}).on('line', line => {
+  if (!line.startsWith('trace ')) {console.log('{"gap":"check"}'); return;}
+  const raw = line.slice(6), start = raw.indexOf('"binding":') + 10, end = raw.indexOf(',"source":');
+  console.log('{"binding":' + raw.slice(start, end) + ',"items":[]}');
+});
+`, {mode: 0o755});
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, '.lake/direct-runtime/build.json'), 'utf8'));
+  delete manifest.wasm; delete manifest.javascript;
+  fs.writeFileSync(path.join(dir, 'build.json'), JSON.stringify({...manifest, platform: process.platform, arch: os.machine(), executable: sha(fs.readFileSync(executable))}));
+  const binding = {uri: 'file:///c.sol', version: 3, sourceHash: sha(text), session: 's', requestId: 'r'};
+  try {
+    assert.deepEqual(await traceDirect(root, {binding, source: text, request: {}, counterexample: counterexample()}), {binding, items: []});
+    const first = traceDirect(root, {binding, source: text, request: {}, counterexample: counterexample()}), queued = traceDirect(root, {binding, source: text, request: {}, counterexample: counterexample()});
+    await releaseDirect();
+    await assert.rejects(first); await assert.rejects(queued, /superseded|retiring/);
+    assert.deepEqual(await traceDirect(root, {binding, source: text, request: {}, counterexample: counterexample()}), {binding, items: []});
+  } finally {await releaseDirect(); fs.rmSync(root, {recursive: true, force: true});}
 });

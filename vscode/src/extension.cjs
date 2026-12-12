@@ -64,16 +64,17 @@ function createExtension(vscode, context, backend = runBackend, service = null) 
     const text=doc.getText(),hashes=[hash(text),hash('\uFEFF'+text)];if(binding.sourceHash!==hashes[0])return null;
     const rows=report.results.filter(row=>row.status==='refuted'&&row.verification==='direct'&&row.counterexample?.kind==='model-state'&&hashes.includes(row.sourceHash)&&Number.isSafeInteger(row.sourceId));
     if(!rows.length)return null;
-    const config=settings(doc),compiled=await traceCompile(config,doc.uri.fsPath,text,signal);
+    const config=settings(doc);traceRuntime??=require('./direct-runtime.cjs');
+    if(!await traceRuntime.traceAvailable(resolve(config.backendPath))||signal?.aborted)return null;
+    const compiled=await traceCompile(config,doc.uri.fsPath,text,signal);
     if(signal?.aborted)return null;
     if(compiled.sourceHash!==binding.sourceHash)throw new Error('Compiler analysis is not of the traced text');
     if(!compiled.ast)throw new Error(compiled.proofGap||'Compiler analysis returned no syntax tree');
-    traceRuntime??=require('./direct-runtime.cjs');
     const items=[],gaps=[];let bound;
     for(const row of rows){
       const contract=compiled.ast.nodes.find(n=>n.nodeType==='ContractDefinition'&&n.name===row.contract);
       if(!contract?.nodes.some(n=>n.nodeType==='FunctionDefinition'&&n.id===row.sourceId&&n.name===row.function))throw new Error('Refuted result does not belong to a declaration of the traced text');
-      const value=await traceRuntime.traceDirect(resolve(config.backendPath),{binding,source:text,request:{contract,function:row.function,sourceId:row.sourceId},counterexample:row.counterexample});
+      const value=await traceRuntime.traceDirect(resolve(config.backendPath),{binding,source:text,request:{contract,function:row.function,sourceId:row.sourceId},counterexample:row.counterexample},{signal});
       if(signal?.aborted||value===null)return null;
       if(typeof value.gap==='string'){gaps.push(`${row.contract}.${row.signature||row.function}: ${value.gap}`);continue;}
       if(!Array.isArray(value.items)||bound!==undefined&&JSON.stringify(value.binding)!==JSON.stringify(bound))throw new Error('Trace producer returned an unbound result');
