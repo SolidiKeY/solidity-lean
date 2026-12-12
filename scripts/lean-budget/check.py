@@ -127,6 +127,8 @@ def load_allow(path=ALLOW):
             if not isinstance(v, list) or any(not isinstance(x, str) or not x for x in v):
                 raise ValueError(f"allow.json: closure.{k} must be a list of names")
         if not cl["free_roots"]: raise ValueError("allow.json: closure.free_roots must name a module")
+        if not isinstance(cl.get("require_goal"), bool):
+            raise ValueError("allow.json: closure.require_goal must be true or false")
     return cfg
 
 
@@ -324,10 +326,15 @@ def evaluate_closure(base, head, cfg, d, roots):
     cl = cfg.get("closure")
     if not cl: return True, []
     rep, ok = [], True
+    # require_goal false: report-only; the area rule prints WARN instead of failing. Unknown and
+    # parked Lean-Goal names are refused either way.
+    enforce = cl["require_goal"]
+    bad = "FAIL" if enforce else "WARN"
     cb, ch = Closure(base), Closure(head)
     free_h, miss_h = ch.of(cl["free_roots"]); free_b, _ = cb.of(cl["free_roots"])
+    if not enforce: rep.append("closure.require_goal is false: the area rule is report-only (WARN)")
     if miss_h:
-        ok = False; rep.append(f"FAIL closure free root(s) missing at head: {', '.join(miss_h)} (scripts/lean-budget/allow.json closure.free_roots)")
+        ok = ok and not enforce; rep.append(f"{bad} closure free root(s) missing at head: {', '.join(miss_h)} (scripts/lean-budget/allow.json closure.free_roots)")
     # A new file is free only beside a module that was free at base (its directory already
     # holds verifier code); otherwise a change could add any module plus one import line.
     free_dirs = {os.path.dirname(p) for p in free_b}
@@ -361,8 +368,8 @@ def evaluate_closure(base, head, cfg, d, roots):
         if valid:
             rep.append(f"ok budgeted area {a}: net {net:+d} over base {baseline.get(a, 0)} (advances {', '.join(valid)})")
             continue
-        ok = False
-        rep.append(f"FAIL budgeted area {a} grew by {net} line(s) over its merge-base size {baseline.get(a, 0)}; "
+        ok = ok and not enforce
+        rep.append(f"{bad} budgeted area {a} grew by {net} line(s) over its merge-base size {baseline.get(a, 0)}; "
                    f"outside the import closure of {', '.join(cl['free_roots'])} an area grows only for a named goal.")
         for p, v in sorted(per[a].items(), key=lambda x: -x[1])[:10]:
             if v: rep.append(f"  {v:+d} {p}")

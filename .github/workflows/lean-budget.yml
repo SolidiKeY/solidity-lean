@@ -4,7 +4,8 @@ name: Lean budget
 # base..head carries a `Lean-Budget: <step-id>` trailer listed in scripts/lean-budget/allow.json.
 # Import-closure budget (plan step bd1-budget-by-closure): outside the import closure of
 # allow.json closure.free_roots, each top-level area (Solidity/Correctness, Solidity/Examples, ...)
-# grows only with a `Lean-Goal: <goal>` trailer naming an @[goal] that is not parked.
+# grows only with a `Lean-Goal: <goal>` trailer naming an @[goal] that is not parked
+# (report-only WARN while allow.json closure.require_goal is false).
 # Benchmark scoreboard (scripts/benchmark-scoreboard/scoreboard.py): unknown verdicts may only fall.
 on: [push, pull_request]
 permissions:

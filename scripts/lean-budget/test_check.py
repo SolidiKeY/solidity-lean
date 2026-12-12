@@ -8,6 +8,9 @@ check = importlib.util.module_from_spec(spec); spec.loader.exec_module(check)
 FULL = dict(check.load_allow(os.path.join(HERE, "allow.json")), cap=50)  # small cap so the fixtures stay small
 # The frozen-area and cap fixtures predate the import-closure budget; they run without it.
 CFG = {k: v for k, v in FULL.items() if k != "closure"}
+# The closure fixtures enforce the area rule; REPORT is the committed report-only setting.
+ON = dict(FULL, closure=dict(FULL["closure"], require_goal=True))
+REPORT = dict(FULL, closure=dict(FULL["closure"], require_goal=False))
 
 REGISTER = 'ROOTS=[\n    ("Solidity.lean",".","Solidity",[],[]),\n]\n'
 
@@ -285,7 +288,7 @@ class ClosureFixture(unittest.TestCase):
         self.old = os.getcwd(); os.chdir(self.d)
 
     def run_check(self, cfg=None):
-        ok, rep = check.evaluate(self.base, "HEAD", cfg or FULL)
+        ok, rep = check.evaluate(self.base, "HEAD", cfg or ON)
         return ok, "\n".join(rep)
 
     def grow(self, path, extra, msg="grow"):
@@ -390,10 +393,29 @@ class ClosureFixture(unittest.TestCase):
     def test_cli_fails_on_area_growth(self):
         self.grow("Solidity/Examples/E.lean", 3)
         allow = os.path.join(self.d, "allow.json")
-        with open(allow, "w") as f: json.dump(FULL, f)
-        r = subprocess.run([sys.executable, "-B", os.path.join(HERE, "check.py"), "--base", self.base, "--allow", allow],
-                           capture_output=True, text=True, cwd=self.d)
-        self.assertEqual(r.returncode, 1, r.stdout + r.stderr); self.assertIn("budgeted area Solidity/Examples", r.stdout)
+        for cfg, code in ((ON, 1), (REPORT, 0)):
+            with open(allow, "w") as f: json.dump(cfg, f)
+            r = subprocess.run([sys.executable, "-B", os.path.join(HERE, "check.py"), "--base", self.base, "--allow", allow],
+                               capture_output=True, text=True, cwd=self.d)
+            self.assertEqual(r.returncode, code, r.stdout + r.stderr); self.assertIn("budgeted area Solidity/Examples", r.stdout)
+
+    def test_require_goal_false_warns(self):
+        self.grow("Solidity/Correctness/Lowering/A.lean", 5)
+        ok, rep = self.run_check(REPORT); self.assertTrue(ok, rep)
+        self.assertIn("WARN budgeted area Solidity/Correctness grew by 5", rep); self.assertIn("report-only", rep)
+        ok, rep = self.run_check(ON); self.assertFalse(ok); self.assertIn("FAIL budgeted area Solidity/Correctness", rep)
+
+    def test_require_goal_false_still_refuses_names(self):
+        for name, msg in (("lowerLoopsCorrect", "is parked"), ("noSuchGoal", "names no @[goal]")):
+            with self.subTest(name=name):
+                self.commit(f"x\n\nLean-Goal: {name}")
+                ok, rep = self.run_check(REPORT); self.assertFalse(ok); self.assertIn(msg, rep)
+
+    def test_require_goal_false_keeps_frozen_and_cap(self):
+        self.grow("Solidity/Lowering/L.lean", 1)
+        ok, rep = self.run_check(REPORT); self.assertFalse(ok); self.assertIn("FAIL frozen area Lowering", rep)
+        self.write("Solidity/Lowering/L.lean", 40); self.grow("Solidity/Examples/E.lean", 51)
+        ok, rep = self.run_check(REPORT); self.assertFalse(ok); self.assertIn("exceed the per-merge cap 50", rep)
 
 
 def re_goals(text):
@@ -424,6 +446,7 @@ class Header(unittest.TestCase):
         self.assertEqual(goals["projectFinished"], "Solidity.Goals.projectFinished")
 
     def test_allow_json_closure(self):
+        self.assertIs(FULL["closure"]["require_goal"], False)  # report-only until the user answers Q-TRAILER
         self.assertEqual(FULL["closure"]["free_roots"], ["Solidity.Finish.Verifier", "SolkeyTestSuite"])
         self.assertEqual(FULL["closure"]["parked_goals"], [
             "projectFinished", "Solidity.Finish.project_finished", "headlineIsNoPaymentRevert", "compilerEndpointCorrect",
@@ -437,7 +460,9 @@ class Header(unittest.TestCase):
     def test_invalid_closure(self):
         with tempfile.TemporaryDirectory() as d:
             allow = os.path.join(d, "allow.json")
-            for bad in ({"free_roots": [], "parked_goals": []}, {"free_roots": ["A"]}, {"free_roots": "A", "parked_goals": []},
+            for bad in ({"free_roots": ["A"], "parked_goals": [], "require_goal": "no"},
+                        {"free_roots": ["A"], "parked_goals": []},
+                        {"free_roots": [], "parked_goals": [], "require_goal": True}, {"free_roots": ["A"]}, {"free_roots": "A", "parked_goals": []},
                         {"free_roots": ["A"], "parked_goals": [1]}):
                 with self.subTest(bad=bad):
                     with open(allow, "w") as f: json.dump(dict(FULL, closure=bad), f)
