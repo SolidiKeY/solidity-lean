@@ -380,6 +380,7 @@ Tactics.SliceCopies	112408
 Tactics.SliceCopiesImport	116365
 Tactics.SliceReferenceCopies	237933
 Tactics.SmtRefute.Leaf	19585
+Tactics.SmtRefute.Replay	60460
 Tactics.SolSpec	147757
 Tactics.SolcOpen	91151
 Tactics.SourceAdmissionImport	50538
