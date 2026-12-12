@@ -717,6 +717,11 @@ theorem annotateSlots_head {Γ a s τ τs} (first : Typed Γ a τ) (rest : Sourc
     (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) :
     (annotateSlots (.cons first rest) ambient modes).at [0, 0] =
       some ⟨τ, ⟨first.toR, modes 0⟩⟩ := rfl
+/-- Every descendant of the original head retains its complete mode beneath the mobile conversion. -/
+theorem annotateSlots_head_at {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) (path : List Nat) :
+    (annotateSlots (.cons first rest) ambient modes).at (0 :: 0 :: path) =
+      (AnnotatedExpr.Expr.mk first.toR (modes 0)).at path := rfl
 /-- Tail queries follow the real list spine and increment only the component-mode index. -/
 theorem annotateSlots_tail {Γ a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
     (ambient : Bool) (modes : Nat → AnnotatedExpr.Mode) (path : List Nat) :

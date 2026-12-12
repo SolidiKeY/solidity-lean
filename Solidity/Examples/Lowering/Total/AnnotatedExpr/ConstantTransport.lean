@@ -1004,6 +1004,20 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (modes : Nat → Mode) (ambient ch
 example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) (modes : Nat → Mode) (ambient checked : Bool) :
     (Expr.tuple checked (annotateSlots (twoSlots Γ) ambient modes)).eval G F 5 =
       pure (.tuple (.cons (.val (.bool true)) (.cons (.val (.bool false)) .nil))) := rfl
+/-- Descendant queries retain the first component's entire mode, including missing paths. -/
+example {Γ : Source.Ctx} {a s τ τs} (first : Typed Γ a τ)
+    (rest : Source.TypedSlots Γ s τs) (modes : Nat → Mode) (ambient checked : Bool) (path : List Nat) :
+    (Expr.tuple checked (annotateSlots (.cons first rest) ambient modes)).at (0 :: 0 :: 0 :: path) =
+      (Expr.mk first.toR (modes 0)).at path :=
+  annotateSlots_head_at first rest ambient modes path
+/-- The second component retains descendants after crossing the actual tail helper. -/
+example {Γ : Source.Ctx} {a b s τ σ τs} (first : Typed Γ a τ) (second : Typed Γ b σ)
+    (rest : Source.TypedSlots Γ s τs) (modes : Nat → Mode) (ambient checked : Bool) (path : List Nat) :
+    (Expr.tuple checked (annotateSlots (.cons first (.cons second rest)) ambient modes)).at
+        (0 :: 1 :: 0 :: 0 :: path) = (Expr.mk second.toR (modes 1)).at path := by
+  change (annotateSlots (.cons first (.cons second rest)) ambient modes).at (1 :: 0 :: 0 :: path) = _
+  rw [annotateSlots_tail]
+  exact annotateSlots_head_at second rest ambient (fun i => modes (i + 1)) path
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
