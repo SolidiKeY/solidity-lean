@@ -6,7 +6,8 @@ import {join, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {parseSpec, parseExpr, evalExpr, toSolidity, parseStorageLine, toWord, fromWord, encodeStorage,
-  decodeStorage, abiDecode, classify, matchesOutcome, leanTable, soljsonPath, main, Blocked} from './verify-foundry.mjs';
+  decodeStorage, abiDecode, classify, matchesOutcome, leanTable, soljsonPath, main, Blocked,
+  solidityClause, failedBySpec} from './verify-foundry.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = join(ROOT, 'scripts/agent-fixtures/counterexamples');
@@ -68,12 +69,39 @@ test('the certificate outcome is compared, a mismatch is a finding', () => {
   assert.equal(matchesOutcome({kind:'halt', halt:'revert'}, panic).same, false);
   assert.equal(matchesOutcome({kind:'halt', halt:'revert'}, {halt:classify(true, '0x'), returnData:'0x'}).same, true);
   assert.throws(() => matchesOutcome({kind:'halt', halt:'diverge (a loop that never ends)'}, ok), Blocked);
-  assert.equal(matchesOutcome(null, ok).checked, false);
+  // No predicted outcome is no agreement (review finding 2).
+  assert.throws(() => matchesOutcome(null, ok), Blocked);
+});
+
+test('Foundry assertions are written only where Solidity reads a clause as the integers do', () => {
+  const types = {args:{a:'uint256', s:'int8'}, returns:{}, storage:{count:'uint8'}, result:'uint256'};
+  const at = (a, extra = {}) => env({args:{a, s:-128n}, result:0n, ...extra});
+  // \result >= a - 1 holds over the integers at a = 0, but a - 1 panics in uint256.
+  assert.equal(evalExpr(parseExpr('\\result >= a - 1'), at(0n)), true);
+  assert.throws(() => solidityClause(parseExpr('\\result >= a - 1'), types, at(0n)), Blocked);
+  assert.equal(solidityClause(parseExpr('\\result >= a - 1'), types, at(1n)).v, true);
+  assert.throws(() => solidityClause(parseExpr('-a == 0'), types, at(0n)), Blocked);
+  assert.throws(() => solidityClause(parseExpr('-s == 128'), types, at(0n)), Blocked);
+  assert.throws(() => solidityClause(parseExpr('s == a'), types, at(0n)), Blocked);
+  // a uint8 storage read plus one overflows at 255 in the test's local
+  assert.throws(() => solidityClause(parseExpr('count == \\old(count) + 1'), types, at(0n, {pre:{count:255n}, post:{count:0n}})), Blocked);
+  assert.equal(solidityClause(parseExpr('count == \\old(count) + 1'), types, at(0n, {pre:{count:2n}, post:{count:2n}})).v, false);
+  assert.equal(solidityClause(parseExpr('msg.sender == msg.sender && 2 - 3 == -1'), types, at(0n)).v, true);
+});
+
+test('forge counts a test as failed as expected only by the specification', () => {
+  assert.equal(failedBySpec(1, '[FAIL: ensures \\result == flag] test_bad_counterexample()'), true);
+  assert.equal(failedBySpec(1, '[FAIL: assert] test_f_counterexample()'), true);
+  assert.equal(failedBySpec(1, '[FAIL: panic: arithmetic underflow or overflow (0x11)] test_f()'), false);
+  assert.equal(failedBySpec(0, '[PASS] test_f()'), false);
 });
 
 const compiler = soljsonPath();
 const machineReady = existsSync(join(ROOT, 'scripts/evm-reference/node_modules/@ethereumjs/evm'));
-const skip = !compiler ? 'pinned soljson 0.8.38 not available' : !machineReady ? 'scripts/evm-reference dependencies not installed' : false;
+const missing = !compiler ? 'pinned soljson 0.8.38 not available' : !machineReady ? 'scripts/evm-reference dependencies not installed' : false;
+// Under CI the replay tests never skip: the goal table is checked only here (review finding 1).
+const skip = process.env.CI ? false : missing;
+const ready = () => assert.equal(missing, false, `replay prerequisites missing under CI: ${missing}`);
 
 async function run(input, extra = []) {
   const out = mkdtempSync(join(tmpdir(), 'verify-foundry-test-'));
@@ -88,6 +116,7 @@ async function run(input, extra = []) {
 const committed = () => JSON.parse(readFileSync(join(FIXTURES, 'certified.json'), 'utf8'));
 
 test('every refuted fixture row replays on solc 0.8.38 and matches the Lean goal table', {skip}, async () => {
+  ready();
   const {code, out, report} = await run(committed());
   try {
     assert.equal(code, 0);
@@ -118,6 +147,7 @@ test('every refuted fixture row replays on solc 0.8.38 and matches the Lean goal
 });
 
 test('a model-versus-solc disagreement is reported, never hidden', {skip}, async () => {
+  ready();
   const input = committed();
   const row = input.results.find(r => r.contract === 'Model' && r.function === 'bad');
   row.counterexample.arguments[0].value = true; // the machine now satisfies the spec
@@ -134,6 +164,7 @@ test('a model-versus-solc disagreement is reported, never hidden', {skip}, async
 });
 
 test('uncertified or unreplayable rows are blocked findings', {skip}, async () => {
+  ready();
   const input = committed();
   input.results.find(r => r.function === 'bad').counterexample.certified = false;
   input.results.find(r => r.function === 'max').counterexample.initialLedger = [{address:'2', amount:'1'}];

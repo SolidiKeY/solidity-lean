@@ -378,7 +378,7 @@ export async function execute(p, located, machineFactory) {
 
 /** Does the machine end as the certificate's outcome says? */
 export function matchesOutcome(outcome, observed) {
-  if (!outcome) return {checked:false, same:true, reasons:[]};
+  if (!outcome) throw new Blocked('the certificate predicts no outcome to compare with');
   const reasons = [];
   if (outcome.kind === 'postStorage') {
     if (observed.halt.kind !== 'success') reasons.push(`model returns, machine halts with ${observed.halt.kind}`);
@@ -423,6 +423,80 @@ export function judge(located, p, observed) {
   if (observed.halt.kind !== 'success') return {premises:true, violated:false, clauses:[]};
   const failed = spec.ensures.filter(c => evalExpr(parseExpr(c), env) !== true);
   return {premises:true, violated:failed.length > 0, clauses:failed.map(c => 'ensures ' + c)};
+}
+
+/** A clause evaluated as the generated Foundry test evaluates it: Solidity's
+static types and checked arithmetic at each operand's width. `Blocked` when the
+clause does not compile there or a subterm leaves its type's range (the test
+would then fail by its own panic, not by the specification); otherwise the
+value equals `evalExpr`'s. */
+export function solidityClause(e, types, env, old = false) {
+  const go = x => solidityClause(x, types, env, old);
+  const typed = (label, v) => {
+    if (label === undefined) throw new Blocked('a clause name has no Solidity type');
+    const t = primitive(label);
+    return {v, t:t.kind === 'bool' ? 'bool' : t.kind === 'address' ? 'addr' : t.kind, bits:t.bits};
+  };
+  const fits = r => {
+    if (r.t === 'uint' && (r.v < 0n || r.v >= (1n << BigInt(r.bits)))) throw new Blocked(`a clause subterm leaves uint${r.bits} in the Foundry test`);
+    if (r.t === 'int' && (r.v < -(1n << BigInt(r.bits - 1)) || r.v >= (1n << BigInt(r.bits - 1)))) throw new Blocked(`a clause subterm leaves int${r.bits} in the Foundry test`);
+    return r;
+  };
+  const join = (a, b) => {
+    if (a.t === 'lit' && b.t === 'lit') return {t:'lit', bits:0};
+    if (a.t === 'lit' || b.t === 'lit') { const [n, l] = a.t === 'lit' ? [b, a] : [a, b]; if (!['uint', 'int'].includes(n.t)) throw new Blocked('a clause mixes a literal with a non-number'); fits({...n, v:l.v}); return n; }
+    if (a.t !== b.t || !['uint', 'int'].includes(a.t)) throw new Blocked('a clause mixes Solidity types the test cannot compile');
+    return {t:a.t, bits:Math.max(a.bits, b.bits)};
+  };
+  const arith = (a, b, v) => { const t = join(a, b); return t.t === 'lit' ? {v, t:'lit', bits:0} : fits({...t, v}); };
+  switch (e.op) {
+    case 'num': return {v:e.v, t:'lit', bits:0};
+    case 'bool': return {v:e.v, t:'bool'};
+    case 'result': return typed(types.result, env.result);
+    case 'old': return solidityClause(e.a, types, env, true);
+    case 'env': return e.name === 'msg.sender' ? {v:env.tx[e.name], t:'addr', bits:160} : {v:env.tx[e.name], t:'uint', bits:256};
+    case 'name': {
+      if (e.name in env.args) return typed(types.args[e.name], env.args[e.name]);
+      if (e.name in env.returns) return typed(types.returns[e.name], env.returns[e.name]);
+      return typed(types.storage[e.name], (old ? env.pre : env.post)[e.name]);
+    }
+    case 'not': { const a = go(e.a); if (a.t !== 'bool') throw new Blocked('! on a number'); return {v:!a.v, t:'bool'}; }
+    case 'neg': { const a = go(e.a); if (a.t === 'lit') return {v:-a.v, t:'lit', bits:0}; if (a.t !== 'int') throw new Blocked('unary minus on a non-int does not compile'); return fits({...a, v:-a.v}); }
+    case '+': case '-': case '*': case '/': case '%': {
+      const a = go(e.a), b = go(e.b);
+      if ((e.op === '/' || e.op === '%') && b.v === 0n) throw new Blocked('division by zero in a clause');
+      const v = {'+':a.v + b.v, '-':a.v - b.v, '*':a.v * b.v, '/':a.v / b.v, '%':a.v % b.v}[e.op];
+      return arith(a, b, v);
+    }
+    case '<': case '<=': case '>': case '>=': {
+      const a = go(e.a), b = go(e.b); join(a, b);
+      return {v:{'<':a.v < b.v, '<=':a.v <= b.v, '>':a.v > b.v, '>=':a.v >= b.v}[e.op], t:'bool'};
+    }
+    case '==': case '!=': {
+      const a = go(e.a), b = go(e.b);
+      if (!(a.t === b.t && (a.t === 'bool' || a.t === 'addr'))) join(a, b);
+      return {v:(a.v === b.v) === (e.op === '=='), t:'bool'};
+    }
+    default: {
+      const a = go(e.a), b = go(e.b);
+      if (a.t !== 'bool' || b.t !== 'bool') throw new Blocked('a Boolean connective over numbers');
+      return {v:{'&&':a.v && b.v, '||':a.v || b.v, '->':!a.v || b.v, '<->':a.v === b.v}[e.op], t:'bool'};
+    }
+  }
+}
+
+/** Check every `ensures` clause reads in the Foundry test as it does over the integers. */
+export function foundryClausesSound(located, p, observed) {
+  if (observed.halt.kind !== 'success') return;
+  const env = environment(p, located, observed);
+  const types = {args:Object.fromEntries(p.args.map(a => [a.name, a.type])),
+    returns:Object.fromEntries(located.abi.outputs.filter(o => o.name).map(o => [o.name, o.type])),
+    storage:Object.fromEntries(p.layout.storage.map(s => [s.label, p.layout.types[s.type].label])),
+    result:located.abi.outputs[0]?.type};
+  for (const c of located.spec.ensures) {
+    const r = solidityClause(parseExpr(c), types, env);
+    if (r.v !== evalExpr(parseExpr(c), env)) throw new Blocked(`'${c}' reads differently in the Foundry test`);
+  }
 }
 
 /* -------------------------------------------------------------- foundry */
@@ -535,10 +609,15 @@ export async function replayRow(row, compiled, machineFactory, out, sourceImport
     const reasons = [...predicted.reasons];
     if (!verdict.premises) reasons.push('the replayed pre-state does not meet the premise: ' + verdict.clauses.join('; '));
     else if (!verdict.violated) reasons.push('the machine run satisfies the specification');
-    const test = foundryTest(row, located, p, sourceImport);
-    const testPath = join(out, `${row.contract}.${located.abi.name}.t.sol`);
-    writeFileSync(testPath, test);
-    return {...record, replay:{status:reasons.length ? 'disagree' : 'agree', reasons, outcomeChecked:predicted.checked,
+    // The Foundry test is written only where its assertion reads as the replay's.
+    let testPath = null, foundryBlocked;
+    try {
+      foundryClausesSound(located, p, observed);
+      const test = foundryTest(row, located, p, sourceImport);
+      testPath = join(out, `${row.contract}.${located.abi.name}.t.sol`);
+      writeFileSync(testPath, test);
+    } catch (error) { if (!(error instanceof Blocked)) throw error; foundryBlocked = error.message; }
+    return {...record, ...(foundryBlocked ? {foundryBlocked} : {}), replay:{status:reasons.length ? 'disagree' : 'agree', reasons, outcomeChecked:predicted.checked,
       specViolated:verdict.premises && verdict.violated, violated:verdict.clauses,
       observed:{halt:observed.halt, returns:observed.returns?.map(show) ?? null,
         postStorage:Object.fromEntries(Object.entries(observed.post).map(([k, v]) => [k, show(v)]))}},
@@ -549,13 +628,19 @@ export async function replayRow(row, compiled, machineFactory, out, sourceImport
   }
 }
 
-/** Run forge on the written tests when it is installed; every test must fail. */
+/** A forge run fails as expected only by the specification's own check:
+a revert reason naming an `ensures` clause or the failed `assert`. */
+export function failedBySpec(status, output) {
+  return status !== 0 && /\[FAIL[^\]\n]*(?:ensures |assert)/.test(output);
+}
+
+/** Run forge on the tests of `agree` rows when it is installed; every one must fail by its spec. */
 export function runForge(out, tests) {
   const which = spawnSync('forge', ['--version'], {encoding:'utf8'});
   if (which.error || which.status !== 0) return {status:'skipped', reason:'forge is not installed'};
   const results = tests.map(path => {
     const r = spawnSync('forge', ['test', '--root', out, '--match-path', relative(out, path)], {encoding:'utf8', timeout:600000});
-    return {test:path, exit:r.status, failedAsExpected:r.status !== 0 && /FAIL/.test(r.stdout + r.stderr)};
+    return {test:path, exit:r.status, failedAsExpected:failedBySpec(r.status, (r.stdout ?? '') + (r.stderr ?? ''))};
   });
   return {status:'ran', results};
 }
@@ -620,9 +705,11 @@ export async function main(argv) {
     const sourceImport = '../src/' + basename(row.source);
     records.push(await replayRow(row, compiled.get(row.source), () => machine(), join(out, 'test'), sourceImport));
   }
-  const tests = records.map(r => r.foundryTest).filter(Boolean);
+  const tests = records.filter(r => r.replay?.status === 'agree').map(r => r.foundryTest).filter(Boolean);
   const forge = opts.forge === 'skip' ? {status:'skipped', reason:'--forge skip'} : runForge(out, tests);
-  const findings = records.filter(r => r.status === 'refuted' && r.replay?.status !== 'agree');
+  const failedForge = new Set((forge.results ?? []).filter(r => !r.failedAsExpected).map(r => r.test));
+  const findings = records.filter(r => r.status === 'refuted' &&
+    (r.replay?.status !== 'agree' || r.foundryBlocked || failedForge.has(r.foundryTest)));
   const result = {schemaVersion:1, compiler:COMPILER, harness:'scripts/evm-reference/replay.mjs machine (EthereumJS, osaka)',
     rows:records, findings, forge, errors:report.errors ?? []};
   writeFileSync(join(out, 'replays.json'), JSON.stringify(result, (k, v) => typeof v === 'bigint' ? v.toString() : v, 2) + '\n');
