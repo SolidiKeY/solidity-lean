@@ -6,7 +6,7 @@ import Solidity.Calculus.LeafExport.State
 After `sol_prove` a leaf is a sequent `H ⊢ φ` with no modality left.
 `sol_export` turns it into an ordinary Lean goal over `Int`, `Nat`, `Bool`
 and functions between them, with no `Fml`, `State` or `Storage` left, so
-`omega`, `grind` and hand lemmas apply to it directly:
+`omega`, `grind`, `bv_decide` and hand lemmas apply to it directly:
 
 1. the leaf read as `Fml.Valid (H.wrap φ)` (`sol_leaf_keep`, that is
    `Proves.closeValid`), unwrapped in a typed state and evaluated
@@ -41,7 +41,7 @@ like any other tactic proof.
 Strengthening can lose what a proof needs: a hypothesis that still reads
 the state after step 6 (a struct member, an array length) is cleared, so
 an exported goal can be unprovable although the leaf holds.  The count of
-such dropped hypotheses is what the export returns.
+such dropped hypotheses is what `#sol_export_measure` reports.
 
 `sol_export` fails, leaving the goal as it was, when the goal itself still
 reads the state after these steps (a struct member, an array slot, a memory
@@ -50,7 +50,7 @@ the heads left.  `sol_export_partial` keeps what it could export instead.
 -/
 namespace Solidity
 
-/-- `sol_export`: a leaf as a plain Lean goal.
+/-- `sol_export`: a leaf as a plain Lean goal (`Calculus/LeafExport/Tactic.lean`).
 Fails where a state read is left. -/
 syntax (name := solExport) "sol_export" : tactic
 /-- `sol_export`, keeping whatever could be exported where a state read is left. -/
