@@ -696,8 +696,7 @@ private def foldedWithLabel
   let next := if t.active.contains ci.name then [] else [template t ci ci.type]
   (mkLabel 1 (ci.name :: ci.levelParams) [ci.levelParams.length] [ty]).bind fun lab => pure (lab, args ++ next)
 private def stepWithInferenceCore (initial : Except Error Expr) (inferFn : Task → Except Error Expr)
-    (mkLabel : LabelMaker) (env : Environment) (fuel : Nat) (t : Task) : Except Error (Label × List Task) := do
-  let e := erase t.expression
+    (mkLabel : LabelMaker) (env : Environment) (fuel : Nat) (t : Task) (e : Expr) : Except Error (Label × List Task) := do
   let ty ← initial
   let family ← propResult env fuel ty
   if let .const n levels := e.getAppFn then
@@ -752,7 +751,8 @@ private def stepWithInferenceCore (initial : Except Error Expr) (inferFn : Task 
 private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
     StateM (QueryState env)
       { r : Except Error (Label × List Task) // step env fuel task = r } := do
-  match hr : raw task.params task.locals.length (erase task.expression) with
+  let erased := erase task.expression
+  match hr : raw task.params task.locals.length erased with
   | .error _ => return ⟨step env fuel task, rfl⟩
   | .ok source =>
     let initial ← rememberInference env task
@@ -761,7 +761,7 @@ private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
     let mkLabel : LabelMaker :=
       fun tag names numbers extras => .ok ⟨tag, task.params ++ names,
         task.params.length :: task.locals.length :: numbers, source :: extras⟩
-    return ⟨stepWithInferenceCore initial.val oracle mkLabel env fuel task, by
+    return ⟨stepWithInferenceCore initial.val oracle mkLabel env fuel task erased, by
       have hLabel : mkLabel = (fun tag names numbers extras => label task tag names numbers extras) := by
         funext tag names numbers extras
         rw [label, hr]
@@ -771,9 +771,10 @@ private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
       have hCore : step env fuel task = (do
           let _ ← raw task.params task.locals.length (erase task.expression)
           stepWithInferenceCore (inferred env task) (inferred env)
-            (fun tag names numbers extras => label task tag names numbers extras) env fuel task) := rfl
+            (fun tag names numbers extras => label task tag names numbers extras) env fuel task
+            (erase task.expression)) := rfl
       rw [hCore, hr]
-      simp only [bind, Except.bind, ← initial.property, hOracle, hLabel]⟩
+      simp only [erased, bind, Except.bind, ← initial.property, hOracle, hLabel]⟩
 private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) →
     StateM (QueryState env) (Certified env fuel task) :=
   deriveCached env (·.trees) (fun cache state => { state with trees := cache }) (queryStep env)
