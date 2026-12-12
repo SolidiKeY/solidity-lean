@@ -62,13 +62,11 @@ function outcome(row) {
   if (row.status === 'proved') return model.resultKind(row) === 'passed' ? 'correct' : null;
   return ['refuted', 'error'].includes(row.status) ? 'error' : null;
 }
-/** The selection of the document's verification job, read from its cache key. */
+/** The selection of the document's verification job, from the public field the service records with the job. */
 function jobSelection(doc) {
-  try {
-    const key = JSON.parse(doc.verifyKey);
-    if (!Array.isArray(key) || key.length < 7) return null;
-    return {listing: key[4] === true, contract: key[5] || undefined, function: key[6] || undefined};
-  } catch {return null;}
+  const selection = doc?.verifySelection;
+  if (!selection || typeof selection !== 'object') return null;
+  return {listing: selection.listing === true, contract: selection.contract || undefined, function: selection.function || undefined};
 }
 function selected(symbol, selection) {
   if (!selection || selection.listing) return false;
@@ -180,15 +178,11 @@ function create(server) {
       emit(methods.completed, {...identity, verified: rows.length > 0 && !(doc.report?.errors || []).length && rows.every(row => outcome(row) === 'correct')});
     } else if (['error', 'cancelled'].includes(params.state) && state.job) {state.job = null; emit(methods.completed, {...identity, verified: false});}
   }
-  // The service sends every document notification through notify; the feature
-  // only observes it and never changes what the core sends.
-  const original = service.notify, own = Object.hasOwn(service, 'notify');
-  const wrapped = function(name, params) {
-    const result = original.call(this, name, params);
+  // The service reports each document status it publishes; the feature only
+  // observes it and never changes what the core sends.
+  const subscription = typeof service?.onDocumentStatus === 'function' ? service.onDocumentStatus((name, params) => {
     if (!disposed && name === 'solidityLean/status') try {observe(params);} catch (error) {try {server.notify('window/logMessage', {type: 2, message: 'Verification status projection failed: ' + (error?.message || error)});} catch {}}
-    return result;
-  };
-  if (typeof original === 'function') service.notify = wrapped;
+  }) : null;
   async function resolve(params, id) {
     validPosition(params);
     const doc = service.docs.get(params.textDocument.uri);
@@ -221,8 +215,7 @@ function create(server) {
     return true;
   }
   return {verifySymbol, cancelVerifySymbol, observe, dispose() {
-    disposed = true; memory.clear();
-    if (service.notify === wrapped) {if (own) service.notify = original; else delete service.notify;}
+    disposed = true; memory.clear(); subscription?.dispose();
   }};
 }
 /** Symbols covered by the document's unfinished verification job, for other server features (code lenses). */
