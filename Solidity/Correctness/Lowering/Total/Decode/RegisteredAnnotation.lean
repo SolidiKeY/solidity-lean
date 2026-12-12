@@ -1049,6 +1049,21 @@ theorem Registered.infer_neg_fixed {T R Γ f args entry a t n} {da : Typed Γ a 
     dsimp only [Option.orElse]
     rw [child]; rfl
   exact infer_project selected spelled inferred rawMode _
+/-- Nonconstant parentheses consume inference fuel but erase to the same resolved child and full mode. -/
+theorem Registered.infer_paren {T R Γ f args entry a τ n} {child : Typed Γ a τ}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.tuple (.some a) .nil))
+    (nonconstant : a.const = none) (inferred : Typed.inferN n Γ a = some ⟨τ, child⟩)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨τ, ⟨child.toR, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have constant : (Syn.tuple (.some a) .nil).const = none := nonconstant
+  have parent : Typed.inferN (n + 1) Γ (.tuple (.some a) .nil) = some ⟨τ, .paren child⟩ := by
+    rw [Typed.inferN, ArithmeticInference.tryConst_none constant]
+    dsimp only [Option.orElse]
+    rw [inferred]; rfl
+  exact infer_project selected spelled parent rawMode mode
 /-- Constant collapse is a separate actual branch; it never requires child inference. -/
 theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :

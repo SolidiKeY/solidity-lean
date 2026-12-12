@@ -899,6 +899,28 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
   refine ⟨power, ?_⟩
   exact Registered.infer_pow_const (n := 0) (entry := powerConstantEntry 0 (Decode.num 257))
     rfl rfl rfl rfl rfl power (fun _ => true) mode
+private def parenEntry : CallSpelling :=
+  ⟨"#paren", fun _ => some (.tuple (.some (.ident "x")) .nil)⟩
+/-- Registered parentheses preserve the complete selected child's mode, including every suffix. -/
+example (T : Decode.Tables) (τ : STy) (mode : Mode) :
+    (Registered.infer T [parenEntry] (negCtx τ) "#paren" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨τ, ⟨(negLocal τ).toR, mode⟩⟩ : Σ σ, Expr (negCtx τ).env (negCtx τ).tys σ) := by
+  exact Registered.infer_paren (n := 2) (entry := parenEntry) (child := negLocal τ)
+    rfl rfl rfl rfl (fun _ => true) mode
+private def parenChosen (T : Decode.Tables) (mode : Mode) :=
+  ((Registered.infer T [parenEntry] (negCtx (.int IntTy.u8)) "#paren" [] 3
+    (fun _ => true)).get (by rfl)).2.val.annotate mode
+/-- The actual chosen parent is the local leaf, with no synthetic expression slot for parentheses. -/
+example (T : Decode.Tables) (mode : Mode) (i : Nat) (suffix : List Nat) :
+    parenChosen T mode = (⟨(negLocal (.int IntTy.u8)).toR, mode⟩ :
+      Expr (negCtx (.int IntTy.u8)).env (negCtx (.int IntTy.u8)).tys (.int IntTy.u8)) ∧
+      (parenChosen T mode).at (i :: suffix) = none := ⟨rfl, rfl⟩
+/-- Erased parentheses add no runtime tick and preserve the complete local-read state. -/
+example (T : Decode.Tables) (mode : Mode) (G : Glob (negCtx (.int IntTy.u8)).env) (F : Fr)
+    (state : Source.St (negCtx (.int IntTy.u8)).env) :
+    ((parenChosen T mode).eval G F 1).run (.cons (intWrap IntTy.u8 7) .nil, state) =
+      (.ok (.val (intWrap IntTy.u8 7)), (.cons (intWrap IntTy.u8 7) .nil, state)) := rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
