@@ -359,6 +359,19 @@ class ClosureFixture(unittest.TestCase):
         ok, rep = self.run_check(); self.assertFalse(ok)
         self.assertIn("joins the closure in this change", rep); self.assertIn("budgeted area Solidity/Examples", rep)
 
+    def test_new_module_elsewhere_stays_budgeted(self):
+        self.write("Solidity/Examples/Foo.lean", 30)
+        self.write("SolkeyTestSuite.lean", "import Solidity.TestSuite.R\nimport Solidity.Examples.Foo\n")
+        self.commit("new module pulled into the closure")
+        ok, rep = self.run_check(); self.assertFalse(ok)
+        self.assertIn("Solidity/Examples/Foo.lean joins the closure", rep)
+        self.assertIn("FAIL budgeted area Solidity/Examples grew by 30", rep)
+
+    def test_goal_created_by_change_refused(self):
+        self.write("Solidity/Goals/Mine.lean", "namespace Solidity.Goals\n@[goal True.intro \"x\"]\ndef myGoal : Prop := True\nend Solidity.Goals\n")
+        self.grow("Solidity/Examples/E.lean", 5, "x\n\nLean-Goal: myGoal")
+        ok, rep = self.run_check(); self.assertFalse(ok); self.assertIn("names no @[goal] declaration", rep)
+
     def test_missing_root_fails(self):
         g("rm", "-q", "SolkeyTestSuite.lean", cwd=self.d); self.commit("drop root")
         ok, rep = self.run_check(); self.assertFalse(ok); self.assertIn("free root(s) missing at head: SolkeyTestSuite", rep)
@@ -376,6 +389,10 @@ class ClosureFixture(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr); self.assertIn("budgeted area Solidity/Examples", r.stdout)
 
 
+def re_goals(text):
+    return {m.group(1) for m in check._GOAL.finditer(check.strip_comments(text))}
+
+
 class Header(unittest.TestCase):
     def test_header_imports(self):
         h = check.header_imports
@@ -383,6 +400,9 @@ class Header(unittest.TestCase):
                            "import E\nnamespace X\nimport F\n"), ["A.B", "C", "D", "E"])
         self.assertEqual(h("prelude\nimport Init.Core\ndef x := 1"), ["Init.Core"])
         self.assertEqual(h("/-! doc import Fake -/\ntheorem t : True := trivial\n"), [])
+
+    def test_goal_in_comment_ignored(self):
+        self.assertNotIn("x", re_goals("/- @[goal A.b \"s\"] def x : Prop := True -/\n-- @[goal A.b] def x\n"))
 
     def test_goals_parse(self):
         with tempfile.TemporaryDirectory() as d:

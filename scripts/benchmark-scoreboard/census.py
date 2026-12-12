@@ -22,12 +22,26 @@ def unquote(s):
 
 
 def strip_block_comments(text):
-    out, i, n, depth = [], 0, len(text), 0
+    """`text` with `/- -/` block comments (nested) removed; `--` line comments and string
+    literals are copied through untouched, so a `/-` inside them opens nothing."""
+    out, i, n = [], 0, len(text)
     while i < n:
-        if text.startswith("/-", i): depth += 1; i += 2; continue
-        if depth and text.startswith("-/", i): depth -= 1; i += 2; continue
-        if not depth: out.append(text[i])
-        i += 1
+        if text.startswith("/-", i):
+            depth, i = 1, i + 2
+            while i < n and depth:
+                if text.startswith("/-", i): depth += 1; i += 2
+                elif text.startswith("-/", i): depth -= 1; i += 2
+                else: i += 1
+            if depth: raise ValueError("unterminated block comment")
+            out.append(" "); continue
+        if text.startswith("--", i):
+            j = text.find("\n", i); j = n if j < 0 else j
+            out.append(text[i:j]); i = j; continue
+        if text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"': j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1]); i = j + 1; continue
+        out.append(text[i]); i += 1
     return "".join(out)
 
 

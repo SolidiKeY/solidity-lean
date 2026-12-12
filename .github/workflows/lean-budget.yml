@@ -45,5 +45,5 @@ jobs:
           fi
           python3 -B scripts/lean-budget/check.py --base "$base" $mode
           # Benchmark scoreboard ratchet: unknown verdicts of the corpus census may only fall.
-          python3 -B scripts/benchmark-scoreboard/scoreboard.py check --base "$base"
+          python3 -B scripts/benchmark-scoreboard/scoreboard.py check --base "$base" $mode
           python3 -B scripts/benchmark-scoreboard/scoreboard.py

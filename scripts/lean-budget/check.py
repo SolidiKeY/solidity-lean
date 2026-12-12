@@ -15,8 +15,9 @@ SolkeyTestSuite root) is free; every other counted Lean file is budgeted per top
 (`Solidity/<Dir>`, e.g. Solidity/Correctness, Solidity/Examples; else its first directory), and
 an area's net lines may grow only when a commit in base..head carries a `Lean-Goal: <goal>`
 trailer naming an @[goal] declaration of Solidity/Goals/** at head that is not in `parked_goals`.
-A file is free only when it is in the closure at head and, if it existed at base, at base too: a
-module pulled into the closure by the change itself is still budgeted for that change. This adds
+A file is free only when it is in the closure at head and, if it existed at base, at base too; a
+new file only when its directory held a free module at base. A module pulled into the closure
+by the change itself is still budgeted for that change. Goals are read at the merge base. This adds
 to (never replaces) the frozen areas and the cap.
 
 Optional strict_aggregate_steps additionally enforces the cap including registered
@@ -189,7 +190,7 @@ def evaluate(base, head, cfg, roots=None):
 
 def lean_tree(rev):
     """{path: blob sha} of every *.lean file at `rev`."""
-    out = git("ls-tree", "-r", "-z", rev).split("\0")
+    out = git("ls-tree", "-r", "--full-tree", "-z", rev).split("\0")
     tree = {}
     for rec in out:
         if not rec: continue
@@ -269,17 +270,39 @@ class Closure:
         return seen, missing
 
 
+def strip_comments(text):
+    """`text` with Lean comments (`--` lines, nested `/- -/` blocks) blanked; strings kept."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("/-", i):
+            depth, i = 1, i + 2
+            while i < n and depth:
+                if text.startswith("/-", i): depth += 1; i += 2
+                elif text.startswith("-/", i): depth -= 1; i += 2
+                else: i += 1
+            out.append(" "); continue
+        if text.startswith("--", i):
+            j = text.find("\n", i); i = n if j < 0 else j; continue
+        if text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"': j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1]); i = j + 1; continue
+        out.append(text[i]); i += 1
+    return "".join(out)
+
+
 _GOAL = re.compile(r"@\[goal\s+[^\]]*\]\s*(?:(?:private|protected|noncomputable)\s+)*(?:def|abbrev|theorem)\s+([^\s:(]+)", re.S)
 
 
 def goals_at(rev, tree=None):
     """{name: full name} of every @[goal] declaration under Solidity/Goals/ at `rev`, keyed by
-    both its short and its full name."""
+    both its short and its full name. The budget reads them at the base: a change cannot
+    create the goal it names."""
     tree = lean_tree(rev) if tree is None else tree
     files = {p: s for p, s in tree.items() if p.startswith("Solidity/Goals/")}
     data, out = blobs(files.values()), {}
     for p, s in files.items():
-        text = data[s].decode("utf-8", "replace")
+        text = strip_comments(data[s].decode("utf-8", "replace"))
         for m in _GOAL.finditer(text):
             ns = re.findall(r"^namespace\s+(\S+)", text[:m.start()], re.M)
             ends = re.findall(r"^end\s+(\S+)", text[:m.start()], re.M)
@@ -305,21 +328,24 @@ def evaluate_closure(base, head, cfg, d, roots):
     free_h, miss_h = ch.of(cl["free_roots"]); free_b, _ = cb.of(cl["free_roots"])
     if miss_h:
         ok = False; rep.append(f"FAIL closure free root(s) missing at head: {', '.join(miss_h)} (scripts/lean-budget/allow.json closure.free_roots)")
-    free = {p for p in free_h if p in free_b or p not in cb.tree}
-    joined = sorted(p for p in free_h if p in cb.tree and p not in free_b and d.get(p))
+    # A new file is free only beside a module that was free at base (its directory already
+    # holds verifier code); otherwise a change could add any module plus one import line.
+    free_dirs = {os.path.dirname(p) for p in free_b}
+    free = {p for p in free_h if p in free_b or (p not in cb.tree and os.path.dirname(p) in free_dirs)}
+    joined = sorted(p for p in free_h if p not in free and d.get(p))
     budgeted = {p: v for p, v in d.items() if p not in free}
     freed = {p: v for p, v in d.items() if p in free}
     rep.append(f"closure: {len(free_h)} free module(s) at head (roots {', '.join(cl['free_roots'])}); "
                f"free net {sum(freed.values()):+d} over {len(freed)} changed file(s)")
     for p in joined: rep.append(f"  note: {p} joins the closure in this change; budgeted until it is merged")
     named = sorted(trailers(base, head, GOAL_TRAILER))
-    goals = goals_at(head, ch.tree) if named else {}
+    goals = goals_at(base, cb.tree) if named else {}
     parked = set(cl.get("parked_goals", []))
     valid = []
     for gname in named:
         full = goals.get(gname) or goals.get("Solidity.Goals." + gname)
         if not full:
-            ok = False; rep.append(f"FAIL {GOAL_TRAILER}: {gname} names no @[goal] declaration under Solidity/Goals/ at head")
+            ok = False; rep.append(f"FAIL {GOAL_TRAILER}: {gname} names no @[goal] declaration under Solidity/Goals/ at the merge base")
         elif full in parked or full.rsplit(".", 1)[-1] in parked:
             ok = False; rep.append(f"FAIL {GOAL_TRAILER}: {gname} ({full}) is parked (allow.json closure.parked_goals); it advances no growth")
         else: valid.append(full)

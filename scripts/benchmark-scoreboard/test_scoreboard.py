@@ -113,6 +113,21 @@ class Repo(unittest.TestCase):
         self.put("def nothing := 1\n", PART2)
         with self.assertRaisesRegex(ValueError, "census1"): C.load(self.d)
 
+    def test_comment_and_string_markers(self):
+        self.put(PART1.replace("-- comment ]", "-- comment /- ]").replace("Lookup;", "Lookup /- x;"), PART2)
+        self.assertEqual(S.counts(self.rows())["total"], 6)
+
+    def test_per_merge_not_netted(self):
+        run = lambda *x: subprocess.run([sys.executable, "-B", os.path.join(HERE, "scoreboard.py"), "check", "--root",
+                                         self.d, "--base", self.base, "--baseline", self.pin, *x],
+                                        capture_output=True, text=True, cwd=self.d)
+        for i, (p2, msg) in enumerate(((PART2.replace("U: []", "U: [g ⁇]"), "raise"),
+                                       (PART2.replace("U: []", "U: [g ⁇]").replace("transfer ⁇", "transfer ✓"), "lower"))):
+            g("checkout", "-q", "-b", f"l{i}", cwd=self.d); self.put(PART1, p2); self.commit(msg)
+            g("checkout", "-q", "master", cwd=self.d); g("merge", "-q", "--no-ff", f"l{i}", "-m", f"m{i}", cwd=self.d)
+        self.assertEqual(run().returncode, 0, run().stdout)
+        r = run("--per-merge"); self.assertEqual(r.returncode, 1, r.stdout); self.assertIn("new unknown Tokens.T.U.g", r.stdout)
+
     def test_cli(self):
         r = subprocess.run([sys.executable, "-B", os.path.join(HERE, "scoreboard.py"), "check", "--root", self.d,
                             "--base", self.base, "--baseline", self.pin], capture_output=True, text=True, cwd=self.d)

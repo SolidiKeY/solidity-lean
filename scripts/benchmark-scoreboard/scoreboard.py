@@ -13,6 +13,9 @@ A change that lowers unknown may lower the pin with `--update`; a pin is never r
 Usage:
   scoreboard.py                    print the counts and the unknowns grouped by blocking reason
   scoreboard.py check [--base REV] ratchet check (exit 0 pass, 1 fail, 2 error)
+  scoreboard.py check --per-merge --base REV
+                                   check each first-parent commit of REV..HEAD against its first
+                                   parent (a push to master landing several merges is not netted)
   scoreboard.py update             lower baseline.json to the current counts (refuses a rise)
   scoreboard.py --json             machine-readable counts and unknowns
   --allow-removed                  opt-in: accept unknowns removed from the census (default: a removal fails)
@@ -114,8 +117,11 @@ def default_base(root):
 
 def check(rs, root, base, baseline_path=BASELINE, out=sys.stdout, allow_removed=False):
     ok, c = True, counts(rs)
-    with open(baseline_path) as f: pin = json.load(f)
-    if c["unknown"] > pin["unknown"]:
+    pin = None
+    if baseline_path:
+        with open(baseline_path) as f: pin = json.load(f)
+    if pin is None: pass
+    elif c["unknown"] > pin["unknown"]:
         ok = False
         out.write(f"FAIL unknown {c['unknown']} exceeds the pinned {pin['unknown']} (scripts/benchmark-scoreboard/baseline.json); "
                   "unknown may only fall\n")
@@ -162,6 +168,7 @@ def main(argv):
     ap.add_argument("mode", nargs="?", default="report", choices=["report", "check", "update"])
     ap.add_argument("--base"); ap.add_argument("--root"); ap.add_argument("--json", action="store_true")
     ap.add_argument("--baseline", default=BASELINE)
+    ap.add_argument("--per-merge", action="store_true")
     ap.add_argument("--allow-removed", action="store_true",
                     help="opt-in: accept unknown entries removed from the census (only on a decision)")
     a = ap.parse_args(argv)
@@ -184,7 +191,15 @@ def main(argv):
             ok = False
             print(f"FAIL census does not cover the corpus: modules without an entry {missing}, entries without a module {extra}")
         base = a.base or default_base(root)
-        ok = check(rs, root, base, a.baseline, allow_removed=a.allow_removed) and ok
+        if a.per_merge:
+            commits = subprocess.run(["git", "rev-list", "--first-parent", "--reverse", f"{base}..HEAD"],
+                                     capture_output=True, text=True, check=True, cwd=root).stdout.split()
+            for c in commits:
+                cr = census_at(c, root)
+                if cr is None: print(f"ok no census at {c[:12]}"); continue
+                print(f"{c[:12]} vs its first parent:")
+                ok = check(cr, root, c + "^1", None, allow_removed=a.allow_removed) and ok
+        ok = check(rs, root, None if a.per_merge else base, a.baseline, allow_removed=a.allow_removed) and ok
         c = counts(rs)
         print(f"benchmark scoreboard: {c['proved']} proved / {c['refuted']} refuted / {c['unknown']} unknown of {c['total']}")
         print("benchmark-scoreboard: PASS" if ok else "benchmark-scoreboard: FAIL")
