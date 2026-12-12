@@ -153,6 +153,142 @@ export function generateTaclets(destination, output) {
   writeFileSync(output, lines.join('\n') + '\n');
   return rules.length;
 }
+/* ---- Taclet shapes ----
+   The shape of a taclet as Lean data: its \find, each goal's \replacewith and \add, its
+   \varcond items and its schema variables with their sorts, as token lists. The parse is
+   lexical but for three steps, each fixed here so the Lean side can match it:
+   a program modality `\modality{#op}{c# P #c}\endmodality(post)` is `⟨[ P ]⟩` when `#op` is the
+   \find's (else `⟨[#op P ]⟩`), with `(φ)` kept after it when φ is not `post`; a program schema
+   variable `s#x` is `x`; a generic-sort instance `f<[S]>` is `f` (sorts are solkeycheck's). */
+const shapeToken = /"(?:[^"\\]|\\.)*"|<\[[^\]]*\]>|s#[A-Za-z_]\w*|c#|#c(?!\w)|#\w+|\\\w+|[A-Za-z_]\w*|\d+|==>|<->|->|:=|\|\||&&|<<=|>>=|\*\*|<<|>>|<=|>=|==|!=|\+\+|--|\+=|-=|\*=|\/=|%=|\S/g;
+const lexShape = text => text.match(shapeToken) ?? [];
+/** The tokens from `open` at index i to its matching close; returns [inner, next index]. */
+function balanced(tokens, i, open, close) {
+  if (tokens[i] !== open) throw new Error(`expected ${open} at ${tokens.slice(i, i + 4).join(' ')}`);
+  let depth = 1, j = i + 1;
+  for (; j < tokens.length && depth; j++) { if (tokens[j] === open) depth++; else if (tokens[j] === close) depth--; }
+  if (depth) throw new Error(`unbalanced ${open}`);
+  return [tokens.slice(i + 1, j - 1), j];
+}
+function modalityOp(tokens) {
+  const i = tokens.indexOf('\\modality');
+  return i < 0 ? null : balanced(tokens, i + 1, '{', '}')[0].join('');
+}
+/** Rewrite program modalities to brackets; `op` is the \find's modal operator. */
+function shapeFormula(tokens, op) {
+  const out = [];
+  for (let i = 0; i < tokens.length;) {
+    const t = tokens[i];
+    if (t === '\\modality') {
+      const [m, a] = balanced(tokens, i + 1, '{', '}');
+      const [prog, b] = balanced(tokens, a, '{', '}');
+      if (tokens[b] !== '\\endmodality') throw new Error('modality without \\endmodality');
+      const [post, c] = balanced(tokens, b + 1, '(', ')');
+      const mo = m.join('');
+      out.push(mo === op ? '⟨[' : `⟨[${mo}`,
+        ...prog.filter(x => x !== 'c#' && x !== '#c').map(x => x.startsWith('s#') ? x.slice(2) : x), ']⟩');
+      if (post.join(' ') !== 'post') out.push('(', ...shapeFormula(post, op), ')');
+      i = c;
+    } else { if (!/^<\[.*\]>$/.test(t)) out.push(t); i++; }
+  }
+  return out;
+}
+const tight = tokens => tokens.join(' ').replace(/ ?([\[\](),]) ?/g, '$1');
+/** A \\varcond item `\\name(a, b)` as `[\\name, a, b]`, a nested argument kept as one string. */
+function varcond(item) {
+  if (item[1] !== '(' || item.at(-1) !== ')') return [item.join('')];
+  const out = [item[0]]; let depth = 0, arg = [];
+  for (const x of [...item.slice(2, -1), ',']) {
+    if (x === ',' && !depth) { out.push(arg.join('')); arg = []; continue; }
+    if (x === '(') depth++; if (x === ')') depth--; arg.push(x);
+  }
+  return out;
+}
+export function tacletShape(body) {
+  const tokens = lexShape(body), shape = {modality:'', find:[], varconds:[], goals:[], schemaVars:[], flags:[]};
+  const fresh = label => ({label, replacewith:[], add:[], progvars:[]});
+  const used = g => g.label || g.replacewith.length || g.add.length || g.progvars.length;
+  const findAt = tokens.indexOf('\\find');
+  const op = findAt < 0 ? null : modalityOp(balanced(tokens, findAt + 1, '(', ')')[0]);
+  let goal = fresh('');
+  const close = () => { if (used(goal)) shape.goals.push(goal); };
+  for (let i = 0; i < tokens.length;) {
+    const t = tokens[i];
+    if (t === '\\schemaVar') {
+      let j = i + 1; while (j < tokens.length && tokens[j] !== ';') j++;
+      const decl = tokens.slice(i + 1, j); let k = decl.length - 1;
+      while (k >= 2 && decl[k - 1] === ',' && /^[A-Za-z_]\w*$/.test(decl[k - 2])) k -= 2;
+      if (k < 1) throw new Error(`schema variable without a sort: ${decl.join(' ')}`);
+      for (const name of decl.slice(k).filter(x => x !== ',')) shape.schemaVars.push([name, tight(decl.slice(0, k))]);
+      i = j + 1;
+    } else if (t === '\\find') {
+      const [inner, j] = balanced(tokens, i + 1, '(', ')');
+      if (shape.find.length) throw new Error('two \\find');
+      shape.modality = op ?? ''; shape.find = shapeFormula(inner, op); i = j;
+    } else if (t === '\\varcond') {
+      const [inner, j] = balanced(tokens, i + 1, '(', ')');
+      let depth = 0, item = [];
+      for (const x of [...inner, ',']) {
+        if (x === ',' && !depth) { shape.varconds.push(varcond(item)); item = []; continue; }
+        if (x === '(') depth++; if (x === ')') depth--; item.push(x);
+      }
+      i = j;
+    } else if (t === '\\replacewith' || t === '\\add' || t === '\\addprogvars') {
+      const [inner, j] = balanced(tokens, i + 1, '(', ')');
+      const field = t === '\\replacewith' ? 'replacewith' : t === '\\add' ? 'add' : 'progvars';
+      if (goal[field].length) throw new Error(`two ${t} in one goal`);
+      goal[field] = field === 'progvars' ? inner.filter(x => x !== ',') : shapeFormula(inner, op); i = j;
+    } else if (t === '\\heuristics') { i = balanced(tokens, i + 1, '(', ')')[1]; }
+    else if (t === '\\sameUpdateLevel') { shape.flags.push(t); i++; }
+    else if (t.startsWith('"') && tokens[i + 1] === ':') { close(); goal = fresh(JSON.parse(t)); i += 2; }
+    else if (t === ';') { close(); goal = fresh(''); i++; }
+    else throw new Error(`unrecognized taclet item: ${tokens.slice(i, i + 6).join(' ')}`);
+  }
+  close();
+  if (!shape.find.length || !shape.goals.length) throw new Error('taclet without \\find or goals');
+  return shape;
+}
+/** The taclets of solidityProgramRules.key with their bodies, comments removed. */
+function programTaclets(destination) {
+  const pin = verifySnapshot(destination);
+  const path = 'keyext.solidity.core/src/main/resources/org/key_project/solidity/proof/rules/solidityProgramRules.key';
+  const source = keyText(readFileSync(join(destination,path),'utf8'));
+  const headers = [...source.matchAll(/^    (\w+)\s*\{/gm)];
+  const rules = headers.map((m,i) => {
+    const text = source.slice(m.index + m[0].length, headers[i+1]?.index ?? source.length);
+    const end = text.search(/^    \};?\s*$/m);
+    if (end < 0) throw new Error(`unterminated taclet ${m[1]}`);
+    return {name:m[1], body:text.slice(0, end), heuristic:text.match(/\\heuristics\(([^)]+)\)/)?.[1]};
+  });
+  return {pin, rules};
+}
+const leanString = s => JSON.stringify(s).replace(/[\u007f-￿]/g, c => c);
+const leanList = xs => `[${xs.map(leanString).join(', ')}]`;
+/** Emit the parsed shapes as Lean data under `directory` (Key1.lean …, Key.lean). */
+export function generateShapes(destination, directory, chunk = 95) {
+  const {pin, rules} = programTaclets(destination);
+  const banner = what => `/-!\n# SolKey taclet shapes${what}\n\nGenerated by \`node scripts/solkey-migration.mjs generate-shapes\` from\nSolKey \`${pin.commit}\`; do not edit.\nThe source hashes are in \`tests/migration/solkey/snapshot.json\`; the parse is \`tacletShape\`\n(\`scripts/solkey-migration.mjs\`), the type \`Calculus/TacletShapes/Shape.lean\`.\n-/`;
+  mkdirSync(directory, {recursive:true});
+  const parts = [];
+  for (let at = 0; at < rules.length; at += chunk) {
+    const n = parts.length + 1, lines = ['import Solidity.Calculus.TacletShapes.Shape', banner(`, part ${n}`), 'namespace Solidity.TacletShapes.Key'];
+    for (const r of rules.slice(at, at + chunk)) {
+      let s; try { s = tacletShape(r.body); } catch (e) { throw new Error(`${r.name}: ${e.message}`); }
+      lines.push(`def ${r.name} : Shape where`, `  modality := ${leanString(s.modality)}`, `  find := ${leanList(s.find)}`,
+        `  varconds := [${s.varconds.map(leanList).join(', ')}]`, '  goals := [',
+        s.goals.map(g => `    { label := ${leanString(g.label)}, replacewith := ${leanList(g.replacewith)},\n      add := ${leanList(g.add)}, progvars := ${leanList(g.progvars)} }`).join(',\n') + ']',
+        `  schemaVars := [${s.schemaVars.map(([x, sort]) => `(${leanString(x)}, ${leanString(sort)})`).join(', ')}]`,
+        `  flags := ${leanList(s.flags)}`);
+    }
+    lines.push('end Solidity.TacletShapes.Key');
+    writeFileSync(join(directory, `Key${n}.lean`), lines.join('\n') + '\n'); parts.push(n);
+  }
+  writeFileSync(join(directory, 'Key.lean'), [
+    ...parts.map(n => `import Solidity.Calculus.TacletShapes.Key${n}`), banner(''), 'namespace Solidity.TacletShapes',
+    '/-- The shape parsed from a taclet\'s `.key` text. -/\ndef keyShape : KeyTaclet → Shape',
+    ...rules.map(r => `  | .${r.name} => Key.${r.name}`), 'end Solidity.TacletShapes'].join('\n') + '\n');
+  return rules.length;
+}
 /** Missing rows and subprocess errors never count as expected-open results. */
 export function compareResults(expected, report) {
   const key = r => JSON.stringify([r.source, r.contract, r.signature ?? r.function]);
@@ -266,12 +402,14 @@ function main() {
     baseline(resolve(destination), resolve(output), {soljson:resolve(soljson), list:mode === 'listing',onlySource});
   } else if (command === 'generate-taclets') {
     console.log(`${generateTaclets(resolve(args[0] ?? 'tests/migration/solkey'),resolve(args[1] ?? join(root,'Solidity/Calculus/KeyTaclets.lean')))} taclets generated`);
+  } else if (command === 'generate-shapes') {
+    console.log(`${generateShapes(resolve(args[0] ?? 'tests/migration/solkey'),resolve(args[1] ?? join(root,'Solidity/Calculus/TacletShapes')))} taclet shapes generated`);
   } else if (command === 'expectations') {
     const [destination, listing, output] = args;
     writeFileSync(output,JSON.stringify(expectations(resolve(destination),JSON.parse(readFileSync(listing))),null,2)+'\n');
   } else if (command === 'summary') {
     console.log(JSON.stringify(summarize(JSON.parse(readFileSync(args[0]))),null,2));
-  } else throw new Error('usage: solkey-migration.mjs snapshot [repo revision out] | verify [snapshot] | rules [repo before after] | generate-taclets [snapshot output] | baseline [snapshot output soljson proof|listing] | expectations snapshot listing output | compare expectations.json results.json');
+  } else throw new Error('usage: solkey-migration.mjs snapshot [repo revision out] | verify [snapshot] | rules [repo before after] | generate-taclets [snapshot output] | generate-shapes [snapshot directory] | baseline [snapshot output soljson proof|listing] | expectations snapshot listing output | compare expectations.json results.json');
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { main(); } catch (e) { console.error(e.message); process.exitCode=2; }

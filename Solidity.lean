@@ -2208,6 +2208,17 @@ import Solidity.Calculus.Symex
 import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.SyntaxSize
 import Solidity.Calculus.Taclet
+import Solidity.Calculus.TacletShapes.Agree
+import Solidity.Calculus.TacletShapes.Derive
+import Solidity.Calculus.TacletShapes.Deviation
+import Solidity.Calculus.TacletShapes.Deviations
+import Solidity.Calculus.TacletShapes.Key
+import Solidity.Calculus.TacletShapes.Key1
+import Solidity.Calculus.TacletShapes.Key2
+import Solidity.Calculus.TacletShapes.Key3
+import Solidity.Calculus.TacletShapes.Key4
+import Solidity.Calculus.TacletShapes.Lean
+import Solidity.Calculus.TacletShapes.Shape
 import Solidity.Calculus.TacticSyntax
 import Solidity.Calculus.TailMode
 import Solidity.Calculus.TargetProfile
@@ -3627,6 +3638,7 @@ import Solidity.Goals.Shrink
 import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Goals.TacletShapesAgree
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
 import Solidity.Goals.TotalWide
