@@ -39,7 +39,7 @@ function createExtension(vscode, context, backend = runBackend, service = null) 
       workers: cfg.get('workers', 1), automaticVerification: {onchange:'change',onsave:'save',never:'never'}[automatic] || 'never' };
   }
   const sourceCommands=require('./source-commands.cjs').install(vscode,context,{settings,output,cancelVerification:uri=>cancel(uri,true)});
-  const tracePresentation=require('./trace-presentation.cjs').install(vscode,context,{notify:message=>{output.appendLine(message);vscode.window.showInformationMessage?.(message);}});
+  const tracePresentation=require('./trace-presentation.cjs').install(vscode,context,{notify:message=>{output.appendLine(message);vscode.window.showInformationMessage?.(message);},error:message=>{output.appendLine(message);vscode.window.showErrorMessage?.(message);}});
   function cancel(uri,preserveSource=false) {
     for(const [id,snapshot]of symbolSnapshots)if(snapshot.compilerOnly&&(!uri||id===key(uri))){snapshot.abort.abort();symbolSnapshots.delete(id);}
     if(!preserveSource)sourceCommands.cancel(uri?key(uri):undefined);

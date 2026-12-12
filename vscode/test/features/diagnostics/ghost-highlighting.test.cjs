@@ -92,14 +92,15 @@ test('protocol: the server follows each publishDiagnostics with a dafny/ghost/di
   assert.equal(s.published(producer.method).at(-1).diagnostics.length, ghostRanges(reopened.text).length);
 });
 
-test('the producer is discovered by the server feature registry and disposal restores the service', async t => {
+test('the producer is discovered by the server feature registry, follows the document-status hook without wrapping notify, and disposal unsubscribes', async t => {
   const s = server(t, {source: spec});
   const up = new PassThrough(), down = new PassThrough(), peer = new RpcPeer(up, down), client = new RpcPeer(down, up), seen = [];
   t.after(() => {peer.close(); client.close(); up.destroy(); down.destroy();});
   client.onNotification(producer.method, params => seen.push(params));
   const before = s.service.notify;
   const registry = await serverFeatures.register(peer, s.service);
-  assert.notEqual(s.service.notify, before);
+  assert.equal(s.service.notify, before); assert.equal(Object.hasOwn(s.service, 'notify'), false);
+  assert.ok(s.service.documentStatusListeners.size > 0);
   const doc = s.open(); await s.service.analyze(doc); await s.flush();
   peer.onRequest('test/barrier', () => true); await client.request('test/barrier', {});
   assert.equal(seen.length, 1); assert.deepEqual(seen[0].diagnostics.map(d => d.range), ghostRanges(spec));
@@ -108,6 +109,7 @@ test('the producer is discovered by the server feature registry and disposal res
   await client.request('test/barrier', {}); assert.equal(seen.length, 1); s.service.closed = false;
   await registry.dispose();
   assert.equal(Object.hasOwn(s.service, 'notify'), false); assert.equal(s.service.notify, before);
+  assert.equal(s.service.documentStatusListeners.size, 0);
   s.change(2, [{range: range(0, 0, 0, 0), text: '\n'}]); await s.flush();
   await client.request('test/barrier', {});
   assert.equal(seen.length, 1);
