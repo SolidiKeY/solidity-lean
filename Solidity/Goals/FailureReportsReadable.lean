@@ -36,7 +36,9 @@ structure Row where
   report : Option Report
   deriving DecidableEq, Repr
 
-/-- The identifiers the fixture source declares. -/
+/-- The identifiers declared anywhere in the fixture source (one contract): a
+state name is a source name when the source declares it, not necessarily in the
+row's own function. -/
 def declared : List String :=
   ["value", "total", "x", "a", "b", "r", "n", "i", "target", "ok", "k", "data"]
 

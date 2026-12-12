@@ -305,3 +305,22 @@ test('verify attaches a report to every non-proved row and prints it instead of 
   assert.match(text,/stuck: likely-false at line 10 \(exit\)/);assert.match(text,/state: x : uint, value = x/);
   assert.doesNotMatch(text,/pos\(/);
 });
+test('reports resist comments, odd ranges and oversized input',()=>{
+  const source=`contract D {\n  uint total;\n  function f(uint k) public {\n    /* while a * b */\n    IToken(owner).transfer(k);\n  }\n  function g(uint k) public { total = k; }\n}\n`;
+  const at=(start,end)=>({status:'pending',function:'f',range:{start:{line:start},end:{line:end}}});
+  const f=failureReport(at(2,5),source);
+  assert.equal(f.class,'callback');assert.equal(f.line,5);
+  const g=failureReport({...at(6,6),function:'g',openBranches:[{id:'open/1',sequent:'∀ uint pos(0); find(storage, total)[0] = pos(0)'}]},source);
+  assert.equal(g.class,'search-budget');assert.equal(g.lineKind,'exit');assert.deepEqual(g.state.map(e=>e.name),['k','old(total)']);assert.equal(g.residual,'dl{ old(total)[0] == k }');
+  for(const [start,end] of [[50,60],[-3,2],[6,3]]) assert.equal(failureReport(at(start,end),source).line,null);
+  assert.equal(failureReport({...at(2,5),function:'f(uint',range:{start:{line:1},end:{line:1}}},source).function.name,null);
+  assert.equal(failureReport(null,source),undefined);
+  // Parameters are named only when position and type agree.
+  assert.deepEqual(failureReport({...at(2,5),openBranches:[{id:'open/1',sequent:'∀ bool pos(0); pos(0) = true'}]},source).state,[]);
+  const huge=failureReport({...at(2,5),openBranches:[{id:'open/1',sequent:`∀ ${'T'.repeat(5000)} pos(0); pos(${'9'.repeat(5000)}) = 0`}]},source);
+  assert.ok(huge.truncated);assert.ok(JSON.stringify(huge).length<=LIMITS.report);
+  const many=Array.from({length:20},(_,k)=>`uint s${k};`).join('\n');
+  const wide=failureReport({...at(2,5),openBranches:[{id:'open/1',sequent:Array.from({length:20},(_,k)=>`find(storage, s${k}) = 0`).join(' → ')}]},
+    source.replace('uint total;',many));
+  assert.equal(wide.state.length,LIMITS.state);assert.ok(wide.truncated);
+});

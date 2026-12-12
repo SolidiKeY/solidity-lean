@@ -41,7 +41,7 @@ the frontend's source type names. Selectors accept both `uint`/`uint256` and
 
 The statuses retain the [source testing API](solidity-testing.md) meanings:
 `proved`, `pending`, `ready`, `unsupported`, `excluded`, `skipped`, `internal`,
-`notRun`, and `error`; `verify` under `--require`/`--deny` adds `refused`
+`notRun`, and `error`; `verify` adds `refuted` (below) and, under `--require`/`--deny` adds `refused`
 (see [Assumption policy](#assumption-policy)). `verify` (certified mode, the
 default) runs the specification counterexample finder: an obligation the finder
 violates is `refuted` with its `counterexample`; otherwise a false obligation
@@ -70,9 +70,13 @@ Reports are presentation only and never change a status. Strings, lists and
 the whole report are bounded; a cut ends in `…[truncated]`. The Lean side does
 not emit statement positions or its binder-name table yet, so the line is found
 in the function's source text from the class and the residual program, and a
-symbolic position is named only when it is a leading parameter binder; a
-source-less row has `line: null`. The committed fixture reports are checked by
-the goal `failureReportsReadable`.
+symbolic position is named only when the leading binders line up with the
+parameters by position and type; a row without a readable source or range has
+`line: null`. The class comes from the row's status, reason and counterexample,
+the open branch and the function's source text: it is a heuristic hint, not a
+verdict. The goal `failureReportsReadable` checks the committed fixture
+reports (line inside the function, names declared in the fixture source or
+`old(...)`, a listed class); it does not cover other sources.
 
 `--timeout 30s` bounds **each subprocess**: the initial build, compiler, and
 each Lean contract/batch invocation. The default is `5m`; integer milliseconds

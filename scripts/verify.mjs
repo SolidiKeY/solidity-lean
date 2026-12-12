@@ -17,7 +17,7 @@ export function withReports(results,readSource=path=>readFileSync(path,'utf8')) 
     if(!sources.has(path)) {try{sources.set(path,readSource(path));}catch{sources.set(path,null);}}
     return sources.get(path);
   };
-  return results.map(row=>row.status==='proved' ? row
+  return results.map(row=>!row || typeof row!=='object' || row.status==='proved' ? row
     : {...row,report:failureReport(row,source(row.diagnosticSource??row.source))});
 }
 export function parseVerify(args) {

@@ -9,7 +9,7 @@
  * internal name is listed in `unnamed`, never presented as a source name. */
 
 export const STUCK_CLASSES=['needs-invariant','nonlinear','search-budget','callback','unsupported-feature','likely-false'];
-export const LIMITS={field:240,items:8,state:12,report:2048};
+export const LIMITS={field:240,name:64,items:8,state:12,report:2048};
 export const MARKER='…[truncated]';
 
 export function truncate(text,limit=LIMITS.field) {
@@ -55,13 +55,16 @@ export function declaredNames(source) {
 export function sourceFunction(source,row) {
   const range=row.range;
   if(!range || !Number.isSafeInteger(range.start?.line) || !Number.isSafeInteger(range.end?.line)) return null;
-  const all=source.split(/\r\n|\r|\n/);
+  // Comments are blanked (newlines kept), so they never look like code.
+  const all=source.replace(/\/\*[\s\S]*?\*\//g,c=>c.replace(/[^\n]/g,' ')).replace(/\/\/[^\n]*/g,'').split(/\r\n|\r|\n/);
+  if(range.start.line<0 || range.start.line>=all.length || range.end.line<range.start.line) return null;
   const start=range.start.line+1,end=Math.min(range.end.line+1,all.length);
   const lines=all.slice(start-1,end);
   const text=lines.join('\n');
   const header=/\bfunction\s+(\w*)\s*\(/.exec(text);
   const params=header ? parameters(group(text,header.index+header[0].length-1)) : [];
-  return {name:header?.[1]??row.function??null,start,end,lines,params};
+  const name=header?.[1] || (typeof row.function==='string' && /^\w+$/.test(row.function) ? row.function : null);
+  return {name,start,end,lines,params};
 }
 
 /** Split `text` on `separator` outside brackets. */
@@ -98,13 +101,15 @@ export function parseSequent(text) {
     return {binders,premises,goal:goal.join('⊢').trim()};
   }
   const segments=splitTop(text,' → ');
-  const strip=segment=>{
+  // `leading`: bound before any premise, as the obligation binds its parameters.
+  const strip=(segment,leading)=>{
     let match;
-    while((match=/^∀\s+(\S+)\s+([^;]+);\s*/.exec(segment))) {binders.push({type:match[1],name:match[2].trim()});segment=segment.slice(match[0].length);}
+    while((match=/^∀\s+(\S+)\s+([^;]+);\s*/.exec(segment))) {binders.push({type:match[1],name:match[2].trim(),leading});segment=segment.slice(match[0].length);}
     return segment;
   };
-  const goal=strip(segments.pop()??'');
-  for(const segment of segments) for(const part of splitTop(strip(segment),' ∧ ')) premises.push(part);
+  const last=segments.pop()??'';
+  segments.forEach((segment,k)=>{for(const part of splitTop(strip(segment,k===0),' ∧ ')) premises.push(part);});
+  const goal=strip(last,segments.length===0);
   return {binders,premises,goal};
 }
 
@@ -174,21 +179,21 @@ function read(store,name,context) {
   return undefined;
 }
 
-const MAX_WORD=/^\d{30,}$/;
 /** The word bounds the walk prints in full, by their source spelling. */
 const WORD_MAX=new Map([[(2n**256n-1n).toString(),'type(uint256).max'],[(2n**255n-1n).toString(),'type(int256).max'],
   [(2n**160n-1n).toString(),'type(uint160).max']]);
 /** Drop the trivial premises (`true = true`, `t = t`, type-range bounds). */
-function informative(premise) {
+function informative(premise,binders=[]) {
   const p=unwrap(premise);
   const eq=splitTop(p,' = ');
   if(eq.length===2 && unwrap(eq[0])===unwrap(eq[1])) return false;
   if(eq.length===2 && unwrap(eq[1])==='true') {
     const inner=unwrap(eq[0]);
     const bound=splitTop(inner,' <= ');
-    // Only a type bound on an atom (a position, a storage root, a name) is boilerplate.
-    const atom=t=>/^(pos\(\d+\)|find\(storage, \w+\)|\w+)$/.test(t);
-    if(bound.length===2 && ((bound[0]==='0' && atom(bound[1])) || (MAX_WORD.test(bound[1]) && atom(bound[0])))) return false;
+    // Only the type bounds of an unsigned bound variable are boilerplate.
+    const unsigned=t=>binders.some(b=>b.name===t && /^(uint\d*|address)$/.test(b.type));
+    const max=t=>WORD_MAX.has(t);
+    if(bound.length===2 && ((bound[0]==='0' && unsigned(bound[1])) || (max(bound[1]) && unsigned(bound[0])))) return false;
   }
   return p!=='true';
 }
@@ -200,35 +205,50 @@ function simplify(premise) {
 const NONLINEAR=/([A-Za-z_)\]][\w)\]]*)\s*(\*\*|\*|\/|%)\s*([A-Za-z_(])/;
 function nonlinearText(text) {return NONLINEAR.test(text.replace(/\b\d+\b/g,'0'));}
 const LOOP=/\b(while|for|do)\b\s*[({]?/;
-const CALLBACK=/\.(call|delegatecall|staticcall|send|transfer)\s*[({]|\btry\s+\w|\b[a-z]\w*\s*\(\s*[A-Za-z_]\w*\s*\)\s*\.\w+\s*\(/;
+const CALLBACK=/\.(call|delegatecall|staticcall|send|transfer)\s*[({]|\btry\s+\w|\b[A-Za-z]\w*\s*\(\s*[A-Za-z_]\w*\s*\)\s*\.\w+\s*\(/;
+
+const escape=text=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const SPELLING={uint:'uint256',int:'int256'};
+const sameType=(a,b)=>(SPELLING[a]??a)===(SPELLING[b]??b);
+
+/** The body's lines with their offset in the function; a one-line function's
+ * body is the text after its `{`. */
+function bodyLines(fn) {
+  if(!fn) return [];
+  if(fn.lines.length>1) return fn.lines.slice(1).map((text,i)=>({k:i+1,text}));
+  const open=fn.lines[0].indexOf('{');
+  return open<0 ? [] : [{k:0,text:fn.lines[0].slice(open+1)}];
+}
 
 /** The stuck class, from the strongest evidence first. */
 export function stuckClass(row,fn,parsed) {
   const reason=String(row.reason??'');
-  const body=(fn?.lines??[]).slice(1).join('\n').replace(/\/\/[^\n]*/g,'');
+  const body=bodyLines(fn).map(b=>b.text).join('\n');
   const branchText=parsed ? [...parsed.premises,parsed.goal].join('\n') : '';
   if(row.counterexample || row.status==='refuted') return 'likely-false';
   if(['unsupported','excluded','skipped','internal','notRun'].includes(row.status) || /unsupported|not supported/i.test(reason))
     return 'unsupported-feature';
   if(row.tool?.timedOut || /timed? ?out|heartbeat|deadline|budget/i.test(reason)) return 'search-budget';
   if(/callback/i.test(reason) || row.assumptions?.callback==='withCallback' || CALLBACK.test(body)) return 'callback';
-  const recursive=fn?.name && new RegExp(`\\b${fn.name}\\s*\\(`).test(body);
+  const recursive=fn?.name && new RegExp(`\\b${escape(fn.name)}\\s*\\(`).test(body);
   if(/recursi|loop|invariant/i.test(reason) || LOOP.test(body) || recursive || /\bwhile\b/.test(branchText)) return 'needs-invariant';
-  if(nonlinearText(branchText) || nonlinearText(body)) return 'nonlinear';
+  // The body decides only when there is no branch to read.
+  if(parsed ? nonlinearText(branchText) : nonlinearText(body)) return 'nonlinear';
   return 'search-budget';
 }
 
 /** The 1-based line where the branch stopped, always inside the function. */
 export function stopLine(cls,fn,parsed) {
   const at=(predicate,kind)=>{
-    for(let k=1;k<fn.lines.length;k++) if(predicate(fn.lines[k].replace(/\/\/.*$/,''))) return {line:fn.start+k,lineKind:kind};
+    for(const {k,text} of bodyLines(fn)) if(predicate(text)) return {line:fn.start+k,lineKind:kind};
     return null;
   };
   const last=(predicate,kind)=>{
-    for(let k=fn.lines.length-1;k>=1;k--) if(predicate(fn.lines[k].replace(/\/\/.*$/,''))) return {line:fn.start+k,lineKind:kind};
+    for(const {k,text} of bodyLines(fn).reverse()) if(predicate(text)) return {line:fn.start+k,lineKind:kind};
     return null;
   };
-  const program=/\[\s*([^\]]+?)\s*\]/.exec(parsed?.goal??'')?.[1];
+  // A modality `[ stmts ]` opens a formula or follows `{`/`→`; an index `q[i]` follows a term.
+  const program=/(?:^|[{→(]\s*)\[\s*([^\]]+?)\s*\]/.exec(parsed?.goal??'')?.[1];
   if(program) {
     const first=program.split(/[;{]/)[0].replace(/\s+/g,'');
     const found=first && at(l=>l.replace(/\s+/g,'').includes(first),'statement');
@@ -236,26 +256,28 @@ export function stopLine(cls,fn,parsed) {
   }
   const declaration={line:fn.start,lineKind:'declaration'};
   if(cls==='needs-invariant')
-    return at(l=>LOOP.test(l),'loop') ?? (fn.name && at(l=>new RegExp(`\\b${fn.name}\\s*\\(`).test(l),'call')) ?? declaration;
+    return at(l=>LOOP.test(l),'loop') ?? (fn.name && at(l=>new RegExp(`\\b${escape(fn.name)}\\s*\\(`).test(l),'call')) ?? declaration;
   if(cls==='callback') return at(l=>CALLBACK.test(l),'call') ?? declaration;
   if(cls==='unsupported-feature') return declaration;
   if(cls==='nonlinear') return at(nonlinearText,'statement') ?? declaration;
   return last(l=>/\b(assert|require)\s*\(/.test(l),'assert') ?? {line:fn.end,lineKind:'exit'};
 }
 
-/** Name the leading binders after the parameters, only when the counts agree. */
+/** Name the leading binders after the parameters, only when every one lines up:
+ * `pos(i)` is the i-th leading binder and has the i-th parameter's type. */
 function positionNames(parsed,fn) {
   const names=new Map();
-  const leading=parsed.binders.filter(b=>/^pos\(\d+\)$/.test(b.name));
-  const params=(fn?.params??[]).filter(p=>p.name);
-  if(params.length && leading.length>=params.length && params.length===(fn?.params??[]).length)
-    params.forEach((p,i)=>{if(leading[i].name===`pos(${i})`) names.set(`pos(${i})`,p.name);});
+  const leading=parsed.binders.filter(b=>b.leading);
+  const params=fn?.params??[];
+  if(params.length && leading.length>=params.length
+      && params.every((p,i)=>p.name && leading[i].name===`pos(${i})` && sameType(leading[i].type,p.type)))
+    params.forEach((p,i)=>names.set(`pos(${i})`,p.name));
   return names;
 }
 
 /** One compact report for a non-proved row, or undefined for a proved one. */
 export function failureReport(row,source) {
-  if(row.status==='proved') return undefined;
+  if(!row || typeof row!=='object' || row.status==='proved') return undefined;
   const fn=typeof source==='string' ? sourceFunction(source,row) : null;
   const declared=typeof source==='string' ? declaredNames(source) : new Set();
   const branches=Array.isArray(row.openBranches) ? row.openBranches : [];
@@ -276,7 +298,7 @@ export function failureReport(row,source) {
     for(const fresh of shown.match(/[^\s(),;\[\]{}]*✝[^\s(),;\[\]{}]*/g)??[]) context.unnamed.add(fresh);
     return firstOrder ? shown.replace(/(?<![<>!:=])\s=\s(?!=)/g,' == ') : shown;
   };
-  report.pathCondition=parsed.premises.filter(informative).map(p=>show(simplify(p)));
+  report.pathCondition=parsed.premises.filter(p=>informative(p,parsed.binders)).map(p=>show(simplify(p)));
   const goal=show(firstOrder ? simplify(parsed.goal) : parsed.goal);
   report.residual=/^(dl|spec)!?\{/.test(goal) ? goal : `dl{ ${goal} }`;
   const state=[];
@@ -298,14 +320,23 @@ function bound(report) {
     if(list.length<=limit) return list;
     report.truncated=true;return [...list.slice(0,limit),MARKER];
   };
-  const field=text=>{const t=truncate(text);if(t!==text) report.truncated=true;return t;};
-  report.pathCondition=cut(report.pathCondition.map(field),LIMITS.items);
-  report.state=report.state.slice(0,LIMITS.state).map(e=>e.value===undefined?e:{...e,value:field(e.value)});
-  report.unnamed=cut(report.unnamed,LIMITS.items);
+  const field=(text,limit)=>{const t=truncate(text,limit);if(t!==text) report.truncated=true;return t;};
+  report.pathCondition=cut(report.pathCondition.map(t=>field(t)),LIMITS.items);
+  // A state entry is never cut inside its name: an entry whose name is too long is dropped.
+  const state=report.state.filter(e=>e.name.length<=LIMITS.name);
+  if(state.length<report.state.length) report.truncated=true;
+  report.state=state.map(e=>({...e,...(e.type===undefined?{}:{type:field(e.type,LIMITS.name)}),...(e.value===undefined?{}:{value:field(e.value)})}));
+  if(report.state.length>LIMITS.state) {report.truncated=true;report.state=report.state.slice(0,LIMITS.state);}
+  report.unnamed=cut(report.unnamed.map(t=>field(t,LIMITS.name)),LIMITS.items);
   if(report.residual) report.residual=field(report.residual);
-  while(JSON.stringify(report).length>LIMITS.report && report.pathCondition.length>1) {
-    report.truncated=true;report.pathCondition=[...report.pathCondition.slice(0,-2),MARKER];
-  }
+  if(report.function?.name) report.function.name=field(report.function.name,LIMITS.name);
+  // Shrink the longest parts until the whole report fits.
+  const size=()=>JSON.stringify(report).length;
+  while(size()>LIMITS.report && report.pathCondition.length>1) {report.truncated=true;report.pathCondition=[...report.pathCondition.slice(0,-2),MARKER];}
+  while(size()>LIMITS.report && report.state.length) {report.truncated=true;report.state.pop();}
+  while(size()>LIMITS.report && report.unnamed.length>1) {report.truncated=true;report.unnamed=[...report.unnamed.slice(0,-2),MARKER];}
+  if(size()>LIMITS.report && report.residual) report.residual=field(report.residual,Math.max(MARKER.length,report.residual.length-(size()-LIMITS.report)));
+  if(size()>LIMITS.report) {report.truncated=true;report.pathCondition=[MARKER];report.unnamed=[];}
   return report;
 }
 

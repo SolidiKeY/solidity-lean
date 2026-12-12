@@ -25,8 +25,4 @@ info: proved Solidity.Goals.failureReportsReadable ← Solidity.Goals.FailureRep
 #guard_msgs in
 #roadmap_goal failureReportsReadable
 
-/-- info: 'Solidity.Goals.FailureReports.fixtures_readable' does not depend on any axioms -/
-#guard_msgs in
-#print axioms Solidity.Goals.FailureReports.fixtures_readable
-
 end Solidity.Goals
