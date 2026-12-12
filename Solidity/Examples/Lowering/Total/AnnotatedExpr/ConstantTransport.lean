@@ -1071,6 +1071,59 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
     (tupleFailureBuilt Γ false).eval G F 10 = Source.EM.lift (Source.panic .divZero) := by
   rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
   cases pipeline <;> rfl
+/-- Argument occurrence composition preserves arbitrary suffix modes and absent descendants. -/
+example {E : Source.Env} {Γ : Source.RCtx} {τs σ} (args : Decode.AnnotatedExpr.Args E Γ τs) (child : Expr E Γ σ)
+    (stem suffix : List Nat) (found : args.at stem = some ⟨σ, child⟩) :
+    args.at (stem ++ suffix) = child.at suffix := Args.at_after found suffix
+/-- The selected original slot component can be followed through any of its descendants. -/
+example {Γ : Source.Ctx} {a s τ τs} (first : Typed Γ a τ) (rest : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (modes : Nat → Mode) (suffix : List Nat) :
+    (annotateSlots (.cons first rest) ambient modes).at ([0, 0] ++ suffix) =
+      (Expr.mk first.toR (modes 0)).at suffix :=
+  Args.at_after (annotateSlots_head first rest ambient modes) suffix
+/-- A tuple helper path may cross conversions without changing an established raw placement. -/
+example {e E Δ τs σ ρ} {raw : Tree e} {parent : Expr E Δ σ} {child : Expr E Δ ρ}
+    (args : Decode.AnnotatedExpr.Args E Δ τs) (checked : Bool) (path : List Nat)
+    (found : args.at path = some ⟨σ, parent⟩) (inner : Placement raw parent child) :
+    ∃ placed : Placement raw (Expr.tuple checked args) child,
+      placed.path = 0 :: (path ++ inner.path) ∧ placed.rawPath = inner.rawPath ∧
+        (⟨placed.original, placed.tree⟩ : Σ original, Tree original) = ⟨inner.original, inner.tree⟩ := by
+  have paths := inner.liftTuple_paths args checked path found
+  exact ⟨inner.liftTuple args checked path found, paths.1, paths.2.1, rfl⟩
+private def tupleRaw : RawExpr := .tuple [.bool true, .bool false]
+private def tupleOriginEntry : CallSpelling := ⟨"#tupleOrigin", fun
+  | [.tuple [.bool a, .bool b]] => some (.tuple (.some (.lit (.bool a))) (.cons (.some (.lit (.bool b))) .nil))
+  | _ => none⟩
+private def tupleOriginChosen (T : Decode.Tables) (Γ : Source.Ctx) :=
+  (Registered.inferSyntax T [tupleOriginEntry] Γ "#tupleOrigin" [tupleRaw] 3 true).get (by rfl)
+private def tupleOriginArgs (Γ : Source.Ctx) := annotateSlots (twoSlots Γ) true (fun _ _ => true)
+/-- Actual selected registered syntax supplies the tuple carrier used for placement lifting. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (tupleOriginChosen T Γ).2.val.annotate (Expr.tuple true (tupleOriginArgs Γ)).mode =
+      Expr.tuple true (tupleOriginArgs Γ) := rfl
+private def tupleOriginHead (T : Decode.Tables) (Γ : Source.Ctx) :
+    Placement (tupleOriginChosen T Γ).2.val.provenance
+      (Expr.mk (.bool true) (fun _ => true) : Expr Γ.env Γ.tys .bool)
+      (Expr.mk (.bool true) (fun _ => true) : Expr Γ.env Γ.tys .bool) where
+  path := []
+  occurrence := rfl
+  rawPath := [0, 0]
+  original := .bool true
+  tree := Tree.fromRaw true (.bool true)
+  origin := by
+    rw [(tupleOriginChosen T Γ).2.property.2]
+    calc
+      _ = (Tree.fromRaw true tupleRaw).at [0] := Tree.fromRaw_at_child true (i := 0) rfl [0]
+      _ = some ⟨.bool true, Tree.fromRaw true (.bool true)⟩ := Tree.fromRaw_at_child true (i := 0) rfl []
+  checked := (Tree.checked_fromRaw true (.bool true)).symm
+/-- The selected original Boolean survives the tuple helper and actual mobile conversion. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    ∃ placed : Placement (tupleOriginChosen T Γ).2.val.provenance
+        (Expr.tuple true (tupleOriginArgs Γ)) (Expr.mk (.bool true) (fun _ => true)),
+      placed.path = [0, 0, 0] ∧ placed.rawPath = [0, 0] := by
+  let placed := (tupleOriginHead T Γ).liftTuple (tupleOriginArgs Γ) true [0, 0]
+    (annotateSlots_head (.bool true) (tupleTail Γ) true (fun _ _ => true))
+  exact ⟨placed, rfl, rfl⟩
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
