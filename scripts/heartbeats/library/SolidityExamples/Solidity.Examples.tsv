@@ -186,6 +186,11 @@ Lowering.Sim.AssociationV2.Occurrence	7845
 Lowering.Sim.AssociationV2.Provenance	48456
 Lowering.Sim.AssociationV2.Recursive	5908
 Lowering.Sim.AssociationV2.Recursive.CallerCoverage	12067
+Lowering.Sim.CalleeResidualV4	24873
+Lowering.Sim.CalleeResidualV4.Constructor	202414
+Lowering.Sim.ConstructorV4	50323
+Lowering.Sim.DiagramV4	12481
+Lowering.Sim.DiagramV4.Freshness	412
 Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAggregate	1519
 Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry	66437
 Lowering.Total.AddressEnvironment	34840
