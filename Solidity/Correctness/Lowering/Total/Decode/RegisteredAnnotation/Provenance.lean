@@ -1255,6 +1255,22 @@ theorem tuple_infer_success {Γ a b bs n} {result : Source.Inferred Γ (.tuple (
         refine ⟨τ, σ, σs, head, tail, rfl, rfl, ?_⟩
         simp only [rest, Option.bind_some] at success
         exact (Option.some.inj success).symm
+/-- Successful tuple inference constructs the annotated carrier from recovered children, not assumed decomposition. -/
+theorem tuple_infer_assembled {Γ a b bs n} {result : Source.Inferred Γ (.tuple (.some a) (.cons b bs))}
+    (success : Typed.inferN (n + 1) Γ (.tuple (.some a) (.cons b bs)) = some result)
+    (ambient checked : Bool) (modes : Nat → AnnotatedExpr.Mode) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ a τ)
+      (tail : Source.TypedSlots Γ (.cons b bs) (σ :: σs)),
+      Typed.inferN n Γ a = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN n Γ (.cons b bs) = some ⟨σ :: σs, tail⟩ ∧
+        let built := AnnotatedExpr.Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+        (⟨result.1, ⟨result.2.toR, built.mode⟩⟩ : Σ type, AnnotatedExpr.Expr Γ.env Γ.tys type) = ⟨_, built⟩ := by
+  obtain ⟨τ, σ, σs, head, tail, first, rest, same⟩ := tuple_infer_success success
+  subst result
+  refine ⟨τ, σ, σs, head, tail, first, rest, ?_⟩
+  dsimp only
+  simp only [AnnotatedExpr.Expr.tuple, annotateSlots_term]
+  rfl
 /-- Uniform component and conversion modes recover complete Source argument evaluation in either order. -/
 theorem annotateSlots_eval_inherit {Γ s τs} (slots : Source.TypedSlots Γ s τs)
     (G : Source.Glob Γ.env) (F : Source.Fr) (n : Nat)
