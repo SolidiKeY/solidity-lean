@@ -966,8 +966,12 @@ private theorem termLength_eq (e : Canonical) (depth : Nat) :
     by_cases h : i < depth <;>
       simp only [termLength, Encoding.term, h, ↓reduceIte, numberLength_eq, Option.map_some, Option.map_none,
       List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
+  case natLit n =>
+    simp only [termLength, Encoding.term, Option.map_some, numberLength_eq, List.length_append, List.length_cons, List.length_nil]
+  case strLit str =>
+    simp only [termLength, Encoding.term, Option.map_some, bytesLength_eq, List.length_append, List.length_cons, List.length_nil]
   all_goals
-    simp only [termLength, Encoding.term, numberLength_eq, bytesLength_eq, nameLength_eq, *,
+    simp only [termLength, Encoding.term, numberLength_eq, nameLength_eq, *,
       Option.bind_eq_bind, Option.pure_def, Option.bind_map, Option.map_bind, Option.map_map,
       Option.map_some, Function.comp_def, List.length_append, List.length_cons,
       List.length_nil, Nat.zero_add] <;> exact Option.map_eq_bind
