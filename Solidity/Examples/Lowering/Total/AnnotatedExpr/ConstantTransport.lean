@@ -818,6 +818,33 @@ example (T : Decode.Tables) (Γ : Source.Ctx) :
       Γ "#powerConstant" [] 3 (fun _ => true) = none ∧
       Registered.infer T [powerConstantEntry 2 (.mulDivMod .div (Decode.num 1) (Decode.num 2))]
         Γ "#powerConstant" [] 3 (fun _ => true) = none := ⟨rfl, rfl⟩
+private def remainderConstantEntry (a b : Syn .expr) : CallSpelling :=
+  ⟨"#remainderConstant", fun _ => some (.mulDivMod .mod a b)⟩
+/-- Signed constant remainder truncates toward zero rather than taking a floor quotient. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [remainderConstantEntry (.unaryPrefix .neg (Decode.num 5)) (Decode.num 2)]
+      Γ "#remainderConstant" [] 1 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational (Q.ofInt (-1)), ⟨.const (Q.ofInt (-1)), mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_mod_const (n := 0)
+    (entry := remainderConstantEntry (.unaryPrefix .neg (Decode.num 5)) (Decode.num 2))
+    (remainder := Q.ofInt (-1)) rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- Fractional constant remainder is retained as a rational result before any child inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [remainderConstantEntry
+      (.mulDivMod .div (Decode.num 5) (Decode.num 2)) (Decode.num 1)]
+      Γ "#remainderConstant" [] 1 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational positiveHalf, ⟨.const positiveHalf, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_mod_const (n := 0)
+    (entry := remainderConstantEntry (.mulDivMod .div (Decode.num 5) (Decode.num 2)) (Decode.num 1))
+    (remainder := positiveHalf) rfl rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- A zero divisor remains refused by the actual registered remainder procedure. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    Registered.infer T [remainderConstantEntry (Decode.num 5) (Decode.num 0)]
+      Γ "#remainderConstant" [] 3 (fun _ => true) = none := rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
