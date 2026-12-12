@@ -5,8 +5,9 @@ import importlib.util, json, os, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("lb_check", os.path.join(HERE, "check.py"))
 check = importlib.util.module_from_spec(spec); spec.loader.exec_module(check)
-CFG = check.load_allow(os.path.join(HERE, "allow.json"))
-CFG = dict(CFG, cap=50)  # small cap so the fixtures stay small
+FULL = dict(check.load_allow(os.path.join(HERE, "allow.json")), cap=50)  # small cap so the fixtures stay small
+# The frozen-area and cap fixtures predate the import-closure budget; they run without it.
+CFG = {k: v for k, v in FULL.items() if k != "closure"}
 
 REGISTER = 'ROOTS=[\n    ("Solidity.lean",".","Solidity",[],[]),\n]\n'
 
@@ -247,6 +248,166 @@ class Fixture(unittest.TestCase):
         self.commit("unrelated control\n\nLean-Budget: ls3u-power-capture-relational-controls")
         ok, rep = self.run_check(); self.assertFalse(ok, rep)
         self.assertIn("FAIL frozen area Controls", rep)
+
+
+GOALS = """import Solidity.Tools.Goal
+namespace Solidity.Goals
+open Solidity.Goal
+/-- doc -/
+@[goal Solidity.Bench.corpus "bc-step"]
+def benchGoal : Prop := Unstated
+@[goal Solidity.Finish.project_finished "fl" ← benchGoal
+    otherGoal]
+def projectFinished : Prop := benchGoal
+end Solidity.Goals
+"""
+
+
+class ClosureFixture(unittest.TestCase):
+    """The import-closure budget (allow.json `closure`) on a fixture repository."""
+    write, commit, tearDown = Fixture.write, Fixture.commit, Fixture.tearDown
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.d = self.tmp.name
+        g("init", "-q", "-b", "master", cwd=self.d)
+        self.write("scripts/coord-tools/register.sh", REGISTER)
+        self.write("Solidity/Finish/Verifier.lean", "import Solidity.Calc.Core\n-- proof\n")
+        self.write("Solidity/Calc/Core.lean", "/- doc /- nested -/ -/\nimport Init\ntheorem x : True := trivial\n")
+        self.write("SolkeyTestSuite.lean", "import Solidity.TestSuite.R\n")
+        self.write("Solidity/TestSuite/R.lean", 10)
+        self.write("Solidity/Goals/Bench.lean", GOALS)
+        self.write("Solidity/Correctness/Lowering/A.lean", 40)
+        self.write("Solidity/Examples/E.lean", 40)
+        self.write("Solidity/Lowering/L.lean", 40)
+        self.base = self.commit("base")
+        self.old = os.getcwd(); os.chdir(self.d)
+
+    def run_check(self, cfg=None):
+        ok, rep = check.evaluate(self.base, "HEAD", cfg or FULL)
+        return ok, "\n".join(rep)
+
+    def grow(self, path, extra, msg="grow"):
+        with open(os.path.join(self.d, path), "a") as f: f.write("".join(f"-- {i}\n" for i in range(extra)))
+        self.commit(msg)
+
+    def test_closure_module_free(self):
+        self.grow("Solidity/Calc/Core.lean", 20)
+        ok, rep = self.run_check(); self.assertTrue(ok, rep); self.assertIn("free net +20 over 1", rep)
+
+    def test_testsuite_closure_free(self):
+        self.grow("Solidity/TestSuite/R.lean", 20)
+        ok, rep = self.run_check(); self.assertTrue(ok, rep)
+
+    def test_correctness_growth_needs_goal(self):
+        self.grow("Solidity/Correctness/Lowering/A.lean", 5)
+        ok, rep = self.run_check(); self.assertFalse(ok)
+        self.assertIn("FAIL budgeted area Solidity/Correctness grew by 5 line(s) over its merge-base size 40", rep)
+        self.assertIn("Lean-Goal: <goal>", rep)
+
+    def test_examples_growth_needs_goal(self):
+        self.grow("Solidity/Examples/E.lean", 1)
+        ok, rep = self.run_check(); self.assertFalse(ok); self.assertIn("budgeted area Solidity/Examples", rep)
+
+    def test_named_goal_allows_growth(self):
+        for name in ("benchGoal", "Solidity.Goals.benchGoal"):
+            with self.subTest(name=name):
+                self.grow("Solidity/Correctness/Lowering/A.lean", 5, f"work\n\nLean-Goal: {name}")
+                ok, rep = self.run_check(); self.assertTrue(ok, rep)
+                self.assertIn("advances Solidity.Goals.benchGoal", rep)
+
+    def test_goal_trailer_on_merge_commit_counts(self):
+        g("checkout", "-q", "-b", "lane", cwd=self.d)
+        self.grow("Solidity/Examples/E.lean", 5, "lane work")
+        g("checkout", "-q", "master", cwd=self.d)
+        g("merge", "-q", "--no-ff", "lane", "-m", "Merge lane\n\nLean-Goal: benchGoal", cwd=self.d)
+        ok, rep = self.run_check(); self.assertTrue(ok, rep)
+
+    def test_parked_goal_refused(self):
+        self.grow("Solidity/Correctness/Lowering/A.lean", 5, "work\n\nLean-Goal: projectFinished")
+        ok, rep = self.run_check(); self.assertFalse(ok); self.assertIn("is parked", rep)
+        self.assertIn("FAIL budgeted area Solidity/Correctness", rep)
+
+    def test_unknown_goal_refused(self):
+        self.commit("x\n\nLean-Goal: noSuchGoal")
+        ok, rep = self.run_check(); self.assertFalse(ok); self.assertIn("names no @[goal]", rep)
+
+    def test_goal_does_not_lift_frozen_or_cap(self):
+        self.grow("Solidity/Lowering/L.lean", 1, "x\n\nLean-Goal: benchGoal")
+        ok, rep = self.run_check(); self.assertFalse(ok); self.assertIn("FAIL frozen area Lowering", rep)
+        self.grow("Solidity/Examples/E.lean", 60, "y\n\nLean-Goal: benchGoal")
+        ok, rep = self.run_check(); self.assertIn("exceed the per-merge cap", rep)
+
+    def test_areas_do_not_offset(self):
+        self.write("Solidity/Examples/E.lean", 20); self.grow("Solidity/Correctness/Lowering/A.lean", 5)
+        ok, rep = self.run_check(); self.assertFalse(ok)
+        self.assertIn("ok budgeted area Solidity/Examples: net -20", rep)
+        self.assertIn("FAIL budgeted area Solidity/Correctness grew by 5", rep)
+
+    def test_shrink_passes(self):
+        self.write("Solidity/Correctness/Lowering/A.lean", 10); self.commit("shrink")
+        ok, rep = self.run_check(); self.assertTrue(ok, rep)
+
+    def test_new_closure_module_free(self):
+        self.write("Solidity/Calc/New.lean", 30)
+        self.write("Solidity/Finish/Verifier.lean", "import Solidity.Calc.Core\nimport Solidity.Calc.New\n-- proof\n")
+        self.commit("new verifier module")
+        ok, rep = self.run_check(); self.assertTrue(ok, rep)
+
+    def test_existing_module_pulled_in_stays_budgeted(self):
+        self.write("Solidity/Finish/Verifier.lean", "import Solidity.Calc.Core\nimport Solidity.Examples.E\n-- proof\n")
+        self.grow("Solidity/Examples/E.lean", 5, "pull in")
+        ok, rep = self.run_check(); self.assertFalse(ok)
+        self.assertIn("joins the closure in this change", rep); self.assertIn("budgeted area Solidity/Examples", rep)
+
+    def test_missing_root_fails(self):
+        g("rm", "-q", "SolkeyTestSuite.lean", cwd=self.d); self.commit("drop root")
+        ok, rep = self.run_check(); self.assertFalse(ok); self.assertIn("free root(s) missing at head: SolkeyTestSuite", rep)
+
+    def test_closure_absent_is_legacy(self):
+        self.grow("Solidity/Correctness/Lowering/A.lean", 5)
+        ok, rep = self.run_check(CFG); self.assertTrue(ok, rep)
+
+    def test_cli_fails_on_area_growth(self):
+        self.grow("Solidity/Examples/E.lean", 3)
+        allow = os.path.join(self.d, "allow.json")
+        with open(allow, "w") as f: json.dump(FULL, f)
+        r = subprocess.run([sys.executable, "-B", os.path.join(HERE, "check.py"), "--base", self.base, "--allow", allow],
+                           capture_output=True, text=True, cwd=self.d)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr); self.assertIn("budgeted area Solidity/Examples", r.stdout)
+
+
+class Header(unittest.TestCase):
+    def test_header_imports(self):
+        h = check.header_imports
+        self.assertEqual(h("module\n-- c\n/- a /- b -/ c -/\npublic import A.B\nimport all C\nmeta import D\n"
+                           "import E\nnamespace X\nimport F\n"), ["A.B", "C", "D", "E"])
+        self.assertEqual(h("prelude\nimport Init.Core\ndef x := 1"), ["Init.Core"])
+        self.assertEqual(h("/-! doc import Fake -/\ntheorem t : True := trivial\n"), [])
+
+    def test_goals_parse(self):
+        with tempfile.TemporaryDirectory() as d:
+            g("init", "-q", cwd=d)
+            os.makedirs(os.path.join(d, "Solidity/Goals"))
+            with open(os.path.join(d, "Solidity/Goals/B.lean"), "w") as f: f.write(GOALS)
+            g("add", "-A", cwd=d); g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x", cwd=d)
+            old = os.getcwd(); os.chdir(d)
+            try: goals = check.goals_at("HEAD")
+            finally: os.chdir(old)
+        self.assertEqual(goals["benchGoal"], "Solidity.Goals.benchGoal")
+        self.assertEqual(goals["projectFinished"], "Solidity.Goals.projectFinished")
+
+    def test_allow_json_closure(self):
+        self.assertEqual(FULL["closure"]["free_roots"], ["Solidity.Finish.Verifier", "SolkeyTestSuite"])
+        self.assertEqual(FULL["closure"]["parked_goals"], ["projectFinished"])
+
+    def test_invalid_closure(self):
+        with tempfile.TemporaryDirectory() as d:
+            allow = os.path.join(d, "allow.json")
+            for bad in ({"free_roots": [], "parked_goals": []}, {"free_roots": ["A"]}, {"free_roots": "A", "parked_goals": []},
+                        {"free_roots": ["A"], "parked_goals": [1]}):
+                with self.subTest(bad=bad):
+                    with open(allow, "w") as f: json.dump(dict(FULL, closure=bad), f)
+                    with self.assertRaisesRegex(ValueError, "closure"): check.load_allow(allow)
 
 
 class Globs(unittest.TestCase):

@@ -9,6 +9,16 @@ Counts come from tree contents (per-file line totals at base vs head), not diff 
 a rename into a frozen area grows it, a move out shrinks it. Generated library roots
 (read from scripts/coord-tools/register.sh and fragments.py) are not counted.
 
+Import-closure budget (allow.json `closure`, plan step bd1-budget-by-closure): a module in
+the import closure of a `free_roots` module (the policy finish goal's proof module and the
+SolkeyTestSuite root) is free; every other counted Lean file is budgeted per top-level area
+(`Solidity/<Dir>`, e.g. Solidity/Correctness, Solidity/Examples; else its first directory), and
+an area's net lines may grow only when a commit in base..head carries a `Lean-Goal: <goal>`
+trailer naming an @[goal] declaration of Solidity/Goals/** at head that is not in `parked_goals`.
+A file is free only when it is in the closure at head and, if it existed at base, at base too: a
+module pulled into the closure by the change itself is still budgeted for that change. This adds
+to (never replaces) the frozen areas and the cap.
+
 Optional strict_aggregate_steps additionally enforces the cap including registered
 paths, both excluding and including generated roots, when a selected trailer occurs.
 
@@ -30,6 +40,7 @@ import argparse, json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ALLOW = os.path.join(HERE, "allow.json")
 TRAILER = "Lean-Budget"
+GOAL_TRAILER = "Lean-Goal"
 
 
 def git(*args, check=True):
@@ -108,11 +119,18 @@ def load_allow(path=ALLOW):
     if (not isinstance(strict, list) or any(not isinstance(s, str) for s in strict)
             or any(s not in cfg["steps"] for s in strict)):
         raise ValueError("allow.json: strict_aggregate_steps must list registered step ids")
+    cl = cfg.get("closure")
+    if cl is not None:
+        for k in ("free_roots", "parked_goals"):
+            v = cl.get(k)
+            if not isinstance(v, list) or any(not isinstance(x, str) or not x for x in v):
+                raise ValueError(f"allow.json: closure.{k} must be a list of names")
+        if not cl["free_roots"]: raise ValueError("allow.json: closure.free_roots must name a module")
     return cfg
 
 
-def trailers(base, head):
-    out = git("log", "--format=%(trailers:key=" + TRAILER + ",valueonly,separator=%x00)%x01", f"{base}..{head}")
+def trailers(base, head, key=TRAILER):
+    out = git("log", "--format=%(trailers:key=" + key + ",valueonly,separator=%x00)%x01", f"{base}..{head}")
     ids = set()
     for rec in out.split("\x01"):
         for v in rec.split("\0"):
@@ -163,6 +181,167 @@ def evaluate(base, head, cfg, roots=None):
             ok = ok and passed
             rep.append(f"{'ok' if passed else 'FAIL'} strict aggregate {label} Lean lines "
                        f"{net:+d} (cap {cap}; registered paths included)")
+    c_ok, c_rep = evaluate_closure(base, head, cfg, d, roots)
+    return ok and c_ok, rep + c_rep
+
+
+# ---------------------------------------------------------------- import closure
+
+def lean_tree(rev):
+    """{path: blob sha} of every *.lean file at `rev`."""
+    out = git("ls-tree", "-r", "-z", rev).split("\0")
+    tree = {}
+    for rec in out:
+        if not rec: continue
+        meta, path = rec.split("\t", 1)
+        if path.endswith(".lean"): tree[path] = meta.split()[2]
+    return tree
+
+
+def blobs(shas):
+    """{sha: bytes} for the given blobs, in one `git cat-file --batch` stream."""
+    todo = sorted(set(shas))
+    if not todo: return {}
+    p = subprocess.run(["git", "cat-file", "--batch"], input="\n".join(todo).encode() + b"\n",
+                       capture_output=True, check=True)
+    data, pos, out = p.stdout, 0, {}
+    for s in todo:
+        nl = data.index(b"\n", pos); hdr = data[pos:nl].split()
+        if len(hdr) < 3: raise RuntimeError(f"blob {s} missing (shallow clone? fetch full history)")
+        size = int(hdr[2]); out[s] = data[nl + 1: nl + 1 + size]; pos = nl + 2 + size
+    return out
+
+
+HEADER_WORDS = {"module", "prelude", "public", "private", "meta", "all"}
+
+
+def header_imports(text):
+    """The modules named by the `import` lines of a Lean file's header (before its first command)."""
+    mods, i, n, expect = [], 0, len(text), False
+    while i < n:
+        if text.startswith("/-", i):  # block comment, nested
+            depth, i = 1, i + 2
+            while i < n and depth:
+                if text.startswith("/-", i): depth += 1; i += 2
+                elif text.startswith("-/", i): depth -= 1; i += 2
+                else: i += 1
+            continue
+        if text.startswith("--", i):
+            j = text.find("\n", i); i = n if j < 0 else j + 1; continue
+        if text[i].isspace(): i += 1; continue
+        m = re.compile(r"[^\s]+").match(text, i); tok = m.group(0); i = m.end()
+        if tok == "import": expect = True; continue
+        if expect and tok in HEADER_WORDS: continue
+        if expect: mods.append(tok); expect = False; continue
+        if tok in HEADER_WORDS: continue
+        break
+    return mods
+
+
+SRC_DIRS = ("", "vendor/LeanTeX/")
+
+
+class Closure:
+    """Import graph of the *.lean files of one revision."""
+    def __init__(self, rev):
+        self.tree = lean_tree(rev)
+        data = blobs(self.tree.values())
+        self.imports = {p: header_imports(data[s].decode("utf-8", "replace")) for p, s in self.tree.items()}
+
+    def path(self, mod):
+        rel = mod.replace(".", "/") + ".lean"
+        for d in SRC_DIRS:
+            if d + rel in self.tree: return d + rel
+        return None
+
+    def of(self, roots):
+        """(files in the import closure of `roots`, roots missing at this revision)."""
+        seen, todo, missing = set(), [], []
+        for r in roots:
+            p = self.path(r)
+            if p: todo.append(p)
+            else: missing.append(r)
+        while todo:
+            p = todo.pop()
+            if p in seen: continue
+            seen.add(p)
+            todo.extend(q for q in map(self.path, self.imports.get(p, [])) if q and q not in seen)
+        return seen, missing
+
+
+_GOAL = re.compile(r"@\[goal\s+[^\]]*\]\s*(?:(?:private|protected|noncomputable)\s+)*(?:def|abbrev|theorem)\s+([^\s:(]+)", re.S)
+
+
+def goals_at(rev, tree=None):
+    """{name: full name} of every @[goal] declaration under Solidity/Goals/ at `rev`, keyed by
+    both its short and its full name."""
+    tree = lean_tree(rev) if tree is None else tree
+    files = {p: s for p, s in tree.items() if p.startswith("Solidity/Goals/")}
+    data, out = blobs(files.values()), {}
+    for p, s in files.items():
+        text = data[s].decode("utf-8", "replace")
+        for m in _GOAL.finditer(text):
+            ns = re.findall(r"^namespace\s+(\S+)", text[:m.start()], re.M)
+            ends = re.findall(r"^end\s+(\S+)", text[:m.start()], re.M)
+            open_ns = [x for x in ns if x not in ends]
+            short = m.group(1); full = ".".join(open_ns + [short]) if open_ns else short
+            out[short] = full; out[full] = full
+    return out
+
+
+def area_lines(tree, files):
+    n = LINES.count([tree[p] for p in files])
+    acc = {}
+    for p in files: acc[area_of(p)] = acc.get(area_of(p), 0) + n[tree[p]]
+    return acc
+
+
+def evaluate_closure(base, head, cfg, d, roots):
+    """The per-area import-closure budget over the deltas `d`. Returns (ok, report lines)."""
+    cl = cfg.get("closure")
+    if not cl: return True, []
+    rep, ok = [], True
+    cb, ch = Closure(base), Closure(head)
+    free_h, miss_h = ch.of(cl["free_roots"]); free_b, _ = cb.of(cl["free_roots"])
+    if miss_h:
+        ok = False; rep.append(f"FAIL closure free root(s) missing at head: {', '.join(miss_h)} (scripts/lean-budget/allow.json closure.free_roots)")
+    free = {p for p in free_h if p in free_b or p not in cb.tree}
+    joined = sorted(p for p in free_h if p in cb.tree and p not in free_b and d.get(p))
+    budgeted = {p: v for p, v in d.items() if p not in free}
+    freed = {p: v for p, v in d.items() if p in free}
+    rep.append(f"closure: {len(free_h)} free module(s) at head (roots {', '.join(cl['free_roots'])}); "
+               f"free net {sum(freed.values()):+d} over {len(freed)} changed file(s)")
+    for p in joined: rep.append(f"  note: {p} joins the closure in this change; budgeted until it is merged")
+    named = sorted(trailers(base, head, GOAL_TRAILER))
+    goals = goals_at(head, ch.tree) if named else {}
+    parked = set(cl.get("parked_goals", []))
+    valid = []
+    for gname in named:
+        full = goals.get(gname) or goals.get("Solidity.Goals." + gname)
+        if not full:
+            ok = False; rep.append(f"FAIL {GOAL_TRAILER}: {gname} names no @[goal] declaration under Solidity/Goals/ at head")
+        elif full in parked or full.rsplit(".", 1)[-1] in parked:
+            ok = False; rep.append(f"FAIL {GOAL_TRAILER}: {gname} ({full}) is parked (allow.json closure.parked_goals); it advances no growth")
+        else: valid.append(full)
+    if valid: rep.append(f"goals advanced: {', '.join(valid)}")
+    per = {}
+    for p, v in budgeted.items(): per.setdefault(area_of(p), {})[p] = v
+    grown = {a: fs for a, fs in per.items() if sum(fs.values()) > 0}
+    base_free = {p for p in cb.tree if p in free_b}
+    baseline = area_lines(cb.tree, [p for p in cb.tree if p not in base_free and p not in roots]) if grown else {}
+    for a in sorted(per):
+        net = sum(per[a].values())
+        if net <= 0: rep.append(f"ok budgeted area {a}: net {net:+d}"); continue
+        if valid:
+            rep.append(f"ok budgeted area {a}: net {net:+d} over base {baseline.get(a, 0)} (advances {', '.join(valid)})")
+            continue
+        ok = False
+        rep.append(f"FAIL budgeted area {a} grew by {net} line(s) over its merge-base size {baseline.get(a, 0)}; "
+                   f"outside the import closure of {', '.join(cl['free_roots'])} an area grows only for a named goal.")
+        for p, v in sorted(per[a].items(), key=lambda x: -x[1])[:10]:
+            if v: rep.append(f"  {v:+d} {p}")
+        rep.append(f"  to allow: a commit trailer `{GOAL_TRAILER}: <goal>` naming the @[goal] (Solidity/Goals/**) the change "
+                   f"advances, not parked ({', '.join(sorted(parked)) or 'none'} parked)")
     return ok, rep
 
 

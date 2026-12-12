@@ -2,6 +2,10 @@ name: Lean budget
 # Lean size budget ratchet (scripts/lean-budget/check.py, plan step lb-lean-budget):
 # frozen areas are shrink-only and each merge has a net-lines cap, unless a commit in
 # base..head carries a `Lean-Budget: <step-id>` trailer listed in scripts/lean-budget/allow.json.
+# Import-closure budget (plan step bd1-budget-by-closure): outside the import closure of
+# allow.json closure.free_roots, each top-level area (Solidity/Correctness, Solidity/Examples, ...)
+# grows only with a `Lean-Goal: <goal>` trailer naming an @[goal] that is not parked.
+# Benchmark scoreboard (scripts/benchmark-scoreboard/scoreboard.py): unknown verdicts may only fall.
 on: [push, pull_request]
 permissions:
   contents: read
@@ -13,7 +17,9 @@ jobs:
         with:
           fetch-depth: 0
       - name: Self-test
-        run: python3 -B scripts/lean-budget/test_check.py
+        run: |
+          python3 -B scripts/lean-budget/test_check.py
+          python3 -B scripts/benchmark-scoreboard/test_scoreboard.py
       - name: Budget check
         env:
           EVENT: ${{ github.event_name }}
@@ -38,3 +44,6 @@ jobs:
             base=$(git merge-base HEAD origin/master)
           fi
           python3 -B scripts/lean-budget/check.py --base "$base" $mode
+          # Benchmark scoreboard ratchet: unknown verdicts of the corpus census may only fall.
+          python3 -B scripts/benchmark-scoreboard/scoreboard.py check --base "$base"
+          python3 -B scripts/benchmark-scoreboard/scoreboard.py
