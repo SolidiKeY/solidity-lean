@@ -65,6 +65,8 @@ import Solidity.Examples.Benchmark.Inheritance.ModifierOverride
 import Solidity.Examples.Benchmark.Inheritance.ModifierStacking
 import Solidity.Examples.Benchmark.Inheritance.SuperInConstructor
 import Solidity.Examples.Benchmark.Inheritance.UsingFor
+import Solidity.Examples.Benchmark.LeafExport.WalletOk
+import Solidity.Examples.Benchmark.LeafExport.WalletRefundNoSub
 import Solidity.Examples.Benchmark.Mapping
 import Solidity.Examples.Benchmark.MathLib.Average
 import Solidity.Examples.Benchmark.MathLib.CeilDiv
@@ -325,7 +327,8 @@ def census1 : List Entry := [
   Base_g ✓, f ✓, g ✓] }, md% Inheritance.ModifierOrder { D: [constructor ✓, f ✓] }, md% Inheritance.ModifierOverride {
   C: [constructor ✓, A_f3 ✓, getData ✓] }, md% Inheritance.ModifierStacking { C: [f ✓] },
   md% Inheritance.SuperInConstructor { D: [constructor ✓, A_f ✓, B_f ✓, C_f ✓, f ✓] }, md% Inheritance.UsingFor {
-  C: [D_double ✓, f ✓] }, md% Mapping { Mapping: [set ✓, remove ✓, get ✓], NestedMapping: [set ✓ spec_nested_set,
+  C: [D_double ✓, f ✓] }, md% LeafExport.WalletOk { }, md% LeafExport.WalletRefundNoSub { },
+  md% Mapping { Mapping: [set ✓, remove ✓, get ✓], NestedMapping: [set ✓ spec_nested_set,
   remove ✓ spec_nested_remove] },
   md% MathLib.Average "OpenZeppelin v4.9.6 `Math.average` (`(a & b) + (a ^ b) / 2`): exact floor-average target, overflow-free form. Unknown: bitwise carry identity over `uintBitwise` missing." {
   Average: [average ⁇ averageTarget] },
