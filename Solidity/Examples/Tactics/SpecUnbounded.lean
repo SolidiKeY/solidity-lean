@@ -15,10 +15,12 @@ keeps Lean's checked reading.  The controls are SolKey's `OZMath.sol`
 | `ceilDiv` | refuted (`ceilDiv_checked_refuted`) | proved (`ceilDiv_int_valid`) |
 | `average` | refuted (`average_checked_refuted`) | proved (`average_int_valid`) |
 | `tryAdd` | proved (`tryAdd_checked_valid`) | proved (`tryAdd_int_valid`) |
-| `sdiv` (`-7 / 2 == -4`) | refuted (`sdiv_checked_refuted`) | proved (`sdiv_int_valid`) |
+| `sdiv` (`-7 / 2 == -4`) | refuted (`sdiv_checked_refuted`) | clause `1` marked: proved (`sdiv_int_valid`) |
 
 The bodies run as before, checked: only the marked clauses change reading.
-`zeroDiv` pins KeY's zero divisor: `div(a, 0)` is one unspecified integer.
+`sdiv`'s marked clause is of literals: an `int256` leaf does not widen, so no
+signed variable is read under the marker.  `zeroDiv` pins KeY's zero divisor
+(`div(a, 0)` is one unspecified integer), `gdiv` a divisor that is no numeral.
 The three leaf lemmas (`add_eq_and_xor`, `average_fact` and the quotient
 bounds inside `ceilDiv_int_valid`) are what `sol_spec_close` lacks; their
 place is `Calculus/Close.lean`, outside this step's scope.
@@ -142,6 +144,9 @@ def Controls : Contract := contract!{
   function sdiv(int256 a, int256 b) public pure returns (int256 r) { return a / b; }
   ensures a / 0 == a / 0 && a % 0 == a;
   function zeroDiv(uint256 a) public pure returns (uint256 r) { return a; }
+  ensures 7 / -2 == -3 && 7 % -2 == 1;
+  ensures a / b * b <= a && (b != 0 -> a < a / b * b + b);
+  function gdiv(uint256 a, uint256 b) public pure returns (uint256 r) { return a; }
   ensures a / 0 == 0;
   function zeroDivFixed(uint256 a) public pure returns (uint256 r) { return a; }
 }
@@ -163,6 +168,18 @@ theorem sdiv_int_valid : ⊢ spec_int!{ sdiv | 1 } := by
   sol_leaf
   sol_spec_close
 
+/-! Marking every clause of `sdiv` is refused, not read another way (`r` is an
+`int256`), and so is a position `sdiv` has no clause at. -/
+
+/-- info: "`result` is a int: only a `uint` widens to a KeY `int` (`Op1.toInt`)" -/
+#guard_msgs in #eval match Calculus.SpecUnbounded.specObligationZ Controls "sdiv" with
+  | .error e => e
+  | .ok _ => "read"
+/-- info: "sdiv has no `ensures` at position 2" -/
+#guard_msgs in #eval match Calculus.SpecUnbounded.specObligationZ Controls "sdiv" (some [2]) with
+  | .error e => e
+  | .ok _ => "read"
+
 /-- Unmarked, the second clause is false: checked `-7 / 2` is `-3`, `-7 % 2` is `-1`. -/
 theorem sdiv_checked_refuted : ¬ Fml.Valid spec!{ sdiv } :=
   not_valid_of_evalArith (poolDom [])
@@ -174,6 +191,17 @@ function zeroDiv(uint256 a) … returns (uint256 r) { return a; }`: KeY's
 `div(a, 0)` is one unspecified integer (`div` is a function, `div_axiom` says
 nothing of it), and `mod(a, 0)` is `a - div(a, 0) * 0`, `a` (`mod_axiom`). -/
 theorem zeroDiv_int_valid : ⊢ spec_int!{ zeroDiv } := by
+  sol_prove (steps := 128)
+  sol_leaf
+  sol_spec_close
+
+/-- `ensures 7 / -2 == -3 && 7 % -2 == 1;
+ensures a / b * b <= a && (b != 0 -> a < a / b * b + b);
+function gdiv(uint256 a, uint256 b) … returns (uint256 r) { return a; }`: a
+negative divisor (Euclidean: the checked `7 / -2` also is `-3`, `7 % -2` is `1`)
+and a variable one, `div_axiom`'s fact under `b != 0`; at `b == 0` the first
+conjunct holds of every `div(a, 0)`. -/
+theorem gdiv_int_valid : ⊢ spec_int!{ gdiv } := by
   sol_prove (steps := 128)
   sol_leaf
   sol_spec_close
@@ -198,6 +226,8 @@ theorem zeroDivFixed_int_refuted : ¬ Fml.Valid spec_int!{ zeroDivFixed } :=
 #guard_msgs in #print axioms sdiv_checked_refuted
 /-- info: 'Solidity.Examples.Tactics.SpecUnbounded.zeroDiv_int_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms zeroDiv_int_valid
+/-- info: 'Solidity.Examples.Tactics.SpecUnbounded.gdiv_int_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms gdiv_int_valid
 /-- info: 'Solidity.Examples.Tactics.SpecUnbounded.zeroDivFixed_int_refuted' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/

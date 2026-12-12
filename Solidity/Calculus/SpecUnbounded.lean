@@ -40,7 +40,7 @@ invariants and the `assignable` frame keep the checked reading.
 **Limits** (each refused with an error, never read another way): an `int256`
 or `bool` leaf in arithmetic (`Op1.toInt` widens a `uint` only); `/` or `%`
 under `\forall`/`\exists` (its `quotient` would depend on the bound
-variable); other operators.  An index or address inside a leaf
+variable); other operators; `==` of a condition and a value.  An index or address inside a leaf
 (`balances[a + 1]`) is a value of its key type and stays checked, as do
 `\in` memberships.  The quotients are bound around the whole clause, which is
 KeY's reading only where the clause is owed, so the marker is offered for
@@ -127,6 +127,7 @@ def termZ (ctx : SpecCtx C) : SpecExpr → ZM C (NTerm C)
       let q ← site ta tb (numeral? b)
       pure (zop .sub rfl ta (zop .mul rfl q tb))
     | op => throw s!"operator {op.sym} has no reading over KeY `int`"
+  | .unop op _ => throw s!"operator {op.sym} has no reading over KeY `int`"
   | e => do
     match ← (e.term C ctx : Except String _) with
     | (.kint, t) => pure t
@@ -198,6 +199,8 @@ def specObligationZ [FreshNames] (C : Contract) (f : String) (pick : Option (Lis
     Except String (Fml C []) := do
   let pieces ← specPiecesWithContextV1 C f
   let (a, b, U, P, _) := pieces.legacy
+  if let some i := (pick.getD []).find? (pieces.ensures.length ≤ ·) then
+    throw s!"{f} has no `ensures` at position {i}"
   let enss ← (pieces.declaration.spec.ensures.zip pieces.ensures).zipIdx.mapM fun ((e, φ), i) =>
     if pick.all (·.contains i) then readZ pieces.postContext e else pure φ
   let posts := pieces.invariants ++ enss ++ pieces.frame
