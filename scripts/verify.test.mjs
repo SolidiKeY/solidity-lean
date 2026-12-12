@@ -162,3 +162,146 @@ test('native architecture identity accepts Python ARM64 aliases and rejects othe
   for(const [recorded,runtime] of [['aarch64','x64'],['x86_64','arm64'],['arm','arm64'],[undefined,'arm64']])
     assert.equal(nativeArchitectureMatches(recorded,runtime),false);
 });
+
+// Source-level failure reports (verify-report.mjs). The fixture rows below are mirrored by
+// Solidity/Goals/FailureReportsReadable.lean; the sync test regenerates that table.
+const MAX_WORD='115792089237316195423570985008687907853269984665640564039457584007913129639935';
+const SOURCE=`// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.34;
+contract Reports {
+  uint value;
+  uint total;
+
+  /// @custom:key ensures value == x + 1
+  function set(uint x) public {
+    value = x;
+  }
+
+  function square(uint a, uint b) public pure returns (uint r) {
+    r = a * b;
+    assert(r >= a);
+  }
+
+  function countUp(uint n) public pure returns (uint i) {
+    i = 0;
+    while (i < n) {
+      i = i + 1;
+    }
+    assert(i == n);
+  }
+
+  function ping(address target) public {
+    (bool ok, ) = target.call("");
+    require(ok);
+    total = total + 1;
+  }
+
+  function slow(uint k) public {
+    total = total + k;
+  }
+
+  function hashed(bytes memory data) public pure returns (bytes32) {
+    return keccak256(data);
+  }
+
+  function fact(uint n) public pure returns (uint) {
+    if (n == 0) return 1;
+    return n * fact(n - 1);
+  }
+}
+`;
+/** The declaration's 0-based range, as `sourceLocations` reports it. */
+function rangeOf(name) {
+  const lines=SOURCE.split('\n');
+  const start=lines.findIndex(l=>l.includes(`function ${name}(`));
+  let depth=0,end=start;
+  for(let k=start;k<lines.length;k++) {
+    for(const c of lines[k]) {if(c==='{') depth++; if(c==='}') depth--;}
+    if(depth===0 && lines[k].includes('}')) {end=k;break;}
+  }
+  return {start:{line:start,character:2},end:{line:end,character:3}};
+}
+const range=(name,common)=>({contract:'Reports',function:name,source:'Reports.sol',range:rangeOf(name),...common});
+const bounds=p=>`(0 <= ${p}) = true ∧ (${p} <= ${MAX_WORD}) = true`;
+const ROWS=[
+  range('set',{status:'refuted',reason:'a concrete call violates the postcondition',
+    counterexample:{certified:false,arguments:[{paramIndex:0,modelName:'bound0',value:'0'}]},
+    openBranches:[{id:'open/1',sequent:`∀ uint pos(0); ${bounds('pos(0)')} ∧ msg.value = 0 → ∀ uint pos(1); true = true → find(save(storage, value, pos(0)), value) = pos(0) + 1`}]}),
+  range('square',{status:'pending',reason:'open proof goals',
+    openBranches:[{id:'open/1',sequent:`∀ uint pos(0); ∀ uint pos(1); ${bounds('pos(0)')} ∧ ${bounds('pos(1)')} ∧ msg.value = 0 → (pos(0) * pos(1) <= ${MAX_WORD}) = true → (pos(0) * pos(1) >= pos(0)) = true`}]}),
+  range('countUp',{status:'pending',reason:'open proof goals',
+    openBranches:[{id:'open/1',sequent:'n i✝ : uint\nh✝ : 0 <= n\n⊢ dl{ [ while (i < n) { i = i + 1; } assert(i == n); ] true }'}]}),
+  range('ping',{status:'pending',reason:'open proof goals',assumptions:{callback:'noCallback'},
+    openBranches:[{id:'open/1',sequent:`∀ address pos(0); msg.value = 0 → ∀ bool pos(1); pos(1) = true → (find(storage, total) < ${MAX_WORD}) = true`},
+      {id:'open/2',sequent:'∀ address pos(0); msg.value = 0 → true = true'}]}),
+  range('slow',{status:'error',reason:'Lean subprocess timed out after 30s',tool:{timedOut:true}}),
+  range('hashed',{status:'unsupported',reason:'unsupported expression: keccak256 over memory bytes'}),
+  range('fact',{status:'pending',reason:"a recursive call its callee's contract does not prove",
+    openBranches:[{id:'root',sequent:'⊢ spec!{ fact }'}]}),
+  range('set',{status:'proved',reason:''}),
+];
+import {failureReport,formatReport,declaredNames,parseSequent,STUCK_CLASSES,LIMITS,MARKER} from './verify-report.mjs';
+import {withReports} from './verify.mjs';
+const stateName=name=>/^old\((.*)\)$/.test(name) ? `.old "${name.slice(4,-1)}"` : `.src "${name}"`;
+const leanRow=row=>{
+  const r=failureReport(row,SOURCE),first=row.range.start.line+1,last=row.range.end.line+1;
+  const report=r ? `some ⟨${r.line}, [${r.state.map(e=>stateName(e.name)).join(', ')}], "${r.class}"⟩` : 'none';
+  return `  ⟨"${row.function}", "${row.status}", ${first}, ${last}, ${report}⟩`;
+};
+test('the Lean goal table is the reports verify-report gives the committed fixture rows',()=>{
+  const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+  const lean=readFileSync(join(root,'Solidity/Goals/FailureReportsReadable.lean'),'utf8');
+  const table=/-- BEGIN generated[^\n]*\n([\s\S]*?)-- END generated/.exec(lean)?.[1];
+  assert.equal(table,`def fixtureRows : List Row := [\n${ROWS.map(leanRow).join(',\n')}\n]\n`);
+  const declared=/def declared : List String :=\s*\[([^\]]*)\]/.exec(lean)[1].split(',').map(s=>JSON.parse(s.trim()));
+  assert.deepEqual(declared,[...declaredNames(SOURCE)]);
+  const classes=/def classes : List String :=\s*\[([^\]]*)\]/.exec(lean)[1].split(',').map(s=>JSON.parse(s.trim()));
+  assert.deepEqual(classes,STUCK_CLASSES);
+});
+test('every non-proved fixture row has a source-level report',()=>{
+  const names=declaredNames(SOURCE);
+  for(const row of ROWS) {
+    const report=failureReport(row,SOURCE);
+    if(row.status==='proved') {assert.equal(report,undefined);continue;}
+    assert.ok(STUCK_CLASSES.includes(report.class),row.function);
+    assert.ok(report.line>=report.function.startLine && report.line<=report.function.endLine,row.function);
+    for(const {name} of report.state) assert.ok(names.has(name.replace(/^old\((.*)\)$/,'$1')),name);
+    assert.ok(JSON.stringify(report).length<=LIMITS.report);
+  }
+  const [set,square,countUp,ping,slow,hashed,fact]=ROWS.map(row=>failureReport(row,SOURCE));
+  assert.deepEqual([set.class,square.class,countUp.class,ping.class,slow.class,hashed.class,fact.class],
+    ['likely-false','nonlinear','needs-invariant','callback','search-budget','unsupported-feature','needs-invariant']);
+  assert.equal(set.residual,'dl{ x == x + 1 }');assert.deepEqual(set.state,[{name:'x',type:'uint'},{name:'value',value:'x'}]);
+  assert.equal(square.residual,'dl{ a * b >= a }');assert.deepEqual(square.pathCondition,['msg.value == 0','a * b <= type(uint256).max']);
+  assert.equal(countUp.lineKind,'statement');assert.match(countUp.residual,/i = i \+ 1/);
+  assert.deepEqual(ping.state.map(e=>e.name),['target','old(total)']);assert.deepEqual(ping.unnamed,['pos(1)']);
+  assert.equal(ping.openBranches,2);assert.equal(fact.lineKind,'call');
+  assert.equal(slow.residual,null);assert.equal(hashed.lineKind,'declaration');
+});
+test('internal names never become state names',()=>{
+  const sequent='a✝ b : uint\nh✝ : b = a✝\n⊢ dl{ b == a✝ + 1 }';
+  assert.deepEqual(parseSequent(sequent).binders.map(b=>b.name),['a✝','b']);
+  const report=failureReport({...ROWS[1],openBranches:[{id:'open/1',sequent}]},SOURCE);
+  assert.deepEqual(report.state,[{name:'b',type:'uint'}]);assert.deepEqual(report.unnamed,['a✝']);
+  // Positions are named after parameters only when every leading binder lines up.
+  const shifted=failureReport({...ROWS[1],openBranches:[{id:'open/1',sequent:'∀ uint pos(0); pos(0) = pos(3)'}]},SOURCE);
+  assert.deepEqual(shifted.state,[]);assert.deepEqual(shifted.unnamed,['pos(0)','pos(3)']);
+});
+test('reports stay bounded and mark what they cut',()=>{
+  const premises=Array.from({length:40},(_,k)=>`(pos(0) + ${k} * pos(1) <= ${'9'.repeat(70)}) = true`).join(' → ');
+  const report=failureReport({...ROWS[1],openBranches:[{id:'open/1',sequent:`∀ uint pos(0); ∀ uint pos(1); ${premises} → ${'pos(0) + '.repeat(200)}1 = 0`}]},SOURCE);
+  assert.ok(report.truncated);assert.equal(report.pathCondition.at(-1),MARKER);assert.ok(report.residual.endsWith(MARKER));
+  assert.ok(JSON.stringify(report).length<=LIMITS.report);
+  assert.ok(formatReport(report).includes(`  ${MARKER}`));
+});
+test('verify attaches a report to every non-proved row and prints it instead of sequents',()=>{
+  const rows=withReports(ROWS.map(row=>({...row,diagnosticSource:'Reports.sol'})),()=>SOURCE);
+  assert.deepEqual(rows.map(row=>row.report===undefined),ROWS.map(row=>row.status==='proved'));
+  assert.deepEqual(rows.map(row=>row.status),ROWS.map(row=>row.status));
+  assert.deepEqual(rows[3].openBranches,ROWS[3].openBranches);
+  const missing=withReports([ROWS[0]],()=>{throw new Error('gone');});
+  assert.equal(missing[0].report.class,'likely-false');assert.equal(missing[0].report.line,null);
+  const text=formatReport(rows[0].report).join('\n');
+  assert.match(text,/stuck: likely-false at line 10 \(exit\)/);assert.match(text,/state: x : uint, value = x/);
+  assert.doesNotMatch(text,/pos\(/);
+});

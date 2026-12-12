@@ -1,0 +1,322 @@
+/** Source-level failure reports for `verify` rows that are not proved.
+ *
+ * A report is presentation only: it never changes a row's status, and it is
+ * built from what the row already carries (status, reason, counterexample,
+ * openBranches, range) plus the source text. The Lean side does not emit
+ * statement positions or the binder-to-name table yet, so the stop line is
+ * located in the function's source text and a symbolic position `pos(k)` is
+ * named only when it is one of the leading parameter binders; any other
+ * internal name is listed in `unnamed`, never presented as a source name. */
+
+export const STUCK_CLASSES=['needs-invariant','nonlinear','search-budget','callback','unsupported-feature','likely-false'];
+export const LIMITS={field:240,items:8,state:12,report:2048};
+export const MARKER='…[truncated]';
+
+export function truncate(text,limit=LIMITS.field) {
+  text=String(text);
+  return text.length<=limit ? text : text.slice(0,Math.max(0,limit-MARKER.length))+MARKER;
+}
+
+const KEYWORDS=new Set(['memory','storage','calldata','payable','indexed']);
+const TYPE='(?:uint\\d*|int\\d*|bool|address(?:\\s+payable)?|bytes\\d*|string|[A-Z]\\w*(?:\\.\\w+)?)(?:\\s*\\[[^\\]]*\\])*';
+const DECLARATION=new RegExp(`\\b${TYPE}\\s+(?:(?:memory|storage|calldata|public|private|internal|constant|immutable)\\s+)*([A-Za-z_]\\w*)\\s*(?:=[^=]|;|,|\\))`,'g');
+const MAPPING=/\bmapping\s*\([^;]*\)\s*(?:(?:public|private|internal)\s+)?([A-Za-z_]\w*)\s*;/g;
+
+function parameters(list) {
+  return list.split(',').map(p=>p.trim()).filter(Boolean).map(p=>{
+    const words=p.split(/\s+/).filter(w=>!KEYWORDS.has(w));
+    return words.length>1 ? {type:words[0],name:words.at(-1)} : {type:words[0],name:null};
+  });
+}
+function group(text,open) {
+  let depth=0;
+  for(let i=open;i<text.length;i++) {
+    if(text[i]==='(') depth++;
+    else if(text[i]===')' && --depth===0) return text.slice(open+1,i);
+  }
+  return '';
+}
+
+/** Every identifier the source declares (state variables, parameters, returns, locals). */
+export function declaredNames(source) {
+  const text=source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g,' ');
+  const names=new Set();
+  for(const match of text.matchAll(DECLARATION)) names.add(match[1]);
+  for(const match of text.matchAll(MAPPING)) names.add(match[1]);
+  for(const match of text.matchAll(/\bfunction\s+\w*\s*\(/g))
+    for(const p of parameters(group(text,match.index+match[0].length-1))) if(p.name) names.add(p.name);
+  for(const match of text.matchAll(/\breturns\s*\(/g))
+    for(const p of parameters(group(text,match.index+match[0].length-1))) if(p.name) names.add(p.name);
+  for(const word of ['true','false','return','memory','storage','calldata','public','private','internal']) names.delete(word);
+  return names;
+}
+
+/** The function's 1-based line span, header and body lines, from the row's range. */
+export function sourceFunction(source,row) {
+  const range=row.range;
+  if(!range || !Number.isSafeInteger(range.start?.line) || !Number.isSafeInteger(range.end?.line)) return null;
+  const all=source.split(/\r\n|\r|\n/);
+  const start=range.start.line+1,end=Math.min(range.end.line+1,all.length);
+  const lines=all.slice(start-1,end);
+  const text=lines.join('\n');
+  const header=/\bfunction\s+(\w*)\s*\(/.exec(text);
+  const params=header ? parameters(group(text,header.index+header[0].length-1)) : [];
+  return {name:header?.[1]??row.function??null,start,end,lines,params};
+}
+
+/** Split `text` on `separator` outside brackets. */
+function splitTop(text,separator) {
+  const parts=[];let depth=0,last=0;
+  for(let i=0;i<text.length;i++) {
+    const c=text[i];
+    if('([{'.includes(c)) depth++;
+    else if(')]}'.includes(c)) depth--;
+    else if(depth===0 && text.startsWith(separator,i)) {parts.push(text.slice(last,i));last=i+separator.length;i+=separator.length-1;}
+  }
+  parts.push(text.slice(last));
+  return parts.map(p=>p.trim()).filter(p=>p.length);
+}
+function unwrap(text) {
+  while(text.startsWith('(') && text.endsWith(')') && group(text,0).length===text.length-2) text=text.slice(1,-1).trim();
+  return text;
+}
+
+/** A printed branch as binders, premises and the residual conclusion.
+ * Two printers produce branches: the compiled walk's first-order leaves
+ * (`∀ uint pos(0); A → B`) and `sol_prove`'s goals (`h : A` lines, `⊢ goal`). */
+export function parseSequent(text) {
+  const binders=[],premises=[];
+  if(text.includes('⊢')) {
+    const [context,...goal]=text.split('⊢');
+    for(const line of context.split('\n').map(l=>l.trim()).filter(Boolean)) {
+      const colon=line.indexOf(' : ');
+      if(colon<0) {premises.push(line);continue;}
+      const names=line.slice(0,colon).split(/\s+/),type=line.slice(colon+3).trim();
+      if(/^(u?int\d*|bool|address|bytes\d*|string|Val|State|.*Ty)$/.test(type)) for(const name of names) binders.push({type,name});
+      else premises.push(type);
+    }
+    return {binders,premises,goal:goal.join('⊢').trim()};
+  }
+  const segments=splitTop(text,' → ');
+  const strip=segment=>{
+    let match;
+    while((match=/^∀\s+(\S+)\s+([^;]+);\s*/.exec(segment))) {binders.push({type:match[1],name:match[2].trim()});segment=segment.slice(match[0].length);}
+    return segment;
+  };
+  const goal=strip(segments.pop()??'');
+  for(const segment of segments) for(const part of splitTop(strip(segment),' ∧ ')) premises.push(part);
+  return {binders,premises,goal};
+}
+
+/** Parse a printed term into calls, groups and raw text, to rewrite storage reads. */
+function parseTerm(text) {
+  let i=0;
+  // Items up to a top-level comma or closing parenthesis (or the end of `text`).
+  const items=()=>{
+    const out=[];let raw='';
+    const flush=()=>{if(raw) out.push(raw);raw='';};
+    while(i<text.length) {
+      const c=text[i];
+      if(c===')' || c===',') {i++;flush();return {items:out,end:c};}
+      if(c!=='(') {raw+=c;i++;continue;}
+      const name=/([A-Za-z_][\w.]*)$/.exec(raw)?.[1];
+      if(name) raw=raw.slice(0,-name.length);
+      flush();i++;
+      const args=[];
+      for(;;) {const part=items();args.push(part.items);if(part.end!==',') break;}
+      out.push(name?{call:name,args}:{group:args.flat()});
+    }
+    flush();return {items:out,end:null};
+  };
+  const out=[];
+  // A stray top-level `)` or `,` is kept as text.
+  for(;;) {const part=items();out.push(...part.items);if(part.end===null) break;out.push(part.end);}
+  return out;
+}
+const ident=items=>items.length===1 && typeof items[0]==='string' && /^\s*[A-Za-z_]\w*\s*$/.test(items[0]) ? items[0].trim() : null;
+
+/** Print a parsed term, naming positions and reading storage back to source names. */
+function render(items,context) {
+  const out=[];
+  for(const item of items) {
+    if(typeof item==='string') out.push(item);
+    else if(item.group) out.push('('+render(item.group,context)+')');
+    else out.push(renderCall(item,context));
+  }
+  return out.join('');
+}
+function renderCall(item,context) {
+  const [a,b,c]=item.args;
+  if(item.call==='pos' && item.args.length===1) {
+    const key=`pos(${render(a,context).trim()})`;
+    if(context.names.has(key)) return context.names.get(key);
+    context.unnamed.add(key);return key;
+  }
+  if(item.call==='find' && item.args.length===2 && ident(b)) {
+    const value=read(a,ident(b),context);
+    if(value!==undefined) return value;
+  }
+  if(item.call==='save' && item.args.length===3 && ident(b)) {
+    const value=render(c,context).trim();
+    context.writes.set(ident(b),value);
+    return `${render(a,context).trim()}[${ident(b)} := ${value}]`;
+  }
+  return `${item.call}(${item.args.map(arg=>render(arg,context).trim()).join(', ')})`;
+}
+/** `find(storage, x)` is the entry value `old(x)`; a read over `save` resolves syntactically. */
+function read(store,name,context) {
+  if(ident(store)==='storage') {context.olds.add(name);return `old(${name})`;}
+  if(store.length===1 && store[0].call==='save' && store[0].args.length===3 && ident(store[0].args[1])) {
+    const [inner,key,value]=store[0].args;
+    context.writes.set(ident(key),render(value,context).trim());
+    return ident(key)===name ? render(value,context).trim() : read(inner,name,context);
+  }
+  return undefined;
+}
+
+const MAX_WORD=/^\d{30,}$/;
+/** The word bounds the walk prints in full, by their source spelling. */
+const WORD_MAX=new Map([[(2n**256n-1n).toString(),'type(uint256).max'],[(2n**255n-1n).toString(),'type(int256).max'],
+  [(2n**160n-1n).toString(),'type(uint160).max']]);
+/** Drop the trivial premises (`true = true`, `t = t`, type-range bounds). */
+function informative(premise) {
+  const p=unwrap(premise);
+  const eq=splitTop(p,' = ');
+  if(eq.length===2 && unwrap(eq[0])===unwrap(eq[1])) return false;
+  if(eq.length===2 && unwrap(eq[1])==='true') {
+    const inner=unwrap(eq[0]);
+    const bound=splitTop(inner,' <= ');
+    // Only a type bound on an atom (a position, a storage root, a name) is boilerplate.
+    const atom=t=>/^(pos\(\d+\)|find\(storage, \w+\)|\w+)$/.test(t);
+    if(bound.length===2 && ((bound[0]==='0' && atom(bound[1])) || (MAX_WORD.test(bound[1]) && atom(bound[0])))) return false;
+  }
+  return p!=='true';
+}
+function simplify(premise) {
+  const eq=splitTop(unwrap(premise),' = ');
+  return eq.length===2 && unwrap(eq[1])==='true' ? unwrap(eq[0]) : unwrap(premise);
+}
+
+const NONLINEAR=/([A-Za-z_)\]][\w)\]]*)\s*(\*\*|\*|\/|%)\s*([A-Za-z_(])/;
+function nonlinearText(text) {return NONLINEAR.test(text.replace(/\b\d+\b/g,'0'));}
+const LOOP=/\b(while|for|do)\b\s*[({]?/;
+const CALLBACK=/\.(call|delegatecall|staticcall|send|transfer)\s*[({]|\btry\s+\w|\b[a-z]\w*\s*\(\s*[A-Za-z_]\w*\s*\)\s*\.\w+\s*\(/;
+
+/** The stuck class, from the strongest evidence first. */
+export function stuckClass(row,fn,parsed) {
+  const reason=String(row.reason??'');
+  const body=(fn?.lines??[]).slice(1).join('\n').replace(/\/\/[^\n]*/g,'');
+  const branchText=parsed ? [...parsed.premises,parsed.goal].join('\n') : '';
+  if(row.counterexample || row.status==='refuted') return 'likely-false';
+  if(['unsupported','excluded','skipped','internal','notRun'].includes(row.status) || /unsupported|not supported/i.test(reason))
+    return 'unsupported-feature';
+  if(row.tool?.timedOut || /timed? ?out|heartbeat|deadline|budget/i.test(reason)) return 'search-budget';
+  if(/callback/i.test(reason) || row.assumptions?.callback==='withCallback' || CALLBACK.test(body)) return 'callback';
+  const recursive=fn?.name && new RegExp(`\\b${fn.name}\\s*\\(`).test(body);
+  if(/recursi|loop|invariant/i.test(reason) || LOOP.test(body) || recursive || /\bwhile\b/.test(branchText)) return 'needs-invariant';
+  if(nonlinearText(branchText) || nonlinearText(body)) return 'nonlinear';
+  return 'search-budget';
+}
+
+/** The 1-based line where the branch stopped, always inside the function. */
+export function stopLine(cls,fn,parsed) {
+  const at=(predicate,kind)=>{
+    for(let k=1;k<fn.lines.length;k++) if(predicate(fn.lines[k].replace(/\/\/.*$/,''))) return {line:fn.start+k,lineKind:kind};
+    return null;
+  };
+  const last=(predicate,kind)=>{
+    for(let k=fn.lines.length-1;k>=1;k--) if(predicate(fn.lines[k].replace(/\/\/.*$/,''))) return {line:fn.start+k,lineKind:kind};
+    return null;
+  };
+  const program=/\[\s*([^\]]+?)\s*\]/.exec(parsed?.goal??'')?.[1];
+  if(program) {
+    const first=program.split(/[;{]/)[0].replace(/\s+/g,'');
+    const found=first && at(l=>l.replace(/\s+/g,'').includes(first),'statement');
+    if(found) return found;
+  }
+  const declaration={line:fn.start,lineKind:'declaration'};
+  if(cls==='needs-invariant')
+    return at(l=>LOOP.test(l),'loop') ?? (fn.name && at(l=>new RegExp(`\\b${fn.name}\\s*\\(`).test(l),'call')) ?? declaration;
+  if(cls==='callback') return at(l=>CALLBACK.test(l),'call') ?? declaration;
+  if(cls==='unsupported-feature') return declaration;
+  if(cls==='nonlinear') return at(nonlinearText,'statement') ?? declaration;
+  return last(l=>/\b(assert|require)\s*\(/.test(l),'assert') ?? {line:fn.end,lineKind:'exit'};
+}
+
+/** Name the leading binders after the parameters, only when the counts agree. */
+function positionNames(parsed,fn) {
+  const names=new Map();
+  const leading=parsed.binders.filter(b=>/^pos\(\d+\)$/.test(b.name));
+  const params=(fn?.params??[]).filter(p=>p.name);
+  if(params.length && leading.length>=params.length && params.length===(fn?.params??[]).length)
+    params.forEach((p,i)=>{if(leading[i].name===`pos(${i})`) names.set(`pos(${i})`,p.name);});
+  return names;
+}
+
+/** One compact report for a non-proved row, or undefined for a proved one. */
+export function failureReport(row,source) {
+  if(row.status==='proved') return undefined;
+  const fn=typeof source==='string' ? sourceFunction(source,row) : null;
+  const declared=typeof source==='string' ? declaredNames(source) : new Set();
+  const branches=Array.isArray(row.openBranches) ? row.openBranches : [];
+  const branch=branches.find(b=>typeof b?.sequent==='string');
+  const parsed=branch ? parseSequent(branch.sequent) : null;
+  const cls=stuckClass(row,fn,parsed);
+  const report={class:cls,line:null,lineKind:null,
+    function:fn?{name:fn.name,startLine:fn.start,endLine:fn.end}:null,
+    pathCondition:[],state:[],residual:null,unnamed:[],openBranches:branches.length,truncated:false};
+  if(fn) Object.assign(report,stopLine(cls,fn,parsed));
+  if(!parsed) return bound(report);
+  const context={names:positionNames(parsed,fn),unnamed:new Set(),writes:new Map(),olds:new Set()};
+  // The walk's first-order printer writes equality as `=`; dl{} writes `==`.
+  // A `sol_prove` goal is already in dl{} notation and is left as printed.
+  const firstOrder=!branch.sequent.includes('⊢');
+  const show=text=>{
+    const shown=render(parseTerm(text),context).replace(/\s+/g,' ').trim().replace(/\b\d+\b/g,n=>WORD_MAX.get(n)??n);
+    for(const fresh of shown.match(/[^\s(),;\[\]{}]*✝[^\s(),;\[\]{}]*/g)??[]) context.unnamed.add(fresh);
+    return firstOrder ? shown.replace(/(?<![<>!:=])\s=\s(?!=)/g,' == ') : shown;
+  };
+  report.pathCondition=parsed.premises.filter(informative).map(p=>show(simplify(p)));
+  const goal=show(firstOrder ? simplify(parsed.goal) : parsed.goal);
+  report.residual=/^(dl|spec)!?\{/.test(goal) ? goal : `dl{ ${goal} }`;
+  const state=[];
+  for(const b of parsed.binders) {
+    const name=context.names.get(b.name) ?? b.name;
+    // A binder the branch never mentions is noise; a mentioned one is in `unnamed` already.
+    if(declared.has(name)) state.push({name,type:b.type});
+  }
+  for(const [name,value] of context.writes) if(declared.has(name)) state.push({name,value});
+  for(const name of context.olds) if(declared.has(name)) state.push({name:`old(${name})`});
+  report.state=state.filter((entry,i)=>state.findIndex(e=>e.name===entry.name)===i);
+  report.unnamed=[...context.unnamed].filter(n=>!declared.has(n));
+  return bound(report);
+}
+
+/** Keep every report within `LIMITS`, marking what was cut. */
+function bound(report) {
+  const cut=(list,limit)=>{
+    if(list.length<=limit) return list;
+    report.truncated=true;return [...list.slice(0,limit),MARKER];
+  };
+  const field=text=>{const t=truncate(text);if(t!==text) report.truncated=true;return t;};
+  report.pathCondition=cut(report.pathCondition.map(field),LIMITS.items);
+  report.state=report.state.slice(0,LIMITS.state).map(e=>e.value===undefined?e:{...e,value:field(e.value)});
+  report.unnamed=cut(report.unnamed,LIMITS.items);
+  if(report.residual) report.residual=field(report.residual);
+  while(JSON.stringify(report).length>LIMITS.report && report.pathCondition.length>1) {
+    report.truncated=true;report.pathCondition=[...report.pathCondition.slice(0,-2),MARKER];
+  }
+  return report;
+}
+
+/** Text-mode lines, indented under the row. */
+export function formatReport(report) {
+  const lines=[`  stuck: ${report.class}${report.line===null?'':` at line ${report.line} (${report.lineKind})`}`];
+  if(report.pathCondition.length) lines.push(`  path: ${report.pathCondition.join(' ∧ ')}`);
+  if(report.state.length) lines.push(`  state: ${report.state.map(e=>e.value!==undefined?`${e.name} = ${e.value}`:e.type?`${e.name} : ${e.type}`:e.name).join(', ')}`);
+  if(report.residual) lines.push(`  residual: ${report.residual}`);
+  if(report.unnamed.length) lines.push(`  unnamed: ${report.unnamed.join(', ')}`);
+  if(report.openBranches>1) lines.push(`  (${report.openBranches} open branches; --json lists them)`);
+  if(report.truncated) lines.push(`  ${MARKER}`);
+  return lines;
+}

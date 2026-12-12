@@ -7,6 +7,19 @@ import {parseArgs, annotate, reportExitCode} from './solidity-lean.mjs';
 import {sourceReport} from './verify-source.mjs';
 import {fastReport} from './verify-native.mjs';
 import {differential} from './verify-differential.mjs';
+import {readFileSync} from 'node:fs';
+import {failureReport,formatReport} from './verify-report.mjs';
+/** Attach a source-level `report` to every non-proved row; statuses stay as they are. */
+export function withReports(results,readSource=path=>readFileSync(path,'utf8')) {
+  const sources=new Map();
+  const source=path=>{
+    if(typeof path!=='string') return null;
+    if(!sources.has(path)) {try{sources.set(path,readSource(path));}catch{sources.set(path,null);}}
+    return sources.get(path);
+  };
+  return results.map(row=>row.status==='proved' ? row
+    : {...row,report:failureReport(row,source(row.diagnosticSource??row.source))});
+}
 export function parseVerify(args) {
   if(!args.length) return {help:true};
   let mode='certified',compare=false; const rest=[]; let seen=false;
@@ -43,13 +56,14 @@ export function main(args) {
       }
       return {...row,verification:'certified'};
     });
+    report.results=withReports(report.results);
     const result={schemaVersion:1,mode:parsed.mode,...report,elapsedMs:performance.now()-started};
     if(parsed.options.json) console.log(JSON.stringify(result,null,2));
     else {
       for(const row of result.results) {
         const line=row.range?.start.line;
         console.log(`${row.diagnosticSource??row.source}${line===undefined?'':':'+(line+1)}: ${row.contract}.${row.function}: ${row.status} (${row.verification})${row.reason?': '+row.reason:''}`);
-        for(const branch of row.openBranches??[]) console.log(`  branch ${branch.id}: ${branch.sequent}`);
+        if(row.report) for(const line of formatReport(row.report)) console.log(line);
         if(row.counterexample) console.log(JSON.stringify(row.counterexample,null,2));
       }
       for(const error of result.errors) console.error(`${error.source??'verify'}: ${error.reason}`);
