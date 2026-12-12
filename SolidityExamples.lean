@@ -862,6 +862,7 @@ import Solidity.Examples.RedTeam.Source.ConstructorBalance
 import Solidity.Examples.RedTeam.Source.ConstructorSelfPayment
 import Solidity.Examples.RedTeam.Source.GetterIndexRevert
 import Solidity.Examples.RedTeam.Source.IndexedEventOrder
+import Solidity.Examples.RedTeam.Source.InlineArrayMobile
 import Solidity.Examples.RedTeam.Source.Run
 import Solidity.Examples.RedTeam.Source.StructSignature
 import Solidity.Examples.RedTeam.Statement
