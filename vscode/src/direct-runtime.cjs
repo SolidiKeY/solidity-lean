@@ -10,7 +10,7 @@ const {terminateTree}=require('./backend.cjs');
 const loaded=new Map(),nativeChildren=new Set(),runtimeOwners=new WeakMap();let checks=0,stopping=false,disposal,retirementFailure;
 // The positioned trace producer (Solidity/Tools/PositionedTrace.lean): a build names it in
 // manifest.exports. A build without the name has no producer and is never sent a trace request.
-const traceExport='solidity_positioned_trace',traceReady=new WeakMap();let traces=Promise.resolve(),traceEpoch=0;
+const traceExport='solidity_positioned_trace';let traces=Promise.resolve(),traceEpoch=0;
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 function candidates(root){return process.env.SOLIDITY_LEAN_DIRECT_DIR?[path.resolve(process.env.SOLIDITY_LEAN_DIRECT_DIR)]:[path.join(root,'.lake/direct-native'),path.join(root,'.lake/direct-runtime'),path.join(__dirname,'../runtime/native'),path.join(__dirname,'../runtime/direct')];}
 function stamp(file){try{const s=fs.statSync(file,{bigint:true});return [s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].map(String).join(':');}catch{return 'missing';}}
@@ -105,12 +105,14 @@ async function checkDirect(root,contract,options){
 // export. A runtime that fails during the call is retired and the failure is thrown.
 // The selected runtime if it carries the producer, else null. The check's own sources are
 // manifest.sourceFiles (load() pins them); the producer's further sources are
-// manifest.traceSourceFiles, pinned here, so a producer-only edit never retires the check.
+// manifest.traceSourceFiles, compared with the files on every call (they are not part of
+// directFingerprint), so a producer-only edit withdraws the trace at once, even from a runtime
+// that is already loaded, and never retires the check.
 async function traceRuntime(root){
  const runtime=await load(root);if(stopping||retirementFailure)throw retirementFailure||Error('Compiled verifier is retiring');if(!runtime)return null;if(!runtimeCurrent(runtime)){await runtime.close?.();throw retirementError();}
  const m=runtime.manifest;if(!Array.isArray(m.exports)||!m.exports.includes(traceExport))return null;
- if(!traceReady.has(runtime)){let ready=false;try{ready=Array.isArray(m.traceSourceFiles)&&m.traceSourceFiles.every(e=>typeof e.sourceSha256==='string'&&sha(fs.readFileSync(path.join(root,e.module.replaceAll('.','/')+'.lean')))===e.sourceSha256);}catch{}traceReady.set(runtime,ready);}
- return traceReady.get(runtime)?runtime:null;
+ try{if(!Array.isArray(m.traceSourceFiles)||!m.traceSourceFiles.every(e=>typeof e.sourceSha256==='string'&&sha(fs.readFileSync(path.join(root,e.module.replaceAll('.','/')+'.lean')))===e.sourceSha256))return null;}catch{return null;}
+ return runtime;
 }
 async function traceOnce(root,input,{signal,timeoutMs=30000}={}){
  if(signal?.aborted)return null;

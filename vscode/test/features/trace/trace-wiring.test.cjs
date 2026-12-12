@@ -161,7 +161,14 @@ test('a producer-only source edit withdraws the trace and leaves the check runni
   const contract = {nodes: [{id: 1, name: 'f', nodeType: 'FunctionDefinition', parameters: {parameters: []}}]};
   try {
     assert.equal((await traceDirect(root, input)).items.length, 2);
-    fs.appendFileSync(path.join(root, 'Solidity/Tools/PositionedTrace.lean'), '\n-- changed');
+    const producer = path.join(root, 'Solidity/Tools/PositionedTrace.lean'), built = fs.readFileSync(producer);
+    // The runtime that just answered stays loaded: the edit alone withdraws its trace.
+    fs.appendFileSync(producer, '\n-- changed');
+    assert.equal(await traceAvailable(root), false);
+    assert.equal(await traceDirect(root, input), null);
+    fs.writeFileSync(producer, built);
+    assert.equal((await traceDirect(root, input)).items.length, 2);
+    fs.appendFileSync(producer, '\n-- changed');
     await releaseDirect();
     assert.equal(await traceAvailable(root), false);
     assert.equal(await traceDirect(root, input), null);
