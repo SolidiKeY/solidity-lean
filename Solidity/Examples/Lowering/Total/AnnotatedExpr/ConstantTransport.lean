@@ -991,6 +991,19 @@ example (Γ : Source.Ctx) (modes : Nat → Mode) :
   · change (annotateSlots (.cons (.bool true) (tupleTail Γ)) true modes).at (1 :: [0, 0]) = _
     rw [annotateSlots_tail]
     exact annotateSlots_head (.bool false) .nil true (fun i => modes (i + 1))
+/-- The selected registered tuple uses the recursive component-mode constructor directly. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (modes : Nat → Mode) (ambient checked : Bool) :
+    let built := Expr.tuple checked (annotateSlots (twoSlots Γ) ambient modes)
+    (Registered.infer T [tupleEntry] Γ "#tuple" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨_, built⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_tuple_components (n := 2) (entry := tupleEntry)
+    (head := Typed.bool true) (tail := tupleTail Γ) rfl rfl rfl rfl
+    (fun _ => true) modes ambient checked
+/-- Independent component modes survive evaluation through the converted helper list. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) (modes : Nat → Mode) (ambient checked : Bool) :
+    (Expr.tuple checked (annotateSlots (twoSlots Γ) ambient modes)).eval G F 5 =
+      pure (.tuple (.cons (.val (.bool true)) (.cons (.val (.bool false)) .nil))) := rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
