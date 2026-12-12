@@ -207,7 +207,7 @@ private theorem fold_short (s : State) (xs : List Nat)
     (bound : s.count + xs.length < 64) :
     xs.foldl push s = ⟨s.h, xs.reverse ++ s.pendingRev, s.count + xs.length⟩ := by
   induction xs generalizing s with
-  | nil => cases s; simp
+  | nil => cases s; rfl
   | cons b xs ih =>
     have hn : s.count ≠ 63 := by
       simp only [List.length_cons] at bound
@@ -216,16 +216,16 @@ private theorem fold_short (s : State) (xs : List Nat)
       simpa only [push, if_neg hn, List.length_cons, Nat.add_assoc, Nat.add_comm,
         Nat.add_left_comm] using bound
     rw [List.foldl_cons, ih (push s b) ht]
-    simp [push, hn, List.reverse_cons, List.append_assoc,
-      Nat.add_comm, Nat.add_left_comm]
+    simp only [push, if_neg hn, List.reverse_cons, List.append_assoc,
+      List.singleton_append, List.length_cons, Nat.add_assoc, Nat.add_comm 1 xs.length]
 private theorem fold_block (xs h : List Nat) (len : xs.length = 64) :
     xs.foldl push (start h) = start (shaBlock h xs) := by
-  have hd : (xs.drop 63).length = 1 := by simp [List.length_drop, len]
+  have hd : (xs.drop 63).length = 1 := by simp only [List.length_drop, len]
   obtain ⟨b, hb⟩ := List.length_eq_one_iff.mp hd
   have hp : (xs.take 63).length = 63 := List.length_take_of_le (by omega)
   have he : xs.take 63 ++ [b] = xs := by
-    simpa [hb] using List.take_append_drop 63 xs
-  have hr : (b :: (xs.take 63).reverse).reverse = xs := by simpa using he
+    simpa only [hb] using List.take_append_drop 63 xs
+  have hr : (b :: (xs.take 63).reverse).reverse = xs := by simpa only [List.reverse_cons, List.reverse_reverse] using he
   calc
     xs.foldl push (start h) =
         [b].foldl push ((xs.take 63).foldl push (start h)) := by

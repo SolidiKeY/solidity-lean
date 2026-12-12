@@ -483,13 +483,26 @@ run_cmd withoutModifyingEnv do
   let state ← helper `Solidity.GoalPins.CountStreamV2.State
   let fed ← helper `Solidity.GoalPins.CountStreamV2.Fed
   let count ← helper `Solidity.GoalPins.CountStreamV2.count
-  elabCommand (← `(def beforeRun {α : Type} (env : Environment) (push : α → Nat → α)
-      (fuel : Nat) (recur : (t : Task) → (s : α) → StateM ($state:ident env) ($fed:ident env fuel t push s))
-      (tasks : List Task) (s : α) : StateM ($state:ident env) (Except Error α) := do
+  -- Reserved parsed identifiers are replaced only by the verified private helpers above.
+  let replacements : Array (Lean.Name × Ident) := #[
+    (`forestCertified, certified), (`forestRaw, raw), (`forestEquation, equation),
+    (`forestState, state), (`forestFed, fed), (`forestCount, count)]
+  let elaborate (source : String) : CommandElabM Unit := do
+    let parsed ← ofExcept <| Parser.runParserCategory (← getEnv) `command source
+    let parsed ← parsed.replaceM fun node => do
+      if node.isIdent then
+        match replacements.find? (fun replacement => replacement.1 == node.getId) with
+        | some (_, replacement) => pure (some replacement.raw)
+        | none => pure none
+      else pure none
+    elabCommand parsed
+  elaborate "def beforeRun {α : Type} (env : Environment) (push : α → Nat → α)
+      (fuel : Nat) (recur : (t : Task) → (s : α) → StateM (forestState env) (forestFed env fuel t push s))
+      (tasks : List Task) (s : α) : StateM (forestState env) (Except Error α) := do
     match tasks with
     | [] => return .ok (push s 0)
     | t :: ts =>
-      let amount ← ($count:ident) env fuel t
+      let amount ← (forestCount) env fuel t
       match amount.val with
       | .error err => return .error err
       | .ok none => return .error .unsupported
@@ -499,32 +512,32 @@ run_cmd withoutModifyingEnv do
         match child.val with
         | .error err => return .error err
         | .ok after => beforeRun env push fuel recur ts after
-    termination_by structural tasks))
-  elabCommand (← `(example {α : Type} (env : Environment) (push : α → Nat → α)
-      (fuel : Nat) (recur : (t : Task) → (s : α) → StateM ($state:ident env) ($fed:ident env fuel t push s))
-      (tasks : List Task) (s : α) (st : $state:ident env) :
-      ((($certified:ident) env push fuel recur tasks s st).1.val,
-        (($certified:ident) env push fuel recur tasks s st).2) = beforeRun env push fuel recur tasks s st := by
-    change ($raw:ident) env push fuel recur tasks s st = beforeRun env push fuel recur tasks s st
-    have hraw := ($equation:ident) env push fuel recur
+    termination_by structural tasks"
+  elaborate "example {α : Type} (env : Environment) (push : α → Nat → α)
+      (fuel : Nat) (recur : (t : Task) → (s : α) → StateM (forestState env) (forestFed env fuel t push s))
+      (tasks : List Task) (s : α) (st : forestState env) :
+      (((forestCertified) env push fuel recur tasks s st).1.val,
+        ((forestCertified) env push fuel recur tasks s st).2) = beforeRun env push fuel recur tasks s st := by
+    change (forestRaw) env push fuel recur tasks s st = beforeRun env push fuel recur tasks s st
+    have hraw := (forestEquation) env push fuel recur
     induction tasks generalizing s st with
     | nil => rfl
     | cons t ts ih =>
       simp only [hraw, beforeRun]
-      cases hc : ($count:ident) env fuel t st with
+      cases hc : (forestCount) env fuel t st with
       | mk amount next =>
-        simp only [hc, bind, StateT.bind, pure, StateT.pure]
+        simp only [hc, bind, StateT.bind, pure]
         cases ha : amount.val with
-        | error err => simp only [ha]; rfl
+        | error err => simp only; rfl
         | ok size =>
           cases size with
-          | none => simp only [ha]; rfl
+          | none => simp only; rfl
           | some n =>
-            simp only [ha]
+            simp only
             cases hf : recur t ((Solidity.Goals.GoalPinSpec.Encoding.number n).foldl push (push s 1)) next with
             | mk child afterState =>
-              simp only [hf, bind, StateT.bind, pure, StateT.pure]
+              simp only [hf, bind, StateT.bind]
               cases he : child.val with
-              | error err => simp only [he]; rfl
-              | ok after => simp only [he]; exact ih _ _))
+              | error err => simp only; rfl
+              | ok after => simp only; exact ih _ _"
 end Solidity.Examples.Goals.Pins.ForestTransitionFixture
