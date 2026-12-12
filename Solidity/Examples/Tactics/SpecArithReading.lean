@@ -10,22 +10,30 @@ clause's `+`, `-`, `*` to KeY's `+`, `-`, `*` (`Key.arithmetic`) and `/`, `%`
 to `div`, `mod` (`visitMul`, `visitAdd`), all functions on KeY's sort `int`
 (`proof/rules/intHeader.key`: "arithmetic operators on mathematical
 integers"; `intDiv.key`'s `div_axiom` is Euclidean division of unbounded
-integers). A parameter is a KeY `int` too: its quantifier range
-(`SpecCompiler.range`) is `>= 0` for a `uint`, with no upper bound. So SolKey
-reads a specification over the integers: `a + b` never overflows.
+integers). A parameter is a KeY `int` too: the fact the obligation gives it
+(`SolidityProblemSynthesizer.parameterFacts`, by `SpecCompiler.range`) is
+`>= 0` for a `uint`, with no upper bound. So SolKey reads a specification
+over the integers: `a + b` never overflows. (Its program arithmetic is
+unbounded too: `solidityProgramRules.key` binds `v = se1 + se2` to
+`se1 + se2`, and the benchmark notes "Checked arithmetic is not modelled".)
 
 Lean's reading (`Calculus/SurfaceSpec.lean`, `docs/function-specs.md`) is
-Solidity's checked arithmetic at the operands' type: an overflowing side
-halts, and a comparison with a halting side is false. The two readings agree
-where no clause's intermediate leaves `[0, 2²⁵⁶)`, and differ elsewhere.
+Solidity's checked arithmetic at the operands' type (but next to a ledger
+entry `net(a)`, a KeY `int`), as `Calculus/SurfaceSpec.lean` already notes:
+an overflowing term halts; a relation (`<`, `<=`, `>`, `>=`) or an `==` with
+one halting side is false, an `==` of two halting sides holds, and `!=` is
+its negation. The two readings agree where no clause's intermediate leaves
+its type's range, and can differ elsewhere.
 
 The witnesses are the open OpenZeppelin functions of SolKey's own
-`real-world/open/OZMath.sol`, as the benchmark states them
+`keyext.solidity.examples/contracts/real-world/OZMath.sol` (pin `8f0bb7a5`),
+as the benchmark states them
 (`Examples/Benchmark/SolkeyOz/OZMath.lean`):
 
 - `ceilDiv` (`ensures a > 0 -> r * b >= a && (r - 1) * b < a`): at
   `a = 2²⁵⁶ - 1`, `b = 2` the body returns `r = 2²⁵⁵`, and `r * b = 2²⁵⁶`
-  overflows a checked `uint256`.
+  overflows a checked `uint256`, so `r * b >= a` is false (`(r - 1) * b =
+  2²⁵⁶ - 2 < a` holds).
 - `average` (`ensures r == (a + b) / 2`): at `a = b = 2²⁵⁶ - 1`, `a + b`
   overflows, while the body, `(a & b) + (a ^ b) / 2`, never does.
 
@@ -38,9 +46,11 @@ where both sides are local, literal and binary-operator terms
 (`arith_denote`); its place is `Tools/Counterexample.lean`, outside this
 step's scope. The control, `tryAdd`
 (`ensures success -> r == a + b`), is proved under Lean's reading
-(`OZMath.spec_tryAdd`) and holds under SolKey's: `success` holds exactly when
-`a + b` fits, so the checked and the unbounded sum agree wherever the clause
-reads it.
+(`OZMath.spec_tryAdd`): the checked body reports `success` only when `a + b`
+fits, so the clause reads the sum only where it does not overflow. Under
+SolKey's reading the body is unbounded too: `c = a + b` is never `< a`, so
+`success` always holds with `r = a + b` exactly, and the clause holds for
+every argument (`tryAdd_unbounded_holds`).
 
 These pins change no definition: they record the deviation
 (`docs/solc-alignment.md`, `docs/lean-key-rule-map.md`), whose repair (a
@@ -335,16 +345,21 @@ theorem tryAdd_checked_valid : ⊢ spec!{ tryAdd } :=
   Benchmark.SolkeyOz.OZMath.spec_tryAdd
 
 /-- The control at the witnesses' boundary values: `evalArith` does not
-refute it (`tryAdd` returns `(false, 0)` there). -/
+refute it (the checked `tryAdd` returns `(false, 0)` there). -/
 theorem tryAdd_boundary_not_refuted :
     evalArith (poolDom [W - 1]) (Fml.peel (args (W - 1) (W - 1)) start (spec!{ tryAdd })).2.1
       (Fml.peel (args (W - 1) (W - 1)) start (spec!{ tryAdd })).2.2 ≠ .ff := by decide +kernel
 
-/-- The control's own values: at `a = b = 2²⁵⁶ - 1` the checked `tryAdd`
-fails, so its `success -> r == a + b` is vacuous there, under either
-reading; at `a = 1`, `b = 2` both sums are `3`. -/
-theorem tryAdd_unbounded_agrees :
-    ((W - 1) + (W - 1) ≥ W) ∧ ((1 : Int) + 2 < W ∧ (1 : Int) + 2 = 3) := by decide +kernel
+/-- `tryAdd` under SolKey's reading, body and clause over `Int`: for
+`b >= 0`, `c = a + b` is never `< a`, so the body returns `(true, a + b)`
+and `success -> r == a + b` holds, `!success -> r == 0` vacuously. -/
+theorem tryAdd_unbounded_holds (a b : Int) (hb : 0 ≤ b) :
+    let c := a + b
+    let success := !decide (c < a)
+    let r := if decide (c < a) then 0 else c
+    (success = true → r = a + b) ∧ (success = false → r = 0) := by
+  have : ¬ (a + b < a) := by omega
+  simp [this]
 
 /--
 info: 'Solidity.Examples.Tactics.SpecArithReading.ceilDiv_checked_refuted' depends on axioms: [propext,
