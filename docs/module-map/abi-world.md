@@ -5,7 +5,7 @@ Canonical descriptions and source links are in the linked fragments.
 
 | Modules | Canonical fragment | Sources |
 |---|---|---|
-| `Backend/AbiWorld/*` | [00-base.md](abi-world.d/00-base.md) | [proof boundaries](../feature-work/abi-world-packets.md) |
+| `Backend/AbiWorld/{CallerWordBytes,CallerWordBytesControls,CheckedAddArtifact,CheckedAddArtifactControls,Error*,LibraryResultPacket,MutatingEntryWords,MutatingEntryWordsControls,MutatingWritePhysical,MutatingWritePhysicalControls,NativeParentWord,NativeParentWordControls,PacketPrefix,PacketPrefixControls,Panic*,ReturnWordTransport,ReturnWordTransportControls}` | [00-base.md](abi-world.d/00-base.md) | [proof boundaries](../feature-work/abi-world-packets.md) |
 | `Correctness/Lowering/Loops/*` | [e1-loops.md](abi-world.d/e1-loops.md) |  |
 | `Correctness/Lowering/Checker/Contract.lean` | [p1-checker.md](abi-world.d/p1-checker.md) |  |
 | `Correctness/Lowering/Checker/IntrinsicProbe.lean` | [p1-checker.md](abi-world.d/p1-checker.md) |  |

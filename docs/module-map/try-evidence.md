@@ -7,7 +7,7 @@ Canonical descriptions and source links are in the linked fragments.
 |---|---|---|
 | `Semantics/ExternalTryWitness.lean` | [00-base.md](try-evidence.d/00-base.md) | [bounded milestone](../feature-work/diamond-try-m1.md) [diamond-try-h8-source-model](../feature-work/diamond-try-h8-source-model.md) [feature document](../feature-work/storage-value-representation.md) |
 | `Counterexamples/DiamondTry.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
-| `Examples/Tactics/*` | [00-base.md](try-evidence.d/00-base.md) |  |
+| `Examples/Tactics/{CreationTrySource,CreationTrySourceIR,Entry*,ExternalTry*,Library*,PaymentSource,TryConditions,TryPanicCarrier}` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Calculus/Sound/ExternalTryWitness.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Semantics/TryConditions.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Semantics/TryCreateConditions.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
@@ -20,7 +20,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/LibraryTryFrame.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Frontend/LibraryTryImport.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Tools/LibraryTryReplay.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
-| `Evm/*` | [00-base.md](try-evidence.d/00-base.md) |  |
+| `Evm/TryPanic*` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Frontend/SolcJson/TryPanicSourceData.lean`, `Frontend/SolcJson/TryPanicSourcePlan.lean`, `Frontend/SolcJson/TryPanicSourceCaller.lean`, `Examples/Tactics/TryPanicSource{Plan,Determinism,Whole}.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Semantics/ContractWorldCertificates.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Semantics/PaymentWorld.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
@@ -29,4 +29,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `Tools/PaymentReplay.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Backend/Creation/*` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Backend/Failure/*` | [00-base.md](try-evidence.d/00-base.md) |  |
+| `Evm/{MemoryCopyBound,MemoryFixedCompile,MemoryFixedCopyExamples,MemoryFixedMixedCopy,MemoryFixedMixedExamples,MemoryFixedShape*,MemoryFixedStorageCopy,MemoryStorageConstructionCompile,MemoryStorageCopyCode,MemoryStorageCopyExamples,MemoryStorageCopyLaws,MemoryStorageCopyLoop,MemoryStorageCopySource,MemoryStorageLifecycleExamples,MemoryStorageObjectCopy,MemoryStorageStructCopy}` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Storage/Representation/*` | [00-base.md](try-evidence.d/00-base.md) |  |

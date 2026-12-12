@@ -6,11 +6,11 @@ Canonical descriptions and source links are in the linked fragments.
 | Modules | Canonical fragment | Sources |
 |---|---|---|
 | `Backend/Selection/*` | [00-base.md](bytecode-selection.d/00-base.md) | [executable bytecode selection](../feature-work/executable-bytecode-selection.md) [g38-failure-paths](../feature-work/g38-failure-paths.md) |
-| `Backend/FailurePaths/*` | [00-base.md](bytecode-selection.d/00-base.md) |  |
+| `Backend/FailurePaths/{BooleanReturn,BooleanReturnControls,Controls,Interface,Parametric,ParametricControls,Premises,ReasonCodec,ReasonCodecControls,Returns,Statements,Transient*,WorldUnwind}` | [00-base.md](bytecode-selection.d/00-base.md) |  |
 | `Bridge/SolidityBridge/AccessBridge/{Interface,MemoryCharged,MemoryControls,MemoryInterface,MemoryLoad,MemoryLoadControls,MemoryLoadInterface}` | [00-base.md](bytecode-selection.d/00-base.md) |  |
 | `Bridge/SolidityBridge/AccessBridge/HostWriteControls.lean` | [00-base.md](bytecode-selection.d/00-base.md) |  |
 | `Backend/CalldataPackets/RawUint/{Controls,Execution}` | [00-base.md](bytecode-selection.d/00-base.md) |  |
-| `Backend/AbiEntry/*` | [00-base.md](bytecode-selection.d/00-base.md) |  |
+| `Backend/AbiEntry/{Bool*,BytesGate,BytesGateInterface,CalldataWord,CalldataWordInterface,Core*,Dispatch*,EntryRoutes,EntryRoutes*,Getter*,Head*,Length*,Offset*,Payable*,RawTail*,Selector*,Short*,Signed*,Single*,Size*,Source*,Special*,Tail*,UInt*,Unsigned*,Value*,WordCarrier*,WordGate,WordGate*}` | [00-base.md](bytecode-selection.d/00-base.md) |  |
 | `Backend/Executable/{CreationFreshness,CreationFreshnessControls,CreationLinkIdentity,CreationLinkIdentityControls,CreationReturnProducer,CreationReturnProducerControls}` | [00-base.md](bytecode-selection.d/00-base.md) |  |
 | `Backend/Executable/CreationReturnPartition.lean` | [00-base.md](bytecode-selection.d/00-base.md) |  |
 | `Backend/Executable/CreationReturnPartitionControls.lean` | [00-base.md](bytecode-selection.d/00-base.md) |  |

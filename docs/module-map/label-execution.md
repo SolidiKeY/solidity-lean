@@ -15,7 +15,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Transient/{WordSource,WordControls}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Backend/Transient/{Mixed,SourceCallback}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | Module (under `Bridge/SolidityBridge/`) | [00-base.md](label-execution.d/00-base.md) |  |
-| `HashBridge/*` | [00-base.md](label-execution.d/00-base.md) |  |
+| `HashBridge/{CallControls,CallQueries,Charged,Charged*,Cut*,Frame,Frame*,HashCuts,Layout,PairControls,Prefix,PrefixControls,Queries,Query*,StaticQueries,StaticQueryControls,Step,ThetaControls,ThetaQueries,TwoHashCuts,XiControls,XiQueries}` | [00-base.md](label-execution.d/00-base.md) |  |
 | `ExternalEvm/OutcomeDriver.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `ExternalEvm/{DriverPush,ChargedDispatch,RequireCut,RequireLocalCut,RequireLocalState,StaticcallDriver}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Yul/Adapters/AllocatedComputedFrame{,Controls}` | [00-base.md](label-execution.d/00-base.md) |  |

@@ -1,1 +1,1 @@
-| `Evm/*` | Physical allocation: heap extension, selected-loop execution and object-count growth through scope exit. |
+| `Evm/{MemoryLoopHorizonObjectCheckedNested,MemoryLoopHorizonObjectCheckedReads,MemoryLoopHorizonObjectHeap*,MemoryLoopHorizonObjectLiveCells,MemoryLoopHorizonObjectLocal*,MemoryLoopHorizonObjectNested*,MemoryLoopHorizonObjectNew*,MemoryLoopHorizonObjectOld*,MemoryLoopHorizonObjectRetainedNew,MemoryLoopHorizonObjectRetainedRefs}` | Physical allocation: heap extension, selected-loop execution and object-count growth through scope exit. |

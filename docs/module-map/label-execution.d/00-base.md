@@ -14,7 +14,7 @@
 ## Direct hash-query receipts (optional Bridge)
 | Module (under `Bridge/SolidityBridge/`) | Purpose |
 |---|---|
-| `HashBridge/*` | Hash bridge: opaque digest queries, KECCAK frames and storage-region interfaces, with controls. See [scope](../feature-work/hash-direct-prefix.md). |
+| `HashBridge/{CallControls,CallQueries,Charged,Charged*,Cut*,Frame,Frame*,HashCuts,Layout,PairControls,Prefix,PrefixControls,Queries,Query*,StaticQueries,StaticQueryControls,Step,ThetaControls,ThetaQueries,TwoHashCuts,XiControls,XiQueries}` | Hash bridge: opaque digest queries, KECCAK frames and storage-region interfaces, with controls. See [scope](../feature-work/hash-direct-prefix.md). |
 | `ExternalEvm/OutcomeDriver.lean` | Reused owned generic observation of pinned X checks/step/terminal dispatch; no replacement evaluator. |
 | `ExternalEvm/{DriverPush,ChargedDispatch,RequireCut,RequireLocalCut,RequireLocalState,StaticcallDriver}.lean` | Reused committed owned driver closure; five exact files, one unused-simp deletion in StaticcallDriver. |
 - `Yul/EvmSigned.lean`, `Yul/Checks/EvmSigned.lean`: shared-word signed readings, bounded integer encoding and universal SDIV/SMOD/SLT/SGT target-step agreement, with kernel boundary/composition/refusal controls.

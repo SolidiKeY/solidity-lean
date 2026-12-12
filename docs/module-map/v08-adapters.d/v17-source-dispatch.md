@@ -1,1 +1,1 @@
-| `Backend/StructuredFlow/{SourceDispatch,SourceDispatchAxioms,SourceDispatchControls,SourceDispatchCorrect,SourceDispatchCoverage,SourceDispatchDomain,SourceDispatchLower,SourceDispatchRecognitionLaws,SourceDispatchRecognize,SourceDispatchSlotLaws,SourceDispatchSlots,SourceDispatchViews}` | Executable Source-template dispatch into `Compiler.compile` with typed refusals, axiom pins and controls. |
+| `Backend/StructuredFlow/Source*` | Executable Source-template dispatch into `Compiler.compile` with typed refusals, axiom pins and controls. |

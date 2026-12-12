@@ -2,11 +2,11 @@
 | Module | Role |
 |---|---|
 | `Backend/Selection/*` | Selection, frame, structured-control and composition certificates for executable bytecode. See [executable bytecode selection](../feature-work/executable-bytecode-selection.md). |
-| `Backend/FailurePaths/*` | Failure-path predicates over indexed source statements and their compiled failure encodings. See [g38-failure-paths](../feature-work/g38-failure-paths.md). |
+| `Backend/FailurePaths/{BooleanReturn,BooleanReturnControls,Controls,Interface,Parametric,ParametricControls,Premises,ReasonCodec,ReasonCodecControls,Returns,Statements,Transient*,WorldUnwind}` | Failure-path predicates over indexed source statements and their compiled failure encodings. See [g38-failure-paths](../feature-work/g38-failure-paths.md). |
 | `Bridge/SolidityBridge/AccessBridge/{Interface,MemoryCharged,MemoryControls,MemoryInterface,MemoryLoad,MemoryLoadControls,MemoryLoadInterface}` | Bounded checkpoint; typed scope and retained premises are in the module. |
 | `Bridge/SolidityBridge/AccessBridge/HostWriteControls.lean` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/CalldataPackets/RawUint/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/AbiEntry/*` | ABI-entry checkpoints: calldata decoding and dispatch; scope and retained obligations are stated in each module. |
+| `Backend/AbiEntry/{Bool*,BytesGate,BytesGateInterface,CalldataWord,CalldataWordInterface,Core*,Dispatch*,EntryRoutes,EntryRoutes*,Getter*,Head*,Length*,Offset*,Payable*,RawTail*,Selector*,Short*,Signed*,Single*,Size*,Source*,Special*,Tail*,UInt*,Unsigned*,Value*,WordCarrier*,WordGate,WordGate*}` | ABI-entry checkpoints: calldata decoding and dispatch; scope and retained obligations are stated in each module. |
 | `Backend/Executable/{CreationFreshness,CreationFreshnessControls,CreationLinkIdentity,CreationLinkIdentityControls,CreationReturnProducer,CreationReturnProducerControls}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/Executable/CreationReturnPartition.lean` | Complete byte observations of actual finite constructor RETURN. |
 | `Backend/Executable/CreationReturnPartitionControls.lean` | Actual constructor return with all three byte classes and adjacent regions. |

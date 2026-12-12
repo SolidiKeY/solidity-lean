@@ -1,1 +1,1 @@
-| `Backend/InternalFlow/*` | Version-2 canonical observations of lifted frozen execution: revert, save, body and restore code. |
+| `Backend/InternalFlow/{RuntimeFrameP1V2CallAgreement,RuntimeFrameP1V2CallAgreementControls,RuntimeFrameP1V2FramedRevert,RuntimeFrameP1V2FramedRevertControls,RuntimeFrameP1V2Lift,RuntimeFrameP1V2ReadAtBridge,RuntimeFrameP1V2ReadAtBridgeControls,RuntimeFrameP1V2Reference*,RuntimeFrameP1V2Value*}` | Version-2 canonical observations of lifted frozen execution: revert, save, body and restore code. |

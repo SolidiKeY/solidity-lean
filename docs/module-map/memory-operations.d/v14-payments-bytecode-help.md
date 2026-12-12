@@ -1,9 +1,9 @@
 | `Evm/MemoryLoopHorizonControls.lean` | Populated aliased-memory interface witness at arbitrary horizons; zero/one-turn exit and pending-versus-divergence controls. |
 | `Evm/MemoryLoopHorizonAllocControls.lean` | Reached allocation and allocation-before-revert horizon witnesses using the existing owner allocator fixture. |
 | `Evm/MemoryLoopFiniteHorizonControls.lean` | Forever-allocating loop with real finite room but impossible all-prefix room; exact cursor/count, false-exit and full-cursor preparation controls. |
-| `Backend/Aggregates/{BoolArrayControls,BoolArrayDelete,BoolArrayEntry,BoolArrayEntryControls,BoolArrayExpression,BoolArrayExpressionControls,BoolArrays,ByteSliceControls,ByteSlices,IntegerArrays,IntegerReadBoundaryWitness}` | Typed calldata slices and nested reads with preserved caller state and exact extents. |
+| `Backend/Aggregates/{Bool*,ByteSliceControls,ByteSlices,IntegerArrays,IntegerReadBoundaryWitness}` | Typed calldata slices and nested reads with preserved caller state and exact extents. |
 | `Source/CalldataLayout.lean`, `Source/CalldataAggregates.lean`, `Backend/Aggregates/NestedCalldataControls.lean` | Actual nested calldata reads, string/static-reference slices, typed read-only locations and exact Source state/region/exception controls; partial lowering. |
 | `Source/CalldataCopy.lean`, `Backend/Aggregates/CalldataCopyControls.lean` | Exact ordered validation/copy/conversion outcomes, old cells and staged copy/read controls; Source-only partial. |
 | `Source/CalldataCopyAccess.lean`, `Backend/Aggregates/CalldataCopyAccessControls.lean` | Actual ordered-decoder extent/position and copy/index transport; pre-copy validation versus post-copy bounds failures preserve different full Source states. |
 | `Source/MemoryLocalDelete.lean`, `Backend/Aggregates/MemoryLocalDeleteControls.lean` | Actual identity conversion, total local deletion budgets, protected old aliases and copy/deletion/typed-expression failure-state controls; Source-only partial. |
-| `Backend/Executable/*` | Executable creation: immutable and link tables, constructor copies, creation freshness and controls. |
+| `Backend/Executable/{ConstructorFrameSelection,ConstructorFrameSelectionAudit,ConstructorInitialization,Creation*}` | Executable creation: immutable and link tables, constructor copies, creation freshness and controls. |
