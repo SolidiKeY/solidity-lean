@@ -991,6 +991,86 @@ example (Γ : Source.Ctx) (modes : Nat → Mode) :
   · change (annotateSlots (.cons (.bool true) (tupleTail Γ)) true modes).at (1 :: [0, 0]) = _
     rw [annotateSlots_tail]
     exact annotateSlots_head (.bool false) .nil true (fun i => modes (i + 1))
+/-- The selected registered tuple uses the recursive component-mode constructor directly. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (modes : Nat → Mode) (ambient checked : Bool) :
+    let built := Expr.tuple checked (annotateSlots (twoSlots Γ) ambient modes)
+    (Registered.infer T [tupleEntry] Γ "#tuple" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate built.mode⟩) =
+      some (⟨_, built⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_tuple_components (n := 2) (entry := tupleEntry)
+    (head := Typed.bool true) (tail := tupleTail Γ) rfl rfl rfl rfl
+    (fun _ => true) modes ambient checked
+/-- Independent component modes survive evaluation through the converted helper list. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) (modes : Nat → Mode) (ambient checked : Bool) :
+    (Expr.tuple checked (annotateSlots (twoSlots Γ) ambient modes)).eval G F 5 =
+      pure (.tuple (.cons (.val (.bool true)) (.cons (.val (.bool false)) .nil))) := rfl
+/-- Descendant queries retain the first component's entire mode, including missing paths. -/
+example {Γ : Source.Ctx} {a s τ τs} (first : Typed Γ a τ)
+    (rest : Source.TypedSlots Γ s τs) (modes : Nat → Mode) (ambient checked : Bool) (path : List Nat) :
+    (Expr.tuple checked (annotateSlots (.cons first rest) ambient modes)).at (0 :: 0 :: 0 :: path) =
+      (Expr.mk first.toR (modes 0)).at path :=
+  annotateSlots_head_at first rest ambient modes path
+/-- The second component retains descendants after crossing the actual tail helper. -/
+example {Γ : Source.Ctx} {a b s τ σ τs} (first : Typed Γ a τ) (second : Typed Γ b σ)
+    (rest : Source.TypedSlots Γ s τs) (modes : Nat → Mode) (ambient checked : Bool) (path : List Nat) :
+    (Expr.tuple checked (annotateSlots (.cons first (.cons second rest)) ambient modes)).at
+        (0 :: 1 :: 0 :: 0 :: path) = (Expr.mk second.toR (modes 1)).at path := by
+  change (annotateSlots (.cons first (.cons second rest)) ambient modes).at (1 :: 0 :: 0 :: path) = _
+  rw [annotateSlots_tail]
+  exact annotateSlots_head_at second rest ambient (fun i => modes (i + 1)) path
+private def tupleSub : Syn .expr := .addSub .sub (bitByte 1) (bitByte 255)
+private def tupleSubHead (Γ : Source.Ctx) : Typed Γ tupleSub (.int IntTy.u8) :=
+  ((Typed.inferN 4 Γ tupleSub).get (by rfl)).2
+private def tupleSubEntry : CallSpelling :=
+  ⟨"#tupleSub", fun _ => some (.tuple (.some tupleSub) tupleTailSource)⟩
+private def tupleSubBuilt (Γ : Source.Ctx) (checked : Bool) :=
+  Expr.tuple false (annotateSlots (.cons (tupleSubHead Γ) (tupleTail Γ)) true
+    (fun i _ => if i = 0 then checked else true))
+/-- Actual registered inference joins an arithmetic component to the recursively annotated tuple. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    (Registered.infer T [tupleSubEntry] Γ "#tupleSub" [] 5 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (tupleSubBuilt Γ checked).mode⟩) =
+      some (⟨_, tupleSubBuilt Γ checked⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_tuple_components (n := 4) (entry := tupleSubEntry)
+    (head := tupleSubHead Γ) (tail := tupleTail Γ) rfl rfl rfl rfl
+    (fun _ => true) (fun i _ => if i = 0 then checked else true) true false
+/-- The checked component panics despite the unchecked tuple root and the intervening conversion. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (tupleSubBuilt Γ true).eval G F 9 = Source.EM.lift (Source.panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- Changing only the component mode retains the conversion and yields the complete wrapped pair. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (tupleSubBuilt Γ false).eval G F 9 =
+      pure (.tuple (.cons (.val (intWrap IntTy.u8 2)) (.cons (.val (.bool false)) .nil))) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+private def tupleDivZero : Syn .expr := .mulDivMod .div (bitByte 1) (bitByte 0)
+private def tupleFailureTail (Γ : Source.Ctx) :=
+  ((Source.TypedSlots.inferN 5 Γ (.cons (.some tupleDivZero) .nil)).get (by rfl)).2
+private def tupleFailureEntry : CallSpelling :=
+  ⟨"#tupleFailure", fun _ => some (.tuple (.some tupleSub) (.cons (.some tupleDivZero) .nil))⟩
+private def tupleFailureBuilt (Γ : Source.Ctx) (checked : Bool) :=
+  Expr.tuple false (annotateSlots (.cons (tupleSubHead Γ) (tupleFailureTail Γ)) true
+    (fun i _ => if i = 0 then checked else true))
+/-- Both potentially failing components are admitted by actual registered tuple inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (checked : Bool) :
+    (Registered.infer T [tupleFailureEntry] Γ "#tupleFailure" [] 6 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (tupleFailureBuilt Γ checked).mode⟩) =
+      some (⟨_, tupleFailureBuilt Γ checked⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  exact Registered.infer_tuple_components (n := 5) (entry := tupleFailureEntry)
+    (head := tupleSubHead Γ) (tail := tupleFailureTail Γ) rfl rfl rfl rfl
+    (fun _ => true) (fun i _ => if i = 0 then checked else true) true false
+/-- The first checked component fails before the distinct second-component division failure. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (tupleFailureBuilt Γ true).eval G F 10 = Source.EM.lift (Source.panic .arithmetic) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
+/-- Wrapping the first component reaches the second component and retains its division failure. -/
+example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
+    (tupleFailureBuilt Γ false).eval G F 10 = Source.EM.lift (Source.panic .divZero) := by
+  rcases G with ⟨prog, pipeline, fixed, balance, code, callee, timestamp⟩
+  cases pipeline <;> rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
