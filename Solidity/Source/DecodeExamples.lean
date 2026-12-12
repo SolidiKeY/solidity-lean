@@ -126,5 +126,14 @@ def unitRefused (ts : Syn .expr) : Syn .unit :=
 #guard (elaborate (resolveUnit { pipeline := .legacy } (unitRefused (one (ty (.fixed false none)))))).isNone
 #guard (elaborate (resolveUnit { pipeline := .legacy } (unitRefused (one (ty u256E))))).isSome
 
+/-! Regression (semantic-fidelity audit rank 5): solc 0.8.38 rejects `abi.decode(b, uint256)`
+with error 6444 because the second argument must be a tuple of types; `abi.decode(b, (uint256))`
+is the valid control. -/
+example : TypingExamples.Γ.decodeTys (ty u256E) = none := rfl
+example : TypingExamples.Γ.decodeTys (one (ty u256E)) = some [.int ⟨false, 256, by decide⟩] := rfl
+#guard (elaborate (resolveUnit { pipeline := .legacy } (unitRefused (ty u256E)))).isNone
+#guard (elaborate (resolveUnit { pipeline := .legacy } (unitRefused (ty .address)))).isNone
+#guard (elaborate (resolveUnit { pipeline := .legacy } (unitRefused (.index (ty u256E) .none)))).isNone
+
 end Solidity.Source.DecodeExamples
 
