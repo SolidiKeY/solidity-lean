@@ -32,18 +32,7 @@
 | `Frontend/Checked/Parser.lean` | G09–G11: the untrusted recursive-descent parser from located tokens to `Syn .unit` and its layout (`parseTokens`), fuel-structural. |
 | `Frontend/Checked/Check.lean` | G11: whole-source parsing checked against the yield and precedence (`parse`, `parse_sound`, `parse_derives`). |
 | `Frontend/Checked/Render.lean` | G09: canonical token spellings and the source printer `Syn.print`. |
-| `Frontend/Checked/TypeCorpusAcceptance.lean` | G09 `declCorpus_accepted`, composed from the two per-member constructor certificates. |
-| `Frontend/Checked/TypeCorpusCoverage.lean` | G09 `declCtors_covered`, composed from the two per-member constructor certificates. |
-| `Frontend/Checked/TypeCorpusExamples.lean` | Re-export of the G09 corpus modules (acceptance, coverage, profile); no declarations. |
-| `Frontend/Checked/TypeCorpusFirst.lean` | Kernel-certified constructor list for the first original corpus member. |
-| `Frontend/Checked/TypeCorpusMembers.lean` | Exact original two-member corpus equation. |
-| `Frontend/Checked/TypeCorpusObservations.lean` | Named copies of the original profile and round-trip predicates. |
-| `Frontend/Checked/TypeCorpusProfile.lean` | G09 `declCorpus_in_profile`, composed from the per-member profile certificates. |
-| `Frontend/Checked/TypeCorpusProfileFirst.lean` | Per-member certificate (`TypeCorpusCertificates.first_profile`): the first corpus member parses with no rejections. |
-| `Frontend/Checked/TypeCorpusProfileSecond.lean` | Per-member certificate (`TypeCorpusCertificates.second_profile`): the second corpus member parses with no rejections. |
-| `Frontend/Checked/TypeCorpusRoundtripFirst.lean` | Per-member certificate (`TypeCorpusCertificates.first_roundtrip`): the first corpus member reprints to the same tree. |
-| `Frontend/Checked/TypeCorpusRoundtripSecond.lean` | Per-member certificate (`TypeCorpusCertificates.second_roundtrip`): the second corpus member reprints to the same tree. |
-| `Frontend/Checked/TypeCorpusSecond.lean` | Kernel-certified constructor list for the second original corpus member. |
+| `Frontend/Checked/TypeCorpus*` | The type-declaration corpus: per-member constructor, profile and round-trip certificates composed into acceptance, coverage and profile theorems. |
 | `Frontend/Checked/TypeDeclarationExamples.lean` | G09 declaration controls: recursive and mutual structs, attribute order, transient, refusals. |
 | `Frontend/Checked/TypeExampleCore.lean` | Original G09 shared helpers and unchanged corpus data. |
 | `Frontend/Checked/TypeNameExamples.lean` | G09 type-name controls: arrays, mappings, function types, attribute layouts, refusals. |

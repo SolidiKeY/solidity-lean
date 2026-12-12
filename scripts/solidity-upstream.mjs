@@ -22,7 +22,7 @@ const SNAPSHOT = join(ROOT, 'tests/upstream');
 export const PIN = '1835d247de183f23e7b0e2bc4a50732af525b77c';
 export const COMPILER_SHA = '6c74ffba0ea4cf9521e78b16052a98208770bb7677616de08ced239f4312d390';
 const VERSION = '0.8.38+commit.1835d247.Emscripten.clang';
-const EVM = ['homestead','tangerineWhistle','spuriousDragon','byzantium','constantinople',
+export const EVM = ['homestead','tangerineWhistle','spuriousDragon','byzantium','constantinople',
   'petersburg','istanbul','berlin','london','paris','shanghai','cancun','prague','osaka'];
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const json = path => JSON.parse(readFileSync(path, 'utf8'));

@@ -1,0 +1,7 @@
+{
+ "Solidity/Calculus/PortedStorage.lean:Solidity.PortedStorage.StorageTaclet.sound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

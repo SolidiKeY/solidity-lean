@@ -1,12 +1,17 @@
 // Positioned trace presentation only. Guards stale editor data, never derives positions from proof/model reports.
-// Production has NO positioned producer: request is null. Test injection exercises this consumer,
-// not certification. A future real adapter must establish provenance before supplying this boundary.
+// The producer is Solidity/Tools/PositionedTrace.lean, reached through extension.cjs's request
+// (direct-runtime.cjs trace): it replays a refuted function from its counterexample and returns the
+// caller's binding with one value-first assumption per reached top-level statement. A null answer
+// (nothing refuted, no runtime, or a build without the export) and an absent request (null) both
+// show the notice below. validate() still owns provenance: binding and in-source positions.
+// Request and copy failures use the error channel, as the pinned view does (showErrorMessage);
+// the absent-producer notice stays informational because it is not a failure.
 'use strict';
 const {createHash,randomUUID}=require('node:crypto');
 const hash=text=>createHash('sha256').update(text).digest('hex');
 const unavailable='Positioned verification traces are unavailable: the backend does not expose a source-bound trace producer.';
 function normalize(text){if(text.startsWith('assume '))text=text.slice(7);if(text.endsWith(';'))text=text.slice(0,-1).trimEnd();return text.split(' && ').map(v=>/^.* == [\w'?]+$/.test(v)?v.split(' == ')[1]+' == '+v.split(' == ')[0]:v).join(', ');}
-function install(vscode,context,{request=null,clock={set:setTimeout,clear:clearTimeout},notify=message=>vscode.window.showInformationMessage?.(message)}={}){
+function install(vscode,context,{request=null,clock={set:setTimeout,clear:clearTimeout},notify=message=>vscode.window.showInformationMessage?.(message),error=message=>vscode.window.showErrorMessage?.(message)}={}){
  const states=new Map(),sessions=new WeakMap();let disposed=false;
  const uri=d=>d.uri.toString(),eligible=e=>!disposed&&vscode.workspace.isTrusted&&e&&require('./editor-document.cjs').isSolidityFile(e.document);
  const colors=d=>vscode.workspace.getConfiguration('solidityLean',d.uri).get('verificationTraceColor',{backgroundColor:null,fontColor:null});
@@ -23,7 +28,7 @@ function install(vscode,context,{request=null,clock={set:setTimeout,clear:clearT
   try{const value=await request(Object.freeze({...b}),{signal:s.abort.signal});if(!current(editor,s,b,epoch,config))return;if(value===null){stop(s);s.enabled=false;menu();notify(unavailable);return;}const items=validate(value,b,s.doc);
    if(copy){const text=items.map(i=>i.assumption).join('\n\n');if(text)await vscode.env.clipboard.writeText(text);return;}
    if(!s.enabled)return;const options=colors(s.doc)||{},after=(backgroundColor,color)=>({after:{backgroundColor:options.backgroundColor??backgroundColor,color:options.fontColor??color,margin:'0 0 0 30px'}});s.decoration=vscode.window.createTextEditorDecorationType({dark:after('#0d47a1','#e3f2fd'),light:after('#bbdefb','#102027')});s.items=items;editor.setDecorations(s.decoration,items.map(i=>({range:new vscode.Range(i.position.line,i.position.character+1,i.position.line,Number.MAX_VALUE),renderOptions:{after:{contentText:normalize(i.assumption)}}})));menu();
-  }catch(error){if(current(editor,s,b,epoch,config)&&error.name!=='AbortError'){notify('Verification trace request failed: '+error.message);menu();}}
+  }catch(failure){if(current(editor,s,b,epoch,config)&&failure.name!=='AbortError'){error((copy?'Copying verification trace failed: ':'Verification trace request failed: ')+failure.message);menu();}}
  }
  function update(editor,immediate=false){if(!eligible(editor)){menu();return;}const s=state(editor.document);stop(s);menu();if(s.enabled){if(immediate)return fetch(editor,s);s.timer=clock.set(()=>{s.timer=undefined;void fetch(editor,s);},1000);}}
  function reset(target){for(const [id,s]of states)if(!target||id===(typeof target==='string'?target:target.toString())){stop(s);s.enabled=false;}menu();}

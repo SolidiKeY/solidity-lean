@@ -42,13 +42,13 @@ CallerModel	12989
 CallerModelRun	229433
 CallerModelValid	15104
 CapturePayments	16510
-ChainGen	48075
+ChainGen	48076
 ChainKit	25696
 ChainRules	303
 Chains	1
-Chains.Elab	67947
-Chains.Proofs	48438
-Chains.Strategy	68842
+Chains.Elab	67945
+Chains.Proofs	48434
+Chains.Strategy	68778
 CheckedBool	6940
 CheckedLinear	76223
 CheckedScalar	5992
@@ -263,6 +263,10 @@ PathGuards	2303
 PaymentClose	16934
 PaymentConditions	17538
 PaymentWitness	10505
+PortedMemory.Delab	5686
+PortedMemory.Origins	32
+PortedStorage.Origins	33
+PortedStorage.Print	6936
 Preconditions	4721
 PremiseSound	2316
 Prenex	1870
@@ -352,6 +356,7 @@ SoundStep	4145
 SoundStore	29679
 SoundSummary	66939
 Spec	9299
+SpecUnbounded	10871
 StateFacts	18774
 StatePartsScoped	105760
 StaticInvocation	425

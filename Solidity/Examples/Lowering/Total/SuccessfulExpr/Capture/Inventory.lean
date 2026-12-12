@@ -1,6 +1,7 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.SelfConversion
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceElement
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UdvtInferV2
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.StorageLookup
@@ -25,7 +26,7 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
 * Source child inference from `synth` success for an arbitrary expression. Names, literals,
   rational trees and `x[0]` have it under the classes above; member access, mapping and
   non-literal indexing, calls, operators and UDVT `wrap`/`unwrap` need the child facts from the
-  other SuccessfulExpr families. Capture keeps its import boundary (H9789): that composition
+  other SuccessfulExpr families. Capture keeps its import boundary: that composition
   is a consumer's obligation, still open, and the child-conditional lemmas are its interface.
 * A name that resolves outside the locals (state variable, constant, function, enum member).
 * `capture_name_total` removes the selection premises for a selected reference and for a
@@ -37,8 +38,10 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
 * A reference declared at a type or location other than its initializer's own has only the
   child-conditional outcomes with both guards as premises; no run derives them.
 * Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
-  function-typed components beyond a supplied witness; `x[0]` children are depth two only.
-* `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family (H3366).
+  function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
+  named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
+  with a dynamic-array element; other fixed-length heads are not treated.
+* `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family.
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
@@ -58,6 +61,9 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_fixed_nested_accepted
 #check @capture_mem_fixed_nested_accepted
 #check @capture_scalar_array_accepted
+#check @ErasedWitness.reference_root_absent
+#check @capture_reference_element_accepted
+#check @capture_mem_reference_element_accepted
 #check @name_selection_cases
 #check @capture_name_total
 /-! Selection-conditional: names at depth, references, nominal heads. -/

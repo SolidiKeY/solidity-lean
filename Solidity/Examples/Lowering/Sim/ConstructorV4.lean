@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.Match.ConstructorV4
 import Solidity.Correctness.Lowering.Sim.CoverageV3.Callee
-/-! H7536's genuine constructor fixture (579bd4adf3ad) with empty ambient
+/-! A genuine constructor fixture with empty ambient
 tables. Kernel proofs and executable producer checks are distinguished below. -/
 namespace Solidity.Examples.Lowering.Sim.ConstructorV4
 open Solidity.Correctness.Lowering
@@ -10,7 +10,7 @@ open Solidity.Goals.Shrink.Lowering
 open Solidity.Lowering.V07 (ContextMap)
 open Solidity.Correctness.Lowering.Total.Version
 open Solidity.Correctness.Lowering.Total.Decode
--- These three definitions preserve the H7536 production input verbatim.
+-- These three definitions preserve the production input verbatim.
 def constructorDeclaration : FunDecl :=
   { sourceDecl := some { callable := .constructor }, params := [], body := [] }
 def constructorBody : Body :=
@@ -124,7 +124,7 @@ private theorem elaborates : Source.elaborates env = true := by
     true && ((Source.elabBaseArgs env "C").isSome && true)) = true
   rw [body_some, bases]; rfl
 
-/-- The real constructor producer binds H7536 despite C.ctor = none. -/
+/-- The real constructor producer binds the constructor despite C.ctor = none. -/
 theorem binding_exists : ∃ s, produce bindingSite constructorEmitted.C constructorDeclaration = some s := by
   unfold produce
   rw [show Constructor.declarationParts bindingSite.tables bindingSite.registry

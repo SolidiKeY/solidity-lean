@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Site/Playground/Witnessed.lean:Solidity.Site.Playground.WitnessedProof.check_witnessed": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

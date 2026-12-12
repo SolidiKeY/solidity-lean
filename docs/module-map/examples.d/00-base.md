@@ -130,13 +130,5 @@
 | `Examples/Tactics/SignedNumericImport.lean` | Both-pipeline signed numeric source controls, negative assertions and checked/unchecked width/parity regressions. |
 | `Syntax/Numeric.lean` | Typed value composition for checked signed power, with distinct signed base and unsigned exponent. |
 | `Examples/Tactics/Mutability.lean` | Witnesses and negative controls of the mutability metatheorems (`Theory/Mutability/`): decided `view`/`pure` premises, a write and a state read outside them breaking the conclusions, payable and value-free entries that commit. |
-| `Examples/DecisionHashCore.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
-| `Examples/DecisionHashFamilies.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
-| `Examples/DecisionHashKeys.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
-| `Examples/DecisionHashKinds.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
-| `Examples/DecisionHashMixed.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
-| `Examples/DecisionHashQuantifiers.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
-| `Examples/DecisionHashThreeKinds.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
-| `Examples/DecisionHashUpdates.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
-| `Examples/DecisionHashesChecks.lean` | Bounded va1-decision checkpoint; typed scope and retained obligations are stated in the module. |
+| `Examples/DecisionHash*` | The closer's decision on leaves with hashes: mapping keys, kinds, mixed and five-string families, quantifiers, updates and kernel checks. |
 | `Examples/Tactics/StaticStorageCompatibility.lean` | Inhabited conditional frame, changed balance, reentry refusal and malformed decoder controls; no opaque static preservation assertion. |

@@ -62,6 +62,14 @@ function mapper(before,change){
     let a=oldStacks.get(old.at(r.start)),b=newStacks.get(next.at(mapped.start));if(a===undefined||b===undefined)return false;
     while(a&&b){const brace=unchanged({start:old.pos(a.offset),end:old.pos(a.offset+1)});if(!brace||next.at(brace.start)!==b.offset)return false;a=a.parent;b=b.parent;}return !a&&!b;
   };
+  // Outline nesting: every brace that enclosed the name must still enclose it, in order.
+  const braces=new Map(),braceAt=offset=>{if(!braces.has(offset)){const brace=unchanged({start:old.pos(offset),end:old.pos(offset+1)});braces.set(offset,brace?next.at(brace.start):null);}return braces.get(offset);};
+  const enclosed=r=>{
+    const mapped=unchanged(r);if(!mapped)return false;
+    let a=oldStacks.get(old.at(r.start)),b=newStacks.get(next.at(mapped.start));if(a===undefined||b===undefined)return false;
+    for(;a;a=a.parent){const at=braceAt(a.offset);if(at===null)return false;while(b&&b.offset!==at)b=b.parent;if(!b)return false;b=b.parent;}
+    return true;
+  };
   const tokensUnchanged=r=>{const mapped=move(r);if(!mapped)return null;
     const signature=(tokens,a,b)=>{let lo=0,hi=tokens.length;while(lo<hi){const mid=(lo+hi)>>1;if(tokens[mid].start<a)lo=mid+1;else hi=mid;}const result=[];for(let i=lo;i<tokens.length&&tokens[i].end<=b;i++)result.push([tokens[i].kind,tokens[i].text]);return JSON.stringify(result);};
     const oldNeighbors=JSON.parse(neighbors(oldTokens,old.at(r.start),old.at(r.end))),newNeighbors=JSON.parse(neighbors(newTokens,next.at(mapped.start),next.at(mapped.end)));
@@ -76,17 +84,39 @@ function mapper(before,change){
   };
   const context=r=>{const mapped=unchanged(r);return mapped&&neighbors(oldTokens,old.at(r.start),old.at(r.end))===neighbors(newTokens,next.at(mapped.start),next.at(mapped.end))?mapped:null;};
   const code=range=>!!range&&words.has(next.at(range.start)+':'+next.at(range.end));
+  // Names an edit can rebind: every word in the changed code-token window (anchored at the edit, so
+  // a repeated token cannot shift it) plus one token on each side. Removing a comment marker or quote
+  // exposes old text as new code, and a type typed before a use turns it into a shadowing declaration.
+  // Text that stays inside a comment is no code token, so editing it retires nothing.
+  // Words are not filtered by a keyword list: solc accepts several of ours (from, error, at) as names.
+  // for, try and catch scope their declarations by parentheses, which no brace check sees: a window
+  // holding one of them voids the whole state (scopeKeyword). So does a window that meets an
+  // unbraced for body, since a statement moved into or out of it changes scope the same way.
+  const touched=new Set();let scopeKeyword=false;{
+    const same=(x,y)=>x.kind===y.kind&&x.text===y.text,least=Math.min(oldTokens.length,newTokens.length);let head=0,tail=0;
+    while(head<least&&oldTokens[head].end<=from&&same(oldTokens[head],newTokens[head]))head++;
+    while(tail<least-head&&oldTokens[oldTokens.length-1-tail].start>=to&&same(oldTokens[oldTokens.length-1-tail],newTokens[newTokens.length-1-tail]))tail++;
+    if(head+tail<oldTokens.length||head+tail<newTokens.length)for(const tokens of [oldTokens,newTokens])
+      for(let i=Math.max(0,head-1);i<Math.min(tokens.length,tokens.length-tail+1);i++)if(tokens[i].kind==='word'){touched.add(tokens[i].text);if(['for','try','catch'].includes(tokens[i].text))scopeKeyword=true;}
+    // Token index range from a for header's `)` to the `;` ending its unbraced body.
+    const unbraced=(tokens,lo,hi)=>{for(let i=0;i<tokens.length;i++){if(tokens[i].text!=='for'||tokens[i+1]?.text!=='(')continue;
+      let depth=0,close=i+1;for(;close<tokens.length;close++){if(tokens[close].text==='(')depth++;else if(tokens[close].text===')'&&--depth===0)break;}
+      if(close>=tokens.length||tokens[close+1]?.text==='{')continue;
+      let end=close+1;for(depth=0;end<tokens.length;end++){const t=tokens[end].text;if('([{'.includes(t))depth++;else if(')]}'.includes(t))depth--;else if(t===';'&&depth<=0)break;}
+      if(lo<=end&&hi>close)return true;}return false;};
+    if(head+tail<oldTokens.length||head+tail<newTokens.length)for(const tokens of [oldTokens,newTokens])if(unbraced(tokens,Math.max(0,head-1),Math.min(tokens.length,tokens.length-tail+1)))scopeKeyword=true;
+  }
   const boundaryChanged=r=>{const a=old.at(r.start),b=old.at(r.end);return /\S/.test(before.slice(from,to)+change.text)&&((from<=a&&to>=a)||(from<=b&&to>=b));};
-  return {after,move,unchanged,context,code,provenance,tokensUnchanged,boundaryChanged,removed:before.slice(from,to)};
+  return {after,move,unchanged,context,code,provenance,enclosed,tokensUnchanged,boundaryChanged,touched,scopeKeyword};
 }
 function migrate(previous,text,changes,version){
   if(!previous||!changes.length)return null;
   let state=structuredClone(previous);
   for(const change of changes){
     if(!change.range)return null;
-    const map=mapper(text,change);if(directives(text)!==directives(map.after))return null;
+    const map=mapper(text,change);if(map.scopeKeyword||directives(text)!==directives(map.after))return null;
     const bindingInputs=(state.bindingInputs||[]).map(map.tokensUnchanged);if(!bindingInputs.every(Boolean))return null;state.bindingInputs=bindingInputs;
-    const editedNames=new Set(source.tokens(map.removed+' '+change.text).filter(t=>t.kind==='word').map(t=>t.text));
+    const editedNames=map.touched;
     const guards=ranges=>{const result=ranges.map(map.move);return result.every(Boolean)?result:null;};
     state.declarations=state.declarations.flatMap(d=>{
       if(editedNames.has(d.name))return [];
@@ -98,7 +128,7 @@ function migrate(previous,text,changes,version){
       if(!ids.has(e.target)||map.boundaryChanged(e.context)||!map.provenance(e.range)||(e.names||[]).some(name=>editedNames.has(name)))return [];
       const range=map.unchanged(e.range),context=map.context(e.context),scopes=guards(e.scopes);return range&&map.code(range)&&context&&scopes?[{...e,range,context,scopes}]:[];
     });
-    const symbol=s=>{const selectionRange=map.unchanged(s.selectionRange),range=map.move(s.range);if(!selectionRange||!map.code(selectionRange)||!range||editedNames.has(s.name))return null;return{...s,range,selectionRange,detail:'Outdated: '+s.detail.replace(/^Outdated: /,''),children:s.children.map(symbol).filter(Boolean)};};
+    const symbol=s=>{const selectionRange=map.unchanged(s.selectionRange),range=map.move(s.range);if(!selectionRange||!map.code(selectionRange)||!range||editedNames.has(s.name)||!map.enclosed(s.selectionRange))return null;return{...s,range,selectionRange,detail:'Outdated: '+s.detail.replace(/^Outdated: /,''),children:s.children.map(symbol).filter(Boolean)};};
     state.symbols=state.symbols.map(symbol).filter(Boolean);text=map.after;
   }
   return {...state,version,outdated:true};
