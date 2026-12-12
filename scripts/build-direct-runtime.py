@@ -83,11 +83,17 @@ if provenance[str(closure_path)]!=hashlib.sha256(closure_bytes).hexdigest():rais
 if provenance[str(bridge_path)]!=hashlib.sha256(bridge_bytes).hexdigest():raise ValueError('Bridge changed before snapshot')
 build_identity+=hashlib.sha256(json.dumps(provenance,sort_keys=True).encode()).digest()
 
-subprocess.run([str(prefix/'bin/lake'),'build','Solidity.Tools.DirectRuntime'],cwd=root,env=dict(os.environ,LEAN_NUM_THREADS='1'),check=True)
+entries=['Solidity.Tools.DirectRuntime',*[name for name,_ in helper.TRACE_EXPORTS]]
+subprocess.run([str(prefix/'bin/lake'),'build',*entries],cwd=root,env=dict(os.environ,LEAN_NUM_THREADS='1'),check=True)
 setup=json.loads((root/'.lake/build/ir/Solidity/Tools/DirectRuntime.setup.json').read_text())
-source_files=[]
-for name in sorted({n for n in setup['importArts'] if n.startswith('Solidity.')}|{'Solidity.Tools.DirectRuntime'}):
-    source_files.append({'module':name,'sourceSha256':hashlib.sha256((root/pathlib.Path(name.replace('.','/')+'.lean')).read_bytes()).hexdigest(),
+# The check's sources stay the check's; what only the trace producer adds is listed apart.
+check_names={n for n in setup['importArts'] if n.startswith('Solidity.')}|{'Solidity.Tools.DirectRuntime'}
+trace_names=set(entries[1:])
+for entry in entries[1:]:
+    trace_names|={n for n in json.loads((root/'.lake/build/ir'/pathlib.Path(entry.replace('.','/')+'.setup.json')).read_text())['importArts'] if n.startswith('Solidity.')}
+source_files=[];trace_source_files=[]
+for name in sorted(check_names|trace_names):
+    (source_files if name in check_names else trace_source_files).append({'module':name,'sourceSha256':hashlib.sha256((root/pathlib.Path(name.replace('.','/')+'.lean')).read_bytes()).hexdigest(),
       'cSha256':hashlib.sha256((root/'.lake/build/ir'/pathlib.Path(name.replace('.','/')+'.c')).read_bytes()).hexdigest()})
 toolchain=(root/'lean-toolchain').read_text().strip()
 full=False
@@ -97,7 +103,7 @@ config=(prefix/'include/lean/config.h').read_text().replace('#define LEAN_MIMALL
 (include/'config.h').write_text(config)
 flags=['-I'+str(output/'include'),'-O2','-sMEMORY64=2','-mtail-call','-ffunction-sections','-fdata-sections','-DLEAN_EXPORTING','-I'+str(prefix/'include')]
 if full:
-    names=sorted({n for n in setup['importArts'] if n.startswith('Solidity.')}|{'Solidity.Tools.DirectRuntime'})
+    names=sorted(check_names|trace_names)
     inputs=[]
     for name in names:
         source=root/'.lake/build/ir'/pathlib.Path(name.replace('.','/')+'.c')
@@ -117,7 +123,7 @@ else:
     worker='''import json,pathlib,sys,types
 helper=types.ModuleType('closure')
 p=pathlib.Path(sys.argv[1]);exec(compile(p.read_bytes(),str(p),'exec'),helper.__dict__)
-inputs,closure=helper.extract(pathlib.Path(sys.argv[2]),pathlib.Path(sys.argv[3]),native_roots=json.loads(pathlib.Path(sys.argv[4]).read_text()))
+inputs,closure=helper.extract(pathlib.Path(sys.argv[2]),pathlib.Path(sys.argv[3]),native_roots=json.loads(pathlib.Path(sys.argv[4]).read_text()),exports=helper.TRACE_EXPORTS)
 pathlib.Path(sys.argv[5]).write_text(json.dumps(dict(inputs=inputs,closure=closure),default=str))
 '''
     subprocess.run([sys.executable,'-E','-c',worker,str(captured),str(root),str(stage),str(roots_file),str(extracted)],check=True)
@@ -168,15 +174,15 @@ libraries.append(stage/'libuv/src/libuv/libuv.a')
 link_output=pathlib.Path(tempfile.mkdtemp(prefix='link-',dir=output))
 bridge_source=output/('bridge-'+hashlib.sha256(bridge_bytes).hexdigest()+'.c')
 bridge_source.write_bytes(bridge_bytes)
-subprocess.run([sys.executable,'-E',str(compiler.with_suffix('.py')),*flags,str(bridge_source),*objects,
+subprocess.run([sys.executable,'-E',str(compiler.with_suffix('.py')),*flags,'-DSOLIDITY_POSITIONED_TRACE',str(bridge_source),*objects,
     '-Wl,--start-group',*map(str,libraries),str(gmp),'-Wl,--end-group',
     '--no-entry','-fwasm-exceptions','-sMODULARIZE=1','-sEXPORT_NAME=createDirectVerifier','-sENVIRONMENT=worker,node',
     '-sALLOW_MEMORY_GROWTH=1','-sINITIAL_MEMORY=67108864','-sMAXIMUM_MEMORY=4294967296',
     '-sSTACK_SIZE=16777216','-sASSERTIONS=0',
-    '-sEXPORTED_FUNCTIONS=_direct_init,_direct_check,_malloc,_free',
+    '-sEXPORTED_FUNCTIONS=_direct_init,_direct_check,_direct_trace,_malloc,_free',
     '-sEXPORTED_RUNTIME_METHODS=ccall,UTF8ToString',
     '-Wl,--lto-O0,--threads=1','-o',str(link_output/'direct.js')],check=True)
-for entry in source_files:
+for entry in source_files+trace_source_files:
     for suffix,key in [('.lean','sourceSha256'),('.c','cSha256')]:
         file=(root if suffix=='.lean' else root/'.lake/build/ir')/pathlib.Path(entry['module'].replace('.','/')+suffix)
         if hashlib.sha256(file.read_bytes()).hexdigest()!=entry[key]:raise ValueError('Backend changed during build: '+entry['module'])
@@ -184,7 +190,7 @@ for name,_,source,expected in inputs:
     if helper.file_sha256(source)!=expected:raise ValueError('Generated source changed during link: '+name)
 helper.verify_snapshot(provenance,provenance_paths())
 runtime_libraries={str(p):provenance[str(p)] for p in [*libraries,gmp]}
-manifest={'toolchain':toolchain,'sourceFiles':source_files,'bridgeSha256':hashlib.sha256(bridge_bytes).hexdigest(),'closureScriptSha256':hashlib.sha256(closure_bytes).hexdigest(),'buildInputs':provenance,'runtimeLibraries':runtime_libraries,'optimization':'-O2','version':1,'leanCommit':commit,'stageSourceCommit':stage_commit,'compiler':compiler_identity,'compilerVersion':compiler_version,'configuredTools':configured,'leanHeadersSha256':headers.hexdigest(),'modules':sources,'closure':closure,
+manifest={'toolchain':toolchain,'sourceFiles':source_files,'bridgeSha256':hashlib.sha256(bridge_bytes).hexdigest(),'closureScriptSha256':hashlib.sha256(closure_bytes).hexdigest(),'buildInputs':provenance,'runtimeLibraries':runtime_libraries,'optimization':'-O2','version':1,'leanCommit':commit,'stageSourceCommit':stage_commit,'compiler':compiler_identity,'compilerVersion':compiler_version,'configuredTools':configured,'leanHeadersSha256':headers.hexdigest(),'modules':sources,'closure':closure,'exports':['solidity_direct_check',*[symbol for _,symbol in helper.TRACE_EXPORTS]],'traceSourceFiles':trace_source_files,
  'javascript':hashlib.sha256((link_output/'direct.js').read_bytes()).hexdigest(),
  'wasm':hashlib.sha256((link_output/'direct.wasm').read_bytes()).hexdigest(),
  'wasmBytes':(link_output/'direct.wasm').stat().st_size}
