@@ -1183,6 +1183,16 @@ example (Γ : Source.Ctx) :
         Source.TypedSlots.inferN 2 Γ tupleTailSource = some ⟨σ :: σs, tail⟩ ∧
         tupleSelected Γ = ⟨_, .tuple head tail (List.cons_ne_nil σ σs)⟩ :=
   tuple_infer_success (n := 2) (result := tupleSelected Γ) rfl
+/-- Computed tuple success assembles independently supplied complete modes on its exact chosen carrier. -/
+example (Γ : Source.Ctx) (ambient checked : Bool) (modes : Nat → Mode) :
+    ∃ (τ σ : STy) (σs : List STy) (head : Typed Γ (.lit (.bool true)) τ)
+      (tail : Source.TypedSlots Γ tupleTailSource (σ :: σs)),
+      Typed.inferN 2 Γ (.lit (.bool true)) = some ⟨τ, head⟩ ∧
+        Source.TypedSlots.inferN 2 Γ tupleTailSource = some ⟨σ :: σs, tail⟩ ∧
+        let built := Expr.tuple checked (annotateSlots (.cons head tail) ambient modes)
+        (⟨(tupleSelected Γ).1, ⟨(tupleSelected Γ).2.toR, built.mode⟩⟩ : Σ type, Expr Γ.env Γ.tys type) =
+          ⟨_, built⟩ :=
+  tuple_infer_assembled (n := 2) (result := tupleSelected Γ) rfl ambient checked modes
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
