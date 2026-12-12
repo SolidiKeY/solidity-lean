@@ -388,33 +388,57 @@ run_cmd withoutModifyingEnv do
   let spec ← helper `Solidity.GoalPins.CountStreamV2.countSpec
   let forget ← helper `Solidity.GoalPins.forgetTask
   let transport ← helper `Solidity.GoalPins.derive_forget_active
-  elabCommand (← `(def saveBefore (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
-      (value : ($counted:ident) env fuel task) (state : ($cache:ident) env) : ($cache:ident) env :=
-    let saved := ($forget:ident) task
+  -- Replace only reserved parsed identifiers with the verified private helpers above.
+  let replacements : Array (Lean.Name × Ident) := #[
+    (`saveFixtureSupportEq, supportEq),
+    (`saveFixtureLocalsSupportEq, localsSupportEq),
+    (`saveFixtureSave, save),
+    (`saveFixtureCache, cache),
+    (`saveFixtureCacheMk, cacheMk),
+    (`saveFixtureEntries, entries),
+    (`saveFixtureCount, count),
+    (`saveFixturePrevious, previous),
+    (`saveFixtureEntryMk, entryMk),
+    (`saveFixtureCounted, counted),
+    (`saveFixtureSpec, spec),
+    (`saveFixtureForget, forget),
+    (`saveFixtureTransport, transport)]
+  let elaborate (source : String) : CommandElabM Unit := do
+    let parsed ← ofExcept <| Parser.runParserCategory (← getEnv) `command source
+    let parsed ← parsed.replaceM fun node => do
+      if node.isIdent then
+        match replacements.find? (fun replacement => replacement.1 == node.getId) with
+        | some (_, replacement) => pure (some replacement.raw)
+        | none => pure none
+      else pure none
+    elabCommand parsed
+  elaborate "def saveBefore (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
+      (value : (saveFixtureCounted) env fuel task) (state : (saveFixtureCache) env) : (saveFixtureCache) env :=
+    let saved := (saveFixtureForget) task
     if !task.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then state else
     let normalized := saved
     let supported := (sameLocals normalized.locals normalized.locals).isSome &&
       (sameExpr normalized.expression normalized.expression).isSome
-    let base : ($cache:ident) env := if ($count:ident) state < 131072 then state
-      else ($cacheMk:ident) {} 0 (($entries:ident) state)
-    ($cacheMk:ident)
-      ((($entries:ident) base).insert key (($entryMk:ident) fuel saved ⟨supported, fun h => by
-        rw [show ($forget:ident) saved = normalized from ActiveMembership.normalizeTask_idem task]
+    let base : (saveFixtureCache) env := if (saveFixtureCount) state < 131072 then state
+      else (saveFixtureCacheMk) {} 0 ((saveFixtureEntries) state)
+    (saveFixtureCacheMk)
+      (((saveFixtureEntries) base).insert key ((saveFixtureEntryMk) fuel saved ⟨supported, fun h => by
+        rw [show (saveFixtureForget) saved = normalized from ActiveMembership.normalizeTask_idem task]
         exact Bool.and_eq_true_iff.mp h⟩ value.val (by
-          simpa only [saved, $spec:ident, $transport:ident] using value.property)
-        (ActiveMembership.normalizeTask_idem task) :: (($entries:ident) base).getD key []))
-      (($count:ident) base + 1) (($previous:ident) base)))
-  elabCommand (← `(theorem state_exact (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
-      (prepared : { t : Task // t = ($forget:ident) task })
-      (value : ($counted:ident) env fuel task) (state : ($cache:ident) env) :
-      ($save:ident) env fuel task key prepared value state = saveBefore env fuel task key value state := by
+          simpa only [saved, saveFixtureSpec, saveFixtureTransport] using value.property)
+        (ActiveMembership.normalizeTask_idem task) :: ((saveFixtureEntries) base).getD key []))
+      ((saveFixtureCount) base + 1) ((saveFixturePrevious) base)"
+  elaborate "theorem state_exact (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
+      (prepared : { t : Task // t = (saveFixtureForget) task })
+      (value : (saveFixtureCounted) env fuel task) (state : (saveFixtureCache) env) :
+      (saveFixtureSave) env fuel task key prepared value state = saveBefore env fuel task key value state := by
     obtain ⟨t, h⟩ := prepared
     cases h
-    have hl : (($forget:ident) task).locals = task.locals := by
-      simp only [$forget:ident, ActiveMembership.normalizeTask]
+    have hl : ((saveFixtureForget) task).locals = task.locals := by
+      simp only [saveFixtureForget, ActiveMembership.normalizeTask]
       split <;> rfl
-    simp only [$save:ident, saveBefore, $supportEq:ident, $localsSupportEq:ident]
-    simp only [hl]))
+    simp only [saveFixtureSave, saveBefore, saveFixtureSupportEq, saveFixtureLocalsSupportEq]
+    simp only [hl]"
 end Solidity.Examples.Goals.Pins.PreparedSaveFixture
 
 /-! The shared recursive layer preserves the former complete comparator result. -/
