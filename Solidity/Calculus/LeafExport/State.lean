@@ -3,7 +3,7 @@ import Solidity.Calculus.LeafExport.Reads
 /-!
 # The state of an exported leaf, and what still reads it
 
-The helpers `sol_export` (`Calculus/LeafExport/Tactic.lean`) uses to drop
+The helpers `sol_export` (module `Solidity.Calculus.LeafExport.Tactic`) uses to drop
 the state from a leaf: which locals are state (`stateLocals`), the smallest
 plain-typed subterms that read it (`atoms`), their generalization to fresh
 variables named after their roots (`generalizeAtoms`), what still reads the

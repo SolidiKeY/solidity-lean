@@ -3,7 +3,7 @@ import Solidity.Calculus.Closers
 /-!
 # A leaf's storage reads as functions on integers
 
-`sol_export` (`Calculus/LeafExport/Tactic.lean`) turns a leaf into a goal over
+`sol_export` (module `Solidity.Calculus.LeafExport.Tactic`) turns a leaf into a goal over
 `Int`, `Bool` and functions between them.  A read of a `uint` slot at the end
 of zero, one or two `uint`-keyed mapping keys is the value of one function of
 the keys: `LeafExport.m1 st r h a`, `LeafExport.m2 st r h a b`.  A key out of
