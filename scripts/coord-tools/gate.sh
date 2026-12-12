@@ -7,6 +7,8 @@ case "$mode" in per-file) [ $# -gt 0 ] || usage;; touched|checkpoint|full) [ $# 
 root=$(git rev-parse --show-toplevel) || exit 2
 # Opt-in heartbeat ratchet (H1076); unset so the test gates of checks-fast do not inherit it.
 heartbeats=${GATE_HEARTBEATS:-0}; unset GATE_HEARTBEATS
+# Opt-in oracle ratchet (or1-oracle-ratchet); unset for the same reason.
+oracle=${GATE_ORACLE:-0}; unset GATE_ORACLE
 logs=${GATE_LOGS:-$(mktemp -d "${TMPDIR:-/tmp}/coord-gates.XXXXXXXX")}; mkdir -p "$logs" || exit 2
 logs=$(cd "$logs" && pwd); : > "$logs/gates.tsv"
 git rev-parse HEAD > "$logs/HEAD" || exit 2
@@ -160,7 +162,7 @@ else
     run_gate decl-index python3 -B scripts/decl-index/decl_index.py gate touched
   fi
   # Oracle ratchet (or1-oracle-ratchet), opt-in: solc/EVM and semanticTests vs the committed baseline.
-  if [ "${GATE_ORACLE:-0}" = 1 ]; then run_gate oracle bash scripts/oracle-ratchet/gate.sh; fi
+  if [ "$oracle" = 1 ]; then run_gate oracle env GATE_ORACLE=1 bash scripts/oracle-ratchet/gate.sh; fi
   if [ "$mode" != touched ]; then
     if [ "$mode" = full ]; then
       # H134: each slow example under its own 600 s one-core budget, as in CI
