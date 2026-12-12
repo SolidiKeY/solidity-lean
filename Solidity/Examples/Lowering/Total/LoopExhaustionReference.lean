@@ -47,7 +47,7 @@ theorem true_assumption_complete :
   exact assume_true emptyInput.glob emptyInput.frame 1 0 none "guard" (.bool true)
     (.legacy .nil) .nil (.nil, emptyInput.initial.2) none true [] emptyInput.initial
     (guardRun_bool _ _ true _ _ _)
-/-- Exact H4019-domain erasure collision: same full old input and horizon,
+/-- Exact checked-domain erasure collision: same full old input and horizon,
 different refusal judgments. Thus the new annotation must be retained by the
 statement-owner interface. This is not a raw-pipeline/association theorem. -/
 theorem no_erased_detector : ¬ ∃ detect : (s : SourceProgram) → SourceExecution s → Nat → Prop,

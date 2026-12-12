@@ -127,15 +127,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Tactics/SignedNumericImport.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Syntax/Numeric.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Mutability.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/DecisionHashCore.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/DecisionHashFamilies.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/DecisionHashKeys.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/DecisionHashKinds.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/DecisionHashMixed.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/DecisionHashQuantifiers.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/DecisionHashThreeKinds.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/DecisionHashUpdates.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/DecisionHashesChecks.lean` | [00-base.md](examples.d/00-base.md) |  |
+| `Examples/DecisionHash*` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/StaticStorageCompatibility.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Benchmark/Algorithms/BinarySearch.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |
 | `Examples/Benchmark/Algorithms/FastExponentiation.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |

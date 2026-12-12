@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Total.FullDomain.TargetObservation
 
-/-! Controls for the UNREVIEWED H3765 target-observation draft options. They
+/-! Controls for the unreviewed target-observation draft options. They
 exercise the draft laws on actual target runs; they do not supply a
 `Specification`, bind `Solidity.Goals.lowerLoopsCorrect` or approve the draft. -/
 namespace Solidity.Examples.Lowering.Total.FullDomain.TargetObservation

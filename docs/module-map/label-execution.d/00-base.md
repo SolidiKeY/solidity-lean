@@ -11,23 +11,12 @@
 | `Backend/Transient/{WordSource,WordControls}.lean` | `Val.word` Source port and signed/unsigned write/reset controls with explicit selected-slot/default premises. |
 | `Backend/Transient/{Mixed,SourceCallback}.lean` | Persistent/memory/transient composition under reset, and Source environment callback execution with caller-state, static, revert and timeout controls. |
 
-## G46.05 direct hash-query receipts (optional Bridge)
+## Direct hash-query receipts (optional Bridge)
 | Module (under `Bridge/SolidityBridge/`) | Purpose |
 |---|---|
-| `HashBridge/Queries.lean`, `HashBridge/Step.lean`, `HashBridge/Layout.lean` | Reused actual opaque digest/query and conditional storage-region interfaces. |
-| `HashBridge/Prefix.lean`, `HashBridge/PrefixControls.lean` | Actual explicit-step query receipts, derived KECCAK frame, repeated-input and fuel controls; [scope](../feature-work/hash-direct-prefix.md). |
-| `HashBridge/ChargedGuard.lean`, `HashBridge/Charged.lean`, `HashBridge/ChargedControls.lean` | Exact KECCAK memory/base/check order and all-fuel fetched-X-to-query receipt with full actual successor fields; logical charge/fuel/static controls. |
+| `HashBridge/{CallControls,CallQueries,Charged,Charged*,Cut*,Frame,Frame*,HashCuts,Layout,PairControls,Prefix,PrefixControls,Queries,Query*,StaticQueries,StaticQueryControls,Step,ThetaControls,ThetaQueries,TwoHashCuts,XiControls,XiQueries}` | Hash bridge: opaque digest queries, KECCAK frames and storage-region interfaces, with controls. See [scope](../feature-work/hash-direct-prefix.md). |
 | `ExternalEvm/OutcomeDriver.lean` | Reused owned generic observation of pinned X checks/step/terminal dispatch; no replacement evaluator. |
-| `HashBridge/Frame.lean`, `HashBridge/FrameSound.lean`, `HashBridge/FrameHash.lean`, `HashBridge/FrameControls.lean` | Recursive direct-query refinement of existing driver cuts; all-fuel existence/erasure and same-KECCAK-head continuation; error-retains-query control. |
-| `HashBridge/QueryShape.lean`, `HashBridge/QueryUnique.lean`, `HashBridge/QueryControls.lean` | Fixed-state/fuel query-list uniqueness and unique existence; forbids favorable empty receipts after an executed hash. |
-| `HashBridge/{QueryCut,CutSound,HashCuts,CutControls}.lean` | Checked same-run query cuts, residual execution and actual hash/error client |
-| `HashBridge/CutComposition.lean`, `HashBridge/TwoHashCuts.lean` | Same-run cut grafting and conditional two-checked-hash client with derived residual receipt. |
-| `HashBridge/PairControls.lean` | Concrete two-KECCAK edge producer and composed symbolic two-query/error cut. |
-| `HashBridge/XiQueries.lean`, `HashBridge/XiControls.lean` | Actual public-Xi direct-query soundness/existence/uniqueness and fresh-empty-stack underflow control. |
-| `HashBridge/ThetaQueries.lean`, `HashBridge/ThetaControls.lean` | Public CODE-message direct-query soundness/existence/uniqueness, exact result policy and handled-child checkpoint control. |
-| `HashBridge/CallQueries.lean`, `HashBridge/CallControls.lean` | Actual call-operation CODE query receipt, reply/state installation and nonuniform low-fuel/depth control. |
 | `ExternalEvm/{DriverPush,ChargedDispatch,RequireCut,RequireLocalCut,RequireLocalState,StaticcallDriver}.lean` | Reused committed owned driver closure; five exact files, one unused-simp deletion in StaticcallDriver. |
-| `HashBridge/StaticQueries.lean`, `HashBridge/StaticQueryControls.lean` | Checked STATICCALL child/caller query provenance and actual fuel/check ordering controls. |
 - `Yul/EvmSigned.lean`, `Yul/Checks/EvmSigned.lean`: shared-word signed readings, bounded integer encoding and universal SDIV/SMOD/SLT/SGT target-step agreement, with kernel boundary/composition/refusal controls.
 - Frontend/Yul/{Grammar,DeclarationParse,ClosedParse,WordParse,OccurrenceParse,ScopedParse,Parsing}: checked source parsing composed with the core Yul certificates; declaration namespaces remain Solidity.Yul.
 - Frontend/Yul/Checks/{Parsing,DeclarationParsing,ClosedSyntax,WordSyntax,Occurrences,ScopedSyntax}: parser witnesses and refusal controls separated from pure preparation controls.
@@ -52,29 +41,11 @@
 - Yul/LocalBoolIfElse.lean and Yul/Checks/LocalBoolIfElse.lean: conditional selection of independently indexed item scopes with concrete clean Source agreement.
 | `Yul/Adapters/AllocatedComputedFrame{,Controls}` | Actual allocation to complete canonical physical frame and whole-source unchanged writeback, with derived enlarged-heap support. |
 | `Yul/Adapters/P6CalldataHash{,Controls}` | Actual calldata conversion/allocation, bounded P6 copy and target KECCAK256 composition with explicit per-input concrete hash premise. |
-| `Bridge/SolidityBridge/HashBridge/QueryPrepend.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained premises are in the module. |
-| `Bridge/SolidityBridge/HashBridge/StopQueries.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/HashBridge/XiContextControls.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/HashBridge/XiContextMessage.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/HashBridge/XiContextRun.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Bridge/SolidityBridge/HashBridge/XiContextSetup.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/PrimitivePackets/UnsignedDiv/Composition.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/PrimitivePackets/UnsignedDiv/Data.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/PrimitivePackets/UnsignedDiv/Execution.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/PrimitivePackets/UnsignedDiv/Numeric.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/PrimitivePackets/UnsignedDiv/Selection.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/PrimitivePackets/UnsignedDiv/SourceOrigin.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/PrimitivePackets/UnsignedDiv/Witness.lean` | Bounded revert-outcome-specs checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/StructuredFlow/ConditionalSourceCompiler.lean` | Bounded v17-validation-release checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/StructuredFlow/ConditionalSourceCompilerControls.lean` | Bounded v17-validation-release checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/StructuredFlow/MappedBranch.lean` | Bounded v17-validation-release checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/StructuredFlow/MappedBranchControls.lean` | Bounded v17-validation-release checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/StructuredFlow/ScopedMappedSequence.lean` | Bounded v17-validation-release checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/StructuredFlow/ScopedMappedSequenceControls.lean` | Bounded v17-validation-release checkpoint; typed scope and retained obligations are stated in the module. |
+| `Bridge/SolidityBridge/HashBridge/QueryPrepend.lean` | Bounded checkpoint; typed scope and retained premises are in the module. |
+| `Bridge/SolidityBridge/HashBridge/{StopQueries,XiContextControls,XiContextMessage,XiContextRun,XiContextSetup}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
+| `Backend/PrimitivePackets/UnsignedDiv/{Composition,Data,Execution,Numeric,Selection,SourceOrigin,Witness}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
+| `Backend/StructuredFlow/{ConditionalSequenceCompiler,ConditionalSequenceCompilerControls,ConditionalSourceCompiler,ConditionalSourceCompilerControls,MappedBranch,MappedBranchControls,ScopedMappedSequence,ScopedMappedSequenceControls}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Lowering/G19/ConditionalSequence.lean` | Actual conditional statement followed by an assignment in its caller context. |
 | `Lowering/G19/ConditionalSequenceControls.lean` | Scoped proofs and retained obligations for ConditionalSequenceControls. |
-| `Backend/StructuredFlow/ConditionalSequenceCompiler.lean` | Bounded v17-validation-release checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/StructuredFlow/ConditionalSequenceCompilerControls.lean` | Bounded v17-validation-release checkpoint; typed scope and retained obligations are stated in the module. |
-| `Lowering/G19/AssignmentReturnFlagControls.lean` | Bounded v17-validation-release checkpoint; typed scope and retained obligations are stated in the module. |
+| `Lowering/G19/{AssignmentReturnFlagControls,AssignmentWhileBreakControls}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Lowering/G19/AssignmentWhileBreak.lean` | Fixed hand-written target for `while` with immediate break, checked against Source; not produced by a lowering function. |
-| `Lowering/G19/AssignmentWhileBreakControls.lean` | Bounded v17-validation-release checkpoint; typed scope and retained obligations are stated in the module. |

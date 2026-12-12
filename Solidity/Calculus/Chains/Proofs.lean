@@ -3,10 +3,7 @@ import Solidity.Calculus.Chains.Strategy
 /-!
 # Chains: the steps' proofs and written lines
 
-Proofs of the steps, naming the rule, written lines, past the program.
-
-A piece of `Calculus/Chains.lean`, whose docstring describes the whole.
--/
+Proofs of the steps, naming the rule, written lines, past the program. -/
 
 namespace Solidity
 
@@ -20,8 +17,7 @@ open Lean Meta Elab Term
 
 /-! ## Proofs of the steps -/
 
-/-- `a ≡ b` by the kernel's definitional equality (`Calculus/RewriteChains.lean`'s
-`kernelDefEq`). -/
+/-- `a ≡ b` by the kernel's definitional equality (`Calculus/RewriteChains.lean`'s `kernelDefEq`). -/
 def kernelDefEq (a b : Expr) : MetaM Bool := do
   let a ← instantiateMVars a
   let b ← instantiateMVars b
@@ -42,8 +38,8 @@ def natRefl (e : Expr) : MetaM (Nat × Expr) := do
   let ty ← mkEq e (toExpr n)
   return (n, ← mkExpectedTypeHint (← mkEqRefl (toExpr n)) ty)
 
-/-- `A.maxIdx = n`: the postconditions' `Post.noFresh`, put together along
-the connectives, the kernel's value of the rest. -/
+/-- `A.maxIdx = n`: the postconditions' `Post.noFresh`, put together along the connectives, the
+kernel's value of the rest. -/
 partial def maxIdxProof (A : Expr) : MetaM (Nat × Expr) := do
   let A := A.consumeMData
   if isPost A then
@@ -52,8 +48,7 @@ partial def maxIdxProof (A : Expr) : MetaM (Nat × Expr) := do
   let Γ := A.getArg! 1
   if !hasPost A then return ← natRefl (mkApp3 (mkConst ``Fml.maxIdx) C Γ A)
   let a := A.getAppArgs
-  -- a connective whose fresh index is its part's: its lemma at its
-  -- arguments, the part last
+  -- a connective whose fresh index is its part's: its lemma at its arguments, the part last
   let unary? := A.getAppFn.constName?.bind fun c =>
     [(``Fml.not, ``Fml.maxIdx_not_eq), (``Fml.havoc, ``Fml.maxIdx_havoc_eq),
      (``Fml.anon, ``Fml.maxIdx_anon_eq)].lookup c
@@ -93,8 +88,8 @@ partial def maxIdxProof (A : Expr) : MetaM (Nat × Expr) := do
       mkAppN (mkConst ``Fml.maxIdx_bind_eq) #[C, Γ, a[2]!, a[3]!, a[4]!, a[5]!, toExpr n, h])
   | _ => throwError "sol_chain: cannot compute the fresh index of{indentExpr A}"
 
-/-- `A.active = false`: the postconditions' `Post.inactive`, put together
-along the connectives, the kernel's `rfl` where none is left below one. -/
+/-- `A.active = false`: the postconditions' `Post.inactive`, put together along the connectives, the
+kernel's `rfl` where none is left below one. -/
 partial def inactiveProof (A : Expr) : MetaM (Option Expr) := do
   let A := A.consumeMData
   if isPost A then
@@ -136,8 +131,8 @@ def modalityStop (m : Expr) : MessageData :=
   m!"depends on the modality {m}, through a rule that reads it (`revertBox`, \
     `revertDiamond`, a loop's invariant rule): go on after `cases {m}`"
 
-/-- `lhs = rhs` by `rfl`, the kernel's; under a modality `m` that the
-kernel cannot compute past, by `Modality.casesOn m`, each case by `rfl`. -/
+/-- `lhs = rhs` by `rfl`, the kernel's; under a modality `m` that the kernel cannot compute past, by
+`Modality.casesOn m`, each case by `rfl`. -/
 def kernelReflOrCases (m? : Option Expr) (lhs rhs : Expr) : MetaM Expr := do
   let ty ← mkEq lhs rhs
   if ← kernelDefEq lhs rhs then
@@ -154,9 +149,9 @@ def kernelReflOrCases (m? : Option Expr) (lhs rhs : Expr) : MetaM Expr := do
   return mkAppN (mkConst ``Modality.casesOn [levelZero])
     #[motive, m, ← case ``Modality.diamond, ← case ``Modality.box]
 
-/-- `A.stepFocusR K = some (f, B)`: along the connectives to the statement
-that fires where a postcondition stands in the way (past a goal that is
-done, its `Post.inactive`), the kernel's `rfl` from there. -/
+/-- `A.stepFocusR K = some (f, B)`: along the connectives to the statement that fires where a
+postcondition stands in the way (past a goal that is done, its `Post.inactive`), the kernel's `rfl`
+from there. -/
 partial def focusProof (m? : Option Expr) (K : Nat) (A f B : Expr) : MetaM Expr := do
   let A := A.consumeMData
   let B := B.consumeMData
@@ -235,11 +230,9 @@ def stepsProof (sp : Splice) (A : Expr) (ls : List Line) : MetaM Expr := do
 
 /-! ## Naming the rule -/
 
-/-- The derivation of the constructor `c` (of `Taclet` or
-`LeanTaclet`) on the statement `s` under `m`, fresh names at `k`: its
-schema variables by unification (a hole's statement by its candidates,
-`matchFind`), its side conditions by `rfl` or `decide`; the label
-`StepRule.taclet k m s p d`. -/
+/-- The derivation of the constructor `c` (of `Taclet` or `LeanTaclet`) on the statement `s` under
+`m`, fresh names at `k`: its schema variables by unification (a hole's statement by its candidates,
+`matchFind`), its side conditions by `rfl` or `decide`; the label `StepRule.taclet k m s p d`. -/
 def labelAs? (c : Lean.Name) (k m s : Expr)
     (pre : Option (List (Expr × Expr) × FindHeads) := none) : MetaM (Option Expr) := do
   let sTy ← whnfR (← inferType s)
@@ -277,8 +270,7 @@ def ruleCtors (r : Lean.Name) : MetaM (List Lean.Name) := do
   let env ← getEnv
   return [`Solidity.Taclet ++ r, `Solidity.LeanTaclet ++ r].filter env.contains
 
-/-- The rule `Stmt.step` fires on the focus `f` (quoted), by name, and its
-label: `emptyModality`, or the first constructor that derives it. -/
+/-- The rule `Stmt.step` fires on focus `f`, by name and label (`emptyModality` or a constructor). -/
 def labelOfFocus? (f : Expr) : MetaM (Option (Lean.Name × Expr)) := do
   if f.isAppOf ``Focus.empty then
     return some (`emptyModality, mkApp (mkConst ``StepRule.emptyModality) (f.getArg! 0))
@@ -307,8 +299,7 @@ def labelFor (r : Lean.Name) (f : Expr) (where_ : Expr) : MetaM Expr := do
     | none => m!"no rule of the table"
   throwError "~[{r}]~>: the rule for{← at_}\nis {found}, not {r}"
 
-/-- A derivation, with the auxiliary lemmas the elaborator abstracted it into
-unfolded, down to a constructor. -/
+/-- A derivation with the elaborator's auxiliary lemmas unfolded to a constructor. -/
 partial def tacletHead (d : Expr) : MetaM Expr := do
   let d ← whnfCore d
   let .const c us := d.getAppFn | return d
@@ -329,15 +320,13 @@ def ruleName? (r : Expr) : MetaM (Option Lean.Name) := do
 
 /-! ## Written lines -/
 
-/-- A written line: left to be found (`_`), a formula in `dl`'s text, or a
-term. -/
+/-- A written line: left to be found (`_`), a formula in `dl`'s text, or a term. -/
 inductive Written where
   | hole
   | text (c : Lean.Term) (m? : Option Lean.Term) (φ : TSyntax `dl_fml)
   | term (t : Lean.Term)
 
-/-- The `}` items of a modality's program dropped: `core_item`'s text read
-as the statements it holds. -/
+/-- `core_item`'s text without its `}` items, as the statements it holds. -/
 partial def dropBlockEnds (stx : Syntax) : Syntax :=
   let stx := stx.setArgs (stx.getArgs.map dropBlockEnds)
   match (⟨stx⟩ : TSyntax `dl_fml) with
@@ -390,11 +379,8 @@ def keySlot? (e : Expr) : Option Nat := do
   guard (e.isAppOfArity ``LineKey.slot 1)
   e.appArg!.rawNatLit? <|> e.appArg!.nat?
 
-/-- The readings of a written formula, its Lean formulas in slots (the
-`j`th hole's `LineKey.slot j`), each its key, quoted: the scoped reading
-with its parameters open (`elabDlOpen`, `Fml.lineKey`), or with no modality
-the line read by name (`elabKeyQ`).  At the diamond and at the box when `m`
-is a variable, once otherwise. -/
+/-- The readings of a written formula, holes in slots, each its quoted key: scoped with parameters
+open (`elabDlOpen`), or by name without a modality (`elabKeyQ`); per modality when `m` varies. -/
 def readings (c : Lean.Term) (m? : Option Expr) (holes : Array Syntax) (φ : TSyntax `dl_fml) :
     TermElabM (Array Expr) := do
   let μs : Array (Option Lean.Name) := match m? with
@@ -402,9 +388,9 @@ def readings (c : Lean.Term) (m? : Option Expr) (holes : Array Syntax) (φ : TSy
       if m.isConstOf ``Modality.diamond || m.isConstOf ``Modality.box then #[m.constName?]
       else #[``Modality.diamond, ``Modality.box]
     | none => #[none]
-  -- `elabAgainst`'s evaluation, both readings in one (each evaluation compiles
-  -- its term), with no kernel check of the throwaway definition
-  -- (`evalQuoted`): the readings are compared with the computed lines'
+  -- `elabAgainst`'s evaluation, both readings in one (each evaluation compiles its term), with no
+  -- kernel check of the throwaway definition (`evalQuoted`): the readings are compared with the
+  -- computed lines'
   let reads ← μs.mapM fun μ => do
     let raw ← liftMacroM (expandFml { either := μ.map fun n => (mkCIdent n : Lean.Term), holes } φ)
     -- applications built directly: in a quotation `$a $b` reads `$b` as a chain arrow
@@ -412,8 +398,8 @@ def readings (c : Lean.Term) (m? : Option Expr) (holes : Array Syntax) (φ : TSy
       let rd : Lean.Term := Syntax.mkApp (mkCIdent ``elabDlOpen) #[c, raw]
       pure (Syntax.mkApp (mkCIdent ``Except.map) #[mkCIdent ``Fml.openKeyQ, rd])
     else
-      -- with no modality, read by name (`elabKeyQ`): a line past the program
-      -- need not declare a memory local it no longer writes
+      -- with no modality, read by name (`elabKeyQ`): a line past the program need not declare a
+      -- memory local it no longer writes
       pure (Syntax.mkApp (mkCIdent ``elabKeyQ) #[c, raw])
   let ty := mkApp (mkConst ``List [0]) (mkApp2 (mkConst ``Except [0, 0]) (mkConst ``String)
     (mkConst ``Lean.Expr))
@@ -425,8 +411,7 @@ def readings (c : Lean.Term) (m? : Option Expr) (holes : Array Syntax) (φ : TSy
     | .ok r => pure r
     | .error msg => throwError "Solidity elaboration failed: {msg}"
 
-/-- A key with each slot read as the written formula's: `LineKey.slot j`,
-`j` the hole of the postcondition in slot `i`. -/
+/-- A key with slot `i` read as the hole `j` of its postcondition (`LineKey.slot j`). -/
 def toWrittenSlots (sp : Splice) (holes : Array Expr) (e : Expr) : Expr :=
   e.replace fun x => do
     let i ← keySlot? x
@@ -438,8 +423,7 @@ def toWrittenSlots (sp : Splice) (holes : Array Expr) (e : Expr) : Expr :=
 partial def underAlls (e : Expr) : List Expr :=
   if e.isAppOfArity ``LineKey.all 3 then e :: underAlls e.appArg! else [e]
 
-/-- The written text `φ` read (`readings`), with its holes elaborated; none
-when its modality is not the chain's. -/
+/-- `readings` of `φ` with its holes elaborated; none off the chain's modality. -/
 def readWritten (sp : Splice) (c : Lean.Term) (m? : Option Lean.Term) (φ : TSyntax `dl_fml) :
     TermElabM (Option (Array Expr × Array Expr)) := do
   let m? ← m?.mapM fun m => do instantiateMVars (← elabTermEnsuringType m (mkConst ``Modality))
@@ -450,8 +434,7 @@ def readWritten (sp : Splice) (c : Lean.Term) (m? : Option Lean.Term) (φ : TSyn
   let rs ← readings c (m?.orElse fun _ => sp.modality) hs φ
   return some (es, rs)
 
-/-- Whether the readings `rs` of a written text, its holes `es`, are the
-computed line whose keys are `keys` (once per modality run). -/
+/-- Whether readings `rs` (holes `es`) match the computed keys `keys`. -/
 def readingMatches (sp : Splice) (es rs keys : Array Expr) : Bool :=
   let es' := keys.map (toWrittenSlots sp es)
   -- the written text may leave out the parameters `cdl!` binds outermost
@@ -460,8 +443,8 @@ def readingMatches (sp : Splice) (es rs keys : Array Expr) : Bool :=
   -- a constant modality read once against both runs: the run's own
   else es'.any (same rs[0]! ·)
 
-/-- Whether the written line `w` is the computed line whose keys are
-`keys` (once per modality run), the formulas of the computed lines `sp`. -/
+/-- Whether the written line `w` is the computed line whose keys are `keys` (once per modality run),
+the formulas of the computed lines `sp`. -/
 def matchWritten (sp : Splice) (w : Written) (B : Expr) (keys : Array Expr) :
     TermElabM Bool := do
   match w with
@@ -475,10 +458,7 @@ def matchWritten (sp : Splice) (w : Written) (B : Expr) (keys : Array Expr) :
     let some (es, rs) ← readWritten sp c m? φ | return false
     return readingMatches sp es rs keys
 
-/-- `matchWritten w` against many computed lines (a `~*>`'s, a `~~>`'s, the
-merges): the written text read once, on the first line it is checked
-against, since its reading (two evaluations under a modality variable) does
-not depend on the line. -/
+/-- `matchWritten w` against many computed lines, reading the text once. -/
 def writtenMatcher (w : Written) :
     TermElabM (Splice → Expr → Array Expr → TermElabM Bool) := do
   match w with
@@ -495,8 +475,7 @@ def writtenMatcher (w : Written) :
       return readingMatches sp es rs keys
   | _ => return fun sp B keys => matchWritten sp w B keys
 
-/-- `first`, then each computed line after the rule that reached it,
-printed by `pp`. -/
+/-- `first`, then each computed line after the rule that reached it, printed by `pp`. -/
 def showLinesBy (pp : Expr → MetaM MessageData) (first : MessageData) (lines : List Line) :
     MetaM MessageData := do
   let mut out := first
@@ -511,9 +490,7 @@ def showLinesBy (pp : Expr → MetaM MessageData) (first : MessageData) (lines :
 def showLines (φ : Expr) (lines : List Line) : MetaM MessageData := do
   showLinesBy indentLine (← indentLine φ) lines
 
-/-- The computed lines, shown for an error as today's `sol_chain` shows them
-(as today's chains' `notReached` did): every line with the rule that
-reached it. -/
+/-- The computed lines, shown for an error: every line with the rule that reached it. -/
 def showLinesErr (φ : Expr) (lines : List Line) : MetaM MessageData := do
   showLinesBy (fun ψ => return m!"\n    {← showLine ψ}") m!"    {← showLine φ}" lines
 
@@ -530,12 +507,9 @@ partial def synIdents : Syntax → List String
   | .node _ _ args => args.toList.flatMap synIdents
   | _ => []
 
-/-- The line written `w`, read where it stands (`cdl[c, m]{ … }`), as a scoped
-formula, its postcondition at the context it stands in: with the
-parameters it reads before anything binds them, or, where its
-postcondition then stands at another context, with one of its names kept
-a parameter (`elabDlCN`'s `keep`: a local an update assigns past the
-program, `{ … ‖ v := 0 }`, that the first line reads as a parameter). -/
+/-- The line written `w`, read where it stands (`cdl[c, m]{ … }`) as a scoped formula, with its
+unbound names as parameters; one may stay a parameter where the postcondition's context differs
+(`elabDlCN`'s `keep`). -/
 def writtenFml (w : Written) : TermElabM Expr := do
   match w with
   | .hole => throwError "the line written is `_`"
@@ -561,15 +535,12 @@ def writtenMsg (w : Written) : TermElabM MessageData := do
   try indentLine (← writtenFml w)
   catch _ => s.restore; pure m!" the line written"
 
-/-- The rewrites `~~>` tries on a line while its program is open, after the
-merges: KeY's names, no law (a law is named, `~[r]~>`). -/
+/-- The rewrites `~~>` tries after the merges, by KeY name; laws need `~[r]~>`. -/
 def openRwNames : List Lean.Name :=
   [`sequentialToParallel, `applyOnRigid, `applyOnPV, `concrete, `simplifyUpdate]
 
-/-- One rewrite of a line while its program is open: the line it leaves,
-that line's splice and keys, the KeY name a chain writes it by, its
-link (`Link.merge`, `Link.rw`), and the proof of `L ~~> it`, built when
-asked. -/
+/-- One open-program rewrite: the line it leaves, its splice and keys, its KeY name, its link, and
+the proof of `L ~~> it`, built lazily. -/
 structure OpenStep where
   fml : Expr
   splice : Splice
@@ -578,8 +549,7 @@ structure OpenStep where
   link : Expr
   proof : TermElabM Expr
 
-/-- The rewrites of the line `L` while its program is open: the merges of
-its spine, then `openRwNames`. -/
+/-- The open-program rewrites of `L`: its spine's merges, then `openRwNames`. -/
 def openRwSteps (L : Expr) : TermElabM (List OpenStep) := do
   let run ← runChain L
   unless run.isOpen do return []
@@ -612,11 +582,9 @@ def openRwDepth : Nat := 3
 /-- How many lines `openRwPath` expands at most. -/
 def openRwNodes : Nat := 48
 
-/-- At most `depth` rewrites of the line `L` while its program is open
-(`openRwSteps`), breadth first, each line expanded once and at most
-`openRwNodes` of them, each with its own heartbeats: the rewrites to the
-first line `fits` accepts, and why the search stopped short, if it did (a
-step that failed or ran out of heartbeats is a leaf). -/
+/-- Breadth-first search of at most `depth` open-program rewrites of `L` (`openRwSteps`), at most
+`openRwNodes` lines, each with its own heartbeats: the path to the first line `fits` accepts, and
+why the search stopped short. -/
 def openRwPath (L : Expr) (fits : Expr → Splice → Array Expr → TermElabM Bool)
     (depth : Nat := openRwDepth) : TermElabM (Option (List OpenStep) × Option MessageData) := do
   let mut frontier : Array (Expr × List OpenStep) := #[(L, [])]
@@ -649,10 +617,8 @@ def OpenStep.leads (L : Expr) : List OpenStep → TermElabM Expr
   | [st] => st.proof
   | st :: rest => do mkAppM ``Fml.Leads.comp #[← st.proof, ← OpenStep.leads st.fml rest]
 
-/-- Whether a line written may keep a program: a rewrite while the program
-is open keeps it, so a line written with none (no program brackets, no
-term escape, no formula variable but a postcondition) is not looked for
-among them (`openRwPath`), and reads past the program. -/
+/-- Whether a written line may keep a program; one with none (no brackets, term escape or formula
+variable but a postcondition) is read past the program (`openRwPath`). -/
 partial def Written.mayBeOpen (w : Written) : TermElabM Bool := do
   match w with
   | .text _ _ φ => go φ.raw
