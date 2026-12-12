@@ -17,7 +17,10 @@ an area's net lines may grow only when a commit in base..head carries a `Lean-Go
 trailer naming an @[goal] declaration of Solidity/Goals/** at head that is not in `parked_goals`.
 A file is free only when it is in the closure at head and, if it existed at base, at base too; a
 new file only when its directory held a free module at base. A module pulled into the closure
-by the change itself is still budgeted for that change. Goals are read at the merge base. This adds
+by the change itself is still budgeted for that change. Goals are read at the merge base.
+Switch `closure.require_goal` (H10240): false, as committed, makes the area rule report-only
+(WARN lines, no failure); true makes it fail. Unknown and parked Lean-Goal names are refused
+either way, and the frozen areas and the cap are enforced either way. This adds
 to (never replaces) the frozen areas and the cap.
 
 Optional strict_aggregate_steps additionally enforces the cap including registered
