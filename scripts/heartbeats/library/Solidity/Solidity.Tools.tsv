@@ -27,6 +27,9 @@ ProofTree	8669
 QueryArithmetic	1444
 Run	25381
 Show	3909
+SmtRefute.Leaf	27583
+SmtRefute.Replay	10414
+SmtRefute.Run	9243
 SolCases	8996
 SourceCounterexample	19316
 Taclet	7509

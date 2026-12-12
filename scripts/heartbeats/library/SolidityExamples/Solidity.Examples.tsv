@@ -151,6 +151,7 @@ FixedArrayRoot	2235
 Goals	82663
 Goals.AuditData	785
 Goals.BenchmarkCorpus	10
+Goals.DocLintClean	150
 Goals.EditorFeatures	10
 Goals.Endpoint	8292
 Goals.Finish	6288
@@ -159,7 +160,7 @@ Goals.Hash	11398
 Goals.Headline	7914
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	46572
+Goals.OffCriticalPath	46600
 Goals.OpcodeEval	486
 Goals.Panic	9316
 Goals.Pins	260265
@@ -378,6 +379,8 @@ Tactics.SignedNumericImport	68119
 Tactics.SliceCopies	112408
 Tactics.SliceCopiesImport	116365
 Tactics.SliceReferenceCopies	237933
+Tactics.SmtRefute.Leaf	19585
+Tactics.SmtRefute.Replay	60460
 Tactics.SolSpec	147757
 Tactics.SolcOpen	91151
 Tactics.SourceAdmissionImport	50538

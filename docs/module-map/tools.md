@@ -71,6 +71,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Docs/ProseCalibrated/Classification.lean` | [pr2-prose-classification-laws.md](tools.d/pr2-prose-classification-laws.md) |  |
 | `Solidity/Docs/ProseCalibrated/Policy.lean` | [pr3-prose-policy-laws.md](tools.d/pr3-prose-policy-laws.md) |  |
 | `Solidity/Docs/ProseCalibrated.lean` | [pr3-prose-policy-laws.md](tools.d/pr3-prose-policy-laws.md) |  |
+| `Tools/SmtRefute/Leaf.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
+| `Examples/Tactics/SmtRefute/Leaf.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
+| `Tools/SmtRefute/Replay.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
+| `Tools/SmtRefute/Run.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
+| `Examples/Tactics/SmtRefute/Replay.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
 | `**/*Controls.lean` | [t2-controls-target.md](tools.d/t2-controls-target.md) |  |
 | `SolidityControls.lean` | [t2b-controls-root-split.md](tools.d/t2b-controls-root-split.md) |  |
 | `TrustSurface/{Pins,Extract,Closed}.lean` | [ts1-trusted-surface-closed.md](tools.d/ts1-trusted-surface-closed.md) |  |

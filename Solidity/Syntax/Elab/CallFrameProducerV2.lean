@@ -737,4 +737,44 @@ example {C : Contract} (t : Unit → Prog C [] []) :
     rfl
   · exact RecFrameV2.getAt_ne _ _ _ (by intro h; cases h)
 
+/-! ## Shared callee bodies, version 2
+
+The frozen `CallMemo` erases each recorded body and its contract, and its
+logical `body?` is `none` while the compiled one reads the body back. This store
+keeps the contract as its index and the bodies typed, so reading back is one
+definition for both readings. No elaborator uses it yet. -/
+
+/-- The bodies elaborated for contract `C`, by key and first index, newest first. -/
+structure CallBodiesV2 (C : Contract) where
+  bodies : List ((String × Nat) × (SProg C × Nat)) := []
+
+/-- The body recorded under the key and first index, with the index after it. -/
+def CallBodiesV2.body? {C : Contract} (key : String) (k₀ : Nat) (m : CallBodiesV2 C) :
+    Option (SProg C × Nat) := Semantics.lookupBy (key, k₀) m.bodies
+
+/-- Record a body; an earlier record under the same key and index is shadowed. -/
+def CallBodiesV2.setBody {C : Contract} (key : String) (k₀ : Nat) (P : SProg C) (kEnd : Nat)
+    (m : CallBodiesV2 C) : CallBodiesV2 C := ⟨((key, k₀), (P, kEnd)) :: m.bodies⟩
+
+/-- A recorded body is read back, with its end index. -/
+theorem CallBodiesV2.body?_setBody {C : Contract} (key : String) (k₀ : Nat) (P : SProg C)
+    (kEnd : Nat) (m : CallBodiesV2 C) :
+    (m.setBody key k₀ P kEnd).body? key k₀ = some (P, kEnd) := by
+  simp only [body?, setBody, Semantics.lookupBy, if_true]
+
+/-- Recording under another key or index leaves a read unchanged. -/
+theorem CallBodiesV2.body?_setBody_ne {C : Contract} {key key' : String} {k₀ k₀' : Nat}
+    (h : (key', k₀') ≠ (key, k₀)) (P : SProg C) (kEnd : Nat) (m : CallBodiesV2 C) :
+    (m.setBody key k₀ P kEnd).body? key' k₀' = m.body? key' k₀' := by
+  simp only [body?, setBody, Semantics.lookupBy, h, if_false]
+
+/-- The empty store has no body; after a first call records one, a second call
+of the same callee from the same index reads it back, and another index does not. -/
+example {C : Contract} (P : SProg C) :
+    let m := (({} : CallBodiesV2 C).setBody "f|false" 3 P 7)
+    ({} : CallBodiesV2 C).body? "f|false" 3 = none ∧ m.body? "f|false" 3 = some (P, 7) ∧
+      m.body? "f|false" 4 = none :=
+  ⟨rfl, CallBodiesV2.body?_setBody "f|false" 3 P 7 {},
+    (CallBodiesV2.body?_setBody_ne (by decide) P 7 {}).trans rfl⟩
+
 end Solidity

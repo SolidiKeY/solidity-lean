@@ -180,7 +180,7 @@ test('a cached result still gets its started/completed bracket; listing jobs get
   assert.deepEqual(e.of(M.symbolStatus).at(-1).namedVerifiables.map(v => v.status), [S.Stale, S.Stale], 'a listing reports nothing decided');
 });
 
-test('the feature is discovered by the server registry and disposal restores the service', async t => {
+test('the feature is discovered by the server registry, observes without wrapping notify, and disposal unsubscribes', async t => {
   const up = new PassThrough(), down = new PassThrough(), peer = new RpcPeer(up, down), client = new RpcPeer(down, up), logs = [];
   t.after(() => {peer.close(); client.close(); up.destroy(); down.destroy();});
   client.onNotification('window/logMessage', params => logs.push(params.message));
@@ -191,7 +191,9 @@ test('the feature is discovered by the server registry and disposal restores the
   const registry = await require('../../../src/server-features/index.cjs').register(peer, service);
   for (const name of [M.verifySymbol, M.cancelVerifySymbol]) assert.ok(registry.requests.includes(name), name);
   assert.equal(registry.codeLens, true);
-  assert.notEqual(service.notify, prototype);
+  // Features subscribe to document status; none replaces the service's notify.
+  assert.equal(service.notify, prototype); assert.equal(Object.hasOwn(service, 'notify'), false);
+  assert.ok(service.documentStatusListeners.size > 0);
   const seen = [];
   for (const name of [M.version, M.symbolStatus, M.gutter]) client.onNotification(name, params => seen.push(name));
   const uri = pathToFileURL(path.join(root, 'C.sol')).href, doc = service.open({uri, version: 1, text: source}); clearTimeout(doc.timer);
@@ -201,6 +203,7 @@ test('the feature is discovered by the server registry and disposal restores the
   assert.ok(!logs.some(message => /failed/.test(message)), logs.join('\n'));
   await registry.dispose();
   assert.equal(service.notify, prototype); assert.equal(Object.hasOwn(service, 'notify'), false);
+  assert.equal(service.documentStatusListeners.size, 0);
   await assert.rejects(client.request(M.verifySymbol, {textDocument: {uri}, position: position(0, 0)}), /Method not found/);
 });
 
@@ -262,7 +265,24 @@ test('after one symbol is verified the other declarations keep their lens, and a
 });
 
 test('a method collision at registration leaves the service untouched', () => {
-  const service = {docs: new Map(), notify() {}}, original = service.notify;
+  const listeners = new Set(), service = {docs: new Map(), notify() {}, onDocumentStatus(listener) {listeners.add(listener); return {dispose() {listeners.delete(listener);}};}}, original = service.notify;
   assert.throws(() => gutter.register({service, notify() {}, onRequest() {throw new Error('Request already registered');}}), /already registered/);
-  assert.equal(service.notify, original);
+  assert.equal(service.notify, original); assert.equal(Object.hasOwn(service, 'notify'), true); assert.equal(listeners.size, 0);
+});
+
+test('the document-status hook reports each published status and diagnostics batch once, after it is sent', async t => {
+  const e = setup(t), doc = e.open(), seen = [];
+  const core = () => e.events.filter(event => ['solidityLean/status', 'textDocument/publishDiagnostics'].includes(event.method));
+  const throwing = e.service.onDocumentStatus(() => {throw new Error('probe broken');});
+  const probe = e.service.onDocumentStatus((method, params) => seen.push({method, params, sent: core().at(-1)?.params === params}));
+  await e.service.analyze(doc);
+  assert.deepEqual(seen.map(item => [item.method, item.params.state]), core().map(event => [event.method, event.params.state]));
+  assert.ok(seen.length >= 2 && seen.every(item => item.sent), 'each listener call follows the published message');
+  // A failing listener is reported and does not stop later listeners or the gutter.
+  assert.ok(e.events.some(event => event.method === 'window/logMessage' && /probe broken/.test(event.params.message)));
+  assert.equal(e.of(M.symbolStatus).length, 1);
+  throwing.dispose(); probe.dispose();
+  const before = seen.length; e.service.status(doc, 'compiling');
+  assert.equal(seen.length, before, 'a disposed listener hears nothing');
+  assert.throws(() => e.service.onDocumentStatus(null), /must be a function/);
 });
