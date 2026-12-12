@@ -64,44 +64,87 @@ def lake_env():
     return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
 
 
-HEADER_IMPORT = re.compile(r"(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?(\S+)\s*$")
+HEADER_WORD = re.compile(r"(?:public|meta|all|runtime)$")
 
 
 def header_imports(text):
-    """The modules a Lean header imports; stops at the first line after the header."""
-    out, comment = [], False
-    for line in text.splitlines():
-        s = line.strip()
-        if comment:
-            comment = "-/" not in s
+    """The modules a Lean header imports; stops at the first command after the header.
+    Handles nested block comments and line comments anywhere in the header."""
+    out, depth, i, n = [], 0, 0, len(text)
+    words = []
+    while i < n:
+        if depth:
+            if text.startswith("/-", i):
+                depth, i = depth + 1, i + 2
+            elif text.startswith("-/", i):
+                depth, i = depth - 1, i + 2
+            else:
+                i += 1
             continue
-        if s.startswith(("/-!", "/--")):  # a doc comment is a command: the header has ended
+        if text.startswith("/-!", i) or text.startswith("/--", i):
+            break  # a doc comment is a command: the header has ended
+        if text.startswith("/-", i):
+            depth, i = 1, i + 2
+            continue
+        if text.startswith("--", i):
+            i = text.find("\n", i)
+            i = n if i < 0 else i
+            continue
+        if text[i].isspace():
+            i += 1
+            continue
+        j = i
+        while j < n and not text[j].isspace() and not text.startswith("--", j) and not text.startswith("/-", j):
+            j += 1
+        words.append(text[i:j])
+        i = j
+    # `[public] [meta] import [all] Name`, one module per `import`
+    expect = False
+    for word in words:
+        if word in ("prelude", "module") and not out and not expect:
+            continue
+        if word == "import":
+            expect = True
+        elif HEADER_WORD.match(word):
+            continue
+        elif expect:
+            out.append(word)
+            expect = False
+        else:
             break
-        if s.startswith("/-"):
-            comment = "-/" not in s[2:]
-            continue
-        if not s or s.startswith("--") or s in ("prelude", "module"):
-            continue
-        found = HEADER_IMPORT.match(s)
-        if not found:
-            break
-        out.append(found.group(1))
     return out
 
 
-def import_closure(module, graph):
-    """Every module of this checkout that module imports, directly or not (memo in graph).
+def source_dirs():
+    """The source directories of the package's libraries (srcDir, default the root)."""
+    found = re.findall(r'(?m)^srcDir\s*=\s*"([^"]+)"', (ROOT / "lakefile.toml").read_text())
+    return [ROOT] + [ROOT / d for d in dict.fromkeys(found) if d not in (".", "")]
+
+
+def module_file(name, dirs):
+    """The file of a module of this package, or None (a toolchain module)."""
+    for d in dirs:
+        path = d / source(name)
+        if path.is_file():
+            return path
+    return None
+
+
+def import_closure(module, graph, dirs=None):
+    """Every module of this package that module imports, directly or not (memo in graph).
     Toolchain modules (Init, Std, Lean, ...) have no file here; LEAN_GITHASH names them."""
+    dirs = source_dirs() if dirs is None else dirs
     seen, stack = set(), [module]
     while stack:
         current = stack.pop()
         if current not in graph:
+            path = module_file(current, dirs)
             try:
-                graph[current] = header_imports((ROOT / source(current)).read_text())
+                graph[current] = header_imports(path.read_text()) if path else []
             except OSError:
                 graph[current] = []
         for name in graph[current]:
-            if name not in seen and (ROOT / source(name)).is_file():
+            if name not in seen and module_file(name, dirs):
                 seen.add(name)
                 stack.append(name)
     seen.discard(module)
@@ -156,7 +199,8 @@ class Tools:
         """module -> the inputs its count depends on: its own `.olean`, the name and `.olean`
         of every module it imports (directly or not), the toolchain, the observer and the
         options. Missing when one of those `.olean` hashes is unknown."""
-        closures = {m: import_closure(m, self.graph) for m in modules}
+        dirs = source_dirs()
+        closures = {m: import_closure(m, self.graph, dirs) for m in modules}
         hashes = self.oleans(sorted(set(modules).union(*closures.values())))
         out = {}
         for module, closure in closures.items():
@@ -328,7 +372,7 @@ def collect(directory, modules, fresh_only=False, provenance=None):
                 other = tools.foreign(module, kept[module]) if module in kept else 0
                 if other:  # never a delta against a count taken under other inputs
                     print(f"heartbeats: {module}: {other} kept record(s) measured under other imports or "
-                          "options, not used; compiling", file=sys.stderr)
+                          "options (or keyed by its .olean alone), not used; compiling", file=sys.stderr)
         if compile_:
             print(f"heartbeats: compiling {len(compile_)} module(s) that have no record", file=sys.stderr)
             # `lake lean` reads imports from .lake/build, where Lake leaves no copy of what it

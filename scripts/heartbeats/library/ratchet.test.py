@@ -442,6 +442,8 @@ class MeasurementInputsTests(unittest.TestCase):
         tools.env = {"LEAN_GITHASH": "g"}
         tools.store, tools.graph, tools.others = self.store, {}, None
         tools.options = ["--tstack=131072", "-j1", "-DElab.async=false", "--plugin=HeartbeatLinter@k"]
+        if not (self.root / "lakefile.toml").exists():
+            (self.root / "lakefile.toml").write_text("")
         tools.oleans = lambda modules: {m: hashes[m] for m in modules if m in hashes}
         return tools
 
@@ -449,8 +451,20 @@ class MeasurementInputsTests(unittest.TestCase):
         self.assertEqual(ratchet.header_imports((self.root / "A/Top.lean").read_text()), ["A.Mid", "Lean"])
         self.assertEqual(ratchet.header_imports((self.root / "A/Mid.lean").read_text()), ["A.Leaf"])
 
+    def test_header_forms(self):
+        text = ("/- a /- nested -/ import X -/ -- import Y\nimport A.B -- note\nimport C.D "
+                "public meta import E /- c -/ import all F\nimport G\ndef h := 1\nimport H\n")
+        self.assertEqual(ratchet.header_imports(text), ["A.B", "C.D", "E", "F", "G"])
+        self.assertEqual(ratchet.header_imports("module\nimport A\n/-- doc -/\nimport B\n"), ["A"])
+
     def test_closure_is_transitive_and_local(self):
+        (self.root / "lakefile.toml").write_text('[[lean_lib]]\nname = "V"\nsrcDir = "vendor/V"\n')
         self.assertEqual(ratchet.import_closure("A.Top", {}), {"A.Mid", "A.Leaf"})
+        (self.root / "vendor/V/V").mkdir(parents=True)
+        (self.root / "vendor/V/V/Core.lean").write_text("import A.Leaf\n")
+        (self.root / "A/Leaf.lean").write_text("")
+        (self.root / "A/Uses.lean").write_text("import V.Core\n")
+        self.assertEqual(ratchet.import_closure("A.Uses", {}), {"V.Core", "A.Leaf"})
 
     def test_same_olean_under_other_imports_is_another_record(self):
         # The 8201/8366 artefact: one module .olean, byte for byte, under two import closures.
@@ -492,7 +506,7 @@ class MeasurementInputsTests(unittest.TestCase):
         rows, provenance, err = self.collect(same, "1\t1\t8201000\tdefinition x\n")
         self.assertEqual(rows["A.Top"][0][2], 8201000)
         self.assertEqual(provenance, {"A.Top": "compiled"})
-        self.assertIn("1 kept record(s) measured under other imports or options, not used", err)
+        self.assertIn("1 kept record(s) measured under other imports or options (or keyed by its .olean alone), not used", err)
         kept = self.tools(same).kept(["A.Top"])["A.Top"]
         self.assertEqual(kept.read_text(), "1\t1\t8201000\tdefinition x\n")
         rows, provenance, err = self.collect(same)
