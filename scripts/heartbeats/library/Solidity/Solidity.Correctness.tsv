@@ -30,7 +30,7 @@ Lowering.Total.Contract	3274
 Lowering.Total.Coverage	86318
 Lowering.Total.Coverage.Checks	825
 Lowering.Total.Decode.FullDomain.RecordedThunk	11441
-Lowering.Total.Decode.RegisteredAnnotation	74156
+Lowering.Total.Decode.RegisteredAnnotation	74749
 Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Registered	8154
 Lowering.Total.Production	698
 Lowering.Total.Relation	1737
