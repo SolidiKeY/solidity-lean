@@ -291,4 +291,10 @@ def traceString (input : String) : String :=
   | .ok none => "null"
   | .error reason => (Json.mkObj [("gap", toJson reason)]).compress
 
+/-- `traceString` under the C name the compiled runtime links
+(`web/browser/direct-bridge.c`), beside `solidity_direct_check`. -/
+@[export solidity_positioned_trace]
+def traceExport (input : String) : String :=
+  traceString input
+
 end Solidity.Tools.PositionedTrace
