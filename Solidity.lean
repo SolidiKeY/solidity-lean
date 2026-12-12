@@ -4721,6 +4721,7 @@ import Solidity.Tools.LazyStorage
 import Solidity.Tools.LeafArithmetic
 import Solidity.Tools.LibraryTryReplay
 import Solidity.Tools.PaymentReplay
+import Solidity.Tools.PositionedTrace
 import Solidity.Tools.Preconditions
 import Solidity.Tools.ProgramTrace
 import Solidity.Tools.ProofTree

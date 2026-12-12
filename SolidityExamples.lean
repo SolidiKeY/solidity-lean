@@ -1077,6 +1077,7 @@ import Solidity.Examples.Tactics.PaymentRules
 import Solidity.Examples.Tactics.PaymentSource
 import Solidity.Examples.Tactics.PaymentWitness
 import Solidity.Examples.Tactics.PolySize
+import Solidity.Examples.Tactics.PositionedTrace
 import Solidity.Examples.Tactics.PrimitiveReturnProjection
 import Solidity.Examples.Tactics.Print
 import Solidity.Examples.Tactics.ProgramTrace
