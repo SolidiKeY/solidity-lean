@@ -1256,6 +1256,12 @@ example (Γ : Source.Ctx) (ambient : Bool) (modes unused : Nat → Mode) :
   apply annotateSlots_modes_congr
   intro i hi
   exact if_pos hi
+/-- Equality of a two-component assembly recovers every descendant flag of its second component. -/
+example (Γ : Source.Ctx) (ambient : Bool) (left right : Nat → Mode) (path : List Nat)
+    (same : annotateSlots (twoSlots Γ) ambient left = annotateSlots (twoSlots Γ) ambient right) :
+    left 1 path = right 1 path := by
+  have agree := (annotateSlots_eq_iff (twoSlots Γ) ambient left right).mp same
+  exact congrFun (agree 1 (by decide)) path
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

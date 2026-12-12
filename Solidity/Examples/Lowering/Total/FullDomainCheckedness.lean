@@ -40,7 +40,7 @@ example : Decode.decode (request uncheckedScope [bump .addW]) = none := rfl
 example : read uncheckedScope [.assign (.name "x") (.unop .neg (.name "x"))] =
     inUnchecked [.assign (.name "x") (.unop .neg (.name "x"))] := rfl
 
-/-- Obstruction O-1 (H3765): an ordinary `+`, `++` or `/=` under an unchecked
+/-- Obstruction O-1: an ordinary `+`, `++` or `/=` under an unchecked
 scope. The model reads it as written, checked; the block would wrap it; the
 two candidate Source bodies differ and the request does not say which was
 written, so it is refused, alone or under a wrapping operator. `uncheckStmts`
