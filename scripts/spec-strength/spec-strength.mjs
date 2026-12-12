@@ -10,11 +10,14 @@
  *      the function `proved`; otherwise the function has no verdict (`unproved`);
  *   3. each compiling mutant of the function (`mutate.mjs`) is verified with
  *      `--function`; a mutant whose obligations all still prove survives. Any
- *      survivor makes the spec `weak`, reported with its diff; none, `strong`.
+ *      survivor makes the spec `weak`, reported with its diff; none, `strong`,
+ *      unless a mutant was not checked (`incomplete`: no verdict).
  * Survivors are evidence, not proof, of weakness: an equivalent mutant also
- * survives, so read each diff. Conversely a kill is any non-proved status; only
- * `refuted` kills carry a counterexample (`refuted`/`unproved` counts per function),
- * so a `strong` verdict built from `unproved` kills can rest on a prover gap.
+ * survives, so read each diff. A kill is a `refuted` row (with a counterexample) or
+ * a `pending` one (an obligation stated but not closed, which a prover gap can also
+ * cause; `refuted`/`pending` counts per function). Any other status (`unsupported`,
+ * `excluded`, `notRun`, `skip`, `refused`, no row, a tool error) is not a kill: it is
+ * reported in `errors`, counted in `unchecked`, and the run exits 1.
  *
  * Usage: node scripts/spec-strength/spec-strength.mjs FILE_OR_DIR...
  *   [--mutants DIR] [--jobs N] [--timeout-ms N] [--solkey DIR] [--soljson DIR]
@@ -24,8 +27,8 @@
  * --emit-lean rewrites the generated block of Solidity/Goals/SpecStrengthChecked.lean
  *   from fixtures/expected.json and the report.
  * Output (stdout or --out): {schemaVersion, functions: [{source, contract, function,
- *   strength: strong|weak|vacuous|unproved, survivors: [{id, operator, diff}],
- *   mutants, refuted, unproved, killed: {id: status}}], errors}.
+ *   strength: strong|weak|vacuous|unproved|incomplete, survivors: [{id, operator, diff}],
+ *   mutants, refuted, pending, unchecked, killed: {id: status}}], errors}.
  */
 import {spawn} from 'node:child_process';
 import {readFileSync, writeFileSync, readdirSync, statSync, mkdtempSync, rmSync} from 'node:fs';
@@ -77,12 +80,28 @@ export async function auditPreconditions(file, options) {
   return r.json;
 }
 
-/** `proved` when the function has rows and all of them are proved; else the first other status. */
-export function functionStatus(report, contract, fn) {
-  const rows = (report.results ?? []).filter(r => r.contract === contract && r.function === fn);
+/** Solidity's integer aliases folded, as the runner's `functionSelectorKey` does. */
+export const selectorKey = s => s.replace(/[A-Za-z0-9_$]+/g, w => w === 'uint256' ? 'uint' : w === 'int256' ? 'int' : w);
+
+/** A row names the selected function: by name, or by signature for an overload. */
+export const rowMatches = (row, contract, selector) => row.contract === contract
+  && (selector.includes('(') ? selectorKey(row.signature ?? '') === selectorKey(selector) : row.function === selector);
+
+/** Statuses that decide a mutant: proved (survives), refuted or pending (killed). */
+export const DECIDED = new Set(['proved', 'refuted', 'pending']);
+
+/**
+ * One status for a function's rows: a row the tool did not check (`unsupported`,
+ * `excluded`, `notRun`, `skip`, `refused`, …) wins, then `refuted`, then `pending`;
+ * `proved` only when every row proved. No rows: `error` or `missing`.
+ */
+export function functionStatus(report, contract, selector) {
+  const rows = (report.results ?? []).filter(r => rowMatches(r, contract, selector));
   if (!rows.length) return (report.errors ?? []).length ? 'error' : 'missing';
-  const other = rows.find(r => r.status !== 'proved');
-  return other ? other.status : 'proved';
+  const unchecked = rows.find(r => !DECIDED.has(r.status));
+  if (unchecked) return unchecked.status;
+  for (const status of ['refuted', 'pending']) if (rows.some(r => r.status === status)) return status;
+  return 'proved';
 }
 
 async function pool(items, jobs, work) {
@@ -103,8 +122,11 @@ export function solidityFiles(paths) {
 export function verdict({preconditions, original, mutants}) {
   if (preconditions === 'impossible') return {strength: 'vacuous', survivors: []};
   if (original !== 'proved') return {strength: 'unproved', survivors: []};
+  // Only decided mutants count: one the tool did not check is neither a survivor nor a kill.
   const survivors = mutants.filter(m => m.status === 'proved').map(({id, operator, diff}) => ({id, operator, diff}));
-  return {strength: survivors.length ? 'weak' : 'strong', survivors};
+  if (survivors.length) return {strength: 'weak', survivors};
+  // No survivor among the decided mutants, but some were not checked: no verdict.
+  return {strength: mutants.every(m => DECIDED.has(m.status)) ? 'strong' : 'incomplete', survivors};
 }
 
 export async function specStrength(paths, options = {}) {
@@ -129,26 +151,32 @@ export async function specStrength(paths, options = {}) {
       report.errors.push(...(audit.errors ?? []).map(e => ({source, stage: 'audit', reason: e.reason})));
       report.errors.push(...(original.errors ?? []).map(e => ({source, stage: 'original', reason: e.reason})));
       for (const f of mutated.functions) {
-        const name = `${f.contract}.${f.function}`;
-        const preconditions = (audit.results ?? []).find(r => r.contract === f.contract && r.function === f.function)?.preconditions;
-        const status = functionStatus(original, f.contract, f.function);
+        const name = f.key;
+        const preconditions = (audit.results ?? []).find(r => rowMatches(r, f.contract, f.selector))?.preconditions;
+        const status = functionStatus(original, f.contract, f.selector);
         const runMutants = preconditions !== 'impossible' && status === 'proved';
         const mutants = runMutants ? await pool(f.mutants, options.jobs ?? 2, async m => {
-          try { return {...m, status: functionStatus(await verify(join(dir, mutantFile(m.id)), quiet, f.function), f.contract, f.function)}; }
-          catch (error) { return {...m, status: 'error', reason: error.message}; }
+          try {
+            const run = await verify(join(dir, mutantFile(m.id)), quiet, f.selector);
+            const errors = (run.errors ?? []).map(e => e.reason);
+            return {...m, status: functionStatus(run, f.contract, f.selector), errors};
+          } catch (error) { return {...m, status: 'error', errors: [error.message]}; }
         }) : [];
-        // A mutant the tool could not run is not a kill: report it, and the run fails.
-        for (const m of mutants) if (m.status === 'error' || m.status === 'missing')
-          report.errors.push({source, stage: 'mutant', mutant: m.id, reason: m.reason ?? `no ${m.status} row`});
+        // A mutant the tool did not check is not a kill: report it, and the run fails.
+        for (const m of mutants) {
+          for (const reason of m.errors) report.errors.push({source, stage: 'mutant', mutant: m.id, reason});
+          if (!DECIDED.has(m.status) && !m.errors.length)
+            report.errors.push({source, stage: 'mutant', mutant: m.id, reason: `mutant not checked: ${m.status}`});
+        }
         const v = verdict({preconditions, original: status, mutants});
-        const killedBy = status => mutants.filter(m => m.status === status).length;
+        const count = status => mutants.filter(m => m.status === status).length;
         report.functions.push({source, contract: f.contract, function: f.function, name, ...v,
           preconditions: preconditions ?? null, original: status, mutants: f.mutants.length,
-          // `refuted` kills carry a counterexample; any other non-proved status only means
-          // the mutant's obligations did not prove (a prover gap can also cause it).
-          refuted: killedBy('refuted'),
-          unproved: mutants.filter(m => !['proved', 'refuted'].includes(m.status)).length,
-          killed: Object.fromEntries(mutants.filter(m => m.status !== 'proved').map(m => [m.id, m.status]))});
+          // `refuted` kills carry a counterexample; `pending` ones only mean the mutant's
+          // obligations did not close (a prover gap can also cause it).
+          refuted: count('refuted'), pending: count('pending'),
+          unchecked: mutants.filter(m => !DECIDED.has(m.status)).length,
+          killed: Object.fromEntries(mutants.filter(m => ['refuted', 'pending'].includes(m.status)).map(m => [m.id, m.status]))});
       }
     }
   } finally { if (scratch) rmSync(scratch, {recursive: true, force: true}); }
@@ -214,7 +242,7 @@ export async function main(args) {
   const text = JSON.stringify(report, null, 2) + '\n';
   if (opt('--out')) writeFileSync(opt('--out'), text); else process.stdout.write(text);
   if (args.includes('--emit-lean')) emitLean(report);
-  return report.errors.length || report.functions.some(f => f.strength === 'unproved') ? 1 : 0;
+  return report.errors.length || report.functions.some(f => ['unproved', 'incomplete'].includes(f.strength)) ? 1 : 0;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));

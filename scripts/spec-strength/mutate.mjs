@@ -248,6 +248,14 @@ export function candidates(fn, bytes, stateVars) {
   return out;
 }
 
+/** `name(t1,t2)` with each parameter's source type, without data locations. */
+export function signature(fn) {
+  const type = p => (p.typeDescriptions?.typeString ?? '')
+    .replace(/ (storage ref|storage pointer|memory|calldata|storage)$/, '')
+    .replace(/^(struct|enum|contract) /, '');
+  return `${fn.name || fn.kind}(${(fn.parameters?.parameters ?? []).map(type).join(',')})`;
+}
+
 /** Specified functions: those with a `@custom:key` NatSpec line. */
 export function specifiedFunctions(ast) {
   const out = [];
@@ -255,10 +263,17 @@ export function specifiedFunctions(ast) {
     if (contract.nodeType !== 'ContractDefinition') continue;
     const stateVars = new Set((contract.nodes ?? [])
       .filter(n => n.nodeType === 'VariableDeclaration' && n.stateVariable).map(n => n.id));
-    for (const fn of contract.nodes ?? []) {
-      if (fn.nodeType !== 'FunctionDefinition' || !fn.body) continue;
+    const fns = (contract.nodes ?? []).filter(n => n.nodeType === 'FunctionDefinition');
+    for (const fn of fns) {
+      if (!fn.body) continue;
       if (!/@custom:key\b/.test(fn.documentation?.text ?? '')) continue;
-      out.push({contract: contract.name, name: fn.name || fn.kind, fn, stateVars});
+      const name = fn.name || fn.kind;
+      // An overloaded name is keyed by its signature: ids, mutant files and the
+      // `--function` selector then name exactly one function.
+      const overloaded = fns.filter(g => (g.name || g.kind) === name).length > 1;
+      const sig = signature(fn);
+      out.push({contract: contract.name, name, selector: overloaded ? sig : name,
+        key: `${contract.name}.${overloaded ? sig : name}`, fn, stateVars});
     }
   }
   return out;
@@ -278,7 +293,7 @@ export function lineDiff(before, after) {
 
 /**
  * All compiling mutants of a source, grouped by specified function.
- * Returns {functions: [{contract, function, mutants: [{id, operator, text, diff}]}],
+ * Returns {functions: [{contract, function, selector, key, mutants: [{id, operator, text, diff}]}],
  *          discarded: [{id, operator, reason}]}.
  */
 export function mutateSource(name, text, options = {}) {
@@ -287,8 +302,8 @@ export function mutateSource(name, text, options = {}) {
   const bytes = Buffer.from(text);
   const seen = new Set([text]);
   const functions = [], discarded = [];
-  for (const {contract, name: fname, fn, stateVars} of specifiedFunctions(original.ast)) {
-    const key = `${contract}.${fname}`, counters = new Map(), mutants = [];
+  for (const {contract, name: fname, selector, key, fn, stateVars} of specifiedFunctions(original.ast)) {
+    const counters = new Map(), mutants = [];
     for (const {operator, edits} of candidates(fn, bytes, stateVars)) {
       const k = (counters.get(operator) ?? 0) + 1;
       counters.set(operator, k);
@@ -300,13 +315,13 @@ export function mutateSource(name, text, options = {}) {
       if (!compiled.ast) { discarded.push({id, operator, reason: 'does not compile'}); continue; }
       mutants.push({id, operator, text: mutated, diff: lineDiff(text, mutated)});
     }
-    functions.push({contract, function: fname, mutants});
+    functions.push({contract, function: fname, selector, key, mutants});
   }
   return {functions, discarded};
 }
 
 /** A mutant's file name: its id with `/` replaced. */
-export const mutantFile = id => id.replace(/\//g, '__') + '.sol';
+export const mutantFile = id => id.replace(/\//g, '__').replace(/[^A-Za-z0-9._-]/g, '_') + '.sol';
 
 /** Write each mutant under OUT/<source stem>/; the directory is replaced. */
 export function writeMutants(source, result, out) {

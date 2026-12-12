@@ -8,7 +8,7 @@ import {existsSync, readFileSync, readdirSync, mkdtempSync, rmSync} from 'node:f
 import {tmpdir} from 'node:os';
 import {join, basename} from 'node:path';
 import {mutateSource, lineDiff, defaultValue, pinnedCompiler, mutantFile} from './mutate.mjs';
-import {verdict, functionStatus, leanBlock, replaceLeanBlock, leanVerdict, specStrength,
+import {verdict, functionStatus, rowMatches, leanBlock, replaceLeanBlock, leanVerdict, specStrength,
   FIXTURES, LEAN_GOAL} from './spec-strength.mjs';
 
 let compiler = null;
@@ -23,10 +23,30 @@ test('verdicts: vacuous first, unproved originals have none, survivors make weak
   const m = (id, status) => ({id, operator: 'delete-statement', diff: 'd', status});
   assert.equal(verdict({preconditions: 'impossible', original: 'proved', mutants: [m('a', 'proved')]}).strength, 'vacuous');
   assert.equal(verdict({preconditions: 'possible', original: 'open', mutants: []}).strength, 'unproved');
-  assert.deepEqual(verdict({preconditions: 'notApplicable', original: 'proved', mutants: [m('a', 'open'), m('b', 'refuted')]}),
+  assert.deepEqual(verdict({preconditions: 'notApplicable', original: 'proved', mutants: [m('a', 'pending'), m('b', 'refuted')]}),
     {strength: 'strong', survivors: []});
-  assert.deepEqual(verdict({original: 'proved', mutants: [m('a', 'open'), m('b', 'proved')]}),
+  assert.deepEqual(verdict({original: 'proved', mutants: [m('a', 'pending'), m('b', 'proved')]}),
     {strength: 'weak', survivors: [{id: 'b', operator: 'delete-statement', diff: 'd'}]});
+});
+
+test('a mutant the tool did not check is neither a survivor nor a kill', () => {
+  const m = (id, status) => ({id, operator: 'delete-statement', diff: 'd', status});
+  for (const status of ['unsupported', 'excluded', 'notRun', 'skip', 'skipped', 'internal', 'refused', 'error', 'missing']) {
+    assert.equal(functionStatus({results: [{contract: 'C', function: 'f', status}, {contract: 'C', function: 'f', status: 'pending'}], errors: []}, 'C', 'f'), status);
+    assert.deepEqual(verdict({original: 'proved', mutants: [m('a', 'refuted'), m('b', status)]}), {strength: 'incomplete', survivors: []});
+  }
+  assert.equal(verdict({original: 'proved', mutants: [m('a', 'unsupported'), m('b', 'proved')]}).strength, 'weak');
+  assert.equal(verdict({original: 'proved', mutants: [m('a', 'pending'), m('b', 'refuted')]}).strength, 'strong');
+});
+
+test('overloads are selected by signature', () => {
+  const row = (signature, status) => ({contract: 'C', function: 'f', signature, status});
+  const report = {results: [row('f(uint)', 'proved'), row('f(address)', 'refuted')], errors: []};
+  assert.ok(rowMatches(row('f(uint)'), 'C', 'f(uint256)'));
+  assert.ok(!rowMatches(row('f(address)'), 'C', 'f(uint256)'));
+  assert.equal(functionStatus(report, 'C', 'f(uint256)'), 'proved');
+  assert.equal(functionStatus(report, 'C', 'f(address)'), 'refuted');
+  assert.equal(functionStatus(report, 'C', 'f'), 'refuted');
 });
 
 test('a function proves only when every row proves', () => {
@@ -116,6 +136,28 @@ test('named results, units and comments before a semicolon', needsSolc, () => {
   assert.ok(!by('bound-off-by-one').length, 'a literal with a unit is not shifted');
   assert.ok(by('delete-statement').some(m => !m.text.includes('x += v') && !m.text.includes('note')));
   assert.ok(by('unchecked').some(m => m.text.includes('unchecked { x += v /* note */ ; }')));
+});
+
+const OVERLOADS = `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.34;
+contract O {
+    uint256 x;
+    /// @custom:key ensures x == v
+    function f(uint256 v) public { x = v; }
+    /// @custom:key ensures x == 1
+    function f(address a) public { x = 1; }
+}
+`;
+
+test('overloaded functions get distinct ids, files and selectors', needsSolc, () => {
+  const {functions} = mutateSource('O.sol', OVERLOADS);
+  assert.deepEqual(functions.map(f => f.selector), ['f(uint256)', 'f(address)']);
+  assert.deepEqual(functions.map(f => f.key), ['O.f(uint256)', 'O.f(address)']);
+  const ids = functions.flatMap(f => f.mutants.map(m => m.id));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(new Set(ids.map(mutantFile)).size, ids.length);
+  assert.ok(ids.includes('O.f(uint256)/empty-body-1') && ids.includes('O.f(address)/empty-body-1'));
+  assert.equal(mutantFile('O.f(uint256)/empty-body-1'), 'O.f_uint256___empty-body-1.sol');
 });
 
 test('committed mutants are exactly the mutator output', needsSolc, () => {
