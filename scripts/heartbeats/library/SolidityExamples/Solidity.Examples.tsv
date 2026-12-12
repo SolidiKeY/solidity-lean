@@ -188,8 +188,16 @@ Lowering.Sim.AssociationV2.Recursive	5908
 Lowering.Sim.AssociationV2.Recursive.CallerCoverage	12067
 Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAggregate	1519
 Lowering.Sim.UncheckedV2.ProducerPower.UnsignedEntry	66437
+Lowering.Total.AddressEnvironment	34840
 Lowering.Total.AnnotatedExpr.ConstantTransport	262944
+Lowering.Total.CaptureRationalExecution	22655
+Lowering.Total.FullDomain.CarrierCoherence	9227
 Lowering.Total.FullDomain.RecordedThunk	6719
+Lowering.Total.FullDomain.TargetObservation	986
+Lowering.Total.FullDomainCheckedness	8515
+Lowering.Total.LexicalScope	46609
+Lowering.Total.LoopExhaustionReference	17896
+Lowering.Total.SuccessfulExpr.Capture.Inventory	113
 MemoryFloor	5894
 MemoryInstantiation	18785
 MemoryNegativeCountermodel	5996
