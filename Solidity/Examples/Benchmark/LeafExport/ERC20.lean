@@ -10,7 +10,7 @@ closer's fragment excludes.  `sol_export` (`Calculus/LeafExport/Tactic.lean`)
 turns the leaf into a goal over `Int` and functions `Int → Int → Int`
 (`allowance` before and after the write, the frame as a disequality of
 keys), and `grind` closes it.  The proof goes back to the calculus through
-`Proves.closeHolds` (`LeafExport.sound`).
+`sol_leaf_keep` (`Proves.closeValid`, that is `Proves.closeHolds`).
 -/
 namespace Solidity.Examples.Benchmark.LeafExport.ERC20
 

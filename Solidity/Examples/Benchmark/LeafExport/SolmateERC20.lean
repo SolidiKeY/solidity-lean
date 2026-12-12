@@ -11,8 +11,8 @@ updates, outside the closer's fragment.  After `sol_prove`, `sol_export`
 functions `Int → Int`, `Int → Int → Int` (each mapping before and after each
 write, the write's frame as a disequality of keys, the unchecked result as
 `% 2^256`), and `sol_plain` splits it into its conjuncts, each closed by
-`omega` or `grind`.  Back to the calculus through `Proves.closeHolds`
-(`LeafExport.sound`).
+`omega` or `grind`.  Back to the calculus through `sol_leaf_keep`
+(`Proves.closeValid`, that is `Proves.closeHolds`).
 
 A leaf whose export and proof do not fit one declaration's heartbeats is
 split as `sol_export?` prints it: the exported statement is a theorem of its
@@ -43,13 +43,14 @@ theorem approve_proved : ⊢ approve_obligation := by
   all_goals sol_export
   all_goals sol_plain
 
-/-- `_mint`'s walk, its one leaf handed back. -/
+/-- `_mint`'s walk (`function _mint(address to, uint amount)`), its one leaf handed back. -/
 def mintLeaves : (L : Prop) ×' (L → ⊢ mint_obligation) := by
   apply PSigma.mk; intro l
   sol_prove
   case leaf1 => sol_leaf_keep; exact l
 
-/-- `_mint`'s leaf: the checked supply addition and the unchecked credit. -/
+/-- `_mint`'s leaf: `totalSupply += amount; unchecked { balanceOf[to] += amount; }`,
+the checked supply addition and the unchecked credit. -/
 theorem mint_leaf : mintLeaves.1 := by
   show Fml.Valid _
   sol_export
@@ -69,13 +70,14 @@ function _mint(address to, uint amount) {
 ``` -/
 theorem mint_proved : ⊢ mint_obligation := mintLeaves.2 mint_leaf
 
-/-- `_burn`'s walk, its one leaf handed back. -/
+/-- `_burn`'s walk (`function _burn(address holder, uint amount)`), its one leaf handed back. -/
 def burnLeaves : (L : Prop) ×' (L → ⊢ burn_obligation) := by
   apply PSigma.mk; intro l
   sol_prove
   case leaf1 => sol_leaf_keep; exact l
 
-/-- `_burn`'s leaf: the checked debit and the unchecked supply subtraction. -/
+/-- `_burn`'s leaf: `balanceOf[holder] -= amount; unchecked { totalSupply -= amount; }`,
+the checked debit and the unchecked supply subtraction. -/
 theorem burn_leaf : burnLeaves.1 := by
   show Fml.Valid _
   sol_export
@@ -95,13 +97,15 @@ function _burn(address holder, uint amount) {
 ``` -/
 theorem burn_proved : ⊢ burn_obligation := burnLeaves.2 burn_leaf
 
-/-- `transfer`'s walk, its one leaf handed back. -/
+/-- `transfer`'s walk (`function transfer(address to, uint amount)`), its one leaf handed back. -/
 def transferLeaves : (L : Prop) ×' (L → ⊢ transfer_obligation) := by
   apply PSigma.mk; intro l
   sol_prove
   case leaf1 => sol_leaf_keep; exact l
 
-/-- `transfer`'s leaf exported (`sol_export?`): `n` is `to`, `n_1` is
+/-- `transfer`'s leaf (`balanceOf[msg.sender] -= amount; unchecked { balanceOf[to] += amount; }`)
+exported (`sol_export?`), as it printed at this commit; a change to the
+export's naming or order changes it, and `sol_export?` prints the new one: `n` is `to`, `n_1` is
 `amount`, `msgSender` is `msg.sender`; `balanceOf`, `balanceOf_2` and
 `balanceOf_1` are the mapping before, between and after the two writes, the
 frames (`∀ a, … → ¬msgSender = a ∨ … → …`) relate them. -/
@@ -347,7 +351,8 @@ theorem transfer_plain
                                   allowance n n_2 = allowance_1 n n_2 := by
   sol_plain
 
-/-- `transfer`'s leaf: the exported goal, proved above. -/
+/-- `transfer`'s leaf: `balanceOf[msg.sender] -= amount; unchecked { balanceOf[to] += amount; }`,
+the exported goal, proved above. -/
 theorem transfer_leaf : transferLeaves.1 := by
   show Fml.Valid _
   sol_export_revert
