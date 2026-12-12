@@ -845,6 +845,105 @@ example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
 example (T : Decode.Tables) (Γ : Source.Ctx) :
     Registered.infer T [remainderConstantEntry (Decode.num 5) (Decode.num 0)]
       Γ "#remainderConstant" [] 3 (fun _ => true) = none := rfl
+private def halfSource : Syn .expr := .mulDivMod .div (Decode.num 1) (Decode.num 2)
+private def sumConstantEntry (subtract : Bool) : CallSpelling :=
+  ⟨"#sumConstant", fun _ => some (.addSub (if subtract then .sub else .add) halfSource halfSource)⟩
+/-- Both rational sum branches reduce their intermediate denominators before registered inference. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (subtract : Bool) (mode : Mode) :
+    let result := Q.ofInt (if subtract then 0 else 1)
+    (Registered.infer T [sumConstantEntry subtract] Γ "#sumConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_addSub_const (n := 0) (entry := sumConstantEntry subtract)
+    subtract rfl rfl rfl rfl _ (fun _ => true) mode
+  cases subtract <;> rfl
+private def productConstantEntry : CallSpelling :=
+  ⟨"#productConstant", fun _ => some (.mulDivMod .mul halfSource (Decode.num 2))⟩
+/-- Rational multiplication constructs the reduced result without spending child inference fuel. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [productConstantEntry] Γ "#productConstant" [] 1
+      (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational (Q.ofInt 1), ⟨.const (Q.ofInt 1), mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) ∧
+      Typed.inferN 0 Γ halfSource = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_mul_const (n := 0) (entry := productConstantEntry)
+    rfl rfl rfl rfl rfl (fun _ => true) mode
+/-- The actual power-size estimate refuses a large exponent before constructing its result. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (Q.ofInt 65536).pow 257 = none ∧
+      (Syn.exp (Decode.num 65536) (Decode.num 257)).const = none ∧
+      Registered.infer T [powerConstantEntry 65536 (Decode.num 257)] Γ "#powerConstant" [] 3
+        (fun _ => true) = none := by
+  constructor
+  · decide +kernel
+  constructor
+  · decide +kernel
+  · have hc : (Syn.exp (Decode.num 65536) (Decode.num 257)).const = none := by decide +kernel
+    have hn : Typed.inferN 3 Γ (.exp (Decode.num 65536) (Decode.num 257)) = none := by
+      rw [ArithmeticInference.inferN_bin rfl, ArithmeticInference.tryConst_none hc]
+      rfl
+    have hi : (Registered.infer T [powerConstantEntry 65536 (Decode.num 257)] Γ
+        "#powerConstant" [] 3 (fun _ => true)).isSome = false := by
+      rw [Registered.infer_isSome]
+      change (Typed.inferN 3 Γ (.exp (Decode.num 65536) (Decode.num 257))).isSome = false
+      rw [hn]; rfl
+    cases he : Registered.infer T [powerConstantEntry 65536 (Decode.num 257)] Γ
+      "#powerConstant" [] 3 (fun _ => true) <;> simp_all
+/-- The same exponent is admitted for zero by the actual kernel shortcut, not a blanket bound. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Q.ofInt 0).pow 257 = some (Q.ofInt 0) ∧
+      (Registered.infer T [powerConstantEntry 0 (Decode.num 257)] Γ "#powerConstant" [] 1
+        (fun _ => true)).map (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+        some (⟨.rational (Q.ofInt 0), ⟨.const (Q.ofInt 0), mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  have power : (Q.ofInt 0).pow 257 = some (Q.ofInt 0) := by decide +kernel
+  refine ⟨power, ?_⟩
+  exact Registered.infer_pow_const (n := 0) (entry := powerConstantEntry 0 (Decode.num 257))
+    rfl rfl rfl rfl rfl power (fun _ => true) mode
+private def parenEntry : CallSpelling :=
+  ⟨"#paren", fun _ => some (.tuple (.some (.ident "x")) .nil)⟩
+/-- Registered parentheses preserve the complete selected child's mode, including every suffix. -/
+example (T : Decode.Tables) (τ : STy) (mode : Mode) :
+    (Registered.infer T [parenEntry] (negCtx τ) "#paren" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨τ, ⟨(negLocal τ).toR, mode⟩⟩ : Σ σ, Expr (negCtx τ).env (negCtx τ).tys σ) := by
+  exact Registered.infer_paren (n := 2) (entry := parenEntry) (child := negLocal τ)
+    rfl rfl rfl rfl (fun _ => true) mode
+private def parenChosen (T : Decode.Tables) (mode : Mode) :=
+  ((Registered.infer T [parenEntry] (negCtx (.int IntTy.u8)) "#paren" [] 3
+    (fun _ => true)).get (by rfl)).2.val.annotate mode
+/-- The actual chosen parent is the local leaf, with no synthetic expression slot for parentheses. -/
+example (T : Decode.Tables) (mode : Mode) (i : Nat) (suffix : List Nat) :
+    parenChosen T mode = (⟨(negLocal (.int IntTy.u8)).toR, mode⟩ :
+      Expr (negCtx (.int IntTy.u8)).env (negCtx (.int IntTy.u8)).tys (.int IntTy.u8)) ∧
+      (parenChosen T mode).at (i :: suffix) = none := ⟨rfl, rfl⟩
+/-- Erased parentheses add no runtime tick and preserve the complete local-read state. -/
+example (T : Decode.Tables) (mode : Mode) (G : Glob (negCtx (.int IntTy.u8)).env) (F : Fr)
+    (state : Source.St (negCtx (.int IntTy.u8)).env) :
+    ((parenChosen T mode).eval G F 1).run (.cons (intWrap IntTy.u8 7) .nil, state) =
+      (.ok (.val (intWrap IntTy.u8 7)), (.cons (intWrap IntTy.u8 7) .nil, state)) := rfl
+private def parenLiteral (hex : Bool) : Syn .expr :=
+  if hex then .lit (.num (.hex [10, 11] false)) else Decode.num 1
+private def parenLiteralEntry (hex : Bool) : CallSpelling :=
+  ⟨"#parenLiteral", fun _ => some (.tuple (.some (parenLiteral hex)) .nil)⟩
+private def parenLiteralChild (Γ : Source.Ctx) (hex : Bool) :=
+  (Typed.inferN 1 Γ (parenLiteral hex)).get (by cases hex <;> rfl)
+/-- Both constant-first and hexadecimal-guard branches preserve the actual selected child and full mode. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (hex : Bool) (mode : Mode) :
+    let child := parenLiteralChild Γ hex
+    (Registered.infer T [parenLiteralEntry hex] Γ "#parenLiteral" [] 2 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨child.1, ⟨child.2.toR, mode⟩⟩ : Σ τ, Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_paren_selected (n := 1) (entry := parenLiteralEntry hex)
+    (child := (parenLiteralChild Γ hex).2) rfl rfl _ (fun _ => true) mode
+  cases hex <;> rfl
+/-- A present constant does not bypass the hexadecimal guard or its child inference fuel. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) :
+    (parenLiteral true).const.isSome = true ∧
+      Registered.infer T [parenLiteralEntry true] Γ "#parenLiteral" [] 1 (fun _ => true) = none ∧
+      ((Registered.infer T [parenLiteralEntry true] Γ "#parenLiteral" [] 2 (fun _ => true)).map
+        fun ⟨τ, _⟩ => τ) = some (.hexConst (Q.ofInt 171) 1) ∧
+      ((Registered.infer T [parenLiteralEntry false] Γ "#parenLiteral" [] 1 (fun _ => true)).map
+        fun ⟨τ, _⟩ => τ) = some (.rational (Q.ofInt 1)) := ⟨rfl, rfl, rfl, rfl⟩
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr

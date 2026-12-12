@@ -1049,6 +1049,59 @@ theorem Registered.infer_neg_fixed {T R Γ f args entry a t n} {da : Typed Γ a 
     dsimp only [Option.orElse]
     rw [child]; rfl
   exact infer_project selected spelled inferred rawMode _
+/-- Nonconstant parentheses consume inference fuel but erase to the same resolved child and full mode. -/
+theorem Registered.infer_paren {T R Γ f args entry a τ n} {child : Typed Γ a τ}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.tuple (.some a) .nil))
+    (nonconstant : a.const = none) (inferred : Typed.inferN n Γ a = some ⟨τ, child⟩)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨τ, ⟨child.toR, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  have constant : (Syn.tuple (.some a) .nil).const = none := nonconstant
+  have parent : Typed.inferN (n + 1) Γ (.tuple (.some a) .nil) = some ⟨τ, .paren child⟩ := by
+    rw [Typed.inferN, ArithmeticInference.tryConst_none constant]
+    dsimp only [Option.orElse]
+    rw [inferred]; rfl
+  exact infer_project selected spelled parent rawMode mode
+/-- Actual selected child inference transports through parentheses, including constant-first and literal guards. -/
+theorem Registered.infer_paren_selected {T R Γ f args entry a τ n} {child : Typed Γ a τ}
+    (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.tuple (.some a) .nil))
+    (inferred : Typed.inferN n Γ a = some ⟨τ, child⟩)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨τ, ⟨child.toR, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  cases n with
+  | zero => cases inferred
+  | succ k =>
+    cases hc : a.const with
+    | none => exact Registered.infer_paren selected spelled hc inferred rawMode mode
+    | some q =>
+      have fallback (hp : Source.tryConst Γ (.tuple (.some a) .nil) = none) :
+          Typed.inferN (k + 2) Γ (.tuple (.some a) .nil) = some ⟨τ, .paren child⟩ := by
+        rw [Typed.inferN, hp]
+        dsimp only [Option.orElse]
+        rw [inferred]; rfl
+      cases ha : a.isAddressLit with
+      | true =>
+        have hp : (.tuple (.some a) .nil : Syn .expr).isAddressLit = true := ha
+        have hq : (.tuple (.some a) .nil : Syn .expr).const = some q := hc
+        exact infer_project selected spelled (fallback (by unfold Source.tryConst; split <;> simp_all)) rawMode mode
+      | false =>
+        cases hx : a.hexLen? with
+        | some size =>
+          have hp : (.tuple (.some a) .nil : Syn .expr).isAddressLit = false := ha
+          have hq : (.tuple (.some a) .nil : Syn .expr).const = some q := hc
+          have hh : (.tuple (.some a) .nil : Syn .expr).hexLen? = some size := hx
+          exact infer_project selected spelled (fallback (by unfold Source.tryConst; split <;> simp_all)) rawMode mode
+        | none =>
+          have actual := ArithmeticInference.inferN_const (Γ := Γ) (n := k) hc ha hx
+          rw [actual] at inferred
+          cases inferred
+          exact infer_project selected spelled
+            (ArithmeticInference.inferN_const (s := .tuple (.some a) .nil) (n := k + 1) hc ha hx) rawMode mode
 /-- Constant collapse is a separate actual branch; it never requires child inference. -/
 theorem Registered.infer_const {T R Γ f args c s q n} (hl : R.lookup f = some c) (hs : c.spell args = some s)
     (hc : s.const = some q) (ha : s.isAddressLit = false) (hx : s.hexLen? = none) (rawMode m : AnnotatedExpr.Mode) :
@@ -1116,6 +1169,30 @@ theorem Registered.infer_mod_const {T R Γ f args entry a b qa qb remainder resu
   apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
   change (a.const.bind fun x => b.const.bind fun y => (x.mod y).bind Source.Q.bounded) = _
   rw [left, right]; simp only [Option.bind_some, modulo, bounded]
+/-- Constant sums and differences retain the actual bounded reduction of the rational operands. -/
+theorem Registered.infer_addSub_const {T R Γ f args entry a b qa qb result n}
+    (subtract : Bool) (selected : R.lookup f = some entry)
+    (spelled : entry.spell args = some (.addSub (if subtract then .sub else .add) a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (bounded : (if subtract then qa.sub qb else qa.add qb).bounded = some result)
+    (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  cases subtract <;> change (a.const.bind fun x => b.const.bind fun y => _ ) = _
+  all_goals rw [left, right]; exact bounded
+/-- Constant products retain the actual bounded reduction rather than assuming it always succeeds. -/
+theorem Registered.infer_mul_const {T R Γ f args entry a b qa qb result n}
+    (selected : R.lookup f = some entry) (spelled : entry.spell args = some (.mulDivMod .mul a b))
+    (left : a.const = some qa) (right : b.const = some qb)
+    (bounded : (qa.mul qb).bounded = some result) (rawMode mode : AnnotatedExpr.Mode) :
+    (Registered.infer T R Γ f args (n + 1) rawMode).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational result, ⟨.const result, mode⟩⟩ : Σ τ, AnnotatedExpr.Expr Γ.env Γ.tys τ) := by
+  apply Registered.infer_const selected spelled _ rfl rfl rawMode mode
+  change (a.const.bind fun x => b.const.bind fun y => (x.mul y).bounded) = _
+  rw [left, right]; exact bounded
 /-- Power keeps the converted base, unconverted amount, and all actual inference guards. -/
 theorem Registered.infer_exp {T R Γ f args c s a b τa τb n} {da : Typed Γ a τa} {db : Typed Γ b τb}
     (hl : R.lookup f = some c) (hs : c.spell args = some s) (hk : s.binOp? = some (.exp, a, b)) (hconst : s.const = none)
