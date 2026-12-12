@@ -688,6 +688,67 @@ example (Γ : Source.Ctx) (G : Glob Γ.env) (F : Fr) :
     (notBuilt Γ).eval G F 1 = halt .timeout ∧
       Typed.inferN 2 Γ (.unaryPrefix .not (Decode.num 1)) = none ∧
       Typed.inferN 2 Γ (.unaryPrefix .bitNot (.lit (.bool true))) = none := ⟨rfl, rfl, rfl⟩
+private def negCtx (τ : STy) : Source.Ctx :=
+  { env := (Syn.unit .nil).env, scope := none, locals := [("x", τ)] }
+private def negLocal (τ : STy) : Typed (negCtx τ) (.ident "x") τ :=
+  ((Typed.inferN 2 (negCtx τ) (.ident "x")).get (by rfl)).2
+private def negI8 : IntTy := ⟨true, 8, by decide⟩
+private def negEntry : CallSpelling := ⟨"#neg", fun _ => some (.unaryPrefix .neg (.ident "x"))⟩
+private def negBuilt (τ : STy) (checked : Bool) (mode : Mode) : Expr (negCtx τ).env (negCtx τ).tys τ :=
+  Expr.unary .neg checked ⟨(negLocal τ).toR, mode⟩
+/-- The selected registered signed branch retains its chosen local and complete child mode. -/
+example (T : Decode.Tables) (checked : Bool) (mode : Mode) :
+    (Registered.infer T [negEntry] (negCtx (.int negI8)) "#neg" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (negBuilt (.int negI8) checked mode).mode⟩) =
+      some (⟨.int negI8, negBuilt (.int negI8) checked mode⟩ :
+        Σ τ, Expr (negCtx (.int negI8)).env (negCtx (.int negI8)).tys τ) := by
+  exact Registered.infer_neg_int (n := 2) (entry := negEntry) (da := negLocal (.int negI8))
+    rfl rfl rfl rfl rfl (fun _ => true) mode checked
+/-- Fixed negation's selected inference preserves the fixed operand type without conversion. -/
+example (T : Decode.Tables) (t : FixTy) (checked : Bool) (mode : Mode) :
+    (Registered.infer T [negEntry] (negCtx (.fixed t)) "#neg" [] 3 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate (negBuilt (.fixed t) checked mode).mode⟩) =
+      some (⟨.fixed t, negBuilt (.fixed t) checked mode⟩ :
+        Σ τ, Expr (negCtx (.fixed t)).env (negCtx (.fixed t)).tys τ) := by
+  exact Registered.infer_neg_fixed (n := 2) (entry := negEntry) (da := negLocal (.fixed t))
+    rfl rfl rfl rfl (fun _ => true) mode checked
+example (τ : STy) (checked : Bool) (mode : Mode) :
+    (negBuilt τ checked mode).at [0] = some ⟨τ, ⟨(negLocal τ).toR, mode⟩⟩ := Expr.unary_child _ _ _
+/-- Checked signed-minimum negation preserves the complete initial state and arithmetic panic. -/
+example (G : Glob (negCtx (.int negI8)).env) (F : Fr)
+    (state : Source.St (negCtx (.int negI8)).env) (mode : Mode) :
+    ((negBuilt (.int negI8) true mode).eval G F 2).run (.cons (intWrap negI8 (-128)) .nil, state) =
+      (.error (.revert (panicData .arithmetic)), (.cons (intWrap negI8 (-128)) .nil, state)) := rfl
+/-- Wrapping the same selected operation returns the signed minimum with unchanged state. -/
+example (G : Glob (negCtx (.int negI8)).env) (F : Fr)
+    (state : Source.St (negCtx (.int negI8)).env) (mode : Mode) :
+    ((negBuilt (.int negI8) false mode).eval G F 2).run (.cons (intWrap negI8 (-128)) .nil, state) =
+      (.ok (.val (intWrap negI8 (-128))), (.cons (intWrap negI8 (-128)) .nil, state)) := rfl
+/-- The actual registered procedure refuses unsigned negation. -/
+example (T : Decode.Tables) :
+    Registered.infer T [negEntry] (negCtx (.int IntTy.u8)) "#neg" [] 3 (fun _ => true) = none := rfl
+private def negConstantEntry : CallSpelling :=
+  ⟨"#negConstant", fun _ => some (.unaryPrefix .neg (Decode.num 1))⟩
+/-- Constant negation succeeds before child inference, unlike the procedural signed branch. -/
+example (T : Decode.Tables) (Γ : Source.Ctx) (mode : Mode) :
+    (Registered.infer T [negConstantEntry] Γ "#negConstant" [] 1 (fun _ => true)).map
+      (fun ⟨τ, r⟩ => ⟨τ, r.val.annotate mode⟩) =
+      some (⟨.rational (Q.ofInt 1).neg, ⟨.const (Q.ofInt 1).neg, mode⟩⟩ :
+        Σ τ, Expr Γ.env Γ.tys τ) ∧ Typed.inferN 0 Γ (Decode.num 1) = none := by
+  refine ⟨?_, rfl⟩
+  exact Registered.infer_neg_const (n := 0) (entry := negConstantEntry)
+    rfl rfl rfl (fun _ => true) mode
+/-- The folded rational has no runtime operand, even at deeper queried paths. -/
+example {Γ} (q : Q) (mode : Mode) (i : Nat) (suffix : List Nat) :
+    (Expr.mk (E := E) (Γ := Γ) (.const q.neg) mode).at (i :: suffix) = none := rfl
+/-- One root tick returns the folded rational and preserves the full machine state. -/
+example {Γ} (q : Q) (mode : Mode) (G : Glob E) (F : Fr)
+    (locals : Source.Locals E.layout Γ) (state : Source.St E) :
+    ((Expr.mk (.const q.neg) mode).eval G F 1).run (locals, state) =
+      (.ok (.const q.neg), (locals, state)) := rfl
+/-- Zero fuel still times out before evaluating the folded constant. -/
+example {Γ} (q : Q) (mode : Mode) (G : Glob E) (F : Fr) :
+    (Expr.mk (Γ := Γ) (.const q.neg) mode).eval G F 0 = halt .timeout := rfl
 end Comparison
 
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
