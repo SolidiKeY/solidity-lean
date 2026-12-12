@@ -1,0 +1,8 @@
+{
+ "Solidity/Examples/Goals/CounterexamplesReplayed.lean:Solidity.Examples.ResidualFalsify.checkRefuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Goals/CounterexamplesReplayed.lean:Solidity.Goals.CounterexampleReplay.counterexamples_replayed": []
+}

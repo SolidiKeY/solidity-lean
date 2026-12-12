@@ -71,8 +71,11 @@ def checkSpec : Fml Gate [] := cspec[Gate]{check}
 def sameSpec : Fml Gate [] := cspec[Gate]{same}
 def vacuousSpec : Fml Gate [] := cspec[Gate]{vacuous}
 
-open Lean Elab Command Meta in
-run_cmd liftTermElabM do
+open Lean Elab Term Meta in
+/-- The residual falsifier's controls: the literal-only bug is refuted with a
+retained certificate and its report; budget zero, true, vacuous and unrelated
+goals give nothing. -/
+def residualControls : TermElabM Unit := do
   let goal ← mkAppM ``Fml.Valid #[mkConst ``checkSpec]
   if (← Tools.refuteSource? goal 256).isSome then
     throwError "the certified search was expected to miss the literal-only bug"
@@ -89,12 +92,21 @@ run_cmd liftTermElabM do
   addDecl <| .thmDecl {
     name := `Solidity.Examples.ResidualFalsify.checkRefuted,
     levelParams := [], type := mkNot goal, value := found.proof}
+  let report := Tools.residualReport found `Solidity.Examples.ResidualFalsify.checkRefuted
+    (← collectAxioms `Solidity.Examples.ResidualFalsify.checkRefuted)
+  unless (report.getObjValAs? Bool "certified").toOption == some true &&
+      (report.getObjValAs? String "search").toOption == some "residual" &&
+      (report.getObjValAs? Nat "seed").toOption == some Tools.residualSeed do
+    throwError "the residual report must name its certificate, search and seed"
   for (name, function) in [(``sameSpec, "same"), (``vacuousSpec, "vacuous")] do
     let goal ← mkAppM ``Fml.Valid #[mkConst name]
     if (← Tools.residualFalsify? goal (some function)).isSome then
       throwError "a true or vacuous specification must not be refuted"
   if (← Tools.residualFalsify? (mkConst ``True)).isSome then
     throwError "an unrelated proposition is not a formula validity goal"
+
+open Lean Elab Command in
+run_cmd liftTermElabM residualControls
 
 example : ¬ Fml.Valid checkSpec := checkRefuted
 
