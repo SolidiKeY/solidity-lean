@@ -1325,4 +1325,30 @@ theorem annotateSlots_modes_congr {Γ s τs} (slots : Source.TypedSlots Γ s τs
     congr 1
     exact annotateSlots_modes_congr rest ambient _ _ (fun i hi => agree (i + 1) (by simpa using Nat.succ_lt_succ hi))
 termination_by structural slots
+/-- The assembled mode retains every actual component's complete descendant function. -/
+theorem annotateSlots_modes_of_eq {Γ s τs} (slots : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (left right : Nat → AnnotatedExpr.Mode)
+    (same : (annotateSlots slots ambient left).mode = (annotateSlots slots ambient right).mode) :
+    ∀ i, i < τs.length → left i = right i := by
+  cases slots with
+  | nil => intro i hi; exact False.elim (Nat.not_lt_zero i hi)
+  | cons first rest =>
+    intro i hi
+    cases i with
+    | zero => exact congrArg (fun mode => AnnotatedExpr.Mode.at mode [0, 0]) same
+    | succ i =>
+      exact annotateSlots_modes_of_eq rest ambient (fun j => left (j + 1))
+        (fun j => right (j + 1))
+        (congrArg (fun mode => AnnotatedExpr.Mode.child mode 1) same) i
+        (Nat.lt_of_succ_lt_succ hi)
+termination_by structural slots
+/-- Slot annotation equality is exactly complete mode agreement on the actual component indices. -/
+theorem annotateSlots_eq_iff {Γ s τs} (slots : Source.TypedSlots Γ s τs)
+    (ambient : Bool) (left right : Nat → AnnotatedExpr.Mode) :
+    annotateSlots slots ambient left = annotateSlots slots ambient right ↔
+      ∀ i, i < τs.length → left i = right i := by
+  constructor
+  · intro same
+    exact annotateSlots_modes_of_eq slots ambient left right (congrArg AnnotatedExpr.Args.mode same)
+  · exact annotateSlots_modes_congr slots ambient left right
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
