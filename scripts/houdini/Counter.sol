@@ -22,4 +22,8 @@ contract Counter {
     function broken() public pure { assert(false); }
 
     function helper() internal {}
+
+    function spin() public {
+        for (uint i = 0; i < 3; i++) { w = w; }
+    }
 }

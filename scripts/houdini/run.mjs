@@ -15,13 +15,19 @@
  * candidate: the loop's only invariant) and every other kept contract
  * candidate is a `requires` of each public or external function: the
  * constructor must establish `c` and every function must preserve it from
- * the kept conjunction.  A candidate with a row `verify` does not prove
- * (other than rows failing already without candidates) is dropped; rounds
+ * the kept conjunction.  A candidate with a row `verify` does not prove is
+ * dropped, except a row that fails already with no candidate (its function
+ * is listed under `unchecked`: no candidate is checked against it); rounds
  * repeat until none is dropped, at most `--rounds` (default: one per
- * candidate, plus one).  `--timeout` bounds each `verify` call; options
+ * candidate, plus one).  `--timeout` bounds each `verify` call (one candidate's
+ * obligations in one round); options
  * after `--` (`--solkey DIR`, `--soljson DIR`, `--no-build`) go to `verify`.
  *
- * Prints {kept, dropped: [{candidate, round, row}], rounds, fixpoint}.
+ * Prints {kept, dropped: [{candidate, round, row}], unchecked, rounds,
+ * fixpoint}; `kept` is null when the rounds run out before the fixpoint (the
+ * candidates left are then under `remaining`, not shown inductive).  The
+ * filter is sound, not complete: a candidate `verify` does not prove in
+ * time is dropped, and a loop candidate is checked alone.
  * The Lean statement of the same filter, and its soundness, is
  * `Solidity.Houdini.filter_inductive` (Solidity/Tools/Houdini.lean).
  */
@@ -62,7 +68,7 @@ export function houdini(candidates, check, rounds = candidates.length + 1) {
     if (next.length === kept.length) return {kept, dropped, rounds: round, fixpoint: true};
     kept = next;
   }
-  return {kept, dropped, rounds, fixpoint: false};
+  return {kept: null, remaining: kept, dropped, rounds, fixpoint: false};
 }
 
 /** The span [open, close] of the body of `contract NAME`. */
@@ -117,6 +123,7 @@ export function instrument(source, name, c, kept) {
   else {
     const i = c.loop - 1;
     if (i <= start || i >= end) throw new Error(`line ${c.loop} is not in contract ${name}`);
+    if (!/^\s*(for|while|do)\b/.test(lines[i])) throw new Error(`line ${c.loop} does not start a loop`);
     for (let j = i - 1; j > start && /^\s*\/\/\//.test(lines[j]); j--) if (NATSPEC.test(lines[j])) removed.add(j);
     edits.push([i, `${lines[i].match(/^\s*/)[0]}/// @custom:key invariant ${c.text}`]);
   }
@@ -154,16 +161,19 @@ export function verifyRows(source, file, name, options) {
   } finally { rmSync(dir, {recursive: true, force: true}); }
 }
 
-const key = row => `${row.function}\u0000${row.status}`;
+const key = row => `${row.function}\u0000${row.status}\u0000${row.reason ?? ''}`;
 
 /** Houdini on FILE: candidates checked with `verify`, rows failing without candidates ignored. */
 export function run(file, name, candidates, options = {}) {
   const source = readFileSync(file, 'utf8');
   const clean = instrument(source, name, {text: 'true'}, []);
-  const baseline = new Set(verifyRows(clean, file, name, options).filter(r => r.status !== 'proved').map(key));
+  const failing = verifyRows(clean, file, name, options).filter(r => r.status !== 'proved');
+  if (failing.some(r => r.function === null)) throw new Error('verify fails with no candidate: ' + failing.find(r => r.function === null).reason);
+  const baseline = new Set(failing.map(key));
   const check = (c, kept) => verifyRows(instrument(source, name, c, kept), file, name, options)
     .filter(r => r.status !== 'proved' && !baseline.has(key(r)));
-  return houdini(candidates, check, options.rounds ?? candidates.length + 1);
+  const result = houdini(candidates, check, options.rounds ?? candidates.length + 1);
+  return {...result, unchecked: [...new Set(failing.map(r => r.function))]};
 }
 
 export function main(argv) {

@@ -6,35 +6,18 @@ import Solidity.Calculus.CorrectCallback
 /-!
 # Houdini: keep only the inductive invariant candidates
 
-An agent proposes many candidate invariants at once; Houdini keeps the
-largest subset whose conjunction is inductive.  A contract (or a loop) is a
-`System`: entry sites (the constructor, a loop's entry) that must
-*establish* the invariant, and step sites (every public function, a loop's
-body) that must *preserve* it.  A site is a precondition and a program over
-the storage (`Prog C [] []`).
-
-`filter` starts from every candidate and, each round, checks per candidate
-`c` and per site the obligation
-
-* `pre → [prog] c` at an entry site (`Site.establishes`),
-* `pre ∧ J → [prog] c` at a step site, `J` the conjunction of the
-  candidates still kept this round (`Site.preserves`);
-
-it drops every candidate with an obligation not proved and repeats until no
-candidate is dropped, at most `n` rounds (`none` when the rounds run out).
-
-The check is a `Checker`: a Boolean test of an obligation with its
-soundness.  `Checker.plain` runs `sol_prove`'s walk (`Seq.residueWithin`,
-its step budget the time per obligation) and accepts an obligation whose
-walk leaves no leaf, so it is a derivation (`Proves.of_residueWithin`), sound
-by `Proves.sound` (`Proves.valid`).  `Checker.callback` accepts the same
-derivations of obligations with no callback site and reads them under a
-callback invariant by `ProvesC.sound_of`.  No rule is added.
-
-`filter_inductive`: what `filter` returns is inductive, each kept candidate
-established by every entry site and preserved by every step site under the
-kept conjunction; and its conjunction (`conj`) is inductive in the checker's
-own validity (`Inductive`).
+A `System` has entry sites (constructor, loop entry) that must establish the
+invariant and step sites (public functions, loop bodies) that must preserve
+it; a site is a precondition and a storage program (`Prog C [] []`: no
+parameters or locals; the sites are given, `scripts/houdini/run.mjs` reads
+them from a source through `verify`).  `filter` checks per candidate `c`
+`pre → [prog] c` at each entry and `pre ∧ J → [prog] c` at each step, `J`
+the conjunction kept, drops every candidate with an unproved obligation and
+repeats to the fixpoint, at most `n` rounds.  It is sound, not complete.
+An `Oracle` checks obligations by the kernel's walk (`Checker.plain`,
+`Seq.residueWithin`, its step budget the time per obligation) or by a table
+of derivations: valid by `Proves.sound`, or, under callbacks, by
+`ProvesC.sound_of`.  No rule is added (`filter_inductive`).
 -/
 
 namespace Solidity.Houdini
@@ -153,13 +136,7 @@ def Checker.callback (I : Invariant C) (pay : Bool) (steps : Nat) : Checker C wh
     exact validC_of_walkCloses I pay h.1 h.2
   boxAnd _ _ _ _ := satC_boxAnd
 
-/-! ## Obligations and oracles
-
-Candidates are named by their position in the list proposed, sites by
-their position among the entries or the steps, so an obligation is plain
-data (`Ob`), compared and looked up as such: an oracle may be a table of
-obligations proved beforehand (`Oracle.certified`), each by the calculus
-with its interactive closer, as well as the kernel's walk (`Oracle.walk`). -/
+/-! ## Obligations and oracles: candidates and sites by position -/
 
 instance : Inhabited (Site C) := ⟨{ name := "", prog := .nil }⟩
 
@@ -232,17 +209,13 @@ def keeps (O : Oracle V S cs) (ks : List Nat) (i : Nat) : Bool :=
   (List.range S.entries.length).all (fun s => O.check (.establish s i)) &&
     (List.range S.steps.length).all (fun s => O.check (.preserve s ks i))
 
-/-- One round: the candidates whose obligations are all proved. -/
-def round (O : Oracle V S cs) (ks : List Nat) : List Nat :=
-  ks.filter (keeps O ks)
-
 /-- **Houdini** from the candidates `ks`: drop the candidates whose
 obligations fail until none is dropped, at most `n` rounds; `none` when
 the rounds run out first. -/
 def filterFrom (O : Oracle V S cs) : Nat → List Nat → Option (List Nat)
   | 0, _ => none
   | n + 1, ks =>
-    let ks' := round O ks
+    let ks' := ks.filter (keeps O ks)
     if ks'.length = ks.length then some ks else filterFrom O n ks'
 
 /-- **Houdini**: `filterFrom` every candidate proposed. -/

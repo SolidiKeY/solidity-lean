@@ -6,22 +6,12 @@ import Solidity.Calculus.Close
 /-!
 # Houdini keeps only the inductive candidates
 
-A contract with storage `x`, `y`, `z`, `w`: its constructor sets
-`x = 0; y = 0; z = 1; w = 0;`, and its public functions are `copy`
-(`y = x;`), `set` (`x = 3; y = 3;`) and `poke` (`if (w == 1) { z = 2; }`).
-Three candidates are proposed:
-
-0. `x == y`: true in every reachable state and inductive;
-1. `z == 2`: false (the constructor sets `z = 1`);
-2. `z == 1`: true in every reachable state (no function writes `w`, so
-   `poke` never fires) but not inductive: from `x == y ∧ z == 1` alone,
-   `poke` may run with `w == 1`.
-
-Round 1 drops `z == 2` (not established); with `z == 2` gone, round 2 drops
-`z == 1` (`poke` does not preserve it); round 3 keeps `x == y` alone.  The
-oracle is the kernel's walk together with obligations derived by
-`sol_prove`, `sol_leaf`, `sol_close`; `filter` then yields that
-`x == y` is inductive, with and without callbacks.
+Storage `x y z w`; constructor `x = 0; y = 0; z = 1; w = 0;`; functions
+`copy` (`y = x;`), `set` (`x = 3; y = 3;`), `poke` (`if (w == 1) z = 2;`).
+Candidates: `x == y` (true, inductive), `z == 2` (false), `z == 1` (true:
+nothing writes `w`; not inductive: `poke` may run with `w == 1`).  Round 1
+drops `z == 2`, round 2 `z == 1`, round 3 keeps `x == y`, then inductive
+with and without callbacks.
 -/
 
 namespace Solidity.Examples.Tactics.Houdini
@@ -83,9 +73,6 @@ example : failures O [0] = [] := by decide +kernel
 
 /-- **Only the true and inductive candidate survives.** -/
 theorem kept_only_xy : filter O 3 = some [0] := by decide +kernel
-
-/-- Two rounds are not enough to reach the fixpoint. -/
-example : filter O 2 = none := by decide +kernel
 
 /-- **`x == y` is inductive**: the constructor establishes it and every
 public function preserves it. -/

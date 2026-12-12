@@ -26,7 +26,8 @@ test('the filter drops to the fixpoint, within the rounds', () => {
   assert.deepEqual(houdini([a, b, c], check),
     {kept: [a], dropped: [{candidate: b, round: 1, row: {function: 'f', status: 'pending'}},
       {candidate: c, round: 2, row: {function: 'f', status: 'pending'}}], rounds: 3, fixpoint: true});
-  assert.equal(houdini([a, b, c], check, 2).fixpoint, false);
+  assert.deepEqual(houdini([a, b, c], check, 2).kept, null);
+  assert.deepEqual(houdini([a, b, c], check, 2).remaining, [a]);
 });
 
 test('instrumenting: one invariant, the other kept candidates required by exposed functions', () => {
@@ -35,11 +36,12 @@ test('instrumenting: one invariant, the other kept candidates required by expose
   const out = instrument(src, 'Counter', xy, [xy, z2]);
   assert.equal(out.match(/@custom:key invariant/g).length, 1);
   assert.match(out, /\/\/\/ @custom:key invariant x == y\ncontract Counter/);
-  assert.equal(out.match(/@custom:key requires z == 2/g).length, 4);
+  assert.equal(out.match(/@custom:key requires z == 2/g).length, 5);
   assert.doesNotMatch(out, /requires z == 2\n\s*function helper/);
   assert.doesNotMatch(out, /requires z == 2\n\s*constructor/);
-  const loop = instrument(src, 'Counter', {text: 'z <= 2', loop: 20}, [xy]);
-  assert.match(loop, /\/\/\/ @custom:key invariant z <= 2\n\s*\/\/\/ @custom:key requires x == y\n\s*function poke/);
+  assert.throws(() => instrument(src, 'Counter', {text: 'z <= 2', loop: 20}, [xy]), /does not start a loop/);
+  const loop = instrument(src, 'Counter', {text: 'i <= 3', loop: 27}, [xy]);
+  assert.match(loop, /\/\/\/ @custom:key invariant i <= 3\n\s*for \(uint i = 0; i < 3; i\+\+\)/);
   assert.doesNotMatch(loop, /invariant x == y/);
 });
 
@@ -53,5 +55,6 @@ test('Houdini over verify keeps only the true and inductive candidate', () => {
     assert.deepEqual(result.dropped.map(d => [d.candidate.text, d.round, d.row.function]),
       [['z == 2', 1, 'constructor'], ['z == 1', 2, 'poke']]);
     assert.equal(result.fixpoint, true);
+    assert.deepEqual(result.unchecked, ['broken']);
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });

@@ -12,4 +12,5 @@ row('constructor', inv === undefined || ['true', 'x == y', 'z == 1'].includes(in
 for (const fn of ['copy', 'set']) row(fn, true);
 row('poke', inv === undefined || inv !== 'z == 1' || contradictory);
 row('broken', false);
+row('spin', true);
 console.log(JSON.stringify({schemaVersion: 1, results, errors: []}));
