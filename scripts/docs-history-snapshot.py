@@ -20,8 +20,9 @@ exceed the per-merge Lean line budget.
 
 Every `G` and `H`, and the first letter of every word that `scripts/check-trust.mjs`
 flags, in the generated string literals is written as a `\\xHH` escape: the snapshot
-quotes the docs and is neither Lean prose nor trust-relevant code, so it must not count against the process-id budget of `scripts/check-prose-budget`
-for `Solidity/Docs` or raise trust findings.
+quotes the docs and is neither Lean prose nor trust-relevant code, so it must not
+count against the process-id budget of `scripts/check-prose-budget` for
+`Solidity/Docs` or raise trust findings.
 
   docs-history-snapshot.py           check the snapshot and its sha256 manifest
   docs-history-snapshot.py --write   regenerate both
