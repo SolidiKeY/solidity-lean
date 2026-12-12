@@ -358,6 +358,7 @@ run_cmd withoutModifyingEnv do
     unless (← getEnv).contains name do throwError "missing private helper {name}"
     pure (mkIdent name)
   let supportEq ← helper `Solidity.GoalPins.selfExprSupport_eq
+  let localsSupportEq ← helper `Solidity.GoalPins.selfLocalsSupport_eq
   let save ← helper `Solidity.GoalPins.CountStreamV2.save
   let cache ← helper `Solidity.GoalPins.CountStreamV2.Cache
   let cacheMk ← helper `Solidity.GoalPins.CountStreamV2.Cache.mk
@@ -394,7 +395,8 @@ run_cmd withoutModifyingEnv do
     have hl : (($forget:ident) task).locals = task.locals := by
       simp only [$forget:ident, ActiveMembership.normalizeTask]
       split <;> rfl
-    simp only [$save:ident, saveBefore, hl, $supportEq:ident]))
+    simp only [$save:ident, saveBefore, $supportEq:ident, $localsSupportEq:ident]
+    simp only [hl]))
 end Solidity.Examples.Goals.Pins.PreparedSaveFixture
 
 /-! The shared recursive layer preserves the former complete comparator result. -/

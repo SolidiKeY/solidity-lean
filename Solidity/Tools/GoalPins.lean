@@ -509,6 +509,17 @@ def sameLocals : (a b : List Local) → Option (PLift (a = b))
     (sameLocals as bs).bind fun ⟨ht⟩ =>
     some ⟨congr (congrArg List.cons ha) ht⟩
   | _, _ => none
+private def selfLocalsSupport : List Local → Bool
+  | [] => true
+  | ⟨t, _⟩ :: rest => selfExprSupport t && selfLocalsSupport rest
+private theorem selfLocalsSupport_eq (locals : List Local) :
+    selfLocalsSupport locals = (sameLocals locals locals).isSome := by
+  induction locals with
+  | nil => rfl
+  | cons entry rest ih =>
+    rcases entry with ⟨t, i⟩
+    simp only [selfLocalsSupport, selfExprSupport_eq, ih, sameLocals, sameLocal]
+    cases sameExpr t t <;> cases sameLocals rest rest <;> cases i <;> rfl
 section
 open RecursiveComparator
 private theorem recursiveLocal_exact (a b : Local) :
@@ -1117,14 +1128,14 @@ private def save (env : Environment) (fuel : Nat) (task : Task) (key : UInt64)
     simpa only [saved, prepared.property] using ActiveMembership.normalizeTask_idem task
   if !saved.locals.isEmpty && (saved.expression.isBVar || saved.expression.isSort || saved.expression.isLit) then cache else
   let normalized := saved
-  let supported := (sameLocals normalized.locals normalized.locals).isSome &&
+  let supported := selfLocalsSupport normalized.locals &&
     selfExprSupport normalized.expression
   let base : Cache env := if cache.count < 131072 then cache
     else { previous := cache.entries }
   { base with
     entries := base.entries.insert key (⟨fuel, saved, ⟨supported, fun h => by
       rw [show forgetTask saved = normalized from stable]
-      rw [← selfExprSupport_eq]
+      rw [← selfLocalsSupport_eq, ← selfExprSupport_eq]
       exact Bool.and_eq_true_iff.mp h⟩, value.val, by
       simpa only [saved, prepared.property, countSpec, derive_forget_active] using value.property,
       stable⟩ ::
