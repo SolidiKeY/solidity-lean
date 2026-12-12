@@ -33,6 +33,10 @@ theorem ukey_of {n : Int} (h : PrimTy.uint.inRange n = true) : ukey n = ⟨n, h�
 def rdU (st : Storage C) (r : SRef C (.prim .uint)) : Int :=
   ((st.find r).getD (SVal.prim (PrimTy.dflt .uint))).view.val
 
+/-- The `int` at a reference, `0` when absent. -/
+def rdI (st : Storage C) (r : SRef C (.prim .int)) : Int :=
+  ((st.find r).getD (SVal.prim (PrimTy.dflt .int))).view.val
+
 /-- `m[a]` of a root `mapping(uint => uint)`. -/
 def m1 (st : Storage C) (r : Name)
     (h : C.rootType r = some (.ref (.mapping .uint (.prim .uint)))) (a : Int) : Int :=
@@ -48,6 +52,9 @@ def m2 (st : Storage C) (r : Name)
 
 theorem read_rdU (st : Storage C) (r : SRef C (.prim .uint)) :
     ((st.find r).getD (SVal.prim (PrimTy.dflt .uint))).view.val = rdU st r := rfl
+
+theorem read_rdI (st : Storage C) (r : SRef C (.prim .int)) :
+    ((st.find r).getD (SVal.prim (PrimTy.dflt .int))).view.val = rdI st r := rfl
 
 theorem rdU_m1 (st : Storage C) (r : Name)
     (h : C.rootType r = some (.ref (.mapping .uint (.prim .uint)))) (a : Int)
@@ -81,6 +88,10 @@ theorem rdU_of_find {st : Storage C} {r : SRef C (.prim .uint)} {x : PrimTy.uint
     (h : st.find r = some (SVal.prim x)) : rdU st r = x.val := by
   simp only [rdU, h, Option.getD_some, SVal.view_prim]
 
+theorem rdI_of_find {st : Storage C} {r : SRef C (.prim .int)} {x : PrimTy.int.Denote}
+    (h : st.find r = some (SVal.prim x)) : rdI st r = x.val := by
+  simp only [rdI, h, Option.getD_some, SVal.view_prim]
+
 /-! ## Ranges -/
 
 /-- Two `uint` values are equal when their integers are. -/
@@ -97,9 +108,19 @@ theorem uint_range (x : PrimTy.uint.Denote) :
     0 ≤ x.val ∧ x.val < 115792089237316195423570985008687907853269984665640564039457584007913129639936 := by
   have := x.2; simp only [PrimTy.inRange, decide_eq_true_eq] at this; exact this
 
+theorem int_range (x : PrimTy.int.Denote) :
+    -57896044618658097711785492504343953926634992332820282019728792003956564819968 ≤ x.val ∧
+      x.val < 57896044618658097711785492504343953926634992332820282019728792003956564819968 := by
+  have := x.2; simp only [PrimTy.inRange, decide_eq_true_eq] at this; exact this
+
 theorem rdU_range (st : Storage C) (r : SRef C (.prim .uint)) :
     0 ≤ rdU st r ∧ rdU st r < 115792089237316195423570985008687907853269984665640564039457584007913129639936 :=
   uint_range _
+
+theorem rdI_range (st : Storage C) (r : SRef C (.prim .int)) :
+    -57896044618658097711785492504343953926634992332820282019728792003956564819968 ≤ rdI st r ∧
+      rdI st r < 57896044618658097711785492504343953926634992332820282019728792003956564819968 :=
+  int_range _
 
 theorem m1_range (st : Storage C) (r : Name)
     (h : C.rootType r = some (.ref (.mapping .uint (.prim .uint)))) :
@@ -160,6 +181,9 @@ theorem frame_root {L : List Semantics.Selector} {st' st : Storage C} (hf : Fram
 
 /-- The `uint` default (`delete`, an absent slot) is `0`. -/
 theorem dflt_uint_val : (PrimTy.dflt .uint : PrimTy.uint.Denote).val = 0 := rfl
+
+/-- The `int` default is `0`. -/
+theorem dflt_int_val : (PrimTy.dflt .int : PrimTy.int.Denote).val = 0 := rfl
 
 /-- `CloseS.uintOf n` read as an integer: `n` in range, `0` outside. -/
 theorem uintOf_val_ite (n : Int) : (CloseS.uintOf n).val =

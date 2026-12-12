@@ -14,11 +14,12 @@ and functions between them, with no `Fml`, `State` or `Storage` left, so
    The closer's heavier passes (`sol_close_facts`, `sol_close_reads`) are
    not run: they exceed the heartbeat budget on most benchmark leaves;
 2. each landed write `st'.find r = some v` read as an equation of integers
-   (`LeafExport.rdU_of_find`);
+   (`LeafExport.rdU_of_find`, `rdI_of_find`);
 3. each `uint` read named: a root slot `rdU st r`, a slot of a `uint`-keyed
    mapping `m1 st r h a`, of a two-level one `m2 st r h a b`
    (`Calculus/LeafExport/Reads.lean`), and defaults and in-range conversions
-   read as integers (`dflt_uint_val`, `uintOf_val_ite`), in one `simp` pass;
+   read as integers (`dflt_uint_val`, `dflt_int_val`, `uintOf_val_ite`), in
+   one `simp` pass;
 4. each frame hypothesis instantiated with `frame_root`, `frame_m1`,
    `frame_m2`, its side condition (`Theory.diverges`) simplified to
    disequalities of keys, and each read's range recalled;
@@ -82,7 +83,7 @@ conversions read as integers (`dflt_uint_val`, `uintOf_val_ite`): one
 def nameReads : TacticM Unit := withMainContext do
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
-    for lem in [``rdU_of_find] do
+    for lem in [``rdU_of_find, ``rdI_of_find] do
       try
         let pf ← mkAppM lem #[d.toExpr]
         let ty ← inferType pf
@@ -92,8 +93,9 @@ def nameReads : TacticM Unit := withMainContext do
       catch _ => pure ()
   evalTactic (← `(tactic| (
     simp (config := { failIfUnchanged := false }) only
-      [LeafExport.read_rdU, LeafExport.rdU_m1, LeafExport.rdU_m2, LeafExport.rdU_m1v,
-        LeafExport.rdU_m2v, LeafExport.dflt_uint_val, LeafExport.uintOf_val_ite] at *)))
+      [LeafExport.read_rdU, LeafExport.read_rdI, LeafExport.rdU_m1, LeafExport.rdU_m2,
+        LeafExport.rdU_m1v, LeafExport.rdU_m2v, LeafExport.dflt_uint_val, LeafExport.dflt_int_val,
+        LeafExport.uintOf_val_ite] at *)))
 
 /-- Frames instantiated at every read function, ranges recalled. -/
 def instantiateFrames : TacticM Unit := withMainContext do
@@ -130,7 +132,7 @@ def instantiateFrames : TacticM Unit := withMainContext do
           let fn := x.getAppFn
           let n := x.getAppNumArgs
           if (fn.isConstOf ``m1 && n == 4) || (fn.isConstOf ``m2 && n == 4) ||
-             (fn.isConstOf ``rdU && n == 3) then
+             ((fn.isConstOf ``rdU || fn.isConstOf ``rdI) && n == 3) then
             if acc.contains x then acc else acc.push x
           else acc
         match x with
@@ -144,7 +146,7 @@ def instantiateFrames : TacticM Unit := withMainContext do
       let fn := x.getAppFn
       let args := x.getAppArgs
       let lem := if fn.isConstOf ``m1 then ``m1_range else if fn.isConstOf ``m2 then ``m2_range
-        else ``rdU_range
+        else if fn.isConstOf ``rdU then ``rdU_range else ``rdI_range
       let pf ← try some <$> mkAppM lem (args.extract 1 args.size) catch _ => pure none
       if let some pf := pf then
         let (_, g') ← (← g.assert `hrange (← inferType pf) pf).intro1P
@@ -187,7 +189,7 @@ def valueRanges : TacticM Unit := withMainContext do
     seen := go e seen
   let mut g ← getMainGoal
   for v in seen do
-    for lem in [``uint_range] do
+    for lem in [``uint_range, ``int_range] do
       try
         let pf ← mkAppM lem #[v]
         -- `⟨v, h⟩.val` read as `v`
