@@ -20,6 +20,18 @@ const END = '-- END generated\n';
 const str = s => JSON.stringify(s); // ASCII ids, findings and hex outcomes: a valid Lean literal
 const byId = (a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 const require = (p, m) => {if (!p) throw Error(m);};
+/** Items packed into lines of at most WIDTH characters: the data stays a few dozen lines
+ * (the per-merge Lean line cap and the duplicate-window metric count lines, not bytes). */
+const WIDTH = 1000;
+export function pack(items) {
+  const lines = [];
+  for (const it of items) {
+    const last = lines.length - 1;
+    if (last >= 0 && lines[last].length + 2 + it.length <= WIDTH) lines[last] += ', ' + it;
+    else lines.push('  ' + it);
+  }
+  return lines.join(',\n');
+}
 
 export function pinTerm(c) {
   if (c.pin === 'agree') return '.agree';
@@ -38,7 +50,7 @@ export function manifestBlock(cases) {
   for (const c of sorted) require(/^[\x20-\x7e]*$/.test(c.id + (c.finding ?? '') + (c.outcome ?? '')), 'non-ASCII id ' + c.id);
   return '/-- The committed manifest, `scripts/oracle-ratchet/manifest.json`, sorted by id. -/\n' +
     'def committedManifest : List Case := [\n' +
-    sorted.map(c => `  ⟨${str(c.id)}, ${pinTerm(c)}⟩`).join(',\n') + ']\n';
+    pack(sorted.map(c => `⟨${str(c.id)}, ${pinTerm(c)}⟩`)) + ']\n';
 }
 /** The recorded observations in the manifest's id order. Refuses a run whose identifiers are
  * not exactly the manifest's: `recordedRun` pairs them by position. */
@@ -47,7 +59,7 @@ export function observationsBlock(cases, rows, note) {
   require(sorted.length === ids.length && sorted.every((r, i) => r.id === ids[i]),
     'run identifiers differ from the manifest; record a full run of every part');
   return `/-- ${note} -/\n` + 'def recordedObservations : List Observed := [\n' +
-    sorted.map(r => `  ${observedTerm(r)}`).join(',\n') + ']\n';
+    pack(sorted.map(observedTerm)) + ']\n';
 }
 
 function split(text) {
