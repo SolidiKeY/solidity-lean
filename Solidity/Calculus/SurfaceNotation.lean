@@ -8,40 +8,44 @@ import Solidity.Syntax.Elab.Values
 # Reading concrete formulas: `dl[C]{ φ }`
 
 `dl{ φ }` (`RuleSyntax.lean`) reads a *schema*: every name is a Lean
-variable, its spelling saying what it stands for.  mini-solkey's `dl[C]{ φ }`
-reads a formula about one contract: `alice` is a state variable because `C`
-declares it, `x` a local because a program declared it, and a program inside
-elaborates as `sol[C]{ … }` would, with the locals bound so far.  The readings
-cannot share a spelling, and the taclet table is written in the schema one, so
-the file's `InContract` formula is `dl!{ φ }`, as `sol_raw!{ … }` sits beside
-`sol{ … }`.
+variable, and its spelling says what it stands for.  A formula about one
+contract needs the other reading, mini-solkey's `dl[C]{ φ }`: `alice` is a
+state variable because `C` declares it, `x` is a local because a program
+declared it, and a program inside the formula elaborates as `sol[C]{ … }`
+would, with the locals the formula has bound so far.  The two readings
+cannot share a spelling — `dl{ φ }` already means the schema, and the taclet
+table is written in it — so the formula of the file's `InContract` is
+`dl!{ φ }`, as `sol_raw!{ … }` sits beside `sol{ … }`.
 
-The printers do not change: a formula prints as `dl{ φ }`, and that `φ`
-reads back through `dl[C]{ φ }` (or `dl!{ φ }`) as itself — through
-`dl![m]{ φ }` when it has `⟨[ ]⟩` or is a box's, since an update prints
-`{U} ψ` whatever modality it is judged at.  The macros here build a raw
-formula that `Calculus/Notation.lean`'s `elabDlAuto` reads scoped at compile
-time (`elabAgainst`, as `sol[C]{ … }` does) into a `Fml C []`, with or without
-a modality; the examples are there.
+The printers do not change: a formula prints as `dl{ φ }`, and the `φ` it
+shows reads back through `dl[C]{ φ }` (or `dl!{ φ }`) as the formula it is —
+at its modality, `dl![m]{ φ }`, when it has `⟨[ ]⟩` or is a box's: an update
+prints `{U} ψ` whatever the modality it is judged at.  The reading is
+mini-solkey's: the macros here build a raw formula, which
+`Calculus/Notation.lean`'s `elabDlAuto` reads scoped at compile time
+(`elabAgainst`, as `sol[C]{ … }` does), a `Fml C []`, with or without a
+modality; the examples are there.
 
 **Lean terms in a formula.**  `dl![m]{ φ }` (`dl[C, m]{ φ }`) reads `φ` at
-`m`, a Lean term (a variable, `.box`, `.diamond`): `⟨[ P ]⟩ ψ` is `P` under
-`m`, and an update with no modality under it is judged at `m`, so a box
-derivation ends at `dl![.box]{ { x := 1 } x == 1 }`.  In `dl!{ φ }` such an
-update is judged at the diamond, and `⟨[ ]⟩` is refused.  A name where a
-formula stands, or `‹t›`, is a Lean formula: the postcondition `φ` (a
-`Post C Γ`, `Calculus/NotationResolve.lean`), printing back as its name.  No
-Lean variable can enter the compiled reader, so each stands in for something
-closed while the formula is read, and one walk (`fillSlotsC`) puts the Lean
-terms back: a formula is read as a slot (`Fml.slotC`), the modality as where a
-reading at the diamond and one at the box differ — the reading never looks at a
-modality, so they differ exactly where `m` goes.
+the modality `m`, a Lean term — a variable, `.box`, `.diamond`: `⟨[ P ]⟩ ψ`
+is `P` under `m`, and an update with no modality under
+it is judged at `m`, so the last line of a box derivation is
+`dl![.box]{ { x := 1 } x == 1 }`.  In `dl!{ φ }` such an update is judged at
+the diamond, and `⟨[ ]⟩` is refused.  A name where a formula stands, or
+`‹t›`, is a Lean formula: the postcondition `φ` (a `Post C Γ`,
+`Calculus/NotationResolve.lean`), which prints back as its name.  The reader runs as compiled
+code, which no Lean variable can enter, so each of these stands in for
+something closed while the formula is read, and one walk (`fillSlotsC`) puts
+the Lean terms back: a formula is read as a slot (`Fml.slotC`), and the
+modality as the difference between two readings, one at the diamond and one
+at the box — the reading never looks at a modality, so they differ exactly
+where `m` goes.
 
 **The arrow `⟹` has two readings.**  In `dl!{ Γ ⟹ φ }` (and `dl[C]{ … }`,
-`dl![m]{ … }`) it is a chain line, one formula `a₁ → … → φ` printing with
-`→` ("Chain-only spellings" below).  In `dl{ Γ ⟹ φ }`, and in the goals a
-`⊢` derivation prints, it is a sequent, a `Proves` with its context apart,
-which no `dl!{ … }` reads back.
+`dl![m]{ … }`) it is a line of a chain, one formula `a₁ → … → φ` that prints
+with `→` ("Chain-only spellings" below).  In `dl{ Γ ⟹ φ }`, and in the
+goals a `⊢` derivation prints, it is a sequent, a `Proves` with its context
+apart, which no `dl!{ … }` reads back.
 
 **One equation.**  `a = b` is KeY's `=`, `Fml.eq`, as in a taclet's
 `dl{ … }`: it compares what the sides denote in the Theory, total as KeY's
@@ -62,31 +66,35 @@ What a name is:
   everywhere: a `uint` local (mini-solkey's reading of a free name), a KeY
   `int` one where only KeY `int` arithmetic reads it (`net(to) = x`,
   `RawFml.kintParams`), or an alias when a program binds it to a storage
-  path (`p = alice;`, what symbolic execution leaves of `Person storage p =
-  alice;`).  A declared name is no parameter anywhere in the formula: outside
-  its declaration's scope it is unknown (`checkFresh` would refuse declaring a
-  parameter), so a free name and a declared one differ;
-* in an update, `x := p`, for a path `p` of reference type, binds `x` as an
-  alias of that type for the formula under it; `x := i`, for a memory object
-  `i` of a type the scope gives (`freshId(addM(memory, Person))`,
-  `freshId(addM(memory, uint[]))`, `read(memory, carol.account)`), as a memory
-  local of that type; `x := t`, for a `bool` term `t` (`se1 := x <= 255`), as
-  a `bool` local; and `x := unset` (`unset` a keyword there) as the alias of
-  `T storage x;` bound to no path (`storageLocalDeclSkip`);
+  path (`p = alice;`, which is what symbolic execution leaves of `Person
+  storage p = alice;`).  A name
+  some program declares is no parameter anywhere in the formula: outside
+  that declaration's scope it is unknown (`checkFresh` would refuse the
+  declaration of a parameter), so a free name and a declared one differ;
+* `x := p` in an update, for a path `p` of reference type, binds `x` as an
+  alias of that type for the formula under it, and `x := i`, for a memory
+  object `i` of a type the scope gives (`freshId(addM(memory, Person))`,
+  `freshId(addM(memory, uint[]))`, `read(memory, carol.account)`), as a
+  memory local of that type, and `x := t`, for a `bool` term `t`
+  (`se1 := x <= 255`), as a `bool` local; `x := unset` is the alias of
+  `T storage x;` bound to no path (`storageLocalDeclSkip`), `unset` a
+  keyword there;
 * a program binds the names it assigns without declaring them, at the type
   of the right-hand side, for the program and its postcondition
-  (`scopeHints`, which names the drop rule each comes from): `x =
-  carol.account;` and `x = new uint[](n);` a memory local, `r = q.token;` and
-  `sp = sp1.push();` a storage alias (`q` an alias the program declares or an
-  update binds), `se1 = x <= 255;` a `bool` local.  `sp1`, `mv1`
-  (`FreshNames`) are an alias and a memory local wherever nothing else says
-  otherwise;
-* a capture the reading makes (a call statement carries its callee's body
-  with every local renamed fresh) takes the least index no fresh variable the
-  formula writes has, so a derivation line, where the callee's locals are the
-  gaps between the captures it shows, reads back with the same names — past
-  every written index where a Lean formula (`‹…›`) other than a postcondition
-  stands, whose fresh variables the reading cannot see;
+  (`scopeHints`): what a rule leaves of a declaration it drops.  `x =
+  carol.account;` and `x = new uint[](n);` bind a memory local
+  (`memoryLocalDeclInitDrop`), `r = q.token;` and `sp = sp1.push();` a
+  storage alias, `q` being an alias the program declares or an update binds
+  (`storageLocalDeclInitDrop`), and `se1 = x <= 255;` a `bool` local
+  (`localValueDeclInitDrop`).  `sp1`, `mv1` (`FreshNames`) are an alias and a
+  memory local wherever nothing else says otherwise;
+* a capture the reading makes — a call statement carries its callee's body
+  with every local renamed fresh — takes the least index that no fresh
+  variable the formula writes has, so a line of a derivation, where the
+  callee's locals are the gaps between the captures it shows, reads back
+  with the same names — past every written index where a Lean formula other
+  than a postcondition stands in the formula (`‹…›`), whose fresh variables
+  the reading cannot see;
 * `φ where Person memory carol` declares `carol` for `φ` (KeY's
   `\programVariables`: a program variable's kind is its declaration's, not
   the program's).  A copy out of storage needs it once its declaration is
@@ -96,17 +104,17 @@ What a name is:
   the clause for such a line; `Account storage p` and `uint v` declare the
   other kinds.
 
-A type where a term stands (what `addM(m, T)` and `newArr(T, n)` allocate) is
-written as Solidity writes it: `Person`, `uint[]`, `Token[3]`.
+A type where a term stands — what `addM(m, T)` and `newArr(T, n)` allocate —
+is written as Solidity writes it: `Person`, `uint[]`, `Token[3]`.
 
-What does not read back: `‹…›` in a term or an update (a Lean term, also how
-an operator other than `+`, `-`, `/` may print), the operator schema variables
-`⊕ ⊖ ± ⊕⊕` (taclets only), `defVal(T)` for a non-primitive `T`, whose printing
-drops the type (a concrete `defVal(uint)` reads as the default value itself),
-and a statement whose captures do not fit the gap in front of it (an `if`
-whose branch writes a capture between two calls): the gaps are filled a
-statement at a time, so it is numbered past every written index and the line
-does not read back as the derivation's.
+What does not read back: `‹…›` in a term or an update (a Lean term, which is also how an
+operator other than `+`, `-`, `/` may print), the operator schema variables
+`⊕ ⊖ ± ⊕⊕` (taclets only), and `defVal(T)` for a non-primitive `T`, whose
+printing drops the type.  A concrete `defVal(uint)` reads as the default value
+itself.  The gaps a line leaves are filled a statement at a time: a statement
+whose captures do not fit in the gap in front of it (an `if` whose branch
+writes a capture between two calls) is numbered past every written index,
+and does not read back as the derivation's line.
 -/
 
 namespace Solidity
@@ -185,11 +193,14 @@ inductive RawFml where
 
 /-! ## Chain-only spellings
 
-Three spellings, `dl[C]{ … }`'s alone (the schema `dl{ … }` has no use for them):
+Three spellings that the schema reading (`dl{ … }`) has no use
+for, so they are `dl[C]{ … }`'s alone:
 
 * a sequent line `Γ ⟹ φ`, the formula `a₁ → … → φ`: at the top of a line
   (`dl!{ 5 <= selfBalance ⟹ ⟨ to.transfer(5); ⟩ φ }`) or in parentheses, so
-  that the two goals of a split are `(c ⟹ ψ₁) ∧ (¬c ⟹ ψ₂)`;
+  that the two goals of a split are `(c ⟹ ψ₁) ∧ (¬c ⟹ ψ₂)`.  A goal of a
+  `⊢` derivation (`dl{ Γ ⟹ φ }`, a `Proves`) is the other reading of the
+  arrow, with its context apart; a line is one formula, and prints with `→`;
 * `a <= b <= c`, as in `0 ≤ se ≤ selfBalance`: `a <= b ∧ b <= c`;
 * `select(net, at(r))`, the read of the ledger: `net(r)`, KeY's
   (`netHeader.key`), which is how it prints. -/
@@ -939,7 +950,8 @@ def RawExpr.pathTy : RawExpr → Option Ty
   | _ => none
 
 /-- A name a statement binds to a storage path without declaring it
-(`p = alice;`, `p = people.push();`, a dropped `Person storage p = alice;`). -/
+(`p = alice;`, `p = people.push();`): what symbolic execution leaves of
+`Person storage p = alice;`. -/
 def RawStmt.aliasHints : RawStmt → List (String × RefTy)
   | .assign (.name x) r => match r.pathTy C with
     | some (.ref R) => [(x, R)]
@@ -955,10 +967,12 @@ def RawStmt.aliasHints : RawStmt → List (String × RefTy)
       (b.attach.flatMap fun ⟨s, _⟩ => s.aliasHints) ++ u.attach.flatMap fun ⟨s, _⟩ => s.aliasHints
   | _ => []
 
-/-- A parallel update, and the scope under it: `x := …` binds `x` as the
-module doc lists (a memory object typed by `memTy`: `freshId(addM(memory, S))`,
-`read(memory, carol.account)`, `carol`; a `bool` local where `x` is a
-parameter).  Every right-hand side is read in the scope in front of the update. -/
+/-- A parallel update, and the scope under it: `x := p` for a path `p` of
+reference type binds `x` as an alias of that type, `x := i` for a memory
+object `i` whose type the scope gives (`memTy`: `freshId(addM(memory, S))`,
+`read(memory, carol.account)`, `carol`) binds it as a memory local of that
+type, and `x := t` for a `bool` term `t` (`se1 := x <= 255`) as a `bool`
+local, where `x` is a parameter.  Every right-hand side is read in the scope in front of the update. -/
 def elabUpd (Γ : ECtx) : List RawUpdElem → Except String (List (NUpdElem C) × ECtx)
   | [] => pure ([], Γ)
   | .selfBalance op a :: U => do
@@ -1048,20 +1062,21 @@ where
     | .app "store" _ | .app "save" _ | .app "delAt" _ => true
     | _ => false
 
-/-- The locals a program binds without declaring them, at their right-hand
-side's type: what symbolic execution leaves of a dropped declaration.
-`carolAcc = carol.account;` (`memoryLocalDeclInitDrop` of `Account memory
-carolAcc = carol.account;`) binds a memory local, `x = new uint[](n);` one of
-the type it allocates; `sp1 = sp2.token;` (`storageLocalDeclInitDrop`) and
-`sp = sp1.push();` a storage alias, through an alias or from a state variable;
-`se1 = x <= 255;` (`localValueDeclInitDrop` of a `bool` capture) a value local
-of the expression's type when not `uint`.  A right-hand side is typed in the
-scope in front of the program plus the locals it declares and binds before,
-either branch of an `if` counting.  A state variable, a declared name, or one
-in scope as anything but a parameter (a `uint`) is left alone: `alice = carol;`
-copies to storage, `acc = bob.account;` rebinds the alias `acc`.
-(`RawStmt.aliasHints` types a parameter from the contract alone, for the
-whole formula.) -/
+/-- The locals a program binds without declaring them, at the type their
+right-hand side has: what symbolic execution leaves of a declaration once it
+is dropped.  `carolAcc = carol.account;` (`memoryLocalDeclInitDrop` of
+`Account memory carolAcc = carol.account;`) binds a memory local, `x = new
+uint[](n);` one of the type it allocates; `sp1 = sp2.token;`
+(`storageLocalDeclInitDrop`) and `sp = sp1.push();` a storage alias, through
+another alias as well as from a state variable; `se1 = x <= 255;`
+(`localValueDeclInitDrop` of a `bool` capture) a value local of the
+expression's type, when that is not `uint`.  A right-hand side is typed in the
+scope in front of the program, with the locals the program declares and binds
+before it; a statement of either branch of an `if` counts.  A state variable,
+a name the program declares, or one in scope as anything but a parameter (a
+`uint`), is left alone: `alice = carol;` copies to storage, and `acc =
+bob.account;` rebinds the alias `acc`.  (`RawStmt.aliasHints` types a
+parameter from the contract alone, for the whole formula.) -/
 partial def scopeHints (Γ : ECtx) (P : List RawStmt) : ECtx :=
   (go (RawStmt.declsList P) P (Γ, Γ)).1
 where
@@ -1156,7 +1171,8 @@ variable, `.box`, `.diamond`): `⟨[ P ]⟩ ψ` is `P` under `m`, and an update 
 no modality under it is judged at `m`. -/
 syntax (name := dlAtM) "dl[" term ", " term "]{ " dl_fml " }" : term
 
-/-- `dl!{ φ }`: `dl[C]{ φ }` for the file's `InContract` contract. -/
+/-- `dl!{ φ }`: `dl[C]{ φ }` for the file's `InContract` contract.  (`dl{ φ }`
+is the schema reading.) -/
 syntax "dl!{ " dl_fml " }" : term
 
 /-- `dl![m]{ φ }`: `dl[C, m]{ φ }` for the file's `InContract` contract. -/
