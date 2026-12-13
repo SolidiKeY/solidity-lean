@@ -1,0 +1,132 @@
+{
+ "stats": {
+  "nodes": 15,
+  "branches": 4
+ },
+ "sequents": [
+  "dl{ ⟹\n  cleanTail(storage) = true →\n    this < 1461501637330902918203684832716283019655932542976 →\n      wt(storage) → [ uint i = 0; /// @custom:key invariant i <= 2 while (i < 3) {i = i + 1;}; assert(i == 3); ] true }",
+  "dl{ cleanTail(storage) = true ⟹\n  this < 1461501637330902918203684832716283019655932542976 →\n    wt(storage) → [ uint i = 0; /// @custom:key invariant i <= 2 while (i < 3) {i = i + 1;}; assert(i == 3); ] true }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976 ⟹\n  wt(storage) → [ uint i = 0; /// @custom:key invariant i <= 2 while (i < 3) {i = i + 1;}; assert(i == 3); ] true }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage) ⟹\n  [ uint i = 0; /// @custom:key invariant i <= 2 while (i < 3) {i = i + 1;}; assert(i == 3); ] true }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage) ⟹\n  [ i = 0; /// @custom:key invariant i <= 2 while (i < 3) {i = i + 1;}; assert(i == 3); ] true }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage), { i := 0 } ⟹\n  [ /// @custom:key invariant i <= 2 while (i < 3) {i = i + 1;}; assert(i == 3); ] true }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage), { i := 0 } ⟹\n  i <= 2 }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage), { i := 0 },\n  { anon(i) }, i <= 2, { se1 := i < 3 }, se1 = true ⟹ [ i = i + 1; } ] i <= 2 }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage), { i := 0 },\n  { anon(i) }, i <= 2, { se1 := i < 3 }, se1 = true, { i := i + 1 } ⟹ i <= 2 }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage), { i := 0 },\n  { anon(i) }, i <= 2, { se1 := i < 3 }, se1 = false ⟹ [ assert(i == 3); ] true }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage), { i := 0 },\n  { anon(i) }, i <= 2, { se1 := i < 3 }, se1 = false ⟹ [ bool se2 = i == 3; assert(se2); ] true }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage), { i := 0 },\n  { anon(i) }, i <= 2, { se1 := i < 3 }, se1 = false ⟹ [ se2 = i == 3; assert(se2); ] true }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage), { i := 0 },\n  { anon(i) }, i <= 2, { se1 := i < 3 }, se1 = false, { se2 := i == 3 } ⟹ [ assert(se2); ] true }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage), { i := 0 },\n  { anon(i) }, i <= 2, { se1 := i < 3 }, se1 = false, { se2 := i == 3 }, se2 = true ⟹ true }",
+  "dl{ cleanTail(storage) = true, this < 1461501637330902918203684832716283019655932542976, wt(storage), { i := 0 },\n  { anon(i) }, i <= 2, { se1 := i < 3 }, se1 = false, { se2 := i == 3 } ⟹ se2 = true }"
+ ],
+ "openGoalCount": 1,
+ "nodes": [
+  [
+   0,
+   -1,
+   "impRight",
+   null,
+   "inner"
+  ],
+  [
+   1,
+   0,
+   "impRight",
+   null,
+   "inner"
+  ],
+  [
+   2,
+   1,
+   "impRight",
+   null,
+   "inner"
+  ],
+  [
+   3,
+   2,
+   "localValueDeclInitDrop",
+   null,
+   "inner"
+  ],
+  [
+   4,
+   3,
+   "localValueAssign",
+   null,
+   "inner"
+  ],
+  [
+   5,
+   4,
+   "whileInvariantBox",
+   null,
+   "inner"
+  ],
+  [
+   6,
+   5,
+   "Closed goal",
+   "invariant initially valid",
+   "closed"
+  ],
+  [
+   7,
+   5,
+   "additionAssignment",
+   "invariant preserved and used",
+   "inner"
+  ],
+  [
+   8,
+   7,
+   "OPEN GOAL",
+   null,
+   "open"
+  ],
+  [
+   9,
+   5,
+   "assertConditionCapture",
+   "invariant preserved and used",
+   "inner"
+  ],
+  [
+   10,
+   9,
+   "localValueDeclInitDrop",
+   null,
+   "inner"
+  ],
+  [
+   11,
+   10,
+   "boolEqualityAssignment",
+   null,
+   "inner"
+  ],
+  [
+   12,
+   11,
+   "assertSimple",
+   null,
+   "inner"
+  ],
+  [
+   13,
+   12,
+   "Closed goal",
+   "Holds",
+   "closed"
+  ],
+  [
+   14,
+   12,
+   "Closed goal",
+   "Violated",
+   "closed"
+  ]
+ ],
+ "closed": false
+}
