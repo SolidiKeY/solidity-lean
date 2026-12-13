@@ -1,6 +1,6 @@
 # Operation overflow reference: contract under review
 
-H8208/H8221 prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **not delivered
+Operation-overflow reference prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **not delivered
 and unfrozen**. The experimental companion modules have local carrier, projection, extraction,
 scope, return, literal-conversion and explicit integer-value cast laws, evaluated-operation compatibility and generic write-receipt data; the staged operation evaluator and required universal correspondence remain
 unimplemented and unproved. Proposed names belong to
@@ -8,11 +8,11 @@ unimplemented and unproved. Proposed names belong to
 approved decoder export. The earlier single-site/native-Source-width candidate
 is insufficient and must not be adopted. Recursive coverage is required.
 
-H8930 accepts the specific OOR3 carrier/conversion/provenance corrections as
+The specific OOR3 carrier/conversion/provenance corrections are accepted as
 contract requirements only. This does not deliver the closed evaluator/state/cleanup,
 universal frozen parent observation bridge, recursive association, frames/thunks,
-both refinements or full `Request.Succeeds` obligations. H8923 authorizes designing
-and substantively reviewing an additive pending-failure matcher; neither route is
+both refinements or full `Request.Succeeds` obligations. Designing and substantively
+reviewing an additive pending-failure matcher is authorized; neither route is
 adopted, and frozen V2 and `ProposedContract` remain unchanged and still owed.
 
 ## Fixed semantics and separate annotation inputs
@@ -249,8 +249,8 @@ original syntax; erasure alone does not establish association.
 
 ## Selected state representation: typed overlay (H8465)
 
-H8459 selects revision using the consumer's identified additional semantics before
-implementation; R11 and every existing premise remain intact. H8465 selects the
+Revision using the consumer's identified additional semantics is selected before
+implementation; R11 and every existing premise remain intact. The selected representation is the
 typed pending-capture/write overlay alongside original `Source.EMState`. It requires
 a proved universal observation/staging relation to actual production, without added
 parent premises. The widened-environment alternative is not the selected design.
