@@ -928,8 +928,8 @@ The input-inventory primitive observes every source/cache/toolchain/package
 entry, including content, xattrs, modes, ownership and mtime; it separates inode
 identity from cross-copy content comparison. Special files and escaping or
 dangling links reject. Its verification CLI requires the exact inventory pin,
-and observations stay explicitly non-atomic. The input-inventory primitive supports
-complete input binding; it is not a sealed snapshot or an authenticated runner.
+and observations stay explicitly non-atomic. The input-inventory primitive represents progress
+toward complete input binding, not a sealed snapshot or an authenticated runner.
 The initial exact scope is cumulative original Derived17 CI600/local300 only;
 individual module measurements retain300 in both contexts until the later CI allowance below. No default checkpoint,
 static-classification responsibility, shared pin/root or theorem/budget was changed.
