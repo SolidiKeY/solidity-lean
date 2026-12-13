@@ -228,7 +228,7 @@ is resolved as an ownership decision, not as a repaired backend.
 The prepared cache delivery is **coordinator-pending** at this stage.
 The verified prepared pack and its historical failed worker transport receipt remain intact. No remote cache
 receipt is available for this validation stage and delivery is not marked successful.
-Q-H35-CACHE is resolved by coordinator retrieval; the attested receipt below
+The cache question is resolved by coordinator retrieval; the attested receipt below
 qualifies the eventual delivery separately from this failed transport.
 
 An independent per-file Lean MCP retry now passed: KeySort and DirectRuntime
@@ -389,7 +389,7 @@ not a Lake catalog/full dependency pack.
 
 Bulk generated fixtures, evidence dumps, logs and historical executed-script copies
 are removed from the merge diff and retained on this VM. The committed
-[H44 manifest](../benchmarks/directruntime-2026-11-04/H44-bulk-manifest.json) records
+[bulk manifest](../benchmarks/directruntime-2026-11-04/H44-bulk-manifest.json) records
 the absolute archive path, byte size, SHA256 and coverage. All1530 archived files
 were verified against preserved originals;1404 tracked bulk paths were untracked.
 The review diff contains80 scripts/docs/manifest files,2816 added lines before
@@ -419,7 +419,7 @@ Both83-function benchmarks complete249/249 requests over3 rounds. Native median
 1.017780ms versus0.838905ms is a21.32% STOP. Browser median191.497978ms and
 p95235.344016ms rise3.00% and4.88%, while fresh-page startup4531.930874ms
 versus3428.200938ms is a32.20% STOP. Startup is not machine-cold. No unchanged
-stopped candidate was rerun; H68 metadata/runtime/UI differences confound cause.
+stopped candidate was rerun; identifier-metadata/runtime/UI differences confound cause.
 Existing browser negative controls complete13/14 verdicts: invariantCountsToBound
 still throws a traversal stack overflow. Offline/edit/staleness/spec controls
 pass. No budgets, metadata requirements or refusals changed.
@@ -538,7 +538,7 @@ completion is inferred. This documentation increment changes no tested code.
 records source build `1e8b4cee884df7f90bf711abfddce5a6f8957d10`. After adopting
 published master33eb46304, this consumes exactly the listed production file
 `Shared/Intrinsic.lean` from reviewed producer957e5def, SHA74c01bac…4577.
-It does not consume the unpublished H90 Translate/Compose changes or qualify
+It does not consume the unpublished Translate/Compose reader changes or qualify
 the whole producer branch. No producer definition was manually rewritten.
 
 Fresh native and WASM builds pass in294.26s/268.69s, sampled RSS1.74GB/1.47GB.
@@ -598,7 +598,7 @@ The relink itself succeeded; postprocessing first looked for direct.symbols
 instead of the emitted direct.js.symbols. A post-only recovery verifies whole
 binary equality and reads the existing map, without another relink or request
 run. Exact trace/map/source bytes are packaged for A. The map qualifies only
-the historical6ae binary, not the fresh19e or whole H90 reader.
+the historical6ae binary, not the fresh19e or whole reader.
 
 Final read-only finder and skeptic reviews pass with these limits. They
 independently checked both archive hashes/counts, gate exits and the exact
@@ -630,7 +630,7 @@ parity. Seven per-file diagnostics report0errors;32marker guards,18finite modal
 cases/effect/refusal controls and12intrinsic memory controls pass. Both decoder
 lemmas print only propext,Classical.choice,Quot.sound. These are decoder/model
 facts and trusted compiled-checker observations,not source/compiler/ABI/native
-preservation or exhaustive source/H90 migration proofs. Ordinary-request traces
+preservation or exhaustive source/reader migration proofs. Ordinary-request traces
 and browser assets load no forbidden serialized environment/frontend resources;
 reviewed frontend-origin generic bodies remain explicitly classified.
 
@@ -888,7 +888,7 @@ unchanged; no Lean source, theorem, budget or trust boundary changed.
 ## Slow-example runner prerequisites and pre-use design
 
 The slow-example runner scope includes two rejected Terra drafts for review.
-The remaining H55–H58 work is outside this scope; runtime STOPs remain open. The
+Other remaining work is outside this scope; runtime STOPs remain open. The
 existing fourteen-module non-default slow library is retained. The
 [pre-use contract](../testing/directruntime/native-browser-runner-design.md)
 requires sealed source/Git/package/toolchain/cache inputs, actual kernel cgroup
@@ -908,7 +908,7 @@ Independent read-only finder/skeptic reviews found and resolved regular-file,
 isolated-Git/package and cleanup-contract gaps. No production runner, real
 slow-module checks, matched measurements, CI qualification or pin relocation
 is claimed. The authenticated b3fb intake contains the latest module-times
-result and both rejected drafts; it supersedes the older H82 report. An exact
+result and both rejected drafts; it supersedes the older report. An exact
 reviewed axiom-pin migration is a prerequisite for a coordinator quiet window.
 
 
