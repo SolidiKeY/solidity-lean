@@ -87,6 +87,8 @@ import Solidity.Examples.Benchmark.Inheritance.ModifierOverride
 import Solidity.Examples.Benchmark.Inheritance.ModifierStacking
 import Solidity.Examples.Benchmark.Inheritance.SuperInConstructor
 import Solidity.Examples.Benchmark.Inheritance.UsingFor
+import Solidity.Examples.Benchmark.LeafExport.WalletOk
+import Solidity.Examples.Benchmark.LeafExport.WalletRefundNoSub
 import Solidity.Examples.Benchmark.Mapping
 import Solidity.Examples.Benchmark.MathLib.Average
 import Solidity.Examples.Benchmark.MathLib.CeilDiv
@@ -438,6 +440,7 @@ import Solidity.Examples.Goals.BytesEndpoint
 import Solidity.Examples.Goals.CallSummarySound
 import Solidity.Examples.Goals.CertificateCheckSound
 import Solidity.Examples.Goals.CommentsAsCode
+import Solidity.Examples.Goals.CounterexamplesReplayed
 import Solidity.Examples.Goals.DedupStatementsPreserved
 import Solidity.Examples.Goals.DifferentialAgreement
 import Solidity.Examples.Goals.DocHistoryPurged
@@ -481,6 +484,7 @@ import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.StructuralTotalWide
+import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalWide
