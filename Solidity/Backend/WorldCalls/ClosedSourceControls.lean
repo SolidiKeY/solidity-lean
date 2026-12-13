@@ -33,19 +33,9 @@ theorem reentrant_revert : readX (reentrant (.revert [7,9])).2.2 = some 4 ∧
 theorem inherited_value_halt :
     ((callAddr (global (.success [])) {FC with static := true} 30 ext (word 1) [] false).run (L0 EB,entry)).1 =
       .error (.revert []) := by rfl
-/-- Static-value guard before the depth guard (EVM `CALL` raises
-`WriteInStaticContext` before `generic_call`'s depth check): at depth 1024 a
-value call in a static frame halts the caller. -/
 theorem value_guard_before_depth :
     ((callAddr (global (.success [])) {FC with static := true, depth := 1024} 30 ext (word 1) [] false).run
       (L0 EB,entry)).1 = .error (.revert []) := by rfl
-/-- Control: at depth 1024 the same value call in a non-static frame, and a
-zero-value call in a static frame, return an ordinary failure. -/
-theorem depth_guard_controls :
-    ((callAddr (global (.success [])) {FC with depth := 1024} 30 ext (word 1) [] false).run
-      (L0 EB,entry)).1 = .ok (.revert []) ∧
-    ((callAddr (global (.success [])) {FC with static := true, depth := 1024} 30 ext (word 0) [] false).run
-      (L0 EB,entry)).1 = .ok (.revert []) := ⟨by rfl, by rfl⟩
 theorem closed_positive_bound : SourceHistory.At (global (.success [1,2])) 30 :=
   SourceDispatchV2.all_at _ _
 theorem closed_callbacks : EnvironmentHistory.CallbackHistories (global (.success [1,2])) true 30 :=

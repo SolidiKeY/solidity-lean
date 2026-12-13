@@ -10,6 +10,9 @@ A non-view fallback calls a view interface at its own address. The interface
 function is absent from the implementation, so dispatch enters fallback again.
 At the depth boundary, catch attempts a nonzero-value send. The catch
 expression is a parameter, so the path theorem holds for every such expression.
+As in EVM `CALL` (`WriteInStaticContext` before `generic_call`'s depth check),
+the static-value guard precedes the depth guard: that send halts every static
+frame, so each static level reverts and the root's non-static send returns false.
 -/
 namespace Solidity.Source.Progress.StaticDepthReachability
 open Solidity.Source Solidity.Source.EM
@@ -80,9 +83,14 @@ theorem dispatch_body (e : Probe) (p : Pipeline) (d : Nat) (b : Bool) (input : B
       pure []) := by
   cases input <;> rfl
 
-/-- The depth guard returns an ordinary failure, even in a static frame. -/
+/-- At the boundary the static-value guard precedes the depth guard and halts. -/
 theorem boundary_call (e : Probe) (p : Pipeline) (n : Nat) (s : St environment) :
     (callAddr (global e p) (frame 1024 true) (n + 1) address one [] false).run
+      (L0 environment, s) = (.error (.revert []), (L0 environment, s)) := by rfl
+
+/-- In a non-static frame the depth guard returns an ordinary failure. -/
+theorem boundary_depth_call (e : Probe) (p : Pipeline) (n : Nat) (s : St environment) :
+    (callAddr (global e p) (frame 1024 false) (n + 1) address one [] false).run
       (L0 environment, s) = (.ok (.revert []), (L0 environment, s)) := by rfl
 
 /-- One level below the boundary, the same value attempt halts the caller. -/
@@ -90,10 +98,10 @@ theorem static_value_call (e : Probe) (p : Pipeline) (n : Nat) (s : St environme
     (callAddr (global e p) (frame 1023 true) (n + 1) address one [] false).run
       (L0 environment, s) = (.error (.revert []), (L0 environment, s)) := by rfl
 
-/-- The actual send expression observes ordinary failure at the boundary. -/
+/-- The send expression cannot convert the static-value halt at the boundary. -/
 theorem boundary_send (p : Pipeline) (n : Nat) (s : St environment) :
     (evalE (global probe p) (frame 1024 true) (n + 4) probe).run
-      (L0 environment, s) = (.ok (.val (.bool false)), (L0 environment, s)) := by rfl
+      (L0 environment, s) = (.error (.revert []), (L0 environment, s)) := by rfl
 
 /-- Below the boundary send cannot convert the static-value halt to false. -/
 theorem static_value_send (p : Pipeline) (n : Nat) (s : St environment) :
@@ -104,10 +112,15 @@ theorem static_value_send (p : Pipeline) (n : Nat) (s : St environment) :
 def entry : St environment :=
   ((credit (E := environment) (Γ := []) address zero).run (L0 environment, initial)).2.2
 
-theorem boundary_dispatch (p : Pipeline) (b : Bool) (input : Bytes) :
-    (dispatch (global probe p) (frame 1024 b input) 20 input).run (L0 environment, entry) =
-      (.ok [], (L0 environment, entry)) := by
-  cases b <;> cases input <;> rfl
+/-- At every depth, the static send halts without touching the state. -/
+theorem static_send (p : Pipeline) (d n : Nat) (input : Bytes) (s : St environment) :
+    (evalE (global probe p) (frame d true input) (n + 4) probe).run
+      (L0 environment, s) = (.error (.revert []), (L0 environment, s)) := by rfl
+
+/-- In the non-static root frame the send fails (no balance) and returns false. -/
+theorem root_send (p : Pipeline) (n : Nat) :
+    (evalE (global probe p) (frame 0 false) (n + 4) probe).run
+      (L0 environment, entry) = (.ok (.val (.bool false)), (L0 environment, entry)) := by rfl
 
 def interfaceInput : Bytes := (wordBytes zero).take 4
 
@@ -136,35 +149,6 @@ theorem self_call_prefix (e : Probe) (p : Pipeline) (d n : Nat) (b : Bool) (inpu
     (d + 1) (entry.ex.journal.length, entry.logs.length, entry.heap)).run
       (L0 environment, entry) = _
   rw [enterInstance, run_bind]
-  rfl
-
-theorem self_call_success (e : Probe) (p : Pipeline) (d n : Nat) (b : Bool) (input : Bytes)
-    (hd : d < 1024)
-    (h : (dispatch (global e p) (frame (d + 1) true interfaceInput) n interfaceInput).run
-      (L0 environment, entry) = (.ok [], (L0 environment, entry))) :
-    (callAddr (global e p) (frame d b input) (n + 2) address zero interfaceInput true).run
-      (L0 environment, entry) = (.ok (.success []), (L0 environment, entry)) := by
-  rw [callAddr]
-  simp only [FailureExecution.preflight, frame, zero, Nat.not_le.mpr hd,
-    ne_eq, not_true_eq_false, decide_false, Bool.and_false,
-    Bool.false_eq_true, if_false]
-  change (enterInstance (global e p) (n + 1) address address zero interfaceInput true "C"
-    (d + 1) (entry.ex.journal.length, entry.logs.length, entry.heap)).run
-      (L0 environment, entry) = _
-  rw [enterInstance, run_bind]
-  change ((do
-    let r ← attempt (dispatch (global e p) (frame (d + 1) true interfaceInput) n interfaceInput)
-    modSt fun s => { s with heap := entry.heap }
-    match r with
-    | .ok data => pure (Outcome.success data)
-    | .error (.revert data) => do
-      rollbackTo (entry.ex.journal.length, entry.logs.length, entry.heap)
-      pure (.revert data)
-    | .error e => halt e) : EM environment [] Outcome).run (L0 environment, entry) = _
-  rw [run_bind]
-  simp only [EM.attempt, ExceptT.run, ExceptT.mk]
-  simp only [ExceptT.run] at h
-  rw [h]
   rfl
 
 /-- The fixed continuation of this fallback after its interface call. -/
@@ -238,32 +222,6 @@ theorem dispatch_prefix (e : Probe) (p : Pipeline) (d n : Nat) (b : Bool) (input
       cases locals
       cases answer <;> rfl
 
-theorem dispatch_success (e : Probe) (p : Pipeline) (d n : Nat) (b : Bool) (input : Bytes)
-    (h : (callAddr (global e p) (frame d b input) (n + 4) address zero interfaceInput true).run
-      (L0 environment, entry) = (.ok (.success []), (L0 environment, entry))) :
-    (dispatch (global e p) (frame d b input) (n + 8) input).run (L0 environment, entry) =
-      (.ok [], (L0 environment, entry)) := by
-  rw [dispatch_prefix, run_bind, h]
-  rfl
-
-/-- Six evaluator layers per self-call; the induction uses the actual child dispatch. -/
-theorem dispatch_chain (p : Pipeline) (k : Nat) (d : Nat) (b : Bool) (input : Bytes)
-    (boundary : d + k = 1024) :
-    (dispatch (global probe p) (frame d b input) (6 * k + 20) input).run (L0 environment, entry) =
-      (.ok [], (L0 environment, entry)) := by
-  induction k generalizing d b input with
-  | zero =>
-    have hd : d = 1024 := by omega
-    subst d
-    exact boundary_dispatch p b input
-  | succ k ih =>
-    have hd : d < 1024 := by omega
-    have child := ih (d + 1) true interfaceInput (by omega)
-    have call := self_call_success probe p d (6 * k + 20) b input hd child
-    have result := dispatch_success probe p d (6 * k + 18) b input
-      (by simpa [Nat.add_assoc] using call)
-    simpa [Nat.mul_succ, Nat.add_assoc] using result
-
 def finalState : St environment :=
   { entry with
     ex := entry.ex.endTx
@@ -295,11 +253,6 @@ theorem transaction_of_dispatch (e : Probe) (p : Pipeline) (n : Nat)
   rw [root]
   rfl
 
-theorem transaction_execution (p : Pipeline) :
-    (runTx (global probe p) (6 * 1024 + 20) request).run (L0 environment, initial) =
-      (.ok (.success []), (L0 environment, finalState)) :=
-  transaction_of_dispatch probe p _ (dispatch_chain p 1024 0 false [] rfl)
-
 /-- The root-to-boundary path, written without `dispatch`. With `d + k = 1024`,
 level `k + 1` is frame `d` waiting on its static child frame `d + 1`; level `0`
 is the boundary frame evaluating the nonzero-value send in its catch clause. -/
@@ -326,7 +279,8 @@ theorem descent_step (e : Probe) (p : Pipeline) (k d : Nat) (b : Bool) (input : 
 /-- The boundary frame's own interface call is refused by the depth guard. -/
 theorem boundary_refusal (e : Probe) (p : Pipeline) (b : Bool) (input : Bytes) (n : Nat) :
     (callAddr (global e p) (frame 1024 b input) (n + 1) address zero interfaceInput true).run
-      (L0 environment, entry) = (.ok (.revert []), (L0 environment, entry)) := by rfl
+      (L0 environment, entry) = (.ok (.revert []), (L0 environment, entry)) := by
+  cases b <;> rfl
 
 /-- Path theorem, with no hypothesis on any child result: for every catch
 expression and either pipeline, the actual dispatcher entered in state `entry` in
@@ -353,6 +307,47 @@ theorem dispatch_descent (e : Probe) (p : Pipeline) (k d : Nat) (b : Bool) (inpu
     rcases t with ⟨r, y⟩
     exact (run_bind _ _ _).symm
 
+/-- Every static level of the descent reverts, from and back to state `entry`. -/
+theorem descent_static (p : Pipeline) (k d : Nat) :
+    (descent probe p k d true interfaceInput).run (L0 environment, entry) =
+      (.error (.revert []), (L0 environment, entry)) := by
+  induction k generalizing d with
+  | zero => rw [descent, run_bind, static_send]
+  | succ k ih =>
+    rw [descent_step, ih]
+    show ((do let out ← restoreCall (.error (.revert []))
+              afterCall probe p (frame d true interfaceInput) (6 * k + 20) out) :
+      EM environment [] Bytes).run (L0 environment, entry) = _
+    rw [run_bind]
+    have restored : (restoreCall (.error (.revert []))).run (L0 environment, entry) =
+        (.ok (.revert []), (L0 environment, entry)) := rfl
+    rw [restored]
+    show (do let _ ← evalE (global probe p) (frame d true interfaceInput) (6 * k + 16 + 4) probe
+             pure []).run (L0 environment, entry) = _
+    rw [run_bind, static_send]
+
+/-- The root catches its reverted static child and its own send returns false. -/
+theorem descent_root (p : Pipeline) :
+    (descent probe p 1024 0 false []).run (L0 environment, entry) =
+      (.ok [], (L0 environment, entry)) := by
+  rw [descent_step, descent_static]
+  show ((do let out ← restoreCall (.error (.revert []))
+            afterCall probe p (frame 0 false []) (6 * 1023 + 20) out) :
+    EM environment [] Bytes).run (L0 environment, entry) = _
+  rw [run_bind]
+  have restored : (restoreCall (.error (.revert []))).run (L0 environment, entry) =
+      (.ok (.revert []), (L0 environment, entry)) := rfl
+  rw [restored]
+  show (do let _ ← evalE (global probe p) (frame 0 false) (6 * 1023 + 16 + 4) probe
+           pure []).run (L0 environment, entry) = _
+  rw [run_bind, root_send]; rfl
+
+theorem transaction_execution (p : Pipeline) :
+    (runTx (global probe p) (6 * 1024 + 20) request).run (L0 environment, initial) =
+      (.ok (.success []), (L0 environment, finalState)) :=
+  transaction_of_dispatch probe p _ ((dispatch_descent probe p 1024 0 false [] rfl).trans
+    (descent_root p))
+
 /-- The same send with value zero: the control for the static-value guard. -/
 def freeProbe : Probe := .send recipient (.conv (.const (Q.ofInt 0)) (.inl (by decide)))
 
@@ -363,8 +358,8 @@ image) and the hand-built `initial` state:
 2. for every catch expression `e`, the root dispatch is `descent e` of height 1024,
    whose level `0` evaluates `e` in the static frame at depth 1024 (`descent`), each
    level entering its child in the state it was itself entered in (`descent_step`);
-3. the nonzero-value send in that frame and state returns `false` (depth guard first);
-4. one level lower the same static send halts (static-value guard);
+3. the nonzero-value send in that frame and state halts (static-value guard first);
+4. one level lower the same static send halts as well;
 5. there the zero-value send does not halt and returns `true`.
 `runTxWithPlan`, other fuels and deployment are not covered. -/
 theorem root_to_boundary (p : Pipeline) :
@@ -374,7 +369,7 @@ theorem root_to_boundary (p : Pipeline) :
       (dispatch (global e p) (frame 0 false) (6 * 1024 + 20) []).run (L0 environment, entry) =
         (descent e p 1024 0 false []).run (L0 environment, entry)) ∧
     (evalE (global probe p) (frame 1024 true interfaceInput) 14 probe).run (L0 environment, entry) =
-      (.ok (.val (.bool false)), (L0 environment, entry)) ∧
+      (.error (.revert []), (L0 environment, entry)) ∧
     (evalE (global probe p) (frame 1023 true interfaceInput) 14 probe).run (L0 environment, entry) =
       (.error (.revert []), (L0 environment, entry)) ∧
     ((evalE (global probe p) (frame 1023 true interfaceInput) 14 freeProbe).run

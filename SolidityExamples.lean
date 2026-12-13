@@ -958,6 +958,7 @@ import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.StaticDepthElaborated
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
+import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
 import Solidity.Examples.Summaries.ArgumentHalts
