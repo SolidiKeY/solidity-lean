@@ -34,7 +34,7 @@ private def operators : List String :=
   ["<<=", ">>=", "==>", "<->", "⟨[", "]⟩", "->", ":=", "||", "&&", "**", "<<", ">>", "<=", ">=",
     "==", "!=", "++", "--", "+=", "-=", "*=", "/=", "%="]
 
-/-- Tokenize strings, names (subscripts as digits), operators and single characters. -/
+/-- Lex strings, names (subscripts as digits), operators, single characters. -/
 partial def lex (s : String) : List String :=
   go s.toList []
 where
@@ -294,7 +294,7 @@ instance : Quote Shape where
   quote s := Syntax.mkCApp ``Shape.mk #[quote s.modality, quote s.find, quote s.varconds,
     quote s.goals, quote s.schemaVars, quote s.flags]
 
-/-- Reduce `List Lean.Name` with `whnf`/`Lean.Meta.reduceEval`, without an evaluator. -/
+/-- Reduce `List Lean.Name` via `whnf`/`Lean.Meta.reduceEval`; no evaluator. -/
 partial def reduceNames (e : Expr) : MetaM (List Lean.Name) := do
   let e ← whnf e
   if e.isAppOfArity ``List.nil 1 then return []
