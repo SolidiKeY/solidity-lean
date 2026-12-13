@@ -20,8 +20,7 @@ open Lean Elab Term Meta
 
 /-- A rewrite a chain takes past the program: every one `~=>` tries but
 `simplifyUpdate`, which drops the bindings nothing reads.  A chain keeps every
-binding to its last line, the fresh captures (`se1`, `sp1`) included, so a
-reader sees where each value went. -/
+binding to its last line, the fresh captures (`se1`, `sp1`) included. -/
 def chainRewrite (n : String) : Bool := n != "simplifyUpdate"
 
 /-- The modality variables of a line. -/
