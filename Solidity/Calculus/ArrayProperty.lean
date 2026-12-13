@@ -5,16 +5,14 @@ import Solidity.Calculus.FloorRegion
 /-!
 # The array property fragment, instantiated (M7, step 5)
 
-A universal block in a negative position whose body reads mappings at its
-variables (`(∀ k. k < 10 → balances[k] == 0) → balances[5] == 0`) is
-decided as Bradley, Manna and Sipma decide it: replaced by its instances
-at the index set `U`, the goal's ground keys of those mappings and the
-guards' ground operands with their successors, and the key type's least
-value; the instance is decided by the quantified pipeline.
-
-One pass per key type (`OrdK`: `uint`, `int`; `apfPrepK`), each
-instantiating the blocks whose variables are all of its type, read as
-keys of that type.
+Bradley, Manna and Sipma's method replaces negative universal blocks
+reading mappings at their variables
+(`(∀ k. k < 10 → balances[k] == 0) → balances[5] == 0`) by instances at
+`U`: the goal's ground mapping keys, guards' ground operands and their
+successors, and the key type's least value. The quantified pipeline decides
+these instances. Each key-type pass (`OrdK`: `uint`, `int`; `apfPrepK`)
+instantiates blocks whose variables all have, and are read as keys of,
+that type.
 
 * **Sound** (`apfInst_sound`): the block implies each instance, and it
   stands where the formula is antitone in it.
@@ -90,11 +88,9 @@ variable {C : Contract} {K : PrimTy}
 
 /-! ## The mappings rebuilt -/
 
-/-- **How a root the blocks read is rebuilt**: along its mappings each key
-of type `K` floored (`floor`), any other key kept (`outer`); a dynamic
-array of primitives at a `uint` pass floored slot by slot (`arr`); past
-them (a struct, any other array, a word) the value copied whole
-(`keep`). -/
+/-- Along roots' mappings, floor keys of type `K` (`floor`), keep other keys
+(`outer`), and floor primitive dynamic-array slots at `uint` (`arr`).
+Past them, copy structs, other arrays and words whole (`keep`). -/
 inductive FloorShape (K : PrimTy) : Ty → Type where
   | keep (T : Ty) : FloorShape K T
   | floor {V : Ty} (s : FloorShape K V) : FloorShape K (.ref (.mapping K V))
@@ -196,8 +192,7 @@ theorem findM_key_entryAt {K : PrimTy} {V U : Ty} (m : SMap K V) (d : SVal V) (k
   simp only [SVal.findM]
   cases lookupBy k m.toList <;> rfl
 
-/-- **A region list read with its default**: the region's value, which
-the default is where the region is skipped. -/
+/-- A region list reads its region's value, the default in skipped regions. -/
 theorem entryAt_regionList (ok : OrdK K) (B : List Int) {V : Ty} (w : Int → SVal V) (d : SVal V)
     (hB : ∀ b ∈ B, ok.lo ≤ b ∧ b < ok.hi) (hlo : ok.lo ∈ B) (k : K.Denote) :
     entryAt (SMap.ofList (regionList ok B w fun v => v.beq d)) d k = w (floorIn ok.lo B (ok.val k)) := by
@@ -227,8 +222,7 @@ def FloorShape.rebuild (ok : OrdK K) (f : K.Denote → K.Denote) (B : List Int) 
     let slots := (List.range m.toNat).map fun (t : Nat) => L.getD (ok.val (f (ok.ofInt (t : Int)))).toNat (.prim (PrimTy.dflt _))
     .array (SVec.ofList (slots.take n)) (SList.ofList (slots.drop n)) (SVal.take_lt_bound slots hn)
 
-/-- **A path's keys at their floors**: `f` at each floored mapping, the
-rest kept. -/
+/-- Apply `f` at floored mapping keys; keep the rest of the path. -/
 def FloorShape.floorPath (f : K.Denote → K.Denote) :
     {T U : Ty} → FloorShape K T → Path T U → Path T U
   | _, _, .floor s, .key k p => .key (f k) (s.floorPath f p)
@@ -2924,8 +2918,7 @@ theorem mem_apfValues {ok : OrdK K} {us : List (IdxKey C K)} {g : State C []} {�
     s ∈ apfValues ok us g ν ↔ ∃ e ∈ us, ∃ v : K.Denote, (e.eval g ν : Option _) = some v ∧ ok.val v = s := by
   simp only [apfValues, List.mem_filterMap, Option.map_eq_some_iff, IdxKey.value_eq]
 
-/-- **The index set without repeated terms**: a term written twice is one
-instance, not two (`LTm.beqR`, structural). -/
+/-- Deduplicate index terms structurally (`LTm.beqR`): one instance per term. -/
 def dedupKeys : List (IdxKey C K) → List (IdxKey C K)
   | [] => []
   | e :: l => e :: (dedupKeys l).filter fun e' => !(e'.beqR e)
@@ -3021,8 +3014,7 @@ theorem apfFloors (ok : OrdK K) (S : ApfSet) (hlo : S.lo = ok.lo) (hhi : S.hi = 
     (by rw [← hhi]; omega)]
   exact lastIn_breaks S hk.1 hk.2
 
-/-- **The rebuilt state**: the roots, and the ledger where the pass reads
-it, at their keys' floors. -/
+/-- Rebuild roots and, where the pass reads it, the ledger at keys' floors. -/
 def apfState (ok : OrdK K) (S : ApfSet) (roots : List (MRoot C)) (Rs : ARoots) (g : State C []) : State C [] :=
   { g with storage := surgeryAll ok (lastK ok S) S.breaks roots g.storage,
            net := if Rs.net then netRebuild ok (lastK ok S) S.breaks g.net else g.net }
