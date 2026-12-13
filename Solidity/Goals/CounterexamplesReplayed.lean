@@ -17,13 +17,14 @@ obligation of `verify --mode certified --json`, replaying each refuted row on th
 
 A replay `agree`s when pinned solc 0.8.38 bytecode on the repository EthereumJS
 machine, started from the counterexample arguments, message fields and storage
-pre-state, ends with the post-storage or halt the certificate predicts and the specification on
-the machine observation is false (`violated`); `foundryTest` names its Foundry test.
+pre-state, ends with the post-storage or halt the certificate predicts, and the
+specification on the machine observation is false (`violated`); `foundryTest` names its Foundry test.
 
 A proof of `counterexamplesReplayed` decides this committed finite table; it does not
 certify the replay script, EthereumJS machine, solc, or that the table is the
-script's current output (the regeneration binding). `scripts/verify-foundry.test.mjs` regenerates from the committed verify
-report and compares the table with this module. A refuted row's certificate is
+script's current output (the regeneration binding).
+`scripts/verify-foundry.test.mjs` regenerates from the committed verify report and
+compares the table with this module. A refuted row's certificate is
 the frontend's kernel-checked theorem; the table records only certification.
 Pending rows stay pending: falsifying stuck goals remains open (decision H10285). -/
 namespace CounterexampleReplay
