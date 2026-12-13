@@ -9,26 +9,23 @@ open Solidity.Goal
 /-! Every refuted verify row of the fixture contracts replays on the EVM
 (plan step ag1-counterexample-replay).
 
-The fixture contracts are `scripts/agent-fixtures/counterexamples/*.sol`: the
-contracts of `Solidity/Examples/SourceCounterexample.lean` as source, plus small
-buggy contracts. `table` is the committed record of one run of
-`node scripts/verify-foundry.mjs --input scripts/agent-fixtures/counterexamples/certified.json
---lean-table`: one row per obligation of `verify --mode certified --json` on those
-contracts, with the EVM replay of each refuted row.
+The fixtures in `scripts/agent-fixtures/counterexamples/*.sol` include the source
+contracts of `Solidity/Examples/SourceCounterexample.lean` and small buggy contracts.
+`table` records one run of `node scripts/verify-foundry.mjs --input
+scripts/agent-fixtures/counterexamples/certified.json --lean-table`: one row per
+obligation of `verify --mode certified --json`, replaying each refuted row on the EVM.
 
-A replay is `agree` when the pinned solc 0.8.38 bytecode, run by the
-repository's EthereumJS machine from the counterexample's arguments, message
-fields and storage pre-state, ends as the certificate predicts (post-storage or
-halt) and the specification, evaluated on the machine's own observation, is
-false (`violated`); `foundryTest` names the Foundry test written for it.
+A replay `agree`s when pinned solc 0.8.38 bytecode on the repository EthereumJS
+machine, started from the counterexample arguments, message fields and storage
+pre-state, ends with the predicted post-storage or halt and the specification on
+the machine observation is false (`violated`); `foundryTest` names its Foundry test.
 
-Boundary: a proof of `counterexamplesReplayed` is a decision over this committed
-table. It does not certify the replay script, the EthereumJS machine, solc, or
-that the table is the script's current output; `scripts/verify-foundry.test.mjs`
-regenerates the table from the committed verify report and compares it with this
-module. A refuted row's certificate is the frontend's kernel-checked theorem; the
-table records only that the row is certified. Pending rows stay pending:
-falsifying stuck goals is an open gap (decision H10285). -/
+A proof of `counterexamplesReplayed` decides this committed finite table; it does not
+certify the replay script, EthereumJS machine, solc, or the table's regeneration
+binding. `scripts/verify-foundry.test.mjs` regenerates from the committed verify
+report and compares the table with this module. A refuted row's certificate is
+the frontend's kernel-checked theorem; the table records only certification.
+Pending rows stay pending: falsifying stuck goals remains open (decision H10285). -/
 namespace CounterexampleReplay
 
 /-- A verify row's status. -/
