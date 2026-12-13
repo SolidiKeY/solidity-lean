@@ -456,7 +456,8 @@ def IntegrationAcceptance (ops : Operations) (s : Snapshot) (m : Manifest)
   an arbitrary Nat is not historical authorization. Forged/unapproved records,
   missing/mismatched trailers and manifest-to-entry disagreement must fail CI.
 * Inferring encoded-input equality from a SHA-256 match requires CollisionFreeOn
-  for that pair. Logical equivalence neither implies canonical equality nor authorizes changes.
+  for that pair. Logical equivalence neither implies canonical equality nor
+  independently authorizes a pin change.
 Future Tools.GoalPins imports this specification and realizes Operations; Goals.Pins
 imports both and proves Solidity.GoalPins.correct with that realizer and Laws.
 Examples.Goals.Pins runs the outward integration gates. Neither this specification
