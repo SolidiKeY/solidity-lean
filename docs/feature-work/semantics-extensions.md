@@ -33,7 +33,7 @@ finder/skeptic review, handoff in this document.
 | Group | Deliverable | Depends on |
 |---|---|---|
 | S4.1 | **Progress.** A well-typed program never gets stuck: every run returns, reverts, panics, or runs out of fuel or gas. | typed source semantics |
-| S4.2 | **Tuples and remaining constructs.** Progress for tuple declarations and assignments (today "without a progress theorem") and every construct X adds, stated so X08 can cite it. | S4.1; X lanes add cases as they land |
+| S4.2 | **Tuples and remaining constructs.** Progress for tuple declarations and assignments (today "without a progress theorem") and every construct X adds, stated so X08 can cite it. | S4.1; X adds cases as constructs become available |
 
 ### S5 — environment vs compiler nondeterminism
 
@@ -55,7 +55,7 @@ finder/skeptic review, handoff in this document.
 
 The group dependencies and historical VS identifiers are recorded below.
 
-| Lane | Checkpoints, in order | Starts after |
+| Group identifier | Obligations, in dependency order | Prerequisites |
 |---|---|---|
 | VS1 | inventory, S1.1, S1.2, S6.2 | — (against O/T interface stubs; final check after they land) |
 | VS2 | inventory, S3.1, S3.2, S3.3 | — |
@@ -153,8 +153,8 @@ negative control in `Examples/Tactics/Mutability.lean` (`put5_changes`,
 `./run-lean.sh` (2026-11-05): `Build completed successfully (3841 jobs)`
 (default targets, examples, `SolkeyTestSuite`), then `check-solkey.sh` fails
 with `57 mismatch(es)` against `../solkey` at `69e251f`, not the pinned
-`473da8944c` (`docs/solkey-migration.md`): environmental, and this lane
-touches no rule, taclet or sort annotation. Layers, roots and axiom pins
+`473da8944c` (`docs/solkey-migration.md`): environmental, and the mutability changes
+touch no rule, taclet or sort annotation. Layers, roots and axiom pins
 passed in the earlier `gate.sh` run.
 
 **Reviews** (read-only finder and skeptic, no Lean server). Fixed:
@@ -331,7 +331,7 @@ four items below and the docstring fixes. It found wording residue (fixed:
 the `prague` tag, the `order_not_both` reading, the address-`0` remark) and
 two notes now listed as limitations (the free oracle field, the
 timestamps). Before that, a read-only finder and a skeptic (no Lean server) reviewed the
-first push. Their confirmed findings were fixed as follows:
+initial changes. Their confirmed findings were fixed as follows:
 
 - The read predicate of `Confined` was free, so the check could not fail.
   It is now the language's declared `readsD1`.
@@ -431,9 +431,9 @@ Findings kept as limitations are listed below.
 - *Fuel/gas outcomes.* Source: `Halt.revert data` (panics are
   `panicData c`, `Source/Observe.lean`), `Halt.timeout` (the horizon). Core:
   `revert`, `revertWith`, `panic`, `diverge` (fuel), `exhausted`. No gas
-  is charged in either (D2, lane X03).
+  is charged in either (D2, X03).
 - *Tuple constructs without a progress theorem.* `RStmt.declTuple`
-  (lane FU2-B, `docs/semantic-gaps.md`). A tuple *assignment* has no source
+  (FU2-B, `docs/semantic-gaps.md`). A tuple *assignment* has no source
   typing rule (`LVal` has no tuple form; `docs/solc-alignment.md`, "Returns
   and tuples"), so it is a typing gap; in the core it is a `Prog` and
   progresses by construction.
@@ -484,7 +484,7 @@ and called body containing the node. `blockExt_sound`/`nestedDecl_ends`
 - Source interface (`Source/ExprProgress.lean`): this closure does not extend
   *expressions*; a new `RExpr` constructor needs an arm in `RExpr.ValFragC`
   and in `exprNSAt_step`. A parametric expression hook there (mirroring
-  `StmtExt`) would let X lanes add expression cases the same way.
+  `StmtExt`) would let X add expression cases the same way.
 - Source interface (`Source/TypingExamples.lean`): `stmtCoverage`/`exprCoverage`
   list `.assign` and `.tuple` as typed, but a tuple *assignment*
   `(a, b) = (b, a);` has no `LVal` form; the coverage table should record
