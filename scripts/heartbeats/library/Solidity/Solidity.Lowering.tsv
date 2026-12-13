@@ -172,6 +172,7 @@ Readonly.ZeroEffects	1360
 StorageOps.SourceArrayDeleteNumeric	46379
 StorageOps.SourceArrayDeleteTarget	62833
 StorageOps.SourceArrayIndex	6431
+StorageOps.SourceArrayReadback	18607
 StorageOps.SourceArrayWrite	4267
 StorageOps.SourceArrayWriteFailure	2581
 StorageOps.SourceBoolArrayDeleteNumeric	9712
@@ -213,7 +214,7 @@ StorageOps.SourceStorageCopyPayload	4671
 StorageOps.SourceStorageCopyPrefix	5081
 StorageOps.SourceStorageCopyTarget	6991
 StorageOps.SourceTwoArrayDeleteNumeric	5500
-StorageOps.SourceTwoArrayDeletes	16036
+StorageOps.SourceTwoArrayDeletes	16053
 StorageOps.SourceVaryingByteCapture	6763
 StorageOps.SourceWordCommutation	6302
 StorageOps.SourceWordRead	2291

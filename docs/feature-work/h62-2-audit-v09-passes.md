@@ -2,7 +2,7 @@
 
 ## Historical evidence disposition
 
-**UNVERIFIABLE:** the historical `/workspace/vy3-evidence` workspace and its
+**UNVERIFIABLE:** the historical evidence workspace and its
 unrecovered logs, bulk fixtures and exports were lost during executor replacement.
 Their original validation and witness claims remain unproven; the recorded
 538 selected / 1259 accounting is historical accounting, not a new acceptance
@@ -23,8 +23,7 @@ adjudication, remain producer obligations. All timing STOPs remain binding.
 Archived evidence location: receipts, transition records, checksum/resource
 records and validation reports formerly stored below the audit test directory
 are preserved in the private coordination repository, commit
-`f347f97aa7aec79c74e006efaf0508cd077a569c`, under
-`evidence/solidity-inline-assembly5-20261031/vy3-compilation/evidence-archive.tar.gz`.
+`f347f97aa7aec79c74e006efaf0508cd077a569c`, as one evidence archive.
 Historical references below to those evidence JSON files refer to that archive.
 The code branch retains the Lean modules, checker-read witness maps, portable
 fixture/materialization inputs and acceptance code. Frozen registrations,
@@ -54,7 +53,7 @@ tests/h62/item2/audit-v09-passes/SelectedHeapBoundaryWitness.lean
 The tracked [artifact manifest](../../tests/h62/item2/audit-v09-passes/selected-heap-artifacts.json)
 records its exact bytes/hash and those of the companion ledger. The
 [verification/materialization tool](../../scripts/h62/item2/audit-v09-passes/selected_heap_artifacts.py)
-is in-tree. See [selected-heap bulk split](#h44-selected-heap-bulk-split)
+is in-tree. See [selected-heap bulk split](#selected-heap-bulk-split)
 for staging, mandatory external acceptance and the unchanged Lean gate.
 No missing file should be reconstructed from the compact source inventory.
 
@@ -68,7 +67,7 @@ The frozen base is an ancestor of published master
 roots, pins, toolchain files and original proofs are unchanged by this audit.
 The off-git `handoff.json` records the associated committed head.
 
-The supplied inputs at `/workspace/h62-coordinator-inputs` match their
+The supplied inputs match their
 `sha256.json`. These setup hashes establish input identity, not Lean validation.
 
 ## Source-census baseline obligations
@@ -189,11 +188,8 @@ do not stand in for the required later proof milestones. See reviews.json.
 
 ## Handoff and export
 
-Evidence directory: `/workspace/h62-audit-v09-passes-evidence`.
-Original patch: `/workspace/h62-audit-v09-passes-evidence/original.patch`.
-Machine-readable handoff: `/workspace/h62-audit-v09-passes-evidence/handoff.json`.
-Human handoff: `/workspace/h62-audit-v09-passes-evidence/handoff.md`.
-Checksum manifest: `/workspace/h62-audit-v09-passes-evidence/SHA256SUMS`.
+The off-Git evidence directory holds the original patch, a machine-readable and
+a human handoff, and a checksum manifest (`SHA256SUMS`).
 The checksum manifest covers deliverables, logs, census outputs and source
 archive; the toolchain archive is pinned separately in the same manifest.
 The deterministic census generator is committed; its 1.4MB bulk output is not.
@@ -330,8 +326,7 @@ saved with the return-frontier source review.
 
 The stopped assignment is incomplete. Its original goal context, work/backfill
 queues, exact scope and all remaining obligations are committed under
-tests/h62/item2/audit-v09-passes/handoff/. The recorded transfer destination is
-solidity-inline-assembly5-20261031/vy3-compilation. The pause and goal-tool
+tests/h62/item2/audit-v09-passes/handoff/. The pause and goal-tool
 limitations are recorded in retirement-state.json; they confer no proof or
 completion credit and authorize no additional implementation.
 
@@ -413,7 +408,7 @@ it is not a passing diagnostic. The explicit validated import-map kernel check
 is retained separately. V4.35 migration and full acceptance remain open.
 
 The same additive audit fixture now also publicly selects a non-paying reverting
-program on that populated input. `Reverting.joint_failure` supplies actual G24
+program on that populated input. `Reverting.joint_failure` supplies actual unified-entry
 Input, source revert and target revert jointly; `transported_failure` instantiates
 the unchanged `compilation_revert_iff`. A universal target-machine control refuses
 forged successful observations. This is an additional failure instance of one of
@@ -1015,7 +1010,7 @@ and memory Inputs, actual write/read source success and machine/tail data.
 Actual recognizer acceptance, nonempty stages, result5 and local rejection of
 empty/revert-all substitutes coexist with original mixed whole-program R01
 refusal. No accepted-stage result is promoted to acceptance of that root entry
-or G01 session/totality. Original wrong-order, POP corruption, fragment cherry-
+or final-contract session/totality. Original wrong-order, POP corruption, fragment cherry-
 picking and association controls remain exact. Sixteen standardthree reports
 guarded; freshsource2.04s,draftkernel47.22s. Selected201/1259,1058open; prior19+4
 supplemental separate. No ABI/native/resource/generalcompiler or full-lane
@@ -1051,12 +1046,10 @@ ByteWorld/native/resource/general scope or full-lane adequacy is inferred.
 Focused timings are not pairedperformance acceptance; all original final
 proof/census/gate obligations and producer waits remain open.
 
-### H44 selected-heap bulk split
+### Selected-heap bulk split
 
 The external fixture revision at `2e1dd272c6d89d5883956791a26315bf0a67bc0b`
-is retained outside Git. On the producing VM its artifact root is
-`/workspace/vy3-evidence/h44-selected-heap-20261107`; this is an export location,
-not a path expected on consumer machines. The tracked artifact manifest linked
+is retained outside Git. The tracked artifact manifest linked
 above contains relative artifact names, byte sizes and SHA-256 hashes. This
 historical fixture contains 225 selected rows (1,034 then open); later
 increments below account separately for subsequent progress. The unfinished
@@ -1088,7 +1081,7 @@ external artifacts before attempting this validation.
 
 ### Small joined-memory public certificate witness
 
-`JoinedMemoryWitness.lean` instantiates the existing public whole-memory admission certificates. One concrete tuple jointly satisfies the initial state relation, both success/failure allocation inputs, total cost 9 and an inhabited tail. The original success statement chooses the same final map before every caller tail; the original reached-failure statement reverts without asserting an output map. These are model compiler certificates, not native ByteWorld or full Source/G24 production.
+`JoinedMemoryWitness.lean` instantiates the existing public whole-memory admission certificates. One concrete tuple jointly satisfies the initial state relation, both success/failure allocation inputs, total cost 9 and an inhabited tail. The original success statement chooses the same final map before every caller tail; the original reached-failure statement reverts without asserting an output map. These are model compiler certificates, not native ByteWorld or full Source/unified-entry production.
 
 `joined-memory-witness-map.json` records the two exact frozen signatures, independently checked against the frozen selected census and disjoint from the 225-row external coverage set. Aggregate coverage is 227 of 1,259 selected rows, with 1,032 open. The prior 19 supplemental rows and four unselected ClosedValues rows stay separate. The generated bulk fixture remains external under the external-artifact contract; no new per-case interface or Artifact structure was introduced.
 
@@ -1096,7 +1089,7 @@ external artifacts before attempting this validation.
 
 `JoinedAllocationWitness.lean` checks eight unchanged public `MemoryJoinedAllocation.Controls` statements, including actual compile acceptance, one final machine before all tails, complete cell observations, wrong-cursor/reference refusals, stale-map impossibility and the observable effect of an extra POP on a saved tail. The joint tuple supplies the original prefix Input, total allocation cost 9 and an inhabited concrete machine; `reached_joint` retains the full original correlated middle machine/map and every-tail suffix Input/allocation budget.
 
-The compact eight-row ledger is checked against frozen signatures and disjoint from both prior coverage sets. Selected aggregate coverage is now 235 of 1,259, leaving 1,024 open. The sixteen private cell proofs are listed explicitly as uncovered; no kernel-identity coverage is inferred from public reuse. Supplemental/unselected counts remain unchanged. No native ByteWorld, matching emission or full Source/G24 adequacy is claimed.
+The compact eight-row ledger is checked against frozen signatures and disjoint from both prior coverage sets. Selected aggregate coverage is now 235 of 1,259, leaving 1,024 open. The sixteen private cell proofs are listed explicitly as uncovered; no kernel-identity coverage is inferred from public reuse. Supplemental/unselected counts remain unchanged. No native ByteWorld, matching emission or full Source/unified-entry adequacy is claimed.
 
 ### Private joined-allocation kernel identities
 
@@ -1108,31 +1101,31 @@ This resolves the preceding public-only coverage set's sixteen private exclusion
 
 The existing allocation witness module now exercises all ten public and eight private frozen `MemoryJoinCost.Controls` rows. Public instances retain actual prefix/suffix admission, total cost 9 rather than 5, reached correlated allocation input, complete prefix observations, source revert, skipped suffix cost and actual every-tail target revert. Private checks use the original mangled kernel identities and complete closed cell types, with one guarded axiom loop. Existing concrete prefix Input/cost/machine and reached-stage witnesses are reused.
 
-The compact ledger is checked against every selected row of this frozen file, with no overlap against the prior 251. Aggregate coverage is 269 of 1,259 selected rows, leaving 990 open; supplemental/unselected counts remain separate. These model cost and failure controls establish no native gas, ByteWorld realization/emission, physical resource or full Source/G24 adequacy. Manifest-pinned bulk remains outside Git.
+The compact ledger is checked against every selected row of this frozen file, with no overlap against the prior 251. Aggregate coverage is 269 of 1,259 selected rows, leaving 990 open; supplemental/unselected counts remain separate. These model cost and failure controls establish no native gas, ByteWorld realization/emission, physical resource or full Source/unified-entry adequacy. Manifest-pinned bulk remains outside Git.
 
 ### Joined frame admission and refusal
 
 The existing allocation witness now checks all ten unchanged `MemoryJoinFrame.Controls` selected rows. Its new joint tuple supplies the actual initial state representation, total allocation budget and an inhabited real joined compiler result for the universally quantified undersized-frame control. Full original types retain public admission, mapped boundary link, shared final machine/map before every tail, cursor 25, scoped maximum/slot reuse, and unreachable-allocation frame retention/refusal. `unreachable_other_fields` keeps the other premises inhabited while the static capacity check intentionally fails; this is not a claim that all public compiler premises are jointly impossible.
 
-The generalized frozen-file regression verifies exact hashes, complete file membership and disjointness across both cost and frame families. Aggregate selected coverage is 279 of 1,259, leaving 980 open; supplemental/unselected counts stay separate. Source frame and model allocation/revert facts establish no native gas, physical ByteWorld/emission or full Source/G24 adequacy. Manifest-pinned bulk remains external.
+The generalized frozen-file regression verifies exact hashes, complete file membership and disjointness across both cost and frame families. Aggregate selected coverage is 279 of 1,259, leaving 980 open; supplemental/unselected counts stay separate. Source frame and model allocation/revert facts establish no native gas, physical ByteWorld/emission or full Source/unified-entry adequacy. Manifest-pinned bulk remains external.
 
 ### Public triple-admission witnesses
 
 The existing allocation witness now exercises thirteen unchanged selected `MemoryTripleAdmission.Controls` public statements. A concrete joint supplies the actual seven-slot state representation, both success/failure allocation budgets, an actual whole compiled program and an inhabited caller tail. Original signatures retain source length/capture, public capture selection, total cost, stage maps/machines before every tail, full cell observation, wrong-old-length and insufficient-third-frame refusals, and reached third-stage failure.
 
-The seventeen private cell rows remain explicitly uncovered. Frozen-file accounting checks the union of covered and uncovered rows and preserves disjointness with the prior 279. Aggregate selected coverage is 292 of 1,259, leaving 967 open; supplemental and unselected rows remain separate. The generic `MemoryJoinFrame.lean` interface was inspected but is outside the original selected census and contributes zero rows. No native ByteWorld/emission, resource or full Source/G24 adequacy is inferred. Manifest-pinned bulk remains external.
+The seventeen private cell rows remain explicitly uncovered. Frozen-file accounting checks the union of covered and uncovered rows and preserves disjointness with the prior 279. Aggregate selected coverage is 292 of 1,259, leaving 967 open; supplemental and unselected rows remain separate. The generic `MemoryJoinFrame.lean` interface was inspected but is outside the original selected census and contributes zero rows. No native ByteWorld/emission, resource or full Source/unified-entry adequacy is inferred. Manifest-pinned bulk remains external.
 
 ### Private triple-admission identities
 
 The seventeen remaining original private `MemoryTripleAdmission.Controls.cell*` theorems are now checked anonymously at complete original closed types, using the actual private module names and original `readCell`. A shared guarded loop records each original declaration's transitive axioms; no private theorem is re-exported or replaced by a fresh decision proof. The existing joint representation/both budgets/actual whole program/tail remains in place.
 
-This resolves the preceding seventeen private exclusions. All thirty selected rows in the frozen file are accounted for distinctly; aggregate coverage is 309 of 1,259 selected rows, leaving 950 open. Supplemental/unselected counts remain separate. Model cell observations do not establish native ByteWorld/emission, physical resources or full Source/G24/lane adequacy. Manifest-pinned bulk remains external.
+This resolves the preceding seventeen private exclusions. All thirty selected rows in the frozen file are accounted for distinctly; aggregate coverage is 309 of 1,259 selected rows, leaving 950 open. Supplemental/unselected counts remain separate. Model cell observations do not establish native ByteWorld/emission, physical resources or full Source/unified-entry adequacy. Manifest-pinned bulk remains external.
 
 ### Public memory-association observations
 
 The existing allocation witness now reuses the two unchanged `MemoryAssociation.Controls` original theorems with the actual triple-admission joint. Both real public compiler selections retain one final machine and full selected map before every tail, including the same reached allocator growth and the third-frame refusal. The failure pair retains reached bounds failure for both associations without an output-map conclusion. No abstract per-case interface or copied Artifact structure is added.
 
-Fresh generic-source and control checks precede witness checking. Exact frozen-file membership and disjoint accounting give 311 of 1,259 selected rows covered, with 948 open; supplemental/unselected counts remain separate. Model association transport does not establish native ByteWorld/emission, gas/session resources or full Source/G24/lane adequacy. Manifest-pinned bulk remains external.
+Fresh generic-source and control checks precede witness checking. Exact frozen-file membership and disjoint accounting give 311 of 1,259 selected rows covered, with 948 open; supplemental/unselected counts remain separate. Model association transport does not establish native ByteWorld/emission, gas/session resources or full Source/unified-entry adequacy. Manifest-pinned bulk remains external.
 
 ### Actual public memory-call witnesses
 
@@ -1162,7 +1155,7 @@ All nine selected rows in this frozen file are now accounted for. Aggregate cove
 
 The existing allocation witness now exercises all six unchanged `ReturnedMemoryCapture.Controls` selected statements. One joint supplies actual public selection, original compiler Input, a source-success output and the fresh reference's actual environment binding. The existing generic readback application is also checked, without counting its definition as a selected theorem. Original full observations distinguish the fresh selected pointer 21 from stale initial-map pointer 0 and detect saved-tail corruption.
 
-Fresh serial checks cover the generic readback module and its original controls. Exact frozen whole-file membership and disjoint accounting give 340 of 1,259 selected rows covered, leaving 919 open; supplemental/unselected counts remain separate. The independently Source-dependent related-capture family is not substituted for this family, and known Source/example validation holds are not cleared or rerun unchanged. No native ByteWorld/emission, gas/resource or full Source/G24/lane adequacy is inferred. Manifest-pinned bulk remains external.
+Fresh serial checks cover the generic readback module and its original controls. Exact frozen whole-file membership and disjoint accounting give 340 of 1,259 selected rows covered, leaving 919 open; supplemental/unselected counts remain separate. The independently Source-dependent related-capture family is not substituted for this family, and known Source/example validation holds are not cleared or rerun unchanged. No native ByteWorld/emission, gas/resource or full Source/unified-entry adequacy is inferred. Manifest-pinned bulk remains external.
 
 ### Intentional empty-heap refutation
 
@@ -1174,7 +1167,7 @@ The ledger records this classification, original signature/kernel name and impos
 
 The existing allocation witness now checks all five public and sixteen private selected `AllocatedReferenceRead.Controls` rows. It reuses the actual public-selection/Input/source/fresh-binding joint. Full original statements retain one reached final machine/map before every tail, fresh-reference read success, old-alias bounds failure, complete memory observations, and a corrupt suffix that leaves the top returned zero intact while deleting the caller's saved 99. Private cell checks resolve actual kernel identities at complete original closed types without re-exporting originals or adding decision-proof copies.
 
-The original controls are freshly checked against the existing allocation dependencies. Whole-file frozen membership and disjoint accounting give 361 of 1,259 selected rows covered, with 898 open; supplemental/unselected rows stay separate, as does the zero-credit intentional refutation. Model memory/stack observations establish no native ByteWorld/emission, gas/resources or full Source/G24/lane adequacy. Manifest-pinned bulk remains external.
+The original controls are freshly checked against the existing allocation dependencies. Whole-file frozen membership and disjoint accounting give 361 of 1,259 selected rows covered, with 898 open; supplemental/unselected rows stay separate, as does the zero-credit intentional refutation. Model memory/stack observations establish no native ByteWorld/emission, gas/resources or full Source/unified-entry adequacy. Manifest-pinned bulk remains external.
 
 ### Portable source tests and mandatory external-artifact acceptance
 
@@ -1188,7 +1181,7 @@ For the unchanged external Lean gate, use the same staged directory and run the 
 
 `PositiveAllocationWitness.lean` exercises all ten unchanged selected `PositiveAllocationFailure.Controls` statements using the existing assignment and V3 bare-revert producer APIs. One concrete joint supplies actual representation and reached allocation capacity at cursor 64, body failure after allocation, an inhabited saved tail, and the distinct near-end stale/reached budget facts. At the same near-end header the stale one-word estimate fits while the actual three-word demand is refused. Original full types retain the successful assignment prefix and its saved-stack observation before the reached body reverts; no post-failure machine is invented.
 
-Fourteen available dependencies were freshly checked serially, without changing their source or budgets. Exact frozen whole-file membership and disjoint accounting give 371 of 1,259 selected rows covered, with 888 open; supplemental/unselected rows and zero-credit intentional refutation stay separate. These positive-base model capacity and failure facts establish no native ByteWorld/emission, gas/session resources or full Source/G24/lane adequacy. Manifest-pinned bulk remains external and portable source tests remain independent of it.
+Fourteen available dependencies were freshly checked serially, without changing their source or budgets. Exact frozen whole-file membership and disjoint accounting give 371 of 1,259 selected rows covered, with 888 open; supplemental/unselected rows and zero-credit intentional refutation stay separate. These positive-base model capacity and failure facts establish no native ByteWorld/emission, gas/session resources or full Source/unified-entry adequacy. Manifest-pinned bulk remains external and portable source tests remain independent of it.
 
 ### Substantive admission joint and reached allocator preservation
 
@@ -1196,31 +1189,31 @@ The legacy `AuditJoinedAllocation.joint` constructor/cost tuple remains for comp
 
 `PreservedAllocatorWitness.lean` checks nine public and one private unchanged selected controls. Its joint derives a genuinely inhabited mapped construction-prefix output from the existing shared execution certificate, together with original Input and actual suffix source success. Full original statements retain a nonidentity object mutation, both budgeted suffix interfaces, allocator preservation and growth to cursor 25, with stage maps chosen before every tail. No desired allocator preservation conclusion is assumed as a premise witness.
 
-Seven available dependencies pass fresh serial checks. Frozen declaration visibility now drives private/public static classification instead of name patterns. Exact whole-file and disjoint accounting give 381 of 1,259 selected rows covered, leaving 878 open; supplemental/unselected counts and zero-credit intentional refutation stay separate. Native ByteWorld/emission, resources and full Source/G24/lane adequacy remain open. Manifest-pinned bulk remains external and the portable-source/external-acceptance split remains mandatory.
+Seven available dependencies pass fresh serial checks. Frozen declaration visibility now drives private/public static classification instead of name patterns. Exact whole-file and disjoint accounting give 381 of 1,259 selected rows covered, leaving 878 open; supplemental/unselected counts and zero-credit intentional refutation stay separate. Native ByteWorld/emission, resources and full Source/unified-entry adequacy remain open. Manifest-pinned bulk remains external and the portable-source/external-acceptance split remains mandatory.
 
 ### Construction/reference-array/memory boundary controls
 
 `HeapBoundaryWitness.lean` checks eleven public and three private selected original controls with a joint actual construction Input and all three real source-stage successes. Original full types retain heap/allocator representation, reached links, both code associations, saved tails and the mutated answer 42. The original success statement selects maps per caller tail; no stronger uniform-map theorem is substituted. Actual private selector names and axiom sets are guarded with full module-qualified identities.
 
-The original `noRefs` declaration and its general premise-impossibility consequence are checked separately, with null joint witness and zero selected credit. Shared refutation accounting now handles both empty-heap families generically. Whole-file covered/uncovered union and disjoint accounting give 395 of 1,259 selected rows covered, leaving 864 open; supplemental/unselected counts stay separate. Published master `7de6f66ad29488d70e3c31c6b2a4798b72a0a209` was adopted before these checks. The root-gate documentation still leaves compatibility/API/axiom and consumer acceptance gaps open; its transport alone clears no wait. No native ByteWorld/emission, resources or full Source/G24/lane adequacy is inferred. Manifest-pinned bulk remains external.
+The original `noRefs` declaration and its general premise-impossibility consequence are checked separately, with null joint witness and zero selected credit. Shared refutation accounting now handles both empty-heap families generically. Whole-file covered/uncovered union and disjoint accounting give 395 of 1,259 selected rows covered, leaving 864 open; supplemental/unselected counts stay separate. Published master `7de6f66ad29488d70e3c31c6b2a4798b72a0a209` was adopted before these checks. The root-gate documentation still leaves compatibility/API/axiom and consumer acceptance gaps open; its transport alone clears no wait. No native ByteWorld/emission, resources or full Source/unified-entry adequacy is inferred. Manifest-pinned bulk remains external.
 
 ### Shrinking-frame call-prefix controls
 
 `ReframedWitness.lean` checks all eleven unchanged selected `ReframedControls` statements. Its joint supplies the actual allocating/capturing call Input at frame 128, prefix and consumer source successes, the real prefix/suffix frame bounds and reached failing-suffix source. Full original types keep the prefix at its original frame while admitting the suffix at frame 5, retain frame-4 refusal, choose stage maps/machines before caller tails, and observe the full old/new-object/private-cell/alias/sentinel/cursor/tail vectors. Failure concludes revert after a real successful prefix without a post-failure machine or map.
 
-Eight available dependencies pass fresh serial checks. Exact frozen whole-file membership and disjoint accounting give 406 of 1,259 selected rows covered, leaving 853 open; the private observer definition adds zero rows, and supplemental/unselected/intentional-refutation accounting stays separate. No ABI/function-reference producer, external CALL/world, native ByteWorld/emission, gas/session-resource or full Source/G24/lane adequacy is inferred. Manifest-pinned bulk remains external and portable source checks remain independent of it.
+Eight available dependencies pass fresh serial checks. Exact frozen whole-file membership and disjoint accounting give 406 of 1,259 selected rows covered, leaving 853 open; the private observer definition adds zero rows, and supplemental/unselected/intentional-refutation accounting stays separate. No ABI/function-reference producer, external CALL/world, native ByteWorld/emission, gas/session-resource or full Source/unified-entry adequacy is inferred. Manifest-pinned bulk remains external and portable source checks remain independent of it.
 
 ### Reframed allocating-loop triple controls
 
 `ReframedTripleWitness.lean` checks seven unchanged selected original controls across frames 128, 64 and 5. Its joint supplies actual preparation Input, all three source successes and an inhabited reached middle Input with three-word allocation capacity. The middle capacity is derived from the existing shared execution's checked `Room` and original positive cost proof; it is not assumed from the zero legacy metric. Original full statements retain the existential cost judgement, shared maps/machines before caller tails, both code associations, saturated-cursor refusal and complete ordered tail observations.
 
-Twelve available dependencies pass fresh serial checks. The first witness check failed on ambiguous fixture aliases and is retained as failed, including recovery diagnostics; explicit concrete state qualification fixes the ambiguity, and only subsequent successful checks receive credit. Exact frozen whole-file membership and disjoint accounting give 413 of 1,259 selected rows covered, leaving 846 open. Private observer definitions add zero rows; supplemental/unselected/intentional-refutation accounting stays separate. No native ByteWorld/emission, gas/session resources or full Source/G24/lane adequacy is inferred. Manifest-pinned bulk remains external.
+Twelve available dependencies pass fresh serial checks. The first witness check failed on ambiguous fixture aliases and is retained as failed, including recovery diagnostics; explicit concrete state qualification fixes the ambiguity, and only subsequent successful checks receive credit. Exact frozen whole-file membership and disjoint accounting give 413 of 1,259 selected rows covered, leaving 846 open. Private observer definitions add zero rows; supplemental/unselected/intentional-refutation accounting stays separate. No native ByteWorld/emission, gas/session resources or full Source/unified-entry adequacy is inferred. Manifest-pinned bulk remains external.
 
 ### Source allocating-loop scope controls
 
 `LoopScopeWitness.lean` checks seventeen unchanged public controls and the actual private generic extraction rule at its full original telescope. Its joint supplies actual preparation Input, public loop-scope recognition, the real allocating body success, wrapped source success, positive source cost 3 and the distinct zero legacy metric. The source iteration witness remains the original finite `TLoop` argument: one allocating/rebinding body sets the condition false, rather than target execution being substituted as source semantics. A concrete preparation equality inhabits the private extraction hypothesis.
 
-Precise axiom reports include the full private kernel identity. Frozen whole-file visibility, signatures and disjoint accounting give 431 of 1,259 selected rows covered, leaving 828 open; supplemental/unselected/intentional-refutation accounting stays separate. The prior fresh source artifact is reused with recorded provenance; dependency kernel checking alone had received no row credit. No native ByteWorld/emission, gas/session resource or full Source/G24/lane adequacy is inferred. Manifest-pinned bulk remains external and portable checks do not require it.
+Precise axiom reports include the full private kernel identity. Frozen whole-file visibility, signatures and disjoint accounting give 431 of 1,259 selected rows covered, leaving 828 open; supplemental/unselected/intentional-refutation accounting stays separate. The prior fresh source artifact is reused with recorded provenance; dependency kernel checking alone had received no row credit. No native ByteWorld/emission, gas/session resource or full Source/unified-entry adequacy is inferred. Manifest-pinned bulk remains external and portable checks do not require it.
 
 
 Loop-prefix controls: eighteen original public `LoopPrefixControls` rows now
@@ -1236,7 +1229,7 @@ remain separate. The memory-call intentional-refutation list again requires
 exactly one entry, with its existing null joint and zero-credit checks retained.
 Raw compatibility/axiom adjudication and checked ByteWorld realization with
 matching actual emission provenance remain producer waits. Bulk check/resource
-logs are external at `/workspace/vy3-evidence/loop-prefix-controls-20261107`.
+logs are external.
 
 
 Loop-call controls: nine public original `LoopCallControls` rows are mapped
@@ -1249,8 +1242,7 @@ undersized-frame refusal remain distinct. Selected accounting is458/1259,
 801open; supplemental rows stay separate. A draft using stack-replaced states
 hit the unchanged heartbeat limit; using exact existing prefix relations
 avoids that conversion without changing any statement or budget. Failed and
-successful checks are retained outside Git at
-`/workspace/vy3-evidence/loop-call-controls-20261107`. No native ByteWorld,
+successful checks are retained outside Git. No native ByteWorld,
 Source dispatch/admission or full-lane adequacy is claimed. Existing producer
 waits, STOPs and full validation/timing obligations remain open.
 
@@ -1265,9 +1257,8 @@ refusal retain their original statements. Selected473/1259,786open; the three
 private `guard_code`, `before_value` and `stale_pointer` helpers remain explicitly
 uncovered. In particular the contradictory stale-pointer premises receive no
 joint-witness credit. Supplemental counts stay separate. No native ByteWorld,
-public ABI/gas or full Source/G24 adequacy is inferred. Resource logs, proof
-checks and reviews are external at
-`/workspace/vy3-evidence/loop-reframed-failure-20261107`. Existing producer waits,
+public ABI/gas or full Source/unified-entry adequacy is inferred. Resource logs, proof
+checks and reviews are external. Existing producer waits,
 STOPs, full affected/final validation and paired-timing obligations remain open.
 
 
@@ -1280,7 +1271,7 @@ The two original kernel axiom reports and both alias reports are guarded;
 ordered axiom lists are recorded separately. Selected475/1259,784open.
 `stale_pointer` alone remains uncovered in this family; its contradictory
 premises receive no positive witness credit. No private definition adds a row.
-Logs and reviews: `/workspace/vy3-evidence/loop-reframed-private-20261107`.
+Logs and reviews are external.
 Original production/acceptance obligations and producer waits remain open.
 
 
@@ -1293,7 +1284,7 @@ selected witness credit; the row stays uncovered by an inhabited witness.
 Selected475/1259 and784open are unchanged. This is negative consistency evidence,
 not successful admission or native execution. Existing noRefs refutation checks
 retain their exact empty-heap classification, axioms and cardinality checks.
-Evidence: `/workspace/vy3-evidence/loop-stale-pointer-refutation-20261107`.
+Evidence is external.
 All original producer waits, proof budgets, STOPs and final obligations remain.
 
 
@@ -1305,9 +1296,8 @@ an actual allocation run and selected MappedOutput via the existing generic
 boundary link. Full prefix/final stack-memory vectors, skipped-consumer refusal
 and corrupted saved-tail refusal retain their original statements. The private
 observer definition adds no selected row. Selected479/1259,780open; supplemental
-rows stay separate. Evidence is external at
-`/workspace/vy3-evidence/compiler-call-scope-20261107`. No native ByteWorld,
-ABI/gas or full Source/G24 adequacy is inferred; original producer waits, STOPs
+rows stay separate. Evidence is external. No native ByteWorld,
+ABI/gas or full Source/unified-entry adequacy is inferred; original producer waits, STOPs
 and full validation/timing obligations remain open.
 
 
@@ -1319,9 +1309,8 @@ call success/evaluated7, reached StateRepr/BaseExtends and suffixInput. The orig
 complete memory/tail/allocator observations, wrong recapture, body failure,
 undersized entry and stale-map refusals retain their full statements. No private
 selector, application or observer definition adds a row. Selected489/1259,770open;
-supplemental counts stay separate. Evidence is external at
-`/workspace/vy3-evidence/reference-call-readback-20261107`. This establishes no
-native ByteWorld/emission, ABI/gas or full Source/G24 adequacy. Original producer
+supplemental counts stay separate. Evidence is external. This establishes no
+native ByteWorld/emission, ABI/gas or full Source/unified-entry adequacy. Original producer
 waits, STOPs and full validation/timing obligations remain open.
 
 
@@ -1351,9 +1340,8 @@ revert transport, complete returned observations, nonzero free capture cell and
 successful alternate local read retain their full types. No failure-output
 machine or zero-initialization premise is added. Selected495/1259,764open;
 application/selector definitions and supplemental rows add no credit. Seven
-axiom reports are guarded. Evidence is external at
-`/workspace/vy3-evidence/reference-call-capture-failure-20261107`. No native
-ByteWorld/emission, ABI/gas or full Source/G24 adequacy is inferred. Existing
+axiom reports are guarded. Evidence is external. No native
+ByteWorld/emission, ABI/gas or full Source/unified-entry adequacy is inferred. Existing
 transition-intake/producer waits, STOPs and original acceptance obligations remain.
 
 
@@ -1367,8 +1355,8 @@ all-tail failure, wrong order/capture/tail and capacity refusal types remain
 unchanged. No instantiated/application definition adds a selected row.
 Selected505/1259,754open; supplemental counts stay separate. Eleven reports are
 guarded: wrong_capture has no axioms; the other aliases and joint use the existing
-standard set. Evidence: `/workspace/vy3-evidence/runtime-return-capture-20261107`.
-No native ByteWorld/emission, ABI/gas or full Source/G24 adequacy is inferred.
+standard set. Evidence is external.
+No native ByteWorld/emission, ABI/gas or full Source/unified-entry adequacy is inferred.
 Existing transition/producer waits, STOPs and final acceptance obligations remain.
 
 
@@ -1382,9 +1370,8 @@ cursor/protected-word and saved-tail observations, body failure, premature
 capture, stale value and insufficient-frame refusal statements are unchanged.
 No entry/instantiated/application definition adds a row. Selected516/1259,743open;
 supplemental counts stay separate. Twelve reports are guarded, including the
-axiom-free stale_capture_refused. Evidence is external at
-`/workspace/vy3-evidence/runtime-void-capture-20261107`. No native ByteWorld,
-ABI/gas or full Source/G24 adequacy is inferred. Existing transition/producer
+axiom-free stale_capture_refused. Evidence is external. No native ByteWorld,
+ABI/gas or full Source/unified-entry adequacy is inferred. Existing transition/producer
 waits, STOPs and original final acceptance obligations remain open.
 
 
@@ -1397,8 +1384,8 @@ is assumed. The full local/alias/header/array observations with and without
 capture retain their original statements; scalar numeric and symbolic expression
 execution remain separate interfaces. Selected522/1259,737open; invocation and
 observer definitions and supplemental rows add no credit. Seven axiom reports
-are guarded. Evidence: `/workspace/vy3-evidence/stateful-capture-20261107`.
-No native ByteWorld/emission, ABI/gas or full Source/G24 adequacy is inferred.
+are guarded. Evidence is external.
+No native ByteWorld/emission, ABI/gas or full Source/unified-entry adequacy is inferred.
 Existing transition/producer waits, STOPs and original final obligations remain.
 
 
@@ -1413,9 +1400,9 @@ and insufficient-frame refusals retain their full statements. The public
 metadata/state/fuel tuple; target witnesses receive no Source credit. Census
 accounting distinguishes uncovered public rows from private helpers.
 Selected537/1259,722open; definitions/supplemental rows add no credit. Sixteen
-reports are guarded, including axiom-free insufficient_frame. Evidence:
-`/workspace/vy3-evidence/shift-capture-20261107`. No native ByteWorld/emission,
-ABI/gas or full Source/G24 adequacy is inferred. Existing transition/producer
+reports are guarded, including axiom-free insufficient_frame. Evidence is
+external. No native ByteWorld/emission,
+ABI/gas or full Source/unified-entry adequacy is inferred. Existing transition/producer
 waits, STOPs and all original final acceptance obligations remain open.
 
 
@@ -1433,7 +1420,7 @@ and all new proof axiom reports are guarded. No session/hash/native adequacy fol
 The attempted UnsignedCast.Controls fixture import failed at its explicit
 sourceState construction (line42: incompatible Source.St/Cursor.empty under the
 frozen artifact closure); that raw failure is retained, no production edit applied.
-Evidence: `/workspace/vy3-evidence/shift-source-expression-20261107`.
+Evidence is external.
 All original transition/producer waits, STOPs and full acceptance obligations remain.
 
 
@@ -1450,7 +1437,7 @@ Layout, SimLemmas and Bitwise.Selected, so local kernel/axiom and joint-witness
 validation must use their matching updated import closure. Source-reported axiom
 pins alone are not local kernel validation. Frozen coverage538/1259,721open is
 unchanged. Exact-byte delivery wait is resolved; semantic/kernel adoption remains
-pending. Evidence: `/workspace/vy3-evidence/signed-bitwise-transition-reconciliation-20261107`.
+pending. Evidence is external.
 
 
 The matching UnsignedCast artifact closure uses qualified-units commit
@@ -1469,9 +1456,8 @@ validation wait, without changing source or frozen historical accounting.
 Broader acceptance joint coverage, native production, full affected checks and
 paired timings remain open. Coverage stays 538/1259 selected, 721 open.
 The unrelated RelatedMemoryCapture/Source.SemanticsExamples STOP remains in force.
-Evidence: `/workspace/vy3-evidence/matched-master-cache-20261107`; comparison,
-ticket resolution, raw logs, resource records and native-C relocation hashes
-are retained there. The RAM artifacts are VM-local and are not portable Git data.
+Comparison, ticket resolution, raw logs, resource records and native-C
+relocation hashes are retained in external evidence. The RAM artifacts are VM-local and are not portable Git data.
 
 
 `tests/h62/item2/audit-v09-passes/FrameAllocationCertificates.lean`
@@ -1480,7 +1466,7 @@ three injectivity laws reusing label injectivity, and constructive coverage of
 every position in the frame footprint. All arities, including empty regions,
 and every base are retained. A nonzero-base combined argument/result/local
 witness rejects the exclusive frame limit as a local. These are allocation
-certificates only; runtime contents, calling convention and G24 simulation are
+certificates only; runtime contents, calling convention and unified-entry simulation are
 not inferred. No per-case interface or new production import was added.
 
 Fresh official Lean4.24.0/Lake5.0.0-src+797c613 runtime was restored separately
@@ -1498,8 +1484,7 @@ unchanged retry or performance acceptance is claimed. A first companion check
 failed because its new axiom guards overstated the two optimized bounds' actual
 dependencies; raw failure is retained and final guards reflect the axiom-free
 proofs. Selected538/1259,721open remains unchanged. Evidence and timing/limits
-are inventoried in `frame-allocation-evidence.json`; raw records remain at
-`/workspace/vy3-allocation-evidence-20261107`. Historical `/workspace/vy3-evidence`
+are inventoried in `frame-allocation-evidence.json`; raw records remain off Git. The historical evidence workspace
 is still missing and has not been reconstructed.
 
 
@@ -1551,7 +1536,7 @@ none contributes a proof or axiom acceptance claim. Records/resources/artifact
 hashes are inventoried in `stack-slot-evidence.json` and retained at
 `/workspace/vy3-stack-slot-evidence-20261107`. The12GiB/no-swap serial bound and
 4GiB headroom remained satisfied. Numeric none is not an EVM exception theorem;
-1024 capacity, gas/observations, Source/G24 and native production remain separate.
+1024 capacity, gas/observations, Source/unified-entry and native production remain separate.
 Selected538/1259,721open unchanged. All prior timing/trust holds and known
 base-documentation failure remain open; no unchanged STOP workload was retried.
 Historical off-Git evidence is still missing and has not been reconstructed.
@@ -1574,7 +1559,7 @@ previous cold-checked source/artifact hashes. The initial1.414s observation
 exceeded the prior1.205s run by more than10%; proof-only trace simplification
 reduced an intermediate run to1.312s, but the final guarded check measured1.612s.
 That timing STOP is retained, not accepted or rerun unchanged. These are focused
-observations, not full affected/final or native acceptance. Gas and Source/G24
+observations, not full affected/final or native acceptance. Gas and Source/unified-entry
 observations remain separate. Selected538/1259,721open is unchanged. The external-artifact
 records are inventoried in `stack-capacity-evidence.json`, retained at
 `/workspace/vy3-stack-capacity-evidence-20261107`. Historical evidence, prior
@@ -1657,8 +1642,7 @@ uniformly at positive bases below256 and supplies a genuine delta15 witness
 from base1to16. Its base0-to16 control refutes stable widths, not assembly
 success. Existing emitted-reference statements and production definitions are
 unchanged, with no new interface. Verification, provenance, the formatting-only
-failed guard and retained timing hold are in the private evidence directory
-`evidence/solidity-inline-assembly5-20261031/vy3-compilation/vy3-relative-reference-publish-20261107/`.
+failed guard and retained timing hold are in the private evidence directory.
 This adds no selected-row credit and no jump-execution, Source/native or full
 validation claim. All prior holds and historical-evidence waits remain open.
 
@@ -1674,10 +1658,9 @@ bytes and every valid width. The linked nonempty-placeholder fixture uses20
 address bytes0x5b and proves both the real target valid and every payload byte
 invalid behind every correctly placed prefix. No new linker/interface or
 production definition was added. Private proof/resource/provenance records
-are under
-`evidence/solidity-inline-assembly5-20261031/vy3-compilation/vy3-linking-reference-publish-20261107/`.
+are in the private evidence directory.
 This is byte-emission/scanner backfill only, with no jump-execution, native,
-Source/G24 or full validation claim, and no selected-row credit. Prior timing,
+Source/unified-entry or full validation claim, and no selected-row credit. Prior timing,
 trust, census/documentation failures and missing-history waits remain open.
 
 
@@ -1689,8 +1672,7 @@ The full-capacity negative control keeps successful model execution separate
 from the rejected intermediate peak. All ten declarations have checked axiom
 reports; production statements and definitions are unchanged. This backfill
 adds no selected-row credit or native/Source/full acceptance claim. Private
-records are under
-`evidence/solidity-inline-assembly5-20261031/vy3-compilation/vy3-scope-capacity-publish-20261107/`.
+records are in the private evidence directory.
 Prior timing, trust, census/documentation holds and missing-history waits remain.
 
 
@@ -1700,8 +1682,7 @@ plus caller words, and one extra word for nonempty writes, fit within1024.
 Necessity uses actual entry execution and the existing write-sequence bound;
 sufficiency reuses the previously checked scope theorem. All eleven axiom
 guards pass. This numeric-only equivalence adds no selected-row credit or
-native/Source acceptance; all existing holds remain. Private records:
-`evidence/solidity-inline-assembly5-20261031/vy3-compilation/vy3-scope-exact-publish-20261107/`.
+native/Source acceptance; all existing holds remain. Private records are in the private evidence directory.
 
 
 The existing scope-capacity companion also supplies `stackBound_append_iff`
@@ -1710,6 +1691,5 @@ height; the latter derives the intermediate arity from an actual successful
 slice execution. Thus a composed check is equivalent to both component
 checks at their actual heights, rather than checking the suffix at entry.
 All thirteen axiom guards pass. No production, selected-row or native/Source
-claim changes. Private records:
-`evidence/solidity-inline-assembly5-20261031/vy3-compilation/vy3-composed-bound-publish-20261107/`.
+claim changes. Private records are in the private evidence directory.
 Existing holds and producer waits remain.
