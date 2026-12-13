@@ -3,7 +3,7 @@
 Status (2026-11-05): **VS1, VS2, VS3 and VS4 done and integrated; VS5 waits** (see Handoffs). Six structural
 additions beside [full-scope.md](full-scope.md), which covers the language (X),
 the optimizer (O) and solc validation (T). These groups add metatheory that
-X, O and T state separately. Each group's inventory covers
+X, O and T state separately today. Each of VS1–VS5 begins with an inventory of
 `Bridge/`, `Solidity/Tools/` and `docs/`, so it reuses what exists.
 
 ## Groups
@@ -33,7 +33,7 @@ finder/skeptic review, handoff in this document.
 | Group | Deliverable | Depends on |
 |---|---|---|
 | S4.1 | **Progress.** A well-typed program never gets stuck: every run returns, reverts, panics, or runs out of fuel or gas. | typed source semantics |
-| S4.2 | **Tuples and remaining constructs.** Progress for tuple declarations and assignments (today "without a progress theorem") and every construct X adds, stated so X08 can cite it. | S4.1; X adds cases as constructs become available |
+| S4.2 | **Tuples and remaining constructs.** Progress for tuple declarations and assignments (today "without a progress theorem") and every construct X adds, stated so X08 can cite it. | S4.1; X adds cases as its constructs land |
 
 ### S5 — environment vs compiler nondeterminism
 
@@ -53,10 +53,10 @@ finder/skeptic review, handoff in this document.
 
 ## Lanes
 
-The recorded allocation gives each VS identifier one 16 GiB VM for eight to
+The recorded allocation gives each of VS1–VS5 one 16 GiB VM for eight to
 ten hours and a dependency chain of groups.
 
-| Group identifier | Obligations, in dependency order | Prerequisites |
+| Identifier | Obligations, in order | Prerequisites |
 |---|---|---|
 | VS1 | inventory, S1.1, S1.2, S6.2 | — (against O/T interface stubs; final check after they land) |
 | VS2 | inventory, S3.1, S3.2, S3.3 | — |
@@ -69,8 +69,8 @@ wave 2. Module areas, each new: VS1
 `Solidity/Semantics/CtxEquiv/**`; VS2 `Solidity/Theory/Mutability/**`;
 VS3 `Solidity/Theory/Progress/**`; VS4
 `Solidity/Semantics/Nondeterminism/**` and the fork parameter's module; VS5
-`Solidity/Theory/Upgrade/**`. Changes needed in files of X, O or T are stated
-as interface requests in the handoffs, not made here. Module registration uses
+`Solidity/Theory/Upgrade/**`. Changes needed in files of X, O or T are
+interface requests, not edits here. Module registration uses
 `scripts/coord-tools/register.sh` and `docs/module-map/` rows.
 
 ## Handoffs
@@ -106,7 +106,7 @@ witnesses, negative controls and axiom pins in
 - Payable: every entry point guards `!payable && msg.value ≠ 0`
   (`Lifetime.System.run`, `Contract.deployT`, `ContractWorld.World.enter`,
   `Transient.Program.transact`); `Lowering/V08/Payable*` prove the compiled
-  side.  The source semantics (`Solidity/Source/**`, VY5) has
+  side.  The H16 source semantics (`Solidity/Source/**`, VY5's area) has
   `Source.Mutability` with `payable` but no mutability check of bodies; it was
   not touched.
 
@@ -190,11 +190,11 @@ as limitations:
   whose modifies set is `none` (payments, memory, aliases).
 - S3.3 gives lemmas for proofs; `sol_close` itself does not use them.
 
-**Source interface dependencies.** The payable gap at the
-source level requires VY5 (`Solidity/Source/**`) or ABI dispatch to provide a
+**Interface requests** (files not edited here). To close the payable gap at the
+source level, in `Solidity/Source/**` (VY5) or ABI dispatch: a
 `callvalue` check in dispatch keyed by the declared mutability, and a
 function-to-entry constructor carrying `FunDecl.payable`.  To lift the
-`within` gaps: `Calculus/Blocks.lean` requires admitting memory
+`within` gaps, in `Calculus/Blocks.lean`: admitting memory
 reads in `Val.readsIn .pure` (the heap is already fixed by
 `Prog.run_withOutside`'s statement, so the pure proof would extend).
 ### VS4 — S5.1, S5.2, S6.1 (nondeterminism split, fork parameter)
@@ -358,7 +358,7 @@ initial changes. Their confirmed findings were fixed as follows:
 
 Findings kept as limitations are listed below.
 
-**Interface dependencies** (not edited here):
+**Interface requests** (not edited here):
 
 - X01 (`Roadmap/Contracts.lean`): add the oracle beside `Artifact` in
   `SourceSpec.meaning`, and a D1-read predicate with `Confined` as a
@@ -468,7 +468,7 @@ def StmtExt.Sound (X : StmtExt E) (G : Glob E) (A : Decl → Prop) (Q : String �
         (fun o => (s.Simple → ∃ l', o = .normal l') ∧ (k.loop = false → o.esc = false))
 ```
 
-A statement construct added by X requires its one-node proof in this form:
+A statement construct that X adds proves its one-node step in this form:
 `P s bs` admits the node and names the sub-blocks `bs` it hands to the
 closure (a `try`'s success and catch blocks); the hypothesis over any
 enclosing closure `Z` runs those blocks, so nodes nest, and separately
@@ -479,18 +479,18 @@ and called body containing the node. `blockExt_sound`/`nestedDecl_ends`
 
 **Interface requests** (files not edited here):
 
-- Source interface (`Source/ValueProgress.lean`, `Source/StmtProgress.lean`): a
+- Source (`Source/ValueProgress.lean`, `Source/StmtProgress.lean`): a
   new `RStmt` constructor needs its `RStmt.OpsOK` arm and, if it binds
   locals, its `RStmt.ext` arm.
-- Source interface (`Source/ExprProgress.lean`): this closure does not extend
+- Source (`Source/ExprProgress.lean`): this closure does not extend
   *expressions*; a new `RExpr` constructor needs an arm in `RExpr.ValFragC`
   and in `exprNSAt_step`. A parametric expression hook there (mirroring
   `StmtExt`) would let X add expression cases the same way.
-- Source interface (`Source/TypingExamples.lean`): `stmtCoverage`/`exprCoverage`
+- Source (`Source/TypingExamples.lean`): `stmtCoverage`/`exprCoverage`
   list `.assign` and `.tuple` as typed, but a tuple *assignment*
   `(a, b) = (b, a);` has no `LVal` form; the coverage table should record
   it as deferred.
-- Source interface (`Source/Value.lean`, `Halt.stuck`'s docstring): "a
+- Source (`Source/Value.lean`, `Halt.stuck`'s docstring): "a
   well-formed program never reaches one" is false while `stuck` also marks
   unmodelled features (`Source/Eval.lean`: dynamic ABI decoding, `new` of
   some types, getters).
