@@ -31,7 +31,7 @@ def part0 : Corpus := [
   ⟨"docs/feature-work/aggregates.md", excerpts "403: x1e-classify-runtime-upstream"⟩]
 
 def part1 : Corpus := [
-  ⟨"docs/feature-work/c3-exactness.md", excerpts "6: c3-exactness\n278: x1e-classify-rest\n317: \x4835 h35-gates\n347: h41-cache-delivery\n348: h41-master-observation\n404: c3-exactness-artifacts\n406: b86-artifact-relocation"⟩,
+  ⟨"docs/feature-work/c3-exactness.md", excerpts "277: x1e-classify-rest"⟩,
   ⟨"docs/feature-work/calculus-bulk-inputs.md", excerpts "13: \x4828"⟩,
   ⟨"docs/feature-work/calculus-modes.md", excerpts "144: \x4822\n241: \x4701"⟩,
   ⟨"docs/feature-work/calls-exceptions.md", excerpts "268: \x4700\n278: o4-diamonds-calls-and-the-invariant-a-specification-declares"⟩,
