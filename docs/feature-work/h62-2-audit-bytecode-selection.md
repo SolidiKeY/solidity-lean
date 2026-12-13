@@ -35,6 +35,7 @@ Actual tools:
 From the repository root, under that lock:
 
 ```sh
+EVIDENCE=${EVIDENCE:?set to the off-Git evidence root}
 PYTHONDONTWRITEBYTECODE=1 python3 tests/h62/item2/audit-bytecode-selection/test_census.py
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-bytecode-selection/census.py --output "$EVIDENCE"/census.json
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-bytecode-selection/verify.py --repo /workspace/solidity-lean --evidence "$EVIDENCE"/verification-FRESH --lean /workspace/.setup/tools/lean-4.24.0-linux/bin/lean
@@ -69,6 +70,9 @@ heartbeat budgets are raised.
 The source census deliberately reports zero mechanically linked witnesses:
 proof-to-original-statement linkage is not inferred from theorem names.
 The following manual links are limited and must survive statement-fidelity review:
+
+Audit evidence names are relative to the `BytecodeSelection` audit namespace
+declared in `tests/h62/item2/audit-bytecode-selection/Witnesses.lean`.
 
 | Frozen declaration / contract | Audit evidence | Accounting |
 |---|---|---|

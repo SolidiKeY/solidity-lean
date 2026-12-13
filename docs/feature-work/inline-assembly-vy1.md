@@ -1490,7 +1490,8 @@ baseline. Edit registered fragments rather than the generated interface. The
 baseline commit must exist locally. This integrity check does not certify live
 producer completeness, semantic coverage or Lean elaboration. Extension ordering
 and producer membership require separate reconciliation. Checkpoint and full
-gates run this checker as the generated-P16 gate of `scripts/coord-tools/gate.sh`; the pinned baseline object must be
+gates run this checker through the `run_gate` entry of `scripts/coord-tools/gate.sh`
+that calls `scripts/h62/item1/*/check.py`; the pinned baseline object must be
 present locally, including in CI checkouts. A missing object fails closed.
 
 ### P20 represented-success consumer (V2)
