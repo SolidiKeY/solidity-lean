@@ -487,6 +487,11 @@ FunctionScope	2101
 GlobalExternal	1629
 HorizonAdapter	711
 Interfaces.P16	23
+Layout.Laws	75
+Layout.Laws.Read	13514
+Layout.Laws.WriteRead	43529
+Layout.Main	151
+Layout.Pilot	24
 Layout.ReadSequence	541
 LocalBlock	3075
 LocalBlockLogic	2563
