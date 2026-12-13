@@ -104,7 +104,7 @@ partial def atomName (e : Expr) : MetaM Lean.Name := do
   let args := e.getAppArgs
   if fn.isConstOf ``m1 || fn.isConstOf ``m2 then
     if let some s := args[2]?.bind strLit? then return Lean.Name.mkSimple s
-  if fn.isConstOf ``rdU || fn.isConstOf ``rdI then
+  if fn.isConstOf ``rdU then
     if let some ref := args[2]? then
       if ref.getAppFn.isConstOf ``SRef.ofRoot then
         if let some s := ref.getAppArgs[1]?.bind strLit? then return Lean.Name.mkSimple s
