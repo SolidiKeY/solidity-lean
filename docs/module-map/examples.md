@@ -374,6 +374,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Benchmark/LeafExport/FeeSplit.lean` | [lf1-leaf-export.md](examples.d/lf1-leaf-export.md) |  |
 | `Examples/Benchmark/LeafExport/OZNonces.lean` | [lf1-leaf-export.md](examples.d/lf1-leaf-export.md) |  |
 | `Examples/Benchmark/LeafExport/WadMath.lean` | [lf1-leaf-export.md](examples.d/lf1-leaf-export.md) |  |
+| `Examples/Benchmark/LeafExport/SolmateERC20.lean` | [lf1-leaf-export.md](examples.d/lf1-leaf-export.md) |  |
+| `Examples/Benchmark/LeafExport/Measured.lean` | [lf1-leaf-export.md](examples.d/lf1-leaf-export.md) |  |
+| `Examples/Benchmark/LeafExport/SelfCaller.lean` | [lf1-leaf-export.md](examples.d/lf1-leaf-export.md) |  |
 | `Examples/DecisionResidue.lean` | [m7-decision.md](examples.d/m7-decision.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | [rowsnine-cap.md](examples.d/rowsnine-cap.md) |  |

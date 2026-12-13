@@ -6,3 +6,6 @@
 | `Examples/Benchmark/LeafExport/FeeSplit.lean` | `FixedPoint.FeeSplit.pendingPayment_obligation` proved: the pro-rata bound exported and closed by `sol_div_plain` (`pendingPayment_proved`). |
 | `Examples/Benchmark/LeafExport/OZNonces.lean` | `SolkeyOz.OZNonces.useCheckedNonce_obligation` proved: the wrapping add under the Boolean `!=` binding exported and closed (`useCheckedNonce_proved`). |
 | `Examples/Benchmark/LeafExport/WadMath.lean` | `FixedPoint.WadMath`'s `mulDivDown`, `mulDivUp`, `wDivDown`, `wDivUp` proved: the quotient-of-product leaves exported and closed by `sol_div_plain` (`*_proved`). |
+| `Examples/Benchmark/LeafExport/SolmateERC20.lean` | `Tokens.SolmateERC20` `approve`, `transfer`, `_mint`, `_burn` proved after `sol_export` (and `sol_export_into` for `transfer`, whose exported statement is long). |
+| `Examples/Benchmark/LeafExport/Measured.lean` | `#sol_export_measure` on `Swc.WalletOk.deposit_obligation`, pinned with `#guard_msgs`; the module doc classifies all 143 benchmark unknowns (15 close; the rest by why they stay open). |
+| `Examples/Benchmark/LeafExport/SelfCaller.lean` | The six leaves that fail when the contract calls itself (`SendEther` ×3, `Fund.withdraw`, `SimpleAuction.withdraw`, `AccessRestriction.forceOwnerChange`), recorded as counterexamples (H10286) with `#guard_msgs` over `#sol_export_measure`. |
