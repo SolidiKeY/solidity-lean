@@ -12,51 +12,34 @@ import Solidity.Yul.Views.JointMemory
 /-!
 # The two shrink goals
 
-Open targets for later lanes (yv1–yv3, ls1–ls4); neither replaces the historical
-`genericYulViewsPreserve` (`Goals/Plan.lean`). `loweringBySimulation` is in `Goals/LoweringSim.lean`.
+Open targets; neither replaces the historical `genericYulViewsPreserve` (`Goals/Plan.lean`).
+`loweringBySimulation` is in `Goals/LoweringSim.lean`.
 
 * `yulLayoutView` (`Solidity.Yul.Layout.view_correct`): ONE view by structural recursion
   over an inductive layout (`Shrink.Layout`), its read-after-write, frame, failure and
   allocation laws proved once, and an instance relation pinning it to every per-shape view
-  of `Solidity/Yul/Views` (inventory below). The Scalar pilot `yulLayoutPilot`
+  of `Solidity/Yul/Views`. The Scalar pilot `yulLayoutPilot`
   (`Solidity.Yul.Layout.pilot_correct`) asks for the same laws and only the scalar
   correspondence (`ScalarPilot`).
 
-## Views inventory (per-shape view definitions, read at the launch base)
-
-| Shape | Declaration | Pinned by |
-|---|---|---|
-| packed storage/transient scalar | `scalarPathView`, `patchScalarSlot` (ScalarWriteback.lean:95,100) | `Geometric.scalar`, `Instances.scalarPath` |
-| finite separated scalar paths | `finiteView`, `pathsApart` (FinitePaths.lean:17,30) | `Instances.scalarPath`, `Instances.apart` |
-| persistent + transient cells | `FiniteCellWrites.Views` (FiniteCellWrites.lean:26) | `Instances.cells` |
-| mappings, dynamic data | `physicalSlot` over `Storage.Loc.hash`/`.data` (Packing.lean:39) | `Geometric.key`, `Geometric.data`, `Geometric.length` |
-| packed arrays and scalar structs | `packedStart` (PackedAggregates.lean:54) | `Geometric.elem`, `Geometric.field` |
-| fixed word array in memory | `wordListView` (AggregateMemoryWords.lean:8) | `Instances.wordList` |
-| dynamic word / member array | `dynamicUintView`, `memberArrayView` (DynamicUintMemory.lean:12, MemberArray.lean:121) | `Instances.memberArray` |
-| bytes/string object | `bytesObjectView` (ByteObjects.lean:13) | `Instances.bytesObject` |
-| bytes allocation | `byteAllocationView` (HeapByteAllocation.lean:51) | `Instances.byteAllocation` |
-| any heap object allocation | `objectAllocationView` (ObjectMemoryAllocation.lean:37) | `Instances.objectAllocation` |
-| whole placed heap | `enumeratedMemoryView`, `Placement` (EnumeratedMemory.lean:16, MemoryContract.lean:48) | `Instances.enumerated` |
-| narrow memory values | dirty-bit cleaning | `Geometric.memoryScalar` (`Params.cleanDirty`) |
+Each `Instances` field below pins the view it names; `finiteView` is pinned by
+`scalarPath` and `apart`. `Geometric` pins placement: `scalarPathView`/`patchScalarSlot`
+(`.scalar`), `physicalSlot` over `Storage.Loc.hash`/`.data` for mappings and dynamic data
+(`.key`, `.data`, `.length`), `packedStart` for packed arrays and scalar structs (`.elem`,
+`.field`), and dirty-bit cleaning of narrow memory values (`.memoryScalar`, `Params.cleanDirty`).
 
 Families with no conjunct of their own (encoders fold the pinned scalar, key, data and
-packing placements): `WordMappingRoot.encode` (MappingSlots.lean:92),
-`NestedWordMappingRoot.encode` (NestedMappingSlots.lean:110), `PackedMembers.encode`
-(PackedAggregates.lean:95), `encodeStructArray` (StructArray.lean:186), `encodeArrayStruct`
-(ArrayStruct.lean:86), `RecursiveStorageDeclaration.pack` (RecursiveStorageDeclaration.lean:24),
-`reencodePersistentSlot` (PackedResidualWorld.lean:40), `MemoryElement`/`MemoryFields`
-(AggregateMemoryWords.lean:69,96), `encodeMixedHeap` (MixedHeapView.lean:14),
-`CellHashMemory.image` (CellHashMemory.lean:15) and the obligation records
-`ScalarStorageObligations` (StorageContract.lean:30), `MemoryLayoutObligations`
-(MemoryLayout.lean:53). Their equation conjuncts are open yv2/yv3 work, not claimed here.
+packing placements): `WordMappingRoot.encode`, `NestedWordMappingRoot.encode`,
+`PackedMembers.encode`, `encodeStructArray`, `encodeArrayStruct`,
+`RecursiveStorageDeclaration.pack`, `reencodePersistentSlot`, `MemoryElement`,
+`MemoryFields`, `encodeMixedHeap`, `CellHashMemory.image` and the obligation records
+`ScalarStorageObligations`, `MemoryLayoutObligations`. Their equation conjuncts are open
+yv2/yv3 work, not claimed here.
 -/
 
 namespace Solidity.Goals.Shrink
 
 open Solidity.Yul.Views
-
-/-! ## Layout-indexed view -/
-
 
 /-- **The instance relation**: each per-shape view is the recursive view at a concrete
 layout, location and tree. -/
