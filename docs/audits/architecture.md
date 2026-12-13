@@ -257,7 +257,7 @@ directory.
 `Solidity/Yul/Compilation/Artifact.lean` is a generic intrinsic `Artifact`
 with `profile`, `code`, `source_to_model`, `model_to_source` and
 `normal_to_model`. It is registered in `Solidity.lean`, but no file imports
-it. At the audit base, `docs/feature-work/h55-yul-artifact.md:3-17`
+it. At the audit base, its feature-work status note (lines 3–17)
 recorded it as an "unvalidated additive draft" of work that has stopped, and
 required sign-off before any interface change.
 
@@ -275,7 +275,7 @@ one) and time it.
 `Yul/Words.lean:15` `abbrev Word := Solidity.Roadmap.Word`;
 `Roadmap/Contracts.lean:55` `abbrev Word := Fin (2 ^ 256)`, while
 `Semantics.lean:71` has its own `abbrev Word := PrimTy.uint.Denote`. About
-846 module paths carry a milestone tag (`V07/`, `P8/`, `G18…`, `H24…`,
+846 module paths carry a milestone tag (`V07/`, `P8/`, a `G` or `H` letter plus number,
 `RuntimeFrameV3…`); the regex in §2's history is approximate (a simple
 variant also catches `Precompiles/P256.lean`, the curve).
 

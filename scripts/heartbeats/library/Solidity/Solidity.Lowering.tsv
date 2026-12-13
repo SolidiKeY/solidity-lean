@@ -75,9 +75,9 @@ P8.SourceAstTypes	3487
 P8.SourceAstUnit	4916
 P8.SourceMetadata	12862
 P8.SourceMetadataObligations	35840
-P8.SourceObservationAdmission	10892
-P8.SourceProgramAcceptance	8605
-P8.SourcePrograms	24180
+P8.SourceObservationAdmission	10893
+P8.SourceProgramAcceptance	8606
+P8.SourcePrograms	24182
 P8.SourceRealization	19451
 P8.SourceResolutions	5811
 P8.SourceSize	7629
@@ -86,12 +86,12 @@ P8b.Frozen	237
 P8b.Merged	1679
 P8b.P8aInterface	371
 P9.BodyRecognizerCompleteness	12541
-P9.BoundRecognizer	115289
+P9.BoundRecognizer	115296
 P9.CatalogueRecognizerCompleteness	11250
 P9.DeclarationIdentity	37415
 P9.DefaultRecognizerCompleteness	4322
-P9.ElaboratedCalls	23063
-P9.ElaborationAdmission	7302
+P9.ElaboratedCalls	23062
+P9.ElaborationAdmission	7303
 P9.FragmentDecidable	37298
 P9.FunctionCatalog	3305
 P9.InferenceCuts	2019
@@ -172,6 +172,7 @@ Readonly.ZeroEffects	1360
 StorageOps.SourceArrayDeleteNumeric	46379
 StorageOps.SourceArrayDeleteTarget	62833
 StorageOps.SourceArrayIndex	6431
+StorageOps.SourceArrayReadback	18607
 StorageOps.SourceArrayWrite	4267
 StorageOps.SourceArrayWriteFailure	2581
 StorageOps.SourceBoolArrayDeleteNumeric	9712
@@ -213,7 +214,7 @@ StorageOps.SourceStorageCopyPayload	4671
 StorageOps.SourceStorageCopyPrefix	5081
 StorageOps.SourceStorageCopyTarget	6991
 StorageOps.SourceTwoArrayDeleteNumeric	5500
-StorageOps.SourceTwoArrayDeletes	16036
+StorageOps.SourceTwoArrayDeletes	16053
 StorageOps.SourceVaryingByteCapture	6763
 StorageOps.SourceWordCommutation	6302
 StorageOps.SourceWordRead	2291

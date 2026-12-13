@@ -1,192 +1,6 @@
 import Solidity.Tools.GoalPins.EncodingPlan
 /-! Executable traversal of the goal-pin reference graph. -/
 
-namespace Solidity.Hashes
-
-/-- Stack-safe execution of block partitioning; the reference definition stays unchanged. -/
-private def blocksRev : Nat → List Nat → List (List Nat) → List (List Nat)
-  | 0, _, acc => acc.reverse
-  | k + 1, data, acc => if data.isEmpty then acc.reverse
-      else blocksRev k (data.drop 64) (data.take 64 :: acc)
-
-private def blocksTR (k : Nat) (data : List Nat) : List (List Nat) := blocksRev k data []
-
-private theorem blocksRev_eq (k : Nat) (data : List Nat) (acc : List (List Nat)) :
-    blocksRev k data acc = acc.reverse ++ blocks k data := by
-  induction k generalizing data acc with
-  | zero => simp [blocksRev, blocks]
-  | succ k ih =>
-    by_cases h : data.isEmpty <;>
-      simp [blocksRev, blocks, h, ih, List.reverse_cons, List.append_assoc]
-
-/-- The compiler replacement preserves every block, hence both hash algorithms byte for byte. -/
-@[csimp] private theorem blocks_eq_blocksTR : blocks = blocksTR := by
-  funext k data
-  simpa [blocksTR] using (blocksRev_eq k data []).symm
-@[macro_inline] private def add32Word (a b : Nat) : Nat :=
-  (UInt32.ofNat a + UInt32.ofNat b).toNat
-@[macro_inline] private def not32Word (a : Nat) : Nat := (~~~UInt32.ofNat a).toNat
-@[noinline] private def rotr32Reference (a n : Nat) : Nat := rotr32 a n
-@[noinline] private def wordLimit : Nat := 2^32
-@[macro_inline] private def rotr32UInt (a n : Nat) : UInt32 :=
-  if a < wordLimit ∧ n < 32 then
-    if n = 0 then UInt32.ofNat a else
-      (UInt32.ofNat a >>> UInt32.ofNat n) |||
-        (UInt32.ofNat a <<< UInt32.ofNat (32-n))
-  else UInt32.ofNat (rotr32Reference a n)
-@[macro_inline] private def rotr32Word (a n : Nat) : Nat :=
-  if a < wordLimit ∧ n < 32 then (rotr32UInt a n).toNat else rotr32Reference a n
-private theorem rotr32UInt_eq (a n : Nat) :
-    rotr32UInt a n = UInt32.ofNat (rotr32Word a n) := by
-  by_cases h : a < wordLimit ∧ n < 32
-  · simp only [rotr32Word, if_pos h, UInt32.ofNat_toNat]
-  · simp only [rotr32Word, rotr32UInt, if_neg h]
-private theorem add32_eq_word : add32 = add32Word := by
-  funext a b
-  simp [add32, add32Word, Nat.add_mod]
-private theorem not32_eq_word : not32 = not32Word := by
-  funext a
-  simp [not32, not32Word, mask32, UInt32.size]
-private theorem rotr32_eq_word : rotr32 = rotr32Word := by
-  funext a n
-  unfold rotr32Word rotr32UInt wordLimit
-  by_cases h : a < 2^32 ∧ n < 32
-  · by_cases hn : n = 0
-    · simp only [rotr32, if_pos h, if_pos hn, UInt32.toNat_ofNat', Nat.mod_eq_of_lt h.1]
-    · have hn32 : n < 2^32 := Nat.lt_trans h.2 (by decide)
-      have hsub : 32-n < 32 := Nat.sub_lt (by decide : 0 < 32) (Nat.pos_of_ne_zero hn)
-      have hr : a >>> n < 2^32 := Nat.lt_of_le_of_lt (Nat.shiftRight_le a n) h.1
-      have shift : UInt32.ofNat a >>> UInt32.ofNat n = UInt32.ofNat (a >>> n) := by
-        apply UInt32.toNat_inj.mp
-        simp only [UInt32.toNat_shiftRight, UInt32.toNat_ofNat',
-          Nat.mod_eq_of_lt h.1, Nat.mod_eq_of_lt hn32, Nat.mod_eq_of_lt h.2, Nat.mod_eq_of_lt hr]
-      simp only [if_pos h, if_neg hn]
-      rw [shift, ← UInt32.ofNat_shiftLeft a (32-n) hsub, ← UInt32.ofNat_or]
-      simp only [UInt32.toNat_ofNat', rotr32, if_neg hn, mask32, Nat.and_two_pow_sub_one_eq_mod]
-  · simp only [if_neg h, rotr32Reference]
-end Solidity.Hashes
-
-namespace Solidity.Hashes
-private theorem add32Word_apply (a b : Nat) : add32Word a b = add32 a b := congrFun (congrFun (Eq.symm add32_eq_word) a) b
-private theorem not32Word_apply (a : Nat) : not32Word a = not32 a := congrFun (Eq.symm not32_eq_word) a
-private theorem rotr32Word_apply (a b : Nat) : rotr32Word a b = rotr32 a b := congrFun (congrFun (Eq.symm rotr32_eq_word) a) b
-end Solidity.Hashes
-namespace Solidity.Hashes.ShaRounds
-private theorem getD_toList (w : Array Nat) (i : Nat) :
-    w.toList.getD i 0 = w.getD i 0 := by
-  simp only [List.getD_eq_getElem?_getD, Array.getElem?_toList,
-    Array.getD_eq_getD_getElem?]
-private theorem getD_toArray (w : List Nat) (i : Nat) :
-    w.toArray.getD i 0 = w.getD i 0 := (getD_toList w.toArray i).symm
-@[macro_inline] private def scheduleWord (get : Nat → Nat) (t : Nat) : Nat :=
-  let i := t + 16
-  let x := get (i - 15)
-  let y := get (i - 2)
-  let s0 := rotr32Word x 7 ^^^ rotr32Word x 18 ^^^ (x >>> 3)
-  let s1 := rotr32Word y 17 ^^^ rotr32Word y 19 ^^^ (y >>> 10)
-  add32Word (add32Word (get (i - 16)) s0) (add32Word (get (i - 7)) s1)
-private def stepList (w : List Nat) (t : Nat) : List Nat :=
-  w ++ [scheduleWord (fun i => w.getD i 0) t]
-@[macro_inline] private def stepArray (w : Array Nat) (t : Nat) : Array Nat :=
-  w.push (scheduleWord (fun i => w.getD i 0) t)
-private theorem stepArray_toList (w : Array Nat) (t : Nat) :
-    (stepArray w t).toList = stepList w.toList t := by
-  simp only [stepArray, stepList, scheduleWord, Array.toList_push, getD_toList]
-private def initialWords : Nat → List Nat → List Nat
-  | 0, _ => []
-  | n + 1, a :: b :: c :: d :: rest => ofBytes [a, b, c, d] :: initialWords n rest
-  | n + 1, blk => ofBytes (blk.take 4) :: initialWords n (blk.drop 4)
-private theorem initialWords_eq (n : Nat) (blk : List Nat) :
-    initialWords n blk = (List.range n).map (fun i => ofBytes ((blk.drop (4 * i)).take 4)) := by
-  induction n generalizing blk with
-  | zero => rfl
-  | succ n ih =>
-      have hs : initialWords (n + 1) blk = ofBytes (blk.take 4) :: initialWords n (blk.drop 4) := by
-        rcases blk with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, rest⟩⟩⟩⟩ <;> rfl
-      rw [hs, ih]
-      simp only [List.range_succ_eq_map, List.map_cons, List.map_map, Function.comp_def,
-        Nat.mul_zero, List.drop_zero, Nat.succ_eq_add_one, Nat.mul_succ,
-        List.drop_drop, Nat.add_comm]
-private def scheduleArray (blk : List Nat) : Array Nat :=
-  let w0 := initialWords 16 blk
-  (List.range 48).foldl stepArray w0.toArray
-private theorem scheduleArray_toList (blk : List Nat) :
-    (scheduleArray blk).toList = shaSchedule blk := by
-  simp only [scheduleArray, initialWords_eq, shaSchedule]
-  have hom :=
-    (List.foldl_hom Array.toList (g₁ := stepArray) (g₂ := stepList) (l := List.range 48)
-      (init := ((List.range 16).map fun i => ofBytes ((blk.drop (4 * i)).take 4)).toArray)
-      (fun w t => (stepArray_toList w t).symm)).symm
-  unfold stepList scheduleWord at hom
-  simp only [add32Word_apply, rotr32Word_apply] at hom
-  simpa only [List.toList_toArray] using hom
-private def kArray : Array Nat := shaK.toArray
-private structure Work where
-  a : Nat
-  b : Nat
-  c : Nat
-  d : Nat
-  e : Nat
-  f : Nat
-  g : Nat
-  hh : Nat
-private def Work.ofList (h : List Nat) : Work :=
-  ⟨h.getD 0 0, h.getD 1 0, h.getD 2 0, h.getD 3 0,
-    h.getD 4 0, h.getD 5 0, h.getD 6 0, h.getD 7 0⟩
-private def Work.toList (v : Work) : List Nat :=
-  [v.a, v.b, v.c, v.d, v.e, v.f, v.g, v.hh]
-@[simp] private theorem Work.of_to (v : Work) : Work.ofList v.toList = v := by
-  cases v; rfl
-@[inline] private def roundWork (w : Array Nat) (v : Work) (t : Nat) : Work :=
-  let s1 := rotr32Word v.e 6 ^^^ rotr32Word v.e 11 ^^^ rotr32Word v.e 25
-  let ch := (v.e &&& v.f) ^^^ (not32Word v.e &&& v.g)
-  let t1 := add32Word (add32Word (add32Word v.hh s1) (add32Word ch (kArray.getD t 0))) (w.getD t 0)
-  let s0 := rotr32Word v.a 2 ^^^ rotr32Word v.a 13 ^^^ rotr32Word v.a 22
-  let maj := (v.a &&& v.b) ^^^ (v.a &&& v.c) ^^^ (v.b &&& v.c)
-  let t2 := add32Word s0 maj
-  ⟨add32Word t1 t2, v.a, v.b, v.c, add32Word v.d t1, v.e, v.f, v.g⟩
-@[inline] private def roundWorkFast (w : Array Nat) (v : Work) (t : Nat) : Work :=
-  let u := UInt32.ofNat
-  let s1 := rotr32UInt v.e 6 ^^^ rotr32UInt v.e 11 ^^^ rotr32UInt v.e 25
-  let ch := (u v.e &&& u v.f) ^^^ (~~~(u v.e) &&& u v.g)
-  let t1 := ((u v.hh + s1) + (ch + u (kArray.getD t 0))) + u (w.getD t 0)
-  let s0 := rotr32UInt v.a 2 ^^^ rotr32UInt v.a 13 ^^^ rotr32UInt v.a 22
-  let maj := (u v.a &&& u v.b) ^^^ (u v.a &&& u v.c) ^^^ (u v.b &&& u v.c)
-  let t2 := s0 + maj
-  ⟨(t1 + t2).toNat, v.a, v.b, v.c, (u v.d + t1).toNat, v.e, v.f, v.g⟩
-@[csimp] private theorem roundWork_eq_fast : roundWork = roundWorkFast := by
-  funext w v t
-  simp only [roundWork, roundWorkFast, rotr32UInt_eq, add32Word, not32Word,
-    UInt32.ofNat_xor, UInt32.ofNat_and, UInt32.ofNat_toNat]
-private def roundList (w : Array Nat) (v : List Nat) (t : Nat) : List Nat :=
-  (roundWork w (Work.ofList v) t).toList
-private theorem fold_normalized (w : Array Nat) (h xs : List Nat) (ne : xs ≠ []) :
-    xs.foldl (roundList w) (Work.ofList h).toList = xs.foldl (roundList w) h := by
-  cases xs with
-  | nil => contradiction
-  | cons t ts => simp only [List.foldl_cons, roundList, Work.of_to]
-private theorem fold_work (w : Array Nat) (h : List Nat) :
-    ((List.range 64).foldl (roundWork w) (Work.ofList h)).toList =
-      (List.range 64).foldl (roundList w) h := by
-  have hom := (List.foldl_hom Work.toList (l := List.range 64) (init := Work.ofList h)
-    (g₁ := roundWork w) (g₂ := roundList w)
-    (fun v t => by simp only [roundList, Work.of_to])).symm
-  exact hom.trans (fold_normalized w h (List.range 64) (by decide))
-private def blockWork (h blk : List Nat) : List Nat :=
-  let w := scheduleArray blk
-  let v := ((List.range 64).foldl (roundWork w) (Work.ofList h)).toList
-  (List.range 8).map fun i => add32Word (h.getD i 0) (v.getD i 0)
-private theorem blockWork_eq (h blk : List Nat) : blockWork h blk = shaBlock h blk := by
-  unfold blockWork shaBlock
-  dsimp only
-  rw [← scheduleArray_toList blk, fold_work]
-  unfold roundList roundWork Work.ofList Work.toList <;>
-    simp only [kArray, getD_toList, getD_toArray, add32Word_apply, not32Word_apply, rotr32Word_apply]
-private theorem blockWork_eq_fun : blockWork = shaBlock :=
-  funext fun h => funext (blockWork_eq h)
-@[csimp] private theorem shaBlock_eq_work : shaBlock = blockWork := (Eq.symm blockWork_eq_fun)
-end Solidity.Hashes.ShaRounds
-
 namespace Solidity.Hashes.ShaStream
 
 structure State where
@@ -282,6 +96,67 @@ theorem finish_fold (msg : List Nat) :
     fold_aligned ((pad false msg).length / 64) (pad false msg) shaH0 (padded_aligned msg)]
   rfl
 end Solidity.Hashes.ShaStream
+namespace Solidity.Hashes.ShaBuf
+/-! The same stream over a fixed 64-slot buffer updated in place: no list cell per byte and
+no reversal per block. `toState` maps it onto `ShaStream.State`, step for step. -/
+structure Raw where
+  h : List Nat
+  buf : Array Nat
+  count : Nat
+def Raw.toState (r : Raw) : ShaStream.State := ⟨r.h, (r.buf.toList.take r.count).reverse, r.count⟩
+def Good (r : Raw) : Prop := r.buf.size = 64 ∧ r.count < 64
+abbrev Buf := { r : Raw // Good r }
+@[inline] def pushRaw (r : Raw) (byte : Nat) : Raw :=
+  let buf := r.buf.set! r.count byte
+  if r.count = 63 then ⟨ShaRounds.blockBuf r.h buf, buf, 0⟩ else ⟨r.h, buf, r.count + 1⟩
+private theorem pushRaw_good (r : Raw) (byte : Nat) (g : Good r) : Good (pushRaw r byte) := by
+  obtain ⟨hs, hc⟩ := g
+  unfold pushRaw
+  by_cases h63 : r.count = 63
+  · simp only [h63, ↓reduceIte, Array.set!_eq_setIfInBounds, Array.size_setIfInBounds, Good]
+    exact ⟨hs, by decide⟩
+  · simp only [h63, ↓reduceIte, Array.set!_eq_setIfInBounds, Array.size_setIfInBounds, Good]
+    exact ⟨hs, by omega⟩
+@[inline] def push (b : Buf) (byte : Nat) : Buf := ⟨pushRaw b.1 byte, pushRaw_good b.1 byte b.2⟩
+def start : Buf := ⟨⟨shaH0, Array.replicate 64 0, 0⟩, by simp [Good]⟩
+def finish (n : Nat) (b : Buf) : List Nat := ShaStream.finish n b.1.toState
+private theorem take_set_succ (l : List Nat) (i x : Nat) (h : i < l.length) :
+    (l.set i x).take (i + 1) = l.take i ++ [x] := by
+  induction l generalizing i with
+  | nil => simp at h
+  | cons a l ih =>
+    cases i with
+    | zero => simp
+    | succ i =>
+      simp only [List.set_cons_succ, List.take_succ_cons, List.cons_append]
+      rw [ih i (by simpa using h)]
+theorem push_toState (b : Buf) (byte : Nat) :
+    (push b byte).1.toState = ShaStream.push b.1.toState byte := by
+  obtain ⟨⟨h, buf, c⟩, hs, hc⟩ := b
+  simp only at hs hc
+  have hl : buf.toList.length = 64 := by simpa using hs
+  have hset := take_set_succ buf.toList c byte (by omega)
+  by_cases h63 : c = 63
+  · subst h63
+    have hall : (buf.toList.set 63 byte).take 64 = buf.toList.set 63 byte :=
+      List.take_of_length_le (by simp [hl])
+    simp only [push, pushRaw, Raw.toState, ShaStream.push, ShaStream.start, ↓reduceIte,
+      Array.set!_eq_setIfInBounds]
+    rw [ShaRounds.blockBuf_eq _ _ (by simp only [Array.size_setIfInBounds, hs])]
+    simp only [Array.toList_setIfInBounds, List.take_zero, List.reverse_nil]
+    rw [← hall, hset, List.reverse_cons, List.reverse_reverse]
+  · simp only [push, pushRaw, Raw.toState, ShaStream.push, h63, ↓reduceIte,
+      Array.set!_eq_setIfInBounds, Array.toList_setIfInBounds, hset, List.reverse_append,
+      List.reverse_cons, List.reverse_nil, List.nil_append, List.singleton_append]
+theorem fold_toState (msg : List Nat) (b : Buf) :
+    (msg.foldl push b).1.toState = msg.foldl ShaStream.push b.1.toState := by
+  induction msg generalizing b with
+  | nil => rfl
+  | cons x xs ih => simp only [List.foldl_cons, ih, push_toState]
+theorem finish_fold (msg : List Nat) : finish msg.length (msg.foldl push start) = sha256 msg := by
+  simp only [finish, fold_toState]
+  exact ShaStream.finish_fold msg
+end Solidity.Hashes.ShaBuf
 namespace Solidity.Hashes
 /-- Incremental execution; the reference message and padding stay unchanged. -/
 private def sha256Stream (msg : List Nat) : List Nat :=
@@ -1380,34 +1255,39 @@ private def prepareRoot (env : Environment) (fuel : Nat) (name : Lean.Name) :
   let some n ← result.1.val | throw .unsupported
   let some h := head | throw .unsupported
   pure (n, h, result.2)
-private def execute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error (List Nat) :=
+-- Generic in the hash stream: `push`, its start state `s0` and `fin`, which must finish a
+-- fold of any message to its SHA-256 (`executeWith_eq`).
+@[specialize] private def executeWith {α : Type} (push : α → Nat → α) (s0 : α)
+    (fin : Nat → α → List Nat) (env : Environment) (fuel : Nat) (name : Lean.Name) :
+    Except Error (List Nat) :=
   (prepareRoot env fuel name).bind fun (n, h, s) =>
   -- Regenerate the same pure root inspection instead of retaining its Label.
   (root env name).bind fun (lab, task) =>
-  let push := Solidity.Hashes.ShaStream.push
   match Streaming.framedLabel termLength (fun d e => termLength_eq e d) labelLength labelLength_eq push lab
-    ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)) with
+    ([71, 80, 2, 0].foldl push s0) with
   | none => .error .unsupported
   | some headerState =>
     let start := (([1] ++ Encoding.number n) : List Nat).foldl push headerState
     (((feed env push fuel task start).run s).1.val).bind fun after =>
-    .ok (Solidity.Hashes.ShaStream.finish
-      (4 + h + 1 + (Encoding.number n).length + n + 1) (push after 0))
-private theorem execute_eq : execute = digest := by
+    .ok (fin (4 + h + 1 + (Encoding.number n).length + n + 1) (push after 0))
+private theorem executeWith_eq {α : Type} (push : α → Nat → α) (s0 : α)
+    (fin : Nat → α → List Nat)
+    (hfin : ∀ msg : List Nat, fin msg.length (msg.foldl push s0) = Solidity.Hashes.sha256 msg) :
+    executeWith push s0 fin = digest := by
   funext env fuel name
   cases hr : root env name with
-  | error err => simp only [execute, prepareRoot, rootHeader, digest, recompute, hr, bind, Except.bind, Except.map]
+  | error err => simp only [executeWith, prepareRoot, rootHeader, digest, recompute, hr, bind, Except.bind, Except.map]
   | ok pair =>
     rcases pair with ⟨lab, task⟩
     have hm := ((deriveMemo env fuel task).run {}).1.property.symm
     have hc := ((count env fuel task).run {}).1.property.symm
     cases hd : derive env fuel task with
     | error err =>
-      simp only [execute, bind, Except.bind, prepareRoot, Except.map, sized, rootHeader, hr,
+      simp only [executeWith, bind, Except.bind, prepareRoot, Except.map, sized, rootHeader, hr,
         countSpec, hc, hd, digest, recompute, hm]
     | ok tree =>
       cases hb : EncodingV2.treeBytes tree <;> cases hl : EncodingV2.labelBytes lab
-      all_goals simp only [execute, Streaming.framedLabel, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
+      all_goals simp only [executeWith, Streaming.framedLabel, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
         countSpec, hd, Except.map, bind, Except.bind, EncodingV2.encode,
         EncodingV2.treeBytes, EncodingV2.forestBytes, Pure.pure, Except.pure, Option.map, Option.bind,
         headerLength, hl, hb]
@@ -1416,9 +1296,8 @@ private theorem execute_eq : execute = digest := by
       case some.none => rfl
       case some.some body header =>
         let s := ((count env fuel task).run {}).2
-        let push := Solidity.Hashes.ShaStream.push
         let start := (([1] ++ Encoding.number body.length) : List Nat).foldl push
-          (((Encoding.number header.length ++ header) : List Nat).foldl push ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)))
+          (((Encoding.number header.length ++ header) : List Nat).foldl push ([71, 80, 2, 0].foldl push s0))
         have hf := ((feed env push fuel task start).run s).1.property tree body hd hb
         let message := [71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
           [1] ++ Encoding.number body.length ++ body ++ [0]
@@ -1426,15 +1305,17 @@ private theorem execute_eq : execute = digest := by
             1 + (Encoding.number body.length).length + body.length + 1 := by
           simp only [message, List.length_append, List.length_cons, List.length_nil,
             Nat.zero_add, ← Nat.add_assoc]
-        have hs : push (body.foldl push start) 0 = message.foldl push
-            (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) := by
+        have hs : push (body.foldl push start) 0 = message.foldl push s0 := by
           simp only [message, start, List.foldl_append, List.foldl_cons, List.foldl_nil]
         rw [hf]
         dsimp only
-        change Solidity.Hashes.ShaStream.push (body.foldl push start) 0 =
-          message.foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) at hs
-        rw [hs, ← hn, Solidity.Hashes.ShaStream.finish_fold]
+        rw [hs, ← hn, hfin]
         simp only [message, List.append_assoc]
+/-- The executed digest streams through the in-place buffer (`ShaBuf`). -/
+private def execute : Environment → Nat → Lean.Name → Except Error (List Nat) :=
+  executeWith Solidity.Hashes.ShaBuf.push Solidity.Hashes.ShaBuf.start Solidity.Hashes.ShaBuf.finish
+private theorem execute_eq : execute = digest :=
+  executeWith_eq _ _ _ Solidity.Hashes.ShaBuf.finish_fold
 end CountStreamV2
 @[csimp] private theorem digest_eq_countStreamV2 : digest = CountStreamV2.execute :=
   Eq.symm CountStreamV2.execute_eq
