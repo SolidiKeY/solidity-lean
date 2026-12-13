@@ -167,7 +167,7 @@ Goals.Hash	11398
 Goals.Headline	7914
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	46683
+Goals.OffCriticalPath	46705
 Goals.OpcodeEval	486
 Goals.Panic	9316
 Goals.Pins	248689
@@ -176,6 +176,7 @@ Goals.Playground	2571
 Goals.ProseCalibrated	5707
 Goals.Shrink	16
 Goals.SoundnessRedTeam	10
+Goals.TacletShapesAgree	22672
 Goals.Taclets	57
 Goals.Total	5901
 Goals.Verifier	52240
