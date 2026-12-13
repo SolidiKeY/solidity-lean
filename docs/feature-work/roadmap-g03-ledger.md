@@ -41,8 +41,8 @@ changes no feature status: every row is open work.
   second-round answers extend D07 (fixed-point semantics; shifts refused),
   D09/D20 (Osaka gas caps; "gas exhaustion"), D11 (hash regions), D16
   (empty link map only) and add D23 (forced ether), D24 (the stipend cost
-  rule) and D25 (the G24 children). The G01 contract revision is not on
-  master, so the ledger cites the base `Contracts.lean`.
+  rule) and D25 (the G24 children). The ledger cites the base `Contracts.lean`;
+  the G01 contract revision remains a separate obligation.
 
 ## Method and reproduction
 
@@ -94,7 +94,7 @@ G04's restriction IDs where they apply; `R` columns are derived from them.
 
 **Combinations.** G00's 17 named combinations (in-profile parts beside
 confirmed exclusions) are matched by their ID sets and refined to work
-packages. 22 in-profile combinations are new here, mostly the G04
+packages. 22 in-profile combinations cover mostly the G04
 restrictions that bind two constructs together (mixed core/memory programs,
 loops that push or pay, aliases across shrinks, recursion with memory frames,
 hashed keys under the per-run premise, …). A combination names owners for the
