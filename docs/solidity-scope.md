@@ -521,8 +521,6 @@ proof/resource/test budgets must be preserved. It does not authorize a semantic
 repair, changed expectations, new premise/exclusion, compiler-lane expansion,
 push/merge/publication, or changes to the original full-goal requirements.
 AQ1/AQ2 and the approved VA1-Q1 boundary revision remain as recorded above.
-Coordination is assigned to Claude Code; the previous Codex listener/auditor
-is retired, without changing VM/branch/goal identity.
 
 
 ### VA1 registry scheduling update — 2026-11-02
