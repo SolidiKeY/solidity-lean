@@ -58,7 +58,7 @@ def letterPart : List Char → List Char → Bool
   | _, [] => false
   | acc, c :: cs =>
     if lower c then acc.length < 3 && letterPart (c :: acc) cs
-    else 0 < acc.length && !wordPrefixes.contains acc.reverse && digitPart 0 (c :: cs)
+    else 0 < acc.length && !List.contains wordPrefixes acc.reverse && digitPart 0 (c :: cs)
 
 def isStepId (token : List Char) : Bool := letterPart [] token
 
@@ -95,7 +95,7 @@ def hasWord (w : String) (l : String) : Bool := hasWordFrom w.toList false l.toL
 
 def historyWords : List String := ["landed", "merged", "was"]
 
-def datedHistory (l : String) : Bool := hasDate l && historyWords.any (hasWord · l)
+def datedHistory (l : String) : Bool := hasDate l && List.any historyWords (hasWord · l)
 
 def historyLine (l : String) : Bool := hasProcessId l || hasStepId l || datedHistory l
 
