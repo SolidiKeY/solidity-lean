@@ -19,8 +19,6 @@ contract Counter {
 
     function poke() public { if (w == 1) { z = 2; } }
 
-    function broken() public pure { assert(false); }
-
     function helper() internal {}
 
     function spin() public {

@@ -8,9 +8,9 @@ const req = [...src.matchAll(/@custom:key requires (.*)$/gm)].map(m => m[1].trim
 const contradictory = req.includes('z == 2') && (inv === 'z == 1' || req.includes('z == 1'));
 const results = [];
 const row = (fn, ok) => results.push({function: fn, status: ok ? 'proved' : 'pending'});
-row('constructor', inv === undefined || ['true', 'x == y', 'z == 1'].includes(inv));
+if (/^\s*constructor\b/m.test(src)) row('constructor', inv === undefined || ['true', 'x == y', 'z == 1'].includes(inv));
 for (const fn of ['copy', 'set']) row(fn, true);
 row('poke', inv === undefined || inv !== 'z == 1' || contradictory);
-row('broken', false);
+if (/function broken/.test(src)) row('broken', false);
 row('spin', true);
 console.log(JSON.stringify({schemaVersion: 1, results, errors: []}));

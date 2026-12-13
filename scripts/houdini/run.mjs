@@ -4,7 +4,7 @@
  *
  *   node scripts/houdini/run.mjs FILE.sol --contract NAME
  *        [--candidates FILE.json | --natspec] [--rounds N] [--timeout DURATION]
- *        [--verify CMD] [-- VERIFY-OPTION...]
+ *        [--verify CMD] [--allow-unchecked] [-- VERIFY-OPTION...]
  *
  * Candidates: a JSON list (`--candidates`) of contract invariants, each a
  * string (`"x == y"` or a NatSpec line `/// @custom:key invariant x == y`) or
@@ -15,13 +15,18 @@
  * candidate: the loop's only invariant) and every other kept contract
  * candidate is a `requires` of each public or external function: the
  * constructor must establish `c` and every function must preserve it from
- * the kept conjunction.  A candidate with a row `verify` does not prove is
- * dropped, except a row that fails already with no candidate (its function
- * is listed under `unchecked`: no candidate is checked against it); rounds
- * repeat until none is dropped, at most `--rounds` (default: one per
- * candidate, plus one).  `--timeout` bounds each `verify` call (one candidate's
- * obligations in one round); options
- * after `--` (`--solkey DIR`, `--soljson DIR`, `--no-build`) go to `verify`.
+ * the kept conjunction.  A candidate is dropped when `verify` leaves any row
+ * unproved, or reports no constructor row (a contract with no constructor is
+ * given an empty one, the deployment's own).  A kept candidate is not made a
+ * `requires` of a function with a parameter of one of its names (the
+ * parameter would capture it): the function then assumes less.  Only with
+ * `--allow-unchecked` (off by default) is a row that fails already with no
+ * candidate ignored; its function is then listed under `unchecked`, and
+ * nothing is checked against it.  Rounds repeat until none is dropped, at
+ * most `--rounds` (default: one per candidate, plus one).  `--timeout` bounds
+ * each `verify` call (one candidate's obligations in one round); the copy is
+ * written beside FILE, so its relative imports resolve; options after `--`
+ * (`--solkey DIR`, `--soljson DIR`, `--no-build`) go to `verify`.
  *
  * Prints {kept, dropped: [{candidate, round, row}], unchecked, rounds,
  * fixpoint}; `kept` is null when the rounds run out before the fixpoint (the
@@ -31,9 +36,8 @@
  * The Lean statement of the same filter, and its soundness, is
  * `Solidity.Houdini.filter_inductive` (Solidity/Tools/Houdini.lean).
  */
-import {readFileSync, writeFileSync, mkdtempSync, rmSync} from 'node:fs';
+import {readFileSync, writeFileSync, rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
-import {tmpdir} from 'node:os';
 import {join, resolve, dirname, basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -105,6 +109,22 @@ function exposed(lines, i) {
   return /\b(public|external)\b/.test(header.split(/[{;]/)[0]);
 }
 
+/** The parameter names of the function header from line `i`. */
+function params(lines, i) {
+  let header = '';
+  for (let j = i; j < lines.length && !/[{;]/.test(header); j++) header += ' ' + lines[j];
+  const open = header.indexOf('(');
+  let depth = 0, close = open;
+  for (let k = open; k < header.length; k++) {
+    if (header[k] === '(') depth++;
+    else if (header[k] === ')' && --depth === 0) { close = k; break; }
+  }
+  return header.slice(open + 1, close).split(',').map(p => (p.trim().match(/([A-Za-z_$][\w$]*)$/) ?? [])[1])
+    .filter(Boolean);
+}
+
+const idents = text => new Set(text.match(/[A-Za-z_$][\w$]*/g) ?? []);
+
 /**
  * FILE with `c` its only invariant to check: a contract candidate as the
  * contract's invariant, a loop candidate as its loop's; the other kept
@@ -127,10 +147,18 @@ export function instrument(source, name, c, kept) {
     for (let j = i - 1; j > start && /^\s*\/\/\//.test(lines[j]); j--) if (NATSPEC.test(lines[j])) removed.add(j);
     edits.push([i, `${lines[i].match(/^\s*/)[0]}/// @custom:key invariant ${c.text}`]);
   }
+  if (!lines.slice(start + 1, end).some(l => /^\s*constructor\b/.test(l))) {
+    let brace = start;
+    while (brace < end && !lines[brace].includes('{')) brace++;
+    if (!/\{\s*$/.test(lines[brace])) throw new Error(`end the line of contract ${name}'s opening brace there`);
+    edits.push([brace + 1, '    constructor() {}']);
+  }
   for (let i = start + 1; i < end; i++) {
     if (!/^\s*function\b/.test(lines[i]) || !exposed(lines, i)) continue;
     const indent = lines[i].match(/^\s*/)[0];
-    for (const d of others) edits.push([i, `${indent}/// @custom:key requires ${d.text}`]);
+    const bound = params(lines, i);
+    for (const d of others)
+      if (!bound.some(x => idents(d.text).has(x))) edits.push([i, `${indent}/// @custom:key requires ${d.text}`]);
   }
   const out = [];
   lines.forEach((line, i) => {
@@ -142,9 +170,9 @@ export function instrument(source, name, c, kept) {
 
 /** Rows of a `verify --json` run of `source`, or one row for a failed run. */
 export function verifyRows(source, file, name, options) {
-  const dir = mkdtempSync(join(tmpdir(), 'houdini-'));
+  // Beside FILE, so that its relative imports resolve as they do from FILE.
+  const path = join(dirname(file), `.houdini-${process.pid}-${Math.random().toString(36).slice(2)}-${basename(file)}`);
   try {
-    const path = join(dir, basename(file));
     writeFileSync(path, source);
     const [cmd, ...pre] = (options.verify ?? `node ${join(root, 'scripts/verify.mjs')}`).split(' ');
     const args = [...pre, path, '--mode', 'certified', '--json', '--contract', name];
@@ -158,20 +186,30 @@ export function verifyRows(source, file, name, options) {
       ...(row.reason ? {reason: row.reason} : {}), ...(row.range ? {line: row.range.start.line + 1} : {})}));
     for (const e of report.errors ?? []) rows.push({function: null, status: 'error', reason: e.reason});
     return rows;
-  } finally { rmSync(dir, {recursive: true, force: true}); }
+  } finally { rmSync(path, {force: true}); }
 }
 
 const key = row => `${row.function}\u0000${row.status}\u0000${row.reason ?? ''}`;
 
-/** Houdini on FILE: candidates checked with `verify`, rows failing without candidates ignored. */
+/** The rows that fail a candidate: every unproved row, and a missing constructor row. */
+export function failures(rows, baseline = new Set()) {
+  const out = rows.filter(r => r.status !== 'proved' && !baseline.has(key(r)));
+  if (!rows.some(r => r.function === 'constructor')) out.push({function: 'constructor', status: 'missing'});
+  return out;
+}
+
+/** Houdini on FILE: candidates checked with `verify`. */
 export function run(file, name, candidates, options = {}) {
   const source = readFileSync(file, 'utf8');
-  const clean = instrument(source, name, {text: 'true'}, []);
-  const failing = verifyRows(clean, file, name, options).filter(r => r.status !== 'proved');
-  if (failing.some(r => r.function === null)) throw new Error('verify fails with no candidate: ' + failing.find(r => r.function === null).reason);
+  let failing = [];
+  if (options.allowUnchecked) {
+    failing = verifyRows(instrument(source, name, {text: 'true'}, []), file, name, options)
+      .filter(r => r.status !== 'proved');
+    const broken = failing.find(r => r.function === null);
+    if (broken) throw new Error('verify fails with no candidate: ' + broken.reason);
+  }
   const baseline = new Set(failing.map(key));
-  const check = (c, kept) => verifyRows(instrument(source, name, c, kept), file, name, options)
-    .filter(r => r.status !== 'proved' && !baseline.has(key(r)));
+  const check = (c, kept) => failures(verifyRows(instrument(source, name, c, kept), file, name, options), baseline);
   const result = houdini(candidates, check, options.rounds ?? candidates.length + 1);
   return {...result, unchecked: [...new Set(failing.map(r => r.function))]};
 }
@@ -182,6 +220,7 @@ export function main(argv) {
     const a = argv[i];
     if (a === '--') { opts.verifyArgs = argv.slice(i + 1); break; }
     if (a === '--natspec') opts.natspec = true;
+    else if (a === '--allow-unchecked') opts.allowUnchecked = true;
     else if (['--contract', '--candidates', '--rounds', '--timeout', '--verify'].includes(a)) {
       if (argv[i + 1] === undefined) throw new Error(`${a} needs a value`);
       opts[a.slice(2)] = argv[++i];
@@ -189,13 +228,14 @@ export function main(argv) {
     else paths.push(a);
   }
   if (paths.length !== 1 || !opts.contract || (!opts.natspec === !opts.candidates))
-    throw new Error('usage: run.mjs FILE.sol --contract NAME (--candidates FILE.json | --natspec) [--rounds N] [--timeout DURATION] [--verify CMD]');
+    throw new Error('usage: run.mjs FILE.sol --contract NAME (--candidates FILE.json | --natspec) [--rounds N] [--timeout DURATION] [--verify CMD] [--allow-unchecked]');
   const file = resolve(paths[0]);
   const cands = opts.natspec ? natspecCandidates(readFileSync(file, 'utf8'), opts.contract)
     : JSON.parse(readFileSync(opts.candidates, 'utf8')).map(candidate);
   const rounds = opts.rounds === undefined ? undefined : Number(opts.rounds);
   if (rounds !== undefined && !(Number.isSafeInteger(rounds) && rounds > 0)) throw new Error('--rounds must be a positive integer');
-  const result = run(file, opts.contract, cands, {rounds, timeout: opts.timeout, verify: opts.verify, verifyArgs: opts.verifyArgs});
+  const result = run(file, opts.contract, cands, {rounds, timeout: opts.timeout, verify: opts.verify, verifyArgs: opts.verifyArgs,
+    allowUnchecked: opts.allowUnchecked});
   console.log(JSON.stringify(result, null, 2));
   return result.fixpoint ? 0 : 1;
 }
