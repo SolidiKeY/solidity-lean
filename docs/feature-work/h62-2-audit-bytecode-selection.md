@@ -92,8 +92,8 @@ No charged failure/gas/fork-boundary obligation is discharged by these fixtures.
 
 ## V1-EMPTY-RELATION: conditional admission without execution
 
-The supplied ownership snapshot identifies coordination roles, without a verified
-exact-file owner for every mapped module. That attribution census remains open.
+The ownership snapshot supplies coordination-role attribution, not verified
+exact-file ownership for every mapped module. That attribution census remains open.
 
 `Solidity.Backend.Selection.RuntimeConsumer.consume` admits the constantly-false
 source relation given any supplied composition certificate. Checked evidence is
@@ -130,10 +130,10 @@ The 38 unchanged dependency files common to the two clean-output runs took
 unchanged source, not a claimed refactor speedup or the final whole-package
 performance gate. No existing proof or representation refactor occurred.
 
-The first staged doc-path gate detected fictitious backticked Lean paths in the
-scanner's removed-row fixture. The fixture now uses existing mapped paths;
-the regression's removed-row assertion is unchanged. Both its tests and the
-staged documentation gate were rerun after the fix.
+The scanner's removed-row fixture uses existing mapped paths and preserves
+its removed-row assertion. The earlier fictitious backticked Lean paths failed
+the staged doc-path gate; the corrected fixture has passing test and staged
+documentation-gate records.
 
 Independent finder and skeptic reviews were read-only, with no Lean server or
 build. Both found that the mutable module map could shrink the census; pinning
@@ -159,7 +159,7 @@ The final Selection and ValueGate reports cover six distinct mapped modules,
 remain uninspected by this elaborated census. The complete conservative source
 census still contains all 227 files and 1,660 named theorem candidates.
 
-The new reports retain fully qualified names, raw kernel type expressions,
+The reports retain fully qualified names, raw kernel type expressions,
 pretty types, universe parameters, binder types/proofness, head constants and
 parent-subobject metadata. Proofness is not an automatic global/per-input role
 classification. Direct fields are not flattened inherited obligations; parent
@@ -308,7 +308,7 @@ The bounded KeySort prerequisite already passed (exit zero, 1.768 s;
 no toolchain migration or cut-over; the official v4.35.0 pin is preserved in
 coordinator inputs, and no migration/runtime gate is claimed on these results.
 
-The latest inspector uses Lean's original-theorem metadata query. The 190-core
+The inspector uses Lean's original-theorem metadata query. The 190-core
 inventory contains 3,111 records: 2,499 theorem records, 154 direct fields
 (130 proof fields), and 458 other interface/premise constants. It records kernel
 type expressions, binders, direct parents and frozen source hashes. Of the theorem
@@ -548,14 +548,14 @@ ByteWorld/emission provenance. Static classification discharges none of it.
 
 ## Bounded KeySort source check
 
-The first regenerated prerequisite checked the unchanged frozen KeySort source
+The prerequisite evidence covers unchanged frozen KeySort source
 with Lean 4.24.0 (`797c613eb9b6d4ec95db23e3e00af9ac6657f24b`) and Lake
 5.0.0-src+797c613 recorded from the pinned toolchain. The actual source command
 used `-j1 -M8192 --tstack=131072`, returned zero in 4.231 seconds, and retained
 the exact source and output hashes. No module exceeded 60 seconds. This is a
 single cold source-check measurement, not a paired performance comparison.
 
-The new group used a 12 GiB, swap-disabled, one-CPU workload container and a
+The checked workload used a 12 GiB, swap-disabled, one-CPU container and a
 separate durable 128 MiB, swap-disabled monitor. Admission cleanup covered
 only this checkout's inactive regenerable build files. Fresh READY was required
 before workload start, with the unchanged 16 GiB parent, 4 GiB reserve and
@@ -997,7 +997,7 @@ No full-gate or performance acceptance follows.
 ## Exact dependent hypothesis-domain witnesses for gate contracts
 
 Published master dee876457 was adopted at4cf61672 before this evidence set.
-The new exact_domains.py renderer reuses the existing HypothesisDomains.lean
+The exact_domains.py renderer reuses the existing HypothesisDomains.lean
 elaborator prefix byte-for-byte (SHA27ba183e9fc5db42bf9e4733d31ce7f988cbc564db4a5b7ded7405b239a1ebe6).
 Its implementation is not duplicated or changed in the repository, and the
 original consumer/imports remain untouched. Generated Lean imports only Lean
@@ -1061,8 +1061,8 @@ performance, metadata/ledger coverage and all producer waits remain open.
 
 ## Sixteen public gate-contract hypothesis domains
 
-After adopting published master254c60df atc519675a, the existing renderer and
-single fixture now cover sixteen exact domains: all six public named theorems
+In the published master254c60df / atc519675a source context, the renderer and
+single fixture cover sixteen exact domains: all six public named theorems
 in HeadGate, all six in WordGate, and selected/executed fields of each certificate.
 Twelve witnesses are new; the preceding four remain. The same byte-pinned
 elaborator is unchanged. One new static regression accounts for this explicit
@@ -1307,8 +1307,8 @@ empty-relation repair remain typed dependencies; exact-file permission waits
 remain withdrawn. These results do not complete the compiler audit.
 
 
-The post-merge global doc-path gate initially found five pre-existing references
-outside the audit scope. Four minimal verification-only file fixes retain a
+The global doc-path record distinguishes five pre-existing invalid references
+outside the audit scope from four verification-only file corrections. These retain a
 duplicate-map test using an existing file and describe two proposed unregistered
 modules with dotted module names and identify an off-Git experiment as an artifact
 filename. No production source, proof, registration,
@@ -1323,7 +1323,7 @@ source census repeats identically and retains all1660original signature hashes.
 
 ## Citation and proposal boundaries at b7c3cc5110b1
 
-At published masterb7c3cc5110b1, the packet-panic candidate documentation
+The published masterb7c3cc5110b1 packet-panic candidate documentation
 uses the proposed module name rather than a nonexistent file reference. Its
 Q1 three-control review-only proposals remain unregistered and unvalidated;
 producer adoption is not approved. The resolved file is exact upstream bytes.
@@ -1353,7 +1353,7 @@ retains its unapplied/unvalidated status and owner/adoption boundaries.
 
 ## Duplicate-row fixture boundaries at 2a43bf4fcdaf
 
-At published master2a43bf4fcdaf, the ABI-world scanner duplicate-row fixture
+The published master2a43bf4fcdaf ABI-world scanner duplicate-row fixture
 uses the existing Interface module path; the audit-parent version used ValueGate.
 The resolved file is exact upstream bytes. The duplicate assertion, all other regression cases and
 frozen scanner expectations remain byte-identical. No scanner implementation,
@@ -1370,7 +1370,7 @@ or Lean or writing files.
 
 ## Registration-proposal boundaries at 5da4771e63a4
 
-At published master5da4771e63a4, the generic-structuredflow registration
+The published master5da4771e63a4 generic-structuredflow registration
 proposal identifies the proposed production module without claiming its file
 exists, names the staged test helper, and records the statement-preserving scope
 agreement in place of the historical exact-file permission wait. The resolved
@@ -1388,7 +1388,7 @@ without Lean, tests, jobs or writes.
 
 ## Unapplied proposal and experiment boundaries at ba3c0f1539c8
 
-At published masterba3c0f1539c8, the citations identify the proposed InferHelpers
+The published masterba3c0f1539c8 citations identify the proposed InferHelpers
 module without claiming a file exists and the failed String experiment as an
 off-Git artifact. The resolved documents are exact upstream bytes and include
 the proposal live-anchor report. The proposal remains
@@ -1949,10 +1949,10 @@ The inherited P20 documentation failure remains RED without an unchanged rerun.
 
 ### P20 correction provenance before local byte verification
 
-The supplied owner report names VY3 head
+The unverified correction report identifies VY3 head
 c9cf710a8459581006150a462b69ae8c4f0d13e0. It reports a comment-only correction
 that identifies the immutable published controls snapshot and distinguishes it
-from master integration. This is an owner answer, not locally verified bytes.
+from master integration. This is reported attribution, not locally verified bytes.
 In the master902e87762 context, the exact commit is absent locally and the
 approved relay directories contain no P20 correction artifact; that context
 retains the missing-file citation. The inherited documentation gate therefore remains RED; no owner
@@ -1962,9 +1962,9 @@ Exact failed object/file reads and an authenticated-artifact request are saved
 under `/workspace/parallel-20261103/executable-bytecode/p20-owner-answer-intake`.
 Adoption and applicable gates require the exact owner file/patch or bundle with
 checksums. The reported owner handoff hash
-cannot be verified until its bytes arrive. No proof/source/control acceptance,
-producer adequacy, budget/STOP clearance or goal completion follows from this
-intake. Other original independent audit/witness work and all prior waits remain.
+cannot be verified until its bytes arrive. This intake supplies no proof/source/control acceptance, producer adequacy,
+budget/STOP clearance or goal completion. Original independent audit/witness
+obligations and all prior waits remain.
 
 
 ### P20 correction byte identity and documentation limits
@@ -2737,7 +2737,7 @@ zero-step result with its stack bound. The V1 instance reuses that proved V2
 result with the inhabited identity compiler; it does not repair V1's general
 empty-relation vulnerability or establish Source coverage.
 
-The new generic negative control rejects an always-none run function for every
+The generic negative control rejects an always-none run function for every
 `DecoderPremise`: even its zero-step equation must return the input state. The
 positive domain uses `LabelExec.advance` and the existing `referenceDecoder`,
 not that rejected iterator. Shared certificate and decoder support are consumed
