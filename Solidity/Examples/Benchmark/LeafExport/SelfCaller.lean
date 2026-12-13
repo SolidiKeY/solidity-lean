@@ -24,12 +24,52 @@ namespace Solidity.Examples.Benchmark.LeafExport.SelfCaller
 open SolkeyBench
 
 /- `SendEther.sendViaTransfer`, `sendViaSend`, `sendViaCall`: `_to.transfer`,
-`send` or `call` with `msg.value`, and `net(msg.sender)` drops by it. -/
+`send` or `call` with `msg.value`, and `net(msg.sender)` drops by it.
+`sol_export_measure.show` prints the exported goal of `sendViaTransfer`:
+`n✝` is `_to` and `getD` the old `net(msg.sender)`.  Its last conjunct, at
+`n✝ = selfAddress = msgSender`, asks for `getD + msgValue = getD`, that is
+`msg.value == 0`. -/
 /--
 info: SendingEther.sendViaTransfer_obligation: 1 leaves
   leaf 1: exported, open (1 goal, 3 state premises dropped)
+case leaf1
+n✝ : Int
+h₀✝ : 0 ≤ n✝
+h₁✝ : n✝ < 115792089237316195423570985008687907853269984665640564039457584007913129639936
+a✝⁴ : n✝ ≤ 115792089237316195423570985008687907853269984665640564039457584007913129639935
+hrange✝³ : 0 ≤ n✝ ∧ n✝ < 115792089237316195423570985008687907853269984665640564039457584007913129639936
+selfAddress : Int
+hrange✝² :
+  0 ≤ selfAddress ∧ selfAddress < 115792089237316195423570985008687907853269984665640564039457584007913129639936
+msgSender : Int
+hrange✝¹ : 0 ≤ msgSender ∧ msgSender < 115792089237316195423570985008687907853269984665640564039457584007913129639936
+getD msgValue : Int
+a✝³ : 0 ≤ msgValue
+a✝² : msgValue < 340282366920938463463374607431768211456
+hrange✝ : 0 ≤ msgValue ∧ msgValue < 115792089237316195423570985008687907853269984665640564039457584007913129639936
+getD_1 selfBalance : Int
+hrange : 0 ≤ selfBalance ∧ selfBalance < 115792089237316195423570985008687907853269984665640564039457584007913129639936
+a✝¹ : 0 ≤ selfBalance + msgValue
+a✝ : selfBalance + msgValue < 115792089237316195423570985008687907853269984665640564039457584007913129639936
+⊢ (¬n✝ = selfAddress →
+      ¬n✝ = msgSender →
+        (if n✝ = selfAddress then if n✝ = msgSender then getD + msgValue else getD_1
+            else (if n✝ = msgSender then getD + msgValue else getD_1) - msgValue) =
+            getD_1 - msgValue ∧
+          (if n✝ = selfAddress then getD + msgValue
+            else
+              if msgSender = n✝ then (if n✝ = msgSender then getD + msgValue else getD_1) - msgValue
+              else getD + msgValue) =
+            getD + msgValue) ∧
+    (n✝ = msgSender →
+      (if n✝ = selfAddress then getD + msgValue
+        else
+          if msgSender = n✝ then (if n✝ = msgSender then getD + msgValue else getD_1) - msgValue else getD + msgValue) =
+        getD)
 -/
-#guard_msgs in #sol_export_measure SendingEther.sendViaTransfer_obligation
+#guard_msgs in
+set_option sol_export_measure.show true in
+#sol_export_measure SendingEther.sendViaTransfer_obligation
 
 /--
 info: SendingEther.sendViaSend_obligation: 1 leaves
