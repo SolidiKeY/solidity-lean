@@ -42,12 +42,12 @@ first prerequisite closure12.161s (including existing evaluator4.7s). Controls
 initial diagnostics0 errors in syntax/parser/proofs; final checks are sealed.
 
 The local serial Lake config is refreshed from current master with only frontend
--j1 added, retaining H109 slow-library/default-target policy. It changes no root
+-j1 added, retaining the slow-library/default-target policy. It changes no root
 configuration. Docker hard12GiB/no-swap, CPU1, LEAN_NUM_THREADS1, one observed Lean
 frontend, >=4GiB admission/ongoing reserve,180s/file and300s/group remain guarded.
 Generated roots/maps/pins stay central: register Solidity.SolcValidation.IrHex
 and its six pins through serialized integration. Exact final gates, HEAD,
-reviews, cache identity and checksum-bound handoff remain on this VM for H41
+reviews, cache identity and checksum-bound handoff remain on this VM for
 coordinator pull. Only the required result is submitted through coord-ask.
 
 T02 wait:normal inherited-proxy request to
