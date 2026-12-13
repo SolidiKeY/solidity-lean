@@ -172,7 +172,10 @@ theorem compiler_outside_or_reported :
 
 open Lean Elab Command in
 
-/-- Fresh filesystem validation: the compiled tables are those of the current tree. -/
+/-- Fresh filesystem validation: the compiled tables are those of the current tree.
+Lake does not track the import headers of the examples, the corpus and the TestSuite,
+so a cached build of this module can be stale; no committed module runs this check
+until the registration step regenerates a fingerprint for these tables. -/
 elab "#check_verifier_package_imports" : command => do
   let current ← readSnapshot
   let compiled := (← getConstInfoDefn ``fingerprint).value

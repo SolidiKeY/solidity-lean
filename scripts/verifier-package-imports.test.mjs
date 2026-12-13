@@ -131,7 +131,7 @@ test("the classification lists are read from the Lean module", () => {
 
 test("this repository: the candidate library is closed and every crossing has a path", () => {
   const repository = loadRepository(fileURLToPath(new URL("..", import.meta.url)));
-  const result = classify(repository);
+  const result = classify({ ...repository, registered: registeredModules(repository.modules) });
   assert.ok(repository.requiredSeeds.length > 0 && repository.compilerRoots.length > 0);
   assert.deepEqual(result.boundary, []);
   assert.deepEqual(result.findings.filter((finding) => !finding.startsWith("crossing: ")), []);

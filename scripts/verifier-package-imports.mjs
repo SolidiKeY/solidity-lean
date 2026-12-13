@@ -226,7 +226,7 @@ export function classify({ modules, compilerRoots, requiredSeeds, members = null
 /** The modules the committed library roots register. */
 export function registeredModules(modules) {
   const registered = new Set();
-  for (const root of LISTED_ROOTS) for (const name of modules.get(root) ?? []) registered.add(name);
+  for (const root of LISTED_ROOTS) for (const name of modules.get(root) ?? []) if (under(name, "Solidity")) registered.add(name);
   for (const name of closure(modules, CLOSURE_ROOTS).keys()) if (under(name, "Solidity")) registered.add(name);
   return registered;
 }
