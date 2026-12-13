@@ -1,0 +1,10 @@
+{
+ "Solidity/Examples/Goals/VerifierPackageIndependent.lean:Solidity.Controls.VerifierPackage.closed": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Goals/VerifierPackageIndependent.lean:Solidity.Controls.VerifierPackage.compiler_outside_or_reported": [
+  "Quot.sound",
+  "propext"
+ ]
+}
