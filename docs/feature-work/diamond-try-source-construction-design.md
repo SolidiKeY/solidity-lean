@@ -324,7 +324,7 @@ D3, default callbacks or fixture expectations are part of this option.
 | This task, local M1 3ee3855c | TryPanicProducer.produced_computed/certifiedProducer_exact and TryByteImage/ByteCapture typed stores/snapshot/capture | General K and conditional relation are NEW proof work, not approved here |
 | Source compiler lane, published8445c3fc203144251b9d1fc9181f7f61a8189522 | Semantics.Run Args.evalT/CallRet.enterT/TRun.call and Frontend.Body.memoryRethrow?; exact blobs in c36 api-provenance | Reuse source metadata/calleeBody/selfFrame; NO published source-assembly semantics or DerivesWholeF theorem |
 | This task + frontend source owner | New complete typed source derivation and Return94/slot74 construction; first structural law deriveWholeF_operands_sound | Explicit new relation review; not another general compiler implementation |
-| G46.02/R31 and compiler owners | Actual code/stack/byte-memory/STATICCALL/resource simulation of pinned f/c entry; no existing inspected theorem of this exact type | P4 separate; pure stores, source maps/pipeline tags cannot discharge it |
+| R31 and compiler owners | Actual code/stack/byte-memory/STATICCALL/resource simulation of pinned f/c entry; no existing inspected theorem of this exact type | P4 separate; pure stores, source maps/pipeline tags cannot discharge it |
 | Frontend/native owner + task try consumer | Missing source-to-TRun realization and checked certificate consumer; current assembly refusals above | P5b representation realization and P8 policy/adoption separately gated |
 
 Published API references are read-only cached published evidence, not imports.
@@ -347,7 +347,7 @@ controls must distinguish finite branch, unknown target outcome and resource sto
 Acceptance requires no assumed hcall/finalbyte/source-adequacy field; full node
 coverage; generic parameter; independently derived local36 equality; scoped
 return association; standard-only axiom audit and clean per-file diagnostics;
-G0 recursor/twin links for any indexed hot fold; acyclic dependency registration.
+Intrinsic-gate recursor/twin links for any indexed hot fold; acyclic dependency registration.
 Estimated warm proof cost seconds–minutes/low single-digitGiB for structural/
 finite36 lemmas, UNKNOWN for generic capacity/return/source realization. These
 are estimates, not raised proof limits or measured evidence. Inspect prior
