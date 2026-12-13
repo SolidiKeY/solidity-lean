@@ -61,14 +61,18 @@ def Inductive (V : Spec C [] → Prop) (S : System C) (J : Spec C []) : Prop :=
 
 /-! ## Checkers -/
 
+/-- A box over a conjunction is valid when the boxes over its sides are. -/
+def BoxAnd (V : Spec C [] → Prop) : Prop :=
+  ∀ (p : Spec C []) (P : Prog C [] []) (a b : Spec C []),
+    V (.imp p (.box P a)) → V (.imp p (.box P b)) → V (.imp p (.box P (.and a b)))
+
 /-- A Boolean test of an obligation, sound for the validity `Valid`, which
 reads a box over a conjunction as the conjunction of the boxes. -/
 structure Checker (C : Contract) where
   Valid : Spec C [] → Prop
   check : Spec C [] → Bool
   sound : ∀ φ, check φ = true → Valid φ
-  boxAnd : ∀ (p : Spec C []) (P : Prog C [] []) (a b : Spec C []),
-    Valid (.imp p (.box P a)) → Valid (.imp p (.box P b)) → Valid (.imp p (.box P (.and a b)))
+  boxAnd : BoxAnd Valid
 
 /-- `sol_prove`'s walk, within `steps` steps, leaves no leaf. -/
 def walkCloses (R : RuleSet) (steps : Nat) (φ : Spec C []) : Bool :=
@@ -248,63 +252,52 @@ theorem filterFrom_kept (O : Oracle V S cs) :
 
 /-- A box over each candidate of a nonempty list is a box over their
 conjunction. -/
-theorem valid_conj (K : Checker C) (p : Spec C []) (P : Prog C [] []) :
+theorem valid_conj (hand : BoxAnd V) (p : Spec C []) (P : Prog C [] []) :
     ∀ (ks : List (Spec C [])), ks ≠ [] →
-      (∀ c ∈ ks, K.Valid (.imp p (.box P c))) → K.Valid (.imp p (.box P (conj ks)))
+      (∀ c ∈ ks, V (.imp p (.box P c))) → V (.imp p (.box P (conj ks)))
   | [], h, _ => (h rfl).elim
   | [c], _, hv => hv c (List.mem_singleton_self c)
   | c :: d :: ds, _, hv =>
-    K.boxAnd p P c (conj (d :: ds)) (hv c (List.mem_cons_self ..))
-      (valid_conj K p P (d :: ds) (List.cons_ne_nil d ds)
+    hand p P c (conj (d :: ds)) (hv c (List.mem_cons_self ..))
+      (valid_conj hand p P (d :: ds) (List.cons_ne_nil d ds)
         (fun e he => hv e (List.mem_cons_of_mem c he)))
 
 /-- **Houdini is sound**: the candidates `filter` keeps are among those
 proposed, and, when one is kept, their conjunction is inductive: every
 entry site establishes it and every step site preserves it, in the
-checker's validity. -/
-theorem filter_inductive (K : Checker C) (O : Oracle K.Valid S cs) {n : Nat} {ks : List Nat}
+validity `V`, where a box over a conjunction is the boxes' conjunction. -/
+theorem filter_inductive (hand : BoxAnd V) (O : Oracle V S cs) {n : Nat} {ks : List Nat}
     (h : filter O n = some ks) (hne : ks ≠ []) :
-    (∀ i ∈ ks, i < cs.length) ∧ Inductive K.Valid S (conj (kept cs ks)) := by
+    (∀ i ∈ ks, i < cs.length) ∧ Inductive V S (conj (kept cs ks)) := by
   obtain ⟨hsub, hv⟩ := filterFrom_kept O n _ ks h
   have hne' : kept cs ks ≠ [] := by simp [kept, hne]
   refine ⟨fun i hi => List.mem_range.1 (hsub i hi), fun s hs => ?_, fun s hs => ?_⟩
-  · refine valid_conj K s.pre s.prog _ hne' fun c hc => ?_
+  · refine valid_conj hand s.pre s.prog _ hne' fun c hc => ?_
     obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hc
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hs
     have := (hv i hi).1 j hj
     simpa [Ob.spec, Site.establishes, List.getElem?_eq_getElem hj] using this
-  · refine valid_conj K (.and s.pre (conj (kept cs ks))) s.prog _ hne' fun c hc => ?_
+  · refine valid_conj hand (.and s.pre (conj (kept cs ks))) s.prog _ hne' fun c hc => ?_
     obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hc
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hs
     have := (hv i hi).2 j hj
     simpa [Ob.spec, Site.preserves, conjAt, kept, List.getElem?_eq_getElem hj] using this
 
-/-- **The goal `invariantCandidatesFiltered`**: for every oracle sound for a
-checker's validity, the candidates `filter` keeps are among those proposed
-and their conjunction is inductive; in particular for the kernel's walk
-with derivations of the calculus (`Spec.Valid`, by `Proves.sound`) and with
-derivations of the calculus under callbacks (`Spec.ValidC`, by
-`ProvesC.sound_of`). -/
+/-- **The goal `invariantCandidatesFiltered`**: for every oracle sound for
+the calculus's validity (`Spec.Valid`; `Oracle.proves`, by `Proves.sound`,
+and the walk, `Checker.plain`) or for it under callbacks (`Spec.ValidC`;
+`Oracle.provesC`, by `ProvesC.sound_of`), the candidates `filter` keeps
+are among those proposed and their conjunction is inductive. -/
 theorem invariant_candidates_filtered :
-    (∀ (C : Contract) (K : Checker C) (S : System C) (cs : List (Spec C []))
-        (O : Oracle K.Valid S cs) (n : Nat) (ks : List Nat),
+    (∀ (C : Contract) (S : System C) (cs : List (Spec C [])) (O : Oracle Spec.Valid S cs)
+        (n : Nat) (ks : List Nat), filter O n = some ks → ks ≠ [] →
+      (∀ i ∈ ks, i < cs.length) ∧ Inductive Spec.Valid S (conj (kept cs ks))) ∧
+    (∀ (C : Contract) (I : Invariant C) (pay : Bool) (S : System C) (cs : List (Spec C []))
+        (O : Oracle (fun φ => Spec.ValidC I φ pay) S cs) (n : Nat) (ks : List Nat),
       filter O n = some ks → ks ≠ [] →
-        (∀ i ∈ ks, i < cs.length) ∧ Inductive K.Valid S (conj (kept cs ks))) ∧
-    (∀ (C : Contract) (R : RuleSet) (steps : Nat) (S : System C) (cs : List (Spec C []))
-        (proved : List Ob) (h : ∀ o ∈ proved, Proves C R [] .nil (o.spec S cs).toFml)
-        (n : Nat) (ks : List Nat),
-      filter ((Oracle.walk (.plain R steps) S cs).or (.proves R proved h)) n = some ks →
-        ks ≠ [] → Inductive Spec.Valid S (conj (kept cs ks))) ∧
-    (∀ (C : Contract) (I : Invariant C) (pay : Bool) (steps : Nat) (S : System C)
-        (cs : List (Spec C [])) (proved : List Ob)
-        (h : ∀ o ∈ proved, ProvesC I.fml pay [] .nil (o.spec S cs).toFml)
-        (n : Nat) (ks : List Nat),
-      filter ((Oracle.walk (.callback I pay steps) S cs).or (.provesC I pay proved h)) n =
-          some ks →
-        ks ≠ [] → Inductive (fun φ => Spec.ValidC I φ pay) S (conj (kept cs ks))) :=
-  ⟨fun _ K _ _ O _ _ h hne => filter_inductive K O h hne,
-   fun _ R steps _ _ _ _ _ _ h hne => (filter_inductive (.plain R steps) _ h hne).2,
-   fun _ I pay steps _ _ _ _ _ _ h hne => (filter_inductive (.callback I pay steps) _ h hne).2⟩
+        (∀ i ∈ ks, i < cs.length) ∧ Inductive (fun φ => Spec.ValidC I φ pay) S (conj (kept cs ks))) :=
+  ⟨fun _ _ _ O _ _ h hne => filter_inductive (fun _ _ _ _ => sat_boxAnd) O h hne,
+   fun _ _ _ _ _ O _ _ h hne => filter_inductive (fun _ _ _ _ => satC_boxAnd) O h hne⟩
 
 /-! ## Reports -/
 

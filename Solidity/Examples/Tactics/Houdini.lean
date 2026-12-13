@@ -77,8 +77,7 @@ theorem kept_only_xy : filter O 3 = some [0] := by decide +kernel
 /-- **`x == y` is inductive**: the constructor establishes it and every
 public function preserves it. -/
 theorem xy_inductive : Inductive Spec.Valid S (.eq (sv "x") (sv "y")) :=
-  (invariant_candidates_filtered.2.1 C .all 4000 S cs proved proved_derived 3 [0]
-    kept_only_xy (List.cons_ne_nil _ _))
+  (invariant_candidates_filtered.1 C S cs O 3 [0] kept_only_xy (List.cons_ne_nil _ _)).2
 
 /-- Under callbacks keeping any invariant `I`: the same derivations, with no
 callback site, are derivations of the calculus with callbacks. -/
@@ -102,8 +101,8 @@ theorem kept_only_xyC (pay : Bool) : filter (OC .top pay) 3 = some [0] := by
 keeping any invariant `I`. -/
 theorem xy_inductiveC (I : Invariant C) (pay : Bool) :
     Inductive (fun φ => Spec.ValidC I φ pay) S (.eq (sv "x") (sv "y")) :=
-  invariant_candidates_filtered.2.2 C I pay 4000 S cs proved (proved_derivedC I pay) 3 [0]
-    (kept_only_xyC pay) (List.cons_ne_nil _ _)
+  (invariant_candidates_filtered.2 C I pay S cs (OC I pay) 3 [0] (kept_only_xyC pay)
+    (List.cons_ne_nil _ _)).2
 
 /-- info: 'Solidity.Examples.Tactics.Houdini.xy_inductive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms xy_inductive

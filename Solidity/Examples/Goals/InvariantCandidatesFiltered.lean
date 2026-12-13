@@ -12,8 +12,4 @@ info: proved Solidity.Goals.invariantCandidatesFiltered ← Solidity.Houdini.inv
 
 example : invariantCandidatesFiltered := Solidity.Houdini.invariant_candidates_filtered
 
-/-- info: 'Solidity.Houdini.invariant_candidates_filtered' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Solidity.Houdini.invariant_candidates_filtered
-
 end Solidity.Goals

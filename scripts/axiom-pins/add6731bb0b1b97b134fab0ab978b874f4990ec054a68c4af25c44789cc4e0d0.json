@@ -1,7 +1,0 @@
-{
- "Solidity/Examples/Goals/InvariantCandidatesFiltered.lean:Solidity.Houdini.invariant_candidates_filtered": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}
