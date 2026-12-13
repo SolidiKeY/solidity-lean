@@ -1,10 +1,8 @@
-# Resumed audit — 2026-11-07
+# Yul audit: source pins and acceptance boundaries
 
-The coordinator explicitly resumed this lane after merging its retirement head. Origin/master was fetched and verified at `5da4771e63a4278ed53932ac39a032e3d7aea6ed`; it contains retirement head `4e34f3c4a0190c7085a7fbae4094dcadad645b42`. The existing lane was merged onto that baseline without resetting history. The retirement notice below is historical and is superseded by this resume instruction. No goal was created, reset or marked complete; the get/pause APIs remain unavailable.
+The resumed source baseline is `5da4771e63a4278ed53932ac39a032e3d7aea6ed`, containing retirement head `4e34f3c4a0190c7085a7fbae4094dcadad645b42`. Resumed source validation supersedes the historical retirement stop; the original frozen statement base remains `c6f550e281a7e5affa9a99bc2cdaed556dec00e4`. The old evidence, retirement exports and original prompt/scope files are preserved. All four full-assignment checkpoints remain partial, and historical statement obligations remain binding.
 
-All four full-assignment checkpoints remain partial. Original frozen base remains `c6f550e281a7e5affa9a99bc2cdaed556dec00e4`; historical statement obligations remain binding while current source validation uses the new baseline. The old evidence, retirement exports and original prompt/scope files remain preserved.
-
-## Completed resume milestone
+## Resumed validation and witnesses
 
 1. [resume_inventory.py](../../scripts/h62/item2/audit-yul/resume_inventory.py) authenticates the exact original census and frozen blobs, checks current selected files against the new commit, holds the writer lock, and retains all 21,385 original declaration records unchanged. Current selection is 1,995 files: 1,898 same blobs, 62 changed and 35 additions. It lists 21,948 lexical candidates (19,757 named theorems, 1,921 examples, 270 structures). Original obligations cannot disappear when scope changes; ambiguous navigation is explicitly unaccepted. Lexical/file matches confer no new proof credit. Determinism and corruption/wrong-baseline/held-lock controls pass.
 2. [AllocationWitnesses.lean](../../tests/h62/item2/audit-yul/AllocationWitnesses.lean) covers every one of Allocation's twelve original theorem declarations exactly once: nine ordinary simultaneous witnesses, including all implicit arities, inhabited Fin 1 indices, injectivity equalities and the caller-ordering premise; three H69 interval-separation certificates. The independent reducing existential target and literal refutation-type/universe checks pass. This is allocation arithmetic, not runtime storage/memory preservation.
@@ -23,35 +21,17 @@ Still open: remaining simultaneous witnesses; 46 negative intentionality/certifi
 
 Static registration, fragments, doc paths and diff checks pass. `node scripts/check-layers.mjs` exits 1: 901 core modules, zero elaborator/parser reachability, but twelve new core-to-non-core edges against 95 pinned allowances. All graph/checker/allowlist inputs are identical to the fetched baseline. This is a failing gate, not waived or counted as a pass; exact paths and a coordinator ticket are preserved in the off-git evidence and [resume-owner-ticket.md](../../tests/h62/item2/audit-yul/resume-owner-ticket.md). No allowlist/exclusion was changed.
 
-Finder and skeptic reviewed inventory, joint telescopes, separation intentionality and registry read-only without Lean or edits. Findings about locking and ambiguous joins were fixed; final review/evidence details are in the off-git resume handoff. Four bounded work items have now been completed; hand off this same VM/branch/unfinished original goal to the coordinator for a fresh thread, without creating a replacement goal. Final head and authenticated exports are recorded off git.
+Read-only inventory, telescope, separation and registry reviews identified locking and ambiguous-join defects that were fixed. Final review details and authenticated exports are in the off-git resume handoff.
 
----
+## Original audit scope and preserved handoff
 
-# H82 retirement — stopped, assignment incomplete
+The retirement handoff identifies successor `solidity-inline-assembly5-20261031/vy2-physical`. It records an incomplete assignment, not acceptance. [Original assignment](../../tests/h62/item2/audit-yul/handoff/original-assignment.txt), [original queue](../../tests/h62/item2/audit-yul/handoff/original-work-backfill-queue.md), [scope descriptor](../../tests/h62/item2/audit-yul/handoff/scope-manifest.json), [capture provenance](../../tests/h62/item2/audit-yul/handoff/provenance.json) and [all remaining obligations](../../tests/h62/item2/audit-yul/handoff/remaining-queue.md) preserve the complete enumerated scope. The cumulative patch/bundle, portable evidence and checksums are recorded at `/workspace/h62-audit-yul-artifacts/retirement/` and its authenticated archive; bulk evidence remains off git. These historical artifact paths do not establish present availability.
 
-This worker has stopped implementation under the explicit human retirement instruction. Handoff to `solidity-inline-assembly5-20261031/vy2-physical`; successor integrates the final isolated branch head. No push is authorized by available H71 evidence. No original statement changed and no new Lean work was performed for retirement.
+Status: **partial; original goal remains unfinished**. All four frozen checkpoints, proof/resource budgets and final gates remain binding. No original interface, premise, exclusion, observation, root or axiom pin changed.
 
-[Original assignment](../../tests/h62/item2/audit-yul/handoff/original-assignment.txt), [original queue](../../tests/h62/item2/audit-yul/handoff/original-work-backfill-queue.md), [scope descriptor](../../tests/h62/item2/audit-yul/handoff/scope-manifest.json), [capture provenance](../../tests/h62/item2/audit-yul/handoff/provenance.json) and [all remaining obligations](../../tests/h62/item2/audit-yul/handoff/remaining-queue.md) are committed. The complete enumerated scope, cumulative patch/bundle, portable evidence and checksums are in `/workspace/h62-audit-yul-artifacts/retirement/` and its authenticated archive. Bulk evidence remains off git.
+The original repository is `/workspace/solidity-lean`, branch `codex/solidity-h62-2-20261106/audit-yul`, frozen base `c6f550e281a7e5affa9a99bc2cdaed556dec00e4`. Final original committed head and exported artifact hashes are in the off-Git handoff.
 
-The human requested the existing goal PAUSED. The exposed goal API supports only complete/blocked, so no PAUSED transition can be issued; neither substitute was called. No automatic implementation continuation is authorized. All four checkpoints remain partial; Source/Horizon gate-VM timing validation remains a wait. Final head, clean status, artifact hashes and read-only retirement reviews are recorded in the off-git retirement handoff. Earlier continuation language below is superseded by this stopped retirement notice.
-
----
-
-# H62 item 2 — audit-yul
-
-Status: **partial; original goal remains unfinished**. H69 resolves the former
-Q-REFUTATION-01 scope blocker. All four frozen checkpoints, ownership rules,
-proof/resource budgets and final gates remain binding. No original interface,
-premise, exclusion, observation, root or axiom pin changed. No push, merge, PR,
-deployment, pre-gate or H55 work occurred.
-
-Repository: `/workspace/solidity-lean`; branch
-`codex/solidity-h62-2-20261106/audit-yul`; frozen base
-`c6f550e281a7e5affa9a99bc2cdaed556dec00e4`. The prior clean `work` branch remains
-preserved. Base ancestry was verified before branch creation and again on resume.
-Final full committed head and exported artifact hashes are in the off-Git handoff.
-
-## H69/H70
+## Intentional refutations and ordinary witnesses
 
 [H69.md](../../tests/h62/item2/audit-yul/H69.md) records the human decision
 verbatim. Checked impossibility is an audit result only for explicitly classified
@@ -63,9 +43,7 @@ name, intentional reason and proof in
 [witnesses.json](../../tests/h62/item2/audit-yul/witnesses.json). Their historical
 escalation lines remain once each in
 [owner-tickets.md](../../tests/h62/item2/audit-yul/owner-tickets.md), marked resolved.
-H70 relays reached VY1/VY2/VY3; VY5/V07 went to the current Claude coordinator.
-The receipt path is host-only, not a VM file. No relay installation or further
-human question is pending for these historical tickets.
+The historical relay receipt is host-only, not a VM file.
 
 ## Four-checkpoint accounting
 
@@ -189,7 +167,7 @@ completion is claimed.
 
 Canonical current census: `/workspace/h62-audit-yul-evidence/h69-census/census.json`.
 Kernel data: `/workspace/h62-audit-yul-evidence/h69-kernel/types-v2.jsonl`.
-The old first-checkpoint outputs remain historical. Bulk data stays off Git (H44);
+The old first-checkpoint outputs remain historical. Bulk data stays off Git;
 only deterministic tools, small registries and additive audit modules are committed.
 
 ```
@@ -213,21 +191,9 @@ correct disjoint accounting and absence of synthetic coverage. Their findings
 about hidden hypotheses, false decision hints, source/tool provenance and sampled
 resource claims were fixed and tested. Final reports are saved off Git.
 
-This checkpoint completes four bounded work items: H69 refutation certification,
-typed census/field extraction, ordinary joint-construction controls and two real
-witnesses, and original SourceRealization import recovery. Hand off to the
-coordinator at the requested 3–5-item fresh-thread boundary, preserving this exact
-VM/branch and original existing goal; do not create/reset a goal or self-launch a
-replacement. All four original checkpoints remain partial.
+The checked scope comprises intentional-refutation certification, typed census/field extraction, ordinary joint-construction controls and two real witnesses, and original SourceRealization import recovery. All four original checkpoints remain partial.
 
-Next work: expand source-checked kernel coverage beyond the 268 queried modules;
-review the fifty additional negative conclusions individually; apply the checked
-joint constructor in bounded batches to ordinary statements; add missing concrete
-per-input fixtures; finish supported-program/native failure/gas/fork results and
-all final gates. The current isolated resolver supports core and quoted audit
-module paths; Bridge package-root/dependency handling still requires a scoped
-tooling extension before Bridge can be claimed covered. Keep all producer files
-read-only and coordinate any exact-file change through the current coordinator.
+Unresolved acceptance requirements include source-checked kernel coverage beyond the 268 queried modules; individual review of the fifty additional negative conclusions; simultaneous witnesses for ordinary statements; concrete per-input fixtures; supported-program/native failure/gas/fork results; and all final gates. The isolated resolver supports core and quoted audit module paths. Bridge package-root/dependency handling requires a scoped tooling extension before Bridge can be claimed covered. Producer files remain read-only outside an explicit exact-file authorization.
 
 ### Y04 Source-to-graph path identity audit
 
@@ -241,7 +207,7 @@ The current NestedMappingControls execution fixture fails against the available 
 
 The VY1 handoff at 45773c1cb85088579dbf48ddfe91ae34d1ad6c40 was fetched read-only and authenticated: packet SHA256, all three Git blobs at producer source 239f71cd3d547c01c0d751f9053c6442c918d0fc and all twenty exact signature hashes match. Sixteen signatures match the live checkout text. RawTypedScope lacks project_close, drop_clean, drop_world and close_captured; that producer branch was not merged. This authentication is not an integration or physical-adapter gate.
 
-`tests/h62/item2/audit-yul/RawContractIntake.lean` consumes already-live RawFrame laws to prove arbitrary world-observer preservation after an actual completed Tier-A run, the completed materialized snapshot identity and skip completion for every supplied raw frame. It does not infer coherence of arbitrary dirty frames, Source/world-changing execution, physical layout or compiler adequacy. RawFrame and RawCoherent checked after refreshing stale objects; their live source bytes match the packet. The current RawTypedScope dependency build stops at LocalU8Statement because the cached Source.evalE lacks its current plan parameter. Raw failure retained; no H16 edit or unchanged Source/Horizon rerun.
+`tests/h62/item2/audit-yul/RawContractIntake.lean` consumes already-live RawFrame laws to prove arbitrary world-observer preservation after an actual completed Tier-A run, the completed materialized snapshot identity and skip completion for every supplied raw frame. It does not infer coherence of arbitrary dirty frames, Source/world-changing execution, physical layout or compiler adequacy. RawFrame and RawCoherent checked after refreshing stale objects; their live source bytes match the packet. The current RawTypedScope dependency build stops at LocalU8Statement because the cached Source.evalE lacks its current plan parameter. Raw failure retained; no producer-source edit or unchanged Source/Horizon rerun.
 
 The exact V17 synthetic-reference repair a2b8558db548751e414f71d1d3c7889f64cc0ee8 was reused, preserving owner file bytes and all six passing fixture controls. Independent read-only finder/skeptic found no defects in the Raw consumer. Evidence is at `/workspace/vy2-evidence/raw-contract-intake/`; all previous physical/reached-state, production promotion, timing and final-validation limitations remain open. No shared interface is frozen or changed here.
 
@@ -278,11 +244,11 @@ Three closed witnesses in the existing general audit-controls module cover all f
 Serial Lean4.24 checks pass for Inputs, the audit controls, ByteObjects, GenericByteObjects, Fixtures and the existing MemoryControls. Matched medians are Inputs0.42→0.39 seconds (−7.1%) and audit controls2.16→2.00 seconds (−7.4%), below the stop. Exact original code outside the additive blocks and one audit import is unchanged. Evidence is at /workspace/vy2-evidence/views-input-boundaries/. These local laws and premise witnesses do not promote global corpus totals or establish physical adequacy, a reached state or actual Source/compiler admission. All original final gates, producer dependencies and prior STOPs remain open.
 
 
-### Authenticate the P20 documentation owner answer
+### P20 documentation source authentication
 
-The exact VY3 owner head c9cf710a8459581006150a462b69ae8c4f0d13e0 and review snapshot e36cd2491ea6deced730ee103f999847574c2124 were fetched through the existing Git remote. The snapshot control file matches SHA25624566bc7ba6855181af2c933f72dc5ee9034fd847ef3a7ad507a2ec768358917, and its bytes also match the file on the owner head. The compatibility-module correction changes comments only and accurately distinguishes review-snapshot availability from master integration. No owner-lane source or control code was integrated.
+The exact producer head c9cf710a8459581006150a462b69ae8c4f0d13e0 and review snapshot e36cd2491ea6deced730ee103f999847574c2124 were fetched through the existing Git remote. The snapshot control file matches SHA25624566bc7ba6855181af2c933f72dc5ee9034fd847ef3a7ad507a2ec768358917, and its bytes also match the file on the producer head. The compatibility-module correction changes comments only and accurately distinguishes review-snapshot availability from master integration. No producer source or control code was integrated by that authentication.
 
-One integration detail remains: the corrected comment still includes a backticked local reference to the suite absent on master. An isolated fixture using the unchanged current checker and exact owner comment rejects comment-only integration with exit1. This is not an owner-lane gate failure: the owner lane contains the real suite. Feedback requests an immutable-link-only citation for comment-only publication, or validated publication of the actual suite; no checker waiver or repeat control-byte request is made. Exact objects, isolated reproduction and feedback are retained at /workspace/vy2-evidence/p20-owner-intake/. The supplied HANDOFF report hash is recorded as transport metadata; its original file bytes were not locally available for separate hash verification. Target integration and its actual documentation gate remain open.
+At initial authentication, the corrected comment included a backticked local reference to the suite then absent on master. An isolated fixture using the unchanged current checker and exact owner comment rejects comment-only integration with exit1. This is not an owner-lane gate failure: the owner lane contains the real suite. Feedback requests an immutable-link-only citation for comment-only publication, or validated publication of the actual suite; no checker waiver or repeat control-byte request is made. Exact objects, isolated reproduction and feedback are retained at /workspace/vy2-evidence/p20-owner-intake/. The supplied HANDOFF report hash is recorded as transport metadata; its original file bytes were not locally available for separate hash verification. That authentication did not establish target integration or its documentation gate; the later publication is recorded in the transaction-binding section below.
 
 
 ### Transport blockhash boundaries through actual transaction binding
@@ -303,7 +269,7 @@ The existing nonzero blob/environment and emTx fixtures are reused to check the 
 These are supplied-input/data-binding laws, not Source program admission, native/emission behavior, compiler dispatch, physical adequacy or a reached-state bridge. Global census/pin acceptance, the separate documentation-reference wait, original producer dependencies and all prior STOPs remain open.
 
 
-### H151: historical census gap and fresh lexical inventory
+### Historical census gap and fresh lexical inventory
 
 The historical h69 census with SHA256
 1a6f4f9352a0004aa3cfcc67e8e3abd313e5c83864dfe436880aeeb0cb2adcde is
@@ -333,7 +299,7 @@ no census payload or receipt is committed here. Original measured timing/import
 STOPs, budgets, physical producer obligations and final gates remain unchanged.
 
 
-### H151: reconstruct frozen source scope without historical proof credit
+### Frozen source reconstruction without historical proof credit
 
 A separate fresh reconstruction reads the actual Git source tree at frozen base
 c6f550e281a7e5affa9a99bc2cdaed556dec00e4. The existing collector's lexical APIs
@@ -366,7 +332,7 @@ source identities and reproduction checks are private H145 evidence, not code
 branch data. Original proof/resource limits and timing/import STOPs remain.
 
 
-### H151: investigate the 34 unmatched lexical records
+### Investigation of the 34 unmatched lexical records
 
 All 34 unmatched reconstructed records now have explicit investigation
 annotations. Eleven are unnamed examples in LocalBlock: ignoring only their

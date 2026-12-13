@@ -1,22 +1,19 @@
 import Solidity.Tools.Goal
 
-/-! The plan goal `agentServerAgrees` (`ag6-agent-server`), one module per goal.
+/-! `agentServerAgrees` (`ag6-agent-server`) checks a committed transcript.
 
-The rows are a committed transcript: `scripts/verify-server/record.mjs` drives
-`scripts/verify-server.mjs` through the calls of
-`scripts/verify-server/fixtures/session.json` and runs one-shot
-`verify --mode certified --json` on every input the server saw, then writes
-`scripts/verify-server/fixtures/transcript.json` and the table below.
-`scripts/verify-server.test.mjs` fails when the two differ. The fact is about
-the committed transcript; it holds of the server only as far as the recorder is
-rerun. -/
+`scripts/verify-server/record.mjs` drives `scripts/verify-server.mjs` through
+`scripts/verify-server/fixtures/session.json`, runs one-shot
+`verify --mode certified --json` on every server input, and writes
+`scripts/verify-server/fixtures/transcript.json` and this table.
+`scripts/verify-server.test.mjs` fails if they differ; the transcript claim
+applies to the server only as far as the recorder is rerun. -/
 
 namespace Solidity.Goals.AgentServer
 
-/-- One verify row of the transcript: the server call it came from, the
-candidate (spec variant) label, the function signature, the server's status,
-the one-shot status on the same input (`"missing"` when that side has no row
-for the function, `"ambiguous"` when it has several), and whether the server answered from its cache. -/
+/-- A transcript verify row: server call, candidate (spec variant), function
+signature, server status, one-shot status on the same input (`"missing"` for
+no function row, `"ambiguous"` for several) and whether the cache answered. -/
 structure Row where
   call : Nat
   candidate : String
@@ -95,10 +92,9 @@ namespace Solidity.Goals
 
 open Solidity.Goal
 
-/-- On the committed fixture transcript, every status the warm verify server
-returned equals the status one-shot `verify --mode certified --json` gives on
-the same input: the server is a cache, never a second verifier. A finite check
-over the committed rows; it does not run either tool. -/
+/-- On the committed transcript, every warm verify server status equals one-shot
+`verify --mode certified --json` on the same input: a cache, never a second
+verifier. This finite table check neither runs nor certifies either tool. -/
 @[goal Solidity.Goals.AgentServer.transcript_agrees "ag6-agent-server"]
 def agentServerAgrees : Prop :=
   AgentServer.agrees AgentServer.transcript = true
