@@ -16,8 +16,8 @@ totality proposition is not thereby false. External conformance of the complete
 compiler remains **UNVERIFIABLE**. Internal compiler/interpreter agreement is
 never the authority for Solidity meaning.
 
-`Solidity.Goals.soundnessRedTeam` remains Unstated; this audit does not state it. No Lean, statement, premise,
-plan or registration was edited. Proposed steps below are recommendations,
+`Solidity.Goals.soundnessRedTeam` remains Unstated; this audit does not state it.
+No Lean, statement, premise, plan or registration was edited. Proposed steps below are recommendations,
 not created plan entries or authorized domain exclusions.
 
 ## External sources and independent recheck
