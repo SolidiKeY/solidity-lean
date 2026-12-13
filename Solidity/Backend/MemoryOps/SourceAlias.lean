@@ -14,8 +14,6 @@ theorem source_locals_get_set {D : Source.Layout} : {Γ : Source.RCtx} → {τ :
   | _, _, .cons _ _, .here, _ => rfl
   | _, _, .cons _ l, .there i, v => source_locals_get_set l i v
 
-/-- Writing one local leaves every other local unchanged; positions alone frame it,
-no address injectivity is involved. -/
 theorem source_locals_get_set_other {D : Source.Layout} {Γ : Source.RCtx} {τ υ : Source.STy}
     (l : Source.Locals D Γ) (dst : Source.Idx Γ τ) (other : Source.Idx Γ υ)
     (v : Source.Val D τ) (ne : dst.toNat≠other.toNat) : (l.set dst v).get other=l.get other := by
@@ -49,15 +47,9 @@ theorem source_local_alias_memOK {E : Source.Env} {Γ : Source.RCtx} {τ : Sourc
     (SH : Source.HeapTy) (hm : Source.MemOK E SH y) :
     Source.MemOK E SH (y.1.set dst (y.1.get src),y.2) := by
   have hv := Source.LocalsOK.get y.1 src hm.1.2
-  have hpres := Source.writeLoc_memOK (E := E) (Γ := Γ) (H := SH) F horizon (.local dst) (y.1.get src) y ⟨hm,hv⟩
-  have hw : (Source.writeLoc (E := E) (Γ := Γ) F horizon (.local dst) (y.1.get src)).run y=
-      (.ok (),(y.1.set dst (y.1.get src),y.2)) := rfl
-  rw [hw] at hpres
-  exact hpres
+  exact Source.writeLoc_local_mem (E := E) (Γ := Γ) (H := SH)
+    F horizon dst (y.1.get src) y ⟨hm,hv⟩
 
-/-- Generic typed reference identity transport, including reference-containing
-arrays. Source and target copy their actual INITIAL pointer, leaving both heaps
-unchanged. This is not a source type-graph or deep-content representation theorem. -/
 theorem source_alias_word {E : Source.Env} {Γ : Source.RCtx} {C : Contract} {Δ : Ctx}
     {τ : Source.STy} (G : Source.Glob E) (Fsrc : Source.Fr) (horizon : Nat)
     (y : Source.EMState E Γ) (sdst ssrc : Source.Idx Γ τ)
