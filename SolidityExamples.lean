@@ -87,6 +87,9 @@ import Solidity.Examples.Benchmark.Inheritance.ModifierOverride
 import Solidity.Examples.Benchmark.Inheritance.ModifierStacking
 import Solidity.Examples.Benchmark.Inheritance.SuperInConstructor
 import Solidity.Examples.Benchmark.Inheritance.UsingFor
+import Solidity.Examples.Benchmark.LeafExport.AccessRestriction
+import Solidity.Examples.Benchmark.LeafExport.ERC20
+import Solidity.Examples.Benchmark.LeafExport.RoleMint
 import Solidity.Examples.Benchmark.LeafExport.WalletOk
 import Solidity.Examples.Benchmark.LeafExport.WalletRefundNoSub
 import Solidity.Examples.Benchmark.Mapping
@@ -472,6 +475,7 @@ import Solidity.Examples.Goals.LoweringSim
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OpcodeEval
 import Solidity.Examples.Goals.Optimized
+import Solidity.Examples.Goals.OracleRatchetGated
 import Solidity.Examples.Goals.Panic
 import Solidity.Examples.Goals.PanicProvenance
 import Solidity.Examples.Goals.PanicRun
@@ -491,6 +495,7 @@ import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalWide
 import Solidity.Examples.Goals.TrustedSurfaceClosed
 import Solidity.Examples.Goals.Verifier
+import Solidity.Examples.Goals.VerifierPackageIndependent
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission

@@ -5,12 +5,11 @@ import Solidity.Storage.HashedLayoutEvm
 import Solidity.Storage.HashedKeccak
 
 /-!
-E4A: specification of a word-addressed refinement of the FULL checked
-instruction compiler. Ideal-keccak remains the existing symbolic `Evm.run`.
-E4B must construct the prefix producers and prove their operational laws,
-compiler correspondence and adaptive corollary. None is a caller-supplied
-`PublicCorrectness` or Guard-to-P premise. This is not assembled bytes or an
-external EVM claim. No accepted compiler branch or existing Input/Rep is changed.
+E4A specifies word-addressed refinement of the full checked instruction compiler.
+Ideal-keccak stays symbolic `Evm.run`. E4B must construct prefix producers and prove
+operational laws, compiler correspondence and adaptive corollary, without
+caller-supplied `PublicCorrectness` or Guard-to-P premises. No assembled bytes or
+external EVM claim; accepted compiler branches and existing Input/Rep stay unchanged.
 -/
 namespace Solidity.Goals.HashContract
 
@@ -318,15 +317,14 @@ end Solidity.Goals.HashContract
 namespace Solidity.Goals
 open Solidity.Goal
 
-/-- H811 authorizes this specification, not an implementation or proof.
-E4B dependencies: the exact producer equations and IdealAdequacy above;
-Storage.ofSlot/Loc.pres and HashedKeccak.encode_inj plus bounded natural-byte
-to UInt8 conversion for byte coverage; compiler operand-shape preservation;
-Storage.Representation.Transport for finite store steps; CompilerEndpoint and
-Compilation.Input/Rep/AgreesExact for every branch; CollisionBridge.run_premise_le
-for the sampled bound. IS0C's typed storage/frame observer may help establish
-source coverage, but whole IS0 session semantics is not a theorem dependency.
-The ideal mode remains true independently of the concrete per-run premise. -/
+/-- H811 approves this spec, not implementation or proof. E4B needs exact producer
+equations and IdealAdequacy; Storage.ofSlot/Loc.pres, HashedKeccak.encode_inj and
+bounded natural-byte to UInt8 conversion for byte coverage; compiler operand-shape
+preservation; Storage.Representation.Transport for finite store steps;
+CompilerEndpoint and Compilation.Input/Rep/AgreesExact for every branch;
+CollisionBridge.run_premise_le for the sampled bound. IS0C's typed storage/frame
+observer may aid source coverage; whole IS0 session semantics is no theorem
+dependency. Ideal mode holds independently of the concrete per-run premise. -/
 @[goal Solidity.Hash.compiler_correct_collisionFree "e4-hash-bridge"]
 def compilerCorrectCollisionFree : Prop :=
   Backend.CompilerEndpoint ∧ ∃ E : HashContract.Producer,

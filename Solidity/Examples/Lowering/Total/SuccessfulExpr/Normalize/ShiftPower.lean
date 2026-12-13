@@ -1257,7 +1257,8 @@ example : Typed.inferN 1 Γ (selectedArray 3) = none := rfl
 example : (Typed.inferN 2 Γ (selectedArray 18446744073709551616)).isSome = true := rfl
 
 -- Decode's second syntax argument denotes types and is not a runtime value.
-private def selectedDecodeTypes : Syn .expr := .elemType .bool (by decide)
+-- solc 0.8.38 requires a tuple of types (error 6444), so `(bool)` is a one-element tuple.
+private def selectedDecodeTypes : Syn .expr := .tuple (.some (.elemType .bool (by decide))) .nil
 private def selectedDecodeData (bs : List UInt8) : Syn .expr := .lit (.hexStr bs)
 private def selectedDecode (bs : List UInt8) : Syn .expr :=
   .call (.member (.ident "abi") "decode") (.positional (.cons (selectedDecodeData bs) (.cons selectedDecodeTypes .nil)))

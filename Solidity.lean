@@ -2244,6 +2244,7 @@ import Solidity.Controls.ImportClosure
 import Solidity.Controls.ImportFingerprint
 import Solidity.Controls.ImportMetadata
 import Solidity.Controls.OffPath
+import Solidity.Controls.VerifierPackageImports
 import Solidity.Correctness.Elab.AbiDecodeCongruence
 import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.CallDispatchCaptures
@@ -3626,6 +3627,7 @@ import Solidity.Goals.LoweringUncheckedEntryV2
 import Solidity.Goals.OffCriticalPath
 import Solidity.Goals.OpcodeEvalUniversal
 import Solidity.Goals.Optimized
+import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.Panic
 import Solidity.Goals.PanicProvenance
 import Solidity.Goals.PanicRun
@@ -3646,6 +3648,7 @@ import Solidity.Goals.Total
 import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.Verifier
+import Solidity.Goals.VerifierPackageIndependent
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Hash.Adaptive
 import Solidity.Hash.Bridge

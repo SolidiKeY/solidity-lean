@@ -40,6 +40,7 @@ import Solidity.Goals.LoweringUncheckedEntryV2
 import Solidity.Goals.OffCriticalPath
 import Solidity.Goals.OpcodeEvalUniversal
 import Solidity.Goals.Optimized
+import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.Panic
 import Solidity.Goals.PanicProvenance
 import Solidity.Goals.PanicRun
@@ -60,4 +61,5 @@ import Solidity.Goals.Total
 import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.Verifier
+import Solidity.Goals.VerifierPackageIndependent
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
