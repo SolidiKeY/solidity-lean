@@ -874,7 +874,7 @@ and final lane gates remain open.
 Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
-### Omitted guards and H22/H21 integration
+### Omitted guards
 
 LocalDefaultNoGuard reuses the committed universal Source omitted-guard equality
 and the actual default-scoped literal-true runners, with present-post and no-post
@@ -1422,7 +1422,7 @@ and layer checks pass. Twelve scoped axiom reports use only Lean standard
 axioms. Failed standard automation attempts remain raw evidence, distinct from
 passing gates; no checking/proof limits were increased.
 
-### Published P16 dependency adoption
+### P16 dependency boundary
 
 The published P16 dependency is adopted with later local proofs preserved.
 The P16 import boundary is byte-identical across its published and local
@@ -1499,7 +1499,8 @@ Use `Backend/Selection/P20ConsumerInterface.lean`'s
 `P20RepresentedConsumerV2` and `Backend/Selection/P20Consumer.lean`'s
 `p20RepresentedConsumerV2` when an actual V2 `PendingG24` link is supplied.
 `p20_joint_success_v2` retains its joint domain/Input witness, payment freedom,
-source/Yul success, target execution, unchanged caller stack and full G24 `Rep`.
+source/Yul success, target execution, unchanged caller stack and the full
+compilation `Rep` (`result.Rep`).
 The memory-store control reuses the producer in
 `tests/h62/item2/audit-v09-passes/P20InterfaceV2Controls.lean`.
 
