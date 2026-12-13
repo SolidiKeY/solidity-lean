@@ -23,10 +23,10 @@ assumption is introduced by scheduling a group.
 
 ## Full-scope decision (2026-11-04)
 
-The user asked to remove the limitations and cover everything, with an
-optimizer, and with proofs that solc's EVM output behaves like this
-semantics. This **withdraws all 30 exclusions** confirmed by G00 Q1 and the
-refusals of YQ2 and YQ7 below. The work, the proposed decisions D1–D6
+The user-requested target scope is everything, with an optimizer and with
+proofs that solc's EVM output behaves like this semantics. This **withdraws all 30 exclusions**
+confirmed by G00 Q1 and the refusals of YQ2 and YQ7 below. The implementation
+scope and proposed decisions D1–D6
 (compiler-dependent values read the compiled artifact, exact gas, solc's
 physical layout, non-memory-safe assembly, the premises that stay, the
 optimizer's correctness relation) and the parallel lanes are in
@@ -76,13 +76,12 @@ it is not a mechanical renaming of legacy importer statuses.
 
 ## User decisions (2026-10-29)
 
-**User decision (2026-10-29):** the user answered the open scope questions of
+**User decision (2026-10-29):** the user's scope decisions for
 roadmap groups G00, G01 and G04 ([G00](feature-work/roadmap-g00-scope.md#open-scope-questions),
 [G01](feature-work/roadmap-g01-interfaces.md#open-scope-questions),
 [G04](feature-work/roadmap-g04-restrictions.md#6-open-scope-questions)).
-These answers settle the questions; they close no proof obligation. The
-follow-up list below records what they still require of the pins, the
-manifest and the G01 statements.
+These decisions close no proof obligation. The requirements below apply to
+the pins, the manifest and the G01 statements.
 
 | Question | Decision |
 |---|---|
@@ -107,7 +106,7 @@ manifest and the G01 statements.
 | Follow-up — sender funds | `msg.value` is bounded by the sender's ledger balance; a transaction the sender cannot afford is invalid and never executes. |
 | Follow-up — precompile addresses | Calls to the Osaka precompiles behave as their EVM definitions (the crypto ones through the approved fixed functions), never as environment code. |
 
-Follow-up the decisions require:
+Requirements of these decisions:
 
 - **Contracts (G01).** Revise `Solidity/Roadmap/Contracts.lean` before G01
   counts as frozen: a per-run hash premise and the `decode` export in
@@ -137,10 +136,10 @@ Follow-up the decisions require:
 
 ### Second round (2026-10-29)
 
-**User decision (2026-10-29):** the user answered the questions raised by
-the roadmap-w1 cloud batch (G03, G05, G06, the hash bound and the fixed-point
-design), and revised G00 Q4. Their question texts are in those groups'
-documents as each is integrated.
+**User decision (2026-10-29):** the user's decisions on the roadmap-w1
+batch questions (G03, G05, G06, the hash bound and the fixed-point design),
+including the revision to G00 Q4. The question texts are in those groups'
+documents.
 
 | Question | Decision |
 |---|---|
@@ -162,7 +161,7 @@ documents as each is integrated.
 | Fixed point — fractional constant on the left (`0.5 * x`) | Refused, as solc's type checker does (lane decision, 2026-10-29). |
 | Fixed point — standalone fractional constants | Take solc's mobile type with truncation, also as ABI arguments (where solc refuses `abi.encode(0.1)`) (lane decision, 2026-10-29). |
 
-Follow-up the second round requires:
+Requirements of the second round:
 
 - **Contracts (G01).** Settings over the two pipelines only; the gas-cap
   idealization; environment credits in the ledger; the stipend rule; the
@@ -367,9 +366,9 @@ upstream sources.
 
 ## Inline assembly decisions (2026-10-31)
 
-The human answered “Approve these choices for all five lanes” to the
-coordinator's YQ1–YQ7 question. These decisions authorize implementation;
-they do not establish admission or discharge dependency gates.
+The human approval “Approve these choices for all five lanes” covers YQ1–YQ7.
+These decisions authorize implementation; they do not establish admission
+or discharge dependency gates.
 
 - YQ1: tiers A–C through lanes VY1–VY5 are authorized.
 - YQ2: refuse gas/msize/pc and own-code codesize/codecopy at admission.
@@ -388,12 +387,12 @@ reviewed implementation and evidence; compiler-dependent observations and
 fork exclusions remain in force.
 ## Inline assembly decisions (2026-10-31)
 
-The human requested one CloudVM per lane VY1–VY5 to solve the inline assembly
-extension, reopening assembly through tiers A–C. The coordinator asked:
+The human's launch request reopens assembly through tiers A–C for lanes
+VY1–VY5. The human approval covers this question:
 
 > For all five assembly lanes, approve these proposed semantics: refuse gas/msize/pc and own-code inspection; allow nondeterministic valid allocation addresses with a refinement theorem; preserve dirty high bits as solc does in each pipeline; mark Yul calculus rules as Lean-only; expose both Yul logs and Solidity emit as observations; and refuse non-memory-safe assembly blocks? Your request covers reopening assembly through tiers A–C.
 
-The human answered exactly:
+Exact human approval:
 
 > Approve these choices for all five lanes
 
@@ -413,13 +412,12 @@ YQ2 and YQ7 are superseded by the
 D4). These are implementation directions, not evidence of implemented support. The
 current manifest continues to report actual admission; affected exclusion rows
 are reopened only by reviewed implementation with its evidence and decision
-reference. Dependency gates,
-existing worker ownership and validation still apply. The original launch
-request did not authorize merging or pushing this new batch. On 2026-10-31,
-the human subsequently requested inspection and integration of completed work
-from Codex Cloud VMs, worktrees and branches, with delivery to `origin/master`.
-That authorizes serial integration after the existing reviews and validation;
-it does not establish that any assembly implementation is complete.
+reference. Dependency gates, ownership and validation still apply. The human's 2026-10-31
+authorization permits inspection and serial integration of completed Codex
+Cloud VM, worktree and branch work into `origin/master` after the existing
+reviews and validation; the original launch request alone authorized neither
+merging nor pushing this batch. Integration authorization establishes no assembly implementation
+as complete.
 
 VY5's [composition backfill](feature-work/inline-assembly-vy5.md)
 changes no admission, observations, feature status, proof budget or prerequisite.
@@ -442,20 +440,20 @@ VY5-DISK1 is resolved by H1; no filesystem growth/migration requested.
 
 ### H3 continuation: LIB1 and unchecked-add (2026-11-02)
 
-The coordinator relayed that human H3 **“Per-pipeline”** also answers
+Human decision H3 **“Per-pipeline”**, as relayed, also answers
 LIB1/library-viaIR-error-1834 and unchecked-add. Approved unchecked-add
 expectations are legacy512 and viaIR0; LIB1 requires a reviewed per-pipeline
 library-codegen contract and fresh validation. VY1 owns both implementations.
-VY5 will consume their exact committed results; it does not duplicate the owner,
-re-ask the decisions, assume package availability or mark these gates passed.
-Their status is pending committed producer evidence, not pending human choice.
-Earlier unanswered wording remains historical. Other original decisions/gates
-remain unchanged.
+VY5 depends on their exact committed results, without duplicate ownership,
+re-asked decisions, assumed package availability or a claim that these gates
+passed. Committed producer evidence is required; the human choice is settled.
+Earlier unanswered wording is superseded. Other original
+decisions/gates remain unchanged.
 
 ## Automation lane decisions (2026-10-31)
 
-The human approved the after-roadmap automation lanes in the originating chat
-on 2026-10-31. This isolated VA2 checkout records the exact decision receipt:
+The 2026-10-31 approval of the after-roadmap automation lanes has these exact
+answers:
 
 | ID | Exact human answer |
 |---|---|
@@ -470,8 +468,7 @@ classes remain unknown; exact validity and hash premises remain unchanged.
 
 ## Automation lane approvals (2026-10-31)
 
-For batch `solidity-automation-20261031`, VA1 records the exact human
-answers supplied in the originating chat and repeated in the worker launch:
+The exact human approvals for batch `solidity-automation-20261031` are:
 
 - AQ1 (start M7-next and the M8 leftovers): "Yes, start both lanes".
 - AQ2 (keep literal-loop unrolling and warn): "Yes, keep unrolling and warn".
@@ -490,7 +487,8 @@ Original AU02 requirement, retained for provenance: unconditional
 `Fml.Covered ⊆ Fml.inTarget` on program-free leaves. The retained kernel
 counterexample is committed at `8bbd5606e55f6ceadcbe611c2475370466d88ae9`.
 
-Exact question asked in coordinator `01a19286`:
+The approved boundary revision answers this question, asked in coordinator
+session `01a19286`:
 
 > VA1 kernel-checked a counterexample to the requested unconditional Covered implies inTarget inclusion. May it replace that false requirement with a precise certified boundary and retained counterexample, leaving both predicates unchanged? Independent work is already progressing.
 
@@ -502,8 +500,8 @@ QuestionItemId:
 `["request_user_input_async","call_4a12e56cd98f422e8a2aec9a4282ef73",0]`.
 Durable original-batch receipt on the coordinator host:
 `decisions/20261101-approved-va1-decision/human-decision.json`.
-This worker records the direct human receipt supplied in the original thread;
-it does not claim that coordinator-host path is a local VM artifact.
+The record rests on the direct human receipt; the coordinator-host path is
+not claimed to be a local VM artifact.
 
 This supersedes only the false unconditional inclusion obligation. The revised
 obligation is a precisely stated, kernel-proved supported boundary, with explicit
@@ -519,8 +517,7 @@ checkpoints, failures and seals are preserved; publication is not authorized.
 
 ### VA1-Q2 / H6 performance-only authorization
 
-Coordinator message received on 2026-11-02 reports the human decision verbatim:
-H6 (VA1-Q2): "VA1 splits it".
+H6 (VA1-Q2), the human decision relayed verbatim on 2026-11-02: "VA1 splits it".
 
 This resolves only VA1-Q2's ownership hold for a narrow performance-only split
 of TypeExamples and necessary registrations. Statements, observations and all
@@ -528,14 +525,13 @@ proof/resource/test budgets must be preserved. It does not authorize a semantic
 repair, changed expectations, new premise/exclusion, compiler-lane expansion,
 push/merge/publication, or changes to the original full-goal requirements.
 AQ1/AQ2 and the approved VA1-Q1 boundary revision remain as recorded above.
-The message identifies Claude Code as coordinator and retires the previous
-Codex listener/auditor; no VM/branch/goal identity is changed by this receipt.
+No VM/branch/goal identity is changed by this authorization.
 
 
 ### VA1 registry scheduling update — 2026-11-02
 
-The coordinator's user message assigns VA1 sole writing of Calculus files for its
-current AU01 item, then AU02. AU05 is additionally assigned after AU02, conditional
+VA1 has sole writing ownership of Calculus files for AU01, then AU02. AU05
+is additionally assigned after AU02, conditional
 on verified integration of VA2 ae1a1d56 and rebasing onto master. The announced master
 is a3205e6a1a1be1471fa0dc91688eca032d8acd85; fetch/ancestry/code verification is required.
 AU05 must use actual master Hash code and copy-recovery's SS-CP5-HASHED typed premise.
@@ -543,12 +539,12 @@ AU03/AU04, G46.05 and SS-CP5-HASHED production are not reassigned. Before each n
 fetch origin master and reuse actual ready deliveries. This records queue ownership,
 not an exclusion, premise, profile or semantic change. AQ1/AQ2, Q1's certified-boundary
 revision and H6's exact “VA1 splits it” authorization remain as recorded above.
-No AU05 work or further walk change has started; the announced987/1024 memory-loop
-visits and unchanged300s timing guard must be preserved and revalidated when relevant.
+The announced987/1024 memory-loop visits and unchanged300s timing guard
+must be preserved and revalidated when relevant.
 
 ### VA1 H1 resource recovery (relayed 2026-11-03)
 
-The coordinator relayed the human resource decision H1 verbatim:
+The human resource decision H1, relayed verbatim:
 
 > Free disk + 4 GiB reserve
 
@@ -557,5 +553,5 @@ This authorizes the task-owned host-available admission/monitor reserve of
 12 GiB, swap remains zero, and Lean remains serial with explicit `-j1` and
 `LEAN_NUM_THREADS=1`. No semantic, premise, observation, proof, test or timeout
 budget changes follow from this resource authorization. Existing AQ1/AQ2, Q1
-and H6 records remain unchanged. Cache reclamation was attempted through both
-provided kernel interfaces and denied permission; the failures are retained.
+and H6 records remain unchanged. Both provided kernel interfaces denied cache
+reclamation; the failure records are retained.
