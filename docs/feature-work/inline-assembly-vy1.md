@@ -1499,7 +1499,7 @@ Use `Backend/Selection/P20ConsumerInterface.lean`'s
 `P20RepresentedConsumerV2` and `Backend/Selection/P20Consumer.lean`'s
 `p20RepresentedConsumerV2` when an actual V2 `PendingG24` link is supplied.
 `p20_joint_success_v2` retains its joint domain/Input witness, payment freedom,
-source/Yul success, target execution, unchanged caller stack and full G24 `Rep`.
+source/Yul success, target execution, unchanged caller stack and the full compilation `Rep` (`result.Rep`).
 The memory-store control reuses the producer in
 `tests/h62/item2/audit-v09-passes/P20InterfaceV2Controls.lean`.
 

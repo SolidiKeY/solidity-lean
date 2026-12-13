@@ -22,15 +22,15 @@ Separation is local to the represented live ranges and demanded slot/hash preima
 
 ### Accepted import cost and Horizon timing release
 
-H171 accepts only the reviewed NestedMappingLayout import-cost increment,
-superseding H164 Option A for that increment. The recorded matched external
+Only the reviewed NestedMappingLayout import-cost increment is accepted; for
+that increment the acceptance supersedes the earlier Option A disposition. The recorded matched external
 candidate check gave median 0.38 s baseline versus 0.82 s (+115.8%), peak VmHWM
 458,176 versus 1,089,336 KiB, on serial Lean4.24 with 12 GiB/no swap and a
 300-second per-file bound. This is accepted cost, not speed neutrality.
 Production retains the isolated SourceGraphEndpoints module; its registration
 includes it in the full-library build. Ordinary integration gates remain required.
 
-H189 separately releases the H125 Horizon timing STOP only. It does not certify
+A separate release lifts the Horizon timing STOP only. It does not certify
 current Source checking, cache equivalence, any Lean/full gate or runtime result,
 and changes no existing budget. No separate VY2 Horizon failure is asserted here.
 Any concrete failure must retain its exact source/gate identity and validation
@@ -42,8 +42,8 @@ remain open. The import-cost acceptance and timing release supply none of
 those obligations. All statements, imports, premises, exclusions, interfaces,
 axioms and budgets remain unchanged.
 
-Historical evidence stays private under H145. Missing historical h69 artifacts
-remain UNVERIFIABLE under H151; the 23 original frozen obligations receive zero
+Historical evidence stays private. Missing historical h69 artifacts
+remain UNVERIFIABLE; the 23 original frozen obligations receive zero
 original proof credit without checked original-type/premise correspondence.
 Both preserved commits remain in Git history; their narrative is not restored
 as current guidance. This reconciliation is comments/documentation only, not a validation,
