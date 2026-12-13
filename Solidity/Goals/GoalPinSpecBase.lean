@@ -56,12 +56,11 @@ def required : MetaM (Except CoverageError (List Lean.Name)) :=
     let proved := rs.toList.filterMap fun (e, s) => if s == .proved then some e.decl else none
     return .ok (entry.decl :: components ++ proved).eraseDups) fun _ => pure (.error .statusFailed)
 
-/-! Canonical unfolding nodes retain the source application, including the fully
-qualified declaration identity, universe arguments and term arguments. The
-unfolding spine retains the literal constant head and independently normalized
-arguments, without unfolding that head again. Data bodies remain folded.
-Encoding erases metadata and binder names, retaining binder annotations and universe
-syntax; it does not validate source declarations, typing or the unfolding relation. -/
+/-! Canonical unfolding nodes retain the source application: fully qualified declaration
+identity, universe arguments and term arguments. The unfolding spine retains the literal
+constant head and independently normalized arguments, without unfolding that head again.
+Data bodies remain folded. Encoding erases metadata and binder names, retaining binder annotations
+and universe syntax; it does not validate source declarations, typing or the unfolding relation. -/
 inductive Canonical where
   | bvar (index : Nat)
   | sort (level : Lean.Level)
@@ -270,8 +269,7 @@ def Unique (pins : List Pin) : Prop := (pins.map Pin.goal).Nodup
 def Covers (requiredNames : List Lean.Name) (pins : List Pin) : Prop :=
   ∀ n ∈ requiredNames, ∃ p ∈ pins, p.goal = n
 
-/-! Operational acceptance is specified in `GoalPinsSpec.lean`; the Lean
-specification alone does not establish those integration checks. -/
+/-! `GoalPinsSpec.lean` specifies operational acceptance; Lean alone does not establish it. -/
 
 end GoalPinSpec
 

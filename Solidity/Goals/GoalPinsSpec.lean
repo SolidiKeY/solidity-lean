@@ -240,8 +240,7 @@ def RootGraph (env : Environment) (fuel : Nat) (n : Lean.Name) (out : Except Err
   | .ok (lab, t) => ∃ body : Except Error Tree,
       Derives env fuel t body ∧ out = body.map (fun tree => .node lab [tree])
 /-- Support means finite successful reference observations, independent of caller predicates
-and future implementation success. Integration must exhibit it for every required
-current name, rejecting unsupported names rather than omitting them. -/
+and future implementation success; integration must reject, never omit, unsupported names. -/
 def Supported (env : Environment) (n : Lean.Name) : Prop :=
   ∃ fuel tree, RootGraph env fuel n (.ok tree)
 
@@ -365,9 +364,8 @@ inductive DecodeGraph (rows : List RawPin) : Except Error (List Pin) → Prop wh
   | success : Pointwise RowOf rows pins → DecodeGraph rows (.ok pins)
   | malformed : (∃ row ∈ rows, ¬ ∃ pin, RowOf row pin) →
       DecodeGraph rows (.error .malformedPin)
-/-- Future executable refinement: recurse on fuel and finite tasks with step/collect,
-compare finite manifests/pins, and bind current to readSnapshot. Classical selection
-of a sound callback is insufficient; this prerequisite supplies no implementation or proof. -/
+/-- Future executable refinement: recurse on fuel and finite tasks with step/collect, compare
+finite manifests/pins, bind current to readSnapshot; no classical sound-callback choice suffices. -/
 structure Operations where
   decode : List RawPin → Except Error (List Pin)
   rawCurrent : Nat → Manifest → List RawPin → MetaM (Except Error Unit)
@@ -435,11 +433,10 @@ def IntegrationAcceptance (ops : Operations) (s : Snapshot) (m : Manifest)
 /-! Mandatory future operational acceptance (not facts established by Laws).
 * Using Operations.current/readSnapshot, import the complete generated Goals registry
   and completed Goals.Pins outward; produce IntegrationAcceptance on correct committed
-  pins. No required name,
-  including projectFinished, may be dropped for being open, Unstated, expensive,
-  recursive or a Prop structure. A finite recursive reference is success syntax;
-  genuine resource/query failures are explicit rejections. A larger adequate
-  budget must succeed on supported inputs; unexplained failure is not adequate.
+  pins. No required name, including projectFinished, may be dropped for being open,
+  Unstated, expensive, recursive or a Prop structure. A finite recursive reference is
+  success syntax; genuine resource/query failures are explicit rejections. A larger
+  adequate budget must succeed on supported inputs; unexplained failure is not adequate.
 * Stale or mismatched committed triples must fail elaboration. An isolated
   CompilerEndpointWith premise weakening must be rejected in a temporary fixture
   without modifying production declarations. H706/H710 requires constructor and
@@ -447,8 +444,7 @@ def IntegrationAcceptance (ops : Operations) (s : Snapshot) (m : Manifest)
 * Under H664 a new compiling Compilation branch can pass the extension control
   only if canonical Input encoding is unchanged and all other pin checks pass.
   Otherwise reject until a recorded decision authorizes the changed triple and
-  committed pins are updated. No unconditional backend-extension stability law
-  is asserted. Data-inductive bodies and compile/run implementations stay folded.
+  committed pins are updated. No unconditional backend-extension stability law is asserted.
 * Before accepting Manifest, CI must authenticate sourceRevision/sourceDocument
   against the actual immutable decision history, verify the human approval and
   its exact goal/digest/H-number binding, and validate the exact Goal-Change: H<n>
@@ -461,8 +457,7 @@ Future Tools.GoalPins imports this specification and realizes Operations; Goals.
 imports both and proves Solidity.GoalPins.correct with that realizer and Laws.
 Examples.Goals.Pins runs the outward integration gates. Neither this specification
 nor Tools.GoalPins imports the generated Goals root or Goals.Pins. Implementation,
-proofs and gates remain future work; the separate prerequisite example keeps the goal open.
--/
+proofs and gates remain future work; the separate prerequisite example keeps the goal open. -/
 
 end GoalPinSpecV2
 
