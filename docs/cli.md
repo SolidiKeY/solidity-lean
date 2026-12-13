@@ -41,11 +41,51 @@ the frontend's source type names. Selectors accept both `uint`/`uint256` and
 
 The statuses retain the [source testing API](solidity-testing.md) meanings:
 `proved`, `pending`, `ready`, `unsupported`, `excluded`, `skipped`, `internal`,
-`notRun`, and `error`; `verify` under `--require`/`--deny` adds `refused`
-(see [Assumption policy](#assumption-policy)). This source pipeline currently leaves false obligations
-`pending`; it does not automatically invoke the native specification
-counterexample finder. An open goal never means a certified refutation.
+`notRun`, and `error`; `verify` adds `refuted` (below) and, under `--require`/`--deny` adds `refused`
+(see [Assumption policy](#assumption-policy)). `verify` (certified mode, the
+default) runs the specification counterexample finder: an obligation the finder
+violates is `refuted` with its `counterexample`; otherwise a false obligation
+stays `pending`. An uncertified witness or an open goal never means a certified
+refutation.
 Import omissions and compiler failures prevent verification success.
+
+### Failure reports
+
+Every `verify` row that is not `proved` carries `report` (with `--compare`,
+the rows of both modes do), one compact
+source-level account of where verification stopped
+(`scripts/verify-report.mjs`); text mode prints it under the row in place of
+the internal sequents, which stay in `--json` as `openBranches`:
+
+| Field | Meaning |
+|---|---|
+| `class` | `needs-invariant` (open loop or recursion), `nonlinear`, `search-budget` (timeout or the search ended), `callback`, `unsupported-feature`, or `likely-false` (a concrete candidate violates it) |
+| `line`, `lineKind`, `lineFrom` | the 1-based Solidity line where the first open branch stopped, inside `function` (`startLine`..`endLine`): `statement`, `loop`, `call`, `assert`, `exit` or `declaration`; `walk` or `source` (below) |
+| `pathCondition` | the branch's premises, type bounds and trivial facts dropped |
+| `state` | parameters and locals by source name with their type, storage writes as `name = value`, storage read at entry as `old(name)` |
+| `residual` | the remaining obligation in dl{} notation |
+| `unnamed` | internal names (`pos(k)`, `x✝`) the report could not name back to source |
+| `openBranches`, `truncated` | how many branches remain, and whether the report was cut |
+
+Reports are presentation only and never change a status. Strings, lists and
+the whole report are bounded; a cut ends in `…[truncated]`. Fast-mode branches
+carry diagnostic `names` (the walk's binder-name table, `Fml.keyNames`: `key`
+is the `k` of `pos(k)`; `sol_prove` goals list their locals with an `internal`
+flag) and, from the compiled walk, `stop` (`{kind: "program", statement}`, the
+first statement it had not run, from the program and then its frames;
+`{kind: "program"}` when none prints; or `{kind: "exit"}` past every program). The report names `pos(k)`
+from that table when the name is unique and declared in the source, and
+otherwise only when the leading binders line up with the parameters by position
+and type. The line is the source line matching the walk's stop statement
+(`lineFrom: "walk"`); without one it is found in the function's source text
+from the class and the residual program (`lineFrom: "source"`). Statements
+carry no source positions, so even a walk line is a textual match. A row
+without a readable source or range has `line: null`. The class comes from the row's status, reason and counterexample,
+the open branch and the function's source text: it is a heuristic hint, not a
+verdict. The goal `failureReportsReadable` checks a committed snapshot of the
+fixture reports, which `scripts/verify.test.mjs` compares with the builder's
+output (no gate runs that test by default) (line inside the function, names declared in the fixture source or
+`old(...)`, a listed class); it does not cover other sources.
 
 `--timeout 30s` bounds **each subprocess**: the initial build, compiler, and
 each Lean contract/batch invocation. The default is `5m`; integer milliseconds
@@ -190,7 +230,8 @@ build pins or `null`, `legacy`, `osaka`; O13) and, on `verify` rows that
 stated an obligation, `assumptions`. Under a
 policy, `verify` rows add `policy` and the document adds
 `policy: {require, deny}`; `summary` may count `refused`. Inspection and runs
-also include `text`; tree inspection adds `tree`. Rule audit rows include
+also include `text`; tree inspection adds `tree`; non-proved `verify` rows
+add `report` ([Failure reports](#failure-reports)). Rule audit rows include
 `source`, `status` (`matched` or `mismatch`) and `text`. `summary` counts rows
 by status. Consumers should accept additional fields within schema version 1.
 All JSON encoding is structured; user inputs are data rather than injected
