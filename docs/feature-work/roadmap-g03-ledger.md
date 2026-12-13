@@ -1,6 +1,6 @@
 # Roadmap G03: constructor-to-theorem ledger
 
-This is the G03 deliverable of the [full compiler roadmap](../coverage-plan.md#wave-0--scope-interfaces-and-measured-baseline-g00g07):
+This G03 ledger records the constructor-to-theorem obligations of the [full compiler roadmap](../coverage-plan.md#wave-0--scope-interfaces-and-measured-baseline-g00g07):
 the source-constructor/feature → admission → lowering → backend → EVM →
 theorem ledger, including feature combinations and the decision-driven
 obligations of the [binding user decisions](../solidity-scope.md#user-decisions-2026-10-29),
@@ -13,7 +13,7 @@ changes no feature status: every row is open work.
   by the checker at the head it runs on.
 - **Deliverables:** this document, `scripts/roadmap-g03-ledger.py` (standard
   library only) and the generated [roadmap-g03-ledger.json](roadmap-g03-ledger.json).
-  No Lean file, manifest, generated feature file or TestSuite file changed.
+  The ledger assigns obligations without changing feature status.
 - **Inputs, read only:** G00's owner table and combinations
   (`scripts/roadmap-g00-scope.py`, imported, not edited), the manifest and the
   upstream ledger, G01's contracts (`Solidity/Roadmap/Contracts.lean`), G04's
@@ -33,10 +33,9 @@ changes no feature status: every row is open work.
   (345 import inversions, 32 parallel imports, one shared write). 301 of them
   pass through the shared compiler foundation and are resolved by the
   G24 foundation children (Q1, answered); the other 77, over 28 modules, each
-  have a recorded resolution. 11 oversized checkpoints have lemma splits.
-- **Decisions after the first draft** (relayed by the batch coordinator,
-  2026-10-29; recorded in [solidity-scope.md](../solidity-scope.md#second-round-2026-10-29),
-  merged here from master `77f8878f`): Q1 → foundation child
+  have a recorded resolution. 11 oversized work packages have lemma splits.
+- **Decision provenance** (2026-10-29; recorded in [solidity-scope.md](../solidity-scope.md#second-round-2026-10-29),
+  revision `77f8878f`): Q1 → foundation child
   packages of G24; the settings cover solc's two pipelines only, so the
   other six `EvalOrder` combinations are dropped (D04 revised). The other
   second-round answers extend D07 (fixed-point semantics; shifts refused),
@@ -80,9 +79,9 @@ without owner needs a recorded reason (pragmas, comments, `typeValidation`,
 names once (S05, G15, G24, G45, G48–G55) still own every row; the ledger
 names them where the row's obligation is specific.
 
-**Existing coverage.** Four read-only research passes (no Lean server)
-collected 1–4 declarations per row from the manifest's `localEvidence`, the
-module map and the feature documents; the checker verifies each is declared
+**Existing coverage.** Selection provenance: four read-only research passes
+(no Lean server). Each row cites 1–4 declarations selected from the
+manifest's `localEvidence`, the module map and the feature documents; the checker verifies each is declared
 in its file with the cited qualified name and computes its line. They are
 partial evidence only. `--check` enforces where each stage's anchors may
 live: an `evm` anchor must be a Bridge agreement with the external EVM
@@ -148,8 +147,7 @@ module over 2,500 lines.
    case is checked after G42.03, proposed in V23. coverage-plan.md (the
    "Groups and dependencies" preamble and the note after the manifest) names
    G36.03 as the only deferred check; that text needs the G39 exception, and
-   V23's checkpoint list the G39 final check (handed to G02/the coordinator,
-   since this group may not rewrite those lines).
+   V23's check list the G39 final check; G02 owns these pending changes.
 3. **The VM table conflicts with nine dependencies.** V11 (G19, G20) and
    V12 (G21) run beside V09/V10 although they lower expressions and
    aggregates; V17 (G31) beside V15 (G27.05's hash premise); V21 (G38) beside
@@ -188,16 +186,16 @@ module over 2,500 lines.
    declared dependency points to a later wave except the deferred checks
    (G36.03 ← G43; G39 ← G42.01, G42.03), each with its final-check VM. The
    module-level cycles are the inversions of finding 4.
-6. **Oversized checkpoints.** G10, G13, G15, G46.01, G46.02, G47, G48,
+6. **Oversized work packages.** G10, G13, G15, G46.01, G46.02, G47, G48,
    G49.01–G49.03 and G51.01 own more than 60 ledger cells; each has a lemma
-   split in the module table, which refines the checkpoint without changing
+   split in the module table, which refines the work package without changing
    its obligation or adding a VM. G15's planned edit of
    `Frontend/SolcJson/Body.lean` (2,586 lines) is also flagged. No package
    edits more than 12,000 existing lines.
-7. **Ownership gaps closed here.** G00's gaps: (1) the settings surface →
+7. **Ownership of identified gaps.** G00's gaps: (1) the settings surface →
    D04/D05 (G05, G15, G49.02); (2) link-settings provenance → D16 (G05);
    (3) static code constants → D06 (the `Artifact` table); (4) external
-   reference tooling → D03 (G06, with the g06-osaka-repin lane); (5)
+   reference tooling → D03 (G06, reference-tooling key g06-osaka-repin); (5)
    canonical-rethrow syntax → G11 in its combination row; (6) combinations
    through shared punctuation → the ledger-symbol rows (G15). G04's §3:
    (1) the stale payment disjunct → D18/R32: G24 owns the interim
@@ -215,8 +213,8 @@ module over 2,500 lines.
    (artifact table), D19/D20 (frame and transaction failure semantics),
    D10 (memory frames for recursion), D04 (the `EvalOrder` settings,
    revised to solc's two pipelines)
-   and D07 (fixed point). The in-flight lane that changes each is named in
-   the table; none of them is done.
+   and D07 (fixed point). The table retains the responsible implementation
+   keys; every listed obligation remains open.
 
 ## Ledger
 
@@ -2764,14 +2762,14 @@ No feature cell, by reason: G00: scope freeze (integrated, wave 0); G02: build m
 
 ## Integration steps (for the coordinator)
 
-These change shared lines this group may not rewrite. Steps 1, 3 and 4 landed
-on 2026-11-02; `PROPOSED_PACKAGES` is gone from the script, which now reads
-the G24 children from the manifest. Step 2 is still open: its VM
-numbering is stale and waits on G02, and with it V23's share of step 3.
+The script reads the G24 children from the manifest, without
+`PROPOSED_PACKAGES`. The manifest and dependency text implement items 1, 3
+and 4 below. Item 2 remains open: its VM numbering is stale and depends on
+G02, including the V23 placement in item 3.
 
-1. **Manifest (`coverage-plan.md`, "Proof work-package manifest").** Insert
-   these rows before `G27.01`, and change "There are **115 proof work
-   packages**" to 118 and "The rows cover all 115 work packages" to 118:
+1. **Manifest (`coverage-plan.md`, "Proof work-package manifest").** The
+   following rows precede `G27.01`. The count is 118 proof work packages,
+   rather than 115; both the manifest total and its coverage total are 118:
 
    ```
    | G24.01 — Slot interface | Freeze an abstract storage-slot interface (root, mapping-key and array-element images, offsets) under every compiler proof, so G27.05 replaces the symbolic `Slot` behind it without changing its signatures. |
@@ -2780,21 +2778,20 @@ numbering is stale and waits on G02, and with it V23's share of step 3.
    | G24.04 — Unified entry | Unify the core/memory compiler entry on the frozen interfaces so mixed programs compose; restate T1/T12/T13/T15 without the unreachable payment disjunct. |
    ```
 
-   Applied; `PROPOSED_PACKAGES` was then deleted from the script.
 2. **VM table.** V14 keeps "G24, G25, G26". G24 now names its four children,
    which run first in listed order. The nine schedule conflicts above propose
    added VM prerequisites (V09 → V11, V10 → V11 and V12, V15 → V17, V20 → V21,
    V24 and V26 → V25, V28 → V30), and V23 gains G39's deferred final check.
 3. **Deferred checks.** The "Groups and dependencies" preamble and the
-   paragraph after the manifest name G36.03 as the only deferred check. Add
-   G39 ← G42.01/G42.03, with its final check in V23. Applied, except V23,
-   which belongs to step 2.
+   paragraph after the manifest include G39 ← G42.01/G42.03 as well as
+   G36.03. Placement of the G39 final check in V23 remains pending under
+   item 2.
 4. **Wave 3 prerequisite row.** "G25–G31 follow G24" stays: it now means
-   G24.04. Applied: the row is unchanged.
+   G24.04.
 
 ## Remaining child obligations
 
-Every row stays open; the ledger assigns, it does not discharge. Handed on:
+Every row stays open; the ledger assigns, it does not discharge:
 
 - **Each owner package:** the cells of its rows, combinations and decision
   rows, against the `missing` lists; packages flagged oversized follow their
@@ -2809,7 +2806,7 @@ Every row stays open; the ledger assigns, it does not discharge. Handed on:
   self-calls and callbacks.
 - **G01 revision (g01-contracts-rev):** the contract changes D06, D09, D11,
   D14 and D20 require; this ledger cites the base declarations and must be
-  regenerated (`--write`) after that lane merges, since line numbers move.
+  regenerated (`--write`) when those declarations change, since line numbers move.
 - **g00-manifest-rev:** when `fixedPoint` enters the profile, the G00 owner
   table supplies its four columns and the `FEATURE_EXTRA` substitute here
   becomes redundant (the checker keeps the row either way).
@@ -2829,131 +2826,109 @@ Every row stays open; the ledger assigns, it does not discharge. Handed on:
   ownership is derived, and a `missing` list or a REFINE choice is checked
   for presence and shape, not for content. The refinements are printed
   for review.
-- Existing-coverage anchors come from read-only research passes. The checker
+- Existing-coverage anchors are selected declarations. The checker
   proves each declaration exists where cited, not that it is the strongest
   or only relevant one; the `missing` text summarizes the feature documents
   and G04 rather than re-auditing every theorem.
 - Owners of the `evm` and `theorem` columns are assigned by category with
   overrides; they are obligations to discharge, not evidence.
-- No Lean file was added, so no new theorem exists; the Lean gates were run
-  on the unchanged tree.
-- The lane names in the decision table are this batch's sibling sessions and
-  the Codex lanes, as given in the assignment; the checker does not validate
-  them.
+- The ledger supplies no new theorem.
+- The decision table retains implementation responsibility keys in its
+  `in-flight` fields; the checker does not validate these keys.
 
 ## Scope questions
 
 ### Q1. Shared compiler foundation (answered)
 
 The existing compiler modules are imported by every backend proof and edited
-by packages in waves 3–5. In the first draft this gave 106 inversions; the
-roadmap's rule is to split cyclic interfaces into shared-foundation
-children. The question offered three options: foundation children of G24,
-freezing within G24 with rebase obligations, or new modules only. **The user
-chose foundation children** (relayed by the coordinator, 2026-10-29). They
-are manifest rows in coverage-plan.md (integration step 1 below, applied
-2026-11-02) and the checker's `FROZEN` table.
+by packages in waves 3–5. The initial dependency analysis identified 106
+inversions. The roadmap requires cyclic interfaces to be split into
+shared-foundation children. Q1 selects foundation children of G24, as recorded
+in the user decision of 2026-10-29. The manifest rows in coverage-plan.md
+and the checker's `FROZEN` table represent that choice.
 
 ## Review
 
-A read-only finder and a separate skeptic review ran after the first draft
-(`54217502`). Both used git, grep and Python only, without the Lean server.
-The skeptic tested the checker by mutating its data in a copy. Confirmed
-findings and their fixes:
+The ledger uses the following distinctions; checker-enforced invariants
+are identified below. The anchor classification totals refer to the audit
+of revision `54217502`.
 
-1. **Mis-staged anchors.** 10 `evm` anchors were not EVM bridges (the
+1. **Anchor stages.** 10 candidate `evm` anchors are not EVM bridges (the
    `Bridge.Arith` lemmas, `observe_encode`, `compile_terminates_iff`, the
-   Adversary LTS). 25 `theorem` anchors were compiler or semantics lemmas,
-   and 75 were fixed-program regressions counted as theorem coverage.
-   *Fix:* 116 anchors were restaged. `--check` now enforces where each
-   stage's anchors may live, and adds the `regression` stage, which counts
-   for no stage. The summary counts were corrected.
-2. **Unordered import pairs were ignored.** *Fix:* a new `parallel-import`
-   kind (32 findings), each acknowledged.
-3. **G01 was treated as integrated** although its contracts are not frozen.
-   *Fix:* G01 was removed from `INTEGRATED`. Its RunFuel/Machine dependency
-   is acknowledged with the revision obligation.
-4. **Deferred edges bypassed every check.** Any later-wave edge could be
-   declared `deferred`, and G39's check had no VM. *Fix:* every deferred edge
-   must name a final-check VM after its prerequisite (`DEFERRED_CHECKS`). The
-   G39 exception and the coverage-plan wording were handed to G02.
-5. **The cycle sentence was false or tautological.** *Fix:* it now says what
-   the graph contains. The prose states that inversions are module-level
-   cycles. Q1 records the roadmap rule that applies.
-6. **Blanket acknowledgements.** Module acknowledgements matched on the
-   module only, and pair acknowledgements were symmetric and ignored the
-   finding kind. *Fix:* pair acknowledgements are now keyed by kind and pair.
-   A module acknowledgement must name exactly the packages its findings
-   involve, so a new package appearing through it fails `--check`.
-7. **The module ledger contradicted its resolutions.** G13 and G14 edited
-   elaborator and adapter modules, S05 edited the generated catalog, and
-   `SolcJson.Body` was unassigned. *Fix:* G13, G14 and S05 are `new`, and
-   G15 owns `Body`, which is now flagged over 2,500 lines and covered by
-   G15's split.
-8. **Combinations had no per-stage ownership, and G00's combination owners
-   were never compared** (G01 was dropped from loops/recursion). *Fix:* G15
-   is always added. Unnamed stages are owned through the combination's rows
-   and must be non-empty. G00 owners must survive refinement. G01 was
-   restored.
-9. **G04 restrictions accepted any one discharging package, and en-dash
-   ranges were not expanded.** *Fix:* every discharging package must be an
-   owner of a row citing the restriction (owners were added to 11
-   combinations), or carry a recorded waiver. Ranges are now expanded.
-10. **The "G00 owner dropped" check compared the refinement with itself.**
-    *Fix:* it now checks against G00's raw tokens (a parent is satisfied by
-    any of its children), and the refinement table is printed for review.
-    The `R` columns are now derived from the missing cases.
-11. **Decision rows** (D04 was later revised by the user's second-round answer). Several owners were missing: S03.02 for D04, G42.03
-    for D19, G44.02 for D09, G42.02/G44.03 for D13 (call and creation
-    events) and G27.05 for D14. Decision theorem columns named G01, G07, G53
-    and G54. *Fix:* the owners were added. Stage-token checks now apply to
-    feature, combination and decision rows, with the separate `interface`
-    (G01, G05–G07) and `validation` (G52–G55) stages. D03, D04 and D11
-    record the reference-EVM configuration, the six combinations solc cannot
-    produce, and the combinatorial form the random-oracle bound needs
-    without a probability library.
-12. **Ownership-gap claim.** G04 §3.1's interim restatement was said to be
-    "closed" while it was unowned. *Fix:* G24 owns it (D18, payments
-    combination).
-13. **Under-owned or contradicting rows.** *Fix:* `fixedPoint` gained
-    storage, ABI and conversion owners, a combination row, and the interim
-    refusal note. The precompile builtins gained G47 (D22). A
-    recursive-type combination was added (G18.06 asks for it).
-    `worldAssumptions` now states that its premise is not approved.
-    `cleanTail_holds` was removed from `deleteMappingTails`. G49.03 moved
-    from `termination`'s backend to its theorem column.
-14. **Minor.** Markdown link brackets in generated notes are now escaped,
-    vendored Bridge modules are excluded from the import graph, the anchor
-    count includes combination and decision anchors, and lane names are
-    explained as sibling sessions.
+   Adversary LTS); 25 candidate `theorem` anchors are compiler or semantics
+   lemmas, and 75 are fixed-program regressions. The classification accounts
+   for 116 restaged anchors. `--check` enforces where each stage's anchors
+   may live. The `regression` stage counts for no stage.
+2. **Unordered imports.** The `parallel-import` kind accounts for 32
+   findings, each with an acknowledgement.
+3. **Unfrozen contracts.** G01 is excluded from `INTEGRATED`. Its
+   RunFuel/Machine dependency carries the contract revision obligation.
+4. **Deferred edges.** Every `deferred` edge must name a final-check VM after
+   its prerequisite (`DEFERRED_CHECKS`). G02 owns the G39 exception and the
+   corresponding coverage-plan wording and placement obligation.
+5. **Cycles.** The graph has no cycle over declared edges and wave order;
+   inversions are module-level cycles. Q1 records the applicable roadmap rule.
+6. **Acknowledgements.** Pair acknowledgements are keyed by finding kind
+   and package pair. A module acknowledgement must name exactly the packages
+   its findings involve; a new package through that module fails `--check`.
+7. **Module ownership.** G13, G14 and S05 use `new` modules, excluding
+   elaborator/adapter edits and generated-catalog edits respectively. G15
+   owns `SolcJson.Body`; `Body` exceeds 2,500 lines and is covered by G15's split.
+8. **Combination ownership.** G15 always owns classification. Unnamed stages
+   are owned through the combination's rows and must be non-empty. G00
+   owners must survive refinement, including G01 for loops/recursion.
+9. **Restrictions.** Every G04 discharging package must own a row citing the
+   restriction or carry a recorded waiver. This covers the ownership
+   additions for 11 combinations. En-dash ranges are expanded.
+10. **Refinement.** The "G00 owner dropped" check compares with G00's raw
+    tokens; a parent is satisfied by any of its children. The refinement
+    table is printed for inspection. `R` columns derive from missing cases.
+11. **Decision rows.** D04 follows the user's second-round answer. Required
+    owners include S03.02 for D04, G42.03 for D19, G44.02 for D09,
+    G42.02/G44.03 for D13 (call and creation events) and G27.05 for D14.
+    G01, G07, G53 and G54 are not theorem-stage owners. Stage-token checks
+    apply to feature, combination and decision rows, with separate
+    `interface` (G01, G05–G07) and `validation` (G52–G55) stages. D03, D04
+    and D11 record the reference-EVM configuration, the six combinations
+    solc cannot produce, and the combinatorial form the random-oracle bound
+    needs without a probability library.
+12. **Interim restatement.** G24 owns G04 §3.1's interim restatement (D18,
+    payments combination); this assignment does not close it.
+13. **Feature boundaries.** `fixedPoint` has storage, ABI and conversion
+    owners, a combination row and the interim refusal note. G47 owns the
+    precompile builtins (D22). G18.06 requires the recursive-type combination.
+    The `worldAssumptions` premise is not approved. `cleanTail_holds` is not
+    evidence for `deleteMappingTails`. G49.03 owns `termination` in the theorem
+    column, not the backend column.
+14. **Representation.** Markdown link brackets in generated notes are
+    escaped. Vendored Bridge modules are excluded from the import graph.
+    The anchor count includes combination and decision anchors.
 
-Not changed, after inspection: the reading of G01 Q5's `Event` list (Roadmap
-events, not the excluded logs; both reviews agree); the 23 `g03` edges, the
-nine schedule conflicts, the parsing of coverage-plan.md, decisions and
-restrictions (both reviews re-derived them); and fixedPoint's consistency
-with the manifest, whose scope is unchanged. The skeptic's points that the
-`evm`/`theorem` defaults, G15's admission cell and the ledger-symbol
-ownership are structural are recorded under Limitations rather than turned
-into checks. Lane-name validation was not added. Q1 went to the user, who
-chose the foundation children.
+G01 Q5's `Event` list denotes Roadmap events, not the excluded logs. The
+ledger contains 23 `g03` edges and nine schedule conflicts; its
+coverage-plan.md, decision and restriction inputs retain their scope.
+`fixedPoint` remains consistent with the manifest. The `evm`/`theorem`
+defaults, G15's admission cell and ledger-symbol ownership are structural,
+as described under Limitations. Implementation responsibility keys have no
+validation check.
 
 ## Handoff
 
-- **Base** `caf52ecd4dde5d37cbc0098d47de1a01aa218285`; branch
-  `cloud/roadmap-w1-20261029/g03-ledger`, with master `77f8878f` merged in (the
-  second-round decisions, g05, fixed-point, hash, g06 and g02). After that
-  merge `--check` passes; the Lean build ran before it, and the merge
-  touches no Lean file of this group.
-- **Done:**
+- **Original validation provenance:** base
+  `caf52ecd4dde5d37cbc0098d47de1a01aa218285`, branch
+  `cloud/roadmap-w1-20261029/g03-ledger`, and decision revision `77f8878f`
+  (second-round decisions, g05, fixed-point, hash, g06 and g02). The recorded
+  `--check` result includes that decision revision; the Lean build predates
+  it. These records are not validation of the current tree.
+- **Ledger artifacts:**
   - this document;
   - `scripts/roadmap-g03-ledger.py`;
   - the generated `roadmap-g03-ledger.json`;
   - one G03 status paragraph in `coverage-plan.md`;
   - one row in `docs/README.md`.
 
-  No Lean module was added or changed (so there are no module-map or
-  `Solidity.lean` lines), and no manifest, generated feature file or feature
-  status changed.
+  These artifacts define no Lean module or proof and make no manifest,
+  generated feature file or feature-status change.
 - **Theorems and definitions:** none new. The ledger cites existing
   declarations only (684 anchors, each checked to be declared in its file).
   The obligations it assigns are the G01 contracts `Admission`/`CheckedFrontend`,
@@ -2961,7 +2936,7 @@ chose the foundation children.
   (`Solidity/Roadmap/Contracts.lean`). Their premises are as G01 states them,
   plus the decision rows D01–D25 (for example, the per-run hash premise D11
   and the `decode` export D14 are not yet in `PublicCorrectness`).
-- **Checked:**
+- **Original check records (at the provenance above):**
   - `python3 -I scripts/roadmap-g03-ledger.py --check`: 0 errors. Ten
     data mutations (an unknown owner, a missing owner, a combination without
     owner, a dropped G00 combination, a parent as owner, a bad anchor, an
@@ -2975,7 +2950,7 @@ chose the foundation children.
   - `./run-lean.sh`, cold, on this unchanged Lean tree: `lake build`
     "Build completed successfully (718 jobs)". `SolkeyTestSuite` lost
     `TestSuite.Derived17` to exit 137 (memory under parallel jobs, as in
-    G01's run; the memory-loops lane owns that file). The warm re-run built
+    G01's run; memory-loops is the responsibility key for that file). The warm re-run built
     it: "Build completed successfully (262 jobs)". Its last step,
     `check-solkey.sh`, reports "37 mismatch(es)", the base count.
 - **Elapsed and memory:** about 1 h 35 min wall time (12:14–13:50 UTC). The
