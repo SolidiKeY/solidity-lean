@@ -7,14 +7,12 @@ import Solidity.Calculus.Spec
 at its operands' type; SolKey's `SpecCompiler` (pin `8f0bb7a5`, `visitAdd`,
 `visitMul`) emits KeY's `+`, `-`, `*`, `div`, `mod` on the sort `int`
 (`intHeader.key`, `intDiv.key`).  `Examples/Tactics/SpecArithReading.lean`
-pins where the two differ.  This module adds SolKey's reading **beside** the
-checked one (user decision H10179, option C); no existing definition, notation
-or statement changes.
+pins their differences. SolKey's reading supplements the checked one
+(H10179, option C), preserving existing definitions, notation and statements.
 
-**The marker** is per clause: `spec_int!{ f }` is `spec!{ f }` with every
-declared `ensures` of `f` read over KeY `int`, `spec_int!{ f | 1 }` with only
-the clauses at the listed positions (from `0`) so read.  `requires`,
-invariants and the `assignable` frame keep the checked reading.
+**Per-clause opt-in**: `spec_int!{ f }` reads every declared `ensures` of
+`spec!{ f }` over KeY `int`; `spec_int!{ f | 1 }` selects listed positions
+(from `0`). `requires`, invariants and `assignable` stay checked.
 
 **Under the marker** (`SpecExpr.readZ`):
 
@@ -53,8 +51,7 @@ open Solidity Semantics
 
 variable {C : Contract}
 
-/-- A `div(a, b)` of a clause: its `quotient`, its operands, and the divisor's
-value where it is a numeral. -/
+/-- A clause's `div(a, b)`: quotient, operands and numeral divisor value. -/
 structure Site (C : Contract) where
   q : Var
   a : NTerm C
@@ -141,8 +138,7 @@ def isCond (ctx : SpecCtx C) (e : SpecExpr) : Bool :=
   | .ok (.prim .bool, _) => true
   | _ => false
 
-/-- A clause as a formula, its arithmetic over KeY `int`; the quotients of its
-divisions are left free (`readZ` binds them). -/
+/-- A clause over KeY `int`, with free division quotients bound by `readZ`. -/
 def fmlZ (ctx : SpecCtx C) : SpecExpr → ZM C (NRead C)
   | .bool true => pure .tt
   | .bool false => pure .ff
@@ -181,9 +177,8 @@ def fmlZ (ctx : SpecCtx C) : SpecExpr → ZM C (NRead C)
     pure (if op = .eqB then .eq ta tb else if op = .neB then .not (.eq ta tb) else .cmp op ta tb)
   | e => (e.fml C ctx : Except String _)
 
-/-- **A clause read over KeY `int`**: `fmlZ`'s formula under its divisions'
-facts (`div_axiom`'s, and `div`'s congruence), for every value of their
-quotients.  Without a division it is `fmlZ`'s formula itself. -/
+/-- `fmlZ` under `div_axiom` and congruence, for every division quotient;
+without division, `fmlZ` itself. -/
 def readZ (ctx : SpecCtx C) (e : SpecExpr) : Except String (NRead C) := do
   let (φ, sites) ← (fmlZ ctx e).run []
   if sites.isEmpty then return φ
@@ -191,10 +186,9 @@ def readZ (ctx : SpecCtx C) (e : SpecExpr) : Except String (NRead C) := do
   pure (sites.foldr (fun s ψ Γ => do pure (.bind .box s.q .kint (← ψ ((s.q, .kint) :: Γ))))
     (.imp (.conj facts) φ))
 
-/-- **The obligation of `f` with marked `ensures`**: `specObligation`'s, but
-the declared `ensures` clauses at the positions `pick` lists (every one for
-`none`) are read by `readZ`.  The premises, the update, the call, the
-invariants and the frame are `specPieces`'s, unchanged. -/
+/-- `specObligation` with declared `ensures` at `pick` positions (`none`: all)
+read by `readZ`; `specPieces`'s premises, update, call, invariants and frame
+stay unchanged. -/
 def specObligationZ [FreshNames] (C : Contract) (f : String) (pick : Option (List Nat) := none) :
     Except String (Fml C []) := do
   let pieces ← specPiecesWithContextV1 C f

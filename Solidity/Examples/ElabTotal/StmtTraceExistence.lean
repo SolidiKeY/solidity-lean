@@ -256,7 +256,7 @@ info: proved Solidity.Goals.hoistElabStmtSelectedTraceCutV2 ← Solidity.ElabAgr
 #guard_msgs in
 #roadmap_goal Solidity.Goals.hoistElabStmtSelectedTraceCutV2
 
--- H7938 adopts this exact conditional V2 consumer. Check its fixed statement
+-- This is the exact conditional V2 consumer. Check its fixed statement
 -- digest without adding a row to the separately owned global pin registry.
 open Lean Elab Command in
 run_cmd do
