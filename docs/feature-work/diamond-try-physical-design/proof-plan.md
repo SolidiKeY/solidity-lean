@@ -10,20 +10,20 @@ All new items are obligations/design, not axioms or installed semantics.
 | Layer | Must prove constructively / nonvacuity gate | Existing API or exact missing prerequisite |
 |---|---|---|
 | P0 identity | Same original bytes, compiler binary/options and single invocation bind AST IDs, source maps, Yul, creation/runtime; whole f body and actual caller clauses. Actual source refs resolve to parameter/declaration, not spelling. | Retained ten artifact bundles; source recognition frontend above kernel. Existing metadata/reference hash match is evidence, not proof. |
-| P1 typed bytes/ranges | Word-byte inverse, unaligned overwrite, frame preservation, zero-extension, zero-length no-access, natural end no wrap, snapshot length+immutability, copy bounds. Produce examples from operations, not expected vectors. | New pure representation; no existing byte-addressed primitive in word Machine. G46.02/R31 owns missing target byte operations. |
+| P1 typed bytes/ranges | Word-byte inverse, unaligned overwrite, frame preservation, zero-extension, zero-length no-access, natural end no wrap, snapshot length+immutability, copy bounds. Produce examples from operations, not expected vectors. | New pure representation; no existing byte-addressed primitive in word Machine. Missing target byte operations are roadmap item R31. |
 | P2 entry | Fresh external frame, actual compiled free word64=128, zero memory, dispatch/size ABI read and no prefix allocation in callee; caller heap not assumed empty. Construct at least one valid entry witness per pipeline, plus invalid-init counterexample. | Actual pinned prologues/AST; nonvacuous construction required. Word FreeMemory uses cell0 and cannot establish this. |
 | P3 stores/slice | Exact ordered source stores produce all bytes at0..100; frame-visible heap unchanged, allocator/zero-slot facts invalidated or re-established correctly, n=0/small/large outcomes split. | typed-interface schemas; source stores no new operation semantics in this design increment. |
-| P4 target/source | Relate the same actual bytecode entry/body/halts to P1–P3, with exact stack/operand/source-map frame and backend resource outcome. | Published G46.02 has modules=[] at fb379ae20f10e2c92113453ddd9d40d8f2efbe09; missing byte execution/simulation. Optional Bridge.ExternalEvm/WordOps arithmetic is not memory/gas/call proof. |
+| P4 target/source | Relate the same actual bytecode entry/body/halts to P1–P3, with exact stack/operand/source-map frame and backend resource outcome. | The memory EVM bridge package has modules=[] in the ledger; missing byte execution/simulation. Optional Bridge.ExternalEvm/WordOps arithmetic is not memory/gas/call proof. |
 | P5 typed producer | Materialize computed immutable snapshot via existing typed bytes object, prove heap extension/new identity/old refs and exact THalt.ofData; n0 empty-data normalization. No proof premise simply assumes hcall. | State.allocPush, Grown, byteWord, TRun.litBytesT_alloc, RevPart.evalT_mem, TRun.revertData_mem. Synthetic allocation is witness only, not extra EVM call/cost. |
 | P5b actual callee transport | Exact source resolution/closure binds f declaration, signature and typed body construction; actual Args/CallRet.enterT frame gives sigmaIn, producer halt transports to the original TRun.call halt without equating different Out contexts. No assumed desired hcall. | New BoundCalleeFrame/callee_halt_transport schema; current kernel carries body explicitly. P8 consumer must construct it; absent for current refused source. |
 | P6 caller transports | Use actual hcall only after P5b, exact nonzero self, original self=true, no oracle replacement, decoded payload or exact rethrow, caller storage/heap rollback and normal handler scope/tail. | TRun.catchBytes_self_data, TRun.catchData_self_data, existing TryConditions witnesses and call-return bridge; same names/conditions preserved. |
 | P7 decoder/result | For generated Error(offset32,len7) and Panic(code67) family, prove exact short/trailing dispatch at actual n. String handler/defaults include read-only shared zero-slot empty sentinel (distinct HRef identities, no physical allocation), actual interior copied-buffer object (msg=data+offset), auxiliary prefix, guard-failure scratch effects, final cursor and default zero-slot string; return ABI order/identity correct. | RevertBytes.decodeError, approved Semantics.decodePanic, AllocBytes/catchData/CallRet.mem and existing scalar return transport. No global Error decoder parity claim (pinned helper has uint64 checks). |
 | P8 source automation | Whole source import retains exact unsupported/refused shapes; certificate consumer cannot replace body with assumed bytes; both original pipelines/all ordered observations before status improvement. | Current Body.memoryRethrow? only canonical rethrow, directSelfTryContext rejects these stores. This is an explicit source-admission/policy integration gate, not authorized by design approval or producer-only proof. D3/targets stay unchanged until separate reviewed decision. |
 
-G46.02 published scope: MLOAD/MSTORE/MSTORE8 byte memory, calldata operations,
+R31 published scope: MLOAD/MSTORE/MSTORE8 byte memory, calldata operations,
 expansion/resources and RETURN/REVERT ranges. No unmerged implementation imported.
 Current task owns narrow five-row shape/source identity, producer witnesses and
-catch/return composition; physical byte backend/simulation belongs to G46.02;
+catch/return composition; physical byte backend/simulation belongs to R31;
 optional independent external bridge owns its backend semantics. Existing
 reference/ABI lane for invalid_error_encoding is excluded from these five and
 is NOT a prerequisite fabricated into this plan. Scalar size arguments use
@@ -125,7 +125,7 @@ engine/Lean run is used to validate these estimates in the design increment.
 
 Semantics.State/RevertBytes → proposed Solidity.Evm.TryByteImage →
 TryByteOps → TryByteProducer (existing AllocBytes/RevertMemory consumer imports).
-TryByteCorrespondence depends on these plus a genuinely proved G46.02 byte-step
+TryByteCorrespondence depends on these plus a genuinely proved R31 byte-step
 interface; optional external-backend instantiation stays under Bridge, never a
 core dependency. Frontend.TryByteCertificate depends downward on typed producer/
 correspondence and existing frontend source/JSON readers. Examples/proof audits

@@ -368,6 +368,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/FrontendValidation/SolcValidation.lean` | [f1b-solcvalidation.md](examples.d/f1b-solcvalidation.md) |  |
 | `Examples/Benchmark/LeafExport/WalletOk.lean` | [lf1-leaf-export.md](examples.d/lf1-leaf-export.md) |  |
 | `Examples/Benchmark/LeafExport/WalletRefundNoSub.lean` | [lf1-leaf-export.md](examples.d/lf1-leaf-export.md) |  |
+| `Examples/Benchmark/LeafExport/AccessRestriction.lean` | [lf1-leaf-export.md](examples.d/lf1-leaf-export.md) |  |
+| `Examples/Benchmark/LeafExport/ERC20.lean` | [lf1-leaf-export.md](examples.d/lf1-leaf-export.md) |  |
+| `Examples/Benchmark/LeafExport/RoleMint.lean` | [lf1-leaf-export.md](examples.d/lf1-leaf-export.md) |  |
 | `Examples/DecisionResidue.lean` | [m7-decision.md](examples.d/m7-decision.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | [rowsnine-cap.md](examples.d/rowsnine-cap.md) |  |
