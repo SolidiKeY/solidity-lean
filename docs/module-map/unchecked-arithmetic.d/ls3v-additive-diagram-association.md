@@ -27,7 +27,7 @@ coverage. Both `SimulatesV2` directions, accepted-input `TotalV2` for every
 loop/callee/recursive argument with existing `hk` uses, `CallerBound` and
 `SessionLift` remain open. Checked reconstruction needs decoding/inference;
 constructors need actual resolver binding. Parents retain accepted-input proofs,
-reviews and validation; `ls3b-coverage-v3` waits on them and this diagram.
+reviews and validation; the universal coverage theorem depends on them and on this diagram.
 
 Owner and coverage-consumer semantic reviews are required before retargeting;
 none occurs here. Frozen V3 is unchanged. Producer success, simulation, coverage

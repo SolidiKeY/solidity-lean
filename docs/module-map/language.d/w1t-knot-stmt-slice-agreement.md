@@ -1,7 +1,7 @@
 | `Correctness/Elab/StmtClosureCongruence.lean` | Whole-run agreement for the exact closed statement slice prefixes: synthesized array base, fresh opened tuple assignment and tuple declaration. |
 | `Examples/ElabTotal/StmtClosureCongruence.lean` | Slice refusal and untouched direct-self callback checks, without a rank or knot equation. |
 
-The `w1t-knot-stable` Stmt arm can use
+The stable knot's Stmt arm can use
 `elabStmtPClosedWith_sliceBase_agree`,
 `elabStmtPClosedWith_sliceAssign_agree`, and
 `elabStmtPClosedWith_sliceDecl_agree` in `Solidity.ElabAgree`.
