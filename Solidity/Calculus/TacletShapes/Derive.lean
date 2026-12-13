@@ -34,7 +34,7 @@ private def operators : List String :=
   ["<<=", ">>=", "==>", "<->", "⟨[", "]⟩", "->", ":=", "||", "&&", "**", "<<", ">>", "<=", ">=",
     "==", "!=", "++", "--", "+=", "-=", "*=", "/=", "%="]
 
-/-- Tokenize strings, names (subscripts as digits), operators and characters. -/
+/-- Tokenize strings, names (subscripts as digits), operators and single characters. -/
 partial def lex (s : String) : List String :=
   go s.toList []
 where
@@ -129,7 +129,7 @@ where
 
 /-! ## Sorts -/
 
-/-- Read simplicity from a side condition `isSimple x = b`. -/
+/-- Read simplicity from `f x = b` for a function named `isSimple`. -/
 private def simpleSide? (t : Expr) : Option (FVarId × Bool) := do
   let t := if t.isAppOfArity ``autoParam 2 then t.getArg! 0 else t
   let (_, l, r) ← t.eq?
@@ -303,7 +303,7 @@ partial def reduceNames (e : Expr) : MetaM (List Lean.Name) := do
   throwError "not a list of names: {e}"
 
 /-- `#derive_lean_shapes d := names` defines `d : List (Lean.Name × Shape)`
-from the evaluated `List Lean.Name`, preserving constructor order. -/
+as each constructor's shape from the evaluated `List Lean.Name`, in order. -/
 elab "#derive_lean_shapes " d:ident " := " tbl:term : command => do
   let (names, shapes) ← liftTermElabM do
     let ty := mkApp (mkConst ``List [levelZero]) (mkConst ``Lean.Name)
