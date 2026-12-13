@@ -265,7 +265,7 @@ The [payment handoff](diamond-payments.md) records the additive deterministic
 and callback diamond witnesses, conditional acceptance formula rules, negative
 controls and bounded original corpus/source evidence. Its earlier unresolved
 formula and corpus obligations are historical checkpoints. Unconditional SolKey
-transfer taclets and the global [G00 payment-acceptance replacement obligation](../solidity-scope.md#user-decisions-2026-10-29)
+transfer taclets and the [global payment-acceptance replacement obligation](../solidity-scope.md#user-decisions-2026-10-29)
 remain separate; these conditional proofs do not settle them. External try/catch
 dispatch and general contract-world creation are outside that change.
 

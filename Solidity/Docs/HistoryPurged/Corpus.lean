@@ -32,7 +32,7 @@ def part0 : Corpus := [
 
 def part1 : Corpus := [
   ⟨"docs/feature-work/c3-exactness.md", excerpts "277: x1e-classify-rest"⟩,
-  ⟨"docs/feature-work/calls-exceptions.md", excerpts "268: \x4700\n278: o4-diamonds-calls-and-the-invariant-a-specification-declares"⟩,
+  ⟨"docs/feature-work/calls-exceptions.md", excerpts "278: o4-diamonds-calls-and-the-invariant-a-specification-declares"⟩,
   ⟨"docs/feature-work/contract-world.md", excerpts "167: x2c-archive-links\n207: x2c-archive-links"⟩,
   ⟨"docs/feature-work/cr-canonical-reader-contract.md", excerpts "17: \x4868\n18: \x4868 \x4868 h68-migration-dryrun x1e-classify-rest h68-migration-dryrun\n19: x1e-classify-rest h68-pairs-observed x1e-classify-rest h68-pairs-observed\n20: \x4868 x1e-classify-rest\n24: \x4868\n30: \x4868\n31: \x4868\n75: x1e-classify-runtime-upstream\n77: h68-bulk\n80: h28-terra\n81: h28-terra\n153: h68-migration-applied x1e-classify-rest h68-migration-applied\n164: x1e-classify-rest\n170: h68-bulk\n172: \x4868\n186: x1e-classify-rest h28-terra\n235: h68-pairs-observed-h102 x1e-classify-rest h68-pairs-observed-h102\n238: x1e-classify-rest\n254: \x4868\n258: x1e-classify-rest\n259: x1e-classify-rest\n262: \x4868\n267: \x48102"⟩,
   ⟨"docs/feature-work/declarations-metadata.md", excerpts "248: x1e-classify-runtime-upstream\n376: x1e-classify-runtime-upstream\n380: x1e-classify-runtime-upstream\n495: x1e-classify-runtime-upstream\n531: x1e-classify-runtime-upstream\n626: x1e-classify-runtime-upstream"⟩,
