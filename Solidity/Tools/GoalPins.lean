@@ -671,10 +671,14 @@ private structure QueryState (env : Environment) where
   trees : Cache env := {}
   types : InferCache env := {}
   typeCount : Nat := 0
+private theorem inferenceLeaf_eq (e : Expr) :
+    (let x := e.consumeMData; x.isBVar || x.isSort || x.isLit) =
+      (let x := erase e; x.isBVar || x.isSort || x.isLit) := by
+  induction e <;> first | rfl | assumption
 private def rememberInference (env : Environment) (task : Task) :
     StateM (QueryState env) { r : Except Error Expr // inferred env task = r } := do
   let state ← get
-  if state.typeCount ≥ 65536 ∨ (!task.locals.isEmpty && (let e := erase task.expression; e.isBVar || e.isSort || e.isLit)) then
+  if state.typeCount ≥ 65536 ∨ (!task.locals.isEmpty && (let e := task.expression.consumeMData; e.isBVar || e.isSort || e.isLit)) then
     return inferenceOracle env state.types task
   let input := (task.locals, erase task.expression)
   let key := close input.1 input.2
@@ -692,8 +696,7 @@ private def foldedWithLabel
   let next := if t.active.contains ci.name then [] else [template t ci ci.type]
   (mkLabel 1 (ci.name :: ci.levelParams) [ci.levelParams.length] [ty]).bind fun lab => pure (lab, args ++ next)
 private def stepWithInferenceCore (initial : Except Error Expr) (inferFn : Task → Except Error Expr)
-    (mkLabel : LabelMaker) (env : Environment) (fuel : Nat) (t : Task) : Except Error (Label × List Task) := do
-  let e := erase t.expression
+    (mkLabel : LabelMaker) (env : Environment) (fuel : Nat) (t : Task) (e : Expr) : Except Error (Label × List Task) := do
   let ty ← initial
   let family ← propResult env fuel ty
   if let .const n levels := e.getAppFn then
@@ -748,7 +751,8 @@ private def stepWithInferenceCore (initial : Except Error Expr) (inferFn : Task 
 private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
     StateM (QueryState env)
       { r : Except Error (Label × List Task) // step env fuel task = r } := do
-  match hr : raw task.params task.locals.length (erase task.expression) with
+  let erased := erase task.expression
+  match hr : raw task.params task.locals.length erased with
   | .error _ => return ⟨step env fuel task, rfl⟩
   | .ok source =>
     let initial ← rememberInference env task
@@ -757,7 +761,7 @@ private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
     let mkLabel : LabelMaker :=
       fun tag names numbers extras => .ok ⟨tag, task.params ++ names,
         task.params.length :: task.locals.length :: numbers, source :: extras⟩
-    return ⟨stepWithInferenceCore initial.val oracle mkLabel env fuel task, by
+    return ⟨stepWithInferenceCore initial.val oracle mkLabel env fuel task erased, by
       have hLabel : mkLabel = (fun tag names numbers extras => label task tag names numbers extras) := by
         funext tag names numbers extras
         rw [label, hr]
@@ -767,9 +771,10 @@ private def queryStep (env : Environment) (fuel : Nat) (task : Task) :
       have hCore : step env fuel task = (do
           let _ ← raw task.params task.locals.length (erase task.expression)
           stepWithInferenceCore (inferred env task) (inferred env)
-            (fun tag names numbers extras => label task tag names numbers extras) env fuel task) := rfl
+            (fun tag names numbers extras => label task tag names numbers extras) env fuel task
+            (erase task.expression)) := rfl
       rw [hCore, hr]
-      simp only [bind, Except.bind, ← initial.property, hOracle, hLabel]⟩
+      simp only [erased, bind, Except.bind, ← initial.property, hOracle, hLabel]⟩
 private def deriveQueries (env : Environment) : (fuel : Nat) → (task : Task) →
     StateM (QueryState env) (Certified env fuel task) :=
   deriveCached env (·.trees) (fun cache state => { state with trees := cache }) (queryStep env)
@@ -957,8 +962,8 @@ private def headerLength (lab : Label) : Option Nat :=
   (EncodingV2.labelBytes lab).map fun bs => (Encoding.number bs.length).length + bs.length
 private def termLength (depth : Nat) : Canonical → Option Nat
   | .bvar i => if i < depth then some (1 + (numberLength i)) else none
-  | .sort u => (Encoding.level u).map (fun n => 1 + n.length)
-  | .const n us => (Encoding.levels us).map (fun bs => 1 + (nameLength n) + bs.length)
+  | .sort u => (Streaming.levelLength nameLength u).map (fun n => 1 + n)
+  | .const n us => (Streaming.levelsLength nameLength us).map (fun k => 1 + (nameLength n) + k)
   | .app f a => (termLength depth f).bind fun nf => (termLength depth a).bind fun na => some (1 + nf + na)
   | .lam t b _ => (termLength depth t).bind fun nt => (termLength (depth+1) b).bind fun nb => some (2 + nt + nb)
   | .forallE t b _ => (termLength depth t).bind fun nt => (termLength (depth+1) b).bind fun nb => some (2 + nt + nb)
@@ -982,7 +987,8 @@ private theorem termLength_eq (e : Canonical) (depth : Nat) :
   case strLit str =>
     simp only [termLength, Encoding.term, Option.map_some, bytesLength_eq, List.length_append, List.length_cons, List.length_nil]
   all_goals
-    simp only [termLength, Encoding.term, numberLength_eq, nameLength_eq, *,
+    simp only [termLength, Streaming.levelLength_eq nameLength nameLength_eq,
+      Streaming.levelsLength_eq nameLength nameLength_eq, Encoding.term, numberLength_eq, nameLength_eq, *,
       Option.bind_eq_bind, Option.pure_def, Option.bind_map, Option.map_bind, Option.map_map,
       Option.map_some, Function.comp_def, List.length_append, List.length_cons,
       List.length_nil, Nat.zero_add] <;> exact Option.map_eq_bind
