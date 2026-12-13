@@ -109,12 +109,12 @@ The intentional `reject_push_program` control is a distinct issue: optional
 Q-N01 asks how the final census should classify deliberate contradictions. It
 must not block positive public-interface work or be called a vacuous interface.
 
-## Checks and reviews
+## Validation evidence and limits
 
 Off-Git evidence root: `/workspace/h62-audit-bytecode-selection-evidence/`.
 `keysort.log` records the bounded prerequisite passing in 1.768 seconds.
-The initial timing attempt used unavailable `/usr/bin/time` (exit 127); rerunning
-with Bash `time` passed. This provisioning error is not a proof failure.
+The timing record distinguishes unavailable `/usr/bin/time` (exit 127) from
+the passing Bash `time` measurement; exit 127 supplies no proof result.
 
 The first source check stopped on recursive reduction of the 1,025-element list
 witness. Its failed log is retained in `verification/`. The proof was repaired
@@ -221,7 +221,7 @@ These are actual intrinsic compiler/IR results, not a replacement compiler.
 They remain gasless and do not establish charged native behavior or source-origin
 adequacy. Original failure/gas/fork observations are neither erased nor reclassified.
 
-### Actual verification, resources, reviews and remaining work
+### Source-check evidence, resource limits and open obligations
 
 The expanded runtime source check first failed in unchanged `PowerBounds.lean`
 with `std::bad_alloc` under the audit wrapper's additional 12 GiB virtual cap.
@@ -338,7 +338,7 @@ evidence regressions pass. The five checked audit files' printed axiom sets use
 only propext, Classical.choice and Quot.sound; no new axiom, sorry, native_decide,
 kernel shortcut or raised maxHeartbeats was introduced.
 
-New evidence lives under the existing off-Git evidence root: full-core-check/,
+Evidence paths under the off-Git evidence root are: full-core-check/,
 full-core-inspection-gates.json, full-core-repeat-gates.json,
 full-core-inventory.json, witness-ledger.json, milestone-3-python-tests.log,
 reviews-milestone-3.md and milestone-3-axioms.json. The source verifier still
@@ -379,18 +379,19 @@ fragment rows describing joint-feasibility witnesses and same-artifact literal
 success. Do not import
 test paths into generated roots or transfer producer ownership implicitly.
 
-Original patch, bundle, handoff, `census.json` and checksum manifest are exported
-under the evidence root. No `relay.sh` delivery receipt is available. Export
-metadata records their absolute paths and committed head. Bulk census/logs/oleans remain off Git; only generators, small fixtures
-and this audit document are committed.
+The evidence root contains the original patch, bundle, handoff, `census.json`
+and checksum manifest. No `relay.sh` delivery receipt is available. Export
+metadata pins their absolute paths and committed head; these are delivery
+records, not compiler-correctness or gate-acceptance evidence. Bulk
+census/logs/oleans remain off Git.
 
 
 ## Expanded-inspector limits and authenticated assignment provenance
 
-Compiler implementation is parked. The successor evidence belongs to
-solidity-parallel-20261103/executable-bytecode; its final member head is recorded
-in off-Git retirement metadata. This document supplies no authorization to resume
-that implementation.
+Compiler implementation remains parked. Evidence is associated with
+solidity-parallel-20261103/executable-bytecode, with its final member head pinned
+in off-Git retirement metadata. That provenance supplies no authorization to
+resume implementation.
 
 The expanded inspector now retains all constants, original kinds, normalized
 private names, optional declaration line ranges, predicate-valued result tags
@@ -429,18 +430,19 @@ statement/definition/interface, proof budget, axiom set or exclusion was changed
 in the saved inspector update. Existing bridges and shims were not touched; intentional
 contradictions remain distinct from positive witnesses.
 
-The cumulative patch, branch bundle, source/evidence archive, original inputs,
-review records and checksum manifests are exported off Git. These exports do not
-establish master integration or proof acceptance. Compiler implementation remains
-parked under the recorded retirement instruction.
+The off-Git provenance includes the cumulative patch, branch bundle,
+source/evidence archive, original inputs, review records and checksum manifests.
+These exports establish neither master integration nor proof acceptance.
+Compiler implementation remains parked under the recorded retirement instruction.
 
 
 ## Frozen-source recovery
 
-The final member head `7a9f8aa5b391696c70e3cb23b76135869f79bacb` is merged
-into the successor branch. Its stopped receipt and complete visible frozen
-assignment/scope have authenticated successor provenance. The original launcher-payload
-byte identity remains unclaimed. All original unfinished obligations remain.
+Frozen recovery provenance includes member head
+`7a9f8aa5b391696c70e3cb23b76135869f79bacb`, its successor-branch integration,
+stopped receipt and complete visible frozen assignment/scope. This authenticates
+the successor provenance, not the original launcher-payload byte identity.
+All original unfinished obligations remain.
 
 The current module map has changed, so the unchanged frozen census is run
 against an owned detached source snapshot at the original base, not against a
@@ -571,7 +573,7 @@ released and no stopped full gate was rerun. Frozen sources and proof budgets
 were unchanged; no raw historical MCP payload was fabricated or relabelled.
 
 
-## Terminal source-check refusal and metadata helpers
+## Incomplete source closure and metadata constraints
 
 The guarded frozen-source run ended RED with container exit 1 after 625 of 703
 planned files passed. Each completed record retained its frozen source and output
@@ -1945,7 +1947,7 @@ input/output hashes. No reviewer used Lean, builds, server calls or edits.
 The inherited P20 documentation failure remains RED without an unchanged rerun.
 
 
-### Reported P20 correction before local byte verification
+### P20 correction provenance before local byte verification
 
 The supplied owner report names VY3 head
 c9cf710a8459581006150a462b69ae8c4f0d13e0. It reports a comment-only correction
@@ -1965,7 +1967,7 @@ producer adequacy, budget/STOP clearance or goal completion follows from this
 intake. Other original independent audit/witness work and all prior waits remain.
 
 
-### Verified P20 correction bytes and remaining documentation refusal
+### P20 correction byte identity and documentation limits
 
 The master9d5ea20 context retains the reviewed P20 intake appendix byte-for-byte
 from its local parent; upstream's conflict side is empty. Historical failure
