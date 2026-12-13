@@ -20,41 +20,34 @@ def loweringStudyTarget : Prop := lowerLoopsCorrect
 /-! ### The lowering kernel, total (e2a-lower-total)
 
 `lowerLoops` (`Syntax/Elab/Lower.lean`) runs the mutually recursive `partial`
-family `lowerList`/`lowerStmt`/`lowerLoop` in `LowerM = StateT LoopFlags ElabM`.
-Being `partial`, the three are opaque constants: the kernel knows nothing of
-them.  The contract below holds of them only once they are total definitions
+`lowerList`/`lowerStmt`/`lowerLoop` in `LowerM = StateT LoopFlags ElabM`.
+These are opaque to the kernel; this contract applies only once they are total
 with their present behaviour:
 
-* `LoweringKernelFix`: they satisfy their own defining equations, written out
-  verbatim below as one step of the recursion (`loweringKernelList`,
-  `loweringKernelStmt`, `loweringKernelLoop`), the recursive calls abstracted.
-  Equality is of whole `LowerM` computations, so it fixes the returned syntax,
-  the abrupt kinds, every error string, the loop flags threaded and restored,
-  the reader scope read, the locals and fresh counter (`freshCapture`) and the
-  callee memo, for every argument and every initial state.
-* `LoweringKernelContractive`: the step is well founded, by a `Nat` measure on
-  the syntax: at an argument of measure `n` it reads the recursive calls only
-  at arguments of measure below `n`.  This is the finite-termination
-  obligation: every call tree is at most as deep as the measure of its root,
-  including the synthetic rewrite of an effectful `while` condition, whose
-  rewritten loop is larger than the original.  With `LoweringKernelFix` it
-  makes the production triple the step's only fixpoint.
-* `LoweringKernelHelpers`: the helpers in `Lower.lean` that the family and
-  `lowerLoops` reach keep their present behaviour.  The helpers outside it
-  (`freshCapture`, `ElabM.lift`, `RawExpr.hasIncDec`, `RawExpr.mentions`, and
-  `RawStmt.anyDeep`, which is `partial` and only gates a refusal) are used as
-  they are; none calls back into the family.
+* `LoweringKernelFix`: the defining equations below give one recursion step
+  (`loweringKernelList`, `loweringKernelStmt`, `loweringKernelLoop`) verbatim,
+  abstracting recursive calls. Whole-`LowerM` equality fixes returned syntax,
+  abrupt kinds, every error string, threaded/restored loop flags, reader scope,
+  locals, fresh counter (`freshCapture`) and callee memo at every argument/state.
+* `LoweringKernelContractive`: a `Nat` syntax measure makes the step read calls
+  only below its argument's measure `n`. Every call tree has depth at most its
+  root's measure, including the larger synthetic effectful-`while` rewrite.
+  This finite-termination obligation and `LoweringKernelFix` make the production
+  triple the step's unique fixpoint.
+* `LoweringKernelHelpers`: helpers in `Lower.lean` reached by the family and
+  `lowerLoops` retain their behaviour. External helpers (`freshCapture`,
+  `ElabM.lift`, `RawExpr.hasIncDec`, `RawExpr.mentions`, `RawStmt.anyDeep`) are
+  used unchanged and never call back into the family; `RawStmt.anyDeep` is
+  `partial` and only gates a refusal.
 
-The proof, `Solidity.lowerKernel_total`, belongs in `Lower.lean`, which this
-module imports and which imports no goal module: it states its type again,
-with its own copies of these definitions, definitionally equal to
-`loweringKernelTotal` (the roadmap checks the binding by `isDefEq`).  Once the
-family is total, `LoweringKernelFix` is its unfolding equations, the measures
-count the syntax with extra weight on a `while` loop whose condition has an
-effect, and `LoweringKernelHelpers` holds by `rfl`.  The totalized family
-carries no `implemented_by` or `extern`, which the axiom check cannot see, so
-that the code that runs is the code proved; and the restated type is checked
-first by `rfl` against `loweringKernelTotal`. -/
+`Solidity.lowerKernel_total` belongs in the imported `Lower.lean`, which imports
+no goal module. Its restated type uses copies of these definitions,
+definitionally equal to `loweringKernelTotal` (roadmap binding checked by
+`isDefEq`), and is first checked by `rfl` against `loweringKernelTotal`.
+For the total family, `LoweringKernelFix` gives unfolding equations, measures
+count syntax with extra weight on effectful-condition `while` loops, and
+`LoweringKernelHelpers` holds by `rfl`. The family must carry no `implemented_by`
+or `extern` (invisible to the axiom check), so running code is proved code. -/
 
 section Kernel
 
