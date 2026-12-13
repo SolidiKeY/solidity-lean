@@ -1,8 +1,8 @@
 # Architecture and code audit (2026-11-06)
 
 Read-only audit of `solidity-lean` at base `c0228e0e`. No file outside
-`docs/audits/` was changed. Every number below comes from a command listed in "Method"; the
-scripts are in [`architecture-tools/`](architecture-tools/).
+`docs/audits/` was changed. Every number below comes from a command listed
+in "Method"; the scripts are in [`architecture-tools/`](architecture-tools/).
 
 ## 1. Verdict
 
@@ -259,7 +259,7 @@ with `profile`, `code`, `source_to_model`, `model_to_source` and
 `normal_to_model`. It is registered in `Solidity.lean`, but no file imports
 it. At the audit base, `docs/feature-work/h55-yul-artifact.md:3-17`
 recorded it as an "unvalidated additive draft" of work that has stopped, and
-made any interface change conditional on review.
+required sign-off before any interface change.
 
 **First step.** Do not write a second interface. The draft's interface is
 reviewed first, to decide whether it is validated and adopted; only if it
@@ -375,7 +375,7 @@ None blocks this report. Three decisions shape the fixes:
   naming fix plus an allow-list; if no, it is a dependency fix.
 - Should the generic `Yul/Compilation/Artifact.lean` draft be validated
   and adopted (finding 6), or deleted? The work that wrote it has stopped,
-  and its record makes interface changes conditional on review.
+  and its record required sign-off before any interface change.
 
 ## 7. Skeptic pass
 
