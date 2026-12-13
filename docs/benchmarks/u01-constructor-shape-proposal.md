@@ -1,6 +1,6 @@
 # U01 constructor argument shape proposal
 
-This bounded proposal addresses a producer limitation encountered by the H5711
+This bounded proposal addresses a producer limitation encountered by the
 reconstruction route. It is not implementation approval, a skip override or U01
 acceptance. The original ERC20 source, expected verdict, input domain and all
 budgets remain unchanged.
