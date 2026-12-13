@@ -222,8 +222,8 @@ laws. No ordinary recursive-type migration or reference ABI work is taken over.
 
 mechanism-provenance.json records exact public master
 fb379ae20f10e2c92113453ddd9d40d8f2efbe09 blobs and local hashes (including deliberate
-approved Panic delta). Published roadmap G46.02/R31 records byte-memory operation/
-expansion/return-range gaps, modules=[]; G48/frontend adequacy is not assumed
+approved Panic delta). Published roadmap R31 records byte-memory operation/
+expansion/return-range gaps, modules=[]; frontend adequacy is not assumed
 complete. These are named missing owner/API obligations, not imported unmerged
 work or a request to take over another lane. Full design needs their producer
 or explicit approved interface theorem before claiming target correctness.

@@ -36,7 +36,6 @@ def part1 : Corpus := [
   ⟨"docs/feature-work/contract-world.md", excerpts "167: x2c-archive-links\n207: x2c-archive-links"⟩,
   ⟨"docs/feature-work/cr-canonical-reader-contract.md", excerpts "18: h68-migration-dryrun x1e-classify-rest h68-migration-dryrun\n19: x1e-classify-rest h68-pairs-observed x1e-classify-rest h68-pairs-observed\n20: x1e-classify-rest\n75: x1e-classify-runtime-upstream\n77: h68-bulk\n80: h28-terra\n81: h28-terra\n153: h68-migration-applied x1e-classify-rest h68-migration-applied\n164: x1e-classify-rest\n170: h68-bulk\n186: x1e-classify-rest\n235: h68-pairs-observed-h102 x1e-classify-rest h68-pairs-observed-h102\n238: x1e-classify-rest\n258: x1e-classify-rest\n259: x1e-classify-rest"⟩,
   ⟨"docs/feature-work/declarations-metadata.md", excerpts "248: x1e-classify-runtime-upstream\n376: x1e-classify-runtime-upstream\n380: x1e-classify-runtime-upstream\n495: x1e-classify-runtime-upstream\n531: x1e-classify-runtime-upstream\n626: x1e-classify-runtime-upstream"⟩,
-  ⟨"docs/feature-work/diamond-try-physical-design/README.md", excerpts "225: \x4746\n226: \x4748"⟩,
   ⟨"docs/feature-work/diamond-try-physical-design/proof-plan.md", excerpts "13: \x4746\n16: \x4746\n23: \x4746\n26: \x4746\n128: \x4746"⟩,
   ⟨"docs/feature-work/diamond-try-physical-design/typed-interface.md", excerpts "224: \x4746"⟩,
   ⟨"docs/feature-work/diamond-try-source-construction-design.md", excerpts "327: \x4746\n350: \x470"⟩,
@@ -54,10 +53,10 @@ def part1 : Corpus := [
   ⟨"docs/feature-work/h62-2-audit-v09-passes.md", excerpts "155: h62-audit-v09-passes-evidence\n157: h62-audit-v09-passes-evidence h62-audit-v09-passes-evidence\n253: h62-audit-v09-passes-evidence"⟩,
   ⟨"docs/feature-work/h62-2-audit-yul.md", excerpts "12: h62-audit-yul-evidence\n36: \x4869 \x4869\n168: h62-audit-yul-evidence h69-census\n169: h62-audit-yul-evidence h69-kernel\n174: h62-audit-yul-evidence h69-registry\n175: h62-audit-yul-evidence h62-audit-yul-evidence h69-kernel h62-audit-yul-evidence h69-census\n176: h62-audit-yul-evidence h69-census h62-audit-yul-evidence h69-acceptance\n181: h69-refutations-final h69-fidelity h69-default-checked h69-kernel-v2-check\n182: h69-source-gate\n183: h69-acceptance\n202: vy2-evidence y04-path-endpoint\n212: vy2-evidence\n217: vy2-evidence\n219: h69-census\n226: vy2-evidence\n235: vy2-evidence\n244: vy2-evidence\n251: vy2-evidence p20-owner-intake\n258: vy2-evidence\n267: vy2-evidence"⟩,
   ⟨"docs/feature-work/h62-3-g52-differential.md", excerpts "50: g52-differential\n51: g52-reproduction\n81: g52-differential\n82: g52-differential\n83: g52-differential\n84: g52-differential\n85: g52-differential\n86: g52-differential\n87: g52-differential\n88: g52-differential\n99: g52-differential\n101: g52-differential\n102: g52-differential\n103: g52-differential\n244: g52-differential\n245: g52-differential\n246: g52-differential\n329: g52-differential\n330: g52-differential g52-differential\n331: g52-differential\n332: g52-differential\n386: g52-differential\n425: g52-differential\n426: g52-differential\n428: g52-differential\n430: g52-differential\n432: g52-differential\n433: g52-differential\n434: g52-differential\n438: g52-differential\n491: g52-differential\n517: g52-differential\n518: g52-differential\n566: g52-differential\n589: g52-differential\n590: g52-differential\n591: g52-differential\n592: g52-differential\n640: g52-differential\n641: g52-differential\n672: g52-differential\n676: g52-differential\n677: g52-differential\n729: g49-final-theorem\n776: g52-differential\n777: g52-differential\n778: g52-differential\n779: g52-differential\n780: g52-differential\n902: g52-differential\n903: g52-differential\n904: g52-differential\n905: g52-differential\n906: g52-differential\n1036: g52-differential g52-differential\n1037: g52-differential g52-differential\n1038: g52-differential g52-differential\n1158: g52-differential g52-differential g52-differential\n1159: g52-differential g52-differential\n1160: g52-differential g52-differential\n1247: g52-differential g52-differential g52-differential\n1248: g52-differential g52-differential\n1249: g52-differential g52-differential\n1465: g52-differential\n1532: g52-differential\n1548: g52-differential\n1549: g52-differential\n1561: g52-differential\n1592: g52-differential\n1609: g52-differential"⟩,
-  ⟨"docs/feature-work/hash-migration-reproduction.md", excerpts "51: \x4870"⟩]
+  ⟨"docs/feature-work/hash-migration-reproduction.md", excerpts "51: \x4870"⟩,
+  ⟨"docs/feature-work/inline-assembly-vy1.md", excerpts "1487: p16-generator\n1493: p16-generated"⟩]
 
 def part2 : Corpus := [
-  ⟨"docs/feature-work/inline-assembly-vy1.md", excerpts "1487: p16-generator\n1493: p16-generated"⟩,
   ⟨"docs/feature-work/inline-assembly-vy4.md", excerpts "5: \x4701"⟩,
   ⟨"docs/feature-work/integration-20261105T1200Z-v17-validation-release.md", excerpts "1: v17-validation-release\n5: \x4719\n6: \x4719"⟩,
   ⟨"docs/feature-work/integration-20261105T1608Z-v17-validation-release.md", excerpts "1: v17-validation-release\n5: \x4719\n6: \x4719\n7: \x4719"⟩,
@@ -80,10 +79,10 @@ def part2 : Corpus := [
   ⟨"docs/module-map/calculus.d/shared-translator-read-bounds.md", excerpts "1: \x48126"⟩,
   ⟨"docs/module-map/calculus.md", excerpts "257: lf1-leaf-export lf1-leaf-export\n258: lf1-leaf-export lf1-leaf-export\n259: lf1-leaf-export lf1-leaf-export\n260: m7-decision m7-decision\n263: tp1-port-memory-taclets tp1-port-memory-taclets\n264: tp1-port-memory-taclets tp1-port-memory-taclets\n265: tp2-port-storage-taclets tp2-port-storage-taclets\n266: tp2-port-storage-taclets tp2-port-storage-taclets"⟩,
   ⟨"docs/module-map/capture.md", excerpts "8: w2e-capture-name-selection w2e-capture-name-selection\n9: w2e-capture-rest w2e-capture-rest\n10: w2e-capture-rest w2e-capture-rest\n11: w2e-capture-scalar-lookup w2e-capture-scalar-lookup\n12: w2e-indexed-reference-synthesis-rest w2e-indexed-reference-synthesis-rest\n13: w2e-indexed-reference-synthesis-rest w2e-indexed-reference-synthesis-rest"⟩,
-  ⟨"docs/module-map/compiler-transport.md", excerpts "12: o1-optimize-endpoint o1-optimize-endpoint\n13: o1-optimizer-domain o1-optimizer-domain\n14: o1-optimizer-domain o1-optimizer-domain\n15: vo1-optimizer vo1-optimizer"⟩]
+  ⟨"docs/module-map/compiler-transport.md", excerpts "12: o1-optimize-endpoint o1-optimize-endpoint\n13: o1-optimizer-domain o1-optimizer-domain\n14: o1-optimizer-domain o1-optimizer-domain\n15: vo1-optimizer vo1-optimizer"⟩,
+  ⟨"docs/module-map/evm-compiler.d/sf5-wide-stack-legal-emitter.md", excerpts "1: sf5-wide-stack-emission"⟩]
 
 def part3 : Corpus := [
-  ⟨"docs/module-map/evm-compiler.d/sf5-wide-stack-legal-emitter.md", excerpts "1: sf5-wide-stack-emission"⟩,
   ⟨"docs/module-map/evm-compiler.md", excerpts "29: sf5-transient-bank-model sf5-transient-bank-model\n30: sf5-transient-bank-model sf5-transient-bank-model\n31: sf5-wide-stack-legal-emitter sf5-wide-stack-legal-emitter\n32: sf5-wide-stack-legal-emitter sf5-wide-stack-legal-emitter\n33: v14-g43 v14-g43\n34: v14-g43 v14-g43\n35: v14-g43 v14-g43\n36: v14-g43 v14-g43\n37: v14-g43 v14-g43\n38: vy2-physical-help vy2-physical-help"⟩,
   ⟨"docs/module-map/examples.d/00-base.md", excerpts "86: \x48109"⟩,
   ⟨"docs/module-map/examples.d/bc-corpus-statement-draft.md", excerpts "1: \x489259 \x487326\n2: \x489268 \x487326 \x489260"⟩,
@@ -106,10 +105,10 @@ def part3 : Corpus := [
   ⟨"docs/module-map/language.d/00-base.md", excerpts "96: \x4701\n100: \x4706\n103: \x4701\n104: \x4750\n105: \x4701 \x4749 \x4750\n106: \x4750\n107: \x4701\n108: \x4707\n109: \x4750\n128: \x4701 \x4704\n129: \x4727\n131: \x4746\n132: \x4727 \x4727\n157: \x470\n224: \x470"⟩,
   ⟨"docs/module-map/language.d/elab-weighted-rank.md", excerpts "1: \x485104 \x485576 \x486260 \x486100"⟩,
   ⟨"docs/module-map/language.d/et2v-abifntype-total.md", excerpts "1: \x481359"⟩,
-  ⟨"docs/module-map/language.d/et2v-abityexpr-total.md", excerpts "1: \x481359"⟩]
+  ⟨"docs/module-map/language.d/et2v-abityexpr-total.md", excerpts "1: \x481359"⟩,
+  ⟨"docs/module-map/language.d/et2v-values-helpers-total.md", excerpts "4: \x481359"⟩]
 
 def part4 : Corpus := [
-  ⟨"docs/module-map/language.d/et2v-values-helpers-total.md", excerpts "4: \x481359"⟩,
   ⟨"docs/module-map/language.d/ls3u-negation-producer-semantic-repair.md", excerpts "2: \x488461 \x488489"⟩,
   ⟨"docs/module-map/language.d/ls3v-p3-traced-integration.md", excerpts "69: \x48151"⟩,
   ⟨"docs/module-map/language.d/ls3v-traced-regression-validation.md", excerpts "2: ls3v-traced-regression-validation\n3: ls3v-traced-regression-validation-rest\n5: ls3v-traced-regression-validation-rest\n34: ls3v-p3-association-v2-rest"⟩,
@@ -132,10 +131,10 @@ def part4 : Corpus := [
   ⟨"docs/module-map/roadmap.d/co2-controls-off-path-completion.md", excerpts "2: \x483449"⟩,
   ⟨"docs/module-map/roadmap.d/et0-elab-total-goal.md", excerpts "1: et3-elab-knot-total"⟩,
   ⟨"docs/module-map/roadmap.d/fl0-finish-assembly.md", excerpts "1: \x48798"⟩,
-  ⟨"docs/module-map/roadmap.d/g49-final.md", excerpts "1: \x4864 h55-g49-final-theorem h55-g49-final-theorem\n3: \x4749 \x4750 \x4701\n4: \x4868\n5: \x4701"⟩]
+  ⟨"docs/module-map/roadmap.d/g49-final.md", excerpts "1: \x4864 h55-g49-final-theorem h55-g49-final-theorem\n3: \x4749 \x4750 \x4701\n4: \x4868\n5: \x4701"⟩,
+  ⟨"docs/module-map/roadmap.d/gm1-session-goal-module.md", excerpts "1: \x48666 is0-intrinsic-session"⟩]
 
 def part5 : Corpus := [
-  ⟨"docs/module-map/roadmap.d/gm1-session-goal-module.md", excerpts "1: \x48666 is0-intrinsic-session"⟩,
   ⟨"docs/module-map/roadmap.d/gm2-shrink-goal-modules.md", excerpts "2: \x48517 \x48556"⟩,
   ⟨"docs/module-map/roadmap.d/gm3-plan-goal-modules.md", excerpts "1: \x48666 va1-trust-surface\n2: \x48666 va3-semantic-validation\n3: \x48666 vu1-benchmarks\n4: \x48666 vu2-fast-mode\n5: \x48666 vu3-certificates\n6: \x48666 vu4-modular\n7: \x48666 t1-yul-views-generic\n8: \x48666 t2-controls-off-path\n9: \x48666 t3-dedup-rollout\n10: \x48666 g2-doc-lint\n11: \x48666 g3-history-purge-docs\n12: \x48666 g4-comments-to-code\n13: \x48666 v1-yul-checks-universal\n14: \x48666 k1-lean-inventory\n15: \x48666 y1-yul-artifact-producers\n16: \x48666 pb2-prose-ratio-rule\n17: \x48666"⟩,
   ⟨"docs/module-map/roadmap.d/gp-pins.md", excerpts "1: \x48503\n3: \x48503\n8: \x48517 \x48666 \x48517 \x48666\n9: \x483073 \x483062 \x481391\n10: \x483333 \x481182 \x48556\n11: \x48517 \x48556 \x48517\n12: \x48503 \x48506"⟩,
@@ -158,10 +157,10 @@ def part5 : Corpus := [
   ⟨"docs/module-map/tools.d/t2b-controls-root-split.md", excerpts "1: t2b-controls-root-split"⟩,
   ⟨"docs/module-map/tools.md", excerpts "25: \x4828\n26: \x4828\n27: \x4828\n28: cs1-call-summary-sound cs1-call-summary-sound\n29: cs1-call-summary-sound cs1-call-summary-sound\n31: ed3-positioned-trace-producer ed3-positioned-trace-producer\n32: ed3-positioned-trace-producer ed3-positioned-trace-producer\n37: gp1-check gp1-check\n38: gp1-check gp1-check\n39: gp2-decode gp2-decode\n40: gp2-decode gp2-decode\n41: gp3a-encode-terms gp3a-encode-terms\n42: gp3a-encode-terms gp3a-encode-terms\n43: gp3b-encode-derive gp3b-encode-derive\n44: gp3b-encode-derive gp3b-encode-derive\n45: gp4-goal-pins-correct gp4-goal-pins-correct\n46: gp4-laws gp4-laws\n47: k2-lean-inventory-proof k2-lean-inventory-proof\n48: k2-lean-inventory-proof k2-lean-inventory-proof\n49: pb3-prose-ratio-laws pb3-prose-ratio-laws\n50: pb3-prose-ratio-laws pb3-prose-ratio-laws\n51: pb3-prose-ratio-laws pb3-prose-ratio-laws\n52: pb3-prose-ratio-laws pb3-prose-ratio-laws\n71: pr1-prose-allowance-laws pr1-prose-allowance-laws\n72: pr1-prose-allowance-laws pr1-prose-allowance-laws\n73: pr2-prose-classification-laws pr2-prose-classification-laws\n74: pr3-prose-policy-laws pr3-prose-policy-laws\n75: pr3-prose-policy-laws pr3-prose-policy-laws\n81: t2-controls-target t2-controls-target\n82: t2b-controls-root-split t2b-controls-root-split\n83: ts1-trusted-surface-closed ts1-trusted-surface-closed\n84: u01-telemetry u01-telemetry\n85: vu2-fast-mode vu2-fast-mode\n86: vu2-fast-mode vu2-fast-mode\n87: vu3a-leaf-reflection-kernel vu3a-leaf-reflection-kernel\n88: vu3a-leaf-reflection-kernel vu3a-leaf-reflection-kernel\n89: vu4-modular vu4-modular\n90: vu4-modular vu4-modular\n91: vu4-modular vu4-modular"⟩,
   ⟨"docs/module-map/unchecked-arithmetic.d/capture-udvt-inference.md", excerpts "1: v2-typed"⟩,
-  ⟨"docs/module-map/unchecked-arithmetic.d/e2b-draft-target-observation.md", excerpts "1: \x483765\n2: \x483765"⟩]
+  ⟨"docs/module-map/unchecked-arithmetic.d/e2b-draft-target-observation.md", excerpts "1: \x483765\n2: \x483765"⟩,
+  ⟨"docs/module-map/unchecked-arithmetic.d/e2b-full-domain-carrier-coherence.md", excerpts "1: \x487462"⟩]
 
 def part6 : Corpus := [
-  ⟨"docs/module-map/unchecked-arithmetic.d/e2b-full-domain-carrier-coherence.md", excerpts "1: \x487462"⟩,
   ⟨"docs/module-map/unchecked-arithmetic.d/e2b-loops-stage1-contract.md", excerpts "1: \x489364"⟩,
   ⟨"docs/module-map/unchecked-arithmetic.d/e2b-operation-overflow-reference.md", excerpts "53: \x488465"⟩,
   ⟨"docs/module-map/unchecked-arithmetic.d/e2b-source-event-successor.md", excerpts "1: \x487514"⟩,
@@ -184,10 +183,10 @@ def part6 : Corpus := [
   ⟨"docs/module-map/unchecked-arithmetic.d/w3l-control-abrupt-execution.md", excerpts "1: w3l-control-abrupt-execution w3l-sim-control"⟩,
   ⟨"docs/module-map/unchecked-arithmetic.d/w3l-control-branch-execution.md", excerpts "1: w3l-control-branch-execution w3l-sim-control"⟩,
   ⟨"docs/module-map/unchecked-arithmetic.d/w3l-control-check-compose.md", excerpts "1: w3l-control-check-compose w3l-sim-control"⟩,
-  ⟨"docs/module-map/unchecked-arithmetic.d/w3l-control-revert-compose.md", excerpts "1: w3l-control-revert-compose w3l-sim-control"⟩]
+  ⟨"docs/module-map/unchecked-arithmetic.d/w3l-control-revert-compose.md", excerpts "1: w3l-control-revert-compose w3l-sim-control"⟩,
+  ⟨"docs/module-map/unchecked-arithmetic.d/w3l-control-scope-compose.md", excerpts "1: w3l-sim-control"⟩]
 
 def part7 : Corpus := [
-  ⟨"docs/module-map/unchecked-arithmetic.d/w3l-control-scope-compose.md", excerpts "1: w3l-sim-control"⟩,
   ⟨"docs/module-map/unchecked-arithmetic.d/w3l-external-self-try-compose.md", excerpts "24: \x489703 \x489695"⟩,
   ⟨"docs/module-map/unchecked-arithmetic.d/w3l-loop-flag-sites-coverage.md", excerpts "1: w3l-loop-flag-sites\n2: w3l-loop-flag-sites\n3: w3l-loop-flag-sites\n4: w3l-loop-flag-sites\n5: w3l-loop-flag-sites\n6: w3l-loop-flag-sites\n7: w3l-loop-flag-sites"⟩,
   ⟨"docs/module-map/unchecked-arithmetic.d/w3l-loop-flag-sites.md", excerpts "2: w3l-loop-flag-sites\n3: w3l-loop-flag-sites\n6: w3l-loop-flag-sites\n7: w3l-loop-flag-sites-coverage\n15: \x487410"⟩,
@@ -210,10 +209,10 @@ def part7 : Corpus := [
   ⟨"docs/operation-overflow-reference.md", excerpts "250: \x488465\n1294: \x48314 \x481392\n1306: \x488923\n1506: \x488637\n1540: \x488637"⟩,
   ⟨"docs/p16-extension-registration.md", excerpts "4: p16-generator\n18: p16-generator\n19: p16-generator\n32: p16-generator\n35: \x4882\n41: p16-generator\n47: p16-generated\n59: p16-generator p16-generator\n63: p16-generator\n64: p16-generator\n65: p16-generator\n66: p16-generator\n67: p16-generator"⟩,
   ⟨"docs/parallelism.md", excerpts "291: g07-\x61xiom-pins\n300: g07-\x61xiom-pins"⟩,
-  ⟨"docs/refactoring-progress.md", excerpts "15: \x48232\n17: \x48232"⟩]
+  ⟨"docs/refactoring-progress.md", excerpts "15: \x48232\n17: \x48232"⟩,
+  ⟨"docs/solidity-feature-inventory.md", excerpts "32: \x4700\n84: \x4700 \x4701 \x4701\n90: \x4700 \x4700\n138: \x4700 \x4701 \x4701\n142: \x4700 \x4701 \x4701\n153: \x4700 \x4701\n154: \x4700\n155: \x4700\n156: \x4700\n166: \x4700\n167: \x4700\n168: \x4700\n169: \x4700\n170: \x4700\n171: \x4700\n172: \x4700\n173: \x4700\n174: \x4700\n175: \x4700\n176: \x4700\n177: \x4700\n178: \x4700\n179: \x4700\n180: \x4700\n181: \x4700\n182: \x4700\n183: \x4700\n191: \x4700 \x4701 \x4701\n196: \x4700 \x4704 \x4747\n197: \x4700 \x4704 \x4747\n198: \x4700 \x4701 \x4701\n199: \x4700 \x4701 \x4701\n200: \x4700 \x4701\n201: \x4700 \x4701 \x4701\n249: \x4700\n256: \x4700 \x4701 \x4701\n257: \x4700 \x4701 \x4701\n259: \x4700 \x4701 \x4701\n261: \x4700 \x4701\n269: \x4700\n270: \x4700\n271: \x4700\n272: \x4700\n273: \x4700\n274: \x4700\n275: \x4700\n276: \x4700\n277: \x4700\n278: \x4700\n279: \x4700\n280: \x4700\n281: \x4700\n282: \x4700\n283: \x4700\n284: \x4700\n285: \x4700"⟩]
 
 def part8 : Corpus := [
-  ⟨"docs/solidity-feature-inventory.md", excerpts "32: \x4700\n84: \x4700 \x4701 \x4701\n90: \x4700 \x4700\n138: \x4700 \x4701 \x4701\n142: \x4700 \x4701 \x4701\n153: \x4700 \x4701\n154: \x4700\n155: \x4700\n156: \x4700\n166: \x4700\n167: \x4700\n168: \x4700\n169: \x4700\n170: \x4700\n171: \x4700\n172: \x4700\n173: \x4700\n174: \x4700\n175: \x4700\n176: \x4700\n177: \x4700\n178: \x4700\n179: \x4700\n180: \x4700\n181: \x4700\n182: \x4700\n183: \x4700\n191: \x4700 \x4701 \x4701\n196: \x4700 \x4704 \x4747\n197: \x4700 \x4704 \x4747\n198: \x4700 \x4701 \x4701\n199: \x4700 \x4701 \x4701\n200: \x4700 \x4701\n201: \x4700 \x4701 \x4701\n249: \x4700\n256: \x4700 \x4701 \x4701\n257: \x4700 \x4701 \x4701\n259: \x4700 \x4701 \x4701\n261: \x4700 \x4701\n269: \x4700\n270: \x4700\n271: \x4700\n272: \x4700\n273: \x4700\n274: \x4700\n275: \x4700\n276: \x4700\n277: \x4700\n278: \x4700\n279: \x4700\n280: \x4700\n281: \x4700\n282: \x4700\n283: \x4700\n284: \x4700\n285: \x4700"⟩,
   ⟨"docs/solidity-scope.md", excerpts "28: \x4700\n80: \x4700 \x4701 \x4704 \x4700\n81: \x4701\n82: \x4704\n84: \x4701\n88: \x4700\n89: \x4700 \x4701 \x4701\n90: \x4700\n91: \x4700\n92: \x4700 \x4701\n93: \x4700\n94: \x4701\n95: \x4701\n96: \x4701 \x4704\n97: \x4701\n98: \x4701\n99: \x4701\n100: \x4701\n101: \x4701\n102: \x4704 \x4728\n103: \x4704 \x4747\n111: \x4701 \x4701\n114: \x4707\n117: \x4700 \x4705 \x4706\n120: \x4700\n122: \x4701\n128: \x4701\n140: \x4703 \x4705 \x4706\n141: \x4700\n146: \x4700 \x4705\n147: \x4706\n148: \x4706\n149: \x4706 \x4700 \x4701\n151: \x4703 \x4724\n152: \x4705\n157: \x4700\n166: \x4701\n169: \x4705\n170: \x4700\n172: \x4703 \x4724\n217: \x4700\n244: \x4700\n336: \x4700\n376: \x4701\n379: \x4701\n402: \x4701\n406: \x4701\n427: \x481\n432: \x483\n436: \x4701\n439: \x481\n441: \x483\n443: \x483\n466: e3-prime e3-double-prime\n518: \x486\n520: \x486\n538: \x4746\n541: \x486\n545: \x481\n547: \x481\n556: \x486"⟩,
   ⟨"docs/solidity-upstream-tests.md", excerpts "382: x1e-classify-runtime-upstream\n562: x1e-classify-runtime-upstream"⟩,
   ⟨"docs/solkey-migration.md", excerpts "115: x1e-classify-rest x1e-classify-rest x1e-classify-rest x1e-classify-rest"⟩]
