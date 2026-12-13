@@ -27,13 +27,13 @@ finite evidence even when the implementation status stays `present`. Empty lists
 mean uncited, not a proof of absence. Semantic relevance and premise completeness
 also require independent review; resolvability alone cannot establish either.
 
-No proof statement or proof source may change. H112 requires reusing generic
-interfaces; H117 forbids patching hard semantic problems here. H44 requires
-reproducible generators and off-git bulk output. H136 confines this lane to its
-lease. E3-Q1 (#167) permits only the reader's schema-version assertion and its
-compatibility test. E3-Q2 / H138 also permits generated metadata in
+No proof statement or proof source may change. Reuse generic
+interfaces; do not patch hard semantic problems here. Generators must be
+reproducible and bulk output stays off git. Changes are confined to
+the reader's schema-version assertion and its
+compatibility test, plus generated metadata in
 `Solidity/Language/FeatureInfo.lean` and `docs/solidity-feature-inventory.md`;
-regenerate those with the existing generator, never hand-edit them. H145 puts
+regenerate those with the existing generator, never hand-edit them. Put
 receipts, reviews, timings, provenance, checksum manifests and handoffs in the
 private coordination archive, not the code branch. No pin, workflow, generated
 root or module-map changes are part of this lane.
@@ -171,12 +171,11 @@ F4's symbolic storage, F5's coarse failures and F6's fragment restriction.
 Citations do not discharge F7's witness-build problem or F9's decision residue.
 No theorem statement, proof budget, axiom, premise or exclusion is changed.
 
-G00/G03 blocks are regenerated with their unchanged existing generators under
-the E3-Q2/H82 doc-fix authorization. Regenerate them again from the eventual
+Generated blocks are regenerated with their unchanged existing generators.
+Regenerate them again from the eventual
 integrated inputs. Routing/staging is not gate acceptance.
 Library/full gates and independent final reviews are separate from name lookup.
 
 Execution receipts, logs, timings, reviews and handoffs belong in the
-[private coordination archive](https://github.com/SolidiKeY/solidity-lean-coord)
-under `evidence/plan-e3-feature-citations-1107/e3-feature-citations/` (H145).
+[private coordination archive](https://github.com/SolidiKeY/solidity-lean-coord).
 Exact archive commits and artifact hashes are supplied in CLOUDVM-RESULT.
