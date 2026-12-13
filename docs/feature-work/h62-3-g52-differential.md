@@ -167,7 +167,7 @@ Next work, still within the exact assigned scope:
 2. Coordinate V17/VT1/VY5 on the full executable source/runtime producer and
    exact retained observations. The registry names HOST1 `979c7444` as ready
    once relayed; that object and `relay.sh` are unavailable on this VM.
-   `docs/feature-work/roadmap-g03-ledger.md` records differential -> G49.02. source-producer work owns
+   `docs/feature-work/roadmap-g03-ledger.md` records G52 -> G49.02. source-producer work owns
    G49/G50. Do not duplicate that producer, edit its files, adopt stale profiles,
    or replace real semantics with a Python/JS arithmetic oracle.
 3. Connect the 366-input corpus to that actual executable producer, then connect
@@ -854,7 +854,7 @@ body/signature/site-origin application and original V14/V11/PAR dependencies.
 Canonical assembly/Osaka endpoints, full Approved_opcode coverage, all missing
 InstrV2 macro correspondence and complete map/resource/prefix bridge remain open
 owned work. No complete producing files/head or new acceptance is available.
-See roadmap-v15-p10.md H121c section and bridge-requests.json P10 ownership record.
+See roadmap-v15-p10.md (historical H121c reference) and bridge-requests.json P10 ownership record.
 Source adoption does not discharge the15public obligations or six native FAILs.
 
 
@@ -997,6 +997,8 @@ and inspecting master again. No RUNTIME_GATE_PASS or full-assignment completion.
 
 
 ## Engine payload execution and real history, with full byte replay
+
+The five execution/guard/adapter source hashes stayed unchanged after integration.
 
 The additive engine_payload_reference.mjs reads every pinned exact-Osaka
 blockchain_test_engine fixture in inventory order. It verifies export, compressed
