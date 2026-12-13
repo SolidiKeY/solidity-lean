@@ -3,8 +3,8 @@
 Status (2026-11-05): **VS1, VS2, VS3 and VS4 done and integrated; VS5 waits** (see Handoffs). Six structural
 additions beside [full-scope.md](full-scope.md), which covers the language (X),
 the optimizer (O) and solc validation (T). These groups add metatheory that
-X, O and T state separately. The shared inventory covers
-`Bridge/`, `Solidity/Tools/` and `docs/` for reuse.
+X, O and T state separately. Each group's inventory covers
+`Bridge/`, `Solidity/Tools/` and `docs/`, so it reuses what exists.
 
 ## Groups
 
@@ -53,7 +53,8 @@ finder/skeptic review, handoff in this document.
 
 ## Lanes
 
-The group dependencies and historical VS identifiers are recorded below.
+The recorded allocation gives each VS identifier one 16 GiB VM for eight to
+ten hours and a dependency chain of groups.
 
 | Group identifier | Obligations, in dependency order | Prerequisites |
 |---|---|---|
@@ -63,13 +64,13 @@ The group dependencies and historical VS identifiers are recorded below.
 | VS4 | inventory, S5.1, S5.2, S6.1 | X01 contracts (VX1) for the final check |
 | VS5 | inventory, S2.1, S2.2, S2.3 | VS1's S1.1, X04 (VX3), X06 (VX4) |
 
-VS1–VS4 are independent subject to the dependencies above; VS5 depends on
-VS1, X04 and X06. Module areas: VS1
+The recorded allocation has two waves: VS1–VS4 in parallel in wave 1, VS5 in
+wave 2. Module areas, each new: VS1
 `Solidity/Semantics/CtxEquiv/**`; VS2 `Solidity/Theory/Mutability/**`;
 VS3 `Solidity/Theory/Progress/**`; VS4
 `Solidity/Semantics/Nondeterminism/**` and the fork parameter's module; VS5
-`Solidity/Theory/Upgrade/**`. Cross-area interface dependencies on X, O and T
-are recorded in the handoffs. Module registration uses
+`Solidity/Theory/Upgrade/**`. Changes needed in files of X, O or T are stated
+as interface requests in the handoffs, not made here. Module registration uses
 `scripts/coord-tools/register.sh` and `docs/module-map/` rows.
 
 ## Handoffs
@@ -81,7 +82,7 @@ Branch `cloud/semantics-20261105/mutability`. Modules
 witnesses, negative controls and axiom pins in
 `Solidity/Examples/Tactics/Mutability.lean`.
 
-**Reused interfaces.**
+**Inventory.** Reused, not restated:
 
 - `Prog.within μ` (`Calculus/Blocks.lean`) is the mutability classifier on the
   intrinsic syntax (`Val.readsState`, `OpLoc.writableIn`, `ARhs.pathIn`):
@@ -203,7 +204,7 @@ Branch `cloud/semantics-20261105/nondeterminism`. New modules under
 X01 and X02 were not on master at the base commit, so the work follows the
 frozen D1–D6 text in [full-scope.md](full-scope.md).
 
-**Reused interfaces and parameters.**
+**Inventory.** What already exists, and what is reused:
 
 | Concern | Where it is today | Reused as |
 |---|---|---|
@@ -411,7 +412,7 @@ Findings kept as limitations are listed below.
   not an external specification.
 ### VS3 — type soundness (progress), 2026-11-05
 
-**Reused typing and progress interfaces.**
+**Inventory.** Reused, not redefined:
 
 - *Typing judgment.* Two semantics. The core `Stmt C Γ Γ'`/`Prog C Γ Γ'`
   (`Solidity/Syntax.lean`) is intrinsically typed and its run
@@ -441,7 +442,7 @@ Findings kept as limitations are listed below.
 
 **Delivered** (`Solidity/Theory/Progress/**`, `docs/module-map/theories.md`):
 
-| Checkpoint | Theorems |
+| Group | Theorems |
 |---|---|
 | S4.1 | `Ends` and `ns_iff_ends` (never stuck = returns, panics, reverts, out of fuel); `CoreEnds`, `Prog.run_ends`, `Prog.runF_ends` (core, by construction); the closure `SFrag`/`IFrag`, `fragXAt` (joint induction with internal calls over `CallsOKX`, `CallsOK.toX`); `expr_progress`, `stmt_progress`, `items_progress`, `body_progress`, `call_progress`, `elaborated_call_progress`, `elaborated_stmt_progress` |
 | S4.2 | `Val.not_tuple`, `RVal.untuple_ok`, `pushVals_ns`, `tupleInit_ns`, `declTuple_ns`, `tuple_stmt_progress`, `StmtD.declTuple_frag` (from S01 derivations); the extension shape `StmtExt.Sound` with sub-blocks; leaf extensions `emitExt_sound`, `revertErrorExt_sound`, `effectExt_sound` (every program), `builtinExt_sound`, `leafExt_sound` (given expression progress at every horizon), `elaborated_leafExt_sound` |
@@ -560,7 +561,7 @@ Branch `cloud/semantics-20261105/ctx-equiv`.  Modules: `Solidity/Semantics/CtxEq
 `Solidity/Calculus/SurfaceRevert.lean`, `Solidity/Examples/Tactics/RevertFormulas.lean`,
 and one printer case in `Solidity/Calculus/PrintStmt.lean`.
 
-**Reused contextual-equivalence interfaces.**
+**Inventory.**
 - G49/G50 are statements only: `Roadmap/Contracts.lean` (G01) gives the
   observation `Prefix Event Outcome`, languages `Lang`, two-sided `Refines`
   and `RefinesUnder` (hash premise), pass certificates `Cert` with
@@ -676,7 +677,7 @@ observed), `Cert.ctxEquiv` needs no forward restriction, `transfer'` uses
 `envAbs_eq`, StorageObs is a restatement, Source stuck/divergent prefixes
 coincide; missing axiom guards (Source, transfer lemmas).
 
-**Integration review (2026-11-05).** Finder and skeptic on the merged tree:
+**Integration review (2026-11-05).** Finder and skeptic on the integrated tree:
 one confirmed finding, fixed: the `docs/module-map/language.md` Unify row
 claimed non-vacuity of the guarded side; `ctx_succeeds` covers the unguarded
 bytes and guarded non-vacuity stays open. No other defects.
