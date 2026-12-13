@@ -5,8 +5,8 @@ The resumed source baseline is `5da4771e63a4278ed53932ac39a032e3d7aea6ed`, conta
 ## Resumed validation and witnesses
 
 1. [resume_inventory.py](../../scripts/h62/item2/audit-yul/resume_inventory.py) authenticates the exact original census and frozen blobs, checks current selected files against the new commit, holds the writer lock, and retains all 21,385 original declaration records unchanged. Current selection is 1,995 files: 1,898 same blobs, 62 changed and 35 additions. It lists 21,948 lexical candidates (19,757 named theorems, 1,921 examples, 270 structures). Original obligations cannot disappear when scope changes; ambiguous navigation is explicitly unaccepted. Lexical/file matches confer no new proof credit. Determinism and corruption/wrong-baseline/held-lock controls pass.
-2. [AllocationWitnesses.lean](../../tests/h62/item2/audit-yul/AllocationWitnesses.lean) covers every one of Allocation's twelve original theorem declarations exactly once: nine ordinary simultaneous witnesses, including all implicit arities, inhabited Fin 1 indices, injectivity equalities and the caller-ordering premise; three H69 interval-separation certificates. The independent reducing existential target and literal refutation-type/universe checks pass. This is allocation arithmetic, not runtime storage/memory preservation.
-3. [ReservedRefutation.lean](../../tests/h62/item2/audit-yul/ReservedRefutation.lean) certifies `Solidity.Yul.slotnum_not_reserved` under H69: assuming SLOTNUM membership contradicts the pinned reservation table. Its full type/universes are unchanged. ReservedNames differs from the original only in the existing count theorem's proof. This says nothing about executable builtin support or fork/gas adequacy; the count statement remains separately classified.
+2. [AllocationWitnesses.lean](../../tests/h62/item2/audit-yul/AllocationWitnesses.lean) covers every one of Allocation's twelve original theorem declarations exactly once: nine ordinary simultaneous witnesses, including all implicit arities, inhabited Fin 1 indices, injectivity equalities and the caller-ordering premise; three intentional interval-separation certificates. The independent reducing existential target and literal refutation-type/universe checks pass. This is allocation arithmetic, not runtime storage/memory preservation.
+3. [ReservedRefutation.lean](../../tests/h62/item2/audit-yul/ReservedRefutation.lean) certifies `Solidity.Yul.slotnum_not_reserved` as an intentional refutation: assuming SLOTNUM membership contradicts the pinned reservation table. Its full type/universes are unchanged. ReservedNames differs from the original only in the existing count theorem's proof. This says nothing about executable builtin support or fork/gas adequacy; the count statement remains separately classified.
 4. [record_resume.py](../../scripts/h62/item2/audit-yul/record_resume.py) binds all thirteen results to the authenticated original declaration/signature, unchanged source definitions, current helper/import hashes, successful bounded gates and unique fidelity markers. It regenerates and compares the complete inventory under the writer lock, fingerprints that inventory and its generator, and checks compiled imports against baseline Git blobs. It rejects stale proof hashes, failed gates, duplicate helper entries and tampered inventory baselines. The full generated registry and raw evidence remain off git; [compact resume registration records](https://github.com/SolidiKeY/solidity-lean-coord/commit/3dc0f28ec30924ec8d7c8f9088112fa2777506eb).
 
 Fresh serial Lean checks passed with zero warnings for both final helpers. Allocation closure: 0.807 s for the unchanged interface and 1.409 s for the audit helper. Reservation closure: 2.018 s Builtins, 0.404 s ReservedNames and 2.016 s audit. Commands, source hashes, peaks/reserve budgets and outputs are in `/workspace/h62-audit-yul-evidence/resume-20261107/`. Checks used explicit `-j1`, `LEAN_NUM_THREADS=1`, heap 11000 MiB, sampled resident/reserve/no-swap guards and the existing 16-GiB VM cap. No budget or maxHeartbeats was raised. Actual Lean is 4.24.0 release `797c613eb9b6d4ec95db23e3e00af9ac6657f24b`, Lake 5.0.0-src+797c613. This audit does not claim the separately pinned v4.35 migration completed.
@@ -17,7 +17,7 @@ The nine ordinary fixtures have no axioms; separation wrappers inherit only appr
 
 For the ORIGINAL frozen corpus only, combined results now count 14 ordinary witnesses, 15 intentional refutations, 513 statements without exposed hypotheses, and 18,688 uncovered named theorems: total 19,230. Four of the former fifty pending negative candidates are certified; 46 remain. For the CURRENT baseline, this milestone freshly validates only nine ordinary witnesses and four intentional refutations; historical results are not silently promoted. The inventory snapshot is intentionally taken before these new proofs and reports zero credited current proofs; the separate source-bound registry records the thirteen later results.
 
-Still open: remaining simultaneous witnesses; 46 negative intentionality/certificate reviews; full exact type/private/example/owner reconciliation; public/Source/G24/native success, observable failure/gas/fork coverage; Bridge root/dependency support; registration by the coordinator; final affected/full run-lean.sh validation and controlled timing. The Source/Horizon 518.910-second result still waits for gate-VM validation against the 300-second timing stop. Original budgets remain; no unchanged STOP was rerun. Original complete work/backfill queues are in the preserved handoff files. No push, publication or master merge was performed by this worker.
+Still open: remaining simultaneous witnesses; 46 negative intentionality/certificate reviews; full exact type/private/example/owner reconciliation; public/Source/unified-compiler-entry/native success, observable failure/gas/fork coverage; Bridge root/dependency support; registration by the coordinator; final affected/full run-lean.sh validation and controlled timing. The Source/Horizon 518.910-second result still waits for gate-VM validation against the 300-second timing stop. Original budgets remain; no unchanged STOP was rerun. Original complete work/backfill queues are in the preserved handoff files. No push, publication or master merge was performed by this worker.
 
 Static registration, fragments, doc paths and diff checks pass. `node scripts/check-layers.mjs` exits 1: 901 core modules, zero elaborator/parser reachability, but twelve new core-to-non-core edges against 95 pinned allowances. All graph/checker/allowlist inputs are identical to the fetched baseline. This is a failing gate, not waived or counted as a pass; exact paths and a coordinator ticket are preserved in the off-git evidence and [resume-owner-ticket.md](../../tests/h62/item2/audit-yul/resume-owner-ticket.md). No allowlist/exclusion was changed.
 
@@ -25,7 +25,7 @@ Read-only inventory, telescope, separation and registry reviews identified locki
 
 ## Original audit scope and preserved handoff
 
-The retirement handoff identifies successor `solidity-inline-assembly5-20261031/vy2-physical`. It records an incomplete assignment, not acceptance. [Original assignment](../../tests/h62/item2/audit-yul/handoff/original-assignment.txt), [original queue](../../tests/h62/item2/audit-yul/handoff/original-work-backfill-queue.md), [scope descriptor](../../tests/h62/item2/audit-yul/handoff/scope-manifest.json), [capture provenance](../../tests/h62/item2/audit-yul/handoff/provenance.json) and [all remaining obligations](../../tests/h62/item2/audit-yul/handoff/remaining-queue.md) preserve the complete enumerated scope. The cumulative patch/bundle, portable evidence and checksums are recorded at `/workspace/h62-audit-yul-artifacts/retirement/` and its authenticated archive; bulk evidence remains off git. These historical artifact paths do not establish present availability.
+The retirement handoff records an incomplete assignment, not acceptance. [Original assignment](../../tests/h62/item2/audit-yul/handoff/original-assignment.txt), [original queue](../../tests/h62/item2/audit-yul/handoff/original-work-backfill-queue.md), [scope descriptor](../../tests/h62/item2/audit-yul/handoff/scope-manifest.json), [capture provenance](../../tests/h62/item2/audit-yul/handoff/provenance.json) and [all remaining obligations](../../tests/h62/item2/audit-yul/handoff/remaining-queue.md) preserve the complete enumerated scope. Bulk evidence remains off git.
 
 Status: **partial; original goal remains unfinished**. All four frozen checkpoints, proof/resource budgets and final gates remain binding. No original interface, premise, exclusion, observation, root or axiom pin changed.
 
@@ -50,8 +50,8 @@ The historical relay receipt is host-only, not a VM file.
 | Checkpoint | State | Actual result and remaining work |
 |---|---|---|
 | 1 — signatures and owners | Partial | 1,960 selected frozen files; 19,230 named theorems, 1,887 anonymous examples and 268 structures. All blobs and module map match the base. 2,017 source declarations now have unique typed matches, including 100 complete structure-field inventories. Full type/name/owner reconciliation remains open. |
-| 2 — simultaneous hypotheses | Partial | Five ordinary joint witnesses and eleven H69 intentional-refutation results. 513 named theorems have no exposed hypotheses and are recorded separately. 18,701 named theorems remain uncovered. |
-| 3 — meaningful success | Partial | Actual all-word literal-assignment compiler result, source/scalar success, arbitrary-certificate REVERT rejection, reject-all rejection and source-horizon refusal. Full public/Source/G24/native failure, gas and fork closure remain unfinished. |
+| 2 — simultaneous hypotheses | Partial | Five ordinary joint witnesses and eleven intentional-refutation results. 513 named theorems have no exposed hypotheses and are recorded separately. 18,701 named theorems remain uncovered. |
+| 3 — meaningful success | Partial | Actual all-word literal-assignment compiler result, source/scalar success, arbitrary-certificate REVERT rejection, reject-all rejection and source-horizon refusal. Full public/Source/unified-compiler-entry/native failure, gas and fork closure remain unfinished. |
 | 4 — fidelity census | Partial | Frozen-blob verification, source-parser provenance, reducing kernel telescope/fields, exact eleven-refutation fidelity, successful proof-source snapshots and negative stale-evidence controls pass. Full corpus, all witnesses and final gates remain unfinished. |
 
 These categories are disjoint. The arithmetic is
@@ -69,7 +69,7 @@ The 6,365 typed records from 268 already source-checked modules include generate
 kernel auxiliaries; only unique (module, source-name, kind) source matches enter
 primary accounting. No synthetic utility declaration enters the source census.
 Fifty additional fully exposed negative conclusions remain in a separate
-intentionality-review list; they have not been automatically accepted under H69.
+intentionality-review list; they have not been automatically accepted as intentional refutations.
 
 ## Checked proofs
 
@@ -149,7 +149,7 @@ no original-file performance refactor is authorized or attempted.
 Actual KeySort prerequisite passed: 377 taclets, 131 read-bearing, table covers
 131; OK. This external conformance check is distinct from Lean proof checking.
 The typed reader completed 6,365 declarations with zero errors and no unexpected
-axioms. H69 certificates use only existing standard axioms where reported;
+axioms. Intentional-refutation certificates use only existing standard axioms where reported;
 new sorry/axiom/native_decide/heartbeat overrides are zero. The exact fidelity
 gate reports `H69_FROZEN_TYPE_FIDELITY_PASS: 11 exact elaborated telescopes`.
 
@@ -199,7 +199,7 @@ Unresolved acceptance requirements include source-checked kernel coverage beyond
 
 `tests/h62/item2/audit-yul/SourceGraphEndpoints.lean` instantiates the public StorageOps path endpoint for arbitrary finite word-key chains in the existing checked persistent nested-mapping family. The graph key encoding and recursive location equality are proved; the slot image is derived from those laws, rather than assumed. A joint witness constructs a two-key declaration through the existing intrinsic Source syntax and derives its ordinary Source path. A negative control rejects certifying that nested path as the untouched root slot. This is symbolic path/slot metadata correspondence at the existing root0 placement, not Source liveness, graph-value adequacy, numeric-store agreement, compiler selection or ReachedEndpoint. No new witness is counted against the frozen theorem census.
 
-The attempted production import raised NestedMappingLayout checking from median 0.40 seconds to 0.83 seconds. The performance STOP was honored: the exact production source was restored, with a restoration check of 0.40 seconds; the slowed version was not rerun unchanged. The checked prototype is isolated in the authorized additive audit scope. Production integration needs an isolated module boundary, requested through coordinator question VY2-Y04-MODULE. No production producer readiness or full runtime pass is claimed. Independent read-only finder/skeptic found no defects; kernel, axiom exports, raw failed attempts and timing evidence are retained at `/workspace/vy2-evidence/y04-path-endpoint/`.
+The attempted production import raised NestedMappingLayout checking from median 0.40 seconds to 0.83 seconds. The performance STOP was honored: the exact production source was restored, with a restoration check of 0.40 seconds; the slowed version was not rerun unchanged. The checked prototype is isolated in the authorized additive audit scope. Production integration needs an isolated module boundary. No production producer readiness or full runtime pass is claimed. Independent read-only finder/skeptic found no defects; kernel, axiom exports, raw failed attempts and timing evidence are retained at `/workspace/vy2-evidence/y04-path-endpoint/`.
 
 The current NestedMappingControls execution fixture fails against the available cache at its migrated FailureExecution cursor field. That failed check is retained; Source/Horizon is not rebuilt unchanged. The path audit avoids that execution fixture, so no checked execution adequacy is inferred from stale fixture artifacts.
 
@@ -294,7 +294,7 @@ uncovered. Zero kernel records, joint witnesses or intentional refutations are
 credited. This does not replace the original frozen scope or establish semantic
 hypothesis coverage, nonvacuity, totality or full assignment acceptance.
 
-The fresh census, reproduction driver and checks are private H145 evidence;
+The fresh census, reproduction driver and checks are private evidence;
 no census payload or receipt is committed here. Original measured timing/import
 STOPs, budgets, physical producer obligations and final gates remain unchanged.
 
@@ -328,7 +328,7 @@ import changes can invalidate semantics even when lexical headers match.
 All reconstructed records remain uncovered; every join explicitly grants no
 proof credit. Kernel records, credited witnesses and credited refutations are
 zero. Historical h69 remains UNVERIFIABLE. The driver, complete reconstruction,
-source identities and reproduction checks are private H145 evidence, not code
+source identities and reproduction checks are private evidence, not code
 branch data. Original proof/resource limits and timing/import STOPs remain.
 
 
@@ -358,5 +358,5 @@ The input inventories retain their existing hash identities and source bases.
 Every investigated original ID occurs once, repeated classification bytes are
 identical, and every proof-credit flag remains false. Historical h69 remains
 UNVERIFIABLE. Detailed headers, exact-match criteria, provenance and reproduction
-checks are private H145 evidence. Kernel/witness recovery, original semantic
+checks are private evidence. Kernel/witness recovery, original semantic
 coverage, physical adequacy and full validation remain open under existing STOPs.
