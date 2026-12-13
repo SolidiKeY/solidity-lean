@@ -16,8 +16,7 @@ totality proposition is not thereby false. External conformance of the complete
 compiler remains **UNVERIFIABLE**. Internal compiler/interpreter agreement is
 never the authority for Solidity meaning.
 
-H7586 takes precedence over the generic instruction to state the goal:
-`Solidity.Goals.soundnessRedTeam` remains Unstated. No Lean, statement, premise,
+`Solidity.Goals.soundnessRedTeam` remains Unstated; this audit does not state it. No Lean, statement, premise,
 plan or registration was edited. Proposed steps below are recommendations,
 not created plan entries or authorized domain exclusions.
 
