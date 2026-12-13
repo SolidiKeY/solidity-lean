@@ -16,8 +16,8 @@ finder/skeptic review, handoff in this document.
 
 | Group | Deliverable | Depends on |
 |---|---|---|
-| S1.1 | **Definition.** One relation `CtxEquiv c₁ c₂`: for every caller, callback strategy and transaction sequence (the G50 adversary), both deployed contracts give the same outputs, revert data, logs and final observable state. A preorder `CtxRefines` for nondeterministic sides. Reflexivity, transitivity, congruence under sequencing. | G50 adversary interface |
-| S1.2 | **Unification.** Prove that each existing notion implies (or equals) it: O's D6 relation, T's `Refines`, G49/G50 compiler correctness, `Semantics/RecursiveStorage/Observations.lean`, and the VY3 assembly notes. Restate the public theorems through `CtxEquiv`/`CtxRefines`; old names become corollaries. | S1.1, O01 and T07 interfaces (stubs) |
+| S1.1 | **Definition.** One relation `CtxEquiv c₁ c₂`: for every caller, callback strategy and transaction sequence (the session adversary `SessionEnv`), both deployed contracts give the same outputs, revert data, logs and final observable state. A preorder `CtxRefines` for nondeterministic sides. Reflexivity, transitivity, congruence under sequencing. | session adversary interface |
+| S1.2 | **Unification.** Prove that each existing notion implies (or equals) it: O's D6 relation, T's `Refines`, runtime and deployment compiler correctness, `Semantics/RecursiveStorage/Observations.lean`, and the VY3 assembly notes. Restate the public theorems through `CtxEquiv`/`CtxRefines`; old names become corollaries. | S1.1, O01 and T07 interfaces (stubs) |
 | S6.2 | **Revert data in formulas.** Revert bytes and (once X07 lands) logs readable in `dl{…}` formulas, with printers; closes the open row in `docs/semantic-gaps.md`. | S1.1 |
 
 ### S3 — mutability soundness
@@ -106,7 +106,7 @@ witnesses, negative controls and axiom pins in
 - Payable: every entry point guards `!payable && msg.value ≠ 0`
   (`Lifetime.System.run`, `Contract.deployT`, `ContractWorld.World.enter`,
   `Transient.Program.transact`); `Lowering/V08/Payable*` prove the compiled
-  side.  The H16 source semantics (`Solidity/Source/**`, VY5's area) has
+  side.  The source semantics (`Solidity/Source/**`, VY5's area) has
   `Source.Mutability` with `payable` but no mutability check of bodies; it was
   not touched.
 
@@ -208,21 +208,21 @@ frozen D1–D6 text in [full-scope.md](full-scope.md).
 
 | Concern | Where it is today | Reused as |
 |---|---|---|
-| Callers, transaction order, callbacks, balances, code existence | G01 `SessionEnv` (`Roadmap/Contracts.lean`: `requests` by history and index, `callee : Strategy`, `balance`, `hasCode`), universally quantified by `Lang.Allowed` and `PublicCorrectness.refines` | the environment of every split language |
+| Callers, transaction order, callbacks, balances, code existence | `SessionEnv` (`Roadmap/Contracts.lean`: `requests` by history and index, `callee : Strategy`, `balance`, `hasCode`), universally quantified by `Lang.Allowed` and `PublicCorrectness.refines` | the environment of every split language |
 | Callbacks at the intrinsic level | `TransferSem`, `ValidT`/`ValidC` (`docs/options.md` O1, O3) | unchanged; an option of the theorem, as before |
 | Block fields | Source: `Glob.timestamp`, fixed to `0` by `SrcProg.glob`; Yul: `Yul/Views/Inputs.lean` (`Environment`, `EnvRead`, Osaka `blockhash`); the backend slice (`Backend/Environment/Observations.lean`) keeps six opcodes; `Language.BlockField` lists the excluded `block.*` members, `slotnum` included | `BlockEnv F` mirrors `EnvRead` and maps `BlockField` |
 | Evaluation order (O9) | `EvalOrder`, `Contract.evalOrder` (`Syntax/Raw.lean`); `Pipeline.order` (`Roadmap/TypedRun.lean`); in the source `Glob.pipeline` (`Source/Eval.lean`), `SrcProg.pipeline` | `CompilerChoice.pipeline` |
-| Artifact table (G00 Q5) | `Artifact`, `SourceSpec.meaning : … → Artifact → lang.Prog` | `CompilerChoice.artifact` |
+| Artifact table (profile decision Q5) | `Artifact`, `SourceSpec.meaning : … → Artifact → lang.Prog` | `CompilerChoice.artifact` |
 | Gas values (D1) | none: `gasleft` is refused (`Language/Features.lean`; `Lowering/Readonly/SourceReadBuiltinControls.lean`); `EvmSpec.gas` is a resource | `GasOracle` (new) |
 | Both pipelines | `pipelines`, `SourceSpec.AllPipelines`, `PublicCorrectness.bothPipelines` | `holdsBoth_iff_pipelines`, `holdsBoth_iff_settings` |
-| D1 non-circularity | the G07 gate (`roadmap-g01-interfaces.md`, "Non-circularity as a checkable gate"; `scripts/check-noncircular.mjs`), argued for the artifact table only | `Confined`, `SoundAtOracle` |
+| D1 non-circularity | the non-circularity gate (`roadmap-g01-interfaces.md`, "Non-circularity as a checkable gate"; `scripts/check-noncircular.mjs`), argued for the artifact table only | `Confined`, `SoundAtOracle` |
 | Osaka choices (D2) | `Evm.Fork` (one constructor), `Evm.osaka`, `Evm.pinned`, `allButOne64`, `Evm.Precompile`; `Stipend.osakaCold` and `pinned.stipend` (`Stipend/Rule.lean`) | `ForkSpec.osaka` agrees with each by `rfl` |
 
 Nothing in `Bridge/` or `Solidity/Tools/` defines these notions.
 
 **S5.1** (`Solidity/Semantics/Nondeterminism/Split.lean`, `Solidity/Semantics/Nondeterminism/Source.lean`). `CompilerChoice` is the
 pipeline, the artifact table and a `GasOracle`, which answers D1's
-`gasleft`, `gas`, `msize` and `pc` after a history. `SplitSpec` is G01's
+`gasleft`, `gas`, `msize` and `pc` after a history. `SplitSpec` is the interface contracts'
 language family indexed by the choice. Each language declares which programs
 read a D1 value (`readsD1`).
 
@@ -294,7 +294,7 @@ Negative controls:
 Osaka is `ForkSpec.osaka`. It agrees with:
 
 - `Evm.osaka` (`osaka_pin`);
-- `Evm.pinned` after the four G01/G06 idealizations
+- `Evm.pinned` after the four interface-contract/EVM-interface idealizations
   (`osaka_idealized_pin`);
 - D2's reading, which keeps the code-size limits (`osaka_d2_pin`);
 - `allButOne64` and the precompile table;
@@ -318,8 +318,8 @@ parameter, and `HoldsOn` quantifies a list of forks. Controls:
 - `prague_differs`;
 - `noStipend_rejects_empty`.
 
-`Fork.lean` imports only `Split.lean` (G01 contracts and G06 interface), so
-G07 can whitelist it for source modules. The Yul and `Language` agreements
+`Fork.lean` imports only `Split.lean` (interface contracts and EVM interface), so
+the non-circularity gate can whitelist it for source modules. The Yul and `Language` agreements
 are in `ForkAgreement.lean`.
 
 **Axioms.** Every new theorem is pinned with `#guard_msgs` on
@@ -365,7 +365,7 @@ Findings kept as limitations are listed below.
   `SourceSpec` field. Identify `CompilerChoice.artifact` with
   `SourceSpec.meaning`'s artifact, which is today a second, unrelated
   parameter. Move the pipeline out of the program (`SrcProg.pipeline` is
-  overridden by `sourceSplit`). The G07 script
+  overridden by `sourceSplit`). The non-circularity script
   (`scripts/check-noncircular.mjs`) should whitelist `Solidity.Semantics.Nondeterminism.Split`
   and `.Fork` for source modules.
 - X02: route `EnvChoice.block` into the source's `Glob`, where
@@ -380,7 +380,7 @@ Findings kept as limitations are listed below.
   deposit, creation and intrinsic costs, precompile gas, and opcode
   availability such as `CLZ`. X03 should also read the cold and warm costs
   and the `SSTORE` sentry from `ForkSpec.gas`.
-- G06 (`Roadmap/Evm.lean`): `Evm.Fork` has only `osaka`, so `ForkSpec.pin?`
+- EVM interface (`Roadmap/Evm.lean`): `Evm.Fork` has only `osaka`, so `ForkSpec.pin?`
   is `none` elsewhere. `Evm.pinned` idealizes the code-size limits that D2
   keeps (`osaka_d2_pin`).
 
@@ -390,7 +390,7 @@ Findings kept as limitations are listed below.
   until the EVM side defines it (X03), and `circular_rescues` shows what a
   freely chosen oracle allows.
 - `EnvChoice.Chain` does not relate timestamps within one block number.
-  `EnvChoice.block`'s timestamp is not related to G01's
+  `EnvChoice.block`'s timestamp is not related to the interface contracts'
   `Request.timestamp`; X02 chooses one.
 
 - The intrinsic layer is not split: `Contract.evalOrder` is chosen at
@@ -562,15 +562,15 @@ Branch `cloud/semantics-20261105/ctx-equiv`.  Modules: `Solidity/Semantics/CtxEq
 and one printer case in `Solidity/Calculus/PrintStmt.lean`.
 
 **Inventory.**
-- G49/G50 are statements only: `Roadmap/Contracts.lean` (G01) gives the
+- The runtime and deployment correctness theorems are statements only: `Roadmap/Contracts.lean` gives the
   observation `Prefix Event Outcome`, languages `Lang`, two-sided `Refines`
   and `RefinesUnder` (hash premise), pass certificates `Cert` with
-  `Cert.comp`, the G50 adversary `SessionEnv` (`requests` and `callee` read the
+  `Cert.comp`, the session adversary `SessionEnv` (`requests` and `callee` read the
   whole history, unbounded reentrancy, `Allowed`, `NoCallback`) and
-  `PublicCorrectness`/`SpecTransfer`.  `Roadmap/Controls.lean` (G07) has a toy
+  `PublicCorrectness`/`SpecTransfer`.  `Roadmap/Controls.lean` has a toy
   source, EVM and compiler meeting it; `Roadmap/V16/*` are fixture consumers,
-  no G50 theorem.  Reused, not redefined.
-- `Source/Session.lean`'s `sourceLangEvents` is a real G01 `Lang` over
+  no deployment-correctness theorem.  Reused, not redefined.
+- `Source/Session.lean`'s `sourceLangEvents` is a real `Lang` over
   `SessionEnv`; reused as `srcContract`.
 - O's D6 and T07 `Refines`/`solc_validated`: prose only
   (`full-scope.md`); no `Solidity/Optimizer/**` or `Solidity/SolcValidation/**`
@@ -590,7 +590,7 @@ and one printer case in `Solidity/Calculus/PrintStmt.lean`.
 **S1.1.**  `Behav` (prefix sets) with the simulation preorder `Below`
 (completion and safety transfer) and a history-reading sequencing
 `Behav.seq` with its congruence.  `Deployed A E O` (program, adversary
-reading, counted bounds), `CtxRefinesOn`/`CtxEquivOn`, the G50 instance
+reading, counted bounds), `CtxRefinesOn`/`CtxEquivOn`, the session-adversary instance
 `CtxRefines`/`CtxEquiv` over allowed `SessionEnv`s; preorder, equivalence,
 adversary weakening (`noCallback`), `Contract.Faithful` (env injective and
 allowedness-preserving; a check on the instances, not a hypothesis of the
@@ -655,7 +655,7 @@ block equivalences remain open.
   horizon); `DecidableEq` for `CodeUnit`/`Artifact`; a log constructor in
   `Event` (X07) — the relations then observe logs unchanged.
 - O01: `Preserves π p h` is D6 restricted to forward, premise-meeting runs
-  over G01 observations (no logs, raw call bytes or code hash yet); it is
+  over the interface observations (no logs, raw call bytes or code hash yet); it is
   not compositional (the middle language's premises are not carried), so a
   pipeline still needs `Cert` per pass, from which `Cert.preserves` gives
   `Preserves`.  D1's artifact clause needs X01's artifact parameter.
