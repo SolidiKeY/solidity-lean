@@ -3,6 +3,8 @@ import Solidity.Yul.Compilation.Artifact
 import Solidity.Yul.Compilation.ProducerStatements
 import Solidity.Yul.Compilation.WordMachine
 
+/-! The plan goal `yulAcceptedCompilesWithArtifact` (`y1-yul-artifact-producers`), one module per goal. -/
+
 namespace Solidity.Goals
 
 open Solidity.Goal
@@ -15,8 +17,7 @@ open Solidity.Goal
   what `ProducerStatements.compile` and `ProducerExpressions.compile` visit.
   Every other constructor (`discard`, `let`, `zero`, `if`, `switch`, `for`,
   multi-target assignment, other builtins, early control, function groups) is
-  outside this language, not a certificate failure; closed statements cannot
-  contain calls or externals.
+  excluded, not a certificate failure; closed statements have no calls/externals.
 * `YulArtifact.Fits depth`: the representation limit of the emitted code. Local
   reads use DUP and writes use SWAP, whose Backend index is `Fin 16`; a read at
   stack height `h` above the locals (counting the `depth` newer words) needs `h + i < 16`, and a
