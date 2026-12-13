@@ -10,7 +10,12 @@ Finish	25
 GoalPinsSpec	14363
 Hash	6388
 Headline	211
+IntrinsicStorage	865
 Loops	19198
+LoweringDiagramV2	602
+LoweringDiagramV3	178
+LoweringSim	28
+LoweringUncheckedEntryV2	869
 OffCriticalPath	21
 Panic	13
 Pins	940255
@@ -21,3 +26,4 @@ Shrink	150553
 SpecStrengthChecked	2469
 Taclets	186
 Total	61
+Verifier	198
