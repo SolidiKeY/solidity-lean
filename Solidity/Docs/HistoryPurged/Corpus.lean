@@ -21,7 +21,7 @@ def part0 : Corpus := [
   ⟨"docs/audits/size-duplicates.md", excerpts "42: t3-dedup-rollout t1-yul-views-generic\n149: \x48232"⟩,
   ⟨"docs/audits/size-reduction.md", excerpts "3: \x48259\n48: \x4811 \x48109\n50: \x4819 \x4825\n60: \x4881\n107: \x48258"⟩,
   ⟨"docs/audits/size-test-vectors.md", excerpts "15: \x48266\n73: \x48258\n118: \x48232"⟩,
-  ⟨"docs/benchmarks/u01-additional-obligation-proposal.md", excerpts "3: \x484965\n247: u01-additional-constructor"⟩,
+  ⟨"docs/benchmarks/u01-additional-obligation-proposal.md", excerpts "247: u01-additional-constructor"⟩,
   ⟨"docs/benchmarks/u01-constructor-shape-proposal.md", excerpts "3: \x485711"⟩,
   ⟨"docs/contributing.md", excerpts "16: g07-\x61xiom-pins\n26: \x48112\n35: \x4889\n49: \x4857"⟩,
   ⟨"docs/correctness.md", excerpts "45: o12-reachable-starting-states-lean-only\n110: o11-caller-models-lean-only"⟩,

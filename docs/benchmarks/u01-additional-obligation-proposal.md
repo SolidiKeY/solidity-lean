@@ -1,6 +1,6 @@
 # U01 additional ERC20 initialization obligation proposal
 
-This is the bounded proposal requested by H4965. The formula, expected-verdict
+This is a bounded proposal. The formula, expected-verdict
 policy, acceptance mapping and producer interface below require user approval
 before implementation. No formula has been compiled or proved. This proposal
 covers only the selected ERC20 constructor; every other approved U01 member and
