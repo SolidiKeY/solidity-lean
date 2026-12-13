@@ -3,8 +3,8 @@
 Status (2026-11-05): **VS1, VS2, VS3 and VS4 done and integrated; VS5 waits** (see Handoffs). Six structural
 additions beside [full-scope.md](full-scope.md), which covers the language (X),
 the optimizer (O) and solc validation (T). These groups add metatheory that
-X, O and T state separately today. Every lane starts with an inventory of
-`Bridge/`, `Solidity/Tools/` and `docs/`, so it reuses what exists.
+X, O and T state separately. The shared inventory covers
+`Bridge/`, `Solidity/Tools/` and `docs/` for reuse.
 
 ## Groups
 
@@ -53,8 +53,7 @@ finder/skeptic review, handoff in this document.
 
 ## Lanes
 
-One 16 GiB VM, eight to ten hours, a dependency chain of groups; push each
-finished step.
+The group dependencies and historical VS identifiers are recorded below.
 
 | Lane | Checkpoints, in order | Starts after |
 |---|---|---|
@@ -64,13 +63,14 @@ finished step.
 | VS4 | inventory, S5.1, S5.2, S6.1 | X01 contracts (VX1) for the final check |
 | VS5 | inventory, S2.1, S2.2, S2.3 | VS1's S1.1, X04 (VX3), X06 (VX4) |
 
-Wave 1: VS1–VS4 in parallel. Wave 2: VS5. Owned files: VS1 new
-`Solidity/Semantics/CtxEquiv/**`; VS2 new `Solidity/Theory/Mutability/**`;
-VS3 new `Solidity/Theory/Progress/**`; VS4 new
-`Solidity/Semantics/Nondeterminism/**` and the fork parameter's module; VS5 new
-`Solidity/Theory/Upgrade/**`. Edits to files that X, O or T lanes own go to
-their owner as requests. Register new modules with
-`scripts/coord-tools/register.sh` and add `docs/module-map/` rows.
+VS1–VS4 are independent subject to the dependencies above; VS5 depends on
+VS1, X04 and X06. Module areas: VS1
+`Solidity/Semantics/CtxEquiv/**`; VS2 `Solidity/Theory/Mutability/**`;
+VS3 `Solidity/Theory/Progress/**`; VS4
+`Solidity/Semantics/Nondeterminism/**` and the fork parameter's module; VS5
+`Solidity/Theory/Upgrade/**`. Cross-area interface dependencies on X, O and T
+are recorded in the handoffs. Module registration uses
+`scripts/coord-tools/register.sh` and `docs/module-map/` rows.
 
 ## Handoffs
 
@@ -81,7 +81,7 @@ Branch `cloud/semantics-20261105/mutability`. Modules
 witnesses, negative controls and axiom pins in
 `Solidity/Examples/Tactics/Mutability.lean`.
 
-**Step 0, inventory.** Reused, not restated:
+**Reused interfaces.**
 
 - `Prog.within μ` (`Calculus/Blocks.lean`) is the mutability classifier on the
   intrinsic syntax (`Val.readsState`, `OpLoc.writableIn`, `ARhs.pathIn`):
@@ -105,7 +105,7 @@ witnesses, negative controls and axiom pins in
 - Payable: every entry point guards `!payable && msg.value ≠ 0`
   (`Lifetime.System.run`, `Contract.deployT`, `ContractWorld.World.enter`,
   `Transient.Program.transact`); `Lowering/V08/Payable*` prove the compiled
-  side.  The H16 source semantics (`Solidity/Source/**`, owned by VY5) has
+  side.  The source semantics (`Solidity/Source/**`, VY5) has
   `Source.Mutability` with `payable` but no mutability check of bodies; it was
   not touched.
 
@@ -189,11 +189,11 @@ as limitations:
   whose modifies set is `none` (payments, memory, aliases).
 - S3.3 gives lemmas for proofs; `sol_close` itself does not use them.
 
-**Interfaces requested from other owners.** To close the payable gap at the
-source level: VY5 (`Solidity/Source/**`) or the ABI dispatch owner — a
+**Source interface dependencies.** The payable gap at the
+source level requires VY5 (`Solidity/Source/**`) or ABI dispatch to provide a
 `callvalue` check in dispatch keyed by the declared mutability, and a
 function-to-entry constructor carrying `FunDecl.payable`.  To lift the
-`within` gaps: the Calculus owner of `Calculus/Blocks.lean` — admitting memory
+`within` gaps: `Calculus/Blocks.lean` requires admitting memory
 reads in `Val.readsIn .pure` (the heap is already fixed by
 `Prog.run_withOutside`'s statement, so the pure proof would extend).
 ### VS4 — S5.1, S5.2, S6.1 (nondeterminism split, fork parameter)
@@ -203,7 +203,7 @@ Branch `cloud/semantics-20261105/nondeterminism`. New modules under
 X01 and X02 were not on master at the base commit, so the work follows the
 frozen D1–D6 text in [full-scope.md](full-scope.md).
 
-**Step 0, inventory.** What already exists, and what this lane reuses:
+**Reused interfaces and parameters.**
 
 | Concern | Where it is today | Reused as |
 |---|---|---|
@@ -357,7 +357,7 @@ first push. Their confirmed findings were fixed as follows:
 
 Findings kept as limitations are listed below.
 
-**Interfaces needed from other lanes** (not edited here):
+**Interface dependencies** (not edited here):
 
 - X01 (`Roadmap/Contracts.lean`): add the oracle beside `Artifact` in
   `SourceSpec.meaning`, and a D1-read predicate with `Confined` as a
@@ -411,7 +411,7 @@ Findings kept as limitations are listed below.
   not an external specification.
 ### VS3 — type soundness (progress), 2026-11-05
 
-**Step 0: inventory.** Reused, not redefined:
+**Reused typing and progress interfaces.**
 
 - *Typing judgment.* Two semantics. The core `Stmt C Γ Γ'`/`Prog C Γ Γ'`
   (`Solidity/Syntax.lean`) is intrinsically typed and its run
@@ -467,29 +467,29 @@ def StmtExt.Sound (X : StmtExt E) (G : Glob E) (A : Decl → Prop) (Q : String �
         (fun o => (s.Simple → ∃ l', o = .normal l') ∧ (k.loop = false → o.esc = false))
 ```
 
-A statement construct lane X adds proves its one-node step in this form:
+A statement construct added by X requires its one-node proof in this form:
 `P s bs` admits the node and names the sub-blocks `bs` it hands to the
 closure (a `try`'s success and catch blocks); the hypothesis over any
-enclosing closure `Z` runs those blocks, so nodes nest, and lanes that
-prove their cases separately combine by `StmtExt.Sound.or`.
+enclosing closure `Z` runs those blocks, so nodes nest, and separately
+proved cases combine by `StmtExt.Sound.or`.
 `stmt_progress`/`call_progress` then give progress for every block, loop
 and called body containing the node. `blockExt_sound`/`nestedDecl_ends`
 (`Controls.lean`) exercise the sub-block path.
 
 **Interface requests** (files not edited here):
 
-- Source lane (`Source/ValueProgress.lean`, `Source/StmtProgress.lean`): a
+- Source interface (`Source/ValueProgress.lean`, `Source/StmtProgress.lean`): a
   new `RStmt` constructor needs its `RStmt.OpsOK` arm and, if it binds
   locals, its `RStmt.ext` arm.
-- Source lane (`Source/ExprProgress.lean`): this closure does not extend
+- Source interface (`Source/ExprProgress.lean`): this closure does not extend
   *expressions*; a new `RExpr` constructor needs an arm in `RExpr.ValFragC`
   and in `exprNSAt_step`. A parametric expression hook there (mirroring
   `StmtExt`) would let X lanes add expression cases the same way.
-- Source lane (`Source/TypingExamples.lean`): `stmtCoverage`/`exprCoverage`
+- Source interface (`Source/TypingExamples.lean`): `stmtCoverage`/`exprCoverage`
   list `.assign` and `.tuple` as typed, but a tuple *assignment*
   `(a, b) = (b, a);` has no `LVal` form; the coverage table should record
   it as deferred.
-- Source lane (`Source/Value.lean`, `Halt.stuck`'s docstring): "a
+- Source interface (`Source/Value.lean`, `Halt.stuck`'s docstring): "a
   well-formed program never reaches one" is false while `stuck` also marks
   unmodelled features (`Source/Eval.lean`: dynamic ABI decoding, `new` of
   some types, getters).
@@ -560,7 +560,7 @@ Branch `cloud/semantics-20261105/ctx-equiv`.  Modules: `Solidity/Semantics/CtxEq
 `Solidity/Calculus/SurfaceRevert.lean`, `Solidity/Examples/Tactics/RevertFormulas.lean`,
 and one printer case in `Solidity/Calculus/PrintStmt.lean`.
 
-**Step 0 (inventory).**
+**Reused contextual-equivalence interfaces.**
 - G49/G50 are statements only: `Roadmap/Contracts.lean` (G01) gives the
   observation `Prefix Event Outcome`, languages `Lang`, two-sided `Refines`
   and `RefinesUnder` (hash premise), pass certificates `Cert` with
