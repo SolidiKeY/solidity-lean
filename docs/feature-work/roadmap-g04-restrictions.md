@@ -366,7 +366,8 @@ clarifications below remain relevant when revalidating the pinned evidence.
 7. R32 includes the `Stmt.lean:123` propagation site.
 8. The T19 axiom-pin qualification distinguishes pinned declarations from
    those without a pin.
-9. The module-docstring citation is `Compile.lean:25–26`, not `:24–25`.
+9. The module-docstring citation is `Compile.lean:25–26` (`:25–26`), rather
+   than the inaccurate `Compile.lean:24–25` range.
 10. Source environment keys are covered in §3 item 5.
 
 **Skeptic clarifications**
