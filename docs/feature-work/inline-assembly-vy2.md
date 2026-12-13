@@ -20,8 +20,7 @@ Separation is local to the represented live ranges and demanded slot/hash preima
 
 <a id="finite-owned-memory-inventory-2026-11-01"></a>
 
-
-### H171 accepted import cost and H189 Horizon disposition
+### Accepted import cost and Horizon timing release
 
 H171 accepts only the reviewed NestedMappingLayout import-cost increment,
 superseding H164 Option A for that increment. The recorded matched external
@@ -39,12 +38,13 @@ hold; a missing historical receipt is not a current measurement or a new STOP.
 
 The endpoint proves slot identity only. Y04 physical adequacy and reached-state,
 memory agreement, Source/Yul/compiler composition and full affected validation
-remain open. H171 and H189 supply none of those obligations. All statements,
-imports, premises, exclusions, interfaces, axioms and budgets remain unchanged.
+remain open. The import-cost acceptance and timing release supply none of
+those obligations. All statements, imports, premises, exclusions, interfaces,
+axioms and budgets remain unchanged.
 
 Historical evidence stays private under H145. Missing historical h69 artifacts
 remain UNVERIFIABLE under H151; the 23 original frozen obligations receive zero
 original proof credit without checked original-type/premise correspondence.
-Both preserved commits remain in Git history; the historical narrative is not
-restored as current guidance. This reconciliation is comments/documentation only
-and is not a validation, producer-completion or integration receipt.
+Both preserved commits remain in Git history; their narrative is not restored
+as current guidance. This reconciliation is comments/documentation only, not a validation,
+producer-completion or integration receipt.
