@@ -874,7 +874,7 @@ and final lane gates remain open.
 Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
-### Omitted guards and H22/H21 integration
+### Omitted guards
 
 LocalDefaultNoGuard reuses the committed universal Source omitted-guard equality
 and the actual default-scoped literal-true runners, with present-post and no-post
@@ -1422,7 +1422,7 @@ and layer checks pass. Twelve scoped axiom reports use only Lean standard
 axioms. Failed standard automation attempts remain raw evidence, distinct from
 passing gates; no checking/proof limits were increased.
 
-### Published P16 dependency adoption
+### P16 dependency boundary
 
 The published P16 dependency is adopted with later local proofs preserved.
 The P16 import boundary is byte-identical across its published and local
