@@ -7,8 +7,11 @@ Benchmark.Counter	12246
 Benchmark.Defi.WrappedEther	4512
 Benchmark.ERC20	124237
 Benchmark.EtherWallet	35043
-Benchmark.LeafExport.WalletOk	46287
-Benchmark.LeafExport.WalletRefundNoSub	46286
+Benchmark.LeafExport.AccessRestriction	103517
+Benchmark.LeafExport.ERC20	93670
+Benchmark.LeafExport.RoleMint	220480
+Benchmark.LeafExport.WalletOk	46001
+Benchmark.LeafExport.WalletRefundNoSub	46000
 Benchmark.Mapping	92935
 Benchmark.Purchase	54886
 Benchmark.SimpleStorage	7481
