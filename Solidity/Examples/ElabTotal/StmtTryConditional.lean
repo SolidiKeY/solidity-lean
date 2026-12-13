@@ -119,7 +119,7 @@ private def binderTry : RawStmt := .tryCall (.num 0) "missing" [] [] [] reasonBi
       memo.starts == [("binder", 0), ("binder", 0), ("binder", 0)]
   | _ => false
 
--- H6168: consumer proofs assume site equations; runtime guards check selected
+-- Consumer proofs assume site equations; runtime guards check selected
 -- concrete site observations, adding no kernel assumptions.
 private def sites (k : DecodeKnot C0) (s : RawStmt)
     (sc : ElabScope := {funs := [], top := true}) : List DecodeSite := match s with

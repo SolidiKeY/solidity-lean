@@ -150,6 +150,11 @@ DependentReduction	210458
 Docs.ProseCalibrated.Allowance	285
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.ModifiedCallbackClosureV2	105092
+ElabTotal.SliceOpenTotal	6426
+ElabTotal.StmtConditional	124795
+ElabTotal.StmtTraceExistence	675988
+ElabTotal.StmtTraceExistence.WeightedCut	36549
+ElabTotal.StmtTryConditional	18239
 ElabTotal.UncheckedClosedPublicEntryV2	20993
 ElabTotal.UncheckedEntryAdmissionV2	132868
 ElabTotal.UncheckedNegationEntryV2	2726
@@ -161,7 +166,7 @@ ExactUpdates	116739
 ExampleNames	11257
 FixedArrayFloor	2426
 FixedArrayRoot	2235
-Goals	82663
+Goals	82883
 Goals.AgentServerAgrees	1008
 Goals.AuditData	785
 Goals.BenchmarkCorpus	10
@@ -177,8 +182,9 @@ Goals.Hash	11398
 Goals.Headline	7914
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	46722
+Goals.OffCriticalPath	46726
 Goals.OpcodeEval	486
+Goals.OracleRatchetGated	1308
 Goals.Panic	9316
 Goals.Pins	248689
 Goals.Plan	1
@@ -308,7 +314,7 @@ Tactics.CallbackRuns	4185
 Tactics.CallbackStrategy	1982366
 Tactics.CallbackUnwk	18009
 Tactics.CallbackWk	2187
-Tactics.CallerModel	93961
+Tactics.CallerModel	93985
 Tactics.Calls	946002
 Tactics.Chains	200030
 Tactics.Checked	629218
