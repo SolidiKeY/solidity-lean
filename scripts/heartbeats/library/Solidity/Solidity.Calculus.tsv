@@ -240,7 +240,7 @@ Lower	7726
 LowerRun	69370
 MemContract	17481
 MemFloor	9530
-MemHoist	23391
+MemHoist	23390
 MemInst	38258
 MemNegPrep	11961
 MemObserve	15229
@@ -251,7 +251,7 @@ MemRead.Pass	44170
 MemRead.Spine	112644
 MemStructCut	7166
 MemStructWitness	4561
-MemSwap	99691
+MemSwap	99669
 MemoryLoopReplay	84762
 MemoryWitness	9726
 Merge	7925
