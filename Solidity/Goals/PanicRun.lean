@@ -6,8 +6,8 @@ import Solidity.Semantics.Panic.Run.Contracts
 
 For finish-line goal 5 (`runCarriesPanicCodes`), `Panic.Run.program` /
 `Panic.Run.stmt` outcomes cover every contract, context, state and program
-without restricting programs. `run_outcomes` assembles named runner lemmas,
-keeping statement and lemmas aligned.
+without restricting programs. `run_outcomes` assembles runner lemmas by name,
+so statement and lemmas cannot drift apart.
 
 Only local V1 projections (`erase`) are stated: whole-program erasure is false.
 Self-catch binds the executed callee's code (1 for a false assertion),
