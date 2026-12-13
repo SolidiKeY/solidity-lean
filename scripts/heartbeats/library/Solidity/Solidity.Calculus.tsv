@@ -86,7 +86,7 @@ DecideEval.Storages	30600
 DecideLang	47370
 DecideScoped	21032
 DecideTyped	130962
-Decision	380170
+Decision	380285
 DecisionArrayReasons	3326
 DecisionBlockRefute	4663
 DecisionBoundedInstance	2166
@@ -95,7 +95,7 @@ DecisionBoundedInstanceSource	283
 DecisionBoundedUInt	7050
 DecisionCoefficientBoundary	4520
 DecisionCompoundCertificate	1297
-DecisionCompoundCoverage	1332
+DecisionCompoundCoverage	1331
 DecisionCompoundExtension	608
 DecisionCompoundFieldReason	6299
 DecisionFixedArrayPair	1732
@@ -142,7 +142,7 @@ DecisionPartialOrFloor	7935
 DecisionPartialOrSub	10735
 DecisionPartialOrSubComplete	8217
 DecisionPrefixNormalizationResidue	1954
-DecisionResidue	113723
+DecisionResidue	113759
 DecisionResidueReasons	6565
 DecisionSourceAnswer	948
 DecisionSourceBoundary	1479
@@ -195,7 +195,7 @@ HashPremise	16425
 HashReduction	163138
 HashRelabel	49476
 HashSwap	41662
-HashWritten	41426
+HashWritten	41444
 HashWrittenInput	8466
 HashWrittenRealize	34594
 Hyp	1909
