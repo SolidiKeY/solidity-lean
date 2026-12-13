@@ -318,7 +318,7 @@ The pack is600359272bytes, SHA256
 cac02c95edef9190666bd7e11333438c348039e09251ed9415645fc14ddeb6f2.
 Its absolute path and manifests are in evidence/h35/cache-receipt.json.
 
-The resolved H35-CACHE question records coordinator retrieval/relay versus
+The resolved cache question records coordinator retrieval/relay versus
 worker-side invocation/routing configuration for this verified pack. The self-contained
 question/options are saved in evidence/h35/scope-question.json. Shipment-based acceptance required real delivery evidence; implementation alone
 did not satisfy that validation contract. The custody policy below supersedes
@@ -343,7 +343,7 @@ $XDG_STATE_HOME/cloudvm-coord/receipts/shared-translator-cache-received-20261105
 and verification of SHA cac02c95edef9190666bd7e11333438c348039e09251ed9415645fc14ddeb6f2.
 The600359272-byte pack remains in its original artifacts/h35/cache-ship path;
 its SHA was rechecked locally. The host receipt itself was not read here.
-Installation/runtime closure does not follow. H35-CACHE is resolved, not a
+Installation/runtime closure does not follow. The cache question is resolved, not a
 remaining permission request; historical failed-shipment logs remain unchanged.
 
 This backfill freezes observations for57modern Solidity kinds in each of two
@@ -742,9 +742,9 @@ These controls cover the metadata fixture backfill; full integration remains ope
 
 ## Source-only delivery and retained data
 
-The source-only delivery layout supersedes the earlier data locations above. Held a073878cf3dd1bd8fb82cfc067ca4cedcb711bb1 is preserved by refs/codex-recovery/shared-translator/pre-h44-a073878c. Generated fixtures,raw compiler ASTs,logs,receipts,variant cases/matrices and current ledgers live only under ignored /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/h68-bulk. Tracked fixture/ledger/inventory files are restored exactly to4095. Historical coverage-inventory.json/inventory.py and earlier evidence references retain baseline provenance; they do not claim migrated hashes. Current receipt paths are in migration-packet.json.
+The source-only delivery layout supersedes the earlier data locations above. Generated fixtures,raw compiler ASTs,logs,receipts,variant cases/matrices and current ledgers live only under the ignored bulk directory `$BULK_DIR`: the exact `artifacts/…` directory under tests/directruntime-20261104/shared-translator/ that the controls read (see the paths in `tests/directruntime-20261104/shared-translator/AdmissionControls.lean`), in the /workspace/solidity-lean checkout. Tracked fixture/ledger/inventory files are restored exactly to4095. Historical coverage-inventory.json/inventory.py and earlier evidence references retain baseline provenance; they do not claim migrated hashes. Current receipt paths are in migration-packet.json.
 
-The source-only increment carries scripts,Lean control changes,docs,small policy configuration and bulk-manifest.json. Its recorded archive has absolute VM path,size,SHA-256 and an internally pinned per-file inventory. Copy the archive into archiveRelative,extract with tar --zstd -xf ARCHIVE -C tests/directruntime-20261104/shared-translator/artifacts/h68-bulk,and run verify-bulk.py before tests. There is no data download or fallback to legacy fixtures. Cache transfer remains separate;no ship-cache.sh.
+The source-only increment carries scripts,Lean control changes,docs,small policy configuration and bulk-manifest.json. Its recorded archive has absolute VM path,size,SHA-256 and an internally pinned per-file inventory. Copy the archive into archiveRelative,create `$BULK_DIR` (the directory the controls read, as above) and extract with tar --zstd -xf ARCHIVE -C "$BULK_DIR",and run verify-bulk.py before tests. There is no data download or fallback to legacy fixtures. Cache transfer remains separate;no ship-cache.sh.
 
 Owned backfill now observes all806 inventoried selected-field variants from49 existing corpus fixtures through the same test driver: default165decoded/388refused/253noStandalone;composed172/381/253.553 unknown-root refusals per reader;25 natural differences are18 refusal reasons and7 newly decoded witnesses. Case hashes,source pointers/IDs/spans and field labels are independently checked. This corpus includes intentional mutations and unauthenticated compiler-header claims;it does not establish exhaustive grammar coverage,intrinsic proof closure,source preservation or backend support. No new translator is introduced.
 
@@ -764,7 +764,7 @@ The ownership-baseline.json is explicitly updated to that exact recorded5f7 comm
 
 Fresh post-adoption gates PASS45.133s,RSS1257256KiB,minouter12611284992B. Owned344-job build,exact axiom inventory,old57-kind/806variant suites,modal/direct controls,KeySort,native18+2,pinned-audit regression and SolKey377/131/131 annotations OK. Actual Lean4.24.0/Lake5.0.0-src+797c613;12GiB/swap0,CPU1,threads1/-j1. No Lean source changed;no new theorem or axiom. Independent finder/skeptic read-only,no Lean/server,verified ancestry,pin behavior and unchanged runtime/data;no findings.
 
-External evidence manifest: [tests/directruntime-20261104/shared-translator/adoption-5f7-manifest.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/shared-translator/adoption-5f7-manifest.json). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/adoption-5f7/evidence-7ea5df486b5f1f3a.tar.zst;9179bytes;SHA256 7ea5df486b5f1f3a06475e14e0464623a7ddfd4952b9f0da8f1a9a91a15ca9f7. Commands/exits/wall/RSS,axiom signatures,rebase and review receipts are retained there. Exact-head cache preparation follows this commit;delivery remains coordinator-pending. Original CR migration/WASM/full-closure obligations remain open.
+External evidence manifest: [tests/directruntime-20261104/shared-translator/adoption-5f7-manifest.json](https://github.com/SolidiKeY/solidity-lean-coord/tree/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence "archived tests/directruntime-20261104/shared-translator/adoption-5f7-manifest.json"). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/adoption-5f7/evidence-7ea5df486b5f1f3a.tar.zst;9179bytes;SHA256 7ea5df486b5f1f3a06475e14e0464623a7ddfd4952b9f0da8f1a9a91a15ca9f7. Commands/exits/wall/RSS,axiom signatures,rebase and review receipts are retained there. Exact-head cache preparation follows this commit;delivery remains coordinator-pending. Original CR migration/WASM/full-closure obligations remain open.
 
 
 ## Exhaustive observed-corpus census
@@ -803,7 +803,7 @@ manifest-controls.py executes both healthy verifiers,then12read-only in-memory m
 
 VM owned344-job build,axiom inventory,57/806/1926frozen suites,modal/direct controls,KeySort,native18+2,audit regression and SolKey377/131/131 annotations OK pass43.694s,RSS1251300KiB,minreserve14984622080B. Final controls pass10.247s,RSS330724KiB,min14682075136B. Actual Lean4.24.0/Lake5.0.0-src+797c613;12GiB/swap0/CPU1,threads1/-j1. No Lean source or proof/signature changes;per-fileMCP not needed for Python/JSON-only edits.
 
-External evidence manifest:[tests/directruntime-20261104/shared-translator/manifest-followup-manifest.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/shared-translator/manifest-followup-manifest.json). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/manifest-followup/evidence-8e6e9df3e718dd9e.tar.zst;10092bytes;SHA2568e6e9df3e718dd9e50e0b01c7b4d0706124703d4c9e5646cb554bc5f9bdd5c07. Exact commands/exits/axioms/reviews/setup receipts retained there;no new bulk data inGit. Exact-head cache prepared locally after commit,no ship-cache.sh. The historical producer packet remains unchanged. Original CR importer migration,native-browser parity/WASM/native closure,full source/semantic preservation and final gates remain open;RUNTIME_GATE_PASS pending.
+External evidence manifest:[tests/directruntime-20261104/shared-translator/manifest-followup-manifest.json](https://github.com/SolidiKeY/solidity-lean-coord/tree/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence "archived tests/directruntime-20261104/shared-translator/manifest-followup-manifest.json"). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/manifest-followup/evidence-8e6e9df3e718dd9e.tar.zst;10092bytes;SHA2568e6e9df3e718dd9e50e0b01c7b4d0706124703d4c9e5646cb554bc5f9bdd5c07. Exact commands/exits/axioms/reviews/setup receipts retained there;no new bulk data inGit. Exact-head cache prepared locally after commit,no ship-cache.sh. The historical producer packet remains unchanged. Original CR importer migration,native-browser parity/WASM/native closure,full source/semantic preservation and final gates remain open;RUNTIME_GATE_PASS pending.
 
 
 ## Read-only controls and derived totals
@@ -816,7 +816,7 @@ Every negative control now requires an exact specific assertion message;the gene
 
 Owned344job build,axiom inventory,57+806+1926/modal/direct suites,KeySort,native18+2,audit regression and SolKey377/131/131 annotations OKPASS54.821s,RSS1254768KiB,minreserve13906223104B. Two healthy verifiers and12altered manifests pass exact-label rejection;frozenMetadataUnchanged=true. ActualLean4.24.0/Lake5.0.0-src+797c613;12GiB/no swap,CPU1,threads1/-j1. No Lean source,theorem,axiom,premise,exclusion,proofbudget or trustboundary change;no newMCP needed for Python-only edits. Independent read-only finder/skeptic(noLean/server) confirmed no remaining validation defect.
 
-External evidence manifest:[tests/directruntime-20261104/shared-translator/e62-followup-manifest.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/shared-translator/e62-followup-manifest.json). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/e62-followup/evidence-1aa73c9bc42f5844.tar.zst;9689bytes;SHA2561aa73c9bc42f5844dcdb9fbbfb0153fbc3411132f2aea284394b5702f735a76f. Exactcommands/output/signatures/resources/reviews retained outsideGit. H41cache prepared locally after commit,no ship-cache.sh. H77producer artifacts retained unchanged. CRactualimportermigration,native-browserWASM/nativeparity+closure,fullsource/semantic preservation,before-afterruntime and finalfullgates remainopen;RUNTIME_GATE_PASS pending.
+External evidence manifest:[follow-up manifest under tests/directruntime-20261104/shared-translator/](https://github.com/SolidiKeY/solidity-lean-coord/tree/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence "archived tests/directruntime-20261104/shared-translator/*62-followup-manifest.json"). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/*62-followup/evidence-1aa73c9bc42f5844.tar.zst;9689bytes;SHA2561aa73c9bc42f5844dcdb9fbbfb0153fbc3411132f2aea284394b5702f735a76f. Exactcommands/output/signatures/resources/reviews retained outsideGit. Cache prepared locally after commit,no ship-cache.sh. Producer artifacts retained unchanged. CRactualimportermigration,native-browserWASM/nativeparity+closure,fullsource/semantic preservation,before-afterruntime and finalfullgates remainopen;RUNTIME_GATE_PASS pending.
 
 ### All-occurrence integrity controls
 
@@ -826,9 +826,9 @@ Independent read-only finder and skeptic used no Lean/server. The skeptic reques
 
 ### Narrow primitive local decoding
 
-`Shared.localTypeName` retains every canonical narrow primitive spelling for existing `elabTyW`; the general `localTypeName_of_narrow` theorem proves that decoder fact with the standard axioms `propext`, `Classical.choice` and `Quot.sound`. `localPrim` broadens only tuple scalar shape admission. Parameters, returns, storage and reference-local readers retain their earlier refusals. No Reader signature, producer implementation, Core/Source definition, proof-search block or exported wrapper changed. The extraction audit still compares the original implementation exactly after a hash-pinned normalization of this reviewed increment; its immutable ownership pin is `ac9d8db2ad2b29d4f04ed2391d78b5f19b4c97a6`, with the authenticated H82 scope.
+`Shared.localTypeName` retains every canonical narrow primitive spelling for existing `elabTyW`; the general `localTypeName_of_narrow` theorem proves that decoder fact with the standard axioms `propext`, `Classical.choice` and `Quot.sound`. `localPrim` broadens only tuple scalar shape admission. Parameters, returns, storage and reference-local readers retain their earlier refusals. No Reader signature, producer implementation, Core/Source definition, proof-search block or exported wrapper changed. The extraction audit still compares the original implementation exactly after a hash-pinned normalization of this reviewed increment; its immutable ownership pin is `ac9d8db2ad2b29d4f04ed2391d78b5f19b4c97a6`.
 
-Q-H90-CENSUS option2 designates all78 AST files at CR `e0a5ac26ed521bde70e3ce4da5120d05a991d9ca`. On identical inputs and dependency trees, base `3a1e70479092b11d4d0f12e48690b82d316ad5ff` admits236 functions and the increment245, among1655 functions/1486 printed bodies: nine gains,12 refined refusals,zero losses. The1599/1446/226 figures remain historical; the original68-file selection is not asserted reproduced. These are printer/name-matched and decoder observations, not elaboration, overload, whole-contract or source adequacy.
+The census designates all78 AST files at CR `e0a5ac26ed521bde70e3ce4da5120d05a991d9ca`. On identical inputs and dependency trees, base `3a1e70479092b11d4d0f12e48690b82d316ad5ff` admits236 functions and the increment245, among1655 functions/1486 printed bodies: nine gains,12 refined refusals,zero losses. The1599/1446/226 figures remain historical; the original68-file selection is not asserted reproduced. These are printer/name-matched and decoder observations, not elaboration, overload, whole-contract or source adequacy.
 
 Nine runtime controls cover assignment, checked unsigned/signed aborts, unchecked wrapping, simultaneous tuple capture/right-to-left repeated writes, a deliberately wrong repeated-target assertion, and narrow shadowing without leaking its width to an outer wide local. Six positive model controls prove and three abort controls refute. The existing standalone narrow range guard reverts, whereas solc carries Panic(0x11); this inherited model/source gap remains explicit. Parameter/storage refusal controls pass.
 
@@ -882,7 +882,7 @@ The authenticated producer relink/postprocessing receipt reports a bit-identical
 
 ### Delivered sourceBuild1e8 intake
 
-`verify-sourcebuild-intake.py` pins the three H77 input hashes, verifies all 505
+`verify-sourcebuild-intake.py` pins the three producer input hashes, verifies all 505
 evidence files plus their embedded manifest, checks the exact five runtime archive
 members, and matches the native/WASM/JS bytes to their recorded build manifests.
 The native and WASM source arrays agree on 343 distinct module names.
@@ -968,7 +968,7 @@ assumption of nine runtime modules and the intermediate report of the seven-modu
 are preserved outside Git. Nine is the development cache count, not this runtime
 boundary count. `fixed-byte-intake.json` records provenance, counts, saved gate
 commands and limits. No production Lean, theorem, axiom or budget changed.
-CR relay remains held under H118; full importer parity/migration, address-native
+CR relay remains held; full importer parity/migration, address-native
 qualification, authorized stack/cost repair and whole-goal acceptance remain open.
 
 ### Existing environment members
@@ -1004,7 +1004,7 @@ are separate warmed runs with different dependency states, not matched runtime
 performance acceptance. The production delta is 19 added/eight removed Lean
 lines, no new production module and one test module. Global timing STOPs remain.
 Finder/skeptic final read-only reviews found no validation blocker. CR relay
-remains held under H118; importer parity/migration, fresh native/WASM qualification,
+remains held; importer parity/migration, fresh native/WASM qualification,
 source/physical adequacy and the remaining original queues remain open.
 
 ### General environment decoder guard proof
@@ -1034,8 +1034,8 @@ is the immutable pre-work head f83a7016, which already contains published05d2c25
 and an inherited README-only bookkeeping commit636fc9880. That unrelated file
 was preserved, not authored or modified by this proof increment.
 
-The accepted H71 address handoff still lacks local payload bytes; its transport
-route is not duplicated. Existing environment qualification, H118-held CR relay,
+The accepted address handoff still lacks local payload bytes; its transport
+route is not duplicated. Existing environment qualification, held CR relay,
 importer migration, ReadBounds production-owner resolution and all original
 source/physical/performance obligations remain open.
 
@@ -1283,9 +1283,7 @@ observations and failed/passing evidence are preserved off Git in the35-member
 f7501b31521131172ae774afb006adcee546a90ea503b592ddfb0dfaa55b12ab archive
 (630,918bytes), indexed by dynamic-memory-candidate-manifest.json. Production,
 legacy controls and frozen observations are restored; no candidate admission is
-integrated. Q-H90-DYNAMIC-VALIDATION is routed through coord-ask for a versioned
-validation contract or deferral; the question branch is
-coord-q/codex/solidity-directruntime-20261104/shared-translator/20261107T091354Z.
+integrated. A versioned dynamic validation contract (or its deferral) remains open.
 
 The restored nine-target/six-file decoder runner passes25.0735s under unchanged
 12GiB/no-swap/threads1/-j1, child maximumRSS1,272,216KiB, cgrouppeak215,810,048bytes,
@@ -1316,7 +1314,7 @@ Nothing is extracted or executed.
 A byte-identical copy is staged off Git at
 artifacts/environment-handoff/original-environment-evidence.tar.zst.
 Original-environment-staging.json records repository-relative paths and exact
-provenance for the existing accepted H71 request. It is the original44d archive,
+provenance for the existing accepted address request. It is the original44d archive,
 not native-browser c3c9ce43 evidence. Approved host pull, consumer delivery and
 inspection remain unconfirmed; local staging is not transport or qualification.
 No duplicate ticket, source push or cache shipment occurred.
@@ -1326,7 +1324,7 @@ blocker, without Lean/server/builds/writes. Publishedf5bfb9ba1 was already merge
 before this metadata work; the explicit publication pin advances without any
 allowlist change. No Lean/production source or frozen validation contract changes.
 All performance/stack holds, production-owner authority, four storage diamonds,
-Q-H90-DYNAMIC-VALIDATION and original full acceptance obligations remain open.
+dynamic validation and original full acceptance obligations remain open.
 
 
 ### Observable dynamic-reference model backfill
@@ -1365,7 +1363,7 @@ Finder and skeptic read-only reviews found no validation blocker; neither used
 Lean/server/builds/writes.
 
 Production source, interfaces, theorem statements, axioms, exclusions and budgets
-remain unchanged. Dynamic admission and Q-H90-DYNAMIC-VALIDATION remain open;
+remain unchanged. Dynamic admission and dynamic validation remain open;
 this backfill does not authorize the previously rejected verifier/audit update.
 Original courier, migration, stack/cost/startup, storage-diamond and final gates
 remain separate dependencies.

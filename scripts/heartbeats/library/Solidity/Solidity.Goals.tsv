@@ -16,7 +16,7 @@ IntrinsicSession	4973
 IntrinsicStorage	865
 LeanInventorySound	9504
 Loops	19198
-LoweringDiagramV2	602
+LoweringDiagramV2	601
 LoweringDiagramV3	178
 LoweringSession	2451
 LoweringSim	28
@@ -25,11 +25,11 @@ OffCriticalPath	21
 OracleRatchetGated	67026
 Panic	15
 PanicSource	10635
-Pins	641131
+Pins	940255
 Pins.Stable	19188711
 Plan	1
 ProseCalibrated	5008
-Shrink	150553
+Shrink	1246
 SpecStrengthChecked	2469
 Taclets	186
 Total	61

@@ -1025,7 +1025,7 @@ unchanged (top-level v2 enum parameters: see the enum item at the end).
 ### Baseline (reproduced on the base before editing)
 
 Every fixture whose retained Group 10 reason names lazy/noncanonical ABI
-decoding or a compound type expression (`tests/upstream/cf1-abi-entry-fixtures.txt`,
+decoding or a compound type expression (`tests/upstream/*abi-entry-fixtures.txt`,
 42 fixtures, including all 27 of the "noncanonical ABI input" vector set) was
 rerun on the base with the unchanged runner, one exact path per invocation
 (`scripts/abi-entry-fixtures.sh`, `--batch-size 1`). The base gives **13
@@ -1240,7 +1240,7 @@ refusals, so a body cannot read raw calldata. A body that could read
 ### Fixture results
 
 Per-fixture before/after evidence, with complete ordered observations, report
-hashes and output directories: `tests/upstream/cf1-abi-entry-results.json`
+hashes and output directories: `tests/upstream/*abi-entry-results.json`
 (collected by `scripts/abi-entry-collect.py`). Same compiler, archive, runner
 script, timeout and loop fuel before and after; only the model changed. All
 42 fixtures: **13 working / 29 blocked before, 21 working / 21 blocked
@@ -1385,7 +1385,7 @@ metadata, and raw (noncanonical-word) vectors refused any nominal range.
   the old refusal, now pins the typed outcome in both pipelines (in range runs,
   `2` and `2^256 - 1` revert before the body, wrong expectations are broken).
 
-Fixtures (`tests/upstream/cf1-abi-entry-results.json`, final model, all 42
+Fixtures (`tests/upstream/*abi-entry-results.json`, final model, all 42
 rerun): **21 working / 20 blocked / 1 broken**. The 21 working are those
 above, unchanged. `enum_with_256_members.sol` moved from the runner's enum
 metadata refusal (blocked) to an explicit frontend import gap (broken, no
@@ -1440,7 +1440,7 @@ refused, which is correct for v2. Open: no Lean control pins the raw path's
 refusals (constructor, `canonicalOnly`, element ranges) since the
 `EnumAbiRanges.lean` raw control moved to working/broken; the "v1 masks enum
 words" rationale is recorded from the EVM run but was not rechecked here (v1
-stays refused either way); `cf1-abi-entry-results.json` was generated before
+stays refused either way); the ABI entry results file was generated before
 CF2 and was not regenerated on the combined tree.
 
 ### Lane FU1 (followup-20261101): enum decoding and the raw-path controls
@@ -1483,7 +1483,7 @@ CF2 and was not regenerated on the combined tree.
   failing vectors fail inside `abi.encode(a)` on a calldata element, which
   needs access-time calldata reads in the elaborated model (not started).
 
-Fixtures (`tests/upstream/cf1-abi-entry-results.json`, all 42 rerun on the
+Fixtures (`tests/upstream/*abi-entry-results.json`, all 42 rerun on the
 FU1 model with `scripts/abi-entry-fixtures.sh SOLJSON fu1final`, collected with
 `abi-entry-collect.py --keep-before`, which keeps CF1's before column):
 **22 working / 20 blocked / 0 broken** (CF1: 21 / 20 / 1). The only change
@@ -1584,7 +1584,7 @@ refused although v1 encodes them alike; public enum getters keep
   control covers `E[]`, `E[2]`, a flat struct and a getter, not nested
   structs, arrays of structs or `E[][]` (the import admits them; the key
   guard above fails closed on a mismatch); the CF1 fixture set
-  (`tests/upstream/cf1-abi-entry-results.json`, `scripts/abi-entry-probe.mjs
+  (`tests/upstream/*abi-entry-results.json`, `scripts/abi-entry-probe.mjs
   --fixtures`) was not rerun, since it needs the upstream snapshot
   (`.lake/upstream/solidity`); `sol{}` written by hand still reads a struct's
   enum member as a plain `uint` (the struct table has no enum identity), so a
@@ -1694,7 +1694,7 @@ a lazy-only and a `2^64`-length array; `encIf` both ways; the fixture's
 `Panic(0x12)`, via-IR empty revert, as pinned solc); a shadowing local
 (refused). Copies keep the lazy-only refusal.
 
-**Fixture results** (`tests/upstream/cf1-abi-entry-results.json`, all 42
+**Fixture results** (`tests/upstream/*abi-entry-results.json`, all 42
 rerun with `scripts/abi-entry-fixtures.sh SOLJSON fu2c`, collected with
 `abi-entry-collect.py --keep-before`): **23 working / 19 blocked** (FU1:
 22 / 20). The only change: `calldata_nested_array_static_reencode_v2.sol`
@@ -1790,7 +1790,7 @@ and blocks next on `h(), 1 ether -> 0` (a call value in the runtime
 expectation, outside the entry decoder).
 
 **Remaining blocked rows and their reasons** (all 42 rerun,
-`cf1-abi-entry-results.json`):
+the ABI entry results file):
 
 | Fixture | Reason | Kind |
 |---|---|---|
@@ -1841,7 +1841,7 @@ decoding). Recorded, not changed: a zero-parameter v1 entry runs on `[]`
 slice read directly in a failure-retaining body outside the entry call
 would now carry `Panic(0x32)` data (closer to solc; no producer found).
 
-**Fixtures, final** (`tests/upstream/cf1-abi-entry-results.json`, all 42
+**Fixtures, final** (`tests/upstream/*abi-entry-results.json`, all 42
 rerun with `scripts/abi-entry-fixtures.sh SOLJSON fu2c3`, one runner hash,
 collected with `abi-entry-collect.py --keep-before`): **30 working / 12
 blocked / 0 broken** (FU1: 22 / 20). Changes against FU1: the access-time

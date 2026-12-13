@@ -61,7 +61,7 @@ External compiler checks used official solc 0.8.30+commit.73712a01, both legacy
 and viaIR settings: `[1,-1]` fails with 6378; `[int8(1),-1]` compiles. Bare
 `abi.decode(b,uint256)` fails with 6444 and 5132; `abi.decode(b,(uint256))`
 compiles. These are compiler acceptance checks, not EVM execution or Lean proofs.
-Reproduce them with `python3 docs/audits/semantic-fidelity-tools/sf1-semantics-diffs/check-external-typing.py /path/to/solc-0.8.30`; the checker requires the pinned compiler version and writes no receipts into the repository.
+Reproduce them with `python3 docs/audits/semantic-fidelity-tools/sf1*/check-external-typing.py /path/to/solc-0.8.30`; the checker requires the pinned compiler version and writes no receipts into the repository.
 
 ## Checked changes and limits
 
@@ -318,7 +318,7 @@ findings after skeptical comparison with contemporaneous alignment documentation
 No Lean file, goal, premise or plan was changed. The target
 `Solidity.Goals.soundnessRedTeam` remains Unstated: the explicit read-only audit
 instruction forbids stating or proving it here. The generated document catalog
-is the only change outside this audit, authorized by coordinator R12/H6446.
+is the only change outside this audit, authorized by the coordinator.
 
 Outstanding substantive limits are the UNVERIFIABLE comparisons above, especially
 whole-model additions, calculus equivalence, production decoder admission and
