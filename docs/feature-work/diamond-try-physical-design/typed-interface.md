@@ -221,7 +221,7 @@ compiled_producer_correspondence : StoreShapeCert b C Γ →
 
 ByteExecOfSameBundle and the MSTORE/MLOAD/expansion/RETURN/REVERT primitive
 simulation are NOT current word-machine theorems. Their precise missing owner is
-published G46.02/R31 (see proof-plan); no abstract assumption with no possible
+published R31 (see proof-plan); no abstract assumption with no possible
 producer counts as a completed proof. Finite engine receipts are tests, not this
 theorem. Source admission/CLI automation requires an additional reviewed
 certificate consumer and policy decision; none is implemented or authorized now.
