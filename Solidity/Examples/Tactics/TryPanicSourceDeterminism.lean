@@ -1,7 +1,7 @@
 import Solidity.Evm.TryPanicSourceDeterminism
 import Solidity.Examples.Tactics.TryPanicSourcePlan
 
-/-! Same-derivation H8 controls. Constructed finite frames are not attained
+/-! Same-derivation determinism controls. Constructed finite frames are not attained
 original EVM entries; witness refusal is not a target failure classification. -/
 namespace Solidity.Examples.Tactics.TryPanicSourceDeterminism
 open Evm.TryByteImage Evm.TryPanicProducer Evm.TryPanicSourcePlan
