@@ -3,7 +3,7 @@
 Window: poll.log 11-03 09:07 → 11-06 21:35 (454 polls, 130 lanes); pregate.log 11-05 17:57 → 11-06 21:40;
 raw/ recentTurns (138 lanes, 3380 turns); sends/ (4581); master first-parent since 11-02. Scripts in a local scratch directory.
 
-This audit records the conditions and recommendations of that window. Its recommendations are historical and authorize no changes to today’s factory, engine, schema or launch policy.
+This audit records the conditions and recommendations of that window. Its recommendations are historical and authorize no changes to today's factory, engine, schema or launch policy.
 
 ## 1. Where lane wall-clock goes
 - **Turn-level (raw recentTurns): lanes ran turns 23.9% of their wall-clock** (981 of 4103 lane-h). Turns: median 8.1 min, p90 37 min; 30% (1016) under 3 min. Gaps between turns: median 9 min, p90 178 min.
@@ -43,13 +43,13 @@ This audit records the conditions and recommendations of that window. Its recomm
 
 ## Top changes by measured payoff (after skeptic pass)
 1. **Do not re-gate relay merges onto a lane whose last gate FAILed rc=1 until the lane pushes its own commit.** Payoff: about 17 gate-h/day (36% of a saturated 2-slot gate) goes back to PASS-bound heads. First step: in pregate, skip START when HEAD^2 is master, the last result is FAIL rc=1, and the lane-side parent is unchanged; log SKIP-STALE.
-2. **Pre-answer the batch's own rules in launch notices and broadcast each answer batch-wide.** Payoff: 30 of 37 open questions were h62 same-day, collapsing to about 14 answers. First step: add toolchain scope, owner scope and perf-STOP rules to the h62 notice template, and send each A/B triage answer to every lane in the same batch.
+2. **Pre-answer the batch's own rules in launch notices and broadcast each answer batch-wide.** Payoff: 30 of 37 open questions came from the batch launched that day, collapsing to about 14 answers. First step: add toolchain scope, owner scope and perf-STOP rules to the h62 notice template, and send each A/B triage answer to every lane in the same batch.
 3. **Resolve wait targets that name Claude branches.** 54 items hold 14 blocked lanes on targets poll cannot see, so nothing releases them automatically. First step: map `claudecloud/<batch>/<task>` in deps.json to the catalog's `integrated` sha; release the wait when that sha reaches master.
-4. **Add one permission rule for the merge job's warm/Bridge build** (`systemd-run --user … lake build`). Payoff: 8 of the 19 merge escalations, and Bridge heads held pending permission for the merge job’s build. First step: add the rule to the coordinator's settings, scoped to the merge worktree.
+4. **Add one permission rule for the merge job's warm/Bridge build** (`systemd-run --user … lake build`). Payoff: 8 of the 19 merge escalations, and Bridge heads then held under an earlier decision. First step: add the rule to the coordinator's settings, scoped to the merge worktree.
 5. **Mark Codex threads of moved lanes `moved` in poll-state and metrics.** They are 29% of the idle-blocked lanes (10 of 34), 8 of the 9 blocks over 12 h, and 24 of the 49 SILENT alerts; today they inflate block_age p90. First step: the moved-lane skip list feeds metrics.py and the SILENT check.
 6. **Relay the required owner_tickets schema error once per lane, and dedupe INVALID logging by (lane, resultTurnId).** Payoff: 0 relays for 122 lanes; 1441 duplicate log lines in 5 h. First step: drop the validator-lanes.json gate on the relay branch, or make owner_tickets optional for legacy lanes.
 7. **Auto-resolve conflicts confined to generated bookkeeping** (module-map fragments, pins JSON) by regenerating them with fragments.sh. Payoff: 8 of 26 conflicts, median 0.9 h each to recover, about 6 lane-h/day. First step: extend the existing AUTO-RESOLVED path (7 uses) to these globs.
-8. **Allocate decision IDs with a script and batch process changes.** Evidence: duplicate H88/H90, the same-subject H75/H79, and 31 rewrites in 22 h. First step: `decide.sh` appends the next free H-number under a lock.
+8. **Allocate decision IDs with a script and batch process changes.** Evidence: the two decision numbers used twice and the two same-subject decisions (section 4), and 31 rewrites in 22 h. First step: `decide.sh` appends the next free H-number under a lock.
 9. **Record `$` in every claudecloud journal close and cap each task at about 3× the median ($40).** First step: make the catalog writer refuse a state change without cost.
 
 Dropped by the skeptic pass:
