@@ -1,12 +1,11 @@
 import Solidity.Tools.Goal
 
-/-! The plan goal `failureReportsReadable` (`ag3-failure-reports`), one module per goal.
+/-! `failureReportsReadable` (`ag3-failure-reports`) checks a committed snapshot.
 
-The rows are a committed snapshot: the `verify` fixture rows of
-`scripts/verify.test.mjs` with the report `scripts/verify-report.mjs` gave each
-of them. That test compares this table with what the builder prints and fails
-when they differ, but no gate runs it by default, so the fact below is about the
-snapshot; it holds of the builder only as far as that test is run. -/
+This table pairs `scripts/verify.test.mjs`'s `verify` fixture rows with their
+`scripts/verify-report.mjs` reports. The test fails if the builder prints a
+different table, but no gate runs it by default; the snapshot claim applies to
+the builder only as far as that test is run. -/
 
 namespace Solidity.Goals.FailureReports
 
@@ -20,8 +19,7 @@ inductive StateName where
 def classes : List String :=
   ["needs-invariant", "nonlinear", "search-budget", "callback", "unsupported-feature", "likely-false"]
 
-/-- The part of a report the goal is about: the 1-based stop line, the state
-names and the stuck class. -/
+/-- Report fields checked: 1-based stop line, state names and stuck class. -/
 structure Report where
   line : Nat
   state : List StateName
@@ -37,9 +35,8 @@ structure Row where
   report : Option Report
   deriving DecidableEq, Repr
 
-/-- The identifiers declared anywhere in the fixture source (one contract): a
-state name is a source name when the source declares it, not necessarily in the
-row's own function. -/
+/-- Source names are identifiers declared anywhere in the fixture contract,
+not necessarily in the row's function. -/
 def declared : List String :=
   ["value", "total", "x", "a", "b", "r", "n", "i", "target", "ok", "k", "data"]
 
@@ -77,8 +74,8 @@ namespace Solidity.Goals
 open Solidity.Goal
 
 /-- Every non-proved committed `verify` fixture row carries a readable
-source-level failure report. A finite check over the committed rows: it does
-not run `verify`, and it says nothing about rows outside the fixtures. -/
+source-level failure report. This finite table check neither runs nor certifies
+`verify` and says nothing about rows outside the fixtures. -/
 @[goal Solidity.Goals.FailureReports.fixtures_readable "ag3-failure-reports"]
 def failureReportsReadable : Prop :=
   FailureReports.fixtureRows.all (FailureReports.Row.readable FailureReports.declared) = true
