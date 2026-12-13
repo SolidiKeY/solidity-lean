@@ -39,7 +39,11 @@
  *
  * Prints {kept, dropped: [{candidate, round, row}], unchecked, rounds,
  * fixpoint}; `kept` is null when the rounds run out first (the candidates left
- * are under `remaining`, not shown inductive).  The Lean statement of the
+ * are under `remaining`, not shown inductive) or when even the empty set fails
+ * (`row` names the failing obligation).  Refused: a contract that inherits
+ * (its bases' clauses would be assumed too), one whose `contract` does not
+ * start its line, and invariant clauses not on `///` lines of the contract or
+ * its loops.  The Lean statement of the
  * filter and its soundness: `Solidity.Houdini.filter_inductive`
  * (Solidity/Tools/Houdini.lean).
  */
@@ -71,9 +75,10 @@ export function houdini(candidates, check, rounds = candidates.length + 1) {
   const dropped = [];
   const alone = new Map();
   for (let round = 1; round <= rounds; round++) {
-    if (!kept.length) return {kept, dropped, rounds: round, fixpoint: true};
     const rows = check(kept);
     if (!rows.length) return {kept, dropped, rounds: round, fixpoint: true};
+    // Even no candidate fails: the contract has an obligation that fails anyway.
+    if (!kept.length) return {kept: null, remaining: [], dropped, rounds: round, fixpoint: false, row: rows[0]};
     const next = kept.filter(c => {
       if (!alone.has(c)) alone.set(c, check([c]));
       const own = alone.get(c);
@@ -91,7 +96,8 @@ export function houdini(candidates, check, rounds = candidates.length + 1) {
 
 /** The source with comments blanked, its line breaks kept: what structure is read from. */
 function code(source) {
-  return source.replace(/\/\*[\s\S]*?(\*\/|$)/g, m => m.replace(/[^\n]/g, ' ')).replace(/\/\/[^\n]*/g, '');
+  return source.replace(/\/\*[\s\S]*?(\*\/|$)|\/\/[^\n]*|"(\\.|[^"\\\n])*"|'(\\.|[^'\\\n])*'/g,
+    m => /^["']/.test(m) ? m[0] + ' '.repeat(m.length - 2) + m[0] : m.replace(/[^\n]/g, ' '));
 }
 
 /** The span [open, close] of the body of `contract NAME`, comments blanked in `lines`. */
@@ -121,16 +127,6 @@ export function natspecCandidates(source, name) {
   return out;
 }
 
-/** The function header from line `i`, comments removed, up to its body or `;`. */
-function header(lines, i) {
-  let text = '', code = '';
-  for (let j = i; j < lines.length && !/[{;]/.test(code); j++) {
-    text += '\n' + lines[j];
-    code = text.replace(/\/\*[\s\S]*?(\*\/|$)/g, ' ').replace(/\/\/[^\n]*/g, ' ');
-  }
-  return code.split(/[{;]/)[0];
-}
-
 /**
  * FILE with exactly the candidates `set` as invariants: the contract ones on
  * the contract, the loop ones on their loops; an empty constructor where the
@@ -139,6 +135,12 @@ function header(lines, i) {
 export function instrument(source, name, set) {
   const lines = source.split('\n'), blank = code(source).split('\n');
   const {start, end} = contractBody(blank, name);
+  if (!new RegExp(`^\\s*(abstract\\s+)?contract\\s+${name}\\b`).test(lines[start]))
+    throw new Error(`contract ${name} must start its line, with no comment before it`);
+  let head = '';
+  for (let i = start; i <= end && !head.includes('{'); i++) head += ' ' + blank[i];
+  // A base contract's clauses would be assumed beside the set.
+  if (/\bis\b/.test(head.split('{')[0])) throw new Error(`contract ${name} inherits: not supported`);
   const edits = [];  // [line index, text to insert before it]
   const removed = new Set();
   const dropDocs = i => {
@@ -150,7 +152,7 @@ export function instrument(source, name, set) {
     if (c.loop === undefined) { edits.push([start, `/// @custom:key invariant ${c.text}`]); continue; }
     const i = c.loop - 1;
     if (i <= start || i >= end) throw new Error(`line ${c.loop} is not in contract ${name}`);
-    if (!/^\s*(for|while|do)\b/.test(blank[i])) throw new Error(`line ${c.loop} does not start a loop`);
+    if (!/^\s*(for|while|do)\b/.test(lines[i])) throw new Error(`line ${c.loop} does not start a loop`);
     edits.push([i, `${lines[i].match(/^\s*/)[0]}/// @custom:key invariant ${c.text}`]);
   }
   if (!blank.slice(start + 1, end).some(l => /^\s*constructor\b/.test(l))) {
@@ -167,7 +169,8 @@ export function instrument(source, name, set) {
   const text = out.join('\n');
   // Exactly the set's invariants: one written elsewhere (a `/** */` block, a
   // base contract in FILE) would be assumed beside them.
-  if ((text.match(/@custom:key\s+invariant\b/g) ?? []).length !== set.length)
+  const joined = text.replace(/\n\s*(\/\/\/|\*(?!\/))/g, ' ');
+  if ((joined.match(/@custom:key\s+invariant\b/g) ?? []).length !== set.length)
     throw new Error('FILE holds @custom:key invariant clauses this script does not manage; move them to /// lines on the contract or its loops');
   return text;
 }
@@ -207,11 +210,10 @@ export function failures(rows, baseline = new Set(), expected = ['constructor'])
 export function obligations(source, name) {
   const lines = code(source).split('\n');
   const {start, end} = contractBody(lines, name);
+  const body = lines.slice(start, end + 1).join('\n');
   const out = ['constructor'];
-  for (let i = start + 1; i < end; i++) {
-    const m = lines[i].match(/^\s*function\s+([A-Za-z_$][\w$]*)/);
-    const special = lines[i].match(/^\s*(receive|fallback)\s*\(/);
-    const f = special ? special[1] : m && !/\b(internal|private)\b/.test(header(lines, i)) ? m[1] : null;
+  for (const m of body.matchAll(/\b(?:function\s+([A-Za-z_$][\w$]*)|(receive|fallback))\s*\(([^{;]*)/g)) {
+    const f = m[2] ?? (/\b(internal|private)\b/.test(m[3]) ? null : m[1]);
     if (f && !out.includes(f)) out.push(f);
   }
   return out;

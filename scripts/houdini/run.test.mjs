@@ -29,7 +29,10 @@ test('the result is a set the check accepted as a whole', () => {
   assert.deepEqual(r.dropped.map(d => [d.candidate.text, d.round]), [['b', 1], ['c', 2]]);
   assert.equal(check(r.kept).length, 0);
   assert.equal(houdini([a, b, c], check, 1).kept, null);
-  assert.deepEqual(houdini([], check).kept, []);
+  assert.deepEqual(houdini([], () => []).kept, []);
+  const empty = houdini([], () => fail);
+  assert.equal(empty.kept, null);
+  assert.equal(empty.fixpoint, false);
 });
 
 test('instrumenting changes only the invariants and adds a missing constructor', () => {
@@ -47,6 +50,13 @@ test('instrumenting changes only the invariants and adds a missing constructor',
   assert.match(instrument(hidden, 'Q', [{text: 'x == 1'}]), /\/\/\/ @custom:key invariant x == 1\ncontract Q \{\n    constructor/);
   assert.throws(() => instrument('/** @custom:key invariant w == 0 */\ncontract Q {\n    constructor() {}\n}', 'Q', [{text: 'x == 1'}]),
     /does not manage/);
+  const body = 'contract Q is B {\n    constructor() {}\n}';
+  assert.throws(() => instrument(body, 'Q', [{text: 'x == 1'}]), /inherits/);
+  assert.throws(() => instrument('/** @dev c */ contract Q {\n    constructor() {}\n}', 'Q', [{text: 'x == 1'}]), /must start its line/);
+  assert.throws(() => instrument('/// @custom:key\n///   invariant w == 0\ncontract Q {\n    constructor() {}\n}', 'Q', [{text: 'x == 1'}]),
+    /does not manage/);
+  const loop = 'contract Q {\n    constructor() {}\n    function f() public {\n        /* c */ for (;;) {}\n    }\n}';
+  assert.throws(() => instrument(loop, 'Q', [{text: 'x == 1', loop: 4}]), /does not start a loop/);
 });
 
 test('every entry point must have a row; verify may not select functions', () => {
@@ -54,6 +64,8 @@ test('every entry point must have a row; verify may not select functions', () =>
   assert.deepEqual(obligations(src, 'Counter'), ['constructor', 'copy', 'set', 'poke', 'spin']);
   const special = 'contract R {\n    uint x;\n    receive() external payable { x = 1; }\n    function g(\n        uint a // internal\n    ) {}\n    function h() private {}\n}';
   assert.deepEqual(obligations(special, 'R'), ['constructor', 'receive', 'g']);
+  assert.deepEqual(obligations('contract I { uint x; function g() public {} string s = "function k() public"; }', 'I'),
+    ['constructor', 'g']);
   assert.deepEqual(failures([{function: 'constructor', status: 'proved'}], new Set(), ['constructor', 'f']),
     [{function: 'f', status: 'missing'}]);
   assert.throws(() => main([fixture, '--contract', 'Counter', '--natspec', '--', '--function', 'constructor']),
@@ -74,7 +86,9 @@ test('a function failing with no candidate drops every candidate unless --allow-
   const file = join(here, '.houdini-test-Broken.sol');
   writeFileSync(file, src);
   try {
-    assert.deepEqual(run(file, 'Counter', cands(), {verify}).kept, []);
+    const plain = run(file, 'Counter', cands(), {verify});
+    assert.equal(plain.kept, null);
+    assert.equal(plain.fixpoint, false);
     const opted = run(file, 'Counter', cands(), {verify, allowUnchecked: true});
     assert.deepEqual(opted.kept, [{text: 'x == y'}]);
     assert.deepEqual(opted.unchecked, ['broken']);
