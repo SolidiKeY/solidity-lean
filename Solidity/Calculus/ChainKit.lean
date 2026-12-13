@@ -386,10 +386,9 @@ end Build
 
 /-! ## Soundness
 
-A step is sound: the line it leaves gives the line it came from, in every
-state (`Fml.stepFocusR_sound`), from `Stmt.sound` at the statement it fires
-on and `holds_exit` for a finished program, through the connectives the
-strategy looks through. -/
+A step's output implies its input in every state (`Fml.stepFocusR_sound`):
+`Stmt.sound` handles its fired statement, `holds_exit` a finished program;
+soundness lifts through the connectives the strategy traverses. -/
 
 section Sound
 
@@ -508,11 +507,10 @@ theorem Fml.StepBy.valid {r : StepRule C} {φ ψ : Fml C []} (s : Fml.StepBy r �
 
 /-! ## Composing: `~~>`, segments, `calc`
 
-`φ ~~> ψ` on scoped lines is `Fml.Leads` (wherever `ψ` holds, `φ` does):
-what a chain composes to, and a segment's link to the next
-(`(seg₁ ..).leads.via (seg₂ ..)`).  Past the program the line written is
-read where it stands and names the line the chain reaches up to its
-binders' names (`Fml.LeadsK φ L`). -/
+`φ ~~> ψ` on scoped lines is `Fml.Leads`: wherever `ψ` holds, `φ` does.
+Chains yield it; it links segments (`(seg₁ ..).leads.via (seg₂ ..)`).
+Past the program, a written line is read where it stands and names the
+reached line up to binder names (`Fml.LeadsK φ L`). -/
 
 theorem Fml.Leads.self (φ : Fml C Γ) : Fml.Leads φ φ := fun _ h => h
 
@@ -526,10 +524,9 @@ theorem Fml.Leads.valid {φ ψ : Fml C []} (h : Fml.Leads φ ψ) (hψ : Fml.Vali
 
 /-! ### Binder names
 
-A binder's name (`∀ uint x;`, a hidden binder, an update's declaration) is
-for printing: a local is read by its position.  Two lines that differ in
-their binders' names alone hold alike (`holds_eraseNames`), which is how the
-line written past the program names the line a chain reaches. -/
+Binder names (`∀ uint x;`, hidden binders, update declarations) are for
+printing; locals use positions. Lines differing only in binder names hold
+alike (`holds_eraseNames`), so post-program text names the reached line. -/
 
 /-- The update with its declarations' names blanked. -/
 def Upd.eraseNames {Γ : Ctx} : {Δ : Ctx} → Upd C Γ Δ → Upd C Γ Δ
