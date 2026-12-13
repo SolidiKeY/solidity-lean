@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {check as leanDataCheck} from './lean-data.mjs';
 import {options, fuzzRow, upstreamRow, upstreamOutcome, pinsFrom, partOf, outcome, workingList, trackedFindings, triaged, DEFAULT_CONFIG} from './run.mjs';
 
 const lean = {status: 'observed', failed: true, returnData: '0x'};
@@ -77,4 +78,8 @@ test('the committed manifest is well formed and its upstream cases are on the wo
     assert.ok(partOf(c.id) === 'upstream' ? c.finding === c.id : fixtures.has(c.finding), c.id + ' -> ' + c.finding);
   const working = new Set(workingList(m.config?.upstream ?? DEFAULT_CONFIG.upstream).map(p => 'upstream:' + p));
   for (const id of ids.filter(i => partOf(i) === 'upstream')) assert.ok(working.has(id), id);
+});
+
+test('the goal module carries the committed manifest (lean-data.mjs check)', () => {
+  assert.doesNotThrow(() => leanDataCheck());
 });

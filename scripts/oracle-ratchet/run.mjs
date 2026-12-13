@@ -219,6 +219,10 @@ export async function main(args) {
   mkdirSync(o.out); // Never overwrite earlier observations.
   const manifest = existsSync(o.manifest) ? json(o.manifest) : null;
   require(manifest || o.update, 'no committed manifest; bootstrap one with --update');
+  // The goal's Lean copy of the manifest must be the committed one (H10357).
+  const leanData = await import('./lean-data.mjs');
+  if (manifest) leanData.check();
+  require(!o.update || o.parts.length === PARTS.length, '--update needs a full run of every part (the Lean snapshot records one)');
   const config = manifest?.config ?? DEFAULT_CONFIG;
   // Findings and fuzz replay through Solidity.Tools.Upstream too: build it before any part runs.
   build('Solidity.Goals.OracleRatchetGated'); build('Solidity.Tools.Upstream');
@@ -285,7 +289,10 @@ export async function main(args) {
   save(o.manifest, {schema: 1,
     note: 'Oracle ratchet baseline (scripts/oracle-ratchet/run.mjs --update). Pins come from pinned solc + EthereumJS and the solc test authors, never from the model.',
     compilerSha256: sha(readFileSync(o.compiler)), config, counts: counts(cases, 'pin'), cases});
-  console.log(JSON.stringify({update: true, counts: counts(cases, 'pin'), summary}));
+  // Regenerate the goal's snapshot: the new manifest and this run's observations.
+  leanData.write(runPath);
+  console.log(JSON.stringify({update: true, counts: counts(cases, 'pin'), summary,
+    next: 'rebuild Solidity.Goals.OracleRatchetGated; commit manifest.json and the goal module together'}));
   return 0;
 }
 

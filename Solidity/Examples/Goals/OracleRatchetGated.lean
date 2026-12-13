@@ -42,4 +42,11 @@ private def manifest : List Case := [⟨"f", known⟩, ⟨"s", .agree⟩]
 #guard !improves manifest [⟨"f", .knownMismatch "arithmetic-3fab.json" "o9"⟩, ⟨"s", .agree⟩]
 #guard !improves manifest [⟨"s", .agree⟩]
 
+-- The linear uniqueness check and the pinned run used for the recorded snapshot.
+#guard ascending ["a", "b", "c"]
+#guard !ascending ["a", "c", "b"]
+#guard !ascending ["a", "a"]
+#guard gate manifest.reverse (pinnedRun manifest.reverse)
+#guard committedManifest.length == recordedObservations.length
+
 end Solidity.Goals
