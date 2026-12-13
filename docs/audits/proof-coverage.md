@@ -55,9 +55,9 @@ All numbers below were produced on this base. The scripts are in
 | Exclusion corpus frequency | `find tests vendor -name '*.sol'` (396 files), then `grep -E -c` per pattern | Table in F6 |
 | CI reach of the witnesses | `grep h28` in `lakefile.toml` and `.github/workflows/*` | 0 hits. The suite has its own `tests/h28-sol/non-vacuity/runtime/lakefile.toml` and runner |
 
-Three read-only investigators ran the inventory, statement-quality and
-residue sweeps. Every claim of theirs used here was re-read at the cited
-line. A separate read-only skeptic then tried to refute each finding (§7).
+The inventory, statement-quality and residue claims are supported by the
+cited source locations. Section 7 records citation corrections, narrowed
+claims and rejected findings from the read-only review.
 
 ## 3. Top 10 findings
 
@@ -74,7 +74,7 @@ of proof work.
 | 6 | The compiled fragment refuses 17 of 36 statement forms, plus `keccak256`, `addmod`/`mulmod`, memory reads and `bool`/`int` mapping keys | `Evm/Compile.lean:312-319`, `:278`, `:127`, `:116`. Corpus: `try` 75 lines, `keccak256(` 14, `.send(` 8 | Each constructor widens `compiler_correct` | 10–30 h per constructor | Medium |
 | 7 | The headline witnesses exist but no CI target builds them | `tests/h28-sol/non-vacuity` applies `Main.compiler_correct`/`_net`/`_checked` (`Families.lean:86,106,42`). 0 hits for `h28` in `lakefile.toml` and `.github/workflows/`. `docs/feature-work/h28-non-vacuity.md:112`: "`check.py --accept` intentionally fails" | A statement can weaken (as F1 did) without any build failing | 2–4 h | Low |
 | 8 | The feature manifest cannot be traced to theorems: 9 of 13 `present` rows cite one file, 14 `partial` rows cite no Lean outside Examples/tests, and `present` admits class d | F8 table. `checkedArithmetic` cites only `docs/solc-alignment.md`, although `compile_correct` proves the checked guards | Makes F1–F7 auditable and exposes over- and under-claims | 6–10 h | Low |
-| 9 | `DecisionTheorem` is open, `DecisionTheorem'` is total off the residue by definition, and the residue is never measured | `Calculus/Decision.lean:2018` (unproved `Prop`); `DecisionResidue.lean:273,293`; `Examples/Decision.lean:255` ("is not yet true"); `docs/automation.md:965` ("not enforced by the code") | A pinned residue census turns M7 progress into a number | 4–8 h | Low |
+| 9 | `DecisionTheorem` is open, `DecisionTheorem'` is total off the residue by definition, and the residue is never measured | `Calculus/Decision.lean:2018` (unproved `Prop`); `DecisionResidue.lean:273,293`; `Examples/Decision.lean:255` ("is not yet true"); `docs/automation.md:965` ("not enforced by the code") | A pinned residue census measures decision-procedure coverage | 4–8 h | Low |
 | 10 | The payment oracle is still quantified in the compiler theorem, and the formula-level no-callback special case is unproved | `docs/solidity-scope.md:90` (G00 Q2); `Calculus/Assumptions.lean:111`. Context-level special cases do exist: `Semantics/CtxEquiv/Basic.lean:256-262`, `Theory/Reachable/CallerModel.lean:279`. Corpus: `.transfer(` 41, `.call{value` 42, `.send(` 8 lines | Closes the remaining G00 Q2 item for formulas | 10–20 h | Medium |
 
 ## 4. Findings
@@ -104,8 +104,8 @@ The exact theorem, `compile_exact` (`Correct.lean:1115`, with
 
 `docs/compiler-verification.md` ("What is proved") says the disjunct is
 unused: "No proof reaches that third case … `StmtOut.refused` is only
-propagated from an inner `refused`, never originated … a stale weakening
-(G04 R32, owned by G43)." The skeptic pass confirmed this. A refusal in
+propagated from an inner `refused`, never originated"; it calls the disjunct
+a stale weakening. The cited constructions support that assessment. A refusal in
 `transfer_sim` (`Evm/Stmt.lean:892-`) makes the typed run revert too and
 yields `.inr`. Every `.refused` construction re-wraps an inner one
 (`Correct.lean:79,95,111,168,504,583,922,933,937`; `Evm/Stmt.lean:123`).
@@ -292,14 +292,14 @@ Its pins are listed in `scripts/g07-axiom-pins.json`.
 
 But the suite is built by its own runner and lakefile
 (`tests/h28-sol/non-vacuity/runtime/lakefile.toml`, `run.py`).
-`lakefile.toml` and `.github/workflows/*` contain no reference to it. Its
-handoff says `check.py --accept` "intentionally fails until the remaining
+`lakefile.toml` and `.github/workflows/*` contain no reference to it. The audit base
+records `check.py --accept` "intentionally fails until the remaining
 whole-scope ledger … [is] complete" (`docs/feature-work/h28-non-vacuity.md:112`).
 
 So a change to a headline statement can break or weaken its witnesses
 without any CI failure. F1's loophole has no witness anywhere.
 
-**First step.** Add the six NonVacuityH28 modules the handoff lists as
+**First step.** Add the six NonVacuityH28 modules the cited document lists as
 kernel-passing to a `lean_lib` in `lakefile.toml`, built by `lean.yml`.
 Then add the paying-program control from F1.
 
@@ -445,10 +445,9 @@ None blocks this audit.
 
 ## 7. Skeptic pass
 
-A fresh read-only reviewer re-opened every citation in the first draft
-(commit `f8f08205`) without using the Lean server, and tried to refute each
-finding. Its verdicts, after the author re-checked its evidence, and what
-this version changed:
+Read-only review of the first draft (commit `f8f08205`), without the Lean
+server, established the following corrections and limits. These qualify
+the findings at the frozen audit base above:
 
 | Draft finding | Verdict | Change |
 |---|---|---|
