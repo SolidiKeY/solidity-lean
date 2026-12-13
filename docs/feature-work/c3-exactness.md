@@ -274,7 +274,7 @@ At published b419c3cf4f642ae519b66bebc26cdf2f7cf93574, verified against
 origin/master, all six producer pins remain byte-identical.
 At this publication, Trace matches the C3 proof; Controls matches reviewed
 dc6b974c and lacks the three additive backfill controls. Seven other new
-modules are absent from this partial integration. [`integration-manifest.json`](https://github.com/SolidiKeY/solidity-lean-coord/blob/22dbf311332804f230db33147b0ac49d18964ce9/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/sol-c3-exactness/integration-manifest.json) records
+modules are absent from this partial integration. [`integration-manifest.json`](https://github.com/SolidiKeY/solidity-lean-coord/tree/22dbf311332804f230db33147b0ac49d18964ce9/evidence "archived tests/sol-c3-exactness/integration-manifest.json") records
 the exact remaining scoped patch and hash. The external master gate receipt
 is coordinator evidence for partial publication, not the C3 final gate.
 
