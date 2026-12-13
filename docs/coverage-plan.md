@@ -5,7 +5,7 @@ Solidity language, with kernel-checked proofs from source through executable
 EVM bytecode, and a checker that proves solc's own output refines the same
 semantics ([full scope](feature-work/full-scope.md), 2026-11-04). Source-model coverage, a restricted compiler
 simulation, passing fixtures, or a list of named proof gaps does not meet this
-endpoint. This roadmap replaces the former 19-step feature-coverage plan.
+endpoint. This roadmap incorporates the source/model obligations of the 19-step feature-coverage plan.
 Existing integrated work is reused after checking its exact theorem and input
 coverage; the groups below are remaining obligations, not claims of missing code.
 
@@ -27,7 +27,7 @@ withdrew every exclusion: general assembly/Yul, gas and machine resources, raw
 calldata and low-level calls, `delegatecall`/`staticcall`, selfdestruct, salted
 creation, code observations and execution, physical storage/transient/memory
 layout, logs and the extra chain/transaction fields are all in profile. Groups
-X01–X08 of [full-scope.md](feature-work/full-scope.md) own them; a manifest
+X01–X08 of [full-scope.md](feature-work/full-scope.md) cover them; a manifest
 row still marked `exclude` is open work, never a boundary.
 
 An implementation refusal, recursive type, signature, combination of features,
@@ -162,7 +162,7 @@ dependency-free.
 
 ## VM execution contract
 
-The schedule is **18 lanes** (see [VM assignments](#vm-assignments-revised-2026-10-29)),
+The allocation contract specifies **18 lanes** (see [VM assignments](#vm-assignments-revised-2026-10-29)),
 each on an isolated **16 GiB VM** for **eight to ten hours including
 validation**, with one branch/worktree and a reviewable patch per
 checkpoint. The 118 proof work packages below are checkpoints within
@@ -170,8 +170,8 @@ those assignments, **not 118 separate VM launches**. An assignment performs
 its checkpoints sequentially, reusing the environment, caches and context.
 
 These are unmeasured allocation estimates, not a guarantee that an open research
-proof finishes within ten hours. G02 calibrates costs before the implementation
-launches; the first batches' measurements are in the sizing rules below. Rebalance checkpoints between assignments when measurements support it;
+proof finishes within ten hours. G02 supplies cost calibration before implementation
+launches; the sizing rules below retain the allocation measurements. Rebalance checkpoints between assignments when measurements support it;
 add a continuation assignment only for actual unfinished work. Keep all theorem
 obligations open until integrated. Splitting a proof into smaller lemmas does
 not automatically allocate another VM. Never replace an unfinished deliverable
@@ -231,7 +231,7 @@ interface, but cannot pass its final check until actual prerequisites merge.
 | 5 | G42 follows G40/G41; G43/G44 follow G42; G47 follows G42–G46. |
 | 6 | G49 follows G48; G50 follows G49; G51 follows G50; G54 follows G48–G53; G55 follows G54. G52/G53 can start at the phase boundary. |
 
-G03 owns the detailed module/lemma dependency ledger and must add any newly
+G03 maintains the detailed module/lemma dependency ledger and must add any newly
 found dependency before scheduling. Split cyclic proof interfaces into mutual
 induction or shared foundation child groups; do not claim independence by
 assuming each other's unproved conclusions.
@@ -275,24 +275,24 @@ Fixed-point status (2026-10-29): reference semantics for G00 Q6 in [fixed-point-
 
 Decision impact (2026-10-29): [roadmap-decisions-impact.md](feature-work/roadmap-decisions-impact.md) maps every user decision to the definitions, theorems, rules, tests, scripts, documents and Codex lanes it affects, with owners; G04 R32–R36 now carry the decided premises; no obligation closed.
 
-Integration notes (2026-10-29):
+Contract review constraints (2026-10-29):
 
-- **G01 revision held back (second time, 2026-10-29).** Its rework fixed both
-  defects below, but `refines` is still unmeetable through `Collided`, which
+- **G01 revision constraints (2026-10-29).** Both
+  defects below have fixes in the revision, but `refines` remains unmeetable through `Collided`, which
   requires the source to be failure-free (a real collision after any gas
   failure has no source match).
-- **Original hold-back.** Integration review found that its
-  `PublicCorrectness.refines` cannot be met for long sessions (the
-  2^128-hash bound restricts only the target) and that unconstrained
+- **Original contract defects.** The reviewed version of
+  `PublicCorrectness.refines` cannot be met for long sessions: the
+  2^128-hash bound restricts only the target, and unconstrained
   `Fixed.regionLen`/`rootSlots` can make the hash premise false on every
-  hashing run, letting an always-reverting compiler through. It returns to
-  its session; the contracts on master are still the first G01 version.
+  hashing run, letting an always-reverting compiler through. The recorded
+  integrated contracts remain the first G01 version.
 - **Pending on the G01 revision:** G06's findings F1–F8
   ([roadmap-g06-evm.md](feature-work/roadmap-g06-evm.md)), G05's C1 adapter,
   and one correspondence between G01's and G06's `Fixed`, precompile
   predicates and `keccakWord`, and the hash premises in
   `Solidity/Hash/CollisionBound.lean`.
-- **G03 checker follow-ups** (review of the merge): `FROZEN` also silences
+- **G03 checker follow-ups** (integration review): `FROZEN` also silences
   parallel shared writes; `ACK_MODULES` silences findings by module whatever
   their kind; refusal anchors count as stage coverage; some definition
   anchors are tagged `theorem`; proposed G24 children are labelled
@@ -304,7 +304,7 @@ Integration notes (2026-10-29):
 
 G06 status (2026-10-29): machine inventory (23 disagreements with pinned Osaka), the pinned semantics and observation interfaces, the core/Bridge certificate boundary and bridge lemmas B01–B28 with owners in [roadmap-g06-evm.md](feature-work/roadmap-g06-evm.md) and `Solidity/Roadmap/Evm.lean` (statements only); no obligation closed; its questions Q1–Q3 are answered (second round, 2026-10-29) and encoded.
 
-Precompiles lane (2026-10-29, `lane-precompiles`): all 18 Osaka precompiles are computed core definitions with Osaka gas, checked by vectors from Osaka's execution specification; `Precompiles.Osaka.fixed` instantiates G06's `Fixed`, with failure exactly on malformed input (`run_eq_none_iff`) and length-monotonic gas (`gas_mono`) ([precompiles.md](feature-work/precompiles.md)). The stipend cost rule (G06 Q3; backfill item 5) is `Stipend.rule` with the G43 obligation `Stipend.Obligation` ([stipend-cost-rule.md](feature-work/stipend-cost-rule.md)). Bridge agreement (B16) is blocked: the Bridge's Mathlib cache hosts are unreachable from the lane's VM, and the vendored crypto outputs are Python/FFI calls; the agreement table is recorded by reading.
+Precompile evidence (2026-10-29, `lane-precompiles`): all 18 Osaka precompiles are computed core definitions with Osaka gas, checked by vectors from Osaka's execution specification; `Precompiles.Osaka.fixed` instantiates G06's `Fixed`, with failure exactly on malformed input (`run_eq_none_iff`) and length-monotonic gas (`gas_mono`) ([precompiles.md](feature-work/precompiles.md)). The stipend cost rule (G06 Q3; backfill item 5) is `Stipend.rule` with the G43 obligation `Stipend.Obligation` ([stipend-cost-rule.md](feature-work/stipend-cost-rule.md)). Bridge agreement (B16) is blocked: the Bridge's Mathlib cache hosts are unreachable from the lane's VM, and the vendored crypto outputs are Python/FFI calls; the agreement table is recorded by reading.
 
 ### Independent source definitions — after G00–G07, before wave 1
 
@@ -352,9 +352,9 @@ S05 status (2026-10-29, lane V04): [source-s05.md](feature-work/source-s05.md). 
 | G14 | Check inheritance linearization, overrides, modifier binding, constructor order, library/using-for resolution and callable identities; prove resolution against the independent source definitions. |
 | G15 | Complete admission extraction over all execution roots and observations; prove exact profile classification and coverage. Prove the existing solc-JSON import agrees with certified source, or route the public compiler through the checked frontend. |
 
-G12 status (2026-10-29, lane-static): [frontend-static.md](feature-work/frontend-static.md#g12-imports-identities-scopes-and-overloads). Multi-unit programs over S00 syntax with solc's path resolution and remappings, declaration identities, the file-level scope across imports as a least fixpoint (`Sees`), the judgment `UnitsOK` (imports and imported symbols found, no clash) decided by a resolver proved sound and complete (`globals_sound`, `globals_complete`, `unitsOK_iff`) and conservative over S01's lookup; overload sets across bases (`InheritedFn`, `mem_inheritedFns`) and overload selection. Typing across units and S01's use of the merged overloads are handoffs to lane-semantics.
+G12 status (2026-10-29, lane-static): [frontend-static.md](feature-work/frontend-static.md#g12-imports-identities-scopes-and-overloads). Multi-unit programs over S00 syntax with solc's path resolution and remappings, declaration identities, the file-level scope across imports as a least fixpoint (`Sees`), the judgment `UnitsOK` (imports and imported symbols found, no clash) decided by a resolver proved sound and complete (`globals_sound`, `globals_complete`, `unitsOK_iff`) and conservative over S01's lookup; overload sets across bases (`InheritedFn`, `mem_inheritedFns`) and overload selection. Typing across units and S01's use of the combined overloads remain open in the source semantics.
 
-G13 status (2026-10-29, lane-static): [frontend-static.md](feature-work/frontend-static.md#g13-type-inference-constants-user-defined-value-types). Type inference returning S01's own derivations (sound by construction) and complete for every `Typed`/`LVal`/`StmtD`/`ItemsD` rule (`typed_complete`, `stmt_complete`, `hasType_iff`); S01's `WellFormed` decided (`wellFormed_iff`), the typing component of G05's metadata stage (`metadataChecker`); new relations with checkers for compile-time constant initializers, solc's typed constant evaluation with named array lengths, acyclic constants and user-defined value type operators. S01's per-typing overload uniqueness was a deviation from solc, removed on 2026-10-30 (below); S01's reading of the new relations is a handoff to lane-semantics.
+G13 status (2026-10-29, lane-static): [frontend-static.md](feature-work/frontend-static.md#g13-type-inference-constants-user-defined-value-types). Type inference returning S01's own derivations (sound by construction) and complete for every `Typed`/`LVal`/`StmtD`/`ItemsD` rule (`typed_complete`, `stmt_complete`, `hasType_iff`); S01's `WellFormed` decided (`wellFormed_iff`), the typing component of G05's metadata stage (`metadataChecker`); new relations with checkers for compile-time constant initializers, solc's typed constant evaluation with named array lengths, acyclic constants and user-defined value type operators. S01's per-typing overload uniqueness deviated from solc until 2026-10-30 (below); S01's use of the new relations remains open in the source semantics.
 
 G13 status (2026-10-30, lane-soundness checkpoint 1): [source-soundness.md](feature-work/source-soundness.md#checkpoint-1-integration). The checker follows S02's typing changes (solc literal typing `hexConst`, `shiftTy`, the new `const`/`expr`/`retTuple`/`rethrow` premises) and has arms for `member`, `structNew`, `extCall`, `extCallValue`, `transfer`, `send`, `abiEncode`, `assignCopy` and `LVal.member`; `hasType_iff`, `stmtOK_iff`, `itemsOK_iff` and `wellFormed_iff` hold. With solc's literal typing the overload deviation is gone: `f(0x01)` with `f(uint8)`/`f(bytes1)` is refused, as by solc (`hexCall_typed`).
 
@@ -552,7 +552,7 @@ G36.03: its payment relation must be proved independently of loop composition.
 
 ## VM assignments (revised 2026-10-29)
 
-This is a scheduling proposal calibrated by the first three cloud batches. Each row is a **lane**: one 16 GiB VM
+The allocation proposal uses measurements from three cloud batches. Each row is a **lane**: one 16 GiB VM
 working through an ordered queue of checkpoints on one branch. A parent ID
 includes all its child checkpoints. The rows cover all work packages exactly
 once. Prerequisites are integrated revisions, not other lanes' unproved
@@ -562,15 +562,16 @@ interfaces.
 
 - **Wave-0 batches** (`roadmap-w0-20261029`, `roadmap-w1-20261029`): 13 audit,
   specification and measurement assignments each took **15–60 minutes** of
-  agent work; the only long step was one ~50-minute cold build.
+  agent work, with one ~50-minute cold build.
 - **First lanes** (`roadmap-l1-20261029`): five lanes sized for four to ten
   hours finished their whole queues in **about 1.5–3 hours** (fixed point
   1 h 25 min, assembler 1 h 30 min, hashing 1 h 45 min, source 2 h 25 min,
   precompiles about 3 h including a stalled turn), each with per-checkpoint
-  finder/skeptic reviews. Cost was about $8–41 per lane.
+  finder/skeptic reviews. Measured cost: about $8–41 per lane.
 
-So a checkpoint list that looks like ten hours is about three, and lanes
-must hold roughly three times more work than estimated.
+These measurements put the estimated ten-hour checkpoint lists at about
+three hours; the allocation estimate therefore requires roughly three times
+as much work per lane.
 
 ### Sizing rules
 
@@ -604,10 +605,10 @@ must hold roughly three times more work than estimated.
 
 ### Lanes
 
-Wave 0 is complete apart from merges. The remaining work is grouped into 14
-lanes (V04–V17) instead of the former 28; each is a dependency chain of
-three or four groups. Earlier preparatory lanes already delivered parts of
-several groups (noted per row); a lane starts by reading those results.
+The recorded allocation has wave 0 complete apart from integration and
+groups the remaining work into 14 lanes (V04–V17), each a dependency chain of
+three or four groups. The partial results noted per row are required inputs
+to each assignment.
 
 | Lane | Checkpoints, in order | Starts after | Status (2026-10-29) |
 |---|---|---|---|
@@ -646,8 +647,7 @@ Inline assembly (Yul) is still refused by current admission. The human has
 in ten groups Y01–Y10 and five lanes VY1–VY5 (tier A, words only: VY1;
 tier B, physical storage/memory/inputs: VY2–VY3; tier C, raw calls, creation
 and logs: VY4–VY5). The plan is in [inline-assembly.md](feature-work/inline-assembly.md).
-YQ1–YQ7 are approved; prerequisite gates still apply. V10 and V11 already have
-active workers, so they inherit agreement obligations for VY2's storage and
+YQ1–YQ7 are approved; prerequisite gates still apply. V10 and V11 retain agreement obligations for VY2's storage and
 memory layout definitions (Y04, Y05). Parallel VY preparation does not discharge
 those obligations or establish implemented support.
 
@@ -656,7 +656,7 @@ those obligations or establish implemented support.
 The user withdrew all exclusions and asked for an optimizer and for proofs
 about solc's output. [full-scope.md](feature-work/full-scope.md) plans groups
 X01–X08, O01–O05 and T01–T08 in eleven lanes (VX1–VX5, VO1–VO2, VT1–VT4)
-over four parallel waves: VX1, VO1 and VT1 start now, independent of the main
+over four parallel waves: VX1, VO1 and VT1 are independent of the main
 chain; the rest follow their integrated prerequisites. G48–G55 (V16, V17)
 close only with X, O and T included.
 
@@ -666,7 +666,7 @@ The user asked that the finished repository be trustworthy although it is
 large, and usable on real contracts.
 [trust-usability.md](feature-work/trust-usability.md) plans groups A01–A06
 (assurance) and U01–U08 (usability) in seven lanes (VA1–VA3, VU1–VU4) over
-three waves. VA1, VA3 and VU1 start now, in parallel with VX1, VO1 and VT1 and
+three waves. VA1, VA3 and VU1 can run in parallel with VX1, VO1 and VT1
 with independent writes. It also sets a **priority**: A02, U01 and A05 first,
 then the T lanes (solc validation, the result users deploy) and the U lanes
 ahead of backfill. Scope is unchanged. G54/G55 close only with obligations 9
@@ -674,12 +674,12 @@ and 10 met.
 
 ### Backfill queue
 
-These items are ready now, are independent of the lane order, and are owned
-as listed. A lane takes them in this order when it is blocked or its queue
+The listed backfill items are independent of the lane order, subject to
+their stated prerequisites and ownership. A lane takes them in this order when it is blocked or its queue
 is empty, unless the item touches files an open Codex lane owns
 (`Solidity/Evm/**`, the Bridge Widths files, TestSuite `Derived*`).
 
-1. **Hash regions** — done (lane-hashing, 2026-10-29). (G27.05/G46.05 preparation): the region predicate and its
+1. **Hash regions** — done (evidence: lane-hashing, 2026-10-29). (G27.05/G46.05 preparation): the region predicate and its
    counting bound next to `Solidity.Hash.CollisionFree`, if the hash-bound
    task leaves it as a child obligation.
 2. **Fixed-point reference semantics** (S01/S02 preparation): complete the
@@ -692,7 +692,7 @@ is empty, unless the item touches files an open Codex lane owns
    change that drops the never-constructed `refused` case of `StmtOut`. It
    waits for the Codex memory/evm lanes, because it edits
    `Solidity/Evm/**`.
-5. **Fixed-point mobile constants** — done (lane-static, 2026-10-29). (S01): encode the decision that a
+5. **Fixed-point mobile constants** — done (evidence: lane-static, 2026-10-29). (S01): encode the decision that a
    standalone fractional constant takes solc's mobile type with truncation,
    also as an ABI argument, in `Solidity/Language/FixedPoint/Literals.lean`
    (the merged model still refuses `abi.encode(0.1)` as solc does).
@@ -743,10 +743,9 @@ Completion requires **all** of the following on one integrated revision:
 
 ## Relationship to existing work
 
-The old 19 groups addressed source/model gaps, automation and tests. They are
-absorbed into G00–G07 (baseline/hooks), G12–G23 (source gaps), G27–G44 (backend
-work), and G51–G54 (rules, tests and SolKey). The former final rerun is now part
-of G54/G55, not a weaker alternative completion condition.
+The 19 source/model, automation and test groups map to G00–G07 (baseline/hooks), G12–G23 (source gaps), G27–G44 (backend
+work), and G51–G54 (rules, tests and SolKey). The final rerun belongs to
+G54/G55 and does not provide a weaker alternative completion condition.
 
 The ten earlier cloud snapshots and the
 [2026-10-28 integration](feature-work/cloud-integration-20261028.md) are inputs
@@ -761,7 +760,7 @@ external compiler tests from proofs.
 Preserved evidence from the earlier coverage plan; not a fresh measurement of
 the current checkout and not a completion verdict for this roadmap.
 
-The fresh baseline starts at `f4dee4a29c2e208b36db4a4161a4723c735cd775`.
+The retained baseline starts at `f4dee4a29c2e208b36db4a4161a4723c735cd775`.
 All ten collected cloud snapshots are ancestors; unmerged work is excluded.
 The combined 9,660-fixture report has **4,135 working, 196 broken, 5,329 blocked**.
 Its 1,662 Lean-runtime fixtures have **657 working, 196 broken, 809 blocked**.
@@ -780,12 +779,12 @@ The cold `./run-lean.sh` attempt reached its initial 90-minute wall bound
 (exit 124) at 546/685 default targets, with `FunctionTypes.lean` active.
 Kernel cgroup peak was 8,195,923,968 bytes (7.633 GiB), with zero OOM events.
 The default/TestSuite/frozen-sort combined gate remains blocked; warm timing
-was not run because cold completion was not established. Partial cold
+is unrun because cold completion is not established. Partial cold
 artifacts and the restored original cache remain on this VM. This baseline
 is diagnostic evidence, not a universal semantics or lowering-equivalence proof.
 
 The [feature-attribution follow-up](../tests/upstream/baseline-20261028/attribution/README.md)
-now assesses all 84 IDs left unresolved by that checkpoint: 59 have explicit
+assesses all 84 IDs left unresolved by the original attribution: 59 have explicit
 source/documented limits, and 25 retain feature-specific missing-evidence
 questions. Ten rows link directly to exact fresh fixture/variant gaps. The
 original 76/84 index remains historical evidence, and the supplement does not
@@ -799,8 +798,8 @@ typed admission/proofs/replay, which remain blocked after a single bounded API
 refresh stopped124. No feature status or profile decision changed.
 
 The [native diagnostic follow-up](../tests/upstream/baseline-20261028/native-cache/README.md)
-now establishes production typed-import/replay observations through the reusable
-narrow adapter, without another build. The old combined preflight conflated it
+establishes production typed-import/replay observations through the reusable
+narrow adapter, without another build. The combined preflight evidence conflates it
 with the stale proof-search branch. Named refusals and existing proof/model
 limits remain separate from finite successful controls; the inventory is not
 promoted. The precise remaining native capability is nonzero-payment entry
@@ -809,10 +808,10 @@ validation; the old cold stop and warm-unrun remain unchanged.
 ## Roadmap documentation review (2026-10-28)
 
 Separate read-only finder and skeptic reviews, without the Lean server,
-identified and corrected: oversized parent tasks (split into proof checkpoints and batched VM assignments), missing implementation ownership for independent source semantics,
-within-wave dependency cycles, the source-state/semantics ordering, an
-unqualified per-group proof requirement for audit VMs, and ambiguity in the
-resource-prefix theorem. The dated baseline is preserved as historical evidence.
+support the documented constraints: proof checkpoints within batched VM assignments, implementation ownership for independent source semantics,
+acyclic within-wave dependencies, source-state definitions before semantics,
+a proof requirement specific to implementation groups, and the explicit
+resource-prefix theorem. The dated baseline remains historical evidence.
 
 Documentation validation checks group IDs/counts, prerequisite references,
 relative paths and heading anchors. The whole-repository `check-doc-paths.sh`

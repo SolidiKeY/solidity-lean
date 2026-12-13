@@ -6,39 +6,31 @@ namespace Solidity.Goals
 
 open Solidity.Goal
 
-/-! Declaration-reachability inventory for the seven Lean areas (plan step
-k1-lean-inventory). The vocabulary is abstract and dependency-free: modules `M`,
-declarations `D`, consumers `C` and families `F` are any types.
+/-! Declaration reachability for the seven Lean areas (`k1-lean-inventory`). The
+arbitrary dependency-free types `M`, `D`, `C`, `F` represent modules,
+declarations, consumers and families. `World` records actual areas, directory or
+X/XControls/XPins groups, owners, consumer uses and kinds, and all explicit,
+elaborator-generated, instance, macro and other implicit uses, including paths
+outside the seven areas. `D` is census identity: auxiliary constants may fold
+into parents only with uses folded likewise. `Census` is explicit extracted
+input: modules, declarations, consumers, roots, edges, gaps, groups and
+metadata; `Certificate` classifies each declaration with a witness.
 
-* `World` is what is actually true of the repository: areas, the directory or
-  X/XControls/XPins grouping, declaration owners, every use between declarations
-  (explicit, elaborator-generated, instance, macro or otherwise implicit), including
-  uses through declarations outside the seven areas, and every consumer's uses and
-  kind. `D` is the census's declaration identity: auxiliary constants may be folded
-  into their parent, provided uses are folded the same way.
-* `Census` is the explicit extracted input: listed modules, declarations, consumers,
-  root uses, use edges and the unresolved gaps, plus the grouping and metadata.
-* `Certificate` is the claimed classification with a witness per declaration.
+`Adequate` assumes input adequacy; `Census.Valid` checks local structure (paths,
+closed sets, records); `Sound` is derived. Module imports appear nowhere and
+establish neither keep nor orphan. The finite abstract proof certifies neither
+Python extraction, real census completeness, wall-clock measurements, Git
+recovery nor deletion safety. Real census adequacy is not proved here and still
+owes evidence accounting for every gap. Discharging a gap requires resolved
+edges from the elaborated environment (constants used by every compiled
+declaration, including auxiliary and instance constants), or a separately
+verified bridge. Reporting a gap proves no completeness. `unresolved` is
+conservative, never forced into orphan, and only as precise as the listed gaps.
 
-`Adequate` holds the input-adequacy assumptions; `Census.Valid` holds only locally
-checkable structural obligations (paths, closed sets, records); `Sound` is what must
-be derived. Module imports appear nowhere: imports alone establish neither keep nor
-orphan.
-
-Boundary: proving `leanInventorySound` certifies only this finite abstract
-reasoning. It does not certify the Python extraction, the completeness of the real
-census, any wall-clock measurement, Git recovery or deletion safety; the real census
-still owes its evidence and the accounting of every unresolved gap. `Adequate` for
-the real repository is not established by any proof here: discharging a gap needs
-the resolved edges from the elaborated environment (constants used by every compiled
-declaration, auxiliary and instance constants included) or a separately verified
-bridge from it; reporting a gap does not prove completeness. `unresolved` is the
-conservative verdict: it is never forced into orphan, and it is precise only as far
-as the listed gaps are.
-
-The expected proof `Solidity.LeanInventory.inventory_sound` belongs to a standalone
-file under `scripts/lean-inventory/` that imports this module, so no library root,
-statement or guard changes; that file can pin its own `#roadmap_goal` line. -/
+The expected `Solidity.LeanInventory.inventory_sound` proof belongs in a
+standalone file under `scripts/lean-inventory/` importing this module; it may
+pin its own `#roadmap_goal` line, with no library root, statement or guard
+changes. -/
 namespace Inventory
 
 /-- The seven audited directories under `Solidity/`. -/
@@ -114,7 +106,6 @@ structure Pin (M : Type) where
   revision : String
   modules : List M
 
-/-- The repository as it is. -/
 structure World (M D C F : Type) where
   area : M → Option Area
   family : M → F
@@ -124,7 +115,6 @@ structure World (M D C F : Type) where
   rootUse : C → D → Prop
   kind : C → ConsumerKind F
 
-/-- The explicit census input. -/
 structure Census (M D C F : Type) where
   modules : List M
   area : M → Area
