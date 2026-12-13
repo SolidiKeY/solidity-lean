@@ -110,8 +110,8 @@ historical blocked list at `006fcd593f5beeb540e7adf2bc76de4638566924`
 contains 325 dynamic/aggregate/bytes/function vectors, 27 noncanonical ABI
 inputs and 85 concrete revert-data expectations. These are historical adapter
 blocks on `cadb628c`, not demonstrated semantic bugs on current master.
-The base revision is `006fcd59`; the results below are for that base and are
-not validated on a later master.
+The work starts at base revision `006fcd59` and includes no merge of a later
+master; its results are for the patch on that base, not a claim about one.
 
 The runtime gate ran in the attached managed executor, with
 VM location `.setup/activate.sh` sourced: Lean 4.24.0 (`797c613e`), Lake
@@ -210,7 +210,7 @@ than inferred from filenames. They include an out-of-range folded ERC-7201
 literal, a constant public getter read as a storage slot, narrow constant
 conversions (`uint8`/`int8`), signed-to-enum conversion, and member-qualified
 custom errors in a library/interface. They remain frontend/import gaps. The
-adapter does not depend on constant/declaration or exception changes outside
+adapter does not include constant/declaration or exception changes outside
 the base. The enormous-memory-array case reaches a process resource
 limit and remains blocked; no concrete panic code is inferred from that limit.
 
@@ -321,7 +321,7 @@ the runner SHA-256 is
 The exact base model is `c86945ed62a18ffccf0b72b291c6271f44462f7b1d60b101e73fd2ec565c8699`.
 The historical `cadb628c` summary instead records model
 `c042a72f4d864a780a366ad4f27d148df0d7e213d33c37d4b6a51f0ad33710df`;
-that historical evidence is not a fresh result on the task base.
+that historical evidence is not a fresh result on the base `006fcd59`.
 
 [Per-fixture evidence](../../tests/upstream/group10-results.json) includes both
 executed base and final results, all observations, mode requirements, exact
@@ -494,8 +494,8 @@ source-family checks pass, as do strict automation (491 automatic, 61 budgeted,
 11 refuted, zero pending), reachability (667 reachable, zero orphaned), and
 layering (143 core modules, none reaching the elaborator).
 
-Integration: the continuation depends only on its base c31e76b6 and the M3
-patch; it assumes no change outside them. Shared frontend edits
+Integration: the continuation depends only on the earlier Group 10 commits it
+starts from (c31e76b6); it assumes no change outside them. Shared frontend edits
 are limited to the failure-data policy/cache identity, allocating-builtin
 provenance, and recursive ABI type expression recognition. The runner change
 adds canonical-only v1 admission and corrects scope metadata. An integration
@@ -531,7 +531,8 @@ policies. Exported local artifacts are
 `.lake/upstream/group10-resume-evidence.tar.gz` (raw reports and validation
 logs). `.lake/upstream/group10-resume-export.json` records their SHA256 hashes
 and exact head/base commits. The original patch remains unchanged. The
-evidence is for that exact head, not for a merged master. The 102 failures and 160 blocks remain explicit scope;
+evidence is for that exact local, unpushed head, not for a merged master.
+The 102 failures and 160 blocks remain explicit scope;
 this milestone does not claim that all 437 fixtures are repaired.
 
 The final read-only packaging finder and independent skeptic both approved:
@@ -1005,16 +1006,16 @@ local head of codex/group10-abi-vectors, not for a merged master.
 
 Both final read-only reviews approved the actual fixture and gate evidence,
 including all 46 final-log hashes, two supporting logs, 101 preliminary logs
-and 11 runtime artifacts. Neither reviewer opened a Lean/build worker. The
-evidence head has diverged from origin/master at a7a35aa5: git pull --ff-only
-exits 128 there and performs no fast-forward, merge, rebase, reset or
-working-file replacement. The evidence is for the head above and is not a
-validation claim about that master.
+and 11 runtime artifacts. Neither reviewer opened a Lean/build worker. A later
+git pull --ff-only fetched origin/master at a7a35aa5 and exited 128 because
+the histories had diverged; it performed no fast-forward, merge, rebase, reset
+or working-file replacement. The evidence is for the head above, not a
+validation claim about that newly fetched master.
 
 ## Entry decoding: lazy and noncanonical layouts (lane CF1, 2026-10-31)
 
-Base `aaa9db5c`; later sections cite this section's entry decoder and its
-42-fixture set as CF1. This section replaces, for ABI coder v2 external entries, the
+Base `aaa9db5c` (branch `cloud/relocated-20261031/abi-entry-decoding`); later
+sections cite this section's entry decoder and its 42-fixture set as CF1. This section replaces, for ABI coder v2 external entries, the
 byte-identical decode/re-encode admission of M3 ("Reference/function arguments
 require byte-identical decode/re-encode before execution") by a typed model of
 solc's generated entry decoder with kernel proofs. ABI coder v1, constructor
@@ -1327,8 +1328,8 @@ Read-only, without Lean workers.
 
 ### Backfill: ABI identity of inherited renamed function values (2026-11-01)
 
-Measured on `099bfbe1`, the tree that combines CF1 with the CF2 change set.
-Reproduction first: `tests/abi-0.8.38/InheritedSelectors.sol`
+Based on `099bfbe1`, the tree that combines CF1 with the CF2 change set
+([finite dispatch](finite-dispatch.md)). Reproduction first: `tests/abi-0.8.38/InheritedSelectors.sol`
 covers an overridden `f`/`g`, an inherited `h` (which the importer renames to
 `solcFunction31`), inherited overloads `k(uint256)`/`k(bool)` (both renamed),
 `Base.f.selector`, `this.f.selector`, `this.h.selector`, `abi.encodeCall` of
@@ -1348,7 +1349,7 @@ pinned regression module (registered in `Solidity.lean`, one module-map row)
 and the probe option. Not covered: selectors or values of the renamed
 inherited overloads `k` (an overloaded member has no value without a call
 context in solc) and `Base.h.selector`. The `abiEncodeCall` row of the
-[feature ledger](roadmap-g03-ledger.md) took this item from a fixed string in
+[constructor-to-theorem ledger](roadmap-g03-ledger.md) took this item from a fixed string in
 `scripts/roadmap-g03-ledger.py`; the string is removed there and the ledger
 regenerated.
 
@@ -1576,7 +1577,7 @@ refused although v1 encodes them alike; public enum getters keep
   the entry with their reverts, the getter before and after a failed
   `setStored(3)`); with every expected outcome flipped, all five `broken`
   (pinned, `#guard_msgs`). These results are pinned in that control; the CF1
-  fixture results file is unchanged by it.
+  fixture results file, named in the next item, is unchanged by it.
 * **Not done**: proof obligations do not yet assume the nested enum ranges
   at entry (`Problem.callPre` reads `paramRanges` and `elemRanges` only), so
   a claim that needs them stays open (incomplete, not unsound); the replay
@@ -1604,7 +1605,8 @@ refused although v1 encodes them alike; public enum getters keep
 
 ### Lane FU2-C (fu2-20261102): access-time calldata reads
 
-Base `84a2a4be`; later sections cite this item as FU2-C. CF1 refused, by name, every input whose calldata parameter has an
+Base `84a2a4be` (the fixture results below record the branch); later sections
+cite this item as FU2-C. CF1 refused, by name, every input whose calldata parameter has an
 element that fails only when read ("calldata element fails only on access").
 This item models those reads in the layer the upstream replay runs.
 
