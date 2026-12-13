@@ -185,6 +185,63 @@ private theorem blockWork_eq (h blk : List Nat) : blockWork h blk = shaBlock h b
 private theorem blockWork_eq_fun : blockWork = shaBlock :=
   funext fun h => funext (blockWork_eq h)
 @[csimp] private theorem shaBlock_eq_work : shaBlock = blockWork := (Eq.symm blockWork_eq_fun)
+/-! One block read straight from a 64-byte buffer: words built from the array, the schedule
+in one preallocated array and the eight words returned without intermediate lists. -/
+@[inline] private def bufWord (buf : Array Nat) (i : Nat) : Nat :=
+  256 * (256 * (256 * (256 * 0 + buf.getD (4 * i) 0) + buf.getD (4 * i + 1) 0) +
+    buf.getD (4 * i + 2) 0) + buf.getD (4 * i + 3) 0
+private def scheduleBuf (buf : Array Nat) : Array Nat :=
+  let w0 := (List.range 16).foldl (fun a i => a.push (bufWord buf i)) (Array.mkEmpty 64)
+  (List.range 48).foldl stepArray w0
+private def blockBuf (h : List Nat) (buf : Array Nat) : List Nat :=
+  let w := scheduleBuf buf
+  let v := (List.range 64).foldl (roundWork w) (Work.ofList h)
+  [add32Word (h.getD 0 0) v.a, add32Word (h.getD 1 0) v.b, add32Word (h.getD 2 0) v.c,
+    add32Word (h.getD 3 0) v.d, add32Word (h.getD 4 0) v.e, add32Word (h.getD 5 0) v.f,
+    add32Word (h.getD 6 0) v.g, add32Word (h.getD 7 0) v.hh]
+private theorem drop_take_four (l : List Nat) (k : Nat) (hk : k + 4 ≤ l.length) :
+    (l.drop k).take 4 = [l.getD k 0, l.getD (k + 1) 0, l.getD (k + 2) 0, l.getD (k + 3) 0] := by
+  induction k generalizing l with
+  | zero =>
+    match l, hk with
+    | _ :: _ :: _ :: _ :: _, _ => rfl
+  | succ k ih =>
+    match l, hk with
+    | x :: l', hk =>
+      have e := ih l' (by simp only [List.length_cons] at hk; omega)
+      simpa only [List.drop_succ_cons, List.getD_cons_succ, Nat.add_right_comm k 1] using e
+private theorem bufWord_eq (buf : Array Nat) (i : Nat) (hi : 4 * i + 4 ≤ buf.size) :
+    bufWord buf i = ofBytes ((buf.toList.drop (4 * i)).take 4) := by
+  rw [drop_take_four _ _ (by simpa only [Array.length_toList] using hi)]
+  simp only [bufWord, ofBytes, List.foldl, getD_toList]
+private theorem pushWords_toList (buf acc : Array Nat) (l : List Nat) :
+    (l.foldl (fun a i => a.push (bufWord buf i)) acc).toList = acc.toList ++ l.map (bufWord buf) := by
+  induction l generalizing acc with
+  | nil => simp
+  | cons i l ih =>
+    simp only [List.foldl_cons, ih, Array.toList_push, List.map_cons, List.append_assoc,
+      List.singleton_append]
+private theorem scheduleBuf_eq (buf : Array Nat) (hs : buf.size = 64) :
+    scheduleBuf buf = scheduleArray buf.toList := by
+  have hw : (List.range 16).foldl (fun a i => a.push (bufWord buf i)) (Array.mkEmpty 64) =
+      (initialWords 16 buf.toList).toArray := by
+    apply Array.toList_inj.mp
+    rw [pushWords_toList, initialWords_eq]
+    have he : (Array.mkEmpty 64 : Array Nat).toList = [] := rfl
+    simp only [he, List.nil_append]
+    apply List.map_congr_left
+    intro i hi
+    rw [List.mem_range] at hi
+    exact bufWord_eq buf i (by omega)
+  simp only [scheduleBuf, scheduleArray, hw]
+private theorem blockBuf_eq (h : List Nat) (buf : Array Nat) (hs : buf.size = 64) :
+    blockBuf h buf = shaBlock h buf.toList := by
+  rw [← blockWork_eq]
+  unfold blockBuf blockWork
+  rw [scheduleBuf_eq buf hs]
+  generalize (List.range 64).foldl (roundWork (scheduleArray buf.toList)) (Work.ofList h) = v
+  simp only [Work.toList, List.range_succ, List.range_zero, List.nil_append, List.cons_append,
+    List.map_cons, List.map_nil, List.getD_cons_zero, List.getD_cons_succ]
 end Solidity.Hashes.ShaRounds
 
 namespace Solidity.Hashes.ShaStream
@@ -294,7 +351,7 @@ def Good (r : Raw) : Prop := r.buf.size = 64 ∧ r.count < 64
 abbrev Buf := { r : Raw // Good r }
 @[inline] def pushRaw (r : Raw) (byte : Nat) : Raw :=
   let buf := r.buf.set! r.count byte
-  if r.count = 63 then ⟨shaBlock r.h buf.toList, buf, 0⟩ else ⟨r.h, buf, r.count + 1⟩
+  if r.count = 63 then ⟨ShaRounds.blockBuf r.h buf, buf, 0⟩ else ⟨r.h, buf, r.count + 1⟩
 private theorem pushRaw_good (r : Raw) (byte : Nat) (g : Good r) : Good (pushRaw r byte) := by
   obtain ⟨hs, hc⟩ := g
   unfold pushRaw
@@ -327,7 +384,9 @@ theorem push_toState (b : Buf) (byte : Nat) :
     have hall : (buf.toList.set 63 byte).take 64 = buf.toList.set 63 byte :=
       List.take_of_length_le (by simp [hl])
     simp only [push, pushRaw, Raw.toState, ShaStream.push, ShaStream.start, ↓reduceIte,
-      Array.set!_eq_setIfInBounds, Array.toList_setIfInBounds, List.take_zero, List.reverse_nil]
+      Array.set!_eq_setIfInBounds]
+    rw [ShaRounds.blockBuf_eq _ _ (by simp only [Array.size_setIfInBounds, hs])]
+    simp only [Array.toList_setIfInBounds, List.take_zero, List.reverse_nil]
     rw [← hall, hset, List.reverse_cons, List.reverse_reverse]
   · simp only [push, pushRaw, Raw.toState, ShaStream.push, h63, ↓reduceIte,
       Array.set!_eq_setIfInBounds, Array.toList_setIfInBounds, hset, List.reverse_append,
