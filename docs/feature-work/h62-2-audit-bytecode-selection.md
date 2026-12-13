@@ -2718,7 +2718,7 @@ output/log/monitor records and all 39 product hashes. Separate independent
 read-only finder and skeptic found no semantic issue. Logs, products, failed
 attempts and receipts stay off branch under
 /workspace/parallel-20261103/executable-bytecode/runtime-empty-domain/. Exact review evidence is now archived at the
-immutable evidence citation below; fresh-master adoption still awaits Git access repair. Original Source/runtime/G01, physical, Bridge, global census, performance
+immutable evidence citation below. The packet has no verified fresh-master adoption because Git access failed. Original Source/runtime/G01, physical, Bridge, global census, performance
 and full validation obligations remain open; no runtime gate is claimed.
 
 
@@ -2758,7 +2758,7 @@ performance and affected-build obligations remain open. Evidence, native output,
 ledger and reproduction stay off branch under
 /workspace/parallel-20261103/executable-bytecode/runtime-consumer-domains/;
 exact private evidence is now archived at the immutable evidence citation below;
-fresh-master adoption still awaits Git access repair.
+The packet has no verified fresh-master adoption because Git access failed.
 
 
 ### Immutable review evidence
