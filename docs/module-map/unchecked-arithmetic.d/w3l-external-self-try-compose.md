@@ -20,8 +20,8 @@ local outcome and selected-body hypotheses expose those missing bridges.
 Direct intrinsic panic obtains its code from `TRun.selfPanicCode`; matching it
 to Source bytes is an explicit obligation.
 
-This independent helper contributes to `Solidity.Goals.lowerLoopsCorrect` under
-H9703/H9695. Canonical goal declaration and pins remain with their existing owner.
+This independent helper contributes to `Solidity.Goals.lowerLoopsCorrect`.
+Canonical goal declaration and pins remain with their existing owner.
 Canonical relation/decoder specialization, actual producer and child linkage,
 induction, and unsupported data-binding `catchData`/`catchBytes` forms remain
 parent obligations. These exports do not claim the parent theorem or an external

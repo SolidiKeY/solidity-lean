@@ -5,7 +5,7 @@ outside the checkout. It explicitly requires master Lean4.24.0 commit
 `797c613eb9b6d4ec95db23e3e00af9ac6657f24b`; ambient Lake is not used. The frozen
 v1 `reproduce-width.py` keeps its separate Lean4.35.0/archive pin unchanged.
 The existing `bounded.py` runs every local import and the v2 test with `-j1`,
-H232 cloud-VM isolation, a12GiB host reserve,
+cloud-VM isolation, a12GiB host reserve,
 plus the existing address-space and sampled-RSS diagnostics, and a shared
 300second execution deadline. No pass is accepted after the observed deadline;
 monitor sampling is0.25seconds and failed-check termination has up to5seconds
@@ -15,7 +15,7 @@ remain unchanged. Existing output directories are refused to preserve receipts.
 Its explicit `mapFree` consumers neither import nor certify the frozen original
 module. Predicate independence compares two current-signature calls only.
 The five original headers remain unresolved. Missing dirty work and unrecovered
-historical validation remain UNVERIFIABLE under H151.
+historical validation are not checked.
 
 The driver forwards handled termination and waits for monitor cleanup while
 holding the writer lock. The monitor also inherits the lock descriptor and
@@ -35,12 +35,12 @@ NOT VALIDATED/skipped; that is not successful cleanup evidence. The public
 checker itself still refuses unavailable resource observations.
 
 Only on the authorized cloud VM, explicitly add `--cloud-vm-h232` to select
-H232 admission. It is propagated explicitly to each monitor; absent that flag,
+cloud admission. It is propagated explicitly to each monitor; absent that flag,
 the driver and monitor require the strict12GiB/no-swap hard scope. No ambient
 variable or ordinary-host fallback selects the cloud exception. Both modes
 record actual unified cgroup membership and fail on observed migration.
-H232 authorizes serial execution without a systemd scope: no systemd scope on
-the cloud VM (H232). The VM is the isolation; the host pre-gate separately
+Cloud admission runs serially without a systemd scope on
+the cloud VM. The VM is the isolation; the host pre-gate separately
 enforces its16GiB/no-swap merge cap. Local checks retain one Lean process,
 12GiB address-space and sampled aggregate-RSS bounds, no swap, the existing
 host reserve and deadline. Local success does not certify the host pre-gate.
