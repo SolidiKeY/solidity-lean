@@ -105,9 +105,9 @@ The exact theorem, `compile_exact` (`Correct.lean:1115`, with
 
 `docs/compiler-verification.md` ("What is proved") says the disjunct is
 unused: "No proof reaches that third case … `StmtOut.refused` is only
-propagated from an inner `refused`, never originated … a stale weakening …" (the payment-asymmetry
-restriction R32 in the
-[restriction table](../feature-work/roadmap-g04-restrictions.md)). The skeptic pass confirmed this. A refusal in
+propagated from an inner `refused`, never originated … a stale weakening
+(… [R32](../feature-work/roadmap-g04-restrictions.md), owned by …)." R32 is the
+payment-asymmetry restriction. The skeptic pass confirmed this. A refusal in
 `transfer_sim` (`Evm/Stmt.lean:892-`) makes the typed run revert too and
 yields `.inr`. Every `.refused` construction re-wraps an inner one
 (`Correct.lean:79,95,111,168,504,583,922,933,937`; `Evm/Stmt.lean:123`).
@@ -179,7 +179,7 @@ printed-output `#guard_msgs` (`Examples/Tactics/Loops.lean:60-106`). Nothing
 shows that the elaborator produces those shapes.
 
 **First step.** Prove that `lowerLoops` output on those source shapes
-equals the targets already verified there. One way is to evaluate `lowerLoops`
+equals the targets those shape proofs already verify. One way is to evaluate `lowerLoops`
 in a kernel-checkable pure fragment and prove the equation for the
 `AssignmentWhileBreak` family. That reuses the shape proofs rather than
 duplicating them.
