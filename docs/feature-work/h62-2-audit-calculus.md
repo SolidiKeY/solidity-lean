@@ -126,10 +126,10 @@ success or safety-only formula contracts.
 
 ## Semantic routing and unresolved scope
 
-Checksum-verified coordinator H30-WRITER scopes yield253 coordination contacts:
-252 VA1 and one H28 Freshness contact;108 exact-file contacts remain unresolved.
+Checksum-verified coordinator writer scopes yield253 coordination contacts:
+252 VA1 and one Freshness contact;108 exact-file contacts remain unresolved.
 These are coordination contacts, not semantic-producer transfers. Family routes:
-creation G44.02/V14; failure G38/V12; static P2/P3/RO. Exact semantic producers
+creation V14; failure V12; static P2/P3/RO. Exact semantic producers
 require confirmation. Migration overlays do not transfer ownership.
 
 Q-OWN-01 requests authoritative routing for unresolved files. Q-TC-01 asks
@@ -227,8 +227,7 @@ and a matching witness format; both were added. Closed-check wording explicitly
 keeps semantic conditions inside conclusions pending. Saved external controls
 now show30 receipt tests and ten reconciliation tests.
 
-Evidence: /workspace/h62-audit-calculus-evidence.
-Handoff exports: /workspace/h62-audit-calculus-handoff.
+Evidence and handoff exports are off Git.
 Immutable per-command receipts are under baseline/runs; bulk evidence stays off
 Git with a SHA256 manifest. Preserve the same VM, branch and original active
 goal. Do not create/reset/complete a replacement goal.
@@ -771,7 +770,7 @@ Each theorem retains its exact successful option equation for the same input/out
 
 merge2 retains matching update modalities or a hidden-binder crossing guarded by notMem OR keepsNext, actual lift success and recursive merge success. Graft is called with no storage substitution. mergeAt traverses universal/hidden binders, selects the exact update-spine position and preserves preceding updates. Unsupported constructors, guard/lift/graft failures remain refusals. mergeRun zero is identity; successors compose the actual selected outer pair and remaining successful merges. Static rosters cover every traversal/refusal shape but add no execution witness.
 
-This is not the separate stateMerge over storage/memory writes. Existing indexed-match/G0 exemption and timing budget are untouched. No refactor, speed improvement, kernel acceptance or compiler/source/native adequacy is claimed.
+This is not the separate stateMerge over storage/memory writes. Existing indexed-match/intrinsic-gate exemption and timing budget are untouched. No refactor, speed improvement, kernel acceptance or compiler/source/native adequacy is claimed.
 
 Bulk source identity, static rosters, reviews and measured gates stay off Git at /workspace/h62-successor-evidence/merge-roles-v42 and /workspace/h62-successor-bulk/merge-roles-v42, bound by small path/size/hash manifest. Zero fresh joint witnesses, Lean/axiom/kernel/replay/runtime/cache acceptance. Whole assignment/four audit checkpoints remain unfinished. Existing audit actualCallerFields/extractionActuallyChanges/replay pause, Raw compatibility/Context Classical.choice waits and all timing/reserve STOPs remain. No statement/dependent-definition/budget/axiom/exclusion/toolchain edits. Unavailable historical bytes are UNVERIFIABLE.
 
@@ -782,7 +781,7 @@ Documentation gate remains FAIL exit1 on unchanged adopted-master fixture refere
 
 Guarded regression: one-way all-state value refinement must not erase local reverse/exhaustion guards or become automatic rewrite success, formula truth or physical gas safety.
 
-Fetched/adopted master e0f4251ff40ad79c37bae53795b7419afe52e8d9, preserving prior head at refs/archive/h28-before-rebase-ea80a221. Complete frozen-selected RewriteLaws source and all7 named signatures match frozen/current bytes. SeqRewrite/StateFacts are hash-bound with only Pick/OLe definitions inspected, adding no coverage credit. Prior557 rows and owner map unchanged. All5283 candidates accounted:564 reviewed/4719 pending,owners3746 confirmed/1537 unresolved; generated declarations separate.
+Fetched/adopted master e0f4251ff40ad79c37bae53795b7419afe52e8d9. Complete frozen-selected RewriteLaws source and all7 named signatures match frozen/current bytes. SeqRewrite/StateFacts are hash-bound with only Pick/OLe definitions inspected, adding no coverage credit. Prior557 rows and owner map unchanged. All5283 candidates accounted:564 reviewed/4719 pending,owners3746 confirmed/1537 unresolved; generated declarations separate.
 
 Refines.of_at retains its supplied global evaluation law. q.Refines quantifies every typed state and preserves each successful lhs result as the same rhs result; when lhs is none it does not constrain rhs. pick_some requires actual selection and yields a dependent sort equality plus exact transported lhs/rhs identities, not successful evaluation.
 
@@ -818,7 +817,7 @@ Documentation gate PASS exit0 after adopted master repaired the other-lane synth
 
 Guarded regression: source-evaluator equality must not become native correctness, and read-after-write identities must retain actual write success and precise conditional root separation.
 
-Fetched/adopted master 3a5b9de412b84a13777b6fbf8c8f310e10b3448e, preserving prior head at refs/archive/h28-before-rebase-ba1c1ba0. Complete frozen-selected TermEval source and all8 named signatures match frozen/current bytes. Prior571 rows and all owners unchanged. All5283 candidates accounted:579 reviewed/4704 pending,owners3746 confirmed/1537 unresolved; generated declarations separate.
+Fetched/adopted master 3a5b9de412b84a13777b6fbf8c8f310e10b3448e. Complete frozen-selected TermEval source and all8 named signatures match frozen/current bytes. Prior571 rows and all owners unchanged. All5283 candidates accounted:579 reviewed/4704 pending,owners3746 confirmed/1537 unresolved; generated declarations separate.
 
 The recursor evaluator equals its match-based source implementation on all10 typed term constructors, including missing alias/reference outcomes. Existing implemented_by is unchanged; this equality supplies no fresh native compiler or runtime validation. The four application identities preserve the exact typed operator, global state and each Option operand result, without asserting successful evaluation.
 
@@ -852,7 +851,7 @@ Documentation gate PASS exit0 after adopted master repaired the other-lane synth
 
 Guarded regression: equation denotation and individual type inhabitation must not become successful evaluation, initialized references, global formula validity or joint semantic feasibility.
 
-Fetched/adopted master 8863c41276f9340d3d1960df9e4808294614189b, preserving prior head at refs/archive/h28-before-rebase-be8e64d4. Complete144-line frozen-selected Logic source and all6 named signatures match frozen/current bytes. All14 holds clauses and6 localtype cases were inspected; definitions add no theorem coverage credit. Prior586 rows and all owners unchanged. All5283 candidates accounted:592 reviewed/4691 pending,owners3746 confirmed/1537 unresolved; generated declarations separate. Preliminary inspection of the larger RuleExists file added no classifications.
+Fetched/adopted master 8863c41276f9340d3d1960df9e4808294614189b. Complete144-line frozen-selected Logic source and all6 named signatures match frozen/current bytes. All14 holds clauses and6 localtype cases were inspected; definitions add no theorem coverage credit. Prior586 rows and all owners unchanged. All5283 candidates accounted:592 reviewed/4691 pending,owners3746 confirmed/1537 unresolved; generated declarations separate. Preliminary inspection of the larger RuleExists file added no classifications.
 
 holds_eq characterizes denotation equality without a definedness test; it does not assert successful program reads. WellFormed is equivalent to an actual storage-term result with wtB=true, or to non-none evaluation of the wt term. These equivalences assert neither side true. Typed local/literal equality reduces to the exact environment entry. holds_eq_of_eval retains both successful some evaluations at the same state/sort before comparing their returned values.
 
@@ -1122,7 +1121,7 @@ castV_wk retains the exact primitive-type equality p=q. Simple.lower_wk and the 
 
 Bulk source, exact signature bindings and complete constructor/case rosters remain off Git at /workspace/h62-successor-evidence/term-weakening-roles-v62 and /workspace/h62-successor-bulk/term-weakening-roles-v62 under path/size/hash manifests. Fresh masterf5bfb9ba1 is already adopted; original member ancestry retained. No Lean source, statement, dependent definition, budget, axiom set, exclusion or toolchain change; no fresh Lean/kernel/replay/runtime/cache/performance acceptance.
 
-Whole assignment and four audit checkpoints remain incomplete. Audit actualCallerFields/extractionActuallyChanges/replay pause and Raw/Context migration waits persist. P20 documentation repair is now an explicit wait on vy3-compilation, exact Solidity/Yul/Compilation/P20InterfaceV2Controls.lean; prior producer notice is not duplicated. Rejected prototype/timing/reserve STOPs and historical UNVERIFIABLE byte gaps remain.
+Whole assignment and four audit checkpoints remain incomplete. Audit actualCallerFields/extractionActuallyChanges/replay pause and Raw/Context migration waits persist. P20 documentation repair is now an explicit wait on Solidity/Yul/Compilation/P20InterfaceV2Controls.lean; prior producer notice is not duplicated. Rejected prototype/timing/reserve STOPs and historical UNVERIFIABLE byte gaps remain.
 
 Documentation gate FAIL exit1: adopted-master Solidity/Yul/Compilation/P20InterfaceV2Controls.lean cites missing tests/h62/item2/audit-v09-passes/P20InterfaceV2Controls.lean. Exact citing bytes/master and full failure log archived; no local Yul/scanner edit or waiver. Accounting and93controls pass; complete acceptance remains FAIL exit1.
 
@@ -1134,7 +1133,7 @@ Complete frozen-selected Solidity/Calculus/Shift.lean and all13 named signatures
 
 Idx.up_eq retains exact typed original index under canonical Thin.drop refl. The twelve syntax-family up_eq lemmas retain arbitrary new local type and every original typed field/operator/root/shape/copy/mapFree certificate. They cover Simple, storage/memory paths and locations, Val, ARhs, Src, MSrc, MRhs, NewLhs and OpLoc. Both storage and memory fixed-copy variants remain included; OpLoc covers all six constructors. These are structural equalities with no additional outer Prop premises; existing dependent constructor evidence is not deleted or newly witnessed.
 
-The complete direct-shift implementation and supporting LoopQ.up, Thin.nilTo, Thin.atop and Idx.under definitions were inspected without edits. No representation/performance refactor occurred: the existing Gate G0 rationale and expression-family recursion remain exact. No new call-body theorem, arbitrary context compatibility, evaluation success, formula validity or compiler/source/physical/world/gas/fork adequacy is inferred.
+The complete direct-shift implementation and supporting LoopQ.up, Thin.nilTo, Thin.atop and Idx.under definitions were inspected without edits. No representation/performance refactor occurred: the existing intrinsic-gate rationale and expression-family recursion remain exact. No new call-body theorem, arbitrary context compatibility, evaluation success, formula validity or compiler/source/physical/world/gas/fork adequacy is inferred.
 
 P20 owner correction at exact c9cf710a8459581006150a462b69ae8c4f0d13e0 was fetched for static inspection only. Historical e36cd249 controls bytes match reported SHA24566bc7ba6855181af2c933f72dc5ee9034fd847ef3a7ad507a2ec768358917. The correction is comment-only and not integrated on fetched master902e87762; no source overlay or owner code applied. Reported HANDOFF.md bytes were not locally available, so their reported hash is not independently verified. Documentation integration/gate wait remains.
 
@@ -1164,11 +1163,9 @@ Documentation gate FAIL exit1: adopted-master Solidity/Yul/Compilation/P20Interf
 
 ## Master integration and retirement packet rename (V65)
 
-Adopted master df554535e9c8d308276a99ea23611c7d63ae5919. Reported generic retirement paths are absent in actual master; used explicitly authorized rename option. The five audit handoff files now live in scripts/h62/item2/audit-calculus/h28-inherited-handoff/ with identical bytes and relative checksums; old generic paths removed and this document link updated. No audit assignment text or original evidence discarded. Prior721 roles/4562pending,1537 unresolved owners and zero fresh joint witnesses unchanged.
+Prior721 roles/4562pending,1537 unresolved owners and zero fresh joint witnesses unchanged. No audit assignment text or original evidence discarded.
 
 Finder/skeptic PASS packaging; imported producer files match master, no local producer source edits. Accounting and93controls PASS; complete acceptance remains FAIL. P20 missing-path failure cleared by adopted real fixture, without Lean/replay acceptance. Full documentation gate still FAIL on unchanged master docs/feature-work/h62-2-audit-v09-passes.md citing missing SelectedHeapBoundaryWitness.lean. No waiver. audit Raw/Context and proof/replay pauses and all performance/trust STOPs persist.
-
-Published lane head94d08c7c has only patch-equivalent changes already in this branch; its ancestry is preserved without tree change before normal authorized lane push. No master push. Exact logs, before-file hashes and gate metrics remain off Git under /workspace/h62-successor-evidence/master-integration-v65 with a small manifest. This integration is not whole-goal completion.
 
 ## Ported-rule derivation static roles (V66)
 
@@ -1300,7 +1297,7 @@ All 48 typed operator equations are enumerated with exact RHS descriptions and e
 
 Exact signatures, source and full per-operator/guard rosters remain off Git under /workspace/h62-successor-evidence/closer-symbol-roles-v73 and /workspace/h62-successor-bulk/closer-symbol-roles-v73 with path/size/hash manifests. Fresh master48ff6a2eb inspected/already adopted. No production source, theorem/definition, budget, axiom, exclusion or toolchain change and no fresh kernel/runtime/cache/performance acceptance.
 
-Whole assignment and four audit checkpoints remain incomplete. Audit actualCallerFields/extractionActuallyChanges/replay pause and Raw/Context waits persist. The missing SelectedHeapBoundaryWitness documentation reference is routed to vy3-compilation, not a new owner guess; no duplicate ping or doc-gate pass inferred. Existing rejected prototype/timing/reserve STOPs and historical unavailable-byte gaps remain.
+Whole assignment and four audit checkpoints remain incomplete. Audit actualCallerFields/extractionActuallyChanges/replay pause and Raw/Context waits persist. The missing SelectedHeapBoundaryWitness documentation reference is routed to the compilation producer, not a new owner guess; no duplicate ping or doc-gate pass inferred. Existing rejected prototype/timing/reserve STOPs and historical unavailable-byte gaps remain.
 
 Documentation gate FAIL exit1: adopted-master docs/feature-work/h62-2-audit-v09-passes.md cites missing SelectedHeapBoundaryWitness.lean. Exact citing bytes/master and full failure log archived; no local other-lane documentation/scanner edit or waiver. Accounting and101controls pass; complete acceptance remains FAIL exit1.
 
@@ -1320,7 +1317,7 @@ The five raw helper definitions were read without credit: absorb/lift/allowed ex
 
 Exact source/signatures and complete capture/global-law/raw-mode rosters remain off Git under /workspace/h62-successor-evidence/elementary-roles-v74 and /workspace/h62-successor-bulk/elementary-roles-v74 under path/size/hash manifests. Fresh mastere7e89a1e4 inspected/already adopted; no duplicate implementation, source/refactor, statement/definition, budget, axiom, exclusion or toolchain change.
 
-Whole assignment and four audit checkpoints remain incomplete. Audit actualCallerFields/extractionActuallyChanges/replay pause and Raw/Context waits persist. Missing SelectedHeapBoundaryWitness documentation reference remains routed to vy3-compilation; no duplicate ping or pass inferred. Existing timing/trust STOPs and historical unavailable-byte gaps remain. No fresh kernel/runtime/cache/performance acceptance.
+Whole assignment and four audit checkpoints remain incomplete. Audit actualCallerFields/extractionActuallyChanges/replay pause and Raw/Context waits persist. Missing SelectedHeapBoundaryWitness documentation reference remains routed to the compilation producer; no duplicate ping or pass inferred. Existing timing/trust STOPs and historical unavailable-byte gaps remain. No fresh kernel/runtime/cache/performance acceptance.
 
 Documentation gate FAIL exit1: adopted-master docs/feature-work/h62-2-audit-v09-passes.md cites missing SelectedHeapBoundaryWitness.lean. Exact citing bytes/master and full failure log archived; no local other-lane documentation/scanner edit or waiver. Accounting and101controls pass; complete acceptance remains FAIL exit1.
 
@@ -1340,7 +1337,7 @@ addEqs_ok retains all original Facts.Ok fields and certifies EVERY inserted equa
 
 Exact source/signatures and complete sort/constructor/field/extractor/twin rosters remain off Git under /workspace/h62-successor-evidence/fact-elimination-roles-v75 and /workspace/h62-successor-bulk/fact-elimination-roles-v75 with path/size/hash manifests. Fresh mastere7e89a1e4 inspected/already adopted. No producer implementation, statement, dependent definition, budget, axiom, exclusion or toolchain changes; no fresh kernel/runtime/cache/performance acceptance.
 
-Whole assignment and four audit checkpoints remain incomplete. Audit actualCallerFields/extractionActuallyChanges/replay pause and Raw/Context waits persist. Missing SelectedHeapBoundaryWitness documentation reference remains routed to vy3-compilation, with no duplicate ping or inferred gate pass. Existing timing/trust STOPs and historical unavailable-byte gaps remain.
+Whole assignment and four audit checkpoints remain incomplete. Audit actualCallerFields/extractionActuallyChanges/replay pause and Raw/Context waits persist. Missing SelectedHeapBoundaryWitness documentation reference remains routed to the compilation producer, with no duplicate ping or inferred gate pass. Existing timing/trust STOPs and historical unavailable-byte gaps remain.
 
 Documentation gate FAIL exit1: adopted-master docs/feature-work/h62-2-audit-v09-passes.md cites missing SelectedHeapBoundaryWitness.lean. Exact citing bytes/master and full failure log archived; no local other-lane documentation/scanner edit or waiver. Accounting and101controls pass; complete acceptance remains FAIL exit1.
 
@@ -1362,7 +1359,7 @@ Exact source/signatures and complete result/capture/dispatch/destination rosters
 
 For coordinator-side review, census claims remain bound by hash only until referenced bytes are pulled and verified. Off-Git data/evidence remain on this VM under off-Git retention; local checks/reviews do not establish coordinator intake, semantic acceptance or proof validation. Delivery is coordinator-pending.
 
-Whole assignment and four audit checkpoints remain incomplete. Audit actualCallerFields/extractionActuallyChanges/replay pause and Raw/Context waits persist; the missing SelectedHeapBoundaryWitness documentation request remains with vy3-compilation. No duplicate ping, gate pass or STOP release inferred. Historical unavailable-byte gaps remain explicit.
+Whole assignment and four audit checkpoints remain incomplete. Audit actualCallerFields/extractionActuallyChanges/replay pause and Raw/Context waits persist; the missing SelectedHeapBoundaryWitness documentation request remains with the compilation producer. No duplicate ping, gate pass or STOP release inferred. Historical unavailable-byte gaps remain explicit.
 
 Accounting and101controls PASS; documentation path gate PASS exit0. Complete acceptance remains FAIL exit1:4366 classifications pending. No proof/runtime acceptance.
 
@@ -1816,7 +1813,7 @@ knownAs_eval retains actual validity of every recorded test at fixed g/nu. guard
 
 ctFoldK_eval requires actual starting-storage CleanTails, and concludes equality for each correctly recorded K; K validity remains nested after quantification. Empty-K ctFold equality preserves failure. Formula fold gives holds equivalence for every valuation at the same fixed clean-tail state. obsW uses primitive defaults and obsL zero only under their guarded clean-tail observation semantics; obsH remains unchanged. decideMemCT_holds needs exact checker=true plus actual clean-tail state and valuation. No checker result, physical storage adequacy or general program totality is supplied.
 
-No source, statement, dependent definition, interface, budget, axiom, exclusion or toolchain edit; no fresh Lean/kernel/replay/runtime/performance acceptance. Exact source/signatures/rosters/dataset remain off Git with path/size/SHA manifests, hash-bound until coordinator pull/verification; delivery pending. Historical unavailable bytes UNVERIFIABLE; reclaimed duplicates archive-restorable. Original queues unfinished; audit extraction/replay pause and Raw/Context waits retained. Documentation wait owner is solidity-v07-v11-20261030/v08-world-lowering. No STOP release.
+No source, statement, dependent definition, interface, budget, axiom, exclusion or toolchain edit; no fresh Lean/kernel/replay/runtime/performance acceptance. Exact source/signatures/rosters/dataset remain off Git with path/size/SHA manifests, hash-bound until coordinator pull/verification; delivery pending. Historical unavailable bytes UNVERIFIABLE; reclaimed duplicates archive-restorable. Original queues unfinished; audit extraction/replay pause and Raw/Context waits retained. No STOP release.
 
 Accounting and115controls PASS; documentation path gate FAIL exit1 (audit ExecutionTransport.lean reference). Complete acceptance remains FAIL exit1:3908 classifications pending. No proof/runtime acceptance.
 
@@ -1834,7 +1831,7 @@ Journal/checkpoint persistent and transient types remain independent and machine
 
 execute first obtains immutable outcome bytes from actual checked emission, then finishes the local checkpoint. Exact positive result theorems retain Fits and stack bounds and supply only component execution. nested explicitly uses arbitrary resume data; its second stack bound is on resume(restore inner), with both payload Fits and initial stack guard retained. Both immutable revert payloads survive restoration. This is not a Solidity catch implementation, compiler totality or real-world/EVM correspondence.
 
-Full definitions/proof branches across all four files were read; no producer edits or runtime checks executed. No source, statement, dependent definition, interface, budget, axiom, exclusion or toolchain edit; no fresh Lean/kernel/replay/runtime/performance acceptance. Exact sources/signatures/rosters/dataset stay off Git with path/size/SHA manifests, hash-bound until coordinator pull/verification; delivery pending. Historical unavailable bytes UNVERIFIABLE; reclaimed duplicates archive-restorable. Original queues unfinished; audit extraction/replay pause, Raw/Context waits and all STOPs retained. Documentation dependency owner: solidity-v07-v11-20261030/v08-world-lowering.
+Full definitions/proof branches across all four files were read; no producer edits or runtime checks executed. No source, statement, dependent definition, interface, budget, axiom, exclusion or toolchain edit; no fresh Lean/kernel/replay/runtime/performance acceptance. Exact sources/signatures/rosters/dataset stay off Git with path/size/SHA manifests, hash-bound until coordinator pull/verification; delivery pending. Historical unavailable bytes UNVERIFIABLE; reclaimed duplicates archive-restorable. Original queues unfinished; audit extraction/replay pause, Raw/Context waits and all STOPs retained.
 
 Accounting and115controls PASS; documentation path gate FAIL exit1 (audit ExecutionTransport.lean reference). Complete acceptance remains FAIL exit1:3887 classifications pending. No proof/runtime acceptance.
 
@@ -1850,7 +1847,7 @@ Eight emission controls inventory exact empty/custom opcode vectors, panic code1
 
 All13 declaration/proof bodies and thirteen source print-axiom guards were read. Existing expectations include Classical.choice on concatenated-emitter/terminal-class results; no expectation, axiom set or proof edited and no fresh Lean/axiom execution claimed. Closed positive/negative fixtures are existing inhabited cases, not fresh simultaneous witnesses or replacement for universal producer obligations.
 
-No source, statement, dependent definition, interface, budget, axiom, exclusion or toolchain edit; no fresh Lean/kernel/replay/runtime/performance acceptance. Exact sources/signatures/rosters/dataset stay off Git with path/size/SHA manifests, hash-bound until coordinator pull/verification; delivery pending. Historical unavailable bytes UNVERIFIABLE; reclaimed duplicates archive-restorable. Original queues unfinished; audit extraction/replay pause, Raw/Context waits and all STOPs retained. Documentation dependency owner: solidity-v07-v11-20261030/v08-world-lowering.
+No source, statement, dependent definition, interface, budget, axiom, exclusion or toolchain edit; no fresh Lean/kernel/replay/runtime/performance acceptance. Exact sources/signatures/rosters/dataset stay off Git with path/size/SHA manifests, hash-bound until coordinator pull/verification; delivery pending. Historical unavailable bytes UNVERIFIABLE; reclaimed duplicates archive-restorable. Original queues unfinished; audit extraction/replay pause, Raw/Context waits and all STOPs retained.
 
 Accounting and115controls PASS; documentation path gate FAIL exit1 (audit ExecutionTransport.lean reference). Complete acceptance remains FAIL exit1:3874 classifications pending. No proof/runtime acceptance.
 
@@ -1870,7 +1867,7 @@ Bounded patchAt length/get/frame/commutation retain actual interval limits and d
 
 Existing boundary placements255/257, runtime lengths31/32/33/255/256 and negative known-byte examples were read without fresh execution or named-row credit. wrongSource_exec genuinely specifies a different returned vector for its concrete malformed offset. Existing axiom-message guards are source inventory only, not a new audit.
 
-No source, statement, dependent definition, interface, budget, axiom, exclusion or toolchain edit; no fresh Lean/kernel/replay/runtime/performance acceptance. Exact sources/signatures/rosters/dataset stay off Git with path/size/SHA manifests, hash-bound until coordinator pull/verification; delivery pending. Historical unavailable bytes UNVERIFIABLE; reclaimed duplicates archive-restorable. Original queues unfinished; audit extraction/replay pause, Raw/Context waits and all STOPs retained. Documentation dependency owner: solidity-v07-v11-20261030/v08-world-lowering.
+No source, statement, dependent definition, interface, budget, axiom, exclusion or toolchain edit; no fresh Lean/kernel/replay/runtime/performance acceptance. Exact sources/signatures/rosters/dataset stay off Git with path/size/SHA manifests, hash-bound until coordinator pull/verification; delivery pending. Historical unavailable bytes UNVERIFIABLE; reclaimed duplicates archive-restorable. Original queues unfinished; audit extraction/replay pause, Raw/Context waits and all STOPs retained.
 
 Accounting and115controls PASS; documentation path gate FAIL exit1 (audit ExecutionTransport.lean reference). Complete acceptance remains FAIL exit1:3848 classifications pending. No proof/runtime acceptance.
 
@@ -2181,6 +2178,6 @@ The complete frozen primitive-return projection interpretation is recorded in [P
 The complete frozen external-return byte decoder interpretation is recorded in [EXTERNAL-RETURN-CLASSIFICATION.md][h145]. At checkpoint V140 eight exact private ledger bindings give1709 reviewed/3574 pending, preserving the failure-witness versus actual-byte-read distinction. Q-SEM-OWNER-05 was pending at V140 and is resolved by the V141 coordinator lookup below; no fresh joint-witness credit follows.
 
 
-Q-SEM-OWNER-05 resolves current semantic ownership of `Semantics/{CallbackFrame,PrimitiveReturnProjection,ExternalReturnBytes}.lean` to master/coordinator, with no live semantic producer. The coordinator found only registry row H62-6-MIGRATE-SEMANTICS, writeMode=isolated-migration-overlay-no-live-owner-transfer, and no semantic leases. Migration responsibility remains with migrate-root-gate;master stays Lean4.24. V141 confirms17 owners only:3901 confirmed/1382 unresolved,1709 reviewed/3574 pending,zero fresh witnesses. The lookup is acknowledged through coord-ask; no statement/interface/budget/axiom/exclusion change or semantic acceptance follows.
+Q-SEM-OWNER-05 resolves current semantic ownership of `Semantics/{CallbackFrame,PrimitiveReturnProjection,ExternalReturnBytes}.lean` to master/coordinator, with no live semantic producer. The coordinator found only one registry row, writeMode=isolated-migration-overlay-no-live-owner-transfer, and no semantic leases. Migration responsibility remains with migrate-root-gate;master stays Lean4.24. V141 confirms17 owners only:3901 confirmed/1382 unresolved,1709 reviewed/3574 pending,zero fresh witnesses. The lookup is acknowledged through coord-ask; no statement/interface/budget/axiom/exclusion change or semantic acceptance follows.
 
 [h145]: https://github.com/SolidiKeY/solidity-lean-coord/tree/fa68e0ac599d1f6a59dab0af5b19dbf2ae029c9f/evidence/plan-x1e-classify-h62-tests-1116/x1e-classify-h62-tests/tests/h62/item2/audit-calculus
