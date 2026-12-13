@@ -81,8 +81,8 @@ names once (S05, G15, G24, G45, G48–G55) still own every row; the ledger
 names them where the row's obligation is specific.
 
 **Existing coverage.** Each row cites 1–4 declarations taken from the
-manifest's `localEvidence`, the
-module map and the feature documents; the checker verifies each is declared
+manifest's `localEvidence`, the module map and the feature documents; the
+checker verifies each is declared
 in its file with the cited qualified name and computes its line. They are
 partial evidence only. `--check` enforces where each stage's anchors may
 live: an `evm` anchor must be a Bridge agreement with the external EVM
@@ -147,8 +147,9 @@ module over 2,500 lines.
    representation, reset and rollback in wave 4, and its self-call/callback
    case is checked after G42.03, proposed in V23. coverage-plan.md (the
    "Groups and dependencies" preamble and the note after the manifest) names
-   both deferred checks; V23's checkpoint list still lacks the G39 final
-   check, which G02 assigns with the VM schedule.
+   both deferred checks. The VM of the G39 final check is G02's to assign
+   with the VM schedule; V23 follows this document's VM numbering, which is
+   stale (see the integration steps).
 3. **The VM table conflicts with nine dependencies.** V11 (G19, G20) and
    V12 (G21) run beside V09/V10 although they lower expressions and
    aggregates; V17 (G31) beside V15 (G27.05's hash premise); V21 (G38) beside
@@ -196,8 +197,7 @@ module over 2,500 lines.
 7. **Ownership gaps closed here.** G00's gaps: (1) the settings surface →
    D04/D05 (G05, G15, G49.02); (2) link-settings provenance → D16 (G05);
    (3) static code constants → D06 (the `Artifact` table); (4) external
-   reference tooling → D03 (G06, with the Osaka re-pin of the reference
-   EVM); (5)
+   reference tooling → D03 (G06, with the g06-osaka-repin lane); (5)
    canonical-rethrow syntax → G11 in its combination row; (6) combinations
    through shared punctuation → the ledger-symbol rows (G15). G04's §3:
    (1) the stale payment disjunct → D18/R32: G24 owns the interim
@@ -215,8 +215,8 @@ module over 2,500 lines.
    (artifact table), D19/D20 (frame and transaction failure semantics),
    D10 (memory frames for recursion), D04 (the `EvalOrder` settings,
    revised to solc's two pipelines)
-   and D07 (fixed point). The table's `in-flight` column names the pending
-   revision that changes each; none is discharged.
+   and D07 (fixed point). The table's `in-flight` column names the parallel
+   work that changes each; none is discharged.
 
 ## Ledger
 
@@ -2771,7 +2771,7 @@ numbering is stale and waits on G02, and with it V23's share of step 3.
 
 1. **Manifest (`coverage-plan.md`, "Proof work-package manifest").** These
    rows stand before `G27.01`, and the manifest counts 118 proof work
-   packages (115 without them):
+   packages (115 before the G24 split):
 
    ```
    | G24.01 — Slot interface | Freeze an abstract storage-slot interface (root, mapping-key and array-element images, offsets) under every compiler proof, so G27.05 replaces the symbolic `Slot` behind it without changing its signatures. |
@@ -2806,11 +2806,11 @@ Every row stays open; the ledger assigns, it does not discharge. By owner:
   that, later packages may only extend those modules.
 - **G39, G42:** the new deferred check of transient sharing through
   self-calls and callbacks.
-- **G01 contract revision:** the contract changes D06, D09, D11,
+- **G01 revision (g01-contracts-rev):** the contract changes D06, D09, D11,
   D14 and D20 require; this ledger cites the base declarations and must be
   regenerated (`--write`) once the revised contracts are on master, since
   line numbers move.
-- **G00 manifest revision:** when `fixedPoint` enters the profile, the G00 owner
+- **g00-manifest-rev:** when `fixedPoint` enters the profile, the G00 owner
   table supplies its four columns and the `FEATURE_EXTRA` substitute here
   becomes redundant (the checker keeps the row either way).
 - **G48:** close the in-profile combinations listed here and any combination
@@ -2829,23 +2829,23 @@ Every row stays open; the ledger assigns, it does not discharge. By owner:
   ownership is derived, and a `missing` list or a REFINE choice is checked
   for presence and shape, not for content. The checker prints the
   refinements.
-- Existing-coverage anchors are collected by hand from the sources named
-  under "Existing coverage". The checker
+- Existing-coverage anchors are listed in the script from the sources named
+  under "Existing coverage", without a search of the Lean tree. The checker
   proves each declaration exists where cited, not that it is the strongest
   or only relevant one; the `missing` text summarizes the feature documents
   and G04 rather than re-auditing every theorem.
 - Owners of the `evm` and `theorem` columns are assigned by category with
   overrides; they are obligations to discharge, not evidence.
 - The ledger adds no Lean file, so it adds no theorem.
-- The `in-flight` names in the decision table are not repository paths, and
-  the checker does not validate them.
+- The `in-flight` names in the decision table are parallel lanes, not
+  repository paths, and the checker does not validate them.
 
 ## Scope questions
 
 ### Q1. Shared compiler foundation (answered)
 
 The existing compiler modules are imported by every backend proof and edited
-by packages in waves 3–5. Without a shared foundation the module ledger has
+by packages in waves 3–5. Before the split the module ledger had
 106 inversions; the roadmap's rule is to split cyclic interfaces into
 shared-foundation children. The options were foundation children of G24,
 freezing within G24 with rebase obligations, or new modules only. **The user
@@ -2904,8 +2904,9 @@ presence. Each names the defect it excludes.
     record the reference-EVM configuration, the six combinations solc cannot
     produce, and the combinatorial form the random-oracle bound needs
     without a probability library.
-12. **Ownership-gap claim.** G04 §3.1's interim restatement is owned by G24
-    (D18, payments combination); it is not closed.
+12. **Ownership-gap claim.** A gap counts as closed only when it has an
+    owner: G04 §3.1's interim restatement is owned by G24 (D18, payments
+    combination).
 13. **Row ownership.** `fixedPoint` has storage, ABI and conversion owners,
     a combination row, and the interim refusal note. The precompile builtins
     have G47 (D22). A recursive-type combination exists (G18.06 asks for
@@ -2927,8 +2928,10 @@ not a check. The checker does not validate the `in-flight` names.
 ## Handoff
 
 - **Provenance:** base `caf52ecd4dde5d37cbc0098d47de1a01aa218285`; branch
-  `cloud/roadmap-w1-20261029/g03-ledger`, with master `77f8878f` (the
-  second-round decisions). The measurements below are from that tree.
+  `cloud/roadmap-w1-20261029/g03-ledger`, with master `77f8878f` merged in (the
+  second-round decisions, g05, fixed-point, hash, g06 and g02). `--check`
+  is measured on the merged tree and the Lean build on the tree before the
+  merge, which touches no Lean file of this ledger.
 - **Files:**
   - this document;
   - `scripts/roadmap-g03-ledger.py`;
@@ -2959,10 +2962,12 @@ not a check. The checker does not validate the `in-flight` names.
   - `check-doc-paths.sh`: 46 missing, the base count.
   - `./run-lean.sh`, cold: `lake build`
     "Build completed successfully (718 jobs)". `SolkeyTestSuite` loses
-    `TestSuite.Derived17` to exit 137 (memory under parallel jobs); the warm
+    `TestSuite.Derived17` to exit 137 (memory under parallel jobs, as in
+    G01's run); the warm
     re-run builds it: "Build completed successfully (262 jobs)". Its last
     step, `check-solkey.sh`, reports "37 mismatch(es)", the base count.
-- **Time and memory:** the cold build takes 69 min 30 s (user 182 min), the
+- **Time and memory:** about 1 h 35 min wall time for all checks
+  (12:14–13:50 UTC). The cold build takes 69 min 30 s (user 182 min), the
   warm re-run 3 min 38 s. The lowest available memory in the cold run is
   1.74 GB of 15.7 GB, sampled every 15 s, so peak use is about 14 GB
   system-wide.
