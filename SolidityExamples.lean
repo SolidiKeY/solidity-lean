@@ -87,6 +87,8 @@ import Solidity.Examples.Benchmark.Inheritance.ModifierOverride
 import Solidity.Examples.Benchmark.Inheritance.ModifierStacking
 import Solidity.Examples.Benchmark.Inheritance.SuperInConstructor
 import Solidity.Examples.Benchmark.Inheritance.UsingFor
+import Solidity.Examples.Benchmark.LeafExport.WalletOk
+import Solidity.Examples.Benchmark.LeafExport.WalletRefundNoSub
 import Solidity.Examples.Benchmark.Mapping
 import Solidity.Examples.Benchmark.MathLib.Average
 import Solidity.Examples.Benchmark.MathLib.CeilDiv
@@ -431,6 +433,7 @@ import Solidity.Examples.GoalPins.EncodeDerive
 import Solidity.Examples.GoalPins.EncodeTerms
 import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
+import Solidity.Examples.Goals.AgentServerAgrees
 import Solidity.Examples.Goals.AuditData
 import Solidity.Examples.Goals.BenchmarkBudgetsMet
 import Solidity.Examples.Goals.BenchmarkCorpus
@@ -438,6 +441,7 @@ import Solidity.Examples.Goals.BytesEndpoint
 import Solidity.Examples.Goals.CallSummarySound
 import Solidity.Examples.Goals.CertificateCheckSound
 import Solidity.Examples.Goals.CommentsAsCode
+import Solidity.Examples.Goals.CounterexamplesReplayed
 import Solidity.Examples.Goals.DedupStatementsPreserved
 import Solidity.Examples.Goals.DifferentialAgreement
 import Solidity.Examples.Goals.DocHistoryPurged
@@ -447,6 +451,7 @@ import Solidity.Examples.Goals.EditorFeaturesProposal
 import Solidity.Examples.Goals.ElabKernelTotalV2
 import Solidity.Examples.Goals.ElabTotal
 import Solidity.Examples.Goals.Endpoint
+import Solidity.Examples.Goals.FailureReportsReadable
 import Solidity.Examples.Goals.FastModeAgrees
 import Solidity.Examples.Goals.Finish
 import Solidity.Examples.Goals.FrontendValidation
@@ -478,7 +483,9 @@ import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SoundnessRedTeam
+import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.StructuralTotalWide
+import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalWide

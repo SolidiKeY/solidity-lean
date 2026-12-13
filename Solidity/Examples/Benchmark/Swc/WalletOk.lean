@@ -16,7 +16,7 @@ they paid in."  The changes and clauses are those of the vulnerable
 difference in the source is the debit `balances[msg.sender] = 0` in `refund`.
 
 Verdicts: constructor, `withdraw`, `refund`, `migrateTo` proved; `deposit`
-unknown (closer gap, below).
+proved by `LeafExport.WalletOk.deposit_proved` (below).
 
 ```solidity
     function refund() public {
@@ -68,12 +68,14 @@ theorem spec_migrateTo : ⊢ spec!{ migrateTo } := by
 /-- `withdraw`: `ensures balances[msg.sender] == \old(balances[msg.sender]) - amount`. -/
 theorem spec_withdraw : ⊢ spec!{ withdraw } := by
   sol_prove
-/-- `deposit`: unknown.  `sol_prove` leaves one leaf: after the payable
+/-- `deposit`.  `sol_prove` leaves one leaf: after the payable
 snapshot `{ old := storage ‖ net := … ‖ selfBalance := … }` and the save
 of `balances[msg.sender]`, `find(storage, balances[msg.sender]) =
 find(old, balances[msg.sender]) + msg.value`.  The closer does not resolve
 `old` through the parallel payable update (the gap of
-`Benchmark/Defi/Escrow.lean`'s `deposit`). -/
+`Benchmark/Defi/Escrow.lean`'s `deposit`); `sol_export` turns the leaf into a
+plain goal over `Int` that `omega` closes, so
+`Benchmark/LeafExport/WalletOk.lean` proves `⊢ deposit_obligation`. -/
 def deposit_obligation : Fml Wallet [] := spec!{ deposit }
 
 end Solidity.Examples.Benchmark.Swc.WalletOk
