@@ -8,36 +8,40 @@
  *
  * Candidates: a JSON list (`--candidates`) of contract invariants, each a
  * string (`"x == y"` or a NatSpec line `/// @custom:key invariant x == y`) or
- * `{"text": "i <= n", "loop": LINE}` for a loop invariant of the loop at the
+ * `{"text": "i <= n", "loop": LINE}` for an invariant of the loop at the
  * 1-based LINE; or, with `--natspec`, the contract's own `@custom:key
- * invariant` lines.  Each round checks every kept candidate `c` with `verify`
- * on a copy of FILE where `c` is the contract's only invariant (a loop
- * candidate: the loop's only invariant) and every other kept contract
- * candidate is a `requires` of each public or external function: the
- * constructor must establish `c` and every function must preserve it from
- * the kept conjunction.  A candidate is dropped when `verify` leaves any row
- * unproved, or reports no row for the constructor, `receive`, `fallback` or
- * a public or external function of the source (a contract with no constructor is given
- * an empty one, the deployment's own).  A kept candidate is not made a
- * `requires` of a function whose parameter list (comments removed) holds
- * one of its names, or whose list is not read whole: a parameter would
- * capture it, so the function assumes less.  `--function` and `--contract`
- * cannot be passed to `verify`.  Only with
- * `--allow-unchecked` (off by default) is a row that fails already with no
- * candidate ignored; its function is then listed under `unchecked`, and
- * nothing is checked against it.  Rounds repeat until none is dropped, at
- * most `--rounds` (default: one per candidate, plus one).  `--timeout` bounds
- * each `verify` call (one candidate's obligations in one round); the copy is
- * written beside FILE, so its relative imports resolve; options after `--`
- * (`--solkey DIR`, `--soljson DIR`, `--no-build`) go to `verify`.
+ * invariant` lines.
+ *
+ * A set of candidates is checked by `verify` on a copy of FILE whose
+ * contract invariants are exactly the set's contract candidates, written as
+ * `@custom:key invariant` lines on the contract (read against the storage),
+ * and whose loops carry exactly the set's loop candidates.  Nothing else in
+ * FILE changes (but an empty constructor, the deployment's own, where the
+ * contract has none).  `verify` then owes, for the constructor, the set
+ * established, and for every function, the set preserved from the set: the
+ * set is inductive when every row is proved and every entry point has a row
+ * (the constructor, `receive`, `fallback` and every function not `internal`
+ * or `private`).
+ *
+ * Each round checks the kept set.  If it is inductive, it is the result
+ * (`fixpoint`).  Otherwise each kept candidate is checked alone and those
+ * that fail alone are dropped; if none does, the last kept candidate is
+ * dropped (a conjunction no single candidate explains).  Soundness rests on
+ * the last check alone: the result is a set `verify` proved inductive as a
+ * whole.  The dropping is a heuristic (complete for candidates each inductive
+ * alone).  At most `--rounds` rounds (default: one per candidate, plus one);
+ * `--timeout` bounds each `verify` call.  Only with `--allow-unchecked` (off
+ * by default) is a row that fails already with no candidate ignored; its
+ * function is listed under `unchecked`, and nothing is checked against it.
+ * The copy is written beside FILE, so its relative imports resolve; options
+ * after `--` (`--solkey DIR`, `--soljson DIR`, `--no-build`) go to `verify`,
+ * but never `--function` or `--contract`.
  *
  * Prints {kept, dropped: [{candidate, round, row}], unchecked, rounds,
- * fixpoint}; `kept` is null when the rounds run out before the fixpoint (the
- * candidates left are then under `remaining`, not shown inductive).  The
- * filter is sound, not complete: a candidate `verify` does not prove in
- * time is dropped, and a loop candidate is checked alone.
- * The Lean statement of the same filter, and its soundness, is
- * `Solidity.Houdini.filter_inductive` (Solidity/Tools/Houdini.lean).
+ * fixpoint}; `kept` is null when the rounds run out first (the candidates left
+ * are under `remaining`, not shown inductive).  The Lean statement of the
+ * filter and its soundness: `Solidity.Houdini.filter_inductive`
+ * (Solidity/Tools/Houdini.lean).
  */
 import {readFileSync, writeFileSync, rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
@@ -59,32 +63,44 @@ export function candidate(c) {
 }
 
 /**
- * The filter: `check(c, kept)` returns the failed rows of candidate `c` when
- * the kept candidates are `kept` ([] when every obligation is proved).
+ * The filter: `check(set)` returns the failed rows of the candidate set
+ * `set` ([] when it is inductive).  The result is a set `check` accepted.
  */
 export function houdini(candidates, check, rounds = candidates.length + 1) {
   let kept = [...candidates];
   const dropped = [];
+  const alone = new Map();
   for (let round = 1; round <= rounds; round++) {
-    const next = [];
-    for (const c of kept) {
-      const rows = check(c, kept);
-      if (rows.length) dropped.push({candidate: c, round, row: rows[0]});
-      else next.push(c);
+    if (!kept.length) return {kept, dropped, rounds: round, fixpoint: true};
+    const rows = check(kept);
+    if (!rows.length) return {kept, dropped, rounds: round, fixpoint: true};
+    const next = kept.filter(c => {
+      if (!alone.has(c)) alone.set(c, check([c]));
+      const own = alone.get(c);
+      if (own.length) dropped.push({candidate: c, round, row: own[0]});
+      return !own.length;
+    });
+    if (next.length === kept.length) {
+      dropped.push({candidate: kept[kept.length - 1], round, row: rows[0]});
+      next.pop();
     }
-    if (next.length === kept.length) return {kept, dropped, rounds: round, fixpoint: true};
     kept = next;
   }
   return {kept: null, remaining: kept, dropped, rounds, fixpoint: false};
 }
 
-/** The span [open, close] of the body of `contract NAME`. */
+/** The source with comments blanked, its line breaks kept: what structure is read from. */
+function code(source) {
+  return source.replace(/\/\*[\s\S]*?(\*\/|$)/g, m => m.replace(/[^\n]/g, ' ')).replace(/\/\/[^\n]*/g, '');
+}
+
+/** The span [open, close] of the body of `contract NAME`, comments blanked in `lines`. */
 function contractBody(lines, name) {
   const start = lines.findIndex(l => new RegExp(`^\\s*(abstract\\s+)?contract\\s+${name}\\b`).test(l));
   if (start < 0) throw new Error(`no contract ${name}`);
   let depth = 0, opened = false;
   for (let i = start; i < lines.length; i++) {
-    for (const ch of lines[i].replace(/\/\/.*$/, '')) {
+    for (const ch of lines[i]) {
       if (ch === '{') { depth++; opened = true; }
       else if (ch === '}') depth--;
     }
@@ -96,7 +112,7 @@ function contractBody(lines, name) {
 /** The contract's own `@custom:key invariant` lines. */
 export function natspecCandidates(source, name) {
   const lines = source.split('\n');
-  const {start} = contractBody(lines, name);
+  const {start} = contractBody(code(source).split('\n'), name);
   const out = [];
   for (let i = start - 1; i >= 0 && /^\s*\/\/\//.test(lines[i]); i--) {
     const m = lines[i].match(NATSPEC);
@@ -115,70 +131,45 @@ function header(lines, i) {
   return code.split(/[{;]/)[0];
 }
 
-/** Whether the function header from line `i` is public or external. */
-function exposed(lines, i) {
-  return /\b(public|external)\b/.test(header(lines, i));
-}
-
-const idents = text => new Set(text.match(/[A-Za-z_$][\w$]*/g) ?? []);
-
-/** A superset of the parameter names of the function header from line `i`. */
-function params(lines, i) {
-  const head = header(lines, i);
-  const open = head.indexOf('(');
-  let depth = 0, close = open;
-  for (let k = open; k >= 0 && k < head.length; k++) {
-    if (head[k] === '(') depth++;
-    else if (head[k] === ')' && --depth === 0) { close = k; break; }
-  }
-  // Every identifier of the parameter list, types included: a superset of the
-  // names it binds; null where the list was not found whole.
-  return open >= 0 && close > open ? idents(head.slice(open + 1, close)) : null;
-}
-
-
 /**
- * FILE with `c` its only invariant to check: a contract candidate as the
- * contract's invariant, a loop candidate as its loop's; the other kept
- * contract candidates as `requires` of every public or external function.
+ * FILE with exactly the candidates `set` as invariants: the contract ones on
+ * the contract, the loop ones on their loops; an empty constructor where the
+ * contract has none.  No function is changed.
  */
-export function instrument(source, name, c, kept) {
-  const lines = source.split('\n');
-  const {start, end} = contractBody(lines, name);
-  let docStart = start;
-  while (docStart > 0 && /^\s*\/\/\//.test(lines[docStart - 1])) docStart--;
+export function instrument(source, name, set) {
+  const lines = source.split('\n'), blank = code(source).split('\n');
+  const {start, end} = contractBody(blank, name);
   const edits = [];  // [line index, text to insert before it]
   const removed = new Set();
-  for (let i = docStart; i < start; i++) if (NATSPEC.test(lines[i])) removed.add(i);
-  const others = kept.filter(d => d !== c && d.loop === undefined);
-  if (c.loop === undefined) edits.push([start, `/// @custom:key invariant ${c.text}`]);
-  else {
+  const dropDocs = i => {
+    for (let j = i - 1; j >= 0 && /^\s*\/\/\//.test(lines[j]); j--) if (NATSPEC.test(lines[j])) removed.add(j);
+  };
+  dropDocs(start);
+  for (let i = start + 1; i < end; i++) if (/^\s*(for|while|do)\b/.test(blank[i])) dropDocs(i);
+  for (const c of set) {
+    if (c.loop === undefined) { edits.push([start, `/// @custom:key invariant ${c.text}`]); continue; }
     const i = c.loop - 1;
     if (i <= start || i >= end) throw new Error(`line ${c.loop} is not in contract ${name}`);
-    if (!/^\s*(for|while|do)\b/.test(lines[i])) throw new Error(`line ${c.loop} does not start a loop`);
-    for (let j = i - 1; j > start && /^\s*\/\/\//.test(lines[j]); j--) if (NATSPEC.test(lines[j])) removed.add(j);
+    if (!/^\s*(for|while|do)\b/.test(blank[i])) throw new Error(`line ${c.loop} does not start a loop`);
     edits.push([i, `${lines[i].match(/^\s*/)[0]}/// @custom:key invariant ${c.text}`]);
   }
-  if (!lines.slice(start + 1, end).some(l => /^\s*constructor\b/.test(l))) {
+  if (!blank.slice(start + 1, end).some(l => /^\s*constructor\b/.test(l))) {
     let brace = start;
-    while (brace < end && !lines[brace].includes('{')) brace++;
-    if (!/\{\s*$/.test(lines[brace])) throw new Error(`end the line of contract ${name}'s opening brace there`);
+    while (brace < end && !blank[brace].includes('{')) brace++;
+    if (!/\{\s*$/.test(blank[brace])) throw new Error(`end the line of contract ${name}'s opening brace there`);
     edits.push([brace + 1, '    constructor() {}']);
-  }
-  for (let i = start + 1; i < end; i++) {
-    if (!(/^\s*function\b/.test(lines[i]) && exposed(lines, i)) && !/^\s*(receive|fallback)\s*\(/.test(lines[i]))
-      continue;
-    const indent = lines[i].match(/^\s*/)[0];
-    const bound = params(lines, i);
-    for (const d of others)
-      if (bound && ![...idents(d.text)].some(x => bound.has(x))) edits.push([i, `${indent}/// @custom:key requires ${d.text}`]);
   }
   const out = [];
   lines.forEach((line, i) => {
     for (const [at, text] of edits) if (at === i) out.push(text);
     if (!removed.has(i)) out.push(line);
   });
-  return out.join('\n');
+  const text = out.join('\n');
+  // Exactly the set's invariants: one written elsewhere (a `/** */` block, a
+  // base contract in FILE) would be assumed beside them.
+  if ((text.match(/@custom:key\s+invariant\b/g) ?? []).length !== set.length)
+    throw new Error('FILE holds @custom:key invariant clauses this script does not manage; move them to /// lines on the contract or its loops');
+  return text;
 }
 
 /** Rows of a `verify --json` run of `source`, or one row for a failed run. */
@@ -204,42 +195,40 @@ export function verifyRows(source, file, name, options) {
 
 const key = row => `${row.function}\u0000${row.status}\u0000${row.reason ?? ''}`;
 
-/** The rows that fail a candidate: every unproved row, and a missing constructor row. */
+/** The rows that fail a set: every unproved row, and every entry point with no row. */
 export function failures(rows, baseline = new Set(), expected = ['constructor']) {
   const out = rows.filter(r => r.status !== 'proved' && !baseline.has(key(r)));
   for (const f of expected) if (!rows.some(r => r.function === f)) out.push({function: f, status: 'missing'});
   return out;
 }
 
-/** The constructor, `receive`, `fallback` and the public or external functions
-of `contract NAME`, by name: each must have a row. */
+/** The entry points of `contract NAME`, by name: the constructor, `receive`,
+`fallback` and every function not `internal` or `private`. */
 export function obligations(source, name) {
-  const lines = source.split('\n');
+  const lines = code(source).split('\n');
   const {start, end} = contractBody(lines, name);
   const out = ['constructor'];
   for (let i = start + 1; i < end; i++) {
     const m = lines[i].match(/^\s*function\s+([A-Za-z_$][\w$]*)/);
     const special = lines[i].match(/^\s*(receive|fallback)\s*\(/);
-    const f = special ? special[1] : m && exposed(lines, i) ? m[1] : null;
+    const f = special ? special[1] : m && !/\b(internal|private)\b/.test(header(lines, i)) ? m[1] : null;
     if (f && !out.includes(f)) out.push(f);
   }
   return out;
 }
 
-/** Houdini on FILE: candidates checked with `verify`. */
+/** Houdini on FILE: candidate sets checked with `verify`. */
 export function run(file, name, candidates, options = {}) {
   const source = readFileSync(file, 'utf8');
+  const expected = obligations(source, name);
   let failing = [];
   if (options.allowUnchecked) {
-    failing = verifyRows(instrument(source, name, {text: 'true'}, []), file, name, options)
-      .filter(r => r.status !== 'proved');
+    failing = verifyRows(instrument(source, name, []), file, name, options).filter(r => r.status !== 'proved');
     const broken = failing.find(r => r.function === null);
     if (broken) throw new Error('verify fails with no candidate: ' + broken.reason);
   }
   const baseline = new Set(failing.map(key));
-  const expected = obligations(source, name);
-  const check = (c, kept) =>
-    failures(verifyRows(instrument(source, name, c, kept), file, name, options), baseline, expected);
+  const check = set => failures(verifyRows(instrument(source, name, set), file, name, options), baseline, expected);
   const result = houdini(candidates, check, options.rounds ?? candidates.length + 1);
   return {...result, unchecked: [...new Set(failing.map(r => r.function))]};
 }
@@ -250,7 +239,7 @@ export function main(argv) {
     const a = argv[i];
     if (a === '--') {
       opts.verifyArgs = argv.slice(i + 1);
-      // Every function must be checked: selecting rows would skip obligations.
+      // Every entry point must be checked: selecting rows would skip obligations.
       const bad = opts.verifyArgs.find(x => ['--function', '--contract'].includes(x));
       if (bad) throw new Error(`${bad} cannot be passed to verify: every function's obligation is checked`);
       break;
@@ -270,8 +259,8 @@ export function main(argv) {
     : JSON.parse(readFileSync(opts.candidates, 'utf8')).map(candidate);
   const rounds = opts.rounds === undefined ? undefined : Number(opts.rounds);
   if (rounds !== undefined && !(Number.isSafeInteger(rounds) && rounds > 0)) throw new Error('--rounds must be a positive integer');
-  const result = run(file, opts.contract, cands, {rounds, timeout: opts.timeout, verify: opts.verify, verifyArgs: opts.verifyArgs,
-    allowUnchecked: opts.allowUnchecked});
+  const result = run(file, opts.contract, cands, {rounds, timeout: opts.timeout, verify: opts.verify,
+    verifyArgs: opts.verifyArgs, allowUnchecked: opts.allowUnchecked});
   console.log(JSON.stringify(result, null, 2));
   return result.fixpoint ? 0 : 1;
 }
