@@ -9,29 +9,26 @@ import Solidity.Calculus.RewriteChains
 /-!
 # Chains on scoped formulas: the relations
 
-The chains' relations on the scoped formulas of
-`Calculus/Fml.lean` (W2 of `docs/intrinsic.md`): a step `φ ~> ψ`
-(`Fml.OneStep`, `Fml.step`), a named step `φ ~[r]~> ψ` (`Fml.StepBy`),
-several `φ ~*> ψ` (`Fml.Steps`), and a chain of them (`Fml.Via`), a
-link a merge (`Link.merge`, `Calculus/Merge.lean`) or a rewrite of the
-scoped line (`Link.rw`, `Calculus/RewriteScoped.lean`) too.
+Scoped formulas (`Calculus/Fml.lean`, W2 of `docs/intrinsic.md`) have steps
+`φ ~> ψ` (`Fml.OneStep`, `Fml.step`), named steps `φ ~[r]~> ψ`
+(`Fml.StepBy`), several steps `φ ~*> ψ` (`Fml.Steps`), and chains
+(`Fml.Via`). Links also merge (`Link.merge`, `Calculus/Merge.lean`) or
+rewrite scoped lines (`Link.rw`, `Calculus/RewriteScoped.lean`);
 `Calculus/Chains.lean` elaborates and proves them.
 
-**Naming a rule.**  The strategy is a function (`Stmt.step`) and the
-rule table a relation over it, so a step does not carry its rule; the label
-of `φ ~[r]~> ψ` is a derivation `d : Rule C k m s p` of the constructor `r`
-on the statement `s` the step fires on (`StepRule.taclet`), or the empty
-modality going through its frames (`StepRule.emptyModality`).  What ties
-the label to the line is the statement it fires on: `Fml.stepFocusR`, the
-strategy's step with the statement it chose beside the line it leaves
-(`Focus`), whose line is `Fml.stepR`'s (`Fml.stepFocusR_snd`).
+**Naming a rule.** Strategy `Stmt.step` is a function; the rule table is a
+relation over it, so a step carries no rule. A label `φ ~[r]~> ψ` supplies a
+constructor `r` derivation `d : Rule C k m s p` on the fired statement `s`
+(`StepRule.taclet`), or empty-modality frame traversal
+(`StepRule.emptyModality`). `Fml.stepFocusR` ties label to line by pairing
+the strategy's chosen statement (`Focus`) with its resulting line, equal to
+`Fml.stepR`'s (`Fml.stepFocusR_snd`).
 
-**A step over a postcondition** `φ : Post C Γ`: `Fml.stepFocusR` and
-`Fml.maxIdx` are kernel recursions that cannot look into `φ`.  The lemmas
-below take a line apart along its connectives instead, each a `rfl` of the
-recursor: what the strategy does at a connective (`stepFocusR_upd` …), that a
-formula with no modality takes no step (`stepFocusR_eq_none`), and the fresh
-index of a line from its parts (`maxIdx_upd` …, `Post.noFresh`).
+**Postconditions** `φ : Post C Γ`: kernel recursions `Fml.stepFocusR` and
+`Fml.maxIdx` cannot inspect `φ`. The lemmas decompose connectives by recursor
+`rfl`: strategy behavior (`stepFocusR_upd` …), no step without a modality
+(`stepFocusR_eq_none`), and fresh indices from parts (`maxIdx_upd` …,
+`Post.noFresh`).
 -/
 
 namespace Solidity
@@ -216,9 +213,9 @@ theorem Fml.stepFocusR_snd {Γ : Ctx} (φ : Fml C Γ) :
 
 /-! ### `Fml.active` and `Fml.maxIdx` along the connectives
 
-`Fml.active` and `Fml.maxIdx` are `casesOn` definitions, which have no
-equation lemmas: a proof over a line is put together from these, each the
-recursor's own unfolding, with the parts' values computed by the kernel. -/
+`Fml.active` and `Fml.maxIdx` are `casesOn` definitions without equation
+lemmas. These recursor unfoldings compose proofs over lines; the kernel
+computes parts' values. -/
 
 theorem Fml.active_and_false {φ ψ : Fml C Γ} (h : φ.active = false) (h' : ψ.active = false) :
     (Fml.and φ ψ).active = false := by
@@ -389,10 +386,9 @@ end Build
 
 /-! ## Soundness
 
-A step is sound: the line it leaves gives the line it came from, in every
-state (`Fml.stepFocusR_sound`), from `Stmt.sound` at the statement it fires
-on and `holds_exit` for a finished program, through the connectives the
-strategy looks through. -/
+A step's output implies its input in every state (`Fml.stepFocusR_sound`):
+`Stmt.sound` handles its fired statement, `holds_exit` a finished program;
+soundness lifts through the connectives the strategy traverses. -/
 
 section Sound
 
@@ -511,11 +507,10 @@ theorem Fml.StepBy.valid {r : StepRule C} {φ ψ : Fml C []} (s : Fml.StepBy r �
 
 /-! ## Composing: `~~>`, segments, `calc`
 
-`φ ~~> ψ` on scoped lines is `Fml.Leads` (wherever `ψ` holds, `φ` does):
-what a chain composes to, and a segment's link to the next
-(`(seg₁ ..).leads.via (seg₂ ..)`).  Past the program the line written is
-read where it stands and names the line the chain reaches up to its
-binders' names (`Fml.LeadsK φ L`). -/
+`φ ~~> ψ` on scoped lines is `Fml.Leads`: wherever `ψ` holds, `φ` does.
+Chains yield it; it links segments (`(seg₁ ..).leads.via (seg₂ ..)`).
+Past the program, a written line is read where it stands and names the
+reached line up to binder names (`Fml.LeadsK φ L`). -/
 
 theorem Fml.Leads.self (φ : Fml C Γ) : Fml.Leads φ φ := fun _ h => h
 
@@ -529,10 +524,9 @@ theorem Fml.Leads.valid {φ ψ : Fml C []} (h : Fml.Leads φ ψ) (hψ : Fml.Vali
 
 /-! ### Binder names
 
-A binder's name (`∀ uint x;`, a hidden binder, an update's declaration) is
-for printing: a local is read by its position.  Two lines that differ in
-their binders' names alone hold alike (`holds_eraseNames`), which is how the
-line written past the program names the line a chain reaches. -/
+Binder names (`∀ uint x;`, hidden binders, update declarations) are for
+printing; locals use positions. Lines differing only in binder names hold
+alike (`holds_eraseNames`), so post-program text names the reached line. -/
 
 /-- The update with its declarations' names blanked. -/
 def Upd.eraseNames {Γ : Ctx} : {Δ : Ctx} → Upd C Γ Δ → Upd C Γ Δ
