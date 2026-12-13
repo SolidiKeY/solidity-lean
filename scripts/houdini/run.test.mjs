@@ -4,7 +4,7 @@ import {readFileSync, writeFileSync, mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {candidate, failures, houdini, instrument, natspecCandidates, run} from './run.mjs';
+import {candidate, failures, houdini, instrument, main, natspecCandidates, obligations, run} from './run.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = resolve(here, 'Counter.sol');
@@ -85,4 +85,29 @@ test('a function failing with no candidate drops every candidate unless --allow-
     assert.deepEqual(opted.kept, [{text: 'x == y'}]);
     assert.deepEqual(opted.unchecked, ['broken']);
   } finally { rmSync(file, {force: true}); }
+});
+
+test('comments neither hide a parameter nor a public function', () => {
+  const src = 'contract P {\n    uint x;\n    uint y;\n    constructor() {}\n    function f(uint x /* input */) public { y = x; }\n    function h(uint a /* ; */) public {}\n    function g(uint z) public {}\n}';
+  const y0 = {text: 'y == 0'};
+  const out = instrument(src, 'P', y0, [{text: 'x == 0'}, y0]);
+  assert.doesNotMatch(out, /requires x == 0\n\s*function f/);
+  assert.match(out, /requires x == 0\n\s*function h/);
+  assert.match(out, /requires x == 0\n\s*function g/);
+  assert.deepEqual(obligations(src, 'P'), ['constructor', 'f', 'h', 'g']);
+  const multi = 'contract M {\n    uint x;\n    constructor() {}\n    function f(\n        uint x // the input\n    ) external {}\n}';
+  assert.doesNotMatch(instrument(multi, 'M', y0, [{text: 'x == 0'}, y0]), /requires x == 0/);
+  assert.deepEqual(obligations(multi, 'M'), ['constructor', 'f']);
+  const special = 'contract R {\n    uint x;\n    receive() external payable { x = 1; }\n}';
+  assert.deepEqual(obligations(special, 'R'), ['constructor', 'receive']);
+  assert.match(instrument(special, 'R', y0, [{text: 'x == 0'}, y0]), /requires x == 0\n\s*receive/);
+});
+
+test('every public function must have a row; verify may not select functions', () => {
+  const src = readFileSync(fixture, 'utf8');
+  assert.deepEqual(obligations(src, 'Counter'), ['constructor', 'copy', 'set', 'poke', 'spin']);
+  assert.deepEqual(failures([{function: 'constructor', status: 'proved'}], new Set(), ['constructor', 'f']),
+    [{function: 'f', status: 'missing'}]);
+  assert.throws(() => main([fixture, '--contract', 'Counter', '--natspec', '--', '--function', 'constructor']),
+    /cannot be passed to verify/);
 });

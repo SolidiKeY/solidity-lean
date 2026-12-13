@@ -16,10 +16,13 @@
  * candidate is a `requires` of each public or external function: the
  * constructor must establish `c` and every function must preserve it from
  * the kept conjunction.  A candidate is dropped when `verify` leaves any row
- * unproved, or reports no constructor row (a contract with no constructor is
- * given an empty one, the deployment's own).  A kept candidate is not made a
- * `requires` of a function with a parameter of one of its names (the
- * parameter would capture it): the function then assumes less.  Only with
+ * unproved, or reports no row for the constructor, `receive`, `fallback` or
+ * a public or external function of the source (a contract with no constructor is given
+ * an empty one, the deployment's own).  A kept candidate is not made a
+ * `requires` of a function whose parameter list (comments removed) holds
+ * one of its names, or whose list is not read whole: a parameter would
+ * capture it, so the function assumes less.  `--function` and `--contract`
+ * cannot be passed to `verify`.  Only with
  * `--allow-unchecked` (off by default) is a row that fails already with no
  * candidate ignored; its function is then listed under `unchecked`, and
  * nothing is checked against it.  Rounds repeat until none is dropped, at
@@ -102,28 +105,37 @@ export function natspecCandidates(source, name) {
   return out;
 }
 
-/** Whether the function header from line `i` is public or external. */
-function exposed(lines, i) {
-  let header = '';
-  for (let j = i; j < lines.length && !/[{;]/.test(header); j++) header += ' ' + lines[j];
-  return /\b(public|external)\b/.test(header.split(/[{;]/)[0]);
+/** The function header from line `i`, comments removed, up to its body or `;`. */
+function header(lines, i) {
+  let text = '', code = '';
+  for (let j = i; j < lines.length && !/[{;]/.test(code); j++) {
+    text += '\n' + lines[j];
+    code = text.replace(/\/\*[\s\S]*?(\*\/|$)/g, ' ').replace(/\/\/[^\n]*/g, ' ');
+  }
+  return code.split(/[{;]/)[0];
 }
 
-/** The parameter names of the function header from line `i`. */
-function params(lines, i) {
-  let header = '';
-  for (let j = i; j < lines.length && !/[{;]/.test(header); j++) header += ' ' + lines[j];
-  const open = header.indexOf('(');
-  let depth = 0, close = open;
-  for (let k = open; k < header.length; k++) {
-    if (header[k] === '(') depth++;
-    else if (header[k] === ')' && --depth === 0) { close = k; break; }
-  }
-  return header.slice(open + 1, close).split(',').map(p => (p.trim().match(/([A-Za-z_$][\w$]*)$/) ?? [])[1])
-    .filter(Boolean);
+/** Whether the function header from line `i` is public or external. */
+function exposed(lines, i) {
+  return /\b(public|external)\b/.test(header(lines, i));
 }
 
 const idents = text => new Set(text.match(/[A-Za-z_$][\w$]*/g) ?? []);
+
+/** A superset of the parameter names of the function header from line `i`. */
+function params(lines, i) {
+  const head = header(lines, i);
+  const open = head.indexOf('(');
+  let depth = 0, close = open;
+  for (let k = open; k >= 0 && k < head.length; k++) {
+    if (head[k] === '(') depth++;
+    else if (head[k] === ')' && --depth === 0) { close = k; break; }
+  }
+  // Every identifier of the parameter list, types included: a superset of the
+  // names it binds; null where the list was not found whole.
+  return open >= 0 && close > open ? idents(head.slice(open + 1, close)) : null;
+}
+
 
 /**
  * FILE with `c` its only invariant to check: a contract candidate as the
@@ -154,11 +166,12 @@ export function instrument(source, name, c, kept) {
     edits.push([brace + 1, '    constructor() {}']);
   }
   for (let i = start + 1; i < end; i++) {
-    if (!/^\s*function\b/.test(lines[i]) || !exposed(lines, i)) continue;
+    if (!(/^\s*function\b/.test(lines[i]) && exposed(lines, i)) && !/^\s*(receive|fallback)\s*\(/.test(lines[i]))
+      continue;
     const indent = lines[i].match(/^\s*/)[0];
     const bound = params(lines, i);
     for (const d of others)
-      if (!bound.some(x => idents(d.text).has(x))) edits.push([i, `${indent}/// @custom:key requires ${d.text}`]);
+      if (bound && ![...idents(d.text)].some(x => bound.has(x))) edits.push([i, `${indent}/// @custom:key requires ${d.text}`]);
   }
   const out = [];
   lines.forEach((line, i) => {
@@ -192,9 +205,24 @@ export function verifyRows(source, file, name, options) {
 const key = row => `${row.function}\u0000${row.status}\u0000${row.reason ?? ''}`;
 
 /** The rows that fail a candidate: every unproved row, and a missing constructor row. */
-export function failures(rows, baseline = new Set()) {
+export function failures(rows, baseline = new Set(), expected = ['constructor']) {
   const out = rows.filter(r => r.status !== 'proved' && !baseline.has(key(r)));
-  if (!rows.some(r => r.function === 'constructor')) out.push({function: 'constructor', status: 'missing'});
+  for (const f of expected) if (!rows.some(r => r.function === f)) out.push({function: f, status: 'missing'});
+  return out;
+}
+
+/** The constructor, `receive`, `fallback` and the public or external functions
+of `contract NAME`, by name: each must have a row. */
+export function obligations(source, name) {
+  const lines = source.split('\n');
+  const {start, end} = contractBody(lines, name);
+  const out = ['constructor'];
+  for (let i = start + 1; i < end; i++) {
+    const m = lines[i].match(/^\s*function\s+([A-Za-z_$][\w$]*)/);
+    const special = lines[i].match(/^\s*(receive|fallback)\s*\(/);
+    const f = special ? special[1] : m && exposed(lines, i) ? m[1] : null;
+    if (f && !out.includes(f)) out.push(f);
+  }
   return out;
 }
 
@@ -209,7 +237,9 @@ export function run(file, name, candidates, options = {}) {
     if (broken) throw new Error('verify fails with no candidate: ' + broken.reason);
   }
   const baseline = new Set(failing.map(key));
-  const check = (c, kept) => failures(verifyRows(instrument(source, name, c, kept), file, name, options), baseline);
+  const expected = obligations(source, name);
+  const check = (c, kept) =>
+    failures(verifyRows(instrument(source, name, c, kept), file, name, options), baseline, expected);
   const result = houdini(candidates, check, options.rounds ?? candidates.length + 1);
   return {...result, unchecked: [...new Set(failing.map(r => r.function))]};
 }
@@ -218,7 +248,13 @@ export function main(argv) {
   const opts = {}; const paths = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--') { opts.verifyArgs = argv.slice(i + 1); break; }
+    if (a === '--') {
+      opts.verifyArgs = argv.slice(i + 1);
+      // Every function must be checked: selecting rows would skip obligations.
+      const bad = opts.verifyArgs.find(x => ['--function', '--contract'].includes(x));
+      if (bad) throw new Error(`${bad} cannot be passed to verify: every function's obligation is checked`);
+      break;
+    }
     if (a === '--natspec') opts.natspec = true;
     else if (a === '--allow-unchecked') opts.allowUnchecked = true;
     else if (['--contract', '--candidates', '--rounds', '--timeout', '--verify'].includes(a)) {
