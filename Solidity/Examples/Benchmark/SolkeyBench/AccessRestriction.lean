@@ -50,7 +50,7 @@ local instance : InContract := ⟨AccessRestriction⟩
 open scoped Scoped
 
 theorem spec_changeOwner : ⊢ spec!{ changeOwner } := by sol_prove
-/-- owner == address(0) after delAt(storage, owner) (delete) is not closed here (read-after-delete closer missing); `Benchmark/LeafExport/AccessRestriction.lean` proves it after exporting the leaf to a plain goal. -/
+/-- Unknown: owner == address(0) after delAt(storage, owner) (delete) is not closed; read-after-delete closer missing. -/
 def disown_obligation : Fml AccessRestriction [] := spec!{ disown }
 /-- Unknown: the unreachable branch uint160(owner) & 0 == 1 is not refuted (bitwise-and closer missing), and the refund branch needs net after pay(msg.sender, msg.value - 200 ether); calculus pay rule that books net for the payee is missing (pay(se,v) leaf stays open; cf. RefundEscrow.beneficiaryWithdraw). A caller that is the contract itself books nothing, so the net clause may fail there. -/
 def forceOwnerChange_obligation : Fml AccessRestriction [] := spec!{ forceOwnerChange }
