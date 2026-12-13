@@ -98,7 +98,8 @@ The layer gate checks transitive core reachability to the full checked parser an
 frontend Yul adapters independently of elaborator reachability. Parser controls
 move with the adapters, while pure preparation controls remain in the core.
 This separation establishes no new admission or general Source adequacy claim.
-TypingSites and its dependent parser tests require the explicit parser import.
+TypingSites needs the explicit parser import; that consumer and its dependent
+parser tests carry the corrected import.
 
 ## Unsigned target-word agreement
 
@@ -115,7 +116,7 @@ adjacent fuel horizons, wraparound, zero divisors, a raw 257 word, malformed
 stacks, asymmetric operands and a machine with nondefault memory and sentinel
 tail. A concrete unbounded-product control distinguishes the two meanings.
 
-These are kernel proofs about the
+Automation was tried before final proofs. These are kernel proofs about the
 repository target machine, not compiler lowering or external EVM validation.
 General Source embedding, other word-operation agreements and final gates
 remain open; no Source definitions or peer modules change.
@@ -217,8 +218,8 @@ the explicit clean projection. It assumes neither coherence nor a child law.
 Checks/RawLocalDeclaration inhabits an executed context-growing declaration.
 The new head is false; shifted old Source indices still read raw bool 2 and
 narrow word 257. Exact outcome, old-prefix/world and clean?-projection controls
-retain the mixed raw state. A reserved control theorem-name diagnostic required
-a name correction without changing its statement or proof.
+retain the mixed raw state. Diagnostics flagged a reserved control theorem name;
+it was renamed without changing its statement or proof.
 
 Existing Source/RawFrame representations are unchanged. This is one Boolean
 declaration producer, not arbitrary declarations, partial-context sequencing,
@@ -553,7 +554,7 @@ Checks.LocalBoolIf inhabits the Source conditional and tests timeout/success
 horizons, branch skipping, condition assignment, partial condition failure, and
 dirty nonzero truth with an observable branch timeout. Dirty frames still fail
 clean projection. The initially nondiscriminating empty-branch dirty control
-required correction to distinguish branch behavior.
+was corrected.
 No Source/** changes, solc/EVM evidence or admission
 expansion occur here. Full VY1/general P16, dirty Source adequacy and final
 joint/checkpoint gates remain open.
@@ -607,8 +608,9 @@ Source/compiler adequacy. General P16, remaining statement/type cases and final
 joint/full lane validation remain open. No new external solc/EVM evidence is
 claimed.
 
-The recorded scoped kernel checks passed. Repeated-loop controls use a proved
-iteration step after direct reduction reached the unchanged heartbeat limit. Raw failed attempts remain
+The loop adapters passed the recorded scoped kernel checks. Repeated-loop
+controls use a proved iteration step after direct reduction reached the
+unchanged heartbeat limit. Raw failed attempts remain
 preserved as external evidence. Restoration-consumer checks do not replace
 final lane validation.
 
@@ -719,7 +721,7 @@ validation remains pending.
 
 ### Constant-default enclosing scopes
 
-LocalDefaultBinding now closes the declaration and body scope using the proved
+LocalDefaultBinding closes the declaration and body scope using the proved
 context suffix. Restoration drops only the added raw locals and preserves the
 world and surviving words. Halts retain their reached context. The concrete
 all-fuel block theorem composes Source execution from clean input; its internal
@@ -749,7 +751,7 @@ validation remains pending.
 
 ### Closing heterogeneous default sequences
 
-LocalDefaultItems now proves that each certified output context extends the input
+LocalDefaultItems proves that each certified output context extends the input
 by a prefix. Its scope runtime restores only successful outcomes, dropping that
 prefix without decoding surviving raw values; halts retain their reached context.
 The all-fuel block theorem composes actual Source item execution and restoration
@@ -880,8 +882,8 @@ forms. Concrete clean Source agreements, raw world preservation and finite-norma
 exclusions retain actual supported-body/post premises. No optional-guard semantics
 is duplicated. Controls contrast omitted and present guards, retain partial post
 writes and demonstrate continuing iteration after the body clears a local.
-The existing adapter source bodies are unchanged; ExtCall fields are preserved.
-Generated roots include the modules, and module-map rows live in the Yul area
+The existing adapter source bodies are unchanged by the integration; incoming
+ExtCall fields are preserved. Generated roots are regenerated, and module-map rows live in the Yul area
 file. General P16, admission,
 dirty compiler adequacy and final lane validation remain open.
 
@@ -892,10 +894,10 @@ reported as a pass. Eight adapter laws and six controls have only standard
 Lean axioms.
 
 The recorded touched checks passed (169 jobs); both omitted-guard files have
-zero diagnostics. The upstream cache scan yields
-6,343 axiom pins with zero drift. The shared checker and module map retain the
-full upstream definitions and existing lane rows. Two conflict-resolution
-defects in the shared checker and module map required correction.
+zero diagnostics. With the upstream cache-scan correction, the scan yields
+6,343 axiom pins with zero drift. Two conflict-resolution defects in the shared
+checker and module map were corrected; both full upstream files are preserved
+with only existing lane rows appended.
 Source and scoped-syntax definitions are unchanged.
 
 ### Boolean failure classification
@@ -1006,7 +1008,7 @@ P16 and the remaining full-lane obligations remain open.
 Both per-file
 diagnostics report zero errors; all 15 scoped axiom reports use only Lean
 standard axioms. Full-lane gates and external compiler/EVM validation are not
-claimed for these proofs.
+claimed for these proof-only additions.
 
 ### Exact-word control congruence
 
@@ -1422,8 +1424,9 @@ passing gates; no checking/proof limits were increased.
 
 ### Published P16 dependency adoption
 
+The published P16 dependency is adopted with later local proofs preserved.
 The P16 import boundary is byte-identical across its published and local
-versions. The module map contains both row sets with one generic P16 row;
+versions. The module map contains both row sets with one deduplicated generic P16 row;
 generated roots contain both sets of imports. Source, Core call syntax and local runtime definitions are unchanged.
 Focused P16, local-horizon and published P20 interface checks pass, with no layer
 violations.
@@ -1709,8 +1712,8 @@ ExtCall, evaluator, layout, observation or proof-budget changes are introduced.
 
 Both modules have zero per-file diagnostic errors; focused Lean, generated-root
 and layer checks pass. Eleven scoped axiom reports use only Lean standard
-axioms. Missing Source.Semantics imports and invalid-import tactic
-attempts are raw failures, distinct from valid-import attempts
+axioms. The missing Source.Semantics import and invalid-import tactic
+attempts remain raw failures, distinct from the corrected valid-import attempts
 and passing concrete proofs. No checking/proof limits were increased.
 
 ### Completed raw-frame statement horizons
@@ -1765,7 +1768,7 @@ also proves dirty projection refusal without whole-frame brute-force checking.
 Separate clean-start observation and all-fuel concrete Source block agreement
 controls retain the existing coherence boundary.
 Brute-force control checking reached the existing heartbeat limit.
-The cell-witness proof and beta reduction pass with valid indentation
+The cell-witness proof, beta reduction and corrected indentation pass
 without changing any control statement, outcome or checking/proof limit.
 These same-context Boolean expression sequences add no declarations, arbitrary
 control, Source dirty readback, general admission or compiler adequacy.
@@ -1908,8 +1911,8 @@ Nine controls inhabit actual P16 adapter types and exercise break/continue/
 normal exits, raw 2/257 retention, larger-horizon whole-frame equality,
 all-fuel driver agreement, early timeout and a false guard skipping the body.
 The adapter's actual all-fuel Source correctness remains separately clean-start.
-Alias rewriting requires exposing the identical concrete adapter first; the
-retained rewrite failure changes no statement/outcome/limit.
+The alias rewrite failure is retained; exposing the identical concrete
+adapter before rewriting fixes it without changing any statement/outcome/limit.
 No Source/ExtCall/evaluator/layout/observation changes, general admission,
 dirty Source readback or compiler adequacy are introduced.
 Full VY1/general P16 and final lane gates remain open.
