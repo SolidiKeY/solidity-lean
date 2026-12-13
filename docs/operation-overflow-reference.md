@@ -1,6 +1,6 @@
 # Operation overflow reference: contract under review
 
-H8208/H8221 prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **not delivered
+The operation overflow reference prerequisite for `Solidity.Goals.lowerLoopsCorrect`: **not delivered
 and unfrozen**. The experimental companion modules have local carrier, projection, extraction,
 scope, return, literal-conversion and explicit integer-value cast laws, evaluated-operation compatibility and generic write-receipt data; the staged operation evaluator and required universal correspondence remain
 unimplemented and unproved. Proposed names belong to
@@ -11,8 +11,8 @@ is insufficient and must not be adopted. Recursive coverage is required.
 H8930 accepts the specific OOR3 carrier/conversion/provenance corrections as
 contract requirements only. This does not deliver the closed evaluator/state/cleanup,
 universal frozen parent observation bridge, recursive association, frames/thunks,
-both refinements or full `Request.Succeeds` obligations. H8923 authorizes designing
-and substantively reviewing an additive pending-failure matcher; neither route is
+both refinements or full `Request.Succeeds` obligations. Designing and substantively
+reviewing an additive pending-failure matcher is authorized; neither route is
 adopted, and frozen V2 and `ProposedContract` remain unchanged and still owed.
 
 ## Fixed semantics and separate annotation inputs
@@ -249,9 +249,9 @@ original syntax; erasure alone does not establish association.
 
 ## Selected state representation: typed overlay (H8465)
 
-H8459 selects revision using the consumer's identified additional semantics before
-implementation; R11 and every existing premise remain intact. H8465 selects the
-typed pending-capture/write overlay alongside original `Source.EMState`. It requires
+The contract must incorporate the consumer's identified additional semantics before
+implementation; R11 and every existing premise remain intact. The selected design is
+the typed pending-capture/write overlay alongside original `Source.EMState`. It requires
 a proved universal observation/staging relation to actual production, without added
 parent premises. The widened-environment alternative is not the selected design.
 Selection is not proof of sufficiency, acceptance of these detailed signatures,
@@ -1503,8 +1503,8 @@ active-space dispatch, recursive copying and the closed evaluator, independent
 original Source annotation association, recursive provenance, production
 observation/staging, frames/thunks, both refinements, complete fuel/resource
 laws and substantive owner/consumer adoption reviews remain outstanding.
-The interface remains unfrozen; these exports do not constitute H8637 delivery
-or close the parent goal. Full `Request.Succeeds`, frozen V2 and ProposedContract
+The interface remains unfrozen; these exports do not deliver the complete operation
+overflow reference or close the parent goal. Full `Request.Succeeds`, frozen V2 and ProposedContract
 remain unchanged and still owed.
 
 
@@ -1537,4 +1537,5 @@ closed evaluator sequencing, capture/catch/cleanup, independent original Source
 annotation association, provenance, production observation/staging, frames/thunks,
 both refinements, complete fuel/resource laws and substantive adoption reviews
 remain owed. Frozen V2 and ProposedContract are unchanged; these exports are
-unfrozen local proof support and do not deliver H8637 or close the parent goal.
+unfrozen local proof support and do not deliver the complete operation overflow
+reference or close the parent goal.
