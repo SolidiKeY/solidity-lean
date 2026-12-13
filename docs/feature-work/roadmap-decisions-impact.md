@@ -4,8 +4,9 @@ This audit lists what each
 [user decision](../solidity-scope.md#user-decisions-2026-10-29) affects in
 the repository. That covers Lean definitions and theorems, calculus rules,
 examples and TestSuite expectations, scripts and documents. The tables record
-the affected work areas and [roadmap](../coverage-plan.md) owners at the audit
-base, rather than current implementation status. The decisions remain binding;
+the verdict on the existing proofs, the affected work areas and
+[roadmap](../coverage-plan.md) owners at the audit base, rather than current
+implementation status. The decisions remain binding;
 the audit does not change Lean.
 
 - **Base revision:** `caf52ecd4dde5d37cbc0098d47de1a01aa218285` ("Record
@@ -259,7 +260,7 @@ points at the decision (§4 below).
 |---|---|---|---|
 | `Solidity/Language/Features.lean:1488` | `fixedPoint`, scoped `upstream` | R (manifest change; the 174 in-profile count changes) | G00 (g00-manifest-rev) |
 | `Solidity/Frontend/SolcJson/Admission.lean:159` | fixed types classified and refused | R | S00, G15 |
-| — | reference semantics beyond solc 0.8.38, and a frontend path for programs solc 0.8.38 refuses (the public frontend reads solc JSON) | missing (this batch's fixed-point-semantics task for the semantics) | S02, G05/G15, G16, G25 |
+| — | reference semantics beyond solc 0.8.38, and a frontend path for programs solc 0.8.38 refuses (the public frontend reads solc JSON) | missing (the fixed-point-semantics task owns the semantics) | S02, G05/G15, G16, G25 |
 
 ### 2.10 G01 Q5, Q6, Q8 — observation, state transfer, system boundary
 
@@ -290,6 +291,9 @@ wording is R for S04.01; it is not edited here, because the
 `push(v)` delta must be fixed first.
 
 ## 3. Codex lanes whose assumptions change
+
+The lane names are those of the audit base. Each row records the assumption
+that work relied on, not a current assignment.
 
 | Lane | Assumption that no longer holds |
 |---|---|
@@ -409,8 +413,8 @@ historical review conclusions, not a review of the current tree.
    rebuilt at every propagation site. The precise claim is "only propagated
    from an inner `refused`, never originated", in compiler-verification.md
    and the compiler restriction ledger R32.
-2. The idealized-source summary must agree with §2.4: the 1024-frame
-   cutoff is R under Q1, rather than U.
+2. The G01 Q1 summary must agree with §2.4: the 1024-frame cutoff is R
+   under that decision, rather than U.
 3. Shifted citations corrected:
    - `roadmap-g00-scope.py:36/:335`;
    - `Callback.lean:1120` (the `exhausted` case);
@@ -424,7 +428,7 @@ historical review conclusions, not a review of the current tree.
    - the `creationCode` inlining in `SolcJson/Body.lean`;
    - the other users of the recursion cutoff (elaborator, `RecursionCallback`, `recUnroll_induct`, the `typedRunPrefixes` docstring);
    - the second hand-written `accepts` in `Tools/DiffTest.lean`.
-5. The `creationCode`/`runtimeCode` summary has no affected lane ("none").
+5. The G00 Q5 summary row has no affected lane ("none").
 6. The compiler restriction ledger §8 R36 citation is `Examples.lean:354`.
 
 **Skeptic**
