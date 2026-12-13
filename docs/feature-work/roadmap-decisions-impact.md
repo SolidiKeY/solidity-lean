@@ -6,8 +6,8 @@ the repository. That covers Lean definitions and theorems, calculus rules,
 examples and TestSuite expectations, scripts and documents. The tables record
 the verdict on the existing proofs, the affected work areas and
 [roadmap](../coverage-plan.md) owners at the audit base, rather than current
-implementation status. The decisions remain binding;
-the audit does not change Lean.
+implementation status. The audit reopens no
+decision and changes no Lean.
 
 - **Base revision:** `caf52ecd4dde5d37cbc0098d47de1a01aa218285` ("Record
   resource and environment decisions"). Every `file:line` refers to it.
@@ -312,7 +312,7 @@ that work relied on, not a current assignment.
 
 ## 4. Stale documentation
 
-The audit records the following Markdown corrections outside
+The audit applied the following Markdown corrections outside
 `Solidity/Evm/**` (G04 §4), distinct from the unresolved docstrings below:
 
 - [compiler-verification.md](../compiler-verification.md):
@@ -357,8 +357,9 @@ the owners, not scope questions:
 
 The second round of user decisions is recorded in `origin/master`
 (`7a6a8975`), `docs/solidity-scope.md`, section "Second round (2026-10-29)",
-after this audit's base. The rows below apply the same verdict key to that
-base. Each row received a reread; this pass included no separate search.
+after this audit's base. The rows below grade the second round against the
+same base with the same key. Each row received a reread; this pass included
+no separate search.
 
 | Decision | Revises | Affected here | Verdict | Owner |
 |---|---|---|---|---|
@@ -376,9 +377,9 @@ The second round asks no new question of this audit.
 ## 6. Handoff
 
 - **Base:** `caf52ecd4dde5d37cbc0098d47de1a01aa218285`.
-- **Coverage:** the decision audit, the compiler restriction ledger
-  (R32–R36, §6 answers, §8), the Markdown corrections in §4 and the
-  second-round assessment in §5a.
+- **Coverage:** the decision audit, the G04 ledger update (R32–R36, §6
+  answers, §8), the Markdown corrections in §4 and the second-round
+  assessment in §5a.
 - **Checked:**
   - every cited line re-read at the base;
   - every F verdict against the decision text, and the V verdicts of the `⊨ᶠ` examples against their refuting theorems (`withdrawUnsafe_withCallback`, `selfCall_noCallback`);
@@ -388,33 +389,36 @@ The second round asks no new question of this audit.
   elaborator), `check-orphans` (0 orphaned) and `check-trust` (0 findings)
   passed at the audit revision. `check-doc-paths` had the same 46 missing
   references as the base. These results do not validate the current tree.
-- **Historical full-gate limits:** `./run-lean.sh` on a 4-core, 15 GB VM
-  encountered exit 137 in parallel `OpenLoops` and then in
-  `SolkeyTestSuite` target `Derived17`, despite a successful `lake build`
-  (718 jobs). `Derived17` is documented to exceed 10 GiB (integration.md).
-  Its isolated build succeeded (262 jobs); `check-solkey` then reported
-  the base count of 37 mismatches. No Lean changed in that audit. Peak
+- **Historical full-gate limits:** three `./run-lean.sh` runs on a 4-core,
+  15 GB VM. In the first, `OpenLoops` ended with exit 137, out of memory in
+  the parallel build. In the second, `lake build` completed (718 jobs), and
+  the `SolkeyTestSuite` target `Derived17` ended with exit 137; it is
+  documented to exceed 10 GiB (integration.md). In the third, `Derived17`
+  built alone (262 jobs), and `check-solkey` reported the base count of 37
+  mismatches. Neither exit comes from the audit, which changed no Lean. Peak
   memory is unknown because the sampler recorded nothing.
 - **Child obligations:**
   - every R and F row above, by its owner;
   - the docstring table of §4;
-  - the compiler restriction ledger §8 handoff.
+  - the G04 §8 handoff.
 
 ## Review
 
 The audit methodology includes independent read-only finder and skeptic
 reviews of `c8c88ef`, using git, grep and sed without a Lean server. Their
-approximately 125 citation checks support the corrections below; these are
-historical review conclusions, not a review of the current tree.
+approximately 125 citation checks support the corrections below. Every
+confirmed finding was re-read against the code and corrected in the reviewed
+audit; these are historical review conclusions, not a review of the current
+tree.
 
 **Finder**
 
 1. "`StmtOut.refused` is never constructed" read as false, because it is
    rebuilt at every propagation site. The precise claim is "only propagated
    from an inner `refused`, never originated", in compiler-verification.md
-   and the compiler restriction ledger R32.
-2. The G01 Q1 summary must agree with §2.4: the 1024-frame cutoff is R
-   under that decision, rather than U.
+   and G04 R32.
+2. The G01 Q1 summary agrees with §2.4 after correction: the 1024-frame
+   cutoff is R under that decision, not U.
 3. Shifted citations corrected:
    - `roadmap-g00-scope.py:36/:335`;
    - `Callback.lean:1120` (the `exhausted` case);
@@ -428,8 +432,9 @@ historical review conclusions, not a review of the current tree.
    - the `creationCode` inlining in `SolcJson/Body.lean`;
    - the other users of the recursion cutoff (elaborator, `RecursionCallback`, `recUnroll_induct`, the `typedRunPrefixes` docstring);
    - the second hand-written `accepts` in `Tools/DiffTest.lean`.
-5. The G00 Q5 summary row has no affected lane ("none").
-6. The compiler restriction ledger §8 R36 citation is `Examples.lean:354`.
+5. The G00 Q5 summary row, contradictory before correction, has no
+   affected lane ("none").
+6. The G04 §8 R36 citation is `Examples.lean:354`.
 
 **Skeptic**
 
@@ -440,7 +445,7 @@ historical review conclusions, not a review of the current tree.
    - the capacity wording;
    - events versus logs;
    - fixed hash functions;
-   - the audit-base claim that no compiler-ledger-cited file changed since `127c2ee`.
+   - the claim that no G04-cited file changed since `127c2ee`.
 2. Several F verdicts were too strong under this document's own key:
    - the three `⊨ᶠ` examples are V, because their docstrings state the reading;
    - `recDepth`, the `tryCall`/`trySelfHalt` exhaustion, `RecursionResource`, `readCompilerCode` and the `push(v)` delta are R;
