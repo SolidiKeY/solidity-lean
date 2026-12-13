@@ -18,7 +18,8 @@ obligation of `verify --mode certified --json`, replaying each refuted row on th
 A replay `agree`s when pinned solc 0.8.38 bytecode on the repository EthereumJS
 machine, started from the counterexample arguments, message fields and storage
 pre-state, ends with the post-storage or halt the certificate predicts, and the
-specification on the machine observation is false (`violated`); `foundryTest` names its Foundry test.
+specification on the machine observation is false (`violated`); `foundryTest`
+names its Foundry test.
 
 A proof of `counterexamplesReplayed` decides this committed finite table; it does not
 certify the replay script, EthereumJS machine, solc, or that the table is the
