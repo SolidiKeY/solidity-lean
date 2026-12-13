@@ -12,17 +12,15 @@ import Solidity.Yul.Views.JointMemory
 /-!
 # The two shrink goals
 
-Two open targets, stated here and proved by later lanes (yv1–yv3, ls1–ls4).
-Neither replaces the historical `genericYulViewsPreserve` of `Goals/Plan.lean`.
-The lowering goal `loweringBySimulation` is stated in `Goals/LoweringSim.lean`.
+Open targets for later lanes (yv1–yv3, ls1–ls4); neither replaces the historical
+`genericYulViewsPreserve` (`Goals/Plan.lean`). `loweringBySimulation` is in `Goals/LoweringSim.lean`.
 
-* `yulLayoutView` (`Solidity.Yul.Layout.view_correct`): ONE view defined by
-  structural recursion over an inductive layout description (`Shrink.Layout`),
-  with read-after-write, frame, failure and allocation laws proved once, and
-  an instance relation that pins the view to every existing per-shape view
-  definition of `Solidity/Yul/Views` (inventory below).
-  Its Scalar pilot `yulLayoutPilot` (`Solidity.Yul.Layout.pilot_correct`)
-  asks for the same laws and only the scalar correspondence (`ScalarPilot`).
+* `yulLayoutView` (`Solidity.Yul.Layout.view_correct`): ONE view by structural recursion
+  over an inductive layout (`Shrink.Layout`), its read-after-write, frame, failure and
+  allocation laws proved once, and an instance relation pinning it to every per-shape view
+  of `Solidity/Yul/Views` (inventory below). The Scalar pilot `yulLayoutPilot`
+  (`Solidity.Yul.Layout.pilot_correct`) asks for the same laws and only the scalar
+  correspondence (`ScalarPilot`).
 
 ## Views inventory (per-shape view definitions, read at the launch base)
 
@@ -41,19 +39,16 @@ The lowering goal `loweringBySimulation` is stated in `Goals/LoweringSim.lean`.
 | whole placed heap | `enumeratedMemoryView`, `Placement` (EnumeratedMemory.lean:16, MemoryContract.lean:48) | `Instances.enumerated` |
 | narrow memory values | dirty-bit cleaning | `Geometric.memoryScalar` (`Params.cleanDirty`) |
 
-Families built from these primitives without a conjunct of their own (their
-encoders are folds of the pinned scalar, key, data and packing placements):
-`WordMappingRoot.encode` (MappingSlots.lean:92), `NestedWordMappingRoot.encode`
-(NestedMappingSlots.lean:110), `PackedMembers.encode` (PackedAggregates.lean:95),
-`encodeStructArray` (StructArray.lean:186), `encodeArrayStruct`
-(ArrayStruct.lean:86), `RecursiveStorageDeclaration.pack`
-(RecursiveStorageDeclaration.lean:24), `reencodePersistentSlot`
-(PackedResidualWorld.lean:40), `MemoryElement`/`MemoryFields`
+Families with no conjunct of their own (encoders fold the pinned scalar, key, data and
+packing placements): `WordMappingRoot.encode` (MappingSlots.lean:92),
+`NestedWordMappingRoot.encode` (NestedMappingSlots.lean:110), `PackedMembers.encode`
+(PackedAggregates.lean:95), `encodeStructArray` (StructArray.lean:186), `encodeArrayStruct`
+(ArrayStruct.lean:86), `RecursiveStorageDeclaration.pack` (RecursiveStorageDeclaration.lean:24),
+`reencodePersistentSlot` (PackedResidualWorld.lean:40), `MemoryElement`/`MemoryFields`
 (AggregateMemoryWords.lean:69,96), `encodeMixedHeap` (MixedHeapView.lean:14),
 `CellHashMemory.image` (CellHashMemory.lean:15) and the obligation records
-`ScalarStorageObligations` (StorageContract.lean:30),
-`MemoryLayoutObligations` (MemoryLayout.lean:53). Equation conjuncts for
-each are open work for yv2/yv3, not claimed here.
+`ScalarStorageObligations` (StorageContract.lean:30), `MemoryLayoutObligations`
+(MemoryLayout.lean:53). Their equation conjuncts are open yv2/yv3 work, not claimed here.
 -/
 
 namespace Solidity.Goals.Shrink
@@ -63,8 +58,8 @@ open Solidity.Yul.Views
 /-! ## Layout-indexed view -/
 
 
-/-- **The instance relation**: each existing per-shape view definition is the
-recursive view at a concrete layout, location and tree. -/
+/-- **The instance relation**: each per-shape view is the recursive view at a concrete
+layout, location and tree. -/
 structure LayoutView.Instances (V : LayoutView) : Prop where
   /-- `scalarPathView`, at every path, codec, store and slot region. -/
   scalarPath : ∀ (P : Params) {D : Source.Layout} {L : Source.SPath → Source.STy} {f : Field}
@@ -95,8 +90,8 @@ structure LayoutView.Instances (V : LayoutView) : Prop where
         (m.withMemory (wordListView ws r base)) = some (.node (ws.map fun w => .leaf w.val)) ∧
     ∀ x, V.geometry.cells P (.fixedArray (.scalar 32) ws.length) ⟨.memory, base, 0⟩
         (m.withMemory (wordListView ws r base)) x ↔ objectCells base (ws.length * 32) x
-  /-- `memberArrayView` (and so `dynamicUintView`): a dynamic array when
-  unsized (length word, then words), fixed otherwise, and exactly its bytes. -/
+  /-- `memberArrayView` (so `dynamicUintView`): dynamic (length word, then words) when
+  unsized, else fixed, and exactly its bytes. -/
   memberArray : ∀ (P : Params) (k : Option Nat) (n : Nat) (bound : n < 2 ^ 256)
     (words : Fin n → Roadmap.Word) (r : ByteView) (base : Nat) (m : Phys),
     V.geometry.read P (memoryShapeLayout (.array k.isNone n)) ⟨.memory, base, 0⟩
@@ -105,8 +100,8 @@ structure LayoutView.Instances (V : LayoutView) : Prop where
     ∀ x, V.geometry.cells P (memoryShapeLayout (.array k.isNone n)) ⟨.memory, base, 0⟩
         (m.withMemory (memberArrayView k n bound words r base)) x ↔
       objectCells base (MemoryShape.array k.isNone n).size x
-  /-- `bytesObjectView`: a bytes/string object (length word, then bytes); its
-  footprint lies in the object (padding is not read). -/
+  /-- `bytesObjectView`: a bytes/string object (length word, then bytes); footprint inside
+  it (padding unread). -/
   bytesObject : ∀ (P : Params) (bs : List UInt8) (bound : bs.length < 2 ^ 256)
     (r : ByteView) (base : Nat) (m : Phys),
     V.geometry.read P .bytes ⟨.memory, base, 0⟩ (m.withMemory (bytesObjectView bs bound r base)) =
@@ -114,14 +109,13 @@ structure LayoutView.Instances (V : LayoutView) : Prop where
     ∀ x, V.geometry.cells P .bytes ⟨.memory, base, 0⟩
         (m.withMemory (bytesObjectView bs bound r base)) x →
       objectCells base ((MemoryShape.bytes bs.length).size) x
-  /-- `byteAllocationView`: the generic allocation of a blob at the free
-  pointer is exactly the existing allocation image. -/
+  /-- `byteAllocationView`: generic blob allocation at the free pointer is exactly its image. -/
   byteAllocation : ∀ (P : Params) (bs : List UInt8) (base : Nat) (free : Roadmap.Word)
     (fits : base + (MemoryShape.bytes bs.length).size ≤ free.val) (m : Phys),
     128 ≤ base → m.free = base → free.val = base + (MemoryShape.bytes bs.length).size →
     V.alloc P .bytes (.blob bs) m = some (base, m.withMemory (byteAllocationView bs base free fits m.memory))
-  /-- `objectAllocationView`: every existing object allocation is a generic
-  allocation of its shape's layout, at the same base and to the same image. -/
+  /-- `objectAllocationView`: each object allocation is a generic allocation of its shape's
+  layout, at the same base and image. -/
   objectAllocation : ∀ (P : Params) {D : Source.Layout} (h : Source.Heap D) (p : Placement h)
     {τ : Source.STy} (data : Source.Data D τ) (memory : τ.loc? = some .memory) (shape : MemoryShape)
     (shaped : HasMemoryShape data shape) (base : Nat) (free : Roadmap.Word) (after : p.free.val ≤ base)
@@ -131,9 +125,8 @@ structure LayoutView.Instances (V : LayoutView) : Prop where
     m.free = base → free.val = base + shape.size →
     ∃ t, (memoryShapeLayout shape).Fits t ∧
       V.alloc P (memoryShapeLayout shape) t m = some (base, m.withMemory image)
-  /-- `enumeratedMemoryView`: every placed live object is readable at its
-  address with its shape's layout, and `Placement.separate` is footprint
-  disjointness. -/
+  /-- `enumeratedMemoryView`: each placed live object reads at its address with its shape's
+  layout; `Placement.separate` is footprint disjointness. -/
   enumerated : ∀ (P : Params) {D : Source.Layout} {h : Source.Heap D} (p : Placement h)
     (r image : ByteView) (m : Phys), enumeratedMemoryView p r = .ok image →
     (∀ a, (h.cells a).isSome → ∃ t, (memoryShapeLayout (p.shape a)).Fits t ∧
@@ -156,9 +149,8 @@ open Solidity.Goal
 def yulLayoutView : Prop :=
   ∃ V : Shrink.LayoutView, V.Laws ∧ V.Geometric ∧ V.Instances
 
-/-- The Scalar pilot of `yulLayoutView`: ONE recursive view and
-allocator with the general laws over every layout, and the Scalar
-correspondence of that same view. -/
+/-- The Scalar pilot of `yulLayoutView`: ONE recursive view and allocator with the general
+laws over every layout, and that view's Scalar correspondence. -/
 @[goal Solidity.Yul.Layout.pilot_correct "yv1-yul-layout-view"]
 def yulLayoutPilot : Prop :=
   ∃ V : Shrink.LayoutView, V.Laws ∧ V.ScalarPilot
