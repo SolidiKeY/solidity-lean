@@ -23,13 +23,13 @@ assumption is introduced by scheduling a group.
 
 ## Full-scope decision (2026-11-04)
 
-The scope covers everything, with an optimizer and proofs that solc's EVM
-output behaves like this semantics. This **withdraws all 30 exclusions**
+The user-requested target scope is everything, with an optimizer and with
+proofs that solc's EVM output behaves like this semantics. This **withdraws all 30 exclusions**
 confirmed by G00 Q1 and the refusals of YQ2 and YQ7 below. The implementation
 scope and proposed decisions D1–D6
 (compiler-dependent values read the compiled artifact, exact gas, solc's
 physical layout, non-memory-safe assembly, the premises that stay, the
-optimizer's correctness relation) are in
+optimizer's correctness relation) and the parallel lanes are in
 [full-scope.md](feature-work/full-scope.md). The manifest and `Unmodelled`
 keep reporting actual admission until each group lands; a row still marked
 `exclude` is open work, not a boundary.
@@ -76,7 +76,7 @@ it is not a mechanical renaming of legacy importer statuses.
 
 ## User decisions (2026-10-29)
 
-**User decision (2026-10-29):** binding scope decisions for
+**User decision (2026-10-29):** the user's scope decisions for
 roadmap groups G00, G01 and G04 ([G00](feature-work/roadmap-g00-scope.md#open-scope-questions),
 [G01](feature-work/roadmap-g01-interfaces.md#open-scope-questions),
 [G04](feature-work/roadmap-g04-restrictions.md#6-open-scope-questions)).
@@ -136,9 +136,10 @@ Requirements of these decisions:
 
 ### Second round (2026-10-29)
 
-**User decision (2026-10-29):** decisions for G03, G05, G06, the hash
-bound and the fixed-point design, including the revision to G00 Q4. The
-question texts belong to those groups' documents.
+**User decision (2026-10-29):** the user's decisions on the roadmap-w1
+batch questions (G03, G05, G06, the hash bound and the fixed-point design),
+including the revision to G00 Q4. The question texts are in those groups'
+documents.
 
 | Question | Decision |
 |---|---|
@@ -365,7 +366,7 @@ upstream sources.
 
 ## Inline assembly decisions (2026-10-31)
 
-The approval “Approve these choices for all five lanes” covers YQ1–YQ7.
+The human approval “Approve these choices for all five lanes” covers YQ1–YQ7.
 These decisions authorize implementation; they do not establish admission
 or discharge dependency gates.
 
@@ -386,12 +387,12 @@ reviewed implementation and evidence; compiler-dependent observations and
 fork exclusions remain in force.
 ## Inline assembly decisions (2026-10-31)
 
-Assembly through tiers A–C is reopened under the approved semantics for
-VY1–VY5. The approval covers this question:
+The human's launch request reopens assembly through tiers A–C for lanes
+VY1–VY5. The human approval covers this question:
 
 > For all five assembly lanes, approve these proposed semantics: refuse gas/msize/pc and own-code inspection; allow nondeterministic valid allocation addresses with a refinement theorem; preserve dirty high bits as solc does in each pipeline; mark Yul calculus rules as Lean-only; expose both Yul logs and Solidity emit as observations; and refuse non-memory-safe assembly blocks? Your request covers reopening assembly through tiers A–C.
 
-Exact approval:
+Exact human approval:
 
 > Approve these choices for all five lanes
 
@@ -411,11 +412,11 @@ YQ2 and YQ7 are superseded by the
 D4). These are implementation directions, not evidence of implemented support. The
 current manifest continues to report actual admission; affected exclusion rows
 are reopened only by reviewed implementation with its evidence and decision
-reference. Dependency gates, ownership and validation still apply. The 2026-10-31
-authorization permits serial integration of completed Codex Cloud VM,
-worktree and branch work into `origin/master` after the existing reviews
-and validation; the original launch request alone authorized neither merging
-nor pushing. Integration authorization establishes no assembly implementation
+reference. Dependency gates, ownership and validation still apply. The human's 2026-10-31
+authorization permits inspection and serial integration of completed Codex
+Cloud VM, worktree and branch work into `origin/master` after the existing
+reviews and validation; the original launch request alone authorized neither
+merging nor pushing this batch. Integration authorization establishes no assembly implementation
 as complete.
 
 VY5's [composition backfill](feature-work/inline-assembly-vy5.md)
@@ -439,13 +440,14 @@ VY5-DISK1 is resolved by H1; no filesystem growth/migration requested.
 
 ### H3 continuation: LIB1 and unchecked-add (2026-11-02)
 
-H3 **“Per-pipeline”** also governs
+Human decision H3 **“Per-pipeline”**, as relayed, also answers
 LIB1/library-viaIR-error-1834 and unchecked-add. Approved unchecked-add
 expectations are legacy512 and viaIR0; LIB1 requires a reviewed per-pipeline
 library-codegen contract and fresh validation. VY1 owns both implementations.
 VY5 depends on their exact committed results, without duplicate ownership,
-assumed package availability or a claim that these gates passed. Committed
-producer evidence is required; the human choice is settled. Other original
+re-asked decisions, assumed package availability or a claim that these gates
+passed. Committed producer evidence is required; the human choice is settled.
+Earlier unanswered wording is superseded. Other original
 decisions/gates remain unchanged.
 
 ## Automation lane decisions (2026-10-31)
@@ -485,7 +487,8 @@ Original AU02 requirement, retained for provenance: unconditional
 `Fml.Covered ⊆ Fml.inTarget` on program-free leaves. The retained kernel
 counterexample is committed at `8bbd5606e55f6ceadcbe611c2475370466d88ae9`.
 
-The approved boundary revision answers this question (`01a19286`):
+The approved boundary revision answers this question, asked in coordinator
+session `01a19286`:
 
 > VA1 kernel-checked a counterexample to the requested unconditional Covered implies inTarget inclusion. May it replace that false requirement with a precise certified boundary and retained counterexample, leaving both predicates unchanged? Independent work is already progressing.
 
@@ -497,7 +500,8 @@ QuestionItemId:
 `["request_user_input_async","call_4a12e56cd98f422e8a2aec9a4282ef73",0]`.
 Durable original-batch receipt on the coordinator host:
 `decisions/20261101-approved-va1-decision/human-decision.json`.
-This coordinator-host receipt is provenance, not a local VM artifact.
+The record rests on the direct human receipt; the coordinator-host path is
+not claimed to be a local VM artifact.
 
 This supersedes only the false unconditional inclusion obligation. The revised
 obligation is a precisely stated, kernel-proved supported boundary, with explicit
@@ -513,7 +517,7 @@ checkpoints, failures and seals are preserved; publication is not authorized.
 
 ### VA1-Q2 / H6 performance-only authorization
 
-H6 (VA1-Q2), relayed 2026-11-02, authorizes: "VA1 splits it".
+H6 (VA1-Q2), the human decision relayed verbatim on 2026-11-02: "VA1 splits it".
 
 This resolves only VA1-Q2's ownership hold for a narrow performance-only split
 of TypeExamples and necessary registrations. Statements, observations and all
@@ -521,6 +525,7 @@ proof/resource/test budgets must be preserved. It does not authorize a semantic
 repair, changed expectations, new premise/exclusion, compiler-lane expansion,
 push/merge/publication, or changes to the original full-goal requirements.
 AQ1/AQ2 and the approved VA1-Q1 boundary revision remain as recorded above.
+No VM/branch/goal identity is changed by this authorization.
 
 
 ### VA1 registry scheduling update — 2026-11-02
@@ -539,7 +544,7 @@ must be preserved and revalidated when relevant.
 
 ### VA1 H1 resource recovery (relayed 2026-11-03)
 
-H1 grants the following resource authorization:
+The human resource decision H1, relayed verbatim:
 
 > Free disk + 4 GiB reserve
 
@@ -549,4 +554,4 @@ This authorizes the task-owned host-available admission/monitor reserve of
 `LEAN_NUM_THREADS=1`. No semantic, premise, observation, proof, test or timeout
 budget changes follow from this resource authorization. Existing AQ1/AQ2, Q1
 and H6 records remain unchanged. Both provided kernel interfaces denied cache
-reclamation; those failures remain part of the resource limitations.
+reclamation; the failure records are retained.
