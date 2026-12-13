@@ -3,16 +3,14 @@ import Solidity.Calculus.TacletShapes.Derive
 /-!
 # The shapes of the Lean rules
 
-`leanShapes` is the shape of every constructor a row of the origin tables
-names (`RuleShapes.tacletOrigins`, `callbackOrigins`, `storageOrigins`,
-`memoryOrigins`), computed from its type by `ruleShape` when this module is
-elaborated: a rule that changes changes its shape here.
+At elaboration, `ruleShape` computes `leanShapes` from the constructor types
+named by `RuleShapes.tacletOrigins`, `callbackOrigins`, `storageOrigins` and
+`memoryOrigins`; rule changes therefore change these shapes.
 -/
 
 namespace Solidity.TacletShapes
 
-/-- The rows that claim a solkey taclet: a rule's constructor and the taclets
-it transcribes. -/
+/-- Rule constructors paired with the solkey taclets they transcribe. -/
 def rows : List (Lean.Name × KeyOrigin) :=
   RuleShapes.tacletOrigins ++ RuleShapes.callbackOrigins ++ RuleShapes.storageOrigins ++
     RuleShapes.memoryOrigins
