@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {PassThrough} from 'node:stream';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -209,6 +210,37 @@ test('an input with a non-relative import is never served from the cache',async(
     assert.ok(r.ok,r.error);assert.match(r.result.cache,/off/);assert.ok(r.result.rows.every(x=>!x.cached));
   }
   assert.deepEqual(log,['build','*','*']);
+});
+
+test('review: same-line imports, declaration placement, zoom freshness, imported locations',async()=>{
+  // A clause never lands above code that shares the declaration's line.
+  assert.throws(()=>applyEdits('contract C { function f() public {} }\n',[{function:'f',clauses:['ensures false']}],'C'),/own line/);
+  const dir=mkdtempSync(join(tmpdir(),'verify-server-test-'));
+  try {
+    const main=join(dir,'Main.sol'),dep=join(dir,'Dep.sol');
+    writeFileSync(main,'pragma solidity ^0.8.0; import "./Dep.sol";\ncontract M {\n  /// @custom:key ensures true\n  function f() public {}\n  function g() public {}\n}\n');
+    writeFileSync(dep,'contract Dep {}\n');
+    const log=[],s=server(log,{inspect:async()=>{log.push('inspect');return {results:[{tree:JSON.parse(readFileSync(join(fixtures,'countUp-inv2.tree.json'),'utf8'))}],errors:[]};}});
+    const call=async edits=>(await s.handle({method:'verify',params:{source:main,contract:'M',edits}})).result;
+    const first=await call([]);await call([]);
+    assert.deepEqual(log,['build','*']);
+    // A dependency named after other code on its line still keys the cache.
+    writeFileSync(dep,'contract Dep { uint changed; }\n');
+    await call([]);assert.deepEqual(log,['build','*','*']);
+    // Zoom refuses a row whose dependencies changed after it was verified.
+    writeFileSync(dep,'contract Dep { uint again; }\n');
+    const z=await s.handle({method:'zoom',params:{row:first.rows[0].row}});
+    assert.equal(z.ok,false);assert.match(z.error,/imported file changed/);
+    // A row located in an imported unit keeps its file, range and report when served from cache.
+    const away={start:{line:7,character:0},end:{line:9,character:1}};
+    const t=server([],{verify:async({file,contract,fn})=>({errors:[],results:fakeRunner([]).rowsOf(readFileSync(file,"utf8"),contract,fn)
+      .map(r=>({...r,source:file,diagnosticSource:dep,range:away,status:'pending',report:{line:8}}))})});
+    await t.handle({method:'verify',params:{source:main,contract:'M'}});
+    const moved=await t.handle({method:'verify',params:{source:main,contract:'M',edits:[{function:'f',clauses:['ensures true','ensures 1 == 1']}]}});
+    const g=moved.result.rows.find(r=>r.function==='g'),row=t.rows.get(g.row).row;
+    assert.ok(g.cached);
+    assert.equal(row.diagnosticSource,dep);assert.deepEqual(row.range,away);assert.deepEqual(row.report,{line:8});
+  } finally {rmSync(dir,{recursive:true,force:true});}
 });
 
 test('stdio protocol: ready line, one reply per request, errors stay replies',async()=>{

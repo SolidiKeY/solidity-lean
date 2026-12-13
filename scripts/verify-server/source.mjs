@@ -4,6 +4,8 @@
  * changed, and a wrong answer can only cost a re-check when it is
  * conservative (see `unitKeys`). */
 import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+const solidityText=createRequire(import.meta.url)('../../vscode/src/solidity-text.cjs');
 
 export const sha256=text=>createHash('sha256').update(text).digest('hex');
 
@@ -144,15 +146,8 @@ export function unitKeys(model,contract,extraNames=[],salt='') {
 }
 
 const KEYED=/^\s*\/\/\/\s*@custom:key\s+([A-Za-z_]+)/;
-/** Import paths named by `text` (comments ignored). */
-export function importsOf(text) {
-  const masked=mask(text),out=[];
-  for(const m of masked.matchAll(/^[ \t]*import\b[^;]*;/gm)) {
-    const raw=/["']([^"']+)["']/.exec(text.slice(m.index,m.index+m[0].length));
-    if(raw) out.push(raw[1]);
-  }
-  return out;
-}
+/** Import paths named by `text`: the editor extension's tokenizer, so both read imports alike. */
+export const importsOf=text=>solidityText.imports(text);
 function checkClause(clause) {
   if(typeof clause!=='string' || !/^[a-z]+\b/.test(clause) || /[\r\n]|\*\//.test(clause) || clause.length>2000)
     throw new Error('a clause is one line starting with its keyword (requires, ensures, invariant, ...): '+JSON.stringify(clause));
@@ -161,7 +156,12 @@ function checkClause(clause) {
 /** Replace the keyed NatSpec lines directly above line `line` (1-based) whose
  * keyword is in `replace` or among the new clauses' keywords, keeping any
  * other doc line, and put the new clauses just above `line`. */
-function rewriteDocs(lines,line,clauses,replace) {
+function rewriteDocs(text,offset,clauses,replace) {
+  // Clauses go on their own lines above the declaration; code before it on its line would take them.
+  const lineStart=text.lastIndexOf('\n',offset-1)+1;
+  if(text.slice(lineStart,offset).trim())
+    throw new Error('the declaration does not start its line: put it on its own line (line edits) before editing its clauses');
+  const lines=text.split('\n'),line=lineOf(text,offset);
   const kws=new Set([...replace,...clauses.map(checkClause)]);
   let top=line-1;
   while(top>0 && (DOC.test(lines[top-1]) || /\*\/\s*$/.test(lines[top-1]))) top--;
@@ -195,7 +195,7 @@ export function applyEdits(text,edits=[],contract) {
     }
     const c=contractOf(model,contract);
     if(edit.contract===true) {
-      text=rewriteDocs(lines,lineOf(text,c.keyword),edit.clauses??[],['invariant']).join('\n');continue;
+      text=rewriteDocs(text,c.keyword,edit.clauses??[],['invariant']).join('\n');continue;
     }
     if(typeof edit.function!=='string') throw new Error('edit needs function, contract or line');
     const defs=c.defs.filter(d=>d.name===edit.function);
@@ -206,8 +206,8 @@ export function applyEdits(text,edits=[],contract) {
     if(edit.loop!==undefined) {
       const at=def.loops[edit.loop];
       if(!Number.isSafeInteger(edit.loop) || at===undefined) throw new Error(`no loop ${edit.loop} in ${edit.function}`);
-      text=rewriteDocs(lines,lineOf(text,at),edit.clauses??[],['invariant','decreases',...(edit.remove??[])]).join('\n');
-    } else text=rewriteDocs(lines,lineOf(text,def.keyword),edit.clauses??[],['requires','ensures','assignable',...(edit.remove??[])]).join('\n');
+      text=rewriteDocs(text,at,edit.clauses??[],['invariant','decreases',...(edit.remove??[])]).join('\n');
+    } else text=rewriteDocs(text,def.keyword,edit.clauses??[],['requires','ensures','assignable',...(edit.remove??[])]).join('\n');
   }
   return text;
 }

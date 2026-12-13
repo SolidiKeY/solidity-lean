@@ -167,9 +167,16 @@ export class VerifyServer {
     const errors=[],rechecked=[],fresh=new Map();let runs=0,mode='cache';
     this.stats.hits+=keys.size-missing.length;this.stats.misses+=missing.length;
     let own=0;
-    if(!missing.length) return this.answer(path,name,text,input,keys,fresh,{mode,runs,rechecked,errors,cacheable});
+    if(!missing.length) return this.answer(path,name,text,input,keys,fresh,{mode,runs,rechecked,errors,cacheable,imports});
     const holder=this.materialize(path,text);
-    const keep=(u,rows,clean)=>{const entry={rows,anchor:u.anchor,input};fresh.set(u.key,entry);if(clean && cacheable) this.units.set(u.key,entry);};
+    const clean=new Set();
+    const keep=(u,rows,ok)=>{fresh.set(u.key,{rows,anchor:u.anchor,input});if(ok) clean.add(u.key);};
+    // Cache only after every run, and only if no imported file changed meanwhile.
+    const commit=()=>{
+      if(!cacheable || JSON.stringify(importsSalt(path,text))!==JSON.stringify(imports)) return false;
+      for(const key of clean) this.units.set(key,fresh.get(key));
+      return true;
+    };
     const whole=async()=>{
       mode='contract';rechecked.length=0;errors.length=0;
       const report=await this.shared('input:'+input+salt+name,()=>this.pool.run(()=>{this.stats.runs++;own++;return this.runner.verify({file:holder.file,contract:name});}));
@@ -198,7 +205,8 @@ export class VerifyServer {
         else for(const {fn,u,report} of parts) {rechecked.push(fn);errors.push(...report.errors);keep(u,report.results,!report.errors.length);}
       }
       runs=own;
-      return this.answer(path,name,text,input,final,fresh,{mode,runs,rechecked,errors,cacheable});
+      if(cacheable && !commit()) throw new Error('an imported file changed during verification: verify again');
+      return this.answer(path,name,text,input,final,fresh,{mode,runs,rechecked,errors,cacheable,imports});
     } finally {holder.dispose();}
   }
 
@@ -217,11 +225,17 @@ export class VerifyServer {
       const shift=u.anchor-entry.anchor,cached=!meta.rechecked.includes(fn);
       for(const original of entry.rows) {
         let row={...original,source:path,input,cached};
-        if(original.range && shift) row.range={start:{...original.range.start,line:original.range.start.line+shift},end:{...original.range.end,line:original.range.end.line+shift}};
-        if(row.diagnosticSource) row.diagnosticSource=path;
-        if(entry.input!==input) {row.checkedInput=entry.input;delete row.report;[row]=withReports([row],()=>text);}
+        // Only a declaration in the main file moves with the edited text; one
+        // located in an imported unit keeps its file, range and report.
+        const main=!original.diagnosticSource || original.diagnosticSource===original.source;
+        if(main) {
+          if(original.range && shift) row.range={start:{...original.range.start,line:original.range.start.line+shift},end:{...original.range.end,line:original.range.end.line+shift}};
+          if(row.diagnosticSource) row.diagnosticSource=path;
+          if(entry.input!==input) {delete row.report;[row]=withReports([row],()=>text);}
+        }
+        if(entry.input!==input) row.checkedInput=entry.input;
         row.id=`${input.slice(0,12)}:${contract}.${row.signature??row.function}`;
-        this.rows.set(row.id,{row,text,path,contract,unit:u.key});
+        this.rows.set(row.id,{row,text,path,contract,unit:u.key,imports:meta.imports});
         rows.push(row);
       }
     }
@@ -235,6 +249,10 @@ export class VerifyServer {
   async zoom({row,line,step,open}) {
     const entry=this.rows.get(row);
     if(!entry) throw new Error('unknown row id (ids come from a verify reply of this server)');
+    // The tree must come from the inputs the status came from.
+    if(entry.imports===null) throw new Error('zoom needs fingerprinted imports; this input has a non-relative import');
+    if(JSON.stringify(importsSalt(entry.path,entry.text))!==JSON.stringify(entry.imports))
+      throw new Error('an imported file changed since this row was verified: verify again, then zoom the new row');
     const r=entry.row,signature=r.signature??r.function;
     const key=entry.unit+'#'+signature;
     if(!this.trees.has(key)) {
@@ -265,7 +283,7 @@ export class VerifyServer {
           .then(r=>({label:c?.label??String(i),...r}),e=>({label:c?.label??String(i),error:e.message}))));
         result={candidates:out};
       }
-      else if(method==='zoom') result=await this.zoom(params);
+      else if(method==='zoom') {await this.warm();result=await this.zoom(params);}
       else if(method==='stats') result={...this.stats,units:this.units.size,rows:this.rows.size,trees:this.trees.size};
       else if(method==='shutdown') result={bye:true};
       else throw new Error('unknown method: '+method);
