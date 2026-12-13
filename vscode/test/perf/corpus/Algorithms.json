@@ -434,7 +434,7 @@
     },
     "originalEquivalence": {
       "status": "UNVERIFIABLE",
-      "reason": "No frozen original Solidity bytes or identity mapping supplied; local DSL reconstruction does not establish historical original-source equivalence."
+      "reason": "No authentic physical input can be derived (H9821, DP3-Q8 option B): LeafKit.lean at inputRevision b8cea4f11a575cd9433973d2df2e58e7970da583 (sha256 42994f61d91e5ac6fbf8824998af0c89f7b006f27d52a0772eaed59be06e1643) contains no Solidity text. Its 52 lines are Lean imports (1-4), a module doc comment (6-18), the algo_leaf tactic macro (23-33) and the Lean theorems uint_witness, uint_nonneg and int_witness (36-50); corpus.cjs solidityBlocks returns no block for it. There is no Solidity construct to map, so no fixture or correspondence file is written and no input is invented."
     }
   },
   {
