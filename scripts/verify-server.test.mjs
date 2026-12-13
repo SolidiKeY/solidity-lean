@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {PassThrough} from 'node:stream';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {VerifyServer,serve} from './verify-server.mjs';
+import {VerifyServer,serve,inspectFlagsOf} from './verify-server.mjs';
 import {parse,unitKeys,applyEdits,lineOf,sha256} from './verify-server/source.mjs';
 import {zoomTrace,zoomLine} from './verify-server/zoom.mjs';
 import {leanTable,readLeanTable,agrees,pairRows,GOAL,TRANSCRIPT,SESSION} from './verify-server/record.mjs';
@@ -240,6 +240,35 @@ test('review: same-line imports, declaration placement, zoom freshness, imported
     const g=moved.result.rows.find(r=>r.function==='g'),row=t.rows.get(g.row).row;
     assert.ok(g.cached);
     assert.equal(row.diagnosticSource,dep);assert.deepEqual(row.range,away);assert.deepEqual(row.report,{line:8});
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('review 2: remapped dependencies key the cache, zoom re-checks after inspect, policy flags skip inspect',async()=>{
+  assert.deepEqual(inspectFlagsOf(['--require','callback=noCallback','--solkey','K','--deny','tails=clean','--self-address','7']),
+    ['--solkey','K','--self-address','7']);
+  const dir=mkdtempSync(join(tmpdir(),'verify-server-remap-'));
+  try {
+    const main=join(dir,'Main.sol'),dep=join(dir,'Dep.sol'),alt=join(dir,'Alt.sol');
+    writeFileSync(main,'import "./Dep.sol";\ncontract M {\n  /// @custom:key ensures true\n  function f() public {}\n}\n');
+    writeFileSync(dep,'contract Dep {}\n');writeFileSync(alt,'contract Alt {}\n');
+    writeFileSync(join(dir,'remappings.txt'),'Dep.sol=Alt.sol\n');
+    const tree=JSON.parse(readFileSync(join(fixtures,'countUp-inv2.tree.json'),'utf8'));
+    let during=()=>{};
+    const log=[],s=server(log,{inspect:async()=>{log.push('inspect');during();return {results:[{tree}],errors:[]};}});
+    const call=async()=>(await s.handle({method:'verify',params:{source:main,contract:'M'}})).result;
+    const first=await call();await call();
+    assert.deepEqual(log,['build','*']);
+    // The compiler reads Alt.sol through the remapping: changing it re-checks.
+    writeFileSync(alt,'contract Alt { uint changed; }\n');
+    const second=await call();assert.deepEqual(log,['build','*','*']);
+    // Dep.sol is not read at all, so changing it does not.
+    writeFileSync(dep,'contract Dep { uint unused; }\n');
+    await call();assert.deepEqual(log,['build','*','*']);
+    // A dependency changed while inspect runs: the tree is refused and not kept.
+    during=()=>writeFileSync(alt,'contract Alt { uint again; }\n');
+    const z=await s.handle({method:'zoom',params:{row:second.rows[0].row}});
+    assert.equal(z.ok,false);assert.match(z.error,/during zoom/);assert.equal(s.trees.size,0);
+    assert.notEqual(first.rows[0].row,undefined);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
 

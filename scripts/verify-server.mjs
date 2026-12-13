@@ -30,6 +30,8 @@ import {cpus} from 'node:os';
 import {parse,contractOf,unitKeys,applyEdits,importsOf,sha256} from './verify-server/source.mjs';
 import {zoomTrace,zoomLine} from './verify-server/zoom.mjs';
 import {withReports} from './verify.mjs';
+import {createRequire} from 'node:module';
+const projectTools=createRequire(import.meta.url)('../vscode/src/project.cjs');
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const REASON=240;
@@ -54,7 +56,11 @@ function nodeJson(args,timeoutMs=900000) {
 }
 
 /** The real runner: one-shot `verify` and `inspect` processes. */
+/** inspect takes no assumption policy (it gives no verdict): drop --require/--deny and their values. */
+export const inspectFlagsOf=flags=>flags.filter((f,i)=>!['--require','--deny'].includes(f) && !['--require','--deny'].includes(flags[i-1]));
+
 export function processRunner(flags=[]) {
+  const inspectFlags=inspectFlagsOf(flags);
   return {
     build:()=>new Promise((done,fail)=>{
       const lake=process.env.LAKE??'lake';
@@ -64,7 +70,7 @@ export function processRunner(flags=[]) {
     }),
     verify:({file,contract,fn})=>nodeJson(['scripts/verify.mjs',...flags,'--no-build','--mode','certified','--json',
       '--contract',contract,...(fn===undefined?[]:['--function',fn]),'--',file]),
-    inspect:({file,contract,signature})=>nodeJson(['scripts/solidity-lean.mjs','inspect',...flags,'--no-build','--show','tree','--json',
+    inspect:({file,contract,signature})=>nodeJson(['scripts/solidity-lean.mjs','inspect',...inspectFlags,'--no-build','--show','tree','--json',
       '--contract',contract,'--function',signature,'--',file]),
   };
 }
@@ -94,21 +100,21 @@ export function buildFingerprint(flags=[]) {
   return sha256(JSON.stringify(entries.sort()));
 }
 
-/** Content identity of every file `text` (at `path`) imports by a relative
- * path, transitively. A non-relative import (remapped, include path) cannot
- * be resolved here: it makes the input uncacheable (`null`). */
-function importsSalt(path,text,seen=new Set([path])) {
-  const out=[];
-  for(const spec of importsOf(text)) {
-    if(!spec.startsWith('.')) return null;
-    const file=resolve(dirname(path),spec);
-    if(seen.has(file)) continue;seen.add(file);
-    let body;try {body=readFileSync(file,'utf8');} catch {out.push([file,null]);continue;}
-    const inner=importsSalt(file,body,seen);
-    if(inner===null) return null;
-    out.push([file,sha256(body)],...inner);
-  }
-  return out;
+/** Identity of what the compiler reads besides the main text: every source
+ * the import closure resolves to and the project files (remappings.txt,
+ * foundry.toml, ...) that steered resolution, computed by the very resolver
+ * `scripts/solc-ast.mjs` uses (`vscode/src/project.cjs` `snapshot`, with
+ * verify's default project root). `null` when it cannot resolve: such an
+ * input is never cached or zoomed. */
+export function importsSalt(path,text) {
+  if(!importsOf(text).length) return [];
+  try {
+    const unit=projectTools.snapshot(path,text,{projectRoot:dirname(path)});
+    const files=Object.entries(unit.files).filter(([name])=>name!==unit.mainSource)
+      .map(([name,f])=>[name,f.canonicalPath,f.hash]).sort();
+    const config=unit.configuration?[unit.configuration.root,unit.configuration.files.map(f=>[f.path,f.hash]),unit.configuration.absent]:null;
+    return [files,unit.remappings,config];
+  } catch {return null;}
 }
 
 class Pool {
@@ -243,14 +249,14 @@ export class VerifyServer {
     const summary={};for(const r of rows) summary[r.status]=(summary[r.status]??0)+1;
     return {source:path,contract,input,rows:rows.map(compact),summary,errors:meta.errors,
       mode:meta.mode,runs:meta.runs,rechecked:meta.rechecked,
-      ...(meta.cacheable?{}:{cache:'off: a non-relative import cannot be fingerprinted here'})};
+      ...(meta.cacheable?{}:{cache:'off: its imports do not resolve here'})};
   }
 
   async zoom({row,line,step,open}) {
     const entry=this.rows.get(row);
     if(!entry) throw new Error('unknown row id (ids come from a verify reply of this server)');
     // The tree must come from the inputs the status came from.
-    if(entry.imports===null) throw new Error('zoom needs fingerprinted imports; this input has a non-relative import');
+    if(entry.imports===null) throw new Error('zoom needs fingerprinted imports; this input\'s imports do not resolve here');
     if(JSON.stringify(importsSalt(entry.path,entry.text))!==JSON.stringify(entry.imports))
       throw new Error('an imported file changed since this row was verified: verify again, then zoom the new row');
     const r=entry.row,signature=r.signature??r.function;
@@ -261,6 +267,9 @@ export class VerifyServer {
         const report=await this.pool.run(()=>{this.stats.runs++;return this.runner.inspect({file:holder.file,contract:entry.contract,signature});});
         const tree=report.results?.find(x=>x.tree)?.tree;
         if(!tree) throw new Error('inspect gave no tree: '+JSON.stringify(report.results?.[0]?.reason??report.errors).slice(0,REASON));
+        // A dependency that changed while inspect ran would pair the status with another input's tree.
+        if(JSON.stringify(importsSalt(entry.path,entry.text))!==JSON.stringify(entry.imports))
+          throw new Error('an imported file changed during zoom: verify again, then zoom the new row');
         this.trees.set(key,tree);
       } finally {holder.dispose();}
     }
