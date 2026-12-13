@@ -1,6 +1,6 @@
-# Conditional G49 interface graph
+# Conditional interface graph
 
-`census_graph.py` consumes the H55 constructor census through the existing H62
+`census_graph.py` consumes the constructor census through the existing
 exporter and graph builder. It adds seven typed interface declarations while
 retaining the five representative production views as pending. The original
 `pending-inputs.json` source-only catalog remains unchanged.
@@ -22,7 +22,7 @@ python3 -B -m unittest discover -s tests/h62/item5/statement-graph -p 'test_cens
 ```
 
 The output must be new and outside the repository. Intake pins the immutable
-run/results/export bytes, checks every recorded source and log with the H55
+run/results/export bytes, checks every recorded source and log with the census
 loader, verifies the complete import/check order against the producer commit,
 and checks runner/exporter/driver/registry source bindings. The two exports must
 agree. Changed snapshots, missing checks, witnesses and source drift are refused.
@@ -32,15 +32,15 @@ gate, a fresh local Lean run, full-project validation or runtime acceptance.
 
 Counts use distinct scopes. Seven selected declarations plus five pending views
 produce twelve blocked nodes. All 72 selected generic telescope/field entries
-remain open conditions. The H55 constructor expansion separately counts 54
+remain open conditions. The constructor expansion separately counts 54
 supplied slots, including repeated generic contexts; these are not instantiated
 nested-path proof types. Neither number counts atomic logical premises. That
-count remains unknown, and overlapping G49/G50 root closures must not be summed
+count remains unknown, and overlapping final-theorem root closures must not be summed
 as separate proofs. No witness or concrete producer is supplied or discharged.
 
-Named inputs and public fields use their frozen H55 logical reference and the
+Named inputs and public fields use their frozen census logical reference and the
 supplied ownership snapshot. Generic Pass/Cert contexts and the aggregate's
-`obligations` binder use G49.01 as an explicit adapter accounting default; package
+`obligations` binder use a fixed explicit adapter accounting default; package
 fields inherit their stage reference. Each role records that basis. These
 fallbacks organize conditional interface accounting, not producer assignments.
 They do not select an actual Bridge owner or transfer a live lease. The graph wrapper is an opt-in private metadata artifact; no registry
@@ -48,4 +48,4 @@ or production consumer is activated. Full factories, canonical Source/runtime
 bindings, compatibility acceptance and public residual proofs remain required.
 The unit controls use explicitly unelaborated metadata for refusal/classification;
 they are not proof evidence. Actual exports, logs, timings and receipts stay in
-the private H145 evidence repository.
+the private evidence repository.
