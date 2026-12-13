@@ -129,7 +129,7 @@ producer source hashes.
 - 96 generated native compilations pass; reference executes 732 observations.
   The fail-closed comparator reports `unsupported=732`, `complete=false`.
 - 320 real primitive native compilations/EVM executions match the real source
-  producer; gas remains unsupported, and full-G52 completion stays false.
+  producer; gas remains unsupported, and full differential-goal completion stays false.
 - A second clean bootstrap completed in the reproduction directory. All 241
   generated/compiled files and compiler/reference/comparison receipts are byte
   identical. A second bounded real-producer run emitted identical JSONL bytes.
@@ -167,8 +167,8 @@ Next work, still within the exact assigned scope:
 2. Coordinate V17/VT1/VY5 on the full executable source/runtime producer and
    exact retained observations. The registry names HOST1 `979c7444` as ready
    once relayed; that object and `relay.sh` are unavailable on this VM.
-   `docs/feature-work/roadmap-g03-ledger.md` records G52 -> G49.02. source-producer work owns
-   G49/G50. Do not duplicate that producer, edit its files, adopt stale profiles,
+   `docs/feature-work/roadmap-g03-ledger.md` records G52 -> G49.02. The source/compiler producer is separate work. Do not duplicate that producer,
+   edit its files, adopt stale profiles,
    or replace real semantics with a Python/JS arithmetic oracle.
 3. Connect the 366-input corpus to that actual executable producer, then connect
    all admitted Osaka fixtures. Preserve explicit unsupported counts for every
@@ -313,7 +313,7 @@ The full reference command exits0 and reference_complete=true **only for pinned
 state-root/log commitments and expected transaction admission/refusal**. All19093
 source semantics adapters remain unsupported; differential_complete=false.
 Return/revert and gas data lack direct expected values in these fixtures. This
-is neither source/compiler agreement nor RUNTIME_GATE_PASS/full-G52 closure.
+is neither source/compiler agreement nor RUNTIME_GATE_PASS/full differential-goal closure.
 The invalid-only778case command still exits2 because it leaves18315unselected.
 Evidence: evidence/eest-reference-rejection-complete-summary.json, its JSONL,
 rejection-acceptance.json, rejection-controls.log, rejection-integration-control.log,
@@ -343,14 +343,10 @@ source inspection, with no new runtime/gate claim. Its existing soljson path
 is not substituted for this lane's required official native compiler.
 Arbitrary-contract/EEST binding remains unestablished. Exact owner answer and
 consumer inspection hashes are saved at evidence/v17-adapter-inspection.json.
-composed producer's current owner is claudecloud/move6-20261106/g49-final; do not duplicate it.
-
-Continue the same original unfinished goal after these three bounded work items
-(classification, live-binding inspection, reviewed conformance/control validation).
-Next independent work: census/account non-state Osaka archive formats and expand
-admitted deterministic witnesses while awaiting arbitrary-contract/EEST source
-binding. Record waits for V17/G49 integration and the full composed producer; do not
-stop at either while independent work remains. Full source/gas/deployment/world
+At this observation stage, non-state Osaka archive accounting, admitted
+deterministic witnesses and arbitrary-contract/EEST source binding remained open.
+The full composed producer was unavailable; later adoption does not establish
+its missing executable binding. Full source/gas/deployment/world
 integration, mismatch minimization/relay when a real mismatch exists, all remaining
 original gates and full four-checkpoint completion stay open. No mismatch or
 owner ticket was fabricated from these reference-only matches.
@@ -616,8 +612,7 @@ nonlinear histories and other census formats remain explicit pending coverage.
 Waits: V17/G49 arbitrary-contract/EEST source binding and
 claudecloud/move6-20261106/g49-final full composed source/runtime producer.
 No source mismatch or owner ticket is fabricated from this reference-only run.
-Original persistent full goal remains active and unfinished; this is a committed
-handoff checkpoint for the coordinator, with no push or publication.
+The full differential goal remains unfinished; no push or publication is claimed.
 
 
 ## Native transaction observations and block rejection classification
@@ -843,11 +838,10 @@ are available; conditional composed producer framework and input exports do not 
 This dependency notice changes no scope, paused-goal state or acceptance gate.
 
 
-Opcode-execution bridge adoption: full p10_execution_bridge is now owned by this lane;
-the frozen Claude V15 is no longer its provider. Master1ab348cf7 and exact V15
-implementation90153461127d8d0f1f188021e79bc1ccb256e1e5 were merged, preserving the
-clean prior head070e511a2 and all original task commits. No general paused-queue
-resume or goal mutation occurred. External inputs remain VY1 assembly sessions,
+The opcode-execution implementation `90153461127d8d0f1f188021e79bc1ccb256e1e5`
+is retained provenance; full p10_execution_bridge remains unfinished
+implementation work, not a wait on its former provider. External inputs remain
+VY1 assembly sessions,
 VY4 unified events/world coupling, VY2 physical refinement, VY3 concrete pass
 certificates, V13 actual callee/world execution, executable-bytecode P10
 body/signature/site-origin application and original V14/V11/PAR dependencies.
@@ -923,11 +917,11 @@ transaction-admission-acceptance.json,transaction-final-checks.json and
 transaction-reviews.json. Bulk stays off Git; generator/adapter/controls and
 updated sha256 manifest are committed.
 
-All3,079prior sealed  bulk evidence entries were rehashed unchanged before augmentation.
+All3,079prior sealed bulk evidence entries were rehashed unchanged before augmentation.
 Existing state/block adapters and their rejection module were not edited. Strict
 block-acceptance still exits1 for the same6reference mismatches; no new ticket is
 fabricated from four unsupported category bindings. The composed source/runtime producer,
-arbitrary-contract/EEST source binding, owned opcode-execution bridge P10 bridge and all15public
+arbitrary-contract/EEST source binding, owned opcode-execution bridge and all15public
 obligations remain open. V17 is downstream; frozen V15 is not a provider wait.
 Required real inputs remain MRS/full frame, V08world-phase, original compiler
 factories, VY1/VY4/VY2/VY3, V13callee/world, executable-bytecode body/signature/site
@@ -981,7 +975,7 @@ failed/thrown native validator and mismatched witness/category negatives.
 Read-only finder/skeptic cleared code and exact upstream binding; their limits
 above are preserved. Neither reran native/archive/Lean jobs. Evidence:
 transaction-rlp-controls.log,transaction-rlp-checks.json,transaction-rlp-reviews.json.
-Only the two canonical result paths changed among prior sealed  bulk evidence entries; exact
+Only the two canonical result paths changed among prior sealed bulk evidence entries; exact
 prior hashes are retained in snapshots. Strict block acceptance still exits1
 for the original six reference mismatches. No new owner ticket or exclusion.
 
@@ -1161,7 +1155,7 @@ AS bounds,4GiBavailable reserve,no swap and300s external job cap; worker60s/5Mst
 and parent4096MiB old-space unchanged. Single raw-record cache; no reference
 opcode/state-manager implementation change, systemd-run or dependency install.
 
-Reproduction, using the same pinned  bulk inputs and installed lock:
+Reproduction, using the same pinned bulk inputs and installed lock:
 
     G52_BULK=/workspace/h44/g52-differential node --max-old-space-size=4096 --test-concurrency=1 --test tests/h62/item3/g52-differential/engine_x_allocation.test.mjs tests/h62/item3/g52-differential/engine_payload_reference.test.mjs
     node --max-old-space-size=4096 scripts/h62/item3/g52-differential/engine_payload_reference.mjs /workspace/h44/g52-differential 21124 engine-x-bindings blockchain_test_engine_x bind-only
@@ -1180,7 +1174,7 @@ Lake5.0.0-src+797c613,Node24.19.0. No Lean proof/build or fresh KeySort run here
 prior bounded KeySort pass remains historical. RUNTIME_GATE_PASS remains false.
 Own Lean delta0; frozen statements/dependent definitions/interfaces, budgets,
 axioms and exclusions unchanged; no sorry/newaxiom/native_decide/trust shortcut.
-All15public obligations and full Approved_i remain open. composed source/runtime full producer/
+All15public obligations and full Approved_i remain open. The full composed source/runtime producer/
 arbitrary-contract binding and opcode-execution bridge full p10_execution_bridge remain OWNED
 unfinished work; V17 is downstream, frozen Claude V15 is not a producer wait.
 Original frame/world/compiler/bare-prefix/session/event/physical/body inputs
@@ -1284,9 +1278,9 @@ SourceSpec/frontend/rawsessions,VY4event/worldcoupling, executable-bytecodeP10
 body/signature/site-origin, original physical/pass/compiler/frame dependencies;
 composite/bare-prefix ownership is not guessed. No repeated producer ping.
 
-Next original-goal item is bounded native coverage from500 with the same limits,
-then real sync/negativeRPC support and canonical owned producer/P10 work as inputs
-permit. This committed checkpoint/handoff does not complete the original queue.
+At this stage, native coverage from 500, real sync/negative RPC support and
+canonical producer/P10 implementation remained open under the same limits.
+The bounded observations do not complete the original queue.
 The full assignment remains unfinished.
 
 
