@@ -48,8 +48,8 @@ goal here; the diagram vocabulary (`Goals/LoweringDiagram.lean`) is unchanged.
   raw compilation is existential per Source program (bound by function names),
   and so are its entry stubs (the calldata decoding as raw argument expressions,
   the return-data reader): no production ABI dispatcher over raw contracts
-  exists. The bodies those entries run are the production runs `BodiesBound`
-  constrains.
+  exists. The bodies those entries run are the actual production runs
+  `BodiesBound` constrains.
 * Function bodies are bound by name within the main contract; overloads and
   inherited functions share a name and are not told apart.
 -/
