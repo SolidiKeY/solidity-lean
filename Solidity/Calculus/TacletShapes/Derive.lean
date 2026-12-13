@@ -6,10 +6,9 @@ import Solidity.Calculus.PortedMemory.Delab
 /-!
 # The shape of a Lean rule
 
-`ruleShape n` reads the `Shape` of a rule constructor `n` off its type: binders
-are its schema variables (sorts from their types and side conditions,
-`sortOf`), and its `dl{ … }` line, printed in KeY's long forms, is read back as
-tokens in solkey's spelling (`keySpelling`).  Conventions of the notation: the
+`ruleShape n` derives schema-variable sorts from binder types and side
+conditions (`sortOf`), and tokenizes its `dl{ … }` line in KeY's long forms
+with solkey's spelling (`keySpelling`). Notation conventions: the
 `\find`'s bracket is the modality; `h ⟹ p` is `\add(h ==>)` with `p`; the
 postcondition is `post`; a declared local is new (`["\\new", x]`) and its type
 `T`; a statement variable or block carries its own `;`; a type with no solkey
@@ -35,8 +34,7 @@ private def operators : List String :=
   ["<<=", ">>=", "==>", "<->", "⟨[", "]⟩", "->", ":=", "||", "&&", "**", "<<", ">>", "<=", ">=",
     "==", "!=", "++", "--", "+=", "-=", "*=", "/=", "%="]
 
-/-- A printed line as tokens: strings, names (subscripts as digits),
-operators, single characters. -/
+/-- Lex strings, names (subscripts as digits), operators, single characters. -/
 partial def lex (s : String) : List String :=
   go s.toList []
 where
@@ -101,9 +99,8 @@ private def isName (t : String) : Bool :=
   | c :: _ => c.isAlpha || c == '_'
   | [] => false
 
-/-- The locals a program declares, with their sorts, and its tokens with a
-declared type variable written `T`: `A x = …`, `A storage x = …`,
-`A memory x = …` at the start of a statement. -/
+/-- Extract locals and sorts from statement-start declarations `A x = …`,
+`A storage x = …`, `A memory x = …`; replace their type with `T`. -/
 partial def declared (ts : List String) : List (String × String) × List String :=
   go true ts
 where
@@ -132,8 +129,7 @@ where
 
 /-! ## Sorts -/
 
-/-- Whether a side condition says the variable is simple: `f x = b` for a
-function named `isSimple`. -/
+/-- Read simplicity from `f x = b` for a function named `isSimple`. -/
 private def simpleSide? (t : Expr) : Option (FVarId × Bool) := do
   let t := if t.isAppOfArity ``autoParam 2 then t.getArg! 0 else t
   let (_, l, r) ← t.eq?
@@ -164,8 +160,7 @@ private def path (space : String) (simple? : Option Bool) (T : Expr) : String :=
     kindOf T
   "\\program Path[" ++ ",".intercalate parts ++ "]"
 
-/-- The solkey sort of a binder of type `ty`: `simple?` is its `isSimple`
-side condition, `afterDot` whether the line names it after a `.`. -/
+/-- Binder sort from `ty`, its `isSimple` condition and occurrence after `.`. -/
 def sortOf (ty : Expr) (simple? : Option Bool) (afterDot : Bool) : MetaM String := do
   let ty ← whnfR ty
   let args := ty.getAppArgs
@@ -278,7 +273,6 @@ def ruleShape (n : Lean.Name) : MetaM Shape := do
       if ← isProp d.type then continue
       let afterDot := (tokens.zip (tokens.drop 1)).any fun (a, b) => a == "." && b == name
       vars := vars ++ [(name, ← sortOf d.type (simple.lookup x.fvarId!) afterDot)]
-    -- the call schema variables the printer writes for a call's parts
     for (x, sort) in callVars do
       if tokens.contains x && !vars.any (·.1 == x) then vars := vars ++ [(x, sort)]
     let fresh := fresh.eraseDups.filter fun (x, _) => !vars.any (·.1 == x)
@@ -300,8 +294,7 @@ instance : Quote Shape where
   quote s := Syntax.mkCApp ``Shape.mk #[quote s.modality, quote s.find, quote s.varconds,
     quote s.goals, quote s.schemaVars, quote s.flags]
 
-/-- The elements of a term of type `List Lean.Name`, by reduction (`whnf` and
-`Lean.Meta.reduceEval`), with no evaluator. -/
+/-- Reduce `List Lean.Name` via `whnf`/`Lean.Meta.reduceEval`; no evaluator. -/
 partial def reduceNames (e : Expr) : MetaM (List Lean.Name) := do
   let e ← whnf e
   if e.isAppOfArity ``List.nil 1 then return []
@@ -309,9 +302,8 @@ partial def reduceNames (e : Expr) : MetaM (List Lean.Name) := do
     return (← reduceEval (e.getArg! 1)) :: (← reduceNames (e.getArg! 2))
   throwError "not a list of names: {e}"
 
-/-- `#derive_lean_shapes d := names` defines `d : List (Lean.Name × Shape)`,
-the shape of each constructor in the list `names` (a `List Lean.Name`,
-evaluated), in order. -/
+/-- `#derive_lean_shapes d := names` defines `d : List (Lean.Name × Shape)`
+as each constructor's shape from the evaluated `List Lean.Name`, in order. -/
 elab "#derive_lean_shapes " d:ident " := " tbl:term : command => do
   let (names, shapes) ← liftTermElabM do
     let ty := mkApp (mkConst ``List [levelZero]) (mkConst ``Lean.Name)
