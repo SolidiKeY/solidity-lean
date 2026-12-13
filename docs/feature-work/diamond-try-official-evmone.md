@@ -127,7 +127,7 @@ scripts/tool-job.mjs, validation in docs/solidity-upstream-tests.md and
 [solc-validation](../solc-validation.md). Their exact published blobs are retained
 in the preceding backend provenance; no unpublished work was imported or agent
 contacted. The JS step event does not transfer to EVMC. Compiler physical-byte
-correspondence remains G46.02/R31, separate from this engine/host stop contract.
+correspondence remains R31, separate from this engine/host stop contract.
 No published existing theorem/module is claimed to implement EVMC host abort.
 
 B's missing primitive is now precise: an **engine-level pre-dispatch cancellation
