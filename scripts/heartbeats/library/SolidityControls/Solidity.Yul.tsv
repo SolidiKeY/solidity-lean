@@ -243,7 +243,7 @@ Views.InventoryRetainedControls	248917
 Views.InventorySnapshotHistoryControls	13281
 Views.JointMemoryControls	5773
 Views.JointRetainedControls	7390
-Views.LayoutOriginNegativeControls	26954
+Views.LayoutOriginNegativeControls	26384
 Views.LinkedCellHashControls	10391
 Views.MappingSlotControls	29889
 Views.MemberArrayControls	8946
@@ -307,7 +307,7 @@ Views.ResidualMcopyControls	7750
 Views.ResidualWindowControls	3336
 Views.RetainedAliasFramesControls	23372
 Views.RetainedAliasOwnershipControls	86163
-Views.RetainedAliasSequenceControls	419333
+Views.RetainedAliasSequenceControls	419332
 Views.RetainedAliasSubControls	48850
 Views.RetainedAliasSubSafetyControls	7417
 Views.RetainedAliasTransactionControls	70225
@@ -342,7 +342,7 @@ Views.RetainedForOptionalControls	1098
 Views.RetainedForOptionalTestControls	1909
 Views.RetainedForPostControls	9850
 Views.RetainedForPostIterationControls	5191
-Views.RetainedForPostLoopControls	25722
+Views.RetainedForPostLoopControls	25555
 Views.RetainedForPostRetentionControls	3928
 Views.RetainedForUnconditionalControls	21057
 Views.RetainedGuardObserverControls	9991
@@ -370,10 +370,10 @@ Views.RetainedLoopWritebackControls	27963
 Views.RetainedMemberControls	16238
 Views.RetainedPairControls	7754
 Views.RetainedShiftControls	9092
-Views.RetainedTupleCompositionControls	5652
+Views.RetainedTupleCompositionControls	5041
 Views.RetainedTupleControls	11264
 Views.RetainedTupleSequenceControls	8667
-Views.RetainedTupleStatementControls	39091
+Views.RetainedTupleStatementControls	39076
 Views.RetainedUnaryControls	14512
 Views.RetainedWhileObserverControls	31433
 Views.RetainedWindowControls	2725

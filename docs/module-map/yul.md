@@ -5,7 +5,7 @@ Canonical descriptions and source links are in the linked fragments.
 
 | Modules | Canonical fragment | Sources |
 |---|---|---|
-| `Yul.lean`, `Yul/Words.lean`, `Yul/Builtins.lean`, `Yul/Syntax.lean`, `Yul/ExpressionCheck.lean` | [00-base.md](yul.d/00-base.md) | [VY1](../feature-work/inline-assembly-vy1.md) [VY2](../feature-work/yul-physical-memory.md) [VY3](../feature-work/inline-assembly-vy3.md) [VY4](../feature-work/inline-assembly-vy4.md) [VY5](../feature-work/vy5-composition.md) [lane](../feature-work/inline-assembly-vy3.md) |
+| `Yul.lean`, `Yul/Words.lean`, `Yul/Builtins.lean`, `Yul/Syntax.lean`, `Yul/ExpressionCheck.lean` | [00-base.md](yul.d/00-base.md) | [VY1](../feature-work/inline-assembly-vy1.md) [VY2](../feature-work/yul-physical-memory.md) [VY3](../feature-work/inline-assembly-vy3.md) [VY4](../feature-work/inline-assembly-vy4.md) [lane](../feature-work/inline-assembly-vy3.md) |
 | `Yul/BlockTyping.lean`, `Yul/ClosedRun.lean`, `Yul/OpenComposition.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/WordLogic.lean`, `Yul/WordRules.lean`, `Yul/WordAdapterLogic.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/RawSource.lean`, `Yul/RawSourceAdapter.lean` | [00-base.md](yul.d/00-base.md) |  |
@@ -125,7 +125,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/World/ReturndataByteLoad.lean`, `Yul/World/ReturndataByteLoadControls.lean` | [vy4-world.md](yul.d/vy4-world.md) |  |
 | `Yul/World/CreationReturnWindow.lean`, `Yul/World/CreationReturnWindowControls.lean` | [vy4-world.md](yul.d/vy4-world.md) |  |
 | `Yul/World/LoadV2Port.lean` | [vy4-world.md](yul.d/vy4-world.md) |  |
-| `Yul/Composition/SourceCatchBinding.lean` | [vy5-composition.md](yul.d/vy5-composition.md) | [`tests/evm-reference/dirty-locals.json`](https://github.com/SolidiKeY/solidity-lean-coord/blob/b439c8cb656bec288415675d92884626ef965492/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/evm-reference/dirty-locals.json) |
+| `Yul/Composition/SourceCatchBinding.lean` | [vy5-composition.md](yul.d/vy5-composition.md) |  |
 | `Yul/Composition/MonetaryLifecycleControls.lean` | [vy5-composition.md](yul.d/vy5-composition.md) |  |
 | `Yul/DirtyReadback.lean` | [vy5-composition.md](yul.d/vy5-composition.md) |  |
 | `Yul/Checks/DirtyReadbackControls.lean` | [vy5-composition.md](yul.d/vy5-composition.md) |  |

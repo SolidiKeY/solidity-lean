@@ -1,1 +1,1 @@
-| `Frontend/StatementGrammarH28/*` | The statement grammar: atom fragments for simple, call, conditional, nested, `try` and `assembly` statements under stated parser premises, printer premises and yields, brace balance, nearest-`else` placement and Gate G0 node twins, with fixtures. |
+| `Frontend/StatementGrammarH28/*` | The statement grammar: atom fragments for simple, call, conditional, nested, `try` and `assembly` statements under stated parser premises, printer premises and yields, brace balance, nearest-`else` placement and intrinsic node twins, with fixtures. |

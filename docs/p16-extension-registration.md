@@ -32,7 +32,7 @@ registrations. Registration edits and changes to baseline hashes
 ([`baseline-inventory.json`](../scripts/h62/item1/p16-generator/baseline-inventory.json)) require review.
 The baseline check requires the pinned base commit to exist in the local Git
 object database. Registration names grant no ownership or authority to change statements.
-H82 permits statement-preserving marker maintenance; producer membership and
+Statement-preserving marker maintenance is permitted; producer membership and
 extension ordering still require separate reconciliation.
 
 ## Checking the generated file

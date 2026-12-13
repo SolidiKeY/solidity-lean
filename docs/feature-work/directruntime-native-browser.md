@@ -228,7 +228,7 @@ is resolved as an ownership decision, not as a repaired backend.
 The prepared cache delivery is **coordinator-pending** at this stage.
 The verified prepared pack and its historical failed worker transport receipt remain intact. No remote cache
 receipt is available for this validation stage and delivery is not marked successful.
-Q-H35-CACHE is resolved by coordinator retrieval; the attested receipt below
+The cache question is resolved by coordinator retrieval; the attested receipt below
 qualifies the eventual delivery separately from this failed transport.
 
 An independent per-file Lean MCP retry now passed: KeySort and DirectRuntime
@@ -389,7 +389,7 @@ not a Lake catalog/full dependency pack.
 
 Bulk generated fixtures, evidence dumps, logs and historical executed-script copies
 are removed from the merge diff and retained on this VM. The committed
-[H44 manifest](../benchmarks/directruntime-2026-11-04/H44-bulk-manifest.json) records
+bulk manifest (`*-bulk-manifest.json` in [directruntime-2026-11-04](../benchmarks/directruntime-2026-11-04/)) records
 the absolute archive path, byte size, SHA256 and coverage. All1530 archived files
 were verified against preserved originals;1404 tracked bulk paths were untracked.
 The review diff contains80 scripts/docs/manifest files,2816 added lines before
@@ -401,7 +401,7 @@ Required runtime/Identity/semantic/full-gate obligations remain open.
 
 ## Fresh native/browser validation (partial)
 
-[Compact manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/h81-progress-manifest.json)
+[Compact manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/*progress-manifest.json")
 records the externally retained, individually hash-verified evidence and cache.
 Fresh builds at source head0140eb13 use206 matching extracted C modules.
 All343 runtime Lean source hashes also match B head64796174; all9 source pins
@@ -419,7 +419,7 @@ Both83-function benchmarks complete249/249 requests over3 rounds. Native median
 1.017780ms versus0.838905ms is a21.32% STOP. Browser median191.497978ms and
 p95235.344016ms rise3.00% and4.88%, while fresh-page startup4531.930874ms
 versus3428.200938ms is a32.20% STOP. Startup is not machine-cold. No unchanged
-stopped candidate was rerun; H68 metadata/runtime/UI differences confound cause.
+stopped candidate was rerun; identifier-metadata/runtime/UI differences confound cause.
 Existing browser negative controls complete13/14 verdicts: invariantCountsToBound
 still throws a traversal stack overflow. Offline/edit/staleness/spec controls
 pass. No budgets, metadata requirements or refusals changed.
@@ -447,7 +447,7 @@ the index,454 archive members. Neither reviewer used Lean or reran benchmarks.
 
 ## Exact B journal receipt and reconciliation
 
-[Reconciliation manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/b-original-reconciliation-manifest.json)
+[Reconciliation manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/b-original-reconciliation-manifest.json")
 records verified delivery of the original537822-byte journal and handoff. The
 84 cases match saved source/compiler identities; explicit selectors identify
 the intended function. Common-field values match, but zero complete request
@@ -472,7 +472,7 @@ open. All bulk stays outside Git with the committed checksum manifest.
 
 ## Exact B journal functional replay
 
-[Replay manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/b-original-replay-manifest.json)
+[Replay manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/b-original-replay-manifest.json")
 distinguishes functional replay from the preceding receipt-only check. The exact delivered original
 84-request journal now runs through native and real Chromium WASM. All84
 complete request objects and reconstructed compact wire lines match delivery.
@@ -526,7 +526,7 @@ IDE job128176919315, succeeded. All16 reported steps passed, including the
 native build/audit guards, generated-C/leanrt/GMP WASM build, offline HTML and
 fresh offline launch/proof/reopening tests. Independent finder and skeptic
 confirmed the head and result through live GitHub reads. The
-[CI manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/pages-sdk-config-ci-manifest.json)
+[CI manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/pages-sdk-config-ci-manifest.json")
 pins externally retained logs and metadata. This clears the IDE-fix validation
 wait; the overall workflow was still running its Solidity job at inspection.
 No default-branch deployment, original timing STOP resolution or whole-goal
@@ -534,11 +534,11 @@ completion is inferred. This documentation increment changes no tested code.
 
 ## Reviewed primitive-return intake and fresh regressions
 
-[Results manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/primitive-return/results-manifest.json)
+[Results manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/primitive-return/results-manifest.json")
 records source build `1e8b4cee884df7f90bf711abfddce5a6f8957d10`. After adopting
 published master33eb46304, this consumes exactly the listed production file
 `Shared/Intrinsic.lean` from reviewed producer957e5def, SHA74c01bac…4577.
-It does not consume the unpublished H90 Translate/Compose changes or qualify
+It does not consume the unpublished Translate/Compose reader changes or qualify
 the whole producer branch. No producer definition was manually rewritten.
 
 Fresh native and WASM builds pass in294.26s/268.69s, sampled RSS1.74GB/1.47GB.
@@ -598,7 +598,7 @@ The relink itself succeeded; postprocessing first looked for direct.symbols
 instead of the emitted direct.js.symbols. A post-only recovery verifies whole
 binary equality and reads the existing map, without another relink or request
 run. Exact trace/map/source bytes are packaged for A. The map qualifies only
-the historical6ae binary, not the fresh19e or whole H90 reader.
+the historical6ae binary, not the fresh19e or whole reader.
 
 Final read-only finder and skeptic reviews pass with these limits. They
 independently checked both archive hashes/counts, gate exits and the exact
@@ -630,7 +630,7 @@ parity. Seven per-file diagnostics report0errors;32marker guards,18finite modal
 cases/effect/refusal controls and12intrinsic memory controls pass. Both decoder
 lemmas print only propext,Classical.choice,Quot.sound. These are decoder/model
 facts and trusted compiled-checker observations,not source/compiler/ABI/native
-preservation or exhaustive source/H90 migration proofs. Ordinary-request traces
+preservation or exhaustive source/reader migration proofs. Ordinary-request traces
 and browser assets load no forbidden serialized environment/frontend resources;
 reviewed frontend-origin generic bodies remain explicitly classified.
 
@@ -662,7 +662,7 @@ ship-cache.sh or cross-cache coherence claim is made.
 
 ## Address-local qualification and reviewed conflict versions
 
-[Address results manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/address/results-manifest.json)
+[Address results manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/address/results-manifest.json")
 pins source build4234b74778787f681ebb50f2890355d99f37731a,exact producer0834bc67
 Translate/Compose hashes and verified packet c19c588e…ec5dfb. The delivered
 0a96c06e producer archive was inspected without execution. Consumption is authorized
@@ -731,7 +731,7 @@ Published master4f0a2d6abe3a920d8c5a20c8c06d373a1014824d contains reviewed
 producer09bb5b5e. The clean ort merge
 0eb39db1dba7f81e4d8d0b4756ab50b87d4dcd6d retains both exact producer files and
 the explicit EM_CONFIG fix. The coordinator merge wait is fulfilled.
-[Post-merge manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/address/post-merge-manifest.json)
+[Post-merge manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/address/post-merge-manifest.json")
 records refreshed builds and all controls;prior4234receipts remain frozen.
 
 All343currentruntime sourcefiles match published4f0. Compared with09bb,the only
@@ -762,11 +762,11 @@ per-file indexes and SHA256;cache delivery remains coordinator-pending.
 The environment packet pins producer44d89439 and an eight-module frontier.
 Seven current file hashes match;Translate90479 is missing. The advertised branch
 fetch succeeds,but exact-SHA fetch returns128/notourref,and packet/evidence paths
-are absent. The [exact delivery request](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/environment-source-request.json)
+are absent. The [exact delivery request](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/environment-source-request.json")
 records hashes and required bytes;no decoder/source fixture is reconstructed.
 The requested16environment cases and15metadata negatives remain unqualified.
 
-Independent [source-ID preparation](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/request-identity/preparation-manifest.json)
+Independent [source-ID preparation](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/request-identity/preparation-manifest.json")
 now binds actual positive unique compiler function IDs into fixture and guard
 requests,then checks returned IDs on native and real Chromium. Sixteen retained
 address fixtures plus2guards perbackend pass unchanged verdict/tag expectations,
@@ -820,7 +820,7 @@ After validation, the branch fast-forwarded to published master
 3a5b9de412b84a13777b6fbf8c8f310e10b3448e. All 343 compiled runtime sources and
 checked repository build inputs are unchanged. The original source-build and
 binary identities remain explicit in the
-[results manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/environment/results-manifest.json).
+[results manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/environment/results-manifest.json").
 
 The original producer AST and evidence archive remain undelivered. A fresh
 independent compilation of the authenticated source with the producer arguments
@@ -888,7 +888,7 @@ unchanged; no Lean source, theorem, budget or trust boundary changed.
 ## Slow-example runner prerequisites and pre-use design
 
 The slow-example runner scope includes two rejected Terra drafts for review.
-The remaining H55–H58 work is outside this scope; runtime STOPs remain open. The
+Other remaining work is outside this scope; runtime STOPs remain open. The
 existing fourteen-module non-default slow library is retained. The
 [pre-use contract](../testing/directruntime/native-browser-runner-design.md)
 requires sealed source/Git/package/toolchain/cache inputs, actual kernel cgroup
@@ -908,7 +908,7 @@ Independent read-only finder/skeptic reviews found and resolved regular-file,
 isolated-Git/package and cleanup-contract gaps. No production runner, real
 slow-module checks, matched measurements, CI qualification or pin relocation
 is claimed. The authenticated b3fb intake contains the latest module-times
-result and both rejected drafts; it supersedes the older H82 report. An exact
+result and both rejected drafts; it supersedes the older report. An exact
 reviewed axiom-pin migration is a prerequisite for a coordinator quiet window.
 
 
