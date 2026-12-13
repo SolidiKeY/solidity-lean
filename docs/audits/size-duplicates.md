@@ -39,7 +39,7 @@ finder (`8d6f160a8`), unchanged at supplied reference `94f9862b6`, a merge commi
 It emits no candidates on this short family: its fifteen-constant-token minimum
 filters out these declaration blocks. This pilot uses an exact declaration
 pattern. No standalone measured t3 rollout artifact is available in the checkout;
-no saving from it is imported. Pending t3-dedup-rollout and t1-yul-views-generic
+no saving from it is imported. Pending dedup-rollout and generic-Yul-views
 work named in [direction](direction.md#making-it-smaller), and the translation
 validation lanes in [size reduction](size-reduction.md#area-studies), retain their
 scopes; this pilot does not repeat their compiler or layout abstractions.
@@ -146,6 +146,6 @@ VM/tree RSS. Three complete repetitions include support-file elaboration.
 Ordered before/after runs retain filesystem-cache drift, so small differences
 are not evidence of speedup.
 
-Limitations: **no systemd scope on the cloud VM (H232)**; no swap. A single regular
+Limitations: **no systemd scope on the cloud VM**; no swap. A single regular
 declaration family does not represent arbitrary semantic duplication. The
 781-line projection must not be scaled to the 26,599-line candidate footprint.

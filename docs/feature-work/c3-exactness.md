@@ -2,9 +2,8 @@
 
 The merge and graph proof layers are implemented. The historical report records
 kernel checks on base `6f3eedf0788ee1f8a3bcf230558c712ecdca04d5`; this does not
-certify historical runs whose supporting exports are unavailable (see historical gaps below). Reported branch:
-`codex/solidity-sol2-20261104/c3-exactness`; repository:
-`/workspace/solidity-lean`. Reported compiler-fixture success does not establish full final gates;
+certify historical runs whose supporting exports are unavailable (see historical gaps below).
+Reported compiler-fixture success does not establish full final gates;
 this document does not declare the frozen assignment complete.
 
 ## Producer and independent specification
@@ -275,7 +274,7 @@ At published b419c3cf4f642ae519b66bebc26cdf2f7cf93574, verified against
 origin/master, all six producer pins remain byte-identical.
 At this publication, Trace matches the C3 proof; Controls matches reviewed
 dc6b974c and lacks the three additive backfill controls. Seven other new
-modules are absent from this partial integration. [`integration-manifest.json`](https://github.com/SolidiKeY/solidity-lean-coord/blob/22dbf311332804f230db33147b0ac49d18964ce9/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/sol-c3-exactness/integration-manifest.json) records
+modules are absent from this partial integration. [`integration-manifest.json`](https://github.com/SolidiKeY/solidity-lean-coord/tree/22dbf311332804f230db33147b0ac49d18964ce9/evidence "archived tests/sol-c3-exactness/integration-manifest.json") records
 the exact remaining scoped patch and hash. The external master gate receipt
 is coordinator evidence for partial publication, not the C3 final gate.
 
@@ -314,7 +313,6 @@ The recorded C3-module build, guarded axiom inventory, both kernel-control modul
 pinned compiler fixtures, acceptance controls and KeySort pass on the reporting VM.
 That build is a warm replay; Audit/Controls/GraphControls were separately
 re-elaborated through per-file MCP. No theorem/source/proof budget changed.
-H35-HANDOFF.md and evidence/h35-gates.json record commands, exits and resources.
 
 The recorded coordinator-mode ship-cache.sh attempt exits 2 for missing
 catalog/transport configuration. The verified 72-artifact/24-module cache packet is
@@ -344,8 +342,8 @@ published files match the previous reported publication. That observation lacks 
 the Controls backfill; it does not establish original shared
 registration or integrated driver/gates/readiness obligations.
 Proof/source/toolchain/budgets are unchanged, so existing VM gate receipts
-remain bound to identical inputs. See evidence/h41-cache-delivery.json and
-evidence/h41-master-observation.json. Neither receipt establishes shipment or import.
+remain bound to identical inputs. The recorded cache-delivery and master-observation
+receipts establish neither shipment nor import.
 
 
 ## Source identity at 8495f1de (2026-11-05)
@@ -400,10 +398,8 @@ The verified integration b86ae4568cef6d6226f4d170360bbb089debe3fb preserves all 
 proof bytes and existing work. Actual C3-build/axiom/control/fixture/acceptance/
 KeySort/corpus checks pass. All eight source gates pass after intact relocation
 of the prior sealed packet outside source scanner roots: its copied Audit
-caused 236 duplicate pins, not a published registry loss. The prior packet is at
-/workspace/c3-exactness-artifacts/integrated-943fa28ff1a878d33988226f14bd6b9f98bdd5a8
-with unchanged checksum manifest 85a25442...ae83e4b; exact evidence and path
-supersession in tests/sol-c3-exactness/evidence/b86-artifact-relocation.json.
+caused 236 duplicate pins, not a published registry loss. The prior packet keeps
+its unchanged checksum manifest 85a25442...ae83e4b.
 No shared scanner/registry change. Historical OpenLoops/full-driver reserve stops
 remain unwaived; 277 project source imports unchanged, no new cache verified,
 full runtime and readiness remain blocked. See tests/sol-c3-exactness/B86-HANDOFF.md.

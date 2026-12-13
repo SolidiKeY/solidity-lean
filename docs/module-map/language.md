@@ -249,12 +249,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/Context.lean` | [et2-context.md](language.d/et2-context.md) |  |
 | `Examples/ElabTotal/Lower.lean` | [et2-lower.md](language.d/et2-lower.md) |  |
 | `Examples/ElabTotal/Values.lean` | [et2-values.md](language.d/et2-values.md) |  |
-| `Examples/ElabTotal/AbiFnType.lean` (H1359) | [et2v-abifntype-total.md](language.d/et2v-abifntype-total.md) |  |
-| `Examples/ElabTotal/AbiTyExpr.lean` (H1359) | [et2v-abityexpr-total.md](language.d/et2v-abityexpr-total.md) |  |
+| `Examples/ElabTotal/AbiFnType.lean` | [et2v-abifntype-total.md](language.d/et2v-abifntype-total.md) |  |
+| `Examples/ElabTotal/AbiTyExpr.lean` | [et2v-abityexpr-total.md](language.d/et2v-abityexpr-total.md) |  |
 | `Syntax/Elab/Values.lean` (total helpers) | [et2v-values-helpers-total.md](language.d/et2v-values-helpers-total.md) |  |
 | `Syntax/Elab/Values.lean` (total helpers, `bytesPure`) | [et2v-values-helpers-total.md](language.d/et2v-values-helpers-total.md) |  |
 | `Syntax/Elab/Values.lean` (total helpers, `narrowWholeUse?`) | [et2v-values-helpers-total.md](language.d/et2v-values-helpers-total.md) |  |
-| `Examples/ElabTotal/Values.lean` (H1359) | [et2v-values-helpers-total.md](language.d/et2v-values-helpers-total.md) |  |
+| `Examples/ElabTotal/Values.lean` | [et2v-values-helpers-total.md](language.d/et2v-values-helpers-total.md) |  |
 | `Syntax/Elab/Values.lean` (total ABI helpers) | [et2v-values-helpers-total.md](language.d/et2v-values-helpers-total.md) |  |
 | `Correctness/Elab/Total.lean` | [et3-elab-knot-total.md](language.d/et3-elab-knot-total.md) |  |
 | `Syntax/Elab/CallMeasure.lean` | [et3-elab-knot-total.md](language.d/et3-elab-knot-total.md) |  |
