@@ -366,7 +366,7 @@ sequence is proved successful at every horizon from four; horizon three times
 out without changing the world. This combination law uses stored-clean Source
 locals alongside separate raw snapshot controls.
 
-Initial scratch failures, including default decide recursion depth, are kept;
+Failure evidence, including default decide recursion depth, is retained;
 kernel decide and explicit constructor proofs discharge controls without raised
 budgets. The producer proof uses the concrete conversion witness.
 Conversion/typing laws do not establish frontend admission.
@@ -791,7 +791,7 @@ preserved. This does not freeze local values or views depending on them.
 An inhabited default/unchecked witness instantiates the law for every world and
 horizon. Success and timeout controls retain local writes and dirty decoder
 refusal. Proofs use bounded one-step rewrites rather than recursive unfolding;
-failed scratch attempts remain in external evidence. General P16, admission,
+failed attempts remain in external evidence. General P16, admission,
 dirty compiler adequacy and final lane gates remain open.
 
 Recorded scoped kernel checks pass; final lane
@@ -879,12 +879,12 @@ forms. Concrete clean Source agreements, raw world preservation and finite-norma
 exclusions retain actual supported-body/post premises. No optional-guard semantics
 is duplicated. Controls contrast omitted and present guards, retain partial post
 writes and demonstrate continuing iteration after the body clears a local.
-Incoming ExtCall fields are preserved. General P16, admission,
+Existing ExtCall fields are preserved. General P16, admission,
 dirty compiler adequacy and final lane validation remain open.
 
 The recorded library build passed (3,270 jobs), along with trust, layers,
 roots and documentation checks. The axiom-pin gate failed on an unrecorded
-Mathlib cache test pin outside the lane; its raw failure is retained, not
+Mathlib cache test pin outside these adapters; its raw failure is retained, not
 reported as a pass. Eight adapter laws and six controls have only standard
 Lean axioms.
 
@@ -892,7 +892,7 @@ The recorded touched checks passed (169 jobs); both omitted-guard files have
 zero diagnostics. The upstream cache scan yields
 6,343 axiom pins with zero drift. The shared checker and module map retain the
 full upstream definitions and existing lane rows.
-No Source or scoped-syntax definitions were changed by the lane.
+Source and scoped-syntax definitions are unchanged.
 
 ### Boolean failure classification
 
@@ -1418,9 +1418,9 @@ passing gates; no checking/proof limits were increased.
 
 ### P16 dependency boundary
 
-The P16 import boundary is byte-identical to the published and
-previous local versions. The module map retains both row sets with one generic P16 row; generated
-roots retain both sets of imports. Source, Core call syntax and local runtime definitions are unchanged.
+The P16 import boundary is byte-identical across its published and local
+versions. The module map contains both row sets with one generic P16 row;
+generated roots contain both sets of imports. Source, Core call syntax and local runtime definitions are unchanged.
 Focused P16, local-horizon and published P20 interface checks pass, with no layer
 violations.
 P20 pending producer fields remain explicit obligations; importing them proves
@@ -1705,8 +1705,8 @@ ExtCall, evaluator, layout, observation or proof-budget changes are introduced.
 
 Both modules have zero per-file diagnostic errors; focused Lean, generated-root
 and layer checks pass. Eleven scoped axiom reports use only Lean standard
-axioms. The initial missing Source.Semantics import and invalid-import tactic
-attempts remain raw failures, distinct from the corrected valid-import attempts
+axioms. Missing Source.Semantics imports and invalid-import tactic
+attempts are raw failures, distinct from valid-import attempts
 and passing concrete proofs. No checking/proof limits were increased.
 
 ### Completed raw-frame statement horizons
@@ -1737,8 +1737,8 @@ final lane gates remain open.
 
 Both modules have zero per-file diagnostic errors; focused Lean, generated-root
 and layer checks pass. Fifteen scoped axiom reports use only Lean standard
-axioms. Raw failed standard automation, initial fixture-parenthesis correction
-and scratch constructor-tactic correction remain separate from passing checks;
+axioms. Raw standard-automation failures and fixture-parenthesis and
+constructor-tactic corrections remain separate from passing checks;
 no control statement, expected outcome or proof/checking limit changed.
 
 ### Completed raw sequence and block horizons
@@ -1760,8 +1760,8 @@ backup is 1, giving an explicit cell witness against coherence. This witness
 also proves dirty projection refusal without whole-frame brute-force checking.
 Separate clean-start observation and all-fuel concrete Source block agreement
 controls retain the existing coherence boundary.
-The original brute-force control proof reached the existing heartbeat limit.
-The cell-witness proof, beta reduction and corrected scratch indentation pass
+Brute-force control checking reached the existing heartbeat limit.
+The cell-witness proof and beta reduction pass with valid indentation
 without changing any control statement, outcome or checking/proof limit.
 These same-context Boolean expression sequences add no declarations, arbitrary
 control, Source dirty readback, general admission or compiler adequacy.
@@ -1904,8 +1904,8 @@ Nine controls inhabit actual P16 adapter types and exercise break/continue/
 normal exits, raw 2/257 retention, larger-horizon whole-frame equality,
 all-fuel driver agreement, early timeout and a false guard skipping the body.
 The adapter's actual all-fuel Source correctness remains separately clean-start.
-The initial alias rewrite failure is retained; exposing the identical concrete
-adapter before rewriting fixes it without changing any statement/outcome/limit.
+Alias rewriting requires exposing the identical concrete adapter first; the
+retained rewrite failure changes no statement/outcome/limit.
 No Source/ExtCall/evaluator/layout/observation changes, general admission,
 dirty Source readback or compiler adequacy are introduced.
 Full VY1/general P16 and final lane gates remain open.
