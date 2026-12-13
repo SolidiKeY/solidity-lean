@@ -3585,6 +3585,7 @@ import Solidity.Frontend.Yul.Parsing
 import Solidity.Frontend.Yul.ScopedParse
 import Solidity.Frontend.Yul.WordParse
 import Solidity.Goals
+import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.AuditData
 import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.BenchmarkCorpus
