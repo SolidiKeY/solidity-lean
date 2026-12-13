@@ -23,13 +23,13 @@ not check these test-local modules. Host cache/staging acceptance remains
 separate from an isolated pass.
 
 The fixtures preserve the original 792-obligation accounting. Their closed
-Source/body/world examples do not establish full H121 callee/compiler/world
+Source/body/world examples do not establish full callee/compiler/world
 or physical-frame correspondence. Keep the existing Premises timing STOP;
 the command refuses that dependency and gives no performance or runtime
 qualification.
 
 Historical proof-cleanup head
-`fb0defdca5c5fe9baa7fd8c1e1271a91d255e1c9` is **UNVERIFIABLE** under H151.
+`fb0defdca5c5fe9baa7fd8c1e1271a91d255e1c9` is **UNVERIFIABLE**.
 Its original claim remains unproven. Fresh checks have new provenance and do
 not recover or replace the missing result; it is not an active dependency.
 
