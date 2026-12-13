@@ -1,8 +1,8 @@
 # Architecture and code audit (2026-11-06)
 
-Read-only audit of `solidity-lean` at base `c0228e0e` (lane
-`cloud/audit-20261106/architecture`). No file outside `docs/audits/` was
-changed. Every number below comes from a command listed in "Method"; the
+Read-only audit of `solidity-lean` at frozen base `c0228e0e`. Audit provenance:
+`cloud/audit-20261106/architecture`; the audit changed no file outside
+`docs/audits/`. Every number below comes from a command listed in "Method"; the
 scripts are in [`architecture-tools/`](architecture-tools/).
 
 ## 1. Verdict
@@ -60,15 +60,15 @@ their order of discovery; the rank is payoff against risk).
 
 | Rank | Finding (§4) | Evidence | Estimated payoff | Effort | Risk |
 |---|---|---|---|---|---|
-| 1 | The "core" is not closed under imports, contrary to `docs/parallelism.md` P1; the checker never tests closure (§1) | 95 direct core→non-core imports (57 from exact-name Yul entries, 13 via `^Solidity\.Roadmap\.`); closure adds 398 modules / 86,664 lines (115 Backend, 109 Evm) | Restores what P1 promises (a compiler edit does not rebuild the calculus); stops drift that grows each lane | S (report) / M (fix edges) | Low |
-| 2 | The cache seed fails on cloud VMs, and the per-file gate needs a restore step only CI runs (§4) | `install.sh` leaves the repo, `elan which lean` panics ("no active toolchain") → "building cold"; per-file gate 59/60 FAIL until `restore-lake-artifacts.py`, 60/60 after | Every cloud lane: seconds instead of a ~24-min cold build; per-file gate usable | S | Low |
+| 1 | The "core" is not closed under imports, contrary to `docs/parallelism.md` P1; the checker never tests closure (§1) | 95 direct core→non-core imports (57 from exact-name Yul entries, 13 via `^Solidity\.Roadmap\.`); closure adds 398 modules / 86,664 lines (115 Backend, 109 Evm) | Restores what P1 promises (a compiler edit does not rebuild the calculus); stops dependency drift | S (report) / M (fix edges) | Low |
+| 2 | The cache seed fails on cloud VMs, and the per-file gate needs a restore step only CI runs (§4) | `install.sh` leaves the repo, `elan which lean` panics ("no active toolchain") → "building cold"; per-file gate 59/60 FAIL until `restore-lake-artifacts.py`, 60/60 after | Cloud VM checks: seconds instead of a ~24-min cold build; per-file gate usable | S | Low |
 | 3 | `Yul/Views`: an 868-file directory of renamed copies on one serial chain (§2) | 207 `Yul.Views` modules in the 211-module longest chain; 137 of 202 near-copy files; 7-way exact families (`OwnershipPlan`, `Frame`, `Following`, …) | Cold-build critical path; ~6k lines of `*Ownership*` → ~1k; one fix instead of 7 | M | Medium |
 | 4 | Controls are on the library's path and cost ~28% of elaboration CPU (§3) | ~117 genuine library→Controls edges; ~780–800 library modules depend on one; Controls elaborate at 8.4 s/kline vs 4.5 (sample 30+30) | Fixtures editable without rebuilding the compiler; ~0.6 CPU-h per cold build if halved | M | Low |
-| 5 | Yul compilation restated per shape, while a generic `Artifact` sits unused (§6) | 20 `structure Artifact`; `source_to_model` in 15 files; `Yul/Compilation/Artifact.lean` imported by none, an "unvalidated draft" of retired lane H55 | One interface; shape files stop being API | M | Medium (needs the `vy2-physical` owner) |
+| 5 | Yul compilation restated per shape, while a generic `Artifact` sits unused (§6) | 20 `structure Artifact`; `source_to_model` in 15 files; `Yul/Compilation/Artifact.lean` imported by none, an "unvalidated draft" documented in H55 | One interface; shape files stop being API | M | Medium (requires interface review and draft validation) |
 | 6 | Seven private byte-identical `run_cons_revert` in the EVM fragment compilers (§5) | 7 × `inductive StmtFrag`/`ProgFrag` in `Evm/Memory*Compile.lean`; `run_cons_revert` equal (md5) in all 7 | Small (7 copies → 1) | S | Medium: home is `Semantics/Run.lean`, ~3,550 dependents |
 | 7 | P2's size limit is not enforced (§8) | 20 files > 1,800 lines (max 3,977); `Source/Horizon.lean` 2,305 lines → largest olean, 95 MB | Worker memory, re-check size | S each | Low |
 | 8 | Duplicated general lemmas (§9) | 340 groups / 485 copies / 177 private, about half real (166 groups name file-local constants) | Mostly falls out of ranks 3, 5, 6 | S–M | Low |
-| 9 | `Roadmap.*` types and milestone tags as names of foundations (§7) | `Roadmap.Pipeline` 3,671 uses, `Roadmap.Word` 1,733; `Roadmap.Contracts` 3,423 dependents; two `Word`s; ~846 tagged paths | Readability; placement itself is by design (G01) | L | High (near-full rebuild, conflicts with live lanes) |
+| 9 | `Roadmap.*` types and milestone tags as names of foundations (§7) | `Roadmap.Pipeline` 3,671 uses, `Roadmap.Word` 1,733; `Roadmap.Contracts` 3,423 dependents; two `Word`s; ~846 tagged paths | Readability; placement itself is by design (G01) | L | High (near-full rebuild, conflicts with concurrent edits) |
 | 10 | Unreferenced library declarations (§10) | 1,553 library theorems (5%) named nowhere else, 803 in Yul; upper bound | Small | S | Low |
 
 ## 4. Findings
@@ -253,17 +253,21 @@ files, one statement six times and another four (`dup_decls.py`, e.g.
 `SwitchCompilation.lean:153`). 42 redundant general-lemma copies in the
 directory.
 
-**Already started, then stopped (found by the skeptic).**
+**Existing draft interface (found by the skeptic).**
 `Solidity/Yul/Compilation/Artifact.lean` is a generic intrinsic `Artifact`
 with `profile`, `code`, `source_to_model`, `model_to_source` and
 `normal_to_model`. It is registered in `Solidity.lean`, but no file imports
 it. `docs/feature-work/h55-yul-artifact.md:3-17` records it as an
-"unvalidated additive draft" of the retired H55 lane. Its successor is
-`vy2-physical`, and interface changes "still need the owner".
+"unvalidated additive draft". That record identifies the retired H55 lane,
+`vy2-physical` as its successor, and the requirement that interface changes
+"still need the owner"; it does not establish a current owner or approval.
 
-**First step.** Do not write a second interface. Ask the `vy2-physical`
-owner whether to validate the H55 draft, then write one adapter (for
-`SwitchCompilation`'s `Artifact` → the generic one) and time it.
+**First step.** Do not write a second interface. Interface review must decide
+whether the H55 draft should be validated and adopted. Adoption requires
+validation of its intrinsic fields and correctness obligations, plus one timed
+adapter (`SwitchCompilation`'s `Artifact` → the generic one). These are
+technical conditions for a separately approved implementation; compiler work
+remains parked, and this audit grants no implementation permission.
 
 ### 7. `Roadmap` and milestone names as foundations
 
@@ -288,8 +292,8 @@ design; what is wrong is the name, and two `Word` types (`Fin (2^256)` and
 `Roadmap/Contracts.lean`/`Roadmap/Evm.lean` into a neutral module (e.g.
 a new `Solidity.Machine.Basic` module) with `export` aliases left in `Roadmap`, so
 no consumer changes at once. **Warning (AGENTS.md):** `Roadmap.Contracts`
-has ~3,400 dependents, so this is a near-full rebuild; do it between lane
-batches. Do module renames only then too.
+has ~3,400 dependents, so this is a near-full rebuild; any such edit or module
+rename requires a coordinated rebuild window without conflicting edits.
 
 ### 8. P2's size limit is not enforced
 
@@ -373,8 +377,9 @@ None blocks this report. Three decisions shape the fixes:
 - Are `*Controls` meant to be importable witnesses? If yes, finding 3 is a
   naming fix plus an allow-list; if no, it is a dependency fix.
 - Should the H55 generic `Yul/Compilation/Artifact.lean` draft be validated
-  and adopted (finding 6), or deleted? Its lane is retired, its successor is
-  `vy2-physical`, and its doc says interface changes need the owner.
+  and adopted (finding 6), or deleted? Interface review must resolve the draft
+  status and required validation before any implementation is approved; the
+  historical routing record does not identify a current decision maker.
 
 ## 7. Skeptic pass
 
@@ -388,7 +393,7 @@ to refute each finding. Its verdicts, and what changed here:
 | 3 | Downgrade | 394 edges → ~117 genuine library edges after removing generated roots and check-like modules; "forbid" → allow-list; Controls can be deliberate witnesses. (The CPU share was added after this pass, from my timing.) |
 | 4 | Downgrade: fix in the wrong place | Restore needs a prior build and a cache path, so it goes in `gate.sh`/`run-lean.sh`, not the fetch script; root cause stated as a missing toolchain outside the repo, not an elan bug; hard-link hazard noted |
 | 5 | Survives for `run_cons_revert`, downgrade for `pushes_zero` | `pushes_zero` copies are about distinct relations; rank lowered to 6; rebuild warning for `Semantics/Run.lean` added |
-| 6 | Downgrade; known, stopped work | Counts corrected (20 `Artifact`s, 15 `source_to_model`); proposed new `ArtifactSpec` withdrawn in favour of the existing H55 draft, owner-gated |
+| 6 | Downgrade; existing unvalidated draft | Counts corrected (20 `Artifact`s, 15 `source_to_model`); proposed new `ArtifactSpec` withdrawn in favour of the existing H55 draft, subject to interface review and validation |
 | 7 | Downgrade: intentional placement | G01 design noted; complaint narrowed to names and two `Word` types; tag count marked approximate; rebuild warning added; rank lowered to 9 |
 | 8 | Survives | Two of 22 > 1,800-line files are exempt (generated corpus, vendored), as already excluded |
 | 9 | Downgrade: upper bound | About half the copies name file-local constants and are not redundant |
