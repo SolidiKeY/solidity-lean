@@ -8,22 +8,25 @@ import Solidity.Syntax.Elab.UncheckedEntryV2
 bound to a proof, pinned or frozen**, and no existing goal is changed.
 
 The frozen `Shrink.Lowering.Production`/`ProductionV2` receipts run the v1
-`elabStmtsP` at any scope; at an `unchecked := true` scope it emits checked
-arithmetic for an ordinary `+ - * **` node (`Examples/Lowering/Sim/UncheckedEntryV2.lean`).
-The compiler never runs that combination (`unchecked { … }` respells its body
-first, `uncheckStmts`): the gap is in what the frozen contracts quantify over,
-and the frozen frame relation admits checked Source frames only. Beside them,
-this module states the additive migration: `ElaborationReceipt` runs
-`Solidity.UncheckedEntryV2.elabStmtsP` (placement stays `SProg.chain`'s);
-`Production` (v1 threading) and `ProductionV2` (v3's caller placement,
-`ThreadedV2`) are the frozen relations with that receipt; `FrameRel` gives the
-Source frame the mode the emitted program was elaborated in; `Diagram.Simulates`,
-`Diagram.FrameTotal` over `Production` and `Diagram.Total` over `ProductionV2`
-are as `SimulatesV2`, `FrameTotal` and `TotalV2` over the frozen ones; and
-`loweringBySimulation` is their conjunction, shaped as `loweringBySimulationV3`.
+`elabStmtsP` at any scope; at an `unchecked := true` scope that producer emits
+checked arithmetic for an ordinary `+ - * **` node
+(`Examples/Lowering/Sim/UncheckedEntryV2.lean`). The compiler never runs that
+combination (`unchecked { … }` respells its body first, `uncheckStmts`): the gap
+is in what the frozen contracts quantify over, and the frozen frame relation
+admits checked Source frames only. The additive migration beside them:
+
+* `ElaborationReceipt`: elaboration through `Solidity.UncheckedEntryV2.elabStmtsP`,
+  placement `SProg.chain`'s; `Production`, `ProductionV2`: the frozen relations
+  with it (v1 threading; v3's caller placement, `ThreadedV2`).
+* `FrameRel`: the v2 frame relation, in the emitted program's elaboration mode.
+* `Diagram.Simulates`, `Diagram.FrameTotal` over `Production`, `Diagram.Total`
+  over `ProductionV2`: as `SimulatesV2`, `FrameTotal`, `TotalV2` over the frozen ones.
+* `loweringBySimulation`: the conjunction, shaped as `loweringBySimulationV3`.
+
 `Diagram.SimulatesOver`/`FrameTotalOver` spell the frozen bodies once, over a
-production relation and a frame mode; at the frozen `Production` and the checked
-mode they are `SimulatesV2` and `FrameTotal` definitionally (checked in the examples file).
+production relation and a frame mode; at the frozen `Shrink.Lowering.Production`
+and the checked mode they are `SimulatesV2` and `FrameTotal` definitionally
+(checked in the examples file).
 
 ## Open for the review
 
@@ -131,7 +134,7 @@ def Diagram.Total [FreshNames] (D : Diagram) : Prop :=
     ∃ b' : Body, b'.SameInput b ∧ ∃ m, D.Assoc b' u m
 
 /-- **Final composition** (draft; not a `@[goal]`): `loweringBySimulationV3` through the v2
-entry, except the frozen `SessionLift`, not yet connected to this production. -/
+entry, with the frozen `SessionLift`, not yet connected to this production. -/
 def loweringBySimulation : Prop :=
   letI : FreshNames := productionNames
   CallerBound ∧
