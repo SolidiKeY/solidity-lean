@@ -56,7 +56,7 @@ theorem loop_success_invariant {α : Type} (body : α → TRes α) (c : α → T
     simpa only [hi] using inv
 
 /-- Every finite bound of a genuine no-failure identity-body/true-guard loop
-is still pending. This is an existing TLoop execution, not G01 gas failure. -/
+is still pending. This is an existing TLoop execution, not gas failure. -/
 theorem forever_iteration {α : Type} (n : Nat) (s : α) :
     TLoop.iterN (fun x : α => .ok x) (fun _ => .ok true) n s = .inl s := by
   induction n with
