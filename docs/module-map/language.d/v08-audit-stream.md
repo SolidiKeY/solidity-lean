@@ -6,7 +6,7 @@ is unchanged. Source hashes, selected-module filtering, captured fields and
 exclusive-write guards are retained. Bind any new capture to the current
 collector/template hashes; do not relabel historical receipts. Sort captured
 rows outside Lean when deterministic presentation is needed. Inventory and
-name matching do not establish feasibility, statement fidelity or H68 adequacy.
+name matching do not establish feasibility, statement fidelity or adequacy.
 
 `--result-shapes` optionally captures the conclusion head after all binders,
 equality operand heads and their kernel defining modules, and syntactic
