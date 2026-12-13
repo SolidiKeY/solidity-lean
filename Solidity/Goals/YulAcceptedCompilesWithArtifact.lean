@@ -22,11 +22,7 @@ open Solidity.Goal
   reads use DUP and writes use SWAP, whose Backend index is `Fin 16`; a read at
   stack height `h` above the locals (counting the `depth` newer words) needs `h + i < 16`, and a
   write needs `depth + i < 16` (`lowerLocal`, `lowerAssign`, `lowerBinary`).
-  Syntactic: computed from the program and the depth, never from success.
-* The goal requires producer success on every accepted program and, at every
-  fitting depth, selection into `Evm.Instr` by the existing word selector
-  (stack, `ADD`, `SUB`, `MUL` and more), with an `Artifact` for the same statement
-  carrying exactly that code and both directions as defined. -/
+  Syntactic: computed from the program and the depth, never from success. -/
 namespace YulArtifact
 
 open Solidity.Yul
@@ -73,10 +69,11 @@ end YulArtifact
 
 /-- Every accepted program compiles: the producer succeeds at some fuel. For every
 successful compilation and every fitting newer-prefix depth, the lowered program
-is emitted, the word selector translates it, and an `Artifact` for the same
-statement has exactly that code. The `Artifact` fields keep every source horizon
-forward, an existential horizon backward, arbitrary machine and caller frames,
-the newer prefix and exact final machine and skip observations. -/
+is emitted, the existing word selector translates it into `Evm.Instr` (stack,
+`ADD`, `SUB`, `MUL` and more), and an `Artifact` for the same statement has
+exactly that code. The `Artifact` fields keep both directions as defined: every
+source horizon forward, an existential horizon backward, arbitrary machine and
+caller frames, the newer prefix and exact final machine and skip observations. -/
 @[goal Solidity.Yul.accepted_compiles_with_artifact "y1-yul-artifact-producers"]
 def yulAcceptedCompilesWithArtifact : Prop :=
   ∀ {c : Yul.Control} {n : Nat} (stmt : Yul.Stmt [] [] c n), YulArtifact.Accepted stmt →
