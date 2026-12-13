@@ -10,25 +10,18 @@ namespace Solidity.Goals
 
 open Solidity.Goal
 
-/-! Concrete intrinsic session semantics (plan step is0-intrinsic-session). The
-obligation is a concrete `Roadmap.IntrinsicSpec` whose worlds are read as actual
-typed contract worlds (`ContractWorld.World` over a catalog of `Contract`s, with
-the `Prog`s it runs) and whose sessions are tied, boundary by boundary, to the
-existing frame semantics:
+/-! Concrete `Roadmap.IntrinsicSpec` with actual typed `ContractWorld.World`s
+and programs over a catalog of `Contract`s. `View.Boundary x en h n t` ties a
+session of `x` in `en` to typed world `t` after exactly history `h` and `n` actions.
+Boundaries are observed without resource failure; every listed world is one.
 
-* `View.Boundary x en h n t`: the session of world `x` in `en` stands at a
-  transaction boundary after exactly the history `h`, with `n` actions issued, in
-  the typed world `t`. Boundaries are observed at bounds without resource failure,
-  and every listed world is one;
-* at a boundary, a deployment or transaction whose body never leaves its contract
-  (`Prog.callsBack true = false`, and no response table changes its result) is
-  exactly `World.transact` of `World.create` / `World.call`: the logical
-  `Prog.run`, with no fuel in the statement. Exhaustion and divergence yield no
-  event at a bound without resource failure (`ContractWorld.catchable`), and a
-  completed run is observed at some such bound;
-* dropped requests (`Funded`, the reading of `Lang.Affordable` at the boundary's
-  history), credits, the end of the session, the callee strategy's moves,
-  `Forward`, `Guard` and the environment maps are those of `Roadmap/Contracts.lean`.
+Determined bodies have `Prog.callsBack true = false` and response-invariant
+results. Their transaction and deployment laws use logical `Prog.run`, without
+fuel. Exhaustion and divergence yield no event without resource failure
+(`ContractWorld.catchable`); completed runs are observed at some such bound.
+Dropped requests (`Funded`, reading `Lang.Affordable` at the boundary history),
+credits, session completion, callee moves, `Forward`, `Guard` and environment maps
+follow `Roadmap/Contracts.lean`.
 
 Not determined by the typed definitions this reads, and therefore not chosen
 here: how the strategy's answers reach a body that leaves its contract (`TTx.ext`
@@ -55,10 +48,9 @@ open Solidity.Roadmap
 open Solidity.Lowering.V08.EnvironmentProjection
   (liftWord lowerWord liftAddress lowerAddress requestContext)
 
-/-- The code of a compilation: its contracts by position (as `Artifact.contracts`
-and `Event.create` number them), the selected one, their roles, and the programs a
-deployment or a request runs. `ctor` and `entry` resolve constructor arguments and
-calldata to actual typed programs; an entry's `result` gives its return data. -/
+/-- Compilation contracts indexed as in `Artifact.contracts` and `Event.create`,
+the selected contract and roles. `ctor` and `entry` resolve constructor arguments
+and calldata to typed programs; an entry's `result` gives its return data. -/
 structure Code where
   contracts : List Contract
   main : Nat
@@ -134,10 +126,9 @@ def Moved : Move → Event → Prop
   | .reenter t s v i st, x => x = .reenter t s v i st
   | .credit t v, x => x = .credit t v
 
-/-- How a candidate's worlds are typed worlds: the typed world of each world, the
-world a compilation starts from (nothing deployed), the world resumed at a typed
-world, the slot preimages of the keys a typed world stores, and the transaction
-boundaries of a session (history, actions issued, typed world). -/
+/-- Typed readings, initial worlds (nothing deployed), resumed typed worlds,
+stored-key slot preimages, and session boundaries (history, actions issued,
+typed world). -/
 structure View (I : IntrinsicSpec) where
   typed : I.World → TypedWorld
   initial : Code → I.World
@@ -225,15 +216,13 @@ structure Laws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
         some sum →
       ∃ cw' : ContractWorld.World code.catalog, Credited cw (liftAddress target) sum cw' ∧
         V.Boundary x en (h ++ [done]) (n + 1) ⟨code, cw'⟩
-  /-- **A transaction that never leaves its contract is the actual frame**: at a
-  boundary, an affordable request, covered by its sender's funds in the world, to an
-  instance whose code resolves its input to a body without external interaction,
-  whose result no response table changes, is
-  the next event exactly when `World.transact` of the actual `World.call`
-  completes, with that outcome; the world it reaches is listed and is the next
-  boundary. As the first event of a session, at any admissible bound (resource
-  failures included), its outcome if shown is that one or a revert with empty
-  data; past the first step a failing bound may have reached another world. -/
+  /-- At a boundary, an affordable request covered by its sender's world funds,
+  resolved at its target instance to a noninteracting body with a result invariant
+  under response tables, is the next event exactly when the actual
+  `World.transact` of `World.call` completes, with that outcome and a listed next
+  boundary world. At any admissible bound, including resource failures, a shown
+  first session event has that outcome or an empty-data revert; after the first
+  step a failing bound may have reached another world. -/
   transacts : ∀ x en h n (code : Code) (cw : ContractWorld.World code.catalog)
       (q : Request) (k : Fin code.contracts.length) (st : Storage (code.catalog k))
       (entry : ContractWorld.Entry (code.catalog k) Bytes),
