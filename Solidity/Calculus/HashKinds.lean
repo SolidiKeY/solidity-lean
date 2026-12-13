@@ -177,9 +177,8 @@ def XRel (k₂ : HashKind) {Γ Γ' : Ctx} (θ : XMap Γ Γ') (τ : State C Γ) (
     ∃ id, (TEnv.get i τ.env).map (·.id) = some id ∧
       TEnv.get j (τ.lift θ.thin d).env = τ.glob.memT.hashId k₂ R id
 
-/-- **`XRel` where the premise reads**: each string's extra word its hash
-of kind `k₂` wherever that hash, as an input and an output, is one of `Q`'s
-(the hashes the body evaluates, past the updates that land). -/
+/-- **`XRel` where the premise reads**: each extra word is its string's `k₂` hash
+where that hash as input and output belongs to `Q` (past updates that land). -/
 def XRelQ (k₂ : HashKind) {Γ Γ' : Ctx} (θ : XMap Γ Γ') (τ : State C Γ) (d : TEnv C τ.H Γ')
     (Q : Option (List Nat) → PrimTy.uint.Denote → Prop) : Prop :=
   ∀ {R : RefTy} (i : Idx Γ (.mem R)) (j : Idx Γ' (.val .uint)), θ.ext i = some j →
@@ -370,9 +369,8 @@ def _root_.Solidity.Rhs.xkV (k₂ : HashKind) {Γ Γ' : Ctx} (θ : XMap Γ Γ') 
   | .val a => (a.xk k₂ θ).map .val
   | _ => none
 
-/-- A one-element update with no push read past new binders: a storage
-write, a value local set, a value local declared (its continuation past
-the declared local). -/
+/-- A one-element update without push, read past new binders: storage write,
+value local set or declaration (its continuation past the declared local). -/
 def _root_.Solidity.Upd.xk1? (k₂ : HashKind) {Γ Γ' : Ctx} (θ : XMap Γ Γ') :
     {Δ : Ctx} → Upd C Γ Δ → Option ((Δ' : Ctx) × Upd C Γ' Δ' × XMap Δ Δ')
   | _, .snoc U e =>
@@ -396,9 +394,8 @@ def _root_.Solidity.Upd.xk1? (k₂ : HashKind) {Γ Γ' : Ctx} (θ : XMap Γ Γ')
     | .snoc .. | .decl .. | .pop .. | .drop .. => none
   | _, .nil | _, .pop .. | _, .drop .. => none
 
-/-- **A body read past new binders**: equations, `wt`, the connectives,
-and the one-element updates with no push (`Upd.xk1?`); `none` on anything
-else. -/
+/-- **A body read past new binders**: equations, `wt`, connectives and one-element
+updates without push (`Upd.xk1?`); `none` otherwise. -/
 def _root_.Solidity.Fml.xk (k₂ : HashKind) : {Γ Γ' : Ctx} → XMap Γ Γ' → Fml C Γ → Option (Fml C Γ')
   | _, _, _, .tt => some .tt
   | _, _, θ, .eq a b => (a.xk k₂ θ).bind fun a' => (b.xk k₂ θ).map fun b' => .eq a' b'
@@ -1154,11 +1151,10 @@ def _root_.Solidity.Fml.memNodes : {Γ : Ctx} → Fml C Γ → Bool
   | _, .upd _ U φ => U.memNodes1 && φ.memNodes
   | _, _ => false
 
-/-- **The strings the link keeps**: every one (`full`, a reading only the
-completeness proof and its coverage check, `Fml.coveredK2`, take), or those
-the first kind hashes where the premise always reads them.  A string of the second kind the first kind
-hashes nowhere has a word read only where its extra word is (M7, feature
-29). -/
+/-- **The strings the link keeps**: all (`full`, used only by completeness and
+its coverage check, `Fml.coveredK2`), or those whose first-kind hashes the premise
+always reads. A second-kind string never hashed by the first kind has a word
+read only where its extra word is (M7, feature 29). -/
 def _root_.Solidity.Fml.tkKeep (k₁ : HashKind) {Γ : Ctx} (ψ : Fml C Γ) (full : Bool) : Nat → Bool :=
   if full then fun _ => true else fun l => (ψ.topLevels k₁).contains l
 
@@ -1288,10 +1284,9 @@ theorem _root_.Solidity.Op2.nodeLevel?_spec {k : HashKind} {a b s : Srt} (o : Op
     · rw [if_neg hk] at h; cases h
   · cases h
 
-/-- Lift a hash-level witness along an implication of the hash predicate: the
-step the `hLevels_hashIn`/`topLevels_hashIn` cases take from a part (subterm,
-update element, subformula) to the whole. The
-predicates take the string's `R` and `id`, so both unify as patterns. -/
+/-- Lift a hash-level witness along a hash-predicate implication, from a subterm,
+update element or subformula to the whole in `hLevels_hashIn`/`topLevels_hashIn`.
+Predicates take the string's `R` and `id`, so both unify as patterns. -/
 private theorem lvlLift {σ : State C Γ} {l : Nat} {A B : RefTy → Nat → Prop}
     (h : ∃ (R : RefTy) (i : Idx Γ (.mem R)), i.level = l ∧ ∀ id, σ.getV i = some id → A R id)
     (f : ∀ {R id}, A R id → B R id) :
@@ -1684,9 +1679,8 @@ theorem exists_fresh_class (S : List Nat) (n k : Nat) (hn : 0 < n) :
   refine List.mem_map.2 ⟨_, hs, ?_⟩
   rw [Nat.add_sub_cancel_left, Nat.mul_div_cancel_left _ hn]
 
-/-- **Words for the strings not read, linked**: given the first kind's
-words `w` and the second kind's `r`, which agree on the strings `Q` reads,
-some words `e` are `r` on those strings and compare exactly as `w` does. -/
+/-- **Linked words for unread strings**: first-kind words `w` and second-kind `r`
+agreeing on strings read by `Q` admit `e` equal to `r` there, comparing as `w`. -/
 theorem linkChoice {n : Nat} (hn : n * (n + 1) < 2 ^ 256) (w r : Fin n → PrimTy.uint.Denote)
     (Q : Fin n → Prop) (hQ : ∀ a b, Q a → Q b → (w a = w b ↔ r a = r b)) :
     ∃ e : Fin n → PrimTy.uint.Denote, (∀ a, Q a → e a = r a) ∧ ∀ a b, (w a = w b ↔ e a = e b) := by
@@ -1799,11 +1793,10 @@ theorem linkChoiceP {n : Nat} (hn : n * (n + 1) < 2 ^ 256) (w r : Fin n → Prim
     · simp only [hp, ↓reduceIte]
   · simp only [hpa, hpb, ↓reduceIte]; exact h2 a b
 
-/-- **The body with the second kind's words is sound**: where its reading
-under the premise holds, the body holds under the body's premise.  The
-extra words are the strings' hashes of the second kind where the premise
-reads them, and else words that keep the link of the pairs it keeps
-(`linkChoiceP`): only those pairs' strings' first-kind hashes are read. -/
+/-- **The body with second-kind words is sound**: its reading under the premise
+implies the body under its premise. Extra words equal second-kind hashes where
+the premise reads them; elsewhere they preserve kept pairs' links (`linkChoiceP`).
+Only those pairs' strings' first-kind hashes are read. -/
 theorem _root_.Solidity.Fml.tkBody_sound {k₁ k₂ : HashKind} (hk₁ : k₁ ≠ .ecrecover)
     (hk₂ : k₂ ≠ .ecrecover) {Γ : Ctx} (ψ : Fml C Γ) {φ₂ : Fml C Γ} (e : ψ.tkBody k₁ k₂ N false = some φ₂)
     (τ : State C Γ) (hstr : ∀ {R : RefTy} (i : Idx Γ (.mem R)), (τ.getV i).isSome)
@@ -2516,9 +2509,8 @@ end Complete
 /-- The levels of `m` new binders past `n` locals. -/
 def extraLevels (n m : Nat) : List Nat := (List.range m).map (n + ·)
 
-/-- **The second kind's fragment**: the body read past the new binders,
-swapped, reads the extra words only as they compare and as keys of the
-roots they key, which map words to words. -/
+/-- **The second kind's fragment**: the swapped body past new binders reads extra
+words only in comparisons and as keys of their roots, which map words to words. -/
 def _root_.Solidity.Fml.tkBodyRL (k₁ k₂ : HashKind) {Γ : Ctx} (ψ : Fml C Γ) : Bool :=
   match ψ.xk k₂ (XMap.extras (ψ.hLevels k₂).eraseDups Γ) with
   | none => false
@@ -2733,9 +2725,9 @@ theorem tkFix_core {k₁ k₂ : HashKind} (hk₁ : k₁ ≠ .ecrecover) (hk₂ :
     omega) hrel').1 hψ''
 
 
-/-- **Completeness at the body**: where the instance with the second kind's
-words fixed is valid, the one with them free is: a state refuting the free
-one, its words relabeled to the family's, refutes the fixed one. -/
+/-- **Completeness at the body**: validity with second-kind words fixed implies
+validity with them free: relabeling a free countermodel's words to the family's
+refutes the fixed instance. -/
 theorem _root_.Solidity.Fml.tkBody_fix_complete {k₁ k₂ : HashKind} (hk₁ : k₁ ≠ .ecrecover)
     (hk₂ : k₂ ≠ .ecrecover) (hokA : famOKAll N = true) {Γ : Ctx} (ψ : Fml C Γ) {φ₂ φF : Fml C Γ}
     {fullF : Bool} (e₂ : ψ.tkBody k₁ k₂ N false true = some φ₂) (eF : ψ.tkBody k₁ k₂ N true fullF = some φF)
