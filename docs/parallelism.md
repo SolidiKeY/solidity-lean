@@ -54,7 +54,7 @@ found 95 direct core-to-non-core boundary edges. Those exact edges are pinned in
 bytes with `python3 -B scripts/h62/item5/statement-graph/audit_core_baseline.py`.
 They are existing debt, not proof that the core is already closed.
 
-The authorized OT-W0-TOOLING follow-up re-pins current master
+The current baseline pins master
 `fea090bf9fec1a372ad32952a5e72eb4d7015888` at **107** boundary edges.
 `scripts/core-import-current-baseline.json` contains that full snapshot and the
 12 additional edges, each attributed to its verified import-introduction commit;
@@ -206,7 +206,7 @@ the typing, the EVM, the quoters and printers (`Syntax/Quote.lean`,
   one `decide`, against ~600 ms and 18k heartbeats per leaf
   for a tactic proof of the clauses.  A KeY taclet is a clause of that function,
   not a proof step, so that it costs the kernel one evaluation, not a proof;
-- the functions the kernel evaluates keep the intrinsic forms
+- the functions the kernel evaluates keep the kernel-evaluation forms
   (`docs/intrinsic.md`, M0; `docs/kernel-port.md`): recursors and
   `casesOn`, with a `match` twin for compiled code, because a `match` on a
   context-indexed family costs the kernel a context comparison per cast
@@ -377,7 +377,8 @@ Most `Solidity/Examples/` modules are in the default library
 `SolidityExamples` (generated root `SolidityExamples.lean`). The slow
 examples stay out of the default build: `SoliditySlowExamples` is
 non-default and is built in CI and by `run-lean.sh` / `gate.sh full`, not
-by checkpoints. It contains OpenLoops, RevertData, and DecisionGaps with its eleven transitive example importers:
+by checkpoints. It contains OpenLoops, RevertData, and DecisionGaps with its
+eleven transitive example importers:
 
 - `Solidity.Examples.DecisionGaps`
 - `Solidity.Examples.DecisionAPF`
