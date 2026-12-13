@@ -128,6 +128,6 @@ The review constraints are syntax-directed certification rather than arbitrary e
 
 This is a source-inspection audit, not a Lean proof or external proof-assistant rerun. The unresolved F3 theorem remains open; no implementation or runtime correctness follows from this report.
 
-Pinned external source bytes and their `sources.json` and SHA256 manifests have provenance under `/workspace/pa-lowering-evidence/handoff/`. The proposed LOW-1/2/3 questions remain unresolved and authorize no implementation.
+Pinned external source bytes and their source and SHA256 manifests have provenance under `/workspace/pa-lowering-evidence/handoff/`. The proposed LOW-1/2/3 questions remain unresolved and authorize no implementation.
 
-Documentation checks are `bash scripts/check-doc-paths.sh`, `git diff --check <base> HEAD` and `git diff --name-only <base> HEAD`. The path check's normal non-strict mode permits ambiguous references but requires every backticked *.lean reference to resolve. These checks do not establish actual Lean/Lake versions, a passing KeySort result or RUNTIME_GATE_PASS; runtime claims require their own execution evidence.
+Documentation checks are `bash scripts/check-doc-paths.sh`, `git diff --check <base> HEAD` and `git diff --name-only <base> HEAD`. The path check's normal non-strict mode permits ambiguous references but requires every backticked *.lean reference to resolve. These checks do not establish actual `lean`/`lake` versions, a passing KeySort result or RUNTIME_GATE_PASS; runtime claims require their own execution evidence.
