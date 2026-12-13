@@ -120,8 +120,8 @@ private theorem dispatch_refused {n : Nat} {da : TypedArgs Γ ts σs} {dn : Sour
   rw [Typed.inferN]
   show (TypedArgs.inferN n Γ _ >>= _) = _
   rw [hargs]
-  show Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
-  rw [convMatch_none hc]
+  dsimp only [bind, Option.bind]
+  rw [Source.inferConv_none hc]
   split
   · rename_i dn' hs'
     cases Option.some.inj (hs'.symm.trans hs)

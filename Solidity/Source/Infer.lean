@@ -117,6 +117,48 @@ def inferDecode (Γ : Ctx) (g : String) (x ts : Syn .expr) (rx : Unit → Option
     | Option.none => Option.none
   | _ => Option.none
 
+/-- The conversion branch of `f(args)`: `T(x)` for a user type `T`, else `k`. Named
+definitions so proofs can rewrite it without naming a compiler-generated matcher. -/
+def inferConvAt (Γ : Ctx) (f : String) (args : Syn (.list .expr)) (σs : List STy) (da : TypedArgs Γ args σs)
+    (k : Unit → Option (Inferred Γ (.call (.ident f) (.positional args)))) :
+    (o : Option STy) → Γ.convTarget f = o → Option (Inferred Γ (.call (.ident f) (.positional args)))
+  | Option.some τ, hct =>
+    match args, σs, da with
+    | .cons _ .nil, [σ], .cons dx .nil =>
+      if he : σ.explicit Γ.isBase Γ.mapFree τ = true then pure ⟨τ, .convUser hct dx he⟩ else Option.none
+    | _, _, _ => k ()
+  | Option.none, _ => k ()
+
+def inferConv (Γ : Ctx) (f : String) (args : Syn (.list .expr)) (σs : List STy) (da : TypedArgs Γ args σs)
+    (k : Unit → Option (Inferred Γ (.call (.ident f) (.positional args)))) :
+    Option (Inferred Γ (.call (.ident f) (.positional args))) :=
+  inferConvAt Γ f args σs da k (Γ.convTarget f) rfl
+
+theorem inferConvAt_none {Γ : Ctx} {f : String} {args : Syn (.list .expr)} {σs : List STy}
+    {da : TypedArgs Γ args σs} {k : Unit → Option (Inferred Γ (.call (.ident f) (.positional args)))} :
+    ∀ (o : Option STy) (e : Γ.convTarget f = o), o = Option.none → inferConvAt Γ f args σs da k o e = k ()
+  | _, _, rfl => rfl
+
+theorem inferConv_none {Γ : Ctx} {f : String} {args : Syn (.list .expr)} {σs : List STy}
+    {da : TypedArgs Γ args σs} {k : Unit → Option (Inferred Γ (.call (.ident f) (.positional args)))}
+    (h : Γ.convTarget f = Option.none) : inferConv Γ f args σs da k = k () :=
+  inferConvAt_none _ rfl h
+
+theorem inferConvAt_some {Γ : Ctx} {f : String} {a : Syn .expr} {σ τ : STy} {dx : Typed Γ a σ}
+    {k : Unit → Option (Inferred Γ (.call (.ident f) (.positional (.cons a .nil))))} :
+    ∀ (o : Option STy) (e : Γ.convTarget f = o) (h : o = Option.some τ),
+      inferConvAt Γ f (.cons a .nil) [σ] (.cons dx .nil) k o e =
+        if he : σ.explicit Γ.isBase Γ.mapFree τ = true then pure ⟨τ, .convUser (e.trans h) dx he⟩
+        else Option.none
+  | _, _, rfl => rfl
+
+theorem inferConv_some {Γ : Ctx} {f : String} {a : Syn .expr} {σ τ : STy} {dx : Typed Γ a σ}
+    {k : Unit → Option (Inferred Γ (.call (.ident f) (.positional (.cons a .nil))))}
+    (h : Γ.convTarget f = Option.some τ) :
+    inferConv Γ f (.cons a .nil) [σ] (.cons dx .nil) k =
+      if he : σ.explicit Γ.isBase Γ.mapFree τ = true then pure ⟨τ, .convUser h dx he⟩ else Option.none :=
+  inferConvAt_some _ rfl h
+
 mutual
 
 def Typed.inferN (n : Nat) (Γ : Ctx) (e : Syn .expr) : Option (Inferred Γ e) :=
@@ -309,10 +351,7 @@ def Typed.inferN (n : Nat) (Γ : Ctx) (e : Syn .expr) : Option (Inferred Γ e) :
     | Option.none => Option.none
   | .call (.ident f) (.positional args) => do
     let ⟨σs, da⟩ ← TypedArgs.inferN n Γ args
-    match hct : Γ.convTarget f, args, σs, da with
-    | Option.some τ, .cons _ .nil, [σ], .cons dx .nil =>
-      if he : σ.explicit Γ.isBase Γ.mapFree τ = true then pure ⟨τ, .convUser hct dx he⟩ else Option.none
-    | _, args, σs, da =>
+    inferConv Γ f args σs da fun _ =>
       match hs : Γ.structOf f with
       | Option.some dn =>
         match hfs : Γ.env.structFields dn .memory with

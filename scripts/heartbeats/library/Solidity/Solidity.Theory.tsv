@@ -7,11 +7,11 @@ Mutability.Payable	3478
 Mutability.Pure	26866
 Mutability.View	5836
 Progress.Calls	2857
-Progress.Fragment	19487
-Progress.Leaves	3249
+Progress.Fragment	19714
+Progress.Leaves	3227
 Progress.Outcome	614
-Progress.Program	2043
-Progress.Tuple	4119
+Progress.Program	2022
+Progress.Tuple	4106
 Reachable.CallerModel	5748
 Reachable.CleanTail	1043
 Reachable.Mode	2477

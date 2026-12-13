@@ -34,11 +34,6 @@ theorem inferN_call_args_none (h : TypedArgs.inferN n Γ args = none) :
   show (TypedArgs.inferN n Γ args >>= _) = _
   rw [h]; rfl
 
-/-- The conversion match of the call branch (Lean generates no equations for
-it) takes its fallback alternative when no conversion target exists. -/
-theorem convMatch_none {motive x args σs da discr h_1 h_2} (hx : x = none) :
-    Typed.inferN.match_39 Γ motive x args σs da discr h_1 h_2 = h_2 x args σs da discr rfl := by
-  subst hx; rfl
 
 /-- **Dispatch**: past `tryConst` and successful argument inference, with the
 conversion, struct and builtin branches excluded, the call branch is `inferCall`
@@ -50,8 +45,8 @@ theorem inferN_call_dispatch {σs : List STy} {da : TypedArgs Γ args σs}
   rw [Typed.inferN]
   show (TypedArgs.inferN n Γ args >>= _) = _
   rw [hargs]
-  show Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
-  rw [convMatch_none ho.conv]
+  dsimp only [bind, Option.bind]
+  rw [Source.inferConv_none ho.conv]
   split
   · rename_i hs; rw [ho.struct] at hs; cases hs
   · split
