@@ -6,9 +6,8 @@ import Solidity.Calculus.CloseLemmas
 /-!
 # A storage write of a whole value, expanded to its words
 
-Lean only: four exact rewrites of a storage term, each a write of a value
-spelled as the writes of its words (`Theory/Typed/Leaves.lean`), so that
-the closer, which reads a word back from a `save` of that word, sees one:
+Lean-only laws, not SolKey rules: whole-value writes become word writes
+(`Theory/Typed/Leaves.lean`) for the closer's word reads from `save`:
 
 | link | term ⇝ term | by |
 |---|---|---|
@@ -17,33 +16,30 @@ the closer, which reads a word back from a `save` of that word, sees one:
 | `pushExpand` | `push(s, p, v)` ⇝ `save(pushSlot(s, p), p[p.length]@s, v)` | `Storage.push_prim` |
 | `popExpand` | `pop(s, p)` ⇝ `shrink(save(s, p[p.length - 1]@s, 0), p)` | `Storage.pop_prim` |
 
-`p.lᵢ` are the leaves of the written type (`Ty.leaves`), a member by `.f`
-(unchecked, as the program's) and a fixed array's element by `p[i]@s`, its
-bound checked in `s` (`atIn`): the storage the write lands on, where an
-in-range index of a fixed array always passes.  The index of a push is the
-unchecked slot past the end, `p[p.length]@s` (`nextIn`), the index of a pop
-the last live element, `p[p.length - 1]@s`, its `- 1` reverting on an empty
-array, as the pop does.
+`p.lᵢ` are `Ty.leaves`: fields use `.f`, unchecked as in the program;
+fixed-array elements use `p[i]@s`, checked in the destination storage `s`
+by `atIn`, which always accepts in-range fixed-array indices.
+Push uses the unchecked next slot, `p[p.length]@s` (`nextIn`);
+pop uses the last live element, `p[p.length - 1]@s`, whose `- 1` reverts
+on an empty array, as pop does.
 
-**When each fires** (`Tm.expand?`).  A `delete`, a copy at a type of finite
-shape (`Ty.finiteShape`: no dynamic array outside a mapping) with between
-one and `expandBound` words (`Ty.expandable`, counted without listing them,
-`Ty.leafCountAt`, so a `uint[2^200]` is refused in one multiplication); the
-copy only at a reference type, and only from the storage it is written to;
-a push and a pop only of an array of words.  No argument pushes
-(`Tm.pushFree`), so no side is ever out of gas, but the push's own: a full
-array is out of gas on both sides (`Tm.exhB_pushExpand`).
+**Applicability** (`Tm.expand?`): delete and copy require `Ty.finiteShape`
+(no dynamic array outside a mapping) and 1–`expandBound` words
+(`Ty.expandable`); `Ty.leafCountAt` counts without listing leaves,
+refusing `uint[2^200]` in one multiplication. Copy requires a reference type
+and the same source and destination storage; push and pop require word arrays.
+Arguments must be `Tm.pushFree`: only push itself can exhaust gas,
+on a full array on both sides (`Tm.exhB_pushExpand`).
 
-**Why it is exact** (`Tm.eval_expand?`): every term reads alike before and
-after in every typed state, including where it reverts, so the rewrite of an
-update's right-hand sides is an equivalence under either modality
+**Exactness** (`Tm.eval_expand?`): evaluation, including reverts, agrees in
+every typed state. Rewriting update right-hand sides preserves either modality
 (`holds_upd_expand_iff`, by `Upd.rwBy_afterT`).
 
 **How much it grows** (`Tm.spineSaves_expand?`): at most `expandBound` more
 `save`s on the storage spine; a fixed array's element path repeats `s`.
 
-These functions run once a link and use `match` on the indexed families,
-under the exemption of `Calculus/RewriteScoped.lean`'s walks (proposal 104).
+Each link runs these functions once; indexed-family `match` uses the
+`Calculus/RewriteScoped.lean` walks' exemption (proposal 104).
 -/
 
 namespace Solidity
@@ -58,8 +54,7 @@ variable {C : Contract}
 /-- The most words one expansion writes. -/
 def expandBound : Nat := 64
 
-/-- `Ty.leaves`' length with fuel `k`, by arithmetic: a fixed array's is its
-length times its element's. -/
+/-- Arithmetic `Ty.leaves` length at fuel `k`: fixed-array length × element count. -/
 def Ty.leafCountAt : Nat → Ty → Nat
   | 0, _ => 0
   | _ + 1, .prim _ => 1
@@ -68,8 +63,7 @@ def Ty.leafCountAt : Nat → Ty → Nat
   | _ + 1, .ref (.array _) => 0
   | _ + 1, .ref (.mapping _ _) => 0
 
-/-- A type a `delete` or a copy at expands at: of finite shape, with between
-one and `expandBound` words. -/
+/-- Delete/copy eligibility: finite shape and 1–`expandBound` words. -/
 def Ty.expandable (T : Ty) : Bool :=
   T.finiteShape && Nat.blt 0 (Ty.leafCountAt (rankBound T + 1) T) &&
     Nat.ble (Ty.leafCountAt (rankBound T + 1) T) expandBound
@@ -92,8 +86,7 @@ theorem Ty.length_leavesAt : (k : Nat) → (T : Ty) → (Ty.leavesAt k T).length
   | _ + 1, .ref (.array _) => rfl
   | _ + 1, .ref (.mapping _ _) => rfl
 
-/-- What an expandable type is: of finite shape, with between one and
-`expandBound` leaves. -/
+/-- Expandable types have finite shape and 1–`expandBound` leaves. -/
 theorem Ty.expandable_spec {T : Ty} (h : T.expandable = true) :
     T.Finite ∧ T.leaves ≠ [] ∧ T.leafCount ≤ expandBound := by
   simp only [Ty.expandable, Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq] at h
@@ -116,8 +109,7 @@ def Tm.leafPath (s : Tm C Γ .st) : {T U : Ty} → Tm C Γ (.path T) → Path T 
   | _, _, p, .at i l => Tm.leafPath s (.app3 (.atIn (.arr .dyn)) s p (.app0 (.lit i))) l
   | _, _, p, .key k l => Tm.leafPath s (.app3 (.atIn .map) s p (.app0 (.lit k))) l
 
-/-- `acc` with each leaf of `ls` below `p` saved, the first innermost, the
-value `val l` at the leaf `l`. -/
+/-- Save each `val l` below `p` in `acc`, first leaf innermost. -/
 def Tm.saveLeaves (s : Tm C Γ .st) {T : Ty} (p : Tm C Γ (.path T))
     (val : (l : Leaf T) → Tm C Γ (.sv (.prim l.1))) : List (Leaf T) → Tm C Γ .st → Tm C Γ .st
   | [], acc => acc
@@ -130,8 +122,7 @@ def Tm.dfltWord (P : PrimTy) : Tm C Γ (.sv (.prim P)) := .app1 .sval (.app0 (.l
 def Tm.delAtLeaves (s : Tm C Γ .st) {T : Ty} (p : Tm C Γ (.path T)) : Tm C Γ .st :=
   Tm.saveLeaves s p (fun l => Tm.dfltWord l.1) T.leaves s
 
-/-- `save(s, p, find(s, q))` expanded: each leaf saved at the source's word,
-read in `s`. -/
+/-- `save(s, p, find(s, q))`: save each source word read in `s`. -/
 def Tm.copyLeaves (s : Tm C Γ .st) {T : Ty} (p q : Tm C Γ (.path T)) : Tm C Γ .st :=
   Tm.saveLeaves s p (fun l => .app1 .sval (.app2 .find s (Tm.leafPath s q l.2))) T.leaves s
 
@@ -194,8 +185,7 @@ def Tm.asPush? : {k : Srt} → Tm C Γ k →
   | _, .app3 (@Op3.push _ E) s p v => some ⟨E, s, p, v⟩
   | _, _ => none
 
-/-- `copyExpand`: `save(s, p, find(s, q))` at an expandable type that is no
-word. -/
+/-- `copyExpand`: `save(s, p, find(s, q))` at an expandable reference type. -/
 def Tm.copyExpand? (t : Tm C Γ .st) : Option (Tm C Γ .st) :=
   match t.asSave? with
   | some ⟨T, s, p, v⟩ =>
@@ -236,8 +226,7 @@ def Tm.expandK? : ExpandKind → Tm C Γ .st → Option (Tm C Γ .st)
   | .push => Tm.pushExpand?
   | .pop => Tm.popExpand?
 
-/-- **The expansion of a storage term at its head**, the first kind that
-fires. -/
+/-- Expand a storage term's head with the first applicable kind. -/
 def Tm.expand? (t : Tm C Γ .st) : Option (Tm C Γ .st) :=
   (t.delAtExpand? <|> t.copyExpand?) <|> (t.pushExpand? <|> t.popExpand?)
 
@@ -569,8 +558,7 @@ theorem Storage.nextT_eq_len {E : Ty} (st : Storage C) (r : SRef C (.ref (.array
   | some _ => simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, SRef.index,
       Path.index_dyn]
 
-/-- **`pushExpand` is exact**: a push of a word reads as one more slot and
-the word saved at it (`Storage.push_prim`). -/
+/-- Exact word push: add a slot and save the word (`Storage.push_prim`). -/
 theorem Tm.eval_pushWord {P : PrimTy} (s : Tm C Γ .st) (p : Tm C Γ (.path (.ref (.array (.prim P)))))
     (x : Tm C Γ (.val P)) :
     (Tm.pushWord s p x).eval σ = (Tm.app3 .push s p (.app1 .sval x)).eval σ := by
@@ -603,8 +591,7 @@ theorem Tm.eval_pushWord {P : PrimTy} (s : Tm C Γ .st) (p : Tm C Γ (.path (.re
         | some i =>
           simp only [Option.map_some, Option.bind_some, Storage.write_word]
 
-/-- `len(s, p) - 1` on an array of `n` live elements: `n - 1`, reverting at
-`0`. -/
+/-- `len(s, p) - 1` is `n - 1` for `n` live elements, reverting at `0`. -/
 theorem Tm.eval_lastIdx {E : Ty} (s : Tm C Γ .st) (p : Tm C Γ (.path (.ref (.array E)))) :
     (Tm.lastIdx s p).eval σ = (s.eval σ).bind fun st => (p.eval σ).bind fun r =>
       (st.len r).bind fun i => PrimTy.ofInt? .uint (i.1 - 1) := by
@@ -629,8 +616,7 @@ theorem Storage.pop_empty {E : Ty} {st : Storage C} {r : SRef C (.ref (.array E)
   have he : e.toList = [] := List.eq_nil_of_length_eq_zero (SVec.length_toList e)
   simp only [hf, Option.bind_eq_bind, Option.bind_some, SVal.view_array, he, List.reverse_nil]
 
-/-- **`popExpand` is exact**: a pop of a word reads as the last word reset,
-then the length shrunk (`Storage.pop_prim`). -/
+/-- Exact word pop: reset the last word, then shrink (`Storage.pop_prim`). -/
 theorem Tm.eval_popWord {P : PrimTy} (s : Tm C Γ .st) (p : Tm C Γ (.path (.ref (.array (.prim P))))) :
     (Tm.popWord s p).eval σ = (Tm.app2 .pop s p).eval σ := by
   unfold Tm.popWord
@@ -871,8 +857,7 @@ theorem Tm.pushFree_saveLeaves (s : Tm C Γ .st) (hs : s.pushFree = true) {T : T
       simp only [Tm.pushFree, Op3.pushFree, ha, Tm.pushFree_leafPath s hs p l.2 hp, hv l,
         Bool.and_self])
 
-/-- A push of a word is out of gas exactly where its expansion is: at a full
-array, its value returning. -/
+/-- Word push and expansion exhaust gas iff full with a returning value. -/
 theorem Tm.exhB_pushWord {P : PrimTy} (s : Tm C Γ .st)
     (p : Tm C Γ (.path (.ref (.array (.prim P))))) (x : Tm C Γ (.val P)) (hs : s.pushFree = true)
     (hp : p.pushFree = true) (hx : x.pushFree = true) :
@@ -961,8 +946,7 @@ theorem Tm.pickExpand_exh (k : ExpandKind) (σ : State C Γ) : PickExh (Tm.pickE
   | st => exact Tm.exhB_expandK? σ k h
   | _ => cases h
 
-/-- **An expansion in an update's right-hand sides, under either modality**,
-is an equivalence. -/
+/-- Expanding update right-hand sides preserves either modality. -/
 theorem holds_upd_expand_iff (k : ExpandKind) {m : Modality} {Δ : Ctx} {U : Upd C Γ Δ}
     {φ : Fml C Δ} (σ : State C Γ) :
     holds σ (.upd m (Upd.rwBy (Tm.pickExpand k) U) φ) ↔ holds σ (.upd m U φ) :=
@@ -975,9 +959,8 @@ def Fml.updExpand (k : ExpandKind) {Δ : Ctx} (m : Modality) (U : Upd C Γ Δ) (
 
 end Rewrite
 
-/-- **`delAtExpand`, `copyExpand`, `pushExpand`, `popExpand` past the
-program**: every storage term of the kind `k` in the right-hand sides of the
-update at position `i`, expanded, under either modality. -/
+/-- Past the program, `delAtExpand`, `copyExpand`, `pushExpand`, `popExpand`
+expand every kind-`k` storage term in update `i`'s RHSs under either modality. -/
 def FmlRw.expandPast (k : ExpandKind) (i : Nat) : FmlRw C :=
   FmlRw.atSpine (fun m U φ => Fml.updExpand k m U φ) (fun {_ _ _ _ _ _} h σ hψ => by
     dsimp only [Fml.updExpand] at h
@@ -1024,8 +1007,7 @@ def Op3.saveN {a b c s : Srt} : Op3 C a b c s → Nat
   | .save => 1
   | _ => 0
 
-/-- The `save`s on a storage term's spine: down its first arguments while
-they are the storage changed. -/
+/-- Count spine `save`s through first arguments denoting changed storage. -/
 def Tm.spineSaves : {s : Srt} → Tm C Γ s → Nat
   | _, .app2 o x _ => o.spineN * x.spineSaves
   | _, .app3 o x _ _ => o.saveN + o.spineN * x.spineSaves
