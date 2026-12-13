@@ -44,8 +44,8 @@ def StateName.readable (names : List String) : StateName → Bool
   | .src n => names.contains n
   | .old n => names.contains n
 
-/-- A proved row needs no report; any other has one whose line is in its
-function, state names are source names (or `old(...)`) and class is listed. -/
+/-- A proved row needs no report; any other has one whose line is in its function,
+whose state names are source names (or `old(...)`) and whose class is listed. -/
 def Row.readable (names : List String) (row : Row) : Bool :=
   row.status == "proved" ||
     match row.report with

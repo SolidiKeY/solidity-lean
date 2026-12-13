@@ -9,7 +9,7 @@ finds impossible are vacuous. `recorded` is each function's expected verdict:
 fixtures were written as strong, weak or vacuous; survivor diffs were
 hand-reviewed and ids come from the tool. `reported` is the tool's report,
 emitted by `spec-strength.mjs --emit-lean` and compared with a fresh run by
-`spec-strength.test.mjs`. This finite table check runs and certifies no tool. -/
+`spec-strength.test.mjs`. This finite table check runs no tool and certifies none. -/
 
 namespace Solidity.Goals.SpecStrength
 
