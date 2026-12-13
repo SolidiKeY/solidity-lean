@@ -143,7 +143,7 @@ outside this audit scope. All four original obligations remain after repair.
 
 ## Commands and gates
 
-Run from the repository. Paths below are absolute off-git VM evidence paths.
+Run from the repository. Paths below are absolute off-git VM evidence paths under the evidence root `$EVIDENCE`.
 The corrected baseline report records complete argv, source hashes, outcomes
 and per-file wall times. Its cache is separate from the old v4.24 cache.
 
@@ -152,9 +152,9 @@ and per-file wall times. Its cache is separate from the old v4.24 cache.
 | `git fetch --no-tags origin master c6f550e281a7e5affa9a99bc2cdaed556dec00e4` and ancestry check | pass | setup.json |
 | coordinator input SHA256 checks and official archive SHA256 | pass | setup.json, toolchain archive, coordinator-inputs/ |
 | `python3 tests/h62/item2/audit-v09-passes/test_census.py` | pass: 5 tests | census-acceptance.log |
-| `python3 scripts/h62/item2/audit-v09-passes/census.py --output /workspace/h62-audit-v09-passes-evidence/census` | pass: 179 files/1,259 rows, zero verified witnesses | census/census.json, census/census.sha256 |
+| `python3 scripts/h62/item2/audit-v09-passes/census.py --output $EVIDENCE/census` | pass: 179 files/1,259 rows, zero verified witnesses | census/census.json, census/census.sha256 |
 | repeat census into census-repeat and byte comparison | recorded in acceptance-gates.json | deterministic-repeat log |
-| `PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-v09-passes/check_closure.py --toolchain /workspace/h62-audit-v09-passes-evidence/toolchain/lean-4.35.0-linux --output /workspace/h62-audit-v09-passes-evidence/baseline-confirmed Solidity.Backend.Passes.ValueCertificate` | fail: dependency, exit 1 | baseline-confirmed/report.json and Solidity.Syntax.Raw.log |
+| `PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-v09-passes/check_closure.py --toolchain $EVIDENCE/toolchain/lean-4.35.0-linux --output $EVIDENCE/baseline-confirmed Solidity.Backend.Passes.ValueCertificate` | fail: dependency, exit 1 | baseline-confirmed/report.json and Solidity.Syntax.Raw.log |
 | `lean -j1 --tstack=131072 -o <isolated output> Solidity/KeySort.lean` | pass: exit 0, 1.606 seconds in corrected run | baseline-confirmed/report.json |
 | `bash scripts/check-doc-paths.sh` | pass: all references resolve; 115 repository-wide ambiguity warnings | doc-paths.log |
 | `git diff --cached --check` | pass | diff-check.log |
@@ -250,7 +250,7 @@ that a premise is inhabited.
 
 New commands (source-only, no Lean):
 
-- `python3 scripts/h62/item2/audit-v09-passes/premises.py --output /workspace/h62-audit-v09-passes-evidence/source-premises`
+- `python3 scripts/h62/item2/audit-v09-passes/premises.py --output $EVIDENCE/source-premises`
 - `PYTHONDONTWRITEBYTECODE=1 python3 tests/h62/item2/audit-v09-passes/test_premises.py`
 
 The seven new acceptance tests verify nested/implicit binders, scoped-variable
