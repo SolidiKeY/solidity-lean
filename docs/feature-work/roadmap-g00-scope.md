@@ -39,8 +39,8 @@ decision would stay **unresolved**.
   G00 Q6; `current` goes from `notApplicable` to `missing`, which the
   manifest requires of an in-profile row and which claims no implementation.
   Owners: S00 S01 S02 (source), G08–G15 (admission), G16–G23 (lowering),
-  G24–G47 (backend and EVM). The fixed-point reference semantics is separate
-  work; this row names no file of it. Consequence for
+  G24–G47 (backend and EVM). The separate fixed-point-semantics work designs
+  the reference semantics; this row names no file of it. Consequence for
   admission: the scope scan (`ScopeScan.certify`,
   `Solidity/Frontend/Source.lean`) no longer refuses `fixed`/`ufixed` with the
   `upstream` diagnostic. The importer alone would not refuse every such
@@ -371,7 +371,7 @@ No row's scope or status changed.
 
 **Answered 2026-10-29:** see [User decisions](../solidity-scope.md#user-decisions-2026-10-29). The questions below are kept as asked.
 
-None blocks the rest of this deliverable; each needs a user decision.
+None blocks the rest of G00; each needs a user decision.
 
 - **Q1 — the 30 recorded exclusions.** Confirm or reject each row (or each
   tier). Evidence: PR #5 merged unreviewed, the unanswered D1–D3, and the
@@ -884,7 +884,7 @@ decisions are marked so; the rest are carried forward.
   it again; `callbackSemantics` (`provedSpecialCase`): the G01 Q4
   special-case proof of the no-callback reading.
 - `fixedPoint`: a reference semantics encoding the second-round
-  fixed-point answers (separate fixed-point reference-semantics work; shifts stay
+  fixed-point answers (the separate fixed-point-semantics work; shifts stay
   rejected, narrowing G00 Q6), then S00–S02, G08–G15, G16–G23, G24–G47; until then G15 must keep
   fixed-point input refused (now by `validateNode`'s `solidity.fixedPoint`
   diagnostic, not the scope scan).
@@ -900,44 +900,49 @@ decisions are marked so; the rest are carried forward.
 
 ### Decision revision (2026-10-29)
 
-Review coverage: commit `0fe5752` had independent read-only finder and
-skeptic reviews (git, grep and python only, without the Lean server). Each
+Review coverage: a read-only finder and a separate skeptic reviewed commit
+`0fe5752` with git, grep and python only, without the Lean server. Both
 reran both `--check` gates and re-derived the row and symbol counts from the
-manifest and ledger: 175/7/30 rows; 483/70/28/148/1/53 symbols. The
-properties that review established, which a later change must keep:
+manifest and ledger (both confirmed: 175/7/30 rows; 483/70/28/148/1/53
+symbols). Confirmed findings, each with the fix made in response (the
+fixes themselves had no further review):
 
-1. **Fixed-point input does not pass admission.** With `fixedPoint` in
-   profile, the scope scan admits it; the importer drops an unused `fixed`
-   state variable or `type T is fixed;` silently, and
-   `event E(fixed x); … emit E(1);` compiles. `validateNode` refuses
+1. **Fixed-point input could pass admission** (both reviews). With
+   `fixedPoint` in profile, the scope scan admitted it; the importer drops
+   an unused `fixed` state variable or `type T is fixed;` silently, and
+   `event E(fixed x); … emit E(1);` compiled. Fix: `validateNode` refuses
    every node tagged `fixedPoint` with `solidity.fixedPoint`
    (`missingImplementation`).
-2. **Tier A checks the cited question and outcome per row**, so a copied
-   `decision` does not make a later exclusion tier A: both scripts check
-   question and outcome per scope; the G00 script ties G00 Q1 to exactly
-   the 30 evidence-table rows and G00 Q6 to `fixedPoint`. Scratch-copy
-   tests (question changed to Q6, decision removed, record without anchor,
-   missing file) all fail `--check` with a message.
-3. **A bad `record`** is reported by `scripts/roadmap-g00-scope.py` as an
-   error, not a traceback.
-4. **Q2 notes stay within the decision**: `worldAssumptions` names no
-   replacement the decision did not choose; the payment notes say "replace
-   it or propose it again" with candidates marked as candidates;
-   `callbackSemantics` has its own outcome `provedSpecialCase`, not
-   `replace`, because the decision says "must become a proved special case".
-5. **Gap 4 is only partly re-pinning work**: its reference-EVM half
+2. **Tier A did not check the cited question or outcome per row**, and a
+   copied `decision` would have made a later exclusion tier A. Fix: both
+   scripts check question and outcome per scope; the G00 script ties G00 Q1
+   to exactly the 30 evidence-table rows and G00 Q6 to `fixedPoint`.
+   Scratch-copy tests (question changed to Q6, decision removed, record
+   without anchor, missing file) all fail `--check` with a message.
+3. **A bad `record` crashed `scripts/roadmap-g00-scope.py`** (traceback).
+   Fix: reported as an error.
+4. **Stale text**: "No exclusion has tier-A evidence", the Method's
+   `combination-unresolved` and "unresolved and upstream rows". Removed.
+5. **Q2 notes beyond the decision**: `worldAssumptions` named a replacement
+   the decision did not choose; the payment notes dropped "or proposed
+   again"; `callbackSemantics` carried `replace` although the decision
+   says "must become a proved special case". Fix: notes say "replace it or
+   propose it again" with candidates marked as candidates; new outcome
+   `provedSpecialCase` for `callbackSemantics`.
+6. **"Gap 4 is now re-pinning work"** overstated: its reference-EVM half
    (disagreement 5) stays open.
-6. The "Fixed-point syntax remains upstream incomplete" line of
-   `solidity-scope.md` is not stale (it is true of solc); see Remaining.
+7. The "Fixed-point syntax remains upstream incomplete" line of
+   `solidity-scope.md` is true of solc, so it is not listed as stale in
+   Remaining.
 
-Not covered by that review: the revised G00 Q4. It is on master
-(`7a6a897`, "Second round (2026-10-29)"), merged before the manifest and
-the pin table took it up (rows 2, 6, 7; the `twoPipelines` annotations; the
-fixed-point shift narrowing in the `fixedPoint` requirement). These
-follow-up edits are checked by both `--check` gates and the scratch-copy
-tests, not by a further review.
+The revised G00 Q4 came after the reviews; it was read
+on master (`7a6a897`, "Second round (2026-10-29)") and merged before the
+manifest and the pin table were updated (rows 2, 6, 7; the `twoPipelines`
+annotations; the fixed-point shift narrowing in the `fixedPoint`
+requirement). These follow-up edits were checked by both `--check` gates
+and the scratch-copy tests, not by a further review.
 
-Choices kept against review objections: the backend range `G24–G47` for
+Rejected or kept: the backend range `G24–G47` for
 "G24+" (G48–G55 are composition owners of every row, stated once);
 `fixedPoint`'s position among the upstream rows in the manifest order
 (cosmetic; the inventory groups by category, and moving it would reorder the
@@ -948,17 +953,18 @@ Remaining).
 
 ### First audit
 
-Review coverage: the first draft (`6795cf5`) had separate read-only finder
-and skeptic reviews, using git, grep and python only, without the Lean
-server. Each reran `--check` and re-derived the counts. The corrections
-that review required are stated where they apply:
+Review coverage: separate read-only finder and skeptic reviews ran after the
+first draft (`6795cf5`), using git, grep and python only, without the Lean
+server. Both reran `--check` and re-derived the counts. Their confirmed
+findings led to these corrections, grouped by the section each concerns:
 
 - [Exclusion evidence](#exclusion-evidence): two root commits (`c3a3eef`,
   `e72baeb`), not one with pruned history; `692a60c` is a single-parent
   parallel lane, not a merge that reverted `b514bbb`; the unanswered
   "Decisions for the user" D1–D3 (`c44d7d9`, removed by `6f267cc`) count as
   evidence and enter Q1; tier A is the repository's own
-  "User decision (date)" marker, not a definition of this audit; the
+  "User decision (date)" marker, not a definition of this audit (at the
+  first audit still none for any exclusion); the
   authorship argument does not call PR #5 agent-authored, and its merge is
   discussed explicitly; limits inside in-profile requirements
   (`publicGetters`, `danglingReferences`, `creationCode`/`runtimeCode`,
@@ -974,8 +980,9 @@ that review required are stated where they apply:
   (two scripts are off), with disagreement 5; link settings as missing
   provenance, not a narrowing of accepted source (provenance is AST-only);
   `EvalOrder`'s three flags instead of "two evaluation orders"; the
-  "3,673 … osaka records" count and the further pins (lean-auto, CI Node
-  22, CI downloading only 0.8.34, loop fuel, blocked-fixture rules).
+  "3,673 … osaka records" count, the further pins (lean-auto, CI Node
+  22, CI downloading only 0.8.34, loop fuel, blocked-fixture rules) and
+  the "read-only" wording.
 - [Open scope questions](#open-scope-questions): Q3 has the user decide the
   fork and G06 pin it afterwards; Q4 does not invite narrowing the
   `evaluationOrder`/`pragmaAbicoder` rows; `fixedPoint` has its own
@@ -984,15 +991,15 @@ that review required are stated where they apply:
 - [Owners](#owners): G24 and G45 are composition owners; `—` with reasons
   replaces filler owners (G54/G48/G15 in backend/lowering cells); the 20 Yul
   symbols the in-profile canonical rethrow needs have the G00 supplement
-  and ownership gap 5; the pragma syntax owner is G11.
-- [Ledger](#ledger): 17 named combinations, including all environment rows,
-  `msg.data`/`msg.sig`, `msg.data[4:]`, `catch (bytes)` vs raw returndata,
-  and the G15 and `callOptions` gaps.
-- The profile and pins are "not frozen"; no text calls this deliverable
-  complete.
+  (Method) and ownership gap 5.
+- [Ledger](#ledger): the combinations missing before (all environment rows,
+  `msg.data`/`msg.sig`, `msg.data[4:]`, `catch (bytes)` vs raw returndata;
+  G15 and `callOptions` gaps) are added, giving 17 named combinations; the
+  pragma syntax owner is G11.
+- [Current result](#current-result-decision-revision): "G00 complete"
+  overstated the first audit; its profile and pins are "not frozen".
 
-Checked and upheld: `scripts/solc-unit.mjs:15` (line 15 holds the version
-string, not line 14), the "Not exclusions" treatment, the
+Rejected on inspection: the finder's claim that `scripts/solc-unit.mjs:15` should be `:14` (line 15 holds the version string). Also rejected (both reviews): the "Not exclusions" treatment, the
 in-profile treatment of `model`/`abstract` rows without separate approval,
 Q2's basis, the four composite rules from `solidity-scope.md`, all cited
 declaration lines, and the counts. The remaining unused category defaults in
@@ -1023,8 +1030,8 @@ override.
   (baseline). `./run-lean.sh` at `de72958` (before the master merge and the
   Q4-revision strings): `lake build` completed (718 jobs); `lake build
   SolkeyTestSuite` failed only in `Solidity.TestSuite.Derived17` ("Lean
-  exited with code 137", out of memory; a build-memory limit, not repaired
-  by this revision), so `run-lean.sh` stopped before its last step;
+  exited with code 137", out of memory; its repair belongs to the
+  memory-loops work), so `run-lean.sh` stopped before its last step;
   `check-solkey.sh` run separately: 37 mismatches (baseline). Elapsed 63 min
   wall time, peak system memory 15.1 GiB (sampled every 20 s, including the
   Lean server). Warm rerun at `f0e5b6a` (after the master merge and the
@@ -1053,3 +1060,5 @@ override.
   `git grep -n` at the base; repository doc paths by
   `scripts/check-doc-paths.sh` (46 pre-existing missing references, none
   new). No Lean file was added, so no Lean build was required.
+- Elapsed: about 30 minutes of wall time (2026-10-29 01:00–01:30 UTC),
+  including both reviews.
