@@ -4,10 +4,10 @@ AliasConstraints	5045
 AllLeft	13663
 AnonLocalCapture	1799
 Arms	79066
-ArrayBlock	58084
+ArrayBlock	58093
 ArrayCut	106800
 ArrayFold	13649
-ArrayProperty	225901
+ArrayProperty	225905
 ArrayReduction	24252
 Assumptions	9070
 AutoComplete	110027
@@ -86,7 +86,7 @@ DecideEval.Storages	30600
 DecideLang	47370
 DecideScoped	21032
 DecideTyped	130962
-Decision	380170
+Decision	380285
 DecisionArrayReasons	3326
 DecisionBlockRefute	4663
 DecisionBoundedInstance	2166
@@ -95,7 +95,7 @@ DecisionBoundedInstanceSource	283
 DecisionBoundedUInt	7050
 DecisionCoefficientBoundary	4520
 DecisionCompoundCertificate	1297
-DecisionCompoundCoverage	1332
+DecisionCompoundCoverage	1331
 DecisionCompoundExtension	608
 DecisionCompoundFieldReason	6299
 DecisionFixedArrayPair	1732
@@ -142,7 +142,7 @@ DecisionPartialOrFloor	7935
 DecisionPartialOrSub	10735
 DecisionPartialOrSubComplete	8217
 DecisionPrefixNormalizationResidue	1954
-DecisionResidue	113723
+DecisionResidue	113759
 DecisionResidueReasons	6565
 DecisionSourceAnswer	948
 DecisionSourceBoundary	1479
@@ -195,7 +195,7 @@ HashPremise	16425
 HashReduction	163138
 HashRelabel	49476
 HashSwap	41662
-HashWritten	41426
+HashWritten	41444
 HashWrittenInput	8466
 HashWrittenRealize	34594
 Hyp	1909
@@ -220,7 +220,7 @@ LeafShare	13890
 LeafSplit	6678
 LeafTotality	65838
 LedgerArithmetic	17623
-LedgerBlock	26445
+LedgerBlock	26454
 LedgerCut	53073
 LedgerReduction	8183
 LedgerTotality	11946
@@ -289,9 +289,9 @@ ProvesSound	14318
 QuantArithmetic	17944
 QuantExpand	105526
 QuantHoist	30125
-QuantLedger	43850
+QuantLedger	43877
 QuantReduction	79556
-QuantTotality	52540
+QuantTotality	52558
 QueryArithmetic	2839
 QueryReadBounds	8170
 QueryReduction	30155
