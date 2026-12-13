@@ -71,7 +71,8 @@ structure StorageLaws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
   /-- Concrete account-function storage with shadows and all mapping defaults:
   a finite mathematical list, never an enumerated test domain, with no
   finite-support or zero-default assumption. Default coverage for mapping keys
-  wider than 128 bits exceeds `Forward`'s `2 ^ 128` hash bound, so resumed runs fail it (module docstring). -/
+  wider than 128 bits exceeds `Forward`'s `2 ^ 128` hash bound, so `Forward`
+  fails for runs resumed there (module docstring). -/
   stored : ∀ t : TypedWorld, V.stored t = Solidity.Semantics.IntrinsicStorage.stored t.world
   /-- A completed determined transaction accounts for its actual typed callee's
   completed observation, including inputs before caught or uncaught revert.
