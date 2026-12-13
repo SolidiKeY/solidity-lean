@@ -1,47 +1,34 @@
 import Solidity.Evm.Machine
 
 /-!
-# The EVM machine with revert and return data (version 2)
+# EVM version 2: revert and return data
 
-A versioned pair (H57) beside the frozen `Evm.Machine`/`Evm.Out`/`Evm.run`
-of `Evm/Machine.lean`, which this module leaves unchanged.  The frozen model
-has no data on a frame's exit: `Out.revert` carries no bytes, success is the
-end of the code, and `CALL` takes only a value and an address.  Version 2
-adds, as new declarations only:
+This versioned pair leaves the frozen `Machine`/`Out`/`run` in `Machine.lean`
+and its statements unchanged; no dependent of that module imports this one.
+The frozen model has data-free revert, success only at code end, and `CALL`
+with only value and address. `InstrV2.base` embeds each frozen instruction
+without changing the new fields. `lift` and `run_lift` preserve frozen runs;
+`forget_run_lift` recovers them by forgetting data. `callIn_forget` relates
+`CALLIN` to frozen `CALL` after dropping its input operands.
 
-* **Byte data at a frame's exit** (`OutV2`): `revert calls data` (EVM
-  `REVERT`, with the journal of the external calls made before it, which a
-  revert does not undo for the environment) and `ret m data` (EVM `RETURN`),
-  a halting success with the final machine.
-  Falling off the end of the code is success with empty data (`STOP`).
-* **A return buffer** (`MachineV2.returndata`), read by `RETURNDATASIZE`
-  and `RETURNDATACOPY`, and set by `CALLIN`.
-* **`CALLIN`**, a `CALL` that also reads its input bytes from memory.  The
-  callee's code is still not run; its answer is an oracle, `reply`, beside
-  the frozen `accepts`: whether the callee accepts is `accepts` (so the
-  balance and stack effects are exactly the frozen `CALL`'s), its output
-  bytes are `reply callee value input`.  An entered call (the contract
-  covers the value) sets the return buffer to that output and records the
-  call in the ghost journal `calls`; a call that is not entered empties the
-  buffer and records nothing.  This is the shape of the Bridge reference
-  law `CallReturndataLaw.call_returnData` on V15's branch (an entered call's buffer is the
-  callee's output, otherwise empty), without depth or gas.
+`OutV2` adds halting `ret m data` (`RETURN`) and `revert calls data`
+(`REVERT`); falling off code (`STOP`) succeeds with empty data. Revert keeps
+external calls in the ghost journal: the environment does not undo them.
+`MachineV2.returndata` is read by `RETURNDATASIZE`/`RETURNDATACOPY`.
+`CALLIN` reads input from memory but does not execute callee code. The frozen
+`accepts` oracle determines acceptance and frozen balance/stack effects;
+`reply callee value input` supplies return bytes on acceptance, revert bytes
+otherwise. A call entered with sufficient balance sets the buffer and appends
+the call; insufficient balance empties the buffer without journaling.
+This matches `CallReturndataLaw.call_returnData`'s buffer shape, without gas
+or depth modeling.
 
-**Memory stays word-addressed.**  A byte window starts at a cell and covers
-`⌈len / 32⌉` cells, each the 32 big-endian bytes of its word
-(`wordBytes`); solc builds revert and return data at a 32-byte aligned free
-pointer, so the start is a cell.  A window over a cell holding a storage
-slot (`Word.slot`) faults: such a word has no bytes.  `RETURNDATACOPY`
-writes whole cells and keeps the bytes of a partly written last cell; it
-faults when the source window leaves the buffer, as the EVM does.
-
-**Migration.**  Every frozen instruction is a version-2 instruction
-(`InstrV2.base`) that leaves the new fields alone, so frozen code embeds
-(`lift`) and runs exactly as before: `run_lift` gives the version-2 outcome
-of lifted code from the frozen one, and `forget_run_lift` the frozen outcome
-from the version-2 one (forgetting data).  `callIn_forget` relates `CALLIN`
-to the frozen `CALL`.  Frozen statements are untouched; no dependent of
-`Evm/Machine.lean` imports this module.
+Memory remains word-addressed: a window begins at a cell and spans
+`⌈len / 32⌉` cells of 32 big-endian bytes (`wordBytes`). solc's free pointer
+for return/revert data is 32-byte aligned. Reading a `Word.slot` faults
+because it has no bytes. `RETURNDATACOPY` writes whole cells, preserving the
+unwritten bytes of a partial last cell (which must be numeric), and faults
+when its source window exceeds the return buffer.
 -/
 
 namespace Solidity
@@ -207,9 +194,7 @@ def OutV2.exit : OutV2 → Option (Bool × List UInt8)
   | .ok _ (_ + 1) => none
   | .fault => none
 
-/-- A revert exit is a revert with that data: decidable, so the kernel can
-check a run's revert data (`decide +kernel`) where unfolding `execV2` in the
-elaborator is slow. -/
+/-- Use `decide +kernel` to check revert data without slow elaborator unfolding of `execV2`. -/
 theorem OutV2.eq_revert_of_exit {o : OutV2} {d : List UInt8} (h : o.exit = some (false, d)) :
     ∃ cs, o = .revert cs d := by
   cases o with
@@ -430,8 +415,6 @@ theorem runV2_append_ret {c₁ c₂ : List InstrV2} {m m' : MachineV2} {d : List
 
 /-! ## Migration: version 2 → frozen -/
 
-/-- **Lifted frozen code runs as before**, on the frozen part, and leaves the
-return buffer, oracle and journal alone. -/
 theorem execV2_lift (c : List Instr) (k : Nat) (m : MachineV2) :
     execV2 (lift c) k m = OutV2.ofOut m (exec c k m.base) := by
   induction c generalizing k m with
@@ -449,26 +432,20 @@ theorem execV2_lift (c : List Instr) (k : Nat) (m : MachineV2) :
 theorem run_lift (c : List Instr) (m : MachineV2) :
     runV2 (lift c) m = OutV2.ofOut m (run c m.base) := execV2_lift c 0 m
 
-/-- **Migration**: forgetting the data of a lifted run gives the frozen run. -/
 theorem forget_run_lift (c : List Instr) (m : MachineV2) :
     (runV2 (lift c) m).forget = run c m.base := by
   rw [run_lift, OutV2.forget_ofOut]
 
-/-- A frozen run of compiled code, from a fresh version-2 machine. -/
 theorem forget_run_lift_ofBase (c : List Instr) (m : Machine) :
     (runV2 (lift c) (MachineV2.ofBase m)).forget = run c m := forget_run_lift c (MachineV2.ofBase m)
 
-/-- A lifted frozen revert reverts with empty data. -/
 theorem run_lift_revert {c : List Instr} {m : MachineV2} (h : run c m.base = .revert) :
     runV2 (lift c) m = .revert m.calls [] := by rw [run_lift, h]; rfl
 
-/-- A lifted frozen success keeps the version-2 fields. -/
 theorem run_lift_ok {c : List Instr} {m : MachineV2} {b : Machine} {k : Nat}
     (h : run c m.base = .ok b k) : runV2 (lift c) m = .ok (m.withBase b) k := by
   rw [run_lift, h]; rfl
 
-/-- **`CALLIN` forgets to the frozen `CALL`**: same balances and pushed flag,
-once the input operands are dropped. -/
 theorem callIn_forget (m : MachineV2) (v a : Fin W) (input : List UInt8) (st : List Word) :
     (callInStep m v a input st).forget =
       Instr.call.step { m.base with stack := .val v :: .val a :: st } := by
@@ -485,11 +462,6 @@ theorem callIn_forget (m : MachineV2) (v a : Fin W) (input : List UInt8) (st : L
       · simp only [if_pos hs, Bool.true_eq_false, if_false]; rfl
       · simp only [if_neg hs, Bool.true_eq_false, if_false]; rfl
 
-/-- **The return buffer after `CALLIN`** (the core counterpart of the Bridge
-law `CallReturndataLaw.call_returnData`): an entered call (the contract
-covers the value) leaves the callee's output for its exact input, and is
-journaled; a call not entered leaves the buffer empty and the journal
-unchanged. -/
 theorem callIn_returndata (m : MachineV2) (v a : Fin W) (input : List UInt8) (st : List Word) :
     ∃ m' , callInStep m v a input st = .ok m' 0 ∧
       ((v.1 ≤ m.base.bal m.base.self ∧ m'.returndata = m.reply a v input ∧
@@ -512,9 +484,6 @@ theorem callIn_returndata (m : MachineV2) (v a : Fin W) (input : List UInt8) (st
       · rw [if_neg hs]
         exact ⟨_, rfl, .inl ⟨hle, rfl, rfl⟩, rfl⟩
 
-/-- **`CALLIN`'s input is its memory window**: on value `v`, callee `a`,
-input cell `o` and byte length `n`, the step is `callInStep` on exactly the
-bytes `readBytes` reads, and faults when that window holds a slot. -/
 theorem callIn_step (m : MachineV2) (v a o n : Fin W) (st : List Word) :
     InstrV2.callIn.step (m.withBase { m.base with stack := .val v :: .val a :: .val o :: .val n :: st }) =
       match readBytes m.base.mem o.1 n.1 with
@@ -522,7 +491,6 @@ theorem callIn_step (m : MachineV2) (v a o n : Fin W) (st : List Word) :
           v a input st
       | none => .fault := rfl
 
-/-- The frozen `REVERT` and the data-carrying one forget alike. -/
 theorem revertData_forget (m : MachineV2) (o n : Fin W) (st : List Word) (d : List UInt8)
     (h : readBytes m.base.mem o.1 n.1 = some d) :
     (InstrV2.revertData.step (m.withBase { m.base with stack := .val o :: .val n :: st })).forget =
