@@ -45,6 +45,6 @@ axioms and budgets remain unchanged.
 Historical evidence stays private under H145. Missing historical h69 artifacts
 remain UNVERIFIABLE under H151; the 23 original frozen obligations receive zero
 original proof credit without checked original-type/premise correspondence.
-Both preserved commits remain in Git history, but their narrative is not current
-guidance. This reconciliation is comments/documentation only, not a validation,
+Both preserved commits remain in Git history; their narrative is not restored
+as current guidance. This reconciliation is comments/documentation only, not a validation,
 producer-completion or integration receipt.
