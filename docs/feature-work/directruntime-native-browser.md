@@ -24,7 +24,10 @@ the hardening evidence. No new Lean module or registration row is needed.
 The earlier setup/checkpoint-validation.json is a historical pre-delivery receipt,
 not a claim that the subsequent coordinator merge contains no Lean changes.
 
-## Required validation and outstanding obligations
+## Initial hardening validation boundary
+
+The initial hardening comparison has the following limits. Later source-specific
+qualifications below do not retroactively complete this comparison.
 
 | Item | State |
 |---|---|
@@ -210,7 +213,7 @@ verification separately; it is not a remote cache success receipt.
 
 Without a cache receipt, delivery remains **partial**, despite passing VM gates;
 earlier completed implementation/build labels do not establish merge readiness.
-Q-H35-CACHE asks for either worker-accessible routing to rerun the script, or
+The initial routing question required either worker-accessible transport or
 coordinator retrieval/verification and a real cache receipt. All previous
 producer, Identity, browser-stack and final-gate obligations remain unchanged.
 
@@ -224,8 +227,9 @@ is resolved as an ownership decision, not as a repaired backend.
 
 The prepared cache delivery is **coordinator-pending** at this stage.
 The verified prepared pack and its historical failed worker transport receipt remain intact. No remote cache
-receipt has arrived and delivery is not marked successful. Q-H35-CACHE is closed
-by that assignment; no additional routing decision is requested from the user.
+receipt is available for this validation stage and delivery is not marked successful.
+Q-H35-CACHE is resolved by coordinator retrieval; the attested receipt below
+qualifies the eventual delivery separately from this failed transport.
 
 An independent per-file Lean MCP retry now passed: KeySort and DirectRuntime
 both reported zero errors. The same12GiB/no-swap scope and4GiB reserve remained
@@ -315,7 +319,7 @@ native trace/browser evidence is intact. Both reviewers accepted the scoped
 inventory and disclosure. All original full/corpus, Identity/B-C, A-repair and
 matched post-integration gates remain required.
 
-## Follow-on f77 adoption and fresh binaries
+## f77 source identity and fresh binary coverage
 
 Exact published f77cf60d is integrated by merge 506cf233, preserving existing work. The
 PrintStmt dependency changed, so old manifest freshness was rejected and both
@@ -338,7 +342,7 @@ The current versions/KeySort and three per-file MCP checks pass. A new verified
 it is explicitly not a Lake artifact catalog. The previous 539,036,429-byte pack remains
 coordinator-received. No VM ship-cache.sh invocation occurred.
 
-## Published 9584 producer adoption
+## Published 9584 producer coverage
 
 Exact published 9584f9e7 is integrated as 845abab8 with existing work preserved.
 Locally built Shared.Scope and C IntrinsicControls; all17 producer theorem
@@ -359,7 +363,7 @@ The two API modules' verified relative build-cache snapshot remains
 coordinator-pending under the retrieval policy, not a Lake artifact catalog/full dependency pack.
 No VM shipping was attempted.
 
-## Published b86a composition adoption
+## Published b86a composition coverage
 
 Exact published b86ae456 is integrated as 10a22913, preserving existing work. The committed
 Shared.Compose reader combines the existing memory and control callbacks; local
@@ -883,7 +887,7 @@ unchanged; no Lean source, theorem, budget or trust boundary changed.
 
 ## Slow-example runner prerequisites and pre-use design
 
-The slow-example runner scope includes two rejected Terra drafts for review;
+The slow-example runner scope includes two rejected Terra drafts for review.
 The remaining H55–H58 work is outside this scope; runtime STOPs remain open. The
 existing fourteen-module non-default slow library is retained. The
 [pre-use contract](../testing/directruntime/native-browser-runner-design.md)
@@ -903,9 +907,9 @@ checks run without Lean. Full source inventory stays outside Git with a hash.
 Independent read-only finder/skeptic reviews found and resolved regular-file,
 isolated-Git/package and cleanup-contract gaps. No production runner, real
 slow-module checks, matched measurements, CI qualification or pin relocation
-is claimed. The latest module-times result and both rejected drafts are now delivered in
-the authenticated b3fb intake; the older H82 report is historical. A coordinator quiet window will be requested only
-when an exact reviewed axiom-pin migration is ready.
+is claimed. The authenticated b3fb intake contains the latest module-times
+result and both rejected drafts; it supersedes the older H82 report. An exact
+reviewed axiom-pin migration is a prerequisite for a coordinator quiet window.
 
 
 ### Exact draft inputs and full-tree identity primitive
@@ -924,8 +928,8 @@ The input-inventory primitive observes every source/cache/toolchain/package
 entry, including content, xattrs, modes, ownership and mtime; it separates inode
 identity from cross-copy content comparison. Special files and escaping or
 dangling links reject. Its verification CLI requires the exact inventory pin,
-and observations stay explicitly non-atomic. This is implementation progress
-on complete input binding, not a sealed snapshot or an authenticated runner.
+and observations stay explicitly non-atomic. The input-inventory primitive represents progress
+toward complete input binding, not a sealed snapshot or an authenticated runner.
 The initial exact scope is cumulative original Derived17 CI600/local300 only;
 individual module measurements retain300 in both contexts until the later CI allowance below. No default checkpoint,
 static-classification responsibility, shared pin/root or theorem/budget was changed.

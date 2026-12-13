@@ -14,7 +14,7 @@ and admission modules) are outside this contract’s migration scope.
 
 | Item | Where | Result |
 |---|---|---|
-| uint8 and support control | `Solidity/Frontend/Admission/CanonicalReaderContract.lean`, fixture `tests/solc/CanonicalReaderContract.{sol,ast.json}` | One H68 fixture (`solc_import` pin `0x86bd4cd2be87c02a`; compiler 0.8.34 with compiler sha256 `c8649f8d…`; 50 type identifiers, 1 `tryCall`). Existing route: all six probe functions `elaborated`. Canonical reader on the same JSON: `wide`, `signedWide`, `flag`, `memoryArray` and (since the H90 narrow-local reader increment) `narrowLocal` admitted; `narrowParam` refused with `compact verifier: unsupported type uint8`. Both pinned (`decide` on the rows; `#guard_msgs` on the outcomes). |
+| uint8 and support control | `Solidity/Frontend/Admission/CanonicalReaderContract.lean`, fixture `tests/solc/CanonicalReaderContract.{sol,ast.json}` | One H68 fixture (`solc_import` pin `0x86bd4cd2be87c02a`; compiler 0.8.34 with compiler sha256 `c8649f8d…`; 50 type identifiers, 1 `tryCall`). Existing route: all six probe functions `elaborated`. Canonical reader on the same JSON: `wide`, `signedWide`, `flag`, `memoryArray` and `narrowLocal` (with narrow-local reader support) admitted; `narrowParam` refused with `compact verifier: unsupported type uint8`. Both pinned (`decide` on the rows; `#guard_msgs` on the outcomes). |
 | H68 fixture migration dry run | `scripts/solc-ast-h68-migrate.py`, receipt [h68-migration-dryrun.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/6ab872f8bc801f99ad3448d34a0b10741f300d36/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/cr-canonical-reader/h68-migration-dryrun.json) | Of 46 modern fixtures: 34 `exact` (regenerated with each fixture's own recorded compiler and solkey commit; equal to the committed AST after removing only the H68 fields, header equal), 1 `current` (the new probe), 7 `drift`, 4 `no-source`. |
 | Existing-route rows before/after | Scratch elaboration; one of the four generated files is archived as [H68Pairs0.lean.txt](https://github.com/SolidiKeY/solidity-lean-coord/blob/f50f3c05f75937adad347a524ab13aba29d4fec7/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/cr-canonical-reader/H68Pairs0.lean.txt), and every observed line is in [h68-pairs-observed.txt](https://github.com/SolidiKeY/solidity-lean-coord/blob/31351403baef6c2ce1e047fc093d9fdd5b7b67e7/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/cr-canonical-reader/h68-pairs-observed.txt) | 118 `solc_import` pairs over the 29 `exact` fixtures that `solc_import` pins (same options, old versus migrated bytes): 116 report lists (531 rows, none empty) equal; the two `SliceReferenceCopies` pairs (legacy and via-IR pipelines) differ in one row only. The `nominal` row stays `unsupported`, and its reason narrows from `a calldata slice of nominal enum/UDVT elements …` to `a calldata slice of nominal UDVT elements …`. The importer's UDVT-identifier check (`Frontend/SolcJson/Body.lean`, `IndexRangeAccess`) now fires before its name-based fallback for trimmed fixtures. |
 | Support census | Scratch census ([CrCensus.lean.txt](https://github.com/SolidiKeY/solidity-lean-coord/blob/f50f3c05f75937adad347a524ab13aba29d4fec7/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/cr-canonical-reader/CrCensus.lean.txt), run as a module under `Solidity/Scratch/`) over all 68 `tests/solc` fixtures (`readContract` printed-body stage versus `Shared.function executableReader`) | 1,599 functions: existing printed bodies 1,446; canonical admitted 226; both 222. Among the 1,224 that only the existing route admits, the most frequent canonical diagnostics are `binary expression lacks its common type` (293, legacy fixtures without `commonType`), `unsupported expression` (180), `unsupported type declaration` (158), `String expected` (86, missing pre-H68 metadata), `unsupported statement` (78), narrow integers `uint8`/`int8`/`uint16`/`uint32`/`uint8[]`/`uint8[2][]`/… (≈86), `address`/`bytes*`/`string`/enum/struct/contract types (≈110). The printed-body stage is an upper bound on existing admission, not elaboration. |
@@ -74,7 +74,7 @@ for the four fixtures that record `unknown`.
   byte strings that the frozen shared-translator packet pins
   ([tests/directruntime-20261104/shared-translator/fixture-variants.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/shared-translator/fixture-variants.json), 31;
   `fixture-census.json`, `coverage-inventory.json`, `construct-reader-cases.json`,
-  4 each). `preflight-construct-cases.py` asserts those sha256 values against the live fixtures and would fail. `preflight-variants.py` also checks hashes, but it reads `artifacts/h68-bulk/`, which is external (H44). The packet must either be re-pinned
+  4 each). `preflight-construct-cases.py` asserts those sha256 values against the live fixtures and would fail. `preflight-variants.py` also checks hashes, but it reads `artifacts/h68-bulk/`, which is external. The packet must either be re-pinned
   after applying the fixtures or retain frozen copies. Clause 4 also needs a
   support plan (narrow integers first; the `uint8` witness is pinned).
 - **Historical manifests.** `tests/h28-terra/proof-cleanup/manifest.json`
@@ -92,23 +92,24 @@ for the four fixtures that record `unknown`.
   two `TransientFactory` fixtures. No `.lean` file pins either `SliceReferenceCopies` reason string; only
   `Body.lean` emits them, so the refinement changes no pinned check.
 - **Reserved path controls.** Three path controls are reserved outside this
-  migration scope. The ownership registry (`registry/ownership.json`) was not
-  available on the validation VM, and no repository document named the exact
-  three files. Candidates by name were the `*PathControls.lean` modules under
+  migration scope. Without the ownership registry (`registry/ownership.json`) on the
+  validation VM or a repository document identifying the exact three files,
+  the name-based candidates are the `*PathControls.lean` modules under
   `Backend/MemoryCopies/` and `Backend/StorageOps/`, and
   `Frontend/SolcJson/CallMetadataPathControls.lean`. These are candidates
   only; none is claimed by this contract.
-- **External prerequisites (H44).** No bulk data is added. Every artifact here is a small
+- **External prerequisites.** No bulk data is added. Every artifact here is a small
   tracked file. The pinned compilers and solkey checkouts are external
   prerequisites named by sha256 and commit in the receipt.
 
-## Not done
+## Scope of the baseline comparison
 
-The actual route migration, the in-place fixture migration, the seven `drift`
-and four `no-source` fixtures, and any canonical-reader support extension are
-not done. Producer consumption requires the Producer modules to be integrated first.
+The baseline comparison does not perform the actual route migration, the
+in-place fixture migration, the seven `drift` and four `no-source` fixtures,
+or any canonical-reader support extension. Metadata application results follow
+below. Producer consumption requires the Producer modules to be integrated first.
 
-## Initial verification (2026-11-06)
+## Baseline verification limits
 
 Gates on `d1e01212` (`gate.sh checkpoint`, elan on PATH): trust, orphans,
 layers, roots and fragments PASS. Lake built
@@ -121,24 +122,24 @@ pre-existing Mathlib test-file citation in
 4,379 foreign unrecorded changes; none is in this lane's module. Per-file MCP
 diagnostics on the final module are clean.
 
-Reviews (read-only, no Lean, server or build):
+Read-only baseline checks (no Lean, server or build):
 
-- **Skeptic.** Confirmed the `uint8` trace (parameter through `Shared.params`/`prim`;
+- **Reader and pin checks.** Confirmed the `uint8` trace (parameter through `Shared.params`/`prim`;
   local through `ControlTuple` to `Shared.typeNameStep`), the no-fallback
-  rule, A's sha256 pins (`preflight-construct-cases.py` asserts them), and the
-  `SliceReferenceCopies` mechanism. Its wording findings were fixed: the
+  rule, shared-translator sha256 pins (`preflight-construct-cases.py` asserts them), and the
+  `SliceReferenceCopies` mechanism. The documentation distinguishes the
   compiler versus fixture hash, `solc_world_factory` pins, the concrete
   failing preflight, and the unpinned reason string.
-- **Finder.** Confirmed every count and found no policy issue. Fixed: the
+- **Count and script checks.** Every count and the policy boundary were checked. Script safeguards: the
   script reads each tracked file once (instead of about 12 GB of reads),
   matches basenames only after a path, quote or backtick, verifies each pin
   before replacing a fixture and lists path readers, guards a null `source`,
-  and runs from the repo root. The docstring now limits its claim to this
+  and runs from the repo root. The docstring limits its claim to this
   fixture. The doc names the three path-reading modules and the
   `solc_world_factory` pins that the comparison does not cover. The rerun
   receipt is byte-identical.
 
-## Metadata application and acceptance conditions (H90)
+## Metadata application and acceptance conditions
 
 - **Reader parity.** The shared translator requires narrow-integer,
   `address`, `bytes`, `string`, enum and struct support in the shared reader
@@ -147,7 +148,7 @@ Reviews (read-only, no Lean, server or build):
   coverage reduction.
 - **Reserved controls.** None of the three reserved path controls is included
   in this migration scope.
-- **Applied fixtures and pins (H82).** Applied on top of master `a897dac76`:
+- **Applied fixtures and pins.** Application baseline: `a897dac76`:
   - `scripts/solc-ast-h68-migrate.py --apply` replaced the 34 `exact` fixtures,
     with receipt [h68-migration-applied.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/6ab872f8bc801f99ad3448d34a0b10741f300d36/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/cr-canonical-reader/h68-migration-applied.json). The
     merged-tree dry run first confirmed the same 34/1/7/4 classification and old
@@ -155,16 +156,16 @@ Reviews (read-only, no Lean, server or build):
   - 128 `hash 0x…` pin lines in 20 modules were rewritten, covering
     `solc_import` and `solc_world_factory` pins. No old FNV hash remains in any
     `.lean` file.
-  - A first apply exposed a script bug: a module pinning two fixtures kept only
-    the second rewrite. It was fixed (`82da8c08`) before the committed apply.
+  - Multi-fixture pin rewriting includes the fix (`82da8c08`) for a script
+    bug that kept only the second rewrite in a module pinning two fixtures.
   - Shared-translator sha256 pins were re-pinned in `construct-reader-cases.json`,
     `coverage-inventory.json`, `fixture-census.json`, `fixture-variants.json` and
     `reader-comparison.json`: 44 (file, fixture) entries, 861 occurrences.
     Every entry is in [shared-translator-repins.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/6ab872f8bc801f99ad3448d34a0b10741f300d36/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/cr-canonical-reader/shared-translator-repins.json)
-    for owner verification.
+    for verification.
   - `preflight-construct-cases.py` passes every fixture sha256, pointer, node id
     and `src` assertion for both 57-kind suites (existing 11/26/20, fresh 14/23/20).
-    It then stops at its compiler-binary check, which needs the external H44
+    It then stops at its compiler-binary check, which needs the external
     `artifacts/compiler/` file absent here. `preflight-variants.py` needs the
     external `artifacts/h68-bulk/` data and was not run.
   - **Reader-outcome qualification:** the frozen reader-outcome matrices and variant
@@ -172,11 +173,11 @@ Reviews (read-only, no Lean, server or build):
     hashes changed here. Now that identifiers and `tryCall` are present,
     re-observing them may change outcomes; for example, the memory reader
     requires `typeIdentifier`. That re-observation remains required.
-  - Finder correction: running `fixture-census.py` as a check
-    regenerated `fixture-census.json` (counts and two witnesses changed). That
-    file was restored to its parent and only the sha substitution reapplied, so
-    every re-pinned file now differs from its parent only in `fixtureSha256`
-    values. Do not run generators on the frozen packet files.
+  - **Regeneration constraint.** `fixture-census.py` regenerates
+    `fixture-census.json`, changing counts and two witnesses in the observed
+    check. The accepted file retains its parent content with only the sha
+    substitution; every re-pinned file differs from its parent only in
+    `fixtureSha256` values. Do not run generators on the frozen packet files.
   - Not rewritten: the historical `tests/upstream/*.json` validation receipts
     (10 files, old sha256; no gate asserts them). Old FNV hashes also remain in
     uncompiled text records: `tests/upstream/revert-power/ConditionalBefore.lean.txt`,
@@ -195,12 +196,13 @@ fixtures and modules and re-running, so the migration did not cause them:
 - `tests/upstream/EntryPointsAdmission.lean:15`: "malformed selector refusal lost its cause …" (1 error).
 - `tests/upstream/EntryPointsLeft.lean:312`: "Unknown constant `ViaIR_RenamedExternal_falseObservation`" (10 errors).
 
-Reviews of the apply (read-only):
+Read-only application checks:
 
-- **Finder.** Fixtures differ only by the added keys; all 128 pins equal the
-  new FNV values; four re-pinned files differ only in sha values. It found the
-  census regeneration, fixed above, and the doc omissions, fixed.
-- **Skeptic.** Traced every `typeIdentifier`/`tryCall` read site in the
+- **Fixture and hash checks.** Fixtures differ only by the added keys; all 128 pins equal the
+  new FNV values; four re-pinned files differ only in sha values. The census
+  regeneration constraint above applies; the documentation includes
+  the affected path readers and factory-pin boundary.
+- **Metadata consumption.** Traced every `typeIdentifier`/`tryCall` read site in the
   importer (`SolcJson/Body.lean` 215, 333, 776, 835–862, 861, 1826;
   `Contract.lean` 586, 637; `PaymentPlan.lean` 70; `WorldImport.lean` 100). Only
   the `Body.lean:1826` slice reason changes for the migrated fixtures. No
@@ -222,7 +224,7 @@ fixtures, all pins):
   in this lane's module.
 - The SolKey checker is no longer a gate (master `a897dac76`) and was not run.
 
-## Drift and upstream-sourced fixtures (H102)
+## Drift and upstream-sourced fixtures
 
 - **Checked drift migration.** The seven `functionSelector`-drift fixtures
   (ContractWorld, SliceCopies, SourceAdmission, SourceCoder{,IR},
@@ -253,19 +255,19 @@ fixtures, all pins):
     `solc_creation_try` and `solc_library_try` modules elaborate with 0 errors.
 - **Pins.** 29 hash-pin lines in 9 modules, with no stale value. The
   shared-translator hash-only re-pin covers 15 entries and 179 occurrences
-  ([shared-translator-repins-h102.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/6ab872f8bc801f99ad3448d34a0b10741f300d36/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/cr-canonical-reader/shared-translator-repins-h102.json)); no owner generator was run.
+  ([shared-translator-repins-h102.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/6ab872f8bc801f99ad3448d34a0b10741f300d36/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/cr-canonical-reader/shared-translator-repins-h102.json)); no packet generator was run.
 - **Not rewritten.** [archived ContractWorld validation](https://github.com/SolidiKeY/solidity-lean-coord/blob/31351403baef6c2ce1e047fc093d9fdd5b7b67e7/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/contract-world-certificates/validation.json)
   `baseline.fixtureSha256` keeps the old ContractWorld hash as a historical
   baseline.
 - **Result.** All 46 modern fixtures now carry H68 metadata. Per-file
   diagnostics on all 9 affected modules: 0 errors.
-- **Review** (read-only finder and skeptic in one pass): no blocking defect.
-  It confirmed the fixture, pin, re-pin and `--allow-drift` gating claims. It
-  raised the selector point, resolved by the check above. The receipt now
+- **Read-only validation.** The fixture, pin, re-pin and `--allow-drift`
+  gating claims were checked without a blocking defect. The selector check
+  above resolves the library-selector exception. The receipt
   records `allowDrift` and the H102 authority at its top level. `--allow-drift`
   does not distinguish added from removed keys; here all were additions.
 
-### Checkpoint gate after H102
+### Drift and upstream-source checkpoint gate
 
 `gate.sh checkpoint` on `701d4520`, with `LEAN_NUM_THREADS=1`:
 
