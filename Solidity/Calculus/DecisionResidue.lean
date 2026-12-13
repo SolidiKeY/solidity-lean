@@ -7,28 +7,21 @@ import Solidity.Calculus.DecisionArrayReasons
 /-!
 # The residue and `DecisionTheorem'` (M7-next, AU01)
 
-`Fml.Residue` is the set of leaves on which **every route of `decideGoal`
-refuses**, each route's refusal named (`RouteRefusal`). A leaf route's refusal
-is computed from its own front end, never from `decideGoal`: a reduction
-returning `none`, a source answer returning `none`, or a guard that does not
-hold. The one exception is the hash route: a hash try is itself a decision
-(it runs `decideLeaf` on its swapped leaf and instances), so `Fml.hashRefuses`
-is stated on each try's own verdict. The residue is decidable and evaluates
-in the kernel.
+`Fml.Residue` contains leaves every `decideGoal` route refuses, with
+`RouteRefusal` names. Refusals use each route's own front end: a reduction or
+source answer returns `none`, or a guard fails. Hash tries instead run
+`decideLeaf` on their swapped leaf and instances; `Fml.hashRefuses` tests
+those verdicts. The decidable residue evaluates in the kernel.
 
-The user chose this form on 2026-11-06 (question Q1 of the `m7-decision`
-lane, `docs/feature-work/m7-next.md`). **It is exact by construction**:
-`residue_iff_unknown` proves `φ.Residue ↔ decideGoal φ = .unknown`, so
-`DecisionTheorem'`'s totality off the residue holds *by definition* and is
-**not a completeness result**: it does not say which in-target leaves are
-answered. What it does prove beyond the definition is that every answer
-off the residue is correct (a proof is validity under the goal's own hash
-premise, a refutation a certified countermodel) and that the verdict is
-exact there (`decideGoal_proved_iff_off_residue`). The structural question,
-which source shapes fall in the residue, stays open: VA1's source classes
-(`Fml.sourceReasons`) are attached as labels to residue leaves
-(`Fml.residueReasons`), but nothing proves that a member of a class is in the
-residue.
+Chosen in Q1 of `m7-decision` on 2026-11-06 (`docs/feature-work/m7-next.md`),
+this form is exact by construction: `residue_iff_unknown` identifies
+`φ.Residue` with `decideGoal φ = .unknown`. `DecisionTheorem'` gives totality
+off it by definition, not completeness or coverage of in-target leaves.
+Answers there are correct: validity uses the goal's own hash premise;
+refutations are certified countermodels. `decideGoal_proved_iff_off_residue`
+gives exact verdicts there. Which source shapes lie in the residue remains
+open: `Fml.sourceReasons` labels attached by `Fml.residueReasons` do not
+prove that source-class membership implies residue membership.
 -/
 
 namespace Solidity.Decide
@@ -47,9 +40,8 @@ theorem LeafVerdict.isUnknown_iff {v : LeafVerdict C} : v.isUnknown = true ↔ v
 
 /-! ## The routes and their refusals -/
 
-/-- **The routes of `decideGoal`**, each named by what refuses. On a leaf
-without a hash the first ten are tried in this order (`leafRoutes`); on a leaf
-with a hash `decideGoal` tries only `hash`, in their place. -/
+/-- `decideGoal` tries the first ten routes in `leafRoutes` order without a
+hash; with a hash it tries only `hash`. Names identify refusals. -/
 inductive RouteRefusal where
   /-- `dependentReduction?` returns `none` (M4's exact fragment: a universal
   prefix over quantifier-free arithmetic). -/
@@ -278,18 +270,13 @@ theorem residue_iff_unknown {φ : Fml C []} : φ.Residue ↔ decideGoal φ = .un
 
 /-! ## The theorem -/
 
-/-- **`DecisionTheorem'`** (M7-next). On every leaf in the target (any
-`Waivers`) and outside `Fml.Residue`, `decideGoal` either proves it, and the
-leaf is valid under its own hash premise (`Fml.ValidH`, e3′; no global
-premise), or refutes it with a state whose instance meets that premise and
-falsifies the leaf.
-
-**Totality off the residue holds by definition, so this is not a
-completeness result.** `Fml.Residue` is exactly the set of leaves every route
-refuses (`residue_iff_unknown`); the theorem does not say which in-target
-leaves avoid it. The content beyond the definition is the correctness of
-each answer. The target premise is not used by the proof: it is stated to
-keep the theorem about the user's fragment, as `DecisionTheorem` is. -/
+/-- `DecisionTheorem'` (M7-next): for any `Waivers`, an in-target leaf outside
+`Fml.Residue` is proved valid under its own hash premise (`Fml.ValidH`, e3′;
+no global premise), or refuted by a state whose instance meets that premise
+and falsifies the leaf. Answer correctness goes beyond definitional totality:
+`residue_iff_unknown` gives exact refusal, not completeness or which
+in-target leaves avoid the residue. The unused target premise retains the
+user's fragment, as in `DecisionTheorem`. -/
 theorem DecisionTheorem' (w : Waivers := {}) (C : Contract) (φ : Fml C [])
     (_hφ : φ.inTarget w = true) (hr : ¬ φ.Residue) :
     (decideGoal φ = .proved ∧ Fml.ValidH φ) ∨
@@ -320,12 +307,10 @@ theorem decisionTheorem_iff_residue_disjoint (w : Waivers) :
 
 /-! ## Finer source reasons (VA1)
 
-Where a source class VA1 named applies to a residue leaf, it is reported
-before the route refusals, as a label. These classes are decidable from the
-source alone and consult no route; they are not unknown tests (a member of a
-class may be answered by another route, and none is proved to be in the
-residue), so they are reported only for residue leaves. VA1's halting-`||`
-class is parameterized by contract roots and is not reported. -/
+VA1's source classes are route-independent, decidable labels reported only
+on residue leaves, before route refusals. They are not unknown tests: another
+route may answer a class member, and no class is proved to imply residue
+membership. The contract-root-parameterized halting-`||` class is omitted. -/
 
 /-- The finer source reasons that hold of the leaf, VA1's names. -/
 def _root_.Solidity.Fml.sourceReasons (φ : Fml C []) : List String :=
