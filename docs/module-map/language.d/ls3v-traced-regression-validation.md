@@ -1,9 +1,5 @@
 
-Traced-integration regression coverage (`ls3v-traced-regression-validation`;
-reconciles the rescued `ls3v-traced-regression-validation-rest` remainder with
-source already on master, landed at `6b9b0128d54d`; rescue head `9b41673e64ce`
-on `rescue/plan-ls3v-traced-regression-valid-1203-3/ls3v-traced-regression-validation-rest`
-is preserved, not merged). `E` =
+Traced-integration regression coverage. `E` =
 `Examples/ElabTotal/CallFrameIntegrationV2.lean`, `S` =
 `Syntax/Elab/CallFrameIntegrationV2.lean`; a check is named by the leading
 comment above it in `E`. Index only, not a P3 acceptance claim.
@@ -31,7 +27,7 @@ General theorems (any callback record, no state premise):
 | Erasure, core | `S` `elabCallRetCoreTraceV2_erase`; `example` under "Whole-core erasure…" in `E` |
 | Symbolic transfer, original success → trace → enter/core/leave | last `example` in `E` (via `S` `elabCallRetWith_eq_ok_iff_traceV2`, `elabCallRetWithTraceV2_eq_ok_iff`, `elabCallRetCore_eq_ok_iff_traceV2`) |
 
-Gaps (reported to `ls3v-p3-association-v2-rest`): the missing-callee and arity
+Gaps (left to the v2 traced association): the missing-callee and arity
 refusals are checked on the core, not through the memo wrapper; the
 reused-frame no-op does not check `memo.bodies`; the body-dominates re-entry
 check does not assert the first exit counter is 9 (covered by the

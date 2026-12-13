@@ -45,7 +45,6 @@ theorem readLen_after_clear {E : Source.Env} {Γ : Source.RCtx}
   | int n hn => simpa only [h] using result
   | memRef href _ | storRef href _ | cdRef href _ _ => exact nomatch href
 
-/-- The next input read is derived from actual first execution, not assumed. -/
 theorem source_array_readback {E : Source.Env} {Γ : Source.RCtx}
     (frame : Source.Fr) (writable : frame.static = false) (path : Source.SPath)
     (count : Nat) (locals : Source.Locals E.layout Γ) (state : Source.St E)
@@ -63,8 +62,6 @@ theorem source_array_readback {E : Source.Env} {Γ : Source.RCtx}
       {state with ex := state.ex.run ((List.range' 0 count).map
         (fun i => clearOp E frame (path.go (.index i))))} ordinary typed
 
-/-- Actual second deletion consumes the derived zero length and still journals
-one header clear. This is not full-state idempotence or automatic rollback. -/
 theorem repeated_array_run {E : Source.Env} {Γ : Source.RCtx}
     (frame : Source.Fr) (writable : frame.static = false) (path : Source.SPath)
     (count : Nat) (locals : Source.Locals E.layout Γ) (state : Source.St E)
@@ -126,7 +123,6 @@ theorem witnessed_second : second =
     (.ok (),(.nil,{first.2.2 with ex := first.2.2.ex.apply (clearOp env frame path)})) := by
   exact repeated_array_run frame rfl path 2 .nil state rfl rfl rfl
 
-/-- Complete ordered observations include retained child61 and outside99. -/
 theorem ordered_observations :
     (first.1,second.1,view state,view first.2.2,view second.2.2,
       first.2.2.ex.journal.length,second.2.2.ex.journal.length) =
@@ -140,8 +136,6 @@ theorem not_state_idempotent : second.2.2 ≠ first.2.2 := by
   change 4 = 3 at journals
   omega
 
-/-- A failed too-short deletion retains the former header and cleared prefix;
-replacing a failed input read by zero would erase these actual outcomes. -/
 theorem short_failure :
     let failed := (Source.deleteStor (E := env) (Γ := []) frame 3
       (.array .storage (.int Source.IntTy.u256) none) path).run initial
