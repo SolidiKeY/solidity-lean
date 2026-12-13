@@ -112,7 +112,7 @@ StorageOps.SourceStorageCopyEmptyControls	44956
 StorageOps.SourceStorageCopyPayloadControls	47828
 StorageOps.SourceStorageCopyPrefixControls	72421
 StorageOps.SourceStorageCopyTargetControls	58393
-StorageOps.SourceTwoArrayDeleteControls	66244
+StorageOps.SourceTwoArrayDeleteControls	66252
 StorageOps.SourceTwoArrayDeleteNumericControls	39301
 StorageOps.SourceVaryingByteCaptureControls	92471
 StorageOps.SourceWordCommutationControls	21410

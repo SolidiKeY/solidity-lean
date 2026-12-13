@@ -18,7 +18,7 @@ Setup provenance records the clean `work` head
 with the frozen base verified as its ancestor. Source recovery uses
 `git fetch origin master`; ancestry is checked against `origin/master`.
 
-The supplied inputs in `/workspace/h62-coordinator-inputs/` all matched
+The supplied inputs all matched
 `sha256.json`. The audit uses
 `lean-toolchain` at v4.24.0. The supplied migration inputs record an official v4.35.0 pin; that pin does
 not apply to these v4.24.0 audit results. Source-only serial Lean checks provide
@@ -35,9 +35,10 @@ Actual tools:
 From the repository root, under that lock:
 
 ```sh
+EVIDENCE=${EVIDENCE:?set to the off-Git evidence root}
 PYTHONDONTWRITEBYTECODE=1 python3 tests/h62/item2/audit-bytecode-selection/test_census.py
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-bytecode-selection/census.py --output /workspace/h62-audit-bytecode-selection-evidence/census.json
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-bytecode-selection/verify.py --repo /workspace/solidity-lean --evidence /workspace/h62-audit-bytecode-selection-evidence/verification-FRESH --lean /workspace/.setup/tools/lean-4.24.0-linux/bin/lean
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-bytecode-selection/census.py --output "$EVIDENCE"/census.json
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-bytecode-selection/verify.py --repo /workspace/solidity-lean --evidence "$EVIDENCE"/verification-FRESH --lean /workspace/.setup/tools/lean-4.24.0-linux/bin/lean
 ```
 
 The verification output directory must be fresh. Its dependency traversal masks
@@ -70,13 +71,16 @@ The source census deliberately reports zero mechanically linked witnesses:
 proof-to-original-statement linkage is not inferred from theorem names.
 The following manual links are limited and must survive statement-fidelity review:
 
+Audit evidence names are relative to the `BytecodeSelection` audit namespace
+declared in `tests/h62/item2/audit-bytecode-selection/Witnesses.lean`.
+
 | Frozen declaration / contract | Audit evidence | Accounting |
 |---|---|---|
-| `Solidity.Backend.Selection.V2.FrameCertificate.prefixes` | `Solidity.H62.BytecodeSelection.prefixes_jointWitness` | All explicit parameters and hypotheses simultaneously realized; empty identity code/frame, admitted room, split and run. |
-| `Solidity.Backend.Selection.V2.no_overfull_output` | `Solidity.H62.BytecodeSelection.no_overfull_output_jointWitness` | Its large-output hypothesis is feasible; negative conclusion retained. |
-| `Solidity.Backend.Selection.V2.Controls.reject_push_program` | `Solidity.H62.BytecodeSelection.reject_push_program_jointHypotheses_impossible` | Intentional negative control, not a positive witness and not itself a public-interface defect. |
-| `Solidity.Backend.Selection.V2.CompilerPremise` | `Solidity.H62.BytecodeSelection.compiler_global_and_input_jointWitness` | Global producer inhabitance plus one actual numeric-height input in the same fixture; NOT full RuntimeConsumer coverage. |
-| `Solidity.Backend.Selection.RuntimeConsumer.consume` | `Solidity.H62.BytecodeSelection.legacy_runtime_empty_relation` | Reproduced legacy V1 empty-relation admission, conditional on a supplied composition certificate; empty-relation limitation below. |
+| `Solidity.Backend.Selection.V2.FrameCertificate.prefixes` | `BytecodeSelection.prefixes_jointWitness` | All explicit parameters and hypotheses simultaneously realized; empty identity code/frame, admitted room, split and run. |
+| `Solidity.Backend.Selection.V2.no_overfull_output` | `BytecodeSelection.no_overfull_output_jointWitness` | Its large-output hypothesis is feasible; negative conclusion retained. |
+| `Solidity.Backend.Selection.V2.Controls.reject_push_program` | `BytecodeSelection.reject_push_program_jointHypotheses_impossible` | Intentional negative control, not a positive witness and not itself a public-interface defect. |
+| `Solidity.Backend.Selection.V2.CompilerPremise` | `BytecodeSelection.compiler_global_and_input_jointWitness` | Global producer inhabitance plus one actual numeric-height input in the same fixture; NOT full RuntimeConsumer coverage. |
+| `Solidity.Backend.Selection.RuntimeConsumer.consume` | `BytecodeSelection.legacy_runtime_empty_relation` | Reproduced legacy V1 empty-relation admission, conditional on a supplied composition certificate; empty-relation limitation below. |
 
 `selectLiteral_total` covers every `Fin Evm.W` literal.
 `selected_literal_success` connects the very same selected certificate's code
@@ -97,7 +101,8 @@ exact-file ownership for every mapped module. That attribution census remains op
 
 `Solidity.Backend.Selection.RuntimeConsumer.consume` admits the constantly-false
 source relation given any supplied composition certificate. Checked evidence is
-`Solidity.H62.BytecodeSelection.legacy_runtime_empty_relation`; no execution follows.
+`BytecodeSelection.legacy_runtime_empty_relation` (audit namespace of
+`tests/h62/item2/audit-bytecode-selection/`); no execution follows.
 Possible repairs require a versioned contract and review: V1 deprecation with a
 witnessed V2 consumer migration; supported-case witnesses for source coverage; or
 explicit supported-program success that rejects trivial compilers. None is applied
@@ -111,7 +116,7 @@ must not block positive public-interface work or be called a vacuous interface.
 
 ## Validation evidence and limits
 
-Off-Git evidence root: `/workspace/h62-audit-bytecode-selection-evidence/`.
+Off-Git evidence root: `$EVIDENCE` (an absolute directory on the audit VM).
 `keysort.log` records the bounded prerequisite passing in 1.768 seconds.
 The timing record distinguishes unavailable `/usr/bin/time` (exit 127) from
 the passing Bash `time` measurement; exit 127 supplies no proof result.
@@ -453,8 +458,6 @@ The source-only recovery reproduces all 227 mapped files (190 core, 37 Bridge)
 and 1,660 named theorem candidates. Every file hash and the module-map hash
 match the authenticated scope manifest. Two census outputs are byte-identical.
 
-Evidence is under
-`/workspace/parallel-20261103/executable-bytecode/h82-bytecode-source/evidence/`.
 The source-recovery verification records the actual successor head, snapshot,
 scope fingerprint, census fingerprint and boundaries. The unchanged expanded
 inspection generator also emitted the full 190-core-module program and its
@@ -483,7 +486,7 @@ with `SolidityBridge`, not `Bridge.SolidityBridge`. Unknown, duplicate, escaping
 or core-module selections are refused.
 
 The full frozen 37-Bridge-file program and a deterministic repeat were generated
-under `/workspace/parallel-20261103/executable-bytecode/h82-bridge-generator/`.
+off Git.
 The program and schema-2 source manifests are byte-identical between repeats.
 The manifest pins the exact template, source files, original tool objects and
 new emitter. Schema 2 records package-aware module/source pairs; it is not an
@@ -522,8 +525,7 @@ than becoming verified coverage. Quoted/Unicode fields and unparsed body lines
 are retained. All 1,660 source anchors are available; verified kernel links and
 simultaneous witnesses both remain zero.
 
-The output is off Git under
-`/workspace/parallel-20261103/executable-bytecode/h70-static-linkage/evidence/`.
+The output is off Git.
 Eleven new regression tests and all 33 affected scanner tests pass. The new
 script and test docstrings name the guarded regression: promoting private or
 inherited source guesses to kernel coverage. No production source, frozen
@@ -564,8 +566,6 @@ the source process and container both exited zero. Bounded Docker calls,
 created-workload cleanup, launcher monitor-liveness checks and an independent
 295-second process-group timeout addressed the preflight review findings.
 
-Evidence is sealed under
-`/workspace/parallel-20261103/executable-bytecode/h86-keysort/`.
 This is a direct Lean source check, **not** `lake build Solidity.KeySort`,
 MCP transport evidence, expanded inspection acceptance, a performance gate or
 `RUNTIME_GATE_PASS`. Those required gates remain open. No prior timing STOP was
@@ -586,9 +586,7 @@ and no new kernel links or simultaneous witnesses are accepted. The stopped
 PowerBounds gate is not rerun unchanged. The original aggregate deadline and
 12 GiB/no-swap/serial limits were retained.
 
-The source run and the four earlier monitoring failures remain off Git under
-`/workspace/parallel-20261103/executable-bytecode/h86-core-dual/` and its recorded
-predecessor directories. Independent read-only finder and skeptic reviews
+The source run and the four earlier monitoring failures remain off Git. Independent read-only finder and skeptic reviews
 confirmed the prefix and terminal limitations. The source context includes published master
 33eb46304; its retirement of `source_cd_uint_fixed_stuck` caused a generated
 pin conflict, resolved with protected Source files preserved exactly from
@@ -1907,7 +1905,7 @@ and five boundary controls passed one bounded native check in 9.516 seconds
 (container peak 196,513,792 bytes), with standard-only axioms and 70 exact frozen
 import bindings. This is **zero new domain/census credit**; the earlier 103-target
 capture is not revalidated by this packet. No native loading, gas, Source/runtime,
-G01 or whole-audit acceptance follows. Redundant public fixture copies were
+final-contract or whole-audit acceptance follows. Redundant public fixture copies were
 removed; exact regenerated inputs and the reconciliation verifier are private:
 
 ```text
@@ -1959,8 +1957,6 @@ approved relay directories contain no P20 correction artifact; that context
 retains the missing-file citation. The inherited documentation gate therefore remains RED; no owner
 file was reconstructed or changed and no unchanged failing gate was rerun.
 
-Exact failed object/file reads and an authenticated-artifact request are saved
-under `/workspace/parallel-20261103/executable-bytecode/p20-owner-answer-intake`.
 Adoption and applicable gates require the exact owner file/patch or bundle with
 checksums. The reported owner handoff hash
 cannot be verified until its bytes arrive. This intake supplies no proof/source/control acceptance, producer adequacy,
@@ -2224,7 +2220,7 @@ Independent finder/skeptic static reviews found no blocking issue; native
 acceptance remains distinct from source authenticity or statement correspondence.
 
 These witnesses prove hypothesis feasibility, not the original conclusions,
-compiler success, G01 linkage or full census closure. The 239 unsupported
+compiler success, final-contract linkage or full census closure. The 239 unsupported
 cases remain uncovered by this strategy. The original 703-source closure,
 190-core/37-Bridge inspection and all remaining correspondence, joint-witness,
 physical, Source, gas/fork, performance and package gates remain open.
@@ -2493,7 +2489,7 @@ its preserves field, with all global parameters and real certificate self.
 Preservation cases include a concrete caller whose numeric stack is [11] and
 the actual final=initial relation proof. This demonstrates coexistence of the
 producer and per-input hypotheses. The identity relation remains source-
-independent; this is not Source coverage or a general G24/G49/runtime producer.
+independent; this is not Source coverage or a general unified-entry/composed-compiler/runtime producer.
 The existing reject_false_compiler control was kernel-checked and reused.
 
 Three missing frozen support modules were checked serially in one 4.793-second
@@ -2528,7 +2524,7 @@ entry-reachability predicate and corrupted result stack [12]. A general lemma
 proves that any admitted supported reference step rules out an always-none
 adapter; a concrete JUMPDEST instance supplies both hypotheses. This is local
 reference-adapter feasibility. Choosing reference step/iteration as adapter
-functions establishes no external Bridge decoder or G45.05-BR agreement.
+functions establishes no external Bridge decoder or Bridge byte-encoding agreement.
 
 Both native runs pass: 5.214 seconds initially and 5.079 seconds with the
 generic reject-all control. All scoped axioms are propext/Quot.sound; the
@@ -2614,7 +2610,7 @@ source hash, and records the current helper hash. It starts no
 Lean process, changes no frozen bytes, retries no stopped proof, and supplies no
 new gate, domain or full-census acceptance. Independent read-only finder and
 skeptic reviewed this accounting boundary. Original 703-source closure,
-190-core/37-Bridge inventory, joint witnesses, Source/runtime, G01 and physical
+190-core/37-Bridge inventory, joint witnesses, Source/runtime, final-contract and physical
 obligations remain open. Evidence and reproduction are off branch under
 /workspace/parallel-20261103/executable-bytecode/control-source-accounting/ and
 archived privately at the immutable evidence citation below.
@@ -2643,7 +2639,7 @@ obligations remain explicit open work. This adds no new domain or census credit.
 The existing generic helpers produced byte-identical static reports on replay;
 independent read-only finder and skeptic reviewed the counts and boundaries.
 No Lean workload, prerequisite build, budget extension or PowerBounds retry was
-performed. The original closure, full validation, Source/runtime/G01 and physical
+performed. The original closure, full validation, Source/runtime/final-contract and physical
 obligations are unchanged. Reproduction and evidence remain off branch under
 /workspace/parallel-20261103/executable-bytecode/premise-source-accounting/ and
 are archived privately at the immutable evidence citation below.
@@ -2675,7 +2671,7 @@ vacuous theorem. The only open domain in the 13-theorem control packet remains
 open; prior eight positive and four refuted controls are unchanged. The static
 reproduction binds the preserved native-record seal, exact raw target type and
 frozen source bytes. It establishes no source correspondence, inherited
-instantiation, compiler acceptance, runtime/G01 linkage or additional witness.
+instantiation, compiler acceptance, runtime/final-contract linkage or additional witness.
 Independent read-only finder and skeptic reviewed these boundaries. Evidence is
 kept off branch under
 /workspace/parallel-20261103/executable-bytecode/runtime-control-roles/.
@@ -2721,7 +2717,7 @@ output/log/monitor records and all 39 product hashes. Separate independent
 read-only finder and skeptic found no semantic issue. Logs, products, failed
 attempts and receipts stay off branch under
 /workspace/parallel-20261103/executable-bytecode/runtime-empty-domain/. Exact review evidence is archived at the
-immutable evidence citation below. The packet has no verified fresh-master adoption because Git access failed. Original Source/runtime/G01, physical, Bridge, global census, performance
+immutable evidence citation below. The packet has no verified fresh-master adoption because Git access failed. Original Source/runtime/final-contract, physical, Bridge, global census, performance
 and full validation obligations remain open; no runtime gate is claimed.
 
 
@@ -2743,7 +2739,7 @@ The generic negative control rejects an always-none run function for every
 positive domain uses `LabelExec.advance` and the existing `referenceDecoder`,
 not that rejected iterator. Shared certificate and decoder support are consumed
 once rather than copied. These are empty-program reference instances, not an
-external Bridge adapter, general compiler theorem or G01 operational producer.
+external Bridge adapter, general compiler theorem or final-contract operational producer.
 
 The exact checked file passed in 4.868 seconds on its first native attempt with
 182697984-byte workload peak; all printed axioms are standard-only. The same 39
@@ -2756,7 +2752,7 @@ is not one universal witness across all programs, acceptance of the other 30
 kernel records, lexical theorem correspondence or global census closure.
 
 Independent read-only finder and skeptic review covers the proof, negative
-control and receipt join. Full original source/runtime, G01, physical, Bridge,
+control and receipt join. Full original source/runtime, final-contract, physical, Bridge,
 performance and affected-build obligations remain open. Evidence, native output,
 ledger and reproduction stay off branch under
 /workspace/parallel-20261103/executable-bytecode/runtime-consumer-domains/;
@@ -2797,7 +2793,7 @@ The Python fixture assertions are structural roster/reuse checks. They do not
 render or kernel-check a witness and cannot substitute for the separately
 archived native check. Kernel acceptance claims refer only to the exact checked
 sources and records above. Merge acceptance remains open;
-original Source/runtime/G01, physical, Bridge and global-census gaps are not
+original Source/runtime/final-contract, physical, Bridge and global-census gaps are not
 resolved by this publication.
 
 ### Unverifiable historical evidence
@@ -2851,7 +2847,7 @@ field ledger. Its sibling upload index identifies the compiled kernel artifact
 archive; shared regenerable import products remain separately retained. Sixteen
 key archived files were read back and compared byte-for-byte. Separate finder
 and skeptic proof/provenance reviews found no issue. Integration
-acceptance and all original Source/runtime/G01, physical, Bridge, global census,
+acceptance and all original Source/runtime/final-contract, physical, Bridge, global census,
 performance and full-build obligations remain open.
 
 Master access was recovered through authenticated Git-data reads: eight commits,
@@ -2897,7 +2893,7 @@ observable result for every body. Likewise, `selected` is conditional on fragmen
 feasibility and is not unconditional compiler totality.
 
 No premise is classified as impossible here. No inherited-field, source-owner,
-Source/runtime/G01, physical, gas/fork, global-census or domain-closure credit
+Source/runtime/final-contract, physical, gas/fork, global-census or domain-closure credit
 follows from this classification. Exact simultaneous instances and meaningful
 supported-body success controls remain open.
 
@@ -2934,7 +2930,7 @@ transport. In particular,
 `Solidity.Backend.MemoryOps.Physical.ByteWorld.Producer.load_at` in
 `Backend/MemoryOps/PhysicalByteWorldInterface.lean` consumes a pending `Producer`
 and initial `WordFrame` facts; it does not construct that producer or establish
-emission provenance. These boundaries remain open for G01 and the original
+emission provenance. These boundaries remain open for the final theorem contracts and the original
 Source/runtime correspondence audit.
 
 
@@ -2968,7 +2964,7 @@ evidence: 57711dd4b4d3d7101a73b7f860795e408b4f4d96 evidence/solidity-parallel-20
 ```
 
 These are six additional per-statement domains, not global census closure,
-Source/runtime/G01 correspondence, a supported-body success theorem, physical
+Source/runtime/final-contract correspondence, a supported-body success theorem, physical
 realization or full Bridge/package/performance validation. All original STOPs
 and remaining success/control obligations are retained. The ownership lookup supplies no semantic repair to legacy RuntimeConsumer
 and authorizes no change to its contract or dependent definitions.
@@ -3049,7 +3045,7 @@ evidence: 6f0645ac60be82621774491f52666f6896e22194 evidence/solidity-parallel-20
 ```
 
 These gasless intrinsic IR controls do not establish arbitrary-body completion,
-Source/runtime/G01 correspondence, physical byte loading, charged/fork behavior,
+Source/runtime/final-contract correspondence, physical byte loading, charged/fork behavior,
 full Bridge/package/performance validation or original census closure. The
 703-source/190-core/37-Bridge obligations and all existing STOPs remain open.
 

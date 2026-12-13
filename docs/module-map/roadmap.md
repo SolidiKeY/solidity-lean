@@ -118,7 +118,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Goals/*` | [fl-goals.md](roadmap.d/fl-goals.md) |  |
 | `Finish/Assembly.lean` | [fl0-finish-assembly.md](roadmap.d/fl0-finish-assembly.md) |  |
 | `Examples/Finish/Assembly.lean` | [fl0-finish-assembly.md](roadmap.d/fl0-finish-assembly.md) |  |
-| `Roadmap/G49Final/PassCorrect.lean` | [g49-final.md](roadmap.d/g49-final.md) | [h55-g49-final-theorem.md](../feature-work/h55-g49-final-theorem.md) |
+| `Roadmap/G49Final/PassCorrect.lean` | [g49-final.md](roadmap.d/g49-final.md) |  |
 | `Roadmap/G49Final/PassCorrectAdapters.lean` | [g49-final.md](roadmap.d/g49-final.md) |  |
 | `Roadmap/G49Final/FoldedPublic.lean` | [g49-final.md](roadmap.d/g49-final.md) |  |
 | `Roadmap/G49Final/BridgeGoal.lean` | [g49-final.md](roadmap.d/g49-final.md) |  |

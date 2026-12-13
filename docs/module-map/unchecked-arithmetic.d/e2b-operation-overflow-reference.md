@@ -50,6 +50,6 @@
 
 The full proposal is preserved in the [interface proposal](../operation-overflow-reference.md). Consumer approval covers precise
 contract corrections only; implementation and semantic-owner approval remain outstanding;
-H8465 selects the typed overlay; its detailed relations and assertion/catch model
+The typed overlay is selected; its detailed relations and assertion/catch model
 still require review and proof. This
 documentation checkpoint does not close `Solidity.Goals.lowerLoopsCorrect`.
