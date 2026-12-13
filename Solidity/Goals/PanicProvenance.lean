@@ -4,16 +4,14 @@ import Solidity.Semantics.Panic.Run.Contracts
 /-!
 # Code provenance of the panic-carrying runner (plan w3y-panic-provenance)
 
-A component of finish-line goal 5 (`runCarriesPanicCodes`): every intrinsic
-halt of the actual runner carries the code of the site its retained origin
-failed at, for every contract, context, program and state. The implication is
-stated directly on `Run.program` and `Run.stmt`, with no auxiliary predicate
-and no premise on the program.
+For finish-line goal 5 (`runCarriesPanicCodes`), every intrinsic halt's
+retained origin binds its code to the failed site's code. This holds directly
+on `Run.program` and `Run.stmt` for every contract, context, program and state,
+without an auxiliary predicate or program premise.
 
-This is also what keeps an external revert payload from becoming an intrinsic
-halt: an origin (`Raised`) holds a producer and the proof that it failed at
-its site, so bytes that encode `Panic(uint256)` cannot supply one. The nine
-site codes are checked in the pin module.
+An origin (`Raised`) contains a producer and proof of failure at its site;
+external revert bytes encoding `Panic(uint256)` cannot forge an intrinsic
+origin. The pin module checks all nine site codes.
 -/
 
 namespace Solidity.Goals
