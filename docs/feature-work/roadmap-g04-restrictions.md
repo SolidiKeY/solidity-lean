@@ -10,7 +10,8 @@ not the current integrated compiler, and establishes no final obligation.
   `Solidity/Theorems.lean`, `TrustAudit.lean`,
   `Bridge/SolidityBridge/{Evm,CompilerSimulation,ExternalEvm}.lean` and
   `Bridge/SolidityBridge/ExternalEvm/Obstructions.lean`, including
-  `git grep` checks of declarations and `StmtOut.refused` construction sites. These observations do not constitute
+  `git grep` checks of declarations and `StmtOut.refused` construction sites,
+  and the documents this page links. These observations do not constitute
   Lean elaboration, a build or a fresh `#print axioms` check. Existing axiom
   pins (`Solidity/Theorems.lean:350–357`,
   `Bridge/SolidityBridge/CompilerSimulation.lean:74–77`, `TrustAudit.lean:385–476`)
@@ -155,7 +156,7 @@ them.
 | ID | Restriction (where) | Excludes | In-profile example | Kind | Discharging group(s) |
 |---|---|---|---|---|---|
 | R32 | **Payment asymmetry.** Disjunct (iii) of T1/T6/T12/T13 (`Prog.pays P = true ∧ machine revert ∧ source ok`), and the `pays ∧ revert` alternative in (iv). The Bridge results T17–T19 require `pays = false`. **Finding:** at the base, the only leaf for payments, `transfer_sim` (`Solidity/Evm/Stmt.lean:892`), returns `.inl` or `.inr` only. Exact agreement on refusal comes from `Sim.funds`/`Sim.oracle` (`Sim.lean:223–228`; fields `funds` and `oracle`). `StmtOut.refused` (`Stmt.lean:107`) is only propagated (`Correct.lean:79,95,111,168,504,583,922,933,937`) from an inner `refused`, never originated. `StmtOut.mono` (`Stmt.lean:123`) also only re-raises it. The `pays ∧ revert` branch of `diverge` is built only at `Correct.lean:939`, from a refused first statement. `TurnRel` has no refused case. Both branches are therefore unreachable by construction, and the needed facts are `Sim` fields already in CoreIn. Dropping `refused` from `StmtOut` looks like a statement-only strengthening; that is not proved here. Affected statements: T1, T6, T12, T13, T15. **Decided (G04 Q3, G00 Q2):** an untyped recipient may accept or refuse each payment, depending on history, and the payment-acceptance boolean is not an approved premise. The source refusal test (`State.canPay`, `Solidity/Semantics/Run.lean:164`) reads the per-transaction table `tx.ext` at `sendKey addr amt` (`Solidity/Semantics.lean:111`), one answer per address and amount for the whole transaction, so T1–T15 hold for a history-free special case of the approved environment. The discharge is an exact agreement against a history-dependent recipient strategy shared by source and machine. | As stated, the theorem lets a compiler revert every paying program. | Any `owner.transfer(1);`: the theorem allows the machine to revert where the source succeeds. Under the decision: two `transfer`s of the same amount to one untyped recipient, the first accepted, the second refused. | S + N | G43 (discharge the asymmetry against the approved environment), S04.03 (history-dependent payment response), G22.05. G36.03 then relies on it. ⟳ diamond-payments |
-| R33 | Recipient code is not run. Acceptance is the oracle `Machine.accepts` (`Machine.lean:336`), tied to the source `tx.ext` `sendKey` table by `Sim.oracle`. The world is balances only. **Decided (G04 Q3, G00 Q2, G01 Q4/Q7, nested-frame follow-up):** the boolean oracle is not approved. Untyped recipients answer any outcome, depending on history; typed recipients (in the compiled system, G01 Q8) run their own code; any recipient frame may fail with a revert its caller sees, whatever gas is forwarded. | Reentrant or state-changing recipients, stipend gas, history-dependent refusals. | A `transfer` to a contract of the compiled system whose `receive()` writes storage; an untyped recipient that refuses only its second payment. | N (the premise form is now decided; the current oracle is narrower than it) | G22.02, G42.03, G43, G47 |
+| R33 | Recipient code is not run. Acceptance is the oracle `Machine.accepts` (`Machine.lean:336`), tied to the source `tx.ext` `sendKey` table by `Sim.oracle`. The world is balances only. **Decided (G04 Q3, G00 Q2, G01 Q4/Q7, nested-frame follow-up):** the boolean oracle is not approved. Untyped recipients answer any outcome, depending on history; typed recipients (in the compiled system, G01 Q8) run their own code; any recipient frame may fail with a revert its caller sees, whatever gas is forwarded. | Reentrant or state-changing recipients, stipend gas, history-dependent refusals. | A `transfer` to a contract of the compiled system whose `receive()` writes storage; an untyped recipient that refuses only its second payment. | N (the premise form is decided; the base oracle is narrower than it) | G22.02, G42.03, G43, G47 |
 
 ### 2.8 Hashes and storage representation
 
@@ -194,13 +195,14 @@ in those obligations (G03).
 3. **Source fixed depth `recDepth = 1024` (R08).** This is source semantics, not
    compiler. S03.03 forbids "fixed inlining/fuel limits", and G37.02 forbids
    depth admission limits, but neither names the existing `recUnroll` encoding.
-4. **The source has no `2^64` length bound or `Panic(0x41)` (R24).** S04.01
-   and S02 own state and value semantics, and G30/G38 own the compiled check. No
-   row names this solc divergence, which is the reason for the `Lmax` premise.
+4. **The source has no `2^64` length bound or `Panic(0x41)` (R24).** State and
+   value semantics fall under S04.01 and S02, and the compiled check under
+   G30/G38. No row names this solc divergence, which is the reason for the
+   `Lmax` premise.
 5. **Source-only environment.** `EnvKey` has five keys
    (`Solidity/Syntax/Raw.lean:37–42`), so `block.number`, `tx.origin`, `chainid`
    and similar are absent at the source. This is outside the compiler ledger;
-   the owners are G00 (scope), S04.02 and G23.
+   the relevant groups are G00 (scope), S04.02 and G23.
 6. **Stale public documentation** (see [§4](#4-other-findings-at-the-base)). Only
    G55 ("public claims") covers it.
 
@@ -247,7 +249,7 @@ Facts here are pinned to `127c2ee`. The lane identifiers below identify
 revalidation triggers, not active workers. Re-audit the affected facts against
 any integrated implementation change.
 
-| Codex lane | Restrictions likely changed |
+| Trigger identifier | Restrictions likely changed |
 |---|---|
 | memory-loops | R01, R21, R22 (and possibly R24 if memory pushes are added) |
 | memory-storage-copy | R19, R20, R29 |
@@ -282,7 +284,7 @@ they are not pending requests for approval.
   through an alias to a popped element as "compiler-specific/undefined".
   G28 compiles them "under the selected source semantics". Are such programs in
   profile with solc's slot behaviour, or should G00 record an exclusion?
-  R36 remains a narrowing until the compiler implements the selected semantics.
+  R36 remains a narrowing (§8).
   *Decided:* in profile, with solc's logical slot behaviour (R36, §8).
 - **Q3 — Payment acceptance oracle (R33).** An oracle over recipients is
   existing behaviour. The roadmap (G47) replaces it with actual execution
@@ -316,11 +318,11 @@ The base for this follow-up is `caf52ecd4dde5d37cbc0098d47de1a01aa218285`. No
 file cited in §1–§2 changed between `127c2ee` and that base, so every
 `file:line` above still holds.
 
-| Row | Decision | Status before | Status now | What the discharge must state |
+| Row | Decision | Kind before the decision | Kind under the decision | What the discharge must state |
 |---|---|---|---|---|
 | R32 | G04 Q3, G00 Q2 | S + N | S + N. Kind unchanged; the environment it must be discharged against is fixed. | Exact agreement on success and refusal of every payment, with the same history-dependent recipient strategy read by source and machine. No proof constructs the stale disjunct, so the interim statement-only strengthening (§3 item 1) is still open. |
 | R33 | G04 Q3, G00 Q2, G01 Q4/Q7/Q8, nested-frame follow-up | P | N | Replace `Machine.accepts`/`Sim.oracle`'s per-transaction table by: untyped recipients answer any outcome, depending on history; recipients in the compiled system run their code; any recipient frame may fail with a revert its caller sees. Precompile addresses follow their EVM definitions, never environment code. |
-| R34 | G01 Q3 / G04 Q1, G00 Q2 | N (premise in disguise) | N. The replacement premise is decided. | Numeric slots under a per-run hypothesis that the preimages hashed by the execution prefix do not collide, plus a random-oracle lemma bounding its failure probability (about q²/2²⁵⁷). The hash is a fixed parameter instantiated by keccak. `no_injective_slot_encoding` (T21) stays as the evidence that no global premise is possible. The second-round decision (on `origin/master` after this base) extends the premise to regions of length at most L based at hashed slots (about q²·L/2²⁵⁶), which covers the offsets `Slot.add` adds. |
+| R34 | G01 Q3 / G04 Q1, G00 Q2 | N (premise in disguise) | N. The replacement premise is decided. | Numeric slots under a per-run hypothesis that the preimages hashed by the execution prefix do not collide, plus a random-oracle lemma bounding its failure probability (about q²/2²⁵⁷). The hash is a fixed parameter instantiated by keccak. `no_injective_slot_encoding` (T21) stays as the evidence that no global premise is possible. The second-round decision (later than this base) extends the premise to regions of length at most L based at hashed slots (about q²·L/2²⁵⁶), which covers the offsets `Slot.add` adds. |
 | R35 | G00 Q3, G01 Q3 | O now, N final | Unchanged | Osaka `KECCAK256` over memory bytes; the per-run premise ranges over those byte preimages. |
 | R36 | G04 Q2 | N, or a scope decision | N, plus a source delta | Compile alias use after `pop`/`delete` with solc's logical slot behaviour by relating the source's past-the-end `shadow` slots in `ReprAt`. Physical packing stays unobservable. The same relation unblocks `push()` of a struct (R18). The source must first keep what solc keeps when `push(v)` lands on a recycled slot (`SVal.strip`). |
 
@@ -348,9 +350,12 @@ implementation or proof of them.
 
 ## Review
 
-The source review at `f31d89d` qualifies the ledger as follows. Its citation
-spot-checks are not a build or exhaustive verification. The technical
-clarifications below remain relevant when revalidating the pinned evidence.
+Two independent read-only source reviews at `f31d89d` each spot-checked about
+40–60 citations against the code; apart from the points below, all matched.
+The ledger incorporates every clarification below, each re-checked against the
+code, and no finding was rejected or left unconfirmed. Spot-checks are not a
+build or exhaustive verification. The clarifications remain relevant when
+revalidating the pinned evidence.
 
 **Finder clarifications**
 
