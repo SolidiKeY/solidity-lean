@@ -22,9 +22,9 @@ no response table changing its result) is exactly `World.transact` of
 `World.create` / `World.call`: the logical `Prog.run`, with no fuel in the
 statement. Exhaustion and divergence yield no event at a bound without resource
 failure (`ContractWorld.catchable`); a completed run is observed at some such
-bound. Dropped requests (`Funded`: `Lang.Affordable` at the boundary's history),
-credits, the session's end, the callee strategy's moves, `Forward`, `Guard` and
-the environment maps are those of `Roadmap/Contracts.lean`.
+bound. Dropped requests (`Funded`, read as `Lang.Affordable` at the boundary's
+history), credits, the session's end, the callee strategy's moves, `Forward`,
+`Guard` and the environment maps are those of `Roadmap/Contracts.lean`.
 
 Not determined by the typed definitions read here, so not chosen: how the
 strategy's answers reach a body that leaves its contract (`TTx.ext` is a table, a
@@ -39,11 +39,11 @@ listed; bounds with resource failures, beyond an upper bound on the outcome a
 determined first step shows there (its own, or a revert with empty data: no
 failing bound need exist); environments that are not allowed; and the preimages
 a run hashes and the slot preimages of the keys a typed storage holds
-(`View.stored` need only be accounted for, so `Forward` and `Guard` are not
-pinned beyond their definitions). Within a determined step the frame's own
-accounting is the typed world's: global funds, debited from the sender on
-success. `Lang.Affordable` over a whole history is not required: `Fixed.ledger`
-is an arbitrary function and a transaction's history includes its inner events. -/
+(`View.stored` need only be accounted for, so this goal does not pin `Forward` and
+`Guard` beyond their definitions). Within a determined step the frame's own
+accounting is the typed world's: global funds, debited from the sender on success.
+`Lang.Affordable` over a whole history is not required: `Fixed.ledger` is an
+arbitrary function and a transaction's history includes its inner events. -/
 namespace IntrinsicSession
 
 open Solidity.Roadmap
