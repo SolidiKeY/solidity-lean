@@ -16,12 +16,10 @@ open Semantics
 
 local instance : InContract := ⟨StandardExample⟩
 
-/-- The word at slot `s` after a run that succeeded. -/
 def storeAt : Out → Slot → Option Nat
   | .ok m _, s => some (m.store s)
   | _, _ => none
 
-/-- Whether a run reverted. -/
 def reverted : Out → Bool
   | .revert => true
   | _ => false
@@ -53,20 +51,16 @@ The layout of `StandardExample`: `total`, `age`, `owner`, `balance` are slots
 `8`, `persons` `9`, `people` `10`, `alice` `[11, 14)`, `bob` `[14, 17)`,
 `wallet` `[17, 19)`. -/
 
-/-- `alice.age = 10;` -/
 def setAge := (sol{ alice.age = 10; } : Prog StandardExample [] _)
 
-/-- `balances[7] = 5; total = balances[7] + balances[8]; folks[7].age = 3;` -/
 def mappings :=
   (sol{ balances[7] = 5; total = balances[7] + balances[8]; folks[7].age = 3; } :
     Prog StandardExample [] _)
 
-/-- `Person storage p = folks[7]; p.age = 9; total = folks[7].age;` -/
 def alias := (sol{
   Person storage p = folks[7]; p.age = 9; total = folks[7].age;
 } : Prog StandardExample [] _)
 
-/-- `uint x = 3; x += 4; age = x > 5 ? x : 0;` -/
 def locals := (sol{ uint x = 3; x += 4; age = x > 5 ? x : 0; } : Prog StandardExample [] _)
 
 /-- `total = 2^256 - 1; total += 1;` -/
@@ -75,25 +69,20 @@ def overflow := (sol{
   total += 1;
 } : Prog StandardExample [] _)
 
-/-- `owner = 5; owner.transfer(30);` -/
 def payOwner := (sol{ owner = 5; owner.transfer(30); } : Prog StandardExample [] _)
 
-/-- `owner = msg.sender; total = msg.value;`, called by `7` with `100`:
-`CALLER` and `CALLVALUE` push them. -/
+/-- Called by `7` with `100`: `CALLER` and `CALLVALUE` push them. -/
 def envReads := (sol{ owner = msg.sender; total = msg.value; } : Prog StandardExample [] _)
 
-/-- `uint x = 5; uint y = x++; total = y; age = ++x;`: `x++` is the old value,
-`++x` the new one. -/
+/-- `x++` yields the old value; `++x` the new one. -/
 def bumps :=
   (sol{ uint x = 5; uint y = x++; total = y; y = ++x; age = y; } : Prog StandardExample [] _)
 
-/-- `alice.age = 7; alice.account.balance = 3; bob = alice;` copies `alice`'s
-three slots onto `bob`'s: `bob.age` is slot `16`, `bob.account.balance` `14`. -/
+/-- Copies three slots: `bob.age` is slot `16`, `bob.account.balance` `14`. -/
 def copyPerson :=
   (sol{ alice.age = 7; alice.account.balance = 3; bob = alice; } : Prog StandardExample [] _)
 
-/-- `values.push(7); values.push(); total = values.length;`: two elements, the
-first `7` at `keccak(4)`, the length `2`. -/
+/-- Two elements: first `7` at `keccak(4)`, length `2`. -/
 def pushes2 :=
   (sol{ values.push(7); values.push(); total = values.length; } : Prog StandardExample [] _)
 
@@ -104,15 +93,13 @@ def elemAlias :=
   (sol{ Person storage p = persons[0]; p.age = 7; total = persons[0].age; } :
     Prog StandardExample [] _)
 
-/-- `uint y = addTwo(3); total = y;` over `CallsExample`: `addTwo` calls
-`addOne` twice. -/
+/-- `CallsExample.addTwo` calls `addOne` twice. -/
 def callTwice := (sol[CallsExample]{ uint y = addTwo(3); total = y; } : Prog CallsExample [] _)
 
 section Signed
 
 local instance : InContract := ⟨TestSuite⟩
 
-/-- `int x = -5; int y = 3; signedTotal = x * y + 2;` -/
 def signed := (sol{ int x = -5; int y = 3; signedTotal = x * y + 2; } : Prog TestSuite [] _)
 
 /-- `uint[3]` takes three slots; `Token[2]` two; a `FixedTriple`
@@ -123,7 +110,6 @@ theorem fixed_layout :
       size (.ref (.struct "FixedTriple")) = 4 ∧ offset "FixedTriple" "tag" = 3 := by
   decide
 
-/-- `fixedValues[2] = 7;` -/
 def fixedWrite := (sol{ fixedValues[2] = 7; } : Prog TestSuite [] _)
 
 end Signed
@@ -136,7 +122,6 @@ open Solidity.Evm.Examples
 
 local instance : InContract := ⟨StandardExample⟩
 
-/-- The code of `P`. -/
 def codeOf {C : Contract} {Γ' : Solidity.Ctx} (P : Solidity.Prog C [] Γ') : List Instr :=
   compileProg 0 P
 
