@@ -43,11 +43,11 @@ PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-bytecode-selection/ver
 The verification output directory must be fresh. Its dependency traversal masks
 comments, handles multiple import names, rejects cycles, and builds every local
 import from source in order. It uses neither the old package build nor Lake's
-v4.24 artifact cache. Current verifier processes use `LEAN_NUM_THREADS=1`, `-j1`, `-M8192`,
+v4.24 artifact cache. Verifier processes use `LEAN_NUM_THREADS=1`, `-j1`, `-M8192`,
 `--tstack=131072`, the existing hard 16 GiB VM cgroup cap, no swap,
 a 300-second timeout and a polled 4 GiB physical/cgroup reserve. The allocator
-setting is `MIMALLOC_PURGE_DELAY=0`. The extra virtual-address cap used at the
-initial source check was removed after the resource diagnosis recorded below. No proof options or
+setting is `MIMALLOC_PURGE_DELAY=0`. The extra virtual-address cap of the
+initial source check is absent; the resource diagnosis is recorded below. No proof options or
 heartbeat budgets are raised.
 
 ## Conservative source census and component witnesses
@@ -120,7 +120,7 @@ The first source check stopped on recursive reduction of the 1,025-element list
 witness. Its failed log is retained in `verification/`. The proof was repaired
 using `List.length_replicate`, without raising a budget or altering a statement.
 The second check, `verification-2/`, passed all 41 files in 101.502 seconds;
-a final single-file check removes an unused binder warning. Its current proof
+a final single-file check removes an unused binder warning. Its proof
 and axiom output is in `witnesses-final.log`. The ten audit theorems use only
 `propext`, `Classical.choice`, and/or `Quot.sound`; no new axiom, `sorry`,
 `native_decide`, kernel shortcut, or maxHeartbeats override was introduced.
@@ -140,8 +140,7 @@ build. Both found that the mutable module map could shrink the census; pinning
 it to BASE and a deleted-row regression fixed the finding. Skeptic also asked
 for fresh/cycle-safe import traversal and same-selected-artifact execution;
 both are implemented. Their rechecks found no remaining objection to the
-limited backfill. Documentation/handoff wording received a final read-only
-review before export. Full review records are saved as `reviews.md` off Git.
+limited backfill. Full review records are saved as `reviews.md` off Git.
 
 ## Elaborated evidence and supported compiler controls
 
@@ -286,9 +285,9 @@ Four positive domains cover V2 RuntimeConsumer.consume (including consumer self,
 compiler, composition, decoder and actual related input), FrameCertificate.capacity,
 FrameCertificate.prefixes with a populated tail and nonempty executed prefix,
 and no_overfull_output. A fifth theorem refutes the intentional reject_push_program
-domain; it is not a positive witness or a repaired interface. There are now 25
+domain; it is not a positive witness or a repaired interface. There are 25
 named audit theorems and two closed proof definitions across the five audit files,
-plus private elaborator regression fixtures. The newer exact-domain ledger does
+plus private elaborator regression fixtures. The exact-domain ledger does
 not automatically infer coverage from the other 20 audit theorems.
 
 The serial fresh-output check covers 190 mapped core roots, their 703 original
@@ -303,10 +302,10 @@ this is reproduction evidence, not the final whole-package performance gate.
 
 Actual binaries remain Lean 4.24.0 Release commit
 797c613eb9b6d4ec95db23e3e00af9ac6657f24b and Lake 5.0.0-src+797c613.
-The bounded KeySort prerequisite already passed (exit zero, 1.768 s;
+The bounded KeySort prerequisite passed (exit zero, 1.768 s;
 `keysort.log` and metadata.json record the command). This audit branch performs
 no toolchain migration or cut-over; the official v4.35.0 pin is preserved in
-coordinator inputs, and no migration/runtime gate is claimed on these results.
+the supplied inputs, and no migration/runtime gate is claimed on these results.
 
 The inspector uses Lean's original-theorem metadata query. The 190-core
 inventory contains 3,111 records: 2,499 theorem records, 154 direct fields
@@ -328,9 +327,9 @@ conclusions or silently waive any source candidate. The output records every
 core declaration once and preserves all 37 uninspected paths.
 
 Independent read-only finder and skeptic reviews used no Lean server/jobs.
-Skeptic found that exit-zero without an output could pass the verifier; this now
+Skeptic found that exit-zero without an output could pass the verifier; this
 fails closed, with a fake-runner regression. Both reviewers found that an initial
-linker regex accepted weakened helper-type suffixes; it now matches the complete
+linker regex accepted weakened helper-type suffixes; it matches the complete
 expected signature through the proof delimiter. All-five-helper implication and
 disjunction mutations are rejected. Both reviewers confirmed the fixes and no
 remaining blocking finding for this limited evidence set. All 16 scanner/inventory/
@@ -348,7 +347,7 @@ package roots before claiming Bridge validation.
 Typed dependencies include attribution for the 64 mapped Selection/FailurePaths
 files lacking a snapshot match (Q-O01), and the checked ByteWorld.Producer with
 matching PAR/P6-V11 emission provenance for paired-load domains (Q-P6).
-The current MLOAD slice refusal alone does not refute every possible producer;
+The MLOAD slice refusal alone does not refute every possible producer;
 paired loads remain conditional, without weakening their universal memory law.
 The Q-N01 intentional-control classification remains open and separate from
 positive-interface evidence. The closed runtime self witness needs no general compiler artifact. The existing
@@ -393,7 +392,7 @@ solidity-parallel-20261103/executable-bytecode, with its final member head pinne
 in off-Git retirement metadata. That provenance supplies no authorization to
 resume implementation.
 
-The expanded inspector now retains all constants, original kinds, normalized
+The expanded inspector retains all constants, original kinds, normalized
 private names, optional declaration line ranges, predicate-valued result tags
 and available non-theorem bodies. A bounded three-module smoke check passed in
 8.420 s, producing 31 records; normalization confirms ExecutionTrace.Safe and
@@ -444,8 +443,8 @@ stopped receipt and complete visible frozen assignment/scope. This authenticates
 the successor provenance, not the original launcher-payload byte identity.
 All original unfinished obligations remain.
 
-The current module map has changed, so the unchanged frozen census is run
-against an owned detached source snapshot at the original base, not against a
+The live module map differs from the frozen one, so the unchanged frozen census runs
+against a detached source snapshot at the original base, not against a
 relaxed current-map check. Snapshot:
 `/workspace/scratch/executable-bytecode-frozen-c6f550`, exact head
 `c6f550e281a7e5affa9a99bc2cdaed556dec00e4`, clean with no build outputs.
@@ -531,11 +530,11 @@ statement, proof option, axiom set, interface or exclusion changes.
 
 The supplied generic-P10 pending answer was verified at SHA256
 `c5cee71e67b17641a0eb7c58268d1164c9dd82c1d3b9d60b1f6957e8c3bb689b`.
-It reports no new owner delivery; definition-body/signature application still
-belongs to V15. The report supplies no production application.
+It reports no new delivery; definition-body/signature application
+remains V15 work. The report supplies no production application.
 The recorded host pre-gate policy allows 16 GiB and at most two parallel jobs;
 reported VY2 split/reversion acceptance remains unverified. This does not enlarge
-this lane's serial proof/migration budgets or release the prior timing STOP.
+this audit's serial proof/migration budgets or release the prior timing STOP.
 Unavailable historical raw/MCP bytes are a limitation requiring fresh evidence,
 not a reason to wait for those old artifacts. Required kernel, correspondence,
 package and performance evidence remains unfinished.
@@ -589,9 +588,9 @@ PowerBounds gate is not rerun unchanged. The original aggregate deadline and
 The source run and the four earlier monitoring failures remain off Git under
 `/workspace/parallel-20261103/executable-bytecode/h86-core-dual/` and its recorded
 predecessor directories. Independent read-only finder and skeptic reviews
-confirmed the prefix and terminal limitations. Master adoption used published
-33eb46304; a generated pin conflict followed its retirement of
-`source_cd_uint_fixed_stuck`. Protected Source files were preserved exactly from
+confirmed the prefix and terminal limitations. The source context includes published master
+33eb46304; a generated pin conflict follows its retirement of
+`source_cd_uint_fixed_stuck`. Protected Source files are preserved exactly from
 upstream, including the whitespace reported by the adoption diff check.
 
 The additive `kernel_metadata.py` helpers refuse malformed records, unsupported
@@ -610,7 +609,7 @@ Focused verification: all 44 affected Python tests pass, including 11 new
 metadata cases. Independent read-only finder and skeptic reviews found no
 material issues; their ambiguity-wording refinement is incorporated. Generated
 roots and fragment checks pass. Required executed-inspection, checkpoint/full
-build and performance gates remain pending; this is not whole-lane completion.
+build and performance gates remain pending; this is not completion of the audit.
 
 
 ## Saved source/product bindings and static associations
@@ -621,7 +620,7 @@ and rehashes each retained product. It pins the five input receipts and the five
 tool source files, and rejects changes during checking. These checks reproduce
 saved receipt consistency; they do not attest to a process or accept a closure,
 an inspection, statement correspondence or any simultaneous witness. Log hashes
-capture the files as read now; the original verifier supplied no historical log
+capture the files as read at check time; the original verifier supplied no historical log
 digests. The stopped native PowerBounds gate was not rerun.
 
 The actual report binds 625 saved source/product records and retains 78 pending
@@ -696,15 +695,15 @@ parameterized success, rather than a new per-shape compiler/Artifact family.
 
 Static gates: trust, reachability, layers, generated roots/fragments
 and whitespace pass. Documentation paths fail on five missing references outside
-this lane; the global axiom inventory has zero nonstandard-axiom errors but 106
+this audit's files; the global axiom inventory has zero nonstandard-axiom errors but 106
 unrecorded changes, including this module's seven. A scoped pin proposal is
-provided in the owned audit tests for coordinator registration. Neither failure
-is waived or counted as a whole-checkpoint/full gate pass.
+provided in the audit tests; global registration is not performed. Neither failure
+is waived or counted as a full gate pass.
 
 
 ## Entry-rejection hypothesis feasibility
 
-The same audit module now also proves the exact finite-word size representation
+The same audit module also proves the exact finite-word size representation
 boundary, a joint certificate/selection/frame witness for every representable
 semantic input, and a closed empty-input witness for the existing rejection
 equivalence. The latter exposes empty data and zero free-memory facts. It proves
@@ -724,20 +723,20 @@ was not recompiled. Both monitors passed with a maximum sampled parent peak of
 plus margin. No module exceeded 60 seconds; no exit 135 occurred and no OS stack
 limit was changed.
 
-Q-BUDGET-01 was delivered through coord-ask and answered A in GitHub issue #69:
-The answer allows a fresh window for a genuinely independent check. Its recorded
+Q-BUDGET-01 has answer A (GitHub issue #69):
+the answer allows a fresh window for a genuinely independent check. Its recorded
 epoch is 2026-11-07 00:17:29.158130 UTC, deadline 04:17:29.158130 UTC, at most
 14,400 seconds with the same per-proof/group cap. The expired source-check ledger was
 not extended and its STOP remains. The goal, VM and branch were not reset.
 
-The scoped pin proposal now has ten records; the global registry remains for
-coordinator integration. Exact generated-domain linkage and the full
+The scoped pin proposal has ten records; global registration is
+not performed. Exact generated-domain linkage and the full
 703-source/190-core/37-Bridge, Source/native, package and matched performance
 obligations remain open. Evidence is under
 `/workspace/parallel-20261103/executable-bytecode/entry-rejection-witness/`.
 
 
-The same checkpoint also adds a parameterized semantic-decoder/IR success
+The same evidence set also contains a parameterized semantic-decoder/IR success
 witness and a concrete 36-zero-byte input control. It proves both successful
 semantic decoding and execution of the actual selected IR result, with the
 validated local equal to the decoded Boolean. The input bytes, representability,
@@ -747,21 +746,21 @@ execution or whole-Source adequacy.
 
 The full extended file passed in 9.836 seconds with twelve standard-only axiom
 guards and empty diagnostics; both monitors passed, maximum sampled parent
-1,423,917,056 bytes. The new success controls stayed in the same authorized
-checkpoint window, which was not restarted. Earlier passing versions are
-separately retained with their source hashes. The scoped pin proposal now has
+1,423,917,056 bytes. The success controls use the same authorized
+budget window, without restart. Earlier passing versions are
+separately retained with their source hashes. The scoped pin proposal has
 twelve records; it remains a proposal, not global inventory integration.
 
 This evidence set's trust, reachability, layers, roots/fragments and whitespace
 checks pass. The global pin scan reports zero errors and 111 unrecorded changes,
 including the twelve proposed here. The known five off-scope missing citations
 remain an unresolved documentation gate; it was not repeated unchanged. No
-checkpoint/full-gate waiver or whole-lane completion is asserted.
+full-gate waiver or audit completion is asserted.
 
 
 ## Generic single-word joint success and domain boundary
 
-After adopting published master at 625b839e, the same standalone audit file
+In the published-master 625b839e source context, the same standalone audit file
 instantiates SingleWordGateCertificate for every modeled word kind. The new
 single_word_success_jointWitness simultaneously carries the actual generic
 certificate, selected compilation, both represented memory cells, full size
@@ -777,19 +776,19 @@ behavior, exact expanded census linkage and full package gates remain open.
 
 The first direct proof attempt kernel-checked in 9.985 seconds with empty
 diagnostics and fifteen standard-only axiom guards for the whole audit file.
-Both independent runtime monitors passed. The new independent checkpoint has
+Both independent runtime monitors passed. This independent evidence set has
 its own <=14,400-second budget under Q-BUDGET-01/#69; it does not extend the
 expired source-check window or retry PowerBounds. No prerequisite source was rebuilt.
 Evidence: /workspace/parallel-20261103/executable-bytecode/generic-word-gate/.
 
 Independent read-only finder and skeptic reviews passed before and after the
 kernel check, with no concrete findings. The 58 audit-tool tests passed.
-Scoped pins remain a coordinator registration proposal, not a global pass.
+Scoped pins remain a registration proposal, not a global pass.
 
 
 ## Supplied inherited-type evidence snapshots
 
-The independent metadata backfill now retains supplied child, parent and
+The independent metadata backfill retains supplied child, parent and
 projection type evidence on every observed inheritance route: full-record and
 expression hashes, expression/printed types, universe parameters, binders,
 proposition/predicate flags and private/source-range metadata. Missing records
@@ -803,7 +802,7 @@ Five new regression tests cover corrupted type/origin hashes, missing metadata,
 projection evidence, diamond routes and snapshot isolation. Both independent
 read-only reviews found mutable aliasing of nested metadata; a detached canonical
 JSON snapshot fixes it, with mutations of ranges, universes and binder types
-checked in the regression. The complete audit-tool suite now passes 63 tests.
+checked in the regression. The complete audit-tool suite passes 63 tests.
 No Lean source, producer/interface statement, budget, trust policy or exclusion
 changed. This pure-tooling validation starts no proof window or prerequisite
 build and never retries the retained PowerBounds STOP. Full703/190core/37Bridge,
@@ -837,7 +836,7 @@ Both attempts retain exactly the prior generic-word-gate epoch/deadline
 No prerequisite source was rebuilt. The full703/190core/37Bridge census and
 expanded exact-domain linkage, full validation/performance and existing producer
 waits remain open; counts were not reduced by these standalone audit helpers.
-The eighteen scoped pins remain a coordinator proposal.
+The eighteen scoped pins remain a proposal.
 Evidence: /workspace/parallel-20261103/executable-bytecode/generic-entry-domain/.
 
 Independent finder and skeptic preflight/postcheck reviews passed with no
@@ -845,18 +844,18 @@ concrete findings. Both retained the failed-check boundary and verified current
 hashes and all eighteen scoped pins. Runtime parent peak was 1,456,140,288 bytes;
 automation and final check together completed in 16.35 seconds.
 
-Checkpoint tests63 PASS, trust/reachability/roots/fragments/whitespace PASS.
+Static validation: tests63 PASS, trust/reachability/roots/fragments/whitespace PASS.
 The global layer check is RED: twelve core-to-non-core edges outside this
-checkpoint, recorded in evidence/gate-3.log. No production imports changed.
+evidence set, recorded in evidence/gate-3.log. No production imports changed.
 The global pin scan has zero errors,29 unrecorded changes and99 baselined
 changes;18 own records remain proposed. The known off-scope documentation
 citation gate remains unresolved and was not repeated unchanged. No full-gate
-or whole-lane PASS follows. Coordinator producer waits remain unchanged.
+or whole-audit PASS follows. Producer waits remain unchanged.
 
 
 ## Explicit generic decoder-fuel boundary
 
-After adopting published master cc1ea1c9 in merge083975bb, a new generic
+In the published-master cc1ea1c9 source context (merge083975bb), a generic
 fuel-boundary witness reuses the existing SingleWordGate and the same represented
 raw input. It simultaneously proves selection, global certificate, both memory
 cells, decoded-value identity, IR success and semantic success at fuel2, together
@@ -879,14 +878,14 @@ remains pending. No Lean or Lake pin, heartbeat, trust, budget or exclusion
 changed. Both runs retain the original generic epoch/deadline
 01:11:01.069665→05:11:01.069665UTC, without reset, prerequisite rebuild or
 PowerBounds retry. No new Source/native/selector, gas/fork, census coverage,
-full validation or RUNTIME_GATE_PASS follows. The scoped pin proposal now has
-twenty records, still not global registration.
+full validation or RUNTIME_GATE_PASS follows. The scoped pin proposal has
+twenty records, without global registration.
 Evidence: /workspace/parallel-20261103/executable-bytecode/generic-fuel-boundary/.
 
 Both independent read-only postfix reviews confirm the explicit-type fix,
 source/output/log hashes and all twenty guards; no remaining findings.
 
-Checkpoint audit-tool tests63, trust/reachability, roots/fragments and whitespace
+Static validation: audit-tool tests63, trust/reachability, roots/fragments and whitespace
 pass. Global pins remain RED with0errors,31unrecorded and99baselined changes;
 twenty scoped records are proposals. The prior twelve external core-to-non-core
 layer edges and five off-scope citation failures remain unresolved; neither
@@ -895,8 +894,8 @@ unchanged failure was repeated or waived.
 
 ## Exact head-guard success domain
 
-Published master95d1e9cb was already adopted at cc687d67 before this evidence set;
-previous proof heads and seals remain ancestors/preserved. The unchanged public
+Source context: published master95d1e9cb, adopted at cc687d67;
+preceding proof heads and seals remain ancestors/preserved. The unchanged public
 HeadGate and HeadGateCertificate are reused for arbitrary parameter layouts.
 head_gate_actual_success_iff proves that an actual selected compilation with a
 joint certificate/represented frame/successful output exists exactly when the
@@ -924,7 +923,7 @@ performance remains pending. Both final runtime monitors pass. The same active
 generic epoch/deadline01:11:01.069665→05:11:01.069665UTC is reused unchanged;
 no prerequisite rebuild, PowerBounds retry, heartbeat raise or new proof window.
 
-The twenty-four scoped pins remain a coordinator registration proposal. No new
+The twenty-four scoped pins remain a registration proposal. No new
 Lean module or shared registry changes. No full703/190core/37Bridge census,
 source/type/private/inherited linkage, witness-ledger coverage, Source/native,
 gas/fork, Bridge/package validation or RUNTIME_GATE_PASS follows.
@@ -934,16 +933,16 @@ Both independent read-only final reviews pass after adding the oversized
 control and clarifying that the iff forward direction consumes its stated
 success hypothesis but requires no additional execution oracle. All63 audit
 tests, trust/reachability, roots/fragments and whitespace checks pass. The
-refreshed documentation-path gate now passes (132 ambiguous but resolving
+refreshed documentation-path gate passes (132 ambiguous but resolving
 references); prior missing-citation failures remain historical receipts. The
-current lightweight layer check still reports12 external core-to-non-core
+lightweight layer check reports12 external core-to-non-core
 edges. Global pins report0errors,196unrecorded and99baselined changes;24scoped
 records remain proposals. These red/pending gates are not waived.
 
 
 ## Primitive word-guard domains and cval hypotheses
 
-Published master d3597eca was adopted at92a2ab64 before work; previous owned
+Source context: published master d3597eca, adopted at92a2ab64; preceding
 proofs and seals remain preserved. Four additive audit lemmas instantiate the
 existing generic WordGate family, without copying a compiler or changing its
 interface. word_gate_actual_success_iff characterizes actual selected-code
@@ -967,15 +966,15 @@ true-branch goal to true=true. The saved error-recovery sorryAx output was
 rejected, no source sorry or accepted output; raw failed source and log retained.
 Repository try-tactics confirmed reflexivity. The corrected source passes in
 14.508s with empty diagnostics,28standard-only axiom guards and both runtime
-monitors passing. No module in this evidence set exceeds60s; the preceding head
-checkpoint61.994s receipt stays retained. No performance PASS is inferred.
+monitors passing. No module in this evidence set exceeds60s; the preceding head-guard
+61.994s receipt stays retained. No performance PASS is inferred.
 Both attempts reuse the original generic epoch/deadline
 01:11:01.069665→05:11:01.069665UTC unchanged, without prerequisite build,
 PowerBounds retry or proof-window reset. Relevant WordGate and ABI semantics
 sources match the frozen c6f550 base. No original producer, theorem, dependent
 definition, budget, axiom set, refusal or exclusion changed.
 
-Twenty-eight scoped pins remain a coordinator proposal. No new Lean module or
+Twenty-eight scoped pins remain a proposal. No new Lean module or
 root registration. Expanded703/190core/37Bridge census, kernel/source/type/
 private/inherited joins, simultaneous-witness ledger, native/Source/selectors,
 charged gas/fork, fullpackage/Bridge and matchedperformance remain open. These
@@ -987,8 +986,8 @@ Both confirm the corrected reflexive case, actual hash-bound validation and
 all28proposal entries, with no remaining findings. Failed source/receipt stays
 rejected and separate; full validation/linkage and producer waits remain open.
 
-Checkpoint tests63, trust/reachability, roots/fragments, whitespace and
-documentation paths pass (133 ambiguous but resolving citations). Current
+Static validation: tests63, trust/reachability, roots/fragments, whitespace and
+documentation paths pass (133 ambiguous but resolving citations). The
 layer gate remains RED with12 external edges. Global pins have0errors,
 268unrecorded and99baselined changes;28scoped records remain proposals.
 No full-gate or performance acceptance follows.
@@ -996,7 +995,7 @@ No full-gate or performance acceptance follows.
 
 ## Exact dependent hypothesis-domain witnesses for gate contracts
 
-Published master dee876457 was adopted at4cf61672 before this evidence set.
+Source context: published master dee876457, adopted at4cf61672.
 The exact_domains.py renderer reuses the existing HypothesisDomains.lean
 elaborator prefix byte-for-byte (SHA27ba183e9fc5db42bf9e4733d31ce7f988cbc564db4a5b7ded7405b239a1ebe6).
 Its implementation is not duplicated or changed in the repository, and the
@@ -1005,7 +1004,7 @@ and the frozen HeadGate/WordGate modules; it does not build unrelated compositio
 fixtures or execute a census. The producer leaf sources must equal frozen c6f550
 bytes; manifests bind generator, original elaborator, fixture and emitted source.
 
-Four exact, kernel-derived dependent-existential domains are now witnessed:
+Four exact, kernel-derived dependent-existential domains are witnessed:
 HeadGateCertificate.executed, WordGateCertificate.executed,
 WordGate.correspondence and HeadGate.semantic_rejection. The shared elaborator
 retains every syntactic forall binder, including implicit program parameters,
@@ -1050,8 +1049,8 @@ Independent read-only finder and skeptic final reviews pass, including the
 two refusal controls, pinned source/fixture/manifest/native-result reconciliation
 and trusted-fixture limitation. The71 tests, trust/reachability, generated
 registries, whitespace and documentation paths pass (135 ambiguous resolving
-references). Existing global pin/layer inputs did not change from the prior
-checkpoint: their268 unrecorded changes/12 external edges remain RED, with
+references). Existing global pin/layer inputs did not change from the preceding
+evidence set: their268 unrecorded changes/12 external edges remain RED, with
 prior receipts retained. No new global pin registration is claimed for the
 off-Git proof program. Its four guarded proofs require the explicit renderer
 and recorded guarded native check; Python tests and the existing six-file
@@ -1102,9 +1101,8 @@ Independent finder and skeptic final reviews pass after reconciling the16
 targets, guard-only correction and actual source/manifest/native hashes. Current
 published layer inventory passes with107 pinned allowances (zero new edges);
 this does not repair or prove import-boundary semantics. The global axiom scan
-now has0errors,28unrecorded and0baselined changes after adopting master. Those
-28 belong to the existing scoped proposal; global registration remains with
-the coordinator. Prior larger pin/layer failures stay retained historically.
+has0errors,28unrecorded and0baselined changes after adopting master. Those
+28 belong to the existing scoped proposal; global registration remains open. Prior larger pin/layer failures stay retained historically.
 
 All72 audit-tool tests, trust/reachability, roots/fragments, whitespace and
 documentation paths pass for this evidence set. Exact native proofs still require
@@ -1114,8 +1112,8 @@ remain pending. The active goal and all prior failed/sealed evidence are unchang
 
 ## Twenty-eight public gate-contract hypothesis domains
 
-Master254c60df was fetched/inspected and already adopted at c519675a; no new
-producer work was duplicated. The existing renderer/one fixture now includes
+Source context: master254c60df, adopted at c519675a; no
+producer work is duplicated. The existing renderer/one fixture includes
 SingleWordGate nine public methods and three certificate fields: twelve new
 exact domains, twenty-eight total across three families/six producer files.
 The frozen c6f550 leaf-byte checks and pinned shared elaborator remain in force.
@@ -1148,17 +1146,17 @@ are promoted. No RUNTIME_GATE_PASS is asserted.
 Evidence: /workspace/parallel-20261103/executable-bytecode/exact-single-word-domains/.
 
 Final finder and skeptic reviews pass with no findings. Selected import
-receipt rechecking now covers236 frozen source/product bindings; saved terminal
+receipt rechecking covers236 frozen source/product bindings; saved terminal
 RED and all non-attestation/non-census flags remain unchanged. All72 tests,
 trust/reachability, roots/fragments, documentation paths and whitespace checks
-pass. Existing28unrecorded scoped global pins remain for coordinator integration;
+pass. Existing28unrecorded scoped global pins remain unregistered globally;
 this evidence set changed no tracked Lean/inventory/layer inputs. Layer policy
 is the published107allowance version, not a new semantic theorem.
 
 
 ## Forty public gate-contract hypothesis domains
 
-Master254c60df was fetched/inspected and already adopted; no producer duplication.
+Source context: master254c60df; no producer duplication.
 The existing renderer and one fixture add BoolBinding nine public methods and
 three certificate fields, twelve new domains and forty total across four
 families/eight frozen producer leaves. Same shared elaborator byte pin and
@@ -1197,15 +1195,15 @@ Evidence: /workspace/parallel-20261103/executable-bytecode/exact-bool-binding-do
 Final independent finder/skeptic reviews pass. Pure import receipt rechecking
 confirms238 frozen source/product bindings with original terminalRED retained.
 All72 tests, trust/reachability, roots/fragments, documentation and whitespace
-checks pass. Existing28scoped global pin registrations remain coordinator work;
+checks pass. Existing28scoped global pin registrations remain open;
 no tracked Lean/inventory/layer input changed. Published107allowance layer
 policy and historic failures are preserved, without semantic/full-gate claims.
 
 
 ## Sixty-eight primitive guard hypothesis domains
 
-Master254c60df was fetched/inspected and already adopted. Same renderer/fixture
-now add UnsignedGate12publicmethods+2certificate fields, SignedGate6+2 and
+Source context: master254c60df. The same renderer/fixture
+add UnsignedGate12publicmethods+2certificate fields, SignedGate6+2 and
 BytesGate4+2:28new domains,68total across7families/14frozenproducerleaves.
 Shared byte-pinned elaborator unchanged; frozen c6f550 equality and lexical
 exactly-once checks expanded to this explicit public subset. Private helpers,
@@ -1252,7 +1250,7 @@ records also remain present. The expanded data do not infer role satisfaction or
 exclude data helpers from subsequent review. Direct fields remain154, including
 130proof fields. The37Bridge files remain uninspected.
 
-The source scanner now records Unicode codepoint name positions. The reporter
+The source scanner records Unicode codepoint name positions. The reporter
 requires a unique module, normalized user name, original theorem kind and selection
 position match. All1402named core theorem candidates map uniquely; no candidate is
 unmatched or ambiguous. Generated/private-origin records still require review;
@@ -1296,11 +1294,11 @@ not an independent proof authenticator. Independent read-only finder and skeptic
 found no blocking fidelity or scope issue and confirmed the fixture boundaries;
 neither ran Lean or wrote files. Focused regressions pass19tests.
 
-New evidence: expanded-core-gates.json, expanded-core-repeat-gates.json,
+Evidence: expanded-core-gates.json, expanded-core-repeat-gates.json,
 expanded-core-inventory-1.json, expanded-census-acceptance.json,
 failure-linked-check.json, expanded-witness-ledger.json and reviews-resume.md
 under the existing off-Git evidence root. Actual commands, outputs, hashes and
-reproducible generators are preserved. The next independent work includes remaining
+reproducible generators are preserved. Remaining independent work includes
 positive witnesses, global/input/inherited obligation classification, Bridge import
 validation and charged/fork acceptance. The existing P6 producer and legacy V1
 empty-relation repair remain typed dependencies; exact-file permission waits
@@ -1339,10 +1337,10 @@ this documentation conflict, not validation of other incoming upstream changes.
 The whole staged whitespace check reports eight single-space context lines in
 an unchanged upstream migration proposal patch. Its exact upstream bytes are
 retained because those spaces are unified-patch context markers. A separate
-comparison against origin/master checks this lane's own changes. No complete
+comparison against origin/master checks the audit's own changes. No complete
 current-tree build or proof validation is asserted by the merge resolution.
 
-The global documentation check also exposed a newly merged reference to a
+The global documentation check also exposed an upstream reference to a
 proposed, unapplied InferHelpers file. The citation-only correction is to
 identify the proposed module by its dotted name, retaining all unvalidated
 migration and owner/adoption requirements. No proposal or definition was applied.
@@ -1421,7 +1419,7 @@ producer waits, PowerBounds STOP and incomplete audit obligations remain.
 
 ## Selected gate kernel metadata and source candidates
 
-Adopted published master806a972a4 in merge5d6a709313142f7f9d27a9ea3afc2711108c168f.
+Source context: published master806a972a4, merge5d6a709313142f7f9d27a9ea3afc2711108c168f.
 Existing expanded census generator inspected the14frozen gate leaves already
 used by68domain proofs. Initial render against live module-map correctly refused;
 rendering from the exact frozen c6f550 checkout preserved its scope/hash guard.
@@ -1441,7 +1439,7 @@ No parent metadata roots occur in these14modules; no global inheritance result
 follows.238selected import receipt bindings rechecked against current products
 and frozen source; original full-source terminalRED retained.
 
-Existing metadata validator now accepts the expanded inspector's precise Unicode
+The metadata validator accepts the expanded inspector's precise Unicode
 columns and explicit omitted-proof-constant status as well as historical schema.
 Malformed partial ranges, reversed/end positions, byte-unit substitution and
 unexpected omitted proof bodies are refused. A general selected_domains helper
@@ -1461,13 +1459,13 @@ fragments and whitespace pass. Global doc-path gate FAILS on incoming
 tests/h62/item2/audit-evm-compiler/check_scope.py references to nonexistent
 A.lean/B.lean; external files preserved, failure retained, no green full gate.
 No module in this evidence set exceeded60s; native inspection10.325s is not a
-paired performance result. Existing scoped pin registration remains coordinator
-work and is not rerun or waived by this evidence set.
+paired performance result. Existing scoped pin registration remains open
+and is not rerun or waived by this evidence set.
 
 
 ## Lossless selected-record classification
 
-Published05d2c2587 packet-panic ledgers adopted via merge17005a3fabb41ee845b09992756143804e17190e; no bytecode producer delivery. Reuse the sealed
+Source context: published05d2c2587 packet-panic ledgers, merge17005a3fabb41ee845b09992756143804e17190e; no bytecode producer delivery. This classification reuses the sealed
 14module metadata validation without any new Lean execution or PowerBounds
 retry. Generic partition_records validates all input metadata and returns each
 record exactly once, preserving detached full records and hashes. Explicit
@@ -1514,13 +1512,13 @@ fixture domain, production source, Lean statement, interface, budget, axiom or
 exclusion changed. Prior RED receipt remains at gate-kernel-metadata; this is a
 distinct repaired-input validation, not an unchanged failing rerun.
 
-Genuinely new independent checkpoint starts a fresh bounded window under
-Q-BUDGET-01; expired generic-domain window remains closed. No new Lean
+This independent evidence set uses a fresh bounded window under
+Q-BUDGET-01; the expired generic-domain window remains closed. No new Lean
 workload, prerequisite build, PowerBounds retry or RUNTIME_GATE_PASS. Original
 semantic/source/producer/final-gate waits remain open.
 Evidence: /workspace/parallel-20261103/executable-bytecode/synthetic-doc-citations/.
 
-Changed-input documentation gate nowPASS; six fixture tests,82bytecode tests,
+Changed-input documentation gate PASS; six fixture tests,82bytecode tests,
 roots/fragments and whitespacePASS. Independent readonly finder/skepticPASS
 with no findings and identical fixture/duplicate-control behavior confirmed.
 This resolves only the synthetic-citation documentation wait. Other producer,
@@ -1529,10 +1527,10 @@ PowerBounds, owner/pin and full semantic/package obligations remain open.
 
 ## Frozen ready-core inspection without stopped prerequisites
 
-Fetched unchanged master05d2c2587. The documentation-reference ticket in the
-router's older5284dd52 report is already resolved bydfa804415 with native
+Source context: unchanged master05d2c2587. The documentation-reference finding in the
+5284dd52 report is resolved bydfa804415 with native
 fixture-byte preservation and passing doc-path gate; no v17 repair is needed.
-Continued independent original inspection work. A first read-only per-root
+A first read-only per-root
 planning walk was interrupted130 because it redundantly recomputed shared
 imports; no Lean/build was running. The replacement one-pass frozen703source
 topological closure matched the saved plan. Its625receipt prefix admits exactly
@@ -1581,7 +1579,7 @@ selector/gas/fork, P10production, Bridge/package/performance and producer waits
 remain incomplete.
 Evidence: /workspace/parallel-20261103/executable-bytecode/ready-core-inspection/.
 
-Checkpoint documentation, roots/fragments and whitespace gatesPASS; no new
+Static validation: documentation, roots/fragments and whitespace gatesPASS; no new
 Python or production source changed, existing82tooltests retained from the
 preceding passing check. Actual native full-record parser/reproducer
 validates every new record. No unchanged failed gate is relabeled green.
@@ -1589,10 +1587,10 @@ validates every new record. No unchanged failed gate is relabeled green.
 
 ## Typed raw-tail parent transport and joint witness
 
-Freshly fetched master05d2c2587 already adopted. Existing inspected raw-tail
+Source context: master05d2c2587. The inspected raw-tail
 parent edge supplies an independent proof item: frozen RawTailGuard.certificate
 inhabits the child and projects the actual TailGuardCertificate at the SAME code
-parameter. Extend the one existing renderer/fixture, not a new lowering family.
+parameter. This extends the one existing renderer/fixture, not a new lowering family.
 General typed lemmas transport parent correctness for all numeric operands and
 capacity with its suffix/room premise. Two new hypotheses_of% domains retain
 the exact parent code/self/operand/suffix/proof binders using the actual child
@@ -1640,13 +1638,13 @@ Evidence: /workspace/parallel-20261103/executable-bytecode/raw-tail-parent/.
 Final validation: 82tests, trust/orphans, roots/fragments, documentation and
 whitespacePASS. Explicit native73guard/70domain check remains required; these
 static gates alone do not establish it. Existing28scoped global pins remain
-coordinator work, not changed or waived.
+unregistered, not changed or waived.
 
 
 ## Common-input raw and reference field domains
 
-Fetched mastere0f4251ff already adopted at a75b307de. Extend the existing
-renderer/fixture with two remaining RawTailGuardCertificate direct-field domains:
+Source context: mastere0f4251ff, adopted at a75b307de. The existing
+renderer/fixture gains two remaining RawTailGuardCertificate direct-field domains:
 raw retains code/self/input/shape/base/pointer/protected suffix; reference also
 retains its lengthPrefixed proof. Both use the same closed child certificate,
 32zero-byte input, array-of-uint256 shape and zero base/pointer. A stronger
@@ -1657,7 +1655,7 @@ Reuses existing raw certificate/reference control rather than reproving producer
 semantics. Negative control refuses the conditional prefix premise for a word
 bool shape; no native execution trap or unsupported-compiler claim follows.
 
-72exactdomains+5othertransport/joint/refusal lemmas now checked. Direct first
+72exactdomains+5othertransport/joint/refusal lemmas are checked. Direct first
 native attemptPASS25.903s, emptydiagnostics;77strictaxiomguards comprise5none,
 25propext,2standardpair,45standardtrio, plus2classifierrefusalprobes.19frozen
 producerleaves/249importproducts rechecked. Two previous parent-field witnesses
@@ -1686,15 +1684,15 @@ owner/remainingcorrespondence/witness/globalledger or full-package/runtime
 validation is discharged. All original producer and final-gate waits remain.
 Evidence: /workspace/parallel-20261103/executable-bytecode/raw-tail-fields/.
 
-Checkpoint82tests, trust/orphans, roots/fragments, doc paths and whitespace
+Static validation: 82tests, trust/orphans, roots/fragments, doc paths and whitespace
 PASS. Strict native proof/replay remains separately required; no global pin,
 full-source or runtime gate is waived or inferred from these checks.
 
 
 ## Public tail-method domains and initial representation fidelity
 
-Fetched master3a5b9de41 already adopted in d14210dea; registries regenerated
-without delta. Existing explicit renderer/fixture now includes all public
+Source context: master3a5b9de41, adopted in d14210dea; registries regenerate
+without delta. The explicit renderer/fixture includes all public
 theorems in TailGuard(correct/capacity/reference) and RawTailGuard(raw/reference).
 These five additions yield77exactdomains. They do not include private helpers,
 all predicate definitions or other families, and do not finish the whole census.
@@ -1737,14 +1735,14 @@ Evidence: /workspace/parallel-20261103/executable-bytecode/tail-method-domains/.
 
 Final validation: 82tests, trust/orphans, roots/fragments, doc paths and
 whitespacePASS. These checks do not replace the explicit native probe/strict
-receipts. Scoped global28pin registrations remain coordinator work; full
+receipts. Scoped global28pin registrations remain open; full
 source/kernel/runtime gates and original proof obligations remain unwaived.
 
 
 ## Joint length-check domains and observable failure ordering
 
-Fetched master8863c4127 already adopted at3960af263; registries regenerated
-without delta. Extend the same existing renderer/fixture with LengthCheck's five
+Source context: master8863c4127, adopted at3960af263; registries regenerate
+without delta. The same existing renderer/fixture gains LengthCheck's five
 public methods and three certificate fields, yielding85exactdomains. Common
 64byte input encodes relative offset32 and length2^64; BOTH pointer0 and tail
 header32 have valid32byte spans. Tail fit, length-prefix and oversized-length
@@ -1805,25 +1803,25 @@ registration is waived by these checks.
 
 ## Scope preflight and mapped offset domains
 
-Rebased the single newer length checkpoint onto published7265ee136 at
-6d7f46cd; owned audit tree remained source-identical to6107d1bb,82tests and
-registriesPASS. An attempted WordValidation support extension checked natively
+Source context: published7265ee136 at
+6d7f46cd; the audit tree is source-identical to6107d1bb,82tests and
+registriesPASS. A WordValidation support extension checked natively
 but its nine targets are memory-operations, outside the frozen bytecode-selection
-roster. Metadata linker correctly refused them. All three edits/proofs saved
-in sealed word-validation-domains proposal, then tracked files restored before
-further work; those nine are NOT committed/countedasassignedcoverage. Scope
-questionQ-WV-SCOPE-01 sent withcoord-ask(ref20261107T071956Z), pending support-
-only versus explicit supplemental scope decision. Original census unchanged.
+roster. Metadata linker correctly refused them. All three edits/proofs are
+in the sealed word-validation-domains proposal, outside the tracked files;
+those nine are NOT committed/countedasassignedcoverage. Scope
+questionQ-WV-SCOPE-01 (ref20261107T071956Z) concerns support-
+only versus explicit supplemental scope; its resolution is recorded below. Original census unchanged.
 
 Factored existing frozen-map reference normalization without changing valid
-roster/dedup/reference-count behavior. Renderer now reads BASE's map, pins its
+roster/dedup/reference-count behavior. Renderer reads BASE's map, pins its
 hash and refuses unmapped EXPLICIT producer leaves before proof. Regression
 injects WordValidation expecting refusal. This preflight is not a scope sandbox:
 transitive target origins still require actual metadata validation; all95current
 targets pass that check. Imported dependencies remain usable without becoming
 assigned census targets. Frozen mapped_paths still rejects altered live maps.
 
-Continued independent mappedOffsetChecks: four certificate fields plus six
+Independent mappedOffsetChecks: four certificate fields plus six
 public methods yield95exactdomains, not the parked proposal's94. Sharedactual
 certificate covers BOTH tail/region code, numeric operands, protected suffix
 258,513 and real room premises. Joint witness preserves opposite boundary
@@ -1865,14 +1863,14 @@ Evidence: /workspace/parallel-20261103/executable-bytecode/offset-check-domains/
 
 Final validation: 82tests, trust/orphans, roots/fragments, documentation and
 whitespacePASS. Strict native/replay/tactic evidence remains separately required.
-PendingQ-WV-SCOPE-01 is not a blocker to original mapped work; no answer is
-interpreted as supplemental-scope approval. Global28pins/fullsource/runtime
+Q-WV-SCOPE-01 does not block original mapped work and supplies no
+supplemental-scope approval. Global28pins/fullsource/runtime
 validation and original obligations remain unwaived.
 
 
 ### Head-check simultaneous domains
 
-The existing exact-domain renderer now covers eight mapped HeadCheck method and
+The existing exact-domain renderer covers eight mapped HeadCheck method and
 certificate fields, for 103 selected original declarations. The additive joint
 witness binds the same code/certificate to a 35-byte short head (flag 1), the
 36-byte head boundary (false short-head flag), short-head rejection before fuel,
@@ -1888,11 +1886,11 @@ here. No producer, statement, budget, exclusion or toolchain changed.
 
 Evidence: `/workspace/parallel-20261103/executable-bytecode/head-check-domains`.
 This is selected hypothesis/packet evidence, not Source/native/gas/fork adequacy,
-global census coverage, or a full lane pass. The original PowerBounds STOP and
-703-source/190-core/37-Bridge obligations remain. Q-WV-SCOPE-01 is unanswered;
+global census coverage, or a full audit pass. The original PowerBounds STOP and
+703-source/190-core/37-Bridge obligations remain. Under Q-WV-SCOPE-01
 the separate nine WordValidation domains remain uncredited.
 
-Static gate refusal: doc-paths exits1 for newly adopted master's
+Static gate refusal: doc-paths exits1 for adopted master's
 `Solidity/Yul/Compilation/P20InterfaceV2Controls.lean` reference to missing
 `tests/h62/item2/audit-v09-passes/P20InterfaceV2Controls.lean`. This is preserved
 as an upstream documentation wait, not counted as a passing gate.
@@ -1906,7 +1904,7 @@ and five boundary controls passed one bounded native check in 9.516 seconds
 (container peak 196,513,792 bytes), with standard-only axioms and 70 exact frozen
 import bindings. This is **zero new domain/census credit**; the earlier 103-target
 capture is not revalidated by this packet. No native loading, gas, Source/runtime,
-G01 or whole-lane acceptance follows. Redundant public fixture copies were
+G01 or whole-audit acceptance follows. Redundant public fixture copies were
 removed; exact regenerated inputs and the reconciliation verifier are private:
 
 ```text
@@ -1916,7 +1914,7 @@ evidence: 1f259a17b20a242d2756db6a17c53eccd01e2d7e evidence/solidity-parallel-20
 
 ### Ordered binder/head accounting
 
-The generic metadata helper now preserves each supplied declaration's ordered
+The generic metadata helper preserves each supplied declaration's ordered
 binder observations, dependent-prefix length, proof/data flag and head lookup.
 The actual saved 150-core inspection accounts for all 3,262 records (1,133
 private), 12,495 binders, 1,724 observed proof binders and 1,085 zero-binder
@@ -1942,7 +1940,7 @@ STOP and all producer waits remain unchanged.
 
 Independent read-only finder and skeptic found no material accounting or
 coverage-inference issue. Finder requested recipe/helper/test hashes for replay
-traceability; the final acceptance receipt now includes all three alongside
+traceability; the final acceptance receipt includes all three alongside
 input/output hashes. No reviewer used Lean, builds, server calls or edits.
 The inherited P20 documentation failure remains RED without an unchanged rerun.
 
@@ -1989,14 +1987,14 @@ follows from this documentation adoption. Evidence is retained under
 Changed-input doc-path gate exits1: the P20 missing-file finding is gone, but
 an inherited reference in docs/feature-work/h62-2-audit-v09-passes.md names missing
 SelectedHeapBoundaryWitness.lean. This distinct upstream documentation finding
-is retained RED for owner routing. All85 audit Python tests and generated
+is retained RED. All85 audit Python tests and generated
 roots/fragments/whitespace checks pass. No full Lean/Bridge gate was run or
 claimed; the merge does not release the original PowerBounds STOP.
 
 
 ### Two-way source-candidate accounting
 
-The generic metadata helper now recomputes supplied source-candidate edges from
+The generic metadata helper recomputes supplied source-candidate edges from
 module, original theorem/user name and Unicode selection position; it checks
 signature self-integrity and the supplied edge names/count/status. Both sides
 are retained, including zero-edge source candidates and all kernel records.
@@ -2017,13 +2015,13 @@ forged/stale signature or position edges and duplicate identities. All 89 audit
 tests pass. Recipe/helper/test/input/output hashes and the actual graph remain
 under `/workspace/parallel-20261103/executable-bytecode/source-candidate-graph`.
 
-Fetched and fast-forwarded to published master48ff6a2eb before this evidence set;
+Source context: published master48ff6a2eb;
 roots/fragments regenerated. No producer/interface/statement/axiom/exclusion
 change, Lean/prerequisite workload or budget extension. The original PowerBounds
 STOP, 703-source/190-core/37-Bridge census and proof/Source/native/gas/fork/full
 validation obligations remain unchanged. The known SelectedHeapBoundaryWitness
 documentation failure is retained without an unchanged rerun. The parked nine
-WordValidation domains remain uncredited pending Q-WV-SCOPE-01.
+WordValidation domains remain uncredited under Q-WV-SCOPE-01.
 
 Independent read-only finder/skeptic reviews pass, including the final fourth
 test: both ambiguity directions and schema-valid non-theorem refusal are covered.
@@ -2046,7 +2044,7 @@ wait is cleared by the scope answer.
 
 ### Frozen lexical source-byte bindings
 
-The existing metadata framework now binds recorded lexical signatures to actual
+The existing metadata framework binds recorded lexical signatures to actual
 UTF-8 source slices and preceding context using the existing census scanner.
 Every supplied module must retain its complete candidate membership; forged
 self-consistent hashes, duplicate/omitted ranges, wrong context and incorrect
@@ -2069,17 +2067,17 @@ Three new regression tests cover UTF-8 versus character offsets, legacy position
 reproduction, signature/context/position corruption, complete membership and
 snapshot aliasing. All92 audit tests pass. The initial Unicode test incorrectly
 compared the scanner range (including private) with the later theorem token;
-its failure is retained and the test now compares the same source boundary.
+its failure is retained and the test compares the same source boundary.
 Finder/skeptic reviews found no helper issue; skeptic confirmed this test fix.
 Reviews used no writes, builds or Lean server. Evidence and recipe/input/scanner/helper/
 test/output hashes are under
 `/workspace/parallel-20261103/executable-bytecode/frozen-source-byte-bindings`.
 
-Published masterfc060cb4b was merged first, preserving the P10 application;
+Source context: published masterfc060cb4b, preserving the P10 application;
 roots/fragments regenerated. No producer/interface/statement/axiom/exclusion
 changes or Lean/prerequisite workload/new proof-budget epoch. PowerBounds STOP
 and original proof/Source/native/gas/fork/full-package/Bridge/performance holds
-remain. Q-WV-SCOPE-01 remains resolved support-only; do not refile. Master also
+remain. Q-WV-SCOPE-01 remains resolved support-only. Master also
 changed the prior SelectedHeapBoundaryWitness citation to wording that identifies the off-Git artifact;
 changed-input doc-path validation is recorded separately, without inferring
 kernel or producer acceptance from a documentation fix.
@@ -2122,7 +2120,7 @@ Independent read-only finder/skeptic pass; skeptic's summary-versus-raw-metadata
 qualification is explicit in the output boundary and here. No reviewer builds,
 server use or edits.
 
-Mastera8f684928 was merged before work, preserving the pending P10 application;
+Source context: mastera8f684928, preserving the pending P10 application;
 roots/fragments regenerated. No new Lean/prerequisite workload or proof epoch,
 no statement/interface/definition/axiom/exclusion weakening. The original703
 source closure, full190core+37Bridge generated census/statement/inherited
@@ -2132,7 +2130,7 @@ kernel validation still awaits exact prerequisite products; Q-WV remains
 resolved support-only, and no documentation wait is reopened by this inventory.
 
 
-Checkpoint96tests, trust/orphans/roots/fragments/whitespace and doc paths pass.
+Static validation: 96tests, trust/orphans/roots/fragments/whitespace and doc paths pass.
 The non-Lean doc-path gate took65.995s;142 ambiguous basenames remain
 informational, all paths resolve. Scoped touched validation is recorded for
 this Python/docs delta only, not the pending P10 proof application. No full
@@ -2141,7 +2139,7 @@ Lean/Bridge gate or runtime pass is claimed.
 
 ### Closed explicit-hypothesis witnesses
 
-The existing exact-domain renderer now supports a generic closed-domain path.
+The existing exact-domain renderer supports a generic closed-domain path.
 It selects355 source-position candidates from the sealed150-module inspection,
 including57 private kernel names, with no recorded binders/universe parameters.
 Lean then independently resolves the unique actual kernel name, compares the
@@ -2169,7 +2167,7 @@ an initial strict pass in10.223s; the final changed program added direct batch
 negative controls and toolkit checks. MCP diagnostics were attempted but failed
 on a read-only socket-lock path; the guarded CLI fallback and try-tactics ran
 serially (`decide` and `simp only` passed). No heartbeat or proof budget was
-raised. A genuinely new Q-BUDGET-01 checkpoint epoch spans13:23:24 to
+raised. A separate Q-BUDGET-01 budget epoch spans13:23:24 to
 17:23:24 UTC; the older expired window was not extended. Four native groups
 consume329.653s total; the timeout is not treated as accepted evidence.
 
@@ -2181,8 +2179,8 @@ links remain open; only these closed explicit-hypothesis domains are accepted.
 Original703-source closure, full190core+37Bridge inspection/statement/inherited
 accounting, supported-program success, other joint witnesses, Source/native/
 gas/fork and package/performance gates remain unfinished. PowerBounds STOP and
-producer/cache waits are unchanged. Masterc71469fa was adopted during this
-checkpoint. Its coordinator-reported full Bridge pass is recorded separately
+producer/cache waits are unchanged. The source context includes masterc71469fa.
+Its reported full Bridge pass is recorded separately
 from local artifact readiness. The P10 review path is fully qualified, case
 alignment wording remains explicit, and the concrete depth witness remains an
 open implementation/validation obligation requiring Bridge prerequisites.
@@ -2192,12 +2190,12 @@ Final validation: 99source tests, trust/orphans/roots/fragments/whitespace and d
 paths pass (56.145s;142 ambiguous basenames informational). No newly tracked
 Lean module or default-build import was added; generated355proofs remain
 external off-Git artifacts requiring the explicit native verifier. Scoped touched
-checks cover this generator/test/docs delta only. Full lane, P10 depth-control,
+checks cover this generator/test/docs delta only. Full audit, P10 depth-control,
 Bridge/local-cache recovery and runtime acceptance are not asserted.
 
 ### Data-only dependent hypothesis defaults
 
-The existing exact-domain renderer now attempts data-only, universe-free
+The existing exact-domain renderer attempts data-only, universe-free
 source candidates through the same pinned `hypotheses_of%` transformation.
 It retains every dependent existential binder, refuses proof binders, and asks
 existing `Inhabited` instances for concrete values. Each successful complete
@@ -2231,14 +2229,14 @@ support-only, with no census or domain credit. No new tracked Lean module or
 public import is introduced.
 
 Final read-only reviews identified two verifier provenance gaps: probe-manifest
-import rebinding and an unpinned parent report. The verifier now rebinds the
+import rebinding and an unpinned parent report. The verifier rebinds the
 reconstructed strict manifest and checks the exact sealed parent hash/size
 before selection. Both reviewers confirmed the fixes; verifier replay passes.
 Native probe/strict times are 43.675s/39.822s, with no new module over 60s.
 
 ### Decidable dependent premises
 
-The same generic default-domain constructor now has an opt-in proof-bearing
+The same generic default-domain constructor has an opt-in proof-bearing
 mode. It retains every dependent existential binder, synthesizes a decision
 for each proof premise, and constructs `of_decide_eq_true` only when Lean
 reduces that decision to true. Complete witnesses still pass the kernel and
@@ -2272,7 +2270,7 @@ gas/fork, Bridge/runtime and performance obligations remain unfinished.
 
 ### Bounded typed input sampling
 
-The existing checked-premise renderer now optionally tries four shared seeds
+The existing checked-premise renderer optionally tries four shared seeds
 (0, 1, 4, 32) for Nat/Bool/Fin inputs. This is diagonal sampling, not a search
 of all input combinations. Other data still use existing inhabited instances;
 all dependent proof premises still need actual checked decisions. Fin values
@@ -2280,7 +2278,7 @@ use Fin.ofNat with NeZero evidence: if instance lookup misses a computed bound,
 the constructor first proves that bound nonzero through the checked decision
 path. Fin 0 is refused. No proof premise or bound is assumed.
 
-The same 328-candidate slice now has 49 accepted joint hypothesis witnesses
+The same 328-candidate slice has 49 accepted joint hypothesis witnesses
 and 279 unsupported attempts. All 18 prior successes are retained; 31 cases
 are recovered relative to that policy. Fifteen accepted declarations are private.
 Six accepted targets also occur in the existing public renderer roster; these
@@ -2315,7 +2313,7 @@ its support-only treatment.
 
 ### Deduplicated hypothesis-report accounting
 
-The existing metadata graph now accepts explicit report pointers with exact
+The existing metadata graph accepts explicit report pointers with exact
 observed-type snapshots and receipt fingerprints. It preserves every source
 candidate and kernel record, earlier unsupported attempts beside later successful
 reports, unreported constants/fields/theorems, private names and uninstantiated
@@ -2345,7 +2343,7 @@ The non-mutating replay pins parent metadata, the frozen census, four seal hashe
 and relevant native source/output/log/guard receipts. It reruns no Lean workload
 and mutates no earlier seal. Independent finder and skeptic found a Boolean/int
 snapshot-equality issue: Python treats True and 1 as equal. Canonical JSON
-comparison now rejects those substitutions; regression cases cover private and
+comparison rejects those substitutions; regression cases cover private and
 proof-type flags. Both reviewers pass the correction and final provenance join.
 All original 703-source, source/statement/owner, joint-witness/supported-success,
 Source/physical, gas/fork, Bridge/runtime and performance obligations remain.
@@ -2379,7 +2377,7 @@ PowerBounds STOP remain binding.
 
 ### Projection-to-kernel and parent-route join
 
-The generic registry join now binds the native supplement to every supplied
+The generic registry join binds the native supplement to every supplied
 kernel projection snapshot, rejecting stale types and incomplete rosters. It
 retains all 3,262 records: 130 projection nodes and 3,132 nonprojection names.
 The structure index has 50 roots and one parent edge, with no missing records
@@ -2399,14 +2397,14 @@ receipts, then invokes its non-mutating source/product check. It executes no
 new Lean inspection or prerequisite build. Evidence is under
 /workspace/parallel-20261103/executable-bytecode/projection-kernel-join/.
 The full Python suite passes 119 tests; direct projection-file execution passes
-eight tests. Finder and skeptic confirmed a test entry-point omission, now
+eight tests. Finder and skeptic confirmed a test entry-point omission,
 fixed by placing unittest.main after both classes and avoiding inherited test
 duplication. Both final reviews pass. Original source closure, all remaining
 190-core/37-Bridge obligations, producer waits and PowerBounds STOP persist.
 
 ### Exact V2 frame-field hypothesis witnesses
 
-The existing pinned binder extractor now supports actual registered,
+The existing pinned binder extractor supports actual registered,
 monomorphic proposition-valued projections, rechecking their exact raw kernel
 types before extracting domains. It retains all input/output/self, tail and
 capacity-room binders. Data projections, nonprojections, unsupported universes,
@@ -2434,7 +2432,7 @@ package-search-path failures remain recorded. No timing STOP was retried.
 
 The fixture frame-field-witnesses.json is checker-read proof source, not a
 receipt. The 122-test suite passes. Finder and skeptic confirmed a native
-receipt-path verification gap: the replay now pins complete stage-specific
+receipt-path verification gap: the replay pins complete stage-specific
 Lean commands, source/output paths and the reconstructed generated-source hash.
 Both final reviews pass. Proofs, native output and guards are sealed outside
 the code branch under /workspace/parallel-20261103/executable-bytecode/
@@ -2444,7 +2442,7 @@ acceptance is inferred; all original producer waits and STOPs remain.
 
 ### Literal and legacy-frame field domains
 
-The generic fixture is now selection-field-witnesses.json. It retains the
+The generic fixture is selection-field-witnesses.json. It retains the
 three V2 frame domains and adds four exact frozen field domains: literal
 InstructionCertificate.success/refusal and legacy FrameCertificate.frame/
 prefixes. The instruction witnesses use the existing literalCertificate with
@@ -2460,7 +2458,7 @@ and three rechecked, not seven additional domains. Only standard axioms occur
 in the positive proofs; the shared impossible-certificate refutation remains
 axiom-free. All 36 import products were already verified, including the prior
 FrameCapacityV2 kernel build. No new prerequisite or timing-STOP retry ran.
-The first isolated check lacked the read-only parent-product mount, now fixed
+The first isolated check lacked the read-only parent-product mount, fixed
 with an in-container product-hash preflight. Failed finite-word numeral
 elaboration was repaired with an explicit Fin constructor and decide bound.
 Both failures remain recorded. MCP diagnostics were unavailable because the
@@ -2478,7 +2476,7 @@ Source/runtime adequacy or original closure acceptance is claimed.
 ### Compiler-premise inspection and joint domains
 
 Two previously uninspected frozen modules, Selection.Premises and PremisesV2,
-now have native all-constant inspection packets: 41 records and 11 proposition
+have native all-constant inspection packets: 41 records and 11 proposition
 fields. Their fingerprints remain separate from the earlier 150-module packet.
 This brings independently observed core modules to 152; 38 core and 37 Bridge
 modules remain uninspected. Native type/module observations establish no Source
@@ -2513,7 +2511,7 @@ remain open; no global ledger or full-source acceptance is inferred.
 
 ### Decoder-field feasibility and reject-all control
 
-The generic field renderer now accepts optional shared, hash-pinned audit
+The generic field renderer accepts optional shared, hash-pinned audit
 support. Its default source and manifest outputs remain byte-identical to the
 previous implementation. Support is trusted reviewed Lean source, not a
 sandbox. One parametric reference self-adapter supplies all five exact frozen
@@ -2538,25 +2536,24 @@ local accounting, not a global ledger or completed census.
 
 The 125-test suite and independent read-only finder/skeptic source and final
 provenance reviews pass. Replay binds shared source, exact generated code,
-native commands/results/guards, prior seal and all imports. The final published
-master77dbfca86aa107955b83529007fcaf3b57c32f29 was adopted without discarding
-work. Its integration success is separate from local full validation. Native
+native commands/results/guards, prior seal and all imports. The source context includes published
+master77dbfca86aa107955b83529007fcaf3b57c32f29, with no work discarded. Its integration success is separate from local full validation. Native
 receipts and handoff are sealed outside the code branch under
 /workspace/parallel-20261103/executable-bytecode/decoder-field-domains/ and
 archived privately at the immutable evidence citation below. Owned inactive-file cleanup removed only exited containers whose
-IDs match this lane's saved workload records, reclaiming VFS copies while
+IDs match this audit's saved workload records, reclaiming VFS copies while
 retaining every host-bound proof product and receipt.
 
 ### Frozen V2 control inspection and theorem domains
 
-The already built InterfaceV2Controls module now has an independent native
+The already built InterfaceV2Controls module has an independent native
 all-constant packet: 17 records, comprising 13 kernel theorems and four other
 constants. Seven theorem names match frozen lexical candidates; six additional
 kernel theorem records receive no inferred source-parent ownership. This
 brings independently observed core modules to 153, leaving 37 core and 37
 Bridge modules uninspected. Packet fingerprints remain separate.
 
-The existing binder renderer now supports original theorems and explicitly
+The existing binder renderer supports original theorems and explicitly
 refuted domains as well as registered projections. Original theorem kind,
 universes and raw type snapshots are checked before reusing the same pinned
 extractor. The projection entry point remains a backward-compatible wrapper;
@@ -2580,7 +2577,7 @@ exceeds 60 seconds. The 127-test suite and independent read-only finder/skeptic
 source and provenance reviews pass. Raw packets, complete 17-record ledger,
 resource receipts and replay are sealed off-branch at
 /workspace/parallel-20261103/executable-bytecode/selection-controls-inspection/
-and archived privately at the immutable evidence citation below. Only exited lane-owned containers and
+and archived privately at the immutable evidence citation below. Only exited audit-owned containers and
 regenerable import-view symlinks were removed; proof products remain intact.
 Original global census, Source/runtime/Bridge, physical, gas/fork, full closure
 and performance obligations remain open.
@@ -2588,7 +2585,7 @@ and performance obligations remain open.
 
 ### Frozen control source and binder accounting
 
-The 17-record InterfaceV2Controls inspection is now joined to its exact frozen
+The 17-record InterfaceV2Controls inspection is joined to its exact frozen
 source snapshot using the existing `source_obligation_inventory`,
 `binder_metadata` and `parent_metadata` helpers. All seven lexical theorem
 candidates have unique name/Unicode-position candidate edges. These remain
@@ -2621,7 +2618,7 @@ archived privately at the immutable evidence citation below.
 
 ### Frozen premise source and binder accounting
 
-The same static join now accounts for all 41 records in the sealed Premises and
+The same static join accounts for all 41 records in the sealed Premises and
 PremisesV2 packet, including eleven kernel theorems. The lexical theorem scanner
 finds zero source theorem candidates in these two files. Consequently all 41
 records remain unmatched to that lexical theorem inventory: generated theorems
@@ -2650,7 +2647,7 @@ are archived privately at the immutable evidence citation below.
 
 ### False-runtime control: reviewed parameter roles
 
-Source/signature review of the frozen `V2.Controls.reject_false_runtime` now
+Source/signature review of the frozen `V2.Controls.reject_false_runtime`
 classifies the intent of all ten parameters. `Observation`, `source`,
 `bridgeStep`, `bridgeRun` and `reachable` describe the chosen observation and
 runtime model. `ir`, `b`, `input` and `output` identify the compiled instance.
@@ -2682,7 +2679,7 @@ kept off branch under
 
 ### Simultaneous false-runtime control domain: empty instance
 
-The previously open `V2.Controls.reject_false_runtime` domain now has one checked
+The previously open `V2.Controls.reject_false_runtime` domain has one checked
 simultaneous witness. The fixture constructs an actual empty-program instance
 of the existing `LoweringCertificate`, `ControlCertificate` and
 `CompositionCertificate`. It reuses the published `irStack_injective` lemma for
@@ -2719,14 +2716,14 @@ source to the checker-read fixture, raw target type, frozen source scope, native
 output/log/monitor records and all 39 product hashes. Separate independent
 read-only finder and skeptic found no semantic issue. Logs, products, failed
 attempts and receipts stay off branch under
-/workspace/parallel-20261103/executable-bytecode/runtime-empty-domain/. Exact review evidence is now archived at the
+/workspace/parallel-20261103/executable-bytecode/runtime-empty-domain/. Exact review evidence is archived at the
 immutable evidence citation below. The packet has no verified fresh-master adoption because Git access failed. Original Source/runtime/G01, physical, Bridge, global census, performance
 and full validation obligations remain open; no runtime gate is claimed.
 
 
 ### Runtime-consumer proof projections: simultaneous reference instances
 
-Three further joint domains now check: V1 `RuntimeConsumer.consume`, V2
+Three further joint domains check: V1 `RuntimeConsumer.consume`, V2
 `RuntimeConsumer.consume`, and V2 `RuntimeConsumer.inhabited`. The witnesses
 supply every parameter, an actual consumer self, the nonempty identity compiler
 relation, the existing reference decoder, and the same empty composition
@@ -2750,7 +2747,7 @@ verified import products suffice, without new prerequisite builds or a
 PowerBounds retry. The suite passes 129 tests. Exact source/receipt replay also
 joins the preserved three compiler and five decoder field witnesses by their
 raw type expressions: all eleven proof projections observed in the two frozen
-Premises modules now have separate per-statement joint-domain witnesses. This
+Premises modules have separate per-statement joint-domain witnesses. This
 is not one universal witness across all programs, acceptance of the other 30
 kernel records, lexical theorem correspondence or global census closure.
 
@@ -2759,7 +2756,7 @@ control and receipt join. Full original source/runtime, G01, physical, Bridge,
 performance and affected-build obligations remain open. Evidence, native output,
 ledger and reproduction stay off branch under
 /workspace/parallel-20261103/executable-bytecode/runtime-consumer-domains/;
-exact private evidence is now archived at the immutable evidence citation below;
+exact private evidence is archived at the immutable evidence citation below;
 The packet has no verified fresh-master adoption because Git access failed.
 
 
@@ -2795,7 +2792,7 @@ directly. Original seal/checksum files are preserved unchanged.
 The Python fixture assertions are structural roster/reuse checks. They do not
 render or kernel-check a witness and cannot substitute for the separately
 archived native check. Kernel acceptance claims refer only to the exact checked
-sources and records above. Merge acceptance remains with the coordinator;
+sources and records above. Merge acceptance remains open;
 original Source/runtime/G01, physical, Bridge and global-census gaps are not
 resolved by this publication.
 
@@ -2807,7 +2804,7 @@ named new witnesses and do not reconstruct or validate those lost exports.
 The historically referenced off-Git ExactInstances fixture certification is
 also **UNVERIFIABLE in this audit** from the available material. Its old
 acceptance claim receives no credit, and retrieval of that historical payload
-is removed from this lane's waits. Any fresh owner regeneration is a separate
+is not among this audit's waits. Any fresh regeneration is a separate
 result; neither its repaired documentation nor this archive supplies that proof.
 Current producer obligations and regenerable missing Bridge/Mathlib products
 remain distinct from these historical gaps.
@@ -2849,7 +2846,7 @@ import manifests/hashes, kernel/axiom/resource records, reviews and the fifteen-
 field ledger. Its sibling upload index identifies the compiled kernel artifact
 archive; shared regenerable import products remain separately retained. Sixteen
 key archived files were read back and compared byte-for-byte. Separate finder
-and skeptic proof/provenance reviews found no issue. Coordinator integration
+and skeptic proof/provenance reviews found no issue. Integration
 acceptance and all original Source/runtime/G01, physical, Bridge, global census,
 performance and full-build obligations remain open.
 
@@ -2859,8 +2856,8 @@ Git SHA checks. Offline connectivity found 123938 reachable objects and zero
 missing objects; remote and original-base ancestries passed. Master 513b4815 was
 merged cleanly at 6a974407, retaining all local work and regenerating roots.
 This recovered Git transport, not Lean build artifacts or historical evidence.
-The later b89c3af4 publication arrived after the native check and remains the
-next adoption input; no acceptance on that later tree is inferred.
+The later b89c3af4 publication postdates the native check and is not adopted;
+no acceptance on that later tree is inferred.
 
 
 ### Value-checked body certificate premise roles
@@ -2939,7 +2936,7 @@ Source/runtime correspondence audit.
 
 ### Value-checked body field domains
 
-The six proof projections classified above now each have a separate joint-domain
+The six proof projections classified above each have a separate joint-domain
 witness using the existing `ValueCheckedBodies.UInt.certificate` or
 `ValueCheckedBodies.Bool.certificate`. The nil body and actual output fragment,
 compiled whole/body objects, compiler equalities and machine facts are supplied
@@ -2996,7 +2993,7 @@ The final seven printed theorem checks passed the serial native checker in
 Two earlier failed sources and their receipts are retained: one used an
 unavailable redundant simp name, and the next needed explicit polymorphic
 binders in the program equality. No proof/resource limits changed. All attempts
-use the same unextended checkpoint epoch and the same 246 verified frozen
+use the same unextended budget epoch and the same 246 verified frozen
 imports; no PowerBounds, Bridge or prerequisite workload was run.
 Independent read-only finder and skeptic reviews pass for source and receipt
 verification. Exact source, compiled artifact, argv, import identities, axiom and
