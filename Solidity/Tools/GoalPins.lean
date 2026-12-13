@@ -962,8 +962,8 @@ private def headerLength (lab : Label) : Option Nat :=
   (EncodingV2.labelBytes lab).map fun bs => (Encoding.number bs.length).length + bs.length
 private def termLength (depth : Nat) : Canonical → Option Nat
   | .bvar i => if i < depth then some (1 + (numberLength i)) else none
-  | .sort u => (Encoding.level u).map (fun n => 1 + n.length)
-  | .const n us => (Encoding.levels us).map (fun bs => 1 + (nameLength n) + bs.length)
+  | .sort u => (Streaming.levelLength nameLength u).map (fun n => 1 + n)
+  | .const n us => (Streaming.levelsLength nameLength us).map (fun k => 1 + (nameLength n) + k)
   | .app f a => (termLength depth f).bind fun nf => (termLength depth a).bind fun na => some (1 + nf + na)
   | .lam t b _ => (termLength depth t).bind fun nt => (termLength (depth+1) b).bind fun nb => some (2 + nt + nb)
   | .forallE t b _ => (termLength depth t).bind fun nt => (termLength (depth+1) b).bind fun nb => some (2 + nt + nb)
@@ -987,7 +987,8 @@ private theorem termLength_eq (e : Canonical) (depth : Nat) :
   case strLit str =>
     simp only [termLength, Encoding.term, Option.map_some, bytesLength_eq, List.length_append, List.length_cons, List.length_nil]
   all_goals
-    simp only [termLength, Encoding.term, numberLength_eq, nameLength_eq, *,
+    simp only [termLength, Streaming.levelLength_eq nameLength nameLength_eq,
+      Streaming.levelsLength_eq nameLength nameLength_eq, Encoding.term, numberLength_eq, nameLength_eq, *,
       Option.bind_eq_bind, Option.pure_def, Option.bind_map, Option.map_bind, Option.map_map,
       Option.map_some, Function.comp_def, List.length_append, List.length_cons,
       List.length_nil, Nat.zero_add] <;> exact Option.map_eq_bind

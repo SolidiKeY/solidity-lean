@@ -2211,6 +2211,11 @@ import Solidity.Calculus.Symex
 import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.SyntaxSize
 import Solidity.Calculus.Taclet
+import Solidity.Calculus.TacletShapes.Checkpoint
+import Solidity.Calculus.TacletShapes.Derive
+import Solidity.Calculus.TacletShapes.Key
+import Solidity.Calculus.TacletShapes.Lean
+import Solidity.Calculus.TacletShapes.Shape
 import Solidity.Calculus.TacticSyntax
 import Solidity.Calculus.TailMode
 import Solidity.Calculus.TargetProfile
@@ -3580,6 +3585,7 @@ import Solidity.Frontend.Yul.Parsing
 import Solidity.Frontend.Yul.ScopedParse
 import Solidity.Frontend.Yul.WordParse
 import Solidity.Goals
+import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.AuditData
 import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.BenchmarkCorpus
@@ -3630,6 +3636,7 @@ import Solidity.Goals.ProseCalibrated
 import Solidity.Goals.ProseRatioRuleSound
 import Solidity.Goals.Shrink
 import Solidity.Goals.SoundnessRedTeam
+import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.Taclets

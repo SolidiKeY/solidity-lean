@@ -433,6 +433,7 @@ import Solidity.Examples.GoalPins.EncodeDerive
 import Solidity.Examples.GoalPins.EncodeTerms
 import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
+import Solidity.Examples.Goals.AgentServerAgrees
 import Solidity.Examples.Goals.AuditData
 import Solidity.Examples.Goals.BenchmarkBudgetsMet
 import Solidity.Examples.Goals.BenchmarkCorpus
@@ -482,7 +483,9 @@ import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SoundnessRedTeam
+import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.StructuralTotalWide
+import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalWide
