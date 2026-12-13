@@ -1,4 +1,4 @@
-# v17-validation-release bounded checkpoint
+# Validation-release bounded checkpoint
 
 Producer `db4a484f936629d22eec259f0579875c0d4a98a5`. Imports only:
 
