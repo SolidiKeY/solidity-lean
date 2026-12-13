@@ -15,7 +15,7 @@ obligation.
   (proofs, tactics, examples, printers) only has to be checked by the kernel.
 - **The semantics is the real risk.** A proof about the wrong semantics is
   still a valid proof. The semantics is validated against the real world
-  (solc, a reference EVM) continuously, not only at G52.
+  (solc, a reference EVM) continuously, not only at the end.
 - **The verdict users rely on is solc's output.** Translation validation
   (T01–T08) certifies the bytecode people actually deploy, keeping solc's gas
   costs and ecosystem. This repository's compiler stays as the reference and
@@ -39,12 +39,12 @@ and starts with an inventory of existing tools, so it does not rebuild them.
 
 | Group | Deliverable | Depends on |
 |---|---|---|
-| A01 | **Trusted surface.** Extend `Solidity/Theorems.lean` into the single statements page: every public headline theorem (calculus soundness, `compile_correct` and its G49/G50 successors, `solc_validated`), with its exact premises. A script computes the definition closure of those statements (everything a reader must believe, excluding proofs) and reports its line count per module. CI fails when the closure grows without a recorded reason. Target: the closure can be read in days, not months. | — |
-| A02 | **Honest headline theorems.** Delete the always-revert disjunct (backfill item 4, G24.04) and run the existing headline witnesses and non-vacuity suite in CI (proof-coverage audit items 1–2). Each public theorem gets a nontrivial inhabited witness that pays, reverts and returns. | Codex `Solidity/Evm/**` lanes merged |
-| A03 | **Escape-hatch audit.** A CI check that every `implemented_by` / `@[extern]` in `Solidity/` has a link theorem to its proved definition (Gate G0); the list is published with the trust report. Fast mode's extra trust is exactly this list plus the compiler. | — |
+| A01 | **Trusted surface.** Extend `Solidity/Theorems.lean` into the single statements page: every public headline theorem (calculus soundness, `compile_correct` and its end-to-end successors, `solc_validated`), with its exact premises. A script computes the definition closure of those statements (everything a reader must believe, excluding proofs) and reports its line count per module. CI fails when the closure grows without a recorded reason. Target: the closure can be read in days, not months. | — |
+| A02 | **Honest headline theorems.** Delete the always-revert disjunct (backfill item 4) and run the existing headline witnesses and non-vacuity suite in CI (proof-coverage audit items 1–2). Each public theorem gets a nontrivial inhabited witness that pays, reverts and returns. | Codex `Solidity/Evm/**` lanes merged |
+| A03 | **Escape-hatch audit.** A CI check that every `implemented_by` / `@[extern]` in `Solidity/` has a link theorem to its proved definition ([intrinsic gate](../intrinsic.md)); the list is published with the trust report. Fast mode's extra trust is exactly this list plus the compiler. | — |
 | A04 | **Independent kernel re-check.** A nightly CI job re-checks the public closure with an independent checker (`lean4checker`, or a second kernel), outside the core in `scripts/ci/`. Combined with the axiom audit (`scripts/AxiomAudit.lean`). | A01 |
-| A05 | **Continuous semantic validation.** From now on, not only at G52: generated and corpus programs run on `Prog.run` and, compiled by solc in all four modes, on a reference EVM (start from `scripts/evm-reference/`, `roadmap-v17-differential.py`); outcomes, storage, returndata and logs are compared, with shrinking. Every disagreement becomes either a semantics fix or a recorded deviation in `solc-alignment.md`. Grows with each X group; G52 completes it. | — |
-| A06 | **Trust report.** `docs/trust.md`, one page: what is trusted in certified mode (kernel, A01 closure, D5 premises), what fast mode adds (A03 list, compiler), how to reproduce (commands, revision), the A05 agreement numbers, and the open gaps. A draft first; regenerated per release; G55 publishes the final one. | A01, A03, A05 |
+| A05 | **Continuous semantic validation.** From now on, not only at the end: generated and corpus programs run on `Prog.run` and, compiled by solc in all four modes, on a reference EVM (start from `scripts/evm-reference/`, `roadmap-v17-differential.py`); outcomes, storage, returndata and logs are compared, with shrinking. Every disagreement becomes either a semantics fix or a recorded deviation in `solc-alignment.md`. Grows with each X group until complete. | — |
+| A06 | **Trust report.** `docs/trust.md`, one page: what is trusted in certified mode (kernel, A01 closure, D5 premises), what fast mode adds (A03 list, compiler), how to reproduce (commands, revision), the A05 agreement numbers, and the open gaps. A draft first; regenerated per release; the final one is published at the end. | A01, A03, A05 |
 
 ### U — usability
 
@@ -70,7 +70,7 @@ eight to ten hours, a dependency chain of groups; no lone audits.
 |---|---|---|
 | VA1 | A01, A03, A04 | — |
 | VA2 | A02, then A06 draft | Codex `Solidity/Evm/**` lanes (A02); A01, A03 for A06 |
-| VA3 | A05 | — (grows with X lanes; G52 completes it) |
+| VA3 | A05 | — (grows with X lanes) |
 | VU1 | U01, U06 (pins, split targets) | — |
 | VU2 | U02, U07 | VU1's U01; VA1's A03 |
 | VU3 | U03, U04, U06 (rewrite) | VU1's U01 |
