@@ -1,6 +1,6 @@
 # HELD Cancun validation: concrete plan ONLY
 
-Status: listener decision PENDING; no answer inferred from Osaka permission or this design. Neither command below has run in this increment; no compile/engine/helper execution is authorized here. Original m1-producer/gates.py rejection unchanged, driver not invoked.
+Status: listener decision PENDING; no answer inferred from Osaka permission or this design. Neither command below has run in this increment; no compile/engine/helper execution is authorized here. The original producer gate rejection is unchanged; the driver is not invoked.
 
 Prospective command1 (EXACT existing source-admission group):
 ```sh
