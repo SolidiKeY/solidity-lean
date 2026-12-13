@@ -476,6 +476,39 @@ namespace Solidity.GoalPins.Streaming
 universe u
 open Solidity.Goals.GoalPinSpec Solidity.Goals.GoalPinSpecV2
 
+/-- Length of the universe encoding, retaining unsupported metavariable rejection. -/
+@[specialize] def levelLength (nameSize : Lean.Name → Nat) : Lean.Level → Option Nat
+  | .zero => some 1
+  | .succ a => (levelLength nameSize a).bind fun n => some (1 + n)
+  | .max a b | .imax a b => (levelLength nameSize a).bind fun n =>
+      (levelLength nameSize b).bind fun m => some (1 + n + m)
+  | .param n => some (1 + nameSize n)
+  | .mvar _ => none
+
+theorem levelLength_eq (nameSize : Lean.Name → Nat)
+    (correct : ∀ n, nameSize n = (Encoding.name n).length) (u : Lean.Level) :
+    levelLength nameSize u = (Encoding.level u).map List.length := by
+  induction u <;>
+    simp only [levelLength, Encoding.level, *, Option.bind_eq_bind, Option.pure_def,
+      Option.bind_map, Option.map_bind, Option.map_some, Option.map_none, Function.comp_def,
+      List.length_append, List.length_cons, List.length_nil, Nat.zero_add]
+
+@[specialize] def levelsLength (nameSize : Lean.Name → Nat) : List Lean.Level → Option Nat
+  | [] => some 1
+  | u :: us => (levelLength nameSize u).bind fun n =>
+      (levelsLength nameSize us).bind fun m => some (1 + n + m)
+
+theorem levelsLength_eq (nameSize : Lean.Name → Nat)
+    (correct : ∀ n, nameSize n = (Encoding.name n).length) (us : List Lean.Level) :
+    levelsLength nameSize us = (Encoding.levels us).map List.length := by
+  induction us with
+  | nil => rfl
+  | cons u us ih =>
+    simp only [levelsLength, Encoding.levels, levelLength_eq nameSize correct, ih,
+      Option.bind_eq_bind, Option.pure_def, Option.bind_map, Option.map_bind,
+      Option.map_some, Function.comp_def, List.length_append, List.length_cons,
+      List.length_nil, Nat.zero_add]
+
 /-- Fold the canonical encoding without constructing concatenated term byte lists. -/
 @[specialize] def foldTerm {σ : Type u} (push : σ → Nat → σ) (depth : Nat) : Canonical → σ → Option σ
   | .bvar i, s => if i < depth then some ((Encoding.number i).foldl push (push s 1)) else none
