@@ -19,10 +19,10 @@ the file's `InContract` formula is `dl!{ φ }`, as `sol_raw!{ … }` sits beside
 The printers do not change: a formula prints as `dl{ φ }`, and that `φ`
 reads back through `dl[C]{ φ }` (or `dl!{ φ }`) as itself — through
 `dl![m]{ φ }` when it has `⟨[ ]⟩` or is a box's, since an update prints
-`{U} ψ` at any modality.  The macros here build a raw formula that
-`Calculus/Notation.lean`'s `elabDlAuto` reads scoped at compile time
-(`elabAgainst`, as `sol[C]{ … }` does) into a `Fml C []`, with or without a
-modality; the examples are there.
+`{U} ψ` whatever modality it is judged at.  The macros here build a raw
+formula that `Calculus/Notation.lean`'s `elabDlAuto` reads scoped at compile
+time (`elabAgainst`, as `sol[C]{ … }` does) into a `Fml C []`, with or without
+a modality; the examples are there.
 
 **Lean terms in a formula.**  `dl![m]{ φ }` (`dl[C, m]{ φ }`) reads `φ` at
 `m`, a Lean term (a variable, `.box`, `.diamond`): `⟨[ P ]⟩ ψ` is `P` under
@@ -33,8 +33,8 @@ formula stands, or `‹t›`, is a Lean formula: the postcondition `φ` (a
 `Post C Γ`, `Calculus/NotationResolve.lean`), printing back as its name.  No
 Lean variable can enter the compiled reader, so each stands in for something
 closed while the formula is read, and one walk (`fillSlotsC`) puts the Lean
-terms back: a formula as a slot (`Fml.slotC`), the modality as where a reading
-at the diamond and one at the box differ — the reading never looks at a
+terms back: a formula is read as a slot (`Fml.slotC`), the modality as where a
+reading at the diamond and one at the box differ — the reading never looks at a
 modality, so they differ exactly where `m` goes.
 
 **The arrow `⟹` has two readings.**  In `dl!{ Γ ⟹ φ }` (and `dl[C]{ … }`,
@@ -85,7 +85,7 @@ What a name is:
   with every local renamed fresh) takes the least index no fresh variable the
   formula writes has, so a derivation line, where the callee's locals are the
   gaps between the captures it shows, reads back with the same names — past
-  every written index where a Lean formula other than a postcondition (`‹…›`)
+  every written index where a Lean formula (`‹…›`) other than a postcondition
   stands, whose fresh variables the reading cannot see;
 * `φ where Person memory carol` declares `carol` for `φ` (KeY's
   `\programVariables`: a program variable's kind is its declaration's, not
@@ -185,8 +185,7 @@ inductive RawFml where
 
 /-! ## Chain-only spellings
 
-Three spellings that the schema reading (`dl{ … }`) has no use
-for, so they are `dl[C]{ … }`'s alone:
+Three spellings, `dl[C]{ … }`'s alone (the schema `dl{ … }` has no use for them):
 
 * a sequent line `Γ ⟹ φ`, the formula `a₁ → … → φ`: at the top of a line
   (`dl!{ 5 <= selfBalance ⟹ ⟨ to.transfer(5); ⟩ φ }`) or in parentheses, so
@@ -940,8 +939,7 @@ def RawExpr.pathTy : RawExpr → Option Ty
   | _ => none
 
 /-- A name a statement binds to a storage path without declaring it
-(`p = alice;`, `p = people.push();`): what symbolic execution leaves of
-`Person storage p = alice;`. -/
+(`p = alice;`, `p = people.push();`, a dropped `Person storage p = alice;`). -/
 def RawStmt.aliasHints : RawStmt → List (String × RefTy)
   | .assign (.name x) r => match r.pathTy C with
     | some (.ref R) => [(x, R)]
@@ -957,10 +955,10 @@ def RawStmt.aliasHints : RawStmt → List (String × RefTy)
       (b.attach.flatMap fun ⟨s, _⟩ => s.aliasHints) ++ u.attach.flatMap fun ⟨s, _⟩ => s.aliasHints
   | _ => []
 
-/-- A parallel update, and the scope under it: `x := …`, `x` a parameter,
-binds `x` as the module doc lists (a memory object typed by `memTy`:
-`freshId(addM(memory, S))`, `read(memory, carol.account)`, `carol`).  Every
-right-hand side is read in the scope in front of the update. -/
+/-- A parallel update, and the scope under it: `x := …` binds `x` as the
+module doc lists (a memory object typed by `memTy`: `freshId(addM(memory, S))`,
+`read(memory, carol.account)`, `carol`; a `bool` local where `x` is a
+parameter).  Every right-hand side is read in the scope in front of the update. -/
 def elabUpd (Γ : ECtx) : List RawUpdElem → Except String (List (NUpdElem C) × ECtx)
   | [] => pure ([], Γ)
   | .selfBalance op a :: U => do
@@ -1060,7 +1058,7 @@ the type it allocates; `sp1 = sp2.token;` (`storageLocalDeclInitDrop`) and
 of the expression's type when not `uint`.  A right-hand side is typed in the
 scope in front of the program plus the locals it declares and binds before,
 either branch of an `if` counting.  A state variable, a declared name, or one
-in scope as anything but a (`uint`) parameter is left alone: `alice = carol;`
+in scope as anything but a parameter (a `uint`) is left alone: `alice = carol;`
 copies to storage, `acc = bob.account;` rebinds the alias `acc`.
 (`RawStmt.aliasHints` types a parameter from the contract alone, for the
 whole formula.) -/
@@ -1158,8 +1156,7 @@ variable, `.box`, `.diamond`): `⟨[ P ]⟩ ψ` is `P` under `m`, and an update 
 no modality under it is judged at `m`. -/
 syntax (name := dlAtM) "dl[" term ", " term "]{ " dl_fml " }" : term
 
-/-- `dl!{ φ }`: `dl[C]{ φ }` for the file's `InContract` contract.  (`dl{ φ }`
-is the schema reading.) -/
+/-- `dl!{ φ }`: `dl[C]{ φ }` for the file's `InContract` contract. -/
 syntax "dl!{ " dl_fml " }" : term
 
 /-- `dl![m]{ φ }`: `dl[C, m]{ φ }` for the file's `InContract` contract. -/
