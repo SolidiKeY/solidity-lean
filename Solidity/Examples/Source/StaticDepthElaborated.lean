@@ -3,7 +3,7 @@ import Solidity.Lowering.P9.InferenceCuts
 import Solidity.Lowering.P9.DeclarationIdentity
 
 /-!
-Elaborate-image witness for the static depth boundary (H8154, Q-ADMIT option B).
+Elaborate-image witness for the static depth boundary, proved on the frontend image.
 The surface unit below is resolved and elaborated by the unchanged frontend; the
 path lemmas of `Solidity.Source.Progress.StaticDepthReachability` are reproved for
 its environment, which has four declarations (the hand-built one has two), by the
