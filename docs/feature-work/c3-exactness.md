@@ -166,7 +166,7 @@ Failed attempts and later passing checks are recorded in `evidence/`; see
 `fixture-reviews.md` for setup-attempt corrections and interrupted diagnostics.
 A fresh permitted KeySort rebuild/check against current pinned source passed
 (377 taclets, 131 read-bearing annotations) in 27.16 s. Every executable/library
-in the worker configuration has explicit -j1 as well.
+in the owned worker configuration has explicit -j1 as well.
 The graph-controls target passed with its import closure in 7.10 s; graph audit
 discovery in 5.83 s and guarded audit in 5.08 s. These are warm/cache-aware timings,
 not clean full-build claims. Build logs give maximum process/child RSS; MCP `/usr/bin/time`
@@ -251,9 +251,9 @@ backfill without waiving the remaining global validation gates.
 Per-file diagnostics pass all nine modules. Actual server and worker command
 arguments are recorded with parsed -j1 and stack131072; an incoming MCP option
 separator is stripped before adding those flags. The closed CommonOrder witness
-uses explicit definition unfolding for decidability; its statement is
-unchanged. Four axiom-message comments use exact line wrapping; the actual
-axiom sets are unchanged. Failed attempts remain in evidence.
+required explicit definition unfolding for decidability; that repair left its
+statement unchanged. Four axiom-message comments required exact line wrapping;
+that repair left the actual axiom sets unchanged. Failed attempts remain in evidence.
 
 The cache-release helper uses O_RDONLY and POSIX_FADV_DONTNEED on completed
 owned build/cache regular files, with both writer and Lake-client locks. It
@@ -277,9 +277,9 @@ At this publication, Trace matches the C3 proof; Controls matches reviewed
 dc6b974c and lacks the three additive backfill controls. Seven other new
 modules are absent from this partial integration. [`integration-manifest.json`](https://github.com/SolidiKeY/solidity-lean-coord/blob/22dbf311332804f230db33147b0ac49d18964ce9/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/sol-c3-exactness/integration-manifest.json) records
 the exact remaining scoped patch and hash. The external master gate receipt
-evidences partial publication only; it is not the C3 final gate.
+is coordinator evidence for partial publication, not the C3 final gate.
 
-Cache preparation used only read-only POSIX_FADV_DONTNEED under both locks.
+Owned cache preparation used only read-only POSIX_FADV_DONTNEED under both locks.
 The recovered checks retained Lean 4.24.0, Lake 5.0.0-src+797c613, one CPU,
 LEAN_NUM_THREADS=1, explicit Lean -j1, 12 GiB/no swap and the 4 GiB reserve.
 `evidence/default-targets-recovery.json` enumerates commands, exits, timings,
@@ -302,8 +302,8 @@ tests/checker/docs. The b419/seven-module accounting describes the earlier publi
 The new publication receipt/comparison checker binds exact Git objects, source
 pins and remaining scoped patch; it does not claim correctness from file
 presence. No source/proof/toolchain/budget changed, so earlier kernel, fixture
-and runtime gates remain evidence for identical C3 inputs. Reported
-exact-master gates are external partial-delivery evidence. Remaining
+and runtime gates remain evidence for identical C3 inputs. The coordinator's
+reported exact-master gates are external partial-delivery evidence. Remaining
 shared registration, integrated original driver/gates and readiness reviews
 remain open.
 
@@ -311,7 +311,7 @@ remain open.
 ## Recorded VM validation and prepared-cache boundary
 
 The recorded C3-module build, guarded axiom inventory, both kernel-control modules,
-pinned compiler fixtures, acceptance controls and KeySort pass on the recording VM.
+pinned compiler fixtures, acceptance controls and KeySort pass on the reporting VM.
 That build is a warm replay; Audit/Controls/GraphControls were separately
 re-elaborated through per-file MCP. No theorem/source/proof budget changed.
 H35-HANDOFF.md and evidence/h35-gates.json record commands, exits and resources.
@@ -319,7 +319,7 @@ H35-HANDOFF.md and evidence/h35-gates.json record commands, exits and resources.
 The recorded coordinator-mode ship-cache.sh attempt exits 2 for missing
 catalog/transport configuration. The verified 72-artifact/24-module cache packet is
 prepared, explicitly not shipped. Preparation does not establish retrieval or
-import. Both reviewers approve the prepared packet after fifteen cache-verifier
+import. Both reviewers approve the prepared handoff after fifteen cache-verifier
 controls; cache delivery, shared registration and integrated final gates are
 not established by that approval.
 
@@ -332,7 +332,7 @@ ship-cache.sh on a VM, and coordinator-pending delivery status. A coordinator re
 verifying SHA256 95342ae5f29dc9999bbfbeea80df80ba7d079aa8e16d447d0afed1a30a8cee32.
 Receipt: $XDG_STATE_HOME/cloudvm-coord/receipts/c3-exactness-cache-received-20261105T020449Z.json
 This remote receipt is user-supplied coordinator evidence, not a file read on
-the recording VM. Local archive bytes independently match.
+the reporting VM. Local archive bytes independently match.
 
 No import success was reported, and the receipt establishes none. The original immutable packet
 remains untouched. Its historical prepared_not_shipped label is
@@ -508,8 +508,8 @@ indefinite wait or a passing result. Original claims remain unproven:
 These are documented gaps rather than active retrieval waits. No original result is
 claimed and no old export is relabeled fresh. Available Git objects, verified
 frozen-assignment/stopped-head metadata, and records already preserved in the
-private evidence archive are not classified as lost. The retired worker
-remains stopped; recreating its VM or old workspace is not requested.
+private evidence archive are not classified as lost. The acknowledged retired
+worker remains stopped; recreating its VM or old workspace is not requested.
 
 Fresh validation is separate: current-head per-file MCP Audit diagnostics and
 all nine pinned compiler fixtures were regenerated successfully under existing
