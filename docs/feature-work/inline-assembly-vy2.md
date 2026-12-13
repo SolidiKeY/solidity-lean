@@ -23,9 +23,9 @@ Separation is local to the represented live ranges and demanded slot/hash preima
 ### Accepted import cost and Horizon timing release
 
 Only the reviewed NestedMappingLayout import-cost increment is accepted; for
-that increment the acceptance supersedes the earlier Option A disposition.
-The recorded matched external
-candidate check gave median 0.38 s baseline versus 0.82 s (+115.8%), peak VmHWM
+that increment the acceptance supersedes the earlier Option A disposition
+named in the SourceGraphEndpoints module documentation. The recorded matched
+external candidate check gave median 0.38 s baseline versus 0.82 s (+115.8%), peak VmHWM
 458,176 versus 1,089,336 KiB, on serial Lean4.24 with 12 GiB/no swap and a
 300-second per-file bound. This is accepted cost, not speed neutrality.
 Production retains the isolated SourceGraphEndpoints module; its registration
