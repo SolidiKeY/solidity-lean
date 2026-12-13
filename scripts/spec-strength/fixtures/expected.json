@@ -75,6 +75,7 @@
     "strength": "weak",
     "survivors": [
       "Registry.cut/drop-if-guard-1",
+      "Registry.cut/delete-statement-1",
       "Registry.cut/comparison-off-by-one-1",
       "Registry.cut/swap-operands-1",
       "Registry.cut/delete-statement-2",

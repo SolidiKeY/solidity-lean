@@ -49,7 +49,7 @@ def recorded : List Row := [
   ⟨"Registry.sol", "Registry.isAdult", .strong⟩,
   ⟨"Registry.sol", "Registry.snapshot", .strong⟩,
   ⟨"Registry.sol", "Registry.mint", .weak ["Registry.mint/unchecked-1", "Registry.mint/comparison-off-by-one-1", "Registry.mint/bound-off-by-one-2", "Registry.mint/unchecked-2", "Registry.mint/delete-statement-2", "Registry.mint/early-return-1", "Registry.mint/compound-to-assign-1"]⟩,
-  ⟨"Registry.sol", "Registry.cut", .weak ["Registry.cut/drop-if-guard-1", "Registry.cut/comparison-off-by-one-1", "Registry.cut/swap-operands-1", "Registry.cut/delete-statement-2", "Registry.cut/unchecked-1", "Registry.cut/delete-statement-3", "Registry.cut/early-return-1", "Registry.cut/swap-operands-2", "Registry.cut/default-return-1"]⟩]
+  ⟨"Registry.sol", "Registry.cut", .weak ["Registry.cut/drop-if-guard-1", "Registry.cut/delete-statement-1", "Registry.cut/comparison-off-by-one-1", "Registry.cut/swap-operands-1", "Registry.cut/delete-statement-2", "Registry.cut/unchecked-1", "Registry.cut/delete-statement-3", "Registry.cut/early-return-1", "Registry.cut/swap-operands-2", "Registry.cut/default-return-1"]⟩]
 
 /-- The verdict the tool reported for each fixture function (`fixtures/report.json`). -/
 def reported : List Row := [
@@ -62,7 +62,7 @@ def reported : List Row := [
   ⟨"Registry.sol", "Registry.isAdult", .strong⟩,
   ⟨"Registry.sol", "Registry.snapshot", .strong⟩,
   ⟨"Registry.sol", "Registry.mint", .weak ["Registry.mint/unchecked-1", "Registry.mint/comparison-off-by-one-1", "Registry.mint/bound-off-by-one-2", "Registry.mint/unchecked-2", "Registry.mint/delete-statement-2", "Registry.mint/early-return-1", "Registry.mint/compound-to-assign-1"]⟩,
-  ⟨"Registry.sol", "Registry.cut", .weak ["Registry.cut/drop-if-guard-1", "Registry.cut/comparison-off-by-one-1", "Registry.cut/swap-operands-1", "Registry.cut/delete-statement-2", "Registry.cut/unchecked-1", "Registry.cut/delete-statement-3", "Registry.cut/early-return-1", "Registry.cut/swap-operands-2", "Registry.cut/default-return-1"]⟩]
+  ⟨"Registry.sol", "Registry.cut", .weak ["Registry.cut/drop-if-guard-1", "Registry.cut/delete-statement-1", "Registry.cut/comparison-off-by-one-1", "Registry.cut/swap-operands-1", "Registry.cut/delete-statement-2", "Registry.cut/unchecked-1", "Registry.cut/delete-statement-3", "Registry.cut/early-return-1", "Registry.cut/swap-operands-2", "Registry.cut/default-return-1"]⟩]
 -- END GENERATED
 
 /-- Every recorded row is the reported row, in order, and the table exercises all

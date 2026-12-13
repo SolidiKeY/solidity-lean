@@ -37,6 +37,8 @@ test('a mutant the tool did not check is neither a survivor nor a kill', () => {
   }
   assert.equal(verdict({original: 'proved', mutants: [m('a', 'unsupported'), m('b', 'proved')]}).strength, 'weak');
   assert.equal(verdict({original: 'proved', mutants: [m('a', 'pending'), m('b', 'refuted')]}).strength, 'strong');
+  // No mutant checked at all is no evidence of strength.
+  assert.deepEqual(verdict({preconditions: 'possible', original: 'proved', mutants: []}), {strength: 'incomplete', survivors: []});
 });
 
 test('overloads are selected by signature', () => {
@@ -148,6 +150,27 @@ contract O {
     function f(address a) public { x = 1; }
 }
 `;
+
+test('drop-if-guard keeps the guarded statement; an empty body yields no body mutant', needsSolc, () => {
+  const src = `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.34;
+contract G {
+    uint256 x;
+    /// @custom:key ensures true
+    function f(bool ok) public {
+        if (ok) { x = 1; }
+        if (!ok) x = 2;
+    }
+    /// @custom:key ensures true
+    function g() public {}
+}
+`;
+  const [f, g] = mutateSource('G.sol', src).functions;
+  const drops = f.mutants.filter(m => m.operator === 'drop-if-guard').map(m => m.diff.split('\n').slice(-1)[0].slice(1).trim());
+  assert.deepEqual(drops, ['{ x = 1; }', 'x = 2;']);
+  assert.ok(f.mutants.some(m => m.operator === 'delete-statement' && !m.text.includes('x = 1')));
+  assert.deepEqual(g.mutants, []);
+});
 
 test('overloaded functions get distinct ids, files and selectors', needsSolc, () => {
   const {functions} = mutateSource('O.sol', OVERLOADS);

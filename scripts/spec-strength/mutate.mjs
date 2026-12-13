@@ -13,7 +13,7 @@
  *   comparison-off-by-one  `<`↔`<=`, `>`↔`>=`
  *   bound-off-by-one       a number literal operand of a comparison, ±1
  *   drop-require           delete a `require(...)` statement
- *   drop-if-guard          delete an `if` statement without `else`
+ *   drop-if-guard          `if (c) S` without `else` becomes `S`
  *   swap-operands          swap the operands of `- / % ** << >> < <= > >=`
  *   unchecked              wrap a checked arithmetic statement in `unchecked { }`
  *   storage-to-memory      a `storage` local becomes `memory`
@@ -215,7 +215,12 @@ export function candidates(fn, bytes, stateVars) {
     if (node.nodeType === 'ExpressionStatement' && node.expression.nodeType === 'FunctionCall'
         && node.expression.expression?.nodeType === 'Identifier' && node.expression.expression.name === 'require')
       add('drop-require', [[stmt.start, stmt.end, '']]);
-    if (node.nodeType === 'IfStatement' && !node.falseBody) add('drop-if-guard', [[stmt.start, stmt.end, '']]);
+    // Drop the guard, keep the guarded statement: `if (c) S` becomes `S` (deleting the
+    // whole `if` is delete-statement's mutant).
+    if (node.nodeType === 'IfStatement' && !node.falseBody) {
+      const body = node.trueBody.nodeType === 'Block' ? span(node.trueBody) : statementSpan(node.trueBody, bytes);
+      add('drop-if-guard', [[stmt.start, stmt.end, bytes.subarray(body.start, body.end).toString()]]);
+    }
     if (!inUnchecked && ['ExpressionStatement', 'Return'].includes(node.nodeType)) {
       let arithmetic = false;
       walk(node, n => {

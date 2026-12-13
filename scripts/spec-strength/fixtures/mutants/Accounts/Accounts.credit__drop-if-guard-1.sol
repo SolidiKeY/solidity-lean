@@ -20,7 +20,9 @@ contract Accounts {
     /// @custom:key ensures !\old(paused) -> accounts[to].balance == \old(accounts[to].balance) + amount
     /// @custom:key ensures \old(paused) -> accounts[to].balance == \old(accounts[to].balance)
     function credit(address to, uint256 amount) public {
-        
+        {
+            return;
+        }
         accounts[to].balance += amount;
     }
 

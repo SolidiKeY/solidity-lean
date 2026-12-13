@@ -11,7 +11,7 @@
  *   3. each compiling mutant of the function (`mutate.mjs`) is verified with
  *      `--function`; a mutant whose obligations all still prove survives. Any
  *      survivor makes the spec `weak`, reported with its diff; none, `strong`,
- *      unless a mutant was not checked (`incomplete`: no verdict).
+ *      unless no mutant was checked or one was not (`incomplete`: no verdict).
  * Survivors are evidence, not proof, of weakness: an equivalent mutant also
  * survives, so read each diff. A kill is a `refuted` row (with a counterexample) or
  * a `pending` one (an obligation stated but not closed, which a prover gap can also
@@ -126,7 +126,9 @@ export function verdict({preconditions, original, mutants}) {
   const survivors = mutants.filter(m => m.status === 'proved').map(({id, operator, diff}) => ({id, operator, diff}));
   if (survivors.length) return {strength: 'weak', survivors};
   // No survivor among the decided mutants, but some were not checked: no verdict.
-  return {strength: mutants.every(m => DECIDED.has(m.status)) ? 'strong' : 'incomplete', survivors};
+  // `strong` needs at least one decided mutant and no unchecked one.
+  const decided = mutants.length > 0 && mutants.every(m => DECIDED.has(m.status));
+  return {strength: decided ? 'strong' : 'incomplete', survivors};
 }
 
 export async function specStrength(paths, options = {}) {

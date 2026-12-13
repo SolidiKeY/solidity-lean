@@ -32,12 +32,13 @@
       "survivors": [],
       "preconditions": "unknown",
       "original": "proved",
-      "mutants": 7,
+      "mutants": 8,
       "refuted": 0,
-      "pending": 7,
+      "pending": 8,
       "unchecked": 0,
       "killed": {
         "Accounts.credit/drop-if-guard-1": "pending",
+        "Accounts.credit/delete-statement-1": "pending",
         "Accounts.credit/delete-statement-2": "pending",
         "Accounts.credit/unchecked-1": "pending",
         "Accounts.credit/delete-statement-3": "pending",
@@ -266,6 +267,11 @@
         {
           "id": "Registry.cut/drop-if-guard-1",
           "operator": "drop-if-guard",
+          "diff": "@@ -27,1 +27,1 @@\n-        if (b > a) {\n+        {"
+        },
+        {
+          "id": "Registry.cut/delete-statement-1",
+          "operator": "delete-statement",
           "diff": "@@ -27,3 +27,1 @@\n-        if (b > a) {\n-            return 0;\n-        }\n+        "
         },
         {
@@ -311,7 +317,7 @@
       ],
       "preconditions": "possible",
       "original": "proved",
-      "mutants": 9,
+      "mutants": 10,
       "refuted": 0,
       "pending": 0,
       "unchecked": 0,

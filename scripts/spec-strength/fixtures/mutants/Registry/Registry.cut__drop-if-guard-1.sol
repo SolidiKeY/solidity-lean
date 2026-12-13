@@ -24,7 +24,9 @@ contract Registry {
 
     /// @custom:key ensures \result <= a
     function cut(uint256 a, uint256 b) public pure returns (uint256) {
-        
+        {
+            return 0;
+        }
         return a - b;
     }
 }
