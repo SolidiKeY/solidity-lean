@@ -224,7 +224,7 @@ inductive DerivesList (env : Environment) : Nat → List Task → List (Except E
   | cons : Derives env fuel task result → DerivesList env fuel tasks results →
       DerivesList env fuel (task :: tasks) (result :: results)
 end
-/-- Unchanged v1 kernel-environment inspection; the goal must be a checked safe Prop definition. -/
+/-- Unchanged v1 actual-kernel-environment inspection; a goal must be a checked safe Prop definition. -/
 def root (env : Environment) (n : Lean.Name) : Except Error (Label × Task) := do
   let d ← (inspectIn env n).mapError Error.definition
   let some (.defnInfo info) := env.toKernelEnv.find? n | throw (.definition .notDefinition)
@@ -239,8 +239,9 @@ def RootGraph (env : Environment) (fuel : Nat) (n : Lean.Name) (out : Except Err
   | .error err => out = .error err
   | .ok (lab, t) => ∃ body : Except Error Tree,
       Derives env fuel t body ∧ out = body.map (fun tree => .node lab [tree])
-/-- Support means finite successful reference observations, independent of caller predicates
-and future implementation success; integration must reject, never omit, unsupported names. -/
+/-- Fixed reference support: finite successful environment observations, not a caller predicate
+or future implementation success. Integration must exhibit it for every required current name,
+rejecting unsupported names rather than omitting them. -/
 def Supported (env : Environment) (n : Lean.Name) : Prop :=
   ∃ fuel tree, RootGraph env fuel n (.ok tree)
 
@@ -365,7 +366,7 @@ inductive DecodeGraph (rows : List RawPin) : Except Error (List Pin) → Prop wh
   | malformed : (∃ row ∈ rows, ¬ ∃ pin, RowOf row pin) →
       DecodeGraph rows (.error .malformedPin)
 /-- Future executable refinement: recurse on fuel and finite tasks with step/collect, compare
-finite manifests/pins, bind current to readSnapshot; no classical sound-callback choice suffices. -/
+finite manifests/pins, bind current to fixed readSnapshot; no classical sound-callback choice works. -/
 structure Operations where
   decode : List RawPin → Except Error (List Pin)
   rawCurrent : Nat → Manifest → List RawPin → MetaM (Except Error Unit)
@@ -414,8 +415,8 @@ inductive Subtree : Tree → Tree → Prop where
 def HasRecord (tree : Tree) (tag : Nat) (name : Lean.Name) : Prop :=
   ∃ lab children, Subtree (.node lab children) tree ∧ lab.tag = tag ∧
     lab.names[(lab.numbers[0]?).getD 0]? = some name
-/-- Positive downstream evidence, separate from universal Laws; support is neither a
-premise of Laws nor claimed checked here. See operational acceptance below. -/
+/-- Mandatory positive downstream evidence, separate from universal Laws; support is neither
+a premise of Laws nor claimed checked here. See operational acceptance below. -/
 def IntegrationAcceptance (ops : Operations) (s : Snapshot) (m : Manifest)
     (pins : List Pin) (fuel : Nat) : Prop :=
   ObservedSnapshot s ∧
@@ -431,12 +432,13 @@ def IntegrationAcceptance (ops : Operations) (s : Snapshot) (m : Manifest)
     ¬ HasRecord tree 2 `Solidity.Evm.run ∧
     ¬ HasRecord tree 3 `Solidity.Evm.Compiler.Compilation
 /-! Mandatory future operational acceptance (not facts established by Laws).
-* Using Operations.current/readSnapshot, import the complete generated Goals registry
-  and completed Goals.Pins outward; produce IntegrationAcceptance on correct committed
-  pins. No required name, including projectFinished, may be dropped for being open,
-  Unstated, expensive, recursive or a Prop structure. A finite recursive reference is
-  success syntax; genuine resource/query failures are explicit rejections. A larger
-  adequate budget must succeed on supported inputs; unexplained failure is not adequate.
+* The downstream integration runner must use Operations.current/readSnapshot, import the
+  complete generated Goals registry and completed Goals.Pins outward, and produce
+  IntegrationAcceptance on correct committed pins. No required name, including
+  projectFinished, may be dropped for being open, Unstated, expensive, recursive or a Prop
+  structure. A finite recursive reference is success syntax; genuine resource/query failures
+  are explicit rejections. A larger adequate budget must succeed on supported inputs;
+  unexplained failure is not adequate.
 * Stale or mismatched committed triples must fail elaboration. An isolated
   CompilerEndpointWith premise weakening must be rejected in a temporary fixture
   without modifying production declarations. H706/H710 requires constructor and
@@ -451,8 +453,9 @@ def IntegrationAcceptance (ops : Operations) (s : Snapshot) (m : Manifest)
   trailer on each pin-changing commit against those records. Manifest syntax or
   an arbitrary Nat is not historical authorization. Forged/unapproved records,
   missing/mismatched trailers and manifest-to-entry disagreement must fail CI.
-* Inferring encoded-input equality from a SHA-256 match requires CollisionFreeOn
-  for that pair. Logical equivalence neither implies canonical equality nor authorizes changes.
+* Inferring encoded-input equality from a SHA-256 match requires CollisionFreeOn for that
+  pair. Logical equivalence neither implies canonical equality nor independently authorizes
+  a pin change.
 Future Tools.GoalPins imports this specification and realizes Operations; Goals.Pins
 imports both and proves Solidity.GoalPins.correct with that realizer and Laws.
 Examples.Goals.Pins runs the outward integration gates. Neither this specification

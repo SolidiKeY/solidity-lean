@@ -36,7 +36,7 @@ def finishLeaves : Expr → Option (List Lean.Name)
 
 /-- Current-environment coverage uses the roadmap classifier and includes the aggregate
 to pin component occurrences. After the proof is available, integration must load
-the complete goal registry; this operation cannot establish import completeness. -/
+the complete goal registry; this operation does not establish import completeness. -/
 def required : MetaM (Except CoverageError (List Lean.Name)) :=
   tryCatchRuntimeEx (do
     let env ← getEnv
@@ -60,7 +60,7 @@ def required : MetaM (Except CoverageError (List Lean.Name)) :=
 identity, universe arguments and term arguments. The unfolding spine retains the literal
 constant head and independently normalized arguments, without unfolding that head again.
 Data bodies remain folded. Encoding erases metadata and binder names, retaining binder annotations
-and universe syntax; it does not validate source declarations, typing or the unfolding relation. -/
+and universe syntax; alone it does not validate source declarations, typing or unfolding. -/
 inductive Canonical where
   | bvar (index : Nat)
   | sort (level : Lean.Level)
