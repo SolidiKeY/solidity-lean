@@ -96,7 +96,7 @@ goal's update level and reads what it adds there: nothing to port.
 | `closeFalse`, `cut` (`propRule.key`) | `Proves.closeFalse`, `ProvesC.closeFalse` | ⊢ rule (deviation) | a context the logic refutes (`Γ ⟹ false`) closes any goal. KeY's `closeFalse` has no premise and finds a literal `false ⟹`; solkey derives Lean's rule as `cut` on `false`, its TRUE goal `Γ, false ⟹ φ` closed by `closeFalse`, its FALSE goal `Γ ⟹ false, φ` Lean's premise weakened.  The scoped walk closes a split's branch so when its condition is ground under its updates (`Hyps.groundS`, `Calculus/LeafDerive.lean`, and `Seq.refuteS`, `Calculus/ProvesDerive.lean`); inside the closer, `Facts.refute` (below). The callback rule additionally requires `(H.wrap false).callsBack pay = false`, and its deterministic refutation retains the whole context, including diamond landing obligations. `CallbackWalk.pruneFalse` checks at most eight typed context layers with `Seq.refuteS` before expanding later calls, retaining the entire prefix before a contradiction and lifting it through its exact suffix. `sol_prefix_false 8` deterministically replays the fixed certificate with synchronous kernel checks |
 | `closeTrue` (`propRule.key`) | `Proves.closeTrue` | ⊢ rule | `⟹ true`, behind a context with no diamond update (`Hyps.boxOnly`; scope ends may stand in it) |
 | `blockEmpty` | `blockEmpty` (stated by hand); `Frames.pop .block`, `Frames.exit` | same | a block `{ body }` (`Stmt.block`) steps into its body under a block frame, printed `}` (`Fml.show`, `Calculus/Delab.lean`); each branch of a split ends with one too.  When the body is done, `Frames.exit` pops its locals and goes on with the rest, which is `blockEmpty`'s `{} ; rest ⇝ rest` (`Proves.empty`).  Unclaimed until the intrinsic refactor, when a program had no nested block (`docs/intrinsic.md`, M6a) |
-| — | `Frames.pop .capture`, `Premise.unfold`'s `Ext` (the capture pop) | Lean only | the scope of the fresh `se`/`sp`/`ie` a rule declares (`T storage sp = nsp; v = sp.fld;`): popped after the rule's statements, so the rest `ω` is never re-typed (Gate G0's condition 6).  KeY's fresh program variables are global and need no end.  Printed as nothing (`Fml.show`, `Delab`), so a premise reads as the solkey taclet; `dl{ … }` inserts it (`Calculus/RuleSyntax.lean`'s `schemaTacletCore`, under `open scoped Solidity.Schema`) |
+| — | `Frames.pop .capture`, `Premise.unfold`'s `Ext` (the capture pop) | Lean only | the scope of the fresh `se`/`sp`/`ie` a rule declares (`T storage sp = nsp; v = sp.fld;`): popped after the rule's statements, so the rest `ω` is never re-typed (condition 6 of the [kernel-evaluated code gate](intrinsic.md#gate-g0-kernel-evaluated-code)).  KeY's fresh program variables are global and need no end.  Printed as nothing (`Fml.show`, `Delab`), so a premise reads as the solkey taclet; `dl{ … }` inserts it (`Calculus/RuleSyntax.lean`'s `schemaTacletCore`, under `open scoped Solidity.Schema`) |
 | `localValueDeclInitDrop`, `storageLocalDeclInitDrop` | `Premise.bind` (`Stmt.step`'s `declLocal`/`declStorage` arms), `Fml.bind`, `Proves.bind`/`bindIntro` (the hidden binder) | Lean only (the binder) | `T v = e; ⇝ v = e;`: the declared local is put in scope by a binder ("for every value of `v : T`") in front of the assignment, printed as nothing, so the premise reads as solkey's `⟨[ v = e; ]⟩`; KeY's `\addprogvars(v)` |
 | `memoryLocalDeclInitDrop` | `Premise.bind` at a memory type (`Stmt.step`'s `declMem` arm with an initializer), `Fml.bind` (the hidden binder) | Lean only (the binder) | `T memory mv = r; ⇝ mv = r;`, the binder as in the row above.  It ranges over the objects of `mv`'s type and over an unset `mv` (decision 17', `docs/intrinsic.md`), as an alias may be unset (`storageLocalDeclSkip`): no statement leaves a memory local unset, but the premise's `mv = r;` from an unset `mv` runs as the declaration does even where `r` allocates, which no existing object gives (`sound_declMemInit`).  A read through an unset memory local reverts (`MPath.mvalT`), as through an unset alias |
 | `revertDiamond` | `revertDiamond` | same | closes to `false`: a reverted run satisfies no diamond formula |
@@ -1229,8 +1229,8 @@ They have no SolKey taclet. Each row denotes the concrete constructor of
 proved equivalent by Logic.Rule.sound for boxes and diamonds. Function, local,
 arity and control indices and each constructor certificate remain required.
 The formula language is shallow: atoms and substitutions contain Lean
-functions. These results do not establish a deep syntax calculus, Source/G51
-dispatch, total correctness or compiler refinement.
+functions. These results do not establish a deep syntax calculus, source-level
+calculus-transfer dispatch, total correctness or compiler refinement.
 
 | Lean constructor | SolKey counterpart | Evidence |
 | --- | --- | --- |
@@ -1257,7 +1257,7 @@ dispatch, total correctness or compiler refinement.
 
 ### VY4 normal-return LOG port rules
 
-These are Lean-only port laws (YQ5), not `Logic.Rule` constructors or G51
+These are Lean-only port laws (YQ5), not `Logic.Rule` constructors or calculus-transfer
 intrinsic Yul/source rules. They use existing `AdapterRules.LogStep`/`Box`;
 no `dl{}` rule printer, frontend admission or source embedding is certified.
 
