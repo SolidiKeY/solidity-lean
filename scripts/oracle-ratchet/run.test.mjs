@@ -55,7 +55,7 @@ test('parts and options', () => {
   assert.equal(partOf('upstream:test/x.sol'), 'upstream');
   assert.throws(() => options(['--out', '/tmp/x']));
   assert.throws(() => options(['--compiler', 'c', '--out', process.cwd()]));
-  assert.throws(() => options(['--compiler', 'c', '--out', '/tmp/x', '--admit-new-mismatch']));
+  assert.throws(() => options(['--compiler', 'c', '--out', '/tmp/x', '--update', '--admit-new-mismatch']));
   assert.throws(() => options(['--compiler', 'c', '--out', '/tmp/x', '--parts', 'model']));
   const o = options(['--compiler', 'c', '--out', '/tmp/x', '--parts', 'fuzz']);
   assert.deepEqual(o.parts, ['fuzz']);

@@ -2,7 +2,7 @@
 /** Oracle ratchet: replay the outside oracles and hold them to a committed baseline.
  *
  *   node scripts/oracle-ratchet/run.mjs --compiler SOLJSON --out DIR
- *        [--parts findings,fuzz,upstream] [--jobs N] [--update] [--admit-new-mismatch]
+ *        [--parts findings,fuzz,upstream] [--jobs N] [--update]
  *
  * Parts (ids are prefixed by part):
  *   findings  every committed fixture in scripts/differential/findings/, through
@@ -16,8 +16,8 @@
  * proved `gate` of Solidity/Goals/OracleRatchetGated.lean, run by Check.lean: every
  * recorded case must have its pinned verdict and no unrecorded case may mismatch.
  * `--update` rewrites the manifest from this run only when Check.lean `improves` accepts
- * it (known mismatches fixed, agreements added); `--admit-new-mismatch` (off by default)
- * also admits new known mismatches, for a lane that commits a new finding fixture.
+ * it (known mismatches fixed, agreements added). There is no way to add a known mismatch to
+ * an existing baseline: counts only improve. A new finding fixture fails the gate until fixed.
  * Observations are written outside the checkout; never commit them. */
 import {execFileSync, spawn} from 'node:child_process';
 import {readFileSync, writeFileSync, mkdirSync, existsSync} from 'node:fs';
@@ -113,11 +113,10 @@ export function counts(entries, key) {
 }
 
 export function options(args) {
-  const o = {parts: PARTS, jobs: 2, update: false, admit: false, manifest: MANIFEST};
+  const o = {parts: PARTS, jobs: 2, update: false, manifest: MANIFEST};
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--update') o.update = true;
-    else if (a === '--admit-new-mismatch') o.admit = true;
     else if (['--compiler', '--out', '--parts', '--jobs', '--manifest'].includes(a) && args[i + 1] !== undefined) {
       const v = args[++i];
       if (a === '--parts') o.parts = v.split(',');
@@ -129,7 +128,6 @@ export function options(args) {
   require(o.parts.length && o.parts.every(p => PARTS.includes(p)), 'parts: ' + PARTS.join(','));
   require(Number.isSafeInteger(o.jobs) && o.jobs > 0, 'invalid --jobs');
   require(o.out !== ROOT && !o.out.startsWith(ROOT + '/'), 'observations must be outside the checkout');
-  require(!o.admit || o.update, '--admit-new-mismatch only applies with --update');
   return o;
 }
 
@@ -277,15 +275,9 @@ export async function main(args) {
   const proposed = join(o.out, 'manifest-proposed.json');
   save(proposed, {cases: pins});
   if (manifest) {
-    // --admit-new-mismatch admits only new known mismatches of committed finding fixtures;
-    // everything else still has to pass the proved `improves`.
-    const added = o.admit ? pins.filter(p => p.pin === 'known-mismatch' && partOf(p.id) === 'findings' &&
-      !recorded.some(c => c.id === p.id)) : [];
-    const checked = join(o.out, 'manifest-checked.json');
-    save(checked, {cases: pins.filter(p => !added.includes(p))});
-    const verdict = check('improves', scoped, checked);
+    // Every update of an existing baseline passes the proved `improves`; nothing bypasses it.
+    const verdict = check('improves', scoped, proposed);
     for (const f of verdict.failures) console.error('oracle-ratchet: ' + f);
-    for (const p of added) console.error('oracle-ratchet: admitted new known mismatch ' + p.id);
     if (!verdict.accepted) { console.log(JSON.stringify({update: false, summary})); return 1; }
   }
   const kept = (manifest?.cases ?? []).filter(c => !selected(c));
