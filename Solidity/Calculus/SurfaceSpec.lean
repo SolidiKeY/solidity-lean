@@ -8,11 +8,11 @@ import Solidity.Syntax.Elab
 # Specifications, compiled to dynamic logic
 
 solkey's `SpecCompiler` and `SolidityProblemSynthesizer`, ported.  A clause
-(`SpecExpr`, `SpecSyntax.lean`) is compiled against a context naming the storage
-its state variables are read from: `storage` in a `requires`, an `ensures` and an
-`invariant`, the storage variable `old` inside `\old(…)`.  A state variable
-`count` is `find(storage, count)`, `\old(count)` is `find(old, count)`;
-`\forall T x; e` stays a quantifier (`Fml.all`).
+(`SpecExpr`, `SpecSyntax.lean`) is compiled against a context that names the
+storage term its state variables are read from: `storage` in a `requires`,
+an `ensures` and an `invariant`, the storage variable `old` inside `\old(…)`.
+A state variable `count` is `find(storage, count)`, and `\old(count)` is
+`find(old, count)`; `\forall T x; e` stays a quantifier (`Fml.all`).
 
 The obligation of a function `f(x₁, …, xₙ)` is solkey's, a box:
 
@@ -22,38 +22,40 @@ R ∧ L ∧ M ∧ I ∧ requires →
 ```
 
 The call is solkey's synthesized `result = f(x₁, …, xₙ)@C;`, a
-`FunctionBodyStatement` returning to `result` (`CallRet.rets`; a void function's
-`f(x̄)@C;` to no target, `CallRet.rets []`), so `functionBodyExpand` inlines it,
-where a call in a body is `internalCallExpand`'s.  Lean only: `T result;` is a
-statement of the box, where solkey declares `result` among the problem's program
-variables; and a function with an unnamed return has an obligation (`result`, or
+`FunctionBodyStatement` with its target: it returns to `result`
+(`CallRet.rets`; a void function's `f(x̄)@C;` to no target, `CallRet.rets []`),
+so `functionBodyExpand` inlines it, where a call in a body is
+`internalCallExpand`'s.  Lean only: `T result;` is a statement of the box,
+where solkey declares `result` among the problem's program variables; and a
+function with an unnamed return has an obligation (`result`, or
 `result__ret0`, … of several), where solkey refuses one
-(`SolidityOutline.unsupportedReason`).  Several returns go to `result_lo`,
-`result_hi`, … (`SpecCompiler.resultVariable`); an `ensures` names a return by
-its name, `lo` is `result_lo` (`result` for the one return of a function of one),
-after the locals and before the state variables, as `SpecCompiler.visitIdent`
-resolves it.  `\result` needs a function of one return.
+(`SolidityOutline.unsupportedReason`).  A function of several returns returns to
+`result_lo`, `result_hi`, … (`SpecCompiler.resultVariable`), and an `ensures`
+names a return by its name: `lo` is `result_lo` (`result` for the one return
+of a function of one), after the locals and before the state variables, as
+`SpecCompiler.visitIdent` resolves it.  `\result` needs a function of one
+return.
 
-`B` books `msg.value`, KeY's
+where `B` books `msg.value`, KeY's
 `net := store(net, at(msg.sender), net(msg.sender) + msg.value) ‖ selfBalance := selfBalance + msg.value`.
 
-The parameters are free locals, so `⊨ᶠ` ranges over every argument; `R` gives
-each its type's range, since a free local also ranges over values of other types
-and over none (solkey's parameters are KeY `int`s, unbounded, and need no such
-fact).  `L` is the contract's layout (`layoutFmls`): `⊨ᶠ` also ranges over
-storages the contract never has.  `M` is what `msg.value` is: `>= 0`, or `== 0`
-for a function that is not `payable`.  `I` is the contract's invariants, assumed
-and owed (solkey's `CInv(storage, net)`).  `A` is the frame of an `assignable`
-clause (`assignableFml`).
+The parameters are free locals, so `⊨ᶠ` ranges over every argument; `R`
+gives each its type's range, since a free local also ranges over values of
+other types and over none (solkey's parameters are KeY `int`s, unbounded,
+and need no such fact).  `L` is the contract's layout (`layoutFmls`): `⊨ᶠ`
+also ranges over storages the contract never has.  `M` is what `msg.value`
+is: `>= 0`, or `== 0` for a function that is not `payable`.  `I` is the
+contract's invariants, assumed and owed (solkey's `CInv(storage, net)`).
+`A` is the frame of an `assignable` clause (`assignableFml`).
 
-The update takes solkey's snapshots only where something reads them: `old` when
-an `ensures` reads `\old` or an `assignable` clause is given, `oldNet` when an
-`\old(…)` reads `net(a)`.  The booking of `msg.value` (the sender's ledger entry
-and the contract's funds credited) is there for a `payable` function only: `M`
-makes the other's a booking of `0`.
+The update takes solkey's snapshots only where something reads them: `old`
+when an `ensures` reads `\old` or an `assignable` clause is given, `oldNet`
+when an `\old(…)` reads `net(a)`.  The booking of `msg.value`, the sender's
+ledger entry and the contract's funds credited, is there for a `payable`
+function only: `M` makes the other's a booking of `0`.
 
-**A constructor's obligation** (`spec!{constructor}`) is solkey's deployment,
-from the empty storage:
+**A constructor's obligation** (`spec!{constructor}`) is solkey's
+deployment, from the empty storage:
 
 ```
 R ∧ M ∧ requires →
@@ -62,22 +64,23 @@ R ∧ M ∧ requires →
   [ constructor(x₁, …, xₙ); ] (I ∧ ensures ∧ A)
 ```
 
-It assumes no `I` (solkey's has no `CInv(storage, net)` premise) and no `L`:
-both would be of the storage the update discards.  Snapshots are taken as for a
-function; `\old(net(a))` reads the empty ledger, `0`.  Lean only: a `requires`
-that reads a state variable, the ledger or the funds is refused, since solkey
-reads it before the update, of a storage the deployment never sees.
+It assumes no `I` (solkey's has no `CInv(storage, net)` premise) and no
+`L`: both would be of the storage the update discards.  The snapshots are
+taken where something reads them, as a function's are; `\old(net(a))` reads
+the empty ledger, `0`.  Lean only: a `requires` that reads a state
+variable, the ledger or the funds is refused, since solkey reads it before
+the update, of a storage the deployment never sees.
 
-The benchmarks' clauses over `net(a)` still leave proof gaps. A spec's arithmetic
-over Solidity values is Solidity's, checked at its operands' type, where solkey's
-is KeY's unbounded `int`: an overflowing side makes its equation false rather
-than true of a larger number.  Every equation compiled here is KeY's `=`,
-`Fml.eq`, read in the Theory: a storage read is total there, a word of its type
-(an equation of two sides that both overflow holds, and `!=` of them does not);
-`==` of two conditions is `<->`.  `net(a)` is a ledger entry, a KeY `int`
+The benchmarks' clauses over `net(a)` still leave proof gaps. A spec's
+arithmetic over Solidity values is Solidity's, checked at its operands'
+type, where solkey's is KeY's unbounded `int`: an overflowing side makes its
+equation false rather than true of a larger number.  Every equation compiled
+here is KeY's `=`, `Fml.eq`, read in the Theory: a storage read is total
+there, a word of its type (an equation of two sides that both overflow
+holds, and `!=` of them does not); `==` of two conditions is `<->`.  `net(a)` is a ledger entry, a KeY `int`
 (`Srt.kint`, solkey's `netHeader.key`), unbounded; beside one a `uint`
-(`msg.value`, solkey's `msgValue`, also a KeY `int`) is widened (`Op1.toInt`,
-total, printed bare where the other side shows the sort), and
+(`msg.value`, solkey's `msgValue`, also a KeY `int`) is widened
+(`Op1.toInt`, total, printed bare where the other side shows the sort), and
 `\old(net(a)) + msg.value` is KeY's unbounded arithmetic (`Op2.zbin`), its
 equation the comparison `==` on KeY `int`s (`NRead.eqK`).
 -/
@@ -676,7 +679,8 @@ def specPiecesWithContextV1 (f : String) :
   let res := match rets with
     | [(_, _, p)] => some p
     | _ => none
-  -- Lean only: solkey reads a `requires` before `storage := mtSt` (module docstring)
+  -- a deployment discards the state a `requires` would read (Lean only:
+  -- solkey reads it before `storage := mtSt`, of a storage the run never sees)
   if ctor then
     for r in d.spec.requires do
       if let some x := r.names.find? fun x => (C.rootType x).isSome && !d.params.any (·.1 == x) then
@@ -699,23 +703,28 @@ def specPiecesWithContextV1 (f : String) :
       assignableFml C { post with storage := .pv oldVar, ledger := some oldNetVar, result := none } locs
     | none => pure []
   let args := d.params.map fun (n, _) => RawExpr.name n
-  -- `T result; result = f(x̄)@C;`; a void function's `f(x̄)@C;` (module docstring)
+  -- `T result; result = f(x̄)@C;`: the call returns to its targets (none
+  -- for a void function, `f(x̄)@C;`, still a `FunctionBodyStatement`)
   let call : List RawStmt := if ctor then [.call (.name f) args] else
     rets.map (fun (_, v, p) => RawStmt.decl (.named (p.toStr)) v none) ++
       [.tupleAssign (rets.map fun (_, v, _) => some (.name v)) (.call f args)]
   let P ← (elabStmtsP C call).runFrom' { funs := C.funs } (Γ, 1)
-  -- the snapshots `\old` reads, where read; a deployment's are solkey's `old := mtSt ‖
-  -- oldNet := mtSt`: the update is parallel, so `old := storage` would bind the discarded storage
+  -- the snapshots `\old` reads, taken where something reads them
+  -- (a deployment's `old` and `oldNet` are solkey's `old := mtSt ‖
+  -- oldNet := mtSt`: the update is parallel, so `old := storage` would bind
+  -- the storage it discards)
   let start : NSTerm C := if ctor then .mtSt else .storage
   let snap : List (NUpdElem C) :=
     (if d.spec.ensures.any SpecExpr.usesOld || d.spec.assignable.isSome then [.store oldVar start]
       else []) ++
     if d.spec.ensures.any SpecExpr.usesOldNet || (d.spec.assignable.getD []).any SpecLoc.usesNet
     then [if ctor then .saveNetMt oldNetVar else .saveNet oldNetVar] else []
-  -- the payment booked, KeY's `{net := store(net, at(msgSender), net(msgSender) + msgValue) ‖
-  -- selfBalance := selfBalance + msgValue}`, left out where not `payable` (`msg.value == 0`
-  -- changes nothing); a deployment's, payable or not, is solkey's `{storage := mtSt ‖ old := mtSt
-  -- ‖ oldNet := mtSt ‖ net := storeSt(mtSt, at(msgSender), msgValue) ‖ selfBalance := msgValue}`
+  -- the payment booked, KeY's `{net := store(net, at(msgSender),
+  -- net(msgSender) + msgValue) ‖ selfBalance := selfBalance + msgValue}`; a
+  -- function that is not `payable` is called with `msg.value == 0`, so its
+  -- booking is left out: it changes nothing.  A deployment's is solkey's
+  -- `{storage := mtSt ‖ old := mtSt ‖ oldNet := mtSt ‖ net := storeSt(mtSt,
+  -- at(msgSender), msgValue) ‖ selfBalance := msgValue}`, payable or not
   let U := if ctor then
     [.storage (.mtSt)] ++ snap ++ [.netMt (.env .msgSender) (.env .msgValue), .setBalance (.env .msgValue)]
   else snap ++ if d.payable then
@@ -730,7 +739,8 @@ def specPiecesWithContextV1 (f : String) :
     else .eq (.env .msgValue) (.num 0)
   let read := (C.inv ++ d.spec.requires ++ d.spec.ensures).flatMap SpecExpr.names ++
     (d.spec.assignable.getD []).flatMap SpecLoc.names
-  -- a deployment assumes no invariant and no layout (module docstring)
+  -- a deployment assumes no invariant and no layout: both are of the
+  -- storage it discards (solkey's has no `CInv(storage, net)` premise)
   let legacy := ((if Γ.any (fun (_, t) => t matches .alias _ | .mem _) then
         [NRead.refInputs (ECtx.toNCtx Γ)] else []) ++
       ps.map (fun (n, p) => rangeFml (.pv (.ofName n)) p) ++
@@ -741,14 +751,17 @@ def specPiecesWithContextV1 (f : String) :
     postContext := post, invariants := inv, ensures := enss, frame,
     ensuresEquation := ensured.property, postsEquation := rfl }
 
-/-- **The pieces of the obligation of `f`**, solkey's `specifiedProblemText` (module
-docstring): the premises every run meets by construction (`R`, `L`, `M`), those the spec states
-(`I ∧ requires`), the update `{old := storage ‖ oldNet := net ‖ B}`, the call
-`T result; result = f(x₁, …, xₙ);`, and what is owed after it, `I`, `ensures` and `A` one by one
-(a counterexample search names the one that fails); for `constructor`, the deployment's.  The
-call is elaborated scoped, from the parameters in scope (newest first), each statement typed
-where it is read (`SProg`): the scoped obligation places it past the locals the update declares
-(`SProg.chain`, `Calculus/Spec.lean`). -/
+/-- **The pieces of the obligation of `f`**, solkey's `specifiedProblemText`:
+the premises every run meets by construction (`R`, `L` and what `msg.value`
+is, `M`), the premises the specification states (`I ∧ requires`), the
+update `{old := storage ‖ oldNet := net ‖ B}` (`B` the booking of
+`msg.value`), the call
+`T result; result = f(x₁, …, xₙ);`, and what is owed after it, `I`, `ensures` and
+`A` one by one (a counterexample search names the one that fails).  For
+`constructor`, the deployment's (the module docstring).  The call is
+elaborated scoped, from the parameters in scope (newest first), each
+statement typed where it is read (`SProg`): the scoped obligation places it
+past the locals the update declares (`SProg.chain`, `Calculus/Spec.lean`). -/
 def specPieces (f : String) :
     Except String (List (NRead C) × List (NRead C) × List (NUpdElem C) × SProg C × List (NRead C)) :=
   (specPiecesWithContextV1 C f).map (·.legacy)
