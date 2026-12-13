@@ -8,8 +8,9 @@ word its hash of one kind returns.  A string hashed by two kinds
 (`sha256(s) == sha256(t) → keccak256(s) == keccak256(t)`) stands for one word
 per kind; the second kind's are value binders past the prefix (`Fml.tk`), each
 second-kind node of a string read as its word (`Tm.xk`), the premise per kind
-the link `(k₁(sᵢ) == k₁(sⱼ)) ↔ (eᵢ == eⱼ)` for the strings `Fml.tkBody` admits.
-The result has hashes of the first kind only, which the one-kind swap reads:
+written as the link `(k₁(sᵢ) == k₁(sⱼ)) ↔ (eᵢ == eⱼ)` of the pairs `Fml.tkKeep`
+keeps among the strings `Fml.tkBody` admits.  The result, hashed by the first
+kind only, is what the one-kind swap reads:
 
 * **valid** (`Fml.tk_validH`): a valid reading of the result is valid
   under the leaf's premise: each extra word is its string's hash where the
@@ -26,9 +27,10 @@ The result has hashes of the first kind only, which the one-kind swap reads:
   `mapping(uint => uint)` (`KTyped`), the prefix's string levels the words'
   (`Fml.prefixOK`), the second kind's words in `Fml.rl` of their own levels
   and roots (`Fml.tkRL`), at most `N` strings, the family of `N` checked),
-  where the reading is not valid, an instance at some classes is not: the
-  first kind's words relabeled by the one-kind `Fml.swPrefix_complete`, the
-  second kind's by their own (`RelRL`, over their words and the roots they key).
+  where the reading is not valid, an instance at some classes is not: the first
+  kind's words relabeled by the one-kind completeness
+  (`Fml.swPrefix_complete`), the second kind's by a relabeling of their own
+  (`RelRL`, over their words and the roots they key).
 -/
 
 namespace Solidity.Decide
@@ -1160,8 +1162,7 @@ def _root_.Solidity.Fml.tkBody (k₁ k₂ : HashKind) (N : Nat) (fix : Bool) (fu
           (.imp (Fml.conjL (linkE k₁ L (ψ.tkKeep k₁ full))) ψ₂))
   else none
 
-/-- **The leaf with the second kind's words** (`Fml.tkBody`) past its
-prefix of `∀` and fresh strings. -/
+/-- **The leaf with the second kind's words**: `Fml.tkBody` past a `∀` and fresh-string prefix. -/
 def _root_.Solidity.Fml.tk (k₁ k₂ : HashKind) (N : Nat) (fix : Bool) (full : Bool := false) :
     {Γ : Ctx} → Fml C Γ → Option (Fml C Γ)
   | _, .all x p φ => (Fml.tk k₁ k₂ N fix full φ).map (.all x p)
@@ -2438,8 +2439,7 @@ theorem sw_hnode {k : HashKind} {Δ : Ctx} {R : RefTy} (i : Idx Δ (.mem R)) :
     (hnode (C := C) k i).sw k = some (.pvV i.sw) := by
   simp only [hnode, Tm.sw, Op2.hashSw?, if_true]
 
-/-- **A state relabeled into one with the fixed words' keys**, its locals
-kept: past no local of `V`. -/
+/-- **A state relabeled into one with the fixed words' keys**, locals kept: past no local of `V`. -/
 theorem relabel_stateΓ {K : List Name} (hK : KTyped C K) (ρ : HWord → HWord) (Cs : List HWord)
     (hinj : ∀ x ∈ Cs, ∀ y ∈ Cs, ρ x = ρ y → x = y) (V : List Nat) (hV : ∀ l ∈ V, Γ.length ≤ l)
     (σ' : State C Γ) : ∃ st, RelRL ρ Cs V K (σ'.withStorage st) σ' := by
