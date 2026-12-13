@@ -9,7 +9,7 @@ Their original validation and witness claims remain unproven; the recorded
 result. Missing historical results must not be inferred from authenticated
 assignment delivery, Git ancestry, later master builds or fresh helper checks.
 
-Under user decision H151, recovery of that workspace is a documented gap,
+Recovery of that workspace is a documented gap under the recorded user decision,
 not a producer wait. References
 below to missing-history waits describe unavailable evidence, not an active
 recovery dependency. Fresh checks are separately identified
@@ -54,7 +54,7 @@ tests/h62/item2/audit-v09-passes/SelectedHeapBoundaryWitness.lean
 The tracked [artifact manifest](../../tests/h62/item2/audit-v09-passes/selected-heap-artifacts.json)
 records its exact bytes/hash and those of the companion ledger. The
 [verification/materialization tool](../../scripts/h62/item2/audit-v09-passes/selected_heap_artifacts.py)
-is in-tree. See [H44 selected-heap bulk split](#h44-selected-heap-bulk-split)
+is in-tree. See [selected-heap bulk split](#h44-selected-heap-bulk-split)
 for staging, mandatory external acceptance and the unchanged Lean gate.
 No missing file should be reconstructed from the compact source inventory.
 
@@ -88,7 +88,7 @@ files. There are 1,069 public/protected declarations and 190 private declaration
 Private and hypothesis-free candidates are retained conservatively; classification
 has not yet established the interface-theorem denominator. Each row records
 its fully qualified source name, exact source signature span, source/signature
-SHA256, location, visibility and area owner. Section variables and options are
+SHA256, location, visibility and area attribution. Section variables and options are
 recoverable from the frozen file prefix; these are not elaborated signatures.
 Area attribution records the assigned V09 area; it does not establish per-file
 validation responsibility.
@@ -135,10 +135,10 @@ fails the first audit import's dependency closure with five errors:
 | 682 | partially applied c.endsWith has the wrong predicate type |
 | 684 | String.dropRight is unavailable |
 
-ESCALATE: action Solidity.Syntax.Raw v4.35 migration dependency; unchanged frozen source fails at lines 597/650/665/682/684 before Solidity.Backend.Passes.value_success_tail can be imported; options: (1) Syntax migration owner supplies an approved compatibility overlay preserving frozen statements for isolated validation, or (2) coordinator supplies an explicitly authorized migrated base and a statement-equivalence reconciliation plan while retaining this frozen audit census. No premise/exclusion change is requested.
+ESCALATE: action Solidity.Syntax.Raw v4.35 migration dependency; unchanged frozen source fails at lines 597/650/665/682/684 before Solidity.Backend.Passes.value_success_tail can be imported; options: (1) the Syntax interface provider supplies an approved compatibility overlay preserving frozen statements for isolated validation, or (2) coordinator supplies an explicitly authorized migrated base and a statement-equivalence reconciliation plan while retaining this frozen audit census. No premise/exclusion change is requested.
 
-Resume requires an owner-approved route to check the unchanged interfaces on
-the common pinned toolchain. Merely reverting this worker to v4.24 would violate
+Resume requires an interface-provider-approved compatibility route to check the unchanged interfaces on
+the common pinned toolchain. Merely reverting validation to v4.24 would violate
 the pinned-toolchain requirement. Syntax/Raw and the tracked toolchain are
 outside this audit scope. All four original obligations remain after repair.
 
@@ -408,7 +408,7 @@ supported input. This is four inhabited premise bundles, not an elaborated
 1259-row census, general compiler totality, gas/fork adequacy or whole-audit
 completion; 1255 declaration rows remain uncovered by this fixture. Guarded
 Lean 4.24.0 checking passed with existing standard axiom dependencies. The editor
-attempt was interrupted during dependency setup under the serial worker lock;
+attempt was interrupted during dependency setup under the serial validation lock;
 it is not a passing diagnostic. The explicit validated import-map kernel check
 is retained separately. V4.35 migration and full acceptance remain open.
 
@@ -904,7 +904,7 @@ witness is counted. All 27 caller_new_premises lists are empty. All rows remain
 uncovered. PrimitivePackets dependency ownership is explicitly unconfirmed;
 V09 dependency ownership is an area candidate, not a per-file agreement.
 
-Independent read-only finder/skeptic review found an inherited owner-label bug
+Independent read-only finder/skeptic review found an inherited area-attribution label bug
 and a missing callee-context field. Both were fixed, with regressions. Final
 reviews report no remaining concrete finding and used no Lean/server or writes.
 Source acceptance now covers 18 tests, including exact macro-row coverage,
@@ -1325,19 +1325,19 @@ native ByteWorld/emission, ABI/gas or full Source/G24 adequacy. Original produce
 waits, STOPs and full validation/timing obligations remain open.
 
 
-Authorized signed-bitwise transition intake: H71 routes MRS owner head
-`abf726ff80b52c1e4bfd6e95dcea64cef1ee2830`, reporting H87/H96/H126 authorization
+The signed-bitwise transition intake reports authorization for commit
+`abf726ff80b52c1e4bfd6e95dcea64cef1ee2830`
 to replace `BitwiseValueContextControls.signed_refusal` with `signed_acceptance`.
 The tracked `authorized-statement-transitions.json` preserves the exact frozen
 old signature and records the proposed new identity separately. Fetched master
-still has the historical negative; fetching the exact owner head returned
+still has the historical negative; fetching the exact replacement commit returned
 `upload-pack: not our ref`. No replacement signature or gate result is invented.
 The reported ticket SHA is provenance, not a locally verified artifact hash.
 Frozen registrations and every original external assertion remain unchanged;
 source notes in both inventory and external checks point to this separate intake.
 The historical negative is superseded only by the explicitly authorized live
 acceptance transition, not silently re-proved, renamed or counted unchanged.
-Adoption waits for exact replacement bytes/signature and owner validation.
+Adoption waits for exact replacement bytes/signature and interface-provider validation.
 Selected489/1259,770open remain unchanged; no acceptance credit is transferred.
 
 
@@ -1438,14 +1438,14 @@ All original transition/producer waits, STOPs and full acceptance obligations re
 
 
 Authorized signed-bitwise transition reconciliation: published master now contains
-the exact MRS owner commit `abf726ff80b52c1e4bfd6e95dcea64cef1ee2830`. Its parent
+the exact signed-bitwise replacement commit `abf726ff80b52c1e4bfd6e95dcea64cef1ee2830`. Its parent
 control file matches the frozen historical bytes; its current file matches the
-owner's replacement bytes. The exact new `signed_acceptance` signature and source
+authorized replacement bytes. The exact new `signed_acceptance` signature and source
 hash are recorded in `authorized-statement-transitions.json`, with the prior
 unavailable-object observation retained as history. The change from isNone to
 isSome is explicit authorized acceptance, not an unchanged historical proof.
 Frozen `signed_refusal` registrations, original external assertions and old
-failures remain unchanged; no witness credit transfers. The owner also changes
+failures remain unchanged; no witness credit transfers. The replacement commit also changes
 Layout, SimLemmas and Bitwise.Selected, so local kernel/axiom and joint-witness
 validation must use their matching updated import closure. Source-reported axiom
 pins alone are not local kernel validation. Frozen coverage538/1259,721open is
@@ -1527,9 +1527,9 @@ no unchanged STOP workload was retried. Raw resources/logs are off Git at
 
 The unchanged documentation checker reports one missing reference in the
 base-identical generic-v08 feature document (ExecutionTransport citation).
-No changed-file citation failed. The exact source hash and owner request are
-retained in the external evidence's owner-ticket.json; the checker and other
-owner's document remain unchanged. This is not a passing global doc gate.
+No changed-file citation failed. The exact source hash and documentation repair request are
+retained in the external evidence's owner-ticket.json; the checker and referenced
+document remain unchanged. This is not a passing global doc gate.
 
 
 Numeric stack-slot certificates:
