@@ -232,8 +232,8 @@ reachable published master8445c3fc203144251b9d1fc9181f7f61a8189522, with exact
   published signature/theorem for this missing relation to cite as if available.
 * FIRST original TARGET law is the byte-level actual MSTORE32/load/dispatch/
   STATICCALL frame/resource correspondence over the specified original code PCs.
-  G46.02/V15 owns byte representation/expansion/resources; R31 needs the final
-  bridge. Published G38 Failure.Slice.step:Instr->Machine->Option(Machine x
+  V15 owns byte representation/expansion/resources; R31 needs the final
+  bridge. Published Failure.Slice.step:Instr->Machine->Option(Machine x
   Option Roadmap.Outcome) supports MSTORE8/RETURN/REVERT, not original MSTORE32,
   MLOAD or host CALL/STATICCALL/gas. Its emitter correctness requires Fits and
   stack bounds and concerns different emitted code. Slice/Correct published
@@ -249,7 +249,7 @@ scope preserved; reject wrong Args/parameter/body/owner/selector/bundle/frame,
 wrong bytes, non36 length controls, empty/malformed payload, zero receiver and
 callback misuse. No globalf replacement or source improvement claimed. Expected
 warm checking cost seconds–minutes/low GiB is an ESTIMATE, not measured proof
-budget approval. G0 recursor conventions/no hot indexed matches and all current
+budget approval. Intrinsic-gate recursor conventions/no hot indexed matches and all current
 heartbeats/fuel/nodes/tests/hard12GiB/swap0/serial-j1 stay unchanged.
 
 A milestone claiming P5b additionally MUST construct the whole-source derivation
