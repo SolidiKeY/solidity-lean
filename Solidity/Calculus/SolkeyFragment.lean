@@ -5,12 +5,10 @@ import Solidity.Calculus.KeyValues
 /-!
 # solkey's rules on the scoped syntax
 
-Today's `Calculus/SolkeyFragment` (deleted at W4 `calc-del`) on scoped statements, at the level of the
-rule table.  The table is two lists (`Calculus/Rules.lean`): `Taclet`,
-the rules that transcribe a taclet of solkey, and `LeanTaclet`, the rules
-solkey does not have.  A statement is **in solkey's fragment** under a
-modality (`Stmt.inSolkey m`) when no `LeanTaclet` is needed to run it
-there: every call's arguments are simple, in its branches, blocks and the
+`Calculus/SolkeyFragment` (deleted at W4 `calc-del`) concerns scoped statements.
+`Calculus/Rules.lean` has two lists: upstream `Taclet` rules and `LeanTaclet` rules
+absent from solkey. `Stmt.inSolkey m` needs no `LeanTaclet`: every call's
+arguments are simple, recursively through branches, blocks and the
 bodies it inlines too; no program operand, including a path index, contains
 a native modular builtin or a conditional value (`Val.keyValue`: its
 `ternaryToIf` gives a joined `if`); no `if` has the shape of a joined one
@@ -21,13 +19,12 @@ also contains restricted upstream loop rules. On the fragment the strategy
 fires one of solkey's (`Stmt.step_taclet`); a zero-bound loop instead uses
 Lean's `loopExit` (`Taclet.not_unwindZero`).
 
-The judgement reads the rule set (decision 36): a step of `⊢ₖ` asks
-`RuleSet.admits .solkey`, which is `Stmt.keyStep`, so the rule it fires is
-a `Taclet` (`Stmt.taclet_of_admits`).  On the fragment the step is always
-admitted (`Stmt.keyStep_of_inSolkey`), and solkey's rules keep a program in
-the fragment (`Taclet.premise_inSolkey`, over `Fml.inSolkey` and
-`Premise.inSolkey`): the judgement-level statements that follow from these
-are `Calculus/SolkeyProves.lean`'s.
+A step of `⊢ₖ` asks `RuleSet.admits .solkey` (decision 36), i.e.
+`Stmt.keyStep`, and fires a `Taclet` (`Stmt.taclet_of_admits`). Fragment steps
+are admitted (`Stmt.keyStep_of_inSolkey`); solkey's rules preserve the fragment
+(`Taclet.premise_inSolkey`, over `Fml.inSolkey` and `Premise.inSolkey`).
+See `Calculus/SolkeyProves.lean` for the resulting judgement-level statements.
+This fragment does not prove universal agreement with SolKey.
 -/
 
 namespace Solidity
@@ -138,8 +135,7 @@ theorem Stmt.step_taclet {k : Nat} {m : Modality} {Γ Γ' : Ctx} {s : Stmt C Γ 
   | .key d => d
   | .lean d => absurd h (by rw [d.not_inSolkey]; decide)
 
-/-- **On the fragment, solkey has the rule**: one of solkey's taclets
-rewrites the statement to the premise `Stmt.step` leaves. -/
+/-- On the fragment, a solkey taclet rewrites the statement to `Stmt.step`'s premise. -/
 theorem Stmt.solkey_rule_exists (k : Nat) {m : Modality} {Γ Γ' : Ctx} {s : Stmt C Γ Γ'}
     (h : s.inSolkey m = true) : Taclet C k m s (s.step k m) :=
   Stmt.step_taclet h rfl
@@ -160,8 +156,7 @@ theorem Taclet.not_unwindZero {k : Nat} {m : Modality} {Γ Γ' : Ctx}
     | (cases ‹LoopUnwind› <;> rfl)
     | (core_cases_hole <;> rfl)
 
-/-- **Off the fragment, the tables still differ**: a zero-bound loop has
-Lean's exit rule and no upstream taclet at that annotation. -/
+/-- Off-fragment zero-bound loops have Lean's exit rule, no upstream taclet. -/
 theorem Stmt.solkey_lt_calculus (k : Nat) (m : Modality) {Γ Γ₁ : Ctx}
     (c : Val C Γ .bool) (body : Prog C Γ Γ₁) :
     (∃ p, Rule C k m (.loop (.unwind 0) c body) p) ∧
@@ -172,8 +167,7 @@ theorem Stmt.solkey_lt_calculus (k : Nat) (m : Modality) {Γ Γ₁ : Ctx}
 
 /-! ## The step `⊢ₖ` admits -/
 
-/-- **A step of `⊢ₖ` fires one of solkey's taclets**: where `.solkey` admits
-the statement (`Stmt.keyStep`), the rule `Stmt.step` fires is a `Taclet`. -/
+/-- Where `.solkey` admits (`Stmt.keyStep`), `⊢ₖ` fires a `Taclet` via `Stmt.step`. -/
 theorem Stmt.taclet_of_admits {k : Nat} {m : Modality} {Γ Γ' : Ctx} {s : Stmt C Γ Γ'}
     {p : Premise C Γ Γ'} (hR : RuleSet.admits .solkey m s = true) (hs : s.step k m = p) :
     Taclet C k m s p :=
