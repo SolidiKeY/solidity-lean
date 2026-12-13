@@ -17,8 +17,8 @@ open Solidity.Goal
   Margins are whole lines; `Allowance.lines` floors the ratio part, while `accepts`
   decides the cross-multiplied inequality without division.
 * Eligible Lean lines count once if a code segment outside comments is nonblank.
-  Comments, docstrings and process ids are prose, never code. Docs lines count as
-  `docs` prose without code, so docs-area bounds are margins alone. Generated files,
+  Comments, docstrings and process ids are prose, never code. Docs lines are `docs`
+  prose, not code; docs areas hold no code, so their bounds are margins alone. Generated files,
   `docs/audits` (until r1-regen-out-of-git, via its own `Exclusion` constructor),
   and `outside` paths contribute neither code nor prose.
 * Missing entries allow zero, never unbounded prose.
@@ -34,7 +34,7 @@ namespace ProseRatio
 /-- A repository path by components, e.g. `["docs", "audits", "x.md"]`. -/
 abbrev Path := List String
 
-/-- Four `scripts/check-prose-budget` metrics; docstrings also count as comments. -/
+/-- The four `scripts/check-prose-budget` metrics; as there, a docstring line is a comment line. -/
 inductive Category where
   | docs | comment | docstring | processId
 deriving DecidableEq
