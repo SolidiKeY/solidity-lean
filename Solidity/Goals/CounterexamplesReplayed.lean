@@ -22,7 +22,7 @@ specification on the machine observation is false (`violated`); `foundryTest`
 names its Foundry test.
 
 A proof of `counterexamplesReplayed` decides this committed finite table; it does not
-certify the replay script, EthereumJS machine, solc, or that the table is the
+certify the scripts, EthereumJS machine, solc, or that the table is the
 script's current output (the regeneration binding).
 `scripts/verify-foundry.test.mjs` regenerates from the committed verify report and
 compares the table with this module. A refuted row's certificate is
