@@ -13,24 +13,21 @@ X/XControls/XPins groups, owners, consumer uses and kinds, and all explicit,
 elaborator-generated, instance, macro and other implicit uses, including paths
 outside the seven areas. `D` is census identity: auxiliary constants may fold
 into parents only with uses folded likewise. `Census` is explicit extracted
-input: modules, declarations, consumers, roots, edges, gaps, groups and
-metadata; `Certificate` classifies each declaration with a witness.
+input; `Certificate` classifies each declaration with a witness.
 
-`Adequate` assumes input adequacy; `Census.Valid` checks local structure (paths,
-closed sets, records); `Sound` is derived. Module imports appear nowhere and
-establish neither keep nor orphan. The finite abstract proof certifies neither
-Python extraction, real census completeness, wall-clock measurements, Git
-recovery nor deletion safety. Real census adequacy is not proved here and still
-owes evidence accounting for every gap. Discharging a gap requires resolved
-edges from the elaborated environment (constants used by every compiled
-declaration, including auxiliary and instance constants), or a separately
-verified bridge. Reporting a gap proves no completeness. `unresolved` is
-conservative, never forced into orphan, and only as precise as the listed gaps.
+`Sound` is derived from the assumed `Adequate` and the local `Census.Valid`.
+Module imports are unmodelled and establish neither keep nor orphan. The finite
+abstract proof certifies neither Python extraction, real census adequacy or
+completeness, wall-clock measurements, Git recovery nor deletion safety; real
+adequacy owes evidence accounting for every gap. Discharging a gap needs
+resolved edges from the elaborated environment (constants used by each compiled
+declaration, auxiliary and instance ones included) or a separately verified
+bridge; reporting one proves no completeness. `unresolved` is conservative,
+never forced into orphan, and only as precise as the listed gaps.
 
-The expected `Solidity.LeanInventory.inventory_sound` proof belongs in a
-standalone file under `scripts/lean-inventory/` importing this module; it may
-pin its own `#roadmap_goal` line, with no library root, statement or guard
-changes. -/
+The proof `Solidity.LeanInventory.inventory_sound` belongs in a standalone file
+under `scripts/lean-inventory/` importing this module; it may pin its own
+`#roadmap_goal` line, with no library root, statement or guard changes. -/
 namespace Inventory
 
 /-- The seven audited directories under `Solidity/`. -/
@@ -41,17 +38,16 @@ deriving DecidableEq
 def Area.all : List Area :=
   [.backend, .yul, .lowering, .frontend, .solcValidation, .source, .optimizer]
 
-/-- A module's place in its family: an ordinary member `X`, or the family's own
-`XControls` / `XPins`. -/
+/-- A module's role in its family `X`: a member, or `X`'s own `XControls` / `XPins`. -/
 inductive Role where
   | member | controls | pins
 deriving DecidableEq
 
 /-- A consumer. Only the first four are independent roots; `blanket` (a root importing
 everything, or a whole-tree scan) is secondary coverage, and `ownControls` (such as a
-runner of every Controls/Pins file) demands each used declaration for that
-declaration's own family only. A consumer's kind is a fact of `World`, so a runner of
-Controls labelled `test` violates `Adequate`. -/
+runner of every Controls/Pins file) demands each used declaration for that declaration's
+own family only. A consumer's kind is a `World` fact: a Controls runner labelled `test`
+violates `Adequate`. -/
 inductive ConsumerKind (F : Type) where
   | goalProof | test | runner | cli | blanket | ownControls
 deriving DecidableEq
@@ -138,12 +134,11 @@ inductive Verdict where
 deriving DecidableEq
 
 /-- A classification with its witness. `keep`: a root use and a path. `ownerNeeded`:
-a Controls/Pins seed of `owner` (a Controls/Pins declaration, which is thus its own
-seed, or the root of an `ownControls` consumer `via`), a path, and a set refuting independent
-reachability; `owner` is normally the declaration's own family, and names the other
-family when only that family's Controls/Pins demand it. `orphan`: a set refuting all
-demand. `unresolved`: a gap that can reach the declaration, and a set refuting
-recorded keep. -/
+a seed of `owner` (a Controls/Pins declaration, possibly the classified one, or the root
+of an `ownControls` consumer `via`), a path, and a set refuting independent
+reachability; `owner` is normally the declaration's own family, and names another
+family when only that family's Controls/Pins demand it. `orphan`: a set refuting all demand.
+`unresolved`: a gap that can reach the declaration, and a set refuting recorded keep. -/
 inductive Evidence (D C F : Type) where
   | keep (consumer : C) (root : D) (path : List D)
   | ownerNeeded (owner : F) (via : Option C) (seed : D) (path : List D) (indep : List D)
@@ -161,8 +156,7 @@ def Evidence.owner {D C F : Type} : Evidence D C F → Option F
   | .ownerNeeded f .. => some f
   | _ => none
 
-/-- `unresolved` also names the live source of its gap: unknown, a demanding consumer,
-or a declaration reached by `lead` (a demand seed and a recorded path to it). -/
+/-- `unresolved` also names the live source of its gap (`Census.GapSourceLive`). -/
 structure Row (D C F : Type) where
   evidence : Evidence D C F
   reason : String
@@ -221,8 +215,7 @@ def Census.PossStep (K : Census M D C F) (x y : D) : Prop :=
 def Census.RecordedKeep (K : Census M D C F) (d : D) : Prop :=
   ∃ c e, c ∈ K.consumers ∧ (K.kind c).primary ∧ (c, e) ∈ K.roots ∧ Reach K.Edge e d
 
-/-- `S` holds every recorded root of a consumer satisfying `p` and is closed under
-recorded edges. -/
+/-- `S` holds every recorded root of a `p` consumer and is closed under recorded edges. -/
 def Census.RecClosed (K : Census M D C F) (p : ConsumerKind F → Bool) (S : List D) : Prop :=
   (∀ r ∈ K.roots, p (K.kind r.1) → r.2 ∈ S) ∧ ∀ e ∈ K.edges, e.1 ∈ S → e.2 ∈ S
 
@@ -247,8 +240,7 @@ def Census.Seed (K : Census M D C F) (f : F) (via : Option C) (s : D) : Prop :=
   | some c => s ∈ K.decls ∧ K.family (K.declModule s) = f ∧
       c ∈ K.consumers ∧ K.kind c = .ownControls ∧ (c, s) ∈ K.roots
 
-/-- A demand seed in the census: a listed Controls/Pins declaration, or a root of a
-demanding (non-blanket) consumer. -/
+/-- A demand seed: a listed Controls/Pins declaration, or a non-blanket consumer's root. -/
 def Census.DemandSeed (K : Census M D C F) (s : D) : Prop :=
   (s ∈ K.decls ∧ K.role (K.declModule s) ≠ .member) ∨
   ∃ r ∈ K.roots, r.2 = s ∧ (K.kind r.1).demands
@@ -280,9 +272,8 @@ def Certificate.Has (X : Certificate D C F) (K : Census M D C F) (f : F) (v : Ve
     Prop :=
   ∃ d ∈ K.decls, K.family (K.declModule d) = f ∧ (X.entry d).evidence.verdict = v
 
-/-- A family's verdict is determined by its members' verdicts, so member-level evidence
-is never replaced: any keep member makes it keep; otherwise an unresolved member, or no
-declarations at all, makes it unresolved. -/
+/-- A family's verdict follows its members', never replacing their evidence: a keep
+member makes it keep; else an unresolved one, or no declarations, makes it unresolved. -/
 def Census.FamilyOk (K : Census M D C F) (X : Certificate D C F) (f : F) : Verdict → Prop
   | .keep => X.Has K f .keep
   | .unresolved => ¬ X.Has K f .keep ∧
