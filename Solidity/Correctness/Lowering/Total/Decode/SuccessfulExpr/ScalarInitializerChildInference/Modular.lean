@@ -110,8 +110,8 @@ theorem inferN_builtin_refused {f : String} {args : Syn (.list .expr)} {bfn : Bu
   rw [Typed.inferN]
   show (TypedArgs.inferN n Γ args >>= _) = _
   rw [inferred]
-  show Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
-  rw [CalleeInference.convMatch_none (by simp [Source.Ctx.convTarget, selected])]
+  dsimp only [bind, Option.bind]
+  rw [Source.inferConv_none (by simp [Source.Ctx.convTarget, selected])]
   have struct : Γ.structOf f = none := by simp only [Source.Ctx.structOf, selected]
   split
   · rename_i hs; rw [struct] at hs; cases hs

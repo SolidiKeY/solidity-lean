@@ -540,9 +540,9 @@ def STy.payableTop : STy → STy
   | τ => τ
 
 def Ctx.decodeTys (Γ : Ctx) (e : Syn .expr) : Option (List STy) :=
-  (match e with
-   | .tuple o s => (Syn.cons o s).typeExprs Γ
-   | e => e.typeExprs Γ).map (fun τs : List STy => τs.map STy.payableTop)
+  match e with
+  | .tuple o s => ((Syn.cons o s).typeExprs Γ).map (fun τs : List STy => τs.map STy.payableTop)
+  | _ => Option.none
 
 def STy.decodeSrc : STy → Bool
   | .bytes .memory | .bytes .storage | .bytes .calldata | .stringLit _ => true

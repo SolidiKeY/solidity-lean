@@ -22,9 +22,9 @@ Yes, even when the plan looks stuck. Measure progress in proofs, not in plan ste
   done) because a lane that runs out of time leaves a `-rest` re-cut step. This
   shows how the work is split; merged work still lands at 120–250 merges a day.
 - **Wave 5 (VU2 fast mode, VU3 certificates)** is blocked by ordering, not broken:
-  `vu3a-leaf-spine-kernel-rest` depends on `fl-project-finished`, which waits on the
-  loops theorem. `vu2b` waits on `vu1c-u01-production-complete`, which is held.
-- **The bottleneck** is `e2b-loops-statement-v3`, which should state
+  the leaf-spine kernel step of VU3 depends on the project-finished step, which waits on the
+  loops theorem. A VU2 step waits on the U01 production step, which is held.
+- **The bottleneck** is the loops-statement step, which should state
   `lowerLoopsCorrect`. Review blocked it repeatedly with the same reason
   ("statement binding absent").
 
@@ -69,12 +69,12 @@ disagrees with Solidity, fix the compiler. If the semantics really is wrong, sho
 outside source (solc docs or behaviour, SolKey taclets, the Maude semantics, the EVM
 specs) and raise it as a project question.
 
-## Audit (H7586, read-only, Codex)
+## Audit (read-only, Codex)
 
-Plan steps `sf1-semantics-diffs` (semantics, source and typing changes),
-`sf2-theorem-premises` (finish-line premises and input filters) and
-`sf3-machine-semantics` (EVM, Yul and machine model) run in parallel.
-`sf4-fidelity-verdict` re-checks their findings as a skeptic. Results go to
+Three parallel audits cover semantics, source and typing changes (sf1);
+finish-line premises and input filters (sf2); and
+the EVM, Yul and machine model (sf3).
+A verdict step (sf4) re-checks their findings as a skeptic. Results go to
 `docs/audits/semantic-fidelity-tools/`. Its `README.md` is the
 summary: confirmed, rejected, unverifiable, and clean areas. Read that before
 starting another audit. Re-run only for commits after the master sha it names.
