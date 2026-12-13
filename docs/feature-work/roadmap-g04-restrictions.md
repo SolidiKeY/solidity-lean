@@ -1,8 +1,9 @@
 # G04 — compiler theorems and restrictions audit
 
-This source-pinned audit of [coverage-plan.md](../coverage-plan.md) inventories
-compiler theorems and fragment/input restrictions. It describes the cited base,
-not the current integrated compiler, and establishes no final obligation.
+This source-pinned wave-0 audit under [coverage-plan.md](../coverage-plan.md)
+inventories the compiler theorems and every fragment/input restriction, and maps
+each restriction to the groups that must discharge it. It describes what the
+cited base proves and does not claim that any final obligation is met.
 
 - **Base revision:** `127c2ee59de16971e45b08a2def54f4e5fae8e2a` ("Refresh
   integration"). Every `file:line` below refers to that revision.
@@ -10,8 +11,9 @@ not the current integrated compiler, and establishes no final obligation.
   `Solidity/Theorems.lean`, `TrustAudit.lean`,
   `Bridge/SolidityBridge/{Evm,CompilerSimulation,ExternalEvm}.lean` and
   `Bridge/SolidityBridge/ExternalEvm/Obstructions.lean`, including
-  `git grep` checks of declarations and `StmtOut.refused` construction sites,
-  and the documents this page links. These observations do not constitute
+  `git grep` checks of every cited declaration and every `StmtOut.refused`
+  construction site, and the documents cited below. No Lean server was used;
+  these observations do not constitute
   Lean elaboration, a build or a fresh `#print axioms` check. Existing axiom
   pins (`Solidity/Theorems.lean:350–357`,
   `Bridge/SolidityBridge/CompilerSimulation.lean:74–77`, `TrustAudit.lean:385–476`)
@@ -183,13 +185,15 @@ them.
 
 ## 3. Ownership gaps
 
-The G/S references identify technical dependencies at the cited base, not
-current assignments or completion. The following defects need explicit coverage
-in those obligations (G03).
+Every restriction above maps to at least one G/S row; the mapping identifies
+dependencies at the cited base, not completion. For the items below the mapping
+is only implicit: the mapped row's text does not name the specific defect. The
+G03 ledger should name them explicitly.
 
 1. **Payment disjunct as a stale weakening (R32).** The G43 asymmetry
-   obligation does not explicitly cover re-stating T1/T12/T13/T15. A
-   statement-only strengthening may be possible; that interim result is open.
+   obligation does not explicitly cover re-stating T1/T12/T13/T15 beforehand.
+   A statement-only strengthening of the existing results may be possible;
+   no group is assigned that interim result, which is open.
 2. **Machine `fault` conflates divergence with malformed code (R38).** This is
    implied by G49.03 ("matching progress/traces") and G47, but no row names it.
 3. **Source fixed depth `recDepth = 1024` (R08).** This is source semantics, not
@@ -211,8 +215,8 @@ not prove discharge.
 
 ## 4. Other findings at the base
 
-These source-pinned discrepancies require separate validation and correction;
-this inventory does not establish that they are fixed.
+These are source-pinned findings. None is fixed by this audit; each requires
+separate validation and correction.
 
 - [compiler-verification.md](../compiler-verification.md#what-is-proved):
   - Its `compile_storage` block omits the divergence disjunct (iv) that the
@@ -245,9 +249,9 @@ this inventory does not establish that they are fixed.
 
 ## 5. In-flight lanes to re-check
 
-Facts here are pinned to `127c2ee`. The lane identifiers below identify
-revalidation triggers, not active workers. Re-audit the affected facts against
-any integrated implementation change.
+Facts here are pinned to `127c2ee`. The identifiers below name the
+changes that trigger revalidation; they assert nothing about whether that work
+is integrated. Re-audit the affected facts once the named change is integrated.
 
 | Trigger identifier | Restrictions likely changed |
 |---|---|
@@ -284,7 +288,7 @@ they are not pending requests for approval.
   through an alias to a popped element as "compiler-specific/undefined".
   G28 compiles them "under the selected source semantics". Are such programs in
   profile with solc's slot behaviour, or should G00 record an exclusion?
-  R36 remains a narrowing (§8).
+  Under the decision, R36 stays a narrowing (§8).
   *Decided:* in profile, with solc's logical slot behaviour (R36, §8).
 - **Q3 — Payment acceptance oracle (R33).** An oracle over recipients is
   existing behaviour. The roadmap (G47) replaces it with actual execution
@@ -298,14 +302,15 @@ they are not pending requests for approval.
 
 The evidence covers source readings of T1–T21, `inFrag` arms, `StmtFrag`
 constructors, `Sim`/`StateRepr` fields, machine simplifications and
-`StmtOut.refused` construction sites at base `127c2ee`. It excludes Lean
+`StmtOut.refused` construction sites at base `127c2ee`, each read from source,
+with cited declarations confirmed by `git grep` at the audit head. It excludes Lean
 elaboration, fresh axiom checks and builds. R32 unreachability is an observation,
-not a theorem. The audit navigation references are
-`docs/coverage-plan.md` and `docs/README.md`.
+not a theorem. At the base, `docs/coverage-plan.md` and `docs/README.md` each carried one
+line pointing to this audit.
 
 Open obligations comprise every R-row's discharge, explicit coverage of the six
 defects in §3, the documentation discrepancies in §4 and revalidation under §5.
-Q1–Q3 have selected scope decisions (§6, §8); implementing and proving their
+Q1–Q3 (user/G00) have selected scope decisions (§6, §8); implementing and proving their
 requirements remains separate.
 
 ## 8. Decision follow-up (2026-10-29)
@@ -350,11 +355,12 @@ implementation or proof of them.
 
 ## Review
 
-Two independent read-only source reviews at `f31d89d` each spot-checked about
-40–60 citations against the code; apart from the points below, all matched.
-The ledger incorporates every clarification below, each re-checked against the
-code, and no finding was rejected or left unconfirmed. Spot-checks are not a
-build or exhaustive verification. The clarifications remain relevant when
+Separate read-only finder and skeptic source reviews at `f31d89d` (no Lean
+server, read-only git/sed) each spot-checked about 40–60 citations against the
+code; apart from the points below, all matched. The ledger incorporates every
+numbered clarification below, each re-checked against the code, and no finding
+was rejected or left unconfirmed. Spot-checks are not a build or exhaustive
+verification. The clarifications remain relevant when
 revalidating the pinned evidence.
 
 **Finder clarifications**
@@ -367,27 +373,28 @@ revalidating the pinned evidence.
    alias-to-`push()` refusals.
 4. R30 includes the `StateRepr` separation fields.
 5. T6 requires the fixed `freshT`/`Machine.init` environment.
-6. R24 requires `k < L`, rather than merely `≤ L`.
+6. R24's bound is `k < L`, not `≤ L`.
 7. R32 includes the `Stmt.lean:123` propagation site.
-8. The T19 axiom-pin qualification distinguishes pinned declarations from
-   those without a pin.
-9. The module-docstring citation is `Compile.lean:25–26` (`:25–26`), rather
-   than the inaccurate `Compile.lean:24–25` range.
+8. The T19 axiom-pin claim covers only the pinned declarations;
+   `Compiler.simulation` has no pin.
+9. The module-docstring citation `Compile.lean:24–25` is inaccurate; the range
+   is `:25–26`.
 10. Source environment keys are covered in §3 item 5.
 
 **Skeptic clarifications**
 
-1. R32 includes the dead `diverge` `pays ∧ revert` branch and stale Lean
+1. R32 is confirmed. It includes the dead `diverge` `pays ∧ revert` branch and stale Lean
    docstrings; this remains a source observation, not a proved strengthening.
 2. §4 does not classify `Payment.lean:16` as stale. The assurance.md capacity
-   is the per-allocation premise; the stale "no loops" texts are separate.
+   is the per-allocation premise. §4 lists two further stale "no loops" texts.
 3. R12 does not use `unchecked` as a rejected example: it is admitted.
 4. R14: `string` keys fail through R10, not the key check.
 5. R19: a same-type fixed copy is admitted; the counterexample is a
    fixed-to-dynamic copy.
 6. R18's push-form refusals include all forms listed in finder item 3.
-7. R21 excludes flag-changing rebinds, not every rebind.
+7. R21's exclusion covers flag-changing rebinds only, not every rebind.
 8. T13 drops `Sim` from disjunct (iii); R32 includes T15; R38 names the
    classical case split, not `Classical.choose`.
 
-R23's cited line range includes the jumps bullet; the range is intentional.
+One further finder point, R23's line range, was not adopted: the cited range
+includes the jumps bullet.
