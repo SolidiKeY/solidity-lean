@@ -154,6 +154,7 @@ ExampleNames	11257
 FixedArrayFloor	2426
 FixedArrayRoot	2235
 Goals	82663
+Goals.AgentServerAgrees	1008
 Goals.AuditData	785
 Goals.BenchmarkCorpus	10
 Goals.CounterexamplesReplayed	3394
