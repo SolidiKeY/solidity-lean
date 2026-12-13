@@ -4,7 +4,7 @@ This is the G00 deliverable of the [full compiler roadmap](../coverage-plan.md#w
 It records the pinned identities, the evidence behind every recorded exclusion,
 a mechanical reconciliation of the [feature manifest](../solidity-features.json)
 and the [upstream ledger](../solidity-upstream-inventory.json), and an owning
-roadmap group for every in-profile obligation. G00 itself decides no scope:
+roadmap group for every in-profile obligation. This deliverable decides no scope:
 the decisions are the user's, recorded in
 [User decisions (2026-10-29)](../solidity-scope.md#user-decisions-2026-10-29);
 this document and the manifest cite them. An exclusion without such a
@@ -13,18 +13,17 @@ decision would stay **unresolved**.
 ### Current result (decision revision)
 
 - **Base revision:** `caf52ecd4dde5d37cbc0098d47de1a01aa218285` ("Record
-  resource and environment decisions"); branch
-  `cloud/roadmap-w1-20261029/g00-manifest-rev`, with master `e4ae128`
+  resource and environment decisions"), with master `e4ae128`
   (second-round decisions, Osaka vector re-pin) merged in. The generated
   [Ledger](#ledger) and the counts here are at this revision plus the changes
   below. Line numbers elsewhere in this document are the first audit's (base
   `127c2ee`) unless stated.
-- **Changed files:** this document, `scripts/roadmap-g00-scope.py`,
+- **Files of the revision:** this document, `scripts/roadmap-g00-scope.py`,
   `docs/solidity-features.json`, `scripts/solidity-feature-audit.py` and its
   generated `Solidity/Language/Features.lean` and
   `docs/solidity-feature-inventory.md`, `Solidity/Frontend/SolcJson/Admission.lean`
   (the fixed-point refusal below), one status line in `coverage-plan.md`.
-- **Manifest.** Every manifest row a decision covers now carries a
+- **Manifest.** Every manifest row a decision covers carries a
   `decision` object (`date`, `question`, `outcome`, `record`, optional
   `note`): the 30 `exclude` rows cite G00 Q1 (`approvedExclusion`), the 23
   `abstract` rows cite G00 Q2 (see [Abstraction outcomes](#abstraction-outcomes-g00-q2)),
@@ -40,18 +39,18 @@ decision would stay **unresolved**.
   G00 Q6; `current` goes from `notApplicable` to `missing`, which the
   manifest requires of an in-profile row and which claims no implementation.
   Owners: S00 S01 S02 (source), G08–G15 (admission), G16–G23 (lowering),
-  G24–G47 (backend and EVM). The sibling fixed-point-semantics task designs
+  G24–G47 (backend and EVM). The separate fixed-point-semantics work designs
   the reference semantics; this row names no file of it. Consequence for
   admission: the scope scan (`ScopeScan.certify`,
   `Solidity/Frontend/Source.lean`) no longer refuses `fixed`/`ufixed` with the
   `upstream` diagnostic. The importer alone would not refuse every such
-  input (review finding 1: an unused `fixed` state variable or
+  input (an unused `fixed` state variable or
   `type T is fixed;` is dropped silently; `event E(fixed x); … emit E(1);`
   compiles). So the admission validator (`validateNode`,
-  `Solidity/Frontend/SolcJson/Admission.lean`) now refuses every node the
+  `Solidity/Frontend/SolcJson/Admission.lean`) refuses every node the
   scan tags `fixedPoint` — an elementary type name or a common type starting
   with `fixed`/`ufixed` — with the `missingImplementation` diagnostic
-  `solidity.fixedPoint`. It runs on the same walked nodes as the old scope
+  `solidity.fixedPoint`. It runs on the same walked nodes as the earlier scope
   refusal, so the refused input is unchanged; only the diagnostic kind and
   name change. No fixed-point fixture exercises it. G15 keeps the refusal
   until G08–G23 implement fixed point.
@@ -66,7 +65,7 @@ decision would stay **unresolved**.
 
 ### First audit (history)
 
-The bullets below are the first G00 audit, before the user's answers, kept as
+The bullets below are the first audit, before the user's answers, kept as
 history.
 
 - **Base revision:** `127c2ee59de16971e45b08a2def54f4e5fae8e2a` ("Refresh
@@ -194,7 +193,7 @@ base. The upstream rows' classification was taken from the manifest; only
    (legacy, via-IR). Which combinations a compiled program is proved against
    is not fixed anywhere (Q4).
 
-Facts in rows 1, 2 and 6 sit in code that in-flight lanes edit
+Facts in rows 1, 2 and 6 sit in code under active change
 (`Solidity/Frontend/`, `Solidity/Evm/`, ABI/call paths); they are claims about
 the base revision only.
 
@@ -204,8 +203,8 @@ What the [user decisions](../solidity-scope.md#user-decisions-2026-10-29)
 and their [second round](../solidity-scope.md#second-round-2026-10-29) (which
 revised G00 Q4) settle for each disagreement above. "Decided" fixes the
 target; the code and scripts still pin the old values until the named owner
-changes them. Checked by `git grep` at this branch's head after merging
-master `e4ae128`; nothing here re-pins a file.
+changes them. Checked by `git grep` after merging master `e4ae128`; nothing
+here re-pins a file.
 
 | # | Disagreement | Decision | State | Open for |
 |---|---|---|---|---|
@@ -885,12 +884,12 @@ decisions are marked so; the rest are carried forward.
   it again; `callbackSemantics` (`provedSpecialCase`): the G01 Q4
   special-case proof of the no-callback reading.
 - `fixedPoint`: a reference semantics encoding the second-round
-  fixed-point answers (sibling fixed-point-semantics task; shifts stay
+  fixed-point answers (the separate fixed-point-semantics work; shifts stay
   rejected, narrowing G00 Q6), then S00–S02, G08–G15, G16–G23, G24–G47; until then G15 must keep
   fixed-point input refused (now by `validateNode`'s `solidity.fixedPoint`
   diagnostic, not the scope scan).
 - S00/G08: check the seven `upstream` rows against the pinned corpus.
-- Not in this task's files: `docs/solidity-scope.md` still says
+- Outside this document: `docs/solidity-scope.md` still says
   "`fixedPoint` is still scoped `upstream`" and "the 174 in-profile count"
   (Manifest follow-up); its owner should update them. ("Fixed-point syntax
   remains upstream incomplete" there is still true of solc.)
@@ -901,105 +900,104 @@ decisions are marked so; the rest are carried forward.
 
 ### Decision revision (2026-10-29)
 
-A read-only finder and a separate skeptic reviewed commit `0fe5752` with git,
-grep and python only, without the Lean server. Both reran both `--check`
-gates and re-derived the row and symbol counts from the manifest and ledger
-(both confirmed: 175/7/30 rows; 483/70/28/148/1/53 symbols). Confirmed
-findings and fixes:
+Review coverage: a read-only finder and a separate skeptic reviewed commit
+`0fe5752` with git, grep and python only, without the Lean server. Both
+reran both `--check` gates and re-derived the row and symbol counts from the
+manifest and ledger (both confirmed: 175/7/30 rows; 483/70/28/148/1/53
+symbols). Confirmed findings, each with the fix made in response (the
+fixes themselves had no further review):
 
 1. **Fixed-point input could pass admission** (both reviews). With
    `fixedPoint` in profile, the scope scan admitted it; the importer drops
    an unused `fixed` state variable or `type T is fixed;` silently, and
-   `event E(fixed x); … emit E(1);` compiled. Fixed: `validateNode` refuses
+   `event E(fixed x); … emit E(1);` compiled. Fix: `validateNode` refuses
    every node tagged `fixedPoint` with `solidity.fixedPoint`
-   (`missingImplementation`); the document's claim is corrected.
+   (`missingImplementation`).
 2. **Tier A did not check the cited question or outcome per row**, and a
-   copied `decision` would have made a later exclusion tier A. Fixed: both
+   copied `decision` would have made a later exclusion tier A. Fix: both
    scripts check question and outcome per scope; the G00 script ties G00 Q1
    to exactly the 30 evidence-table rows and G00 Q6 to `fixedPoint`.
    Scratch-copy tests (question changed to Q6, decision removed, record
    without anchor, missing file) all fail `--check` with a message.
-3. **Bad `record` crashed the G00 script** (traceback). Fixed: reported as
-   an error.
+3. **A bad `record` crashed `scripts/roadmap-g00-scope.py`** (traceback).
+   Fix: reported as an error.
 4. **Stale text**: "No exclusion has tier-A evidence", the Method's
-   `combination-unresolved` and "unresolved and upstream rows". Fixed.
+   `combination-unresolved` and "unresolved and upstream rows". Removed.
 5. **Q2 notes beyond the decision**: `worldAssumptions` named a replacement
    the decision did not choose; the payment notes dropped "or proposed
-   again"; `callbackSemantics` was labelled `replace` although the decision
-   says "must become a proved special case". Fixed: notes say "replace it or
+   again"; `callbackSemantics` carried `replace` although the decision
+   says "must become a proved special case". Fix: notes say "replace it or
    propose it again" with candidates marked as candidates; new outcome
    `provedSpecialCase` for `callbackSemantics`.
 6. **"Gap 4 is now re-pinning work"** overstated: its reference-EVM half
-   (disagreement 5) stays open. Fixed.
+   (disagreement 5) stays open.
 7. The "Fixed-point syntax remains upstream incomplete" line of
-   `solidity-scope.md` was wrongly listed as stale (it is true of solc).
-   Fixed in Remaining.
+   `solidity-scope.md` is true of solc, so it is not listed as stale in
+   Remaining.
 
-After the reviews the coordinator reported the revised G00 Q4; it was read
+The revised G00 Q4 came after the reviews; it was read
 on master (`7a6a897`, "Second round (2026-10-29)") and merged before the
 manifest and the pin table were updated (rows 2, 6, 7; the `twoPipelines`
 annotations; the fixed-point shift narrowing in the `fixedPoint`
 requirement). These follow-up edits were checked by both `--check` gates
 and the scratch-copy tests, not by a further review.
 
-Rejected or kept: the backend range `G24–G47` for "G24+" (G48–G55 are
-composition owners of every row, stated once); `fixedPoint`'s position among
-the upstream rows in the manifest order (cosmetic; the inventory groups by
-category, and moving it would reorder the Lean `Feature` constructors); the
-Lean catalog not carrying `decision` (its contract lists the stored fields,
-and no Lean consumer reads decisions); the stale `solidity-scope.md`
-follow-up text (not this task's file; listed in Remaining).
+Rejected or kept: the backend range `G24–G47` for
+"G24+" (G48–G55 are composition owners of every row, stated once);
+`fixedPoint`'s position among the upstream rows in the manifest order
+(cosmetic; the inventory groups by category, and moving it would reorder the
+Lean `Feature` constructors); the Lean catalog not carrying `decision` (its
+contract lists the stored fields, and no Lean consumer reads decisions); the
+stale `solidity-scope.md` follow-up text (another document; listed in
+Remaining).
 
 ### First audit
 
-Separate read-only finder and skeptic reviews ran after the first draft
-(`6795cf5`), using git, grep and python only, without the Lean server. Both
-reran `--check` and re-derived the counts. Confirmed findings and their
-fixes:
+Review coverage: separate read-only finder and skeptic reviews ran after the
+first draft (`6795cf5`), using git, grep and python only, without the Lean
+server. Both reran `--check` and re-derived the counts. Their confirmed
+findings led to these corrections, grouped by the section each concerns:
 
-1. Two root commits (`c3a3eef`, `e72baeb`), not one with pruned history —
-   corrected in History.
-2. `692a60c` is a single-parent parallel lane, not a merge that reverted
-   `b514bbb` — corrected.
-3. The unanswered "Decisions for the user" D1–D3 (`c44d7d9`, removed by
-   `6f267cc`) were missed — added as evidence and to Q1.
-4. "0 confirmed" was definitional — the tier-A standard is now the
-   repository's own "User decision (date)" marker; still none for any
-   exclusion.
-5. `fixedPoint` was assigned blanket rejection although pinned solc accepts
-   `type T is fixed;` — now its own obligation and Q6.
-6. `SetGas` (exclude+upstream) was silently `unresolved` — new
-   `nonprofile-mixed` status.
-7. G24 and G45 were missing from the owners — added as composition owners.
-8. Filler owners (G54/G48/G15 in backend/lowering cells) — replaced by `—`
-   with reasons; `--check` now validates work-package IDs against
-   `coverage-plan.md` and requires source and syntax owners.
-9. The linked-libraries narrowing was overstated (provenance is AST-only) —
-   reworded as missing link-settings provenance.
-10. "Two evaluation orders" ignored `EvalOrder`'s three flags — corrected; Q4
-    no longer invites narrowing the `evaluationOrder`/`pragmaAbicoder` rows.
-11. Q3 and the handoff disagreed on who chooses the fork — the user decides,
-    then G06 pins.
-12. "Agent-authored PR #5" contradicted the authorship argument — removed;
-    the merge is discussed explicitly.
-13. "G00 complete" overstated — the profile and pins are now "not frozen".
-14. The reference-EVM pins were wrong (`common`/`util` 10.1.2; no lockfile
-    for the vector scripts), and "hand vectors: on" was wrong (two scripts
-    are off) — corrected, new disagreement 5.
-15. The 20 Yul symbols the in-profile canonical rethrow needs were unowned —
-    G00 supplement and ownership gap 5.
-16. Limits inside in-profile requirements (`publicGetters`,
-    `danglingReferences`, `creationCode`/`runtimeCode`,
-    `logicalStorageBase`, `panicCodes` 0x22) and two further remaining deltas
-    were not listed — added under Not exclusions.
-17. Missing combinations (all environment rows, `msg.data`/`msg.sig`,
-    `msg.data[4:]`, `catch (bytes)` vs raw returndata; G15 and `callOptions`
-    gaps) — added (17 named combinations).
-18. Minor: "3,673 … osaka records",
-    additional pins (lean-auto, CI Node 22, CI downloading only 0.8.34, loop
-    fuel, blocked-fixture rules), the prose → ID map for the scope
-    document's exclusion list, pragma syntax owner G11, and "read-only"
-    wording — fixed.
+- [Exclusion evidence](#exclusion-evidence): two root commits (`c3a3eef`,
+  `e72baeb`), not one with pruned history; `692a60c` is a single-parent
+  parallel lane, not a merge that reverted `b514bbb`; the unanswered
+  "Decisions for the user" D1–D3 (`c44d7d9`, removed by `6f267cc`) count as
+  evidence and enter Q1; tier A is the repository's own
+  "User decision (date)" marker, not a definition of this audit (at the
+  first audit still none for any exclusion); the
+  authorship argument does not call PR #5 agent-authored, and its merge is
+  discussed explicitly; limits inside in-profile requirements
+  (`publicGetters`, `danglingReferences`, `creationCode`/`runtimeCode`,
+  `logicalStorageBase`, `panicCodes` 0x22) and two further remaining deltas
+  are listed under Not exclusions; the scope document's exclusion list has
+  a prose → ID map.
+- [Method](#method-and-reproduction): `SetGas` (exclude+upstream) has the
+  status `nonprofile-mixed` instead of a silent `unresolved`; `--check`
+  validates work-package IDs against `coverage-plan.md` and requires source
+  and syntax owners.
+- [Pins](#pins): the reference-EVM pins (`common`/`util` 10.1.2; no lockfile
+  for the vector scripts) and the optimizer settings of the hand vectors
+  (two scripts are off), with disagreement 5; link settings as missing
+  provenance, not a narrowing of accepted source (provenance is AST-only);
+  `EvalOrder`'s three flags instead of "two evaluation orders"; the
+  "3,673 … osaka records" count, the further pins (lean-auto, CI Node
+  22, CI downloading only 0.8.34, loop fuel, blocked-fixture rules) and
+  the "read-only" wording.
+- [Open scope questions](#open-scope-questions): Q3 has the user decide the
+  fork and G06 pin it afterwards; Q4 does not invite narrowing the
+  `evaluationOrder`/`pragmaAbicoder` rows; `fixedPoint` has its own
+  obligation and Q6, because pinned solc accepts `type T is fixed;` and a
+  blanket rejection would refuse it.
+- [Owners](#owners): G24 and G45 are composition owners; `—` with reasons
+  replaces filler owners (G54/G48/G15 in backend/lowering cells); the 20 Yul
+  symbols the in-profile canonical rethrow needs have the G00 supplement
+  (Method) and ownership gap 5.
+- [Ledger](#ledger): the combinations missing before (all environment rows,
+  `msg.data`/`msg.sig`, `msg.data[4:]`, `catch (bytes)` vs raw returndata;
+  G15 and `callOptions` gaps) are added, giving 17 named combinations; the
+  pragma syntax owner is G11.
+- [Current result](#current-result-decision-revision): "G00 complete"
+  overstated the first audit; its profile and pins are "not frozen".
 
 Rejected on inspection: the finder's claim that `scripts/solc-unit.mjs:15` should be `:14` (line 15 holds the version string). Also rejected (both reviews): the "Not exclusions" treatment, the
 in-profile treatment of `model`/`abstract` rows without separate approval,
@@ -1012,20 +1010,19 @@ override.
 
 ### Decision revision (2026-10-29)
 
-- Base `caf52ecd4dde5d37cbc0098d47de1a01aa218285`, master `e4ae128` merged;
-  branch `cloud/roadmap-w1-20261029/g00-manifest-rev`.
-- Done: tier A from the decision marker (30/30); `decision` objects on the
+- Base `caf52ecd4dde5d37cbc0098d47de1a01aa218285`, master `e4ae128` merged.
+- Content: tier A from the decision marker (30/30); `decision` objects on the
   30 exclusions, the 23 abstract rows (approved 9, replace 3,
   provedSpecialCase 1, followsG01 10), `fixedPoint` (G00 Q6) and
-  `evaluationOrder`/`pragmaAbicoder` (G00 Q4 revised); `fixedPoint` moved
-  to model/missing with owners; admission refusal `solidity.fixedPoint` in
+  `evaluationOrder`/`pragmaAbicoder` (G00 Q4 revised); `fixedPoint` in
+  model/missing with owners; admission refusal `solidity.fixedPoint` in
   `validateNode`; pin decisions table.
-- Lean: no theorem or definition was added. Changed: the generated
+- Lean: the revision adds no theorem or definition. It changes the generated
   `Solidity.Language.Feature.info` row for `fixedPoint` (scope `.model`,
   current `.missing`), so `rejectedByUpstream` loses it and
   `targetFeatures`/`missingFeatures` gain it; `Unmodelled.excluded` and
   `Feature.exclusion_complete` are unchanged (premise-free over the
-  catalog). `validateNode` (private) gained the fixed-point refusal.
+  catalog). `validateNode` (private) has the fixed-point refusal.
 - Checked: both `--check` gates; Lean diagnostics clean on
   `Solidity/Language/Features.lean` and
   `Solidity/Frontend/SolcJson/Admission.lean`; `check-layers`,
@@ -1034,7 +1031,7 @@ override.
   Q4-revision strings): `lake build` completed (718 jobs); `lake build
   SolkeyTestSuite` failed only in `Solidity.TestSuite.Derived17` ("Lean
   exited with code 137", out of memory; its repair belongs to the
-  memory-loops lane), so `run-lean.sh` stopped before its last step;
+  memory-loops work), so `run-lean.sh` stopped before its last step;
   `check-solkey.sh` run separately: 37 mismatches (baseline). Elapsed 63 min
   wall time, peak system memory 15.1 GiB (sampled every 20 s, including the
   Lean server). Warm rerun at `f0e5b6a` (after the master merge and the
@@ -1049,14 +1046,13 @@ override.
   scans an `ElementaryTypeName` `fixed128x18` and requires the
   `missingImplementation` diagnostic `solidity.fixedPoint`; it passes.
 - Not proved or not done: the refusal is tested on a hand-built node, not a
-  solc fixture; the follow-up edits after the master merge were not
-  re-reviewed; the stale
+  solc fixture; the follow-up edits after the master merge have no
+  independent review; the stale
   `solidity-scope.md` lines are left to that file's owner.
 
 ### First audit
 
-- Base `127c2ee59de16971e45b08a2def54f4e5fae8e2a`; branch
-  `cloud/roadmap-w0-20261029/g00-scope-freeze`.
+- Base `127c2ee59de16971e45b08a2def54f4e5fae8e2a`.
 - Checked: pins by `git grep`; exclusion history by `git log`/`git show` and
   PR #5 metadata from the GitHub API; reconciliation by the script
   (`--check`: 0 errors); manifest consistency by

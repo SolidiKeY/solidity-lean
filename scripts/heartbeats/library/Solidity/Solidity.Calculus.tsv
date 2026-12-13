@@ -4,10 +4,10 @@ AliasConstraints	5045
 AllLeft	13663
 AnonLocalCapture	1799
 Arms	79066
-ArrayBlock	58084
+ArrayBlock	58093
 ArrayCut	106800
 ArrayFold	13649
-ArrayProperty	225901
+ArrayProperty	225905
 ArrayReduction	24252
 Assumptions	9070
 AutoComplete	110027
@@ -188,7 +188,7 @@ Fml	16739
 FunContract	68421
 Graft	103374
 HashComplete	23805
-HashKinds	160504
+HashKinds	160502
 HashKinds3	34227
 HashMove	55510
 HashPremise	16425
@@ -220,7 +220,7 @@ LeafShare	13890
 LeafSplit	6678
 LeafTotality	65838
 LedgerArithmetic	17623
-LedgerBlock	26445
+LedgerBlock	26454
 LedgerCut	53073
 LedgerReduction	8183
 LedgerTotality	11946
@@ -240,7 +240,7 @@ Lower	7726
 LowerRun	69370
 MemContract	17481
 MemFloor	9530
-MemHoist	23391
+MemHoist	23390
 MemInst	38258
 MemNegPrep	11961
 MemObserve	15229
@@ -251,7 +251,7 @@ MemRead.Pass	44170
 MemRead.Spine	112644
 MemStructCut	7166
 MemStructWitness	4561
-MemSwap	99691
+MemSwap	99669
 MemoryLoopReplay	84762
 MemoryWitness	9726
 Merge	7925
@@ -289,9 +289,9 @@ ProvesSound	14318
 QuantArithmetic	17944
 QuantExpand	105526
 QuantHoist	30125
-QuantLedger	43850
+QuantLedger	43877
 QuantReduction	79556
-QuantTotality	52540
+QuantTotality	52558
 QueryArithmetic	2839
 QueryReadBounds	8170
 QueryReduction	30155
@@ -359,7 +359,7 @@ SoundStep	4145
 SoundStore	29679
 SoundSummary	66939
 Spec	9299
-SpecUnbounded	10871
+SpecUnbounded	10870
 StateFacts	18774
 StatePartsScoped	105760
 StaticInvocation	425
