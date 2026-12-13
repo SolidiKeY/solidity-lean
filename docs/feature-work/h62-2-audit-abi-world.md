@@ -28,7 +28,7 @@ proposition premises, 53 have data/type/instance binders only, and 70 have no in
 binders. The 70 empty packages are explicit census accounting, not additional
 semantic feasibility coverage. The success/runtime phase and matched after timings pass.
 The last worker full Lean build passed on 902e8776, including mandatory
-slow examples. G07 is blocked (open; count from 902e). That snapshot recorded 247 missing
+slow examples. Axiom-pin metadata registration is blocked (open; count from 902e). That snapshot recorded 247 missing
 standard-only registrations
 (zero axiom errors) and one stale P20 citation. The P20 wait is resolved on master
 a282a282003a992eb334acefd1ef8f5490e0fe71: the fixture exists and c9cf710a8 rewrote
@@ -59,9 +59,7 @@ statements so a hypothesis heuristic cannot silently omit an interface. It is a
 reviewed scanner for this frozen grammar, not a general Lean parser. `coverage.py`
 requires exact equality with canonical regeneration of all 24 modules/177 rows.
 
-The verified ownership snapshot identifies
-`H30-WRITER-solidity-v12-v17-20261031--v13-abi-world`, owner
-`solidity-v12-v17-20261031/v13-abi-world`, status `coordination-only`, covering
+The verified ownership snapshot records status `coordination-only` for
 `Solidity/Backend/AbiWorld/**`. Snapshot SHA256:
 `49fa4e0ef45307428a026b414efc6a99efcbf4911dd23e9574e806be54dbfefe`.
 Git authorship is recorded separately and is not ownership authority. No original
@@ -269,7 +267,7 @@ Always-revert and always-STOP alternatives fail the positive return fixture.
 These are isolated-frame external tests, not Lean gas/fork or whole-world bridge
 proofs. High gas is a frame budget, not a transaction-cap assertion. Failure.Slice
 continues to omit gas/world semantics. The formal contract covers the real bounded
-packet-emitter program family, not a replacement H55/general compiler contract.
+packet-emitter program family, not a replacement general compiler contract.
 
 The interpreter uses repository-pinned evm10.1.3/common10.1.2/util10.1.2 outside
 Git. Extraction reuses complete receipt validation and binds all local Lean imports.
@@ -443,7 +441,7 @@ reserve stop at 2088.577 s, peak task RSS 9174859776 bytes, no Lean errors, no a
 one heavy job, cleanup true. OpenLoops passed unchanged. The new 706 full gate remains
 to run with retained artifacts; no failed attempt is counted as a pass.
 
-## Final validated handoff: G07 metadata blocker
+## Final validated handoff: axiom-pin metadata blocker
 
 All original ABI audit implementation/proofs are complete: 24 frozen modules,
 177 exactly-once statements, 177 simultaneous witnesses/fidelity comparisons,
@@ -477,7 +475,7 @@ from 706. The original assignment explicitly prohibits this worker editing
 central pins. The deterministic propose_pin_sync.mjs supplies the exact 99-key
 owner delta, recorded central SHA and repair options in the committed resumed
 axiom-pin-owner-ticket.json. No --write, pin-fragment or central inventory edit
-was performed. The G07 per-file fragment maintainers control registration.
+was performed. The per-file axiom-pin fragment maintainers control registration.
 
 Thus full assignment acceptance remains BLOCKED, not done. The original four
 audit obligations have no uncovered statement/proof cases; final gate
@@ -540,7 +538,7 @@ paths pass (131 ambiguous references all resolve). Global axiom metadata still
 fails: 16151 pins, zero errors, 110 unrecorded standard-only additions.
 PIN-2a43bf4f records every unique addition and the current central hash.
 The original explicit prohibition on central pin edits remains in force.
-G07 fragment maintainers may register those existing pins and rerun the inventory
+Axiom-pin fragment maintainers may register those existing pins and rerun the inventory
 gate, or retain the blocker pending their review. Neither option changes a
 theorem, premise, exclusion or axiom set. No vacuous or weakened mapped theorem
 was found, so there is no theorem-repair escalation.
@@ -737,7 +735,7 @@ not proofs; no solkeycheck CLI pass is claimed under current upstream policy.
 All original four audit implementation/proof obligations and assigned backfill
 are complete; zero original mapped statements are uncovered. Four map-drift
 modules remain outside the original frozen map, not silently counted. Final
-assignment acceptance remains blocked only on G07 registration of
+assignment acceptance remains blocked only on registration of
 the 184 already existing standard-only pins. The audit remains unfinished pending metadata closure.
 
 Gas/fork observations are archived external isolated-frame tests reused only
@@ -872,13 +870,13 @@ reviewer used Lean, servers, builds or edits. No remaining review finding.
 ## Metadata status on c977
 
 Integration c97738bd5edac625ff696e3ce4480406810477ba contains the original
-base and 2b94cfda5312. G07 remains blocked
+base and 2b94cfda5312. Axiom-pin metadata registration remains blocked
 (open; count from 902e). Its 247-entry count and recorded central-file SHA belong
 to the 902e snapshot; no current inventory pass or closure is claimed. The
 historical review uses the 902e central hash. No Lean or executable input changed;
 no new Lean build, timing comparison or inventory result is claimed here.
 
-Independent read-only finder and skeptic reviews verified the explicit G07 status
+Independent read-only finder and skeptic reviews verified the explicit metadata status
 "blocked (open; count from 902e)", the 902e central-hash scope and preserved
 receipt fields. Their formatting findings were fixed and closed. Inline code,
 path notation and thousands separators remain intact. No residual findings.
