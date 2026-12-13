@@ -98,9 +98,7 @@ The layer gate checks transitive core reachability to the full checked parser an
 frontend Yul adapters independently of elaborator reachability. Parser controls
 move with the adapters, while pure preparation controls remain in the core.
 This separation establishes no new admission or general Source adequacy claim.
-Read-only finder review caught a missing explicit parser import in TypingSites;
-that consumer and its dependent parser tests were corrected. Skeptic review found
-no semantic changes on inspection.
+TypingSites and its dependent parser tests require the explicit parser import.
 
 ## Unsigned target-word agreement
 
@@ -117,8 +115,7 @@ adjacent fuel horizons, wraparound, zero divisors, a raw 257 word, malformed
 stacks, asymmetric operands and a machine with nondefault memory and sentinel
 tail. A concrete unbounded-product control distinguishes the two meanings.
 
-Automation was tried before final proofs. Independent proof and control finder
-and skeptic reviews reported no findings. These are kernel proofs about the
+These are kernel proofs about the
 repository target machine, not compiler lowering or external EVM validation.
 General Source embedding, other word-operation agreements and final gates
 remain open; no Source definitions or peer modules change.
@@ -140,7 +137,6 @@ Negative controls reject malformed operands/stacks and distinguish reversed SHL
 operands and logical SHR from signed SAR. Kernel evaluation closes the latter
 without raising the recursion limit that an ordinary decide attempt reached.
 
-Independent proof and controls finder/skeptic reviews reported no findings.
 The proofs establish operation-level agreement with the repository machine.
 They do not establish compiler lowering, external EVM adequacy or general Source
 embedding. The existing target has no corresponding Instr constructors for CLZ,
@@ -171,7 +167,6 @@ declaration. An incoherent mixed local frame retains raw bool 2 and narrow word
 uses that exact tail. The nonvoid negative refutes only the empty-return-list
 equality index; it is not frontend refusal evidence.
 
-Independent proof and controls finder/skeptic reviews reported no findings.
 No Source.Val/Eval/Machine definition changed. Valued returns, general control
 transport and Source embedding remain open. This is not Yul leave/RETURN builtin
 semantics, compiler adequacy or an expanded frontend admission claim.
@@ -197,7 +192,6 @@ an incoherent raw frame. Its condition assigns false to a clean flag: independen
 Source evaluation proves a real 1-to-0 change if evaluated. Return skips that
 effect and preserves raw bool 2, narrow word 257, all other locals and world.
 Controls distinguish timeout, return and explicit false-while normal flow.
-Independent proof and controls finder/skeptic reviews reported no findings.
 
 This adds no ordinary dirty-read policy, valued returns, arbitrary returning
 loop adapter, Yul RETURN semantics, compiler theorem or frontend admission.
@@ -223,9 +217,7 @@ the explicit clean projection. It assumes neither coherence nor a child law.
 Checks/RawLocalDeclaration inhabits an executed context-growing declaration.
 The new head is false; shifted old Source indices still read raw bool 2 and
 narrow word 257. Exact outcome, old-prefix/world and clean?-projection controls
-retain the mixed raw state. Independent proof/G0 and controls finder/skeptic
-reviews reported no semantic findings. Diagnostics caught a reserved control
-theorem name; it was renamed without changing its statement or proof.
+retain the mixed raw state.
 
 Existing Source/RawFrame representations are unchanged. This is one Boolean
 declaration producer, not arbitrary declarations, partial-context sequencing,
@@ -253,9 +245,8 @@ at seven with the entire dirty frame unchanged. Its formal combined Source law
 uses a concretely clean/coherent frame; dirty runtime controls do not imply a
 general dirty-composition theorem.
 
-Independent proof/G0 and controls finder/skeptic reviews found no correctness
-issue. The finder requested stronger low-horizon tag controls; exact timeout
-and full-input-state equations at zero, one and two were added and reviewed.
+The low-horizon tag controls include exact timeout and full-input-state
+equations at zero, one and two.
 This closes one temporary Boolean declaration without intervening reads, not
 arbitrary context-changing sequencing, general restoration into named contexts,
 dirty reads, valued-return integration, frontend admission or compiler adequacy.
@@ -280,8 +271,7 @@ The lookup control for memory bytes returns no constant-default certificate.
 This is not refusal of Source allocation or a reopened/closed feature row.
 Only constant-default declarations are implemented here. No coherence or child
 execution law is assumed; Source equality uses the explicit stored-clean
-projection beside retained authoritative raw values. Independent proof/G0 and
-controls finder/skeptic reviews reported no findings.
+projection beside retained authoritative raw values.
 
 Reference allocation, arbitrary initialization, scope/sequence integration for
 these declarations, dirty reads, frontend-name construction, compiler adequacy
@@ -304,7 +294,6 @@ raw 2/257 retained. Its formal mixed Source law uses a concretely clean/coherent
 frame; it is not a generic dirty-composition theorem. The single-scope Source
 frame law itself needs no coherence beyond the actual default certificate.
 
-Independent proof/G0 and controls finder/skeptic reviews reported no findings.
 These are concrete constant-default scope proofs, not merely parameterized
 preparation laws. They do not implement arbitrary initialization, reference
 allocation, intervening dirty reads, named-context reconstruction, valued returns,
@@ -325,7 +314,6 @@ Checks/RawLiteralInitialization inhabits the true initializer, instantiates the
 Source law for either value, checks exact horizons and canonical true/false
 heads, and retains shifted dirty words 2 and 257. The nondefault control proves
 that true differs from the existing Boolean default in every environment.
-Independent proof/G0, controls and documentation finder/skeptic reviews reported no findings.
 
 This covers literal initialization only. Arbitrary expressions, ordinary dirty
 reads, scope/sequence closure for these initializers, frontend admission,
@@ -351,7 +339,6 @@ succeeds at seven with the whole dirty frame retained, including raw 2/257.
 The formal mixed Source law uses a concretely clean/coherent frame; these dirty
 runtime controls do not assert a general dirty-composition theorem.
 
-Independent proof/G0, controls and documentation finder/skeptic reviews reported no findings.
 This adds concrete literal scope composition, not arbitrary initializer
 expressions, intervening dirty reads or general context-changing sequencing.
 General P16, frontend admission, compiler adequacy and final joint/full-lane
@@ -381,10 +368,8 @@ locals alongside separate raw snapshot controls.
 
 Initial scratch failures, including default decide recursion depth, are kept;
 kernel decide and explicit constructor proofs discharge controls without raised
-budgets. The producer proof uses the concrete conversion witness. Independent
-proof/G0, controls and documentation finder/skeptic reviews reported no substantive findings.
-The documentation skeptic suggested distinguishing typing from frontend admission;
-the parent handoff now uses conversion/typing laws.
+budgets. The producer proof uses the concrete conversion witness.
+Conversion/typing laws do not establish frontend admission.
 General initializer expressions, integer scope closure, intervening dirty reads,
 general P16, full admission/calculus/compiler composition and final full gates
 remain open. No existing Source definition or typed-layer proof changes.
@@ -410,7 +395,6 @@ controls do not imply generic dirty-composition adequacy. At fuel two an empty
 block succeeds while the integer scope times out, distinguishing executed
 initialization from an elided declaration.
 
-Independent proof/G0, controls and documentation finder/skeptic reviews reported no findings.
 This supplies concrete bounded-integer scope composition. Arbitrary initializer
 expressions, intervening dirty reads, general context-changing sequencing,
 general P16, frontend admission, full calculus/compiler composition and final
@@ -441,7 +425,6 @@ local-copy initializer preserves word 2 and its sibling 257 and refuses clean
 projection. Actual Source timeout/success equations are proved for arbitrary
 globals and frame on the explicit clean baseline.
 
-Independent proof/G0, controls and documentation finder/skeptic reviews reported no findings.
 This is concrete composition for the existing Boolean-control certificate,
 not every Source expression, dirty compiler correspondence or frontend admission.
 General P16, other initializer types, context-changing sequencing and final
@@ -469,7 +452,6 @@ clean projection. Independent Source controls prove timeout six and successful
 outer-local update seven for arbitrary globals/frame on the clean baseline.
 These controls distinguish partial LOCAL state from Source halt/world projection.
 
-Independent proof/G0, controls and documentation finder/skeptic reviews reported no findings.
 This closes scopes for the existing Boolean-control expression producer.
 Generic context-changing sequencing, other expression classes, dirty pipeline
 correspondence, general P16, frontend admission and final calculus/compiler/joint
@@ -499,7 +481,6 @@ body updates the new local itself. Raw copying retains words 2/257 and refuses
 clean projection. Independent Source controls prove timeout six/success seven
 for arbitrary globals/frame on the clean baseline.
 
-Independent proof/G0, controls and documentation finder/skeptic reviews reported no findings.
 This supplies concrete two-item context-changing composition, not arbitrary
 statement lists, other initializer types, dirty compiler correspondence or
 frontend admission. General P16 and final calculus/compiler/joint/full gates
@@ -529,7 +510,6 @@ A multi-declaration raw-copy program keeps word 2 and refuses clean projection.
 Independent Source controls prove timeout seven and success eight for arbitrary
 globals/frame on the clean baseline.
 
-Independent proof/G0, controls and documentation finder/skeptic reviews reported no findings.
 This covers arbitrary lists of the certified Boolean declaration/expression
 forms. Other Source statements and types, dirty pipeline correspondence, general
 P16 and final calculus/compiler/joint/full gates remain open. Existing Source
@@ -559,7 +539,6 @@ original clean state. This is an algebraic restoration control, not a claim that
 clean execution produces that synthetic result. Independent Source controls
 prove timeout eight/success nine for arbitrary globals/frame on the clean baseline.
 
-Independent proof/G0, controls and documentation finder/skeptic reviews reported no findings.
 This composes scopes of the certified Boolean declaration/expression lists.
 Other Source statement/type classes, dirty pipeline correspondence, general P16
 and final calculus/compiler/joint/full gates remain open. Existing Source
@@ -572,18 +551,15 @@ LocalBoolIf.run executes a certified Boolean condition and actual certified item
 Checks.LocalBoolIf inhabits the Source conditional and tests timeout/success
 horizons, branch skipping, condition assignment, partial condition failure, and
 dirty nonzero truth with an observable branch timeout. Dirty frames still fail
-clean projection. Finder caught and corrected an initially nondiscriminating
-empty-branch dirty control. No Source/** changes, solc/EVM evidence or admission
+clean projection. The empty-branch dirty control distinguishes branch behavior.
+No Source/** changes, solc/EVM evidence or admission
 expansion occur here. Full VY1/general P16, dirty Source adequacy and final
 joint/checkpoint gates remain open.
 
 Validation: serial affected build and two per-file gates pass; MCP reports zero
 errors in both modules; layer/registration/orphan/doc-path/diff checks pass (40
 existing ambiguous doc references all resolve). Scoped reports contain only
-propext, Classical.choice and Quot.sound. Independent semantic, controls and
-foundation finder/skeptic reviews completed; the controls finding above was
-fixed and re-reviewed. Full gates were not rerun in this incremental turn. The
-persistent goal read API is unavailable; no goal was created or changed.
+propext, Classical.choice and Quot.sound. Full gates remain pending.
 
 ### Two-branch Boolean scope adapter
 
@@ -598,14 +574,13 @@ fails. Dirty execution is retained; dirty Source/compiler adequacy is not
 claimed. Source/** and frontend admission remain unchanged. Full lane, general
 P16, dirty per-pipeline boundaries and final joint/full gates remain open.
 
-All six independent read-only reviews found no issues. Both per-file MCP
-diagnostics report zero errors; serial affected build (130 jobs), two per-file
+Both per-file MCP diagnostics report zero errors; serial affected build (130 jobs), two per-file
 gates, layer/registration/orphan/doc-path/diff checks pass. Layer check: 540
 core modules, zero reach elaborator or checked parser adapters; 3331 reachable,
 zero orphans. Forty existing ambiguous doc references all resolve. Scoped
 theorem/control reports use only propext, Classical.choice and Quot.sound. Final
-lane gates are pending, not claimed. get_goal remains unavailable; persistent
-goal unchanged.
+lane gates are pending, not claimed.
+
 ### Scoped loops
 
 LocalBoolWhile and LocalBoolDoWhile execute certified Boolean conditions and
@@ -630,14 +605,13 @@ Source/compiler adequacy. General P16, remaining statement/type cases and final
 joint/full lane validation remain open. No new external solc/EVM evidence is
 claimed.
 
-The loop checkpoints passed scoped kernel checks and independent finder/skeptic
-reviews. Repeated-loop controls use a proved iteration step after direct
+The recorded scoped kernel checks passed. Repeated-loop controls use a proved
+iteration step after direct
 reduction reached the unchanged heartbeat limit. Raw failed attempts remain
-preserved with the external handoff evidence. This integration correction
-rechecks restoration consumers; it does not replace final lane validation.
+preserved as external evidence. Restoration-consumer checks do not replace
+final lane validation.
 
-Restoration reuse passed affected and per-file kernel checks and independent
-finder/skeptic review. Agreement statements and control expectations are unchanged.
+Restoration reuse passed affected and per-file kernel checks. Agreement statements and control expectations are unchanged.
 
 ### Constant-true do/while
 
@@ -651,7 +625,7 @@ Nonempty scoped-body witnesses clear an outer flag; false/mutable-guard controls
 terminate, distinguishing the literal-true premise. Full P16 and lane gates
 remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### For initializer and body scopes
@@ -669,7 +643,7 @@ unchanged depth limit; the existing clean-frame identity discharges that step.
 This does not cover post expressions, other initializer types or dirty compiler
 adequacy. Full P16 and final lane validation remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Scoped for post expressions
@@ -687,7 +661,7 @@ through final cleanup. This remains the Boolean initializer/guard/post and
 certified item-body slice, without dirty compiler adequacy or full P16 coverage.
 Final joint/full lane validation remains open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Omitted for guards
@@ -705,7 +679,7 @@ body timeout versus normal guarded exit. Broad evaluator transport does not
 claim arbitrary-syntax runtime admission or dirty compiler correspondence.
 Full P16 and final lane validation remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Unchecked and ordinary item scopes
@@ -722,7 +696,7 @@ checks prove timeout and a successful true-to-false enclosing write. This
 Boolean slice makes no new arithmetic, pipeline or dirty compiler claim.
 Full P16 and final lane validation remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Constant-default local bindings
@@ -739,7 +713,7 @@ check timeout and completion. A missing constant default for memory bytes is
 not a general refusal of allocating reference declarations. Compiler
 representation, dirty ordinary reads and full P16/lane validation remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Constant-default enclosing scopes
@@ -754,7 +728,7 @@ contexts and dirty sibling preservation. Independent Source controls distinguish
 fuel-six timeout from fuel-seven completion. General P16, dirty compiler
 adequacy and final lane gates remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Heterogeneous constant-default sequences
@@ -769,7 +743,7 @@ A uint8/uint256 sequence checks shifted enclosing writes, multiple partial
 contexts, preserved dirty sibling bits and refusal of clean projection. Independent
 Source controls distinguish timeout from successful execution. Broader P16 and final lane gates remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Closing heterogeneous default sequences
@@ -784,7 +758,7 @@ successful closure, preserve the enclosing write and dirty sibling bits, and
 independently evaluate actual Source block timeout/completion. Broader P16,
 general admission, dirty compiler adequacy and final lane validation remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Unchecked default scopes and ordinary continuations
@@ -802,7 +776,7 @@ final false-to-true continuation. Controls are separate lemmas to stay within
 the unchanged proof budget. This adds no arithmetic, pipeline or general dirty
 compiler claim. Broader P16, admission and final lane validation remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### World preservation on raw local inputs
@@ -820,7 +794,7 @@ refusal. Proofs use bounded one-step rewrites rather than recursive unfolding;
 failed scratch attempts remain in external evidence. General P16, admission,
 dirty compiler adequacy and final lane gates remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Conditional default scopes
@@ -839,7 +813,7 @@ check both outcomes and timeout. Source and world interfaces are concretely
 instantiated for literal, local and assigning conditions. General P16, admission,
 dirty compiler adequacy and final lane gates remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Loops with heterogeneous default scopes
@@ -858,7 +832,7 @@ Dirty siblings remain present. Independent Source checks confirm completion and
 timeout. General P16, admission, dirty compiler adequacy and final lane gates
 remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Body-first default-scope loops
@@ -875,7 +849,7 @@ checks distinguish do/while from while with the same false guard and body.
 Dirty siblings remain observable. General P16, admission, dirty compiler
 adequacy and final lane gates remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
 ### Scoped for-iterations with post expressions
@@ -894,10 +868,10 @@ before a post timeout. Independent Source evaluations confirm the same outcomes.
 Dirty siblings remain present. General P16, admission, dirty compiler adequacy
 and final lane gates remain open.
 
-Scoped kernel checks and independent finder/skeptic reviews pass; final lane
+Recorded scoped kernel checks pass; final lane
 validation remains pending.
 
-### Omitted guards and H22/H21 integration
+### Omitted guards
 
 LocalDefaultNoGuard reuses the committed universal Source omitted-guard equality
 and the actual default-scoped literal-true runners, with present-post and no-post
@@ -905,23 +879,19 @@ forms. Concrete clean Source agreements, raw world preservation and finite-norma
 exclusions retain actual supported-body/post premises. No optional-guard semantics
 is duplicated. Controls contrast omitted and present guards, retain partial post
 writes and demonstrate continuing iteration after the body clears a local.
-The branch is rebased onto H22. Existing lane source bodies match the saved
-pre-rebase checkpoint; incoming ExtCall fields are preserved. H21 roots are
-regenerated and module-map rows live in the Yul area file. General P16, admission,
+Incoming ExtCall fields are preserved. General P16, admission,
 dirty compiler adequacy and final lane validation remain open.
 
-The checkpoint library build passed (3,270 jobs), along with trust, layers,
+The recorded library build passed (3,270 jobs), along with trust, layers,
 roots and documentation checks. The axiom-pin gate failed on an unrecorded
 Mathlib cache test pin outside the lane; its raw failure is retained, not
 reported as a pass. Eight adapter laws and six controls have only standard
-Lean axioms. Independent finder/skeptic reviews reported no findings.
+Lean axioms.
 
-The lane adopts the published integration dependency. Post-rebase touched
-checks passed (169 jobs), and both omitted-guard files have zero diagnostics.
-The upstream cache-scan correction yields 6,343 axiom pins with zero drift.
-Review found and corrected two conflict-resolution defects in the shared
-checker and module map; both full upstream files are preserved with only
-existing lane rows appended. Independent re-review found no remaining issues.
+The recorded touched checks passed (169 jobs); both omitted-guard files have
+zero diagnostics. The upstream cache scan yields
+6,343 axiom pins with zero drift. The shared checker and module map retain the
+full upstream definitions and existing lane rows.
 No Source or scoped-syntax definitions were changed by the lane.
 
 ### Boolean failure classification
@@ -935,7 +905,7 @@ This classifies returned errors only: it does not prove termination, loop
 divergence, general Source embedding or compiler adequacy. Evaluators and Source
 types are unchanged. Broader P16 and final lane validation remain open.
 
-Scoped diagnostics, touched builds and independent finder/skeptic reviews pass;
+Recorded scoped diagnostics and touched builds pass;
 all seven reported theorem axiom sets contain only standard Lean axioms.
 
 ### Context-growing item failures
@@ -949,7 +919,7 @@ and precisely scoped negative halt/certificate cases. Source, evaluators and
 state types are unchanged. This classifies halted outcomes only; general
 embedding, loop adequacy and final lane validation remain open.
 
-Scoped diagnostics/builds and six independent finder/skeptic reviews pass.
+Recorded scoped diagnostics/builds pass.
 All eleven reported axiom sets contain only standard Lean axioms.
 
 ### Concrete finite-horizon loop timeouts
@@ -964,7 +934,7 @@ showing why the premise is necessary. These finite-horizon laws do not assert
 coinductive divergence, general embedding or compiler adequacy. Source and
 runners are unchanged; broader P16 and final lane gates remain open.
 
-Scoped diagnostics/builds and six independent finder/skeptic reviews pass.
+Recorded scoped diagnostics/builds pass.
 All eleven reported axiom sets contain only standard Lean axioms.
 
 ### Post and body-first horizons
@@ -979,7 +949,7 @@ body-first execution. Equality refusal concerns only this control certificate.
 Source, state and evaluators are unchanged. No general divergence, embedding
 or compiler adequacy is claimed; broader P16 and final lane gates remain open.
 
-Scoped diagnostics/builds and six independent finder/skeptic reviews pass.
+Recorded scoped diagnostics/builds pass.
 All eleven reported axiom sets contain only standard Lean axioms.
 
 ### Constant-loop reductions
@@ -994,9 +964,8 @@ completes normally, so the certificate cannot be dropped. These are concrete
 runner laws, not general divergence, dirty readback or compiler adequacy.
 Source, state and evaluators are unchanged; broader P16/final gates remain open.
 
-Scoped diagnostics/builds and six independent finder/skeptic reviews pass.
+Recorded scoped diagnostics/builds pass.
 All eleven reported axiom sets contain only standard Lean axioms.
-
 
 ### Syntax and bounded Source interface freeze
 
@@ -1012,10 +981,8 @@ provide inhabited, combination and horizon controls.
 This freeze supplies no universal adapter, general dirty readback or full
 Source embedding. Those original obligations remain open.
 
-Independent read-only finder and skeptic reviews found no scope or contract
-findings. Per-file interface/signature checks and generated registration pass;
-this is an interface checkpoint, not full-lane validation.
-
+Per-file interface/signature checks and generated registration pass;
+Interface checks do not establish full-lane validation.
 
 ### Exact-word Boolean representation congruence
 
@@ -1032,11 +999,10 @@ this relation is not Source admission or readback equivalence.
 No runtime or Source definitions change. Six-form control congruence, general
 P16 and the remaining full-lane obligations remain open.
 
-Independent read-only finder/skeptic reviews found no issues. Both per-file
+Both per-file
 diagnostics report zero errors; all 15 scoped axiom reports use only Lean
 standard axioms. Full-lane gates and external compiler/EVM validation are not
 claimed for this proof-only increment.
-
 
 ### Exact-word control congruence
 
@@ -1053,10 +1019,9 @@ This does not establish constructor-sensitive `clean?` equivalence, Source
 admission/readback, general statement embedding or full-lane completion.
 No Source or runtime definitions change.
 
-Independent read-only finder/skeptic reviews found no issues. Both per-file
+Both per-file
 diagnostics report zero errors; eight scoped axiom reports contain only Lean
 standard axioms. Final lane gates and external compiler/EVM tests remain open.
-
 
 ### Context-growing Boolean item congruence
 
@@ -1073,10 +1038,9 @@ reached contexts. Proofs use bounded unfolding, not higher recursion budgets.
 These proof-only relations do not change evaluators or imply clean? projection
 equivalence, admission/readback or general P16 embedding.
 
-Independent read-only finder/skeptic reviews found no issues. Both new files
+Both new files
 have zero diagnostic errors and passing per-file checks. Ten scoped axiom
 reports contain only Lean standard axioms; final lane gates remain open.
-
 
 ### Scope and conditional exact-word congruence
 
@@ -1093,10 +1057,9 @@ combination. These proof-only laws change no runtime or Source definitions.
 They do not establish clean? equivalence, admission/readback, general P16 or
 full-lane completion.
 
-Independent read-only finder/skeptic reviews found no issues. Both per-file
+Both per-file
 diagnostics report zero errors; fourteen scoped axiom reports contain only
 Lean standard axioms. Full-lane and external compiler/EVM checks remain open.
-
 
 ### While and do/while exact-word congruence
 
@@ -1114,10 +1077,9 @@ guard writes, zero fuel and dirty projection refusal. An intrinsic scoped loop
 witness is inhabited. No Source/runtime definitions, readback policy or
 admission changes; general P16 and full-lane gates remain open.
 
-Independent read-only finder/skeptic reviews found no issues. Both modules
+Both modules
 have zero diagnostic errors and passing per-file checks; ten scoped axiom
 reports contain only Lean standard axioms. Final lane gates remain open.
-
 
 ### Boolean-initialized for congruence
 
@@ -1132,10 +1094,9 @@ dirty projection refusal, with an inhabited intrinsic for/declaration witness.
 No runtime, Source or readback policy changes occur. Post expressions, broader
 body certificates, admission and general P16 remain outside this theorem.
 
-Independent read-only finder/skeptic reviews found no issues. Both modules
+Both modules
 have zero diagnostic errors; ten scoped axiom reports use only Lean standard
 axioms. Final lane gates and external compiler/EVM validation remain open.
-
 
 ### Post-iteration exact-word congruence
 
@@ -1152,10 +1113,9 @@ certificate is inhabited.
 These proof-only results change no evaluator, Source type, readback policy or
 admission. Broader body/post certificates and general P16 remain open.
 
-Independent read-only finder/skeptic reviews found no issues. Both per-file
+Both per-file
 diagnostics report zero errors; nine scoped axiom reports contain only Lean
 standard axioms. Final lane and external compiler/EVM validation remain open.
-
 
 ### Initializer and post-loop congruence
 
@@ -1172,10 +1132,9 @@ with a side-effecting failing post is inhabited.
 No evaluator, Source type, readback or admission changes occur; broader
 certificates, general P16 and full-lane validation remain open.
 
-Independent read-only finder/skeptic reviews found no issues. Both modules
+Both modules
 have zero diagnostic errors; ten scoped axiom reports use only Lean standard
 axioms. Final lane and external compiler/EVM validation remain open.
-
 
 ### Heterogeneous default and unchecked congruence
 
@@ -1195,10 +1154,9 @@ These proof-only laws change no runtime/Source representation and establish
 neither cleanup nor admission/readback equivalence. Broader certificates,
 allocation support, general P16 and full-lane validation remain open.
 
-Independent read-only finder/skeptic reviews found no issues. Both modules
+Both modules
 have zero diagnostic errors; fifteen scoped axiom reports use only Lean
 standard axioms. Final lane and external compiler/EVM validation remain open.
-
 
 ### Independently indexed default control congruence
 
@@ -1216,10 +1174,9 @@ different reached prefix types. The intrinsic conditional witness is inhabited.
 No Source/runtime/readback/admission changes occur. Original default/Boolean
 certificates remain required; broader certificates and general P16 remain open.
 
-Independent read-only finder/skeptic reviews found no issues. Both modules
+Both modules
 have zero diagnostic errors; fourteen scoped axiom reports use only Lean
 standard axioms. Final lane and external compiler/EVM validation remain open.
-
 
 ### Default post and omitted-guard congruence
 
@@ -1238,11 +1195,9 @@ false/true literal-post equivalence separately.
 No Source/runtime/readback/admission changes or broader certificate support
 are claimed. General P16 and full-lane validation remain open.
 
-Independent read-only finder/skeptic reviews have no remaining findings; the
-existing literal-post citation was confirmed against its committed signature.
+The literal-post citation uses the existing committed signature.
 Both modules have zero diagnostic errors; thirteen scoped axiom reports use
 only Lean standard axioms. Final lane validation remains open.
-
 
 ### Checked uint8 and comparison congruence
 
@@ -1263,9 +1218,8 @@ No unchecked or cross-pipeline equality is claimed. Existing Source agreement
 still requires its original checked-frame premise; Source/runtime/readback/
 admission are unchanged, and general P16/full-lane validation remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero diagnostic errors; fifteen scoped axiom reports use
-only Lean standard axioms. Failed reduction attempts are retained in checkpoint
+only Lean standard axioms. Failed reduction attempts are retained in external
 evidence; explicit step/residue proofs keep the original statements and budgets.
 
 ### Checked uint8 terminal horizons
@@ -1285,7 +1239,6 @@ Source readback, assembly-admission or compiler-adequacy result. Existing Source
 checked-frame premises and observations are unchanged. General P16 and the
 full Y01/Y02/Y03/Y09.01 queue and final gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Per-file MCP diagnostics report zero errors for both modules; scoped Lean,
 generated-root and layer checks pass. Ten scoped axiom reports use only
 Lean standard axioms. Raw failed automation/reduction attempts are retained
@@ -1309,7 +1262,6 @@ admission, general divergence or compiler-adequacy claim. Existing Source
 checked-frame premises remain intact. General P16/full VY1 and final gates
 remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, layer and
 generated-root checks pass. Eleven scoped axiom reports use only Lean standard
 axioms. Failed automation/import/configuration/proof attempts remain raw evidence;
@@ -1334,7 +1286,6 @@ readback, arbitrary Source embedding, admission or compiler adequacy.
 No Source/ExtCall/evaluator edits or changed observations, expectations or
 budgets. General P16/full Y01/Y02/Y03/Y09.01 and final gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, generated-root
 and layer checks pass. Twelve scoped axiom reports use only Lean standard
 axioms. Failed automation/branch reductions and the initial incomplete refusal
@@ -1359,7 +1310,6 @@ Source checked-frame premises, observations and certificates remain unchanged.
 No Source/ExtCall/evaluator edits or proof-budget changes. Full VY1 and final
 gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, root and layer
 checks pass. Twelve scoped axiom reports use only Lean standard axioms.
 Raw failed automation and the misspelled panic-reference attempt are preserved;
@@ -1386,7 +1336,6 @@ and final gates remain open. Recursive simplification initially reached the
 existing recursion limit; one-constructor reductions solved it without raising
 any checking/proof budget.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, generated-root
 and layer checks pass. Eleven scoped axiom reports use only Lean standard
 axioms. Failed automation and recursive-simplification diagnostics are retained
@@ -1412,7 +1361,6 @@ declarations/control, dirty readback, admission and general Source/compiler
 adequacy are not established. Source/ExtCall/evaluators, observations and budgets
 are unchanged. General P16/full VY1 and final gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, generated-root
 and layer checks pass. Fourteen scoped axiom reports use only Lean standard
 axioms. Raw failed automation attempts remain distinct from passing checks;
@@ -1438,7 +1386,6 @@ Normal completion is required. No Source/ExtCall/evaluator/layout or observation
 changes; proof budgets are unchanged. General P16/full VY1 and final gates remain
 open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, generated-root
 and layer checks pass. Fifteen scoped axiom reports use only Lean standard
 axioms. Failed standard automation attempts are retained separately from
@@ -1464,21 +1411,18 @@ timeout stability, readback, admission or general Source/compiler adequacy.
 No Source/ExtCall/evaluator/layout, observation or proof-budget changes.
 General P16/full VY1 and final gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, generated-root
 and layer checks pass. Twelve scoped axiom reports use only Lean standard
 axioms. Failed standard automation attempts remain raw evidence, distinct from
 passing gates; no checking/proof limits were increased.
 
-### Published P16 dependency adoption
+### P16 dependency boundary
 
-Adopted the published scheduled dependency checkpoint while preserving later
-local proofs. The P16 import boundary is byte-identical to the published and
-previous local versions. The sole module-map conflict retained both row sets
-and deduplicated the generic P16 row; generated roots retain both parents'
-imports. Source, Core call syntax and local runtime definitions are unchanged.
+The P16 import boundary is byte-identical to the published and
+previous local versions. The module map retains both row sets with one generic P16 row; generated
+roots retain both sets of imports. Source, Core call syntax and local runtime definitions are unchanged.
 Focused P16, local-horizon and published P20 interface checks pass, with no layer
-violations. Independent read-only finder/skeptic merge reviews report no findings.
+violations.
 P20 pending producer fields remain explicit obligations; importing them proves
 no concrete Source/compiler adequacy. General P16/full VY1 and final lane gates
 remain open.
@@ -1578,7 +1522,6 @@ control/readback, admission and general Source/compiler adequacy remain open.
 No Source/ExtCall/evaluator/layout, observation or proof-budget changes.
 General P16/full VY1 and final gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, generated-root
 and layer checks pass. Twelve scoped axiom reports use only Lean standard
 axioms. Raw failed automation, redundant-rewrite and reserved fixture-name
@@ -1604,7 +1547,6 @@ general divergence/control, readback, admission and full Source/compiler
 adequacy remain open. Source/ExtCall/evaluators/layouts, observations and
 proof budgets are unchanged. General P16/full VY1 and final gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, generated-root
 and layer checks pass. Thirteen scoped axiom reports use only Lean standard
 axioms. Raw failed standard automation attempts remain distinct from passing
@@ -1630,7 +1572,6 @@ general Source/compiler adequacy remain open. Source/ExtCall/evaluators/layouts,
 observations and proof budgets are unchanged. General P16/full VY1 and final
 gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, generated-root
 and layer checks pass. Thirteen scoped axiom reports use only Lean standard
 axioms. Raw failed standard automation remains separate from passing gates;
@@ -1656,7 +1597,6 @@ remain open. No duplicate evaluator, assumed simulation, Source/ExtCall/layout,
 observation or proof-budget change is introduced. Full VY1/final gates remain
 open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, generated-root
 and layer checks pass. Seventeen scoped axiom reports use only Lean standard
 axioms. Failed direct-reflexivity/standard-automation and redundant-rewrite
@@ -1682,7 +1622,6 @@ admission/control, timeout stability, readback and full Source/compiler
 adequacy remain open. Source/ExtCall/evaluators/layouts, observations and proof
 budgets are unchanged. General P16/full VY1 and final gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; scoped Lean, generated-root
 and layer checks pass. Sixteen scoped axiom reports use only Lean standard
 axioms. Failed standard automation remains raw evidence separate from passing
@@ -1708,7 +1647,6 @@ expanding admission. Dirty readback, arbitrary control, general Source/compiler
 adequacy, full P16/VY1 and final lane gates remain open.
 No Source/ExtCall/evaluator/layout, expected outcome or proof-budget changes.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; focused Lean, generated-root
 and layer checks pass. Thirteen scoped axiom reports use only Lean standard
 axioms. Raw failed standard automation is separate from passing gates.
@@ -1737,7 +1675,6 @@ Source/compiler adequacy is claimed. Source/ExtCall/evaluators/layouts, expected
 outcomes, observations and proof budgets are unchanged. Full VY1/general P16
 and final lane gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; focused Lean, generated-root
 and layer checks pass. Sixteen scoped axiom reports use only Lean standard
 axioms. Failed standard automation and the initial reflexivity-branch correction
@@ -1766,7 +1703,6 @@ Dirty Source readback, general assembly admission, arbitrary-loop adequacy,
 general Source/compiler composition and full VY1/P16 remain open. No Source,
 ExtCall, evaluator, layout, observation or proof-budget changes are introduced.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; focused Lean, generated-root
 and layer checks pass. Eleven scoped axiom reports use only Lean standard
 axioms. The initial missing Source.Semantics import and invalid-import tactic
@@ -1799,7 +1735,6 @@ or physical state semantics. Source/ExtCall/evaluators/layouts, observations,
 expected outcomes and proof budgets are unchanged. Full VY1/general P16 and
 final lane gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; focused Lean, generated-root
 and layer checks pass. Fifteen scoped axiom reports use only Lean standard
 axioms. Raw failed standard automation, initial fixture-parenthesis correction
@@ -1833,7 +1768,6 @@ control, Source dirty readback, general admission or compiler adequacy.
 Source/ExtCall/evaluators/layouts and observations remain unchanged.
 Full VY1/general P16 and final lane gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; focused Lean, generated-root
 and layer checks pass. Fourteen scoped axiom reports use only Lean standard
 axioms. Raw failed standard automation, the brute-force heartbeat failure and
@@ -1864,7 +1798,6 @@ adequacy. Source/ExtCall/evaluators/layouts, observations, expected outcomes
 and proof budgets are unchanged. Full VY1/general P16 and final gates remain
 open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; focused Lean, generated-root
 and layer checks pass. Fifteen scoped axiom reports use only Lean standard
 axioms. Raw failed standard automation remains distinct from passing concrete
@@ -1894,7 +1827,6 @@ adequacy. Source/ExtCall/evaluators/layouts, observations, expected outcomes
 and proof budgets are unchanged. Full VY1/general P16 and final gates remain
 open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Both modules have zero per-file diagnostic errors; focused Lean, generated-root
 and layer checks pass. Fifteen scoped axiom reports use only Lean standard
 axioms. Raw failed standard automation remains separate from passing concrete
@@ -1928,8 +1860,7 @@ Source readback, admission or compiler adequacy. Source/ExtCall/evaluators/layou
 observations and proof budgets remain unchanged. Full VY1/general P16 and final
 lane gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings across all
-three modules. Per-file diagnostics report zero errors; focused Lean, the helper
+Per-file diagnostics report zero errors; focused Lean, the helper
 module build, generated-root and layer checks pass. Sixteen scoped axiom reports
 use only Lean standard axioms. Raw failed attempts remain separate from passes.
 No theorem premise, expected outcome or proof/checking limit was weakened.
@@ -1953,7 +1884,6 @@ dirty Source readback, admission or compiler adequacy. Source/ExtCall/evaluators
 layouts, observations, expected outcomes and proof budgets are unchanged.
 Full VY1/general P16 and final lane gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Per-file diagnostics report zero errors; focused Lean, affected core build,
 generated-root and layer checks pass. Eleven scoped axiom reports use only
 Lean standard axioms. Raw failed standard automation remains separate from
@@ -1980,7 +1910,6 @@ No Source/ExtCall/evaluator/layout/observation changes, general admission,
 dirty Source readback or compiler adequacy are introduced.
 Full VY1/general P16 and final lane gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Per-file diagnostics report zero errors; focused Lean, affected core build,
 generated-root and layer checks pass. Twelve scoped axiom reports use only
 Lean standard axioms. Failed standard automation and the corrected concrete
@@ -2006,7 +1935,6 @@ No Source/ExtCall/evaluator/layout/observation or budget changes, general
 admission, dirty Source readback or compiler adequacy are introduced.
 Full VY1/general P16 and final lane gates remain open.
 
-Independent read-only finder and skeptic reviews report no findings.
 Per-file diagnostics report zero errors; focused Lean, affected core build,
 generated-root and layer checks pass. Thirteen scoped axiom reports use only
 Lean standard axioms. Standard automation failures remain raw evidence;
@@ -2022,6 +1950,6 @@ Body terminality comes from the actual parent result. Normal/continue evaluate t
 
 Nine controls use actual typed adapters. Break3 preserves raw2/u8257 and skips a guard that independently times out at fuel2. Continue5 writes false; normal10 executes its mutating body even with a false guard. Both preserve the sibling raw257. All three completed entire frames stabilize at every larger horizon; normal9 remains timeout. Source correctness is checked separately from a clean initial frame for every horizon. No Source/ExtCall/evaluator/layout/observation/admission/dirty-readback/compiler changes or adequacy claims are made. Full VY1/general P16 and final lane gates remain open.
 
-Independent read-only finder and skeptic core/final reviews report no findings. Per-file diagnostics, focused checks, affected core build and layer/root checks pass. Thirteen scoped axiom reports use only Lean standard axioms. Standard tactic failures and the redundant solved-goal tactic failure remain raw evidence; removing that redundant tactic changes no statement, expected behavior or proof limit.
+Per-file diagnostics, focused checks, affected core build and layer/root checks pass. Thirteen scoped axiom reports use only Lean standard axioms. Standard tactic failures and the redundant solved-goal tactic failure remain raw evidence; removing that redundant tactic changes no statement, expected behavior or proof limit.
 
 Literal tags in `Frontend/Admission/StructuralFeatures.lean` use the existing generic syntax collector alongside the frozen structural subset. Equal decoded bytes retain string/hex-string/Unicode distinctions; numeric spelling, contextual address literals and lexical validity need their own evidence. These tags do not establish admission.
