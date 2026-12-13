@@ -2,7 +2,7 @@
 
 [Authoritative source](../../Solidity/Optimizer).
 
-The full-scope decision requires observational correctness, including failures and divergent/resource-limited behavior, for the actual optimization pipeline. Local constant-folding or pass-composition theorems do not provide that producer. Retain the H38 owner-review hold and D6 contract; target-only fixtures or a smaller partial relation cannot replace the required source/target semantics.
+The full-scope decision requires observational correctness, including failures and divergent/resource-limited behavior, for the actual optimization pipeline. Local constant-folding or pass-composition theorems do not provide that producer. Retain the owner-review hold and D6 contract; target-only fixtures or a smaller partial relation cannot replace the required source/target semantics.
 
 ## Immediate unused-group pruning: handoff boundary
 
@@ -10,16 +10,16 @@ The full-scope decision requires observational correctness, including failures a
 
 The controls contain a nonempty body returning seven, nonzero caller locals/raw cells, a live invocation that retains its group, and a horizon-one difference. All new source theorems and controls have kernel axiom inventories. Finder and skeptic independently reviewed source/controls without Lean/server: PASS. Their helper findings (escaping destinations, unenforced config hashes and absolute-path ambiguity) were fixed: fresh resolved owned destination, semantic TOML equality preserving existing arguments, relative-path guard and enforced before/after hash equality.
 
-Handoff commands and raw bounded receipts are sealed through the H44 archive manifest below. Reproduce source/controls with `bash scripts/coord-tools/gate.sh touched`. Touched compilation and per-file kernel gates pass; exact outcomes/versions/wall/RSS are in the sealed receipt. Full gate remains incomplete: generated root/orphan registration belongs to COORD, and corpus compilation hit the unchanged group cap. The missing setup SolKey pin was restored verbatim from the published repository pin only after its snapshot hash matched; all274 entries verified, TestSuite then passed. No RUNTIME_GATE_PASS or cache freshness/delivery receipt is inferred.
+Handoff commands and raw bounded receipts are sealed through the archive manifest below. Reproduce source/controls with `bash scripts/coord-tools/gate.sh touched`. Touched compilation and per-file kernel gates pass; exact outcomes/versions/wall/RSS are in the sealed receipt. Full gate remains incomplete: generated root/orphan registration belongs to COORD, and corpus compilation hit the unchanged group cap. The missing setup SolKey pin was restored verbatim from the published repository pin only after its snapshot hash matched; all274 entries verified, TestSuite then passed. No RUNTIME_GATE_PASS or cache freshness/delivery receipt is inferred.
 
-Registration record (done, archived): [unused-functions-registration.md](https://github.com/SolidiKeY/solidity-lean-coord/blob/31351403baef6c2ce1e047fc093d9fdd5b7b67e7/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/fullscope-20261104/vo1/unused-functions-registration.md). Cache packs remain on this VM, coordinator-pending under H41. Full O01 public/compiler/D6 composition and physical size/gas benchmarks remain open; O02/O03 integrated passes are partial delivery, with general unused-function pruning and full coverage still open. Revalidate after producer and registry integration. The active goal remains incomplete.
+Cache packs remain on this VM, coordinator-pending. Full O01 public/compiler/D6 composition and physical size/gas benchmarks remain open; O02/O03 integrated passes are partial delivery, with general unused-function pruning and full coverage still open. Revalidate after producer and registry integration. The active goal remains incomplete.
 
-### H44 archive manifest
+### Archive manifest
 
-Bulk remains on this VM. The explicit H44 exception retains only archive identities in this owned feature document; no evidence dump is committed. These seals precede the final documentation-only manifest placement; Lean source identities are unchanged.
+Bulk remains on this VM. Only archive identities are retained in this feature document; no evidence dump is committed. These seals precede the final documentation-only manifest placement; Lean source identities are unchanged.
 
 ```text
-# H44: bulk stays on this VM. Cache delivery coordinator-pending (H41).
+# Bulk stays on this VM. Cache delivery coordinator-pending.
 # bytes=8344068
 b4f1e72f8485cd79b9a5c281719c8871d7e7b255b98ff2f9b2ca5a24836f4d9d  /workspace/solidity-lean/tests/fullscope-20261104/vo1/delivery/idle-prune-20261108/evidence.tar.zst
 # bytes=95469112
