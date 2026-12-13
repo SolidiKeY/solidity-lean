@@ -13,7 +13,7 @@ Existing validation/release files and the separate source producer are outside
 this additive integration. Original Lean declarations, frozen statements,
 premises, exclusions, observations and proof budgets remain unchanged.
 `ownership.json` records the additive scope and relay dependency; the coordinator
-inputs at `/workspace/h62-coordinator-inputs` passed all five SHA256 checks.
+inputs passed all five SHA256 checks.
 
 
 ## Coverage status and exact counts
@@ -167,7 +167,7 @@ Next work, still within the exact assigned scope:
 2. Coordinate V17/VT1/VY5 on the full executable source/runtime producer and
    exact retained observations. The registry names HOST1 `979c7444` as ready
    once relayed; that object and `relay.sh` are unavailable on this VM.
-   `docs/feature-work/roadmap-g03-ledger.md` records G52 -> G49.02. The source/compiler producer is separate work. Do not duplicate that producer,
+   `docs/feature-work/roadmap-g03-ledger.md` records that differential testing depends on the full composed runtime producer. The source/compiler producer is separate work. Do not duplicate that producer,
    edit its files, adopt stale profiles,
    or replace real semantics with a Python/JS arithmetic oracle.
 3. Connect the 366-input corpus to that actual executable producer, then connect
@@ -184,7 +184,7 @@ Next work, still within the exact assigned scope:
    four checkpoints and assigned backfill are actually complete.
 
 Typed dependent-item blockers (not blanket permission to stop useful work):
-`B-PRODUCER-G49.02` (full composed runtime producer, H55/V17-owned),
+the full composed runtime producer (V17-owned),
 `B-RELAY-V17` (incumbent coordination/relay transport absent locally), and
 `B-SOURCE-GAS` (existing primitive source model has no gas observation).
 Independent EEST/reference and accounting backfill can continue while these
@@ -230,7 +230,7 @@ no opcode implementation or installed engine file is edited. Index6551 now match
 its fixture. This is a reference-observer root cause, not a Solidity theorem or
 compiler mismatch; no source-semantics mismatch ticket is fabricated.
 
-Each case runs serially in an owned worker with a60-second limit,4GiB V8 old-space
+Each case runs serially in an owned worker with a 60-second limit,4GiB V8 old-space
 limit,12GiB aggregate RSS guard,4GiB available-memory reserve and zero-swap
 prerequisite. Worker replacement waits for termination. The full bounded replay
 required352.501seconds and peaked at1,059,794,944 sampled aggregate RSS bytes.
@@ -341,8 +341,7 @@ Runtime binds exact records, settings, hashes, revision, toolchain and before/af
 inputs. This resolves the bounded lookup wait only. The answer is read-only
 source inspection, with no new runtime/gate claim. Its existing soljson path
 is not substituted for this lane's required official native compiler.
-Arbitrary-contract/EEST binding remains unestablished. Exact owner answer and
-consumer inspection hashes are saved at evidence/v17-adapter-inspection.json.
+Arbitrary-contract/EEST binding remains unestablished.
 At this observation stage, non-state Osaka archive accounting, admitted
 deterministic witnesses and arbitrary-contract/EEST source binding remained open.
 The full composed producer was unavailable; later adoption does not establish
@@ -459,8 +458,8 @@ census-boundary-acceptance.json, all off Git in bulk evidence.
 The original goal remains active. Next independent queue: a bounded reference
 adapter for explicitly admitted blockchain_test records, with exact refusal and
 transition/fork accounting; do not claim engine/engine-X/sync support from the
-census. Keep waits for V17/G49 arbitrary-contract/EEST source binding and
-claudecloud/move6-20261106/g49-final's full producer. Full source/runtime agreement,
+census. Keep waits for V17 arbitrary-contract/EEST source binding and
+the full composed producer. Full source/runtime agreement,
 applicable gas/deployment/world observations, real mismatch minimization/owner
 relay and original final gates remain open. Reference inventory and finite witness
 matches do not close the full assignment.
@@ -530,8 +529,8 @@ currently selected input format and explicitly accounted by the full census.
 Checkpoint Lean delta:+0files,+0lines; no existing theorem, definition, exclusion,
 axiom or proof-budget change. No Lean/full build or new checking-speed measurement
 was performed; the repository growth baseline (1.21M lines, 7,449 files, ~24 min) remains context only.
-All full-goal obligations stay open. Waits remain V17/G49 arbitrary-contract/EEST
-source binding and claudecloud/move6-20261106/g49-final's full composed producer;
+All full-goal obligations stay open. Waits remain V17 arbitrary-contract/EEST
+source binding and the full composed producer;
 independent reference-provider work remains actionable. No source mismatch ticket
 or complete-goal result is fabricated from input preparation.
 
@@ -609,8 +608,8 @@ the repository growth baseline (1.21M lines, 7,449 files, ~24 min) is not a new 
 Next independent work: retain transaction return/revert/log/gas observations and
 classify expected-invalid block rejections without weakening incomplete status;
 nonlinear histories and other census formats remain explicit pending coverage.
-Waits: V17/G49 arbitrary-contract/EEST source binding and
-claudecloud/move6-20261106/g49-final full composed source/runtime producer.
+Waits: V17 arbitrary-contract/EEST source binding and
+the full composed source/runtime producer.
 No source mismatch or owner ticket is fabricated from this reference-only run.
 The full differential goal remains unfinished; no push or publication is claimed.
 
@@ -664,7 +663,7 @@ Runtime714.003s, peak aggregate RSS1,509,691,392bytes under unchanged serial bou
 No checking-speed comparison is inferred from different observation workloads.
 The earlier7,581provisional rows remain excluded.
 
-One root-cause ticket, G52-REF-001, covers fixture indices18780,18782,18783,19914,
+One root-cause ticket covers fixture indices18780,18782,18783,19914,
 19916,19917. Native EIP7002/7251 request accumulators return call output without
 checking execResult.exceptionError. Four reduced probes (two predeploys, bytecodes
 0xfe and0x5f5ffd) independently show invalid-opcode/revert failures followed by
@@ -681,7 +680,7 @@ node scripts/h62/item3/g52-differential/eest_reference.mjs "$BULK" 1 system-requ
 Both commands return1 and preserve the disagreement. The probe's initial missing
 VM parameter initialization was corrected; its setup error is saved separately,
 never counted as a reproduced mismatch. No native engine code was changed.
-The ticket is staged for coordinator routing to V17/G52 reference validation:
+The ticket is staged for coordinator routing to V17 reference validation:
 relay.sh and the coordinator filesystem are unavailable on this VM. No external
 publication or former-Claude follow-up occurred. This is a reference-engine
 conformance ticket, not a source/compiler/proof mismatch.
@@ -690,8 +689,7 @@ Fourteen distinct controls pass without skips:11classification/observation unit
 controls,2real-provider header/admission controls and1real block-size control.
 Read-only finder/skeptic reviews cover runtime source, all rows/hashes, minimizer,
 controls and ticket boundaries; findings and fixes are in
-block-transactions-reviews.json. Independent composed producer adoption reviews are recorded
-separately in g49-h121-reviews.json. Reviewers used no Lean/server or heavy run.
+block-transactions-reviews.json. Reviewers used no Lean/server or heavy run.
 
 ## Composed producer and exact remaining obligations
 
@@ -723,7 +721,7 @@ A fresh existing serial source-closure checker rebuilt the unchanged FoldedPubli
 and controls in a private cache: H64_SOURCE_AND_CONTROLS_CHECK_PASS, actual exit0.
 Lean4.24.0 commit797c613eb9b6d4ec95db23e3e00af9ac6657f24b;
 Lake5.0.0-src+797c613. KeySort passed bounded -j1, exit0,1.306s, empty diagnostic
-log. Command/evidence: g49-adoption-check-command.json and g49-adoption-check/.
+log.
 No Lean MCP was available. This framework check is not a concrete producer,
 PublicObligations proof, migration cut-over, final full build or RUNTIME_GATE_PASS.
 The existing three full certificate inputs and all15PublicObligations fields
@@ -802,7 +800,7 @@ engine-input-reviews.json. No new execution pass or source match is counted.
 Sealed state/block inputs and the six-mismatch native result are byte-identical.
 Strict block-acceptance still records actual exit1 and six reference mismatches;
 Engine inputs cannot close that gate. The binding record reports the coordinator retrieved
-G52-REF-001 and routed summary+hash to V17. Its local committed bytes still hash
+the ticket and routed summary+hash to V17. Its local committed bytes still hash
 f8b2151cf40f1fa9e373e64c273cb649f4220ebb4d7ec1b6581e301e1bdd9d6f.
 The sealed ticket is unchanged; routing is recorded separately in
 g52-ref-001-routing.json and is not validation/integration evidence.
@@ -1424,7 +1422,7 @@ Aggregate validation and its artifact replay both returned exit2/incomplete,
 SHA2568357c8b70c004c6ab708241291ab495ec59abc475b75fc8a281545b471b5f2ad.
 This is a checker/artifact replay, not a replay of the480 new native cases.
 Fresh strict block-acceptance returned exit1/FAIL,1.009s,no stop, retaining the
-same six reference failures and existing G52-REF-001 ticket. No new owner ticket
+same six reference failures and existing root-cause ticket. No new owner ticket
 or source/compiler mismatch is fabricated. Exact command arrays, outcomes and
 limits are recorded in $BULK/evidence/engine-x-native-START-END-command.json,
 engine-native-1000-coverage-command.json, its replay command receipt,
