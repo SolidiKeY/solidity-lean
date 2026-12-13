@@ -166,7 +166,7 @@ ExactUpdates	116739
 ExampleNames	11257
 FixedArrayFloor	2426
 FixedArrayRoot	2235
-Goals	82663
+Goals	82883
 Goals.AgentServerAgrees	1008
 Goals.AuditData	785
 Goals.BenchmarkCorpus	10
@@ -182,8 +182,9 @@ Goals.Hash	11398
 Goals.Headline	7914
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	46722
+Goals.OffCriticalPath	46726
 Goals.OpcodeEval	486
+Goals.OracleRatchetGated	1308
 Goals.Panic	9316
 Goals.Pins	248689
 Goals.Plan	1
