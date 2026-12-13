@@ -305,8 +305,9 @@ constructors, `Sim`/`StateRepr` fields, machine simplifications and
 `StmtOut.refused` construction sites at base `127c2ee`, each read from source,
 with cited declarations confirmed by `git grep` at the audit head. It excludes Lean
 elaboration, fresh axiom checks and builds. R32 unreachability is an observation,
-not a theorem. At the base, `docs/coverage-plan.md` and `docs/README.md` each carried one
-line pointing to this audit.
+not a theorem. The audit commit `f31d89d` added this file and a pointer
+to it in each of `docs/coverage-plan.md` and `docs/README.md`; base `127c2ee`
+has neither pointer.
 
 Open obligations comprise every R-row's discharge, explicit coverage of the six
 defects in §3, the documentation discrepancies in §4 and revalidation under §5.
@@ -358,8 +359,8 @@ implementation or proof of them.
 Separate read-only finder and skeptic source reviews at `f31d89d` (no Lean
 server, read-only git/sed) each spot-checked about 40–60 citations against the
 code; apart from the points below, all matched. The ledger incorporates every
-numbered clarification below, each re-checked against the code, and no finding
-was rejected or left unconfirmed. Spot-checks are not a build or exhaustive
+numbered clarification below, each re-checked against the code. No finding
+was left unconfirmed; one, noted last, was not adopted. Spot-checks are not a build or exhaustive
 verification. The clarifications remain relevant when
 revalidating the pinned evidence.
 
