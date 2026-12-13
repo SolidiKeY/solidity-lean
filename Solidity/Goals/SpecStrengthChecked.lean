@@ -1,17 +1,16 @@
 import Solidity.Tools.Goal
 
-/-! The plan goal `specStrengthChecked` (`ag2-spec-strength`), one module per goal.
+/-! `specStrengthChecked` (`ag2-spec-strength`) checks committed fixture verdicts.
 
-`scripts/spec-strength/` mutates each fixture function under
-`scripts/spec-strength/fixtures/` and reruns certified verification: a mutant
-whose obligations all still prove survives, so the spec is weak; a function whose
-`requires` the precondition audit finds impossible is vacuous. `recorded` is the
-expected verdict of each fixture function (`fixtures/expected.json`: the fixtures
-were written to be strong, weak or vacuous, and each survivor's diff was reviewed
-by hand; its survivor ids are the tool's); `reported` is the tool's report
-(`fixtures/report.json`), written here by `spec-strength.mjs --emit-lean` and
-compared with a fresh run by `spec-strength.test.mjs`. This statement checks the
-committed tables only; it does not run the tool. -/
+`scripts/spec-strength/` mutates each function in `scripts/spec-strength/fixtures/`
+and reruns certified verification. Mutants whose obligations all still prove
+survive, making the spec weak; functions whose `requires` the precondition audit
+finds impossible are vacuous. `recorded` gives each function's expected verdict
+(`fixtures/expected.json`): fixtures were written as strong, weak or vacuous;
+survivor diffs were hand-reviewed and ids come from the tool. `reported` gives
+the tool's report (`fixtures/report.json`), emitted by `spec-strength.mjs --emit-lean`
+and compared with a fresh run by `spec-strength.test.mjs`. This finite table
+check neither runs nor certifies the tool. -/
 
 namespace Solidity.Goals.SpecStrength
 
