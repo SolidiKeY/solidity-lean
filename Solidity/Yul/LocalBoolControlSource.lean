@@ -1,12 +1,7 @@
 import Solidity.Yul.LocalBoolControl
 
-/-! Concrete steps of actual Source.evalE for the new control adapter.
-Child-execution premises below are real equations; the final clean composition
-must discharge them using actual source runs, never assume a preparation law. -/
 namespace Solidity.Yul.LocalBoolControl
 
-/-- Run an actual Source action under separate locals, retaining the reached
-world on both success and halt and exposing inner locals only on success. -/
 theorem source_sub_run {env Γ Δ α} {action : Solidity.Source.EM env Δ α}
     {locals : Solidity.Source.Locals env.layout Δ}
     (outer : Solidity.Source.Locals env.layout Γ) {world afterWorld : Solidity.Source.St env}

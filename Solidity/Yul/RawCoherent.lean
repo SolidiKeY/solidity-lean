@@ -1,9 +1,5 @@
 import Solidity.Yul.RawSource
 
-/-! Coherent transport beside unchanged Source.Val. A clean representation is
-reused only when its ENTIRE logical word view equals the authoritative frame.
-No word is truncated or decoded by this check. Source steps may retain actual
-already-clean results; assembly writes/capture remain unchanged. -/
 namespace Solidity.Yul.RawCoherent
 
 def coherent {ctx} (state : RawFrame.State ctx) : Bool :=
@@ -42,9 +38,6 @@ theorem prepare_coherent {ctx} (state : RawFrame.State ctx) (same : coherent sta
   unfold prepare
   rw [if_pos same]
 
-/-- Retain actual Source values ONLY if the existing result already consists
-entirely of clean constructors. Raw words are still captured without change.
-A mixed/dirty result never gets decoded to manufacture a clean value. -/
 def capture {ctx} (initial : RawFrame.State ctx) (next : LocalState ctx.env ctx.tys) :
     RawFrame.State ctx :=
   ⟨(LocalValues.clean? ctx.tys next.1).getD initial.clean,
@@ -61,7 +54,6 @@ theorem capture_ofClean {ctx : Solidity.Source.Ctx} (initial : RawFrame.State ct
   simp only [capture, LocalState.ofClean, LocalValues.clean_ofClean, Option.getD_some,
     RawFrame.capture, RawFrame.ofClean]
 
-/-- Transport an actual clean Source result through raw frame capture. -/
 theorem capture_result {ctx : Solidity.Source.Ctx} {α : Type}
     (initial : RawFrame.State ctx) {result : α}
     {locals : Solidity.Source.Locals ctx.env.layout ctx.tys} {world : Solidity.Source.St ctx.env}
@@ -178,8 +170,6 @@ theorem source_agrees {ctx returns modifier control stmt}
     exact observe_capture state tag next.1 next.2
   exact composed.trans (RawSource.clean_source_agrees proof glob frame fuel nps ph state.clean state.world)
 
-/-- Concrete Source run equation used by consumers; every premise is
-discharged by the finite coherence check and actual statement execution. -/
 theorem source_run {ctx returns modifier control stmt}
     (proof : RawSource.Supported ctx returns modifier control stmt)
     (glob : Solidity.Source.Glob ctx.env) (frame : Solidity.Source.Fr)

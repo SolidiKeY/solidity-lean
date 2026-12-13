@@ -1,7 +1,5 @@
 import Solidity.Lowering.StorageOps.SourceArrayDeleteTarget
 
-/-! Operation-side Source readback removes intermediate read premises from
-actual storage operation sequencing. Source and runtime semantics stay unchanged. -/
 namespace Solidity.Backend.StorageOps.SourceArrayReadback
 open SourceScalarDeleteLog SourceArrayDeleteTarget
 

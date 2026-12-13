@@ -1,8 +1,5 @@
 import Solidity.Yul.LocalExprStatement
 
-/-! Context-growing Boolean declaration execution using the existing intrinsic
-control-expression producer. Raw values and partial local effects are retained;
-the optional Source projection never cleans raw constructors. -/
 namespace Solidity.Yul.LocalBoolInitialization
 
 inductive Result (env : Solidity.Source.Env) (types : Solidity.Source.RCtx) where
@@ -33,7 +30,6 @@ def project {env types} (result : Result env types) :
 
 
 
-/-- The existing clean Boolean declaration has an exact Source projection. -/
 theorem project_finish_ofClean {env types} (value : Bool)
     (locals : Solidity.Source.Locals env.layout types) (world : Solidity.Source.St env) :
     project (finish (.ok (.clean (.bool value)), LocalState.ofClean (locals, world))) =
