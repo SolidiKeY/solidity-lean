@@ -250,7 +250,7 @@ assuming each other's unproved conclusions.
 | EVM specification | Establish reproducible pinned EVM semantics/observation interfaces and a dependency-free core certificate boundary, with external adapters in Bridge. Inventory every existing machine disagreement and required bridge lemma. |
 | Gates and controls | Establish proof/trust regression gates, axiom inventories and inhabited source-to-machine controls; record existing failures separately. Check that malformed source, altered bytecode and always-revert output cannot satisfy the planned contracts. |
 
-Profile and pins: pins, exclusion evidence, reconciliation and owners are in [feature-work/roadmap-g00-scope.md](feature-work/roadmap-g00-scope.md); its questions Q1–Q6 are answered in [solidity-scope.md](solidity-scope.md#user-decisions-2026-10-29), which confirmed all 30 exclusions before the full-scope decision withdrew them.
+Profile and pins: pins, the exclusions and their decision, reconciliation and per-row obligations are in [feature-work/roadmap-g00-scope.md](feature-work/roadmap-g00-scope.md); its questions Q1–Q6 are answered in [solidity-scope.md](solidity-scope.md#user-decisions-2026-10-29), which confirmed all 30 exclusions before the full-scope decision withdrew them.
 
 Manifest: the manifest cites the decisions (30 exclusions tier A, the Q2 outcomes on the 23 abstract rows) and `fixedPoint` is in profile (model/missing, owned by S00–S02 and the frontend, lowering and compiler areas); pin work left for the frontend and EVM specifications is in [feature-work/roadmap-g00-scope.md](feature-work/roadmap-g00-scope.md#pin-decisions-2026-10-29).
 
@@ -260,7 +260,7 @@ Build measurement: cold/warm/cache-restore measurements on the 16 GiB VM are in 
 
 Obligation ledger: the constructor-to-theorem, combination, decision-row and module/lemma dependency ledger is in [roadmap-g03-ledger.md](feature-work/roadmap-g03-ledger.md), checked by `scripts/roadmap-g03-ledger.py --check`; no obligation is closed and no feature status changed.
 
-Restriction audit: the theorem inventory, restriction ledger and owners are in [roadmap-g04-restrictions.md](feature-work/roadmap-g04-restrictions.md); no obligation is closed; its questions Q1–Q3 are answered in [solidity-scope.md](solidity-scope.md#user-decisions-2026-10-29).
+Restriction audit: the theorem inventory, restriction ledger and discharge requirements are in [roadmap-g04-restrictions.md](feature-work/roadmap-g04-restrictions.md); no obligation is closed; its questions Q1–Q3 are answered in [solidity-scope.md](solidity-scope.md#user-decisions-2026-10-29).
 
 Osaka pin: the hand-written `scripts/check-*.mjs` EVM vectors pass 16/16 on Cancun and on Osaka; they exercise no Osaka-specific behaviour beyond the EIP-7825 transaction cap, and the frame trace behind "no differing vector" is not committed. Their pins are Osaka ([roadmap-g06-osaka.md](feature-work/roadmap-g06-osaka.md)); the bridge `TargetSchedule` and the Cancun AST fixtures remain EVM-specification obligations.
 
@@ -274,7 +274,7 @@ Gates and controls: [roadmap-g07-gates.md](feature-work/roadmap-g07-gates.md): a
 
 Fixed point: reference semantics are in [fixed-point-semantics.md](feature-work/fixed-point-semantics.md) and `Solidity/Language/FixedPoint.lean` (values, operations and laws; not wired into the frontend or compiler); its scope questions Q1–Q8 are answered and encoded; owners (S00–S02, S04.02 and the frontend through compiler areas) are listed in its §4.
 
-Decision impact: [roadmap-decisions-impact.md](feature-work/roadmap-decisions-impact.md) maps every user decision to the definitions, theorems, rules, tests, scripts and documents it affects, with owners; restrictions R32–R36 carry the decided premises; no obligation is closed.
+Decision impact: [roadmap-decisions-impact.md](feature-work/roadmap-decisions-impact.md) maps every user decision to the definitions, theorems, rules, tests, scripts and documents it affects; restrictions R32–R36 carry the decided premises; no obligation is closed.
 
 Contract review constraints (2026-10-29):
 
@@ -457,7 +457,7 @@ Handoffs per checkpoint are in
 
 ## Proof work-package manifest
 
-There are **118 proof work packages**: unsplit S/G rows plus child rows
+There are **118 proof work packages**: unsplit rows plus child rows
 replacing split S/G parent milestones. These packages preserve the detailed
 coverage/proof checklist; the VM assignment table below schedules them in
 batches. Parent milestones are not additional work packages or VM launches.

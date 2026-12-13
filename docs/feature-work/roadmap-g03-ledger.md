@@ -23,6 +23,13 @@ no obligation and changes no feature status: every row is open work.
   decision-driven obligations and all 41 restrictions. 684 existing
   declarations are cited as partial coverage (648 on feature rows, 75 of them
   fixed-program regressions).
+- **Sizes:** size flags are static proxies, not timings: more than 60 owned
+  ledger cells, more than 12,000 edited lines, or an edited module over 2,500
+  lines (`Frontend/SolcJson/Body.lean`, 2,586 lines, is flagged). Eleven
+  flagged checkpoints need lemma splits. The module ledger finds 378 module
+  findings (345 import inversions, 32 parallel imports, one shared write);
+  the shared compiler foundation resolves 301, and each of the other 77 needs
+  a recorded resolution.
 - **Decisions** ([solidity-scope.md](../solidity-scope.md#second-round-2026-10-29)):
   the settings cover solc's two pipelines only, so the other six `EvalOrder`
   combinations are dropped (D04). The other answers extend D07 (fixed-point
@@ -2122,7 +2129,7 @@ Upstream symbols mapped to in-profile and non-profile rows (the scope table's `c
 | D01 | Precise refusal of the 30 confirmed exclusions |
 | D02 | Approved abstract premises: opaque hashes and `ecrecover` as fixed parameters, `msg`/`block`/`this`/balance as quantified inputs; replace `worldAssumptions` and the payment boolean; no-callback reading as a proved special case |
 | D03 | Osaka fork pin for the pinned EVM semantics and the compiled bytecode |
-| D04 | Public theorem over solc's two pipelines: the legacy and via-IR `EvalOrder` settings (revised 2026-10-29: the other six flag combinations are dropped) |
+| D04 | Public theorem over solc's two pipelines: the legacy and via-IR `EvalOrder` settings (the other six flag combinations are dropped) |
 | D05 | Frozen profile solc 0.8.38; 0.8.34 fixtures only as SolKey compatibility checks |
 | D06 | Artifact table: `creationCode`/`runtimeCode` read from the roadmap contracts' whole-input `Artifact` table, a source-semantics parameter |
 | D07 | Full fixed-point types beyond pinned solc's acceptance boundary |
@@ -2163,7 +2170,7 @@ Upstream symbols mapped to in-profile and non-profile rows (the scope table's `c
   - missing: no `EvmSpec` instance names a fork; the EVM interface must fix Osaka
   - missing: reference-EVM versions unlocked
   - missing: the code-size idealization (D09) means the reference EVM used for vectors must be configured or patched to skip EIP-170/EIP-3860, or such vectors kept below the limits
-- **D04 Public theorem over solc's two pipelines: the legacy and via-IR `EvalOrder` settings (revised 2026-10-29: the other six flag combinations are dropped)**
+- **D04 Public theorem over solc's two pipelines: the legacy and via-IR `EvalOrder` settings (the other six flag combinations are dropped)**
   - lowering: `Solidity.EvalOrder` (Solidity.Syntax.Raw, `Solidity/Syntax/Raw.lean:392`) — the three evaluation-order flags
   - lowering: `Solidity.EvalOrder.viaIR` (Solidity.Syntax.Raw, `Solidity/Syntax/Raw.lean:400`) — the via-IR combination
   - missing: the public theorem's settings type must range over exactly the two pipelines and map each to its `EvalOrder` (`{}` for legacy, `EvalOrder.viaIR`); admission must refuse the other six flag combinations (manual `evalOrder` overrides)
@@ -2299,6 +2306,8 @@ Dependencies between proof obligations found while building the ledger:
 
 ## Limitations
 
+- The module ledger is a planning estimate; inversions, parallel imports,
+  shared writes and sizes are only as good as that estimate.
 - Several checks are structural: the `evm` and `theorem` columns come from
   category defaults, the ledger-symbol rows are derived, and a `missing`
   list is checked for presence and shape, not for content.

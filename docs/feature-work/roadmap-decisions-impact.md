@@ -328,7 +328,7 @@ The audit applied the following Markdown corrections outside
 - [options.md](../options.md) O4: the `transfer` diamond rationale no longer
   says the run books a refused payment.
 
-**Child obligations: Lean docstrings** (left to their owners):
+**Child obligations: Lean docstrings** (open):
 
 | Location | Stale text |
 |---|---|
@@ -344,8 +344,8 @@ The audit applied the following Markdown corrections outside
 
 ## 5. Questions
 
-None. Every decision can be met as stated. Two choices are design work for
-the owners, not scope questions:
+None. Every decision can be met as stated. Two choices are design work,
+not scope questions:
 
 - how allowed resource failures enter `Lang` (through `Env`, or `sem` as a
   relation);
@@ -362,7 +362,7 @@ no separate search.
 
 | Decision | Revises | Affected here | Verdict |
 |---|---|---|---|
-| Settings revised: solc's two pipelines only (legacy order with the pragma's ABI coder; via-IR with coder v2) | §2.7, §1 (settings row) | `legacyOrderOverride` (`Solidity/Frontend/Import.lean:666`) no longer needs to express six more combinations: modern imports already reach the two pipeline orders. The ABI coder becomes a settings axis that `Solidity/Frontend/Source.lean` and `Solidity/Frontend/SolcJson/Admission.lean` already read. `compile_correct` is U. | U for the order; R for stating the public theorem over two pipelines |
+| Settings revised: solc's two pipelines only (legacy order with the pragma's ABI coder; via-IR with coder v2) | §2.7, §1 (`EvalOrder` row) | `legacyOrderOverride` (`Solidity/Frontend/Import.lean:666`) no longer needs to express six more combinations: modern imports already reach the two pipeline orders. The ABI coder becomes a settings axis that `Solidity/Frontend/Source.lean` and `Solidity/Frontend/SolcJson/Admission.lean` already read. `compile_correct` is U. | U for the order; R for stating the public theorem over two pipelines |
 | Osaka gas caps (EIP-7825, block limit) idealized | §2.4 | No Lean models gas. "Any transaction may revert from gas exhaustion" now covers only a gas limit chosen too low. The `Contracts.lean:382` resource list gains the cap idealization. | U for Lean; R for `EvmSpec` |
 | Forced ether credited by the environment | §2.3, R32/R33 | `Sim.netSelf` (`Solidity/Evm/Sim.lean:211`, "the contract's own entry is never moved") and `compile_net` hold within one transaction without environment frames (V). `State.havoc` (`Solidity/Semantics/RunFrame.lean:1158`) already lets the own balance change across a callback: U, now justified. `World.enter` (`Solidity/Semantics/Lifetime.lean:50`, `Solidity/Semantics/ContractWorld.lean:134`) has no credit between transactions. | V / R |
 | Stipend cost rule for payments to our own instances | §2.2 (stipend texts), R33 | A carve-out from the answers-regardless-of-gas decision. For our own instances the rule decides whether `receive`/fallback runs within 2300 gas; for environment callees, answers still range over all outcomes. The stipend texts in §2.2 and §4 stay R: they must say which case they cover. The rule has no Lean artifact, and the compiler must enforce failure for bodies it does not admit. | R |
@@ -396,7 +396,7 @@ The second round asks no new question of this audit.
   mismatches. Neither exit comes from the audit, which changed no Lean. Peak
   memory is unknown because the sampler recorded nothing.
 - **Child obligations:**
-  - every R and F row above, by its owner;
+  - every R and F row above;
   - the docstring table of §4;
   - the restriction ledger's §8 discharge requirements.
 

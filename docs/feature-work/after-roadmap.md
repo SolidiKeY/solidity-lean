@@ -64,7 +64,7 @@ not refactored; automation adds Lean-only rules with soundness proofs, as
 
 | Feature | Exists | Missing | Owner |
 |---|---|---|---|
-| Events | `LOG n` (`Backend/Opcode.lean`); logs in the source (S04.04); ABI encoder (ABI lowering); YQ6 approved | lowering `emit`, logs in the interface observation, bridge rows | **VY4** (Y07.02), not repeated here |
+| Events | `LOG n` (`Backend/Opcode.lean`); logs in the source (S04.04); ABI encoder (ABI output); YQ6 approved | lowering `emit`, logs in the interface observation, bridge rows | **VY4** (Y07.02), not repeated here |
 | Code size | `runtimeCodeLimit := some 24576` (`Roadmap/Evm.lean`), idealized by interface-contract Q2 | refusal of oversized artifacts | PC03 |
 | Tooling | JSON CLI (`Frontend/Cli.lean`), artifacts (`Backend/Creation/`), solc-JSON import | standard JSON, ABI JSON, metadata, source maps, layout report, adapters | PC08, PC09 |
 | Gas | one cost lemma (`Evm/MemoryCompile.lean`) | any optimizer; internal frames live in memory (interface-contract Q2) | PC01, PC02, PC04–PC07 |

@@ -85,7 +85,7 @@ or `combination-upstream`; one mapping to excluded and upstream rows only
 `exclude` row to cite Q1 and each `abstract` row Q2 with a permitted outcome;
 the scope script also requires Q1 to be cited by exactly the 30 rows of the
 excluded set (the decision says "All 30"), so a later exclusion cannot
-inherit it, and ties Q6 to `fixedPoint`. A missing or malformed `record` is
+inherit it, and ties Q6 to `fixedPoint`. A malformed `record` is
 reported as a `--check` error. One supplement does not edit the ledger file:
 the 20 Yul symbols that the in-profile canonical rethrow
 `assembly { revert(add(d, 32), mload(d)) }` needs are mapped to
