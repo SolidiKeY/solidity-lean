@@ -38,11 +38,11 @@ CallbackSound	1
 CallbackSound.Calls	88345
 CallbackSound.Payments	25681
 CallbackSound.Rules	44818
-CallerModel	12989
+CallerModel	12986
 CallerModelRun	229433
-CallerModelValid	15104
+CallerModelValid	15103
 CapturePayments	16510
-ChainGen	48076
+ChainGen	48075
 ChainKit	25696
 ChainRules	303
 Chains	1
@@ -175,7 +175,7 @@ EvalEqs	8897
 ExactReduction	2540
 ExactRun	4758
 ExactUpdates	6759
-ExpandLaws	46426
+ExpandLaws	46424
 FilteredMembership	3491
 FiniteMembership	1931
 FirstOrder	805
@@ -375,11 +375,11 @@ SurfaceRevert	19023
 SurfaceSpec	116905
 SymbolicPaths	2447
 Symex	21767
-SymexFragment	77954
+SymexFragment	77953
 SyntaxSize	11736
 Taclet	711540
 TacletShapes.Checkpoint	3020
-TacletShapes.Derive	20168
+TacletShapes.Derive	20167
 TacletShapes.Key	20
 TacletShapes.Lean	45858
 TacletShapes.Shape	3234
