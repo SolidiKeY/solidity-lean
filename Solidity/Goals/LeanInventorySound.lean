@@ -43,8 +43,9 @@ deriving DecidableEq
 
 /-- A consumer. Only the first four are independent roots; `blanket` (a root importing
 everything, or a whole-tree scan) is secondary coverage, and `ownControls` (such as a
-runner of every Controls/Pins file) demands each used declaration for its own family
-only. Kinds are `World` facts: a Controls runner labelled `test` violates `Adequate`. -/
+runner of every Controls/Pins file) demands each used declaration for that declaration's
+own family only. A consumer's kind is a `World` fact: a Controls runner labelled `test`
+violates `Adequate`. -/
 inductive ConsumerKind (F : Type) where
   | goalProof | test | runner | cli | blanket | ownControls
 deriving DecidableEq

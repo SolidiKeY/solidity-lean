@@ -23,10 +23,11 @@ Open targets; neither replaces the historical `genericYulViewsPreserve` (`Goals/
   correspondence (`ScalarPilot`).
 
 Each `Instances` field below pins the view it names; `finiteView` is pinned by
-`scalarPath` and `apart`. `Geometric` pins placement: `scalarPathView`/`patchScalarSlot`
-(`.scalar`), `physicalSlot` over `Storage.Loc.hash`/`.data` for mappings and dynamic data
-(`.key`, `.data`, `.length`), `packedStart` for packed arrays and scalar structs (`.elem`,
-`.field`), and dirty-bit cleaning of narrow memory values (`.memoryScalar`, `Params.cleanDirty`).
+`scalarPath` and `apart`, and `patchScalarSlot` also by `scalarPath`. `Geometric` pins
+placement: `scalarPathView`/`patchScalarSlot` (`.scalar`), `physicalSlot` over
+`Storage.Loc.hash`/`.data` for mappings and dynamic data (`.key`, `.data`, `.length`),
+`packedStart` for packed arrays and scalar structs (`.elem`, `.field`), and dirty-bit
+cleaning of narrow memory values (`.memoryScalar`, `Params.cleanDirty`).
 
 Families with no conjunct of their own (encoders fold the pinned scalar, key, data and
 packing placements): `WordMappingRoot.encode`, `NestedWordMappingRoot.encode`,
