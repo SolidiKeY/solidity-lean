@@ -154,9 +154,9 @@ The recorded source baseline on `work` has verified remote ancestry. Commit
 under the ignored `.artifacts` directory.
 
 Lean is 4.24.0 (commit `797c613eb9b6d4ec95db23e3e00af9ac6657f24b`), Lake
-5.0.0-src+797c613. Docker enforcement without systemd requires the separate
-explicit runtime-recovery authorization; the original lane approval alone
-does not authorize it. The owned Docker container enforces 12 GiB, zero swap and one CPU.
+5.0.0-src+797c613. The separate explicit runtime-recovery authorization grants
+Docker enforcement without systemd; the original lane approval alone does not
+authorize it. The owned Docker container enforces 12 GiB, zero swap and one CPU.
 Every heavyweight Lean process uses LEAN_NUM_THREADS=1 and explicit -j1. The
 writer lock and parent-memory monitor preserve the 4 GiB reserve; interrupted
 checks stop the owned container before releasing the lock. An actual cancellation
@@ -293,8 +293,8 @@ original-driver pass, both required for full readiness.
 
 ## Publication identity: 89373e34cdfd6bb5db7054b1c204d01edffc5fa7
 
-The ancestry-verified publication has byte-identical Admission and Linearization,
-as is Trace; published Controls still lacks the reviewed backfill. All six
+The ancestry-verified publication has byte-identical Admission, Linearization
+and Trace; published Controls still lacks the reviewed backfill. All six
 producer pins remain identical. Five new modules remain: Audit, GraphControls,
 Identity, OrderObstruction and Renaming, plus the Controls delta and owned
 tests/checker/docs. The earlier b419/seven-module accounting is historical.
@@ -390,8 +390,8 @@ KeySort and full corpus pass. Full run-lean.sh and isolated unchanged published
 OpenLoops instead hit the unchanged 4 GiB reserve; no full runtime/readiness pass.
 See tests/sol-c3-exactness/INTEGRATED-HANDOFF.md and evidence/integrated-gates.json
 for commands, exits, timings, proof boundaries, retained failures and exact
-cache request. Source integration establishes no worker shipping/import or
-master-wide cache freshness is claimed. Full driver/final acceptance remain open.
+cache request. Source integration establishes neither worker shipping/import nor
+master-wide cache freshness. Full driver/final acceptance remain open.
 
 
 ## b86 adoption and artifact-scanner repair (2026-11-05)
