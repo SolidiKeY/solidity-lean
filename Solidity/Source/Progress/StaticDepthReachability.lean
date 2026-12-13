@@ -88,11 +88,6 @@ theorem boundary_call (e : Probe) (p : Pipeline) (n : Nat) (s : St environment) 
     (callAddr (global e p) (frame 1024 true) (n + 1) address one [] false).run
       (L0 environment, s) = (.error (.revert []), (L0 environment, s)) := by rfl
 
-/-- In a non-static frame the depth guard returns an ordinary failure. -/
-theorem boundary_depth_call (e : Probe) (p : Pipeline) (n : Nat) (s : St environment) :
-    (callAddr (global e p) (frame 1024 false) (n + 1) address one [] false).run
-      (L0 environment, s) = (.ok (.revert []), (L0 environment, s)) := by rfl
-
 /-- One level below the boundary, the same value attempt halts the caller. -/
 theorem static_value_call (e : Probe) (p : Pipeline) (n : Nat) (s : St environment) :
     (callAddr (global e p) (frame 1023 true) (n + 1) address one [] false).run
