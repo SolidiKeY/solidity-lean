@@ -1,25 +1,23 @@
 # G04 — compiler theorems and restrictions audit
 
-Roadmap group G04 ([coverage-plan.md](../coverage-plan.md), wave 0): audit the
-current compiler theorems and every fragment/input restriction, and assign each
-restriction to the group that must discharge it. This is a read-only audit: no
-Lean module, generated file or TestSuite file changed. It records what the base
-revision proves. It does not claim that any final obligation is met.
+This source-pinned audit of [coverage-plan.md](../coverage-plan.md) inventories
+compiler theorems and fragment/input restrictions. It describes the cited base,
+not the current integrated compiler, and establishes no final obligation.
 
 - **Base revision:** `127c2ee59de16971e45b08a2def54f4e5fae8e2a` ("Refresh
   integration"). Every `file:line` below refers to that revision.
-- **Method:** ranged reads of `Solidity/Evm/*.lean`, `Solidity/Theorems.lean`,
-  `TrustAudit.lean`, `Bridge/SolidityBridge/{Evm,CompilerSimulation,ExternalEvm}.lean`
-  and `Bridge/SolidityBridge/ExternalEvm/Obstructions.lean`; `git grep` for every
-  cited declaration and for every constructor of the core leaf result
-  (`StmtOut.refused`); the documents named in the assignment. No Lean server and
-  no build were used, and no `#print axioms` was added: the axiom pins already
-  present (`Solidity/Theorems.lean:350–357`,
+- **Evidence boundary:** source inspection of `Solidity/Evm/*.lean`,
+  `Solidity/Theorems.lean`, `TrustAudit.lean`,
+  `Bridge/SolidityBridge/{Evm,CompilerSimulation,ExternalEvm}.lean` and
+  `Bridge/SolidityBridge/ExternalEvm/Obstructions.lean`, including
+  `git grep` checks of declarations and `StmtOut.refused` construction sites. These observations do not constitute
+  Lean elaboration, a build or a fresh `#print axioms` check. Existing axiom
+  pins (`Solidity/Theorems.lean:350–357`,
   `Bridge/SolidityBridge/CompilerSimulation.lean:74–77`, `TrustAudit.lean:385–476`)
-  are cited and were not re-run.
-- **In-flight lanes:** the Codex lanes listed in [§5](#5-in-flight-lanes-to-re-check)
-  edit `Solidity/Evm/`, the frontend and the semantics. Facts marked **⟳lane**
-  are pinned to the base and must be re-checked after that lane merges.
+  provide the cited evidence; they have not been re-run for this audit.
+- **Revalidation dependencies:** [§5](#5-in-flight-lanes-to-re-check) identifies
+  changes to `Solidity/Evm/`, the frontend and semantics that require a fresh
+  audit. **⟳lane** marks base-pinned facts, not a claim about merge status.
 
 ## 1. Theorem inventory
 
@@ -184,14 +182,13 @@ them.
 
 ## 3. Ownership gaps
 
-Every restriction above maps to at least one G/S row. These items are owned
-only **implicitly**: the owning row's text does not name the specific defect.
-G03 should record them explicitly.
+The G/S references identify technical dependencies at the cited base, not
+current assignments or completion. The following defects need explicit coverage
+in those obligations (G03).
 
-1. **Payment disjunct as a stale weakening (R32).** G43 owns the asymmetry, but
-   nobody owns re-stating T1/T12/T13/T15 now, before G43. A statement-only
-   strengthening of the existing results may be possible, and no group is
-   assigned that interim strengthening.
+1. **Payment disjunct as a stale weakening (R32).** The G43 asymmetry
+   obligation does not explicitly cover re-stating T1/T12/T13/T15. A
+   statement-only strengthening may be possible; that interim result is open.
 2. **Machine `fault` conflates divergence with malformed code (R38).** This is
    implied by G49.03 ("matching progress/traces") and G47, but no row names it.
 3. **Source fixed depth `recDepth = 1024` (R08).** This is source semantics, not
@@ -207,12 +204,13 @@ G03 should record them explicitly.
 6. **Stale public documentation** (see [§4](#4-other-findings-at-the-base)). Only
    G55 ("public claims") covers it.
 
-No restriction was found with no plausible owner at all.
+Every restriction has at least one plausible G/S dependency; this mapping does
+not prove discharge.
 
 ## 4. Other findings at the base
 
-These are facts found during the audit. None is fixed here, because this group
-edits no Lean and the documents are owned elsewhere.
+These source-pinned discrepancies require separate validation and correction;
+this inventory does not establish that they are fixed.
 
 - [compiler-verification.md](../compiler-verification.md#what-is-proved):
   - Its `compile_storage` block omits the divergence disjunct (iv) that the
@@ -245,7 +243,9 @@ edits no Lean and the documents are owned elsewhere.
 
 ## 5. In-flight lanes to re-check
 
-Facts here are pinned to `127c2ee`. Re-audit them after the lane merges.
+Facts here are pinned to `127c2ee`. The lane identifiers below identify
+revalidation triggers, not active workers. Re-audit the affected facts against
+any integrated implementation change.
 
 | Codex lane | Restrictions likely changed |
 |---|---|
@@ -266,9 +266,9 @@ Facts here are pinned to `127c2ee`. Re-audit them after the lane merges.
 
 ## 6. Open scope questions
 
-**Answered 2026-10-29:** see [User decisions](../solidity-scope.md#user-decisions-2026-10-29). The questions below are kept as asked.
-
-These do not block this audit. They need a user decision; evidence is given.
+The [User decisions](../solidity-scope.md#user-decisions-2026-10-29) resolve
+Q1–Q3 as summarized below. The alternatives explain the scope of each decision;
+they are not pending requests for approval.
 
 - **Q1 — Hash/slot premise.** R34 is a global injectivity assumption, and the
   roadmap rejects it. Collision freedom for symbolic storage slots
@@ -281,8 +281,8 @@ These do not block this audit. They need a user decision; evidence is given.
 - **Q2 — Dangling storage aliases (R36).** solc-alignment classifies writes
   through an alias to a popped element as "compiler-specific/undefined".
   G28 compiles them "under the selected source semantics". Are such programs in
-  profile with solc's slot behaviour, or should G00 record an exclusion? Until
-  decided, R36 is a narrowing.
+  profile with solc's slot behaviour, or should G00 record an exclusion?
+  R36 remains a narrowing until the compiler implements the selected semantics.
   *Decided:* in profile, with solc's logical slot behaviour (R36, §8).
 - **Q3 — Payment acceptance oracle (R33).** An oracle over recipients is
   existing behaviour. The roadmap (G47) replaces it with actual execution
@@ -294,27 +294,23 @@ These do not block this audit. They need a user decision; evidence is given.
 
 ## 7. Handoff
 
-- **Base/patch:** base `127c2ee`. The patch adds this file, one line in
-  `docs/coverage-plan.md` and one line in `docs/README.md`.
-- **Checked:** the theorem statements (T1–T21) read from source; each `inFrag`
-  arm, `StmtFrag` constructor, `Sim`/`StateRepr` field and machine
-  simplification read; cited declarations confirmed with `git grep` at the
-  head; `StmtOut.refused` construction sites enumerated.
-- **Not checked:** no Lean elaboration, no axiom re-run, no build. The R32
-  unreachability is an observation, not a theorem.
-- **Remaining child obligations:**
-  - every R-row's discharging group;
-  - the six implicit ownerships in §3 for G03;
-  - the stale-document fixes in §4;
-  - Q1–Q3 for the user/G00;
-  - lane re-checks in §5.
-- **Elapsed:** about 45 minutes wall-clock (01:01–01:45 UTC, 2026-10-29) on a 4-core VM; no Lean process run, so peak RSS is not applicable.
+The evidence covers source readings of T1–T21, `inFrag` arms, `StmtFrag`
+constructors, `Sim`/`StateRepr` fields, machine simplifications and
+`StmtOut.refused` construction sites at base `127c2ee`. It excludes Lean
+elaboration, fresh axiom checks and builds. R32 unreachability is an observation,
+not a theorem. The audit navigation references are
+`docs/coverage-plan.md` and `docs/README.md`.
+
+Open obligations comprise every R-row's discharge, explicit coverage of the six
+defects in §3, the documentation discrepancies in §4 and revalidation under §5.
+Q1–Q3 have selected scope decisions (§6, §8); implementing and proving their
+requirements remains separate.
 
 ## 8. Decision follow-up (2026-10-29)
 
 The [user decisions](../solidity-scope.md#user-decisions-2026-10-29) answer
-Q1–Q3. R32–R36 above now carry the decided premise form. This section records
-what changed and what each row still needs. The full repository impact of
+Q1–Q3. R32–R36 carry the selected premise form. This section states
+the remaining discharge requirements. The full repository impact of
 every decision is in [roadmap-decisions-impact.md](roadmap-decisions-impact.md).
 The base for this follow-up is `caf52ecd4dde5d37cbc0098d47de1a01aa218285`. No
 file cited in §1–§2 changed between `127c2ee` and that base, so every
@@ -328,7 +324,7 @@ file cited in §1–§2 changed between `127c2ee` and that base, so every
 | R35 | G00 Q3, G01 Q3 | O now, N final | Unchanged | Osaka `KECCAK256` over memory bytes; the per-run premise ranges over those byte preimages. |
 | R36 | G04 Q2 | N, or a scope decision | N, plus a source delta | Compile alias use after `pop`/`delete` with solc's logical slot behaviour by relating the source's past-the-end `shadow` slots in `ReprAt`. Physical packing stays unobservable. The same relation unblocks `push()` of a struct (R18). The source must first keep what solc keeps when `push(v)` lands on a recycled slot (`SVal.strip`). |
 
-**Handoff given to the owners.**
+**Discharge dependencies.**
 
 - **R32/R33 → G43, G47, G22.02/G22.05, S04.03.** The current results remain
   valid as statements about a narrower environment: a history-free payment
@@ -337,58 +333,55 @@ file cited in §1–§2 changed between `127c2ee` and that base, so every
   "no-callback reading is a special case" requirement (G01 Q4) applies to
   payments too: the history-free statements must become corollaries.
 - **R34/R35 → G27.05, G46.02/G46.03/G46.05, G01.** `PublicCorrectness`
-  (`Solidity/Roadmap/Contracts.lean:410`) has no hash premise yet. G01 adds
-  it (g01-contracts-rev). The probability lemma is this batch's
-  hash-collision-bound task. The calculus already uses a narrower, per-goal
+  (`Solidity/Roadmap/Contracts.lean:410`) has no hash premise yet. The G01 obligation
+  (g01-contracts-rev) must supply it. The probability lemma is the separate
+  hash-collision-bound obligation. The calculus already uses a narrower, per-goal
   premise (`Fml.ValidH`, `Solidity/Calculus/HashPremise.lean:117`), which
   G51 must bridge to the per-run reading.
 - **R36 → G28, G30, G27.03.** The dangling-alias programs are in profile;
   the `rejected` regression (`Solidity/Evm/Examples.lean:354`) records the
   current gap. It must be reversed by G28, not deleted.
 
-**Not done here.** No Lean changed. The R32 strengthening, the history-dependent
-response and the per-run premise are child obligations of the groups named
-above.
+**Open results.** The R32 strengthening, history-dependent response and per-run
+premise remain obligations of the groups named above; this audit supplies no
+implementation or proof of them.
 
 ## Review
 
-Separate read-only finder and skeptic reviews (subagents, no Lean server,
-read-only git/sed) were run on commit `f31d89d`. Both spot-checked about 40–60
-citations against the code; apart from the slips below, all matched. Confirmed
-findings, each re-checked against the code and fixed in this revision:
+The source review at `f31d89d` qualifies the ledger as follows. Its citation
+spot-checks are not a build or exhaustive verification. The technical
+clarifications below remain relevant when revalidating the pinned evidence.
 
-**Finder**
+**Finder clarifications**
 
-1. R12 overstated the compiler gap. Signed `**`, `<<` and `~` are source-refused,
-   and `unchecked` signed arithmetic is admitted through `uint` wrapping.
-   Narrowed, with the source owners added.
-2. R25's example was not vacuous: the cost is `n + 1` and fits the premise.
-   Restated as a source/solc mismatch.
-3. Push forms were missing from R18 (`assignLocalPush`, `pushOpAssign`,
-   `pushIncDec`, alias-to-`push()`). Added.
-4. R30 omitted the `StateRepr` separation fields. Added.
-5. T6's fixed environment (`freshT`/`Machine.init`) was not recorded. Added.
-6. R24 stated the bound as `≤ L`; it is `k < L`. Corrected.
-7. R32 missed the `Stmt.lean:123` propagation site. Added.
-8. The axiom-pin claim for T19 was too broad. Corrected.
-9. Citation slips: `Compile.lean:24–25` is now `:25–26`.
-10. The source environment keys were not covered. Added as §3 item 5.
+1. R12: signed `**`, `<<` and `~` are source-refused; `unchecked` signed
+   arithmetic is admitted through `uint` wrapping. These are not compiler gaps.
+2. R25: cost `n + 1` fits the premise; the example is a source/solc mismatch,
+   not a vacuous theorem instance.
+3. R18 includes `assignLocalPush`, `pushOpAssign`, `pushIncDec` and
+   alias-to-`push()` refusals.
+4. R30 includes the `StateRepr` separation fields.
+5. T6 requires the fixed `freshT`/`Machine.init` environment.
+6. R24 requires `k < L`, rather than merely `≤ L`.
+7. R32 includes the `Stmt.lean:123` propagation site.
+8. The T19 axiom-pin qualification distinguishes pinned declarations from
+   those without a pin.
+9. The module-docstring citation is `Compile.lean:25–26`, not `:24–25`.
+10. Source environment keys are covered in §3 item 5.
 
-**Skeptic**
+**Skeptic clarifications**
 
-1. R32 confirmed. The dead `diverge` `pays ∧ revert` branch and the stale Lean
-   docstrings are now recorded.
-2. §4: `Payment.lean:16` was wrongly listed as stale and is removed. The
-   assurance.md capacity is the per-allocation premise; reworded. Two more
-   stale "no loops" texts were added.
-3. R12: the `unchecked` example was refuted. Removed.
-4. R14: `string` keys fail through R10, not the key check. Reworded.
-5. R19: a same-type fixed copy is admitted. The example is replaced by a
+1. R32 includes the dead `diverge` `pays ∧ revert` branch and stale Lean
+   docstrings; this remains a source observation, not a proved strengthening.
+2. §4 does not classify `Payment.lean:16` as stale. The assurance.md capacity
+   is the per-allocation premise; the stale "no loops" texts are separate.
+3. R12 does not use `unchecked` as a rejected example: it is admitted.
+4. R14: `string` keys fail through R10, not the key check.
+5. R19: a same-type fixed copy is admitted; the counterexample is a
    fixed-to-dynamic copy.
-6. R18 was incomplete (same as finder 3).
-7. R21 overclaimed rebinding. Narrowed to flag-changing rebinds.
-8. T13 also drops `Sim` from disjunct (iii); R32's list now includes T15; R38
-   names the classical case split, not `Classical.choose`.
+6. R18's push-form refusals include all forms listed in finder item 3.
+7. R21 excludes flag-changing rebinds, not every rebind.
+8. T13 drops `Sim` from disjunct (iii); R32 includes T15; R38 names the
+   classical case split, not `Classical.choose`.
 
-Rejected or unconfirmed: none. The finder's remaining slip (R23's line range)
-was not changed: the cited range includes the jumps bullet.
+R23's cited line range includes the jumps bullet; the range is intentional.
