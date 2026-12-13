@@ -6,7 +6,7 @@ import Solidity.Syntax.Elab.UncheckedNegationComputationV2
 /-!
 # Unchecked negation producer v2: candidate API
 
-Additive production helper for H8461/H8489. The public elaborator does not yet
+Additive production helper for unchecked negation. The public elaborator does not yet
 select this helper. The consumer owns receipt binding and Source simulation.
 The allocator reserves semantic variable indices, including noncanonical
 spellings such as `se01`; it does not reject or rename caller bindings.
