@@ -1,28 +1,22 @@
-# H62 item 3: G52 differential pipeline
+# Differential pipeline audit
 
-**Partial checkpoint; original persistent goal remains unfinished.** No release,
-merge, pre-gate, push, deployment or whole-G52 completion is claimed.
+**Partial evidence; the full differential goal remains unfinished.** No release,
+merge, pre-gate, push, deployment or whole differential-goal completion is claimed.
 
-## Identity and ownership
+## Scope
 
-- Batch `solidity-h62-3-20261106`, task `g52-differential`.
-- VM checkout `/workspace/solidity-lean`; branch
-  `codex/solidity-h62-3-20261106/g52-differential`.
-- Exact base `c6f550e281a7e5affa9a99bc2cdaed556dec00e4` was fetched from origin,
-  confirmed an ancestor of published origin/master, and branched under the
-  repository writer lock. The older clean `work` branch was preserved.
-- Original rendered-prompt identity:
-  `cfb57e23877434d2124fa671a4edff190a9a6e6f2b6b473cef22b2d220d8965b`.
-- Only the two assigned new script/test directories and this document changed.
-  V17 keeps every existing validation/release file. H55 owns G49/G50; this lane
-  does not implement or alter that producer. No original Lean declaration,
-  frozen statement, premise, exclusion, observation or proof budget changed.
-  New Lean declarations/helpers: zero; new axioms/sorry/trust shortcuts: zero.
-- Coordinator inputs at `/workspace/h62-coordinator-inputs` passed all five
-  provided SHA256 checks. `ownership.json` confirms this additive scope and
-  records G52's V17 incumbent and HOST1 relay dependency.
+Original audit provenance: base `c6f550e281a7e5affa9a99bc2cdaed556dec00e4`,
+rendered-prompt SHA256
+`cfb57e23877434d2124fa671a4edff190a9a6e6f2b6b473cef22b2d220d8965b`.
 
-## Checkpoint status and exact counts
+Existing validation/release files and the separate source producer are outside
+this additive integration. Original Lean declarations, frozen statements,
+premises, exclusions, observations and proof budgets remain unchanged.
+`ownership.json` records the additive scope and relay dependency; the coordinator
+inputs at `/workspace/h62-coordinator-inputs` passed all five SHA256 checks.
+
+
+## Coverage status and exact counts
 
 | Queue item | State | Evidence and remaining work |
 |---|---|---|
@@ -50,7 +44,7 @@ gas agreement. Execution starts from installed runtime bytecode and encoded
 initial storage; deployment/world behavior is untested. These limits stay
 explicit in `typed-differential.json`; `full_g52_complete` is always false.
 
-## Pins and H44 storage
+## Pins and bulk storage
 
 Bulk inputs/results and private build products stay at
 `/workspace/h44/g52-differential`; the independent replay is at
@@ -148,7 +142,7 @@ producer source hashes.
 - No checking-speed refactor occurred, so a before/after Lean checking regression
   delta is not applicable. Raw bounded timings remain available. The required
   >10% regression stop remains binding for any future refactor.
-- No `RUNTIME_GATE_PASS`, full `./run-lean.sh`, G54/G55, full theorem, fixture
+- No `RUNTIME_GATE_PASS`, full `./run-lean.sh`, release gates, full theorem, fixture
   conformance, deployment or general source/compiler correctness claim follows.
 
 An exploratory comparison failed while validating the initially unprefixed
@@ -157,16 +151,12 @@ and rerun successfully. An attempted control run in the read-only shell could
 not create temporary files; the authorized writable run passes. These setup
 failures are not counted as passing observations.
 
-## Original goal handoff and remaining queue
+## Remaining coverage and acceptance work
 
-This is the required fresh-thread handoff after three completed bounded work
-items: pinned generation/compiler acquisition, reference plus real-fragment
-execution, and independently reviewed accounting/reproduction. It does **not**
-complete the four-checkpoint assignment or authorize a replacement goal.
-Resume this same VM, branch and original persistent goal. `get_goal` is not
-exposed; coordinator explicitly says that absence is not a blocker. No second
-goal, timer or competing continuation was created. The final saved report gives
-the full committed head and artifact checksums.
+The recorded generation/compiler, reference/real-fragment execution and
+accounting/reproduction results do **not** complete the four-part assignment
+or authorize a replacement goal.
+
 
 Next work, still within the exact assigned scope:
 
@@ -177,7 +167,7 @@ Next work, still within the exact assigned scope:
 2. Coordinate V17/VT1/VY5 on the full executable source/runtime producer and
    exact retained observations. The registry names HOST1 `979c7444` as ready
    once relayed; that object and `relay.sh` are unavailable on this VM.
-   `docs/feature-work/roadmap-g03-ledger.md` records G52 -> G49.02. H55 owns
+   `docs/feature-work/roadmap-g03-ledger.md` records differential -> G49.02. source-producer work owns
    G49/G50. Do not duplicate that producer, edit its files, adopt stale profiles,
    or replace real semantics with a Python/JS arithmetic oracle.
 3. Connect the 366-input corpus to that actual executable producer, then connect
@@ -189,7 +179,7 @@ Next work, still within the exact assigned scope:
    with source/bytecode/input hashes, exact seeds and minimized reproducer.
    No mismatch ticket is currently owed by the 320 matching primitive cases.
 5. Complete original final affected/full acceptance gates, independent reviews,
-   before/after timings when applicable, committed checkpoint handoffs, H44
+   before/after timings when applicable, committed checkpoint handoffs, bulk evidence
    manifests and patch exports. Keep the persistent goal unfinished until all
    four checkpoints and assigned backfill are actually complete.
 
@@ -201,18 +191,11 @@ Independent EEST/reference and accounting backfill can continue while these
 are resolved. No scope exclusion or premise change is requested or approved.
 
 
-## EEST reference milestone and authorized master update
+## EEST reference observations
 
-The coordinator explicitly instructed merging origin/master before the next
-commit. The lane backed up its uncommitted work under H44, verified that the
-published master contains d448d0f7658bec8e4a41e0d35b00dea98154c580, and fast-forwarded
-to 5f14596531efea2be64f1a5e7a83afa5e151e865. Existing lane work was preserved.
-The original base/goal and branch remain unchanged in identity. This explicit
-merge authorization does not authorize pushing, publishing, or another merge.
-H82 now replaces exact-file agreement for statement-preserving work; no such
-agreement request is pending here. Frozen statements/interfaces/budgets and
-axioms remain unchanged. All29 previously checked producer sources retain their
-original recorded hashes after this integration.
+All 29 previously checked producer sources retain their original recorded hashes
+after integration. Frozen statements, interfaces, budgets and axioms are unchanged.
+
 
 New reference evidence supersedes the earlier pending-only EEST census:
 all19,093 unique Osaka state-test variants were selected;18,315 match the pinned
@@ -285,7 +268,7 @@ Continue the existing goal. Next independent items: implement expected-invalid
 transaction rejection classification for all778 cases, reproduce the deterministic
 export, expand archive-format census, and inspect newly integrated
 scripts/roadmap-v17-differential.py for the live producer adapter. Dependent waits
-must be reported as {lane,item} per H82; they never justify stopping independent
+must be reported as {lane,item} by dependency; they never justify stopping independent
 backfill. Full source/runtime integration, applicable gas/world/deployment evidence,
 actual mismatch minimization/owner relay, and final original gates stay open.
 
@@ -296,7 +279,7 @@ No independent work is blocked by these completed fixes. The pre-merge source
 backup retains the actual full-run adapter before the targeted IPC-stop fixes.
 
 
-## Expected-invalid transaction classification and H70 binding answer
+## Expected-invalid transaction classification and producer binding
 
 This checkpoint executes and classifies all778 formerly unsupported invalid
 transactions. The observed rejection category is derived from pinned engine
@@ -312,7 +295,7 @@ All778 cases match. They cover19 observed categories and22 expectation/alternati
 forms. In91 cases both intrinsic and calldata-floor constraints fail; both facts
 are retained and only explicit expected alternatives can match. No skip or
 arbitrary exception is counted as a match. New control module docstrings name
-the guarded regression as required by H90; no new phase/roadmap folders exist.
+the guarded regression as required by the regression policy; no new phase/roadmap folders exist.
 Nine pure controls and one real-worker accepted-invalid contradiction control
 pass without skips. Wrong expected roots, overlapping gas failures, unknown host
 errors, and incompatible rejection categories are covered.
@@ -349,7 +332,7 @@ G52_BULK="$BULK" node --test tests/h62/item3/g52-differential/eest_rejection_int
 node scripts/h62/item3/g52-differential/eest_reference.mjs "$BULK" 19093 rejection-complete
 ```
 
-H70 owner answer: V17 at e13a151f8f5252a038ff051dde797cc00e173f87 confirms
+Recorded producer-binding answer: V17 at e13a151f8f5252a038ff051dde797cc00e173f87 confirms
 scripts/roadmap-v17-differential.py, scripts/roadmap-v17-runtime.mjs and
 scripts/roadmap-v17-compare.mjs, last adapter change21a2807ddd1f7cd8315d6b2202e904d64162c10f.
 The domain is the complete ordered schema1 SolCases enumeration, seed0,
@@ -360,13 +343,13 @@ source inspection, with no new runtime/gate claim. Its existing soljson path
 is not substituted for this lane's required official native compiler.
 Arbitrary-contract/EEST binding remains unestablished. Exact owner answer and
 consumer inspection hashes are saved at evidence/v17-adapter-inspection.json.
-G49's current owner is claudecloud/move6-20261106/g49-final; do not duplicate it.
+composed producer's current owner is claudecloud/move6-20261106/g49-final; do not duplicate it.
 
 Continue the same original unfinished goal after these three bounded work items
 (classification, live-binding inspection, reviewed conformance/control validation).
 Next independent work: census/account non-state Osaka archive formats and expand
 admitted deterministic witnesses while awaiting arbitrary-contract/EEST source
-binding. Record waits for V17/G49 integration and the full G49 producer; do not
+binding. Record waits for V17/G49 integration and the full composed producer; do not
 stop at either while independent work remains. Full source/gas/deployment/world
 integration, mismatch minimization/relay when a real mismatch exists, all remaining
 original gates and full four-checkpoint completion stay open. No mismatch or
@@ -375,10 +358,6 @@ owner ticket was fabricated from these reference-only matches.
 
 ## All-format archive census and admitted boundary witnesses
 
-Resume identity: the actual clean checkout was761bb4865dc5f7702549966061b84acdeecd6ac8,
-a pre-existing merge of origin/master into this same branch. Its ancestry includes
-the prior checkpoint d45dfa588519efb86e2d264e55cec2850e9e6cd8. This turn did not
-reset, merge, publish or push. The original base/goal identity remains unchanged.
 
 The pinned archive now has complete format/fork inventory accounting:
 46,928members,46,927JSONfiles, one fixture metadata JSON,11,211fixture JSONfiles,
@@ -415,7 +394,7 @@ A second full census regenerated identical compressed bytes and summary bytes;
 it took38.222seconds. Five pure controls cover state variants, non-state networks,
 transition forks, transaction result forks, unknown/empty records and shared
 allocation groups. The source, generator and controls stay in existing assigned
-folders and their docstrings name the guarded regression as H90b/H112 require.
+folders and their docstrings name the guarded regression under the guarded-regression policy.
 
 The additive22-line standalone BoundaryWitness.lean driver reuses the unchanged
 `Solidity.Tools.SolCases.emit` and actual `Prog.run ... withPanics`. Its uint-word
@@ -466,7 +445,7 @@ Solidity.Tools.SolCases; no library root or core module registration is proposed
 One new Lean definition is the test's main; there are no new theorems, axioms,
 sorry, frozen statement/definition changes, exclusions or raised proof budgets.
 Checkpoint delta against the pre-existing761bb4865checkout: +1Leanfile,+22Leanlines,
-no existing Lean file edits. H112's5f1459653baseline(1.21MLeanlines,7,449files,
+no existing Lean file edits. the repository growth baseline at `5f1459653`(1.21MLeanlines,7,449files,
 ~24minfullbuild) is context only, not a new measurement or gate result.
 No checking-speed refactor occurred; old fresh-closure and new test-driver times
 are different workloads, so no before/after checking-speed improvement is claimed.
@@ -479,7 +458,7 @@ new inventory, boundary compiler artifacts and receipts. Evidence includes
 archive-census.json,archive-census-replay.json,archive-census-controls.log,
 boundary-generator.json,boundary-differential.json,boundary-toolchain.json,
 boundary-validation.log,boundary-default-regression.log and
-census-boundary-acceptance.json, all off Git under H44.
+census-boundary-acceptance.json, all off Git in bulk evidence.
 
 The original goal remains active. Next independent queue: a bounded reference
 adapter for explicitly admitted blockchain_test records, with exact refusal and
@@ -503,19 +482,7 @@ The skeptic independently verified every required census/boundary artifact and
 all1,920boundary compiler files against those hashes. No outstanding findings.
 
 
-## Coordinator re-baseline and blockchain input preparation
-
-The coordinator authorized re-baselining on origin/master advertised at
-5da4771e63a4278ed53932ac39a032e3d7aea6ed. Fetch showed that it did **not** contain
-local6a68fe831eaa6b4a9132499e243c3a7a80732dcf in ancestry, despite the merge notice.
-The common ancestor was761bb4865dc5f7702549966061b84acdeecd6ac8; the remote owned
-lane files were unchanged from that ancestor. Fast-forward correctly refused.
-The worker performed a normal authorized merge into this lane, preserving both
-heads at2cd1303a269a129ef2a84a1478e9ec5d1a3f1470. No reset, discard or push occurred;
-no owned file changed as a result of the merge. The original c6f550e base and
-persistent goal remain unchanged. Evidence:blockchain-rebaseline.json. Coordinator
-retrieval must retain the local6a68checkpoint, rather than assuming it was already
-published; the integration patch includes it.
+## Blockchain input preparation
 
 The existing generic exporter now accepts --format blockchain_test. It reuses
 the pinned archive, verifies the full inventory hash/census binding, selects only
@@ -540,14 +507,14 @@ it publishes the receipt through a temporary file too. Stream and receipt hashes
 must still be checked together. A synthetic failed-export test proves the prior
 completed stream and receipt survive a wrong-fork refusal. All3controls pass.
 The final atomic full export matches the same reviewed hash. Module docstrings
-name guarded wrong-format/fork and partial-publication regressions per H90/H112.
+name guarded wrong-format/fork and partial-publication regressions under the guarded-regression policy.
 
 Read-only finder and skeptic independently verified coverage, identity, exact
 network/format, input-only status, default-state compatibility, and publication
 fix. Neither used Lean/server or executed blockchain EVM cases. Evidence includes
 blockchain-export.json,blockchain-export-replay.json,blockchain-atomic-export.log,
 blockchain-export-controls.log and blockchain-export-reviews.json. Bulk streams
-remain off Git and are included in the committed H44 manifest.
+remain off Git and are included in the committed bulk evidence manifest.
 
 Reproduce input preparation only:
 
@@ -566,20 +533,15 @@ currently selected input format and explicitly accounted by the full census.
 
 Checkpoint Lean delta:+0files,+0lines; no existing theorem, definition, exclusion,
 axiom or proof-budget change. No Lean/full build or new checking-speed measurement
-was performed; H112's1.21Mlines/7,449files/~24min baseline remains context only.
+was performed; the repository growth baseline (1.21M lines, 7,449 files, ~24 min) remains context only.
 All full-goal obligations stay open. Waits remain V17/G49 arbitrary-contract/EEST
 source binding and claudecloud/move6-20261106/g49-final's full composed producer;
 independent reference-provider work remains actionable. No source mismatch ticket
 or complete-goal result is fabricated from input preparation.
 
 
-## Checkpoint: validated Osaka blockchain reference provider
+## Validated Osaka blockchain reference provider
 
-The checkout was already at fetched origin/master
-ba3c0f1539c8b64ac0c6c89e729481d3d398ee83. Strict ancestry checks confirm both
-053803649a3ed7809c6eed957361e07d68399ec0 and the original c6f550e base are
-ancestors; no reset, discard or additional merge was needed. Evidence:
-block-provider-baseline.json. Original branch, goal and ownership remain intact.
 
 The optional reference integration now pins @ethereumjs/blockchain@10.1.3 in the
 existing test package lock. The dependency-free Lean core has no new dependency.
@@ -646,7 +608,7 @@ Checkpoint Lean delta:+0files,+0lines,+0declarations/helpers; frozen statements
 untouched, axioms/sorry/trust additions0, proof budgets unchanged. No Lean or full
 build was rerun, and no RUNTIME_GATE_PASS is claimed. Prior actual Lean4.24.0 /
 Lake5.0.0-src+797c613 and bounded KeySort success remain historical evidence;
-H112's1.21Mlines/7,449files/~24min baseline is not a new measurement.
+the repository growth baseline (1.21M lines, 7,449 files, ~24 min) is not a new measurement.
 
 Next independent work: retain transaction return/revert/log/gas observations and
 classify expected-invalid block rejections without weakening incomplete status;
@@ -658,7 +620,7 @@ Original persistent full goal remains active and unfinished; this is a committed
 handoff checkpoint for the coordinator, with no push or publication.
 
 
-## Checkpoint: native transaction observations and block rejection classification
+## Native transaction observations and block rejection classification
 
 The existing adapter now retains native runBlock transaction results: ordered
 transaction hash/type, exact return/revert bytes, execution exception, raw logs,
@@ -733,20 +695,18 @@ Fourteen distinct controls pass without skips:11classification/observation unit
 controls,2real-provider header/admission controls and1real block-size control.
 Read-only finder/skeptic reviews cover runtime source, all rows/hashes, minimizer,
 controls and ticket boundaries; findings and fixes are in
-block-transactions-reviews.json. Independent G49 adoption reviews are recorded
+block-transactions-reviews.json. Independent composed producer adoption reviews are recorded
 separately in g49-h121-reviews.json. Reviewers used no Lean/server or heavy run.
 
-## H121: composed producer ownership and exact remaining obligations
+## Composed producer and exact remaining obligations
 
-H121 transfers the frozen Claude G49 producer to this same lane and original
-persistent goal; no new goal or former-Claude follow-up is created. We merged
-origin/master254c60df6, then exact frozen producer8e9a052f115cb12c2549db8654422a1728046a01,
-then the coordinator's latest master7683091e7c35d265b3b76fdf2a93d0197ce9f556.
-Integration head before local checkpoint edits is6039dfe7b7122e8d178f4b18ea055feea1ec1c0e.
-All ongoing owned edits were preserved. No push/default-branch publication.
+The composed producer remains unfinished implementation work, rather than a wait
+on its former provider. The frozen composed producer at `8e9a052f115cb12c2549db8654422a1728046a01`
+is an implementation dependency; adoption does not discharge its obligations.
+
 
 The existing bridge request metadata records current collector ownership while
-retaining historical provider routes and unchanged H68 Approved_i requirements.
+retaining historical provider routes and unchanged approved bridge Approved_i requirements.
 Remaining external factory families:
 
 | Factory | Producer obligations still retained by other lanes |
@@ -758,13 +718,13 @@ Remaining external factory families:
 | p10_execution_bridge | V15 opcode execution, with V14/V11/PAR dependencies |
 
 Two actual P1 examples exist, but neither closes the full independently approved
-H68 domain. V1 is explicitly trivial/coarse; V2 uses a handwritten image and a
+approved bridge domain. V1 is explicitly trivial/coarse; V2 uses a handwritten image and a
 depth-constant Boolean-cell family. They do not preserve the complete original
 Local, canonical emitted-code identity, full domain agreement or public-map
 compatibility required for production acceptance. All five full factories remain
 pending; no successful-fragment filter or certificate premise is accepted.
 
-A fresh existing serial H49 checker rebuilt the unchanged FoldedPublic closure
+A fresh existing serial source-closure checker rebuilt the unchanged FoldedPublic closure
 and controls in a private cache: H64_SOURCE_AND_CONTROLS_CHECK_PASS, actual exit0.
 Lean4.24.0 commit797c613eb9b6d4ec95db23e3e00af9ac6657f24b;
 Lake5.0.0-src+797c613. KeySort passed bounded -j1, exit0,1.306s, empty diagnostic
@@ -777,21 +737,15 @@ existing tests/h55/g49-final-theorem/bridge-requests.json:h121Adoption.
 
 Own Lean delta:+0files,+0lines,+0declarations/helpers; frozen statements touched0,
 new axioms/sorry/trust shortcuts0, budgets unchanged. No refactor or paired timing
-measurement occurred; H102's accepted historical timing protocol stays binding.
+measurement occurred; the accepted historical timing protocol stays binding.
 Next owned work is canonical production endpoint/code/admission binding, actual
 stage construction and the full public residuals, reusing existing generic
-coverage machinery rather than another conditional wrapper. G49 is now owned
+coverage machinery rather than another conditional wrapper. composed producer is now owned
 pending work, not a wait on the frozen Claude lane. V17 arbitrary-contract/EEST
 binding and the five external factory families remain typed dependencies.
 
 
-## Checkpoint: deterministic Engine, Engine-X and sync inputs
-
-The resumed checkout was clean at23c622eb31fc4a7f7ef768516561251f7e329b56 on the
-assigned branch. Its existing coordinator merge/bookkeeping commits were
-preserved. Fetch/merge of origin/master05d2c25872c4bb963a0ca7f605905e6e1e99eedc
-returned0; originalc6f550e and previousf53f026ac are ancestors. No reset, discard,
-push or default-branch publication. Evidence:engine-input-baseline.json.
+## Deterministic Engine, Engine-X and sync inputs
 
 The existing generic exporter now supports blockchain_test_engine,
 blockchain_test_engine_x and blockchain_test_sync. All fixtures retain their
@@ -842,7 +796,7 @@ bytes. Evidence:engine-input-export-runs.json,engine-input-export-replays.json,
 engine-input-first-receipts.json and engine-input-acceptance.json. The sidecar
 SHA256s are452fc176dfd074d9e460887efed298609055e0f2f568728d9edcac69d460a45c
 (allocation stream) and7254fcd67e353229b453695e7a353af0633fbffa54938e218cbd65c6c0cbf43b
-(index). Bulk remains outside Git and covered by the committed H44 manifest.
+(index). Bulk remains outside Git and covered by the committed bulk evidence manifest.
 
 Independent read-only finder and skeptic checked exact inventory coverage,
 uniqueness/order, actual format/fork, all allocation edges, gzip integrity,
@@ -852,7 +806,7 @@ engine-input-reviews.json. No new execution pass or source match is counted.
 
 Sealed state/block inputs and the six-mismatch native result are byte-identical.
 Strict block-acceptance still records actual exit1 and six reference mismatches;
-Engine inputs cannot close that gate. H70 reports the coordinator retrieved
+Engine inputs cannot close that gate. The binding record reports the coordinator retrieved
 G52-REF-001 and routed summary+hash to V17. Its local committed bytes still hash
 f8b2151cf40f1fa9e373e64c273cb649f4220ebb4d7ec1b6581e301e1bdd9d6f.
 The sealed ticket is unchanged; routing is recorded separately in
@@ -860,7 +814,7 @@ g52-ref-001-routing.json and is not validation/integration evidence.
 
 The native official solc0.8.38binary still passes exact SHA/version verification.
 Actual software versions are saved in engine-input-versions.json. Existing
-H49checked source hashes still match the successful prior bounded closure;
+Previously checked source hashes still match the successful prior bounded closure;
 no Lean run is added here. Historical Lean4.24.0/Lake5.0.0-src+797c613 and KeySort
 exit0/1.306s/empty diagnostics remain historical framework evidence only.
 No RUNTIME_GATE_PASS, migration, full build or whole-producer acceptance.
@@ -873,25 +827,23 @@ blockchain and these three new format exports prepare82,455of82,508inventoried
 Osaka representations; preparation is not execution coverage. Next independent
 items are transaction-test inputs/admission checks and real native Engine payload
 binding with explicit RPC/fork-choice/sync limits. Owned canonical source/session
-and emitted-code binding, five full H68factory families and all15public residuals
+and emitted-code binding, five full approved factory families and all15public residuals
 remain open. Full Approved_i domains and original conclusions stay unchanged.
 Waits remain V17 arbitrary-contract/EEST binding; MRS/full P1 and other original
 frame owners; V08 world-phase; compiler-family owners; V15 P10 via coordinator
-under H118; bare_prefix_bridge actual producer owner unresolved. No owner is
-inferred, no former-Claude follow-up, and no new/reset/completed goal. H110 permits
-continuation on this same original thread when fresh-thread machinery is absent.
+under bridge adoption; bare_prefix_bridge actual producer owner unresolved. No owner is inferred; all unresolved obligations remain open.
 
 
-H70 downstream clarification received after this checkpoint: V17 release head
- a2b8558db548751e414f71d1d3c7889f64cc0ee8 waits on our H121b full composed
+A later downstream clarification supersedes the earlier provider wait: V17 release head
+ a2b8558db548751e414f71d1d3c7889f64cc0ee8 waits on the full composed source/runtime
 producer and arbitrary-contract/EEST executable binding. V17 is a consumer of
 those deliverables, not their provider; the generic V17 binding wait above is
 superseded. These are owned unfinished work. No complete producing files/head
-are available; conditional G49 framework and input exports do not satisfy them.
+are available; conditional composed producer framework and input exports do not satisfy them.
 This dependency notice changes no scope, paused-goal state or acceptance gate.
 
 
-H121c authorized adoption: full p10_execution_bridge is now owned by this lane;
+Opcode-execution bridge adoption: full p10_execution_bridge is now owned by this lane;
 the frozen Claude V15 is no longer its provider. Master1ab348cf7 and exact V15
 implementation90153461127d8d0f1f188021e79bc1ccb256e1e5 were merged, preserving the
 clean prior head070e511a2 and all original task commits. No general paused-queue
@@ -906,12 +858,7 @@ See roadmap-v15-p10.md H121c section and bridge-requests.json P10 ownership reco
 Source adoption does not discharge the15public obligations or six native FAILs.
 
 
-## H82 continuation: remaining transaction inputs and native admission
-
-H82 explicitly authorized independent work after the blocked pause; the existing
-goal was not created or reset. Clean assigned checkout9fdb074cfa1f5ca4a6e435bc7b78fd10fd9cb30c
-was preserved, fetched master merged without new local source changes, and
-original c6f550e/H121c759da340c ancestry passes. No push/default-branch publication.
+## Transaction inputs and native admission
 
 The existing exporter now handles transaction_test using the actual result.Osaka
 object, preserving every original fixture field and its exact selected expected
@@ -976,11 +923,11 @@ transaction-admission-acceptance.json,transaction-final-checks.json and
 transaction-reviews.json. Bulk stays off Git; generator/adapter/controls and
 updated sha256 manifest are committed.
 
-All3,079prior sealed H44entries were rehashed unchanged before augmentation.
+All3,079prior sealed  bulk evidence entries were rehashed unchanged before augmentation.
 Existing state/block adapters and their rejection module were not edited. Strict
 block-acceptance still exits1 for the same6reference mismatches; no new ticket is
-fabricated from four unsupported category bindings. The H121b composed producer,
-arbitrary-contract/EEST source binding, owned H121c P10 bridge and all15public
+fabricated from four unsupported category bindings. The composed source/runtime producer,
+arbitrary-contract/EEST source binding, owned opcode-execution bridge P10 bridge and all15public
 obligations remain open. V17 is downstream; frozen V15 is not a provider wait.
 Required real inputs remain MRS/full frame, V08world-phase, original compiler
 factories, VY1/VY4/VY2/VY3, V13callee/world, executable-bytecode body/signature/site
@@ -993,20 +940,11 @@ performance STOP release or RUNTIME_GATE_PASS. Historical toolchain/KeySort
 records remain historical evidence only. Next independent work includes exact
 RLP category binding and real Engine payload execution; canonical producer
 endpoint/premise integration remains owned unfinished work. The full assignment
-is not complete or blocked merely because one producer is missing. H110 permits
-continuation on this same original thread; no competing goal/thread is created.
-
-Coordinator merge receipt during this checkpoint: published master
-65e69b6426a9a4fc3fb5541f41726a4bfefda5d0 was fetched, verified against origin,
-and fast-forwarded before committing. Reviewed transaction edits were preserved;
-no reset, discard or push. Evidence:transaction-latest-rebaseline.json.
+is not complete or blocked merely because one producer is missing. The full assignment remains unfinished.
 
 
 ## RLP envelope binding: supersedes the four unsupported classifications
 
-Before this item, origin/master was fetched and its log/code inspected. Published
-master65e69b642 had no transaction_admission.mjs; existing owned checkpoint3927e347
-was reused. No duplicate upstream implementation was created.
 
 The immutable fixture-pinned EEST test at commit6824474c2ae99e6a67be6093e9a1edc1c82091ea
 explicitly assigns TYPE_4_INVALID_AUTHORIZATION_FORMAT to two whole-type4-envelope
@@ -1043,7 +981,7 @@ failed/thrown native validator and mismatched witness/category negatives.
 Read-only finder/skeptic cleared code and exact upstream binding; their limits
 above are preserved. Neither reran native/archive/Lean jobs. Evidence:
 transaction-rlp-controls.log,transaction-rlp-checks.json,transaction-rlp-reviews.json.
-Only the two canonical result paths changed among prior sealed H44entries; exact
+Only the two canonical result paths changed among prior sealed  bulk evidence entries; exact
 prior hashes are retained in snapshots. Strict block acceptance still exits1
 for the original six reference mismatches. No new owner ticket or exclusion.
 
@@ -1053,20 +991,12 @@ https://raw.githubusercontent.com/ethereum/execution-spec-tests/6824474c2ae99e6a
 and verified by the adapter's fixed SHA before classification. Then run the
 same node transaction_admission.mjs command from the prior checkpoint.
 No Lean statement, dependent definition, interface, budget, axiom or exclusion
-changed. Full H121b/H121c producer/world/source obligations remain open. Next
+changed. Full composed and opcode-execution producer/world/source obligations remain open. Next
 independent item is real native Engine payload/history support, after fetching
 and inspecting master again. No RUNTIME_GATE_PASS or full-assignment completion.
 
 
 ## Engine payload execution and real history, with full byte replay
-
-Before this item, origin/master was fetched and its log/code inspected; no
-existing Engine payload runner was found. Before the next checkpoint commit,
-origin/master advanced to1b3ab0676e24620af56e1408c1aabde9cb4bbdb7 and was merged
-cleanly asac34aa548add7acae7d0df5cbc51ae9dddd1950f. Owned additions were preserved;
-the five execution/guard/adapter source hashes stayed unchanged. Received
-central registration/pin updates are upstream merge contents, not own pin edits.
-No reset, discard, push or default-branch publication.
 
 The additive engine_payload_reference.mjs reads every pinned exact-Osaka
 blockchain_test_engine fixture in inventory order. It verifies export, compressed
@@ -1104,7 +1034,7 @@ Only sampled peak RSS differs between summary files. First run693.873s,
 external peak1390759936bytes; replay696.108s,external peak1422544896bytes.
 The first internal sampled peak1391923200bytes is a separate measurement.
 No resource stop. Native replay delta+0.322percent measures unchanged runtime
-code, not a Lean refactor or checking-speed claim. All3122previously sealed H44
+code, not a Lean refactor or checking-speed claim. All3122previously sealed bulk evidence
 entries were rehashed unchanged before adding this evidence.
 
 Commands, under writerlock and serial_semantics.run process-group guard:
@@ -1145,8 +1075,8 @@ Own Lean delta0files/lines/declarations; frozen statements/dependent definitions
 interfaces, budgets, exclusions and axiom set unchanged. No new axiom, sorry,
 native_decide or trust shortcut. Historical Lean4.24.0/Lake5.0.0-src+797c613 and
 bounded KeySort evidence remain historical; no fresh Lean/full-build or
-RUNTIME_GATE_PASS is claimed. Full H121b composed source/runtime producer,
-H121c p10_execution_bridge, canonical source/session/emitted-code identities,
+RUNTIME_GATE_PASS is claimed. Full composed source/runtime producer,
+opcode-execution bridge p10_execution_bridge, canonical source/session/emitted-code identities,
 full Approved_i coverage and all15PublicObligations remain open. Real external
 factory/session/world/physical/body inputs remain listed in the handoff; V17 is
 downstream and frozen Claude V15 is not a producer wait.
@@ -1156,20 +1086,16 @@ allocation-bound inputs, account actual sync/history and negative RPC support,
 and construct the owned canonical production endpoints and premise integration
 when their original inputs permit. Do not repeat completed53case rejection
 classification, count unsupported rows as passes, or accept a conditional wrapper
-as the full producer. Original persistent goal stays unfinished; H110 permits
-this same thread when fresh-thread handoff machinery is unavailable.
+as the full producer. Original persistent goal stays unfinished; The full assignment remains unfinished.
 
 
 ## Engine-X exact allocation binding and bounded native execution
 
-This item fetched origin/master and inspected its log and actual code first.
-Masterf5038bc02bc52ea08f5a3cec7de292aef424e7c8 was merged cleanly as
-32bef0894c25137105c33377de95c4f2ea68e042, preserving the assigned branch and
-prior60f596b35checkpoint. Received P9 recognizer/default-fuel proofs do not
-supply the full canonical source/runtime or P10 factories. No reset/discard/push.
+Received recognizer/default-fuel proofs do not supply the full canonical
+source/runtime or opcode-execution factories.
 A fresh textual producer inspection still finds the three limited P1 named
 candidates; it is not a Lean check or proof of absence under renamed APIs.
-PlanWitness.planSource explicitly runs G07 toy programs/model reference and
+PlanWitness.planSource explicitly runs toy programs/model reference and
 not Source.sessionAt, so no canonical Source adequacy is inferred from it.
 
 The shared runner now accepts blockchain_test_engine_x as an explicit format.
@@ -1233,7 +1159,7 @@ AS bounds,4GiBavailable reserve,no swap and300s external job cap; worker60s/5Mst
 and parent4096MiB old-space unchanged. Single raw-record cache; no reference
 opcode/state-manager implementation change, systemd-run or dependency install.
 
-Reproduction, using the same pinned H44inputs and installed lock:
+Reproduction, using the same pinned  bulk inputs and installed lock:
 
     G52_BULK=/workspace/h44/g52-differential node --max-old-space-size=4096 --test-concurrency=1 --test tests/h62/item3/g52-differential/engine_x_allocation.test.mjs tests/h62/item3/g52-differential/engine_payload_reference.test.mjs
     node --max-old-space-size=4096 scripts/h62/item3/g52-differential/engine_payload_reference.mjs /workspace/h44/g52-differential 21124 engine-x-bindings blockchain_test_engine_x bind-only
@@ -1252,8 +1178,8 @@ Lake5.0.0-src+797c613,Node24.19.0. No Lean proof/build or fresh KeySort run here
 prior bounded KeySort pass remains historical. RUNTIME_GATE_PASS remains false.
 Own Lean delta0; frozen statements/dependent definitions/interfaces, budgets,
 axioms and exclusions unchanged; no sorry/newaxiom/native_decide/trust shortcut.
-All15public obligations and full Approved_i remain open. H121b full producer/
-arbitrary-contract binding and H121c full p10_execution_bridge remain OWNED
+All15public obligations and full Approved_i remain open. composed source/runtime full producer/
+arbitrary-contract binding and opcode-execution bridge full p10_execution_bridge remain OWNED
 unfinished work; V17 is downstream, frozen Claude V15 is not a producer wait.
 Original frame/world/compiler/bare-prefix/session/event/physical/body inputs
 remain exact external dependencies. No goal create/reset/complete/stop.
@@ -1268,11 +1194,7 @@ checkpoint handoff on the original goal, not completion of its work queue.
 
 ## Resumable Engine-X native execution and strict coverage accounting
 
-Origin/master was fetched and its log/code inspected before this item. The
-published5414256fdf7b78e8debe5e571c7af06ee55a5563 was merged cleanly, preserving
-13c4280d23c06b52215ae915143f7b3e4f3fe06a and the original assigned branch/base.
-New upstream P9 catalogue/body recognizers do not supply full runtime factories.
-No reset, discard, push, default publication or competing goal/continuation.
+Upstream catalogue/body recognizers do not supply full runtime factories.
 
 The existing runner now accepts a final START argument (default0). selectionRange
 requires safe integers and a finite nonempty range; the end clamps to the actual
@@ -1349,9 +1271,9 @@ Historical bounded KeySort pass is not a fresh gate; RUNTIME_GATE_PASS is false.
 Own Lean delta0; frozen statements/dependent definitions/interfaces, axiom set,
 budgets and exclusions unchanged; no sorry/newaxiom/native_decide/trust shortcut.
 
-Latest H70V17 notice confirms H125SourceDispatch is instruction emission only.
-V17 remains downstream. No complete H121b producing files/head are available;
-H121bfullcomposed producer/arbitrary-contract EEST binding and H121cfullP10 remain
+The downstream consumer notice confirms SourceDispatch is instruction emission only.
+V17 remains downstream. No complete composed source/runtime producing files/head are available;
+The full composed producer/arbitrary-contract EEST binding and full P10 bridge remain
 OWNED unfinished implementation, not waits on frozen Claude lanes. Original five
 factory/canonical source/runtime/artifact/session/resource/coverage obligations
 are unchanged. External inputs remain full P1/actualWorldCalls(memory-reference-
@@ -1363,11 +1285,10 @@ composite/bare-prefix ownership is not guessed. No repeated producer ping.
 Next original-goal item is bounded native coverage from500 with the same limits,
 then real sync/negativeRPC support and canonical owned producer/P10 work as inputs
 permit. This committed checkpoint/handoff does not complete the original queue.
-Original persistent goal is neither created/reset/stopped/completed; H110same-thread
-continuation applies when fresh-thread handoff machinery is unavailable.
+The full assignment remains unfinished.
 
 
-## Coordinator audit fix: bind execution evidence to pinned inputs
+## Bind execution evidence to pinned inputs
 
 The coordinator blocked59725f4761335b6f041c70b3bbfffa18bb70c168 after finding that
 emptying both a matched row's blocks and binding.payload_block_hashes, then
@@ -1379,11 +1300,8 @@ the exact empty-both-lists reproducer, confirming the defect rather than assumin
 it from source inspection. This is a checker trust-boundary defect, not a newly
 found source/compiler or reference-EVM mismatch.
 
-Before editing, origin/master was fetched and its code/log inspected. No existing
-fix was present; current8a4bc25b3eb0f8c4c364471666a8d3fb253de053 was merged cleanly,
-preserving the assigned branch, original base and all unmerged owned checkpoints.
-No reset/discard/push or default-branch publication. Review requested a concrete
-fix and commit; neither routing nor successful local checks certify integration.
+Successful local checks do not certify integration.
+
 
 Coverage now reads the actual pinned Engine-X input stream and verifies each
 original index/path/case/profile. Each claimed match must have the exact nonempty
@@ -1470,20 +1388,18 @@ HistoricalKeySort pass remains historical; RUNTIME_GATE_PASS is false. OwnLean
 delta0; frozen statements/dependent definitions/interfaces, axioms, budgets and
 exclusions unchanged; no sorry/newaxiom/native_decide/trust shortcut.
 
-Full H121b/H121c/canonical producer/source-runtime binding, fullApproved_i and all
+Full composed/opcode-execution/canonical producer/source-runtime binding, fullApproved_i and all
 15public obligations remain OWNED unfinished work with the same typed external
 prerequisites. No complete producer implementation file/head is available. Next
 native interval is[520,540), not an accepted gate. The original persistent goal
 is neither created/reset/stopped/completed; this audit-fix handoff is partial.
 
 
-## Engine-X native continuation through index 999 (2026-11-07)
+## Engine-X native observations through index 999
 
-Fetched origin/master and inspected its log and new SourceDispatch sources before
-continuing. Merged baseline 6fbbf971caeb4c9946fbd20aaa0b25b3f1fb1f9f cleanly at
-22bf832484857fd2a382f941377b380bab3383f7. SourceDispatchCorrect preserves existing
+SourceDispatchCorrect preserves existing
 per-construct theorem signatures and their remaining premises; it supplies no
-complete canonical Source/session/artifact/resource producer. The G49 and P10
+complete canonical Source/session/artifact/resource producer. The composed producer and P10
 owned obligations and exact external prerequisites above remain open. V17 is a
 downstream consumer, not our missing full producer. No complete producer file/head
 is available. No original factory owner is inferred from a generic theorem.
@@ -1531,7 +1447,7 @@ line/declaration delta0; no axiom/sorry/native_decide, statement, dependent
 definition, interface, budget or exclusion change. No code refactor or comparable
 before/after checking measurement applies to this new fixture workload.
 
-Full H121b/H121c producers, full Approved_i and all15 public obligations remain
+Full composed and opcode-execution producers, full Approved_i and all15 public obligations remain
 OWNED unfinished with the same typed external prerequisites. Next independent
 native interval:[1000,1020), label engine-x-native-1000-1020, same serial runner
 and limits. Original persistent goal remains unfinished; no goal mutation,
@@ -1548,7 +1464,7 @@ engine-native-1000-doc-path-baseline.json. Whitespace checking is recorded
 separately. No unrelated source or documentation was edited to hide the failure.
 
 
-## H145 evidence storage and continuation
+## Evidence storage and retrieval
 
 Lane receipts, checksum manifests, ticket records and handoffs now belong in the
 private SolidiKeY/solidity-lean-coord repository under
@@ -1563,7 +1479,7 @@ New bulk results and their checksum manifest remain outside this code checkout;
 no replacement evidence manifest is registered under tests.
 
 Native Engine-X continuation remains distinct from source/runtime agreement.
-The complete H121b producer and H121c p10_execution_bridge are owned unfinished
+The complete composed source/runtime producer and opcode-execution bridge p10_execution_bridge are owned unfinished
 work here; V17 is downstream. Canonical source/session, world/frame, physical/pass
 and original compiler certificates remain prerequisites as inventoried above.
 Full Approved_i, all public obligations and the previously routed reference
