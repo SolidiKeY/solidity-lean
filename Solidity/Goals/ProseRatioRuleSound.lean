@@ -41,8 +41,7 @@ deriving DecidableEq
 
 def Category.all : List Category := [.docs, .comment, .docstring, .processId]
 
-/-- Lean lexical piece: delimiters belong to comment/docstring segments; process-id
-tokens split out wherever they occur. -/
+/-- Lexical piece: comment/docstring delimiters stay inside; process-id tokens split anywhere. -/
 inductive Segment where
   | code (text : String)
   | comment (text : String)
@@ -165,8 +164,7 @@ def Policy.allowance {A : Type} [DecidableEq A] (pol : Policy A) (key : A × Cat
     Allowance :=
   pol.entries.allowance key
 
-/-- Shrink each frozen entry to its value minimum with the proposal (omissions give
-zero), preserving frozen scope and entry keys. -/
+/-- Frozen entries drop to their value minimum with the proposal (omitted: 0); scope, keys stay. -/
 def Policy.shrink {A : Type} [DecidableEq A] (frozen : Policy A) (proposed : Entries A) :
     Policy A :=
   { frozen with entries := frozen.entries.map fun e => (e.1, e.2.min (proposed.allowance e.1)) }
@@ -264,8 +262,7 @@ structure Laws (A : Type) [DecidableEq A] : Prop where
 
 end ProseRatio
 
-/-- Ratchet laws for every area type, open until pb2 proves them; policy values,
-checker and CI remain outside this statement. -/
+/-- Ratchet laws for every area type, open until pb2; policy values, checker and CI lie outside. -/
 @[goal Solidity.Docs.prose_ratio_rule_sound "pb2-prose-ratio-rule"]
 def proseRatioRuleSound : Prop := ∀ (A : Type) [DecidableEq A], ProseRatio.Laws A
 
