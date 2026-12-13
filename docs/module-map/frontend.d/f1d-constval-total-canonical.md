@@ -1,4 +1,4 @@
-### Total `constVal` (f1d, for f1c-frontend-validation-close)
+### Total `constVal` (canonical and total)
 | Module | Purpose |
 |---|---|
 | `Frontend/SolcJson/Body.lean` (`constVal`) | `Frontend.constVal` is now total (well-founded on `sizeOf`), with the same name, signature and results as the former `partial def`. Its parts are under `Frontend.ConstVal`: `constAnd`, `constOr`, `constXor`, `constComponent?`, `constLiteral`, `constUnary`, `constBinary`, and the termination bounds `getObjVal_sizeOf_lt`, `arr_sizeOf_lt`, `constComponent_sizeOf_lt`. |

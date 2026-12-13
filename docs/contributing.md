@@ -23,7 +23,7 @@ path, navigation and generator checks.
 | `python3 scripts/hygiene/run_changed.py --base REV --head HEAD` | Workflow steps, tests and validators the change adds or edits, run on HEAD (`gate.sh touched` blocks on workflow steps) |
 | `python3 scripts/coord-tools/au.py --diff BASE HEAD` | Near-copies of existing code among the added lines (advisory) |
 | `python3 scripts/decl-index/decl_index.py duplicates FILE` | Statement-hash duplicate groups of an index written by `decl_index.py dump` |
-| `node scripts/check-axiom-pins.mjs` | Axiom policy and unrecorded pin changes (H112 baseline shrinks only) |
+| `node scripts/check-axiom-pins.mjs` | Axiom policy and unrecorded pin changes (the SHA-pinned baseline of historical pin changes only shrinks) |
 | `python3 scripts/check-doc-navigation.py` | Every Markdown document reachable from `AGENTS.md` and `CLAUDE.md`; catalog current |
 | `./scripts/check-doc-paths.sh` | Backticked Lean paths in prose exist |
 | `./scripts/check-private-paths.sh` | No home directories in tracked files (public repo): write `~`, `$REPO` or a relative path |
@@ -32,7 +32,7 @@ path, navigation and generator checks.
 | `./scripts/check-testsuite.sh` | TestSuite rows against `TestSuite/Report.lean` |
 | `node scripts/check-automatic.mjs --strict` | Every TestSuite obligation proved, replayed or refuted |
 | `node scripts/solidity-upstream.mjs` | Pinned solc tests on the interpreter ([runner](solidity-upstream-tests.md)) |
-| `solidity-lean rules check --key FILE` | Sort annotations against a SolKey rules file; manual (H89) |
+| `solidity-lean rules check --key FILE` | Sort annotations against a SolKey rules file; manual |
 
 ## Before pushing
 
@@ -46,7 +46,7 @@ it builds changed modules and their library importers ([coverage](../scripts/coo
    check blocks reporting; use `--no-check REASON` only for failures your change did not cause
    (master broken, tool missing). The push records the checked head and any command override.
 2. Changing a module with many importers (e.g. `Solidity/Source/**`) must preserve existing
-   statements: add the new form beside the old as a versioned pair (H57) and move importers
+   statements: add the new form beside the old as a versioned pair and move importers
    in the same head, or keep the old form until they move.
 3. A new gate, baseline or audit must pass on the merged head, not only your base: compute
    ratchet baselines from the merge base or regenerate at merge; keep audits re-runnable

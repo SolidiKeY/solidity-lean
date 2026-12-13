@@ -247,7 +247,7 @@ Preserve every original construct and the full Request domain, including uncheck
 operations. Independently associate selection, spelling, widths and policies with
 original syntax; erasure alone does not establish association.
 
-## Selected state representation: typed overlay (H8465)
+## Selected state representation: typed overlay
 
 Revision using the consumer's identified additional semantics is selected before
 implementation; R11 and every existing premise remain intact. The selected representation is the
@@ -1291,7 +1291,9 @@ For a fixed proved projection its equivalence with Final is a local lemma, not a
 new parent premise. The existing AnnotationInputProposal.Matches requires an
 ordinary projection for every non-exhausted target result. The lossless wrapper
 alone does not supply that projection. An additive versioned pending-failure matcher may be designed alongside the
-frozen interface under R11 (H314, narrowed H1392); that permission does not
+frozen interface under R11 (an additive versioned form may be considered beside the
+frozen one, preserving every frozen body and statement, with owner review and the
+normal gates; changing the frozen form still requires a question); that permission does not
 approve its semantics or supply the universal frozen parent bridge. Its proposed
 production-stage/cleanup derivation must retain unprojectable raw states. It must
 also establish the actual boundary normalization/projection wherever needed to
@@ -1303,7 +1305,7 @@ results have no failed post-state to invent or compare with a fabricated Source
 uint8 value. Targets occur only in correspondence propositions, never reference
 execution, annotation selection, projection or receipt construction.
 
-### Additive pending-revert matcher candidate (H8923)
+### Additive pending-revert matcher candidate
 
 The first explicit candidate is `PendingFailureV3Matches`, a correspondence
 proposition over the complete raw result and target result. It is not an execution
@@ -1503,8 +1505,8 @@ active-space dispatch, recursive copying and the closed evaluator, independent
 original Source annotation association, recursive provenance, production
 observation/staging, frames/thunks, both refinements, complete fuel/resource
 laws and substantive owner/consumer adoption reviews remain outstanding.
-The interface remains unfrozen; these exports do not constitute H8637 delivery
-or close the parent goal. Full `Request.Succeeds`, frozen V2 and ProposedContract
+The interface remains unfrozen; these exports do not deliver the operation-overflow
+reference or close the parent goal. Full `Request.Succeeds`, frozen V2 and ProposedContract
 remain unchanged and still owed.
 
 
@@ -1537,4 +1539,5 @@ closed evaluator sequencing, capture/catch/cleanup, independent original Source
 annotation association, provenance, production observation/staging, frames/thunks,
 both refinements, complete fuel/resource laws and substantive adoption reviews
 remain owed. Frozen V2 and ProposedContract are unchanged; these exports are
-unfrozen local proof support and do not deliver H8637 or close the parent goal.
+unfrozen local proof support and do not deliver the operation-overflow reference or
+close the parent goal.
