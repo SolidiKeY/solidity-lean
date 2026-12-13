@@ -5,12 +5,11 @@ import Solidity.Tools.Goal
 `scripts/spec-strength/` mutates each function in `scripts/spec-strength/fixtures/`
 and reruns certified verification. Mutants whose obligations all still prove
 survive, making the spec weak; functions whose `requires` the precondition audit
-finds impossible are vacuous. `recorded` gives each function's expected verdict
-(`fixtures/expected.json`): fixtures were written as strong, weak or vacuous;
-survivor diffs were hand-reviewed and ids come from the tool. `reported` gives
-the tool's report (`fixtures/report.json`), emitted by `spec-strength.mjs --emit-lean`
-and compared with a fresh run by `spec-strength.test.mjs`. This finite table
-check neither runs nor certifies the tool. -/
+finds impossible are vacuous. `recorded` is each function's expected verdict:
+fixtures were written as strong, weak or vacuous; survivor diffs were
+hand-reviewed and ids come from the tool. `reported` is the tool's report,
+emitted by `spec-strength.mjs --emit-lean` and compared with a fresh run by
+`spec-strength.test.mjs`. This finite table check runs no tool and certifies none. -/
 
 namespace Solidity.Goals.SpecStrength
 
