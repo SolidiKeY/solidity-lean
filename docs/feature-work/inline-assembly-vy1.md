@@ -1484,13 +1484,13 @@ modifiers; none is presented as operational admission evidence.
 
 ### P16 generated-file maintenance
 
-Run `python3 -B scripts/h62/item1/p16-generator/check.py` to verify the generated
+Run `python3 -B scripts/h62/item1/*/check.py` (the P16 generator) to verify the generated
 marker, complete P16 bytes, ordered import/documentation census and pinned Git
 baseline. Edit registered fragments rather than the generated interface. The
 baseline commit must exist locally. This integrity check does not certify live
 producer completeness, semantic coverage or Lean elaboration. Extension ordering
 and producer membership require separate reconciliation. Checkpoint and full
-gates run this checker as `p16-generated`; the pinned baseline object must be
+gates run this checker as the generated-P16 gate of `scripts/coord-tools/gate.sh`; the pinned baseline object must be
 present locally, including in CI checkouts. A missing object fails closed.
 
 ### P20 represented-success consumer (V2)

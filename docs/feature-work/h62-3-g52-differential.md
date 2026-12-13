@@ -46,9 +46,9 @@ explicit in `typed-differential.json`; `full_g52_complete` is always false.
 
 ## Pins and bulk storage
 
-Bulk inputs/results and private build products stay at
-`/workspace/h44/g52-differential`; the independent replay is at
-`/workspace/h44/g52-reproduction`. Only generators, runners, controls, dependency
+Bulk inputs/results and private build products stay in the off-Git bulk
+workspace `$BULK`; the independent replay has its own off-Git workspace
+next to it. Only generators, runners, controls, dependency
 integrity lock and the SHA256 manifest are committed.
 
 | Input | Pin |
@@ -78,14 +78,14 @@ upstream list and downloads the hash-pinned fixture archive; npm supplies only
 the optional independent EVM, never solc.
 
 ```sh
-BULK=/workspace/h44/g52-differential
-python3 scripts/h62/item3/g52-differential/bootstrap.py --bulk "$BULK"
-python3 scripts/h62/item3/g52-differential/pipeline.py generate --bulk "$BULK"
-python3 scripts/h62/item3/g52-differential/pipeline.py compile --bulk "$BULK"
-node scripts/h62/item3/g52-differential/reference.mjs "$BULK"
-python3 scripts/h62/item3/g52-differential/pipeline.py census --bulk "$BULK"
-python3 scripts/h62/item3/g52-differential/pipeline.py compare --bulk "$BULK"
-python3 tests/h62/item3/g52-differential/test_pipeline.py
+BULK=${BULK:?set to the off-Git bulk workspace}
+python3 scripts/h62/item3/*/bootstrap.py --bulk "$BULK"
+python3 scripts/h62/item3/*/pipeline.py generate --bulk "$BULK"
+python3 scripts/h62/item3/*/pipeline.py compile --bulk "$BULK"
+node scripts/h62/item3/*/reference.mjs "$BULK"
+python3 scripts/h62/item3/*/pipeline.py census --bulk "$BULK"
+python3 scripts/h62/item3/*/pipeline.py compare --bulk "$BULK"
+python3 tests/h62/item3/*/test_pipeline.py
 ```
 
 For the real producer, select the original repository's Lean 4.24.0 toolchain
@@ -96,11 +96,11 @@ Git (observed SHA256 `b14f5e5159219dd1a1956c3b806813319f5e94ccd5bdfd56f54520609a
 
 ```sh
 flock /tmp/solidity-lean-feature-groups-20261025/writer.lock \
-  python3 scripts/h62/item3/g52-differential/serial_semantics.py \
+  python3 scripts/h62/item3/*/serial_semantics.py \
   --repo /workspace/solidity-lean --bulk "$BULK" \
-  --lean-bin /workspace/h44/g52-differential/toolchain/lean-4.24.0-linux/bin
-node scripts/h62/item3/g52-differential/typed.mjs "$BULK"
-python3 scripts/h62/item3/g52-differential/pipeline.py manifest --bulk "$BULK"
+  --lean-bin $BULK/toolchain/lean-4.24.0-linux/bin
+node scripts/h62/item3/*/typed.mjs "$BULK"
+python3 scripts/h62/item3/*/pipeline.py manifest --bulk "$BULK"
 ```
 
 The serial runner builds only the existing producer's 29-module import closure
@@ -241,9 +241,9 @@ interrupted exploratory run.
 Reproduce after bootstrap/census:
 
 ```sh
-python3 scripts/h62/item3/g52-differential/eest_export.py --bulk "$BULK"
-node --test tests/h62/item3/g52-differential/eest_observation.test.mjs
-node scripts/h62/item3/g52-differential/eest_reference.mjs "$BULK" 19093 bounded
+python3 scripts/h62/item3/*/eest_export.py --bulk "$BULK"
+node --test tests/h62/item3/*/eest_observation.test.mjs
+node scripts/h62/item3/*/eest_reference.mjs "$BULK" 19093 bounded
 ```
 
 Optional arguments select LIMIT,LABEL,INDEX. Partial/rejected cases return exit2;
@@ -326,10 +326,10 @@ frozen statement changes, exclusions, or proof-budget changes.
 Reproduce the rejection subset and controls:
 
 ```sh
-node scripts/h62/item3/g52-differential/eest_reference.mjs "$BULK" 778 rejected-classified all invalid-only
-node --test tests/h62/item3/g52-differential/eest_rejection.test.mjs tests/h62/item3/g52-differential/eest_observation.test.mjs
-G52_BULK="$BULK" node --test tests/h62/item3/g52-differential/eest_rejection_integration.test.mjs
-node scripts/h62/item3/g52-differential/eest_reference.mjs "$BULK" 19093 rejection-complete
+node scripts/h62/item3/*/eest_reference.mjs "$BULK" 778 rejected-classified all invalid-only
+node --test tests/h62/item3/*/eest_rejection.test.mjs tests/h62/item3/*/eest_observation.test.mjs
+G52_BULK="$BULK" node --test tests/h62/item3/*/eest_rejection_integration.test.mjs
+node scripts/h62/item3/*/eest_reference.mjs "$BULK" 19093 rejection-complete
 ```
 
 Recorded producer-binding answer: V17 at e13a151f8f5252a038ff051dde797cc00e173f87 confirms
@@ -383,7 +383,7 @@ program counts, new theorems or additional successful comparisons. Every invento
 row is inventory-only or support-data-only; inventory execution_passes=0.
 
 `archive_census.py` reuses the existing pinned archive SHA/commit and emits the
-bulk inventory to `/workspace/h44/g52-differential/archive-inventory.jsonl.gz`.
+bulk inventory to `$BULK/archive-inventory.jsonl.gz`.
 Its SHA256 is f7f19d170ea0ae9fea4d85ea2fb344a21b16bfa494c34d6084345541abca2959.
 A second full census regenerated identical compressed bytes and summary bytes;
 it took38.222seconds. Five pure controls cover state variants, non-state networks,
@@ -422,20 +422,20 @@ V17lookup was repeated. Those prior completed items remain completed.
 Reproduce after the existing bootstrap/private producer build:
 
 ```sh
-python3 scripts/h62/item3/g52-differential/archive_census.py --bulk "$BULK"
-python3 tests/h62/item3/g52-differential/test_archive_census.py
+python3 scripts/h62/item3/*/archive_census.py --bulk "$BULK"
+python3 tests/h62/item3/*/test_archive_census.py
 flock /tmp/solidity-lean-feature-groups-20261025/writer.lock \
-  python3 scripts/h62/item3/g52-differential/serial_semantics.py --boundary-only \
+  python3 scripts/h62/item3/*/serial_semantics.py --boundary-only \
   --repo /workspace/solidity-lean --bulk "$BULK" \
-  --lean-bin /workspace/h44/g52-differential/toolchain/lean-4.24.0-linux/bin
+  --lean-bin $BULK/toolchain/lean-4.24.0-linux/bin
 # This reuses the verified producer build; no second proof implementation.
-node scripts/h62/item3/g52-differential/typed.mjs "$BULK" boundary
-node scripts/h62/item3/g52-differential/typed.mjs "$BULK"
-python3 scripts/h62/item3/g52-differential/pipeline.py manifest --bulk "$BULK"
+node scripts/h62/item3/*/typed.mjs "$BULK" boundary
+node scripts/h62/item3/*/typed.mjs "$BULK"
+python3 scripts/h62/item3/*/pipeline.py manifest --bulk "$BULK"
 ```
 
 Registration fragment for coordinator: BoundaryWitness is a standalone IO test
-entrypoint under tests/h62/item3/g52-differential importing only existing
+entrypoint under tests/h62/item3/*/ importing only existing
 Solidity.Tools.SolCases; no library root or core module registration is proposed.
 One new Lean definition is the test's main; there are no new theorems, axioms,
 sorry, frozen statement/definition changes, exclusions or raised proof budgets.
@@ -488,7 +488,7 @@ interpreting those values as successful execution.
 
 All21,105selected records across2,693files were exported, with contiguous indices
 and status input-only-not-executed. No blockchain execution or source agreement
-is claimed. The stream is /workspace/h44/g52-differential/blockchain-inputs.jsonl.gz;
+is claimed. The stream is $BULK/blockchain-inputs.jsonl.gz;
 SHA256:89082881102be9e9a6cf021c95636375c21810bb631844f8c345a336749866a3.
 A second export produced identical bytes and exact identity coverage. The original
 state-test input stream remains byte-identical at
@@ -514,8 +514,8 @@ remain off Git and are included in the committed bulk evidence manifest.
 Reproduce input preparation only:
 
 ```sh
-python3 tests/h62/item3/g52-differential/test_blockchain_export.py
-python3 scripts/h62/item3/g52-differential/eest_export.py --format blockchain_test --bulk "$BULK"
+python3 tests/h62/item3/*/test_blockchain_export.py
+python3 scripts/h62/item3/*/eest_export.py --format blockchain_test --bulk "$BULK"
 ```
 
 Inspection of the pinned VM runBlock path found it requires a real
@@ -563,7 +563,7 @@ actual block-size validation; temporary test serialization is restored in finall
 Corrected exhaustive command (raw exit2 means intentionally incomplete):
 
 ```sh
-node scripts/h62/item3/g52-differential/eest_reference.mjs "$BULK" 21105 block-size-bounded all none blockchain_test
+node scripts/h62/item3/*/eest_reference.mjs "$BULK" 21105 block-size-bounded all none blockchain_test
 ```
 
 All21,105 unique, contiguous inputs were accounted for:19,479 reference fixture
@@ -586,10 +586,10 @@ binding also remain separate from these reference fixture matches.
 Commands recorded in block-provider-acceptance.json and control-0..3.log:
 
 ```sh
-node --test tests/h62/item3/g52-differential/blockchain_adapter.test.mjs
-G52_BULK="$BULK" node --test tests/h62/item3/g52-differential/blockchain_header_integration.test.mjs
-G52_BULK="$BULK" node --max-old-space-size=4096 --test tests/h62/item3/g52-differential/blockchain_size_integration.test.mjs
-node scripts/h62/item3/g52-differential/eest_reference.mjs "$BULK" 1 state-provider-compat
+node --test tests/h62/item3/*/blockchain_adapter.test.mjs
+G52_BULK="$BULK" node --test tests/h62/item3/*/blockchain_header_integration.test.mjs
+G52_BULK="$BULK" node --max-old-space-size=4096 --test tests/h62/item3/*/blockchain_size_integration.test.mjs
+node scripts/h62/item3/*/eest_reference.mjs "$BULK" 1 state-provider-compat
 ```
 
 The first three commands exit0 (four tests, no skips). The default-state
@@ -637,8 +637,8 @@ used as evidence of the observed reason. Final tip/post-state checks still apply
 Full command:
 
 ```sh
-node scripts/h62/item3/g52-differential/eest_reference.mjs "$BULK" 21105 block-transactions-final all none blockchain_test
-python3 scripts/h62/item3/g52-differential/pipeline.py block-acceptance --bulk "$BULK"
+node scripts/h62/item3/*/eest_reference.mjs "$BULK" 21105 block-transactions-final all none blockchain_test
+python3 scripts/h62/item3/*/pipeline.py block-acceptance --bulk "$BULK"
 ```
 
 All21,105cases are unique/contiguous:21,099reference matches,6reference mismatches,
@@ -669,12 +669,12 @@ checking execResult.exceptionError. Four reduced probes (two predeploys, bytecod
 0xfe and0x5f5ffd) independently show invalid-opcode/revert failures followed by
 normal accumulator returns. These are minimal native probes, not claimed fully
 minimized blockchain fixtures. All six original fixture identities and hashes
-remain pinned in tests/h62/item3/g52-differential/reference-tickets.json.
+remain pinned in tests/h62/item3/*/reference-tickets.json.
 Reproduction commands and actual exits are in system-request-reproduction.json:
 
 ```sh
-node --max-old-space-size=4096 scripts/h62/item3/g52-differential/system_request_reproducer.mjs "$BULK"
-node scripts/h62/item3/g52-differential/eest_reference.mjs "$BULK" 1 system-request-fixture-replay 18783 none blockchain_test
+node --max-old-space-size=4096 scripts/h62/item3/*/system_request_reproducer.mjs "$BULK"
+node scripts/h62/item3/*/eest_reference.mjs "$BULK" 1 system-request-fixture-replay 18783 none blockchain_test
 ```
 
 Both commands return1 and preserve the disagreement. The probe's initial missing
@@ -726,7 +726,8 @@ No Lean MCP was available. This framework check is not a concrete producer,
 PublicObligations proof, migration cut-over, final full build or RUNTIME_GATE_PASS.
 The existing three full certificate inputs and all15PublicObligations fields
 remain open. Exact fields and source-hashed candidate census appear in the
-existing tests/h55/g49-final-theorem/bridge-requests.json:h121Adoption.
+`h121Adoption` entry of `bridge-requests.json` in the final-theorem tests under
+`tests/h55/` (that file is no longer in the tree).
 
 Own Lean delta:+0files,+0lines,+0declarations/helpers; frozen statements touched0,
 new axioms/sorry/trust shortcuts0, budgets unchanged. No refactor or paired timing
@@ -773,11 +774,11 @@ accounting controls also pass.
 Reproduce each input preparation twice (no EVM/RPC execution):
 
 ```sh
-python3 scripts/h62/item3/g52-differential/eest_export.py --bulk "$BULK" --format blockchain_test_engine_x
-python3 scripts/h62/item3/g52-differential/eest_export.py --bulk "$BULK" --format blockchain_test_engine
-python3 scripts/h62/item3/g52-differential/eest_export.py --bulk "$BULK" --format blockchain_test_sync
-python3 -W error::ResourceWarning tests/h62/item3/g52-differential/test_blockchain_export.py
-python3 tests/h62/item3/g52-differential/test_pipeline.py
+python3 scripts/h62/item3/*/eest_export.py --bulk "$BULK" --format blockchain_test_engine_x
+python3 scripts/h62/item3/*/eest_export.py --bulk "$BULK" --format blockchain_test_engine
+python3 scripts/h62/item3/*/eest_export.py --bulk "$BULK" --format blockchain_test_sync
+python3 -W error::ResourceWarning tests/h62/item3/*/test_blockchain_export.py
+python3 tests/h62/item3/*/test_pipeline.py
 ```
 
 The existing serial resource guard ran each export:12GiB cap,4GiB available
@@ -899,11 +900,11 @@ transaction; consumers must check the result hash.
 Reproduce under the writer lock and existing resource guard:
 
 ```sh
-python3 scripts/h62/item3/g52-differential/eest_export.py --bulk "$BULK" --format transaction_test
-node --max-old-space-size=4096 scripts/h62/item3/g52-differential/transaction_admission.mjs "$BULK"
-python3 -W error::ResourceWarning tests/h62/item3/g52-differential/test_blockchain_export.py
-node --test tests/h62/item3/g52-differential/transaction_admission.test.mjs
-python3 tests/h62/item3/g52-differential/test_pipeline.py
+python3 scripts/h62/item3/*/eest_export.py --bulk "$BULK" --format transaction_test
+node --max-old-space-size=4096 scripts/h62/item3/*/transaction_admission.mjs "$BULK"
+python3 -W error::ResourceWarning tests/h62/item3/*/test_blockchain_export.py
+node --test tests/h62/item3/*/transaction_admission.test.mjs
+python3 tests/h62/item3/*/test_pipeline.py
 ```
 
 All23controls pass (10export,3admission,10accounting), no skips. Independent
@@ -1033,9 +1034,9 @@ entries were rehashed unchanged before adding this evidence.
 
 Commands, under writerlock and serial_semantics.run process-group guard:
 
-    node --max-old-space-size=4096 scripts/h62/item3/g52-differential/engine_payload_reference.mjs /workspace/h44/g52-differential 21124 engine-payload-full
-    node --max-old-space-size=4096 scripts/h62/item3/g52-differential/engine_payload_reference.mjs /workspace/h44/g52-differential 21124 engine-payload-replay
-    G52_BULK=/workspace/h44/g52-differential node --max-old-space-size=4096 --test tests/h62/item3/g52-differential/engine_payload_reference.test.mjs
+    node --max-old-space-size=4096 scripts/h62/item3/*/engine_payload_reference.mjs $BULK 21124 engine-payload-full
+    node --max-old-space-size=4096 scripts/h62/item3/*/engine_payload_reference.mjs $BULK 21124 engine-payload-replay
+    G52_BULK=$BULK node --max-old-space-size=4096 --test tests/h62/item3/*/engine_payload_reference.test.mjs
 
 Three controls pass with no skips: wrong domain/profile refusal, native bad
 payload hash/blob parameter rejection plus real wrong-post-state detection, and
@@ -1155,9 +1156,9 @@ opcode/state-manager implementation change, systemd-run or dependency install.
 
 Reproduction, using the same pinned bulk inputs and installed lock:
 
-    G52_BULK=/workspace/h44/g52-differential node --max-old-space-size=4096 --test-concurrency=1 --test tests/h62/item3/g52-differential/engine_x_allocation.test.mjs tests/h62/item3/g52-differential/engine_payload_reference.test.mjs
-    node --max-old-space-size=4096 scripts/h62/item3/g52-differential/engine_payload_reference.mjs /workspace/h44/g52-differential 21124 engine-x-bindings blockchain_test_engine_x bind-only
-    node --max-old-space-size=4096 scripts/h62/item3/g52-differential/engine_payload_reference.mjs /workspace/h44/g52-differential 20 engine-x-pilot blockchain_test_engine_x
+    G52_BULK=$BULK node --max-old-space-size=4096 --test-concurrency=1 --test tests/h62/item3/*/engine_x_allocation.test.mjs tests/h62/item3/*/engine_payload_reference.test.mjs
+    node --max-old-space-size=4096 scripts/h62/item3/*/engine_payload_reference.mjs $BULK 21124 engine-x-bindings blockchain_test_engine_x bind-only
+    node --max-old-space-size=4096 scripts/h62/item3/*/engine_payload_reference.mjs $BULK 20 engine-x-pilot blockchain_test_engine_x
 
 Repeat with distinct replay labels. All commands are under writerlock and
 serial_semantics.run guard. Their actual receipts and stdout, accounting,
@@ -1244,9 +1245,9 @@ Commands under writerlock and serial_semantics.run, with unchanged12GiBaggregate
 RSS/per-process AS,4GiBavailable reserve,no swap,300sjobcap,Node4096MiBold-space,
 native60s/5Mstep limits:
 
-    G52_BULK=/workspace/h44/g52-differential node --max-old-space-size=4096 --test-concurrency=1 --test tests/h62/item3/g52-differential/engine_x_allocation.test.mjs tests/h62/item3/g52-differential/engine_payload_reference.test.mjs
-    G52_BULK=/workspace/h44/g52-differential python3 -W error::ResourceWarning tests/h62/item3/g52-differential/test_engine_execution_coverage.py
-    node --max-old-space-size=4096 scripts/h62/item3/g52-differential/engine_payload_reference.mjs /workspace/h44/g52-differential 20 engine-x-native-500-520 blockchain_test_engine_x execute 500
+    G52_BULK=$BULK node --max-old-space-size=4096 --test-concurrency=1 --test tests/h62/item3/*/engine_x_allocation.test.mjs tests/h62/item3/*/engine_payload_reference.test.mjs
+    G52_BULK=$BULK python3 -W error::ResourceWarning tests/h62/item3/*/test_engine_execution_coverage.py
+    node --max-old-space-size=4096 scripts/h62/item3/*/engine_payload_reference.mjs $BULK 20 engine-x-native-500-520 blockchain_test_engine_x execute 500
 
 The last command is the NEXT UNEXECUTED range, not a passing gate. Actual captured
 commands/ranges/exits/resources are engine-x-native-*-command.json. Reproduce
@@ -1462,7 +1463,8 @@ separately. No unrelated source or documentation was edited to hide the failure.
 
 Lane receipts, checksum manifests, ticket records and handoffs now belong in the
 private SolidiKeY/solidity-lean-coord repository under
-`evidence/solidity-h62-3-20261106/g52-differential/`. The prior public test-directory
+the differential directory of
+`evidence/solidity-h62-3-20261106/`. The prior public test-directory
 manifest and reference ticket report were archived before removal. Historical
 references above describe the original locations; consult that private archive
 for their preserved bytes. Current owner-test fixtures have the immutable packet
@@ -1529,7 +1531,8 @@ The current `test_engine_execution_coverage.py` and
 `engine_payload_reference.test.mjs` use packet **engine-coverage-fixtures-v3** in
 private repository **SolidiKeY/solidity-lean-coord**, commit
 **d4e5866fe89bcc71778542fdbd58bb2a15b9cb40**, exact directory
-`evidence/solidity-h62-3-20261106/g52-differential/engine-coverage-fixtures-v3/`.
+`engine-coverage-fixtures-v3/` in the differential directory of
+`evidence/solidity-h62-3-20261106/`.
 Its `artifact-sha256.json` SHA256 is
 `b6aa696cd35840e8e4482ae2549400d7b4bc8f5a23ca9fd79aae87bc0ab3c2a8`.
 These are immutable fixture coordinates, not a directory tip or a runtime claim.
@@ -1545,8 +1548,8 @@ g52_store=$(mktemp -d)
 git -C "$g52_store" init -q
 git -C "$g52_store" remote add origin https://github.com/SolidiKeY/solidity-lean-coord.git
 git -C "$g52_store" fetch --depth=1 origin d4e5866fe89bcc71778542fdbd58bb2a15b9cb40
-git -C "$g52_store" checkout FETCH_HEAD -- evidence/solidity-h62-3-20261106/g52-differential/engine-coverage-fixtures-v3
-g52_packet="$g52_store/evidence/solidity-h62-3-20261106/g52-differential/engine-coverage-fixtures-v3"
+git -C "$g52_store" checkout FETCH_HEAD -- 'evidence/solidity-h62-3-20261106/*/engine-coverage-fixtures-v3'
+g52_packet=$(echo "$g52_store"/evidence/solidity-h62-3-20261106/*/engine-coverage-fixtures-v3)
 (cd "$g52_packet" && sha256sum -c SHA256SUMS)
 ```
 
@@ -1557,8 +1560,8 @@ archive, verify SHA256
 The helper verifies packet membership, source and installed-reference hashes,
 restores exact small fixtures and regenerates oversized inputs with the existing
 committed exporter. Each generator and owner command uses the unchanged serial
-external resource guard. Captured receipts bind the exact bulk path
-`/workspace/h44/g52-differential`; do not relocate or rewrite their metadata.
+external resource guard. Captured receipts bind the exact absolute bulk path
+recorded in them (`$BULK`); do not relocate or rewrite their metadata.
 Existing differing files, packet additions and generator staging collisions are
 refused. `--verify-only` checks existing bytes and runs no tests. A clean-VM
 restoration has not been executed here; absent private access or bulk bytes is
@@ -1589,7 +1592,7 @@ Run the metadata inventory under the existing writer lock and serial resource
 guard; archive regeneration is heavy:
 
 ```sh
-python3 scripts/h62/item3/g52-differential/engine_protocol_inventory.py \
+python3 scripts/h62/item3/*/engine_protocol_inventory.py \
   --bulk "$BULK" --output "$BULK/evidence/engine-protocol-inventory.json"
 ```
 
@@ -1606,5 +1609,5 @@ Source matches; it supplies no Engine RPC, fixture or compiler acceptance.
 Fixture-independent controls:
 
 ```sh
-python3 tests/h62/item3/g52-differential/test_engine_protocol_inventory.py
+python3 tests/h62/item3/*/test_engine_protocol_inventory.py
 ```

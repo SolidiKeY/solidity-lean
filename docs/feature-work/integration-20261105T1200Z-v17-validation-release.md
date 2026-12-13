@@ -2,8 +2,8 @@
 
 Producer `db4a484f936629d22eec259f0579875c0d4a98a5`. Imports only:
 
-- `Solidity/Lowering/G19/ConditionalSequence.lean`
-- `Solidity/Lowering/G19/ConditionalSequenceControls.lean`
+- `Solidity/Lowering/*/ConditionalSequence.lean`
+- `Solidity/Lowering/*/ConditionalSequenceControls.lean`
 
 Statements, premises, exclusions and proof budgets are retained. This does not
 establish completion of the lane or discharge its remaining producer obligations.
