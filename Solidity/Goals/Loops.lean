@@ -20,34 +20,32 @@ def loweringStudyTarget : Prop := lowerLoopsCorrect
 /-! ### The lowering kernel, total (e2a-lower-total)
 
 `lowerLoops` (`Syntax/Elab/Lower.lean`) runs the mutually recursive `partial`
-`lowerList`/`lowerStmt`/`lowerLoop` in `LowerM = StateT LoopFlags ElabM`.
-These are opaque to the kernel; this contract applies only once they are total
-with their present behaviour:
+`lowerList`/`lowerStmt`/`lowerLoop` in `LowerM = StateT LoopFlags ElabM`, opaque
+to the kernel; this contract applies once they are total with present behaviour:
 
-* `LoweringKernelFix`: the defining equations below give one recursion step
-  (`loweringKernelList`, `loweringKernelStmt`, `loweringKernelLoop`) verbatim,
-  abstracting recursive calls. Whole-`LowerM` equality fixes returned syntax,
-  abrupt kinds, every error string, threaded/restored loop flags, reader scope,
-  locals, fresh counter (`freshCapture`) and callee memo at every argument/state.
+* `LoweringKernelFix`: they satisfy the one-step equations below
+  (`loweringKernelList`, `loweringKernelStmt`, `loweringKernelLoop`), recursive
+  calls abstracted. Whole-`LowerM` equality fixes returned syntax, abrupt kinds,
+  every error string, threaded/restored loop flags, reader scope, locals, fresh
+  counter (`freshCapture`) and callee memo at every argument and state.
 * `LoweringKernelContractive`: a `Nat` syntax measure makes the step read calls
-  only below its argument's measure `n`. Every call tree has depth at most its
-  root's measure, including the larger synthetic effectful-`while` rewrite.
-  This finite-termination obligation and `LoweringKernelFix` make the production
+  only below its argument's measure `n`, bounding every call tree's depth by its
+  root's measure, including the larger synthetic effectful-`while` rewrite. This
+  finite-termination obligation and `LoweringKernelFix` make the production
   triple the step's unique fixpoint.
 * `LoweringKernelHelpers`: helpers in `Lower.lean` reached by the family and
-  `lowerLoops` retain their behaviour. External helpers (`freshCapture`,
-  `ElabM.lift`, `RawExpr.hasIncDec`, `RawExpr.mentions`, `RawStmt.anyDeep`) are
-  used unchanged and never call back into the family; `RawStmt.anyDeep` is
-  `partial` and only gates a refusal.
+  `lowerLoops` keep their behaviour. External helpers (`freshCapture`,
+  `ElabM.lift`, `RawExpr.hasIncDec`, `RawExpr.mentions`, and the `partial`
+  `RawStmt.anyDeep`, which only gates a refusal) are used unchanged and never
+  call back into the family.
 
-`Solidity.lowerKernel_total` belongs in the imported `Lower.lean`, which imports
-no goal module. Its restated type uses copies of these definitions,
-definitionally equal to `loweringKernelTotal` (roadmap binding checked by
-`isDefEq`), and is first checked by `rfl` against `loweringKernelTotal`.
-For the total family, `LoweringKernelFix` gives unfolding equations, measures
+`Solidity.lowerKernel_total` belongs in the imported `Lower.lean` (which imports
+no goal module), restating its type with copies of these definitions, checked
+first by `rfl` against `loweringKernelTotal` and bound by the roadmap via
+`isDefEq`. Once total, `LoweringKernelFix` is the unfolding equations, measures
 count syntax with extra weight on effectful-condition `while` loops, and
-`LoweringKernelHelpers` holds by `rfl`. The family must carry no `implemented_by`
-or `extern` (invisible to the axiom check), so running code is proved code. -/
+`LoweringKernelHelpers` holds by `rfl`. No `implemented_by` or `extern`
+(invisible to the axiom check), so the running code is the proved code. -/
 
 section Kernel
 
@@ -180,10 +178,9 @@ def LoweringKernelFix
   (∀ rs s, S rs s = loweringKernelStmt L P rs s) ∧
   (∀ rs s, P rs s = loweringKernelLoop L P rs s)
 
-/-- The kernel's step reads the recursive calls only below the measure of its
-argument: two sets of calls that agree below `n` give the same step at measure
-`n`.  Lists are measured by `μL`, statements given to `lowerStmt` by `μS` and to
-`lowerLoop` by `μP`. -/
+/-- The step reads recursive calls only below its argument's measure: calls that
+agree below `n` give the same step at measure `n`. `μL` measures lists, `μS` and
+`μP` statements given to `lowerStmt` and `lowerLoop`. -/
 def LoweringKernelContractive (μL : List RawStmt → Nat) (μS μP : RawStmt → Nat) : Prop :=
   ∀ (n : Nat)
     (L L' : Option (List String) → List RawStmt → LowerM (List RawStmt × List Abrupt))
@@ -250,11 +247,10 @@ def LoweringKernelHelpers : Prop :=
 end Kernel
 
 /-- **The lowering kernel, total** (e2a-lower-total): at every spelling of fresh
-names, the production `lowerList`/`lowerStmt`/`lowerLoop` satisfy their
-defining equations, the recursion they define is well founded by a `Nat`
-measure on the syntax, and `lowerLoops` and the helpers it reaches in
-`Lower.lean` keep their behaviour.  Nothing here is about the meaning of the
-lowered program (`lowerLoopsCorrect`). -/
+names, production `lowerList`/`lowerStmt`/`lowerLoop` satisfy their defining
+equations, their recursion is well founded by a `Nat` syntax measure, and
+`lowerLoops` and the `Lower.lean` helpers it reaches keep their behaviour.
+Nothing here concerns the meaning of the lowered program (`lowerLoopsCorrect`). -/
 @[goal Solidity.lowerKernel_total "e2a-lower-total"]
 def loweringKernelTotal : Prop :=
   ∀ [FreshNames],
