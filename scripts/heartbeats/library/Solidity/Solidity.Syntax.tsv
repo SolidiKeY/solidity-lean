@@ -11,6 +11,7 @@ Elab.Context	165083
 Elab.Lower	326505
 Elab.Panic	7744
 Elab.SliceCopy	844
+Elab.SliceOpenTotal	20997
 Elab.Stmt	267031
 Elab.UncheckedClosedPublicEntryV2	59265
 Elab.UncheckedNegationEntryV2	3700
