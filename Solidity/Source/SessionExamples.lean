@@ -43,10 +43,14 @@ def counts (n : Nat) : Option (Nat × Nat) :=
     ((sessionFrom (progSpin el) envSpin (addr 0) n).events.length,
       (sessionFromEvents (progSpin el) envSpin (addr 0) n).events.length)
 
-#guard (counts 30).map (·.1) == some 1
-#guard ((counts 30).map fun c => decide (c.2 > 1)) == some true
-#guard ((counts 30).bind fun c => (counts 60).map fun d => decide (c.2 < d.2)) == some true
-#guard (elabSpin.map fun el => (sessionFromEvents (progSpin el) envSpin (addr 0) 60).final.isNone) == some true
+/- One evaluation of each session, then the four checks: the plain session at fuel 30 has one
+event, the event session at 30 has more than one, it grows by fuel 60, and at 60 it is still open. -/
+#guard (elabSpin.map fun el =>
+  let plain30 := (sessionFrom (progSpin el) envSpin (addr 0) 30).events.length
+  let events30 := (sessionFromEvents (progSpin el) envSpin (addr 0) 30).events.length
+  let s60 := sessionFromEvents (progSpin el) envSpin (addr 0) 60
+  (plain30 == 1, decide (events30 > 1), decide (events30 < s60.events.length), s60.final.isNone)) ==
+  some (true, true, true, true)
 
 
 def unitS : Syn .unit :=
@@ -152,9 +156,10 @@ def envK : SessionEnv := { envSpin with deployArgs := ElaborateExamples.arg 9, r
 def countsK (n : Nat) : Option Nat :=
   elabK.map fun el => (sessionFromEvents ⟨el.prog, .legacy, toyFixed, "K"⟩ envK (addr 0) n).events.length
 
-#guard ((countsK 30).map fun c => decide (c > 0)) == some true
-#guard ((countsK 30).bind fun c => (countsK 60).map fun d => decide (c < d)) == some true
-#guard (elabK.map fun el => (sessionFromEvents ⟨el.prog, .legacy, toyFixed, "K"⟩ envK (addr 0) 60).final.isNone) ==
-  some true
+/- One evaluation of each session: events at fuel 30, more by 60, and still open at 60. -/
+#guard (elabK.map fun el =>
+  let c := (sessionFromEvents ⟨el.prog, .legacy, toyFixed, "K"⟩ envK (addr 0) 30).events.length
+  let s60 := sessionFromEvents ⟨el.prog, .legacy, toyFixed, "K"⟩ envK (addr 0) 60
+  (decide (c > 0), decide (c < s60.events.length), s60.final.isNone)) == some (true, true, true)
 
 end Solidity.Source.SessionExamples
