@@ -60,7 +60,7 @@ def _root_.Solidity.Op2.readsSt {a b s : Srt} : Op2 C a b s → Bool
   | .at _ => true
   | _ => false
 
-/-- Every subterm satisfies `Srt.noSt`; no step reads its storage.
+/-- Every subterm’s sort satisfies `Srt.noSt`; no step reads its storage.
 Only observation atoms read the starting storage. -/
 inductive LTm.StoFree : {s : Srt} → LTm C s → Prop where
   | var {p : PrimTy} (k : Nat) : LTm.StoFree (.var (p := p) k)
@@ -89,7 +89,8 @@ inductive LTm.StoFree : {s : Srt} → LTm C s → Prop where
       LTm.StoFree (.kite a b t e)
   | err {s : Srt} (hs : s.noSt = true) : LTm.StoFree (.err : LTm C s)
 
-/-- Storage-free sorts exclude starting storage, storage operations and stored values. -/
+/-- A storage-free term has a `Srt.noSt` sort; it is never the starting storage,
+a storage operation or a stored value. -/
 theorem LTm.StoFree.noSt {s : Srt} {t : LTm C s} (h : t.StoFree) : s.noSt = true := by
   cases h <;> first | rfl | assumption
 
