@@ -3,10 +3,10 @@
 This audit lists what each
 [user decision](../solidity-scope.md#user-decisions-2026-10-29) affects in
 the repository. That covers Lean definitions and theorems, calculus rules,
-examples and TestSuite expectations, scripts, documents, and the Codex lanes
-whose assumptions change. For each item it says what happens to the existing
-proofs and which [roadmap](../coverage-plan.md) group owns the change. It
-reopens no decision. It changes no Lean.
+examples and TestSuite expectations, scripts and documents. The tables record
+the affected work areas and [roadmap](../coverage-plan.md) owners at the audit
+base, rather than current implementation status. The decisions remain binding;
+the audit does not change Lean.
 
 - **Base revision:** `caf52ecd4dde5d37cbc0098d47de1a01aa218285` ("Record
   resource and environment decisions"). Every `file:line` refers to it.
@@ -155,7 +155,7 @@ The source is idealized: unbounded fuel and recursion. Running out of gas,
 including the 1024 call-depth limit and gas exhaustion inside a callback, is
 a failure the source allows. A nested external frame may revert to its
 caller, which continues. A transaction may revert, and the session continues
-with the next one. Today every resource stop (`exhausted`, the recursion
+with the next one. At the audit base, every resource stop (`exhausted`, the recursion
 bottom, a push at `2^256`, the machine's `.fault`) is a halt that ends a
 prefix and that both modalities accept.
 
@@ -216,9 +216,9 @@ falls on the machine, the contracts and the calculus bridge.
 | `Solidity/Language/Features.lean:998` | `keccakBuiltin` row (`abstract`) | U in substance; "abstract" now means a fixed parameter | G00 |
 | `Solidity/Keccak.lean`, `Solidity/Hashes.lean`, `Solidity/Secp256k1.lean` | the fixed functions | U (the approved instantiation) | — |
 
-The random-oracle bound has no Lean artifact. It is this batch's
-hash-collision-bound task. The per-run predicate has no artifact either; it
-is G01's (statement) and G27.05/G46.05's (use). Documents to restate for
+At the audit base, the random-oracle bound has no Lean artifact; the
+hash-collision-bound task owns it. The per-run predicate is also missing: its
+statement belongs to G01, and its use to G27.05/G46.05. Documents to restate for
 their owners: [roadmap-g01-interfaces.md](roadmap-g01-interfaces.md) ("no
 hash-injectivity premise") and [bridge.md](../bridge.md) (§ on injective
 encodings). [compiler-verification.md](../compiler-verification.md) now
@@ -308,7 +308,8 @@ wording is R for S04.01; it is not edited here, because the
 
 ## 4. Stale documentation
 
-Fixed here, in Markdown outside `Solidity/Evm/**` (G04 §4):
+The audit records the following Markdown corrections outside
+`Solidity/Evm/**` (G04 §4), distinct from the unresolved docstrings below:
 
 - [compiler-verification.md](../compiler-verification.md):
   - the `compile_storage` block now has disjunct (iv) and the `Fin W`/`hbalance` signature;
@@ -350,11 +351,10 @@ the owners, not scope questions:
 
 ## 5a. Second-round decisions
 
-The second round of user decisions landed on `origin/master` (`7a6a8975`) in
-`docs/solidity-scope.md`, section "Second round (2026-10-29)", after this
-audit's base. The rows below grade it against the same base with the same
-key. It is a shorter pass: each row was re-read, but no separate search was
-run.
+The second round of user decisions is recorded in `origin/master`
+(`7a6a8975`), `docs/solidity-scope.md`, section "Second round (2026-10-29)",
+after this audit's base. The rows below apply the same verdict key to that
+base. Each row received a reread; this pass included no separate search.
 
 | Decision | Revises | Affected here | Verdict | Owner |
 |---|---|---|---|---|
@@ -372,50 +372,45 @@ The second round asks no new question of this audit.
 ## 6. Handoff
 
 - **Base:** `caf52ecd4dde5d37cbc0098d47de1a01aa218285`.
-- **Done:**
-  - this audit;
-  - the G04 ledger update (R32–R36, §6 answers, §8);
-  - the Markdown fixes of §4.
-  - a short pass over the second-round decisions (§5a).
+- **Coverage:** the decision audit, the compiler restriction ledger
+  (R32–R36, §6 answers, §8), the Markdown corrections in §4 and the
+  second-round assessment in §5a.
 - **Checked:**
   - every cited line re-read at the base;
   - every F verdict against the decision text, and the V verdicts of the `⊨ᶠ` examples against their refuting theorems (`withdrawUnsafe_withCallback`, `selfCall_noCallback`);
   - `scripts/check-doc-paths.sh` (no new missing reference).
 - **Lean:** none changed, and no Lean server was used.
-- **Script gates:** `check-layers` (155 core modules, 0 reach the
+- **Historical validation:** `check-layers` (155 core modules, 0 reaching the
   elaborator), `check-orphans` (0 orphaned) and `check-trust` (0 findings)
-  pass. `check-doc-paths` reports 46 missing references, the same set as the
-  base.
-- **Full gate:** `./run-lean.sh`, run three times on the 4-core, 15 GB VM.
-  - Run 1 (96 min): `OpenLoops` was killed with exit 137, out of memory while
-    built in parallel.
-  - Run 2 (31 min): `lake build` completed (718 jobs), but
-    the `SolkeyTestSuite` target's `Derived17` was killed with exit 137. It is known to
-    exceed 10 GiB (integration.md).
-  - Run 3 (6 min): `Derived17` built alone (262 jobs, success), and
-    `check-solkey` reported 37 mismatches, the base count.
-  - Neither kill comes from this branch, which changes no Lean. Peak memory
-    was not measured: the sampler recorded nothing.
-- **Elapsed:** 12:17–14:40 UTC, about 2 h 25 min, most of it the build.
+  passed at the audit revision. `check-doc-paths` had the same 46 missing
+  references as the base. These results do not validate the current tree.
+- **Historical full-gate limits:** `./run-lean.sh` on a 4-core, 15 GB VM
+  encountered exit 137 in parallel `OpenLoops` and then in
+  `SolkeyTestSuite` target `Derived17`, despite a successful `lake build`
+  (718 jobs). `Derived17` is documented to exceed 10 GiB (integration.md).
+  Its isolated build succeeded (262 jobs); `check-solkey` then reported
+  the base count of 37 mismatches. No Lean changed in that audit. Peak
+  memory is unknown because the sampler recorded nothing.
 - **Child obligations:**
   - every R and F row above, by its owner;
   - the docstring table of §4;
-  - the G04 §8 handoff.
+  - the compiler restriction ledger §8 handoff.
 
 ## Review
 
-A read-only finder review and a separate skeptic review were run on commit
-`c8c88ef`. They were subagents using git, grep and sed only, with no Lean
-server. Between them they checked about 125 citations. Every confirmed
-finding below was re-read against the code and fixed in this revision.
+The audit methodology includes independent read-only finder and skeptic
+reviews of `c8c88ef`, using git, grep and sed without a Lean server. Their
+approximately 125 citation checks support the corrections below; these are
+historical review conclusions, not a review of the current tree.
 
 **Finder**
 
 1. "`StmtOut.refused` is never constructed" read as false, because it is
-   rebuilt at every propagation site. Now "only propagated from an inner
-   `refused`, never originated", in compiler-verification.md and G04 R32.
-2. The G01 Q1 summary said U while §2.4 graded the 1024-frame cutoff
-   against Q1. The summary now gives R for the cutoff.
+   rebuilt at every propagation site. The precise claim is "only propagated
+   from an inner `refused`, never originated", in compiler-verification.md
+   and the compiler restriction ledger R32.
+2. The idealized-source summary must agree with §2.4: the 1024-frame
+   cutoff is R under Q1, rather than U.
 3. Shifted citations corrected:
    - `roadmap-g00-scope.py:36/:335`;
    - `Callback.lean:1120` (the `exhausted` case);
@@ -429,8 +424,8 @@ finding below was re-read against the code and fixed in this revision.
    - the `creationCode` inlining in `SolcJson/Body.lean`;
    - the other users of the recursion cutoff (elaborator, `RecursionCallback`, `recUnroll_induct`, the `typedRunPrefixes` docstring);
    - the second hand-written `accepts` in `Tools/DiffTest.lean`.
-5. The contradictory G00 Q5 lanes cell now reads "none".
-6. The G04 §8 R36 note now cites `Examples.lean:354`.
+5. The `creationCode`/`runtimeCode` summary has no affected lane ("none").
+6. The compiler restriction ledger §8 R36 citation is `Examples.lean:354`.
 
 **Skeptic**
 
@@ -441,7 +436,7 @@ finding below was re-read against the code and fixed in this revision.
    - the capacity wording;
    - events versus logs;
    - fixed hash functions;
-   - the claim that no G04-cited file changed since `127c2ee`.
+   - the audit-base claim that no compiler-ledger-cited file changed since `127c2ee`.
 2. Several F verdicts were too strong under this document's own key:
    - the three `⊨ᶠ` examples are V, because their docstrings state the reading;
    - `recDepth`, the `tryCall`/`trySelfHalt` exhaustion, `RecursionResource`, `readCompilerCode` and the `push(v)` delta are R;
