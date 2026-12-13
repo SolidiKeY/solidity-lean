@@ -282,6 +282,65 @@ theorem finish_fold (msg : List Nat) :
     fold_aligned ((pad false msg).length / 64) (pad false msg) shaH0 (padded_aligned msg)]
   rfl
 end Solidity.Hashes.ShaStream
+namespace Solidity.Hashes.ShaBuf
+/-! The same stream over a fixed 64-slot buffer updated in place: no list cell per byte and
+no reversal per block. `toState` maps it onto `ShaStream.State`, step for step. -/
+structure Raw where
+  h : List Nat
+  buf : Array Nat
+  count : Nat
+def Raw.toState (r : Raw) : ShaStream.State := ⟨r.h, (r.buf.toList.take r.count).reverse, r.count⟩
+def Good (r : Raw) : Prop := r.buf.size = 64 ∧ r.count < 64
+abbrev Buf := { r : Raw // Good r }
+@[inline] def pushRaw (r : Raw) (byte : Nat) : Raw :=
+  let buf := r.buf.set! r.count byte
+  if r.count = 63 then ⟨shaBlock r.h buf.toList, buf, 0⟩ else ⟨r.h, buf, r.count + 1⟩
+private theorem pushRaw_good (r : Raw) (byte : Nat) (g : Good r) : Good (pushRaw r byte) := by
+  obtain ⟨hs, hc⟩ := g
+  unfold pushRaw
+  by_cases h63 : r.count = 63
+  · simp only [h63, ↓reduceIte, Array.set!_eq_setIfInBounds, Array.size_setIfInBounds, Good]
+    exact ⟨hs, by decide⟩
+  · simp only [h63, ↓reduceIte, Array.set!_eq_setIfInBounds, Array.size_setIfInBounds, Good]
+    exact ⟨hs, by omega⟩
+@[inline] def push (b : Buf) (byte : Nat) : Buf := ⟨pushRaw b.1 byte, pushRaw_good b.1 byte b.2⟩
+def start : Buf := ⟨⟨shaH0, Array.replicate 64 0, 0⟩, by simp [Good]⟩
+def finish (n : Nat) (b : Buf) : List Nat := ShaStream.finish n b.1.toState
+private theorem take_set_succ (l : List Nat) (i x : Nat) (h : i < l.length) :
+    (l.set i x).take (i + 1) = l.take i ++ [x] := by
+  induction l generalizing i with
+  | nil => simp at h
+  | cons a l ih =>
+    cases i with
+    | zero => simp
+    | succ i =>
+      simp only [List.set_cons_succ, List.take_succ_cons, List.cons_append]
+      rw [ih i (by simpa using h)]
+theorem push_toState (b : Buf) (byte : Nat) :
+    (push b byte).1.toState = ShaStream.push b.1.toState byte := by
+  obtain ⟨⟨h, buf, c⟩, hs, hc⟩ := b
+  simp only at hs hc
+  have hl : buf.toList.length = 64 := by simpa using hs
+  have hset := take_set_succ buf.toList c byte (by omega)
+  by_cases h63 : c = 63
+  · subst h63
+    have hall : (buf.toList.set 63 byte).take 64 = buf.toList.set 63 byte :=
+      List.take_of_length_le (by simp [hl])
+    simp only [push, pushRaw, Raw.toState, ShaStream.push, ShaStream.start, ↓reduceIte,
+      Array.set!_eq_setIfInBounds, Array.toList_setIfInBounds, List.take_zero, List.reverse_nil]
+    rw [← hall, hset, List.reverse_cons, List.reverse_reverse]
+  · simp only [push, pushRaw, Raw.toState, ShaStream.push, h63, ↓reduceIte,
+      Array.set!_eq_setIfInBounds, Array.toList_setIfInBounds, hset, List.reverse_append,
+      List.reverse_cons, List.reverse_nil, List.nil_append, List.singleton_append]
+theorem fold_toState (msg : List Nat) (b : Buf) :
+    (msg.foldl push b).1.toState = msg.foldl ShaStream.push b.1.toState := by
+  induction msg generalizing b with
+  | nil => rfl
+  | cons x xs ih => simp only [List.foldl_cons, ih, push_toState]
+theorem finish_fold (msg : List Nat) : finish msg.length (msg.foldl push start) = sha256 msg := by
+  simp only [finish, fold_toState]
+  exact ShaStream.finish_fold msg
+end Solidity.Hashes.ShaBuf
 namespace Solidity.Hashes
 /-- Incremental execution; the reference message and padding stay unchanged. -/
 private def sha256Stream (msg : List Nat) : List Nat :=
@@ -1380,34 +1439,39 @@ private def prepareRoot (env : Environment) (fuel : Nat) (name : Lean.Name) :
   let some n ← result.1.val | throw .unsupported
   let some h := head | throw .unsupported
   pure (n, h, result.2)
-private def execute (env : Environment) (fuel : Nat) (name : Lean.Name) : Except Error (List Nat) :=
+-- Generic in the hash stream: `push`, its start state `s0` and `fin`, which must finish a
+-- fold of any message to its SHA-256 (`executeWith_eq`).
+@[specialize] private def executeWith {α : Type} (push : α → Nat → α) (s0 : α)
+    (fin : Nat → α → List Nat) (env : Environment) (fuel : Nat) (name : Lean.Name) :
+    Except Error (List Nat) :=
   (prepareRoot env fuel name).bind fun (n, h, s) =>
   -- Regenerate the same pure root inspection instead of retaining its Label.
   (root env name).bind fun (lab, task) =>
-  let push := Solidity.Hashes.ShaStream.push
   match Streaming.framedLabel termLength (fun d e => termLength_eq e d) labelLength labelLength_eq push lab
-    ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)) with
+    ([71, 80, 2, 0].foldl push s0) with
   | none => .error .unsupported
   | some headerState =>
     let start := (([1] ++ Encoding.number n) : List Nat).foldl push headerState
     (((feed env push fuel task start).run s).1.val).bind fun after =>
-    .ok (Solidity.Hashes.ShaStream.finish
-      (4 + h + 1 + (Encoding.number n).length + n + 1) (push after 0))
-private theorem execute_eq : execute = digest := by
+    .ok (fin (4 + h + 1 + (Encoding.number n).length + n + 1) (push after 0))
+private theorem executeWith_eq {α : Type} (push : α → Nat → α) (s0 : α)
+    (fin : Nat → α → List Nat)
+    (hfin : ∀ msg : List Nat, fin msg.length (msg.foldl push s0) = Solidity.Hashes.sha256 msg) :
+    executeWith push s0 fin = digest := by
   funext env fuel name
   cases hr : root env name with
-  | error err => simp only [execute, prepareRoot, rootHeader, digest, recompute, hr, bind, Except.bind, Except.map]
+  | error err => simp only [executeWith, prepareRoot, rootHeader, digest, recompute, hr, bind, Except.bind, Except.map]
   | ok pair =>
     rcases pair with ⟨lab, task⟩
     have hm := ((deriveMemo env fuel task).run {}).1.property.symm
     have hc := ((count env fuel task).run {}).1.property.symm
     cases hd : derive env fuel task with
     | error err =>
-      simp only [execute, bind, Except.bind, prepareRoot, Except.map, sized, rootHeader, hr,
+      simp only [executeWith, bind, Except.bind, prepareRoot, Except.map, sized, rootHeader, hr,
         countSpec, hc, hd, digest, recompute, hm]
     | ok tree =>
       cases hb : EncodingV2.treeBytes tree <;> cases hl : EncodingV2.labelBytes lab
-      all_goals simp only [execute, Streaming.framedLabel, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
+      all_goals simp only [executeWith, Streaming.framedLabel, prepareRoot, rootHeader, sized, digest, recompute, hr, hm, hc,
         countSpec, hd, Except.map, bind, Except.bind, EncodingV2.encode,
         EncodingV2.treeBytes, EncodingV2.forestBytes, Pure.pure, Except.pure, Option.map, Option.bind,
         headerLength, hl, hb]
@@ -1416,9 +1480,8 @@ private theorem execute_eq : execute = digest := by
       case some.none => rfl
       case some.some body header =>
         let s := ((count env fuel task).run {}).2
-        let push := Solidity.Hashes.ShaStream.push
         let start := (([1] ++ Encoding.number body.length) : List Nat).foldl push
-          (((Encoding.number header.length ++ header) : List Nat).foldl push ([71, 80, 2, 0].foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0)))
+          (((Encoding.number header.length ++ header) : List Nat).foldl push ([71, 80, 2, 0].foldl push s0))
         have hf := ((feed env push fuel task start).run s).1.property tree body hd hb
         let message := [71, 80, 2, 0] ++ Encoding.number header.length ++ header ++
           [1] ++ Encoding.number body.length ++ body ++ [0]
@@ -1426,15 +1489,17 @@ private theorem execute_eq : execute = digest := by
             1 + (Encoding.number body.length).length + body.length + 1 := by
           simp only [message, List.length_append, List.length_cons, List.length_nil,
             Nat.zero_add, ← Nat.add_assoc]
-        have hs : push (body.foldl push start) 0 = message.foldl push
-            (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) := by
+        have hs : push (body.foldl push start) 0 = message.foldl push s0 := by
           simp only [message, start, List.foldl_append, List.foldl_cons, List.foldl_nil]
         rw [hf]
         dsimp only
-        change Solidity.Hashes.ShaStream.push (body.foldl push start) 0 =
-          message.foldl push (Solidity.Hashes.ShaStream.start Solidity.Hashes.shaH0) at hs
-        rw [hs, ← hn, Solidity.Hashes.ShaStream.finish_fold]
+        rw [hs, ← hn, hfin]
         simp only [message, List.append_assoc]
+/-- The executed digest streams through the in-place buffer (`ShaBuf`). -/
+private def execute : Environment → Nat → Lean.Name → Except Error (List Nat) :=
+  executeWith Solidity.Hashes.ShaBuf.push Solidity.Hashes.ShaBuf.start Solidity.Hashes.ShaBuf.finish
+private theorem execute_eq : execute = digest :=
+  executeWith_eq _ _ _ Solidity.Hashes.ShaBuf.finish_fold
 end CountStreamV2
 @[csimp] private theorem digest_eq_countStreamV2 : digest = CountStreamV2.execute :=
   Eq.symm CountStreamV2.execute_eq
