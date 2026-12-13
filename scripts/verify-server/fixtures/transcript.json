@@ -3,20 +3,20 @@
  "source": "Agent.sol",
  "contract": "Agent",
  "oneShotMs": {
-  "b49854c6541f": 16606,
-  "5cdb27b09ae2": 16278,
-  "f7d607642165": 15899,
-  "5886b9b0e610": 17758,
-  "8b41436a789f": 17012,
-  "58d29a4cf7fb": 17947,
-  "a6fa3d77b15e": 16919
+  "b49854c6541f": 15261,
+  "5cdb27b09ae2": 16671,
+  "f7d607642165": 16557,
+  "5886b9b0e610": 15716,
+  "8b41436a789f": 15295,
+  "58d29a4cf7fb": 15825,
+  "a6fa3d77b15e": 16392
  },
  "calls": [
   {
    "call": 1,
    "method": "verify",
    "note": "cold: whole contract",
-   "elapsedMs": 16095,
+   "elapsedMs": 105619,
    "mode": "contract",
    "runs": 1,
    "rechecked": [
@@ -31,7 +31,7 @@
    "call": 2,
    "method": "verify",
    "note": "warm: unchanged input, all from cache",
-   "elapsedMs": 67,
+   "elapsedMs": 54,
    "mode": "cache",
    "runs": 0,
    "rechecked": []
@@ -40,7 +40,7 @@
    "call": 3,
    "method": "verify",
    "note": "wrong ensures on set: re-checks set only",
-   "elapsedMs": 3343,
+   "elapsedMs": 3002,
    "mode": "functions",
    "runs": 1,
    "rechecked": [
@@ -51,7 +51,7 @@
    "call": 4,
    "method": "verify",
    "note": "weaker ensures on inc: re-checks inc and its caller twice",
-   "elapsedMs": 13769,
+   "elapsedMs": 11991,
    "mode": "functions",
    "runs": 2,
    "rechecked": [
@@ -63,28 +63,28 @@
    "call": 5,
    "method": "batch",
    "note": "loop invariant variants and a line-shifting spec edit",
-   "elapsedMs": 16887,
+   "elapsedMs": 16533,
    "runs": 4
   },
   {
    "call": 6,
    "method": "zoom",
    "note": "trace to the stuck point of the weak invariant",
-   "elapsedMs": 3557,
+   "elapsedMs": 4352,
    "openGoals": 1
   },
   {
    "call": 7,
    "method": "zoom",
    "note": "symbolic state at the loop body line",
-   "elapsedMs": 1,
+   "elapsedMs": 45,
    "matched": true
   },
   {
    "call": 8,
    "method": "verify",
    "note": "contract invariant: every function's context changes",
-   "elapsedMs": 16809,
+   "elapsedMs": 16487,
    "mode": "contract",
    "runs": 1,
    "rechecked": [
@@ -99,7 +99,7 @@
    "call": 9,
    "method": "verify",
    "note": "back to the original input: all from cache",
-   "elapsedMs": 48,
+   "elapsedMs": 60,
    "mode": "cache",
    "runs": 0,
    "rechecked": []
