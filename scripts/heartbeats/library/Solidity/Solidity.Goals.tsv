@@ -17,7 +17,9 @@ LoweringDiagramV3	178
 LoweringSim	28
 LoweringUncheckedEntryV2	869
 OffCriticalPath	21
-Panic	13
+OracleRatchetGated	67026
+Panic	15
+PanicSource	10635
 Pins	940255
 Pins.Stable	24046775
 Plan	1
