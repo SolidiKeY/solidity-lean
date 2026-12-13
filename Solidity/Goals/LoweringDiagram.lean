@@ -22,8 +22,8 @@ open Solidity.Lowering.V07 (ContextMap IntValueRel integerPrim)
 variable [FreshNames]
 
 /-- The production lowering exactly as callers sequence it: a function body
-(`calleeBody`, Arms.lean:828-829) lowers loops, then returns into the return
-slots; a standalone loop (Arms.lean:1522, 1926) lowers loops with no slots. -/
+(`calleeBody`, Arms.lean:828-829) lowers its loops, then its returns, into the
+return slots; a standalone loop (Arms.lean:1522, 1926) lowers loops without. -/
 def lowerAt : Option (List String) → List RawStmt → ElabM (List RawStmt)
   | none, raw => lowerLoops none raw
   | some rs, raw => do
