@@ -362,6 +362,7 @@ Lowering.Unchecked.WordProgram	4238
 Lowering.Unchecked.WordUpdateWitness	35964
 Lowering.Unchecked.WrappingArithmetic	8822
 Panic.Main	3653
+Panic.Provenance	13107
 Sim.Examples	1350
 Sim.Lang	397
 Sim.Observation	1786
