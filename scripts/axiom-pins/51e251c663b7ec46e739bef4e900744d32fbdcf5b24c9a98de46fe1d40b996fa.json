@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/ReentrancyShowcase.lean:Solidity.Examples.Goals.ReentrancyShowcase.reentrancy_showcase": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
