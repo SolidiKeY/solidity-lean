@@ -107,13 +107,13 @@ elab "#verifier_package_snapshot" : command => do
   let mut edgeRefs : Array (TSyntax `term) := #[]
   for (batch, values) in batches snapshot.edges do
     let id := mkIdent (.mkSimple s!"edges_{batch}")
-    elabCommand (← `(def $id : ImportChunk $boundId := ⟨$(quote values), by decide⟩))
+    elabCommand (← `(def $id : ImportChunk $boundId := ⟨$(quote values), by decide +kernel⟩))
     edgeRefs := edgeRefs.push (← `($id))
   elabCommand (← `(def $(mkIdent `edges) : List (ImportChunk $boundId) := [$edgeRefs,*]))
   let mut compilerRefs : Array (TSyntax `term) := #[]
   for (batch, values) in batches snapshot.compiler do
     let id := mkIdent (.mkSimple s!"compiler_{batch}")
-    elabCommand (← `(def $id : CompilerChunk $boundId $crossingsId := ⟨$(quote values), by decide⟩))
+    elabCommand (← `(def $id : CompilerChunk $boundId $crossingsId := ⟨$(quote values), by decide +kernel⟩))
     compilerRefs := compilerRefs.push (← `($id))
   elabCommand (← `(def $(mkIdent `compiler) : List (CompilerChunk $boundId $crossingsId) :=
     [$compilerRefs,*]))
