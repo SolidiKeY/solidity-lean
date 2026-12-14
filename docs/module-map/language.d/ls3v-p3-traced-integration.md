@@ -65,5 +65,5 @@ presence on a given success is not asserted; it may be `none`); runtime/cache
 validation, compiled-cache identity and measurement stay with the parent; the
 finite controls do not prove production event occurrence or external EVM
 behaviour; the public identification holds only under `hk`; native and
-full-assignment acceptance stay with the parent. Historical evidence for the
-original P3 wording was not rechecked: UNVERIFIABLE (H151).
+full-assignment acceptance stay with the parent. The original
+P3 wording is not rechecked here.

@@ -12,7 +12,7 @@ There is no new mathematical abstraction: the macro emits the original
 increase. This does not establish the parent study's estimated 30k → 1k saving.
 Only this document, the [reproducer](size-tools/test-vectors/measure.py), the
 [pilot patch](size-tools/test-vectors/pilot.patch), the parent link, and the
-generated catalog row authorized by H266 are
+generated catalog row are
 proposed for integration; the patch's `Solidity/` changes stay in scratch trees.
 
 ## Boundary and inventory
@@ -70,7 +70,7 @@ controls and every premise, rather than merely preserve headline coverage.
 | 3. One data list + one `decide`, deriving every old theorem by soundness/projection | Yul vectors, finite Backend/SolcValidation checks; medium | Not piloted; 0 credited | Could share proof work; wrappers and data remain; no numerical forecast | Long list reduction and repeated projections can exceed existing budgets; **no-go for rollout before a bounded-memory pilot** |
 | 4. Description type + generic induction lemmas; parameters for pipeline variants | Controls in Yul/Views, Backend and Lowering; large | Not piloted; 0 credited | Controls footprint above is a search space, not a deletion budget | Preserve frame, dirty-bit, allocation and refusal premises for each instance; **no-go for blanket conversion**, pilot separately with the views lane |
 | 5. Reuse existing Theory/model lemmas or exact theorem aliases | Corpus, Backend controls, SolcValidation; per-family review | No pilot; direct vector proofs already occupy one physical line | 0 line saving credited for tactic-only substitution | Corpus already reuses transfer lemmas; Theory domains may differ; **no-go as the main size strategy** |
-| 6. Verified translation validator + certificates | Backend, Lowering and Yul compilation checks; large, existing H258 lanes | Not piloted here; 0 credited | No independent savings added to those lanes' claims | Need soundness and the original statement's completeness/acceptance boundary; **no-go for replacing vectors without those proofs** |
+| 6. Verified translation validator + certificates | Backend, Lowering and Yul compilation checks; large, existing translation-validation lanes | Not piloted here; 0 credited | No independent savings added to those lanes' claims | Need soundness and the original statement's completeness/acceptance boundary; **no-go for replacing vectors without those proofs** |
 | 7. Delete apparently unused vectors | All families; rebuild alone is insufficient | 0 | 0 under this assignment | Would lose existing theorem names even when no facade uses them; **no-go** |
 
 A universal add theorem can expose `word`'s modulo arithmetic by reduction,
@@ -115,7 +115,7 @@ flags, two actual elaborations per variant, no cached target-result timing.
 The cache was fetched first (pack `ffa76e1c0b`); Words and KeySort imports were
 then fetched/built and restored before timing. The VM has about 17 GiB RAM,
 no swap; Lean uses `LEAN_NUM_THREADS=1 -j1 -M12288 --tstack=131072`.
-No systemd scope on the cloud VM (H232). The 12 GiB Lean allocation setting is
+No systemd scope on the cloud VM. The 12 GiB Lean allocation setting is
 not a systemd resident-memory cap; host integration still applies its own gate.
 
 The reproducer reconstructs and compares **every literal old statement**, then

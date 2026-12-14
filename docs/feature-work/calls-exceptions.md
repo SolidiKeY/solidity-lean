@@ -275,7 +275,7 @@ module imports, feature evidence and decision records, runner provenance hashes
 and resource/observation limits survive the merge. The skeptic identified two
 documentation issues: assignment-specific payment approval read as global
 approval, and historical formula blockers read as current. The text above and
-[O4](../options.md#o4-diamonds-calls-and-the-invariant-a-specification-declares)
+option O4 in [options](../options.md)
 now distinguish those scopes and retain the compiler-correspondence limitation.
 
 Focused integration checks: `SolcJson/Body.lean` passed per-file Lean MCP

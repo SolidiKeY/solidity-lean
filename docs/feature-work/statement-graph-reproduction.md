@@ -7,7 +7,7 @@ retaining the five representative production views as pending. The original
 
 The checked private input is in `SolidiKeY/solidity-lean-coord`, commit
 `356fc3995378fb21a44e7c14ff9768e4d7cfefef`, directory
-`evidence/solidity-h55-sol-20261106/g49-final-theorem/h55-constructor-census-evidence`.
+`evidence/solidity-h55-sol-20261106/*/*constructor-census-evidence`.
 Retrieve that exact directory outside the checkout, verify its `SHA256SUMS`, and
 set `H55_PACKET` to it. All source objects for producer checkpoint
 `4a0b111282472d79f9aefe546c2e24ae85f4e855` must already exist locally; intake

@@ -184,7 +184,7 @@ A dash before a number means only the upper figure is shown.
 
 | Rank | Finding | Evidence | Estimated payoff | Effort | Risk |
 |---|---|---|---|---|---|
-| 1 | In-file axiom pins cost 0–47 % of a module's wall time; 9,403 of 12,795 parsed pins list all three standard axioms and so check nothing CI's `AxiomAudit` does not | Pins removed in 5 modules: −19.9 s (−47 %), −9.3 s (−26 %), −3.9 s, −1.9 s, 0 s | ≈ 9 h/wk (lower churn × median 0.10 s/pin; range 0–30 h; extrapolated from 5 pin-heavy modules) | M (mechanical, but G07 policy) | Low if limited to full-set pins and not `requiredPins`; payoff then scales by about 9.4/12.8 of the parsed pins |
+| 1 | In-file axiom pins cost 0–47 % of a module's wall time; 9,403 of 12,795 parsed pins list all three standard axioms and so check nothing CI's `AxiomAudit` does not | Pins removed in 5 modules: −19.9 s (−47 %), −9.3 s (−26 %), −3.9 s, −1.9 s, 0 s | ≈ 9 h/wk (lower churn × median 0.10 s/pin; range 0–30 h; extrapolated from 5 pin-heavy modules) | M (mechanical, but axiom-pin policy) | Low if limited to full-set pins and not `requiredPins`; payoff then scales by about 9.4/12.8 of the parsed pins |
 | 2 | `Examples/Tactics/OpenLoops` takes 600 s single-threaded; 75 % is kernel checking of 16 chunks whose cost roughly grows | profile: 16 chunk checks 3.6 s → 89 s (446 s); interpretation 100 s | lane-end time only: ≤ 61 × 600 s ≈ 10 h/wk (upper, per-commit); CI keeps building it | S | Low; needs Q2 |
 | 3 | Peak memory: OpenLoops 9.0 GiB, Horizon 7.3 GiB, RevertData 6.2 GiB, and none imports another | VmHWM samples (include ~1 GiB shared .olean maps) | margin against OOM on 15 GB VMs | S | Reduces risk |
 | 4 | `Examples/DecisionGaps`: two `#eval … verdict` lines take 179 s of 222 s, run serially | profile: `interpretation of _eval took 117s` (line 83) and `62.3s` (line 113); `Elab.async false` (line 19) | ≤ 2.8 h/wk of lane time (upper); CI keeps the check | S | Low; needs Q2 |
@@ -210,7 +210,7 @@ A dash before a number means only the upper figure is shown.
   `scripts/check-axiom-pins.mjs` requires a recorded pin to stay and its set
   not to grow (`docs/feature-work/roadmap-g07-gates.md:244`), so an
   axiom-free theorem gaining `propext` is caught only by a pin; and
-  `scripts/g07-baseline.json` lists 23 `requiredPins`. A pin that already
+  `scripts/g0?-baseline.json` lists 23 `requiredPins`. A pin that already
   lists all three cannot grow without breaking `AxiomAudit`, so for those
   9,403 the pin is redundant.
 * A/B runs with `STRIP_PINS=1 profile.sh`, wall s with → without pins:
@@ -235,7 +235,7 @@ A dash before a number means only the upper figure is shown.
   figure is an extrapolation.
 
 **First step.** Decide whether exact, non-growing per-theorem pins are
-still wanted (G07, `scripts/g07-axiom-pins.json`) now that `AxiomAudit`
+still wanted (the axiom-pin policy and its pin list `scripts/g0?-axiom-pins.json`) now that `AxiomAudit`
 bounds every declaration (Q1). If not, strip the 9,403 pins whose set is the
 full standard three (they add nothing beyond `AxiomAudit`'s bound), never
 `requiredPins`, subset or "no axioms" pins, then regenerate the inventory

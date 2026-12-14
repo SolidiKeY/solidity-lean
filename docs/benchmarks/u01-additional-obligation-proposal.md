@@ -244,7 +244,7 @@ existing telemetry leases alone do not authorize this API expansion:
 
 - Solidity/Frontend/AdditionalConstructorInitializationV1.lean (new fixed recipe).
 - Solidity/Examples/Frontend/AdditionalConstructorInitializationV1.lean (new controls).
-- `docs/module-map/frontend.d/u01-additional-constructor.md` (new area row).
+- `docs/module-map/frontend.d/u01-*.md` (the additional-constructor fragment) (new area row).
 - `Solidity/Frontend/Testing.lean` and `scripts/test-solidity.mjs` (separate certified report route).
 - `Solidity/Tools/FastMode/Engine.lean` (additive export and versioned dispatch).
 - `scripts/verify-source.mjs` and `scripts/verify-native.mjs` (additional discovery, identity, cache and response checks).
