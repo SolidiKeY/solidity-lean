@@ -498,9 +498,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Panic/ProvenanceControl.lean` | [w3y2-control.md](language.d/w3y2-control.md) |  |
 | `Correctness/Panic/Provenance/Updates.lean` | [w3y2-updates.md](language.d/w3y2-updates.md) |  |
 | `Examples/Panic/ProvenanceUpdates.lean` | [w3y2-updates.md](language.d/w3y2-updates.md) |  |
-| `tests/h62/item4/generic-v08/IntrinsicWidthsV2.lean` | [width-v2.md](language.d/width-v2.md) |  |
-| `Syntax/NumericV2.lean` | [words-numeric-v2.md](language.d/words-numeric-v2.md) |  |
-| `Syntax/NumericV2Correct.lean` | [words-numeric-v2.md](language.d/words-numeric-v2.md) |  |
-| `Syntax/NumericV2Controls.lean` | [words-numeric-v2.md](language.d/words-numeric-v2.md) |  |
+| `tests/h62/item4/generic-v08/IntrinsicWidthsV2.lean` | [width-revised.md](language.d/width-revised.md) |  |
+| `Syntax/NumericV2.lean` | [words-numeric-revised.md](language.d/words-numeric-revised.md) |  |
+| `Syntax/NumericV2Correct.lean` | [words-numeric-revised.md](language.d/words-numeric-revised.md) |  |
+| `Syntax/NumericV2Controls.lean` | [words-numeric-revised.md](language.d/words-numeric-revised.md) |  |
 | `Syntax/Elab/MeasureV3/WrittenCallBudgets.lean` | [written-call-budgets.md](language.d/written-call-budgets.md) |  |
 | `Examples/ElabTotal/MeasureV3/WrittenCallBudgets.lean` | [written-call-budgets.md](language.d/written-call-budgets.md) |  |
