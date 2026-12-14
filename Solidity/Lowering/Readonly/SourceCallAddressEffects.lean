@@ -25,15 +25,15 @@ theorem callAddr_succ (global : Glob E) (frame : Fr) (n : Nat) (smaller : At glo
     Effect (requested || frame.static) (callAddr global frame (n+1) receiver value input requested) := by
   intro locals state
   cases locals
-  by_cases depth : frame.depth ≥ 1024
-  · simp only [callAddr,depth,↓reduceIte]
+  cases guard : frame.static && decide (value.val ≠ 0) with
+  | true =>
+    simp only [callAddr,guard,↓reduceIte]
     exact .start _ _
-  · cases guard : frame.static && decide (value.val ≠ 0) with
-    | true =>
-      simp only [callAddr,depth,guard,↓reduceIte]
+  | false =>
+    by_cases depth : frame.depth ≥ 1024
+    · simp only [callAddr,depth,guard,↓reduceIte]
       exact .start _ _
-    | false =>
-      have lookup := lookup_run global receiver state
+    · have lookup := lookup_run global receiver state
       cases found : codeAt global receiver state with
       | none =>
         rw [found] at lookup
