@@ -26,6 +26,10 @@ Agreement.PrimitiveSlot	5004
 Agreement.PrimitiveSlotAssign	3245
 Agreement.PrimitiveSlotReverse	3280
 Agreement.PrimitiveTypes	185
+AssumptionV2.AggregateTraversal	4310
+AssumptionV2.ModifierTraversal	6738
+AssumptionV2.Reachability	18511
+AssumptionV2.Traversal	79688
 Calldata	42193
 CalldataAggregates	14856
 CalldataCopy	2391

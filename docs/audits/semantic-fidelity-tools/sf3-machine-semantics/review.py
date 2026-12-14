@@ -10,8 +10,9 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[4]
 BASE = "203da071f130006167665108435788785007c44e"
-REPORT = "docs/audits/semantic-fidelity-tools/sf3-machine-semantics.md"
-LEASE = "docs/audits/semantic-fidelity-tools/sf3-machine-semantics/"
+HERE = Path(__file__).resolve().parent
+REPORT = HERE.with_suffix(".md").relative_to(ROOT).as_posix()
+LEASE = HERE.relative_to(ROOT).as_posix() + "/"
 SCOPE = ["Solidity/Evm", "Solidity/Yul",
          "Solidity/Backend/Passes/Bytes/FullMachine", "docs/solc-alignment.md",
          "Solidity/Backend/Scalar/Slice.lean", "Solidity/Backend/LabelExec",

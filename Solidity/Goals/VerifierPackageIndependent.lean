@@ -14,9 +14,10 @@ imports a repository module outside the library, and no compiler-classified modu
 a member. Members, import edges and the compiler classification are those of the
 module inventory read by `Solidity.Controls.VerifierPackage`.
 
-The statement is about the candidate library, not yet about Lake: it is false while
-the snapshot reports a crossing, and its theorem stays unnamed until the Lake libraries
-are bound to the checked partition (`pk1-verifier-package-split`). -/
+The Lake libraries `SolidityVerifier` and `SolidityCompiler` are bound to this partition:
+`register.sh` generates their roots from the same candidate (as
+`scripts/verifier-package-imports.mjs` lists it), and `register.sh --check` keeps them current. The statement is false while the snapshot reports
+a crossing, so its theorem stays unnamed until no crossing is left. -/
 @[goal Solidity.Controls.VerifierPackage.independent "pk1-verifier-package-split"]
 def verifierPackageIndependent : Prop :=
   (∀ parent child : String, VerifierPackage.member parent →
