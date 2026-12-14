@@ -10,7 +10,8 @@ ElabKernelTotalV2	18
 Endpoint	13
 FailureReportsReadable	3706
 Finish	25
-GoalPinsSpec	14363
+GoalPinSpecBase	11851
+GoalPinsSpec	14360
 Hash	6388
 Headline	211
 IntrinsicSession	4973
