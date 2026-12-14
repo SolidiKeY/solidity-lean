@@ -7,7 +7,7 @@ Admission.ProgramRootControls	3473
 Admission.SyntaxOccurrenceControls	117330
 ConstantDepth.Controls	120347
 ExecutableAst.ControlTuple.AdmissionControls	11924
-ExecutableAst.ControlTuple.IntrinsicControls	123830
+ExecutableAst.ControlTuple.IntrinsicControls	123867
 QualifiedUnits.CheckedControls	17927
 QualifiedUnits.DifferentialControls	28521
 QualifiedUnits.NormalizationControls	12987
