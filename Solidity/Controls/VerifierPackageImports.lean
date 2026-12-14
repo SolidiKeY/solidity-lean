@@ -3,8 +3,8 @@ import Solidity.Controls.ImportClosure
 namespace Solidity.Controls.VerifierPackage
 
 def compilerRoots : List String :=
-  ["Solidity.Backend", "Solidity.Correctness", "Solidity.Evm", "Solidity.Lowering",
-    "Solidity.Optimizer", "Solidity.Source", "Solidity.Yul"]
+  ["Solidity.Backend", "Solidity.Correctness.Lowering", "Solidity.Evm", "Solidity.Lowering",
+    "Solidity.Optimizer", "Solidity.Yul"]
 
 def requiredSeeds : List String :=
   ["Solidity.Finish.Verifier", "Solidity.Finish.VerifierAssembly", "Solidity.Finish.Calculus",

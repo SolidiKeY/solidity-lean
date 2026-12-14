@@ -92,7 +92,7 @@ weakLeanArgs = ["--tstack=131072"]
 # and the examples and controls that reach no compiler module), slow examples aside;
 # `SolidityCompiler` is the rest of `Solidity`, `SolidityExamples` and
 # `SolidityControls` (the parked compiler: Backend, Yul, Lowering, Optimizer, Evm,
-# Correctness and their examples and controls) and imports it. Module names and files
+# Correctness/Lowering and their examples and controls) and imports it. Module names and files
 # stay where they are; `scripts/coord-tools/register.sh` generates the split roots and
 # `gate.sh` builds a verifier-only change through the verifier roots alone. Neither is
 # a default target: the default targets above still build everything.
