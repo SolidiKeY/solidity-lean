@@ -134,7 +134,9 @@ theorem ordinary_address_failure_reaches_catch {E} (G : Glob E) (F : Fr)
       (.tryCall target FamilyExamples.calleeDecl (by rfl) .nil .nil false .nil :
         Stmt E [] false .body [.contract ⟨none,"Target"⟩] [.contract ⟨none,"Target"⟩]) locals)
       (.nil,state)).run source program none = (.ok (.normal locals), (.nil,state)) := by
-  exact ⟨rfl, rfl, rfl⟩
+  cases F with
+  | mk this sender value static =>
+    cases static <;> exact ⟨rfl, rfl, rfl⟩
 
 #print axioms statement_primitive_expression_refusal_propagates
 #print axioms statement_primitive_converted_refusal_propagates
