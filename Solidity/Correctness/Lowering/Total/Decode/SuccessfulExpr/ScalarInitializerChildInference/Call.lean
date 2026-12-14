@@ -152,8 +152,8 @@ theorem builtin_refused {b : Source.Builtin} (ch : Children Γ n args σs)
   rw [Typed.inferN]
   change (TypedArgs.inferN n Γ _ >>= _) = _
   rw [hargs]
-  change Typed.inferN.match_39 _ _ _ _ _ _ _ _ _ = _
-  rw [convMatch_none (by simp only [Source.Ctx.convTarget, hr])]
+  dsimp only [bind, Option.bind]
+  rw [Source.inferConv_none (by simp only [Source.Ctx.convTarget, hr])]
   split
   · rename_i hs; simp only [Source.Ctx.structOf, hr] at hs; cases hs
   · split

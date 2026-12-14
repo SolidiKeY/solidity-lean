@@ -4,11 +4,9 @@ import Solidity.Semantics.IntrinsicStorage.Preimages.Ops
 import Solidity.Semantics.IntrinsicStorage.Preimages.Run
 import Solidity.Semantics.IntrinsicStorage.Preimages.Calls
 
-/-! The concrete storage and preimage strengthening of the intrinsic-session goal
-(`is0-intrinsic-session`), in its own module rather than the shared plan file.
-
-`intrinsicStorageAccounting` keeps `IntrinsicSession.Laws` unchanged and adds
-the storage and preimage accounting it leaves open:
+/-! `intrinsicStorageAccounting` strengthens the intrinsic-session goal
+(`is0-intrinsic-session`) in its own module, keeping `IntrinsicSession.Laws`
+unchanged and adding its open storage and preimage accounting:
 
 * the slot preimages a typed world stores are the concrete ones,
   `IntrinsicStorage.stored` of its contract world: every account, shadows and
@@ -26,9 +24,8 @@ Ideal slot terms (`Storage.Loc`, `Pre`) and concrete preimages (`encoded`, byte
 lists) stay separate: the laws speak of encoded inputs only, and nothing assumes
 keccak injectivity, a correspondence between terms and hashes, a toy store or a
 chosen trace. Two things stay the session implementation's obligation, not this
-goal's: that the preimages a whole session hashes equal those of its frames, and
-that the frames of bodies which call out are reached from the session strategy
-and history.
+goal's: whole-session/frame preimage equality and reachability of calling-out
+frames from the session strategy and history.
 
 *What this pins about `Forward`.* `IntrinsicStorage.stored` follows the
 `fallback` edge of `IntrinsicStorage.Child` for every key a mapping does not
@@ -60,11 +57,10 @@ open Solidity.Roadmap
 open Solidity.Lowering.V08.EnvironmentProjection
   (liftWord liftAddress requestContext)
 
-/-- Accounting for the canonical typed-frame observer: the slot preimages it
-reached are slot preimages of the run, and every input it hashed is hashed by the
-run. This pins actual reached body operands even when the enclosing frame fails;
-it is not whole-session hash equality and does not instrument the opaque
-caller-side `Entry.result` decoder. -/
+/-- The canonical typed-frame observer's reached slot preimages and hashed inputs
+are respectively slot preimages and hashed inputs of the run, even on frame failure.
+This pins actual reached body operands, not whole-session hash equality, and does
+not instrument the opaque caller-side `Entry.result` decoder. -/
 def FrameInputs (I : IntrinsicSpec) (p : I.lang.Prog) (en : I.lang.Env) (r : I.lang.Res)
     (a : Solidity.Semantics.IntrinsicStorage.Inputs) : Prop :=
   (∀ b ∈ a.slots, b ∈ I.slotHashed p en r) ∧
@@ -72,19 +68,16 @@ def FrameInputs (I : IntrinsicSpec) (p : I.lang.Prog) (en : I.lang.Env) (r : I.l
 
 /-- The storage and preimage laws added to `Laws` by `intrinsicStorageAccounting`. -/
 structure StorageLaws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
-  /-- Concrete account-function storage, including shadows and all mapping
-  defaults. The finite list is a mathematical specification, never an enumerated
-  test domain. No finite-support or zero-default assumption is imposed. Default
-  coverage exceeds `Forward`'s hash bound `2 ^ 128` once the world stores a
-  mapping with a key type wider than 128 bits, so `Forward` fails for runs
-  resumed there (module docstring). -/
+  /-- Concrete account-function storage with shadows and all mapping defaults:
+  a finite mathematical list, never an enumerated test domain, with no
+  finite-support or zero-default assumption. Default coverage for mapping keys
+  wider than 128 bits exceeds `Forward`'s `2 ^ 128` hash bound, so `Forward`
+  fails for runs resumed there (module docstring). -/
   stored : ∀ t : TypedWorld, V.stored t = Solidity.Semantics.IntrinsicStorage.stored t.world
-  /-- A completed determined transaction accounts for a completed observation
-  of its actual typed callee frame, including inputs before a caught or uncaught
-  revert. Fuel is witnessed together with equality to the actual frame result;
-  an insufficient prefix cannot stand in for a completed frame. Whole-session
-  equality and the reachability of interacting frames are left to the session
-  implementation. -/
+  /-- A completed determined transaction accounts for its actual typed callee's
+  completed observation, including inputs before caught or uncaught revert.
+  Witnessed fuel and equality to the actual frame result exclude insufficient prefixes.
+  Whole-session equality and interacting-frame reachability remain session obligations. -/
   call_inputs : ∀ x en h n (code : Code) (cw : ContractWorld.World code.catalog)
       (q : Request) (k : Fin code.contracts.length) (st : Storage (code.catalog k))
       (entry : ContractWorld.Entry (code.catalog k) Bytes),

@@ -1,6 +1,7 @@
 import Solidity.Tools.U01Telemetry
 import Solidity.Frontend.Testing
 import Solidity.Calculus.AnonLocalCapture
+import Solidity.Tools.Inspect
 
 /-! Compiled verdicts over the frontend's exact intrinsic obligations.
 The export command creates executable definitions, never a result theorem.
@@ -105,12 +106,47 @@ private def arithmeticLeaf {C : Contract} {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fm
     if prepared.modalFree && Tools.directArithmetic prepared then some [] else result
 
 
+/-- The first statement the frames `κ` still run, as Solidity. -/
+private def framesStatement {C : Contract} (ns : List Var) : {Γ Γ₀ : Ctx} → Frames C Γ Γ₀ → Option String
+  | _, _, .nil => none
+  | _, _, .seq ω κ => (Prog.toStrs 0 ns ω).head?.orElse fun _ => framesStatement (ω.outNames ns) κ
+  | _, _, .pop _ h κ => framesStatement (ns.drop h.depth) κ
+  | _, _, .drop h κ => framesStatement (h.names ns) κ
+
+/-- Where the walk stopped: `none` when the leaf is past every program;
+`some s` at the first program it still runs, `s` its first statement as
+Solidity (from the program, then its frames), `none` when neither prints one. -/
+private def stopStatement {C : Contract} : {Γ : Ctx} → List Var → Fml C Γ → Option (Option String)
+  | _, ns, .modal _ P κ _ =>
+    some ((Prog.toStrs 0 ns P).head?.orElse fun _ => framesStatement (P.outNames ns) κ)
+  | _, ns, .upd _ U φ => stopStatement (U.names ns) φ
+  | _, ns, .all x _ φ => stopStatement (x :: ns) φ
+  | _, ns, .bind _ x _ φ => stopStatement (x :: ns) φ
+  | _, ns, .allocAll x _ φ => stopStatement (x :: ns) φ
+  | _, ns, .not φ => stopStatement ns φ
+  | _, ns, .havoc φ => stopStatement ns φ
+  | _, ns, .grow φ => stopStatement ns φ
+  | _, ns, .anon _ φ => stopStatement ns φ
+  | _, ns, .and φ ψ => (stopStatement ns φ).orElse fun _ => stopStatement ns ψ
+  | _, ns, .imp φ ψ => (stopStatement ns φ).orElse fun _ => stopStatement ns ψ
+  | _, _, _ => none
+
+/-- An open leaf, printed, with diagnostic data for source-level reports: the
+binder-name table (`Fml.keyNames`: the key `k` the sequent prints as `pos(k)`
+and the name its binder gives) and the statement where the walk stopped. -/
 private def openBranch {C : Contract} (index : Nat) (leaf : Seq.SLeaf C) : Json :=
   let formula := leaf.2.1.wrap leaf.2.2
   let text := match formula.toLS true Decide.SymS.init with
     | some reduced => reduced.pp
     | none => "intrinsic sequent outside the first-order printer fragment"
-  Json.mkObj [("id", toJson s!"open/{index + 1}"), ("sequent", toJson text)]
+  let names := (formula.keyNames 0).map fun (k, x) =>
+    Json.mkObj [("key", toJson k), ("name", toJson (toString x))]
+  let stop := match stopStatement [] formula with
+    | some (some statement) => Json.mkObj [("kind", toJson "program"), ("statement", toJson statement)]
+    | some none => Json.mkObj [("kind", toJson "program")]
+    | none => Json.mkObj [("kind", toJson "exit")]
+  Json.mkObj [("id", toJson s!"open/{index + 1}"), ("sequent", toJson text),
+    ("names", toJson names.toArray), ("stop", stop)]
 
 /-- A pure native verdict. The walk's own remaining sequents are diagnostic
 branches, rather than guesses reconstructed from source syntax. -/

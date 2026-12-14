@@ -1,35 +1,38 @@
-# Native/browser lane — blocked integration, reviewed builder hardening
+# Native/browser integration conditions and reviewed builder hardening
 
 Batch `solidity-directruntime-20261104`, branch
 `codex/solidity-directruntime-20261104/native-browser`, repository
 `/workspace/solidity-lean`. Original base:
 `b419c3cf4f642ae519b66bebc26cdf2f7cf93574`.
 The generated absolute VM handoff records the final full committed head.
-**Incomplete; no RUNTIME_GATE_PASS.** No push, PR or default-branch merge.
+**Incomplete; no RUNTIME_GATE_PASS.** The original hardening validation did not
+include a push, PR or default-branch merge; later publication is qualified below.
 
-## Published delivery and ownership
+## Published API delivery and validation boundaries
 
-Fetched and verified origin/master at
-`89373e34cdfd6bb5db7054b1c204d01edffc5fa7`; the original base is its ancestor.
-Merged that explicitly delivered coordinator commit into the owned branch without
-resetting either history. The shared Boundary/Translate APIs are present. Their
+Verified origin/master delivery
+`89373e34cdfd6bb5db7054b1c204d01edffc5fa7` descends from the original base.
+Its integration preserves both histories without reset. The shared Boundary/Translate APIs are present. Their
 published receipt names producer `fcdddfcc446b5004860875f772ff6033e60c745f` and
 explicitly leaves producer migration/parity incomplete. DirectRuntime is unchanged.
 No duplicate translator, producer migration or unowned loader edit was introduced.
 
-Worker changes relative to that delivery contain no Lean source edits: theorem and
-axiom signatures, proof budgets, premises and exclusions are unchanged by D.
+Builder hardening relative to that delivery contains no Lean source edits: theorem
+and axiom signatures, proof budgets, premises and exclusions are unchanged.
 Published producer changes and their coordinator gate receipt are separate from
-this worker's evidence. No new worker Lean module or registration row is needed.
+the hardening evidence. No new Lean module or registration row is needed.
 The earlier setup/checkpoint-validation.json is a historical pre-delivery receipt,
 not a claim that the subsequent coordinator merge contains no Lean changes.
 
-## Queue accounting
+## Initial hardening validation boundary
+
+The initial hardening comparison has the following limits. Later source-specific
+qualifications below do not retroactively complete this comparison.
 
 | Item | State |
 |---|---|
 | 1. Fresh before83-function baseline | All three matrices recorded; original before cold-build timing remains incomplete; separate empty-output build now recorded. |
-| 2. Closure/bridge and A integration | Owned hardening implemented and freshly built; shared APIs delivered, runtime migration and unowned loader handoff pending. |
+| 2. Closure/bridge and A integration | Builder hardening implemented and freshly built; shared APIs delivered, runtime migration and unowned loader handoff pending. |
 | 3. Fresh producer and existing controls | Existing native14/14; browser13/14 plus one backend error. B/C and exact Identity diamond twin still missing. |
 | 4. Matched after/final gates | Hardening AST/browser comparison recorded; post-A native LSP/producer matrices and final gates pending. |
 
@@ -67,7 +70,7 @@ The complete WASM and all200 module records equal the before artifact exactly.
 Manifests, JavaScript/package identities and equivalence receipts are in hardening/.
 The old HTML is preserved under `.lake/native-browser-before-package/`.
 
-## Implemented owned hardening
+## Builder hardening
 
 - Missing generated `l_`/`_init_l_` archive callback roots fail closed; iterator inputs
   are materialized once. Other ABI roots still require linker validation.
@@ -87,7 +90,7 @@ The old HTML is preserved under `.lake/native-browser-before-package/`.
 
 Selected-tool provenance is not a universal hermetic-compiler proof. Native leanc
 still names broad archives; exact emitted code and runtime behavior are audited
-separately. No bridge/runtime semantics or generated C bytes changed in this checkpoint.
+separately. No bridge/runtime semantics or generated C bytes changed with this hardening.
 
 ## Gates, resources and retained failures
 
@@ -157,9 +160,10 @@ The byte-identical diagnostic symbol map identifies LTm.fitsM/LFml.fitsM travers
 activations in ReadBounds; hardening/browser-stack-handoff.json records exact frames.
 This does not prove a sole initiating phase or a repair. No Chrome stack override,
 fuel/budget change, catch-to-pass, control exclusion or kernel fallback was used.
-ReadBounds/DirectRuntime/translator are outside D's write ownership.
+ReadBounds/DirectRuntime/translator require separate runtime changes; builder
+hardening does not repair their traversal behavior.
 
-## Reviews, questions and remaining work
+## Reviews and remaining acceptance requirements
 
 Independent read-only finder and skeptic, neither using Lean server, reviewed the
 closure, provenance, config/tool selection, process isolation and observed metrics.
@@ -167,25 +171,25 @@ Confirmed findings were fixed, including iterator exhaustion and explicit classi
 receipt linkage. setup/reviews.json records their results. Full acceptance is withheld.
 
 Self-contained Q-PRODUCERS and Q-BROWSER-STACK, with mutually exclusive options, are in
-setup/producer-handoff.json. Shared APIs are now delivered, but A's committed runtime
-migration, B/C controls and the owner repair for the required stack failure remain
+setup/producer-handoff.json. Shared APIs are delivered, but committed runtime
+migration, B/C controls and the required stack-failure repair remain
 pending. The unowned build launcher needs explicit EM_CONFIG; loader/package/desktop
 freshness/full-mode defenses require coordinated handoff, not silent D edits.
 
 Still required: the exact positive Identity diamond twin and false/default/alias/zero/OOB
 controls on both fresh backends; C controls; producer migration/parity; remaining cold-start/build comparison limits; matched post-integration native LSP/browser performance; successful
-per-file/final policy gates; final independent reviews and owner-integrated merge handoff.
+per-file/final policy gates; final independent reviews and integrated runtime merge handoff.
 These blocked gates do not imply all future independent work is exhausted.
 
-## H35 VM validation and cache transport
+## VM validation and initial cache transport
 
-H35 was applied on this same VM at source head
+The serial runtime validation on the original VM uses source head
 `65e23115fe6c3c5c78aa632f319091b63301fb6f`.
 The actual runtime target built successfully with the serial configuration's
 `-j1`; all 249 fresh native requests, 14 controls and 18 tests passed again.
-The worker has no Lean changes relative to the delivered coordinator commit,
-including no uncommitted or untracked Lean files. Therefore there are zero new
-or changed worker theorems and no applicable `#print axioms` targets; this is
+The runtime validation tree has no Lean changes relative to the delivered
+coordinator commit, including no uncommitted or untracked Lean files. Therefore
+there are zero new or changed local theorems and no applicable `#print axioms` targets; this is
 an explicit inventory, not a claim about producer proof closure. The initial
 inventory setup assertion failed before checking any modules and is preserved;
 the corrected full gate and strengthened working-tree inventory passed.
@@ -207,24 +211,25 @@ manifest and all mapping references, without loading Lean environments.
 `h35/cache-shipment-receipt.json` records the failed transport and local
 verification separately; it is not a remote cache success receipt.
 
-Under H35, unshipped checkpoints remain **partial**, despite passing VM gates;
+Without a cache receipt, delivery remains **partial**, despite passing VM gates;
 earlier completed implementation/build labels do not establish merge readiness.
-Q-H35-CACHE asks for either worker-accessible routing to rerun the script, or
+The initial routing question required either worker-accessible transport or
 coordinator retrieval/verification and a real cache receipt. All previous
 producer, Identity, browser-stack and final-gate obligations remain unchanged.
 
-## H40: assigned repair and coordinator-pending cache
+## Traversal repair prerequisite and coordinator-pending cache
 
-The user's 2026-11-05 H40 decision assigns the browser traversal repair to
-runtime owner lane A. Budgets remain unchanged. This lane waits for the
-committed repair, then rebuilds and retests both backends; no bridge workaround,
+The browser traversal repair must be delivered by the runtime maintainer.
+Budgets remain unchanged. Both backends require rebuilding and retesting
+after that committed repair; no bridge workaround,
 stack-size override, exclusion or catch-to-pass is authorized. Q-BROWSER-STACK
 is resolved as an ownership decision, not as a repaired backend.
 
-H35 delivery is now **coordinator-pending**. The verified prepared pack and its
-historical failed worker transport receipt remain intact. No remote cache
-receipt has arrived and delivery is not marked successful. Q-H35-CACHE is closed
-by that assignment; no additional routing decision is requested from the user.
+The prepared cache delivery is **coordinator-pending** at this stage.
+The verified prepared pack and its historical failed worker transport receipt remain intact. No remote cache
+receipt is available for this validation stage and delivery is not marked successful.
+The cache question is resolved by coordinator retrieval; the attested receipt below
+qualifies the eventual delivery separately from this failed transport.
 
 An independent per-file Lean MCP retry now passed: KeySort and DirectRuntime
 both reported zero errors. The same12GiB/no-swap scope and4GiB reserve remained
@@ -240,7 +245,7 @@ No runtime repair was present there to retest. Unrelated remote changes were not
 merged. Evidence: h40/decision.json, remote-audit.json and cache-delivery.json.
 All original Identity/producer/backend and final acceptance obligations persist.
 
-H40 follow-through: independent trust/orphan/layer/root/doc-path/axiom-pin,
+Independent trust/orphan/layer/root/doc-path/axiom-pin,
 strict-automatic and frozen sort checks passed. TestSuite parity passed using
 the existing tracked `tests/migration/solkey.pin.json` snapshot after the external
 setup path lacked its adjacent pin. No pin or source observation was changed.
@@ -249,16 +254,15 @@ build hit the unchanged resource guard on both bounded attempts. Releasing only
 measured clean pages of the prepared private pack and public Node toolchain
 increased headroom; it did not establish a full/corpus PASS. All setup/resource
 failures remain in h40/ receipts and logs. No further retry or budget waiver is
-claimed. Worker Lean/theorem changes remain empty; this is validation/backfill.
+claimed. Local Lean/theorem changes remain empty; these results cover validation/backfill.
 
-H40 resolves the two ownership/routing questions. The remaining producer-delivery
-question is retained as deferred history while waiting; there is no new scope
-question this turn. The required browser control, exact Identity twin and B/C
-controls remain unaccepted, and all post-repair gates must be rerun as applicable.
+The repair responsibility and cache retrieval route are settled. Producer
+delivery remains a prerequisite; no additional scope decision is required.
+The required browser control, exact Identity twin and B/C controls remain unaccepted, and all post-repair gates must be rerun as applicable.
 
-## H41 cache receipt and amended transport policy
+## Attested cache receipt and retrieval policy
 
-The coordinator confirms receipt of the preserved H35 pack and verification
+The coordinator confirms receipt of the preserved 539,036,429-byte pack and verification
 against SHA-256 `3f2fb9f6a585b6a64f386b6e127b972a84fd7149ca914a29a191afac97d95dbb`.
 The supplied receiver receipt is
 `$XDG_STATE_HOME/cloudvm-coord/receipts/native-browser-cache-received-20261105T025529Z.json`.
@@ -266,31 +270,31 @@ This is coordinator-attested receipt evidence; the remote file was not read
 on this VM. A fresh local hash matches and the 539,036,429-byte archive remains
 intact at its recorded path. Evidence: h41/cache-receipt.json.
 
-H41 amends H35: leave verified packs on the VM and record path/SHA; the
+The retrieval policy requires leaving verified packs on the VM and recording path/SHA; the
 coordinator pulls them. **Never run ship-cache.sh on a VM.** Future prepared
 packs are coordinator-pending until receipt. This specific pack is now
 coordinator-confirmed received; the historical failed worker attempt remains
-an immutable pre-H41 event and is not retried.
+an immutable event preceding this retrieval policy and is not retried.
 
 Receipt closes this pack's transport obligation only. It does not repair the
 browser traversal, supply Identity/B/C controls, or turn the resource-stopped
-full/corpus checks into passes. H40 still assigns the repair to lane A with
-unchanged budgets. Fresh master remains1e367905 with no changes in the compared
-runtime/read-bounds/shared paths; this lane continues to await that repair.
+full/corpus checks into passes. The runtime maintainer must supply the repair
+within unchanged budgets. At master1e367905 the compared runtime/read-bounds/shared
+paths contain no repair; retesting still requires its delivery.
 
-## Adopted published 8495 checkpoint
+## Published 8495 API and fixture validation
 
-Adopted `8495f1deb0a95dd6b9301822d8649ab76b217681` with an ordinary merge
-into this owned branch, preserving original base/history/work. Its packet is
+Published `8495f1deb0a95dd6b9301822d8649ab76b217681` is integrated by ordinary
+merge, preserving original base/history/work. Its packet is
 `docs/feature-work/integration-20261105-checkpoints.md`. Imported producer edits
-are separate from worker edits: D adds no Lean declaration or axiom. Withheld
+are separate from builder hardening, which adds no Lean declaration or axiom. Withheld
 packets/protected Source repairs were not taken; no scanner or trust rule changed.
 
 The packet delivers Memory.Reader and ControlTuple.Adapter/AdmissionControls
 plus C's source/AST fixture. Their explicit-j1 VM build passed21jobs and13fixture
 admission checks. Those checks explicitly imply no intrinsic proof/runtime verdict.
-DirectRuntime, ReadBounds and runtime wiring remain unchanged; H40's lane A repair
-is still awaited. H21 cache freshness is not inferred from publication.
+DirectRuntime, ReadBounds and runtime wiring remain unchanged; the traversal
+repair is still required. Cache freshness is not inferred from publication.
 
 Fixture backfill freshly compiled C's exact13public-function source with the
 pinned compiler and submitted actual serialized requests to both real backends.
@@ -315,9 +319,9 @@ native trace/browser evidence is intact. Both reviewers accepted the scoped
 inventory and disclosure. All original full/corpus, Identity/B-C, A-repair and
 matched post-integration gates remain required.
 
-## Follow-on f77 adoption and fresh binaries
+## f77 source identity and fresh binary coverage
 
-Adopted exact published f77cf60d by merge 506cf233, preserving this lane. The
+Exact published f77cf60d is integrated by merge 506cf233, preserving existing work. The
 PrintStmt dependency changed, so old manifest freshness was rejected and both
 backends rebuilt into fresh output directories. Native and WASM build gates
 pass; all three 83-function benchmark modalities pass 249/249, with no recorded
@@ -326,25 +330,25 @@ timing is not matched to the warm-Lean earlier build. Current package bytes,
 benchmark runtime.build and worker boots are pinned to the freshly built WASM.
 
 Fresh existing browser controls still fail on the same traversal stack overflow;
-13/14 verdicts complete. H40 repair remains lane A's responsibility. All13 C
+13/14 verdicts complete. The runtime maintainer must supply the traversal repair. All13 C
 controls remain unsupported on both fresh backends; the independent positive
 harness guard is not Identity non-vacuity. Shared.Intrinsic's relative callbacks
 are not wired into DirectRuntime and establish no source adequacy. Exact B
 Identity/control delivery, semantic integration and final full/corpus gates remain
-pending. D adds no Lean declaration, axiom, budget or premise change.
+pending. This integration adds no local Lean declaration, axiom, budget or premise change.
 
 The current versions/KeySort and three per-file MCP checks pass. A new verified
-337-module relative build-cache snapshot remains coordinator-pending under H41;
-it is explicitly not a Lake artifact catalog. The previous H35 pack remains
+337-module relative build-cache snapshot remains coordinator-pending under the retrieval policy;
+it is explicitly not a Lake artifact catalog. The previous 539,036,429-byte pack remains
 coordinator-received. No VM ship-cache.sh invocation occurred.
 
-## Published 9584 producer adoption
+## Published 9584 producer coverage
 
-Merged exact published 9584f9e7 as 845abab8 while preserving this lane's work.
+Exact published 9584f9e7 is integrated as 845abab8 with existing work preserved.
 Locally built Shared.Scope and C IntrinsicControls; all17 producer theorem
 signatures/axiom inventories pass with only existing standard axioms. Per-file
 MCP checks report zero errors. Scope bounds and hand-built intrinsic controls
-do not prove compiler/source adequacy or runtime support. D changes no Lean
+do not prove compiler/source adequacy or runtime support. Local validation changes no Lean
 declaration, premise, refusal, budget or trust rule.
 
 All336 runtime source pins and all build-input/binary identities remain current;
@@ -352,40 +356,40 @@ the f77 native/WASM binaries are explicitly reused, not fresh9584 builds. Fresh
 C requests still give13unsupported controls plus a separately proved harness
 guard on each backend. No allocation Identity substitute or cached verdict is
 counted. The identical binary's earlier stack failure remains retained evidence;
-no repair was delivered or new benchmark claimed. H40/A, B Identity, C semantic
+no repair was delivered or new benchmark claimed. Traversal repair, B Identity, C semantic
 acceptance and final full/corpus/post-integration gates remain pending.
 
 The two API modules' verified relative build-cache snapshot remains
-coordinator-pending under H41, not a Lake artifact catalog/full dependency pack.
+coordinator-pending under the retrieval policy, not a Lake artifact catalog/full dependency pack.
 No VM shipping was attempted.
 
-## Published b86a composition adoption
+## Published b86a composition coverage
 
-Merged exact published b86ae456 as 10a22913, preserving this lane. The committed
+Exact published b86ae456 is integrated as 10a22913, preserving existing work. The committed
 Shared.Compose reader combines the existing memory and control callbacks; local
 build, exact definition-axiom inventory and per-file MCP checks pass. Fresh C
 AST admission records9translated/4refused functions and separate root storage
 validation, not function population, source adequacy or proof/runtime support.
-The test artifact adds only IO/error handling around the published API. D adds
-no registered Lean module, theorem, translator or producer edit.
+The test artifact adds only IO/error handling around the published API, with
+no local registered Lean module, theorem, translator or producer edit.
 
 All336 runtime source/generated-C pins and selected build inputs remain current;
 f77 binaries are explicitly reused. Fresh native/browser C requests still give
 13unsupported controls plus a proved scalar harness guard. The private runtime
-consumer and H40 stack repair remain unchanged; exact allocation Identity and
+consumer and traversal implementation remain unchanged; the stack repair, exact allocation Identity and
 paired controls, semantic integration, matched post-A benchmark and final full/
 corpus gates remain pending. No new stack test or83benchmark is claimed.
 
 The original executed wrapper is archived; review's exact-target guard suggestion
 was applied and validated independently without rewriting prior evidence. The
-one-module verified build-cache snapshot remains coordinator-pending under H41,
+one-module verified build-cache snapshot remains coordinator-pending under the retrieval policy,
 not a Lake catalog/full dependency pack.
 
-## H44 reviewable split
+## Archived bulk artifacts and reproduction prerequisites
 
 Bulk generated fixtures, evidence dumps, logs and historical executed-script copies
 are removed from the merge diff and retained on this VM. The committed
-[H44 manifest](../benchmarks/directruntime-2026-11-04/H44-bulk-manifest.json) records
+bulk manifest (`*-bulk-manifest.json` in [directruntime-2026-11-04](../benchmarks/directruntime-2026-11-04/)) records
 the absolute archive path, byte size, SHA256 and coverage. All1530 archived files
 were verified against preserved originals;1404 tracked bulk paths were untracked.
 The review diff contains80 scripts/docs/manifest files,2816 added lines before
@@ -395,9 +399,9 @@ evidence at its original relative paths; extract the archive at repository root
 when reproducing elsewhere. Earlier artifact receipts retain their original heads.
 Required runtime/Identity/semantic/full-gate obligations remain open.
 
-## H81 fresh native/browser checkpoint (partial)
+## Fresh native/browser validation (partial)
 
-[Compact manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/h81-progress-manifest.json)
+[Compact manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/*progress-manifest.json")
 records the externally retained, individually hash-verified evidence and cache.
 Fresh builds at source head0140eb13 use206 matching extracted C modules.
 All343 runtime Lean source hashes also match B head64796174; all9 source pins
@@ -415,7 +419,7 @@ Both83-function benchmarks complete249/249 requests over3 rounds. Native median
 1.017780ms versus0.838905ms is a21.32% STOP. Browser median191.497978ms and
 p95235.344016ms rise3.00% and4.88%, while fresh-page startup4531.930874ms
 versus3428.200938ms is a32.20% STOP. Startup is not machine-cold. No unchanged
-stopped candidate was rerun; H68 metadata/runtime/UI differences confound cause.
+stopped candidate was rerun; identifier-metadata/runtime/UI differences confound cause.
 Existing browser negative controls complete13/14 verdicts: invariantCountsToBound
 still throws a traversal stack overflow. Offline/edit/staleness/spec controls
 pass. No budgets, metadata requirements or refusals changed.
@@ -427,14 +431,14 @@ source/execution is archived; review strengthened exact-label/direct-jump checks
 against its retained disassembly without overwriting the original run. This
 inventory and request-specific no-environment traces are not a universal purity
 or compiler/source-preservation proof. Twelve existing intrinsic model controls
-and their axiom inventory pass read-only; no worker Lean theorem was changed.
+and their axiom inventory pass read-only; no local Lean theorem was changed.
 
 Actual Lean4.24.0 (797c613), Lake5.0.0-src+797c613; KeySort377/131/131
 annotations match. Gates used serial12GiB/no-swap scopes with4GiB outer reserve.
 Native/WASM builds took289.45s/278.82s, sampled RSS1.81GB/1.47GB. MCP checks
 have zero errors; builder/closure regressions pass. The343-module verified cache
-pack stays on this VM for coordinator pull under H41; no ship-cache was run.
-H44 bulk stays out of Git. Full acceptance, semantic/source transport, owner
+pack stays on this VM for coordinator pull under the retrieval policy; no ship-cache was run.
+Archived bulk stays out of Git. Full acceptance, semantic/source transport, runtime
 repairs, timing resolution and final combined gates remain open.
 
 Final independent read-only finder and skeptic reviews pass with the stated
@@ -443,7 +447,7 @@ the index,454 archive members. Neither reviewer used Lean or reran benchmarks.
 
 ## Exact B journal receipt and reconciliation
 
-[Reconciliation manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/b-original-reconciliation-manifest.json)
+[Reconciliation manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/b-original-reconciliation-manifest.json")
 records verified delivery of the original537822-byte journal and handoff. The
 84 cases match saved source/compiler identities; explicit selectors identify
 the intended function. Common-field values match, but zero complete request
@@ -462,14 +466,14 @@ browser, build or stopped benchmark rerun was needed for this tooling change.
 
 This clears only the exact B delivery wait. Prior four pending diamond cases,
 13 unsupported C constructs, browser stack failure and both timing STOPs remain.
-The A H44 archive is still pending. Under H88 no new cache shipment or semantic
+The A bulk archive is still pending. No new cache shipment or semantic
 gate is inferred from the old343-module pack. Original full acceptance remains
 open. All bulk stays outside Git with the committed checksum manifest.
 
 ## Exact B journal functional replay
 
-[Replay manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/b-original-replay-manifest.json)
-advances the preceding receipt-only checkpoint. The exact delivered original
+[Replay manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/b-original-replay-manifest.json")
+distinguishes functional replay from the preceding receipt-only check. The exact delivered original
 84-request journal now runs through native and real Chromium WASM. All84
 complete request objects and reconstructed compact wire lines match delivery.
 Results match across backends:64 proved,16 refuted,4 pending, with all64 required
@@ -478,7 +482,7 @@ passes both compiler modes in both backends; paired controls reject vacuity.
 Statuses also match the earlier normalized-request run. These are trusted
 compiled-checker observations, not source/compiler preservation or proof terms.
 
-The run revalidates prior fresh H81 binaries and343 source hashes; no new
+The run revalidates the prior fresh0140eb13 binaries and343 source hashes; no new
 runtime build occurred. Freshly compiled companion fixtures bind source/compiler
 provenance; submitted ASTs come from the exact original journal. The141.65s
 functional run used12GiB/no swap/CPU1, sampled RSS1.376GB and minimum outer
@@ -512,17 +516,17 @@ trust boundary changed; no runtime build or stopped benchmark was repeated.
 A `pages.yml` workflow_dispatch on the published lane branch and a green IDE
 job remain required. The VM CLI token is invalid and the available connector
 has no dispatch action; host-owned branch publication/dispatch is pending.
-The non-default-branch workflow does not deploy Pages. H100 remains open until
-the actual IDE result is retrieved. Exact evidence is retained outside Git at
+The non-default-branch workflow does not deploy Pages. IDE verification requires
+retrieval of the actual IDE result. Exact evidence is retained outside Git at
 `/workspace/solidity-lean/.lake/native-browser-pages-sdk-config/receipt.json`.
 
-H100 IDE verification completed on the exact reviewed fix head
+IDE verification completed on the exact reviewed fix head
 `39d914b72eb31f116fe628282026437346a70deb`: [Pages run42300556762](https://github.com/SolidiKeY/solidity-lean/actions/runs/42300556762),
 IDE job128176919315, succeeded. All16 reported steps passed, including the
 native build/audit guards, generated-C/leanrt/GMP WASM build, offline HTML and
 fresh offline launch/proof/reopening tests. Independent finder and skeptic
 confirmed the head and result through live GitHub reads. The
-[CI manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/pages-sdk-config-ci-manifest.json)
+[CI manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/pages-sdk-config-ci-manifest.json")
 pins externally retained logs and metadata. This clears the IDE-fix validation
 wait; the overall workflow was still running its Solidity job at inspection.
 No default-branch deployment, original timing STOP resolution or whole-goal
@@ -530,11 +534,11 @@ completion is inferred. This documentation increment changes no tested code.
 
 ## Reviewed primitive-return intake and fresh regressions
 
-[Results manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/primitive-return/results-manifest.json)
+[Results manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/primitive-return/results-manifest.json")
 records source build `1e8b4cee884df7f90bf711abfddce5a6f8957d10`. After adopting
 published master33eb46304, this consumes exactly the listed production file
 `Shared/Intrinsic.lean` from reviewed producer957e5def, SHA74c01bac…4577.
-It does not consume the unpublished H90 Translate/Compose changes or qualify
+It does not consume the unpublished Translate/Compose reader changes or qualify
 the whole producer branch. No producer definition was manually rewritten.
 
 Fresh native and WASM builds pass in294.26s/268.69s, sampled RSS1.74GB/1.47GB.
@@ -552,7 +556,7 @@ loads; this inventory is not a universal purity or machine-correctness theorem.
 
 C and A each also execute a separate positive addition guard, so raw reports
 have14 and9 rows respectively. All four corpora have exact native/browser
-result-object parity. The B corpus removed by published H44 cleanup was recovered
+result-object parity. The B corpus removed by the published bulk cleanup was recovered
 from exact Git0140 bytes: its manifest SHAe492ab28…ddd35 matches the prior
 receipt and all84case fields match the authenticated original handoff. Its
 original537822-byte journal is unchanged; no regenerated substitution was used.
@@ -561,7 +565,7 @@ The18finite modal cases, return side-effect check and2refusal guards pass.
 `#check` preserves explicit callback signatures; both obligation definitions
 print only `propext` and `Quot.sound`. The existing12intrinsic memory controls
 also pass read-only. These model controls do not prove compiler/source transport.
-Five per-file MCP diagnostics report zero errors. The supplied H44 verifier runs
+Five per-file MCP diagnostics report zero errors. The supplied bulk-archive verifier runs
 unmodified in an isolated layout and verifies all50files/3229786data bytes.
 
 Fresh native negatives/specs pass14verdicts. Fresh browser negatives retain
@@ -582,7 +586,7 @@ annotations on actual Lean4.24.0/Lake5.0.0-src+797c613.
 
 ## OT-STACK-SYMBOLS exact historical mapping
 
-A diagnostic relink of retained H81objects with `--emit-symbol-map` reproduces
+A diagnostic relink of retained0140eb13 objects with `--emit-symbol-map` reproduces
 the historical WASM byte-for-byte, SHA6ae1d6db…b563. Its3939-entry symbol map
 binds indices2203/2205 to `Solidity.Decide.LTm.fitsM` and its boxed lambda,
 2208/2210 to `Solidity.Decide.LFml.fitsM` and its boxed lambda,3126 to
@@ -594,7 +598,7 @@ The relink itself succeeded; postprocessing first looked for direct.symbols
 instead of the emitted direct.js.symbols. A post-only recovery verifies whole
 binary equality and reads the existing map, without another relink or request
 run. Exact trace/map/source bytes are packaged for A. The map qualifies only
-the historical6ae binary, not the fresh19e or whole H90 reader.
+the historical6ae binary, not the fresh19e or whole reader.
 
 Final read-only finder and skeptic reviews pass with these limits. They
 independently checked both archive hashes/counts, gate exits and the exact
@@ -626,7 +630,7 @@ parity. Seven per-file diagnostics report0errors;32marker guards,18finite modal
 cases/effect/refusal controls and12intrinsic memory controls pass. Both decoder
 lemmas print only propext,Classical.choice,Quot.sound. These are decoder/model
 facts and trusted compiled-checker observations,not source/compiler/ABI/native
-preservation or exhaustive source/H90 migration proofs. Ordinary-request traces
+preservation or exhaustive source/reader migration proofs. Ordinary-request traces
 and browser assets load no forbidden serialized environment/frontend resources;
 reviewed frontend-origin generic bodies remain explicitly classified.
 
@@ -649,24 +653,24 @@ Bulk fixtures,logs andruntime binaries remain off Git under the manifest's
 absolute paths with per-file SHA256 indexes. Independent read-only finder and
 skeptic inspect the exact intake,denominators,failures andarchive receipts;
 no proof budgets,statements,exclusions,trust pins or optional-certificate boundary
-are weakened. This checkpoint does not complete the original queue.
+are weakened. These results do not complete the original queue.
 
 The locally verified24-artifact incremental cache pack is retained for coordinator
 pull with path/size/SHA in the manifest. Delivery is coordinator-pending; no
-ship-cache.sh or H88 cross-cache coherence claim is made.
+ship-cache.sh or cross-cache coherence claim is made.
 
 
-## H71 address-local qualification and owner conflict versions
+## Address-local qualification and reviewed conflict versions
 
-[Address results manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/address/results-manifest.json)
+[Address results manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/address/results-manifest.json")
 pins source build4234b74778787f681ebb50f2890355d99f37731a,exact producer0834bc67
 Translate/Compose hashes and verified packet c19c588e…ec5dfb. The delivered
-0a96c06e producer archive was inspected without execution. H71authorizes scoped
-consumption while the coordinator publication/merge wait remains separate.
-Both conflict files now equal the reviewed owner versions;no manual producer
+0a96c06e producer archive was inspected without execution. Consumption is authorized
+only for the scoped increment; coordinator publication/merge remains a separate requirement.
+Both conflict files equal the reviewed producer versions;no manual producer
 rewrite or unpublished master adoption occurred.
 
-All343runtime source files match reviewed owner09bb5b5e. Compared with the full
+All343runtime source files match reviewed producer09bb5b5e. Compared with the full
 0834tree,only the published LinearCountermodel dependency differs. This dependency
 context is explicit;the packet is a two-file increment,not wholebranch,census or
 source/ABI qualification.
@@ -716,18 +720,18 @@ private script and committed script are byte-identical.
 
 Bulk ASTs,logs,binaries and24incremental cache artifacts remain off Git with
 absolute paths,per-file indexes and SHA256 in the manifest. Cache delivery is
-coordinator-pending;no ship-cache or H88cross-cache coherence is inferred.
+coordinator-pending;no ship-cache or cross-cache coherence is inferred.
 Independent final finder/skeptic review remains scoped to these receipts and
 limits;this increment does not complete the original assigned queue.
 
 
-### Published owner merge and refreshed current evidence
+### Published source integration and refreshed evidence
 
 Published master4f0a2d6abe3a920d8c5a20c8c06d373a1014824d contains reviewed
-owner09bb5b5e. After saving the qualification checkpoint,the clean ort merge
-0eb39db1dba7f81e4d8d0b4756ab50b87d4dcd6d retained both exact owner files and
-the H100explicit EM_CONFIG fix. The coordinator merge wait is fulfilled.
-[Post-merge manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/address/post-merge-manifest.json)
+producer09bb5b5e. The clean ort merge
+0eb39db1dba7f81e4d8d0b4756ab50b87d4dcd6d retains both exact producer files and
+the explicit EM_CONFIG fix. The coordinator merge wait is fulfilled.
+[Post-merge manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/address/post-merge-manifest.json")
 records refreshed builds and all controls;prior4234receipts remain frozen.
 
 All343currentruntime sourcefiles match published4f0. Compared with09bb,the only
@@ -755,14 +759,14 @@ per-file indexes and SHA256;cache delivery remains coordinator-pending.
 
 ## Environment frontier delivery and source-ID preparation
 
-The H71environment packet pins producer44d89439 and an eight-module frontier.
+The environment packet pins producer44d89439 and an eight-module frontier.
 Seven current file hashes match;Translate90479 is missing. The advertised branch
 fetch succeeds,but exact-SHA fetch returns128/notourref,and packet/evidence paths
-are absent. The [exact delivery request](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/environment-source-request.json)
+are absent. The [exact delivery request](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/environment-source-request.json")
 records hashes and required bytes;no decoder/source fixture is reconstructed.
 The requested16environment cases and15metadata negatives remain unqualified.
 
-Independent [source-ID preparation](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/request-identity/preparation-manifest.json)
+Independent [source-ID preparation](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/request-identity/preparation-manifest.json")
 now binds actual positive unique compiler function IDs into fixture and guard
 requests,then checks returned IDs on native and real Chromium. Sixteen retained
 address fixtures plus2guards perbackend pass unchanged verdict/tag expectations,
@@ -816,7 +820,7 @@ After validation, the branch fast-forwarded to published master
 3a5b9de412b84a13777b6fbf8c8f310e10b3448e. All 343 compiled runtime sources and
 checked repository build inputs are unchanged. The original source-build and
 binary identities remain explicit in the
-[results manifest](https://github.com/SolidiKeY/solidity-lean-coord/blob/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/native-browser/environment/results-manifest.json).
+[results manifest](https://github.com/SolidiKeY/solidity-lean-coord/tree/22e47285aa4ea105ea5e36b2c21e67dc38ca9bd7/evidence "archived tests/directruntime-20261104/native-browser/environment/results-manifest.json").
 
 The original producer AST and evidence archive remain undelivered. A fresh
 independent compilation of the authenticated source with the producer arguments
@@ -840,17 +844,17 @@ A read-only verifier checks the tracked snapshots and optionally their sealed
 archive members; it executes no historical wrapper.
 
 The index records the original VM handoff locator and exact evidence/runtime/
-cache archive hashes for the existing coordinator retrieval channel. H71
-relayed the handoff metadata; bulk retrieval and recipient inspection remain
-coordinator-pending under H41. No public download or completed delivery is
+cache archive hashes for the existing coordinator retrieval channel. The handoff
+metadata is relayed; bulk retrieval and recipient inspection remain
+coordinator-pending under the retrieval policy. No public download or completed delivery is
 claimed. Generated fixtures, logs, binaries and caches remain outside Git.
 These snapshots retain historical paths and private prerequisites; they are
 review artifacts, not a turnkey or newly accepted runtime replay. All original
 stack, performance, storage-semantic and final-gate holds remain open.
 
-This increment adopts published master d7a1cbdf597826add5af3533fdaf6b8d91e28f66
-and changes no production Lean source, theorem, budget, trusted boundary or
-historical verdict. Syntax/identity controls and independent read-only reviews
+The wrapper validation context is published master
+d7a1cbdf597826add5af3533fdaf6b8d91e28f66. Wrapper preservation changes no
+production Lean source, theorem, budget, trusted boundary or historical verdict. Syntax/identity controls and independent read-only reviews
 are recorded in the portable preservation receipt. No Lean build or unchanged
 stopped benchmark was rerun for these documentation/tooling changes.
 
@@ -881,16 +885,17 @@ browser/runtime rerun or a guard-acceptance defect. Existing seals remain
 unchanged; no Lean source, theorem, budget or trust boundary changed.
 
 
-## H127 slow-example runner intake and pre-use design
+## Slow-example runner prerequisites and pre-use design
 
-H127 assigns this lane the H109 slow-example runner after two rejected Terra
-drafts. It does not transfer the rest of H55–H58 or clear runtime STOPs. The
+The slow-example runner scope includes two rejected Terra drafts for review.
+Other remaining work is outside this scope; runtime STOPs remain open. The
 existing fourteen-module non-default slow library is retained. The
 [pre-use contract](../testing/directruntime/native-browser-runner-design.md)
 requires sealed source/Git/package/toolchain/cache inputs, actual kernel cgroup
 checks, serial execution, whole-container cleanup and precise timing/memory
-provenance. The exact H116 intake supersedes the provisional600 plan: only cumulative
-original Derived17 replay gets CI600/local300; H109 module measurements stay300.
+provenance. The initial exact intake supersedes the provisional600 plan: only cumulative
+original Derived17 replay gets CI600/local300; individual module measurements stay300.
+The later whole-library CI allowance is specified below.
 No proof heartbeat, statement, exclusion or other budget changes.
 
 The source-plan preparer validates all committed regular-file bytes against
@@ -902,15 +907,15 @@ checks run without Lean. Full source inventory stays outside Git with a hash.
 Independent read-only finder/skeptic reviews found and resolved regular-file,
 isolated-Git/package and cleanup-contract gaps. No production runner, real
 slow-module checks, matched measurements, CI qualification or pin relocation
-is claimed. The latest module-times result and both rejected drafts are now delivered in
-the authenticated b3fb intake; the older H82 report is historical. A coordinator quiet window will be requested only
-when an exact reviewed axiom-pin migration is ready.
+is claimed. The authenticated b3fb intake contains the latest module-times
+result and both rejected drafts; it supersedes the older report. An exact
+reviewed axiom-pin migration is a prerequisite for a coordinator quiet window.
 
 
-### H127 exact draft intake and full-tree identity primitive
+### Exact draft inputs and full-tree identity primitive
 
 The coordinator delivered the exact b3fb module-times result/waits and both
-rejected drafts. This lane read their source without importing or executing
+rejected drafts. Their source was read without importing or executing
 either; the draft review is archived in the private coordination repository under
 `evidence/solidity-directruntime-20261104/native-browser/`. It records eight concrete input, serialism, timing/RSS, CPU, cleanup, evidence and
 A/B obligations. The supplemental archive contains a duplicate self-hardlink;
@@ -923,11 +928,11 @@ The input-inventory primitive observes every source/cache/toolchain/package
 entry, including content, xattrs, modes, ownership and mtime; it separates inode
 identity from cross-copy content comparison. Special files and escaping or
 dangling links reject. Its verification CLI requires the exact inventory pin,
-and observations stay explicitly non-atomic. This is implementation progress
-on complete input binding, not a sealed snapshot or an authenticated runner.
-The exact H116 scope is cumulative original Derived17 CI600/local300 only;
-H109 module measurements retain300 in both contexts. No default checkpoint,
-static-classification owner, shared pin/root or theorem/budget was changed.
+and observations stay explicitly non-atomic. The input-inventory primitive represents progress
+toward complete input binding, not a sealed snapshot or an authenticated runner.
+The initial exact scope is cumulative original Derived17 CI600/local300 only;
+individual module measurements retain300 in both contexts until the later CI allowance below. No default checkpoint,
+static-classification responsibility, shared pin/root or theorem/budget was changed.
 The real serial controller, kernel resource/measurement/cleanup implementation,
 matched A/B, CI/lane-end gates and pin quiet window remain pending.
 
@@ -953,16 +958,16 @@ that exact source/root adoption, rather than silently omit the new obligation.
 
 VX1's source reports RowsNine at594seconds with chunk64 (5876MiB), above the
 unchanged300second module maximum. This is producer-reported data, not a fresh
-measurement here. No unchanged STOP rerun or H116600exception is permitted.
+measurement here. No unchanged STOP rerun or cumulative-replay600exception is permitted.
 Classification does not repair the proof cost, authorize deletion or certify
 producer source; central registration and real validation remain pending.
 
 
-### Authorized RowsNine integration on this branch
+### Authorized RowsNine integration and validation boundaries
 
-The coordinator explicitly directed this lane to apply the exact generator
-addition, regenerate roots/maps, add the fragment and push, with atomic merge
-pre-gates handling the combined tree. The exact committed ee8 parent/RowsNine
+The authorized integration consists of the exact generator addition, regenerated
+roots/maps, the fragment and publication, with atomic merge pre-gates checking
+the combined tree. The exact committed ee8 parent/RowsNine
 pair is adopted because this checkout did not yet contain the child. The
 existing theorem statement/name remains; the producer proof uses chunk64.
 No heartbeat or premise changes. The generator and runner inventory now list
@@ -980,14 +985,14 @@ Bounded parent diagnostics initially failed because the new shim used a global
 Lake-j1 option unsupported by pinned Lake5.0.0. The failed receipt is retained.
 The supported repository shim recovered zero-error parent MCP diagnostics and
 KeySort377/131/131, within12GiB/no-swap/oneCPU and the reserve. The production
-H127 runner still needs real serial enforcement; invalid flags are not evidence
+slow-example runner still needs real serial enforcement; invalid flags are not evidence
 of concurrency control. GitHub CLI authentication was unavailable, so remote
-CI dispatch is not claimed from this VM. The requested non-forced lane push
+CI dispatch is not claimed from this VM. The requested non-forced publication
 and all exact artifacts are recorded separately from pending CI validation.
 
 
-Newest human decision: the H109 slow library as a whole now receives600seconds
-in CI, extending H116 beyond Derived17. This supersedes the interim RowsNine-only
+The current human-authorized budget gives the slow library as a whole600seconds
+in CI, extending the initial allowance beyond Derived17. This supersedes the interim RowsNine-only
 CI exception. All fifteen slow members have that CI planning budget; VM/default
 checkpoint and non-slow module budgets remain300. Reported594seconds is accepted
 in that CI category; fresh proof/axiom/CI execution is still a separate gate.
@@ -1005,12 +1010,12 @@ STOP is cleared. See [the readbounds guide](../testing/directruntime/native-brow
 for tracked wrappers. Commands, resources and sealed records are in the private
 coordination repository under `evidence/solidity-directruntime-20261104/native-browser/`.
 
-The rebased branch preserves the 15-member slow-library registration. H127 has
+The rebased branch preserves the 15-member slow-library registration. The runner has
 reviewed source-inventory and runtime dependency-order components, not a complete
 authenticated slow runner or five-module A/B result. Pin relocation still awaits
 a ready reviewed mapping and coordinator quiet window.
 
-H127 also has an independent read-only cgroup retirement diagnostic in
+The runner also has an independent read-only cgroup retirement diagnostic in
 `h109/cgroup-retirement.py`, with renamed/replaced-group and core-file controls.
 It requires a live FD/PID capture; link counts are informational. Observations
 explicitly decline kernel-build authentication, Docker ownership, cleanup

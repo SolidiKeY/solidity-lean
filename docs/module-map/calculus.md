@@ -254,6 +254,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/DecisionGapPartialOrFloor.lean` | [decision-gap-foundations.md](calculus.d/decision-gap-foundations.md) |  |
 | `Examples/DecisionGapArrayNegatives.lean` | [decision-gap-foundations.md](calculus.d/decision-gap-foundations.md) |  |
 | `Examples/DecisionGapVoidBinder.lean` | [decision-gap-foundations.md](calculus.d/decision-gap-foundations.md) |  |
+| `Calculus/LeafExport/Reads.lean` | [lf1-leaf-export.md](calculus.d/lf1-leaf-export.md) |  |
+| `Calculus/LeafExport/State.lean` | [lf1-leaf-export.md](calculus.d/lf1-leaf-export.md) |  |
+| `Calculus/LeafExport/Tactic.lean` | [lf1-leaf-export.md](calculus.d/lf1-leaf-export.md) |  |
 | `Calculus/DecisionResidue.lean` | [m7-decision.md](calculus.d/m7-decision.md) |  |
 | `Calculus/ReadBoundsStack.lean` | [shared-translator-read-bounds.md](calculus.d/shared-translator-read-bounds.md) |  |
 | `Calculus/ReadBoundsStackCorrect.lean` | [shared-translator-read-bounds.md](calculus.d/shared-translator-read-bounds.md) |  |

@@ -211,10 +211,10 @@ def census2 : List Entry := [
   deleteOwner ✓] },
   md% Swc.MultiOwnedVulnerable "SWC-105 `multiowned_vulnerable.sol`, `onlyOwner` missing on `newOwner`: `newOwner` (only an owner adds owners) refuted by a run where a non-owner makes itself owner. Constructor and `deleteOwner` proved." {
   MultiOwnable: [constructor ✓, newOwner ✗ newOwner_refuted, deleteOwner ✓] },
-  md% Swc.WalletOk "SWC-105 `wallet_01_ok.sol`: constructor, `withdraw`, `refund`, `migrateTo` proved. `deposit` unknown: `old` is not resolved through the parallel payable update after the mapping save (closer gap, as in Defi/Escrow)." {
-  Wallet: [constructor ✓, deposit ⁇ deposit_obligation, withdraw ✓, refund ✓, migrateTo ✓] },
-  md% Swc.WalletRefundNoSub "SWC-105 `wallet_02_refund_nosub.sol`: `refund` (`balances[msg.sender] == 0`) refuted by a run that pays and keeps the credit. Constructor, `withdraw`, `migrateTo` proved. `deposit` unknown (payable-snapshot leaf, as in WalletOk)." {
-  Wallet: [constructor ✓, deposit ⁇ deposit_obligation, withdraw ✓, refund ✗ refund_refuted, migrateTo ✓] },
+  md% Swc.WalletOk "SWC-105 `wallet_01_ok.sol`: constructor, `withdraw`, `refund`, `migrateTo` proved. `deposit` proved by `LeafExport.WalletOk.deposit_proved` (its one leaf exported to a plain goal and closed by `omega`)." {
+  Wallet: [constructor ✓, deposit ✓ Solidity.Examples.Benchmark.LeafExport.WalletOk.deposit_proved, withdraw ✓, refund ✓, migrateTo ✓] },
+  md% Swc.WalletRefundNoSub "SWC-105 `wallet_02_refund_nosub.sol`: `refund` (`balances[msg.sender] == 0`) refuted by a run that pays and keeps the credit. Constructor, `withdraw`, `migrateTo` proved. `deposit` proved by `LeafExport.WalletRefundNoSub.deposit_proved` (as in WalletOk)." {
+  Wallet: [constructor ✓, deposit ✓ Solidity.Examples.Benchmark.LeafExport.WalletRefundNoSub.deposit_proved, withdraw ✓, refund ✗ refund_refuted, migrateTo ✓] },
   md% Syntax { },
   md% TokenExtensions.AllowanceDelta "Pinned OpenZeppelin 4.9.6 `increaseAllowance`/`decreaseAllowance` with `allowance`/`_approve`. Getter and `_approve` proved. `increaseAllowance`: unknown as one obligation (disjunctive two-key frame), every clause proved as a component. `decreaseAllowance`: unknown at guarded unchecked subtraction; frames proved." {
   AllowanceDelta: [allowance ✓ allowance_obligation, _approve ✓ approve_obligation,
@@ -373,7 +373,7 @@ elab "#bench_census" : command => do
 
 #bench_census
 
-#guard censusCounts == (153, 280, 19, 143)
+#guard censusCounts == (155, 282, 19, 141)
 
 /-! ## The governance UNKNOWN ledger and the DutchAuction exclusion, as recorded
 

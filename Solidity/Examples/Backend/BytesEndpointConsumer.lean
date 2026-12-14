@@ -12,18 +12,14 @@ import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
 /-!
 # Bytes endpoint: consumer crosswalk of the producer packet
 
-The endpoint consumer's declaration-by-declaration response, as checked Lean
-(plan step `bxa-endpoint-consumer-crosswalk`, part of
-`bxa-bytes-endpoint-goal-rest`, H4993/H5004). Every declaration that the
-bytes-endpoint statement needs from master is pinned below by a `#check` of
-its current type or by an `example` that instantiates it at the consumer's
+This checked Lean crosswalk pins every declaration that the
+bytes-endpoint statement needs from master, using a `#check` of
+its current type or an `example` that instantiates it at the consumer's
 use. Connections master lacks are written only as proposed signatures in the
 docstrings of section `Missing`; nothing here defines, freezes or binds an
-interface, and the endpoint statement itself is not stated.
-
-The preserved producer packet (SHA256
-`23c893f1ee6cfcc0a2031ac0b00c5fbc67b249990f5cd878eb1efd195632dc7b`) is not in
-the repository or its history; this crosswalk is against current master.
+interface, and the endpoint statement itself is not stated. The producer
+packet is unavailable in the repository or its history; this crosswalk is
+against current master.
 -/
 namespace Solidity.Examples.Backend.BytesEndpointConsumer
 
@@ -47,7 +43,7 @@ compiler result `r` and its `Compilation.Input` contract. -/
 #check @Solidity.Evm.Frag.init
 #check @Solidity.Evm.Lmax
 
-/-! ## Producer side (H3034/H3035): the static artifact and its bytes -/
+/-! ## Producer side: the static artifact and its bytes -/
 
 #check @Producer
 #check @producedBytes
@@ -73,7 +69,7 @@ compiler result `r` and its `Compilation.Input` contract. -/
 #check @observesBytes_exists
 #check @observesBytes_exactly_one
 
-/-! ## Source side (H2944): lossless source/intrinsic pairing -/
+/-! ## Source side: lossless source/intrinsic pairing -/
 
 #check @Solidity.Prog.run
 #check @SourceIntrinsic
@@ -159,18 +155,9 @@ example (before after : List UInt8) (s : V2.State) (tail : Scalar.Stack)
 /-! ## Missing
 
 Connections the endpoint consumer needs and master lacks. Each is a proposed
-signature for the live producer counterpart (`bxa-full-machine-model-rest`,
-parts `bxa-fm-producer-entry-linkage` and `bxa-fm-exit-observation`); none is
-defined here. Names are placeholders.
-
-Owners (Q-FM1, H635): M1 and M2 go to `bxa-fm-producer-entry-linkage`
-(planned module `FullMachine.ProducerEntry`), M3 and M4 to `bxa-fm-exit-observation`
-(planned module
-`FullMachine.ExitObservation`), and the parent composes them. These
-signatures are a starting proposal only: no decision approves or fixes them
-(H117/H314). Each producer lane publishes an unfrozen draft and asks for
-review before freezing. -/
-/-! **M1 (producer-entry-linkage): a concrete producer.** Master has only the
+signature; none is defined here. Names are placeholders, and the
+signatures are proposals rather than fixed interfaces. -/
+/-! **M1: a concrete producer.** Master has only the
 type `Producer`. Proposed:
 
 ```
@@ -185,7 +172,7 @@ where `select` is the existing selection of `r.code`
 and `produce_assembly` is the matching `assemble … = some …` equation as for
 `literalArtifact_assembly`. -/
 
-/-! **M2 (producer-entry-linkage): byte entry from `Compilation.Input`.**
+/-! **M2: byte entry from `Compilation.Input`.**
 Master derives entry images per component (`NumericMemory.input_images`,
 `EntryRelocation.memory`, `EnvironmentIsolation.entry`) but has no whole-state
 entry relation. Proposed:
@@ -205,7 +192,7 @@ so that `height` and `frame` passed to the producer are the ones the entry
 state realizes. `Input` bounds `frame` by `b +` the frame need for the memory
 variants but not for `.core`; the entry must state which `frame` it uses. -/
 
-/-! **M3 (exit-observation): source result to byte observation.** Master has
+/-! **M3: source result to byte observation.** Master has
 `ByteObservation` and the lossless `SourceIntrinsic`, but no relation between
 a source result and a byte observation. Proposed:
 
@@ -218,10 +205,9 @@ theorem exitAgrees_not_refused … : ¬ ExitAgrees σ L frame height o .refused
 ```
 
 with `.finite final exit` matched against the full source outcome (state,
-halt tag, revert payload) without reconstructing them from intrinsic faults
-(H2944). -/
+halt tag, revert payload) without reconstructing them from intrinsic faults. -/
 
-/-! **M4 (exit-observation): exit state readback.** M3's finite case needs the
+/-! **M4: exit state readback.** M3's finite case needs the
 inverse of M2's images on the final byte state, generalizing
 `LocalFrame.recoverLocal` from one local to the whole frame and storage:
 

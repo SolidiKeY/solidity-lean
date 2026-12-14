@@ -91,7 +91,6 @@ full capture + checkAccounting soundness -> FullDP3Acceptance of that actual run
 Future closed candidate is fixed conforms AND ownership AND claim separation AND
 existence of an authentic full run satisfying full acceptance; all are concrete
 closed definitions, not caller success predicates or arbitrary transition witnesses.
-This checkpoint supplies neither that candidate nor its implementation/proofs.
 DESIGN DECISIONS: H7311 selects executable IR extraction with verified forward AND
 backward source refinement for every used construct. H7313 selects explicit, bound
 host-scheduling effects consumed by Runtime, preserving finite/infinite runs, responses,

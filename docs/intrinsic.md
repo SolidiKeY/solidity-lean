@@ -5,7 +5,8 @@ typed. Locals are typed positions in their context. Elaborators emit that
 syntax directly; do not introduce an untyped intermediate representation.
 Source declarations, not historical milestone inventories, define the APIs.
 
-## Gate G0: kernel-evaluated code
+<a id="gate-g0-kernel-evaluated-code"></a>
+## Kernel-evaluated code gate
 
 These restrictions protect kernel reduction cost. Before a representation
 refactor, warn about possible checking slowdown, inspect prior performance

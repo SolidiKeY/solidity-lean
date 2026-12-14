@@ -53,6 +53,9 @@ GATE_BASE, default origin/master), new and edited commands are set aside (they
 only print) and the others together are held to the baseline. A decrease in an
 unchanged module, a new module and a module without a record only print; so
 does every target outside the two roots (TestSuite, corpus, slow examples).
+A module in GROWS_WITH_GOALS checks every registered goal, so its cost grows with
+each goal a branch adds: `check` prints its delta as `grows-with-goals` and never
+fails on it; the land regenerates its baseline (H10297).
 A full `write` compiles what has no record one module at a time; HEARTBEATS_JOBS=N
 runs N at once.
 """
@@ -63,6 +66,8 @@ import concurrent.futures, hashlib, json, os, pathlib, platform, re, shutil, sub
 # files, 2 of 3200 rebuilt modules grew by more than 1% (1.5% and 1.7%), none by 2%.
 TOLERANCE = 2.0  # percent
 FLOOR = 10  # units; a growth below this never fails
+# Modules whose cost scales with the number of goals (H10297): reported, never a failure.
+GROWS_WITH_GOALS = frozenset({"Solidity.Goals.Pins", "Solidity.Examples.Goals.Pins"})
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent.parent
 ROOTS = ("Solidity", "SolidityExamples", "SolidityControls")
@@ -564,7 +569,9 @@ def check(directory):
             value = total - sum(r[2] for r in edited) / 1000
             label = f"{module} (commands the branch left unchanged)"
             print(f"changed {module}: {total:.0f} (baseline {old}); {len(edited)} new or edited command(s), {total - value:.0f}")
-        if value > old * (1 + tolerance / 100) and value - old > FLOOR:
+        if module in GROWS_WITH_GOALS:
+            print(f"grows-with-goals {label}: {value:.0f} (baseline {old}); not ratcheted")
+        elif value > old * (1 + tolerance / 100) and value - old > FLOOR:
             fails += 1
             print(f"FAIL {label}: {value:.0f} > {old} (+{100 * (value - old) / max(old, 1):.1f}%, tolerance {tolerance:g}%)")
         elif added is None and value < old * (1 - tolerance / 100) and old - value > FLOOR:

@@ -16,7 +16,7 @@ storage slots. The links from that model outward are partial or missing.
 
 - **Source to model.** The elaborator's lowering (`lowerLoops`,
   `uncheckStmts`) has no correctness theorem. Source↔model agreement exists
-  for hand-written shapes (`Lowering/G19`, `Source/Agreement`) but not for
+  for hand-written shapes (the fixed-shape loop proofs under `Lowering/`, `Source/Agreement`) but not for
   what the elaborator emits.
 - **Model to bytes.** The public end-to-end statement (`PublicCorrectness`)
   is inhabited only by toys.
@@ -33,7 +33,8 @@ The best-paying next efforts:
 1. Delete that disjunct.
 2. Put the existing headline witnesses into CI.
 3. Make the manifest cite theorems.
-4. Connect `lowerLoops` to the G19 shapes that are already proved.
+4. Connect `lowerLoops` to the hand-written loop shapes in `Lowering/` that are
+   already proved.
 5. Port the Source semantics' panic codes into the intrinsic model.
 
 ## 2. Method
@@ -53,7 +54,7 @@ All numbers below were produced on this base. The scripts are in
 | Statement quality | 43 theorems: all 21 in `Solidity/Theorems.lean`, plus 11 chosen per area, plus 11 drawn with `random.seed(20261106)` from the 637 `TrustAudit` headlines that are neither examples nor controls (list in `proof-coverage-tools/statement-sample.txt`) | 37 fine; 3 V3 (a disjunct satisfied by a trivial implementation); 2 V2 (premise equivalent to the conclusion, both disclosed or by design); 1 V5 (instance is a toy only); 0 V1 or V4 |
 | Compiled fragment | Compared `Evm/Compile.lean:274-320` (`inFrag`) with `Syntax/Scoped.lean:405-514` (`Stmt`) | 36 constructors; `inFrag` returns `none` for 17 of them unconditionally |
 | Exclusion corpus frequency | `find tests vendor -name '*.sol'` (396 files), then `grep -E -c` per pattern | Table in F6 |
-| CI reach of the witnesses | `grep h28` in `lakefile.toml` and `.github/workflows/*` | 0 hits. The suite has its own `tests/h28-sol/non-vacuity/runtime/lakefile.toml` and runner |
+| CI reach of the witnesses | grep for the suite's directory name in `lakefile.toml` and `.github/workflows/*` | 0 hits. The suite has its own `tests/h2?-sol/non-vacuity/runtime/lakefile.toml` and runner |
 
 Three read-only investigators ran the inventory, statement-quality and
 residue sweeps. Every claim of theirs used here was re-read at the cited
@@ -68,14 +69,14 @@ of proof work.
 |---|---|---|---|---|---|
 | 1 | The headline compiler theorem is satisfied by an always-reverting compiler on every paying program. No proof needs that disjunct, and no witness exercises it | `Theorems.lean:269`; `Evm/Correct.lean:1089`; `Evm/Compiler.lean:552` (`Agrees`). `.refused` is only ever re-wrapped (`Correct.lean:79,95,111,168,504,583,922,933,937`, `Evm/Stmt.lean:123`). `transfer_sim` maps a refusal to `.inr` (`Evm/Stmt.lean:892-`). The h28 witnesses close the pays branch by `cases hp` (`…/NonVacuityH28/Families.lean:86-98`) | Removes the obligation-5 always-revert loophole from 3 public statements | 8–20 h | Low |
 | 2 | The public source-to-bytecode theorem is inhabited only by toys | `Roadmap/Contracts.lean:937`. In `Yul/Composition/CorrectnessPublic.lean:20-23`, 9 of 13 fields "pass through unchanged". Instances: `toy_publicCorrectness`, `publicCorrectness_of_faithful` (`Roadmap/Controls.lean:554`), `public_instance` (`CorrectnessPublicControls.lean:33`), all over `toySource`/`toyEvm` | Obligation 5: nothing above the abstract machine is end-to-end | Inventory: 1 day. Then large | High |
-| 3 | The elaborator's lowering is unproved; source↔model agreement covers hand-written shapes only | `Syntax/Elab/Lower.lean:543` (`lowerLoops`, an `ElabM` def), cited by 0 theorems. G19 proves hand-built shapes (`Lowering/G19/AssignmentWhileBreak.lean:74` `correct`). `Source/Agreement/NormalStatement.lean:6-9` says "not inhabited here for any general … pair" | Every `present` row rests on this link (obligation 2) | 20–40 h to tie `lowerLoops` to G19 | High |
+| 3 | The elaborator's lowering is unproved; source↔model agreement covers hand-written shapes only | `Syntax/Elab/Lower.lean:543` (`lowerLoops`, an `ElabM` def), cited by 0 theorems. Hand-built loop shapes are proved (`Lowering/*/AssignmentWhileBreak.lean:74` `correct`). `Source/Agreement/NormalStatement.lean:6-9` says "not inhabited here for any general … pair" | Every `present` row rests on this link (obligation 2) | 20–40 h to tie `lowerLoops` to those shapes | High |
 | 4 | The core compiler's machine builds in keccak injectivity, which the user decision forbids in the final theorem | `Evm/Machine.lean:165` (`Word.slot`), `:194-195` (`keccakMap`/`keccakArr`), `:223` (`Instr.loop`). 0 uses of `CollisionFree` in `Solidity/Evm`. `docs/compiler-verification.md`, "The machine" | Unblocks transfer of every compiler result to bytes | 40–80 h | Medium |
 | 5 | The intrinsic model collapses panic and revert payloads, which the Source semantics already distinguishes | `Semantics/Run.lean:58-66` (`panic` carries no code) and `:90-92` (`ofOpt none = .revert`); `Semantics/Ops.lean:57-58`. Against: `Source/Observe.lean:145` (`PanicCode`), `Source/SemanticsExamples.lean:90,99`. `docs/solc-alignment.md`: "`⟨ revert("m"); ⟩ false ↯ []` is provable" | Removes provable formulas that are false of solc and observable via `try`/`catch` | 30–60 h | High |
 | 6 | The compiled fragment refuses 17 of 36 statement forms, plus `keccak256`, `addmod`/`mulmod`, memory reads and `bool`/`int` mapping keys | `Evm/Compile.lean:312-319`, `:278`, `:127`, `:116`. Corpus: `try` 75 lines, `keccak256(` 14, `.send(` 8 | Each constructor widens `compiler_correct` | 10–30 h per constructor | Medium |
-| 7 | The headline witnesses exist but no CI target builds them | `tests/h28-sol/non-vacuity` applies `Main.compiler_correct`/`_net`/`_checked` (`Families.lean:86,106,42`). 0 hits for `h28` in `lakefile.toml` and `.github/workflows/`. `docs/feature-work/h28-non-vacuity.md:112`: "`check.py --accept` intentionally fails" | A statement can weaken (as F1 did) without any build failing | 2–4 h | Low |
+| 7 | The headline witnesses exist but no CI target builds them | `tests/h2?-sol/non-vacuity` applies `Main.compiler_correct`/`_net`/`_checked` (`Families.lean:86,106,42`). 0 hits for the suite's directory name in `lakefile.toml` and `.github/workflows/`. The suite's feature-work status note (line 112): "`check.py --accept` intentionally fails" | A statement can weaken (as F1 did) without any build failing | 2–4 h | Low |
 | 8 | The feature manifest cannot be traced to theorems: 9 of 13 `present` rows cite one file, 14 `partial` rows cite no Lean outside Examples/tests, and `present` admits class d | F8 table. `checkedArithmetic` cites only `docs/solc-alignment.md`, although `compile_correct` proves the checked guards | Makes F1–F7 auditable and exposes over- and under-claims | 6–10 h | Low |
 | 9 | `DecisionTheorem` is open, `DecisionTheorem'` is total off the residue by definition, and the residue is never measured | `Calculus/Decision.lean:2018` (unproved `Prop`); `DecisionResidue.lean:273,293`; `Examples/Decision.lean:255` ("is not yet true"); `docs/automation.md:965` ("not enforced by the code") | A pinned residue census turns M7 progress into a number | 4–8 h | Low |
-| 10 | The payment oracle is still quantified in the compiler theorem, and the formula-level no-callback special case is unproved | `docs/solidity-scope.md:90` (G00 Q2); `Calculus/Assumptions.lean:111`. Context-level special cases do exist: `Semantics/CtxEquiv/Basic.lean:256-262`, `Theory/Reachable/CallerModel.lean:279`. Corpus: `.transfer(` 41, `.call{value` 42, `.send(` 8 lines | Closes the remaining G00 Q2 item for formulas | 10–20 h | Medium |
+| 10 | The payment oracle is still quantified in the compiler theorem, and the formula-level no-callback special case is unproved | `docs/solidity-scope.md:90` (scope decision on the premises of `abstract` rows); `Calculus/Assumptions.lean:111`. Context-level special cases do exist: `Semantics/CtxEquiv/Basic.lean:256-262`, `Theory/Reachable/CallerModel.lean:279`. Corpus: `.transfer(` 41, `.call{value` 42, `.send(` 8 lines | Proves, for formulas, the no-callback special case that decision requires | 10–20 h | Medium |
 
 ## 4. Findings
 
@@ -105,7 +106,8 @@ The exact theorem, `compile_exact` (`Correct.lean:1115`, with
 `docs/compiler-verification.md` ("What is proved") says the disjunct is
 unused: "No proof reaches that third case … `StmtOut.refused` is only
 propagated from an inner `refused`, never originated … a stale weakening
-(G04 R32, owned by G43)." The skeptic pass confirmed this. A refusal in
+(… [R32](../feature-work/roadmap-g04-restrictions.md), owned by …)." R32 is the
+payment-asymmetry restriction. The skeptic pass confirmed this. A refusal in
 `transfer_sim` (`Evm/Stmt.lean:892-`) makes the typed run revert too and
 yields `.inr`. Every `.refused` construction re-wraps an inner one
 (`Correct.lean:79,95,111,168,504,583,922,933,937`; `Evm/Stmt.lean:123`).
@@ -149,7 +151,7 @@ becomes a list of missing lemmas.
 
 ### F3. The elaborator's lowering is unproved
 
-See the [lowering prior-art study](prior-art-lowering.md) for the comparison of actual-output association mechanisms and the existing bounded G19 proofs.
+See the [lowering prior-art study](prior-art-lowering.md) for the comparison of actual-output association mechanisms and the existing bounded loop-shape proofs in `Lowering/`.
 
 Every calculus and compiler theorem quantifies over intrinsic `Stmt`/`Prog`.
 `Stmt` has no `break` (`Syntax/Scoped.lean:405-514`).
@@ -164,22 +166,23 @@ No theorem mentions either function.
 
 Agreement between the independent `Source/` semantics and the model is
 proved for hand-written target shapes. `Lowering/` has 662 files, including
-36 under `Lowering/G19/` with kernel `correct` theorems for `while`,
+36 in the fixed-shape loop directory under `Lowering/` with kernel `correct` theorems for `while`,
 `do`-`while` and `for` with `break`, `continue` and `return`. One example is
-`G19/AssignmentWhileBreak.lean:74`, which relates
+`Lowering/*/AssignmentWhileBreak.lean:74`, which relates
 `Source.execS (.whileLoop … .brk)` to an intrinsic `Prog.run`.
 `Source/Agreement` adds per-shape instances, and
 `Source/Agreement/NormalStatement.lean:6-9` itself says "It is not inhabited
 here for any general source/model program pair."
 
-So the manifest's `breakStatement: present` rests on G19 shapes plus
+So the manifest's `breakStatement: present` rests on those proved shapes plus
 printed-output `#guard_msgs` (`Examples/Tactics/Loops.lean:60-106`). Nothing
 shows that the elaborator produces those shapes.
 
-**First step.** Prove that `lowerLoops` output on the G19 source shapes
-equals the targets G19 already verifies. One way is to evaluate `lowerLoops`
+**First step.** Prove that `lowerLoops` output on those source shapes
+equals the targets those shape proofs already verify. One way is to evaluate `lowerLoops`
 in a kernel-checkable pure fragment and prove the equation for the
-`AssignmentWhileBreak` family. That reuses G19 rather than duplicating it.
+`AssignmentWhileBreak` family. That reuses the shape proofs rather than
+duplicating them.
 
 ### F4. The core compiler's machine builds in keccak injectivity
 
@@ -193,7 +196,8 @@ It has:
 `docs/compiler-verification.md` ("The machine") says slots as terms mean
 keccak "never collides … This is global injectivity, which the user
 decisions forbid in the final theorem". The approved premise is a per-run
-collision bound (G04 R34). `CollisionFree` (`Hash/CollisionBound.lean`) has
+collision bound (restriction R34 in the
+[restriction table](../feature-work/roadmap-g04-restrictions.md)). `CollisionFree` (`Hash/CollisionBound.lean`) has
 0 uses in `Solidity/Evm`.
 
 The calculus, by contrast, reads hashes as opaque atoms with no collision
@@ -277,7 +281,7 @@ the flag.
 
 ### F7. The headline witnesses are not built by CI
 
-The h28 non-vacuity suite (`tests/h28-sol/non-vacuity/lean/Solidity/Assurance/NonVacuityH28/`)
+The non-vacuity suite (`tests/h2?-sol/non-vacuity/lean/Solidity/Assurance/NonVacuity*/`)
 applies the headline compiler theorems:
 - `Main.compiler_correct` (`Families.lean:86,156`, `Fragile.lean:32`,
   `Locals.lean:15`);
@@ -288,18 +292,18 @@ applies the headline compiler theorems:
 
 It also inhabits the allocating `AllocationInput.inr` branch
 (`MemoryInputs.lean:59`, `CheckedObjects.lean:44`) and has negative controls.
-Its pins are listed in `scripts/g07-axiom-pins.json`.
+Its pins are listed in `scripts/g0?-axiom-pins.json`.
 
 But the suite is built by its own runner and lakefile
-(`tests/h28-sol/non-vacuity/runtime/lakefile.toml`, `run.py`).
+(`tests/h2?-sol/non-vacuity/runtime/lakefile.toml`, `run.py`).
 `lakefile.toml` and `.github/workflows/*` contain no reference to it. Its
-handoff says `check.py --accept` "intentionally fails until the remaining
-whole-scope ledger … [is] complete" (`docs/feature-work/h28-non-vacuity.md:112`).
+status document says `check.py --accept` "intentionally fails until the remaining
+whole-scope ledger … [is] complete" (its feature-work status note, line 112).
 
 So a change to a headline statement can break or weaken its witnesses
 without any CI failure. F1's loophole has no witness anywhere.
 
-**First step.** Add the six NonVacuityH28 modules the handoff lists as
+**First step.** Add the six NonVacuityH28 modules that document lists as
 kernel-passing to a `lean_lib` in `lakefile.toml`, built by `lean.yml`.
 Then add the paying-program control from F1.
 
@@ -321,7 +325,7 @@ Classes:
 | boolType | `Semantics.lean:23-24` (`Denote .bool = Bool`). Note: `bool` mapping keys become `uint` via `e ? 1 : 0` (`Body.lean:1143-1145`) | d |
 | parentheses | `Grammar.lean:650` | d |
 | ifStatement | `iteStep_sound` (`Calculus/SoundControl.lean:333`) → `Stmt.sound`; `compile_correct` | a (own semantics); b (fragment) |
-| breakStatement | `lowerLoops`, G19 shapes, `#guard_msgs` (`Examples/Tactics/Loops.lean:60-106`) | c for the elaborator path (F3) |
+| breakStatement | `lowerLoops`, `Lowering/` loop shapes, `#guard_msgs` (`Examples/Tactics/Loops.lean:60-106`) | c for the elaborator path (F3) |
 | erc7201Builtin | `ERC7201.lean:32` `root_aligned`; constants by `decide +kernel` | c. No theorem that the runtime lowering (`Lower.lean:1673`) equals `ERC7201.root` |
 | msgSender | `Semantics/State.lean:106` | d. The bound is `< 2^256`, not `< 2^160` |
 | blockTimestamp | `State.lean:109` | d |
@@ -378,7 +382,8 @@ fails the build.
 
 ### F10. The payment oracle remains in the compiler theorem; the formula-level no-callback case is unproved
 
-G00 Q2 (`docs/solidity-scope.md:90`) did not approve the payment-acceptance
+The scope decision on the premises of `abstract` rows
+(`docs/solidity-scope.md:90`) did not approve the payment-acceptance
 boolean. It also asked for the no-callback reading to be a proved special
 case.
 
@@ -440,8 +445,9 @@ None blocks this audit.
 
 1. Should `present` require a theorem of class a or b, rather than
    implementation evidence (`docs/solidity-scope.md:65`)?
-2. May a lane other than G43 remove F1's disjunct now, given that the docs
-   say no proof reaches it?
+2. May F1's disjunct be removed now, separately from the planned work on the
+   payment-asymmetry restriction (R32), given that the docs say no proof
+   reaches it?
 
 ## 7. Skeptic pass
 
@@ -453,7 +459,7 @@ this version changed:
 | Draft finding | Verdict | Change |
 |---|---|---|
 | Compiler always-revert disjunct (now F1) | Survives | The draft said all "46 `refused` occurrences" were re-wraps; most are unrelated names (`transfer_refused` …). Now lists the actual `.refused` sites, adds `Evm/Stmt.lean:123`, and fixes `Agrees` to `:552` |
-| Source to model "nothing proves" (now F3) | Downgraded | Missed the `Lowering/` tree: 662 files, with G19 kernel `correct` theorems for while/do/for with break/continue/return (e.g. `G19/AssignmentWhileBreak.lean:74`). Narrowed to "the elaborator's lowering is unproved"; the first step now reuses G19 |
+| Source to model "nothing proves" (now F3) | Downgraded | Missed the `Lowering/` tree: 662 files, with kernel `correct` theorems for while/do/for with break/continue/return (e.g. `Lowering/*/AssignmentWhileBreak.lean:74`). Narrowed to "the elaborator's lowering is unproved"; the first step now reuses those shape proofs |
 | `PublicCorrectness` toy-only (now F2) | Survives | Added `publicCorrectness_of_faithful` (`Roadmap/Controls.lean:554`), also a toy |
 | Symbolic machine (now F4) | Survives | None |
 | Fragment coverage (now F6) | Survives | Added `rebind … .push` (`:278`) and memory-path recursion; noted `assumeFalse` is not Solidity |
@@ -461,4 +467,4 @@ this version changed:
 | Callback/oracle (now F10, was rank 7) | Downgraded | Context-level special cases exist (`CtxEquiv/Basic.lean:256-262`, `CallerModel.lean:279`). Narrowed to the formula level and the `accepts` oracle; moved to rank 10. `callback` is at `:111`, not `:112` |
 | Residue (now F9) | Survives | Quote fixed to "not enforced by the code" (`automation.md:965`); line fixed to `Examples/Decision.lean:255` |
 | Manifest (now F8) | Survives; tallies confirmed (1 a / 6 c / 6 d) | Fixed `keccakBytes` to `Heap.lean:473` and the `#guard` count to 5; replaced the `AST.lean` citation for boolType |
-| "15 of 43 lack a witness; compiler theorems never applied" (draft F10) | **Refuted** | `tests/h28-sol/non-vacuity` applies all three compiler theorems and inhabits `AllocationInput.inr`. The surviving, author-verified kernel is new F7: those witnesses are not built by CI (0 hits in `lakefile.toml` and workflows), and none covers a paying program. The draft's "15 of 43" figure is withdrawn |
+| "15 of 43 lack a witness; compiler theorems never applied" (draft F10) | **Refuted** | `tests/h2?-sol/non-vacuity` applies all three compiler theorems and inhabits `AllocationInput.inr`. The surviving, author-verified kernel is new F7: those witnesses are not built by CI (0 hits in `lakefile.toml` and workflows), and none covers a paying program. The draft's "15 of 43" figure is withdrawn |

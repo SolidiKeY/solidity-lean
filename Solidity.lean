@@ -2043,6 +2043,9 @@ import Solidity.Calculus.Lands
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafArithmetic
 import Solidity.Calculus.LeafDerive
+import Solidity.Calculus.LeafExport.Reads
+import Solidity.Calculus.LeafExport.State
+import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LeafInputs
 import Solidity.Calculus.LeafShare
 import Solidity.Calculus.LeafSplit
@@ -2208,6 +2211,11 @@ import Solidity.Calculus.Symex
 import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.SyntaxSize
 import Solidity.Calculus.Taclet
+import Solidity.Calculus.TacletShapes.Checkpoint
+import Solidity.Calculus.TacletShapes.Derive
+import Solidity.Calculus.TacletShapes.Key
+import Solidity.Calculus.TacletShapes.Lean
+import Solidity.Calculus.TacletShapes.Shape
 import Solidity.Calculus.TacticSyntax
 import Solidity.Calculus.TailMode
 import Solidity.Calculus.TargetProfile
@@ -2236,6 +2244,7 @@ import Solidity.Controls.ImportClosure
 import Solidity.Controls.ImportFingerprint
 import Solidity.Controls.ImportMetadata
 import Solidity.Controls.OffPath
+import Solidity.Controls.VerifierPackageImports
 import Solidity.Correctness.Elab.AbiDecodeCongruence
 import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.CallDispatchCaptures
@@ -2809,6 +2818,8 @@ import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.DocLint.Corpus
 import Solidity.DocLint.Model
+import Solidity.Docs.HistoryPurged
+import Solidity.Docs.HistoryPurged.Corpus
 import Solidity.Docs.ProseCalibrated
 import Solidity.Docs.ProseCalibrated.Allowance
 import Solidity.Docs.ProseCalibrated.Classification
@@ -3577,12 +3588,14 @@ import Solidity.Frontend.Yul.Parsing
 import Solidity.Frontend.Yul.ScopedParse
 import Solidity.Frontend.Yul.WordParse
 import Solidity.Goals
+import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.AuditData
 import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.BenchmarkCorpus
 import Solidity.Goals.CallSummarySound
 import Solidity.Goals.CertificateCheckSound
 import Solidity.Goals.CommentsAsCode
+import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DedupStatementsPreserved
 import Solidity.Goals.DifferentialAgreement
 import Solidity.Goals.DocHistoryPurged
@@ -3592,6 +3605,7 @@ import Solidity.Goals.EditorFeaturesProposal
 import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.Endpoint
+import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.Finish
 import Solidity.Goals.FrontendValidation
@@ -3613,6 +3627,7 @@ import Solidity.Goals.LoweringUncheckedEntryV2
 import Solidity.Goals.OffCriticalPath
 import Solidity.Goals.OpcodeEvalUniversal
 import Solidity.Goals.Optimized
+import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.Panic
 import Solidity.Goals.PanicProvenance
 import Solidity.Goals.PanicRun
@@ -3623,8 +3638,10 @@ import Solidity.Goals.Plan
 import Solidity.Goals.Playground
 import Solidity.Goals.ProseCalibrated
 import Solidity.Goals.ProseRatioRuleSound
+import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.Shrink
 import Solidity.Goals.SoundnessRedTeam
+import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.Taclets
@@ -3632,6 +3649,7 @@ import Solidity.Goals.Total
 import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.Verifier
+import Solidity.Goals.VerifierPackageIndependent
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Hash.Adaptive
 import Solidity.Hash.Bridge

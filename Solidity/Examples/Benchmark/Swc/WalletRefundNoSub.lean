@@ -23,7 +23,8 @@ checked and wrapping arithmetic agree.  The clauses are the ones the fixed
 `wallet_01_ok.sol` (`Swc/WalletOk.lean`) is held to.
 
 Verdicts: constructor, `withdraw`, `migrateTo` proved; `refund` refuted (a
-kernel-checked run below); `deposit` unknown (closer gap, below).
+kernel-checked run below); `deposit` proved by
+`LeafExport.WalletRefundNoSub.deposit_proved` (below).
 -/
 namespace Solidity.Examples.Benchmark.Swc.WalletRefundNoSub
 /-- `wallet_02_refund_nosub.sol` with the wallet's natural clauses. -/
@@ -64,8 +65,9 @@ theorem spec_migrateTo : ⊢ spec!{ migrateTo } := by
 /-- `withdraw`: `ensures balances[msg.sender] == \old(balances[msg.sender]) - amount`. -/
 theorem spec_withdraw : ⊢ spec!{ withdraw } := by
   sol_prove
-/-- `deposit`: unknown, the stuck payable-snapshot leaf of the identical
-`WalletOk.deposit_obligation` (`Swc/WalletOk.lean`). -/
+/-- `deposit`: the payable-snapshot leaf of the identical
+`WalletOk.deposit_obligation` (`Swc/WalletOk.lean`), closed after export by
+`Benchmark/LeafExport/WalletRefundNoSub.lean`. -/
 def deposit_obligation : Fml Wallet [] := spec!{ deposit }
 /-- `refund`: `ensures balances[msg.sender] == 0`, refuted below. -/
 def refund_obligation : Fml Wallet [] := spec!{ refund }

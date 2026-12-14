@@ -4,38 +4,28 @@ import Solidity.Calculus.Decide
 # Conditionals lifted out of equations
 
 The elimination (`LTm.elim`, `Calculus/Decide.lean`) answers a read after a
-write at a symbolic key with a conditional term: `kite x y t e` (`t` where
-the keys `x` and `y` are equal, `e` where they differ) and `ite c t e` (the
-`has` test of a location).  The checked arithmetic compiler
-(`Calculus/CheckedLinear.lean`) reads affine values only, so it refuses
-them.  This module lifts each conditional out of the equation it sits in
-into a case split of the formula, which the compiler reads.
+write at a symbolic key with `kite x y t e` (`t` where keys `x`, `y` are
+equal, `e` where they differ) or `ite c t e` (a location's `has` test).  The
+checked arithmetic compiler (`Calculus/CheckedLinear.lean`) reads affine
+values only, so this module lifts each conditional out of its equation into
+a case split of the formula.  A compiler case would have to return a
+disjunction of encodings, the same split done inside the compiler; lifting
+keeps the compiler as it is and the formula in the language every later
+stage (flattening, alias constraints, arithmetic) reads.
 
-**Why a case split, and not a compiler case.**  A conditional value is not
-affine in its inputs, so `CheckedScalar` cannot encode it; a compiler case
-would have to return a disjunction of encodings, which is the case split
-done inside the compiler.  Lifting at the formula level keeps the compiler
-as it is, and keeps the lifted formula in the language every later stage
-(flattening, alias constraints, arithmetic) already reads.
-
-**Definedness.**  The split is by the guard's three outcomes, not two: an
-equation `A[K]` with `K := kite x y t e` holds iff
-
-* `x`, `y` return and are equal, and `A[t]` holds; or
-* `x`, `y` return and differ, and `A[e]` holds; or
-* one of them halts, and `A[err]` holds,
-
-since `A`'s value depends on `K` only through `K`'s value (`LTm.eval` is
+**Definedness.**  The split has three outcomes: `A[K]` with
+`K := kite x y t e` holds iff `x`, `y` return and are equal and `A[t]`
+holds; or they return and differ and `A[e]` holds; or one halts and
+`A[err]` holds.  `A` depends on `K` only through its value (`LTm.eval` is
 compositional), so this holds in every context, strict or not (`seq`,
-`orElse`, a short-circuit `&&`).  `ite c t e` splits the same way on `c`.
-The first conditional in pre-order is lifted; the guard's own equations are
-lifted again, so every conditional goes.  The fuel bounds the nesting depth;
-when it runs out a formula is kept as it is, which is still equivalent, and
-the compiler refuses what is left.
+`orElse`, a short-circuit `&&`); `ite c t e` splits the same way on `c`.
+The first conditional in pre-order is lifted, and the guard's own equations
+again.  Fuel bounds the nesting depth; past it a formula is kept (still
+equivalent) and the compiler refuses what is left.
 
-`LTm.condSplit` is kernel-evaluated (inside `dependentReduction?`), so it
-is written with the recursor, with a `match` twin and a link theorem
-(Gate G0, `docs/intrinsic.md`).
+`LTm.condSplit` is kernel-evaluated (in `dependentReduction?`), so it uses
+the recursor, with a `match` twin and a link theorem (Gate G0,
+`docs/intrinsic.md`).
 -/
 
 namespace Solidity.Decide
@@ -479,11 +469,10 @@ theorem LFml.holds_eq_split' (g : State C []) (ν : AEnv) {p : PrimTy} (a b : LT
 
 /-! ## Folding trivial conditionals
 
-Before lifting, a conditional whose outcome does not matter is folded: a
-`kite` comparing two always-returning operands with equal branches is that
-branch, an `ite` on a literal is its branch.  The elimination emits them
-for a location's presence after a save (`true` either way), and lifting
-them would only duplicate the formula. -/
+A `kite` on two always-returning operands with equal branches is that
+branch, an `ite` on a literal its branch.  The elimination emits them for a
+location's presence after a save (`true` either way); lifting them would
+only duplicate the formula. -/
 
 /-- `kite a b t e`, folded where both branches are one term and the
 operands return. -/
@@ -696,13 +685,12 @@ theorem LFml.liftCond_valid (n : Nat) (φ : LFml C) : (φ.liftCond n).Valid ↔ 
 
 /-! ## Lifting to the top (`ifthenelse_split`)
 
-`liftCond` lifts a conditional where its equation stands, so under a
-negation or a premise the cases stay inside it:
-`¬ ((c ? 2 : 1) = 0)` is `¬ ((c → 2 = 0) ∧ (¬c → 1 = 0))`, which the closer
-reads less well than the two cases.  `liftTop` lifts the first conditional
-out of the whole formula, as KeY's `ifthenelse_split` splits the sequent:
-`(c → ¬ 2 = 0) ∧ (¬c → ¬ 1 = 0)`.  It stops at a binder (the guard may
-read its variable), and lifts below the leading binders only. -/
+`liftCond` keeps the cases under a negation or premise:
+`¬ ((c ? 2 : 1) = 0)` becomes `¬ ((c → 2 = 0) ∧ (¬c → 1 = 0))`, which the
+closer reads less well.  `liftTop` lifts the first conditional out of the
+whole formula, as KeY's `ifthenelse_split` splits the sequent:
+`(c → ¬ 2 = 0) ∧ (¬c → ¬ 1 = 0)`.  It stops at a binder (the guard may read
+its variable), lifting below the leading binders only. -/
 
 /-- **The first conditional of a formula outside its binders**, the
 equation it sits in read at each of the guard's outcomes: the guard and the

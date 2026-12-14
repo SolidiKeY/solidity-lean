@@ -4,34 +4,22 @@ import Solidity.Evm.Compile
 /-!
 # Legal stack emission for a wide reference `push`
 
-`rows.push(one)` with a static reference value of `n` leaves compiles
-(`pushCode`, `Evm/Compile.lean`) to the two paths' code followed by a tail,
-`oldPushTail`, that loads the `n` words under the source slot and then fetches
-the array's slot from under them with `DUP(n+1)`: no EVM opcode once `n ≥ 16`
-(the opcodes end at `DUP16`/`SWAP16`).
+For `rows.push(one)` with `n` static-reference leaves, `pushCode` appends
+`oldPushTail` to the two paths: load the words under the source slot, then
+fetch the array slot with `DUP(n+1)`. This is not an EVM opcode for `n ≥ 16`.
+`legalPushTail` keeps the old tail below sixteen leaves and otherwise uses
+`schedPushTail`: `SWAP2; SWAP1` loads each word under both slots, leaving the
+array slot on top after popping the source, without a deep `DUP`.
 
-`legalPushTail` is the replacement.  Below sixteen leaves it *is* the old tail.
-From sixteen on it is `schedPushTail`, a legal schedule: both slots stay on top
-while the words are loaded (`SWAP2; SWAP1` puts each word under the pair
-instead of `SWAP1` under the source alone), so the array's slot is on top when
-the source is popped and no deep `DUP` is needed.
-
-* `legalPushTail_legal`, `legalPushTail_index`: every `DUP`/`SWAP` index of the
-  tail lies in `1..16`, for every list of leaves.
-* `legalPushTail_run`: on **every** machine the tail's outcome under the
-  current `Instr.step` is the old tail's: the same machine (stack, storage,
-  all of memory) or the same revert or fault.  No premise on the leaves, the
-  stack or the store.
-* **No scratch cell.**  The schedule uses the stack only (no `MSTORE`), so no
-  memory invariant has to be extended.
-
-For the parent step: `pushCodeLegal` is `pushCode` with the tail swapped
-(`pushCode_copy` names the old tail inside `pushCode`); nothing is wired into
-`compileProg` here.  The tail definitions (`oldPushTail`, `loadLeavesUnder`,
-`schedPushTail`, `legalPushTail`) need `Evm/Layout.lean` only, so they can
-move there for `Compile.lean` to use.  The tails differ in length, so the
-equality is of runs from the tail's start (`run`, no jump pending:
-`run_append_legalPushTail`); a jump into the tail's middle has no counterpart.
+Every tail `DUP`/`SWAP` index lies in `1..16` (`legalPushTail_legal`,
+`legalPushTail_index`). `legalPushTail_run` equates outcomes on every machine,
+without leaf, stack or store premises: identical stack, storage and all memory,
+or identical revert/fault. The schedule uses no scratch cell or `MSTORE`.
+`pushCodeLegal` replaces the tail identified by `pushCode_copy`; it is not wired
+into `compileProg`. The tail definitions need only `Layout.lean` and can move
+there for `Compile.lean` to use. Different tail lengths restrict equivalence
+to entry at the tail's start (`run`): `run_append_legalPushTail` requires no
+pending jump after the prefix; a jump into the middle has no counterpart.
 -/
 
 namespace Solidity
@@ -62,11 +50,9 @@ legal schedule from sixteen leaves on. -/
 def legalPushTail (os : List Nat) (z : Nat) : List Instr :=
   if os.length < 16 then oldPushTail os z else schedPushTail os z
 
-/-- Below sixteen leaves nothing changes. -/
 theorem legalPushTail_narrow {os : List Nat} (h : os.length < 16) (z : Nat) :
     legalPushTail os z = oldPushTail os z := if_pos h
 
-/-- From sixteen leaves on the schedule is used. -/
 theorem legalPushTail_wide {os : List Nat} (h : 16 ≤ os.length) (z : Nat) :
     legalPushTail os z = schedPushTail os z := if_neg (Nat.not_lt.2 h)
 
@@ -77,7 +63,6 @@ def pushCodeLegal (b : Nat) {Γ : Ctx} : {E : Ty} → Option (Solidity.Src C Γ 
     compileSPath b q ++ compileSPath b p ++ legalPushTail (leaves (.ref R)) (size (.ref R))
   | _, v, q => pushCode b v q
 
-/-- The old tail is the tail of today's `pushCode`. -/
 theorem pushCode_copy (b : Nat) {Γ : Ctx} {R : RefTy} (p : Solidity.SPath C Γ (.ref R))
     (h : (Ty.ref R).mapFree = true) (q : Solidity.SPath C Γ (.array (.ref R))) :
     pushCode b (some (Solidity.Src.copy p h)) q =
@@ -118,7 +103,6 @@ theorem legalCode_addRep : ∀ z, legalCode (addRep z) = true
 theorem legalCode_pushSlotCode (z : Nat) : legalCode (pushSlotCode z) = true := by
   simp only [pushSlotCode, elemSlot, legalCode_append, legalCode_addRep, Bool.and_true]; rfl
 
-/-- Legal code holds legal instructions. -/
 theorem legalCode_mem {c : List Instr} (h : legalCode c = true) {i : Instr} (hi : i ∈ c) :
     i.legal = true := by
   induction c with
@@ -129,8 +113,6 @@ theorem legalCode_mem {c : List Instr} (h : legalCode c = true) {i : Instr} (hi 
     · exact h.1
     · exact ih h.2 hi
 
-/-- **Every `DUP`/`SWAP` of the replacement tail is an opcode**, for every
-list of leaves and element size. -/
 theorem legalPushTail_legal (os : List Nat) (z : Nat) : legalCode (legalPushTail os z) = true := by
   have hs : legalCode (storeLeaves os.reverse) = true := legalCode_flatMap (fun _ => rfl) _
   unfold legalPushTail
@@ -144,8 +126,7 @@ theorem legalPushTail_legal (os : List Nat) (z : Nat) : legalCode (legalPushTail
     simp only [schedPushTail, legalCode_append, hl, hs, legalCode_pushSlotCode, Bool.and_true]
     rfl
 
-/-- The same, read off the instructions: an index `n` of the tail has
-`1 ≤ n ≤ 16`. -/
+/-- Each tail index satisfies `1 ≤ n ≤ 16`. -/
 theorem legalPushTail_index (os : List Nat) (z n : Nat)
     (h : Instr.dup n ∈ legalPushTail os z ∨ Instr.swap n ∈ legalPushTail os z) :
     1 ≤ n ∧ n ≤ 16 := by
@@ -154,8 +135,6 @@ theorem legalPushTail_index (os : List Nat) (z n : Nat)
 
 /-! ## The same run -/
 
-/-- `pushSlotCode` reads the stack's top only: it faults, reverts, or leaves
-one slot and one store, whatever lies below. -/
 theorem pushSlotCode_frame (m : Machine) (z : Nat) (b : Word) :
     (∀ st, run (pushSlotCode z) { m with stack := b :: st } = .fault) ∨
     (∀ st, run (pushSlotCode z) { m with stack := b :: st } = .revert) ∨
@@ -169,8 +148,6 @@ theorem pushSlotCode_frame (m : Machine) (z : Nat) (b : Word) :
     · exact .inr (.inl fun st => by
         simp [pushSlotCode, assertTop, run, Instr.step, Machine.next, hl, bword])
 
-/-- After the loads the two tails agree: the array's slot fetched from under
-the words, or already on top. -/
 theorem tails_run (m : Machine) (z n : Nat) (os : List Nat) (hos : ∀ o ∈ os, o < W)
     (vs : List (Fin W)) (h : os.length = vs.length) (hn : n = vs.length) (a b : Word)
     (st : List Word) :
@@ -207,7 +184,6 @@ theorem loadLeavesUnder_run (m : Machine) (s : Slot) (b : Word) : ∀ (os : List
       loadLeavesUnder_run m s b os fun o' h' => hos o' (List.mem_cons_of_mem _ h')]
     simp
 
-/-- The schedule against the old tail, for offsets that are words. -/
 theorem schedPushTail_run_fit (os : List Nat) (hos : ∀ o ∈ os, o < W) (z : Nat) (m : Machine) :
     run (schedPushTail os z) m = run (oldPushTail os z) m := by
   suffices key : ∀ stk, run (schedPushTail os z) { m with stack := stk } =
@@ -252,8 +228,7 @@ theorem schedPushTail_run_fit (os : List Nat) (hos : ∀ o ∈ os, o < W) (z : N
 
 theorem wmod_mod (o : Nat) : wmod (o % W) = wmod o := Fin.ext (Nat.mod_mod _ _)
 
-/-- **The schedule runs as the old tail** on every machine, for every list of
-leaves: the code only ever uses an offset's word. -/
+/-- Offsets are used only as words, so normalization modulo `W` preserves the run. -/
 theorem schedPushTail_run (os : List Nat) (z : Nat) (m : Machine) :
     run (schedPushTail os z) m = run (oldPushTail os z) m := by
   have hs : schedPushTail os z = schedPushTail (os.map (· % W)) z := by
@@ -267,9 +242,6 @@ theorem schedPushTail_run (os : List Nat) (z : Nat) (m : Machine) :
     obtain ⟨o', -, rfl⟩ := List.mem_map.1 h
     exact Nat.mod_lt _ W_pos) z m
 
-/-- **The replacement tail runs as the old tail**: on every machine, for every
-list of leaves and element size, the same outcome under today's `Instr.step`:
-the same stack, storage and memory, or the same revert or fault. -/
 theorem legalPushTail_run (os : List Nat) (z : Nat) (m : Machine) :
     run (legalPushTail os z) m = run (oldPushTail os z) m := by
   unfold legalPushTail
@@ -277,8 +249,6 @@ theorem legalPushTail_run (os : List Nat) (z : Nat) (m : Machine) :
   · rfl
   · exact schedPushTail_run os z m
 
-/-- After any code that ends with no jump pending (the two paths), the
-replacement tail runs as the old one. -/
 theorem run_append_legalPushTail (c : List Instr) (os : List Nat) (z : Nat) (m : Machine)
     (hk : ∀ m' k, run c m = .ok m' k → k = 0) :
     run (c ++ legalPushTail os z) m = run (c ++ oldPushTail os z) m := by
@@ -289,8 +259,6 @@ theorem run_append_legalPushTail (c : List Instr) (os : List Nat) (z : Nat) (m :
   | revert => rw [run_append_revert h, run_append_revert h]
   | fault => rw [run_append_fault h, run_append_fault h]
 
-/-- **`pushCodeLegal` runs as `pushCode`** wherever the two paths end with no
-jump pending. -/
 theorem pushCodeLegal_run (b : Nat) {Γ : Ctx} {R : RefTy} (p : Solidity.SPath C Γ (.ref R))
     (h : (Ty.ref R).mapFree = true) (q : Solidity.SPath C Γ (.array (.ref R))) (m : Machine)
     (hk : ∀ m' k, run (compileSPath b q ++ compileSPath b p) m = .ok m' k → k = 0) :

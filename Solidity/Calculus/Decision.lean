@@ -75,15 +75,12 @@ kind the reduction is moreover exact on its fragment (`Fml.swPrefix_exact`,
 swapped leaf in `Fml.rl`, the prefix's string levels the words', at most
 `N` strings with the family of `N` checked, positive binders).
 
-The fragment is `Fml.inTarget`, the statement `DecisionTheorem`, both
-about the one decision function `decideGoal` (`decideLeaf` on a leaf
-without a hash, `decideHash` on one with).  The statement is the goal of the rounds to come, not true
-today: `Examples/Decision.lean` pins a leaf of the fragment answered
-`unknown` for each shape left (`gapWrittenMemory`, and the memory ones,
-`docs/automation.md`, M7).  A statement of the form "some decider is complete" would
-be vacuous: a classical function deciding validity by `Classical.choice`
-exists, so the statement is about this computable function, which later
-rounds extend.
+`DecisionTheorem` requires this computable `decideGoal` to decide
+`Fml.inTarget`: `decideLeaf` without hashes, `decideHash` with them.
+It remains open: `Examples/Decision.lean` pins an `unknown` leaf for each
+remaining shape (`gapWrittenMemory` and memory gaps, `docs/automation.md`, M7).
+Completeness of some decider would be vacuous, since `Classical.choice`
+can decide validity; later rounds must extend this function.
 
 What is proved: `decideLeaf` is sound (`decideLeaf_sound`), its refutations
 are refutations (`decideLeaf_refutes`), and it answers on `Fml.Covered`
@@ -149,17 +146,14 @@ inductive LeafVerdict (C : Contract) where
   /-- Neither: allowed only outside the fragment. -/
   | unknown
 
-/-- **The pipelines**: the automatic pipeline (`dependentReduction?`), its
-arithmetic decided by the verified procedure (`AFml.decide_iff`), a `false`
-answer turned into a typed countermodel (`DependentReduction.verify`); on a
-leaf it refuses, the quantified pipeline (`quantReduction?`), decided by
-the verified projection procedure (`QFml.decide_iff`, `QuantReduction.verify`);
-on a leaf both refuse, the pipeline with storage array reads
-(`arrayReduction?`, `ArrayReduction.verify`); then the one with ledger reads
-(`ledgerReduction?`, `LedgerReduction.verify`); then the one with blocks
-over the ledger (`ledgerBlockReduction?`, `LedgerBlockReduction.verify`);
-then the one with blocks over storage arrays (`arrayBlockReduction?`,
-`ArrayBlockReduction.verify`, feature 32). -/
+/-- Try `dependentReduction?`: verified arithmetic by `AFml.decide_iff`, false
+answers turned into typed countermodels by `DependentReduction.verify`.
+On refusal, try `quantReduction?` (verified projection by `QFml.decide_iff`,
+`QuantReduction.verify`), then on refusal try storage-array
+reads (`arrayReduction?`, `ArrayReduction.verify`), ledger reads
+(`ledgerReduction?`, `LedgerReduction.verify`), ledger blocks
+(`ledgerBlockReduction?`, `LedgerBlockReduction.verify`), then storage-array
+blocks (`arrayBlockReduction?`, `ArrayBlockReduction.verify`, feature 32). -/
 def decideLeafA (φ : Fml C []) : LeafVerdict C :=
   match dependentReduction? φ with
   | some r =>
@@ -275,12 +269,11 @@ theorem decideLeafA_refutes {φ : Fml C []} {σ : State C []} (h : decideLeafA �
                 exact cm.2
             · cases h
 
-/-- **The fragment of the pipelines**: M4's, on the eliminated leaf, and the
-quantified one (`Fml.quantCovered`, M7 step 4), the one with ledger
-reads (`Fml.ledgerCovered`, M7 step 3), the one with storage array reads
-(`Fml.arrayCovered`, M7 step 6), the one with blocks over the ledger
-(`Fml.ledgerBlockCovered`, feature 21), and the one with blocks over storage
-arrays (`Fml.arrayBlockCovered`, feature 32). -/
+/-- M4's fragment on the eliminated leaf, plus quantified leaves
+(`Fml.quantCovered`, M7 step 4), ledger reads (`Fml.ledgerCovered`, M7 step 3),
+storage-array reads (`Fml.arrayCovered`, M7 step 6), ledger blocks
+(`Fml.ledgerBlockCovered`, feature 21), and storage-array blocks
+(`Fml.arrayBlockCovered`, feature 32). -/
 def _root_.Solidity.Fml.CoveredA (φ : Fml C []) : Bool :=
   φ.inExact && φ.exactBounded || φ.quantCovered || φ.arrayCovered || φ.ledgerCovered ||
     φ.ledgerBlockCovered || φ.arrayBlockCovered
@@ -605,11 +598,10 @@ theorem decideQuantLedger_complete {φ : Fml C []} (h : φ.quantLedgerCovered = 
   dsimp only
   split <;> exact fun h => nomatch h
 
-/-- **The decision**: `decideLeafA`, then on a leaf it answers `unknown` on,
-the one with its fresh arrays cut (`decideMem`), then the one with its
-binders of KeY's `int` read as ledger entries (`decideKInt`), then the one
-with them read over two words (`decideKEnc`), then quantified ledger leaves
-with the ledger cut before abstraction (`decideQuantLedger`). -/
+/-- After `decideLeafA` answers `unknown`, try fresh-array cuts (`decideMem`),
+KeY `int` binders as ledger entries (`decideKInt`), then over two words
+(`decideKEnc`), then quantified ledger leaves cut before abstraction
+(`decideQuantLedger`). -/
 def decideLeaf (φ : Fml C []) : LeafVerdict C :=
   match decideLeafA φ with
   | .unknown =>

@@ -645,7 +645,8 @@ example : (Source.Q.ofInt 2).num * 2 = 4 * ((Source.Q.ofInt 2).den : Int) ∧
     Nat.gcd (Source.Q.ofInt 2).num.natAbs (Source.Q.ofInt 2).den = 1 :=
   bounded_cross (a := ⟨4, 2, by decide⟩) rfl rfl
 /-- A registration may generate ABI type syntax while retaining opaque original arguments. -/
-private def abiDecodeTypes : Source.Syn .expr := .elemType .bool (by decide)
+-- solc 0.8.38 requires a tuple of types (error 6444), so `(bool)` is a one-element tuple.
+private def abiDecodeTypes : Source.Syn .expr := .tuple (.some (.elemType .bool (by decide))) .nil
 private def abiDecodeEntry (bs : List UInt8) : CallSpelling := ⟨"#decode", fun _ =>
   some (.call (.member (.ident "abi") "decode")
     (.positional (.cons (.lit (.hexStr bs)) (.cons abiDecodeTypes .nil))))⟩
@@ -772,7 +773,7 @@ example (T : Decode.Tables) (send : Bool) (ma mv : Mode) :
 /-- Both pipelines reach the depth refusal; send returns false while transfer reverts. -/
 example (T : Decode.Tables) (send : Bool) (ma mv : Mode) (G : Source.Glob paymentCtx.env)
     (F : Source.Fr) (state : Source.St paymentCtx.env) (address : Solidity.Roadmap.Address) :
-    ((paymentChosen T send ma mv).eval G {F with depth := 1024} 5).run
+    ((paymentChosen T send ma mv).eval G {F with depth := 1024, static := false} 5).run
       (.cons (.address address) .nil, state) =
       (Decode.SuccessfulExpr.Normalize.paymentResult (E := paymentCtx.env) (Δ := paymentCtx.tys)
         send (.revert [])).run (.cons (.address address) .nil, state) := by

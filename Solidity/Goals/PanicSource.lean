@@ -7,17 +7,15 @@ import Solidity.Correctness.Panic.Capture
 /-!
 # Source association of the panic producers (plan w3d-panic-dispatch)
 
-Third component of finish-line goal 5 (`runCarriesPanicCodes`): which producer emits which panic, at
-the producers themselves.
+Third component of finish-line goal 5 (`runCarriesPanicCodes`): producer-to-panic association.
 
 * `PanicGuardSources`, `PanicCaptureSources` (clause a): the generated guards and captures, each with
   its guard list, producer origin, V1 failure and emitted panic bytes.
 * `PanicDispatchProducers` (clause b): what the dispatch and self-call producers of
   `Syntax/Elab/Stmt.lean` emit on every successful run, for an arbitrary `rc : PanicProducerRec C`.
 
-Already proved: `source_association` below assembles the theorems of `Syntax/Elab/Panic.lean` and
-`Correctness/Panic/{Guards/Arith,Guards/State,Capture,Dispatch}.lean` by name, so statement and lemmas
-cannot drift apart.
+`source_association` assembles the named theorems of `Syntax/Elab/Panic.lean` and
+`Correctness/Panic/{Guards/Arith,Guards/State,Capture,Dispatch}.lean`, preventing statement/lemma drift.
 
 Not claimed: anything about programs elaborated by `elabStmtsP`, `elabScope`, `elabCallRet` or
 `extDispatch` (they stay `partial`; here they are the fields of an arbitrary `rc`), whole-program
@@ -29,8 +27,8 @@ namespace Solidity.Goals
 
 open Solidity Semantics Checked Solidity.Correctness.Panic
 
-/-- Clause (a), the typed guards: the transparent producers of `Syntax/Elab/Panic.lean` and the guard
-families of `Correctness/Panic/Guards/Arith.lean` and `Guards/State.lean`. -/
+/-- Clause (a): transparent typed guards from `Syntax/Elab/Panic.lean` and
+`Correctness/Panic/Guards/{Arith,State}.lean`. -/
 def PanicGuardSources : Prop := ∀ {C : Contract} {Γ : Ctx},
   -- In order: `checking_guard_source`, `withPanics_source_cons`, `uint_divisor_source`, `enum_guard_origin`,
   -- `uint_narrow_guard_origin`, `int_narrow_guard_origin`, `panic_guard_source_failure`,
@@ -196,9 +194,8 @@ def PanicGuardSources : Prop := ∀ {C : Contract} {Γ : Ctx},
   (∀ (σ : State C Γ) (c g : Val C Γ .bool) (failed : (Checked.orB (Checked.notB c) g).evalT σ = .ok false),
     c.evalT σ = .ok true ∧ g.evalT σ = .ok false)
 
-/-- Clause (a), captures: the capture linkage and the guard order of `Correctness/Panic/Capture.lean`
-(a failed operand read halts before any guard; a guard sees the captured value), and the elaborator's
-own producers `narrowCheck`, `enumCapture`, `narrowCapture` and the `assert` arm. -/
+/-- Clause (a): `Correctness/Panic/Capture.lean` links captured values to guards; failed operand reads
+halt first. Includes elaborator producers `narrowCheck`, `enumCapture`, `narrowCapture` and `assert`. -/
 def PanicCaptureSources : Prop :=
   (∀ {C : Contract} {Γ Γ' : Ctx},
   -- In order: `capture_linkage`, `capture_decl_halt`, `capture_guard_panic_run`, `enum_capture_panic_run`,
@@ -309,7 +306,7 @@ def PanicDispatchProducers : Prop := ∀ [FreshNames] (C : Contract),
         P = P₀ ++ [.of Γ (DispatchArm.chain arms
           (if sc.selfFrame || sc.retainFailureData then
             .revertData [.bytes (encodePanic 0x51)] else .revert))]) ∧
-  -- `fnTupleDispatchWith`, `fnMemoryDispatchWith`: `rc.elabStmtsP` is handed a raw dispatch whose
+  -- `fnTupleDispatchWith`, `fnMemoryDispatchWith` hand `rc.elabStmtsP` a raw dispatch whose
   -- last `else` is `rawFallback sc`.
   (∀ (rc : PanicProducerRec C) (ts : List (Option RawExpr)) (h ty : String) (args : List RawExpr)
       (sc : ElabScope),
@@ -366,8 +363,8 @@ def PanicDispatchProducers : Prop := ∀ [FreshNames] (C : Contract),
     (elabRec C ()).trySelfBody g args ρ = trySelfBody C g args ρ) ∧
   (∀ {Γ : NCtx} (v : RawExpr),
     receiveSelfBody C (Γ := Γ) v = receiveSelfBodyWith C (panicProducerRec C ()) (Γ := Γ) v) ∧
-  -- The fallback's run: when no arm's guard holds, whatever the tag, the data arm emits exactly
-  -- `Panic(0x51)` and the other arm is V1's bare revert. No premise restricts the tag.
+  -- With all guards false, any tag yields exactly `Panic(0x51)` from the data fallback,
+  -- V1's bare revert from the other.
   (∀ {Γ : Ctx} (arms : List (DispatchArm C Γ)) (σ : State C Γ),
     (∀ arm ∈ arms, arm.cond.evalT σ = .ok false) →
     (DispatchArm.chain arms (.revertData [.bytes (encodePanic 0x51)])).runR σ =
