@@ -82,6 +82,7 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.PanicRun
+import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.VerifierPackageIndependent
