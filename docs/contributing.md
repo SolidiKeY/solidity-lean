@@ -17,6 +17,7 @@ path, navigation and generator checks.
 | `lake build Solidity` | Library without examples (`gate.sh checkpoint`) |
 | `lake build SolidityExamples SolkeyTestSuite` | Examples and TestSuite; a checkpoint touching `Syntax`, `Semantics` or `Calculus` adds them |
 | `bash scripts/coord-tools/gate.sh touched` | Merge pre-gate: layers on the merged tree, then touched modules and their library importers |
+| `lake build SolidityVerifier` | The verifier library: the finish proof's closure with the calculus, TestSuite, corpus and verifier examples and controls; `SolidityCompiler` is the rest of the default build. When every touched Lean file is a verifier module, `gate.sh touched` and `checkpoint` build its verifier importers only (`GATE_SPLIT=0`: all importers); `full` and CI build everything |
 | `node scripts/check-orphans.mjs` | Every module reachable from a library root |
 | `node scripts/check-layers.mjs` | No new core import boundary beyond the pinned snapshot |
 | `GATE_DECL_INDEX=1 bash scripts/coord-tools/gate.sh touched` | Also compares the touched modules' statements with the cached master index: a new theorem restating an existing one fails ([deterministic tools](audits/deterministic-tools.md)) |
