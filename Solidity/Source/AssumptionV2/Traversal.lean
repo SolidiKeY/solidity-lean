@@ -729,9 +729,9 @@ example {E} (G : Glob E) (program : Program G.prog) (F : Fr) (a : Address) :
       (.nil, St.init E) =
       (.error (.source .timeout), (.nil, { St.init E with events := [.call a ⟨0, by decide⟩ [] false] })) := by rfl
 
-/-- Depth rejection is a returned revert, before lookup or event emission. -/
+/-- In a non-static frame, depth rejection is a returned revert, before lookup or event emission. -/
 example {E} (G : Glob E) (program : Program G.prog) n (F : Fr) a value input static (state : State E []) :
-    ((family G program none (n+1)).address { F with depth := 1024 } [] [] a value input static).run state =
+    ((family G program none (n+1)).address { F with depth := 1024, static := false } [] [] a value input static).run state =
       (.ok (.revert []), state) := by rfl
 
 /-- Static value rejection is an ordinary halted revert, not a returned outcome. -/
