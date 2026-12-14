@@ -380,7 +380,7 @@ current base. Every exact-path run uses `--batch-size 1` and a distinct output
 directory. Complete selected reports, fixture SHA-256 values, model/compiler/
 runner/archive hashes and exact commands are preserved in
 the Group 01 evidence (the coordination repository `SolidiKeY/solidity-lean-coord` at commit
-`2b7866202ef9487cf11a98ef70e1184018e1df9a`, this lane's evidence directory,
+`2b7866202ef9487cf11a98ef70e1184018e1df9a`, the evidence directory of the runtime-upstream classification work,
 file `tests/upstream/group01/validation.json`).
 Historical `tests/upstream/results`, the pinned archive, source bytes and
 expectation bytes remain unchanged. The first loop attempt stopped during an
@@ -562,7 +562,7 @@ this lane. No broader family rerun or universal compiler theorem is claimed.
 
 Exact commands, terminal results, fixture/report hashes, resource measurements
 and log digests are in the completion evidence (the coordination repository `SolidiKeY/solidity-lean-coord` at commit
-`2b7866202ef9487cf11a98ef70e1184018e1df9a`, this lane's evidence directory,
+`2b7866202ef9487cf11a98ef70e1184018e1df9a`, the evidence directory of the runtime-upstream classification work,
 file `tests/upstream/group01/resume-validation.json`).
 The old incomplete attempts remain recorded. The documentation-path gate
 retains the same 13 missing references; none were introduced here.
