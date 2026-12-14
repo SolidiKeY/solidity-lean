@@ -28,12 +28,13 @@ theorem descent_boundary (e : Probe) (p : Pipeline) :
       let _ ← evalE (global e p) (frame 1024 true interfaceInput) 14 e
       pure []) := rfl
 
-/-- Control. At depth 1024 the value-1 send returns `false` in a static frame
-exactly as in a non-static one (ordinary depth boundary). At depth 1023 the
-static frame halts on it (static-value boundary), and does not halt on value 0. -/
+/-- Control. At depth 1024 the value-1 send halts a static frame (the static-value
+guard precedes the depth guard, as in EVM `CALL`) and returns `false` in a
+non-static one (ordinary depth boundary). At depth 1023 the static frame halts on
+it too, and does not halt on value 0. -/
 theorem boundary_control (p : Pipeline) :
     (evalE (global probe p) (frame 1024 true interfaceInput) 14 probe).run (L0 environment, entry) =
-      (.ok (.val (.bool false)), (L0 environment, entry)) ∧
+      (.error (.revert []), (L0 environment, entry)) ∧
     (evalE (global probe p) (frame 1024 false interfaceInput) 14 probe).run (L0 environment, entry) =
       (.ok (.val (.bool false)), (L0 environment, entry)) ∧
     (evalE (global probe p) (frame 1023 true interfaceInput) 14 probe).run (L0 environment, entry) =
@@ -45,11 +46,11 @@ theorem boundary_control (p : Pipeline) :
 /-- The same control for any state, at the raw call and at the send expression. -/
 theorem boundary_control_any_state (p : Pipeline) (s : St environment) :
     (callAddr (global probe p) (frame 1024 true) 1 address one [] false).run (L0 environment, s) =
-      (.ok (.revert []), (L0 environment, s)) ∧
+      (.error (.revert []), (L0 environment, s)) ∧
     (callAddr (global probe p) (frame 1023 true) 1 address one [] false).run (L0 environment, s) =
       (.error (.revert []), (L0 environment, s)) ∧
     (evalE (global probe p) (frame 1024 true) 4 probe).run (L0 environment, s) =
-      (.ok (.val (.bool false)), (L0 environment, s)) ∧
+      (.error (.revert []), (L0 environment, s)) ∧
     (evalE (global probe p) (frame 1023 true) 4 probe).run (L0 environment, s) =
       (.error (.revert []), (L0 environment, s)) :=
   ⟨boundary_call probe p 0 s, static_value_call probe p 0 s, boundary_send p 0 s,
