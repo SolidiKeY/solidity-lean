@@ -642,12 +642,12 @@ theorem address_call_origin {E} (G : Glob E) (program : Program G.prog) (plan : 
     path a value input static).run before).1 = _ at refused
   unfold AddressStep.run at refused
   obtain ⟨checked, preflight, tail⟩ := preflight_origin _ _ before receipt refused
-  by_cases depth : F.depth ≥ 1024
-  · simp only [depth, ↓reduceIte] at tail; cases tail
-  · simp only [depth, ↓reduceIte, pure_bind] at tail
-    by_cases allowed : (F.static && value.val ≠ 0)
-    · simp only [allowed, ↓reduceIte] at tail; cases tail
-    · simp only [allowed, ↓reduceIte, pure_bind] at tail
+  by_cases allowed : (F.static && value.val ≠ 0)
+  · simp only [allowed, ↓reduceIte] at tail; cases tail
+  · simp only [allowed, ↓reduceIte, pure_bind] at tail
+    by_cases depth : F.depth ≥ 1024
+    · simp only [depth, ↓reduceIte] at tail; cases tail
+    · simp only [depth, ↓reduceIte, pure_bind] at tail
       obtain ⟨found, looked, lookup, tail⟩ := lift_bind_origin _ _ checked receipt tail
       cases found with
       | some contract =>
@@ -729,9 +729,9 @@ example {E} (G : Glob E) (program : Program G.prog) (F : Fr) (a : Address) :
       (.nil, St.init E) =
       (.error (.source .timeout), (.nil, { St.init E with events := [.call a ⟨0, by decide⟩ [] false] })) := by rfl
 
-/-- Depth rejection is a returned revert, before lookup or event emission. -/
+/-- In a non-static frame, depth rejection is a returned revert, before lookup or event emission. -/
 example {E} (G : Glob E) (program : Program G.prog) n (F : Fr) a value input static (state : State E []) :
-    ((family G program none (n+1)).address { F with depth := 1024 } [] [] a value input static).run state =
+    ((family G program none (n+1)).address { F with depth := 1024, static := false } [] [] a value input static).run state =
       (.ok (.revert []), state) := by rfl
 
 /-- Static value rejection is an ordinary halted revert, not a returned outcome. -/
