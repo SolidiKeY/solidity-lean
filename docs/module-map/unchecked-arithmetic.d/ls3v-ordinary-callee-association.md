@@ -6,9 +6,9 @@
 | `Examples/Lowering/Sim/OrdinaryCalleeV4.lean` | Exact same-input empty-function-table association, missing-metadata refusal and typed parameter/return capture-renaming controls. |
 
 
-Advances `Solidity.Goals.loweringBySimulationV3` as the separately scoped H8152
-prerequisite. H8211 approves implementation of this contract, subject to substantive review
-by both named owners before adoption. It is not a frozen interface or a claim
+Advances `Solidity.Goals.loweringBySimulationV3` as a separately scoped
+prerequisite. Adoption of this contract is subject to substantive review
+by the diagram and coverage owners. It is not a frozen interface or a claim
 that the registered goal is proved. Implementation
 belongs only in the two assigned new OrdinaryCalleeV4 modules. DiagramV4
 composition and universal accepted same-input coverage remain with their owners.
@@ -170,9 +170,9 @@ capture and renaming, and an actual `produce = none` refusal (absent retained
 source metadata). They do not prove universal coverage or EVM execution.
 
 Before interface adoption, obtain substantive review of this exact contract
-from `ls3v-additive-diagram-association-rest` and `ls3b-coverage-v3-callee`.
+from the additive diagram association and callee coverage owners.
 The helper implements these exports and controls within 500 net Lean lines;
-run H6446 generators, per-file lean-verify, serial checkpoint/touched/full gates,
-standard axiom audit and independent read-only finder/skeptic review. Under R12/H6446,
+run the generators, per-file lean-verify, serial checkpoint/touched/full gates,
+standard axiom audit and independent read-only finder/skeptic review. 
 generated roots and combined maps are regenerated and committed when needed;
 never hand-edit them. The semantic implementation remains in the assigned files.

@@ -1,6 +1,6 @@
 # Size reduction
 
-Coordinator findings of 2026-11-08 (H259), drawn from the
+Coordinator findings drawn from the
 [direction audit](direction.md) and its tools under
 [direction-tools](direction-tools/). Counts keep the base of the measurement
 they cite: the direction audit's own bases
@@ -45,9 +45,9 @@ Semantics and Examples. It judged Backend (279k lines), Yul (197k) and Lowering
   single-input theorems, `theorem vNNNN : … := by decide +kernel`, produced by a
   generator that is not in the repository.
 - **Multiplying decisions.** Three decisions each multiplied the number of cases:
-  - preserving dirty high bits per pipeline (YQ4, H11, H109);
+  - preserving dirty high bits per pipeline (YQ4);
   - nondeterministic allocation with a refinement proof (YQ3);
-  - exact monetary values (H19, H25).
+  - exact monetary values.
 - **No link to a headline theorem.** The scope decisions authorised
   implementation, "not admission". No step required composing the views into an
   end-to-end statement. In the
@@ -56,8 +56,7 @@ Semantics and Examples. It judged Backend (279k lines), Yul (197k) and Lowering
   `Solidity/Theorems.lean`. Another 40k lines are used only by the area's own
   checks.
 - **Gates.** Merge gates check correctness (no `sorry`, axioms, build). They
-  never check size or value. Some `Views` modules needed 6–8 GB each to check
-  (H81).
+  never check size or value. Some `Views` modules needed 6–8 GB each to check.
 
 ## Reduction ideas
 
@@ -104,7 +103,7 @@ Two batches run the pilots. They are planned; until each study reports, no
 saving here is measured.
 
 - Translation validation for Yul, Backend and Lowering: lanes `tv-yul`,
-  `tv-backend` and `gen-lowering` of batch `shrink-pilots-1108` (H258), plus
+  `tv-backend` and `gen-lowering` of the shrink-pilots batch, plus
   `lowering-checker-p1`. Results go under `docs/audits/shrink/` and are
   summarised in [direction audit: making it smaller](direction.md#making-it-smaller).
 
