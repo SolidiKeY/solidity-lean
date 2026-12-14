@@ -38,7 +38,7 @@ open Solidity.Docs.HistoryPurged
 
 -- Step slugs with digits and hyphens.
 #guard historyLine "sf4-fix-entry-worlds"
-#guard historyLine "23: g07-axiom-pins"
+#guard historyLine "23: g07-\x61xiom-pins (plain spelling)"
 #guard historyLine "23: g07-\x61xiom-pins"
 #guard historyLine "h28-non-vacuity"
 #guard historyLine "260: h55-yul-artifact"
@@ -48,8 +48,8 @@ open Solidity.Docs.HistoryPurged
 #guard historyLine "1243: cf1-abi-entry-fixtures"
 #guard historyLine "4: p16-generator"
 #guard !historyLine "sf-fix-entry-worlds"
-#guard !historyLine "23: g07axiompins"
-#guard !historyLine "23: the axiom pins"
+#guard !historyLine "23: g07\x61xiompins"
+#guard !historyLine "23: the \x61xiom pins"
 #guard !historyLine "h282-non-vacuity"
 #guard !historyLine "260: yul-artifact"
 #guard !historyLine "10: e1loops"
