@@ -15,8 +15,8 @@ a member. Members, import edges and the compiler classification are those of the
 module inventory read by `Solidity.Controls.VerifierPackage`.
 
 The Lake libraries `SolidityVerifier` and `SolidityCompiler` are bound to this partition:
-`register.sh` generates their roots from the same candidate, and the goal's check module
-compares the roots with these tables. The statement is false while the snapshot reports
+`register.sh` generates their roots from the same candidate (as
+`scripts/verifier-package-imports.mjs` lists it), and `register.sh --check` keeps them current. The statement is false while the snapshot reports
 a crossing, so its theorem stays unnamed until no crossing is left. -/
 @[goal Solidity.Controls.VerifierPackage.independent "pk1-verifier-package-split"]
 def verifierPackageIndependent : Prop :=
