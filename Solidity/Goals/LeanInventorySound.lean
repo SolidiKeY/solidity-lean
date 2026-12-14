@@ -1,7 +1,5 @@
 import Solidity.Tools.Goal
 
-/-! The plan goal `leanInventorySound` (`k1-lean-inventory`), one module per goal. -/
-
 namespace Solidity.Goals
 
 open Solidity.Goal
