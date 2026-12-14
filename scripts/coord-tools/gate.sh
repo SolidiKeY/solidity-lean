@@ -70,7 +70,7 @@ build_touched() {
   local base=${GATE_BASE:-origin/master}; local targets
   rm -f "$logs/core" "$logs/core.split"
   targets=$(GATE_CORE_FILE="$logs/core" GATE_MODE="$mode" python3 - "$base" <<'PY'
-import os,pathlib,subprocess,sys
+import os,pathlib,re,subprocess,sys
 base=sys.argv[1]
 def git(*args): return subprocess.check_output(["git",*args],text=True).splitlines()
 merge=git("merge-base",base,"HEAD")[0]
@@ -113,13 +113,26 @@ if os.environ.get("GATE_SPLIT","1")!="0" and all(pathlib.Path(r+".lean").is_file
         m=stack.pop()
         if m in verifier: continue
         verifier.add(m); stack.extend(mods.get(m,()))
+    # The slow examples stay in their own library; those importing only verifier modules count.
+    slow=set(root_imports("SoliditySlowExamples")) if pathlib.Path("SoliditySlowExamples.lean").is_file() else set()
+    grew=True
+    while grew:
+        grew=False
+        for m in sorted(slow-verifier):
+            if m in mods and {i for i in mods[m] if i in mods}<=verifier: verifier.add(m); grew=True
     # Generated roots only register modules (register.sh --check gates them): a new
     # verifier module also changes the default roots without making the change wider.
     generated={"Solidity","SolidityExamples","SolidityControls","SoliditySlowExamples","Solidity.Goals",
                "SolidityCompiler","SolidityCompilerExamples","SolidityCompilerControls"}
     lean={p[:-5].replace("/",".") for p in files if p.endswith(".lean")}-generated
     config={"lakefile.toml","lean-toolchain","lake-manifest.json"}
-    if lean and lean<=verifier and not files&config:
+    # A compiler-classified module the verifier closure still reaches (a crossing,
+    # Solidity/Controls/VerifierPackageImports.lean) keeps every importer.
+    spec=pathlib.Path("Solidity/Controls/VerifierPackageImports.lean")
+    block=re.search(r"def compilerRoots[^=]*:=\s*\[([^\]]*)\]",spec.read_text()) if spec.is_file() else None
+    compiler=re.findall(r'"([^"]+)"',block[1]) if block else []
+    crossing=any(m==c or m.startswith(c+".") for m in lean for c in compiler)
+    if block and lean and lean<=verifier and not crossing and not files&config:
         split="verifier"; out&=verifier
 # H109: checkpoint never builds the slow library, including transitive importers.
 if os.environ.get("GATE_MODE") == "checkpoint":
