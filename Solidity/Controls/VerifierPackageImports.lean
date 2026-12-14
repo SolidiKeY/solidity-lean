@@ -1,22 +1,11 @@
 import Solidity.Controls.ImportClosure
 
-/-! The candidate verifier library and its import boundary (plan step
-`pk1-verifier-import-boundary`). The library is the import closure of the required
-seeds, together with the examples and `*Controls` modules that reach no
-compiler-classified module. The tables below are read from the import headers when
-this module is elaborated; `scripts/verifier-package-imports.mjs` reads the two
-classification lists from this file and reports each crossing with its import path. -/
-
 namespace Solidity.Controls.VerifierPackage
 
-/-- The compiler classification: a module under one of these prefixes belongs outside
-the verifier library. -/
 def compilerRoots : List String :=
   ["Solidity.Backend", "Solidity.Correctness", "Solidity.Evm", "Solidity.Lowering",
     "Solidity.Optimizer", "Solidity.Source", "Solidity.Yul"]
 
-/-- The required members: the verifier finish proof, the calculus with its closers and
-tactics, the automation, the TestSuite, the corpus and the verifier benchmarks. -/
 def requiredSeeds : List String :=
   ["Solidity.Finish.Verifier", "Solidity.Finish.VerifierAssembly", "Solidity.Finish.Calculus",
     "Solidity.Finish.Taclets", "Solidity.Calculus", "Solidity.Automation", "Solidity.TestSuite",
@@ -27,8 +16,6 @@ def under (name pre : String) : Bool := name == pre || name.startsWith (pre ++ "
 
 def isControls (name : String) : Bool := (name.splitOn ".").getLast!.endsWith "Controls"
 
-/-- The module a repository path names: the root files, `Solidity/` without its
-scratch directory, `Tools/` and the vendored LeanTeX. -/
 def moduleOf (path : String) : Option String :=
   if !path.endsWith ".lean" then none else
   let stem := path.dropRight 5
@@ -38,8 +25,6 @@ def moduleOf (path : String) : Option String :=
     some (stem.replace "/" ".")
   else none
 
-/-- The inventory, members first; the import edges that leave a member; the
-compiler-classified modules; and those of them that are members. -/
 structure Snapshot where
   names : Array String
   bound : Nat
@@ -98,7 +83,6 @@ def readSnapshot : IO Snapshot := do
   let compiler := (compiler.map (index[·]!)).qsort (· < ·)
   return { names, bound, edges, compiler, crossings := compiler.filter (· < bound) }
 
-/-- Compiler-classified modules: each is outside the library or a listed crossing. -/
 structure CompilerChunk (bound : Nat) (crossings : List Nat) where
   members : List Nat
   checked : members.all (fun id => decide (bound ≤ id) || crossings.contains id) = true
@@ -139,28 +123,21 @@ elab "#verifier_package_snapshot" : command => do
 
 def lookup (name : String) : Option Nat := names.idxOf? name
 
-/-- A member of the candidate verifier library. -/
 def member (name : String) : Prop := ∃ id, lookup name = some id ∧ id < bound
 
-/-- The repository import edges that leave a member of the candidate library. -/
 def imports : String → String → Prop := namedImports lookup edges
 
-/-- A module of the compiler classification (`compilerRoots`). -/
 def compilerClassified (name : String) : Prop :=
   ∃ id, lookup name = some id ∧ ∃ chunk ∈ compiler, id ∈ chunk.members
 
-/-- A compiler-classified member, reported by the snapshot. -/
 def reportedCrossing (name : String) : Prop := ∃ id, lookup name = some id ∧ id ∈ crossings
 
-/-- No member of the candidate library imports a module outside it. -/
 theorem closed : ∀ parent child, member parent → imports parent child → member child := by
   intro parent child ⟨id, parentLookup, below⟩ ⟨p, c, hp, hc, chunk, _, edge⟩
   have same : id = p := Option.some.inj (parentLookup.symm.trans hp)
   subst p
   exact ⟨c, hc, of_decide_eq_true ((List.all_eq_true.mp chunk.checked) (id, c) edge) below⟩
 
-/-- Every compiler-classified member is a reported crossing: with no crossing left,
-the compiler classification is disjoint from the candidate library. -/
 theorem compiler_outside_or_reported :
     ∀ name, compilerClassified name → member name → reportedCrossing name := by
   intro name ⟨c, hc, chunk, _, listed⟩ ⟨id, hid, below⟩
@@ -172,10 +149,6 @@ theorem compiler_outside_or_reported :
 
 open Lean Elab Command in
 
-/-- Fresh filesystem validation: the compiled tables are those of the current tree.
-Lake does not track the import headers of the examples, the corpus and the TestSuite,
-so a cached build of this module can be stale; no committed module runs this check
-until the registration step regenerates a fingerprint for these tables. -/
 elab "#check_verifier_package_imports" : command => do
   let current ← readSnapshot
   let compiled := (← getConstInfoDefn ``fingerprint).value
