@@ -8,7 +8,7 @@ ArrayBlock	58093
 ArrayCut	106800
 ArrayFold	13649
 ArrayProperty	225905
-ArrayReduction	24252
+ArrayReduction	24261
 Assumptions	9070
 AutoComplete	110027
 BitArith	26317
@@ -30,7 +30,7 @@ CallResultCapture	4992
 CallResultRestore	3914
 CallSummary	45643
 Callback	18975
-CallbackDerive	87520
+CallbackDerive	87808
 CallbackFrameMem	103822
 CallbackHolds	9360
 CallbackRules	2132
@@ -43,7 +43,7 @@ CallerModelRun	229433
 CallerModelValid	15103
 CapturePayments	16510
 ChainGen	48075
-ChainKit	25696
+ChainKit	25695
 ChainRules	303
 Chains	1
 Chains.Elab	67945
@@ -53,16 +53,16 @@ CheckedBool	6940
 CheckedLinear	76223
 CheckedScalar	5992
 CleanTailBoundary	538
-Close	25656
+Close	25655
 CloseAll	28292
 CloseCallSharing	28421
-CloseFrame	14169
+CloseFrame	14168
 CloseLemmas	10527
 CloseNonlin	25754
 CloseScoped	1
-CloseScoped.Leaf	28761
+CloseScoped.Leaf	28760
 CloseScoped.Steps	197558
-CloseTests	160725
+CloseTests	160689
 Closer	1
 Closer.Bytes	59264
 Closer.Facts	62465
@@ -174,7 +174,7 @@ ElimWriteFree	30678
 EvalEqs	8897
 ExactReduction	2540
 ExactRun	4758
-ExactUpdates	6759
+ExactUpdates	6758
 ExpandLaws	46424
 FilteredMembership	3491
 FiniteMembership	1931
@@ -210,7 +210,7 @@ KeyTaclets	86273
 KeyValues	11978
 Lands	80357
 LastLine	6000
-LeafArithmetic	4204
+LeafArithmetic	4203
 LeafDerive	14042
 LeafExport.Reads	2024
 LeafExport.State	23348
@@ -218,7 +218,7 @@ LeafExport.Tactic	29766
 LeafInputs	1752
 LeafShare	13890
 LeafSplit	6678
-LeafTotality	65838
+LeafTotality	65837
 LedgerArithmetic	17623
 LedgerBlock	26454
 LedgerCut	53073
@@ -228,7 +228,7 @@ LexDiamond	741
 LexVariant	1761
 LexVariantSound	13833
 Lifetime	1476
-LiftTotality	154506
+LiftTotality	154505
 LinearCountermodel	4763
 LinearDecision	70268
 LinearForms	2841
@@ -279,12 +279,12 @@ Print	42891
 PrintStmt	240731
 PrintTerm	104181
 PrintedRules	70934
-Problem	10986
+Problem	10928
 ProgramReduction	20472
 ProofTree	30893
-ProveChunked	17676
+ProveChunked	17675
 Proves	13485
-ProvesDerive	48570
+ProvesDerive	48567
 ProvesSound	14318
 QuantArithmetic	17944
 QuantExpand	105526
@@ -307,7 +307,7 @@ ReadQuery	1205
 ReadRealization	4077
 ReadTrace	3343
 ReadWrite	1159
-Recursion	76886
+Recursion	76884
 RecursionCallback	118848
 RefInputs	940
 RewriteChainGen	3832
@@ -359,7 +359,7 @@ SoundStep	4145
 SoundStore	29679
 SoundSummary	66939
 Spec	9299
-SpecUnbounded	10870
+SpecUnbounded	10864
 StateFacts	18774
 StatePartsScoped	105760
 StaticInvocation	425
@@ -372,7 +372,7 @@ StorageOnlyHavoc	1108
 Surface	12101
 SurfaceNotation	199639
 SurfaceRevert	19023
-SurfaceSpec	116905
+SurfaceSpec	116938
 SymbolicPaths	2447
 Symex	21767
 SymexFragment	77953
@@ -386,7 +386,7 @@ TacletShapes.Shape	3234
 TacticSyntax	715
 TailMode	1191
 TargetProfile	1408
-TermAgree	29047
+TermAgree	29046
 TermEq	109478
 TermEval	16849
 TermLaws	1
