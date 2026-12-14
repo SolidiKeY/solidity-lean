@@ -7,26 +7,22 @@ import Solidity.Calculus.CloseAll
 /-!
 # Closing the first-order goal: `sol_close`
 
-`sol_symex` leaves `{U₁} … {Uₙ} φ` with no modality in it.  Its updates are
-not rewritten away, as mini-solkey's `Ch14_Updates` does: a term here *is* a
-reading of the typed state (`Tm.eval`), so applying an update in an
-arbitrary state `σ` is computing it, and what remains is a statement about
-what the storage, memory and locals read on a `σ` nobody knows.
+`sol_symex` leaves `{U₁} … {Uₙ} φ` with no modality.  Updates are not
+rewritten away (unlike mini-solkey's `Ch14_Updates`): a term *is* a typed
+state reading (`Tm.eval`), so an update in an arbitrary `σ` is computed,
+leaving a statement about storage, memory and locals on an unknown `σ`.
 `sol_close` proves that statement with contextual `simp` passes over the
 `close_rw_s` set, then `omega` or `grind` for the arithmetic.
 
-This module declares the tactic syntax; every step's elaborator is
-`Calculus/CloseScoped.lean`'s, on a scoped leaf (`Close.scopedGoal`), the
-scoped formula read with `close_rw_s`, its parameters at their types.  The
-untyped elaborators and their `close_rw` set went at W10.5.1
-(`docs/intrinsic.md`): no leaf is untyped since W9.5a.
+This module declares the syntax; the elaborators are `Calculus/CloseScoped.lean`'s,
+on scoped leaves (`Close.scopedGoal`) read with `close_rw_s` at typed parameters.
+No leaf is untyped since W9.5a; `close_rw` went at W10.5.1 (`docs/intrinsic.md`).
 
 **Weakest preconditions.**  `Modality.wp m x P` is `P` of what `x` returns,
 or `m.onHalt` when it halts.  Pushed through the binds of the evaluators
 (`Modality.wp_bind`), it turns the goal into a nest of `∀ τ, x = .ok τ → …`
-(the box) or `∃ τ, x = .ok τ ∧ …` (the diamond).  A `split` on the
-unfolded `match`es does not get there: it splits the outermost one only,
-and leaves the evaluator's inner matches in hypotheses.
+(the box) or `∃ τ, x = .ok τ ∧ …` (the diamond); a `split` would only split
+the outermost `match`, leaving inner ones in hypotheses.
 
 What does not close, and why:
 
@@ -42,11 +38,9 @@ What does not close, and why:
   `nextId`;
 * a read of an array a push wrote, the array known only by its shape:
   `[ uint n = values.length; values.push(42); ] values.length == n + 1`
-  stays open, since `Calculus/CloseFrame.lean` has no clause for a push
-  (the length it leaves, the slot it writes, the frame beside it), so the
-  typed `Storage.push` is not read further
-  (`Examples/Tactics/CallOperands.lean` pins it open, and writes its push rows as
-  chains for this);
+  stays open: `Calculus/CloseFrame.lean` has no push clause (length, slot,
+  frame), so `Storage.push` is not read further (`Examples/Tactics/CallOperands.lean`
+  pins it open and writes its push rows as chains);
 * a default read out of a fresh memory object (`Person memory m;
   uint x = m.age;`): the default of a struct type (`SVal.dflt`) is
   fuelled by the type's rank, which `simp` does not unfold.
@@ -93,9 +87,9 @@ syntax "sol_close_reads_all" : tactic
 
 /-- An equation left as Theory values (`Tm.denote`) that reads a storage
 alias local (`Tm.pvP`, which no `Tm.agreeB` admits: an unset alias reads
-`dangling`): each side read in the Theory at the path the alias holds
-(`CloseS.denote_len`, `CloseS.denote_pvP`), so an `ensures` the frame below
-gave closes the frame's own.  Fails where no such equation is left. -/
+`dangling`): each side read in the Theory at the alias's path (`CloseS.denote_len`,
+`CloseS.denote_pvP`), so an `ensures` the frame below gave closes the frame's own.
+Fails where no such equation is left. -/
 syntax "sol_close_denote" : tactic
 
 /-- `sol_close_unwrap` with no equation strengthened: an equation that reads
@@ -151,10 +145,9 @@ elab_rules : tactic
         pure true) (fun _ => pure false)
     unless ok do saved.restore
 
-/-- `sol_within n tac`: `tac` with `n` thousand heartbeats of its own,
-never past what the declaration's limit has left (`Budget.within`); past
-them, or where `tac` fails, it fails with the goal as it was, so a `first`
-goes on to its next alternative. -/
+/-- `sol_within n tac`: `tac` within `n` thousand heartbeats, capped by the declaration's
+remaining limit (`Budget.within`); past them, or where `tac` fails, it fails with the
+goal unchanged, so a `first` tries its next alternative. -/
 syntax "sol_within " num tacticSeq : tactic
 
 open Lean Elab Tactic in
@@ -275,21 +268,17 @@ elab "sol_close_has_ite" : tactic => withMainContext do
   throwError "sol_close_has_ite: no joined update"
 
 /-- A leaf whose updates' values are conditional (`bif c then a else b`, what
-a joined `if`'s `{x := c ? e₁ : e₂}` reads, `ifElseJoin`), each value
-`∃ a, X = some a ∧ P a` read as a fresh `a` and its defining fact `X = some a`
-(KeY's join with the conditional in the antecedent): `X` returns (by cases on
-its conditions, `omega` refuting the case that halts), and `P a` follows
-from the facts, which `omega` reads as disjunctions.  Fails unless the goal
-reads a conditional value. -/
+a joined `if`'s `{x := c ? e₁ : e₂}`, `ifElseJoin`): each `∃ a, X = some a ∧ P a`
+becomes a fresh `a` with `X = some a` (KeY's join, conditional in the antecedent);
+`X` returns by cases, `omega` refuting the halting case, and `P a` follows from
+the facts as disjunctions.  Fails unless the goal reads a conditional value. -/
 syntax "sol_close_join" : tactic
 
 /-- A leaf of many joined values (`CloseJ.stepsMin` conditional terms or
 more), read one binder and one update at a time, the rest of the formula
-held opaque, each value named once with its defining fact and the interval
-its cases give; `omega` reads the intervals, and only where they do not
-suffice the defining facts (`sol_close_finish`).  Within a budget of its
-own (`CloseJ.budget`); fails, leaving the leaf as it was, where it does not
-close it. -/
+held opaque, each value named once with its defining fact and case interval;
+`omega` reads the intervals, then the facts only where needed (`sol_close_finish`).
+Within `CloseJ.budget`; fails, leaving the leaf unchanged, where it does not close. -/
 syntax "sol_close_join_steps" : tactic
 
 /-- Prepare a specification leaf with at least one joined local value, one
@@ -302,9 +291,8 @@ syntax "sol_close_join_prep" : tactic
 back into their cases, KeY's `ifthenelse_split` on the antecedent
 (`Fml.SplitTo.here`, `Calculus/LeafSplit.lean`): one goal per case, each
 `c = TRUE → {x := t} φ` or `c = FALSE → {x := e} φ`, the leaves the walk's
-`ifElseSplit` would have left.  An accumulation (`{x := c ? x + 1 : x}`) is
-not split: `sol_close_join_steps` reads those one update at a time.  Fails
-on a leaf with none, or with more than `CloseSplit.splitMax`. -/
+`ifElseSplit` would have left.  Accumulations (`{x := c ? x + 1 : x}`) are left
+to `sol_close_join_steps`.  Fails with none or more than `CloseSplit.splitMax`. -/
 syntax "sol_close_ite_split" : tactic
 
 /-- `sol_close_ite_split` on a leaf of at most `CloseSplit.splitFew` joined
@@ -461,10 +449,9 @@ syntax "sol_close_mt_eval" : tactic
 front (`CloseS.eval_mtSt`): the storage is then a list of the roots at their
 defaults, and the storage evaluators are unfolded over it — solkey's
 `selectOnEmptyStorage` and `saveOnEmptyStorage` (`structRules.key`), read off
-that list, which is what lets a write under the diamond return.  An
-arbitrary storage is left to the read-after-write facts.
-A read at a free key of a mapping the deployment does not write, and a
-member of a struct root, close since the typed empty storage
+that list, which lets a write under the diamond return; an arbitrary storage
+is left to the read-after-write facts.  Reads at a free key of an unwritten
+mapping, and struct-root members, close by the typed empty storage
 (`CloseS.find_init_append`; `Examples/Tactics/Constructors.lean`). -/
 macro "sol_close_mt" : tactic => `(tactic|
   all_goals
