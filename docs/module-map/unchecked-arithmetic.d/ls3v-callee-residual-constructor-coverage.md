@@ -12,5 +12,5 @@ and complete execution diagnostics. Recursive endpoint controls retain the exact
 scope/snapshot and logical memo boundary, without dispatch or cache-refinement
 claims. These diagnostics do not construct universal source reconstruction.
 The bounded empty-constructor producer keeps the complete original input/output and derives its candidate from actual decoding and inference. Executable success is separate from original-production attachment. Its model-primitive storage interpretation and nil-runtime laws do not cover nonempty bodies whose semantics depend on storage markers; every refused or nonfamily accepted input remains a coverage obligation. No shared association branch consumes this API.
-DiagramV4 retains shared integration; ls3b-coverage-v3-callee-rest retains its
-two-file consumer lease and universal coverage theorem. No existing input, premise, interface, exclusion or proof budget is changed.
+DiagramV4 retains shared integration; the universal callee coverage theorem and its
+consumer modules are separate. No existing input, premise, interface, exclusion or proof budget is changed.

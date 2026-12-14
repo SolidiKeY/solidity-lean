@@ -35,9 +35,10 @@ Actual tools:
 From the repository root, under that lock:
 
 ```sh
+EVIDENCE=${EVIDENCE:?set to the off-Git evidence root}
 PYTHONDONTWRITEBYTECODE=1 python3 tests/h62/item2/audit-bytecode-selection/test_census.py
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-bytecode-selection/census.py --output /workspace/h62-audit-bytecode-selection-evidence/census.json
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-bytecode-selection/verify.py --repo /workspace/solidity-lean --evidence /workspace/h62-audit-bytecode-selection-evidence/verification-FRESH --lean /workspace/.setup/tools/lean-4.24.0-linux/bin/lean
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-bytecode-selection/census.py --output "$EVIDENCE"/census.json
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/h62/item2/audit-bytecode-selection/verify.py --repo /workspace/solidity-lean --evidence "$EVIDENCE"/verification-FRESH --lean /workspace/.setup/tools/lean-4.24.0-linux/bin/lean
 ```
 
 The verification output directory must be fresh. Its dependency traversal masks
@@ -70,13 +71,16 @@ The source census deliberately reports zero mechanically linked witnesses:
 proof-to-original-statement linkage is not inferred from theorem names.
 The following manual links are limited and must survive statement-fidelity review:
 
+Audit evidence names are relative to the `BytecodeSelection` audit namespace
+declared in `tests/h62/item2/audit-bytecode-selection/Witnesses.lean`.
+
 | Frozen declaration / contract | Audit evidence | Accounting |
 |---|---|---|
-| `Solidity.Backend.Selection.V2.FrameCertificate.prefixes` | `Solidity.H62.BytecodeSelection.prefixes_jointWitness` | All explicit parameters and hypotheses simultaneously realized; empty identity code/frame, admitted room, split and run. |
-| `Solidity.Backend.Selection.V2.no_overfull_output` | `Solidity.H62.BytecodeSelection.no_overfull_output_jointWitness` | Its large-output hypothesis is feasible; negative conclusion retained. |
-| `Solidity.Backend.Selection.V2.Controls.reject_push_program` | `Solidity.H62.BytecodeSelection.reject_push_program_jointHypotheses_impossible` | Intentional negative control, not a positive witness and not itself a public-interface defect. |
-| `Solidity.Backend.Selection.V2.CompilerPremise` | `Solidity.H62.BytecodeSelection.compiler_global_and_input_jointWitness` | Global producer inhabitance plus one actual numeric-height input in the same fixture; NOT full RuntimeConsumer coverage. |
-| `Solidity.Backend.Selection.RuntimeConsumer.consume` | `Solidity.H62.BytecodeSelection.legacy_runtime_empty_relation` | Reproduced legacy V1 empty-relation admission, conditional on a supplied composition certificate; empty-relation limitation below. |
+| `Solidity.Backend.Selection.V2.FrameCertificate.prefixes` | `BytecodeSelection.prefixes_jointWitness` | All explicit parameters and hypotheses simultaneously realized; empty identity code/frame, admitted room, split and run. |
+| `Solidity.Backend.Selection.V2.no_overfull_output` | `BytecodeSelection.no_overfull_output_jointWitness` | Its large-output hypothesis is feasible; negative conclusion retained. |
+| `Solidity.Backend.Selection.V2.Controls.reject_push_program` | `BytecodeSelection.reject_push_program_jointHypotheses_impossible` | Intentional negative control, not a positive witness and not itself a public-interface defect. |
+| `Solidity.Backend.Selection.V2.CompilerPremise` | `BytecodeSelection.compiler_global_and_input_jointWitness` | Global producer inhabitance plus one actual numeric-height input in the same fixture; NOT full RuntimeConsumer coverage. |
+| `Solidity.Backend.Selection.RuntimeConsumer.consume` | `BytecodeSelection.legacy_runtime_empty_relation` | Reproduced legacy V1 empty-relation admission, conditional on a supplied composition certificate; empty-relation limitation below. |
 
 `selectLiteral_total` covers every `Fin Evm.W` literal.
 `selected_literal_success` connects the very same selected certificate's code
@@ -97,7 +101,8 @@ exact-file ownership for every mapped module. That attribution census remains op
 
 `Solidity.Backend.Selection.RuntimeConsumer.consume` admits the constantly-false
 source relation given any supplied composition certificate. Checked evidence is
-`Solidity.H62.BytecodeSelection.legacy_runtime_empty_relation`; no execution follows.
+`BytecodeSelection.legacy_runtime_empty_relation` (audit namespace of
+`tests/h62/item2/audit-bytecode-selection/`); no execution follows.
 Possible repairs require a versioned contract and review: V1 deprecation with a
 witnessed V2 consumer migration; supported-case witnesses for source coverage; or
 explicit supported-program success that rejects trivial compilers. None is applied
@@ -111,7 +116,7 @@ must not block positive public-interface work or be called a vacuous interface.
 
 ## Validation evidence and limits
 
-Off-Git evidence root: `/workspace/h62-audit-bytecode-selection-evidence/`.
+Off-Git evidence root: `$EVIDENCE` (an absolute directory on the audit VM).
 `keysort.log` records the bounded prerequisite passing in 1.768 seconds.
 The timing record distinguishes unavailable `/usr/bin/time` (exit 127) from
 the passing Bash `time` measurement; exit 127 supplies no proof result.
