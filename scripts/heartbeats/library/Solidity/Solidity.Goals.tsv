@@ -25,6 +25,8 @@ LoweringUncheckedEntryV2	869
 OffCriticalPath	21
 OracleRatchetGated	67026
 Panic	15
+PanicProvenance	74
+PanicRun	2556
 PanicSource	10635
 Pins	940255
 Pins.Stable	19188711
