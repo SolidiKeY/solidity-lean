@@ -288,7 +288,7 @@ The other shared bookkeeping files are generated too, from a fragment
 directory next to each: `docs/module-map.md` from `docs/module-map.d/`, each
 `docs/module-map/<area>.md` from `docs/module-map/<area>.d/`,
 `docs/README.md` from `docs/README.d/`, `TERRA-TODO.md` from `TERRA-TODO.d/`
-and `scripts/g07-axiom-pins.json` from the pin fragment roots below.
+and `scripts/g07-*-pins.json` from the pin fragment roots below.
 `scripts/coord-tools/fragments.sh` writes them; the combined files stay
 committed (scripts and `git show REV:path` read them).  A Markdown file is a
 marker line followed by its fragments concatenated in bytewise path order:
@@ -297,7 +297,7 @@ branch name), `~tail.md` sorts last, and a subdirectory such as
 `docs/README.d/10-language/` is a slot inside the file (the language table).
 The pin inventory has one fragment per Lean file. Paths present in the immutable
 hygiene seed (`scripts/hygiene/allow.json`) retain
-`scripts/g07-axiom-pins.d/<path without .lean>.json`. New sources use
+`scripts/g07-*-pins.d/<path without .lean>.json`. New sources use
 `scripts/axiom-pins/<sha256>.json`, hashing the full UTF-8 source path including
 `.lean`, without a newline. Existing files alone confer no legacy eligibility.
 Both roots form one validated union: duplicate keys (even equal values), malformed

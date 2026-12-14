@@ -42,7 +42,7 @@ successful outcomes, so an exhausted diamond does not witness reachability.
 
 A function statement can also be read only at a contract's reachable
 starting states: `ValidStart (.reachable M) φ`
-([options.md, O12](options.md#o12-reachable-starting-states-lean-only),
+([options.md, O12](options.md#o12%2Dreachable%2Dstarting%2Dstates%2Dlean%2Donly),
 `Theory/Reachable/Mode.lean`), discharged by a contract invariant proved once
 over the entry points; `ValidTail .clean` statements carry over
 (`ValidTail.validStart_reachable`).
@@ -107,4 +107,4 @@ model holds under a weaker one (`ValidM.weaken`, positive modalities only),
 so a `ValidT` proof is one under every model (`ValidM.of_validT`); the
 converse fails at each level, `none < staticOnly` by the invariant owed on
 exit (`Examples/Tactics/CallerModel.lean`). See
-[options.md](options.md#o11-caller-models-lean-only).
+[options.md](options.md#o11%2Dcaller%2Dmodels%2Dlean%2Donly).
