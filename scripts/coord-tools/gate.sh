@@ -68,7 +68,7 @@ run_gate() {
 }
 build_touched() {
   local base=${GATE_BASE:-origin/master}; local targets
-  rm -f "$logs/core"
+  rm -f "$logs/core" "$logs/core.split"
   targets=$(GATE_CORE_FILE="$logs/core" GATE_MODE="$mode" python3 - "$base" <<'PY'
 import os,pathlib,subprocess,sys
 base=sys.argv[1]
@@ -101,6 +101,26 @@ while stack:
     for m in rev.get(stack.pop(),()):
         if leaf(m) and m not in leafs: leafs.add(m); stack.append(m)
 out={m for m in out if wide or m in leafs or not leaf(m)}
+# pk1-verifier-package-split: a change whose Lean files are all verifier modules (the import
+# closure of the SolidityVerifier roots, register.sh) and that leaves the build configuration
+# alone builds its verifier importers only; GATE_SPLIT=0 builds every importer as before.
+split=""
+VERIFIER_ROOTS=("SolidityVerifier","SolidityVerifierExamples","SolidityVerifierControls","SolkeyTestSuite","SolidityCorpus")
+if os.environ.get("GATE_SPLIT","1")!="0" and all(pathlib.Path(r+".lean").is_file() for r in VERIFIER_ROOTS):
+    def root_imports(r): return [line.split()[1] for line in pathlib.Path(r+".lean").read_text(errors="replace").splitlines() if line.startswith("import ") and len(line.split())>1]
+    verifier=set(VERIFIER_ROOTS); stack=[i for r in VERIFIER_ROOTS for i in root_imports(r)]
+    while stack:
+        m=stack.pop()
+        if m in verifier: continue
+        verifier.add(m); stack.extend(mods.get(m,()))
+    # Generated roots only register modules (register.sh --check gates them): a new
+    # verifier module also changes the default roots without making the change wider.
+    generated={"Solidity","SolidityExamples","SolidityControls","SoliditySlowExamples","Solidity.Goals",
+               "SolidityCompiler","SolidityCompilerExamples","SolidityCompilerControls"}
+    lean={p[:-5].replace("/",".") for p in files if p.endswith(".lean")}-generated
+    config={"lakefile.toml","lean-toolchain","lake-manifest.json"}
+    if lean and lean<=verifier and not files&config:
+        split="verifier"; out&=verifier
 # H109: checkpoint never builds the slow library, including transitive importers.
 if os.environ.get("GATE_MODE") == "checkpoint":
     slow={line.split()[1] for line in pathlib.Path("SoliditySlowExamples.lean").read_text().splitlines() if line.startswith("import ")}
@@ -111,8 +131,10 @@ if os.environ.get("GATE_MODE") == "checkpoint":
         out.difference_update(l.split()[1] for l in ctl.read_text().splitlines() if l.startswith("import "))
 print(" ".join(sorted(m for m in out if pathlib.Path(m.replace(".","/")+".lean").is_file())))
 open(os.environ["GATE_CORE_FILE"],"w").write("core" if core else "")
+open(os.environ["GATE_CORE_FILE"]+".split","w").write(split)
 PY
 ) || return 1
+  [ ! -s "$logs/core.split" ] || echo "split: verifier-only change; building verifier importers only (GATE_SPLIT=0 builds all)"
   echo "targets: ${targets:-none}"
   [ -n "$targets" ] || return 0
   if [ "$heartbeats" = 1 ] && [ "$mode" = touched ]; then
@@ -176,12 +198,21 @@ else
     else
       # A checkpoint builds the library alone; a lane touching the core also
       # builds the examples and the TestSuite (`docs/contributing.md`).
-      run_gate library lake build Solidity
+      # A verifier-only change (build-touched wrote core.split) builds the verifier roots.
+      if [ -s "$logs/core.split" ]; then
+        run_gate library lake build +SolidityVerifier
+      else
+        run_gate library lake build Solidity
+      fi
       if [ "${GATE_DECL_INDEX:-0}" = 1 ] && [ "$failed" -eq 0 ]; then
         run_gate decl-index python3 -B scripts/decl-index/decl_index.py gate checkpoint
       fi
       if [ -s "$logs/core" ] || [ "${GATE_EXAMPLES:-0}" = 1 ]; then
-        run_gate examples lake build SolidityExamples SolkeyTestSuite
+        if [ -s "$logs/core.split" ]; then
+          run_gate examples lake build +SolidityVerifierExamples SolkeyTestSuite
+        else
+          run_gate examples lake build SolidityExamples SolkeyTestSuite
+        fi
       fi
     fi
     # trust, roots, fragments, doc-paths and axiom-pins ran in checks-fast.

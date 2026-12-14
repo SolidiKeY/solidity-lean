@@ -85,6 +85,28 @@ weakLeanArgs = ["--tstack=131072"]
 name = "SolkeyTestSuite"
 weakLeanArgs = ["--tstack=131072"]
 
+# pk1-verifier-package-split: the default build split along its import boundary.
+# `SolidityVerifier` is the verifier library (the import-closed candidate of
+# `Solidity/Controls/VerifierPackageImports.lean`: the finish proof, the calculus
+# with its closers and tactics, the TestSuite, the corpus, the verifier benchmarks
+# and the examples and controls that reach no compiler module), slow examples aside;
+# `SolidityCompiler` is the rest of `Solidity`, `SolidityExamples` and
+# `SolidityControls` (the parked compiler: Backend, Yul, Lowering, Optimizer, Evm,
+# Correctness and their examples and controls) and imports it. Module names and files
+# stay where they are; `scripts/coord-tools/register.sh` generates the split roots and
+# `gate.sh` builds a verifier-only change through the verifier roots alone. Neither is
+# a default target: the default targets above still build everything.
+[[lean_lib]]
+name = "SolidityVerifier"
+roots = ["SolidityVerifier", "SolidityVerifierExamples", "SolidityVerifierControls",
+         "SolkeyTestSuite", "SolidityCorpus"]
+weakLeanArgs = ["--tstack=131072"]
+
+[[lean_lib]]
+name = "SolidityCompiler"
+roots = ["SolidityCompiler", "SolidityCompilerExamples", "SolidityCompilerControls"]
+weakLeanArgs = ["--tstack=131072"]
+
 # LeanTeX text printer, vendored from fm-04; no ProofWidgets dependency.
 [[lean_lib]]
 name = "LeanTeX"
