@@ -4,16 +4,14 @@ import Solidity.Semantics.Panic.Run.Contracts
 /-!
 # The outcome contract of the panic-carrying runner (plan w3x-panic-outcomes)
 
-A component of finish-line goal 5 (`runCarriesPanicCodes`): what the actual
-runner `Panic.Run.program` / `Panic.Run.stmt` returns, for every contract,
-context, state and program. No conjunct restricts the admitted programs.
+For finish-line goal 5 (`runCarriesPanicCodes`), `Panic.Run.program` /
+`Panic.Run.stmt` outcomes cover every contract, context, state and program
+without restricting programs. `run_outcomes` assembles runner lemmas by name,
+so statement and lemmas cannot drift apart.
 
-Already proved: `run_outcomes` below assembles the existing runner lemmas by
-name, so statement and lemmas cannot drift apart.
-
-Not claimed: whole-program erasure of this runner to the V1 run. It is false:
-self-catch binds the executed callee's code (1 for a false assertion) where
-V1 binds the oracle's (e.g. 17). Only local projections are stated (`erase`).
+Only local V1 projections (`erase`) are stated: whole-program erasure is false.
+Self-catch binds the executed callee's code (1 for a false assertion),
+where V1 binds the oracle's (e.g. 17).
 -/
 
 namespace Solidity.Goals
