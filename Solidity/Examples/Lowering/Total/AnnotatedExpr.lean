@@ -773,7 +773,7 @@ example (T : Decode.Tables) (send : Bool) (ma mv : Mode) :
 /-- Both pipelines reach the depth refusal; send returns false while transfer reverts. -/
 example (T : Decode.Tables) (send : Bool) (ma mv : Mode) (G : Source.Glob paymentCtx.env)
     (F : Source.Fr) (state : Source.St paymentCtx.env) (address : Solidity.Roadmap.Address) :
-    ((paymentChosen T send ma mv).eval G {F with depth := 1024} 5).run
+    ((paymentChosen T send ma mv).eval G {F with depth := 1024, static := false} 5).run
       (.cons (.address address) .nil, state) =
       (Decode.SuccessfulExpr.Normalize.paymentResult (E := paymentCtx.env) (Δ := paymentCtx.tys)
         send (.revert [])).run (.cons (.address address) .nil, state) := by
