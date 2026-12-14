@@ -5,25 +5,15 @@ import Solidity.Tools.Counterexample
 /-!
 # Without a lock, a re-entrant `liquidate()` liquidates a healthy position
 
-`NoLock`'s `take()` (`Examples/Reentrancy/Position.lean`) is
-`healthy = false; payable(msg.sender).transfer(0); healthy = true;`.  The
-claim `NoLock.takeF`, "a position healthy and not liquidated before `take()`,
-and healthy after it, is not liquidated", is false with callbacks:
-
-* **the counterexample tool** (`Tools/Counterexample.lean`) refutes it with
-  the callback replaced by one re-entrant caller's choice, `liquidate()`
-  inlined (`NoLock.replayF`): `#counterexample` prints the start state,
-  `sol_refute` certifies `¬ ⊨ᶠ replayF`, and `replay_certified` is the
-  kernel's evaluation at the printed state (`Fml.eval3Peel … = .ff`);
-* **the replay**: from that same state, `take()` runs under the caller
-  model whose callees may call back into the contract's entries
-  (`nonReentrant NoLock.entries`, `Calculus/CallerModel.lean`): the trade
-  makes the position unhealthy, the trader's callback calls `liquidate()`,
-  which the absent lock lets through and which liquidates, and the trade
-  closes healthy (`takeF_fails`);
-* so the claim is not valid under that model (`takeF_not_nonReentrant`), nor
-  under the any-caller model (`takeF_not_any`, `ValidM.weaken`: `any` allows
-  every callee the entries' model does).
+`NoLock.takeF`, "healthy and not liquidated before `take()`, healthy after it,
+not liquidated", is false with callbacks.  The counterexample tool
+(`Tools/Counterexample.lean`) refutes it with a re-entrant `liquidate()`
+inlined for the callback (`NoLock.replayF`; `#counterexample`, `sol_refute`,
+and its certificate `replay_certified` at the printed state).  From that same
+state `take()` runs with its callee calling back into `liquidate()`, which the
+absent lock lets through (`takeF_fails`, `nonReentrant NoLock.entries`), so
+the claim fails under that model and under `any` (`ValidM.weaken`).  That
+`replayF` is `takeF` so inlined is by inspection: the tool reads no callback.
 -/
 
 namespace Solidity.Examples.Reentrancy.NoLock

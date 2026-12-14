@@ -7,29 +7,17 @@ import Solidity.Theory.CallerModel.Static
 /-!
 # With a lock, no re-entrant caller liquidates during `take()`
 
-`Locked`'s `take()` (`Examples/Reentrancy/Position.lean`) is
-`require(!locked); locked = true; healthy = false;
-payable(msg.sender).transfer(0); healthy = true; locked = false;`, and its
-`liquidate()` is `require(!healthy); require(!locked); liquidated = true;`.
-
-* **`healthy || locked` is kept** (`Locked.inv`).  `take()` keeps it against
-  every callee that keeps it (`takeKeeps_any`): the lock taken, the invariant
-  holds when control leaves for the callback ("invariant on exit"), and the
-  trade closes healthy.  This is a derivation in the calculus with callbacks
-  (`ProvesC`, `transferWithCallbackBox`, sound by `ProvesC.fmlValid`),
-  found by `sol_prove`.  `liquidate()` calls nobody back and touches neither
-  `healthy` nor `locked` (`liquidateKeeps`).  So under the entries' callbacks
-  (`nonReentrant Locked.entries`, `Calculus/CallerModel.lean`), every
-  re-entrant caller keeps the invariant (`takeKeeps`, `ValidM.weaken`).
-* **The lock judgment** (`guards`): both entries begin with
-  `require(!locked)` (`take()`) or reach `require(!locked)` (`liquidate()`),
-  so neither completes while the lock is held.  A callee calling back into
-  any entries, any number of times, from a state where the lock is held
-  changes nothing (`reachAny_eq`, `Reentry.reachAny_iff`, `Reentry.reach_eq`).
-* **No liquidation during `take()`** (`noLiquidation`): with no invariant
-  assumed, a position not liquidated before `take()` is not liquidated after
-  it, whatever entries the callee calls (`holdsR_box_inert`: the lock is held
-  at the transfer, so the callee is inert).
+* **`healthy || locked` is kept** (`Locked.inv`): by `take()` against every
+  callee that keeps it (`takeKeeps_any`, a `ProvesC` derivation with
+  `transferWithCallbackBox` found by `sol_prove`).  The lock makes it hold
+  where control leaves for the callback; afterwards `healthy = true` restores
+  it whatever the callee did.  `liquidate()` calls nobody back and touches
+  neither slot; under the invariant it always reverts.  So every re-entrant
+  caller keeps it (`takeKeeps`, `liquidateKeeps`, `nonReentrant` entries).
+* **The lock judgment** (`guards`): neither entry completes while the lock is
+  held, so re-entrant calls into any entries then change nothing (`reachAny_eq`).
+* **No liquidation during `take()`** (`noLiquidation`), no invariant assumed:
+  the lock is held at the transfer, so the callee is inert (`holdsR_box_inert`).
 -/
 
 namespace Solidity.Examples.Reentrancy.Locked
@@ -43,8 +31,7 @@ local instance : InContract := ⟨Locked⟩
 open scoped Scoped
 
 /-- **`take()` keeps `healthy || locked` against every callee that keeps it**
-(the calculus with callbacks, `ValidC`): `require(!locked); locked = true;
-healthy = false; payable(msg.sender).transfer(0); healthy = true; locked = false;`. -/
+(the calculus with callbacks, `ValidC`). -/
 theorem takeKeepsC : ValidC Locked.inv dl!{
     healthy == true ∨ locked == true →
       [ require(!locked); locked = true; healthy = false; payable(msg.sender).transfer(0);
@@ -52,8 +39,7 @@ theorem takeKeepsC : ValidC Locked.inv dl!{
         (healthy == true ∨ locked == true) } := by
   sol_prove
 
-/-- `liquidate()` keeps `healthy || locked` without callbacks:
-`require(!healthy); require(!locked); liquidated = true;`. -/
+/-- `liquidate()` keeps `healthy || locked` without callbacks. -/
 theorem liquidateKeeps_valid : ⊨ᶠ dl!{
     healthy == true ∨ locked == true →
       [ require(!healthy); require(!locked); liquidated = true; ]
@@ -66,9 +52,7 @@ nobody back, so both readings agree (`holdsC_iff_holds`). -/
 theorem liquidateKeepsC : ValidC Locked.inv Locked.liquidateKeepsF :=
   fun σ => (holdsC_iff_holds _ rfl σ).2 (liquidateKeeps_valid σ)
 
-/-- `liquidated == false → [ take() ] liquidated == false`, without callbacks:
-`require(!locked); locked = true; healthy = false; payable(msg.sender).transfer(0);
-healthy = true; locked = false;`. -/
+/-- `liquidated == false → [ take() ] liquidated == false`, without callbacks. -/
 theorem noLiquidation_valid : ⊨ᶠ dl!{
     liquidated == false →
       [ require(!locked); locked = true; healthy = false; payable(msg.sender).transfer(0);

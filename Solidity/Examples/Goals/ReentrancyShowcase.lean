@@ -60,26 +60,4 @@ theorem noLiquidation_not_any :
   simp only [COut.after, holdsR, holds] at H2
   exact absurd H2 (by with_unfolding_all decide)
 
-section NoCallback
-
-local instance : InContract := ⟨Position.NoLock⟩
-
-open scoped Scoped
-
-/-- `NoLock.takeF` without callbacks: `healthy = false;
-payable(msg.sender).transfer(0); healthy = true;` liquidates nothing. -/
-theorem noLock_takeF_valid : ⊨ᶠ dl!{
-    healthy == true ∧ liquidated == false →
-      [ healthy = false; payable(msg.sender).transfer(0); healthy = true; ]
-        (healthy == true → liquidated == false) } := by
-  sol_symex
-  sol_close
-
-end NoCallback
-
-/-- **Control**: the no-lock claim holds when nothing calls back (`ValidM
-.none`): its refutation is the callback's doing. -/
-theorem noLock_takeF_none : ValidM .none (.withCallback .top) Position.NoLock.takeF :=
-  validM_none.2 noLock_takeF_valid
-
 end Solidity.Examples.Goals.ReentrancyShowcase

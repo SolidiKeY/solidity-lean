@@ -5,42 +5,19 @@ import Solidity.Tools.Counterexample
 /-!
 # A lending position with a callback: the two contracts
 
-The scenario of Verity's `Contracts/ReentrancyRelyGuarantee/Contract.lean`
-(lfglabs-dev/verity at `c8e9371c`), written as Solidity.  A position has
-three slots:
-
-```solidity
-bool healthy;     // the position is collateralised
-bool locked;      // a trade on the position is under way
-bool liquidated;  // the position was liquidated: bad debt realised, irreversibly
-```
-
-and two entrypoints.  `take()` trades against the position: the position is
-unhealthy while the trade is open, the trader's callback runs
-(`payable(msg.sender).transfer(0)`, an untrusted callee that may call back
-into the contract), and the trade closes healthy.  `liquidate()` liquidates
-an unhealthy, unlocked position.
-
-* **`NoLock`**: `take()` takes no lock; `healthy = false;
-  payable(msg.sender).transfer(0); healthy = true;`.
-* **`Locked`**: `take()` takes the position's lock for the trade:
-  `require(!locked); locked = true; healthy = false;
-  payable(msg.sender).transfer(0); healthy = true; locked = false;`.
-
-Both have the same `liquidate()`:
-`require(!healthy); require(!locked); liquidated = true;`.
-
-The entrypoints are each contract's re-entrant callers (`Reentry`,
-`Calculus/CallerModel.lean`): a callee that calls back may run either.  Only
-the locked contract's entries are guarded by the lock (`guarded`), as both
-revert while it is held.  The formulas below are what
-`Solidity/Goals/ReentrancyShowcase.lean` states of them; the proofs are in
-`Examples/Reentrancy/NoLock.lean` and `Examples/Reentrancy/Locked.lean`.
+The scenario of Verity's `ReentrancyRelyGuarantee` example (lfglabs-dev/verity
+at `c8e9371c`), as Solidity: slots `bool healthy; bool locked; bool
+liquidated;`, and two entrypoints.  `take()` makes the position unhealthy, runs
+the trader's untrusted callback (`payable(msg.sender).transfer(0)`, a callee
+that may call back) and closes healthy; `NoLock`'s takes no lock, `Locked`'s
+holds `locked` for the trade.  `liquidate()` liquidates an unhealthy, unlocked
+position.  The entries are each contract's re-entrant callers (`Reentry`,
+`Calculus/CallerModel.lean`), guarded by the lock in `Locked` only.  The
+`*_body` theorems check that each formula's program is the entry's body.
 -/
 
 namespace Solidity.Examples.Reentrancy.Position
 
-open Semantics
 open scoped Scoped
 
 /-- The entrypoints of a position: `take()` and `liquidate()`. -/
@@ -58,12 +35,11 @@ section NoLockSec
 
 local instance : InContract := ⟨NoLock⟩
 
-/-- `take()` without a lock: `healthy = false; payable(msg.sender).transfer(0);
-healthy = true;`. -/
+/-- `take()` without a lock. -/
 def NoLock.take : Prog NoLock [] [] :=
   sol{ healthy = false; payable(msg.sender).transfer(0); healthy = true; }
 
-/-- `liquidate()`: `require(!healthy); require(!locked); liquidated = true;`. -/
+/-- `liquidate()`. -/
 def NoLock.liquidate : Prog NoLock [] [] :=
   sol{ require(!healthy); require(!locked); liquidated = true; }
 
@@ -85,13 +61,15 @@ def NoLock.takeF : Fml NoLock [] := dl!{
     [ healthy = false; payable(msg.sender).transfer(0); healthy = true; ]
       (healthy == true → liquidated == false) }
 
-/-- The same claim with the callback replaced by one re-entrant caller's
-choice, a call of `liquidate()`, inlined: a formula with no callback, which
-the counterexample search (`Tools/Counterexample.lean`) refutes. -/
+/-- The same claim with the callback replaced by a re-entrant `liquidate()`
+inlined, which the counterexample search (`Tools/Counterexample.lean`) refutes. -/
 def NoLock.replayF : Fml NoLock [] := dl!{
   healthy == true ∧ liquidated == false →
     [ healthy = false; require(!healthy); require(!locked); liquidated = true; healthy = true; ]
       (healthy == true → liquidated == false) }
+
+theorem NoLock.takeF_body : ∃ a φ, NoLock.takeF = .imp a (.modal .box NoLock.take .nil φ) :=
+  ⟨_, _, rfl⟩
 
 end NoLockSec
 
@@ -104,13 +82,12 @@ section LockedSec
 
 local instance : InContract := ⟨Locked⟩
 
-/-- `take()` with a lock: `require(!locked); locked = true; healthy = false;
-payable(msg.sender).transfer(0); healthy = true; locked = false;`. -/
+/-- `take()` with a lock. -/
 def Locked.take : Prog Locked [] [] :=
   sol{ require(!locked); locked = true; healthy = false; payable(msg.sender).transfer(0);
     healthy = true; locked = false; }
 
-/-- `liquidate()`: `require(!healthy); require(!locked); liquidated = true;`. -/
+/-- `liquidate()`. -/
 def Locked.liquidate : Prog Locked [] [] :=
   sol{ require(!healthy); require(!locked); liquidated = true; }
 
@@ -128,8 +105,7 @@ def Locked.entries : Reentry Locked where
   guarded := fun _ => true
   held := Locked.held
 
-/-- The invariant `healthy || locked`: every position is healthy or under a
-trade. -/
+/-- The invariant `healthy || locked`. -/
 def Locked.inv : Invariant Locked := ⟨dl!{ healthy == true ∨ locked == true }, rfl⟩
 
 /-- `take()` keeps `healthy || locked`. -/
@@ -152,6 +128,12 @@ def Locked.noLiquidationF : Fml Locked [] := dl!{
     [ require(!locked); locked = true; healthy = false; payable(msg.sender).transfer(0);
       healthy = true; locked = false; ]
       liquidated == false }
+
+theorem Locked.formulas_body :
+    (∃ a φ, Locked.takeKeepsF = .imp a (.modal .box Locked.take .nil φ)) ∧
+    (∃ a φ, Locked.liquidateKeepsF = .imp a (.modal .box Locked.liquidate .nil φ)) ∧
+    ∃ a φ, Locked.noLiquidationF = .imp a (.modal .box Locked.take .nil φ) :=
+  ⟨⟨_, _, rfl⟩, ⟨_, _, rfl⟩, _, _, rfl⟩
 
 end LockedSec
 
