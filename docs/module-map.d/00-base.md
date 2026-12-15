@@ -96,7 +96,7 @@ registries").
 | Read-only calls and world-call consumers | [readonly-calls.md](module-map/readonly-calls.md) |
 | Source lowering | [v07-lowering.md](module-map/v07-lowering.md) |
 | Compiler-pass components | [compiler-passes.md](module-map/compiler-passes.md) |
-| Storage operations | [v10-storage.md](module-map/v10-storage.md) |
+| Storage operations | [storage-operations.md](module-map/storage-operations.md) |
 | Inline assembly (Yul) | [yul.md](module-map/yul.md) |
 | Label execution | [label-execution.md](module-map/label-execution.md) |
 | Executable bytecode selection | [bytecode-selection.md](module-map/bytecode-selection.md) |
