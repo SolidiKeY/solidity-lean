@@ -85,6 +85,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/PrimitivePackets/SignedCast/Target.lean` | [00-base.md](v08-adapters.d/00-base.md) |  |
 | `Backend/PrimitivePackets/SignedCast/Agreement.lean` | [00-base.md](v08-adapters.d/00-base.md) |  |
 | `Backend/PrimitivePackets/SignedCast/CastControls.lean` | [00-base.md](v08-adapters.d/00-base.md) |  |
+| `Backend/InternalFlow/{RuntimeFrameV3AllocatingCall*,RuntimeFrameV3AllocatingDeclarationCheck,RuntimeFrameV3AllocatingGuardedTurn,RuntimeFrameV3AllocatingHeadViews,RuntimeFrameV3AllocatingHeadViewsControls,RuntimeFrameV3AllocatingOuter*,RuntimeFrameV3AllocatingRecursiveCheck,RuntimeFrameV3AllocatingRecursiveCheckControls,RuntimeFrameV3AllocatingScalarLeaves,RuntimeFrameV3AllocatingScalarLeavesControls,RuntimeFrameV3AllocatingScope*,RuntimeFrameV3AllocatingSourceCertificate,RuntimeFrameV3AllocatingSourceCertificateControls,RuntimeFrameV3AllocatingSourceViews,RuntimeFrameV3AllocatingSourceViewsControls,RuntimeFrameV3AllocatingTurnViews,RuntimeFrameV3AllocatingTurnViewsControls,RuntimeFrameV3AllocatingValueViews,RuntimeFrameV3AllocationInventory,RuntimeFrameV3AllocationInventoryControls,RuntimeFrameV3FreshAllocationContents,RuntimeFrameV3FreshAllocationContentsControls,RuntimeFrameV3NativeAllocationCoherence,RuntimeFrameV3NativeAllocationCoherenceControls,RuntimeFrameV3NativeDescentHeap,RuntimeFrameV3NativeDescentHeapControls,RuntimeFrameV3NativeHeapProfile,RuntimeFrameV3NativeReturnRepresentation,RuntimeFrameV3NativeReturnRepresentationControls,RuntimeFrameV3NativeScalarAgreement,RuntimeFrameV3NativeScalarAgreementControls,RuntimeFrameV3OuterAllocatingCall,RuntimeFrameV3OuterScalarRestore,RuntimeFrameV3ScalarAllocatingDescent,RuntimeFrameV3ScalarDescentControls,RuntimeFrameV3ScalarDescentInterfaceV1,RuntimeFrameV3ScalarPaired*,RuntimeFrameV3StateShell,RuntimeFrameV3TypedHeapExtensionality,RuntimeFrameV3TypedHeapExtensionalityControls}` | [allocating-internal-call-flow.md](v08-adapters.d/allocating-internal-call-flow.md) |  |
+| `Backend/Executable/ConstructorArgumentControls.lean` | [constructor-argument-execution.md](v08-adapters.d/constructor-argument-execution.md) |  |
+| `Backend/Executable/ConstructorArgumentFailure.lean` | [constructor-argument-execution.md](v08-adapters.d/constructor-argument-execution.md) |  |
+| `Backend/Executable/ConstructorBaseArgumentControls.lean` | [constructor-argument-execution.md](v08-adapters.d/constructor-argument-execution.md) |  |
+| `Backend/Executable/ConstructorBaseArguments.lean` | [constructor-argument-execution.md](v08-adapters.d/constructor-argument-execution.md) |  |
+| `Backend/Executable/ConstructorStorageFailure.lean` | [constructor-argument-execution.md](v08-adapters.d/constructor-argument-execution.md) |  |
 | `Backend/InternalFlow/RuntimeFrameP1LangV2.lean` | [core-p1.md](v08-adapters.d/core-p1.md) |  |
 | `Backend/InternalFlow/RuntimeFrameP1BridgeV2.lean` | [core-p1.md](v08-adapters.d/core-p1.md) |  |
 | `Backend/InternalFlow/RuntimeFrameP1BridgeV2Controls.lean` | [core-p1.md](v08-adapters.d/core-p1.md) |  |
@@ -95,6 +101,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/PrimitivePackets/SignedCheckedMul/Target.lean` | [expression-uniqueness.md](v08-adapters.d/expression-uniqueness.md) |  |
 | `Backend/PrimitivePackets/SignedCheckedMul/Agreement.lean` | [expression-uniqueness.md](v08-adapters.d/expression-uniqueness.md) |  |
 | `Backend/PrimitivePackets/SignedCheckedMul/Controls.lean` | [expression-uniqueness.md](v08-adapters.d/expression-uniqueness.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/IndexedRefusalWitnessV1.lean` | [indexed-refusals-and-call-returndata.md](v08-adapters.d/indexed-refusals-and-call-returndata.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/IndexedRefusalWitnessV1.lean` | [indexed-refusals-and-call-returndata.md](v08-adapters.d/indexed-refusals-and-call-returndata.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/CallReturndata.lean` | [indexed-refusals-and-call-returndata.md](v08-adapters.d/indexed-refusals-and-call-returndata.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/CallReturndataLaw.lean` | [indexed-refusals-and-call-returndata.md](v08-adapters.d/indexed-refusals-and-call-returndata.md) |  |
+| `Bridge/SolidityBridge/RoadmapV15/P10/CallInAgreement.lean` | [indexed-refusals-and-call-returndata.md](v08-adapters.d/indexed-refusals-and-call-returndata.md) |  |
+| `Lowering/P8/PlanWitness.lean` | [lowering-producer-witnesses.md](v08-adapters.d/lowering-producer-witnesses.md) |  |
+| `Lowering/P8b/Merged.lean` | [lowering-producer-witnesses.md](v08-adapters.d/lowering-producer-witnesses.md) |  |
+| `Lowering/P8b/MergedControls.lean` | [lowering-producer-witnesses.md](v08-adapters.d/lowering-producer-witnesses.md) |  |
 | `Backend/StructuredFlow/{AssignmentBlocksCompiler,AssignmentBlocksCompilerControls,Conditional*,Do*,For*,MappedBranch,MappedBranchControls,Return*,ScopedMappedSequence,ScopedMappedSequenceControls,While*}` | [master.md](v08-adapters.d/master.md) | [scope](../feature-work/roadmap-g36-for-continue-compiler.md) [scope](../feature-work/roadmap-g36-for-return-compiler.md) [scope](../feature-work/roadmap-g36-for-break-compiler.md) [scope](../feature-work/roadmap-g19-for-return.md) |
 | `Lowering/G19/{AssignmentBlocks,AssignmentBlocksControls,AssignmentDo*,AssignmentFor*,AssignmentReturnFlagControls,AssignmentWhile*,ConditionalReturn,ConditionalReturn*,ConditionalSequence,ConditionalSequenceControls,Return*}` | [master.md](v08-adapters.d/master.md) |  |
 | `Lowering/P9/BoundRecognizer.lean` | [mic-p9.md](v08-adapters.d/mic-p9.md) |  |
@@ -106,10 +120,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Lowering/P9/CatalogueCompletenessControls.lean` | [mic-p9.md](v08-adapters.d/mic-p9.md) |  |
 | `Backend/FailurePaths/StorageEncoderTimeout.lean` | [mic-p9.md](v08-adapters.d/mic-p9.md) |  |
 | `Backend/FailurePaths/StorageEncoderTimeoutControls.lean` | [mic-p9.md](v08-adapters.d/mic-p9.md) |  |
-| `Lowering/P8/PlanWitness.lean` | [p8-producer.md](v08-adapters.d/p8-producer.md) |  |
-| `Lowering/P8b/Merged.lean` | [p8-producer.md](v08-adapters.d/p8-producer.md) |  |
-| `Lowering/P8b/MergedControls.lean` | [p8-producer.md](v08-adapters.d/p8-producer.md) |  |
-| `Backend/InternalFlow/{RuntimeFrameV3AllocatingCall*,RuntimeFrameV3AllocatingDeclarationCheck,RuntimeFrameV3AllocatingGuardedTurn,RuntimeFrameV3AllocatingHeadViews,RuntimeFrameV3AllocatingHeadViewsControls,RuntimeFrameV3AllocatingOuter*,RuntimeFrameV3AllocatingRecursiveCheck,RuntimeFrameV3AllocatingRecursiveCheckControls,RuntimeFrameV3AllocatingScalarLeaves,RuntimeFrameV3AllocatingScalarLeavesControls,RuntimeFrameV3AllocatingScope*,RuntimeFrameV3AllocatingSourceCertificate,RuntimeFrameV3AllocatingSourceCertificateControls,RuntimeFrameV3AllocatingSourceViews,RuntimeFrameV3AllocatingSourceViewsControls,RuntimeFrameV3AllocatingTurnViews,RuntimeFrameV3AllocatingTurnViewsControls,RuntimeFrameV3AllocatingValueViews,RuntimeFrameV3AllocationInventory,RuntimeFrameV3AllocationInventoryControls,RuntimeFrameV3FreshAllocationContents,RuntimeFrameV3FreshAllocationContentsControls,RuntimeFrameV3NativeAllocationCoherence,RuntimeFrameV3NativeAllocationCoherenceControls,RuntimeFrameV3NativeDescentHeap,RuntimeFrameV3NativeDescentHeapControls,RuntimeFrameV3NativeHeapProfile,RuntimeFrameV3NativeReturnRepresentation,RuntimeFrameV3NativeReturnRepresentationControls,RuntimeFrameV3NativeScalarAgreement,RuntimeFrameV3NativeScalarAgreementControls,RuntimeFrameV3OuterAllocatingCall,RuntimeFrameV3OuterScalarRestore,RuntimeFrameV3ScalarAllocatingDescent,RuntimeFrameV3ScalarDescentControls,RuntimeFrameV3ScalarDescentInterfaceV1,RuntimeFrameV3ScalarPaired*,RuntimeFrameV3StateShell,RuntimeFrameV3TypedHeapExtensionality,RuntimeFrameV3TypedHeapExtensionalityControls}` | [v12-flow-calls.md](v08-adapters.d/v12-flow-calls.md) |  |
+| `Backend/StructuredFlow/Source*` | [source-template-dispatch.md](v08-adapters.d/source-template-dispatch.md) |  |
 | `Backend/InternalFlow/RuntimeFrameV3GeneralBoundary.lean` | [v12-p1.md](v08-adapters.d/v12-p1.md) |  |
 | `Backend/InternalFlow/RuntimeFrameV3GeneralBoundaryControls.lean` | [v12-p1.md](v08-adapters.d/v12-p1.md) |  |
 | `Backend/InternalFlow/RuntimeFrameInterfaceV4.lean` | [v12-p1.md](v08-adapters.d/v12-p1.md) |  |
@@ -118,14 +129,3 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/InternalFlow/RuntimeFrameV4MigrationControls.lean` | [v12-p1.md](v08-adapters.d/v12-p1.md) |  |
 | `Backend/InternalFlow/RuntimeFrameP1Lang.lean` | [v12-p1.md](v08-adapters.d/v12-p1.md) |  |
 | `Backend/InternalFlow/RuntimeFrameP1Bridge.lean` | [v12-p1.md](v08-adapters.d/v12-p1.md) |  |
-| `Backend/Executable/ConstructorArgumentControls.lean` | [v14-g43.md](v08-adapters.d/v14-g43.md) |  |
-| `Backend/Executable/ConstructorArgumentFailure.lean` | [v14-g43.md](v08-adapters.d/v14-g43.md) |  |
-| `Backend/Executable/ConstructorBaseArgumentControls.lean` | [v14-g43.md](v08-adapters.d/v14-g43.md) |  |
-| `Backend/Executable/ConstructorBaseArguments.lean` | [v14-g43.md](v08-adapters.d/v14-g43.md) |  |
-| `Backend/Executable/ConstructorStorageFailure.lean` | [v14-g43.md](v08-adapters.d/v14-g43.md) |  |
-| `Bridge/SolidityBridge/RoadmapV15/P10/IndexedRefusalWitnessV1.lean` | [v15-evm-agreement-help.md](v08-adapters.d/v15-evm-agreement-help.md) |  |
-| `Bridge/SolidityBridge/RoadmapV15/P10/IndexedRefusalWitnessV1.lean` | [v15-evm-agreement-help.md](v08-adapters.d/v15-evm-agreement-help.md) |  |
-| `Bridge/SolidityBridge/RoadmapV15/P10/CallReturndata.lean` | [v15-evm-agreement-help.md](v08-adapters.d/v15-evm-agreement-help.md) |  |
-| `Bridge/SolidityBridge/RoadmapV15/P10/CallReturndataLaw.lean` | [v15-evm-agreement-help.md](v08-adapters.d/v15-evm-agreement-help.md) |  |
-| `Bridge/SolidityBridge/RoadmapV15/P10/CallInAgreement.lean` | [v15-evm-agreement-help.md](v08-adapters.d/v15-evm-agreement-help.md) |  |
-| `Backend/StructuredFlow/Source*` | [v17-source-dispatch.md](v08-adapters.d/v17-source-dispatch.md) |  |
