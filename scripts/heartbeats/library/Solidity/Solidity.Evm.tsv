@@ -11,7 +11,7 @@ MachineV2	13991
 MachineV3	4545
 Memory	8902
 MemoryAlloc	11246
-MemoryAllocExamples	5660
+MemoryAllocExamples	5651
 MemoryAllocSource	5638
 MemoryAllocSourceExamples	107726
 MemoryCallExamples	303529
@@ -215,7 +215,7 @@ MemoryStructDefaultExamples	136561
 MemoryStructDefaultLayout	4805
 MemoryStructDefaultPlan	14543
 MemoryStructDefaultSource	3517
-MemoryStructExamples	69357
+MemoryStructExamples	69344
 MemoryStructGrow	11265
 MemoryStructHeap	5927
 MemoryStructReferenceAlloc	9847
