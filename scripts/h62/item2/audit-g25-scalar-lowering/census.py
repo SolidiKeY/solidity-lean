@@ -139,9 +139,13 @@ def scheduling_only_change(path, frozen, actual):
                                       b"namespace Solidity.Backend.Scalar\n", 1))
 
 
-def frozen_bytes(repo, path):
-    frozen = subprocess.run(["git", "show", BASE+":"+path], cwd=repo,
+def pinned_bytes(repo, path):
+    return subprocess.run(["git", "show", BASE+":"+path], cwd=repo,
                             check=True, stdout=subprocess.PIPE).stdout
+
+
+def frozen_bytes(repo, path):
+    frozen = pinned_bytes(repo, path)
     actual = (repo/path).read_bytes()
     if actual != frozen and not scheduling_only_change(path, frozen, actual):
         raise ValueError("frozen file mismatch: " + path)
@@ -149,7 +153,8 @@ def frozen_bytes(repo, path):
 
 
 def census(repo, ownership):
-    map_bytes = frozen_bytes(repo, MAP)
+    # The inventory belongs to BASE, independent of the live documentation layout.
+    map_bytes = pinned_bytes(repo, MAP)
     modules = re.findall(r"`(Backend/[^`]+\.lean)`", map_bytes.decode())
     if len(set(modules)) != len(modules): raise ValueError("duplicate module rows")
     if not modules: raise ValueError("empty module map")
