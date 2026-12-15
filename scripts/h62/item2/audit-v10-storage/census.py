@@ -74,15 +74,17 @@ def signature_end(code, start):
             else: return start + m.start()
     raise ValueError("declaration has no proof delimiter")
 
+def pinned(root, relative):
+    return subprocess.check_output(["git", "show", f"{BASE}:{relative}"], cwd=root)
+
 def frozen(root, relative):
     raw = (root / relative).read_bytes()
-    expected = subprocess.check_output(["git", "show", f"{BASE}:{relative}"], cwd=root)
-    if raw != expected: raise ValueError(f"frozen input changed: {relative}")
+    if raw != pinned(root, relative): raise ValueError(f"frozen input changed: {relative}")
     return raw
 
-def collect(root):
-    # The historical map is part of BASE, even after its live path is retired.
-    area = subprocess.check_output(["git", "show", f"{BASE}:docs/module-map/v10-storage.md"], cwd=root)
+def collect(root, *, read_source=pinned):
+    # Audit the revision named by BASE independently of the live checkout.
+    area = read_source(root, "docs/module-map/v10-storage.md")
     text = area.decode()
     explicit = set(re.findall(r"`((?:Backend|Lowering)/[^` ,*]+\.lean)`", text))
     if "Other `Backend/StorageOps/*.lean`" not in text:
@@ -92,7 +94,7 @@ def collect(root):
     files, declarations = [], []
     for relative in sorted(paths):
         path = root / "Solidity" / relative
-        raw = frozen(root, str(path.relative_to(root))); source = raw.decode(); code = mask(source)
+        raw = read_source(root, str(path.relative_to(root))); source = raw.decode(); code = mask(source)
         files.append({"path": str(path.relative_to(root)), "sha256": sha(raw), "owner": OWNER, "scope": "explicit" if relative in explicit else "wildcard"})
         for m in COMMAND.finditer(code):
             end = signature_end(code, m.end())

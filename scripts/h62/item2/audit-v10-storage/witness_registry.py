@@ -45,7 +45,7 @@ def frozen_inventory(root=ROOT):
         # Only git's repository lookup is redirected. c.frozen still compares
         # EVERY fixture file byte-for-byte against the exact base's Git blob.
         with mock.patch.object(c.subprocess,"check_output",side_effect=readonly_git):
-            return c.collect(fixture)
+            return c.collect(fixture,read_source=c.frozen)
 
 def maps(root=ROOT):
     directory=root/"tests/h62/item2/audit-v10-storage"
