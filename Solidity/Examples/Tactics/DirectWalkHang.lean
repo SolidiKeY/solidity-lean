@@ -17,6 +17,9 @@ private def selectedFunction (request : String) : Except String String := do
   if (json.getObjVal? "listing").isOk then throw "unexpected listing flag"
   let contract ← json.getObjVal? "contract"
   let nodes ← contract.getObjValAs? (Array Json) "nodes"
+  let functions := nodes.filter fun n =>
+    (n.getObjValAs? String "nodeType").toOption == some "FunctionDefinition"
+  if functions.size != 1 then throw "unexpected function definitions"
   let some node := nodes[11]? | throw "missing function"
   let name ← node.getObjValAs? String "name"
   let kind ← node.getObjValAs? String "nodeType"
