@@ -251,7 +251,7 @@ function main(args) {
     console.log(rows.join("\n"));
   } else if (options.json) {
     console.log(JSON.stringify({ modules: result.names.length, verifier: result.verifier,
-      compiler: result.compiler.length, crossings: result.crossings, findings: result.findings }));
+      compiler: result.compiler.length, compilerModules: result.compiler, crossings: result.crossings, findings: result.findings }));
   } else {
     for (const finding of result.findings) console.log(finding);
     console.log(`${result.names.length} modules, ${result.verifier.length} verifier members, ` +
@@ -261,4 +261,4 @@ function main(args) {
   return result.findings.length ? 1 : 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exit(main(process.argv.slice(2)));
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main(process.argv.slice(2));
