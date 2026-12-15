@@ -94,7 +94,7 @@ Lowering.Sim.Match.UncheckedV2.ProducerQuotRem	16859
 Lowering.Sim.Match.UncheckedV2.ProducerRing	134102
 Lowering.Sim.Match.UncheckedV2.ProducerRing.KnotV2Production	202484
 Lowering.Sim.Match.UncheckedV2.ProducerRing.PublicConditional	151625
-Lowering.Sim.Match.UncheckedV2.ProducerRing.SignedProduction	147944
+Lowering.Sim.Match.UncheckedV2.ProducerRing.SignedProduction	147945
 Lowering.Sim.PassList	1055
 Lowering.Sim.Session.Backward	881
 Lowering.Sim.Session.Backward.NoDiagram	8354
@@ -125,7 +125,7 @@ Lowering.Total.CallSpellExt	2216
 Lowering.Total.CalleeAliases	4992
 Lowering.Total.CalleeInference	9171
 Lowering.Total.CalleeInference.Args	10039
-Lowering.Total.CalleeInference.Dispatch	3670
+Lowering.Total.CalleeInference.Dispatch	3879
 Lowering.Total.CalleeResolution	33089
 Lowering.Total.CalleeSelection	18060
 Lowering.Total.CalleeSelection.Entries	4114
@@ -222,7 +222,7 @@ Lowering.Total.Decode.SuccessfulExpr.Capture.TupleComponents	8387
 Lowering.Total.Decode.SuccessfulExpr.Capture.TupleContext	1904
 Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT	15433
 Lowering.Total.Decode.SuccessfulExpr.Capture.UdvtInferV2	8580
-Lowering.Total.Decode.SuccessfulExpr.Normalize	642063
+Lowering.Total.Decode.SuccessfulExpr.Normalize	642064
 Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls	5873
 Lowering.Total.Decode.SuccessfulExpr.ScalarConversionNonName.Conditional	3965
 Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Access	48914
