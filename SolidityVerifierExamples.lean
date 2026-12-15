@@ -172,6 +172,7 @@ import Solidity.Examples.Goals.FailureReportsReadable
 import Solidity.Examples.Goals.FastModeAgrees
 import Solidity.Examples.Goals.GenericYulViewsPreserve
 import Solidity.Examples.Goals.GoalPinsCorrect
+import Solidity.Examples.Goals.GoalPinsObserved
 import Solidity.Examples.Goals.GoalPinsSpec
 import Solidity.Examples.Goals.LeanInventorySound
 import Solidity.Examples.Goals.OffCriticalPath

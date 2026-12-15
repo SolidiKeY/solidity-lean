@@ -228,7 +228,7 @@ import Solidity.Theory.Reachable.CallerModel
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.DifferentialObservationV2
 import Solidity.Tools.ExecutableGoalBinding
-import Solidity.Tools.GoalPins.Correct
+import Solidity.Tools.GoalPins.ObservedCorrect
 import Solidity.Tools.Inspect
 import Solidity.Tools.LeafArithmetic
 import Solidity.Tools.ProgramTrace
