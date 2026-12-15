@@ -24,7 +24,7 @@ def main():
     assert len({r['theorem'] for r in metadata['bundles']})==metadata['expected_bundle_count']
     for row in metadata['bundles']:
         namespace,name=row['theorem'].rsplit('.',1)
-        frozen_text=census.pinned(root,row['path']).decode()
+        frozen_text=census.frozen(root,row['path']).decode()
         assert ('namespace '+namespace+'\n') in frozen_text, row['theorem']
         matches=[d for d in inventory['declarations'] if d['path']==row['path'] and d['source_name']==name]
         assert len(matches)==1, row['theorem']

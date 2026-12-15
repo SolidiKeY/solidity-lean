@@ -74,18 +74,15 @@ def signature_end(code, start):
             else: return start + m.start()
     raise ValueError("declaration has no proof delimiter")
 
-def pinned(root, relative):
-    return subprocess.check_output(["git", "show", f"{BASE}:{relative}"], cwd=root)
-
 def frozen(root, relative):
     raw = (root / relative).read_bytes()
-    if raw != pinned(root, relative): raise ValueError(f"frozen input changed: {relative}")
+    expected = subprocess.check_output(["git", "show", f"{BASE}:{relative}"], cwd=root)
+    if raw != expected: raise ValueError(f"frozen input changed: {relative}")
     return raw
 
-def collect(root, *, read_source=pinned):
-    # Audit the revision named by BASE independently of the live checkout.
-    area = read_source(root, "docs/module-map/v10-storage.md")
-    text = area.decode()
+def collect(root):
+    area = root / "docs/module-map/v10-storage.md"
+    text = frozen(root, "docs/module-map/v10-storage.md").decode()
     explicit = set(re.findall(r"`((?:Backend|Lowering)/[^` ,*]+\.lean)`", text))
     if "Other `Backend/StorageOps/*.lean`" not in text:
         raise ValueError("wildcard row changed; review scope expansion")
@@ -94,7 +91,7 @@ def collect(root, *, read_source=pinned):
     files, declarations = [], []
     for relative in sorted(paths):
         path = root / "Solidity" / relative
-        raw = read_source(root, str(path.relative_to(root))); source = raw.decode(); code = mask(source)
+        raw = frozen(root, str(path.relative_to(root))); source = raw.decode(); code = mask(source)
         files.append({"path": str(path.relative_to(root)), "sha256": sha(raw), "owner": OWNER, "scope": "explicit" if relative in explicit else "wildcard"})
         for m in COMMAND.finditer(code):
             end = signature_end(code, m.end())
@@ -110,7 +107,7 @@ def collect(root, *, read_source=pinned):
               "fully_qualified_name": None})
     ids = [d["id"] for d in declarations]
     if len(ids) != len(set(ids)): raise ValueError("duplicate statement id")
-    return {"schema": 1, "base": BASE, "module_map_sha256": sha(area),
+    return {"schema": 1, "base": BASE, "module_map_sha256": sha(area.read_bytes()),
       "scope_rule": "explicit module-map paths plus its Backend/StorageOps/*.lean wildcard; include controls/private declarations conservatively",
       "proof_boundary": "Source lexer only; not elaborated signatures, semantic premise classification, theorem census completeness proof, or witnesses",
       "files": files, "declarations": declarations,
