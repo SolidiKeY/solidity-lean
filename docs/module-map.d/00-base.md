@@ -89,7 +89,7 @@ registries").
 | Exact verification | [exact-verification.md](module-map/exact-verification.md) |
 | Examples | [examples.md](module-map/examples.md) |
 | External try execution evidence | [try-evidence.md](module-map/try-evidence.md) |
-| Scalar lowering preparation | [g25-scalar-lowering.md](module-map/g25-scalar-lowering.md) |
+| Scalar lowering preparation | [scalar-lowering.md](module-map/scalar-lowering.md) |
 | Memory operation proof components | [memory-operations.md](module-map/memory-operations.md) |
 | Compiler transport proof components | [compiler-transport.md](module-map/compiler-transport.md) |
 | Independent adapters | [v08-adapters.md](module-map/v08-adapters.md) |
