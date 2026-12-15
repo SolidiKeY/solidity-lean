@@ -1,6 +1,7 @@
 // node --test scripts/verifier-package-imports.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   classify, loadRepository, moduleOf, parseClassification, parseImports, registeredModules, under,
@@ -150,4 +151,21 @@ test("this repository: the candidate library is closed and every crossing has a 
     result.verifier.some((other) => repository.modules.get(other).includes(name)));
   const omitted = classify({ ...repository, members: result.verifier.filter((name) => name !== imported) });
   assert.ok(omitted.boundary.some(([, child]) => child === imported));
+});
+
+test("CLI JSON exposes the ordered compiler inventory and preserves finding status", () => {
+  const script = fileURLToPath(new URL("./verifier-package-imports.mjs", import.meta.url));
+  const runCli = (...args) => spawnSync(process.execPath, [script, ...args],
+    { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+  const json = runCli("--json");
+  const list = runCli("--list", "compiler");
+  assert.ifError(json.error);
+  assert.ifError(list.error);
+  const result = JSON.parse(json.stdout);
+  const modules = list.stdout.trim() ? list.stdout.trim().split("\n") : [];
+  assert.deepEqual(result.compilerModules, modules);
+  assert.deepEqual(result.compilerModules, [...result.compilerModules].sort());
+  assert.equal(result.compilerModules.length, result.compiler);
+  assert.equal(json.status, result.findings.length ? 1 : 0);
+  assert.equal(list.status, json.status);
 });
