@@ -2,9 +2,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   classify, loadRepository, moduleOf, parseClassification, parseImports, registeredModules, under,
@@ -156,27 +153,12 @@ test("this repository: the candidate library is closed and every crossing has a 
   assert.ok(omitted.boundary.some(([, child]) => child === imported));
 });
 
-
 test("CLI JSON exposes the ordered compiler inventory and preserves finding status", () => {
   const script = fileURLToPath(new URL("./verifier-package-imports.mjs", import.meta.url));
-  const dir = mkdtempSync(join(tmpdir(), "verifier-imports-"));
-  const runCli = (...args) => {
-    const path = join(dir, args[0].slice(2));
-    const fd = openSync(path, "w");
-    try {
-      const result = spawnSync(process.execPath, [script, ...args], { stdio: ["ignore", fd, "pipe"] });
-      return { ...result, stdout: readFileSync(path, "utf8") };
-    } finally {
-      closeSync(fd);
-    }
-  };
-  let json, list;
-  try {
-    json = runCli("--json");
-    list = runCli("--list", "compiler");
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const runCli = (...args) => spawnSync(process.execPath, [script, ...args],
+    { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+  const json = runCli("--json");
+  const list = runCli("--list", "compiler");
   assert.ifError(json.error);
   assert.ifError(list.error);
   const result = JSON.parse(json.stdout);
