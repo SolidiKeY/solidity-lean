@@ -258,7 +258,6 @@ private def code := [.push w[12], .push (Word.val (base r0.id))] ++ writeFieldCo
 example : observe (run code machine) = some [12, 77, 64, 99, 1, 12, 0, 9, 2, 4, 5] := by
   decide +kernel
 
--- No length header is inserted before the first member.
 example : observe (run (readFieldCode 0) (machine.push (.val (base r0.id)))) =
     some [1, 77, 64, 99, 1, 7, 0, 9, 2, 4, 5] := by decide +kernel
 
