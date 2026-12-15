@@ -170,6 +170,17 @@ def json_parts(t, d, errors):
 
 
 AREA_INDEX = "Canonical descriptions and source links are in the linked fragments.\n"
+FRAGMENT_RELATIVE_LINKS = "<!-- fragment-relative-links -->"
+
+
+def rebase_source_link(link, fragment, area):
+    """Project an explicit ./ or ../ URL while retaining its query, anchor and label."""
+    match = re.search(r"\]\((\.\.?/[^\s<>()?#]+)(?=[\s?#)])", link)
+    if match is None:
+        return link
+    destination = posixpath.join(posixpath.dirname(fragment), match[1])
+    target = posixpath.relpath(destination, posixpath.dirname(area))
+    return link[:match.start(1)] + target + link[match.end(1):]
 
 
 def area_directory(d):
@@ -186,16 +197,20 @@ def area_index(c, fragments):
         label = pathlib.PurePosixPath(path).name
         labels = []
         sources = _navigation.source_links(text)
+        fragment_relative = text.startswith(FRAGMENT_RELATIVE_LINKS + "\n")
         for line in text.splitlines():
             cell = line.split("|", 2)[1].strip() if line.startswith("|") else ""
             if "`" in cell:
-                labels.append(cell)
-                # Linked module labels already preserve their own source URLs.
+                # Linked module labels already include their own source URLs.
                 for link in _navigation.source_links(cell):
                     if link in sources:
                         sources.remove(link)
-        # Canonical URLs historically resolve relative to the aggregate. Keep
-        # them here with the same base, without copying their surrounding prose.
+                    if fragment_relative:
+                        cell = cell.replace(link, rebase_source_link(link, path, c))
+                labels.append(cell)
+        # Keep the historical aggregate-relative convention unless a fragment opts in.
+        if fragment_relative:
+            sources = [rebase_source_link(link, path, c) for link in sources]
         for index, cell in enumerate(labels or ["—"]):
             links = " ".join(sources) if index == 0 else ""
             out.append(f"| {cell} | [{label}]({target}) | {links} |\n")
