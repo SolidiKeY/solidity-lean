@@ -27,6 +27,7 @@ class SerialBuildTests(unittest.TestCase):
         self.tools.environment = {"toolchain": "g", "binaries": {"bin/lean": "b"}}
         self.tools.kept.return_value = {}
         self.tools.foreign.return_value = 0
+        self.tools.env = {"LAKE_CACHE_DIR": str(self.directory / "cache")}
         patch = mock.patch.object(ratchet, "Tools", return_value=self.tools)
         self.plugin = patch.start()
         self.addCleanup(patch.stop)
@@ -138,9 +139,10 @@ class SerialBuildTests(unittest.TestCase):
         self.tools.kept.return_value = {"First": kept}
         with mock.patch.object(ratchet, "lake", side_effect=lake), \
              mock.patch.object(ratchet, "source", return_value=__file__), \
-             mock.patch.object(ratchet.subprocess, "run"), \
+             mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)) as restore, \
              mock.patch.object(ratchet, "measure", side_effect=measure):
             self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
+        self.assertEqual(restore.call_args.kwargs["env"]["LAKE_CACHE_DIR"], self.tools.env["LAKE_CACHE_DIR"])
         self.tools.kept.assert_called_once_with(["First", "Second"], canonical)
         self.assertEqual(kept.read_text(), "1\t1\t8201109\tdefinition x\n")
         self.assertEqual((canonical / "Second.tsv").read_text(), kept.read_text())
