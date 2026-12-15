@@ -81,8 +81,9 @@ def frozen(root, relative):
     return raw
 
 def collect(root):
-    area = root / "docs/module-map/v10-storage.md"
-    text = frozen(root, "docs/module-map/v10-storage.md").decode()
+    # The historical map is part of BASE, even after its live path is retired.
+    area = subprocess.check_output(["git", "show", f"{BASE}:docs/module-map/v10-storage.md"], cwd=root)
+    text = area.decode()
     explicit = set(re.findall(r"`((?:Backend|Lowering)/[^` ,*]+\.lean)`", text))
     if "Other `Backend/StorageOps/*.lean`" not in text:
         raise ValueError("wildcard row changed; review scope expansion")
@@ -107,7 +108,7 @@ def collect(root):
               "fully_qualified_name": None})
     ids = [d["id"] for d in declarations]
     if len(ids) != len(set(ids)): raise ValueError("duplicate statement id")
-    return {"schema": 1, "base": BASE, "module_map_sha256": sha(area.read_bytes()),
+    return {"schema": 1, "base": BASE, "module_map_sha256": sha(area),
       "scope_rule": "explicit module-map paths plus its Backend/StorageOps/*.lean wildcard; include controls/private declarations conservatively",
       "proof_boundary": "Source lexer only; not elaborated signatures, semantic premise classification, theorem census completeness proof, or witnesses",
       "files": files, "declarations": declarations,
