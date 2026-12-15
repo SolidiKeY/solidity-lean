@@ -997,7 +997,7 @@ Passes.ComparisonReferenceCapture	23708
 Passes.CompilerCallScopeControls	8165
 Passes.CompilerCallScopePins	122937
 Passes.CompilerCallScopeRecognition	14379
-Passes.CompilerProofChecks	118338
+Passes.CompilerProofChecks	119126
 Passes.CompilerScopedFailure	14074
 Passes.CompilerScopedFailurePins	147511
 Passes.CompilerWholeScope	14465
@@ -1005,7 +1005,7 @@ Passes.CompilerWholeScopeControls	12012
 Passes.CompilerWholeScopePins	120390
 Passes.ConditionalReferenceCapture	15238
 Passes.ConditionalReferenceInput	5918
-Passes.ContinuationPins	178212
+Passes.ContinuationPins	178269
 Passes.Controls	6485
 Passes.CoreBoundary	922
 Passes.CoreBoundaryControls	27134

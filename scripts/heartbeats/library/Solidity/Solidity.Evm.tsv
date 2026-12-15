@@ -11,7 +11,7 @@ MachineV2	13991
 MachineV3	4545
 Memory	8902
 MemoryAlloc	11246
-MemoryAllocExamples	5660
+MemoryAllocExamples	5651
 MemoryAllocSource	5638
 MemoryAllocSourceExamples	107726
 MemoryCallExamples	303529
@@ -52,8 +52,8 @@ MemoryLoop	5066
 MemoryLoopAllocExamples	50751
 MemoryLoopCompile	12606
 MemoryLoopExamples	57246
-MemoryLoopFiniteHorizon	6259
-MemoryLoopHorizon	2789
+MemoryLoopFiniteHorizon	6253
+MemoryLoopHorizon	2787
 MemoryLoopHorizonAppend	550
 MemoryLoopHorizonCapacity	630
 MemoryLoopHorizonCompleted	892
@@ -84,7 +84,7 @@ MemoryLoopHorizonObjectLocalReads	852
 MemoryLoopHorizonObjectLocalRefLoads	1497
 MemoryLoopHorizonObjectNestedBounds	1499
 MemoryLoopHorizonObjectNestedLoads	1400
-MemoryLoopHorizonObjectNewArrays	1792
+MemoryLoopHorizonObjectNewArrays	1791
 MemoryLoopHorizonObjectNewInventory	1393
 MemoryLoopHorizonObjectNewSeparation	1914
 MemoryLoopHorizonObjectObservedRoom	499
@@ -161,11 +161,11 @@ MemoryPrimitiveStructArrayDefaultExamples	14609
 MemoryRecursiveAllocation	39536
 MemoryRecursiveBranchRoom	1650
 MemoryRecursiveCert	9224
-MemoryRecursiveCompile	11936
+MemoryRecursiveCompile	11935
 MemoryRecursiveComposition	1870
 MemoryRecursiveDemandBounds	2187
 MemoryRecursiveDemandViews	2825
-MemoryRecursiveDispatch	2809
+MemoryRecursiveDispatch	2808
 MemoryRecursiveDivergence	1244
 MemoryRecursiveFinite	5139
 MemoryRecursiveHorizon	550
@@ -215,7 +215,7 @@ MemoryStructDefaultExamples	136561
 MemoryStructDefaultLayout	4805
 MemoryStructDefaultPlan	14543
 MemoryStructDefaultSource	3517
-MemoryStructExamples	69357
+MemoryStructExamples	69344
 MemoryStructGrow	11265
 MemoryStructHeap	5927
 MemoryStructReferenceAlloc	9847
@@ -232,7 +232,7 @@ SimLemmas	67285
 Stmt	38535
 StorageLemmas	7203
 Transient	2010
-TransientExamples	10156
+TransientExamples	10121
 TryByteCapture	2254
 TryByteImage	8850
 TryPanicCallMetadata	644

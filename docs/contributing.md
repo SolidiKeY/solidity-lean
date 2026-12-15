@@ -13,7 +13,7 @@ path, navigation and generator checks.
 |---|---|
 | `./run-lean.sh` | Layer, root and fragment checks, default targets, `SolkeyTestSuite`, `SoliditySlowExamples` (`--bridge` adds Bridge) |
 | `bash scripts/coord-tools/register.sh --check` | Generated library roots match the tree (without `--check` it rewrites them) |
-| `bash scripts/coord-tools/fragments.sh --check` | Module map, `docs/README.md`, `TERRA-TODO.md`, `scripts/g07-axiom-pins.json` match their fragments |
+| `bash scripts/coord-tools/fragments.sh --check` | Module map, `docs/README.md`, `TERRA-TODO.md`, and the generated axiom-pin inventory match their fragments |
 | `lake build Solidity` | Library without examples (`gate.sh checkpoint`) |
 | `lake build SolidityExamples SolkeyTestSuite` | Examples and TestSuite; a checkpoint touching `Syntax`, `Semantics` or `Calculus` adds them |
 | `bash scripts/coord-tools/gate.sh touched` | Merge pre-gate: layers on the merged tree, then touched modules and their library importers |
