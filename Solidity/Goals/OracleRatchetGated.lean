@@ -1,18 +1,20 @@
 import Solidity.Tools.Goal
 
 /-! `oracleRatchetGated` (`or1-oracle-ratchet`) is relative to Lean semantics.
-`scripts/oracle-ratchet/run.mjs` feeds rows and the committed manifest to
+`scripts/oracle-ratchet/run.mjs` feeds rows and the manifest scoped to selected parts to
 `Check.lean`, which uses `gate` and `improves` below: this is the runner's actual checker.
 `committedManifest` is generated from `manifest.json` and checked by `lean-data.mjs check`.
-The kernel checks the recorded full run (H10357 option C) against its exact pins: agreement
-or a known mismatch with finding id and outcome fingerprint. For any run, the gate requires
-those verdicts and forbids unrecorded mismatches; baseline updates preserve pins or turn
-known mismatches into agreements. A recorded blocked case cannot satisfy a pin; an
-unrecorded blocked case is not a mismatch.
+The kernel checks the recorded full run (H10357 option C) against each pin's verdict:
+agreement or the pinned mismatch outcome fingerprint. A known mismatch pin also stores a
+finding id, but `Pin.verdict` discards it; the run comparison does not check that id.
+For any run, the gate requires those verdicts and forbids unrecorded mismatches; baseline
+updates preserve complete pins or turn known mismatches into agreements. A recorded blocked
+case cannot satisfy a pin; an unrecorded blocked case is not a mismatch.
 
-Observations come from pinned solc/EthereumJS or solc semanticTests authors via the runner;
-expected values come from those oracles, never the model. Bootstrap pins came from the same
-oracles, so the recorded snapshot is a consistency check, not independent validation. -/
+Expected values come from pinned solc/EthereumJS or solc semanticTests authors, never the
+model. Verdicts and fingerprints also depend on Lean's results. Bootstrap pins came from
+runs of the same oracles, so the recorded snapshot is a consistency check, not independent
+validation. -/
 
 namespace Solidity.OracleRatchet
 
