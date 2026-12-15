@@ -137,7 +137,11 @@ class SerialBuildTests(unittest.TestCase):
             (dest / f"{module}.tsv").write_text("1\t1\t8201109\tdefinition x\n2\t2\t1\teoi\n")
             return True
         kept = self.directory / "cached.tsv"
-        self.tools.kept.return_value = {"First": kept, "Second": self.directory / "second.tsv"}
+        def candidates(modules, records):
+            for m in modules:
+                ratchet.write_inputs(records / f"{m}.inputs.json", {"module": m})
+            return {"First": kept, "Second": self.directory / "second.tsv"}
+        self.tools.kept.side_effect = candidates
         with mock.patch.object(ratchet, "lake", side_effect=lake), \
              mock.patch.object(ratchet, "source", return_value=__file__), \
              mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)) as restore, \
@@ -154,8 +158,8 @@ class SerialBuildTests(unittest.TestCase):
             return 0, []
         record = self.directory / "cached.tsv"
         record.write_text("1\t1\t8201109\tdefinition x\n2\t2\t1\teoi\n")
-        ratchet.seal(record)
         inputs = {"route": ratchet.ROUTE, "environment": ratchet.environment_fingerprint(self.tools.environment)}
+        ratchet.seal(record, ratchet.fingerprint(inputs))
         self.tools.inputs.return_value = {"First": inputs}
         def kept(modules, records):
             ratchet.write_inputs(records / "First.inputs.json", inputs)
@@ -546,6 +550,7 @@ class MeasurementInputsTests(unittest.TestCase):
         tools.environment = {"toolchain": "g", "binaries": {"bin/lean": "b"}, "options": tools.options}
         if not (self.root / "lakefile.toml").exists():
             (self.root / "lakefile.toml").write_text("")
+        tools.stamps = {}
         tools.plugin_hash = "observer"
         tools.setups = {m: {"isModule": False, "options": {}, "plugins": [], "dynlibs": []}
                         for m in hashes}
@@ -573,6 +578,13 @@ class MeasurementInputsTests(unittest.TestCase):
         tools.setups["A.Top"]["options"] = {"diagnostics": True}
         with self.assertRaisesRegex(ValueError, "unsupported setup"):
             tools.kept(["A.Top"])
+
+    def test_seal_cannot_move_across_inputs(self):
+        path = self.root / "sample.tsv"
+        path.write_text("1\t1\t42\teoi\n")
+        ratchet.seal(path, "old")
+        with self.assertRaisesRegex(ValueError, "damaged record"):
+            ratchet.verified_record(path, "new")
 
     def test_incomplete_or_corrupt_record_is_never_reused(self):
         hashes = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
@@ -719,6 +731,7 @@ class EnvironmentTests(unittest.TestCase):
         ratchet.write_inputs(self.dir / "M.inputs.json", {"imports": {}})
         with mock.patch.dict(os.environ, inherited, clear=True), \
              mock.patch.object(ratchet, "lake_env", return_value=overrides), \
+             mock.patch.object(ratchet.Tools, "verify_files"), \
              mock.patch.object(ratchet, "measurement_setup", return_value={}), \
              mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
             tools = ratchet.Tools()
@@ -737,6 +750,7 @@ class EnvironmentTests(unittest.TestCase):
         tools.env, tools.graph, tools.others = {"LEAN_GITHASH": "g"}, {}, None
         tools.options, tools.store = ["-j1"], self.dir
         (self.here / "A.lean").write_text("def x := 1")
+        tools.stamps = {}
         tools.plugin_hash = "observer"
         tools.setups = {"A": {"isModule": False, "options": {}, "plugins": [], "dynlibs": []}}
         tools.oleans = lambda modules: {m: "1" for m in modules}
@@ -820,7 +834,7 @@ class EnvironmentTests(unittest.TestCase):
         ratchet.write_environment(run, env)
         fp = ratchet.environment_fingerprint(env)
         libraries = {"Solidity": ["Solidity.Tools.M", "Solidity.Tools.Old"]}
-        ratchet.seal(run / "records/Solidity.Tools.M.tsv")
+        ratchet.seal(run / "records/Solidity.Tools.M.tsv", ratchet.fingerprint({"route": ratchet.ROUTE, "environment": fp}))
         tools = mock.Mock()
         tools.inputs.return_value = {"Solidity.Tools.M": {"route": ratchet.ROUTE, "environment": fp}}
         with mock.patch.object(ratchet, "library_modules", return_value=libraries), \
