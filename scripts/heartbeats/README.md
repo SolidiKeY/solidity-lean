@@ -93,8 +93,15 @@ A count is deterministic for the module's source, the `.olean` files of every mo
 imports (directly or not), the toolchain and the options above. The same source and the
 same `.olean` of the module itself can still cost more or less to elaborate under other
 imports. `collect.sh` always elaborates, so its line is measured on the imports in place.
-The library ratchet (`library/ratchet.py`) measures with `lake lean` without
-output arguments. A gate build still loads the plugin for the existing serial
+The library ratchet (`library/ratchet.py`) runs Lean without output arguments.
+It takes the module setup from `lake query --json +MODULE:setup` and supplies
+every project import from the same Lake queries used for the fingerprint.
+This matters because `lake lean` supplies only direct import paths. Searching
+the local build directory for indirect imports can pick up an older file
+even when Lake has fetched a new one. The pinned setup is saved alongside
+each fresh measurement as `records/<Module>.setup.json`.
+
+A gate build still loads the plugin for the existing serial
 build and fallback logic. Its `build-records/` files identify rebuilt modules
 and can be inspected for diagnosis. Only `records/` feeds comparisons, the
 shared store and baseline updates. A rebuilt module without a matching
@@ -102,7 +109,7 @@ measurement costs one extra elaboration. To compare the raw build and the
 gate measurement, sum column three in each directory's `<Module>.tsv`.
 On a difference, the build log shows the first differing command, both rows,
 raw totals and the canonical input and environment fingerprints. Use an
-empty `HEARTBEATS_STORE` with a real target rebuild to see `lake lean (compiled)`.
+empty `HEARTBEATS_STORE` with a real target rebuild to see `pinned lean (compiled)`.
 A cache hit reports `kept`. A fetched target has no raw build measurement.
 
 The store key includes the route, source SHA-256 (command line numbers can
