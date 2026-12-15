@@ -164,6 +164,26 @@ class SerialBuildTests(unittest.TestCase):
         rows = ratchet.collect(self.directory, ["First"], provenance=provenance)
         self.assertEqual((rows["First"][0][2], provenance), (8201109, {"First": "kept"}))
 
+    def test_trace_first_divergent_command_and_missing_tail(self):
+        built = self.directory / "build-records"
+        built.mkdir()
+        records = self.directory / "records"
+        records.mkdir()
+        ratchet.write_inputs(records / "M.inputs.json", {"environment": "abc"})
+        path = built / "M.tsv"
+        path.write_text("1\t1\t100\tnamespace\n2\t3\t8365900\tdefinition x\n")
+        rows = ratchet.read_record(path)
+        with mock.patch("builtins.print") as output:
+            ratchet.trace_difference(self.directory, "M", rows, "compiled")
+            output.assert_not_called()
+            for other in (rows[:1], [rows[0], (2, 3, 8200900, "definition x")]):
+                ratchet.trace_difference(self.directory, "M", other, "compiled")
+                message = output.call_args.args[0]
+                self.assertIn("first route difference at command 2", message)
+                self.assertIn("environment abc", message)
+                self.assertIn("lake lean (compiled)", message)
+            self.assertIn("raw totals 8366000 vs 8201000", message)
+
     def test_build_record_cannot_mask_failed_remeasurement(self):
         def lake(args, env):
             (Path(env["HEARTBEATS_DIR"]) / "First.tsv").write_text("1\t1\t8366000\tdefinition x\n")
