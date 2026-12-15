@@ -59,7 +59,7 @@ import concurrent.futures, hashlib, itertools, json, os, pathlib, platform, re, 
 # Import drift, measured (hb3 result): 1290 modules rebuilt with unchanged source under six
 # leaf merges moved by at most 0.7 units; under a merge that changed 72 widely imported
 # files, 2 of 3200 rebuilt modules grew by more than 1% (1.5% and 1.7%), none by 2%.
-ROUTE = "lean-full-setup-no-outputs-v3"
+ROUTE = "lean-full-setup-no-outputs-v4"
 TOLERANCE = 2.0  # percent
 FLOOR = 10  # units; a growth below this never fails
 # Modules whose cost scales with the number of goals (H10297): reported, never a failure.
@@ -180,6 +180,7 @@ class Tools:
         key = hashlib.sha256(source + self.env.get("LEAN_GITHASH", "").encode()).hexdigest()[:16]
         self.graph = {}
         self.paths = {}
+        self.setups = {}
         self.others = None
         cache = os.environ.get("HEARTBEATS_STORE") or (
             os.path.join(self.env["LAKE_CACHE_DIR"], "heartbeats") if self.env.get("LAKE_CACHE_DIR")
@@ -194,27 +195,33 @@ class Tools:
                 leanc = os.path.join(os.path.dirname(self.lean), "leanc")
                 subprocess.check_call([leanc, "-shared", "-DLEAN_EXPORTING", "-o", so, c])
                 os.replace(so, self.plugin)
+        self.plugin_hash = file_sha256(self.plugin)
+        self.weak = weak_args()
         self.args = ["-j1", "-DElab.async=false", f"--plugin={self.plugin}"]
         # What a count depends on besides the source and the imports, without local paths.
-        self.options = weak_args() + ["-j1", "-DElab.async=false", f"--plugin=HeartbeatLinter@{key}"]
+        self.options = self.weak + ["-j1", "-DElab.async=false", f"--plugin=HeartbeatLinter@{key}"]
         self.environment = environment(self.lean, self.env.get("LEAN_GITHASH", ""), self.options, self.env)
 
     def oleans(self, modules):
-        """module -> content hash of its current `.olean` (Lake's cache names artifacts by it)."""
+        """Hash the files Lean will read, even when a .hash sidecar is stale."""
         out = {}
-        for start in range(0, len(modules), 1000):
-            part = modules[start:start + 1000]
-            done = subprocess.run(["lake", "query", *(f"+{m}:olean" for m in part)], cwd=ROOT, text=True,
-                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-            paths = [line for line in done.stdout.splitlines() if line.endswith(".olean")]
-            if done.returncode != 0 or len(paths) != len(part):
-                continue
-            for module, path in zip(part, paths):
-                side = pathlib.Path(path + ".hash")
-                key = side.read_text().strip() if side.exists() else pathlib.Path(path).stem
-                if key.isdigit():
-                    out[module] = key
-                    self.paths[module] = pathlib.Path(path).resolve()
+        for start in range(0, len(modules), 500):
+            part = modules[start:start + 500]
+            # One query for both facets. Keep the actual setup for compilation;
+            # querying again after a cache lookup could select different inputs.
+            args = [f"+{m}:{facet}" for m in part for facet in ("olean", "setup")]
+            lines = subprocess.check_output(["lake", "query", "--json", *args],
+                                            cwd=ROOT, text=True).splitlines()
+            if len(lines) != 2 * len(part):
+                raise ValueError("heartbeats: incomplete Lake query")
+            for i, module in enumerate(part):
+                path = pathlib.Path(json.loads(lines[2*i])).resolve(strict=True)
+                setup = json.loads(lines[2*i + 1])
+                if setup["name"] != module or path.suffix != ".olean":
+                    raise ValueError(f"heartbeats: unexpected query result for {module}")
+                self.paths[module] = path
+                self.setups[module] = setup
+                out[module] = file_sha256(path)
         return out
 
     def inputs(self, modules):
@@ -225,10 +232,22 @@ class Tools:
         closures = {m: import_closure(m, self.graph, dirs) for m in modules}
         hashes = self.oleans(sorted(set(modules).union(*closures.values())))
         out = {}
+        native = {}
         for module, closure in closures.items():
             path = module_file(module, dirs)
             if path and module in hashes and closure <= hashes.keys():
-                out[module] = {"route": ROUTE, "module": module, "olean": hashes[module],
+                setup = self.setups[module]
+                if setup["isModule"] or setup.get("imports") is not None or setup["options"]:
+                    raise ValueError(f"heartbeats: unsupported setup for {module}")
+                libraries = {}
+                for kind in ("dynlibs", "plugins"):
+                    libraries[kind] = []
+                    for lib in setup[kind]:
+                        if lib not in native:
+                            native[lib] = file_sha256(lib)
+                        libraries[kind].append(native[lib])
+                out[module] = {"observer": self.plugin_hash, **libraries,
+                               "route": ROUTE, "module": module, "olean": hashes[module],
                                "source": file_sha256(path),
                                "imports": {m: hashes[m] for m in sorted(closure)},
                                "toolchain": self.env.get("LEAN_GITHASH", ""), "options": self.options,
@@ -360,11 +379,33 @@ def trace_difference(directory, module, canonical, origin):
             break
 
 
+def complete_record(path):
+    """The ordinary observer also flushes on #exit. Require the real EOF."""
+    rows = read_record(path)
+    if not rows or rows[-1][3] != "eoi" or any(
+            first < 0 or last < first or raw < 0 or not label or
+            (label in ("exit", "import", "eoi") and i != len(rows) - 1)
+            for i, (first, last, raw, label) in enumerate(rows)):
+        raise ValueError(f"heartbeats: incomplete measurement {path}")
+    return rows
+
+
+def seal(path):
+    path.with_suffix(".sha256").write_text(file_sha256(path) + "\n")
+
+
+def verified_record(path):
+    if file_sha256(path) != path.with_suffix(".sha256").read_text().strip():
+        raise ValueError(f"heartbeats: damaged record {path}")
+    return complete_record(path)
+
+
 def keep(record, kept):
     """Copy a record into the store; other checkouts read it, so replace it whole."""
     part = kept.with_name(f"{kept.name}.{os.getpid()}")
     shutil.copyfile(record, part)
     os.replace(part, kept)
+    seal(kept)
 
 
 def build(directory, targets):
@@ -464,8 +505,7 @@ def measurement_setup(tools, module, inputs):
     The setup facet alone names only direct imports. Searching .lake/build for
     the rest can pick up stale files even after restore-lake-artifacts.py.
     """
-    setup = json.loads(subprocess.check_output(
-        ["lake", "query", "--json", f"+{module}:setup"], cwd=ROOT, stderr=subprocess.DEVNULL))
+    setup = dict(tools.setups[module])
     if setup["name"] != module or setup["isModule"]:
         raise ValueError(f"heartbeats: unsupported setup for {module}")
     artifacts = {name: [str(tools.paths[name])] for name in inputs["imports"]}
@@ -485,11 +525,11 @@ def measure(tools, module, records):
     env = {**tools.env, "HEARTBEATS_DIR": str(records),
            "LEAN_PATH": str(pathlib.Path(tools.lean).resolve().parent.parent / "lib/lean")}
     done = subprocess.run([tools.lean, str(ROOT / source(module)), "--setup", str(setup_path),
-                           *weak_args(), *tools.args], cwd=ROOT, env=env,
+                           *tools.weak, *tools.args], cwd=ROOT, env=env,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if done.returncode != 0:
         (records / f"{module}.tsv").unlink(missing_ok=True)
-    return (records / f"{module}.tsv").exists()
+    return done.returncode == 0 and (records / f"{module}.tsv").exists()
 
 
 def collect(directory, modules, fresh_only=False, provenance=None):
@@ -499,6 +539,8 @@ def collect(directory, modules, fresh_only=False, provenance=None):
     directory = pathlib.Path(directory)
     records = directory / "records"
     records.mkdir(parents=True, exist_ok=True)
+    local = {}
+    run_fp, run_env = read_environment(directory)
     for module in modules:
         if (records / f"{module}.tsv").exists():
             path = records / f"{module}.inputs.json"
@@ -507,40 +549,55 @@ def collect(directory, modules, fresh_only=False, provenance=None):
                 raise ValueError(f"heartbeats: unknown measurement route for {module}; rerun build")
             if not inputs.get("environment"):
                 raise ValueError(f"heartbeats: missing record environment for {module}; rerun build")
+            if inputs["environment"] != run_fp or run_fp != environment_fingerprint(run_env):
+                raise ValueError(f"heartbeats: {module} measured under another run environment")
+            if inputs.pop("fingerprint", None) != fingerprint(inputs):
+                raise ValueError(f"heartbeats: damaged inputs for {module}")
+            local[module] = inputs
     plain = set((directory / "plain").read_text().split()) if (directory / "plain").exists() else set()
     missing = [m for m in modules if not (records / f"{m}.tsv").exists() and m not in plain
                and (ROOT / source(m)).is_file()]
-    if missing and not fresh_only:
+    if local or (missing and not fresh_only):
         tools = Tools()
-        if read_environment(directory)[0] is None:
+        if local and tools.inputs(sorted(local)) != local:
+            raise ValueError("heartbeats: measurement inputs changed; rerun build")
+    if missing and not fresh_only:
+        if run_fp is None:
             write_environment(directory, tools.environment)
+        elif run_env != tools.environment or run_fp != environment_fingerprint(tools.environment):
+            raise ValueError("heartbeats: measurement environment changed; rerun build")
         kept = tools.kept(missing, records)
         unknown = sorted(set(missing) - kept.keys())
         if unknown:
             raise ValueError(f"heartbeats: unresolved measurement inputs for {', '.join(unknown)}")
         compile_ = []
         for module in missing:
-            if module in kept and read_record(kept[module]) is not None:
-                shutil.copyfile(kept[module], records / f"{module}.tsv")
-                provenance[module] = "kept"
-            else:
+            dest = records / f"{module}.tsv"
+            try:
+                verified_record(kept[module])
+            except (OSError, ValueError):
                 compile_.append(module)
                 other = tools.foreign(module, kept[module]) if module in kept else 0
                 if other:  # never a delta against a count taken under other inputs
                     print(f"heartbeats: {module}: {other} kept record(s) measured under other imports, options "
                           "or environment (or keyed by its .olean alone), not used; compiling", file=sys.stderr)
+            else:
+                shutil.copyfile(kept[module], dest)
+                shutil.copyfile(kept[module].with_suffix(".sha256"), dest.with_suffix(".sha256"))
+                provenance[module] = "kept"
         if compile_:
             print(f"heartbeats: compiling {len(compile_)} module(s) that have no record", file=sys.stderr)
             # one at a time, as the gate builds; HEARTBEATS_JOBS=N for a full `write`
             with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("HEARTBEATS_JOBS") or 1)) as pool:
                 for module, ok in zip(compile_, pool.map(lambda m: measure(tools, m, records), compile_)):
                     if ok:
+                        complete_record(records / f"{module}.tsv")
+                        seal(records / f"{module}.tsv")
                         provenance[module] = "compiled"
                         keep(records / f"{module}.tsv", kept[module])
                     elif (directory / "targets").exists():
                         raise ValueError(f"heartbeats: pinned measurement failed for {module}")
-    out = {m: read_record(records / f"{m}.tsv") for m in modules if (records / f"{m}.tsv").exists()}
-    out = {m: rows for m, rows in out.items() if rows is not None}
+    out = {m: verified_record(records / f"{m}.tsv") for m in modules if (records / f"{m}.tsv").exists()}
     hits = directory / "kept"
     reused = set(hits.read_text().split()) if hits.exists() else set()
     for module in out:

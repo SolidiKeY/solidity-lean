@@ -25,6 +25,7 @@ class SerialBuildTests(unittest.TestCase):
         self.directory = Path(self.temp.name)
         self.tools = mock.Mock(args=["-j1", "--plugin=fixture"])
         self.tools.environment = {"toolchain": "g", "binaries": {"bin/lean": "b"}}
+        self.tools.weak = ["--tstack=131072"]
         self.tools.kept.return_value = {}
         self.tools.foreign.return_value = 0
         self.tools.env = {"LAKE_CACHE_DIR": str(self.directory / "cache")}
@@ -133,7 +134,7 @@ class SerialBuildTests(unittest.TestCase):
         (canonical / "First.tsv").write_text("stale")
         def measure(tools, module, dest):
             self.assertEqual(dest, canonical)
-            (dest / f"{module}.tsv").write_text("1\t1\t8201109\tdefinition x\n")
+            (dest / f"{module}.tsv").write_text("1\t1\t8201109\tdefinition x\n2\t2\t1\teoi\n")
             return True
         kept = self.directory / "cached.tsv"
         self.tools.kept.return_value = {"First": kept, "Second": self.directory / "second.tsv"}
@@ -144,7 +145,7 @@ class SerialBuildTests(unittest.TestCase):
             self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
         restore.assert_not_called()
         self.tools.kept.assert_called_once_with(["First", "Second"], canonical)
-        self.assertEqual(kept.read_text(), "1\t1\t8201109\tdefinition x\n")
+        self.assertEqual(kept.read_text(), "1\t1\t8201109\tdefinition x\n2\t2\t1\teoi\n")
         self.assertEqual((canonical / "Second.tsv").read_text(), kept.read_text())
 
     def test_build_cache_hit_is_reported_as_kept_by_check(self):
@@ -152,9 +153,12 @@ class SerialBuildTests(unittest.TestCase):
             (Path(env["HEARTBEATS_DIR"]) / "First.tsv").write_text("1\t1\t8366000\tdefinition x\n")
             return 0, []
         record = self.directory / "cached.tsv"
-        record.write_text("1\t1\t8201109\tdefinition x\n")
+        record.write_text("1\t1\t8201109\tdefinition x\n2\t2\t1\teoi\n")
+        ratchet.seal(record)
+        inputs = {"route": ratchet.ROUTE, "environment": ratchet.environment_fingerprint(self.tools.environment)}
+        self.tools.inputs.return_value = {"First": inputs}
         def kept(modules, records):
-            ratchet.write_inputs(records / "First.inputs.json", {"route": ratchet.ROUTE, "environment": "test"})
+            ratchet.write_inputs(records / "First.inputs.json", inputs)
             return {"First": record}
         self.tools.kept.side_effect = kept
         with mock.patch.object(ratchet, "lake", side_effect=lake), \
@@ -172,17 +176,16 @@ class SerialBuildTests(unittest.TestCase):
         ratchet.write_inputs(records / "M.inputs.json", {"imports": {"D": "1", "T": "2"}})
         setup = {"name": "M", "isModule": False, "dynlibs": ["native.so"],
                  "importArts": {"D": ["/cache/1.olean"]}}
-        with mock.patch.object(ratchet.subprocess, "check_output", return_value=json.dumps(setup)), \
-             mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
+        self.tools.setups = {"M": setup}
+        with mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
             ratchet.measure(self.tools, "M", records)
         saved = json.loads((records / "M.setup.json").read_text())
         self.assertEqual(saved["importArts"]["T"], ["/cache/2.olean"])
         self.assertEqual(saved["dynlibs"], ["native.so"])
         self.assertEqual(run.call_args.kwargs["env"]["LEAN_PATH"], "/toolchain/lib/lean")
         setup["importArts"]["D"] = ["/stale/D.olean"]
-        with mock.patch.object(ratchet.subprocess, "check_output", return_value=json.dumps(setup)):
-            with self.assertRaisesRegex(ValueError, "setup disagrees"):
-                ratchet.measure(self.tools, "M", records)
+        with self.assertRaisesRegex(ValueError, "setup disagrees"):
+            ratchet.measure(self.tools, "M", records)
 
     def test_no_environment_fallback_for_local_record(self):
         records = self.directory / "records"
@@ -543,8 +546,45 @@ class MeasurementInputsTests(unittest.TestCase):
         tools.environment = {"toolchain": "g", "binaries": {"bin/lean": "b"}, "options": tools.options}
         if not (self.root / "lakefile.toml").exists():
             (self.root / "lakefile.toml").write_text("")
+        tools.plugin_hash = "observer"
+        tools.setups = {m: {"isModule": False, "options": {}, "plugins": [], "dynlibs": []}
+                        for m in hashes}
         tools.oleans = lambda modules: {m: hashes[m] for m in modules if m in hashes}
         return tools
+
+    def test_artifact_bytes_override_stale_hash_and_native_order_matters(self):
+        path = self.root / "1.olean"
+        side = self.root / "1.olean.hash"
+        side.write_text("1")
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        tools.paths = {}
+        setup = dict(tools.setups["A.Top"], name="A.Top", importArts={})
+        reply = json.dumps(str(path)) + "\n" + json.dumps(setup)
+        with mock.patch.object(ratchet.subprocess, "check_output", return_value=reply):
+            path.write_bytes(b"first")
+            first = ratchet.Tools.oleans(tools, ["A.Top"])
+            path.write_bytes(b"second")
+            self.assertNotEqual(first, ratchet.Tools.oleans(tools, ["A.Top"]))
+        libs = [str(path), str(side)]
+        tools.setups["A.Top"]["dynlibs"] = libs
+        previous = tools.kept(["A.Top"])
+        libs.reverse()
+        self.assertNotEqual(previous, tools.kept(["A.Top"]))
+        tools.setups["A.Top"]["options"] = {"diagnostics": True}
+        with self.assertRaisesRegex(ValueError, "unsupported setup"):
+            tools.kept(["A.Top"])
+
+    def test_incomplete_or_corrupt_record_is_never_reused(self):
+        hashes = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
+        for partial in ("", "1\t1\t42\tdefinition x\n", "1\t1\t1\texit\n", "1\t1\t-1\teoi\n"):
+            with self.assertRaisesRegex(ValueError, "incomplete measurement"):
+                self.collect(hashes, partial)
+        self.collect(hashes, "1\t1\t42\tdefinition x\n2\t2\t1\teoi\n")
+        kept = self.tools(hashes).kept(["A.Top"])["A.Top"]
+        kept.write_text("2\t2\t1\teoi\n")
+        rows, provenance, _ = self.collect(hashes, "1\t1\t42\tdefinition x\n2\t2\t1\teoi\n")
+        self.assertEqual(provenance, {"A.Top": "compiled"})
+        self.assertEqual(len(rows["A.Top"]), 2)
 
     def test_header_imports_stop_at_the_header(self):
         self.assertEqual(ratchet.header_imports((self.root / "A/Top.lean").read_text()), ["A.Mid", "Lean"])
@@ -613,7 +653,7 @@ class MeasurementInputsTests(unittest.TestCase):
         inputs.pop("source")
         old = self.store / f"A.Top.{ratchet.fingerprint(inputs)}.tsv"
         old.write_text("1\t1\t8366000\tdefinition x\n")
-        rows, provenance, _ = self.collect(hashes, "1\t1\t8201109\tdefinition x\n")
+        rows, provenance, _ = self.collect(hashes, "1\t1\t8201109\tdefinition x\n2\t2\t1\teoi\n")
         self.assertEqual((rows["A.Top"][0][2], provenance), (8201109, {"A.Top": "compiled"}))
         rows, provenance, _ = self.collect(hashes)
         self.assertEqual((rows["A.Top"][0][2], provenance), (8201109, {"A.Top": "kept"}))
@@ -621,12 +661,12 @@ class MeasurementInputsTests(unittest.TestCase):
     def test_record_under_other_inputs_is_reported_and_not_used(self):
         same = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
         (self.store / "A.Top.1.tsv").write_text("1\t1\t8366000\tdefinition x\n")  # olean-only key
-        rows, provenance, err = self.collect(same, "1\t1\t8201000\tdefinition x\n")
+        rows, provenance, err = self.collect(same, "1\t1\t8201000\tdefinition x\n2\t2\t1\teoi\n")
         self.assertEqual(rows["A.Top"][0][2], 8201000)
         self.assertEqual(provenance, {"A.Top": "compiled"})
         self.assertIn("1 kept record(s) measured under other imports, options or environment (or keyed by its .olean alone), not used", err)
         kept = self.tools(same).kept(["A.Top"])["A.Top"]
-        self.assertEqual(kept.read_text(), "1\t1\t8201000\tdefinition x\n")
+        self.assertEqual(kept.read_text(), "1\t1\t8201000\tdefinition x\n2\t2\t1\teoi\n")
         rows, provenance, err = self.collect(same)
         self.assertEqual((rows["A.Top"][0][2], provenance), (8201000, {"A.Top": "kept"}))
 
@@ -697,6 +737,8 @@ class EnvironmentTests(unittest.TestCase):
         tools.env, tools.graph, tools.others = {"LEAN_GITHASH": "g"}, {}, None
         tools.options, tools.store = ["-j1"], self.dir
         (self.here / "A.lean").write_text("def x := 1")
+        tools.plugin_hash = "observer"
+        tools.setups = {"A": {"isModule": False, "options": {}, "plugins": [], "dynlibs": []}}
         tools.oleans = lambda modules: {m: "1" for m in modules}
         with mock.patch.object(ratchet, "ROOT", self.here), \
              mock.patch.object(ratchet, "source_dirs", return_value=[self.here]):
@@ -773,12 +815,16 @@ class EnvironmentTests(unittest.TestCase):
         run = self.dir / "run"
         (run / "records").mkdir(parents=True)
         ratchet.write_inputs(run / "records/Solidity.Tools.M.inputs.json", {"route": ratchet.ROUTE, "environment": ratchet.environment_fingerprint(self.env())})
-        (run / "records/Solidity.Tools.M.tsv").write_text("1\t1\t8201109\tdefinition x\n")
+        (run / "records/Solidity.Tools.M.tsv").write_text("1\t1\t8201109\tdefinition x\n2\t2\t1\teoi\n")
         env = self.env()
         ratchet.write_environment(run, env)
         fp = ratchet.environment_fingerprint(env)
         libraries = {"Solidity": ["Solidity.Tools.M", "Solidity.Tools.Old"]}
+        ratchet.seal(run / "records/Solidity.Tools.M.tsv")
+        tools = mock.Mock()
+        tools.inputs.return_value = {"Solidity.Tools.M": {"route": ratchet.ROUTE, "environment": fp}}
         with mock.patch.object(ratchet, "library_modules", return_value=libraries), \
+             mock.patch.object(ratchet, "Tools", return_value=tools), \
              mock.patch.object(ratchet, "ROOT", self.here):
             ratchet.write(run)
         text = (self.here / "Solidity/Solidity.Tools.tsv").read_text()
