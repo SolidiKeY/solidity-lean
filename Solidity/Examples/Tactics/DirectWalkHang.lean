@@ -23,6 +23,26 @@ private def selectedFunction (request : String) : Except String String := do
 #guard (selectedFunction original).toOption == some "storageIndexReadMappingStoreRoot"
 #guard (selectedFunction literalMutant).toOption == some "storageIndexReadMappingStoreRoot"
 
+private def assertionParts (request : String) : Except String (String × String × String × String) := do
+  let json ← Json.parse request
+  let contract ← json.getObjVal? "contract"
+  let nodes ← contract.getObjValAs? (Array Json) "nodes"
+  let some fn := nodes[11]? | throw "missing function"
+  let body ← fn.getObjVal? "body"
+  let statements ← body.getObjValAs? (Array Json) "statements"
+  let some statement := statements[4]? | throw "missing assertion"
+  let call ← statement.getObjVal? "expression"
+  let callee ← call.getObjVal? "expression"
+  let args ← call.getObjValAs? (Array Json) "arguments"
+  let some condition := args[0]? | throw "missing condition"
+  let left ← condition.getObjVal? "leftExpression"
+  let right ← condition.getObjVal? "rightExpression"
+  return (← callee.getObjValAs? String "name", ← condition.getObjValAs? String "operator",
+    ← left.getObjValAs? String "name", ← right.getObjValAs? String "value")
+
+#guard (assertionParts original).toOption == some ("assert", "==", "r", "42")
+#guard (assertionParts literalMutant).toOption == some ("assert", "==", "r", "43")
+
 -- The compiler also changes the literal’s type metadata. Every other byte is pinned.
 #guard original.replace r#"{"kind":"number","nodeType":"Literal","src":"542:2:0","line":25,"typeDescriptions":{"typeString":"int_const 42","typeIdentifier":"t_rational_42_by_1"},"value":"42"}"# r#"{"kind":"number","nodeType":"Literal","src":"542:2:0","line":25,"typeDescriptions":{"typeString":"int_const 43","typeIdentifier":"t_rational_43_by_1"},"value":"43"}"# == literalMutant
 
