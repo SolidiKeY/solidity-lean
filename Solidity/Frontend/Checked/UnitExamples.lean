@@ -1,18 +1,6 @@
 import Solidity.Frontend.Checked.ExprExamples
 import Solidity.Frontend.Checked.Certificate
 
-/-!
-# Statement, definition and whole-unit controls
-
-Kernel-checked witnesses for statements (blocks, `unchecked`, loops,
-`break`/`continue` contexts, `try`/`catch`, `emit`, `revert`, assembly),
-functions, modifiers, constructors, `fallback`/`receive`, contracts,
-interfaces, libraries with inheritance, pragmas and imports; the coverage of
-**every** S00 constructor by accepted programs (`allCtors_covered`) and of
-every in-profile one by in-profile programs (`profileCtors_covered`); the
-parse checker accepting what the producer returns; negative controls.
--/
-
 set_option Elab.async false
 
 namespace Solidity.Frontend.Checked
@@ -68,8 +56,6 @@ def profileCorpusCtors : List Ctor :=
   ((declCorpus ++ unitCorpus ++ exprCorpus.map (s!"contract C \{ function f() public \{ {·}; } }")).flatMap
     profileCtorsOf).eraseDups
 
--- Kernel certificates are checked separately so a single reduction does not
--- retain parser reductions for the whole corpus at once.
 private def unitAccepted (s : String) : Bool :=
   match parseInProfile (ascii s) with
   | .ok _ => true
@@ -95,11 +81,6 @@ theorem unitCorpus_in_profile :
   change unitCorpus.all unitAccepted = true
   simp only [unitCorpus, List.all_cons, List.all_nil, Bool.and_eq_true, and_true]
   exact ⟨unitAccepted0, unitAccepted1, unitAccepted2, unitAccepted3, unitAccepted4, unitAccepted5, unitAccepted6, unitAccepted7, unitAccepted8, unitAccepted9, unitAccepted10, unitAccepted11, unitAccepted12⟩
-
--- Each equality checks the original parser result for one complete program.
--- The coverage proofs rewrite these certificates before their small finite
--- checks, so they do not reduce the parser again for every constructor.
--- The literal lists are kernel-checked outputs, preserving order and duplicates.
 
 private theorem parsedCtors_decl0 :
     ctorsOf "struct S { uint a; S[] kids; mapping(uint => S) next; }\n   enum E { A, B, C }\n   type T is address payable;\n   uint constant K = 1;\n   error Bad(uint code, string);\n   event Ev(uint indexed a, bytes b) anonymous;\n   using L for T global;\n   using {add as +, L.sub} for T;\n   using L for *;" =
@@ -556,8 +537,6 @@ private theorem parsedCtors_yul0 :
   decide +kernel
 
 
--- Aggregate the checked data before rewriting underneath coverage lambdas.
--- This avoids introducing function extensionality into the existing axiom pins.
 private def checkedCorpusCtors : List Ctor :=
   [.unit, .cons, .topPart, .struct, .structMember, .elem, .array, .userType, .none,
    .mapping, .nil, .enum, .udvt, .constant, .lit, .error, .errorParam, .event,
@@ -628,8 +607,6 @@ theorem yul_rejected :
       | .ok u => u.rejections.map Excl.id | .error _ => []) = [["inlineAssembly"]] := by
   decide +kernel
 
-/-! ## Statement trees -/
-
 def sx (s : String) : Syn (.stmt .body) := .simpleStmt (.exprStmt (.ident s))
 
 theorem dangling_else :
@@ -644,8 +621,6 @@ theorem decl_or_expr :
     parsesTo (fun n => stmt n .body) "revert(\"x\");"
       (.simpleStmt (.exprStmt (.call (.ident "revert") (.positional (.cons (.lit (.str (ascii "x"))) .nil)))))
       = true := by decide +kernel
-
-/-! ## Refused -/
 
 theorem unit_refused :
     unitErr "contract C { function f() public { break; } }" = some (35, "break outside a loop") ∧
@@ -676,8 +651,6 @@ theorem unit_out_of_profile :
       ["outside the profile: inlineAssembly", "outside the profile: storageLayout",
         "outside the profile: removedUnits"] := by
   decide +kernel
-
-/-! ## The parse stage -/
 
 def demoInput : Input where
   units := [⟨"a.sol", ascii "contract A { uint x; }"⟩, ⟨"b.sol", ascii "import \"a.sol\"; contract B is A { }"⟩]
