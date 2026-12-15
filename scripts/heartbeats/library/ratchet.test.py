@@ -115,7 +115,7 @@ class SerialBuildTests(unittest.TestCase):
              mock.patch.object(ratchet, "collect", return_value={"First": []}) as collect, \
              mock.patch.object(ratchet.subprocess, "call", side_effect=plain):
             self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
-        collect.assert_called_once_with(self.directory, ["First"])
+        collect.assert_called_once_with(self.directory, ["First"], provenance={})
 
     def test_records_accumulate_and_cache_identity_is_preserved(self):
         records = self.directory / "build-records"
@@ -146,6 +146,23 @@ class SerialBuildTests(unittest.TestCase):
         self.tools.kept.assert_called_once_with(["First", "Second"], canonical)
         self.assertEqual(kept.read_text(), "1\t1\t8201109\tdefinition x\n")
         self.assertEqual((canonical / "Second.tsv").read_text(), kept.read_text())
+
+    def test_build_cache_hit_is_reported_as_kept_by_check(self):
+        def lake(args, env):
+            (Path(env["HEARTBEATS_DIR"]) / "First.tsv").write_text("1\t1\t8366000\tdefinition x\n")
+            return 0, []
+        record = self.directory / "cached.tsv"
+        record.write_text("1\t1\t8201109\tdefinition x\n")
+        def kept(modules, records):
+            ratchet.write_inputs(records / "First.inputs.json", {"route": ratchet.ROUTE})
+            return {"First": record}
+        self.tools.kept.side_effect = kept
+        with mock.patch.object(ratchet, "lake", side_effect=lake), \
+             mock.patch.object(ratchet, "source", return_value=__file__):
+            self.assertEqual(ratchet.build(self.directory, ["First"]), 0)
+        provenance = {}
+        rows = ratchet.collect(self.directory, ["First"], provenance=provenance)
+        self.assertEqual((rows["First"][0][2], provenance), (8201109, {"First": "kept"}))
 
     def test_build_record_cannot_mask_failed_remeasurement(self):
         def lake(args, env):

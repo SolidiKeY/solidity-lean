@@ -353,6 +353,7 @@ def build(directory, targets):
     for stale in [*records.glob("*.tsv"), *records.glob("*.inputs.json")]:
         stale.unlink()
     (directory / "environment.json").unlink(missing_ok=True)
+    (directory / "kept").unlink(missing_ok=True)
     (directory / "targets").write_text("".join(t + "\n" for t in targets))
     try:
         tools = Tools()
@@ -397,7 +398,11 @@ def build(directory, targets):
     if status == 0:
         fresh = sorted(record.stem for record in built.glob("*.tsv"))
         if fresh:
-            rows = collect(directory, fresh)
+            provenance = {}
+            rows = collect(directory, fresh, provenance=provenance)
+            # check runs in a separate process. Preserve hits made during build.
+            (directory / "kept").write_text("".join(
+                m + "\n" for m in fresh if provenance.get(m) == "kept"))
             missing = sorted(set(fresh) - rows.keys())
             if missing:
                 print(f"heartbeats: cannot remeasure {', '.join(missing)}", file=sys.stderr)
@@ -493,8 +498,10 @@ def collect(directory, modules, fresh_only=False, provenance=None):
                         keep(records / f"{module}.tsv", kept[module])
     out = {m: read_record(records / f"{m}.tsv") for m in modules if (records / f"{m}.tsv").exists()}
     out = {m: rows for m, rows in out.items() if rows is not None}
+    hits = directory / "kept"
+    reused = set(hits.read_text().split()) if hits.exists() else set()
     for module in out:
-        provenance.setdefault(module, "fresh")
+        provenance.setdefault(module, "kept" if module in reused else "fresh")
     return out
 
 
