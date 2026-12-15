@@ -205,6 +205,7 @@ export function classify({ modules, compilerRoots, requiredSeeds, members = null
   // the edge on which a member outside the classification first imports into it.
   const classified = new Set(compiler);
   const crossings = compiler.filter((n) => library.has(n)).map((n) => ({ module: n, path: pathTo(reach, n) }));
+  const crossingEdges = [];
   for (const name of names) {
     if (!library.has(name)) continue;
     if (classified.has(name)) {
@@ -213,13 +214,14 @@ export function classify({ modules, compilerRoots, requiredSeeds, members = null
     }
     for (const imported of modules.get(name)) {
       if (classified.has(imported) && library.has(imported)) {
+        crossingEdges.push([name, imported]);
         findings.push(`crossing: ${[...pathTo(reach, name), imported].join(" -> ")}`);
       }
     }
   }
 
   const verifier = names.filter((n) => library.has(n));
-  return { names, verifier, compiler, required, boundary, crossings, findings,
+  return { names, verifier, compiler, required, boundary, crossings, crossingEdges, findings,
     outside: names.filter((n) => !library.has(n)) };
 }
 
@@ -251,7 +253,8 @@ function main(args) {
     console.log(rows.join("\n"));
   } else if (options.json) {
     console.log(JSON.stringify({ modules: result.names.length, verifier: result.verifier,
-      compiler: result.compiler.length, compilerModules: result.compiler, crossings: result.crossings, findings: result.findings }));
+      compiler: result.compiler.length, compilerModules: result.compiler, crossings: result.crossings,
+      crossingEdges: result.crossingEdges, findings: result.findings }));
   } else {
     for (const finding of result.findings) console.log(finding);
     console.log(`${result.names.length} modules, ${result.verifier.length} verifier members, ` +
