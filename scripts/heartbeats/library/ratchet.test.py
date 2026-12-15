@@ -26,6 +26,7 @@ class SerialBuildTests(unittest.TestCase):
         self.tools = mock.Mock(args=["-j1", "--plugin=fixture"])
         self.tools.environment = {"toolchain": "g", "binaries": {"bin/lean": "b"}}
         self.tools.kept.return_value = {}
+        self.tools.foreign.return_value = 0
         patch = mock.patch.object(ratchet, "Tools", return_value=self.tools)
         self.plugin = patch.start()
         self.addCleanup(patch.stop)
@@ -530,10 +531,18 @@ class MeasurementInputsTests(unittest.TestCase):
         self.assertEqual(restore.call_count, int(measured is not None))
         return rows, provenance, "".join(err)
 
+    def test_same_olean_with_moved_lines_is_another_record(self):
+        hashes = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
+        first = self.tools(hashes).kept(["A.Top"])
+        path = self.root / "A/Top.lean"
+        path.write_text("\n" + path.read_text())
+        self.assertNotEqual(first, self.tools(hashes).kept(["A.Top"]))
+
     def test_mixed_route_store_miss_then_canonical_hit(self):
         hashes = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
         inputs = self.tools(hashes).inputs(["A.Top"])["A.Top"]
         self.assertEqual(inputs.pop("route"), ratchet.ROUTE)
+        inputs.pop("source")
         old = self.store / f"A.Top.{ratchet.fingerprint(inputs)}.tsv"
         old.write_text("1\t1\t8366000\tdefinition x\n")
         rows, provenance, _ = self.collect(hashes, "1\t1\t8201109\tdefinition x\n")
@@ -593,6 +602,7 @@ class EnvironmentTests(unittest.TestCase):
         tools = object.__new__(ratchet.Tools)
         tools.env, tools.graph, tools.others = {"LEAN_GITHASH": "g"}, {}, None
         tools.options, tools.store = ["-j1"], self.dir
+        (self.here / "A.lean").write_text("def x := 1")
         tools.oleans = lambda modules: {m: "1" for m in modules}
         with mock.patch.object(ratchet, "ROOT", self.here), \
              mock.patch.object(ratchet, "source_dirs", return_value=[self.here]):
@@ -658,7 +668,7 @@ class EnvironmentTests(unittest.TestCase):
         self.baseline("M\t8201\nOld\t7\n")
         run = self.dir / "run"
         (run / "records").mkdir(parents=True)
-        (run / "records/route").write_text(ratchet.ROUTE)
+        ratchet.write_inputs(run / "records/Solidity.Tools.M.inputs.json", {"route": ratchet.ROUTE})
         (run / "records/Solidity.Tools.M.tsv").write_text("1\t1\t8201109\tdefinition x\n")
         env = self.env()
         ratchet.write_environment(run, env)
