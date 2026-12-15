@@ -59,7 +59,7 @@ import concurrent.futures, hashlib, itertools, json, os, pathlib, platform, re, 
 # Import drift, measured (hb3 result): 1290 modules rebuilt with unchanged source under six
 # leaf merges moved by at most 0.7 units; under a merge that changed 72 widely imported
 # files, 2 of 3200 rebuilt modules grew by more than 1% (1.5% and 1.7%), none by 2%.
-ROUTE = "lean-full-setup-no-outputs-v2"
+ROUTE = "lean-full-setup-no-outputs-v3"
 TOLERANCE = 2.0  # percent
 FLOOR = 10  # units; a growth below this never fails
 # Modules whose cost scales with the number of goals (H10297): reported, never a failure.
@@ -172,7 +172,9 @@ class Tools:
     """The toolchain, the compiled plugin and the record store."""
 
     def __init__(self):
-        self.env = lake_env()
+        # lake env reports overrides only. Snapshot the inherited values once
+        # so the fingerprint and the compiler see the same effective variables.
+        self.env = {**os.environ, **lake_env()}
         self.lean = self.env["LEAN"]
         source = (HERE / "HeartbeatLinter.lean").read_bytes()
         key = hashlib.sha256(source + self.env.get("LEAN_GITHASH", "").encode()).hexdigest()[:16]
@@ -195,7 +197,7 @@ class Tools:
         self.args = ["-j1", "-DElab.async=false", f"--plugin={self.plugin}"]
         # What a count depends on besides the source and the imports, without local paths.
         self.options = weak_args() + ["-j1", "-DElab.async=false", f"--plugin=HeartbeatLinter@{key}"]
-        self.environment = environment(self.lean, self.env.get("LEAN_GITHASH", ""), self.options)
+        self.environment = environment(self.lean, self.env.get("LEAN_GITHASH", ""), self.options, self.env)
 
     def oleans(self, modules):
         """module -> content hash of its current `.olean` (Lake's cache names artifacts by it)."""

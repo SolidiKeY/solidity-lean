@@ -666,6 +666,32 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(ratchet.environment_difference(env, other)[0].split(":")[0],
                          "binaries.lib/lean/libleanshared.so")
 
+    def test_child_uses_fingerprinted_inheritance_and_lake_overrides(self):
+        inherited = {"LD_PRELOAD": "/fixture.so", "LEAN_EXTRA": "caller",
+                     "LEAN_NUM_THREADS": "1", "HEARTBEATS_STORE": str(self.dir)}
+        overrides = {"LEAN": str(self.prefix / "bin/lean"), "LEAN_EXTRA": "lake",
+                     "LEAN_GITHASH": "g", "LEAN_PATH": "/stale"}
+        observer = b"fixture"
+        key = hashlib.sha256(observer + b"g").hexdigest()[:16]
+        (self.here / "HeartbeatLinter.lean").write_bytes(observer)
+        (self.dir / key).mkdir()
+        (self.dir / key / "HeartbeatLinter.so").touch()
+        ratchet.write_inputs(self.dir / "M.inputs.json", {"imports": {}})
+        with mock.patch.dict(os.environ, inherited, clear=True), \
+             mock.patch.object(ratchet, "lake_env", return_value=overrides), \
+             mock.patch.object(ratchet, "measurement_setup", return_value={}), \
+             mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
+            tools = ratchet.Tools()
+            os.environ["LD_PRELOAD"] = "/later.so"
+            ratchet.measure(tools, "M", self.dir)
+        child = run.call_args.kwargs["env"]
+        self.assertEqual(tools.environment["variables"], {"LD_PRELOAD": "/fixture.so", "LEAN_EXTRA": "lake"})
+        for name, value in tools.environment["variables"].items():
+            self.assertEqual(child[name], value)
+        self.assertEqual(child["LEAN_NUM_THREADS"], "1")
+        self.assertEqual(child["LEAN_PATH"], str(self.prefix / "lib/lean"))
+        self.assertEqual(child["HEARTBEATS_DIR"], str(self.dir))
+
     def test_environment_is_part_of_the_record_inputs(self):
         tools = object.__new__(ratchet.Tools)
         tools.env, tools.graph, tools.others = {"LEAN_GITHASH": "g"}, {}, None
