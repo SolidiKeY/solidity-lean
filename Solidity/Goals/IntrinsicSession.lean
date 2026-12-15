@@ -2,7 +2,7 @@ import Solidity.Tools.Goal
 import Solidity.Roadmap.Contracts
 import Solidity.Semantics.Callback
 import Solidity.Semantics.TransientWorld
-import Solidity.Semantics.EnvironmentProjection
+import Solidity.Correctness.IntrinsicSession.EnvironmentProjection
 
 /-! The intrinsic-session plan goal (`is0-intrinsic-session`), one module per goal. -/
 

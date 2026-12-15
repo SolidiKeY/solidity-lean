@@ -1,1 +1,1 @@
-import Solidity.Semantics.EnvironmentProjection
+import Solidity.Correctness.IntrinsicSession.EnvironmentProjection

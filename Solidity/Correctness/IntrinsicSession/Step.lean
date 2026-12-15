@@ -1,7 +1,7 @@
 import Solidity.Semantics.Callback
 import Solidity.Semantics.TransientWorld
 import Solidity.Roadmap.Contracts
-import Solidity.Semantics.EnvironmentProjection
+import Solidity.Correctness.IntrinsicSession.EnvironmentProjection
 
 /-!
 # The intrinsic session: world, bound, frames and the one-action step
