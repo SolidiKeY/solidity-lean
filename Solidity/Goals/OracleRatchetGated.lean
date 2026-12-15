@@ -2,25 +2,18 @@ import Solidity.Tools.Goal
 
 /-! `oracleRatchetGated` (`or1-oracle-ratchet`) is relative to Lean semantics.
 `scripts/oracle-ratchet/run.mjs` feeds rows and the manifest scoped to selected parts to
-`Check.lean`, which uses `gate` and `improves` below: this is the runner's actual checker.
-`committedManifest` is generated from `manifest.json` and checked by `lean-data.mjs check`.
-The kernel checks the recorded full run (H10357 option C) against each pin's verdict:
-agreement or the pinned mismatch outcome fingerprint. A known mismatch pin also stores a
-finding id, but `Pin.verdict` discards it; the run comparison does not check that id.
-For any run, the gate requires those verdicts and forbids unrecorded mismatches; baseline
-updates preserve complete pins or turn known mismatches into agreements. A recorded blocked
-case cannot satisfy a pin; an unrecorded blocked case is not a mismatch.
+`Check.lean`, which uses `gate` for run verdicts and `improves` for updates to an existing baseline.
+`lean-data.mjs check` compares `committedManifest` with `manifest.json`.
+The kernel checks the recorded full run (H10357 option C) against those pins.
 
-Expected values come from pinned solc/EthereumJS or solc semanticTests authors, never the
-model. Verdicts and fingerprints also depend on Lean's results. Bootstrap pins came from
-runs of the same oracles, so the recorded snapshot is a consistency check, not independent
-validation. -/
+Only pinned solc/EthereumJS or the solc semanticTests authors supply expected values.
+Lean results inform verdicts and fingerprints. Bootstrap pins came from the same
+oracles, so the snapshot establishes consistency with those pins only. -/
 
 namespace Solidity.OracleRatchet
 
-/-- What one oracle comparison observed. `mismatch` carries a fingerprint of both sides'
-observations, so a known mismatch whose outcome changed is a different value. `blocked`
-means no bilateral comparison happened (unsupported input, resource limit). -/
+/-- A mismatch carries an outcome fingerprint. `blocked` means no bilateral comparison
+occurred, for example on unsupported input or at a resource limit. -/
 inductive Observed where
   | agree
   | mismatch (outcome : String)
@@ -62,15 +55,17 @@ def lookup (run : List Row) (id : String) : Option Observed :=
 
 def unique (ids : List String) : Bool := decide (ids.Pairwise (· ≠ ·))
 
-/-- The gate: identifiers are unique, every recorded case is in the run with exactly its
-pinned verdict, and every unrecorded case of the run does not mismatch. -/
+/-- Require unique ids in each list and exact pinned verdicts (agreement or the matching
+mismatch fingerprint). `Pin.verdict` omits the finding id. Reject missing or blocked
+recorded cases and unrecorded mismatches.
+Unrecorded agreements and blocked cases are allowed. -/
 def gate (manifest : List Case) (run : List Row) : Bool :=
   unique (manifest.map Case.id) && unique (run.map Row.id) &&
   manifest.all (fun c => lookup run c.id == some c.pin.verdict) &&
   run.all (fun r => !r.observed.isMismatch || manifest.any (fun c => c.id == r.id))
 
-/-- A baseline update may only improve: every old case stays recorded with the same pin or
-becomes `agree`, and every known mismatch of the new manifest is an old one, unchanged. -/
+/-- Keep each old id with its full pin (including finding id and fingerprint) or agreement.
+Every new id must pin agreement. -/
 def improves (old new : List Case) : Bool :=
   old.all (fun c => new.any (fun c' => c'.id == c.id && (c'.pin == c.pin || c'.pin.isAgree))) &&
   new.all (fun c' => c'.pin.isAgree || old.any (fun c => c.id == c'.id && c.pin == c'.pin))
@@ -212,12 +207,10 @@ def recordedObservations : List Observed := [
   .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .mismatch "aeb45c52745e9e8d", .mismatch "8477073be1e05299", .mismatch "ca67fc3e5cc07ae1", .mismatch "d8f959ab89646736", .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree]
 -- END generated
 
-/-- Recorded observations paired with manifest ids; `lean-data.mjs` requires identical
-run and manifest ids, so this pairing is the run's own. -/
+/-- `lean-data.mjs` requires identical sorted run and manifest ids before writing observations. -/
 def recordedRun : List Row := List.zipWith Row.mk (committedManifest.map Case.id) recordedObservations
 
-/-- The recorded snapshot passes the gate: checked by the kernel, with linearly many
-comparisons (`ascending` for uniqueness, then the observations against the pins). -/
+/-- Kernel check with linearly many comparisons for sorted ids and pinned observations. -/
 theorem snapshot_accepted : gate committedManifest recordedRun = true := by
   have hs : ascending (committedManifest.map Case.id) = true := by decide +kernel
   have ho : recordedObservations = committedManifest.map (·.pin.verdict) := by decide +kernel
@@ -236,8 +229,7 @@ namespace Solidity.Goals
 
 open Solidity.Goal Solidity.OracleRatchet
 
-/-- An accepted oracle run has, for every recorded case, the verdict the manifest pins, and
-no unrecorded case mismatches; an accepted baseline update only improves the counts. -/
+/-- The recorded snapshot passes, and accepted runs and updates satisfy the pin contract. -/
 @[goal Solidity.Goals.oracleRatchetGated_holds "or1-oracle-ratchet"]
 def oracleRatchetGated : Prop :=
   gate committedManifest recordedRun = true ∧
