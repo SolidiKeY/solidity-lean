@@ -3,12 +3,11 @@ import Solidity.Calculus.DecideEval
 /-!
 # The elimination leaves no storage operation
 
-`LTm.elim` (`Calculus/Decide.lean`) reads every read of a write as a case
-tree over key equalities whose leaves observe the starting storage
-(`LTm.elim_eval`, `Calculus/DecideEval.lean`, says it reads what the term
-reads).  Here: on the terms it has a reading for, what it leaves mentions
-the starting storage only through the observation atoms `obsW`, `obsL`,
-`obsH` (`LTm.elim_stoFree`, `LFml.elim_stoFree`).
+`LTm.elim` (`Calculus/Decide.lean`) turns reads of writes into key-equality
+case trees whose leaves observe the starting storage. `LTm.elim_eval`
+(`Calculus/DecideEval.lean`) preserves the term's reading; here,
+`LTm.elim_stoFree` and `LFml.elim_stoFree` restrict starting-storage
+observations to `obsW`, `obsL`, `obsH` on terms with a reading.
 
 * **No storage in a term** (`LTm.StoFree`) is said by sorts: no subterm at a
   storage sort (`st`, `sts`) or a stored value's (`sv`), and no path step
@@ -30,10 +29,10 @@ the starting storage only through the observation atoms `obsW`, `obsL`,
   term on free segments, and each reader builder (`writeAt`, `delRS`,
   `ovRS`, `stripRS`, `pushRd`, `popRd`, `extendRd`, `svalRd`, …) keeps it.
 
-A storage in "save normal form" (`LTm.SaveNF`: the starting storage, saves,
-`pushSlot`s and `shrink`s on it at readable paths and values) is
-`Elimable` (`LTm.SaveNF.elimable`), so a read of it eliminates to a
-storage-free term (`LTm.SaveNF.find_stoFree`).
+Save normal form (`LTm.SaveNF`) starts with the starting storage and applies saves,
+`pushSlot`s and `shrink`s at readable paths and values. It is `Elimable`
+(`LTm.SaveNF.elimable`); reads eliminate to storage-free terms
+(`LTm.SaveNF.find_stoFree`).
 -/
 
 namespace Solidity
@@ -46,8 +45,7 @@ variable {C : Contract}
 
 /-! ## No storage in a term -/
 
-/-- A sort with no storage in it: not a storage's (`st`, `sts`), not a
-stored value's (`sv`). -/
+/-- A sort excluding storage (`st`, `sts`) and stored values (`sv`). -/
 def _root_.Solidity.Srt.noSt : Srt → Bool
   | .st | .sts _ | .sv _ => false
   | _ => true
@@ -62,9 +60,8 @@ def _root_.Solidity.Op2.readsSt {a b s : Srt} : Op2 C a b s → Bool
   | .at _ => true
   | _ => false
 
-/-- **The term mentions no storage**: every subterm at a sort with no
-storage in it (`Srt.noSt`), no step reading the storage it stands in; the
-starting storage is read only by the observation atoms. -/
+/-- Every subterm’s sort satisfies `Srt.noSt`; no step reads its storage.
+Only observation atoms read the starting storage. -/
 inductive LTm.StoFree : {s : Srt} → LTm C s → Prop where
   | var {p : PrimTy} (k : Nat) : LTm.StoFree (.var (p := p) k)
   | app0 {s : Srt} {o : Op0 C s} (hs : s.noSt = true) : LTm.StoFree (.app0 o)
@@ -92,8 +89,8 @@ inductive LTm.StoFree : {s : Srt} → LTm C s → Prop where
       LTm.StoFree (.kite a b t e)
   | err {s : Srt} (hs : s.noSt = true) : LTm.StoFree (.err : LTm C s)
 
-/-- A storage-free term is at a sort with no storage: the starting storage,
-a storage operation, a stored value never is one. -/
+/-- A storage-free term has a `Srt.noSt` sort; it is never the starting storage,
+a storage operation or a stored value. -/
 theorem LTm.StoFree.noSt {s : Srt} {t : LTm C s} (h : t.StoFree) : s.noSt = true := by
   cases h <;> first | rfl | assumption
 

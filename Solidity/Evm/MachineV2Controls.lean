@@ -3,21 +3,8 @@ import Solidity.Evm.MachineV2
 /-!
 # Version-2 EVM machine: witnesses and negative controls
 
-Concrete runs of `Evm/MachineV2.lean`, checked by the kernel (`rfl`):
-
-* `joint_witness` — one run uses every new instruction together: `CALLIN`
-  with input bytes, `RETURNDATASIZE`, `RETURNDATACOPY` and `REVERT` with the
-  copied data; its frozen projection is the frozen `REVERT`, and the lifted
-  frozen prefix agrees with the frozen run (`prefix_forget`).
-* `return_witness` — `RETURN` with data: a completed success that is not
-  the end of the code.
-* Negative controls: the revert data depends on the callee's reply
-  (`reply_observed`, so it is not a constant), while the frozen projection
-  cannot tell the two apart (`forget_blind`); a window over a storage slot
-  faults (`slot_window_faults`); copying past the buffer faults
-  (`copy_past_buffer_faults`); a call that is not entered empties the
-  buffer and is not journaled (`unentered_empty`); a part-written cell
-  keeps its other bytes (`partial_cell_keeps`).
+Kernel-checked concrete runs cover calls, return data, exits, frozen
+projection and negative controls. Details appear at each fixture below.
 -/
 
 namespace Solidity
@@ -42,8 +29,7 @@ input bytes of cell `0`, accepted, answering `out`. -/
 def entry (out : List UInt8) : CallRec :=
   ⟨⟨7, by unfold W; decide⟩, ⟨0, W_pos⟩, [0, 0, 0, 0], true, out⟩
 
-/-- **Joint satisfiability**: call, buffer, copy and data-carrying revert in
-one run; the revert keeps the journal of the call made before it. -/
+/-- Call, buffer, copy and revert together, retaining the call journal. -/
 theorem joint_witness :
     runV2 callThenRevert (machineWith [1, 2, 3, 4]) = .revert [entry [1, 2, 3, 4]] [1, 2, 3, 4] :=
   OutV2.eq_revertView (by decide +kernel)
@@ -95,8 +81,7 @@ theorem reply_observed :
   rw [h, joint_witness]
   decide
 
-/-- **The frozen projection is blind to it**: both runs forget to the same
-frozen revert. -/
+/-- Both replies project to the same frozen revert. -/
 theorem forget_blind :
     (runV2 callThenRevert (machineWith [5, 6, 7, 8])).forget =
       (runV2 callThenRevert (machineWith [1, 2, 3, 4])).forget := by

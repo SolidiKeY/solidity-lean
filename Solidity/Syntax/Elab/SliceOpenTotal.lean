@@ -8,7 +8,7 @@ Step `w1-kernel-total-v2-slice-open-defs` asked for a total mutual family
 bodies of `sliceOpen` / `sliceViewOf?` / `sliceNode` (`Syntax/Elab/Context.lean`)
 with only the recursive references renamed, and with unconditional defining
 equations. No such family exists; this module proves why with a concrete input
-(first part). Under R11 (H314, narrowed by H1392; Q-SLICE-1/2), the second part
+(first part). Additive beside the frozen v1, the second part
 adds a versioned v2: the partial bodies cut by a depth (`sliceOpenF` /
 `sliceViewOfF?` / `sliceNodeF`, entries `sliceOpenV2` / `sliceViewOfV2?` /
 `sliceNodeV2`), one unconditional equation per arm at depth `n + 1`. Its outputs

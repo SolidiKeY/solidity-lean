@@ -796,8 +796,8 @@ refusal propagates as a new halt, separately from returned ordinary reverts. -/
 def run (G : Glob E) (F : Fr) (plan : FailureExecution.RuntimePlan) (calls : AddressCalls E)
     (path : List Nat) (a : Address) (v : Word) (input : Bytes) (static : Bool) : AM E [] Outcome :=
   AM.preflight plan do
+    if F.static && v.val ≠ 0 then return (← AM.halt (.revert []))
     if F.depth ≥ 1024 then return .revert []
-    if F.static && v.val ≠ 0 then AM.halt (.revert [])
     match ← AM.lift (instanceAt G a) with
     | some c =>
       let m ← AM.lift mark

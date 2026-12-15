@@ -1,9 +1,11 @@
 # Shared executable AST translator
 
-Status: preparatory raw-reader extraction, not completion of the first checkpoint
-or the assignment. Base: `b419c3cf4f642ae519b66bebc26cdf2f7cf93574`.
-Branch: `codex/solidity-directruntime-20261104/shared-translator`.
-Repository: `/workspace/solidity-lean`.
+The shared executable boundary is a preparatory raw-reader extraction; full
+producer adoption, semantic parity and runtime closure remain open. The extraction
+baseline is `b419c3cf4f642ae519b66bebc26cdf2f7cf93574`, from
+`codex/solidity-directruntime-20261104/shared-translator` in
+`/workspace/solidity-lean`. Historical measurements below are source-bound
+observations, not validation of the current checkout.
 
 ## Concrete executable boundary
 
@@ -32,8 +34,8 @@ function : Reader → Json → String → Except String (String × FunDecl)
 contract : Reader → Json → Except String Contract
 ```
 
-B/C modules must capture their declaration-resolution tables in callbacks,
-dispatch only their owned forms, and connect all recursive callbacks through
+Memory/ControlTuple modules must capture their declaration-resolution tables in callbacks,
+dispatch only their supported forms, and connect all recursive callbacks through
 these steps. An isolated update of `reader.expression` does not reconnect the
 already-bound default `reader.statements`. `ReaderControls.lean` pins this caveat,
 connected nested extensions, both conditional bodies, left-child error priority,
@@ -64,8 +66,8 @@ source import-cycle check, not a generated-C closure or no-kernel runtime proof.
 Registration rows are proposed in the owned `registration-proposal.json`; shared
 roots, maps and trust pins were not edited.
 
-CR still owns the existing general printer/import route. CR must migrate its
-producer-owned wrapper to this executable boundary while preserving every
+The existing general printer/import route remains producer-owned. Its wrapper
+must migrate to this executable boundary while preserving every
 previously supported form and diagnostic, and provide its exact reviewed commit.
 No producer API was changed here. `lowerBodyLoops` currently lives in
 Frontend.Import (lines 221 onward at the base); copying it into Shared would
@@ -85,7 +87,7 @@ against the pinned compiler ASTJsonExporter (commit
 17 RawExpr and 42 RawStmt constructors and all 212 feature catalog entries.
 Every row separates source admission, Raw/elaboration input, proof closure,
 semantic catalog observations, backend gaps, ownership and candidate fixtures.
-It explicitly marks full per-construct positive/negative controls as pending; H30 supplies the integration-owner map below. The compiler exporter is preserved with its
+It explicitly marks full per-construct positive/negative controls as pending; integration dependencies are described below. The compiler exporter is preserved with its
 GPL header as source-provenance evidence. Catalog/schema inspection is not an
 AST-to-solc semantic-equivalence theorem.
 
@@ -97,11 +99,11 @@ contract-member refusal in UnsupportedContract.sol. These are raw-admission
 controls; sourceId selection/reporting, formula closure and producer parity still
 need their own tests.
 
-## Validation and reviews
+## Validation boundaries and historical evidence
 
 All heavy checks use the owned bounded.sh wrapper: Docker memory.max=12884901888,
 memory.swap.max=0, one CPU; LEAN_NUM_THREADS=1 and explicit Lean -j1. The outer
-cgroup/host available-memory guard monitors H1's 4 GiB reserve. Writer locking
+cgroup/host available-memory guard monitors a 4 GiB reserve. Writer locking
 covers commands. Actual Lean 4.24.0 (797c613), Lake 5.0.0-src+797c613 were read.
 The alternate config has focused Shared defaults for MCP lean_build; tracked
 run-lean.sh still requests its tracked full default targets. Native/WASM build
@@ -130,21 +132,22 @@ compiled closure, native/WASM provenance and final full gates are still pending.
 New module central registration is a proposal; no shared generated edits are
 silently made to pass roots checks.
 
-## Queue and handoff
+## Remaining integration obligations
 
 1. Census: initial schema-complete index saved; per-form semantic/backend closure,
-   all matching controls and per-form semantic/backend closure remain pending. H30 owner assignments are recorded.
+   all matching controls and per-form semantic/backend closure remain pending. Integration dependencies are recorded.
 2. First shared boundary: raw-reader callbacks and primitive intrinsic builder compiled/reviewed;
    full producer parity/adoption/migration and native/WASM closure remain pending.
-3. Integration: no exact reviewed B memory/C control or CR migration commits have
-   been received/consumed. A remains the only Shared/DirectRuntime writer.
+3. Integration: exact reviewed Memory/ControlTuple and producer migration commits
+   must be consumed before claiming integrated parity. Shared/DirectRuntime has
+   a separate write boundary from those dependencies.
 4. Final ledger/proofs/performance/handoff: partial source packet only. Required
    full tests, proofs, reviews and serial runtime evidence remain open.
 
-No push, merge, PR or publication. The persistent goal remains active for the
-whole assignment; this preparatory packet is not final acceptance.
+The preparatory extraction does not establish final acceptance; the integration,
+proof and runtime obligations above remain open.
 
-## Intrinsic executable API increment
+## Intrinsic executable API
 
 Shared.Intrinsic imports Calculus.Spec; its static local closure has 104 modules
 and reaches no other Frontend module. Its additional exact signatures are:
@@ -184,24 +187,24 @@ scope checks (846–875), Problems.obligation (140–192) and the specified test
 wrappers. Changing only formula construction leaves a second AST translation path
 and does not satisfy this assignment.
 
-## H30 ownership and recovered API packet
+## Integration boundaries and API provenance
 
-The original executor was reattached with the branch, b2c27cb7 source commit and
-uncommitted Intrinsic intact. A recovery diff/untracked archive was saved before
-writes. A alone owns Shared, DirectRuntime and this lane's documentation/tests.
-Shared generated roots, module maps, trust pins, Scoped and Source/ExtCall remain
-untouched. B owns registered Memory modules, C ControlTuple modules and D the
-registered native/browser scripts. Integration owners: CR Admission/P8 migration;
-V11 MemoryOps; V09 Passes; VY5 H16 Source; V08 Lowering/V08; V16 Aggregates/Roadmap.
-These ownership answers resolve DRA-OWNER-1; they grant no extra A write scope.
+The recovered API baseline is source commit b2c27cb7; its Intrinsic recovery
+diff/untracked archive preserves the extraction provenance. Shared/DirectRuntime,
+registered Memory and ControlTuple modules, and native/browser scripts have
+separate integration boundaries. Admission/P8 migration, MemoryOps, Passes,
+Source, Lowering and Aggregates/Roadmap remain integration dependencies.
+Shared generated roots, module maps, trust pins, Scoped and Source/ExtCall are
+outside the extraction's write scope. The recorded DRA-OWNER-1 resolution grants
+no additional write scope.
 
 The API packet is API-HANDOFF.md in the owned test directory. Its exact committed
 SHA/path receipt is saved in artifacts/API-RECEIPT.json after committing. Reader
 signatures remain unchanged from b2c27cb7. Intrinsic is implemented and checked,
-not a placeholder proof or declaration stub. First-checkpoint completion still
+not a placeholder proof or declaration stub. Full shared-boundary acceptance still
 requires full producer parity/adoption and native/WASM closure evidence.
 
-## Whole-root metadata refusal increment
+## Whole-root metadata refusals
 
 The original decoder algorithms and recursive callbacks are unchanged. Metadata
 validation runs after successful complete decoding, using existing J.nodes to
@@ -232,7 +235,7 @@ not standalone runtime timings, a stable overhead factor or RUNTIME_GATE_PASS.
 The benchmark and source/C/olean hashes are saved in evidence/metadata-* files.
 Full native/WASM closure and before/after verification evidence remain pending.
 
-## Coverage and refusal checkpoint handoff
+## Coverage and refusal controls
 
 The census now records source-hash anchors, fixture/compiler identities, JSON
 pointers, source ranges/lines and enclosing declarations for all 57 modern
@@ -281,13 +284,13 @@ remain partial; FIRST adoption/parity remains partial; exact reviewed B/C/CR
 integration remains pending; native C/WASM closure, exact-base/head runtime,
 exact theorem/axiom comparisons and final full gates remain pending. The existing
 general SolcJson translation has not migrated, so no single-boundary completion
-or RUNTIME_GATE_PASS is claimed. Registration remains a central proposal; H30
-excludes generated roots/maps/trust pins from this lane. No push/PR/publication.
+or RUNTIME_GATE_PASS is claimed. Registration remains a central proposal; the extraction scope
+excludes generated roots/maps/trust pins from this lane.
 
-## H35 VM validation and cache delivery blocker
+## VM validation and cache delivery evidence
 
-H35 requires owned-module build, axiom inventory and controls on this VM, then
-cache shipment before reporting a checkpoint done. The four owned modules built
+The original validation contract required module builds, axiom inventory and
+controls on this VM, followed by cache shipment for acceptance. The four owned modules built
 successfully at implementation713a0612 (340jobs); the new AxiomInventory file had
 zero per-file MCP errors. Eleven repository per-file gates passed, including all
 nine existing controls and current/exact-base axiom inspections. Lean4.24.0 and
@@ -315,14 +318,14 @@ The pack is600359272bytes, SHA256
 cac02c95edef9190666bd7e11333438c348039e09251ed9415645fc14ddeb6f2.
 Its absolute path and manifests are in evidence/h35/cache-receipt.json.
 
-H35-CACHE asks whether the coordinator retrieves/relays this verified pack or
-provides a worker-side invocation/routing configuration. The self-contained
-question/options are saved in evidence/h35/scope-question.json. H35 checkpoint
-acceptance remains blocked until real delivery evidence; previously implemented
-checkpoints are not represented as H35-complete. Full assignment B/C/CR integration,
+The resolved cache question records coordinator retrieval/relay versus
+worker-side invocation/routing configuration for this verified pack. The self-contained
+question/options are saved in evidence/h35/scope-question.json. Shipment-based acceptance required real delivery evidence; implementation alone
+did not satisfy that validation contract. The custody policy below supersedes
+this shipment requirement. Full assignment B/C/CR integration,
 complete construct/source/proof parity and native/WASM/final full gates remain open.
 No production file changed after implementation713a0612; this increment adds
-validation tooling/evidence only. No goal creation/reset, push, merge or publication.
+validation tooling/evidence only.
 
 The final cache verifier also checks all583 mapping schemas/output-prefix
 references, duplicate-key consistency and the4owned mappings against actual
@@ -331,16 +334,16 @@ This strengthened check passed in24.991s with19812KiB child maximum RSS. Source
 trace freshness relies on the preceding build gates. Independent finder/skeptic
 final reviews found no further defect; no delivery/installability claim follows.
 
-## H41 custody and 57-kind source-reader backfill
+## Cache custody and 57-kind source-reader controls
 
-H41 amends H35: retain verified packs on this VM with their path/SHA; the
+Cache custody policy: retain verified packs on this VM with their path/SHA; the
 coordinator pulls them; never run ship-cache.sh on this VM; future delivery is
 coordinator-pending. The coordinator reports receipt at
 $XDG_STATE_HOME/cloudvm-coord/receipts/shared-translator-cache-received-20261105T025521Z.json
 and verification of SHA cac02c95edef9190666bd7e11333438c348039e09251ed9415645fc14ddeb6f2.
 The600359272-byte pack remains in its original artifacts/h35/cache-ship path;
 its SHA was rechecked locally. The host receipt itself was not read here.
-Installation/runtime closure does not follow. H35-CACHE is resolved, not a
+Installation/runtime closure does not follow. The cache question is resolved, not a
 remaining permission request; historical failed-shipment logs remain unchanged.
 
 This backfill freezes observations for57modern Solidity kinds in each of two
@@ -383,7 +386,7 @@ Adopted published8495f1de in merge d6894545, preserving owned metadata controls.
 Compose wires the published Memory.Reader and ControlTuple.Adapter through one
 recursive executableReader; DirectRuntime uses it for contract/function reads.
 There is no failure-catching fallback. Reference parameters/returns and unsupported
-siblings retain their existing guards. At this checkpoint Scope/Compose registration was proposed
+siblings retain their existing guards. Scope/Compose registration was initially proposed
 locally, without modifying shared roots; published9584 later registers Scope.
 
 Plain obligation preparation now reuses the existing renameStmts before the loop
@@ -418,7 +421,7 @@ versions are in evidence/adoption-f77/gates.log. Source ownership audit passes
 against the explicitly authorized adopted master; original decoder/proof-search
 comparisons remain pinned to original source. No unowned producer path was edited.
 
-H41 local delta contains six owned modules/18artifacts/6mappings, verified against
+The local cache delta contains six owned modules/18artifacts/6mappings, verified against
 trace outputs, cache mappings and archive bytes. Path:
 /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/cache-f77/15a78eb6ba12/owned-delta.tar.zst
 SHA256047cfd99894d0943e9cdd728122ac48db0b2103652a97444944efbcc2325f167,
@@ -437,12 +440,11 @@ but producer migration, full/native/WASM gates and source parity are not complet
 Fresh six-module source/C/olean/trace fingerprints are saved beside these logs.
 
 
-## Published9584 adoption and canonical coverage backfill
+## Canonical coverage and Scope registration provenance
 
-Explicitly authorized master9584f9e7 was fetched,remote-ancestry verified and merged
-without conflicts in44da2669. All owned production bytes are unchanged from
-abe3fb8c. Master delivers identical Scope plus C's separate intrinsic model controls;
-it does not deliver CR's existing-import migration. Scope is centrally registered
+Publication9584f9e7 (merge44da2669) has production bytes unchanged from
+abe3fb8c and identical Scope plus separate ControlTuple intrinsic model controls;
+it does not include the existing-import migration. Scope is centrally registered
 on master; Compose remains a local proposal. No shared root/map edit was made.
 
 Local bounded build344jobs,MCP0 and all8focused per-file gates passed,including
@@ -475,15 +477,14 @@ traces and mappings; bytes are identical to the earlier local delta:
 /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/cache-packs/1a3bce261301/owned-delta.tar.zst
 SHA256047cfd99894d0943e9cdd728122ac48db0b2103652a97444944efbcc2325f167,
 965584bytes,18artifacts/6mappings. Delivery remains coordinator-pending; dependency
-caches/toolchain must match. H41 was obeyed: no ship-cache.sh invocation. Fresh
+caches/toolchain must match. No ship-cache.sh invocation occurred. Fresh
 source/C/olean/trace fingerprints and cache/gate receipts are in adoption-9584.
 
 
-## Publishedb86 adoption and direct-result coverage
+## Direct-result coverage and full Shared registration
 
-Fetched remote-verified b86ae456 and merged in34afa7f0. One Compose add/add conflict
-was resolved to the published reviewed docstring correction; executable code is
-unchanged. All five Shared modules are now centrally registered on master. Later
+Publication b86ae456 (merge34afa7f0) contains a reviewed Compose docstring
+correction with unchanged executable code. All five Shared modules are now centrally registered on master. Later
 owned Translate/Intrinsic/DirectRuntime changes remain preserved. CR migration was
 not delivered; no producer paths were directly edited. Adoption.json records exact
 source hashes and receipt attribution.
@@ -506,10 +507,10 @@ Coordinator reports byte delivery of the prior965584-byte cache delta with SHA
 047cfd99894d0943e9cdd728122ac48db0b2103652a97444944efbcc2325f167 and host receipt
 $XDG_STATE_HOME/cloudvm-coord/receipts/sched-20261105T1200Z/shared-cache-received.json.
 Host receipt is unread locally; installation/entrypoint migration/parity/native
-closure do not follow. H41 remains in force for refreshed packs. CR migration,
+closure do not follow. The same custody policy applies to refreshed packs. CR migration,
 DR-A-META,exhaustive form parity,source preservation,native/WASM closure,before/after
-runtime and full final gates remain open. Original queue checkpoints stay partial;
-no RUNTIME_GATE_PASS or goal completion is asserted.
+runtime and full final gates remain open. Complete construct/source parity remains open;
+RUNTIME_GATE_PASS remains pending.
 
 
 Fresh KeySort and SolKey377/131/131 annotations checks passed under actual cgroup
@@ -521,14 +522,14 @@ SHA256eb91e1e42a61cbd72744bb8290fea7cdb10c139cbfeaa47a08a52a2e52646519,
 964484bytes,18artifacts/6mappings,fully verified locally. It remains coordinator-
 pending and requires matching dependencies/toolchain. The earlier047cfd99 pack
 is byte-delivered per coordinator receipt; that receipt does not cover this new
-pack. H41 obeyed; no ship-cache.sh invocation. Evidence and fresh source bindings
+pack. No ship-cache.sh invocation occurred. Evidence and fresh source bindings
 are in adoption-b86. RUNTIME_GATE_PASS remains pending.
 
 
-## Published8bf and paired box/diamond backfill
+## Paired box/diamond controls and IR import boundary
 
-Remote-verified8bf83218 adopted cleanly inb4990c26;owned production files remain
-byte-identical to459c19a8. New SolcJson.IrImport selects an IR JSON channel,not the
+Publication8bf83218 (mergeb4990c26) has production files byte-identical
+to459c19a8. New SolcJson.IrImport selects an IR JSON channel,not the
 existing AST import migration. All five Shared modules remain centrally registered.
 Local344-job build,axiom inventory and Composed/DirectResult controls passed in
 31.133s,RSS1250004KiB,minimum outer available6072496128bytes. Actual toolchain
@@ -553,7 +554,7 @@ regeneration preserved the gated normalized fixture byte-for-byte and passed in
 Both independent read-only finder/skeptic reviews found no confirmed defect and
 used no Lean/server. No full original queue item or RUNTIME_GATE_PASS is claimed.
 CR migration,DR-A-META,complete form/source parity,native/WASM closure,before/after
-runtime and final full gates remain open. H41 remains in force.
+runtime and final full gates remain open. Cache custody policy remains in force.
 
 
 Fresh8bf KeySort and SolKey377/131/131 annotations checks passed;actual cgroup
@@ -569,10 +570,10 @@ source/compiled provenance and gate/cache receipts are in adoption-8bf. No final
 RUNTIME_GATE_PASS or full original queue completion follows.
 
 
-## Published3ad and native executable checkpoint
+## Native executable validation boundary
 
-Verified master3ad22f66 adopted cleanly in8de74453. Owned production bytes are
-unchanged;no new frontend/runtime producer API or CR AST migration was delivered.
+Publication3ad22f66 (merge8de74453) preserves production bytes; it supplies
+no new frontend/runtime producer API or existing AST importer migration.
 Local344-job build,axiom inventory,modal and prior direct-result controls passed
 before native compilation. No Lean implementation,theorem,budget or trust change.
 
@@ -613,14 +614,12 @@ source preservation,CR migration,DR-A-META,complete form parity,before/after run
 and final gates remain pending. No RUNTIME_GATE_PASS or original queue completion.
 
 
-During checkpoint preparation coordinator explicitly required rebase onto published
-e6849d3b before the next commit. Preserved original committed history at
-refs/codex-recovery/shared-translator/pre-e684-8de74453b38b and WIP tracked.patch/
-untracked.tar under artifacts/rebase-e684. Replayed17owned commits;only Compose
-comment conflicted,resolved to exact reviewed prior source;autostash restored WIP.
-Three merge-only historical evidence files were restored byte-exact from the old
-Git blobs. Production source,desired dirty patch and all46untracked files were
-verified preserved before metadata updates;no code/premise weakening or data loss.
+Publication e6849d3b has recovery provenance at
+refs/codex-recovery/shared-translator/pre-e684-8de74453b38b and tracked.patch/
+untracked.tar under artifacts/rebase-e684. The preserved17-commit source uses the
+exact reviewed Compose comment; three historical evidence files match their old
+Git blobs. Production source, the pending patch and all46untracked files were
+verified preserved without code/premise weakening.
 
 Initial post-rebase bundle passed build/threeLean gates/native controls but failed
 the static ownership audit because its old3ad baseline had not been updated after
@@ -646,7 +645,7 @@ pipe a packager via noninteractive Docker stdin did no packaging;it is not count
 as validation. The file-backed packager above performed the actual verified work.
 
 
-After required rebase/native checkpoint commit,fresh KeySort and SolKey377/131/131
+For the source-bound native validation, KeySort and SolKey377/131/131
 annotations checks passed. Actual Lean4.24.0/Lake5.0.0-src+797c613,scope memory.max
 12884901888/swap.max0/cpu.max=100000 100000 remain verified. KeySort/cache4.669s,
 RSS252528KiB,min6243352576bytes. Fresh6module18artifact/6mapping cache verified:
@@ -657,13 +656,12 @@ ship-cache.sh invocation. Fresh source/compiled fingerprint receipt and gate/cac
 logs are in adoption-3ad. RUNTIME_GATE_PASS and whole-lane completion remain pending.
 
 
-## Published708 adoption
+## Source-bound native replay and cache provenance
 
-Coordinator published the complete prior owned head1d8e6c30 as an ancestor of
-70845978. Required rebase completed cleanly to708;all owned files are byte-identical
-across those heads and original history is preserved. Recovery ref:
-refs/codex-recovery/shared-translator/pre-70845978. This is adoption of integrated
-work,not completion or delivery of the pending CR AST importer migration.
+Publication70845978 contains head1d8e6c30 with byte-identical source files.
+Recovery provenance: refs/codex-recovery/shared-translator/pre-70845978.
+This source identity does not establish completion or delivery of the pending
+existing AST importer migration.
 
 Fresh bounded344-job owned build,axiom inventory,modal/direct controls,native18+2
 and ownership audit passed32.846s,RSS1250056KiB,min5558743040bytes. Exact source/C/
@@ -674,7 +672,7 @@ Read-only finder/skeptic,no Lean/server,confirmed ancestry,owned preservation,ga
 exit0 and appropriate limits. Native replay archive remains dc2e7041 and current
 Lean cache eb91e1e4,local/coordinator-pending absent further byte-delivery receipt.
 CR migration/DR-A-META,exhaustive binary/source/form parity,WASM,before-after runtime
-and full final gates remain open. Existing goal is not reset or completed.
+and full final gates remain open.
 
 
 Fresh708 KeySort and SolKey377/131/131 checks passed with actual scope memory.max
@@ -682,20 +680,18 @@ Fresh708 KeySort and SolKey377/131/131 checks passed with actual scope memory.ma
 minimum outer available5536673792bytes. Current verified6module18artifact/6mapping
 cache964484bytes,SHA256eb91e1e42a61cbd72744bb8290fea7cdb10c139cbfeaa47a08a52a2e52646519:
 /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/cache-packs/8f03f21288f3/owned-delta.tar.zst
-Local/coordinator-pending,not shipment/installation. H41 no ship-cache.sh invocation.
+Local/coordinator-pending,not shipment/installation. No ship-cache.sh invocation occurred.
 Current source/compiled fingerprints and cache/gate receipt are under adoption-708.
-No get_goal capability is exposed;the existing goal is not reset or completed.
 
 
-## Published1ae rebase and durable ownership audit
+## Historical merge-base audit and source equivalence
 
-Coordinator integrated19f8973d through source-equivalent cherry-picks1dcfab2e/
-79dca631,not original commit ancestry. All owned files matched the published tree.
-Required rebase onto1aeaf276 completed cleanly,skipping already-applied8f03f212/
-19f8973d;old identities remain in recovery ref
-refs/codex-recovery/shared-translator/pre-1aeaf276. No runtime source changed.
+Publication1aeaf276 contains source-equivalent cherry-picks1dcfab2e/79dca631
+of19f8973d, rather than original commit ancestry. The duplicate8f03f212/19f8973d
+identities remain in recovery ref
+refs/codex-recovery/shared-translator/pre-1aeaf276. Runtime source is unchanged.
 
-The optional static ownership audit now uses the unique merge base of HEAD and
+The historical optional static ownership audit used the unique merge base of HEAD and
 fetched refs/remotes/origin/master,requiring pinnedb419 ancestry. This prevents a
 new hard-coded SHA edit for each publication and continues checking unpublished
 tracked/untracked tree deviations. Ambiguous ancestry fails closed. Caller MUST
@@ -720,20 +716,20 @@ Fresh KeySort/SolKey377/131/131 and6module18artifact cache verification passed:
 Lake5.0.0-src+797c613 remain actual. Current964484-byte cache SHA256
  eb91e1e42a61cbd72744bb8290fea7cdb10c139cbfeaa47a08a52a2e52646519 is locally verified:
 /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/cache-packs/1b55edee9249/owned-delta.tar.zst
-H41 delivery remains coordinator-pending;no ship-cache.sh invoked. Native archive
+Cache delivery remains coordinator-pending;no ship-cache.sh invoked. Native archive
 dc2e7041 remains immutable. Full goal/CR metadata decision/WASM/closure are unchanged.
 
 
-## H68: fixed audit publication and metadata policy
+## Fixed audit publication and metadata policy
 
-H68 supersedes the moving-reference ownership audit described above: ownership-baseline.json records publication 4095d848297d87e374b4f069692511cfe4a36cf7. The audit verifies both ancestry edges and never reads origin/master to select its baseline. Original b419/fcdd decoder, builder, proof-search and wrapper comparisons remain unchanged.
+The fixed publication supersedes the moving-reference ownership audit described above: ownership-baseline.json records publication 4095d848297d87e374b4f069692511cfe4a36cf7. The audit verifies both ancestry edges and never reads origin/master to select its baseline. Original b419/fcdd decoder, builder, proof-search and wrapper comparisons remain unchanged.
 
-Human H68 selected DR-A-META option 1: retain required typeIdentifier/tryCall metadata in producer output and migrate compatibility fixtures, preserving existing normalization and loop annotations. migration-packet.json and API-HANDOFF.md relay the concrete decision to CR/D; producer changes and exact reviewed migration commits remain owner dependencies. Prior pending-choice statements are superseded.
+The selected DR-A-META metadata policy is to retain required typeIdentifier/tryCall metadata in producer output and migrate compatibility fixtures, preserving existing normalization and loop annotations. migration-packet.json and API-HANDOFF.md relay the concrete decision to CR/D; producer changes and exact reviewed migration commits remain owner dependencies. Prior pending-choice statements are superseded.
 
-H68 audit checkpoint gates passed on this VM: owned serial build344 jobs; axiom inventory; modality/direct-result controls; KeySort; SolKey377/131/131; fixed audit and isolated Git regression. Combined37.386s,RSS1250672KiB; memory.max12884901888/swap.max0, outer minimum15216594944bytes. Exact commands/output and independent read-only finder/skeptic(no findings, no Lean/server) are in evidence/h68. No Lean declarations changed. Cache bytes remain source-identical; current-head packaging follows the commit under H41. Full runtime gate remains pending.
+Fixed-publication audit gates passed on this VM: owned serial build344 jobs; axiom inventory; modality/direct-result controls; KeySort; SolKey377/131/131; fixed audit and isolated Git regression. Combined37.386s,RSS1250672KiB; memory.max12884901888/swap.max0, outer minimum15216594944bytes. Exact commands/output and independent read-only finder/skeptic(no findings, no Lean/server) are in evidence/h68. No Lean declarations changed. Cache bytes remain source-identical; current-head packaging follows the commit under the cache custody policy. Full runtime gate remains pending.
 
 
-## H68 compatibility fixture checkpoint
+## Metadata compatibility fixture controls
 
 Five fresh pinned0.8.34 compiler executions migrated all five owned .ast.json source fixtures to required metadata retention.424 typeIdentifier values and27 tryCall flags are bound to raw compiler nodes by kind/source span and retained declaration IDs. ComposedReaders was already retained and remains byte-identical; four other fixtures change. All other normalized JSON values match recorded4095, including builtin IDs and loop annotations. Fresh raw compiler output and exact source/compiler/fixture hashes are saved under evidence/h68. No producer-owned code changed.
 
@@ -741,65 +737,65 @@ The shared retention helper only copies authenticated compiler metadata onto exi
 
 Owned build344 jobs,axiom inventory and eight affected per-file controls passed. Controls preserve exact admission/refusal diagnostics, declaration/overload selection, unsupported siblings,Yul refusal,eight finite intrinsic samples,public direct/modality outcomes.114 existing source witness identities and two compiler pins still pass. Native18exact comparisons+2failclosed passed against binary1d327a56; instrumented runtime0.126s is not a before/after benchmark. Combined33.774s,RSS1256288KiB;scope12GiB/swap0/CPU1;outer reserve minimum15028285440bytes. Review repair aggregate+dedicated regeneration/preflight passed3.457s,RSS172672KiB. No Lean declaration,axiom,premise,refusal or budget changed.
 
-This completes the H68-owned fixture backfill, not the full lane. CR still owns actual existing importer migration and must deliver its exact reviewed commit; DR-D owns WASM delivery. No emcc/wasm-opt was on the current VM PATH. Existing import still uses printer/parser/macro construction. Exhaustive per-form/source preservation,full binary closure,WASM,before/after benchmark and final full gates remain open;RUNTIME_GATE_PASS pending.
+These controls cover the metadata fixture backfill; full integration remains open. CR still owns actual existing importer migration and must deliver its exact reviewed commit; DR-D owns WASM delivery. No emcc/wasm-opt was on the current VM PATH. Existing import still uses printer/parser/macro construction. Exhaustive per-form/source preservation,full binary closure,WASM,before/after benchmark and final full gates remain open;RUNTIME_GATE_PASS pending.
 
 
-## H44 source-only split and retained data
+## Source-only delivery and retained data
 
-H44 supersedes the H68 data locations above. Held a073878cf3dd1bd8fb82cfc067ca4cedcb711bb1 is preserved by refs/codex-recovery/shared-translator/pre-h44-a073878c. Generated fixtures,raw compiler ASTs,logs,receipts,variant cases/matrices and current ledgers live only under ignored /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/h68-bulk. Tracked fixture/ledger/inventory files are restored exactly to4095. Historical coverage-inventory.json/inventory.py and earlier evidence references retain baseline provenance; they do not claim migrated hashes. Current receipt paths are in migration-packet.json.
+The source-only delivery layout supersedes the earlier data locations above. Generated fixtures,raw compiler ASTs,logs,receipts,variant cases/matrices and current ledgers live only under the ignored bulk directory `$BULK_DIR`: the exact `artifacts/…` directory under tests/directruntime-20261104/shared-translator/ that the controls read (see the paths in `tests/directruntime-20261104/shared-translator/AdmissionControls.lean`), in the /workspace/solidity-lean checkout. Tracked fixture/ledger/inventory files are restored exactly to4095. Historical coverage-inventory.json/inventory.py and earlier evidence references retain baseline provenance; they do not claim migrated hashes. Current receipt paths are in migration-packet.json.
 
-The source-only increment carries scripts,Lean control changes,docs,small policy configuration and bulk-manifest.json. Its recorded archive has absolute VM path,size,SHA-256 and an internally pinned per-file inventory. Copy the archive into archiveRelative,extract with tar --zstd -xf ARCHIVE -C tests/directruntime-20261104/shared-translator/artifacts/h68-bulk,and run verify-bulk.py before tests. There is no data download or fallback to legacy fixtures. H41 cache transfer remains separate;no ship-cache.sh.
+The source-only increment carries scripts,Lean control changes,docs,small policy configuration and bulk-manifest.json. Its recorded archive has absolute VM path,size,SHA-256 and an internally pinned per-file inventory. Copy the archive into archiveRelative,create `$BULK_DIR` (the directory the controls read, as above) and extract with tar --zstd -xf ARCHIVE -C "$BULK_DIR",and run verify-bulk.py before tests. There is no data download or fallback to legacy fixtures. Cache transfer remains separate;no ship-cache.sh.
 
 Owned backfill now observes all806 inventoried selected-field variants from49 existing corpus fixtures through the same test driver: default165decoded/388refused/253noStandalone;composed172/381/253.553 unknown-root refusals per reader;25 natural differences are18 refusal reasons and7 newly decoded witnesses. Case hashes,source pointers/IDs/spans and field labels are independently checked. This corpus includes intentional mutations and unauthenticated compiler-header claims;it does not establish exhaustive grammar coverage,intrinsic proof closure,source preservation or backend support. No new translator is introduced.
 
 Checking cost was warned and measured: original57-kind driver3.198s;uncached806 capture39.646s;invocation-local parsed-fixture caching reduces frozen extended per-file replay to5s(rounded toolkit duration),with identical old/new matrices. Whole ownedbuild+axiom+frozen/preflight/audit11.002s,RSS1192416KiB,min13983961088B. Those are different test workloads and timing boundaries,not a production runtime benchmark. Final cached-driver MCP0errors27.290s;post-relocation checks are recorded in retained evidence. No budgets,theorems,refusals or producer paths change.
 
-H44 final VM gates PASS: all10affected-file MCP diagnostics0errors(280.760s,scopepeak2277277696B,minreserve11911069696B);server stopped. Owned344-job build,axiom inventory,11per-file controls including original57-kind plus806variant suites,metadata/modality/114witness preflights,native18+2,audit defect regression and SolKey377/131/131 all pass39.992s,RSS1254016KiB,minreserve12709044224B. Actual Lean4.24.0/Lake5.0.0-src+797c613;12GiB/no-swap,-j1,threads1. Exact commands/outputs are in retained evidence/h44.
+Source-only delivery VM gates PASS: all10affected-file MCP diagnostics0errors(280.760s,scopepeak2277277696B,minreserve11911069696B);server stopped. Owned344-job build,axiom inventory,11per-file controls including original57-kind plus806variant suites,metadata/modality/114witness preflights,native18+2,audit defect regression and SolKey377/131/131 all pass39.992s,RSS1254016KiB,minreserve12709044224B. Actual Lean4.24.0/Lake5.0.0-src+797c613;12GiB/no-swap,-j1,threads1. Exact commands/outputs are in retained evidence/h44.
 
 Frozen archive: /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/h44/bulk-0de09096a654c43c.tar.zst
 207427bytes;SHA256 0de09096a654c43ce6ecf6bf2ae958bffca8dbc2732273b4db881ffba28978a5;50datafiles/3229786bytes. verify-bulk.py and independent actual extraction roundtrip passed. Independent final finder/skeptic read-only reviews found no hidden bulk,scope or completion defect. Manifest is committed;archive stays on this VM for coordinator pull. No publication or shipment is claimed. Full lane and RUNTIME_GATE_PASS remain pending CR migration,D WASM,full parity/closure and final gates.
 
 
-## Adopt published5f7 checkpoint
+## Publication-pinned audit regression
 
 Coordinator2026-11-06 published5f7bb1441566aaad64a34436904afc61de762fd2,including e778 through fb30388ff. Fetch and both original-base/e778 ancestry checks passed. Startup checkout da74bc6b contained two automatic publication merges and matched5f7 byte-for-byte;refs/codex-recovery/shared-translator/pre-5f7bb1441 preserves it. Requested rebase completed cleanly to5f7 without source/data loss. No runtime Shared/DirectRuntime source differs from4095.
 
-H68 ownership-baseline.json is explicitly updated to that exact recorded5f7 commit;no moving reference determines the pin. The disposable regression now reads this recorded pin for its checkout and receipt. Its old moving-audit control still uses the original4095 code,so the reported defect remains independently reproduced after future authorized recorded-pin updates. H44 archive/data inventory remain immutable. Existing Import.lean still uses printer/parser/macro;no CR migration was delivered by this publication. Full-lane limits remain unchanged.
+The ownership-baseline.json is explicitly updated to that exact recorded5f7 commit;no moving reference determines the pin. The disposable regression now reads this recorded pin for its checkout and receipt. Its old moving-audit control still uses the original4095 code,so the reported defect remains independently reproduced after future authorized recorded-pin updates. The off-Git archive/data inventory remain immutable. Existing Import.lean still uses printer/parser/macro;no CR migration was delivered by this publication. Full-lane limits remain unchanged.
 
 Fresh post-adoption gates PASS45.133s,RSS1257256KiB,minouter12611284992B. Owned344-job build,exact axiom inventory,old57-kind/806variant suites,modal/direct controls,KeySort,native18+2,pinned-audit regression and SolKey377/131/131 annotations OK. Actual Lean4.24.0/Lake5.0.0-src+797c613;12GiB/swap0,CPU1,threads1/-j1. No Lean source changed;no new theorem or axiom. Independent finder/skeptic read-only,no Lean/server,verified ancestry,pin behavior and unchanged runtime/data;no findings.
 
-H44 external evidence manifest: [tests/directruntime-20261104/shared-translator/adoption-5f7-manifest.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/shared-translator/adoption-5f7-manifest.json). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/adoption-5f7/evidence-7ea5df486b5f1f3a.tar.zst;9179bytes;SHA256 7ea5df486b5f1f3a06475e14e0464623a7ddfd4952b9f0da8f1a9a91a15ca9f7. Commands/exits/wall/RSS,axiom signatures,rebase and review receipts are retained there. H41 exact-head cache preparation follows this commit;delivery remains coordinator-pending. Original CR migration/WASM/full-closure obligations remain open.
+External evidence manifest: [tests/directruntime-20261104/shared-translator/adoption-5f7-manifest.json](https://github.com/SolidiKeY/solidity-lean-coord/tree/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence "archived tests/directruntime-20261104/shared-translator/adoption-5f7-manifest.json"). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/adoption-5f7/evidence-7ea5df486b5f1f3a.tar.zst;9179bytes;SHA256 7ea5df486b5f1f3a06475e14e0464623a7ddfd4952b9f0da8f1a9a91a15ca9f7. Commands/exits/wall/RSS,axiom signatures,rebase and review receipts are retained there. Exact-head cache preparation follows this commit;delivery remains coordinator-pending. Original CR migration/WASM/full-closure obligations remain open.
 
 
-## H70 exhaustive observed-corpus census
+## Exhaustive observed-corpus census
 
 New corpus-inventory.py accounts for every occurrence in a pinned finite input set:77existing corpus fixtures,5H68 normalized and5raw packets,8retained H41raw packets.95documents,55218nodes,73kinds,1926immediate-field structural forms and12899explicit identity-reference slots. All57modern Solidity and16Yul kinds occur;legacyThrow remains modern-compiler-negative/unobserved. Source/header bytes match88documents;7lack matching binding. Neither status proves compiler authenticity or AST/source equivalence.
 
 Node rows preserve exact fixture/node hashes,JSON pointer,parent/source-unit links,ID/scope presence and raw values. Fourteen declared reference fields have explicit policies;operator function aliases apply only to Unary/BinaryOperation. The five actual function fields are UsingFor child containers with nested IdentifierPath references. Opaque internalFunctionIDs/typeIdentifier and externalReferences semantics remain gaps;candidate-key heuristics include false positives.10374slots uniquely match an input node ID;2451negative and57unsigned-negative candidates plus17null slots remain classified separately. Structural ID match does not prove lexical scope,shadowing,overload selection or intrinsic/source correctness.
 
-Existing selected reader observations are joined only by exact fixture SHA/pointer and verified case/kind/route identity:330of1926forms have an observed occurrence;1596have none. No whole-form semantic verdict is inherited. Independent verification reconstructs every input occurrence and reference slot,checks all field schemas,complete pinned Git/H44 input set,receipt hashes,source-anchor claims and binding counts. Eleven identity controls cover missing/ambiguous/cross-root/bool/null/unsigned cases;three altered observation identities fail closed. All bulk remains outsideGit.
+Existing selected reader observations are joined only by exact fixture SHA/pointer and verified case/kind/route identity:330of1926forms have an observed occurrence;1596have none. No whole-form semantic verdict is inherited. Independent verification reconstructs every input occurrence and reference slot,checks all field schemas,complete pinned Git/off-Git input set,receipt hashes,source-anchor claims and binding counts. Eleven identity controls cover missing/ambiguous/cross-root/bool/null/unsigned cases;three altered observation identities fail closed. All bulk remains outsideGit.
 
 Finder/skeptic confirmed and fixed join/source-completeness/source-binding verification gaps,then re-reviewed with no remaining findings;no Lean/server/writes. VM owned344-job build,axiom inventory,existing57+806/modal/direct controls,KeySort,native18+2,census and SolKey377/131/131 pass31.984s,RSS1256536KiB,minreserve12451889152B. Final strengthened verifier/controls pass5.644s,RSS111616KiB. Lean4.24.0/Lake5.0.0-src+797c613;12GiB/no swap,CPU1,threads1/-j1. No Lean declaration,theorem,axiom,producer API or proof budget changes.
 
 Manifest: tests/directruntime-20261104/shared-translator/corpus-inventory-manifest.json. Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/corpus-5528aeccfdfe4ba5.tar.zst;2749030bytes;SHA2565528aeccfdfe4ba5703a6e16b39b79dee1e690613bd41d2f40a071cadfee1645. Extract under artifacts/corpus-inventory before verifier;inputs require the recordedbc997source tree plus immutableH44 packet. This closes finite occurrence accounting,not exhaustive semantic language coverage. CR existing importer migration and DR-D entrypoint/WASM closure remain waits;no relay constitutes owner agreement. RUNTIME_GATE_PASS and original full queue stay open.
 
 
-## H70 all observed structural-form reader controls
+## All observed structural-form reader controls
 
 The existing ConstructReaderControls observer now also runs one exact witness for each1926frozen structural forms/73kinds;no translator code is copied. Source fixtures and IDs are checked against the immutable census. Default reader408decoded/1224refused/294noStandalone;canonical composed469/1163/294.1632unknown-root mutations per reader refuse.213differences comprise61refused-to-decoded witnesses and152changed refusal reasons;no decoded witness became refused. General-producer expression printing751printed/112refused is recorded separately;this is not the actual importer migration. Original57-kind and806selected-field matrices remain byte-identical.
 
-Five retained H68 compiler executions provide738unique raw/normalized kind/span/retained-ID pairs. ID field presence92both/565raw-only/81neither;missing IDs are not called preserved. ReferencedDeclaration presence98both/640neither:80exact numeric identities,18existingu32-signed normalizations. Retained name/member/operator/kind/prefix/tryCall/type metadata compare to raw source fields. Unique matching does not establish lexical scope,shadowing,overload/type adequacy or source semantics. Arbitrary literal values and contexts remain outside a one-witness structural-form claim.
+Five retained metadata-preserving compiler executions provide738unique raw/normalized kind/span/retained-ID pairs. ID field presence92both/565raw-only/81neither;missing IDs are not called preserved. ReferencedDeclaration presence98both/640neither:80exact numeric identities,18existingu32-signed normalizations. Retained name/member/operator/kind/prefix/tryCall/type metadata compare to raw source fields. Unique matching does not establish lexical scope,shadowing,overload/type adequacy or source semantics. Arbitrary literal values and contexts remain outside a one-witness structural-form claim.
 
 Independent finder/skeptic requested mandatory verifier integrity chaining and separate presence counts;both fixed and re-reviewed without remaining findings. New corpus_packet.py verifies portable archive/index/perfile/exactmembership/count/bytes for both generator and verifier;H44inputs separately reverified. No integrity fallback. Census manifest gains only archiveRelative;its archive bytes remain unchanged. All generated reader cases/matrices,identity ledgers/logs stay outsideGit.
 
 Checking slowdown warned/measured:previous driverabout4s;extended frozen replay8s rounded while old matrices remain unchanged. Actual capture8.296s,RSS634636KiB;per-fileMCP0errors18.414s,scopepeak978710528B;server stopped. Owned344-job build,axiom inventory,frozen all suites and independent checks PASS12.340s,RSS1192420KiB,minreserve12408795136B. Final integrity checksPASS0.533s,RSS65836KiB.12GiB/no swap,CPU1,threads1/-j1;no proof/heartbeat changes,new axioms or runtime API changes. These are different test workloads,not before/after production runtime evidence.
 
-Manifest: tests/directruntime-20261104/shared-translator/corpus-readers-manifest.json. Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/corpus-readers-68b78f8ac2ad9719.tar.zst;159929bytes;SHA25668b78f8ac2ad97199eaa54b83a0f19870acb56bf3ca965f29bcf17a908abe0be. Restore census+H44 archives and this packet,run verification,then the frozen per-file test. H41exact-head cache stays on VM for coordinator pull. Original CR migration/native-browser WASM/native closure waits remain;no relay establishes agreement or validation. RUNTIME_GATE_PASS and whole queue remain pending.
+Manifest: tests/directruntime-20261104/shared-translator/corpus-readers-manifest.json. Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/corpus-readers-68b78f8ac2ad9719.tar.zst;159929bytes;SHA25668b78f8ac2ad97199eaa54b83a0f19870acb56bf3ca965f29bcf17a908abe0be. Restore census+bulk archives and this packet,run verification,then the frozen per-file test. Exact-head cache stays on VM for coordinator pull. Original CR migration/native-browser WASM/native closure waits remain;no relay establishes agreement or validation. RUNTIME_GATE_PASS and whole queue remain pending.
 
 
-## Published002f manifest-verification follow-up
+## Manifest verification and fixed audit provenance
 
-Remote002f4f1786a5378f7e06dced5548d714f3e73a38 contains f04;originalb419/f04 ancestry verified. Startup ec924 automatic-merge head preserved at refs/codex-recovery/shared-translator/pre-002f4f178;locked fetch/rebase passed. Ephemeral writer-lock directory was initially absent(exit66),recreated before successful fetch. Ownership audit explicitly pins recorded002f;no moving-ref selection.
+Publication002f4f1786a5378f7e06dced5548d714f3e73a38 contains f04 with verified originalb419/f04 ancestry. Recovery provenance for ec924: refs/codex-recovery/shared-translator/pre-002f4f178. The ownership audit explicitly pins recorded002f; no moving-ref selection.
 
 verify-corpus-readers.py now authenticates its own archive/index/extracted files through the same packet helper and compares all published case/outcome/refusal/transition/pair/field-presence counts to corpus-readers-manifest.json. verify-corpus-inventory.py compares manifest counts/sourceBindingCounts and independently reconstructed full totals,including document/kind counts. adoption-5f7-manifest.json gains archiveRelative. Existing archive/data bytes remain unchanged.
 
@@ -807,50 +803,50 @@ manifest-controls.py executes both healthy verifiers,then12read-only in-memory m
 
 VM owned344-job build,axiom inventory,57/806/1926frozen suites,modal/direct controls,KeySort,native18+2,audit regression and SolKey377/131/131 annotations OK pass43.694s,RSS1251300KiB,minreserve14984622080B. Final controls pass10.247s,RSS330724KiB,min14682075136B. Actual Lean4.24.0/Lake5.0.0-src+797c613;12GiB/swap0/CPU1,threads1/-j1. No Lean source or proof/signature changes;per-fileMCP not needed for Python/JSON-only edits.
 
-H44 external evidence manifest:[tests/directruntime-20261104/shared-translator/manifest-followup-manifest.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/shared-translator/manifest-followup-manifest.json). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/manifest-followup/evidence-8e6e9df3e718dd9e.tar.zst;10092bytes;SHA2568e6e9df3e718dd9e50e0b01c7b4d0706124703d4c9e5646cb554bc5f9bdd5c07. Exact commands/exits/axioms/reviews/setup receipts retained there;no new bulk data inGit. H41 exact-head cache prepared locally after commit,no ship-cache.sh. H77 producer packet remains unchanged. Original CR importer migration,native-browser parity/WASM/native closure,full source/semantic preservation and final gates remain open;RUNTIME_GATE_PASS pending.
+External evidence manifest:[tests/directruntime-20261104/shared-translator/manifest-followup-manifest.json](https://github.com/SolidiKeY/solidity-lean-coord/tree/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence "archived tests/directruntime-20261104/shared-translator/manifest-followup-manifest.json"). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/manifest-followup/evidence-8e6e9df3e718dd9e.tar.zst;10092bytes;SHA2568e6e9df3e718dd9e50e0b01c7b4d0706124703d4c9e5646cb554bc5f9bdd5c07. Exact commands/exits/axioms/reviews/setup receipts retained there;no new bulk data inGit. Exact-head cache prepared locally after commit,no ship-cache.sh. The historical producer packet remains unchanged. Original CR importer migration,native-browser parity/WASM/native closure,full source/semantic preservation and final gates remain open;RUNTIME_GATE_PASS pending.
 
 
-## Published e62 read-only controls and derived totals
+## Read-only controls and derived totals
 
-Fetch/rebase onto e62f0230bcb683240be287b543443a38f317887c passed after verifying originalb419/92f ancestry. Prior92f preserved at refs/codex-recovery/shared-translator/pre-e62f0230b. H68 audit pin explicitly records e62;no moving-ref selection.
+The audit pin explicitly records e62f0230bcb683240be287b543443a38f317887c with verified originalb419/92f ancestry; no moving-ref selection. Recovery provenance for92f: refs/codex-recovery/shared-translator/pre-e62f0230b.
 
-Both corpus verifiers now offer --read-only. Inventory emits checks without rewriting verification.json;reader verification compares recomputed normalization/summary JSON with retained outputs instead of rewriting them. Default output-refresh behavior remains available for existing generation workflows. manifest-controls invokes --read-only with Path.write_text trapped,then verifies unchanged packet membership,inode,size,mtime andctime across census/readers/H44 packet directories. Packet hashes are also reauthenticated. This checks those frozen artifacts,not every filesystemwrite.
+Both corpus verifiers now offer --read-only. Inventory emits checks without rewriting verification.json;reader verification compares recomputed normalization/summary JSON with retained outputs instead of rewriting them. Default output-refresh behavior remains available for existing generation workflows. manifest-controls invokes --read-only with Path.write_text trapped,then verifies unchanged packet membership,inode,size,mtime andctime across census/readers/bulk packet directories. Packet hashes are also reauthenticated. This checks those frozen artifacts,not every filesystemwrite.
 
 Every negative control now requires an exact specific assertion message;the generic manifest/traceback fallback is gone. Cases and unknown-root refusal totals derive from len(cases) and computed callableCounts. Fixed1926/1632snapshot expectations remain regression guards,not report literals. No counts changed,no data archives or runtime translator altered.
 
-Owned344job build,axiom inventory,57+806+1926/modal/direct suites,KeySort,native18+2,audit regression and SolKey377/131/131 annotations OKPASS54.821s,RSS1254768KiB,minreserve13906223104B. Two healthy verifiers and12altered manifests pass exact-label rejection;frozenMetadataUnchanged=true. ActualLean4.24.0/Lake5.0.0-src+797c613;12GiB/no swap,CPU1,threads1/-j1. No Lean source,theorem,axiom,premise,exclusion,proofbudget or trustboundary change;no newMCP needed for Python-only edits. Independent read-only finder/skeptic(noLean/server) confirmed no remaining checkpoint defect.
+Owned344job build,axiom inventory,57+806+1926/modal/direct suites,KeySort,native18+2,audit regression and SolKey377/131/131 annotations OKPASS54.821s,RSS1254768KiB,minreserve13906223104B. Two healthy verifiers and12altered manifests pass exact-label rejection;frozenMetadataUnchanged=true. ActualLean4.24.0/Lake5.0.0-src+797c613;12GiB/no swap,CPU1,threads1/-j1. No Lean source,theorem,axiom,premise,exclusion,proofbudget or trustboundary change;no newMCP needed for Python-only edits. Independent read-only finder/skeptic(noLean/server) confirmed no remaining validation defect.
 
-External evidence manifest:[tests/directruntime-20261104/shared-translator/e62-followup-manifest.json](https://github.com/SolidiKeY/solidity-lean-coord/blob/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence/plan-x1e-classify-runtime-upstrea-1116/x1e-classify-runtime-upstream/tests/directruntime-20261104/shared-translator/e62-followup-manifest.json). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/e62-followup/evidence-1aa73c9bc42f5844.tar.zst;9689bytes;SHA2561aa73c9bc42f5844dcdb9fbbfb0153fbc3411132f2aea284394b5702f735a76f. Exactcommands/output/signatures/resources/reviews retained outsideGit. H41cache prepared locally after commit,no ship-cache.sh. H77producer artifacts retained unchanged. CRactualimportermigration,native-browserWASM/nativeparity+closure,fullsource/semantic preservation,before-afterruntime and finalfullgates remainopen;RUNTIME_GATE_PASS pending.
+External evidence manifest:[follow-up manifest under tests/directruntime-20261104/shared-translator/](https://github.com/SolidiKeY/solidity-lean-coord/tree/66f1eadd350d9480559de7155cb378e1ee66b5a1/evidence "archived tests/directruntime-20261104/shared-translator/*62-followup-manifest.json"). Archive /workspace/solidity-lean/tests/directruntime-20261104/shared-translator/artifacts/*62-followup/evidence-1aa73c9bc42f5844.tar.zst;9689bytes;SHA2561aa73c9bc42f5844dcdb9fbbfb0153fbc3411132f2aea284394b5702f735a76f. Exactcommands/output/signatures/resources/reviews retained outsideGit. Cache prepared locally after commit,no ship-cache.sh. Producer artifacts retained unchanged. CRactualimportermigration,native-browserWASM/nativeparity+closure,fullsource/semantic preservation,before-afterruntime and finalfullgates remainopen;RUNTIME_GATE_PASS pending.
 
-### All-occurrence integrity backfill (2026-11-06)
+### All-occurrence integrity controls
 
 The opt-in occurrence generator accounts for all 55,218 nodes in the fixed 95-document census. `verify-occurrence-readers.py --cases-only` authenticates each input, pointer, node hash, route and identity. `occurrence-integrity-controls.py` accepts the healthy packet and rejects five in-memory corruptions with exact failure markers, traps writes, then reauthenticates the census. These are external Python checks, not Lean proofs or reader execution. Generated cases and logs remain outside Git; `occurrence-integrity-manifest.json` records their paths, sizes, hashes and command.
 
 Independent read-only finder and skeptic used no Lean/server. The skeptic requested exact failure markers and stronger read-only controls; both were fixed and re-reviewed with no remaining confirmed blocker. The earlier 467.071-second reader capture stopped with exit137 and produced no complete matrix. Optimized Lean validation, reader capture/replay, semantic obligations and producer migration/closure remain pending; no runtime gate pass is claimed.
 
-### H90 first reader increment: narrow locals
+### Narrow primitive local decoding
 
-`Shared.localTypeName` retains every canonical narrow primitive spelling for existing `elabTyW`; the general `localTypeName_of_narrow` theorem proves that decoder fact with the standard axioms `propext`, `Classical.choice` and `Quot.sound`. `localPrim` broadens only tuple scalar shape admission. Parameters, returns, storage and reference-local readers retain their earlier refusals. No Reader signature, producer implementation, Core/Source definition, proof-search block or exported wrapper changed. The extraction audit still compares the original implementation exactly after a hash-pinned normalization of this reviewed increment; its immutable ownership pin is `ac9d8db2ad2b29d4f04ed2391d78b5f19b4c97a6`, with the authenticated H82 scope.
+`Shared.localTypeName` retains every canonical narrow primitive spelling for existing `elabTyW`; the general `localTypeName_of_narrow` theorem proves that decoder fact with the standard axioms `propext`, `Classical.choice` and `Quot.sound`. `localPrim` broadens only tuple scalar shape admission. Parameters, returns, storage and reference-local readers retain their earlier refusals. No Reader signature, producer implementation, Core/Source definition, proof-search block or exported wrapper changed. The extraction audit still compares the original implementation exactly after a hash-pinned normalization of this reviewed increment; its immutable ownership pin is `ac9d8db2ad2b29d4f04ed2391d78b5f19b4c97a6`.
 
-Q-H90-CENSUS option2 designates all78 AST files at CR `e0a5ac26ed521bde70e3ce4da5120d05a991d9ca`. On identical inputs and dependency trees, base `3a1e70479092b11d4d0f12e48690b82d316ad5ff` admits236 functions and the increment245, among1655 functions/1486 printed bodies: nine gains,12 refined refusals,zero losses. The1599/1446/226 figures remain historical; the original68-file selection is not asserted reproduced. These are printer/name-matched and decoder observations, not elaboration, overload, whole-contract or source adequacy.
+The census designates all78 AST files at CR `e0a5ac26ed521bde70e3ce4da5120d05a991d9ca`. On identical inputs and dependency trees, base `3a1e70479092b11d4d0f12e48690b82d316ad5ff` admits236 functions and the increment245, among1655 functions/1486 printed bodies: nine gains,12 refined refusals,zero losses. The1599/1446/226 figures remain historical; the original68-file selection is not asserted reproduced. These are printer/name-matched and decoder observations, not elaboration, overload, whole-contract or source adequacy.
 
 Nine runtime controls cover assignment, checked unsigned/signed aborts, unchecked wrapping, simultaneous tuple capture/right-to-left repeated writes, a deliberately wrong repeated-target assertion, and narrow shadowing without leaking its width to an outer wide local. Six positive model controls prove and three abort controls refute. The existing standalone narrow range guard reverts, whereas solc carries Panic(0x11); this inherited model/source gap remains explicit. Parameter/storage refusal controls pass.
 
-All5692 frozen structural reader observations were recaptured into a separate H90 profile:13 decode gains and14 refusal refinements, all individually retained; historical archives remain untouched. The scope check establishes that changed subtrees contain narrow locals/tuple leaves, not a causal or semantic proof. Both unknown-root profiles still refuse every callable witness. Independent verifiers pin the exact CR commit/path set, derive summary counts from unique compiler identities, authenticate inputs and archives, and support relative archive replay.
+All5692 frozen structural reader observations were recaptured into a separate narrow-local profile:13 decode gains and14 refusal refinements, all individually retained; historical archives remain untouched. The scope check establishes that changed subtrees contain narrow locals/tuple leaves, not a causal or semantic proof. Both unknown-root profiles still refuse every callable witness. Independent verifiers pin the exact CR commit/path set, derive summary counts from unique compiler identities, authenticate inputs and archives, and support relative archive replay.
 
-The original all-occurrence capture is now complete:55218 nodes across95 documents/73 kinds/1926 forms; default28648 decoded/17063 refused/9507 non-standalone, composed28862/16849/9507, and45711 unknown-root refusals per reader. This default-versus-composed delta is not attributed to H90 alone. The quadratic uniqueness run stopped137after467.071s without a matrix; the HashSet version captured in32s and replayed frozen data in25s. External integrity controls pass, with healthy verification read-only. Data/logs remain offGit with paths, sizes and hashes in the H90 manifests.
+The saved all-occurrence capture contains:55218 nodes across95 documents/73 kinds/1926 forms; default28648 decoded/17063 refused/9507 non-standalone, composed28862/16849/9507, and45711 unknown-root refusals per reader. This default-versus-composed delta is not attributed to narrow-local decoding alone. The quadratic uniqueness run stopped137after467.071s without a matrix; the HashSet version captured in32s and replayed frozen data in25s. External integrity controls pass, with healthy verification read-only. Data/logs remain offGit with paths, sizes and hashes in the narrow-local manifests.
 
 Per-file MCP checks, owned builds, actual Lean4.24.0/Lake5.0.0-src+797c613, exact12GiB/no-swap/threads1 limits and KeySort pass were measured on this VM. All25 affected per-file gates passed after building the missing IntrinsicControls dependency and rerunning ProofAudit; the initial missing-olean failure is retained. New theorem axioms are[propext, Classical.choice, Quot.sound], within the unchanged standard set. Finder/skeptic used no Lean/server; raw-string/EOF/quoted-name findings from inherited backfill and current verifier completeness/relative-path findings were fixed and re-reviewed. This is a local reader increment, not RUNTIME_GATE_PASS or full-assignment completion.
 
-Next remain H90's other type forms, CR's exact34-fixture/20-pin migration, full importer parity/migration, and the newly requested primitive-return/stack/native-cost repairs. D's84-case/206-C reports require actual artifact delivery here and do not validate this new source head; known timing STOPs are not rerun unchanged.
+Other type forms remain open, alongside CR's exact34-fixture/20-pin migration, full importer parity/migration, and the newly requested primitive-return/stack/native-cost repairs. The native/browser 84-case/206-C reports require actual artifact delivery here and do not validate this new source head; known timing STOPs are not rerun unchanged.
 
 The final Boolean-dispatch proof checks in13.9s versus13.4s for the base in single warm MCP samples; these are checking observations, not native/browser performance acceptance. Earlier slow proof attempts and their diagnostics remain in the offGit evidence.
 
-### Exact H68 CR intake verification
+### Exact producer metadata intake verification
 
 Fetched apply `c0c53877f279964b86d55f56ea0bba4ec440a788`, hash-only correction `e13535d56684c196ba011ad1f07f373314ee1105` and current CR `19a7a1a9f764b19e75b16a9f941618a33a1678cf`. The owned verifier checks34unique exact changed fixtures, identical headers/nonmetadata fields,44unique shared pin entries/861occurrences across5exact changed files, and20Leanmodules with128changedhashliterals. All relevant current CR blobs equal the checked apply/correction blobs. Six tamper/healthy controls pass. Independent read-only finder/skeptic findings on uniqueness, changed sets and current-head identity were fixed; neither used Lean/server.
 
-This is Git-blob verification, not compiler regeneration, metadata correctness, Lean gate acceptance or reader-outcome parity. CR remains unmerged here. Frozen matrices await re-observation on the landed fixture bytes;7selector-drift and4no-source fixtures remain underH102. The exact H68 commit lookup wait is cleared, and the coordinator says the H44 archive pull is no longer needed. Actual importer migration/fullH90parity remain open. Published master706e36825929d6d0084dc08b88de9349abcd25aa was adopted; the audit pin records that immutable commit. No production Lean definition, statement, proof, budget or axiom changed in this checkpoint.
+This is Git-blob verification, not compiler regeneration, metadata correctness, Lean gate acceptance or reader-outcome parity. CR remains unmerged here. Frozen matrices await re-observation on the landed fixture bytes;7selector-drift and4no-source fixtures remain underH102. The exact producer commit lookup wait is cleared, and the coordinator says the off-Git archive pull is no longer needed. Actual importer migration/fullH90parity remain open. Published master706e36825929d6d0084dc08b88de9349abcd25aa was adopted; the audit pin records that immutable commit. No production Lean definition, statement, proof, budget or axiom changed in this validation packet.
 
 ### Guarded primitive-return runtime repair
 
@@ -858,7 +854,7 @@ This is Git-blob verification, not compiler regeneration, metadata correctness, 
 
 Eighteen finite box/diamond executions plus one storage side-effect observation pass. Eight fresh compiler-AST production requests yield6proved/2refuted. Fresh regeneration of the original13ControlTuples functions yields9proved/4unsupported, with exact function/source-ID/status/reason controls. Remaining refusals are aliased non-stack tuple targets, unary side effects, narrow inline arrays and tuple calls. These are checker observations, not ABI return-value/source/compiler/native correctness proofs. The existing division guard reverts while source division by zero uses Panic(0x12); the gap is retained.
 
-Correction: nine owned module builds passed; the957e aggregate27-file pass claim overlooked SelectionControls, which also expected the obsolete refusal. Main25/27passed, recovery restored returnGuard for26/27. The later fixed-byte checkpoint migrates exact overload selection controls and reruns that remaining check. The initial expected-refusal failure and earlier diagnostic attempts remain in the offGit evidence. MCP checks pass; new helper/assertion builder axiom inventories are[propext,Quot.sound]. The final recovery gate took20.768s with peak child1285240KiB, exact12GiB/swap0/j1/threads1 and over11GiB outer headroom. KeySort and Lean4.24.0/Lake5.0.0-src+797c613 passed in the main affected gate. Independent read-only finder/skeptic findings on exact13outcome checks were fixed. Native/WASM consumer recheck, stack/native cost repairs and final runtime gate remain open.
+Correction: nine owned module builds passed; the957e aggregate27-file pass claim overlooked SelectionControls, which also expected the obsolete refusal. Main25/27passed, recovery restored returnGuard for26/27. The later fixed-byte control packet migrates exact overload selection controls and reruns that remaining check. The initial expected-refusal failure and earlier diagnostic attempts remain in the offGit evidence. MCP checks pass; new helper/assertion builder axiom inventories are[propext,Quot.sound]. The final recovery gate took20.768s with peak child1285240KiB, exact12GiB/swap0/j1/threads1 and over11GiB outer headroom. KeySort and Lean4.24.0/Lake5.0.0-src+797c613 passed in the main affected gate. Independent read-only finder/skeptic findings on exact13outcome checks were fixed. Native/WASM consumer recheck, stack/native cost repairs and final runtime gate remain open.
 
 ### Authenticated historical native/WASM stack and cost intake
 
@@ -868,9 +864,9 @@ Both build manifests have identical343distinct source-file rows, each matching e
 
 All10recorded WASM frame offsets fall inside their indexed function bodies in the exact6ae1d6db binary. Top index3207 is exported malloc; internal indices3126/2208/2210 repeat. The binary has17function imports/3922defined functions and no name section. This does not identify the Lean routine or establish AST traversal/proof-search causality. Request an exact function-index map, or a matching fresh repair-build trace/map, before changing a source algorithm.
 
-Final static diagnosis2.236s/54412KiB and controls0.645s/47744KiB pass; the missing GNUtime setup attempt is retained and Python wait4 accounting used. Finder/skeptic extraction and module-uniqueness findings were fixed/reviewed. No production Lean, theorem, axiom, budget or interface changed; no new Lean gate/cache/runtime acceptance is claimed. Published33eb46304 was merged and recorded as immutable audit baseline. H44 physical delivery is confirmed separately; consumer inspection and fresh957e native/WASM validation remain pending.
+Final static diagnosis2.236s/54412KiB and controls0.645s/47744KiB pass; the missing GNUtime setup attempt is retained and Python wait4 accounting used. Finder/skeptic extraction and module-uniqueness findings were fixed/reviewed. No production Lean, theorem, axiom, budget or interface changed; no new Lean gate/cache/runtime acceptance is claimed. Published33eb46304 was merged and recorded as immutable audit baseline. Off-Git physical delivery is confirmed separately; consumer inspection and fresh957e native/WASM validation remain pending.
 
-### H90 fixed-byte local increment
+### Fixed-byte local decoding
 
 Canonical bytes1..32 locals retain exact RawTy spelling through the single shared reader and existing intrinsic byte-width/marker elaboration. The general localTypeName_of_fixedBytes decoder theorem uses[propext,Classical.choice,Quot.sound]. Reader signatures and parameter/state/reference callbacks are unchanged.32marker/spelling controls and20fresh AST requests across box/diamond pass:12proved,4refuted,4unsupported. Copy, complement, tuples and width-sensitive widening/indexing are covered. Positive `.length` checking remains unsupported with `4294967296 does not fit uint32`; false length assertions refute. This is not full fixed-byte/source/backend adequacy.
 
@@ -884,9 +880,9 @@ The d43c81b85561 archive verifies214639bytes,9pinned members plus the delivery r
 
 The authenticated producer relink/postprocessing receipt reports a bit-identical diagnosticWASM and successful recovery after its map-filename error. That relinked binary is not separately supplied; no local relink or independent repeated byte comparison was performed. This is engineering attribution of the recorded historical frames, not a rootcause theorem, algorithmrepair or fresh957e/fixed-byte qualification. Three external integrity controls pass; finder/skeptic no confirmed blocker. No ReadBounds definition/statement/budget was edited. Route its named frames to the current owner for diagnosis before any definition repair, preserving current caps and compiled-link theorems. OT-STACK-SYMBOLS artifact wait is cleared; do not resend the accepted request or rerun unchanged timingSTOPs.
 
-### Delivered sourceBuild1e8 intake (2026-11-07)
+### Delivered sourceBuild1e8 intake
 
-`verify-sourcebuild-intake.py` pins the three H77 input hashes, verifies all 505
+`verify-sourcebuild-intake.py` pins the three producer input hashes, verifies all 505
 evidence files plus their embedded manifest, checks the exact five runtime archive
 members, and matches the native/WASM/JS bytes to their recorded build manifests.
 The native and WASM source arrays agree on 343 distinct module names.
@@ -903,7 +899,7 @@ The separate address-local draft remains uncommitted and incomplete: source MCP
 checks pass, but its end-to-end sender control fails with `unknown name msg`.
 Neither that control nor address parity is claimed passing by this intake.
 
-### H90 explicit nonpayable address locals (2026-11-07)
+### Explicit nonpayable address local decoding
 
 `localValueTypeName` dispatches explicit `ElementaryTypeName/address/nonpayable`
 nodes to the existing `.named "address"` marker. Both executable statement paths
@@ -932,12 +928,12 @@ counts do not assert decoded-term equality or importer parity.
 
 Finder/skeptic read-only reviews found no remaining blocker after the diagnostic
 order repair. `address-manifest.json` records commands, resource measurements,
-source hashes, reviews and the H44 bulk archive path/hash; generated AST/logs
-remain outside Git. Full source/semantic closure, other H90 forms/contexts,
-CR H68/H102 landing/importer migration, native/WASM qualification and timing
+source hashes, reviews and the off-Git bulk archive path/hash; generated AST/logs
+remain outside Git. Full source/semantic closure, other type forms/contexts,
+CR metadata/fixture landing and importer migration, native/WASM qualification and timing
 acceptance remain open. Historical STOPs were not rerun.
 
-### H77 fixed-byte recipient inspection (2026-11-07)
+### Fixed-byte recipient inspection
 
 The five delivered files from native-browser head `14a39effa376` are now inspected,
 resolving their missing-byte wait. `verify-fixed-byte-intake.py` authenticates
@@ -972,10 +968,10 @@ assumption of nine runtime modules and the intermediate report of the seven-modu
 are preserved outside Git. Nine is the development cache count, not this runtime
 boundary count. `fixed-byte-intake.json` records provenance, counts, saved gate
 commands and limits. No production Lean, theorem, axiom or budget changed.
-CR relay remains held under H118; full importer parity/migration, address-native
+CR relay remains held; full importer parity/migration, address-native
 qualification, authorized stack/cost repair and whole-goal acceptance remain open.
 
-### Existing environment members (2026-11-07)
+### Existing environment members
 
 `Shared.environmentMember?` reuses `EnvKey.ofParts` for guarded `msg.sender`,
 `msg.value` and `block.timestamp`. Both executable expression paths share it.
@@ -1002,16 +998,16 @@ printed functions among 1,655 functions. This preserves observed outcomes, not
 decoded-term equality. The fresh model controls cover the new routing separately.
 
 `environment-manifest.json` records exact commands, source/fixture hashes, source
-identities, reviews, resources, timing boundaries and the H44 archive path/hash.
+identities, reviews, resources, timing boundaries and the off-Git archive path/hash.
 Source checking took four seconds versus six in the earlier address gate; these
 are separate warmed runs with different dependency states, not matched runtime
 performance acceptance. The production delta is 19 added/eight removed Lean
 lines, no new production module and one test module. Global timing STOPs remain.
-Finder/skeptic final read-only reviews found no checkpoint blocker. CR relay
-remains held under H118; importer parity/migration, fresh native/WASM qualification,
+Finder/skeptic final read-only reviews found no validation blocker. CR relay
+remains held; importer parity/migration, fresh native/WASM qualification,
 source/physical adequacy and the remaining original queues remain open.
 
-### General environment decoder guard proof (2026-11-07)
+### General environment decoder guard proof
 
 `environmentMember?_guard` proves that any successful helper result originates
 in the existing `EnvKey.ofParts` map and satisfies the negative builtin-reference
@@ -1031,15 +1027,15 @@ available memory is 11,538,579,456 bytes. This is checking evidence, not runtime
 performance acceptance. Prior census outcomes are retained because definitions
 are identical; only their source-file proof hash is refreshed.
 
-Failed proof attempts and MCP goal/tactic trials are preserved in the H44 archive
+Failed proof attempts and MCP goal/tactic trials are preserved in the off-Git archive
 indexed by environment-proof-manifest.json. Independent read-only finder and
-skeptic reviews found no remaining proof checkpoint blocker. The scope baseline
+skeptic reviews found no remaining proof blocker. The scope baseline
 is the immutable pre-work head f83a7016, which already contains published05d2c2587
 and an inherited README-only bookkeeping commit636fc9880. That unrelated file
 was preserved, not authored or modified by this proof increment.
 
-The accepted H71 address handoff still lacks local payload bytes; its transport
-route is not duplicated. Existing environment qualification, H118-held CR relay,
+The accepted address handoff still lacks local payload bytes; its transport
+route is not duplicated. Existing environment qualification, held CR relay,
 importer migration, ReadBounds production-owner resolution and all original
 source/physical/performance obligations remain open.
 
@@ -1059,14 +1055,14 @@ Presence alone never changes the verifier's `payloadInspected: false` result.
 Three external controls include twelve rejecting mutations for independent drift,
 coordinated false acceptance, erased failures/STOPs, duplicate gate/artifact
 identities and unsafe locators. Read-only finder and skeptic found no confirmed
-checkpoint defect; neither used Lean/server/builds or writes. Four lightweight
+validation defect; neither used Lean/server/builds or writes. Four lightweight
 checks pass, including the unchanged extraction/trust audit and whitespace check.
 There are no production Lean changes or new checking/runtime measurements.
 The ownership audit now pins adopted published master d93f6839c explicitly;
 its scope allowlists are unchanged.
 
 `address-metadata-manifest.json` records portable archive/tool/Git pins and exact
-commands. Restore its H44 archive under `artifacts/address-metadata`, then run
+commands. Restore its off-Git archive under `artifacts/address-metadata`, then run
 `python3 tests/directruntime-20261104/shared-translator/verify-handoff-metadata.py
 --handoff tests/directruntime-20261104/shared-translator/artifacts/address-metadata/handoff.ticket`.
 The external controls use the original coordinator inbox ticket. The archive
@@ -1090,7 +1086,7 @@ only `propext` and `Quot.sound`.
 
 The initial independent proofs checked correctly but failed the paired local
 checking limit: baseline median3.9615s, head6.3626s (+60.61%). That STOP, its
-source snapshot, failed proof attempts and tactic trials remain in the H44
+source snapshot, failed proof attempts and tactic trials remain in the off-Git
 archive. Sharing guard inversion and replacing the positive proof's `simp_all`
 with explicit rewrites preserves all existing statements and brings three
 interleaved same-path checking medians to3.9282s/4.1776s (+6.35%, below10%).
@@ -1111,14 +1107,13 @@ Translate file exactly matches immutable pre-work88a946c78971. Executable
 bodies, imports, Reader signatures, entry premises and exclusions are unchanged.
 Historical census/profile outcomes are retained, with only the proof-source
 SHA refreshed; no fresh census capture is claimed. The pre-work head preserves
-the existing clean published3a5b9de41 merge and prior66268454b intake checkpoint.
+the existing clean published3a5b9de41 merge and prior66268454b intake.
 The ownership allowlists are unchanged.
 
 Manifest: `environment-decoder-proof-manifest.json`; bulk logs, source snapshots,
 paired checking script/results and checksums are outside Git in its recorded
 archive. Independent read-only finder/skeptic found no confirmed proof or
-normalization defect; neither used Lean/server/builds or writes. Original H90
-forms/importer migration, inherited queues, absent address runtime payloads,
+normalization defect; neither used Lean/server/builds or writes. Original type-form coverage/importer migration, inherited queues, absent address runtime payloads,
 environment qualification and all stack/native/browser holds remain open.
 
 
@@ -1128,7 +1123,7 @@ The active `environment-decoder-validate.sh` now preflights 185 exact data files
 before Lean runs: 73 tracked files remain read-only and 112 untracked inputs
 are confined to this lane's artifact directory. `validation-inputs-manifest.json`
 records relative paths, sizes, hashes and required Git objects. The input
-archive is off Git under H44, 1,571,832 bytes, SHA256
+archive is off Git, 1,571,832 bytes, SHA256
 `fde3beea1c7d20ec0af848db05907d3ff66d9f0b2cb3254dbc17f2ee293aad95`.
 Its data pins derive from existing committed manifests and authenticated
 archives at pre-work16c7ecb40198. Repeat capture produced identical bytes.
@@ -1153,7 +1148,7 @@ profile and static verifiers remain. Replay no longer runs the authoring
 `--capture-manifest` operation, so expected committed census pins stay frozen.
 No statement, premise, exclusion, axiom, gate check or resource budget changes.
 This inventory covers the active decoder runner; historical runners retain
-their own versioned checkpoint contracts.
+their own versioned validation contracts.
 
 Six external controls cover missing/idempotent restoration, changed tracked
 and existing data, damaged or extra-member archives, per-member tampering,
@@ -1162,8 +1157,7 @@ A synthetic data tree copied 73 read-only files and restored all 112 archived
 files; every one of the 185 hashes matched. This establishes data integrity,
 not clean-VM/toolchain, source/compiler or runtime acceptance.
 
-Published master80c156bf13d1 arrived during this work and was fast-forwarded
-without discarding it. The full decoder gate and inherited five-fixture-proof
+Validation uses publication80c156bf13d1 without source loss. The full decoder gate and inherited five-fixture-proof
 gate passed together in 27.1722 seconds, child maximum RSS1,266,512KiB, cgroup
 peak220,766,208bytes and minimum outer available11,132,612,608bytes. Actual
 Lean4.24.0/Lake5.0.0-src+797c613 and serial12GiB/no-swap/threads1/-j1 are unchanged.
@@ -1171,20 +1165,19 @@ These are checking measurements, not matched performance acceptance or release
 of existing runtime timing STOPs. No production Lean or proof changed.
 
 `portable-validation-manifest.json` records the evidence and input archive pins.
-Both archives remain off Git under H44. Read-only finder/skeptic found no
+Both archives remain off Git. Read-only finder/skeptic found no
 confirmed restore-scope or freeze-boundary defect; neither used Lean/server,
-builds or writes. Original H90/importer, inherited extraction, binary-courier
+builds or writes. Original type-form coverage/importer, inherited extraction, binary-courier
 and native/browser obligations remain open.
 
 
-### Saved H90 first-refusal frontier
+### Saved first-refusal frontier
 
-After fetching master81512fd7298e, the lane contains that publication and keeps
-its prior portability commit. The immutable scope publication pin advances to
-81512fd7298e without changing allowlists; historical checkpoint source pins remain
+The immutable scope publication pin is81512fd7298e and includes the portability
+controls without changing allowlists; historical source pins remain
 versioned observations, not current-file equality promises.
 
-`census-refusal-frontier.py` reuses the complete frozen H90 census verifier, joins
+`census-refusal-frontier.py` reuses the complete frozen narrow-local census verifier, joins
 all1,655 rows to exact pinned fixture/contract/function/source-ID AST identities,
 and partitions them as241both,1,245printed-only,4canonical-only and165neither.
 The1,245 printed-only rows have66distinct first-refusal diagnostics. The largest
@@ -1201,7 +1194,7 @@ later-blocker discovery. The report does not infer an algorithm repair or relax
 refusals. All original form-by-form support/parity obligations remain.
 
 `census-refusal-frontier-manifest.json` pins generator, input census and off-Git
-H44 report4233c0585c733b012656e8542d3b9dc13a0e06060c2b350de8ec83165cd4238e
+report4233c0585c733b012656e8542d3b9dc13a0e06060c2b350de8ec83165cd4238e
 (68,357bytes). Default replay compares the frozen manifest and full report bytes
 without rewriting either. External controls cover all four partitions, duplicate
 identity, invalid outcome/identity rejection and nested type contexts. Capture,
@@ -1220,7 +1213,7 @@ The existing metadata-retention helper preserves raw and normalized ASTs
 separately. Eight function contexts and two state-contract contexts retain exact
 current bytes/string type refusals. Alias/allocation/literal examples stop at
 the enclosing type gate; they do not independently test those expression stages.
-No production reader admission changes in this checkpoint.
+No production reader admission changes in this validation packet.
 
 DynamicBytesBoundaryControls.lean adds the general dynamicByteRows_preserved
 equation for the existing elabTyW: every dynamic-byte spelling preserves its
@@ -1239,7 +1232,7 @@ benchmark rerun was required. There is no pre-work equivalent checking time for
 this new additive test; no performance or existing STOP recovery is claimed.
 
 The hash-only dynamic-bytes-boundary-manifest.json records16payloads in the
-off-Git H44 archive dynamic-bytes-boundary-c02a4db5d3f2f272.tar.gz,13,933bytes,
+off-Git archive dynamic-bytes-boundary-c02a4db5d3f2f272.tar.gz,13,933bytes,
 SHA256c02a4db5d3f2f272dcc01b46a2de80c2a71766cf4173be7f5e46c99e928ea01e.
 Outer hash/size, exact regular member set and every member hash verify. Restore
 payloads beneath artifacts/dynamic-bytes to replay the isolated test through
@@ -1248,13 +1241,13 @@ production API is added by this test module.
 
 Independent read-only finder/skeptic confirmed marker/refusal/provenance limits
 and found no blocker; neither used Lean/server/builds/writes. Dynamic bytes/string
-implementation, parameter/storage handling, heap semantics, full H90 parity and
+implementation, parameter/storage handling, heap semantics, full type-form parity and
 original migration/runtime/final acceptance obligations remain open.
 
 
 ### Historical environment intake and held dynamic-memory candidate
 
-H77 delivered all eight wrapper/index/evidence/runtime/cache inputs for historical
+The delivered intake contains all eight wrapper/index/evidence/runtime/cache inputs for historical
 sourceBuild4d7285. verify-environment-intake.py checks their exact outer SHA pins,
 safe unique regular members, embedded index equality and every payload hash.
 There are522evidence payloads,5runtime payloads and32cache payloads; each archive
@@ -1274,7 +1267,7 @@ indices. Those frames remain unmapped: old6ae symbols are not this binary's map.
 No fresh execution, cause diagnosis, current-reader qualification or STOP release
 follows. Original producer d8a141a7 evidence is a separate undelivered archive.
 
-The H90 default-memory candidate passed per-file MCP and a serial capture gate:
+The held default-memory candidate passed per-file MCP and a serial capture gate:
 strict bytes/string metadata to existing marker-bearing declMemory, initializers
 and other locations refused. Two bare-declaration witnesses proved construction/
 termination in both modalities; they do not observe empty contents or prove
@@ -1290,9 +1283,7 @@ observations and failed/passing evidence are preserved off Git in the35-member
 f7501b31521131172ae774afb006adcee546a90ea503b592ddfb0dfaa55b12ab archive
 (630,918bytes), indexed by dynamic-memory-candidate-manifest.json. Production,
 legacy controls and frozen observations are restored; no candidate admission is
-integrated. Q-H90-DYNAMIC-VALIDATION is routed through coord-ask for a versioned
-validation contract or deferral; the question branch is
-coord-q/codex/solidity-directruntime-20261104/shared-translator/20261107T091354Z.
+integrated. A versioned dynamic validation contract (or its deferral) remains open.
 
 The restored nine-target/six-file decoder runner passes25.0735s under unchanged
 12GiB/no-swap/threads1/-j1, child maximumRSS1,272,216KiB, cgrouppeak215,810,048bytes,
@@ -1301,7 +1292,7 @@ pinned a subsequently advanced remote ref; it is retained and corrected to the
 exact fetched/merged8a710f9d44df publication. No allowlist changes. Existing185
 inputs, frozen78-file census and5,692reader observations verify unchanged.
 
-Environment-intake-manifest.json pins the new report/tool and off-Git H44 evidence.
+Environment-intake-manifest.json pins the new report/tool and off-Git evidence.
 Independent read-only finder/skeptic confirmed mandatory guards, byte bindings,
 actual stack error and the limits; neither used Lean/server/builds/writes. Full
 source/importer migration, ReadBounds authority, runtime/performance repairs and
@@ -1310,7 +1301,7 @@ original final acceptance remain open.
 
 ### Exact original environment archive staged for courier
 
-H70's missing-host-original notice was answered by checking actual local bytes.
+Original environment evidence is identified by its actual local bytes.
 The original environment-evidence.tar.zst still exists at 65,713 bytes, SHA256
 d8a141a7703e95cc81f7aa0741ed12a5073739b1cb7d4363354211ca3cb16060.
 Its committed environment-manifest.json is byte-identical to the manifest at
@@ -1320,10 +1311,10 @@ Translate bytes equal that historical Git blob; compilation sourceSHA matches
 the historical source; original ASTSHA4b57bac4 matches the separately delivered AST.
 Nothing is extracted or executed.
 
-A byte-identical copy is staged off Git under H44 at
+A byte-identical copy is staged off Git at
 artifacts/environment-handoff/original-environment-evidence.tar.zst.
 Original-environment-staging.json records repository-relative paths and exact
-provenance for the existing accepted H71 request. It is the original44d archive,
+provenance for the existing accepted address request. It is the original44d archive,
 not native-browser c3c9ce43 evidence. Approved host pull, consumer delivery and
 inspection remain unconfirmed; local staging is not transport or qualification.
 No duplicate ticket, source push or cache shipment occurred.
@@ -1333,7 +1324,7 @@ blocker, without Lean/server/builds/writes. Publishedf5bfb9ba1 was already merge
 before this metadata work; the explicit publication pin advances without any
 allowlist change. No Lean/production source or frozen validation contract changes.
 All performance/stack holds, production-owner authority, four storage diamonds,
-Q-H90-DYNAMIC-VALIDATION and original full acceptance obligations remain open.
+dynamic validation and original full acceptance obligations remain open.
 
 
 ### Observable dynamic-reference model backfill
@@ -1364,15 +1355,15 @@ minimum outer available 11,102,654,464 bytes. No pre-work equivalent exists for
 this new additive test; no performance acceptance or STOP release is claimed.
 
 Dynamic-bytes-model-manifest.json pins source/model inputs, exact observations
-and the 15-member off-Git H44 evidence archive 32c5f7e8ed7e30ef68ec4103e76917c0bb2a187643af7664080b3a4e375718ce
+and the 15-member off-Git evidence archive 32c5f7e8ed7e30ef68ec4103e76917c0bb2a187643af7664080b3a4e375718ce
 (13,282 bytes). Outer size/hash, exact member set and all member hashes verify.
 The model source input pins describe this bounded sample, not universal machine
 closure. This isolated test adds no production root registration or public API.
-Finder and skeptic read-only reviews found no checkpoint blocker; neither used
+Finder and skeptic read-only reviews found no validation blocker; neither used
 Lean/server/builds/writes.
 
 Production source, interfaces, theorem statements, axioms, exclusions and budgets
-remain unchanged. Dynamic admission and Q-H90-DYNAMIC-VALIDATION remain open;
+remain unchanged. Dynamic admission and dynamic validation remain open;
 this backfill does not authorize the previously rejected verifier/audit update.
 Original courier, migration, stack/cost/startup, storage-diamond and final gates
 remain separate dependencies.
@@ -1380,7 +1371,7 @@ remain separate dependencies.
 
 ### Candidate archive pin clarification
 
-Published master e286f1843 was adopted by fast-forward before this metadata fix.
+The candidate metadata baseline is publication e286f1843.
 The candidate manifest now names its four source pins
 `archivedCandidateSourceFiles`. Each entry has an explicit `archiveMember` and
 `intendedRepositoryRelative` destination. The hashes identify the preserved draft
@@ -1391,8 +1382,8 @@ No candidate was installed and no production, proof, validation contract or
 resource budget changed. The test-standing-owner and static-handoff script notes
 belong to the audit-calculus scope and were left unchanged in this lane.
 
-### H126 ReadBounds compiled traversal repair
+### ReadBounds compiled traversal repair
 
 The typed tail worklist preserves every tree occurrence and existing fuel limit. Generic equalities prove exactly the old counters’ remaining-fuel results; the original ReadBounds definitions and statements are unchanged apart from selecting their compiled implementations. The correctness module stays outside the ordinary runtime import path.
 
-The affected DirectRuntime build and 27 per-file checks pass. Matched checking of the existing module has median ratio 0.9265; this is not total cold-build or native performance acceptance. Earlier checking failures remain in the off-Git H44 evidence archive indexed by `read-bounds-stack-manifest.json`. Emitted C has a worklist back edge and no direct recursive worker call. Fresh native/WASM validation and all historical global performance STOPs remain open.
+The affected DirectRuntime build and 27 per-file checks pass. Matched checking of the existing module has median ratio 0.9265; this is not total cold-build or native performance acceptance. Earlier checking failures remain in the off-Git evidence archive indexed by `read-bounds-stack-manifest.json`. Emitted C has a worklist back edge and no direct recursive worker call. Fresh native/WASM validation and all historical global performance STOPs remain open.

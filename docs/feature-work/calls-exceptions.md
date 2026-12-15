@@ -265,7 +265,7 @@ The [payment handoff](diamond-payments.md) records the additive deterministic
 and callback diamond witnesses, conditional acceptance formula rules, negative
 controls and bounded original corpus/source evidence. Its earlier unresolved
 formula and corpus obligations are historical checkpoints. Unconditional SolKey
-transfer taclets and the global [G00 payment-acceptance replacement obligation](../solidity-scope.md#user-decisions-2026-10-29)
+transfer taclets and the [global payment-acceptance replacement obligation](../solidity-scope.md#user-decisions-2026-10-29)
 remain separate; these conditional proofs do not settle them. External try/catch
 dispatch and general contract-world creation are outside that change.
 
@@ -275,7 +275,7 @@ module imports, feature evidence and decision records, runner provenance hashes
 and resource/observation limits survive the merge. The skeptic identified two
 documentation issues: assignment-specific payment approval read as global
 approval, and historical formula blockers read as current. The text above and
-[O4](../options.md#o4-diamonds-calls-and-the-invariant-a-specification-declares)
+option O4 in [options](../options.md)
 now distinguish those scopes and retain the compiler-correspondence limitation.
 
 Focused integration checks: `SolcJson/Body.lean` passed per-file Lean MCP

@@ -12,9 +12,9 @@ Keep heavy checks sequential.
   `MemoryMax=12G` and `MemorySwapMax=0`, plus an available-memory guard
   retaining a 12 GiB host reserve. A current explicit coordinator decision may
   select a different gate cap; do not infer an exception from a previous run.
-- On a cloud VM without systemd (H232, a standing rule for every lane): the VM
+- On a cloud VM without systemd (a standing rule for every lane): the VM
   is the isolation. Run heavy checks one at a time with nothing heavy alongside,
-  record "no systemd scope on the cloud VM (H232)" under limitations, and do
+  record "no systemd scope on the cloud VM" under limitations, and do
   not ask for or wait on a scope. The host pre-gate (16 GiB, no swap) enforces
   the memory cap on every head before it can merge.
 - Implement any exception to these bounds as an explicit opt-in (a flag or an

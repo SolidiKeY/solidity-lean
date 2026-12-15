@@ -5,7 +5,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
 
 /-!
 Unchecked quotient/remainder producer v2 — candidate under review.
-H8184/H8210 additive prerequisite: unapproved and unfrozen. Adoption is separate; existing bodies, Source semantics, accepted-input
+This additive prerequisite is unapproved and unfrozen. Adoption is separate; existing bodies, Source semantics, accepted-input
 obligations and goals remain unchanged.
 `callbackRecord` reuses closed bodies. `hoistDepth` exposes call layers, retaining
 public v1 at depth zero; the ordinary call-return boundary also remains v1.
@@ -21,7 +21,7 @@ Selected unchecked assignments use closed bodies and divisor guards. Nonselected
 arms retain public hoisting; statement callbacks recurse only at smaller ranks.
 Coverage remains to prove for blocks, branches, loops, generated callbacks and
 nested checked/unchecked regions, retaining both unchecked and overflow fields.
-The entry keeps prepareEntry and caller wrapping under H8248. Its inherited signed
+The entry keeps prepareEntry and caller-mode wrapping for this partial delivery. Its inherited signed
 loop admission mismatch remains a separate prerequisite and original parent
 obligation, with no exclusion. Fallback proves neither acceptance nor coverage.
 `Receipt` requires the actual public full run (program, locals/counter, CallMemo)
@@ -43,7 +43,8 @@ operand order, aliases and complete states/results, separating both memo fields
 from execution state. Unsigned public controls cover both operators at every
 supported width, including zero and destination/divisor aliases, on fixed initial
 frames. General runtime laws, signed division/minimum-quotient controls and nesting remain unfinished,
-as do renewed owner review, unconditional preservation, unchanged gates and H71.
+as do renewed owner review, unconditional preservation, unchanged gates, launch authorization
+and a validated handoff.
 Preserve diagnostic 8aa48110c80e292dbbc6ef8fcf50f65af6dc3775: external uint256
 quotient/remainder at17/0 yields empty target revert versus Source divZero panic.
 Quoted execution is checked, not public receipt or goal refutation. Missing historical

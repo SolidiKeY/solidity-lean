@@ -1,0 +1,20 @@
+{
+ "source": "Agent.sol",
+ "contract": "Agent",
+ "calls": [
+  {"note": "cold: whole contract", "method": "verify", "params": {}},
+  {"note": "warm: unchanged input, all from cache", "method": "verify", "params": {}},
+  {"note": "wrong ensures on set: re-checks set only", "method": "verify", "params": {"edits": [{"function": "set", "clauses": ["ensures value == x + 1"]}]}},
+  {"note": "weaker ensures on inc: re-checks inc and its caller twice", "method": "verify", "params": {"edits": [{"function": "inc", "clauses": ["requires total < 100", "ensures total >= \\old(total)"]}]}},
+  {"note": "loop invariant variants and a line-shifting spec edit", "method": "batch", "params": {"candidates": [
+   {"label": "inv2", "edits": [{"function": "countUp", "loop": 0, "clauses": ["invariant i <= 2"]}]},
+   {"label": "inv3", "edits": [{"function": "countUp", "loop": 0, "clauses": ["invariant i <= 3"]}]},
+   {"label": "inc-frame", "edits": [{"function": "inc", "clauses": ["requires total < 100", "ensures total == \\old(total) + 1", "assignable total"]}]},
+   {"label": "pick-b", "edits": [{"function": "pick", "clauses": ["ensures \\result == b"]}]}
+  ]}},
+  {"note": "trace to the stuck point of the weak invariant", "method": "zoom", "params": {"rowOf": {"call": 5, "candidate": "inv2", "signature": "countUp()"}}},
+  {"note": "symbolic state at the loop body line", "method": "zoom", "params": {"rowOf": {"call": 5, "candidate": "inv2", "signature": "countUp()"}, "line": 42}},
+  {"note": "contract invariant: every function's context changes", "method": "verify", "params": {"edits": [{"contract": true, "clauses": ["invariant total <= 1000"]}]}},
+  {"note": "back to the original input: all from cache", "method": "verify", "params": {}}
+ ]
+}

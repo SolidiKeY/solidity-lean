@@ -5,7 +5,7 @@ Canonical descriptions and source links are in the linked fragments.
 
 | Modules | Canonical fragment | Sources |
 |---|---|---|
-| `Yul.lean`, `Yul/Words.lean`, `Yul/Builtins.lean`, `Yul/Syntax.lean`, `Yul/ExpressionCheck.lean` | [00-base.md](yul.d/00-base.md) | [VY1](../feature-work/inline-assembly-vy1.md) [VY2](../feature-work/yul-physical-memory.md) [VY3](../feature-work/inline-assembly-vy3.md) [VY4](../feature-work/inline-assembly-vy4.md) [VY5](../feature-work/vy5-composition.md) [lane](../feature-work/inline-assembly-vy3.md) |
+| `Yul.lean`, `Yul/Words.lean`, `Yul/Builtins.lean`, `Yul/Syntax.lean`, `Yul/ExpressionCheck.lean` | [00-base.md](yul.d/00-base.md) | [VY1](../feature-work/inline-assembly-vy1.md) [VY2](../feature-work/yul-physical-memory.md) [VY3](../feature-work/inline-assembly-vy3.md) [VY4](../feature-work/inline-assembly-vy4.md) [lane](../feature-work/inline-assembly-vy3.md) |
 | `Yul/BlockTyping.lean`, `Yul/ClosedRun.lean`, `Yul/OpenComposition.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/WordLogic.lean`, `Yul/WordRules.lean`, `Yul/WordAdapterLogic.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/RawSource.lean`, `Yul/RawSourceAdapter.lean` | [00-base.md](yul.d/00-base.md) |  |
@@ -98,66 +98,66 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/World/LifecycleBalancesFit.lean` | [balances-fit.md](yul.d/balances-fit.md) |  |
 | `Yul/Views/SourceBalanceExact.lean` | [balances-fit.md](yul.d/balances-fit.md) |  |
 | `Yul/Views/Generic/Plan.lean` | [ownership-generic.md](yul.d/ownership-generic.md) |  |
-| `Yul/Views/GenericFlow/Following.lean` | [t1-views-flow-reads.md](yul.d/t1-views-flow-reads.md) |  |
-| `Yul/Views/GenericFlow/FollowingLaws.lean` | [t1-views-flow-reads.md](yul.d/t1-views-flow-reads.md) |  |
-| `Yul/Views/GenericFlow/FollowingPlan.lean` | [t1-views-flow-reads.md](yul.d/t1-views-flow-reads.md) |  |
-| `Yul/Views/GenericFlow/Reads.lean` | [t1-views-flow-reads.md](yul.d/t1-views-flow-reads.md) |  |
-| `Yul/Views/GenericFlow/Batch.lean` | [t1-views-flow-reads.md](yul.d/t1-views-flow-reads.md) |  |
-| `Yul/Views/GenericFlow/Banks.lean` | [t1-views-flow-reads.md](yul.d/t1-views-flow-reads.md) |  |
+| `Yul/Layout/Instances/Allocation.lean` | [runtime-layout-allocation-instances.md](yul.d/runtime-layout-allocation-instances.md) |  |
+| `Examples/YulLayout/InstancesAllocation.lean` | [runtime-layout-allocation-instances.md](yul.d/runtime-layout-allocation-instances.md) |  |
+| `Yul/Layout/Alloc.lean` | [runtime-layout-bump-allocation-and-view-laws.md](yul.d/runtime-layout-bump-allocation-and-view-laws.md) |  |
+| `Yul/Layout/View.lean` | [runtime-layout-bump-allocation-and-view-laws.md](yul.d/runtime-layout-bump-allocation-and-view-laws.md) |  |
+| `Yul/Layout/Laws/Alloc.lean` | [runtime-layout-bump-allocation-and-view-laws.md](yul.d/runtime-layout-bump-allocation-and-view-laws.md) |  |
+| `Yul/Layout/Laws.lean` | [runtime-layout-bump-allocation-and-view-laws.md](yul.d/runtime-layout-bump-allocation-and-view-laws.md) |  |
+| `Examples/YulLayout/View.lean` | [runtime-layout-bump-allocation-and-view-laws.md](yul.d/runtime-layout-bump-allocation-and-view-laws.md) |  |
+| `Yul/Layout/Geometry.lean` | [runtime-layout-geometry-witness.md](yul.d/runtime-layout-geometry-witness.md) |  |
+| `Yul/Layout/Geometric.lean` | [runtime-layout-geometry-witness.md](yul.d/runtime-layout-geometry-witness.md) |  |
+| `Examples/YulLayout/Geometry.lean` | [runtime-layout-geometry-witness.md](yul.d/runtime-layout-geometry-witness.md) |  |
+| `Yul/Layout/Laws/Read.lean` | [runtime-layout-local-read-law.md](yul.d/runtime-layout-local-read-law.md) |  |
+| `Examples/YulLayout/LawsRead.lean` | [runtime-layout-local-read-law.md](yul.d/runtime-layout-local-read-law.md) |  |
+| `Yul/Layout/Instances/Memory.lean` | [runtime-layout-memory-instances.md](yul.d/runtime-layout-memory-instances.md) |  |
+| `Examples/YulLayout/InstancesMemory.lean` | [runtime-layout-memory-instances.md](yul.d/runtime-layout-memory-instances.md) |  |
+| `Yul/Layout/Pilot.lean` | [runtime-layout-pilot-correctness.md](yul.d/runtime-layout-pilot-correctness.md) |  |
+| `Yul/Layout/Laws/WriteRead.lean` | [runtime-layout-read-after-write-law.md](yul.d/runtime-layout-read-after-write-law.md) |  |
+| `Examples/YulLayout/LawsWriteRead.lean` | [runtime-layout-read-after-write-law.md](yul.d/runtime-layout-read-after-write-law.md) |  |
+| `Yul/Layout/ScalarPilot.lean` | [runtime-layout-scalar-access-laws.md](yul.d/runtime-layout-scalar-access-laws.md) |  |
+| `Examples/YulLayout/ScalarPilot.lean` | [runtime-layout-scalar-access-laws.md](yul.d/runtime-layout-scalar-access-laws.md) |  |
+| `Examples/YulLayout/PilotScalar/Frame.lean` | [runtime-layout-scalar-writeback-frame-and-path.md](yul.d/runtime-layout-scalar-writeback-frame-and-path.md) |  |
+| `Examples/YulLayout/PilotScalar/Path.lean` | [runtime-layout-scalar-writeback-frame-and-path.md](yul.d/runtime-layout-scalar-writeback-frame-and-path.md) |  |
+| `Yul/Layout/Instances/Storage.lean` | [runtime-layout-storage-instances.md](yul.d/runtime-layout-storage-instances.md) |  |
+| `Examples/YulLayout/InstancesStorage.lean` | [runtime-layout-storage-instances.md](yul.d/runtime-layout-storage-instances.md) |  |
+| `Yul/Layout/Laws/Write.lean` | [runtime-layout-write-laws.md](yul.d/runtime-layout-write-laws.md) |  |
+| `Examples/YulLayout/LawsWrite.lean` | [runtime-layout-write-laws.md](yul.d/runtime-layout-write-laws.md) |  |
+| `Yul/Composition/SourceCatchBinding.lean` | [source-catch-and-readback.md](yul.d/source-catch-and-readback.md) |  |
+| `Yul/Composition/MonetaryLifecycleControls.lean` | [source-catch-and-readback.md](yul.d/source-catch-and-readback.md) |  |
+| `Yul/DirtyReadback.lean` | [source-catch-and-readback.md](yul.d/source-catch-and-readback.md) |  |
+| `Yul/Checks/DirtyReadbackControls.lean` | [source-catch-and-readback.md](yul.d/source-catch-and-readback.md) |  |
 | `Yul/OpcodeSpec.lean` | [v1-arithmetic.md](yul.d/v1-arithmetic.md) |  |
-| `Yul/RawFrameLogic.lean` | [vy1-raw-frame-logic.md](yul.d/vy1-raw-frame-logic.md) |  |
-| `Yul/Views/MemberDynamicLayout.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/MemberDynamicInitial.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/MemberDynamicGrowth.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/MemberDynamicControls.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/MemberDynamicSequencePrefix.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/MemberDynamicSequenceClear.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/MemberDynamicSequenceRegrow.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/MemberDynamicSequence.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/DynamicJournalPrepare.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/DynamicJournalCaller.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/DynamicJournalChild.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/DynamicJournalControls.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Compilation/CompletionControls.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Compilation/Artifact.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Compilation/ArtifactPreparation.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/Views/SourceGraphEndpoints.lean` | [vy2-physical-help.md](yul.d/vy2-physical-help.md) |  |
-| `Yul/World/ReturndataByteLoad.lean`, `Yul/World/ReturndataByteLoadControls.lean` | [vy4-world.md](yul.d/vy4-world.md) |  |
-| `Yul/World/CreationReturnWindow.lean`, `Yul/World/CreationReturnWindowControls.lean` | [vy4-world.md](yul.d/vy4-world.md) |  |
-| `Yul/World/LoadV2Port.lean` | [vy4-world.md](yul.d/vy4-world.md) |  |
-| `Yul/Composition/SourceCatchBinding.lean` | [vy5-composition.md](yul.d/vy5-composition.md) | [`tests/evm-reference/dirty-locals.json`](https://github.com/SolidiKeY/solidity-lean-coord/blob/b439c8cb656bec288415675d92884626ef965492/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/evm-reference/dirty-locals.json) |
-| `Yul/Composition/MonetaryLifecycleControls.lean` | [vy5-composition.md](yul.d/vy5-composition.md) |  |
-| `Yul/DirtyReadback.lean` | [vy5-composition.md](yul.d/vy5-composition.md) |  |
-| `Yul/Checks/DirtyReadbackControls.lean` | [vy5-composition.md](yul.d/vy5-composition.md) |  |
-| `Examples/Goals/YulAcceptedCompilesWithArtifact/AcceptedEmission.lean` | [y1-yul-artifact-producers.md](yul.d/y1-yul-artifact-producers.md) |  |
-| `Examples/Goals/YulAcceptedCompilesWithArtifact/AcceptedArtifact.lean` | [y1-yul-artifact-producers.md](yul.d/y1-yul-artifact-producers.md) |  |
-| `Yul/Compilation/ProducerArtifact.lean` | [y1-yul-artifact-producers.md](yul.d/y1-yul-artifact-producers.md) |  |
-| `Yul/Layout/Geometry.lean` | [yl1-yul-layout-witness.md](yul.d/yl1-yul-layout-witness.md) |  |
-| `Yul/Layout/Geometric.lean` | [yl1-yul-layout-witness.md](yul.d/yl1-yul-layout-witness.md) |  |
-| `Examples/YulLayout/Geometry.lean` | [yl1-yul-layout-witness.md](yul.d/yl1-yul-layout-witness.md) |  |
-| `Yul/Layout/Laws/Read.lean` | [yl2-read.md](yul.d/yl2-read.md) |  |
-| `Examples/YulLayout/LawsRead.lean` | [yl2-read.md](yul.d/yl2-read.md) |  |
-| `Yul/Layout/Laws/Write.lean` | [yl2-write.md](yul.d/yl2-write.md) |  |
-| `Examples/YulLayout/LawsWrite.lean` | [yl2-write.md](yul.d/yl2-write.md) |  |
-| `Yul/Layout/Laws/WriteRead.lean` | [yl3-yul-layout-write-read.md](yul.d/yl3-yul-layout-write-read.md) |  |
-| `Examples/YulLayout/LawsWriteRead.lean` | [yl3-yul-layout-write-read.md](yul.d/yl3-yul-layout-write-read.md) |  |
-| `Yul/Layout/Alloc.lean` | [yl4-yul-layout-alloc.md](yul.d/yl4-yul-layout-alloc.md) |  |
-| `Yul/Layout/View.lean` | [yl4-yul-layout-alloc.md](yul.d/yl4-yul-layout-alloc.md) |  |
-| `Yul/Layout/Laws/Alloc.lean` | [yl4-yul-layout-alloc.md](yul.d/yl4-yul-layout-alloc.md) |  |
-| `Yul/Layout/Laws.lean` | [yl4-yul-layout-alloc.md](yul.d/yl4-yul-layout-alloc.md) |  |
-| `Examples/YulLayout/View.lean` | [yl4-yul-layout-alloc.md](yul.d/yl4-yul-layout-alloc.md) |  |
-| `Yul/Layout/ScalarPilot.lean` | [yl5-yul-layout-scalar-pilot.md](yul.d/yl5-yul-layout-scalar-pilot.md) |  |
-| `Examples/YulLayout/ScalarPilot.lean` | [yl5-yul-layout-scalar-pilot.md](yul.d/yl5-yul-layout-scalar-pilot.md) |  |
-| `Yul/Layout/Instances/Allocation.lean` | [yl6a-yul-layout-instances-alloc.md](yul.d/yl6a-yul-layout-instances-alloc.md) |  |
-| `Examples/YulLayout/InstancesAllocation.lean` | [yl6a-yul-layout-instances-alloc.md](yul.d/yl6a-yul-layout-instances-alloc.md) |  |
-| `Yul/Layout/Instances/Memory.lean` | [yl6m-yul-layout-instances-memory.md](yul.d/yl6m-yul-layout-instances-memory.md) |  |
-| `Examples/YulLayout/InstancesMemory.lean` | [yl6m-yul-layout-instances-memory.md](yul.d/yl6m-yul-layout-instances-memory.md) |  |
-| `Yul/Layout/Instances/Storage.lean` | [yl6s-yul-layout-instances-storage.md](yul.d/yl6s-yul-layout-instances-storage.md) |  |
-| `Examples/YulLayout/InstancesStorage.lean` | [yl6s-yul-layout-instances-storage.md](yul.d/yl6s-yul-layout-instances-storage.md) |  |
-| `Yul/Layout/Pilot.lean` | [yl7-yul-layout-pilot-close.md](yul.d/yl7-yul-layout-pilot-close.md) |  |
-| `Examples/YulLayout/PilotScalar/Frame.lean` | [yl8-yul-layout-scalar-rederive.md](yul.d/yl8-yul-layout-scalar-rederive.md) |  |
-| `Examples/YulLayout/PilotScalar/Path.lean` | [yl8-yul-layout-scalar-rederive.md](yul.d/yl8-yul-layout-scalar-rederive.md) |  |
 | `Yul/StatefulRun.lean` | [yul-stateful-run.md](yul.d/yul-stateful-run.md) |  |
 | `Yul/StatefulImport.lean` | [yul-stateful-run.md](yul.d/yul-stateful-run.md) |  |
-| `Yul/Views/ScalarArrayDecode.lean` | [yv2-scalar.md](yul.d/yv2-scalar.md) |  |
-| `Yul/Layout/Main.lean` | [yv3-yul-layout-close.md](yul.d/yv3-yul-layout-close.md) |  |
+| `Examples/Goals/YulAcceptedCompilesWithArtifact/AcceptedEmission.lean` | [yul-topic-accepted-artifact-emission.md](yul.d/yul-topic-accepted-artifact-emission.md) |  |
+| `Examples/Goals/YulAcceptedCompilesWithArtifact/AcceptedArtifact.lean` | [yul-topic-accepted-artifact-emission.md](yul.d/yul-topic-accepted-artifact-emission.md) |  |
+| `Yul/Compilation/ProducerArtifact.lean` | [yul-topic-accepted-artifact-emission.md](yul.d/yul-topic-accepted-artifact-emission.md) |  |
+| `Yul/Views/GenericFlow/Following.lean` | [yul-topic-checked-flow.md](yul.d/yul-topic-checked-flow.md) |  |
+| `Yul/Views/GenericFlow/FollowingLaws.lean` | [yul-topic-checked-flow.md](yul.d/yul-topic-checked-flow.md) |  |
+| `Yul/Views/GenericFlow/FollowingPlan.lean` | [yul-topic-checked-flow.md](yul.d/yul-topic-checked-flow.md) |  |
+| `Yul/Views/GenericFlow/Reads.lean` | [yul-topic-checked-flow.md](yul.d/yul-topic-checked-flow.md) |  |
+| `Yul/Views/GenericFlow/Batch.lean` | [yul-topic-checked-flow.md](yul.d/yul-topic-checked-flow.md) |  |
+| `Yul/Views/GenericFlow/Banks.lean` | [yul-topic-checked-flow.md](yul.d/yul-topic-checked-flow.md) |  |
+| `Yul/Views/MemberDynamicLayout.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/MemberDynamicInitial.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/MemberDynamicGrowth.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/MemberDynamicControls.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/MemberDynamicSequencePrefix.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/MemberDynamicSequenceClear.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/MemberDynamicSequenceRegrow.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/MemberDynamicSequence.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/DynamicJournalPrepare.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/DynamicJournalCaller.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/DynamicJournalChild.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/DynamicJournalControls.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Compilation/CompletionControls.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Compilation/Artifact.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Compilation/ArtifactPreparation.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/Views/SourceGraphEndpoints.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
+| `Yul/RawFrameLogic.lean` | [yul-topic-raw-frame-logic.md](yul.d/yul-topic-raw-frame-logic.md) |  |
+| `Yul/World/ReturndataByteLoad.lean`, `Yul/World/ReturndataByteLoadControls.lean` | [yul-topic-returndata-byte-loads.md](yul.d/yul-topic-returndata-byte-loads.md) |  |
+| `Yul/World/CreationReturnWindow.lean`, `Yul/World/CreationReturnWindowControls.lean` | [yul-topic-returndata-byte-loads.md](yul.d/yul-topic-returndata-byte-loads.md) |  |
+| `Yul/World/LoadV2Port.lean` | [yul-topic-returndata-byte-loads.md](yul.d/yul-topic-returndata-byte-loads.md) |  |
+| `Yul/Views/ScalarArrayDecode.lean` | [yul-topic-scalar-array-decoding.md](yul.d/yul-topic-scalar-array-decoding.md) |  |
+| `Yul/Layout/Main.lean` | [yul-topic-view-correctness.md](yul.d/yul-topic-view-correctness.md) |  |

@@ -1,12 +1,12 @@
 # Machine semantic fidelity (sf3)
 
 Audit subject: `203da071f130006167665108435788785007c44e`. This is a read-only
-semantic audit, not a proof of Ethereum conformance. H7586 forbids changes to
+semantic audit, not a proof of Ethereum conformance. The audit's read-only rule forbids changes to
 Lean files, the registered goal, premises, registration and plans. All audit
-content stays under `docs/audits/semantic-fidelity-tools/`. H7669 explicitly authorizes
+content stays under `docs/audits/semantic-fidelity-tools/`. A coordinator ruling explicitly authorizes
 this lane to include only the generated catalog link to this report, using
 `check-doc-navigation.py --write` and preserving unrelated entries. This scope
-ruling supersedes H7668; it does not claim applied native scope or landing.
+ruling supersedes an earlier one; it does not claim applied native scope or landing.
 The review guard allows this generated output only with `--generated-catalog`
 and checks it against the generator. In particular,
 `Solidity.Goals.soundnessRedTeam` remains `Unstated`; this document does not
@@ -33,7 +33,7 @@ Reused work: `docs/audits/direction.md` (statement and endpoint boundaries),
 `Solidity/Counterexamples/`, and the relevant `Solidity/Examples/RedTeam/`
 witnesses. `docs/audits/semantic-fidelity.md` is absent at the subject revision;
 its path has no history in fetched `origin/master`. Its unavailable method
-cannot be represented as reviewed. The requested question and H151 govern this
+cannot be represented as reviewed. The requested question and the coordinator's standing rules govern this
 report instead. The df EVM/Yul runners and model boundaries in
 `scripts/differential-evm/usage.mjs` and `scripts/differential-yul/run.mjs`
 were reused; no prior sample campaign is recast as a universal proof or rerun.
@@ -188,7 +188,7 @@ was changed to make any check pass.
 
 ## Repeating this audit
 
-Run `python3 -B docs/audits/semantic-fidelity-tools/sf3-machine-semantics/review.py --generated-catalog`
+Run `python3 -B docs/audits/semantic-fidelity-tools/sf3*/review.py --generated-catalog`
 to check committed, staged, unstaged and untracked non-ignored paths against
 the write scope, unchanged frozen semantic inputs and cited local commit
 identities. Renames check both paths. These checks also run under Python

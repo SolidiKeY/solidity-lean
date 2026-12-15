@@ -87,6 +87,9 @@ import Solidity.Examples.Benchmark.Inheritance.ModifierOverride
 import Solidity.Examples.Benchmark.Inheritance.ModifierStacking
 import Solidity.Examples.Benchmark.Inheritance.SuperInConstructor
 import Solidity.Examples.Benchmark.Inheritance.UsingFor
+import Solidity.Examples.Benchmark.LeafExport.AccessRestriction
+import Solidity.Examples.Benchmark.LeafExport.ERC20
+import Solidity.Examples.Benchmark.LeafExport.RoleMint
 import Solidity.Examples.Benchmark.LeafExport.WalletOk
 import Solidity.Examples.Benchmark.LeafExport.WalletRefundNoSub
 import Solidity.Examples.Benchmark.Mapping
@@ -307,6 +310,7 @@ import Solidity.Examples.DecisionWrittenMemory
 import Solidity.Examples.DeclarationReduction
 import Solidity.Examples.DependentReduction
 import Solidity.Examples.DifferentialObservationV2
+import Solidity.Examples.Docs.HistoryPurgedShapes
 import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiDecodeCongruence
 import Solidity.Examples.ElabTotal.AbiFnType
@@ -433,6 +437,7 @@ import Solidity.Examples.GoalPins.EncodeDerive
 import Solidity.Examples.GoalPins.EncodeTerms
 import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
+import Solidity.Examples.Goals.AgentServerAgrees
 import Solidity.Examples.Goals.AuditData
 import Solidity.Examples.Goals.BenchmarkBudgetsMet
 import Solidity.Examples.Goals.BenchmarkCorpus
@@ -440,6 +445,7 @@ import Solidity.Examples.Goals.BytesEndpoint
 import Solidity.Examples.Goals.CallSummarySound
 import Solidity.Examples.Goals.CertificateCheckSound
 import Solidity.Examples.Goals.CommentsAsCode
+import Solidity.Examples.Goals.CounterexamplesReplayed
 import Solidity.Examples.Goals.DedupStatementsPreserved
 import Solidity.Examples.Goals.DifferentialAgreement
 import Solidity.Examples.Goals.DocHistoryPurged
@@ -470,6 +476,7 @@ import Solidity.Examples.Goals.LoweringSim
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OpcodeEval
 import Solidity.Examples.Goals.Optimized
+import Solidity.Examples.Goals.OracleRatchetGated
 import Solidity.Examples.Goals.Panic
 import Solidity.Examples.Goals.PanicProvenance
 import Solidity.Examples.Goals.PanicRun
@@ -479,14 +486,18 @@ import Solidity.Examples.Goals.Plan
 import Solidity.Examples.Goals.Playground
 import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.ProseRatioRuleSound
+import Solidity.Examples.Goals.ReentrancyShowcase
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SoundnessRedTeam
+import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.StructuralTotalWide
+import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalWide
 import Solidity.Examples.Goals.TrustedSurfaceClosed
 import Solidity.Examples.Goals.Verifier
+import Solidity.Examples.Goals.VerifierPackageIndependent
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission
@@ -887,6 +898,9 @@ import Solidity.Examples.RedTeam.Typing.ConstantWrite
 import Solidity.Examples.RedTeam.Typing.EnumConversions
 import Solidity.Examples.RedTeam.Typing.Mutability
 import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
+import Solidity.Examples.Reentrancy.Locked
+import Solidity.Examples.Reentrancy.NoLock
+import Solidity.Examples.Reentrancy.Position
 import Solidity.Examples.Roadmap.V16.AbiEntryConsumer
 import Solidity.Examples.Roadmap.V16.CalculusConsumer
 import Solidity.Examples.Roadmap.V16.CallbackConsumers
@@ -950,6 +964,7 @@ import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.StaticDepthElaborated
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
+import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
 import Solidity.Examples.Summaries.ArgumentHalts
@@ -1023,6 +1038,7 @@ import Solidity.Examples.Tactics.DeferredCallback
 import Solidity.Examples.Tactics.DeferredCorrespondence
 import Solidity.Examples.Tactics.DeferredSource
 import Solidity.Examples.Tactics.Derive
+import Solidity.Examples.Tactics.DirectWalkHang
 import Solidity.Examples.Tactics.DlNotation
 import Solidity.Examples.Tactics.EntryReturn
 import Solidity.Examples.Tactics.EntryReturnFlow

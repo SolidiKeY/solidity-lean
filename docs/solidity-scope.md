@@ -23,10 +23,10 @@ assumption is introduced by scheduling a group.
 
 ## Full-scope decision (2026-11-04)
 
-The user asked to remove the limitations and cover everything, with an
-optimizer, and with proofs that solc's EVM output behaves like this
-semantics. This **withdraws all 30 exclusions** confirmed by G00 Q1 and the
-refusals of YQ2 and YQ7 below. The work, the proposed decisions D1–D6
+The user-requested target scope is everything, with an optimizer and with
+proofs that solc's EVM output behaves like this semantics. This **withdraws all 30 exclusions**
+confirmed by Profile Q1 and the refusals of YQ2 and YQ7 below. The implementation
+scope and proposed decisions D1–D6
 (compiler-dependent values read the compiled artifact, exact gas, solc's
 physical layout, non-memory-safe assembly, the premises that stay, the
 optimizer's correctness relation) and the parallel lanes are in
@@ -76,57 +76,62 @@ it is not a mechanical renaming of legacy importer statuses.
 
 ## User decisions (2026-10-29)
 
-**User decision (2026-10-29):** the user answered the open scope questions of
-roadmap groups G00, G01 and G04 ([G00](feature-work/roadmap-g00-scope.md#open-scope-questions),
-[G01](feature-work/roadmap-g01-interfaces.md#open-scope-questions),
-[G04](feature-work/roadmap-g04-restrictions.md#6-open-scope-questions)).
-These answers settle the questions; they close no proof obligation. The
-follow-up list below records what they still require of the pins, the
-manifest and the G01 statements.
+**User decision (2026-10-29):** the user's scope decisions on the open
+questions of the [profile and pins](feature-work/roadmap-g00-scope.md#open-scope-questions),
+the [interface specification](feature-work/roadmap-g01-interfaces.md#open-scope-questions)
+and the [restriction audit](feature-work/roadmap-g04-restrictions.md#6-open-scope-questions).
+A question label names its document: Profile (profile and pins), Interfaces
+(interface specification), Restrictions (restriction audit), and in the second
+round Ledger (obligation ledger), Frontend (frontend specification) and EVM
+(EVM specification), each with that document's question number. The four Profile rows the
+[feature manifest](solidity-features.json) cites keep the manifest's label,
+which `scripts/solidity-feature-audit.py` matches in these tables.
+These decisions close no proof obligation. The requirements below apply to
+the pins, the manifest and the interface-specification statements.
 
 | Question | Decision |
 |---|---|
 | G00 Q1 — the 30 recorded exclusions | Superseded by the [full-scope decision](#full-scope-decision-2026-11-04). Originally: all 30 confirmed as approved exclusions (for example assembly/Yul, gas, `delegatecall`, low-level calls, selfdestruct, salted creation, raw code, physical layout, logs, extra block/transaction fields). |
-| G00 Q2 — premises of the 23 `abstract` rows | Approved: opaque hashes and `ecrecover`, and `msg`/`block`/`this`/balance values as universally quantified inputs. Not approved: `worldAssumptions` and the payment-acceptance boolean, which must be replaced or proposed again. The no-callback reading must become a proved special case (not yet proved; G01 Q4). The remaining abstract rows follow G01 Q4 and Q8. |
-| G00 Q3 — EVM fork | Osaka, for the pinned semantics and the compiled bytecode. |
-| G00 Q4 — settings | Revised in the second round below: solc's two pipelines only. The frozen profile is solc 0.8.38; 0.8.34 fixtures are SolKey compatibility checks only. |
-| G00 Q5 — `creationCode`/`runtimeCode` | The bytes this compiler produces, read from G01's whole-input `Artifact` table, which the source semantics takes as a parameter. |
+| G00 Q2 — premises of the 23 `abstract` rows | Approved: opaque hashes and `ecrecover`, and `msg`/`block`/`this`/balance values as universally quantified inputs. Not approved: `worldAssumptions` and the payment-acceptance boolean, which must be replaced or proposed again. The no-callback reading must become a proved special case (not yet proved; Interfaces Q4). The remaining abstract rows follow Interfaces Q4 and Q8. |
+| Profile Q3 — EVM fork | Osaka, for the pinned semantics and the compiled bytecode. |
+| Profile Q4 — settings | Revised in the second round below: solc's two pipelines only. The frozen profile is solc 0.8.38; 0.8.34 fixtures are SolKey compatibility checks only. |
+| Profile Q5 — `creationCode`/`runtimeCode` | The bytes this compiler produces, read from the interface specification's whole-input `Artifact` table, which the source semantics takes as a parameter. |
 | G00 Q6 — fixed-point types | Full fixed-point support, beyond the acceptance boundary of pinned solc. |
-| G01 Q1 — source resources | Idealized source: unbounded fuel and recursion. |
-| G01 Q2 — fixed EVM limits | Resource exhaustion is a failure the source allows (see the follow-up rows below), not an observation; internal calls keep their frames in memory, so recursion depth is bounded only by gas. The code-size limits (EIP-170, EIP-3860) are a recorded idealization: the theorem assumes any code size deploys. |
-| G01 Q3 / G04 Q1 — hash collisions | A per-run premise that the preimages hashed by the execution prefix do not collide, plus a random-oracle lemma bounding the probability of a collision (about q²/2²⁵⁷ for q hashes). Global injectivity stays forbidden. |
-| G01 Q4 — environment | History-dependent callee strategies with unbounded reentrancy; the no-callback reading (`transferSemantics`) is a special case, not a premise; address 0 having no code stays an assumption. Sender funds and precompile addresses: see the follow-up rows below. |
-| G01 Q5 — observation | The full `Event` list with exact ABI and revert bytes, `Panic` codes included. |
-| G01 Q6 — state transfer | The public theorem exports `decode : EvmWorld → Option IntrinsicWorld`. |
-| G01 Q7 — gas and the environment | Over-approximation: callee answers range over all outcomes regardless of forwarded gas. |
-| G01 Q8 — system boundary | The whole input, every contract and linked library, is the compiled system. |
-| G04 Q2 — storage aliases after `pop`/`delete` | In profile, with solc's slot behaviour (G28). |
-| G04 Q3 — payment acceptance | Any outcome: an untyped recipient may accept or refuse each payment, depending on history; typed recipients run their own code (G47). |
+| Interfaces Q1 — source resources | Idealized source: unbounded fuel and recursion. |
+| Interfaces Q2 — fixed EVM limits | Resource exhaustion is a failure the source allows (see the follow-up rows below), not an observation; internal calls keep their frames in memory, so recursion depth is bounded only by gas. The code-size limits (EIP-170, EIP-3860) are a recorded idealization: the theorem assumes any code size deploys. |
+| Interfaces Q3 / Restrictions Q1 — hash collisions | A per-run premise that the preimages hashed by the execution prefix do not collide, plus a random-oracle lemma bounding the probability of a collision (about q²/2²⁵⁷ for q hashes). Global injectivity stays forbidden. |
+| Interfaces Q4 — environment | History-dependent callee strategies with unbounded reentrancy; the no-callback reading (`transferSemantics`) is a special case, not a premise; address 0 having no code stays an assumption. Sender funds and precompile addresses: see the follow-up rows below. |
+| Interfaces Q5 — observation | The full `Event` list with exact ABI and revert bytes, `Panic` codes included. |
+| Interfaces Q6 — state transfer | The public theorem exports `decode : EvmWorld → Option IntrinsicWorld`. |
+| Interfaces Q7 — gas and the environment | Over-approximation: callee answers range over all outcomes regardless of forwarded gas. |
+| Interfaces Q8 — system boundary | The whole input, every contract and linked library, is the compiled system. |
+| Restrictions Q2 — storage aliases after `pop`/`delete` | In profile, with solc's slot behaviour (compiled by the storage-access area). |
+| Restrictions Q3 — payment acceptance | Any outcome: an untyped recipient may accept or refuse each payment, depending on history; typed recipients run their own code (the EVM call and transaction bridge). |
 | Follow-up — nested-frame failures | Any external call frame may fail with a revert its caller sees, after which the caller continues: this covers the 1024 call-depth limit and our own code running out of forwarded gas inside a callback. |
 | Follow-up — gas exhaustion | Any transaction may revert from gas exhaustion, and the session continues with the next one. |
 | Follow-up — sender funds | `msg.value` is bounded by the sender's ledger balance; a transaction the sender cannot afford is invalid and never executes. |
 | Follow-up — precompile addresses | Calls to the Osaka precompiles behave as their EVM definitions (the crypto ones through the approved fixed functions), never as environment code. |
 
-Follow-up the decisions require:
+Requirements of these decisions:
 
-- **Contracts (G01).** Revise `Solidity/Roadmap/Contracts.lean` before G01
-  counts as frozen: a per-run hash premise and the `decode` export in
+- **Contracts (interface specification).** Revise `Solidity/Roadmap/Contracts.lean`
+  before the interface specification counts as frozen: a per-run hash premise and the `decode` export in
   `PublicCorrectness`, the `Artifact` table as a source-semantics parameter
-  (with the G07 non-circularity whitelist explaining why a compiler-output
+  (with the gates-and-controls non-circularity whitelist explaining why a compiler-output
   parameter is not circular), code size dropped from the `EvmSpec`
   resources, and the "open question" wording removed.
-- **Pins (G00, G05, G06).** Re-pin the bridge (the hand-written vector scripts
+- **Pins (profile, frontend and EVM specifications).** Re-pin the bridge (the hand-written vector scripts
   are re-pinned: [roadmap-g06-osaka.md](feature-work/roadmap-g06-osaka.md)) from
   Cancun to Osaka, modulo EIP-170/EIP-3860, EIP-7825 and the block gas limit
-  as recorded; resolve G00's
+  as recorded; resolve the profile document's
   disagreements 5 (reference-EVM versions) and 6 (`validateSettings` rejects
-  `libraries`, while G01 Q8 puts linked libraries in the system; settled
+  `libraries`, while Interfaces Q8 puts linked libraries in the system; settled
   below as an empty link map).
 - **Manifest.** `fixedPoint` is still scoped `upstream`. Full support needs
   a manifest change, owners and a reference semantics beyond solc 0.8.38;
   the 174 in-profile count changes with it.
 - **Resources in the contracts.** The follow-up rows replace "exhaustion
-  ends a finite prefix" for gas and call depth: the G01 source semantics must
+  ends a finite prefix" for gas and call depth: the interface specification's source semantics must
   let any external frame and any transaction fail, and `Lang.Res` must stop
   ending a session at gas exhaustion.
 - **Readings.** Opaque hashes are a fixed parameter instantiated by keccak,
@@ -137,40 +142,41 @@ Follow-up the decisions require:
 
 ### Second round (2026-10-29)
 
-**User decision (2026-10-29):** the user answered the questions raised by
-the roadmap-w1 cloud batch (G03, G05, G06, the hash bound and the fixed-point
-design), and revised G00 Q4. Their question texts are in those groups'
-documents as each is integrated.
+**User decision (2026-10-29):** the user's decisions on the first-wave
+batch questions (obligation ledger, frontend and EVM specifications, the hash
+bound and the fixed-point design), including the revision to Profile Q4. The question texts are in those groups'
+documents.
 
 | Question | Decision |
 |---|---|
-| G00 Q4 (revised) / G05 Q2 — settings | solc's two pipelines only: the legacy order with the pragma's ABI coder (v1 or v2), and the via-IR order with coder v2. The other six `EvalOrder` flag combinations are not in the profile. |
-| G06 Q2 — Osaka gas caps | EIP-7825's per-transaction cap and the block gas limit are a recorded idealization, like EIP-170/EIP-3860; this refines "Follow-up — gas exhaustion" above, which still holds for a gas limit chosen too low. |
-| G06 Q1 — forced ether | The environment may credit the system's balance (block beneficiary, a foreign `SELFDESTRUCT`, withdrawals) between transactions and during environment frames; the ledger records these credits and the source lets the own balance grow. |
-| G06 Q3 — stipend payments to our own instances | A compiler-independent source cost rule decides which `receive`/fallback bodies fit the 2300-gas stipend; the source fails the payment otherwise, and the compiler is proved to fit every body the rule admits. The rule assumes cold (EIP-2929) access costs, and for a body it does not admit the compiled payment must fail too (compiler-enforced), so the two sides agree. This is a carve-out: gas stays an unobserved quantity (G00 Q1), and for these payments the rule, not "Follow-up — nested-frame failures", decides the outcome; G01 Q7 concerns environment callees only. |
+| G00 Q4 (revised) / Frontend Q2 — settings | solc's two pipelines only: the legacy order with the pragma's ABI coder (v1 or v2), and the via-IR order with coder v2. The other six `EvalOrder` flag combinations are not in the profile. |
+| EVM Q2 — Osaka gas caps | EIP-7825's per-transaction cap and the block gas limit are a recorded idealization, like EIP-170/EIP-3860; this refines "Follow-up — gas exhaustion" above, which still holds for a gas limit chosen too low. |
+| EVM Q1 — forced ether | The environment may credit the system's balance (block beneficiary, a foreign `SELFDESTRUCT`, withdrawals) between transactions and during environment frames; the ledger records these credits and the source lets the own balance grow. |
+| EVM Q3 — stipend payments to our own instances | A compiler-independent source cost rule decides which `receive`/fallback bodies fit the 2300-gas stipend; the source fails the payment otherwise, and the compiler is proved to fit every body the rule admits. The rule assumes cold (EIP-2929) access costs, and for a body it does not admit the compiled payment must fail too (compiler-enforced), so the two sides agree. This is a carve-out: gas stays an unobserved quantity (Profile Q1), and for these payments the rule, not "Follow-up — nested-frame failures", decides the outcome; Interfaces Q7 concerns environment callees only. |
 | Hash regions | The per-run premise extends to hashed regions: no region of length at most L based at a hashed slot overlaps another such region or any root region, with a probability lemma of about q²·L/2²⁵⁶. |
-| G03 Q1 — shared compiler foundation | Shared-foundation child packages ahead of wave 3 (frozen slot, state and statement interfaces under G24); the work-package manifest and the VM table grow accordingly. |
-| G05 Q1 — library addresses | Only an empty link map is admitted: the session deploys and links every library itself; a pre-assigned map is refused. |
+| Ledger Q1 — shared compiler foundation | Shared-foundation child packages ahead of wave 3 (frozen slot, state and statement interfaces under the unified compiler interface); the work-package manifest and the VM table grow accordingly. |
+| Frontend Q1 — library addresses | Only an empty link map is admitted: the session deploys and links every library itself; a pre-assigned map is refused. |
 | Fixed point — `*` and `/` | The exact product or quotient, truncated. |
 | Fixed point — implicit conversions | Only range-contained pairs; lossy pairs need an explicit conversion. |
 | Fixed point — explicit conversions out of range | Wrap at run time; an out-of-range constant is a compile error. |
 | Fixed point — rounding | Toward zero. |
-| Fixed point — shifts | As solc: its type checker admits them but reaches an internal assertion, so no such program compiles; treated as rejected, which narrows G00 Q6. |
+| Fixed point — shifts | As solc: its type checker admits them but reaches an internal assertion, so no such program compiles; treated as rejected, which narrows Profile Q6. |
 | Fixed point — unary minus on `ufixed` | Accepted as solc's type checker does: `Panic(0x11)` unless the operand is 0; wraps in `unchecked`. |
 | Fixed point — `++`/`--` | Add or subtract the value 1. |
 | Fixed point — explicit fixed/integer and `bytesM` conversions | Integers by value; `bytesM` by bit pattern. |
 | Fixed point — fractional constant on the left (`0.5 * x`) | Refused, as solc's type checker does (lane decision, 2026-10-29). |
 | Fixed point — standalone fractional constants | Take solc's mobile type with truncation, also as ABI arguments (where solc refuses `abi.encode(0.1)`) (lane decision, 2026-10-29). |
 
-Follow-up the second round requires:
+Requirements of the second round:
 
-- **Contracts (G01).** Settings over the two pipelines only; the gas-cap
+- **Contracts (interface specification).** Settings over the two pipelines only; the gas-cap
   idealization; environment credits in the ledger; the stipend rule; the
   hash-region premise next to the per-run hash premise in `PublicCorrectness`.
-- **Frontend (G05).** `validateSettings` admits only an empty link map; the
-  session deploys and links libraries (resolves G00 disagreement 6).
+- **Frontend (frontend specification).** `validateSettings` admits only an empty link map; the
+  session deploys and links libraries (resolves the profile document's disagreement 6).
 - **Hash bound.** The region predicate and its counting bound.
-- **Roadmap (G03).** The shared-foundation child packages under G24, added to
+- **Roadmap (obligation ledger).** The shared-foundation child packages under
+  the unified compiler interface, added to
   the work-package manifest and the VM table.
 - **Fixed point.** The reference semantics encode the answers above.
 
@@ -215,7 +221,7 @@ and function addresses are source-level metadata. Internal functions and
 statically resolved library functions can be lowered without machine code.
 Static `type(C).creationCode` and `type(C).runtimeCode` constants are admitted
 only with matching compiler/source/settings artifact inputs (to be replaced by
-this compiler's artifact table, [G00 Q5](#user-decisions-2026-10-29)); they do not
+this compiler's artifact table, [Profile Q5](#user-decisions-2026-10-29)); they do not
 provide deployed-account code observations or arbitrary bytecode execution
 ([artifact boundary](feature-work/source-admission.md)).
 The typed contract-world API and restricted factory/library source commands
@@ -242,7 +248,7 @@ functions must retain their actual trust boundaries.
 Payment-only empty-data calls and `send`/`transfer` have existing abstractions.
 Their use does not admit arbitrary byte-oriented calls or establish exact
 gas/stipend behavior. A no-callback interpretation is today a selected premise,
-not an EVM theorem; [G00 Q2](#user-decisions-2026-10-29) requires it to become
+not an EVM theorem; [Profile Q2](#user-decisions-2026-10-29) requires it to become
 a proved special case. Resource fuel, bounded call expansion and mathematical
 divergence are distinct from real EVM gas and stack exhaustion.
 
@@ -334,7 +340,7 @@ Conversely modifier `_ ;` is recognized by the C++ parser despite its absence
 from the ANTLR statement alternatives. Concrete modifier bodies must contain
 at least one placeholder, and placeholders cannot appear inside `unchecked`;
 conditional placeholders can still skip execution dynamically. Fixed-point syntax remains upstream
-incomplete; [G00 Q6](#user-decisions-2026-10-29) asks for full support. The removed Generic Solidity prototype is not part of this audit's
+incomplete; [Profile Q6](#user-decisions-2026-10-29) asks for full support. The removed Generic Solidity prototype is not part of this audit's
 mainstream language. Compiler CLI/JSON protocols, optimizer passes, SMTChecker,
 debuggers, code generation, linking tools and metadata packaging are compiler
 products, not additional executable Solidity syntax; their selected settings
@@ -367,17 +373,19 @@ upstream sources.
 
 ## Inline assembly decisions (2026-10-31)
 
-The human answered “Approve these choices for all five lanes” to the
-coordinator's YQ1–YQ7 question. These decisions authorize implementation;
-they do not establish admission or discharge dependency gates.
+The human approval “Approve these choices for all five lanes” covers YQ1–YQ7.
+These decisions authorize implementation; they do not establish admission
+or discharge dependency gates.
 
 - YQ1: tiers A–C through lanes VY1–VY5 are authorized.
 - YQ2: refuse gas/msize/pc and own-code codesize/codecopy at admission.
 - YQ3: allow nondeterministic allocation addresses satisfying documented
-  layout; prove refinement and explicitly amend the G01 allocation contract.
+  layout; prove refinement and explicitly amend the interface specification's
+  allocation contract.
 - YQ4: preserve dirty high bits as solc does in each pipeline; record differences.
 - YQ5: Yul calculus rules are Lean-only, marked in the rule map.
-- YQ6: expose both Yul logs and Solidity emit as observations; amend G01.
+- YQ6: expose both Yul logs and Solidity emit as observations; amend the
+  interface specification.
 - YQ7: refuse non-memory-safe blocks; preserve the pre-existing canonical
   whole-buffer rethrow exception.
 
@@ -388,23 +396,24 @@ reviewed implementation and evidence; compiler-dependent observations and
 fork exclusions remain in force.
 ## Inline assembly decisions (2026-10-31)
 
-The human requested one CloudVM per lane VY1–VY5 to solve the inline assembly
-extension, reopening assembly through tiers A–C. The coordinator asked:
+The human's launch request reopens assembly through tiers A–C for lanes
+VY1–VY5. The human approval covers this question:
 
 > For all five assembly lanes, approve these proposed semantics: refuse gas/msize/pc and own-code inspection; allow nondeterministic valid allocation addresses with a refinement theorem; preserve dirty high bits as solc does in each pipeline; mark Yul calculus rules as Lean-only; expose both Yul logs and Solidity emit as observations; and refuse non-memory-safe assembly blocks? Your request covers reopening assembly through tiers A–C.
 
-The human answered exactly:
+Exact human approval:
 
 > Approve these choices for all five lanes
 
 - YQ1: authorize tiers A–C through all five lanes.
 - YQ2: keep gas/msize/pc and own-code codesize/codecopy refused at admission.
 - YQ3: nondeterministic allocation addresses satisfying documented layout;
-  prove refinement and amend G01's contract explicitly.
+  prove refinement and amend the interface specification's contract explicitly.
 - YQ4: preserve dirty high bits according to solc in each pipeline; record
   pipeline differences rather than silently cleaning or refusing them.
 - YQ5: accept Lean-only Yul rules, explicitly marked in the rule map.
-- YQ6: expose Yul logs and Solidity emit together as observations; amend G01.
+- YQ6: expose Yul logs and Solidity emit together as observations; amend the
+  interface specification.
 - YQ7: refuse non-memory-safe blocks. Preserve the existing canonical rethrow
   behavior as the documented pre-existing exception.
 
@@ -413,49 +422,49 @@ YQ2 and YQ7 are superseded by the
 D4). These are implementation directions, not evidence of implemented support. The
 current manifest continues to report actual admission; affected exclusion rows
 are reopened only by reviewed implementation with its evidence and decision
-reference. Dependency gates,
-existing worker ownership and validation still apply. The original launch
-request did not authorize merging or pushing this new batch. On 2026-10-31,
-the human subsequently requested inspection and integration of completed work
-from Codex Cloud VMs, worktrees and branches, with delivery to `origin/master`.
-That authorizes serial integration after the existing reviews and validation;
-it does not establish that any assembly implementation is complete.
+reference. Dependency gates, ownership and validation still apply. The human's 2026-10-31
+authorization permits inspection and serial integration of completed Codex
+Cloud VM, worktree and branch work into `origin/master` after the existing
+reviews and validation; the original launch request alone authorized neither
+merging nor pushing this batch. Integration authorization establishes no assembly implementation
+as complete.
 
 VY5's [composition backfill](feature-work/inline-assembly-vy5.md)
 changes no admission, observations, feature status, proof budget or prerequisite.
 
 ### VY5 human amendments relayed 2026-11-02
 
-H1, resources (verbatim): **“Free disk + 4 GiB reserve”**. The human permits
+Resources (verbatim): **“Free disk + 4 GiB reserve”**. The human permits
 removal of VY5-owned stopped containers/regenerable duplicate data; latest sealed
 handoff and all commits remain preserved. RAM reserve is4GiB; hard12GiB cap and
 no-swap remain. Disk headroom is assessed after cleanup, without single-MB holds.
 
-H3, optimized-rethrow-journal-contract (verbatim): **“Per-pipeline”**. Implement a
+Optimized-rethrow journal contract (verbatim): **“Per-pipeline”**. Implement a
 reviewed pinned compiler-aware per-pipeline trace contract and validate fresh:
 optimized viaIR omits reverted persistent99/8 stores; record the difference,
 consistent with YQ4. This does not waive bytes/world/log/memory/rollback checks,
-approve compiler-dependent source observations or prove G01/compiler adequacy.
+approve compiler-dependent source observations or prove interface-specification
+or compiler adequacy.
 Original strict report/validator and failed exits remain immutable. See
 `tests/yul-composition/rethrow-trace-contract.json` and the VY5 lane handoff.
-VY5-DISK1 is resolved by H1; no filesystem growth/migration requested.
+VY5-DISK1 is resolved by the resources decision above; no filesystem growth/migration requested.
 
-### H3 continuation: LIB1 and unchecked-add (2026-11-02)
+### Per-pipeline continuation: LIB1 and unchecked-add (2026-11-02)
 
-The coordinator relayed that human H3 **“Per-pipeline”** also answers
+The human decision **“Per-pipeline”** above, as relayed, also answers
 LIB1/library-viaIR-error-1834 and unchecked-add. Approved unchecked-add
 expectations are legacy512 and viaIR0; LIB1 requires a reviewed per-pipeline
 library-codegen contract and fresh validation. VY1 owns both implementations.
-VY5 will consume their exact committed results; it does not duplicate the owner,
-re-ask the decisions, assume package availability or mark these gates passed.
-Their status is pending committed producer evidence, not pending human choice.
-Earlier unanswered wording remains historical. Other original decisions/gates
-remain unchanged.
+VY5 depends on their exact committed results, without duplicate ownership,
+re-asked decisions, assumed package availability or a claim that these gates
+passed. Committed producer evidence is required; the human choice is settled.
+Earlier unanswered wording is superseded. Other original
+decisions/gates remain unchanged.
 
 ## Automation lane decisions (2026-10-31)
 
-The human approved the after-roadmap automation lanes in the originating chat
-on 2026-10-31. This isolated VA2 checkout records the exact decision receipt:
+The 2026-10-31 approval of the after-roadmap automation lanes has these exact
+answers:
 
 | ID | Exact human answer |
 |---|---|
@@ -465,13 +474,12 @@ on 2026-10-31. This isolated VA2 checkout records the exact decision receipt:
 AQ1 authorizes VA1 and VA2. AQ2 keeps unrolling unannotated literal-bounded
 loops and adds a warning naming the loop, with no new option. These answers
 close no proof obligation and grant no broader scope. Decisions c, c-prime,
-d, e3-prime and e3-double-prime remain in force: undecidable or unprovable
+d, e3′ and e3″ remain in force: undecidable or unprovable
 classes remain unknown; exact validity and hash premises remain unchanged.
 
 ## Automation lane approvals (2026-10-31)
 
-For batch `solidity-automation-20261031`, VA1 records the exact human
-answers supplied in the originating chat and repeated in the worker launch:
+The exact human approvals for batch `solidity-automation-20261031` are:
 
 - AQ1 (start M7-next and the M8 leftovers): "Yes, start both lanes".
 - AQ2 (keep literal-loop unrolling and warn): "Yes, keep unrolling and warn".
@@ -490,7 +498,8 @@ Original AU02 requirement, retained for provenance: unconditional
 `Fml.Covered ⊆ Fml.inTarget` on program-free leaves. The retained kernel
 counterexample is committed at `8bbd5606e55f6ceadcbe611c2475370466d88ae9`.
 
-Exact question asked in coordinator `01a19286`:
+The approved boundary revision answers this question, asked in coordinator
+session `01a19286`:
 
 > VA1 kernel-checked a counterexample to the requested unconditional Covered implies inTarget inclusion. May it replace that false requirement with a precise certified boundary and retained counterexample, leaving both predicates unchanged? Independent work is already progressing.
 
@@ -502,8 +511,8 @@ QuestionItemId:
 `["request_user_input_async","call_4a12e56cd98f422e8a2aec9a4282ef73",0]`.
 Durable original-batch receipt on the coordinator host:
 `decisions/20261101-approved-va1-decision/human-decision.json`.
-This worker records the direct human receipt supplied in the original thread;
-it does not claim that coordinator-host path is a local VM artifact.
+The record rests on the direct human receipt; the coordinator-host path is
+not claimed to be a local VM artifact.
 
 This supersedes only the false unconditional inclusion obligation. The revised
 obligation is a precisely stated, kernel-proved supported boundary, with explicit
@@ -517,10 +526,9 @@ AU01/AU02/backfill/full-validation obligation remains. Earlier decisions,
 checkpoints, failures and seals are preserved; publication is not authorized.
 
 
-### VA1-Q2 / H6 performance-only authorization
+### VA1-Q2 performance-only authorization
 
-Coordinator message received on 2026-11-02 reports the human decision verbatim:
-H6 (VA1-Q2): "VA1 splits it".
+VA1-Q2, the human decision relayed verbatim on 2026-11-02: "VA1 splits it".
 
 This resolves only VA1-Q2's ownership hold for a narrow performance-only split
 of TypeExamples and necessary registrations. Statements, observations and all
@@ -528,27 +536,26 @@ proof/resource/test budgets must be preserved. It does not authorize a semantic
 repair, changed expectations, new premise/exclusion, compiler-lane expansion,
 push/merge/publication, or changes to the original full-goal requirements.
 AQ1/AQ2 and the approved VA1-Q1 boundary revision remain as recorded above.
-The message identifies Claude Code as coordinator and retires the previous
-Codex listener/auditor; no VM/branch/goal identity is changed by this receipt.
+No VM/branch/goal identity is changed by this authorization.
 
 
 ### VA1 registry scheduling update — 2026-11-02
 
-The coordinator's user message assigns VA1 sole writing of Calculus files for its
-current AU01 item, then AU02. AU05 is additionally assigned after AU02, conditional
+VA1 has sole writing ownership of Calculus files for AU01, then AU02. AU05
+is additionally assigned after AU02, conditional
 on verified integration of VA2 ae1a1d56 and rebasing onto master. The announced master
 is a3205e6a1a1be1471fa0dc91688eca032d8acd85; fetch/ancestry/code verification is required.
 AU05 must use actual master Hash code and copy-recovery's SS-CP5-HASHED typed premise.
-AU03/AU04, G46.05 and SS-CP5-HASHED production are not reassigned. Before each new item,
+AU03/AU04, the EVM primitive bridge's keccak hashed-layout item and SS-CP5-HASHED production are not reassigned. Before each new item,
 fetch origin master and reuse actual ready deliveries. This records queue ownership,
 not an exclusion, premise, profile or semantic change. AQ1/AQ2, Q1's certified-boundary
-revision and H6's exact “VA1 splits it” authorization remain as recorded above.
-No AU05 work or further walk change has started; the announced987/1024 memory-loop
-visits and unchanged300s timing guard must be preserved and revalidated when relevant.
+revision and VA1-Q2's exact “VA1 splits it” authorization remain as recorded above.
+The announced987/1024 memory-loop visits and unchanged300s timing guard
+must be preserved and revalidated when relevant.
 
-### VA1 H1 resource recovery (relayed 2026-11-03)
+### VA1 resource recovery (relayed 2026-11-03)
 
-The coordinator relayed the human resource decision H1 verbatim:
+The human resource decision, relayed verbatim:
 
 > Free disk + 4 GiB reserve
 
@@ -557,5 +564,5 @@ This authorizes the task-owned host-available admission/monitor reserve of
 12 GiB, swap remains zero, and Lean remains serial with explicit `-j1` and
 `LEAN_NUM_THREADS=1`. No semantic, premise, observation, proof, test or timeout
 budget changes follow from this resource authorization. Existing AQ1/AQ2, Q1
-and H6 records remain unchanged. Cache reclamation was attempted through both
-provided kernel interfaces and denied permission; the failures are retained.
+and VA1-Q2 records remain unchanged. Both provided kernel interfaces denied cache
+reclamation; the failure records are retained.

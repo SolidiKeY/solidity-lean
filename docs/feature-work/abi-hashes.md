@@ -110,8 +110,8 @@ historical blocked list at `006fcd593f5beeb540e7adf2bc76de4638566924`
 contains 325 dynamic/aggregate/bytes/function vectors, 27 noncanonical ABI
 inputs and 85 concrete revert-data expectations. These are historical adapter
 blocks on `cadb628c`, not demonstrated semantic bugs on current master.
-The independent task branch starts at `006fcd59`; no master merge or push is
-part of this work.
+The work starts at base revision `006fcd59` and includes no merge of a later
+master; its results are for the patch on that base, not a claim about one.
 
 The runtime gate ran in the attached managed executor, with
 VM location `.setup/activate.sh` sourced: Lean 4.24.0 (`797c613e`), Lake
@@ -199,7 +199,7 @@ older in-place extractors must finish before relying on the new protocol.
 
 The payload parser conservatively rejects multi-digit leading-zero decimal
 words because the native integer converter may read them as octal. An audit
-of all 85 assigned failure fixtures / 754 payload tokens found none. The
+of all 85 failure fixtures of the group / 754 payload tokens found none. The
 per-fixture evidence retains runner-hash transitions for this hardening and
 snapshot publication; model sources stayed unchanged through those transitions.
 No retry reports with differing provenance are merged by the historical retry
@@ -210,8 +210,8 @@ than inferred from filenames. They include an out-of-range folded ERC-7201
 literal, a constant public getter read as a storage slot, narrow constant
 conversions (`uint8`/`int8`), signed-to-enum conversion, and member-qualified
 custom errors in a library/interface. They remain frontend/import gaps. The
-adapter does not incorporate another group's unpublished constant/declaration
-or exception work. The enormous-memory-array case reaches a process resource
+adapter does not include constant/declaration or exception changes outside
+the base. The enormous-memory-array case reaches a process resource
 limit and remains blocked; no concrete panic code is inferred from that limit.
 
 Stage 1 evidence is retained in `tests/upstream/group10-stage1-results.json`:
@@ -321,7 +321,7 @@ the runner SHA-256 is
 The exact base model is `c86945ed62a18ffccf0b72b291c6271f44462f7b1d60b101e73fd2ec565c8699`.
 The historical `cadb628c` summary instead records model
 `c042a72f4d864a780a366ad4f27d148df0d7e213d33c37d4b6a51f0ad33710df`;
-that historical evidence is not a fresh result on the task base.
+that historical evidence is not a fresh result on the base `006fcd59`.
 
 [Per-fixture evidence](../../tests/upstream/group10-results.json) includes both
 executed base and final results, all observations, mode requirements, exact
@@ -330,7 +330,7 @@ isolated retry. The first-stage evidence remains in
 `tests/upstream/group10-stage1-results.json`. Shared changes are confined to
 the upstream adapter/replay, its tests and snapshot publication; they depend
 only on typed ABI lowering, `SourceFunction` identities and `revertWith`/typed
-memory observation already on the task base. No unpublished group change is
+memory observation already on the base. No change outside the base is
 assumed. Optional Bridge and obsolete SolKey readers are untouched.
 
 ### Final validation and review status
@@ -368,8 +368,8 @@ Final read-only finder and independent skeptic passes verified the complete
 pins, unchanged limits, all required working modes and all 559 working call
 observations. Both retry histories remain intact. Neither reviewer opened
 Lean workers or builds. No further correctness/provenance blocker was found.
-The staged patch remains on `codex/group10-abi-vectors`; no master push or
-merge is part of this handoff. Remaining semantic/adapter exclusions are
+The patch is retained on `codex/group10-abi-vectors`; the evidence is for that
+patch on its base, not for a merged master. Remaining semantic/adapter exclusions are
 listed above and remain explicit rather than being counted as passing.
 
 ## M4: Group 10 continuation from c31e76b6 (2026-10-27)
@@ -494,12 +494,12 @@ source-family checks pass, as do strict automation (491 automatic, 61 budgeted,
 11 refuted, zero pending), reachability (667 reachable, zero orphaned), and
 layering (143 core modules, none reaching the elaborator).
 
-Integration: the continuation is self-contained on the existing Group 10 lane;
-it assumes none of another group's unpublished changes. Shared frontend edits
+Integration: the continuation depends only on the earlier Group 10 commits it
+starts from (c31e76b6); it assumes no change outside them. Shared frontend edits
 are limited to the failure-data policy/cache identity, allocating-builtin
 provenance, and recursive ABI type expression recognition. The runner change
-adds canonical-only v1 admission and corrects scope metadata. Resolve overlaps
-with other lanes by preserving those boundaries and the controls; no core
+adds canonical-only v1 admission and corrects scope metadata. An integration
+with overlapping changes must preserve those boundaries and the controls; no core
 representation, host implementation or optional Bridge dependency is required.
 
 Final build validation is complete: `./run-lean.sh` exits zero, including the
@@ -530,8 +530,9 @@ policies. Exported local artifacts are
 `.lake/upstream/group10-abi-vectors-v2.patch` (from 006fcd), and
 `.lake/upstream/group10-resume-evidence.tar.gz` (raw reports and validation
 logs). `.lake/upstream/group10-resume-export.json` records their SHA256 hashes
-and exact head/base commits. The original patch remains unchanged. No push or
-merge is performed. The 102 failures and 160 blocks remain explicit scope;
+and exact head/base commits. The original patch remains unchanged. The
+evidence is for that exact local, unpushed head, not for a merged master.
+The 102 failures and 160 blocks remain explicit scope;
 this milestone does not claim that all 437 fixtures are repaired.
 
 The final read-only packaging finder and independent skeptic both approved:
@@ -552,7 +553,7 @@ source text and both compiler ASTs (including resolved declarations, names,
 source positions and conversion types). Ten original and ten repaired entry
 programs are quoted and kernel-defined against identical ASTs; their traces
 and axiom outputs are retained there. The original model is executed in a
-detached e430f436 comparison checkout, without changing the active lane.
+detached e430f436 comparison checkout, without changing the tree under test.
 
 Named reverts previously ignored argument names. `trigger2` was observation2
 and emitted words7,2 after trigger1 correctly emitted2,7; `intWidening` was
@@ -723,7 +724,8 @@ fixture fuel/timeout and existing resource caps remain unchanged. The Solidity
 model and runner trees remain identical to 8a3d7b6d
 throughout the final gates; later changes only strengthen controls and record
 evidence/documentation. Previous reports/exports and all historical bytes are
-unchanged. Work remains local on codex/group10-abi-vectors; no push or merge.
+unchanged. The evidence is for the local head of codex/group10-abi-vectors,
+not for a merged master.
 
 Final finder and independent skeptic audits approved all 34 final log hashes,
 5 supporting logs, 20 preliminary logs and 12 runtime artifacts, the completed
@@ -738,7 +740,7 @@ group10-abi-vectors-v3.patch (from 006fcd59), group10-five-evidence.tar.gz and
 group10-five-export.json under .lake/upstream. The export manifest records the
 exact local commit, sizes and SHA256 values; the writer preserves every earlier
 Group 10 patch/archive/export manifest, refuses overwrites and verifies each
-archive member by readback. All work remains on the isolated local lane.
+archive member by readback. The exports describe that local commit only.
 
 ## M6: aggregate custom errors and compound decoder metadata (2026-10-27)
 
@@ -825,7 +827,7 @@ separate internal-call gap repaired. Preliminary checks and diagnostics remain
 separate from final checks.
 
 Final replay, validation, independent evidence review and immutable exports
-are recorded below when complete. The complete437 assignment remains
+are recorded below when complete. The complete437 fixture group remains
 incomplete while retained failures/blocks remain; passing selected repairs
 must not be read as a fully repaired group.
 
@@ -929,7 +931,7 @@ case is silently certified against the changed model. Named aggregate require
 constructors remain an explicit source boundary; recursive reference copying,
 noncanonical/lazy ABI layouts and dependent host/log/gas/configuration behavior
 still require their own actual typed interfaces and validation. The complete
-Group 10 assignment is not claimed repaired.
+Group 10 fixture group is not claimed repaired.
 
 The final immutable report is tests/upstream/group10-aggregate-results.json.
 Every fresh row records the exact invocation, including its full --filter path,
@@ -991,7 +993,7 @@ scheduling were retained. Expensive checks finished without a retry, raised
 heartbeat, timeout, fuel or memory cap.
 
 The implementation commits are e7f427c9, 32c8d660 and 118bad2c, descended from
-ea43de13 and all earlier lane work. Final read-only finder and independent
+ea43de13 and all earlier Group 10 commits. Final read-only finder and independent
 skeptic evidence approval is recorded separately in
  tests/upstream/group10-aggregate-review.json. New exports use
 .lake/upstream/group10-aggregate-continuation.patch (since ea43de13),
@@ -999,21 +1001,21 @@ skeptic evidence approval is recorded separately in
 .lake/upstream/group10-aggregate-evidence.tar.gz, with exact final commit,
 SHA256 and archive readback details in group10-aggregate-export.json. The
 separate group10-aggregate-export-review.json records independent export audits.
-Earlier reports and export files remain unchanged. All work stays local on
-codex/group10-abi-vectors; there is no push or merge.
+Earlier reports and export files remain unchanged. The evidence is for the
+local head of codex/group10-abi-vectors, not for a merged master.
 
 Both final read-only reviews approved the actual fixture and gate evidence,
 including all 46 final-log hashes, two supporting logs, 101 preliminary logs
 and 11 runtime artifacts. Neither reviewer opened a Lean/build worker. A later
-user-requested git pull --ff-only fetched origin/master at a7a35aa5 but exited
-128 because the branches diverged; no fast-forward, merge, rebase, reset or
-working-file replacement occurred. The evidence remains for this isolated
-lane and is not a validation claim about the newly fetched master.
+git pull --ff-only fetched origin/master at a7a35aa5 and exited 128 because
+the histories had diverged; it performed no fast-forward, merge, rebase, reset
+or working-file replacement. The evidence is for the head above, not a
+validation claim about that newly fetched master.
 
 ## Entry decoding: lazy and noncanonical layouts (lane CF1, 2026-10-31)
 
-Owner: lane CF1 (`cloud/relocated-20261031/abi-entry-decoding`). Base
-`aaa9db5c`. This section replaces, for ABI coder v2 external entries, the
+Base `aaa9db5c` (branch `cloud/relocated-20261031/abi-entry-decoding`); later
+sections cite this section's entry decoder and its 42-fixture set as CF1. This section replaces, for ABI coder v2 external entries, the
 byte-identical decode/re-encode admission of M3 ("Reference/function arguments
 require byte-identical decode/re-encode before execution") by a typed model of
 solc's generated entry decoder with kernel proofs. ABI coder v1, constructor
@@ -1023,7 +1025,7 @@ unchanged (top-level v2 enum parameters: see the enum item at the end).
 ### Baseline (reproduced on the base before editing)
 
 Every fixture whose retained Group 10 reason names lazy/noncanonical ABI
-decoding or a compound type expression (`tests/upstream/cf1-abi-entry-fixtures.txt`,
+decoding or a compound type expression (`tests/upstream/*abi-entry-fixtures.txt`,
 42 fixtures, including all 27 of the "noncanonical ABI input" vector set) was
 rerun on the base with the unchanged runner, one exact path per invocation
 (`scripts/abi-entry-fixtures.sh`, `--batch-size 1`). The base gives **13
@@ -1083,13 +1085,13 @@ name the same set as it stands now); the four "compound dynamic type
 expressions" are three working fixtures and `calldata_nested_array_static_reencode_v2.sol`,
 whose remaining refusal is the lazy one. ABI v1 (7), nominal enums (3),
 assembly (6) and the scalar adapter (1) are runner exclusions outside this
-lane's decoder.
+section's decoder.
 
 ### What solc's generated decoder does
 
 Evidence: `scripts/abi-entry-probe.mjs` runs `tests/abi-0.8.38/LazyEntry.sol`
 with the 57 vectors of `tests/abi-0.8.38/LazyEntry.vectors.json` and every
-vector of the 22 fixtures in its `FIXTURES` list (the lane fixtures that
+vector of the 22 fixtures in its `FIXTURES` list (those of the 42 fixtures that
 compile with their vectors), with the pinned compiler (SHA-256 `6c74ffba…`),
 in four configurations: legacy and via-IR, each with the optimizer off and on
 (fixtures in their required pipelines only). The script asserts that the
@@ -1157,7 +1159,7 @@ typed shapes and values:
   with allocation tracked against an upper bound `free` on the initial free
   memory pointer (the adapter uses `2^32`; solc starts at `0x80`). An
   allocation that may pass `2^64 - 1` yields `Fail.panic`, which is never
-  certified (panic production belongs to lane-soundness).
+  certified (panic production is outside this decoder model).
 * `cref`: the entry checks of a calldata parameter. `cval`/`cseq`/`celem`/
   `cmembers` with `tailRef` (`access_calldata_tail`): every lazy access, with
   EVM `sub`, `slt` and modulo-`2^256` addresses.
@@ -1238,7 +1240,7 @@ refusals, so a body cannot read raw calldata. A body that could read
 ### Fixture results
 
 Per-fixture before/after evidence, with complete ordered observations, report
-hashes and output directories: `tests/upstream/cf1-abi-entry-results.json`
+hashes and output directories: `tests/upstream/*abi-entry-results.json`
 (collected by `scripts/abi-entry-collect.py`). Same compiler, archive, runner
 script, timeout and loop fuel before and after; only the model changed. All
 42 fixtures: **13 working / 29 blocked before, 21 working / 21 blocked
@@ -1262,7 +1264,7 @@ no fixture regressed, and every one of the 13 kept its verdict.
 `abi.encode(a)` on a calldata element (an access-time failure), so it stays
 blocked by name. `bytes_and_strings.sol`: its three noncanonical `e(bytes)`
 vectors now agree in both pipelines; the fixture blocks next on `g()`, a
-multiple reference return (retained interface, not this lane). The ABI v1
+multiple reference return (retained interface, outside the entry decoder). The ABI v1
 fixtures keep the M3 gate: v1 decoding (cleaning instead of validation) is not
 modelled here.
 
@@ -1286,7 +1288,7 @@ Read-only, without Lean workers.
   the probe script did not assert fixture expectations (now it does); this
   section's admission table and theorem wording (made to match the code).
   Recorded, not changed: calldata slices of dynamic elements copied to memory
-  (`#sliceCopy`) predate this lane and are not re-probed here.
+  (`#sliceCopy`) predate this section's base and are not re-probed here.
 
 ### Validation
 
@@ -1319,36 +1321,37 @@ Read-only, without Lean workers.
   nominal-enum parameters keep the M3 gate.
 * Access-time failures (an element that fails only when read) and lazy-only
   layouts read other than through complete index paths stay refused: they
-  need calldata references in the source semantics (lane-soundness).
+  need calldata references in the source semantics.
 * `Panic(0x41)` is never certified; gas is not modelled (the 4× bound).
 * No theorem connects `entry`/`cval` to solc's bytecode: that is the
-  evidence above, and the specification for the compiled-decoder lanes.
+  evidence above, and the specification for a compiled-decoder proof.
 
 ### Backfill: ABI identity of inherited renamed function values (2026-11-01)
 
-Taken after the CF1 + CF2 integration (`099bfbe1`, merged into this branch
-without rebase). Reproduction first: `tests/abi-0.8.38/InheritedSelectors.sol`
+Based on `099bfbe1`, the tree that combines CF1 with the CF2 change set
+([finite dispatch](finite-dispatch.md)). Reproduction first: `tests/abi-0.8.38/InheritedSelectors.sol`
 covers an overridden `f`/`g`, an inherited `h` (which the importer renames to
 `solcFunction31`), inherited overloads `k(uint256)`/`k(bool)` (both renamed),
 `Base.f.selector`, `this.f.selector`, `this.h.selector`, `abi.encodeCall` of
 `this.g` and `this.h`, external function values of `f` and `h` (their
 `.selector`, and `abi.encode` of the value), `super.f` and calls through
-external function values. On the merged master every admitted case already
+external function values. On that tree every admitted case already
 returns the source declaration's selector and encoding; pinned solc agrees in
 all four configurations (`--inherited` asserts each word). The "Left" entry
 was stale: it predates source-identity selectors (`declarationSelector`,
 `solcMetadataSelector*`). The only refusal is the call through an external
 function value (`solidity.functionDispatch: this call needs a finite set of
 typed dispatch targets`), and it refuses the derived `this.f` the same way,
-so it is the function-value dispatch boundary (lane CF2's area), not an
+so it is the function-value dispatch boundary (the CF2 change set's area), not an
 identity gap. Nothing in `Syntax/Elab/{Values,Stmt,Arms,Context}.lean` or any
 other shared file was edited for this item; the change is the fixture, its
 pinned regression module (registered in `Solidity.lean`, one module-map row)
 and the probe option. Not covered: selectors or values of the renamed
 inherited overloads `k` (an overloaded member has no value without a call
-context in solc) and `Base.h.selector`. The G03 ledger's `abiEncodeCall`
-row took this item from a fixed string in `scripts/roadmap-g03-ledger.py`;
-the integration removed it there and regenerated the ledger.
+context in solc) and `Base.h.selector`. The `abiEncodeCall` row of the
+[constructor-to-theorem ledger](roadmap-g03-ledger.md) took this item from a fixed string in
+`scripts/roadmap-g03-ledger.py`; the string is removed there and the ledger
+regenerated.
 
 ### Next item: nominal enum cardinalities at external entry (2026-11-01)
 
@@ -1382,13 +1385,13 @@ metadata, and raw (noncanonical-word) vectors refused any nominal range.
   the old refusal, now pins the typed outcome in both pipelines (in range runs,
   `2` and `2^256 - 1` revert before the body, wrong expectations are broken).
 
-Fixtures (`tests/upstream/cf1-abi-entry-results.json`, final model, all 42
+Fixtures (`tests/upstream/*abi-entry-results.json`, final model, all 42
 rerun): **21 working / 20 blocked / 1 broken**. The 21 working are those
 above, unchanged. `enum_with_256_members.sol` moved from the runner's enum
 metadata refusal (blocked) to an explicit frontend import gap (broken, no
 runtime mismatch): its `decodeEnum` uses `abi.decode` of an enum
-("ABI decoding of enum values requires nominal cardinality checks"), which
-lane-soundness owns; its 256 members also make the enum range byte-wide.
+("ABI decoding of enum values requires nominal cardinality checks"), a gap
+outside the entry decoder; its 256 members also make the enum range byte-wide.
 `enum_v1.sol` and `enum_v2.sol` read the enum through inline assembly and
 stay blocked on that. ABI coder v1 keeps every enum refused: the review
 observed that v1 legacy masks an enum word to `uint8` at entry and panics
@@ -1429,7 +1432,7 @@ and `inRanges` treats an argument-count mismatch as a revert (pre-existing).
 
 
 Integration review (round 2, 2026-11-01; read-only finder and skeptic on the
-merge with lane CF2): enum bounds are `members - 1` from the declaration
+tree combining CF1 and CF2): enum bounds are `members - 1` from the declaration
 metadata, and ABI v1, constructors, nested enums and missing bounds stay
 refused on the raw-calldata path. On the scalar `args` path a v2 constructor
 or return with a top-level enum is now range-checked (`inRanges`) rather than
@@ -1437,13 +1440,13 @@ refused, which is correct for v2. Open: no Lean control pins the raw path's
 refusals (constructor, `canonicalOnly`, element ranges) since the
 `EnumAbiRanges.lean` raw control moved to working/broken; the "v1 masks enum
 words" rationale is recorded from the EVM run but was not rechecked here (v1
-stays refused either way); `cf1-abi-entry-results.json` was generated before
+stays refused either way); the ABI entry results file was generated before
 CF2 and was not regenerated on the combined tree.
 
 ### Lane FU1 (followup-20261101): enum decoding and the raw-path controls
 
 * **`abi.decode` of a top-level enum** (`enum_with_256_members.sol`'s
-  frontend gap, lane-soundness checkpoint 4): `abiDecodeWith`
+  frontend gap): `abiDecodeWith`
   (`Syntax/Elab/Lower.lean`) reads the word as a `uint8` (31 zero high bytes)
   and `require`s it below the member count, then converts (`E(w)`): ABI coder
   v2's `validator_revert_t_enum_*`, an empty revert for every other word
@@ -1480,14 +1483,14 @@ CF2 and was not regenerated on the combined tree.
   failing vectors fail inside `abi.encode(a)` on a calldata element, which
   needs access-time calldata reads in the elaborated model (not started).
 
-Fixtures (`tests/upstream/cf1-abi-entry-results.json`, all 42 rerun on lane
-FU1 with `scripts/abi-entry-fixtures.sh SOLJSON fu1final`, collected with
+Fixtures (`tests/upstream/*abi-entry-results.json`, all 42 rerun on the
+FU1 model with `scripts/abi-entry-fixtures.sh SOLJSON fu1final`, collected with
 `abi-entry-collect.py --keep-before`, which keeps CF1's before column):
 **22 working / 20 blocked / 0 broken** (CF1: 21 / 20 / 1). The only change
 is `enum_with_256_members.sol`, broken (frontend gap) → working; every other
 fixture keeps its status and reason.
 
-Review (lane FU1; read-only finder and skeptic on the enum decode and the
+Review (FU1; read-only finder and skeptic on the enum decode and the
 raw-path controls, a second skeptic on the replay change, no Lean worker):
 confirmed and fixed: the control comment called `canonicalOnly` "ABI coder
 v1" on v2 fixtures (reworded); the element-range control used a fixture that
@@ -1573,15 +1576,15 @@ refused although v1 encodes them alike; public enum getters keep
   `working` (enum arrays in `abi.decode`, `E[]` and an enum struct member at
   the entry with their reverts, the getter before and after a failed
   `setStored(3)`); with every expected outcome flipped, all five `broken`
-  (pinned, `#guard_msgs`). This is the lane's own results file; the CF1
-  fixture file was not edited.
+  (pinned, `#guard_msgs`). These results are pinned in that control; the CF1
+  fixture results file, named in the next item, is unchanged by it.
 * **Not done**: proof obligations do not yet assume the nested enum ranges
   at entry (`Problem.callPre` reads `paramRanges` and `elemRanges` only), so
   a claim that needs them stays open (incomplete, not unsound); the replay
   control covers `E[]`, `E[2]`, a flat struct and a getter, not nested
   structs, arrays of structs or `E[][]` (the import admits them; the key
   guard above fails closed on a mismatch); the CF1 fixture set
-  (`tests/upstream/cf1-abi-entry-results.json`, `scripts/abi-entry-probe.mjs
+  (`tests/upstream/*abi-entry-results.json`, `scripts/abi-entry-probe.mjs
   --fixtures`) was not rerun, since it needs the upstream snapshot
   (`.lake/upstream/solidity`); `sol{}` written by hand still reads a struct's
   enum member as a plain `uint` (the struct table has no enum identity), so a
@@ -1602,8 +1605,8 @@ refused although v1 encodes them alike; public enum getters keep
 
 ### Lane FU2-C (fu2-20261102): access-time calldata reads
 
-Owner: lane FU2-C (`cloud/fu2-20261102/fu2-calldata-access`). Base
-`84a2a4be`. CF1 refused, by name, every input whose calldata parameter has an
+Base `84a2a4be` (the fixture results below record the branch); later sections
+cite this item as FU2-C. CF1 refused, by name, every input whose calldata parameter has an
 element that fails only when read ("calldata element fails only on access").
 This item models those reads in the layer the upstream replay runs.
 
@@ -1691,7 +1694,7 @@ a lazy-only and a `2^64`-length array; `encIf` both ways; the fixture's
 `Panic(0x12)`, via-IR empty revert, as pinned solc); a shadowing local
 (refused). Copies keep the lazy-only refusal.
 
-**Fixture results** (`tests/upstream/cf1-abi-entry-results.json`, all 42
+**Fixture results** (`tests/upstream/*abi-entry-results.json`, all 42
 rerun with `scripts/abi-entry-fixtures.sh SOLJSON fu2c`, collected with
 `abi-entry-collect.py --keep-before`): **23 working / 19 blocked** (FU1:
 22 / 20). The only change: `calldata_nested_array_static_reencode_v2.sol`
@@ -1727,7 +1730,7 @@ index above its range may not elaborate (blocked, not unsound); several
 access-time parameters at once and guards under `&&`/`?:` have no replay
 vector (the skeptic's EVM probes cover the solc side).
 
-**Validation** (lane head before this record):
+**Validation** (the head preceding this record):
 
 * `./run-lean.sh` (43m50s wall, warm after a container restart interrupted
   the first run, so no clean before/after timing): default target "Build
@@ -1742,8 +1745,8 @@ vector (the skeptic's EVM probes cover the solc side).
 * Node: `solidity-upstream.test.mjs` 25/25, `finite-dispatch.test.mjs`
   34/34, `abi-entry-probe.mjs --probes --access --aggregate` pass;
   `check-automatic --strict` 491 / 61 / 11 refuted / 0 pending; `check-g07`
-  at its baselines (axiom-pin drift, `check-doc-paths` 48 = 46 + 2); G03
-  ledger regenerated (line numbers of `Import.lean`).
+  at its baselines (axiom-pin drift, `check-doc-paths` 48 = 46 + 2);
+  `roadmap-g03-ledger.md` regenerated (line numbers of `Import.lean`).
 
 **Limitations.** Copies of a failing calldata parameter to memory, aliases,
 passing it, slices, struct members and modifiers keep the refusal (copies
@@ -1784,10 +1787,10 @@ complement word, which for a 256-bit unsigned type is canonical (`-2` is
 `2^256 - 2`); the adapter refused it as noncanonical.
 `viaYul/function_entry_checks.sol` now passes `g(uint256,uint256): 1, -2`
 and blocks next on `h(), 1 ether -> 0` (a call value in the runtime
-expectation, outside this lane).
+expectation, outside the entry decoder).
 
 **Remaining blocked rows and their reasons** (all 42 rerun,
-`cf1-abi-entry-results.json`):
+the ABI entry results file):
 
 | Fixture | Reason | Kind |
 |---|---|---|
@@ -1838,7 +1841,7 @@ decoding). Recorded, not changed: a zero-parameter v1 entry runs on `[]`
 slice read directly in a failure-retaining body outside the entry call
 would now carry `Panic(0x32)` data (closer to solc; no producer found).
 
-**Fixtures, final** (`tests/upstream/cf1-abi-entry-results.json`, all 42
+**Fixtures, final** (`tests/upstream/*abi-entry-results.json`, all 42
 rerun with `scripts/abi-entry-fixtures.sh SOLJSON fu2c3`, one runner hash,
 collected with `abi-entry-collect.py --keep-before`): **30 working / 12
 blocked / 0 broken** (FU1: 22 / 20). Changes against FU1: the access-time
@@ -1868,7 +1871,7 @@ it is working, as before.
   the only change from round 1 is `smoke/bytes_and_strings.sol` blocked →
   working. The 11 left are the exclusions in the table above (assembly ×8,
   v1 enum, a call value in `function_entry_checks`).
-* **`sliceHashed`** (test 31's last failing row) predates this lane
+* **`sliceHashed`** (test 31's last failing row) predates this change
   (bisected on the base commit) and is recorded with its cause in
   `docs/assurance.md` (test 31): a symbolic slice-copy loop the walk unrolls
   past its budget, reported as a heartbeat error rather than `pending`.

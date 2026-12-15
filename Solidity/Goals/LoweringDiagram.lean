@@ -21,10 +21,9 @@ open Solidity.Lowering.V07 (ContextMap IntValueRel integerPrim)
 
 variable [FreshNames]
 
-/-- The production lowering exactly as its callers sequence it: a function
-body (`calleeBody`, Arms.lean:828-829) lowers its loops then its returns into
-the return slots; a standalone loop (Arms.lean:1522, 1926) lowers its loops
-with no slots. -/
+/-- The production lowering exactly as callers sequence it: a function body
+(`calleeBody`, Arms.lean:828-829) lowers its loops, then its returns, into the
+return slots; a standalone loop (Arms.lean:1522, 1926) lowers loops without. -/
 def lowerAt : Option (List String) → List RawStmt → ElabM (List RawStmt)
   | none, raw => lowerLoops none raw
   | some rs, raw => do
@@ -54,12 +53,11 @@ def CallerBound : Prop :=
       let body ← lowerAt (some (returnSlots d ρ)) body
       callerTail C d ρ ctor selfFrame Γf body)
 
-/-- Where the production lowering runs: a standalone loop
-(`elabStmtsP (← lowerLoops none [s])`, Arms.lean:1522, 1926), or an inlined
-callee's body (`inlinedBody`, Arms.lean:846-865: `calleeBody`, then the
-locals reset to `Γf` and its body elaborated under the callee scope). The
-shared-memo branch of `inlinedBody` reuses an earlier body and runs no
-lowering; it is the earlier run's association. -/
+/-- Where production lowering runs: a standalone loop (Arms.lean:1522, 1926:
+`elabStmtsP (← lowerLoops none [s])`) or an inlined callee's body
+(`inlinedBody`, Arms.lean:846-865: `calleeBody`, locals reset to `Γf`, body
+elaborated under the callee scope); the shared-memo branch of `inlinedBody`
+reuses an earlier body and runs no lowering (the earlier run's association). -/
 inductive Site where
   | loop
   | callee (d : FunDecl) (ρ : List (String × String)) (ctor selfFrame : Bool) (Γf : ECtx)
@@ -146,12 +144,11 @@ def sourceRun (b : Body) (G : Source.Glob b.E) (F : Source.Fr) (n nps : Nat)
   (Source.execS G F n nps ph b.input.resolved s.1).run (.nil, s.2)
 
 /-- Halts correspond: a revert keeps its data; a panic's data is the target's
-`panic` (the intrinsic halt records no code: this observation is lossy and
-the session-level `Cert` compares the exact data); a stuck or timed-out
-source matches nothing. A target `exhausted` (`storage.full`, `assumeFalse`,
-payments: Run.lean, RunAccel.lean, PaymentWorld.lean) matches nothing either,
-so the backward clause obliges the prover to show associated fragment
-programs never reach one; it is not assumed. -/
+`panic` (lossy: the intrinsic halt records no code; the session-level `Cert`
+compares the exact data). A stuck or timed-out source matches nothing, nor does
+a target `exhausted` (`storage.full`, `assumeFalse`, payments: Run.lean,
+RunAccel.lean, PaymentWorld.lean): the backward clause obliges the prover to
+show associated fragment programs never reach one; it is not assumed. -/
 def HaltMatch : Source.Halt → THalt → Prop
   | .revert d, h => h = THalt.ofData d ∨ (h = .panic ∧ ∃ c, d = Source.panicData c)
   | .stuck _, _ => False

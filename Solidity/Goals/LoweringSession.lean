@@ -6,65 +6,50 @@ import Solidity.Correctness.Lowering.Sim.Session.Source
 # The session-level lift of the lowering diagram (option A, sg1)
 
 `SessionLift D` is the conjunct `loweringBySimulation` (`Goals/LoweringSim.lean`)
-adds for the diagram `D`: the lift of `D` from function bodies to the actual
-Source session semantics (`Source.sourceLangEvents`) and the concrete intrinsic
-session semantics (`Semantics.IntrinsicSession.spec F`, for every
-`F : Roadmap.Fixed`). No goal here; the diagram vocabulary
-(`Goals/LoweringDiagram.lean`) is used unchanged.
+adds for the diagram `D`: its lift from function bodies to the actual Source
+session semantics (`Source.sourceLangEvents`) and the concrete intrinsic session
+semantics (`Semantics.IntrinsicSession.spec F`, every `F : Roadmap.Fixed`). No
+goal here; the diagram vocabulary (`Goals/LoweringDiagram.lean`) is unchanged.
 
-* **The compilation** (`Compilation`): the raw contract the Source program's
-  functions are lowered in, and its deployment and entry stubs: a deployment
-  is `constructor(args);`, an entry the call `f(args);` of one function, each
-  elaborated by the production top-level elaborator (`topBlock`, the body of
-  `elabProgS`, Syntax/Splice.lean). `Names` binds the raw functions to the
-  Source program's resolved functions by name, both ways. Every function body
-  an entry runs is therefore lowered and elaborated by the actual producer at a
-  callee site (`inlinedBody`): the entries are built from the emitted programs.
-* **(a) The lowered world** (`loweredWorld`): the session start whose code is
-  that one contract with those entries (`loweredCode`), nothing deployed.
-  **The accepted fragment** (`Compilation.Accepted`): every deployment and
-  entry program is in t0's `ProgOk []`; a Source program is in the fragment
-  (`InFragment`) when it has such a compilation.
-* **(b) The program-to-body binding** (`BodiesBound`): every production run in the
-  fragment at a callee site of a function of the compilation is associated by
-  `D.Assoc` with the `Body` whose resolved statement is the actual resolved body
-  of the Source function of that name (`Body.ofResolved`), with the run's own raw
-  input, slots, scope, state and site. For those bodies the source of
-  `Diagram.Total` is no longer existential.
-* **(c) The environment map** (`envAbs`): both sides read session
-  environments, so it is the identity; `envAbs_sound` and `envAbs_onto` are
-  `lang_passCorrect`'s `envSound` and `envOnto` (Correctness/Sim/Lang.lean).
-* **(d) The session refinement** (`Lift`): a `G49Final.PassCorrect` from the
-  source program's behaviour to the lowered world's, whose environment map is
-  `envAbs` and whose resource transport is `D.fuel`: the source horizon `n`
-  needs the target bound of horizon `D.fuel n` without resource failure
-  (`transport`). Its backward clause covers every guarded target prefix
-  without resource failure; it is a field, not discharged by determinism.
-* **(e) Storage and event agreement** (`Agrees`): at every boundary of the
-  Source session (a reachable running state of `sourceMachine`, after `i`
-  actions), the `i`th boundary world of the lowered run at the transported
-  bound holds, at the deployed address, a storage `D.globRel` relates to the
-  source state, and the source history is a prefix of the target's.
+* **The compilation** (`Compilation`): a raw contract whose deployment stub
+  `constructor(args);` and entry stubs `f(args);` are elaborated by the
+  production `topBlock`; `Names` binds its functions to the Source program's
+  resolved functions by name, both ways. The entries are built from the emitted
+  programs, so every body an entry runs is lowered and elaborated by the actual
+  producer at a callee site (`inlinedBody`).
+* **(a)** `loweredWorld` (code `loweredCode`); the accepted fragment is
+  `Compilation.Accepted` (t0's `ProgOk []`) and `InFragment`.
+* **(b)** `BodiesBound`: `D.Assoc` binds each accepted production run at a
+  callee site of a compiled function to the actual resolved body of the Source
+  function of that name (`Body.ofResolved`), with the run's own raw input,
+  slots, scope, state and site; for those bodies the source of `Diagram.Total`
+  is no longer existential.
+* **(c)** `envAbs_sound`/`envAbs_onto` are `lang_passCorrect`'s
+  `envSound`/`envOnto` (Correctness/Sim/Lang.lean).
+* **(d)** `Lift`'s `G49Final.PassCorrect` has a backward clause covering every
+  guarded target prefix without resource failure; it is a field, not discharged
+  by determinism.
+* **(e)** `Agrees`: storage and event agreement at every boundary of the Source
+  session (a reachable running state of `sourceMachine`).
 
 ## Choices (stated, not hidden)
 
 * **Two premises are read into the behaviours** (`sourceBehaviour`,
   `targetBehaviour`). Against `Behaviour.ofLang` read verbatim the refinement is
-  false for every diagram: the source language's `Forward` is `True`, while
-  `need_ok` asks the target `Forward`/`Guard` (fewer than `hashBound` distinct
-  preimages, and the hash premise under `F.evm.keccak`, which a `Fixed` with a
-  colliding `keccak` refutes); and the target admits bounds with resource
-  failures, whose frames revert where the Source session (no resource model)
-  succeeds. So the source's `Forward` is the target's readiness at the
-  transported bound (`RefinesUnder`'s `FS`/`GS`), and the target's admissible
-  bounds are those without resource failure. Observations, environments and
-  every other field are `Behaviour.ofLang`'s.
+  false for every diagram: the source's `Forward` is `True`, while `need_ok` asks
+  the target `Forward`/`Guard` (fewer than `hashBound` distinct preimages, and
+  the hash premise under `F.evm.keccak`, refuted by a `Fixed` with a colliding
+  `keccak`); and target bounds with resource failures revert frames where the
+  Source session (no resource model) succeeds. So the source's `Forward` is the
+  target's readiness at the transported bound (`RefinesUnder`'s `FS`/`GS`), and
+  admissible target bounds are those without resource failure. Observations,
+  environments and every other field are `Behaviour.ofLang`'s.
 * **No resolver links raw syntax to Source declarations** at the base, so the
-  raw compilation is existential per Source program (bound by function names);
-  its entry stubs (the calldata decoding as raw argument expressions, the
-  return-data reader) are existential too, since no production ABI dispatcher
-  over raw contracts exists. The bodies those entries run are the actual
-  production runs `BodiesBound` constrains.
+  raw compilation is existential per Source program (bound by function names),
+  and so are its entry stubs (the calldata decoding as raw argument expressions,
+  the return-data reader): no production ABI dispatcher over raw contracts
+  exists. The bodies those entries run are the actual production runs
+  `BodiesBound` constrains.
 * Function bodies are bound by name within the main contract; overloads and
   inherited functions share a name and are not told apart.
 -/

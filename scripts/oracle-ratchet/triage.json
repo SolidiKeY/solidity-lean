@@ -1,0 +1,9 @@
+{
+  "note": "Reviewed duplicates: oracle-ratchet fuzz cases whose mismatch is an already committed finding fixture. run.mjs accepts an entry only when the fixture is tracked under scripts/differential/findings/ and its saved outcome equals the observed one.",
+  "duplicates": {
+    "fuzz:arithmetic:1212:146:4ad2081cccc6": {
+      "finding": "arithmetic-3fab9cb6d2fcdf33883c97a8.json",
+      "evidence": "minimizeFamily (scripts/differential/generate.mjs) reduces the sample to a fixed point: int48 a = int48(8796093022208); int48 b = int48(0); a = a ** uint8(6); return a. The fixture is the same program with base 7146825580544. Both overflow a signed power: the model reverts with empty data, solc 0.8.38 with Panic(0x11). Outcome fingerprint a8cf131d3e650a05 in both."
+    }
+  }
+}

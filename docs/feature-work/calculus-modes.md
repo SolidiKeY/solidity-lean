@@ -141,7 +141,7 @@ callers). Reused: `StateInv`, `ExecS`/`ExecP`/`ExecF`, `Prog.exec_run`,
 `TransferSem`, `validT_noCallback_iff` (`Calculus/CallbackHolds.lean`);
 `Upd.afterT_imp`, `Modality.forallB`. `CallMode.static` and `Mode.readOnly`
 name the `STATICCALL` restriction but no callback run reads them (O1 "not
-done", H22), so `staticOnly` is a model of the callee, documented against
+done"), so `staticOnly` is a model of the callee, documented against
 them, not a reading of `ExtCall.mode`. `Semantics/Lifetime.lean`'s
 `System` (entries as `Prog C [] []`) shaped `Reentry`; it reads the
 deterministic run, so it is not reused for re-entry. The reentrancy-lock
@@ -238,8 +238,7 @@ the runner's statements as cases (`validA_iff_validT`,
 `scripts/solidity-lean.test.mjs`). Docs: options.md O10, cli.md, correctness.md.
 
 **O13, done.** `Solidity/Calculus/TargetProfile.lean`: `TargetProfile`
-over G01's `Roadmap.Pipeline`/`Pipeline.order` (on master; missed by the
-first inventory, which defined a duplicate `Pipeline`, now removed) and
+over `Roadmap.Pipeline`/`Pipeline.order` and
 VS4's `ForkSpec` (S6.1), with `fits`, `evalOrder_of_fits`,
 `not_validA_of_not_fits`, `pinned_pin`. VS4's branch was merged into this
 lane to build on it; no second fork type, and the duplicate `Pipeline` is

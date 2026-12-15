@@ -3,7 +3,7 @@
 Status (2026-11-05): **VS1, VS2, VS3 and VS4 done and integrated; VS5 waits** (see Handoffs). Six structural
 additions beside [full-scope.md](full-scope.md), which covers the language (X),
 the optimizer (O) and solc validation (T). These groups add metatheory that
-X, O and T state separately today. Every lane starts with an inventory of
+X, O and T state separately today. Each of VS1–VS5 begins with an inventory of
 `Bridge/`, `Solidity/Tools/` and `docs/`, so it reuses what exists.
 
 ## Groups
@@ -16,8 +16,8 @@ finder/skeptic review, handoff in this document.
 
 | Group | Deliverable | Depends on |
 |---|---|---|
-| S1.1 | **Definition.** One relation `CtxEquiv c₁ c₂`: for every caller, callback strategy and transaction sequence (the G50 adversary), both deployed contracts give the same outputs, revert data, logs and final observable state. A preorder `CtxRefines` for nondeterministic sides. Reflexivity, transitivity, congruence under sequencing. | G50 adversary interface |
-| S1.2 | **Unification.** Prove that each existing notion implies (or equals) it: O's D6 relation, T's `Refines`, G49/G50 compiler correctness, `Semantics/RecursiveStorage/Observations.lean`, and the VY3 assembly notes. Restate the public theorems through `CtxEquiv`/`CtxRefines`; old names become corollaries. | S1.1, O01 and T07 interfaces (stubs) |
+| S1.1 | **Definition.** One relation `CtxEquiv c₁ c₂`: for every caller, callback strategy and transaction sequence (the session adversary `SessionEnv`), both deployed contracts give the same outputs, revert data, logs and final observable state. A preorder `CtxRefines` for nondeterministic sides. Reflexivity, transitivity, congruence under sequencing. | session adversary interface |
+| S1.2 | **Unification.** Prove that each existing notion implies (or equals) it: O's D6 relation, T's `Refines`, runtime and deployment compiler correctness, `Semantics/RecursiveStorage/Observations.lean`, and the VY3 assembly notes. Restate the public theorems through `CtxEquiv`/`CtxRefines`; old names become corollaries. | S1.1, O01 and T07 interfaces (stubs) |
 | S6.2 | **Revert data in formulas.** Revert bytes and (once X07 lands) logs readable in `dl{…}` formulas, with printers; closes the open row in `docs/semantic-gaps.md`. | S1.1 |
 
 ### S3 — mutability soundness
@@ -33,7 +33,7 @@ finder/skeptic review, handoff in this document.
 | Group | Deliverable | Depends on |
 |---|---|---|
 | S4.1 | **Progress.** A well-typed program never gets stuck: every run returns, reverts, panics, or runs out of fuel or gas. | typed source semantics |
-| S4.2 | **Tuples and remaining constructs.** Progress for tuple declarations and assignments (today "without a progress theorem") and every construct X adds, stated so X08 can cite it. | S4.1; X lanes add cases as they land |
+| S4.2 | **Tuples and remaining constructs.** Progress for tuple declarations and assignments (today "without a progress theorem") and every construct X adds, stated so X08 can cite it. | S4.1; X adds cases as its constructs land |
 
 ### S5 — environment vs compiler nondeterminism
 
@@ -53,10 +53,10 @@ finder/skeptic review, handoff in this document.
 
 ## Lanes
 
-One 16 GiB VM, eight to ten hours, a dependency chain of groups; push each
-finished step.
+The recorded allocation gives each of VS1–VS5 one 16 GiB VM for eight to
+ten hours and a dependency chain of groups.
 
-| Lane | Checkpoints, in order | Starts after |
+| Identifier | Obligations, in order | Prerequisites |
 |---|---|---|
 | VS1 | inventory, S1.1, S1.2, S6.2 | — (against O/T interface stubs; final check after they land) |
 | VS2 | inventory, S3.1, S3.2, S3.3 | — |
@@ -64,13 +64,14 @@ finished step.
 | VS4 | inventory, S5.1, S5.2, S6.1 | X01 contracts (VX1) for the final check |
 | VS5 | inventory, S2.1, S2.2, S2.3 | VS1's S1.1, X04 (VX3), X06 (VX4) |
 
-Wave 1: VS1–VS4 in parallel. Wave 2: VS5. Owned files: VS1 new
-`Solidity/Semantics/CtxEquiv/**`; VS2 new `Solidity/Theory/Mutability/**`;
-VS3 new `Solidity/Theory/Progress/**`; VS4 new
-`Solidity/Semantics/Nondeterminism/**` and the fork parameter's module; VS5 new
-`Solidity/Theory/Upgrade/**`. Edits to files that X, O or T lanes own go to
-their owner as requests. Register new modules with
-`scripts/coord-tools/register.sh` and add `docs/module-map/` rows.
+The recorded allocation has two waves: VS1–VS4 in parallel in wave 1, VS5 in
+wave 2. Module areas, each new: VS1
+`Solidity/Semantics/CtxEquiv/**`; VS2 `Solidity/Theory/Mutability/**`;
+VS3 `Solidity/Theory/Progress/**`; VS4
+`Solidity/Semantics/Nondeterminism/**` and the fork parameter's module; VS5
+`Solidity/Theory/Upgrade/**`. Changes needed in files of X, O or T are
+interface requests, not edits here. Module registration uses
+`scripts/coord-tools/register.sh` and `docs/module-map/` rows.
 
 ## Handoffs
 
@@ -81,7 +82,7 @@ Branch `cloud/semantics-20261105/mutability`. Modules
 witnesses, negative controls and axiom pins in
 `Solidity/Examples/Tactics/Mutability.lean`.
 
-**Step 0, inventory.** Reused, not restated:
+**Inventory.** Reused, not restated:
 
 - `Prog.within μ` (`Calculus/Blocks.lean`) is the mutability classifier on the
   intrinsic syntax (`Val.readsState`, `OpLoc.writableIn`, `ARhs.pathIn`):
@@ -105,7 +106,7 @@ witnesses, negative controls and axiom pins in
 - Payable: every entry point guards `!payable && msg.value ≠ 0`
   (`Lifetime.System.run`, `Contract.deployT`, `ContractWorld.World.enter`,
   `Transient.Program.transact`); `Lowering/V08/Payable*` prove the compiled
-  side.  The H16 source semantics (`Solidity/Source/**`, owned by VY5) has
+  side.  The source semantics (`Solidity/Source/**`, VY5's area) has
   `Source.Mutability` with `payable` but no mutability check of bodies; it was
   not touched.
 
@@ -153,8 +154,8 @@ negative control in `Examples/Tactics/Mutability.lean` (`put5_changes`,
 `./run-lean.sh` (2026-11-05): `Build completed successfully (3841 jobs)`
 (default targets, examples, `SolkeyTestSuite`), then `check-solkey.sh` fails
 with `57 mismatch(es)` against `../solkey` at `69e251f`, not the pinned
-`473da8944c` (`docs/solkey-migration.md`): environmental, and this lane
-touches no rule, taclet or sort annotation. Layers, roots and axiom pins
+`473da8944c` (`docs/solkey-migration.md`): environmental, and the mutability changes
+touch no rule, taclet or sort annotation. Layers, roots and axiom pins
 passed in the earlier `gate.sh` run.
 
 **Reviews** (read-only finder and skeptic, no Lean server). Fixed:
@@ -189,11 +190,11 @@ as limitations:
   whose modifies set is `none` (payments, memory, aliases).
 - S3.3 gives lemmas for proofs; `sol_close` itself does not use them.
 
-**Interfaces requested from other owners.** To close the payable gap at the
-source level: VY5 (`Solidity/Source/**`) or the ABI dispatch owner — a
+**Interface requests** (files not edited here). To close the payable gap at the
+source level, in `Solidity/Source/**` (VY5) or ABI dispatch: a
 `callvalue` check in dispatch keyed by the declared mutability, and a
 function-to-entry constructor carrying `FunDecl.payable`.  To lift the
-`within` gaps: the Calculus owner of `Calculus/Blocks.lean` — admitting memory
+`within` gaps, in `Calculus/Blocks.lean`: admitting memory
 reads in `Val.readsIn .pure` (the heap is already fixed by
 `Prog.run_withOutside`'s statement, so the pure proof would extend).
 ### VS4 — S5.1, S5.2, S6.1 (nondeterminism split, fork parameter)
@@ -203,25 +204,25 @@ Branch `cloud/semantics-20261105/nondeterminism`. New modules under
 X01 and X02 were not on master at the base commit, so the work follows the
 frozen D1–D6 text in [full-scope.md](full-scope.md).
 
-**Step 0, inventory.** What already exists, and what this lane reuses:
+**Inventory.** What already exists, and what is reused:
 
 | Concern | Where it is today | Reused as |
 |---|---|---|
-| Callers, transaction order, callbacks, balances, code existence | G01 `SessionEnv` (`Roadmap/Contracts.lean`: `requests` by history and index, `callee : Strategy`, `balance`, `hasCode`), universally quantified by `Lang.Allowed` and `PublicCorrectness.refines` | the environment of every split language |
+| Callers, transaction order, callbacks, balances, code existence | `SessionEnv` (`Roadmap/Contracts.lean`: `requests` by history and index, `callee : Strategy`, `balance`, `hasCode`), universally quantified by `Lang.Allowed` and `PublicCorrectness.refines` | the environment of every split language |
 | Callbacks at the intrinsic level | `TransferSem`, `ValidT`/`ValidC` (`docs/options.md` O1, O3) | unchanged; an option of the theorem, as before |
 | Block fields | Source: `Glob.timestamp`, fixed to `0` by `SrcProg.glob`; Yul: `Yul/Views/Inputs.lean` (`Environment`, `EnvRead`, Osaka `blockhash`); the backend slice (`Backend/Environment/Observations.lean`) keeps six opcodes; `Language.BlockField` lists the excluded `block.*` members, `slotnum` included | `BlockEnv F` mirrors `EnvRead` and maps `BlockField` |
 | Evaluation order (O9) | `EvalOrder`, `Contract.evalOrder` (`Syntax/Raw.lean`); `Pipeline.order` (`Roadmap/TypedRun.lean`); in the source `Glob.pipeline` (`Source/Eval.lean`), `SrcProg.pipeline` | `CompilerChoice.pipeline` |
-| Artifact table (G00 Q5) | `Artifact`, `SourceSpec.meaning : … → Artifact → lang.Prog` | `CompilerChoice.artifact` |
+| Artifact table (profile decision Q5) | `Artifact`, `SourceSpec.meaning : … → Artifact → lang.Prog` | `CompilerChoice.artifact` |
 | Gas values (D1) | none: `gasleft` is refused (`Language/Features.lean`; `Lowering/Readonly/SourceReadBuiltinControls.lean`); `EvmSpec.gas` is a resource | `GasOracle` (new) |
 | Both pipelines | `pipelines`, `SourceSpec.AllPipelines`, `PublicCorrectness.bothPipelines` | `holdsBoth_iff_pipelines`, `holdsBoth_iff_settings` |
-| D1 non-circularity | the G07 gate (`roadmap-g01-interfaces.md`, "Non-circularity as a checkable gate"; `scripts/check-noncircular.mjs`), argued for the artifact table only | `Confined`, `SoundAtOracle` |
+| D1 non-circularity | the non-circularity gate (`roadmap-g01-interfaces.md`, "Non-circularity as a checkable gate"; `scripts/check-noncircular.mjs`), argued for the artifact table only | `Confined`, `SoundAtOracle` |
 | Osaka choices (D2) | `Evm.Fork` (one constructor), `Evm.osaka`, `Evm.pinned`, `allButOne64`, `Evm.Precompile`; `Stipend.osakaCold` and `pinned.stipend` (`Stipend/Rule.lean`) | `ForkSpec.osaka` agrees with each by `rfl` |
 
 Nothing in `Bridge/` or `Solidity/Tools/` defines these notions.
 
 **S5.1** (`Solidity/Semantics/Nondeterminism/Split.lean`, `Solidity/Semantics/Nondeterminism/Source.lean`). `CompilerChoice` is the
 pipeline, the artifact table and a `GasOracle`, which answers D1's
-`gasleft`, `gas`, `msize` and `pc` after a history. `SplitSpec` is G01's
+`gasleft`, `gas`, `msize` and `pc` after a history. `SplitSpec` is the interface contracts'
 language family indexed by the choice. Each language declares which programs
 read a D1 value (`readsD1`).
 
@@ -293,7 +294,7 @@ Negative controls:
 Osaka is `ForkSpec.osaka`. It agrees with:
 
 - `Evm.osaka` (`osaka_pin`);
-- `Evm.pinned` after the four G01/G06 idealizations
+- `Evm.pinned` after the four interface-contract/EVM-interface idealizations
   (`osaka_idealized_pin`);
 - D2's reading, which keeps the code-size limits (`osaka_d2_pin`);
 - `allButOne64` and the precompile table;
@@ -317,8 +318,8 @@ parameter, and `HoldsOn` quantifies a list of forks. Controls:
 - `prague_differs`;
 - `noStipend_rejects_empty`.
 
-`Fork.lean` imports only `Split.lean` (G01 contracts and G06 interface), so
-G07 can whitelist it for source modules. The Yul and `Language` agreements
+`Fork.lean` imports only `Split.lean` (interface contracts and EVM interface), so
+the non-circularity gate can whitelist it for source modules. The Yul and `Language` agreements
 are in `ForkAgreement.lean`.
 
 **Axioms.** Every new theorem is pinned with `#guard_msgs` on
@@ -331,7 +332,7 @@ four items below and the docstring fixes. It found wording residue (fixed:
 the `prague` tag, the `order_not_both` reading, the address-`0` remark) and
 two notes now listed as limitations (the free oracle field, the
 timestamps). Before that, a read-only finder and a skeptic (no Lean server) reviewed the
-first push. Their confirmed findings were fixed as follows:
+initial changes. Their confirmed findings were fixed as follows:
 
 - The read predicate of `Confined` was free, so the check could not fail.
   It is now the language's declared `readsD1`.
@@ -357,14 +358,14 @@ first push. Their confirmed findings were fixed as follows:
 
 Findings kept as limitations are listed below.
 
-**Interfaces needed from other lanes** (not edited here):
+**Interface requests** (not edited here):
 
 - X01 (`Roadmap/Contracts.lean`): add the oracle beside `Artifact` in
   `SourceSpec.meaning`, and a D1-read predicate with `Confined` as a
   `SourceSpec` field. Identify `CompilerChoice.artifact` with
   `SourceSpec.meaning`'s artifact, which is today a second, unrelated
   parameter. Move the pipeline out of the program (`SrcProg.pipeline` is
-  overridden by `sourceSplit`). The G07 script
+  overridden by `sourceSplit`). The non-circularity script
   (`scripts/check-noncircular.mjs`) should whitelist `Solidity.Semantics.Nondeterminism.Split`
   and `.Fork` for source modules.
 - X02: route `EnvChoice.block` into the source's `Glob`, where
@@ -379,7 +380,7 @@ Findings kept as limitations are listed below.
   deposit, creation and intrinsic costs, precompile gas, and opcode
   availability such as `CLZ`. X03 should also read the cold and warm costs
   and the `SSTORE` sentry from `ForkSpec.gas`.
-- G06 (`Roadmap/Evm.lean`): `Evm.Fork` has only `osaka`, so `ForkSpec.pin?`
+- EVM interface (`Roadmap/Evm.lean`): `Evm.Fork` has only `osaka`, so `ForkSpec.pin?`
   is `none` elsewhere. `Evm.pinned` idealizes the code-size limits that D2
   keeps (`osaka_d2_pin`).
 
@@ -389,7 +390,7 @@ Findings kept as limitations are listed below.
   until the EVM side defines it (X03), and `circular_rescues` shows what a
   freely chosen oracle allows.
 - `EnvChoice.Chain` does not relate timestamps within one block number.
-  `EnvChoice.block`'s timestamp is not related to G01's
+  `EnvChoice.block`'s timestamp is not related to the interface contracts'
   `Request.timestamp`; X02 chooses one.
 
 - The intrinsic layer is not split: `Contract.evalOrder` is chosen at
@@ -411,7 +412,7 @@ Findings kept as limitations are listed below.
   not an external specification.
 ### VS3 — type soundness (progress), 2026-11-05
 
-**Step 0: inventory.** Reused, not redefined:
+**Inventory.** Reused, not redefined:
 
 - *Typing judgment.* Two semantics. The core `Stmt C Γ Γ'`/`Prog C Γ Γ'`
   (`Solidity/Syntax.lean`) is intrinsically typed and its run
@@ -431,9 +432,9 @@ Findings kept as limitations are listed below.
 - *Fuel/gas outcomes.* Source: `Halt.revert data` (panics are
   `panicData c`, `Source/Observe.lean`), `Halt.timeout` (the horizon). Core:
   `revert`, `revertWith`, `panic`, `diverge` (fuel), `exhausted`. No gas
-  is charged in either (D2, lane X03).
+  is charged in either (D2, X03).
 - *Tuple constructs without a progress theorem.* `RStmt.declTuple`
-  (lane FU2-B, `docs/semantic-gaps.md`). A tuple *assignment* has no source
+  (FU2-B, `docs/semantic-gaps.md`). A tuple *assignment* has no source
   typing rule (`LVal` has no tuple form; `docs/solc-alignment.md`, "Returns
   and tuples"), so it is a typing gap; in the core it is a `Prog` and
   progresses by construction.
@@ -441,7 +442,7 @@ Findings kept as limitations are listed below.
 
 **Delivered** (`Solidity/Theory/Progress/**`, `docs/module-map/theories.md`):
 
-| Checkpoint | Theorems |
+| Group | Theorems |
 |---|---|
 | S4.1 | `Ends` and `ns_iff_ends` (never stuck = returns, panics, reverts, out of fuel); `CoreEnds`, `Prog.run_ends`, `Prog.runF_ends` (core, by construction); the closure `SFrag`/`IFrag`, `fragXAt` (joint induction with internal calls over `CallsOKX`, `CallsOK.toX`); `expr_progress`, `stmt_progress`, `items_progress`, `body_progress`, `call_progress`, `elaborated_call_progress`, `elaborated_stmt_progress` |
 | S4.2 | `Val.not_tuple`, `RVal.untuple_ok`, `pushVals_ns`, `tupleInit_ns`, `declTuple_ns`, `tuple_stmt_progress`, `StmtD.declTuple_frag` (from S01 derivations); the extension shape `StmtExt.Sound` with sub-blocks; leaf extensions `emitExt_sound`, `revertErrorExt_sound`, `effectExt_sound` (every program), `builtinExt_sound`, `leafExt_sound` (given expression progress at every horizon), `elaborated_leafExt_sound` |
@@ -467,29 +468,29 @@ def StmtExt.Sound (X : StmtExt E) (G : Glob E) (A : Decl → Prop) (Q : String �
         (fun o => (s.Simple → ∃ l', o = .normal l') ∧ (k.loop = false → o.esc = false))
 ```
 
-A statement construct lane X adds proves its one-node step in this form:
+A statement construct that X adds proves its one-node step in this form:
 `P s bs` admits the node and names the sub-blocks `bs` it hands to the
 closure (a `try`'s success and catch blocks); the hypothesis over any
-enclosing closure `Z` runs those blocks, so nodes nest, and lanes that
-prove their cases separately combine by `StmtExt.Sound.or`.
+enclosing closure `Z` runs those blocks, so nodes nest, and separately
+proved cases combine by `StmtExt.Sound.or`.
 `stmt_progress`/`call_progress` then give progress for every block, loop
 and called body containing the node. `blockExt_sound`/`nestedDecl_ends`
 (`Controls.lean`) exercise the sub-block path.
 
 **Interface requests** (files not edited here):
 
-- Source lane (`Source/ValueProgress.lean`, `Source/StmtProgress.lean`): a
+- Source (`Source/ValueProgress.lean`, `Source/StmtProgress.lean`): a
   new `RStmt` constructor needs its `RStmt.OpsOK` arm and, if it binds
   locals, its `RStmt.ext` arm.
-- Source lane (`Source/ExprProgress.lean`): this closure does not extend
+- Source (`Source/ExprProgress.lean`): this closure does not extend
   *expressions*; a new `RExpr` constructor needs an arm in `RExpr.ValFragC`
   and in `exprNSAt_step`. A parametric expression hook there (mirroring
-  `StmtExt`) would let X lanes add expression cases the same way.
-- Source lane (`Source/TypingExamples.lean`): `stmtCoverage`/`exprCoverage`
+  `StmtExt`) would let X add expression cases the same way.
+- Source (`Source/TypingExamples.lean`): `stmtCoverage`/`exprCoverage`
   list `.assign` and `.tuple` as typed, but a tuple *assignment*
   `(a, b) = (b, a);` has no `LVal` form; the coverage table should record
   it as deferred.
-- Source lane (`Source/Value.lean`, `Halt.stuck`'s docstring): "a
+- Source (`Source/Value.lean`, `Halt.stuck`'s docstring): "a
   well-formed program never reaches one" is false while `stuck` also marks
   unmodelled features (`Source/Eval.lean`: dynamic ABI decoding, `new` of
   some types, getters).
@@ -560,16 +561,16 @@ Branch `cloud/semantics-20261105/ctx-equiv`.  Modules: `Solidity/Semantics/CtxEq
 `Solidity/Calculus/SurfaceRevert.lean`, `Solidity/Examples/Tactics/RevertFormulas.lean`,
 and one printer case in `Solidity/Calculus/PrintStmt.lean`.
 
-**Step 0 (inventory).**
-- G49/G50 are statements only: `Roadmap/Contracts.lean` (G01) gives the
+**Inventory.**
+- The runtime and deployment correctness theorems are statements only: `Roadmap/Contracts.lean` gives the
   observation `Prefix Event Outcome`, languages `Lang`, two-sided `Refines`
   and `RefinesUnder` (hash premise), pass certificates `Cert` with
-  `Cert.comp`, the G50 adversary `SessionEnv` (`requests` and `callee` read the
+  `Cert.comp`, the session adversary `SessionEnv` (`requests` and `callee` read the
   whole history, unbounded reentrancy, `Allowed`, `NoCallback`) and
-  `PublicCorrectness`/`SpecTransfer`.  `Roadmap/Controls.lean` (G07) has a toy
+  `PublicCorrectness`/`SpecTransfer`.  `Roadmap/Controls.lean` has a toy
   source, EVM and compiler meeting it; `Roadmap/V16/*` are fixture consumers,
-  no G50 theorem.  Reused, not redefined.
-- `Source/Session.lean`'s `sourceLangEvents` is a real G01 `Lang` over
+  no deployment-correctness theorem.  Reused, not redefined.
+- `Source/Session.lean`'s `sourceLangEvents` is a real `Lang` over
   `SessionEnv`; reused as `srcContract`.
 - O's D6 and T07 `Refines`/`solc_validated`: prose only
   (`full-scope.md`); no `Solidity/Optimizer/**` or `Solidity/SolcValidation/**`
@@ -589,7 +590,7 @@ and one printer case in `Solidity/Calculus/PrintStmt.lean`.
 **S1.1.**  `Behav` (prefix sets) with the simulation preorder `Below`
 (completion and safety transfer) and a history-reading sequencing
 `Behav.seq` with its congruence.  `Deployed A E O` (program, adversary
-reading, counted bounds), `CtxRefinesOn`/`CtxEquivOn`, the G50 instance
+reading, counted bounds), `CtxRefinesOn`/`CtxEquivOn`, the session-adversary instance
 `CtxRefines`/`CtxEquiv` over allowed `SessionEnv`s; preorder, equivalence,
 adversary weakening (`noCallback`), `Contract.Faithful` (env injective and
 allowedness-preserving; a check on the instances, not a hypothesis of the
@@ -654,7 +655,7 @@ block equivalences remain open.
   horizon); `DecidableEq` for `CodeUnit`/`Artifact`; a log constructor in
   `Event` (X07) — the relations then observe logs unchanged.
 - O01: `Preserves π p h` is D6 restricted to forward, premise-meeting runs
-  over G01 observations (no logs, raw call bytes or code hash yet); it is
+  over the interface observations (no logs, raw call bytes or code hash yet); it is
   not compositional (the middle language's premises are not carried), so a
   pipeline still needs `Cert` per pass, from which `Cert.preserves` gives
   `Preserves`.  D1's artifact clause needs X01's artifact parameter.
@@ -676,7 +677,7 @@ observed), `Cert.ctxEquiv` needs no forward restriction, `transfer'` uses
 `envAbs_eq`, StorageObs is a restatement, Source stuck/divergent prefixes
 coincide; missing axiom guards (Source, transfer lemmas).
 
-**Integration review (2026-11-05).** Finder and skeptic on the merged tree:
+**Integration review (2026-11-05).** Finder and skeptic on the integrated tree:
 one confirmed finding, fixed: the `docs/module-map/language.md` Unify row
 claimed non-vacuity of the guarded side; `ctx_succeeds` covers the unguarded
 bytes and guarded non-vacuity stays open. No other defects.

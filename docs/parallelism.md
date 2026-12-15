@@ -54,7 +54,7 @@ found 95 direct core-to-non-core boundary edges. Those exact edges are pinned in
 bytes with `python3 -B scripts/h62/item5/statement-graph/audit_core_baseline.py`.
 They are existing debt, not proof that the core is already closed.
 
-The authorized OT-W0-TOOLING follow-up re-pins current master
+The current baseline pins master
 `fea090bf9fec1a372ad32952a5e72eb4d7015888` at **107** boundary edges.
 `scripts/core-import-current-baseline.json` contains that full snapshot and the
 12 additional edges, each attributed to its verified import-introduction commit;
@@ -128,7 +128,7 @@ A file split for **time**, not size, is cut differently: its definitions
 stay in the file its importers already name, and its checks (`#eval` pins,
 `decide +kernel` coverage) move to sibling pieces that each import it and
 nothing imports, so they build in parallel and off the importers' path.
-`Examples/Decision.lean` was split this way (2026-11-02; times in
+`Examples/Decision.lean` is split this way (measured 2026-11-02; times in
 `docs/automation.md`, M7-next).  A module whose time is one declaration
 (`Examples/Tactics/OpenLoops.lean`'s `binomialRowsNine`) gains nothing from a
 split.
@@ -188,7 +188,7 @@ file per new arm (`Calculus/Sound/README.md`; the template is in
    (`Calculus/RuleShapes.lean`) and `PrintedRules.printedOrigins`
    (`Calculus/PrintedRules.lean`); `#check_constructor_table` fails on a
    missing row.  A taclet that reads storage or memory also gets its row in
-   `SortCheck/Annotations.lean` (`solidity-lean rules check` compares it with SolKey's rules on demand; no gate runs it since H89).
+   `SortCheck/Annotations.lean` (`solidity-lean rules check` compares it with SolKey's rules on demand; no gate runs it).
    `taclets_partitioned`/`printed_rules_partitioned` and the claimed and
    unclaimed counts move with the rows.
 
@@ -206,7 +206,7 @@ the typing, the EVM, the quoters and printers (`Syntax/Quote.lean`,
   one `decide`, against ~600 ms and 18k heartbeats per leaf
   for a tactic proof of the clauses.  A KeY taclet is a clause of that function,
   not a proof step, so that it costs the kernel one evaluation, not a proof;
-- the functions the kernel evaluates keep Gate G0's forms
+- the functions the kernel evaluates keep the kernel-evaluation forms
   (`docs/intrinsic.md`, M0; `docs/kernel-port.md`): recursors and
   `casesOn`, with a `match` twin for compiled code, because a `match` on a
   context-indexed family costs the kernel a context comparison per cast
@@ -231,7 +231,7 @@ Yul parser modules are compatibility imports outside the core.
 ## P5. Build and integration throughput
 
 Changes to how the package is built, registered and relayed to the lanes
-(decision H21, 2026-11-03), each measured before and after.  Host times are
+(decided 2026-11-03), each measured before and after.  Host times are
 wall clock on 32 cores with Lake's artifact cache warm; "rebuilt" counts
 Lake's `Built` lines.  A probe edit appends `theorem h21Probe… : True :=
 trivial` to `Calculus/Close.lean` (it and its dependents: 414 modules, 205
@@ -374,11 +374,11 @@ declaration (P2).
 ### The examples as their own library
 
 Most `Solidity/Examples/` modules are in the default library
-`SolidityExamples` (generated root `SolidityExamples.lean`). Human decision
-H109 reverses the earlier choice to put every worked chain in the default
-build: `SoliditySlowExamples` is non-default and is built in CI and by
-`run-lean.sh` / `gate.sh full`, not by checkpoints. It contains OpenLoops,
-RevertData, and DecisionGaps with its eleven transitive example importers:
+`SolidityExamples` (generated root `SolidityExamples.lean`). The slow
+examples stay out of the default build: `SoliditySlowExamples` is
+non-default and is built in CI and by `run-lean.sh` / `gate.sh full`, not
+by checkpoints. It contains OpenLoops, RevertData, and DecisionGaps with its
+eleven transitive example importers:
 
 - `Solidity.Examples.DecisionGaps`
 - `Solidity.Examples.DecisionAPF`

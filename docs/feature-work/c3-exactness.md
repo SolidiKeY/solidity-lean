@@ -1,10 +1,9 @@
 # SOL-C3: exact C3, graph identities and finite public fuel
 
-The merge and graph proof layers are implemented. The original worker reported
+The merge and graph proof layers are implemented. The historical report records
 kernel checks on base `6f3eedf0788ee1f8a3bcf230558c712ecdca04d5`; this does not
-certify historical runs whose supporting exports are unavailable (H151 below). Branch:
-`codex/solidity-sol2-20261104/c3-exactness`; repository:
-`/workspace/solidity-lean`. Compiler fixtures pass; full final gates remain open;
+certify historical runs whose supporting exports are unavailable (see historical gaps below).
+Reported compiler-fixture success does not establish full final gates;
 this document does not declare the frozen assignment complete.
 
 ## Producer and independent specification
@@ -147,28 +146,26 @@ run-lean, KeySort and corpus receipts, final independent reviews, all checkpoint
 done and no open obligations; it currently refuses the unresolved gates.
 The independent kernel proofs do not assume compiler-test results.
 
-## Runtime, gates and review history
+## Recorded runtime constraints and validation boundaries
 
-The original clean checkout was at the exact published base on `work`; the
-remote was fetched, ancestry verified and the assigned branch created without
-resetting work. The first substantive merge checkpoint is commit
-`a73eca5dbdce4078e6b4da793cd0499d1c6ae771`, with a verified immutable bundle/patch
-under the lane's ignored `.artifacts` directory.
+The historical source baseline on `work` has verified remote ancestry. Commit
+`a73eca5dbdce4078e6b4da793cd0499d1c6ae771` has a verified immutable bundle/patch
+under the ignored `.artifacts` directory.
 
-Lean is 4.24.0 (commit `797c613eb9b6d4ec95db23e3e00af9ac6657f24b`), Lake
-5.0.0-src+797c613. The later explicit H26 runtime-recovery authorization approves
-Docker enforcement without systemd, separately from the original H26 lane
-approval. The owned Docker container enforces 12 GiB, zero swap and one CPU.
+The recorded toolchain is Lean 4.24.0 (commit `797c613eb9b6d4ec95db23e3e00af9ac6657f24b`), Lake
+5.0.0-src+797c613. Docker enforcement without systemd rests on a separate explicit
+runtime-recovery authorization; the original task approval alone does not
+authorize it. The dedicated Docker container enforces 12 GiB, zero swap and one CPU.
 Every heavyweight Lean process uses LEAN_NUM_THREADS=1 and explicit -j1. The
-writer lock and parent-memory monitor preserve the H1 4 GiB reserve; interrupted
-checks stop the owned container before releasing the lock. An actual cancellation
+writer lock and parent-memory monitor preserve the 4 GiB reserve; interrupted
+checks stop that container before releasing the lock. An actual cancellation
 control verifies this cleanup.
 
 Failed attempts and later passing checks are recorded in `evidence/`; see
 `fixture-reviews.md` for setup-attempt corrections and interrupted diagnostics.
 A fresh permitted KeySort rebuild/check against current pinned source passed
 (377 taclets, 131 read-bearing annotations) in 27.16 s. Every executable/library
-in the owned worker configuration now has explicit -j1 as well.
+in the owned worker configuration has explicit -j1 as well.
 The graph-controls target passed with its import closure in 7.10 s; graph audit
 discovery in 5.83 s and guarded audit in 5.08 s. These are warm/cache-aware timings,
 not clean full-build claims. Build logs give maximum process/child RSS; MCP `/usr/bin/time`
@@ -189,14 +186,14 @@ checks and 21 rejection controls addressed all confirmed findings. Both graph re
 that verdict. Separate fixture reviews subsequently accepted the aligned sources,
 exact diagnostics, kernel type links, hashed evidence and negative controls.
 
-Shared roots/module-map rows remain coordinator-owned; registration.md lists all
-new modules. Existing Source, Static, core, H16/H19/H25/H22/H21 owner areas and
-producer APIs are unchanged. No override-graph validation, modifier resolution,
-SOL-OV dependency, push, merge, PR, new goal or reset is performed.
+Shared roots/module-map registration requires separate integration;
+registration.md lists all new modules. Existing Source, Static, core and producer
+APIs are unchanged. Override-graph validation, modifier resolution and the
+SOL-OV dependency are outside the C3 scope.
 
-## Remaining original obligations
+## Compiler observations and acceptance conditions
 
-Nine exact solc 0.8.38 fixtures now pass (five positive and four negative).
+Nine exact solc 0.8.38 fixtures pass (five positive and four negative).
 The compiler digest is
 `6c74ffba0ea4cf9521e78b16052a98208770bb7677616de08ced239f4312d390`.
 The fixture ledger pins every source, compiler identity mapping, exact negative
@@ -209,20 +206,20 @@ compiler-comparator controls and thirty packet mutations pass.
 
 Trust, layers, doc paths, TestSuite parity and automatic classification pass.
 The actual final driver fails its registration preflight: all nine new root
-imports are reserved to the coordinator. Orphans fails for those same modules;
+imports require shared registration. Orphans fails for those same modules;
 the shared axiom inventory reports 236 new standard-only pins, with zero axiom
 errors. `registration.md` and `axiom-registration.json` provide exact integration
 requests. No failed gate is counted as a pass. Current-source KeySort passes
 377/131. The initial full corpus run passed in 3224.40 s; the latest current-input replay passed in 35.15 s under the required envelope. The first full
-default-target attempt stopped after 2040.31 s when its H1 reserve guard fired
+default-target attempt stopped after 2040.31 s when its 4 GiB reserve guard fired
 in unmodified Source/Horizon; this is a failed/stopped gate, not a reported Lean
 theorem error. Isolated Horizon recovery subsequently passed in 655.44 s.
-Further default attempts stopped on H1 in unchanged baseline modules; isolated
+Further default attempts stopped on the reserve guard in unchanged baseline modules; isolated
 DecisionHashesChecks (310.24 s) and OpenLoops (586.05 s) passed under identical
 limits. The full default-target command then passed in 1342.03 s (3672 jobs),
 with minimum reserve 6746066944 bytes. Every stopped attempt remains in evidence.
-Integrated driver/gates, full-assignment readiness reviews and final seal remain open. The persistent goal stays
-incomplete and owns continuation.
+Integrated driver/gates, full-assignment readiness reviews and final seal remain
+required for full acceptance.
 
 
 ## Constructive order-obstruction backfill
@@ -250,14 +247,14 @@ value guard, thirteen external-source observation links, and thirty rejected
 packet mutations. Separate source finder and skeptic reviews accept this
 backfill without waiving the remaining global validation gates.
 
-Per-file diagnostics now pass all nine modules. Actual server and worker command
+Per-file diagnostics pass all nine modules. Actual server and worker command
 arguments are recorded with parsed -j1 and stack131072; an incoming MCP option
-separator is stripped before adding those flags. The earlier closed CommonOrder
-witness needed explicit definition unfolding for decidability; its statement
-was unchanged. Four axiom-message comments needed exact line wrapping; the
-actual axiom sets were unchanged. Failed attempts remain in evidence.
+separator is stripped before adding those flags. The closed CommonOrder witness
+required explicit definition unfolding for decidability; that repair left its
+statement unchanged. Four axiom-message comments required exact line wrapping;
+that repair left the actual axiom sets unchanged. Failed attempts remain in evidence.
 
-The owned cache-release helper uses O_RDONLY and POSIX_FADV_DONTNEED on completed
+The cache-release helper uses O_RDONLY and POSIX_FADV_DONTNEED on completed
 owned build/cache regular files, with both writer and Lake-client locks. It
 retains all bytes/artifacts/mappings and changes no resource limit, swap setting,
 reserve or proof budget. If used before an isolated recovery check, its before/
@@ -265,21 +262,21 @@ after memory record and post-advice timing are reported. It does not drop global
 caches or touch source/toolchain files.
 
 Both backfill packet reviews pass after independent lightweight source/receipt
-hash comparisons (34 inputs each). This is checkpoint approval, with all failed
-or pending global gates still explicit. Q-C3-REG-1 is retired: the original
-coordinator-owned registration route was already authorized; no disposable
-validation-copy or shared-file editing authorization was inferred.
+hash comparisons (34 inputs each). Their verdict covers this packet only;
+failed or pending global gates remain explicit. Shared registration uses the
+authorized integration route; it does not authorize disposable validation-copy
+or shared-file edits.
 
 
-## Published partial delivery and baseline recovery
+## Partial-publication evidence and recovery limits
 
-Fetched origin/master and verified published b419c3cf4f642ae519b66bebc26cdf2f7cf93574
-without moving the owned branch. All six producer pins remain byte-identical.
-Published Trace matches the owned proof; published Controls matches reviewed
-dc6b974c and still needs the three additive backfill controls. Seven other new
-modules remain for coordinator integration. [`integration-manifest.json`](https://github.com/SolidiKeY/solidity-lean-coord/blob/22dbf311332804f230db33147b0ac49d18964ce9/evidence/plan-x1e-classify-rest-1116/x1e-classify-rest/tests/sol-c3-exactness/integration-manifest.json) records
+At published b419c3cf4f642ae519b66bebc26cdf2f7cf93574, verified against
+origin/master, all six producer pins remain byte-identical.
+At this publication, Trace matches the C3 proof; Controls matches reviewed
+dc6b974c and lacks the three additive backfill controls. Seven other new
+modules are absent from this partial integration. [`integration-manifest.json`](https://github.com/SolidiKeY/solidity-lean-coord/tree/22dbf311332804f230db33147b0ac49d18964ce9/evidence "archived tests/sol-c3-exactness/integration-manifest.json") records
 the exact remaining scoped patch and hash. The external master gate receipt
-is coordinator evidence for partial publication, not this lane's final gate.
+is coordinator evidence for partial publication, not the C3 final gate.
 
 Owned cache preparation used only read-only POSIX_FADV_DONTNEED under both locks.
 The recovered checks retained Lean 4.24.0, Lake 5.0.0-src+797c613, one CPU,
@@ -289,215 +286,208 @@ RSS/peak boundaries and unchanged baseline hashes. Successful warm replay
 receipts supplement this recovery history without relabeling stopped attempts.
 
 The proofs, fixtures, controls and constructive obstruction backfill are complete.
-Coordinator-owned shared registration and the integrated original driver remain
-open. The saved packet is a blocked integration handoff, not full readiness.
+The saved packet alone does not establish shared registration or an integrated
+original-driver pass, both required for full readiness.
 
 
-## Latest publication: 89373e34cdfd6bb5db7054b1c204d01edffc5fa7
+## Partial-publication comparison: 89373e34cdfd6bb5db7054b1c204d01edffc5fa7
 
-Fetched and ancestry-verified in this same owned checkout without moving the
-assigned branch. Admission and Linearization are now published byte-identically,
-as is Trace; published Controls still lacks the reviewed backfill. All six
-producer pins remain identical. Five new modules remain: Audit, GraphControls,
-Identity, OrderObstruction and Renaming, plus the Controls delta and owned
-tests/checker/docs. The earlier b419/seven-module accounting is historical.
+This ancestry-verified publication has byte-identical Admission, Linearization
+and Trace; its Controls lacks the reviewed backfill. All six
+producer pins remain identical. Its missing integration comprises Audit, GraphControls,
+Identity, OrderObstruction and Renaming, plus the Controls delta and C3
+tests/checker/docs. The b419/seven-module accounting describes the earlier publication.
 
 The new publication receipt/comparison checker binds exact Git objects, source
 pins and remaining scoped patch; it does not claim correctness from file
 presence. No source/proof/toolchain/budget changed, so earlier kernel, fixture
-and runtime gates remain evidence for identical owned inputs. The coordinator's
+and runtime gates remain evidence for identical C3 inputs. The coordinator's
 reported exact-master gates are external partial-delivery evidence. Remaining
 shared registration, integrated original driver/gates and readiness reviews
-remain open. No new scope decision is requested.
+remain open.
 
 
-## H35 VM validation and cache delivery
+## Recorded VM validation and prepared-cache boundary
 
-Fresh owned-module build, guarded axiom inventory, both kernel-control modules,
-pinned compiler fixtures, acceptance controls and KeySort pass on this VM.
-The owned build is a warm replay; Audit/Controls/GraphControls were separately
+The recorded C3-module build, guarded axiom inventory, both kernel-control modules,
+pinned compiler fixtures, acceptance controls and KeySort pass on the reporting VM.
+That build is a warm replay; Audit/Controls/GraphControls were separately
 re-elaborated through per-file MCP. No theorem/source/proof budget changed.
-H35-HANDOFF.md and evidence/h35-gates.json record commands, exits and resources.
 
-The installed coordinator-mode ship-cache.sh exits2; this VM lacks coordinator
-catalog/transport configuration. A verified72artifact/24module cache packet is
-prepared, explicitly not shipped. Q-H35-CACHE-1 asks for a supported worker
-shipping configuration or coordinator retrieval/import receipt. Both reviewers
-approve the prepared blocked handoff after fifteen cache-verifier controls;
-H35 completion, shared registration and integrated final gates remain open.
+The recorded coordinator-mode ship-cache.sh attempt exits 2 for missing
+catalog/transport configuration. The verified 72-artifact/24-module cache packet is
+prepared, explicitly not shipped. Preparation does not establish retrieval or
+import. Both reviewers approve the prepared handoff after fifteen cache-verifier
+controls; cache delivery, shared registration and integrated final gates are
+not established by that approval.
 
 
-## H41 amendment and received-cache receipt (2026-11-05)
+## Cache retention and receipt limits (2026-11-05)
 
-H41 supersedes the earlier worker-shipping requirement: retain verified packs
-on this VM, record path/SHA, never run ship-cache.sh on a VM, and mark delivery
-coordinator-pending. The coordinator reports pulling the H35 archive and
+The recorded cache-delivery authorization replaces worker shipping with
+VM retention of verified packs, path/SHA recording, a prohibition on running
+ship-cache.sh on a VM, and coordinator-pending delivery status. A coordinator report records pulling the prepared archive and
 verifying SHA256 95342ae5f29dc9999bbfbeea80df80ba7d079aa8e16d447d0afed1a30a8cee32.
 Receipt: $XDG_STATE_HOME/cloudvm-coord/receipts/c3-exactness-cache-received-20261105T020449Z.json
 This remote receipt is user-supplied coordinator evidence, not a file read on
-this VM. Local archive bytes independently match. No import success was reported.
+the reporting VM. Local archive bytes independently match.
 
-Current delivery status is coordinator-pending. Q-H35-CACHE-1 is resolved by
-H41; no shipping configuration/permission is requested. The original immutable
-H35 packet remains untouched. Its historical prepared_not_shipped label is
+No import success was reported, and the receipt establishes none. The original immutable packet
+remains untouched. Its historical prepared_not_shipped label is
 not rewritten into an unsupported worker shipment/import claim.
 
-Fresh origin/master observation is 1d14f57a3a048bb1c1969c4c2c958d010ab84cb5,
-which still has the same four C3 modules. All six producer pins and those
-published files match the previous reported publication. Five modules plus
-the Controls backfill still need coordinator integration; original shared
-registration and integrated driver/gates/readiness obligations remain open.
+The recorded origin/master observation is 1d14f57a3a048bb1c1969c4c2c958d010ab84cb5,
+with the same four C3 modules. All six producer pins and those
+published files match the previous reported publication. That observation lacks five modules plus
+the Controls backfill; it does not establish original shared
+registration or integrated driver/gates/readiness obligations.
 Proof/source/toolchain/budgets are unchanged, so existing VM gate receipts
-remain bound to identical inputs. See evidence/h41-cache-delivery.json and
-evidence/h41-master-observation.json. No ship-cache.sh invocation, new goal,
-goal reset, merge, push or shared-root edit occurred in this H41 turn.
+remain bound to identical inputs. The recorded cache-delivery and master-observation
+receipts establish neither shipment nor import.
 
 
-## Authorized adoption of 8495f1de (2026-11-05)
+## Source identity at 8495f1de (2026-11-05)
 
-Published 8495f1deb0a95dd6b9301822d8649ab76b217681 is now a parent of the
-preserved owned branch. All24 proof-closure source hashes remain unchanged.
-The sole add/add conflict was Controls; its exact reviewed owned bytes remain.
-Eight C3 modules are published; only Audit and the Controls backfill remain
-for coordinator integration/registration, plus owned tooling/evidence/docs.
-Earlier four/five-module inventories are historical. No manual unowned/shared
-root edits occurred. The source/write-scope checker now requires this exact
+Published 8495f1deb0a95dd6b9301822d8649ab76b217681 is a recorded parent of the
+preserved proof branch. All 24 proof-closure source hashes remain unchanged.
+The sole add/add conflict was Controls; its exact reviewed C3 bytes remain.
+This publication contains eight C3 modules; its remaining
+integration/registration comprises Audit and the Controls backfill, plus owned tooling/evidence/docs.
+The four- and five-module inventories above describe earlier publications. No manual unowned/shared
+root edits occurred. The source/write-scope checker requires this exact
 authorized upstream ancestor and rejects every unowned delta relative to it;
-all six producer pins still use the original6f3 base. Four negative scope
+all six producer pins still use the original 6f3 base. Four negative scope
 controls guard the operational adoption rule, with no theorem/exclusion change.
-H41 delivery remains coordinator-pending; no ship-cache invocation or assumed
-cache freshness. Actual new VM gates and cache/source identity follow separately.
+Cache delivery is not established by source adoption; cache freshness requires
+separate object checks and actual VM gates.
 
 
-## Follow-on adopted master f77cf60d (2026-11-05)
+## Source identity at f77cf60d (2026-11-05)
 
-Adopted f77cf60d3cea8f7f1db8db29cc027532b0cd3fce into the same preserved
-owned branch, with no conflicts. It includes8495; the C3 publication set is
-unchanged. All24proof-closure sources, original sixproducer pins and owned
-Controls bytes remain unchanged. The ownership checker now pins this exact
+The conflict-free integration of f77cf60d3cea8f7f1db8db29cc027532b0cd3fce into the preserved
+proof branch includes 8495; the C3 publication set is
+unchanged. All 24 proof-closure sources, original six producer pins and C3
+Controls bytes remain unchanged. The ownership checker pins this exact
 authorized upstream ancestor and still rejects every unowned delta/untracked
 write. Original BASE/theorem/axiom/fixture guards are unchanged. Audit and
 Controls backfill/shared registration plus integrated readiness remain open.
-No protected Source/Core ExtCall edit, proof weakening, budget change, goal
-reset, default-branch merge, push, PR or ship-cache invocation occurred. H41
-delivery stays coordinator-pending. Scoped cache identity is established only by actual object checks; no
-master-wide freshness is inferred from H21 shipping notices.
+Protected Source/Core ExtCall bytes, proof statements and budgets are unchanged.
+Scoped cache identity requires actual object checks; shipping notices do not
+establish delivery or master-wide freshness.
 
 
-## Published 9584 integration and actual runtime blocker (2026-11-05)
+## Integrated source and runtime failure boundary (2026-11-05)
 
-All nine C3 modules, including Audit/Controls, are now identical to adopted
+All nine C3 modules, including Audit/Controls, match the recorded integration
 9584f9e7df09f638d9e0cb8930501d1660aa4b2f; registration and all eight source
-gates pass. Prior missing-registration statements are historical. All original
+gates pass. The missing-registration statements above describe earlier publications. All original
 producer pins and 24 Lean closure hashes remain unchanged. Independent finder/
 skeptic original-queue audits find mathematical/fixture scope complete. Actual
-VM owned build, fresh axiom/control MCP, pinned fixtures, 34 rejection controls,
+VM C3 build, fresh axiom/control MCP, pinned fixtures, 34 rejection controls,
 KeySort and full corpus pass. Full run-lean.sh and isolated unchanged published
-OpenLoops instead hit the unchanged H1 reserve; no full runtime/readiness pass.
+OpenLoops instead hit the unchanged 4 GiB reserve; no full runtime/readiness pass.
 See tests/sol-c3-exactness/INTEGRATED-HANDOFF.md and evidence/integrated-gates.json
 for commands, exits, timings, proof boundaries, retained failures and exact
-cache request. H41 remains coordinator-pending; no worker shipping/import or
-master-wide cache freshness is claimed. Full driver/final acceptance remain open.
+cache request. Source integration establishes neither worker shipping/import nor
+master-wide cache freshness. Full driver/final acceptance remain open.
 
 
-## b86 adoption and artifact-scanner repair (2026-11-05)
+## Artifact-scanner diagnosis at b86 (2026-11-05)
 
-Verified/adopted b86ae4568cef6d6226f4d170360bbb089debe3fb preserves all C3
-proof bytes and existing work. Actual owned/axiom/control/fixture/acceptance/
+The verified integration b86ae4568cef6d6226f4d170360bbb089debe3fb preserves all C3
+proof bytes and existing work. Actual C3-build/axiom/control/fixture/acceptance/
 KeySort/corpus checks pass. All eight source gates pass after intact relocation
 of the prior sealed packet outside source scanner roots: its copied Audit
-caused236duplicatepins, not a published registry loss. Prior packet now at
-/workspace/c3-exactness-artifacts/integrated-943fa28ff1a878d33988226f14bd6b9f98bdd5a8
-with unchanged checksum manifest85a25442...ae83e4b; exact evidence and path
-supersession in tests/sol-c3-exactness/evidence/b86-artifact-relocation.json.
-No shared scanner/registry change. Historical OpenLoops/full-driver H1 stops
-remain unwaived;277project source imports unchanged, no new cache verified,
+caused 236 duplicate pins, not a published registry loss. The prior packet keeps
+its unchanged checksum manifest 85a25442...ae83e4b.
+No shared scanner/registry change. Historical OpenLoops/full-driver reserve stops
+remain unwaived; 277 project source imports unchanged, no new cache verified,
 full runtime and readiness remain blocked. See tests/sol-c3-exactness/B86-HANDOFF.md.
 
 
-## Requested e684 rebase (2026-11-05)
+## Validation boundary at e684 (2026-11-05)
 
-Rebased onto e6849d3bdf516099d20c33d3581d523449764018 before this checkpoint
-commit. Integrated C3 proofs were not replayed. Olda005 head/ref/bundle and334
+The e6849d3bdf516099d20c33d3581d523449764018 baseline retains the scoped patch. Integrated C3 proofs were not replayed. Old a005 head/ref/bundle and 334
 pruned evidence files remain exactly preserved externally; pruning retained.
-Owned exact-upstream guard and artifact ignore carried forward, no Lean edits.
-Fresh owned kernel/axiom/control/fixture/KeySort/corpus gates pass. Shared source
-inventory fails on479 rows in four tracked published files outside C3; seven
+The exact-upstream guard and artifact ignore are retained, with no Lean edits.
+Fresh C3 kernel/axiom/control/fixture/KeySort/corpus gates pass. Shared source
+inventory fails on 479 rows in four tracked published files outside C3; seven
 other source gates pass. Exact ledger and scope boundaries are in
 tests/sol-c3-exactness/E684-HANDOFF.md and evidence/e684-inventory-gap.json.
-Historical full-driver H1 failures also remain unwaived; full acceptance fails
-explicitly. H41 delivery stays coordinator-pending, no shipping or freshness
-claim. No premise/budget/registry change, default merge, push, PR or goal reset.
+Historical full-driver reserve failures remain unwaived; full acceptance fails
+explicitly. Source validation establishes no cache delivery or freshness.
+Premises, budgets and registry are unchanged.
 
 
-## H82 authenticated successor intake and current validation
+## Authenticated inputs and validation limits
 
-Final stopped C3 head21043c5220a7c0390810ec7088c83a6bd9c8ff8c was verified and
-merged by9192f209cd12c30a5183bc2c779a631102dc8061 before member work. Full frozen
+Authenticated stopped C3 head 21043c5220a7c0390810ec7088c83a6bd9c8ff8c is an
+ancestor of integration 9192f209cd12c30a5183bc2c779a631102dc8061. Full frozen
 prompt/queue/scope hashes match the receipt; delivered H82b archive, manifest,
-SUMS and exact verified-final-stop member entry were checked. Metadata/frozen
-assignment/stopped acknowledgement wait is resolved. External runtime/seal and
-cache bytes are not included and remain unretrieved. No retired goal was woken.
+SUMS and exact verified-final-stop member entry were checked. The metadata/frozen
+assignment/stopped acknowledgement is authenticated. External runtime/seal and
+cache bytes are not included; their absence has the unverifiable status described below.
 
 All nine Lean sources and six original producer pins remain unchanged. Updated
 scope baseline is the authenticated integration, not permission to edit another
 area. Portable bounded timing preserves failure/signal statuses. Fresh receipt
 selection is digest-bound outside Git; original tracked evidence is untouched.
-An additional current-file guard prevents cached build logs alone certifying
-kernel checks. It accepts exact direct elaboration or the preferred MCP Audit
+A current-file guard, since withdrawn, prevented cached build logs alone certifying
+kernel checks. It accepted exact direct elaboration or the preferred MCP Audit
 diagnostic, requiring current hashes/toolchain/bounds and explicit zero errors.
-Actual MCP diagnostic PASS; fresh compiler9 fixtures PASS; current fixture
-checkpoint236 declarations/12families with4scope+21general+9fixture negative
-controls PASS; five portable-evidence unit tests PASS; owned236pins already
-registered. Canonical KeySort377/131/table131 PASS. Lean4.24.0, Lake5.0.0.
+Recorded MCP diagnostic PASS; fresh nine compiler fixtures PASS; current fixture
+packet 236 declarations/12 families with 4 scope + 21 general + 9 fixture negative
+controls PASS; five portable-evidence unit tests PASS; C3's 236 pins already
+registered. Canonical KeySort 377/131/table 131 PASS. Lean 4.24.0, Lake 5.0.0.
 
 Retained CLI direct-import failures show missing physical C3 .olean files even
-though cached/fetched targets exit0. MCP's supported import setup succeeds;
+though cached/fetched targets exit 0. MCP's supported import setup succeeds;
 this does not establish CLI cache recovery or full runtime. No unchanged
-OpenLoops timing STOP was repeated. Full checkpoint still refuses unfinished
-full gates/reviews; global zero-error inventory has4405unrecorded changes
-(last actual check), and full cache-only readiness exits3. No RUNTIME_GATE_PASS.
+OpenLoops timing STOP was repeated. Full acceptance still refuses unfinished
+full gates/reviews; global zero-error inventory has 4405 unrecorded changes
+(last actual check), and full cache-only readiness exits 3. No RUNTIME_GATE_PASS.
 External solc observations, kernel proofs, constructor-name order and actual
 constructor execution remain distinct. Source, theorem, budget, axiom and
 exclusion bytes are unchanged. See tests/sol-c3-exactness/SUCCESSOR-HANDOFF.md
 for absolute paths, measured limits/times, exact resolved/unresolved waits.
 
 
-## Gate-owner hold and gate-preserving re-cut
+## Required acceptance route and rejected alternatives
 
 The successor e684-to-9192 pin change, mandatory direct audit and MCP acceptance
-alternative were not owner-approved and are withdrawn. Original e684 pin,
-TOOLING set and every original gate function/condition are restored. Optional
-successor receipts are used only as complete hash-bound pairs; absent files
-fall back to original tracked evidence. No MCP result substitutes for the
+alternative are unauthorized and withdrawn. Original e684 pin,
+TOOLING set and every original gate function/condition are restored. The interim optional
+successor route used receipts only as complete hash-bound pairs; absent files
+fell back to original tracked evidence. This route is also withdrawn below. No MCP result substitutes for the
 required lake run. Earlier successor PASS reports under the withdrawn edits
 are historical, not approved acceptance.
 
-Six regression tests PASS, including full-module AST equality to member21043
+Six regression tests PASS, including full-module AST equality to member 21043
 apart from the permitted evidence-location adapter. A detached clean-checkout
 check with all successor artifacts absent reaches tracked evidence without a
 missing-file exception. It still refuses original scope/snapshot drift; that
 is retained as failure, not waived. No pin, theorem or budget was changed to
-force parity. See tests/sol-c3-exactness/GATE-RECUT-HANDOFF.md. Gate-owner route,
+force parity. See tests/sol-c3-exactness/GATE-RECUT-HANDOFF.md. That report left the required acceptance route,
 shared inventory, full runtime/cache/final acceptance and original external
-retirement evidence remain waits. No known timing STOP was rerun.
+retirement evidence unresolved. Historical export gaps are classified below;
+current acceptance prerequisites remain required. No known timing STOP was rerun.
 
 
-## Evidence-authority review: substitution removed
+## Evidence authority and original checker identity
 
-The optional successor adapter described above is withdrawn: its index declared
-both paths and hashes. The checker is now byte-identical to authenticated21043,
+The optional successor adapter is withdrawn because its index declared
+both paths and hashes. The checker is byte-identical to authenticated 21043,
 including its e684 pin and all original checks, and reads original tracked
 audit/fixture evidence only. SUCCESSOR-EVIDENCE.json is ignored historical data.
 No MCP diagnostic substitutes for the required lake run. Four regression tests
 PASS, including exact-file equality and a poisoned index having no effect.
 A clean checkout without successor artifacts runs without missing-file errors;
-it retains original source/scope/snapshot refusals, now including upstream
+it retains original source/scope/snapshot refusals, including upstream
 Source/WellFormed.lean pin drift. No pin or gate was changed to force success.
 Current acceptance remains open. See tests/sol-c3-exactness/EVIDENCE-AUTHORITY-HANDOFF.md.
 
 
-## H151: historical gaps are UNVERIFIABLE, not waits
+## Historical evidence gaps: UNVERIFIABLE, not waits
 
 This section supersedes historical artifact-retrieval/cache-delivery waits in
 this document and previous handoffs. Missing old exports do not justify an
@@ -507,15 +497,15 @@ indefinite wait or a passing result. Original claims remain unproven:
   retirement runtime/seal payload is unavailable in this workspace. Its reported
   execution captures, interruption measurements and complete seal verification
   cannot be independently established from the authenticated report alone.
-- **C3-HISTORICAL-CACHE — UNVERIFIABLE.** The old H41 cache export and its
+- **C3-HISTORICAL-CACHE — UNVERIFIABLE.** The old cache export and its
   content/delivery/import claims are not verifiable here. Neither the reported
   digest nor a new successful diagnostic proves that historical export/import.
 
-These are documented gaps, removed from active waits. No original result is
+These are documented gaps rather than active retrieval waits. No original result is
 claimed and no old export is relabeled fresh. Available Git objects, verified
 frozen-assignment/stopped-head metadata, and records already preserved in the
 private evidence archive are not classified as lost. The acknowledged retired
-worker stays stopped; there is no request to recreate its VM or old workspace.
+worker remains stopped; recreating its VM or old workspace is not requested.
 
 Fresh validation is separate: current-head per-file MCP Audit diagnostics and
 all nine pinned compiler fixtures were regenerated successfully under existing
@@ -523,11 +513,11 @@ resource/observation boundaries. They establish those new limited observations,
 not historical timing, seal, cache or full-runtime claims. Compiler observations
 are not a kernel compiler-equivalence theorem. Neither result substitutes for
 the original acceptance checker, changes its pin, or proves constructor-body
-execution. Fresh receipts belong to the private evidence repository under H145.
+execution. Fresh receipts belong to the private evidence repository.
 
 Current policy/source-pin validation and present-day host-managed full-runtime
-readiness remain live prerequisites, not historical-evidence waits. H146/H147
-host warming is not claimed complete. Full acceptance remains unproven; no
+readiness remain live prerequisites, not historical-evidence waits. Host
+warming is not claimed complete. Full acceptance remains unproven; no
 RUNTIME_GATE_PASS. No gate, statement, premise, exclusion, budget, axiom or
 producer definition is changed by documenting these gaps. Existing mathematical
 and backfill obligations are retained; known timing STOPs were not rerun.

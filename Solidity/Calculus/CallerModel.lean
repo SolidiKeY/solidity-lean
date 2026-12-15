@@ -3,45 +3,36 @@ import Solidity.Calculus.CallbackHolds
 /-!
 # Caller models: what a callee that calls back may do
 
-`docs/options.md`'s O11 (`docs/feature-work/calculus-modes.md`): a lattice
-of attackers `none < staticOnly < nonReentrant R < any`, read as an argument
-of the validity statement (`ValidM M ts φ`), as `ValidT ts φ` reads the
-transfer semantics; never a global setting.
+O11 (`docs/options.md`, `docs/feature-work/calculus-modes.md`) orders
+attackers `none < staticOnly < nonReentrant R < any`. Like `ValidT ts φ`'s
+transfer semantics, the model is a validity argument (`ValidM M ts φ`),
+never a global setting.
 
-* `none`: no callee calls back.  The reading is `Fml.Valid`, the
-  deterministic run: every callee keeps the contract's state, and answers by
-  the transaction's oracle, a function of the call (`ExtCall.keyT`), since
-  it cannot observe the contract either; nothing is owed on exit, so the
-  transfer semantics is not read.  It equals `ValidT .noCallback` on a
-  formula with no `try` and no value call (`validM_none_iff_noCallback`).
-  `ExecSM .none` is *not* this reading (its `try` answers any data): read
-  `none` by `Prog.run`.
-* `staticOnly`: a callee may call back by `STATICCALL` only (EIP-214,
-  `CallMode.static`; `Mode.readOnly` frames): it may read the contract, so
-  its answers are any, but it leaves the storage, the ledger and the balance
-  as they were (no value arrives either, forced or not).
-* `nonReentrant R`: a callee may call back into the contract's entries
-  (`Reentry`), but into one the reentrancy lock guards only while the lock
-  is not held (`Reentry.Step`); each call a callback run of its body
-  (`ExecP`, nested callbacks read as `any`: an entry whose body pays or
-  calls out lets its callee leave any state keeping the invariant), in
-  sequence (`Reentry.Reach`).  `Reentry.Guards` is the lock judgment: a
-  guarded entry never completes while the lock is held, and
-  `Reentry.reachAny_iff` proves that then, from a held lock that no
-  unguarded entry releases, a callee calling any entry reaches exactly what
-  `nonReentrant` allows.
-* `any`: the callee leaves any state in which the invariant holds; today's
-  callback reading, `ValidT` (`validM_any`).
+* `none`: `Fml.Valid`, the deterministic `Prog.run`: callees cannot call
+  back or observe the contract, preserve its state and answer through the
+  transaction oracle, a function of the call (`ExtCall.keyT`). Nothing is
+  owed on exit; transfer semantics is not read. `validM_none_iff_noCallback` equates this with
+  `ValidT .noCallback` only with no `try` and no value calls.
+  `ExecSM .none` instead permits arbitrary `try` data.
+* `staticOnly`: callbacks use only `STATICCALL` (EIP-214, `CallMode.static`,
+  `Mode.readOnly` frames). Callees can observe the contract and answer
+  arbitrarily, but preserve storage, ledger and balance; no value arrives,
+  even forcibly.
+* `nonReentrant R`: callbacks run entry bodies (`Reentry`, `ExecP`) in
+  sequence (`Reentry.Reach`); guarded entries require an unheld lock
+  (`Reentry.Step`). Nested callbacks use `any`: paying or calling out lets
+  the callee leave any invariant-preserving state. `Reentry.Guards` says
+  guarded entries never complete under a held lock. `Reentry.reachAny_iff`
+  equates arbitrary-entry reachability with `nonReentrant` from a held lock
+  when no unguarded entry releases it.
+* `any`: any invariant-preserving state; today's `ValidT` (`validM_any`).
 
-The runs `ExecSM M J` are `ExecS J` (`Semantics/Callback.lean`) with one
-premise more at each resumption (`transferResume`, `sendResume`, `tryOk`):
-the state the callee leaves is one `M` allows (`CallerModel.Allows`).  The
-transfer semantics stays orthogonal: it says whether a `transfer` and a
-`send` call back at all (`J.pay`), the caller model what a callee that does
-may do.  The theorems are `Calculus/CallerModelRun.lean`'s (the runs) and
-`Calculus/CallerModelValid.lean`'s (the readings, the weakening theorem).
-
-This module is the stable interface other lanes build on (O12).
+`ExecSM M J` extends `ExecS J` (`Semantics/Callback.lean`) with
+`CallerModel.Allows` at `transferResume`, `sendResume` and `tryOk`.
+Transfer semantics independently controls whether `transfer` and `send`
+call back (`J.pay`); the caller model constrains callbacks' effects.
+Run theorems are in `Calculus/CallerModelRun.lean`; readings and weakening
+in `Calculus/CallerModelValid.lean`. This is O12's stable interface.
 -/
 
 namespace Solidity
@@ -53,11 +44,9 @@ variable {C : Contract}
 
 /-! ## Re-entry and the reentrancy lock -/
 
-/-- **A contract's re-entry points and its reentrancy lock**: the entries a
-callee may call back (`body`, run from the contract's state with no locals),
-the ones the lock guards (`guarded`, solc's `nonReentrant` modifier), and
-when the lock is held (`held`, a predicate of the storage: OpenZeppelin's
-`_status == ENTERED`). -/
+/-- Re-entry bodies run from the contract's state without locals.
+`guarded` marks solc's `nonReentrant` entries; `held` tests storage
+(OpenZeppelin's `_status == ENTERED`). -/
 structure Reentry (C : Contract) where
   Entry : Type
   body : Entry → Prog C [] []
@@ -72,10 +61,8 @@ def frame (g : State C []) (tx : TTx) : State C [] :=
   { storage := g.storage, H := [], heap := Heap.empty, env := (), net := g.net,
     selfBalance := g.selfBalance, tx := tx }
 
-/-- **One re-entrant call of the entry `f`** from `g`, ending in `g'`: a
-callback run of its body that completes, from a transaction at the
-contract's address with no value; `g'` is `g` with the storage, the ledger
-and the balance the run leaves. -/
+/-- A completed callback of `f` from `g`, at the contract's address with
+no value; `g'` takes its resulting storage, ledger and balance. -/
 def Call (R : Reentry C) (J : StateInv C) (f : R.Entry) (g g' : State C []) : Prop :=
   ∃ (tx : TTx) (o : Out C (frame g tx).H []), tx.selfAddress = g.tx.selfAddress ∧
     tx.msgValue.1 = 0 ∧ ExecP J (frame g tx) (R.body f) (.ok o) ∧
@@ -125,11 +112,9 @@ inductive CallerModel (C : Contract) where
 
 namespace CallerModel
 
-/-- **What a callee may leave**, from the state `σ` control leaves in, as the
-storage `st`, the ledger `nt` and the balance `sb` it resumes with (`J`
-is checked apart, `ExecSM`).  Under `none` no callee calls back, so it
-leaves `σ` as it was, as under `staticOnly`; `none`'s validity does not read
-these runs (`ValidM`). -/
+/-- Allowed resumption storage `st`, ledger `nt` and balance `sb` from `σ`;
+`ExecSM` checks `J` separately. `none` preserves `σ` like `staticOnly`,
+but its validity uses `ValidM`'s deterministic reading. -/
 def Allows : CallerModel C → StateInv C → {Γ : Ctx} → State C Γ → Storage C → Ledger →
     PrimTy.uint.Denote → Prop
   | .none, _, _, σ, st, nt, sb | .staticOnly, _, _, σ, st, nt, sb =>
@@ -161,14 +146,11 @@ end CallerModel
 
 mutual
 
-/-- `ExecSM M J σ s o`: run from `σ`, `s` may end in `o` when every callee
-that calls back may (`ExecS J`), leaving only what `M` allows: `ExecS`'s
-constructors, the three resumptions with `M.Allows` as a premise more. -/
+/-- `ExecSM M J σ s o`: `ExecS J` with `M.Allows` at the three resumptions. -/
 inductive ExecSM (M : CallerModel C) (J : StateInv C) : {Γ Γ' : Ctx} → (σ : State C Γ) → Stmt C Γ Γ' →
     COut C σ.H Γ' → Prop where
-  /-- A statement that runs no other by a choice and hands control to no
-  callee that calls back runs as `Stmt.run`: a `transfer` and a `send` among
-  them unless `J.pay`. -/
+  /-- Without choosing a subrun or calling back, use `Stmt.run`; this includes
+  `transfer` and `send` unless `J.pay`. -/
   | det {Γ Γ' : Ctx} {σ : State C Γ} {s : Stmt C Γ Γ'} :
       s.forksIn J.pay = false → ExecSM M J σ s (.ofRes (s.run σ))
   /-- A transfer whose operands halt. -/
@@ -233,8 +215,7 @@ inductive ExecSM (M : CallerModel C) (J : StateInv C) : {Γ Γ' : Ctx} → (σ :
   | callArgs {Γ Γ' ps rs Γf : Ctx} {σ : State C Γ} {f : Name} {args : Args C Γ ps}
       {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf} {e : THalt} :
       args.evalT σ = .error e → ExecSM M J σ (.call f args ret body) (.halt e)
-  /-- The body run in the callee's frame, and what the call leaves the
-  caller (`TRun.call`). -/
+  /-- Run the body in the callee's frame, returning via `TRun.call`. -/
   | callBody {Γ Γ' ps rs Γf : Ctx} {σ : State C Γ} {f : Name} {args : Args C Γ ps}
       {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf} {a : TEnv C σ.H ps}
       {o : COut C (ret.enterT (σ.withEnv a)).st.H Γf} :
@@ -280,8 +261,7 @@ inductive ExecSM (M : CallerModel C) (J : StateInv C) : {Γ Γ' : Ctx} → (σ :
       {code : Prog C Γ Γv} {value : Src C Γv E} :
       ExecSM M J σ (.call f args (.storage _ r) body) .violated →
       ExecSM M J σ (.callReceiverPush f args r body code value) .violated
-  /-- The call reverts in the caller: no code at the address, or the callee
-  reverts. -/
+  /-- Caller reverts if the address has no code or the callee reverts. -/
   | tryRevert {Γ ρ κ Γ₁ Γ₂ Γ₃ Γ₄ : Ctx} {σ : State C Γ} {call : ExtCall C Γ} {rets : Binders ρ}
       {ok : Prog C (ρ ++ Γ) Γ₁} {err : Prog C Γ Γ₂} {code : CodeBinder κ}
       {pnc : Prog C (κ ++ Γ) Γ₃} {other : Prog C Γ Γ₄}
@@ -470,8 +450,7 @@ inductive ExecPM (M : CallerModel C) (J : StateInv C) : {Γ Γ' : Ctx} → (σ :
 
 end
 
-/-- `ExecFM M J σ κ o`: the frames after a program (`Frames.run`), with
-callbacks: the rest of the program run so, a scope's locals popped. -/
+/-- `Frames.run` with callbacks: run remaining programs and pop scope locals. -/
 inductive ExecFM (M : CallerModel C) (J : StateInv C) {Γ₀ : Ctx} : {Γ : Ctx} → (σ : State C Γ) → Frames C Γ Γ₀ →
     COut C σ.H Γ₀ → Prop where
   | nil {σ : State C Γ₀} : ExecFM M J σ .nil (.ok ⟨σ, List.prefix_refl _⟩)
@@ -490,16 +469,14 @@ inductive ExecFM (M : CallerModel C) (J : StateInv C) {Γ₀ : Ctx} : {Γ : Ctx}
 
 /-! ## The readings -/
 
-/-- `p` after a run of a program, then of its frames `κ`, under `M`
-(`COut.thenF`). -/
+/-- `COut.thenF` under `M`: test `p` after the program and frames `κ`. -/
 def COut.thenFM (M : CallerModel C) (J : StateInv C) {H : HTy} {Γ₁ Γ₀ : Ctx}
     (κ : Frames C Γ₁ Γ₀) (m : Modality) (p : State C Γ₀ → Prop) : COut C H Γ₁ → Prop
   | .ok o => ∀ o', ExecFM M J o.st κ o' → o'.after m p
   | .halt e => m.onTHalt e ∧ e ≠ .panic
   | .violated => False
 
-/-- **Whether `φ` holds in `σ` when callees call back as `M` allows** into a
-contract with invariant `I`: `holdsC`, its modalities over `ExecPM M`. -/
+/-- `holdsC` for invariant `I`, with modalities over `ExecPM M`. -/
 def holdsR (M : CallerModel C) (I : Fml C []) (pay : Bool) : {Γ : Ctx} → State C Γ → Fml C Γ → Prop
   | _, _, .tt => True
   | _, σ, .eq a b => holds σ (.eq a b)
@@ -520,18 +497,15 @@ def holdsR (M : CallerModel C) (I : Fml C []) (pay : Bool) : {Γ : Ctx} → Stat
   | _, σ, .grow φ => ∀ g : Grown σ.H (fun _ => Unit), Heap.Keeps g.ext σ.heap g.heap →
       holdsR M I pay (σ.adopt g).1 φ
 
-/-- **Valid under the caller model `M` and the transfer semantics `ts`**:
-under `none`, `Fml.Valid` (no callee calls back); otherwise true in every
-typed state when callees call back as `M` allows, keeping `ts`'s invariant,
-a `transfer` and a `send` calling back as `ts` says. -/
+/-- `none` uses `Fml.Valid`; otherwise validity in every typed state under
+`M`'s callbacks preserving `ts`'s invariant, with `ts` controlling payment callbacks. -/
 def ValidM : CallerModel C → TransferSem C → Fml C [] → Prop
   | .none, _, φ => Fml.Valid φ
   | .staticOnly, ts, φ => ∀ σ : State C [], holdsR .staticOnly ts.inv.fml ts.pay σ φ
   | .nonReentrant R, ts, φ => ∀ σ : State C [], holdsR (.nonReentrant R) ts.inv.fml ts.pay σ φ
   | .any, ts, φ => ∀ σ : State C [], holdsR .any ts.inv.fml ts.pay σ φ
 
-/-- `⊨ᶠₘ[M; ts] φ`: `φ` valid under the caller model `M` and the transfer
-semantics `ts`. -/
+/-- `⊨ᶠₘ[M; ts] φ`: validity under caller model `M` and transfer semantics `ts`. -/
 scoped notation:25 "⊨ᶠₘ[" M "; " ts "] " φ:26 => ValidM M ts φ
 
 end Solidity

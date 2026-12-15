@@ -2,7 +2,7 @@ import Solidity.Frontend.Checked.ExprExamples
 import Solidity.Frontend.Checked.Certificate
 
 /-!
-# Statement, definition and whole-unit controls (G11)
+# Statement, definition and whole-unit controls
 
 Kernel-checked witnesses for statements (blocks, `unchecked`, loops,
 `break`/`continue` contexts, `try`/`catch`, `emit`, `revert`, assembly),
@@ -10,15 +10,16 @@ functions, modifiers, constructors, `fallback`/`receive`, contracts,
 interfaces, libraries with inheritance, pragmas and imports; the coverage of
 **every** S00 constructor by accepted programs (`allCtors_covered`) and of
 every in-profile one by in-profile programs (`profileCtors_covered`); the
-G05 parse checker accepting what the producer returns; negative controls.
+parse checker accepting what the producer returns; negative controls.
 -/
+
+set_option Elab.async false
 
 namespace Solidity.Frontend.Checked
 
 open Solidity.Source
 open Solidity.Roadmap.Frontend (Input SourceUnit Settings)
 
-/-- The statement and unit programs of the G11 corpus (all in the profile). -/
 def unitCorpus : List String := [
   "pragma solidity ^0.8.0; pragma abicoder v2; import \"a.sol\"; import \"b.sol\" as B;",
   "import {x as y, z} from \"c.sol\"; import * as M from \"d.sol\";",
@@ -41,7 +42,6 @@ def unitCorpus : List String := [
   "interface I is J { function h() external; } library L { function k() internal pure {} }",
   "contract D layout at 42 { fallback() external {} }"]
 
-/-- An assembly program covering the Yul constructors (outside the profile). -/
 def yulCorpus : List String := [
   "contract C { function f() public { assembly \"evmasm\" (\"memory-safe\") {
      let a, b := g()
@@ -54,21 +54,16 @@ def yulCorpus : List String := [
      { }
    } } }"]
 
-/-- Every constructor any corpus program of the lane produces, computed
-once. -/
 def corpusCtors : List Ctor :=
   ((declCorpus ++ unitCorpus).flatMap ctorsOf ++ exprCorpus.flatMap exprCtorsOf).eraseDups
 
 def yulCorpusCtors : List Ctor := (yulCorpus.flatMap ctorsOf).eraseDups
 
-/-- The constructors of a unit admitted by `parseInProfile` (empty if
-refused). -/
 def profileCtorsOf (s : String) : List Ctor :=
   match parseInProfile (ascii s) with
   | .ok u => u.nodes.map Node.ctor
   | .error _ => []
 
-/-- Every constructor of an in-profile program of the corpora. -/
 def profileCorpusCtors : List Ctor :=
   ((declCorpus ++ unitCorpus ++ exprCorpus.map (s!"contract C \{ function f() public \{ {·}; } }")).flatMap
     profileCtorsOf).eraseDups
@@ -612,30 +607,22 @@ private theorem profileCorpusCtors_exact : profileCorpusCtors = checkedCorpusCto
     parsedCtors_profileExpr13]
   decide +kernel
 
-/-- The constructors of a checked unit. -/
 def unitCtors (s : String) : List Ctor := ctorsOf s
 
-/-- **Every S00 constructor** is produced by an accepted program of the
-lane's corpora (G09, G10 expressions as statements, G11, Yul). -/
 theorem allCtors_covered :
     Ctor.all.all (fun c => corpusCtors.contains c || yulCorpusCtors.contains c) = true := by
   rw [corpusCtors_exact, yulCorpusCtors_exact]
   decide +kernel
 
-/-- The constructors used only by assembly bodies other than the canonical
-rethrow: outside the profile (`inlineAssembly`). -/
 def yulOnly : List Ctor :=
   [.yulBlock, .yulLet, .yulAssign, .yulIf, .yulFor, .yulSwitch, .yulCase, .yulLeave,
     .yulBreak, .yulContinue, .yulFun]
 
-/-- **Every in-profile constructor** is produced by a program admitted by
-`parseInProfile` (the expressions as statements of a function). -/
 theorem profileCtors_covered :
     (Ctor.all.filter (!yulOnly.contains ·)).all (fun c => profileCorpusCtors.contains c) = true := by
   rw [profileCorpusCtors_exact]
   decide +kernel
 
-/-- The Yul program is rejected precisely (assembly outside the rethrow). -/
 theorem yul_rejected :
     (yulCorpus.map fun s => match parse (ascii s) with
       | .ok u => u.rejections.map Excl.id | .error _ => []) = [["inlineAssembly"]] := by
@@ -645,13 +632,10 @@ theorem yul_rejected :
 
 def sx (s : String) : Syn (.stmt .body) := .simpleStmt (.exprStmt (.ident s))
 
-/-- The dangling `else` belongs to the nearest `if`. -/
 theorem dangling_else :
     parsesTo (fun n => stmt n .body) "if (a) if (b) x; else y;"
       (.ifStmt va (.ifStmt vb (sx "x") (.some (sx "y"))) .none) = true := by decide +kernel
 
-/-- A declaration is read before an expression: `a.b c;` declares, `a.b;`
-evaluates; `revert E();` is a revert statement, `revert("x");` a call. -/
 theorem decl_or_expr :
     parsesTo (fun n => stmt n .body) "a.b c;"
       (.simpleStmt (.declVar (.varDecl (.userType ⟨"a", ["b"]⟩) none "c") .none)) &&
@@ -684,8 +668,6 @@ theorem unit_refused :
     unitErr "contract C { function f() public { (,) = g(); } }" = some (44, "expected a primary expression") := by
   decide +kernel
 
-/-- Outside the profile, refused with the feature: assembly that is not the
-rethrow, `layout at` with a non-literal base, `years`. -/
 theorem unit_out_of_profile :
     (["contract C { function f() public { assembly { } } }",
       "contract C layout at f() { }",
@@ -695,30 +677,24 @@ theorem unit_out_of_profile :
         "outside the profile: removedUnits"] := by
   decide +kernel
 
-/-! ## The G05 parse stage -/
+/-! ## The parse stage -/
 
 def demoInput : Input where
   units := [⟨"a.sol", ascii "contract A { uint x; }"⟩, ⟨"b.sol", ascii "import \"a.sol\"; contract B is A { }"⟩]
   main := "b.sol"
   settings := Settings.ofPipeline .legacy
 
-/-- **The producer and checker agree on a two-unit input**, so the input
-`Parses` (by `parseChecker.sound`). -/
 theorem demo_parses :
     (match produce demoInput with
       | .ok (s, c) => parseChecker.check demoInput s c
       | .error _ => false) = true := by decide +kernel
 
-/-- A wrong syntax is refused: the trees swapped between the units, each
-kept under the right name, fail the yield comparison. -/
 theorem demo_wrong :
     (match produce demoInput with
       | .ok (s, c) => parseChecker.check demoInput
           ((s.map Prod.fst).zip (s.reverse.map Prod.snd)) c
       | .error _ => true) = false := by decide +kernel
 
-/-- A hand-made tree the parser never returns is refused by the checker's
-node conditions: named arguments for a base. -/
 theorem demo_named_base :
     parseChecker.check ⟨[⟨"a.sol", ascii "contract C is B({x: 1}) {}"⟩], "a.sol", Settings.ofPipeline .legacy⟩
       [("a.sol", .unit (.cons (.contract false "C" .none
