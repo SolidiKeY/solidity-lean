@@ -251,7 +251,7 @@ function main(args) {
     console.log(rows.join("\n"));
   } else if (options.json) {
     console.log(JSON.stringify({ modules: result.names.length, verifier: result.verifier,
-      compiler: result.compiler.length, crossings: result.crossings, findings: result.findings }));
+      compiler: result.compiler.length, compilerModules: result.compiler, crossings: result.crossings, findings: result.findings }));
   } else {
     for (const finding of result.findings) console.log(finding);
     console.log(`${result.names.length} modules, ${result.verifier.length} verifier members, ` +
