@@ -90,13 +90,13 @@ registries").
 | Exact verification | [exact-verification.md](module-map/exact-verification.md) |
 | Examples | [examples.md](module-map/examples.md) |
 | External try execution evidence | [try-evidence.md](module-map/try-evidence.md) |
-| Scalar lowering preparation | [g25-scalar-lowering.md](module-map/g25-scalar-lowering.md) |
+| Scalar lowering preparation | [scalar-lowering.md](module-map/scalar-lowering.md) |
 | Memory operation proof components | [memory-operations.md](module-map/memory-operations.md) |
 | Compiler transport proof components | [compiler-transport.md](module-map/compiler-transport.md) |
 | Independent adapters | [v08-adapters.md](module-map/v08-adapters.md) |
 | Read-only calls and world-call consumers | [readonly-calls.md](module-map/readonly-calls.md) |
 | Source lowering | [v07-lowering.md](module-map/v07-lowering.md) |
-| Compiler-pass components | [v09-passes.md](module-map/v09-passes.md) |
+| Compiler-pass components | [compiler-passes.md](module-map/compiler-passes.md) |
 | Storage operations | [v10-storage.md](module-map/v10-storage.md) |
 | Inline assembly (Yul) | [yul.md](module-map/yul.md) |
 | Label execution | [label-execution.md](module-map/label-execution.md) |
