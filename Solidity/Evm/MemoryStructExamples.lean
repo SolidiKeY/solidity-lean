@@ -5,12 +5,13 @@ import Solidity.Evm.Compiler
 representation, allocator and public compiler. The checked source programs
 retain shared and independent objects across mixed writes, scopes and array
 allocation; failed field RHS evaluation reverts on both sides. The combined
-allocator relation separates populated source objects: struct writes preserve
-the other struct, array, cursor and zero tail; subsequent array writes preserve
-both primitive structs. A real fresh array preserves the older array and populated structs; fresh
-headerless structs coexist with older populated objects and are owned, so immediate field writes are safe.
-Older identities remain usable after both allocations; even an empty array
-reserves its header and preserves new structs. -/
+allocator relation separates populated source objects. The fixture’s struct write
+preserves the other struct, array, cursor and zero tail; a subsequent array write
+preserves both primitive structs. Its real fresh array preserves the older array
+and populated structs; its fresh headerless struct coexists with older populated
+objects and is owned, so an immediate field write is safe. Older identities
+remain usable after both allocations; an empty array still reserves its header
+and preserves new structs. -/
 namespace Solidity.Evm.Memory.StructExamples
 open Semantics
 
