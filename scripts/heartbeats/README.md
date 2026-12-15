@@ -93,11 +93,20 @@ A count is deterministic for the module's source, the `.olean` files of every mo
 imports (directly or not), the toolchain and the options above. The same source and the
 same `.olean` of the module itself can still cost more or less to elaborate under other
 imports. `collect.sh` always elaborates, so its line is measured on the imports in place.
-The library ratchet (`library/ratchet.py`) also reuses counts it kept from earlier
-builds. It keeps each one under a fingerprint of all those inputs, writes them to
-`records/<Module>.inputs.json`, and never compares a count kept under other inputs
-(H10183: keyed by the `.olean` alone, one stale count reached three gates of an
-unchanged closure as +2%).
+The library ratchet (`library/ratchet.py`) measures with `lake lean` without
+output arguments. A gate build still loads the plugin for the existing serial
+build and fallback logic. Its `build-records/` files identify rebuilt modules
+and can be inspected for diagnosis. Only `records/` feeds comparisons, the
+shared store and baseline updates. A rebuilt module without a matching
+measurement costs one extra elaboration. To compare the raw build and the
+gate measurement, sum column three in each directory's `<Module>.tsv`.
+
+The store key includes the route, source SHA-256 (command line numbers can
+move without changing the compiled module), module and transitive import
+hashes, and environment. See `records/<Module>.inputs.json`. Earlier store
+entries mixed build and recompile measurements under a single key. They
+will miss automatically. Rerun `build` before using `check` or `write` on
+an old run directory that lacks the route.
 
 The environment is part of those inputs: the toolchain by `lean --githash` and by the
 sha256 of `bin/lean` and `lib/lean/lib*.so` (one name can stand for another build), for
