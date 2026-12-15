@@ -4,7 +4,7 @@ import Solidity.Evm.MemoryLoop
 namespace Solidity.Evm.Memory
 variable {C : Contract} {Γ Δ : Ctx}
 
-/-- Matched observations. Transport supplies the false-condition fact for successful completion. -/
+/-- Matched observations. The iterators check the exit condition, and `done` records the successful states. -/
 inductive HorizonRelation (L b frame : Nat) (F : Frag Γ) (c : Val C Γ .bool)
     (body : Prog C Γ Δ) (σ : State C Γ) (base : Nat → Fin W) (m₀ : Machine) :
     Solidity.Out C σ.H Γ ⊕ TRes (Solidity.Out C σ.H Γ) → Machine ⊕ Out → Prop where
