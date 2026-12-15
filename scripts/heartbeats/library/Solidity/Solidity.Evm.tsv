@@ -232,7 +232,7 @@ SimLemmas	67285
 Stmt	38535
 StorageLemmas	7203
 Transient	2010
-TransientExamples	10156
+TransientExamples	10121
 TryByteCapture	2254
 TryByteImage	8850
 TryPanicCallMetadata	644
