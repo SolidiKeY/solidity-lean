@@ -13,15 +13,29 @@ def literalMutant : String := r#"{"contract":{"canonicalName":"TestSuite","contr
 private def selectedFunction (request : String) : Except String String := do
   let json ← Json.parse request
   let target ← json.getObjValAs? String "function"
+  if (json.getObjVal? "sourceId").isOk then throw "unexpected sourceId selector"
+  if (json.getObjVal? "listing").isOk then throw "unexpected listing flag"
   let contract ← json.getObjVal? "contract"
   let nodes ← contract.getObjValAs? (Array Json) "nodes"
   let some node := nodes[11]? | throw "missing function"
   let name ← node.getObjValAs? String "name"
   let kind ← node.getObjValAs? String "nodeType"
-  if name == target && kind == "FunctionDefinition" then pure name else throw "wrong function"
+  let id ← node.getObjValAs? Int "id"
+  let visibility ← node.getObjValAs? String "visibility"
+  if name == target && kind == "FunctionDefinition" && id == 73 &&
+      (visibility == "public" || visibility == "external") then pure name
+  else throw "wrong function"
 
 #guard (selectedFunction original).toOption == some "storageIndexReadMappingStoreRoot"
 #guard (selectedFunction literalMutant).toOption == some "storageIndexReadMappingStoreRoot"
+
+-- A conflicting optional selector must never pass the selection check.
+private def withConflictingSourceId (request : String) : Except String String := do
+  let json ← Json.parse request
+  pure ((json.setObjVal! "sourceId" (toJson (999 : Int))).compress)
+
+#guard !((withConflictingSourceId original).bind selectedFunction).isOk
+#guard !((withConflictingSourceId literalMutant).bind selectedFunction).isOk
 
 private def assertionParts (request : String) : Except String (String × String × String × String) := do
   let json ← Json.parse request
