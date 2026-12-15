@@ -280,6 +280,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/module-map/bytecode-selection.md](module-map/bytecode-selection.md)
 - [docs/module-map/calculus.md](module-map/calculus.md)
 - [docs/module-map/capture.md](module-map/capture.md)
+- [docs/module-map/compiler-passes.md](module-map/compiler-passes.md)
 - [docs/module-map/compiler-transport.md](module-map/compiler-transport.md)
 - [docs/module-map/corpus.md](module-map/corpus.md)
 - [docs/module-map/evm-compiler.md](module-map/evm-compiler.md)
@@ -302,7 +303,6 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/module-map/unchecked-arithmetic.md](module-map/unchecked-arithmetic.md)
 - [docs/module-map/v07-lowering.md](module-map/v07-lowering.md)
 - [docs/module-map/v08-adapters.md](module-map/v08-adapters.md)
-- [docs/module-map/v09-passes.md](module-map/v09-passes.md)
 - [docs/module-map/v10-storage.md](module-map/v10-storage.md)
 - [docs/module-map/yul.md](module-map/yul.md)
 
