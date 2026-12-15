@@ -474,8 +474,13 @@ def collect(directory, modules, fresh_only=False, provenance=None):
             print(f"heartbeats: compiling {len(compile_)} module(s) that have no record", file=sys.stderr)
             # `lake lean` reads imports from .lake/build, where Lake leaves no copy of what it
             # fetched from its artifact cache; place them (never overwrites, H91).
-            subprocess.run([sys.executable, str(ROOT / "scripts/ci/restore-lake-artifacts.py"), str(ROOT)],
-                           cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            restore_env = os.environ.copy()
+            if tools.env.get("LAKE_CACHE_DIR"):
+                restore_env["LAKE_CACHE_DIR"] = tools.env["LAKE_CACHE_DIR"]
+            restore = subprocess.run([sys.executable, str(ROOT / "scripts/ci/restore-lake-artifacts.py"), str(ROOT)],
+                                     cwd=ROOT, env=restore_env, stdout=subprocess.DEVNULL)
+            if restore.returncode:
+                print("heartbeats: artifact restore failed; trying local imports", file=sys.stderr)
             # one at a time, as the gate builds; HEARTBEATS_JOBS=N for a full `write`
             with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("HEARTBEATS_JOBS") or 1)) as pool:
                 for module, ok in zip(compile_, pool.map(lambda m: measure(tools, m, records), compile_)):
