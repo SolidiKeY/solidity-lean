@@ -1,12 +1,11 @@
 import Solidity.Evm.MemoryAlloc
 
-/-! Actual repeated allocations from an inhabited allocator state, with a
-reserved local cell, distinct typed identities and an empty second array. The
-allocator assumptions have a concrete witness and reserve an actual local; the
-nonzero old array satisfies the allocation input relation. Both allocations fit,
-preserve the old address and remain separated. Execution checks the returned pointer, cursor,
-frame, lengths and zero defaults; an older alias reads its nonzero value after
-the second allocation, while index zero of the empty array reverts. -/
+/-! Repeated allocations from an inhabited allocator state reserve a local cell and use distinct
+typed identities for two arrays, the second empty. A concrete witness satisfies the allocator
+assumptions; the nonzero old array satisfies the allocation input relation. Both allocations fit,
+preserve the old address and remain separated. Execution checks returned pointer, cursor, frame,
+lengths and zero defaults; an older alias reads its nonzero value after the second allocation,
+while index zero of the freshly allocated empty array reverts. -/
 namespace Solidity.Evm.Memory.AllocExamples
 
 private def cursor : Fin W := ⟨16, by decide⟩
