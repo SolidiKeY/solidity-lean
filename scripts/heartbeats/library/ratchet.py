@@ -24,7 +24,7 @@ given through a copy of lakefile.toml; they change neither a build hash nor the
 way (a pinned `maxHeartbeats` proof can, since kernel checking now counts) is
 built as the plain gate builds it and gets no record. The plugin's build output only identifies rebuilt modules.
 For those modules, and for targets fetched by Lake, the sole measurement route
-is `lake lean` without outputs. DIR/records/<Module>.tsv holds first line, last
+is Lean with the full Lake import setup and no outputs. DIR/records/<Module>.tsv holds first line, last
 line, raw heartbeats, kind and name per command. DIR/records/<Module>.inputs.json
 identifies the route, module and transitive import .olean hashes, toolchain,
 observer, options and environment. The route excludes legacy mixed records from
@@ -59,7 +59,7 @@ import concurrent.futures, hashlib, itertools, json, os, pathlib, platform, re, 
 # Import drift, measured (hb3 result): 1290 modules rebuilt with unchanged source under six
 # leaf merges moved by at most 0.7 units; under a merge that changed 72 widely imported
 # files, 2 of 3200 rebuilt modules grew by more than 1% (1.5% and 1.7%), none by 2%.
-ROUTE = "lake-lean-no-outputs-v1"
+ROUTE = "lean-full-setup-no-outputs-v2"
 TOLERANCE = 2.0  # percent
 FLOOR = 10  # units; a growth below this never fails
 # Modules whose cost scales with the number of goals (H10297): reported, never a failure.
@@ -177,6 +177,7 @@ class Tools:
         source = (HERE / "HeartbeatLinter.lean").read_bytes()
         key = hashlib.sha256(source + self.env.get("LEAN_GITHASH", "").encode()).hexdigest()[:16]
         self.graph = {}
+        self.paths = {}
         self.others = None
         cache = os.environ.get("HEARTBEATS_STORE") or (
             os.path.join(self.env["LAKE_CACHE_DIR"], "heartbeats") if self.env.get("LAKE_CACHE_DIR")
@@ -211,6 +212,7 @@ class Tools:
                 key = side.read_text().strip() if side.exists() else pathlib.Path(path).stem
                 if key.isdigit():
                     out[module] = key
+                    self.paths[module] = pathlib.Path(path).resolve()
         return out
 
     def inputs(self, modules):
@@ -349,7 +351,7 @@ def trace_difference(directory, module, canonical, origin):
     for index, (left, right) in enumerate(itertools.zip_longest(raw, canonical), 1):
         if left != right:
             print(f"heartbeats: {module}: first route difference at command {index}: "
-                  f"lake build {left!r}, lake lean ({origin}) {right!r}; "
+                  f"lake build {left!r}, pinned lean ({origin}) {right!r}; "
                   f"raw totals {sum(r[2] for r in raw)} vs {sum(r[2] for r in canonical)}; "
                   f"inputs {inputs.get('fingerprint', 'unknown')}, "
                   f"environment {inputs.get('environment', 'unknown')}", file=sys.stderr)
@@ -367,7 +369,7 @@ def build(directory, targets):
     directory = pathlib.Path(directory).resolve()
     records = directory / "records"
     records.mkdir(parents=True, exist_ok=True)
-    for stale in [*records.glob("*.tsv"), *records.glob("*.inputs.json")]:
+    for stale in [*records.glob("*.tsv"), *records.glob("*.inputs.json"), *records.glob("*.setup.json")]:
         stale.unlink()
     (directory / "environment.json").unlink(missing_ok=True)
     (directory / "kept").unlink(missing_ok=True)
@@ -454,10 +456,34 @@ def lake(args, env):
     return process.returncode, failed
 
 
+def measurement_setup(tools, module, inputs):
+    """Use Lake's setup, pinning indirect imports just as Module.buildLean does.
+
+    The setup facet alone names only direct imports. Searching .lake/build for
+    the rest can pick up stale files even after restore-lake-artifacts.py.
+    """
+    setup = json.loads(subprocess.check_output(
+        ["lake", "query", "--json", f"+{module}:setup"], cwd=ROOT, stderr=subprocess.DEVNULL))
+    if setup["name"] != module or setup["isModule"]:
+        raise ValueError(f"heartbeats: unsupported setup for {module}")
+    artifacts = {name: [str(tools.paths[name])] for name in inputs["imports"]}
+    for name, paths in setup["importArts"].items():
+        if artifacts.get(name) != [str(pathlib.Path(p).resolve()) for p in paths]:
+            raise ValueError(f"heartbeats: setup disagrees with fingerprint for {module}: {name}")
+    setup["importArts"] = artifacts
+    return setup
+
+
 def measure(tools, module, records):
-    """Compile one built module again, without outputs, for its record."""
-    done = subprocess.run(["lake", "lean", source(module), "--", *weak_args(), *tools.args], cwd=ROOT,
-                          env={**os.environ, "HEARTBEATS_DIR": str(records)},
+    """Recompile without outputs. Only the toolchain may be found by search."""
+    inputs = json.loads((records / f"{module}.inputs.json").read_text())
+    setup = measurement_setup(tools, module, inputs)
+    setup_path = records / f"{module}.setup.json"
+    setup_path.write_text(json.dumps(setup, sort_keys=True))
+    env = {**tools.env, "HEARTBEATS_DIR": str(records),
+           "LEAN_PATH": str(pathlib.Path(tools.lean).resolve().parent.parent / "lib/lean")}
+    done = subprocess.run([tools.lean, str(ROOT / source(module)), "--setup", str(setup_path),
+                           *weak_args(), *tools.args], cwd=ROOT, env=env,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if done.returncode != 0:
         (records / f"{module}.tsv").unlink(missing_ok=True)
@@ -474,8 +500,11 @@ def collect(directory, modules, fresh_only=False, provenance=None):
     for module in modules:
         if (records / f"{module}.tsv").exists():
             path = records / f"{module}.inputs.json"
-            if not path.exists() or json.loads(path.read_text()).get("route") != ROUTE:
+            inputs = json.loads(path.read_text()) if path.exists() else {}
+            if inputs.get("route") != ROUTE:
                 raise ValueError(f"heartbeats: unknown measurement route for {module}; rerun build")
+            if not inputs.get("environment"):
+                raise ValueError(f"heartbeats: missing record environment for {module}; rerun build")
     plain = set((directory / "plain").read_text().split()) if (directory / "plain").exists() else set()
     missing = [m for m in modules if not (records / f"{m}.tsv").exists() and m not in plain
                and (ROOT / source(m)).is_file()]
@@ -484,6 +513,9 @@ def collect(directory, modules, fresh_only=False, provenance=None):
         if read_environment(directory)[0] is None:
             write_environment(directory, tools.environment)
         kept = tools.kept(missing, records)
+        unknown = sorted(set(missing) - kept.keys())
+        if unknown:
+            raise ValueError(f"heartbeats: unresolved measurement inputs for {', '.join(unknown)}")
         compile_ = []
         for module in missing:
             if module in kept and read_record(kept[module]) is not None:
@@ -497,25 +529,14 @@ def collect(directory, modules, fresh_only=False, provenance=None):
                           "or environment (or keyed by its .olean alone), not used; compiling", file=sys.stderr)
         if compile_:
             print(f"heartbeats: compiling {len(compile_)} module(s) that have no record", file=sys.stderr)
-            # `lake lean` reads imports from .lake/build, where Lake leaves no copy of what it
-            # fetched from its artifact cache; place them (never overwrites, H91).
-            restore_env = os.environ.copy()
-            if tools.env.get("LAKE_CACHE_DIR"):
-                restore_env["LAKE_CACHE_DIR"] = tools.env["LAKE_CACHE_DIR"]
-            restore = subprocess.run([sys.executable, str(ROOT / "scripts/ci/restore-lake-artifacts.py"), str(ROOT)],
-                                     cwd=ROOT, env=restore_env, stdout=subprocess.DEVNULL)
-            if restore.returncode:
-                print("heartbeats: artifact restore failed; trying local imports", file=sys.stderr)
             # one at a time, as the gate builds; HEARTBEATS_JOBS=N for a full `write`
             with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("HEARTBEATS_JOBS") or 1)) as pool:
                 for module, ok in zip(compile_, pool.map(lambda m: measure(tools, m, records), compile_)):
                     if ok:
                         provenance[module] = "compiled"
-                    if ok and module not in kept:
-                        # Unkeyable measurements are local only. Still identify their route for write.
-                        write_inputs(records / f"{module}.inputs.json", {"route": ROUTE})
-                    if ok and module in kept:
                         keep(records / f"{module}.tsv", kept[module])
+                    elif (directory / "targets").exists():
+                        raise ValueError(f"heartbeats: pinned measurement failed for {module}")
     out = {m: read_record(records / f"{m}.tsv") for m in modules if (records / f"{m}.tsv").exists()}
     out = {m: rows for m, rows in out.items() if rows is not None}
     hits = directory / "kept"
