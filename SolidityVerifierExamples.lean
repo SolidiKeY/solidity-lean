@@ -362,6 +362,7 @@ import Solidity.Examples.Tactics.Dangling
 import Solidity.Examples.Tactics.Decide
 import Solidity.Examples.Tactics.DeclarationMetadata
 import Solidity.Examples.Tactics.Derive
+import Solidity.Examples.Tactics.DirectWalkHang
 import Solidity.Examples.Tactics.DlNotation
 import Solidity.Examples.Tactics.EntryReturnFlowIR
 import Solidity.Examples.Tactics.EntryReturnFunction
