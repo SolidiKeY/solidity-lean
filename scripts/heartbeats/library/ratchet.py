@@ -222,8 +222,10 @@ class Tools:
         hashes = self.oleans(sorted(set(modules).union(*closures.values())))
         out = {}
         for module, closure in closures.items():
-            if module in hashes and closure <= hashes.keys():
+            path = module_file(module, dirs)
+            if path and module in hashes and closure <= hashes.keys():
                 out[module] = {"route": ROUTE, "module": module, "olean": hashes[module],
+                               "source": file_sha256(path),
                                "imports": {m: hashes[m] for m in sorted(closure)},
                                "toolchain": self.env.get("LEAN_GITHASH", ""), "options": self.options,
                                "environment": environment_fingerprint(self.environment)}
@@ -444,10 +446,11 @@ def collect(directory, modules, fresh_only=False, provenance=None):
     directory = pathlib.Path(directory)
     records = directory / "records"
     records.mkdir(parents=True, exist_ok=True)
-    marker = records / "route"
-    if any(records.glob("*.tsv")) and (not marker.exists() or marker.read_text().strip() != ROUTE):
-        raise ValueError(f"heartbeats: unknown measurement route in {records}; rerun build")
-    marker.write_text(ROUTE + "\n")
+    for module in modules:
+        if (records / f"{module}.tsv").exists():
+            path = records / f"{module}.inputs.json"
+            if not path.exists() or json.loads(path.read_text()).get("route") != ROUTE:
+                raise ValueError(f"heartbeats: unknown measurement route for {module}; rerun build")
     plain = set((directory / "plain").read_text().split()) if (directory / "plain").exists() else set()
     missing = [m for m in modules if not (records / f"{m}.tsv").exists() and m not in plain
                and (ROOT / source(m)).is_file()]
@@ -478,6 +481,9 @@ def collect(directory, modules, fresh_only=False, provenance=None):
                 for module, ok in zip(compile_, pool.map(lambda m: measure(tools, m, records), compile_)):
                     if ok:
                         provenance[module] = "compiled"
+                    if ok and module not in kept:
+                        # Unkeyable measurements are local only. Still identify their route for write.
+                        write_inputs(records / f"{module}.inputs.json", {"route": ROUTE})
                     if ok and module in kept:
                         keep(records / f"{module}.tsv", kept[module])
     out = {m: read_record(records / f"{m}.tsv") for m in modules if (records / f"{m}.tsv").exists()}
