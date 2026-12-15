@@ -1,9 +1,6 @@
 import Solidity.Backend.MemoryOps.SourceIndexedDelete
 import Solidity.Evm.MemoryRefArrayState
 
-/-! Actual existing Source local assignment and published intrinsic/word memory
-reference rebinding. Initial pointer alignment only; no new type/graph relation,
-constructor, value/state layer, copy algorithm or physical-address assumption. -/
 namespace Solidity.Backend.MemoryOps
 
 def sourceLocalAlias {E : Source.Env} {Γ : Source.RCtx} {τ : Source.STy}
