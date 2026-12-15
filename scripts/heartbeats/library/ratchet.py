@@ -22,19 +22,14 @@ per area keeps each under the 200 KB hygiene limit). Generated; never edit them.
 given through a copy of lakefile.toml; they change neither a build hash nor the
 `.olean` that the same arguments without the plugin produce. A module that fails this
 way (a pinned `maxHeartbeats` proof can, since kernel checking now counts) is
-built as the plain gate builds it and gets no record. Each module Lean
-compiles writes DIR/records/<Module>.tsv: `first line, last line, raw heartbeats,
-kind and name` per command, and DIR/records/<Module>.inputs.json: what the count
-depends on (the module's `.olean` hash, the name and `.olean` hash of every module it
-imports directly or not, LEAN_GITHASH, the observer and the options). Records are
-also kept beside Lake's artifact cache (or in $HEARTBEATS_STORE) under a fingerprint
-of those inputs, so a module that a later build takes from the cache still has its
-count. A kept record is reused only for the same inputs: the same `.olean` built
-against other imports is another record (H10183: a record kept by the `.olean` hash
-alone let a gate compare a count taken under another import closure). A target with
-no record for its inputs is compiled once more with `lake lean`, without outputs,
-and a record kept under other inputs is named on stderr, never compared; that
-compile is the only cost over the build. `check` says where each record came from.
+built as the plain gate builds it and gets no record. The plugin's build output only identifies rebuilt modules.
+For those modules, and for targets fetched by Lake, the sole measurement route
+is `lake lean` without outputs. DIR/records/<Module>.tsv holds first line, last
+line, raw heartbeats, kind and name per command. DIR/records/<Module>.inputs.json
+identifies the route, module and transitive import .olean hashes, toolchain,
+observer, options and environment. The route excludes legacy mixed records from
+the shared store beside Lake's artifact cache (or in $HEARTBEATS_STORE).
+An uncached rebuilt module therefore costs one additional elaboration.
 
 Each run also writes DIR/environment.json: the toolchain by name and by the sha256 of
 its binaries, the machine, the options and the LEAN_* variables Lean reads (paths and
@@ -64,6 +59,7 @@ import concurrent.futures, hashlib, json, os, pathlib, platform, re, shutil, sub
 # Import drift, measured (hb3 result): 1290 modules rebuilt with unchanged source under six
 # leaf merges moved by at most 0.7 units; under a merge that changed 72 widely imported
 # files, 2 of 3200 rebuilt modules grew by more than 1% (1.5% and 1.7%), none by 2%.
+ROUTE = "lake-lean-no-outputs-v1"
 TOLERANCE = 2.0  # percent
 FLOOR = 10  # units; a growth below this never fails
 # Modules whose cost scales with the number of goals (H10297): reported, never a failure.
@@ -227,7 +223,7 @@ class Tools:
         out = {}
         for module, closure in closures.items():
             if module in hashes and closure <= hashes.keys():
-                out[module] = {"module": module, "olean": hashes[module],
+                out[module] = {"route": ROUTE, "module": module, "olean": hashes[module],
                                "imports": {m: hashes[m] for m in sorted(closure)},
                                "toolchain": self.env.get("LEAN_GITHASH", ""), "options": self.options,
                                "environment": environment_fingerprint(self.environment)}
@@ -367,14 +363,19 @@ def build(directory, targets):
     if not count:
         sys.exit("heartbeats: lakefile.toml has no weakLeanArgs to extend")
     (directory / "lakefile.toml").write_text(lakefile)
-    env = {**os.environ, "HEARTBEATS_DIR": str(records)}
+    # Keep even interrupted build measurements outside check/write's input directory.
+    built = directory / "build-records"
+    built.mkdir(exist_ok=True)
+    for stale in built.glob("*.tsv"):
+        stale.unlink()
+    env = {**os.environ, "HEARTBEATS_DIR": str(built)}
     plain = set()
     status = 0
     for target in targets:
         while True:
             current, failed = lake(["-f", str(directory / "lakefile.toml"), "build", target], env)
             for module in failed:  # written before Lean failed
-                (records / f"{module}.tsv").unlink(missing_ok=True)
+                (built / f"{module}.tsv").unlink(missing_ok=True)
             if current == 0 or not failed or set(failed) <= plain:
                 break
             # A proof with a pinned maxHeartbeats can fail only with Elab.async=false:
@@ -392,9 +393,13 @@ def build(directory, targets):
             status = current
     (directory / "plain").write_text("".join(m + "\n" for m in sorted(plain)))
     if status == 0:
-        fresh = sorted(record.stem for record in records.glob("*.tsv"))
-        for module, kept in tools.kept(fresh, records).items():
-            keep(records / f"{module}.tsv", kept)
+        fresh = sorted(record.stem for record in built.glob("*.tsv"))
+        if fresh:
+            rows = collect(directory, fresh)
+            missing = sorted(set(fresh) - rows.keys())
+            if missing:
+                print(f"heartbeats: cannot remeasure {', '.join(missing)}", file=sys.stderr)
+                return 1
     return status
 
 
@@ -439,6 +444,10 @@ def collect(directory, modules, fresh_only=False, provenance=None):
     directory = pathlib.Path(directory)
     records = directory / "records"
     records.mkdir(parents=True, exist_ok=True)
+    marker = records / "route"
+    if any(records.glob("*.tsv")) and (not marker.exists() or marker.read_text().strip() != ROUTE):
+        raise ValueError(f"heartbeats: unknown measurement route in {records}; rerun build")
+    marker.write_text(ROUTE + "\n")
     plain = set((directory / "plain").read_text().split()) if (directory / "plain").exists() else set()
     missing = [m for m in modules if not (records / f"{m}.tsv").exists() and m not in plain
                and (ROOT / source(m)).is_file()]
@@ -533,7 +542,7 @@ def check(directory):
     provenance = {}
     try:
         rows = collect(directory, targets, provenance=provenance)
-    except (OSError, subprocess.CalledProcessError, KeyError) as error:
+    except (OSError, subprocess.CalledProcessError, KeyError, ValueError) as error:
         print(f"heartbeats: cannot record ({error})")
         return 1
     measured = {}
