@@ -204,12 +204,10 @@ test("the Lean inventory dump equals the checker's --json sets", () => {
   const result = JSON.parse(json.stdout);
   const script = { verifier: result.verifier, compiler: result.compilerModules,
     crossings: result.crossingEdges.map(([from, to]) => `${from} -> ${to}`) };
-  // An import path for a crossing edge, from the checker's reported crossing paths.
-  const pathOf = (edge) => {
-    const [from, to] = edge.split(" -> ");
-    const hit = result.crossings.find(({ path }) => path.includes(from) && path.at(-1) === to);
-    return hit ? hit.path.slice(0, hit.path.indexOf(from) + 1).concat(to).join(" -> ") : edge;
-  };
+  // An import path for a crossing edge: the checker's `crossing:` finding that ends in it.
+  const pathOf = (edge) => result.findings
+    .filter((finding) => finding.startsWith("crossing: ")).map((finding) => finding.slice("crossing: ".length))
+    .find((path) => path === edge || path.endsWith(` -> ${edge}`)) ?? edge;
   const problems = [];
   for (const key of ["verifier", "compiler", "crossings"]) {
     const a = new Set(lean[key]); const b = new Set(script[key]);
