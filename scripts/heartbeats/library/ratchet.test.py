@@ -732,6 +732,16 @@ class EnvironmentTests(unittest.TestCase):
         self.assertIn("FAIL Solidity.Tools.M: 8366 > 8201", out)
         self.assertIn("1 baseline(s) without one", out)
 
+    def test_write_rejects_foreign_record_environment(self):
+        run = self.dir / "mixed"
+        (run / "records").mkdir(parents=True)
+        ratchet.write_environment(run, self.env())
+        (run / "records/M.tsv").write_text("1\t1\t10\tdefinition x\n")
+        ratchet.write_inputs(run / "records/M.inputs.json", {"route": ratchet.ROUTE, "environment": "other"})
+        with mock.patch.object(ratchet, "library_modules", return_value={"Solidity": ["M"]}):
+            with self.assertRaisesRegex(ValueError, "another run environment"):
+                ratchet.write(run)
+
     def test_write_records_the_environment_and_keeps_other_rows(self):
         self.baseline("M\t8201\nOld\t7\n")
         run = self.dir / "run"

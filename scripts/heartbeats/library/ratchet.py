@@ -670,11 +670,10 @@ def write(directory):
         run_fp, run_env = read_environment(where)
         for module, record in rows.items():
             base[module] = round(sum(r[2] for r in record) / 1000)
-            fp = record_environment(where, module) or run_fp
-            if fp is None:
-                measured.pop(module, None)
-            else:
-                measured[module] = (fp, run_env if fp == run_fp else measured.get(module, (None, None))[1])
+            fp = record_environment(where, module)
+            if not fp or fp != run_fp or fp != environment_fingerprint(run_env):
+                raise ValueError(f"heartbeats: cannot write {module} under another run environment")
+            measured[module] = (fp, run_env)
 
     if directory is None:
         with tempfile.TemporaryDirectory() as tmp:
