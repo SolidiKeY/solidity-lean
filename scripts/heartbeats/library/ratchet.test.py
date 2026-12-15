@@ -44,7 +44,7 @@ class SerialBuildTests(unittest.TestCase):
         plain = iter(plain)
         def lake(args, env):
             self.assertEqual(args, ["-f", str(self.directory / "lakefile.toml"), "build", args[-1]])
-            self.assertEqual(env["HEARTBEATS_DIR"], str(self.directory / "records"))
+            self.assertEqual(env["HEARTBEATS_DIR"], str(self.directory / "build-records"))
             return self.invocation("instrumented", args[-1], next(instrumented))
         def call(args, **kwargs):
             self.assertEqual(args[:2], ["lake", "build"])
@@ -90,7 +90,7 @@ class SerialBuildTests(unittest.TestCase):
         self.assertEqual(self.run_build([(1, ["A"]), (1, ["A"]), (0, [])], [0, 5]), 5)
 
     def test_failed_record_removed_before_fallback_with_prior_records_retained(self):
-        records = self.directory / "records"
+        records = self.directory / "build-records"
         calls = 0
         def lake(args, env):
             nonlocal calls
@@ -110,12 +110,13 @@ class SerialBuildTests(unittest.TestCase):
             self.assertEqual((records / "First.tsv").read_text(), "good")
             return 0
         with mock.patch.object(ratchet, "lake", side_effect=lake), \
+             mock.patch.object(ratchet, "collect", return_value={"First": []}) as collect, \
              mock.patch.object(ratchet.subprocess, "call", side_effect=plain):
             self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
-        self.tools.kept.assert_called_once_with(["First"], records)
+        collect.assert_called_once_with(self.directory, ["First"])
 
     def test_records_accumulate_and_cache_identity_is_preserved(self):
-        records = self.directory / "records"
+        records = self.directory / "build-records"
         records.mkdir()
         (records / "Stale.tsv").write_text("stale")
         def lake(args, env):
@@ -125,13 +126,40 @@ class SerialBuildTests(unittest.TestCase):
                 self.assertEqual((records / "First.tsv").read_text(), "first")
             (records / f"{target}.tsv").write_text(target.lower())
             return 0, []
+        canonical = self.directory / "records"
+        canonical.mkdir()
+        (canonical / "First.tsv").write_text("stale")
+        def measure(tools, module, dest):
+            self.assertEqual(dest, canonical)
+            (dest / f"{module}.tsv").write_text("1\t1\t8201109\tdefinition x\n")
+            return True
         kept = self.directory / "cached.tsv"
         self.tools.kept.return_value = {"First": kept}
-        with mock.patch.object(ratchet, "lake", side_effect=lake):
+        with mock.patch.object(ratchet, "lake", side_effect=lake), \
+             mock.patch.object(ratchet, "source", return_value=__file__), \
+             mock.patch.object(ratchet.subprocess, "run"), \
+             mock.patch.object(ratchet, "measure", side_effect=measure):
             self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
-        self.tools.kept.assert_called_once_with(["First", "Second"], records)
-        self.assertEqual(kept.read_text(), "first")
-        self.assertEqual((records / "Second.tsv").read_text(), "second")
+        self.tools.kept.assert_called_once_with(["First", "Second"], canonical)
+        self.assertEqual(kept.read_text(), "1\t1\t8201109\tdefinition x\n")
+        self.assertEqual((canonical / "Second.tsv").read_text(), kept.read_text())
+
+    def test_build_record_cannot_mask_failed_remeasurement(self):
+        def lake(args, env):
+            (Path(env["HEARTBEATS_DIR"]) / "First.tsv").write_text("1\t1\t8366000\tdefinition x\n")
+            return 0, []
+        with mock.patch.object(ratchet, "lake", side_effect=lake), \
+             mock.patch.object(ratchet, "collect", return_value={}):
+            self.assertEqual(ratchet.build(self.directory, ["First"]), 1)
+        self.assertFalse((self.directory / "records/First.tsv").exists())
+
+    def test_local_mixed_run_requires_rebuild(self):
+        records = self.directory / "records"
+        records.mkdir()
+        (records / "First.tsv").write_text("1\t1\t8366000\tdefinition x\n")
+        for fresh_only in (True, False):
+            with self.assertRaisesRegex(ValueError, "unknown measurement route"):
+                ratchet.collect(self.directory, ["First"], fresh_only=fresh_only)
 
 
 class ProtectedHeartbeatTests(unittest.TestCase):
@@ -502,6 +530,17 @@ class MeasurementInputsTests(unittest.TestCase):
         self.assertEqual(restore.call_count, int(measured is not None))
         return rows, provenance, "".join(err)
 
+    def test_mixed_route_store_miss_then_canonical_hit(self):
+        hashes = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
+        inputs = self.tools(hashes).inputs(["A.Top"])["A.Top"]
+        self.assertEqual(inputs.pop("route"), ratchet.ROUTE)
+        old = self.store / f"A.Top.{ratchet.fingerprint(inputs)}.tsv"
+        old.write_text("1\t1\t8366000\tdefinition x\n")
+        rows, provenance, _ = self.collect(hashes, "1\t1\t8201109\tdefinition x\n")
+        self.assertEqual((rows["A.Top"][0][2], provenance), (8201109, {"A.Top": "compiled"}))
+        rows, provenance, _ = self.collect(hashes)
+        self.assertEqual((rows["A.Top"][0][2], provenance), (8201109, {"A.Top": "kept"}))
+
     def test_record_under_other_inputs_is_reported_and_not_used(self):
         same = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
         (self.store / "A.Top.1.tsv").write_text("1\t1\t8366000\tdefinition x\n")  # olean-only key
@@ -619,6 +658,7 @@ class EnvironmentTests(unittest.TestCase):
         self.baseline("M\t8201\nOld\t7\n")
         run = self.dir / "run"
         (run / "records").mkdir(parents=True)
+        (run / "records/route").write_text(ratchet.ROUTE)
         (run / "records/Solidity.Tools.M.tsv").write_text("1\t1\t8201109\tdefinition x\n")
         env = self.env()
         ratchet.write_environment(run, env)
