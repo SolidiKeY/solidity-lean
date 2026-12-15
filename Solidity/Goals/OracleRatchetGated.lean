@@ -1,26 +1,20 @@
 import Solidity.Tools.Goal
 
-/-! The plan goal `oracleRatchetGated` (`or1-oracle-ratchet`), one module per goal.
+/-! `oracleRatchetGated` (`or1-oracle-ratchet`) is relative to Lean semantics.
+`scripts/oracle-ratchet/run.mjs` feeds rows and the manifest scoped to selected parts to
+`Check.lean`, which uses `gate` and `improves` below: this is the runner's actual checker.
+`committedManifest` is generated from `manifest.json` and checked by `lean-data.mjs check`.
+The kernel checks the recorded full run (H10357 option C) against each pin's verdict:
+agreement or the pinned mismatch outcome fingerprint. A known mismatch pin also stores a
+finding id, but `Pin.verdict` discards it; the run comparison does not check that id.
+For any run, the gate requires those verdicts and forbids unrecorded mismatches; baseline
+updates preserve complete pins or turn known mismatches into agreements. A recorded blocked
+case cannot satisfy a pin; an unrecorded blocked case is not a mismatch.
 
-Soundness is relative to the Lean semantics. The outside oracles (pinned solc with
-EthereumJS, and the solc test authors' semanticTests expectations) are run by
-`scripts/oracle-ratchet/run.mjs`, which turns each oracle case into a `Row` and hands the
-committed manifest (`scripts/oracle-ratchet/manifest.json`) and the rows to
-`scripts/oracle-ratchet/Check.lean`. That checker decides with `gate` and `improves` below,
-so the theorem here is about the verdict the runner actually uses.
-
-The statement is over the committed manifest (`committedManifest`, generated from
-`manifest.json` and checked equal to it by `lean-data.mjs check`) and one recorded full run
-(`recordedRun`, H10357 option C): the kernel checks that the recorded run passes the gate, so
-every recorded case has the verdict the manifest pins (agree, or a known mismatch with its
-finding id and outcome). It also states what `gate` and `improves` mean for any later run and
-any baseline update: an accepted run has exactly the pinned verdicts and no unrecorded
-mismatch, and an accepted update only turns known mismatches into agreements.
-
-What this does not show: the recorded observations come from solc/EVM and the solc test
-authors through the runner, not from Lean, and the bootstrap pins were taken from a run of
-the same oracles, so the snapshot is a consistency check, not independent validation.
-Expected values come from solc/EVM or the test authors, never from the model. -/
+Expected values come from pinned solc/EthereumJS or solc semanticTests authors, never the
+model. Verdicts and fingerprints also depend on Lean's results. Bootstrap pins came from
+runs of the same oracles, so the recorded snapshot is a consistency check, not independent
+validation. -/
 
 namespace Solidity.OracleRatchet
 
@@ -218,9 +212,8 @@ def recordedObservations : List Observed := [
   .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .mismatch "aeb45c52745e9e8d", .mismatch "8477073be1e05299", .mismatch "ca67fc3e5cc07ae1", .mismatch "d8f959ab89646736", .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree, .agree]
 -- END generated
 
-/-- The recorded run: the manifest's identifiers, in order, with the recorded observations.
-`lean-data.mjs` writes the observations only when the run's identifiers are exactly the
-manifest's, so the pairing is the run's own. -/
+/-- Recorded observations paired with manifest ids; `lean-data.mjs` requires identical
+run and manifest ids, so this pairing is the run's own. -/
 def recordedRun : List Row := List.zipWith Row.mk (committedManifest.map Case.id) recordedObservations
 
 /-- The recorded snapshot passes the gate: checked by the kernel, with linearly many
