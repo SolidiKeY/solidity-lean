@@ -95,7 +95,7 @@ registries").
 | Compiler transport proof components | [compiler-transport.md](module-map/compiler-transport.md) |
 | Independent adapters | [v08-adapters.md](module-map/v08-adapters.md) |
 | Read-only calls and world-call consumers | [readonly-calls.md](module-map/readonly-calls.md) |
-| Source lowering | [v07-lowering.md](module-map/v07-lowering.md) |
+| Source lowering | [source-lowering.md](module-map/source-lowering.md) |
 | Compiler-pass components | [compiler-passes.md](module-map/compiler-passes.md) |
 | Storage operations | [storage-operations.md](module-map/storage-operations.md) |
 | Inline assembly (Yul) | [yul.md](module-map/yul.md) |
