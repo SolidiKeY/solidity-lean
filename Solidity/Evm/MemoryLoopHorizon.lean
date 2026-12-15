@@ -1,18 +1,10 @@
 import Solidity.Evm.MemoryLoop
 
-/-!
-Public finite-horizon transport for the actual memory-loop source and target
-iterators. Pending prefixes retain their physical state and allocation growth;
-they are not classified as divergence. Capacity is the existing `LoopRoom`
-contract (not a newly assumed simulation law). Finite-only capacity weakening
-and enclosing-program horizon transport are separate obligations.
--/
+/-! Finite transport for actual loop iterators with `LoopRoom`. Pending prefixes retain represented state and allocation growth and are distinct from divergence. -/
 namespace Solidity.Evm.Memory
 variable {C : Contract} {Γ Δ : Ctx}
 
-/-- Matched finite observations, retaining exact physical facts for pending and successful states.
-`done` does not independently assert a false condition; the transport theorem
-connects it to the actual iterators. -/
+/-- Matched observations. Transport supplies the false-condition fact for successful completion. -/
 inductive HorizonRelation (L b frame : Nat) (F : Frag Γ) (c : Val C Γ .bool)
     (body : Prog C Γ Δ) (σ : State C Γ) (base : Nat → Fin W) (m₀ : Machine) :
     Solidity.Out C σ.H Γ ⊕ TRes (Solidity.Out C σ.H Γ) → Machine ⊕ Out → Prop where
@@ -28,12 +20,12 @@ inductive HorizonRelation (L b frame : Nat) (F : Frag Γ) (c : Val C Γ .bool)
       HorizonRelation L b frame F c body σ base m₀ (.inr (.ok o)) (.inr (.ok m 0))
   | revert : HorizonRelation L b frame F c body σ base m₀ (.inr (.error .revert)) (.inr .revert)
 
-/-- Actual source body execution followed by the existing scope drop. -/
+/-- Run the source body and drop its local scope. -/
 def horizonBody (body : Prog C Γ Δ) {H : HTy} (o : Solidity.Out C H Γ) :
     TRes (Solidity.Out C H Γ) :=
   (body.run o.st).map fun o' => ⟨o'.st.drop body.ext, o.ext.trans o'.ext⟩
 
-/-- One actual condition/body turn, including condition and body reverts. -/
+/-- One turn, including condition and body reverts. -/
 theorem LoopCert.horizon_step {b L frame : Nat} {F : Frag Γ}
     {c : Val C Γ .bool} {body : Prog C Γ Δ} {cond code : List Instr}
     (cert : LoopCert b F c body cond code) {σ : State C Γ} {base : Nat → Fin W} {m₀ : Machine}
@@ -77,7 +69,6 @@ theorem LoopCert.horizon_step {b L frame : Nat} {F : Frag Γ}
     rw [hv, hc']
     exact .revert
 
-/-- Generalized transport from any represented reached prefix. -/
 theorem LoopCert.horizon_iter {b L frame : Nat} {F : Frag Γ}
     {c : Val C Γ .bool} {body : Prog C Γ Δ} {cond code : List Instr}
     (cert : LoopCert b F c body cond code) {σ : State C Γ} {base : Nat → Fin W} {m₀ : Machine}
@@ -102,9 +93,7 @@ theorem LoopCert.horizon_iter {b L frame : Nat} {F : Frag Γ}
     | done hp hr hs he hg => exact .done hp hr hs he hg
     | revert => exact .revert
 
-/-- Public initial-state interface, valid at every finite horizon, including zero.
-The body uses its actual unbounded source run, as in `MemoryLoop`; this is not
-recursive per-statement fuel semantics. -/
+/-- Includes horizon zero. Each body uses its actual unbounded run. -/
 theorem LoopCert.correct_horizon {b L frame : Nat} {F : Frag Γ}
     {c : Val C Γ .bool} {body : Prog C Γ Δ} {cond code : List Instr}
     (cert : LoopCert b F c body cond code) {σ : State C Γ}
@@ -119,7 +108,7 @@ theorem LoopCert.correct_horizon {b L frame : Nat} {F : Frag Γ}
   cert.horizon_iter room cap n LoopPrefix.start repr rfl
     (BaseExtends.refl base) (fun _ _ ha _ => ha)
 
-/-- A pending source horizon cannot be reported as a completed target execution. -/
+/-- A pending source observation implies a pending target. -/
 theorem HorizonRelation.pending_target {L b frame : Nat} {F : Frag Γ}
     {c : Val C Γ .bool} {body : Prog C Γ Δ} {σ : State C Γ}
     {base : Nat → Fin W} {m₀ : Machine} {o : Solidity.Out C σ.H Γ}
