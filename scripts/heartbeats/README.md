@@ -100,6 +100,10 @@ and can be inspected for diagnosis. Only `records/` feeds comparisons, the
 shared store and baseline updates. A rebuilt module without a matching
 measurement costs one extra elaboration. To compare the raw build and the
 gate measurement, sum column three in each directory's `<Module>.tsv`.
+On a difference, the build log shows the first differing command, both rows,
+raw totals and the canonical input and environment fingerprints. Use an
+empty `HEARTBEATS_STORE` with a real target rebuild to see `lake lean (compiled)`.
+A cache hit reports `kept`. A fetched target has no raw build measurement.
 
 The store key includes the route, source SHA-256 (command line numbers can
 move without changing the compiled module), module and transitive import

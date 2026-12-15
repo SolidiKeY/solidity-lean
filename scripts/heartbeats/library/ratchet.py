@@ -54,7 +54,7 @@ fails on it; the land regenerates its baseline (H10297).
 A full `write` compiles what has no record one module at a time; HEARTBEATS_JOBS=N
 runs N at once.
 """
-import concurrent.futures, hashlib, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile
+import concurrent.futures, hashlib, itertools, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile
 
 # Import drift, measured (hb3 result): 1290 modules rebuilt with unchanged source under six
 # leaf merges moved by at most 0.7 units; under a merge that changed 72 widely imported
@@ -339,6 +339,23 @@ def read_record(path):
     return rows
 
 
+def trace_difference(directory, module, canonical, origin):
+    """Locate the first divergent linter row without using build counts for the gate."""
+    raw = read_record(directory / "build-records" / f"{module}.tsv")
+    if raw is None or raw == canonical:
+        return
+    path = directory / "records" / f"{module}.inputs.json"
+    inputs = json.loads(path.read_text()) if path.exists() else {}
+    for index, (left, right) in enumerate(itertools.zip_longest(raw, canonical), 1):
+        if left != right:
+            print(f"heartbeats: {module}: first route difference at command {index}: "
+                  f"lake build {left!r}, lake lean ({origin}) {right!r}; "
+                  f"raw totals {sum(r[2] for r in raw)} vs {sum(r[2] for r in canonical)}; "
+                  f"inputs {inputs.get('fingerprint', 'unknown')}, "
+                  f"environment {inputs.get('environment', 'unknown')}", file=sys.stderr)
+            break
+
+
 def keep(record, kept):
     """Copy a record into the store; other checkouts read it, so replace it whole."""
     part = kept.with_name(f"{kept.name}.{os.getpid()}")
@@ -400,6 +417,9 @@ def build(directory, targets):
         if fresh:
             provenance = {}
             rows = collect(directory, fresh, provenance=provenance)
+            for module in fresh:
+                if module in rows:
+                    trace_difference(directory, module, rows[module], provenance.get(module, "unknown"))
             # check runs in a separate process. Preserve hits made during build.
             (directory / "kept").write_text("".join(
                 m + "\n" for m in fresh if provenance.get(m) == "kept"))
