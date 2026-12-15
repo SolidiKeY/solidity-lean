@@ -1,0 +1,9 @@
+<!-- Generated from docs/module-map/compiler-passes.d/ by scripts/coord-tools/fragments.sh; edit the fragments there, not this file. -->
+# compiler passes module index
+
+Canonical descriptions and source links are in the linked fragments.
+
+| Modules | Canonical fragment | Sources |
+|---|---|---|
+| `Backend/Passes/{AssignmentSubtraction*,CaptureCases,CapturedReadback,CapturedValueStability,ConditionalReferenceInput,DivergenceWitness,EntryReception,FaultReached,FaultTail,HeapBoundary,HeapPrefix,LoopAllocatingSuffix,LoopCallsBoundary,MemoryCompilerSequence,QueueCompletionControls,QueueCompletionPins,ReferenceCall*,ReindexedMemory,RuntimeCaptureReflection,RuntimeReturnCapture,SharedPair,ShortCircuitBoundary,ShortCircuitWitness,SignedWidthGuard,Spin,StatefulValues,TailDivergence,TerminalReflection,TripleFailures,TripleSuffix,ValueCertificate,ValueSequence,WidthApplication}` | [00-base.md](compiler-passes.d/00-base.md) | [V09](../feature-work/roadmap-v09-compiler-passes.md) |
+| Other `Backend/Passes/*Controls.lean` and `*Pins.lean` | [00-base.md](compiler-passes.d/00-base.md) |  |
