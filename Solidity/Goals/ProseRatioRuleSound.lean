@@ -6,50 +6,42 @@ namespace Solidity.Goals
 
 open Solidity.Goal
 
-/-! Code-relative prose ratchet (plan step pb2-prose-ratio-rule). Each area `a` and
-prose category `k` may carry at most `r * C + m` prose lines (process-id tokens),
-where `C` counts the
-area's eligible code lines and the allowance `(r, m)` comes from a frozen policy.
+/-! Code-relative prose ratchet (plan step pb2-prose-ratio-rule): area `a`, category
+`k` allows `r * C + m` prose lines (process-id tokens), with eligible code count `C`.
 
-* `Scope` and `Entries` form the trusted policy, frozen before the candidate is
-  measured: the area mapping, the generated-file list, the per-path kind and the
-  ratio and margin per area and category. `Tree` is the measured candidate. `accepts`
-  takes both separately, so nothing in the tree (a policy file included) can supply
-  or raise the policy; a candidate's proposed entries enter only through `shrink`.
-* A ratio is `num / den` with `0 < den`, compared by value through cross
-  multiplication; the margin counts whole lines. `Allowance.lines` rounds the ratio
-  part down, and `accepts` decides the cross-multiplied form without division.
-* Eligible code is lexical: a Lean line counts once when some code segment outside
-  comments holds a non-blank character. Comments, docstrings and process ids are
-  prose categories and never make a line code. Docs files contribute their lines as
-  `docs` prose and no code. Generated files, `docs/audits` (until
-  r1-regen-out-of-git, through its own `Exclusion` constructor) and `outside` paths
-  contribute neither. A docs area holds no code, so its bound is its margin alone.
-* A missing entry is the zero allowance, never an unbounded one.
+* Frozen `Scope` and `Entries` fix area mapping, generated-file list, path kinds,
+  ratios and margins before measuring `Tree`. `accepts` takes policy and tree
+  separately: even candidate policy bytes cannot supply or raise policy; proposed
+  entries enter only through `shrink`.
+* Ratios `num / den` require `0 < den` and compare by cross multiplication.
+  Margins are whole lines; `Allowance.lines` floors the ratio part, while `accepts`
+  decides the cross-multiplied inequality without division.
+* Eligible Lean lines count once if a code segment outside comments is nonblank.
+  Comments, docstrings and process ids are prose, never code. Docs lines are `docs`
+  prose, not code; docs areas hold no code, so their bounds are margins alone. Generated files,
+  `docs/audits` (until r1-regen-out-of-git, via its own `Exclusion` constructor),
+  and `outside` paths contribute neither code nor prose.
+* Missing entries allow zero, never unbounded prose.
 
-Boundary: a proof of `proseRatioRuleSound` certifies only this arithmetic over
-classified lines. The lexer producing `Segment`s, the Python checker, Git
-provenance of the frozen policy (its generated list and path kinds included), the
-check that generated files equal their generator's output, the process-id exemption
-for registered module names, Unicode blankness in the lexer, the history-calibrated
-ratios and margins, and CI on the merged head remain separate obligations. A line
-count says nothing about the usefulness of added code, and splitting existing code
-over more lines raises `C`. -/
+`proseRatioRuleSound` certifies only arithmetic over classified lines. Separate
+obligations remain: the `Segment` lexer, Python checker, Git provenance of frozen
+policy (including generated list and path kinds), generator-output equality,
+registered-module process-id exemption, lexer Unicode blankness, history-calibrated
+ratios and margins, and merged-head CI. Counts do not establish added code's
+usefulness; splitting code across lines raises `C`. -/
 namespace ProseRatio
 
 /-- A repository path by components, e.g. `["docs", "audits", "x.md"]`. -/
 abbrev Path := List String
 
-/-- The four existing prose metrics of `scripts/check-prose-budget`; as there, a
-docstring line is also a comment line. -/
+/-- The four `scripts/check-prose-budget` metrics; as there, a docstring line is a comment line. -/
 inductive Category where
   | docs | comment | docstring | processId
 deriving DecidableEq
 
 def Category.all : List Category := [.docs, .comment, .docstring, .processId]
 
-/-- A lexical piece of a Lean line; comment and docstring delimiters belong to their
-segment, and a process-id token is split out wherever it occurs. -/
+/-- Lexical piece: comment/docstring delimiters stay inside; process-id tokens split anywhere. -/
 inductive Segment where
   | code (text : String)
   | comment (text : String)
@@ -76,28 +68,25 @@ def Segment.isProcessId : Segment → Bool
   | .processId _ => true
   | _ => false
 
-/-- Eligible code: some non-blank code outside comments. Blank, comment-only,
-docstring-only and process-id-only lines are not code. -/
+/-- Nonblank code outside comments; blank/comment/docstring/process-id-only lines are not code. -/
 def Line.hasCode (l : Line) : Bool := l.any Segment.isCode
 
 def Line.code (l : Line) : Nat := if l.hasCode then 1 else 0
 
-/-- Prose a Lean line carries in category `k`; a mixed line counts as code and as
-prose. -/
+/-- Prose in category `k`; mixed lines count as both code and prose. -/
 def Line.prose (l : Line) : Category → Nat
   | .docs => 0
   | .comment => if l.any fun s => s.isComment || s.isDocstring then 1 else 0
   | .docstring => if l.any Segment.isDocstring then 1 else 0
   | .processId => (l.filter Segment.isProcessId).length
 
-/-- Why a path contributes nothing. `auditsUntilRegen` is temporary: removing the
-`docs/audits` exclusion deletes this constructor and so visibly changes this goal. -/
+/-- Uncounted paths: removing temporary `docs/audits` exclusion deletes
+`auditsUntilRegen`, visibly changing this goal. -/
 inductive Exclusion where
   | generated | auditsUntilRegen
 deriving DecidableEq
 
-/-- How the frozen policy reads a path that is neither generated nor under
-`docs/audits`. -/
+/-- Frozen classification of paths neither generated nor under `docs/audits`. -/
 inductive Kind where
   | source | docs | outside
 deriving DecidableEq
@@ -175,9 +164,7 @@ def Policy.allowance {A : Type} [DecidableEq A] (pol : Policy A) (key : A × Cat
     Allowance :=
   pol.entries.allowance key
 
-/-- Shrink-only update: every frozen entry keeps its key and drops to the value
-minimum with the proposal (a key the proposal omits drops to zero); the scope and the
-entry list's keys stay those of the frozen policy. -/
+/-- Frozen entries drop to their value minimum with the proposal (omitted: 0); scope, keys stay. -/
 def Policy.shrink {A : Type} [DecidableEq A] (frozen : Policy A) (proposed : Entries A) :
     Policy A :=
   { frozen with entries := frozen.entries.map fun e => (e.1, e.2.min (proposed.allowance e.1)) }
@@ -251,8 +238,7 @@ structure Laws (A : Type) [DecidableEq A] : Prop where
     accepts pol (t ++ [f]) = accepts pol t
   auditsPadding : ∀ (pol : Policy A) t (f : File), InAudits f.path = true →
     accepts pol (t ++ [f]) = accepts pol t
-  /-- Blank, comment, docstring and process-id lines add no code and cannot turn a
-  rejection into acceptance. -/
+  /-- Blank/comment/docstring/process-id lines add no code and cannot reverse rejection. -/
   codeFreePadding : ∀ (pol : Policy A) t (f : File), (∀ l ∈ f.lines, l.hasCode = false) →
     (∀ a, code pol.scope (t ++ [f]) a = code pol.scope t a) ∧
     (accepts pol t = false → accepts pol (t ++ [f]) = false)
@@ -276,8 +262,7 @@ structure Laws (A : Type) [DecidableEq A] : Prop where
 
 end ProseRatio
 
-/-- The code-relative prose ratchet's laws for every area type. Open until pb2 proves
-them; the policy values, checker and CI are not part of this statement. -/
+/-- Ratchet laws for every area type, open until pb2; policy values, checker and CI lie outside. -/
 @[goal Solidity.Docs.prose_ratio_rule_sound "pb2-prose-ratio-rule"]
 def proseRatioRuleSound : Prop := ∀ (A : Type) [DecidableEq A], ProseRatio.Laws A
 
