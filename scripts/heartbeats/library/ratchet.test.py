@@ -645,7 +645,7 @@ class MeasurementInputsTests(unittest.TestCase):
         classifier = self.root / "scripts/coord-tools/controls-classify.py"
         classifier.parent.mkdir(parents=True)
         classifier.touch()
-        ratchet.subprocess.check_call(["git", "init", "-q"], cwd=self.root)
+        ratchet.subprocess.check_call(["git", "init", "-q"], cwd=self.root, env={"PATH": os.defpath})
         return tools
 
     def test_inventory_tracks_tools_headers_and_git_membership(self):
@@ -668,7 +668,8 @@ class MeasurementInputsTests(unittest.TestCase):
     def test_replay_index_and_late_inventory_change(self):
         tools = self.inventory_tools()
         (self.root / ".gitignore").write_text("A/Top.lean\n")
-        ratchet.subprocess.check_call(["git", "add", "-f", "A/Top.lean"], cwd=self.root)
+        ratchet.subprocess.check_call(["git", "add", "-f", "A/Top.lean"], cwd=self.root,
+                                      env={"PATH": os.defpath})
         before = tools.kept(["A.Top"])
         alternate = str(self.root / ".git/alternate")
         tools.env["GIT_INDEX_FILE"] = alternate
@@ -681,6 +682,18 @@ class MeasurementInputsTests(unittest.TestCase):
             self.assertNotEqual(before, tools.kept(["A.Top"]))
             late.unlink()
             with self.assertRaisesRegex(ValueError, "inventory"):
+                tools.verify_snapshot()
+
+    def test_git_addition_during_final_inventory_scan(self):
+        tools = self.inventory_tools()
+        tools.kept(["A.Top"])
+        read = ratchet.subprocess.check_output
+        def add_after_listing(*args, **kwargs):
+            result = read(*args, **kwargs)
+            (self.root / "Late.lean").touch()
+            return result
+        with mock.patch.object(ratchet.subprocess, "check_output", side_effect=add_after_listing):
+            with self.assertRaisesRegex(ValueError, "Git inventory changed"):
                 tools.verify_snapshot()
 
     def test_import_snapshot_python_and_override_header(self):

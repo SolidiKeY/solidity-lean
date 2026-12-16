@@ -250,8 +250,12 @@ class Tools:
 
     def import_inventory(self, child):
         """Mirror the Git view of VerifierPackageImports and cover ImportMetadata's source search."""
-        listed = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard"],
-                                         cwd=ROOT, env=child, text=True)
+        def git_sources():
+            listed = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard"],
+                                             cwd=ROOT, env=child, text=True)
+            return [name for name in listed.split("\n") if name.endswith(".lean")]
+
+        names = git_sources()
         search = os.pathsep.join(str(ROOT / d) for d in os.get_exec_path(child))
         python = shutil.which("python3", path=search)
         if not python:
@@ -280,11 +284,12 @@ class Tools:
                     sources[str(path)] = self.digest(path)
                 elif "." not in path.name and path.is_dir():
                     pending.append(path)
-        names = [name for name in listed.split("\n") if name.endswith(".lean")]
         for name in names:
             path = ROOT / name
             if str(path) not in sources and path.is_file():
                 sources[str(path)] = self.digest(path)
+        if git_sources() != names:
+            raise ValueError("heartbeats: Git inventory changed while hashing")
         return fingerprint({
             "listed": names,
             "directories": {str(k): v for k, v in directories.items()},
