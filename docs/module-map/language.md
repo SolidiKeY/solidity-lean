@@ -394,6 +394,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Panic/Source.lean` | [panic-source.md](language.d/panic-source.md) |  |
 | `Syntax/Elab/Panic.lean` | [panic-source.md](language.d/panic-source.md) |  |
 | `Examples/Panic/Source.lean` | [panic-source.md](language.d/panic-source.md) |  |
+| `Correctness/IntrinsicSession/EnvironmentProjection.lean` | [pk1-environment-projection-shared.md](language.d/pk1-environment-projection-shared.md) |  |
 | `Correctness/Elab/CaptureAtoms.lean` | [power-capture-producer-extraction.md](language.d/power-capture-producer-extraction.md) |  |
 | `Correctness/Elab/PowerBody.lean` | [power-capture-producer-extraction.md](language.d/power-capture-producer-extraction.md) |  |
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Calls.lean` | [pre-calls.md](language.d/pre-calls.md) |  |
