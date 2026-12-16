@@ -53,7 +53,6 @@ import Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
 import Solidity.Examples.ElabTotal.UncheckedPublicEntryV2
 import Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2
 import Solidity.Examples.Finish.Assembly
-import Solidity.Examples.Finish.VerifierAssembly
 import Solidity.Examples.FrontendValidation.SolcJson.Ir
 import Solidity.Examples.FrontendValidation.SolcJson.YulIngress
 import Solidity.Examples.FrontendValidation.SolcJson.YulReferences
@@ -67,8 +66,6 @@ import Solidity.Examples.Goals.Finish
 import Solidity.Examples.Goals.FrontendValidation
 import Solidity.Examples.Goals.Hash
 import Solidity.Examples.Goals.Headline
-import Solidity.Examples.Goals.IntrinsicSession
-import Solidity.Examples.Goals.IntrinsicStorage
 import Solidity.Examples.Goals.Loops
 import Solidity.Examples.Goals.LoopsDecode
 import Solidity.Examples.Goals.LoopsProducer
@@ -81,15 +78,7 @@ import Solidity.Examples.Goals.Plan
 import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.StructuralTotalWide
-import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Total
-import Solidity.Examples.Goals.Verifier
-import Solidity.Examples.IntrinsicSession.Laws.Boundary
-import Solidity.Examples.IntrinsicSession.Laws.Common
-import Solidity.Examples.IntrinsicSession.Laws.Frames
-import Solidity.Examples.IntrinsicSession.Laws.Structure
-import Solidity.Examples.IntrinsicSession.Step
-import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
