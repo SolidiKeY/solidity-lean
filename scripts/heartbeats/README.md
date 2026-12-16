@@ -132,7 +132,7 @@ environment below remains separate. A missing, damaged or changing store record 
 fresh measurement, and the check fails if no complete record is available.
 See `records/<Module>.inputs.json`. Earlier store
 entries mixed build and recompile measurements under a single key. They
-will miss automatically. Rerun `build` before using `check` or `write` on
+will miss automatically. Rerun `build` before using `check` on
 an old run directory that lacks the current route.
 
 For import checks, Git lists files from the checkout in the replay child
@@ -141,15 +141,19 @@ The key includes membership, file bytes, the classifier, the resolved
 python3 path and bytes, and Lean headers across the checkout, vendor,
 LEAN_SRC_PATH and toolchain source trees. This conservative scan can
 invalidate a record for an unrelated header. The collector repeats it
-before accepting hits or publishing new counts.
+before returning measurements. Import checks also run external programs
+whose dependencies can extend beyond this inventory. Each consuming phase
+recompiles these modules and neither reads nor publishes cached counts for
+them.
 
-A post-merge `write DIR` may run in another checkout. When the current
-inputs differ, it measures the listed targets and recorded modules in a
-temporary directory using the current keys. The original run stays intact.
+A post-merge `write DIR` may run in another checkout. Only modules
+in the current library roots have baselines. When inputs differ or records
+are legacy, incomplete or unsealed, the writer measures selected modules
+in a temporary directory using current keys. It leaves the original run intact.
 When landing supplies only filtered records/*.tsv, their filenames alone
 select modules. The refresh obtains canonical records for those names in
-scratch and preserves omitted baselines. An incomplete refresh fails
-before writing any baseline.
+scratch and preserves omitted baselines. Both full and incremental refreshes
+require complete coverage before writing any baseline.
 
 The environment is part of those inputs: the toolchain by `lean --githash` and by the
 sha256 of `bin/lean` and `lib/lean/lib*.so` (one name can stand for another build), for
