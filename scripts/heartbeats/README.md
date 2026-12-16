@@ -135,10 +135,21 @@ entries mixed build and recompile measurements under a single key. They
 will miss automatically. Rerun `build` before using `check` or `write` on
 an old run directory that lacks the current route.
 
+For import checks, Git lists files from the checkout in the replay child
+environment, so an inherited GIT_INDEX_FILE cannot select another index.
+The key includes membership, file bytes, the classifier, the resolved
+python3 path and bytes, and Lean headers across the checkout, vendor,
+LEAN_SRC_PATH and toolchain source trees. This conservative scan can
+invalidate a record for an unrelated header. The collector repeats it
+before accepting hits or publishing new counts.
+
 A post-merge `write DIR` may run in another checkout. When the current
 inputs differ, it measures the listed targets and recorded modules in a
 temporary directory using the current keys. The original run stays intact.
-Missing measurements cannot silently carry an old baseline forward.
+When landing supplies only filtered records/*.tsv, their filenames alone
+select modules. The refresh obtains canonical records for those names in
+scratch and preserves omitted baselines. An incomplete refresh fails
+before writing any baseline.
 
 The environment is part of those inputs: the toolchain by `lean --githash` and by the
 sha256 of `bin/lean` and `lib/lean/lib*.so` (one name can stand for another build), for

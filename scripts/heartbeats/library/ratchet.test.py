@@ -639,25 +639,71 @@ class MeasurementInputsTests(unittest.TestCase):
             tools.verify_snapshot()
         self.assertNotEqual(before, tools.kept(["A.Top"]))
 
-    def test_inventory_tracks_tools_headers_and_git_membership(self):
+    def inventory_tools(self):
         tools = self.tools({"A.Top": "1"})
         (self.root / "A/Top.lean").write_text("#verifier_package_snapshot")
         classifier = self.root / "scripts/coord-tools/controls-classify.py"
         classifier.parent.mkdir(parents=True)
         classifier.touch()
+        ratchet.subprocess.check_call(["git", "init", "-q"], cwd=self.root)
+        return tools
+
+    def test_inventory_tracks_tools_headers_and_git_membership(self):
+        tools = self.inventory_tools()
         header = self.root / "Tools/Main.lean"
         header.parent.mkdir()
         header.write_text("import A.Leaf")
-        with mock.patch.object(ratchet, "git", return_value="Tools/Main.lean") as listing:
-            before = tools.kept(["A.Top"])
-            header.write_text("import A.Mid")
-            tools.digest(header)
-            with self.assertRaisesRegex(ValueError, "input changed"):
+        before = tools.kept(["A.Top"])
+        header.write_text("import A.Mid")
+        tools.digest(header)
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+        changed = tools.kept(["A.Top"])
+        self.assertNotEqual(before, changed)
+        (self.root / ".gitignore").write_text("Tools/\n")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            tools.verify_snapshot()
+        self.assertNotEqual(changed, tools.kept(["A.Top"]))
+
+    def test_replay_index_and_late_inventory_change(self):
+        tools = self.inventory_tools()
+        (self.root / ".gitignore").write_text("A/Top.lean\n")
+        ratchet.subprocess.check_call(["git", "add", "-f", "A/Top.lean"], cwd=self.root)
+        before = tools.kept(["A.Top"])
+        alternate = str(self.root / ".git/alternate")
+        tools.env["GIT_INDEX_FILE"] = alternate
+        with mock.patch.dict(os.environ, GIT_INDEX_FILE=alternate):
+            self.assertEqual(before, tools.kept(["A.Top"]))
+            late = self.root / "New.lean"
+            late.touch()
+            with self.assertRaisesRegex(ValueError, "inventory"):
                 tools.verify_snapshot()
-            changed = tools.kept(["A.Top"])
-            self.assertNotEqual(before, changed)
-            listing.return_value = ""
-            self.assertNotEqual(changed, tools.kept(["A.Top"]))
+            self.assertNotEqual(before, tools.kept(["A.Top"]))
+            late.unlink()
+            with self.assertRaisesRegex(ValueError, "inventory"):
+                tools.verify_snapshot()
+
+    def test_import_snapshot_python_and_override_header(self):
+        tools = self.inventory_tools()
+        (self.root / "A/Top.lean").write_text("def x := readImportSnapshot")
+        python = self.root / "bin/python3"
+        python.write_bytes(b"first")
+        python.chmod(0o755)
+        override = self.root.parent / "override/Lean"
+        override.mkdir(parents=True)
+        header = override / "Core.lean"
+        header.write_text("import Init")
+        tools.env.update(PATH="bin" + os.pathsep + os.defpath, LEAN_SRC_PATH=str(override.parent))
+        before = tools.kept(["A.Top"])
+        python.write_bytes(b"second")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            tools.verify_snapshot()
+        changed = tools.kept(["A.Top"])
+        self.assertNotEqual(before, changed)
+        header.write_text("import Lean")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            tools.verify_snapshot()
+        self.assertNotEqual(changed, tools.kept(["A.Top"]))
 
     def test_vendor_source_is_measured_under_its_lake_root(self):
         tools = self.tools({"LeanTeX": "1"})
@@ -987,6 +1033,45 @@ class EnvironmentTests(unittest.TestCase):
         with mock.patch.object(ratchet, "library_modules", return_value={"Solidity": ["M"]}):
             with self.assertRaisesRegex(ValueError, "another run environment"):
                 ratchet.write(run)
+
+    def test_landing_tsv_selection_is_all_or_nothing(self):
+        self.baseline("M\t7\nOld\t9\n")
+        run = self.dir / "landing"
+        records = run / "records"
+        records.mkdir(parents=True)
+        modules = ["Solidity.Tools.M", "Solidity.Tools.N"]
+        for module in modules:
+            (records / f"{module}.tsv").write_text("1\t1\t1000\teoi\n")
+        original = {p: p.read_bytes() for p in records.iterdir()}
+        env = self.env()
+        tools = mock.Mock(environment=env)
+        def kept(names, dest):
+            self.assertEqual(names, modules)
+            for name in names:
+                ratchet.write_inputs(dest / f"{name}.inputs.json", {
+                    "route": ratchet.ROUTE, "environment": ratchet.environment_fingerprint(env)})
+            return {name: self.dir / f"{name}.tsv" for name in names}
+        tools.kept.side_effect = kept
+        def replay(_tools, name, dest):
+            if incomplete and name == modules[-1]:
+                return False
+            (dest / f"{name}.tsv").write_text("1\t1\t8000\teoi\n")
+            return True
+        libraries = {"Solidity": modules + ["Solidity.Tools.Old"]}
+        with mock.patch.object(ratchet, "library_modules", return_value=libraries), \
+             mock.patch.object(ratchet, "Tools", return_value=tools), \
+             mock.patch.object(ratchet, "source", return_value=__file__), \
+             mock.patch.object(ratchet, "measure", side_effect=replay):
+            incomplete = True
+            baseline = {p: p.read_bytes() for p in self.here.rglob("*.tsv")}
+            with self.assertRaisesRegex(ValueError, "incomplete refresh"):
+                ratchet.write(run)
+            self.assertEqual(baseline, {p: p.read_bytes() for p in self.here.rglob("*.tsv")})
+            incomplete = False
+            ratchet.write(run)
+            self.assertEqual(ratchet.read_baselines(), {
+                modules[0]: 8, modules[1]: 8, "Solidity.Tools.Old": 9})
+            self.assertEqual(original, {p: p.read_bytes() for p in run.rglob("*") if p.is_file()})
 
     def test_refresh_remeasures_relocated_gate_without_overwriting_it(self):
         self.baseline("M\t7\n")

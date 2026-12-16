@@ -248,7 +248,50 @@ class Tools:
         self.stamps.setdefault(path, stamp)
         return result
 
-    def external_inputs(self, path, inventories):
+    def import_inventory(self, child):
+        """Mirror the Git view of VerifierPackageImports and cover ImportMetadata's source search."""
+        listed = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard"],
+                                         cwd=ROOT, env=child, text=True)
+        search = os.pathsep.join(str(ROOT / d) for d in os.get_exec_path(child))
+        python = shutil.which("python3", path=search)
+        if not python:
+            raise ValueError("heartbeats: cannot resolve replay python3")
+        interpreter = pathlib.Path(python).resolve(strict=True)
+        # Cover the full source trees instead of approximating Lean.parseImports'.
+        # Keep directory membership too: findLean selects the first package root,
+        # even when the requested submodule is absent there.
+        src = pathlib.Path(self.lean).parent.parent / "src/lean"
+        roots = [ROOT, ROOT / "vendor/LeanTeX",
+                 *(ROOT / d for d in child.get("LEAN_SRC_PATH", "").split(os.pathsep)),
+                 src / "lake", src]
+        sources, directories = {}, {}
+        pending = list(dict.fromkeys(roots))
+        while pending:
+            directory = pending.pop()
+            if directory in directories or not directory.is_dir():
+                continue
+            resolved = directory.resolve(strict=True)
+            directories[directory] = str(resolved)
+            if resolved != directory:
+                pending.append(resolved)
+                continue
+            for path in directory.iterdir():
+                if path.suffix == ".lean" and path.is_file():
+                    sources[str(path)] = self.digest(path)
+                elif "." not in path.name and path.is_dir():
+                    pending.append(path)
+        names = [name for name in listed.split("\n") if name.endswith(".lean")]
+        for name in names:
+            path = ROOT / name
+            if str(path) not in sources and path.is_file():
+                sources[str(path)] = self.digest(path)
+        return fingerprint({
+            "listed": names,
+            "directories": {str(k): v for k, v in directories.items()},
+            "sources": sources, "python3": [str(interpreter), self.digest(interpreter)],
+            "classifier": self.digest(ROOT / "scripts/coord-tools/controls-classify.py")})
+
+    def external_inputs(self, path, inventories, child):
         """Elaborators read fixtures independently of Lake's import graph."""
         text = path.read_text()
         result = {}
@@ -269,16 +312,9 @@ class Tools:
                     result[str(candidate.relative_to(ROOT))] = self.digest(candidate)
         if any(command in text for command in ("#check_controls_imports", "#check_verifier_package_imports",
                                                "#verifier_package_snapshot", "readImportSnapshot")):
-            if "inventory" not in inventories:
-                files = [*ROOT.glob("*.lean"), ROOT / "scripts/coord-tools/controls-classify.py",
-                         *(p for d in (ROOT / "Solidity", ROOT / "Tools", ROOT / "vendor/LeanTeX",
-                                       pathlib.Path(self.lean).parent.parent / "src/lean")
-                           for p in d.rglob("*.lean"))]
-                listed = git("ls-files", "-co", "--exclude-standard").splitlines()
-                inventories["inventory"] = fingerprint({
-                    "listed": [name for name in listed if name.endswith(".lean")],
-                    "sources": {str(p): self.digest(p) for p in files}})
-            result["inventory"] = inventories["inventory"]
+            if self.inventory is None:
+                self.inventory = (child, self.import_inventory(child))
+            result["inventory"] = self.inventory[1]
         return result
 
     def verify_files(self, module, inputs):
@@ -318,6 +354,7 @@ class Tools:
         options. Missing when one of those `.olean` hashes is unknown."""
         if not modules:
             return {}
+        self.inventory = None
         self.stamps = {}  # preserve the first stamp of each file for this entire query
         dirs = source_dirs()
         closures = {m: import_closure(m, self.graph, dirs) for m in modules}
@@ -348,7 +385,7 @@ class Tools:
                                "replay": replay, "setup": fingerprint(setup),
                                "argv": replay_command(self, module, "<records>")[0],
                                "route": ROUTE, "module": module, "olean": hashes[module],
-                               "source": self.digest(path), "external": self.external_inputs(path, inventories),
+                               "source": self.digest(path), "external": self.external_inputs(path, inventories, child),
                                "imports": imports,
                                "toolchain": self.env.get("LEAN_GITHASH", ""), "options": self.options,
                                "environment": environment_fingerprint(self.environment)}
@@ -356,6 +393,10 @@ class Tools:
         return out
 
     def verify_snapshot(self):
+        if self.inventory is not None:
+            child, expected = self.inventory
+            if self.import_inventory(child) != expected:
+                raise ValueError("heartbeats: measurement input changed: import inventory")
         for path, stamp in self.stamps.items():
             if stamp != file_stamp(path):
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
@@ -933,6 +974,11 @@ def write(directory):
             required.update(targets.read_text().split())
         modules = sorted(required)
         try:
+            # Native landing filters on master and copies only TSVs. Their
+            # names select work, their contents cannot attest to refresh inputs.
+            if (modules and not targets.exists() and not (directory / "environment.json").exists()
+                    and not any(records.glob("*.inputs.json")) and not any(records.glob("*.sha256"))):
+                raise ReplayChanged("heartbeats: TSV-only landing handoff")
             rows = collect(directory, modules, fresh_only=True)
             if set(rows) != required:
                 raise ReplayChanged("heartbeats: missing gate records")
