@@ -65,6 +65,9 @@ import Solidity.Examples.Benchmark.Inheritance.ModifierOverride
 import Solidity.Examples.Benchmark.Inheritance.ModifierStacking
 import Solidity.Examples.Benchmark.Inheritance.SuperInConstructor
 import Solidity.Examples.Benchmark.Inheritance.UsingFor
+import Solidity.Examples.Benchmark.LeafExport.AccessRestriction
+import Solidity.Examples.Benchmark.LeafExport.ERC20
+import Solidity.Examples.Benchmark.LeafExport.RoleMint
 import Solidity.Examples.Benchmark.LeafExport.WalletOk
 import Solidity.Examples.Benchmark.LeafExport.WalletRefundNoSub
 import Solidity.Examples.Benchmark.Mapping
@@ -98,8 +101,8 @@ An entry `md% M "row" { C: [f ✓ t, g ✗ u, h ⁇ o] }` lists, for the corpus 
 `Solidity.Examples.Benchmark.M` and its contract `C`, each specified function with its verdict:
 `f ✓ t` proved by the theorem `t` (`spec_f` when omitted), elaborated as `⊢ spec[C]{f}`; `g ✗ u`
 refuted by the theorem `u`, as `¬ ⊢ spec[C]{g}`; `h ⁇ o` unknown, `o` the corpus definition of
-`spec[C]{h}` where one exists (checked by `rfl`).  `"row"` is the module's fragment row
-(`docs/module-map/examples.d/bc-*.md`) when it records an unknown, verbatim. -/
+`spec[C]{h}` where one exists (checked by `rfl`).  `"row"` describes remaining gaps. It draws on the module-map fragments
+(`docs/module-map/examples.d/bc-*.md`) and reflects verdicts recorded in the census. -/
 
 namespace Solidity.Examples.Benchmark.CorpusCensus
 
@@ -134,7 +137,7 @@ structure ContractEntry where
   contract : Contract
   specs : List Spec
 
-/-- A corpus module: its contracts with specified functions, and its fragment row when a verdict
+/-- A corpus module: its contracts with specified functions, and its gap description when a verdict
 is unknown. -/
 structure Entry where
   module : Lean.Name
@@ -327,7 +330,8 @@ def census1 : List Entry := [
   Base_g ✓, f ✓, g ✓] }, md% Inheritance.ModifierOrder { D: [constructor ✓, f ✓] }, md% Inheritance.ModifierOverride {
   C: [constructor ✓, A_f3 ✓, getData ✓] }, md% Inheritance.ModifierStacking { C: [f ✓] },
   md% Inheritance.SuperInConstructor { D: [constructor ✓, A_f ✓, B_f ✓, C_f ✓, f ✓] }, md% Inheritance.UsingFor {
-  C: [D_double ✓, f ✓] }, md% LeafExport.WalletOk { }, md% LeafExport.WalletRefundNoSub { },
+  C: [D_double ✓, f ✓] }, md% LeafExport.AccessRestriction { }, md% LeafExport.ERC20 { },
+  md% LeafExport.RoleMint { }, md% LeafExport.WalletOk { }, md% LeafExport.WalletRefundNoSub { },
   md% Mapping { Mapping: [set ✓, remove ✓, get ✓], NestedMapping: [set ✓ spec_nested_set,
   remove ✓ spec_nested_remove] },
   md% MathLib.Average "OpenZeppelin v4.9.6 `Math.average` (`(a & b) + (a ^ b) / 2`): exact floor-average target, overflow-free form. Unknown: bitwise carry identity over `uintBitwise` missing." {
