@@ -248,9 +248,39 @@ class Tools:
         self.stamps[path] = stamp
         return result
 
+    def external_inputs(self, path, inventories):
+        """Elaborators read fixtures independently of Lake's import graph."""
+        text = path.read_text()
+        result = {}
+        # The source-units checks interpolate filenames. Include the whole
+        # fixture collection, including sibling JSON and command policies.
+        if any(token in text for token in ("solc_", ".json", ".txt", "include_str", "include_bytes")):
+            if "fixtures" not in inventories:
+                files = (p for d in (ROOT / "tests", ROOT / "Solidity")
+                         for p in d.rglob("*") if p.suffix in (".json", ".txt", ".sol") and p.is_file())
+                inventories["fixtures"] = fingerprint({str(p.relative_to(ROOT)): self.digest(p) for p in files})
+            result["fixtures"] = inventories["fixtures"]
+        # Direct literal reads, including ProofTree's source lookup and paths
+        # relative to the importing file outside the fixture trees.
+        for name in re.findall(r'"([^"\n]+\.(?:json|txt|lean|sol))"', text):
+            for base in (path.parent, ROOT):
+                candidate = (base / name).resolve()
+                if candidate.is_relative_to(ROOT) and candidate.is_file():
+                    result[str(candidate.relative_to(ROOT))] = self.digest(candidate)
+        if any(command in text for command in ("#check_controls_imports", "#check_verifier_package_imports",
+                                               "readImportSnapshot")):
+            if "inventory" not in inventories:
+                files = [*ROOT.glob("*.lean"), ROOT / "scripts/coord-tools/controls-classify.py",
+                         *(p for d in (ROOT / "Solidity", ROOT / "vendor/LeanTeX",
+                                       pathlib.Path(self.lean).parent.parent / "src/lean")
+                           for p in d.rglob("*.lean"))]
+                inventories["inventory"] = fingerprint({str(p): self.digest(p) for p in files})
+            result["inventory"] = inventories["inventory"]
+        return result
+
     def verify_files(self, module, inputs):
         setup = self.setups[module]
-        paths = [self.lean, self.plugin, ROOT / source(module), self.paths[module],
+        paths = [self.lean, self.plugin, replay_source(module), self.paths[module],
                  *setup["plugins"], *setup["dynlibs"],
                  *(self.paths[name] for name in inputs["imports"])]
         for path in paths:
@@ -283,12 +313,14 @@ class Tools:
         """module -> the inputs its count depends on: its own `.olean`, the name and `.olean`
         of every module it imports (directly or not), the toolchain, the observer and the
         options. Missing when one of those `.olean` hashes is unknown."""
+        if not modules:
+            return {}
         dirs = source_dirs()
         closures = {m: import_closure(m, self.graph, dirs) for m in modules}
         hashes = self.oleans(sorted(set(modules).union(*closures.values())))
         out = {}
-        native = {}
-        _, child = replay_command(self, "", "<records>")
+        native, inventories = {}, {}
+        _, child = replay_command(self, modules[0], "<records>")
         compiler = self.compiler_inputs(child)
         # Never persist arbitrary inherited environment values in receipts.
         replay = {"compiler": compiler, "env": fingerprint(child)}
@@ -312,7 +344,7 @@ class Tools:
                                "replay": replay, "setup": fingerprint(setup),
                                "argv": replay_command(self, module, "<records>")[0],
                                "route": ROUTE, "module": module, "olean": hashes[module],
-                               "source": self.digest(path),
+                               "source": self.digest(path), "external": self.external_inputs(path, inventories),
                                "imports": imports,
                                "toolchain": self.env.get("LEAN_GITHASH", ""), "options": self.options,
                                "environment": environment_fingerprint(self.environment)}
@@ -324,12 +356,16 @@ class Tools:
             if stamp != file_stamp(path):
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
 
-    def kept(self, modules, records=None):
+    def kept(self, modules, records=None, *, snapshot=None):
         """module -> where its record is kept: named after a fingerprint of all its inputs, so a
         record is reused only for the same module built against the same imports and options.
         With records, also writes each module's inputs to records/<Module>.inputs.json."""
         out = {}
-        for module, inputs in self.inputs(modules).items():
+        snapshot = self.inputs(modules) if snapshot is None else snapshot
+        for module in modules:
+            if module not in snapshot:
+                continue
+            inputs = snapshot[module]
             if records is not None:
                 write_inputs(pathlib.Path(records) / f"{module}.inputs.json", inputs)
             out[module] = self.store / f"{module}.{fingerprint(inputs)}.tsv"
@@ -425,6 +461,13 @@ def source(module):
     return module.replace(".", "/") + ".lean"
 
 
+def replay_source(module):
+    path = ROOT / source(module)
+    if path.is_file() or not (ROOT / "lakefile.toml").is_file():
+        return path
+    return module_file(module, source_dirs()) or path
+
+
 def read_record(path, data=None):
     """Rows (first line, last line, raw heartbeats, label); None when unreadable."""
     rows = []
@@ -510,6 +553,12 @@ def build(directory, targets):
     for pattern in ("*.tsv", "*.inputs.json", "*.setup.json", "*.sha256"):
         for stale in records.glob(pattern):
             stale.unlink()
+    built = directory / "build-records"
+    failed_dir = built / "failed"
+    failed_dir.mkdir(parents=True, exist_ok=True)
+    for folder in (built, failed_dir):
+        for stale in folder.glob("*.tsv"):
+            stale.unlink()
     (directory / "plain").unlink(missing_ok=True)
     (directory / "environment.json").unlink(missing_ok=True)
     (directory / "kept").unlink(missing_ok=True)
@@ -525,20 +574,19 @@ def build(directory, targets):
     if not count:
         sys.exit("heartbeats: lakefile.toml has no weakLeanArgs to extend")
     (directory / "lakefile.toml").write_text(lakefile)
-    # Keep even interrupted build measurements outside check/write's input directory.
-    built = directory / "build-records"
-    built.mkdir(exist_ok=True)
-    for stale in built.glob("*.tsv"):
-        stale.unlink()
     env = {**os.environ, "HEARTBEATS_DIR": str(built)}
     env.pop("HEARTBEATS_BOUNDARY_NONCE", None)
     plain = set()
     status = 0
+    attempt = 0
     for target in targets:
         while True:
+            attempt += 1
             current, failed = lake(["-f", str(directory / "lakefile.toml"), "build", target], env)
             for module in failed:  # written before Lean failed
-                (built / f"{module}.tsv").unlink(missing_ok=True)
+                raw = built / f"{module}.tsv"
+                if raw.exists():
+                    raw.replace(failed_dir / f"{attempt}-{module}.tsv")
             if current == 0 or not failed or set(failed) <= plain:
                 break
             # A proof with a pinned maxHeartbeats can fail only with Elab.async=false:
@@ -622,7 +670,12 @@ def replay_command(tools, module, records):
            k in ("PATH", "HOME", "LANG", "LD_LIBRARY_PATH", "LD_PRELOAD")}
     env["HEARTBEATS_DIR"] = str(records)
     env["LEAN_PATH"] = str(pathlib.Path(tools.lean).resolve().parent.parent / "lib/lean")
-    return [tools.lean, str(ROOT / source(module)), "--setup",
+    path = replay_source(module)
+    extra = []
+    if path != ROOT / source(module):
+        root = path.parents[len(module.split(".")) - 1]
+        extra = [f"--root={root}"]
+    return [tools.lean, *extra, str(path), "--setup",
             str(pathlib.Path(records) / f"{module}.setup.json"), *tools.weak, *tools.args], env
 
 
@@ -641,6 +694,10 @@ def measure(tools, module, records):
     else:
         (records / f"{module}.tsv").unlink(missing_ok=True)
     return done.returncode == 0 and (records / f"{module}.tsv").exists()
+
+
+class ReplayChanged(ValueError):
+    """A valid gate measurement needs a fresh replay in the refresh checkout."""
 
 
 def collect(directory, modules, fresh_only=False, provenance=None):
@@ -667,20 +724,22 @@ def collect(directory, modules, fresh_only=False, provenance=None):
                 raise ValueError(f"heartbeats: damaged inputs for {module}")
             local[module] = inputs
             keys[module] = fingerprint(inputs)
-    missing = [m for m in modules if m not in local
-               and (ROOT / source(m)).is_file()]
+    missing = [m for m in modules if m not in local and replay_source(m).is_file()]
     if local or (missing and not fresh_only):
         tools = Tools()
-        if local and tools.inputs(sorted(local)) != local:
-            raise ValueError("heartbeats: measurement inputs changed; rerun build")
+    if local:
+        # A second query for misses could replace a shared import stamp
+        # while leaving an old local measurement in the result.
+        snapshot = tools.inputs(sorted(set(local).union(missing)))
+        if any(snapshot.get(m) != inputs for m, inputs in local.items()):
+            raise ReplayChanged("heartbeats: measurement inputs changed; rerun build")
     if missing and not fresh_only:
         if run_fp is None:
             write_environment(directory, tools.environment)
         elif run_env != tools.environment or run_fp != environment_fingerprint(tools.environment):
             raise ValueError("heartbeats: measurement environment changed; rerun build")
-        if local:
-            tools.verify_snapshot()
-        kept = tools.kept(missing, records)
+        kept = (tools.kept(missing, records, snapshot=snapshot) if local
+                else tools.kept(missing, records))
         unknown = sorted(set(missing) - kept.keys())
         if unknown:
             raise ValueError(f"heartbeats: unresolved measurement inputs for {', '.join(unknown)}")
@@ -810,7 +869,7 @@ def check(directory):
         else:
             unrecorded += 1
         old, value, label = base[module], total, module
-        added = added_lines(merge, source(module))
+        added = added_lines(merge, os.path.relpath(replay_source(module), ROOT))
         if added is not None:
             edited = [r for r in rows[module] if any(r[0] <= b and a <= r[1] for a, b in added)]
             value = total - sum(r[2] for r in edited) / 1000
@@ -861,8 +920,29 @@ def write(directory):
         for module in (m for modules in libraries.values() for m in modules if m not in rows):
             print(f"no record {module}" + (" (baseline kept)" if module in base else ""))
     else:
-        rows = collect(directory, [p.stem for p in (pathlib.Path(directory) / "records").glob("*.tsv")], fresh_only=True)
-        taken(directory)
+        directory = pathlib.Path(directory)
+        records = directory / "records"
+        targets = directory / "targets"
+        required = {p.stem for p in records.glob("*.tsv")}
+        required.update(p.name.removesuffix(".inputs.json") for p in records.glob("*.inputs.json"))
+        if targets.exists():
+            required.update(targets.read_text().split())
+        modules = sorted(required)
+        try:
+            rows = collect(directory, modules, fresh_only=True)
+            if set(rows) != required:
+                raise ReplayChanged("heartbeats: missing gate records")
+        except ReplayChanged as error:
+            # Factory refresh may run in a different checkout with different
+            # absolute paths. Never relabel the old run or overwrite its evidence.
+            print(f"{error}; measuring refresh inputs", file=sys.stderr)
+            with tempfile.TemporaryDirectory() as tmp:
+                rows = collect(tmp, modules)
+                if set(rows) != required:
+                    raise ValueError(f"heartbeats: incomplete refresh: {sorted(required - rows.keys())}")
+                taken(tmp)
+        else:
+            taken(directory)
     seen = set()
     for root in ROOTS:
         files, envs = {}, {}

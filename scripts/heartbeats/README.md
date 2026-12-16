@@ -89,7 +89,7 @@ are the modules of a baseline written by calling `collect.d/ratchet.py` without
 
 ## What a count depends on
 
-A count is deterministic for the module's source, the `.olean` files of every module it
+A count also depends on the files read during elaboration, the module's source, the `.olean` files of every module it
 imports (directly or not), the toolchain and the options above. The same source and the
 same `.olean` of the module itself can still cost more or less to elaborate under other
 imports. `collect.sh` always elaborates, so its line is measured on the imports in place.
@@ -99,12 +99,17 @@ every project import from the same Lake queries used for the fingerprint.
 This matters because `lake lean` supplies only direct import paths. Searching
 the local build directory for indirect imports can pick up an older file
 even when Lake has fetched a new one. The pinned setup is saved alongside
-each fresh measurement as `records/<Module>.setup.json`.
+each fresh measurement as `records/<Module>.setup.json`. Replay follows Lake's
+source directories, including the vendored LeanTeX root. The key covers
+external fixtures read during elaboration (including source-relative
+`solc_import` JSON), dynamic fixture inventories and import-check sources.
 
 A gate build still loads the plugin for the existing serial
 build and fallback logic. Every listed target still needs a canonical
 measurement after a plain retry. Its `build-records/` files identify rebuilt modules
-and can be inspected for diagnosis. Only `records/` feeds comparisons, the
+and can be inspected for diagnosis. Failed attempts are retained under
+`build-records/failed/` with their attempt numbers. Each new build clears
+previous diagnostics before loading the observer. Only `records/` feeds comparisons, the
 shared store and baseline updates. A rebuilt module without a matching
 measurement costs one extra elaboration. To compare the raw build and the
 gate measurement, sum column three in each directory's `<Module>.tsv`.
@@ -129,6 +134,11 @@ See `records/<Module>.inputs.json`. Earlier store
 entries mixed build and recompile measurements under a single key. They
 will miss automatically. Rerun `build` before using `check` or `write` on
 an old run directory that lacks the current route.
+
+A post-merge `write DIR` may run in another checkout. When the current
+inputs differ, it measures the listed targets and recorded modules in a
+temporary directory using the current keys. The original run stays intact.
+Missing measurements cannot silently carry an old baseline forward.
 
 The environment is part of those inputs: the toolchain by `lean --githash` and by the
 sha256 of `bin/lean` and `lib/lean/lib*.so` (one name can stand for another build), for
