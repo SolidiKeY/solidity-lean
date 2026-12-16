@@ -191,7 +191,7 @@ class Tools:
         self.env = {**os.environ, **lake_env()}
         self.env.pop("HEARTBEATS_BOUNDARY_NONCE", None)
         self.env["LEAN_NUM_THREADS"] = "1"
-        self.lean = str(pathlib.Path(self.env["LEAN"]).resolve(strict=True))
+        self.lean = str((ROOT / self.env["LEAN"]).resolve(strict=True))
         self.startup = compiler_stamps(self.lean)
         source = (HERE / "HeartbeatLinter.lean").read_bytes()
         key = hashlib.sha256(source + self.env.get("LEAN_GITHASH", "").encode()).hexdigest()[:16]
@@ -203,7 +203,7 @@ class Tools:
         cache = os.environ.get("HEARTBEATS_STORE") or (
             os.path.join(self.env["LAKE_CACHE_DIR"], "heartbeats") if self.env.get("LAKE_CACHE_DIR")
             else str(ROOT / ".lake/build/heartbeats"))
-        self.store = pathlib.Path(cache) / key
+        self.store = ROOT / cache / key
         self.plugin = self.store / "HeartbeatLinter.so"
         if not self.plugin.exists():
             self.store.mkdir(parents=True, exist_ok=True)
@@ -367,7 +367,10 @@ class Tools:
     def git_sources(child):
         def listing(*args):
             listed = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard", *args],
-                                             cwd=ROOT, env=child, text=True)
+                                             cwd=ROOT, env=child, stdin=subprocess.DEVNULL, text=bool(args))
+            # Lean splits UTF-8 on LF only. The classifier uses Python text mode.
+            if not args:
+                listed = listed.decode("utf-8")
             return [name for name in listed.split("\n") if name.endswith(".lean")]
 
         # controls-classify.py restricts its query, VerifierPackageImports does not.
@@ -378,7 +381,7 @@ class Tools:
         names = self.git_sources(child)
         search = os.pathsep.join(str(ROOT / d) for d in os.get_exec_path(child))
         programs = {}
-        for tool in ("git", "python3"):
+        for tool in ("git", "python3", "sha256sum"):
             program = shutil.which(tool, path=search)
             if not program:
                 raise ValueError(f"heartbeats: cannot resolve replay {tool}")
@@ -390,7 +393,7 @@ class Tools:
                     break
         # In a linked worktree these can be in different Git directories.
         metadata = {}
-        for name in ("index", "info/exclude"):
+        for name in ("index", "info/exclude", "config", "config.worktree"):
             location = subprocess.check_output(["git", "rev-parse", "--git-path", name],
                                                cwd=ROOT, env=child, text=True).rstrip("\n")
             path = ROOT / location
@@ -483,17 +486,24 @@ class Tools:
         # fixture collection, including sibling JSON and command policies.
         if any(token in text for token in ("solc_", ".json", ".txt", "include_str", "include_bytes")):
             if "fixtures" not in inventories:
-                files = (p for d in (ROOT / "tests", ROOT / "Solidity")
-                         for p in d.rglob("*") if p.suffix in (".json", ".txt", ".sol") and p.is_file())
-                inventories["fixtures"] = fingerprint({str(p.relative_to(ROOT)): self.digest(p) for p in files})
+                files = {}
+                for root in (ROOT / "tests", ROOT / "Solidity"):
+                    self.watch(root)
+                    for entry in root.rglob("*"):
+                        if entry.is_dir() or entry.is_symlink():
+                            self.watch(entry)
+                        if entry.suffix in (".json", ".txt", ".sol") and entry.is_file():
+                            files[str(entry.relative_to(ROOT))] = self.digest(entry)
+                inventories["fixtures"] = fingerprint(files)
             result["fixtures"] = inventories["fixtures"]
         # Direct literal reads, including ProofTree's source lookup and paths
         # relative to the importing file outside the fixture trees.
         for name in re.findall(r'"([^"\n]+\.(?:json|txt|lean|sol))"', text):
             for base in (path.parent, ROOT):
-                candidate = (base / name).resolve()
-                if candidate.is_relative_to(ROOT) and candidate.is_file():
-                    result[str(candidate.relative_to(ROOT))] = self.digest(candidate)
+                candidate = base / name
+                self.watch(candidate)
+                if candidate.is_file():
+                    result[str(candidate)] = self.digest(candidate)
         if any(command in text for command in ("#check_controls_imports", "#check_verifier_package_imports",
                                                "#verifier_package_snapshot", "#controls_import_certificate",
                                                "readImportSnapshot")):
@@ -524,10 +534,12 @@ class Tools:
             if len(lines) != 2 * len(part):
                 raise ValueError("heartbeats: incomplete Lake query")
             for i, module in enumerate(part):
-                path = pathlib.Path(json.loads(lines[2*i])).resolve(strict=True)
+                path = (ROOT / json.loads(lines[2*i])).resolve(strict=True)
                 setup = json.loads(lines[2*i + 1])
                 if setup["name"] != module or path.suffix != ".olean":
                     raise ValueError(f"heartbeats: unexpected query result for {module}")
+                for kind in ("dynlibs", "plugins"):
+                    setup[kind] = [str(ROOT / lib) for lib in setup[kind]]
                 self.paths[module] = path
                 self.setups[module] = setup
                 out[module] = self.digest(path)
@@ -608,17 +620,22 @@ class Tools:
                 raise ValueError(f"heartbeats: native resolution changed: {binary}")
         if self.inventory is not None and self.git_sources(child) != self.git_names:
             raise ValueError("heartbeats: Git inventory changed at acceptance")
+        if self.compiler_files() != self.compiler_tree:
+            raise ValueError("heartbeats: compiler inventory changed")
+        self.verify_stamps()
+        if self.inventory is not None:
+            if self.git_sources(child) != self.git_names:
+                raise ValueError("heartbeats: Git inventory changed during verification")
+            # Either query can mutate the view observed by the other one.
+            self.verify_stamps()
+
+    def verify_stamps(self):
         for link, stamp in self.links.items():
             if stat_stamp(link.lstat()) != stamp:
                 raise ValueError(f"heartbeats: input alias changed: {link}")
-        if self.compiler_files() != self.compiler_tree:
-            raise ValueError("heartbeats: compiler inventory changed")
         for path, stamp in self.stamps.items():
             if stamp != file_stamp(path):
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
-
-        if self.inventory is not None and self.git_sources(child) != self.git_names:
-            raise ValueError("heartbeats: Git inventory changed during verification")
 
     def kept(self, modules, records=None, *, snapshot=None):
         """module -> where its record is kept: named after a fingerprint of all its inputs, so a
@@ -931,7 +948,7 @@ def measurement_setup(tools, module, inputs):
         raise ValueError(f"heartbeats: unsupported setup for {module}")
     artifacts = {name: [str(tools.paths[name])] for name in inputs["imports"]}
     for name, paths in setup["importArts"].items():
-        if artifacts.get(name) != [str(pathlib.Path(p).resolve()) for p in paths]:
+        if artifacts.get(name) != [str((ROOT / p).resolve()) for p in paths]:
             raise ValueError(f"heartbeats: setup disagrees with fingerprint for {module}: {name}")
     setup["importArts"] = artifacts
     return setup
@@ -1265,33 +1282,54 @@ def check(directory):
     return 1 if fails or mismatches or missing else 0
 
 
-def write_selected(libraries, rows, base, measured):
-    """Update just the landing selection, including in areas with retired rows."""
-    grouped = {}
-    for module in sorted(rows):
-        root = next(root for root in ROOTS if module in libraries[root])
-        name = area(module)
-        path = HERE / root / f"{name}.tsv"
-        grouped.setdefault(path, {})[module[len(name) + 1:]] = module
-    for path, selected in grouped.items():
-        lines = path.read_text().splitlines(keepends=True) if path.exists() else [HEADER]
-        headers, body, known = [], {}, {}
-        for line in lines:
-            if line.startswith(ENVIRONMENT):
-                fp = line[len(ENVIRONMENT):].partition(" ")[0]
-                known[fp] = line
-            elif line.startswith("#") or not line.strip():
-                headers.append(line)
-            else:
-                body[line.split("\t", 1)[0]] = line
-        for name, module in selected.items():
-            fp, env = measured[module]
-            known[fp] = f"{ENVIRONMENT}{fp} {json.dumps(env, sort_keys=True)}\n"
-            body[name] = f"{name}\t{base[module]}\t{fp}\n"
-        used = {fields[2] for line in body.values() if len(fields := line.rstrip("\n").split("\t")) > 2}
-        path.parent.mkdir(exist_ok=True)
-        path.write_text("".join(headers + [known[k] for k in sorted(used & known.keys())]
-                                + [body[k] for k in sorted(body)]))
+def write_baselines(libraries, rows, base, measured, *, full):
+    """Use one serializer. A selected module belongs only in its first current root."""
+    owners = {}
+    for root in ROOTS:
+        for module in libraries[root]:
+            owners.setdefault(module, root)
+    areas = {}
+    for module in rows:
+        areas.setdefault(area(module), set()).add(module)
+    for root in ROOTS:
+        folder = HERE / root
+        if full:
+            for path in folder.glob("*.tsv"):
+                if path.stem not in areas:
+                    path.unlink()
+        for name, selected in areas.items():
+            path = folder / f"{name}.tsv"
+            body, known, headers = {}, {}, [HEADER.rstrip()]
+            if not full and path.exists():
+                headers = []
+                for line in path.read_text().splitlines():
+                    if line.startswith(ENVIRONMENT):
+                        known[line[len(ENVIRONMENT):].partition(" ")[0]] = line
+                    elif line.startswith("#") or not line:
+                        headers.append(line)
+                    else:
+                        body[line.partition("\t")[0]] = line
+            changed = full
+            for module in selected:
+                short = module[len(name) + 1:]
+                if owners[module] != root:
+                    if short in body:
+                        del body[short]
+                        changed = True
+                    continue
+                changed = True
+                fp, env = measured[module]
+                known[fp] = f"{ENVIRONMENT}{fp} {json.dumps(env, sort_keys=True)}"
+                body[short] = f"{short}\t{base[module]}\t{fp}"
+            if not changed:
+                continue
+            if not body:
+                path.unlink(missing_ok=True)
+                continue
+            used = {fields[2] for line in body.values() if len(fields := line.split("\t")) > 2}
+            folder.mkdir(exist_ok=True)
+            lines = headers + [known[k] for k in sorted(used & known.keys())] + [body[k] for k in sorted(body)]
+            path.write_text("\n".join(lines) + "\n")
 
 
 def write(directory):
@@ -1343,28 +1381,7 @@ def write(directory):
             rows = refresh(modules)
         else:
             taken(rows)
-    if directory is not None:
-        write_selected(libraries, rows, base, measured)
-        print(f"heartbeats: wrote {len(rows)} module(s)", file=sys.stderr)
-        return 0
-    seen = set()
-    for root in ROOTS:
-        files, envs = {}, {}
-        for module in sorted(m for m in set(libraries[root]) - seen if m in base):
-            fp, env = measured.get(module, (None, None))
-            files.setdefault(area(module), []).append(
-                f"{module[len(area(module)) + 1:]}\t{base[module]}" + (f"\t{fp}" if fp else "") + "\n")
-            if fp and env is not None:
-                envs.setdefault(area(module), {})[fp] = env
-        seen.update(libraries[root])
-        (HERE / root).mkdir(exist_ok=True)
-        for path in (HERE / root).glob("*.tsv"):
-            if path.stem not in files:
-                path.unlink()
-        for name, lines in files.items():
-            named = "".join(f"{ENVIRONMENT}{fp} {json.dumps(env, sort_keys=True)}\n"
-                            for fp, env in sorted(envs.get(name, {}).items()))
-            (HERE / root / f"{name}.tsv").write_text(HEADER + named + "".join(lines))
+    write_baselines(libraries, rows, base, measured, full=directory is None)
     print(f"heartbeats: wrote {len(rows)} module(s)", file=sys.stderr)
     return 0
 

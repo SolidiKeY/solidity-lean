@@ -663,6 +663,74 @@ class MeasurementInputsTests(unittest.TestCase):
         ratchet.subprocess.check_call(["git", "init", "-q"], cwd=self.root, env={"PATH": os.defpath})
         return tools
 
+    def test_last_restricted_query_changes_broad_inventory(self):
+        tools = self.inventory_tools()
+        tools.kept(["A.Top"])
+        read = ratchet.subprocess.check_output
+        calls = 0
+
+        def change(argv, **kwargs):
+            nonlocal calls
+            if argv[:2] == ["git", "ls-files"] and argv[-1] == "Solidity":
+                calls += 1
+                if calls == 4:
+                    (self.root / "Added.lean").touch()
+            return read(argv, **kwargs)
+
+        with mock.patch.object(ratchet.subprocess, "check_output", side_effect=change):
+            with self.assertRaisesRegex(ValueError, "input changed"):
+                tools.verify_snapshot()
+        self.assertEqual(calls, 4)
+
+    def test_git_newlines_and_null_input_match_consumers(self):
+        tools = self.inventory_tools()
+        wrapper = self.root / "bin/git"
+        wrapper.write_text("#!/bin/sh\ntest /dev/stdin -ef /dev/null || exit 2\n"
+                           "printf 'Win.lean\\r\\nLinux.lean\\n'\n")
+        wrapper.chmod(0o755)
+        env = {"PATH": str(wrapper.parent) + os.pathsep + os.defpath}
+        self.assertEqual(tools.git_sources(env), (["Linux.lean"], ["Win.lean", "Linux.lean"]))
+
+    def test_empty_worktree_config_transient_exclusion(self):
+        tools = self.inventory_tools()
+        ratchet.subprocess.check_call(["git", "config", "extensions.worktreeConfig", "true"],
+                                      cwd=self.root, env={"PATH": os.defpath})
+        config = self.root / ".git/config.worktree"
+        config.touch()
+        ignore = self.root.parent / "exclude"
+        ignore.write_text("Visible.lean\n")
+        (self.root / "Visible.lean").touch()
+        tools.kept(["A.Top"])
+        self.assertIn("Visible.lean", tools.git_names[0])
+        config.write_text(f"[core]\nexcludesFile = {ignore}\n")
+        self.assertNotIn("Visible.lean", tools.git_sources(tools.child)[0])
+        config.write_text("")
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+
+    def test_certificate_digest_program_replaced(self):
+        tools = self.inventory_tools()
+        program = self.root / "bin/sha256sum"
+        program.write_text("#!/bin/sh\nexit 0\n")
+        program.chmod(0o755)
+        tools.env["PATH"] = str(program.parent) + os.pathsep + os.defpath
+        before = tools.kept(["A.Top"])
+        program.write_text("#!/bin/sh\nexit 1\n")
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+        self.assertNotEqual(before, tools.kept(["A.Top"]))
+
+    def test_transient_missing_fixture(self):
+        tools = self.tools({"A.Top": "1"})
+        (self.root / "A/Top.lean").write_text('solc_creation_try "../tests/solc/New.json" hash 0')
+        fixture = self.root / "tests/solc/New.json"
+        fixture.parent.mkdir(parents=True)
+        tools.kept(["A.Top"])
+        fixture.write_text("{}")
+        fixture.unlink()
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+
     def test_inventory_tracks_tools_headers_and_git_membership(self):
         tools = self.inventory_tools()
         header = self.root / "Tools/Main.lean"
@@ -1457,6 +1525,24 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(ratchet.environment_difference(env, other)[0].split(":")[0],
                          "binaries.lib/lean/libleanshared.so")
 
+    def test_relative_observer_store_anchored_at_replay_root(self):
+        (self.here / "HeartbeatLinter.lean").write_text("fixture")
+        key = hashlib.sha256(b"fixtureg").hexdigest()[:16]
+        plugin = self.dir / "relative" / key / "HeartbeatLinter.so"
+        plugin.parent.mkdir(parents=True)
+        plugin.write_bytes(b"observer")
+        (self.dir / "lakefile.toml").write_bytes((ratchet.ROOT / "lakefile.toml").read_bytes())
+        env = {"LEAN": str(self.prefix / "bin/lean"), "LEAN_GITHASH": "g"}
+        with mock.patch.object(ratchet, "ROOT", self.dir), \
+             mock.patch.dict(os.environ, {"HEARTBEATS_STORE": "relative"}, clear=True), \
+             mock.patch.object(ratchet, "lake_env", return_value=env), \
+             mock.patch.object(ratchet.Tools, "native_dependencies", return_value=[]):
+            tools = ratchet.Tools()
+            tools.prepare_environment(self.dir)
+            self.assertEqual(tools.plugin, plugin)
+            self.assertIn(f"--plugin={plugin}", tools.args)
+            self.assertEqual(tools.environment["runtime"]["observer"], ratchet.file_sha256(plugin))
+
     def test_prepare_environment_for_renamed_lean_executable(self):
         lean = self.prefix / "bin/lean"
         real = lean.rename(self.prefix / "bin/lean-real")
@@ -1635,6 +1721,20 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(ratchet.check(run), 1)
         (run / "targets").write_text("")
         self.assertEqual(ratchet.check(run), 1)
+
+    def test_filtered_refresh_moves_root_and_terminates_old_row(self):
+        self.baseline("Old\t9")
+        previous = self.here / "SolidityControls/Solidity.Tools.tsv"
+        previous.parent.mkdir()
+        previous.write_text(ratchet.HEADER + "Keep\t8\nZ\t1\n")
+        module = "Solidity.Tools.Z"
+        env = self.env()
+        fp = ratchet.environment_fingerprint(env)
+        libraries = {"Solidity": [module], "SolidityControls": []}
+        with mock.patch.object(ratchet, "ROOTS", tuple(libraries)):
+            ratchet.write_baselines(libraries, [module], {module: 10}, {module: (fp, env)}, full=False)
+            self.assertEqual(previous.read_text(), ratchet.HEADER + "Keep\t8\n")
+            self.assertEqual(ratchet.read_baselines(), {"Solidity.Tools.Keep": 8, "Solidity.Tools.Old": 9, module: 10})
 
     def test_landing_tsv_selection_is_all_or_nothing(self):
         self.baseline("M\t7\nOld\t9\n")
