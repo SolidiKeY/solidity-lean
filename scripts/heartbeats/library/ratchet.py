@@ -22,7 +22,7 @@ per area keeps each under the 200 KB hygiene limit). Generated; never edit them.
 given through a copy of lakefile.toml; they change neither a build hash nor the
 `.olean` that the same arguments without the plugin produce. A module that fails this
 way (a pinned `maxHeartbeats` proof can, since kernel checking now counts) is
-built as the plain gate builds it and gets no record. The plugin's build output only identifies rebuilt modules.
+built as the plain gate builds it. Every target still requires a canonical record. The plugin's build output only identifies rebuilt modules.
 For those modules, and for targets fetched by Lake, the sole measurement route
 is Lean with the full Lake import setup and no outputs. DIR/records/<Module>.tsv holds first line, last
 line, raw heartbeats, kind and name per command. DIR/records/<Module>.inputs.json
@@ -46,8 +46,7 @@ measured 8201/8030 for one source, toolchain name and import closure).
 units. In a module whose source the branch changed (against the merge base with
 GATE_BASE, default origin/master), new and edited commands are set aside (they
 only print) and the others together are held to the baseline. A decrease in an
-unchanged module, a new module and a module without a record only print; so
-does every target outside the two roots (TestSuite, corpus, slow examples).
+unchanged module and a new module only print. A missing target record fails the gate.
 A module in GROWS_WITH_GOALS checks every registered goal, so its cost grows with
 each goal a branch adds: `check` prints its delta as `grows-with-goals` and never
 fails on it; the land regenerates its baseline (H10297).
@@ -59,7 +58,7 @@ import concurrent.futures, hashlib, itertools, json, os, pathlib, platform, re, 
 # Import drift, measured (hb3 result): 1290 modules rebuilt with unchanged source under six
 # leaf merges moved by at most 0.7 units; under a merge that changed 72 widely imported
 # files, 2 of 3200 rebuilt modules grew by more than 1% (1.5% and 1.7%), none by 2%.
-ROUTE = "lean-full-setup-no-outputs-v4"
+ROUTE = "lean-full-setup-no-outputs-v5"
 TOLERANCE = 2.0  # percent
 FLOOR = 10  # units; a growth below this never fails
 # Modules whose cost scales with the number of goals (H10297): reported, never a failure.
@@ -168,6 +167,15 @@ def import_closure(module, graph, dirs=None):
     return seen
 
 
+def toolchain_imports(prefix):
+    """Fingerprint the only remaining import search tree once per Tools instance."""
+    root = prefix / "lib/lean"
+    files = {path.relative_to(root).as_posix(): file_sha256(path)
+             for path in root.rglob("*")
+             if (".olean" in path.suffixes or path.suffix == ".ir") and path.is_file()}
+    return fingerprint(files)
+
+
 class Tools:
     """The toolchain, the compiled plugin and the record store."""
 
@@ -177,9 +185,15 @@ class Tools:
         import tomllib
         protected_configuration(tomllib.loads((ROOT / "lakefile.toml").read_text()))
         self.env = {**os.environ, **lake_env()}
-        self.env.pop("HEARTBEATS_BOUNDARY_NONCE", None)
-        self.env["LEAN_NUM_THREADS"] = "1"
         self.lean = self.env["LEAN"]
+        prefix = pathlib.Path(self.lean).resolve().parent.parent
+        self.import_hash = toolchain_imports(prefix)
+        # Only pass fingerprinted Lean variables and fixed inputs. In particular
+        # neither telemetry hooks nor a caller's loader overrides can affect counts.
+        self.compiler_env = {k: v for k, v in self.env.items()
+                             if k.startswith("LEAN_") and k not in UNRECORDED}
+        self.compiler_env.update(LEAN_NUM_THREADS="1", LEAN_SYSROOT=str(prefix),
+                                 LEAN_PATH=str(prefix / "lib/lean"), LANG="C.UTF-8")
         source = (HERE / "HeartbeatLinter.lean").read_bytes()
         key = hashlib.sha256(source + self.env.get("LEAN_GITHASH", "").encode()).hexdigest()[:16]
         self.graph = {}
@@ -205,7 +219,7 @@ class Tools:
         self.args = ["-j1", "-DElab.async=false", f"--plugin={self.plugin}"]
         # What a count depends on besides the source and the imports, without local paths.
         self.options = self.weak + ["-j1", "-DElab.async=false", f"--plugin=HeartbeatLinter@{key}"]
-        self.environment = environment(self.lean, self.env.get("LEAN_GITHASH", ""), self.options, self.env)
+        self.environment = environment(self.lean, self.env.get("LEAN_GITHASH", ""), self.options, self.compiler_env)
 
     def digest(self, path):
         self.stamps[path] = file_stamp(path)
@@ -264,7 +278,7 @@ class Tools:
                         if lib not in native:
                             native[lib] = self.digest(lib)
                         libraries[kind].append(native[lib])
-                out[module] = {"observer": self.plugin_hash, **libraries,
+                out[module] = {"observer": self.plugin_hash, "toolchainImports": self.import_hash, **libraries,
                                "route": ROUTE, "module": module, "olean": hashes[module],
                                "source": self.digest(path),
                                "imports": {m: hashes[m] for m in sorted(closure)},
@@ -557,8 +571,7 @@ def measure(tools, module, records):
     setup = measurement_setup(tools, module, inputs)
     setup_path = records / f"{module}.setup.json"
     setup_path.write_text(json.dumps(setup, sort_keys=True))
-    env = {**tools.env, "HEARTBEATS_DIR": str(records),
-           "LEAN_PATH": str(pathlib.Path(tools.lean).resolve().parent.parent / "lib/lean")}
+    env = {**tools.compiler_env, "HEARTBEATS_DIR": str(records)}
     done = subprocess.run([tools.lean, str(ROOT / source(module)), "--setup", str(setup_path),
                            *tools.weak, *tools.args], cwd=ROOT, env=env,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -592,8 +605,7 @@ def collect(directory, modules, fresh_only=False, provenance=None):
                 raise ValueError(f"heartbeats: damaged inputs for {module}")
             local[module] = inputs
             keys[module] = fingerprint(inputs)
-    plain = set((directory / "plain").read_text().split()) if (directory / "plain").exists() else set()
-    missing = [m for m in modules if not (records / f"{m}.tsv").exists() and m not in plain
+    missing = [m for m in modules if not (records / f"{m}.tsv").exists()
                and (ROOT / source(m)).is_file()]
     if local or (missing and not fresh_only):
         tools = Tools()
@@ -613,16 +625,20 @@ def collect(directory, modules, fresh_only=False, provenance=None):
             keys[module] = json.loads((records / f"{module}.inputs.json").read_text())["fingerprint"]
             dest = records / f"{module}.tsv"
             try:
-                verified_record(kept[module], keys[module])
+                # A writer replaces each file independently. Validate our own
+                # snapshot, and treat any torn pair as a miss before compiling.
+                shutil.copyfile(kept[module], dest)
+                shutil.copyfile(kept[module].with_suffix(".sha256"), dest.with_suffix(".sha256"))
+                verified_record(dest, keys[module])
             except (OSError, ValueError):
+                dest.unlink(missing_ok=True)
+                dest.with_suffix(".sha256").unlink(missing_ok=True)
                 compile_.append(module)
                 other = tools.foreign(module, kept[module]) if module in kept else 0
                 if other:  # never a delta against a count taken under other inputs
                     print(f"heartbeats: {module}: {other} kept record(s) measured under other imports, options "
                           "or environment (or keyed by its .olean alone), not used; compiling", file=sys.stderr)
             else:
-                shutil.copyfile(kept[module], dest)
-                shutil.copyfile(kept[module].with_suffix(".sha256"), dest.with_suffix(".sha256"))
                 provenance[module] = "kept"
         if compile_:
             print(f"heartbeats: compiling {len(compile_)} module(s) that have no record", file=sys.stderr)
@@ -709,7 +725,8 @@ def check(directory):
     fails = mismatches = unrecorded = 0
     for module in targets:
         if module not in rows:
-            print(f"no record {module}")
+            print(f"FAIL {module}: no canonical measurement")
+            fails += 1
             continue
         total = sum(r[2] for r in rows[module]) / 1000
         if module not in base:

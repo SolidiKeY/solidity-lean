@@ -57,6 +57,15 @@ class SerialBuildTests(unittest.TestCase):
              mock.patch.object(ratchet.subprocess, "call", side_effect=call):
             return ratchet.build(self.directory, targets)
 
+    def test_plain_target_must_be_measured(self):
+        (self.directory / "plain").write_text("First\n")
+        (self.directory / "targets").write_text("First\n")
+        with mock.patch.object(ratchet, "source", return_value=__file__):
+            self.assertEqual(ratchet.check(self.directory), 1)
+        self.tools.kept.assert_called_once_with(["First"], self.directory / "records")
+        with mock.patch.object(ratchet, "collect", return_value={}):
+            self.assertEqual(ratchet.check(self.directory), 1)
+
     def test_multi_target_success_and_manifest(self):
         self.assertEqual(self.run_build([(0, []), (0, [])]), 0)
         self.assertEqual(self.events, [("instrumented", "First"), ("instrumented", "Second")])
@@ -175,7 +184,7 @@ class SerialBuildTests(unittest.TestCase):
     def test_pin_transitive_artifacts_and_exclude_local_search(self):
         records = self.directory
         self.tools.lean = "/toolchain/bin/lean"
-        self.tools.env = {"LEAN_PATH": "/stale"}
+        self.tools.compiler_env = {"LEAN_PATH": "/toolchain/lib/lean"}
         self.tools.paths = {"D": Path("/cache/1.olean"), "T": Path("/cache/2.olean")}
         ratchet.write_inputs(records / "M.inputs.json", {"imports": {"D": "1", "T": "2"}})
         setup = {"name": "M", "isModule": False, "dynlibs": ["native.so"],
@@ -551,6 +560,7 @@ class MeasurementInputsTests(unittest.TestCase):
         if not (self.root / "lakefile.toml").exists():
             (self.root / "lakefile.toml").write_text("")
         tools.stamps = {}
+        tools.import_hash = "imports"
         tools.plugin_hash = "observer"
         tools.setups = {m: {"isModule": False, "options": {}, "plugins": [], "dynlibs": []}
                         for m in hashes}
@@ -658,6 +668,34 @@ class MeasurementInputsTests(unittest.TestCase):
         path.write_text("\n" + path.read_text())
         self.assertNotEqual(first, self.tools(hashes).kept(["A.Top"]))
 
+    def test_concurrent_publication_between_copies_is_a_miss(self):
+        hashes = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
+        self.collect(hashes, "1\t1\t12\teoi\n")
+        path = self.tools(hashes).kept(["A.Top"])["A.Top"]
+        copyfile = ratchet.shutil.copyfile
+
+        def publish(src, dest):
+            copyfile(src, dest)
+            if src == path:
+                path.write_text("1\t1\t13\teoi\n")
+                ratchet.seal(path, path.name.split(".")[-2])
+
+        with mock.patch.object(ratchet.shutil, "copyfile", side_effect=publish):
+            rows, provenance, _ = self.collect(hashes, "1\t1\t14\teoi\n")
+        self.assertEqual(provenance, {"A.Top": "compiled"})
+        self.assertEqual(rows["A.Top"][0][2], 14)
+
+    def test_toolchain_import_bytes_affect_store_key(self):
+        path = self.root / "lib/lean/Init.olean"
+        path.parent.mkdir(parents=True)
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        path.write_bytes(b"one")
+        tools.import_hash = ratchet.toolchain_imports(self.root)
+        first = tools.kept(["A.Top"])
+        path.write_bytes(b"two")
+        tools.import_hash = ratchet.toolchain_imports(self.root)
+        self.assertNotEqual(first, tools.kept(["A.Top"]))
+
     def test_mixed_route_store_miss_then_canonical_hit(self):
         hashes = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
         inputs = self.tools(hashes).inputs(["A.Top"])["A.Top"]
@@ -719,7 +757,7 @@ class EnvironmentTests(unittest.TestCase):
                          "binaries.lib/lean/libleanshared.so")
 
     def test_child_uses_fingerprinted_inheritance_and_lake_overrides(self):
-        inherited = {"LD_PRELOAD": "/fixture.so", "LEAN_EXTRA": "caller",
+        inherited = {"SOLKEY_U01_TELEMETRY": "enabled", "LD_PRELOAD": "/fixture.so", "LEAN_EXTRA": "caller",
                      "LEAN_NUM_THREADS": "1", "HEARTBEATS_STORE": str(self.dir)}
         overrides = {"LEAN": str(self.prefix / "bin/lean"), "LEAN_EXTRA": "lake",
                      "LEAN_GITHASH": "g", "LEAN_PATH": "/stale"}
@@ -738,7 +776,9 @@ class EnvironmentTests(unittest.TestCase):
             os.environ["LD_PRELOAD"] = "/later.so"
             ratchet.measure(tools, "M", self.dir)
         child = run.call_args.kwargs["env"]
-        self.assertEqual(tools.environment["variables"], {"LD_PRELOAD": "/fixture.so", "LEAN_EXTRA": "lake"})
+        self.assertNotIn("LD_PRELOAD", child)
+        self.assertNotIn("SOLKEY_U01_TELEMETRY", child)
+        self.assertEqual(tools.environment["variables"], {"LEAN_EXTRA": "lake"})
         for name, value in tools.environment["variables"].items():
             self.assertEqual(child[name], value)
         self.assertEqual(child["LEAN_NUM_THREADS"], "1")
@@ -751,6 +791,7 @@ class EnvironmentTests(unittest.TestCase):
         tools.options, tools.store = ["-j1"], self.dir
         (self.here / "A.lean").write_text("def x := 1")
         tools.stamps = {}
+        tools.import_hash = "imports"
         tools.plugin_hash = "observer"
         tools.setups = {"A": {"isModule": False, "options": {}, "plugins": [], "dynlibs": []}}
         tools.oleans = lambda modules: {m: "1" for m in modules}
