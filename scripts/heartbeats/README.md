@@ -160,19 +160,30 @@ mkdir "$RUN"
 export LEAN_NUM_THREADS=1 HEARTBEATS_JOBS=1
 ratchet=scripts/heartbeats/library/ratchet.py
 targets=(Solidity.Goals.Pins.Stable Solidity.Tools.CreationTryReplay Solidity.Tools.LibraryTryReplay)
+check_status=0
+check_run() {
+  local run=$1 status
+  if python3 -B "$ratchet" check "$RUN/$run" 2>&1 | tee "$RUN/$run-check.log"; then
+    status=0
+  else
+    status=$?
+    check_status=1
+  fi
+  printf '%s\n' "$status" > "$RUN/$run-check.status"
+}
 export HEARTBEATS_STORE="$RUN/cold-store"
 python3 -B "$ratchet" build "$RUN/cold" "${targets[@]}" 2>&1 | tee "$RUN/cold-build.log"
-python3 -B "$ratchet" check "$RUN/cold" 2>&1 | tee "$RUN/cold-check.log"
+check_run cold
 
 # Fresh baseline route: no kept records, then check recompiles missing targets.
 export HEARTBEATS_STORE="$RUN/baseline-store"
 python3 -B "$ratchet" build "$RUN/baseline" "${targets[@]}" 2>&1 | tee "$RUN/baseline-build.log"
-python3 -B "$ratchet" check "$RUN/baseline" 2>&1 | tee "$RUN/baseline-check.log"
+check_run baseline
 
 # A warm repeat uses the cold store and the unchanged build artifacts.
 export HEARTBEATS_STORE="$RUN/cold-store"
 python3 -B "$ratchet" build "$RUN/warm" "${targets[@]}" 2>&1 | tee "$RUN/warm-build.log"
-python3 -B "$ratchet" check "$RUN/warm" 2>&1 | tee "$RUN/warm-check.log"
+check_run warm
 
 for module in "${targets[@]}"; do
   for run in cold baseline warm; do
@@ -186,11 +197,13 @@ for module in "${targets[@]}"; do
 done
 cmp "$RUN/cold/environment.json" "$RUN/baseline/environment.json"
 cmp "$RUN/cold/environment.json" "$RUN/warm/environment.json"
+exit "$check_status"
 ```
 
-The script stops on the first failure, including a baseline mismatch. Retain the
-partial logs and status as a hold; investigate and rerun rather than treating
-missing later comparisons as successful.
+Check failures are recorded in `*-check.status` and do not prevent the remaining
+comparison runs; the script exits nonzero after comparisons if any check failed.
+A build or comparison failure stops the script. Retain partial logs and status as
+a hold; missing later comparisons are not successful comparisons.
 
 Check the logs as well as the comparisons: the baseline must say the three
 records were `compiled now` (not fresh or kept), and the warm run must say they
@@ -200,7 +213,7 @@ and repeat with stable artifacts. `check` reports aggregate provenance, so with
 exactly these three targets require respectively `3 compiled now` and `3 kept`.
 Compare the full TSV bytes, not just totals; equal totals can hide different
 command rows. Keep `targets`, `plain`, all records and input JSON, environments,
-logs and the `cmp` outcomes. Record the exact commands, head and clean-tree
+logs, check statuses and the `cmp` outcomes. Record the exact commands, head and clean-tree
 status, source and imported `.olean` identities, toolchain version and binary
 hashes, options, environment fingerprints, cache/store setup, per-target raw and
 summed counts, and fresh/compiled/kept provenance. Archive this evidence under
