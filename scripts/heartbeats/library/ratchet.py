@@ -231,12 +231,10 @@ class Tools:
                 leanc = os.path.join(os.path.dirname(self.lean), "leanc")
                 subprocess.check_call([leanc, "-shared", "-DLEAN_EXPORTING", "-o", so, c])
                 os.replace(so, self.plugin)
-        self.plugin_hash = self.digest(self.plugin)
         self.weak = weak_args()
         self.args = ["-j1", "-DElab.async=false", f"--plugin={self.plugin}"]
         # What a count depends on besides the source and the imports, without local paths.
         self.options = self.weak + ["-j1", "-DElab.async=false", f"--plugin=HeartbeatLinter@{key}"]
-        self.environment = environment(self.lean, self.env.get("LEAN_GITHASH", ""), self.options, self.env)
 
     def native_dependencies(self, binary, env):
         """Resolve ELF dependencies under the replay loader settings, including preloads."""
@@ -257,36 +255,60 @@ class Tools:
         for path in tree_files([lib], directories):
             if ".olean" in path.suffixes or path.suffix in (".ir", ".so"):
                 runtime.add(path)
-        for binary in (self.lean, self.plugin):
-            runtime.update(self.native_dependencies(binary, child))
+        # A new resolution may select a different file already present in
+        # runtime. Preserve the ordered selections for each binary separately.
+        loader = [[str(p) for p in self.native_dependencies(binary, child)]
+                  for binary in (self.lean, self.plugin)]
         # Multiple module prefixes can resolve to the same tree. Preserve
         # each mapping even though we hash the underlying files only once.
         for directory in directories:
             self.stamps.setdefault(directory, file_stamp(directory))
-        return runtime, {str(k): v for k, v in directories.items()}
+        return {str(p) for p in runtime}, {str(k): v for k, v in directories.items()}, loader
 
     def compiler_inputs(self, child):
         self.runtime = self.compiler_files(child)
-        files, directories = self.runtime
-        return fingerprint({"files": {str(p): self.digest(p) for p in files},
-                            "directories": directories})
+        files, directories, loader = self.runtime
+        hashes = {p: self.digest(p) for p in files.union(*loader)}
+        self.plugin_hash = hashes[str(self.plugin)]
+        # Derive the portable baseline and the local store key from the very
+        # same bytes. Only the local key needs checkout and installation paths.
+        prefix = pathlib.Path(self.lean).parent.parent
+        def portable(name):
+            path = pathlib.Path(name)
+            if path == self.plugin:
+                return "<observer>"
+            return str(path.relative_to(prefix)) if path.is_relative_to(prefix) else path.name
+
+        self.environment = environment(self.lean, self.env.get("LEAN_GITHASH", ""), self.options, child,
+                                       digest=lambda path: hashes[str(path)])
+        self.environment["compiler"] = fingerprint({
+            "files": {portable(p): hashes[p] for p in files},
+            "directories": {portable(k): portable(v) for k, v in directories.items()},
+            "loader": [[(portable(p), hashes[p]) for p in deps] for deps in loader]})
+        return fingerprint({"files": hashes, "directories": directories, "loader": loader})
+
+    def prepare_environment(self, records):
+        """Stamp the build environment even when Lake fetches all targets."""
+        self.compiler_inputs(replay_environment(self, records))
 
     def digest(self, path):
         stamp = file_stamp(path)
         result = file_sha256(path)
         if stamp != file_stamp(path):
             raise ValueError(f"heartbeats: changed while hashing: {path}")
-        self.stamps.setdefault(path, stamp)
+        self.stamps.setdefault(pathlib.Path(path), stamp)
         return result
+
+    def git_sources(self, child):
+        listed = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard"],
+                                         cwd=ROOT, env=child, text=True)
+        return [name for name in listed.split("\n") if name.endswith(".lean")]
 
     def import_inventory(self, child):
         """Mirror the Git view of VerifierPackageImports and cover ImportMetadata's source search."""
-        def git_sources():
-            listed = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard"],
-                                             cwd=ROOT, env=child, text=True)
-            return [name for name in listed.split("\n") if name.endswith(".lean")]
-
-        names = git_sources()
+        names = self.git_sources(child)
+        if self.inventory is None:
+            self.git_listing = names
         index = ROOT / subprocess.check_output(
             ["git", "rev-parse", "--git-path", "index"], cwd=ROOT, env=child, text=True).rstrip("\n")
         if index.is_file():
@@ -327,7 +349,7 @@ class Tools:
             "directories": {str(k): v for k, v in directories.items()},
             "sources": sources,
             "classifier": self.digest(ROOT / "scripts/coord-tools/controls-classify.py")})
-        if git_sources() != names:
+        if self.git_sources(child) != names:
             raise ValueError("heartbeats: Git inventory changed while hashing")
         return result
 
@@ -364,7 +386,7 @@ class Tools:
                  *setup["plugins"], *setup["dynlibs"],
                  *(self.paths[name] for name in inputs["imports"])]
         for path in paths:
-            if file_stamp(path) != self.stamps[path]:
+            if file_stamp(path) != self.stamps[pathlib.Path(path)]:
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
 
     def oleans(self, modules):
@@ -405,7 +427,7 @@ class Tools:
         native, inventories = {}, {}
         # Only normalize the receipt. Run every probe with the live replay
         # directory, since programs on PATH can inspect HEARTBEATS_DIR.
-        _, child = replay_command(self, modules[0], records if records is not None else self.store)
+        child = replay_environment(self, records if records is not None else self.store)
         self.child = child
         self.native = native
         self.external = {}
@@ -423,8 +445,9 @@ class Tools:
                     libraries[kind] = []
                     for lib in setup[kind]:
                         if lib not in native:
-                            native[lib] = {"binary": self.digest(lib), "dependencies": {
-                                str(p): self.digest(p) for p in self.native_dependencies(lib, child)}}
+                            paths = [str(p) for p in self.native_dependencies(lib, child)]
+                            native[lib] = {"binary": self.digest(lib), "resolution": paths,
+                                           "dependencies": {p: self.digest(p) for p in paths}}
                         libraries[kind].append(native[lib])
                 imports = {m: hashes[m] for m in sorted(closure)}
                 setup = measurement_setup(self, module, {"imports": imports})
@@ -447,8 +470,8 @@ class Tools:
         if self.compiler_files(self.child) != self.runtime:
             raise ValueError("heartbeats: measurement input changed: compiler membership")
         for lib, spec in self.native.items():
-            current = {str(p) for p in self.native_dependencies(lib, self.child)}
-            if current != set(spec["dependencies"]):
+            current = [str(p) for p in self.native_dependencies(lib, self.child)]
+            if current != spec["resolution"]:
                 raise ValueError(f"heartbeats: measurement input changed: dependencies of {lib}")
         inventories = {}
         for path, expected in self.external.items():
@@ -461,6 +484,10 @@ class Tools:
         for path, stamp in self.stamps.items():
             if stamp != file_stamp(path):
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
+
+        # A large stamp pass is itself a window for a membership-only change.
+        if self.inventory is not None and self.git_sources(self.child) != self.git_listing:
+            raise ValueError("heartbeats: Git inventory changed during verification")
 
     def kept(self, modules, records=None, *, snapshot=None):
         """module -> where its record is kept: named after a fingerprint of all its inputs, so a
@@ -509,7 +536,7 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
-def environment(lean, githash, options, variables=None):
+def environment(lean, githash, options, variables=None, *, digest=file_sha256):
     """What a count depends on besides the source and the imports: the toolchain by name and by
     the bytes of its binaries (the same LEAN_GITHASH can name another build), the machine, the
     options and the variables Lean reads. A count is compared only with a baseline measured under
@@ -517,9 +544,9 @@ def environment(lean, githash, options, variables=None):
     one source and one toolchain name)."""
     variables = os.environ if variables is None else variables
     prefix = pathlib.Path(lean).resolve().parent.parent
-    binaries = {"bin/lean": file_sha256(prefix / "bin/lean")}
+    binaries = {"bin/lean": digest(prefix / "bin/lean")}
     for library in sorted((prefix / "lib/lean").glob("lib*.so")):
-        binaries[f"lib/lean/{library.name}"] = file_sha256(library)
+        binaries[f"lib/lean/{library.name}"] = digest(library)
     return {"toolchain": githash, "binaries": binaries, "machine": platform.machine(),
             "system": platform.system(), "options": list(options),
             "variables": {k: variables[k] for k in sorted(variables)
@@ -673,6 +700,7 @@ def build(directory, targets):
     except (OSError, subprocess.CalledProcessError, KeyError) as error:
         print(f"heartbeats: no plugin or environment ({error}); plain build", file=sys.stderr)
         return plain_build(targets)
+    tools.prepare_environment(records)
     write_environment(directory, tools.environment)
     extra = "".join(json.dumps(a) + ", " for a in tools.args)
     lakefile, count = re.subn(r"(?m)^weakLeanArgs = \[", lambda m: m.group(0) + extra, (ROOT / "lakefile.toml").read_text())
@@ -767,14 +795,19 @@ def measurement_setup(tools, module, inputs):
     return setup
 
 
-def replay_command(tools, module, records):
-    """Use the same argument and environment construction for hashing and execution."""
+def replay_environment(tools, records):
     # Do not pass credentials or per-gate metadata into Lean. Otherwise a
     # later write in a different shell cannot verify the same measurement.
     env = {k: v for k, v in tools.env.items() if k.startswith(("LEAN_", "LC_")) or
            k in ("PATH", "HOME", "LANG", "LD_LIBRARY_PATH", "LD_PRELOAD")}
     env["HEARTBEATS_DIR"] = str(records)
     env["LEAN_PATH"] = str(pathlib.Path(tools.lean).resolve().parent.parent / "lib/lean")
+    return env
+
+
+def replay_command(tools, module, records):
+    """Use the same argument and environment construction for hashing and execution."""
+    env = replay_environment(tools, records)
     path = replay_source(module)
     extra = []
     if path != ROOT / source(module):
@@ -855,8 +888,6 @@ def collect(directory, modules, fresh_only=False, provenance=None, measured_env=
     missing = [m for m in modules if m not in local and replay_source(m).is_file()]
     if local or (missing and not fresh_only):
         tools = Tools()
-        if missing and not fresh_only and run_fp is None:
-            write_environment(directory, tools.environment)
         # A second query for misses could replace a shared import stamp
         # while leaving an old local measurement in the result.
         snapshot = tools.inputs(sorted(set(local).union(missing)), records)
@@ -922,6 +953,8 @@ def collect(directory, modules, fresh_only=False, provenance=None, measured_env=
         raise ReplayChanged(f"heartbeats: cannot validate canonical record ({error})") from error
     if tools is not None:
         tools.verify_snapshot()
+        if run_fp is None and not fresh_only:
+            write_environment(directory, tools.environment)
         if measured_env is not None:
             measured_env.update(tools.environment)
     # Do not leave a usable local seal on a replay rejected by final verification.

@@ -595,7 +595,6 @@ class MeasurementInputsTests(unittest.TestCase):
         tools.env = {"LEAN_GITHASH": "g"}
         tools.store, tools.graph, tools.others = self.store, {}, None
         tools.options = ["--tstack=131072", "-j1", "-DElab.async=false", "--plugin=HeartbeatLinter@k"]
-        tools.environment = {"toolchain": "g", "binaries": {"bin/lean": "b"}, "options": tools.options}
         if not (self.root / "lakefile.toml").exists():
             (self.root / "lakefile.toml").write_text("")
         tools.stamps = {}
@@ -605,7 +604,6 @@ class MeasurementInputsTests(unittest.TestCase):
         Path(tools.lean).touch(exist_ok=True)
         tools.plugin = self.root / "observer.so"
         tools.plugin.touch(exist_ok=True)
-        tools.plugin_hash = "observer"
         tools.paths = {m: self.root / f"{m}.olean" for m in hashes}
         tools.args, tools.weak = ["-j1"], []
         tools.setups = {m: {"name": m, "importArts": {}, "isModule": False, "options": {}, "plugins": [], "dynlibs": []}
@@ -703,6 +701,27 @@ class MeasurementInputsTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Git inventory changed"):
                 tools.verify_snapshot()
 
+    def test_git_addition_after_last_hash_listing_during_stamp_walk(self):
+        tools = self.inventory_tools()
+        tools.kept(["A.Top"])
+        stamp = ratchet.file_stamp
+        listing = tools.git_sources
+        count = 0
+        def listed(child):
+            nonlocal count
+            result = listing(child)
+            count += 1
+            return result
+        def add_during_stamps(path):
+            result = stamp(path)
+            if count == 2 and path == self.root:
+                (self.root / "VeryLate.lean").touch()
+            return result
+        with mock.patch.object(tools, "git_sources", side_effect=listed), \
+             mock.patch.object(ratchet, "file_stamp", side_effect=add_during_stamps):
+            with self.assertRaisesRegex(ValueError, "Git inventory changed during verification"):
+                tools.verify_snapshot()
+
     def test_import_snapshot_python_and_override_header(self):
         tools = self.inventory_tools()
         (self.root / "A/Top.lean").write_text("def x := readImportSnapshot")
@@ -791,6 +810,43 @@ class MeasurementInputsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "compiler membership"):
             tools.verify_snapshot()
 
+    def test_loader_switch_with_unchanged_runtime_set_changes_baseline(self):
+        tools = self.tools({"A.Top": "1"})
+        (self.root / "A/Top.lean").write_text("def x := 1")
+        lib = self.root / "lib/lean"
+        lib.mkdir(parents=True)
+        a, b = lib / "libFirst.so", lib / "libSecond.so"
+        a.write_bytes(b"first")
+        b.write_bytes(b"second")
+        selected = [a]
+        tools.native_dependencies = lambda binary, child: selected
+        before = tools.kept(["A.Top"])
+        baseline = ratchet.environment_fingerprint(tools.environment)
+        selected[:] = [b]
+        with self.assertRaisesRegex(ValueError, "compiler membership"):
+            tools.verify_snapshot()
+        self.assertNotEqual(before, tools.kept(["A.Top"]))
+        self.assertNotEqual(baseline, ratchet.environment_fingerprint(tools.environment))
+
+    def test_baseline_uses_live_compiler_and_observer_snapshot(self):
+        tools = self.tools({"A.Top": "1"})
+        (self.root / "A/Top.lean").write_text("def x := 1")
+        tools.prepare_environment(self.store)
+        old = tools.environment
+        Path(tools.lean).write_bytes(b"replacement compiler")
+        tools.plugin.write_bytes(b"replacement observer")
+        inputs = tools.inputs(["A.Top"])["A.Top"]
+        self.assertNotEqual(old, tools.environment)
+        self.assertEqual(tools.environment["binaries"]["bin/lean"], ratchet.file_sha256(tools.lean))
+        self.assertEqual(inputs["observer"], ratchet.file_sha256(tools.plugin))
+        self.assertEqual(inputs["environment"], ratchet.environment_fingerprint(tools.environment))
+        run = self.root.parent / "run"
+        run.mkdir()
+        ratchet.write_environment(run, old)
+        with mock.patch.object(ratchet, "Tools", return_value=tools):
+            with self.assertRaisesRegex(ValueError, "measurement environment changed"):
+                ratchet.collect(run, ["A.Top"])
+
     def test_compiler_alias_retarget_with_unchanged_files(self):
         tools = self.tools({"A.Top": "1"})
         (self.root / "A/Top.lean").write_text("def x := 1")
@@ -865,13 +921,13 @@ class MeasurementInputsTests(unittest.TestCase):
         header.write_text("prelude")
         python.chmod(0o755)
         tools.env.update(PATH=str(python.parent) + os.pathsep + os.defpath, LEAN_SRC_PATH=str(header.parent))
-        ratchet.write_environment(run, tools.environment)
         def replay(_tools, name, dest):
             (dest / f"{name}.tsv").write_text("1\t1\t73\teoi\n")
             return True
         with mock.patch.object(ratchet, "Tools", return_value=tools), \
              mock.patch.object(ratchet, "measure", side_effect=replay) as measure:
             kept = tools.kept([module], records)[module]
+            ratchet.write_environment(run, tools.environment)
             local = records / f"{module}.tsv"
             local.write_text("1\t1\t19\teoi\n")
             ratchet.seal(local, kept.name.split(".")[-2])
@@ -1111,6 +1167,8 @@ class EnvironmentTests(unittest.TestCase):
              mock.patch.object(ratchet, "measurement_setup", return_value={}), \
              mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
             tools = ratchet.Tools()
+            tools.native_dependencies = lambda binary, child: []
+            tools.prepare_environment(self.dir)
             tools.child = ratchet.replay_command(tools, "M", self.dir)[1]
             tools.snapshot = {"M": {"setup": ratchet.fingerprint({}),
                                     "argv": ratchet.replay_command(tools, "M", "<records>")[0]}}
@@ -1131,7 +1189,6 @@ class EnvironmentTests(unittest.TestCase):
         tools.options, tools.store = ["-j1"], self.dir
         (self.here / "A.lean").write_text("def x := 1")
         tools.stamps = {}
-        tools.plugin_hash = "observer"
         tools.native_dependencies = lambda binary, env: []
         tools.lean = str(self.prefix / "bin/lean")
         tools.plugin = self.prefix / "lib/lean/libleanshared.so"
@@ -1143,7 +1200,7 @@ class EnvironmentTests(unittest.TestCase):
              mock.patch.object(ratchet, "source_dirs", return_value=[self.here]):
             tools.environment = self.env()
             first = tools.kept(["A"])["A"]
-            tools.environment = self.env({"LEAN_EXTRA": "1"})
+            tools.env["LEAN_EXTRA"] = "1"
             self.assertNotEqual(first, tools.kept(["A"])["A"])
 
     def baseline(self, text):

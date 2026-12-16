@@ -130,7 +130,11 @@ Cache decisions, compilation, comparison and baseline updates use the
 same verified input snapshot and environment held in memory.
 A changed input receipt or setup aborts collection. Local seals and shared
 records are published from validated bytes after the final input check.
-The Linux factory resolves native dependencies with `ldd`. Lean receives
+The Linux factory uses `ldd` and checks the ordered resolutions for Lean,
+the observer and each module library again at final verification. The
+library ratchet derives its portable compiler identity from the same
+snapshot of compiler, toolchain, observer and loader-selected bytes as
+the local key. It removes installation paths from that identity. Lean receives
 only its `LEAN_*` settings, locale, home, executable and loader paths,
 `LD_PRELOAD` and the observer output directory. The store key uses a
 digest of this environment. Telemetry hooks are excluded. The reader
@@ -145,7 +149,8 @@ an old run directory that lacks the current route.
 For import checks, Git lists files from the checkout in the replay child
 environment, including the live `HEARTBEATS_DIR`. The replay drops an
 inherited `GIT_INDEX_FILE`. The collector also checks the effective index
-and source directory stamps for changes during replay.
+and source directory stamps for changes during replay, then rechecks Git
+membership after the stamp walk.
 The key includes membership, file bytes, the classifier, the resolved
 `python3` and Git paths and bytes, and Lean headers across the checkout,
 vendor, `LEAN_SRC_PATH` and toolchain source trees. Directory links and
