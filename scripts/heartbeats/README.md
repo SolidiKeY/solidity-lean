@@ -102,7 +102,10 @@ even when Lake has fetched a new one. The pinned setup is saved alongside
 each fresh measurement as `records/<Module>.setup.json`. Replay follows Lake's
 source directories, including the vendored LeanTeX root. The key covers
 external fixtures read during elaboration (including source-relative
-`solc_import` JSON), dynamic fixture inventories and import-check sources.
+`solc_import` JSON) and dynamic fixture inventories. Import checks can execute programs
+selected through `PATH` and read headers through `LEAN_SRC_PATH`. Their project
+inventory is diagnostic. Each consuming phase reruns these checks without
+using or publishing cached measurements, even within a single run.
 
 A gate build still loads the plugin for the existing serial
 build and fallback logic. Every listed target still needs a canonical
@@ -135,10 +138,11 @@ entries mixed build and recompile measurements under a single key. They
 will miss automatically. Rerun `build` before using `check` or `write` on
 an old run directory that lacks the current route.
 
-A post-merge `write DIR` may run in another checkout. When the current
-inputs differ, it measures the listed targets and recorded modules in a
-temporary directory using the current keys. The original run stays intact.
-Missing measurements cannot silently carry an old baseline forward.
+A post-merge `write DIR` refreshes only modules in the current library roots.
+If the run has moved, lacks canonical seals or contains older build
+measurements, the writer measures those modules in a temporary directory
+using current inputs. It leaves the supplied run intact. Both incremental
+and full refreshes require complete coverage before changing any baseline.
 
 The environment is part of those inputs: the toolchain by `lean --githash` and by the
 sha256 of `bin/lean` and `lib/lean/lib*.so` (one name can stand for another build), for

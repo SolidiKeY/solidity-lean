@@ -268,7 +268,8 @@ class Tools:
                 if candidate.is_relative_to(ROOT) and candidate.is_file():
                     result[str(candidate.relative_to(ROOT))] = self.digest(candidate)
         if any(command in text for command in ("#check_controls_imports", "#check_verifier_package_imports",
-                                               "#verifier_package_snapshot", "readImportSnapshot")):
+                                               "#verifier_package_snapshot", "#controls_import_certificate",
+                                               "readImportSnapshot")):
             if "inventory" not in inventories:
                 files = [*ROOT.glob("*.lean"), ROOT / "scripts/coord-tools/controls-classify.py",
                          *(p for d in (ROOT / "Solidity", ROOT / "Tools", ROOT / "vendor/LeanTeX",
@@ -278,6 +279,8 @@ class Tools:
                 inventories["inventory"] = fingerprint({
                     "listed": [name for name in listed if name.endswith(".lean")],
                     "sources": {str(p): self.digest(p) for p in files}})
+            # Diagnostic only. PATH-selected programs, their own dependencies,
+            # Git state and Lean source search paths are not a closed inventory.
             result["inventory"] = inventories["inventory"]
         return result
 
@@ -704,6 +707,11 @@ class ReplayChanged(ValueError):
     """A valid gate measurement needs a fresh replay in the refresh checkout."""
 
 
+def requires_fresh_replay(inputs):
+    """Import checks invoke tools and inspect source paths outside Lake's graph."""
+    return "inventory" in inputs.get("external", {})
+
+
 def collect(directory, modules, fresh_only=False, provenance=None):
     """module -> rows, from this build's records, else the ones kept for the same inputs,
     else a compile. provenance, when given, gets module -> fresh, kept or compiled."""
@@ -717,15 +725,22 @@ def collect(directory, modules, fresh_only=False, provenance=None):
     for module in modules:
         if (records / f"{module}.tsv").exists():
             path = records / f"{module}.inputs.json"
-            inputs = json.loads(path.read_text()) if path.exists() else {}
-            if inputs.get("route") != ROUTE:
-                raise ValueError(f"heartbeats: unknown measurement route for {module}; rerun build")
+            try:
+                inputs = json.loads(path.read_text())
+            except (OSError, ValueError) as error:
+                raise ReplayChanged(f"heartbeats: unknown measurement route for {module} (unreadable inputs)") from error
+            if not isinstance(inputs, dict) or inputs.get("route") != ROUTE:
+                raise ReplayChanged(f"heartbeats: unknown measurement route for {module}; rerun build")
             if not inputs.get("environment"):
                 raise ValueError(f"heartbeats: missing record environment for {module}; rerun build")
             if inputs["environment"] != run_fp or run_fp != environment_fingerprint(run_env):
                 raise ValueError(f"heartbeats: {module} measured under another run environment")
             if inputs.pop("fingerprint", None) != fingerprint(inputs):
-                raise ValueError(f"heartbeats: damaged inputs for {module}")
+                raise ReplayChanged(f"heartbeats: damaged inputs for {module}")
+            if requires_fresh_replay(inputs):
+                if fresh_only:
+                    raise ReplayChanged(f"heartbeats: fresh import check required for {module}")
+                continue
             local[module] = inputs
             keys[module] = fingerprint(inputs)
     missing = [m for m in modules if m not in local and replay_source(m).is_file()]
@@ -747,9 +762,14 @@ def collect(directory, modules, fresh_only=False, provenance=None):
         unknown = sorted(set(missing) - kept.keys())
         if unknown:
             raise ValueError(f"heartbeats: unresolved measurement inputs for {', '.join(unknown)}")
-        compile_ = []
+        compile_, transient = [], set()
         for module in missing:
-            keys[module] = json.loads((records / f"{module}.inputs.json").read_text())["fingerprint"]
+            inputs = json.loads((records / f"{module}.inputs.json").read_text())
+            keys[module] = inputs["fingerprint"]
+            if requires_fresh_replay(inputs):
+                transient.add(module)
+                compile_.append(module)
+                continue
             dest = records / f"{module}.tsv"
             try:
                 verified_record(kept[module], keys[module], dest)
@@ -772,10 +792,14 @@ def collect(directory, modules, fresh_only=False, provenance=None):
                         complete_record(path, data)
                         seal(path, keys[module], data)
                         provenance[module] = "compiled"
-                        publish[module] = kept[module]
-                    elif (directory / "targets").exists():
+                        if module not in transient:
+                            publish[module] = kept[module]
+                    else:
                         raise ValueError(f"heartbeats: pinned measurement failed for {module}")
-    out = {m: verified_record(records / f"{m}.tsv", keys[m]) for m in modules if (records / f"{m}.tsv").exists()}
+    try:
+        out = {m: verified_record(records / f"{m}.tsv", key) for m, key in keys.items()}
+    except (OSError, ValueError) as error:
+        raise ReplayChanged(f"heartbeats: cannot validate canonical record ({error})") from error
     if tools is not None:
         tools.verify_snapshot()
     for module, dest in publish.items():
@@ -908,7 +932,7 @@ def write(directory):
     measured = {}
     base = read_baselines(measured)
 
-    def taken(where):
+    def taken(where, rows):
         run_fp, run_env = read_environment(where)
         for module, record in rows.items():
             base[module] = round(sum(r[2] for r in record) / 1000)
@@ -917,12 +941,20 @@ def write(directory):
                 raise ValueError(f"heartbeats: cannot write {module} under another run environment")
             measured[module] = (fp, run_env)
 
-    if directory is None:
+    registered = set(itertools.chain.from_iterable(libraries.values()))
+
+    def refresh(modules):
+        # Never change the supplied run, even when upgrading pre-canonical
+        # records. Finish all measurements before touching any baseline file.
         with tempfile.TemporaryDirectory() as tmp:
-            rows = collect(tmp, [m for modules in libraries.values() for m in modules])
-            taken(tmp)
-        for module in (m for modules in libraries.values() for m in modules if m not in rows):
-            print(f"no record {module}" + (" (baseline kept)" if module in base else ""))
+            rows = collect(tmp, modules)
+            if set(rows) != set(modules):
+                raise ValueError(f"heartbeats: incomplete refresh: {sorted(set(modules) - rows.keys())}")
+            taken(tmp, rows)
+            return rows
+
+    if directory is None:
+        rows = refresh(sorted(registered))
     else:
         directory = pathlib.Path(directory)
         records = directory / "records"
@@ -931,22 +963,18 @@ def write(directory):
         required.update(p.name.removesuffix(".inputs.json") for p in records.glob("*.inputs.json"))
         if targets.exists():
             required.update(targets.read_text().split())
-        modules = sorted(required)
+        # Only the current library roots have writable baselines. In particular
+        # an earlier build may name a module deleted by the merge.
+        modules = sorted(required & registered)
         try:
             rows = collect(directory, modules, fresh_only=True)
-            if set(rows) != required:
+            if set(rows) != set(modules):
                 raise ReplayChanged("heartbeats: missing gate records")
         except ReplayChanged as error:
-            # Factory refresh may run in a different checkout with different
-            # absolute paths. Never relabel the old run or overwrite its evidence.
             print(f"{error}; measuring refresh inputs", file=sys.stderr)
-            with tempfile.TemporaryDirectory() as tmp:
-                rows = collect(tmp, modules)
-                if set(rows) != required:
-                    raise ValueError(f"heartbeats: incomplete refresh: {sorted(required - rows.keys())}")
-                taken(tmp)
+            rows = refresh(modules)
         else:
-            taken(directory)
+            taken(directory, rows)
     seen = set()
     for root in ROOTS:
         files, envs = {}, {}

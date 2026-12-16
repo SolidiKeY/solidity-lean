@@ -659,6 +659,50 @@ class MeasurementInputsTests(unittest.TestCase):
             listing.return_value = ""
             self.assertNotEqual(changed, tools.kept(["A.Top"]))
 
+    def test_import_checks_replay_even_with_valid_local_and_shared_records(self):
+        module = "A.Top"
+        top = self.root / "A/Top.lean"
+        top.write_text("#check_controls_imports Solidity.Controls.Source.snapshot")
+        classifier = self.root / "scripts/coord-tools/controls-classify.py"
+        classifier.parent.mkdir(parents=True)
+        classifier.touch()
+        run = self.root / "run"
+        records = run / "records"
+        records.mkdir(parents=True)
+        tools = self.tools({module: "1"})
+        python = self.root / "bin/python3"
+        header = self.root / "override/Init.lean"
+        header.parent.mkdir()
+        python.write_bytes(b"interpreter")
+        header.write_text("prelude")
+        tools.env.update(PATH=str(python.parent), LEAN_SRC_PATH=str(header.parent))
+        ratchet.write_environment(run, tools.environment)
+        def replay(_tools, name, dest):
+            (dest / f"{name}.tsv").write_text("1\t1\t73\teoi\n")
+            return True
+        with mock.patch.object(ratchet, "git", return_value="A/Top.lean"), \
+             mock.patch.object(ratchet, "Tools", return_value=tools), \
+             mock.patch.object(ratchet, "measure", side_effect=replay) as measure:
+            kept = tools.kept([module], records)[module]
+            local = records / f"{module}.tsv"
+            local.write_text("1\t1\t19\teoi\n")
+            ratchet.seal(local, kept.name.split(".")[-2])
+            ratchet.keep(local, kept)
+            python.write_bytes(b"replacement")
+            provenance = {}
+            rows = ratchet.collect(run, [module], provenance=provenance)
+            self.assertEqual(rows[module][0][2], 73)
+            self.assertEqual(provenance, {module: "compiled"})
+            self.assertIn("19", kept.read_text())
+            header.write_text("import Changed")
+            measure.side_effect = None
+            measure.return_value = False
+            with self.assertRaisesRegex(ValueError, "pinned measurement failed"):
+                ratchet.collect(run, [module])
+            self.assertEqual(measure.call_count, 2)
+            with self.assertRaises(ratchet.ReplayChanged):
+                ratchet.collect(run, [module], fresh_only=True)
+
     def test_vendor_source_is_measured_under_its_lake_root(self):
         tools = self.tools({"LeanTeX": "1"})
         root = self.root / "vendor/LeanTeX"
@@ -1026,6 +1070,47 @@ class EnvironmentTests(unittest.TestCase):
             tools.kept.return_value = {}
             with self.assertRaisesRegex(ValueError, "unresolved measurement"):
                 ratchet.write(run)
+
+    def test_refresh_migrates_unsealed_and_damaged_records_without_consuming_them(self):
+        self.baseline("M\t7\n")
+        module = "Solidity.Tools.M"
+        run = self.dir / "gate"
+        records = run / "records"
+        records.mkdir(parents=True)
+        old = records / f"{module}.tsv"
+        old.write_text("1\t1\t999000\teoi\n")
+        (run / "targets").write_text(module + "\nRemoved.Module\n")
+        env = self.env()
+        fp = ratchet.environment_fingerprint(env)
+        ratchet.write_environment(run, env)
+        current = {"route": ratchet.ROUTE, "environment": fp}
+        tools = mock.Mock(environment=env)
+        tools.inputs.return_value = {module: current}
+        def candidates(modules, where):
+            self.assertEqual(modules, [module])
+            ratchet.write_inputs(where / f"{module}.inputs.json", current)
+            return {module: self.dir / "store.tsv"}
+        def replay(_tools, name, where):
+            (where / f"{name}.tsv").write_text("1\t1\t8000\teoi\n")
+            return True
+        tools.kept.side_effect = candidates
+        with mock.patch.object(ratchet, "library_modules", return_value={"Solidity": [module]}), \
+             mock.patch.object(ratchet, "Tools", return_value=tools), \
+             mock.patch.object(ratchet, "measure", side_effect=replay), \
+             mock.patch.object(ratchet, "source", return_value=__file__):
+            for manifest in ({"environment": fp}, current):
+                ratchet.write_inputs(old.with_suffix(".inputs.json"), manifest)
+                self.assertEqual(ratchet.write(run), 0)
+                self.assertEqual(ratchet.read_baselines()[module], 8)
+                self.assertIn("999000", old.read_text())
+
+    def test_full_refresh_refuses_partial_measurements_before_writing(self):
+        self.baseline("M\t7\n")
+        with mock.patch.object(ratchet, "library_modules", return_value={"Solidity": ["Solidity.Tools.M"]}), \
+             mock.patch.object(ratchet, "collect", return_value={}):
+            with self.assertRaisesRegex(ValueError, "incomplete refresh"):
+                ratchet.write(None)
+        self.assertEqual(ratchet.read_baselines(), {"Solidity.Tools.M": 7})
 
     def test_write_records_the_environment_and_keeps_other_rows(self):
         self.baseline("M\t8201\nOld\t7\n")
