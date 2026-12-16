@@ -786,11 +786,11 @@ def check(directory):
     base = read_baselines(measured)
     run_fp, run_env = read_environment(directory)
     merge = git("merge-base", os.environ.get("GATE_BASE", "origin/master"), "HEAD").strip()
-    fails = mismatches = unrecorded = 0
+    fails = mismatches = unrecorded = missing = 0
     for module in targets:
         if module not in rows:
             print(f"FAIL {module}: no canonical measurement")
-            fails += 1
+            missing += 1
             continue
         total = sum(r[2] for r in rows[module]) / 1000
         if module not in base:
@@ -829,7 +829,7 @@ def check(directory):
           f"(records: {sources['fresh']} from this build, {sources['kept']} kept for the same inputs, "
           f"{sources['compiled']} compiled now; inputs in records/*.inputs.json; environment "
           f"{run_fp or 'unrecorded'}, {unrecorded} baseline(s) without one)")
-    return 1 if fails or mismatches else 0
+    return 1 if fails or mismatches or missing else 0
 
 
 def record_environment(directory, module):
