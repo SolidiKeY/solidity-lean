@@ -117,7 +117,10 @@ move without changing the compiled module), module and transitive import
 hashes, ordered native libraries, compiler and observer bytes, toolchain
 modules, full setup, effective arguments and child environment. The replay
 uses placeholders for the run's setup and output locations in the key.
-Only a digest of the child environment is stored. The portable baseline
+The Linux factory resolves native dependencies with `ldd`. Lean receives
+only its `LEAN_*` settings, locale, home, executable and loader paths,
+`LD_PRELOAD` and the observer output directory. The store key uses a
+digest of this environment. The portable baseline
 environment below remains separate. A plain build cannot substitute for a
 required replay. A missing, damaged or changing store record triggers a
 fresh measurement, and the check fails if no complete record is available.

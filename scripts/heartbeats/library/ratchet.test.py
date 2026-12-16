@@ -565,6 +565,7 @@ class MeasurementInputsTests(unittest.TestCase):
         if not (self.root / "lakefile.toml").exists():
             (self.root / "lakefile.toml").write_text("")
         tools.stamps = {}
+        tools.native_dependencies = lambda binary, env: []
         tools.lean = str(self.root / "bin/lean")
         Path(tools.lean).parent.mkdir(exist_ok=True)
         Path(tools.lean).touch(exist_ok=True)
@@ -616,6 +617,23 @@ class MeasurementInputsTests(unittest.TestCase):
             before = key()
             change()
             self.assertNotEqual(before, key())
+
+    def test_loader_selected_bytes_and_snapshot_drift(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        del tools.native_dependencies
+        lib = self.root / "shared.so"
+        tools.env.update(LD_PRELOAD=str(lib))
+        with mock.patch.object(ratchet.subprocess, "check_output",
+                               return_value=f"\t{lib} (0x1234)\n") as ldd:
+            lib.write_bytes(b"old")
+            key = tools.kept(["A.Top"])
+            self.assertEqual(ldd.call_args.kwargs["env"]["LD_PRELOAD"], str(lib))
+            lib.write_bytes(b"new")
+            with self.assertRaisesRegex(ValueError, "input changed"):
+                tools.verify_snapshot()
+            self.assertNotEqual(key, tools.kept(["A.Top"]))
+            tools.env["GATE_LOGS"] = "/other/logs"
+            self.assertNotIn("GATE_LOGS", ratchet.replay_command(tools, "A.Top", "out")[1])
 
     def test_cache_publication_during_read_recompiles(self):
         hashes = {"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"}
@@ -808,6 +826,7 @@ class EnvironmentTests(unittest.TestCase):
         (self.here / "A.lean").write_text("def x := 1")
         tools.stamps = {}
         tools.plugin_hash = "observer"
+        tools.native_dependencies = lambda binary, env: []
         tools.lean = str(self.prefix / "bin/lean")
         tools.plugin = self.prefix / "lib/lean/libleanshared.so"
         tools.args, tools.weak = ["-j1"], []

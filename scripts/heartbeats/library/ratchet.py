@@ -22,7 +22,8 @@ per area keeps each under the 200 KB hygiene limit). Generated; never edit them.
 given through a copy of lakefile.toml; they change neither a build hash nor the
 `.olean` that the same arguments without the plugin produce. A module that fails this
 way (a pinned `maxHeartbeats` proof can, since kernel checking now counts) is
-built as the plain gate builds it. A required replay must still succeed. The plugin's build output only identifies rebuilt modules.
+built as the plain gate builds it. A required replay must still succeed.
+The plugin's build output only identifies rebuilt modules.
 For those modules, and for targets fetched by Lake, the sole measurement route
 is Lean with the full Lake import setup and no outputs. DIR/records/<Module>.tsv holds first line, last
 line, raw heartbeats, kind and name per command. DIR/records/<Module>.inputs.json
@@ -45,7 +46,8 @@ measured 8201/8030 for one source, toolchain name and import closure).
 (GATE_HEARTBEATS_TOLERANCE percent, default TOLERANCE) and by more than FLOOR
 units. In a module whose source the branch changed (against the merge base with
 GATE_BASE, default origin/master), new and edited commands are set aside (they
-only print) and the others together are held to the baseline. Decreases and new modules only print. A required target without a complete
+only print) and the others together are held to the baseline. Decreases and new modules
+only print. A required target without a complete
 measurement fails the check, including after a plain build.
 A module in GROWS_WITH_GOALS, or a submodule of one, holds `#goal_pin` rows (Pins.Stable
 holds most of the Goals.Pins table). Its cost grows as pin rows are added or a pinned
@@ -214,13 +216,29 @@ class Tools:
         self.options = self.weak + ["-j1", "-DElab.async=false", f"--plugin=HeartbeatLinter@{key}"]
         self.environment = environment(self.lean, self.env.get("LEAN_GITHASH", ""), self.options, self.env)
 
-    def compiler_inputs(self):
+    def native_dependencies(self, binary, env):
+        """Resolve ELF dependencies under the replay loader settings, including preloads."""
+        output = subprocess.check_output(["ldd", str(binary)], env=env, cwd=ROOT, text=True)
+        for line in output.splitlines():
+            name = line.split(" => ")[-1].split(" (0x")[0].strip()
+            if name.startswith("linux-vdso") or name.startswith("linux-gate"):
+                continue
+            if not os.path.isabs(name):
+                raise ValueError(f"heartbeats: unresolved native dependency of {binary}: {line}")
+            yield pathlib.Path(name)
+
+    def compiler_inputs(self, child):
         # The setup pins project imports. Lean can also load toolchain modules
         # (including private parts and IR) by search. Hash that tree once per run.
         lib = pathlib.Path(self.lean).parent.parent / "lib/lean"
         files = [p for p in lib.rglob("*") if p.is_file() and
                  (".olean" in p.suffixes or p.suffix in (".ir", ".so"))]
-        return fingerprint({str(p): self.digest(p) for p in [self.lean, self.plugin, *files]})
+        # Key the common runtime separately. Per-module native dependencies
+        # belong only to modules loading them, independent of query batch size.
+        runtime = {self.lean, self.plugin, *files}
+        for binary in (self.lean, self.plugin):
+            runtime.update(self.native_dependencies(binary, child))
+        return fingerprint({str(p): self.digest(p) for p in runtime})
 
     def digest(self, path):
         stamp = file_stamp(path)
@@ -270,8 +288,8 @@ class Tools:
         hashes = self.oleans(sorted(set(modules).union(*closures.values())))
         out = {}
         native = {}
-        compiler = self.compiler_inputs()
         _, child = replay_command(self, "", "<records>")
+        compiler = self.compiler_inputs(child)
         # Never persist arbitrary inherited environment values in receipts.
         replay = {"compiler": compiler, "env": fingerprint(child)}
         for module, closure in closures.items():
@@ -285,7 +303,8 @@ class Tools:
                     libraries[kind] = []
                     for lib in setup[kind]:
                         if lib not in native:
-                            native[lib] = self.digest(lib)
+                            native[lib] = {"binary": self.digest(lib), "dependencies": {
+                                str(p): self.digest(p) for p in self.native_dependencies(lib, child)}}
                         libraries[kind].append(native[lib])
                 imports = {m: hashes[m] for m in sorted(closure)}
                 setup = measurement_setup(self, module, {"imports": imports})
@@ -297,10 +316,13 @@ class Tools:
                                "imports": imports,
                                "toolchain": self.env.get("LEAN_GITHASH", ""), "options": self.options,
                                "environment": environment_fingerprint(self.environment)}
+        self.verify_snapshot()
+        return out
+
+    def verify_snapshot(self):
         for path, stamp in self.stamps.items():
             if stamp != file_stamp(path):
-                raise ValueError(f"heartbeats: input changed during lookup: {path}")
-        return out
+                raise ValueError(f"heartbeats: measurement input changed: {path}")
 
     def kept(self, modules, records=None):
         """module -> where its record is kept: named after a fingerprint of all its inputs, so a
@@ -448,10 +470,10 @@ def record_digest(data, key):
     return hashlib.sha256(key.encode() + b"\n" + data).hexdigest()
 
 
-def seal(path, key):
+def seal(path, key, data=None):
     side = path.with_suffix(".sha256")
     part = side.with_suffix(f".sha256.{os.getpid()}")
-    part.write_text(record_digest(path.read_bytes(), key) + "\n")
+    part.write_text(record_digest(path.read_bytes() if data is None else data, key) + "\n")
     os.replace(part, side)
 
 
@@ -594,8 +616,12 @@ def measurement_setup(tools, module, inputs):
 
 def replay_command(tools, module, records):
     """Use the same argument and environment construction for hashing and execution."""
-    env = {**tools.env, "HEARTBEATS_DIR": str(records),
-           "LEAN_PATH": str(pathlib.Path(tools.lean).resolve().parent.parent / "lib/lean")}
+    # Do not pass credentials or per-gate metadata into Lean. Otherwise a
+    # later write in a different shell cannot verify the same measurement.
+    env = {k: v for k, v in tools.env.items() if k.startswith(("LEAN_", "LC_")) or
+           k in ("PATH", "HOME", "LANG", "LD_LIBRARY_PATH", "LD_PRELOAD")}
+    env["HEARTBEATS_DIR"] = str(records)
+    env["LEAN_PATH"] = str(pathlib.Path(tools.lean).resolve().parent.parent / "lib/lean")
     return [tools.lean, str(ROOT / source(module)), "--setup",
             str(pathlib.Path(records) / f"{module}.setup.json"), *tools.weak, *tools.args], env
 
@@ -624,7 +650,8 @@ def collect(directory, modules, fresh_only=False, provenance=None):
     directory = pathlib.Path(directory)
     records = directory / "records"
     records.mkdir(parents=True, exist_ok=True)
-    local, keys = {}, {}
+    local, keys, publish = {}, {}, {}
+    tools = None
     run_fp, run_env = read_environment(directory)
     for module in modules:
         if (records / f"{module}.tsv").exists():
@@ -651,6 +678,8 @@ def collect(directory, modules, fresh_only=False, provenance=None):
             write_environment(directory, tools.environment)
         elif run_env != tools.environment or run_fp != environment_fingerprint(tools.environment):
             raise ValueError("heartbeats: measurement environment changed; rerun build")
+        if local:
+            tools.verify_snapshot()
         kept = tools.kept(missing, records)
         unknown = sorted(set(missing) - kept.keys())
         if unknown:
@@ -675,13 +704,19 @@ def collect(directory, modules, fresh_only=False, provenance=None):
             with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("HEARTBEATS_JOBS") or 1)) as pool:
                 for module, ok in zip(compile_, pool.map(lambda m: measure(tools, m, records), compile_)):
                     if ok:
-                        complete_record(records / f"{module}.tsv")
-                        seal(records / f"{module}.tsv", keys[module])
+                        path = records / f"{module}.tsv"
+                        data = path.read_bytes()
+                        complete_record(path, data)
+                        seal(path, keys[module], data)
                         provenance[module] = "compiled"
-                        keep(records / f"{module}.tsv", kept[module])
+                        publish[module] = kept[module]
                     elif (directory / "targets").exists():
                         raise ValueError(f"heartbeats: pinned measurement failed for {module}")
     out = {m: verified_record(records / f"{m}.tsv", keys[m]) for m in modules if (records / f"{m}.tsv").exists()}
+    if tools is not None:
+        tools.verify_snapshot()
+    for module, dest in publish.items():
+        keep(records / f"{module}.tsv", dest)
     hits = directory / "kept"
     reused = set(hits.read_text().split()) if hits.exists() else set()
     for module in out:
