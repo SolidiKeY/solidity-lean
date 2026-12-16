@@ -227,8 +227,45 @@ class Tools:
                 raise ValueError(f"heartbeats: unresolved native dependency of {binary}: {line}")
             yield pathlib.Path(name)
 
+    def watch(self, path):
+        # Even if the entry disappears again, its parent retains a new ctime.
+        while not path.exists():
+            path = path.parent
+        self.stamps.setdefault(path, file_stamp(path))
+
+    def watch_loader(self, binary, child):
+        """Detect transient search-path entries that two ldd calls alone miss."""
+        binary = ROOT / binary
+        paths = []
+        if "LD_LIBRARY_PATH" in child:
+            paths.append(child["LD_LIBRARY_PATH"])
+        with binary.open("rb") as stream:
+            elf = stream.read(4) == b"\x7fELF"
+        if elf:
+            dynamic = subprocess.check_output(["readelf", "-d", str(binary)], cwd=ROOT,
+                                              env={"PATH": os.defpath, "LC_ALL": "C"}, text=True)
+            paths.extend(re.findall(r"\((?:RUNPATH|RPATH)\).*?\[(.*?)\]", dynamic))
+        for value in paths:
+            for entry in re.split("[:;]", value):
+                entry = re.sub(r"\$(?:ORIGIN|\{ORIGIN\})", lambda _: str(binary.parent), entry)
+                if "$" in entry:
+                    raise ValueError(f"heartbeats: unsupported loader search token: {entry}")
+                directory = ROOT / entry
+                self.watch(directory)
+                caps = directory / "glibc-hwcaps"
+                if caps.is_dir():
+                    self.watch(caps)
+                    for subdir in caps.iterdir():
+                        if subdir.is_dir():
+                            self.watch(subdir)
+
     def resolved_dependencies(self, binary, child):
+        self.watch_loader(binary, child)
         paths = tuple(self.native_dependencies(binary, child))
+        for path in paths:
+            if path not in self.watched:
+                self.watch_loader(path, child)
+                self.watched.add(path)
         self.resolutions[binary] = (child, paths)
         return paths
 
@@ -244,6 +281,7 @@ class Tools:
             resolved = directory.resolve(strict=True)
             if resolved in parents:
                 raise ValueError(f"heartbeats: cyclic compiler directory: {directory}")
+            self.watch(directory)
             for path in directory.iterdir():
                 if path.is_dir():
                     pending.append((path, parents | {resolved}))
@@ -255,6 +293,7 @@ class Tools:
         # The setup pins project imports. Lean can also load toolchain modules
         # (including private parts and IR) by search. Hash that tree once per run.
         lib = pathlib.Path(self.lean).parent.parent / "lib/lean"
+        self.watched = set()
         self.compiler_tree = self.compiler_files()
         # Key the common runtime separately. Per-module native dependencies
         # belong only to modules loading them, independent of query batch size.
@@ -277,7 +316,7 @@ class Tools:
         current["runtime"] = {
             "modules": fingerprint({str(p.relative_to(lib)): hashes[str(p)] for p in self.compiler_tree}),
             "observer": hashes[str(self.plugin)],
-            "loader": [[hashes[str(p)] for p in self.resolutions[binary][1]]
+            "loader": [[[p.name, hashes[str(p)]] for p in self.resolutions[binary][1]]
                        for binary in (self.lean, self.plugin)]}
         self.environment = current
         return fingerprint({"files": hashes, "loader": {
@@ -305,10 +344,21 @@ class Tools:
         """Mirror the Git view of VerifierPackageImports and cover ImportMetadata's source search."""
         names = self.git_sources(child)
         search = os.pathsep.join(str(ROOT / d) for d in os.get_exec_path(child))
-        python = shutil.which("python3", path=search)
-        if not python:
-            raise ValueError("heartbeats: cannot resolve replay python3")
-        interpreter = pathlib.Path(python).resolve(strict=True)
+        programs = {}
+        for tool in ("git", "python3"):
+            program = shutil.which(tool, path=search)
+            if not program:
+                raise ValueError(f"heartbeats: cannot resolve replay {tool}")
+            programs[tool] = pathlib.Path(program)
+        # In a linked worktree these can be in different Git directories.
+        metadata = {}
+        for name in ("index", "info/exclude"):
+            location = subprocess.check_output(["git", "rev-parse", "--git-path", name],
+                                               cwd=ROOT, env=child, text=True).rstrip("\n")
+            path = ROOT / location
+            self.watch(path)
+            self.watch(path.parent)
+            metadata[name] = str(path)
         # Cover the full source trees instead of approximating Lean.parseImports'.
         # Keep directory membership too: findLean selects the first package root,
         # even when the requested submodule is absent there.
@@ -317,6 +367,7 @@ class Tools:
                  *(ROOT / d for d in child.get("LEAN_SRC_PATH", "").split(os.pathsep)),
                  src / "lake", src]
         sources, directories = {}, {}
+        output = (ROOT / child["HEARTBEATS_DIR"]).resolve()
         pending = list(dict.fromkeys(roots))
         while pending:
             directory = pending.pop()
@@ -324,10 +375,14 @@ class Tools:
                 continue
             resolved = directory.resolve(strict=True)
             directories[directory] = str(resolved)
+            if resolved != output:
+                self.watch(directory)
             if resolved != directory:
                 pending.append(resolved)
                 continue
             for path in directory.iterdir():
+                if path.name == ".gitignore" and path.is_file():
+                    self.watch(path)
                 if path.suffix == ".lean" and path.is_file():
                     sources[str(path)] = self.digest(path)
                 elif path.is_dir():
@@ -336,7 +391,8 @@ class Tools:
             path = ROOT / name
             if str(path) not in sources and path.is_file():
                 sources[str(path)] = self.digest(path)
-        python_hash = self.digest(interpreter)
+        identities = {tool: [str(path), str(path.resolve(strict=True)), self.digest(path)]
+                      for tool, path in programs.items()}
         classifier = self.digest(ROOT / "scripts/coord-tools/controls-classify.py")
         if self.git_sources(child) != names:
             raise ValueError("heartbeats: Git inventory changed while hashing")
@@ -344,7 +400,7 @@ class Tools:
         return fingerprint({
             "listed": names,
             "directories": {str(k): v for k, v in directories.items()},
-            "sources": sources, "python3": [str(interpreter), python_hash],
+            "sources": sources, "programs": identities, "metadata": metadata,
             "classifier": classifier})
 
     def external_inputs(self, path, inventories, child):
@@ -405,6 +461,15 @@ class Tools:
                 out[module] = self.digest(path)
         return out
 
+    def prepare_environment(self, records):
+        """Stamp even a fully fetched build, using the same snapshot as replay."""
+        self.resolutions = {}
+        self.external = {}
+        self.inventory = None
+        self.stamps = {}
+        self.compiler_inputs(replay_environment(self, records))
+        self.verify_snapshot()
+
     def inputs(self, modules, records="<records>"):
         """module -> the inputs its count depends on: its own `.olean`, the name and `.olean`
         of every module it imports (directly or not), the toolchain, the observer and the
@@ -412,7 +477,9 @@ class Tools:
         if not modules:
             return {}
         self.inventory = None
+        self.graph.clear()
         self.resolutions = {}
+        self.external = {}
         self.stamps = {}  # preserve the first stamp of each file for this entire query
         dirs = source_dirs()
         closures = {m: import_closure(m, self.graph, dirs) for m in modules}
@@ -420,6 +487,7 @@ class Tools:
         out = {}
         native, inventories = {}, {}
         _, child = replay_command(self, modules[0], records)
+        self.child = child
         compiler = self.compiler_inputs(child)
         # Never persist arbitrary inherited environment values in receipts.
         replay = {"compiler": compiler, "env": fingerprint(dict(child, HEARTBEATS_DIR="<records>"))}
@@ -434,16 +502,19 @@ class Tools:
                     libraries[kind] = []
                     for lib in setup[kind]:
                         if lib not in native:
-                            native[lib] = {"binary": self.digest(lib), "dependencies": {
-                                str(p): self.digest(p) for p in self.resolved_dependencies(lib, child)}}
+                            paths = self.resolved_dependencies(lib, child)
+                            native[lib] = {"binary": self.digest(lib), "resolution": list(map(str, paths)),
+                                           "dependencies": {str(p): self.digest(p) for p in paths}}
                         libraries[kind].append(native[lib])
                 imports = {m: hashes[m] for m in sorted(closure)}
                 setup = measurement_setup(self, module, {"imports": imports})
+                source_hash = self.digest(path)
+                self.external[path] = self.external_inputs(path, inventories, child)
                 out[module] = {"observer": self.environment["runtime"]["observer"], **libraries,
                                "replay": replay, "setup": fingerprint(setup),
                                "argv": replay_command(self, module, "<records>")[0],
                                "route": ROUTE, "module": module, "olean": hashes[module],
-                               "source": self.digest(path), "external": self.external_inputs(path, inventories, child),
+                               "source": source_hash, "external": self.external[path],
                                "imports": imports,
                                "toolchain": self.env.get("LEAN_GITHASH", ""), "options": self.options,
                                "environment": environment_fingerprint(self.environment)}
@@ -451,6 +522,10 @@ class Tools:
         return out
 
     def verify_snapshot(self):
+        inventories = {}
+        for path, expected in self.external.items():
+            if self.external_inputs(path, inventories, self.child) != expected:
+                raise ValueError(f"heartbeats: measurement input changed: external files of {path}")
         if self.inventory is not None:
             child, expected = self.inventory
             if self.import_inventory(child) != expected:
@@ -465,6 +540,9 @@ class Tools:
         for path, stamp in self.stamps.items():
             if stamp != file_stamp(path):
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
+
+        if self.inventory is not None and self.git_sources(child) != self.git_names:
+            raise ValueError("heartbeats: Git inventory changed during verification")
 
     def kept(self, modules, records=None, *, snapshot=None):
         """module -> where its record is kept: named after a fingerprint of all its inputs, so a
@@ -657,13 +735,12 @@ def verified_record(path, key, dest=None):
     return rows
 
 
-def keep(record, kept):
-    """Publish complete files atomically. A torn pair is a cache miss."""
-    for suffix in (".tsv", ".sha256"):
-        dest = kept.with_suffix(suffix)
-        part = dest.with_name(f"{dest.name}.{os.getpid()}")
-        shutil.copyfile(record.with_suffix(suffix), part)
-        os.replace(part, dest)
+def keep(data, kept, key):
+    """Publish only the validated bytes. A torn pair is a cache miss."""
+    part = kept.with_name(f"{kept.name}.{os.getpid()}")
+    part.write_bytes(data)
+    os.replace(part, kept)
+    seal(kept, key, data)
 
 
 def build(directory, targets):
@@ -685,9 +762,11 @@ def build(directory, targets):
     (directory / "targets").write_text("".join(t + "\n" for t in targets))
     try:
         tools = Tools()
+        tools.prepare_environment(records)
     except (OSError, subprocess.CalledProcessError, KeyError) as error:
         print(f"heartbeats: no plugin or environment ({error}); plain build", file=sys.stderr)
         return plain_build(targets)
+    write_environment(directory, tools.environment)
     extra = "".join(json.dumps(a) + ", " for a in tools.args)
     lakefile, count = re.subn(r"(?m)^weakLeanArgs = \[", lambda m: m.group(0) + extra, (ROOT / "lakefile.toml").read_text())
     if not count:
@@ -781,14 +860,19 @@ def measurement_setup(tools, module, inputs):
     return setup
 
 
-def replay_command(tools, module, records):
-    """Use the same argument and environment construction for hashing and execution."""
+def replay_environment(tools, records):
     # Do not pass credentials or per-gate metadata into Lean. Otherwise a
     # later write in a different shell cannot verify the same measurement.
     env = {k: v for k, v in tools.env.items() if k.startswith(("LEAN_", "LC_")) or
            k in ("PATH", "HOME", "LANG", "LD_LIBRARY_PATH", "LD_PRELOAD")}
     env["HEARTBEATS_DIR"] = str(records)
     env["LEAN_PATH"] = str(pathlib.Path(tools.lean).resolve().parent.parent / "lib/lean")
+    return env
+
+
+def replay_command(tools, module, records):
+    """Use the same argument and environment construction for hashing and execution."""
+    env = replay_environment(tools, records)
     path = replay_source(module)
     extra = []
     if path != ROOT / source(module):
@@ -854,7 +938,7 @@ def collect(directory, modules, fresh_only=False, provenance=None):
         records.mkdir(parents=True, exist_ok=True)
     local, keys, publish, pending = {}, {}, {}, {}
     tools = None
-    run_fp, run_env = read_environment(directory)
+    run_fp, run_env = initial = read_environment(directory)
     for module in modules:
         if (records / f"{module}.tsv").exists():
             path = records / f"{module}.inputs.json"
@@ -868,6 +952,8 @@ def collect(directory, modules, fresh_only=False, provenance=None):
                 raise ReplayChanged(f"heartbeats: missing refresh environment for {module}")
             if not inputs.get("environment"):
                 raise ValueError(f"heartbeats: missing record environment for {module}; rerun build")
+            if run_fp is None:
+                raise ReplayChanged(f"heartbeats: {module} measured under another run environment (missing run identity)")
             if inputs["environment"] != run_fp or run_fp != environment_fingerprint(run_env):
                 raise ValueError(f"heartbeats: {module} measured under another run environment")
             if inputs.pop("fingerprint", None) != fingerprint(inputs):
@@ -890,7 +976,6 @@ def collect(directory, modules, fresh_only=False, provenance=None):
         if run_fp is None:
             run_env = tools.environment
             run_fp = environment_fingerprint(run_env)
-            write_environment(directory, run_env)
         elif run_env != tools.environment or run_fp != environment_fingerprint(tools.environment):
             raise ValueError("heartbeats: measurement environment changed; rerun build")
         kept = tools.kept(missing, records, snapshot=snapshot)
@@ -945,17 +1030,19 @@ def collect(directory, modules, fresh_only=False, provenance=None):
             if path.read_bytes() != data:
                 raise ValueError(f"heartbeats: changed fresh record for {module}")
             out[module] = complete_record(path, data)
-        if keys and read_environment(directory) != (run_fp, run_env):
+        if keys and read_environment(directory) != initial:
             raise ValueError("heartbeats: run environment changed during collection")
     except (OSError, ValueError) as error:
         raise ReplayChanged(f"heartbeats: cannot validate canonical record ({error})") from error
     # Nothing fresh is sealed until the last acceptance check has passed.
     if tools is not None:
         tools.verify_snapshot()
+        if initial[0] is None and not fresh_only:
+            write_environment(directory, run_env)
     for module, data in pending.items():
         seal(records / f"{module}.tsv", keys[module], data)
     for module, dest in publish.items():
-        keep(records / f"{module}.tsv", dest)
+        keep(pending[module], dest, keys[module])
     hits = directory / "kept"
     reused = set(hits.read_text().split()) if hits.exists() else set()
     for module in out:

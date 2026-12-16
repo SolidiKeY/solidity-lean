@@ -77,6 +77,12 @@ class SerialBuildTests(unittest.TestCase):
         self.assertEqual(self.events, [("plain", "First"), ("plain", "Second")])
         self.assertEqual((self.directory / "targets").read_text(), "First\nSecond\n")
 
+    def test_early_environment_failure_still_builds_every_target(self):
+        self.tools.prepare_environment.side_effect = OSError("unavailable compiler")
+        self.assertEqual(self.run_build([], [0, 7]), 7)
+        self.assertEqual(self.events, [("plain", "First"), ("plain", "Second")])
+        self.assertFalse((self.directory / "environment.json").exists())
+
     def test_recognized_failed_module_fallback(self):
         self.assertEqual(self.run_build([(1, ["Dependency"]), (0, []), (0, [])], [0]), 0)
         self.assertEqual(self.events, [("instrumented", "First"), ("plain", "Dependency"),
@@ -705,6 +711,34 @@ class MeasurementInputsTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Git inventory changed"):
                 tools.verify_snapshot()
 
+    def test_linked_worktree_shared_exclude_transient_change(self):
+        tools = self.inventory_tools()
+        linked = self.root.parent / "linked-checkout"
+        def git(*args):
+            ratchet.subprocess.check_call(["git", *args], cwd=self.root, env={"PATH": os.defpath})
+        git("add", "A", "scripts", "lakefile.toml")
+        git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "commit", "-qm", "base")
+        git("worktree", "add", "-q", "--detach", str(linked), "HEAD")
+        (linked / "New.lean").touch()
+        exclude = self.root / ".git/info/exclude"
+        original = exclude.read_bytes()
+        with mock.patch.object(ratchet, "ROOT", linked):
+            tools.kept(["A.Top"])
+            exclude.write_bytes(original + b"\nNew.lean\n")
+            self.assertNotIn("New.lean", tools.git_sources(tools.child)[0])
+            exclude.write_bytes(original)
+            with self.assertRaisesRegex(ValueError, "input changed"):
+                tools.verify_snapshot()
+
+    def test_transient_git_member_is_detected(self):
+        tools = self.inventory_tools()
+        tools.kept(["A.Top"])
+        late = self.root / "A/Transient.lean"
+        late.touch()
+        late.unlink()
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+
     def test_git_change_during_loader_validation(self):
         tools = self.inventory_tools()
         tools.kept(["A.Top"])
@@ -829,7 +863,7 @@ exec /usr/bin/git "$@"
             local = records / f"{module}.tsv"
             local.write_text("1\t1\t19\teoi\n")
             ratchet.seal(local, kept.name.split(".")[-2])
-            ratchet.keep(local, kept)
+            ratchet.keep(local.read_bytes(), kept, kept.name.split(".")[-2])
             provenance = {}
             rows = ratchet.collect(run, [module], provenance=provenance)
             self.assertEqual(rows[module][0][2], 73)
@@ -920,6 +954,50 @@ exec /usr/bin/git "$@"
         with self.assertRaisesRegex(ValueError, "native resolution changed"):
             tools.verify_snapshot()
         self.assertNotEqual(kept, tools.kept(["A.Top"])["A.Top"])
+
+    def test_transient_higher_priority_library_prevents_publication(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        early, late = self.root / "early", self.root / "late"
+        early.mkdir()
+        late.mkdir()
+        (late / "libsame.so").write_bytes(b"original")
+        tools.env["LD_LIBRARY_PATH"] = os.pathsep.join(map(str, (early, late)))
+        tools.native_dependencies = lambda binary, env: [
+            next(d / "libsame.so" for d in (early, late) if (d / "libsame.so").exists())]
+
+        def replay(_tools, name, dest, inputs):
+            shadow = early / "libsame.so"
+            shadow.write_bytes(b"shadow")
+            self.assertEqual(tools.native_dependencies(tools.lean, tools.child), [shadow])
+            (dest / f"{name}.tsv").write_text("1\t1\t17\teoi\n")
+            shadow.unlink()
+            return True
+
+        with mock.patch.object(ratchet, "Tools", return_value=tools), \
+             mock.patch.object(ratchet, "measure", side_effect=replay):
+            with self.assertRaisesRegex(ValueError, "input changed"):
+                ratchet.collect(self.root / "run", ["A.Top"])
+        self.assertFalse(list(self.store.glob("*.tsv")))
+        self.assertFalse(list((self.root / "run/records").glob("*.sha256")))
+
+    def test_same_named_external_compiler_directories_keep_logical_identity(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        lib = self.root / "lib/lean"
+        lib.mkdir(parents=True)
+        for name in ("First", "Second"):
+            target = self.root.parent / name / "external"
+            target.mkdir(parents=True)
+            (target / "X.olean").write_text(name)
+            (lib / name).symlink_to(target, target_is_directory=True)
+        tools.prepare_environment(self.store)
+        first = tools.environment
+        (lib / "First/X.olean").write_text("changed")
+        tools.prepare_environment(self.store)
+        self.assertNotEqual(first, tools.environment)
+        second = tools.environment
+        (lib / "Second/X.olean").write_text("changed too")
+        tools.prepare_environment(self.store)
+        self.assertNotEqual(second, tools.environment)
 
     def test_loader_selection_matters_even_if_both_files_are_hashed(self):
         tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
@@ -1188,6 +1266,22 @@ class EnvironmentTests(unittest.TestCase):
         self.assertNotEqual(ratchet.environment_fingerprint(other), same)
         self.assertEqual(ratchet.environment_difference(env, other)[0].split(":")[0],
                          "binaries.lib/lean/libleanshared.so")
+
+    def test_prepare_environment_for_renamed_lean_executable(self):
+        lean = self.prefix / "bin/lean"
+        real = lean.rename(self.prefix / "bin/lean-real")
+        lean.symlink_to(real.name)
+        (self.here / "HeartbeatLinter.lean").write_text("fixture")
+        key = hashlib.sha256(b"fixtureg").hexdigest()[:16]
+        (self.dir / key).mkdir()
+        (self.dir / key / "HeartbeatLinter.so").touch()
+        with mock.patch.dict(os.environ, {"HEARTBEATS_STORE": str(self.dir)}, clear=True), \
+             mock.patch.object(ratchet, "lake_env", return_value={"LEAN": str(lean), "LEAN_GITHASH": "g"}), \
+             mock.patch.object(ratchet.Tools, "native_dependencies", return_value=[]):
+            tools = ratchet.Tools()
+            tools.prepare_environment(self.dir)
+        self.assertEqual(tools.lean, str(real))
+        self.assertEqual(tools.environment["binaries"]["bin/lean"], ratchet.file_sha256(real))
 
     def test_child_uses_fingerprinted_inheritance_and_lake_overrides(self):
         inherited = {"SOLKEY_U01_TELEMETRY": "enabled", "LD_PRELOAD": "/fixture.so", "LEAN_EXTRA": "caller",
