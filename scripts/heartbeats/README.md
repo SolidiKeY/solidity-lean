@@ -135,9 +135,10 @@ with success. Even a nonempty gate can print `no record` and succeed. Require a
 readable, nonempty complete record and input identity for **each** of
 `Solidity.Goals.Pins.Stable`, `Solidity.Tools.CreationTryReplay`, and
 `Solidity.Tools.LibraryTryReplay`; do not infer them from the exit status.
-Pins.Stable is reported as `grows-with-goals`, not ratcheted. Preserve the
-existing H10977 holds and all ordinary ratchet criteria; a mismatch, missing
-record, fallback or unequal record is an investigation, not a pass.
+Pins.Stable is reported as `grows-with-goals`, not ratcheted. H10977 keeps
+all seven lanes held until the runtime repair lands; this comparison alone does
+not release those holds. Preserve all ordinary ratchet criteria; a mismatch,
+missing record, fallback or unequal record is an investigation, not a pass.
 
 Run the following from the repository root under the writer lock and resource
 policy. Use a clean, isolated checkout at the exact head, with its own Lake build
@@ -234,5 +235,17 @@ logs, check statuses and the `cmp` outcomes. Record the exact commands, head and
 status, source and imported `.olean` identities, toolchain version and binary
 hashes, options, environment fingerprints, cache/store setup, per-target raw and
 summed counts, and fresh/compiled/kept provenance. Archive this evidence under
-H145, outside the code branch. A failed gate, environment mismatch, zero-target
-run or missing record remains evidence of a hold, not validation of a repair.
+H145, outside the code branch, in the private `SolidiKeY/solidity-lean-coord`
+repository under `evidence/<batch>/<slug>/`. For example, after the run, archive
+the evidence directory and retain the printed `evidence: <commit> <dir>` line
+in the result (see [coord-evidence](../coord-tools/README.md)):
+
+```bash
+set -euo pipefail
+scripts/coord-tools/coord-evidence -m "H10977 validation" "$RUN" | tee "${RUN}-evidence-receipt.txt"
+```
+
+The archive rejects files over 50 MB: keep any such file on the VM and record
+its absolute path and SHA-256 in the result. A failed gate, environment
+mismatch, zero-target run or missing record remains evidence of a hold, not
+validation of a repair.
