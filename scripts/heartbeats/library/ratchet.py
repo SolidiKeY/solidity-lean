@@ -269,11 +269,13 @@ class Tools:
                 self.watch(directory)
                 self.loader_dirs.add(directory)
                 caps = directory / "glibc-hwcaps"
+                self.watch(caps)
                 if caps.is_dir():
-                    self.watch(caps)
                     for subdir in caps.iterdir():
+                        # A dangling link can become a usable search directory
+                        # and disappear again without touching the link itself.
+                        self.watch(subdir)
                         if subdir.is_dir():
-                            self.watch(subdir)
                             self.loader_dirs.add(subdir)
 
     def resolved_dependencies(self, binary, child):
@@ -400,11 +402,23 @@ class Tools:
         def git_config(*args):
             return subprocess.check_output(["git", "config", *args], cwd=ROOT, env=child, text=True)
 
-        origins = git_config("--show-origin", "--null", "--list", "--includes").split("\0")[::2]
-        for origin in set(origins):
-            if origin.startswith("file:"):
-                self.watch(ROOT / origin[5:])
         home = child.get("HOME")
+        config = git_config("--show-origin", "--null", "--list", "--includes").split("\0")
+        for origin, entry in zip(config[::2], config[1::2]):
+            if not origin.startswith("file:"):
+                continue
+            path = ROOT / origin[5:]
+            self.watch(path)
+            # Empty and absent includes have no origin rows of their own.
+            key, _, value = entry.partition("\n")
+            if value and re.fullmatch(r"include(?:if\..*)?\.path", key, re.I):
+                if value.startswith("~/") and home:
+                    included = ROOT / home / value[2:]
+                elif value.startswith("%(prefix)/"):
+                    raise ValueError("heartbeats: unsupported Git include prefix")
+                else:
+                    included = path.parent / pathlib.Path(value).expanduser()
+                self.watch(included)
         if home:
             self.watch(ROOT / home / ".gitconfig")
             self.watch(ROOT / home / ".config/git/config")
@@ -1187,6 +1201,9 @@ def check(directory):
     tolerance = float(os.environ.get("GATE_HEARTBEATS_TOLERANCE") or TOLERANCE)
     targets_file = pathlib.Path(directory) / "targets"
     targets = targets_file.read_text().split() if targets_file.exists() else []
+    if not targets and (targets_file.parent / "records").exists():
+        print("FAIL heartbeats: missing or empty target list")
+        return 1
     provenance = {}
     try:
         rows = collect(directory, targets, provenance=provenance)
@@ -1243,6 +1260,35 @@ def check(directory):
     return 1 if fails or mismatches or missing else 0
 
 
+def write_selected(libraries, rows, base, measured):
+    """Update just the landing selection, including in areas with retired rows."""
+    grouped = {}
+    for module in sorted(rows):
+        root = next(root for root in ROOTS if module in libraries[root])
+        name = area(module)
+        path = HERE / root / f"{name}.tsv"
+        grouped.setdefault(path, {})[module[len(name) + 1:]] = module
+    for path, selected in grouped.items():
+        lines = path.read_text().splitlines(keepends=True) if path.exists() else [HEADER]
+        headers, body, known = [], {}, {}
+        for line in lines:
+            if line.startswith(ENVIRONMENT):
+                fp, _, payload = line[len(ENVIRONMENT):].partition(" ")
+                known[fp] = line
+            elif line.startswith("#") or not line.strip():
+                headers.append(line)
+            else:
+                body[line.split("\t", 1)[0]] = line
+        for name, module in selected.items():
+            fp, env = measured[module]
+            known[fp] = f"{ENVIRONMENT}{fp} {json.dumps(env, sort_keys=True)}\n"
+            body[name] = f"{name}\t{base[module]}\t{fp}\n"
+        used = {fields[2] for line in body.values() if len(fields := line.rstrip("\n").split("\t")) > 2}
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("".join(headers + [known[k] for k in sorted(used & known.keys())]
+                                + [body[k] for k in sorted(body)]))
+
+
 def write(directory):
     libraries = library_modules()
     measured = {}
@@ -1292,6 +1338,10 @@ def write(directory):
             rows = refresh(modules)
         else:
             taken(rows)
+    if directory is not None:
+        write_selected(libraries, rows, base, measured)
+        print(f"heartbeats: wrote {len(rows)} module(s)", file=sys.stderr)
+        return 0
     seen = set()
     for root in ROOTS:
         files, envs = {}, {}

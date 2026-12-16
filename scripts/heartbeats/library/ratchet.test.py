@@ -730,6 +730,27 @@ class MeasurementInputsTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "input changed"):
                 tools.verify_snapshot()
 
+    def test_transient_empty_git_include(self):
+        tools = self.inventory_tools()
+        home = self.root.parent / "home"
+        home.mkdir()
+        tools.env["HOME"] = str(home)
+        (home / ".gitconfig").write_text("[include]\npath = extra\n")
+        ignore = home / "ignore"
+        ignore.write_text("Visible.lean\n")
+        (self.root / "Visible.lean").touch()
+        extra = home / "extra"
+        extra.touch()
+        tools.kept(["A.Top"])
+        before = tools.git_sources(tools.child)
+        self.assertIn("Visible.lean", before[0])
+        extra.write_text(f"[core]\nexcludesFile = {ignore}\n")
+        self.assertNotIn("Visible.lean", tools.git_sources(tools.child)[0])
+        extra.write_text("")
+        self.assertEqual(before, tools.git_sources(tools.child))
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+
     def test_transient_global_git_exclusions(self):
         tools = self.inventory_tools()
         home = self.root.parent / "home"
@@ -1050,6 +1071,24 @@ exec /usr/bin/git "$@"
                 target.unlink()
             with self.assertRaisesRegex(ValueError, "input changed"):
                 tools.verify_snapshot()
+
+    def test_transient_dangling_hwcaps_directory(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        early = self.root / "early"
+        caps = early / "glibc-hwcaps"
+        caps.mkdir(parents=True)
+        external = self.root / "external"
+        external.mkdir()
+        target = external / "native"
+        (caps / "x86-64-v3").symlink_to(target)
+        tools.env["LD_LIBRARY_PATH"] = str(early)
+        tools.kept(["A.Top"])
+        target.mkdir()
+        (target / "libsame.so").touch()
+        (target / "libsame.so").unlink()
+        target.rmdir()
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
 
     def test_transient_loader_directory_retarget(self):
         tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
@@ -1586,8 +1625,18 @@ class EnvironmentTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "another run environment"):
                 ratchet.write(run)
 
+    def test_check_requires_targets_for_existing_run(self):
+        run = self.dir / "missing-targets"
+        (run / "records").mkdir(parents=True)
+        (run / "records/M.tsv").write_text("1\t1\t1000\teoi\n")
+        self.assertEqual(ratchet.check(run), 1)
+        (run / "targets").write_text("")
+        self.assertEqual(ratchet.check(run), 1)
+
     def test_landing_tsv_selection_is_all_or_nothing(self):
         self.baseline("M\t7\nOld\t9\n")
+        unrelated = self.here / "Solidity/Retired.tsv"
+        unrelated.write_text("# unrelated area\n")
         run = self.dir / "landing"
         records = run / "records"
         records.mkdir(parents=True)
@@ -1611,7 +1660,7 @@ class EnvironmentTests(unittest.TestCase):
                 return False
             (dest / f"{name}.tsv").write_text("1\t1\t8000\teoi\n")
             return True
-        libraries = {"Solidity": modules + ["Solidity.Tools.Old"]}
+        libraries = {"Solidity": modules}  # Old is outside the selection and no longer registered.
         with mock.patch.object(ratchet, "library_modules", return_value=libraries), \
              mock.patch.object(ratchet, "Tools", return_value=tools), \
              mock.patch.object(ratchet, "source", return_value=__file__), \
@@ -1625,6 +1674,7 @@ class EnvironmentTests(unittest.TestCase):
             ratchet.write(run)
             self.assertEqual(ratchet.read_baselines(), {
                 modules[0]: 8, modules[1]: 8, "Solidity.Tools.Old": 9})
+            self.assertEqual(unrelated.read_bytes(), baseline[unrelated])
             self.assertEqual(original, {p: p.read_bytes() for p in run.rglob("*") if p.is_file()})
 
     def test_refresh_remeasures_relocated_gate_without_overwriting_it(self):
