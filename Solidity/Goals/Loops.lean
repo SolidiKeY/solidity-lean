@@ -19,9 +19,9 @@ def loweringStudyTarget : Prop := lowerLoopsCorrect
 
 /-! ### The lowering kernel, total (e2a-lower-total)
 
-`lowerLoops` (`Syntax/Elab/Lower.lean`) runs the mutually recursive `partial`
-`lowerList`/`lowerStmt`/`lowerLoop` in `LowerM = StateT LoopFlags ElabM`, opaque
-to the kernel; this contract applies once they are total with present behaviour:
+`lowerLoops` (`Syntax/Elab/Lower.lean`) runs the mutually recursive
+`lowerList`/`lowerStmt`/`lowerLoop` in `LowerM = StateT LoopFlags ElabM`, defined
+by well-founded recursion on `LowerKernel` measures; this contract requires:
 
 * `LoweringKernelFix`: they satisfy the one-step equations below
   (`loweringKernelList`, `loweringKernelStmt`, `loweringKernelLoop`), recursive
@@ -39,13 +39,13 @@ to the kernel; this contract applies once they are total with present behaviour:
   `RawStmt.anyDeep`, which only gates a refusal) are used unchanged and never
   call back into the family.
 
-`Solidity.lowerKernel_total` belongs in the imported `Lower.lean` (which imports
-no goal module), restating its type with copies of these definitions, checked
-first by `rfl` against `loweringKernelTotal` and bound by the roadmap via
-`isDefEq`. Once total, `LoweringKernelFix` is the unfolding equations, measures
-count syntax with extra weight on effectful-condition `while` loops, and
-`LoweringKernelHelpers` holds by `rfl`. No `implemented_by` or `extern`
-(invisible to the axiom check), so the running code is the proved code. -/
+`Solidity.lowerKernel_total` in the imported `Lower.lean` (which imports no goal
+module) proves it, restating its type with copies of these definitions, checked
+by `rfl` against `loweringKernelTotal` and bound by the roadmap via `isDefEq`:
+`LoweringKernelFix` is the unfolding equations, measures count syntax with extra
+weight on effectful-condition `while` loops, and `LoweringKernelHelpers` holds by
+`rfl`. No `implemented_by` or `extern` (invisible to the axiom check), so the
+running code is the proved code. -/
 
 section Kernel
 
