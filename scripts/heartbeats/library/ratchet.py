@@ -296,25 +296,28 @@ class Tools:
         self.resolutions[binary] = (child, paths)
         return paths
 
-    def compiler_files(self):
-        lib = pathlib.Path(self.lean).parent.parent / "lib/lean"
-        # Lean follows symlinked package directories, unlike Path.rglob.
-        # Track the logical paths and reject cycles instead of silently
-        # dropping a subtree from the snapshot.
-        files = set()
-        pending = [(lib, set())] if lib.is_dir() else []
+    def watched_files(self, root, kind):
+        # Lean follows linked directories. Preserve logical names and fail on cycles.
+        self.watch(root)
+        pending = [(root, set())] if root.is_dir() else []
         while pending:
             directory, parents = pending.pop()
             resolved = directory.resolve(strict=True)
             if resolved in parents:
-                raise ValueError(f"heartbeats: cyclic compiler directory: {directory}")
+                raise ValueError(f"heartbeats: cyclic {kind} directory: {directory}")
             self.watch(directory)
             for path in directory.iterdir():
+                if path.is_symlink():
+                    self.watch(path)
                 if path.is_dir():
                     pending.append((path, parents | {resolved}))
-                elif ".olean" in path.suffixes or path.suffix in (".ir", ".so"):
-                    files.add(path)
-        return files
+                else:
+                    yield path
+
+    def compiler_files(self):
+        lib = pathlib.Path(self.lean).parent.parent / "lib/lean"
+        return {path for path in self.watched_files(lib, "compiler")
+                if ".olean" in path.suffixes or path.suffix in (".ir", ".so")}
 
     def compiler_inputs(self, child):
         # The setup pins project imports. Lean can also load toolchain modules
@@ -488,10 +491,7 @@ class Tools:
             if "fixtures" not in inventories:
                 files = {}
                 for root in (ROOT / "tests", ROOT / "Solidity"):
-                    self.watch(root)
-                    for entry in root.rglob("*"):
-                        if entry.is_dir() or entry.is_symlink():
-                            self.watch(entry)
+                    for entry in self.watched_files(root, "fixture"):
                         if entry.suffix in (".json", ".txt", ".sol") and entry.is_file():
                             files[str(entry.relative_to(ROOT))] = self.digest(entry)
                 inventories["fixtures"] = fingerprint(files)

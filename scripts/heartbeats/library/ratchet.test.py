@@ -720,6 +720,24 @@ class MeasurementInputsTests(unittest.TestCase):
             tools.verify_snapshot()
         self.assertNotEqual(before, tools.kept(["A.Top"]))
 
+    def test_interpolated_fixture_under_linked_directory(self):
+        tools = self.tools({"A.Top": "1"})
+        (self.root / "A/Top.lean").write_text('s!"tests/{path}.ast.json"')
+        external = self.root.parent / "fixtures"
+        external.mkdir()
+        (self.root / "tests").mkdir()
+        (self.root / "tests/solc").symlink_to(external)
+        fixture = external / "RemapEmpty.ast.json"
+        fixture.write_text("first")
+        before = tools.kept(["A.Top"])
+        fixture.write_text("second")
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+        self.assertNotEqual(before, tools.kept(["A.Top"]))
+        (external / "loop").symlink_to(external)
+        with self.assertRaisesRegex(ValueError, "cyclic fixture"):
+            tools.kept(["A.Top"])
+
     def test_transient_missing_fixture(self):
         tools = self.tools({"A.Top": "1"})
         (self.root / "A/Top.lean").write_text('solc_creation_try "../tests/solc/New.json" hash 0')
