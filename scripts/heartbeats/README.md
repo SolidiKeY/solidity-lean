@@ -141,7 +141,10 @@ record, fallback or unequal record is an investigation, not a pass.
 
 Run the following from the repository root under the writer lock and resource
 policy. Use a clean, isolated checkout at the exact head, with its own Lake build
-and artifact cache; provision its imports first and record how they were built.
+and empty artifact cache; provision only its imports first and record how they were
+built. Ensure the three target artifacts are absent, and disable artifact-cache
+fetches for the cold target build. Verify the cold check reports `3 from this
+build`; a compiled or kept target is not a cold-build measurement.
 Do not change source, toolchain, imports, options or environment between runs.
 Set `RUN` to a new absolute directory outside the code branch on disk. The
 separate empty stores isolate heartbeat records; the baseline route deliberately
@@ -184,6 +187,10 @@ done
 cmp "$RUN/cold/environment.json" "$RUN/baseline/environment.json"
 cmp "$RUN/cold/environment.json" "$RUN/warm/environment.json"
 ```
+
+The script stops on the first failure, including a baseline mismatch. Retain the
+partial logs and status as a hold; investigate and rerun rather than treating
+missing later comparisons as successful.
 
 Check the logs as well as the comparisons: the baseline must say the three
 records were `compiled now` (not fresh or kept), and the warm run must say they
