@@ -93,12 +93,10 @@ specified when it has a `requires`/`ensures`/`assignable` clause (`specifiedFns`
 module states its obligation `spec[C]{f}` (solc-verify's in-body annotations, contract
 invariants).  `f ✓ t` is proved by the theorem `t` (`spec_f` when `t` is omitted), `f ✗ t`
 refuted by the theorem `t`, `f ⁇ o` unknown, with `o` the corpus definition of `spec[C]{f}`
-where one exists (checked by `rfl` when the entry elaborates).  A module whose fragment row
-(`docs/module-map/examples.d/bc-*.md`) records an unknown carries that row verbatim: it records
-the stuck goal and the missing closer or rule, also for unknowns that are no `spec[C]{f}` (the
-natural-number targets of `Algorithms`, `SignedAbs`'s `abs`, round trips and supply sums).  `Coin`
-has no row (its docstring is quoted), and `RoleMint`'s row gives no verdict for `getRoleAdmin`
-(appended to the row).  The root `Purchase`, `EtherWallet` and `ERC20` and `ModifierOverride`'s
+where one exists (checked by `rfl` when the entry elaborates).  Gap descriptions draw on module-map fragments and module docstrings, with updates for proofs
+registered in the census. They also retain gaps beyond `spec[C]{f}`, such as natural-number
+targets, round trips and supply sums. The verdict totals come from `censusCounts` below.
+The root `Purchase`, `EtherWallet` and `ERC20` and `ModifierOverride`'s
 `f1`–`f4` state solkey's clauses as prose or hand-written `dl` theorems, not as clauses of the
 contract: they have no `spec[C]{f}` and no entry.  The proved statement is `⊢ spec[C]{f}`
 and the refuted one `¬ ⊢ spec[C]{f}`, elaborated from the contract `C` itself: the obligation
@@ -150,8 +148,8 @@ def census2 : List Entry := [
   add_incorrect_2 ✓ add_incorrect_2_spec] }, md% SolcVerify.Storage { Storage: [changeOwner ✓ changeOwner_spec,
   set ✓ set_spec, update ✓ update_spec, clear ✓ clear_spec, constructor ✓ constructor_spec] },
   md% SolcVerify.StructMapping { C: [f ✓ f_spec] },
-  md% SolkeyBench.AccessRestriction "solkey 50a1469 `benchmark/AccessRestriction.sol`, modifiers inlined: `changeOwner` proved. `disown` unknown: owner = 0 after `delAt` (delete) not closed. `forceOwnerChange` unknown: `x & 0 == 1` branch not refuted (bitwise-and closer missing) and refund needs the pay ledger rule." {
-  AccessRestriction: [changeOwner ✓, disown ⁇ disown_obligation, forceOwnerChange ⁇ forceOwnerChange_obligation] },
+  md% SolkeyBench.AccessRestriction "solkey 50a1469 `benchmark/AccessRestriction.sol`, modifiers inlined: `changeOwner` and `disown` proved. `forceOwnerChange` unknown: `x & 0 == 1` branch not refuted (bitwise-and closer missing) and refund needs the pay ledger rule." {
+  AccessRestriction: [changeOwner ✓, disown ✓ Solidity.Examples.Benchmark.LeafExport.AccessRestriction.disown_proved, forceOwnerChange ⁇ forceOwnerChange_obligation] },
   md% SolkeyBench.Fund "solkey 50a1469 `benchmark/Fund.sol`: `withdraw` unknown: cleared share, oldNet debit and mapping frame after save/pay; mapping-frame closure and pay ledger rule missing." {
   Fund: [withdraw ⁇ withdraw_obligation] },
   md% SolkeyBench.SendContract "solkey 50a1469 `benchmark/SendContract.sol`: constructor proved. `becomeRichest` unknown: net debit of the old richest after `pay`; pay ledger rule missing." {
@@ -228,9 +226,9 @@ def census2 : List Entry := [
   md% TokenExtensions.FeeOnTransfer "Pinned weird-erc20 `TransferFeeToken` (fee credited to the `balanceOf[address(0)]` sink). Constructor proved. `transferFrom`, `transfer`: unknown at the three-slot balance-sum leaf; exact src/dst/sink effects, supply, frame and allowance spend proved as components." {
   TransferFeeToken: [constructor ✓ constructor_obligation, transferFrom ⁇ transferFrom_obligation,
   transfer ⁇ transfer_obligation] },
-  md% TokenExtensions.RoleMint "Pinned OpenZeppelin 4.9.6 `ERC20PresetMinterPauser.mint` with AccessControl roles. `hasRole`, `_grantRole`, `grantRole` proved. `_mint`, `mint`: unknown at the unchecked balance credit; role guard, supply and frame proved. `getRoleAdmin`: no verdict recorded (no theorem or obligation names it)." {
+  md% TokenExtensions.RoleMint "Pinned OpenZeppelin 4.9.6 `ERC20PresetMinterPauser.mint` with AccessControl roles. `hasRole`, `_grantRole`, `grantRole`, `_mint` proved. `mint`: unknown at the unchecked balance credit; role guard, supply and frame proved. `getRoleAdmin`: no verdict recorded (no theorem or obligation names it)." {
   RoleMint: [hasRole ✓ hasRole_obligation, getRoleAdmin ⁇, _grantRole ✓ grantRoleCore_obligation,
-  grantRole ✓ grantRole_obligation, _mint ⁇ mintCore_obligation, mint ⁇ mint_obligation] },
+  grantRole ✓ grantRole_obligation, _mint ✓ Solidity.Examples.Benchmark.LeafExport.RoleMint.mint_proved, mint ⁇ mint_obligation] },
   md% TokenExtensions.VestingWallet "Pinned OpenZeppelin 5.0.2 `VestingWallet` ether release. Constructor and `end` proved. `_vestingSchedule`: unknown (ternary, nonlinear bound), before-start clause proved. `release`: unknown at the payment update." {
   VestingWallet: [constructor ✓ constructor_obligation, end_ ✓ end_obligation,
   _vestingSchedule ⁇ vestingSchedule_obligation, release ⁇ release_obligation] },
@@ -240,8 +238,8 @@ def census2 : List Entry := [
   md% Tokens.ERC1155Supply "Pinned OpenZeppelin 4.9.6 per-id supply tracking. `totalSupply`, `exists` proved; `_beforeTokenTransfer` unknown at memory-array length bound, absent-id loop frame and the inexpressible filtered-sum effect." {
   ERC1155Supply: [totalSupply ✓ totalSupply_obligation, «exists» ✓ exists_obligation,
   _beforeTokenTransfer ⁇ hook_obligation] },
-  md% Tokens.ERC20 "Pinned Solidity by Example ERC20. Full `transfer`, `_mint`, `_burn`, `mint`, `burn` clauses/frames proved. `approve`, `transferFrom`: unknown guarded two-key allowance frames. Supply equals finite-support balance sum: unknown sum syntax/update laws; approve normal-termination diamond proved; six other no-overflow diamonds unknown at checked-update definedness/range propagation." {
-  ERC20: [transfer ✓ transfer_obligation, approve ⁇ spec_approve, transferFrom ⁇ transferFrom_obligation,
+  md% Tokens.ERC20 "Pinned Solidity by Example ERC20. Full `transfer`, `approve`, `_mint`, `_burn`, `mint`, `burn` clauses/frames proved. `transferFrom`: unknown guarded two-key allowance frame. Supply equals finite-support balance sum: unknown sum syntax/update laws; approve normal-termination diamond proved; six other no-overflow diamonds unknown at checked-update definedness/range propagation." {
+  ERC20: [transfer ✓ transfer_obligation, approve ✓ Solidity.Examples.Benchmark.LeafExport.ERC20.approve_proved, transferFrom ⁇ transferFrom_obligation,
   _mint ✓ mintCore_obligation, _burn ✓ burnCore_obligation, mint ✓ mint_obligation, burn ✓ burn_obligation] },
   md% Tokens.ERC20Burnable "Pinned OpenZeppelin 4.9.6 burn/burnFrom, finite/infinite allowance spending and base burn; exact unchecked supply-underflow case retained. All four full obligations unknown at guarded two-key frames and wrapped-subtraction piecewise normalization; infinite-allowance component proved separately." {
   ERC20Burnable: [_spendAllowance ⁇ allowance_obligation, _burn ⁇ burnCore_obligation, burn ⁇ burn_obligation,
@@ -373,7 +371,7 @@ elab "#bench_census" : command => do
 
 #bench_census
 
-#guard censusCounts == (155, 282, 19, 141)
+#guard censusCounts == (158, 285, 19, 138)
 
 /-! ## The governance UNKNOWN ledger and the DutchAuction exclusion, as recorded
 
