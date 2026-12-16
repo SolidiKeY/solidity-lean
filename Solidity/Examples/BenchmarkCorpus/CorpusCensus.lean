@@ -101,8 +101,8 @@ An entry `md% M "row" { C: [f ✓ t, g ✗ u, h ⁇ o] }` lists, for the corpus 
 `Solidity.Examples.Benchmark.M` and its contract `C`, each specified function with its verdict:
 `f ✓ t` proved by the theorem `t` (`spec_f` when omitted), elaborated as `⊢ spec[C]{f}`; `g ✗ u`
 refuted by the theorem `u`, as `¬ ⊢ spec[C]{g}`; `h ⁇ o` unknown, `o` the corpus definition of
-`spec[C]{h}` where one exists (checked by `rfl`).  `"row"` is the module's fragment row
-(`docs/module-map/examples.d/bc-*.md`) when it records an unknown, verbatim. -/
+`spec[C]{h}` where one exists (checked by `rfl`).  `"row"` describes remaining gaps. It draws on the module-map fragments
+(`docs/module-map/examples.d/bc-*.md`) and reflects verdicts recorded in the census. -/
 
 namespace Solidity.Examples.Benchmark.CorpusCensus
 
@@ -137,7 +137,7 @@ structure ContractEntry where
   contract : Contract
   specs : List Spec
 
-/-- A corpus module: its contracts with specified functions, and its fragment row when a verdict
+/-- A corpus module: its contracts with specified functions, and its gap description when a verdict
 is unknown. -/
 structure Entry where
   module : Lean.Name

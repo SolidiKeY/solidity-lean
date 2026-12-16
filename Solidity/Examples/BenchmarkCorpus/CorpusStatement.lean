@@ -93,12 +93,10 @@ specified when it has a `requires`/`ensures`/`assignable` clause (`specifiedFns`
 module states its obligation `spec[C]{f}` (solc-verify's in-body annotations, contract
 invariants).  `f ✓ t` is proved by the theorem `t` (`spec_f` when `t` is omitted), `f ✗ t`
 refuted by the theorem `t`, `f ⁇ o` unknown, with `o` the corpus definition of `spec[C]{f}`
-where one exists (checked by `rfl` when the entry elaborates).  A module whose fragment row
-(`docs/module-map/examples.d/bc-*.md`) records an unknown carries that row verbatim: it records
-the stuck goal and the missing closer or rule, also for unknowns that are no `spec[C]{f}` (the
-natural-number targets of `Algorithms`, `SignedAbs`'s `abs`, round trips and supply sums).  `Coin`
-has no row (its docstring is quoted), and `RoleMint`'s row gives no verdict for `getRoleAdmin`
-(appended to the row).  The root `Purchase`, `EtherWallet` and `ERC20` and `ModifierOverride`'s
+where one exists (checked by `rfl` when the entry elaborates).  Gap descriptions draw on module-map fragments and module docstrings, with updates for proofs
+registered in the census. They also retain gaps beyond `spec[C]{f}`, such as natural-number
+targets, round trips and supply sums. The verdict totals come from `censusCounts` below.
+The root `Purchase`, `EtherWallet` and `ERC20` and `ModifierOverride`'s
 `f1`–`f4` state solkey's clauses as prose or hand-written `dl` theorems, not as clauses of the
 contract: they have no `spec[C]{f}` and no entry.  The proved statement is `⊢ spec[C]{f}`
 and the refuted one `¬ ⊢ spec[C]{f}`, elaborated from the contract `C` itself: the obligation
