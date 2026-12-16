@@ -605,7 +605,7 @@ class MeasurementInputsTests(unittest.TestCase):
         tools.lean = str(self.root / "bin/lean")
         Path(tools.lean).parent.mkdir(exist_ok=True)
         Path(tools.lean).touch(exist_ok=True)
-        tools.environment = ratchet.environment(tools.lean, "g", tools.options, tools.env)
+        tools.startup = ratchet.compiler_stamps(tools.lean)
         tools.plugin = self.root / "observer.so"
         tools.plugin.touch(exist_ok=True)
         tools.paths = {m: self.root / f"{m}.olean" for m in hashes}
@@ -895,7 +895,7 @@ exec /usr/bin/git "$@"
                                 "-o", late / lib], input=b"int hb(void){return 1;}", check=True)
         ratchet.subprocess.run(["cc", "-x", "c", "-", "-L", late, "-lheartbeat", "-o", tools.lean],
                                input=b"extern int hb(void); int main(void){return hb();}", check=True)
-        tools.environment = ratchet.environment(tools.lean, "g", tools.options, tools.env)
+        tools.startup = ratchet.compiler_stamps(tools.lean)
         native = ratchet.Tools.native_dependencies
         tools.native_dependencies = lambda binary, env: native(tools, binary, env) if binary == tools.lean else []
         kept = tools.kept(["A.Top"])["A.Top"]
@@ -968,6 +968,24 @@ exec /usr/bin/git "$@"
             tools.native_dependencies = probe
             with self.assertRaises(ratchet.ReplayChanged):
                 ratchet.collect(run, ["A.Top"])
+
+    def test_symlinked_compiler_package_is_hashed(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        linked = self.root / "lib/lean/Pkg"
+        linked.parent.mkdir(parents=True)
+        target = self.root / "external"
+        target.mkdir()
+        linked.symlink_to(target, target_is_directory=True)
+        artifact = target / "Foo.olean"
+        artifact.touch()
+        before = tools.kept(["A.Top"])
+        artifact.write_bytes(b"other")
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+        self.assertNotEqual(before, tools.kept(["A.Top"]))
+        (target / "loop").symlink_to(linked, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "cyclic compiler"):
+            tools.verify_snapshot()
 
     def test_added_compiler_artifact_invalidates_snapshot(self):
         tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
@@ -1188,6 +1206,9 @@ class EnvironmentTests(unittest.TestCase):
              mock.patch.object(ratchet, "measurement_setup", return_value={}), \
              mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
             tools = ratchet.Tools()
+            tools.resolutions = {}
+            with mock.patch.object(tools, "native_dependencies", return_value=[]):
+                tools.compiler_inputs(ratchet.replay_command(tools, "M", self.dir)[1])
             os.environ["LD_PRELOAD"] = "/later.so"
             ratchet.measure(tools, "M", self.dir, {"imports": {}, "setup": ratchet.fingerprint({}), **command_inputs(tools, "M")})
         child = run.call_args.kwargs["env"]
@@ -1214,7 +1235,7 @@ class EnvironmentTests(unittest.TestCase):
         tools.oleans = lambda modules: {m: "1" for m in modules}
         with mock.patch.object(ratchet, "ROOT", self.here), \
              mock.patch.object(ratchet, "source_dirs", return_value=[self.here]):
-            tools.environment = self.env()
+            tools.startup = ratchet.compiler_stamps(tools.lean)
             first = tools.kept(["A"])["A"]
             tools.env["LEAN_EXTRA"] = "1"
             self.assertNotEqual(first, tools.kept(["A"])["A"])

@@ -190,6 +190,7 @@ class Tools:
         self.env.pop("HEARTBEATS_BOUNDARY_NONCE", None)
         self.env["LEAN_NUM_THREADS"] = "1"
         self.lean = str(pathlib.Path(self.env["LEAN"]).resolve(strict=True))
+        self.startup = compiler_stamps(self.lean)
         source = (HERE / "HeartbeatLinter.lean").read_bytes()
         key = hashlib.sha256(source + self.env.get("LEAN_GITHASH", "").encode()).hexdigest()[:16]
         self.graph = {}
@@ -214,7 +215,6 @@ class Tools:
         self.args = ["-j1", "-DElab.async=false", f"--plugin={self.plugin}"]
         # What a count depends on besides the source and the imports, without local paths.
         self.options = self.weak + ["-j1", "-DElab.async=false", f"--plugin=HeartbeatLinter@{key}"]
-        self.environment = environment(self.lean, self.env.get("LEAN_GITHASH", ""), self.options, self.env)
 
     def native_dependencies(self, binary, env):
         """Resolve ELF dependencies under the replay loader settings, including preloads."""
@@ -234,8 +234,22 @@ class Tools:
 
     def compiler_files(self):
         lib = pathlib.Path(self.lean).parent.parent / "lib/lean"
-        return {p for p in lib.rglob("*") if p.is_file() and
-                (".olean" in p.suffixes or p.suffix in (".ir", ".so"))}
+        # Lean follows symlinked package directories, unlike Path.rglob.
+        # Track the logical paths and reject cycles instead of silently
+        # dropping a subtree from the snapshot.
+        files = set()
+        pending = [(lib, set())] if lib.is_dir() else []
+        while pending:
+            directory, parents = pending.pop()
+            resolved = directory.resolve(strict=True)
+            if resolved in parents:
+                raise ValueError(f"heartbeats: cyclic compiler directory: {directory}")
+            for path in directory.iterdir():
+                if path.is_dir():
+                    pending.append((path, parents | {resolved}))
+                elif ".olean" in path.suffixes or path.suffix in (".ir", ".so"):
+                    files.add(path)
+        return files
 
     def compiler_inputs(self, child):
         # The setup pins project imports. Lean can also load toolchain modules
@@ -252,7 +266,7 @@ class Tools:
         # A compiler replaced since Tools construction invalidates the run.
         current = environment(self.lean, child.get("LEAN_GITHASH", ""), self.options,
                               child, digest=lambda p: hashes[str(p)])
-        if current["binaries"] != self.environment["binaries"]:
+        if self.startup != compiler_stamps(self.lean):
             raise ValueError("heartbeats: compiler changed since environment capture")
         for path in self.resolutions[self.lean][1]:
             expected = current["binaries"].get(f"lib/lean/{path.name}")
@@ -500,6 +514,13 @@ def file_sha256(path):
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def compiler_stamps(lean):
+    """Notice startup replacement without hashing a second compiler snapshot."""
+    binary = pathlib.Path(lean)
+    return {path: file_stamp(path) for path in
+            [binary, *(binary.parent.parent / "lib/lean").glob("lib*.so")]}
 
 
 def environment(lean, githash, options, variables=None, *, digest=file_sha256):
