@@ -1627,6 +1627,9 @@ class EnvironmentTests(unittest.TestCase):
 
     def test_check_requires_targets_for_existing_run(self):
         run = self.dir / "missing-targets"
+        for _ in range(2):
+            self.assertEqual(ratchet.check(run), 0)
+            self.assertFalse(run.exists())
         (run / "records").mkdir(parents=True)
         (run / "records/M.tsv").write_text("1\t1\t1000\teoi\n")
         self.assertEqual(ratchet.check(run), 1)

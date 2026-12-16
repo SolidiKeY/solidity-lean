@@ -1201,7 +1201,12 @@ def check(directory):
     tolerance = float(os.environ.get("GATE_HEARTBEATS_TOLERANCE") or TOLERANCE)
     targets_file = pathlib.Path(directory) / "targets"
     targets = targets_file.read_text().split() if targets_file.exists() else []
-    if not targets and (targets_file.parent / "records").exists():
+    if not targets:
+        # The touched gate skips build entirely for a scripts-only change.
+        # Do not let collect create a run that a second check would reject.
+        if not targets_file.parent.exists() or not any(targets_file.parent.iterdir()):
+            print("heartbeats: no targets")
+            return 0
         print("FAIL heartbeats: missing or empty target list")
         return 1
     provenance = {}
@@ -1273,7 +1278,7 @@ def write_selected(libraries, rows, base, measured):
         headers, body, known = [], {}, {}
         for line in lines:
             if line.startswith(ENVIRONMENT):
-                fp, _, payload = line[len(ENVIRONMENT):].partition(" ")
+                fp = line[len(ENVIRONMENT):].partition(" ")[0]
                 known[fp] = line
             elif line.startswith("#") or not line.strip():
                 headers.append(line)
