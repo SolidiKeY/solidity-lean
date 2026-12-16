@@ -141,10 +141,10 @@ record, fallback or unequal record is an investigation, not a pass.
 
 Run the following from the repository root under the writer lock and resource
 policy. Use a clean, isolated checkout at the exact head, with its own Lake build
-and empty artifact cache; provision only its imports first and record how they were
-built. Ensure the three target artifacts are absent, and disable artifact-cache
-fetches for the cold target build. Verify the cold check reports `3 from this
-build`; a compiled or kept target is not a cold-build measurement.
+and no existing `.lake/build` products. The commands below disable the Lake
+artifact cache and build only the direct imports first. Verify the cold check
+reports `3 from this build`; a compiled or kept target is not a cold-build
+measurement. If an import builds one of the targets, start over and investigate.
 Do not change source, toolchain, imports, options or environment between runs.
 Set `RUN` to a new absolute directory outside the code branch on disk. The
 separate empty stores isolate heartbeat records; the baseline route deliberately
@@ -157,9 +157,26 @@ all three targets.
 set -euo pipefail
 : "${RUN:?set RUN to a new absolute evidence directory}"
 mkdir "$RUN"
-export LEAN_NUM_THREADS=1 HEARTBEATS_JOBS=1
+export LEAN_NUM_THREADS=1 HEARTBEATS_JOBS=1 LAKE_CACHE_DIR=
 ratchet=scripts/heartbeats/library/ratchet.py
 targets=(Solidity.Goals.Pins.Stable Solidity.Tools.CreationTryReplay Solidity.Tools.LibraryTryReplay)
+# Derive the direct imports from this checkout using the ratchet's parser.
+mapfile -t imports < <(python3 -B - <<'PYIMPORTS'
+import importlib.util
+spec = importlib.util.spec_from_file_location("ratchet", "scripts/heartbeats/library/ratchet.py")
+r = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(r)
+targets = ("Solidity.Goals.Pins.Stable", "Solidity.Tools.CreationTryReplay", "Solidity.Tools.LibraryTryReplay")
+print("\n".join(sorted({i for m in targets for i in r.header_imports((r.ROOT / r.source(m)).read_text())})))
+PYIMPORTS
+)
+test "${#imports[@]}" -gt 0
+printf '%s\n' "${imports[@]}" > "$RUN/imports"
+lake build "${imports[@]}" 2>&1 | tee "$RUN/import-build.log"
+for module in "${targets[@]}"; do
+  artifact=".lake/build/lib/lean/${module//./\/}.olean"
+  test ! -e "$artifact"
+done
 check_status=0
 check_run() {
   local run=$1 status
@@ -197,6 +214,7 @@ for module in "${targets[@]}"; do
 done
 cmp "$RUN/cold/environment.json" "$RUN/baseline/environment.json"
 cmp "$RUN/cold/environment.json" "$RUN/warm/environment.json"
+printf '%s\n' "all record, input and environment comparisons passed" | tee "$RUN/comparisons.log"
 exit "$check_status"
 ```
 
