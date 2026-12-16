@@ -100,7 +100,7 @@ def dumpOf (s : Snapshot) : String :=
     [s!"crossings {edgeLines.length}"] ++ edgeLines
 
 /--
-info: verifier 2205
+info: verifier 2218
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -130,7 +130,7 @@ Solidity.Corpus: Basic Imported SolcArrays SolcControlFlow SolcExpressions SolcM
 Solidity.Correctness.Elab: AbiDecodeCongruence CallBodyCut CallDispatchCaptures CallExternalDispatch CallInternalDispatch CallMemoryDispatch CallValueCongruence CaptureAtoms Congruence HashCongruence HoistArithmeticCongruence HoistArrayCongruence HoistArrayMeasure HoistBasicCongruence HoistBranchCongruence HoistCongruence HoistEncodeCongruence HoistPowerCongruence HoistSliceCopyCongruence HoistSliceIndexCongruence HoistViewCongruence HoistWriteCongruence KernelAssembly KnotV2 PowerBody StmtClosureCongruence StmtClosureFallback StmtClosureTry StmtCongruence Total
 Solidity.Correctness.Elab.KnotLaws: Fix Induction Names
 Solidity.Correctness.Elab.KnotStable: CallArmConditional CallDispatchConditional HoistArgumentTrace HoistArithmeticConditional HoistArrayConditional HoistBranchConditional HoistCallArgumentsConditional HoistCallResultConditional HoistDecodeConditional HoistERC7201Conditional HoistEncodeConditional HoistEncodeFlatConditional HoistEncodePackedConditional HoistPowerConditional HoistSliceConditional ShortCircuitPotential SignedCompoundBudgets StmtLoopConditional StmtReceiverPushConditional StmtTryConditional
-Solidity.Correctness.IntrinsicSession: Main Run Spec Step Storage View
+Solidity.Correctness.IntrinsicSession: EnvironmentProjection Main Run Spec Step Storage View
 Solidity.Correctness.IntrinsicSession.Laws: Boundary Common Frames Structure
 Solidity.Correctness.IntrinsicSession.Laws.Frames: Steps
 Solidity.Correctness.IntrinsicSession.Storage: Complete Control Frames Fuel Program Session
@@ -174,12 +174,16 @@ Solidity.Examples.Docs: HistoryPurgedShapes
 Solidity.Examples.ElabTotal: AbiDecodeCongruence AbiTyExpr CallArmConditional CallBodyCut CallDispatchCaptures CallExternalDispatch CallFrameIntegrationV2 CallInternalDispatch CallValueCongruence Context Guard HashCongruence HoistArgumentTrace HoistArithmeticConditional HoistArithmeticCongruence HoistArrayConditional HoistArrayCongruence HoistArrayMeasure HoistBasicCongruence HoistBranchConditional HoistBranchCongruence HoistBytesIndexEntry HoistCallArgumentsConditional HoistCallResultConditional HoistCongruence HoistDecodeConditional HoistERC7201Conditional HoistEncodeConditional HoistEncodeCongruence HoistEncodeFlatConditional HoistEncodePackedConditional HoistPowerConditional HoistPowerCongruence HoistSliceConditional HoistSliceCopyCongruence HoistSliceIndexCongruence HoistViewCongruence HoistWriteCongruence KernelAssembly KnotV2 KnotV2Laws Lower Measure MeasureV2 MeasureV3SlicePrelude NarrowBounds NarrowPreprocessingCompat NarrowPreprocessingTraversal ShortCircuitPotential SignedCompoundBudgets SliceOpenTotal StmtClosureCongruence StmtClosureFallback StmtClosureTry StmtCongruence StmtLoopConditional StmtReceiverPushConditional StmtTryConditional Stmts Values
 Solidity.Examples.ElabTotal.KnotLaws: Fix Induction Names
 Solidity.Examples.ElabTotal.MeasureV3: SignedWrapPotential StructLiterals WrittenCallBudgets
+Solidity.Examples.Finish: VerifierAssembly
 Solidity.Examples.Frontend: AdditionalConstructorInitializationV1
 Solidity.Examples.FrontendValidation: ConstValTotal SolcJson
 Solidity.Examples.FrontendValidation.SolcJson: BodyHelpers CallMetadata
 Solidity.Examples.GoalPins: Check Decode EncodeDerive EncodeTerms
-Solidity.Examples.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal ElabTotal FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GoalPinsCorrect GoalPinsSpec LeanInventorySound OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource Playground ProseRatioRuleSound ReentrancyShowcase SoundnessRedTeam SpecStrengthChecked Taclets VerifierPackageIndependent
+Solidity.Examples.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal ElabTotal FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GoalPinsCorrect GoalPinsSpec IntrinsicSession IntrinsicStorage LeanInventorySound OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource Playground ProseRatioRuleSound ReentrancyShowcase SoundnessRedTeam SpecStrengthChecked TacletShapesAgree Taclets Verifier VerifierPackageIndependent
 Solidity.Examples.GovernanceLeaves: ModelLeaves
+Solidity.Examples.IntrinsicSession: Run Spec Step
+Solidity.Examples.IntrinsicSession.Laws: Boundary Common Frames Structure
+Solidity.Examples.IntrinsicStorage: Accounting
 Solidity.Examples.IntrinsicStorage.Preimages: Frames Ops
 Solidity.Examples.LeanInventory: Sound
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
@@ -232,7 +236,6 @@ Solidity.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus 
 Solidity.Hash: Adaptive Bridge CollisionBound CollisionBridge CollisionBridgeCompiler CollisionBridgeControls
 Solidity.Language: Features
 Solidity.LeanInventory: Sound
-Solidity.Lowering.V08: EnvironmentProjection
 Solidity.Roadmap: Contracts Controls Evm TypedRun
 Solidity.Roadmap.V16: Relational SpecificationControls Specifications TransactionControls Transactions Transport TransportControls
 Solidity.Roadmap.V16.SSCP2: NewAllocation NewAllocationControls
@@ -428,9 +431,7 @@ Solidity.Yul.Views: AbiCalldataAgreement AbiDecodeSequence AbiUintArrayBoundaryC
 Solidity.Yul.Views.Generic: Plan
 Solidity.Yul.Views.GenericFlow: Banks Batch Following FollowingLaws FollowingPlan Reads
 Solidity.Yul.World: AdapterChecks AdapterRules Adapters ByteMemory CallBuiltin CallBuiltinControls CreationAddressing CreationAddressingChecks CreationFrames CreationFramesChecks CreationReturnWindow CreationReturnWindowControls CreationRules Frames Lifecycle LifecycleAdapter LifecycleAdapterChecks LifecycleBalancesFit LifecycleFrameControls LifecycleFrames LoadV2Port LogBuiltin LogBuiltinControls LogPortRuleControls LogPortRules LogSuccess LogSuccessControls Observations PendingCoupling Raw ReturnSize ReturnSizeChecks ReturndataBuiltin ReturndataBuiltinControls ReturndataByteLoad ReturndataByteLoadControls SelfDestruct SelfDestructBuiltin SelfDestructBuiltinControls SelfDestructControls TargetCallControls TargetCallMemory TargetCallRules TerminalBuiltin TerminalBuiltinControls TransientTargetControls TransientTargetPort TransientTargetRollback TransientTargetRollbackControls WorldChecks
-crossings 2
-Solidity.Correctness.IntrinsicSession.Step -> Solidity.Lowering.V08.EnvironmentProjection
-Solidity.Goals.IntrinsicSession -> Solidity.Lowering.V08.EnvironmentProjection
+crossings 0
 -/
 #guard_msgs (whitespace := lax) in
 #eval do IO.println (dumpOf (← readSnapshot))
