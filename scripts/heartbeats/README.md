@@ -147,7 +147,7 @@ artifact cache and build only the direct imports first. Verify the cold check
 reports `3 from this build`; a compiled or kept target is not a cold-build
 measurement. If an import builds one of the targets, start over and investigate.
 Do not change source, toolchain, imports, options or environment between runs.
-Set `RUN` to a new absolute directory outside the code branch on disk. The
+Set `RUN` to a new absolute directory outside the checkout on disk. The
 separate empty stores isolate heartbeat records; the baseline route deliberately
 uses the same built imports and target artifacts, not a different closure. Run
 serially with the pinned toolchain and retain stdout and stderr. This uses the
@@ -157,10 +157,24 @@ all three targets.
 ```bash
 set -euo pipefail
 : "${RUN:?set RUN to a new absolute evidence directory}"
+[[ "$RUN" = /* ]]
+test -z "$(git status --porcelain)"
+test ! -e .lake/build
 mkdir "$RUN"
 export LEAN_NUM_THREADS=1 HEARTBEATS_JOBS=1 LAKE_CACHE_DIR=
 ratchet=scripts/heartbeats/library/ratchet.py
 targets=(Solidity.Goals.Pins.Stable Solidity.Tools.CreationTryReplay Solidity.Tools.LibraryTryReplay)
+printf '%s\n' "${targets[@]}" > "$RUN/expected-targets"
+{
+  git rev-parse HEAD
+  git status --short --branch
+  lean --version
+  lake --version
+  sha256sum lean-toolchain lakefile.toml
+  for module in "${targets[@]}"; do
+    sha256sum "${module//./\/}.lean"
+  done
+} > "$RUN/checkout-inputs.log"
 # Derive the direct imports from this checkout using the ratchet's parser.
 python3 -B - > "$RUN/imports" <<'PYIMPORTS'
 import importlib.util
@@ -202,6 +216,11 @@ export HEARTBEATS_STORE="$RUN/cold-store"
 python3 -B "$ratchet" build "$RUN/warm" "${targets[@]}" 2>&1 | tee "$RUN/warm-build.log"
 check_run warm
 
+for run in cold baseline warm; do
+  cmp "$RUN/expected-targets" "$RUN/$run/targets"
+  test -f "$RUN/$run/plain"
+  test ! -s "$RUN/$run/plain"
+done
 for module in "${targets[@]}"; do
   for run in cold baseline warm; do
     test -s "$RUN/$run/records/$module.tsv"
@@ -214,7 +233,10 @@ for module in "${targets[@]}"; do
 done
 cmp "$RUN/cold/environment.json" "$RUN/baseline/environment.json"
 cmp "$RUN/cold/environment.json" "$RUN/warm/environment.json"
-printf '%s\n' "all record, input and environment comparisons passed" | tee "$RUN/comparisons.log"
+grep -F 'records: 3 from this build, 0 kept for the same inputs, 0 compiled now;' "$RUN/cold-check.log"
+grep -F 'records: 0 from this build, 0 kept for the same inputs, 3 compiled now;' "$RUN/baseline-check.log"
+grep -F 'records: 0 from this build, 3 kept for the same inputs, 0 compiled now;' "$RUN/warm-check.log"
+printf '%s\n' "all record, input, environment and provenance comparisons passed" | tee "$RUN/comparisons.log"
 exit "$check_status"
 ```
 
@@ -225,13 +247,15 @@ a hold; missing later comparisons are not successful comparisons.
 
 Check the logs as well as the comparisons: the baseline must say the three
 records were `compiled now` (not fresh or kept), and the warm run must say they
-were `kept for the same inputs`. If a target was rebuilt in either run, or was
-plain-built without a record, the run does not establish that route: investigate
-and repeat with stable artifacts. `check` reports aggregate provenance, so with
-exactly these three targets require respectively `3 compiled now` and `3 kept`.
+were `kept for the same inputs`. The assertions pair each aggregate provenance
+line with the exact target list and each target's record. A target rebuilt in
+either run or a plain-build fallback requires investigation and a repeat with
+stable artifacts. Retain the check's count of baselines without a recorded
+environment. A legacy baseline compared without one is not evidence that its
+environment matched.
 Compare the full TSV bytes, not just totals; equal totals can hide different
 command rows. Keep `targets`, `plain`, all records and input JSON, environments,
-logs, check statuses and the `cmp` outcomes. Record the exact commands, head and clean-tree
+the executed script, its checkout input manifest, logs, check statuses and the `cmp` outcomes. Record the exact commands, head and clean-tree
 status, source and imported `.olean` identities, toolchain version and binary
 hashes, options, environment fingerprints, cache/store setup, per-target raw and
 summed counts, and fresh/compiled/kept provenance. Archive this evidence under
