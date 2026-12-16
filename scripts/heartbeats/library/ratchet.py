@@ -256,7 +256,8 @@ class Tools:
                 raise ValueError(f"heartbeats: compiler library shadowed: {path}")
         self.environment = current
         self.plugin_hash = hashes[str(self.plugin)]
-        return fingerprint(hashes)
+        return fingerprint({"files": hashes, "loader": {
+            str(binary): list(map(str, paths)) for binary, (_, paths) in self.resolutions.items()}})
 
     def digest(self, path):
         stamp = file_stamp(path)
@@ -422,9 +423,6 @@ class Tools:
         return out
 
     def verify_snapshot(self):
-        for binary, (child, paths) in self.resolutions.items():
-            if tuple(self.native_dependencies(binary, child)) != paths:
-                raise ValueError(f"heartbeats: native resolution changed: {binary}")
         if self.inventory is not None:
             child, expected = self.inventory
             if self.import_inventory(child) != expected:
@@ -435,6 +433,10 @@ class Tools:
 
         if self.inventory is not None and self.git_sources(child) != self.git_names:
             raise ValueError("heartbeats: Git inventory changed at acceptance")
+
+        for binary, (child, paths) in self.resolutions.items():
+            if tuple(self.native_dependencies(binary, child)) != paths:
+                raise ValueError(f"heartbeats: native resolution changed: {binary}")
 
     def kept(self, modules, records=None, *, snapshot=None):
         """module -> where its record is kept: named after a fingerprint of all its inputs, so a
@@ -759,9 +761,8 @@ def replay_command(tools, module, records):
             str(pathlib.Path(records) / f"{module}.setup.json"), *tools.weak, *tools.args], env
 
 
-def measure(tools, module, records):
+def measure(tools, module, records, inputs):
     """Recompile without outputs. Only the toolchain may be found by search."""
-    inputs = json.loads((records / f"{module}.inputs.json").read_text())
     setup = measurement_setup(tools, module, inputs)
     setup_path = records / f"{module}.setup.json"
     setup_path.write_text(json.dumps(setup, sort_keys=True))
@@ -793,7 +794,7 @@ def collect(directory, modules, fresh_only=False, provenance=None):
     records = directory / "records"
     if not fresh_only:
         records.mkdir(parents=True, exist_ok=True)
-    local, keys, publish = {}, {}, {}
+    local, keys, publish, pending = {}, {}, {}, {}
     tools = None
     run_fp, run_env = read_environment(directory)
     for module in modules:
@@ -822,7 +823,6 @@ def collect(directory, modules, fresh_only=False, provenance=None):
     missing = [m for m in modules if m not in local and replay_source(m).is_file()]
     if local or (missing and not fresh_only):
         tools = Tools()
-    if local:
         # A second query for misses could replace a shared import stamp
         # while leaving an old local measurement in the result.
         snapshot = tools.inputs(sorted(set(local).union(missing)), records)
@@ -833,15 +833,14 @@ def collect(directory, modules, fresh_only=False, provenance=None):
             write_environment(directory, tools.environment)
         elif run_env != tools.environment or run_fp != environment_fingerprint(tools.environment):
             raise ValueError("heartbeats: measurement environment changed; rerun build")
-        kept = (tools.kept(missing, records, snapshot=snapshot) if local
-                else tools.kept(missing, records))
+        kept = tools.kept(missing, records, snapshot=snapshot)
         unknown = sorted(set(missing) - kept.keys())
         if unknown:
             raise ValueError(f"heartbeats: unresolved measurement inputs for {', '.join(unknown)}")
         compile_, transient = [], set()
         for module in missing:
-            inputs = json.loads((records / f"{module}.inputs.json").read_text())
-            keys[module] = inputs["fingerprint"]
+            inputs = snapshot[module]
+            keys[module] = fingerprint(inputs)
             if requires_fresh_replay(inputs):
                 transient.add(module)
                 compile_.append(module)
@@ -860,19 +859,31 @@ def collect(directory, modules, fresh_only=False, provenance=None):
         if compile_:
             print(f"heartbeats: compiling {len(compile_)} module(s) that have no record", file=sys.stderr)
             # one at a time, as the gate builds; HEARTBEATS_JOBS=N for a full `write`
+            for module in compile_:
+                (records / f"{module}.sha256").unlink(missing_ok=True)
             with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("HEARTBEATS_JOBS") or 1)) as pool:
-                for module, ok in zip(compile_, pool.map(lambda m: measure(tools, m, records), compile_)):
+                for module, ok in zip(compile_, pool.map(lambda m: measure(tools, m, records, snapshot[m]), compile_)):
                     if ok:
                         path = records / f"{module}.tsv"
                         data = path.read_bytes()
                         complete_record(path, data)
-                        seal(path, keys[module], data)
+                        pending[module] = data
                         provenance[module] = "compiled"
                         if module not in transient:
                             publish[module] = kept[module]
                     else:
                         raise ValueError(f"heartbeats: pinned measurement failed for {module}")
     try:
+        for module, key in keys.items():
+            saved = json.loads((records / f"{module}.inputs.json").read_text())
+            if saved != dict(snapshot[module], fingerprint=key):
+                raise ValueError(f"heartbeats: changed manifest for {module}")
+        # A failed batch must not leave a local seal that a later retry can
+        # accept after the original loader or inventory has been restored.
+        if pending:
+            tools.verify_snapshot()
+            for module, data in pending.items():
+                seal(records / f"{module}.tsv", keys[module], data)
         out = {m: verified_record(records / f"{m}.tsv", key) for m, key in keys.items()}
     except (OSError, ValueError) as error:
         raise ReplayChanged(f"heartbeats: cannot validate canonical record ({error})") from error

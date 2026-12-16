@@ -81,10 +81,11 @@ class SerialBuildTests(unittest.TestCase):
     def test_plain_success_still_requires_canonical_measurement(self):
         module = "Solidity.KeySort"
         self.assertEqual(self.run_build([(1, [module]), (0, [])], [0], [module]), 0)
-        def candidate(modules, records):
+        def candidate(modules, records, *, snapshot):
             self.assertEqual(modules, [module])
             ratchet.write_inputs(records / f"{module}.inputs.json", {"route": ratchet.ROUTE})
             return {module: self.directory / "missing.tsv"}
+        self.tools.inputs.return_value = {module: {"route": ratchet.ROUTE}}
         self.tools.kept.side_effect = candidate
         with mock.patch.object(ratchet, "measure", return_value=False) as measure:
             self.assertEqual(ratchet.check(self.directory), 1)
@@ -156,15 +157,16 @@ class SerialBuildTests(unittest.TestCase):
         canonical = self.directory / "records"
         canonical.mkdir()
         (canonical / "First.tsv").write_text("stale")
-        def measure(tools, module, dest):
+        def measure(tools, module, dest, inputs):
             self.assertEqual(dest, canonical)
             (dest / f"{module}.tsv").write_text("1\t1\t8201109\tdefinition x\n2\t2\t1\teoi\n")
             return True
         kept = self.directory / "cached.tsv"
-        def candidates(modules, records):
+        def candidates(modules, records, *, snapshot):
             for m in modules:
                 ratchet.write_inputs(records / f"{m}.inputs.json", {"module": m})
             return {"First": kept, "Second": self.directory / "second.tsv"}
+        self.tools.inputs.return_value = {m: {"module": m} for m in ("First", "Second")}
         self.tools.kept.side_effect = candidates
         with mock.patch.object(ratchet, "lake", side_effect=lake), \
              mock.patch.object(ratchet, "source", return_value=__file__), \
@@ -172,7 +174,7 @@ class SerialBuildTests(unittest.TestCase):
              mock.patch.object(ratchet, "measure", side_effect=measure):
             self.assertEqual(ratchet.build(self.directory, ["First", "Second"]), 0)
         restore.assert_not_called()
-        self.tools.kept.assert_called_once_with(["First", "Second"], canonical)
+        self.tools.kept.assert_called_once_with(["First", "Second"], canonical, snapshot=self.tools.inputs.return_value)
         self.assertEqual(kept.read_text(), "1\t1\t8201109\tdefinition x\n2\t2\t1\teoi\n")
         self.assertEqual((canonical / "Second.tsv").read_text(), kept.read_text())
 
@@ -185,7 +187,7 @@ class SerialBuildTests(unittest.TestCase):
         inputs = {"route": ratchet.ROUTE, "environment": ratchet.environment_fingerprint(self.tools.environment)}
         ratchet.seal(record, ratchet.fingerprint(inputs))
         self.tools.inputs.return_value = {"First": inputs}
-        def kept(modules, records):
+        def kept(modules, records, *, snapshot):
             ratchet.write_inputs(records / "First.inputs.json", inputs)
             return {"First": record}
         self.tools.kept.side_effect = kept
@@ -206,14 +208,14 @@ class SerialBuildTests(unittest.TestCase):
                  "importArts": {"D": ["/cache/1.olean"]}}
         self.tools.setups = {"M": setup}
         with mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
-            ratchet.measure(self.tools, "M", records)
+            ratchet.measure(self.tools, "M", records, {"imports": {"D": "1", "T": "2"}})
         saved = json.loads((records / "M.setup.json").read_text())
         self.assertEqual(saved["importArts"]["T"], ["/cache/2.olean"])
         self.assertEqual(saved["dynlibs"], ["native.so"])
         self.assertEqual(run.call_args.kwargs["env"]["LEAN_PATH"], "/toolchain/lib/lean")
         setup["importArts"]["D"] = ["/stale/D.olean"]
         with self.assertRaisesRegex(ValueError, "setup disagrees"):
-            ratchet.measure(self.tools, "M", records)
+            ratchet.measure(self.tools, "M", records, {"imports": {"D": "1", "T": "2"}})
 
     def test_local_and_missing_use_one_snapshot(self):
         records = self.directory / "records"
@@ -723,7 +725,7 @@ exec /usr/bin/git "$@"
         wrapper.chmod(0o755)
         tools.env["PATH"] = str(wrapper.parent) + os.pathsep + os.defpath
 
-        def replay(_tools, name, dest):
+        def replay(_tools, name, dest, inputs):
             (dest / f"{name}.tsv").write_text("1\t1\t17\teoi\n")
             return True
 
@@ -783,7 +785,7 @@ exec /usr/bin/git "$@"
         python.chmod(0o755)
         tools.env.update(PATH=str(python.parent) + os.pathsep + os.defpath, LEAN_SRC_PATH=str(header.parent))
         ratchet.write_environment(run, tools.environment)
-        def replay(_tools, name, dest):
+        def replay(_tools, name, dest, inputs):
             (dest / f"{name}.tsv").write_text("1\t1\t73\teoi\n")
             return True
         with mock.patch.object(ratchet, "Tools", return_value=tools), \
@@ -863,7 +865,7 @@ exec /usr/bin/git "$@"
         tools.native_dependencies = lambda binary, env: native(tools, binary, env) if binary == tools.lean else []
         kept = tools.kept(["A.Top"])["A.Top"]
 
-        def replay(_tools, name, dest):
+        def replay(_tools, name, dest, inputs):
             (dest / f"{name}.tsv").write_text("1\t1\t17\teoi\n")
             (early / lib).write_bytes((late / lib).read_bytes())
             return True
@@ -873,12 +875,41 @@ exec /usr/bin/git "$@"
             with self.assertRaisesRegex(ValueError, "native resolution changed"):
                 ratchet.collect(self.root / "run", ["A.Top"])
         self.assertFalse(kept.exists())
+        self.assertFalse((self.root / "run/records/A.Top.sha256").exists())
         (early / lib).unlink()
+        with mock.patch.object(ratchet, "Tools", return_value=tools):
+            with self.assertRaises(ratchet.ReplayChanged):
+                ratchet.collect(self.root / "run", ["A.Top"])
         tools.kept(["A.Top"])
         (early / lib).write_bytes((late / lib).read_bytes())
         with self.assertRaisesRegex(ValueError, "native resolution changed"):
             tools.verify_snapshot()
         self.assertNotEqual(kept, tools.kept(["A.Top"])["A.Top"])
+
+    def test_loader_selection_matters_even_if_both_files_are_hashed(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        paths = [self.root / "lib/lean" / d / "libdep.so" for d in ("first", "second")]
+        for path in paths:
+            path.parent.mkdir(parents=True)
+            path.touch()
+        tools.native_dependencies = lambda binary, env: paths[:1]
+        before = tools.kept(["A.Top"])
+        paths.reverse()
+        self.assertNotEqual(before, tools.kept(["A.Top"]))
+
+    def test_changed_manifest_cannot_redirect_fresh_seal(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+
+        def replay(_tools, name, dest, inputs):
+            ratchet.write_inputs(dest / f"{name}.inputs.json", dict(inputs, imports={}))
+            (dest / f"{name}.tsv").write_text("1\t1\t17\teoi\n")
+            return True
+
+        with mock.patch.object(ratchet, "Tools", return_value=tools), \
+             mock.patch.object(ratchet, "measure", side_effect=replay):
+            with self.assertRaisesRegex(ratchet.ReplayChanged, "changed manifest"):
+                ratchet.collect(self.root / "run", ["A.Top"])
+        self.assertFalse((self.root / "run/records/A.Top.sha256").exists())
 
     def test_loader_selected_bytes_and_snapshot_drift(self):
         tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
@@ -973,7 +1004,7 @@ exec /usr/bin/git "$@"
     def collect(self, hashes, measured=None):
         tools = self.tools(hashes)
         directory = Path(tempfile.mkdtemp(dir=self.temp.name))
-        def measure(_tools, module, records):
+        def measure(_tools, module, records, inputs):
             if measured is None:
                 raise AssertionError("compiled although a record for the same inputs is kept")
             (records / f"{module}.tsv").write_text(measured)
@@ -1072,7 +1103,7 @@ class EnvironmentTests(unittest.TestCase):
              mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
             tools = ratchet.Tools()
             os.environ["LD_PRELOAD"] = "/later.so"
-            ratchet.measure(tools, "M", self.dir)
+            ratchet.measure(tools, "M", self.dir, {"imports": {}})
         child = run.call_args.kwargs["env"]
         self.assertEqual(tools.environment["variables"], {"LD_PRELOAD": "/fixture.so", "LEAN_EXTRA": "lake"})
         for name, value in tools.environment["variables"].items():
@@ -1191,14 +1222,16 @@ class EnvironmentTests(unittest.TestCase):
         original = {p: p.read_bytes() for p in records.iterdir()}
         env = self.env()
         tools = mock.Mock(environment=env)
-        def kept(names, dest):
+        tools.inputs.return_value = {m: {"route": ratchet.ROUTE, "environment": ratchet.environment_fingerprint(env)}
+                                     for m in modules}
+        def kept(names, dest, *, snapshot):
             self.assertEqual(names, modules)
             for name in names:
                 ratchet.write_inputs(dest / f"{name}.inputs.json", {
                     "route": ratchet.ROUTE, "environment": ratchet.environment_fingerprint(env)})
             return {name: self.dir / f"{name}.tsv" for name in names}
         tools.kept.side_effect = kept
-        def replay(_tools, name, dest):
+        def replay(_tools, name, dest, inputs):
             if incomplete and name == modules[-1]:
                 return False
             (dest / f"{name}.tsv").write_text("1\t1\t8000\teoi\n")
@@ -1237,11 +1270,11 @@ class EnvironmentTests(unittest.TestCase):
         local = dict(inputs, argv=["/merged/M.lean"])
         tools = mock.Mock(environment=env)
         tools.inputs.return_value = {module: local}
-        def kept(modules, dest):
+        def kept(modules, dest, *, snapshot):
             ratchet.write_inputs(dest / f"{module}.inputs.json", local)
             return {module: self.dir / "empty.tsv"}
         tools.kept.side_effect = kept
-        def replay(_tools, name, dest):
+        def replay(_tools, name, dest, inputs):
             (dest / f"{name}.tsv").write_text("1\t1\t8000\teoi\n")
             return True
         with mock.patch.object(ratchet, "library_modules", return_value={"Solidity": [module]}), \
@@ -1273,11 +1306,11 @@ class EnvironmentTests(unittest.TestCase):
         current = {"route": ratchet.ROUTE, "environment": fp}
         tools = mock.Mock(environment=env)
         tools.inputs.return_value = {module: current}
-        def candidates(modules, where):
+        def candidates(modules, where, *, snapshot):
             self.assertEqual(modules, [module])
             ratchet.write_inputs(where / f"{module}.inputs.json", current)
             return {module: self.dir / "store.tsv"}
-        def replay(_tools, name, where):
+        def replay(_tools, name, where, inputs):
             (where / f"{name}.tsv").write_text("1\t1\t8000\teoi\n")
             return True
         tools.kept.side_effect = candidates
