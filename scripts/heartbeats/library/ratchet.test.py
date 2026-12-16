@@ -639,6 +639,26 @@ class MeasurementInputsTests(unittest.TestCase):
             tools.verify_snapshot()
         self.assertNotEqual(before, tools.kept(["A.Top"]))
 
+    def test_inventory_tracks_tools_headers_and_git_membership(self):
+        tools = self.tools({"A.Top": "1"})
+        (self.root / "A/Top.lean").write_text("#verifier_package_snapshot")
+        classifier = self.root / "scripts/coord-tools/controls-classify.py"
+        classifier.parent.mkdir(parents=True)
+        classifier.touch()
+        header = self.root / "Tools/Main.lean"
+        header.parent.mkdir()
+        header.write_text("import A.Leaf")
+        with mock.patch.object(ratchet, "git", return_value="Tools/Main.lean") as listing:
+            before = tools.kept(["A.Top"])
+            header.write_text("import A.Mid")
+            tools.digest(header)
+            with self.assertRaisesRegex(ValueError, "input changed"):
+                tools.verify_snapshot()
+            changed = tools.kept(["A.Top"])
+            self.assertNotEqual(before, changed)
+            listing.return_value = ""
+            self.assertNotEqual(changed, tools.kept(["A.Top"]))
+
     def test_vendor_source_is_measured_under_its_lake_root(self):
         tools = self.tools({"LeanTeX": "1"})
         root = self.root / "vendor/LeanTeX"

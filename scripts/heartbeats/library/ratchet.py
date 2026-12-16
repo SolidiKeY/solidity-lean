@@ -245,7 +245,7 @@ class Tools:
         result = file_sha256(path)
         if stamp != file_stamp(path):
             raise ValueError(f"heartbeats: changed while hashing: {path}")
-        self.stamps[path] = stamp
+        self.stamps.setdefault(path, stamp)
         return result
 
     def external_inputs(self, path, inventories):
@@ -268,13 +268,16 @@ class Tools:
                 if candidate.is_relative_to(ROOT) and candidate.is_file():
                     result[str(candidate.relative_to(ROOT))] = self.digest(candidate)
         if any(command in text for command in ("#check_controls_imports", "#check_verifier_package_imports",
-                                               "readImportSnapshot")):
+                                               "#verifier_package_snapshot", "readImportSnapshot")):
             if "inventory" not in inventories:
                 files = [*ROOT.glob("*.lean"), ROOT / "scripts/coord-tools/controls-classify.py",
-                         *(p for d in (ROOT / "Solidity", ROOT / "vendor/LeanTeX",
+                         *(p for d in (ROOT / "Solidity", ROOT / "Tools", ROOT / "vendor/LeanTeX",
                                        pathlib.Path(self.lean).parent.parent / "src/lean")
                            for p in d.rglob("*.lean"))]
-                inventories["inventory"] = fingerprint({str(p): self.digest(p) for p in files})
+                listed = git("ls-files", "-co", "--exclude-standard").splitlines()
+                inventories["inventory"] = fingerprint({
+                    "listed": [name for name in listed if name.endswith(".lean")],
+                    "sources": {str(p): self.digest(p) for p in files}})
             result["inventory"] = inventories["inventory"]
         return result
 
@@ -315,6 +318,7 @@ class Tools:
         options. Missing when one of those `.olean` hashes is unknown."""
         if not modules:
             return {}
+        self.stamps = {}  # preserve the first stamp of each file for this entire query
         dirs = source_dirs()
         closures = {m: import_closure(m, self.graph, dirs) for m in modules}
         hashes = self.oleans(sorted(set(modules).union(*closures.values())))
