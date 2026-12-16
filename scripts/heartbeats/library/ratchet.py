@@ -227,6 +227,11 @@ class Tools:
                 raise ValueError(f"heartbeats: unresolved native dependency of {binary}: {line}")
             yield pathlib.Path(name)
 
+    def resolved_dependencies(self, binary, child):
+        paths = tuple(self.native_dependencies(binary, child))
+        self.resolutions[binary] = (child, paths)
+        return paths
+
     def compiler_inputs(self, child):
         # The setup pins project imports. Lean can also load toolchain modules
         # (including private parts and IR) by search. Hash that tree once per run.
@@ -237,8 +242,21 @@ class Tools:
         # belong only to modules loading them, independent of query batch size.
         runtime = {self.lean, self.plugin, *files}
         for binary in (self.lean, self.plugin):
-            runtime.update(self.native_dependencies(binary, child))
-        return fingerprint({str(p): self.digest(p) for p in runtime})
+            runtime.update(self.resolved_dependencies(binary, child))
+        hashes = {str(p): self.digest(p) for p in runtime}
+        # Use the exact bytes hashed for replay for the portable identity too.
+        # A compiler replaced since Tools construction invalidates the run.
+        current = environment(self.lean, child.get("LEAN_GITHASH", ""), self.options,
+                              child, digest=lambda p: hashes[str(p)])
+        if current["binaries"] != self.environment["binaries"]:
+            raise ValueError("heartbeats: compiler changed since environment capture")
+        for path in self.resolutions[self.lean][1]:
+            expected = current["binaries"].get(f"lib/lean/{path.name}")
+            if expected and hashes[str(path)] != expected:
+                raise ValueError(f"heartbeats: compiler library shadowed: {path}")
+        self.environment = current
+        self.plugin_hash = hashes[str(self.plugin)]
+        return fingerprint(hashes)
 
     def digest(self, path):
         stamp = file_stamp(path)
@@ -248,14 +266,15 @@ class Tools:
         self.stamps.setdefault(path, stamp)
         return result
 
+    @staticmethod
+    def git_sources(child):
+        listed = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard"],
+                                         cwd=ROOT, env=child, text=True)
+        return [name for name in listed.split("\n") if name.endswith(".lean")]
+
     def import_inventory(self, child):
         """Mirror the Git view of VerifierPackageImports and cover ImportMetadata's source search."""
-        def git_sources():
-            listed = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard"],
-                                             cwd=ROOT, env=child, text=True)
-            return [name for name in listed.split("\n") if name.endswith(".lean")]
-
-        names = git_sources()
+        names = self.git_sources(child)
         search = os.pathsep.join(str(ROOT / d) for d in os.get_exec_path(child))
         python = shutil.which("python3", path=search)
         if not python:
@@ -282,19 +301,22 @@ class Tools:
             for path in directory.iterdir():
                 if path.suffix == ".lean" and path.is_file():
                     sources[str(path)] = self.digest(path)
-                elif "." not in path.name and path.is_dir():
+                elif path.is_dir():
                     pending.append(path)
         for name in names:
             path = ROOT / name
             if str(path) not in sources and path.is_file():
                 sources[str(path)] = self.digest(path)
-        if git_sources() != names:
+        python_hash = self.digest(interpreter)
+        classifier = self.digest(ROOT / "scripts/coord-tools/controls-classify.py")
+        if self.git_sources(child) != names:
             raise ValueError("heartbeats: Git inventory changed while hashing")
+        self.git_names = names
         return fingerprint({
             "listed": names,
             "directories": {str(k): v for k, v in directories.items()},
-            "sources": sources, "python3": [str(interpreter), self.digest(interpreter)],
-            "classifier": self.digest(ROOT / "scripts/coord-tools/controls-classify.py")})
+            "sources": sources, "python3": [str(interpreter), python_hash],
+            "classifier": classifier})
 
     def external_inputs(self, path, inventories, child):
         """Elaborators read fixtures independently of Lake's import graph."""
@@ -354,23 +376,24 @@ class Tools:
                 out[module] = self.digest(path)
         return out
 
-    def inputs(self, modules):
+    def inputs(self, modules, records="<records>"):
         """module -> the inputs its count depends on: its own `.olean`, the name and `.olean`
         of every module it imports (directly or not), the toolchain, the observer and the
         options. Missing when one of those `.olean` hashes is unknown."""
         if not modules:
             return {}
         self.inventory = None
+        self.resolutions = {}
         self.stamps = {}  # preserve the first stamp of each file for this entire query
         dirs = source_dirs()
         closures = {m: import_closure(m, self.graph, dirs) for m in modules}
         hashes = self.oleans(sorted(set(modules).union(*closures.values())))
         out = {}
         native, inventories = {}, {}
-        _, child = replay_command(self, modules[0], "<records>")
+        _, child = replay_command(self, modules[0], records)
         compiler = self.compiler_inputs(child)
         # Never persist arbitrary inherited environment values in receipts.
-        replay = {"compiler": compiler, "env": fingerprint(child)}
+        replay = {"compiler": compiler, "env": fingerprint(dict(child, HEARTBEATS_DIR="<records>"))}
         for module, closure in closures.items():
             path = module_file(module, dirs)
             if path and module in hashes and closure <= hashes.keys():
@@ -383,7 +406,7 @@ class Tools:
                     for lib in setup[kind]:
                         if lib not in native:
                             native[lib] = {"binary": self.digest(lib), "dependencies": {
-                                str(p): self.digest(p) for p in self.native_dependencies(lib, child)}}
+                                str(p): self.digest(p) for p in self.resolved_dependencies(lib, child)}}
                         libraries[kind].append(native[lib])
                 imports = {m: hashes[m] for m in sorted(closure)}
                 setup = measurement_setup(self, module, {"imports": imports})
@@ -399,6 +422,9 @@ class Tools:
         return out
 
     def verify_snapshot(self):
+        for binary, (child, paths) in self.resolutions.items():
+            if tuple(self.native_dependencies(binary, child)) != paths:
+                raise ValueError(f"heartbeats: native resolution changed: {binary}")
         if self.inventory is not None:
             child, expected = self.inventory
             if self.import_inventory(child) != expected:
@@ -407,12 +433,15 @@ class Tools:
             if stamp != file_stamp(path):
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
 
+        if self.inventory is not None and self.git_sources(child) != self.git_names:
+            raise ValueError("heartbeats: Git inventory changed at acceptance")
+
     def kept(self, modules, records=None, *, snapshot=None):
         """module -> where its record is kept: named after a fingerprint of all its inputs, so a
         record is reused only for the same module built against the same imports and options.
         With records, also writes each module's inputs to records/<Module>.inputs.json."""
         out = {}
-        snapshot = self.inputs(modules) if snapshot is None else snapshot
+        snapshot = self.inputs(modules, records if records is not None else "<records>") if snapshot is None else snapshot
         for module in modules:
             if module not in snapshot:
                 continue
@@ -454,7 +483,7 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
-def environment(lean, githash, options, variables=None):
+def environment(lean, githash, options, variables=None, *, digest=file_sha256):
     """What a count depends on besides the source and the imports: the toolchain by name and by
     the bytes of its binaries (the same LEAN_GITHASH can name another build), the machine, the
     options and the variables Lean reads. A count is compared only with a baseline measured under
@@ -462,9 +491,9 @@ def environment(lean, githash, options, variables=None):
     one source and one toolchain name)."""
     variables = os.environ if variables is None else variables
     prefix = pathlib.Path(lean).resolve().parent.parent
-    binaries = {"bin/lean": file_sha256(prefix / "bin/lean")}
+    binaries = {"bin/lean": digest(pathlib.Path(lean))}
     for library in sorted((prefix / "lib/lean").glob("lib*.so")):
-        binaries[f"lib/lean/{library.name}"] = file_sha256(library)
+        binaries[f"lib/lean/{library.name}"] = digest(library)
     return {"toolchain": githash, "binaries": binaries, "machine": platform.machine(),
             "system": platform.system(), "options": list(options),
             "variables": {k: variables[k] for k in sorted(variables)
@@ -796,7 +825,7 @@ def collect(directory, modules, fresh_only=False, provenance=None):
     if local:
         # A second query for misses could replace a shared import stamp
         # while leaving an old local measurement in the result.
-        snapshot = tools.inputs(sorted(set(local).union(missing)))
+        snapshot = tools.inputs(sorted(set(local).union(missing)), records)
         if any(snapshot.get(m) != inputs for m, inputs in local.items()):
             raise ReplayChanged("heartbeats: measurement inputs changed; rerun build")
     if missing and not fresh_only:
