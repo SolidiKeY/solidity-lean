@@ -160,8 +160,8 @@ Benchmark.Tokens.ERC721	262983
 Benchmark.Tokens.ERC721Burnable	41438
 Benchmark.Tokens.HardhatToken	31865
 Benchmark.Tokens.SolmateERC20	11493
-BenchmarkCorpus.CorpusCensus	95416
-BenchmarkCorpus.CorpusStatement	321053
+BenchmarkCorpus.CorpusCensus	95514
+BenchmarkCorpus.CorpusStatement	320648
 BenchmarkCorpus.CorpusVerdicts	13
 BenchmarkCorpus.Refutations.HashForEther	443
 BenchmarkCorpus.Refutations.IntegerOverflowMinimal	5956

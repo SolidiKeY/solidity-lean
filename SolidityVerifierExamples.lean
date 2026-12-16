@@ -6,9 +6,6 @@ import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
-import Solidity.Examples.Benchmark.LeafExport.AccessRestriction
-import Solidity.Examples.Benchmark.LeafExport.ERC20
-import Solidity.Examples.Benchmark.LeafExport.RoleMint
 import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
