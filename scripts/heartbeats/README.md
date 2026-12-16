@@ -123,6 +123,11 @@ move without changing the compiled module), module and transitive import
 hashes, ordered native libraries, compiler and observer bytes, toolchain
 modules, full setup, effective arguments and child environment. The replay
 uses placeholders for the run's setup and output locations in the key.
+Probes run with the actual output path. The collector rechecks toolchain
+membership, loader selections and external fixtures before accepting results.
+It uses one in-memory input snapshot for cache policy and compilation.
+A changed input receipt or setup aborts collection. Local seals and shared
+records are published from validated bytes after the final input check.
 The Linux factory resolves native dependencies with `ldd`. Lean receives
 only its `LEAN_*` settings, locale, home, executable and loader paths,
 `LD_PRELOAD` and the observer output directory. The store key uses a
@@ -136,10 +141,13 @@ will miss automatically. Rerun `build` before using `check` on
 an old run directory that lacks the current route.
 
 For import checks, Git lists files from the checkout in the replay child
-environment, so an inherited GIT_INDEX_FILE cannot select another index.
+environment, including the live `HEARTBEATS_DIR`. The replay drops an
+inherited `GIT_INDEX_FILE`. The collector also checks the effective index
+and source directory stamps for changes during replay.
 The key includes membership, file bytes, the classifier, the resolved
-python3 path and bytes, and Lean headers across the checkout, vendor,
-LEAN_SRC_PATH and toolchain source trees. This conservative scan can
+`python3` and Git paths and bytes, and Lean headers across the checkout,
+vendor, `LEAN_SRC_PATH` and toolchain source trees. Directory links and
+quoted components containing dots are included. This conservative scan can
 invalidate a record for an unrelated header. The collector repeats it
 before returning measurements. Import checks also run external programs
 whose dependencies can extend beyond this inventory. Each consuming phase
