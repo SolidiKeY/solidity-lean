@@ -4,13 +4,16 @@ Elab.ModifiedCallbackClosureV2	437514
 Elab.ModifiedCallbackFunctionalV2	17604
 Elab.UncheckedNegationEntryV2	1260560
 Elab.UncheckedNegationEntryV2.Output	248804
+IntrinsicSession.EnvironmentProjection	9482
 IntrinsicSession.Laws.Boundary	2342
 IntrinsicSession.Laws.Common	17558
 IntrinsicSession.Laws.Frames	6072
 IntrinsicSession.Laws.Frames.Steps	11860
 IntrinsicSession.Laws.Structure	16202
 IntrinsicSession.Main	26
+IntrinsicSession.Run	19587
 IntrinsicSession.Spec	2083
+IntrinsicSession.Step	8144
 IntrinsicSession.Storage	2934
 IntrinsicSession.Storage.Frames	3978
 IntrinsicSession.Storage.RunV2Bridge	13400
@@ -18,12 +21,12 @@ IntrinsicSession.Storage.Session	381
 IntrinsicSession.View	1008
 Lowering.Checker.Contract	3405
 Lowering.Checker.IntrinsicProbe	6649
-Lowering.Checker.MeasuredPilot	23111
+Lowering.Checker.MeasuredPilot	23114
 Lowering.Checker.RawProbe	25371
 Lowering.Checker.SourceAssociation	163873
-Lowering.Checker.WhileBreak	26336
+Lowering.Checker.WhileBreak	26354
 Lowering.Loops.Capture	12545
-Lowering.Loops.Correct	151490
+Lowering.Loops.Correct	151499
 Lowering.Loops.DoBreak	3826
 Lowering.Loops.DoContinue	16199
 Lowering.Loops.Family	5859
@@ -76,8 +79,8 @@ Lowering.Sim.Match.OrdinaryCalleeV4	4609
 Lowering.Sim.Match.Relations	2833
 Lowering.Sim.Match.StatementV2	2945
 Lowering.Sim.Match.UncheckedV2	11721
-Lowering.Sim.Match.UncheckedV2.Arithmetic	268864
-Lowering.Sim.Match.UncheckedV2.EffectPower	17974
+Lowering.Sim.Match.UncheckedV2.Arithmetic	268868
+Lowering.Sim.Match.UncheckedV2.EffectPower	17975
 Lowering.Sim.Match.UncheckedV2.NegationCastTransport	17715
 Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport	23105
 Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Signed256	2397
@@ -103,6 +106,9 @@ Lowering.Sim.Session.Binding.Agreement	1122
 Lowering.Sim.Session.Binding.Initial	3858
 Lowering.Sim.Session.Forward	13171
 Lowering.Sim.Session.Forward.Frames	2116
+Lowering.Sim.Session.Forward.Within	4554
+Lowering.Sim.Session.Target	13859
+Lowering.Sim.Session.Target.Machine	5627
 Lowering.Sim.Smoke	4299
 Lowering.Sim.State.Calls	2811
 Lowering.Sim.State.Storage	35657
@@ -162,7 +168,7 @@ Lowering.Total.Decode.FullDomain.LocalSites	2550
 Lowering.Total.Decode.FullDomain.LocatedFrameLaws	5922
 Lowering.Total.Decode.FullDomain.MarkerKeys	2984
 Lowering.Total.Decode.FullDomain.Metadata	13430
-Lowering.Total.Decode.FullDomain.MetadataOwnerLaws	164525
+Lowering.Total.Decode.FullDomain.MetadataOwnerLaws	164526
 Lowering.Total.Decode.FullDomain.MetadataOwners	41545
 Lowering.Total.Decode.FullDomain.Overflow	221347
 Lowering.Total.Decode.FullDomain.RecordedThunk	11441
@@ -267,6 +273,7 @@ Lowering.Total.FunctionTypeRefs	10622
 Lowering.Total.FunctionTypeRoundTrip	6539
 Lowering.Total.FunctionTypeRoundTrip.Leaves	24875
 Lowering.Total.LoopExhaustionReference	35779
+Lowering.Total.Main	1
 Lowering.Total.ObservationRefinement	9643
 Lowering.Total.OperationOverflowAggregateCopy	5570
 Lowering.Total.OperationOverflowAllocMemoryRef	2027
@@ -306,7 +313,7 @@ Lowering.Total.OperationOverflowStorageCopyStores	15592
 Lowering.Total.OperationOverflowStorageCopyWrites	5800
 Lowering.Total.OperationOverflowStorageStoreCorrespondence	128675
 Lowering.Total.Pipeline.RefinementCore	3236
-Lowering.Total.Pipeline.Simulation.ControlAbrupt	56761
+Lowering.Total.Pipeline.Simulation.ControlAbrupt	56762
 Lowering.Total.Pipeline.Simulation.ControlCheckCompose	10224
 Lowering.Total.Pipeline.Simulation.ControlRevertCompose	12032
 Lowering.Total.Production	698
@@ -327,6 +334,7 @@ Lowering.Total.StructTableAgreement.Refs	4795
 Lowering.Total.StructUnit	15638
 Lowering.Total.StructUnitInference	3898
 Lowering.Total.StructUnitInference.Leading	1560
+Lowering.Total.Support	1901
 Lowering.Total.TransientDecode	17970
 Lowering.Total.Versions	2833
 Lowering.Total.Versions.AddressEnvironment	5509
