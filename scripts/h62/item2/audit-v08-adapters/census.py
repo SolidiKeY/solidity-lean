@@ -297,8 +297,9 @@ def main():
     frozen = frozen_blobs(repo)
     def verify(path):
         verify_frozen(repo, frozen, path)
-    verify(MAP)
-    text = (repo/MAP).read_text()
+    # The historical inventory belongs to BASE, regardless of the live map layout.
+    map_bytes = subprocess.check_output(["git", "show", f"{BASE}:{MAP}"], cwd=repo)
+    text = map_bytes.decode("utf-8")
     references = []
     for line_number, line in enumerate(text.splitlines(), 1):
         if not line.startswith("|"): continue
@@ -324,7 +325,7 @@ def main():
         modules.append(dict(file=path, sha256=sha(data), theorem_candidates=len(rows)))
     ids = [r["id"] for r in declarations]
     if len(ids) != len(set(ids)): raise SystemExit("Duplicate declaration identifiers")
-    summary = dict(base=BASE, baseline_overrides=BASELINE_OVERRIDES, baseline_correspondence=correspondence_notes(), map=MAP, map_sha256=sha((repo/MAP).read_bytes()),
+    summary = dict(base=BASE, baseline_overrides=BASELINE_OVERRIDES, baseline_correspondence=correspondence_notes(), map=MAP, map_sha256=sha(map_bytes),
         references=len(references), unique_files=len(files), theorem_candidates=len(declarations),
         unresolved_references=[r for r in references if not r["resolved"]],
         unterminated_signatures=[r["id"] for r in declarations if r["signature_source"] is None],

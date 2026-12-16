@@ -93,11 +93,11 @@ registries").
 | Scalar lowering preparation | [scalar-lowering.md](module-map/scalar-lowering.md) |
 | Memory operation proof components | [memory-operations.md](module-map/memory-operations.md) |
 | Compiler transport proof components | [compiler-transport.md](module-map/compiler-transport.md) |
-| Independent adapters | [v08-adapters.md](module-map/v08-adapters.md) |
+| Independent adapters | [independent-adapters.md](module-map/independent-adapters.md) |
 | Read-only calls and world-call consumers | [readonly-calls.md](module-map/readonly-calls.md) |
-| Source lowering | [v07-lowering.md](module-map/v07-lowering.md) |
+| Source lowering | [source-lowering.md](module-map/source-lowering.md) |
 | Compiler-pass components | [compiler-passes.md](module-map/compiler-passes.md) |
-| Storage operations | [v10-storage.md](module-map/v10-storage.md) |
+| Storage operations | [storage-operations.md](module-map/storage-operations.md) |
 | Inline assembly (Yul) | [yul.md](module-map/yul.md) |
 | Label execution | [label-execution.md](module-map/label-execution.md) |
 | Executable bytecode selection | [bytecode-selection.md](module-map/bytecode-selection.md) |

@@ -228,7 +228,7 @@ FailurePaths.Interface	290
 FailurePaths.LocalGuardSelection	12685
 FailurePaths.LogicalGuard	36082
 FailurePaths.LogicalGuardSelection	14095
-FailurePaths.Parametric	9112
+FailurePaths.Parametric	9113
 FailurePaths.PrefixFailure	8790
 FailurePaths.Premises	405
 FailurePaths.ReasonCodec	3871
@@ -237,7 +237,7 @@ FailurePaths.RelationalGuardControls	37100
 FailurePaths.RelationalGuardSelection	26776
 FailurePaths.Returns	1829
 FailurePaths.RuntimeGuard	20932
-FailurePaths.Statements	10909
+FailurePaths.Statements	10910
 FailurePaths.StorageEncoderTimeout	4387
 FailurePaths.TransientCallback	3514
 FailurePaths.TransientComposition	1994
