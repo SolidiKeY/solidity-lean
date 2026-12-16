@@ -955,6 +955,23 @@ exec /usr/bin/git "$@"
             tools.verify_snapshot()
         self.assertNotEqual(kept, tools.kept(["A.Top"])["A.Top"])
 
+    def test_transient_loader_directory_retarget(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        alias = self.root / "current"
+        for name in ("default", "shadow"):
+            directory = self.root / name / "lib"
+            directory.mkdir(parents=True)
+            (directory / "libsame.so").write_text(name)
+        alias.symlink_to("default", target_is_directory=True)
+        tools.env["LD_LIBRARY_PATH"] = str(alias / "lib")
+        tools.native_dependencies = lambda binary, child: [alias / "lib/libsame.so"]
+        tools.kept(["A.Top"])
+        for name in ("shadow", "default"):
+            alias.unlink()
+            alias.symlink_to(name, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "loader alias changed"):
+            tools.verify_snapshot()
+
     def test_transient_higher_priority_library_prevents_publication(self):
         tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
         early, late = self.root / "early", self.root / "late"

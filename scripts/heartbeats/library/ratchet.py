@@ -252,6 +252,11 @@ class Tools:
                     raise ValueError(f"heartbeats: unsupported loader search token: {entry}")
                 directory = ROOT / entry
                 self.watch(directory)
+                # stat follows aliases. Retain the link inode too so restoring
+                # its original target cannot hide a transient retarget.
+                for part in (directory, *directory.parents):
+                    if part.is_symlink():
+                        self.loader_links.setdefault(part, stat_stamp(part.lstat()))
                 caps = directory / "glibc-hwcaps"
                 if caps.is_dir():
                     self.watch(caps)
@@ -294,6 +299,7 @@ class Tools:
         # (including private parts and IR) by search. Hash that tree once per run.
         lib = pathlib.Path(self.lean).parent.parent / "lib/lean"
         self.watched = set()
+        self.loader_links = {}
         self.compiler_tree = self.compiler_files()
         # Key the common runtime separately. Per-module native dependencies
         # belong only to modules loading them, independent of query batch size.
@@ -535,6 +541,9 @@ class Tools:
                 raise ValueError(f"heartbeats: native resolution changed: {binary}")
         if self.inventory is not None and self.git_sources(child) != self.git_names:
             raise ValueError("heartbeats: Git inventory changed at acceptance")
+        for link, stamp in self.loader_links.items():
+            if stat_stamp(link.lstat()) != stamp:
+                raise ValueError(f"heartbeats: loader alias changed: {link}")
         if self.compiler_files() != self.compiler_tree:
             raise ValueError("heartbeats: compiler inventory changed")
         for path, stamp in self.stamps.items():
