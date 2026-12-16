@@ -718,7 +718,8 @@ def collect(directory, modules, fresh_only=False, provenance=None):
     provenance = {} if provenance is None else provenance
     directory = pathlib.Path(directory)
     records = directory / "records"
-    records.mkdir(parents=True, exist_ok=True)
+    if not fresh_only:
+        records.mkdir(parents=True, exist_ok=True)
     local, keys, publish = {}, {}, {}
     tools = None
     run_fp, run_env = read_environment(directory)
@@ -731,6 +732,8 @@ def collect(directory, modules, fresh_only=False, provenance=None):
                 raise ReplayChanged(f"heartbeats: unknown measurement route for {module} (unreadable inputs)") from error
             if not isinstance(inputs, dict) or inputs.get("route") != ROUTE:
                 raise ReplayChanged(f"heartbeats: unknown measurement route for {module}; rerun build")
+            if fresh_only and (run_fp is None or not inputs.get("environment")):
+                raise ReplayChanged(f"heartbeats: missing refresh environment for {module}")
             if not inputs.get("environment"):
                 raise ValueError(f"heartbeats: missing record environment for {module}; rerun build")
             if inputs["environment"] != run_fp or run_fp != environment_fingerprint(run_env):

@@ -135,7 +135,7 @@ environment below remains separate. A missing, damaged or changing store record 
 fresh measurement, and the check fails if no complete record is available.
 See `records/<Module>.inputs.json`. Earlier store
 entries mixed build and recompile measurements under a single key. They
-will miss automatically. Rerun `build` before using `check` or `write` on
+will miss automatically. Rerun `build` before using `check` on
 an old run directory that lacks the current route.
 
 A post-merge `write DIR` refreshes only modules in the current library roots.

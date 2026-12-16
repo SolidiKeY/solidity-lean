@@ -1104,6 +1104,25 @@ class EnvironmentTests(unittest.TestCase):
                 self.assertEqual(ratchet.read_baselines()[module], 8)
                 self.assertIn("999000", old.read_text())
 
+    def test_refresh_without_run_environment_requests_replay(self):
+        run = self.dir / "partial"
+        module = "Solidity.Tools.M"
+        run.mkdir()
+        (run / "targets").write_text(module)
+        self.assertEqual(ratchet.collect(run, [module], fresh_only=True), {})
+        self.assertFalse((run / "records").exists())
+        records = run / "records"
+        records.mkdir()
+        old = records / f"{module}.tsv"
+        old.write_text("1\t1\t7000\teoi\n")
+        manifest = {"route": ratchet.ROUTE, "environment": "unavailable"}
+        ratchet.write_inputs(old.with_suffix(".inputs.json"), manifest)
+        ratchet.seal(old, ratchet.fingerprint(manifest))
+        with self.assertRaisesRegex(ratchet.ReplayChanged, "missing refresh environment"):
+            ratchet.collect(run, [module], fresh_only=True)
+        with self.assertRaisesRegex(ValueError, "another run environment"):
+            ratchet.collect(run, [module])
+
     def test_full_refresh_refuses_partial_measurements_before_writing(self):
         self.baseline("M\t7\n")
         with mock.patch.object(ratchet, "library_modules", return_value={"Solidity": ["Solidity.Tools.M"]}), \
