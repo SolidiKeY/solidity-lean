@@ -92,7 +92,7 @@ registries").
 | Scalar lowering preparation | [scalar-lowering.md](module-map/scalar-lowering.md) |
 | Memory operation proof components | [memory-operations.md](module-map/memory-operations.md) |
 | Compiler transport proof components | [compiler-transport.md](module-map/compiler-transport.md) |
-| Independent adapters | [v08-adapters.md](module-map/v08-adapters.md) |
+| Independent adapters | [independent-adapters.md](module-map/independent-adapters.md) |
 | Read-only calls and world-call consumers | [readonly-calls.md](module-map/readonly-calls.md) |
 | Source lowering | [source-lowering.md](module-map/source-lowering.md) |
 | Compiler-pass components | [compiler-passes.md](module-map/compiler-passes.md) |
