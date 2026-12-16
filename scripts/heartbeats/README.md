@@ -125,3 +125,77 @@ fixture's `decide +kernel` proof is counted, that repeated runs agree and that
 the ratchet behaves as described. For `--lake` it sets up a small Lake project in a
 temporary directory and checks that the counts equal the plain collector's, that Lake
 takes the module as up to date, and that an importer builds without elaborating it again.
+
+## Factory comparison (H10977)
+
+A successful `GATE_HEARTBEATS=1 ... gate.sh touched` is not by itself a
+measurement of these targets. Inspect the `build-touched` log: `targets: none`
+means no Lean targets were selected, and the heartbeat check can report `0 of 0`
+with success. Even a nonempty gate can print `no record` and succeed. Require a
+readable, nonempty complete record and input identity for **each** of
+`Solidity.Goals.Pins.Stable`, `Solidity.Tools.CreationTryReplay`, and
+`Solidity.Tools.LibraryTryReplay`; do not infer them from the exit status.
+Pins.Stable is reported as `grows-with-goals`, not ratcheted. Preserve the
+existing H10977 holds and all ordinary ratchet criteria; a mismatch, missing
+record, fallback or unequal record is an investigation, not a pass.
+
+Run the following from the repository root under the writer lock and resource
+policy. Use a clean, isolated checkout at the exact head, with its own Lake build
+and artifact cache; provision its imports first and record how they were built.
+Do not change source, toolchain, imports, options or environment between runs.
+Set `RUN` to a new absolute directory outside the code branch on disk. The
+separate empty stores isolate heartbeat records; the baseline route deliberately
+uses the same built imports and target artifacts, not a different closure. Run
+serially with the pinned toolchain and retain stdout and stderr. This uses the
+same `build` and `check` entry points as the opt-in gate, but explicitly names
+all three targets.
+
+```bash
+set -euo pipefail
+: "${RUN:?set RUN to a new absolute evidence directory}"
+mkdir "$RUN"
+export LEAN_NUM_THREADS=1 HEARTBEATS_JOBS=1
+ratchet=scripts/heartbeats/library/ratchet.py
+targets=(Solidity.Goals.Pins.Stable Solidity.Tools.CreationTryReplay Solidity.Tools.LibraryTryReplay)
+export HEARTBEATS_STORE="$RUN/cold-store"
+python3 -B "$ratchet" build "$RUN/cold" "${targets[@]}" 2>&1 | tee "$RUN/cold-build.log"
+python3 -B "$ratchet" check "$RUN/cold" 2>&1 | tee "$RUN/cold-check.log"
+
+# Fresh baseline route: no kept records, then check recompiles missing targets.
+export HEARTBEATS_STORE="$RUN/baseline-store"
+python3 -B "$ratchet" build "$RUN/baseline" "${targets[@]}" 2>&1 | tee "$RUN/baseline-build.log"
+python3 -B "$ratchet" check "$RUN/baseline" 2>&1 | tee "$RUN/baseline-check.log"
+
+# A warm repeat uses the cold store and the unchanged build artifacts.
+export HEARTBEATS_STORE="$RUN/cold-store"
+python3 -B "$ratchet" build "$RUN/warm" "${targets[@]}" 2>&1 | tee "$RUN/warm-build.log"
+python3 -B "$ratchet" check "$RUN/warm" 2>&1 | tee "$RUN/warm-check.log"
+
+for module in "${targets[@]}"; do
+  for run in cold baseline warm; do
+    test -s "$RUN/$run/records/$module.tsv"
+    test -s "$RUN/$run/records/$module.inputs.json"
+  done
+  cmp "$RUN/cold/records/$module.inputs.json" "$RUN/baseline/records/$module.inputs.json"
+  cmp "$RUN/cold/records/$module.inputs.json" "$RUN/warm/records/$module.inputs.json"
+  cmp "$RUN/cold/records/$module.tsv" "$RUN/baseline/records/$module.tsv"
+  cmp "$RUN/cold/records/$module.tsv" "$RUN/warm/records/$module.tsv"
+done
+cmp "$RUN/cold/environment.json" "$RUN/baseline/environment.json"
+cmp "$RUN/cold/environment.json" "$RUN/warm/environment.json"
+```
+
+Check the logs as well as the comparisons: the baseline must say the three
+records were `compiled now` (not fresh or kept), and the warm run must say they
+were `kept for the same inputs`. If a target was rebuilt in either run, or was
+plain-built without a record, the run does not establish that route: investigate
+and repeat with stable artifacts. `check` reports aggregate provenance, so with
+exactly these three targets require respectively `3 compiled now` and `3 kept`.
+Compare the full TSV bytes, not just totals; equal totals can hide different
+command rows. Keep `targets`, `plain`, all records and input JSON, environments,
+logs and the `cmp` outcomes. Record the exact commands, head and clean-tree
+status, source and imported `.olean` identities, toolchain version and binary
+hashes, options, environment fingerprints, cache/store setup, per-target raw and
+summed counts, and fresh/compiled/kept provenance. Archive this evidence under
+H145, outside the code branch. A failed gate, environment mismatch, zero-target
+run or missing record remains evidence of a hold, not validation of a repair.
