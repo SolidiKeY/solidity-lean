@@ -167,7 +167,11 @@ def import_closure(module, graph, dirs=None, watch=None):
         if current not in graph:
             path = module_file(current, dirs)
             if path and watch:
-                watch(path)
+                for directory in dirs:
+                    candidate = directory / source(current)
+                    watch(candidate)
+                    if candidate == path:
+                        break
             try:
                 graph[current] = header_imports(path.read_text()) if path else []
             except OSError:
@@ -218,16 +222,35 @@ class Tools:
         # What a count depends on besides the source and the imports, without local paths.
         self.options = self.weak + ["-j1", "-DElab.async=false", f"--plugin=HeartbeatLinter@{key}"]
 
+    def loader_environment(self, child):
+        # Environment tokens refer to the executable, even for a plugin.
+        # In contrast, ELF RUNPATH tokens refer to the declaring binary.
+        env = child.copy()
+        for key in ("LD_LIBRARY_PATH", "LD_PRELOAD"):
+            if key in env:
+                env[key] = re.sub(r"\$(?:ORIGIN\b|\{ORIGIN\})",
+                                  lambda _: str(pathlib.Path(self.lean).parent), env[key])
+                if "$" in env[key]:
+                    raise ValueError(f"heartbeats: unsupported loader search token in {key}")
+        return env
+
     def native_dependencies(self, binary, env):
         """Resolve ELF dependencies under the replay loader settings, including preloads."""
-        output = subprocess.check_output(["ldd", str(binary)], env=env, cwd=ROOT, text=True)
+        # The loader reports ignored preloads on stderr even when ldd succeeds.
+        output = subprocess.check_output(["ldd", str(binary)], env=self.loader_environment(env),
+                                         cwd=ROOT, text=True, stderr=subprocess.STDOUT)
         for line in output.splitlines():
-            name = line.split(" => ")[-1].split(" (0x")[0].strip()
-            if name.startswith("linux-vdso") or name.startswith("linux-gate"):
-                continue
-            if not os.path.isabs(name):
+            match = re.fullmatch(r"\s*(.+) \(0x[0-9a-fA-F]+\)", line)
+            if not match:
                 raise ValueError(f"heartbeats: unresolved native dependency of {binary}: {line}")
-            yield pathlib.Path(name)
+            entry = match[1]
+            if entry in ("linux-vdso.so.1", "linux-gate.so.1"):
+                continue
+            name = entry.split(" => ", 1)[-1]
+            path = ROOT / name
+            if not path.is_file():
+                raise ValueError(f"heartbeats: unresolved native dependency of {binary}: {line}")
+            yield path
 
     def watch_links(self, path):
         # Follow the full chain, not only lexical ancestors. A missing target
@@ -253,7 +276,7 @@ class Tools:
         binary = ROOT / binary
         paths = []
         if "LD_LIBRARY_PATH" in child:
-            paths.append(child["LD_LIBRARY_PATH"])
+            paths.append(self.loader_environment(child)["LD_LIBRARY_PATH"])
         with binary.open("rb") as stream:
             elf = stream.read(4) == b"\x7fELF"
         if elf:
@@ -370,7 +393,8 @@ class Tools:
     def git_sources(child):
         def listing(*args):
             listed = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard", *args],
-                                             cwd=ROOT, env=child, stdin=subprocess.DEVNULL, text=bool(args))
+                                             cwd=ROOT, env=child, stdin=subprocess.DEVNULL,
+                                             stderr=subprocess.PIPE, text=bool(args))
             # Lean splits UTF-8 on LF only. The classifier uses Python text mode.
             if not args:
                 listed = listed.decode("utf-8")
@@ -396,9 +420,13 @@ class Tools:
                     break
         # In a linked worktree these can be in different Git directories.
         metadata = {}
-        for name in ("index", "info/exclude", "config", "config.worktree"):
+        # Linked worktrees can redirect both the per-worktree and shared paths.
+        self.watch(ROOT / ".git")
+        for name in ("index", "info/exclude", "config", "config.worktree",
+                     "commondir", "gitdir", "HEAD"):
             location = subprocess.check_output(["git", "rev-parse", "--git-path", name],
-                                               cwd=ROOT, env=child, text=True).rstrip("\n")
+                                               cwd=ROOT, env=child, stdin=subprocess.DEVNULL,
+                                               stderr=subprocess.PIPE, text=True).rstrip("\n")
             path = ROOT / location
             self.watch(path)
             self.watch(path.parent)
@@ -406,7 +434,8 @@ class Tools:
         # Git can read global ignores and included configuration outside the
         # worktree. Watch their origins without recording any config values.
         def git_config(*args):
-            return subprocess.check_output(["git", "config", *args], cwd=ROOT, env=child, text=True)
+            return subprocess.check_output(["git", "config", *args], cwd=ROOT, env=child,
+                                           stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
 
         home = child.get("HOME")
         config = git_config("--show-origin", "--null", "--list", "--includes").split("\0")
@@ -440,7 +469,6 @@ class Tools:
                  *(ROOT / d for d in child.get("LEAN_SRC_PATH", "").split(os.pathsep)),
                  src / "lake", src]
         sources, directories = {}, {}
-        output = (ROOT / child["HEARTBEATS_DIR"]).resolve()
         for root in roots:
             if not root.is_dir():
                 self.watch(root)
@@ -451,8 +479,7 @@ class Tools:
                 continue
             resolved = directory.resolve(strict=True)
             directories[directory] = str(resolved)
-            if resolved != output:
-                self.watch(directory)
+            self.watch(directory)
             if resolved != directory:
                 pending.append(resolved)
                 continue
@@ -566,6 +593,7 @@ class Tools:
         self.external = {}
         # Retain the earliest observations, including links seen during header parsing.
         self.stamps, self.links, self.link_paths = {}, {}, set()
+        self.watch(ROOT / "lakefile.toml")
         dirs = source_dirs()
         closures = {m: import_closure(m, self.graph, dirs, self.watch) for m in modules}
         hashes = self.oleans(sorted(set(modules).union(*closures.values())))
@@ -595,9 +623,12 @@ class Tools:
                 setup = measurement_setup(self, module, {"imports": imports})
                 source_hash = self.digest(path)
                 self.external[path] = self.external_inputs(path, inventories, child)
+                argv, _ = replay_command(self, module, "<records>")
+                if argv[argv.index("--setup") - 1] != str(path):
+                    raise ValueError(f"heartbeats: replay source changed for {module}")
                 out[module] = {"observer": self.environment["runtime"]["observer"], **libraries,
                                "replay": replay, "setup": fingerprint(setup),
-                               "argv": replay_command(self, module, "<records>")[0],
+                               "argv": argv,
                                "route": ROUTE, "module": module, "olean": hashes[module],
                                "source": source_hash, "external": self.external[path],
                                "imports": imports,
@@ -990,7 +1021,11 @@ def measure(tools, module, records, inputs):
     if setup_path.read_bytes() != payload or file_stamp(setup_path) != stamp:
         raise ValueError(f"heartbeats: setup replaced for {module}")
     argv, env = replay_command(tools, module, records)
-    if (replay_command(tools, module, "<records>")[0] != inputs["argv"] or
+    # Compare the command we will actually execute. A second source lookup
+    # could miss a transient shadow of a vendored module.
+    expected = list(inputs["argv"])
+    expected[expected.index("--setup") + 1] = str(setup_path)
+    if (argv != expected or
             fingerprint(dict(env, HEARTBEATS_DIR="<records>")) != inputs["replay"]["env"]):
         raise ValueError(f"heartbeats: replay command changed for {module}")
     done = subprocess.run(argv, cwd=ROOT, env=env,
@@ -1038,7 +1073,12 @@ def collect(directory, modules, fresh_only=False, provenance=None):
     else a compile. provenance, when given, gets module -> fresh, kept or compiled."""
     # The observer writes by module name. Never let concurrent runs share
     # those output paths. All probes must use this very same HEARTBEATS_DIR.
-    with tempfile.TemporaryDirectory(prefix="heartbeat-replay-") as tmp:
+    # Keep generated setup and TSV entries out of the Git source view, even
+    # when the caller puts TMPDIR inside the checkout.
+    parent = pathlib.Path(tempfile.gettempdir()).resolve()
+    if parent.is_relative_to(ROOT):
+        parent = ROOT.parent
+    with tempfile.TemporaryDirectory(prefix="heartbeat-replay-", dir=parent) as tmp:
         return collect_snapshot(directory, modules, fresh_only, provenance, pathlib.Path(tmp))
 
 

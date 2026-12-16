@@ -685,7 +685,7 @@ class MeasurementInputsTests(unittest.TestCase):
     def test_git_newlines_and_null_input_match_consumers(self):
         tools = self.inventory_tools()
         wrapper = self.root / "bin/git"
-        wrapper.write_text("#!/bin/sh\ntest /dev/stdin -ef /dev/null || exit 2\n"
+        wrapper.write_text("#!/bin/sh\ntest /dev/stdin -ef /dev/null || exit 2\ntest -p /dev/stderr || exit 3\n"
                            "printf 'Win.lean\\r\\nLinux.lean\\n'\n")
         wrapper.chmod(0o755)
         env = {"PATH": str(wrapper.parent) + os.pathsep + os.defpath}
@@ -815,6 +815,79 @@ class MeasurementInputsTests(unittest.TestCase):
             exclude.write_bytes(original)
             with self.assertRaisesRegex(ValueError, "input changed"):
                 tools.verify_snapshot()
+
+            gitdir = Path((linked / ".git").read_text().removeprefix("gitdir: ").strip())
+            for pointer in (linked / ".git", gitdir / "commondir"):
+                tools.kept(["A.Top"])
+                data = pointer.read_bytes()
+                pointer.write_bytes(b"redirect")
+                pointer.write_bytes(data)
+                with self.assertRaisesRegex(ValueError, "input changed"):
+                    tools.verify_snapshot()
+
+    def test_scratch_outside_git_even_with_checkout_tmpdir(self):
+        tools = self.inventory_tools()
+        temp = self.root / "Solidity"
+        temp.mkdir()
+
+        def replay(_tools, name, dest, inputs):
+            self.assertFalse(dest.resolve().is_relative_to(self.root))
+            transient = dest / "Injected.lean"
+            transient.touch()
+            self.assertEqual(tools.git_names, tools.git_sources(tools.child))
+            transient.unlink()
+            (dest / f"{name}.tsv").write_text("1\t1\t17\teoi\n")
+            return True
+
+        with mock.patch.object(tempfile, "tempdir", str(temp)), \
+             mock.patch.object(ratchet, "Tools", return_value=tools), \
+             mock.patch.object(ratchet, "measure", side_effect=replay):
+            rows = ratchet.collect(self.root / "run", ["A.Top"])
+        self.assertEqual(rows["A.Top"][0][2], 17)
+
+    def test_transient_vendor_shadow_cannot_change_executed_argv(self):
+        tools = self.tools({"LeanTeX": "1"})
+        (self.root / "lakefile.toml").write_text('srcDir = "vendor"')
+        vendor = self.root / "vendor/LeanTeX.lean"
+        vendor.parent.mkdir()
+        vendor.write_text("prelude")
+        shadow = self.root / "LeanTeX.lean"
+        inputs = tools.inputs(["LeanTeX"])["LeanTeX"]
+        with mock.patch.object(ratchet, "replay_source", side_effect=[shadow, vendor]), \
+             mock.patch.object(ratchet.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "replay command changed"):
+                ratchet.measure(tools, "LeanTeX", self.store, inputs)
+            run.assert_not_called()
+        shadow.touch()
+        shadow.unlink()
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+
+    def test_plugin_environment_origin_is_executable_directory(self):
+        tools = self.tools({"A.Top": "1"})
+        env = {"LD_LIBRARY_PATH": "$ORIGIN/lib", "LD_PRELOAD": "${ORIGIN}/early.so"}
+        with mock.patch.object(ratchet.subprocess, "check_output", return_value="") as probe:
+            list(ratchet.Tools.native_dependencies(tools, tools.plugin, env))
+        self.assertEqual(probe.call_args.kwargs["env"], {
+            "LD_LIBRARY_PATH": str(self.root / "bin/lib"),
+            "LD_PRELOAD": str(self.root / "bin/early.so")})
+
+    def test_loader_relative_to_replay_directory(self):
+        tools = self.tools({"A.Top": "1"})
+        for name in ("./shared.so", "linux-vdso-cache/lib (0x1).so"):
+            path = self.root / name
+            path.parent.mkdir(exist_ok=True)
+            path.touch()
+            with mock.patch.object(ratchet.subprocess, "check_output",
+                                   return_value=f"linux-vdso.so.1 (0x1)\nlibsame.so => {name} (0x1234)\n"):
+                paths = ratchet.Tools.native_dependencies(tools, tools.lean, {})
+                self.assertEqual(list(paths), [path])
+        env = {"PATH": os.defpath, "LD_PRELOAD": str(self.root / "missing.so")}
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            list(ratchet.Tools.native_dependencies(tools, "/bin/true", env))
+        with mock.patch.object(ratchet.subprocess, "check_output", return_value="libsame.so => not found"):
+            with self.assertRaisesRegex(ValueError, "unresolved"):
+                list(ratchet.Tools.native_dependencies(tools, tools.lean, {}))
 
     def test_transient_empty_git_include(self):
         tools = self.inventory_tools()
