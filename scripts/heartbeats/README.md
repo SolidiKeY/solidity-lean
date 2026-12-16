@@ -152,7 +152,9 @@ separate empty stores isolate heartbeat records; the baseline route deliberately
 uses the same built imports and target artifacts, not a different closure. Run
 serially with the pinned toolchain and retain stdout and stderr. This uses the
 same `build` and `check` entry points as the opt-in gate, but explicitly names
-all three targets.
+all three targets. The comparison pins the chosen gate base (default
+`origin/master`) to a commit and uses the ordinary 2% tolerance. Record both
+settings because the measurement environment fingerprint excludes them.
 
 ```bash
 set -euo pipefail
@@ -162,12 +164,17 @@ test -z "$(git status --porcelain)"
 test ! -e .lake/build
 mkdir "$RUN"
 export LEAN_NUM_THREADS=1 HEARTBEATS_JOBS=1 LAKE_CACHE_DIR=
+GATE_BASE=$(git rev-parse --verify "${GATE_BASE:-origin/master}^{commit}")
+export GATE_BASE GATE_HEARTBEATS_TOLERANCE=2
 ratchet=scripts/heartbeats/library/ratchet.py
 targets=(Solidity.Goals.Pins.Stable Solidity.Tools.CreationTryReplay Solidity.Tools.LibraryTryReplay)
 printf '%s\n' "${targets[@]}" > "$RUN/expected-targets"
 {
   git rev-parse HEAD
   git status --short --branch
+  printf 'GATE_BASE=%s\n' "$GATE_BASE"
+  printf 'merge_base=%s\n' "$(git merge-base "$GATE_BASE" HEAD)"
+  printf 'GATE_HEARTBEATS_TOLERANCE=%s\n' "$GATE_HEARTBEATS_TOLERANCE"
   lean --version
   lake --version
   sha256sum lean-toolchain lakefile.toml
@@ -191,6 +198,25 @@ for module in "${targets[@]}"; do
   artifact=".lake/build/lib/lean/${module//./\/}.olean"
   test ! -e "$artifact"
 done
+# The ratchet uses `lake -f ... build` for the instrumented build and
+# `lake build` for every plain fallback, including one it may leave unlisted.
+HB_REAL_LAKE=$(type -P lake)
+[[ "$HB_REAL_LAKE" = /* ]]
+export HB_REAL_LAKE HB_PLAIN_ATTEMPTS="$RUN/plain-build-attempts.log"
+: > "$HB_PLAIN_ATTEMPTS"
+mkdir "$RUN/bin"
+cat > "$RUN/bin/lake" <<'LAKE_GUARD'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${1:-}" == build ]]; then
+  printf 'Rejected plain Lake invocation: %s\n' "$*" | tee -a "$HB_PLAIN_ATTEMPTS" >&2
+  exit 1
+fi
+exec "$HB_REAL_LAKE" "$@"
+LAKE_GUARD
+chmod +x "$RUN/bin/lake"
+export PATH="$RUN/bin:$PATH"
+
 check_status=0
 check_run() {
   local run=$1 status
@@ -221,6 +247,7 @@ for run in cold baseline warm; do
   test -f "$RUN/$run/plain"
   test ! -s "$RUN/$run/plain"
 done
+test ! -s "$HB_PLAIN_ATTEMPTS"
 for module in "${targets[@]}"; do
   for run in cold baseline warm; do
     test -s "$RUN/$run/records/$module.tsv"
@@ -250,13 +277,17 @@ records were `compiled now` (not fresh or kept), and the warm run must say they
 were `kept for the same inputs`. The assertions pair each aggregate provenance
 line with the exact target list and each target's record. A target rebuilt in
 either run or a plain-build fallback requires investigation and a repeat with
-stable artifacts. Retain the check's count of baselines without a recorded
+stable artifacts. The Lake guard is enabled after import setup. It rejects
+plain target build attempts at invocation time, including those absent from
+the ratchet's `plain` manifest. Keep the guard and its attempt log as evidence.
+Retain the check's count of baselines without a recorded
 environment. A legacy baseline compared without one is not evidence that its
 environment matched.
 Compare the full TSV bytes, not just totals; equal totals can hide different
 command rows. Keep `targets`, `plain`, all records and input JSON, environments,
-the executed script, its checkout input manifest, logs, check statuses and the `cmp` outcomes. Record the exact commands, head and clean-tree
-status, source and imported `.olean` identities, toolchain version and binary
+the executed script, its checkout input manifest, logs, check statuses and the
+`cmp` outcomes. Record the exact commands, head, clean-tree status, gate base
+and merge base, tolerance, source and imported `.olean` identities, toolchain version and binary
 hashes, options, environment fingerprints, cache/store setup, per-target raw and
 summed counts, and fresh/compiled/kept provenance. Archive this evidence under
 H145, outside the code branch, in the private `SolidiKeY/solidity-lean-coord`
