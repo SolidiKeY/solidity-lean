@@ -1,9 +1,6 @@
 import Solidity.Yul.Views.DeclarationBoundary
 import Solidity.Yul.Views.DeclarationPathExtent
 
-/-! Actual nested source paths, using the ONE declaration packing traversal.
-The supported shape is checked by DeclaredArrayStruct; source references stay
-references. No whole Source.Data representation or compiler adequacy is assumed. -/
 namespace Solidity.Yul.Views
 
 def nestedArrayPath (root : Source.DeclName) (i : Nat) : Source.SPath := ⟨root,[.field 0,.index i]⟩

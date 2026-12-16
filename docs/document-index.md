@@ -296,14 +296,14 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/module-map/scalar-lowering.md](module-map/scalar-lowering.md)
 - [docs/module-map/semantics.md](module-map/semantics.md)
 - [docs/module-map/source-definitions.md](module-map/source-definitions.md)
+- [docs/module-map/source-lowering.md](module-map/source-lowering.md)
+- [docs/module-map/storage-operations.md](module-map/storage-operations.md)
 - [docs/module-map/theories.md](module-map/theories.md)
 - [docs/module-map/tools.md](module-map/tools.md)
 - [docs/module-map/try-evidence.md](module-map/try-evidence.md)
 - [docs/module-map/typing.md](module-map/typing.md)
 - [docs/module-map/unchecked-arithmetic.md](module-map/unchecked-arithmetic.md)
-- [docs/module-map/v07-lowering.md](module-map/v07-lowering.md)
 - [docs/module-map/v08-adapters.md](module-map/v08-adapters.md)
-- [docs/module-map/v10-storage.md](module-map/v10-storage.md)
 - [docs/module-map/yul.md](module-map/yul.md)
 
 ## Project and agent guidance
