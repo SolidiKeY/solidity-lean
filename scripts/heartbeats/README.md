@@ -93,11 +93,38 @@ A count is deterministic for the module's source, the `.olean` files of every mo
 imports (directly or not), the toolchain and the options above. The same source and the
 same `.olean` of the module itself can still cost more or less to elaborate under other
 imports. `collect.sh` always elaborates, so its line is measured on the imports in place.
-The library ratchet (`library/ratchet.py`) also reuses counts it kept from earlier
-builds. It keeps each one under a fingerprint of all those inputs, writes them to
-`records/<Module>.inputs.json`, and never compares a count kept under other inputs
-(H10183: keyed by the `.olean` alone, one stale count reached three gates of an
-unchanged closure as +2%).
+The library ratchet (`library/ratchet.py`) runs Lean without output arguments.
+It takes the module setup from `lake query --json +MODULE:setup` and supplies
+every project import from the same Lake queries used for the fingerprint.
+This matters because `lake lean` supplies only direct import paths. Searching
+the local build directory for indirect imports can pick up an older file
+even when Lake has fetched a new one. The pinned setup is saved alongside
+each fresh measurement as `records/<Module>.setup.json`.
+
+A gate build still loads the plugin for the existing serial
+build and fallback logic. Its `build-records/` files identify rebuilt modules
+and can be inspected for diagnosis. Only `records/` feeds comparisons, the
+shared store and baseline updates. A rebuilt module without a matching
+measurement costs one extra elaboration. To compare the raw build and the
+gate measurement, sum column three in each directory's `<Module>.tsv`.
+On a difference, the build log shows the first differing command, both rows,
+raw totals and the canonical input and environment fingerprints. Use an
+empty `HEARTBEATS_STORE` with a real target rebuild to see `pinned lean (compiled)`.
+A cache hit reports `kept`. A fetched target has no raw build measurement.
+
+The store key includes the route, source SHA-256 (command line numbers can
+move without changing the compiled module), module and transitive import
+hashes, ordered native libraries, compiler and observer bytes, toolchain
+modules, full setup, effective arguments and child environment. The replay
+uses placeholders for the run's setup and output locations in the key.
+Only a digest of the child environment is stored. The portable baseline
+environment below remains separate. A plain build cannot substitute for a
+required replay. A missing, damaged or changing store record triggers a
+fresh measurement, and the check fails if no complete record is available.
+See `records/<Module>.inputs.json`. Earlier store
+entries mixed build and recompile measurements under a single key. They
+will miss automatically. Rerun `build` before using `check` or `write` on
+an old run directory that lacks the route.
 
 The environment is part of those inputs: the toolchain by `lean --githash` and by the
 sha256 of `bin/lean` and `lib/lean/lib*.so` (one name can stand for another build), for
