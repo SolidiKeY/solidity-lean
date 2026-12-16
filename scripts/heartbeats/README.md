@@ -102,7 +102,8 @@ even when Lake has fetched a new one. The pinned setup is saved alongside
 each fresh measurement as `records/<Module>.setup.json`.
 
 A gate build still loads the plugin for the existing serial
-build and fallback logic. Its `build-records/` files identify rebuilt modules
+build and fallback logic. Every listed target still needs a canonical
+measurement after a plain retry. Its `build-records/` files identify rebuilt modules
 and can be inspected for diagnosis. Only `records/` feeds comparisons, the
 shared store and baseline updates. A rebuilt module without a matching
 measurement costs one extra elaboration. To compare the raw build and the
@@ -120,14 +121,14 @@ uses placeholders for the run's setup and output locations in the key.
 The Linux factory resolves native dependencies with `ldd`. Lean receives
 only its `LEAN_*` settings, locale, home, executable and loader paths,
 `LD_PRELOAD` and the observer output directory. The store key uses a
-digest of this environment. The portable baseline
-environment below remains separate. A plain build cannot substitute for a
-required replay. A missing, damaged or changing store record triggers a
+digest of this environment. Telemetry hooks are excluded. The reader
+checks the same TSV bytes it consumes against a checksum bound to this key. The portable baseline
+environment below remains separate. A missing, damaged or changing store record triggers a
 fresh measurement, and the check fails if no complete record is available.
 See `records/<Module>.inputs.json`. Earlier store
 entries mixed build and recompile measurements under a single key. They
 will miss automatically. Rerun `build` before using `check` or `write` on
-an old run directory that lacks the route.
+an old run directory that lacks the current route.
 
 The environment is part of those inputs: the toolchain by `lean --githash` and by the
 sha256 of `bin/lean` and `lib/lean/lib*.so` (one name can stand for another build), for

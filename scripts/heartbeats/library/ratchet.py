@@ -789,11 +789,8 @@ def check(directory):
     fails = mismatches = unrecorded = 0
     for module in targets:
         if module not in rows:
-            if module in base or (ROOT / source(module)).is_file():
-                fails += 1
-                print(f"FAIL missing canonical record {module}")
-            else:
-                print(f"no record {module}")
+            print(f"FAIL {module}: no canonical measurement")
+            fails += 1
             continue
         total = sum(r[2] for r in rows[module]) / 1000
         if module not in base:

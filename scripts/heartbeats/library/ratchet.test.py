@@ -88,6 +88,11 @@ class SerialBuildTests(unittest.TestCase):
         with mock.patch.object(ratchet, "collect", return_value={}):
             self.assertEqual(ratchet.check(self.directory), 1)
 
+    def test_missing_target_cannot_disappear_from_denominator(self):
+        (self.directory / "targets").write_text("First\n")
+        with mock.patch.object(ratchet, "collect", return_value={}):
+            self.assertEqual(ratchet.check(self.directory), 1)
+
     def test_unrecognized_failure_final_plain_retry(self):
         self.assertEqual(self.run_build([(1, []), (0, [])], [0]), 0)
         self.assertEqual(self.events, [("instrumented", "First"), ("plain", "First"),
@@ -793,7 +798,7 @@ class EnvironmentTests(unittest.TestCase):
                          "binaries.lib/lean/libleanshared.so")
 
     def test_child_uses_fingerprinted_inheritance_and_lake_overrides(self):
-        inherited = {"LD_PRELOAD": "/fixture.so", "LEAN_EXTRA": "caller",
+        inherited = {"SOLKEY_U01_TELEMETRY": "enabled", "LD_PRELOAD": "/fixture.so", "LEAN_EXTRA": "caller",
                      "LEAN_NUM_THREADS": "1", "HEARTBEATS_STORE": str(self.dir)}
         overrides = {"LEAN": str(self.prefix / "bin/lean"), "LEAN_EXTRA": "lake",
                      "LEAN_GITHASH": "g", "LEAN_PATH": "/stale"}
@@ -815,6 +820,7 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(tools.environment["variables"], {"LD_PRELOAD": "/fixture.so", "LEAN_EXTRA": "lake"})
         for name, value in tools.environment["variables"].items():
             self.assertEqual(child[name], value)
+        self.assertNotIn("SOLKEY_U01_TELEMETRY", child)
         self.assertEqual(child["LEAN_NUM_THREADS"], "1")
         self.assertEqual(child["LEAN_PATH"], str(self.prefix / "lib/lean"))
         self.assertEqual(child["HEARTBEATS_DIR"], str(self.dir))
