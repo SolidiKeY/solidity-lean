@@ -102,7 +102,8 @@ even when Lake has fetched a new one. The pinned setup is saved alongside
 each fresh measurement as `records/<Module>.setup.json`.
 
 A gate build still loads the plugin for the existing serial
-build and fallback logic. Its `build-records/` files identify rebuilt modules
+build and fallback logic. A plain build retry does not remove a target
+from measurement. A missing canonical target record fails the check. The `build-records/` files identify rebuilt modules
 and can be inspected for diagnosis. Only `records/` feeds comparisons, the
 shared store and baseline updates. A rebuilt module without a matching
 measurement costs one extra elaboration. To compare the raw build and the
@@ -114,15 +115,26 @@ A cache hit reports `kept`. A fetched target has no raw build measurement.
 
 The store key includes the route, source SHA-256 (command line numbers can
 move without changing the compiled module), module and transitive import
-hashes, and environment. See `records/<Module>.inputs.json`. Earlier store
+hashes, native libraries in load order, observer bytes, environment, and
+the names and bytes of toolchain imports (.olean files, their parts and .ir).
+The reader checks its own copy of the TSV against a checksum bound to this
+key. A missing or mismatched pair in the shared store triggers a fresh
+measurement. See `records/<Module>.inputs.json`. Earlier store
 entries mixed build and recompile measurements under a single key. They
 will miss automatically. Rerun `build` before using `check` or `write` on
-an old run directory that lacks the route.
+an old run directory that lacks the current route.
+
+Library measurements use a restricted child environment. Lean sees the
+pinned sysroot and search path, one thread, a fixed locale, the record
+directory and recorded Lean variables. Caller telemetry
+(`SOLKEY_U01_TELEMETRY`) and loader overrides such as `LD_PRELOAD`
+are absent. The key assumes a stable toolchain during a run and unchanged
+external inputs for elaborators that read files outside the import graph.
 
 The environment is part of those inputs: the toolchain by `lean --githash` and by the
 sha256 of `bin/lean` and `lib/lean/lib*.so` (one name can stand for another build), for
 `collect.sh` also the source of its driver, the machine, the counting options and the `LEAN_*`
-variables (and `LD_PRELOAD`) other than paths and `LEAN_NUM_THREADS`. Each run writes it
+variables (also `LD_PRELOAD` for `collect.sh`) other than paths and `LEAN_NUM_THREADS`. Each run writes it
 to `DIR/environment.json`; `write` puts its fingerprint in a third column of each row it
 writes and the environment on a `# environment FP JSON` line of that file; rows written
 earlier have two columns and are compared as before. `check` compares a count only with
