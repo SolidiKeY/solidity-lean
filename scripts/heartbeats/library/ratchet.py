@@ -253,16 +253,23 @@ class Tools:
         """Re-resolve search and loader membership, including linked package trees."""
         lib = pathlib.Path(self.lean).parent.parent / "lib/lean"
         runtime = {self.lean, self.plugin}
-        for path in tree_files([lib]):
+        directories = {}
+        for path in tree_files([lib], directories):
             if ".olean" in path.suffixes or path.suffix in (".ir", ".so"):
                 runtime.add(path)
         for binary in (self.lean, self.plugin):
             runtime.update(self.native_dependencies(binary, child))
-        return runtime
+        # Multiple module prefixes can resolve to the same tree. Preserve
+        # each mapping even though we hash the underlying files only once.
+        for directory in directories:
+            self.stamps.setdefault(directory, file_stamp(directory))
+        return runtime, {str(k): v for k, v in directories.items()}
 
     def compiler_inputs(self, child):
         self.runtime = self.compiler_files(child)
-        return fingerprint({str(p): self.digest(p) for p in self.runtime})
+        files, directories = self.runtime
+        return fingerprint({"files": {str(p): self.digest(p) for p in files},
+                            "directories": directories})
 
     def digest(self, path):
         stamp = file_stamp(path)
@@ -810,9 +817,10 @@ def requires_fresh_replay(inputs):
     return "inventory" in inputs.get("external", {})
 
 
-def collect(directory, modules, fresh_only=False, provenance=None):
+def collect(directory, modules, fresh_only=False, provenance=None, measured_env=None):
     """module -> rows, from this build's records, else the ones kept for the same inputs,
-    else a compile. provenance, when given, gets module -> fresh, kept or compiled."""
+    else a compile. provenance, when given, gets module -> fresh, kept or compiled.
+    measured_env receives the verified environment for comparison or baseline writing."""
     provenance = {} if provenance is None else provenance
     directory = pathlib.Path(directory)
     records = directory / "records"
@@ -914,6 +922,8 @@ def collect(directory, modules, fresh_only=False, provenance=None):
         raise ReplayChanged(f"heartbeats: cannot validate canonical record ({error})") from error
     if tools is not None:
         tools.verify_snapshot()
+        if measured_env is not None:
+            measured_env.update(tools.environment)
     # Do not leave a usable local seal on a replay rejected by final verification.
     for module, data in compiled.items():
         seal(records / f"{module}.tsv", keys[module], data)
@@ -978,15 +988,15 @@ def check(directory):
     tolerance = float(os.environ.get("GATE_HEARTBEATS_TOLERANCE") or TOLERANCE)
     targets_file = pathlib.Path(directory) / "targets"
     targets = targets_file.read_text().split() if targets_file.exists() else []
-    provenance = {}
+    provenance, run_env = {}, {}
     try:
-        rows = collect(directory, targets, provenance=provenance)
+        rows = collect(directory, targets, provenance=provenance, measured_env=run_env)
     except (OSError, subprocess.CalledProcessError, KeyError, ValueError) as error:
         print(f"heartbeats: cannot record ({error})")
         return 1
     measured = {}
     base = read_baselines(measured)
-    run_fp, run_env = read_environment(directory)
+    run_fp = environment_fingerprint(run_env) if run_env else None
     merge = git("merge-base", os.environ.get("GATE_BASE", "origin/master"), "HEAD").strip()
     fails = mismatches = unrecorded = missing = 0
     for module in targets:
@@ -999,13 +1009,13 @@ def check(directory):
             if total > FLOOR:
                 print(f"new module {module}: {total:.0f}")
             continue
-        here = record_environment(directory, module) or run_fp
+        here = run_fp
         if module in measured:
             there, there_env = measured[module]
             if here != there:
                 # Not like with like: no heartbeat delta, and no pass (H10202: no exemption).
                 mismatches += 1
-                details = environment_difference(there_env, run_env if here == run_fp else None)
+                details = environment_difference(there_env, run_env)
                 print(f"MISMATCH {module}: {total:.0f} measured under environment {here or 'unrecorded'}, "
                       f"baseline {base[module]} under {there}; not compared ({'; '.join(details)})")
                 continue
@@ -1034,26 +1044,17 @@ def check(directory):
     return 1 if fails or mismatches or missing else 0
 
 
-def record_environment(directory, module):
-    """The environment fingerprint a module's record was measured under, from its inputs."""
-    try:
-        return json.loads((pathlib.Path(directory) / "records" / f"{module}.inputs.json").read_text())["environment"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
-
-
 def write(directory):
     libraries = library_modules()
     measured = {}
     base = read_baselines(measured)
 
-    def taken(where, rows):
-        run_fp, run_env = read_environment(where)
+    def taken(run_env, rows):
+        if rows and not run_env:
+            raise ValueError("heartbeats: missing verified refresh environment")
+        fp = environment_fingerprint(run_env)
         for module, record in rows.items():
             base[module] = round(sum(r[2] for r in record) / 1000)
-            fp = record_environment(where, module)
-            if not fp or fp != run_fp or fp != environment_fingerprint(run_env):
-                raise ValueError(f"heartbeats: cannot write {module} under another run environment")
             measured[module] = (fp, run_env)
 
     registered = set(itertools.chain.from_iterable(libraries.values()))
@@ -1062,10 +1063,11 @@ def write(directory):
         # Never change the supplied run, even when upgrading pre-canonical
         # records. Finish all measurements before touching any baseline file.
         with tempfile.TemporaryDirectory() as tmp:
-            rows = collect(tmp, modules)
+            run_env = {}
+            rows = collect(tmp, modules, measured_env=run_env)
             if set(rows) != set(modules):
                 raise ValueError(f"heartbeats: incomplete refresh: {sorted(set(modules) - rows.keys())}")
-            taken(tmp, rows)
+            taken(run_env, rows)
             return rows
 
     if directory is None:
@@ -1084,14 +1086,15 @@ def write(directory):
         # Landing copies only the remaining TSVs. Missing manifests request
         # replay in scratch, never a comparison using the supplied rows.
         try:
-            rows = collect(directory, modules, fresh_only=True)
+            run_env = {}
+            rows = collect(directory, modules, fresh_only=True, measured_env=run_env)
             if set(rows) != set(modules):
                 raise ReplayChanged("heartbeats: missing gate records")
         except ReplayChanged as error:
             print(f"{error}; measuring refresh inputs", file=sys.stderr)
             rows = refresh(modules)
         else:
-            taken(directory, rows)
+            taken(run_env, rows)
     seen = set()
     for root in ROOTS:
         files, envs = {}, {}

@@ -791,6 +791,22 @@ class MeasurementInputsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "compiler membership"):
             tools.verify_snapshot()
 
+    def test_compiler_alias_retarget_with_unchanged_files(self):
+        tools = self.tools({"A.Top": "1"})
+        (self.root / "A/Top.lean").write_text("def x := 1")
+        lib = self.root / "lib/lean"
+        for name in ("First", "Second"):
+            (lib / name).mkdir(parents=True)
+            (lib / name / "X.olean").write_text(name)
+        alias = lib / "Lean"
+        alias.symlink_to("First")
+        before = tools.kept(["A.Top"])
+        alias.unlink()
+        alias.symlink_to("Second")
+        with self.assertRaisesRegex(ValueError, "compiler membership"):
+            tools.verify_snapshot()
+        self.assertNotEqual(before, tools.kept(["A.Top"]))
+
     def test_changed_receipt_cannot_enable_reuse_or_publish(self):
         tools = self.inventory_tools()
         run = self.root.parent / "run"
@@ -1140,7 +1156,10 @@ class EnvironmentTests(unittest.TestCase):
         ratchet.write_environment(self.dir / "run", dict(self.env(), variables={"LEAN_EXTRA": fp}))
         rows = {"Solidity.Tools.M": [(1, 1, units * 1000, "definition x")]}
         out = []
-        with mock.patch.object(ratchet, "collect", return_value=rows), \
+        def collect(run, modules, provenance, measured_env):
+            measured_env.update(ratchet.read_environment(run)[1])
+            return rows
+        with mock.patch.object(ratchet, "collect", side_effect=collect), \
              mock.patch.object(ratchet, "git", return_value="base\n"), \
              mock.patch.object(ratchet, "added_lines", return_value=None), \
              mock.patch("builtins.print", side_effect=lambda *a, **k: out.append(" ".join(map(str, a)))):
@@ -1196,6 +1215,35 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("FAIL Solidity.Tools.M: 8366 > 8201", out)
         self.assertIn("1 baseline(s) without one", out)
+
+    def test_late_environment_relabel_cannot_hide_mismatch(self):
+        run = self.dir / "gate"
+        records = run / "records"
+        records.mkdir(parents=True)
+        module = "Solidity.Tools.M"
+        (run / "targets").write_text(module)
+        old = self.env({"LEAN_EXTRA": "old"})
+        new = self.env({"LEAN_EXTRA": "new"})
+        fp = ratchet.environment_fingerprint(old)
+        self.baseline(f"{ratchet.ENVIRONMENT}{fp} {json.dumps(old)}\nM\t8201\t{fp}\n")
+        ratchet.write_environment(run, new)
+        inputs = {"route": ratchet.ROUTE, "environment": ratchet.environment_fingerprint(new)}
+        path = records / f"{module}.tsv"
+        path.write_text("1\t1\t8201000\teoi\n")
+        ratchet.seal(path, ratchet.fingerprint(inputs))
+        manifest = path.with_suffix(".inputs.json")
+        ratchet.write_inputs(manifest, inputs)
+        tools = mock.Mock(environment=new)
+        tools.inputs.return_value = {module: inputs}
+        def relabel():
+            ratchet.write_inputs(manifest, dict(inputs, environment=fp))
+            ratchet.write_environment(run, old)
+        tools.verify_snapshot.side_effect = relabel
+        with mock.patch.object(ratchet, "Tools", return_value=tools), \
+             mock.patch.object(ratchet, "git", return_value="base"), \
+             mock.patch.object(ratchet, "added_lines", return_value=None):
+            self.assertEqual(ratchet.check(run), 1)
+        tools.verify_snapshot.assert_called_once()
 
     def test_write_rejects_foreign_record_environment(self):
         run = self.dir / "mixed"
@@ -1357,7 +1405,7 @@ class EnvironmentTests(unittest.TestCase):
         fp = ratchet.environment_fingerprint(env)
         libraries = {"Solidity": ["Solidity.Tools.M", "Solidity.Tools.Old"]}
         ratchet.seal(run / "records/Solidity.Tools.M.tsv", ratchet.fingerprint({"route": ratchet.ROUTE, "environment": fp}))
-        tools = mock.Mock()
+        tools = mock.Mock(environment=env)
         tools.inputs.return_value = {"Solidity.Tools.M": {"route": ratchet.ROUTE, "environment": fp}}
         with mock.patch.object(ratchet, "library_modules", return_value=libraries), \
              mock.patch.object(ratchet, "Tools", return_value=tools), \

@@ -125,7 +125,9 @@ modules, full setup, effective arguments and child environment. The replay
 uses placeholders for the run's setup and output locations in the key.
 Probes run with the actual output path. The collector rechecks toolchain
 membership, loader selections and external fixtures before accepting results.
-It uses one in-memory input snapshot for cache policy and compilation.
+It retains compiler directory mappings even when two aliases share files.
+Cache decisions, compilation, comparison and baseline updates use the
+same verified input snapshot and environment held in memory.
 A changed input receipt or setup aborts collection. Local seals and shared
 records are published from validated bytes after the final input check.
 The Linux factory resolves native dependencies with `ldd`. Lean receives
