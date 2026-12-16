@@ -47,9 +47,11 @@ units. In a module whose source the branch changed (against the merge base with
 GATE_BASE, default origin/master), new and edited commands are set aside (they
 only print) and the others together are held to the baseline. A decrease in an
 unchanged module and a new module only print. A missing target record fails the gate.
-A module in GROWS_WITH_GOALS checks every registered goal, so its cost grows with
-each goal a branch adds: `check` prints its delta as `grows-with-goals` and never
-fails on it; the land regenerates its baseline (H10297).
+A module in GROWS_WITH_GOALS, or a submodule of one, holds `#goal_pin` rows (Pins.Stable
+holds most of the Goals.Pins table). Its cost grows as pin rows are added or a pinned
+goal's statement changes: `check` prints its delta as `grows-with-goals` and never
+fails on it, so a slowdown there is reported, not caught; the land regenerates its
+baseline (H10297).
 A full `write` compiles what has no record one module at a time; HEARTBEATS_JOBS=N
 runs N at once.
 """
@@ -61,7 +63,8 @@ import concurrent.futures, hashlib, itertools, json, os, pathlib, platform, re, 
 ROUTE = "lean-full-setup-no-outputs-v5"
 TOLERANCE = 2.0  # percent
 FLOOR = 10  # units; a growth below this never fails
-# Modules whose cost scales with the number of goals (H10297): reported, never a failure.
+# Goal-pin modules, whose cost scales with their pin rows (H10297): reported, never a failure.
+# Each entry also covers its submodules (Solidity.Goals.Pins.Stable).
 GROWS_WITH_GOALS = frozenset({"Solidity.Goals.Pins", "Solidity.Examples.Goals.Pins"})
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent.parent
@@ -73,6 +76,11 @@ ENVIRONMENT = "# environment "  # a baseline file's header line: fingerprint, th
 # LEAN_NUM_THREADS is overridden by -j1 (H10202 measurement: equal counts with it set or unset).
 UNRECORDED = {"LEAN", "LEAN_AR", "LEAN_CC", "LEAN_GITHASH", "LEAN_NUM_THREADS", "LEAN_PATH",
               "LEAN_SRC_PATH", "LEAN_SYSROOT"}
+
+
+def grows_with_goals(module):
+    """A module in GROWS_WITH_GOALS or below one (dot boundary: Pins.Stable, not PinsX)."""
+    return any(module == m or module.startswith(m + ".") for m in GROWS_WITH_GOALS)
 
 
 def lake_env():
@@ -752,7 +760,7 @@ def check(directory):
             value = total - sum(r[2] for r in edited) / 1000
             label = f"{module} (commands the branch left unchanged)"
             print(f"changed {module}: {total:.0f} (baseline {old}); {len(edited)} new or edited command(s), {total - value:.0f}")
-        if module in GROWS_WITH_GOALS:
+        if grows_with_goals(module):
             print(f"grows-with-goals {label}: {value:.0f} (baseline {old}); not ratcheted")
         elif value > old * (1 + tolerance / 100) and value - old > FLOOR:
             fails += 1

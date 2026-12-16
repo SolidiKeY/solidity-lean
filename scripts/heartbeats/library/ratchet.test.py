@@ -848,6 +848,20 @@ class EnvironmentTests(unittest.TestCase):
         self.assertIn("grows-with-goals Solidity.Tools.M: 8366 (baseline 8201); not ratcheted", out)
         self.assertNotIn("FAIL", out)
 
+    def test_submodule_of_a_module_that_grows_with_goals_is_not_failed(self):
+        self.baseline("M\t8201\n")
+        with mock.patch.object(ratchet, "GROWS_WITH_GOALS", frozenset({"Solidity.Tools"})):
+            status, out, _ = self.run_check(8366, "any")
+        self.assertEqual(status, 0)
+        self.assertIn("grows-with-goals Solidity.Tools.M", out)
+
+    def test_module_sharing_only_a_name_prefix_is_still_ratcheted(self):
+        self.baseline("M\t8201\n")
+        with mock.patch.object(ratchet, "GROWS_WITH_GOALS", frozenset({"Solidity.Tools.MM", "Solidity.Tool"})):
+            status, out, _ = self.run_check(8366, "any")
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL Solidity.Tools.M: 8366 > 8201", out)
+
     def test_baseline_without_environment_is_compared_and_counted(self):
         self.baseline("M\t8201\n")
         status, out, _ = self.run_check(8366, "any")
