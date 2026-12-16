@@ -287,6 +287,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/module-map/exact-verification.md](module-map/exact-verification.md)
 - [docs/module-map/examples.md](module-map/examples.md)
 - [docs/module-map/frontend.md](module-map/frontend.md)
+- [docs/module-map/independent-adapters.md](module-map/independent-adapters.md)
 - [docs/module-map/label-execution.md](module-map/label-execution.md)
 - [docs/module-map/language.md](module-map/language.md)
 - [docs/module-map/memory-operations.md](module-map/memory-operations.md)
@@ -303,7 +304,6 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/module-map/try-evidence.md](module-map/try-evidence.md)
 - [docs/module-map/typing.md](module-map/typing.md)
 - [docs/module-map/unchecked-arithmetic.md](module-map/unchecked-arithmetic.md)
-- [docs/module-map/v08-adapters.md](module-map/v08-adapters.md)
 - [docs/module-map/yul.md](module-map/yul.md)
 
 ## Project and agent guidance
