@@ -161,7 +161,7 @@ export LEAN_NUM_THREADS=1 HEARTBEATS_JOBS=1 LAKE_CACHE_DIR=
 ratchet=scripts/heartbeats/library/ratchet.py
 targets=(Solidity.Goals.Pins.Stable Solidity.Tools.CreationTryReplay Solidity.Tools.LibraryTryReplay)
 # Derive the direct imports from this checkout using the ratchet's parser.
-mapfile -t imports < <(python3 -B - <<'PYIMPORTS'
+python3 -B - > "$RUN/imports" <<'PYIMPORTS'
 import importlib.util
 spec = importlib.util.spec_from_file_location("ratchet", "scripts/heartbeats/library/ratchet.py")
 r = importlib.util.module_from_spec(spec)
@@ -169,9 +169,8 @@ spec.loader.exec_module(r)
 targets = ("Solidity.Goals.Pins.Stable", "Solidity.Tools.CreationTryReplay", "Solidity.Tools.LibraryTryReplay")
 print("\n".join(sorted({i for m in targets for i in r.header_imports((r.ROOT / r.source(m)).read_text())})))
 PYIMPORTS
-)
+mapfile -t imports < "$RUN/imports"
 test "${#imports[@]}" -gt 0
-printf '%s\n' "${imports[@]}" > "$RUN/imports"
 lake build "${imports[@]}" 2>&1 | tee "$RUN/import-build.log"
 for module in "${targets[@]}"; do
   artifact=".lake/build/lib/lean/${module//./\/}.olean"
