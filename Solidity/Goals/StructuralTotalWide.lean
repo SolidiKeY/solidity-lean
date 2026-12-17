@@ -6,8 +6,8 @@ import Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 
-/-! Independent structural source languages, distinct from recognizer preimages,
-have unconditional acceptance and separate exact candidate and selected bounds. -/
+/-! Independent structural source syntax characterizes the recognizer preimages,
+with unconditional acceptance and separate exact candidate and selected bounds. -/
 namespace Solidity.Goals.StructuralCoverage
 open Backend.CompilerTotalWide.Structural
 
