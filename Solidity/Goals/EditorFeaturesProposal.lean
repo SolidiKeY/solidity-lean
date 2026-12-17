@@ -1,103 +1,74 @@
 /-!
-Provisional semantics proposal P1; selected design directions grant no implementation scope,
-premises, exclusions or closed-candidate approval. Review precedes implementation or
-closed-candidate reliance. Canonical goal/pin remain read-only and Unstated; original full
-verification, measurements and final acceptance remain open. No original queue, constraint
-or predecessor is discharged.
-Basis SHA256: 78c3006f0f320fe824d8a7806f69232d35843ea60ab5bd4b9e94b7f40a3ad25d.
-Retains executable accounting of 0e71c9fc19e8ddff0f5ec1cbeb6b7160735a0e5f.
-All 153 identities and exact binary64/signed-zero accounting remain; hashes are not equivalence.
-checkAccounting checks supplied records only: twenty samples, ranks 9/18,
-strict 300/1000/120000 ms bounds. It proves neither occurrence nor soundness.
-Unknown failed-session artifacts remain unknown; missing history is UNVERIFIABLE.
-PROPOSED SIGNATURES below are specification obligations, not Lean constants,
-axioms, caller parameters or implemented interfaces. Every OPEN item requires
-concrete definitions and proofs after separate semantic approval.
-Future paths: Solidity/Editor/{Runtime,Contract,Observation}.lean and matching
-Solidity/Examples/Editor/{Runtime,Contract,Observation}.lean; none is created here.
-Design/review D-R -> D-C -> D-O precedes ALL implementation stages.
-D-R resolves source/runtime semantics, D-C predicates/preconditions/progress,
-D-O capture and closed-statement bridge; each requires independent review.
-After approval: I-R -> I-C -> I-O, each with disjoint module/example ownership,
-separately registered, unchanged budgets/gates; no stage grants another's lease.
-RUNTIME (OPEN): fixedSource : SourceBundle; fixedRuntime : RuntimeIdentity.
-Retained proposed source revision: 23ace465dcbd69c07f4f34f199bbaa5f32fa28c5.
-Bundle contains exact production/loader/dependency/observer bytes, entrypoints
-and resolution rules. Identity includes Node/ECMAScript engine, compiler/backend,
-executable bytes and process birth identities; hashes alone do not interpret code.
-State : Type contains heap/stack/continuations, jobs/microtasks, RPC byte buffers,
-compiler/solver workers, document/source/dependency snapshots, pending requests,
-proof cache and visible evidence. Effect : Type includes H7313 explicitly bound host scheduling,
-reads/writes, spawn/exit, clocks and UI dispatch with exact bytes and process owners.
-H7313 scheduling preserves finite and infinite runs, responses, refusals, starvation and
-nontermination without fairness premises.
-H7311 selects executable IR extraction: extractIR : SourceBundle -> Except ExtractionError IR;
-initial : Input -> State;
-step : State -> Effect -> State -> Prop executes extracted IR under fixedRuntime.
+Provisional semantics proposal P1. The selected directions authorize design only. Review precedes implementation or
+closed-candidate reliance. The canonical goal/pin remain read-only and Unstated, with full original verification,
+measurements and final acceptance open. All original queues, constraints and predecessors still bind. Implementation
+scope, premises, exclusions and closed-candidate reliance require separate approval.
+Basis SHA256 78c3006f0f320fe824d8a7806f69232d35843ea60ab5bd4b9e94b7f40a3ad25d. Accounting from
+0e71c9fc19e8ddff0f5ec1cbeb6b7160735a0e5f retains all 153 identities and exact binary64/signed-zero accounting. Hashes
+cannot establish equivalence. checkAccounting checks supplied records only (twenty samples, ranks 9/18, strict
+300/1000/120000 ms bounds). Occurrence and soundness remain unproved. Unknown failed-session artifacts remain unknown
+and missing history is UNVERIFIABLE. Proposed signatures specify obligations only, without Lean constants, axioms,
+caller parameters or implemented interfaces. OPEN items need concrete definitions and proofs after separate semantic approval.
+Future paths (absent here): Solidity/Editor/{Runtime,Contract,Observation}.lean and Solidity/Examples/Editor/{Runtime,Contract,Observation}.lean.
+D-R -> D-C -> D-O resolve source/runtime semantics, predicates/preconditions/progress and the capture/closed-statement bridge.
+Each requires independent review before any implementation. After approval, I-R -> I-C -> I-O use separate registrations,
+disjoint module/example ownership and unchanged budgets/gates. No stage grants another's lease.
+RUNTIME (OPEN). fixedSource : SourceBundle; fixedRuntime : RuntimeIdentity. Proposed source revision
+23ace465dcbd69c07f4f34f199bbaa5f32fa28c5. The bundle fixes production/loader/dependency/observer bytes, entrypoints
+and resolution. Runtime identity covers Node/ECMAScript engine, compiler/backend, executable bytes and process birth
+identities. Interpreting code requires more than hashes. State : Type contains heap/stack/continuations, jobs/microtasks,
+RPC byte buffers, compiler/solver workers, document/source/dependency snapshots, pending requests, proof cache and
+visible evidence. Effect : Type includes H7313 explicitly bound host scheduling, reads/writes, spawn/exit, clocks and UI
+dispatch with exact bytes and process owners. Scheduling preserves finite and infinite runs, responses, refusals,
+starvation and nontermination without fairness premises. H7311 selects executable IR extraction:
+extractIR : SourceBundle -> Except ExtractionError IR; initial : Input -> State;
+step : State -> Effect -> State -> Prop executes extracted IR under fixedRuntime and consumes those effects.
 finiteRun : Input -> List Effect -> Prop; infiniteRun : Input -> (Nat -> Effect) -> Prop;
-maximal : Run -> Prop; observe : Run -> ObservationStream (finite OR infinite).
-OPEN proofs: forward AND backward source/IR refinement for every used construct,
-host-effect binding, initialization, step preservation and finite/infinite projection.
-CONTRACT (OPEN): fixedRows : List Row; meaning : Row -> ObservationStream -> Prop;
-progress : Row -> Input -> ObservationStream -> Prop; conforms : Prop.
-All exact IDs/kinds/details from vscode/parity/row-probes/index.cjs remain required:
-42 contributions, 123 mechanical, 233 scenarios, 93 capabilities (491 total).
-Descriptor 1ddacb717df5751afe6865856f6980904a78be40a1cc95873fbca72ea2ae6dce
-is an inventory anchor only. Neither descriptors nor probe verdicts define meaning.
-OPEN translations: contributions/defaults/menus/keybindings/languages/grammars;
-settings/commands/custom protocols/handlers and payload order; hover/completion/
-signature/definition/codeLens/symbols/rename; diagnostics/proof/testing status;
-views/rendering/navigation/help/documentation; project/source/dependency ownership;
-cache migration/invalidation; lifecycle/cancellation/restart; bounded scheduling,
-worker retention/disposal; every scenario's explicit aspects and audit families.
-Each retains source/default/rendered/lifecycle/adversarial/performance requirements,
-native paired correspondence and both independent original row judgments.
-For each row enumerate admissible actions/environment states, required responses,
-refusals and progress endpoints; unavailable inputs do not erase obligations.
-admissible : Row -> Input -> Prop; refusal : Row -> Input -> ObservationStream -> Prop.
-Outcomes must be exhaustive: failure/nontermination are not successful refusals.
-conforms quantifies over ALL maximal fixed-source executions, including infinite
-ones: silence/starvation cannot satisfy response obligations via publication safety.
-Failures, unsupported inputs, cancellation and nontermination remain observable;
-no fairness premise, or unreviewed termination, hardware or already-successful-input premise.
-Ownership binds URI/incarnation/version/bytes/declaration/span/dependency snapshot,
-request/cancellation/backend epochs. Every publication rechecks live ownership.
-Edit, close/reopen, dependency change, cancellation and restart retire authority;
-identical-byte restoration never restores authority. Imports retain own URI/identity;
-bounded workers and stale/display-only distinctions remain required.
-OPEN proofs: every row translation, progress/refusal coverage, ownership preservation,
-claim separation and full functional refinement. No full normative F is implemented.
-OBSERVATION (OPEN): capture : CaptureInput -> IO CaptureResult;
-decode : CapturedBytes -> Except CaptureError RecordedEvents;
-bind : RecordedEvents -> Except BindingError SourceExecution;
-extract : SourceExecution -> Except PrerequisiteFailure AccountingRecord.
-H7314 selects external process/transport/clock tracing to record actual events, with verified source/event
-reconstruction and explicit capture-loss refusal, including compiler/view/backend ownership. It
-cannot be replaced by a caller event list. Total decode rejects malformed, missing,
-reordered/duplicated/substituted observations. bind checks exact executing bytes,
-loader closure, runtime identity and event correspondence to source semantics.
-OPEN: concrete tracer/reconstruction definitions, fidelity, binding, noninterference/completeness
-and actual-occurrence evidence. Replay/hashes/signatures alone do not prove occurrence;
-external observations stay external evidence, never Lean axioms or proof oracles.
-extract preserves baseline dispositions, original bytes/membership/provenance,
-closure/import hashes, compiler declaration IDs, byte/UTF16 spans and direct flow.
-Preparatory callers never imply original equivalence, verifier or EVM execution.
-Missing workload/unknown ledger/funding/unsupported address UI, aliases/casts,
-undeclared imports, stale links and unsupported transformations remain refusals.
-One unrecorded warmup precedes 20 actual operations per each of 153 x eight cells.
-Timers: whole run before discovery/startup through completed shutdown/cleanup;
-RPC features before invocation through awaited response; verify cache miss before
-its timer, request/report overhead excluding Lean proof; view awaited activeView.show
-including symbol/definition queries. Diagnostics starts before waiter/send and ends
-inside matching URI/version compiled-notification callback, not promise resumption.
-Retain separate cold didOpen->documentSymbol, first verify and first view observations.
-Exact binary64 subtraction/decoding and raw summaries remain required; injected
-backend is transport only, mock VSCode timing is not renderer/native proof timing.
-OPEN bridge: extraction fidelity + full functional/prerequisite checks + authentic
-full capture + checkAccounting soundness -> FullDP3Acceptance of that actual run.
-Future closed candidate is fixed conforms AND ownership AND claim separation AND
-existence of an authentic full run satisfying full acceptance; all are concrete
-closed definitions, not caller success predicates or arbitrary transition witnesses.
+maximal : Run -> Prop; observe : Run -> ObservationStream (finite or infinite). OPEN proofs cover forward and backward
+source/IR refinement for every used construct, host-effect binding, initialization, step preservation and projection
+for finite and infinite runs.
+CONTRACT (OPEN). fixedRows : List Row; meaning : Row -> ObservationStream -> Prop; conforms : Prop.
+progress : Row -> Input -> ObservationStream -> Prop; admissible : Row -> Input -> Prop;
+refusal : Row -> Input -> ObservationStream -> Prop. Preserve exact IDs/kinds/details from vscode/parity/row-probes/index.cjs
+(42 contributions, 123 mechanical, 233 scenarios, 93 capabilities, 491 total). Descriptor
+1ddacb717df5751afe6865856f6980904a78be40a1cc95873fbca72ea2ae6dce anchors inventory only. Descriptors and probe verdicts
+do not define row meaning. OPEN translations cover contributions/defaults/menus/keybindings/languages/grammars, settings/commands/custom
+protocols/handlers and payload order, hover/completion/signature/definition/codeLens/symbols/rename, diagnostics/proof/testing
+status, views/rendering/navigation/help/documentation, project/source/dependency ownership, cache migration/invalidation,
+lifecycle/cancellation/restart, bounded scheduling, worker retention/disposal and every scenario's explicit aspects and
+audit families. Retain source/default/rendered/lifecycle/adversarial/performance requirements, native paired correspondence
+and both independent original row judgments. For each row enumerate admissible actions/environment states, required
+responses, refusals and progress endpoints, even for unavailable inputs. Exhaustive outcomes distinguish successful
+refusal from failure and nontermination. conforms covers all maximal fixed-source executions, including infinite runs.
+Silence/starvation cannot satisfy response obligations through publication safety. Failures, unsupported inputs,
+cancellation and nontermination stay observable. The contract assumes no fairness. Termination, hardware or already-successful-input
+premises require review. Publication always rechecks live ownership (URI/incarnation/version/bytes/declaration/span/dependency
+snapshot and request/cancellation/backend epochs). Edit, close/reopen, dependency change, cancellation and restart retire
+authority permanently, even with identical bytes. Imports retain own URI/identity, workers stay bounded and stale/display-only
+distinctions remain required. Every row translation, progress/refusal coverage, ownership preservation, claim separation and
+full functional refinement require OPEN proofs. Full normative F remains unimplemented.
+OBSERVATION (OPEN). capture : CaptureInput -> IO CaptureResult; decode : CapturedBytes -> Except CaptureError RecordedEvents;
+bind : RecordedEvents -> Except BindingError SourceExecution; extract : SourceExecution -> Except PrerequisiteFailure AccountingRecord.
+H7314 selects external process/transport/clock tracing of actual events, verified source/event reconstruction and explicit
+capture-loss refusal, including compiler/view/backend ownership. Caller event lists cannot substitute. Total decode rejects
+malformed, missing, reordered, duplicated or substituted observations. bind checks exact executing bytes, loader closure,
+runtime identity and event correspondence to source semantics. Tracer/reconstruction definitions, fidelity, binding,
+noninterference/completeness and actual-occurrence evidence remain OPEN. Replay, hashes and signatures cannot establish
+occurrence alone. External observations serve only as external evidence, with no Lean axioms or proof oracles.
+extract preserves baseline dispositions, original bytes/membership/provenance, closure/import hashes, compiler declaration
+IDs, byte/UTF16 spans and direct flow. Preparatory callers establish neither original equivalence nor verifier or EVM execution.
+Refuse missing workload, unknown ledger/funding, unsupported address UI, aliases/casts, undeclared imports, stale links and
+unsupported transformations. Run one unrecorded warmup before 20 actual operations per cell (153 x eight). Whole-run timing
+spans before discovery/startup through completed shutdown/cleanup. RPC timing spans before invocation through awaited response.
+Ensure verify cache miss before timing request/report overhead, excluding Lean proof. View timing includes awaited
+activeView.show and symbol/definition queries. Diagnostics time starts before waiter/send and ends inside the matching URI/version
+compiled-notification callback, before promise resumption. Retain separate cold didOpen->documentSymbol, first verify and first
+view observations. Preserve exact binary64 subtraction/decoding and raw summaries. Injected backend serves only as transport.
+Mock VSCode timing cannot establish renderer/native proof timing.
+OPEN bridge. Extraction fidelity, full functional/prerequisite checks, authentic full capture and checkAccounting soundness
+must imply FullDP3Acceptance of that run. The future closed candidate conjoins fixed conforms, ownership, claim separation
+and existence of an authentic full run satisfying full acceptance. Use concrete closed definitions without caller success
+predicates or arbitrary transition witnesses.
 -/
 namespace Solidity.Goals.EditorFeaturesProposal
 inductive Feature where
