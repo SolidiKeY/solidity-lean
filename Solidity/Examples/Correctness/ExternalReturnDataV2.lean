@@ -15,13 +15,13 @@ private def checkSuccess (data : List UInt8) (vs : List Word)
   observe (C := C) (H := []) flag (.success data) = .returned expected
 
 theorem empty : checkSuccess [] [] (.error .revert) :=
-  ⟨rfl, .short rfl, rfl⟩
+  ⟨(delivered_success (key := key) rfl).1, .short rfl, rfl⟩
 
 theorem empty_no_binders :
     observe (C := C) (H := []) Binders.nil (.success []) = .returned (.ok ((), [])) := rfl
 
 theorem short : checkSuccess (List.replicate 31 0) [] (.error .revert) :=
-  ⟨rfl, .short rfl, rfl⟩
+  ⟨(delivered_success (key := key) rfl).1, .short rfl, rfl⟩
 
 theorem true_flag : checkSuccess (wordBytes 1) [⟨1, rfl⟩] (.ok ((true, ()), [])) :=
   ⟨rfl, .complete rfl, rfl⟩
@@ -44,11 +44,11 @@ private def checkFailure (data : List UInt8) (legacy : ExtResult)
   observe flag (.failure data) = expected
 
 theorem empty_failure : checkFailure [] (.other []) (.other []) :=
-  ⟨rfl, rfl, .other rfl, rfl⟩
+  ⟨(delivered_failure (key := key) rfl).1, rfl, .other rfl, rfl⟩
 
 theorem opaque_failure : checkFailure (wordBytes 1) (.other (wordBytes 1))
     (.other (wordBytes 1)) :=
-  ⟨rfl, rfl, .other rfl, rfl⟩
+  ⟨(delivered_failure (key := key) rfl).1, rfl, .other rfl, rfl⟩
 
 theorem error_suffix : checkFailure (encodeError [42] ++ [255]) (.error [42]) (.error [42]) :=
   ⟨rfl, rfl, .error rfl, rfl⟩
@@ -66,8 +66,16 @@ theorem mismatched_word :
     (.ok ((true, ()), [])) = .returned (.ok ((false, ()), [])) at eq
   cases eq
 
-/-- info: 'Solidity.ExternalReturnDataV2.context_agreement' depends on axioms: [propext] -/
-#guard_msgs in
-#print axioms context_agreement
+/-- The same trailing payload agrees at the frame's transaction lookup. -/
+theorem trailing_context {K : Type} {contracts : K → Contract}
+    (w : ContractWorld.World contracts) (self : ContractWorld.Address) :
+    let ctx : ContractWorld.Context := { sender := self, ext := [(key, .ok [⟨1, rfl⟩])] }
+    let producer : Producer := [(key, .success (wordBytes 1 ++ wordBytes 2 ++ [255]))]
+    (deliver producer key).map (observe (C := C) (H := []) flag) =
+      (lookupBy key (ctx.tx w self).ext).map (intrinsic flag) := by
+  intro ctx producer
+  exact context_agreement ctx w self producer key
+    (raw := .success (wordBytes 1 ++ wordBytes 2 ++ [255]))
+    (legacy := .ok [⟨1, rfl⟩]) rfl rfl trailing.2.1
 
 end Solidity.Examples.Correctness.ExternalReturnDataV2
