@@ -202,9 +202,10 @@ export function audit(reference, candidate, {anchor, tree, currentRows, readRece
 const extractCurrent = () => reconcile(
   extract('scripts/trust/trust-implemented-by.lean', 'TRUST_IMPLEMENTED_BY_JSON='), sourceAttributes());
 
-function currentEvidence(producerFile) {
+function currentEvidence(producerSource) {
   return new Promise((resolveEvidence, reject) => {
-    const child = fork(new URL(import.meta.url), ['--extract-current', ...(producerFile ? [producerFile] : [])], {stdio: ['ignore', 2, 2, 'ipc']});
+    const child = fork(new URL(import.meta.url), ['--extract-current'], {stdio: ['ignore', 2, 2, 'ipc']});
+    child.send({producerSource});
     let rows;
     child.on('message', message => { rows = message; });
     child.on('error', reject);
@@ -226,6 +227,8 @@ run_elab do
   let mut dependencies : Array String := #[]
   for n in [\`\`produce, \`\`inventory, \`\`consume_sound, \`\`no_upgrade] do
     for axiomName in ← collectAxioms n do
+      unless [\`\`propext, \`\`Classical.choice, \`\`Quot.sound].contains axiomName do
+        throwError "nonstandard axiom in migration {n}: {axiomName}"
       dependencies := dependencies.push axiomName.toString
   let mut rows : Array Json := #[]
   for (p, entry) in inventory do
@@ -292,14 +295,16 @@ export function bindProducer(output, currentRows, tree) {
 }
 
 async function main(args) {
-  if (args[0] === '--extract-current' && args.length <= 2 && process.send) {
-    const producer = args[1] ? extractProducer(readFileSync(args[1], 'utf8')) : null;
-    process.send({currentRows: extractCurrent(), producer}, error => {
-      process.disconnect();
-      if (error) {
-        console.error(error.message);
-        process.exitCode = 1;
-      }
+  if (args[0] === '--extract-current' && args.length === 1 && process.send) {
+    process.once('message', ({producerSource}) => {
+      const producer = producerSource === null ? null : extractProducer(producerSource);
+      process.send({currentRows: extractCurrent(), producer}, error => {
+        process.disconnect();
+        if (error) {
+          console.error(error.message);
+          process.exitCode = 1;
+        }
+      });
     });
     return;
   }
@@ -339,7 +344,7 @@ async function main(args) {
       {encoding: 'utf8'});
     if (tracked !== input) throw Error('producer must match the candidate tree');
   }
-  const {currentRows, producer: output} = await currentEvidence(lean ? args[1] : null);
+  const {currentRows, producer: output} = await currentEvidence(lean ? input : null);
   const producer = lean ? bindProducer(output, currentRows, tree) : null;
   const candidate = producer?.candidate ?? JSON.parse(input);
   if (tree !== cleanTree()) throw Error('candidate tree changed during trust extraction');
