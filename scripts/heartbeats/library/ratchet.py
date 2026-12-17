@@ -284,36 +284,44 @@ class Tools:
         # Query the kernel-selected interpreter directly. ldd can substitute
         # its own loader and warn on perfectly readable non-executable DSOs.
         interpreter = elf_interpreter(self.lean)
-        alias = None
         with contextlib.ExitStack() as stack:
-            fds = ()
+            aliases = {}
+
+            def literal(path):
+                # --preload and --library-path parse lists. Use descriptors
+                # for names containing delimiters and restore logical paths
+                # before recording the result.
+                if not re.search(r"[ :;$]", str(path)):
+                    return str(path)
+                fd = os.open(path, os.O_PATH)
+                stack.callback(os.close, fd)
+                aliases[fd] = str(path)
+                return f"/proc/self/fd/{fd}"
+
             if interpreter:
                 yield interpreter
-                # Split preload names before expanding tokens, as glibc does.
-                # The executable also supplies already mapped SONAMEs to DSOs.
                 command = [str(interpreter), "--list"]
-                child = env
+                child = env.copy()
                 if str(binary) != self.lean:
-                    name = str(binary)
-                    if re.search(r"[ :$]", name):
-                        # --preload itself accepts a list. Pass a literal path
-                        # through a directory descriptor to retain DSO $ORIGIN.
-                        path = ROOT / binary
-                        parent = path if re.search(r"[ :$]", path.name) else path.parent
-                        fd = os.open(parent, os.O_PATH)
-                        stack.callback(os.close, fd)
-                        fds = (fd,)
-                        alias = f"/proc/self/fd/{fd}"
-                        name = alias if parent == path else f"{alias}/{path.name}"
-                    command.extend(["--preload", name])
-                command.append(self.lean)
+                    # Probe the literal DSO (including its own $ORIGIN) in
+                    # the presence of Lean's already mapped SONAMEs. Resolve
+                    # preloads once in executable context, before token expansion.
+                    mapped = self.native_dependencies(self.lean, env)
+                    preload = [literal(p) for p in dict.fromkeys(mapped)
+                               if not p.samefile(interpreter) and not p.samefile(binary)]
+                    child.pop("LD_PRELOAD", None)
+                    if preload:
+                        command.extend(["--preload", ":".join(preload)])
+                    if "LD_LIBRARY_PATH" in child:
+                        directories = [ROOT / self.loader_tokens(item, pathlib.Path(self.lean).parent)
+                                       for item in re.split("[:;]", child["LD_LIBRARY_PATH"])]
+                        child["LD_LIBRARY_PATH"] = ":".join(literal(d) for d in directories if d.is_dir())
             else:
-                command = ["ldd", str(binary)]
+                command = ["ldd"]
                 child = self.loader_environment(env)
-            output = subprocess.check_output(command, env=child, cwd=ROOT, text=True,
-                                             pass_fds=fds, stderr=subprocess.STDOUT)
-            if alias:
-                output = output.replace(alias + "/", str(parent) + "/").replace(alias + " (", str(parent) + " (")
+            output = subprocess.check_output([*command, str(binary)], env=child, cwd=ROOT, text=True,
+                                             pass_fds=tuple(aliases), stderr=subprocess.STDOUT)
+            output = re.sub(r"/proc/self/fd/(\d+)(?=/| \()", lambda m: aliases.get(int(m[1]), m[0]), output)
         if interpreter and output.strip() == "statically linked":
             return  # A DSO with no DT_NEEDED entries.
         for line in output.splitlines():
@@ -361,16 +369,17 @@ class Tools:
         binary = ROOT / binary
         paths = []
         if "LD_LIBRARY_PATH" in child:
-            paths.append(self.loader_environment(child)["LD_LIBRARY_PATH"])
+            paths.append((child["LD_LIBRARY_PATH"], pathlib.Path(self.lean).parent))
         with binary.open("rb") as stream:
             elf = stream.read(4) == b"\x7fELF"
         if elf:
             dynamic = subprocess.check_output(["readelf", "-d", str(binary)], cwd=ROOT,
                                               env={"PATH": os.defpath, "LC_ALL": "C"}, text=True)
-            paths.extend(re.findall(r"\((?:RUNPATH|RPATH)\).*?\[(.*?)\]", dynamic))
-        for value in paths:
+            paths.extend((value, binary.parent) for value in
+                         re.findall(r"\((?:RUNPATH|RPATH)\).*?\[(.*?)\]", dynamic))
+        for value, origin in paths:
             for entry in re.split("[:;]", value):
-                entry = self.loader_tokens(entry, binary.parent)
+                entry = self.loader_tokens(entry, origin)
                 directory = ROOT / entry
                 self.watch(directory)
                 self.loader_dirs.add(directory)

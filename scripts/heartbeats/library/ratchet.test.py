@@ -755,6 +755,7 @@ exec /usr/bin/git "$@"
 
     def test_origin_preload_with_separator_and_executable_runpath(self):
         tools = self.tools({"A.Top": "1"})
+        del tools.native_dependencies
         home = self.root / "tool chain:1"
         home.mkdir()
         def cc(name, code, *args):
@@ -767,6 +768,15 @@ exec /usr/bin/git "$@"
         cc("setup.so", "extern int mapped(void); int run(void){return mapped();}",
            "-shared", "-fPIC", "-L", str(home), "-lmapped")
         tools.lean = str(home / "lean")
+        cc("libprivate.so", "int private_fn(void){return 0;}", "-shared", "-fPIC")
+        cc("my setup.so", "extern int private_fn(void); int run(void){return private_fn();}",
+           "-shared", "-fPIC", "-L", str(home), "-lprivate", "-Wl,-rpath,$ORIGIN")
+        special = home / "my setup.so"
+        deps = list(ratchet.Tools.native_dependencies(tools, special, {"LD_PRELOAD": "$ORIGIN/pre.so"}))
+        self.assertIn(home / "libprivate.so", deps)
+        tools.loader_dirs = set()
+        tools.watch_loader(special, {"LD_LIBRARY_PATH": "$ORIGIN/extra"})
+        self.assertIn(home / "extra", tools.loader_dirs)
         setup = home / "setup.so"
         setup.chmod(0o644)
         for binary in (tools.lean, setup):
