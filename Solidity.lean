@@ -1857,6 +1857,7 @@ import Solidity.Calculus.CallFunctionSearch
 import Solidity.Calculus.CallFunctionTable
 import Solidity.Calculus.CallFunctionTermPower
 import Solidity.Calculus.CallFunctionTransform
+import Solidity.Calculus.CallPatterns.Value
 import Solidity.Calculus.CallResultCapture
 import Solidity.Calculus.CallResultRestore
 import Solidity.Calculus.CallSummary

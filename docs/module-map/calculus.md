@@ -264,3 +264,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/PortedStorage/Print.lean` | [ported-storage-taclets.md](calculus.d/ported-storage-taclets.md) |  |
 | `Calculus/ReadBoundsStack.lean` | [shared-translator-read-bounds.md](calculus.d/shared-translator-read-bounds.md) |  |
 | `Calculus/ReadBoundsStackCorrect.lean` | [shared-translator-read-bounds.md](calculus.d/shared-translator-read-bounds.md) |  |
+| `Calculus/CallPatterns/Value.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
