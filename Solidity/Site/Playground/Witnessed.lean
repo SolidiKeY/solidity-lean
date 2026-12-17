@@ -5,7 +5,7 @@ namespace Solidity.Site.Playground.WitnessedProof
 open Lean Solidity.Frontend Solidity.Tools.DirectRuntime Solidity.Site.Playground
   Solidity.Site.PlaygroundDraft
 
--- Refer to the unchanged private runtime without copying it.
+
 local macro "runtimePlan" : term => return mkIdent (mkPrivateNameCore
   `Solidity.Tools.DirectRuntime `Solidity.Tools.DirectRuntime.RequestPlan)
 local macro "runtimeReport" : term => return mkIdent (mkPrivateNameCore
@@ -19,7 +19,7 @@ local macro "unfold_private" x:ident " at " h:ident : tactic => `(tactic| unfold
 local macro "unfold_private" x:ident : tactic => `(tactic| unfold $(mkIdent (mkPrivateNameCore
   `Solidity.Tools.DirectRuntime (`Solidity.Tools.DirectRuntime ++ x.getId))))
 
-/-- One row satisfies `Witnessed`. -/
+
 def WRow (row : Json) : Prop := ∀ c, statusOf row = .refuted c → c.isSome
 
 theorem statusOf_refuted {row : Json} {c : Option Json} (h : statusOf row = .refuted c) :
@@ -28,8 +28,8 @@ theorem statusOf_refuted {row : Json} {c : Option Json} (h : statusOf row = .ref
   unfold statusOf at h
   split at h <;> cases h; exact ⟨‹_›, rfl⟩
 
-/-- The results the runtime hands to `finishRow`: a non-refuting status, or a
-refutation that carries its counterexample. -/
+
+
 def Shape (r : Json) : Prop :=
   (∃ s reason, s ≠ "refuted" ∧ r = Json.mkObj [("status", toJson s), ("reason", reason)]) ∨
   ∃ reason w, r = Json.mkObj [("status", toJson "refuted"), ("reason", reason), ("counterexample", w)]
@@ -55,7 +55,7 @@ theorem compiledResult_shape (C : Contract) (φ : Fml C []) : Shape (runtimeComp
   · exact shape_other _ _ (by decide)
   · exact directResult_shape C φ
 
-/-- Every row `finishRow` builds from a shaped result satisfies `Witnessed`. -/
+
 theorem finishRow_wrow (n : Json) (name : String) (specified : Bool) {r row : Json}
     (hs : Shape r) (h : runtimeFinishRow n name specified r = .ok row) : WRow row := by
   intro c hc
@@ -90,10 +90,10 @@ local macro "runtimeListing" : term => return mkIdent (mkPrivateNameCore
 local macro "runtimeVerify" : term => return mkIdent (mkPrivateNameCore
   `Solidity.Tools.DirectRuntime `Solidity.Tools.DirectRuntime.RequestPlan.verify)
 
-/-- A plan whose successful report is `Witnessed`. -/
+
 def OkW (p : runtimePlan) : Prop := ∀ rows, runtimeReport p = .ok rows → Witnessed rows
 
-/-- Every accumulated row satisfies `Witnessed`. -/
+
 def AllW (rows : Array Json) : Prop := ∀ row ∈ rows.toList, WRow row
 
 theorem okW_error (e : String) : OkW (runtimeDone (.error e)) := nofun
@@ -157,8 +157,8 @@ theorem plan_okW (request : Json) (p : runtimePlan) (hp : runtimeRequestPlan req
     | (apply okW_verify; intro r hr)
     | split)
 
-/-- Every row the runtime marks refuted carries its counterexample: the second
-conjunct of `Solidity.Goals.playground`. -/
+
+
 theorem check_witnessed : ∀ request rows,
     Solidity.Tools.DirectRuntime.check request = .ok rows → Solidity.Site.Playground.Witnessed rows := by
   intro request rows h
