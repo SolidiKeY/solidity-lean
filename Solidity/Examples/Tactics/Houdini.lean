@@ -3,17 +3,8 @@ import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
 import Solidity.Calculus.Close
 
-/-!
-# Houdini keeps only the inductive candidates
-
-Storage `x y z w`; constructor `x = 0; y = 0; z = 1; w = 0;`; functions
-`copy` (`y = x;`), `set` (`x = 3; y = 3;`), `poke` (`if (w == 1) z = 2;`).
-Candidates: `x == y` (true, inductive), `z == 2` (false), `z == 1` (true:
-nothing writes `w`; not inductive: `poke` may run with `w == 1`).  Round 1
-drops `z == 2`, round 2 `z == 1`, round 3 keeps `x == y`, then inductive
-with and without callbacks.
--/
-
+/-! The constructor establishes both x == y and z == 1. Only x == y is inductive:
+poke can change z when w == 1. The false z == 2 drops before this is visible. -/
 namespace Solidity.Examples.Tactics.Houdini
 
 open Solidity Solidity.Houdini
@@ -34,13 +25,13 @@ def lit (n : Nat) (h : PrimTy.uint.inRange (n : Int) = true := by decide) :
     Tm C [] (.val .uint) :=
   .app0 (.lit ⟨n, h⟩)
 
-def S : System C where
-  entries := [{ name := "constructor", prog := sol[C]{ constructor(); } }]
+def S : System C := houdiniSites[C](fun _ => [])
+
+example : S = {
+  entries := [{ name := "constructor", prog := sol[C]{ constructor(); } }],
   steps := [{ name := "copy", prog := sol[C]{ copy(); } },
             { name := "set", prog := sol[C]{ set(); } },
-            { name := "poke", prog := sol[C]{ poke(); } }]
-
-example : houdiniSites[C](fun _ => []) = S := by rfl
+            { name := "poke", prog := sol[C]{ poke(); } }] } := by rfl
 
 example : S.steps.map (·.name) = C.funs.map (·.1) := by decide +kernel
 

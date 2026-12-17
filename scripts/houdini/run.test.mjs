@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync, rmSync} from 'node:fs';
 import {join, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {candidate, failures, houdini, instrument, main, natspecCandidates, obligations, run} from './run.mjs';
+import {candidate, coverageErrors, failures, houdini, instrument, main, natspecCandidates, obligations, run} from './run.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = resolve(here, 'Counter.sol');
@@ -62,6 +62,8 @@ test('instrumenting changes only the invariants and adds a missing constructor',
 test('every entry point must have a row; verify may not select functions', () => {
   const src = readFileSync(fixture, 'utf8');
   assert.deepEqual(obligations(src, 'Counter'), ['constructor', 'copy', 'set', 'poke', 'spin']);
+  assert.deepEqual(obligations('contract Q { function f(function() internal cb) public {} }', 'Q'),
+    ['constructor', 'f']);
   const special = 'contract R {\n    uint x;\n    receive() external payable { x = 1; }\n    function g(\n        uint a // internal\n    ) {}\n    function h() private {}\n}';
   assert.deepEqual(obligations(special, 'R'), ['constructor', 'receive', 'g']);
   assert.deepEqual(obligations('contract I { uint x; function g() public {} string s = "function k() public"; }', 'I'),
@@ -147,4 +149,37 @@ test('different functions reject independent candidates in the same round', () =
   assert.deepEqual(result.kept, ['keep']);
   assert.deepEqual(result.dropped.map(d => [d.candidate, d.round, d.row.function]),
     [['left', 1, 'left'], ['right', 1, 'right']]);
+});
+
+test('each obligation needs its own certified declaration and specification', () => {
+  const names = ['constructor', 'copy', 'set', 'poke', 'shadow'];
+  const nodes = names.map((name, id) => ({name, id: id + 1, nodeType: 'FunctionDefinition',
+    kind: id ? 'function' : 'constructor', visibility: id === 2 ? 'external' : 'public'}));
+  const snapshot = {compiled: {ast: {nodes: [{nodeType: 'ContractDefinition', name: 'Binding', nodes,
+    documentation: {text: cands().map(c => '@custom:key invariant ' + c.text).join('\n')}}]}},
+    sourceSha256: 'source', compilationSha256: 'inputs'};
+  const rows = nodes.map(f => ({function: f.name, sourceId: f.id, contract: 'Binding',
+    sourceHash: 'source', compilationSha256: 'inputs', verification: 'certified', status: 'proved', tag: 'specified'}));
+  const errors = rs => coverageErrors(snapshot, 'Binding', cands(), rs);
+  assert.deepEqual(errors(rows), []);
+  for (const row of rows) {
+    const rest = rows.filter(r => r !== row);
+    assert.deepEqual(failures(rest, new Set(), names), [{function: row.function, status: 'missing'}]);
+    assert.equal(errors(rest)[0].function, row.function);
+    assert.equal(errors([...rows, row])[0].function, row.function);
+    for (const change of [{tag: 'diamond'}, {sourceId: -1}, {contract: 'Other'}, {verification: 'fast'},
+      {function: 'other'}, {sourceHash: 'wrong'}, {compilationSha256: 'wrong'}, {status: 'internal'}])
+      assert.equal(errors([...rest, {...row, ...change}])[0].function, row.function);
+  }
+  assert.throws(() => coverageErrors(snapshot, 'Binding', [...cands(), {loop: 4, text: 'true'}], rows), /loop invariant/);
+});
+
+test('refuse to truncate continued invariant clauses', () => {
+  const doc = '/// @custom:key invariant true\n/// && false\n';
+  for (const src of [doc + 'contract Q {\n constructor() {}\n}',
+    'contract Q {\n function f() public {\n' + doc + ' while (false) {}\n }\n}']) {
+    assert.throws(() => natspecCandidates(src, 'Q'), /multiline/);
+    assert.throws(() => instrument(src, 'Q', []), /multiline/);
+  }
+  assert.deepEqual(obligations('contract Q {\n function f(uint internal$x) public {}\n}', 'Q'), ['constructor', 'f']);
 });

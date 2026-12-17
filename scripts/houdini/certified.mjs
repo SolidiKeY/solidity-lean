@@ -14,6 +14,7 @@ const source = readFileSync(file, 'utf8');
 const verifyArgs = process.argv.slice(2);
 const {options} = parseArgs(['verify', file, ...verifyArgs]);
 const candidates = natspecCandidates(source, 'Binding');
+let declarations;
 const dir = mkdtempSync(join(tmpdir(), 'binding-'));
 try {
   const copy = join(dir, 'Binding.sol');
@@ -21,6 +22,8 @@ try {
   const snapshot = compileSnapshot(copy, options);
   try {
     const {nodes} = snapshot.compiled.ast.nodes.find(n => n.name === 'Binding');
+    declarations = nodes.filter(n => n.nodeType === 'FunctionDefinition')
+      .map(n => [n.kind === 'constructor' ? n.kind : n.name, n.id]);
     const shadow = nodes.find(n => n.name === 'shadow');
     const [parameter] = shadow.parameters.parameters;
     const lhs = shadow.body.statements[0].expression.leftHandSide;
@@ -34,6 +37,7 @@ try {
 
 const result = run(file, 'Binding', candidates, {verifyArgs});
 console.log(JSON.stringify(result, null, 2));
+assert.deepEqual(result.rows.map(r => [r.function, r.sourceId]), declarations);
 assert.deepEqual(result.kept, [{text: 'x == y'}]);
 assert.deepEqual(result.dropped.map(({candidate, row}) => [candidate.text, row.function, row.status]),
   [['z == 2', 'constructor', 'refuted'], ['z == 1', 'poke', 'refuted']]);

@@ -26,7 +26,7 @@ structure System (C : Contract) where
 argument assignment. The intrinsic declaration list has no visibility filter.
 Failure to bind any call rejects the entire system. To cover all inputs one
 must prove the result for every argument assignment. -/
-def System.ofContract [FreshNames] (C : Contract) (args : String → List RawExpr) :
+private def elaborateSites [FreshNames] (C : Contract) (args : String → List RawExpr) :
     Except String (System C) := do
   let site (name : String) (block : Blk C []) : Except String (Site C) :=
     match block with
@@ -38,6 +38,23 @@ def System.ofContract [FreshNames] (C : Contract) (args : String → List RawExp
   let steps ← names.mapM fun name => do
     site name (← elabProgS C [.call (.name name) (args name)])
   return { entries := [entry], steps }
+
+def System.ofContract [FreshNames] (C : Contract) (args : String → List RawExpr) :
+    Except String (System C) :=
+  match elaborateSites C args with
+  | .error e => .error e
+  | .ok S => if S.entries.map Site.name = ["constructor"] ∧ S.steps.map Site.name = C.funs.map Prod.fst
+             then .ok S else .error "incomplete contract sites"
+
+theorem System.coverage [FreshNames] {args : String → List RawExpr} {S : System C}
+    (h : System.ofContract C args = .ok S) :
+    S.entries.map Site.name = ["constructor"] ∧ S.steps.map Site.name = C.funs.map Prod.fst := by
+  unfold System.ofContract at h
+  split at h
+  · contradiction
+  split at h
+  · cases h; assumption
+  · contradiction
 
 open Lean in
 /-- Splice the closed calls computed by the elaborator, as in `sol[C]{ … }`.
@@ -97,8 +114,8 @@ theorem sat_boxAnd {p : Spec C []} {P : Prog C [] []} {a b : Spec C []}
     (ha : Spec.Valid (.imp p (.box P a))) (hb : Spec.Valid (.imp p (.box P b))) :
     Spec.Valid (.imp p (.box P (.and a b))) := by
   intro σ hp
-  have ha := ha σ hp
-  have hb := hb σ hp
+  specialize ha σ hp
+  specialize hb σ hp
   simp only [Spec.sat] at ha hb ⊢
   split at ha <;> rename_i h <;> simp only [h] at hb ⊢
   · exact ⟨ha, hb⟩
@@ -119,8 +136,7 @@ theorem satC_boxAnd {I : Invariant C} {pay : Bool} {p : Spec C []} {P : Prog C [
   have hb := hb σ hp o he
   cases o with
   | ok o => exact ⟨ha, hb⟩
-  | halt e => exact ha
-  | violated => exact ha
+  | halt _ | violated => exact ha
 
 theorem validC_of_walkCloses (I : Invariant C) (pay : Bool) {steps : Nat} {φ : Spec C []}
     (h : walkCloses .all steps φ = true) (hc : φ.toFml.callsBack pay = false) :
@@ -144,7 +160,6 @@ inductive Ob where
   | preserve (s : Nat) (ks : List Nat) (c : Nat)
   deriving DecidableEq, Repr
 
-/-- The candidate at a position (`true` past the end). -/
 def cand (cs : List (Spec C [])) (i : Nat) : Spec C [] := cs.getD i .tt
 
 def conjAt (cs : List (Spec C [])) (ks : List Nat) : Spec C [] := conj (ks.map (cand cs))
@@ -253,10 +268,7 @@ theorem valid_conj (hand : BoxAnd V) (p : Spec C []) (P : Prog C [] []) :
       (valid_conj hand p P (d :: ds) (List.cons_ne_nil d ds)
         (fun e he => hv e (List.mem_cons_of_mem c he)))
 
-/-- **Houdini is sound**: the candidates `filter` keeps are among those
-proposed, and, when one is kept, their conjunction is inductive: every
-entry site establishes it and every step site preserves it, in the
-validity `V`, where a box over a conjunction is the boxes' conjunction. -/
+/-- At a nonempty fixed point every site validates the conjunction. -/
 theorem filter_inductive (hand : BoxAnd V) (O : Oracle V S cs) {n : Nat} {ks : List Nat}
     (h : filter O n = some ks) (hne : ks ≠ []) :
     (∀ i ∈ ks, i < cs.length) ∧ Inductive V S (conj (kept cs ks)) := by
@@ -312,7 +324,6 @@ theorem invariant_candidates_filtered :
   ⟨fun _ _ _ O _ _ h hne => filter_inductive (fun _ _ _ _ => sat_boxAnd) O h hne,
    fun _ _ _ _ _ O _ _ h hne => filter_inductive (fun _ _ _ _ => satC_boxAnd) O h hne⟩
 
-/-- The first failed obligation of each candidate of a round. -/
 def failures (O : Oracle V S cs) (ks : List Nat) : List Ob :=
   ks.filterMap fun i =>
     match (List.range S.entries.length).find? (fun s => !O.check (.establish s i)) with

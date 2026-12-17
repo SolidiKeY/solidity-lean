@@ -34,7 +34,8 @@
  * function is listed under `unchecked`. Such results are diagnostic only.
  * The copy is written beside FILE, so its relative imports resolve; options
  * after `--` (`--solkey DIR`, `--soljson DIR`, `--no-build`) go to `verify`,
- * but never `--function` or `--contract`.
+ * but never --function or --contract. A custom --verify command supplies
+ * trusted rows without the built-in solc identity checks.
  *
  * Prints {kept, dropped: [{candidate, round, row}], unchecked, rounds,
  * fixpoint}; `kept` is null when the rounds run out first (the candidates left
@@ -48,6 +49,7 @@
  */
 import {readFileSync, writeFileSync, rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
+import {compileSnapshot} from '../verify-source.mjs';
 import {parseArgs} from '../solidity-lean.mjs';
 import {mask as code, parse, contractOf, lineOf} from '../verify-server/source.mjs';
 import {join, resolve, dirname, basename} from 'node:path';
@@ -154,6 +156,31 @@ function contractBody(lines, name) {
   throw new Error(`unterminated contract ${name}`);
 }
 
+// Key clauses extend through untagged documentation lines. Never silently
+// shorten a clause when removing or relocating its first line.
+function invariantAt(lines, i) {
+  const match = lines[i].match(NATSPEC);
+  if (match) {
+    for (let j = i + 1; /^\s*\/\/\//.test(lines[j]); j++) {
+      const next = lines[j].replace(/^\s*\/\/\//, '').trim();
+      if (/^@[A-Za-z]/.test(next)) break;
+      if (next) throw new Error('multiline invariants are not supported');
+    }
+  }
+  return match;
+}
+
+// Visibility inside a function-typed parameter belongs to that type.
+function hidden(header) {
+  let depth = 0;
+  for (const [token] of header.matchAll(/[()]|[\w$]+/g)) {
+    if (token === '(') depth++;
+    else if (token === ')') depth--;
+    else if (!depth && (token === 'internal' || token === 'private')) return true;
+  }
+  return false;
+}
+
 /** The contract's own `@custom:key invariant` lines. */
 export function natspecCandidates(source, name) {
   const lines = source.split('\n');
@@ -162,7 +189,7 @@ export function natspecCandidates(source, name) {
   function collect(line, loop) {
     const group = [];
     for (let i = line - 2; i >= 0 && /^\s*\/\/\//.test(lines[i]); i--) {
-      const m = lines[i].match(NATSPEC);
+      const m = invariantAt(lines, i);
       if (m) group.unshift(loop ? {text: m[1], loop: line} : {text: m[1]});
     }
     out.push(...group);
@@ -190,13 +217,13 @@ export function instrument(source, name, set) {
   const contract = contractOf(parse(source), name);
   const expected = obligations(source, name);
   const checkedLoops = new Set(contract.defs.filter(d =>
-    expected.includes(d.name) && !/\b(internal|private)\b/.test(code(d.header)))
+    expected.includes(d.name) && !hidden(code(d.header)))
     .flatMap(d => d.loops).filter(pos => !source.slice(source.lastIndexOf('\n', pos) + 1, pos).trim())
     .map(pos => lineOf(source, pos)));
   const edits = [];  // [line index, text to insert before it]
   const removed = new Set();
   const dropDocs = i => {
-    for (let j = i - 1; j >= 0 && /^\s*\/\/\//.test(lines[j]); j--) if (NATSPEC.test(lines[j])) removed.add(j);
+    for (let j = i - 1; j >= 0 && /^\s*\/\/\//.test(lines[j]); j--) if (invariantAt(lines, j)) removed.add(j);
   };
   dropDocs(start);
   for (let i = start + 1; i < end; i++) if (/^\s*(for|while|do)\b/.test(blank[i])) dropDocs(i);
@@ -229,8 +256,48 @@ export function instrument(source, name, set) {
   return text;
 }
 
+/** A certified report owes one row for each actual external declaration.
+ * An ordinary safety/termination proof cannot discharge a contract invariant.
+ * Loop annotations are checked for attachment, not standalone certificates. */
+export function coverageErrors(snapshot, name, set, rows) {
+  const owner = snapshot.compiled.ast.nodes.find(n => n.nodeType === 'ContractDefinition' && n.name === name);
+  if (!owner) throw new Error('missing contract declaration');
+  const contract = set.filter(c => c.loop === undefined);
+  const clauses = (owner.documentation?.text ?? '').split('\n')
+    .flatMap(line => line.trim().match(/^@custom:key\s+invariant\s+(.+)$/)?.slice(1) ?? [])
+    .map(text => text.replace(/\s+/g, ' '));
+  if (JSON.stringify(clauses) !== JSON.stringify(contract.map(c => c.text.replace(/\s+/g, ' '))))
+    throw new Error('contract invariant missing from checked declaration');
+  const loops = [];
+  function visit(node) {
+    if (!node || typeof node !== 'object') return;
+    if (['ForStatement', 'WhileStatement', 'DoWhileStatement'].includes(node.nodeType))
+      for (const clause of node.loopSpec ?? [])
+        if (clause.startsWith('invariant ')) loops.push(clause.slice(10));
+    for (const child of Object.values(node)) visit(child);
+  }
+  const errors = [];
+  for (const f of owner.nodes) {
+    if (f.nodeType !== 'FunctionDefinition' ||
+        (f.kind !== 'constructor' && !['public', 'external'].includes(f.visibility))) continue;
+    visit(f.body);
+    const fn = f.kind === 'function' ? f.name : f.kind;
+    const matches = rows.filter(r => r.sourceId === f.id);
+    const [row] = matches;
+    if (matches.length !== 1 || row.contract !== name || row.function !== fn ||
+        row.verification !== 'certified' || row.sourceHash !== snapshot.sourceSha256 ||
+        row.compilationSha256 !== snapshot.compilationSha256 || row.status === 'internal' ||
+        (contract.length && row.status === 'proved' && row.tag !== 'specified'))
+      errors.push({function: fn, sourceId: f.id, status: 'error', reason: 'missing or mismatched certified obligation'});
+  }
+  const wanted = set.filter(c => c.loop !== undefined).map(c => c.text.replace(/\s+/g, ' '));
+  if (JSON.stringify(loops.sort()) !== JSON.stringify(wanted.sort()))
+    throw new Error('loop invariant missing from checked declaration');
+  return errors;
+}
+
 /** Rows of a `verify --json` run of `source`, or one row for a failed run. */
-export function verifyRows(source, file, name, options) {
+export function verifyRows(source, file, name, options, set = []) {
   // Beside FILE, so that its relative imports resolve as they do from FILE.
   const path = join(dirname(file), `.houdini-${process.pid}-${Math.random().toString(36).slice(2)}-${basename(file)}`);
   try {
@@ -238,13 +305,13 @@ export function verifyRows(source, file, name, options) {
     const [cmd, ...pre] = (options.verify ?? `node ${join(root, 'scripts/verify.mjs')}`).split(' ');
     const args = [...pre, path, '--mode', 'certified', '--json', '--contract', name];
     const duration = options.timeout ?? '5m';
-    const {timeoutMs} = parseArgs(['verify', path, '--timeout', duration]).options;
+    const inputs = parseArgs(['verify', path, '--timeout', duration, ...(options.verifyArgs ?? [])]).options;
     args.push('--timeout', duration);
     args.push(...(options.verifyArgs ?? []));
     // The built-in verifier's supervisor owns its descendants and enforces
     // --timeout for each proof process. A custom command may ignore the flag.
     const r = spawnSync(cmd, args, {encoding: 'utf8', maxBuffer: 1 << 28,
-      ...(options.verify ? {timeout: timeoutMs, killSignal: 'SIGKILL'} : {})});
+      ...(options.verify ? {timeout: inputs.timeoutMs, killSignal: 'SIGKILL'} : {})});
     if (r.error || r.signal) return [{function: null, status: 'error', reason: r.error?.message ?? r.signal}];
     let report;
     try { report = JSON.parse(r.stdout); }
@@ -254,6 +321,12 @@ export function verifyRows(source, file, name, options) {
       ...(row.sourceId != null ? {sourceId: row.sourceId} : {}),
       ...(row.reason ? {reason: row.reason} : {}), ...(row.range ? {line: row.range.start.line + 1} : {})}));
     for (const e of report.errors ?? []) rows.push({function: null, status: 'error', reason: e.reason});
+    if (!options.verify && !report.errors?.length) {
+      const snapshot = compileSnapshot(path, inputs);
+      try {
+        rows.push(...coverageErrors(snapshot, name, set, report.results));
+      } finally { snapshot.close(); }
+    }
     return rows;
   } finally { rmSync(path, {force: true}); }
 }
@@ -264,7 +337,10 @@ const key = row => `${row.function}\u0000${row.status}\u0000${row.reason ?? ''}`
 export function failures(rows, baseline = new Set(), expected = ['constructor']) {
   rows = rows.filter(r => r.status !== 'internal');
   const out = rows.filter(r => r.status !== 'proved' && !baseline.has(key(r)));
-  for (const f of expected) if (!rows.some(r => r.function === f)) out.push({function: f, status: 'missing'});
+  for (const f of expected) {
+    const count = rows.filter(r => r.function === f).length;
+    if (count !== 1) out.push({function: f, status: count ? 'duplicate' : 'missing'});
+  }
   return out;
 }
 
@@ -276,7 +352,7 @@ export function obligations(source, name) {
   const body = lines.slice(start, end + 1).join('\n');
   const out = ['constructor'];
   for (const m of body.matchAll(/\b(?:function\s+([A-Za-z_$][\w$]*)|(receive|fallback))\s*\(([^{;]*)/g)) {
-    const f = m[2] ?? (/\b(internal|private)\b/.test(m[3]) ? null : m[1]);
+    const f = m[2] ?? (hidden('(' + m[3]) ? null : m[1]);
     if (f && out.includes(f)) throw new Error('ambiguous entry point: ' + f);
     if (f) out.push(f);
   }
@@ -304,7 +380,7 @@ export function run(file, name, candidates, options = {}) {
   const cache = new Map();
   const check = set => {
     const text = instrument(source, name, set);
-    if (!cache.has(text)) cache.set(text, verifyRows(text, file, name, options));
+    if (!cache.has(text)) cache.set(text, verifyRows(text, file, name, options, set));
     checked = cache.get(text);
     return failures(checked, baseline, expected);
   };
