@@ -6,7 +6,7 @@ open Solidity.Goal
 
 /-! Declaration reachability in seven Lean areas (`k1-lean-inventory`). Types `M`, `D`,
 `C`, `F` represent modules, declaration identities, consumers and families. `World`
-records areas, X/XControls/XPins groups, owners, consumer uses and kinds, and explicit
+records areas, directory or X/XControls/XPins groups, owners, consumer uses and kinds, and explicit
 and implicit uses (including elaborator, instance and macro uses), even outside scope.
 Auxiliary constants may fold into parents only if their uses fold likewise. `Census` is
 extracted input; `Certificate` classifies each declaration with a witness.
@@ -130,7 +130,8 @@ deriving DecidableEq
 (Controls/Pins declaration, possibly itself, or `via` an `ownControls` root), path and
 independent-reachability refutation. `owner` is normally the classified declaration's family, or another family
 when only that family's Controls/Pins demand it.
-`orphan` refutes all demand; `unresolved` has a reachable gap and refutes recorded keep. -/
+`orphan` refutes all demand; `unresolved` has a gap that can reach the declaration
+and refutes recorded keep. -/
 inductive Evidence (D C F : Type) where
   | keep (consumer : C) (root : D) (path : List D)
   | ownerNeeded (owner : F) (via : Option C) (seed : D) (path : List D) (indep : List D)
@@ -327,8 +328,8 @@ def Sound (W : World M D C F) (K : Census M D C F) (X : Certificate D C F) : Pro
     (K.checkTime m).Recorded ∧ m ∈ (K.pin (K.family m)).modules
 
 /-- Joint boundary cases: seven areas; mixed keep/non-keep family; owner-needed
-Controls cycle in a family used by `ownControls`; orphan cycle reached by blanket; unresolved gap;
-measured and unavailable check times. -/
+Controls cycle in an owner-needed family used by `ownControls`; orphan cycle in an orphan
+family reached by blanket; unresolved declaration behind a gap; measured and unavailable times. -/
 def Exhibits (K : Census M D C F) (X : Certificate D C F) : Prop :=
   (∀ a ∈ Area.all, ∃ m ∈ K.modules, K.area m = a) ∧
   (∃ d ∈ K.decls, ∃ d' ∈ K.decls, K.family (K.declModule d) = K.family (K.declModule d') ∧
