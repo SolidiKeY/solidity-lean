@@ -208,13 +208,13 @@ test('an omitted or invalid candidate claim leaves fresh equality evidence intac
 test('completed reference binds exact labels to all 28 sites, independently of order', () => {
   const {reference, candidate, run} = fixture();
   for (const [i, row] of candidate.rows.entries()) {
-    reference.rows[i].family = row.family = 'site/' + row.family;
+    reference.rows[i].family = row.family;
   }
   reference.rows.reverse();
   assert.equal(run().ok, true);
   for (const row of candidate.rows) {
     const expected = row.family;
-    row.family = expected === 'site/interpreterOpen' ? 'site/memoFrame' : 'site/interpreterOpen';
+    row.family = expected === 'interpreterOpen' ? 'memoFrame' : 'interpreterOpen';
     const result = run();
     assert.equal(result.ok, false);
     assert.deepEqual(result.diagnostics.misclassified, [{...identity(row), actual: row.family, expected}]);
@@ -224,6 +224,7 @@ test('completed reference binds exact labels to all 28 sites, independently of o
 
 test('reject partial, split, collapsed and compiler-provenance reference families', () => {
   for (const label of [
+    row => ({loops: 'interpreterOpen', interpreterOpen: 'loops', memoFrame: 'memoFrame'})[row.family],
     (row, i) => i ? row.family : undefined,
     (row, i) => i ? row.family : 'memoFrame',
     row => row.family === 'loops' ? 'interpreterOpen' : row.family,
@@ -236,4 +237,10 @@ test('reject partial, split, collapsed and compiler-provenance reference familie
     });
     assert.throws(run, /famil/u);
   }
+});
+
+test('a reference cannot relabel a frozen bridge as extern', () => {
+  const {reference, run} = fixture();
+  reference.rows[0].extern = true;
+  assert.throws(run, /metadata/u);
 });

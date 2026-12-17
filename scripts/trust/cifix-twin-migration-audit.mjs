@@ -7,9 +7,8 @@
 // CANDIDATE is {schema: 1, tree: "<HEAD tree SHA>", rows: [...]}. Each row
 // names {module, declaration, implementation, family, kernelEquality, migration}.
 // family describes the site, independent of how Lean generated the bridge.
-// With an unlabelled trust reference use interpreterOpen, memoFrame, loops.
-// A completed labelled reference supplies the exact wire spelling for each
-// family. Label all 28 or none. The partition is checked independently.
+// Use the protocol list names interpreterOpen, memoFrame and loops.
+// Optional reference family labels must cover all 28 and match these names.
 // Use git show b3a3a92b887dd76d0284d16b54b2665b7bb0cb53:scripts/trust/trust-implemented-by-baseline.json
 // for the unlabelled reference and git rev-parse 'HEAD^{tree}' for tree.
 // kernelEquality is null or a theorem name from fresh trust extraction of
@@ -45,7 +44,7 @@ const key = row => JSON.stringify(fields.map(field => row[field]));
 const identity = row => Object.fromEntries(fields.map(field => [field, row[field]]));
 // The anchor fixes identities. Both explicit interpreter calls belong with
 // the 19 generated evalExpr/evalConst bridges, not with the five state sites.
-function siteFamily(row) {
+function family(row) {
   switch (row.declaration) {
     case 'Solidity.TLoop.run':
     case 'Solidity.Evm.loopRun':
@@ -63,26 +62,6 @@ function siteFamily(row) {
       if (row.compilerGenerated) return 'interpreterOpen';
       throw Error('unclassified frozen site: ' + key(row));
   }
-}
-
-function referenceFamilies(supplied, expected) {
-  const labelled = supplied.some(row => Object.hasOwn(row, 'family'));
-  const labels = new Map();
-  for (const row of supplied) {
-    const original = expected.get(key(row));
-    if (!original || original.compilerGenerated !== row.compilerGenerated ||
-      original.implementationUnsafe !== row.implementationUnsafe) {
-      throw Error('reference inventory differs from the frozen 28 pairs or their metadata');
-    }
-    const site = siteFamily(original);
-    const label = labelled ? row.family : site;
-    if (!name(label) || !label.trim() || (labels.has(site) && labels.get(site) !== label)) {
-      throw Error('missing or inconsistent reference family: ' + key(row));
-    }
-    labels.set(site, label);
-  }
-  if (new Set(labels.values()).size !== 3) throw Error('reference must distinguish all three site families');
-  return row => labels.get(siteFamily(row));
 }
 
 // Lean numbers both generated declaration names. Matching their stems is
@@ -137,7 +116,15 @@ export function audit(reference, candidate, {anchor, tree, currentRows, readRece
   }
   const supplied = referenceRows(reference);
   if (supplied.length !== expected.size) throw Error('reference inventory differs from the frozen 28 pairs');
-  const family = referenceFamilies(supplied, expected);
+  const labelled = supplied.some(row => Object.hasOwn(row, 'family'));
+  for (const row of supplied) {
+    const original = expected.get(key(row));
+    if (!original || row.extern || original.compilerGenerated !== row.compilerGenerated ||
+      original.implementationUnsafe !== row.implementationUnsafe) {
+      throw Error('reference inventory differs from the frozen 28 pairs or their metadata');
+    }
+    if (labelled && row.family !== family(original)) throw Error('wrong reference family: ' + key(row));
+  }
   if (candidate?.schema !== 1 || candidate.tree !== tree || !Array.isArray(candidate.rows)) {
     throw Error('candidate schema or current tree mismatch');
   }
@@ -290,8 +277,7 @@ async function main(args) {
     process.send(extractCurrent(), error => {
       process.disconnect();
       if (error) {
-        if (error.stdout) process.stderr.write(error.stdout);
-    console.error(error.message);
+        console.error(error.message);
         process.exitCode = 1;
       }
     });
