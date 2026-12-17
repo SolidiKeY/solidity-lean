@@ -4,48 +4,39 @@ import Solidity.Semantics.IntrinsicStorage.Preimages.Ops
 import Solidity.Semantics.IntrinsicStorage.Preimages.Run
 import Solidity.Semantics.IntrinsicStorage.Preimages.Calls
 
-/-! `intrinsicStorageAccounting` strengthens the intrinsic-session goal
-(`is0-intrinsic-session`) in its own module, keeping `IntrinsicSession.Laws`
-unchanged and adding its open storage and preimage accounting:
+/-! `intrinsicStorageAccounting` strengthens `IntrinsicSession.Laws` for the
+intrinsic-session goal (`is0-intrinsic-session`) with storage and preimage accounting.
+A conjunct pins read-only `View.stored` to `IntrinsicStorage.stored` of the typed
+contract world: every account, shadow and mapping default, a finite mathematical
+list never enumerated, without finite-support or zero-default assumptions.
 
-* the slot preimages a typed world stores are the concrete ones,
-  `IntrinsicStorage.stored` of its contract world: every account, shadows and
-  every mapping default, a mathematical list never enumerated. `View` is
-  read only, so `View.stored` is pinned by a conjunct instead of a definition.
-  This pins `Forward` (see *What this pins about `Forward`* below);
-* a completed transaction of a determined body (the premises of `Laws.transacts`)
-  accounts for the inputs its actual typed callee frame hashes:
-  `IntrinsicStorage.Frame.call` at some fuel gives the actual frame result together
-  with those inputs, including the inputs before a caught or uncaught revert;
-* the same for the selected constructor of a deployment (`Laws.deploys`), through
-  `IntrinsicStorage.Frame.create`, before rollback discards its writes.
-
-Ideal slot terms (`Storage.Loc`, `Pre`) and concrete preimages (`encoded`, byte
-lists) stay separate: the laws speak of encoded inputs only, and nothing assumes
-keccak injectivity, a correspondence between terms and hashes, a toy store or a
-chosen trace. Two things stay the session implementation's obligation, not this
-goal's: whole-session/frame preimage equality and reachability of calling-out
-frames from the session strategy and history.
+For a completed transaction of a determined body (`Laws.transacts`) or selected
+constructor (`Laws.deploys`), `IntrinsicStorage.Frame.call` or `.create` at some
+fuel gives the actual frame result and its hashed inputs, including inputs before
+caught or uncaught revert and before rollback discards writes. Equality to the
+result excludes insufficient prefixes. Ideal slot terms (`Storage.Loc`, `Pre`)
+and concrete preimages (`encoded`, byte lists) remain separate: the laws speak
+only of encoded inputs, without assuming keccak injectivity, correspondence of
+terms and hashes, a toy store or a chosen trace. Whole-session/frame preimage equality
+and reachability of calling-out frames from session strategy and history remain
+session obligations; the opaque caller-side `Entry.result` decoder is not instrumented.
 
 *What this pins about `Forward`.* `IntrinsicStorage.stored` follows the
-`fallback` edge of `IntrinsicStorage.Child` for every key a mapping does not
-hold explicitly, so for a typed world with an account whose storage holds a
-mapping it contains one encoded `Pre.entry` per value of the key type, kept
-distinct by `encoded_inj`: `2 ^ 160` for `address` keys, `2 ^ 256` for `uint256`
-or `bytes32` keys, more than `2 ^ 128` for any key type wider than 128 bits. Call
-such a world wide-keyed. Through `Laws.stored_hashed`, `slotHashed_sub` and
-`listed_resumes`, all of them are in `I.hashed` of every run resumed at a
-wide-keyed world, and of every listed world whose typed world is one, at every
-bound. `IntrinsicSpec.forward_iff` reads
-`Forward` as `distinctCount (hashed p e r) < hashBound = 2 ^ 128`, so `Forward`
-is false at every bound for those programs, and a `Forward`-premised refinement
-(`Cert.need_ok`, `RefinesUnder`) of them holds vacuously. `stored_hashed` does
-not constrain runs started at `View.initial`. The parent
-goal left `View.stored` unpinned so that it pinned `Forward` only by definition;
-this goal deliberately pins it to the full default-covering storage of the plan
-(no finite-support or zero-default assumption). A strengthening that keeps
-`Forward` meaningful for resumed runs would pin `View.stored` to the inputs
-explicitly stored or reached instead. -/
+`fallback` edge of `IntrinsicStorage.Child` for every key not explicitly held in
+a mapping. A typed world with a mapping therefore contains one encoded `Pre.entry`
+per key value, distinct by `encoded_inj`: `2 ^ 160` for `address`, `2 ^ 256` for
+`uint256` or `bytes32`, and more than `2 ^ 128` for any key type wider than 128
+bits (a wide-keyed world). Through `Laws.stored_hashed`, `slotHashed_sub` and
+`listed_resumes`, all are in `I.hashed` for runs resumed at a wide-keyed world
+and listed worlds whose typed world is wide-keyed, at every bound.
+`IntrinsicSpec.forward_iff` reads `Forward` as
+`distinctCount (hashed p e r) < hashBound = 2 ^ 128`: it is false at every bound
+for those programs, so `Forward`-premised refinements (`Cert.need_ok`,
+`RefinesUnder`) hold vacuously. `stored_hashed` does not constrain runs started at
+`View.initial`. The parent left `View.stored` unpinned, pinning `Forward` only by
+definition; this goal deliberately pins full default-covering storage. To keep
+`Forward` meaningful for resumed runs, a strengthening would instead pin
+`View.stored` to explicitly stored or reached inputs. -/
 
 namespace Solidity.Goals
 
@@ -68,16 +59,11 @@ def FrameInputs (I : IntrinsicSpec) (p : I.lang.Prog) (en : I.lang.Env) (r : I.l
 
 /-- The storage and preimage laws added to `Laws` by `intrinsicStorageAccounting`. -/
 structure StorageLaws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
-  /-- Concrete account-function storage with shadows and all mapping defaults:
-  a finite mathematical list, never an enumerated test domain, with no
-  finite-support or zero-default assumption. Default coverage for mapping keys
-  wider than 128 bits exceeds `Forward`'s `2 ^ 128` hash bound, so `Forward`
-  fails for runs resumed there (module docstring). -/
+  /-- Concrete account-function storage, including shadows and mapping defaults;
+  see the module documentation for its `Forward` consequence. -/
   stored : ∀ t : TypedWorld, V.stored t = Solidity.Semantics.IntrinsicStorage.stored t.world
   /-- A completed determined transaction accounts for its actual typed callee's
-  completed observation, including inputs before caught or uncaught revert.
-  Witnessed fuel and equality to the actual frame result exclude insufficient prefixes.
-  Whole-session equality and interacting-frame reachability remain session obligations. -/
+  completed observation, as described in the module documentation. -/
   call_inputs : ∀ x en h n (code : Code) (cw : ContractWorld.World code.catalog)
       (q : Request) (k : Fin code.contracts.length) (st : Storage (code.catalog k))
       (entry : ContractWorld.Entry (code.catalog k) Bytes),
@@ -129,12 +115,9 @@ structure StorageLaws (F : Fixed) (I : IntrinsicSpec) (V : View I) : Prop where
 
 end IntrinsicSession
 
-/-- For every fixed parameters there is a concrete intrinsic session semantics
-satisfying `IntrinsicSession.Laws` whose stored slot preimages are the concrete
-ones of its typed worlds and whose completed determined frames account for the
-inputs their actual typed observation hashes (`IntrinsicSession.StorageLaws`).
-Whole-session hash equality is left to the session implementation, and `Forward`
-fails for runs resumed at worlds holding a wide-keyed mapping (module docstring). -/
+/-- For every fixed parameters, a concrete intrinsic session semantics satisfies
+`IntrinsicSession.Laws` and `IntrinsicSession.StorageLaws`; see the module
+documentation for the accounting obligations and their `Forward` consequence. -/
 @[goal Solidity.Semantics.IntrinsicSession.storage_accounting_correct "is0-intrinsic-session"]
 def intrinsicStorageAccounting : Prop :=
   ∀ F : Solidity.Roadmap.Fixed, ∃ (I : Solidity.Roadmap.IntrinsicSpec)
