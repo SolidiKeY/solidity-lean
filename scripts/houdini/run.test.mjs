@@ -139,3 +139,12 @@ test('two failed clauses cannot hide an inductive pair on the same row', () => {
     ? [{function: 'swap', status: 'pending'}] : [];
   assert.deepEqual(houdini(['x', 'y', 'b', 'c'], check).kept, ['x', 'y']);
 });
+
+test('different functions reject independent candidates in the same round', () => {
+  const check = set => ['left', 'right'].flatMap(fn =>
+    set.includes(fn) ? [{function: fn, status: 'pending'}] : []);
+  const result = houdini(['left', 'keep', 'right'], check, 2);
+  assert.deepEqual(result.kept, ['keep']);
+  assert.deepEqual(result.dropped.map(d => [d.candidate, d.round, d.row.function]),
+    [['left', 1, 'left'], ['right', 1, 'right']]);
+});

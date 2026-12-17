@@ -39,3 +39,13 @@ assert.deepEqual(result.dropped.map(({candidate, row}) => [candidate.text, row.f
   [['z == 2', 'constructor', 'refuted'], ['z == 1', 'poke', 'refuted']]);
 assert.deepEqual(result.rows.map(r => [r.function, r.status, r.tag]),
   ['constructor', 'copy', 'set', 'poke', 'shadow'].map(f => [f, 'proved', 'specified']));
+
+const loopFile = fileURLToPath(new URL('Loop.sol', import.meta.url));
+const loopCandidates = natspecCandidates(readFileSync(loopFile, 'utf8'), 'Loop');
+const loop = run(loopFile, 'Loop', loopCandidates, {verifyArgs});
+console.log(JSON.stringify(loop, null, 2));
+assert.deepEqual(loop.kept, [{text: 'x == 0', loop: 10}]);
+assert.deepEqual(loop.dropped.map(({candidate, row}) => [candidate.text, row.function]),
+  [['x == 1', 'f']]);
+assert.deepEqual(loop.rows.map(r => [r.function, r.status, r.tag]),
+  [['constructor', 'proved', 'diamond'], ['f', 'proved', 'box']]);

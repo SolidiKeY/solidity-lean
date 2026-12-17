@@ -24,8 +24,8 @@
  * or `private`).
  *
  * Each round checks the kept set.  If it is inductive, it is the result
- * (`fixpoint`).  Otherwise we isolate constructor failures before
- * preservation failures. Try removing a single clause from a failing group
+ * (`fixpoint`).  Otherwise diagnose all failed rows in the round.
+ * Try removing a single clause from a failing group
  * before splitting it, so mutually supporting clauses can survive.  Soundness rests on
  * the last check alone: the result is a set `verify` proved inductive as a
  * whole.  The dropping is a heuristic because a row covers a whole function.  At most `--rounds` rounds (default: one per candidate);
@@ -83,7 +83,14 @@ export function houdini(candidates, check, rounds = candidates.length) {
     // assuming another candidate as an extra function precondition.
     const entry = rows.find(r => r.function === 'constructor');
     const target = entry ?? rows[0];
-    const fails = group => check(group).find(r => r.function === target.function);
+    // Only diagnose a candidate against sites that actually failed in this
+    // round. A clause may depend on its peers at every other site.
+    const sites = new Set(rows.map(r => r.function));
+    const fails = group => {
+      const own = check(group);
+      return (entry && own.find(r => r.function === 'constructor')) ??
+        own.find(r => sites.has(r.function));
+    };
     let rejected = [];
     if (!entry && kept.length > 1) {
       // Prefer a maximal context. Test in reverse to preserve input priority.
@@ -98,7 +105,7 @@ export function houdini(candidates, check, rounds = candidates.length) {
         if (row) rejected.push([i, row]);
       }
     }
-    if (!entry && rejected.length > 1) {
+    if (rejected.length > 1) {
       // A failure of a singleton can be an artefact of losing its supporting
       // invariants. Rescue pairs only with a proof of the entire proposed set.
       let survivors = kept.filter((_, i) => !rejected.some(([j]) => i === j));
