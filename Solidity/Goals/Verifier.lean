@@ -14,7 +14,7 @@ namespace Solidity.Goals
 open Solidity.Goal
 
 /-- For every contract and rule set, what a derivation `H ⊢ φ` proves holds in every typed state (`Proves.sound`);
-empty-context derivations are valid (`Proves.fmlValid`); every rule fired by the strategy is sound (`Stmt.sound`). -/
+empty-context derivations prove valid formulas (`Proves.fmlValid`); every rule fired by the strategy is sound (`Stmt.sound`). -/
 @[goal Solidity.Finish.calculus_sound "vf0-verifier-statement"]
 def calculusSound : Prop :=
   (∀ (C : Contract) (R : RuleSet) {Γ₀ Γ : Ctx} {H : Hyps C Γ₀ Γ} {φ : Fml C Γ},
