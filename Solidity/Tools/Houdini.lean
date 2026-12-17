@@ -1,3 +1,4 @@
+import Solidity.Syntax.Splice
 import Solidity.Calculus.ProvesDerive
 import Solidity.Calculus.Sound
 import Solidity.Calculus.CallbackSound
@@ -9,8 +10,8 @@ import Solidity.Calculus.CorrectCallback
 A `System` has entry sites (constructor, loop entry) that must establish the
 invariant and step sites (public functions, loop bodies) that must preserve
 it; a site is a precondition and a storage program (`Prog C [] []`: no
-parameters or locals; the sites are given, not built from `C.ctor` and
-`C.funs`: `scripts/houdini/run.mjs` reads them from a source via `verify`).  `filter` checks per candidate `c`
+locals at the site boundary; `System.ofContract` binds the constructor and
+functions at supplied arguments; `scripts/houdini/run.mjs` reads them from a source via `verify`).  `filter` checks per candidate `c`
 `pre → [prog] c` at each entry and `pre ∧ J → [prog] c` at each step, `J`
 the conjunction kept, drops every candidate with an unproved obligation and
 repeats to the fixpoint, at most `n` rounds.  It is sound, not complete.
@@ -39,6 +40,39 @@ body). -/
 structure System (C : Contract) where
   entries : List (Site C)
   steps : List (Site C)
+
+/-- Elaborate an actual deployment and every declared function for a given
+argument assignment. The intrinsic declaration list has no visibility filter.
+Failure to bind any call rejects the entire system. To cover all inputs one
+must prove the result for every argument assignment. -/
+def System.ofContract [FreshNames] (C : Contract) (args : String → List RawExpr) :
+    Except String (System C) := do
+  let site (name : String) (block : Blk C []) : Except String (Site C) :=
+    match block with
+    | ⟨[], prog⟩ => .ok { name, prog }
+    | _ => .error s!"{name} leaves locals in scope"
+  let entry ← site "constructor" (← ctorProgS C (args "constructor"))
+  let names := C.funs.map (·.1)
+  unless names.eraseDups.length == names.length do throw "ambiguous function names"
+  let steps ← names.mapM fun name => do
+    site name (← elabProgS C [.call (.name name) (args name)])
+  return { entries := [entry], steps }
+
+open Lean in
+/-- Splice the closed calls computed by the elaborator, as in `sol[C]{ … }`.
+Contract sites have no extra assumptions. -/
+def contractSitesExpr [FreshNames] (c : Lean.Expr) (C : Contract)
+    (args : String → List RawExpr) : Except String Lean.Expr := do
+  let S ← System.ofContract C args
+  let ty := mkApp (mkConst ``Site) c
+  let sites (ss : List (Site C)) := ss.foldr (fun s rest =>
+    let pre := mkApp2 (mkConst ``Spec.tt) c ((Prog.quoteShared c s.prog).2.1)
+    let site := mkApp4 (mkConst ``Site.mk) c (toExpr s.name) pre (Prog.quoteShared c s.prog).1
+    mkApp3 (mkConst ``List.cons [0]) ty site rest) (mkApp (mkConst ``List.nil [0]) ty)
+  return mkApp3 (mkConst ``System.mk) c (sites S.entries) (sites S.steps)
+
+elab "houdiniSites[" c:term "](" args:term ")" : term =>
+  elabAgainst c fun q => `(contractSitesExpr $q $c $args)
 
 /-- The conjunction of candidates: `c₁ ∧ (c₂ ∧ … cₙ)`, `true` for none. -/
 def conj : List (Spec C []) → Spec C []

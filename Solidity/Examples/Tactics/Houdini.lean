@@ -43,6 +43,9 @@ def S : System C where
             { name := "set", prog := sol[C]{ set(); } },
             { name := "poke", prog := sol[C]{ poke(); } }]
 
+-- The generated sites agree on programs as well as names.
+example : houdiniSites[C](fun _ => []) = S := by rfl
+
 -- Check that our call sites cover the entire declaration list.
 example : S.steps.map (·.name) = C.funs.map (·.1) := by decide +kernel
 

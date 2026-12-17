@@ -28,11 +28,10 @@
  * preservation failures. Try removing a single clause from a failing group
  * before splitting it, so mutually supporting clauses can survive.  Soundness rests on
  * the last check alone: the result is a set `verify` proved inductive as a
- * whole.  The dropping is a heuristic (complete for candidates each inductive
- * alone).  At most `--rounds` rounds (default: one per candidate);
+ * whole.  The dropping is a heuristic because a row covers a whole function.  At most `--rounds` rounds (default: one per candidate);
  * `--timeout` bounds each `verify` call.  Only with `--allow-unchecked` (off
  * by default) is a row that fails already with no candidate ignored; its
- * function is listed under `unchecked`, and nothing is checked against it.
+ * function is listed under `unchecked`. Such results are diagnostic only.
  * The copy is written beside FILE, so its relative imports resolve; options
  * after `--` (`--solkey DIR`, `--soljson DIR`, `--no-build`) go to `verify`,
  * but never `--function` or `--contract`.
@@ -161,6 +160,11 @@ export function instrument(source, name, set) {
   for (let i = start; i <= end && !head.includes('{'); i++) head += ' ' + blank[i];
   // A base contract's clauses would be assumed beside the set.
   if (/\bis\b/.test(head.split('{')[0])) throw new Error(`contract ${name} inherits: not supported`);
+  const contract = contractOf(parse(source), name);
+  const expected = obligations(source, name);
+  const checkedLoops = new Set(contract.defs.filter(d => expected.includes(d.name))
+    .flatMap(d => d.loops).filter(pos => !source.slice(source.lastIndexOf('\n', pos) + 1, pos).trim())
+    .map(pos => lineOf(source, pos)));
   const edits = [];  // [line index, text to insert before it]
   const removed = new Set();
   const dropDocs = i => {
@@ -174,6 +178,7 @@ export function instrument(source, name, set) {
     const i = c.loop - 1;
     if (i <= start || i >= end) throw new Error(`line ${c.loop} is not in contract ${name}`);
     if (!/^\s*(for|while|do)\b/.test(lines[i])) throw new Error(`line ${c.loop} does not start a loop`);
+    if (!checkedLoops.has(c.loop)) throw new Error('loop has no checked entry point');
     edits.push([i, `${lines[i].match(/^\s*/)[0]}/// @custom:key invariant ${c.text}`]);
   }
   if (!blank.slice(start + 1, end).some(l => /^\s*constructor\b/.test(l))) {
@@ -273,7 +278,10 @@ export function run(file, name, candidates, options = {}) {
     return failures(checked, baseline, expected);
   };
   const result = houdini(candidates, check, options.rounds ?? candidates.length);
-  return {...result, rows: result.fixpoint ? checked : [], unchecked: [...new Set(failing.map(r => r.function))]};
+  const unchecked = [...new Set(failing.map(r => r.function))];
+  if (result.fixpoint && checked.some(r => baseline.has(key(r))))
+    return {...result, remaining: result.kept, kept: null, fixpoint: false, rows: checked, unchecked};
+  return {...result, rows: result.fixpoint ? checked : [], unchecked};
 }
 
 export function main(argv) {

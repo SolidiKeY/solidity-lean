@@ -90,7 +90,41 @@ test('a function failing with no candidate drops every candidate unless --allow-
     assert.equal(plain.kept, null);
     assert.equal(plain.fixpoint, false);
     const opted = run(file, 'Counter', cands(), {verify, allowUnchecked: true});
-    assert.deepEqual(opted.kept, [{text: 'x == y'}]);
+    assert.equal(opted.kept, null);
+    assert.equal(opted.fixpoint, false);
+    assert.deepEqual(opted.remaining, [{text: 'x == y'}]);
     assert.deepEqual(opted.unchecked, ['broken']);
   } finally { rmSync(file, {force: true}); }
+});
+
+test('H10387 mixed comments leave the shadowing parameter and assignment intact', () => {
+  const src = readFileSync(join(here, 'Binding.sol'), 'utf8');
+  const body = src.slice(src.indexOf('contract Binding'));
+  const out = instrument(src, 'Binding', [candidate('x == y')]);
+  assert.ok(body.includes('uint // /*\n        x /* parameter */'));
+  assert.ok(out.endsWith(body));
+  assert.deepEqual(obligations(out, 'Binding'), ['constructor', 'copy', 'set', 'poke', 'shadow']);
+  assert.throws(() => instrument(src, 'Binding', [candidate('true\n/// @custom:key requires false')]));
+  assert.throws(() => run(fixture, 'Counter', [], {verifyArgs: ['--contract', 'Other']}));
+  assert.deepEqual(failures([{function: 'fallback', status: 'internal'}], new Set(), ['fallback']),
+    [{function: 'fallback', status: 'missing'}]);
+});
+
+test('loop candidates come from checked loops, never comments or internal helpers', () => {
+  const src = 'contract Q {\n function f() public {\n /// @custom:key invariant x == y\n while (x < y) {}\n }\n}';
+  assert.deepEqual(natspecCandidates(src, 'Q'), [{text: 'x == y', loop: 4}]);
+  for (const bad of [src.replace('public', 'private'), src.replace('///', '/*').replace('{}', '{} */')])
+    assert.throws(() => instrument(bad, 'Q', [{text: 'true', loop: 4}]));
+});
+
+test('mutually supporting candidates survive a failed constructor or step', () => {
+  for (const fn of ['constructor', 'swap']) {
+    const result = houdini(['x', 'y', 'bad'], set => {
+      if (set.includes('bad')) return [{function: fn, status: 'refuted'}];
+      if (set.length === 1) return [{function: 'swap', status: 'refuted'}];
+      return [];
+    });
+    assert.deepEqual(result.kept, ['x', 'y']);
+  }
+  assert.deepEqual(houdini(['bad'], set => set.map(() => ({function: 'f'})), 1).kept, []);
 });
