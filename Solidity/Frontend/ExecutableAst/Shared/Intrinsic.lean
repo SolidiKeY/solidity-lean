@@ -96,7 +96,11 @@ The explicit callbacks must be the reviewed producer helpers at source call site
 def obligation (lowerBodyLoops : BodyLoopLowerer) (callPre : PlainEntryPre)
     (C : Contract) (name : String) (specified box : Bool) :
     Except String (Fml C []) :=
-  checkCallbacks (if usesSpecification C specified then specObligation C name
+  -- Dispatch before the callback check. This leaves an unknown mode stuck
+  -- at the branch when reducing dependent capture equations.
+  if specified then checkCallbacks (specObligation C name)
+  else checkCallbacks (
+    if usesSpecification C false then specObligation C name
     else if hasAddress C.widths || (Semantics.lookupBy name C.funs).any (hasAddress ·.widths) then
       .error "compact verifier: unsupported type address"
     else assertionObligation lowerBodyLoops callPre C name box)
@@ -118,7 +122,9 @@ plain validity result. This covers the plain, specified and retry paths. -/
 theorem obligation_noCallback_iff {lower : BodyLoopLowerer} {pre : PlainEntryPre}
     {C : Contract} {name : String} {specified box : Bool} {φ : Fml C []}
     (h : obligation lower pre C name specified box = .ok φ) (I : Invariant C) :
-    ValidT (.noCallback I) φ ↔ Fml.Valid φ :=
-  validT_noCallback_iff ((checkCallbacks_ok _ φ).mp h).2
+    ValidT (.noCallback I) φ ↔ Fml.Valid φ := by
+  apply validT_noCallback_iff
+  unfold obligation at h
+  split at h <;> exact ((checkCallbacks_ok _ φ).mp h).2
 
 end Solidity.Frontend.ExecutableAst.Shared
