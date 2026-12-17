@@ -2202,6 +2202,7 @@ import Solidity.Calculus.Step
 import Solidity.Calculus.StepFragment
 import Solidity.Calculus.StmtSound
 import Solidity.Calculus.StorageOnlyHavoc
+import Solidity.Calculus.Sum.Formula
 import Solidity.Calculus.Sum.Rules
 import Solidity.Calculus.Sum.Spec
 import Solidity.Calculus.Sum.Syntax

@@ -1,10 +1,24 @@
 import Solidity.Examples.SumInvariants.Tokens
+import Solidity.Calculus.Sum.Formula
 
 /-! Kernel proof of the mapping sum goal, including both benchmark contracts. -/
 namespace Solidity.Examples.Goals.SumInvariants
 
 open Solidity.Examples.SumInvariants
 open Solidity.MappingSum
+
+open Solidity.Examples.Benchmark.Tokens.SolmateERC20
+private abbrev m := balances (C := SolmateERC20) rfl
+private abbrev p := supply (C := SolmateERC20) rfl
+
+example : ∀ s, Formula.sat s dl{ sumRule dl{ bsum m ; p } ⇝
+    dl{ committed sumCall[SolmateERC20]{ transfer } ; dl{ bsum m ; p } } } :=
+  (sumInvariant m (name := "totalSupply") rfl _).mpr solmateTransfer
+
+variable (P : Prog SolmateERC20 [] [])
+/-- info: dl{sumRule dl{bsum m ; p } ⇝ dl{committed P ; dl{bsum m ; p } } } : Formula SolmateERC20 [] -/
+#guard_msgs in
+#check Formula.imp (.sumEq m p) (.commit P (.sumEq m p))
 
 /-- Conservation from empty storage and preservation by every named call. -/
 theorem mapping_sum_invariants : Solidity.Goals.mappingSumInvariants :=
