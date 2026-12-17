@@ -1,6 +1,6 @@
-import Lean.Data.Json
+import Solidity.Tools.DirectRuntime
 
-/-! Pinned SMT corpus requests for the direct-walk regression. The parent runs the verifier. -/
+/-! Pinned SMT corpus requests exercised through the production direct checker. -/
 
 namespace Solidity.Examples.Tactics.DirectWalkHang
 
@@ -62,5 +62,18 @@ private def assertionParts (request : String) : Except String (String × String 
 
 -- The compiler also changes the literal’s type metadata. Every other byte is pinned.
 #guard original.replace r#"{"kind":"number","nodeType":"Literal","src":"542:2:0","line":25,"typeDescriptions":{"typeString":"int_const 42","typeIdentifier":"t_rational_42_by_1"},"value":"42"}"# r#"{"kind":"number","nodeType":"Literal","src":"542:2:0","line":25,"typeDescriptions":{"typeString":"int_const 43","typeIdentifier":"t_rational_43_by_1"},"value":"43"}"# == literalMutant
+
+private def directStatus (request : String) : Except String String := do
+  let response ← Json.parse (Solidity.Tools.DirectRuntime.checkString request)
+  let rows ← response.getObjValAs? (Array Json) "results"
+  let #[row] := rows | throw "expected exactly one direct result"
+  let name ← row.getObjValAs? String "function"
+  let id ← row.getObjValAs? Int "sourceId"
+  unless name == "storageIndexReadMappingStoreRoot" && id == 73 do
+    throw "unexpected direct result identity"
+  row.getObjValAs? String "status"
+
+#guard (directStatus original).toOption == some "proved"
+#guard (directStatus literalMutant).toOption == some "pending"
 
 end Solidity.Examples.Tactics.DirectWalkHang
