@@ -2341,6 +2341,7 @@ import Solidity.Correctness.Frontend.ValidatorsExercised.RationalParse
 import Solidity.Correctness.Frontend.ValidatorsExercised.Reader
 import Solidity.Correctness.Frontend.ValidatorsExercised.YulJsonText
 import Solidity.Correctness.Frontend.ValidatorsExercised.YulStructural
+import Solidity.Correctness.IntrinsicSession.EnvironmentProjection
 import Solidity.Correctness.IntrinsicSession.Laws.Boundary
 import Solidity.Correctness.IntrinsicSession.Laws.Common
 import Solidity.Correctness.IntrinsicSession.Laws.Frames

@@ -9,27 +9,24 @@ namespace Solidity.Goals
 
 open Solidity.Goal
 
-/-! Accepted Yul language for the producer Artifact obligation (plan step
-y1-yul-artifact-producers). Three separate layers:
+/-! Producer Artifact obligation: syntax, representation limits and compilation.
 
-* `YulArtifact.Accepted`: syntax only. Closed statements (`Stmt [] []`, any
-  control `c`, any local count `n`) built from `skip`, `seq` and single-target
-  assignment whose right side is built from literals, locals and
-  `add`/`sub`/`mul`. Nesting and composition are arbitrary. These are exactly the
-  constructors `ProducerStatements.compile` and `ProducerExpressions.compile`
-  visit; any other constructor (`discard`, `let`, `zero`, `if`, `switch`, `for`,
+* `YulArtifact.Accepted`: closed syntax (`Stmt [] []`, any control `c` and local
+  count `n`): `skip`, `seq`, single-target assignment of literals, locals or
+  `add`/`sub`/`mul`, with arbitrary nesting and composition. These are exactly
+  what `ProducerStatements.compile` and `ProducerExpressions.compile` visit.
+  Every other constructor (`discard`, `let`, `zero`, `if`, `switch`, `for`,
   multi-target assignment, other builtins, early control, function groups) is
-  outside this language, not a certificate failure. Calls and externals cannot
-  occur in a closed statement.
+  excluded, not a certificate failure; calls need a function group, externals do not occur.
 * `YulArtifact.Fits depth`: the representation limit of the emitted code. Local
   reads use DUP and writes use SWAP, whose Backend index is `Fin 16`; a read at
   stack height `h` above the locals (counting the `depth` newer words) needs `h + i < 16`, and a
   write needs `depth + i < 16` (`lowerLocal`, `lowerAssign`, `lowerBinary`).
   Syntactic: computed from the program and the depth, never from success.
-* The goal: the producer must succeed on every accepted program, its emission at
-  every fitting depth must select into `Evm.Instr` through the existing word
-  selector (stack, `ADD`, `SUB`, `MUL` and more), and exactly that code must
-  carry an `Artifact` for the same statement, with both directions as defined. -/
+* The goal requires producer success on every accepted program and, at every
+  fitting depth, selection into `Evm.Instr` by the existing word selector
+  (stack, `ADD`, `SUB`, `MUL` and more), with an `Artifact` for the same statement
+  carrying exactly that code and both directions as defined. -/
 namespace YulArtifact
 
 open Solidity.Yul

@@ -228,7 +228,7 @@ FailurePaths.Interface	290
 FailurePaths.LocalGuardSelection	12685
 FailurePaths.LogicalGuard	36082
 FailurePaths.LogicalGuardSelection	14095
-FailurePaths.Parametric	9112
+FailurePaths.Parametric	9113
 FailurePaths.PrefixFailure	8790
 FailurePaths.Premises	405
 FailurePaths.ReasonCodec	3871
@@ -237,7 +237,7 @@ FailurePaths.RelationalGuardControls	37100
 FailurePaths.RelationalGuardSelection	26776
 FailurePaths.Returns	1829
 FailurePaths.RuntimeGuard	20932
-FailurePaths.Statements	10909
+FailurePaths.Statements	10910
 FailurePaths.StorageEncoderTimeout	4387
 FailurePaths.TransientCallback	3514
 FailurePaths.TransientComposition	1994
@@ -997,7 +997,7 @@ Passes.ComparisonReferenceCapture	23708
 Passes.CompilerCallScopeControls	8165
 Passes.CompilerCallScopePins	122937
 Passes.CompilerCallScopeRecognition	14379
-Passes.CompilerProofChecks	118338
+Passes.CompilerProofChecks	119126
 Passes.CompilerScopedFailure	14074
 Passes.CompilerScopedFailurePins	147511
 Passes.CompilerWholeScope	14465
@@ -1005,7 +1005,7 @@ Passes.CompilerWholeScopeControls	12012
 Passes.CompilerWholeScopePins	120390
 Passes.ConditionalReferenceCapture	15238
 Passes.ConditionalReferenceInput	5918
-Passes.ContinuationPins	178212
+Passes.ContinuationPins	178269
 Passes.Controls	6485
 Passes.CoreBoundary	922
 Passes.CoreBoundaryControls	27134

@@ -6,9 +6,6 @@ import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
-import Solidity.Examples.Benchmark.LeafExport.AccessRestriction
-import Solidity.Examples.Benchmark.LeafExport.ERC20
-import Solidity.Examples.Benchmark.LeafExport.RoleMint
 import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
@@ -144,6 +141,7 @@ import Solidity.Examples.ExactUpdates
 import Solidity.Examples.ExampleNames
 import Solidity.Examples.ExecutableGoalBinding
 import Solidity.Examples.ExecutableRequestData
+import Solidity.Examples.Finish.VerifierAssembly
 import Solidity.Examples.FixedArrayRoot
 import Solidity.Examples.FreshNamesLaw
 import Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
@@ -174,6 +172,8 @@ import Solidity.Examples.Goals.GenericYulViewsPreserve
 import Solidity.Examples.Goals.GoalPinsCorrect
 import Solidity.Examples.Goals.GoalPinsObserved
 import Solidity.Examples.Goals.GoalPinsSpec
+import Solidity.Examples.Goals.IntrinsicSession
+import Solidity.Examples.Goals.IntrinsicStorage
 import Solidity.Examples.Goals.LeanInventorySound
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OracleRatchetGated
@@ -186,9 +186,18 @@ import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.ReentrancyShowcase
 import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.SpecStrengthChecked
+import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
+import Solidity.Examples.Goals.Verifier
 import Solidity.Examples.Goals.VerifierPackageIndependent
 import Solidity.Examples.InputReduction
+import Solidity.Examples.IntrinsicSession.Laws.Boundary
+import Solidity.Examples.IntrinsicSession.Laws.Common
+import Solidity.Examples.IntrinsicSession.Laws.Frames
+import Solidity.Examples.IntrinsicSession.Laws.Structure
+import Solidity.Examples.IntrinsicSession.Run
+import Solidity.Examples.IntrinsicSession.Step
+import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.LeanInventory.Sound
@@ -363,6 +372,7 @@ import Solidity.Examples.Tactics.Dangling
 import Solidity.Examples.Tactics.Decide
 import Solidity.Examples.Tactics.DeclarationMetadata
 import Solidity.Examples.Tactics.Derive
+import Solidity.Examples.Tactics.DirectWalkHang
 import Solidity.Examples.Tactics.DlNotation
 import Solidity.Examples.Tactics.EntryReturnFlowIR
 import Solidity.Examples.Tactics.EntryReturnFunction

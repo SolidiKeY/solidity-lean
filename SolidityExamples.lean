@@ -1038,6 +1038,7 @@ import Solidity.Examples.Tactics.DeferredCallback
 import Solidity.Examples.Tactics.DeferredCorrespondence
 import Solidity.Examples.Tactics.DeferredSource
 import Solidity.Examples.Tactics.Derive
+import Solidity.Examples.Tactics.DirectWalkHang
 import Solidity.Examples.Tactics.DlNotation
 import Solidity.Examples.Tactics.EntryReturn
 import Solidity.Examples.Tactics.EntryReturnFlow
