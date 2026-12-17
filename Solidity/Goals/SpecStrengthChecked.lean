@@ -1,15 +1,7 @@
 import Solidity.Tools.Goal
 
 /-! `specStrengthChecked` (`ag2-spec-strength`) checks committed fixture verdicts.
-
-`scripts/spec-strength/` mutates each function in `scripts/spec-strength/fixtures/`
-and reruns certified verification. Mutants whose obligations all still prove
-survive, making the spec weak; functions whose `requires` the precondition audit
-finds impossible are vacuous. `recorded` is each function's expected verdict:
-fixtures were written as strong, weak or vacuous; survivor diffs were
-hand-reviewed and ids come from the tool. `reported` is the tool's report,
-emitted by `spec-strength.mjs --emit-lean` and compared with a fresh run by
-`spec-strength.test.mjs`. This finite table check runs no tool and certifies none. -/
+`scripts/spec-strength/` mutates each fixture function and reruns certified verification: mutants whose obligations all still prove survive, making the spec weak; an impossible `requires` found by the precondition audit makes it vacuous. Fixtures were written as strong, weak or vacuous; survivor diffs were hand-reviewed and ids come from the tool. `recorded` holds expected verdicts; `reported` comes from `spec-strength.mjs --emit-lean`, compared with a fresh run by `spec-strength.test.mjs`. This finite table check runs and certifies no tool. -/
 
 namespace Solidity.Goals.SpecStrength
 
@@ -63,8 +55,7 @@ def reported : List Row := [
   ⟨"Registry.sol", "Registry.cut", .weak ["Registry.cut/drop-if-guard-1", "Registry.cut/delete-statement-1", "Registry.cut/comparison-off-by-one-1", "Registry.cut/swap-operands-1", "Registry.cut/delete-statement-2", "Registry.cut/unchecked-1", "Registry.cut/delete-statement-3", "Registry.cut/early-return-1", "Registry.cut/swap-operands-2", "Registry.cut/default-return-1"]⟩]
 -- END GENERATED
 
-/-- Every recorded row is the reported row, in order, and the table exercises all
-three verdicts (a weak row with at least one survivor). -/
+/-- Recorded and reported rows match in order and cover all three verdicts, including a weak row with a survivor. -/
 def checked (recorded reported : List Row) : Bool :=
   recorded == reported &&
   recorded.any (·.verdict.isStrong) &&
