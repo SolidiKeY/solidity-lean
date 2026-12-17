@@ -765,7 +765,10 @@ exec /usr/bin/git "$@"
                                input=b"int hb(void){return 1;}", check=True)
         preload.chmod(0o644)
         child = {"LD_PRELOAD": str(self.root / "${LIB}/pre.so")}
-        self.assertEqual(list(ratchet.Tools.native_dependencies(tools, preload, {})), [interpreter])
+        # A compiler may add DT_NEEDED entries even for this trivial DSO.
+        dependencies = list(ratchet.Tools.native_dependencies(tools, preload, {}))
+        self.assertIn(interpreter, dependencies)
+        self.assertTrue(all(path.is_file() for path in dependencies))
         paths = list(ratchet.Tools.native_dependencies(tools, tools.lean, child))
         self.assertIn(interpreter, paths)
         self.assertIn(preload, paths)
