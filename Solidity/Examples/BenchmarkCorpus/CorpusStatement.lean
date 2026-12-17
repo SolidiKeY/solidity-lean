@@ -80,11 +80,11 @@ import Solidity.Examples.Benchmark.Tokens.SolmateERC20
 
 The plan goal `benchmarkCorpus` is still `Unstated`.  This module
 proposes one candidate, **corpus verdict closure**, for the separate semantic, interface and
-exact-theorem review required before binding; it binds nothing and no module imports it
-(only the generated root `SolidityExamples.lean`).  The census is split across two parts: `census1` (with the types, the `md%` notation and `bench_close`) lives in
-`Examples/BenchmarkCorpus/CorpusCensus.lean`, `census2` here.  The candidate has this shape:
-closure over the proved and refuted verdicts plus the census partition, saying nothing about how
-verdicts may change later.
+exact-theorem review required before binding; it binds nothing. The census is split across two
+parts: `census1` (with the types, the `md%` notation and `bench_close`) lives in
+`Examples/BenchmarkCorpus/CorpusCensus.lean`, `census2` here. The candidate asserts closure over
+proved and refuted verdicts; the census partition is checked separately by `#bench_census`.
+Neither makes a claim about how verdicts may change later.
 
 **Census.** `census` has one entry per corpus module under `Solidity.Examples.Benchmark`
 and, for every specified function of a corpus contract, its recorded verdict.  A function is
