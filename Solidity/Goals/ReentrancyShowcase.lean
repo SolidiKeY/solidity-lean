@@ -14,10 +14,9 @@ Without a lock, `NoLock.takeF` (healthy and not liquidated before `take()`, heal
 liquidated) fails under the any-caller model (`ValidM .any`, which allows a callee to leave any state) and under callers
 restricted to the contract's own entries (`nonReentrant NoLock.entries`).
 
-The counterexample tool (`Tools/Counterexample.lean`) refutes `NoLock.replayF` at a start state `σ` with kernel
-certificate `Fml.eval3Peel … = .ff`. `NoLock.replayF` replaces the callback with an inline re-entrant `liquidate()`;
-`NoLock.takeF` fails at the same `σ` with that callback. The claim that `replayF` is `takeF` so inlined is by
-inspection, not a theorem.
+The counterexample tool (`Tools/Counterexample.lean`) refutes `NoLock.replayF` at `σ` (kernel certificate
+`Fml.eval3Peel … = .ff`). `replayF` inlines one re-entrant `liquidate()` for the callback; `NoLock.takeF` fails at the
+same `σ` with that callback. That `replayF` is `takeF` so inlined is by inspection, not a theorem.
 
 With a lock, `take()` keeps `healthy || locked` (`Locked.inv`) against every callee that keeps it (`ValidM .any`); this
 invariant is owed at the callback, where the lock makes it hold. Both entries keep it under the entries' callbacks
