@@ -80,10 +80,9 @@ import Solidity.Examples.Benchmark.Tokens.SolmateERC20
 
 The plan goal `benchmarkCorpus` (`bc-benchmark-corpus`) is still `Unstated`.  This module
 proposes one candidate, **corpus verdict closure**, for the separate semantic, interface and
-exact-theorem review H7326 requires before binding; it binds nothing and no module imports it
-(only the generated root `SolidityExamples.lean`).  Per H9259 the census is split across two
-merges: `census1` (with the types, the `md%` notation and `bench_close`) lives in
-`Examples/BenchmarkCorpus/CorpusCensus.lean`, `census2` here.  The review chose this shape (H9268):
+exact-theorem review required before binding; it binds nothing and no module imports it
+(only the generated root `SolidityExamples.lean`).  The census is split across two parts: `census1` (with the types, the `md%` notation and `bench_close`) lives in
+`Examples/BenchmarkCorpus/CorpusCensus.lean`, `census2` here.  The candidate has this shape:
 closure over the proved and refuted verdicts plus the census partition, saying nothing about how
 verdicts may change later.
 
