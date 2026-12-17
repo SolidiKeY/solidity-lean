@@ -24,7 +24,7 @@
 // Exit 0 means exact coverage and valid claims (including explicit open rows).
 // See v1EqualityGaps and openObligations for pending work.
 import {execFileSync, fork} from 'node:child_process';
-import {readFileSync, realpathSync} from 'node:fs';
+import {mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {dirname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {extract, sha} from './trust-closure.mjs';
@@ -251,9 +251,17 @@ function replayProducer(source, anchor, tree) {
   const imports = [...source.matchAll(/^import (Solidity\.\S+)$/gmu)].map(match => match[1]);
   const env = {...process.env, LEAN_NUM_THREADS: '1'};
   execFileSync('lake', ['build', ...imports], {env, stdio: ['ignore', 2, 2]});
-  const output = execFileSync('lake', ['env', 'lean', '-j1', '--tstack=131072', '--stdin'], {
-    env, encoding: 'utf8', input: 'import Lean.Elab.Command\n' + source + replay,
-  });
+  // Ask Lake to select this build's artifacts even on cache hits, as in
+  // trust-closure.extract. A bare lean process can see stale local oleans.
+  const directory = mkdtempSync('.lake/cifix-replay-');
+  let output;
+  try {
+    const file = resolve(directory, 'Replay.lean');
+    writeFileSync(file, 'import Lean.Elab.Command\n' + source + replay);
+    output = execFileSync('lake', ['lean', file, '--', '-j1', '--tstack=131072'], {env, encoding: 'utf8'});
+  } finally {
+    rmSync(directory, {recursive: true, force: true});
+  }
   const originals = referenceRows(anchor);
   const receipts = new Map();
   const rows = output.split('\n').filter(line => line.startsWith('CIFIX_PAIR\t')).map(line => {
