@@ -15,9 +15,9 @@ liquidated) fails under the any-caller model (`ValidM .any`, which allows a call
 restricted to the contract's own entries (`nonReentrant NoLock.entries`).
 
 The counterexample tool (`Tools/Counterexample.lean`) refutes `NoLock.replayF` at a start state `σ` with kernel
-certificate `Fml.eval3Peel … = .ff`; it replaces the callback with an inline re-entrant `liquidate()`. `NoLock.takeF`
-fails at the same `σ` with that callback. The claim that `replayF` is `takeF` so inlined is by inspection, not a
-theorem.
+certificate `Fml.eval3Peel … = .ff`. `NoLock.replayF` replaces the callback with an inline re-entrant `liquidate()`;
+`NoLock.takeF` fails at the same `σ` with that callback. The claim that `replayF` is `takeF` so inlined is by
+inspection, not a theorem.
 
 With a lock, `take()` keeps `healthy || locked` (`Locked.inv`) against every callee that keeps it (`ValidM .any`); this
 invariant is owed at the callback, where the lock makes it hold. Both entries keep it under the entries' callbacks
