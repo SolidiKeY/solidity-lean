@@ -128,10 +128,27 @@ record, or one it entails, is allowed: a `tails=solc` proof also holds under
 Rows that are not proved keep their status. Two requirements on one key, or
 a reading both required and denied, are invalid invocations (exit 2).
 `hash` and `zeroAddress` have one reading each, so denying either refuses
-every proved row. The CLI derives each row's record from its `reading` and
-from what the runner always does; the verdict mirrors `Policy.verdict` in
-`Solidity/Calculus/Assumptions.lean` and is checked against it on an
-exhaustive table (`tests/cli/assumption-policies.txt`), not proved.
+every proved row. The CLI derives the six baseline readings from the row's
+`reading` and from what the runner always does. Their policy is checked
+against Lean's `Policy.verdict` on the exhaustive table
+(`tests/cli/assumption-policies.txt`).
+
+### Protocol premise report format
+
+The policy consumer also accepts a `protocolAssumptions` array of keys
+from the Lean verifier row. The producer must get the keys from a checked
+`Solidity.ProtocolProof` type using `Solidity.ProtocolPremise.reportKeys`.
+The supported keys are `standardERC20`, `noFeeOnTransfer`,
+`noCallbackDuringCall`, and `balanceAccounting`, each with the reading
+`assumed`. A row without that array has no protocol readings. The source
+verifier currently emits the baseline record. Proof-derived protocol rows
+and a proof-backed refusal are pending integration.
+
+For a row with protocol readings, every tail weakening keeps those
+readings. A denied protocol reading refuses a proved row that depends on
+it. A required protocol reading must appear in the proof's record
+and is reported as missing when it is absent. A policy never upgrades a
+pending or refuted row.
 
 ## Inspect
 
