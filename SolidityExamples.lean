@@ -193,7 +193,6 @@ import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
 import Solidity.Examples.CallPatterns.ProtocolPolicy
-import Solidity.Examples.CallPatterns.Value
 import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
 import Solidity.Examples.ChainNotation
