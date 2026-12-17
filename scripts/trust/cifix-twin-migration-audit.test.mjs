@@ -6,9 +6,9 @@ import {audit, readFrozenInventory} from './cifix-twin-migration-audit.mjs';
 const baseline = readFrozenInventory();
 const tree = 'a'.repeat(40);
 const families = {
-  'interpreterOpen': /(?:\.unsafe_impl_\d+|\.evalNames|\.evalQuoteOpt)$/u,
-  'memoFrame': /^Solidity\.(?:CallMemo|QMemo|RecThunk)\./u,
-  'loops': /^Solidity\.(?:TLoop\.run|Evm\.loopRun)$/u,
+  'interpreter': /(?:\.unsafe_impl_\d+|\.evalNames|\.evalQuoteOpt)$/u,
+  'memo/frame': /^Solidity\.(?:CallMemo|QMemo|RecThunk)\./u,
+  'loop': /^Solidity\.(?:TLoop\.run|Evm\.loopRun)$/u,
 };
 const identity = ({module, declaration, implementation}) => ({module, declaration, implementation});
 
@@ -46,7 +46,7 @@ test('complete exact open inventory of all three families is order independent',
   assert.equal(result.ok, true);
   assert.deepEqual(Object.fromEntries(Object.keys(families).map(
     family => [family, result.rows.filter(row => row.family === family).length])),
-  {'interpreterOpen': 21, 'memoFrame': 5, 'loops': 2});
+  {'interpreter': 21, 'memo/frame': 5, 'loop': 2});
   assert.equal(result.v1EqualityGaps.length, 28);
   assert.deepEqual(result.openObligations, result.v1EqualityGaps);
   assert.deepEqual(result.historicalEvidence, {status: 'UNVERIFIABLE', decision: 'H151'});
@@ -56,7 +56,7 @@ test('same-count substitution reports both sides, duplication and wrong family',
   const {candidate, run} = fixture();
   const original = identity(candidate.rows[0]);
   candidate.rows[0].implementation = 'Solidity.Different';
-  candidate.rows[1].family = 'loops';
+  candidate.rows[1].family = 'loop';
   candidate.rows.push({...candidate.rows[2]});
   const result = run();
   const {missing, extra, duplicate, substituted, misclassified} = result.diagnostics;
@@ -179,7 +179,7 @@ test('a duplicate and its wrong family are both reported in either row order', (
   for (const wrongFirst of [true, false]) {
     const {candidate, run} = fixture();
     const correct = candidate.rows[0];
-    const wrong = {...correct, family: 'loops'};
+    const wrong = {...correct, family: 'loop'};
     candidate.rows.splice(0, 1, ...(wrongFirst ? [wrong, correct] : [correct, wrong]));
     const result = run();
     assert.equal(result.ok, false);
@@ -214,7 +214,7 @@ test('completed reference binds exact labels to all 28 sites, independently of o
   assert.equal(run().ok, true);
   for (const row of candidate.rows) {
     const expected = row.family;
-    row.family = expected === 'interpreterOpen' ? 'memoFrame' : 'interpreterOpen';
+    row.family = expected === 'interpreter' ? 'memo/frame' : 'interpreter';
     const result = run();
     assert.equal(result.ok, false);
     assert.deepEqual(result.diagnostics.misclassified, [{...identity(row), actual: row.family, expected}]);
@@ -224,10 +224,10 @@ test('completed reference binds exact labels to all 28 sites, independently of o
 
 test('reject partial, split, collapsed and compiler-provenance reference families', () => {
   for (const label of [
-    row => ({loops: 'interpreterOpen', interpreterOpen: 'loops', memoFrame: 'memoFrame'})[row.family],
+    row => ({'loop': 'interpreter', 'interpreter': 'loop', 'memo/frame': 'memo/frame'})[row.family],
     (row, i) => i ? row.family : undefined,
-    (row, i) => i ? row.family : 'memoFrame',
-    row => row.family === 'loops' ? 'interpreterOpen' : row.family,
+    (row, i) => i ? row.family : 'memo/frame',
+    row => row.family === 'loop' ? 'interpreter' : row.family,
     (_, i, original) => original.compilerGenerated ? 'generated' :
       original.implementationUnsafe ? 'unsafe' : 'safe',
   ]) {

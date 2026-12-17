@@ -7,7 +7,7 @@
 // CANDIDATE is {schema: 1, tree: "<HEAD tree SHA>", rows: [...]}. Each row
 // names {module, declaration, implementation, family, kernelEquality, migration}.
 // family describes the site, independent of how Lean generated the bridge.
-// Use the protocol list names interpreterOpen, memoFrame and loops.
+// Use literal CIFIX 9209 labels (H11231, publication 9259): interpreter, memo/frame, loop.
 // Optional reference family labels must cover all 28 and match these names.
 // Use git show b3a3a92b887dd76d0284d16b54b2665b7bb0cb53:scripts/trust/trust-implemented-by-baseline.json
 // for the unlabelled reference and git rev-parse 'HEAD^{tree}' for tree.
@@ -48,18 +48,18 @@ function family(row) {
   switch (row.declaration) {
     case 'Solidity.TLoop.run':
     case 'Solidity.Evm.loopRun':
-      return 'loops';
+      return 'loop';
     case 'Solidity.CallMemo.body?':
     case 'Solidity.CallMemo.setBody':
     case 'Solidity.QMemo.find':
     case 'Solidity.QMemo.add':
     case 'Solidity.RecThunk.get':
-      return 'memoFrame';
+      return 'memo/frame';
     case '_private.Solidity.Calculus.RuleShapes.0.Solidity.evalNames':
     case 'Solidity.Walk.evalQuoteOpt':
-      return 'interpreterOpen';
+      return 'interpreter';
     default:
-      if (row.compilerGenerated) return 'interpreterOpen';
+      if (row.compilerGenerated) return 'interpreter';
       throw Error('unclassified frozen site: ' + key(row));
   }
 }
@@ -225,15 +225,15 @@ open Solidity.TrustSurface.CompiledTwinMigrationV2 in
 run_cmd do
   for (p, entry) in inventory do
     let mut route := "-"
-    let mut family := "interpreterOpen"
+    let mut family := "interpreter"
     match entry with
     | none => unless interpreterOpen.contains p do throwError "unexpected open pair"
     | some e =>
       let .migration r := e.claim | throwError "unexpected original claim"
       unless consume p (.migration r) e && !consume p .original e do
         throwError "migration refusal or original upgrade"
-      family ← if memoFrame.contains r then pure "memoFrame"
-        else if loops.contains r then pure "loops" else throwError "unknown route"
+      family ← if memoFrame.contains r then pure "memo/frame"
+        else if loops.contains r then pure "loop" else throwError "unknown route"
       route := match r with
         | .quoteRead => "quoteRead"
         | .quoteWrite => "quoteWrite"
@@ -293,6 +293,10 @@ async function main(args) {
   }
   if (args.length !== 2) throw Error('usage: node scripts/trust/cifix-twin-migration-audit.mjs REFERENCE.json CANDIDATE.json');
   const git = (...args) => execFileSync('git', args, {encoding: 'utf8'}).trim();
+  if (realpathSync(git('rev-parse', '--show-toplevel')) !== realpathSync('.') ||
+    realpathSync('scripts/trust/cifix-twin-migration-audit.mjs') !== realpathSync(process.argv[1])) {
+    throw Error('run the audit from the candidate checkout root');
+  }
   const candidateDir = realpathSync(dirname(resolve(args[1])));
   const readReceipt = path => {
     const configured = process.env.CIFIX_CHECKED_RECEIPTS;
@@ -317,7 +321,10 @@ async function main(args) {
   const reference = JSON.parse(readFileSync(args[0], 'utf8'));
   const input = readFileSync(args[1], 'utf8');
   const anchor = readFrozenInventory();
-  const producer = args[1].endsWith('.lean') ? replayProducer(input, anchor, tree) : null;
+  const lean = args[1].endsWith('.lean');
+  if (lean && git('rev-parse', 'HEAD:Solidity/TrustSurface/CompiledTwinMigrationV2.lean') !==
+      git('hash-object', '--', args[1])) throw Error('producer must match the candidate tree');
+  const producer = lean ? replayProducer(input, anchor, tree) : null;
   const candidate = producer?.candidate ?? JSON.parse(input);
   const currentRows = await currentEvidence();
   if (tree !== cleanTree()) throw Error('candidate tree changed during trust extraction');
