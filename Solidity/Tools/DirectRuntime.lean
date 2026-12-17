@@ -69,6 +69,19 @@ private def prepareLeaf {C : Contract} : Nat → {Γ : Ctx} → (φ : Fml C Γ) 
             (AnonLocalCapture.sound .box names k ps r.formula σ (plan.sound σ h) values))⟩
   | _+1, _, φ => ⟨φ, fun _ h => h⟩
 
+private def arithmeticLeafCompiled {C : Contract} {Γ : Ctx} (H : Hyps C [] Γ)
+    (φ : Fml C Γ) : Option (List (Seq.SLeaf C)) :=
+  let wrapped := H.wrap φ
+  if wrapped.modalFree then
+    match SpecProposal.check wrapped with
+    | some true => some []
+    | _ =>
+      match Seq.checkCore wrapped with
+      | some true => some []
+      | _ => if Tools.directArithmetic (prepareLeaf 512 wrapped).formula
+          then some [] else some [⟨_, H, φ⟩]
+  else some [⟨_, H, φ⟩]
+
 /-- Apply the compiled arithmetic decision procedure to each symbolic leaf,
 including the preservation/exit leaves produced by loop invariants. Applying
 it only to the original modal formula misses these ordinary arithmetic goals. -/
@@ -78,6 +91,27 @@ private def arithmeticLeaf {C : Contract} {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fm
   | some [] => some []
   | result => if (H.wrap φ).modalFree && Tools.directArithmetic (prepareLeaf 512 (H.wrap φ)).formula
       then some [] else result
+
+/-- Share the wrapped formula in compiled code while retaining the proof-facing
+leaf definition used by the Playground soundness proof. -/
+@[csimp] private theorem arithmeticLeaf_eq_compiled : @arithmeticLeaf = @arithmeticLeafCompiled := by
+  funext C Γ H φ
+  unfold arithmeticLeaf arithmeticLeafCompiled SpecProposal.leaf Seq.leafS Seq.leafCheckS Seq.leafCheckOn
+  cases hm : (H.wrap φ).modalFree
+  · simp only [hm, Bool.false_eq_true, if_false, Bool.false_and, cond_false]
+  · simp only [hm, if_true, Bool.true_and, cond_true]
+    cases hp : SpecProposal.check (H.wrap φ) with
+    | none =>
+      cases hc : Seq.checkCore (H.wrap φ) with
+      | none => rfl
+      | some c => cases c <;> rfl
+    | some p =>
+      cases p with
+      | true => rfl
+      | false =>
+        cases hc : Seq.checkCore (H.wrap φ) with
+        | none => rfl
+        | some c => cases c <;> rfl
 
 private def compiledResult (C : Contract) (φ : Fml C []) : Json :=
   if !(Fml.callsBack false φ) &&
