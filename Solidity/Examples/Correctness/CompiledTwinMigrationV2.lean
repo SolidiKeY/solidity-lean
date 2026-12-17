@@ -50,6 +50,18 @@ example (e : Evidence) (h : consume Route.machineLoop.key (.migration .machineLo
     Evm.V2.execFix code pc m = Evm.exec code pc m :=
   (consume_sound h).2.2 code pc m
 
+/-- The published partition and the original audit travel together. -/
+example : interpreterOpen.length = 21 ∧ memoFrame.length = 5 ∧ loops.length = 2 ∧
+    inventory.length = 28 := by decide
+
+/-- No published entry can satisfy a request for original equality. -/
+example (p : Pair) (e : Evidence) (h : (p, some e) ∈ inventory) :
+    consume p .original e = false := by
+  simp only [inventory, List.mem_append, List.mem_map, Prod.mk.injEq,
+    reduceCtorEq, and_false, exists_false, false_or, Option.some.injEq] at h
+  obtain ⟨r, _, _, rfl⟩ := h
+  exact no_upgrade p r
+
 open Lean in
 run_cmd do
   let baseline ← ofExcept (Json.parse (← IO.FS.readFile
