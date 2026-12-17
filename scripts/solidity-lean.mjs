@@ -35,9 +35,6 @@ Verify options:
                          overflow=default|checked|ignoring
                          tails=solc|clean   order=legacy|viaIR
                          hash=opaque        zeroAddress=noCode
-                       Optional proof premises (value: assumed):
-                         standardERC20, noFeeOnTransfer,
-                         noCallbackDuringCall, balanceAccounting
 
 Inspect options:
   --show WHAT           obligation (default), goals, or tree

@@ -110,7 +110,11 @@ export function admitted(policy, a) {
  * record; otherwise it is `refused`, naming the readings refused. */
 export function applyPolicy(row, policy) {
   const under = admitted(policy, row.assumptions);
-  const refusedBy = [...new Set(weakenings(row.assumptions).flatMap(b => policyConflicts(policy, b)))];
+  const conflicts = weakenings(row.assumptions).map(b => policyConflicts(policy, b));
+  // A candidate with only missing requirements already satisfies every reading
+  // constraint. The other candidates' conflicts do not explain its refusal.
+  const missingOnly = conflicts.find(items => items.every(reason => reason.startsWith('missing ')));
+  const refusedBy = missingOnly ?? [...new Set(conflicts.flat())];
   const result = {...row, policy: under ? {admitted:true, under} : {admitted:false, refused:refusedBy}};
   if (row.status !== 'proved' || under) return result;
   const missing = refusedBy.filter(reason => reason.startsWith('missing '));

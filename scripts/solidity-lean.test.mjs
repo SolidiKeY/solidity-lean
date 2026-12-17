@@ -127,6 +127,11 @@ test('verify policy uses optional protocol assumptions from obligation rows', ()
   assert.deepEqual(required.results[0].policy.refused, [`missing ${key}`]);
   assert.equal(required.results[0].reason, 'required assumptions absent from verifier row: noFeeOnTransfer=assumed');
   assert.equal(required.results[1].policy.under.standardERC20, 'assumed');
+  const cleanRequired = parseArgs(['verify', 'Token.sol', '--deny', 'tails=solc', '--require', key]).options;
+  const mixed = annotate('verify', report, cleanRequired);
+  assert.deepEqual(mixed.results[0].policy.refused, [`missing ${key}`]);
+  assert.equal(mixed.results[0].reason, required.results[0].reason);
+  assert.equal(mixed.results[1].policy.under.tails, 'clean');
   assert.equal(annotate('verify', {results:[{...token, status:'pending'}], errors:[]},
     options('--require')).results[0].status, 'pending');
   assert.throws(() => rowAssumptions({...token, protocolAssumptions:['tails']}), /invalid protocol assumptions/);
