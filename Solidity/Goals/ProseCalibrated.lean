@@ -8,9 +8,9 @@ At f2f915369596117bd9386cbbb51b539c5f7ad27a see `Plan.lean:870-1143`,
 specification.policy/selection/classifier/denominator_mapping/enforcement_exclusions.
 The old whole-number margin and path list contracts are unused.
 Generator reproduction is unverified (published verified list empty).
-The envelope margin lacks approval and held-out evidence. Goals/Correctness/Lowering/Yul
-residual failures remain, and inherited pb1 provenance is UNVERIFIABLE.
-In-sample success and post-hoc Scratch coverage lack independent validation.
+The envelope-margin policy lacks approval. The calibration has no held-out evidence.
+Goals/Correctness/Lowering/Yul residual failures remain and inherited pb1 provenance is UNVERIFIABLE.
+In-sample success and post-hoc Scratch coverage cannot independently validate the policy.
 No allowance decision, margin raise, regeneration or activation is authorized.
 Arithmetic, checker correspondence, historical authenticity, policy approval,
 generator reproduction and merged CI success require separate evidence.
@@ -268,7 +268,8 @@ def ImplementationCorrespondence {Raw : Type} (i : CheckerInterface Raw) : Prop 
 
 end ProseCalibrated
 
-/-- Open arithmetic and classification laws. Actual pb2 must separately prove
+/-- Arithmetic and classification laws proved by `Solidity.Docs.prose_calibrated_ratio_rule_sound`.
+Actual pb2 must separately prove
 `ProseCalibrated.ImplementationCorrespondence` with its own path authorization.
 Arithmetic alone gives no evidence that Python parses, measures or verifies correctly. -/
 @[goal Solidity.Docs.prose_calibrated_ratio_rule_sound "pb2-prose-ratio-rule"]
