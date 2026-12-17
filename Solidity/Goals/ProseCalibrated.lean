@@ -11,8 +11,7 @@ Generator reproduction is unverified (published verified list empty).
 The envelope-margin policy lacks approval. Missing held-out evidence blocks
 full calibration, including the envelope margin. Neither in-sample success nor
 post-hoc Scratch coverage can independently validate the policy.
-Goals/Correctness/Lowering/Yul residual failures persist. Inherited pb1
-provenance is UNVERIFIABLE.
+Goals/Correctness/Lowering/Yul residuals still fail. Inherited pb1 provenance is UNVERIFIABLE.
 This contract authorizes no allowance decision, margin raise, regeneration or activation.
 Arithmetic, checker correspondence, historical authenticity, policy approval,
 generator reproduction and merged CI success require separate evidence.
