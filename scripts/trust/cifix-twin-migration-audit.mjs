@@ -1,0 +1,206 @@
+// H11231. Run from the clean candidate checkout:
+//   node scripts/trust/cifix-twin-migration-audit.mjs REFERENCE.json CANDIDATE.json
+// REFERENCE is the completed schema-1 trust-implemented-by inventory (all
+// rows, or its 28 unresolved pairs). The frozen base anchors the exact set.
+// CANDIDATE is {schema: 1, tree: "<HEAD tree SHA>", rows: [...]}. Each row
+// names {module, declaration, implementation, family, kernelEquality, migration}.
+// family is compiler-generated, explicit-unsafe, or explicit-safe.
+// kernelEquality is null or a theorem name from fresh trust extraction of
+// the original pair. migration is null or {replacement, path, sha256}.
+// path is relative to the independently supplied CIFIX_CHECKED_RECEIPTS
+// directory. CIFIX must populate that directory from its successful check,
+// independently of the candidate JSON (and never use a candidate-writable
+// directory). The checked producer's receipt at that
+// path must be JSON {schema: 1, tree, module, declaration, implementation,
+// replacement, status: "checked-v2-migration"}. Supply only independently
+// checked producer receipts: the audit verifies digest and exact bindings,
+// while the producer check establishes the migration claim itself.
+// Exit 0 means exact coverage and valid claims (including explicit open rows).
+// See v1EqualityGaps and openObligations for pending work.
+import {execFileSync, fork} from 'node:child_process';
+import {readFileSync, realpathSync} from 'node:fs';
+import {dirname, isAbsolute, relative, resolve, sep} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {extract, sha} from './trust-closure.mjs';
+import {reconcile, sourceAttributes} from './trust-implemented-by.mjs';
+
+const base = 'b3a3a92b887dd76d0284d16b54b2665b7bb0cb53';
+const inventory = 'scripts/trust/trust-implemented-by-baseline.json';
+const fields = ['module', 'declaration', 'implementation'];
+const name = value => typeof value === 'string' && value.length > 0;
+const key = row => JSON.stringify(fields.map(field => row[field]));
+const identity = row => Object.fromEntries(fields.map(field => [field, row[field]]));
+const family = row => {
+  if (row.compilerGenerated) return 'compiler-generated';
+  return row.implementationUnsafe ? 'explicit-unsafe' : 'explicit-safe';
+};
+
+function referenceRows(input) {
+  if (input?.schema !== 1 || !Array.isArray(input.rows)) throw Error('invalid reference inventory');
+  const keys = new Set();
+  for (const row of input.rows) {
+    if (!row || !fields.slice(0, 2).every(field => name(row[field])) ||
+      !(name(row.implementation) || row.implementation === null) ||
+      !['extern', 'compilerGenerated', 'implementationUnsafe'].every(field => typeof row[field] === 'boolean') ||
+      !Array.isArray(row.links) || !row.links.every(name)) throw Error('invalid reference row');
+    if (keys.has(key(row))) throw Error('duplicate reference row: ' + key(row));
+    keys.add(key(row));
+  }
+  return input.rows.filter(row => row.extern || !row.links.length);
+}
+
+function checkMigration(row, tree, readReceipt) {
+  const ref = row.migration;
+  if (!ref || !name(ref.replacement) || [row.declaration, row.implementation].includes(ref.replacement) ||
+    !name(ref.path) || typeof ref.sha256 !== 'string' || !/^[a-f0-9]{64}$/u.test(ref.sha256)) {
+    throw Error('invalid migration evidence reference');
+  }
+  const bytes = readReceipt(ref.path);
+  if (sha(bytes) !== ref.sha256) throw Error('migration receipt digest mismatch');
+  const receipt = JSON.parse(bytes);
+  if (receipt?.schema !== 1 || receipt.status !== 'checked-v2-migration' ||
+    receipt.tree !== tree || key(receipt) !== key(row) || receipt.replacement !== ref.replacement) {
+    throw Error('migration receipt does not bind this tree, exact pair and replacement');
+  }
+  return ref;
+}
+
+export function audit(reference, candidate, {anchor, tree, currentRows, readReceipt}) {
+  const frozen = referenceRows(anchor);
+  const expected = new Map(frozen.map(row => [key(row), row]));
+  if (expected.size !== 28 || frozen.some(row => row.extern || !name(row.implementation))) {
+    throw Error('invalid frozen 28-pair anchor');
+  }
+  const supplied = referenceRows(reference);
+  if (supplied.length !== expected.size ||
+    supplied.some(row => !expected.has(key(row)) || family(row) !== family(expected.get(key(row))))) {
+    throw Error('reference inventory differs from the frozen 28 pairs or their families');
+  }
+  if (candidate?.schema !== 1 || candidate.tree !== tree || !Array.isArray(candidate.rows)) {
+    throw Error('candidate schema or current tree mismatch');
+  }
+  const diagnostics = {missing: [], extra: [], duplicate: [], substituted: [], misclassified: [],
+    invalid: [], invalidEvidence: []};
+  const seen = new Set();
+  const valid = new Map();
+  for (const [index, row] of candidate.rows.entries()) {
+    if (!row || !fields.every(field => name(row[field]))) {
+      diagnostics.invalid.push({index});
+      continue;
+    }
+    const pair = key(row);
+    if (seen.has(pair)) {
+      diagnostics.duplicate.push({index, ...identity(row)});
+      valid.delete(pair);
+      continue;
+    }
+    seen.add(pair);
+    const original = expected.get(pair);
+    if (!original) {
+      diagnostics.extra.push(identity(row));
+      const replaced = frozen.filter(item => item.declaration === row.declaration ||
+        item.implementation === row.implementation);
+      if (replaced.length) diagnostics.substituted.push({actual: identity(row), expected: replaced.map(identity)});
+      continue;
+    }
+    if (row.family !== family(original)) {
+      diagnostics.misclassified.push({...identity(row), actual: row.family, expected: family(original)});
+      continue;
+    }
+    valid.set(pair, row);
+  }
+
+  const links = new Map(currentRows.filter(row => !row.extern).map(row => [key(row), row.links]));
+  const rows = frozen.map(original => {
+    const pair = key(original);
+    const row = valid.get(pair);
+    const site = {...identity(original), family: family(original)};
+    if (!seen.has(pair)) diagnostics.missing.push(site);
+    let kernelEquality = null;
+    let migration = null;
+    if (row) {
+      if (row.kernelEquality !== null) {
+        if (name(row.kernelEquality) && links.get(pair)?.includes(row.kernelEquality)) {
+          kernelEquality = row.kernelEquality;
+        } else diagnostics.invalidEvidence.push({...site, reason: 'unverified original-pair kernel equality'});
+      } else if (links.get(pair)?.length) {
+        diagnostics.invalidEvidence.push({...site, reason: 'candidate omits current original-pair kernel equality'});
+      }
+      if (row.migration !== null) {
+        try {
+          migration = checkMigration(row, tree, readReceipt);
+        } catch (error) {
+          diagnostics.invalidEvidence.push({...site, reason: error.message});
+        }
+      }
+    }
+    return {...site, kernelEquality, migration};
+  });
+  return {
+    ok: Object.values(diagnostics).every(items => items.length === 0),
+    tree, historicalEvidence: {status: 'UNVERIFIABLE', decision: 'H151'},
+    diagnostics, rows,
+    v1EqualityGaps: rows.filter(row => !row.kernelEquality).map(identity),
+    openObligations: rows.filter(row => !row.kernelEquality && !row.migration).map(identity),
+  };
+}
+
+const extractCurrent = () => reconcile(
+  extract('scripts/trust/trust-implemented-by.lean', 'TRUST_IMPLEMENTED_BY_JSON='), sourceAttributes());
+
+function currentEvidence() {
+  return new Promise((resolveEvidence, reject) => {
+    const child = fork(new URL(import.meta.url), ['--extract-current'], {stdio: ['ignore', 2, 2, 'ipc']});
+    let rows;
+    child.on('message', message => { rows = message; });
+    child.on('error', reject);
+    child.on('exit', code => {
+      if (code === 0 && Array.isArray(rows)) resolveEvidence(rows);
+      else reject(Error('current trust extraction failed'));
+    });
+  });
+}
+
+async function main(args) {
+  if (args[0] === '--extract-current' && args.length === 1 && process.send) {
+    process.send(extractCurrent());
+    return;
+  }
+  if (args.length !== 2) throw Error('usage: node scripts/trust/cifix-twin-migration-audit.mjs REFERENCE.json CANDIDATE.json');
+  const git = (...args) => execFileSync('git', args, {encoding: 'utf8'}).trim();
+  const candidateDir = realpathSync(dirname(resolve(args[1])));
+  const readReceipt = path => {
+    const configured = process.env.CIFIX_CHECKED_RECEIPTS;
+    if (!configured) throw Error('CIFIX_CHECKED_RECEIPTS is required for migration evidence');
+    const receiptDir = realpathSync(configured);
+    if (receiptDir === candidateDir) throw Error('checked receipts require a separate directory');
+    if (isAbsolute(path)) throw Error('migration receipt path must be relative');
+    const file = realpathSync(resolve(receiptDir, path));
+    const local = relative(receiptDir, file);
+    if (!local || local === '..' || local.startsWith('..' + sep) || isAbsolute(local)) {
+      throw Error('migration receipt escapes checked receipts directory');
+    }
+    return readFileSync(file);
+  };
+  const cleanTree = () => {
+    if (git('status', '--porcelain', '--untracked-files=normal')) {
+      throw Error('audit requires a clean candidate checkout; store inputs outside the worktree');
+    }
+    return git('rev-parse', 'HEAD^{tree}');
+  };
+  const tree = cleanTree();
+  const [reference, candidate] = args.map(path => JSON.parse(readFileSync(path, 'utf8')));
+  const anchor = JSON.parse(git('show', base + ':' + inventory));
+  const currentRows = await currentEvidence();
+  if (tree !== cleanTree()) throw Error('candidate tree changed during trust extraction');
+  const result = audit(reference, candidate, {anchor, tree, currentRows, readReceipt});
+  console.log(JSON.stringify(result, null, 2));
+  if (!result.ok) process.exitCode = 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main(process.argv.slice(2)).catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}

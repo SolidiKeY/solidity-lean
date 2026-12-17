@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import {audit} from './cifix-twin-migration-audit.mjs';
+
+const baseline = JSON.parse(readFileSync(new URL('./trust-implemented-by-baseline.json', import.meta.url)));
+const tree = 'a'.repeat(40);
+const families = {
+  'compiler-generated': /\.unsafe_impl_\d+$/u,
+  'explicit-safe': /^Solidity\.(?:TLoop\.run|Evm\.loopRun)$/u,
+};
+const identity = ({module, declaration, implementation}) => ({module, declaration, implementation});
+
+function fixture() {
+  const reference = {schema: 1, rows: baseline.rows.filter(row => row.links.length === 0)};
+  const candidate = {schema: 1, tree, rows: reference.rows.map(row => ({
+    ...identity(row),
+    family: Object.entries(families).find(([, pattern]) => pattern.test(row.declaration))?.[0] ?? 'explicit-unsafe',
+    kernelEquality: null, migration: null,
+  }))};
+  const receipts = new Map();
+  const currentRows = structuredClone(baseline.rows);
+  const run = () => audit(reference, candidate, {
+    anchor: baseline, tree, currentRows,
+    readReceipt(path) {
+      assert.ok(receipts.has(path), 'receipt missing');
+      return receipts.get(path);
+    },
+  });
+  const migrate = (row, changes = {}) => {
+    const replacement = 'Solidity.V2.replacement';
+    const path = row.declaration + '.json';
+    const bytes = JSON.stringify({schema: 1, tree, ...identity(row), replacement,
+      status: 'checked-v2-migration', ...changes});
+    receipts.set(path, bytes);
+    row.migration = {replacement, path, sha256: createHash('sha256').update(bytes).digest('hex')};
+  };
+  return {reference, candidate, currentRows, run, migrate, receipts};
+}
+
+test('complete exact open inventory of all three families is order independent', () => {
+  const {candidate, run} = fixture();
+  candidate.rows.reverse();
+  const result = run();
+  assert.equal(result.ok, true);
+  assert.deepEqual(Object.fromEntries(Object.keys({...families, 'explicit-unsafe': null}).map(
+    family => [family, result.rows.filter(row => row.family === family).length])),
+  {'compiler-generated': 19, 'explicit-safe': 2, 'explicit-unsafe': 7});
+  assert.equal(result.v1EqualityGaps.length, 28);
+  assert.deepEqual(result.openObligations, result.v1EqualityGaps);
+  assert.deepEqual(result.historicalEvidence, {status: 'UNVERIFIABLE', decision: 'H151'});
+});
+
+test('same-count substitution reports both sides, duplication and wrong family', () => {
+  const {candidate, run} = fixture();
+  const original = identity(candidate.rows[0]);
+  candidate.rows[0].implementation = 'Solidity.Different';
+  candidate.rows[1].family = 'explicit-safe';
+  candidate.rows.push({...candidate.rows[2]});
+  const result = run();
+  const {missing, extra, duplicate, substituted, misclassified} = result.diagnostics;
+  assert.equal(result.ok, false);
+  assert.deepEqual(missing.map(identity), [original]);
+  assert.deepEqual(extra, [identity(candidate.rows[0])]);
+  assert.deepEqual(substituted, [{actual: extra[0], expected: [original]}]);
+  assert.equal(duplicate.length, 1);
+  assert.equal(misclassified.length, 1);
+});
+
+test('reference and candidate cannot jointly substitute or drop a frozen pair', () => {
+  const {reference, candidate, run} = fixture();
+  reference.rows[0] = {...reference.rows[0], implementation: 'Solidity.Different'};
+  candidate.rows[0].implementation = 'Solidity.Different';
+  assert.throws(run, /differs from the frozen/u);
+  reference.rows.shift();
+  candidate.rows.shift();
+  assert.throws(run, /differs from the frozen/u);
+});
+
+test('valid v2 migration leaves the v1 gap; only checked exact equality closes it', () => {
+  const {candidate, currentRows, run, migrate} = fixture();
+  const [v2, eq] = candidate.rows;
+  migrate(v2);
+  eq.kernelEquality = 'Solidity.checkedEquality';
+  currentRows.find(row => row.declaration === eq.declaration).links = [eq.kernelEquality];
+  const result = run();
+  assert.equal(result.ok, true);
+  assert.equal(result.rows[0].migration.replacement, v2.migration.replacement);
+  assert.equal(result.rows[1].kernelEquality, eq.kernelEquality);
+  assert.equal(result.v1EqualityGaps.length, 27);
+  assert.equal(result.openObligations.length, 26);
+  assert.deepEqual(result.v1EqualityGaps[0], identity(v2));
+});
+
+test('a theorem from a different pair cannot support an equality claim', () => {
+  const {candidate, currentRows, run} = fixture();
+  candidate.rows[0].kernelEquality = currentRows.find(row => row.links.length).links[0];
+  const result = run();
+  assert.equal(result.ok, false);
+  assert.match(result.diagnostics.invalidEvidence[0].reason, /original-pair/u);
+  assert.equal(result.v1EqualityGaps.length, 28);
+});
+
+test('receipt from another pair, replacement or tree and corrupt digests fail', () => {
+  for (const changes of [{tree: 'b'.repeat(40)}, {implementation: 'Solidity.Different'},
+    {replacement: 'Solidity.V2.other'}, {status: 'proposed'}]) {
+    const {candidate, run, migrate} = fixture();
+    migrate(candidate.rows[0], changes);
+    const result = run();
+    assert.equal(result.ok, false);
+    assert.match(result.diagnostics.invalidEvidence[0].reason, /does not bind/u);
+    assert.equal(result.openObligations.length, 28);
+  }
+  const {candidate, run, migrate} = fixture();
+  migrate(candidate.rows[0]);
+  candidate.rows[0].migration.sha256 = '0'.repeat(64);
+  assert.match(run().diagnostics.invalidEvidence[0].reason, /digest mismatch/u);
+  candidate.tree = 'b'.repeat(40);
+  assert.throws(run, /current tree mismatch/u);
+});
+
+test('a candidate-defined digest cannot substitute for an externally supplied receipt', () => {
+  const {candidate, run, migrate, receipts} = fixture();
+  migrate(candidate.rows[0]);
+  receipts.clear();
+  const result = run();
+  assert.equal(result.ok, false);
+  assert.match(result.diagnostics.invalidEvidence[0].reason, /receipt missing/u);
+  assert.equal(result.openObligations.length, 28);
+});
