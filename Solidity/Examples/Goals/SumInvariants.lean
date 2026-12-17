@@ -4,7 +4,7 @@ import Solidity.Calculus.Sum.Formula
 /-! Kernel proof of the mapping sum goal, including both benchmark contracts. -/
 namespace Solidity.Examples.Goals.SumInvariants
 
-open Solidity.Examples.SumInvariants
+open Solidity.Examples.SumInvariants.Tokens Solidity.Examples.SumInvariants.Accounting
 open Solidity.MappingSum
 
 open Solidity.Examples.Benchmark.Tokens.SolmateERC20
