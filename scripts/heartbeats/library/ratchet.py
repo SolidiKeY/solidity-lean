@@ -287,7 +287,9 @@ class Tools:
             self.watch_links(path.parent)
         if path.is_symlink():
             self.links.setdefault(path, stat_stamp(path.lstat()))
-            self.watch(path.parent / path.readlink())
+            target = path.parent / path.readlink()
+            self.watch(target.parent)
+            self.watch(target)
 
     def watch(self, path):
         # Even if the entry disappears again, its parent retains a new ctime.
@@ -409,6 +411,9 @@ class Tools:
             str(binary): list(map(str, paths)) for binary, (_, paths) in self.resolutions.items()}})
 
     def digest(self, path):
+        # A rename of the containing directory and its restoration leave
+        # the file inode untouched, including for Lake and direct preloads.
+        self.watch((ROOT / path).parent)
         self.watch_links(ROOT / path)
         stamp = file_stamp(path)
         result = file_sha256(path)
@@ -470,6 +475,13 @@ class Tools:
 
         # An empty system config produces no --show-origin entries. Cover
         # distribution and prefix-relative installations even before creation.
+        system = subprocess.run(["git", "var", "GIT_CONFIG_SYSTEM"], cwd=ROOT, env=child,
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        if system.returncode == 0 and system.stdout.rstrip("\n"):
+            self.watch(ROOT / system.stdout.rstrip("\n"))
+        elif system.returncode not in (0, 1, 129):
+            system.check_returncode()
+        # Older Git versions do not expose GIT_CONFIG_SYSTEM through var.
         prefix = programs["git"].resolve().parent.parent
         for path in (pathlib.Path("/etc/gitconfig"), prefix / "etc/gitconfig"):
             self.watch(path)
@@ -514,6 +526,8 @@ class Tools:
             if directory in directories or not directory.is_dir():
                 continue
             resolved = directory.resolve(strict=True)
+            if resolved == getattr(self, "scratch", None):
+                raise ValueError("heartbeats: replay scratch is reachable from source inventory")
             directories[directory] = str(resolved)
             self.watch(directory)
             if resolved != directory:
@@ -1132,7 +1146,7 @@ def scratch_parent(tools):
     prefix = pathlib.Path(tools.lean).parent.parent
     roots = [ROOT, prefix / "src/lean", prefix / "lib/lean",
              *(ROOT / d for d in tools.env.get("LEAN_SRC_PATH", "").split(os.pathsep))]
-    for base in (tempfile.gettempdir(), "/tmp", "/var/tmp", ROOT.parent):
+    for base in ("/tmp", "/var/tmp", tempfile.gettempdir(), ROOT.parent):
         parent = pathlib.Path(base).resolve()
         if (os.access(parent, os.W_OK | os.X_OK) and
                 not any(parent.is_relative_to(root.resolve()) for root in roots)):
@@ -1179,6 +1193,7 @@ def collect_snapshot(directory, modules, fresh_only, provenance, stack):
         tools = Tools()
         scratch = pathlib.Path(stack.enter_context(tempfile.TemporaryDirectory(
             prefix="heartbeat-replay-", dir=scratch_parent(tools))))
+        tools.scratch = scratch
         # A second query for misses could replace a shared import stamp
         # while leaving an old local measurement in the result.
         snapshot = tools.inputs(sorted(set(local).union(missing)), scratch)

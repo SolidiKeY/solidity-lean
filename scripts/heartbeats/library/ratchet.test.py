@@ -686,6 +686,28 @@ class MeasurementInputsTests(unittest.TestCase):
                     ratchet.collect(self.root / "run", ["A.Top"])
                 self.assertFalse(list(self.store.glob("*.sha256")))
 
+    def test_restored_external_parent_swap(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        top = self.root / "A/Top.lean"
+        linked = self.root.parent / "linked"
+        linked.mkdir()
+        top.rename(linked / "Top.lean")
+        top.symlink_to(linked / "Top.lean")
+        native = self.root.parent / "preloads"
+        native.mkdir()
+        (native / "early.so").touch()
+        tools.native_dependencies = lambda binary, env: [native / "early.so"]
+        for directory in (linked, native):
+            with self.subTest(directory=directory):
+                tools.kept(["A.Top"])
+                saved = self.root.parent / "saved"
+                directory.rename(saved)
+                directory.mkdir()
+                directory.rmdir()
+                saved.rename(directory)
+                with self.assertRaisesRegex(ValueError, "input changed"):
+                    tools.verify_snapshot()
+
     def test_classifier_inherits_python_locale_and_scratch(self):
         tools = self.inventory_tools()
         wrapper = self.root / "bin/git"
@@ -701,13 +723,13 @@ exec /usr/bin/git "$@"
         tools.kept(["A.Top"], self.store)
         self.assertEqual(tools.git_names[1], ["Solidity/Visible.lean"])
 
-    def test_empty_prefix_git_config_transient_change(self):
+    def test_empty_system_git_config_transient_change(self):
         tools = self.inventory_tools()
         git = self.root / "bin/git"
-        git.write_text("#!/bin/sh\nexec /usr/bin/git \"$@\"\n")
+        config = self.root.parent / "system/gitconfig"
+        git.write_text(f'#!/bin/sh\nexport GIT_CONFIG_SYSTEM="{config}"\nexec /usr/bin/git "$@"\n')
         git.chmod(0o755)
         tools.env.update(PATH=str(git.parent) + os.pathsep + os.defpath)
-        config = self.root / "etc/gitconfig"
         config.parent.mkdir()
         config.touch()
         tools.kept(["A.Top"])
