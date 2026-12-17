@@ -72,9 +72,9 @@ theorem takeF_fails :
       (.cons (ExecSM.transferResume (st := posSt false false true) rfl rfl trivial trivial
           (.tail (.refl _) ⟨.liquidate, .inl rfl, {}, _, rfl, rfl, ExecP.of_run rfl, rfl⟩))
         (.cons (execOfRun rfl rfl) .nil)))
-  have H2 := H _ ExecFM.nil
-  simp only [COut.after, holdsR, holds] at H2
-  exact absurd H2 (by with_unfolding_all decide)
+  have replayPost := H _ ExecFM.nil
+  simp only [COut.after, holdsR, holds] at replayPost
+  exact absurd replayPost (by with_unfolding_all decide)
   case pre => exact ⟨rfl, rfl⟩
 
 /-- **Refuted when callees may call the contract's entries.** -/
