@@ -4,10 +4,9 @@ import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
 /-!
 # The elaborator kernel, total, with induction over its generators (v2, H9591)
 
-Additive: `elabKernelTotal` is unchanged. Its induction clause ranges over
-every record and constrains five fields, so it cannot carry a predicate through
-an arm that calls another field. Version 2 adds `AssembledInduction` at every
-contract; proving it belongs to the knot's totalization (w1-kernel-total-v2).
+The unchanged `elabKernelTotal` constrains five fields of every record, so its induction
+cannot carry a predicate through an arm calling another field. V2 adds `AssembledInduction`
+at every contract; its proof belongs to knot totalization (w1-kernel-total-v2).
 -/
 namespace Solidity.Goals
 
