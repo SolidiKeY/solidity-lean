@@ -1,4 +1,5 @@
 import Solidity.Frontend.ExecutableAst.Shared.Boundary
+import Solidity.Syntax.Elab.Context
 import Solidity.Frontend.SolcJson.Contract
 
 /-! # Existing executable AST translation
@@ -282,6 +283,7 @@ def tokens (s : String) : Except String (List String) := do
       ["--", "/-", "-/"].contains (a ++ b)) then
     throw "specification whitespace or comment syntax uses the full parser"
   let rec merge : List String → List String
+    | "<" :: "-" :: ">" :: rest => "<->" :: merge rest
     | a :: b :: rest => if ["==", "!=", "<=", ">=", "&&", "||", "**", "->"].contains (a ++ b)
       then (a ++ b) :: merge rest else a :: merge (b :: rest)
     | rest => rest
@@ -298,17 +300,26 @@ partial def specExpr (min : Nat) (ts : List String) : Except String (SpecExpr ×
 where
   atom : List String → Except String (SpecExpr × List String)
     | [] => throw "empty specification"
+    | "net" :: "(" :: rest => do
+      let (e, rest) ← specExpr 0 rest
+      let ")" :: tail := rest | throw "specification call parenthesis"
+      return (.net e, tail)
+    | "address" :: "(" :: rest => do
+      let (e, rest) ← specExpr 0 rest
+      let ")" :: tail := rest | throw "address parenthesis"
+      return (e, tail)
     | "(" :: rest => do
-      let (e, rest) ← specExpr 1 rest
+      let (e, rest) ← specExpr 0 rest
       match rest with | ")" :: tail => return (e, tail) | _ => throw "specification parenthesis"
     | "\\" :: "result" :: rest => return (.result, rest)
     | "\\" :: "old" :: "(" :: rest => do
-      let (e, rest) ← specExpr 1 rest
+      let (e, rest) ← specExpr 0 rest
       match rest with | ")" :: tail => return (.old e, tail) | _ => throw "old parenthesis"
-    | "\\" :: "forall" :: ty :: name :: ";" :: rest => do
+    | "\\" :: q :: ty :: name :: ";" :: rest => do
+      unless q == "forall" || q == "exists" do throw "unsupported quantifier"
       let some p := PrimTy.ofName? ty | throw "quantifier type"
-      let (body, tail) ← specExpr 1 rest
-      return (.all p name body, tail)
+      let (body, tail) ← specExpr 0 rest
+      return (if q == "forall" then .all p name body else .ex p name body, tail)
     | "!" :: rest => do let (e, rest) ← specExpr 7 rest; return (.unop .not e, rest)
     | "-" :: rest => do let (e, rest) ← specExpr 7 rest; return (.unop .neg e, rest)
     | "true" :: rest => return (.bool true, rest)
@@ -321,14 +332,18 @@ where
   loop (left : SpecExpr) (ts : List String) (previous : Option Nat) : Except String (SpecExpr × List String) := do
     match ts with
     | "[" :: rest =>
-      let (key, tail) ← specExpr 1 rest
+      let (key, tail) ← specExpr 0 rest
       let "]" :: tail := tail | throw "specification index"
       loop (.index left key) tail previous
     | "." :: name :: rest => loop (.field left name) rest previous
+    | "<->" :: rest =>
+      if min > 0 then return (left, ts)
+      let (right, tail) ← specExpr 1 rest
+      loop (.iff left right) tail none
     | "->" :: rest =>
       if min > 1 then return (left, ts)
       let (right, tail) ← specExpr 1 rest
-      return (.imp left right, tail)
+      loop (.imp left right) tail none
     | op :: rest =>
       let p := precedence op
       if p < min || p == 0 then return (left, ts)
@@ -343,7 +358,7 @@ def specification (j : Json) : Except String FunSpec := do
   for clause in ← keyClauses (docText j) do
     if clause.kind == "box" then continue
     unless clause.kind == "requires" || clause.kind == "ensures" do throw "specification directive"
-    let (e, rest) ← specExpr 1 (← tokens clause.text)
+    let (e, rest) ← specExpr 0 (← tokens clause.text)
     unless rest.isEmpty do throw "unsupported specification suffix"
     if clause.kind == "requires" then out := { out with requires := out.requires ++ [e] }
     else out := { out with ensures := out.ensures ++ [e] }
@@ -371,12 +386,12 @@ def loopSpec (j : Json) : Except String RawLoopSpec := do
     let ts ← tokens text
     match ts with
     | "invariant" :: rest =>
-      let (e, tail) ← specExpr 1 rest
+      let (e, tail) ← specExpr 0 rest
       unless tail.isEmpty do throw "loop invariant suffix"
       spec := { spec with qinv := spec.qinv ++ [← rawInvariant e] }
     | "decreases" :: rest =>
       if spec.dec.isSome then throw "duplicate loop decreases"
-      let (e, tail) ← specExpr 1 rest
+      let (e, tail) ← specExpr 0 rest
       unless tail.isEmpty do throw "loop decreases suffix"
       spec := { spec with dec := some (← rawSpec e) }
     | "unwind" :: [n] =>
@@ -443,6 +458,9 @@ def statementsStep
       let name ← str fn "name"
       let some identity := (fn.getObjValAs? Int "referencedDeclaration").toOption
         | throw "missing builtin declaration identity"
+      if identity < 0 && name == "revert" then
+        unless (← arr e "arguments").isEmpty do throw "revert with data"
+        return [.revert]
       unless identity < 0 && (name == "assert" || name == "require") do
         throw "non-builtin call"
       let args ← arr e "arguments"
@@ -470,34 +488,91 @@ in these functions and route recursive children through the one-step APIs.
 An error is final; it is never a signal to retry another translation path. -/
 def reader : Reader := { typeName, expression, statements, params, specification }
 
+/-- Address declarations must preserve their marker, including under mapping
+keys and array elements. Keep the unmarked primitive reader unchanged. -/
+private partial def specifiedType (j : Json) : Except String (Ty × RawTy) := do
+  if J.kind j == "ElementaryTypeName" && J.str? j "name" == some "address" then
+    unless (str j "stateMutability").toOption == some "nonpayable" &&
+        (J.str? ((J.opt j "typeDescriptions").getD .null) "typeString") == some "address" do
+      throw "expected nonpayable address type metadata"
+    return (.prim .uint, .named "address")
+  typeNameStep specifiedType j
+
+private def specifiedParams (j : Json) (returns : Bool) (fresh : String) :
+    Except String (List (String × Ty) × List (String × Nat)) := do
+  let mut widths := []
+  let mut ps : List (String × Ty) := []
+  for (p, i) in (← arr j "parameters").toList.zipIdx do
+    let n ← str p "name"
+    if n.isEmpty && !returns then throw "unnamed parameter"
+    let name := if n.isEmpty then s!"{fresh}{i}" else n
+    if (← str (← field p "typeDescriptions") "typeString") == "address" then
+      let (.prim .uint, .named "address") ← specifiedType (← field p "typeName")
+        | throw "inconsistent address parameter"
+      widths := widths ++ [(name ++ "#address", 20)]
+      ps := ps ++ [(name, .prim .uint)]
+    else ps := ps ++ [(name, ← prim p)]
+  return (ps, widths)
+
 private def decodeFunction (read : Reader) (j : Json) (avoid : String) : Except String (String × FunDecl) := do
   unless (← str j "kind") == "function" && (← arrDefault j "modifiers").isEmpty do throw "constructor or modifiers"
   let spec ← read.specification j
   let mut fresh := "__solidity_direct_return_"
   while (avoid.splitOn fresh).length > 1 do fresh := fresh ++ "_"
-  let ps ← read.params (← field j "parameters") false fresh
-  let rs ← read.params (← field j "returnParameters") true fresh
+  let decode := fun p ret =>
+    if read.specifiedAddresses && (!spec.requires.isEmpty || !spec.ensures.isEmpty) then
+      specifiedParams p ret fresh
+    else do pure (← read.params p ret fresh, [])
+  let (ps, inputs) ← decode (← field j "parameters") false
+  let (rs, outputs) ← decode (← field j "returnParameters") true
   let rawBody ← field j "body"
   unless (← node rawBody) == "Block" do throw "function body"
   let body := (← (← arr rawBody "statements").toList.mapM read.statements).flatten
   let payable := (← str j "stateMutability") == "payable"
-  return (← str j "name", { params := ps, rets := rs, body, spec, payable })
+  return (← str j "name", { params := ps, rets := rs, body, spec, payable, widths := inputs ++ outputs })
 
 private def decodeContract (read : Reader) (j : Json) : Except String Contract := do
   unless (← str j "contractKind") == "contract" && (← arrDefault j "baseContracts").isEmpty do throw "inheritance or interface"
-  unless (← keyClauses (docText j)).isEmpty do throw "contract specification"
+  let mut inv := []
+  let clauses ← directContractClauses (docText j)
+  for clause in clauses do
+    -- The executable statement grammar excludes external calls and payments.
+    if clause.kind == "noCallback" then continue
+    unless clause.kind == "invariant" do throw s!"unsupported contract directive {clause.kind}"
+    let (e, rest) ← specExpr 0 (← tokens clause.text)
+    unless rest.isEmpty do throw "unsupported contract invariant suffix"
+    inv := inv ++ [e]
   let mut vars := []
-  for n in ← arr j "nodes" do
+  let mut widths := []
+  let mut inits := []
+  let members ← arr j "nodes"
+  let marked := read.specifiedAddresses && (!clauses.isEmpty || members.any fun n =>
+    J.kind n == "FunctionDefinition" && isSpecified ((keyClauses (docText n)).toOption.getD []))
+  for n in members do
     match ← node n with
     | "VariableDeclaration" =>
-      unless (← str n "mutability") == "mutable" && (optional n "value").isNone do throw "state initializer or constant"
+      unless (← str n "mutability") == "mutable" do throw "state initializer or constant"
       if (n.getObjValAs? String "storageLocation").toOption == some "transient" then throw "transient storage"
-      vars := vars ++ [(← str n "name", (← read.typeName (← field n "typeName")).1)]
+      let name ← str n "name"
+      let (ty, raw) ← (if marked then specifiedType else read.typeName) (← field n "typeName")
+      if marked then
+        let (_, rows) ← elabTyW { vars := [] } raw
+        widths := widths ++ rows.map fun (path, w) => (name ++ path, w)
+      if let some value := optional n "value" then
+        -- Initializers run at deployment only. Never assume them at call entry.
+        unless (← node value) == "Literal" && (ty matches .prim _) do
+          throw "state initializer requires deployment elaboration"
+        inits := inits ++ [(name, ← read.expression value)]
+      vars := vars ++ [(name, ty)]
+    | "ModifierDefinition" =>
+      -- Applied modifiers are still refused by decodeFunction.
+      unless (← keyClauses (docText n)).isEmpty do throw "modifier specification"
+      unless (J.id? n).any (· > 0) && (J.opt n "body").isSome do throw "incomplete modifier declaration"
     | "FunctionDefinition" => pure ()
     | _ => throw "contract member"
   if h : vars.all (fun nt => nt.2.okDeep) = true then
     if hn : Semantics.nodupKeysB vars = true then
-      return { vars, vars_ok := h, vars_nodup := hn }
+      return { vars, inv, widths, inits, vars_ok := h, vars_nodup := hn }
     else throw "duplicate storage root"
   else throw "ill-formed storage type"
 

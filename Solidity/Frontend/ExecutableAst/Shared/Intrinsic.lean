@@ -1,4 +1,5 @@
 import Solidity.Frontend.ExecutableAst.Shared.Scope
+import Solidity.Semantics.Callback
 
 /-! # Existing intrinsic obligation construction
 
@@ -73,7 +74,16 @@ The explicit callbacks must be the reviewed producer helpers at source call site
 def obligation (lowerBodyLoops : BodyLoopLowerer) (callPre : PlainEntryPre)
     (C : Contract) (name : String) (specified box : Bool) :
     Except String (Fml C []) :=
-  if specified then specObligation C name
-  else assertionObligation lowerBodyLoops callPre C name box
+  do
+    -- The runtime reports the tag from the selected function. Never return
+    -- a plain row for a contract whose invariant needs the specified route.
+    unless specified || C.inv.isEmpty do
+      throw "contract invariant needs specified function dispatch"
+    let φ ← if specified then specObligation C name
+      else assertionObligation lowerBodyLoops callPre C name box
+    -- Even an explicit noCallback directive must not turn a callback-dependent
+    -- obligation into an ordinary validity claim (validT_noCallback_iff).
+    if φ.callsBack false then throw "direct obligation requires callback semantics"
+    return φ
 
 end Solidity.Frontend.ExecutableAst.Shared

@@ -38,6 +38,6 @@ partial def executableStatements (j : Json) : Except String (List RawStmt) := do
 /-- Canonical executable reader for runtime entrypoints and producer migration.
 Reference parameters and returns retain the existing Shared refusal gates. -/
 def executableReader : Reader :=
-  { Shared.reader with expression := executableExpression, statements := executableStatements }
+  { Shared.reader with specifiedAddresses := true, expression := executableExpression, statements := executableStatements }
 
 end Solidity.Frontend.ExecutableAst.Shared

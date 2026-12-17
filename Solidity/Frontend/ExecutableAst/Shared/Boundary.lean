@@ -20,5 +20,7 @@ structure Reader where
   statements : Json → Except String (List RawStmt)
   params : Json → Bool → String → Except String (List (String × Ty))
   specification : Json → Except String FunSpec
+  /-- Opt in to the marker-preserving specification declaration reader. -/
+  specifiedAddresses : Bool := false
 
 end Solidity.Frontend.ExecutableAst.Shared

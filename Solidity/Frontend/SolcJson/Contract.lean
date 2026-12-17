@@ -56,17 +56,27 @@ def keyClause (body : String) : Except String KeyClause := do
 /-- The `@custom:key` clauses of a NatSpec text, as solkey's `KeyNatspec`
 reads them: a tag starts a line, and a clause runs to the next tag, so a tag
 quoted inside a sentence is prose. -/
-def keyClauses (doc : String) : Except String (List KeyClause) := do
+def keyClausesWith (parseClause : String → Except String KeyClause) (doc : String) : Except String (List KeyClause) := do
   let mut out : Array KeyClause := #[]
   let mut cur : Option String := none
   for l in doc.splitOn "\n" do
     match tagWord? l with
     | some (w, rest) =>
-      if let some b := cur then out := out.push (← keyClause b)
+      if let some b := cur then out := out.push (← parseClause b)
       cur := if w == "@custom:key" then some rest else none
     | none => cur := cur.map (· ++ "\n" ++ l)
-  if let some b := cur then out := out.push (← keyClause b)
+  if let some b := cur then out := out.push (← parseClause b)
   pure out.toList
+
+/-- Normal readers retain the original set of supported directives. -/
+def keyClauses := keyClausesWith keyClause
+
+/-- Only the direct contract reader can discharge a noCallback directive
+by restricting its executable fragment. Function tags retain strict parsing. -/
+def directContractClauses := keyClausesWith fun body =>
+  if body.trim == "noCallback" then
+    .ok { kind := "noCallback", text := "" }
+  else keyClause body
 
 /-- Enum members visible by their canonical names; short names only for an
 enum of this contract or the source unit. Other contracts' enums cannot leak. -/
