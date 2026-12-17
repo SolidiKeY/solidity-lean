@@ -343,8 +343,7 @@ where
     | "false" :: rest => return (.bool false, rest)
     | s :: rest =>
       if let some n := s.toNat? then return (.num n, rest)
-      else if !s.isEmpty && s.toList.all (fun c => c.isAlphanum || c == '_' || c == '$') &&
-          !(s.toList.head!).isDigit then return (.name s, rest)
+      else if specIdentifier s then return (.name s, rest)
       else throw s!"unsupported specification token {s}"
   loop (left : SpecExpr) (ts : List String) (previous : Option Nat) : Except String (SpecExpr × List String) := do
     match ts with
@@ -580,6 +579,8 @@ private def enumTable (members : Array Json) :
   for n in members do
     if J.kind n != "EnumDefinition" then continue
     let name ← str n "name"
+    if ["msg", "block", "tx", "this"].contains name then
+      throw "enum name conflicts with environment"
     let values ← (← arr n "members").toList.mapM fun v => do
       unless J.kind v == "EnumValue" do throw "malformed enum member"
       str v "name"

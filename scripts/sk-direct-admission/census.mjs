@@ -11,11 +11,12 @@
  * rejects counts as one refused row with reason `solc: compile error`.
  *
  * Measurement only: no admission is widened, nothing outside this directory
- * is written except the AST cache `.lake/sk-direct-admission/`.
+ * is written except the AST fixtures `.lake/sk-direct-admission/`.
  *
  * Usage: node scripts/sk-direct-admission/census.mjs [--solkey DIR] [--compiler-file F]
- *          [--update] [--list REASON] [--json]
+ *          [--update] [--list REASON] [--json] [--controls]
  *   (default)       print the census and compare it with baseline.json; exit 1 on any difference
+ *   --controls      also run parser and retained-obligation regressions on the pinned fixtures
  *   --update        rewrite baseline.json from this run (the parent step, after widening)
  *   --list REASON   print the functions refused for REASON (or `admitted`), one per line
  *   --json          print the per-function rows as JSON lines instead
@@ -23,6 +24,7 @@
  *   --compiler-file soljson-v0.8.38+commit.1835d247.js (default under the checkout's
  *                   keyext.solidity.core/build/soljson/; fetch it from binaries.soliditylang.org)
  */
+import {compileFixture} from '../solc-ast.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -47,6 +49,7 @@ function parseArgs(argv) {
     if (a === '--solkey') o.solkey = path.resolve(next());
     else if (a === '--compiler-file') o.compiler = path.resolve(next());
     else if (a === '--list') o.list = next();
+    else if (a === '--controls') o.controls = true;
     else if (a === '--update') o.update = true;
     else if (a === '--json') o.json = true;
     else fail(`unknown argument ${a}`);
@@ -67,21 +70,22 @@ function sources(dir) {
   return out;
 }
 
-/** Compile each source to its solc AST fixture, cached by source and compiler digest. */
-function compile(files, examples, compiler) {
+/** Compile each source to its solc AST fixture, regenerating even on a warm run. */
+function compile(files, examples, compiler, solkey) {
   const cache = path.join(root, '.lake/sk-direct-admission/ast');
   fs.mkdirSync(cache, {recursive: true});
   const fixtures = [], failed = [];
   for (const file of files) {
     const rel = path.relative(examples, file);
-    const out = path.join(cache, sha256(fs.readFileSync(file)) + '-' + COMPILER_SHA256.slice(0, 16) + '.json');
-    if (!fs.existsSync(out)) {
-      const tmp = out + '.tmp';
-      const r = spawnSync(process.execPath, [path.join(root, 'scripts/solc-ast.mjs'), '--compiler-file', compiler,
-        '--compiler-sha256', COMPILER_SHA256, '--source', file, '--out', tmp, '--no-wrapper'],
-        {cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 ** 2});
-      if (r.status !== 0) { failed.push(rel); continue; }
-      fs.renameSync(tmp, out);
+    const out = path.join(cache, sha256(rel) + '.json');
+    try {
+      compileFixture({quiet: true, args: ['--solkey', solkey, '--compiler-file', compiler,
+        '--compiler-sha256', COMPILER_SHA256, '--source', file, '--out', out, '--no-wrapper']});
+    } catch (error) {
+      // A broken runner or missing compiler must never become a pinned refusal.
+      if (!error.diagnostics?.some(d => d.severity === 'error')) throw error;
+      failed.push(rel);
+      continue;
     }
     fixtures.push({rel, out});
   }
@@ -96,34 +100,47 @@ function census(o) {
     fail(`${o.compiler} missing or not sha256 ${COMPILER_SHA256}; fetch https://binaries.soliditylang.org/bin/${COMPILER}`);
   let solkeyCommit = 'unknown';
   try { solkeyCommit = execFileSync('git', ['-C', o.solkey, 'rev-parse', 'HEAD'], {encoding: 'utf8'}).trim(); } catch {}
-  const {fixtures, failed} = compile(sources(dir), examples, o.compiler);
-  const env = {...process.env, PATH: `${os.homedir()}/.elan/bin:${process.env.PATH}`};
+  const {fixtures, failed} = compile(sources(dir), examples, o.compiler, o.solkey);
+  const env = {...process.env, LEAN_NUM_THREADS: '1', PATH: `${os.homedir()}/.elan/bin:${process.env.PATH}`};
   const build = spawnSync('lake', ['build', 'Solidity.Tools.DirectRuntime'], {cwd: root, env, encoding: 'utf8', maxBuffer: 256 * 1024 ** 2});
   if (build.status !== 0) fail('lake build Solidity.Tools.DirectRuntime failed:\n' + build.stdout.slice(-2000) + build.stderr.slice(-2000));
-  const run = spawnSync('lake', ['env', 'lean', '--run', path.join(here, 'Census.lean'), ...fixtures.map(f => f.out)],
+  if (o.controls) {
+    const cases = ['real-world/Mapping', 'solidikey/Counter', 'real-world/Enum'].map(name =>
+      fixtures.find(f => f.rel === 'contracts/' + name + '.sol')?.out ?? fail('missing control ' + name));
+    const controls = spawnSync('lake', ['env', 'lean', '-j1', '--tstack=131072', '--run',
+      path.join(here, 'Controls.lean'), ...cases], {cwd: root, env, encoding: 'utf8'});
+    if (controls.status !== 0) fail('controls failed: ' + controls.stdout + controls.stderr);
+    process.stderr.write(controls.stdout);
+  }
+  const run = spawnSync('lake', ['env', 'lean', '-j1', '--tstack=131072', '--run', path.join(here, 'Census.lean'), ...fixtures.map(f => f.out)],
     {cwd: root, env, encoding: 'utf8', maxBuffer: 256 * 1024 ** 2});
   if (run.status !== 0) fail('Census.lean failed:\n' + run.stdout.slice(-2000) + run.stderr.slice(-2000));
   const relOf = new Map(fixtures.map(f => [f.out, f.rel]));
   const rows = run.stdout.split('\n').filter(Boolean).map(line => {
     const r = JSON.parse(line);
     const name = r.kind === 'function' ? r.function : r.kind;
-    return {source: relOf.get(r.file), contract: r.contract, function: name, status: r.status, reason: r.reason};
+    return {source: relOf.get(r.file), contract: r.contract, function: name, kind: r.kind,
+      status: r.status, reason: r.reason};
   });
-  for (const rel of failed) rows.push({source: rel, contract: '', function: '', status: 'refused', reason: COMPILE_ERROR});
+  for (const rel of failed) rows.push({source: rel, contract: '', function: '', kind: 'source', status: 'refused', reason: COMPILE_ERROR});
   const key = r => `${r.source}\t${r.contract}\t${r.function}`;
   rows.sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
-  const reasons = {};
+  const kinds = Object.create(null);
+  for (const r of rows) kinds[r.kind] = (kinds[r.kind] ?? 0) + 1;
+  const reasons = Object.create(null);
   for (const r of rows) if (r.status === 'refused') reasons[r.reason] = (reasons[r.reason] ?? 0) + 1;
   const sorted = Object.fromEntries(Object.entries(reasons).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
   const admitted = rows.filter(r => r.status === 'admitted').length;
   return {rows, summary: {corpus: 'keyext.solidity.examples/contracts', solkeyCommit, compiler: COMPILER,
-    functions: rows.length, admitted, refused: rows.length - admitted, reasons: sorted}};
+    functions: rows.length, kinds, admitted, refused: rows.length - admitted, reasons: sorted}};
 }
 
 function diff(pin, now) {
   const out = [];
   for (const k of ['corpus', 'solkeyCommit', 'compiler', 'functions', 'admitted', 'refused'])
     if (pin[k] !== now[k]) out.push(`${k}: pinned ${JSON.stringify(pin[k])}, now ${JSON.stringify(now[k])}`);
+  for (const k of [...new Set([...Object.keys(pin.kinds ?? {}), ...Object.keys(now.kinds)])].sort())
+    if (pin.kinds?.[k] !== now.kinds[k]) out.push(`kind ${k}: pinned ${pin.kinds?.[k]}, now ${now.kinds[k]}`);
   for (const r of [...new Set([...Object.keys(pin.reasons ?? {}), ...Object.keys(now.reasons)])].sort())
     if ((pin.reasons?.[r] ?? 0) !== (now.reasons[r] ?? 0)) out.push(`reason ${JSON.stringify(r)}: pinned ${pin.reasons?.[r] ?? 0}, now ${now.reasons[r] ?? 0}`);
   return out;
@@ -139,7 +156,7 @@ if (o.list !== undefined) {
   process.exit(0);
 }
 console.log(`corpus ${summary.corpus} @ ${summary.solkeyCommit} (${summary.compiler})`);
-console.log(`functions ${summary.functions}  admitted ${summary.admitted}  refused ${summary.refused}`);
+console.log(`rows ${summary.functions} ${JSON.stringify(summary.kinds)}  admitted ${summary.admitted}  refused ${summary.refused}`);
 for (const [r, n] of Object.entries(summary.reasons)) console.log(`${String(n).padStart(5)}  ${r}`);
 if (o.update) { fs.writeFileSync(baselinePath, JSON.stringify(summary, null, 2) + '\n'); console.log('baseline.json updated'); process.exit(0); }
 if (!fs.existsSync(baselinePath)) fail('no baseline.json; run with --update');
