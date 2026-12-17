@@ -322,8 +322,11 @@ async function main(args) {
   const input = readFileSync(args[1], 'utf8');
   const anchor = readFrozenInventory();
   const lean = args[1].endsWith('.lean');
-  if (lean && git('rev-parse', 'HEAD:Solidity/TrustSurface/CompiledTwinMigrationV2.lean') !==
-      git('hash-object', '--', args[1])) throw Error('producer must match the candidate tree');
+  if (lean) {
+    const tracked = execFileSync('git', ['show', 'HEAD:Solidity/TrustSurface/CompiledTwinMigrationV2.lean'],
+      {encoding: 'utf8'});
+    if (tracked !== input) throw Error('producer must match the candidate tree');
+  }
   const producer = lean ? replayProducer(input, anchor, tree) : null;
   const candidate = producer?.candidate ?? JSON.parse(input);
   const currentRows = await currentEvidence();
