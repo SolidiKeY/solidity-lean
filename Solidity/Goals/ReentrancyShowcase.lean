@@ -11,8 +11,8 @@ unhealthy during an untrusted callback from `take()`; `liquidate()` is another e
 (`Examples/Reentrancy/Position.lean`, Verity's `ReentrancyRelyGuarantee` scenario at `c8e9371c`).
 
 Without a lock, `NoLock.takeF` (healthy and not liquidated before `take()`, healthy again after it, implies not
-liquidated) fails for any callee (`ValidM .any`, which may leave any state) and for callees restricted to the contract's
-own entries (`nonReentrant NoLock.entries`).
+liquidated) fails under the any-caller model (`ValidM .any`, which allows a callee to leave any state) and under callers
+restricted to the contract's own entries (`nonReentrant NoLock.entries`).
 
 The counterexample tool (`Tools/Counterexample.lean`) refutes `NoLock.replayF` at a start state `σ` with kernel
 certificate `Fml.eval3Peel … = .ff`; it replaces the callback with an inline re-entrant `liquidate()`. `NoLock.takeF`
