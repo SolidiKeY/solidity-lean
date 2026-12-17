@@ -337,7 +337,7 @@ Goals.Pins	248690
 Goals.Plan	1
 Goals.Playground	2571
 Goals.ProseCalibrated	5707
-Goals.ReentrancyShowcase	53622
+Goals.ReentrancyShowcase	53631
 Goals.Shrink	16
 Goals.SoundnessRedTeam	10
 Goals.SpecStrengthChecked	3032
@@ -538,6 +538,7 @@ Source.AggregateTraversal	1478
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
+StaticCallOrder	2394
 StaticLinear	76909
 Summaries.ArgumentHalts	4469
 Summaries.BodyHalts	6162
