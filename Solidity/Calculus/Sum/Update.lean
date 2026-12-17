@@ -113,5 +113,45 @@ theorem MapSlot.sum_save (m : MapSlot C) (s t : Storage C) (k v : Word)
   rw [if_pos (by have := word_bounds k; omega), extend_word, extend_word] at e
   exact e.trans (congrArg (fun x => m.sum s - readWord s (m.cell k) + x) (read_save h))
 
-end Solidity.MappingSum
+/-- Mapping reads are total, even for an absent key with a nonzero default. -/
+theorem MapSlot.total (m : MapSlot C) (s : Storage C) (k : Word) :
+    ∃ v : Word, s.find (m.cell k) = some (.prim v) := by
+  change ∃ v : Word, (s.get m.typed).find (.key k .nil) = some (.prim v)
+  cases s.get m.typed with
+  | map entries d =>
+    rw [SVal.find_key]
+    split
+    · rename_i x _
+      cases x
+      exact ⟨_, rfl⟩
+    · cases d
+      exact ⟨_, rfl⟩
 
+/-- All keys of a newly deployed mapping read zero. -/
+theorem MapSlot.initial (m : MapSlot C) : m.sum (Storage.init C) = 0 := by
+  unfold MapSlot.sum
+  refine Eq.trans ?_ (bsum_zero (2^256))
+  apply congrArg (fun f => bsum f (2^256))
+  funext i
+  unfold extend
+  split
+  · unfold readWord Storage.find Storage.init
+    dsimp only [MapSlot.cell]
+    have hd : SVal.dflt MapTy = .map .nil (.prim (PrimTy.dflt .uint)) := rfl
+    rw [SFields.dflt_get m.typed, hd, SVal.find_key, SMap.toList_nil]
+    rfl
+  · rfl
+
+/-- Framing a whole mapping, e.g. across an allowance update. -/
+theorem MapSlot.frame (m : MapSlot C) {s t : Storage C} {T : Ty}
+    {p : SRef C T} {x : SVal T} (ne : p.root ≠ m.name) (hs : s.save p x = some t) :
+    m.sum t = m.sum s := by
+  unfold MapSlot.sum
+  congr 2
+  funext i
+  apply read_frame _ hs
+  rw [SRef.labels_eq, SRef.labels_eq, Theory.diverges, if_neg]
+  simp only [Semantics.Selector.root.injEq]
+  exact ne
+
+end Solidity.MappingSum

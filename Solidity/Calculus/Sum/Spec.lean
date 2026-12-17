@@ -42,9 +42,9 @@ def conserved (hm : C.rootType "balanceOf" = some MapTy)
     (hp : C.rootType "totalSupply" = some (.prim .uint)) : Storage C → Prop :=
   equals ⟨"balanceOf", hm⟩ (.ofRoot "totalSupply" hp)
 
-/-- Partial correctness over committed runs of a typed program. -/
+/-- Partial correctness over committed runs. Unlike `Spec.box`, this does
+not assert panic freedom. Failed transactions commit no state change. -/
 def Keeps {Γ Δ : Ctx} (I : Storage C → Prop) (P : Prog C Γ Δ) : Prop :=
   ∀ (σ : State C Γ) (o : Out C σ.H Δ), I σ.storage → Prog.run σ P = .ok o → I o.st.storage
 
 end Solidity.MappingSum
-

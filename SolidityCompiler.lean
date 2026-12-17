@@ -691,7 +691,6 @@ import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
 import Solidity.Theory.Progress.Program
-import Solidity.Theory.Sum.Update
 import Solidity.Tools.DiffTest
 import Solidity.Tools.FastMode.Engine
 import Solidity.Tools.FastMode.Meta

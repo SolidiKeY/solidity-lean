@@ -11,7 +11,7 @@ variable {C : Contract} {Γ Δ Ξ : Ctx}
 def After (σ : State C Γ) (P : TStep C Γ Δ) (Q : State C Δ → Prop) : Prop :=
   ∀ o, P σ = .ok o → Q o.st
 
-variable {σ : State C Γ} {P : TStep C Γ Δ} {Q : State C Δ → Prop}
+variable {σ : State C Γ} {P : TStep C Γ Δ}
 
 /-- Reduce invariant preservation of e.g. `transfer` to its compiled steps. -/
 theorem keeps {I : Storage C → Prop} {p : Prog C Γ Δ}
@@ -112,4 +112,3 @@ theorem store {op : BinOp} {p : SRef C (.prim .uint)} {a : Word}
   exact TRes.ofOpt_ok hv
 
 end Solidity.MappingSum
-

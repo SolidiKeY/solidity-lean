@@ -2205,6 +2205,7 @@ import Solidity.Calculus.StorageOnlyHavoc
 import Solidity.Calculus.Sum.Rules
 import Solidity.Calculus.Sum.Spec
 import Solidity.Calculus.Sum.Syntax
+import Solidity.Calculus.Sum.Update
 import Solidity.Calculus.Surface
 import Solidity.Calculus.SurfaceNotation
 import Solidity.Calculus.SurfaceRevert
@@ -4706,7 +4707,6 @@ import Solidity.Theory.Reachable.CallerModel
 import Solidity.Theory.Reachable.CleanTail
 import Solidity.Theory.Reachable.Mode
 import Solidity.Theory.Segs
-import Solidity.Theory.Sum.Update
 import Solidity.Theory.Typed.Leaves
 import Solidity.Theory.Typed.Mem
 import Solidity.Theory.Typed.MemMirror
