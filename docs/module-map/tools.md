@@ -27,6 +27,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Automation/H28/Prove.lean` | [00-base.md](tools.d/00-base.md) |  |
 | `Tools/VerifierMetadata.lean` | [dafny-parity.md](tools.d/dafny-parity.md) |  |
 | `Tools/ExecutableGoalBinding.lean` | [executable-candidate-binding.md](tools.d/executable-candidate-binding.md) |  |
+| `Tools/GoalPins/ObservedCorrect.lean` | [gp-observed-snapshot-laws-rest.md](tools.d/gp-observed-snapshot-laws-rest.md) |  |
 | `Tools/GoalPins/Split.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
 | `Tools/GoalPins/Sha256.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
 | `Examples/GoalPins/Probe.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
