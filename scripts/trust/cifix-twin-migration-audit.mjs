@@ -26,6 +26,12 @@ import {reconcile, sourceAttributes} from './trust-implemented-by.mjs';
 
 const base = 'b3a3a92b887dd76d0284d16b54b2665b7bb0cb53';
 const inventory = 'scripts/trust/trust-implemented-by-baseline.json';
+export function readFrozenInventory() {
+  return JSON.parse(execFileSync('git', ['show', base + ':' + inventory], {
+    cwd: new URL('../../', import.meta.url), encoding: 'utf8',
+  }));
+}
+
 const fields = ['module', 'declaration', 'implementation'];
 const name = value => typeof value === 'string' && value.length > 0;
 const key = row => JSON.stringify(fields.map(field => row[field]));
@@ -89,22 +95,22 @@ export function audit(reference, candidate, {anchor, tree, currentRows, readRece
       continue;
     }
     const pair = key(row);
-    if (seen.has(pair)) {
+    const duplicate = seen.has(pair);
+    seen.add(pair);
+    if (duplicate) {
       diagnostics.duplicate.push({index, ...identity(row)});
       valid.delete(pair);
-      continue;
     }
-    seen.add(pair);
     const original = expected.get(pair);
     if (!original) {
-      diagnostics.extra.push(identity(row));
+      if (!duplicate) diagnostics.extra.push(identity(row));
       continue;
     }
     if (row.family !== family(original)) {
       diagnostics.misclassified.push({...identity(row), actual: row.family, expected: family(original)});
       continue;
     }
-    valid.set(pair, row);
+    if (!duplicate) valid.set(pair, row);
   }
 
   for (const actual of diagnostics.extra) {
@@ -119,14 +125,15 @@ export function audit(reference, candidate, {anchor, tree, currentRows, readRece
     const row = valid.get(pair);
     const site = {...identity(original), family: family(original)};
     if (!seen.has(pair)) diagnostics.missing.push(site);
-    let kernelEquality = null;
+    const checkedLinks = links.get(pair) ?? [];
+    let kernelEquality = checkedLinks[0] ?? null;
     let migration = null;
     if (row) {
       if (row.kernelEquality !== null) {
-        if (name(row.kernelEquality) && links.get(pair)?.includes(row.kernelEquality)) {
+        if (name(row.kernelEquality) && checkedLinks.includes(row.kernelEquality)) {
           kernelEquality = row.kernelEquality;
         } else diagnostics.invalidEvidence.push({...site, reason: 'unverified original-pair kernel equality'});
-      } else if (links.get(pair)?.length) {
+      } else if (kernelEquality) {
         diagnostics.invalidEvidence.push({...site, reason: 'candidate omits current original-pair kernel equality'});
       }
       if (row.migration !== null) {
@@ -199,7 +206,7 @@ async function main(args) {
   };
   const tree = cleanTree();
   const [reference, candidate] = args.map(path => JSON.parse(readFileSync(path, 'utf8')));
-  const anchor = JSON.parse(git('show', base + ':' + inventory));
+  const anchor = readFrozenInventory();
   const currentRows = await currentEvidence();
   if (tree !== cleanTree()) throw Error('candidate tree changed during trust extraction');
   const result = audit(reference, candidate, {anchor, tree, currentRows, readReceipt});

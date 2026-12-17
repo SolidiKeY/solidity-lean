@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {audit} from './cifix-twin-migration-audit.mjs';
+import {audit, readFrozenInventory} from './cifix-twin-migration-audit.mjs';
 
-const baseline = JSON.parse(readFileSync(new URL('./trust-implemented-by-baseline.json', import.meta.url)));
+const baseline = readFrozenInventory();
 const tree = 'a'.repeat(40);
 const families = {
   'compiler-generated': /\.unsafe_impl_\d+$/u,
@@ -138,4 +137,34 @@ test('an additional conflicting pair does not replace a retained original', () =
   assert.equal(result.diagnostics.extra.length, 1);
   assert.deepEqual(result.diagnostics.missing, []);
   assert.deepEqual(result.diagnostics.substituted, []);
+});
+
+test('a duplicate and its wrong family are both reported in either row order', () => {
+  for (const wrongFirst of [true, false]) {
+    const {candidate, run} = fixture();
+    const correct = candidate.rows[0];
+    const wrong = {...correct, family: 'explicit-safe'};
+    candidate.rows.splice(0, 1, ...(wrongFirst ? [wrong, correct] : [correct, wrong]));
+    const result = run();
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.diagnostics.duplicate.map(identity), [identity(correct)]);
+    assert.deepEqual(result.diagnostics.misclassified.map(identity), [identity(correct)]);
+    assert.deepEqual(result.diagnostics.missing, []);
+  }
+});
+
+test('an omitted or invalid candidate claim leaves fresh equality evidence intact', () => {
+  for (const claim of [null, 'Solidity.uncheckedClaim']) {
+    const {candidate, currentRows, run} = fixture();
+    const row = candidate.rows[0];
+    const theorem = 'Solidity.checkedEquality';
+    row.kernelEquality = claim;
+    currentRows.find(current => current.declaration === row.declaration).links = [theorem];
+    const result = run();
+    assert.equal(result.ok, false);
+    assert.equal(result.diagnostics.invalidEvidence.length, 1);
+    assert.equal(result.rows[0].kernelEquality, theorem);
+    assert.equal(result.v1EqualityGaps.length, 27);
+    assert.equal(result.openObligations.length, 27);
+  }
 });
