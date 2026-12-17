@@ -1,11 +1,11 @@
 import Solidity.Tools.Goal
 
 /-! `agentServerAgrees` (`ag6-agent-server`) checks a committed transcript.
-`record.mjs` drives `verify-server.mjs` through `fixtures/session.json`, compares each input with one-shot certified JSON verification, and writes `fixtures/transcript.json` and this table (paths under `scripts/verify-server/`). `scripts/verify-server.test.mjs` checks for differences; the server claim extends only to a rerun of the recorder. -/
+`scripts/verify-server/record.mjs` drives `scripts/verify-server.mjs` through `scripts/verify-server/fixtures/session.json`, runs one-shot `verify --mode certified --json` on every server input, and writes `scripts/verify-server/fixtures/transcript.json` and this table. `scripts/verify-server.test.mjs` checks for differences; the server claim extends only to a rerun of the recorder. -/
 
 namespace Solidity.Goals.AgentServer
 
-/-- Server call, candidate (spec variant), function signature, server and same-input one-shot statuses (`missing` or `ambiguous` when there is no unique function row), and cache flag. -/
+/-- Server call, candidate (spec variant), function signature, server and same-input one-shot statuses (`missing` for no function row, `ambiguous` for several), and cache flag. -/
 structure Row where
   call : Nat
   candidate : String
