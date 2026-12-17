@@ -98,9 +98,6 @@ export function audit(reference, candidate, {anchor, tree, currentRows, readRece
     const original = expected.get(pair);
     if (!original) {
       diagnostics.extra.push(identity(row));
-      const replaced = frozen.filter(item => item.declaration === row.declaration ||
-        item.implementation === row.implementation);
-      if (replaced.length) diagnostics.substituted.push({actual: identity(row), expected: replaced.map(identity)});
       continue;
     }
     if (row.family !== family(original)) {
@@ -108,6 +105,12 @@ export function audit(reference, candidate, {anchor, tree, currentRows, readRece
       continue;
     }
     valid.set(pair, row);
+  }
+
+  for (const actual of diagnostics.extra) {
+    const replaced = frozen.filter(item => !seen.has(key(item)) &&
+      (item.declaration === actual.declaration || item.implementation === actual.implementation));
+    if (replaced.length) diagnostics.substituted.push({actual, expected: replaced.map(identity)});
   }
 
   const links = new Map(currentRows.filter(row => !row.extern).map(row => [key(row), row.links]));

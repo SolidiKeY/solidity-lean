@@ -129,3 +129,13 @@ test('a candidate-defined digest cannot substitute for an externally supplied re
   assert.match(result.diagnostics.invalidEvidence[0].reason, /receipt missing/u);
   assert.equal(result.openObligations.length, 28);
 });
+
+test('an additional conflicting pair does not replace a retained original', () => {
+  const {candidate, run} = fixture();
+  candidate.rows.push({...candidate.rows[0], implementation: 'Solidity.Different'});
+  const result = run();
+  assert.equal(result.ok, false);
+  assert.equal(result.diagnostics.extra.length, 1);
+  assert.deepEqual(result.diagnostics.missing, []);
+  assert.deepEqual(result.diagnostics.substituted, []);
+});
