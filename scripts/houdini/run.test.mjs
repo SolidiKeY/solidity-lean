@@ -128,3 +128,14 @@ test('mutually supporting candidates survive a failed constructor or step', () =
   }
   assert.deepEqual(houdini(['bad'], set => set.map(() => ({function: 'f'})), 1).kept, []);
 });
+
+test('a public overload cannot license an unchecked loop in an internal function', () => {
+  const src = 'contract Q {\n function f() public {}\n function f(uint x) internal {\n while (x == 0) {}\n }\n}';
+  assert.throws(() => instrument(src, 'Q', [{text: 'false', loop: 4}]), /checked entry point/);
+});
+
+test('two failed clauses cannot hide an inductive pair on the same row', () => {
+  const check = set => set.includes('b') || set.includes('c') || set.includes('x') !== set.includes('y')
+    ? [{function: 'swap', status: 'pending'}] : [];
+  assert.deepEqual(houdini(['x', 'y', 'b', 'c'], check).kept, ['x', 'y']);
+});

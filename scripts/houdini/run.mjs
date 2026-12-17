@@ -98,6 +98,26 @@ export function houdini(candidates, check, rounds = candidates.length) {
         if (row) rejected.push([i, row]);
       }
     }
+    if (!entry && rejected.length > 1) {
+      // A failure of a singleton can be an artefact of losing its supporting
+      // invariants. Rescue pairs only with a proof of the entire proposed set.
+      let survivors = kept.filter((_, i) => !rejected.some(([j]) => i === j));
+      const rescued = new Set();
+      for (const [i] of rejected) {
+        if (rescued.has(i)) continue;
+        for (const [j] of rejected) {
+          if (j <= i || rescued.has(j)) continue;
+          const trial = [...survivors, kept[i], kept[j]];
+          if (!check(trial).length) {
+            rescued.add(i);
+            rescued.add(j);
+            survivors = trial;
+            break;
+          }
+        }
+      }
+      rejected = rejected.filter(([i]) => !rescued.has(i));
+    }
     if (!rejected.length) rejected.push([kept.length - 1, target]);
     for (const [i, row] of rejected) dropped.push({candidate: kept[i], round, row});
     const indices = new Set(rejected.map(([i]) => i));
@@ -162,7 +182,8 @@ export function instrument(source, name, set) {
   if (/\bis\b/.test(head.split('{')[0])) throw new Error(`contract ${name} inherits: not supported`);
   const contract = contractOf(parse(source), name);
   const expected = obligations(source, name);
-  const checkedLoops = new Set(contract.defs.filter(d => expected.includes(d.name))
+  const checkedLoops = new Set(contract.defs.filter(d =>
+    expected.includes(d.name) && !/\b(internal|private)\b/.test(code(d.header)))
     .flatMap(d => d.loops).filter(pos => !source.slice(source.lastIndexOf('\n', pos) + 1, pos).trim())
     .map(pos => lineOf(source, pos)));
   const edits = [];  // [line index, text to insert before it]
@@ -213,7 +234,10 @@ export function verifyRows(source, file, name, options) {
     const {timeoutMs} = parseArgs(['verify', path, '--timeout', duration]).options;
     args.push('--timeout', duration);
     args.push(...(options.verifyArgs ?? []));
-    const r = spawnSync(cmd, args, {encoding: 'utf8', maxBuffer: 1 << 28, timeout: timeoutMs, killSignal: 'SIGKILL'});
+    // The built-in verifier's supervisor owns its descendants and enforces
+    // --timeout for each proof process. A custom command may ignore the flag.
+    const r = spawnSync(cmd, args, {encoding: 'utf8', maxBuffer: 1 << 28,
+      ...(options.verify ? {timeout: timeoutMs, killSignal: 'SIGKILL'} : {})});
     if (r.error || r.signal) return [{function: null, status: 'error', reason: r.error?.message ?? r.signal}];
     let report;
     try { report = JSON.parse(r.stdout); }
