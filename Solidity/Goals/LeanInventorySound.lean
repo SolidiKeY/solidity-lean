@@ -327,9 +327,9 @@ def Sound (W : World M D C F) (K : Census M D C F) (X : Certificate D C F) : Pro
   ∀ m, W.InScope m → m ∈ K.modules ∧ K.family m ∈ K.families ∧ K.lineBasis ≠ "" ∧
     (K.checkTime m).Recorded ∧ m ∈ (K.pin (K.family m)).modules
 
-/-- Joint boundary cases: seven areas; mixed keep/non-keep family; owner-needed
-Controls cycle in an owner-needed family used by `ownControls`; orphan family with a cycle
-reached by blanket; unresolved declaration behind a gap; measured and unavailable times. -/
+/-- Joint boundary cases: seven areas; mixed keep/non-keep family; Controls cycle in an
+owner-needed family used by `ownControls`; orphan family with an orphan cycle reached by
+a blanket consumer; unresolved declaration behind a gap; measured and unavailable times. -/
 def Exhibits (K : Census M D C F) (X : Certificate D C F) : Prop :=
   (∀ a ∈ Area.all, ∃ m ∈ K.modules, K.area m = a) ∧
   (∃ d ∈ K.decls, ∃ d' ∈ K.decls, K.family (K.declModule d) = K.family (K.declModule d') ∧
