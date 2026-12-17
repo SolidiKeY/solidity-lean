@@ -612,7 +612,7 @@ class MeasurementInputsTests(unittest.TestCase):
         if not (self.root / "lakefile.toml").exists():
             (self.root / "lakefile.toml").write_text("")
         tools.stamps, tools.links, tools.link_paths = {}, {}, set()
-        tools.native_dependencies = lambda binary, env: []
+        tools.native_dependencies = lambda binary, env, prior=(): []
         tools.lean = str(self.root / "bin/lean")
         Path(tools.lean).parent.mkdir(exist_ok=True)
         Path(tools.lean).touch(exist_ok=True)
@@ -732,6 +732,96 @@ class MeasurementInputsTests(unittest.TestCase):
                 saved.rename(directory)
                 with self.assertRaisesRegex(ValueError, "input changed"):
                     tools.verify_snapshot()
+
+    def test_classifier_preview_path_and_empty_global_config(self):
+        tools = self.inventory_tools()
+        early = self.root.parent / "early"
+        early.mkdir()
+        config = self.root.parent / "empty-global"
+        config.touch()
+        wrapper = self.root / "bin/python3"
+        wrapper.write_text(f"""#!/bin/sh
+test "$#" = 3 && test "$3" = "" || exit 4
+export PATH="{early}:$PATH" GIT_CONFIG_GLOBAL="{config}"
+exec /usr/bin/python3 "$@"
+""")
+        wrapper.chmod(0o755)
+        tools.env.update(PATH=str(wrapper.parent) + os.pathsep + os.defpath)
+        tools.kept(["A.Top"])
+        self.assertIn(config, tools.stamps)
+        config.write_text("[core]\nexcludesFile = silent\n")
+        config.write_text("")
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+        tools.kept(["A.Top"])
+        program = early / "git"
+        program.write_text("#!/bin/sh\nexit 0\n")
+        program.chmod(0o755)
+        program.unlink()
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+
+    def test_reserved_output_git_view_and_restored_scratch_swap(self):
+        tools = self.inventory_tools()
+        wrapper = self.root / "bin/git"
+        wrapper.write_text("""#!/bin/sh
+if test "$1" = ls-files && test -f "$HEARTBEATS_DIR/A.Top.tsv"; then
+    echo Solidity/Extra.lean
+fi
+exec /usr/bin/git "$@"
+""")
+        wrapper.chmod(0o755)
+        tools.env.update(PATH=str(wrapper.parent) + os.pathsep + os.defpath)
+        tools.scratch = self.store
+        inputs = tools.inputs(["A.Top"], self.store)["A.Top"]
+        with self.assertRaisesRegex(ValueError, "reserved outputs"):
+            ratchet.compile_record(tools, "A.Top", self.store, inputs)
+        (self.store / "A.Top.tsv").unlink()
+        moved = self.store.with_name("moved")
+        self.store.rename(moved)
+        moved.rename(self.store)
+        with self.assertRaisesRegex(ValueError, "directory moved"):
+            tools.verify_snapshot()
+
+    def test_sequential_dynlibs_and_literal_dollar_search(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        del tools.native_dependencies
+        home = self.root / "bin/$LIB"
+        home.mkdir()
+        tools.lean = str(home / "lean")
+        ratchet.shutil.copyfile("/bin/true", tools.lean)
+        tools.startup = ratchet.compiler_stamps(tools.lean)
+        self.assertEqual(tools.loader_tokens("$ORIGIN/$literal", home), str(home / "$literal"))
+        def shared(path, code, *args):
+            ratchet.subprocess.run(["cc", "-shared", "-fPIC", "-x", "c", "-", "-o", path, *args],
+                                   input=code.encode(), check=True)
+        shared(tools.plugin, "int plugin(void){return 0;}")
+        first = self.root / "first.so"
+        second = self.root / "second.so"
+        name = "libprior.so"
+        late = self.root / "late"
+        late.mkdir()
+        for code, path in enumerate([first, second, late / name]):
+            shared(path, f"int prior(void){{return {code};}}", "-Wl,-soname," + name)
+        early = self.root / "$literal[early];extra"
+        early.mkdir()
+        dependent = self.root / "dependent.so"
+        shared(dependent, "extern int prior(void); int use(void){return prior();}",
+               "-L", str(late), "-lprior", f"-Wl,-rpath,{early}:{late}")
+        for module, initial in (("A.Top", first), ("A.Mid", second)):
+            tools.setups[module]["dynlibs"] = [str(initial), str(dependent)]
+        inputs = tools.inputs(["A.Top", "A.Mid"])
+        for module, initial in (("A.Top", first), ("A.Mid", second)):
+            resolution = inputs[module]["dynlibs"][1]["resolution"]
+            self.assertIn(str(initial), resolution)
+            self.assertNotIn(str(late / name), resolution)
+        (late / name).unlink()
+        tools.inputs(["A.Top", "A.Mid"])  # Only the earlier SONAME is available.
+        self.assertIn(early, tools.loader_dirs)
+        (early / name).touch()
+        (early / name).unlink()
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
 
     def test_classifier_only_empty_system_config(self):
         tools = self.inventory_tools()
@@ -870,7 +960,7 @@ exec /usr/bin/git "$@"
 
         def change(argv, **kwargs):
             nonlocal calls
-            if argv[-1] == "Solidity":
+            if argv[:2] == ["python3", "-c"] and "ls-files" in argv[2]:
                 calls += 1
                 if calls == 4:
                     (self.root / "Added.lean").touch()
@@ -1886,7 +1976,7 @@ class EnvironmentTests(unittest.TestCase):
         tools.options, tools.store = ["-j1"], self.dir
         (self.here / "A.lean").write_text("def x := 1")
         tools.stamps, tools.links, tools.link_paths = {}, {}, set()
-        tools.native_dependencies = lambda binary, env: []
+        tools.native_dependencies = lambda binary, env, prior=(): []
         tools.lean = str(self.prefix / "bin/lean")
         tools.plugin = self.prefix / "lib/lean/libleanshared.so"
         tools.args, tools.weak = ["-j1"], []

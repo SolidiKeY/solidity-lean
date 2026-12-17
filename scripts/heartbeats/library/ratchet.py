@@ -255,20 +255,20 @@ class Tools:
         self.options = self.weak + ["-j1", "-DElab.async=false", f"--plugin=HeartbeatLinter@{key}"]
 
     def loader_tokens(self, value, origin):
-        value = re.sub(r"\$(?:ORIGIN\b|\{ORIGIN\})", lambda _: str(origin), value)
-        if "$" not in value:
-            return value
-        interpreter = elf_interpreter(self.lean)
-        if interpreter:
-            diagnostics = subprocess.check_output([str(interpreter), "--list-diagnostics"],
-                                                  cwd=ROOT, env={}, text=True)
-            for token, key in (("LIB", "dl_dst_lib"), ("PLATFORM", "dl_platform")):
-                match = re.search(rf'^{key}="([^"]+)"$', diagnostics, re.M)
-                if match:
-                    value = re.sub(rf"\$(?:{token}\b|\{{{token}\}})", lambda _: match[1], value)
-        if "$" in value:
-            raise ValueError(f"heartbeats: unsupported loader search token: {value}")
-        return value
+        # glibc scans the original string once. Dollars in substituted
+        # directory names and unknown tokens are ordinary filename bytes.
+        tokens = {"ORIGIN": str(origin)}
+        if re.search(r"\$\{?(?:LIB|PLATFORM)", value):
+            interpreter = elf_interpreter(self.lean)
+            if interpreter:
+                diagnostics = subprocess.check_output([str(interpreter), "--list-diagnostics"],
+                                                      cwd=ROOT, env={}, text=True)
+                for token, key in (("LIB", "dl_dst_lib"), ("PLATFORM", "dl_platform")):
+                    match = re.search(rf'^{key}="([^"]+)"$', diagnostics, re.M)
+                    if match:
+                        tokens[token] = match[1]
+        return re.sub(r"\$(?:\{(ORIGIN|LIB|PLATFORM)\}|(ORIGIN|LIB|PLATFORM)(?![a-zA-Z0-9_]))",
+                      lambda m: tokens.get(m[1] or m[2], m[0]), value)
 
     def loader_environment(self, child):
         # Environment tokens refer to the executable, even for a plugin.
@@ -279,7 +279,7 @@ class Tools:
                 env[key] = self.loader_tokens(env[key], pathlib.Path(self.lean).parent)
         return env
 
-    def native_dependencies(self, binary, env):
+    def native_dependencies(self, binary, env, prior=()):
         """Resolve ELF dependencies under the replay loader settings, including preloads."""
         # Query the kernel-selected interpreter directly. ldd can substitute
         # its own loader and warn on perfectly readable non-executable DSOs.
@@ -306,7 +306,7 @@ class Tools:
                     # Probe the literal DSO (including its own $ORIGIN) in
                     # the presence of Lean's already mapped SONAMEs. Resolve
                     # preloads once in executable context, before token expansion.
-                    mapped = self.native_dependencies(self.lean, env)
+                    mapped = itertools.chain(self.native_dependencies(self.lean, env), prior)
                     preload = [literal(p) for p in dict.fromkeys(mapped)
                                if not p.samefile(interpreter) and not p.samefile(binary)]
                     child.pop("LD_PRELOAD", None)
@@ -369,16 +369,16 @@ class Tools:
         binary = ROOT / binary
         paths = []
         if "LD_LIBRARY_PATH" in child:
-            paths.append((child["LD_LIBRARY_PATH"], pathlib.Path(self.lean).parent))
+            paths.append((child["LD_LIBRARY_PATH"], pathlib.Path(self.lean).parent, "[:;]"))
         with binary.open("rb") as stream:
             elf = stream.read(4) == b"\x7fELF"
         if elf:
             dynamic = subprocess.check_output(["readelf", "-d", str(binary)], cwd=ROOT,
                                               env={"PATH": os.defpath, "LC_ALL": "C"}, text=True)
-            paths.extend((value, binary.parent) for value in
-                         re.findall(r"\((?:RUNPATH|RPATH)\).*?\[(.*?)\]", dynamic))
-        for value, origin in paths:
-            for entry in re.split("[:;]", value):
+            paths.extend((value, binary.parent, ":") for value in
+                         re.findall(r"\((?:RUNPATH|RPATH)\).*?\[(.*)\]", dynamic))
+        for value, origin, separator in paths:
+            for entry in re.split(separator, value):
                 entry = self.loader_tokens(entry, origin)
                 directory = ROOT / entry
                 self.watch(directory)
@@ -393,9 +393,10 @@ class Tools:
                         if subdir.is_dir():
                             self.loader_dirs.add(subdir)
 
-    def resolved_dependencies(self, binary, child):
+    def resolved_dependencies(self, binary, child, prior=()):
         self.watch_loader(binary, child)
-        paths = tuple(self.native_dependencies(binary, child))
+        paths = tuple(self.native_dependencies(binary, child, prior) if prior else
+                      self.native_dependencies(binary, child))
         for path in paths:
             if path not in self.watched:
                 self.watch_loader(path, child)
@@ -408,7 +409,7 @@ class Tools:
                 candidate = directory / path.name
                 if candidate.is_file() or candidate.is_symlink():
                     self.watch(candidate)
-        self.resolutions[binary] = (child, paths)
+        self.resolutions[(binary, prior) if prior else binary] = (child, paths)
         return paths
 
     def watched_files(self, root, kind):
@@ -495,7 +496,7 @@ class Tools:
         return result
 
     @staticmethod
-    def git_sources(child):
+    def git_sources(child, classifier_env=None):
         # ImportMetadata launches python3 -c. Let that interpreter coerce
         # LC_CTYPE, decode stdout and translate newlines just as tree() does.
         command = ["git", "ls-files", "-co", "--exclude-standard"]
@@ -504,12 +505,16 @@ class Tools:
                                            stdin=subprocess.DEVNULL, stderr=subprocess.PIPE)
 
         broad = read(command).decode("utf-8")
-        classifier = json.loads(read(["python3", "-c",
-            "import json, subprocess, sys\n"
-            "print(json.dumps(subprocess.run(sys.argv[1:], capture_output=True, "
-            "text=True, check=True).stdout))", *command, "--", "Solidity"]))
+        # Match the empty preview argument in ImportMetadata. Capture the
+        # environment from the very Python process that starts Git.
+        restricted, actual = json.loads(read(["python3", "-c",
+            "import json, os, subprocess\n"
+            f"result = subprocess.run({command + ['--', 'Solidity']!r}, capture_output=True, "
+            "text=True, check=True)\nprint(json.dumps([result.stdout, dict(os.environ)]))", ""]))
+        if classifier_env is not None:
+            classifier_env.update(actual)
         return tuple([name for name in listing.split("\n") if name.endswith(".lean")]
-                     for listing in (broad, classifier))
+                     for listing in (broad, restricted))
 
     def git_metadata(self, child, program):
         # In a linked worktree these can be in different Git directories.
@@ -533,17 +538,26 @@ class Tools:
 
         # An empty system config produces no --show-origin entries. Cover
         # distribution and prefix-relative installations even before creation.
-        system = subprocess.run(["git", "var", "GIT_CONFIG_SYSTEM"], cwd=ROOT, env=child,
-                                stdin=subprocess.DEVNULL, capture_output=True, text=True)
-        if system.returncode == 0 and system.stdout.rstrip("\n"):
-            self.watch(ROOT / system.stdout.rstrip("\n"))
-        elif system.returncode not in (0, 1, 129):
-            system.check_returncode()
+        for variable in ("GIT_CONFIG_SYSTEM", "GIT_CONFIG_GLOBAL"):
+            result = subprocess.run(["git", "var", variable], cwd=ROOT, env=child,
+                                    stdin=subprocess.DEVNULL, capture_output=True, text=True)
+            if result.returncode == 0:
+                for name in result.stdout.split("\n"):
+                    if name:
+                        self.watch(ROOT / name)
+                        if variable == "GIT_CONFIG_GLOBAL" and pathlib.Path(name).name == "config":
+                            self.watch((ROOT / name).with_name("ignore"))
+            elif result.returncode not in (1, 129):
+                result.check_returncode()
         # Older Git versions do not expose GIT_CONFIG_SYSTEM through var.
         prefix = program.resolve().parent.parent
         for path in (pathlib.Path("/etc/gitconfig"), prefix / "etc/gitconfig"):
             self.watch(path)
         home = child.get("HOME")
+        if child.get("XDG_CONFIG_HOME"):
+            xdg = ROOT / child["XDG_CONFIG_HOME"] / "git"
+            self.watch(xdg / "config")
+            self.watch(xdg / "ignore")
         config = git_config("--show-origin", "--null", "--list", "--includes").split("\0")
         for origin, entry in zip(config[::2], config[1::2]):
             if not origin.startswith("file:"):
@@ -571,31 +585,25 @@ class Tools:
 
     def import_inventory(self, child):
         """Mirror the Git view of VerifierPackageImports and cover ImportMetadata's source search."""
-        names = self.git_sources(child)
-        search = os.pathsep.join(str(ROOT / d) for d in os.get_exec_path(child))
-        programs = {}
-        for tool in ("git", "python3", "sha256sum"):
+        classifier_env = {}
+        names = self.git_sources(child, classifier_env)
+
+        def resolve(tool, env):
+            search = os.pathsep.join(str(ROOT / d) for d in os.get_exec_path(env))
             program = shutil.which(tool, path=search)
             if not program:
                 raise ValueError(f"heartbeats: cannot resolve replay {tool}")
-            programs[tool] = pathlib.Path(program)
             for directory in search.split(os.pathsep):
                 candidate = pathlib.Path(directory) / tool
                 self.watch(candidate)
-                if candidate == programs[tool]:
+                if candidate == pathlib.Path(program):
                     break
-        # The classifier's Python startup can change LC_CTYPE (or a
-        # wrapper can select other Git configuration). Watch both consumers.
-        classifier_env = json.loads(subprocess.check_output(
-            ["python3", "-c", "import json, os; print(json.dumps(dict(os.environ)))"],
-            cwd=ROOT, env=child, stdin=subprocess.DEVNULL, stderr=subprocess.PIPE))
+            return pathlib.Path(program)
+
+        programs = {tool: resolve(tool, child) for tool in ("git", "python3", "sha256sum")}
         metadata = [self.git_metadata(child, programs["git"])]
         if classifier_env != child:
-            program = shutil.which("git", path=os.pathsep.join(
-                str(ROOT / d) for d in os.get_exec_path(classifier_env)))
-            if not program:
-                raise ValueError("heartbeats: cannot resolve classifier Git")
-            programs["classifier_git"] = pathlib.Path(program)
+            programs["classifier_git"] = resolve("git", classifier_env)
             metadata.append(self.git_metadata(classifier_env, programs["classifier_git"]))
         # Cover the full source trees instead of approximating Lean.parseImports'.
         # Keep directory membership too: findLean selects the first package root,
@@ -733,6 +741,8 @@ class Tools:
         # Retain the earliest observations, including links seen during header parsing.
         self.moves = DirectoryMoves()
         self.stamps, self.links, self.link_paths = {}, {}, set()
+        if hasattr(self, "scratch"):
+            self.watch_links(self.scratch)
         self.watch(ROOT / "lakefile.toml")
         dirs = source_dirs()
         closures = {m: import_closure(m, self.graph, dirs, self.watch) for m in modules}
@@ -750,15 +760,29 @@ class Tools:
                 setup = self.setups[module]
                 if setup["isModule"] or setup.get("imports") is not None or setup["options"]:
                     raise ValueError(f"heartbeats: unsupported setup for {module}")
+                # Frontend loads dynlibs in order, then command-line and
+                # setup plugins. A later DT_NEEDED can reuse an earlier SONAME.
                 libraries = {}
+                prior = ()
                 for kind in ("dynlibs", "plugins"):
                     libraries[kind] = []
+                    if kind == "plugins" and setup[kind]:
+                        observer = self.resolved_dependencies(self.plugin, child, prior)
+                        prior = tuple(dict.fromkeys((*prior, self.plugin, *observer)))
                     for lib in setup[kind]:
-                        if lib not in native:
-                            paths = self.resolved_dependencies(lib, child)
-                            native[lib] = {"binary": self.digest(lib), "resolution": list(map(str, paths)),
-                                           "dependencies": {str(p): self.digest(p) for p in paths}}
-                        libraries[kind].append(native[lib])
+                        self.watch(lib_path := ROOT / lib)
+                        binary = lib_path.resolve(strict=True) if kind == "plugins" else lib_path
+                        key = (binary, prior)
+                        if key not in native:
+                            paths = self.resolved_dependencies(binary, child, prior)
+                            deps = {str(p): self.digest(p) for p in paths if p != self.plugin}
+                            native[key] = (paths, {"binary": self.digest(lib),
+                                                   "resolution": ["<observer>" if p == self.plugin else str(p)
+                                                                  for p in paths],
+                                                   "dependencies": deps})
+                        paths, identity = native[key]
+                        libraries[kind].append(identity)
+                        prior = tuple(dict.fromkeys((*prior, binary, *paths)))
                 imports = {m: hashes[m] for m in sorted(closure)}
                 setup = measurement_setup(self, module, {"imports": imports})
                 source_hash = self.digest(path)
@@ -788,8 +812,10 @@ class Tools:
             child, expected = self.inventory
             if self.import_inventory(child) != expected:
                 raise ValueError("heartbeats: measurement input changed: import inventory")
-        for binary, (env, paths) in self.resolutions.items():
-            if tuple(self.native_dependencies(binary, env)) != paths:
+        for key, (env, paths) in self.resolutions.items():
+            binary, prior = key if isinstance(key, tuple) else (key, ())
+            current = self.native_dependencies(binary, env, prior) if prior else self.native_dependencies(binary, env)
+            if tuple(current) != paths:
                 raise ValueError(f"heartbeats: native resolution changed: {binary}")
         if self.inventory is not None and self.git_sources(child) != self.git_names:
             raise ValueError("heartbeats: Git inventory changed at acceptance")
@@ -1186,6 +1212,8 @@ def measure(tools, module, records, inputs):
     if (argv != expected or
             fingerprint(dict(env, HEARTBEATS_DIR="<records>")) != inputs["replay"]["env"]):
         raise ValueError(f"heartbeats: replay command changed for {module}")
+    if requires_fresh_replay(inputs) and tools.git_sources(env) != tools.git_names:
+        raise ValueError("heartbeats: Git inventory changed with reserved outputs")
     done = subprocess.run(argv, cwd=ROOT, env=env,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if done.returncode == 0:
