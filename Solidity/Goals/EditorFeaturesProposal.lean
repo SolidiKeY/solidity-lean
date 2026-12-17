@@ -29,6 +29,8 @@ State : Type contains heap/stack/continuations, jobs/microtasks, RPC byte buffer
 compiler/solver workers, document/source/dependency snapshots, pending requests,
 proof cache and visible evidence. Effect : Type includes H7313 explicitly bound host scheduling,
 reads/writes, spawn/exit, clocks and UI dispatch with exact bytes and process owners.
+H7313 scheduling preserves finite and infinite runs, responses, refusals, starvation and
+nontermination without fairness premises.
 H7311 selects executable IR extraction: extractIR : SourceBundle -> Except ExtractionError IR;
 initial : Input -> State;
 step : State -> Effect -> State -> Prop executes extracted IR under fixedRuntime.
@@ -57,7 +59,7 @@ Outcomes must be exhaustive: failure/nontermination are not successful refusals.
 conforms quantifies over ALL maximal fixed-source executions, including infinite
 ones: silence/starvation cannot satisfy response obligations via publication safety.
 Failures, unsupported inputs, cancellation and nontermination remain observable;
-no unreviewed fairness, termination, hardware or already-successful-input premise.
+no fairness premise, or unreviewed termination, hardware or already-successful-input premise.
 Ownership binds URI/incarnation/version/bytes/declaration/span/dependency snapshot,
 request/cancellation/backend epochs. Every publication rechecks live ownership.
 Edit, close/reopen, dependency change, cancellation and restart retire authority;
