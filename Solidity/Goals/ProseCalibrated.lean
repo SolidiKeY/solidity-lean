@@ -2,20 +2,19 @@ import Solidity.Goals.Plan
 
 /-!
 Inactive calibrated contract (prior recorded authorizations), separate from `ProseRatio`.
-References refreshed at f2f915369596117bd9386cbbb51b539c5f7ad27a:
-`Plan.lean:870-1143`; `scripts/prose-backtest/README.md:65-138,234-247`;
-`backtest.py:812-830` (`v2_test`, `v2_allowance`); calibration-additive.json
+At f2f915369596117bd9386cbbb51b539c5f7ad27a see `Plan.lean:870-1143`,
+`scripts/prose-backtest/README.md:65-138,234-247`, `backtest.py:812-830`
+(`v2_test`, `v2_allowance`), and calibration-additive.json
 specification.policy/selection/classifier/denominator_mapping/enforcement_exclusions.
-The old whole-number-margin and path-list contracts are deliberately not reused.
-
-Boundary: generator reproduction is unverified (published verified list empty),
-envelope-margin policy unapproved, no held-out evidence, residual failures in
-Goals/Correctness/Lowering/Yul unresolved, inherited pb1 provenance UNVERIFIABLE.
-In-sample success and post-hoc Scratch coverage are not independent validation.
-This authorizes no allowance decision, margin raise, regeneration or activation.
-Arithmetic, actual checker correspondence, historical authenticity, policy approval,
-generator reproduction and merged CI success are distinct obligations. Lexical
-padding laws say nothing about useless nonblank code or source-line splitting.
+The old whole-number margin and path list contracts are unused.
+Generator reproduction is unverified (published verified list empty).
+The envelope margin lacks approval and held-out evidence. Goals/Correctness/Lowering/Yul
+residual failures remain, and inherited pb1 provenance is UNVERIFIABLE.
+In-sample success and post-hoc Scratch coverage lack independent validation.
+No allowance decision, margin raise, regeneration or activation is authorized.
+Arithmetic, checker correspondence, historical authenticity, policy approval,
+generator reproduction and merged CI success require separate evidence.
+Lexical padding laws do not address useless nonblank code or source-line splitting.
 -/
 namespace Solidity.Goals
 namespace ProseCalibrated
@@ -62,14 +61,14 @@ def residual (r : Rational) (n d : Nat) : Rational :=
   ⟨n * r.den - r.num * d, r.den, r.den_pos⟩
 def historicalMargin (r : Rational) (history : List (Nat × Nat)) : Rational :=
   history.foldl (fun m nd => let x := residual r nd.1 nd.2; if m.le x then x else m) .zero
-/-- History is supplied separately, never from the candidate. Selection by frozen
-first-parent existence/timestamps and authenticity are external binding obligations. -/
+/-- The external binding authenticates separately supplied history and its frozen
+first-parent existence/timestamp selection, independent of the candidate. -/
 def calibrate (anchorN anchorD : Nat) (history : List (Nat × Nat)) : Allowance :=
   let r : Rational := if h : 0 < anchorD then ⟨anchorN, anchorD, h⟩ else .zero
   ⟨r, historicalMargin r history⟩
 
-/-- Reproduction evidence must be checked externally; a string is not a proof.
-Matching binds the output path/blob and generator path/blob at the measured commit. -/
+/-- Matching binds output and generator paths/blobs at the measured commit.
+A receipt string alone cannot prove reproduction, which requires an external check. -/
 structure GeneratedEntry where
   path : RepoPath
   outputBlob : String
@@ -93,15 +92,14 @@ inductive Denominator where
 /-- No discretionary exclusion list: audits alone are temporarily unenforced.
 `kind` and `area` are frozen classifications, not candidate-supplied headers. -/
 structure Scope where
-  /-- Exempt individual segment occurrences, not entire lines.
-  External binding validates canonical header syntax and registry membership. -/
+  /-- Exempt segments by occurrence only. External binding checks canonical header syntax
+  and registry membership. -/
   registeredImport : RepoPath → Nat → Nat → Bool
   verified : List GeneratedEntry
   provenance : String
   selection : String
 
-/-- Canonical area mapping, including root files. `File` denotes a regular blob;
-raw symlinks/nonblobs must not be decoded as files by the binding. -/
+/-- Canonical area mapping includes root files. Decode only regular blobs as files. -/
 def Scope.area (_ : Scope) (p : RepoPath) : RepoPath :=
   match p with
   | root :: area :: _ :: _ => [root, area]
@@ -117,8 +115,7 @@ def Scope.kind (_ : Scope) (p : RepoPath) : ProseRatio.Kind :=
 def Scope.denominator (_ : Scope) (a : RepoPath) : Denominator :=
   if a.head? == some "Solidity" then .self else .repositorySolidity
 
-/-- An exemption cannot erase H tokens or other segments. The occurrence index
-must identify an actual G token in the canonical import's module-name span. -/
+/-- Exempt only actual G occurrences in the canonical import's module-name span. -/
 def processCount (s : Scope) (f : File) (line : Nat) (l : Line) : Nat :=
   (l.zipIdx.map fun (seg, occurrence) => match seg with
     | .processId token => if token.startsWith "G" && s.registeredImport f.path line occurrence then 0 else 1
@@ -212,8 +209,8 @@ structure Laws : Prop where
   codeFreePadding : ∀ (p : Policy) (t : Tree) (f : File), (∀ l ∈ f.lines, l.hasCode = false) →
     (∀ a, denominator p.scope (t ++ [f]) a = denominator p.scope t a) ∧
     (accepts p t = false → accepts p (t ++ [f]) = false)
-  /-- Fixed policy and measured identities: append does not edit existing output
-  or generator blobs. No invariance is asserted across changed verification identities. -/
+  /-- Append fixes policy and existing output/generator blobs. The law requires
+  unchanged verification identities. -/
   generatedPadding : ∀ (p : Policy) (t : Tree) (f : File), verified p.scope f = true →
     accepts p (t ++ [f]) = accepts p t
   symmetricExclusion : ∀ (s : Scope) (f : File), verified s f = true →
@@ -230,15 +227,13 @@ structure Laws : Prop where
     denominator s t a = (t.filter (fun f => f.path.head? == some "Solidity") |>.map (codeFile s)).sum
 
 /-!
-Correspondence is deliberately an unproved companion contract, not a premise
-of `Laws.decides`. Future pb2 must instantiate it with the actual checker execution
-semantics and independent raw-input binding relations; it cannot supply arbitrary
-relations or a provenance token as historical authenticity. Those relations must
-bind measured commit/path/blob identities, reach and area mapping, lexer/category
-counts (Unicode whitespace, comment spans, docstring subset, occurrence counts),
-registered-root process-ID imports, self/repository denominators, frozen policy
-parsing and historical selection/provenance, and externally reproduced generation.
-They must not mention acceptance or assume the equality being proved.
+Unproved contract independent of `Laws.decides`. Future pb2 must use actual checker
+execution semantics and independent raw-input bindings for measured commit/path/blob
+identities, reach and area, lexer/category counts (Unicode whitespace, comment spans,
+docstring subset, occurrences), registered-root process-ID imports, self/repository
+denominators, frozen policy parsing, historical selection/provenance and external
+generator reproduction.
+Bindings must omit acceptance and cannot assume the result equality.
 -/
 structure CheckerInterface (Raw : Type) where
   /-- Actual execution of the specifically identified checker artifact. -/
@@ -255,9 +250,8 @@ structure CheckerInterface (Raw : Type) where
   /-- Actual artifact identity, not supplied or rewritten by the candidate. -/
   artifact : String
 
-/-- Separate binding obligations: none is an assumption about checker acceptance.
-Instantiation must define these from actual bytes/commits/registry and reproduction
-semantics; arbitrary predicates or tokens do not establish authenticity. -/
+/-- Derive bindings from actual bytes, commits, registry and reproduction semantics.
+Arbitrary predicates and provenance tokens cannot establish historical authenticity. -/
 def CheckerInterface.Bound {Raw : Type} (i : CheckerInterface Raw)
     (raw : Raw) (p : Policy) (t : Option Tree) : Prop :=
   i.decode raw p t ∧ i.measuredReach raw p t ∧ i.lexerCounts raw p t ∧
@@ -265,8 +259,8 @@ def CheckerInterface.Bound {Raw : Type} (i : CheckerInterface Raw)
   i.frozenPolicyParsing raw p t ∧ i.historicalProvenance raw p t ∧
   i.generatedReproduction raw p t
 
-/-- Required future implementation-to-model theorem type. No implementation,
-execution semantics, binding proof or instance is supplied in this prerequisite. -/
+/-- Required future implementation-to-model theorem. This prerequisite supplies no
+implementation, execution semantics, binding proof or instance. -/
 def ImplementationCorrespondence {Raw : Type} (i : CheckerInterface Raw) : Prop :=
   (∀ raw, ∃ p t, i.Bound raw p t) ∧
   (∀ raw p t actual, i.Bound raw p t → i.runs raw actual → actual = decision p t) ∧
@@ -274,11 +268,9 @@ def ImplementationCorrespondence {Raw : Type} (i : CheckerInterface Raw) : Prop 
 
 end ProseCalibrated
 
-/-- Open calibrated arithmetic/classification laws. The companion
-`ProseCalibrated.ImplementationCorrespondence` must additionally be discharged for
-actual pb2 tooling under separate path authorization. Closing this goal alone
-does not establish implementation soundness; arithmetic cannot imply
-that Python parses, measures or verifies correctly. -/
+/-- Open arithmetic and classification laws. Actual pb2 must separately prove
+`ProseCalibrated.ImplementationCorrespondence` with its own path authorization.
+Arithmetic alone gives no evidence that Python parses, measures or verifies correctly. -/
 @[goal Solidity.Docs.prose_calibrated_ratio_rule_sound "pb2-prose-ratio-rule"]
 def proseCalibratedRatioRuleSound : Prop := ProseCalibrated.Laws
 
