@@ -7,15 +7,15 @@ namespace Solidity.Goals
 open Solidity.Goal
 
 /-! Every refuted fixture verify row replays on the EVM (ag1-counterexample-replay).
-The fixtures in `scripts/agent-fixtures/counterexamples/*.sol` include the source
-contracts of `Solidity/Examples/SourceCounterexample.lean` and small buggy contracts.
+The fixtures in `scripts/agent-fixtures/counterexamples/*.sol` are the source
+contracts of `Solidity/Examples/SourceCounterexample.lean` plus small buggy contracts.
 `table` records one `node scripts/verify-foundry.mjs --input
 scripts/agent-fixtures/counterexamples/certified.json --lean-table` run: one row
 per `verify --mode certified --json` obligation, replaying refuted rows on the EVM.
 
 A replay agrees when pinned solc 0.8.38 bytecode on the repository EthereumJS
 machine, started from the counterexample arguments, message fields and storage
-pre-state, ends with the predicted post-storage or halt; `violated` means the
+pre-state, ends with the post-storage or halt the certificate predicts; `violated` means the
 specification is false on that observation. `foundryTest` names the Foundry test.
 
 The proof decides this finite table, not the scripts, EthereumJS, solc, or the
