@@ -11,8 +11,8 @@ and implicit uses (including elaborator, instance and macro uses), even outside 
 Auxiliary constants may fold into parents only if their uses fold likewise. `Census` is
 extracted input; `Certificate` classifies each declaration with a witness.
 
-`Sound` follows from assumed `Adequate` and `Census.Valid`; imports alone imply neither
-keep nor orphan. The abstract proof certifies neither extraction, real census adequacy
+`Sound` follows from assumed `Adequate` and `Census.Valid`. Module imports are unmodelled
+and imply neither keep nor orphan. The abstract proof certifies neither extraction, real census adequacy
 or completeness, wall-clock measurements, Git recovery nor deletion safety. Real
 adequacy must account for every gap: discharge requires elaborated environment edges
 (including auxiliary and instance constants) or a separately verified bridge. Reporting
@@ -128,7 +128,7 @@ deriving DecidableEq
 
 /-- Witnesses: `keep` has a root use and path; `ownerNeeded` has an `owner` seed
 (Controls/Pins declaration, possibly itself, or `via` an `ownControls` root), path and
-independent-reachability refutation. `owner` is normally its family, or another family
+independent-reachability refutation. `owner` is normally the classified declaration's family, or another family
 when only that family's Controls/Pins demand it.
 `orphan` refutes all demand; `unresolved` has a reachable gap and refutes recorded keep. -/
 inductive Evidence (D C F : Type) where
@@ -234,7 +234,7 @@ def Census.DemandSeed (K : Census M D C F) (s : D) : Prop :=
   (s ∈ K.decls ∧ K.role (K.declModule s) ≠ .member) ∨
   ∃ r ∈ K.roots, r.2 = s ∧ (K.kind r.1).demands
 
-/-- Live source: unknown, demanding consumer, or reached from seed `lead.1` by recorded path `lead.2`. -/
+/-- Live source: unknown, demanding consumer, or reached from demand seed `lead.1` by recorded path `lead.2`. -/
 def Census.GapSourceLive (K : Census M D C F) (g : Gap D C) (lead : D × List D) : Prop :=
   match g.source with
   | .use none | .root none => True
@@ -327,7 +327,7 @@ def Sound (W : World M D C F) (K : Census M D C F) (X : Certificate D C F) : Pro
     (K.checkTime m).Recorded ∧ m ∈ (K.pin (K.family m)).modules
 
 /-- Joint boundary cases: seven areas; mixed keep/non-keep family; owner-needed
-Controls cycle used by `ownControls`; orphan cycle reached by blanket; unresolved gap;
+Controls cycle in a family used by `ownControls`; orphan cycle reached by blanket; unresolved gap;
 measured and unavailable check times. -/
 def Exhibits (K : Census M D C F) (X : Certificate D C F) : Prop :=
   (∀ a ∈ Area.all, ∃ m ∈ K.modules, K.area m = a) ∧
