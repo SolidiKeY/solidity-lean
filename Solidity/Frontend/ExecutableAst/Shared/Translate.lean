@@ -554,7 +554,7 @@ private def specifiedParams (j : Json) (returns : Bool) (fresh : String) :
     else ps := ps ++ [(name, ← prim p)]
   return (ps, widths)
 
-private def decodeFunction (read : Reader) (j : Json) (avoid : String) : Except String (String × FunDecl) := do
+private def decodeDeclaration (read : Reader) (j : Json) (avoid : String) : Except String FunDecl := do
   unless (← str j "kind") == "function" && (← arrDefault j "modifiers").isEmpty do throw "constructor or modifiers"
   let spec ← read.specification j
   let mut fresh := "__solidity_direct_return_"
@@ -571,7 +571,12 @@ private def decodeFunction (read : Reader) (j : Json) (avoid : String) : Except 
   unless (← node rawBody) == "Block" do throw "function body"
   let body := (← (← arr rawBody "statements").toList.mapM read.statements).flatten
   let payable := (← str j "stateMutability") == "payable"
-  return (← str j "name", { params := ps, rets := rs, body, spec, payable, widths := inputs ++ outputs })
+  return { params := ps, rets := rs, body, spec, payable, widths := inputs ++ outputs }
+
+/-- Keep the source name explicit for the Playground name-preservation proof. -/
+private def decodeFunction (read : Reader) (j : Json) (avoid : String) : Except String (String × FunDecl) := do
+  let d ← decodeDeclaration read j avoid
+  return (← str j "name", d)
 
 /-- Resolve local enum names by compiler identity. Their declaration order is
 the numeric encoding used by both enumLit? and SpecExpr.term. -/
@@ -619,7 +624,14 @@ private def unusedConstant (c n : Json) : Bool := Id.run do
     ((docText x).splitOn name).length > 1 ||
     (J.opt x "loopSpec").any (fun tags => (tags.compress.splitOn name).length > 1)
 
-private def decodeContract (read : Reader) (j : Json) : Except String Contract := do
+private structure ContractFields where
+  vars : List (String × Ty)
+  inv : List SpecExpr
+  widths : List (String × Nat)
+  inits : List (String × RawExpr)
+  enums : List (String × List String)
+
+private def decodeFields (read : Reader) (j : Json) : Except String ContractFields := do
   unless (← str j "contractKind") == "contract" && (← arrDefault j "baseContracts").isEmpty do throw "inheritance or interface"
   let mut inv := []
   let clauses ← directContractClauses (docText j)
@@ -666,9 +678,18 @@ private def decodeContract (read : Reader) (j : Json) : Except String Contract :
       unless (J.id? n).any (· > 0) && (J.opt n "body").isSome do throw "incomplete modifier declaration"
     | "FunctionDefinition" | "EnumDefinition" => pure ()
     | _ => throw "contract member"
+  return { vars, inv, widths, inits, enums }
+
+/-- The reader supplies only source fields. Construction fixes evaluation
+order independently of how those fields were decoded. -/
+private def decodeContract (read : Reader) (j : Json) : Except String Contract := do
+  let fields ← decodeFields read j
+  let vars := fields.vars
   if h : vars.all (fun nt => nt.2.okDeep) = true then
     if hn : Semantics.nodupKeysB vars = true then
-      return { vars, inv, widths, inits, enums, vars_ok := h, vars_nodup := hn }
+      return {
+        vars, inv := fields.inv, widths := fields.widths, inits := fields.inits,
+        enums := fields.enums, vars_ok := h, vars_nodup := hn }
     else throw "duplicate storage root"
   else throw "ill-formed storage type"
 
