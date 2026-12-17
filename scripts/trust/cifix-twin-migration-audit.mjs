@@ -202,14 +202,14 @@ export function audit(reference, candidate, {anchor, tree, currentRows, readRece
 const extractCurrent = () => reconcile(
   extract('scripts/trust/trust-implemented-by.lean', 'TRUST_IMPLEMENTED_BY_JSON='), sourceAttributes());
 
-function currentEvidence() {
+function currentEvidence(producerFile) {
   return new Promise((resolveEvidence, reject) => {
-    const child = fork(new URL(import.meta.url), ['--extract-current'], {stdio: ['ignore', 2, 2, 'ipc']});
+    const child = fork(new URL(import.meta.url), ['--extract-current', ...(producerFile ? [producerFile] : [])], {stdio: ['ignore', 2, 2, 'ipc']});
     let rows;
     child.on('message', message => { rows = message; });
     child.on('error', reject);
     child.on('exit', code => {
-      if (code === 0 && Array.isArray(rows)) resolveEvidence(rows);
+      if (code === 0 && Array.isArray(rows?.currentRows)) resolveEvidence(rows);
       else reject(Error('current trust extraction failed'));
     });
   });
@@ -221,8 +221,13 @@ function currentEvidence() {
 // The source digest identifies the protocol independently of the tree hash.
 const protocolDigest = '440a7e09d4249ce52caa1e7539c44100f34d23fd4fca3c1a6802a89364561d64';
 const replay = `
-open Solidity.TrustSurface.CompiledTwinMigrationV2 in
-run_cmd do
+open Lean Elab Command Solidity.TrustSurface.CompiledTwinMigrationV2 in
+run_elab do
+  let mut dependencies : Array String := #[]
+  for n in [\`\`produce, \`\`inventory, \`\`consume_sound, \`\`no_upgrade] do
+    for axiomName in ← collectAxioms n do
+      dependencies := dependencies.push axiomName.toString
+  let mut rows : Array Json := #[]
   for (p, entry) in inventory do
     let mut route := "-"
     let mut family := "interpreter"
@@ -242,32 +247,38 @@ run_cmd do
         | .frame => "frame"
         | .typedLoop => "typedLoop"
         | .machineLoop => "machineLoop"
-    IO.println (String.intercalate "\\t" ["CIFIX_PAIR", p.logical.toString,
-      p.compiled.toString, family, route])
+    rows := rows.push (toJson [p.logical.toString, p.compiled.toString, family, route])
+  let result := Json.mkObj [("axioms", toJson dependencies), ("rows", toJson rows)]
+  liftM <| IO.println <| "CIFIX_INVENTORY=" ++ result.compress
 `;
 
-function replayProducer(source, anchor, tree) {
+function extractProducer(source) {
   if (sha(source) !== protocolDigest) throw Error('unreviewed CIFIX producer revision');
-  const imports = [...source.matchAll(/^import (Solidity\.\S+)$/gmu)].map(match => match[1]);
-  const env = {...process.env, LEAN_NUM_THREADS: '1'};
-  execFileSync('lake', ['build', ...imports], {env, stdio: ['ignore', 2, 2]});
-  // Ask Lake to select this build's artifacts even on cache hits, as in
-  // trust-closure.extract. A bare lean process can see stale local oleans.
   const directory = mkdtempSync('.lake/cifix-replay-');
-  let output;
   try {
     const file = resolve(directory, 'Replay.lean');
-    writeFileSync(file, 'import Lean.Elab.Command\n' + source + replay);
-    output = execFileSync('lake', ['lean', file, '--', '-j1', '--tstack=131072'], {env, encoding: 'utf8'});
+    writeFileSync(file, 'import Lean\n' + source + replay);
+    return extract(file, 'CIFIX_INVENTORY=');
   } finally {
     rmSync(directory, {recursive: true, force: true});
   }
-  const originals = referenceRows(anchor);
+}
+
+// This boundary is internal to the audit. Only the fresh Lean extraction can
+// supply the inventory and transitive axiom census, never candidate JSON.
+export function bindProducer(output, currentRows, tree) {
+  const allowed = new Set(['propext', 'Classical.choice', 'Quot.sound']);
+  if (!Array.isArray(output?.axioms) || !output.axioms.every(a => allowed.has(a))) {
+    throw Error('missing or nonstandard migration proof dependencies');
+  }
   const receipts = new Map();
-  const rows = output.split('\n').filter(line => line.startsWith('CIFIX_PAIR\t')).map(line => {
-    const [, declaration, implementation, family, replacement] = line.split('\t');
-    const module = originals.find(row => row.declaration === declaration)?.module ?? '<unknown>';
-    const row = {module, declaration, implementation, family, kernelEquality: null, migration: null};
+  const rows = output.rows.map(([declaration, implementation, family, replacement]) => {
+    // The protocol publishes names only. Resolve ownership and equality from
+    // the same fresh, reconciled compiler environment, never the reference.
+    const current = currentRows.find(item => !item.extern &&
+      item.declaration === declaration && item.implementation === implementation);
+    const row = {module: current?.module ?? '<unresolved>', declaration, implementation,
+      family, kernelEquality: current?.links[0] ?? null, migration: null};
     if (replacement !== '-') {
       const path = 'inventory/' + replacement;
       const bytes = JSON.stringify({schema: 1, tree, ...identity(row), replacement,
@@ -281,8 +292,9 @@ function replayProducer(source, anchor, tree) {
 }
 
 async function main(args) {
-  if (args[0] === '--extract-current' && args.length === 1 && process.send) {
-    process.send(extractCurrent(), error => {
+  if (args[0] === '--extract-current' && args.length <= 2 && process.send) {
+    const producer = args[1] ? extractProducer(readFileSync(args[1], 'utf8')) : null;
+    process.send({currentRows: extractCurrent(), producer}, error => {
       process.disconnect();
       if (error) {
         console.error(error.message);
@@ -327,9 +339,9 @@ async function main(args) {
       {encoding: 'utf8'});
     if (tracked !== input) throw Error('producer must match the candidate tree');
   }
-  const producer = lean ? replayProducer(input, anchor, tree) : null;
+  const {currentRows, producer: output} = await currentEvidence(lean ? args[1] : null);
+  const producer = lean ? bindProducer(output, currentRows, tree) : null;
   const candidate = producer?.candidate ?? JSON.parse(input);
-  const currentRows = await currentEvidence();
   if (tree !== cleanTree()) throw Error('candidate tree changed during trust extraction');
   const result = audit(reference, candidate, {
     anchor, tree, currentRows, readReceipt: producer?.readReceipt ?? readReceipt,

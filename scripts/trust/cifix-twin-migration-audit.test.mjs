@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {test} from 'node:test';
-import {audit, readFrozenInventory} from './cifix-twin-migration-audit.mjs';
+import {audit, bindProducer, readFrozenInventory} from './cifix-twin-migration-audit.mjs';
 
 const baseline = readFrozenInventory();
 const tree = 'a'.repeat(40);
@@ -243,4 +243,54 @@ test('a reference cannot relabel a frozen bridge as extern', () => {
   const {reference, run} = fixture();
   reference.rows[0].extern = true;
   assert.throws(run, /metadata/u);
+});
+
+function replayFixture() {
+  const {reference, candidate, currentRows} = fixture();
+  const declaration = 'Solidity.TLoop.run';
+  const loop = currentRows.find(row => row.declaration === declaration);
+  const output = {
+    axioms: ['propext', 'Classical.choice', 'Quot.sound'],
+    rows: candidate.rows.map(row => [row.declaration, row.implementation, row.family,
+      row.declaration === declaration ? 'typedLoop' : '-']),
+  };
+  const run = () => {
+    const bound = bindProducer(output, currentRows, tree);
+    return audit(reference, bound.candidate, {anchor: baseline, tree, currentRows, readReceipt: bound.readReceipt});
+  };
+  return {loop, output, run};
+}
+
+test('direct producer joins an exact current equality with a separate migration', () => {
+  const {loop, run} = replayFixture();
+  assert.equal(run().v1EqualityGaps.length, 28);
+  loop.links = ['Solidity.TLoop.checked'];
+  const result = run();
+  assert.equal(result.ok, true);
+  const row = result.rows.find(row => row.declaration === loop.declaration);
+  assert.equal(row.kernelEquality, loop.links[0]);
+  assert.equal(row.migration.replacement, 'typedLoop');
+  assert.equal(result.v1EqualityGaps.length, 27);
+});
+
+test('direct producer cannot inherit a module from the frozen pair', () => {
+  for (const change of [{module: 'Solidity.Moved'}, {implementation: 'Solidity.Other'}, {extern: true}]) {
+    const {loop, run} = replayFixture();
+    Object.assign(loop, change, {links: ['Solidity.unrelated']});
+    const result = run();
+    assert.equal(result.ok, false);
+    assert.equal(result.diagnostics.missing.length, 1);
+    assert.equal(result.diagnostics.extra.length, 1);
+    assert.equal(result.diagnostics.substituted.length, 1);
+    assert.equal(result.v1EqualityGaps.length, 28);
+    assert.equal(result.openObligations.length, 28);
+  }
+});
+
+test('direct producer refuses absent or nonstandard transitive proof dependencies', () => {
+  for (const axioms of [undefined, ['propext', 'sorryAx'], ['Solidity.assumption']]) {
+    const {output, run} = replayFixture();
+    output.axioms = axioms;
+    assert.throws(run, /migration proof dependencies/u);
+  }
 });
