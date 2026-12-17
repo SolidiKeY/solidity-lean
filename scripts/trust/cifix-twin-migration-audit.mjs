@@ -1,5 +1,7 @@
 // H11231. Run from the clean candidate checkout:
 //   node scripts/trust/cifix-twin-migration-audit.mjs REFERENCE.json CANDIDATE.json
+// Or replay checked Lean inventory directly with the unlabelled reference:
+//   node scripts/trust/cifix-twin-migration-audit.mjs REFERENCE.json Solidity/TrustSurface/CompiledTwinMigrationV2.lean
 // REFERENCE is the completed schema-1 trust-implemented-by inventory (all
 // rows, or its 28 unresolved pairs). The frozen base anchors the exact set.
 // CANDIDATE is {schema: 1, tree: "<HEAD tree SHA>", rows: [...]}. Each row
@@ -226,12 +228,70 @@ function currentEvidence() {
   });
 }
 
+// For CIFIX's Lean inventory, pass CompiledTwinMigrationV2.lean in place of
+// CANDIDATE.json. Re-elaborate the reviewed protocol (30c6e9f694de) against
+// HEAD imports. No archived output or external receipt directory is used.
+// The source digest identifies the protocol independently of the tree hash.
+const protocolDigest = '440a7e09d4249ce52caa1e7539c44100f34d23fd4fca3c1a6802a89364561d64';
+const replay = `
+open Solidity.TrustSurface.CompiledTwinMigrationV2 in
+run_cmd do
+  for (p, entry) in inventory do
+    let mut route := "-"
+    let mut family := "interpreterOpen"
+    match entry with
+    | none => unless interpreterOpen.contains p do throwError "unexpected open pair"
+    | some e =>
+      let .migration r := e.claim | throwError "unexpected original claim"
+      unless consume p (.migration r) e && !consume p .original e do
+        throwError "migration refusal or original upgrade"
+      family ← if memoFrame.contains r then pure "memoFrame"
+        else if loops.contains r then pure "loops" else throwError "unknown route"
+      route := match r with
+        | .quoteRead => "quoteRead"
+        | .quoteWrite => "quoteWrite"
+        | .bodyRead => "bodyRead"
+        | .bodyWrite => "bodyWrite"
+        | .frame => "frame"
+        | .typedLoop => "typedLoop"
+        | .machineLoop => "machineLoop"
+    IO.println (String.intercalate "\\t" ["CIFIX_PAIR", p.logical.toString,
+      p.compiled.toString, family, route])
+`;
+
+function replayProducer(source, anchor, tree) {
+  if (sha(source) !== protocolDigest) throw Error('unreviewed CIFIX producer revision');
+  const imports = [...source.matchAll(/^import (Solidity\.\S+)$/gmu)].map(match => match[1]);
+  const env = {...process.env, LEAN_NUM_THREADS: '1'};
+  execFileSync('lake', ['build', ...imports], {env, stdio: ['ignore', 2, 2]});
+  const output = execFileSync('lake', ['env', 'lean', '-j1', '--tstack=131072', '--stdin'], {
+    env, encoding: 'utf8', input: 'import Lean.Elab.Command\n' + source + replay,
+  });
+  const originals = referenceRows(anchor);
+  const receipts = new Map();
+  const rows = output.split('\n').filter(line => line.startsWith('CIFIX_PAIR\t')).map(line => {
+    const [, declaration, implementation, family, replacement] = line.split('\t');
+    const module = originals.find(row => row.declaration === declaration)?.module ?? '<unknown>';
+    const row = {module, declaration, implementation, family, kernelEquality: null, migration: null};
+    if (replacement !== '-') {
+      const path = 'inventory/' + replacement;
+      const bytes = JSON.stringify({schema: 1, tree, ...identity(row), replacement,
+        status: 'checked-v2-migration', protocolDigest});
+      receipts.set(path, bytes);
+      row.migration = {replacement, path, sha256: sha(bytes)};
+    }
+    return row;
+  });
+  return {candidate: {schema: 1, tree, rows}, readReceipt: path => receipts.get(path)};
+}
+
 async function main(args) {
   if (args[0] === '--extract-current' && args.length === 1 && process.send) {
     process.send(extractCurrent(), error => {
       process.disconnect();
       if (error) {
-        console.error(error.message);
+        if (error.stdout) process.stderr.write(error.stdout);
+    console.error(error.message);
         process.exitCode = 1;
       }
     });
@@ -260,17 +320,24 @@ async function main(args) {
     return git('rev-parse', 'HEAD^{tree}');
   };
   const tree = cleanTree();
-  const [reference, candidate] = args.map(path => JSON.parse(readFileSync(path, 'utf8')));
+  const reference = JSON.parse(readFileSync(args[0], 'utf8'));
+  const input = readFileSync(args[1], 'utf8');
   const anchor = readFrozenInventory();
+  const producer = args[1].endsWith('.lean') ? replayProducer(input, anchor, tree) : null;
+  const candidate = producer?.candidate ?? JSON.parse(input);
   const currentRows = await currentEvidence();
   if (tree !== cleanTree()) throw Error('candidate tree changed during trust extraction');
-  const result = audit(reference, candidate, {anchor, tree, currentRows, readReceipt});
+  const result = audit(reference, candidate, {
+    anchor, tree, currentRows, readReceipt: producer?.readReceipt ?? readReceipt,
+  });
+  if (producer) result.producerSha256 = protocolDigest;
   console.log(JSON.stringify(result, null, 2));
   if (!result.ok) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main(process.argv.slice(2)).catch(error => {
+    if (error.stdout) process.stderr.write(error.stdout);
     console.error(error.message);
     process.exitCode = 1;
   });
