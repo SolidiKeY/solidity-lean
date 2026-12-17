@@ -1,5 +1,5 @@
 import Solidity.Frontend.ExecutableAst.Shared.Scope
-import Solidity.Semantics.Callback
+import Solidity.Calculus.CallbackHolds
 
 /-! # Existing intrinsic obligation construction
 
@@ -69,21 +69,43 @@ def assertionObligation (lowerBodyLoops : BodyLoopLowerer) (callPre : PlainEntry
   return Fml.closeN true Γ (.imp (callPre C Γ)
     (.imp (Fml.wt C) (.modal m program .nil .tt)))
 
+private def checkCallbacks {C : Contract} :
+    Except String (Fml C []) → Except String (Fml C [])
+  | .error reason => .error reason
+  | .ok φ => if φ.callsBack false then .error "direct obligation requires callback semantics"
+      else .ok φ
+
+/-- Preserve the exact producer formula, including its modality and all
+invariant, frame and postcondition obligations. -/
+theorem checkCallbacks_ok {C : Contract} (result : Except String (Fml C [])) (φ : Fml C []) :
+    checkCallbacks result = .ok φ ↔ result = .ok φ ∧ φ.callsBack false = false := by
+  cases result with
+  | error => simp [checkCallbacks]
+  | ok ψ => cases h : ψ.callsBack false <;> simp [checkCallbacks, h] <;> grind
+
 /-- One executable choice of the existing specified/plain formula builders.
 The explicit callbacks must be the reviewed producer helpers at source call sites. -/
 def obligation (lowerBodyLoops : BodyLoopLowerer) (callPre : PlainEntryPre)
     (C : Contract) (name : String) (specified box : Bool) :
     Except String (Fml C []) :=
-  do
-    -- The runtime reports the tag from the selected function. Never return
-    -- a plain row for a contract whose invariant needs the specified route.
-    unless specified || C.inv.isEmpty do
-      throw "contract invariant needs specified function dispatch"
-    let φ ← if specified then specObligation C name
-      else assertionObligation lowerBodyLoops callPre C name box
-    -- Even an explicit noCallback directive must not turn a callback-dependent
-    -- obligation into an ordinary validity claim (validT_noCallback_iff).
-    if φ.callsBack false then throw "direct obligation requires callback semantics"
-    return φ
+  checkCallbacks (if specified then specObligation C name
+    else if !C.inv.isEmpty then .error "contract invariant needs specified function dispatch"
+    else if C.widths.any (fun row => row.1.endsWith "#address") then
+      .error "compact verifier: unsupported type address"
+    else assertionObligation lowerBodyLoops callPre C name box)
+
+theorem specified_obligation_iff (lower : BodyLoopLowerer) (pre : PlainEntryPre)
+    (C : Contract) (name : String) (box : Bool) (φ : Fml C []) :
+    obligation lower pre C name true box = .ok φ ↔
+      specObligation C name = .ok φ ∧ φ.callsBack false = false :=
+  checkCallbacks_ok (specObligation C name) φ
+
+/-- No noCallback directive can turn a callback-dependent proof into a
+plain validity result. This covers the plain, specified and retry paths. -/
+theorem obligation_noCallback_iff {lower : BodyLoopLowerer} {pre : PlainEntryPre}
+    {C : Contract} {name : String} {specified box : Bool} {φ : Fml C []}
+    (h : obligation lower pre C name specified box = .ok φ) (I : Invariant C) :
+    ValidT (.noCallback I) φ ↔ Fml.Valid φ :=
+  validT_noCallback_iff ((checkCallbacks_ok _ φ).mp h).2
 
 end Solidity.Frontend.ExecutableAst.Shared

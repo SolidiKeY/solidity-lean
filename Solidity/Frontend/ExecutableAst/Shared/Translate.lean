@@ -6,8 +6,8 @@ import Solidity.Frontend.SolcJson.Contract
 
 Extracted from Tools.DirectRuntime at the frozen dispatch base. Recursive
 one-step functions accept explicit readers for owned extension modules.
-H90 adds primitive narrow locals with their source spelling; parameter/state
-readers and unrelated refusal paths retain the original fragment/errors.
+Narrow locals retain their source spelling. The executable reader opts into
+marked parameters and state roots for specified functions.
 This module depends on neither Frontend.Import nor Frontend.Testing.
 Producer migration and parity are separate required gates.
 -/
@@ -243,6 +243,17 @@ def expressionStep (read : Json → Except String RawExpr) (j : Json) : Except S
       let some n := s.toNat? | throw "nondecimal literal"
       return .num n
     | _ => throw "literal kind"
+  | "FunctionCall" =>
+    let fn ← field j "expression"
+    unless J.str? j "kind" == some "typeConversion" &&
+        J.kind fn == "ElementaryTypeNameExpression" && J.tyStr fn == "type(address)" &&
+        J.tyStr j == "address" && J.str? ((J.opt fn "typeName").getD .null) "name" == some "address" do
+      throw "compact verifier: unsupported expression"
+    let [a] := (← arr j "arguments").toList | throw "address conversion arity"
+    unless J.kind a == "Literal" && constTy a do throw "address conversion needs a literal"
+    let some n := (constVal a).bind Q.int? | throw "noninteger address literal"
+    unless 0 ≤ n && n < (2 : Int) ^ 160 do throw "out-of-range address literal"
+    return .call "address" [← read a]
   | "Identifier" => return .name (← str j "name")
   | "IndexAccess" =>
     let base ← read (← field j "baseExpression")
@@ -294,6 +305,11 @@ def precedence : String → Nat
   | "<" | ">" | "<=" | ">=" => 4
   | "+" | "-" => 5 | "*" | "/" | "%" => 6 | _ => 0
 
+private def specIdentifier (s : String) : Bool :=
+  !["net", "address", "true", "false"].contains s &&
+    s.toList.head?.any (fun c => c.isAlpha || c == '_') &&
+    s.toList.all (fun c => c.isAlphanum || c == '_')
+
 partial def specExpr (min : Nat) (ts : List String) : Except String (SpecExpr × List String) := do
   let (left, rest) ← atom ts
   loop left rest none
@@ -317,6 +333,7 @@ where
       match rest with | ")" :: tail => return (.old e, tail) | _ => throw "old parenthesis"
     | "\\" :: q :: ty :: name :: ";" :: rest => do
       unless q == "forall" || q == "exists" do throw "unsupported quantifier"
+      unless specIdentifier name do throw "invalid quantifier binder"
       let some p := PrimTy.ofName? ty | throw "quantifier type"
       let (body, tail) ← specExpr 0 rest
       return (if q == "forall" then .all p name body else .ex p name body, tail)
@@ -335,7 +352,9 @@ where
       let (key, tail) ← specExpr 0 rest
       let "]" :: tail := tail | throw "specification index"
       loop (.index left key) tail previous
-    | "." :: name :: rest => loop (.field left name) rest previous
+    | "." :: name :: rest =>
+      unless specIdentifier name do throw "invalid specification member"
+      loop (.field left name) rest previous
     | "<->" :: rest =>
       if min > 0 then return (left, ts)
       let (right, tail) ← specExpr 1 rest
@@ -357,6 +376,7 @@ def specification (j : Json) : Except String FunSpec := do
   let mut out : FunSpec := {}
   for clause in ← keyClauses (docText j) do
     if clause.kind == "box" then continue
+    if ledgerAssignable clause then throw "assignable ledger location outside storage frame"
     unless clause.kind == "requires" || clause.kind == "ensures" do throw "specification directive"
     let (e, rest) ← specExpr 0 (← tokens clause.text)
     unless rest.isEmpty do throw "unsupported specification suffix"
@@ -461,6 +481,8 @@ def statementsStep
       if identity < 0 && name == "revert" then
         unless (← arr e "arguments").isEmpty do throw "revert with data"
         return [.revert]
+      if identity > 0 && name != "assert" && name != "require" then
+        throw s!"non-builtin call to {name}: direct runtime lacks callee context"
       unless identity < 0 && (name == "assert" || name == "require") do
         throw "non-builtin call"
       let args ← arr e "arguments"
@@ -490,12 +512,29 @@ def reader : Reader := { typeName, expression, statements, params, specification
 
 /-- Address declarations must preserve their marker, including under mapping
 keys and array elements. Keep the unmarked primitive reader unchanged. -/
+private def addressType (j : Json) (key : Bool) : Except String (Ty × RawTy) := do
+  let d ← field j "typeDescriptions"
+  let payable := J.tyStr j == "address payable"
+  -- solc omits mutability on mapping keys. Require the exact nonpayable
+  -- compiler identity there. Both forms use Syntax.Contract's addressRows.
+  let mutability := if payable then "payable" else "nonpayable"
+  unless J.kind j == "ElementaryTypeName" && J.str? j "name" == some "address" &&
+      (J.tyStr j == "address" || payable) &&
+      J.str? d "typeIdentifier" == some (if payable then "t_address_payable" else "t_address") &&
+      (J.str? j "stateMutability" == some mutability ||
+        (key && !payable && !(field j "stateMutability").isOk)) do
+    throw "inconsistent address type metadata"
+  return (.prim .uint, .named "address")
+
 private partial def specifiedType (j : Json) : Except String (Ty × RawTy) := do
   if J.kind j == "ElementaryTypeName" && J.str? j "name" == some "address" then
-    unless (str j "stateMutability").toOption == some "nonpayable" &&
-        (J.str? ((J.opt j "typeDescriptions").getD .null) "typeString") == some "address" do
-      throw "expected nonpayable address type metadata"
-    return (.prim .uint, .named "address")
+    return ← addressType j false
+  if J.kind j == "Mapping" then
+    let k ← field j "keyType"
+    if J.str? k "name" == some "address" then
+      let (_, raw) ← addressType k true
+      let (v, rv) ← specifiedType (← field j "valueType")
+      return (.mapping .uint v, .mapping raw rv)
   typeNameStep specifiedType j
 
 private def specifiedParams (j : Json) (returns : Bool) (fresh : String) :
@@ -506,10 +545,12 @@ private def specifiedParams (j : Json) (returns : Bool) (fresh : String) :
     let n ← str p "name"
     if n.isEmpty && !returns then throw "unnamed parameter"
     let name := if n.isEmpty then s!"{fresh}{i}" else n
-    if (← str (← field p "typeDescriptions") "typeString") == "address" then
-      let (.prim .uint, .named "address") ← specifiedType (← field p "typeName")
-        | throw "inconsistent address parameter"
-      widths := widths ++ [(name ++ "#address", 20)]
+    if ["address", "address payable"].contains (J.tyStr p) then
+      let t ← field p "typeName"
+      let _ ← addressType t false
+      unless J.tyStr p == J.tyStr t && (← field p "typeDescriptions") == (← field t "typeDescriptions") do
+        throw "inconsistent address parameter"
+      widths := widths ++ addressRows.map fun (path, w) => (name ++ path, w)
       ps := ps ++ [(name, .prim .uint)]
     else ps := ps ++ [(name, ← prim p)]
   return (ps, widths)
@@ -531,12 +572,56 @@ private def decodeFunction (read : Reader) (j : Json) (avoid : String) : Except 
   let payable := (← str j "stateMutability") == "payable"
   return (← str j "name", { params := ps, rets := rs, body, spec, payable, widths := inputs ++ outputs })
 
+/-- Resolve local enum names by compiler identity. Their declaration order is
+the numeric encoding used by both enumLit? and SpecExpr.term. -/
+private def enumTable (members : Array Json) :
+    Except String (List (String × List String)) := do
+  let mut enums : List (String × List String) := []
+  for n in members do
+    if J.kind n != "EnumDefinition" then continue
+    let name ← str n "name"
+    let values ← (← arr n "members").toList.mapM fun v => do
+      unless J.kind v == "EnumValue" do throw "malformed enum member"
+      str v "name"
+    unless (J.id? n).any (· > 0) && !name.isEmpty && !values.isEmpty &&
+        values.length ≤ 256 && values.eraseDups == values &&
+        !(enums.any (·.1 == name)) do throw "malformed enum declaration"
+    enums := enums ++ [(name, values)]
+  return enums
+
+private def enumState (members : Array Json) (t : Json) : Except String (Ty × RawTy) := do
+  let some id := J.ref? t | throw "missing state type identity"
+  let [e] := members.toList.filter (fun n => J.id? n == some id)
+    | throw "unresolved or ambiguous state type"
+  unless J.kind e == "EnumDefinition" do throw "state type is not a local enum"
+  let name ← str e "name"
+  let path ← field t "pathNode"
+  unless J.ref? path == some id && J.str? path "name" == some name &&
+      J.tyStr t == "enum " ++ (← str e "canonicalName") do throw "inconsistent local enum type"
+  return (.prim .uint, .named name)
+
+/-- A compiler-folded, unreferenced uint constant is neither a mutable cell
+nor an entry hypothesis. Check both resolved references and unbound NatSpec
+and loop text. Reject even ambiguous textual occurrences conservatively. -/
+private def unusedConstant (c n : Json) : Bool := Id.run do
+  let some id := J.id? n | return false
+  let some name := J.str? n "name" | return false
+  if id ≤ 0 || name.isEmpty || J.tyStr n != "uint256" ||
+      J.opt n "constant" != some (.bool true) then return false
+  let some v := J.opt n "value" | return false
+  let some value := (constVal v).bind Q.int? | return false
+  unless constTy v && value ≥ 0 && value < (2 : Int) ^ 256 do return false
+  return !(J.nodes c).any fun x =>
+    J.ref? x == some id || (J.kind x == "Identifier" && J.str? x "name" == some name) ||
+    ((docText x).splitOn name).length > 1 ||
+    (J.opt x "loopSpec").any (fun tags => (tags.compress.splitOn name).length > 1)
+
 private def decodeContract (read : Reader) (j : Json) : Except String Contract := do
   unless (← str j "contractKind") == "contract" && (← arrDefault j "baseContracts").isEmpty do throw "inheritance or interface"
   let mut inv := []
   let clauses ← directContractClauses (docText j)
   for clause in clauses do
-    -- The executable statement grammar excludes external calls and payments.
+    -- obligation checks callsBack false on every output (including retries).
     if clause.kind == "noCallback" then continue
     unless clause.kind == "invariant" do throw s!"unsupported contract directive {clause.kind}"
     let (e, rest) ← specExpr 0 (← tokens clause.text)
@@ -546,17 +631,25 @@ private def decodeContract (read : Reader) (j : Json) : Except String Contract :
   let mut widths := []
   let mut inits := []
   let members ← arr j "nodes"
+  let enums ← enumTable members
   let marked := read.specifiedAddresses && (!clauses.isEmpty || members.any fun n =>
     J.kind n == "FunctionDefinition" && isSpecified ((keyClauses (docText n)).toOption.getD []))
   for n in members do
     match ← node n with
     | "VariableDeclaration" =>
+      if (← str n "mutability") == "constant" && read.specifiedAddresses then
+        unless unusedConstant j n do throw "constant needs resolved substitution or evaluation"
+        continue
       unless (← str n "mutability") == "mutable" do throw "state initializer or constant"
+      if J.opt n "constant" == some (.bool true) then throw "inconsistent constant declaration"
       if (n.getObjValAs? String "storageLocation").toOption == some "transient" then throw "transient storage"
       let name ← str n "name"
-      let (ty, raw) ← (if marked then specifiedType else read.typeName) (← field n "typeName")
-      if marked then
-        let (_, rows) ← elabTyW { vars := [] } raw
+      let t ← field n "typeName"
+      let localEnum := J.kind t == "UserDefinedTypeName" && !enums.isEmpty
+      let (ty, raw) ← if localEnum then enumState members t
+        else if marked then specifiedType t else read.typeName t
+      if marked || localEnum then
+        let (_, rows) ← elabTyW { vars := [], enums } raw
         widths := widths ++ rows.map fun (path, w) => (name ++ path, w)
       if let some value := optional n "value" then
         -- Initializers run at deployment only. Never assume them at call entry.
@@ -568,11 +661,11 @@ private def decodeContract (read : Reader) (j : Json) : Except String Contract :
       -- Applied modifiers are still refused by decodeFunction.
       unless (← keyClauses (docText n)).isEmpty do throw "modifier specification"
       unless (J.id? n).any (· > 0) && (J.opt n "body").isSome do throw "incomplete modifier declaration"
-    | "FunctionDefinition" => pure ()
+    | "FunctionDefinition" | "EnumDefinition" => pure ()
     | _ => throw "contract member"
   if h : vars.all (fun nt => nt.2.okDeep) = true then
     if hn : Semantics.nodupKeysB vars = true then
-      return { vars, inv, widths, inits, vars_ok := h, vars_nodup := hn }
+      return { vars, inv, widths, inits, enums, vars_ok := h, vars_nodup := hn }
     else throw "duplicate storage root"
   else throw "ill-formed storage type"
 
