@@ -153,6 +153,7 @@ structure RequestGoalCapture where
   member : Json
   sourceId : Int
   functionName : String
+  /-- Function-local clauses. The effective tag also includes contract invariants. -/
   specified : Bool
   box : Bool
   retry : Bool
@@ -273,7 +274,7 @@ private def requestPlan (request : Json) : Except String RequestPlan := do
     | .ok (some (name, clauses)) =>
       let specified := clauses.any (fun c => c.kind == "requires" || c.kind == "ensures")
       let push (result : Json) : RequestPlan :=
-        match finishRow n name specified result with
+        match finishRow n name (usesSpecification base specified) result with
         | .error reason => .done (.error reason)
         | .ok result => next (rows.push result)
       let unsupported (reason : String) := push (Json.mkObj [

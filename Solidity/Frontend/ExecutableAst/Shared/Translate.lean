@@ -560,7 +560,9 @@ private def decodeFunction (read : Reader) (j : Json) (avoid : String) : Except 
   let mut fresh := "__solidity_direct_return_"
   while (avoid.splitOn fresh).length > 1 do fresh := fresh ++ "_"
   let decode := fun p ret =>
-    if read.specifiedAddresses && (!spec.requires.isEmpty || !spec.ensures.isEmpty) then
+    -- Only the obligation builder sees both declaration and contract clauses.
+    -- Keep address markers here and enforce the plain refusal at that boundary.
+    if read.specifiedAddresses then
       specifiedParams p ret fresh
     else do pure (← read.params p ret fresh, [])
   let (ps, inputs) ← decode (← field j "parameters") false

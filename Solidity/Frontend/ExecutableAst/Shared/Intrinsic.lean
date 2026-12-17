@@ -83,14 +83,21 @@ theorem checkCallbacks_ok {C : Contract} (result : Except String (Fml C [])) (φ
   | error => simp [checkCallbacks]
   | ok ψ => cases h : ψ.callsBack false <;> simp [checkCallbacks, h] <;> grind
 
+/-- The runtime captures the function's clause flag separately. Both its row
+tag and the builder must also account for the contract invariant. -/
+def usesSpecification (C : Contract) (functionSpec : Bool) : Bool :=
+  functionSpec || !C.inv.isEmpty
+
+private def hasAddress (rows : List (String × Nat)) : Bool :=
+  rows.any fun row => row.1.endsWith "#address"
+
 /-- One executable choice of the existing specified/plain formula builders.
 The explicit callbacks must be the reviewed producer helpers at source call sites. -/
 def obligation (lowerBodyLoops : BodyLoopLowerer) (callPre : PlainEntryPre)
     (C : Contract) (name : String) (specified box : Bool) :
     Except String (Fml C []) :=
-  checkCallbacks (if specified then specObligation C name
-    else if !C.inv.isEmpty then .error "contract invariant needs specified function dispatch"
-    else if C.widths.any (fun row => row.1.endsWith "#address") then
+  checkCallbacks (if usesSpecification C specified then specObligation C name
+    else if hasAddress C.widths || (Semantics.lookupBy name C.funs).any (hasAddress ·.widths) then
       .error "compact verifier: unsupported type address"
     else assertionObligation lowerBodyLoops callPre C name box)
 
@@ -99,6 +106,12 @@ theorem specified_obligation_iff (lower : BodyLoopLowerer) (pre : PlainEntryPre)
     obligation lower pre C name true box = .ok φ ↔
       specObligation C name = .ok φ ∧ φ.callsBack false = false :=
   checkCallbacks_ok (specObligation C name) φ
+
+theorem invariant_obligation_iff (lower : BodyLoopLowerer) (pre : PlainEntryPre)
+    (C : Contract) (name : String) (box : Bool) (φ : Fml C []) (h : C.inv.isEmpty = false) :
+    obligation lower pre C name false box = .ok φ ↔
+      specObligation C name = .ok φ ∧ φ.callsBack false = false := by
+  simp [obligation, usesSpecification, h, checkCallbacks_ok]
 
 /-- No noCallback directive can turn a callback-dependent proof into a
 plain validity result. This covers the plain, specified and retry paths. -/

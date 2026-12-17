@@ -64,6 +64,12 @@ info: 'Solidity.Frontend.ExecutableAst.Shared.obligation_noCallback_iff' depends
 #guard_msgs in
 #print axioms obligation_noCallback_iff
 
+example (lower : BodyLoopLowerer) (pre : PlainEntryPre) (C : Contract)
+    (name : String) (box : Bool) (φ : Fml C []) (inv : C.inv.isEmpty = false) :
+    obligation lower pre C name false box = .ok φ ↔
+      specObligation C name = .ok φ ∧ φ.callsBack false = false :=
+  invariant_obligation_iff lower pre C name box φ inv
+
 private def source (file : String) : IO Json := do
   let j ← IO.ofExcept (Json.parse (← IO.FS.readFile file))
   let some c := (J.nodes j).find? (fun n => J.kind n == "ContractDefinition")
@@ -95,6 +101,20 @@ private def auditFixtures (mapping counter enums : String) : IO Unit := do
   let guarded ← IO.ofExcept (capture (withDoc "@custom:key noCallback") "set")
   unless guarded.specified && !guarded.formula.callsBack false do
     throw (IO.userError "callback guard failed")
+  -- Removing both function clauses must still build the specified formula.
+  for doc in ["", "@custom:key box"] do
+    let only := changeMember c "set" fun n =>
+      n.setObjVal! "documentation" (Json.mkObj [("text", toJson doc)])
+    let (rows, goals) ← IO.ofExcept (Tools.DirectRuntime.checkWithGoals (Json.mkObj
+      [("contract", only), ("function", toJson "set"), ("listing", toJson true)]))
+    let [goal] := goals.toList | throw (IO.userError "invariant-only capture")
+    let row ← IO.ofExcept (rows.getArrVal? 0)
+    unless J.str? row "tag" == some "specified" && J.str? row "status" == some "ready" &&
+        !goal.specified && goal.contract.inv.length == 1 do
+      throw (IO.userError "invariant-only dispatch")
+    let invalid := only.setObjVal! "documentation" (Json.mkObj
+      [("text", toJson "@custom:key invariant unknown == 0")])
+    if (capture invalid "set").isOk then throw (IO.userError "ignored invariant")
   let badKey := changeMember c "myMap" fun n => changeField n "typeName" fun t =>
     changeField t "keyType" fun k => changeField k "typeDescriptions" fun d =>
       d.setObjVal! "typeIdentifier" (toJson "t_address_payable")
