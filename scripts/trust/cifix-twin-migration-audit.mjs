@@ -166,7 +166,13 @@ function currentEvidence() {
 
 async function main(args) {
   if (args[0] === '--extract-current' && args.length === 1 && process.send) {
-    process.send(extractCurrent());
+    process.send(extractCurrent(), error => {
+      process.disconnect();
+      if (error) {
+        console.error(error.message);
+        process.exitCode = 1;
+      }
+    });
     return;
   }
   if (args.length !== 2) throw Error('usage: node scripts/trust/cifix-twin-migration-audit.mjs REFERENCE.json CANDIDATE.json');
