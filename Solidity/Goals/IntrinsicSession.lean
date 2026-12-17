@@ -4,46 +4,32 @@ import Solidity.Semantics.Callback
 import Solidity.Semantics.TransientWorld
 import Solidity.Correctness.IntrinsicSession.EnvironmentProjection
 
-/-! The intrinsic-session plan goal (`is0-intrinsic-session`), one module per goal. -/
-
 namespace Solidity.Goals
 
 open Solidity.Goal
 
-/-! The obligation is a concrete `Roadmap.IntrinsicSpec` whose worlds are read as
-actual typed contract worlds (`ContractWorld.World` over a catalog of `Contract`s,
-with the `Prog`s it runs) and whose sessions are tied, boundary by boundary, to
-the existing frame semantics. `View.Boundary x en h n t`: the session of world `x`
-in `en` is at a transaction boundary after exactly the history `h`, with `n`
-actions issued, in the typed world `t`; boundaries are observed at bounds without
-resource failure, and every listed world is one. At a boundary, a deployment or
-transaction whose body never leaves its contract (`Prog.callsBack true = false`,
-no response table changing its result) is exactly `World.transact` of
-`World.create` / `World.call`: the logical `Prog.run`, with no fuel in the
-statement. Exhaustion and divergence yield no event at a bound without resource
-failure (`ContractWorld.catchable`); a completed run is observed at some such
-bound. Dropped requests (`Funded`, read as `Lang.Affordable` at the boundary's
-history), credits, the session's end, the callee strategy's moves, `Forward`,
-`Guard` and the environment maps are those of `Roadmap/Contracts.lean`.
+/-! The `Roadmap.IntrinsicSpec` ties typed contract worlds and programs to frame semantics at
+`View.Boundary`: after exactly history `h` and `n` actions in typed world `t`, at a bound without
+resource failure. Every listed world is such a boundary. A deployment or transaction whose body never
+leaves its contract (`Prog.callsBack true = false`, with no response table changing its result) is exactly
+`World.transact` of `World.create` / `World.call`: logical `Prog.run`, without fuel in the statement.
+Exhaustion and divergence yield no event at a bound without resource failure (`ContractWorld.catchable`);
+a completed run is observed at some such bound. Dropped requests (`Funded`, read as `Lang.Affordable` at
+the boundary history), credits, session end, callee strategy moves, `Forward`, `Guard` and environment maps
+are as in `Roadmap/Contracts.lean`.
 
-Not determined by the typed definitions read here, so not chosen: how the
-strategy's answers reach a body that leaves its contract (`TTx.ext` is a table, a
-strategy reads the history) and every event of such a body past the move after a
-call; the revert data of a `THalt.panic` (it carries no code); the data of a
-successful deployment; what follows a reverted deployment or a credit whose sum
-is not a word; deployments and requests the code does not resolve; a request or
-deployment whose value the sender's funds in the world do not cover (the frame
-reverts there, the ledger may call it affordable); the final observation of a
-session without outcomes; whether the world after a deployment or a credit is
-listed; bounds with resource failures, beyond an upper bound on the outcome a
-determined first step shows there (its own, or a revert with empty data: no
-failing bound need exist); environments that are not allowed; and the preimages
-a run hashes and the slot preimages of the keys a typed storage holds
-(`View.stored` need only be accounted for, so this goal does not pin `Forward` and
-`Guard` beyond their definitions). Within a determined step the frame's own
-accounting is the typed world's: global funds, debited from the sender on success.
-`Lang.Affordable` over a whole history is not required: `Fixed.ledger` is an
-arbitrary function and a transaction's history includes its inner events. -/
+The typed definitions do not determine how strategy answers reach a body leaving its contract (`TTx.ext`
+is a table, while a strategy reads history), or its events after the move following a call; panic revert
+data (`THalt.panic` has no code), successful deployment data, or what follows reverted deployment or a
+credit whose sum is not a word. Unresolved deployments and requests remain open, including values not
+covered by the sender's world funds (the frame reverts, though the ledger may call them affordable); the
+final observation without outcomes; and whether worlds after deployment or credit are listed. Bounds with
+resource failures are open beyond the upper bound on the outcome of a determined first step there (its
+own outcome or a revert with empty data; no failing bound need exist), as are disallowed environments,
+hash preimages and slot preimages of stored keys. `View.stored` need only be accounted for, so `Forward`
+and `Guard` are not pinned beyond their definitions. Within a determined step, the frame's accounting is
+the typed world's: global funds, debited from the sender on success. `Lang.Affordable` over a whole
+history is not required: `Fixed.ledger` is arbitrary and a transaction's history includes its inner events. -/
 namespace IntrinsicSession
 
 open Solidity.Roadmap
