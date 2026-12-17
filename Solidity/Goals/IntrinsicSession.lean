@@ -9,7 +9,7 @@ namespace Solidity.Goals
 open Solidity.Goal
 
 /-! The `Roadmap.IntrinsicSpec` ties typed contract worlds and programs to frame semantics.
-`View.Boundary x en h n t` puts the session of world `x` in `en` at typed world `t` after exactly
+`View.Boundary x en h n t` puts the session of world `x` in `en` at a transaction boundary in typed world `t` after exactly
 history `h` and `n` actions; boundaries are observed at bounds without resource failure. Every world
 listed at a bound without resource failure is such a boundary. At a boundary, a deployment or transaction
 whose body never leaves its contract (`Prog.callsBack true = false`, with no response table changing its result) is exactly
