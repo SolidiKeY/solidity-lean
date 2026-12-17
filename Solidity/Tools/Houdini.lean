@@ -217,14 +217,25 @@ def keeps (O : Oracle V S cs) (ks : List Nat) (i : Nat) : Bool :=
 obligations fail until none is dropped, at most `n` rounds; `none` when
 the rounds run out first. -/
 def filterFrom (O : Oracle V S cs) : Nat → List Nat → Option (List Nat)
-  | 0, _ => none
+  | 0, ks => if ks = [] then some [] else none
   | n + 1, ks =>
     let ks' := ks.filter (keeps O ks)
     if ks'.length = ks.length then some ks else filterFrom O n ks'
 
 /-- **Houdini**: `filterFrom` every candidate proposed. -/
 def filter (O : Oracle V S cs) (n : Nat) : Option (List Nat) :=
-  filterFrom O n (List.range cs.length)
+  -- Even a box with postcondition true can panic. Check the empty
+  -- conjunction explicitly, using cand's past-the-end value.
+  let result := filterFrom O n (List.range cs.length)
+  if result = some [] ∧ keeps O [] cs.length = false then none else result
+
+private theorem raw_result (O : Oracle V S cs) {n : Nat} {ks : List Nat}
+    (h : filter O n = some ks) :
+    filterFrom O n (List.range cs.length) = some ks := by
+  simp only [filter] at h
+  split at h
+  · contradiction
+  · exact h
 
 /-- The candidates kept, as formulas. -/
 def kept (cs : List (Spec C [])) (ks : List Nat) : List (Spec C []) := ks.map (cand cs)
@@ -236,7 +247,11 @@ theorem filterFrom_kept (O : Oracle V S cs) :
       (∀ i ∈ js, i ∈ ks) ∧
       ∀ i ∈ js, (∀ s < S.entries.length, V (Ob.spec S cs (.establish s i))) ∧
         ∀ s < S.steps.length, V (Ob.spec S cs (.preserve s js i))
-  | 0, _, _, h => nomatch h
+  | 0, ks, js, h => by
+    simp only [filterFrom] at h
+    split at h
+    · cases h; simp
+    · contradiction
   | n + 1, ks, js, h => by
     simp only [filterFrom] at h
     split at h
@@ -269,7 +284,7 @@ validity `V`, where a box over a conjunction is the boxes' conjunction. -/
 theorem filter_inductive (hand : BoxAnd V) (O : Oracle V S cs) {n : Nat} {ks : List Nat}
     (h : filter O n = some ks) (hne : ks ≠ []) :
     (∀ i ∈ ks, i < cs.length) ∧ Inductive V S (conj (kept cs ks)) := by
-  obtain ⟨hsub, hv⟩ := filterFrom_kept O n _ ks h
+  obtain ⟨hsub, hv⟩ := filterFrom_kept O n _ ks (raw_result O h)
   have hne' : kept cs ks ≠ [] := by simp [kept, hne]
   refine ⟨fun i hi => List.mem_range.1 (hsub i hi), fun s hs => ?_, fun s hs => ?_⟩
   · refine valid_conj hand s.pre s.prog _ hne' fun c hc => ?_
@@ -282,6 +297,33 @@ theorem filter_inductive (hand : BoxAnd V) (O : Oracle V S cs) {n : Nat} {ks : L
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hs
     have := (hv i hi).2 j hj
     simpa [Ob.spec, Site.preserves, conjAt, kept, List.getElem?_eq_getElem hj] using this
+
+/-- Sound for every successful return, including an empty conjunction. -/
+theorem filter_sound (hand : BoxAnd V) (O : Oracle V S cs) {n : Nat} {ks : List Nat}
+    (h : filter O n = some ks) :
+    (∀ i ∈ ks, i < cs.length) ∧ Inductive V S (conj (kept cs ks)) := by
+  by_cases hn : ks = []
+  · subst ks
+    have hr := raw_result O h
+    have hk : keeps O [] cs.length = true := by
+      cases he : keeps O [] cs.length
+      · simp [filter, hr, he] at h
+      · rfl
+    simp only [keeps, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hk
+    refine ⟨by simp, fun s hs => ?_, fun s hs => ?_⟩
+    · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hs
+      simpa [Ob.spec, cand, List.getD, List.getElem?_eq_getElem hj, kept, conj] using
+        O.sound _ (hk.1 j hj)
+    · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hs
+      simpa [Ob.spec, cand, List.getD, List.getElem?_eq_getElem hj, kept, conj, conjAt] using
+        O.sound _ (hk.2 j hj)
+  · exact filter_inductive hand O h hn
+
+/-- An entry prefix establishes the invariant before the first guard test.
+The guarded loop body preserves it before the next test. -/
+def System.ofLoop (entry body : Prog C [] []) (guard : Spec C []) : System C where
+  entries := [{ name := "entry", prog := entry }]
+  steps := [{ name := "body", pre := guard, prog := body }]
 
 /-- **The goal `invariantCandidatesFiltered`**: for every oracle sound for
 the calculus's validity (`Spec.Valid`; `Oracle.proves`, by `Proves.sound`,

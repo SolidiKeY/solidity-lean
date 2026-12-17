@@ -19,7 +19,13 @@ namespace Solidity.Examples.Tactics.Houdini
 open Solidity Solidity.Houdini
 open scoped Solidity.Scoped
 
-def C : Contract := contract!{ uint x; uint y; uint z; uint w; }
+def C : Contract := contract!{
+  uint x; uint y; uint z; uint w;
+  constructor() { x = 0; y = 0; z = 1; w = 0; }
+  function copy() public { y = x; }
+  function set() public { x = 3; y = 3; }
+  function poke() public { if (w == 1) { z = 2; } }
+}
 
 /-- The storage variable `r`. -/
 def sv (r : String) (h : C.rootType r = some (.prim .uint) := by rfl) : Tm C [] (.val .uint) :=
@@ -32,10 +38,13 @@ def lit (n : Nat) (h : PrimTy.uint.inRange (n : Int) = true := by decide) :
 
 /-- The constructor establishes; `copy`, `set` and `poke` preserve. -/
 def S : System C where
-  entries := [{ name := "constructor", prog := sol[C]{ x = 0; y = 0; z = 1; w = 0; } }]
-  steps := [{ name := "copy", prog := sol[C]{ y = x; } },
-            { name := "set", prog := sol[C]{ x = 3; y = 3; } },
-            { name := "poke", prog := sol[C]{ if (w == 1) { z = 2; } } }]
+  entries := [{ name := "constructor", prog := sol[C]{ constructor(); } }]
+  steps := [{ name := "copy", prog := sol[C]{ copy(); } },
+            { name := "set", prog := sol[C]{ set(); } },
+            { name := "poke", prog := sol[C]{ poke(); } }]
+
+-- Check that our call sites cover the entire declaration list.
+example : S.steps.map (·.name) = C.funs.map (·.1) := by decide +kernel
 
 /-- True and inductive, false, true but not inductive. -/
 def cs : List (Spec C []) := [.eq (sv "x") (sv "y"), .eq (sv "z") (lit 2), .eq (sv "z") (lit 1)]
