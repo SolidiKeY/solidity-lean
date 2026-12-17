@@ -59,6 +59,9 @@ A full `write` compiles what has no record one module at a time; HEARTBEATS_JOBS
 runs N at once.
 """
 import contextlib
+import ctypes
+import select
+import weakref
 import concurrent.futures, hashlib, itertools, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile
 
 # Import drift, measured (hb3 result): 1290 modules rebuilt with unchanged source under six
@@ -189,6 +192,29 @@ def import_closure(module, graph, dirs=None, watch=None):
     return seen
 
 
+class DirectoryMoves:
+    """A restored ancestor rename need not change any descendant's ctime."""
+
+    def __init__(self):
+        self.libc = ctypes.CDLL(None, use_errno=True)
+        self.fd = self.libc.inotify_init1(os.O_CLOEXEC | os.O_NONBLOCK)
+        if self.fd < 0:
+            raise OSError(ctypes.get_errno(), "heartbeats: cannot monitor input directories")
+        weakref.finalize(self, os.close, self.fd)
+
+    def watch(self, directory):
+        # IN_MOVE_SELF | IN_DELETE_SELF. Unrelated sibling writes, notably
+        # in /tmp, must not invalidate the snapshot.
+        if self.libc.inotify_add_watch(self.fd, os.fsencode(directory), 0xC00) < 0:
+            raise OSError(ctypes.get_errno(), "heartbeats: cannot watch directory", directory)
+
+    def verify(self):
+        events = select.poll()
+        events.register(self.fd, select.POLLIN)
+        if events.poll(0):
+            raise ValueError("heartbeats: measurement input changed: directory moved")
+
+
 class Tools:
     """The toolchain, the compiled plugin and the record store."""
 
@@ -205,6 +231,7 @@ class Tools:
         source = (HERE / "HeartbeatLinter.lean").read_bytes()
         key = hashlib.sha256(source + self.env.get("LEAN_GITHASH", "").encode()).hexdigest()[:16]
         self.graph = {}
+        self.moves = DirectoryMoves()
         self.stamps, self.links, self.link_paths = {}, {}, set()
         self.paths = {}
         self.setups = {}
@@ -257,11 +284,36 @@ class Tools:
         # Query the kernel-selected interpreter directly. ldd can substitute
         # its own loader and warn on perfectly readable non-executable DSOs.
         interpreter = elf_interpreter(self.lean)
-        command = [str(interpreter), "--list"] if interpreter else ["ldd"]
-        if interpreter:
-            yield interpreter
-        output = subprocess.check_output([*command, str(binary)], env=self.loader_environment(env),
-                                         cwd=ROOT, text=True, stderr=subprocess.STDOUT)
+        alias = None
+        with contextlib.ExitStack() as stack:
+            fds = ()
+            if interpreter:
+                yield interpreter
+                # Split preload names before expanding tokens, as glibc does.
+                # The executable also supplies already mapped SONAMEs to DSOs.
+                command = [str(interpreter), "--list"]
+                child = env
+                if str(binary) != self.lean:
+                    name = str(binary)
+                    if re.search(r"[ :$]", name):
+                        # --preload itself accepts a list. Pass a literal path
+                        # through a directory descriptor to retain DSO $ORIGIN.
+                        path = ROOT / binary
+                        parent = path if re.search(r"[ :$]", path.name) else path.parent
+                        fd = os.open(parent, os.O_PATH)
+                        stack.callback(os.close, fd)
+                        fds = (fd,)
+                        alias = f"/proc/self/fd/{fd}"
+                        name = alias if parent == path else f"{alias}/{path.name}"
+                    command.extend(["--preload", name])
+                command.append(self.lean)
+            else:
+                command = ["ldd", str(binary)]
+                child = self.loader_environment(env)
+            output = subprocess.check_output(command, env=child, cwd=ROOT, text=True,
+                                             pass_fds=fds, stderr=subprocess.STDOUT)
+            if alias:
+                output = output.replace(alias + "/", str(parent) + "/").replace(alias + " (", str(parent) + " (")
         if interpreter and output.strip() == "statically linked":
             return  # A DSO with no DT_NEEDED entries.
         for line in output.splitlines():
@@ -275,7 +327,9 @@ class Tools:
             path = ROOT / name
             if not path.is_file():
                 raise ValueError(f"heartbeats: unresolved native dependency of {binary}: {line}")
-            yield path
+            # The probed DSO is hashed independently of its dependencies.
+            if not interpreter or path != ROOT / binary:
+                yield path
 
     def watch_links(self, path):
         # Follow the full chain, not only lexical ancestors. A missing target
@@ -285,6 +339,10 @@ class Tools:
         self.link_paths.add(path)
         if path.parent != path:
             self.watch_links(path.parent)
+        if path.is_dir():
+            if not hasattr(self, "moves"):
+                self.moves = DirectoryMoves()
+            self.moves.watch(path)
         if path.is_symlink():
             self.links.setdefault(path, stat_stamp(path.lstat()))
             target = path.parent / path.readlink()
@@ -407,8 +465,13 @@ class Tools:
             "loader": [[[p.name, hashes[str(p)]] for p in self.resolutions[binary][1]]
                        for binary in (self.lean, self.plugin)]}
         self.environment = current
-        return fingerprint({"files": hashes, "loader": {
-            str(binary): list(map(str, paths)) for binary, (_, paths) in self.resolutions.items()}})
+        self.observer_path = self.plugin
+        # Store locations differ across fresh baseline and factory runs.
+        # Bind the observer bytes and actual resolution, not its cache path.
+        return fingerprint({"files": {k: v for k, v in hashes.items() if k != str(self.plugin)},
+                            "observer": hashes[str(self.plugin)],
+                            "loader": [list(map(str, self.resolutions[b][1]))
+                                       for b in (self.lean, self.plugin)]})
 
     def digest(self, path):
         # A rename of the containing directory and its restoration leave
@@ -439,21 +502,7 @@ class Tools:
         return tuple([name for name in listing.split("\n") if name.endswith(".lean")]
                      for listing in (broad, classifier))
 
-    def import_inventory(self, child):
-        """Mirror the Git view of VerifierPackageImports and cover ImportMetadata's source search."""
-        names = self.git_sources(child)
-        search = os.pathsep.join(str(ROOT / d) for d in os.get_exec_path(child))
-        programs = {}
-        for tool in ("git", "python3", "sha256sum"):
-            program = shutil.which(tool, path=search)
-            if not program:
-                raise ValueError(f"heartbeats: cannot resolve replay {tool}")
-            programs[tool] = pathlib.Path(program)
-            for directory in search.split(os.pathsep):
-                candidate = pathlib.Path(directory) / tool
-                self.watch(candidate)
-                if candidate == programs[tool]:
-                    break
+    def git_metadata(self, child, program):
         # In a linked worktree these can be in different Git directories.
         metadata = {}
         # Linked worktrees can redirect both the per-worktree and shared paths.
@@ -482,7 +531,7 @@ class Tools:
         elif system.returncode not in (0, 1, 129):
             system.check_returncode()
         # Older Git versions do not expose GIT_CONFIG_SYSTEM through var.
-        prefix = programs["git"].resolve().parent.parent
+        prefix = program.resolve().parent.parent
         for path in (pathlib.Path("/etc/gitconfig"), prefix / "etc/gitconfig"):
             self.watch(path)
         home = child.get("HOME")
@@ -509,6 +558,36 @@ class Tools:
         excludes = git_config("--path", "--default", default, "--get", "core.excludesFile").rstrip("\n")
         if excludes:
             self.watch(ROOT / excludes)
+        return metadata
+
+    def import_inventory(self, child):
+        """Mirror the Git view of VerifierPackageImports and cover ImportMetadata's source search."""
+        names = self.git_sources(child)
+        search = os.pathsep.join(str(ROOT / d) for d in os.get_exec_path(child))
+        programs = {}
+        for tool in ("git", "python3", "sha256sum"):
+            program = shutil.which(tool, path=search)
+            if not program:
+                raise ValueError(f"heartbeats: cannot resolve replay {tool}")
+            programs[tool] = pathlib.Path(program)
+            for directory in search.split(os.pathsep):
+                candidate = pathlib.Path(directory) / tool
+                self.watch(candidate)
+                if candidate == programs[tool]:
+                    break
+        # The classifier's Python startup can change LC_CTYPE (or a
+        # wrapper can select other Git configuration). Watch both consumers.
+        classifier_env = json.loads(subprocess.check_output(
+            ["python3", "-c", "import json, os; print(json.dumps(dict(os.environ)))"],
+            cwd=ROOT, env=child, stdin=subprocess.DEVNULL, stderr=subprocess.PIPE))
+        metadata = [self.git_metadata(child, programs["git"])]
+        if classifier_env != child:
+            program = shutil.which("git", path=os.pathsep.join(
+                str(ROOT / d) for d in os.get_exec_path(classifier_env)))
+            if not program:
+                raise ValueError("heartbeats: cannot resolve classifier Git")
+            programs["classifier_git"] = pathlib.Path(program)
+            metadata.append(self.git_metadata(classifier_env, programs["classifier_git"]))
         # Cover the full source trees instead of approximating Lean.parseImports'.
         # Keep directory membership too: findLean selects the first package root,
         # even when the requested submodule is absent there.
@@ -627,6 +706,7 @@ class Tools:
         self.resolutions = {}
         self.external = {}
         self.inventory = None
+        self.moves = DirectoryMoves()
         self.stamps, self.links, self.link_paths = {}, {}, set()
         self.compiler_inputs(replay_environment(self, records))
         self.verify_snapshot()
@@ -642,6 +722,7 @@ class Tools:
         self.resolutions = {}
         self.external = {}
         # Retain the earliest observations, including links seen during header parsing.
+        self.moves = DirectoryMoves()
         self.stamps, self.links, self.link_paths = {}, {}, set()
         self.watch(ROOT / "lakefile.toml")
         dirs = source_dirs()
@@ -674,6 +755,8 @@ class Tools:
                 source_hash = self.digest(path)
                 self.external[path] = self.external_inputs(path, inventories, child)
                 argv, _ = replay_command(self, module, "<records>")
+                argv = ["--plugin=<observer>" if arg == f"--plugin={self.plugin}" else arg
+                        for arg in argv]
                 if argv[argv.index("--setup") - 1] != str(path):
                     raise ValueError(f"heartbeats: replay source changed for {module}")
                 out[module] = {"observer": self.environment["runtime"]["observer"], **libraries,
@@ -717,6 +800,8 @@ class Tools:
         for path, stamp in self.stamps.items():
             if stamp != file_stamp(path):
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
+
+        self.moves.verify()
 
     def kept(self, modules, records=None, *, snapshot=None):
         """module -> where its record is kept: named after a fingerprint of all its inputs, so a
@@ -1086,7 +1171,8 @@ def measure(tools, module, records, inputs):
     argv, env = replay_command(tools, module, records)
     # Compare the command we will actually execute. A second source lookup
     # could miss a transient shadow of a vendored module.
-    expected = list(inputs["argv"])
+    expected = [f"--plugin={tools.observer_path}" if arg == "--plugin=<observer>" else arg
+                for arg in inputs["argv"]]
     expected[expected.index("--setup") + 1] = str(setup_path)
     if (argv != expected or
             fingerprint(dict(env, HEARTBEATS_DIR="<records>")) != inputs["replay"]["env"]):

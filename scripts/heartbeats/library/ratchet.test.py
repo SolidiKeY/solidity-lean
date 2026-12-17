@@ -708,6 +708,85 @@ class MeasurementInputsTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "input changed"):
                     tools.verify_snapshot()
 
+    def test_restored_ancestor_above_external_source_and_compiler(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        top = self.root / "A/Top.lean"
+        outside = self.root.parent / "outside"
+        source = outside / "pkg/src/Top.lean"
+        source.parent.mkdir(parents=True)
+        top.rename(source)
+        top.symlink_to(source)
+        install = self.root.parent / "install"
+        compiler = install / "version/current/bin/lean"
+        compiler.parent.mkdir(parents=True)
+        compiler.touch()
+        tools.lean = str(compiler)
+        tools.startup = ratchet.compiler_stamps(tools.lean)
+        for directory in (outside, install):
+            with self.subTest(directory=directory):
+                tools.kept(["A.Top"])
+                saved = self.root.parent / "saved"
+                directory.rename(saved)
+                directory.mkdir()
+                directory.rmdir()
+                saved.rename(directory)
+                with self.assertRaisesRegex(ValueError, "input changed"):
+                    tools.verify_snapshot()
+
+    def test_classifier_only_empty_system_config(self):
+        tools = self.inventory_tools()
+        config = self.root.parent / "classifier.config"
+        config.touch()
+        wrapper = self.root / "bin/git"
+        wrapper.write_text(f"""#!/bin/sh
+if test "$LC_CTYPE" = C.UTF-8 && test -d "$HEARTBEATS_DIR"; then
+  export GIT_CONFIG_SYSTEM="{config}"
+fi
+exec /usr/bin/git "$@"
+""")
+        wrapper.chmod(0o755)
+        tools.env.update(PATH=str(wrapper.parent) + os.pathsep + os.defpath, LANG="C")
+        tools.kept(["A.Top"], self.store)
+        self.assertIn(config, tools.stamps)
+        config.write_text("[core]\nexcludesFile = ignore\n")
+        config.write_text("")
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+
+    def test_origin_preload_with_separator_and_executable_runpath(self):
+        tools = self.tools({"A.Top": "1"})
+        home = self.root / "tool chain:1"
+        home.mkdir()
+        def cc(name, code, *args):
+            ratchet.subprocess.run(["cc", "-x", "c", "-", *args, "-o", home / name],
+                                   input=code.encode(), check=True)
+        cc("libmapped.so", "int mapped(void){return 0;}", "-shared", "-fPIC", "-Wl,-soname,libmapped.so")
+        cc("pre.so", "int first(void){return 0;}", "-shared", "-fPIC")
+        cc("lean", "extern int mapped(void); int main(void){return mapped();}",
+           "-L", str(home), "-lmapped", "-Wl,-rpath,$ORIGIN")
+        cc("setup.so", "extern int mapped(void); int run(void){return mapped();}",
+           "-shared", "-fPIC", "-L", str(home), "-lmapped")
+        tools.lean = str(home / "lean")
+        setup = home / "setup.so"
+        setup.chmod(0o644)
+        for binary in (tools.lean, setup):
+            deps = list(ratchet.Tools.native_dependencies(tools, binary, {"LD_PRELOAD": "$ORIGIN/pre.so"}))
+            self.assertIn(home / "pre.so", deps)
+            self.assertIn(home / "libmapped.so", deps)
+
+    def test_observer_store_relocation_keeps_identical_inputs(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        def inputs(store, data):
+            tools.store = self.root.parent / store
+            tools.store.mkdir(exist_ok=True)
+            tools.plugin = tools.store / "HeartbeatLinter.so"
+            tools.plugin.write_bytes(data)
+            tools.args = ["-j1", f"--plugin={tools.plugin}"]
+            return tools.inputs(["A.Top"])
+        cold = inputs("cold-store", b"observer")
+        self.assertEqual(cold, inputs("baseline-store", b"observer"))
+        self.assertNotEqual(cold, inputs("baseline-store", b"changed"))
+
     def test_classifier_inherits_python_locale_and_scratch(self):
         tools = self.inventory_tools()
         wrapper = self.root / "bin/git"
