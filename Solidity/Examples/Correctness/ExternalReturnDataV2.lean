@@ -14,27 +14,35 @@ private def checkSuccess (data : List UInt8) (vs : List Word)
   Compatible flag (.success data) (.ok vs) ∧
   observe (C := C) (H := []) flag (.success data) = .returned expected
 
+/-- Check the read once, then use agreement to transport the expected result. -/
+private theorem checkedSuccess {data vs expected}
+    (compat : Compatible flag (.success data) (.ok vs))
+    (decoded : intrinsic (C := C) (H := []) flag (.ok vs) = .returned expected) :
+    checkSuccess data vs expected :=
+  ⟨(delivered_success (key := key) rfl).1, compat,
+    (observe_eq_intrinsic compat).trans decoded⟩
+
 theorem empty : checkSuccess [] [] (.error .revert) :=
-  ⟨(delivered_success (key := key) rfl).1, .short rfl, rfl⟩
+  checkedSuccess (.short rfl) rfl
 
 theorem empty_no_binders :
     observe (C := C) (H := []) Binders.nil (.success []) = .returned (.ok ((), [])) := rfl
 
 theorem short : checkSuccess (List.replicate 31 0) [] (.error .revert) :=
-  ⟨(delivered_success (key := key) rfl).1, .short rfl, rfl⟩
+  checkedSuccess (.short rfl) rfl
 
 theorem true_flag : checkSuccess (wordBytes 1) [⟨1, rfl⟩] (.ok ((true, ()), [])) :=
-  ⟨rfl, .complete rfl, rfl⟩
+  checkedSuccess (.complete rfl) rfl
 
 theorem false_flag : checkSuccess (wordBytes 0) [⟨0, rfl⟩] (.ok ((false, ()), [])) :=
-  ⟨rfl, .complete rfl, rfl⟩
+  checkedSuccess (.complete rfl) rfl
 
 theorem malformed : checkSuccess (wordBytes 2) [⟨2, rfl⟩] (.error .revert) :=
-  ⟨rfl, .complete rfl, rfl⟩
+  checkedSuccess (.complete rfl) rfl
 
 theorem trailing : checkSuccess (wordBytes 1 ++ wordBytes 2 ++ [255])
     [⟨1, rfl⟩] (.ok ((true, ()), [])) :=
-  ⟨rfl, .complete rfl, rfl⟩
+  checkedSuccess (.complete rfl) rfl
 
 private def checkFailure (data : List UInt8) (legacy : ExtResult)
     (expected : Observation C [] [.val .bool]) : Prop :=
@@ -43,25 +51,30 @@ private def checkFailure (data : List UInt8) (legacy : ExtResult)
   Compatible flag (.failure data) legacy ∧
   observe flag (.failure data) = expected
 
+private theorem checkedFailure {data legacy}
+    (compat : Compatible flag (.failure data) legacy) :
+    checkFailure data legacy (intrinsic flag legacy) :=
+  ⟨(delivered_failure (key := key) rfl).1, rfl, compat, observe_eq_intrinsic compat⟩
+
 theorem empty_failure : checkFailure [] (.other []) (.other []) :=
-  ⟨(delivered_failure (key := key) rfl).1, rfl, .other rfl, rfl⟩
+  checkedFailure (.other rfl)
 
 theorem opaque_failure : checkFailure (wordBytes 1) (.other (wordBytes 1))
     (.other (wordBytes 1)) :=
-  ⟨(delivered_failure (key := key) rfl).1, rfl, .other rfl, rfl⟩
+  checkedFailure (.other rfl)
 
 theorem error_suffix : checkFailure (encodeError [42] ++ [255]) (.error [42]) (.error [42]) :=
-  ⟨rfl, rfl, .error rfl, rfl⟩
+  checkedFailure (.error rfl)
 
 theorem panic_suffix : checkFailure (encodePanic 17 ++ [255]) (.panic ⟨17, rfl⟩)
     (.panic ⟨17, rfl⟩) :=
-  ⟨rfl, rfl, .panic rfl, rfl⟩
+  checkedFailure (.panic rfl)
 
 /-- A word-only table cannot justify arbitrary supplied success bytes. -/
 theorem mismatched_word :
     ¬ Compatible flag (.success (wordBytes 1)) (.ok [⟨0, rfl⟩]) := by
   intro h
-  have eq := observe_eq_intrinsic (C := C) (H := []) h
+  have eq := true_flag.2.2.symm.trans (observe_eq_intrinsic h)
   change Observation.returned (C := C) (H := []) (ρ := [.val .bool])
     (.ok ((true, ()), [])) = .returned (.ok ((false, ()), [])) at eq
   cases eq
