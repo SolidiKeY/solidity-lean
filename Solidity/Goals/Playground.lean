@@ -5,7 +5,7 @@ import Solidity.Site.Playground
 covers every request the page can send to `DirectRuntime`: shipped examples and
 edited source, for any AST from the pinned soljson.
 
-* Each proved or wrong verdict is the runtime's verdict on its built obligation,
+* Each verdict the page shows as proved or wrong is the runtime's verdict on its built obligation,
   true under its assumption record (`Sound`, `Covered`; `ValidA`, H9365).
 * A decided annotation-free loop retry (`unrollLoops`) holds for the original
   annotated obligation (`RetrySound`, H9363); every refuted row carries its
