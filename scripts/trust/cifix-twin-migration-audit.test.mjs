@@ -6,16 +6,17 @@ import {audit, readFrozenInventory} from './cifix-twin-migration-audit.mjs';
 const baseline = readFrozenInventory();
 const tree = 'a'.repeat(40);
 const families = {
-  'compiler-generated': /\.unsafe_impl_\d+$/u,
-  'explicit-safe': /^Solidity\.(?:TLoop\.run|Evm\.loopRun)$/u,
+  'interpreterOpen': /(?:\.unsafe_impl_\d+|\.evalNames|\.evalQuoteOpt)$/u,
+  'memoFrame': /^Solidity\.(?:CallMemo|QMemo|RecThunk)\./u,
+  'loops': /^Solidity\.(?:TLoop\.run|Evm\.loopRun)$/u,
 };
 const identity = ({module, declaration, implementation}) => ({module, declaration, implementation});
 
 function fixture() {
-  const reference = {schema: 1, rows: baseline.rows.filter(row => row.links.length === 0)};
+  const reference = {schema: 1, rows: structuredClone(baseline.rows.filter(row => !row.links.length))};
   const candidate = {schema: 1, tree, rows: reference.rows.map(row => ({
     ...identity(row),
-    family: Object.entries(families).find(([, pattern]) => pattern.test(row.declaration))?.[0] ?? 'explicit-unsafe',
+    family: Object.entries(families).find(([, pattern]) => pattern.test(row.declaration))[0],
     kernelEquality: null, migration: null,
   }))};
   const receipts = new Map();
@@ -43,9 +44,9 @@ test('complete exact open inventory of all three families is order independent',
   candidate.rows.reverse();
   const result = run();
   assert.equal(result.ok, true);
-  assert.deepEqual(Object.fromEntries(Object.keys({...families, 'explicit-unsafe': null}).map(
+  assert.deepEqual(Object.fromEntries(Object.keys(families).map(
     family => [family, result.rows.filter(row => row.family === family).length])),
-  {'compiler-generated': 19, 'explicit-safe': 2, 'explicit-unsafe': 7});
+  {'interpreterOpen': 21, 'memoFrame': 5, 'loops': 2});
   assert.equal(result.v1EqualityGaps.length, 28);
   assert.deepEqual(result.openObligations, result.v1EqualityGaps);
   assert.deepEqual(result.historicalEvidence, {status: 'UNVERIFIABLE', decision: 'H151'});
@@ -55,7 +56,7 @@ test('same-count substitution reports both sides, duplication and wrong family',
   const {candidate, run} = fixture();
   const original = identity(candidate.rows[0]);
   candidate.rows[0].implementation = 'Solidity.Different';
-  candidate.rows[1].family = 'explicit-safe';
+  candidate.rows[1].family = 'loops';
   candidate.rows.push({...candidate.rows[2]});
   const result = run();
   const {missing, extra, duplicate, substituted, misclassified} = result.diagnostics;
@@ -178,7 +179,7 @@ test('a duplicate and its wrong family are both reported in either row order', (
   for (const wrongFirst of [true, false]) {
     const {candidate, run} = fixture();
     const correct = candidate.rows[0];
-    const wrong = {...correct, family: 'explicit-safe'};
+    const wrong = {...correct, family: 'loops'};
     candidate.rows.splice(0, 1, ...(wrongFirst ? [wrong, correct] : [correct, wrong]));
     const result = run();
     assert.equal(result.ok, false);
@@ -201,5 +202,38 @@ test('an omitted or invalid candidate claim leaves fresh equality evidence intac
     assert.equal(result.rows[0].kernelEquality, theorem);
     assert.equal(result.v1EqualityGaps.length, 27);
     assert.equal(result.openObligations.length, 27);
+  }
+});
+
+test('completed reference binds exact labels to all 28 sites, independently of order', () => {
+  const {reference, candidate, run} = fixture();
+  for (const [i, row] of candidate.rows.entries()) {
+    reference.rows[i].family = row.family = 'site/' + row.family;
+  }
+  reference.rows.reverse();
+  assert.equal(run().ok, true);
+  for (const row of candidate.rows) {
+    const expected = row.family;
+    row.family = expected === 'site/interpreterOpen' ? 'site/memoFrame' : 'site/interpreterOpen';
+    const result = run();
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.diagnostics.misclassified, [{...identity(row), actual: row.family, expected}]);
+    row.family = expected;
+  }
+});
+
+test('reject partial, split, collapsed and compiler-provenance reference families', () => {
+  for (const label of [
+    (row, i) => i ? row.family : undefined,
+    (row, i) => i ? row.family : 'memoFrame',
+    row => row.family === 'loops' ? 'interpreterOpen' : row.family,
+    (_, i, original) => original.compilerGenerated ? 'generated' :
+      original.implementationUnsafe ? 'unsafe' : 'safe',
+  ]) {
+    const {reference, candidate, run} = fixture();
+    reference.rows.forEach((row, i) => {
+      row.family = candidate.rows[i].family = label(candidate.rows[i], i, row);
+    });
+    assert.throws(run, /famil/u);
   }
 });

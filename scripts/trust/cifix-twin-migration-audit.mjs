@@ -4,7 +4,12 @@
 // rows, or its 28 unresolved pairs). The frozen base anchors the exact set.
 // CANDIDATE is {schema: 1, tree: "<HEAD tree SHA>", rows: [...]}. Each row
 // names {module, declaration, implementation, family, kernelEquality, migration}.
-// family is compiler-generated, explicit-unsafe, or explicit-safe.
+// family describes the site, independent of how Lean generated the bridge.
+// With an unlabelled trust reference use interpreterOpen, memoFrame, loops.
+// A completed labelled reference supplies the exact wire spelling for each
+// family. Label all 28 or none. The partition is checked independently.
+// Use git show b3a3a92b887dd76d0284d16b54b2665b7bb0cb53:scripts/trust/trust-implemented-by-baseline.json
+// for the unlabelled reference and git rev-parse 'HEAD^{tree}' for tree.
 // kernelEquality is null or a theorem name from fresh trust extraction of
 // the original pair. migration is null or {replacement, path, sha256}.
 // path is relative to the independently supplied CIFIX_CHECKED_RECEIPTS
@@ -36,10 +41,47 @@ const fields = ['module', 'declaration', 'implementation'];
 const name = value => typeof value === 'string' && value.length > 0;
 const key = row => JSON.stringify(fields.map(field => row[field]));
 const identity = row => Object.fromEntries(fields.map(field => [field, row[field]]));
-const family = row => {
-  if (row.compilerGenerated) return 'compiler-generated';
-  return row.implementationUnsafe ? 'explicit-unsafe' : 'explicit-safe';
-};
+// The anchor fixes identities. Both explicit interpreter calls belong with
+// the 19 generated evalExpr/evalConst bridges, not with the five state sites.
+function siteFamily(row) {
+  switch (row.declaration) {
+    case 'Solidity.TLoop.run':
+    case 'Solidity.Evm.loopRun':
+      return 'loops';
+    case 'Solidity.CallMemo.body?':
+    case 'Solidity.CallMemo.setBody':
+    case 'Solidity.QMemo.find':
+    case 'Solidity.QMemo.add':
+    case 'Solidity.RecThunk.get':
+      return 'memoFrame';
+    case '_private.Solidity.Calculus.RuleShapes.0.Solidity.evalNames':
+    case 'Solidity.Walk.evalQuoteOpt':
+      return 'interpreterOpen';
+    default:
+      if (row.compilerGenerated) return 'interpreterOpen';
+      throw Error('unclassified frozen site: ' + key(row));
+  }
+}
+
+function referenceFamilies(supplied, expected) {
+  const labelled = supplied.some(row => Object.hasOwn(row, 'family'));
+  const labels = new Map();
+  for (const row of supplied) {
+    const original = expected.get(key(row));
+    if (!original || original.compilerGenerated !== row.compilerGenerated ||
+      original.implementationUnsafe !== row.implementationUnsafe) {
+      throw Error('reference inventory differs from the frozen 28 pairs or their metadata');
+    }
+    const site = siteFamily(original);
+    const label = labelled ? row.family : site;
+    if (!name(label) || !label.trim() || (labels.has(site) && labels.get(site) !== label)) {
+      throw Error('missing or inconsistent reference family: ' + key(row));
+    }
+    labels.set(site, label);
+  }
+  if (new Set(labels.values()).size !== 3) throw Error('reference must distinguish all three site families');
+  return row => labels.get(siteFamily(row));
+}
 
 // Lean numbers both generated declaration names. Matching their stems is
 // diagnostic only: a group can contain several distinct frozen pairs.
@@ -92,10 +134,8 @@ export function audit(reference, candidate, {anchor, tree, currentRows, readRece
     throw Error('invalid frozen 28-pair anchor');
   }
   const supplied = referenceRows(reference);
-  if (supplied.length !== expected.size ||
-    supplied.some(row => !expected.has(key(row)) || family(row) !== family(expected.get(key(row))))) {
-    throw Error('reference inventory differs from the frozen 28 pairs or their families');
-  }
+  if (supplied.length !== expected.size) throw Error('reference inventory differs from the frozen 28 pairs');
+  const family = referenceFamilies(supplied, expected);
   if (candidate?.schema !== 1 || candidate.tree !== tree || !Array.isArray(candidate.rows)) {
     throw Error('candidate schema or current tree mismatch');
   }
