@@ -493,7 +493,7 @@ RedTeam.Frontend.IndexedEmitLegacy	3326
 RedTeam.Frontend.NamedArgsViaIR	3345
 RedTeam.Panic.CoverageReview	315
 RedTeam.Source.InlineArrayMobile	788
-RedTeam.Statement	39353
+RedTeam.Statement	39370
 Reentrancy.Locked	94007
 Reentrancy.NoLock	5073
 Reentrancy.Position	8243
