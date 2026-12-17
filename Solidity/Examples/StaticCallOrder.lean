@@ -1,7 +1,7 @@
 import Solidity.Source.Progress.StaticDepthReachability
 
 /-!
-Regression for the static-value / call-depth guard order (H8154, audit SF1).
+Regression for the static-value / call-depth guard order.
 EVM `CALL` (cancun `vm/instructions/system.py`) raises `WriteInStaticContext` for a
 nonzero value in a static context before `generic_call` checks the depth limit, so
 a value call in a static frame at depth 1024 aborts that frame. Before the fix
