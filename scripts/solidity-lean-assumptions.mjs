@@ -6,7 +6,9 @@
  * policy's acceptance (`Policy.allows`) and verdict (`Policy.verdict`): a row
  * is proved only when some record it entails is accepted, so a row that holds
  * only under a refused reading is reported `refused`, never `proved`.
- * The shared decision table is pinned on both sides
+ * The six baseline options share a pinned decision table. Optional protocol
+ * premises come from the verifier row and are preserved across tail weakening.
+ * The baseline table is pinned on both sides
  * (`Solidity/Examples/Tactics/Assumptions.lean`, `solidity-lean.test.mjs`).
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -37,7 +39,7 @@ const POLICY_MODES = {...MODES, ...PROTOCOL_MODES};
 /** `KEY=VALUE[,KEY=VALUE…]` into checked atoms `{key, value}`. */
 export function parseAtoms(text, flag = '--require') {
   return text.split(',').map(part => {
-    const match = /^([A-Za-z]+)=([A-Za-z]+)$/.exec(part.trim());
+    const match = /^([A-Za-z][A-Za-z0-9]*)=([A-Za-z]+)$/.exec(part.trim());
     if (!match) throw new Error(`${flag} needs KEY=VALUE, got: ${part}`);
     const [, key, value] = match;
     if (!Object.hasOwn(POLICY_MODES, key)) throw new Error(`${flag}: unknown assumption ${key}; use one of ${Object.keys(POLICY_MODES).join(', ')}`);
@@ -111,8 +113,14 @@ export function applyPolicy(row, policy) {
   const refusedBy = [...new Set(weakenings(row.assumptions).flatMap(b => policyConflicts(policy, b)))];
   const result = {...row, policy: under ? {admitted:true, under} : {admitted:false, refused:refusedBy}};
   if (row.status !== 'proved' || under) return result;
+  const missing = refusedBy.filter(reason => reason.startsWith('missing '));
+  const refused = refusedBy.filter(reason => !reason.startsWith('missing '));
+  const reasons = [
+    ...(refused.length ? [`holds only under refused assumptions: ${refused.join(', ')}`] : []),
+    ...(missing.length ? [`required assumptions absent from verifier row: ${missing.map(reason => reason.slice(8)).join(', ')}`] : []),
+  ];
   return {...result, status:'refused',
-    reason:`holds only under refused assumptions: ${refusedBy.join(', ')}${row.reason ? `; ${row.reason}` : ''}`};
+    reason:`${reasons.join('; ')}${row.reason ? `; ${row.reason}` : ''}`};
 }
 
 /** The compiler file solkey's build pins (`scripts/solc-ast.mjs` reads the

@@ -109,6 +109,13 @@ test('verify policy uses optional protocol assumptions from obligation rows', ()
   const ordinary = {status:'proved', reading:'solc'};
   const token = {...ordinary, protocolAssumptions:['standardERC20', 'noFeeOnTransfer']};
   const report = {results:[ordinary, token], errors:[]};
+  for (const flag of ['--deny', '--require']) {
+    for (const name of ['standardERC20', 'noFeeOnTransfer', 'noCallbackDuringCall', 'balanceAccounting']) {
+      const atom = `${name}=assumed`;
+      const {policy} = parseArgs(['verify', 'Token.sol', flag, atom]).options;
+      assert.deepEqual(policy[flag.slice(2)], [atom]);
+    }
+  }
   const key = 'noFeeOnTransfer=assumed';
   const options = flag => parseArgs(['verify', 'Token.sol', flag, key]).options;
   const denied = annotate('verify', report, options('--deny'));
@@ -118,6 +125,7 @@ test('verify policy uses optional protocol assumptions from obligation rows', ()
   const required = annotate('verify', report, options('--require'));
   assert.deepEqual(required.results.map(row => row.status), ['refused', 'proved']);
   assert.deepEqual(required.results[0].policy.refused, [`missing ${key}`]);
+  assert.equal(required.results[0].reason, 'required assumptions absent from verifier row: noFeeOnTransfer=assumed');
   assert.equal(required.results[1].policy.under.standardERC20, 'assumed');
   assert.equal(annotate('verify', {results:[{...token, status:'pending'}], errors:[]},
     options('--require')).results[0].status, 'pending');
