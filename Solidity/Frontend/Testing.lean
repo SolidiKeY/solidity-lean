@@ -387,7 +387,7 @@ def testDirectObligation (N : Lean.Name) (r : ImportRow)
       unless r.tag == .specified || (← getEnv).contains (r.declName N ++ `problem) do
         return ("unsupported", "unknown: no scoped obligation", .solc)
       let directStart ← benchmarkStart
-      let φ ← testFormula N r
+      let φ ← U01Telemetry.withPhase "prepare" (testFormula N r)
       benchmarkEnd "direct-formula" r.name directStart
       if ← hasCallRec N φ then
         return ("unsupported", "unknown: direct checker does not handle recursive or callback readings", .solc)
@@ -485,7 +485,7 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
             -- a specification that does not elaborate is an error, not a
             -- `sorry`; logged too, as the import reports it
             let φ ← try
-                testFormula N r
+                U01Telemetry.withPhase "prepare" (testFormula N r)
               catch e => logException e; throw e
             if φ.hasSorry then throwError "the specification does not elaborate"
             pure (some φ)
@@ -574,7 +574,7 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
           else
             let ty := ProofTree.provesE C problem
             pure (ty, ty)
-        let g ← mkFreshExprSyntheticOpaqueMVar goalTy
+        let g ← U01Telemetry.withPhase "prepare" (mkFreshExprSyntheticOpaqueMVar goalTy)
         let selectedShare := share && testingShares goalTy.appArg!
         benchmarkEnd "goal" r.name prepared
         let search ← benchmarkStart
@@ -615,8 +615,10 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
             trace[Solidity.Frontend.testingStrategy] "{r.name}: chunked={← long.get}"
             if ← long.get then
               Tactic.run g.mvarId! do
-                let left ← Seq.proveChunked g.mvarId! chunkSteps fun l => do
-                  pure (if (← Derive.searchLeaf l Seq.goalFits).isSome then [] else [l])
+                let left ← U01Telemetry.withPhase "walk" <|
+                  Seq.proveChunked g.mvarId! chunkSteps fun l => do
+                    let closed ← U01Telemetry.withPhase "close" (Derive.searchLeaf l Seq.goalFits)
+                    pure (if closed.isSome then [] else [l])
                 Tactic.setGoals left
             else
               let some s ← out.get | throwError "search did not run"

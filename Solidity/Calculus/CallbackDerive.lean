@@ -289,7 +289,7 @@ def movesAt (g : MVarId) : MetaM (Array (Array (TSyntax `tactic))) := g.withCont
 `sol_prove?` tries them (`Derive.leafTacs`), the invariant opened
 first where it is assumed: where the invariant is `true` (`inv` unset),
 opening it changes nothing, and a failed try costs a closer's run. -/
-def closeLeaf (g : MVarId) (inv : Bool) : TacticM (Option (Array String)) := do
+def closeLeaf (g : MVarId) (inv : Bool) : TacticM (Option (Array String)) := U01Telemetry.withPhase "close" do
   let openT ← `(tactic| refine $(← ProofTree.short ``Proves.openInv) ?_)
   let leaf ← `(tactic| sol_leaf)
   let close ← `(tactic| sol_close)
@@ -1030,19 +1030,20 @@ def start (g : MVarId) : TacticM (Option (Array String × MVarId)) := do
       some <$> `(tactic| refine $(← ProofTree.short ``ProvesC.fmlValid) ?_)
     else if ty.isAppOf ``ProvesC then pure none
     else return none
-  let (pre, g) ← match t? with
-    | some t =>
-      let [g'] ← ProofTree.runOn g #[t] | throwError "sol_derive: the start failed"
-      pure (← ProofTree.tacLines t, g')
-    | none => pure (#[], g)
-  -- the transfer semantics' invariant and flag, as the rules read them
-  let red ← `(tactic| try simp only
-      [$(← ProofTree.short ``TransferSem.inv):ident, $(← ProofTree.short ``TransferSem.pay):ident])
-  let [g] ← ProofTree.runOn g #[red]
-    | throwError "sol_derive: the transfer semantics did not reduce"
-  let redLines ← ProofTree.tacLines red
-  let pre := if ty.isAppOf ``ValidT then pre ++ redLines else pre
-  return some (pre, g)
+  U01Telemetry.withPhase "prepare" do
+    let (pre, g) ← match t? with
+      | some t =>
+        let [g'] ← ProofTree.runOn g #[t] | throwError "sol_derive: the start failed"
+        pure (← ProofTree.tacLines t, g')
+      | none => pure (#[], g)
+    -- the transfer semantics' invariant and flag, as the rules read them
+    let red ← `(tactic| try simp only
+        [$(← ProofTree.short ``TransferSem.inv):ident, $(← ProofTree.short ``TransferSem.pay):ident])
+    let [g] ← ProofTree.runOn g #[red]
+      | throwError "sol_derive: the transfer semantics did not reduce"
+    let redLines ← ProofTree.tacLines red
+    let pre := if ty.isAppOf ``ValidT then pre ++ redLines else pre
+    return some (pre, g)
 
 /-- The walk from a callback goal: its lines and its leaves, or none for
 another goal. -/
@@ -1055,7 +1056,7 @@ def run (g : MVarId) (close : Bool) : TacticM (Option (Array String × List MVar
   let inv ← match_expr ty with
     | ProvesC _ I _ _ _ _ _ => pure !(← whnf I).isAppOf ``Fml.tt
     | _ => pure true
-  let lines ← walk fuel leaves g close inv
+  let lines ← U01Telemetry.withPhase "walk" (walk fuel leaves g close inv)
   return some (pre ++ lines, (← leaves.get).toList)
 
 end CallbackWalk

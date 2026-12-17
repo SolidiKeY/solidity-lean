@@ -212,7 +212,7 @@ def elabExportInput : CommandElab := fun stx => do
   let N ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo stx[1]
   let rows ← reportRows N
   let tail ← contractTailMode N rows
-  let body ← liftTermElabM do
+  let body ← U01Telemetry.withPhase "native-prepare" <| liftTermElabM do
     let mut cases : List Expr := []
     let caseType := mkApp2 (mkConst ``Prod [0, 0]) (mkConst ``Int)
       (mkConst ``Input)
