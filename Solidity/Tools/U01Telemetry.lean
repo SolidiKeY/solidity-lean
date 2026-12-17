@@ -122,7 +122,8 @@ private def beginPhase (phase : String) : IO (Option String) := atomically none 
     return some span.id
   catch e => invalidate e; return none
 
-private def endPhase (id : String) (ok : Bool) : IO Unit := atomically () do
+private def endPhase (token : Option String) (ok : Bool) : IO Unit := atomically () do
+  let some id := token | return
   let s ← get
   if s.channel.isNone then return
   try
@@ -137,7 +138,7 @@ private def endPhase (id : String) (ok : Bool) : IO Unit := atomically () do
 /-- Telemetry failure never replaces the action's result or exception. -/
 def withPhase {m : Type → Type} [Monad m] [MonadLiftT IO m] [MonadFinally m]
     {α : Type} (phase : String) (action : m α) : m α := do
-  let some token ← liftM (beginPhase phase) | return ← action
+  let token ← liftM (beginPhase phase)
   let (result, _) ← tryFinally' action fun result => liftM (endPhase token result.isSome)
   return result
 
