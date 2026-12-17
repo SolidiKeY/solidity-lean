@@ -10,9 +10,9 @@ open Solidity.Goal
 
 /-! The `Roadmap.IntrinsicSpec` ties typed contract worlds and programs to frame semantics.
 `View.Boundary x en h n t` puts the session of world `x` in `en` at typed world `t` after exactly
-history `h` and `n` actions; boundaries are observed at bounds without resource failure. Every listed
-world is such a boundary. A deployment or transaction whose body never
-leaves its contract (`Prog.callsBack true = false`, with no response table changing its result) is exactly
+history `h` and `n` actions; boundaries are observed at bounds without resource failure. Every world
+listed at a bound without resource failure is such a boundary. At a boundary, a deployment or transaction
+whose body never leaves its contract (`Prog.callsBack true = false`, with no response table changing its result) is exactly
 `World.transact` of `World.create` / `World.call`: logical `Prog.run`, without fuel in the statement.
 Exhaustion and divergence yield no event at a bound without resource failure (`ContractWorld.catchable`);
 a completed run is observed at some such bound. Dropped requests (`Funded`, read as `Lang.Affordable` at
