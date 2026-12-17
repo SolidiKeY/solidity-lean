@@ -63,6 +63,17 @@ example (o) : ExecS (⟨fun _ => True, false⟩ : StateInv StandardExample) fund
     o.after .diamond (fun _ => True) :=
   payment.callbackDiamond (⟨fun _ => True, false⟩ : StateInv StandardExample) funded _ (fun _ _ => trivial) (fun _ _ _ _ _ _ => trivial) trivial o
 
+example (J : StateInv StandardExample) :
+    ProtocolPremise.reportKeys (payment.accountingPremises J funded) = ["balanceAccounting"] :=
+  rfl
+
+example (J : StateInv StandardExample) :
+    ProtocolAssumption.allows [] [.balanceAccounting]
+      ((payment.accountingPremises J funded).map ProtocolPremise.assumption) = false :=
+  rfl
+
+#print axioms Solidity.CallPatterns.ValueCall.callbackAccounting
+
 end ValueCall
 
 end Solidity.Examples.CallPatterns

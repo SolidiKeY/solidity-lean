@@ -1,3 +1,4 @@
+import Solidity.Calculus.Assumptions
 import Solidity.Calculus.PaymentWitness
 
 namespace Solidity.CallPatterns
@@ -56,6 +57,38 @@ theorem callbackDiamond (call : ValueCall C Γ) (J : StateInv C)
     ∀ o, ExecS J σ call.stmt o → o.after .diamond post :=
   PaymentWitness.sendWithCallbackDiamond J true (Bool.or_true _) σ call.success call.recipient
     call.amount post exit resume refused
+
+/-- Every allowed resumption preserves the ledger and caller balance immediately
+after booking a successful payment. -/
+def accountingPremises (call : ValueCall C Γ) (J : StateInv C)
+    (σ : State C Γ) : List ProtocolPremise :=
+  [⟨.balanceAccounting, ∀ paid st nt sb,
+    TRun.transfer (.simple call.recipient) (.simple call.amount) σ = .ok paid →
+    J.at (paid.st.havoc st nt sb) → nt = paid.st.net ∧ sb = paid.st.selfBalance⟩]
+
+/-- Under the named accounting premise, successful callback resumptions
+keep the booked payment and may change storage. Refusal leaves the payment
+unbooked. The exit obligation is the callback taclet's invariant premise. -/
+theorem callbackAccounting (call : ValueCall C Γ) (J : StateInv C)
+    (σ : State C Γ)
+    (exit : ∀ paid, TRun.transfer (.simple call.recipient) (.simple call.amount) σ =
+      .ok paid → J.at paid.st) :
+    ProtocolProof (call.accountingPremises J σ)
+      (∀ o, ExecS J σ call.stmt o → o.after .diamond (fun τ =>
+        τ = σ.setLocal call.success (false : Bool) ∨
+        ∃ paid st, TRun.transfer (.simple call.recipient) (.simple call.amount) σ = .ok paid ∧
+          τ = (paid.st.havoc st paid.st.net paid.st.selfBalance).setLocal
+            call.success (true : Bool))) := by
+  intro premises
+  have accounting : ∀ paid st nt sb,
+      TRun.transfer (.simple call.recipient) (.simple call.amount) σ = .ok paid →
+      J.at (paid.st.havoc st nt sb) → nt = paid.st.net ∧ sb = paid.st.selfBalance :=
+    premises _ (List.Mem.head [])
+  apply call.callbackDiamond J σ _ exit
+  · intro paid st nt sb ran resumes
+    obtain ⟨rfl, rfl⟩ := accounting paid st nt sb ran resumes
+    exact Or.inr ⟨paid, st, ran, rfl⟩
+  · exact Or.inl rfl
 
 end ValueCall
 end Solidity.CallPatterns
