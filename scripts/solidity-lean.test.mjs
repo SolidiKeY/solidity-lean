@@ -105,6 +105,26 @@ test('assumption policy: parsing, the shared decision table, and refusal reasons
   assert.equal(admitted(policyOf([], parseAtoms('tails=solc')), rowAssumptions({reading:'solc'})).tails, 'clean');
 });
 
+test('verify policy uses optional protocol assumptions from obligation rows', () => {
+  const ordinary = {status:'proved', reading:'solc'};
+  const token = {...ordinary, protocolAssumptions:['standardERC20', 'noFeeOnTransfer']};
+  const report = {results:[ordinary, token], errors:[]};
+  const key = 'noFeeOnTransfer=assumed';
+  const options = flag => parseArgs(['verify', 'Token.sol', flag, key]).options;
+  const denied = annotate('verify', report, options('--deny'));
+  assert.deepEqual(denied.results.map(row => row.status), ['proved', 'refused']);
+  assert.deepEqual(denied.results[1].policy.refused, [key]);
+  assert.equal(reportExitCode('verify', denied), 1);
+  const required = annotate('verify', report, options('--require'));
+  assert.deepEqual(required.results.map(row => row.status), ['refused', 'proved']);
+  assert.deepEqual(required.results[0].policy.refused, [`missing ${key}`]);
+  assert.equal(required.results[1].policy.under.standardERC20, 'assumed');
+  assert.equal(annotate('verify', {results:[{...token, status:'pending'}], errors:[]},
+    options('--require')).results[0].status, 'pending');
+  assert.throws(() => rowAssumptions({...token, protocolAssumptions:['tails']}), /invalid protocol assumptions/);
+  assert.throws(() => parseAtoms('noFeeOnTransfer=none'));
+});
+
 test('the exhaustive table Lean checks is this module\'s output', () => {
   // Examples/Tactics/Assumptions.lean checks each line against Policy.verdict.
   const table = policyTable();
