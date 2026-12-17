@@ -66,8 +66,8 @@ edge as `module -> imported module`. The PK1 comparison consumes this output.
 The dump reads the tree afresh with the control's `readSnapshot`, the procedure that built
 the imported tables. Lake's artifact cache keys `Solidity.Controls.VerifierPackageImports`
 by its imports, not by the module listing that procedure reads, so a cached build can
-predate a module added elsewhere. The command after the dump warns when the imported
-tables differ from the tree and names the modules that differ. -/
+predate a module added elsewhere. The same command warns if the fingerprints differ, samples up to 20 differing verifier
+members per side, and reports compiler-classified counts. -/
 
 /-- The names grouped by parent module, sorted by parent then leaf: one `Parent: Leaf …` line
 per parent. -/
