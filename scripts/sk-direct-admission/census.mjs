@@ -104,17 +104,16 @@ function census(o) {
   const env = {...process.env, LEAN_NUM_THREADS: '1', PATH: `${os.homedir()}/.elan/bin:${process.env.PATH}`};
   const build = spawnSync('lake', ['build', 'Solidity.Tools.DirectRuntime'], {cwd: root, env, encoding: 'utf8', maxBuffer: 256 * 1024 ** 2});
   if (build.status !== 0) fail('lake build Solidity.Tools.DirectRuntime failed:\n' + build.stdout.slice(-2000) + build.stderr.slice(-2000));
+  const audit = [];
   if (o.controls) {
     const cases = ['real-world/Mapping', 'solidikey/Counter', 'real-world/Enum'].map(name =>
       fixtures.find(f => f.rel === 'contracts/' + name + '.sol')?.out ?? fail('missing control ' + name));
-    const controls = spawnSync('lake', ['env', 'lean', '-j1', '--tstack=131072', '--run',
-      path.join(here, 'Controls.lean'), ...cases], {cwd: root, env, encoding: 'utf8'});
-    if (controls.status !== 0) fail('controls failed: ' + controls.stdout + controls.stderr);
-    process.stderr.write(controls.stdout);
+    audit.push('--controls', ...cases);
   }
-  const run = spawnSync('lake', ['env', 'lean', '-j1', '--tstack=131072', '--run', path.join(here, 'Census.lean'), ...fixtures.map(f => f.out)],
+  const run = spawnSync('lake', ['env', 'lean', '-j1', '--tstack=131072', '--run', path.join(here, 'Census.lean'), ...audit, ...fixtures.map(f => f.out)],
     {cwd: root, env, encoding: 'utf8', maxBuffer: 256 * 1024 ** 2});
   if (run.status !== 0) fail('Census.lean failed:\n' + run.stdout.slice(-2000) + run.stderr.slice(-2000));
+  if (o.controls) process.stderr.write(run.stderr);
   const relOf = new Map(fixtures.map(f => [f.out, f.rel]));
   const rows = run.stdout.split('\n').filter(Boolean).map(line => {
     const r = JSON.parse(line);
