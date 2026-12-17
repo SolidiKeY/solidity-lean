@@ -302,4 +302,49 @@ theorem ProvedRow.holds {I : Invariant C} {P : Policy} {φ : Fml C []} (r : Prov
     ∃ b, P.allows b = true ∧ ValidA I b φ :=
   Policy.admits_sound r.admitted r.valid
 
+/-! ## Protocol premises for call specifications -/
+
+/-- The protocol facts a call specification may name in its proof type. -/
+inductive ProtocolAssumption where
+  | standardERC20
+  | noFeeOnTransfer
+  | noCallbackDuringCall
+  | balanceAccounting
+  deriving DecidableEq, Repr
+
+/-- Stable verifier report key and CLI spelling. -/
+def ProtocolAssumption.key : ProtocolAssumption → String
+  | .standardERC20 => "standardERC20"
+  | .noFeeOnTransfer => "noFeeOnTransfer"
+  | .noCallbackDuringCall => "noCallbackDuringCall"
+  | .balanceAccounting => "balanceAccounting"
+
+/-- One named premise in the type of a conditional proof. The claim is
+provided by the call specification and proved by the caller of the theorem. -/
+structure ProtocolPremise where
+  assumption : ProtocolAssumption
+  claim : Prop
+
+/-- A proof that exposes its protocol premises in its checked type.
+Instantiating the proof requires evidence for each listed claim. -/
+def ProtocolProof (premises : List ProtocolPremise) (obligation : Prop) : Prop :=
+  (∀ premise ∈ premises, premise.claim) → obligation
+
+/-- The extra keys a verifier can serialize from a checked `ProtocolProof`
+type. Tail-mode weakening does not discharge these protocol premises. -/
+def ProtocolPremise.reportKeys (premises : List ProtocolPremise) : List String :=
+  premises.map (fun premise => premise.assumption.key)
+
+/-- The policy for the optional protocol keys, in addition to the baseline
+record policy. Requiring a protocol key demands its presence in the proof. -/
+def ProtocolAssumption.allows (require deny used : List ProtocolAssumption) : Bool :=
+  require.all used.contains && used.all (fun key => !deny.contains key)
+
+theorem ProtocolAssumption.allows_iff (require deny used : List ProtocolAssumption) :
+    allows require deny used = true ↔
+      (∀ key ∈ require, key ∈ used) ∧ (∀ key ∈ used, key ∉ deny) := by
+  simp only [allows, Bool.and_eq_true, List.all_eq_true, List.contains_iff_mem,
+    Bool.not_eq_true', Bool.eq_false_iff]
+  simp only [ne_eq, List.contains_iff_mem]
+
 end Solidity
