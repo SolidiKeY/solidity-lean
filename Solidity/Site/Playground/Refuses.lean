@@ -2,36 +2,36 @@ import Solidity.Site.Playground
 import Std.Data.TreeMap.Raw.Lemmas
 import Std.Data.TreeMap.Raw.WF
 
-/-! # `DirectRuntime` refuses every request outside the admitted fragment
 
-`refuses_all : ∀ request, Refuses request` (`Site/Playground.lean`), the third
-conjunct of the open goal `Solidity.Goals.playground`.
 
-The proof reads `DirectRuntime.check` as written; decoder, builder and verifier stay opaque:
 
-* a contract the shared decoder rejects fails the request before any row;
-* the identity loop makes the `id`s of function definitions pairwise different;
-* each node is dropped (never an entry of an unselective request) or pushes one
-  `finishRow` row with the node's `id` and its result's status (results are
-  well-formed objects, `WFObj`, so lookups after `setObjVal!` are exact);
-* a result other than `skipped`/`unsupported` exists only once the decoder read
-  the function and the builder returned its obligation: that is `Admitted`. -/
+
+
+
+
+
+
+
+
+
+
+
 
 namespace Solidity.Site.Playground.RefusesProof
 
 open Lean Solidity.Frontend Solidity.Frontend.ExecutableAst.Shared
 open Solidity.Tools.DirectRuntime Solidity.Site.PlaygroundDraft
 
-/-- Open private declarations of a module by name (no copy): the
-module, then its namespace. -/
+
+
 local elab "open_private " mod:ident ns:ident " in " ids:ident* : command =>
   Lean.Elab.Command.modifyScope fun s => { s with openDecls := ids.toList.map (fun id =>
     Lean.OpenDecl.explicit id.getId
       (Lean.mkPrivateNameCore mod.getId (ns.getId ++ id.getId))) ++ s.openDecls }
 
-/-! ## JSON objects -/
 
-/-- A JSON object whose key map is well formed. -/
+
+
 def WFObj (j : Json) : Prop := ∃ kvs, j = .obj kvs ∧ kvs.WF
 
 theorem wfObj_mkObj (l : List (String × Json)) : WFObj (Json.mkObj l) :=
@@ -57,7 +57,7 @@ theorem getAs_of_get {α : Type} [FromJson α] {j : Json} {k : String} {v : Json
     (h : j.getObjVal? k = .ok v) : j.getObjValAs? α k = fromJson? v := by
   simp [Json.getObjValAs?, Json.getObjValD, h, Except.toOption]
 
-/-- `getObjValAs?` reads only the looked-up value. -/
+
 theorem getAs_congr {α : Type} [FromJson α] {j j' : Json} {k k' : String}
     (h : j.getObjVal? k = j'.getObjVal? k') : j.getObjValAs? α k = j'.getObjValAs? α k' := by
   simp [Json.getObjValAs?, Json.getObjValD, h]
@@ -66,7 +66,7 @@ theorem toOption_some {α : Type} {x : Except String α} {v : α} (h : x.toOptio
     x = .ok v := by
   cases x <;> simp_all [Except.toOption]
 
-/-- A missing key is no string and no integer. -/
+
 theorem getAs_none {j : Json} {k : String} (h : (j.getObjVal? k).isOk = false) :
     (j.getObjValAs? String k).toOption = none ∧ (j.getObjValAs? Int k).toOption = none := by
   cases hg : j.getObjVal? k with
@@ -82,9 +82,9 @@ theorem arr_ok {j : Json} {k : String} {A : Array Json} (h : arr j k = .ok A) :
     Array.mapM_pure] at h
   simpa using Except.ok.inj h
 
-/-! ## The identity loop -/
 
-/-- Two function definitions never share an identity. -/
+
+
 def Apart (a b : Json) : Prop :=
   J.kind a = "FunctionDefinition" → J.kind b = "FunctionDefinition" → J.id? a ≠ J.id? b
 
@@ -128,7 +128,7 @@ theorem apart_eq {L : List Json} (hp : L.Pairwise Apart) {a b : Json} (ha : a �
     · rcases List.mem_cons.mp hb with rfl | hb' <;>
         first | exact ih ha' hb' | exact absurd hid.symm (hhead _ ha' hkb hka)
 
-/-! ## The runtime's private parts -/
+
 
 open_private Solidity.Tools.DirectRuntime Solidity.Tools.DirectRuntime in RequestPlan
   RequestPlan.done RequestPlan.listing RequestPlan.verify RequestPlan.report finishRow
@@ -191,7 +191,7 @@ theorem report_verify (g : RequestGoalCapture) (next : Json → RequestPlan) :
     RequestPlan.report (RequestPlan.verify g next) =
       RequestPlan.report (next (compiledResult g.contract g.formula)) := rfl
 
-/-- A pushed row carries the node's identity and its result's status. -/
+
 theorem push_spec {n : Json} {name : String} {sp : Bool} {res : Json}
     {next : Array Json → RequestPlan} {rows : Array Json} {out : Json} (hw : WFObj res)
     (h : RequestPlan.report (match finishRow n name sp res with
@@ -215,7 +215,7 @@ theorem status_mkObj (s : String) (r : Json) :
     rw [this]; rfl
   rw [getAs_of_get this]; rfl
 
-/-- The filter of `entries`. -/
+
 def isEntry (n : Json) : Bool :=
   (n.getObjValAs? String "nodeType").toOption == some "FunctionDefinition" &&
     ((n.getObjValAs? String "visibility").toOption == some "public" ||
@@ -225,19 +225,19 @@ theorem kind_of_entry {n : Json} (h : isEntry n = true) : J.kind n = "FunctionDe
   simp only [isEntry, Bool.and_eq_true, beq_iff_eq] at h
   simp [J.kind, J.str?, h.1]
 
-/-- No selector in the request. -/
+
 def Unselective (request : Json) : Prop :=
   (request.getObjVal? "function").isOk = false ∧ (request.getObjVal? "sourceId").isOk = false
 
-/-- `row` is the row of the function definition `n`: it carries the node's
-identity, and it rejects unless the node is admitted. -/
+
+
 def Produces (source n row : Json) : Prop :=
   J.kind n = "FunctionDefinition" ∧ row.getObjVal? "sourceId" = n.getObjVal? "id" ∧
     (¬ Admitted source n → Rejects row)
 
-/-- What the fold needs of the runtime's step at one node: a successful report
-either dropped the node (then it is no entry of an unselective request) or
-pushed exactly one row of that node. -/
+
+
+
 def StepSpec (U : Prop) (source : Json)
     (step : Json → (Array Json → RequestPlan) → Array Json → RequestPlan) : Prop :=
   ∀ n next rows out, RequestPlan.report (step n next rows) = .ok out →
@@ -355,7 +355,7 @@ theorem plan_ok {request : Json} {plan : RequestPlan} (h : requestPlan request =
                 exact push_produces hkind (compiledResult_wf _ _) (hrej _) hrep
             · exact push_produces hkind (compiledResult_wf _ _) (hrej _) hrep
 
-/-- The rows of a successful report: one per node that was not dropped, in order. -/
+
 theorem fold_spec {U : Prop} {source : Json}
     {step : Json → (Array Json → RequestPlan) → Array Json → RequestPlan}
     {finish : Array Json → RequestPlan}
@@ -387,7 +387,7 @@ theorem fold_spec {U : Prop} {source : Json}
         · exact ⟨row, List.mem_cons_self, hp⟩
         · obtain ⟨r, hr, hpr⟩ := h2 hU m hm' hme; exact ⟨r, List.mem_cons_of_mem _ hr, hpr⟩
 
-/-- **`DirectRuntime` refuses every request outside the admitted fragment.** -/
+
 theorem refuses_all : ∀ request, Refuses request := by
   intro request source hsrc
   constructor
