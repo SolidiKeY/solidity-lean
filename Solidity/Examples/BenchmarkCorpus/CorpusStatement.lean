@@ -78,7 +78,7 @@ import Solidity.Examples.Benchmark.Tokens.SolmateERC20
 
 /-! # Candidate statement for `Solidity.Goals.benchmarkCorpus` (draft, unfrozen)
 
-The plan goal `benchmarkCorpus` (`bc-benchmark-corpus`) is still `Unstated`.  This module
+The plan goal `benchmarkCorpus` is still `Unstated`.  This module
 proposes one candidate, **corpus verdict closure**, for the separate semantic, interface and
 exact-theorem review required before binding; it binds nothing and no module imports it
 (only the generated root `SolidityExamples.lean`).  The census is split across two parts: `census1` (with the types, the `md%` notation and `bench_close`) lives in
