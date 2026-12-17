@@ -22,7 +22,7 @@ are as in `Roadmap/Contracts.lean`.
 The typed definitions do not determine how strategy answers reach a body leaving its contract (`TTx.ext`
 is a table, while a strategy reads history), or its events after the move following a call; panic revert
 data (`THalt.panic` has no code), successful deployment data, or what follows reverted deployment or a
-credit whose sum is not a word. Unresolved deployments and requests remain open, including values not
+credit whose sum is not a word. Unresolved deployments and requests remain open, as do requests or deployments whose value is not
 covered by the sender's world funds (the frame reverts, though the ledger may call them affordable); the
 final observation without outcomes; and whether worlds after deployment or credit are listed. Bounds with
 resource failures are open beyond the upper bound on the outcome of a determined first step there (its
