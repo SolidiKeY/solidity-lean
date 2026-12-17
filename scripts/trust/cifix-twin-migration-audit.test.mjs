@@ -67,6 +67,41 @@ test('same-count substitution reports both sides, duplication and wrong family',
   assert.equal(misclassified.length, 1);
 });
 
+test('compiler-generated substitution reports both renumbered names', () => {
+  const {candidate, currentRows, run} = fixture();
+  const row = candidate.rows.find(row => row.declaration === 'Solidity.Seq.prove.unsafe_impl_23');
+  const original = identity(row);
+  row.declaration = 'Solidity.Seq.prove.unsafe_impl_11';
+  row.implementation = 'Solidity.Seq.prove.unsafe_11';
+  currentRows.push({...identity(row), extern: false, links: ['Solidity.renumberedEquality']});
+  const result = run();
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.diagnostics.missing.map(identity), [original]);
+  assert.deepEqual(result.diagnostics.extra, [identity(row)]);
+  assert.deepEqual(result.diagnostics.substituted, [{actual: identity(row), expected: [original]}]);
+  assert.deepEqual(result.v1EqualityGaps.find(pair => pair.declaration === original.declaration), original);
+});
+
+test('generated substitutions require both stems and module when neither name matches', () => {
+  for (const changes of [
+    {module: 'Solidity.Other'},
+    {implementation: 'Solidity.Seq.other.unsafe_11'},
+  ]) {
+    const {candidate, run} = fixture();
+    const row = candidate.rows.find(row => row.declaration === 'Solidity.Seq.prove.unsafe_impl_23');
+    Object.assign(row, {
+      declaration: 'Solidity.Seq.prove.unsafe_impl_11',
+      implementation: 'Solidity.Seq.prove.unsafe_11',
+      ...changes,
+    });
+    const result = run();
+    assert.equal(result.ok, false);
+    assert.equal(result.diagnostics.missing.length, 1);
+    assert.equal(result.diagnostics.extra.length, 1);
+    assert.deepEqual(result.diagnostics.substituted, []);
+  }
+});
+
 test('reference and candidate cannot jointly substitute or drop a frozen pair', () => {
   const {reference, candidate, run} = fixture();
   reference.rows[0] = {...reference.rows[0], implementation: 'Solidity.Different'};

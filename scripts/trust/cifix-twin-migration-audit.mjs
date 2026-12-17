@@ -41,6 +41,20 @@ const family = row => {
   return row.implementationUnsafe ? 'explicit-unsafe' : 'explicit-safe';
 };
 
+// Lean numbers both generated declaration names. Matching their stems is
+// diagnostic only: a group can contain several distinct frozen pairs.
+function sameGeneratedSite(original, actual) {
+  if (!original.compilerGenerated || original.module !== actual.module) return false;
+  const stem = (value, suffix) => value.match(suffix)?.[1];
+  const declarationSuffix = /^(.+)\.unsafe_impl_\d+$/u;
+  const implementationSuffix = /^(.+)\.unsafe_\d+$/u;
+  const declaration = stem(original.declaration, declarationSuffix);
+  const implementation = stem(original.implementation, implementationSuffix);
+  return Boolean(declaration && implementation &&
+    declaration === stem(actual.declaration, declarationSuffix) &&
+    implementation === stem(actual.implementation, implementationSuffix));
+}
+
 function referenceRows(input) {
   if (input?.schema !== 1 || !Array.isArray(input.rows)) throw Error('invalid reference inventory');
   const keys = new Set();
@@ -115,7 +129,8 @@ export function audit(reference, candidate, {anchor, tree, currentRows, readRece
 
   for (const actual of diagnostics.extra) {
     const replaced = frozen.filter(item => !seen.has(key(item)) &&
-      (item.declaration === actual.declaration || item.implementation === actual.implementation));
+      (item.declaration === actual.declaration || item.implementation === actual.implementation ||
+        sameGeneratedSite(item, actual)));
     if (replaced.length) diagnostics.substituted.push({actual, expected: replaced.map(identity)});
   }
 
