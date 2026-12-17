@@ -24,12 +24,12 @@
  * or `private`).
  *
  * Each round checks the kept set.  If it is inductive, it is the result
- * (`fixpoint`).  Otherwise each kept candidate is checked alone and those
- * that fail alone are dropped; if none does, the last kept candidate is
- * dropped (a conjunction no single candidate explains).  Soundness rests on
+ * (`fixpoint`).  Otherwise we isolate constructor failures before
+ * preservation failures. Try removing a single clause from a failing group
+ * before splitting it, so mutually supporting clauses can survive.  Soundness rests on
  * the last check alone: the result is a set `verify` proved inductive as a
  * whole.  The dropping is a heuristic (complete for candidates each inductive
- * alone).  At most `--rounds` rounds (default: one per candidate, plus one);
+ * alone).  At most `--rounds` rounds (default: one per candidate);
  * `--timeout` bounds each `verify` call.  Only with `--allow-unchecked` (off
  * by default) is a row that fails already with no candidate ignored; its
  * function is listed under `unchecked`, and nothing is checked against it.
@@ -49,6 +49,8 @@
  */
 import {readFileSync, writeFileSync, rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
+import {parseArgs} from '../solidity-lean.mjs';
+import {mask as code, parse, contractOf, lineOf} from '../verify-server/source.mjs';
 import {join, resolve, dirname, basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -70,38 +72,49 @@ export function candidate(c) {
  * The filter: `check(set)` returns the failed rows of the candidate set
  * `set` ([] when it is inductive).  The result is a set `check` accepted.
  */
-export function houdini(candidates, check, rounds = candidates.length + 1) {
+export function houdini(candidates, check, rounds = candidates.length) {
   let kept = [...candidates];
   const dropped = [];
-  const alone = new Map();
-  for (let round = 1; round <= rounds; round++) {
+  let round = 0;
+  while (kept.length && round < rounds) {
+    round++;
     const rows = check(kept);
     if (!rows.length) return {kept, dropped, rounds: round, fixpoint: true};
-    // Even no candidate fails: the contract has an obligation that fails anyway.
-    if (!kept.length) return {kept: null, remaining: [], dropped, rounds: round, fixpoint: false, row: rows[0]};
-    const next = kept.filter(c => {
-      if (!alone.has(c)) alone.set(c, check([c]));
-      const own = alone.get(c);
-      if (own.length) dropped.push({candidate: c, round, row: own[0]});
-      return !own.length;
-    });
-    if (next.length === kept.length) {
-      dropped.push({candidate: kept[kept.length - 1], round, row: rows[0]});
-      next.pop();
+    // A row covers a conjunction. Diagnose the failed group without ever
+    // assuming another candidate as an extra function precondition.
+    const entry = rows.find(r => r.function === 'constructor');
+    const target = entry ?? rows[0];
+    const fails = group => check(group).find(r => r.function === target.function);
+    let rejected = [];
+    if (!entry && kept.length > 1) {
+      // Prefer a maximal context. Test in reverse to preserve input priority.
+      for (let i = kept.length - 1; i >= 0; i--) {
+        const rest = kept.filter((_, j) => i !== j);
+        if (!check(rest).length) { rejected.push([i, target]); break; }
+      }
     }
-    kept = next;
+    if (!rejected.length) {
+      for (const [i, c] of kept.entries()) {
+        const row = kept.length === 1 ? target : fails([c]);
+        if (row) rejected.push([i, row]);
+      }
+    }
+    if (!rejected.length) rejected.push([kept.length - 1, target]);
+    for (const [i, row] of rejected) dropped.push({candidate: kept[i], round, row});
+    const indices = new Set(rejected.map(([i]) => i));
+    kept = kept.filter((_, i) => !indices.has(i));
+  }
+  if (!kept.length) {
+    const [row] = check([]);
+    return row ? {kept: null, remaining: [], dropped, rounds: round, fixpoint: false, row}
+      : {kept, dropped, rounds: round, fixpoint: true};
   }
   return {kept: null, remaining: kept, dropped, rounds, fixpoint: false};
 }
 
-/** The source with comments blanked, its line breaks kept: what structure is read from. */
-function code(source) {
-  return source.replace(/\/\*[\s\S]*?(\*\/|$)|\/\/[^\n]*|"(\\.|[^"\\\n])*"|'(\\.|[^'\\\n])*'/g,
-    m => /^["']/.test(m) ? m[0] + ' '.repeat(m.length - 2) + m[0] : m.replace(/[^\n]/g, ' '));
-}
-
 /** The span [open, close] of the body of `contract NAME`, comments blanked in `lines`. */
 function contractBody(lines, name) {
+  if (!/^[A-Za-z_]\w*$/.test(name)) throw new Error('unsupported contract name');
   const start = lines.findIndex(l => new RegExp(`^\\s*(abstract\\s+)?contract\\s+${name}\\b`).test(l));
   if (start < 0) throw new Error(`no contract ${name}`);
   let depth = 0, opened = false;
@@ -118,12 +131,19 @@ function contractBody(lines, name) {
 /** The contract's own `@custom:key invariant` lines. */
 export function natspecCandidates(source, name) {
   const lines = source.split('\n');
-  const {start} = contractBody(code(source).split('\n'), name);
+  const contract = contractOf(parse(source), name);
   const out = [];
-  for (let i = start - 1; i >= 0 && /^\s*\/\/\//.test(lines[i]); i--) {
-    const m = lines[i].match(NATSPEC);
-    if (m) out.unshift({text: m[1]});
+  function collect(line, loop) {
+    const group = [];
+    for (let i = line - 2; i >= 0 && /^\s*\/\/\//.test(lines[i]); i--) {
+      const m = lines[i].match(NATSPEC);
+      if (m) group.unshift(loop ? {text: m[1], loop: line} : {text: m[1]});
+    }
+    out.push(...group);
   }
+  collect(lineOf(source, contract.keyword), false);
+  for (const def of contract.defs) for (const pos of def.loops)
+    if (!source.slice(source.lastIndexOf('\n', pos) + 1, pos).trim()) collect(lineOf(source, pos), true);
   return out;
 }
 
@@ -149,6 +169,7 @@ export function instrument(source, name, set) {
   dropDocs(start);
   for (let i = start + 1; i < end; i++) if (/^\s*(for|while|do)\b/.test(blank[i])) dropDocs(i);
   for (const c of set) {
+    if (!c.text.trim() || /[\r\n\u2028\u2029@]/.test(c.text)) throw new Error('expected one invariant expression');
     if (c.loop === undefined) { edits.push([start, `/// @custom:key invariant ${c.text}`]); continue; }
     const i = c.loop - 1;
     if (i <= start || i >= end) throw new Error(`line ${c.loop} is not in contract ${name}`);
@@ -183,13 +204,18 @@ export function verifyRows(source, file, name, options) {
     writeFileSync(path, source);
     const [cmd, ...pre] = (options.verify ?? `node ${join(root, 'scripts/verify.mjs')}`).split(' ');
     const args = [...pre, path, '--mode', 'certified', '--json', '--contract', name];
-    if (options.timeout) args.push('--timeout', options.timeout);
+    const duration = options.timeout ?? '5m';
+    const {timeoutMs} = parseArgs(['verify', path, '--timeout', duration]).options;
+    args.push('--timeout', duration);
     args.push(...(options.verifyArgs ?? []));
-    const r = spawnSync(cmd, args, {encoding: 'utf8', maxBuffer: 1 << 28});
+    const r = spawnSync(cmd, args, {encoding: 'utf8', maxBuffer: 1 << 28, timeout: timeoutMs, killSignal: 'SIGKILL'});
+    if (r.error || r.signal) return [{function: null, status: 'error', reason: r.error?.message ?? r.signal}];
     let report;
     try { report = JSON.parse(r.stdout); }
     catch { return [{function: null, status: 'error', reason: (r.stderr || r.error?.message || 'no report').trim()}]; }
     const rows = (report.results ?? []).map(row => ({function: row.function ?? null, status: row.status,
+      ...(row.signature ? {signature: row.signature} : {}), ...(row.tag ? {tag: row.tag} : {}),
+      ...(row.sourceId != null ? {sourceId: row.sourceId} : {}),
       ...(row.reason ? {reason: row.reason} : {}), ...(row.range ? {line: row.range.start.line + 1} : {})}));
     for (const e of report.errors ?? []) rows.push({function: null, status: 'error', reason: e.reason});
     return rows;
@@ -200,6 +226,7 @@ const key = row => `${row.function}\u0000${row.status}\u0000${row.reason ?? ''}`
 
 /** The rows that fail a set: every unproved row, and every entry point with no row. */
 export function failures(rows, baseline = new Set(), expected = ['constructor']) {
+  rows = rows.filter(r => r.status !== 'internal');
   const out = rows.filter(r => r.status !== 'proved' && !baseline.has(key(r)));
   for (const f of expected) if (!rows.some(r => r.function === f)) out.push({function: f, status: 'missing'});
   return out;
@@ -214,7 +241,8 @@ export function obligations(source, name) {
   const out = ['constructor'];
   for (const m of body.matchAll(/\b(?:function\s+([A-Za-z_$][\w$]*)|(receive|fallback))\s*\(([^{;]*)/g)) {
     const f = m[2] ?? (/\b(internal|private)\b/.test(m[3]) ? null : m[1]);
-    if (f && !out.includes(f)) out.push(f);
+    if (f && out.includes(f)) throw new Error('ambiguous entry point: ' + f);
+    if (f) out.push(f);
   }
   return out;
 }
@@ -222,17 +250,30 @@ export function obligations(source, name) {
 /** Houdini on FILE: candidate sets checked with `verify`. */
 export function run(file, name, candidates, options = {}) {
   const source = readFileSync(file, 'utf8');
+  const extra = options.verifyArgs ?? [];
+  for (let i = 0; i < extra.length; i++) {
+    if (extra[i] === '--no-build') continue;
+    if (['--soljson', '--solkey'].includes(extra[i]) && extra[i+1] && !extra[i+1].startsWith('-')) { i++; continue; }
+    throw new Error(extra[i] + ' cannot be passed to verify');
+  }
   const expected = obligations(source, name);
   let failing = [];
   if (options.allowUnchecked) {
-    failing = verifyRows(instrument(source, name, []), file, name, options).filter(r => r.status !== 'proved');
+    failing = verifyRows(instrument(source, name, []), file, name, options).filter(r => r.status !== 'proved' && r.status !== 'internal');
     const broken = failing.find(r => r.function === null);
     if (broken) throw new Error('verify fails with no candidate: ' + broken.reason);
   }
   const baseline = new Set(failing.map(key));
-  const check = set => failures(verifyRows(instrument(source, name, set), file, name, options), baseline, expected);
-  const result = houdini(candidates, check, options.rounds ?? candidates.length + 1);
-  return {...result, unchecked: [...new Set(failing.map(r => r.function))]};
+  let checked;
+  const cache = new Map();
+  const check = set => {
+    const text = instrument(source, name, set);
+    if (!cache.has(text)) cache.set(text, verifyRows(text, file, name, options));
+    checked = cache.get(text);
+    return failures(checked, baseline, expected);
+  };
+  const result = houdini(candidates, check, options.rounds ?? candidates.length);
+  return {...result, rows: result.fixpoint ? checked : [], unchecked: [...new Set(failing.map(r => r.function))]};
 }
 
 export function main(argv) {

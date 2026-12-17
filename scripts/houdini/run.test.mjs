@@ -76,7 +76,7 @@ test('Houdini over verify keeps only the true and inductive candidate', () => {
   const result = run(fixture, 'Counter', cands(), {verify});
   assert.deepEqual(result.kept, [{text: 'x == y'}]);
   assert.deepEqual(result.dropped.map(d => [d.candidate.text, d.round, d.row.function]),
-    [['z == 2', 1, 'constructor'], ['z == 1', 1, 'poke']]);
+    [['z == 2', 1, 'constructor'], ['z == 1', 2, 'poke']]);
   assert.equal(result.fixpoint, true);
   assert.deepEqual(result.unchecked, []);
 });
