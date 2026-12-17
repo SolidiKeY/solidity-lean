@@ -89,7 +89,7 @@ export function houdini(candidates, check, rounds = candidates.length) {
       // Prefer a maximal context. Test in reverse to preserve input priority.
       for (let i = kept.length - 1; i >= 0; i--) {
         const rest = kept.filter((_, j) => i !== j);
-        if (!check(rest).length) { rejected.push([i, target]); break; }
+        if (!check(rest).length) { rejected.push([i, fails([kept[i]]) ?? target]); break; }
       }
     }
     if (!rejected.length) {
