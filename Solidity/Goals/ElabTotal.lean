@@ -4,14 +4,10 @@ import Solidity.Syntax.Elab.Stmt
 /-!
 # The elaborator kernel, total (et0-elab-total-goal)
 
-The goal-first statement for the elaborator's `mutual` knot
-(`Syntax/Elab/Stmt.lean`), as `loweringKernelTotal` is for the lowering kernel:
-stated here, proved by et3-elab-knot-total.  Written against the public names
-only, so it reads the same over the `partial` knot of today and over its
-totalization.  Outputs are not part of it: the totalization keeps them.
-
-Clauses: `ElabKernelFix`/`ElabKernelNames` (equations), `ElabKernelInduction`
-(successful runs), `ElabKernelHelpers` (the reached `partial` helpers).
+As `loweringKernelTotal` does for lowering, this states the goal for the
+`Syntax/Elab/Stmt.lean` mutual knot, proved by et3-elab-knot-total. It uses
+public names only, applying to today's `partial` knot and its totalization;
+outputs are outside the statement and preserved by the totalization.
 -/
 
 namespace Solidity.Goals
@@ -52,8 +48,7 @@ def ElabKernelFix (rc : ElabRec C) : Prop :=
   rc.hoistStmt = hoistStmtWith C rc ∧
   rc.hoist = hoistWith C rc
 
-/-- Each field of `elabRec C ()` is the block's function of that name, and
-`elabCallRet` is its arm over the record. -/
+/-- Each `elabRec C ()` field is the block's function of that name; `elabCallRet` is its arm over the record. -/
 def ElabKernelNames : Prop :=
   let rc := elabRec C ()
   rc.hoist = hoist C ∧ rc.hoistBinop = hoistBinop C ∧ rc.hoistTop = hoistTop C ∧
@@ -75,9 +70,8 @@ def ElabKernelNames : Prop :=
     elabCallRet C f args res resW targets ctor resNew selfFrame =
       elabCallRetWith C rc f args res resW targets ctor resNew selfFrame)
 
-/-- **Induction over successful runs**: predicates on the runs of `hoist`,
-`hoistStmt`, `elabStmtP`, `elabStmt1` and `elabStmtsP` that their arms meet
-over every record whose fields meet them hold of `rc`'s fields. -/
+/-- **Induction over successful runs**: predicates for `hoist`, `hoistStmt`, `elabStmtP`,
+`elabStmt1` and `elabStmtsP`, preserved by their arms over every satisfying record, hold for `rc`'s fields. -/
 def ElabKernelInduction (rc : ElabRec C) : Prop :=
   ∀ (QH : RawExpr → ElabScope → ECtx × Nat → SProg C × RawExpr → ECtx × Nat → Prop)
     (QS : RawStmt → ElabScope → ECtx × Nat → SProg C × RawStmt → ECtx × Nat → Prop)
@@ -231,10 +225,8 @@ def ElabKernelHelpers : Prop :=
         | _ => throw "a `for` loop's initialisation, renamed"
       | s => pure ((Id.run (s.mapExprsM (pure ∘ r))) :: (← renameStmts ρ ss))
 
-/-- **The elaborator kernel, total** (et3-elab-knot-total): at every spelling
-of fresh names and every contract, the knot of `Syntax/Elab/Stmt.lean`
-satisfies its defining equations, its successful runs admit induction over
-its arms, and the helpers it reaches keep their defining equations. -/
+/-- **The elaborator kernel, total** (et3-elab-knot-total): for all fresh-name spellings
+and contracts, the knot satisfies its equations and successful-run induction; reached `partial` helpers keep their equations. -/
 @[goal Solidity.elabKernel_total "et3-elab-knot-total"]
 def elabKernelTotal : Prop :=
   (∀ [FreshNames] (C : Contract),
