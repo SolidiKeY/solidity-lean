@@ -56,11 +56,10 @@ import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 
 /-! # Candidate statement for `Solidity.Goals.soundnessRedTeam` (draft, unfrozen)
 
-The plan goal `soundnessRedTeam` (`rt-soundness-red-team`) is still `Unstated`.  This module
+The goal `soundnessRedTeam` is still `Unstated`.  This module
 proposes one candidate, **corpus closure**, for review; it binds nothing and no module imports it
 (only the generated root `SolidityExamples.lean`).
-Decision H7150 (Q-RT1) chose this option: a regression ratchet that pins the known defects,
-not a soundness claim, so every fix edits it.  Binding the goal to it is a later step.
+This regression ratchet pins the known defects, so each fix edits it.
 
 **Candidate.** `RedTeamCorpusClosed` says: every catalogued red-team finding is closed by a named,
 kernel-checked regression, and the regression has exactly the expected outcome.  A finding is one
