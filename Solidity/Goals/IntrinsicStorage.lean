@@ -4,8 +4,8 @@ import Solidity.Semantics.IntrinsicStorage.Preimages.Ops
 import Solidity.Semantics.IntrinsicStorage.Preimages.Run
 import Solidity.Semantics.IntrinsicStorage.Preimages.Calls
 
-/-! `intrinsicStorageAccounting` strengthens `IntrinsicSession.Laws` for the
-intrinsic-session goal (`is0-intrinsic-session`) with storage and preimage accounting.
+/-! `intrinsicStorageAccounting` keeps `IntrinsicSession.Laws` unchanged and adds
+open storage and preimage accounting for the intrinsic-session goal (`is0-intrinsic-session`).
 A conjunct pins read-only `View.stored` to `IntrinsicStorage.stored` of the typed
 contract world: every account, shadow and mapping default, a finite mathematical
 list never enumerated, without finite-support or zero-default assumptions.
@@ -18,20 +18,20 @@ result excludes insufficient prefixes. Ideal slot terms (`Storage.Loc`, `Pre`)
 and concrete preimages (`encoded`, byte lists) remain separate: the laws speak
 only of encoded inputs, without assuming keccak injectivity, correspondence of
 terms and hashes, a toy store or a chosen trace. Whole-session/frame preimage equality
-and reachability of calling-out frames from session strategy and history remain
-session obligations; the opaque caller-side `Entry.result` decoder is not instrumented.
+and calling-out frame reachability from session strategy and history remain session
+obligations; the opaque caller-side `Entry.result` decoder is not instrumented.
 
 *What this pins about `Forward`.* `IntrinsicStorage.stored` follows the
 `fallback` edge of `IntrinsicStorage.Child` for every key not explicitly held in
 a mapping. A typed world with a mapping therefore contains one encoded `Pre.entry`
 per key value, distinct by `encoded_inj`: `2 ^ 160` for `address`, `2 ^ 256` for
-`uint256` or `bytes32`, and more than `2 ^ 128` for any key type wider than 128
-bits (a wide-keyed world). Through `Laws.stored_hashed`, `slotHashed_sub` and
-`listed_resumes`, all are in `I.hashed` for runs resumed at a wide-keyed world
-and listed worlds whose typed world is wide-keyed, at every bound.
-`IntrinsicSpec.forward_iff` reads `Forward` as
-`distinctCount (hashed p e r) < hashBound = 2 ^ 128`: it is false at every bound
-for those programs, so `Forward`-premised refinements (`Cert.need_ok`,
+`uint256` or `bytes32`, and more than `2 ^ 128` for key types wider than 128 bits.
+A world with such a mapping in an account's storage is wide-keyed. Through
+`Laws.stored_hashed`, `slotHashed_sub` and `listed_resumes`, all are in `I.hashed`
+for runs resumed at a wide-keyed world and listed worlds whose typed world is
+wide-keyed, at every bound.
+`IntrinsicSpec.forward_iff` reads `Forward` as `distinctCount (hashed p e r) < hashBound = 2 ^ 128`:
+it is false at every bound for those programs, so `Forward`-premised refinements (`Cert.need_ok`,
 `RefinesUnder`) hold vacuously. `stored_hashed` does not constrain runs started at
 `View.initial`. The parent left `View.stored` unpinned, pinning `Forward` only by
 definition; this goal deliberately pins full default-covering storage. To keep
