@@ -8,10 +8,11 @@ At f2f915369596117bd9386cbbb51b539c5f7ad27a see `Plan.lean:870-1143`,
 specification.policy/selection/classifier/denominator_mapping/enforcement_exclusions.
 The old whole-number margin and path list contracts are unused.
 Generator reproduction is unverified (published verified list empty).
-The envelope margin lacks approval and held-out evidence. Goals/Correctness/Lowering/Yul
-residual failures remain, and inherited pb1 provenance is UNVERIFIABLE.
-In-sample success and post-hoc Scratch coverage lack independent validation.
-No allowance decision, margin raise, regeneration or activation is authorized.
+Missing held-out evidence blocks full calibration, including the unapproved
+envelope margin. Residual failures persist in Goals/Correctness/Lowering/Yul.
+Inherited pb1 provenance is UNVERIFIABLE. Neither in-sample success nor
+post-hoc Scratch coverage can serve as independent validation.
+This contract authorizes no allowance decision, margin raise, regeneration or activation.
 Arithmetic, checker correspondence, historical authenticity, policy approval,
 generator reproduction and merged CI success require separate evidence.
 Lexical padding laws do not address useless nonblank code or source-line splitting.
@@ -61,8 +62,8 @@ def residual (r : Rational) (n d : Nat) : Rational :=
   ⟨n * r.den - r.num * d, r.den, r.den_pos⟩
 def historicalMargin (r : Rational) (history : List (Nat × Nat)) : Rational :=
   history.foldl (fun m nd => let x := residual r nd.1 nd.2; if m.le x then x else m) .zero
-/-- The external binding authenticates separately supplied history and its frozen
-first-parent existence/timestamp selection, independent of the candidate. -/
+/-- External checks must authenticate candidate-independent history supplied separately
+and selected by frozen first-parent existence and timestamps. -/
 def calibrate (anchorN anchorD : Nat) (history : List (Nat × Nat)) : Allowance :=
   let r : Rational := if h : 0 < anchorD then ⟨anchorN, anchorD, h⟩ else .zero
   ⟨r, historicalMargin r history⟩
@@ -92,14 +93,13 @@ inductive Denominator where
 /-- No discretionary exclusion list: audits alone are temporarily unenforced.
 `kind` and `area` are frozen classifications, not candidate-supplied headers. -/
 structure Scope where
-  /-- Exempt segments by occurrence only. External binding checks canonical header syntax
-  and registry membership. -/
+  /-- Check canonical header syntax and registry membership externally per occurrence. -/
   registeredImport : RepoPath → Nat → Nat → Bool
   verified : List GeneratedEntry
   provenance : String
   selection : String
 
-/-- Canonical area mapping includes root files. Decode only regular blobs as files. -/
+/-- Map root files too. Decode only regular blobs as files, excluding symlinks. -/
 def Scope.area (_ : Scope) (p : RepoPath) : RepoPath :=
   match p with
   | root :: area :: _ :: _ => [root, area]
@@ -115,7 +115,7 @@ def Scope.kind (_ : Scope) (p : RepoPath) : ProseRatio.Kind :=
 def Scope.denominator (_ : Scope) (a : RepoPath) : Denominator :=
   if a.head? == some "Solidity" then .self else .repositorySolidity
 
-/-- Exempt only actual G occurrences in the canonical import's module-name span. -/
+/-- Exempt only indexed G tokens in canonical import module names, never H or other segments. -/
 def processCount (s : Scope) (f : File) (line : Nat) (l : Line) : Nat :=
   (l.zipIdx.map fun (seg, occurrence) => match seg with
     | .processId token => if token.startsWith "G" && s.registeredImport f.path line occurrence then 0 else 1
@@ -227,13 +227,12 @@ structure Laws : Prop where
     denominator s t a = (t.filter (fun f => f.path.head? == some "Solidity") |>.map (codeFile s)).sum
 
 /-!
-Unproved contract independent of `Laws.decides`. Future pb2 must use actual checker
+This open contract is no premise of `Laws.decides`. Future pb2 must use actual checker
 execution semantics and independent raw-input bindings for measured commit/path/blob
 identities, reach and area, lexer/category counts (Unicode whitespace, comment spans,
 docstring subset, occurrences), registered-root process-ID imports, self/repository
 denominators, frozen policy parsing, historical selection/provenance and external
-generator reproduction.
-Bindings must omit acceptance and cannot assume the result equality.
+generator reproduction. Omit acceptance and never assume the result equality.
 -/
 structure CheckerInterface (Raw : Type) where
   /-- Actual execution of the specifically identified checker artifact. -/
