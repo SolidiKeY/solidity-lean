@@ -8,10 +8,11 @@ At f2f915369596117bd9386cbbb51b539c5f7ad27a see `Plan.lean:870-1143`,
 specification.policy/selection/classifier/denominator_mapping/enforcement_exclusions.
 The old whole-number margin and path list contracts are unused.
 Generator reproduction is unverified (published verified list empty).
-Missing held-out evidence blocks full calibration, including the unapproved
-envelope margin. Residual failures persist in Goals/Correctness/Lowering/Yul.
-Inherited pb1 provenance is UNVERIFIABLE. Neither in-sample success nor
-post-hoc Scratch coverage can serve as independent validation.
+The envelope-margin policy lacks approval. Missing held-out evidence blocks
+full calibration, including the envelope margin. Neither in-sample success nor
+post-hoc Scratch coverage can independently validate the policy.
+Goals/Correctness/Lowering/Yul residual failures persist. Inherited pb1
+provenance is UNVERIFIABLE.
 This contract authorizes no allowance decision, margin raise, regeneration or activation.
 Arithmetic, checker correspondence, historical authenticity, policy approval,
 generator reproduction and merged CI success require separate evidence.
@@ -178,7 +179,7 @@ def decision (p : Policy) (measurement : Option Tree) : Bool :=
 def Within (p : Policy) (t : Tree) : Prop := ∀ a k, enforced a = true →
   (lookup p.entries (a, k)).Within (numerator p.scope t a k) (denominator p.scope t a)
 
-/-- Laws to prove downstream, universally quantified rather than fixture claims. -/
+/-- Downstream proofs cover universal laws, beyond individual fixtures. -/
 structure Laws : Prop where
   exact : ∀ (w : Allowance) (n d : Nat), w.fits n d = true ↔ Allowance.Within w n d
   floorSum : ∀ (w : Allowance) (n d : Nat), n ≤ Allowance.lines w d ↔ w.Within n d
@@ -267,9 +268,10 @@ def ImplementationCorrespondence {Raw : Type} (i : CheckerInterface Raw) : Prop 
 
 end ProseCalibrated
 
-/-- Open arithmetic and classification laws. Actual pb2 must separately prove
-`ProseCalibrated.ImplementationCorrespondence` with its own path authorization.
-Arithmetic alone gives no evidence that Python parses, measures or verifies correctly. -/
+/-- `Solidity.Docs.prose_calibrated_ratio_rule_sound` proves the arithmetic and
+classification laws. Actual pb2 tooling needs separate path authorization to prove
+`ProseCalibrated.ImplementationCorrespondence`. Arithmetic alone cannot establish
+that Python parses, measures or verifies correctly. -/
 @[goal Solidity.Docs.prose_calibrated_ratio_rule_sound "pb2-prose-ratio-rule"]
 def proseCalibratedRatioRuleSound : Prop := ProseCalibrated.Laws
 
