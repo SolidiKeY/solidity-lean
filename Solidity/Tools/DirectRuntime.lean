@@ -74,10 +74,11 @@ including the preservation/exit leaves produced by loop invariants. Applying
 it only to the original modal formula misses these ordinary arithmetic goals. -/
 private def arithmeticLeaf {C : Contract} {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fml C Γ) :
     Option (List (Seq.SLeaf C)) :=
-  match SpecProposal.leaf H φ with
-  | some [] => some []
-  | result => if (H.wrap φ).modalFree && Tools.directArithmetic (prepareLeaf 512 (H.wrap φ)).formula
-      then some [] else result
+  let wrapped := H.wrap φ
+  if wrapped.modalFree &&
+      ((SpecProposal.check wrapped).getD false || (Seq.checkCore wrapped).getD false ||
+        Tools.directArithmetic (prepareLeaf 512 wrapped).formula) then some []
+  else some [⟨_, H, φ⟩]
 
 private def compiledResult (C : Contract) (φ : Fml C []) : Json :=
   if !(Fml.callsBack false φ) &&
