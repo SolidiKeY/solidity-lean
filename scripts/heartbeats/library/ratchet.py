@@ -452,8 +452,11 @@ class Tools:
         self.compiler_tree = self.compiler_files()
         # Key the common runtime separately. Per-module native dependencies
         # belong only to modules loading them, independent of query batch size.
+        # Lean.loadPlugin resolves the path before dlopen, so the real
+        # directory determines $ORIGIN. Keep the lexical path for argv.
+        self.observer_binary = self.plugin.resolve(strict=True)
         runtime = {self.lean, self.plugin, *self.compiler_tree}
-        for binary in (self.lean, self.plugin):
+        for binary in (self.lean, self.observer_binary):
             runtime.update(self.resolved_dependencies(binary, child))
         hashes = {str(p): self.digest(p) for p in runtime}
         # Use the exact bytes hashed for replay for the portable identity too.
@@ -473,7 +476,7 @@ class Tools:
             "observer": hashes[str(self.plugin)],
             "interpreter": str(elf_interpreter(self.lean) or ""),
             "loader": [[[p.name, hashes[str(p)]] for p in self.resolutions[binary][1]]
-                       for binary in (self.lean, self.plugin)]}
+                       for binary in (self.lean, self.observer_binary)]}
         self.environment = current
         self.observer_path = self.plugin
         # Store locations differ across fresh baseline and factory runs.
@@ -481,7 +484,7 @@ class Tools:
         return fingerprint({"files": {k: v for k, v in hashes.items() if k != str(self.plugin)},
                             "observer": hashes[str(self.plugin)],
                             "loader": [list(map(str, self.resolutions[b][1]))
-                                       for b in (self.lean, self.plugin)]})
+                                       for b in (self.lean, self.observer_binary)]})
 
     def digest(self, path):
         # A rename of the containing directory and its restoration leave
@@ -525,24 +528,28 @@ class Tools:
                      "commondir", "gitdir", "HEAD"):
             location = subprocess.check_output(["git", "rev-parse", "--git-path", name],
                                                cwd=ROOT, env=child, stdin=subprocess.DEVNULL,
-                                               stderr=subprocess.PIPE, text=True).rstrip("\n")
-            path = ROOT / location
+                                               stderr=subprocess.PIPE)
+            path = ROOT / os.fsdecode(location.removesuffix(b"\n"))
             self.watch(path)
             self.watch(path.parent)
             metadata[name] = str(path)
         # Git can read global ignores and included configuration outside the
         # worktree. Watch their origins without recording any config values.
         def git_config(*args):
-            return subprocess.check_output(["git", "config", *args], cwd=ROOT, env=child,
-                                           stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+            output = subprocess.check_output(["git", "config", "--null", *args], cwd=ROOT, env=child,
+                                             stdin=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            return os.fsdecode(output)
 
         # An empty system config produces no --show-origin entries. Cover
         # distribution and prefix-relative installations even before creation.
         for variable in ("GIT_CONFIG_SYSTEM", "GIT_CONFIG_GLOBAL"):
             result = subprocess.run(["git", "var", variable], cwd=ROOT, env=child,
-                                    stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                    stdin=subprocess.DEVNULL, capture_output=True)
+            if child.get(variable):
+                self.watch(ROOT / child[variable])
             if result.returncode == 0:
-                for name in result.stdout.split("\n"):
+                value = os.fsdecode(result.stdout.removesuffix(b"\n"))
+                for name in ([value] if variable == "GIT_CONFIG_SYSTEM" else value.split("\n")):
                     if name:
                         self.watch(ROOT / name)
                         if variable == "GIT_CONFIG_GLOBAL" and pathlib.Path(name).name == "config":
@@ -558,7 +565,7 @@ class Tools:
             xdg = ROOT / child["XDG_CONFIG_HOME"] / "git"
             self.watch(xdg / "config")
             self.watch(xdg / "ignore")
-        config = git_config("--show-origin", "--null", "--list", "--includes").split("\0")
+        config = git_config("--show-origin", "--list", "--includes").split("\0")
         for origin, entry in zip(config[::2], config[1::2]):
             if not origin.startswith("file:"):
                 continue
@@ -578,7 +585,7 @@ class Tools:
             self.watch(ROOT / home / ".gitconfig")
             self.watch(ROOT / home / ".config/git/config")
         default = str(ROOT / home / ".config/git/ignore") if home else ""
-        excludes = git_config("--path", "--default", default, "--get", "core.excludesFile").rstrip("\n")
+        excludes = git_config("--path", "--default", default, "--get", "core.excludesFile").removesuffix("\0")
         if excludes:
             self.watch(ROOT / excludes)
         return metadata
@@ -767,17 +774,18 @@ class Tools:
                 for kind in ("dynlibs", "plugins"):
                     libraries[kind] = []
                     if kind == "plugins" and setup[kind]:
-                        observer = self.resolved_dependencies(self.plugin, child, prior)
-                        prior = tuple(dict.fromkeys((*prior, self.plugin, *observer)))
+                        observer = self.resolved_dependencies(self.observer_binary, child, prior)
+                        prior = tuple(dict.fromkeys((*prior, self.observer_binary, *observer)))
                     for lib in setup[kind]:
-                        self.watch(lib_path := ROOT / lib)
+                        lib_path = ROOT / lib
+                        self.watch(lib_path)
                         binary = lib_path.resolve(strict=True) if kind == "plugins" else lib_path
                         key = (binary, prior)
                         if key not in native:
                             paths = self.resolved_dependencies(binary, child, prior)
-                            deps = {str(p): self.digest(p) for p in paths if p != self.plugin}
+                            deps = {str(p): self.digest(p) for p in paths if p != self.observer_binary}
                             native[key] = (paths, {"binary": self.digest(lib),
-                                                   "resolution": ["<observer>" if p == self.plugin else str(p)
+                                                   "resolution": ["<observer>" if p == self.observer_binary else str(p)
                                                                   for p in paths],
                                                    "dependencies": deps})
                         paths, identity = native[key]

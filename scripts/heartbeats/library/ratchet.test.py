@@ -864,6 +864,12 @@ exec /usr/bin/git "$@"
         special = home / "my setup.so"
         deps = list(ratchet.Tools.native_dependencies(tools, special, {"LD_PRELOAD": "$ORIGIN/pre.so"}))
         self.assertIn(home / "libprivate.so", deps)
+        tools.plugin.unlink()
+        tools.plugin.symlink_to(special)
+        tools.startup = ratchet.compiler_stamps(tools.lean)
+        tools.prepare_environment(self.store)
+        self.assertIn(home / "libprivate.so", tools.resolutions[special][1])
+        self.assertEqual(tools.observer_path, tools.plugin)
         tools.loader_dirs = set()
         tools.watch_loader(special, {"LD_LIBRARY_PATH": "$ORIGIN/extra"})
         self.assertIn(home / "extra", tools.loader_dirs)
@@ -1196,6 +1202,19 @@ exec /usr/bin/git "$@"
         self.assertNotIn("Visible.lean", tools.git_sources(tools.child)[0])
         extra.write_text("")
         self.assertEqual(before, tools.git_sources(tools.child))
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_snapshot()
+
+    def test_git_exclusion_path_retains_line_endings(self):
+        tools = self.inventory_tools()
+        ignore = self.root.parent / "exclude\r\n"
+        ignore.touch()
+        ratchet.subprocess.check_call(["git", "config", "core.excludesFile", str(ignore)],
+                                      cwd=self.root, env={"PATH": os.defpath})
+        tools.kept(["A.Top"])
+        self.assertIn(ignore, tools.stamps)
+        ignore.write_text("A/Top.lean\n")
+        ignore.write_text("")
         with self.assertRaisesRegex(ValueError, "input changed"):
             tools.verify_snapshot()
 
