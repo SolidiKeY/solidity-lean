@@ -164,6 +164,7 @@ import Solidity.Goals.EditorFeaturesProposal
 import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
+import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SoundnessRedTeam
