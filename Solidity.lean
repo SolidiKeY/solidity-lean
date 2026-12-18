@@ -3617,6 +3617,7 @@ import Solidity.Goals.Finish
 import Solidity.Goals.FrontendValidation
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.GoalPinSpecBase
+import Solidity.Goals.GoalPinsObserved
 import Solidity.Goals.GoalPinsSpec
 import Solidity.Goals.Hash
 import Solidity.Goals.Headline
@@ -4738,6 +4739,7 @@ import Solidity.Tools.GoalPins.EncodeDerive
 import Solidity.Tools.GoalPins.EncodeTerms
 import Solidity.Tools.GoalPins.EncodingPlan
 import Solidity.Tools.GoalPins.Laws
+import Solidity.Tools.GoalPins.ObservedCorrect
 import Solidity.Tools.GoalPins.Sha256
 import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.Inspect

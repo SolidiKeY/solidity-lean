@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   classify, loadRepository, moduleOf, parseClassification, parseImports, registeredModules, under,
@@ -168,4 +169,98 @@ test("CLI JSON exposes the ordered compiler inventory and preserves finding stat
   assert.equal(result.compilerModules.length, result.compiler);
   assert.equal(json.status, result.findings.length ? 1 : 0);
   assert.equal(list.status, json.status);
+});
+
+/** The three sets in the `#guard_msgs` dump of the goal's examples module. */
+function parseLeanDump(text) {
+  const start = text.indexOf("info: verifier ");
+  const end = text.indexOf("-/", start);
+  assert.ok(start >= 0 && end > start, "no inventory dump in the Lean examples module");
+  const sets = { verifier: [], compiler: [], crossings: [] };
+  const counts = {};
+  let current = null;
+  for (const raw of text.slice(start + "info: ".length, end).split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    const header = /^(verifier|compiler|crossings) (\d+)$/.exec(line);
+    if (header) { current = header[1]; counts[current] = Number(header[2]); continue; }
+    if (current === "crossings") { sets.crossings.push(line); continue; }
+    const colon = line.indexOf(": ");
+    const parent = line.slice(0, colon);
+    for (const leaf of line.slice(colon + 2).split(" ")) {
+      sets[current].push(parent === "(top)" ? leaf : `${parent}.${leaf}`);
+    }
+  }
+  for (const key of Object.keys(sets)) assert.equal(sets[key].length, counts[key], `${key} count header`);
+  return sets;
+}
+
+/**
+ * The differences between the Lean dump and the checker's sets: each module only on one side,
+ * and each crossing edge only on one side with an import path from a seed (`pathOf(parent)`).
+ */
+function compareInventories(lean, script, pathOf) {
+  const edgePath = (edge) => {
+    const [parent, child] = edge.split(" -> ");
+    return [...pathOf(parent), child].join(" -> ");
+  };
+  const problems = [];
+  for (const key of ["verifier", "compiler", "crossings"]) {
+    const a = new Set(lean[key]); const b = new Set(script[key]);
+    assert.equal(a.size, lean[key].length, `duplicate ${key} entries in the Lean dump`);
+    assert.equal(b.size, script[key].length, `duplicate ${key} entries in the checker output`);
+    const show = (x) => (key === "crossings" ? edgePath(x) : x);
+    for (const x of [...a].sort()) if (!b.has(x)) problems.push(`${key}: only in Lean: ${show(x)}`);
+    for (const x of [...b].sort()) if (!a.has(x)) problems.push(`${key}: only in the checker: ${show(x)}`);
+  }
+  return problems;
+}
+
+test("the Lean dump, the checker's --json sets and the in-process classification agree", () => {
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const lean = parseLeanDump(readFileSync(`${root}Solidity/Examples/Goals/VerifierPackageIndependent.lean`, "utf8"));
+  const json = spawnSync(process.execPath, [fileURLToPath(new URL("./verifier-package-imports.mjs", import.meta.url)),
+    "--json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  assert.ifError(json.error);
+  const result = JSON.parse(json.stdout);
+  const script = { verifier: result.verifier, compiler: result.compilerModules,
+    crossings: result.crossingEdges.map(([from, to]) => `${from} -> ${to}`) };
+  // The third inventory: the classification computed in-process from the same tree.
+  const repository = loadRepository(root);
+  const inProcess = classify({ ...repository, registered: registeredModules(repository.modules) });
+  const { pathOf } = inProcess;
+  const local = { verifier: inProcess.verifier, compiler: inProcess.compiler,
+    crossings: inProcess.crossingEdges.map(([from, to]) => `${from} -> ${to}`) };
+  assert.deepEqual(compareInventories(lean, script, pathOf), []);
+  assert.deepEqual(compareInventories(lean, local, pathOf), []);
+  assert.deepEqual(compareInventories(script, local, pathOf), []);
+});
+
+test("the comparison reports each differing module and a path for each differing crossing", () => {
+  const result = run(graph({
+    "Solidity.Calculus.Rules": ["Solidity.Backend.Emit"],
+    "Solidity.Backend.Emit": [],
+  }));
+  assert.deepEqual(result.crossingEdges, [["Solidity.Calculus.Rules", "Solidity.Backend.Emit"]]);
+  const script = { verifier: result.verifier, compiler: result.compiler,
+    crossings: result.crossingEdges.map(([from, to]) => `${from} -> ${to}`) };
+  assert.deepEqual(compareInventories(script, script, result.pathOf), []);
+  const lean = { verifier: ["Solidity.Calculus.Rules", "Solidity.Other"], compiler: [],
+    crossings: ["Solidity.Other -> Solidity.Backend.Emit"] };
+  assert.deepEqual(compareInventories(lean, script, result.pathOf), [
+    "verifier: only in Lean: Solidity.Other",
+    "verifier: only in the checker: Solidity.Backend.Emit",
+    "compiler: only in the checker: Solidity.Backend.Emit",
+    "crossings: only in Lean: Solidity.Other -> Solidity.Backend.Emit",
+    "crossings: only in the checker: Solidity.Calculus.Rules -> Solidity.Backend.Emit",
+  ]);
+  assert.throws(() => compareInventories({ ...lean, compiler: ["X", "X"] }, script, result.pathOf),
+    /duplicate compiler/);
+});
+
+test("the dump parser reads groups, top-level names and edges", () => {
+  const text = "/--\ninfo: verifier 3\n(top): Top\nA.B: C D\ncompiler 1\nE: F\ncrossings 1\nA.B.C -> E.F\n-/\n";
+  assert.deepEqual(parseLeanDump(text),
+    { verifier: ["Top", "A.B.C", "A.B.D"], compiler: ["E.F"], crossings: ["A.B.C -> E.F"] });
+  assert.throws(() => parseLeanDump("info: verifier 2\nA: B\ncompiler 0\ncrossings 0\n-/"), /verifier count/);
 });
