@@ -175,6 +175,7 @@ import Solidity.Examples.Goals.GoalPinsObserved
 import Solidity.Examples.Goals.GoalPinsSpec
 import Solidity.Examples.Goals.IntrinsicSession
 import Solidity.Examples.Goals.IntrinsicStorage
+import Solidity.Examples.Goals.InvariantCandidatesFiltered
 import Solidity.Examples.Goals.LeanInventorySound
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OracleRatchetGated
@@ -384,6 +385,7 @@ import Solidity.Examples.Tactics.FilteredSets
 import Solidity.Examples.Tactics.FiniteSets
 import Solidity.Examples.Tactics.FunctionTypes
 import Solidity.Examples.Tactics.Hashing
+import Solidity.Examples.Tactics.Houdini
 import Solidity.Examples.Tactics.Inheritance
 import Solidity.Examples.Tactics.InheritedSelectorsImport
 import Solidity.Examples.Tactics.Join
