@@ -306,8 +306,11 @@ private def requestPlan (request : Json) : Except String RequestPlan := do
     | .ok none => return next rows
     | .ok (some (name, clauses)) =>
       let specified := clauses.any (fun c => c.kind == "requires" || c.kind == "ensures")
+      -- a contract invariant selects the specified obligation (`Shared.obligation`,
+      -- solkey's `tagOf`: `isSpecified contract`); the row reports that tag (SK2)
+      let tagged := specified || !base.inv.isEmpty
       let push (result : Json) : RequestPlan :=
-        match finishRow n name specified result with
+        match finishRow n name tagged result with
         | .error reason => .done (.error reason)
         | .ok result => next (rows.push result)
       let unsupported (reason : String) := push (Json.mkObj [
