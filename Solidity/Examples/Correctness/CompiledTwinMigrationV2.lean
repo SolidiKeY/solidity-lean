@@ -41,8 +41,7 @@ def generated : Lean.Name → Bool
   | .str _ s => s.startsWith "unsafe_impl_"
   | _ => false
 
-#guard (pairs.filter (generated ·.logical)).length == 19
-#guard pairs.all fun p => !generated p.logical || interpreterOpen.contains p
+#guard (pairs.filter (generated ·.logical)).length == 19 && pairs.all fun p => !generated p.logical || interpreterOpen.contains p
 
 -- Names: the 28 pairs are exactly the unlinked rows of the trust baseline.
 -- Bindings: an explicit pair's logical declaration is `implemented_by` exactly
@@ -82,7 +81,8 @@ run_cmd liftTermElabM do
 -- The exports depend only on propext, Classical.choice and Quot.sound.
 run_cmd liftTermElabM do
   for n in [``produce, ``inventory, ``consume, ``consume_sound, ``no_upgrade,
-      ``consume_wrong_pair, ``consume_produce, ``produce_eq_none_iff, ``Route.proof] do
+      ``consume_wrong_pair, ``consume_produce, ``produce_eq_none_iff, ``Route.proof,
+      ``Entry.claim_ne_original] do
     for a in ← collectAxioms n do
       unless [``propext, ``Classical.choice, ``Quot.sound].contains a do
         throwError "nonstandard dependency of {n}: {a}"
