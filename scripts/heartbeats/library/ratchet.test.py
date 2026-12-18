@@ -1528,6 +1528,33 @@ exec /usr/bin/git "$@"
         tools.setups["A.Top"]["dynlibs"] = []
         self.assertNotIn("observer_loader", tools.inputs(["A.Top"])["A.Top"])
 
+    def test_setup_plugin_without_dynlibs_resolves_after_observer(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        tools.observer_binary = tools.plugin
+        plugin = self.root / "setup.so"
+        plugin.touch()
+        calls = []
+        def resolve(binary, env, prior=()):
+            calls.append((Path(binary), tuple(prior)))
+            return []
+        tools.native_dependencies = resolve
+        tools.setups["A.Top"]["plugins"] = [str(plugin)]
+        inputs = tools.inputs(["A.Top"])["A.Top"]
+        self.assertIn((plugin.resolve(), (tools.plugin,)), calls)
+        self.assertNotIn("observer_loader", inputs)
+
+    def test_bare_skipped_preload_watches_loader_search_directories(self):
+        tools = self.tools({"A.Top": "1"})
+        libs = self.root / "libs"
+        (libs / "glibc-hwcaps/x86-64-v2").mkdir(parents=True)
+        tools.lean = "/bin/true"
+        tools.watch_skipped_preload("libhb-none.so", {"LD_LIBRARY_PATH": str(libs)})
+        for path in (libs / "libhb-none.so", libs / "glibc-hwcaps/x86-64-v2/libhb-none.so"):
+            self.assertIn(path, tools.link_paths)
+        if ratchet.elf_interpreter("/bin/true"):
+            self.assertTrue(any(str(p).endswith("/libhb-none.so") and not str(p).startswith(str(self.root))
+                                for p in tools.link_paths))
+
     def test_loader_tokens_need_loader_diagnostics(self):
         tools = self.tools({"A.Top": "1"})
         with mock.patch.object(ratchet, "elf_interpreter", return_value=Path("/lib/ld.so")), \
@@ -1540,15 +1567,13 @@ exec /usr/bin/git "$@"
     def test_git_prefix_include_is_watched(self):
         tools = self.tools({"A.Top": "1"})
         ratchet.subprocess.check_call(["git", "init", "-q"], cwd=self.root, env={"PATH": os.defpath})
-        (self.root / ".git/config").write_text("[include]\n\tpath = %(prefix)/etc/hb-include\n", )
+        (self.root / ".git/config").write_text("[include]\n\tpath = %(prefix)/hb-x/hb-include\n", )
         git = Path(ratchet.shutil.which("git"))
         child = {"PATH": os.defpath, "HOME": str(self.root)}
         tools.git_metadata(child, git)
         core = Path(ratchet.subprocess.check_output(["git", "--exec-path"], text=True).strip())
-        watched = {path for path in tools.stamps} | set(tools.link_paths)
-        self.assertTrue(any(p in watched for p in (git.resolve().parent.parent / "etc/hb-include",
-                                                   core.parent.parent / "etc/hb-include",
-                                                   core.parent.parent / "etc")))
+        for base in (git.resolve().parent.parent, core.parent.parent):
+            self.assertIn(base / "hb-x/hb-include", tools.link_paths)
 
     def test_source_inventory_skips_dot_directories_and_store(self):
         tools = self.inventory_tools()

@@ -338,7 +338,7 @@ class Tools:
             ignored = re.fullmatch(r"ERROR: ld\.so: object '(.+)' from (?:LD_PRELOAD|--preload|"
                                    r"/etc/ld\.so\.preload) cannot be preloaded \(.*\): ignored\.", line)
             if ignored:
-                self.watch(ROOT / ignored[1])
+                self.watch_skipped_preload(ignored[1], env)
             else:
                 lines.append(line)
         if interpreter and "\n".join(lines).strip() == "statically linked":
@@ -357,6 +357,28 @@ class Tools:
             # The probed DSO is hashed independently of its dependencies.
             if not interpreter or path != ROOT / binary:
                 yield path
+
+    def watch_skipped_preload(self, name, env):
+        """Watch every place a skipped preload could later be found."""
+        name = self.loader_tokens(name, pathlib.Path(self.lean).parent)
+        if "/" in name:
+            self.watch(ROOT / name)
+            return
+        directories = [ROOT / self.loader_tokens(item, pathlib.Path(self.lean).parent)
+                       for item in re.split("[:;]", env.get("LD_LIBRARY_PATH", "")) if item]
+        interpreter = elf_interpreter(self.lean)
+        if interpreter:
+            usage = subprocess.run([str(interpreter), "--help"], cwd=ROOT, env={}, text=True,
+                                   capture_output=True).stdout
+            directories += [pathlib.Path(d) for d in
+                            re.findall(r"^\s+(/\S*) \(system search path\)$", usage, re.M)]
+        for directory in directories:
+            self.watch(directory / name)
+            caps = directory / "glibc-hwcaps"
+            self.watch(caps)
+            if caps.is_dir():
+                for subdir in caps.iterdir():
+                    self.watch(subdir / name)
 
     def watch_links(self, path):
         # Follow the full chain, not only lexical ancestors. A missing target
@@ -805,13 +827,15 @@ class Tools:
                 prior = ()
                 for kind in ("dynlibs", "plugins"):
                     libraries[kind] = []
-                    if kind == "plugins" and prior:
-                        # The command-line observer loads after the dynlibs even
-                        # without setup plugins; bind what it resolves to there.
+                    if kind == "plugins" and (prior or setup[kind]):
+                        # The command-line observer loads after the dynlibs and
+                        # before setup plugins. After dynlibs it can resolve
+                        # differently even without setup plugins: bind that.
                         observer = self.resolved_dependencies(self.observer_binary, child, prior)
-                        libraries["observer_loader"] = {
-                            "resolution": [str(p) for p in observer],
-                            "dependencies": {str(p): self.digest(p) for p in observer}}
+                        if prior:
+                            libraries["observer_loader"] = {
+                                "resolution": [str(p) for p in observer],
+                                "dependencies": {str(p): self.digest(p) for p in observer}}
                         prior = tuple(dict.fromkeys((*prior, self.observer_binary, *observer)))
                     for lib in setup[kind]:
                         lib_path = ROOT / lib
