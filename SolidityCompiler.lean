@@ -678,6 +678,7 @@ import Solidity.SolcValidation.IrEvalFuel
 import Solidity.SolcValidation.IrExpEvm
 import Solidity.SolcValidation.IrHex
 import Solidity.SortCheck.Parser
+import Solidity.Soundness.RedTeam.Census
 import Solidity.Source.InferHelpers
 import Solidity.Source.Progress.AllocationReturns
 import Solidity.Source.Progress.EffectCatalogue
