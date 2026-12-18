@@ -6,7 +6,9 @@
  * policy's acceptance (`Policy.allows`) and verdict (`Policy.verdict`): a row
  * is proved only when some record it entails is accepted, so a row that holds
  * only under a refused reading is reported `refused`, never `proved`.
- * The shared decision table is pinned on both sides
+ * The six baseline options share a pinned decision table. Optional protocol
+ * premises come from the verifier row and are preserved across tail weakening.
+ * The baseline table is pinned on both sides
  * (`Solidity/Examples/Tactics/Assumptions.lean`, `solidity-lean.test.mjs`).
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -25,14 +27,23 @@ export const MODES = Object.freeze({
   zeroAddress: ['noCode'],
 });
 
+/** Optional protocol premises emitted by the verifier for an obligation. */
+const PROTOCOL_MODES = Object.freeze({
+  standardERC20: ['assumed'],
+  noFeeOnTransfer: ['assumed'],
+  noCallbackDuringCall: ['assumed'],
+  balanceAccounting: ['assumed'],
+});
+const POLICY_MODES = {...MODES, ...PROTOCOL_MODES};
+
 /** `KEY=VALUE[,KEY=VALUE…]` into checked atoms `{key, value}`. */
 export function parseAtoms(text, flag = '--require') {
   return text.split(',').map(part => {
-    const match = /^([A-Za-z]+)=([A-Za-z]+)$/.exec(part.trim());
+    const match = /^([A-Za-z][A-Za-z0-9]*)=([A-Za-z]+)$/.exec(part.trim());
     if (!match) throw new Error(`${flag} needs KEY=VALUE, got: ${part}`);
     const [, key, value] = match;
-    if (!Object.hasOwn(MODES, key)) throw new Error(`${flag}: unknown assumption ${key}; use one of ${Object.keys(MODES).join(', ')}`);
-    if (!MODES[key].includes(value)) throw new Error(`${flag}: ${key} is one of ${MODES[key].join(', ')}, not ${value}`);
+    if (!Object.hasOwn(POLICY_MODES, key)) throw new Error(`${flag}: unknown assumption ${key}; use one of ${Object.keys(POLICY_MODES).join(', ')}`);
+    if (!POLICY_MODES[key].includes(value)) throw new Error(`${flag}: ${key} is one of ${POLICY_MODES[key].join(', ')}, not ${value}`);
     return {key, value};
   });
 }
@@ -60,8 +71,14 @@ export function policyOf(require = [], deny = []) {
  * `reading` is its tail mode; the solc import elaborates legacy order with no
  * overflow block; hash and address 0 have one reading. */
 export function rowAssumptions(row) {
-  return {callback:'noCallback', overflow:'default', tails:row.reading === 'clean' ? 'clean' : 'solc',
+  const record = {callback:'noCallback', overflow:'default', tails:row.reading === 'clean' ? 'clean' : 'solc',
     order:'legacy', hash:'opaque', zeroAddress:'noCode'};
+  if (!Object.hasOwn(row, 'protocolAssumptions')) return record;
+  const keys = row.protocolAssumptions;
+  if (!Array.isArray(keys) || keys.some(key => typeof key !== 'string' || !Object.hasOwn(PROTOCOL_MODES, key)))
+    throw new Error('invalid protocol assumptions in verifier row');
+  for (const key of keys) record[key] = 'assumed';
+  return record;
 }
 
 /** `Assumptions.weakenings`. */
@@ -71,8 +88,17 @@ export function weakenings(a) {
 
 /** `Policy.allows`. */
 export function allows(policy, a) {
-  return Object.keys(MODES).every(key => !policy.denied.has(`${key}=${a[key]}`)
-    && (policy.required[key] === undefined || policy.required[key] === a[key]));
+  return policyConflicts(policy, a).length === 0;
+}
+
+function policyConflicts(policy, record) {
+  return Object.keys(POLICY_MODES).flatMap(key => {
+    const actual = record[key];
+    const expected = policy.required[key];
+    if (expected !== undefined && actual === undefined) return [`missing ${key}=${expected}`];
+    const atom = `${key}=${actual}`;
+    return policy.denied.has(atom) || (expected !== undefined && expected !== actual) ? [atom] : [];
+  });
 }
 
 /** `Policy.admits`, returning the accepted record (or null). */
@@ -84,14 +110,21 @@ export function admitted(policy, a) {
  * record; otherwise it is `refused`, naming the readings refused. */
 export function applyPolicy(row, policy) {
   const under = admitted(policy, row.assumptions);
-  const refusedBy = [...new Set(weakenings(row.assumptions).flatMap(b => Object.keys(MODES)
-    .filter(key => policy.denied.has(`${key}=${b[key]}`)
-      || (policy.required[key] !== undefined && policy.required[key] !== b[key]))
-    .map(key => `${key}=${b[key]}`)))];
+  const conflicts = weakenings(row.assumptions).map(b => policyConflicts(policy, b));
+  // A candidate with only missing requirements already satisfies every reading
+  // constraint. The other candidates' conflicts do not explain its refusal.
+  const missingOnly = conflicts.find(items => items.every(reason => reason.startsWith('missing ')));
+  const refusedBy = missingOnly ?? [...new Set(conflicts.flat())];
   const result = {...row, policy: under ? {admitted:true, under} : {admitted:false, refused:refusedBy}};
   if (row.status !== 'proved' || under) return result;
+  const missing = refusedBy.filter(reason => reason.startsWith('missing '));
+  const refused = refusedBy.filter(reason => !reason.startsWith('missing '));
+  const reasons = [
+    ...(refused.length ? [`holds only under refused assumptions: ${refused.join(', ')}`] : []),
+    ...(missing.length ? [`required assumptions absent from verifier row: ${missing.map(reason => reason.slice(8)).join(', ')}`] : []),
+  ];
   return {...result, status:'refused',
-    reason:`holds only under refused assumptions: ${refusedBy.join(', ')}${row.reason ? `; ${row.reason}` : ''}`};
+    reason:`${reasons.join('; ')}${row.reason ? `; ${row.reason}` : ''}`};
 }
 
 /** The compiler file solkey's build pins (`scripts/solc-ast.mjs` reads the

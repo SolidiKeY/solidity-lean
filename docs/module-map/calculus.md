@@ -269,3 +269,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/Sum/Rules.lean` | [si1-sum-invariants.md](calculus.d/si1-sum-invariants.md) |  |
 | `Calculus/Sum/Formula.lean` | [si1-sum-invariants.md](calculus.d/si1-sum-invariants.md) |  |
 | `Calculus/Sum/Syntax.lean` | [si1-sum-invariants.md](calculus.d/si1-sum-invariants.md) |  |
+| `Calculus/CallPatterns/Value.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
+| `Calculus/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
+| `Calculus/CallPatterns/Sound.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
+| `Calculus/CallPatterns/ERC20Ledger.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
