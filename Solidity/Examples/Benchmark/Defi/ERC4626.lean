@@ -38,6 +38,7 @@ and the share-price obligation unknown.
 namespace Solidity.Examples.Benchmark.Defi.ERC4626
 
 def ERC4626 : Contract := contract!{
+  uint256 public asset;
   uint256 public totalAssets;
   uint256 public totalSupply;
   mapping(address => uint256) public balanceOf;
@@ -55,6 +56,9 @@ def ERC4626 : Contract := contract!{
   ensures balanceOf[msg.sender] == \old(balanceOf[msg.sender]) + \result;
   function deposit(uint256 assets) public returns (uint256) {
     uint256 shares = _convertToShares(assets);
+    try I(asset).transferFrom(msg.sender, address(this), assets) returns (bool ok) {
+      require(ok);
+    } catch { revert(); }
     totalAssets += assets;
     totalSupply += shares;
     balanceOf[msg.sender] += shares;
@@ -70,6 +74,9 @@ def ERC4626 : Contract := contract!{
     uint256 assets = _convertToAssets(shares);
     balanceOf[msg.sender] -= shares;
     totalSupply -= shares;
+    try I(asset).transfer (msg.sender, assets) returns (bool ok) {
+      require(ok);
+    } catch { revert(); }
     totalAssets -= assets;
     return assets;
   }
