@@ -1166,6 +1166,43 @@ exec /usr/bin/git "$@"
                 with self.assertRaisesRegex(ValueError, "input changed"):
                     tools.verify_snapshot()
 
+    def test_concurrent_common_git_directory_writes_do_not_abort(self):
+        # H11421: fetches, ref updates and worktree commands write the shared
+        # Git directory without changing what ls-files reports.
+        tools = self.inventory_tools()
+        linked = self.root.parent / "linked-common"
+        def git(*args, cwd=self.root):
+            ratchet.subprocess.check_call(["git", *args], cwd=cwd, env={"PATH": os.defpath},
+                                          stdout=ratchet.subprocess.DEVNULL, stderr=ratchet.subprocess.DEVNULL)
+        identity = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.org")
+        git("add", "A", "scripts", "lakefile.toml")
+        git(*identity, "commit", "-qm", "base")
+        git("worktree", "add", "-q", "--detach", str(linked), "HEAD")
+        other = self.root.parent / "other-repo"
+        git("clone", "-q", str(self.root), str(other))
+        git(*identity, "commit", "-q", "--allow-empty", "-m", "upstream", cwd=other)
+        for checkout in (self.root, linked):
+            with self.subTest(checkout=checkout.name), mock.patch.object(ratchet, "ROOT", checkout):
+                tools.kept(["A.Top"])
+                git("update-ref", f"refs/heads/concurrent-{checkout.name}", "HEAD")
+                git("fetch", "-q", str(other), f"HEAD:refs/remotes/other/{checkout.name}")
+                git("tag", f"t-{checkout.name}")
+                git("worktree", "add", "-q", "--detach", str(self.root.parent / f"wt-{checkout.name}"), "HEAD")
+                git("worktree", "remove", "--force", str(self.root.parent / f"wt-{checkout.name}"))
+                tools.verify_snapshot()
+                # A real change of a measured Git input still aborts.
+                exclude = self.root / ".git/info/exclude"
+                original = exclude.read_bytes()
+                exclude.write_bytes(original + b"\n# unrelated\n")
+                exclude.write_bytes(original)
+                with self.assertRaisesRegex(ValueError, "input changed"):
+                    tools.verify_snapshot()
+                tools.kept(["A.Top"])
+                (self.root / ".git/info/exclude.new").write_bytes(original)
+                os.replace(self.root / ".git/info/exclude.new", exclude)
+                with self.assertRaisesRegex(ValueError, "input changed"):
+                    tools.verify_snapshot()
+
     def test_scratch_outside_git_even_with_checkout_tmpdir(self):
         tools = self.inventory_tools()
         temp = self.root / "Solidity"
