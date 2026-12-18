@@ -49,6 +49,8 @@ import Solidity.Calculus.Sound.TryConditions
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
 import Solidity.Calculus.StorageOnlyHavoc
+import Solidity.Calculus.Sum.Formula
+import Solidity.Calculus.Sum.Rules
 import Solidity.Calculus.SurfaceRevert
 import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.TacletShapes.Key
@@ -166,6 +168,7 @@ import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.SpecStrengthChecked
+import Solidity.Goals.SumInvariants
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.LeanInventory.Sound
 import Solidity.Roadmap.Controls
