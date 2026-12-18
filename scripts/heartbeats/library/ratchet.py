@@ -61,6 +61,8 @@ runs N at once.
 import contextlib
 import ctypes
 import select
+import signal
+import struct
 import weakref
 import concurrent.futures, hashlib, itertools, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile
 
@@ -83,8 +85,10 @@ ENVIRONMENT = "# environment "  # a baseline file's header line: fingerprint, th
 # Variables named in the environment: the ones Lean or its loader read that can change a count.
 # Paths differ per checkout and toolchain install and say nothing the binary hashes do not;
 # LEAN_NUM_THREADS is overridden by -j1 (H10202 measurement: equal counts with it set or unset).
-UNRECORDED = {"LEAN", "LEAN_AR", "LEAN_CC", "LEAN_GITHASH", "LEAN_NUM_THREADS", "LEAN_PATH",
-              "LEAN_SRC_PATH", "LEAN_SYSROOT"}
+# LEAN_BUDGET_BASE is the base commit of scripts/lean-budget/check.py; neither Lean nor its
+# loader reads it, and gate hosts set it differently (H11417).
+UNRECORDED = {"LEAN", "LEAN_AR", "LEAN_BUDGET_BASE", "LEAN_CC", "LEAN_GITHASH", "LEAN_NUM_THREADS",
+              "LEAN_PATH", "LEAN_SRC_PATH", "LEAN_SYSROOT"}
 
 
 def grows_with_goals(module):
@@ -217,6 +221,43 @@ class DirectoryMoves:
             raise ValueError("heartbeats: measurement input changed: directory moved")
 
 
+class NameWatch:
+    """Changes of chosen names in a directory, ignoring its other entries."""
+
+    MASK = 0x100 | 0x200 | 0x40 | 0x80 | 0x400 | 0x800  # create, delete, moved from/to, self deleted/moved
+
+    def __init__(self):
+        self.libc = ctypes.CDLL(None, use_errno=True)
+        self.fd = self.libc.inotify_init1(os.O_CLOEXEC | os.O_NONBLOCK)
+        if self.fd < 0:
+            raise OSError(ctypes.get_errno(), "heartbeats: cannot monitor Git metadata")
+        weakref.finalize(self, os.close, self.fd)
+        self.names = {}
+        self.changed = None
+
+    def watch(self, directory, name):
+        wd = self.libc.inotify_add_watch(self.fd, os.fsencode(directory), self.MASK)
+        if wd < 0:
+            raise OSError(ctypes.get_errno(), "heartbeats: cannot watch directory", directory)
+        self.names.setdefault(wd, set()).add(os.fsencode(name))
+
+    def verify(self):
+        while self.changed is None:
+            try:
+                data = os.read(self.fd, 65536)
+            except BlockingIOError:
+                break
+            offset = 0
+            while offset < len(data):
+                wd, mask, _, size = struct.unpack_from("iIII", data, offset)
+                name = data[offset + 16:offset + 16 + size].rstrip(b"\0")
+                offset += 16 + size
+                if wd in self.names and (mask & 0xC00 or name in self.names[wd]):
+                    self.changed = os.fsdecode(name)
+        if self.changed is not None:
+            raise ValueError(f"heartbeats: measurement input changed: Git metadata {self.changed}")
+
+
 class Tools:
     """The toolchain, the compiled plugin and the record store."""
 
@@ -235,6 +276,7 @@ class Tools:
         self.graph = {}
         self.moves = DirectoryMoves()
         self.stamps, self.links, self.link_paths = {}, {}, set()
+        self.git_files, self.git_names_watch = {}, None
         self.paths = {}
         self.setups = {}
         self.others = None
@@ -398,12 +440,37 @@ class Tools:
             self.watch(target.parent)
             self.watch(target)
 
+    def shared_roots(self):
+        """Caches every build on the host writes to (H11425): the Lake cache and the record store."""
+        roots = getattr(self, "_shared_roots", None)
+        if roots is None:
+            roots = []
+            if getattr(self, "env", {}).get("LAKE_CACHE_DIR"):
+                roots.append(ROOT / self.env["LAKE_CACHE_DIR"])
+            if getattr(self, "store_root", None) is not None:
+                roots.append(self.store_root)
+            roots = self._shared_roots = [pathlib.Path(os.path.realpath(r)) for r in roots]
+        return roots
+
+    def stamp_of(self, path):
+        """A file's stamp; for an entry of a shared cache, its content only.
+
+        Concurrent builds add cache entries and hard-link or touch existing
+        ones (directory mtime, file ctime) without changing their bytes."""
+        real = pathlib.Path(os.path.realpath(ROOT / path))
+        if any(real == r or real.is_relative_to(r) for r in self.shared_roots()):
+            if real.is_dir():
+                return ("shared directory",)
+            return ("shared", os.stat(real).st_size, file_sha256(real))
+        return file_stamp(path)
+
     def watch(self, path):
         # Even if the entry disappears again, its parent retains a new ctime.
         self.watch_links(path)
         while not path.exists():
             path = path.parent
-        self.stamps.setdefault(path, file_stamp(path))
+        if path not in self.stamps:
+            self.stamps[path] = self.stamp_of(path)
 
     def watch_loader(self, binary, child):
         """Detect transient search-path entries that two ldd calls alone miss."""
@@ -532,10 +599,13 @@ class Tools:
         # the file inode untouched, including for Lake and direct preloads.
         self.watch((ROOT / path).parent)
         self.watch_links(ROOT / path)
-        stamp = file_stamp(path)
-        result = file_sha256(path)
-        if stamp != file_stamp(path):
-            raise ValueError(f"heartbeats: changed while hashing: {path}")
+        stamp = self.stamp_of(path)
+        if stamp[0] == "shared":
+            result = stamp[2]  # bound by content: the hash is the stamp
+        else:
+            result = file_sha256(path)
+            if stamp != file_stamp(path):
+                raise ValueError(f"heartbeats: changed while hashing: {path}")
         self.stamps.setdefault(path, stamp)
         return result
 
@@ -560,19 +630,56 @@ class Tools:
         return tuple([name for name in listing.split("\n") if name.endswith(".lean")]
                      for listing in (broad, restricted))
 
+    def watch_git(self, path):
+        """Bind a file inside a Git directory by content, never by a directory stamp.
+
+        The common Git directory is shared with concurrent fetches, ref updates
+        and worktree commands that cannot change what ls-files reports (H11421).
+        A file that appears, disappears or changes bytes still changes the
+        snapshot; an ancestor rename is still caught by the move monitor."""
+        path = ROOT / path
+        self.watch_links(path)
+        if getattr(self, "git_files", None) is None:
+            self.git_files = {}
+        if path in self.git_files:
+            return
+        if getattr(self, "git_names_watch", None) is None:
+            self.git_names_watch = NameWatch()
+        # Creation, deletion or replacement of this very name, even if undone.
+        parent = path.parent
+        while not parent.is_dir():
+            path, parent = parent, parent.parent
+        self.git_names_watch.watch(parent, path.name)
+        # In-place writes to an existing file (not a directory: a fetch
+        # writes refs and objects inside the shared directory).
+        self.git_files[path] = file_stamp(path) if path.is_file() else None
+
     def git_metadata(self, child, program):
         # In a linked worktree these can be in different Git directories.
         metadata = {}
+        dirs = []
+        for flag in ("--absolute-git-dir", "--git-common-dir"):
+            location = subprocess.check_output(["git", "rev-parse", flag], cwd=ROOT, env=child,
+                                               stdin=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            dirs.append((ROOT / os.fsdecode(location.removesuffix(b"\n"))).resolve())
+
+        def watch(path):
+            path = ROOT / path
+            resolved = path.parent.resolve() / path.name
+            if any(resolved == d or resolved.is_relative_to(d) for d in dirs):
+                self.watch_git(path)
+            else:
+                self.watch(path)
+
         # Linked worktrees can redirect both the per-worktree and shared paths.
-        self.watch(ROOT / ".git")
+        watch(ROOT / ".git")
         for name in ("index", "info/exclude", "config", "config.worktree",
                      "commondir", "gitdir", "HEAD"):
             location = subprocess.check_output(["git", "rev-parse", "--git-path", name],
                                                cwd=ROOT, env=child, stdin=subprocess.DEVNULL,
                                                stderr=subprocess.PIPE)
             path = ROOT / os.fsdecode(location.removesuffix(b"\n"))
-            self.watch(path)
-            self.watch(path.parent)
+            watch(path)
             metadata[name] = str(path)
         # Git can read global ignores and included configuration outside the
         # worktree. Watch their origins without recording any config values.
@@ -587,14 +694,14 @@ class Tools:
             result = subprocess.run(["git", "var", variable], cwd=ROOT, env=child,
                                     stdin=subprocess.DEVNULL, capture_output=True)
             if child.get(variable):
-                self.watch(ROOT / child[variable])
+                watch(ROOT / child[variable])
             if result.returncode == 0:
                 value = os.fsdecode(result.stdout.removesuffix(b"\n"))
                 for name in ([value] if variable == "GIT_CONFIG_SYSTEM" else value.split("\n")):
                     if name:
-                        self.watch(ROOT / name)
+                        watch(ROOT / name)
                         if variable == "GIT_CONFIG_GLOBAL" and pathlib.Path(name).name == "config":
-                            self.watch((ROOT / name).with_name("ignore"))
+                            watch((ROOT / name).with_name("ignore"))
             elif result.returncode not in (1, 129):
                 result.check_returncode()
         # Older Git versions do not expose GIT_CONFIG_SYSTEM through var.
@@ -606,18 +713,18 @@ class Tools:
             core = ROOT / os.fsdecode(exec_path.removesuffix(b"\n"))
             return dict.fromkeys((prefix, core.parent.parent, core.resolve().parent.parent))
         for path in (pathlib.Path("/etc/gitconfig"), prefix / "etc/gitconfig"):
-            self.watch(path)
+            watch(path)
         home = child.get("HOME")
         if child.get("XDG_CONFIG_HOME"):
             xdg = ROOT / child["XDG_CONFIG_HOME"] / "git"
-            self.watch(xdg / "config")
-            self.watch(xdg / "ignore")
+            watch(xdg / "config")
+            watch(xdg / "ignore")
         config = git_config("--show-origin", "--list", "--includes").split("\0")
         for origin, entry in zip(config[::2], config[1::2]):
             if not origin.startswith("file:"):
                 continue
             path = ROOT / origin[5:]
-            self.watch(path)
+            watch(path)
             # Empty and absent includes have no origin rows of their own.
             key, _, value = entry.partition("\n")
             if value and re.fullmatch(r"include(?:if\..*)?\.path", key, re.I):
@@ -626,18 +733,18 @@ class Tools:
                 elif value.startswith("%(prefix)/"):
                     # Git's install prefix: cover the program's and the exec path's.
                     for base in prefixes():
-                        self.watch(base / value[len("%(prefix)/"):])
+                        watch(base / value[len("%(prefix)/"):])
                     continue
                 else:
                     included = path.parent / pathlib.Path(value).expanduser()
-                self.watch(included)
+                watch(included)
         if home:
-            self.watch(ROOT / home / ".gitconfig")
-            self.watch(ROOT / home / ".config/git/config")
+            watch(ROOT / home / ".gitconfig")
+            watch(ROOT / home / ".config/git/config")
         default = str(ROOT / home / ".config/git/ignore") if home else ""
         excludes = git_config("--path", "--default", default, "--get", "core.excludesFile").removesuffix("\0")
         if excludes:
-            self.watch(ROOT / excludes)
+            watch(ROOT / excludes)
         return metadata
 
     def import_inventory(self, child):
@@ -735,6 +842,15 @@ class Tools:
         for name in re.findall(r'"([^"\n]+\.(?:json|txt|lean|sol))"', text):
             for base in (path.parent, ROOT):
                 candidate = base / name
+                # H11426: a "../" literal tried against ROOT can point above
+                # the checkout, into directories other builds write. Never
+                # watch or stamp there; an existing file there is bound by
+                # content only (and checked again at acceptance).
+                real = pathlib.Path(os.path.realpath(candidate))
+                if not real.is_relative_to(pathlib.Path(os.path.realpath(ROOT))):
+                    if real.is_file():
+                        result[str(real)] = file_sha256(real)
+                    continue
                 self.watch(candidate)
                 if candidate.is_file():
                     result[str(candidate)] = self.digest(candidate)
@@ -752,7 +868,7 @@ class Tools:
                  *setup["plugins"], *setup["dynlibs"],
                  *(self.paths[name] for name in inputs["imports"])]
         for path in paths:
-            if file_stamp(path) != self.stamps[path]:
+            if self.stamp_of(path) != self.stamps[path]:
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
 
     def oleans(self, modules):
@@ -786,6 +902,7 @@ class Tools:
         self.inventory = None
         self.moves = DirectoryMoves()
         self.stamps, self.links, self.link_paths = {}, {}, set()
+        self.git_files, self.git_names_watch = {}, None
         self.compiler_inputs(replay_environment(self, records))
         self.verify_snapshot()
 
@@ -802,6 +919,7 @@ class Tools:
         # Retain the earliest observations, including links seen during header parsing.
         self.moves = DirectoryMoves()
         self.stamps, self.links, self.link_paths = {}, {}, set()
+        self.git_files, self.git_names_watch = {}, None
         if hasattr(self, "scratch"):
             self.watch_links(self.scratch)
         self.watch(ROOT / "lakefile.toml")
@@ -903,11 +1021,16 @@ class Tools:
             self.verify_stamps()
 
     def verify_stamps(self):
+        for path, stamp in (getattr(self, "git_files", None) or {}).items():
+            if stamp != (file_stamp(path) if path.is_file() else None):
+                raise ValueError(f"heartbeats: measurement input changed: {path}")
+        if getattr(self, "git_names_watch", None) is not None:
+            self.git_names_watch.verify()
         for link, stamp in self.links.items():
             if stat_stamp(link.lstat()) != stamp:
                 raise ValueError(f"heartbeats: input alias changed: {link}")
         for path, stamp in self.stamps.items():
-            if stamp != file_stamp(path):
+            if stamp != self.stamp_of(path):
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
 
         self.moves.verify()
@@ -1288,13 +1411,43 @@ def measure(tools, module, records, inputs):
         raise ValueError(f"heartbeats: replay command changed for {module}")
     if requires_fresh_replay(inputs) and tools.git_sources(env) != tools.git_names:
         raise ValueError("heartbeats: Git inventory changed with reserved outputs")
-    done = subprocess.run(argv, cwd=ROOT, env=env,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if done.returncode == 0:
-        if setup_path.read_bytes() != payload or file_stamp(setup_path) != stamp:
-            raise ValueError(f"heartbeats: setup replaced during replay of {module}")
-        tools.verify_files(module, inputs)
-    return done.returncode == 0
+    # Output goes to unnamed files outside the checkout; only a failure reads them.
+    parent = scratch_parent()
+    with tempfile.TemporaryFile(dir=parent) as out, tempfile.TemporaryFile(dir=parent) as err:
+        done = subprocess.run(argv, cwd=ROOT, env=env, stdout=out, stderr=err)
+        if done.returncode != 0:
+            raise ValueError(f"heartbeats: pinned measurement failed for {module}: "
+                             f"{exit_status(done.returncode)}\n"
+                             f"stdout tail:\n{output_tail(out)}\nstderr tail:\n{output_tail(err)}")
+    if setup_path.read_bytes() != payload or file_stamp(setup_path) != stamp:
+        raise ValueError(f"heartbeats: setup replaced during replay of {module}")
+    tools.verify_files(module, inputs)
+    return True
+
+
+REPLAY_TAIL_BYTES, REPLAY_TAIL_LINES = 64 * 1024, 200
+
+
+def exit_status(code):
+    if code < 0:
+        try:
+            name = signal.Signals(-code).name
+        except ValueError:
+            name = f"signal {-code}"
+        return f"killed by {name} (exit status {code})"
+    return f"exit status {code}"
+
+
+def output_tail(stream):
+    """The last REPLAY_TAIL_LINES lines within the last REPLAY_TAIL_BYTES bytes."""
+    size = stream.seek(0, os.SEEK_END)
+    stream.seek(max(0, size - REPLAY_TAIL_BYTES))
+    lines = stream.read().decode(errors="replace").splitlines()
+    cut = size > REPLAY_TAIL_BYTES or len(lines) > REPLAY_TAIL_LINES
+    lines = lines[-REPLAY_TAIL_LINES:]
+    if not lines:
+        return "  (empty)"
+    return "\n".join(([f"  ... ({size} bytes, tail only)"] if cut else []) + [f"  {l}" for l in lines])
 
 
 def compile_record(tools, module, scratch, inputs):

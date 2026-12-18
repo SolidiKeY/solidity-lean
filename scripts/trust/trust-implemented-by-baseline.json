@@ -1210,7 +1210,7 @@
       "compilerGenerated": false
     },
     {
-      "declaration": "Solidity.Decide.evalCore.unsafe_impl_3",
+      "declaration": "Solidity.Decide.evalCore.unsafe_impl_1",
       "extern": false,
       "implementation": "Solidity.Decide.evalCore.unsafe_1",
       "implementationUnsafe": true,
@@ -1847,7 +1847,7 @@
       "compilerGenerated": false
     },
     {
-      "declaration": "Solidity.Decide.reduceExpr.unsafe_impl_3",
+      "declaration": "Solidity.Decide.reduceExpr.unsafe_impl_1",
       "extern": false,
       "implementation": "Solidity.Decide.reduceExpr.unsafe_1",
       "implementationUnsafe": true,
@@ -1962,7 +1962,7 @@
       "compilerGenerated": false
     },
     {
-      "declaration": "Solidity.DeclarationFacts.elabDeclarationFacts.unsafe_impl_3",
+      "declaration": "Solidity.DeclarationFacts.elabDeclarationFacts.unsafe_impl_1",
       "extern": false,
       "implementation": "Solidity.DeclarationFacts.elabDeclarationFacts.unsafe_1",
       "implementationUnsafe": true,
@@ -1973,7 +1973,7 @@
       "compilerGenerated": true
     },
     {
-      "declaration": "Solidity.elabAgainstWith.unsafe_impl_3",
+      "declaration": "Solidity.elabAgainstWith.unsafe_impl_1",
       "extern": false,
       "implementation": "Solidity.elabAgainstWith.unsafe_1",
       "implementationUnsafe": true,
@@ -2222,7 +2222,7 @@
       "implementationUnsafe": false,
       "links": [
         "Solidity.Fml.rwEqC_eq_rwEqCM",
-        "Solidity.Hyps.rwEqC_eq_rwEqCM._simp_1_11"
+        "Solidity.Hyps.rwEqC_eq_rwEqCM._simp_11"
       ],
       "module": "Solidity.Calculus.SeqRewrite",
       "opaque": false,
@@ -2282,7 +2282,7 @@
       "compilerGenerated": false
     },
     {
-      "declaration": "Solidity.freshName.unsafe_impl_3",
+      "declaration": "Solidity.freshName.unsafe_impl_1",
       "extern": false,
       "implementation": "Solidity.freshName.unsafe_1",
       "implementationUnsafe": true,
@@ -2384,7 +2384,7 @@
       "compilerGenerated": false
     },
     {
-      "declaration": "Solidity.intOf?.unsafe_impl_3",
+      "declaration": "Solidity.intOf?.unsafe_impl_1",
       "extern": false,
       "implementation": "Solidity.intOf?.unsafe_1",
       "implementationUnsafe": true,
@@ -2408,9 +2408,9 @@
       "compilerGenerated": false
     },
     {
-      "declaration": "Solidity.natOf?.unsafe_impl_5",
+      "declaration": "Solidity.natOf?.unsafe_impl_1",
       "extern": false,
-      "implementation": "Solidity.natOf?.unsafe_3",
+      "implementation": "Solidity.natOf?.unsafe_1",
       "implementationUnsafe": true,
       "links": [],
       "module": "Solidity.Calculus.RuleSyntax.Print",
@@ -2622,7 +2622,7 @@
       "compilerGenerated": false
     },
     {
-      "declaration": "Solidity.Seq.goalFits.unsafe_impl_3",
+      "declaration": "Solidity.Seq.goalFits.unsafe_impl_1",
       "extern": false,
       "implementation": "Solidity.Seq.goalFits.unsafe_1",
       "implementationUnsafe": true,
@@ -2633,9 +2633,9 @@
       "compilerGenerated": true
     },
     {
-      "declaration": "Solidity.Seq.prove.unsafe_impl_23",
+      "declaration": "Solidity.Seq.prove.unsafe_impl_11",
       "extern": false,
-      "implementation": "Solidity.Seq.prove.unsafe_21",
+      "implementation": "Solidity.Seq.prove.unsafe_11",
       "implementationUnsafe": true,
       "links": [],
       "module": "Solidity.Calculus.ProvesDerive",
@@ -3021,7 +3021,7 @@
       "compilerGenerated": false
     },
     {
-      "declaration": "Solidity.Symex.normValid.unsafe_impl_3",
+      "declaration": "Solidity.Symex.normValid.unsafe_impl_1",
       "extern": false,
       "implementation": "Solidity.Symex.normValid.unsafe_1",
       "implementationUnsafe": true,
@@ -3032,9 +3032,9 @@
       "compilerGenerated": true
     },
     {
-      "declaration": "Solidity.Symex.normValid.unsafe_impl_6",
+      "declaration": "Solidity.Symex.normValid.unsafe_impl_2",
       "extern": false,
-      "implementation": "Solidity.Symex.normValid.unsafe_4",
+      "implementation": "Solidity.Symex.normValid.unsafe_2",
       "implementationUnsafe": true,
       "links": [],
       "module": "Solidity.Calculus.Symex",
@@ -3197,7 +3197,7 @@
       "compilerGenerated": false
     },
     {
-      "declaration": "Solidity.Tools.certifyLong.unsafe_impl_3",
+      "declaration": "Solidity.Tools.certifyLong.unsafe_impl_1",
       "extern": false,
       "implementation": "Solidity.Tools.certifyLong.unsafe_1",
       "implementationUnsafe": true,
@@ -3208,9 +3208,9 @@
       "compilerGenerated": true
     },
     {
-      "declaration": "Solidity.Tools.elabCounterexample.unsafe_impl_10",
+      "declaration": "Solidity.Tools.elabCounterexample.unsafe_impl_3",
       "extern": false,
-      "implementation": "Solidity.Tools.elabCounterexample.unsafe_8",
+      "implementation": "Solidity.Tools.elabCounterexample.unsafe_3",
       "implementationUnsafe": true,
       "links": [],
       "module": "Solidity.Tools.Counterexample",
@@ -3219,9 +3219,9 @@
       "compilerGenerated": true
     },
     {
-      "declaration": "Solidity.Tools.elabCounterexample.unsafe_impl_7",
+      "declaration": "Solidity.Tools.elabCounterexample.unsafe_impl_4",
       "extern": false,
-      "implementation": "Solidity.Tools.elabCounterexample.unsafe_5",
+      "implementation": "Solidity.Tools.elabCounterexample.unsafe_4",
       "implementationUnsafe": true,
       "links": [],
       "module": "Solidity.Tools.Counterexample",
@@ -3230,7 +3230,7 @@
       "compilerGenerated": true
     },
     {
-      "declaration": "Solidity.Tools.evalLines.unsafe_impl_3",
+      "declaration": "Solidity.Tools.evalLines.unsafe_impl_1",
       "extern": false,
       "implementation": "Solidity.Tools.evalLines.unsafe_1",
       "implementationUnsafe": true,
@@ -3241,9 +3241,9 @@
       "compilerGenerated": true
     },
     {
-      "declaration": "Solidity.Tools.evalSolRefute.unsafe_impl_5",
+      "declaration": "Solidity.Tools.evalSolRefute.unsafe_impl_1",
       "extern": false,
-      "implementation": "Solidity.Tools.evalSolRefute.unsafe_3",
+      "implementation": "Solidity.Tools.evalSolRefute.unsafe_1",
       "implementationUnsafe": true,
       "links": [],
       "module": "Solidity.Tools.Counterexample",
@@ -3252,9 +3252,9 @@
       "compilerGenerated": true
     },
     {
-      "declaration": "Solidity.Tools.evalSolRefute.unsafe_impl_8",
+      "declaration": "Solidity.Tools.evalSolRefute.unsafe_impl_2",
       "extern": false,
-      "implementation": "Solidity.Tools.evalSolRefute.unsafe_6",
+      "implementation": "Solidity.Tools.evalSolRefute.unsafe_2",
       "implementationUnsafe": true,
       "links": [],
       "module": "Solidity.Tools.Counterexample",
@@ -3263,7 +3263,7 @@
       "compilerGenerated": true
     },
     {
-      "declaration": "Solidity.Tools.resolveTarget?.unsafe_impl_3",
+      "declaration": "Solidity.Tools.resolveTarget?.unsafe_impl_1",
       "extern": false,
       "implementation": "Solidity.Tools.resolveTarget?.unsafe_1",
       "implementationUnsafe": true,
@@ -3274,9 +3274,9 @@
       "compilerGenerated": true
     },
     {
-      "declaration": "Solidity.Tools.resolveTarget?.unsafe_impl_6",
+      "declaration": "Solidity.Tools.resolveTarget?.unsafe_impl_2",
       "extern": false,
-      "implementation": "Solidity.Tools.resolveTarget?.unsafe_4",
+      "implementation": "Solidity.Tools.resolveTarget?.unsafe_2",
       "implementationUnsafe": true,
       "links": [],
       "module": "Solidity.Tools.Common",
@@ -3343,7 +3343,7 @@
       "implementationUnsafe": false,
       "links": [
         "Solidity.Upd.redecl_eq_redeclM",
-        "Solidity.Upd.shadow_eq_shadowM._simp_1_9"
+        "Solidity.Upd.shadow_eq_shadowM._simp_9"
       ],
       "module": "Solidity.Calculus.UpdRuleScoped",
       "opaque": false,
@@ -3421,7 +3421,7 @@
       "implementation": "Solidity.Upd.unsetAtM",
       "implementationUnsafe": false,
       "links": [
-        "Solidity.Upd.shadow_eq_shadowM._simp_1_8",
+        "Solidity.Upd.shadow_eq_shadowM._simp_8",
         "Solidity.Upd.unsetAt_eq_unsetAtM"
       ],
       "module": "Solidity.Calculus.UpdRuleScoped",

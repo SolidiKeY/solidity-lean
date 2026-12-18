@@ -24,7 +24,7 @@ ERC-20 function returns its bool), and under it the run is SafeERC20's
 first attempt of v4.9's `forceApprove`: `safeApprove`'s
 `value == 0 || allowance == 0` precondition and `forceApprove`'s retry with
 `approve(0)` are not modelled. `balanceOf` and token balances are
-specified separately (`BalanceOf`, `TokenMove`).
+specified separately (`ERC20Ledger.lean`: `BalanceOf`, `TokenMove`).
 
 Without callbacks the callee changes nothing of this contract
 (`Examples/Tactics/TryCatch.lean`). With callbacks the success clause runs in
@@ -129,15 +129,6 @@ def StandardReturn (c : SafeCall C Γ) (σ : State C Γ) : Prop :=
 /-- The named premises of `run_safe`. -/
 def safePremises (c : SafeCall C Γ) (σ : State C Γ) : List ProtocolPremise :=
   [⟨.standardERC20, c.StandardReturn σ⟩]
-
-theorem revertProg_run (σ : State C Γ) : (revertProg : Prog C Γ Γ).runR σ = .error .revert :=
-  rfl
-
-theorem requireOk_run (σ : State C Γ) (b : Bool) :
-    (requireOk : Prog C (.val .bool :: Γ) _).runR (σ.withEnv (TEnv.append [.val .bool] (b, ()) σ.env)) =
-      if b then .ok ⟨σ.withEnv (TEnv.append [.val .bool] (b, ()) σ.env), List.prefix_refl _⟩
-      else .error .revert := by
-  cases b <;> rfl
 
 /-- The modelled statement runs as the strict reading, unconditionally. -/
 theorem run (c : SafeCall C Γ) (σ : State C Γ) :

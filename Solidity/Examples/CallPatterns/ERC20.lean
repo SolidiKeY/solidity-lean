@@ -52,6 +52,16 @@ example : ¬ transferCall.StandardReturn (withOutcome (.ok [])) := fun h => h rf
 example (σ : State Holder [.val .uint]) :
     ProtocolPremise.reportKeys (transferCall.safePremises σ) = ["standardERC20"] := rfl
 
+/-- `transfer(2, 3)` moves 3 tokens from this contract to address 2 on the
+token's ledger; an `approve` moves none. -/
+example (pre post : TokenLedger) :
+    (transferCall.move (withOutcome (.ok [])) pre post 3).map (fun m => (m.dst, m.amount)) =
+      some (2, 3) := rfl
+example (σ : State Holder [.val .uint]) (pre post : TokenLedger) :
+    (⟨.local .here, .approve (.lit 2 rfl) (.lit 3 rfl)⟩ : SafeCall Holder [.val .uint]).move
+      σ pre post 0 = none := rfl
+
 #print axioms Solidity.CallPatterns.SafeCall.callbackFree
+#print axioms Solidity.CallPatterns.externalCallPatterns_sound
 
 end Solidity.Examples.CallPatterns.ERC20

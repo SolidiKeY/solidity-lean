@@ -282,6 +282,40 @@ class SerialBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "setup disagrees"):
             ratchet.measure(self.tools, "M", records, inputs)
 
+    def test_failed_replay_reports_exit_status_and_output_tail(self):
+        records = self.directory
+        self.tools.lean = "/toolchain/bin/lean"
+        self.tools.env = {}
+        self.tools.paths = {}
+        self.tools.setups = {"M": {"name": "M", "isModule": False, "importArts": {}}}
+        inputs = {"imports": {}}
+        inputs["setup"] = ratchet.fingerprint(ratchet.measurement_setup(self.tools, "M", inputs))
+        inputs.update(command_inputs(self.tools, "M"))
+        lines = [f"line {i}" for i in range(500)]
+        def failing(code):
+            def run(argv, **kwargs):
+                self.assertNotEqual(kwargs["stdout"], ratchet.subprocess.DEVNULL)
+                kwargs["stdout"].write(b"info: replayed\n")
+                kwargs["stderr"].write(("\n".join(lines) + "\nINTERNAL PANIC: out of memory\n").encode())
+                return mock.Mock(returncode=code)
+            return run
+        for code, status in ((3, "exit status 3"), (-9, "killed by SIGKILL")):
+            with self.subTest(code=code), \
+                 mock.patch.object(ratchet.subprocess, "run", side_effect=failing(code)):
+                with self.assertRaises(ValueError) as caught:
+                    ratchet.compile_record(self.tools, "M", records, inputs)
+                message = str(caught.exception)
+                self.assertIn("pinned measurement failed for M: " + status, message)
+                self.assertIn("info: replayed", message)
+                self.assertIn("INTERNAL PANIC: out of memory", message)
+                self.assertIn("tail only", message)
+                self.assertNotIn("line 300\n", message)
+                self.assertLessEqual(message.count("\n"), 2 * ratchet.REPLAY_TAIL_LINES + 10)
+                self.tools.verify_files.assert_not_called()
+                (records / "M.tsv").unlink()
+        with mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)):
+            self.assertTrue(ratchet.measure(self.tools, "M", records, inputs))
+
     def test_local_and_missing_use_one_snapshot(self):
         records = self.directory / "records"
         records.mkdir()
@@ -704,6 +738,38 @@ class MeasurementInputsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "input changed"):
             tools.verify_snapshot()
         self.assertNotEqual(before, tools.kept(["A.Top"]))
+
+    def test_relative_literal_never_stamps_directories_above_root(self):
+        # H11426: "../../" tried against ROOT leaves the checkout (here into
+        # the directory above the temporary root, which other runs write).
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        nested = self.root / "A/B/Top.lean"
+        nested.parent.mkdir(parents=True)
+        (self.root / "A/Top.lean").write_text('solc_import "../../tests/solc/R.ast.json" hash 0')
+        tools.setups["A.Top"]["name"] = "A.Top"
+        fixture = self.root / "tests/solc/R.ast.json"
+        fixture.parent.mkdir(parents=True)
+        fixture.write_text("first")
+        outside = self.root.parent.parent
+        with mock.patch.object(ratchet, "module_file", return_value=nested), \
+             mock.patch.object(ratchet, "replay_source", return_value=nested):
+            nested.write_text((self.root / "A/Top.lean").read_text())
+            tools.kept(["A.Top"])
+            root = Path(os.path.realpath(self.root))
+            store = Path(os.path.realpath(self.store))
+            above = Path(os.path.realpath(outside))
+            self.assertEqual([p for p in tools.stamps if Path(os.path.realpath(p)).is_relative_to(above)
+                              and not Path(os.path.realpath(p)).is_relative_to(root)
+                              and not Path(os.path.realpath(p)).is_relative_to(store)], [])
+            self.assertIn(fixture.resolve(), {Path(k).resolve() for k in tools.external[nested] if k != "fixtures"})
+            # Writes above ROOT do not abort the measurement.
+            (outside / f"unrelated-{os.getpid()}").mkdir()
+            self.addCleanup((outside / f"unrelated-{os.getpid()}").rmdir)
+            tools.verify_snapshot()
+            # A real change of the in-ROOT fixture still does.
+            fixture.write_text("second")
+            with self.assertRaisesRegex(ValueError, "input changed"):
+                tools.verify_snapshot()
 
     def inventory_tools(self):
         tools = self.tools({"A.Top": "1"})
@@ -1165,6 +1231,82 @@ exec /usr/bin/git "$@"
                 pointer.write_bytes(data)
                 with self.assertRaisesRegex(ValueError, "input changed"):
                     tools.verify_snapshot()
+
+    def test_concurrent_common_git_directory_writes_do_not_abort(self):
+        # H11421: fetches, ref updates and worktree commands write the shared
+        # Git directory without changing what ls-files reports.
+        tools = self.inventory_tools()
+        linked = self.root.parent / "linked-common"
+        def git(*args, cwd=self.root):
+            ratchet.subprocess.check_call(["git", *args], cwd=cwd, env={"PATH": os.defpath},
+                                          stdout=ratchet.subprocess.DEVNULL, stderr=ratchet.subprocess.DEVNULL)
+        identity = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.org")
+        git("add", "A", "scripts", "lakefile.toml")
+        git(*identity, "commit", "-qm", "base")
+        git("worktree", "add", "-q", "--detach", str(linked), "HEAD")
+        other = self.root.parent / "other-repo"
+        git("clone", "-q", str(self.root), str(other))
+        git(*identity, "commit", "-q", "--allow-empty", "-m", "upstream", cwd=other)
+        for checkout in (self.root, linked):
+            with self.subTest(checkout=checkout.name), mock.patch.object(ratchet, "ROOT", checkout):
+                tools.kept(["A.Top"])
+                git("update-ref", f"refs/heads/concurrent-{checkout.name}", "HEAD")
+                git("fetch", "-q", str(other), f"HEAD:refs/remotes/other/{checkout.name}")
+                git("tag", f"t-{checkout.name}")
+                git("worktree", "add", "-q", "--detach", str(self.root.parent / f"wt-{checkout.name}"), "HEAD")
+                git("worktree", "remove", "--force", str(self.root.parent / f"wt-{checkout.name}"))
+                tools.verify_snapshot()
+                # A real change of a measured Git input still aborts.
+                exclude = self.root / ".git/info/exclude"
+                original = exclude.read_bytes()
+                exclude.write_bytes(original + b"\n# unrelated\n")
+                exclude.write_bytes(original)
+                with self.assertRaisesRegex(ValueError, "input changed"):
+                    tools.verify_snapshot()
+                tools.kept(["A.Top"])
+                (self.root / ".git/info/exclude.new").write_bytes(original)
+                os.replace(self.root / ".git/info/exclude.new", exclude)
+                with self.assertRaisesRegex(ValueError, "input changed"):
+                    tools.verify_snapshot()
+
+    def test_shared_lake_cache_entries_are_bound_by_content(self):
+        # H11425: other builds on the host add, touch and hard-link entries of
+        # the toolchain Lake cache and the record store without changing bytes.
+        tools = self.tools({"A.Top": "1"})
+        cache = Path(self.temp.name) / "toolchain/lake/cache"
+        artifacts = cache / "artifacts"
+        artifacts.mkdir(parents=True)
+        store = cache / "heartbeats/key"
+        store.mkdir(parents=True)
+        tools.env["LAKE_CACHE_DIR"] = str(cache)
+        tools.store_root, tools._shared_roots = cache / "heartbeats", None
+        olean = artifacts / "1.olean"
+        olean.write_bytes(b"olean bytes")
+        observer = store / "HeartbeatLinter.so"
+        observer.write_bytes(b"observer bytes")
+        local = self.root / "A/Top.lean"
+        tools.moves = ratchet.DirectoryMoves()
+        expected = hashlib.sha256(b"olean bytes").hexdigest()
+        self.assertEqual(tools.digest(olean), expected)
+        tools.digest(observer)
+        tools.watch(store)
+        tools.digest(local)
+        # Concurrent cache traffic: new entries, a touched entry, a hard link.
+        (artifacts / "2.olean").write_bytes(b"another build")
+        (store / "Other.tsv").write_bytes(b"1\t1\t1\teoi\n")
+        os.utime(olean, ns=(1, 1))
+        os.link(olean, artifacts / "linked.olean")
+        tools.verify_stamps()
+        # A real content change of a read entry still aborts.
+        olean.write_bytes(b"other bytes")
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_stamps()
+        olean.write_bytes(b"olean bytes")
+        tools.verify_stamps()
+        # Files outside the shared caches keep their strict stamps.
+        os.utime(local, ns=(1, 1))
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_stamps()
 
     def test_scratch_outside_git_even_with_checkout_tmpdir(self):
         tools = self.inventory_tools()
@@ -2090,6 +2232,20 @@ class EnvironmentTests(unittest.TestCase):
         self.assertNotEqual(ratchet.environment_fingerprint(other), same)
         self.assertEqual(ratchet.environment_difference(env, other)[0].split(":")[0],
                          "binaries.lib/lean/libleanshared.so")
+
+    def test_lean_budget_base_leaves_the_environment_unchanged(self):
+        # H11417: the lean-budget checker's base commit, which neither Lean nor
+        # its loader reads, must not turn equal counts into a MISMATCH.
+        unset = self.env()
+        for value in ("6d74a13493fb", ""):
+            with self.subTest(value=value):
+                given = self.env({"LEAN_BUDGET_BASE": value})
+                self.assertNotIn("LEAN_BUDGET_BASE", given["variables"])
+                self.assertEqual(ratchet.environment_fingerprint(given), ratchet.environment_fingerprint(unset))
+                self.assertEqual(ratchet.environment_difference(unset, given), [])
+        # Other LEAN_* variables are still recorded.
+        self.assertNotEqual(ratchet.environment_fingerprint(self.env({"LEAN_EXTRA": "1"})),
+                            ratchet.environment_fingerprint(unset))
 
     def test_relative_observer_store_anchored_at_replay_root(self):
         (self.here / "HeartbeatLinter.lean").write_text("fixture")

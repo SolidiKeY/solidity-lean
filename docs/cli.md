@@ -154,8 +154,8 @@ goal `Solidity.Goals.externalCallPatterns`):
 |---|---|---|
 | `standardERC20` | SafeERC20 `transfer`, `transferFrom`, `approve` | the token does not succeed with empty return data, so the modelled `try … returns (bool ok) { require(ok); }` runs as SafeERC20 |
 | `noCallbackDuringCall` | SafeERC20 calls under the callback reading | every state the callee may leave in which the invariant holds is the call's state |
-| `balanceAccounting` | a token move; the value call | the token debits the sender, credits the receiver and changes nobody else; a resumed value call keeps its booking |
-| `noFeeOnTransfer` | a token move into the caller | the receiver is credited the whole amount |
+| `balanceAccounting` | a token move (`TokenMove`, a ghost ledger); the value call | a resumed value call keeps its booking; for a token, the token debits the sender, credits the receiver and changes nobody else |
+| `noFeeOnTransfer` | a token move into the caller (`TokenMove`) | the receiver is credited the whole amount |
 
 `balanceOf` and a value call without callbacks need no key. The keys of a
 proof are `ProtocolPremise.reportKeys` of its type:
