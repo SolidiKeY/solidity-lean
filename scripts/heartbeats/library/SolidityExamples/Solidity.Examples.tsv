@@ -196,6 +196,7 @@ Chains.StorageToMemory	67665
 CheckedLinear	157972
 CompleteVerification	114643
 ContractTypes	1875
+Correctness.ExternalReturnDataV2	9145	c06a57018b78f631
 Correctness.Lowering.EmptyCallerInitial	271
 Decision	467689
 DecisionArithmetic	1
@@ -332,7 +333,7 @@ Goals.Headline	7914
 Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	47060	c06a57018b78f631
+Goals.OffCriticalPath	47064	c06a57018b78f631
 Goals.OpcodeEval	486
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -349,7 +350,7 @@ Goals.TacletShapesAgree	22672
 Goals.Taclets	57
 Goals.Total	5901
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	12905	c06a57018b78f631
+Goals.VerifierPackageIndependent	12906	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
