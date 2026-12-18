@@ -4,10 +4,11 @@ import Solidity.Evm.Machine
 import Std.Data.DHashMap.Lemmas
 
 /-!
-# Checked compiled-twin migration, version 2 (H11224, H11231)
+# Checked compiled-twin migration, version 2
 
 An additive producer/consumer protocol for the 28 frozen `implemented_by`
-pairs of the CIFIX exact-pair inventory (frozen at `b3a3a92b887d`): 21
+pairs without a kernel link in the trust baseline at commit `b3a3a92b887d`
+(`scripts/trust/trust-implemented-by-baseline.json`): 21
 interpreter sites, five memo/frame sites and two loop sites. Frozen v1 —
 every original declaration, its compiled twin and the trust-surface pins — is
 unchanged; nothing here is an `implemented_by` override.
@@ -31,9 +32,11 @@ Each obligation is keyed by its exact logical and compiled declaration names
 (`Pair`). `routeOf` is the authoritative assignment; `produce` issues evidence
 only along it and `consume` accepts evidence only for the exact pair and
 route it was produced for (`consume_sound`). Unsupported pairs — the 21
-interpreter sites — stay open (`produce_eq_none_iff`). Name existence and the
-`implemented_by` binding of every pair are checked against the owning modules
-in `Examples/Correctness/CompiledTwinMigrationV2.lean`.
+interpreter sites — stay open (`produce_eq_none_iff`). The examples module
+binds the 9 explicit pairs exactly (both names exist; `implemented_by`
+is the twin). Lean renumbers the 19 generated bridges per elaboration, so
+there only their stems and counts are checked against the build; their exact
+names are fixed by the baseline digest and the audit's trust extraction.
 
 What remains a parent obligation is listed per route in `Route.parentObligation`:
 moving a production consumer onto its replacement (quoters, callee memo,
@@ -128,7 +131,8 @@ structure Pair where
   compiled : Lean.Name
   deriving DecidableEq, Repr
 
-/-- CIFIX 9209's site families (H11231, publication 9259). -/
+/-- Site families: generated or explicit interpreter calls, memo/frame state
+casts, and partial loops. `label` is the audit's literal spelling. -/
 inductive Family where
   | interpreter | memoFrame | loop
   deriving DecidableEq, Repr
