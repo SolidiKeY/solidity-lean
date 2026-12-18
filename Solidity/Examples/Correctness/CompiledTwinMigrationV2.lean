@@ -16,7 +16,7 @@ import Solidity.Tools.Counterexample
 
 /-! # Checks of the compiled-twin migration protocol, version 2
 
-The 28 pairs print as the trust baseline's unlinked rows. Each of the nine
+The 28 pairs print as the frozen anchor's unlinked rows. Each of the nine
 explicit pairs is bound exactly in the owning modules; the 19 compiler-generated
 pairs only by namespace stems and counts (see below). Replacements are safe.
 Controls refuse wrong-pair and forged-route evidence; refusal of v1 equality
@@ -41,25 +41,21 @@ def generated : Lean.Name → Bool
   | .str _ s => s.startsWith "unsafe_impl_"
   | _ => false
 
-#guard (pairs.filter (generated ·.logical)).length == 19 && pairs.all fun p => !generated p.logical || interpreterOpen.contains p
+#guard (pairs.filter (generated ·.logical)).length == 19 &&
+  pairs.all fun p => !generated p.logical || interpreterOpen.contains p
 
--- Names: the 28 pairs are exactly the unlinked rows of the trust baseline.
+-- Names: the 28 pairs are exactly the frozen anchor's unlinked rows (the
+-- digest of their sorted "declaration implementation" lines in
+-- `b3a3a92b887d:scripts/trust/trust-implemented-by-baseline.json`).
+#guard hash ("\n".intercalate ((pairs.map fun p => s!"{p.logical} {p.compiled}").toArray.qsort
+  (· < ·)).toList) == 12883007629813892910
+
 -- Bindings: an explicit pair's logical declaration is `implemented_by` exactly
--- its twin. Lean numbers generated bridges per elaboration (Lake's build may
--- differ from the baseline's), so for each declaration stem this build must
--- hold at least as many generated bridges into the twin's stem as the
--- inventory lists; exact numbers are bound by the audit's trust extraction.
+-- its twin. Lean numbers generated bridges per elaboration (Lake's build and
+-- later baselines differ from the anchor), so for each declaration stem this
+-- build must hold at least as many generated bridges into the twin's stem as
+-- the inventory lists; exact numbers are bound by the audit's trust extraction.
 run_cmd liftTermElabM do
-  let json ← IO.ofExcept <| Json.parse
-    (← IO.FS.readFile "scripts/trust/trust-implemented-by-baseline.json")
-  let rows ← IO.ofExcept <| json.getObjValAs? (Array Json) "rows"
-  let mut frozen := #[]
-  for row in rows do
-    if (row.getObjValAs? (Array String) "links").toOption == some #[] then
-      frozen := frozen.push (← IO.ofExcept <| row.getObjValAs? String "declaration",
-        ← IO.ofExcept <| row.getObjValAs? String "implementation")
-  unless frozen.size == 28 && pairs.all fun p => frozen.contains (p.logical.toString, p.compiled.toString) do
-    throwError "the protocol's pairs differ from the frozen unlinked rows"
   let env ← getEnv
   let bridges := env.constants.toList.filterMap fun (n, _) =>
     if generated n then (Compiler.getImplementedBy? env n).map (n.getPrefix, ·.getPrefix) else none
