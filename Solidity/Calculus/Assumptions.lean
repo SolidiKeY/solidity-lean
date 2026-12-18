@@ -330,6 +330,12 @@ Instantiating the proof requires evidence for each listed claim. -/
 def ProtocolProof (premises : List ProtocolPremise) (obligation : Prop) : Prop :=
   (∀ premise ∈ premises, premise.claim) → obligation
 
+/-- Two conditional proofs combine under the union of their premises. -/
+theorem ProtocolProof.and {p q : List ProtocolPremise} {A B : Prop}
+    (ha : ProtocolProof p A) (hb : ProtocolProof q B) : ProtocolProof (p ++ q) (A ∧ B) :=
+  fun holds => ⟨ha fun x hx => holds x (List.mem_append_left _ hx),
+    hb fun x hx => holds x (List.mem_append_right _ hx)⟩
+
 /-- The extra keys a verifier can serialize from a checked `ProtocolProof`
 type. Tail-mode weakening does not discharge these protocol premises. -/
 def ProtocolPremise.reportKeys (premises : List ProtocolPremise) : List String :=
