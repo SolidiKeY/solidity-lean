@@ -53,5 +53,6 @@ example (σ : State Holder [.val .uint]) :
     ProtocolPremise.reportKeys (transferCall.safePremises σ) = ["standardERC20"] := rfl
 
 #print axioms Solidity.CallPatterns.SafeCall.callbackFree
+#print axioms Solidity.CallPatterns.externalCallPatterns_sound
 
 end Solidity.Examples.CallPatterns.ERC20
