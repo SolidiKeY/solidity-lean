@@ -1,5 +1,6 @@
 import Solidity.Calculus.Assumptions
 import Solidity.Calculus.CallPatterns.Value
+import Solidity.Calculus.CallPatterns.ERC20
 
 namespace Solidity.Examples.CallPatterns
 
@@ -73,6 +74,8 @@ example (J : StateInv StandardExample) :
   rfl
 
 #print axioms Solidity.CallPatterns.ValueCall.callbackAccounting
+#print axioms Solidity.CallPatterns.SafeCall.run_safe
+#print axioms Solidity.CallPatterns.SafeCall.callbackFree
 
 end ValueCall
 
