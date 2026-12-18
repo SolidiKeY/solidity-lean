@@ -266,5 +266,3 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/ReadBoundsStackCorrect.lean` | [shared-translator-read-bounds.md](calculus.d/shared-translator-read-bounds.md) |  |
 | `Calculus/CallPatterns/Value.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
 | `Calculus/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
-| `Calculus/CallPatterns/Sound.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
-| `Calculus/CallPatterns/ERC20Ledger.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
