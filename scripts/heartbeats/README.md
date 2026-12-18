@@ -144,26 +144,28 @@ can find a stale file. A module from a vendored root such as LeanTeX is replayed
 its Lake root. Lean's environment is reduced to its `LEAN_*`, `LC_*` and `LANG`
 variables, `PATH`, `HOME`, `LD_LIBRARY_PATH`, `LD_PRELOAD` and the observer's output
 directory, with `LEAN_PATH` set to the toolchain's `lib/lean`. Its stdout and stderr
-stay outside the checkout, and the scratch directory also outside the toolchain and
-every `LEAN_SRC_PATH` root. The argv and environment that run are the ones hashed into
-the key, compared again just before the run.
+stay outside the checkout, and the scratch directory also outside the toolchain's
+`src/lean` and `lib/lean` and every `LEAN_SRC_PATH` root. `LEAN_NUM_THREADS` is set to
+1. The argv and environment that run are the ones hashed into the key, compared again
+just before the run.
 
 Each accepted record is `records/<Module>.tsv` (it must end with the `eoi` row: a stream
 cut short by `#exit` or a crash is incomplete), its `.sha256` seal over the bytes and
-the input key, `records/<Module>.inputs.json` and `records/<Module>.setup.json`. The key
-covers the route, the source sha256, the module's and every transitive import's `.olean`
-hash, the setup, the argv, the replay environment, the observer bytes, the toolchain
-modules, the native libraries in load order, the external inputs below and the
-environment fingerprint. `check` counts the targets by provenance (and names each
-`unequal` one): `from this build` (fresh: the build's observer stream has the same bytes
-as the accepted record), `kept for the same inputs` (a sealed store entry under the same
-key), `compiled now` (replayed by this command) or `unequal` to its build record. On a
-difference the build log names the first differing command, both rows, the raw totals
-and the input and environment fingerprints. The store (`$HEARTBEATS_STORE`, else beside
-Lake's artifact cache) is read only through the seal: a torn, damaged, incomplete or
-concurrently published entry is a miss and the module is replayed. A replay is published
-only after every acceptance check has passed, by writing a temporary file and renaming
-it.
+the input key, `records/<Module>.inputs.json` and, for a record replayed by that
+command, `records/<Module>.setup.json`. The key covers the route, the source sha256, the
+module's and every transitive import's `.olean` hash, the setup, the argv, the replay
+environment, the observer bytes, the toolchain modules, the native libraries in load
+order, the external inputs below and the environment fingerprint. `check` counts the
+targets by provenance (and names each `unequal` one): `from this build` (fresh: the
+build's observer stream has the same bytes as the accepted record), `kept for the same
+inputs` (a sealed store entry under the same key), `compiled now` (replayed by this
+command) or `unequal` to its build record. On a difference the build log names the first
+differing command, both rows, the raw totals and the input and environment fingerprints.
+The store (`$HEARTBEATS_STORE`, else `$LAKE_CACHE_DIR/heartbeats`, else
+`.lake/build/heartbeats`, in a subdirectory per observer source and toolchain) is read
+only through the seal: a torn, damaged, incomplete or concurrently published entry is a
+miss and the module is replayed. A replay is published only after every acceptance check
+has passed, by writing a temporary file and renaming it.
 
 ### Loader and compiler identity
 
@@ -171,71 +173,79 @@ Before a replay and again at acceptance the ratchet resolves the native dependen
 `lean`, of the observer and of each setup `dynlib` and `plugin`, in the order Lean loads
 them, with the kernel-selected ELF interpreter under the replay's loader variables
 (`$ORIGIN`, `$LIB` and `$PLATFORM` expanded as glibc does; `/etc/ld.so.cache` and
-`/etc/ld.so.preload` watched). The selected files and their bytes are part of the key;
-a different resolution at acceptance fails the measurement. The toolchain tree
-(`lib/lean` `.olean`, `.ir` and `.so` files) is hashed once per run and its file list
-checked again at acceptance. The portable environment is computed from the same hashed
-bytes: its `runtime` entry names the toolchain modules digest, the observer bytes, the
-ELF interpreter and the libraries each loader selected. A compiler replaced since the
-ratchet started, or a toolchain library shadowed by another file of the same name,
-stops the run. Since `write` records that fingerprint in each baseline row, a baseline
-compares only with counts from the same compiler bytes and loader selection; anything
-else is a `MISMATCH`.
+`/etc/ld.so.preload` watched). The selected files and their bytes are part of the key; a
+different resolution at acceptance fails the measurement. The toolchain tree (`lib/lean`
+`.olean`, `.ir` and `.so` files) is hashed once per run and its file list checked again
+at acceptance. The portable environment is computed from the same hashed bytes: its
+`runtime` entry names the toolchain modules digest, the observer bytes, the ELF
+interpreter and the libraries the loader selected for `lean` and the observer (setup
+dynlibs and plugins are bound per record, in the input key, not in this fingerprint). A
+compiler replaced since the ratchet started, or a toolchain library shadowed by another
+file of the same name, stops the run. Since `write` records that fingerprint in each
+baseline row, a fingerprinted baseline compares only with counts from the same compiler
+bytes and loader selection; under another environment it is a `MISMATCH`. Rows without a
+fingerprint are compared as before and counted as baselines without one.
 
 ### Git and source inventory
 
-Elaborators read files outside Lake's import graph. For any module that mentions
-fixture reads, the key includes the `.json`, `.txt` and `.sol` files under `tests/`
-and `Solidity/`, and every file named by a quoted literal (relative to the source or
-to the checkout; a literal that resolves outside the checkout is bound by its content
-only, H11426). A module that runs an import check (`#check_controls_imports`,
-`#check_verifier_package_imports`, `#verifier_package_snapshot`,
-`#controls_import_certificate`, `readImportSnapshot`), or that has a Git reader
-(`GIT_READERS`) in its import closure, also depends on the Git and source inventory:
-the `git ls-files -co --exclude-standard` listing taken in the replay environment (so an
-inherited `GIT_INDEX_FILE` or Git variable cannot select another view), the restricted
-listing as `python3` starts it for `ImportMetadata`, the Git metadata files Git reads
-(index, excludes, configuration and its includes; bound by content, not by the shared
-Git directory stamp, H11421), the resolved `git`, `python3` and `sha256sum` paths and
-bytes, the classifier script, and every Lean source and directory under the checkout,
-`vendor/LeanTeX`, `LEAN_SRC_PATH` and the toolchain's `src/lean` (headers with dotted,
-quoted components included). This scan is deliberately broad: an unrelated header can
-invalidate a record. The listing is repeated before the replay, after hashing and twice
-at acceptance; a change at any point fails the measurement. These modules run external
-programs whose own inputs reach beyond the inventory, so their counts are never read
-from or published to the store: every consuming command (`check`, `write`) replays them,
-and they report `compiled now`.
+Elaborators read files outside Lake's import graph. For any module that mentions fixture
+reads, the key includes the `.json`, `.txt` and `.sol` files under `tests/` and
+`Solidity/`, and every file named by a quoted literal ending in `.json`, `.txt`, `.lean`
+or `.sol` (relative to the source or to the checkout; a literal that resolves outside
+the checkout is bound by its content only, H11426). A module that runs an import check
+(`#check_controls_imports`, `#check_verifier_package_imports`,
+`#verifier_package_snapshot`, `#controls_import_certificate`, `readImportSnapshot`), or
+that has a Git reader (`GIT_READERS`) in its import closure, also depends on the Git and
+source inventory: the `git ls-files -co --exclude-standard` listing taken in the replay
+environment (so an inherited `GIT_INDEX_FILE` or Git variable cannot select another
+view), the restricted listing as `python3` starts it for `ImportMetadata`, the Git
+metadata files Git reads (index, excludes, configuration and its includes; the key
+records their paths, and each file is watched during the run by its own stamp and name
+events, not by the shared Git directory's stamp, H11421), the resolved `git`, `python3`
+and `sha256sum` paths and bytes, the classifier script, and every Lean source and
+directory under the checkout, `vendor/LeanTeX`, `LEAN_SRC_PATH` and the toolchain's
+`src/lean` (headers with dotted, quoted components included; directories whose names
+start with a dot and the record store are skipped unless Git lists the file). This scan
+is deliberately broad: an unrelated header can invalidate a record. The listing is
+repeated before the replay, after hashing and twice at acceptance; a change at any point
+fails the measurement. These modules run external programs whose own inputs reach beyond
+the inventory, so their counts are never read from or published to the store: every
+consuming command (`check`, `write`) replays them, and they report `compiled now`.
 
 ### Fail-closed fallback
 
 A module that fails with the plugin (a pinned `maxHeartbeats` proof can, since kernel
 checking counts) is built as the plain gate builds it, and a target whose build still
-fails is retried plainly. A missing plugin or environment also falls back to a plain
-build. None of these is a measurement. `check` requires a complete canonical record for
-every listed target and replays a target that has none (it reports `compiled now`). A
-failed replay, or an input, setup, inventory, loader or environment change during
-collection, prints `heartbeats: cannot record (...)`; a target still without a record
-prints `FAIL M: no canonical measurement`. Each fails the check. Nothing is sealed or
-published before the last acceptance check has passed. A run directory whose records
-come from an earlier route, have unreadable or unsealed inputs, or lack a run
-environment must be rebuilt before `check`.
+fails is retried plainly. A missing plugin or toolchain file also falls back to a plain
+build; a compiler, loader or snapshot change aborts `build`. None of these is a
+measurement. `check` requires a complete canonical record for every listed target and
+replays a target that has none (it reports `compiled now`). A failed replay, or an
+input, setup, inventory, loader or environment change during collection, prints
+`heartbeats: cannot record (...)`; a target still without a record prints `FAIL M: no
+canonical measurement`. Each fails the check. Nothing is sealed or published before the
+last acceptance check has passed. A run directory whose records come from an earlier
+route, have unreadable or unsealed inputs, or lack a run environment must be rebuilt
+before `check`. A missing or empty run directory passes with `heartbeats: no targets`;
+that is not a measurement (an existing run with a missing or empty `targets` fails).
 
 ### Baseline refresh (`write`)
 
 `write DIR` selects the modules named by `DIR/records/*.tsv`, `*.inputs.json` and
 `DIR/targets` that the current library roots register; a module deleted by the merge has
 no baseline to write. It reuses the run's records only when every one validates against
-the current inputs and the run environment and none needs a fresh import-check replay.
-Otherwise, including when landing copies only the filtered `records/*.tsv` (no
-manifests), the file names alone select the modules: they are all measured again in a
-temporary directory outside the checkout under the current keys, and `DIR` is left
-unchanged. The supplied rows are never used without their manifests. A refresh writes
-nothing unless every selected module was measured; then each changed area file is
-rewritten, rows of modules outside the selection are kept, and the old row of a module
-moved to another library root is removed. Area files are rewritten one at a time: the
-refresh is all-or-nothing in what it measures, not an atomic file replacement. A full
-`write` (no `DIR`) measures every registered module the same way and only then replaces
-the baseline files.
+the current inputs and the run environment and none needs a fresh import-check replay. A
+record measured under another environment than `DIR/environment.json` makes `write`
+fail. Otherwise (only the filtered `records/*.tsv` that landing copies, without
+manifests; unreadable or damaged manifests; an earlier route; no run environment;
+changed inputs; an import-check module; or a missing record), the file names alone
+select the modules: they are all measured again in a temporary directory outside the
+checkout under the current keys, and `DIR` is left unchanged. The supplied rows are
+never used without their manifests. A refresh writes nothing unless every selected
+module was measured; then each changed area file is rewritten, rows of modules outside
+the selection are kept, and the old row of a module moved to another library root is
+removed. Area files are rewritten one at a time: the refresh is all-or-nothing in what
+it measures, not an atomic file replacement. A full `write` (no `DIR`) measures every
+registered module the same way and only then replaces the baseline files.
 
 Self-test: `python3 -B scripts/heartbeats/library/ratchet.test.py` (fixtures only, no
 Lean build). It covers incomplete records, store publication races, compiler, loader and
