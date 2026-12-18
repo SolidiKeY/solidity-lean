@@ -2204,6 +2204,11 @@ import Solidity.Calculus.Step
 import Solidity.Calculus.StepFragment
 import Solidity.Calculus.StmtSound
 import Solidity.Calculus.StorageOnlyHavoc
+import Solidity.Calculus.Sum.Formula
+import Solidity.Calculus.Sum.Rules
+import Solidity.Calculus.Sum.Spec
+import Solidity.Calculus.Sum.Syntax
+import Solidity.Calculus.Sum.Update
 import Solidity.Calculus.Surface
 import Solidity.Calculus.SurfaceNotation
 import Solidity.Calculus.SurfaceRevert
@@ -3648,6 +3653,7 @@ import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Goals.SumInvariants
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
 import Solidity.Goals.TotalWide
