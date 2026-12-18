@@ -3,52 +3,29 @@ import Solidity.Semantics.RunFrame
 /-!
 # Havoc for constructs the model does not express
 
-The opt-in partial import (`SolcJson`'s `abstractUnsupported`, off by
-default) keeps a function that holds an inline `assembly` block or an
-external call the model cannot type, instead of refusing it, by reading the
-construct as a *hole*: a havoc of everything it may write (its `Footprint`),
-or any halt. Supported pieces keep their typed run (`Prog.runR`), so the
-abstracted body (`HProg`) is the typed run with holes; its outcomes are the
-inductive `HProg.Runs`, a hole's outcomes given by an interpretation (`Interp`).
-
-* `havoc` reads a hole as every outcome its footprint allows: any halt, or a
-  state that agrees with the one before outside the footprint
-  (`Footprint.Leaves`). Each execution of a hole chooses afresh: a construct
-  may read what the model does not keep (gas, other accounts' code).
-* What the construct *really* does is any interpretation that stays within
-  the footprint (`Interp.Conforms`); a deterministic reading is a `Filler`,
-  run by the typed run's own combinators (`HProg.fill`: `TRun.seq`,
-  `TRun.ite`, `TRun.block`).
-* `HProg.Runs.overapprox`: every run of the contract under a conforming
-  reading is a run of the abstraction, so a property of every abstract
-  outcome (a box or a diamond row) holds of the contract (`row_transfers`,
-  `fill_transfers`). Without holes the abstraction is exactly the typed run
-  (`runs_prog_iff`).
-* An external call's footprint holds this contract's storage and the
-  balances, so every resumption of the existing callback option
-  (`State.havoc`, KeY's `{havoc}`) lies within it (`leaves_havoc`).
-
-`emit` is no hole: logs are not modelled, so the import prints its
-arguments' evaluation and drops the log, exactly as the supported `emit`.
-
-The semantics (`Semantics/Run.lean`) is unchanged: holes live only in
-`HProg`, not in `Stmt`.
+The opt-in partial import reads an inline `assembly` block or a call to an
+undeclared contract as a hole (`HProg.hole`): any halt, or a state that agrees
+with the one before outside the hole's `Footprint`, chosen afresh at each
+execution. Supported pieces keep their typed run (`Prog.runR`) and combine by
+the run's own `TRun.seq`/`ite`/`block` (`HProg.fill`). `HProg.Runs.overapprox`:
+whatever the construct really does within its footprint, every run of the
+contract is a run of the abstraction, so a row proved on it holds
+(`row_transfers`, `fill_transfers`); without holes the abstraction is the
+typed run (`runs_prog_iff`); a call's footprint holds every resumption of the
+callback option (`leaves_havoc`). `Semantics/Run.lean` is unchanged.
 -/
 
 namespace Solidity.Frontend.Havoc
 
 open Solidity
 
-/-- What a hole abstracts: its assumption key's value (`havoc=assembly`,
-`havoc=external`). -/
+/-- What a hole abstracts, its `havoc` key's value: an inline `assembly` block,
+or an external call to a contract this one does not declare. -/
 inductive HavocKind where
-  /-- An inline `assembly` block. -/
   | assembly
-  /-- An external call to a contract this one does not declare. -/
   | external
   deriving Repr, DecidableEq, Inhabited
 
-/-- The value of the row's `havoc` assumption key. -/
 def HavocKind.key : HavocKind → String
   | .assembly => "assembly"
   | .external => "external"
@@ -60,34 +37,26 @@ def HavocKind.allows (deny used : List HavocKind) : Bool :=
 
 theorem HavocKind.allows_denied {deny used : List HavocKind} {k : HavocKind}
     (hu : k ∈ used) (hd : k ∈ deny) : HavocKind.allows deny used = false := by
-  unfold HavocKind.allows
-  cases h : used.all (fun k => !deny.contains k) with
-  | false => rfl
-  | true =>
-    have := List.all_eq_true.mp h k hu
-    simp [hd] at this
-
-theorem HavocKind.allows_nil (deny : List HavocKind) : HavocKind.allows deny [] = true := rfl
+  simp only [HavocKind.allows, List.all_eq_false]; exact ⟨k, hu, by simp [hd]⟩
 
 variable {C : Contract}
 
-/-- What a hole may write: this contract's storage, the balances (the ledger
-and the contract's own funds), memory (the heap may grow and its objects
-change), and the listed locals. Nothing else: not the transaction. -/
+/-- What a hole may write: storage, the balances (ledger and own funds), memory
+(the heap may grow and change) and the listed locals; never the transaction. -/
 structure Footprint (Γ : Ctx) where
   storage : Bool := false
   balances : Bool := false
   memory : Bool := false
   locals : List ((t : LTy) × Idx Γ t) := []
 
-/-- An external call's footprint: storage and balances, which a callback may
-change, memory when it returns into it, and the locals it assigns. -/
+/-- An external call's footprint: storage and balances (a callback), memory
+when it returns into it, the locals it assigns. -/
 def Footprint.call {Γ : Ctx} (memory : Bool) (locals : List ((t : LTy) × Idx Γ t)) :
     Footprint Γ :=
   { storage := true, balances := true, memory, locals }
 
-/-- What a hole may leave: the state before, but where the footprint allows a
-change. A local outside it keeps its value (weakened along the heap's growth). -/
+/-- What a hole may leave: the state before outside the footprint (a local
+outside it weakened along the heap's growth). -/
 def Footprint.Leaves {Γ : Ctx} (fp : Footprint Γ) (σ : State C Γ) (o : Out C σ.H Γ) : Prop :=
   o.st.tx = σ.tx ∧
   (fp.storage = false → o.st.storage = σ.storage) ∧
@@ -108,9 +77,8 @@ theorem Footprint.leaves_self {Γ : Ctx} (fp : Footprint Γ) (σ : State C Γ) :
   ⟨rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, HEq.rfl⟩,
     fun t _ _ => (LTy.TDenote.wk_self _ t _).symm⟩
 
-/-- Every resumption of the callback option (`State.havoc`: storage, ledger
-and funds replaced, locals and memory kept) is within a footprint holding
-storage and balances, an external call's (`Footprint.call`). -/
+/-- Every resumption of the callback option (`State.havoc`) is within a
+footprint holding storage and balances, as a call's (`Footprint.call`). -/
 theorem Footprint.leaves_havoc {Γ : Ctx} (fp : Footprint Γ) (hs : fp.storage = true)
     (hb : fp.balances = true) (σ : State C Γ) (st : Storage C) (nt : Ledger)
     (sb : PrimTy.uint.Denote) :
@@ -120,10 +88,8 @@ theorem Footprint.leaves_havoc {Γ : Ctx} (fp : Footprint Γ) (hs : fp.storage =
 
 /-! ## Abstracted programs -/
 
-/-- A body with holes: supported pieces as typed programs, holes where an
-abstracted construct stood, under sequence, `if` and a block (the positions
-the import abstracts at; a hole inside a loop, a `try` or a called body is
-still refused). -/
+/-- A body with holes under sequence, `if` and blocks; supported pieces are
+typed programs (a hole in a loop, a `try` or a callee stays refused). -/
 inductive HProg (C : Contract) : Ctx → Ctx → Type where
   | prog {Γ Γ' : Ctx} (P : Prog C Γ Γ') : HProg C Γ Γ'
   | hole {Γ : Ctx} (k : HavocKind) (fp : Footprint Γ) : HProg C Γ Γ
@@ -152,8 +118,7 @@ def Interp.Conforms (I : Interp C) : Prop :=
   ∀ {Γ : Ctx} (k : HavocKind) (fp : Footprint Γ) (σ : State C Γ) (r : TRes (Out C σ.H Γ)),
     I k fp σ r → fp.Outcome σ r
 
-/-- The outcomes of a body with holes, each hole read by `I`: the typed run's
-own sequence, `if` and block (`TRun.seq`, `TRun.ite`, `TRun.block`). -/
+/-- A body's outcomes, each hole read by `I`, as `TRun.seq`/`ite`/`block` run. -/
 inductive HProg.Runs (I : Interp C) :
     {Γ Γ' : Ctx} → HProg C Γ Γ' → (σ : State C Γ) → TRes (Out C σ.H Γ') → Prop where
   | prog {Γ Γ' : Ctx} (P : Prog C Γ Γ') (σ : State C Γ) : HProg.Runs I (.prog P) σ (P.runR σ)
@@ -182,29 +147,20 @@ inductive HProg.Runs (I : Interp C) :
       {r : TRes (Out C σ.H Γ₁)} :
       HProg.Runs I b σ r → HProg.Runs I (.block h b) σ (r.map fun o => ⟨o.st.drop h, o.ext⟩)
 
-/-- More outcomes for each hole, more outcomes for the body. -/
-theorem HProg.Runs.mono {I J : Interp C}
-    (hIJ : ∀ {Γ : Ctx} (k : HavocKind) (fp : Footprint Γ) (σ : State C Γ)
-      (r : TRes (Out C σ.H Γ)), I k fp σ r → J k fp σ r)
+/-- Over-approximation: whatever the abstracted constructs really do within
+their footprints, every run of the contract is a run of the abstraction. -/
+theorem HProg.Runs.overapprox {I : Interp C} (hI : I.Conforms)
     {Γ Γ' : Ctx} {p : HProg C Γ Γ'} {σ : State C Γ} {r : TRes (Out C σ.H Γ')}
-    (h : HProg.Runs I p σ r) : HProg.Runs J p σ r := by
+    (h : HProg.Runs I p σ r) : HProg.Runs havoc p σ r := by
   induction h with
   | prog P σ => exact .prog P σ
-  | hole hi => exact .hole (hIJ _ _ _ _ hi)
+  | hole hi => exact .hole (hI _ _ _ _ hi)
   | seqOk _ _ ih₁ ih₂ => exact .seqOk ih₁ ih₂
   | seqErr _ ih => exact .seqErr ih
   | iteErr hc => exact .iteErr hc
   | iteThen hc hv _ ih => exact .iteThen hc hv ih
   | iteElse hc hv _ ih => exact .iteElse hc hv ih
   | block _ ih => exact .block ih
-
-/-- Over-approximation: whatever the abstracted constructs really do, as long
-as it stays within their footprints, every run of the contract is a run of
-the abstraction. -/
-theorem HProg.Runs.overapprox {I : Interp C} (hI : I.Conforms)
-    {Γ Γ' : Ctx} {p : HProg C Γ Γ'} {σ : State C Γ} {r : TRes (Out C σ.H Γ')}
-    (h : HProg.Runs I p σ r) : HProg.Runs havoc p σ r :=
-  h.mono fun k fp σ r hi => hI k fp σ r hi
 
 /-- A row proved on the abstraction, a property of each of its outcomes, holds
 of every run of the contract. -/

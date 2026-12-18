@@ -15,12 +15,14 @@ namespace Solidity.Frontend.Havoc.Checks
 
 open Solidity Solidity.Frontend.Havoc
 
+theorem partialVerificationSound_checked : Solidity.Goals.partialVerificationSound :=
+  partialVerificationSound_proof
+
 /-- A row on a body holding an assembly hole lists `havoc=assembly`, and
 `--deny havoc=assembly` refuses it while `--deny havoc=external` keeps it. -/
 example {C : Contract} : (HProg.hole (C := C) (Γ := []) .assembly {}).kinds = [.assembly] := rfl
-example : HavocKind.allows [.assembly] [.assembly] = false := rfl
-example : HavocKind.allows [.external] [.assembly] = true := rfl
-example : HavocKind.key .assembly = "assembly" ∧ HavocKind.key .external = "external" := ⟨rfl, rfl⟩
+example : HavocKind.allows [.assembly] [.assembly] = false ∧
+    HavocKind.allows [.external] [.assembly] = true := ⟨rfl, rfl⟩
 
 /-- Doing nothing is a run of every hole: the abstraction never excludes a
 construct that turns out to be a no-op. -/

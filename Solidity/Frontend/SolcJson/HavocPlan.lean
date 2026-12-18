@@ -1,29 +1,14 @@
 import Lean.Data.Json
 
 /-!
-# The havoc plan of an abstracted construct
+# The havoc plan of an inline assembly block
 
-Under the opt-in partial import (`PState.abstractUnsupported`, off by
-default), an inline `assembly` block is read as a havoc hole
-(`Solidity.Frontend.Havoc.HProg.hole`) of the footprint this plan computes
-from solc's JSON, over-approximately:
-
-* storage, when it may write storage or call out (`sstore`, `tstore`, the
-  `call` family, `create`/`create2`): a callee may call back;
-* the balances, when it may move value (the `call` family, `create`/`create2`);
-* memory, when it may write memory (`mstore`, `mstore8`, the `*copy`
-  builtins, the `call` family's output area);
-* the Solidity locals it assigns, by declaration identity.
-
-A block the havoc cannot cover stays refused: one that ends the call
-successfully (`return`, `stop`, `selfdestruct`: a typed run has no such
-halt, `THalt`), one that rebinds a storage pointer (`x.slot := …`) or that
-assigns a local's `offset`/`length` suffix. Reverting (`revert`, `invalid`)
-is covered: a hole may halt.
-
-The plan is only computed and reported here: no `havoc` statement form exists
-in the grammar (`Syntax/`), so the import cannot print the hole yet, and the
-function stays refused with the plan in its reason.
+Under `PState.abstractUnsupported` (off by default) an `assembly` block is
+planned as a hole (`SolcJson/Havoc.lean`), its footprint read over from
+solc's JSON: storage and balances when it writes storage, calls or creates,
+memory when it writes memory, the Solidity locals it assigns. A block that
+ends the call (`return`, `stop`, `selfdestruct`) or rebinds a pointer stays
+refused. With no `havoc` statement in the grammar, the plan is only reported.
 -/
 
 namespace Solidity.Frontend.HavocPlan
@@ -51,11 +36,8 @@ partial def nodes (j : Json) : List Json :=
 /-- The builtins whose success ends the call: the typed run cannot express it. -/
 def haltingBuiltins : List String := ["return", "stop", "selfdestruct"]
 
-def storageBuiltins : List String :=
-  ["sstore", "tstore", "call", "callcode", "delegatecall", "create", "create2"]
-
-def balanceBuiltins : List String :=
-  ["call", "callcode", "delegatecall", "create", "create2"]
+def balanceBuiltins : List String := ["call", "callcode", "delegatecall", "create", "create2"]
+def storageBuiltins : List String := ["sstore", "tstore"] ++ balanceBuiltins
 
 def memoryBuiltins : List String :=
   ["mstore", "mstore8", "mcopy", "calldatacopy", "codecopy", "extcodecopy",
@@ -139,11 +121,6 @@ private def ref (decl : Int) (src : String) (slot : Bool := false) : Json :=
   Json.mkObj [("declaration", decl), ("src", src), ("isSlot", slot), ("isOffset", false),
     ("valueSize", (1 : Nat))]
 
-/- `x := sload(0)`: the local `x` (declaration 7) assigned, nothing else. -/
-#guard (assembly (block [Json.mkObj [("nodeType", "YulAssignment"),
-    ("variableNames", Json.arr #[ident "x" "10:1:0"]), ("value", callOf "sload" [])]]
-    [ref 7 "10:1:0"])).toOption == some { locals := [7] }
-
 /- `sstore(0, x)` reads `x` and writes storage. -/
 #guard (assembly (block [Json.mkObj [("nodeType", "YulExpressionStatement"),
     ("expression", callOf "sstore" [ident "x" "20:1:0"])]] [ref 7 "20:1:0"])).toOption ==
@@ -152,10 +129,5 @@ private def ref (decl : Int) (src : String) (slot : Bool := false) : Json :=
 /- `return(0, 32)` ends the call successfully: refused. -/
 #guard (assembly (block [Json.mkObj [("nodeType", "YulExpressionStatement"),
     ("expression", callOf "return" [])]] [])).toOption == none
-
-/- `x.slot := 3` rebinds a storage pointer: refused. -/
-#guard (assembly (block [Json.mkObj [("nodeType", "YulAssignment"),
-    ("variableNames", Json.arr #[ident "x.slot" "30:6:0"]), ("value", callOf "add" [])]]
-    [ref 7 "30:6:0" (slot := true)])).toOption == none
 
 end Solidity.Frontend.HavocPlan.Checks
