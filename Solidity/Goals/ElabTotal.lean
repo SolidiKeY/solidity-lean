@@ -48,7 +48,8 @@ def ElabKernelFix (rc : ElabRec C) : Prop :=
   rc.hoistStmt = hoistStmtWith C rc ∧
   rc.hoist = hoistWith C rc
 
-/-- Each `elabRec C ()` field is the block's function of that name; `elabCallRet` is its arm over the record. -/
+/-- Each `elabRec C ()` field is the block's function of that name; `elabCallRet`
+is its arm over the record. -/
 def ElabKernelNames : Prop :=
   let rc := elabRec C ()
   rc.hoist = hoist C ∧ rc.hoistBinop = hoistBinop C ∧ rc.hoistTop = hoistTop C ∧
@@ -70,8 +71,9 @@ def ElabKernelNames : Prop :=
     elabCallRet C f args res resW targets ctor resNew selfFrame =
       elabCallRetWith C rc f args res resW targets ctor resNew selfFrame)
 
-/-- **Induction over successful runs**: predicates for `hoist`, `hoistStmt`, `elabStmtP`,
-`elabStmt1` and `elabStmtsP`, preserved by their arms over every satisfying record, hold for `rc`'s fields. -/
+/-- **Induction over successful runs**: predicates for `hoist`, `hoistStmt`,
+`elabStmtP`, `elabStmt1` and `elabStmtsP`, preserved by their arms over every
+satisfying record, hold for `rc`'s fields. -/
 def ElabKernelInduction (rc : ElabRec C) : Prop :=
   ∀ (QH : RawExpr → ElabScope → ECtx × Nat → SProg C × RawExpr → ECtx × Nat → Prop)
     (QS : RawStmt → ElabScope → ECtx × Nat → SProg C × RawStmt → ECtx × Nat → Prop)
@@ -225,8 +227,9 @@ def ElabKernelHelpers : Prop :=
         | _ => throw "a `for` loop's initialisation, renamed"
       | s => pure ((Id.run (s.mapExprsM (pure ∘ r))) :: (← renameStmts ρ ss))
 
-/-- **The elaborator kernel, total** (et3-elab-knot-total): for all fresh-name spellings
-and contracts, the knot satisfies its equations and successful-run induction; reached `partial` helpers keep their equations. -/
+/-- **The elaborator kernel, total** (et3-elab-knot-total): for all fresh-name
+spellings and contracts, the knot satisfies its equations and successful-run
+induction; reached `partial` helpers keep their equations. -/
 @[goal Solidity.elabKernel_total "et3-elab-knot-total"]
 def elabKernelTotal : Prop :=
   (∀ [FreshNames] (C : Contract),
