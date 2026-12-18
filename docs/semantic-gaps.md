@@ -47,9 +47,11 @@ proof uses it, never derived from a machine model.
   and the locals it assigns, or any halt (`Frontend/SolcJson/Havoc.lean`,
   goal `partialVerificationSound`, [options.md](options.md) O14). The
   abstraction over-approximates the typed run, so a row proved on it holds of
-  the contract. Open: the grammar has no `havoc` statement, so the opt-in
-  import (`abstractUnsupported`) only reports the planned footprint
-  (`HavocPlan`) and still refuses; a block that ends the call successfully
+  the contract, assuming the construct stays in its footprint. Open: the
+  grammar has no `havoc` statement, so the import flag
+  (`abstractUnsupported`, which no entry point sets yet) only reports an
+  assembly block's planned footprint (`HavocPlan`) and still refuses; calls
+  have no plan; a block that ends the call successfully
   (`return`, `stop`, `selfdestruct`) or rebinds a pointer stays refused. An
   `emit` is no hole: logs are not modelled, so dropping it is exact once its
   arguments are evaluated.

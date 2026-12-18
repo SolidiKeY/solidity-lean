@@ -78,10 +78,9 @@ Only proved profile connections count; a matching label is no EVM theorem.
 
 ## O14. Havoc for unsupported constructs (`havoc`, opt-in)
 
-Off by default. A hole reads an `assembly` block (`havoc=assembly`) or a call
-to an undeclared contract (`havoc=external`) as any halt or any state that
-agrees outside its footprint: storage, balances, memory, assigned locals.
-A call's footprint holds every callback resumption (`State.havoc`, O1). A row
-proved on it lists its kinds; denying one refuses it (`HavocKind.allows`; the
-CLI's `--deny havoc=…` is not wired yet). Proved against the typed run
-(`partialVerificationSound`); `emit` is exact, logs being unmodelled.
+Lean only, off by default. A hole (`SolcJson/Havoc.lean`) reads a construct as
+any halt or a state agreeing outside its footprint (storage, balances, memory,
+assigned locals); a call's footprint holds every callback resumption (O1).
+The abstraction over-approximates the typed run (`partialVerificationSound`),
+assuming the construct stays in its footprint. Not yet: printing a hole, plans
+for calls, rows' `havoc` keys and `--deny havoc=…`; `emit` needs no hole.

@@ -2694,9 +2694,13 @@ partial def stmt1 (j : Json) : PM (List String) := do
         unsupported "named event arguments disagree with their resolved parameters"
       -- Legacy orders named operands by parameters; viaIR keeps source order.
       -- The body printer has no pipeline context, so do not guess a schedule,
-      -- unless no operand can fail or have an effect (an identifier or a
-      -- literal): then every order is the same, and the log is dropped.
-      let pure_ (a : Json) := J.kind a == "Identifier" || J.kind a == "Literal"
+      -- unless no operand can fail, allocate or have an effect (a number or
+      -- bool literal, a value-typed non-constant variable): then every order
+      -- is the same, and the log is dropped.
+      let cs := (← get).constants
+      let pure_ (a : Json) := !((J.tyStr a).startsWith "literal_string" ||
+        ["string", "bytes"].any (J.tyStr a).startsWith) && (J.kind a == "Literal" ||
+        J.kind a == "Identifier" && (J.ref? a).any (fun r => (lookupBy r cs).isNone && 0 ≤ r))
       unless (← get).abstractUnsupported && args.all pure_ do
         unsupported "named event arguments require pipeline-aware lowering"
       let ordered ← ps.mapM fun p => do

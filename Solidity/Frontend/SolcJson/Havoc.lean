@@ -26,10 +26,6 @@ inductive HavocKind where
   | external
   deriving Repr, DecidableEq, Inhabited
 
-def HavocKind.key : HavocKind → String
-  | .assembly => "assembly"
-  | .external => "external"
-
 /-- A policy's verdict on a row whose abstraction holds the kinds `used`:
 admitted only when it uses no denied kind (`--deny havoc=…`). -/
 def HavocKind.allows (deny used : List HavocKind) : Bool :=

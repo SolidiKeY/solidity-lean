@@ -62,9 +62,8 @@ def block (stmts : List Json) (refs : List Json) : Json :=
     ("AST", Json.mkObj [("nodeType", "YulBlock"), ("statements", Json.arr stmts.toArray)]),
     ("externalReferences", Json.arr refs.toArray)]
 
-def ref (decl : Int) (src : String) (slot : Bool := false) : Json :=
-  Json.mkObj [("declaration", decl), ("src", src), ("isSlot", slot), ("isOffset", false),
-    ("valueSize", (1 : Nat))]
+def ref (decl : Int) (src : String) : Json :=
+  Json.mkObj [("declaration", decl), ("src", src), ("isSlot", false), ("isOffset", false)]
 
 /-- `sstore(0, x)` reads `x` and writes storage; `return(0, 32)` ends the
 call successfully, so it is refused. -/
