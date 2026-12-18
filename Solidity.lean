@@ -3623,6 +3623,7 @@ import Solidity.Goals.Hash
 import Solidity.Goals.Headline
 import Solidity.Goals.IntrinsicSession
 import Solidity.Goals.IntrinsicStorage
+import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LeanInventorySound
 import Solidity.Goals.Loops
 import Solidity.Goals.LoweringDiagram
@@ -4743,6 +4744,7 @@ import Solidity.Tools.GoalPins.Laws
 import Solidity.Tools.GoalPins.ObservedCorrect
 import Solidity.Tools.GoalPins.Sha256
 import Solidity.Tools.GoalPins.Split
+import Solidity.Tools.Houdini
 import Solidity.Tools.Inspect
 import Solidity.Tools.Latex
 import Solidity.Tools.LatexSolkey
