@@ -282,6 +282,40 @@ class SerialBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "setup disagrees"):
             ratchet.measure(self.tools, "M", records, inputs)
 
+    def test_failed_replay_reports_exit_status_and_output_tail(self):
+        records = self.directory
+        self.tools.lean = "/toolchain/bin/lean"
+        self.tools.env = {}
+        self.tools.paths = {}
+        self.tools.setups = {"M": {"name": "M", "isModule": False, "importArts": {}}}
+        inputs = {"imports": {}}
+        inputs["setup"] = ratchet.fingerprint(ratchet.measurement_setup(self.tools, "M", inputs))
+        inputs.update(command_inputs(self.tools, "M"))
+        lines = [f"line {i}" for i in range(500)]
+        def failing(code):
+            def run(argv, **kwargs):
+                self.assertNotEqual(kwargs["stdout"], ratchet.subprocess.DEVNULL)
+                kwargs["stdout"].write(b"info: replayed\n")
+                kwargs["stderr"].write(("\n".join(lines) + "\nINTERNAL PANIC: out of memory\n").encode())
+                return mock.Mock(returncode=code)
+            return run
+        for code, status in ((3, "exit status 3"), (-9, "killed by SIGKILL")):
+            with self.subTest(code=code), \
+                 mock.patch.object(ratchet.subprocess, "run", side_effect=failing(code)):
+                with self.assertRaises(ValueError) as caught:
+                    ratchet.compile_record(self.tools, "M", records, inputs)
+                message = str(caught.exception)
+                self.assertIn("pinned measurement failed for M: " + status, message)
+                self.assertIn("info: replayed", message)
+                self.assertIn("INTERNAL PANIC: out of memory", message)
+                self.assertIn("tail only", message)
+                self.assertNotIn("line 300\n", message)
+                self.assertLessEqual(message.count("\n"), 2 * ratchet.REPLAY_TAIL_LINES + 10)
+                self.tools.verify_files.assert_not_called()
+                (records / "M.tsv").unlink()
+        with mock.patch.object(ratchet.subprocess, "run", return_value=mock.Mock(returncode=0)):
+            self.assertTrue(ratchet.measure(self.tools, "M", records, inputs))
+
     def test_local_and_missing_use_one_snapshot(self):
         records = self.directory / "records"
         records.mkdir()
