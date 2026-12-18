@@ -495,6 +495,7 @@ import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.StructuralTotalWide
+import Solidity.Examples.Goals.SumInvariants
 import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
@@ -970,6 +971,9 @@ import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
+import Solidity.Examples.SumInvariants.Accounting
+import Solidity.Examples.SumInvariants.Operations
+import Solidity.Examples.SumInvariants.Tokens
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
 import Solidity.Examples.Summaries.CallChain
