@@ -267,6 +267,11 @@ private def finishRow (n : Json) (name : String) (specified : Bool)
       if ((keyClauses (docText n)).toOption.getD []).any (·.kind == "box") then "box" else "diamond"))
   return result
 
+/-- The tag a row reports: a contract invariant selects the specified obligation
+(`Shared.obligation`, solkey's `tagOf`: `isSpecified contract`), SK2. -/
+private def rowTag (base : Contract) (specified : Bool) : Bool :=
+  specified || !base.inv.isEmpty
+
 /-- Only verification result handling is delayed: all original validation,
 selection, error priority, callbacks and ordinary result construction remain. -/
 private def requestPlan (request : Json) : Except String RequestPlan := do
@@ -306,11 +311,8 @@ private def requestPlan (request : Json) : Except String RequestPlan := do
     | .ok none => return next rows
     | .ok (some (name, clauses)) =>
       let specified := clauses.any (fun c => c.kind == "requires" || c.kind == "ensures")
-      -- a contract invariant selects the specified obligation (`Shared.obligation`,
-      -- solkey's `tagOf`: `isSpecified contract`); the row reports that tag (SK2)
-      let tagged := specified || !base.inv.isEmpty
       let push (result : Json) : RequestPlan :=
-        match finishRow n name tagged result with
+        match finishRow n name (rowTag base specified) result with
         | .error reason => .done (.error reason)
         | .ok result => next (rows.push result)
       let unsupported (reason : String) := push (Json.mkObj [
