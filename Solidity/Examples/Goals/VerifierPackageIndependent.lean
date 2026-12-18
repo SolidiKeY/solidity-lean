@@ -17,6 +17,9 @@ example (clean : ∀ name, ¬ reportedCrossing name) : verifierPackageIndependen
   ⟨closed, fun name classified isMember =>
     clean name (compiler_outside_or_reported name classified isMember)⟩
 
+-- Classify with the recorded axioms of `independent` (`AxiomRecord.roadmapGoal`).
+attribute [local command_elab Solidity.Goal.«command#roadmap_goal_»] AxiomRecord.roadmapGoal
+
 /--
 info: proved Solidity.Goals.verifierPackageIndependent ← Solidity.Controls.VerifierPackage.independent plan pk1-verifier-package-split
 -/

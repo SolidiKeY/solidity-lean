@@ -19,7 +19,7 @@ theorem independent : Solidity.Goals.verifierPackageIndependent :=
 The dependency closure of `independent` holds every generated import table, so
 `collectAxioms independent` costs about 600 heartbeat units. `#record_axioms` walks it once,
 here, and stores the result as a declaration; the `#roadmap_goal` elaborator below reads that
-record instead of walking the closure again in every module that pins the goal.
+record instead of walking the closure again in the module that pins the goal.
 
 The record's name ends in a numeric component, which no source declaration can spell, and
 `#record_axioms` reads its own record back and compares it with `collectAxioms`. The
@@ -60,7 +60,7 @@ elab "#record_axioms " id:ident : command => do
   let c ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
   let axioms ← liftCoreM <| collectAxioms c
   let some cs := axioms.toList.mapM components
-    | throwError "#record_axioms: an axiom of {c} has a numeric name component"
+    | throwError "#record_axioms: {c} depends on a name with a numeric component"
   liftCoreM <| addDecl <| .defnDecl <| mkDefinitionValEx (recordName c) []
     (toTypeExpr (List (List String))) (toExpr cs) .opaque .safe [recordName c]
   unless recorded (← getEnv) c == some axioms do
@@ -89,9 +89,9 @@ def recordedStatus (e : Entry) : MetaM Status := do
     unless a == ``propext || a == ``Classical.choice || a == ``Quot.sound do return .assumed
   return .proved
 
-/-- `#roadmap_goal` as in `Solidity.Tools.Goal`, classifying with `recordedStatus`. Lean tries
-the latest elaborator of a command first, so importers of this module use this one. -/
-@[command_elab Solidity.Goal.«command#roadmap_goal_»]
+/-- `#roadmap_goal` as in `Solidity.Tools.Goal`, classifying with `recordedStatus`. It carries
+no attribute: a module opts in with a `local command_elab` attribute (the goal's example does),
+so other importers keep `Solidity.Tools.Goal`'s elaborator. -/
 def roadmapGoal : CommandElab := fun stx => do
   let names ← stx[1].getArgs.mapM fun i => liftCoreM <| realizeGlobalConstNoOverloadWithInfo i
   let es := goalExt.getState (← getEnv)
