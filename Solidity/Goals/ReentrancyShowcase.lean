@@ -1,47 +1,35 @@
 import Solidity.Tools.Goal
 import Solidity.Examples.Reentrancy.Position
 
-/-! The plan goal `reentrancyShowcase` (`rx1-reentrancy-showcase`), one module per goal. -/
-
 namespace Solidity.Goals
 
 open Solidity.Goal
 open Solidity.Examples.Reentrancy.Position
 
-/-! A lending position whose `take()` is transiently unhealthy while it calls an
-untrusted callback, and whose `liquidate()` is a second entrypoint
-(`Examples/Reentrancy/Position.lean`, the scenario of Verity's
-`ReentrancyRelyGuarantee` example at `c8e9371c`).
+/-! The plan goal `reentrancyShowcase` (`rx1-reentrancy-showcase`) has its own module. A lending position is transiently
+unhealthy during an untrusted callback from `take()`; `liquidate()` is another entrypoint
+(`Examples/Reentrancy/Position.lean`, Verity's `ReentrancyRelyGuarantee` scenario at `c8e9371c`).
 
-1. **No lock** (`NoLock`): "a position healthy and not liquidated before
-   `take()`, and healthy after it, is not liquidated" (`NoLock.takeF`) is false
-   under the any-caller model (`ValidM .any`, a callee leaving any state),
-   and already when the callee may only call the contract's own entries
-   (`nonReentrant NoLock.entries`).  The counterexample is replayable: the
-   counterexample tool (`Tools/Counterexample.lean`) refutes `NoLock.replayF`,
-   the claim with the callback replaced by one re-entrant `liquidate()`
-   written inline, at a start state `σ` (its kernel certificate,
-   `Fml.eval3Peel … = .ff`), and `NoLock.takeF` fails at the same `σ` with the
-   callee calling back into `liquidate()`.  That `replayF` is `takeF` so
-   inlined is by inspection, not a theorem.
-2. **With a lock** (`Locked`): `healthy || locked` (`Locked.inv`) is kept by
-   `take()` against every callee that keeps it (`ValidM .any`; owed where
-   control leaves for the callback, which the lock makes hold), and by both
-   entries under the entries' callbacks (under it `liquidate()` reverts).
-   Both entries revert while the lock is held (`Reentry.Guards`), so then
-   calls back into any entries change nothing (`ReachAny` is the identity),
-   and no liquidation happens during `take()` against re-entrant callers
-   (`Locked.noLiquidationF`, no invariant assumed; under `any` a callee does
-   liquidate, `noLiquidation_not_any` in the checks). -/
+Without a lock, `NoLock.takeF` (healthy and not liquidated before `take()`, healthy again after it, implies not
+liquidated) fails under the any-caller model (`ValidM .any`, which allows a callee to leave any state) and under callers
+restricted to the contract's own entries (`nonReentrant NoLock.entries`).
+
+The counterexample tool (`Tools/Counterexample.lean`) refutes `NoLock.replayF` at `σ` (kernel certificate
+`Fml.eval3Peel … = .ff`). `replayF` inlines one re-entrant `liquidate()` for the callback; `NoLock.takeF` fails at the
+same `σ` with that callback. That `replayF` is `takeF` so inlined is by inspection, not a theorem.
+
+With a lock, `take()` keeps `healthy || locked` (`Locked.inv`) against every callee that keeps it (`ValidM .any`); this
+invariant is owed at the callback, where the lock makes it hold. Both entries keep it under the entries' callbacks
+(under it `liquidate()` reverts). Both entries revert while locked (`Reentry.Guards`), so `ReachAny` calls into entries
+are the identity. `Locked.noLiquidationF` holds during `take()` against re-entrant callers without assuming an
+invariant; under `any` a callee does liquidate (`noLiquidation_not_any` in the checks). -/
 @[goal Solidity.Examples.Goals.ReentrancyShowcase.reentrancy_showcase "rx1-reentrancy-showcase"]
 def reentrancyShowcase : Prop :=
-  -- (1) no lock: refuted, with a replayable counterexample
   (∃ σ : State NoLock [],
       Fml.eval3Peel (Tools.poolDom []) [] σ NoLock.replayF = .ff ∧
       ¬ holdsR (.nonReentrant NoLock.entries) Invariant.top.fml true σ NoLock.takeF) ∧
   ¬ ValidM (.nonReentrant NoLock.entries) (.withCallback .top) NoLock.takeF ∧
   ¬ ValidM .any (.withCallback .top) NoLock.takeF ∧
-  -- (2) with a lock: `healthy || locked` kept by every re-entrant caller
   ValidM .any (.withCallback Locked.inv) Locked.takeKeepsF ∧
   ValidM (.nonReentrant Locked.entries) (.withCallback Locked.inv) Locked.takeKeepsF ∧
   ValidM (.nonReentrant Locked.entries) (.withCallback Locked.inv) Locked.liquidateKeepsF ∧
