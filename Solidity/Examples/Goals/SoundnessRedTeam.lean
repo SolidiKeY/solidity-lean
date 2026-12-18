@@ -9,6 +9,6 @@ namespace Solidity.Goals
 info: proved Solidity.Goals.soundnessRedTeam ← Solidity.Soundness.red_team plan rt-soundness-red-team
 -/
 #guard_msgs in
-#roadmap_goal soundnessRedTeam
+#roadmap_goal Solidity.Goals.soundnessRedTeam
 
 end Solidity.Goals
