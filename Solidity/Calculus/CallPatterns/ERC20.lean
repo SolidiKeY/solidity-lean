@@ -170,6 +170,85 @@ theorem run_safe (c : SafeCall C Γ) (σ : State C Γ) :
   unfold safeResult resultBy
   rw [strictAccepts_eq_safeAccepts _ standard]
 
+/-! ### With callbacks -/
+
+theorem execP_revert {J : StateInv C} {σ : State C Γ} {o : COut C σ.H Γ}
+    (h : ExecP J σ (revertProg : Prog C Γ Γ) o) : o = .halt .revert := by
+  cases h <;> rename_i hs <;> cases hs <;> first | rfl | (rename_i heq; cases heq) | skip
+
+theorem execS_require {J : StateInv C} {Γ : Ctx} {σ : State C Γ} {v : Val C Γ .bool}
+    {o : COut C σ.H Γ} (h : ExecS J σ (.require v) o) : o = .ofRes ((Stmt.require v).run σ) := by
+  generalize hs : Stmt.require v = s at h
+  cases h <;> first | rfl | cases hs
+
+theorem execP_requireOk {J : StateInv C} {σ : State C (.val .bool :: Γ)}
+    {o : COut C σ.H (.val .bool :: Γ)} (h : ExecP J σ requireOk o) :
+    o = .halt .revert ∨ o = .ok ⟨σ, List.prefix_refl _⟩ := by
+  have hr : (Stmt.require (.simple (.local .here)) : Stmt C (.val .bool :: Γ) _).run σ =
+      .ok ⟨σ, List.prefix_refl _⟩ ∨
+      (Stmt.require (.simple (.local .here)) : Stmt C (.val .bool :: Γ) _).run σ = .error .revert := by
+    show TRun.require _ σ = _ ∨ TRun.require _ σ = _
+    unfold TRun.require
+    have hv : Val.evalT σ (.simple (.local .here) : Val C (.val .bool :: Γ) .bool) =
+        .ok ((Simple.local .here : Simple C (.val .bool :: Γ) .bool).evalT σ) := rfl
+    rw [hv]
+    cases (Simple.local .here : Simple C (.val .bool :: Γ) .bool).evalT σ
+    · exact Or.inr rfl
+    · exact Or.inl rfl
+  cases h with
+  | cons hs hp =>
+    have e := execS_require hs
+    rcases hr with hr | hr <;> rw [hr] at e <;> cases e
+    cases hp
+    exact Or.inr rfl
+  | halt hs =>
+    have e := execS_require hs
+    rcases hr with hr | hr <;> rw [hr] at e <;> cases e
+    exact Or.inl rfl
+  | violated hs =>
+    have e := execS_require hs
+    rcases hr with hr | hr <;> rw [hr] at e <;> cases e
+
+theorem okBinder_decode_error {H : HTy} {vs : List Word} {e : THalt}
+    (h : okBinder.decodeT (C := C) (H := H) vs = .error e) : e = .revert := by
+  rcases vs with _ | ⟨w, ws⟩
+  · simp [okBinder, Binders.decodeT] at h; exact h.symm
+  · rcases hw : PrimTy.ofWord? .bool w with _ | b
+    · simp [okBinder, Binders.decodeT, hw] at h; exact h.symm
+    · simp [okBinder, Binders.decodeT, hw] at h; cases h
+
+/-- The `noCallbackDuringCall` premise of a call made in `σ` under the
+callback invariant `J`: every state the callee may leave in which `J` holds
+is the call's state. -/
+def NoCallback (J : StateInv C) (σ : State C Γ) : Prop :=
+  ∀ st nt sb, J.at (σ.havoc st nt sb) → σ.havoc st nt sb = σ
+
+/-- Under `noCallbackDuringCall`, with the invariant holding where control
+leaves, the pattern either reverts or ends in the call's state: it reads as
+it does without callbacks (`run`). -/
+theorem callbackFree (c : SafeCall C Γ) (J : StateInv C) (σ : State C Γ) (exit : J.at σ) :
+    ProtocolProof [⟨.noCallbackDuringCall, NoCallback J σ⟩]
+      (∀ o, ExecS J σ c.stmt o → o.after .box (· = σ)) := by
+  intro premises o h
+  have quiet : NoCallback J σ := premises _ (List.Mem.head _)
+  unfold stmt at h
+  generalize hs : (Stmt.tryCall c.ext okBinder requireOk revertProg .none revertProg revertProg
+    .nil .nil false : Stmt C Γ Γ) = s at h
+  have reverts : COut.after (H := σ.H) (Γ := Γ) .box (· = σ) (.halt .revert) :=
+    ⟨trivial, nofun⟩
+  cases h <;> (try cases hs) <;> (try (rename_i hf; simp [Stmt.forksIn] at hf; done))
+  case tryRevert => exact reverts
+  case tryDecode hd => rw [okBinder_decode_error hd]; exact reverts
+  case tryViolated hJ => exact hJ exit
+  case tryOk =>
+    rename_i st nt sb _ _ _ resumed _ _ _ hp _
+    rcases execP_requireOk hp with rfl | rfl
+    · exact reverts
+    · exact quiet st nt sb resumed
+  case tryError hp _ => rw [execP_revert hp]; exact reverts
+  case tryPanic hp _ => rw [execP_revert hp]; exact reverts
+  case tryOther hp _ => rw [execP_revert hp]; exact reverts
+
 end SafeCall
 
 end Solidity.CallPatterns
