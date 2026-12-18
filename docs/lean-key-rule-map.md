@@ -740,6 +740,26 @@ counterexample point when `z < k`. A typed shape certificate and
 No term/formula syntax or printer is added. Other shapes, including
 symbolic multiplication, are not admitted by this preparation.
 
+### Mapping sums (Lean-only, after KeY's `\bsum`)
+
+SolKey's Solidity rules (pin `41aa6f4ec0`) have no sum over a mapping; these
+rows follow KeY's `\bsum` taclets and are **Lean-only**, excluded from the
+SolKey fragment. The sum is a spec-level term over intrinsic storage, no ghost
+state: `MapSlot.sum` (`Calculus/Sum/Spec.lean`) reads every `uint` key below
+`2^256` (the whole intrinsic key domain, missing entries read as the default)
+and extends by zero beyond it, so the bound is the fixed word range rather than
+a finite support set. Formulas are `Formula` (`Calculus/Sum/Formula.lean`),
+printed as `dl{ bsum m ; p }`, `dl{ committed P ; φ }`, `dl{ sumRule φ ⇝ ψ }`.
+
+| KeY taclet | Lean | Status | Notes |
+|---|---|---|---|
+| `bsum_empty` | `bsum_empty` (`Calculus/Sum/Update.lean`) | Lean-only | `bsum f 0 = 0` |
+| `bsum_induct_upper` | `bsum_step` | Lean-only | `bsum f (n+1) = bsum f n + f n` |
+| none (sum over a mapping write) | `MapSlot.sum_save`, `sumSave` (`Calculus/Sum/Formula.lean`) | Lean-only | after `m[k] := v`, `sum = sum - m[k] + v`; one summand changes (`bsum_replace`), the others frame (`read_frame`) |
+| none (frame) | `MapSlot.frame` | Lean-only | a save to another root keeps the sum |
+| none (initial storage) | `MapSlot.initial` | Lean-only | the sum of the default storage is `0` |
+| none (contract invariant) | `sumInvariant` | Lean-only | `dl{ sumRule dl{ bsum m ; p } ⇝ dl{ committed P ; dl{ bsum m ; p } } }` for every state iff `Keeps (equals m p) P`; the call is then split by the continuation rules `keeps`, `seq`, `decl`, `localWrite`, `branch`, `invoke`, `done` (`Calculus/Sum/Rules.lean`) |
+
 ### The update vocabulary (`Solidity/Update.lean`)
 
 The sorts are KeY's, renamed to plain Lean identifiers; an element's
