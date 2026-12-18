@@ -5,7 +5,7 @@ CompleteVerification	9528
 Counterexample	89218
 CreationTryReplay	8201
 DiffTest	13005
-DirectArithmetic	6548
+DirectArithmetic	7649
 DirectRuntime	13679
 Elementary	47919
 EntryReturn	5821
@@ -21,6 +21,7 @@ GoalPins.EncodeDerive	145432
 GoalPins.EncodeTerms	5995
 GoalPins.EncodingPlan	102944
 GoalPins.Laws	417
+GoalPins.ObservedCorrect	83
 GoalPins.Split	5465
 Inspect	6351
 Latex	45647

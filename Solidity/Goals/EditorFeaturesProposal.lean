@@ -1,5 +1,9 @@
 /-!
-Provisional semantics proposal P1; selected design directions, no closed-candidate approval.
+Provisional semantics proposal P1; selected design directions grant no implementation scope,
+premises, exclusions or closed-candidate approval. Review precedes implementation or
+closed-candidate reliance. Canonical goal/pin remain read-only and Unstated; original full
+verification, measurements and final acceptance remain open. No original queue, constraint
+or predecessor is discharged.
 Basis SHA256: 78c3006f0f320fe824d8a7806f69232d35843ea60ab5bd4b9e94b7f40a3ad25d.
 Retains executable accounting of 0e71c9fc19e8ddff0f5ec1cbeb6b7160735a0e5f.
 All 153 identities and exact binary64/signed-zero accounting remain; hashes are not equivalence.
@@ -23,9 +27,12 @@ and resolution rules. Identity includes Node/ECMAScript engine, compiler/backend
 executable bytes and process birth identities; hashes alone do not interpret code.
 State : Type contains heap/stack/continuations, jobs/microtasks, RPC byte buffers,
 compiler/solver workers, document/source/dependency snapshots, pending requests,
-proof cache and visible evidence. Effect : Type includes explicitly bound host scheduling,
+proof cache and visible evidence. Effect : Type includes H7313 explicitly bound host scheduling,
 reads/writes, spawn/exit, clocks and UI dispatch with exact bytes and process owners.
-extractIR : SourceBundle -> Except ExtractionError IR; initial : Input -> State;
+H7313 scheduling preserves finite and infinite runs, responses, refusals, starvation and
+nontermination without fairness premises.
+H7311 selects executable IR extraction: extractIR : SourceBundle -> Except ExtractionError IR;
+initial : Input -> State;
 step : State -> Effect -> State -> Prop executes extracted IR under fixedRuntime.
 finiteRun : Input -> List Effect -> Prop; infiniteRun : Input -> (Nat -> Effect) -> Prop;
 maximal : Run -> Prop; observe : Run -> ObservationStream (finite OR infinite).
@@ -52,7 +59,7 @@ Outcomes must be exhaustive: failure/nontermination are not successful refusals.
 conforms quantifies over ALL maximal fixed-source executions, including infinite
 ones: silence/starvation cannot satisfy response obligations via publication safety.
 Failures, unsupported inputs, cancellation and nontermination remain observable;
-no unreviewed fairness, termination, hardware or already-successful-input premise.
+no fairness premise, or unreviewed termination, hardware or already-successful-input premise.
 Ownership binds URI/incarnation/version/bytes/declaration/span/dependency snapshot,
 request/cancellation/backend epochs. Every publication rechecks live ownership.
 Edit, close/reopen, dependency change, cancellation and restart retire authority;
@@ -64,7 +71,7 @@ OBSERVATION (OPEN): capture : CaptureInput -> IO CaptureResult;
 decode : CapturedBytes -> Except CaptureError RecordedEvents;
 bind : RecordedEvents -> Except BindingError SourceExecution;
 extract : SourceExecution -> Except PrerequisiteFailure AccountingRecord.
-External process/transport/clock tracing records actual events, with verified source/event
+H7314 selects external process/transport/clock tracing to record actual events, with verified source/event
 reconstruction and explicit capture-loss refusal, including compiler/view/backend ownership. It
 cannot be replaced by a caller event list. Total decode rejects malformed, missing,
 reordered/duplicated/substituted observations. bind checks exact executing bytes,
@@ -91,15 +98,6 @@ full capture + checkAccounting soundness -> FullDP3Acceptance of that actual run
 Future closed candidate is fixed conforms AND ownership AND claim separation AND
 existence of an authentic full run satisfying full acceptance; all are concrete
 closed definitions, not caller success predicates or arbitrary transition witnesses.
-DESIGN DECISIONS: H7311 selects executable IR extraction with verified forward AND
-backward source refinement for every used construct. H7313 selects explicit, bound
-host-scheduling effects consumed by Runtime, preserving finite/infinite runs, responses,
-refusals, starvation and nontermination without fairness premises. H7314 selects external
-process/transport/clock tracing with verified source/event reconstruction and capture-loss
-refusal. These design directions grant no implementation scope, premises or exclusions.
-Review must precede implementation or closed-candidate reliance. Canonical goal/pin
-remain read-only and Unstated; original full verification, measurements and final
-acceptance remain open. No original queue, constraint or predecessor is discharged.
 -/
 namespace Solidity.Goals.EditorFeaturesProposal
 inductive Feature where
