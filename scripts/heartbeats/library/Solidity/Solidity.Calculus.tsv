@@ -27,7 +27,9 @@ CallFunctionSearch	4027
 CallFunctionTable	2853
 CallFunctionTermPower	7579
 CallFunctionTransform	5337
-CallPatterns.ERC20	23152	c06a57018b78f631
+CallPatterns.ERC20	22804	c06a57018b78f631
+CallPatterns.ERC20Ledger	3707	c06a57018b78f631
+CallPatterns.Sound	792	c06a57018b78f631
 CallPatterns.Value	1617	c06a57018b78f631
 CallResultCapture	4992
 CallResultRestore	3914
