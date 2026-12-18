@@ -705,6 +705,38 @@ class MeasurementInputsTests(unittest.TestCase):
             tools.verify_snapshot()
         self.assertNotEqual(before, tools.kept(["A.Top"]))
 
+    def test_relative_literal_never_stamps_directories_above_root(self):
+        # H11426: "../../" tried against ROOT leaves the checkout (here into
+        # the directory above the temporary root, which other runs write).
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        nested = self.root / "A/B/Top.lean"
+        nested.parent.mkdir(parents=True)
+        (self.root / "A/Top.lean").write_text('solc_import "../../tests/solc/R.ast.json" hash 0')
+        tools.setups["A.Top"]["name"] = "A.Top"
+        fixture = self.root / "tests/solc/R.ast.json"
+        fixture.parent.mkdir(parents=True)
+        fixture.write_text("first")
+        outside = self.root.parent.parent
+        with mock.patch.object(ratchet, "module_file", return_value=nested), \
+             mock.patch.object(ratchet, "replay_source", return_value=nested):
+            nested.write_text((self.root / "A/Top.lean").read_text())
+            tools.kept(["A.Top"])
+            root = Path(os.path.realpath(self.root))
+            store = Path(os.path.realpath(self.store))
+            above = Path(os.path.realpath(outside))
+            self.assertEqual([p for p in tools.stamps if Path(os.path.realpath(p)).is_relative_to(above)
+                              and not Path(os.path.realpath(p)).is_relative_to(root)
+                              and not Path(os.path.realpath(p)).is_relative_to(store)], [])
+            self.assertIn(fixture.resolve(), {Path(k).resolve() for k in tools.external[nested] if k != "fixtures"})
+            # Writes above ROOT do not abort the measurement.
+            (outside / f"unrelated-{os.getpid()}").mkdir()
+            self.addCleanup((outside / f"unrelated-{os.getpid()}").rmdir)
+            tools.verify_snapshot()
+            # A real change of the in-ROOT fixture still does.
+            fixture.write_text("second")
+            with self.assertRaisesRegex(ValueError, "input changed"):
+                tools.verify_snapshot()
+
     def inventory_tools(self):
         tools = self.tools({"A.Top": "1"})
         (self.root / "A/Top.lean").write_text("#verifier_package_snapshot")
@@ -1165,6 +1197,82 @@ exec /usr/bin/git "$@"
                 pointer.write_bytes(data)
                 with self.assertRaisesRegex(ValueError, "input changed"):
                     tools.verify_snapshot()
+
+    def test_concurrent_common_git_directory_writes_do_not_abort(self):
+        # H11421: fetches, ref updates and worktree commands write the shared
+        # Git directory without changing what ls-files reports.
+        tools = self.inventory_tools()
+        linked = self.root.parent / "linked-common"
+        def git(*args, cwd=self.root):
+            ratchet.subprocess.check_call(["git", *args], cwd=cwd, env={"PATH": os.defpath},
+                                          stdout=ratchet.subprocess.DEVNULL, stderr=ratchet.subprocess.DEVNULL)
+        identity = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.org")
+        git("add", "A", "scripts", "lakefile.toml")
+        git(*identity, "commit", "-qm", "base")
+        git("worktree", "add", "-q", "--detach", str(linked), "HEAD")
+        other = self.root.parent / "other-repo"
+        git("clone", "-q", str(self.root), str(other))
+        git(*identity, "commit", "-q", "--allow-empty", "-m", "upstream", cwd=other)
+        for checkout in (self.root, linked):
+            with self.subTest(checkout=checkout.name), mock.patch.object(ratchet, "ROOT", checkout):
+                tools.kept(["A.Top"])
+                git("update-ref", f"refs/heads/concurrent-{checkout.name}", "HEAD")
+                git("fetch", "-q", str(other), f"HEAD:refs/remotes/other/{checkout.name}")
+                git("tag", f"t-{checkout.name}")
+                git("worktree", "add", "-q", "--detach", str(self.root.parent / f"wt-{checkout.name}"), "HEAD")
+                git("worktree", "remove", "--force", str(self.root.parent / f"wt-{checkout.name}"))
+                tools.verify_snapshot()
+                # A real change of a measured Git input still aborts.
+                exclude = self.root / ".git/info/exclude"
+                original = exclude.read_bytes()
+                exclude.write_bytes(original + b"\n# unrelated\n")
+                exclude.write_bytes(original)
+                with self.assertRaisesRegex(ValueError, "input changed"):
+                    tools.verify_snapshot()
+                tools.kept(["A.Top"])
+                (self.root / ".git/info/exclude.new").write_bytes(original)
+                os.replace(self.root / ".git/info/exclude.new", exclude)
+                with self.assertRaisesRegex(ValueError, "input changed"):
+                    tools.verify_snapshot()
+
+    def test_shared_lake_cache_entries_are_bound_by_content(self):
+        # H11425: other builds on the host add, touch and hard-link entries of
+        # the toolchain Lake cache and the record store without changing bytes.
+        tools = self.tools({"A.Top": "1"})
+        cache = Path(self.temp.name) / "toolchain/lake/cache"
+        artifacts = cache / "artifacts"
+        artifacts.mkdir(parents=True)
+        store = cache / "heartbeats/key"
+        store.mkdir(parents=True)
+        tools.env["LAKE_CACHE_DIR"] = str(cache)
+        tools.store_root, tools._shared_roots = cache / "heartbeats", None
+        olean = artifacts / "1.olean"
+        olean.write_bytes(b"olean bytes")
+        observer = store / "HeartbeatLinter.so"
+        observer.write_bytes(b"observer bytes")
+        local = self.root / "A/Top.lean"
+        tools.moves = ratchet.DirectoryMoves()
+        expected = hashlib.sha256(b"olean bytes").hexdigest()
+        self.assertEqual(tools.digest(olean), expected)
+        tools.digest(observer)
+        tools.watch(store)
+        tools.digest(local)
+        # Concurrent cache traffic: new entries, a touched entry, a hard link.
+        (artifacts / "2.olean").write_bytes(b"another build")
+        (store / "Other.tsv").write_bytes(b"1\t1\t1\teoi\n")
+        os.utime(olean, ns=(1, 1))
+        os.link(olean, artifacts / "linked.olean")
+        tools.verify_stamps()
+        # A real content change of a read entry still aborts.
+        olean.write_bytes(b"other bytes")
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_stamps()
+        olean.write_bytes(b"olean bytes")
+        tools.verify_stamps()
+        # Files outside the shared caches keep their strict stamps.
+        os.utime(local, ns=(1, 1))
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_stamps()
 
     def test_scratch_outside_git_even_with_checkout_tmpdir(self):
         tools = self.inventory_tools()

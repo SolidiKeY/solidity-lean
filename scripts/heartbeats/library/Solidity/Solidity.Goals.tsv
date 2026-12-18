@@ -8,6 +8,7 @@ DocHistoryPurged	16
 DocLintClean	16
 EditorFeaturesProposal	17565
 ElabKernelTotalV2	18
+ElabTotal	6895	c06a57018b78f631
 Endpoint	13
 FailureReportsReadable	3706
 Finish	25
@@ -18,6 +19,7 @@ Hash	6388
 Headline	211
 IntrinsicSession	4973
 IntrinsicStorage	863	c06a57018b78f631
+InvariantCandidatesFiltered	167	c06a57018b78f631
 LeanInventorySound	9501
 Loops	19199
 LoweringDiagramV2	601
@@ -25,7 +27,7 @@ LoweringDiagramV3	178
 LoweringSession	2451
 LoweringSim	28
 LoweringUncheckedEntryV2	869
-OffCriticalPath	21
+OffCriticalPath	21	c06a57018b78f631
 OracleRatchetGated	67025
 Panic	15
 PanicProvenance	74
@@ -46,5 +48,5 @@ Taclets	186
 Total	61
 TotalWide	1830
 Verifier	196	c06a57018b78f631
-VerifierPackageIndependent	33
+VerifierPackageIndependent	33	c06a57018b78f631
 YulAcceptedCompilesWithArtifact	710
