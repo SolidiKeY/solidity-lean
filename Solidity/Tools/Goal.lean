@@ -39,6 +39,27 @@ initialize registerBuiltinAttribute {
     modifyEnv (goalExt.addEntry · { decl, proof, deps, plan := step })
 }
 
+/-- Axiom sets recorded by `#record_axioms`, keyed by constant: the module that proves a
+goal's theorem walks its dependency closure once, and every later status check of that
+theorem reads the same `collectAxioms` result instead of walking the closure again. Only
+`#record_axioms` adds entries, and it computes them with `collectAxioms` itself. -/
+initialize axiomsExt : SimplePersistentEnvExtension (Name × Array Name) (NameMap (Array Name)) ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := fun m (n, a) => m.insert n a
+    addImportedFn := fun as => as.foldl (fun m es => es.foldl (fun m (n, a) => m.insert n a) m) {} }
+
+/-- `#record_axioms c`: record `collectAxioms c` for the status checks of goals proved by `c`. -/
+elab "#record_axioms " id:ident : command => do
+  let c ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
+  let axioms ← liftCoreM <| collectAxioms c
+  modifyEnv (axiomsExt.addEntry · (c, axioms))
+
+/-- `collectAxioms c`, read from a `#record_axioms` entry when one exists. -/
+def goalAxioms (c : Name) : CoreM (Array Name) := do
+  match (axiomsExt.getState (← getEnv)).find? c with
+  | some axioms => return axioms
+  | none => collectAxioms c
+
 inductive Status where
   | proved | open | unstated | mismatch | sorried | assumed
 deriving BEq, Inhabited
@@ -59,7 +80,7 @@ def status (e : Entry) : MetaM Status := do
   let us := pi.levelParams.map Level.param
   let ty := pi.instantiateTypeLevelParams us
   unless ← withoutModifyingState (isDefEq ty (mkConst e.decl)) do return .mismatch
-  let axioms ← collectAxioms e.proof
+  let axioms ← goalAxioms e.proof
   if axioms.any (fun a => (mkConst a).isSorry) then return .sorried
   if pi matches .axiomInfo _ then return .assumed
   if axioms.any (fun a => a != ``propext && a != ``Classical.choice && a != ``Quot.sound) then

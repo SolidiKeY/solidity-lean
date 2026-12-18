@@ -14,4 +14,6 @@ theorem independent : Solidity.Goals.verifierPackageIndependent :=
     rw [crossings_nil] at listed
     exact List.not_mem_nil listed⟩
 
+#record_axioms independent
+
 end Solidity.Controls.VerifierPackage
