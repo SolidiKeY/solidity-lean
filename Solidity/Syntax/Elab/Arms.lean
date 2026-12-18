@@ -86,6 +86,26 @@ Irreducible, so that elaborator proofs never unfold its exponent table. -/
     Stmt C Γ Γ :=
   (Val.NumericV2.checkedSignedPower a b).1
 
+/-- A checked signed `a ** b` after its operands are captured: the additive v2
+guard, then the unchanged v1 value bound to a fresh name at the base's width
+`n`, with the usual narrow check. Independent of the recursion. -/
+def signedPowerTail (P : SProg C) (n : Nat) (a b : RawExpr) : ElabM (SProg C × RawExpr) := do
+  let Γ ← nctx
+  let av ← checkIn C Γ .int a
+  let bv ← checkIn C Γ .uint b
+  let x ← captureAs C "se" (.val .int n)
+  let Q ← narrowCheck C .int n (.name (toString x))
+  return (P ++ [.of Γ (signedPowerGuard C av bv),
+      .of Γ (.declLocal .int x (some (.checkedSignedPower av bv)))] ++ Q,
+    .name (toString x))
+
+/-- `signedPowerTail` on the two captured operands, in the schedule's order. -/
+def signedPowerAfter (P : SProg C) (n : Nat) : List RawExpr → ElabM (SProg C × RawExpr)
+  | [first, last] => signedPowerTail C P n
+      (if C.evalOrder.binaryLeftToRight then first else last)
+      (if C.evalOrder.binaryLeftToRight then last else first)
+  | _ => throw "power operand capture changed arity"
+
 /-- An operator assignment read as `l = l ⊕ r` with the wrapped value: the
 operators without a checked compound form, and inside `unchecked` a signed
 `/=`, which wraps as `/` does (solc 0.8.38: `type(int).min /= -1` is the
@@ -182,16 +202,7 @@ def hoistWith (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := fun s
         let n := widthIn C (← ctx) a
         let (P, values) ← eagerArgsWith C hoist
           (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a])
-        let [first, last] := values | throw "power operand capture changed arity"
-        let (a, b) := if C.evalOrder.binaryLeftToRight then (first, last) else (last, first)
-        let Γ ← nctx
-        let av ← checkIn C Γ .int a
-        let bv ← checkIn C Γ .uint b
-        let x ← captureAs C "se" (.val .int n)
-        let Q ← narrowCheck C .int n (.name (toString x))
-        return (P ++ [.of Γ (signedPowerGuard C av bv),
-            .of Γ (.declLocal .int x (some (.checkedSignedPower av bv)))] ++ Q,
-          .name (toString x))
+        return ← signedPowerAfter C P n values
     if op.shortCircuits then
       let (P, a) ← hoist a
       if b.hasCall || b.hasIncDec || hasNarrow C (← ctx) b ||

@@ -166,6 +166,23 @@ theorem ternary_output_height (rc : ElabRec C) (e c a b : RawExpr)
     | split
 
 
+/-- The checked signed `**` tail returns a fresh name. -/
+theorem signedPowerTail_output (P : SProg C) (n : Nat) (a b e : RawExpr) :
+    Obs (signedPowerTail C P n a b) (fun out => height out.2 ≤ height e) := by
+  unfold signedPowerTail
+  repeat' first
+    | exact obs_pure (height_pos e)
+    | exact obs_throw
+    | (with_reducible apply obs_any; intro value)
+
+/-- So does the whole signed `**` after operand capture. -/
+theorem signedPowerAfter_output (P : SProg C) (n : Nat) (vs : List RawExpr) (e : RawExpr) :
+    Obs (signedPowerAfter C P n vs) (fun out => height out.2 ≤ height e) := by
+  unfold signedPowerAfter
+  split
+  · exact signedPowerTail_output C _ _ _ _ e
+  · exact obs_throw
+
 /-- Binary hoisting composes operand and ordinary binary-helper bounds. -/
 theorem binary_output_height (rc : ElabRec C) (e a b : RawExpr) (op : BinOp)
     (hf : e.foldConst = .ok (.binop op a b))
@@ -182,6 +199,7 @@ theorem binary_output_height (rc : ElabRec C) (e a b : RawExpr) (op : BinOp)
     | (with_reducible apply obs_bind ha; rintro ⟨P, a'⟩ ha')
     | (with_reducible apply obs_bind hbin; rintro ⟨P, e'⟩ he')
     | (with_reducible apply obs_bind (narrowCapture_height_bound C e'); rintro ⟨Q, out⟩ hout)
+    | (with_reducible apply obs_bind (signedPowerAfter_output C _ _ _ (.binop op a b)); rintro ⟨Q, out⟩ hout)
     | (with_reducible apply obs_pure; simp only [height] at *; omega)
     | (with_reducible exact obs_throw)
     | (with_reducible apply obs_any; intro value)
