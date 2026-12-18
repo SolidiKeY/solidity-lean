@@ -1,5 +1,5 @@
 import Solidity.Tools.Goal
-import Solidity.Calculus.CallPatterns.ERC20
+import Solidity.Calculus.CallPatterns.ERC20Ledger
 import Solidity.Calculus.CallPatterns.Value
 
 /-! Typed external-call patterns: OpenZeppelin SafeERC20 `transfer`,

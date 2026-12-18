@@ -1858,6 +1858,7 @@ import Solidity.Calculus.CallFunctionTable
 import Solidity.Calculus.CallFunctionTermPower
 import Solidity.Calculus.CallFunctionTransform
 import Solidity.Calculus.CallPatterns.ERC20
+import Solidity.Calculus.CallPatterns.ERC20Ledger
 import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.CallPatterns.Value
 import Solidity.Calculus.CallResultCapture
