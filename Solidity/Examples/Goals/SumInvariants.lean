@@ -8,11 +8,9 @@ open Solidity.MappingSum
 open Solidity.Examples.Benchmark.Tokens.SolmateERC20
 private abbrev m := balances (C := SolmateERC20) rfl
 private abbrev p := supply (C := SolmateERC20) rfl
-
 example : ∀ s, Formula.sat s dl{ sumRule dl{ bsum m ; p } ⇝
     dl{ committed sumCall[SolmateERC20]{ transfer } ; dl{ bsum m ; p } } } :=
   (sumInvariant m (name := "totalSupply") rfl _).mpr solmateTransfer
-
 example (s : Storage SolmateERC20) (t : State SolmateERC20 []) (k v : Word)
     (hs : s.save (m.cell k) (.prim v) = some t.storage) :
     Formula.sat t dl{ bsum m ; m.cell k } ↔ m.sum s = readWord s (m.cell k) := by

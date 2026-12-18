@@ -16,8 +16,7 @@ def Writes (σ : State C Γ) (op : BinOp) (p : SRef C (.prim .uint)) (a : Word) 
   cases old; exact TRes.ofOpt_ok hv
 variable {name : Name} {hm : C.rootType name = some MapTy}
 /-- Mapping compound assignment. -/ theorem mapOp (h : Writes σ op ((MapSlot.mk name hm).cell (k.evalT σ)) (a.evalT σ) R) :
-    After σ (TRun.opAssign op (.index .map (.loc (.root name hm)) k) (.simple a)) R :=
-  fun o hr => store h o hr
+    After σ (TRun.opAssign op (.index .map (.loc (.root name hm)) k) (.simple a)) R := fun o hr => store h o hr
 /-- Root compound assignment. -/ theorem rootOp {hp : C.rootType name = some (.prim .uint)}
     (h : Writes σ op (.ofRoot name hp) (a.evalT σ) R) :
     After σ (TRun.opAssign op (.root name hp) (.simple a)) R := fun o hr => store h o hr
@@ -51,8 +50,7 @@ include h
 /-- ERC20 allowance debit. -/ theorem allowanceOp :
     After σ (TRun.opAssign .sub (.index .map (.loc (.index .map (.loc (.root name ha))
       (.simple i))) j) (.simple a)) R := by
-  intro o hr; obtain ⟨_, he, hr⟩ := tbind_ok_inv hr; cases he
-  obtain ⟨p, hp, hr⟩ := tbind_ok_inv hr
+  intro o hr; obtain ⟨_, he, hr⟩ := tbind_ok_inv hr; cases he; obtain ⟨p, hp, hr⟩ := tbind_ok_inv hr
   exact store (σ := σ) (op := .sub) (x := a.evalT σ) (p := p)
     (fun v t _ hs => h p (.prim v) t (nested hp) hs) o hr
 end Solidity.Examples.SumInvariants.Operations

@@ -1,8 +1,6 @@
 import Solidity.Calculus.Sum.Spec
 import Solidity.Calculus.Spec
-
 namespace Solidity.MappingSum
-
 /-- Reuse the spec compiler's actual scoped call, including its argument positions. -/
 syntax "sumCall[" term "]{" ident "}" : term
 
@@ -12,5 +10,4 @@ elab_rules : term
     elabAgainst c fun q =>
       `((specObligationWithContextV1 $c $(quote (f.getId.toString false))).map
         fun o => (Prog.quoteShared $q o.modal.program).1)
-
 end Solidity.MappingSum
