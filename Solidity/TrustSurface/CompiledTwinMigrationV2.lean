@@ -15,11 +15,11 @@ unchanged; nothing here is an `implemented_by` override.
 Two kinds of evidence are kept apart.
 
 * **Kernel equality for the original pair** (`Claim.original`) would identify
-  a frozen logical declaration with its compiled twin. Each of these twins is
-  `unsafe` or `partial`, so no such equation can be stated in the kernel; its
-  only source remains a fresh trust extraction (`links` of
-  `scripts/trust/trust-implemented-by.lean`). This protocol produces no
-  original claim and its consumer refuses one (`no_upgrade`).
+  a frozen logical declaration with its compiled twin. None is proved: an
+  `unsafe` twin cannot even be named in a theorem, and the two loop twins
+  (`runImpl'`, the `partial` `loopImpl`) have no proof. Its only source is a
+  fresh trust extraction (`links`). This protocol produces no original claim,
+  and its consumer refuses one by construction (`no_upgrade`).
 * **A checked v2 consumer migration** (`Claim.migration r`) names a safe
   replacement (`Route.replacement`) whose logical and compiled readings are
   one declaration or are kernel-equal, together with the route's consumer
@@ -44,15 +44,13 @@ namespace Solidity.TrustSurface.CompiledTwinMigrationV2
 
 /-! ## Typed replacements for the callee memo and recursive frames
 
-The QMemo routes reuse `Syntax/QuoteMemoV2.lean`; the loop routes reuse the
-safe iteration functions of the frozen loops. The callee-body memo and the
-recursive frame have no safe replacement elsewhere, so their minimal generic
-forms live here. Neither is used by a production consumer yet. -/
-
-/-! A certified memo: every stored value is the value of one fixed function at
-its key, so a hit is observationally the uncached computation. Replaces
-`CallMemo.body?`/`CallMemo.setBody`, whose v1 compiled reading compares
-contract pointers and casts. -/
+QMemo routes reuse `Syntax/QuoteMemoV2.lean`, loop routes the frozen loops'
+safe iteration functions. The callee memo and recursive frame have no safe
+replacement elsewhere, so minimal generic forms live here, unused by
+production consumers. A certified memo stores, at each key, the value of one
+fixed function there, so a hit is the uncached computation. It replaces
+`CallMemo.body?`/`setBody`, whose v1 compiled reading compares contract
+pointers and casts. -/
 namespace TypedBodyMemo
 
 variable {Key : Type} [BEq Key] [Hashable Key] [LawfulBEq Key] {β : Type}
@@ -132,9 +130,7 @@ structure Pair where
 
 /-- CIFIX 9209's site families (H11231, publication 9259). -/
 inductive Family where
-  | interpreter
-  | memoFrame
-  | loop
+  | interpreter | memoFrame | loop
   deriving DecidableEq, Repr
 
 /-- The literal CIFIX label of a family. -/
@@ -145,23 +141,22 @@ def Family.label : Family → String
 
 /-- The checked v2 migration routes, one per memo/frame or loop pair. -/
 inductive Route where
-  | quoteRead
-  | quoteWrite
-  | bodyRead
-  | bodyWrite
-  | frame
-  | typedLoop
-  | machineLoop
+  | quoteRead | quoteWrite | bodyRead | bodyWrite | frame | typedLoop | machineLoop
   deriving DecidableEq, Repr
 
 /-- What a v2 consumer of the route may rely on, as kernel statements about the
-replacement. None mentions a v1 compiled twin. -/
+replacement. None mentions a v1 compiled twin. The memo and frame guarantees
+are representation laws (several hold largely by typing); they say nothing
+about the v1 consumers, whose correctness is `Route.parentObligation`. -/
 def Route.Guarantee : Route → Prop
   | .quoteRead =>
-    ∀ (Body : Type) (m : Type → Type) [Monad m] [MonadStateOf (QMemoV2 Body) m]
+    (∀ (Body : Type) (m : Type → Type) [Monad m] [MonadStateOf (QMemoV2 Body) m]
       (sameBody : Body → Body → Bool) (body : Body) (hs : List Name) (k : Lean.Expr),
       (QMemoV2.find sameBody body hs k : m (Option Lean.Expr)) =
-        QMemoV2.findImpl sameBody body hs k
+        QMemoV2.findImpl sameBody body hs k) ∧
+    ∀ (Key : Type) [BEq Key] [Hashable Key] [LawfulBEq Key] (quote : Key → Lean.Expr)
+      (key : Key) (memo : QMemoV2.Certified.Cache quote),
+      (QMemoV2.Certified.quoteWith quote key memo).1 = quote key
   | .quoteWrite =>
     ∀ (Body : Type) (m : Type → Type) [Monad m] [MonadStateOf (QMemoV2 Body) m]
       (body : Body) (hs : List Name) (k e : Lean.Expr),
@@ -190,7 +185,8 @@ def Route.Guarantee : Route → Prop
 
 /-- Every route's guarantee, proved from its replacement. -/
 theorem Route.proof : (r : Route) → r.Guarantee
-  | .quoteRead => fun _ _ _ _ => QMemoV2.find_eq_findImpl
+  | .quoteRead => ⟨fun _ _ _ _ => QMemoV2.find_eq_findImpl,
+      fun _ _ _ _ => QMemoV2.Certified.quoteWith_value⟩
   | .quoteWrite => fun _ _ _ _ => QMemoV2.add_eq_addImpl
   | .bodyRead => fun _ _ _ _ _ f key memo =>
     ⟨TypedBodyMemo.memoWith_value f key memo, fun r _ => r.property⟩
@@ -207,7 +203,7 @@ the declaration is safe and has no compiler override. -/
 def Route.replacement : Route → Pair
   | .quoteRead => ⟨``QMemoV2.find, ``QMemoV2.findImpl⟩
   | .quoteWrite => ⟨``QMemoV2.add, ``QMemoV2.addImpl⟩
-  | .bodyRead => ⟨``TypedBodyMemo.memoWith, ``TypedBodyMemo.memoWith⟩
+  | .bodyRead => ⟨``TypedBodyMemo.read, ``TypedBodyMemo.read⟩
   | .bodyWrite => ⟨``TypedBodyMemo.write, ``TypedBodyMemo.write⟩
   | .frame => ⟨``TypedFrame.get, ``TypedFrame.get⟩
   | .typedLoop => ⟨``TLoop.iterN, ``TLoop.iterN⟩
@@ -225,8 +221,7 @@ def Route.parentObligation : Route → String
 
 /-- A claim about a pair. `original` is v1 kernel equality of the pair itself. -/
 inductive Claim where
-  | original
-  | migration (r : Route)
+  | original | migration (r : Route)
   deriving DecidableEq, Repr
 
 /-- What a claim asserts. This protocol has no proof of an original claim. -/
@@ -241,11 +236,8 @@ structure Entry where
   sound : claim.Holds
 
 /-- No evidence can carry a claim of v1 equality. -/
-theorem Entry.claim_ne_original (e : Entry) : e.claim ≠ .original := by
-  intro h
-  have hs := e.sound
-  rw [h] at hs
-  exact hs
+theorem Entry.claim_ne_original (e : Entry) : e.claim ≠ .original := fun h => by
+  simpa only [h, Claim.Holds] using e.sound
 
 /-! ## The exact 28-pair inventory -/
 
@@ -256,7 +248,7 @@ def privateName (mod n : Lean.Name) : Lean.Name :=
     | .num _ k => .num acc k
     | .anonymous => acc) (.num (`_private ++ mod) 0)
 
-/-- The 21 interpreter sites: 19 compiler-generated `unsafe` bridges and the
+/-- The 21 interpreter sites: 19 compiler-generated bridges and the
 explicit `evalNames` and `evalQuoteOpt` interpreter calls. All stay open. -/
 def interpreterOpen : List Pair := [
   ⟨privateName `Solidity.Calculus.RuleShapes `Solidity.evalNames,
