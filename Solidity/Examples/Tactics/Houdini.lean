@@ -35,6 +35,12 @@ example : S = {
 
 example : S.steps.map (·.name) = C.funs.map (·.1) := by decide +kernel
 
+/-- Any successful generation covers the constructor and every function of `C`. -/
+example [FreshNames] {args : String → List RawExpr} {S' : System C}
+    (h : System.ofContract C args = .ok S') :
+    S'.entries.map Site.name = ["constructor"] ∧ S'.steps.map Site.name = ["copy", "set", "poke"] :=
+  System.coverage h
+
 def cs : List (Spec C []) := [.eq (sv "x") (sv "y"), .eq (sv "z") (lit 2), .eq (sv "z") (lit 1)]
 
 macro "houdini_obligation" : tactic => `(tactic| (
