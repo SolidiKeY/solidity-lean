@@ -1203,6 +1203,45 @@ exec /usr/bin/git "$@"
                 with self.assertRaisesRegex(ValueError, "input changed"):
                     tools.verify_snapshot()
 
+    def test_shared_lake_cache_entries_are_bound_by_content(self):
+        # H11425: other builds on the host add, touch and hard-link entries of
+        # the toolchain Lake cache and the record store without changing bytes.
+        tools = self.tools({"A.Top": "1"})
+        cache = Path(self.temp.name) / "toolchain/lake/cache"
+        artifacts = cache / "artifacts"
+        artifacts.mkdir(parents=True)
+        store = cache / "heartbeats/key"
+        store.mkdir(parents=True)
+        tools.env["LAKE_CACHE_DIR"] = str(cache)
+        tools.store_root, tools._shared_roots = cache / "heartbeats", None
+        olean = artifacts / "1.olean"
+        olean.write_bytes(b"olean bytes")
+        observer = store / "HeartbeatLinter.so"
+        observer.write_bytes(b"observer bytes")
+        local = self.root / "A/Top.lean"
+        tools.moves = ratchet.DirectoryMoves()
+        expected = hashlib.sha256(b"olean bytes").hexdigest()
+        self.assertEqual(tools.digest(olean), expected)
+        tools.digest(observer)
+        tools.watch(store)
+        tools.digest(local)
+        # Concurrent cache traffic: new entries, a touched entry, a hard link.
+        (artifacts / "2.olean").write_bytes(b"another build")
+        (store / "Other.tsv").write_bytes(b"1\t1\t1\teoi\n")
+        os.utime(olean, ns=(1, 1))
+        os.link(olean, artifacts / "linked.olean")
+        tools.verify_stamps()
+        # A real content change of a read entry still aborts.
+        olean.write_bytes(b"other bytes")
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_stamps()
+        olean.write_bytes(b"olean bytes")
+        tools.verify_stamps()
+        # Files outside the shared caches keep their strict stamps.
+        os.utime(local, ns=(1, 1))
+        with self.assertRaisesRegex(ValueError, "input changed"):
+            tools.verify_stamps()
+
     def test_scratch_outside_git_even_with_checkout_tmpdir(self):
         tools = self.inventory_tools()
         temp = self.root / "Solidity"
