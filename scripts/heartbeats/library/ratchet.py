@@ -72,6 +72,8 @@ TOLERANCE = 2.0  # percent
 FLOOR = 10  # units; a growth below this never fails
 # Goal-pin modules, whose cost scales with their pin rows (H10297): reported, never a failure.
 # Each entry also covers its submodules (Solidity.Goals.Pins.Stable).
+# Modules whose IO definitions list the checkout with Git when a command runs them.
+GIT_READERS = frozenset({"Solidity.Controls.ImportMetadata", "Solidity.Controls.VerifierPackageImports"})
 GROWS_WITH_GOALS = frozenset({"Solidity.Goals.Pins", "Solidity.Examples.Goals.Pins"})
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent.parent
@@ -239,7 +241,8 @@ class Tools:
         cache = os.environ.get("HEARTBEATS_STORE") or (
             os.path.join(self.env["LAKE_CACHE_DIR"], "heartbeats") if self.env.get("LAKE_CACHE_DIR")
             else str(ROOT / ".lake/build/heartbeats"))
-        self.store = ROOT / cache / key
+        self.store_root = ROOT / cache
+        self.store = self.store_root / key
         self.plugin = self.store / "HeartbeatLinter.so"
         if not self.plugin.exists():
             self.store.mkdir(parents=True, exist_ok=True)
@@ -261,8 +264,13 @@ class Tools:
         if re.search(r"\$\{?(?:LIB|PLATFORM)", value):
             interpreter = elf_interpreter(self.lean)
             if interpreter:
-                diagnostics = subprocess.check_output([str(interpreter), "--list-diagnostics"],
-                                                      cwd=ROOT, env={}, text=True)
+                try:
+                    diagnostics = subprocess.check_output([str(interpreter), "--list-diagnostics"],
+                                                          cwd=ROOT, env={}, text=True, stderr=subprocess.DEVNULL)
+                except subprocess.CalledProcessError as error:
+                    # glibc before 2.33 cannot report its $LIB and $PLATFORM expansions.
+                    raise ValueError("heartbeats: the loader cannot report $LIB/$PLATFORM "
+                                     "(ld.so --list-diagnostics needs glibc 2.33)") from error
                 for token, key in (("LIB", "dl_dst_lib"), ("PLATFORM", "dl_platform")):
                     match = re.search(rf'^{key}="([^"]+)"$', diagnostics, re.M)
                     if match:
@@ -321,10 +329,21 @@ class Tools:
                 child = self.loader_environment(env)
             output = subprocess.check_output([*command, str(binary)], env=child, cwd=ROOT, text=True,
                                              pass_fds=tuple(aliases), stderr=subprocess.STDOUT)
-            output = re.sub(r"/proc/self/fd/(\d+)(?=/| \()", lambda m: aliases.get(int(m[1]), m[0]), output)
-        if interpreter and output.strip() == "statically linked":
-            return  # A DSO with no DT_NEEDED entries.
+            output = re.sub(r"/proc/self/fd/(\d+)(?=/| \(|')", lambda m: aliases.get(int(m[1]), m[0]), output)
+        lines = []
         for line in output.splitlines():
+            # glibc warns about and skips a missing or wrong-class preload
+            # (common in multilib lists). Lean runs with it skipped too;
+            # watch the name so a later loadable file changes the snapshot.
+            ignored = re.fullmatch(r"ERROR: ld\.so: object '(.+)' from (?:LD_PRELOAD|--preload|"
+                                   r"/etc/ld\.so\.preload) cannot be preloaded \(.*\): ignored\.", line)
+            if ignored:
+                self.watch(ROOT / ignored[1])
+            else:
+                lines.append(line)
+        if interpreter and "\n".join(lines).strip() == "statically linked":
+            return  # A DSO with no DT_NEEDED entries.
+        for line in lines:
             match = re.fullmatch(r"\s*(.+) \(0x[0-9a-fA-F]+\)", line)
             if not match:
                 raise ValueError(f"heartbeats: unresolved native dependency of {binary}: {line}")
@@ -558,6 +577,12 @@ class Tools:
                 result.check_returncode()
         # Older Git versions do not expose GIT_CONFIG_SYSTEM through var.
         prefix = program.resolve().parent.parent
+
+        def prefixes():
+            exec_path = subprocess.check_output([str(program), "--exec-path"], cwd=ROOT, env=child,
+                                                stdin=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            core = ROOT / os.fsdecode(exec_path.removesuffix(b"\n"))
+            return dict.fromkeys((prefix, core.parent.parent, core.resolve().parent.parent))
         for path in (pathlib.Path("/etc/gitconfig"), prefix / "etc/gitconfig"):
             self.watch(path)
         home = child.get("HOME")
@@ -577,7 +602,10 @@ class Tools:
                 if value.startswith("~/") and home:
                     included = ROOT / home / value[2:]
                 elif value.startswith("%(prefix)/"):
-                    raise ValueError("heartbeats: unsupported Git include prefix")
+                    # Git's install prefix: cover the program's and the exec path's.
+                    for base in prefixes():
+                        self.watch(base / value[len("%(prefix)/"):])
+                    continue
                 else:
                     included = path.parent / pathlib.Path(value).expanduser()
                 self.watch(included)
@@ -643,7 +671,11 @@ class Tools:
                     self.watch(path)
                 if path.suffix == ".lean" and path.is_file():
                     sources[str(path)] = self.digest(path)
-                elif path.is_dir():
+                elif path.is_dir() and not path.name.startswith(".") and path != getattr(self, "store_root", None):
+                    # Module components never start with a dot, so findLean
+                    # cannot select .git, .lake or the record store; their
+                    # churn (index locks, publication) is not a source input.
+                    # Git-listed files there are still hashed below.
                     pending.append(path)
         for name in itertools.chain.from_iterable(names):
             path = ROOT / name
@@ -661,7 +693,7 @@ class Tools:
             "sources": sources, "programs": identities, "metadata": metadata,
             "classifier": classifier})
 
-    def external_inputs(self, path, inventories, child):
+    def external_inputs(self, path, inventories, child, git_reader=False):
         """Elaborators read fixtures independently of Lake's import graph."""
         text = path.read_text()
         result = {}
@@ -686,7 +718,7 @@ class Tools:
                     result[str(candidate)] = self.digest(candidate)
         if any(command in text for command in ("#check_controls_imports", "#check_verifier_package_imports",
                                                "#verifier_package_snapshot", "#controls_import_certificate",
-                                               "readImportSnapshot")):
+                                               "readImportSnapshot")) or git_reader:
             if self.inventory is None:
                 self.inventory = (child, self.import_inventory(child))
             result["inventory"] = self.inventory[1]
@@ -728,7 +760,7 @@ class Tools:
     def prepare_environment(self, records):
         """Stamp even a fully fetched build, using the same snapshot as replay."""
         self.resolutions = {}
-        self.external = {}
+        self.external, self.git_readers = {}, {}
         self.inventory = None
         self.moves = DirectoryMoves()
         self.stamps, self.links, self.link_paths = {}, {}, set()
@@ -744,7 +776,7 @@ class Tools:
         self.inventory = None
         self.graph.clear()
         self.resolutions = {}
-        self.external = {}
+        self.external, self.git_readers = {}, {}
         # Retain the earliest observations, including links seen during header parsing.
         self.moves = DirectoryMoves()
         self.stamps, self.links, self.link_paths = {}, {}, set()
@@ -773,8 +805,13 @@ class Tools:
                 prior = ()
                 for kind in ("dynlibs", "plugins"):
                     libraries[kind] = []
-                    if kind == "plugins" and setup[kind]:
+                    if kind == "plugins" and prior:
+                        # The command-line observer loads after the dynlibs even
+                        # without setup plugins; bind what it resolves to there.
                         observer = self.resolved_dependencies(self.observer_binary, child, prior)
+                        libraries["observer_loader"] = {
+                            "resolution": [str(p) for p in observer],
+                            "dependencies": {str(p): self.digest(p) for p in observer}}
                         prior = tuple(dict.fromkeys((*prior, self.observer_binary, *observer)))
                     for lib in setup[kind]:
                         lib_path = ROOT / lib
@@ -794,7 +831,12 @@ class Tools:
                 imports = {m: hashes[m] for m in sorted(closure)}
                 setup = measurement_setup(self, module, {"imports": imports})
                 source_hash = self.digest(path)
-                self.external[path] = self.external_inputs(path, inventories, child)
+                # Any command can run an imported Git reader under another
+                # name (VerifierPackage's readSnapshot): bind the inventory
+                # whenever one is in the closure, not only for known commands.
+                reader = bool(GIT_READERS & (closure | {module}))
+                self.external[path] = self.external_inputs(path, inventories, child, reader)
+                self.git_readers[path] = reader
                 argv, _ = replay_command(self, module, "<records>")
                 argv = ["--plugin=<observer>" if arg == f"--plugin={self.plugin}" else arg
                         for arg in argv]
@@ -814,7 +856,7 @@ class Tools:
     def verify_snapshot(self):
         inventories = {}
         for path, expected in self.external.items():
-            if self.external_inputs(path, inventories, self.child) != expected:
+            if self.external_inputs(path, inventories, self.child, getattr(self, "git_readers", {}).get(path, False)) != expected:
                 raise ValueError(f"heartbeats: measurement input changed: external files of {path}")
         if self.inventory is not None:
             child, expected = self.inventory
@@ -1273,10 +1315,12 @@ def collect(directory, modules, fresh_only=False, provenance=None):
         return collect_snapshot(directory, list(dict.fromkeys(modules)), fresh_only, provenance, stack)
 
 
-def scratch_parent(tools):
-    prefix = pathlib.Path(tools.lean).parent.parent
-    roots = [ROOT, prefix / "src/lean", prefix / "lib/lean",
-             *(ROOT / d for d in tools.env.get("LEAN_SRC_PATH", "").split(os.pathsep))]
+def scratch_parent(tools=None):
+    roots = [ROOT]
+    if tools is not None:
+        prefix = pathlib.Path(tools.lean).parent.parent
+        roots += [prefix / "src/lean", prefix / "lib/lean",
+                  *(ROOT / d for d in tools.env.get("LEAN_SRC_PATH", "").split(os.pathsep))]
     for base in ("/tmp", "/var/tmp", tempfile.gettempdir(), ROOT.parent):
         parent = pathlib.Path(base).resolve()
         if (os.access(parent, os.W_OK | os.X_OK) and
@@ -1613,7 +1657,7 @@ def write(directory):
     def refresh(modules):
         # Never change the supplied run, even when upgrading pre-canonical
         # records. Finish all measurements before touching any baseline file.
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(prefix="heartbeat-refresh-", dir=scratch_parent()) as tmp:
             rows = collect(tmp, modules)
             if set(rows) != set(modules):
                 raise ValueError(f"heartbeats: incomplete refresh: {sorted(set(modules) - rows.keys())}")

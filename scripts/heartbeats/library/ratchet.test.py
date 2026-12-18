@@ -1223,9 +1223,15 @@ exec /usr/bin/git "$@"
                                    return_value=f"linux-vdso.so.1 (0x1)\nlibsame.so => {name} (0x1234)\n"):
                 paths = ratchet.Tools.native_dependencies(tools, tools.lean, {})
                 self.assertEqual(list(paths), [path])
+        # glibc skips a missing preload with a warning, and so does Lean: accept
+        # it, but watch the name so a file appearing there changes the snapshot.
         env = {"PATH": os.defpath, "LD_PRELOAD": str(self.root / "missing.so")}
-        with self.assertRaisesRegex(ValueError, "unresolved"):
-            list(ratchet.Tools.native_dependencies(tools, "/bin/true", env))
+        tools.stamps = {}
+        list(ratchet.Tools.native_dependencies(tools, "/bin/true", env))
+        self.assertIn(self.root, tools.stamps)
+        stamp = tools.stamps[self.root]
+        (self.root / "missing.so").write_bytes(b"\x7fELF")
+        self.assertNotEqual(ratchet.file_stamp(self.root), stamp)
         with mock.patch.object(ratchet.subprocess, "check_output", return_value="libsame.so => not found"):
             with self.assertRaisesRegex(ValueError, "unresolved"):
                 list(ratchet.Tools.native_dependencies(tools, tools.lean, {}))
@@ -1481,6 +1487,96 @@ exec /usr/bin/git "$@"
             self.assertEqual(measure.call_count, 2)
             with self.assertRaises(ratchet.ReplayChanged):
                 ratchet.collect(run, [module], fresh_only=True)
+
+    def test_git_reader_in_closure_requires_inventory_without_known_command(self):
+        tools = self.tools({"A.Top": "1", "A.Leaf": "3"})
+        (self.root / "A/Top.lean").write_text("import A.Leaf\n#eval do let fresh \u2190 readSnapshot\n")
+        classifier = self.root / "scripts/coord-tools/controls-classify.py"
+        classifier.parent.mkdir(parents=True)
+        classifier.touch()
+        ratchet.subprocess.check_call(["git", "init", "-q"], cwd=self.root, env={"PATH": os.defpath})
+        tools.env.update(PATH=os.defpath)
+        plain = tools.inputs(["A.Top"])
+        self.assertNotIn("inventory", plain["A.Top"]["external"])
+        with mock.patch.object(ratchet, "GIT_READERS", frozenset({"A.Leaf"})):
+            inputs = tools.inputs(["A.Top"])
+            self.assertTrue(ratchet.requires_fresh_replay(inputs["A.Top"]))
+            tools.verify_snapshot()
+            # An untracked source changes the Git view that the reader lists.
+            (self.root / "A/Extra.lean").write_text("")
+            with self.assertRaisesRegex(ValueError, "changed"):
+                tools.verify_snapshot()
+
+    def test_observer_loader_after_dynlibs_is_bound_without_setup_plugins(self):
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        tools.observer_binary = tools.plugin
+        dynlib = self.root / "dyn.so"
+        dynlib.touch()
+        shadow = self.root / "libshared.so"
+        shadow.write_bytes(b"one")
+        calls = []
+        def resolve(binary, env, prior=()):
+            calls.append((Path(binary), tuple(prior)))
+            return [shadow] if Path(binary) == tools.plugin and prior else []
+        tools.native_dependencies = resolve
+        tools.setups["A.Top"]["dynlibs"] = [str(dynlib)]
+        first = tools.inputs(["A.Top"])["A.Top"]
+        self.assertIn((tools.plugin, (dynlib,)), calls)
+        self.assertEqual(first["observer_loader"]["resolution"], [str(shadow)])
+        shadow.write_bytes(b"two")
+        self.assertNotEqual(tools.inputs(["A.Top"])["A.Top"], first)
+        tools.setups["A.Top"]["dynlibs"] = []
+        self.assertNotIn("observer_loader", tools.inputs(["A.Top"])["A.Top"])
+
+    def test_loader_tokens_need_loader_diagnostics(self):
+        tools = self.tools({"A.Top": "1"})
+        with mock.patch.object(ratchet, "elf_interpreter", return_value=Path("/lib/ld.so")), \
+             mock.patch.object(ratchet.subprocess, "check_output",
+                               side_effect=ratchet.subprocess.CalledProcessError(127, "ld.so")):
+            with self.assertRaisesRegex(ValueError, "list-diagnostics"):
+                tools.loader_tokens("/opt/$LIB/x.so", self.root)
+            self.assertEqual(tools.loader_tokens("$ORIGIN/x.so", self.root), str(self.root / "x.so"))
+
+    def test_git_prefix_include_is_watched(self):
+        tools = self.tools({"A.Top": "1"})
+        ratchet.subprocess.check_call(["git", "init", "-q"], cwd=self.root, env={"PATH": os.defpath})
+        (self.root / ".git/config").write_text("[include]\n\tpath = %(prefix)/etc/hb-include\n", )
+        git = Path(ratchet.shutil.which("git"))
+        child = {"PATH": os.defpath, "HOME": str(self.root)}
+        tools.git_metadata(child, git)
+        core = Path(ratchet.subprocess.check_output(["git", "--exec-path"], text=True).strip())
+        watched = {path for path in tools.stamps} | set(tools.link_paths)
+        self.assertTrue(any(p in watched for p in (git.resolve().parent.parent / "etc/hb-include",
+                                                   core.parent.parent / "etc/hb-include",
+                                                   core.parent.parent / "etc")))
+
+    def test_source_inventory_skips_dot_directories_and_store(self):
+        tools = self.inventory_tools()
+        tools.env.update(PATH=os.defpath)
+        tools.store_root = self.root / "hb-store"
+        (tools.store_root / "key").mkdir(parents=True)
+        (self.root / ".lake/build").mkdir(parents=True)
+        child = {"PATH": os.defpath}
+        first = tools.import_inventory(child)
+        (self.root / ".lake/build/new").mkdir()
+        (tools.store_root / "key/tmp").mkdir()
+        self.assertEqual(tools.import_inventory(child), first)
+        (self.root / "A/New").mkdir()
+        self.assertNotEqual(tools.import_inventory(child), first)
+
+    def test_refresh_scratch_stays_outside_the_checkout(self):
+        seen = []
+        def collect(directory, modules, fresh_only=False, provenance=None):
+            seen.append(Path(directory))
+            return ratchet.Measurements({}, (None, None))
+        with mock.patch.object(ratchet, "library_modules", return_value={"Solidity": []}), \
+             mock.patch.object(ratchet, "read_baselines", return_value={}), \
+             mock.patch.object(ratchet, "collect", side_effect=collect), \
+             mock.patch.object(ratchet, "write_baselines"), \
+             mock.patch.dict(os.environ, {"TMPDIR": str(self.root)}), \
+             mock.patch.object(ratchet.tempfile, "tempdir", str(self.root)):
+            ratchet.write(None)
+        self.assertTrue(seen and not seen[0].resolve().is_relative_to(self.root.resolve()))
 
     def test_vendor_source_is_measured_under_its_lake_root(self):
         tools = self.tools({"LeanTeX": "1"})
