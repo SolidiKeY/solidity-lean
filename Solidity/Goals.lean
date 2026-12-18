@@ -24,6 +24,7 @@ import Solidity.Goals.Finish
 import Solidity.Goals.FrontendValidation
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.GoalPinSpecBase
+import Solidity.Goals.GoalPinsObserved
 import Solidity.Goals.GoalPinsSpec
 import Solidity.Goals.Hash
 import Solidity.Goals.Headline
