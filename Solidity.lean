@@ -4265,6 +4265,7 @@ import Solidity.Semantics.Ends
 import Solidity.Semantics.EntryReturn
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Semantics.ExternalReturnBytes
+import Solidity.Semantics.ExternalReturnDataV2
 import Solidity.Semantics.ExternalTryWitness
 import Solidity.Semantics.FrameExecution.Assignment
 import Solidity.Semantics.Heap
