@@ -4,20 +4,19 @@ namespace Solidity.Goals
 
 open Solidity.Goal
 
-/-! Declaration reachability in seven Lean areas (`k1-lean-inventory`). Types `M`, `D`,
-`C`, `F` represent modules, declaration identities, consumers and families. `World`
-records areas, directory or X/XControls/XPins groups, owners, consumer uses and kinds, and explicit
-and implicit uses (including elaborator, instance and macro uses), even outside scope.
-Auxiliary constants may fold into parents only if their uses fold likewise. `Census` is
-extracted input; `Certificate` classifies each declaration with a witness.
+/-! Declaration reachability in seven Lean areas (`k1-lean-inventory`) over modules `M`,
+declaration identities `D`, consumers `C` and families `F`. `World` records areas, directory
+or X/XControls/XPins groups, owners, consumer uses and kinds, and explicit and implicit
+(elaborator, instance, macro) uses, even outside scope; auxiliary constants fold into
+parents only if their uses fold likewise. `Census` is extracted input; `Certificate`
+classifies each declaration with a witness.
 
-`Sound` follows from assumed `Adequate` and `Census.Valid`. Module imports are unmodelled
-and imply neither keep nor orphan. The abstract proof certifies neither extraction, real census adequacy
-or completeness, wall-clock measurements, Git recovery nor deletion safety. Real
-adequacy must account for every gap: discharge requires elaborated environment edges
-(including auxiliary and instance constants) or a separately verified bridge. Reporting
-a gap proves no completeness; `unresolved` is conservative, never forced into orphan,
-and only as precise as listed gaps.
+`Sound` follows from assumed `Adequate` and `Census.Valid`; module imports are unmodelled
+and imply neither keep nor orphan. Nothing here certifies extraction, real adequacy or
+completeness, wall-clock times, Git recovery or deletion safety. Real adequacy must
+account for every gap via elaborated environment edges (auxiliary and instance constants
+included) or a verified bridge; a reported gap proves no completeness, and `unresolved` is
+conservative, never forced into orphan, and only as precise as listed gaps.
 
 The standalone proof `Solidity.LeanInventory.inventory_sound` belongs under
 `scripts/lean-inventory/`, imports this module, and may pin its own `#roadmap_goal`
@@ -37,10 +36,9 @@ inductive Role where
   | member | controls | pins
 deriving DecidableEq
 
-/-- Only the first four kinds are independent roots. `blanket` (whole-tree import or scan)
-is secondary coverage; `ownControls` (e.g. a Controls/Pins runner) demands used declarations
-for their own families only. Kind is a `World` fact: labelling that runner `test` violates
-`Adequate`. -/
+/-- The first four kinds are independent roots; `blanket` (whole-tree import or scan) is
+secondary; `ownControls` (a Controls/Pins runner) demands only its own families' uses.
+Kind is a `World` fact: labelling that runner `test` violates `Adequate`. -/
 inductive ConsumerKind (F : Type) where
   | goalProof | test | runner | cli | blanket | ownControls
 deriving DecidableEq
@@ -126,12 +124,11 @@ inductive Verdict where
   | keep | ownerNeeded | orphan | unresolved
 deriving DecidableEq
 
-/-- Witnesses: `keep` has a root use and path; `ownerNeeded` has an `owner` seed
-(Controls/Pins declaration, possibly itself, or `via` an `ownControls` root), path and
-independent-reachability refutation. `owner` is normally the classified declaration's family, or another family
-when only that family's Controls/Pins demand it.
-`orphan` refutes all demand; `unresolved` has a gap that can reach the declaration
-and refutes recorded keep. -/
+/-- Witnesses: `keep` has a root use and path; `ownerNeeded` has an `owner` seed (a
+Controls/Pins declaration, possibly itself, or `via` an `ownControls` root), path and
+independent-reachability refutation, where `owner` is the declaration's family unless only
+another family's Controls/Pins demand it; `orphan` refutes all demand; `unresolved` has a
+gap that can reach the declaration and refutes recorded keep. -/
 inductive Evidence (D C F : Type) where
   | keep (consumer : C) (root : D) (path : List D)
   | ownerNeeded (owner : F) (via : Option C) (seed : D) (path : List D) (indep : List D)
