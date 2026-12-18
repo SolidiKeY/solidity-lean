@@ -8,7 +8,7 @@ import Solidity.Automation.LeafReflection
 import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
-import Solidity.Calculus.CallPatterns.Value
+import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.ChainRules
 import Solidity.Calculus.CloseTests
 import Solidity.Calculus.ContractWorld
