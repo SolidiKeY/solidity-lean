@@ -108,7 +108,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2231
+info: verifier 2233
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -179,6 +179,7 @@ Solidity.Examples.BenchmarkCorpus: CorpusCensus CorpusStatement CorpusVerdicts
 Solidity.Examples.BenchmarkCorpus.Refutations: HashForEther IntegerOverflowMinimal MultiOwnedVulnerable TimeLock WalletRefundNoSub WrappedEther
 Solidity.Examples.Calculus: PortedMemory PortedStorage
 Solidity.Examples.Chains: Arithmetic CheckedArithmetic EvaluationOrder FixedLength Memory MemoryArrays MemoryCoverage MemoryDelete MemoryToStorage Payment Storage StorageArrays StorageCoverage StorageDelete StorageToMemory
+Solidity.Examples.Correctness: ExternalReturnDataV2
 Solidity.Examples.Docs: HistoryPurgedShapes
 Solidity.Examples.ElabTotal: AbiDecodeCongruence AbiTyExpr CallArmConditional CallBodyCut CallDispatchCaptures CallExternalDispatch CallFrameIntegrationV2 CallInternalDispatch CallValueCongruence Context Guard HashCongruence HoistArgumentTrace HoistArithmeticConditional HoistArithmeticCongruence HoistArrayConditional HoistArrayCongruence HoistArrayMeasure HoistBasicCongruence HoistBranchConditional HoistBranchCongruence HoistBytesIndexEntry HoistCallArgumentsConditional HoistCallResultConditional HoistCongruence HoistDecodeConditional HoistERC7201Conditional HoistEncodeConditional HoistEncodeCongruence HoistEncodeFlatConditional HoistEncodePackedConditional HoistPowerConditional HoistPowerCongruence HoistSliceConditional HoistSliceCopyCongruence HoistSliceIndexCongruence HoistViewCongruence HoistWriteCongruence KernelAssembly KnotV2 KnotV2Laws Lower Measure MeasureV2 MeasureV3SlicePrelude NarrowBounds NarrowPreprocessingCompat NarrowPreprocessingTraversal ShortCircuitPotential SignedCompoundBudgets SliceOpenTotal StmtClosureCongruence StmtClosureFallback StmtClosureTry StmtCongruence StmtLoopConditional StmtReceiverPushConditional StmtTryConditional Stmts Values
 Solidity.Examples.ElabTotal.KnotLaws: Fix Induction Names
@@ -249,7 +250,7 @@ Solidity.LeanInventory: Sound
 Solidity.Roadmap: Contracts Controls Evm TypedRun
 Solidity.Roadmap.V16: Relational SpecificationControls Specifications TransactionControls Transactions Transport TransportControls
 Solidity.Roadmap.V16.SSCP2: NewAllocation NewAllocationControls
-Solidity.Semantics: AbiAccess AbiEntry AllocBytes CallResume Callback CallbackCapture CallbackFrame CallbackUnwk CallbackWk ContractWorld ContractWorldCertificates CreationTryFrame DeferredCallback DeferredCorrespondence DeferredSource Deploy Dispatch Ends EntryReturn ExecutionObservation ExternalReturnBytes ExternalTryWitness Heap LexMetrics LibraryTryFrame Lifetime NativeDeferred NativeDeferredCallback NoPanic NumericLowering Ops PaymentWorld PrimitiveReturnProjection RevertData RevertMemory RevertOnly Run RunAccel RunFrame RunFuel RunWk State StaticCallState StaticInvocation Storage StorageWt Termination Transient TransientWorld TryConditions TryCreateConditions Value
+Solidity.Semantics: AbiAccess AbiEntry AllocBytes CallResume Callback CallbackCapture CallbackFrame CallbackUnwk CallbackWk ContractWorld ContractWorldCertificates CreationTryFrame DeferredCallback DeferredCorrespondence DeferredSource Deploy Dispatch Ends EntryReturn ExecutionObservation ExternalReturnBytes ExternalReturnDataV2 ExternalTryWitness Heap LexMetrics LibraryTryFrame Lifetime NativeDeferred NativeDeferredCallback NoPanic NumericLowering Ops PaymentWorld PrimitiveReturnProjection RevertData RevertMemory RevertOnly Run RunAccel RunFrame RunFuel RunWk State StaticCallState StaticInvocation Storage StorageWt Termination Transient TransientWorld TryConditions TryCreateConditions Value
 Solidity.Semantics.CtxEquiv: AdversaryControls Basic Behav Controls RevertFml StorageObs Unify
 Solidity.Semantics.IntrinsicStorage: Layout
 Solidity.Semantics.IntrinsicStorage.Preimages: Calls Frames Ops Run
