@@ -6,7 +6,7 @@ import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
-import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
+import Solidity.Examples.BenchmarkCorpus.CorpusStatement
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage

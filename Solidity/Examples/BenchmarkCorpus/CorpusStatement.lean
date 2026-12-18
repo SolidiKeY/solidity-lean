@@ -76,13 +76,13 @@ import Solidity.Examples.Benchmark.Tokens.ERC721Burnable
 import Solidity.Examples.Benchmark.Tokens.HardhatToken
 import Solidity.Examples.Benchmark.Tokens.SolmateERC20
 
-/-! # Candidate statement for `Solidity.Goals.benchmarkCorpus` (draft, unfrozen)
+/-! # The statement of `Solidity.Goals.benchmarkCorpus`
 
-The plan goal `benchmarkCorpus` is still `Unstated`.  This module
-proposes one candidate, **corpus verdict closure**, for the separate semantic, interface and
-exact-theorem review required before binding; it binds nothing. The census is split across two
+The plan goal `benchmarkCorpus` (`Goals/BenchmarkCorpus.lean`) is stated as this module's
+**corpus verdict closure**, `CorpusVerdictsClosed`, and proved by
+`Solidity.Benchmark.corpus_verdicts` (`CorpusVerdicts.lean`). The census is split across two
 parts: `census1` (with the types, the `md%` notation and `bench_close`) lives in
-`Examples/BenchmarkCorpus/CorpusCensus.lean`, `census2` here. The candidate asserts closure over
+`Examples/BenchmarkCorpus/CorpusCensus.lean`, `census2` here. The statement asserts closure over
 proved and refuted verdicts; the census partition is checked separately by `#bench_census`.
 Neither makes a claim about how verdicts may change later.
 
@@ -101,7 +101,7 @@ contract: they have no `spec[C]{f}` and no entry.  The proved statement is `⊢ 
 and the refuted one `¬ ⊢ spec[C]{f}`, elaborated from the contract `C` itself: the obligation
 solkey synthesizes, never restated or weakened.  Verdicts concern the modelled contracts only.
 
-**Candidate.** `CorpusVerdictsClosed`: every proved and every refuted entry holds at exactly that
+**Statement.** `CorpusVerdictsClosed`: every proved and every refuted entry holds at exactly that
 type.  `corpusVerdictsClosed` proves it by citing each named theorem (`bench_close` checks the
 theorem's type against the entry).  `#bench_census` fails unless the census modules are exactly
 the imported corpus modules and, for every corpus contract, the census lists each function at
@@ -112,7 +112,7 @@ unnamed run `example` is no `¬ ⊢ spec[C]{f}` theorem; a refuted entry names i
 `IntegerOverflowMinimal.run`, `MultiOwnedVulnerable.newOwner` and `WalletRefundNoSub.refund`
 certify the counterexample state of their runs as `f_refuted`).
 Coverage and partition are checked by `#bench_census` when this module builds, not stated by the
-Prop: binding the candidate must freeze `census` together with the check.  The governance UNKNOWN ledger and the DutchAuction exclusion stay as recorded (`unknownLedger`, below). -/
+Prop: the bound goal freezes `census` together with the check.  The governance UNKNOWN ledger and the DutchAuction exclusion stay as recorded (`unknownLedger`, below). -/
 
 
 namespace Solidity.Examples.Benchmark.CorpusStatement
@@ -267,11 +267,11 @@ def census2 : List Entry := [
 /-- The census of the benchmark corpus, by module. -/
 def census : List Entry := census1 ++ census2
 
-/-- **Candidate statement (corpus verdict closure).** Every proved and every refuted census
+/-- **Corpus verdict closure** (the goal `benchmarkCorpus`). Every proved and every refuted census
 entry holds at its exact type. -/
 def CorpusVerdictsClosed : Prop := AllHold Entry.Holds census1 ∧ AllHold Entry.Holds census2
 
-/-- The candidate holds over the landed corpus: each conjunct is the named corpus theorem. -/
+/-- The closure holds over the landed corpus: each conjunct is the named corpus theorem. -/
 theorem corpusVerdictsClosed : CorpusVerdictsClosed := ⟨census1Closed, by bench_close⟩
 
 /-! ## The census check -/
