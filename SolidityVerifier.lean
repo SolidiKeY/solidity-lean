@@ -55,6 +55,7 @@ import Solidity.Calculus.TacletShapes.Key
 import Solidity.Calculus.TacletShapes.Lean
 import Solidity.Calculus.TargetProfile
 import Solidity.Controls.OffPath
+import Solidity.Controls.VerifierPackageIndependent
 import Solidity.Correctness.Elab.CallDispatchCaptures
 import Solidity.Correctness.Elab.HoistArrayMeasure
 import Solidity.Correctness.Elab.HoistBasicCongruence
@@ -165,7 +166,6 @@ import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.SpecStrengthChecked
-import Solidity.Goals.VerifierPackageIndependent
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.LeanInventory.Sound
 import Solidity.Roadmap.Controls
