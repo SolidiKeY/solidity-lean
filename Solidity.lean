@@ -4397,7 +4397,9 @@ import Solidity.Solkey.ScopedFlip
 import Solidity.SortCheck.Annotations
 import Solidity.SortCheck.Faithfulness
 import Solidity.SortCheck.Parser
+import Solidity.Soundness.RedTeam
 import Solidity.Soundness.RedTeam.Census
+import Solidity.Soundness.RedTeam.Closed
 import Solidity.Source.Agreement.BoolSlot
 import Solidity.Source.Agreement.BoolSlotAnd
 import Solidity.Source.Agreement.BoolSlotAssign
