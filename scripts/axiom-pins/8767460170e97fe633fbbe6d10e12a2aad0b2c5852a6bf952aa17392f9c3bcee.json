@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/SumInvariants.lean:Solidity.Examples.Goals.SumInvariants.mapping_sum_invariants": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
