@@ -128,10 +128,45 @@ record, or one it entails, is allowed: a `tails=solc` proof also holds under
 Rows that are not proved keep their status. Two requirements on one key, or
 a reading both required and denied, are invalid invocations (exit 2).
 `hash` and `zeroAddress` have one reading each, so denying either refuses
-every proved row. The CLI derives each row's record from its `reading` and
-from what the runner always does; the verdict mirrors `Policy.verdict` in
-`Solidity/Calculus/Assumptions.lean` and is checked against it on an
-exhaustive table (`tests/cli/assumption-policies.txt`), not proved.
+every proved row. The CLI derives the six baseline readings from the row's
+`reading` and from what the runner always does. Their policy is checked
+against Lean's `Policy.verdict` on the exhaustive table
+(`tests/cli/assumption-policies.txt`).
+
+### Protocol premise report format
+
+The policy consumer also accepts a `protocolAssumptions` array of keys
+from the Lean verifier row. The producer must get the keys from a checked
+`Solidity.ProtocolProof` type using `Solidity.ProtocolPremise.reportKeys`.
+The supported keys are `standardERC20`, `noFeeOnTransfer`,
+`noCallbackDuringCall`, and `balanceAccounting`, each with the reading
+`assumed`. A row without that array has no protocol readings.
+
+```sh
+solidity-lean verify Vault.sol --deny noFeeOnTransfer=assumed
+solidity-lean verify Vault.sol --require standardERC20=assumed
+```
+
+Each key is a premise of a call pattern (`Solidity/Calculus/CallPatterns/`,
+goal `Solidity.Goals.externalCallPatterns`):
+
+| Key | Pattern | What the premise says |
+|---|---|---|
+| `standardERC20` | SafeERC20 `transfer`, `transferFrom`, `approve` | the token does not succeed with empty return data, so the modelled `try … returns (bool ok) { require(ok); }` runs as SafeERC20 |
+| `noCallbackDuringCall` | SafeERC20 calls under the callback reading | every state the callee may leave in which the invariant holds is the call's state |
+| `balanceAccounting` | a token move (`TokenMove`, a ghost ledger); the value call | a resumed value call keeps its booking; for a token, the token debits the sender, credits the receiver and changes nobody else |
+| `noFeeOnTransfer` | a token move into the caller (`TokenMove`) | the receiver is credited the whole amount |
+
+`balanceOf` and a value call without callbacks need no key. No contract
+example calls a token through the patterns yet. The source
+verifier does not yet emit `protocolAssumptions` for `.sol` inputs: its rows
+carry the baseline record only.
+
+For a row with protocol readings, every tail weakening keeps those
+readings. A denied protocol reading refuses a proved row that depends on
+it. A required protocol reading must appear in the proof's record
+and is reported as missing when it is absent. A policy never upgrades a
+pending or refuted row.
 
 ## Inspect
 

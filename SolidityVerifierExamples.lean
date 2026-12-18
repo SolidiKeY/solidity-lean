@@ -10,6 +10,8 @@ import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
+import Solidity.Examples.CallPatterns.ERC20
+import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
 import Solidity.Examples.ChainNotation
@@ -30,6 +32,7 @@ import Solidity.Examples.Chains.StorageToMemory
 import Solidity.Examples.CheckedLinear
 import Solidity.Examples.CompleteVerification
 import Solidity.Examples.ContractTypes
+import Solidity.Examples.Correctness.ExternalReturnDataV2
 import Solidity.Examples.DecisionArrayReasons
 import Solidity.Examples.DecisionArrays
 import Solidity.Examples.DecisionBoundedInstanceSearch
@@ -166,6 +169,7 @@ import Solidity.Examples.Goals.DocHistoryPurged
 import Solidity.Examples.Goals.EditorFeatures
 import Solidity.Examples.Goals.EditorFeaturesProposal
 import Solidity.Examples.Goals.ElabTotal
+import Solidity.Examples.Goals.ExternalCallPatterns
 import Solidity.Examples.Goals.FailureReportsReadable
 import Solidity.Examples.Goals.FastModeAgrees
 import Solidity.Examples.Goals.GenericYulViewsPreserve
