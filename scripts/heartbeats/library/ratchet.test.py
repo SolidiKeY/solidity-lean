@@ -2091,6 +2091,20 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(ratchet.environment_difference(env, other)[0].split(":")[0],
                          "binaries.lib/lean/libleanshared.so")
 
+    def test_lean_budget_base_leaves_the_environment_unchanged(self):
+        # H11417: the lean-budget checker's base commit, which neither Lean nor
+        # its loader reads, must not turn equal counts into a MISMATCH.
+        unset = self.env()
+        for value in ("6d74a13493fb", ""):
+            with self.subTest(value=value):
+                given = self.env({"LEAN_BUDGET_BASE": value})
+                self.assertNotIn("LEAN_BUDGET_BASE", given["variables"])
+                self.assertEqual(ratchet.environment_fingerprint(given), ratchet.environment_fingerprint(unset))
+                self.assertEqual(ratchet.environment_difference(unset, given), [])
+        # Other LEAN_* variables are still recorded.
+        self.assertNotEqual(ratchet.environment_fingerprint(self.env({"LEAN_EXTRA": "1"})),
+                            ratchet.environment_fingerprint(unset))
+
     def test_relative_observer_store_anchored_at_replay_root(self):
         (self.here / "HeartbeatLinter.lean").write_text("fixture")
         key = hashlib.sha256(b"fixtureg").hexdigest()[:16]

@@ -83,8 +83,10 @@ ENVIRONMENT = "# environment "  # a baseline file's header line: fingerprint, th
 # Variables named in the environment: the ones Lean or its loader read that can change a count.
 # Paths differ per checkout and toolchain install and say nothing the binary hashes do not;
 # LEAN_NUM_THREADS is overridden by -j1 (H10202 measurement: equal counts with it set or unset).
-UNRECORDED = {"LEAN", "LEAN_AR", "LEAN_CC", "LEAN_GITHASH", "LEAN_NUM_THREADS", "LEAN_PATH",
-              "LEAN_SRC_PATH", "LEAN_SYSROOT"}
+# LEAN_BUDGET_BASE is the base commit of scripts/lean-budget/check.py; neither Lean nor its
+# loader reads it, and gate hosts set it differently (H11417).
+UNRECORDED = {"LEAN", "LEAN_AR", "LEAN_BUDGET_BASE", "LEAN_CC", "LEAN_GITHASH", "LEAN_NUM_THREADS",
+              "LEAN_PATH", "LEAN_SRC_PATH", "LEAN_SYSROOT"}
 
 
 def grows_with_goals(module):
