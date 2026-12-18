@@ -5,20 +5,16 @@ import Solidity.Calculus.Proves
 import Solidity.Calculus.PremiseSound
 import Solidity.Calculus.RuleShapes
 
-/-! The verifier finish line (H9970, plan step `vf0-verifier-statement`): the project
-as a verifier for storage and memory programs is done when the calculus is sound,
-the KeY taclets are partitioned, the storage and memory taclets below are claimed by
-the rule table, and the two intrinsic-semantics goals hold. Each component is its
-own `@[goal]`; `projectFinished` (`Goals/Finish.lean`) is parked, not replaced. -/
+/-! The verifier finish line (H9970, `vf0-verifier-statement`): storage and memory verification is done when calculus
+soundness, the KeY taclet partition, rule-table claims for the taclets below, and both intrinsic-semantics goals hold.
+Each is an `@[goal]`; `projectFinished` (`Goals/Finish.lean`) remains parked, not replaced. -/
 
 namespace Solidity.Goals
 
 open Solidity.Goal
 
-/-- The calculus is sound, for every contract and rule set: what a derivation
-`H ⊢ φ` proves holds in every typed state (`Proves.sound`), a derivation with an
-empty context proves a valid formula (`Proves.fmlValid`), and every rule the
-strategy fires is sound (`Stmt.sound`). -/
+/-- For every contract and rule set, what a derivation `H ⊢ φ` proves holds in every typed state (`Proves.sound`);
+empty-context derivations prove valid formulas (`Proves.fmlValid`); every rule fired by the strategy is sound (`Stmt.sound`). -/
 @[goal Solidity.Finish.calculus_sound "vf0-verifier-statement"]
 def calculusSound : Prop :=
   (∀ (C : Contract) (R : RuleSet) {Γ₀ Γ : Ctx} {H : Hyps C Γ₀ Γ} {φ : Fml C Γ},
@@ -35,12 +31,10 @@ def storageMemoryTaclets : List KeyTaclet :=
     .storagePopReference_unfold_leftCallReceiver, .storageFieldRead_unfold_rightCallReceiver,
     .storageIndexRead_unfold_rightCallReceiver, .storageLocalRootPush_unfold_leftCallReceiver]
 
-/-- Each storage and memory taclet is claimed by a row of the rule table. -/
 @[goal Solidity.Finish.storage_memory_taclets_claimed]
 def storageMemoryTacletsClaimed : Prop :=
   ∀ t ∈ storageMemoryTaclets, RuleShapes.claims t = true
 
-/-- The verifier finish line (H9970). -/
 @[goal Solidity.Finish.verifier_finished ← calculusSound tacletsPartitioned
     storageMemoryTacletsClaimed intrinsicStorageAccounting intrinsicSessionSemantics]
 def verifierFinished : Prop :=

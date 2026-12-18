@@ -1,26 +1,9 @@
 import Solidity.Tools.Goal
 import Solidity.Site.Playground
 
-/-! The plan goal `playground` (`pg-web-playground`), one module per goal.
-
-Statement approved by decision H9363 (answer to Q-PG1): for every request the page
-can send to `DirectRuntime` (so for every shipped example and every edited
-source, whatever AST the pinned soljson gives it):
-
-* every verdict the page shows as proved or wrong is the runtime's verdict on an
-  obligation it built and is true of that obligation under the runtime's
-  assumption record (`Sound`, `Covered`; `ValidA`, H9365);
-* a decided verdict of the annotation-free loop retry (`unrollLoops`) also holds
-  of the original annotated obligation (`RetrySound`, H9363);
-* every row the runtime marks refuted carries its counterexample (`Witnessed`);
-* input outside the supported fragment (`Admitted`: what the shared decoder and
-  the intrinsic builder accept, defined without the runtime's rows) shows a
-  refusal, not a verdict: a contract the decoder does not read fails the whole
-  request, and every non-admitted entry gets a row (not dropped) whose status is
-  `unsupported` or `skipped` (`Refuses`);
-* the page labels `unsupported` rows distinctly from every other status
-  (`UnsupportedLabelled`, decision H9726). The current page does not: it shows
-  them as unknown, like pending ones; the site's owner makes that change. -/
+/-! H9363/Q-PG1: for every page request to `DirectRuntime` (shipped examples or edited source, for any pinned-soljson AST), every page verdict shown as proved or wrong is the runtime's verdict on its built obligation, true under its assumption record (`Sound`, `Covered`, `ValidA`/H9365).
+A decided annotation-free `unrollLoops` retry holds for the original annotated obligation (`RetrySound`/H9363); every refuted row carries its counterexample (`Witnessed`). Outside `Admitted` (the shared decoder and intrinsic builder accept it, independently of runtime rows), show refusal, not a verdict:
+a contract the decoder cannot read fails the whole request; every non-admitted entry has an `unsupported` or `skipped` row and is never dropped (`Refuses`). Page labels distinguish `unsupported` from all other statuses (`UnsupportedLabelled`/H9726); labels are distinct from verdicts. -/
 
 namespace Solidity.Goals
 
