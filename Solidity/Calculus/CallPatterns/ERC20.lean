@@ -23,8 +23,8 @@ ERC-20 function returns its bool), and under it the run is SafeERC20's
 (`SafeCall.run_safe`). `approve` is `_callOptionalReturn(approve)`, the
 first attempt of v4.9's `forceApprove`: `safeApprove`'s
 `value == 0 || allowance == 0` precondition and `forceApprove`'s retry with
-`approve(0)` are not modelled. `balanceOf` and token balances are
-specified separately (`BalanceOf`, `TokenMove`).
+`approve(0)` are not modelled. This module does not specify `balanceOf` or
+token balances, and no pattern here takes `noFeeOnTransfer`.
 
 Without callbacks the callee changes nothing of this contract
 (`Examples/Tactics/TryCatch.lean`). With callbacks the success clause runs in

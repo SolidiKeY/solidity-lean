@@ -73,6 +73,13 @@ example (J : StateInv StandardExample) :
       ((payment.accountingPremises J funded).map ProtocolPremise.assumption) = false :=
   rfl
 
+/-- Two SafeERC20 calls in one proof (`transferFrom` in, then `transfer` out)
+rest on both calls' `standardERC20` premises. -/
+example {C : Contract} {Γ : Ctx} (pull push : SafeCall C Γ) (σ : State C Γ) :
+    ProtocolProof (pull.safePremises σ ++ push.safePremises σ)
+      (pull.stmt.runR σ = pull.safeResult σ ∧ push.stmt.runR σ = push.safeResult σ) :=
+  (pull.run_safe σ).and (push.run_safe σ)
+
 #print axioms Solidity.CallPatterns.ValueCall.callbackAccounting
 #print axioms Solidity.CallPatterns.SafeCall.run_safe
 #print axioms Solidity.CallPatterns.SafeCall.callbackFree
