@@ -20,8 +20,8 @@ def externalCallPatterns : Prop :=
   -- `_callOptionalReturn` under `standardERC20` …
   (∀ (C : Contract) (Γ : Ctx) (c : SafeCall C Γ) (σ : State C Γ),
     ProtocolProof (c.safePremises σ) (c.stmt.runR σ = c.safeResult σ)) ∧
-  -- … and not without it: a call that returns no data is SafeERC20-accepted
-  -- and reverts in the model.
+  -- … and not without it: a call that returns no data is accepted by the
+  -- specification (at a nonzero address) and reverts in the model.
   (∀ (C : Contract) (Γ : Ctx) (c : SafeCall C Γ) (σ : State C Γ),
     c.outcome σ = some (.ok []) → c.stmt.runR σ ≠ c.safeResult σ) ∧
   -- SafeERC20 with callbacks: under `noCallbackDuringCall`, with the invariant
@@ -32,8 +32,10 @@ def externalCallPatterns : Prop :=
   -- `balanceOf` reads the returned word, with no premise.
   (∀ (C : Contract) (Γ : Ctx) (c : BalanceOf C Γ) (σ : State C Γ),
     c.stmt.runR σ = c.result σ) ∧
-  -- Token accounting: a receiver gains the amount under `balanceAccounting`
-  -- and `noFeeOnTransfer`, a sender loses it under `balanceAccounting` …
+  -- Token accounting, assumptions about the token on a ghost ledger (the
+  -- semantics keeps no token state): a receiver gains the amount under
+  -- `balanceAccounting` and `noFeeOnTransfer`, a sender loses it under
+  -- `balanceAccounting` …
   (∀ (m : TokenMove) (self : Nat), m.dst = self →
     ProtocolProof [m.accountingPremise, m.feePremise] (m.post self = m.pre self + m.amount)) ∧
   (∀ (m : TokenMove) (self : Nat), m.src = self →

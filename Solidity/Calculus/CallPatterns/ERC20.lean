@@ -15,23 +15,33 @@ try token.f(args) returns (bool ok) { require(ok); } catch { revert(); }
 ```
 
 It differs from SafeERC20 only on a call that succeeds with empty return
-data: SafeERC20 accepts it, the decoder reverts. The `standardERC20`
-premise rules that call out (an ERC-20 function returns its bool), and under
-it the run is SafeERC20's (`SafeCall.run_safe`). `balanceOf` decodes its
-`uint256` (`BalanceOf.run`) and needs no premise.
+data: SafeERC20 accepts it when the target has code, the decoder reverts.
+The semantics reads address `0` as the only address without code (a call with
+no recorded outcome reverts), so `safeAccepts` accepts empty data at any
+other address. The `standardERC20` premise rules the empty return out (an
+ERC-20 function returns its bool), and under it the run is SafeERC20's
+(`SafeCall.run_safe`). `approve` is `_callOptionalReturn(approve)`, the
+first attempt of v4.9's `forceApprove`: `safeApprove`'s
+`value == 0 || allowance == 0` precondition and `forceApprove`'s retry with
+`approve(0)` are not modelled. `balanceOf` decodes its `uint256`
+(`BalanceOf.run`) and needs no premise.
 
 Without callbacks the callee changes nothing of this contract
 (`Examples/Tactics/TryCatch.lean`). With callbacks the success clause runs in
 any state the callee may leave in which the invariant holds; the
 `noCallbackDuringCall` premise says each such state is the call's state
-(`SafeCall.callbackFree`).
+(`SafeCall.callbackFree`). It is stated through the invariant `J`, so it holds
+only for an invariant that pins the state; for a contract that does not
+pin it, the no-callback reading is the deterministic run (`run_safe`).
 
-The token's balances are not part of this contract's state. A contract that
-mirrors them in storage (`ERC4626`'s `totalAssets`) relates a ghost ledger
-before and after an accepted call: `balanceAccounting` says the call moves the
-amount from the sender, credits the receiver, and changes nobody else;
-`noFeeOnTransfer` says the receiver is credited the whole amount
-(`TokenMove.mirror`).
+The token's balances are not part of this contract's state, so
+`balanceAccounting` and `noFeeOnTransfer` are assumptions about the token,
+stated on a ghost ledger before and after the move the call's arguments name
+(`SafeCall.move`): the sender is debited the amount, the receiver credited,
+nobody else changes; the receiver is credited the whole amount. The
+conclusions (`TokenMove.mirror_in`, `mirror_out`) follow from them by
+rewriting: what is checked is that each is named in the proof's type and
+that a token breaking one breaks the conclusion (`feeMove`, `Sound.lean`).
 -/
 
 namespace Solidity.CallPatterns
@@ -82,7 +92,8 @@ theorem strictAccepts_eq_safeAccepts (r : Option ExtResult) (h : r ≠ some (.ok
   rcases r with _ | ((_ | ⟨w, ws⟩) | _ | _ | _) <;> first | rfl | exact absurd rfl h
 
 /-- A SafeERC20 call: `token.safeTransfer(to, amount)`,
-`token.safeTransferFrom(src, to, amount)` or `token.safeApprove(spender, amount)`. -/
+`token.safeTransferFrom(src, to, amount)`, or `approve` through
+`_callOptionalReturn` (module docstring). -/
 structure SafeCall (C : Contract) (Γ : Ctx) where
   token : Simple C Γ .uint
   fn : ERC20Fn C Γ

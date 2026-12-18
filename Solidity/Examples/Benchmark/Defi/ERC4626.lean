@@ -20,8 +20,11 @@ SafeERC20 patterns (`Calculus/CallPatterns/ERC20.lean`):
 `try I(asset).f(…) returns (bool ok) { require(ok); } catch { revert(); }`
 (`transfer (` spaced, as `.transfer(` is the native ether transfer). The
 vault's holding `_asset.balanceOf(address(this))` is the counter
-`totalAssets`, which the token keeps in step under the named premises of
-`deposit_tokens`/`redeem_tokens` below; caller, receiver and
+`totalAssets`; `deposit_tokens`/`redeem_tokens` below show that the token's
+move matches its `+=`/`-=` under named premises (a statement about the call
+pattern and a ghost ledger, not an invariant proved at the call site; with
+`msg.sender == address(this)` the `balanceAccounting` premise is false);
+caller, receiver and
 owner are `msg.sender` (no allowance); `_decimalsOffset()` is its default
 `0`, so the virtual share and asset are the source's `+ 10 ** 0` and `+ 1`;
 `Math.mulDiv(x, y, d, Rounding.Down)` is `x * y / d`, which reverts where the
@@ -40,10 +43,10 @@ state what the rounding is for: a deposit redeemed at once returns no more
 than was put in, and a deposit does not lower the share price.
 
 Verdicts: both conversions, `deposit` and `redeem` proved; the round trip
-and the share-price obligation unknown. The token calls are SafeERC20 and
-`totalAssets` mirrors the vault's token balance under `standardERC20`,
+and the share-price obligation unknown. The token calls are SafeERC20 under
+`standardERC20`, and the token's move matches the `totalAssets` update under
 `balanceAccounting` and (for `deposit`) `noFeeOnTransfer`; denying one of
-them refuses the claim (`deposit_tokens_denied`).
+them refuses the claim in Lean's policy (`deposit_tokens_denied`).
 -/
 namespace Solidity.Examples.Benchmark.Defi.ERC4626
 
@@ -186,7 +189,7 @@ theorem redeem_tokens {Γ : Ctx} (token assets : Idx Γ (.val .uint)) (σ : Stat
   simp only [SafeCall.move, redeemCall, Option.some.injEq] at hm
   rw [← hm]
 
-/-- The keys `deposit_tokens` reports (`verify` rows' `protocolAssumptions`,
+/-- The keys of `depositPremises`, the premise list of `deposit_tokens`'s type (`verify` rows' `protocolAssumptions`,
 `docs/cli.md`; `scripts/solidity-lean.test.mjs` replays them). -/
 theorem deposit_tokens_keys {Γ : Ctx} (c : SafeCall ERC4626 Γ) (σ : State ERC4626 Γ) (m : TokenMove) :
     ProtocolPremise.reportKeys (depositPremises c σ m) =
