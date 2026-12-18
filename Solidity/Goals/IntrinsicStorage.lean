@@ -11,10 +11,10 @@ contract world: every account, shadow and mapping default, a finite mathematical
 list never enumerated, without finite-support or zero-default assumptions.
 
 For a completed transaction of a determined body (`Laws.transacts`) or selected
-constructor (`Laws.deploys`), `IntrinsicStorage.Frame.call` or `.create` at some
+constructor (`Laws.deploys`), `IntrinsicStorage.Frame.call` or `Frame.create` at some
 fuel gives the actual frame result and its hashed inputs, including inputs before
-caught or uncaught revert and before rollback discards writes. Equality to the
-result excludes insufficient prefixes. Ideal slot terms (`Storage.Loc`, `Pre`)
+caught or uncaught revert and before rollback discards writes. Witnessed fuel and
+equality to that result exclude insufficient prefixes. Ideal slot terms (`Storage.Loc`, `Pre`)
 and concrete preimages (`encoded`, byte lists) remain separate: the laws speak
 only of encoded inputs, without assuming keccak injectivity, correspondence of
 terms and hashes, a toy store or a chosen trace. Whole-session/frame preimage equality
