@@ -439,12 +439,37 @@ class Tools:
             self.watch(target.parent)
             self.watch(target)
 
+    def shared_roots(self):
+        """Caches every build on the host writes to (H11425): the Lake cache and the record store."""
+        roots = getattr(self, "_shared_roots", None)
+        if roots is None:
+            roots = []
+            if getattr(self, "env", {}).get("LAKE_CACHE_DIR"):
+                roots.append(ROOT / self.env["LAKE_CACHE_DIR"])
+            if getattr(self, "store_root", None) is not None:
+                roots.append(self.store_root)
+            roots = self._shared_roots = [pathlib.Path(os.path.realpath(r)) for r in roots]
+        return roots
+
+    def stamp_of(self, path):
+        """A file's stamp; for an entry of a shared cache, its content only.
+
+        Concurrent builds add cache entries and hard-link or touch existing
+        ones (directory mtime, file ctime) without changing their bytes."""
+        real = pathlib.Path(os.path.realpath(ROOT / path))
+        if any(real == r or real.is_relative_to(r) for r in self.shared_roots()):
+            if real.is_dir():
+                return ("shared directory",)
+            return ("shared", os.stat(real).st_size, file_sha256(real))
+        return file_stamp(path)
+
     def watch(self, path):
         # Even if the entry disappears again, its parent retains a new ctime.
         self.watch_links(path)
         while not path.exists():
             path = path.parent
-        self.stamps.setdefault(path, file_stamp(path))
+        if path not in self.stamps:
+            self.stamps[path] = self.stamp_of(path)
 
     def watch_loader(self, binary, child):
         """Detect transient search-path entries that two ldd calls alone miss."""
@@ -573,10 +598,13 @@ class Tools:
         # the file inode untouched, including for Lake and direct preloads.
         self.watch((ROOT / path).parent)
         self.watch_links(ROOT / path)
-        stamp = file_stamp(path)
-        result = file_sha256(path)
-        if stamp != file_stamp(path):
-            raise ValueError(f"heartbeats: changed while hashing: {path}")
+        stamp = self.stamp_of(path)
+        if stamp[0] == "shared":
+            result = stamp[2]  # bound by content: the hash is the stamp
+        else:
+            result = file_sha256(path)
+            if stamp != file_stamp(path):
+                raise ValueError(f"heartbeats: changed while hashing: {path}")
         self.stamps.setdefault(path, stamp)
         return result
 
@@ -830,7 +858,7 @@ class Tools:
                  *setup["plugins"], *setup["dynlibs"],
                  *(self.paths[name] for name in inputs["imports"])]
         for path in paths:
-            if file_stamp(path) != self.stamps[path]:
+            if self.stamp_of(path) != self.stamps[path]:
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
 
     def oleans(self, modules):
@@ -992,7 +1020,7 @@ class Tools:
             if stat_stamp(link.lstat()) != stamp:
                 raise ValueError(f"heartbeats: input alias changed: {link}")
         for path, stamp in self.stamps.items():
-            if stamp != file_stamp(path):
+            if stamp != self.stamp_of(path):
                 raise ValueError(f"heartbeats: measurement input changed: {path}")
 
         self.moves.verify()
