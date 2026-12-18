@@ -27,10 +27,15 @@ def prim (j : Json) : Except String Ty := do
   | "uint256" => return .prim .uint
   | "int256" => return .prim .int
   | "bool" => return .prim .bool
-  -- an `address` is a `uint` (`valueRows?`); its marker row is the
-  -- declaration's (`addressParamRows`), as `expandParamsW` records it
-  | "address" | "address payable" => return .prim .uint
   | _ => throw s!"compact verifier: unsupported type {t}"
+
+/-- A parameter's or return's type: `prim`'s, and an `address` (payable or
+not) a `uint` (`valueRows?`), its marker row the declaration's
+(`addressParamRows`), as `expandParamsW` records it. -/
+def paramPrim (j : Json) : Except String Ty := do
+  match ← str (← field j "typeDescriptions") "typeString" with
+  | "address" | "address payable" => return .prim .uint
+  | _ => prim j
 
 /-- Shape gate for primitive expression leaves in local tuples. Width semantics
 remain with each declaration's retained RawTy spelling and existing elaboration.
@@ -71,14 +76,91 @@ partial def typeName (j : Json) : Except String (Ty × RawTy) :=
 any position a `uint` spelled `address`, and an enum of the contract (`enums`,
 by declaration identity) a `uint` spelled by its name, as `expandStateTyW` reads
 both. Locals keep `localValueTypeName`'s stricter address gate. -/
-partial def stateTypeName (enums : List (Int × String)) (j : Json) : Except String (Ty × RawTy) :=
+partial def stateTypeName (enums : List (Int × String)) (structs : List (Int × String × String))
+    (j : Json) : Except String (Ty × RawTy) :=
   if (node j).toOption == some "ElementaryTypeName" && (str j "name").toOption == some "address" then
     .ok (.prim .uint, .named "address")
   else if (node j).toOption == some "UserDefinedTypeName" then
-    match (J.ref? j).bind (Semantics.lookupBy · enums) with
-    | some e => .ok (.prim .uint, .named e)
-    | none => typeNameStep (stateTypeName enums) j
-  else typeNameStep (stateTypeName enums) j
+    match (J.ref? j).bind (Semantics.lookupBy · enums), (J.ref? j).bind (Semantics.lookupBy · structs) with
+    | some e, _ => .ok (.prim .uint, .named e)
+    -- a struct of the contract: its name in the table (`contractStructs`)
+    | none, some (n, e) => .ok (.ref (.struct e), .named n)
+    | none, none => typeNameStep (stateTypeName enums structs) j
+  else typeNameStep (stateTypeName enums structs) j
+
+/-- A struct member's type as `spellTy` spells it in a struct's name
+(`StructEnc`): a primitive type by its name (`address` as written), a narrow
+integer as written, an enum of the contract `uint`, a struct of the contract
+by its name in the table (`none` while that one is not yet spelled), `T[]`,
+`T[n]`, `mapping(K=>V)`. Other types (byte strings, function types, outside
+declarations) are refused by name. -/
+partial def structMemberSpelling (enums : List (Int × String)) (pending : List Int)
+    (structs : List (Int × String × String)) (j : Json) : Except String (Option String) := do
+  let read := structMemberSpelling enums pending structs
+  match ← node j with
+  | "ElementaryTypeName" =>
+    let name ← str j "name"
+    if name == "address" || (narrowTy? name).isSome then return some name
+    match PrimTy.ofName? name with
+    | some p => return some p.toStr
+    | none => throw s!"struct member of type {name}"
+  | "UserDefinedTypeName" =>
+    let some id := J.ref? j | throw "struct member type lacks declaration identity"
+    if (Semantics.lookupBy id enums).isSome then return some "uint"
+    if let some (_, e) := Semantics.lookupBy id structs then return some e
+    if pending.contains id then return none
+    throw "struct member of a type declared outside the contract"
+  | "ArrayTypeName" =>
+    let some base ← read (← field j "baseType") | return none
+    match optional j "length" with
+    | none => return some s!"{base}[]"
+    | some len =>
+      let some n := (constVal len).bind Q.int? | throw "array length"
+      unless n ≥ 0 do throw "negative array length"
+      return some s!"{base}[{n.toNat}]"
+  | "Mapping" =>
+    let some k ← read (← field j "keyType") | return none
+    let some v ← read (← field j "valueType") | return none
+    return some s!"mapping({k}=>{v})"
+  | kind => throw s!"struct member of type {kind}"
+
+/-- A contract's structs (`StructDefinition` members), each with its name in
+the struct table, as `expandStructs` chooses it: the table's struct of that
+name when it has exactly these members (and narrow widths), else the name that
+spells them (`StructEnc.decode`). A struct is spelled once the structs its
+members name are; one that contains itself, a duplicate member or a spelling
+past the table's rank bound is refused. -/
+def contractStructs (enums : List (Int × String)) (nodes : Array Json) :
+    Except String (List (Int × String × String)) := do
+  let defs ← nodes.toList.filterMapM fun n => do
+    if (← node n) != "StructDefinition" then return none
+    let some id := J.id? n | throw "struct lacks declaration identity"
+    return some (id, ← str n "name", (← arr n "members").toList)
+  let mut done : List (Int × String × String) := []
+  for _ in defs do
+    for (id, name, members) in defs do
+      if (Semantics.lookupBy id done).isSome then continue
+      let pending := (defs.filter fun d => (Semantics.lookupBy d.1 done).isNone).map (·.1)
+      let fields ← members.mapM fun m => do
+        let ty ← structMemberSpelling enums pending done (← field m "typeName")
+        let member ← str m "name"
+        return ty.map fun t => s!"{member}:{t}"
+      -- a member waits for a struct of the contract not yet spelled
+      unless fields.all Option.isSome do continue
+      let fields ← fields.mapM fun f => match f with | some f => pure f | none => throw "internal: struct member"
+      if fields.isEmpty then throw s!"struct {name} has no member"
+      let enc := name ++ "{" ++ ";".intercalate fields ++ "}"
+      let some fs := Semantics.StructEnc.decode enc | throw s!"struct {name}: its members do not spell a struct"
+      if (Semantics.dupKey? fs).isSome then throw s!"struct {name}: a member declared twice"
+      -- the table's structs carry no `address` marker (`addressRows`)
+      let ws := (Semantics.StructEnc.widths enc).filter (·.1.endsWith "#address" == false)
+      let e := if Semantics.structDef name == fs && Semantics.structWidths name == ws then name else enc
+      unless Semantics.structDef e == fs do
+        throw s!"struct {name}: nested past the struct table's rank bound"
+      done := done ++ [(id, name, e)]
+  if let some (_, name, _) := defs.find? fun d => (Semantics.lookupBy d.1 done).isNone then
+    throw s!"struct {name} contains itself"
+  return done
 
 /-- The marker rows of a type read by `stateTypeName`, keyed by their path below
 `k` as `expandStateTyW` keys them (`[]` an element or a mapping's value, `{}` a
@@ -286,6 +368,9 @@ def expressionStep (read : Json → Except String RawExpr) (j : Json) : Except S
     let decoded ← read base
     let member ← str j "memberName"
     if let some key := environmentMember? base member type then return .env key
+    -- `address(this).balance`, as `sol_expr` reads it
+    if member == "balance" && (match decoded with
+        | .call "address" [.name "this"] => true | _ => false) then return .env .selfBalance
     return .field decoded member
   | "BinaryOperation" =>
     let some op := BinOp.ofSym? (← str j "operator") | throw "binary operator"
@@ -300,7 +385,19 @@ def expressionStep (read : Json → Except String RawExpr) (j : Json) : Except S
     let a ← read (← field j "trueExpression")
     let b ← read (← field j "falseExpression")
     return .ternary c a b
-  | _ => throw "compact verifier: unsupported expression"
+  -- `address(e)` and `payable(e)`, solc's type conversions to an address:
+  -- `RawExpr.call "address" [e]`, as `sol_expr` reads both
+  | "FunctionCall" =>
+    let callee ← field j "expression"
+    let target := match node callee with
+      | .ok "ElementaryTypeNameExpression" =>
+        ((field callee "typeName").toOption.bind fun t => (str t "name").toOption)
+      | _ => none
+    let args ← arr j "arguments"
+    if (← str j "kind") == "typeConversion" && target == some "address" && args.size == 1 then
+      return .call "address" [← read args[0]!]
+    throw s!"compact verifier: unsupported expression FunctionCall ({← str j "kind"})"
+  | kind => throw s!"compact verifier: unsupported expression {kind}"
 
 partial def expression (j : Json) : Except String RawExpr :=
   expressionStep expression j
@@ -497,15 +594,20 @@ def statementsStep
       let fn ← field e "expression"
       if (← node fn) == "MemberAccess" then
         let name ← str fn "memberName"
-        unless name == "push" || name == "pop" do throw "non-builtin member call"
+        unless name == "push" || name == "pop" do throw s!"non-builtin member call `{name}`"
         return [.call (.field (← readExpr (← field fn "expression")) name)
           (← (← arr e "arguments").toList.mapM readExpr)]
       unless (← node fn) == "Identifier" do throw "call receiver"
       let name ← str fn "name"
       let some identity := (fn.getObjValAs? Int "referencedDeclaration").toOption
         | throw "missing builtin declaration identity"
+      -- the builtin `revert();`, no data: `RawStmt.revert` (a reason or a
+      -- custom error stays refused)
+      if identity < 0 && name == "revert" then
+        unless (← arr e "arguments").isEmpty do throw "revert with data"
+        return [.revert]
       unless identity < 0 && (name == "assert" || name == "require") do
-        throw "non-builtin call"
+        throw s!"non-builtin call `{name}`"
       let args ← arr e "arguments"
       unless args.size == 1 do throw "call arguments"
       let condition ← readExpr args[0]!
@@ -524,7 +626,7 @@ def params (j : Json) (returns : Bool) (fresh : String) : Except String (List (S
   (← arr j "parameters").toList.zipIdx.mapM fun (p, i) => do
     let n ← str p "name"
     if n.isEmpty && !returns then throw "unnamed parameter"
-    return (if n.isEmpty then s!"{fresh}{i}" else n, ← prim p)
+    return (if n.isEmpty then s!"{fresh}{i}" else n, ← paramPrim p)
 
 /-- Existing executable readers. Extensions capture resolved declaration tables
 in these functions and route recursive children through the one-step APIs.
@@ -598,6 +700,7 @@ private def decodeContract (read : Reader) (j : Json) : Except String Contract :
       let some id := J.id? n | throw "enum lacks declaration identity"
       enums := enums ++ [(name, ← (← arr n "members").toList.mapM (str · "name"))]
       enumIds := enumIds ++ [(id, name)]
+  let structs ← contractStructs enumIds (← arr j "nodes")
   let mut vars := []
   let mut widths := []
   let mut inits := []
@@ -611,7 +714,7 @@ private def decodeContract (read : Reader) (j : Json) : Except String Contract :
       | "mutable" =>
         if (n.getObjValAs? String "storageLocation").toOption == some "transient" then throw "transient storage"
         let name ← str n "name"
-        let (T, raw) ← stateTypeName enumIds (← field n "typeName")
+        let (T, raw) ← stateTypeName enumIds structs (← field n "typeName")
         vars := vars ++ [(name, T)]
         widths := widths ++ markerRowsOf (enums.map (·.1)) raw name
         -- the initializer runs in a deployment only (`elabCtor`), never in a
@@ -620,14 +723,15 @@ private def decodeContract (read : Reader) (j : Json) : Except String Contract :
           inits := inits ++ [(name, ← (read.expression e).mapError (s!"state initializer: {·}"))]
       | _ => throw "immutable state variable"
     | "FunctionDefinition" => pure ()
-    -- no storage and no code of their own: a use of one (an `emit`, a
-    -- `revert E()`, a modifier, a struct type) is refused where it is read
+    -- no storage and no code of their own: a use of an event, an error or a
+    -- modifier is refused where it is read; structs and enums are read above
     | "EventDefinition" | "ErrorDefinition" | "ModifierDefinition" | "StructDefinition"
     | "EnumDefinition" => pure ()
     | kind => throw s!"contract member {kind}"
   if h : vars.all (fun nt => nt.2.okDeep) = true then
     if hn : Semantics.nodupKeysB vars = true then
-      return { vars, vars_ok := h, vars_nodup := hn, inv, widths, inits, enums }
+      let structs := structs.map (·.2)
+      return { vars, vars_ok := h, vars_nodup := hn, inv, widths, inits, enums, structs }
     else throw "duplicate storage root"
   else throw "ill-formed storage type"
 
