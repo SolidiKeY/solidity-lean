@@ -2254,6 +2254,7 @@ import Solidity.Controls.ImportFingerprint
 import Solidity.Controls.ImportMetadata
 import Solidity.Controls.OffPath
 import Solidity.Controls.VerifierPackageImports
+import Solidity.Controls.VerifierPackageIndependent
 import Solidity.Correctness.Elab.AbiDecodeCongruence
 import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Elab.CallDispatchCaptures
@@ -4401,7 +4402,9 @@ import Solidity.Solkey.ScopedFlip
 import Solidity.SortCheck.Annotations
 import Solidity.SortCheck.Faithfulness
 import Solidity.SortCheck.Parser
+import Solidity.Soundness.RedTeam
 import Solidity.Soundness.RedTeam.Census
+import Solidity.Soundness.RedTeam.Closed
 import Solidity.Source.Agreement.BoolSlot
 import Solidity.Source.Agreement.BoolSlotAnd
 import Solidity.Source.Agreement.BoolSlotAssign
