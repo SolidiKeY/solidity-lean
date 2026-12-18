@@ -10,15 +10,17 @@
  * refused, keyed by the frontend's own reason string, verbatim. A source solc
  * rejects counts as one refused row with reason `solc: compile error`.
  *
- * Measurement only: no admission is widened, nothing outside this directory
- * is written except the AST cache `.lake/sk-direct-admission/`.
+ * Measurement only: nothing outside this directory is written except the AST
+ * cache `.lake/sk-direct-admission/`.
  *
  * Usage: node scripts/sk-direct-admission/census.mjs [--solkey DIR] [--compiler-file F]
- *          [--update] [--list REASON] [--json]
+ *          [--update] [--list REASON] [--json] [--verify]
  *   (default)       print the census and compare it with baseline.json; exit 1 on any difference
  *   --update        rewrite baseline.json from this run (the parent step, after widening)
  *   --list REASON   print the functions refused for REASON (or `admitted`), one per line
  *   --json          print the per-function rows as JSON lines instead
+ *   --verify        also check each admitted function (proof search) and print the
+ *                   verdict counts; verdicts are reported, never pinned
  *   --solkey        SolKey checkout (default SOLKEY_ROOT or ../solkey beside this repository)
  *   --compiler-file soljson-v0.8.38+commit.1835d247.js (default under the checkout's
  *                   keyext.solidity.core/build/soljson/; fetch it from binaries.soliditylang.org)
@@ -49,6 +51,7 @@ function parseArgs(argv) {
     else if (a === '--list') o.list = next();
     else if (a === '--update') o.update = true;
     else if (a === '--json') o.json = true;
+    else if (a === '--verify') o.verify = true;
     else fail(`unknown argument ${a}`);
   }
   o.compiler ??= path.join(o.solkey, 'keyext.solidity.core/build/soljson', COMPILER);
@@ -100,7 +103,8 @@ function census(o) {
   const env = {...process.env, PATH: `${os.homedir()}/.elan/bin:${process.env.PATH}`};
   const build = spawnSync('lake', ['build', 'Solidity.Tools.DirectRuntime'], {cwd: root, env, encoding: 'utf8', maxBuffer: 256 * 1024 ** 2});
   if (build.status !== 0) fail('lake build Solidity.Tools.DirectRuntime failed:\n' + build.stdout.slice(-2000) + build.stderr.slice(-2000));
-  const run = spawnSync('lake', ['env', 'lean', '--run', path.join(here, 'Census.lean'), ...fixtures.map(f => f.out)],
+  const run = spawnSync('lake', ['env', 'lean', '--run', path.join(here, 'Census.lean'),
+    ...(o.verify ? ['--verify'] : []), ...fixtures.map(f => f.out)],
     {cwd: root, env, encoding: 'utf8', maxBuffer: 256 * 1024 ** 2});
   if (run.status !== 0) fail('Census.lean failed:\n' + run.stdout.slice(-2000) + run.stderr.slice(-2000));
   const relOf = new Map(fixtures.map(f => [f.out, f.rel]));
@@ -116,7 +120,9 @@ function census(o) {
   for (const r of rows) if (r.status === 'refused') reasons[r.reason] = (reasons[r.reason] ?? 0) + 1;
   const sorted = Object.fromEntries(Object.entries(reasons).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
   const admitted = rows.filter(r => r.status === 'admitted').length;
-  return {rows, summary: {corpus: 'keyext.solidity.examples/contracts', solkeyCommit, compiler: COMPILER,
+  const verdicts = {};
+  if (o.verify) for (const r of rows) if (r.status === 'admitted') verdicts[r.reason] = (verdicts[r.reason] ?? 0) + 1;
+  return {rows, verdicts, summary: {corpus: 'keyext.solidity.examples/contracts', solkeyCommit, compiler: COMPILER,
     functions: rows.length, admitted, refused: rows.length - admitted, reasons: sorted}};
 }
 
@@ -130,7 +136,7 @@ function diff(pin, now) {
 }
 
 const o = parseArgs(process.argv.slice(2));
-const {rows, summary} = census(o);
+const {rows, verdicts, summary} = census(o);
 if (o.json) { for (const r of rows) console.log(JSON.stringify(r)); process.exit(0); }
 if (o.list !== undefined) {
   const hit = rows.filter(r => o.list === 'admitted' ? r.status === 'admitted' : r.status === 'refused' && r.reason === o.list);
@@ -141,6 +147,10 @@ if (o.list !== undefined) {
 console.log(`corpus ${summary.corpus} @ ${summary.solkeyCommit} (${summary.compiler})`);
 console.log(`functions ${summary.functions}  admitted ${summary.admitted}  refused ${summary.refused}`);
 for (const [r, n] of Object.entries(summary.reasons)) console.log(`${String(n).padStart(5)}  ${r}`);
+if (o.verify) {
+  console.log('verdicts of the admitted functions (not pinned):');
+  for (const [r, n] of Object.entries(verdicts).sort((a, b) => b[1] - a[1])) console.log(`${String(n).padStart(5)}  ${r}`);
+}
 if (o.update) { fs.writeFileSync(baselinePath, JSON.stringify(summary, null, 2) + '\n'); console.log('baseline.json updated'); process.exit(0); }
 if (!fs.existsSync(baselinePath)) fail('no baseline.json; run with --update');
 const differences = diff(JSON.parse(fs.readFileSync(baselinePath, 'utf8')), summary);
