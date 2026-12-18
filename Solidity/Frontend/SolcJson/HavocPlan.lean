@@ -33,16 +33,6 @@ partial def nodes (j : Json) : List Json :=
   | .arr a => a.toList.flatMap nodes
   | _ => []
 
-/-- The builtins whose success ends the call: the typed run cannot express it. -/
-def haltingBuiltins : List String := ["return", "stop", "selfdestruct"]
-
-def balanceBuiltins : List String := ["call", "callcode", "delegatecall", "create", "create2"]
-def storageBuiltins : List String := ["sstore", "tstore"] ++ balanceBuiltins
-
-def memoryBuiltins : List String :=
-  ["mstore", "mstore8", "mcopy", "calldatacopy", "codecopy", "extcodecopy",
-   "returndatacopy", "call", "callcode", "delegatecall", "staticcall"]
-
 /-- The Yul builtins (and user functions) a block calls, by name. -/
 def calledNames (ast : Json) : List String :=
   (nodes ast).filterMap fun n => do
@@ -69,7 +59,11 @@ def assembly (j : Json) : Except String Plan := do
   unless kind j == "InlineAssembly" do throw "not an inline assembly block"
   let some ast := (j.getObjVal? "AST").toOption | throw "an assembly block without its Yul AST"
   let calls := calledNames ast
-  if let some h := haltingBuiltins.find? calls.contains then
+  -- Success ends the call (no typed halt says so); calls and creations move value.
+  let balance := ["call", "callcode", "delegatecall", "create", "create2"]
+  let memory := ["mstore", "mstore8", "mcopy", "calldatacopy", "codecopy", "extcodecopy",
+    "returndatacopy", "call", "callcode", "delegatecall", "staticcall"]
+  if let some h := ["return", "stop", "selfdestruct"].find? calls.contains then
     throw s!"assembly calling `{h}` ends the call successfully, which no havoc covers"
   let spans := (assigned ast).map (·.2)
   let refs := ((j.getObjValAs? (Array Json) "externalReferences").toOption.getD #[]).toList
@@ -86,9 +80,9 @@ def assembly (j : Json) : Except String Plan := do
       if pointer then
         throw "assembly assigning a `.slot`, `.offset` or `.length` rebinds a pointer, which no havoc covers"
       unless locals.contains decl do locals := locals ++ [decl]
-  pure { storage := storageBuiltins.any calls.contains
-         balances := balanceBuiltins.any calls.contains
-         memory := memoryBuiltins.any calls.contains
+  pure { storage := (["sstore", "tstore"] ++ balance).any calls.contains
+         balances := balance.any calls.contains
+         memory := memory.any calls.contains
          locals }
 
 /-- The plan, as the reason a refused function reports under the flag. -/
