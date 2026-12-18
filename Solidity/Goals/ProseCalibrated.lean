@@ -8,11 +8,11 @@ specification.policy/selection/classifier/denominator_mapping/enforcement_exclus
 The old whole-number margin and path list contracts are unused. The calibration has no
 held-out evidence, Goals/Correctness/Lowering/Yul residual failures remain, inherited pb1
 provenance is UNVERIFIABLE, and in-sample success and post-hoc Scratch coverage cannot
-independently validate the policy. No allowance decision, margin raise, regeneration or
-activation is authorized. Separate evidence must establish arithmetic, checker correspondence,
-historical authenticity, approval of the unapproved envelope-margin policy, generator
-reproduction (unverified: the published verified list is empty) and merged CI success.
-Lexical padding laws do not address useless nonblank code or source-line splitting. -/
+independently validate the policy. The envelope-margin policy lacks approval and generator
+reproduction is unverified (published verified list empty). No allowance decision, margin
+raise, regeneration or activation is authorized. Arithmetic, checker correspondence, historical
+authenticity, policy approval, generator reproduction and merged CI success require separate
+evidence. Lexical padding laws do not address useless nonblank code or source-line splitting. -/
 namespace Solidity.Goals
 namespace ProseCalibrated
 
