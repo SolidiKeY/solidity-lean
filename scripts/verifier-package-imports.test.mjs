@@ -216,7 +216,7 @@ function compareInventories(lean, script, pathOf) {
   return problems;
 }
 
-test("the Lean inventory dump equals the checker's --json sets", () => {
+test("the Lean dump, the checker's --json sets and the in-process classification agree", () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const lean = parseLeanDump(readFileSync(`${root}Solidity/Examples/Goals/VerifierPackageIndependent.lean`, "utf8"));
   const json = spawnSync(process.execPath, [fileURLToPath(new URL("./verifier-package-imports.mjs", import.meta.url)),
@@ -225,10 +225,15 @@ test("the Lean inventory dump equals the checker's --json sets", () => {
   const result = JSON.parse(json.stdout);
   const script = { verifier: result.verifier, compiler: result.compilerModules,
     crossings: result.crossingEdges.map(([from, to]) => `${from} -> ${to}`) };
-  // Import paths come from the same classification, read in-process from the same tree.
+  // The third inventory: the classification computed in-process from the same tree.
   const repository = loadRepository(root);
-  const { pathOf } = classify({ ...repository, registered: registeredModules(repository.modules) });
+  const inProcess = classify({ ...repository, registered: registeredModules(repository.modules) });
+  const { pathOf } = inProcess;
+  const local = { verifier: inProcess.verifier, compiler: inProcess.compiler,
+    crossings: inProcess.crossingEdges.map(([from, to]) => `${from} -> ${to}`) };
   assert.deepEqual(compareInventories(lean, script, pathOf), []);
+  assert.deepEqual(compareInventories(lean, local, pathOf), []);
+  assert.deepEqual(compareInventories(script, local, pathOf), []);
 });
 
 test("the comparison reports each differing module and a path for each differing crossing", () => {
