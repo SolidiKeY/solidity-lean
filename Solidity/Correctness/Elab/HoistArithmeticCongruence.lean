@@ -54,13 +54,15 @@ theorem hoistWith_ordinaryBinop_agree (rc rd : ElabRec C) (sc : ElabScope)
   all_goals exact hbin
 
 /-- The ordinary fallthrough also includes power when its scope guard is
-false or the unsigned-type test fails at every reached context. The exact
+false or both the unsigned- and signed-type tests fail at every reached
+context (a signed base takes the H10233 Panic(0x11) arm). The exact
 post-fold constructor and both production guards precede the binary callback. -/
 theorem hoistWith_binop_fallthrough_agree (rc rd : ElabRec C) (sc : ElabScope)
     (e a b : RawExpr) (op : BinOp) (hf : e.foldConst = .ok (.binop op a b))
     (hskip : (op == .pow && (sc.selfFrame || sc.retainFailureData) &&
       !sc.unchecked && sc.overflow.isNone) = true →
-      ∀ Γ, Out sc ctx Γ → (intTyOf C Γ a).all (fun (p, _) => p == .uint) = false)
+      ∀ Γ, Out sc ctx Γ → (intTyOf C Γ a).all (fun (p, _) => p == .uint) = false ∧
+        (intTyOf C Γ a).any (fun (p, _) => p == .int) = false)
     (hshort : op.shortCircuits = false)
     (hbin : Agree sc (rc.hoistBinop op a b) (rd.hoistBinop op a b)) :
     Agree sc (hoistWith C rc e) (hoistWith C rd e) := by

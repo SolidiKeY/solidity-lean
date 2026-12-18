@@ -518,6 +518,7 @@ local macro_rules | `(tactic| above_one) => `(tactic| (first
   | with_reducible apply k28 | with_reducible apply k29 | with_reducible apply k30
   | with_reducible apply k31 | with_reducible apply k32 | with_reducible apply k33
   | with_reducible apply k34 | with_reducible apply k35 | with_reducible apply k36
+  | with_reducible apply k37
   | split | dsimp -zeta -zetaHave only))
 local macro "above_auto" : tactic => `(tactic| repeat' above_one)
 
@@ -590,6 +591,10 @@ theorem narrowCheck_above [FreshNames] (n : Nat) (p : PrimTy) (k : Nat) (e : Raw
     Above n (narrowCheck C p k e) := by
   have k1 := checkIn_above C n
   unfold narrowCheck; above_auto
+theorem signedPowerAfter_above [FreshNames] (n : Nat) (P : SProg C) (k : Nat) (vs : List RawExpr) :
+    Above n (signedPowerAfter C P k vs) := by
+  have k1 := checkIn_above C n; have k2 := captureAs_above C n; have k3 := narrowCheck_above C n
+  unfold signedPowerAfter signedPowerTail; split <;> above_auto
 theorem narrowCapture_above [FreshNames] (n : Nat) (e : RawExpr) : Above n (narrowCapture C e) := by
   have k1 := checkIn_above C n; have k2 := captureAs_above C n; have k3 := narrowCheck_above C n
   unfold narrowCapture; above_auto
@@ -736,7 +741,8 @@ local macro "hoist_haves" : tactic => `(tactic| (
   have k31 := abiMarks_above C n
   have k32 := hoistERC_above C n rc.hoist hr.hoist
   have k33 := hoistHash_above C n rc.hoist rc.abiMemBytes rc.elabStmtsP hr.hoist hr.abiMemBytes hr.elabStmtsP
-  have k35 := enumCapture_above C n; have k36 := addressCapture_above C n))
+  have k35 := enumCapture_above C n; have k36 := addressCapture_above C n
+  have k37 := signedPowerAfter_above C n))
 
 -- An arm of `hoistWith`: the folded expression is known, the match reduces.
 set_option hygiene false in
