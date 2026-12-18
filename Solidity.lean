@@ -3392,6 +3392,7 @@ import Solidity.Frontend.SolcJson.ConstValTotal
 import Solidity.Frontend.SolcJson.Contract
 import Solidity.Frontend.SolcJson.Getters
 import Solidity.Frontend.SolcJson.Havoc
+import Solidity.Frontend.SolcJson.HavocPlan
 import Solidity.Frontend.SolcJson.HavocSound
 import Solidity.Frontend.SolcJson.IrImport
 import Solidity.Frontend.SolcJson.IrImportControls

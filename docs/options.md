@@ -75,3 +75,13 @@ be proved over that interface. Exhaustion is not successful reachability.
 
 Version/pipeline/fork labels do not by themselves parameterize the run.
 Only proved profile connections count; a matching label is no EVM theorem.
+
+## O14. Havoc for unsupported constructs (`havoc`, opt-in)
+
+Off by default. A hole reads an `assembly` block (`havoc=assembly`) or a call
+to an undeclared contract (`havoc=external`) as any halt or any state that
+agrees outside its footprint: storage, balances, memory, assigned locals.
+A call's footprint holds every callback resumption (`State.havoc`, O1). A row
+proved on it lists its kinds; denying one refuses it (`HavocKind.allows`; the
+CLI's `--deny havoc=…` is not wired yet). Proved against the typed run
+(`partialVerificationSound`); `emit` is exact, logs being unmodelled.
