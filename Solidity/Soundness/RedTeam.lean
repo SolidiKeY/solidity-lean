@@ -84,8 +84,9 @@ in `partialEvidence`.  `#red_team_census` (below) fails unless the two lists par
 the imported modules under `Solidity.Examples.RedTeam` and `Solidity.Counterexamples`.
 
 **Layering.** The witnesses are the corpus's own theorems, so this module imports the corpus
-modules under `Solidity.Examples.RedTeam` and `Solidity.Counterexamples`; nothing in the core
-imports it. -/
+modules under `Solidity.Examples.RedTeam` and `Solidity.Counterexamples` (as
+`Goals/SumInvariants.lean` imports its examples).  The goal module `Goals/SoundnessRedTeam.lean`
+imports it, and through it the generated `Solidity.lean` root; no core module does. -/
 
 namespace Solidity.Soundness.RedTeam
 
@@ -264,7 +265,6 @@ def catalogue : List Finding := [
 expected outcome. -/
 def RedTeamCorpusClosed : Prop := Closed catalogue
 
-
 /-- Why a corpus module has no kernel proposition in the statement. -/
 inductive Gap
   /-- The finding is shown by `#guard`/`#guard_msgs` evaluation (compiled code), or by an
@@ -295,7 +295,7 @@ def uncovered : List (Lean.Name × Family × Gap) := [
   (`Solidity.Examples.RedTeam.Trust.HeadlineAxioms, .trust, .metaOnly)]
 
 /-- Covered modules whose finding also rests on evaluation-only or external evidence that the
-candidate does not carry (the kernel conjunct is the part it does). -/
+statement does not carry (the kernel conjunct is the part it does). -/
 def partialEvidence : List (Lean.Name × Gap) := [
   (`Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn, .evalOnly),
   (`Solidity.Examples.RedTeam.Calculus.NotationAndPrecedence, .evalOnly),
@@ -323,8 +323,8 @@ def catalogueModules : List Lean.Name := catalogue.map (·.module)
 
 /-- The census: `catalogue` and `uncovered` partition the imported corpus modules, with no
 repeats, and every `partialEvidence` module is catalogued (`checkCensus`, `RedTeam/Census.lean`).
-A module running it counts the corpus it imports, so the pin below and its re-run in
-`Examples/RedTeam/Statement.lean` see the same modules. -/
+A module running it counts the corpus modules it imports; the pin below and its re-run in
+`Examples/RedTeam/Statement.lean` both assert the same counts. -/
 elab "#red_team_census" : command => do
   let env ← getEnv
   let corpus := env.header.moduleNames.filter fun m =>
