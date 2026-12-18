@@ -157,9 +157,15 @@ goal `Solidity.Goals.externalCallPatterns`):
 | `balanceAccounting` | a token move; the value call | the token debits the sender, credits the receiver and changes nobody else; a resumed value call keeps its booking |
 | `noFeeOnTransfer` | a token move into the caller | the receiver is credited the whole amount |
 
-`balanceOf` and a value call without callbacks need no key. The source
-verifier does not yet emit `protocolAssumptions` for `.sol` inputs: its rows
-carry the baseline record only.
+`balanceOf` and a value call without callbacks need no key. The keys of a
+proof are `ProtocolPremise.reportKeys` of its type:
+`Examples/Benchmark/Defi/ERC4626.lean`'s `deposit_tokens` reports
+`standardERC20`, `balanceAccounting` and `noFeeOnTransfer`, and Lean shows
+that denying any of them refuses it (`deposit_tokens_denied`,
+`ProtocolAssumption.allows`); `scripts/solidity-lean.test.mjs` replays that
+row through the CLI policy. The source verifier does not yet emit
+`protocolAssumptions` for `.sol` inputs: its rows carry the baseline record
+only.
 
 For a row with protocol readings, every tail weakening keeps those
 readings. A denied protocol reading refuses a proved row that depends on
