@@ -6,9 +6,8 @@ namespace Solidity.Goals
 open Solidity.Goal
 open Solidity.Examples.Reentrancy.Position
 
-/-! Plan goal `rx1-reentrancy-showcase` (`Examples/Reentrancy/Position.lean`, Verity's `ReentrancyRelyGuarantee` at
-`c8e9371c`): a lending position is transiently unhealthy during an untrusted callback from `take()`; `liquidate()` is
-another entrypoint.
+/-! `Examples/Reentrancy/Position.lean` (Verity's `ReentrancyRelyGuarantee` at `c8e9371c`): a lending position is
+transiently unhealthy during an untrusted callback from `take()`; `liquidate()` is another entrypoint.
 
 Without a lock, `NoLock.takeF` (healthy and not liquidated before `take()`, healthy again after it, implies not
 liquidated) fails for callees that may leave any state (`ValidM .any`) and for callers restricted to the contract's own
