@@ -1,21 +1,18 @@
 import Solidity.Goals.Plan
 
-/-!
-Inactive calibrated contract (prior recorded authorizations), separate from `ProseRatio`.
+/-! Inactive calibrated contract (prior recorded authorizations), separate from `ProseRatio`.
 At f2f915369596117bd9386cbbb51b539c5f7ad27a see `Plan.lean:870-1143`,
 `scripts/prose-backtest/README.md:65-138,234-247`, `backtest.py:812-830`
 (`v2_test`, `v2_allowance`), and calibration-additive.json
 specification.policy/selection/classifier/denominator_mapping/enforcement_exclusions.
-The old whole-number margin and path list contracts are unused.
-Generator reproduction is unverified (published verified list empty).
-The envelope-margin policy lacks approval. The calibration has no held-out evidence.
-Goals/Correctness/Lowering/Yul residual failures remain and inherited pb1 provenance is UNVERIFIABLE.
-In-sample success and post-hoc Scratch coverage cannot independently validate the policy.
-No allowance decision, margin raise, regeneration or activation is authorized.
-Arithmetic, checker correspondence, historical authenticity, policy approval,
-generator reproduction and merged CI success require separate evidence.
-Lexical padding laws do not address useless nonblank code or source-line splitting.
--/
+The old whole-number margin and path list contracts are unused. The calibration has no
+held-out evidence, Goals/Correctness/Lowering/Yul residual failures remain, inherited pb1
+provenance is UNVERIFIABLE, and in-sample success and post-hoc Scratch coverage cannot
+independently validate the policy. The envelope-margin policy lacks approval and generator
+reproduction is unverified (published verified list empty). No allowance decision, margin
+raise, regeneration or activation is authorized. Arithmetic, checker correspondence, historical
+authenticity, policy approval, generator reproduction and merged CI success require separate
+evidence. Lexical padding laws do not address useless nonblank code or source-line splitting. -/
 namespace Solidity.Goals
 namespace ProseCalibrated
 
@@ -226,15 +223,12 @@ structure Laws : Prop where
   docsRepository : ∀ (s : Scope) (t : Tree) (a : RepoPath), s.denominator a = .repositorySolidity →
     denominator s t a = (t.filter (fun f => f.path.head? == some "Solidity") |>.map (codeFile s)).sum
 
-/-!
-Unproved contract independent of `Laws.decides`. Future pb2 must use actual checker
+/-! Unproved contract independent of `Laws.decides`. Future pb2 must use actual checker
 execution semantics and independent raw-input bindings for measured commit/path/blob
 identities, reach and area, lexer/category counts (Unicode whitespace, comment spans,
 docstring subset, occurrences), registered-root process-ID imports, self/repository
-denominators, frozen policy parsing, historical selection/provenance and external
-generator reproduction.
-Bindings must omit acceptance and cannot assume the result equality.
--/
+denominators, frozen policy parsing, historical selection/provenance and external generator
+reproduction. Bindings must omit acceptance and cannot assume the result equality. -/
 structure CheckerInterface (Raw : Type) where
   /-- Actual execution of the specifically identified checker artifact. -/
   runs : Raw → Bool → Prop
@@ -269,9 +263,9 @@ def ImplementationCorrespondence {Raw : Type} (i : CheckerInterface Raw) : Prop 
 end ProseCalibrated
 
 /-- Arithmetic and classification laws proved by `Solidity.Docs.prose_calibrated_ratio_rule_sound`.
-Actual pb2 must separately prove
-`ProseCalibrated.ImplementationCorrespondence` with its own path authorization.
-Arithmetic alone gives no evidence that Python parses, measures or verifies correctly. -/
+Actual pb2 must separately prove `ProseCalibrated.ImplementationCorrespondence` with its own
+path authorization. Arithmetic alone gives no evidence that Python parses, measures or
+verifies correctly. -/
 @[goal Solidity.Docs.prose_calibrated_ratio_rule_sound "pb2-prose-ratio-rule"]
 def proseCalibratedRatioRuleSound : Prop := ProseCalibrated.Laws
 

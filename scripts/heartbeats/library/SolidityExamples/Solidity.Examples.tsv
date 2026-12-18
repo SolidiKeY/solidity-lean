@@ -173,6 +173,7 @@ BenchmarkCorpus.Refutations.WrappedEther	26424
 BooleanLinear	184440
 Calculus.PortedMemory	25036
 Calculus.PortedStorage	17873
+CallPatterns.ProtocolPolicy	5332	c06a57018b78f631
 CallReduction	195971
 ChainExpand	26958
 ChainNotation	204821
@@ -196,6 +197,7 @@ Chains.StorageToMemory	67665
 CheckedLinear	157972
 CompleteVerification	114643
 ContractTypes	1875
+Correctness.CompiledTwinMigrationV2	53275	c06a57018b78f631
 Correctness.ExternalReturnDataV2	9145	c06a57018b78f631
 Correctness.Lowering.EmptyCallerInitial	271
 Decision	467689
@@ -292,7 +294,7 @@ DecisionWrittenMemory	182827
 DeclarationReduction	47148
 DependentReduction	210554
 Docs.HistoryPurgedShapes	518
-Docs.ProseCalibrated.Allowance	285
+Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.ModifiedCallbackClosureV2	105092
 ElabTotal.SliceOpenTotal	6426
@@ -314,14 +316,14 @@ ExecutableRequestData	796
 FixedArrayFloor	2426
 FixedArrayRoot	2235
 Frontend.AdditionalConstructorInitializationV1	40777
-Goals	82884
+Goals	84410	c06a57018b78f631
 Goals.AgentServerAgrees	1008
 Goals.AuditData	785
 Goals.BenchmarkCorpus	10
 Goals.CallSummarySound	5655
 Goals.CounterexamplesReplayed	3394
 Goals.DocHistoryPurged	6145
-Goals.DocLintClean	150
+Goals.DocLintClean	150	c06a57018b78f631
 Goals.EditorFeatures	10
 Goals.Endpoint	8292
 Goals.FailureReportsReadable	1404
@@ -333,14 +335,14 @@ Goals.Headline	7914
 Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	47064	c06a57018b78f631
-Goals.OpcodeEval	486
+Goals.OffCriticalPath	47115	c06a57018b78f631
+Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
-Goals.Pins	248690
-Goals.Plan	1
-Goals.Playground	2571
-Goals.ProseCalibrated	5707
+Goals.Pins	229024	c06a57018b78f631
+Goals.Plan	1	c06a57018b78f631
+Goals.Playground	2571	c06a57018b78f631
+Goals.ProseCalibrated	5708	c06a57018b78f631
 Goals.ReentrancyShowcase	53631
 Goals.Shrink	16
 Goals.SoundnessRedTeam	10
@@ -350,7 +352,7 @@ Goals.TacletShapesAgree	22672
 Goals.Taclets	57
 Goals.Total	5901
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	12906	c06a57018b78f631
+Goals.VerifierPackageIndependent	12910	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
@@ -518,14 +520,14 @@ Roadmap.V16.MemoryCallConsumer	4563
 Roadmap.V16.MemoryLoopConsumer	4563
 Roadmap.V16.SessionControls	7737
 ScopedRuns	2804
-Site.Playground.Compose	25458
-Site.Playground.CoveredRetry	73732
-Site.Playground.LowerUnroll	5070
-Site.Playground.Refuses	22175
-Site.Playground.RetryAgree	63950
-Site.Playground.Sound	155751
-Site.Playground.Witnessed	35228
-Site.PlaygroundDraft	39631
+Site.Playground.Compose	25495	c06a57018b78f631
+Site.Playground.CoveredRetry	73831	c06a57018b78f631
+Site.Playground.LowerUnroll	5070	c06a57018b78f631
+Site.Playground.Refuses	22203	c06a57018b78f631
+Site.Playground.RetryAgree	64030	c06a57018b78f631
+Site.Playground.Sound	155926	c06a57018b78f631
+Site.Playground.Witnessed	35277	c06a57018b78f631
+Site.PlaygroundDraft	39678	c06a57018b78f631
 SolCases	2334
 SolkeyOpen.ArrayRemoveByShifting	1604
 SolkeyOpen.SolcArithmetic	28682
@@ -568,7 +570,7 @@ Tactics.AnonLocalCapture	57975
 Tactics.ApplySteps	19873
 Tactics.ArrayScans	365139
 Tactics.ArrayShapeCopy	20067
-Tactics.Assumptions	8963
+Tactics.Assumptions	8963	c06a57018b78f631
 Tactics.AuditRepairs	9858
 Tactics.Boundaries	1529
 Tactics.Branch	98768
