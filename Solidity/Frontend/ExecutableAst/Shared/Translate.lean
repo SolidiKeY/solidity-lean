@@ -215,6 +215,12 @@ theorem localTypeName_of_fixedBytes (j : Json) (name : String) (size : Nat)
     localTypeName j = .ok (.prim .uint, .named name) := by
   simp only [localTypeName, hkind, beq_self_eq_true, ↓reduceIte, hname, hnarrow, hbytes]
 
+/-- The source name of an enum type `j` (`pathNode`'s, possibly qualified). -/
+def localEnumName? (j : Json) : Option String := do
+  let t ← ((field j "typeDescriptions").toOption.bind fun d => (str d "typeString").toOption)
+  unless t.startsWith "enum " do none
+  ((field j "pathNode").toOption.bind fun p => (str p "name").toOption)
+
 /-- One local-type dispatch: explicitly nonpayable addresses retain their marker;
 other shapes use the existing narrow/fixed-byte local reader. This is a shape
 choice, not retrying a failed translation. Missing/payable metadata stays refused. -/
@@ -223,7 +229,17 @@ def localValueTypeName (j : Json) : Except String (Ty × RawTy) :=
       (str j "name").toOption == some "address" then
     if (str j "stateMutability").toOption == some "nonpayable" then
       .ok (.prim .uint, .named "address")
+    -- `address payable`: the same word; a `transfer` or `send` on it is
+    -- refused where it is called
+    else if (str j "stateMutability").toOption == some "payable" then
+      .ok (.prim .uint, .named "address")
     else typeName j
+  else if (node j).toOption == some "UserDefinedTypeName" then
+    -- an enum local, spelled as the source names it: the elaborator resolves
+    -- the name among the contract's enums (`elabDeclTy`) and refuses any other
+    match localEnumName? j with
+    | some e => .ok (.prim .uint, .named e)
+    | none => localTypeName j
   else localTypeName j
 
 /-- Explicit nonpayable address metadata retains its exact marker-bearing spelling.
@@ -708,10 +724,9 @@ private def decodeContract (read : Reader) (j : Json) : Except String Contract :
     match ← node n with
     | "VariableDeclaration" =>
       match ← str n "mutability" with
-      -- a constant is no storage root: its name reads nothing in the model,
-      -- so a body or clause naming it is refused where it is elaborated
-      | "constant" => pure ()
-      | "mutable" =>
+      -- a `constant` or an `immutable` is a storage root with an initializer,
+      -- as solkey and `contract!` read it (`sol_member`); no function writes it
+      | "mutable" | "constant" | "immutable" =>
         if (n.getObjValAs? String "storageLocation").toOption == some "transient" then throw "transient storage"
         let name ← str n "name"
         let (T, raw) ← stateTypeName enumIds structs (← field n "typeName")
@@ -721,7 +736,7 @@ private def decodeContract (read : Reader) (j : Json) : Except String Contract :
         -- function's obligation; it is kept as read, or the contract refused
         if let some e := optional n "value" then
           inits := inits ++ [(name, ← (read.expression e).mapError (s!"state initializer: {·}"))]
-      | _ => throw "immutable state variable"
+      | m => throw s!"state variable mutability {m}"
     | "FunctionDefinition" => pure ()
     -- no storage and no code of their own: a use of an event, an error or a
     -- modifier is refused where it is read; structs and enums are read above
