@@ -7,7 +7,7 @@
 // https://docs.soliditylang.org/en/latest/control-structures.html#panic-via-assert-and-error-via-require
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync, mkdtempSync, rmSync} from 'node:fs';
+import {readFileSync, mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {compiler} from '../../evm-reference/generated.mjs';
@@ -16,7 +16,13 @@ import {evaluateFuzzBatch, findingVerdict} from '../run.mjs';
 
 const compile = compiler(referenceCompiler());
 const dir = new URL('../findings/', import.meta.url);
-const fixed = readdirSync(dir).filter(f => f.startsWith('arithmetic-'))
+// The H10233 fixtures, by id: a later open finding does not belong here.
+const fixed = [
+  '4e92529160f1e59a9b05e27c', // unchecked signed /=
+  'c7ce6c47b61f9ac9e0827492', 'eb1d3fa74d2b6510b86bb788', '95ea63a862272ce156f4f251',
+  '53236b68642b9b968cc0bf28', 'f0515df3eae65f85f4878a94', '3fab9cb6d2fcdf33883c97a8',
+  'e681b46d6af65960b3b3844b', 'cef229ac2603456107ec7233', // checked signed **
+].map(id => `arithmetic-${id}.json`)
   .map(f => ({name:f, record:JSON.parse(readFileSync(new URL(f, dir), 'utf8'))}));
 const program = (ty, body) => ({family:'arithmetic', function:'run()', args:[],
   program:`pragma solidity 0.8.38; contract Generated { function run() external pure returns (${ty}) { ${body} } }`});

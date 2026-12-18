@@ -163,6 +163,7 @@ def hoistWith (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := fun s
         -- magnitude `|a|^b` reaches 2^256 (H10233 fixtures). The unsigned
         -- loop on `|a|` fails at the same point by a checked `*`; below
         -- 2^256 the signed power is evaluated as before.
+        let n := widthIn C (← ctx) a
         let ltr := C.evalOrder.binaryLeftToRight
         let (P, values) ← eagerArgsWith C hoist (if ltr then [a, b] else [b, a])
           (expected := if ltr then [some .int, some .uint] else [some .uint, some .int])
@@ -184,9 +185,10 @@ def hoistWith (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := fun s
              .whileLoop {} (.binop .lt (.name i) b)
                [.assign (.name r) (.binop .mul (.name r) (.name m)),
                 .assign (.name i) (.binop .add (.name i) (.num 1))]]]
-        let Q ← elabStmtsP body
-        let (R, e) ← narrowCapture C (.binop .pow a b)
-        return (P ++ Q ++ R, e)
+        -- the power itself, at the base's type: its range check is unchanged
+        let v := toString (← freshCapture "se")
+        let Q ← elabStmtsP (body ++ [.decl (.named (tyName .int n)) v (some (.binop .pow a b))])
+        return (P ++ Q, .name v)
     if op.shortCircuits then
       let (P, a) ← hoist a
       if b.hasCall || b.hasIncDec || hasNarrow C (← ctx) b ||
