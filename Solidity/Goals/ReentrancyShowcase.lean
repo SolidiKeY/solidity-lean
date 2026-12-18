@@ -6,20 +6,23 @@ namespace Solidity.Goals
 open Solidity.Goal
 open Solidity.Examples.Reentrancy.Position
 
-/-! `Examples/Reentrancy/Position.lean` (Verity's `ReentrancyRelyGuarantee` at `c8e9371c`): a lending position is
-transiently unhealthy during an untrusted callback from `take()`; `liquidate()` is another entrypoint.
+/-! The plan goal `reentrancyShowcase` (`rx1-reentrancy-showcase`) has its own module. A lending position is transiently
+unhealthy during an untrusted callback from `take()`; `liquidate()` is another entrypoint
+(`Examples/Reentrancy/Position.lean`, Verity's `ReentrancyRelyGuarantee` scenario at `c8e9371c`).
 
 Without a lock, `NoLock.takeF` (healthy and not liquidated before `take()`, healthy again after it, implies not
-liquidated) fails for callees that may leave any state (`ValidM .any`) and for callers restricted to the contract's own
-entries (`nonReentrant NoLock.entries`). The counterexample tool (`Tools/Counterexample.lean`) refutes `NoLock.replayF`
-at `σ` (kernel certificate `Fml.eval3Peel … = .ff`); `replayF` inlines one re-entrant `liquidate()` for the callback,
-and `takeF` fails at the same `σ` with that callback. That `replayF` is `takeF` so inlined is by inspection, not a theorem.
+liquidated) fails under the any-caller model (`ValidM .any`, which allows a callee to leave any state) and under callers
+restricted to the contract's own entries (`nonReentrant NoLock.entries`).
+
+The counterexample tool (`Tools/Counterexample.lean`) refutes `NoLock.replayF` at `σ` (kernel certificate
+`Fml.eval3Peel … = .ff`). `replayF` inlines one re-entrant `liquidate()` for the callback; `NoLock.takeF` fails at the
+same `σ` with that callback. That `replayF` is `takeF` so inlined is by inspection, not a theorem.
 
 With a lock, `take()` keeps `healthy || locked` (`Locked.inv`) against every callee that keeps it (`ValidM .any`); this
 invariant is owed at the callback, where the lock makes it hold. Both entries keep it under the entries' callbacks
-(under it `liquidate()` reverts) and revert while locked (`Reentry.Guards`), so `ReachAny` calls into entries are the
-identity. `Locked.noLiquidationF` holds during `take()` against re-entrant callers without an assumed invariant; under
-`any` a callee does liquidate (`noLiquidation_not_any` in the checks). -/
+(under it `liquidate()` reverts). Both entries revert while locked (`Reentry.Guards`), so `ReachAny` calls into entries
+are the identity. `Locked.noLiquidationF` holds during `take()` against re-entrant callers without assuming an
+invariant; under `any` a callee does liquidate (`noLiquidation_not_any` in the checks). -/
 @[goal Solidity.Examples.Goals.ReentrancyShowcase.reentrancy_showcase "rx1-reentrancy-showcase"]
 def reentrancyShowcase : Prop :=
   (∃ σ : State NoLock [],

@@ -22,6 +22,7 @@ def calculusSound : Prop :=
     (∀ (C : Contract) (R : RuleSet) {φ : Fml C []}, Proves C R [] .nil φ → Fml.Valid φ) ∧
     (∀ C : Contract, Stmt.Sound C)
 
+/-- The storage and memory KeY taclets the verifier must cover. -/
 def storageMemoryTaclets : List KeyTaclet :=
   [.memoryFieldRead_unfold_rightSndResult, .memoryIndexRead_unfold_rightSndResult,
     .memoryFieldWriteCaptureSrc, .memoryIndexWriteMemRefRhsCapture,
