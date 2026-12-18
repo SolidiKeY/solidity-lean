@@ -70,6 +70,29 @@ theorem panic_suffix : checkFailure (encodePanic 17 ++ [255]) (.panic ⟨17, rfl
     (.panic ⟨17, rfl⟩) :=
   checkedFailure (.panic rfl)
 
+/-- A success with the true word is not a failure with the same bytes. -/
+theorem success_not_failure : Response.success (wordBytes 1) ≠ .failure (wordBytes 1) :=
+  success_ne_failure _ _
+
+/-- The trailing success reaches the decoder with every supplied byte. -/
+theorem trailing_decoded :
+    observe (C := C) (H := []) flag (.success (wordBytes 1 ++ wordBytes 2 ++ [255])) =
+      .returned (ExternalReturnBytes.decode flag (wordBytes 1 ++ wordBytes 2 ++ [255])) :=
+  observe_success flag _
+
+/-- A failure cannot be paired with a legacy word result. -/
+theorem failure_not_words : ¬ Compatible flag (.failure (wordBytes 1)) (.ok [⟨1, rfl⟩]) := nofun
+
+/-- A success cannot be paired with a legacy error. -/
+theorem success_not_error : ¬ Compatible flag (.success (wordBytes 1)) (.error [42]) := nofun
+
+/-- Error bytes cannot be paired with an opaque legacy failure. -/
+theorem error_not_other :
+    ¬ Compatible flag (.failure (encodeError [42])) (.other (encodeError [42])) := by
+  intro h
+  cases h with
+  | other view => cases view
+
 /-- The same bytes as a failure never decode as the true flag. -/
 theorem failure_not_true : observe (C := C) (H := []) flag (.failure (wordBytes 1)) ≠
     .returned (.ok ((true, ()), [])) :=

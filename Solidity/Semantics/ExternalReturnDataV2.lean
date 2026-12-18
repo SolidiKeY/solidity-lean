@@ -79,8 +79,10 @@ theorem observe_failure_ne_returned (rets : Binders ρ) (data : List UInt8)
   simp only [observe] at h
   split at h <;> cases h
 
-/-- Response dispatch and primitive decoding at the external table branch
-of TRun.tryCall, before choosing or running a continuation. -/
+/-- A refinement of the handler selection and primitive decoding at the
+external table branch of TRun.tryCall: it keeps the error reason and the unused
+word remainder, which that branch drops. No theorem here relates it to
+TRun.tryCall itself. -/
 def intrinsic (rets : Binders ρ) : ExtResult → Observation C H ρ
   | .ok vs => .returned (rets.decodeT vs)
   | .error reason => .error reason
@@ -118,8 +120,9 @@ theorem observe_eq_intrinsic {rets : Binders ρ} {raw : Response} {legacy : ExtR
     rfl
   | error view | panic view | other view => simp only [observe, intrinsic, view]
 
-/-- At the same key in the actual frame transaction, neither table lookup
-nor compatibility follows from the other table alone. -/
+/-- At one key, a supplied response and the frame transaction's legacy entry
+give the same observation, given both lookups and the explicit compatibility
+premise. Every hypothesis is supplied by the caller. -/
 theorem context_agreement {K : Type} {contracts : K → Contract}
     (ctx : ContractWorld.Context) (w : ContractWorld.World contracts)
     (self : ContractWorld.Address) (producer : Producer) (key : ExtKey)
