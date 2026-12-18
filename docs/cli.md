@@ -140,9 +140,32 @@ from the Lean verifier row. The producer must get the keys from a checked
 `Solidity.ProtocolProof` type using `Solidity.ProtocolPremise.reportKeys`.
 The supported keys are `standardERC20`, `noFeeOnTransfer`,
 `noCallbackDuringCall`, and `balanceAccounting`, each with the reading
-`assumed`. A row without that array has no protocol readings. The source
-verifier currently emits the baseline record. Proof-derived protocol rows
-and a proof-backed refusal are pending integration.
+`assumed`. A row without that array has no protocol readings.
+
+```sh
+solidity-lean verify Vault.sol --deny noFeeOnTransfer=assumed
+solidity-lean verify Vault.sol --require standardERC20=assumed
+```
+
+Each key is a premise of a call pattern (`Solidity/Calculus/CallPatterns/`,
+goal `Solidity.Goals.externalCallPatterns`):
+
+| Key | Pattern | What the premise says |
+|---|---|---|
+| `standardERC20` | SafeERC20 `transfer`, `transferFrom`, `approve` | the token does not succeed with empty return data, so the modelled `try … returns (bool ok) { require(ok); }` runs as SafeERC20 |
+| `noCallbackDuringCall` | SafeERC20 calls under the callback reading | every state the callee may leave in which the invariant holds is the call's state |
+| `balanceAccounting` | a token move; the value call | the token debits the sender, credits the receiver and changes nobody else; a resumed value call keeps its booking |
+| `noFeeOnTransfer` | a token move into the caller | the receiver is credited the whole amount |
+
+`balanceOf` and a value call without callbacks need no key. The keys of a
+proof are `ProtocolPremise.reportKeys` of its type:
+`Examples/Benchmark/Defi/ERC4626.lean`'s `deposit_tokens` reports
+`standardERC20`, `balanceAccounting` and `noFeeOnTransfer`, and Lean shows
+that denying any of them refuses it (`deposit_tokens_denied`,
+`ProtocolAssumption.allows`); `scripts/solidity-lean.test.mjs` replays that
+row through the CLI policy. The source verifier does not yet emit
+`protocolAssumptions` for `.sol` inputs: its rows carry the baseline record
+only.
 
 For a row with protocol readings, every tail weakening keeps those
 readings. A denied protocol reading refuses a proved row that depends on
