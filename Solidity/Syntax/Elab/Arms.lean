@@ -158,6 +158,35 @@ def hoistWith (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := fun s
                 .assign (.name i) (.binop .add (.name i) (.num 1))]]]
         let Q ← elabStmtsP body
         return (P ++ Q, .name r)
+      if (intTyOf C (← ctx) a).any (fun (p, _) => p == .int) then
+        -- Signed: solc's checked `int ** uint` raises Panic(0x11) when the
+        -- magnitude `|a|^b` reaches 2^256 (H10233 fixtures). The unsigned
+        -- loop on `|a|` fails at the same point by a checked `*`; below
+        -- 2^256 the signed power is evaluated as before.
+        let ltr := C.evalOrder.binaryLeftToRight
+        let (P, values) ← eagerArgsWith C hoist (if ltr then [a, b] else [b, a])
+          (expected := if ltr then [some .int, some .uint] else [some .uint, some .int])
+        let [first, last] := values | throw "power operand capture changed arity"
+        let (a, b) := if ltr then (first, last) else (last, first)
+        let m := toString (← freshCapture "se")
+        let r := toString (← freshCapture "se")
+        let i := toString (← freshCapture "se")
+        let fail : RawStmt := .revertRaw (.bytesLit
+          ((Semantics.encodePanic 0x11).map UInt8.toNat))
+        let word : RawExpr := .call "uint" [a]
+        let body : List RawStmt := [
+          .decl (.named "uint") m
+            (some (.ternary (.binop .lt a (.num 0)) (.binop .subW (.num 0) word) word)),
+          .ite (.binop .le (.name m) (.num 1)) []
+            [.ite (.binop .lt b (.num 256)) [] [fail],
+             .decl (.named "uint") r (some (.num 1)),
+             .decl (.named "uint") i (some (.num 0)),
+             .whileLoop {} (.binop .lt (.name i) b)
+               [.assign (.name r) (.binop .mul (.name r) (.name m)),
+                .assign (.name i) (.binop .add (.name i) (.num 1))]]]
+        let Q ← elabStmtsP body
+        let (R, e) ← narrowCapture C (.binop .pow a b)
+        return (P ++ Q ++ R, e)
     if op.shortCircuits then
       let (P, a) ← hoist a
       if b.hasCall || b.hasIncDec || hasNarrow C (← ctx) b ||
@@ -1828,7 +1857,11 @@ def elabStmt1With (rc : ElabRec C) : RawStmt → ElabM (SProg C) := fun s0 =>
   | .opAssign op l r => do
     -- `&= |= ^= <<= >>=` and a wrapping `+=`: `l = l ⊕ r`, the target's
     -- effects already captured (`hoistStmt`), so reading it twice is safe
-    if op.isArith && !op.hasCompoundAssign && op != .pow then
+    -- inside `unchecked` a signed `/=` wraps as `/` does (solc: `type(int).min
+    -- /= -1` is the minimum, H10233); it is checked only outside `unchecked`
+    let wrapsDiv := op == .div && (← read).unchecked &&
+      (intTyOf C (← ctx) l).any (fun (p, _) => p == .int)
+    if (op.isArith && !op.hasCompoundAssign && op != .pow) || wrapsDiv then
       let e ← ElabM.lift (narrowWrapNode C (← read).unchecked (← ctx) (.binop op l r))
       -- a signed wrap is a cast, captured (`narrowWrapNode`)
       if e matches .call .. then return ← elabStmtP (.assign l e)

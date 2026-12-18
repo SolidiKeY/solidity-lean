@@ -1,4 +1,4 @@
-// External behavior only: findings retain their historical Lean payload mismatch.
+// External behavior only. The Lean side now agrees: fuzzer-findings.lean.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';

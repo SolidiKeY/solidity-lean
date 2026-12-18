@@ -7,8 +7,6 @@ target remains [coverage-plan.md](coverage-plan.md); gaps are work, not exclusio
 | Area | Boundary to retain |
 |---|---|
 | Failures | `assert` panic is rejected by both modalities. Ordinary arithmetic/index failures can collapse to revert, which box accepts. Exact catch payload support is local, not universal error equivalence. |
-| Unchecked signed `/=` (open) | Inside `unchecked`, `a /= b` at a signed type with `a` the minimum and `b = -1` fails in the model with `Panic(0x11)`; solc 0.8.38 wraps and returns the minimum, as `a = a / b` already does here (fixture `scripts/differential/findings/arithmetic-4e92529160f1e59a9b05e27c.json`; the Solidity documentation, "Checked or Unchecked Arithmetic", puts every operator of an `unchecked` block on wrapping arithmetic). Cause: the elaborator keeps `/=` on the checked `Stmt.opAssign` under `unchecked` (`Syntax/Elab/Arms.lean`, `.opAssign` arm), and the lowering decoder reads it the same way (`Mode.compound`, `Correctness/Lowering/Total/Decode/FullDomain/Checkedness.lean`). |
-| Checked signed `**` revert data (open) | A checked signed `a ** n` whose magnitude `\|a\|^n` reaches `2^256` fails in the model with empty revert data; solc 0.8.38 reverts with `Panic(0x11)` (fixtures `scripts/differential/findings/arithmetic-{c7ce6c47,eb1d3fa7,95ea63a8,53236b68,f0515df3,3fab9cb6,e681b46d,cef229ac}*.json`; the Solidity documentation, "Panic via assert and Error via require", gives code `0x11` for checked arithmetic overflow). Failure status agrees. Cause: `Val.magnitudePower` (`Syntax/Numeric.lean`) evaluates unsigned `.pow`, which has no `0x11` guard in `Val.panics`; the guard `NumericV2.powerFits` exists and is proved but no elaboration site uses it. |
 | Exhaustion | Both modalities accept model exhaustion; a diamond is not automatically successful execution or gas-bounded termination. |
 | Allocation/length | Mathematical storage lengths and admitted allocations need not obey all solc `2^64` allocation limits; capacity and layout bridges remain explicit premises. |
 | Layout view: slot `bytes` | `Solidity.Yul.Layout.geometry` keeps the plain length in the head slot and all data at `keccak(slot)`, with a data footprint of every reachable slot (`2^251`). solc's short/long encoding (`2 * length + 1`, short data in the head slot) is not modeled: it cannot hold a length of `2^255` or more, which `Shrink.Layout.Fits` admits. The view does not describe compiled storage of `bytes`/`string`. |
@@ -20,6 +18,27 @@ target remains [coverage-plan.md](coverage-plan.md); gaps are work, not exclusio
 | Hashes/precompiles | Computation/vectors do not establish external-precompile equivalence or collision resistance. Keep any hash/layout premises. |
 | Specifications | Storage frames can be stronger than the pinned SolKey synthesizer. Ledger/length frame permissions remain separately supported or refused; no implicit frame coverage. |
 | Specification arithmetic | A clause's `+`, `-`, `*`, `/`, `%` are Solidity's checked operations at the operands' type (`Calculus/SurfaceSpec.lean`; arithmetic next to a ledger entry `net(a)` is KeY's): an overflowing term halts, and a relation or an `==` with one halting side is false (`==` of two halting sides holds). SolKey's `SpecCompiler` (pin `8f0bb7a5`) emits KeY's `+`, `-`, `*`, `div`, `mod` on the unbounded sort `int` (`intHeader.key`, `intDiv.key`), and bounds a `uint` parameter below only. So a clause true over the integers can be false here: OpenZeppelin's `ceilDiv` and `average` (SolKey's `contracts/real-world/OZMath.sol`) are refuted by the interpreter at `a = 2²⁵⁶ - 1` and are true of the same values over `Int`; `tryAdd` is proved here and holds for every argument over `Int` (`Examples/Tactics/SpecArithReading.lean`). Where no intermediate leaves its type's range, the readings agree on `+`, `-`, `*` and on `/`, `%` of nonnegative operands with a nonzero divisor. They also differ without overflow on signed `/`, `%` (Lean truncates, `Int.tdiv`/`Int.tmod`; KeY's `div`/`mod` are Euclidean: `-7 / 2` is `-3` against `-4`) and on a zero divisor (Lean halts; KeY's `div(a, 0)` is unspecified). Aligning them is a semantic change, not made. |
+
+## Fixed differential findings (H10233)
+
+Two deltas found by the differential fuzzer against solc 0.8.38 and EthereumJS
+now agree (`scripts/differential/regressions/fuzzer-findings.lean.test.mjs`):
+
+- Inside `unchecked`, a signed `a /= b` wraps as `a = a / b` does: the minimum
+  divided by `-1` is the minimum (fixture
+  `scripts/differential/findings/arithmetic-4e92529160f1e59a9b05e27c.json`;
+  Solidity documentation, "Checked or Unchecked Arithmetic"). The elaborator's
+  compound-assignment arm (`Syntax/Elab/Arms.lean`) reads it through
+  `narrowWrapNode` under `unchecked`, and the lowering decoder's checkedness
+  component reads `/=` with the operator table of `/` (its `Mode.compound`,
+  commit `3c99bc9055`, followed the earlier model and is removed).
+- A checked signed `a ** n` whose magnitude reaches `2^256` reverts with
+  `Panic(0x11)`, not empty data (fixtures `arithmetic-{c7ce6c47,eb1d3fa7,95ea63a8,
+  53236b68,f0515df3,3fab9cb6,e681b46d,cef229ac}*.json`; Solidity documentation,
+  "Panic via assert and Error via require", code `0x11`). Where failure data is
+  observable, the elaborator first multiplies `|a|` out with checked `uint256`
+  `*` (`Syntax/Elab/Arms.lean`, as for unsigned `**`); the value is still
+  `Val.checkedSignedPower`.
 
 ## Evaluation order
 

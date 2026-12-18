@@ -12,7 +12,7 @@
     "failed": false,
     "returnData": "0xffffffffffffffffffffffffff80000000000000000000000000000000000000"
   },
-  "note": "Triage: our model wrong (outcome differs). Inside unchecked, signed compound division a /= b with a the type minimum and b = -1 fails in the model with Panic(0x11); solc 0.8.38 wraps and returns the minimum. The plain form a = a / b in unchecked agrees, as do checked /= (both Panic(0x11)) and unchecked *=, %=, +=, -=; observed at int8, int152 and int256, for the whole-body block and for a single unchecked statement. The initializer is the type minimum, so the operand type cannot be narrowed; fixed point: statement deletion, unchecked removal, narrower operand types and strictly smaller literal reductions; any mismatch cause",
+  "note": "Triage (historical): our model wrong (outcome differs). Inside unchecked, signed compound division a /= b with a the type minimum and b = -1 fails in the model with Panic(0x11); solc 0.8.38 wraps and returns the minimum. The plain form a = a / b in unchecked agrees, as do checked /= (both Panic(0x11)) and unchecked *=, %=, +=, -=; observed at int8, int152 and int256, for the whole-body block and for a single unchecked statement. The initializer is the type minimum, so the operand type cannot be narrowed; fixed point: statement deletion, unchecked removal, narrower operand types and strictly smaller literal reductions; any mismatch cause. Fixed: inside unchecked a signed /= now wraps as / does (Syntax/Elab/Arms.lean, the compound-assignment arm; decoder Mode.compound removed); replay agrees (regressions/fuzzer-findings.lean.test.mjs).",
   "family": "arithmetic",
   "variant": {
     "viaIR": false,

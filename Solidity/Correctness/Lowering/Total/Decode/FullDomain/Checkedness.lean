@@ -13,14 +13,17 @@ A raw position is read in a `Mode`; the frozen reading is kept wherever it
 succeeds. An unchecked caller scope is one Source `unchecked` block around the
 body, split only at a top-level `checked { … }` region: a block at a checked
 position, its checked operators as written. Refused (`none` is a gap):
-* an operator the model checks (`+ - * ** ++ /=`) in the scope's `unchecked`
-  block, which would wrap it (`uncheckStmts` does keep `/=`, `Lower.lean`);
+* an operator the model checks (`+ - * ** ++`) in the scope's `unchecked`
+  block, which would wrap it;
 * in such a region, what the model still wraps there: `+%`…, unguarded
-  (`Checked.lean`), and `/` and unary `-`, wrapped by the scope flag if signed;
+  (`Checked.lean`), and `/`, `/=` and unary `-`, wrapped by the scope flag if
+  signed;
 * a `checked` region below the top level of an unchecked scope;
 * `ignoringOverflow`, whose guard assumes the run away as no Source statement does.
-That a `some` means what the model gives the same request is not shown here
-(the frozen `unchecked { x /= y; }` wraps a signed quotient the model checks).
+That a `some` means what the model gives the same request is not shown here.
+A signed `/=` wraps under the scope flag as `/` does (solc 0.8.38, fixture
+`scripts/differential/findings/arithmetic-4e92529160f1e59a9b05e27c.json`), so a
+compound assignment is read with the operator table of its operator.
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.Checkedness
 
@@ -50,12 +53,6 @@ def Mode.arith : Mode → BinOp → Option BinOp
   | .guarded, op => some op
   | _, op => some (unwrap op)
 
-/-- Compound assignment: as `arith`, but `/=` is checked under every scope. -/
-def Mode.compound : Mode → BinOp → Option BinOp
-  | .scoped, .div => none
-  | .guarded, .div => some .div
-  | m, op => m.arith op
-
 /-- `++`/`--` are checked in the model: not in the scope's `unchecked` block. -/
 def Mode.bumps (m : Mode) : Bool := m != .scoped
 
@@ -63,7 +60,7 @@ mutual
 /-- A raw expression with the mode's operator table applied at every node. -/
 def norm (m : Mode) : RawExpr → Option RawExpr
   | .binop op a b => do pure (.binop (← m.arith op) (← norm m a) (← norm m b))
-  | .opAssign op l r => do pure (.opAssign (← m.compound op) (← norm m l) (← norm m r))
+  | .opAssign op l r => do pure (.opAssign (← m.arith op) (← norm m l) (← norm m r))
   | .incDec op e => if m.bumps then (norm m e).map (.incDec op) else none
   | .unop op a => if m = .guarded ∧ op = .neg then none else (norm m a).map (.unop op)
   | .field e f => (norm m e).map (.field · f)
@@ -84,7 +81,7 @@ end
 
 /-- The statement head under a mode: a compound assignment's operator. -/
 def head (m : Mode) : RawStmt → Option RawStmt
-  | .opAssign op l r => (m.compound op).map (.opAssign · l r)
+  | .opAssign op l r => (m.arith op).map (.opAssign · l r)
   | s => some s
 
 /-- `head` on a `for` initializer or update, which has at most one statement. -/
