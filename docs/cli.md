@@ -147,7 +147,8 @@ solidity-lean verify Vault.sol --deny noFeeOnTransfer=assumed
 solidity-lean verify Vault.sol --require standardERC20=assumed
 ```
 
-Each key is a premise of a call pattern (`Solidity/Calculus/CallPatterns/`):
+Each key is a premise of a call pattern (`Solidity/Calculus/CallPatterns/`,
+goal `Solidity.Goals.externalCallPatterns`):
 
 | Key | Pattern | What the premise says |
 |---|---|---|
