@@ -324,12 +324,13 @@ Goals.EditorFeatures	10
 Goals.Endpoint	8292
 Goals.FailureReportsReadable	1404
 Goals.Finish	6288
+Goals.GoalPinsObserved	9032
 Goals.GoalPinsSpec	9
 Goals.Hash	11398
 Goals.Headline	7914
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	46744
+Goals.OffCriticalPath	46791
 Goals.OpcodeEval	486
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -337,7 +338,7 @@ Goals.Pins	248690
 Goals.Plan	1
 Goals.Playground	2571
 Goals.ProseCalibrated	5707
-Goals.ReentrancyShowcase	53622
+Goals.ReentrancyShowcase	53631
 Goals.Shrink	16
 Goals.SoundnessRedTeam	10
 Goals.SpecStrengthChecked	3032
@@ -345,7 +346,7 @@ Goals.TacletShapesAgree	22672
 Goals.Taclets	57
 Goals.Total	5901
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	2939
+Goals.VerifierPackageIndependent	12892
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
@@ -493,7 +494,7 @@ RedTeam.Frontend.IndexedEmitLegacy	3326
 RedTeam.Frontend.NamedArgsViaIR	3345
 RedTeam.Panic.CoverageReview	315
 RedTeam.Source.InlineArrayMobile	788
-RedTeam.Statement	39353
+RedTeam.Statement	39370
 Reentrancy.Locked	94007
 Reentrancy.NoLock	5073
 Reentrancy.Position	8243
@@ -538,6 +539,7 @@ Source.AggregateTraversal	1478
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
+StaticCallOrder	2394
 StaticLinear	76909
 Summaries.ArgumentHalts	4469
 Summaries.BodyHalts	6162

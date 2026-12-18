@@ -2,11 +2,8 @@ import Solidity.Tools.Goal
 import Solidity.Backend.AbiWorld.PublicCompilerTotal
 import Solidity.Backend.Passes.WholeProgram.Refusal
 
-/-! Exact accepted-language coverage of the eleven public compiler branches.
-The domains are recognizer preimages, not arbitrary correctness certificates.
-They retain the base: allocation recognition can require a positive base.
-Acceptance is unconditional on numeric resource bounds; static refusal
-is characterized exactly, rather than claimed absent for arbitrary frames. -/
+/-! Eleven recognizer-preimage domains retain the base (allocation may require
+it positive). Acceptance is unconditional; static refusal has exact bounds. -/
 
 namespace Solidity.Goals.AcceptedCoverage
 
@@ -19,8 +16,7 @@ deriving DecidableEq
 
 variable {C : Contract} {Γ Δ : Ctx}
 
-/-- Each independent recognizer, including the public call-path push guard.
-Earlier branches need not refuse: overlap does not remove a program from a domain. -/
+/-- Independent recognizers include the call-path push guard; earlier branches may overlap. -/
 def candidate (family : Branch) (b : Nat) (P : Prog C Γ Δ) :
     Option (Compilation b (Frag.init Γ) P) :=
   match family with
@@ -64,8 +60,7 @@ abbrev copyConstruction (b : Nat) (P : Prog C Γ Δ) : Prop := Recognized .copyC
 def Domain (b : Nat) (P : Prog C Γ Δ) : Prop :=
   ∃ family, Recognized family b P
 
-/-- Numeric conditions for the selected result. These do not assert dynamic
-state representability, termination, source admission, or byte-level execution. -/
+/-- Numeric bounds do not assert state representability, termination, source admission or byte execution. -/
 def Fits {P : Prog C Γ Δ} {b : Nat} (r : Compilation b (Frag.init Γ) P) (L frame : Nat) : Prop :=
   match r with
   | .core .. => L + Evm.Prog.pushes P ≤ Lmax
@@ -73,8 +68,7 @@ def Fits {P : Prog C Γ Δ} {b : Nat} (r : Compilation b (Frag.init Γ) P) (L fr
     L ≤ Lmax ∧ b + Γ.length ≤ frame ∧ b ≤ frame
   | _ => L ≤ Lmax ∧ b + Γ.length ≤ frame ∧ b + r.requiredFrame ≤ frame
 
-/-- Branch acceptance and public acceptance are separate: an earlier branch
-may win. Both results retain their own exact static-refusal characterization. -/
+/-- Candidate and public acceptance each have exact static-refusal bounds; an earlier branch may win. -/
 def BranchTotal (family : Branch) : Prop :=
   ∀ (C : Contract) (Γ Δ : Ctx) (b : Nat) (P : Prog C Γ Δ),
     Recognized family b P →
@@ -91,8 +85,7 @@ end Solidity.Goals.AcceptedCoverage
 namespace Solidity.Goals
 open Solidity.Goal Solidity.Evm
 
-/-- The union is exactly the accepted language, with no excluded earlier-branch
-overlaps, and every selected result has the exact numeric refusal boundary. -/
+/-- The union is exactly the accepted language, including overlaps, with selected-result bounds. -/
 @[goal Solidity.Backend.compiler_total_wide "ac-accepted-coverage"]
 def compilerTotalWide : Prop :=
   (∀ family, AcceptedCoverage.BranchTotal family) ∧

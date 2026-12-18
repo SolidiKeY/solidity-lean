@@ -4,12 +4,12 @@ import Solidity.Site.Playground.RetryAgree
 import Solidity.Site.Playground.Witnessed
 import Solidity.Site.Playground.Refuses
 
-/-! # The playground goal from its proved conjuncts
 
-Plan step `pg-playground-compose`: `Solidity.Goals.playground` assembled from the
-theorems already proved for each conjunct, under the one open hypothesis
-`RetryAgreeProof.ObligationsAgree` (the H10080 gap: it needs equations for the
-partial `elabStmtP` and `Frontend.hasLoopReturn`). The goal itself stays open. -/
+
+
+
+
+
 
 namespace Solidity.Site.Playground
 

@@ -1,34 +1,34 @@
 import Solidity.Site.Playground.RetryAgree
 
-/-! # `lowerLoops` on a body and on its `unrollLoops`
 
-Plan step `pg-lowerloops-unroll-relation`, part of `Solidity.Goals.playground`
-(H9363), toward `RetryAgreeProof.ObligationsAgree` (the H10080 gap). A retry
-elaborates `DirectRuntime.unrollLoops` of a body; this module relates what
-`Solidity.lowerLoops` makes of the two.
 
-* `eraseSpecs`: lowered output with every loop specification cleared.
-* `lowerList_unrollLoops`, `lowerLoops_unrollLoops`: on a body with
-  `unrollCommutes`, lowering the unrolled body is lowering the body and erasing,
-  as one computation: output, abrupt lists, flags, fresh counter and errors.
-* `lowerStmt_unroll_effectful`: the excluded loop, a `while` with an effectful
-  condition. Unrolled, it lowers as the rewritten `while (true) { if (!c) break;
-  body }` does, up to the erasure, when its body has `unrollCommutes`.
-* `namesList_unrollLoops`: the unrolled body's names are a sublist of the body's.
 
-`unrollCommutes` also asks that each `try` has the same `hasJump` unrolled:
-`RawStmt.anyDeep` (`Syntax/Elab/Context.lean`) is a `partial def`, so the kernel
-cannot prove that true fact. Nothing here uses `elabStmtP` or `hasLoopReturn`. -/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 namespace Solidity.Site.Playground.LowerUnrollProof
 
 open Solidity Solidity.Tools.DirectRuntime Solidity.LowerKernel
 
-/-! ## Erasure of loop specifications -/
 
-/-- Lowered output with every loop specification cleared, at any depth: the
-map `unrollLoops`, read on output. Each statement goes through `mapBlocks`, then
-a loop's specification is cleared (`RetryAgreeProof.unrollLoops_eq_map`). -/
+
+
+
+
 abbrev eraseSpecs : List RawStmt → List RawStmt := unrollLoops
 
 theorem unrollLoops_append (a b : List RawStmt) : unrollLoops (a ++ b) = unrollLoops a ++ unrollLoops b := by
@@ -40,7 +40,7 @@ theorem unrollLoops_map {α : Type} (f : α → RawStmt) (hf : ∀ a, unrollStmt
     unrollLoops (l.map f) = l.map f := by
   induction l <;> simp_all [unrollLoops]
 
-/-! ## Names -/
+
 
 mutual
 
@@ -65,9 +65,9 @@ theorem flatMapDeep_unrollLoops {α : Type} (f : RawStmt → List α)
 
 end
 
-/-- **Names.** The names of the unrolled body are a sublist of the body's
-(`elabProgAtS.go` seeds fresh names from them): unrolling adds no name. Those
-it drops are names of cleared annotations (`unrollStmt` changes nothing else). -/
+
+
+
 theorem namesList_unrollLoops (ss : List RawStmt) :
     (RawStmt.namesList (unrollLoops ss)).Sublist (RawStmt.namesList ss) := by
   refine flatMapDeep_unrollLoops _ (fun s => ?_) ss
@@ -75,13 +75,13 @@ theorem namesList_unrollLoops (ss : List RawStmt) :
     exact List.sublist_append_of_sublist_right (List.sublist_append_of_sublist_right
       (List.sublist_append_of_sublist_right (List.Sublist.refl _)))
 
-/-- The same for one statement. -/
+
 theorem names_unrollStmt (s : RawStmt) : (unrollStmt s).names.Sublist s.names := by
   simpa [RawStmt.namesList, unrollLoops] using namesList_unrollLoops [s]
 
-/-! ## Lowering: `loopFinish` -/
 
-/-- The erasure on what `lowerList`, and `lowerStmt` or `lowerLoop`, return; the abrupt list is kept. -/
+
+
 @[simp] def onList (p : List RawStmt × List Abrupt) : List RawStmt × List Abrupt := (eraseSpecs p.1, p.2)
 @[simp] def onStmt (p : RawStmt × List Abrupt) : RawStmt × List Abrupt := (unrollStmt p.1, p.2)
 
@@ -94,7 +94,7 @@ theorem lift_bind_congr {α β : Type} (x : Except String α) (f g : α → Lowe
     (h : ∀ a, x = .ok a → f a = g a) : (liftM (ElabM.lift x) >>= f) = (liftM (ElabM.lift x) >>= g) := by
   cases x <;> first | rfl | exact h _ rfl
 
-/-! `loopFinish` after its body call, in pieces (`loopFinish_eq`, by `rfl`), one `if` at a time. -/
+
 
 def tailC (spec : RawLoopSpec) (outer : LoopFlags) (exits : List Abrupt) (fl : LoopFlags)
     (before iter : List RawStmt) (cond : RawExpr) (heads : List String) : LowerM (RawStmt × List Abrupt) := do
@@ -213,7 +213,7 @@ theorem tail0_congr (c : RawExpr) (init upd : List RawStmt) (isDo : Bool) (p : L
   unfold tail0 onList; lockstep tailA_congr
 
 omit hb hi in
-/-- `loopFinish` carries the erasure through; the specification plays no part. -/
+
 theorem loopFinish_congr (c : RawExpr) (init upd : List RawStmt) (isDo : Bool)
     (x : LowerM (List RawStmt × List Abrupt)) :
     loopFinish {} c (unrollLoops init) (unrollLoops upd) isDo (onList <$> x) =
@@ -224,7 +224,7 @@ end Finish
 
 variable [FreshNames]
 
-/-! ## Lowering: lists and statements -/
+
 
 theorem list_congr {rs : Option (List String)} {s s' : RawStmt} {ss ss' : List RawStmt}
     (hs : lowerStmt rs s' = onStmt <$> lowerStmt rs s) (hj : s'.isJump = s.isJump)
@@ -295,7 +295,7 @@ theorem leaf_congr (s : RawStmt) (h : s.blocks = []) : lowerStmt rs s = onStmt <
 
 theorem nil_congr : lowerList rs [] = onList <$> lowerList rs [] := by rw [fixed.1]; rfl
 
-/-- `lowerLoop`'s rewrite of an unannotated `while` with an effectful condition. -/
+
 theorem lowerStmt_while_effectful (a : RawLoopSpec) (c : RawExpr) (b : List RawStmt)
     (hc : c.hasIncDec = true) (ha : loopAnnotated (.whileLoop a c b) = false) :
     lowerStmt rs (.whileLoop a c b) =
@@ -345,11 +345,11 @@ theorem while_effectful_congr (a' : RawLoopSpec) (c : RawExpr) (hc : c.hasIncDec
 
 end Congr
 
-/-! ### The precondition and the relation -/
+
 
 mutual
 
-/-- One statement of `unrollCommutes`. -/
+
 def unrollCommutesStmt : RawStmt → Bool
   | .ite _ t e => unrollCommutes t && unrollCommutes e
   | .unchecked b | .checked _ b | .block b => unrollCommutes b
@@ -361,9 +361,9 @@ def unrollCommutesStmt : RawStmt → Bool
   | .forLoop _ _ _ _ b | .doWhile _ b _ | .loop _ _ b => unrollCommutes b
   | _ => true
 
-/-- The bodies on which lowering commutes with unrolling: at any depth
-`lowerLoops` reaches, no annotated `while` has an effectful condition, and a
-`try` has the same `hasJump` unrolled. -/
+
+
+
 def unrollCommutes : List RawStmt → Bool
   | [] => true
   | s :: ss => unrollCommutesStmt s && unrollCommutes ss
@@ -402,10 +402,10 @@ theorem lowerStmt_unrollStmt (rs : Option (List String)) (s : RawStmt) (h : unro
   | loop a c b => exact loop_congr (lowerList_unrollLoops rs b (by simpa [unrollCommutesStmt] using h)) a c
   | _ => exact leaf_congr _ rfl
 
-/-- **Lowering commutes with unrolling, up to the erasure.** On a body with
-`unrollCommutes`, `lowerList` of the unrolled body is `lowerList` of the body
-with the specifications of its output erased: as computations in `LowerM`, so
-the abrupt lists, the flags, the elaborator's state and the errors agree. -/
+
+
+
+
 theorem lowerList_unrollLoops (rs : Option (List String)) (ss : List RawStmt) (h : unrollCommutes ss = true) :
     lowerList rs (unrollLoops ss) = onList <$> lowerList rs ss := by
   cases ss with
@@ -416,14 +416,14 @@ theorem lowerList_unrollLoops (rs : Option (List String)) (ss : List RawStmt) (h
 
 end
 
-/-- The same on `lowerLoops`, the entry the elaborator calls. -/
+
 theorem lowerLoops_unrollLoops (rs : Option (List String)) (ss : List RawStmt) (h : unrollCommutes ss = true) :
     lowerLoops rs (unrollLoops ss) = eraseSpecs <$> lowerLoops rs ss := by
   simp [lowerLoops, lowerList_unrollLoops rs ss h]
 
-/-- **The effectful-condition case.** With `c` effectful the unrolled `while a c b` lowers as the
-rewritten `while (true) { if (!c) break; b }` does under any specification, up to the erasure. For an
-annotated `a` that is not how `while a c b` itself lowers (`Examples/Site/Playground/LowerUnroll.lean`). -/
+
+
+
 theorem lowerStmt_unroll_effectful (rs : Option (List String)) (a a' : RawLoopSpec) (c : RawExpr)
     (b : List RawStmt) (hc : c.hasIncDec = true) (hb : unrollCommutes b = true) :
     lowerStmt rs (unrollStmt (.whileLoop a c b)) = onStmt <$>
