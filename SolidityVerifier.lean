@@ -105,6 +105,7 @@ import Solidity.Frontend.QualifiedUnits.Target
 import Solidity.Frontend.SolcJson.CallMetadataControls
 import Solidity.Frontend.SolcJson.CallMetadataPath
 import Solidity.Frontend.SolcJson.ConstValTotal
+import Solidity.Frontend.SolcJson.HavocSound
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case00
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case01
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case02
