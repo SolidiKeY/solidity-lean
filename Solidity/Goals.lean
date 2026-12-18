@@ -30,6 +30,7 @@ import Solidity.Goals.Hash
 import Solidity.Goals.Headline
 import Solidity.Goals.IntrinsicSession
 import Solidity.Goals.IntrinsicStorage
+import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LeanInventorySound
 import Solidity.Goals.Loops
 import Solidity.Goals.LoweringDiagram
@@ -58,6 +59,7 @@ import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Goals.SumInvariants
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
 import Solidity.Goals.TotalWide

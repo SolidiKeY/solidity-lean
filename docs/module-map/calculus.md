@@ -264,3 +264,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/PortedStorage/Print.lean` | [ported-storage-taclets.md](calculus.d/ported-storage-taclets.md) |  |
 | `Calculus/ReadBoundsStack.lean` | [shared-translator-read-bounds.md](calculus.d/shared-translator-read-bounds.md) |  |
 | `Calculus/ReadBoundsStackCorrect.lean` | [shared-translator-read-bounds.md](calculus.d/shared-translator-read-bounds.md) |  |
+| `Calculus/Sum/Spec.lean` | [si1-sum-invariants.md](calculus.d/si1-sum-invariants.md) |  |
+| `Calculus/Sum/Update.lean` | [si1-sum-invariants.md](calculus.d/si1-sum-invariants.md) |  |
+| `Calculus/Sum/Rules.lean` | [si1-sum-invariants.md](calculus.d/si1-sum-invariants.md) |  |
+| `Calculus/Sum/Formula.lean` | [si1-sum-invariants.md](calculus.d/si1-sum-invariants.md) |  |
+| `Calculus/Sum/Syntax.lean` | [si1-sum-invariants.md](calculus.d/si1-sum-invariants.md) |  |
