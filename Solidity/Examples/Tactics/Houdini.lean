@@ -36,8 +36,7 @@ example : S = {
 example : S.steps.map (·.name) = C.funs.map (·.1) := by decide +kernel
 
 /-- Any successful generation covers the constructor and every function of `C`. -/
-example [FreshNames] {args : String → List RawExpr} {S' : System C}
-    (h : System.ofContract C args = .ok S') :
+example [FreshNames] {args : String → List RawExpr} {S' : System C} (h : System.ofContract C args = .ok S') :
     S'.entries.map Site.name = ["constructor"] ∧ S'.steps.map Site.name = ["copy", "set", "poke"] :=
   System.coverage h
 

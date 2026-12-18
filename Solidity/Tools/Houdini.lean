@@ -49,12 +49,7 @@ def System.ofContract [FreshNames] (C : Contract) (args : String → List RawExp
 theorem System.coverage [FreshNames] {args : String → List RawExpr} {S : System C}
     (h : System.ofContract C args = .ok S) :
     S.entries.map Site.name = ["constructor"] ∧ S.steps.map Site.name = C.funs.map Prod.fst := by
-  unfold System.ofContract at h
-  split at h
-  · contradiction
-  split at h
-  · cases h; assumption
-  · contradiction
+  unfold System.ofContract at h; split at h <;> (try split at h) <;> first | contradiction | (cases h; assumption)
 
 open Lean in
 /-- Splice the closed calls computed by the elaborator, as in `sol[C]{ … }`.
