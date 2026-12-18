@@ -10,6 +10,7 @@ EditorFeaturesProposal	17565
 ElabKernelTotalV2	18
 ElabTotal	6895	c06a57018b78f631
 Endpoint	13
+ExternalCallPatterns	485	c06a57018b78f631
 FailureReportsReadable	3706
 Finish	25
 GoalPinSpecBase	11851
@@ -33,12 +34,12 @@ Panic	15
 PanicProvenance	74
 PanicRun	2556
 PanicSource	10635
-Pins	641131
-Pins.Stable	25799917
-Plan	1
+Pins	641131	c06a57018b78f631
+Pins.Stable	19188711	c06a57018b78f631
+Plan	1	c06a57018b78f631
 Playground	66	c06a57018b78f631
-ProseCalibrated	5007
-ProseRatioRuleSound	5291
+ProseCalibrated	5007	c06a57018b78f631
+ProseRatioRuleSound	5291	c06a57018b78f631
 ReentrancyShowcase	151
 Shrink	1245
 SpecStrengthChecked	2469

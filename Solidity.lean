@@ -1857,6 +1857,10 @@ import Solidity.Calculus.CallFunctionSearch
 import Solidity.Calculus.CallFunctionTable
 import Solidity.Calculus.CallFunctionTermPower
 import Solidity.Calculus.CallFunctionTransform
+import Solidity.Calculus.CallPatterns.ERC20
+import Solidity.Calculus.CallPatterns.ERC20Ledger
+import Solidity.Calculus.CallPatterns.Sound
+import Solidity.Calculus.CallPatterns.Value
 import Solidity.Calculus.CallResultCapture
 import Solidity.Calculus.CallResultRestore
 import Solidity.Calculus.CallSummary
@@ -3612,6 +3616,7 @@ import Solidity.Goals.EditorFeaturesProposal
 import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.Endpoint
+import Solidity.Goals.ExternalCallPatterns
 import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.Finish
@@ -4264,6 +4269,7 @@ import Solidity.Semantics.Ends
 import Solidity.Semantics.EntryReturn
 import Solidity.Semantics.ExecutionObservation
 import Solidity.Semantics.ExternalReturnBytes
+import Solidity.Semantics.ExternalReturnDataV2
 import Solidity.Semantics.ExternalTryWitness
 import Solidity.Semantics.FrameExecution.Assignment
 import Solidity.Semantics.Heap
@@ -4773,6 +4779,7 @@ import Solidity.Tools.UpstreamEntry
 import Solidity.Tools.VerifierMetadata
 import Solidity.Tools.Verify
 import Solidity.TrustSurface.Closed
+import Solidity.TrustSurface.CompiledTwinMigrationV2
 import Solidity.TrustSurface.Extract
 import Solidity.TrustSurface.Pins
 import Solidity.TypeGraph

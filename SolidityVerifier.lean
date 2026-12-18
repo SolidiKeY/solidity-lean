@@ -8,6 +8,7 @@ import Solidity.Automation.LeafReflection
 import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
+import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.ChainRules
 import Solidity.Calculus.CloseTests
 import Solidity.Calculus.ContractWorld
@@ -178,6 +179,7 @@ import Solidity.Roadmap.V16.Specifications
 import Solidity.Semantics.CtxEquiv.StorageObs
 import Solidity.Semantics.CtxEquiv.Unify
 import Solidity.Semantics.EntryReturn
+import Solidity.Semantics.ExternalReturnDataV2
 import Solidity.Semantics.Panic.Run.UpdateProofs
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.LowerUnroll

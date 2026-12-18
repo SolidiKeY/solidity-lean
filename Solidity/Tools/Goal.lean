@@ -42,7 +42,12 @@ initialize registerBuiltinAttribute {
 /-- Axiom sets recorded by `#record_axioms`, keyed by constant: the module that proves a
 goal's theorem walks its dependency closure once, and every later status check of that
 theorem reads the same `collectAxioms` result instead of walking the closure again. Only
-`#record_axioms` adds entries, and it computes them with `collectAxioms` itself. -/
+`#record_axioms` adds entries, and it computes them with `collectAxioms` itself.
+
+This module is precompiled into the `GoalPinsDeps` library (lakefile.toml), and an importer
+runs its initializers from that native library. A library linked before this extension
+existed has no initializer for it, so the first read aborts with "cannot evaluate `[init]`
+declaration ... in the same module": build `GoalPinsDeps:shared` from the same source. -/
 initialize axiomsExt : SimplePersistentEnvExtension (Name × Array Name) (NameMap (Array Name)) ←
   registerSimplePersistentEnvExtension {
     addEntryFn := fun m (n, a) => m.insert n a
