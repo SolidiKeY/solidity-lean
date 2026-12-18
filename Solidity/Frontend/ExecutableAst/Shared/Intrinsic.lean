@@ -77,7 +77,8 @@ owes it (`specPieces`), as solkey's `tagOf` does (`isSpecified contract`). -/
 def obligation (lowerBodyLoops : BodyLoopLowerer) (callPre : PlainEntryPre)
     (C : Contract) (name : String) (specified box : Bool) :
     Except String (Fml C []) :=
-  if specified || !C.inv.isEmpty then specObligation C name
-  else assertionObligation lowerBodyLoops callPre C name box
+  if specified then specObligation C name
+  else if C.inv.isEmpty then assertionObligation lowerBodyLoops callPre C name box
+  else specObligation C name
 
 end Solidity.Frontend.ExecutableAst.Shared
