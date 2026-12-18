@@ -30,6 +30,7 @@ import Solidity.Examples.Chains.StorageToMemory
 import Solidity.Examples.CheckedLinear
 import Solidity.Examples.CompleteVerification
 import Solidity.Examples.ContractTypes
+import Solidity.Examples.Correctness.ExternalReturnDataV2
 import Solidity.Examples.DecisionArrayReasons
 import Solidity.Examples.DecisionArrays
 import Solidity.Examples.DecisionBoundedInstanceSearch
