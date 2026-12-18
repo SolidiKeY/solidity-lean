@@ -168,7 +168,6 @@ import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
-import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.SumInvariants
 import Solidity.Hash.CollisionBridgeCompiler
