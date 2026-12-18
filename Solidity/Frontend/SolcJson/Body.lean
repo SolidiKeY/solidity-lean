@@ -2694,9 +2694,8 @@ partial def stmt1 (j : Json) : PM (List String) := do
         unsupported "named event arguments disagree with their resolved parameters"
       -- Legacy orders named operands by parameters; viaIR keeps source order.
       -- The body printer has no pipeline context, so do not guess a schedule,
-      -- unless no operand can fail, allocate or have an effect (a number or
-      -- bool literal, a value-typed non-constant variable): then every order
-      -- is the same, and the log is dropped.
+      -- unless no operand can fail, allocate or have an effect (a value-typed
+      -- literal or non-constant variable): every order is then the same.
       let cs := (← get).constants
       let pure_ (a : Json) := !((J.tyStr a).startsWith "literal_string" ||
         ["string", "bytes"].any (J.tyStr a).startsWith) && (J.kind a == "Literal" ||

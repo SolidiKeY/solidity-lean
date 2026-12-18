@@ -26,8 +26,7 @@ inductive HavocKind where
   | external
   deriving Repr, DecidableEq, Inhabited
 
-/-- A policy's verdict on a row whose abstraction holds the kinds `used`:
-admitted only when it uses no denied kind (`--deny havoc=…`). -/
+/-- A row using the kinds `used` is admitted when it uses no denied kind. -/
 def HavocKind.allows (deny used : List HavocKind) : Bool :=
   used.all fun k => !deny.contains k
 
@@ -102,7 +101,6 @@ def HProg.kinds {Γ Γ' : Ctx} : HProg C Γ Γ' → List HavocKind
   | .ite _ _ t _ e => t.kinds ++ e.kinds
   | .block _ b => b.kinds
 
-/-- How holes end: from a state, the outcomes a hole may have. -/
 abbrev Interp (C : Contract) : Type :=
   ∀ {Γ : Ctx}, HavocKind → Footprint Γ → (σ : State C Γ) → TRes (Out C σ.H Γ) → Prop
 
@@ -179,7 +177,6 @@ theorem runs_prog_iff (I : Interp C) {Γ Γ' : Ctx} (P : Prog C Γ Γ') (σ : St
 abbrev Filler (C : Contract) : Type :=
   ∀ {Γ : Ctx}, HavocKind → Footprint Γ → TStep C Γ Γ
 
-/-- A filler as a reading: its one outcome. -/
 def Filler.graph (f : Filler C) : Interp C := fun k fp σ r => r = f k fp σ
 
 /-- The body run by the typed run's combinators, each hole by its filler. -/
