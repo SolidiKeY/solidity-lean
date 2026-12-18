@@ -1408,7 +1408,18 @@ def collect_snapshot(directory, modules, fresh_only, provenance, stack):
     hits = directory / "kept"
     reused = set(hits.read_text().split()) if hits.exists() else set()
     for module in out:
-        provenance.setdefault(module, "kept" if module in reused else "fresh")
+        if module in reused:
+            provenance.setdefault(module, "kept")
+        elif module not in provenance:
+            # A record counts as from this build only when the build's own
+            # observer stream has the same bytes as the accepted record.
+            try:
+                built = (directory / "build-records" / f"{module}.tsv").read_bytes()
+                accepted = (records / f"{module}.tsv").read_bytes()
+            except OSError:
+                built, accepted = None, b""
+            same = built == accepted and read_record(records / f"{module}.tsv", accepted) == out[module]
+            provenance[module] = "fresh" if same else "unequal"
     return Measurements(out, (run_fp, run_env))
 
 
@@ -1519,11 +1530,17 @@ def check(directory):
             print(f"FAIL {label}: {value:.0f} > {old} (+{100 * (value - old) / max(old, 1):.1f}%, tolerance {tolerance:g}%)")
         elif added is None and value < old * (1 - tolerance / 100) and old - value > FLOOR:
             print(f"decrease {module}: {value:.0f} < {old}")
-    sources = {kind: sum(1 for m in rows if provenance.get(m) == kind) for kind in ("fresh", "kept", "compiled")}
+    sources = {kind: sum(1 for m in rows if provenance.get(m) == kind)
+               for kind in ("fresh", "kept", "compiled", "unequal")}
+    for module in targets:
+        if provenance.get(module) == "unequal":
+            print(f"heartbeats: {module}: build record missing or unequal to the accepted record; "
+                  "not counted as from this build")
+    unequal = f", {sources['unequal']} unequal to their build record" if sources["unequal"] else ""
     print(f"heartbeats: {len(rows) - mismatches} of {len(targets)} target(s) compared, {fails} over baseline, "
           f"{mismatches} measured under another environment than their baseline "
           f"(records: {sources['fresh']} from this build, {sources['kept']} kept for the same inputs, "
-          f"{sources['compiled']} compiled now; inputs in records/*.inputs.json; environment "
+          f"{sources['compiled']} compiled now{unequal}; inputs in records/*.inputs.json; environment "
           f"{run_fp or 'unrecorded'}, {unrecorded} baseline(s) without one)")
     return 1 if fails or mismatches or missing else 0
 

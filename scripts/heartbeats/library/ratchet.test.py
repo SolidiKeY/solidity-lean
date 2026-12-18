@@ -214,6 +214,52 @@ class SerialBuildTests(unittest.TestCase):
         rows = ratchet.collect(self.directory, ["First"], provenance=provenance)
         self.assertEqual((rows["First"][0][2], provenance), (8201109, {"First": "kept"}))
 
+    def test_unequal_cold_build_record_is_not_from_this_build(self):
+        canonical = "1\t1\t8201109\tdefinition x\n2\t2\t1\teoi\n"
+        for built, expected in ((canonical, "fresh"), ("1\t1\t8366000\tdefinition x\n2\t2\t1\teoi\n", "unequal"),
+                                (None, "unequal")):
+            with self.subTest(built=built):
+                def lake(args, env):
+                    if built is not None:
+                        (Path(env["HEARTBEATS_DIR"]) / "First.tsv").write_text(built)
+                    else:
+                        (Path(env["HEARTBEATS_DIR"]) / "First.tsv").write_text(canonical)
+                    return 0, []
+                inputs = {"route": ratchet.ROUTE, "environment": ratchet.environment_fingerprint(self.tools.environment)}
+                self.tools.inputs.return_value = {"First": inputs}
+                self.tools.inputs.side_effect = None
+                def kept(modules, records, *, snapshot):
+                    ratchet.write_inputs(records / "First.inputs.json", inputs)
+                    return {"First": self.directory / "store.tsv"}
+                self.tools.kept.side_effect = kept
+                def measure(tools, module, dest, inputs):
+                    (dest / f"{module}.tsv").write_text(canonical)
+                    return True
+                with mock.patch.object(ratchet, "lake", side_effect=lake), \
+                     mock.patch.object(ratchet, "measure", side_effect=measure), \
+                     mock.patch.object(ratchet, "source", return_value=__file__):
+                    self.assertEqual(ratchet.build(self.directory, ["First"]), 0)
+                (self.directory / "store.tsv").unlink()
+                if built is None:
+                    (self.directory / "build-records/First.tsv").unlink()
+                provenance = {}
+                rows = ratchet.collect(self.directory, ["First"], provenance=provenance)
+                self.assertEqual((rows["First"][0][2], provenance), (8201109, {"First": expected}))
+                out = []
+                with mock.patch.object(ratchet, "collect", return_value=rows) as collect, \
+                     mock.patch.object(ratchet, "read_baselines", return_value={}), \
+                     mock.patch.object(ratchet, "git", return_value="base\n"), \
+                     mock.patch("builtins.print", side_effect=lambda *a, **k: out.append(" ".join(map(str, a)))):
+                    collect.side_effect = lambda d, t, provenance: provenance.update({"First": expected}) or rows
+                    self.assertEqual(ratchet.check(self.directory), 0)
+                summary = out[-1]
+                if expected == "fresh":
+                    self.assertIn("records: 1 from this build, 0 kept for the same inputs, 0 compiled now;", summary)
+                else:
+                    self.assertIn("records: 0 from this build, 0 kept for the same inputs, 0 compiled now, "
+                                  "1 unequal to their build record;", summary)
+                    self.assertIn("not counted as from this build", "\n".join(out))
+
     def test_pin_transitive_artifacts_and_exclude_local_search(self):
         records = self.directory
         self.tools.lean = "/toolchain/bin/lean"
