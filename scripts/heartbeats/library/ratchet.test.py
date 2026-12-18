@@ -705,6 +705,38 @@ class MeasurementInputsTests(unittest.TestCase):
             tools.verify_snapshot()
         self.assertNotEqual(before, tools.kept(["A.Top"]))
 
+    def test_relative_literal_never_stamps_directories_above_root(self):
+        # H11426: "../../" tried against ROOT leaves the checkout (here into
+        # the directory above the temporary root, which other runs write).
+        tools = self.tools({"A.Top": "1", "A.Mid": "2", "A.Leaf": "3"})
+        nested = self.root / "A/B/Top.lean"
+        nested.parent.mkdir(parents=True)
+        (self.root / "A/Top.lean").write_text('solc_import "../../tests/solc/R.ast.json" hash 0')
+        tools.setups["A.Top"]["name"] = "A.Top"
+        fixture = self.root / "tests/solc/R.ast.json"
+        fixture.parent.mkdir(parents=True)
+        fixture.write_text("first")
+        outside = self.root.parent.parent
+        with mock.patch.object(ratchet, "module_file", return_value=nested), \
+             mock.patch.object(ratchet, "replay_source", return_value=nested):
+            nested.write_text((self.root / "A/Top.lean").read_text())
+            tools.kept(["A.Top"])
+            root = Path(os.path.realpath(self.root))
+            store = Path(os.path.realpath(self.store))
+            above = Path(os.path.realpath(outside))
+            self.assertEqual([p for p in tools.stamps if Path(os.path.realpath(p)).is_relative_to(above)
+                              and not Path(os.path.realpath(p)).is_relative_to(root)
+                              and not Path(os.path.realpath(p)).is_relative_to(store)], [])
+            self.assertIn(fixture.resolve(), {Path(k).resolve() for k in tools.external[nested] if k != "fixtures"})
+            # Writes above ROOT do not abort the measurement.
+            (outside / f"unrelated-{os.getpid()}").mkdir()
+            self.addCleanup((outside / f"unrelated-{os.getpid()}").rmdir)
+            tools.verify_snapshot()
+            # A real change of the in-ROOT fixture still does.
+            fixture.write_text("second")
+            with self.assertRaisesRegex(ValueError, "input changed"):
+                tools.verify_snapshot()
+
     def inventory_tools(self):
         tools = self.tools({"A.Top": "1"})
         (self.root / "A/Top.lean").write_text("#verifier_package_snapshot")

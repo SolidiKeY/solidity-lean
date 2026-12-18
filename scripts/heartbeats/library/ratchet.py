@@ -841,6 +841,15 @@ class Tools:
         for name in re.findall(r'"([^"\n]+\.(?:json|txt|lean|sol))"', text):
             for base in (path.parent, ROOT):
                 candidate = base / name
+                # H11426: a "../" literal tried against ROOT can point above
+                # the checkout, into directories other builds write. Never
+                # watch or stamp there; an existing file there is bound by
+                # content only (and checked again at acceptance).
+                real = pathlib.Path(os.path.realpath(candidate))
+                if not real.is_relative_to(pathlib.Path(os.path.realpath(ROOT))):
+                    if real.is_file():
+                        result[str(real)] = file_sha256(real)
+                    continue
                 self.watch(candidate)
                 if candidate.is_file():
                     result[str(candidate)] = self.digest(candidate)
