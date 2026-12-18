@@ -14,9 +14,10 @@ Events, metadata, the constructor that only sets metadata, and the EIP-2612
 permit/domain-separator code (ecrecover, chain id) are omitted.
 
 The unchecked credits cannot wrap in storage reachable from zero-initialized
-balances (every balance is at most totalSupply), but that finite-support sum
-invariant is not expressible here and is not assumed: both word cases of each
-unchecked operation are specified for arbitrary typed stores.
+balances (every balance is at most totalSupply). The separate sum specification
+and proof in `Examples/Goals/SumInvariants.lean` establish conservation on
+committed runs. The obligations below still cover both word cases of each
+unchecked operation for arbitrary typed stores.
 Verdicts are on the declarations below: a `theorem` is proved by sol_prove,
 a `def` keeps the full obligation as UNKNOWN.
 -/
