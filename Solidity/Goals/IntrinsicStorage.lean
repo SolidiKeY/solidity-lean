@@ -12,21 +12,21 @@ list never enumerated, without finite-support or zero-default assumptions.
 
 For a completed transaction of a determined body (`Laws.transacts`) or selected
 constructor (`Laws.deploys`), `IntrinsicStorage.Frame.call` or `Frame.create` at some
-fuel gives the actual frame result and its hashed inputs, including inputs before
-caught or uncaught revert and before rollback discards writes. Witnessed fuel and
-equality to that result exclude insufficient prefixes. Ideal slot terms (`Storage.Loc`, `Pre`)
-and concrete preimages (`encoded`, byte lists) remain separate: the laws speak
-only of encoded inputs, without assuming keccak injectivity, correspondence of
+fuel gives the actual frame result and the slot preimages and inputs it hashes, including
+those before caught or uncaught revert and before rollback discards writes. Witnessed
+fuel and equality to that result exclude insufficient prefixes. Ideal slot terms
+(`Storage.Loc`, `Pre`) and concrete preimages (`encoded`, byte lists) remain separate:
+the laws speak only of encoded inputs, without assuming keccak injectivity, correspondence of
 terms and hashes, a toy store or a chosen trace. Whole-session/frame preimage equality
 and calling-out frame reachability from session strategy and history remain session
 obligations; the opaque caller-side `Entry.result` decoder is not instrumented.
 
 *What this pins about `Forward`.* `IntrinsicStorage.stored` follows the
 `fallback` edge of `IntrinsicStorage.Child` for every key not explicitly held in
-a mapping. A typed world with a mapping therefore contains one encoded `Pre.entry`
-per key value, distinct by `encoded_inj`: `2 ^ 160` for `address`, `2 ^ 256` for
-`uint256` or `bytes32`, and more than `2 ^ 128` for key types wider than 128 bits.
-A world with such a mapping in an account's storage is wide-keyed. Through
+a mapping, so for a typed world whose account storage holds a mapping it contains one
+encoded `Pre.entry` per key value, distinct by `encoded_inj`: `2 ^ 160` for `address`,
+`2 ^ 256` for `uint256` or `bytes32`, more than `2 ^ 128` for any key type wider than
+128 bits. Call such a world wide-keyed. Through
 `Laws.stored_hashed`, `slotHashed_sub` and `listed_resumes`, all are in `I.hashed`
 for runs resumed at a wide-keyed world and listed worlds whose typed world is
 wide-keyed, at every bound.
