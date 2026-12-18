@@ -1,20 +1,26 @@
 {
   "corpus": "keyext.solidity.examples/contracts",
-  "solkeyCommit": "41aa6f4ec088eda2d2131f80fa6dae77e4ba6deb",
+  "solkeyCommit": "664dd69818e9a7c6637b81d6c45123ce4a09781e",
   "compiler": "soljson-v0.8.38+commit.1835d247.js",
   "functions": 348,
-  "admitted": 52,
-  "refused": 296,
+  "admitted": 117,
+  "refused": 231,
   "reasons": {
-    "contract specification": 83,
-    "compact verifier: unsupported type address": 76,
-    "contract member": 61,
-    "state initializer or constant": 27,
-    "unknown `@custom:key` directive `noCallback`": 18,
+    "constructor or modifiers": 51,
+    "compact verifier: unsupported type declaration": 45,
+    "non-builtin call": 34,
+    "non-builtin member call": 23,
+    "compact verifier: unsupported expression": 14,
+    "compact verifier: unsupported type string": 12,
     "inheritance or interface": 12,
-    "non-builtin call": 8,
-    "constructor or modifiers": 5,
-    "unsupported specification suffix": 3,
-    "unsupported specification token ->": 3
+    "tagged `@custom:key skip`": 10,
+    "compact verifier: unsupported type uint8": 9,
+    "expected explicit tuple": 8,
+    "compact verifier: unsupported type enum Enum.Status": 4,
+    "specification directive": 3,
+    "compact verifier: unsupported type address": 2,
+    "unknown name TARGET_AMOUNT": 2,
+    "offset: a parameter named result, which the obligation names": 1,
+    "reset: a parameter named old, which the obligation names": 1
   }
 }
