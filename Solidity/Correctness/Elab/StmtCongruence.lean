@@ -291,12 +291,12 @@ arguments, a tuple's declarations and a `try`'s success and panic clauses.
 The statements `pre` put before the success clause are not described, and
 `opAssign` also holds where the wrapped right-hand side is a call. -/
 inductive Stmt1Site (sc : ElabScope) (s : RawStmt) : Site → Prop
-  | opAssign {op l r Γ e} : s = .opAssign op l r →
-      (op.isArith && !op.hasCompoundAssign && op != .pow) = true → Out sc ctx Γ →
+  | opAssign {op l r Γ₀ Γ e} : s = .opAssign op l r →
+      wrapsOpAssign C sc.unchecked Γ₀ op l = true → Out sc ctx Γ₀ → Out sc ctx Γ →
       Out sc (ElabM.lift (narrowWrapNode C sc.unchecked Γ (.binop op l r))) e →
       Stmt1Site sc s (.stmt1 (.assign l e))
-  | opAssignP {op l r Γ e} : s = .opAssign op l r →
-      (op.isArith && !op.hasCompoundAssign && op != .pow) = true → Out sc ctx Γ →
+  | opAssignP {op l r Γ₀ Γ e} : s = .opAssign op l r →
+      wrapsOpAssign C sc.unchecked Γ₀ op l = true → Out sc ctx Γ₀ → Out sc ctx Γ →
       Out sc (ElabM.lift (narrowWrapNode C sc.unchecked Γ (.binop op l r))) e →
       (e matches .call ..) = true →
       Stmt1Site sc s (.stmtP (.assign l e))
@@ -375,8 +375,8 @@ theorem elabStmt1With_agree_at (rc rc' : ElabRec C) (sc : ElabScope) (s : RawStm
     | exact h _ (.loop rfl ‹_›)
     | exact h _ (.requireData rfl ‹_›)
     | exact h _ (.require rfl ‹_›)
-    | exact h _ (.opAssign rfl ‹_› ‹_› ‹_›)
-    | exact h _ (.opAssignP rfl ‹_› ‹_› ‹_› ‹_›)
+    | exact h _ (.opAssign rfl ‹_› ‹_› ‹_› ‹_›)
+    | exact h _ (.opAssignP rfl ‹_› ‹_› ‹_› ‹_› ‹_›)
     | (apply eagerArgsWith_agree; intro a ha; exact h _ (.revertErr rfl ha))
 
 /-- Elaboration agrees at the original reader and at the two reader updates

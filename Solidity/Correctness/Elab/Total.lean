@@ -214,13 +214,20 @@ private theorem binary_congr (C : Contract) (rc rc' : ElabRec C)
     split
     · exact eager_pair_congr C H K a b _ _ ha hb
     · exact eager_pair_congr C H K b a _ _ hb ha
+  -- the signed `**` guard captures its operands with no expected types
+  have he' :
+      eagerArgsWith C H (if C.evalOrder.binaryLeftToRight then [a,b] else [b,a]) false [] =
+      eagerArgsWith C K (if C.evalOrder.binaryLeftToRight then [a,b] else [b,a]) false [] := by
+    split
+    · exact eager_pair_congr C H K a b _ _ ha hb
+    · exact eager_pair_congr C H K b a _ _ hb ha
   have hp := binop_helper_congr C H K op a b ha hb
   unfold hoistWith
   extract_lets
   rw [hfold]
   simp -zeta only [pure_bind]
   dsimp +zetaDelta only
-  rw [he, ha, hp]
+  rw [he, he', ha, hp]
 
 omit [FreshNames] in
 private theorem foldConst_structural (e s : RawExpr) (hf : e.foldConst = .ok s)

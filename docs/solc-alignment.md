@@ -28,17 +28,21 @@ now agree (`scripts/differential/regressions/fuzzer-findings.lean.test.mjs`):
   divided by `-1` is the minimum (fixture
   `scripts/differential/findings/arithmetic-4e92529160f1e59a9b05e27c.json`;
   Solidity documentation, "Checked or Unchecked Arithmetic"). The elaborator's
-  compound-assignment arm (`Syntax/Elab/Arms.lean`) reads it through
-  `narrowWrapNode` under `unchecked`, and the lowering decoder's checkedness
+  compound-assignment arm (`Syntax/Elab/Arms.lean`, `wrapsOpAssign`) reads it
+  through `narrowWrapNode` under `unchecked`, and the lowering decoder's checkedness
   component reads `/=` with the operator table of `/` (its `Mode.compound`,
   commit `3c99bc9055`, followed the earlier model and is removed).
 - A checked signed `a ** n` whose magnitude reaches `2^256` reverts with
   `Panic(0x11)`, not empty data (fixtures `arithmetic-{c7ce6c47,eb1d3fa7,95ea63a8,
   53236b68,f0515df3,3fab9cb6,e681b46d,cef229ac}*.json`; Solidity documentation,
   "Panic via assert and Error via require", code `0x11`). Where failure data is
-  observable, the elaborator first multiplies `|a|` out with checked `uint256`
-  `*` (`Syntax/Elab/Arms.lean`, as for unsigned `**`); the value is still
-  `Val.checkedSignedPower`.
+  observable, the elaborator's hoist of a checked signed `**`
+  (`Syntax/Elab/Arms.lean`) emits the additive v2 guard
+  `NumericV2.checkedSignedPower` (`panicStmt 0x11 (powerFits a b)`, exact by
+  `NumericV2Correct`) before the unchanged v1 value `Val.checkedSignedPower`.
+  The v1 value alone still fails with empty data, so a consumer that compiles
+  it without the elaborator's guard (the `Backend` signed-power passes) does
+  not carry the payload.
 
 ## Evaluation order
 

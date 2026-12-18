@@ -1,5 +1,6 @@
 import Solidity.Syntax.Elab.Lower
 import Solidity.Syntax.Elab.SliceCopy
+import Solidity.Syntax.NumericV2
 
 /-!
 # The elaborator's arms
@@ -77,6 +78,21 @@ structure ElabRec where
   elabTuple : (ts : List (Option RawExpr)) → (rhs : RawExpr) → (direct : Bool := false) →
     ElabM (SProg C)
   deriving Inhabited
+
+/-- The additive v2 guard of a checked signed `**`: `NumericV2.checkedSignedPower`'s
+`panicStmt 0x11 (powerFits a b)`, whose value half is `Val.checkedSignedPower`.
+Irreducible, so that elaborator proofs never unfold its exponent table. -/
+@[irreducible] def signedPowerGuard {Γ : Ctx} (a : Val C Γ .int) (b : Val C Γ .uint) :
+    Stmt C Γ Γ :=
+  (Val.NumericV2.checkedSignedPower a b).1
+
+/-- An operator assignment read as `l = l ⊕ r` with the wrapped value: the
+operators without a checked compound form, and inside `unchecked` a signed
+`/=`, which wraps as `/` does (solc 0.8.38: `type(int).min /= -1` is the
+minimum, H10233); outside `unchecked` `/=` stays checked. -/
+def wrapsOpAssign (unc : Bool) (Γ : ECtx) (op : BinOp) (l : RawExpr) : Bool :=
+  (op.isArith && !op.hasCompoundAssign && op != .pow) ||
+    (op == .div && unc && (intTyOf C Γ l).any (fun (p, _) => p == .int))
 
 /-- `hoist`, outside its `mutual` block (`elabRec`). -/
 def hoistWith (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := fun s0 =>
@@ -159,36 +175,23 @@ def hoistWith (rc : ElabRec C) : RawExpr → ElabM (SProg C × RawExpr) := fun s
         let Q ← elabStmtsP body
         return (P ++ Q, .name r)
       if (intTyOf C (← ctx) a).any (fun (p, _) => p == .int) then
-        -- Signed: solc's checked `int ** uint` raises Panic(0x11) when the
-        -- magnitude `|a|^b` reaches 2^256 (H10233 fixtures). The unsigned
-        -- loop on `|a|` fails at the same point by a checked `*`; below
-        -- 2^256 the signed power is evaluated as before.
+        -- Signed: solc's checked `int ** uint` raises Panic(0x11) on every
+        -- overflow, including a magnitude `|a|^b` of 2^256 or more (H10233).
+        -- The additive v2 range guard (`NumericV2.powerFits`, proved exact in
+        -- `NumericV2Correct`) runs before the unchanged v1 value.
         let n := widthIn C (← ctx) a
-        let ltr := C.evalOrder.binaryLeftToRight
-        let (P, values) ← eagerArgsWith C hoist (if ltr then [a, b] else [b, a])
-          (expected := if ltr then [some .int, some .uint] else [some .uint, some .int])
+        let (P, values) ← eagerArgsWith C hoist
+          (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a])
         let [first, last] := values | throw "power operand capture changed arity"
-        let (a, b) := if ltr then (first, last) else (last, first)
-        let m := toString (← freshCapture "se")
-        let r := toString (← freshCapture "se")
-        let i := toString (← freshCapture "se")
-        let fail : RawStmt := .revertRaw (.bytesLit
-          ((Semantics.encodePanic 0x11).map UInt8.toNat))
-        let word : RawExpr := .call "uint" [a]
-        let body : List RawStmt := [
-          .decl (.named "uint") m
-            (some (.ternary (.binop .lt a (.num 0)) (.binop .subW (.num 0) word) word)),
-          .ite (.binop .le (.name m) (.num 1)) []
-            [.ite (.binop .lt b (.num 256)) [] [fail],
-             .decl (.named "uint") r (some (.num 1)),
-             .decl (.named "uint") i (some (.num 0)),
-             .whileLoop {} (.binop .lt (.name i) b)
-               [.assign (.name r) (.binop .mul (.name r) (.name m)),
-                .assign (.name i) (.binop .add (.name i) (.num 1))]]]
-        -- the power itself, at the base's type: its range check is unchanged
-        let v := toString (← freshCapture "se")
-        let Q ← elabStmtsP (body ++ [.decl (.named (tyName .int n)) v (some (.binop .pow a b))])
-        return (P ++ Q, .name v)
+        let (a, b) := if C.evalOrder.binaryLeftToRight then (first, last) else (last, first)
+        let Γ ← nctx
+        let av ← checkIn C Γ .int a
+        let bv ← checkIn C Γ .uint b
+        let x ← captureAs C "se" (.val .int n)
+        let Q ← narrowCheck C .int n (.name (toString x))
+        return (P ++ [.of Γ (signedPowerGuard C av bv),
+            .of Γ (.declLocal .int x (some (.checkedSignedPower av bv)))] ++ Q,
+          .name (toString x))
     if op.shortCircuits then
       let (P, a) ← hoist a
       if b.hasCall || b.hasIncDec || hasNarrow C (← ctx) b ||
@@ -1859,11 +1862,8 @@ def elabStmt1With (rc : ElabRec C) : RawStmt → ElabM (SProg C) := fun s0 =>
   | .opAssign op l r => do
     -- `&= |= ^= <<= >>=` and a wrapping `+=`: `l = l ⊕ r`, the target's
     -- effects already captured (`hoistStmt`), so reading it twice is safe
-    -- inside `unchecked` a signed `/=` wraps as `/` does (solc: `type(int).min
-    -- /= -1` is the minimum, H10233); it is checked only outside `unchecked`
-    let wrapsDiv := op == .div && (← read).unchecked &&
-      (intTyOf C (← ctx) l).any (fun (p, _) => p == .int)
-    if (op.isArith && !op.hasCompoundAssign && op != .pow) || wrapsDiv then
+    -- (and a signed `/=` inside `unchecked`, `wrapsOpAssign`)
+    if wrapsOpAssign C (← read).unchecked (← ctx) op l then
       let e ← ElabM.lift (narrowWrapNode C (← read).unchecked (← ctx) (.binop op l r))
       -- a signed wrap is a cast, captured (`narrowWrapNode`)
       if e matches .call .. then return ← elabStmtP (.assign l e)

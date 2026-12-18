@@ -72,7 +72,8 @@ theorem selected_opAssignP [FreshNames] (C : Contract) (w : ExprWeights)
     (reserve : w.assignment + signedBudget w n < w.compound op) :
     Stmt1Site C sc (.opAssign op l r) (.stmtP (.assign l e)) ∧
       exprPotential w (.assign l e) < exprPotential w (.opAssign op l r) := by
-  refine ⟨.opAssignP rfl guard context output (by cases e <;> exact call), ?_⟩
+  refine ⟨.opAssignP rfl (by simp only [wrapsOpAssign, guard, Bool.true_or]) context context
+    output (by cases e <;> exact call), ?_⟩
   rcases signed_op with rfl | rfl
   · exact addW_assignment_lt w n l r e output_bound reserve
   · exact subW_assignment_lt w n l r e output_bound reserve
