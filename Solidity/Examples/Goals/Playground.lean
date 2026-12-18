@@ -53,7 +53,7 @@ example : ¬ Witnessed (Json.arr #[Json.mkObj [("status", toJson "refuted")]]) :
 example : (pageLabel "proved", pageLabel "refuted", pageLabel "unsupported",
     pageLabel "pending") = ("proved", "wrong", "unsupported", "unknown") := by decide
 
-/-- `unsupported` has its own label, apart from `pending`, `proved` and `refuted` (H9726). -/
+/-- `unsupported` has its own label, apart from `pending`, `proved` and `refuted`. -/
 example : pageLabel "unsupported" ≠ pageLabel "pending" ∧
     pageLabel "unsupported" ≠ pageLabel "proved" ∧
     pageLabel "unsupported" ≠ pageLabel "refuted" := by decide
