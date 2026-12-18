@@ -43,9 +43,11 @@
  * (`row` names the failing obligation).  Refused: a contract that inherits
  * (its bases' clauses would be assumed too), one whose `contract` does not
  * start its line, and invariant clauses not on `///` lines of the contract or
- * its loops.  The Lean statement of the
- * filter and its soundness: `Solidity.Houdini.filter_inductive`
- * (Solidity/Tools/Houdini.lean).
+ * its loops.  The Lean model of the per-obligation filter and its soundness
+ * is `Solidity.Houdini.filter_inductive` (Solidity/Tools/Houdini.lean); this
+ * CLI is not that function: it probes at whole-function row granularity and
+ * may drop more (a larger mutually supporting group), and its `kept` set is
+ * trusted only because the final `verify` checks it as a whole.
  */
 import {readFileSync, writeFileSync, rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
