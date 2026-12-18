@@ -17,6 +17,7 @@ import Solidity.Examples.Backend.BytesFullMachine.SourceErasure
 import Solidity.Examples.Backend.BytesFullMachine.StorageLoop
 import Solidity.Examples.Backend.BytesFullMachine.SymbolicStorage
 import Solidity.Examples.Backend.BytesFullMachine.TerminalLifetime
+import Solidity.Examples.Correctness.CompiledTwinMigrationV2
 import Solidity.Examples.Correctness.Lowering.EmptyCallerInitial
 import Solidity.Examples.Docs.ProseCalibrated.Allowance
 import Solidity.Examples.ElabTotal.AbiFnType
