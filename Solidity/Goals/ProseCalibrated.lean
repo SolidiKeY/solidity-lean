@@ -92,8 +92,7 @@ inductive Denominator where
 /-- No discretionary exclusion list: audits alone are temporarily unenforced.
 `kind` and `area` are frozen classifications, not candidate-supplied headers. -/
 structure Scope where
-  /-- Exempt segments by occurrence only. External binding checks canonical header syntax
-  and registry membership. -/
+  /-- Exempt only per occurrence; external binding checks canonical header syntax and registry membership. -/
   registeredImport : RepoPath → Nat → Nat → Bool
   verified : List GeneratedEntry
   provenance : String
@@ -209,8 +208,7 @@ structure Laws : Prop where
   codeFreePadding : ∀ (p : Policy) (t : Tree) (f : File), (∀ l ∈ f.lines, l.hasCode = false) →
     (∀ a, denominator p.scope (t ++ [f]) a = denominator p.scope t a) ∧
     (accepts p t = false → accepts p (t ++ [f]) = false)
-  /-- Append fixes policy and existing output/generator blobs. The law requires
-  unchanged verification identities. -/
+  /-- Requires append to keep policy, existing output/generator blobs and verification identities. -/
   generatedPadding : ∀ (p : Policy) (t : Tree) (f : File), verified p.scope f = true →
     accepts p (t ++ [f]) = accepts p t
   symmetricExclusion : ∀ (s : Scope) (f : File), verified s f = true →
@@ -232,8 +230,7 @@ execution semantics and independent raw-input bindings for measured commit/path/
 identities, reach and area, lexer/category counts (Unicode whitespace, comment spans,
 docstring subset, occurrences), registered-root process-ID imports, self/repository
 denominators, frozen policy parsing, historical selection/provenance and external
-generator reproduction.
-Bindings must omit acceptance and cannot assume the result equality.
+generator reproduction; bindings must omit acceptance and not assume the result equality.
 -/
 structure CheckerInterface (Raw : Type) where
   /-- Actual execution of the specifically identified checker artifact. -/
@@ -269,9 +266,8 @@ def ImplementationCorrespondence {Raw : Type} (i : CheckerInterface Raw) : Prop 
 end ProseCalibrated
 
 /-- Arithmetic and classification laws proved by `Solidity.Docs.prose_calibrated_ratio_rule_sound`.
-Actual pb2 must separately prove
-`ProseCalibrated.ImplementationCorrespondence` with its own path authorization.
-Arithmetic alone gives no evidence that Python parses, measures or verifies correctly. -/
+Actual pb2 must separately prove `ProseCalibrated.ImplementationCorrespondence` with its own
+path authorization: arithmetic gives no evidence Python parses, measures or verifies correctly. -/
 @[goal Solidity.Docs.prose_calibrated_ratio_rule_sound "pb2-prose-ratio-rule"]
 def proseCalibratedRatioRuleSound : Prop := ProseCalibrated.Laws
 
