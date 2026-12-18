@@ -2202,6 +2202,11 @@ import Solidity.Calculus.Step
 import Solidity.Calculus.StepFragment
 import Solidity.Calculus.StmtSound
 import Solidity.Calculus.StorageOnlyHavoc
+import Solidity.Calculus.Sum.Formula
+import Solidity.Calculus.Sum.Rules
+import Solidity.Calculus.Sum.Spec
+import Solidity.Calculus.Sum.Syntax
+import Solidity.Calculus.Sum.Update
 import Solidity.Calculus.Surface
 import Solidity.Calculus.SurfaceNotation
 import Solidity.Calculus.SurfaceRevert
@@ -3618,6 +3623,7 @@ import Solidity.Goals.Hash
 import Solidity.Goals.Headline
 import Solidity.Goals.IntrinsicSession
 import Solidity.Goals.IntrinsicStorage
+import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LeanInventorySound
 import Solidity.Goals.Loops
 import Solidity.Goals.LoweringDiagram
@@ -3646,6 +3652,7 @@ import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
+import Solidity.Goals.SumInvariants
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
 import Solidity.Goals.TotalWide
@@ -4384,6 +4391,7 @@ import Solidity.Solkey.ScopedFlip
 import Solidity.SortCheck.Annotations
 import Solidity.SortCheck.Faithfulness
 import Solidity.SortCheck.Parser
+import Solidity.Soundness.RedTeam.Census
 import Solidity.Source.Agreement.BoolSlot
 import Solidity.Source.Agreement.BoolSlotAnd
 import Solidity.Source.Agreement.BoolSlotAssign
@@ -4736,6 +4744,7 @@ import Solidity.Tools.GoalPins.Laws
 import Solidity.Tools.GoalPins.ObservedCorrect
 import Solidity.Tools.GoalPins.Sha256
 import Solidity.Tools.GoalPins.Split
+import Solidity.Tools.Houdini
 import Solidity.Tools.Inspect
 import Solidity.Tools.Latex
 import Solidity.Tools.LatexSolkey
