@@ -61,6 +61,7 @@ runs N at once.
 import contextlib
 import ctypes
 import select
+import signal
 import struct
 import weakref
 import concurrent.futures, hashlib, itertools, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile
@@ -1410,13 +1411,43 @@ def measure(tools, module, records, inputs):
         raise ValueError(f"heartbeats: replay command changed for {module}")
     if requires_fresh_replay(inputs) and tools.git_sources(env) != tools.git_names:
         raise ValueError("heartbeats: Git inventory changed with reserved outputs")
-    done = subprocess.run(argv, cwd=ROOT, env=env,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if done.returncode == 0:
-        if setup_path.read_bytes() != payload or file_stamp(setup_path) != stamp:
-            raise ValueError(f"heartbeats: setup replaced during replay of {module}")
-        tools.verify_files(module, inputs)
-    return done.returncode == 0
+    # Output goes to unnamed files outside the checkout; only a failure reads them.
+    parent = scratch_parent()
+    with tempfile.TemporaryFile(dir=parent) as out, tempfile.TemporaryFile(dir=parent) as err:
+        done = subprocess.run(argv, cwd=ROOT, env=env, stdout=out, stderr=err)
+        if done.returncode != 0:
+            raise ValueError(f"heartbeats: pinned measurement failed for {module}: "
+                             f"{exit_status(done.returncode)}\n"
+                             f"stdout tail:\n{output_tail(out)}\nstderr tail:\n{output_tail(err)}")
+    if setup_path.read_bytes() != payload or file_stamp(setup_path) != stamp:
+        raise ValueError(f"heartbeats: setup replaced during replay of {module}")
+    tools.verify_files(module, inputs)
+    return True
+
+
+REPLAY_TAIL_BYTES, REPLAY_TAIL_LINES = 64 * 1024, 200
+
+
+def exit_status(code):
+    if code < 0:
+        try:
+            name = signal.Signals(-code).name
+        except ValueError:
+            name = f"signal {-code}"
+        return f"killed by {name} (exit status {code})"
+    return f"exit status {code}"
+
+
+def output_tail(stream):
+    """The last REPLAY_TAIL_LINES lines within the last REPLAY_TAIL_BYTES bytes."""
+    size = stream.seek(0, os.SEEK_END)
+    stream.seek(max(0, size - REPLAY_TAIL_BYTES))
+    lines = stream.read().decode(errors="replace").splitlines()
+    cut = size > REPLAY_TAIL_BYTES or len(lines) > REPLAY_TAIL_LINES
+    lines = lines[-REPLAY_TAIL_LINES:]
+    if not lines:
+        return "  (empty)"
+    return "\n".join(([f"  ... ({size} bytes, tail only)"] if cut else []) + [f"  {l}" for l in lines])
 
 
 def compile_record(tools, module, scratch, inputs):
