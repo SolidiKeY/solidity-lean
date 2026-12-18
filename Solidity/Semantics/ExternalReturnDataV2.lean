@@ -62,6 +62,23 @@ def observe (rets : Binders ρ) : Response → Observation C H ρ
     | .panic code => .panic code
     | .other => .other data
 
+/-- Success and failure stay distinct, even with equal bytes. -/
+theorem success_ne_failure (data data' : List UInt8) :
+    Response.success data ≠ .failure data' := nofun
+
+/-- A delivered success always reaches the decoder, whatever its bytes. -/
+theorem observe_success (rets : Binders ρ) (data : List UInt8) :
+    observe (C := C) (H := H) rets (.success data) =
+      .returned (ExternalReturnBytes.decode rets data) := rfl
+
+/-- A delivered failure never becomes a returned observation. -/
+theorem observe_failure_ne_returned (rets : Binders ρ) (data : List UInt8)
+    (r : TRes (TEnv C H ρ × List Word)) :
+    observe rets (.failure data) ≠ .returned r := by
+  intro h
+  simp only [observe] at h
+  split at h <;> cases h
+
 /-- Response dispatch and primitive decoding at the external table branch
 of TRun.tryCall, before choosing or running a continuation. -/
 def intrinsic (rets : Binders ρ) : ExtResult → Observation C H ρ

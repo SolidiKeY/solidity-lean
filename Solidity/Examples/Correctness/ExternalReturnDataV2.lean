@@ -70,6 +70,11 @@ theorem panic_suffix : checkFailure (encodePanic 17 ++ [255]) (.panic ⟨17, rfl
     (.panic ⟨17, rfl⟩) :=
   checkedFailure (.panic rfl)
 
+/-- The same bytes as a failure never decode as the true flag. -/
+theorem failure_not_true : observe (C := C) (H := []) flag (.failure (wordBytes 1)) ≠
+    .returned (.ok ((true, ()), [])) :=
+  observe_failure_ne_returned flag _ _
+
 /-- A word-only table cannot justify arbitrary supplied success bytes. -/
 theorem mismatched_word :
     ¬ Compatible flag (.success (wordBytes 1)) (.ok [⟨0, rfl⟩]) := by
