@@ -111,39 +111,59 @@ the entries that differ and fails: no delta and no pass across environments (H10
 For the library ratchet the environment also has a `runtime` entry, so a baseline is
 bound to the compiler it was measured with (below).
 
+Measured for H10202 on 071cd2c60c8b merged onto f675d15456: the count of
+`Solidity.Tools.CreationTryReplay` and `LibraryTryReplay` (8201109/8030345 raw) is the
+same fresh from the ratchet's build and compiled afterwards, over imports built with
+`Elab.async=false` or by a plain `lake build` (71 of 83 import `.olean` hashes differ
+between the two), with `-o`/`-i`/`-c`/`--json`/`-R`, with `LEAN_NUM_THREADS` set or not,
+`-j1` or not, and with or without `--tstack`. Options do change it: `-j4` +0.009,
+`linter.all=true` +1.3, `diagnostics=true` +31, `linter.unusedVariables=false` -45,
+`linter.all=false` -46 units. Elaboration options therefore belong in the environment;
+the variant of an import's `.olean` did not change these counts.
+
+Self-test: `python3 -B tests/heartbeats/test_collect.py`. It writes its fixture
+(no new Lean lines under `tests/`) to a temporary file and checks that the
+fixture's `decide +kernel` proof is counted, that repeated runs agree and that
+the ratchet behaves as described. For `--lake` it sets up a small Lake project in a
+temporary directory and checks that the counts equal the plain collector's, that Lake
+takes the module as up to date, and that an importer builds without elaborating it again.
+
 ### Canonical replay
 
 `ratchet.py build` builds through a copy of `lakefile.toml` whose `weakLeanArgs` add
 `-j1`, `-DElab.async=false` and the HeartbeatLinter plugin. The plugin's output,
 `build-records/<Module>.tsv` (failed attempts under `build-records/failed/`), only names
-the modules this build elaborated and helps diagnosis; no comparison, store entry or
-baseline reads it. Every count comes from one route (`ROUTE` in `ratchet.py`):
-the pinned `lean` run on the module's source with `--setup` and no output arguments.
-The setup is Lake's own (`lake query --json +M:olean +M:setup`, one query for both),
-with the import artifacts of the **whole** import closure pinned to the queried `.olean`
-paths, as Lake's own build does; the setup facet names only direct imports, and a search
-of `.lake/build` for the rest can find a stale file. A module from a vendored root such
-as LeanTeX is replayed under its Lake root. Lean's environment is reduced to its
-`LEAN_*` and locale variables, `PATH`, `HOME`, `LD_LIBRARY_PATH`, `LD_PRELOAD` and the
-observer's output directory. Its stdout and stderr stay outside the checkout, and the
-scratch directory also outside the toolchain and every `LEAN_SRC_PATH` root. The argv and environment that run are
-the ones hashed into the key, compared again just before the run.
+the modules this build elaborated, decides whether an accepted record counts as from
+this build (below) and helps diagnosis; no count, store entry or baseline comes from it.
+Every count comes from one route (`ROUTE` in `ratchet.py`): the pinned `lean` run on the
+module's source with `--setup` and no output arguments. The setup is Lake's own (`lake
+query --json +M:olean +M:setup`, one query for both), with the import artifacts of the
+**whole** import closure pinned to the queried `.olean` paths, as Lake's own build does;
+the setup facet names only direct imports, and a search of `.lake/build` for the rest
+can find a stale file. A module from a vendored root such as LeanTeX is replayed under
+its Lake root. Lean's environment is reduced to its `LEAN_*`, `LC_*` and `LANG`
+variables, `PATH`, `HOME`, `LD_LIBRARY_PATH`, `LD_PRELOAD` and the observer's output
+directory, with `LEAN_PATH` set to the toolchain's `lib/lean`. Its stdout and stderr
+stay outside the checkout, and the scratch directory also outside the toolchain and
+every `LEAN_SRC_PATH` root. The argv and environment that run are the ones hashed into
+the key, compared again just before the run.
 
 Each accepted record is `records/<Module>.tsv` (it must end with the `eoi` row: a stream
 cut short by `#exit` or a crash is incomplete), its `.sha256` seal over the bytes and
-the input key, `records/<Module>.inputs.json` and `records/<Module>.setup.json`. The
-key covers the route, the source sha256, the module's and every transitive import's
-`.olean` hash, the setup, the argv, the replay environment, the observer bytes, the
-toolchain modules, the native libraries in load order, the external inputs below and
-the environment fingerprint. `check` reports each target's provenance: `from this build`
-(fresh: the build's observer stream has the same bytes as the accepted record),
-`kept for the same inputs` (a sealed store entry under the same key), `compiled now`
-(replayed by this command) or `unequal` to its build record. On a difference the build
-log names the first differing command, both rows, the raw totals and the input and
-environment fingerprints. The store (`$HEARTBEATS_STORE`, else beside Lake's artifact
-cache) is read only through the seal: a torn, damaged, incomplete or concurrently
-published entry is a miss and the module is replayed. A replay is published only after
-every acceptance check has passed, by writing a temporary file and renaming it.
+the input key, `records/<Module>.inputs.json` and `records/<Module>.setup.json`. The key
+covers the route, the source sha256, the module's and every transitive import's `.olean`
+hash, the setup, the argv, the replay environment, the observer bytes, the toolchain
+modules, the native libraries in load order, the external inputs below and the
+environment fingerprint. `check` counts the targets by provenance (and names each
+`unequal` one): `from this build` (fresh: the build's observer stream has the same bytes
+as the accepted record), `kept for the same inputs` (a sealed store entry under the same
+key), `compiled now` (replayed by this command) or `unequal` to its build record. On a
+difference the build log names the first differing command, both rows, the raw totals
+and the input and environment fingerprints. The store (`$HEARTBEATS_STORE`, else beside
+Lake's artifact cache) is read only through the seal: a torn, damaged, incomplete or
+concurrently published entry is a miss and the module is replayed. A replay is published
+only after every acceptance check has passed, by writing a temporary file and renaming
+it.
 
 ### Loader and compiler identity
 
@@ -192,49 +212,35 @@ A module that fails with the plugin (a pinned `maxHeartbeats` proof can, since k
 checking counts) is built as the plain gate builds it, and a target whose build still
 fails is retried plainly. A missing plugin or environment also falls back to a plain
 build. None of these is a measurement. `check` requires a complete canonical record for
-every listed target: a target without one prints `FAIL M: no canonical measurement`,
-and an input, setup, inventory, loader or environment change during collection prints
-`heartbeats: cannot record (...)`; both fail the check. Nothing is sealed or published
-before the last acceptance check has passed. A run directory from an earlier route,
-with unreadable or unsealed inputs, or without a run environment, must be rebuilt
-before `check`.
+every listed target and replays a target that has none (it reports `compiled now`). A
+failed replay, or an input, setup, inventory, loader or environment change during
+collection, prints `heartbeats: cannot record (...)`; a target still without a record
+prints `FAIL M: no canonical measurement`. Each fails the check. Nothing is sealed or
+published before the last acceptance check has passed. A run directory whose records
+come from an earlier route, have unreadable or unsealed inputs, or lack a run
+environment must be rebuilt before `check`.
 
 ### Baseline refresh (`write`)
 
 `write DIR` selects the modules named by `DIR/records/*.tsv`, `*.inputs.json` and
-`DIR/targets` that the current library roots register; a module deleted by the merge
-has no baseline to write. It reuses the run's records only when every one validates
-against the current inputs and the run environment and none needs a fresh import-check
-replay. Otherwise, including when landing copies only the filtered `records/*.tsv` (no
+`DIR/targets` that the current library roots register; a module deleted by the merge has
+no baseline to write. It reuses the run's records only when every one validates against
+the current inputs and the run environment and none needs a fresh import-check replay.
+Otherwise, including when landing copies only the filtered `records/*.tsv` (no
 manifests), the file names alone select the modules: they are all measured again in a
 temporary directory outside the checkout under the current keys, and `DIR` is left
 unchanged. The supplied rows are never used without their manifests. A refresh writes
 nothing unless every selected module was measured; then each changed area file is
-rewritten, rows of modules outside the selection are kept, and a module moved to
-another library root leaves its old row. A full `write` (no `DIR`) measures every
-registered module the same way and only then replaces the baseline files.
+rewritten, rows of modules outside the selection are kept, and the old row of a module
+moved to another library root is removed. Area files are rewritten one at a time: the
+refresh is all-or-nothing in what it measures, not an atomic file replacement. A full
+`write` (no `DIR`) measures every registered module the same way and only then replaces
+the baseline files.
 
 Self-test: `python3 -B scripts/heartbeats/library/ratchet.test.py` (fixtures only, no
 Lean build). It covers incomplete records, store publication races, compiler, loader and
 Git inventory changes under the replay environment, `python3` replacement, dotted
 external source headers, plain fallbacks and all-or-nothing TSV-only refresh.
-
-Measured for H10202 on 071cd2c60c8b merged onto f675d15456: the count of
-`Solidity.Tools.CreationTryReplay` and `LibraryTryReplay` (8201109/8030345 raw) is the
-same fresh from the ratchet's build and compiled afterwards, over imports built with
-`Elab.async=false` or by a plain `lake build` (71 of 83 import `.olean` hashes differ
-between the two), with `-o`/`-i`/`-c`/`--json`/`-R`, with `LEAN_NUM_THREADS` set or not,
-`-j1` or not, and with or without `--tstack`. Options do change it: `-j4` +0.009,
-`linter.all=true` +1.3, `diagnostics=true` +31, `linter.unusedVariables=false` -45,
-`linter.all=false` -46 units. Elaboration options therefore belong in the environment;
-the variant of an import's `.olean` did not change these counts.
-
-Self-test: `python3 -B tests/heartbeats/test_collect.py`. It writes its fixture
-(no new Lean lines under `tests/`) to a temporary file and checks that the
-fixture's `decide +kernel` proof is counted, that repeated runs agree and that
-the ratchet behaves as described. For `--lake` it sets up a small Lake project in a
-temporary directory and checks that the counts equal the plain collector's, that Lake
-takes the module as up to date, and that an importer builds without elaborating it again.
 
 ## Factory comparison (H10977)
 
