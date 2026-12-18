@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {test} from 'node:test';
-import {audit, bindProducer, readFrozenInventory} from './cifix-twin-migration-audit.mjs';
+import {audit, bindProducer, checkedReceiptReader, readFrozenInventory} from './cifix-twin-migration-audit.mjs';
 
 const baseline = readFrozenInventory();
 const tree = 'a'.repeat(40);
@@ -292,5 +295,31 @@ test('direct producer refuses absent or nonstandard transitive proof dependencie
     const {output, run} = replayFixture();
     output.axioms = axioms;
     assert.throws(run, /migration proof dependencies/u);
+  }
+});
+
+test('checked receipts come only from a separate directory and stay inside it', () => {
+  const root = mkdtempSync(join(tmpdir(), 'cifix-receipts-'));
+  try {
+    const [receipts, candidates, outside] = ['receipts', 'candidates', 'outside'].map(name => {
+      mkdirSync(join(root, name));
+      return join(root, name);
+    });
+    mkdirSync(join(receipts, 'inventory'));
+    writeFileSync(join(receipts, 'inventory', 'ok.json'), 'checked');
+    writeFileSync(join(outside, 'forged.json'), 'forged');
+    symlinkSync(join(outside, 'forged.json'), join(receipts, 'link.json'));
+    const read = checkedReceiptReader(receipts, candidates);
+    assert.equal(read('inventory/ok.json').toString(), 'checked');
+    assert.throws(() => checkedReceiptReader(undefined, candidates)('inventory/ok.json'), /is required/u);
+    assert.throws(() => checkedReceiptReader('', candidates)('inventory/ok.json'), /is required/u);
+    assert.throws(() => checkedReceiptReader(receipts, receipts)('inventory/ok.json'), /separate directory/u);
+    assert.throws(() => read(join(receipts, 'inventory', 'ok.json')), /must be relative/u);
+    for (const path of ['../outside/forged.json', 'link.json', '.']) {
+      assert.throws(() => read(path), /escapes checked receipts/u);
+    }
+    assert.throws(() => read('inventory/absent.json'), /ENOENT/u);
+  } finally {
+    rmSync(root, {recursive: true, force: true});
   }
 });
