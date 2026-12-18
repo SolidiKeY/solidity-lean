@@ -294,6 +294,24 @@ export function bindProducer(output, currentRows, tree) {
   return {candidate: {schema: 1, tree, rows}, readReceipt: path => receipts.get(path)};
 }
 
+// CIFIX_CHECKED_RECEIPTS contract: a directory the candidate cannot write,
+// distinct from the candidate JSON's directory. Receipt paths stay inside it,
+// also after symbolic links resolve.
+export function checkedReceiptReader(configured, candidateDirectory) {
+  return path => {
+    if (!configured) throw Error('CIFIX_CHECKED_RECEIPTS is required for migration evidence');
+    const receiptDir = realpathSync(configured);
+    if (receiptDir === realpathSync(candidateDirectory)) throw Error('checked receipts require a separate directory');
+    if (isAbsolute(path)) throw Error('migration receipt path must be relative');
+    const file = realpathSync(resolve(receiptDir, path));
+    const local = relative(receiptDir, file);
+    if (!local || local === '..' || local.startsWith('..' + sep) || isAbsolute(local)) {
+      throw Error('migration receipt escapes checked receipts directory');
+    }
+    return readFileSync(file);
+  };
+}
+
 async function main(args) {
   if (args[0] === '--extract-current' && args.length === 1 && process.send) {
     process.once('message', ({producerSource}) => {
@@ -314,20 +332,7 @@ async function main(args) {
     realpathSync('scripts/trust/cifix-twin-migration-audit.mjs') !== realpathSync(process.argv[1])) {
     throw Error('run the audit from the candidate checkout root');
   }
-  const candidateDir = realpathSync(dirname(resolve(args[1])));
-  const readReceipt = path => {
-    const configured = process.env.CIFIX_CHECKED_RECEIPTS;
-    if (!configured) throw Error('CIFIX_CHECKED_RECEIPTS is required for migration evidence');
-    const receiptDir = realpathSync(configured);
-    if (receiptDir === candidateDir) throw Error('checked receipts require a separate directory');
-    if (isAbsolute(path)) throw Error('migration receipt path must be relative');
-    const file = realpathSync(resolve(receiptDir, path));
-    const local = relative(receiptDir, file);
-    if (!local || local === '..' || local.startsWith('..' + sep) || isAbsolute(local)) {
-      throw Error('migration receipt escapes checked receipts directory');
-    }
-    return readFileSync(file);
-  };
+  const readReceipt = checkedReceiptReader(process.env.CIFIX_CHECKED_RECEIPTS, dirname(resolve(args[1])));
   const cleanTree = () => {
     if (git('status', '--porcelain', '--untracked-files=normal')) {
       throw Error('audit requires a clean candidate checkout; store inputs outside the worktree');
