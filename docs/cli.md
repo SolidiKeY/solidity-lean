@@ -147,19 +147,18 @@ solidity-lean verify Vault.sol --deny noFeeOnTransfer=assumed
 solidity-lean verify Vault.sol --require standardERC20=assumed
 ```
 
-The table gives the reading of each key. Only the keys marked *used* are
-premises of a pattern in `Solidity/Calculus/CallPatterns/` today; the others
-are accepted by the policy but no checked proof reports them yet:
+Each key is a premise of a call pattern (`Solidity/Calculus/CallPatterns/`,
+goal `Solidity.Goals.externalCallPatterns`):
 
 | Key | Pattern | What the premise says |
 |---|---|---|
-| `standardERC20` | SafeERC20 `transfer`, `transferFrom`, `approve` (*used*) | the token does not succeed with empty return data, so the modelled `try … returns (bool ok) { require(ok); }` runs as SafeERC20 |
-| `noCallbackDuringCall` | SafeERC20 calls under the callback reading (*used*) | every state the callee may leave in which the invariant holds is the call's state |
-| `balanceAccounting` | the value call (*used*); token moves (not yet specified) | a resumed value call keeps its booking; for a token, the token debits the sender, credits the receiver and changes nobody else |
-| `noFeeOnTransfer` | token moves (not yet specified) | the receiver is credited the whole amount |
+| `standardERC20` | SafeERC20 `transfer`, `transferFrom`, `approve` | the token does not succeed with empty return data, so the modelled `try … returns (bool ok) { require(ok); }` runs as SafeERC20 |
+| `noCallbackDuringCall` | SafeERC20 calls under the callback reading | every state the callee may leave in which the invariant holds is the call's state |
+| `balanceAccounting` | a token move (`TokenMove`, a ghost ledger); the value call | a resumed value call keeps its booking; for a token, the token debits the sender, credits the receiver and changes nobody else |
+| `noFeeOnTransfer` | a token move into the caller (`TokenMove`) | the receiver is credited the whole amount |
 
-A value call without callbacks needs no key. No goal states these patterns
-yet, and no contract example calls a token through them. The source
+`balanceOf` and a value call without callbacks need no key. No contract
+example calls a token through the patterns yet. The source
 verifier does not yet emit `protocolAssumptions` for `.sol` inputs: its rows
 carry the baseline record only.
 

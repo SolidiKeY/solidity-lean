@@ -1858,6 +1858,8 @@ import Solidity.Calculus.CallFunctionTable
 import Solidity.Calculus.CallFunctionTermPower
 import Solidity.Calculus.CallFunctionTransform
 import Solidity.Calculus.CallPatterns.ERC20
+import Solidity.Calculus.CallPatterns.ERC20Ledger
+import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.CallPatterns.Value
 import Solidity.Calculus.CallResultCapture
 import Solidity.Calculus.CallResultRestore
@@ -3613,6 +3615,7 @@ import Solidity.Goals.EditorFeaturesProposal
 import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.Endpoint
+import Solidity.Goals.ExternalCallPatterns
 import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.Finish
