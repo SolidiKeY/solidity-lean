@@ -522,7 +522,8 @@ theorem capture_rational_correspondence (C : Contract) [FreshNames]
     obtain ⟨p, v, impossible⟩ := rational_synth_value C locals.toNCtx e raw child
     cases impossible
 
-/-! Evaluation of a captured rational initializer against its Source rational value. -/
+/-! Evaluation of a captured rational initializer against its Source rational value, and of a
+captured enum member, the other literal-valued head (`capture_enum_member`). -/
 section RationalValue
 
 variable (C : Contract) [FreshNames]
@@ -731,24 +732,24 @@ theorem capture_rational_kept (e : RawExpr) {an ad : Int} (raw : e.constRat? = s
   | .num _, _ => trivial
   | .unop .neg (.num _), _ => trivial
 
-/-- A successful capture of a non-literal raw rational emits a declaration. -/
-private theorem nonlit_not_kept (e : RawExpr) {an ad : Int} (raw : e.constRat? = some (an, ad))
+/-- A successful capture of an operator or member expression whose synthesis is a value
+emits a declaration: only names and literals are kept. -/
+theorem value_capture_emits (e : RawExpr)
+    (head : (∃ op a b, e = .binop op a b) ∨ (∃ op a, e = .unop op a) ∨ (∃ a f, e = .field a f))
     (lit : e.isLit = false) {sc locals next memo out locals' next' memo'}
+    (value : ∃ p v, synth C locals.toNCtx e = .ok (.val p v))
     (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals', next')), memo')) :
     out.1 ≠ [] := by
   intro kept
+  obtain ⟨p, v, hs⟩ := value
   obtain ⟨E, hE⟩ : ∃ E, e = E := ⟨e, rfl⟩
-  cases e <;> (try (cases raw; done)) <;> (try (cases lit; done)) <;>
+  rcases head with ⟨op, a, b, rfl⟩ | ⟨op, a, rfl⟩ | ⟨a, f, rfl⟩ <;>
     simp only [captureExpr, lit, synthM, nctx, ctx, bind, get, getThe,
       MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
       Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
       StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run <;>
-    rw [hE] at run raw
+    rw [hE] at run hs
   all_goals
-    cases hs : synth C locals.toNCtx E with
-    | error err => simp only [hs] at run; cases run
-    | ok t =>
-    obtain ⟨p, v, rfl⟩ := rational_synth_value C _ _ raw hs
     simp only [hs, TExpr.toVal?] at run
     simp only [bind, pure, ReaderT.bind, StateT.bind, StateT.get, ReaderT.pure, StateT.pure,
       Except.bind, Except.pure] at run
@@ -764,6 +765,27 @@ private theorem nonlit_not_kept (e : RawExpr) {an ad : Int} (raw : e.constRat? =
         ↓reduceIte] at run <;>
       (cases run <;> cases kept)
 
+/-- A successful capture of a non-literal raw rational emits a declaration. -/
+private theorem nonlit_not_kept (e : RawExpr) {an ad : Int} (raw : e.constRat? = some (an, ad))
+    (lit : e.isLit = false) {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals', next')), memo')) :
+    out.1 ≠ [] := by
+  have value : ∃ p v, synth C locals.toNCtx e = .ok (.val p v) := by
+    cases hs : synth C locals.toNCtx e with
+    | error err =>
+      cases e <;> (try (cases raw; done)) <;> (try (cases lit; done)) <;>
+        simp only [captureExpr, lit, synthM, nctx, ctx, bind, get, getThe, MonadStateOf.get,
+          pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or, Bool.false_eq_true,
+          if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, StateT.get,
+          ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run <;> cases run
+    | ok t =>
+      obtain ⟨p, v, rfl⟩ := rational_synth_value C _ _ raw hs
+      exact ⟨p, v, rfl⟩
+  refine value_capture_emits C e ?_ lit value run
+  cases e <;> (try (cases raw; done)) <;> (try (cases lit; done))
+  · exact .inl ⟨_, _, _, rfl⟩
+  · exact .inr (.inl ⟨_, _, rfl⟩)
+
 /-- The kept outcome of a raw rational capture is exactly a literal (`n` or `-n`), so
 `capture_rational_kept` covers it. -/
 theorem capture_rational_kept_literal (e : RawExpr) {an ad : Int}
@@ -773,6 +795,60 @@ theorem capture_rational_kept_literal (e : RawExpr) {an ad : Int}
   cases lit : e.isLit
   · exact absurd rfl (nonlit_not_kept C e raw lit run)
   · rfl
+
+/-- Synthesis of an enum member `E.m` that `enumLit?` resolves is its position's literal. -/
+private theorem synth_enum_member (Γ : NCtx) (E m : String) {i : Nat}
+    (enum : enumLit? C Γ (.name E) m = some i) {t : TExpr C Γ.ctx}
+    (hs : synth C Γ (.field (.name E) m) = .ok t) :
+    (litAt C Γ .uint i >>= fun w => Except.ok (TExpr.val .uint (.simple w))) = .ok t := by
+  rw [synth] at hs
+  split at hs
+  · rename_i j found
+    rw [enum] at found
+    cases found
+    exact hs
+  · rename_i none_found
+    rw [enum] at none_found
+    exact (none_found i rfl).elim
+
+/-- An enum member `E.m` (an enum of the contract, `E` shadowed by no local or state variable)
+is captured into a fresh `uint` slot whose value is the member's position in every state. -/
+theorem capture_enum_member (E m : String) {i : Nat}
+    {sc locals next memo out locals' next' memo'}
+    (enum : enumLit? C locals.toNCtx (.name E) m = some i)
+    (run : captureExpr C (.field (.name E) m) sc (locals, next) memo =
+      .ok ((out, (locals', next')), memo')) :
+    memo' = memo ∧ next' = next + 1 ∧ ∃ v : Val C locals.toNCtx.ctx .uint,
+      out = ([.of locals.toNCtx (.declLocal .uint (.fresh "se" next) (some v))],
+        .name (toString (Var.fresh "se" next))) ∧ DenotesInt C v i := by
+  obtain ⟨memo_eq, outcome, _⟩ :=
+    captureExpr_success C _ sc locals next memo out locals' next' memo' run
+  have value : ∃ p v, synth C locals.toNCtx (.field (.name E) m) = .ok (.val p v) := by
+    cases hs : synth C locals.toNCtx (.field (.name E) m) with
+    | error err =>
+      simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+        MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+        Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+        StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
+      cases run
+    | ok t =>
+      obtain ⟨p, v, rfl⟩ := simple_bind_value C _ .uint _ (synth_enum_member C _ E m enum hs)
+      exact ⟨p, v, rfl⟩
+  cases outcome with
+  | kept => exact absurd rfl (value_capture_emits C _ (.inr (.inr ⟨_, _, rfl⟩)) rfl value run)
+  | scalar p v child fresh =>
+    obtain ⟨t, hs, hv⟩ := child
+    have bind := synth_enum_member C _ E m enum hs
+    obtain ⟨q, w, rfl⟩ := simple_bind_value C _ .uint _ bind
+    cases hl : litAt C locals.toNCtx .uint i with
+    | error err => rw [hl] at bind; cases bind
+    | ok lw =>
+      rw [hl] at bind
+      cases bind
+      cases hv
+      exact ⟨memo_eq, rfl, _, rfl, simple_lit_denotes C hl⟩
+  | storage R sp child => obtain ⟨_, _, h⟩ := value; rw [h] at child; cases child
+  | memory R mp child => obtain ⟨_, _, h⟩ := value; rw [h] at child; cases child
 
 end RationalValue
 

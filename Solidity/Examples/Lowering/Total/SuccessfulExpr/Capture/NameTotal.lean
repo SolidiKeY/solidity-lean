@@ -82,4 +82,10 @@ private def stateRun (x : String) : Except String (RawExpr × List String × Nat
 #guard match stateRun "f" with | .ok (.name "se1", ["se1"], 2) => true | _ => false
 -- No local, no state variable and no function: refused.
 #guard match stateRun "z" with | .error _ => true | _ => false
+-- An assignment is never captured (`capture_assign_refused`): `s = 1` and `s += 1` are refused.
+#guard match ((captureExpr CS (.assign (.name "s") (.num 1))).runFrom { funs := [] } ([], 1)) with
+  | .error _ => true | _ => false
+#guard match ((captureExpr CS (.opAssign .add (.name "s") (.num 1))).runFrom { funs := [] }
+    ([], 1)) with
+  | .error _ => true | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameTotal
