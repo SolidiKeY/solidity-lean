@@ -1,18 +1,34 @@
 import Solidity.Goals.LoweringSession
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 
-/-! # `SessionLift diagramV4` refuses every ready compilation (H117)
+/-! # `SessionLift diagramV4` refuses every ready compilation
 
-`SessionLift` quantifies `F` independently of `P`: the Source session deploys
-at `P.fixed.createAddress`, the lowered one leads with its deployment at
-`F.createAddress` or none (`run_events_head`). Where they differ, `Lift` fails
-at every horizon where the Source deployment succeeds and the lowered session is
-`Ready`, for every diagram and compilation (`lift_refused_address`). So the
-witness of `SessionLift diagramV4` is never `Ready` there (`sessionLift_unready`):
-its runs break the hash premise or `hashBound`, and its `Lift` is vacuous.
-`SessionLift diagramV4` is neither proved nor refuted: refuting it reads the
-`partial` elaborator behind `Compilation.ctorProg`. No `SimulatesV2` or
-elaborator fact is used. -/
+`Shrink.Lowering.SessionLift D` quantifies the target parameters `F`
+independently of the Source program `P`. The Source session deploys at
+`P.fixed.createAddress` (`Source.sessionAtEvents`); the lowered session deploys
+at `F.createAddress` (`IntrinsicSession.deploy`), and its first event is that
+deployment, with address `none` or `some (F.createAddress …)`
+(`run_events_head`). So once the two addresses differ, a forward clause at a
+horizon where the Source deployment succeeds and the lowered session is
+`Ready` fails (`lift_refused_address`), whatever the diagram and whatever the
+compilation.
+
+* `lift_refused_head`: the forward clause of `Lift` fails at any ready horizon
+  whose lowered session starts with another event than the Source session.
+* `lift_refused_address`: the address instance, for every `D` and `c`.
+* `ready_of_hashed_nil`: a lowered session that hashes nothing is `Ready` at
+  every bound without resource failure, so the refusal has instances.
+* `sessionLift_unready`: under `SessionLift diagramV4` (production names), the
+  compilation it gives for a fragment program is never `Ready` at a horizon
+  where the Source deployment succeeds at an address `F` does not produce. The
+  only witnesses left are compilations whose every such run violates the hash
+  premise or the `hashBound` count (`sessionLift_hashes`): `Lift` is then
+  vacuous, not a refinement.
+
+Nothing here reads the diagram beyond `D.fuel`; no `SimulatesV2` or elaborator
+fact is used. `SessionLift diagramV4` itself is neither proved nor refuted:
+refuting it needs that no accepted compilation makes every deployment frame
+collide, which reads the `partial` elaborator behind `Compilation.ctorProg`. -/
 namespace Solidity.Correctness.Lowering.Sim.SessionLiftV4
 
 open Solidity.Roadmap (Event Outcome SessionEnv Fixed Address)
@@ -162,5 +178,29 @@ theorem sessionLift_unready
   exact ⟨c, names, accepted, bound, lifted, fun e n _ _ allowed differ deploys ready =>
     lift_refused_address diagramV4 F P c e n allowed ready differ deploys lifted⟩
 
+/-- **What is left of the witness**: at such a horizon the lowered session of
+the compilation `SessionLift diagramV4` gives hashes at least `hashBound`
+distinct preimages or violates the hash premise on them. -/
+theorem sessionLift_hashes
+    (lift : letI : FreshNames := productionNames; SessionLift diagramV4)
+    (F : Fixed) (E : Source.Env) (P : Source.SrcProg E)
+    (fragment : letI : FreshNames := productionNames; InFragment P) :
+    letI : FreshNames := productionNames
+    ∃ c : Compilation, c.Names P ∧ c.Accepted ∧ BodiesBound diagramV4 P c ∧ Lift diagramV4 F P c ∧
+      ∀ (e : SessionEnv) (n : Nat) (o : Outcome) (rest : List Event), e.Allowed →
+        F.createAddress e.deployer e.deployNonce ≠ P.fixed.createAddress e.deployer e.deployNonce →
+        ((Source.sourceLangEvents E).sem P e n).events =
+          deployEvent e o (some (P.fixed.createAddress e.deployer e.deployNonce)) :: rest →
+        ¬ (Roadmap.distinctCount
+              (Solidity.Semantics.IntrinsicSession.hashed F (loweredWorld c) e (transport diagramV4 n)) <
+            Roadmap.hashBound ∧
+          Roadmap.HashPremise F
+            (Solidity.Semantics.IntrinsicSession.hashed F (loweredWorld c) e (transport diagramV4 n))
+            (Solidity.Semantics.IntrinsicSession.slotHashed F (loweredWorld c) e
+              (transport diagramV4 n))) := by
+  obtain ⟨c, names, accepted, bound, lifted, unready⟩ := sessionLift_unready lift F E P fragment
+  exact ⟨c, names, accepted, bound, lifted, fun e n o rest allowed differ deploys ⟨count, premise⟩ =>
+    unready e n o rest allowed differ deploys
+      ⟨trivial, ⟨⟨rfl, fun _ => rfl⟩, count⟩, premise⟩⟩
 
 end Solidity.Correctness.Lowering.Sim.SessionLiftV4

@@ -169,8 +169,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Goals/LoweringSession.lean` | [restate-lowering-goal.md](roadmap.d/restate-lowering-goal.md) |  |
 | `Goals/IntrinsicSession.lean` | [session-goal-module.md](roadmap.d/session-goal-module.md) |  |
 | `Examples/Goals/IntrinsicSession.lean` | [session-goal-module.md](roadmap.d/session-goal-module.md) |  |
-| `Goals/LoweringSessionV2.lean` | [session-lift-own-parameters.md](roadmap.d/session-lift-own-parameters.md) |  |
-| `Examples/Goals/LoweringSessionV2.lean` | [session-lift-own-parameters.md](roadmap.d/session-lift-own-parameters.md) |  |
 | `Yul/Layout/Shared/Vocabulary.lean` | [shared-layout-split.md](roadmap.d/shared-layout-split.md) |  |
 | `Yul/Layout/Shared/Recursive.lean` | [shared-layout-split.md](roadmap.d/shared-layout-split.md) |  |
 | `Yul/Layout/Shared/Contracts.lean` | [shared-layout-split.md](roadmap.d/shared-layout-split.md) |  |

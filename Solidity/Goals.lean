@@ -17,6 +17,7 @@ import Solidity.Goals.EditorFeatures
 import Solidity.Goals.EditorFeaturesProposal
 import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
+import Solidity.Goals.EndCleanup
 import Solidity.Goals.Endpoint
 import Solidity.Goals.ExternalCallPatterns
 import Solidity.Goals.FailureReportsReadable
@@ -39,7 +40,6 @@ import Solidity.Goals.LoweringDiagram
 import Solidity.Goals.LoweringDiagramV2
 import Solidity.Goals.LoweringDiagramV3
 import Solidity.Goals.LoweringSession
-import Solidity.Goals.LoweringSessionV2
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.LoweringUncheckedEntryV2
 import Solidity.Goals.OffCriticalPath

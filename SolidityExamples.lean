@@ -460,6 +460,7 @@ import Solidity.Examples.Goals.EditorFeatures
 import Solidity.Examples.Goals.EditorFeaturesProposal
 import Solidity.Examples.Goals.ElabKernelTotalV2
 import Solidity.Examples.Goals.ElabTotal
+import Solidity.Examples.Goals.EndCleanup
 import Solidity.Examples.Goals.Endpoint
 import Solidity.Examples.Goals.ExternalCallPatterns
 import Solidity.Examples.Goals.FailureReportsReadable
@@ -482,7 +483,6 @@ import Solidity.Examples.Goals.LoopsProducer
 import Solidity.Examples.Goals.LowerLoopsValidated
 import Solidity.Examples.Goals.LoweringDiagramV2
 import Solidity.Examples.Goals.LoweringDiagramV3
-import Solidity.Examples.Goals.LoweringSessionV2
 import Solidity.Examples.Goals.LoweringSim
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OpcodeEval

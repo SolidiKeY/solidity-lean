@@ -143,7 +143,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Sim/SessionLiftV4/AddressRefusal.lean` | [deployment-address-refusal.md](unchecked-arithmetic.d/deployment-address-refusal.md) |  |
 | `Correctness/Lowering/Sim/SessionLiftV4/HashFree.lean` | [deployment-address-refusal.md](unchecked-arithmetic.d/deployment-address-refusal.md) |  |
 | `Examples/Lowering/Sim/SessionLiftV4/Refusal.lean` | [deployment-address-refusal.md](unchecked-arithmetic.d/deployment-address-refusal.md) |  |
-| `Correctness/Lowering/Sim/SessionLiftV4/SilentV2.lean` | [deployment-address-refusal.md](unchecked-arithmetic.d/deployment-address-refusal.md) |  |
 | `Correctness/Lowering/Sim/Match/DiagramV4/Freshness.lean` | [diagram-freshness.md](unchecked-arithmetic.d/diagram-freshness.md) |  |
 | `Examples/Lowering/Sim/DiagramV4/Freshness.lean` | [diagram-freshness.md](unchecked-arithmetic.d/diagram-freshness.md) |  |
 | `Examples/Source/DispatchTraversal/EmptySpecial.lean` | [dispatch-empty-special-controls.md](unchecked-arithmetic.d/dispatch-empty-special-controls.md) |  |
