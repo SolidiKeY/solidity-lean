@@ -1140,4 +1140,24 @@ theorem sliceDescriptorLeafLength_env
   apply ElabKnotLaws.Hoist.sliceDescriptorLeafLength_dispatch
   trivial
 
+/-- `addmod(x++, f(y), 0)` refuses before evaluating either recursive operand. -/
+theorem modular_zeroNumeral (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .modular .addmod (.incDec .postInc (.name "x"))
+      (.call "f" [.name "y"]) (.num 0)
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.zeroModulus_dispatch
+  rfl
+
+/-- `mulmod(f(), g(), 1 - 1)`: an exact zero constant modulus also refuses first. -/
+theorem modular_zeroConstant (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .modular .mulmod (.call "f" []) (.call "g" [])
+      (.binop .sub (.num 1) (.num 1))
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.zeroModulus_dispatch
+  exact ⟨1, rfl, by decide⟩
+
 end Solidity.Examples.ElabTotal.KnotStableHoist

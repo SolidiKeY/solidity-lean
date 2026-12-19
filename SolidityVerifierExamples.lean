@@ -4,6 +4,7 @@
 import Solidity.Examples.AliasConstraints
 import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
+import Solidity.Examples.Automation.Certificate.Walks
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
 import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
@@ -194,6 +195,7 @@ import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.SumInvariants
 import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
+import Solidity.Examples.Goals.TotalSpecs
 import Solidity.Examples.Goals.Verifier
 import Solidity.Examples.Goals.VerifierPackageIndependent
 import Solidity.Examples.InputReduction

@@ -31,6 +31,7 @@ import Solidity.Examples.ElabTotal.HoistConditional
 import Solidity.Examples.ElabTotal.HoistConversionConditional
 import Solidity.Examples.ElabTotal.HoistFunctionValueConditional
 import Solidity.Examples.ElabTotal.HoistHashConditional
+import Solidity.Examples.ElabTotal.HoistIndexConditional
 import Solidity.Examples.ElabTotal.HoistSliceCopyEntry
 import Solidity.Examples.ElabTotal.HoistSliceIndexEntry
 import Solidity.Examples.ElabTotal.HoistStructConditional
@@ -81,6 +82,7 @@ import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Total
+import Solidity.Examples.Goals.WordLevel
 import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
@@ -213,6 +215,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowExpressionComparison
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionControl
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionOrder
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionValues
+import Solidity.Examples.Lowering.Total.OperationOverflowFieldCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowHeapProjection
 import Solidity.Examples.Lowering.Total.OperationOverflowInvocationFrames
 import Solidity.Examples.Lowering.Total.OperationOverflowJournalEntriesProjection
@@ -229,6 +232,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowNativeExpression
 import Solidity.Examples.Lowering.Total.OperationOverflowObservationOutcome
 import Solidity.Examples.Lowering.Total.OperationOverflowRecursiveStorageCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.ActiveStateMemory
 import Solidity.Examples.Lowering.Total.OperationOverflowStagedCapture
 import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyDispatch
 import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyState

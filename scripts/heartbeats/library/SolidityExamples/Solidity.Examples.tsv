@@ -2,6 +2,7 @@
 # environment c06a57018b78f631 {"binaries": {"bin/lean": "8fadc3ed92cc9decb94c96ee9c0876e91e03a3a5e69138f32114f02789e2766c", "lib/lean/libInit_shared.so": "6ce912e300ad305bb38a362404544602e2229d072b78d75b1dd71c637e453c2c", "lib/lean/libLake_shared.so": "bf857880bd660aecbf337be7399ea052774d51fddfeef805355e0091d673c3dc", "lib/lean/libleanshared.so": "8cc9858cc57c52015ba6dd948bdbf7f05926b9b5fcead69a964f0ad61ddd79dd", "lib/lean/libleanshared_1.so": "6ce912e300ad305bb38a362404544602e2229d072b78d75b1dd71c637e453c2c", "lib/lean/libleanshared_2.so": "6ce912e300ad305bb38a362404544602e2229d072b78d75b1dd71c637e453c2c"}, "machine": "x86_64", "options": ["--tstack=131072", "-j1", "-DElab.async=false", "--plugin=HeartbeatLinter@95b3fb1193bb14f4"], "runtime": {"interpreter": "/lib64/ld-linux-x86-64.so.2", "loader": [[["ld-linux-x86-64.so.2", "f5e11cc62f8f2c24dff532982559f4303dba3b17e7450551372a88c8e7ea8757"], ["libInit_shared.so", "6ce912e300ad305bb38a362404544602e2229d072b78d75b1dd71c637e453c2c"], ["libleanshared_2.so", "6ce912e300ad305bb38a362404544602e2229d072b78d75b1dd71c637e453c2c"], ["libleanshared_1.so", "6ce912e300ad305bb38a362404544602e2229d072b78d75b1dd71c637e453c2c"], ["libleanshared.so", "8cc9858cc57c52015ba6dd948bdbf7f05926b9b5fcead69a964f0ad61ddd79dd"], ["libc.so.6", "02c8c3d06180beee9c7d0392aa85736c7d19f274a81e7f8f0b3d9e28e0641524"], ["libpthread.so.0", "839b91403f89fa4c6888d50deb2b59cd0612f8cfe3d57dd9d6314832b4cb31ab"], ["libdl.so.2", "9b3812e7f6b766e2d0a1d9eeca1a58c1272392859e8b04f708b2f86b2256d03c"], ["libm.so.6", "965106704753eefe8c31ae7da6daba3ead3d18c52b19b5fcc41178bcc4aa999d"], ["ld-linux-x86-64.so.2", "f5e11cc62f8f2c24dff532982559f4303dba3b17e7450551372a88c8e7ea8757"], ["librt.so.1", "e06e12b8a78494908d08376838c380fb3817bfd7d54f6a86ef050016f7ade5f8"]], [["ld-linux-x86-64.so.2", "f5e11cc62f8f2c24dff532982559f4303dba3b17e7450551372a88c8e7ea8757"], ["libInit_shared.so", "6ce912e300ad305bb38a362404544602e2229d072b78d75b1dd71c637e453c2c"], ["libleanshared_2.so", "6ce912e300ad305bb38a362404544602e2229d072b78d75b1dd71c637e453c2c"], ["libleanshared_1.so", "6ce912e300ad305bb38a362404544602e2229d072b78d75b1dd71c637e453c2c"], ["libleanshared.so", "8cc9858cc57c52015ba6dd948bdbf7f05926b9b5fcead69a964f0ad61ddd79dd"], ["libc.so.6", "02c8c3d06180beee9c7d0392aa85736c7d19f274a81e7f8f0b3d9e28e0641524"], ["libpthread.so.0", "839b91403f89fa4c6888d50deb2b59cd0612f8cfe3d57dd9d6314832b4cb31ab"], ["libdl.so.2", "9b3812e7f6b766e2d0a1d9eeca1a58c1272392859e8b04f708b2f86b2256d03c"], ["libm.so.6", "965106704753eefe8c31ae7da6daba3ead3d18c52b19b5fcc41178bcc4aa999d"], ["librt.so.1", "e06e12b8a78494908d08376838c380fb3817bfd7d54f6a86ef050016f7ade5f8"], ["ld-linux-x86-64.so.2", "f5e11cc62f8f2c24dff532982559f4303dba3b17e7450551372a88c8e7ea8757"]]], "modules": "c7002c1db6830d4c8dc4e6a9c4dd7371", "observer": "dff620343e903c66e726c4e8758337e3a50411d3842e0dcb8f71066762ae70a7"}, "system": "Linux", "toolchain": "797c613eb9b6d4ec95db23e3e00af9ac6657f24b", "variables": {}}
 AliasConstraints	38070
 AutoComplete	101146
+Automation.Certificate.Walks	10658	c06a57018b78f631
 Automation.LeafReflectionKernel	342
 Backend.BytesEndpointConsumer	885
 Benchmark.Algorithms.BinarySearch	783780
@@ -297,6 +298,7 @@ DependentReduction	210554
 Docs.HistoryPurgedShapes	518
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
+ElabTotal.KnotStableHoist	38245	c06a57018b78f631
 ElabTotal.ModifiedCallbackClosureV2	105092
 ElabTotal.SliceOpenTotal	6426
 ElabTotal.StmtConditional	124795
@@ -322,6 +324,7 @@ Goals.AgentServerAgrees	1008
 Goals.AuditData	785
 Goals.BenchmarkCorpus	10
 Goals.CallSummarySound	5655
+Goals.CertificateCheckSound	33165	c06a57018b78f631
 Goals.CounterexamplesReplayed	3394
 Goals.DocHistoryPurged	6145
 Goals.DocLintClean	150	c06a57018b78f631
@@ -337,7 +340,7 @@ Goals.Headline	7914
 Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	47558	c06a57018b78f631
+Goals.OffCriticalPath	47680	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -354,8 +357,10 @@ Goals.SumInvariants	4620
 Goals.TacletShapesAgree	22672
 Goals.Taclets	57
 Goals.Total	5901
+Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13530	c06a57018b78f631
+Goals.VerifierPackageIndependent	13549	c06a57018b78f631
+Goals.WordLevel	8	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
@@ -432,6 +437,7 @@ Lowering.Total.OperationOverflowExpressionComparison	8854
 Lowering.Total.OperationOverflowExpressionControl	11238
 Lowering.Total.OperationOverflowExpressionOrder	9953
 Lowering.Total.OperationOverflowExpressionValues	12317
+Lowering.Total.OperationOverflowFieldCopy	4952	c06a57018b78f631
 Lowering.Total.OperationOverflowInvocationFrames	4760
 Lowering.Total.OperationOverflowLocationIndex	4844
 Lowering.Total.OperationOverflowLocationRead	4368
@@ -442,6 +448,7 @@ Lowering.Total.OperationOverflowNativeExpression	10747
 Lowering.Total.OperationOverflowObservationOutcome	4750
 Lowering.Total.OperationOverflowRecursiveStorageCopy	12565
 Lowering.Total.OperationOverflowReference	13011
+Lowering.Total.OperationOverflowReference.ActiveStateMemory	12621	c06a57018b78f631
 Lowering.Total.OperationOverflowReference.History	616
 Lowering.Total.OperationOverflowReference.Outcomes	1927
 Lowering.Total.OperationOverflowReference.RememberedRhs	1690
@@ -455,10 +462,23 @@ Lowering.Total.OperationOverflowStorageCopyStores	8895
 Lowering.Total.OperationOverflowStorageCopyWrites	5906
 Lowering.Total.OperationOverflowStorageStoreCorrespondence	5538
 Lowering.Total.OperationOverflowSubframes	4401
+Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry	22230	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples	45283	c06a57018b78f631
+Lowering.Total.Pipeline.Simulation.ExternalSendCompose	8875	c06a57018b78f631
+Lowering.Total.Pipeline.Simulation.LoweredLoopIteration	31978	c06a57018b78f631
+Lowering.Total.Pipeline.Simulation.StraightCompose	114850	c06a57018b78f631
 Lowering.Total.RecursiveObservationRefinement	1680
 Lowering.Total.SemanticAdapter	141
 Lowering.Total.SemanticAdapter.Stage1	1809
-Lowering.Total.SuccessfulExpr.Capture.Inventory	113
+Lowering.Total.SuccessfulExpr.Capture	144860	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Conditional	5215	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Index	4431	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Inventory	117	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Nominal	15843	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16401	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Rational	67966	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	64489	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MemoryFloor	5894
@@ -759,5 +779,7 @@ Tactics.UpdateRules	40045
 Tactics.Values	192675
 Termination	7877
 Tools	34756
+TotalSpecs.Benchmarks	243073	c06a57018b78f631
+TotalSpecs.Support	5790	c06a57018b78f631
 TypedLinear	12422
 Verify	170116

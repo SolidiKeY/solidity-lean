@@ -3,6 +3,7 @@
 AgentServerAgrees	2785
 AuditData	1229
 CallSummarySound	511
+CertificateCheckSound	26	c06a57018b78f631
 CounterexamplesReplayed	1694
 DocHistoryPurged	16
 DocLintClean	16
@@ -49,7 +50,9 @@ StructuralTotalWide	364
 SumInvariants	2835
 Taclets	186
 Total	61
+TotalSpecs	512	c06a57018b78f631
 TotalWide	1830
 Verifier	196	c06a57018b78f631
 VerifierPackageIndependent	33	c06a57018b78f631
+WordLevel	81	c06a57018b78f631
 YulAcceptedCompilesWithArtifact	710
