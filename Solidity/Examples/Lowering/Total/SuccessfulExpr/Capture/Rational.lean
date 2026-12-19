@@ -300,6 +300,12 @@ private def enumRun (m : String) : Except String (RawExpr × List String × Nat)
 #guard match enumRun "B" with | .ok (.name "se1", ["se1"], 2) => true | _ => false
 #guard (enumLit? CE (ECtx.toNCtx []) (.name "E") "B") == some 1
 #guard match enumRun "C" with | .error _ => true | _ => false
+-- `type(E).min` and `type(E).max` (the macro's `type(min)`, `type(max)`) are positions 0 and 1.
+#guard (enumLit? CE (ECtx.toNCtx []) (.name "E") "type(min)") == some 0
+#guard (enumLit? CE (ECtx.toNCtx []) (.name "E") "type(max)") == some 1
+#guard match enumRun "type(max)" with | .ok (.name "se1", ["se1"], 2) => true | _ => false
+-- A local `E` shadows the enum: no position.
+#guard (enumLit? CE (ECtx.toNCtx [("E", .val .uint 256 [])]) (.name "E") "B") == none
 
 /-- `2²⁵⁵`, written as a numeral. -/
 private def N : Nat := 57896044618658097711785492504343953926634992332820282019728792003956564819968
