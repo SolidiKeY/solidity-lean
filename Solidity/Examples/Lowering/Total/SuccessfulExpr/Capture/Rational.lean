@@ -291,6 +291,16 @@ theorem neg_five_kept (Γ : NCtx) (t : TExpr C Γ.ctx) (p : PrimTy) (v : Val C �
   exact ((capture_rational_kept C (.unop .neg (.num 5)) (an := -5) (ad := 1) rfl rfl
     run).2.2.2.2 Γ t p v hs hv).2.2
 
+/-- `enum E { A, B }`: `E.B` is captured into a fresh `uint` slot (`capture_enum_member`: the
+slot's value is `1` in every state); a member that `E` lacks is refused. -/
+private def CE : Contract := { vars := [], enums := [("E", ["A", "B"])] }
+private def enumRun (m : String) : Except String (RawExpr × List String × Nat) :=
+  ((captureExpr CE (.field (.name "E") m)).runFrom { funs := [] } ([], 1)).map
+    fun (out, locals, n) => (out.2, locals.map Prod.fst, n)
+#guard match enumRun "B" with | .ok (.name "se1", ["se1"], 2) => true | _ => false
+#guard (enumLit? CE (ECtx.toNCtx []) (.name "E") "B") == some 1
+#guard match enumRun "C" with | .error _ => true | _ => false
+
 /-- `2²⁵⁵`, written as a numeral. -/
 private def N : Nat := 57896044618658097711785492504343953926634992332820282019728792003956564819968
 

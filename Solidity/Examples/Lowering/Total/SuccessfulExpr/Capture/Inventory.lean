@@ -36,8 +36,8 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   refuses a name resolving to declarations without one variable type, such as a function
   (`RetainedContext.infer_decls_none`, `function_varTy_none`), so the function-tag branch has
   no Source counterpart. Source likewise refuses a member `E.A` of such a name, which covers an
-  enum member (`RetainedContext.infer_member_decls_none`); the model's capture of an enum member
-  is not related to it here. The function-tag case has a run
+  enum member (`RetainedContext.infer_member_decls_none`); the model captures an enum member into a
+  fresh `uint` slot holding its position (`capture_enum_member`), with no Source counterpart. The function-tag case has a run
   control only (`f` read into a fresh slot).
 * `capture_name_total` removes the selection premises for a selected reference and for a
   scalar selected under its own spelling. Its residual classes keep only `Outcome`: a distinct
@@ -74,6 +74,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_rational_initializer
 #check @capture_rational_kept
 #check @capture_rational_kept_literal
+#check @value_capture_emits
+#check @capture_enum_member
 #check @capture_scalar_head_retained
 #check @capture_scalar_conditional_eq
 #check @capture_tuple_refused
