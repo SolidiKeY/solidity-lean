@@ -339,7 +339,7 @@ and delete nothing. They do not grow Backend, Yul or Lowering.
 - **Q-SS1-LEASE.** Stating `lowerLoopsCorrect` replaces `Unstated` in
   `Solidity/Goals/Loops.lean`. That file is outside this step's lease, and
   `XProg` does not exist yet. Stating the goal needs a lease on
-  `Solidity/Goals/Loops.lean` (or a new `Solidity/Goals/LowerLoopsTyped.lean`)
+  `Solidity/Goals/Loops.lean` (or a new goal module `LowerLoopsTyped`)
   together with `Solidity/Semantics/Surface/**`.
 - **Q-SS1-GOALS.** The open goals whose statements mention Source
   (`loweringBySimulation` V1–V3, `SessionLift`, `CoupledRefinement`, and the
