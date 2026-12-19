@@ -4814,11 +4814,13 @@ import Solidity.Typing.Tight
 import Solidity.Typing.TypedRunInv
 import Solidity.Typing.Values
 import Solidity.Update
+import Solidity.WordLevel.Cert
 import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout
 import Solidity.WordLevel.PassA
 import Solidity.WordLevel.PassB
 import Solidity.WordLevel.PassBCorrect
+import Solidity.WordLevel.Pipeline
 import Solidity.WordLevel.ReadCorrect
 import Solidity.WordLevel.Typed
 import Solidity.WordLevel.Word

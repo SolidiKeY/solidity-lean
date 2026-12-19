@@ -226,7 +226,7 @@ Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryLookup	1982	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata	64412	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection	74147	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.NameSynthesis	2717	c06a57018b78f631
-Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal	9754	c06a57018b78f631
+Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal	13339	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal	6467	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure	14228	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation	854	c06a57018b78f631
