@@ -5,7 +5,8 @@ with instrumented callbacks (`hoist` is the identity; `elabStmtsP` declares
 each `decl`). Each `#guard` names the counter after the run, from 4, and the
 result name or the exact refusal. They check routing and allocation, not the
 whole-run induction for the partial knot. The kernel controls instantiate the
-exports at a record that breaks `HoistFloors` yet keeps `SliceFloors`. -/
+exports at a record that breaks `HoistFloors` yet keeps `SliceFloors`, and once
+through `HoistFloors.toSliceFloors`. -/
 namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices
 
 open Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
@@ -16,7 +17,7 @@ private def Γ0 : ECtx :=
   [("prims", .mem (.array (.prim .uint))),
    ("rows", .mem (.array (.ref (.fixed (.prim .uint) 2)))),
    ("nested", .mem (.array (.ref (.array (.prim .uint))))),
-   ("flag", .val .bool 1), ("b4", .val .uint 4)]
+   ("flag", .val .bool 1), ("b4", .val .uint 4), ("u", .val .uint 256), ("u8", .val .uint 8)]
 
 private def rc : ElabRec C :=
   { (default : ElabRec C) with
@@ -39,13 +40,16 @@ private def desc (b : String) : RawExpr := .call "#sliceDesc" [.name b, .num 1, 
 #guard observe (.call "#array" [.num 1, .num 2]) == "5 mv4"
 #guard observe (.call "#sliceCopy" [desc "prims"]) == "8 mv7"
 #guard observe (.call "#sliceCopy" [desc "rows"]) == "10 mv7"
--- Opened views (one fresh name), then the transformed recursive expression.
+-- Opened views: one fresh name each (the result is the recursive `hoist`'s).
 #guard observe (.call "#sliceAt" [desc "prims", .num 1]) == "5 _"
 #guard observe (.call "#sliceLength" [desc "prims"]) == "5 _"
 #guard observe (.call "#sliceDecode" [desc "prims", .name "uint"]) == "5 _"
--- A direct index allocates nothing; another index is captured once.
+-- A literal or `uint256` name index is read directly; another is captured once.
 #guard observe (.call "#sliceIndex" [.num 1, .num 2, .num 1, .num 9]) == "4 _"
+#guard observe (.call "#sliceIndex" [.num 1, .num 2, .name "u", .num 9]) == "4 _"
+#guard observe (.call "#sliceIndex" [.num 1, .num 2, .name "u8", .num 9]) == "5 _"
 #guard observe (.call "#sliceIndex" [.num 1, .num 2, .binop .add (.num 0) (.name "q"), .num 9]) == "5 _"
+-- `b[i]` of a `bytesN` holds its non-literal base once.
 #guard observe (.call "#bytesIndex" [.name "b4", .num 1, .num 4]) == "5 _"
 -- Refusals: shape and type errors of these arms and of `sliceElementCopy`.
 #guard observe (.call "#array" []) == "an inline array is nonempty"

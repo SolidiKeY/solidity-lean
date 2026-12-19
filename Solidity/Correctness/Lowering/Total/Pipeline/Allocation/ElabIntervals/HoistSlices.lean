@@ -22,8 +22,9 @@ theorem HoistFloors.toSliceFloors [FreshNames] {C : Contract} {n : Nat} {rc : El
     (hr : HoistFloors C n rc) : SliceFloors C n rc :=
   ⟨hr.hoist, hr.elabStmtsP⟩
 
--- One `Above` step over the arm's `do` block (the framework's `above_one`,
--- restricted to the helpers these arms call; `k1`…`k5` are unhygienic).
+-- One `Above` step over the arm's `do` block: a trimmed copy of the framework's
+-- `above_one`, which is `local` there, restricted to the helpers these arms
+-- call (`k1`…`k5` are unhygienic).
 set_option linter.tactic.unusedName false
 namespace HoistSlicesTactics
 scoped syntax "slice_one" : tactic
