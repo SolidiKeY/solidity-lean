@@ -1,6 +1,6 @@
 # End cleanup: the headline cone (ec1)
 
-Measured at master `8bacf623` (the commit of `archive/full-before-end-cleanup`) for `Solidity.Goals.masterIsHeadlineCone`
+Measured at master `8bacf623` for `Solidity.Goals.masterIsHeadlineCone`
 (`Solidity/Goals/EndCleanup.lean`). Nothing is deleted in this step.
 
 Files:
@@ -129,20 +129,18 @@ WordLevel.
 
 ## Decision and cut list
 
-Decided (`Q-EC1-COMPILER`): **A**. The compiler (`Backend`, `Yul`, `Lowering`) and the
-parked goals of `closure.parked_goals` stay only in the annotated tag
-`archive/full-before-end-cleanup` at `8bacf6237703a2fdb2f7e9ee673498c8cb70f91d`.
+`Q-EC1-COMPILER` (keep the compiler on master, B, or only in the archive tag, A) is
+pending with the user. The recommendation is A, because H9970 still parks the compiler
+goals. Under H10287 the ec2 lane creates and pushes the tag
+`archive/full-before-end-cleanup` from the master commit it cuts, once the answer is in.
 
-**The cut list that ec2a–ec2d take as input is `outside-A.tsv`**, measured at that commit:
-7,540 modules and 1,146,720 lines. It also lists the 12 dropped goal modules and their
-checks. `cone.json` variant `A` adds:
+The cut-list input for ec2a–ec2d is the file for the chosen variant: `outside-A.tsv` or
+`outside-B.tsv`. Re-measure it with `reach.py --cone --base <the commit ec2 cuts>`. For
+A, `cone.json` variant `A` adds:
 
 - `broken_imports`: the 61 kept modules that must stop importing the compiler, in the
-  same merge as the deletion they enable;
-- `blockers`: the five goals that are not parked but are proved inside the compiler, to
-  park or drop;
+  same merge as the deletion;
+- `blockers`: the five goals that are not parked but are proved inside the compiler;
 - `roots` and `pinned_proofs`: the kept roots.
 
-Each later lane also needs the `finishProofs` goal change described under "Notes on A"
-before `endCleanupPreserves` can hold. Re-run
-`reach.py --cone --base <merge base>` at each lane's base, because master moves.
+A also needs the `finishProofs` goal change described under "Notes on A".
