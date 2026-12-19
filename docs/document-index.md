@@ -200,6 +200,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [docs/audits/direction.md](audits/direction.md)
 - [docs/audits/frontend-interfaces.md](audits/frontend-interfaces.md)
 - [docs/audits/itree-inspection.md](audits/itree-inspection.md)
+- [docs/audits/one-source-semantics.md](audits/one-source-semantics.md)
 - [docs/audits/prior-art-lowering.md](audits/prior-art-lowering.md)
 - [docs/audits/proof-coverage.md](audits/proof-coverage.md)
 - [docs/audits/semantic-fidelity-tools/README.md](audits/semantic-fidelity-tools/README.md)
