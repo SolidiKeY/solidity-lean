@@ -5,8 +5,8 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 normalizes its actual evaluators from local child results. `Cases` retains all
 four success/failure pairings; `Agree` discharges only the mixed ones. Source
 failures retain their own halt and post-state; intrinsic failures have no state
-in `TRes`. Source has no push/pop: those intrinsic forms pair with the Source
-statement `w3l-sim-straight` assigns, its result named. -/
+in `TRes`. Source has no push/pop: those intrinsic forms pair with an arbitrary
+Source statement, its result named; `w3l-sim-straight` fixes the correspondence. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightCompose
 
 open StraightExecution StraightPushTuple
@@ -444,11 +444,10 @@ end Delete
 /-! ## Push, pop and alias rebinding
 
 Source has no array `push`/`pop` (`StraightPushTuple`), so each intrinsic push
-or pop form is paired with the Source statement `w3l-sim-straight` assigns it:
-an expression statement (an initialized declaration for `T y = b.push()`) whose
-expression result is the named `hexpr`. Receiver, argument and RHS results enter
+or pop form is paired with an arbitrary Source expression statement (an
+initialized declaration for `T y = b.push()`) whose expression result is the
+named `hexpr`; which statement corresponds is `w3l-sim-straight`'s to fix. Receiver, argument and RHS results enter
 as named hypotheses on their actual intrinsic evaluators. -/
-
 /-- `b.push(v)` after its named receiver and argument results. -/
 def pushFrom {T : Ty} (σ : State C Γ) (rb : TRes (SRef C (.ref (.array T))))
     (rx : TRes (Option (SVal T))) : TRes (Solidity.Out C σ.H Γ) := do
@@ -457,7 +456,6 @@ def pushFrom {T : Ty} (σ : State C Γ) (rb : TRes (SRef C (.ref (.array T))))
   if σ.storage.full ref then .error .exhausted else
   let st ← TRes.ofOpt (σ.storage.push ref fun slot => some (x.getD slot))
   pure ⟨σ.withStorage st, List.prefix_refl _⟩
-
 /-- `b.push() op= v` after its named RHS and receiver results. -/
 def pushOpAssignFrom {p : PrimTy} (op : BinOp) (σ : State C Γ) (rv : TRes p.Denote)
     (rb : TRes (SRef C (.ref (.array (.prim p))))) : TRes (Solidity.Out C σ.H Γ) := do
@@ -466,7 +464,6 @@ def pushOpAssignFrom {p : PrimTy} (op : BinOp) (σ : State C Γ) (rv : TRes p.De
   if σ.storage.full ref then .error .exhausted else
   let (st, index) ← TRes.ofOpt (σ.storage.pushPlace ref)
   opStoreT (σ.withStorage st) op (ref.index (.arr .dyn) index) value
-
 /-- `++b.push()` / `b.push()--` after the named receiver result. -/
 def pushIncDecFrom {p : PrimTy} (op : IncDec) (σ : State C Γ)
     (rb : TRes (SRef C (.ref (.array (.prim p))))) : TRes (Solidity.Out C σ.H Γ) := do
@@ -474,14 +471,12 @@ def pushIncDecFrom {p : PrimTy} (op : IncDec) (σ : State C Γ)
   if σ.storage.full ref then .error .exhausted else
   let (st, index) ← TRes.ofOpt (σ.storage.pushPlace ref)
   pure (← bumpStoreT (σ.withStorage st) op (ref.index (.arr .dyn) index)).1
-
 /-- `b.pop()` after the named receiver result. -/
 def popFrom {T : Ty} (σ : State C Γ) (rb : TRes (SRef C (.ref (.array T)))) :
     TRes (Solidity.Out C σ.H Γ) := do
   let ref ← rb
   let st ← TRes.ofOpt (σ.storage.pop T.isMapping ref)
   pure ⟨σ.withStorage st, List.prefix_refl _⟩
-
 section Push
 open Solidity.Source Solidity.Source.AssumptionV2
 variable {E : Env} {R : List STy} {M : Bool} {k : SCtx} {Γs : RCtx}
@@ -492,7 +487,6 @@ variable (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuation E))
   (hexpr : (ops.expression F (path ++ [0]) calls e).run (l, st) = (r, (l1, st1)))
   (σ : State C Γ)
 local notation "src" => ExceptT.run (StatementStep.old (R := R) (M := M) (k := k) G F n nps ph ops path calls (RStmt.expr e) l) (outer, st)
-
 section Plain
 variable {T : Ty} (b : SPath C Γ (.array T)) (v : Option (Src C Γ T)) {rb rx}
   (hb : b.resolveT σ = rb) (hx : pushArg v σ = rx)
@@ -521,7 +515,6 @@ theorem push_compose (Rel : (pair).Relation) (ha : (pair).Agree)
       Rel (.ok v, after) (.ok o)) : Rel src tgt :=
   (pair).compose Rel ha hff hoo
 end Plain
-
 section OpAssign
 variable {p : PrimTy} (op : BinOp) (b : SPath C Γ (.array (.prim p))) (rhs : Val C Γ p) {rv rb}
   (hr : rhs.evalT σ = rv) (hb : b.resolveT σ = rb)
@@ -550,7 +543,6 @@ theorem pushOpAssign_compose (Rel : (pair).Relation) (ha : (pair).Agree)
       Rel (.ok v, after) (.ok o)) : Rel src tgt :=
   (pair).compose Rel ha hff hoo
 end OpAssign
-
 section IncDec
 variable {p : PrimTy} (op : IncDec) (b : SPath C Γ (.array (.prim p))) {rb}
   (hb : b.resolveT σ = rb)
@@ -579,7 +571,6 @@ theorem pushIncDec_compose (Rel : (pair).Relation) (ha : (pair).Agree)
       Rel (.ok v, after) (.ok o)) : Rel src tgt :=
   (pair).compose Rel ha hff hoo
 end IncDec
-
 section Pop
 variable {T : Ty} (b : SPath C Γ (.array T)) {rb} (hb : b.resolveT σ = rb)
 local notation "tgt" => TRun.pop b σ
@@ -607,7 +598,6 @@ theorem pop_compose (Rel : (pair).Relation) (ha : (pair).Agree)
       Rel (.ok v, after) (.ok o)) : Rel src tgt :=
   (pair).compose Rel ha hff hoo
 end Pop
-
 section Target
 variable {p : PrimTy} (i : Idx Γ (.val p)) (b : SPath C Γ (.array (.prim p))) {rp}
   (hp : TRun.push b none σ = rp)
@@ -636,7 +626,6 @@ theorem assignLocalPush_compose (Rel : (pair).Relation) (ha : (pair).Agree)
       Rel (.ok v, after) (.ok o)) : Rel src tgt :=
   (pair).compose Rel ha hff hoo
 end Target
-
 section Rebind
 variable {ρ : RefTy} (i : Idx Γ (.alias ρ)) (rhs : ARhs C Γ ρ) {rr}
   (hr : rhs.evalT σ = rr)
@@ -666,7 +655,6 @@ theorem rebind_compose (Rel : (pair).Relation) (ha : (pair).Agree)
   (pair).compose Rel ha hff hoo
 end Rebind
 end Push
-
 section DeclarationPush
 open Solidity.Source Solidity.Source.AssumptionV2
 variable {E : Env} {R : List STy} {M : Bool} {k : SCtx} {Γs : RCtx}
@@ -682,7 +670,6 @@ variable (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuation E))
   (hp : TRun.push b none (σ.push (t := .val p) (PrimTy.dflt p)) = rp)
 local notation "src" => ExceptT.run (StatementStep.old (R := R) (M := M) (k := k) G F n nps ph ops path calls (RStmt.declInit e fit) l) (outer, st)
 local notation "tgt" => TRun.seq (TRun.declLocal p none) (TRun.assignLocalPush i b) σ
-
 /-- `T y = b.push();`: `declLocal p none`, then the push bound to `y`; the Source
 initializer, conversion and declaration exact from the named results. -/
 def declPush : ExactPair src tgt where
@@ -721,19 +708,16 @@ end DeclarationPush
 
 At the actual expression evaluator, as `delete`: the Source RHS and location are
 named results (`hrhs`, `hloc`), the intrinsic value and place likewise. -/
-
 section Assignment
 open Solidity.Source Solidity.Source.AssumptionV2
 variable {E : Env} {Γs : RCtx} (G : Glob E) (F : Fr) (n : Nat) (known : Bool)
   (calls : ExpressionCalls E) (path : List Nat) (s0 : AssumptionV2.State E Γs)
   (σ : State C Γ) {p : PrimTy} (v : Val C Γ p) {rv} (hv : v.evalT σ = rv)
-
 section Plain
 variable {τ : STy} (lv : RLVal E Γs τ) (rhs : RExpr E Γs τ) {r s1 rl s2}
   (hrhs : (calls.arguments (path ++ [1]) (.expr rhs)).run s0 = (r, s1))
   (hloc : (calls.location (path ++ [0]) lv).run s1 = (rl, s2))
 local notation "src" => ExceptT.run (ExpressionStep.run G F n known calls path (RExpr.assign lv rhs)) s0
-
 section Local
 variable (i : Idx Γ (.val p))
 local notation "tgt" => TRun.assignLocal i v σ
@@ -763,7 +747,6 @@ theorem assignLocal_compose (Rel : (pair).Relation) (ha : (pair).Agree)
       Rel (.ok v, after) (.ok o)) : Rel src tgt :=
   (pair).compose Rel ha hff hoo
 end Local
-
 section Storage
 variable (place : Loc C Γ (.prim p)) {rref} (hplace : place.resolveT σ = rref)
 local notation "tgt" => TRun.assign place (Src.val v) σ
@@ -796,7 +779,6 @@ theorem assignStorage_compose (Rel : (pair).Relation) (ha : (pair).Agree)
   (pair).compose Rel ha hff hoo
 end Storage
 end Plain
-
 section Compound
 variable {τ σt : STy} (aop : AssignOp) (lv : RLVal E Γs τ) (rhs : RExpr E Γs σt)
   (hfit : aop.fits E.isBase E.mapFree σt τ = true) {r s1 rl s2}

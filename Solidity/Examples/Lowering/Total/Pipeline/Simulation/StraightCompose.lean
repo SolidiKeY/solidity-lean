@@ -177,9 +177,7 @@ abbrev vals : SPath StandardExample [] (.array (.prim .uint)) := .loc (.root "va
 abbrev divZero {Γ : Ctx} : Val StandardExample Γ .uint :=
   .binop .div rfl rfl (.simple (.lit 1 rfl)) (.simple (.lit 0 rfl))
 /-- The halt of an intrinsic result, decidable where the result is not. -/
-def haltOf {α : Type} : TRes α → Option THalt
-  | .error e => some e
-  | .ok _ => none
+def haltOf {α : Type} : TRes α → Option THalt | .error e => some e | .ok _ => none
 theorem of_haltOf {α : Type} {x : TRes α} {e : THalt} (h : haltOf x = some e) : x = .error e := by
   cases x <;> cases h; rfl
 
@@ -272,24 +270,28 @@ example : (Prog.runT State.exampleStore (sol[StandardExample]{ Person storage p 
 #print axioms storageInit_compose
 #print axioms delete_compose_total
 #print axioms delete_compose
-#print axioms push_compose_total
-#print axioms push_compose
-#print axioms pushOpAssign_compose_total
-#print axioms pushOpAssign_compose
-#print axioms pushIncDec_compose_total
-#print axioms pushIncDec_compose
-#print axioms pop_compose_total
-#print axioms pop_compose
-#print axioms assignLocalPush_compose_total
-#print axioms assignLocalPush_compose
-#print axioms rebind_compose_total
-#print axioms rebind_compose
-#print axioms declPush_compose_total
-#print axioms declPush_compose
-#print axioms assignLocal_compose_total
-#print axioms assignLocal_compose
-#print axioms assignStorage_compose_total
-#print axioms assignStorage_compose
-#print axioms compound_compose_total
-#print axioms compound_compose
+/-! Every new form: its pair, agreement, paired lemmas and compositions (standard axioms only). -/
+open Correctness.Lowering.Total.Pipeline.Simulation
+#check @StraightCompose.pushFrom #check @StraightCompose.pushOpAssignFrom
+#check @StraightCompose.pushIncDecFrom #check @StraightCompose.popFrom
+#print axioms StraightCompose.push #check @PushAgree
+#print axioms push_fail #print axioms push_ok #print axioms push_compose_total #print axioms push_compose
+#print axioms StraightCompose.pushOpAssign #check @PushOpAssignAgree
+#print axioms pushOpAssign_fail #print axioms pushOpAssign_ok #print axioms pushOpAssign_compose_total #print axioms pushOpAssign_compose
+#print axioms StraightCompose.pushIncDec #check @PushIncDecAgree
+#print axioms pushIncDec_fail #print axioms pushIncDec_ok #print axioms pushIncDec_compose_total #print axioms pushIncDec_compose
+#print axioms StraightCompose.pop #check @PopAgree
+#print axioms pop_fail #print axioms pop_ok #print axioms pop_compose_total #print axioms pop_compose
+#print axioms StraightCompose.assignLocalPush #check @AssignLocalPushAgree
+#print axioms assignLocalPush_fail #print axioms assignLocalPush_ok #print axioms assignLocalPush_compose_total #print axioms assignLocalPush_compose
+#print axioms StraightCompose.rebind #check @RebindAgree
+#print axioms rebind_fail #print axioms rebind_ok #print axioms rebind_compose_total #print axioms rebind_compose
+#print axioms StraightCompose.declPush #check @DeclPushAgree
+#print axioms declPush_fail #print axioms declPush_ok #print axioms declPush_compose_total #print axioms declPush_compose
+#print axioms StraightCompose.assignLocal #check @AssignLocalAgree
+#print axioms assignLocal_fail #print axioms assignLocal_ok #print axioms assignLocal_compose_total #print axioms assignLocal_compose
+#print axioms StraightCompose.assignStorage #check @AssignStorageAgree
+#print axioms assignStorage_fail #print axioms assignStorage_ok #print axioms assignStorage_compose_total #print axioms assignStorage_compose
+#print axioms StraightCompose.compound #check @CompoundAgree
+#print axioms compound_fail #print axioms compound_ok #print axioms compound_compose_total #print axioms compound_compose
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightCompose
