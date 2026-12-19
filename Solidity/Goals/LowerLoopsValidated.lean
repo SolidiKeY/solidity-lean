@@ -1,4 +1,5 @@
 import Solidity.Tools.Goal
+import Solidity.Correctness.Lowering.Loops.Family
 
 /-! The plan goal `lowerLoopsValidated` (`ab12-validated-lower-loops`): translation
 validation for `lowerLoops` in the shape of `Optimizer.Validator`

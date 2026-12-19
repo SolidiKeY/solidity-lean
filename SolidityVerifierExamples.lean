@@ -181,7 +181,6 @@ import Solidity.Examples.Goals.IntrinsicSession
 import Solidity.Examples.Goals.IntrinsicStorage
 import Solidity.Examples.Goals.InvariantCandidatesFiltered
 import Solidity.Examples.Goals.LeanInventorySound
-import Solidity.Examples.Goals.LowerLoopsValidated
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OracleRatchetGated
 import Solidity.Examples.Goals.Panic
