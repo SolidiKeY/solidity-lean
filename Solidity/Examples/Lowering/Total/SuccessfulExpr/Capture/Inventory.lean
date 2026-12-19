@@ -32,7 +32,7 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   (`capture_unbound_name`: kept, which covers a state reference and an unguarded fresh
   spelling; or a primitive state variable's read or a function tag in a checked `se` slot).
   Source inference of a state variable or function identifier, constants and enum members are
-  not treated, and no control exercises the function-tag case.
+  not treated; the function-tag case has a run control only (`f` read into a fresh slot).
 * `capture_name_total` removes the selection premises for a selected reference and for a
   scalar selected under its own spelling. Its residual classes keep only `Outcome`: a distinct
   spelling with the same parsed name, and a non-value (`old`, `oldNet`, `kint`) binding.
