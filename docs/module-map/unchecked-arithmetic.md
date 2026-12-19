@@ -692,3 +692,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Decode/FullDomain/Concrete.lean` | [versioned-full-domain-decoder.md](unchecked-arithmetic.d/versioned-full-domain-decoder.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Overflow.lean` | [versioned-full-domain-decoder.md](unchecked-arithmetic.d/versioned-full-domain-decoder.md) |  |
 | `Examples/Lowering/Total/FullDomain/Concrete.lean` | [versioned-full-domain-decoder.md](unchecked-arithmetic.d/versioned-full-domain-decoder.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/LoweredLoopIteration.lean`, `Examples/Lowering/Total/Pipeline/Simulation/LoweredLoopIteration.lean` | [w3l-lowered-loop-iteration-execution.md](unchecked-arithmetic.d/w3l-lowered-loop-iteration-execution.md) |  |
