@@ -29,9 +29,10 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   other SuccessfulExpr families. Capture keeps its import boundary: that composition
   is a consumer's obligation, still open, and the child-conditional lemmas are its interface.
 * A name that resolves outside the locals has its producer outcome only
-  (`capture_unbound_name`: kept, a primitive state variable read into a fresh slot, or a
-  function tag in a fresh slot; a state reference is never captured). Source inference of a
-  state variable or function identifier, constants and enum members are not treated.
+  (`capture_unbound_name`: kept, which covers a state reference and an unguarded fresh
+  spelling; or a primitive state variable's read or a function tag in a checked `se` slot).
+  Source inference of a state variable or function identifier, constants and enum members are
+  not treated, and no control exercises the function-tag case.
 * `capture_name_total` removes the selection premises for a selected reference and for a
   scalar selected under its own spelling. Its residual classes keep only `Outcome`: a distinct
   spelling with the same parsed name, and a non-value (`old`, `oldNet`, `kint`) binding.

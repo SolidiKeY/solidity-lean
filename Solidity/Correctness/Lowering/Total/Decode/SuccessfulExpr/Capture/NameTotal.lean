@@ -9,7 +9,7 @@ its raw spelling has a Source child or is absent on both sides; a scalar selecte
 own spelling has its Source child and, when captured, a fresh slot. The three residual classes
 (no local, a distinct spelling with the same parsed name, a non-value binding) are named and
 keep only the exact producer outcome. For no local, `capture_unbound_name` refines that
-outcome: kept, a primitive state variable's read, or a function tag, each in a fresh slot.
+outcome: kept, or a primitive state variable's read or a function tag in a new `se` slot.
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (STy Typed)
@@ -140,9 +140,11 @@ theorem synth_unbound_name (Γ : NCtx) (x : String)
     obtain ⟨k, h, tag, rfl⟩ := tag_bind_inv C hs
     exact ⟨k, h, tag, rfl⟩
 
-/-- Every successful capture of a name with no local binding. It is kept, or it reads a
-state variable of a primitive type into a fresh slot, or it holds the tag of a function taken
-as a value in a fresh slot. A state reference is never captured. -/
+/-- Every successful capture of a name with no local binding. It is kept (a state reference,
+or an unguarded fresh spelling, which the producer passes through without synthesis), or it
+reads a state variable of a primitive type into the slot `se{next}`, or it holds the tag of a
+function taken as a value there; in both slot cases the name passed `checkFresh`. A state
+reference is never captured. -/
 theorem capture_unbound_name (locals : ECtx) (x : String)
     (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none)
     {sc next memo out locals1 next1 memo1}
@@ -152,12 +154,13 @@ theorem capture_unbound_name (locals : ECtx) (x : String)
     memo1 = memo ∧
     ((out = ([], .name x) ∧ locals1 = locals ∧ next1 = next) ∨
      (∃ p, ∃ hr : C.rootType x = some (.prim p),
+        checkFresh C locals y = .ok () ∧
         out = ([.of locals.toNCtx (.declLocal p (.fresh "se" next)
           (some (.read (.root x hr))))], .name y) ∧
         locals1 = (y, .val p (widthIn C locals (.name x)) (scalarShape C locals (.name x))) ::
           locals ∧ next1 = next + 1) ∨
      (C.rootType x = none ∧ ∃ (k : Nat) (h : PrimTy.uint.inRange k = true),
-        fnTag C x = .ok (some k) ∧
+        fnTag C x = .ok (some k) ∧ checkFresh C locals y = .ok () ∧
         out = ([.of locals.toNCtx (.declLocal .uint (.fresh "se" next)
           (some (.simple (.lit k h))))], .name y) ∧
         locals1 = (y, .val .uint (widthIn C locals (.name x))
@@ -174,10 +177,10 @@ theorem capture_unbound_name (locals : ECtx) (x : String)
     · cases T with
       | prim q =>
         cases value
-        exact .inr (.inl ⟨p, hr, rfl, rfl, rfl⟩)
+        exact .inr (.inl ⟨p, hr, fresh, rfl, rfl, rfl⟩)
       | ref R => cases value
     · cases value
-      exact .inr (.inr ⟨none, k, h, tag, rfl, rfl, rfl⟩)
+      exact .inr (.inr ⟨none, k, h, tag, fresh, rfl, rfl, rfl⟩)
   | storage R sp child fresh =>
     rw [capture_name_reference C x locals sc next memo (.inl ⟨R, sp, child⟩)] at run
     cases run
