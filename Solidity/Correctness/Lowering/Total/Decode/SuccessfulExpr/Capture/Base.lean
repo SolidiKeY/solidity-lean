@@ -68,8 +68,7 @@ theorem captureRef_success {base : String} {t : LocalTy} {e : RawExpr}
       .ok ((x, (locals', next')), memo')) :
     locals' = (toString x, t.withShape (exprShape C locals e)) :: locals ∧
       next' = next + 1 ∧ memo' = memo := by
-  rw [captureRef_run] at h
-  exact (captureAs_success C h).2.2
+  rw [captureRef_run] at h; exact (captureAs_success C h).2.2
 
 /-- Attaching capture metadata preserves allocation, the intrinsic slot and memo. -/
 theorem captureShape_success {base : String} {t : LocalTy}
@@ -97,8 +96,7 @@ theorem captureShape_context {base : String}
     locals'.toNCtx = (Var.fresh base next, t.toLTy) :: locals.toNCtx := by
   rw [capture_shape] at h
   obtain ⟨_, hx, hl, _, _⟩ := captureAs_success C h
-  rw [hl, hx]
-  exact fresh_toNCtx base hb next t ws locals
+  rw [hl, hx]; exact fresh_toNCtx base hb next t ws locals
 
 omit [FreshNames] in
 /-- Source infers an initialized declaration with exactly the same head binding
@@ -329,8 +327,7 @@ by
   have value : (Source.NumLit.dec n 0 0).value = Source.Q.ofInt n := by
     change (⟨(n : Int) * 1, 1, by decide⟩ : Source.Q) = ⟨n, 1, by decide⟩
     simp only [Int.mul_one]
-  rw [← value]
-  exact ⟨.const rfl rfl rfl, rfl⟩
+  rw [← value]; exact ⟨.const rfl rfl rfl, rfl⟩
 
 /-- Negative numeric passthrough also has no range premise. Source reads the
 same signed rational value while the producer leaves every state layer intact. -/
@@ -346,8 +343,7 @@ theorem capture_neg_num_source (n : Nat) (sc : ElabScope) (locals : ECtx)
   have value : (Source.NumLit.dec n 0 0).value.neg = Source.Q.ofInt (-(n : Int)) := by
     change (⟨-((n : Int) * 1), 1, by decide⟩ : Source.Q) = ⟨-(n : Int), 1, by decide⟩
     simp only [Int.mul_one]
-  rw [← value]
-  exact ⟨.const rfl rfl rfl, rfl⟩
+  rw [← value]; exact ⟨.const rfl rfl rfl, rfl⟩
 
 /-- The actual producer's integer case, including primitive reads through paths.
 The local child equations identify sign, width, kind metadata and Source syntax.
@@ -509,8 +505,7 @@ theorem infer_rational_decl (S : Source.Ctx) (L : List (String × STy))
       (.declVar (.varDecl (.elem (.int i.signed i.bits i.valid)) none x) (.some a)) =
         some ⟨(x, .int i) :: L, sd⟩ := by
   exact (ScalarKind.integer i).infer_decl_conversion S L x he (by
-    change decide (q.FitsInt i) = true
-    exact decide_eq_true fits)
+    change decide (q.FitsInt i) = true; exact decide_eq_true fits)
 
 /-- A successful rational child cannot bypass a failed integer range or
 integrality check in the actual declaration inferencer. -/
@@ -521,8 +516,7 @@ theorem infer_rational_decl_refused (S : Source.Ctx) (L : List (String × STy))
     Source.StmtD.inferSimple S (k := .body) L
       (.declVar (.varDecl (.elem (.int i.signed i.bits i.valid)) none x) (.some a)) = none := by
   exact infer_declInit_conversion_refused S L x rfl rfl he (by
-    change decide (q.FitsInt i) = false
-    exact decide_eq_false fits)
+    change decide (q.FitsInt i) = false; exact decide_eq_false fits)
 
 /-- Elementary scalar capture composes exact producer metadata, pointwise input
 context correspondence and actual Source declaration/identifier inference.
@@ -731,8 +725,7 @@ private theorem elab_mapping_rows {key raw : RawTy} {p : PrimTy} {model : Ty} {k
         cases hk
     rw [elabTyW]
     simp only [hd, Bool.false_eq_true, ↓reduceIte]
-    rw [hk, hv]
-    rfl
+    rw [hk, hv]; rfl
   | mapping k v | array k | fixed k n =>
     rw [elabTyW, hk, hv] <;> first | rfl | simp
 
@@ -912,8 +905,7 @@ theorem width_scalar_cons (x : String) (p : PrimTy) (bits : Nat)
         | _ => some (.uint, 256)) = _
     rw [Semantics.lookupBy, if_pos rfl]
   unfold widthIn
-  rw [head]
-  rfl
+  rw [head]; rfl
 private theorem scalarShape_empty_cons (x : String) (p : PrimTy) (bits : Nat)
     (locals : ECtx) : scalarShape C ((x, .val p bits []) :: locals) (.name x) = [] := by
   simp only [scalarShape, widthPath?, localShape, rawFnTyOfExpr?_name,
@@ -927,8 +919,7 @@ theorem ScalarKind.childMarkers_cons (k : ScalarKind) (x : String)
   cases k with
   | boolean | integer _ =>
     change rows = [] at markers
-    subst rows
-    exact scalarShape_empty_cons C x _ _ locals
+    subst rows; exact scalarShape_empty_cons C x _ _ locals
   | address payable =>
     simpa only [ScalarKind.childMarkers, markOf?, localMark?, Semantics.lookupBy,
       beq_self_eq_true, ↓reduceIte, LocalTy.shape] using markers
@@ -1495,5 +1486,14 @@ theorem memory_retained_context_outcome (S : Source.Ctx) (L : List (String × ST
     exact Or.inr ⟨x, output, spelling, rfl, .cons _ (.memory C S loc admitted witness rows) context,
       witness.infer_decl C L _ (some loc) rfl child.2 location conversion,
       infer_capture S L _ τ (Syn.ident (toString x)).nodes.length⟩
+
+omit [FreshNames] in
+/-- A successful `litAt` is the literal it was asked for. -/
+theorem litAt_ok {Γ : NCtx} {p : PrimTy} {n : Int} {w : Simple C Γ.ctx p}
+    (h : litAt C Γ p n = .ok w) : ∃ hr, w = .lit n hr := by
+  unfold litAt at h
+  split at h
+  · cases h; exact ⟨_, rfl⟩
+  · split at h <;> cases h
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
