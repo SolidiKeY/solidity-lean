@@ -402,9 +402,9 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.JournalRol
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ObservationOutcome
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Subframes
 import Solidity.Correctness.Lowering.Total.OperationOverflowStagedCapture
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistStoragePush
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo

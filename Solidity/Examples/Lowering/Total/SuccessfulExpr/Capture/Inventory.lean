@@ -42,8 +42,10 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   operation denotes its quotient in every state; one that negates a compound (`-(e)`, `e` not
   a numeral) denotes it or reverts, and the revert is real when negating the `int256`
   minimum (whether a Source program reaches that capture is not established). The
-  quotient matches the Source rational only where Source infers it; the kept (literal
-  passthrough) branch has no evaluation theorem here.
+  quotient matches the Source rational only where Source infers it. A literal initializer
+  (`n`, `-n`) is passed through as written and evaluated only by its consumer: any later
+  successful synthesis of it denotes the quotient (`capture_rational_kept`); the kept branch
+  occurs for literals only (`capture_rational_kept_literal`).
 * A reference declared at a type or location other than its initializer's own has only the
   child-conditional outcomes with both guards as premises; no run derives them.
 * Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
@@ -64,6 +66,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_rational_correspondence
 #check @rational_synth_denotes
 #check @capture_rational_initializer
+#check @capture_rational_kept
+#check @capture_rational_kept_literal
 #check @capture_scalar_head_retained
 #check @capture_scalar_conditional_eq
 #check @capture_tuple_refused
