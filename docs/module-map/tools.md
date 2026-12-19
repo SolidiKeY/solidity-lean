@@ -31,6 +31,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Tools/GoalPins/Split.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
 | `Tools/GoalPins/Sha256.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
 | `Examples/GoalPins/Probe.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
+| `Site/Playground/LoopReturn.lean` | [pg-hasloopreturn-total.md](tools.d/pg-hasloopreturn-total.md) |  |
+| `Examples/Site/Playground/LoopReturn.lean` | [pg-hasloopreturn-total.md](tools.d/pg-hasloopreturn-total.md) |  |
 | `Site/Playground/LowerUnroll.lean` | [pg-lowerloops-unroll-relation.md](tools.d/pg-lowerloops-unroll-relation.md) |  |
 | `Examples/Site/Playground/LowerUnroll.lean` | [pg-lowerloops-unroll-relation.md](tools.d/pg-lowerloops-unroll-relation.md) |  |
 | `Site/Playground/Compose.lean` | [pg-playground-compose.md](tools.d/pg-playground-compose.md) |  |

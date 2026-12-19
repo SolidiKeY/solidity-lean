@@ -92,11 +92,13 @@ example {rows : Json} {goals : Array RequestGoalCapture} {request : Json}
   checkWithGoals_retrySound_of_obligationsAgree request rows goals h hA
 
 /-! `ObligationsAgree` compares the builder on two different bodies. The builder
-runs `Solidity.elabStmtP` and `Solidity.Frontend.hasLoopReturn` on them, both
-`partial def`s the kernel cannot unfold. This fails once either becomes
-unfoldable: then prove `ObligationsAgree` and `checkWithGoals_retrySound`. -/
+runs `Solidity.elabStmtP` on them, a `partial def` the kernel cannot unfold.
+`Solidity.Frontend.hasLoopReturn` is total now (`LoopReturnProof`,
+`Site/Playground/LoopReturn.lean`), so the pin guards `elabStmtP` only. This
+fails once it becomes unfoldable: then prove `ObligationsAgree` and
+`checkWithGoals_retrySound`. -/
 run_cmd do
-  for n in [``Solidity.elabStmtP, ``Solidity.Frontend.hasLoopReturn] do
+  for n in [``Solidity.elabStmtP] do
     unless (← getEnv).find? n matches some (.opaqueInfo _) do
       throwError "{n} is no longer opaque: revisit ObligationsAgree"
 
