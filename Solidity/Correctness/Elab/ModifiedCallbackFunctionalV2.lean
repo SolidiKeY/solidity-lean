@@ -163,6 +163,59 @@ theorem measuredPublic_unique (μ : ElabV2.Call → ElabScope → α) (C : Contr
   rw [← fromKnot_toKnot C k, ElabV2.fix_unique hK h]
   rfl
 
+/-- The state in which the modified functional selects its callback-free leaf. -/
+def Guarded (s : RawStmt) (sc : ElabScope) (Γ : ECtx) : Prop :=
+  ∃ d a w dw am dm, s = .assign (.name d) (.unop .neg (.name a)) ∧ sc.unchecked = true ∧
+    Semantics.lookupBy a Γ = some (.val .int w am) ∧
+    Semantics.lookupBy d Γ = some (.val .int dw dm)
+
+/-- Arm decomposition at any callback family `K`: only the differing arm is
+discharged here. Hoist and call arms are the original ones; the statement arm is
+required of the original functional only outside the guarded leaf, at the exact
+context, counter and memo. -/
+theorem modified_stable_of_arms (C : Contract) (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (hoistArm : ∀ e sc, (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc)
+    (stmtArm : ∀ s sc Γ n memo, ¬ Guarded s sc Γ →
+      knotF C (ElabV2.cut μ (μ (.stmt s) sc) K) (.stmt s) sc (Γ,n) memo =
+        knotF C K (.stmt s) sc (Γ,n) memo)
+    (callArm : ∀ f args res w t c rn sf sc,
+      (knotF C (ElabV2.cut μ (μ (.callRet f args res w t c rn sf) sc) K)
+          (.callRet f args res w t c rn sf)).run sc =
+        (knotF C K (.callRet f args res w t c rn sf)).run sc) :
+    ElabV2.Stable μ (modifiedKnotF C) K := by
+  intro i sc
+  cases i with
+  | hoist e => exact hoistArm e sc
+  | callRet f args res w t c rn sf => exact callArm f args res w t c rn sf sc
+  | stmt s =>
+    funext st memo
+    rcases st with ⟨Γ,n⟩
+    show modifiedKnotF C _ (.stmt s) sc (Γ,n) memo = modifiedKnotF C K (.stmt s) sc (Γ,n) memo
+    by_cases g : Guarded s sc Γ
+    · obtain ⟨d, a, w, dw, am, dm, rfl, unc, ha, hd⟩ := g
+      simp only [modifiedKnotF, ha, hd, unc, if_true]
+    · have hs := stmtArm s sc Γ n memo g
+      simp only [modifiedKnotF]
+      split
+      · rename_i d a
+        split
+        all_goals
+          cases Semantics.lookupBy a Γ with
+          | none => exact hs
+          | some ty =>
+            cases ty <;> try exact hs
+            rename_i p _ _
+            cases p <;> try exact hs
+            cases Semantics.lookupBy d Γ with
+            | none => exact hs
+            | some ty =>
+              cases ty <;> try exact hs
+              rename_i p _ _
+              cases p <;> first | exact hs | rfl
+      · exact hs
+
 end Closure
 
 end Solidity.ModifiedCallbackClosureV2
