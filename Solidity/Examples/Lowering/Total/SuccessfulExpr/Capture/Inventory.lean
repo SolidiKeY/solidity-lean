@@ -28,13 +28,22 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   non-literal indexing, calls, operators and UDVT `wrap`/`unwrap` need the child facts from the
   other SuccessfulExpr families. Capture keeps its import boundary: that composition
   is a consumer's obligation, still open, and the child-conditional lemmas are its interface.
-* A name that resolves outside the locals (state variable, constant, function, enum member).
+* A name that resolves outside the locals has its producer outcome only
+  (`capture_unbound_name`: kept, which covers a state reference and an unguarded fresh
+  spelling; or a primitive state variable's read or a function tag in a checked `se` slot).
+  Source inference of a state variable or function identifier, constants and enum members are
+  not treated, and no control exercises the function-tag case.
 * `capture_name_total` removes the selection premises for a selected reference and for a
   scalar selected under its own spelling. Its residual classes keep only `Outcome`: a distinct
   spelling with the same parsed name, and a non-value (`old`, `oldNet`, `kint`) binding.
 * The `ErasedWitness` and `RetainedRows` of the initial context are inputs, not derived from a
   decoded declaration list.
-* Evaluation of a captured rational initializer against the Source rational value.
+* Rational initializers (`capture_rational_initializer`): a fresh capture of a folded binary
+  operation denotes its quotient in every state; one that negates a compound (`-(e)`, `e` not
+  a numeral) denotes it or reverts, and the revert is real when negating the `int256`
+  minimum (whether a Source program reaches that capture is not established). The
+  quotient matches the Source rational only where Source infers it; the kept (literal
+  passthrough) branch has no evaluation theorem here.
 * A reference declared at a type or location other than its initializer's own has only the
   child-conditional outcomes with both guards as premises; no run derives them.
 * Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
@@ -53,6 +62,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_neg_num_source
 #check @capture_rational_source
 #check @capture_rational_correspondence
+#check @rational_synth_denotes
+#check @capture_rational_initializer
 #check @capture_scalar_head_retained
 #check @capture_scalar_conditional_eq
 #check @capture_tuple_refused
@@ -66,6 +77,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_mem_reference_element_accepted
 #check @name_selection_cases
 #check @capture_name_total
+#check @synth_unbound_name
+#check @capture_unbound_name
 /-! Selection-conditional: names at depth, references, nominal heads. -/
 #check @capture_fresh_name_kept
 #check @capture_scalar_name_retained
