@@ -505,10 +505,12 @@ import Solidity.Examples.Goals.SumInvariants
 import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.Total
+import Solidity.Examples.Goals.TotalSpecs
 import Solidity.Examples.Goals.TotalWide
 import Solidity.Examples.Goals.TrustedSurfaceClosed
 import Solidity.Examples.Goals.Verifier
 import Solidity.Examples.Goals.VerifierPackageIndependent
+import Solidity.Examples.Goals.WordLevel
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission
@@ -679,6 +681,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowExpressionComparison
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionControl
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionOrder
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionValues
+import Solidity.Examples.Lowering.Total.OperationOverflowFieldCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowHeapProjection
 import Solidity.Examples.Lowering.Total.OperationOverflowInvocationFrames
 import Solidity.Examples.Lowering.Total.OperationOverflowJournalEntriesProjection
@@ -1190,6 +1193,8 @@ import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
 import Solidity.Examples.Tools
+import Solidity.Examples.TotalSpecs.Benchmarks
+import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.CallChecks
 import Solidity.Examples.ValidatorsExercised.IrAtoms
