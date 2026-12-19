@@ -1160,4 +1160,20 @@ theorem modular_zeroConstant (μ : ElabV2.Call → ElabScope → α) (sc : ElabS
   apply ElabKnotLaws.Hoist.zeroModulus_dispatch
   exact ⟨1, rfl, by decide⟩
 
+/-- `Pair(x++)` against the two-member `Pair` refuses before hoisting `x++`. -/
+theorem struct_badArity (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract : Contract := { vars := [], structs := [("Pair", "Pair{a:uint;b:uint8}")] }
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "Pair" [.incDec .postInc (.name "x")]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ contract)) (.hoist e)).run scope =
+      (knotF contract (knotWith μ contract) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.structBadArity_dispatch
+  refine ⟨rfl, rfl, rfl, ?_, rfl, by decide⟩
+  have narrow : narrowTy? "Pair" = none :=
+    (Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk _).trans (by decide)
+  have cast : castTy? "Pair" = none := by unfold castTy?; rw [narrow]; rfl
+  simp only [ElabAgree.Conversion.select, ElabAgree.Conversion.dedicated, Semantics.lookupBy, cast]
+  decide
+
 end Solidity.Examples.ElabTotal.KnotStableHoist
