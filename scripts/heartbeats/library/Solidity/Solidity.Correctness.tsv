@@ -338,6 +338,7 @@ Lowering.Total.OperationOverflowStorageStoreCorrespondence	128675
 Lowering.Total.Pipeline.Allocation.ElabIntervals	864272	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue	189355	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue	40453	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices	71064	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations	473573	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry	194510	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.LoopCounter	119536	c06a57018b78f631
