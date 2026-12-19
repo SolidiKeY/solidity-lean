@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.Hoist
+import Solidity.Correctness.Elab.KnotStable.HoistCallValueRefusal
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
 /-! Kernel-checked production applications of decoder, arithmetic, conversion and byte-prefix stability.
@@ -1176,4 +1177,15 @@ theorem struct_badArity (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope)
   simp only [ElabAgree.Conversion.select, ElabAgree.Conversion.dedicated, Semantics.lookupBy, cast]
   decide
 
+/-- `5(x++)`, a call through the literal `5`, refuses before hoisting `x++`. -/
+theorem callValue_literalCallee (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract : Contract := { vars := [] }
+    let e : RawExpr := .call callValueName [.num 5, .incDec .postInc (.name "x")]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.callValueRefusal_dispatch
+  refine ⟨rfl, rfl, ?_, trivial⟩
+  rw [Bool.and_eq_false_iff]
+  exact Or.inr rfl
 end Solidity.Examples.ElabTotal.KnotStableHoist

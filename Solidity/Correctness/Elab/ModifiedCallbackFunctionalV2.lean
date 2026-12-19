@@ -1322,6 +1322,36 @@ theorem erc7201BadArity_dispatch {C : Contract} [FreshNames]
           exact (bad rfl).elim)
     | _ => simp only [folded_to] at selected
 
+/-- Actual modular arithmetic whose modulus is a zero numeral or exact zero constant agrees on
+the complete run for arbitrary recursive operands; nonzero moduli remain with the full arm. -/
+theorem zeroModulus_dispatch {C : Contract} [FreshNames] {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.modular _ _ _ (.num n)) => n = 0
+      | .ok (.modular _ _ _ k@(.binop ..)) => ∃ d, k.constRat? = some (0, d) ∧ d ≠ 0
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | modular op a b k =>
+      rcases ElabHoist.foldConst_same_or_lit e (.modular op a b k) folded_to with rfl | lit
+      · funext st memo
+        change hoistWith C (ElabAgree.callBodyRec C _) _ sc st memo =
+          hoistWith C (ElabAgree.callBodyRec C _) _ sc st memo
+        apply zeroModulus_run
+        cases k <;> simp only [folded_to] at selected <;> refine ⟨rfl, ?_⟩ <;> rw [check]
+        · subst selected; rfl
+        · obtain ⟨d, const, nonzero⟩ := selected
+          simp only [const, Int.zero_emod, bne_self_eq_false, Bool.or_false, beq_iff_eq, nonzero,
+            ↓reduceIte, Int.zero_ediv, bind_pure_comp, pure_bind]; rfl
+      · cases lit
+    | _ => simp only [folded_to] at selected
+
 /-- Instance at the measured modified knot: the selected nonrecursive hoist
 cases discharge `modified_stable_of_arms`'s hoist premise there. -/
 theorem modified_nonrecursive_dispatch {C : Contract} [FreshNames]
