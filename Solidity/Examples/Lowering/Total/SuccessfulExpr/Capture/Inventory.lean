@@ -72,7 +72,8 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   (`capture_reference_index_context`, `capture_mem_reference_index_context`) and a storage
   mapping value at any key (`capture_mapping_index_context`; `bytes`/`string` keys in
   `capture_hashed_mapping_index_context`):
-  retained context, kept or fresh; that the kept branch is impossible is not proved. A struct
+  retained context, kept or fresh, and never kept for an index or member head
+  (`element_capture_emits`). A struct
   member of reference type (`capture_struct_member_context`, `capture_mem_struct_member_context`)
   has the same with its witness and `structWidths` rows as inputs; Source member typing is not
   derived, and members of primitive type are not treated. A fixed-length head at any in-bounds
@@ -120,6 +121,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_mem_fixed_index_context
 #check @capture_state_index_context
 #check @capture_state_member_context
+#check @element_capture_emits
 #check @name_selection_cases
 #check @capture_name_total
 #check @synth_unbound_name
