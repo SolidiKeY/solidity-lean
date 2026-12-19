@@ -19,7 +19,7 @@ theorem stray_refused : (XProg.cons .brk .nil : XProg C0 G G).lowerLoops = .erro
   rfl
 
 theorem intrinsic_body (σ : State C0 G) :
-    (Prog.nil : Prog C0 G G).surface.runTop σ = (Stmt.block .nil).run σ :=
+    XProg.runTop σ (Prog.surface (Prog.nil : Prog C0 G G)) = (Stmt.block .nil).run σ :=
   Prog.surface_runTop _ _
 
 theorem statement : LowerLoopsCorrect ↔ ∀ (C : Contract) (Γ Δ : Ctx) (X : XProg C Γ Δ)
