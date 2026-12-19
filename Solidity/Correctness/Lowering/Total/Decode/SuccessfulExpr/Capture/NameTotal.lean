@@ -84,14 +84,6 @@ theorem capture_name_total (S : Source.Ctx) (locals : ECtx) (L : List (String ×
     · exact .inr ⟨bindings, counter, name, retained, read⟩
   · exact .inr (.inr rest)
 omit [FreshNames] in
-private theorem litAt_inv {Γ : NCtx} {p : PrimTy} {n : Int} {w : Simple C Γ.ctx p}
-    (h : litAt C Γ p n = .ok w) : ∃ hr, w = .lit n hr := by
-  unfold litAt at h
-  split at h
-  · cases h; exact ⟨_, rfl⟩
-  · split at h <;> cases h
-
-omit [FreshNames] in
 /-- Generic in the primitive type, so that no range bound is unfolded. -/
 private theorem tag_bind_inv {Γ : NCtx} {p : PrimTy} {r : Except String (Option Nat)}
     {msg : String} {t : TExpr C Γ.ctx}
@@ -116,7 +108,7 @@ private theorem tag_bind_inv {Γ : NCtx} {p : PrimTy} {r : Except String (Option
       | ok w =>
         simp only [bind, Except.bind, hl, pure, Except.pure] at hs
         cases hs
-        obtain ⟨h, rfl⟩ := litAt_inv C hl
+        obtain ⟨h, rfl⟩ := litAt_ok C hl
         exact ⟨k, h, rfl, rfl⟩
 
 /-- Synthesis of a name with no local binding: the root of a state variable, or the tag of a
@@ -138,35 +130,6 @@ theorem synth_unbound_name (Γ : NCtx) (x : String)
     refine .inr ⟨hr, ?_⟩
     obtain ⟨k, h, tag, rfl⟩ := tag_bind_inv C hs
     exact ⟨k, h, tag, rfl⟩
-
-private theorem unbound_reference_kept (x : String) (locals : ECtx)
-    (sc : ElabScope) (next : Nat) (memo : CallMemo)
-    (hs : (∃ (R : RefTy) (sp : SPath C locals.toNCtx.ctx (.ref R)),
-      synth C locals.toNCtx (.name x) = .ok (.path (.ref R) sp)) ∨
-      (∃ (R : RefTy) (mp : MPath C locals.toNCtx.ctx (.ref R)),
-      synth C locals.toNCtx (.name x) = .ok (.mpath (.ref R) mp))) :
-    captureExpr C (.name x) sc (locals, next) memo =
-      .ok ((([], .name x), (locals, next)), memo) := by
-  unfold captureExpr
-  extract_lets tail
-  have ht (u : PUnit) : tail u sc (locals, next) memo =
-      .ok ((([], .name x), (locals, next)), memo) := by
-    dsimp only [tail]
-    simp only [synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind, StateT.bind,
-      get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure, StateT.pure,
-      StateT.lift, Except.bind, Except.pure, liftM, monadLift, MonadLift.monadLift]
-    rcases hs with ⟨R, sp, h⟩ | ⟨R, mp, h⟩ <;> rw [h] <;> rfl
-  simp only [RawExpr.isLit, Bool.false_or, Bool.false_eq_true, ↓reduceIte, pure_bind]
-  cases hn : Var.ofName x with
-  | user n => simp only; exact ht PUnit.unit
-  | fresh base i =>
-    simp only
-    change (if ((C.rootType x).isSome || sc.mutableFreshNames.contains x ||
-        sc.inlined.any (fun r => decide (r.1 ≤ i) && decide (i < r.2))) then
-      tail PUnit.unit else pure ([], .name x)) sc (locals, next) memo = _
-    split
-    · exact ht PUnit.unit
-    · rfl
 
 /-- Every successful capture of a name with no local binding. It is kept (a state reference,
 or an unguarded fresh spelling, which the producer passes through without synthesis), or it
@@ -210,10 +173,10 @@ theorem capture_unbound_name (locals : ECtx) (x : String)
     · cases value
       exact .inr (.inr ⟨none, k, h, tag, fresh, rfl, rfl, rfl⟩)
   | storage R sp child fresh =>
-    rw [unbound_reference_kept C x locals sc next memo (.inl ⟨R, sp, child⟩)] at run
+    rw [capture_name_reference C x locals sc next memo (.inl ⟨R, sp, child⟩)] at run
     cases run
   | memory R mp child fresh =>
-    rw [unbound_reference_kept C x locals sc next memo (.inr ⟨R, mp, child⟩)] at run
+    rw [capture_name_reference C x locals sc next memo (.inr ⟨R, mp, child⟩)] at run
     cases run
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
