@@ -313,17 +313,22 @@ theorem counter_floor [FreshNames] (rs : Option (List String)) (loop out : RawSt
   Nat.le_trans h.2.1 h.2.2.1
 
 /-- A corollary of `counter_order` for `do { body } while (c)` (`isDo`), for any successful
-`loopFinish` run: the emitted `first` flag and every later name are taken at or above the counter
-the body's lowering ends at, and that is at or above the loop's start. -/
+`loopFinish` run: the body's lowering, run with the loop's flags set, ends at a counter `mid` at or
+above the loop's start, and the loop ends at or above `mid`, locals and memo kept. Which name
+each emitted flag gets is not stated. No concrete lowering run is evaluated. -/
 theorem counter_body_floor [FreshNames] (rs : Option (List String)) (spec : RawLoopSpec) (c : RawExpr)
     (body : List RawStmt) (fl fl' : LoopFlags) (scope : ElabScope) (before after : ECtx × Nat)
     (memo memo' : CallMemo) (out : RawStmt × List Abrupt)
     (run : Solidity.LowerKernel.loopFinish spec c [] [] true (lowerList rs body) fl scope before memo =
       .ok (((out, fl'), after), memo')) :
-    ∃ mid : ECtx × Nat, before.2 ≤ mid.2 ∧ mid.2 ≤ after.2 ∧ after.1 = before.1 ∧ memo' = memo := by
-  obtain ⟨_, _, mid, _, _, l1, c1, m1, l2, c2, m2⟩ :=
+    ∃ lowered flMid mid,
+      lowerList rs body { ret := if !fl.inLoop then none else fl.ret, inLoop := true } scope before memo =
+        .ok (((lowered, flMid), mid), memo) ∧
+      before.2 ≤ mid.2 ∧ mid.2 ≤ after.2 ∧ after.1 = before.1 ∧ memo' = memo := by
+  obtain ⟨lowered, flMid, mid, _, hb, l1, c1, m1, l2, c2, m2⟩ :=
     counter_order rs spec c [] [] body true fl fl' scope before after memo memo' out run
-  exact ⟨mid, c1, c2, l2.trans l1, m2.trans m1⟩
+  subst m1
+  exact ⟨lowered, flMid, mid, hb, c1, c2, l2.trans l1, m2⟩
 
 /-- `compose_body` with success agreement: a Source `break` against an intrinsic body that sets its
 break flag; the loop ends on both sides (`again_exit`). -/
