@@ -235,7 +235,7 @@ Lowering.Total.Decode.SuccessfulExpr.Capture.Reference	18530	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceContext	772	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceElement	3652	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceName	5830	c06a57018b78f631
-Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion	8729	c06a57018b78f631
+Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion	16496	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndex	60733	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexContext	1242	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexDeclaration	699	c06a57018b78f631
