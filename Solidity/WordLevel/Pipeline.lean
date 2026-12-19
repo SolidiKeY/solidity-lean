@@ -10,10 +10,8 @@ storage through the view (`Rel` of `physOf`), with zero memory cells, the
 code of a typed statement runs to completion, with its stack as it was, to a
 machine whose storage represents the typed run's.
 
-What is left of `Goals.wordLevelPipeline` is the `Roadmap.Cert` packaging:
-`decode` (the choice of a related typed storage) is the typed run's
-environment, which needs `Rel` to be functional in the storage, and every
-typed storage needs a clean machine representing it (`envOnto`).
+`WordLevel/Cert.lean` packages it as the `Roadmap.Cert` of
+`Goals.wordLevelPipeline`.
 -/
 
 namespace Solidity.WordLevel
