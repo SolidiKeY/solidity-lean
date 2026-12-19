@@ -252,6 +252,107 @@ def LowerLoopsCorrect : Prop :=
   would need a second elaborator into `XProg`, which is the duplication this
   step removes.
 
+### Proposal: re-point `lowerLoopsCorrect` (Q-SS1-PIN)
+
+This is a proposal only. Changing a pinned statement needs a
+`Goal-Change: H<n>` trailer that cites a user decision (H503(2)). No such
+decision exists, so this lane edits neither `Solidity/Goals/**` nor the pin
+list.
+
+- **Old.** `Solidity.Goals.lowerLoopsCorrect : Prop := Unstated`
+  (`Goals/Loops.lean:15`), labelled
+  `@[goal Solidity.Correctness.Lowering.lowerLoops_correct "e1-loops"]`. Its
+  planned shape (H503(4), `Correctness/Lowering/Loops/Statement.lean`) is
+  Source-based: a relational `LowersTo` spec of the raw `lowerLoops`, composed
+  with `Loops.LoopFamilyCorrect`. Its drafts are:
+  - `Total.LowerLoopsCorrectContract b i decode`
+    (`Correctness/Lowering/Total/Contract.lean:222`), over a raw-to-Source
+    decoder, a semantic boundary and an interpretation;
+  - its V3 draft (`Total/SemanticAdapter.lean:146`), which adds a Source
+    specification and a state relation;
+  - the name interface `Total/Relation.lean`.
+- **New.** `def lowerLoopsCorrect : Prop := Solidity.LowerLoopsCorrect`. The
+  label becomes `Solidity.XProg.lowerLoops_correct`, the theorem to prove next
+  to `Semantics/Surface/Lower.lean`. `Goals/Loops.lean` gains the import
+  `Solidity.Semantics.Surface.Lower`. The goal keeps its name, so no consumer
+  is renamed.
+- **Why.** The planned shape needs exactly what this design retires: the
+  Source run, a decoder into it, a semantic boundary and a simulation. The new
+  statement is one equality of two runs in `Solidity/Semantics`, and its only
+  premise is the pass's success.
+- **Pin row that changes.** `Goals/Pins/Stable.lean:16`,
+  `#goal_pin Solidity.Goals.lowerLoopsCorrect "H503" gp_bytes …`. Its digest is
+  recomputed with `#goal_pin_digest Solidity.Goals.lowerLoopsCorrect gp_fuel 48`,
+  and its decision id becomes the new H-number.
+- **Lean consumers that move with it.** These keep their text, but their
+  content changes:
+  - `Goals/Loops.lean:17–18`: `loweringStudyTarget`, whose `"pa-lowering"`
+    label reuses the statement;
+  - `Goals/Finish.lean:18,21`: a conjunct of `projectFinished`;
+  - `Finish/Assembly.lean:11`: the hypothesis `hLoops` of
+    `project_finished_of_open`.
+- **What stops serving the goal.** These are kept until the retirement stage
+  and are not deleted by the re-point:
+  - `Correctness/Lowering/Total/**` (the contract, its V2/V3 adapters, the
+    relation and boundary modules);
+  - `Correctness/Lowering/Loops/Statement.lean`.
+
+  About 30 docstrings cite the goal and go stale. They are under
+  `Correctness/Lowering/Total/`, `Examples/Source/DispatchTraversal*`,
+  `docs/operation-overflow-reference.md` and
+  `docs/audits/semantic-fidelity.md`, and are updated when those families
+  retire.
+- **What it leaves open.** Until stage 3 of the order of work, production
+  elaboration still calls the raw `lowerLoops`. A proof of the re-pointed goal
+  would then certify the typed pass, not the running elaborator. Two
+  alternatives:
+  - re-point only after stage 3, so that the elaborator emits `XProg` and calls
+    `XProg.lowerLoops`;
+  - add a second conjunct now: the elaborated `Prog` of the raw pipeline equals
+    `XProg.lowerLoops` of the elaborated `XProg`.
+
+  The first is recommended. The kernel-totality contract in `Goals/Loops.lean`
+  is about the raw pass and is unaffected either way.
+
+### Proof plan for `LowerLoopsCorrect`
+
+The proof is design only here; no part of it is written.
+
+1. **Invariant.** Relate a source state `σ : State C Γ` to a target state over
+   the thinned context `Γt` (`Thin Γ Γt`) when:
+   - the target restricted along the thinning is `σ`;
+   - the flags agree with the source completion: all clear on `normal`,
+     `return` set on `jump .ret`, and `break`/`continue` set on `jump .brk` /
+     `jump .cont` of the innermost loop.
+
+   Restriction uses `TEnv.thin`/`put` (`Semantics/RunWk.lean`). The existing
+   weakening lemma `Prog.wk` with `TWkRel` gives that a weakened intrinsic
+   statement runs as the original on related states.
+2. **Statements, by mutual induction on `XStmt`/`XProg`.**
+   - `stmt` is the weakening lemma.
+   - `brk`, `cont` and `ret` are one `assignLocal`.
+   - `ite` and `block` follow from the branch hypotheses.
+   - A sequence after a possible jump uses the guard: when a flag is set, the
+     guarded rest is skipped, and the source `XRun.seq` skips it too.
+3. **Loops.** Use `TLoop.run_induct` on both sides with one iteration map. A
+   source turn from `(o, .go)` corresponds to one target turn from a state
+   where `go` is set and the flags are clear, and a source `.done`/`.ret`
+   corresponds to `go` cleared. Equal outcomes after a finite number of turns
+   follow from `TLoop.run_of_iterN`. Divergence follows because `iterN` steps
+   match one to one.
+4. **Top level.** Pop the `return` flag's block and compare with
+   `XProg.runTop`. A stray jump cannot occur, because the lowering refused it.
+
+**Likely helper lemmas:**
+
+- `TEnv.drop` commutes with thinning;
+- `Val.evalT` of a weakened value is the value
+  (`Semantics/RunWk.lean` has the `Stmt`/`Prog` forms);
+- the flag reads `vnot`/`vand` never halt.
+
+**Estimate:** 1.5–3k lines, under the per-merge cap if it is split by
+constructor family.
+
 ### One type checker
 
 - **Keep A (`Syntax/Elab`).** Its output is intrinsic, so soundness is free.
@@ -378,10 +479,10 @@ and delete nothing. They do not grow Backend, Yul or Lowering.
 
 ## Open questions for the user
 
-- **Q-SS1-PIN.** `Solidity.Goals.lowerLoopsCorrect` is pinned as `Unstated`
-  (decision H503, `Goals/Pins/Stable.lean`). May its statement become
-  `Solidity.LowerLoopsCorrect` and its pin be recomputed? This is a change to a
-  finish-line goal (`Goals/Finish.lean`), so it needs a human decision.
+- **Q-SS1-PIN** (with the user). May `Solidity.Goals.lowerLoopsCorrect`
+  become `Solidity.LowerLoopsCorrect`, with its H503 pin recomputed? The
+  coordinator refused it in this lane under H503(2); the proposal above is what
+  a `Goal-Change: H<n>` commit would do.
 - **Q-SS1-GOALS.** The open goals whose statements mention Source
   (`loweringBySimulation` V1–V3, `SessionLift`, `CoupledRefinement`, and the
   `e1-loops` / `pa-lowering` labels) would be closed or re-pointed. Changing a
