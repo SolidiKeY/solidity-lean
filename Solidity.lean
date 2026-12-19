@@ -1189,6 +1189,12 @@ import Solidity.Backend.Passes.CaptureMutation
 import Solidity.Backend.Passes.CaptureTransport
 import Solidity.Backend.Passes.CapturedReadback
 import Solidity.Backend.Passes.CapturedValueStability
+import Solidity.Backend.Passes.Cert.Adapter
+import Solidity.Backend.Passes.Cert.Chain
+import Solidity.Backend.Passes.Cert.Checks
+import Solidity.Backend.Passes.Cert.Compile
+import Solidity.Backend.Passes.Cert.Langs
+import Solidity.Backend.Passes.Cert.Lift
 import Solidity.Backend.Passes.CheckedAdditionCapture
 import Solidity.Backend.Passes.CheckedAdditionCaptureControls
 import Solidity.Backend.Passes.CheckedAdditionCapturePins
@@ -2301,6 +2307,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistBytesTupleIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallValueRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
 import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
