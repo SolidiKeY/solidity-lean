@@ -19,11 +19,13 @@ elaborated build, so it was not used.
 
 - **Modules.** Every `.lean` file under `Solidity/`: 8,782 modules and 1,493,284 lines.
   Lines are newline counts, as in `preCutLines`, and the area is `EndCleanup.area`.
-- **Roots.** These follow `Tree.Root`:
+- **Roots.** These follow `Tree.Root`, assuming that every registered goal with a found
+  proof is pinned (`cleanupPins` is still `none`):
   - every goal module (`isGoalModule`);
   - the home module of every proof named by a registered `@[goal]` of
     `Solidity/Goals/**` and found in the source. The lexical, namespace-aware lookup
-    finds 53 such proofs; the 22 goals left over are unproved.
+    finds a proof for 51 of the 73 goals (50 distinct proofs, 3 of them declared in two
+    modules). The other 22 goals have no declaration and are unproved.
   - Kept examples: none beyond `Solidity/Examples/Goals/**` (assumed, see below).
 - **Module cone.** The import closure of the roots. This is exact over source imports
   and is the relation the goal states.
@@ -73,8 +75,14 @@ Both variants:
 
 - About 156k lines of `Examples` and all of `TestSuite` lie outside the cone, because no
   kept examples are pinned.
-- Two proofs live outside `Solidity/`: `docs/audits/AuditDataRegeneration` and
-  `scripts/lean-inventory/InventorySound`.
+- `endCleanupPreserves` cannot hold in B either until
+  `Solidity.Correctness.Lowering.lowerLoops_correct`, also named in `finishProofs`, is
+  declared. Today `lowerLoopsCorrect` is still unstated.
+- `regeneration_check_sound` and `inventory_sound` are each declared twice: once under
+  `Solidity/` and once in `docs/audits/AuditDataRegeneration` or
+  `scripts/lean-inventory/InventorySound`. Only the copies under `Solidity/` are roots.
+- The scope parser pops a whole `namespace A.B.C` at `end C`. Three lowering files do
+  this; none holds a goal proof, and the figures do not depend on it.
 
 ## Lines removed per area
 
