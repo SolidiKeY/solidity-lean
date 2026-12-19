@@ -127,6 +127,67 @@ private def entryTag : TryEntry C0 → Nat
 #guard (sites 1 plain).map (fun s => entryTag s.entry) == [0, 1]
 #guard (sites 0 (.tryCall (.bool true) "missing" [] [] [] [] none [] [])).isEmpty
 
+/-! Receiver, return and self-frame decisions before the catches. -/
+private def selfFrame (fail : Nat) : ElabRec C0 :=
+  { callbacks fail true with
+    trySelfBody := fun _g {_Γ} _args ρ => pure (some ⟨[], ρ ++ [], .nil, .nil⟩)
+    elabStmtsP := elabStmtsPWith C0 fun
+      | s@(.require _) => elabStmt1With C0 default s
+      | s => hook fail true s }
+private def callee (ret : Ty) (widths : List (String × Nat)) : FunDecl :=
+  { params := [], rets := [("x", ret)], body := [], widths }
+private def tryWith (rc : ElabRec C0) (funs : List (String × FunDecl)) (s : RawStmt) :=
+  elabStmt1With C0 rc s { funs, top := true } ([], 5) {}
+private def refusedWith (rc : ElabRec C0) (funs : List (String × FunDecl)) (s : RawStmt)
+    (msg : String) : Bool :=
+  match tryWith rc funs s with
+  | .error e => e == msg
+  | _ => false
+private def returning (recv : RawExpr) (T : RawTy) : RawStmt :=
+  .tryCall recv "g" [] [(T, "r")] [.eval [.num 1]] [] none [] []
+private def selfRet (T : String) := returning (.env .selfAddress) (.named T)
+
+-- `I(a)` is `a` when `I` is no function: the receiver normalizes and elaborates.
+#guard match tryWith (callbacks 0 true) []
+    (.tryCall (.call "I" [.num 0]) "g" [] [] [.eval [.num 1]] [] none [] []) with
+  | .ok ((P, (Γ, n)), _) => P.length == 1 && Γ.isEmpty && n == 6
+  | .error _ => false
+-- Return binder checks: a reference return and a narrow return without a frame.
+#guard refusedWith (callbacks 0 true) [] (returning (.num 0) (.array (.named "uint256")))
+  "r: an external call returns a value"
+#guard refusedWith (callbacks 0 true) [] (returning (.num 0) (.named "uint8"))
+  "a narrow return value of an external call needs a resolved self frame"
+-- Static-self classification needs a selected body and a matching declaration.
+#guard refusedWith (selfFrame 0) [] (selfRet "uint256")
+  "a self-call result needs its callee declaration"
+#guard refusedWith (selfFrame 0)
+  [("g", { params := [], body := [] })] (selfRet "uint256")
+  "a self-call result needs its callee's return arity"
+#guard refusedWith (selfFrame 0) [("g", callee (.prim .bool) [])] (selfRet "uint256")
+  "a self-call result has incompatible ABI type"
+private def progLength {C : Contract} {Γ Δ : Ctx} : Prog C Γ Δ → Nat
+  | .nil => 0
+  | .cons _ P => progLength P + 1
+-- Compatible returns declare `r`; narrow and address returns get one decode
+-- `require` ahead of the (here empty) success body, a full-width uint none.
+private def selfOk (T : String) (ret : Ty) (widths : List (String × Nat))
+    (checks : Nat) : Bool :=
+  match tryWith (selfFrame 0) [("g", callee ret widths)] (selfRet T) with
+  | .ok (([⟨_, _, .tryCall _ bs ok _ _ _ _ _ _ self⟩], (Γ, n)), _) =>
+    self && bs.names == [Var.ofName "r"] && Γ.isEmpty && n == 6 && progLength ok == checks
+  | _ => false
+#guard selfOk "uint8" (.prim .uint) [("x", 8)] 1
+#guard selfOk "address" (.prim .uint) [("x#address", 160)] 1
+#guard selfOk "uint256" (.prim .uint) [] 0
+#guard refusedWith (selfFrame 1) [("g", callee (.prim .uint) [("x", 8)])] (selfRet "uint8")
+  "clause 1 refused"
+-- A refusal after body selection records only the self site.
+#guard match returning (.num 0) (.named "uint8") with
+  | .tryCall e g args rets ok err code pnc other =>
+    ((tryCall_receipt C0 (callbacks 0 true) e g args rets ok err code pnc other
+      {funs := [], top := true} ([], 5) {}).val.map (fun s => entryTag s.entry)) == [0]
+  | _ => false
+
 /-- The production restoration operation retains any entry floor. -/
 example (n : Nat) (saved : ECtx) :
     Above n (do let (_, k) ← get; set (saved, k) : ElabM PUnit) :=
