@@ -308,6 +308,7 @@ Lowering.Total.OperationOverflowExpressionComparison	3811
 Lowering.Total.OperationOverflowExpressionControl	6909
 Lowering.Total.OperationOverflowExpressionOrder	4731
 Lowering.Total.OperationOverflowExpressionValues	22150
+Lowering.Total.OperationOverflowFieldCopy	1266	c06a57018b78f631
 Lowering.Total.OperationOverflowLocationIndex	20312
 Lowering.Total.OperationOverflowLocationRead	9162
 Lowering.Total.OperationOverflowLocationWrite	12870
