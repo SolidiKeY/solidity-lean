@@ -2,7 +2,9 @@
  * a complete capture, a valid comparison, or a semantic agreement. */
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {machine as referenceMachine} from '../evm-reference/replay.mjs';
+import {machine as referenceMachine, HostLimit} from '../evm-reference/replay.mjs';
+import {createAddressFromString as createSequenceAddress, hexToBytes as sequenceBytes}
+  from '../evm-reference/node_modules/@ethereumjs/util/dist/esm/index.js';
 import {EVM} from '../evm-reference/node_modules/@ethereumjs/evm/dist/esm/evm.js';
 import {Address as WrapperAddress} from '../evm-reference/node_modules/@ethereumjs/util/dist/esm/address.js';
 import {Address as EvmAddress} from '../evm-reference/node_modules/@ethereumjs/evm/node_modules/@ethereumjs/util/dist/esm/address.js';
@@ -607,4 +609,126 @@ export function captureReferenceResultComponentsV2(result) {
     if (error instanceof ReferenceCaptureError) throw error;
     throw new ReferenceCaptureError('reference result capture failed: ' + String(error));
   }
+}
+
+
+// ---------------------------------------------------------------------------
+// Sequence observation and replay identity (df2-observation-sequence/2.2.0).
+//
+// A ReferenceSequence here is a SUPPLIER-side record only: successive actual
+// calls on one deployed instance of the existing reference machine, each with
+// its boundary observations. It makes no cross-engine claim. Agreement still
+// needs the Lean capture (captureRegularCalls), an approved representation
+// relation and a comparison; none is asserted or approximated here.
+
+export const sequenceSchemaV2 = 'df2-observation-sequence/2.2.0';
+export const replaySchemaV2 = 'df2-observation-replay/2.2.0';
+
+/** Call descriptions are wire data and the ONLY input used to build the
+ * executed options, so the recorded call identity is the executed call. */
+function sequenceCall(call, created) {
+  const c = rawRecord(call);
+  for (const key of Object.keys(c))
+    check(['identity','to','data','value'].includes(key), 'unknown call field: ' + key);
+  check(typeof c.identity === 'string' && c.identity.length > 0, 'call identity must be a nonempty string');
+  check(typeof c.data === 'string' && /^0x(?:[0-9a-f]{2})*$/.test(c.data), 'call data must be lowercase hex');
+  const options = {data:sequenceBytes(c.data)};
+  if (c.value !== undefined) {
+    check(typeof c.value === 'string' && /^(0|[1-9][0-9]*)$/.test(c.value), 'call value must be decimal');
+    options.value = BigInt(c.value);
+  }
+  if (typeof c.to === 'string') {
+    check(/^0x[0-9a-f]{40}$/.test(c.to), 'call target must be a lowercase address');
+    options.to = createSequenceAddress(c.to);
+  } else if (c.to !== null) {
+    const target = rawRecord(c.to);
+    check(Object.keys(target).length === 1 && typeof target.deployed === 'string' &&
+      /^(0|[1-9][0-9]*)$/.test(target.deployed), 'call target must be null, an address or {deployed}');
+    const address = created.get(target.deployed);
+    if (address === undefined) return {invalid:'no deployment at call ordinal ' + target.deployed};
+    options.to = address;
+  }
+  return {options};
+}
+
+function sequenceStep(identity, observed) {
+  const {execution, boundaries} = observed;
+  if (execution.status === 'threw') {
+    // Host budget exhaustion is not an EVM outcome and not divergence evidence.
+    const exhausted = execution.error instanceof HostLimit && /budget exhausted/.test(execution.error.message);
+    return {identity, status:exhausted ? 'exhausted' : 'interrupted',
+      error:String(execution.error), boundaries};
+  }
+  const exec = execution.value.result.execResult;
+  const created = execution.value.result.createdAddress;
+  return {identity, status:exec.exceptionError ? 'failed' : 'succeeded',
+    exception:exec.exceptionError?.error ?? null, returnData:captureBytes(exec.returnValue),
+    created:created ? created.toString() : null,
+    observation:boundaries.errors.length === 0 ? 'captured' : 'incomplete', boundaries};
+}
+
+/** Run the calls serially on one actual boundary machine. Failed calls (revert,
+ * EVM out-of-gas, ...) are outcomes and the sequence continues on the rolled-back
+ * state. The first exhausted/interrupted/invalid call ends the sequence; it is
+ * reached once, and the exact unexecuted suffix is retained (no credit). */
+export async function observeReferenceSequenceV2(vm, calls) {
+  check(Array.isArray(calls), 'calls must be an array');
+  const description = parseCanonicalWireV2(canonicalWireV2(calls));
+  const identities = description.map(c => c.identity);
+  check(new Set(identities).size === identities.length, 'duplicate call identity');
+  const reached = [], created = new Map();
+  let stopped = null;
+  for (const [i, call] of description.entries()) {
+    const built = sequenceCall(call, created);
+    if (built.invalid) { reached.push({identity:call.identity, status:'invalid', reason:built.invalid}); stopped = i; break; }
+    const step = sequenceStep(call.identity, await vm.call(built.options));
+    if (step.created) created.set(String(i), createSequenceAddress(step.created));
+    reached.push(step);
+    if (step.status === 'exhausted' || step.status === 'interrupted') { stopped = i; break; }
+  }
+  const remaining = stopped === null ? [] : identities.slice(stopped + 1);
+  return immutable({schema:sequenceSchemaV2, calls:description, reached, remaining,
+    complete:stopped === null && reached.every(s => s.observation === 'captured')});
+}
+
+/** Honest per-status counts; incomplete observations never count as captured. */
+export function tallySequenceV2(sequence) {
+  const counts = {succeeded:0, failed:0, invalid:0, exhausted:0, interrupted:0,
+    incomplete:0, unexecuted:sequence.remaining.length};
+  for (const step of sequence.reached) {
+    counts[step.status]++;
+    if (step.observation === 'incomplete') counts.incomplete++;
+  }
+  return counts;
+}
+
+export class ReplayIdentityError extends Error {
+  constructor(message, changed) { super(message); this.name = 'ReplayIdentityError'; this.changed = changed; }
+}
+const identityComponentsV2 = ['fixture','source','calls','compiler','observation'];
+
+/** Every component is canonical wire data digested exactly; there is no
+ * normalization, version range or optional component. */
+export function replayIdentityV2(components) {
+  const c = rawRecord(components);
+  check(Object.keys(c).length === identityComponentsV2.length &&
+    identityComponentsV2.every(k => Object.hasOwn(c, k)), 'replay identity needs exactly ' + identityComponentsV2.join(','));
+  return Object.fromEntries(identityComponentsV2.map(k => [k, wireDigestV2(c[k])]));
+}
+
+export function sealReplayV2(components, sequence) {
+  return immutable({schema:replaySchemaV2, identity:replayIdentityV2(components),
+    sequence:wireDigestV2(sequence)});
+}
+
+/** Rejects a saved record unless every identity component is byte-identical.
+ * Only then is the re-executed sequence compared; a different result under the
+ * same identity is nondeterministic replay, never agreement or a mismatch. */
+export function checkReplayV2(saved, components, sequence) {
+  const s = parseCanonicalWireV2(canonicalWireV2(saved));
+  check(s.schema === replaySchemaV2, 'unsupported replay schema');
+  const current = replayIdentityV2(components);
+  const changed = identityComponentsV2.filter(k => s.identity?.[k] !== current[k]);
+  if (changed.length) throw new ReplayIdentityError('replay identity changed: ' + changed.join(','), changed);
+  return wireDigestV2(sequence) === s.sequence ? 'replayed' : 'nondeterministic';
 }
