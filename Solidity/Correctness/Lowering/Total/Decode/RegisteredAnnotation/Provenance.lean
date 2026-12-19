@@ -1351,6 +1351,7 @@ theorem annotateSlots_eq_iff {Γ s τs} (slots : Source.TypedSlots Γ s τs)
   · intro same
     exact annotateSlots_modes_of_eq slots ambient left right (congrArg AnnotatedExpr.Args.mode same)
   · exact annotateSlots_modes_congr slots ambient left right
+
 section NormalizeModes
 open SuccessfulExpr.Normalize (orderNamedStep orderNamedFuel descend)
 /-- The actual named-ordering callback never changes a root's wrapping flag. -/
@@ -1370,7 +1371,8 @@ theorem descend_children {H root out} (ambient : Bool) (run : descend H root = .
   cases root <;> simp only [descend, bind, Except.bind, pure, Except.pure] at run <;>
     (repeat' split at run) <;> cases run <;>
     simp_all [children, RawExpr.parts, rootMode, List.mapM_cons, bind, Except.bind, pure, Except.pure]
-/-- No named call anywhere, including inside registered data arguments. -/
+/-- No named call anywhere, including inside registered data arguments. This also excludes
+unresolved named nodes, which the producer leaves in place. -/
 def namedFree (e : RawExpr) : Bool :=
   (match e with | .named .. => false | _ => true) && (children e).attach.all fun c => namedFree c.1
 termination_by sizeOf e
@@ -1399,7 +1401,8 @@ theorem mapM_ok_getElem {α β ε} {g : α → Except ε β} : ∀ {xs : List α
     | succ i => exact each i (by simpa using hi) (by simpa using hj)
 /-- At any fuel, the actual named-ordering producer keeps the complete syntax-derived
 mode tree of a named-free input: every original path keeps its flag, and no path
-appears or disappears. Named roots use the separate selection transport. -/
+appears or disappears. Open for composition: recursive transport through named
+nodes at any depth, combining root selection (`named_selected_subtrees`) with this. -/
 theorem orderNamed_fromRaw_at {funs} (ambient : Bool) : ∀ (n : Nat) {e out : RawExpr},
     namedFree e = true → RawExpr.mapMFuel (orderNamedStep funs) n e = .ok out → ∀ path,
       ((Tree.fromRaw ambient out).at path).map (·.2.checked) =
