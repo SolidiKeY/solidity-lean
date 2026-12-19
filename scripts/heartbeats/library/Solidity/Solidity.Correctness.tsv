@@ -87,7 +87,7 @@ Lowering.Sim.Match.AssociationV2.Provenance	330070
 Lowering.Sim.Match.AssociationV2.Recursive	30283
 Lowering.Sim.Match.AssociationV2.Recursive.CallerCoverage	9799
 Lowering.Sim.Match.CalleeResidualV4	1288
-Lowering.Sim.Match.CalleeResidualV4.Constructor	262017
+Lowering.Sim.Match.CalleeResidualV4.Constructor	262017	c06a57018b78f631
 Lowering.Sim.Match.Cases	5718
 Lowering.Sim.Match.CasesV2	863
 Lowering.Sim.Match.CheckedOverflowV4	25898
@@ -95,7 +95,7 @@ Lowering.Sim.Match.CompositionV2	3912
 Lowering.Sim.Match.ConstructorV4	6087
 Lowering.Sim.Match.DiagramV2	1412
 Lowering.Sim.Match.DiagramV4	2831
-Lowering.Sim.Match.DiagramV4.Freshness	541
+Lowering.Sim.Match.DiagramV4.Freshness	541	c06a57018b78f631
 Lowering.Sim.Match.OrdinaryCalleeV4	4609
 Lowering.Sim.Match.Relations	2833
 Lowering.Sim.Match.StatementV2	2945
@@ -335,11 +335,25 @@ Lowering.Total.OperationOverflowStorageCopyState	3342
 Lowering.Total.OperationOverflowStorageCopyStores	15592
 Lowering.Total.OperationOverflowStorageCopyWrites	5800
 Lowering.Total.OperationOverflowStorageStoreCorrespondence	128675
+Lowering.Total.Pipeline.Allocation.ElabIntervals	864272	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue	189355	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue	40453	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations	473573	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry	194510	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.LoopCounter	119536	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.LoopFlagSites	428991	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo	167498	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.LoopFlagSites.Origins	86281	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.LoopFlagSites.Receipts	270587	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.LoopFlagSites.ReturnUpdate	163526	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.LoopFlagSites.SpineReceipts	35505	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.LoopProvenance	222031	c06a57018b78f631
 Lowering.Total.Pipeline.RefinementCore	3236
 Lowering.Total.Pipeline.Simulation.ControlAbrupt	56762
 Lowering.Total.Pipeline.Simulation.ControlCheckCompose	10224
 Lowering.Total.Pipeline.Simulation.ControlRevertCompose	12032
-Lowering.Total.Pipeline.Simulation.LoweredLoopIteration	40938	c06a57018b78f631
+Lowering.Total.Pipeline.Simulation.LoweredLoopGuards	15435	c06a57018b78f631
+Lowering.Total.Pipeline.Simulation.LoweredLoopIteration	41250	c06a57018b78f631
 Lowering.Total.Pipeline.Simulation.StraightCompose	521321	c06a57018b78f631
 Lowering.Total.Production	698
 Lowering.Total.RawTypeAgreement.Leaf	18027
