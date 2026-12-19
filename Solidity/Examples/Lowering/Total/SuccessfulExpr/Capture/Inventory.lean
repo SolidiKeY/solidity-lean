@@ -68,9 +68,9 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
 * Reference assignment is a refusal boundary: `captureExpr` never succeeds on `=` or an
   operator assignment (`capture_assign_refused`). Noncanonical reference metadata on heads
   other than names and `x[0]` (members, mapping or non-literal indices, calls, conditionals)
-  keeps its output rows as a premise, except a storage reference-array element at any index
-  (`capture_reference_index_context`: retained context, kept or fresh; that the kept branch is
-  impossible is not proved). Heads rooted at a state variable (`m[k]`, `m.f`) have no theorem.
+  keeps its output rows as a premise, except a reference-array element at any index
+  (`capture_reference_index_context`, `capture_mem_reference_index_context`: retained context,
+  kept or fresh; that the kept branch is impossible is not proved). Heads rooted at a state variable (`m[k]`, `m.f`) have no theorem.
 * `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family.
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
@@ -101,6 +101,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_reference_element_accepted
 #check @capture_mem_reference_element_accepted
 #check @capture_reference_index_context
+#check @capture_mem_reference_index_context
 #check @name_selection_cases
 #check @capture_name_total
 #check @synth_unbound_name

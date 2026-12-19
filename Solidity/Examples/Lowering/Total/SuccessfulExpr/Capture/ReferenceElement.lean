@@ -74,4 +74,9 @@ run_elab do
     (("i", .val .uint 256 []) :: es, 1)) with
   | .ok ((_, .name "sp1"), ("sp1", .alias _ _) :: _, 2) => true
   | _ => false
+-- `a[1]` in memory: a fresh `mv1` slot with the rebased rows
+-- (`capture_mem_reference_index_context`).
+#guard match ((captureExpr C (.index (.name "a") (.num 1))).runFrom { funs := [] } (em, 1)) with
+  | .ok ((_, .name "mv1"), ("mv1", .mem _ rs) :: _, 2) => rs == [("[]", 8), ("[]", 16)]
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceElement
