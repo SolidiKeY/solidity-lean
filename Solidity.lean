@@ -2675,6 +2675,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowNativeArithmetic
 import Solidity.Correctness.Lowering.Total.OperationOverflowNativeExpression
 import Solidity.Correctness.Lowering.Total.OperationOverflowRecursiveStorageCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ActiveStateMemory
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.AggregateProjection
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
