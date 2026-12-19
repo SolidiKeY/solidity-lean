@@ -533,6 +533,21 @@ def cone_variant(name, sol, nodes, graph, bymod, registry, proofs, parked, drop_
                 areas={k: per[k] for k in sorted(per)}), outside
 
 
+def outside_rows(sol, outside):
+    """Outside modules, a directory whose modules are all outside collapsed to `Dir.*`."""
+    under = C.defaultdict(set)
+    for m in sol:
+        parts = m.split('.')
+        for k in range(2, len(parts)): under['.'.join(parts[:k])].add(m)
+    rows, covered = [], set()
+    for d in sorted(under, key=lambda d: (d.count('.'), d)):
+        ms = under[d]
+        if len(ms) > 1 and ms <= outside and not ms & covered:
+            covered |= ms; rows.append([d + '.*', area(d + '.x'), len(ms), sum(sol[m]['nl'] for m in ms)])
+    rows += [[m, area(m), 1, sol[m]['nl']] for m in outside - covered]
+    return sorted(rows, key=lambda r: (r[1], r[0]))
+
+
 def render_cone(base):
     global BASE
     BASE = base
@@ -551,8 +566,8 @@ def render_cone(base):
         v, outside = cone_variant(key, sol, nodes, graph, bymod, registry, proofs, park, drop)
         variants[key] = v
         out = io.StringIO(); w = csv.writer(out, delimiter='\t', lineterminator='\n')
-        w.writerow(['module', 'area', 'lines'])
-        for m in sorted(outside, key=lambda m: (area(m), m)): w.writerow([m, area(m), sol[m]['nl']])
+        w.writerow(['module_or_subtree', 'area', 'modules', 'lines'])
+        for row in outside_rows(sol, set(outside)): w.writerow(row)
         files['outside-%s.tsv' % key] = out.getvalue()
     data = dict(schema=1, base=base, command='python3 -B docs/audits/direction-tools/reachability/reach.py --cone --base ' + base,
                 statement='Solidity.Goals.masterIsHeadlineCone (Solidity/Goals/EndCleanup.lean)',

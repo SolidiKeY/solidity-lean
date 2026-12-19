@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "base": "83c8ff940948c800422a07263fa2a3ba3a2e6ad1",
- "command": "python3 -B docs/audits/direction-tools/reachability/reach.py --cone --base 83c8ff940948c800422a07263fa2a3ba3a2e6ad1",
+ "base": "4ee3282bb64a0ace2ad32937efcaa4e081bb2551",
+ "command": "python3 -B docs/audits/direction-tools/reachability/reach.py --cone --base 4ee3282bb64a0ace2ad32937efcaa4e081bb2551",
  "statement": "Solidity.Goals.masterIsHeadlineCone (Solidity/Goals/EndCleanup.lean)",
  "method": {
   "modules": "every .lean module under Solidity/; lines = newline count (as preCutLines); area = second name component (EndCleanup.area)",
@@ -1509,13 +1509,13 @@
    ],
    "totals": {
     "modules": 8782,
-    "lines": 1493203,
+    "lines": 1493284,
     "cone_modules": 1243,
     "outside_modules": 7539,
-    "outside_lines": 1146193,
-    "decl_span_lines": 1338992,
-    "decl_span_lines_outside": 1135693,
-    "outside_lines_without_rework": 1068922,
+    "outside_lines": 1146274,
+    "decl_span_lines": 1339071,
+    "decl_span_lines_outside": 1135772,
+    "outside_lines_without_rework": 1069003,
     "dropped_area_lines_kept_without_rework": 69163,
     "modules_with_broken_imports": 61
    },
@@ -1578,11 +1578,11 @@
     },
     "Correctness": {
      "modules": 571,
-     "lines": 147150,
+     "lines": 147229,
      "outside_modules": 439,
-     "outside_lines": 119458,
-     "decl_span_lines": 130880,
-     "decl_span_lines_outside": 117184
+     "outside_lines": 119537,
+     "decl_span_lines": 130958,
+     "decl_span_lines_outside": 117262
     },
     "Counterexamples": {
      "modules": 4,
@@ -1642,11 +1642,11 @@
     },
     "Examples": {
      "modules": 1243,
-     "lines": 179894,
+     "lines": 179896,
      "outside_modules": 952,
-     "outside_lines": 156235,
-     "decl_span_lines": 151816,
-     "decl_span_lines_outside": 139671
+     "outside_lines": 156237,
+     "decl_span_lines": 151817,
+     "decl_span_lines_outside": 139672
     },
     "Finish": {
      "modules": 5,
@@ -2539,13 +2539,13 @@
    "broken_imports": [],
    "totals": {
     "modules": 8782,
-    "lines": 1493203,
+    "lines": 1493284,
     "cone_modules": 1779,
     "outside_modules": 7003,
-    "outside_lines": 1066083,
-    "decl_span_lines": 1338992,
-    "decl_span_lines_outside": 1088630,
-    "outside_lines_without_rework": 1066083,
+    "outside_lines": 1066164,
+    "decl_span_lines": 1339071,
+    "decl_span_lines_outside": 1088709,
+    "outside_lines_without_rework": 1066164,
     "dropped_area_lines_kept_without_rework": 0,
     "modules_with_broken_imports": 0
    },
@@ -2608,11 +2608,11 @@
     },
     "Correctness": {
      "modules": 571,
-     "lines": 147150,
+     "lines": 147229,
      "outside_modules": 437,
-     "outside_lines": 119399,
-     "decl_span_lines": 130880,
-     "decl_span_lines_outside": 117170
+     "outside_lines": 119478,
+     "decl_span_lines": 130958,
+     "decl_span_lines_outside": 117248
     },
     "Counterexamples": {
      "modules": 4,
@@ -2672,11 +2672,11 @@
     },
     "Examples": {
      "modules": 1243,
-     "lines": 179894,
+     "lines": 179896,
      "outside_modules": 940,
-     "outside_lines": 155705,
-     "decl_span_lines": 151816,
-     "decl_span_lines_outside": 139272
+     "outside_lines": 155707,
+     "decl_span_lines": 151817,
+     "decl_span_lines_outside": 139273
     },
     "Finish": {
      "modules": 5,

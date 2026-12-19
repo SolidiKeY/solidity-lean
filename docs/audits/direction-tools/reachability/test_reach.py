@@ -41,6 +41,9 @@ class Parser(unittest.TestCase):
         ct=r.clean(text);table=r.scopes(ct)
         names=[r.qualify(table,x.start(),x.group(2)) for x in r.DECL.finditer(ct)]
         self.assertEqual(names,['Solidity.Goals.target','Solidity.Goals.bare','Solidity.P.proof','top'])
+        sol={m:{'nl':n} for m,n in [('Solidity.Y.A',2),('Solidity.Y.B.C',3),('Solidity.Y',1),('Solidity.Z.D',4),('Solidity.Z.E',5)]}
+        self.assertEqual(r.outside_rows(sol,{'Solidity.Y.A','Solidity.Y.B.C','Solidity.Y','Solidity.Z.D'}),
+                         [['Solidity.Y','Y',1,1],['Solidity.Y.*','Y',2,5],['Solidity.Z.D','Z',1,4]])
         self.assertEqual(r.area('Solidity.Backend.A.B'),'Backend');self.assertTrue(r.is_goal_module('Solidity.Examples.Goals.X'))
 
     def test_generated_candidates_not_confirmed(self):
