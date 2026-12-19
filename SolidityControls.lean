@@ -713,7 +713,6 @@ import Solidity.Roadmap.V16.TransactionControls
 import Solidity.Roadmap.V16.TransportControls
 import Solidity.Semantics.CtxEquiv.AdversaryControls
 import Solidity.Semantics.CtxEquiv.Controls
-import Solidity.Semantics.Surface.Controls
 import Solidity.Source.Agreement.BoolSlotAndControls
 import Solidity.Source.Agreement.BoolSlotConditionalControls
 import Solidity.Source.Agreement.BoolSlotControls

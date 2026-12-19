@@ -11,4 +11,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Surface/Syntax.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/Run.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
 | `Semantics/Surface/Lower.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
-| `Semantics/Surface/Controls.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |
+| `Semantics/Surface/Checks.lean` | [surface-loops.md](semantics.d/surface-loops.md) |  |

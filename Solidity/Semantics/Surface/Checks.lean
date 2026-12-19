@@ -1,10 +1,10 @@
 import Solidity.Semantics.Surface.Lower
 
-/-! Controls of the surface loops (`Surface/Lower.lean`): a loop with
+/-! Checks of the surface loops (`Surface/Lower.lean`): a loop with
 `break` lowers, a stray `break` is refused, an intrinsic body runs on the
 surface as its block, and `LowerLoopsCorrect` is the stated equality. -/
 
-namespace Solidity.SurfaceControls
+namespace Solidity.SurfaceChecks
 
 def C0 : Contract := {vars := []}
 abbrev G : Ctx := [.val .uint]
@@ -26,4 +26,4 @@ theorem statement : LowerLoopsCorrect ↔ ∀ (C : Contract) (Γ Δ : Ctx) (X : 
     (s : Stmt C Γ Γ) (σ : State C Γ), X.lowerLoops = .ok s → s.run σ = X.runTop σ :=
   Iff.rfl
 
-end Solidity.SurfaceControls
+end Solidity.SurfaceChecks
