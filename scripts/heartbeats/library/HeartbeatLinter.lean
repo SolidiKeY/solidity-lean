@@ -30,17 +30,28 @@ initialize hbExt : PersistentEnvExtension Unit Unit Unit ←
     exportEntriesFn := fun _ => #[]
   }
 
+/-- Start and end of the outermost source command that `stx` belongs to. Linters see
+the syntax `elabCommandTopLevel` received; `#guard_msgs in` (the only command that
+calls it again) hands it the guarded command alone, so its docstring and spec fall
+outside `stx`. The frontend's `cmdPos` is where the outermost command starts (the
+previous command consumed its trailing whitespace), and a wrapper ends where its
+last command ends; macro wrappers such as `set_option … in` reach linters whole. -/
+def commandRange (stx : Syntax) : CommandElabM (Option String.Pos × Option String.Pos) := do
+  let outer := (← read).cmdPos
+  pure (stx.getPos?.map (fun pos => if outer < pos then outer else pos), stx.getTailPos?)
+
 def hbLinter : Linter where
   run stx := do
     let now ← IO.getNumHeartbeats
     let (last, rows) ← hbState.get
     let map ← getFileMap
     let line (pos? : Option String.Pos) := pos?.map (map.toPosition · |>.line) |>.getD 0
+    let (first, tail) ← commandRange stx
     let kind := if stx.getKind == ``Parser.Command.declaration then stx[1].getKind else stx.getKind
     let kind := kind.replacePrefix `Lean.Parser.Command .anonymous
     let ns ← getCurrNamespace
     let name := (stx.find? (·.isOfKind ``Parser.Command.declId)).map fun id => s!" {ns ++ id[0].getId}"
-    let rows := rows.push s!"{line stx.getPos?}\t{line stx.getTailPos?}\t{now - last}\t{kind}{name.getD ""}"
+    let rows := rows.push s!"{line first}\t{line tail}\t{now - last}\t{kind}{name.getD ""}"
     hbState.set (now, rows)
     if Parser.isTerminalCommand stx then
       persistentEnvExtensionsRef.modify (·.filter (·.name != `hbExt))
@@ -123,8 +134,9 @@ private def boundaryLinter (nonce : String) : Linter where
       match boundaryTree stx with
       | .ok tree => pure tree
       | .error message => boundaryFail message
+    let (first, tail) ← commandRange stx
     let range := if terminal then some (map.source.endPos, map.source.endPos) else
-      (do pure (← stx.getPos?, ← stx.getTailPos?))
+      (do pure (← first, ← tail))
     let some (start, stop) := range | boundaryFail "missing original command range"; return
     let validPositions := map.source.toList.foldl
       (fun (acc : Nat × Array Nat) ch =>
@@ -144,7 +156,7 @@ private def boundaryLinter (nonce : String) : Linter where
     let row := Json.mkObj [
       ("ordinal", toJson state.rows.size),
       ("start", toJson start.byteIdx), ("end", toJson stop.byteIdx),
-      ("first", toJson (line stx.getPos?)), ("last", toJson (line stx.getTailPos?)),
+      ("first", toJson (line first)), ("last", toJson (line tail)),
       ("label", toJson s!"{kind}{name.getD ""}"), ("terminal", toJson terminal),
       ("parser_tree", tree), ("effective_options", toJson (← boundaryOptions opts))]
     let rows := state.rows.push row

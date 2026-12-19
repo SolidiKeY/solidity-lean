@@ -47,7 +47,9 @@ measured 8201/8030 for one source, toolchain name and import closure).
 (GATE_HEARTBEATS_TOLERANCE percent, default TOLERANCE) and by more than FLOOR
 units. In a module whose source the branch changed (against the merge base with
 GATE_BASE, default origin/master), new and edited commands are set aside (they
-only print) and the others together are held to the baseline. Decreases and new modules
+only print) and the others together are held to the baseline. A command's lines are
+those of the outermost source command: one under `#guard_msgs in` spans the whole
+`#guard_msgs` command, so an edit to its expected message edits it. Decreases and new modules
 only print. A required target without a complete
 measurement fails the check, including after a plain build.
 A module in GROWS_WITH_GOALS, or a submodule of one, holds `#goal_pin` rows (Pins.Stable

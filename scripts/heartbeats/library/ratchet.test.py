@@ -2335,17 +2335,17 @@ class EnvironmentTests(unittest.TestCase):
     def baseline(self, text):
         (self.here / "Solidity/Solidity.Tools.tsv").write_text(ratchet.HEADER + text)
 
-    def run_check(self, units, fp):
+    def run_check(self, units, fp, record=None, added=None):
         records = self.dir / "run/records"
         records.mkdir(parents=True, exist_ok=True)
         (self.dir / "run/targets").write_text("Solidity.Tools.M\n")
         ratchet.write_environment(self.dir / "run", dict(self.env(), variables={"LEAN_EXTRA": fp}))
-        rows = ratchet.Measurements({"Solidity.Tools.M": [(1, 1, units * 1000, "definition x")]},
+        rows = ratchet.Measurements({"Solidity.Tools.M": record or [(1, 1, units * 1000, "definition x")]},
                                     ratchet.read_environment(self.dir / "run"))
         out = []
         with mock.patch.object(ratchet, "collect", return_value=rows), \
              mock.patch.object(ratchet, "git", return_value="base\n"), \
-             mock.patch.object(ratchet, "added_lines", return_value=None), \
+             mock.patch.object(ratchet, "added_lines", return_value=added), \
              mock.patch("builtins.print", side_effect=lambda *a, **k: out.append(" ".join(map(str, a)))):
             status = ratchet.check(self.dir / "run")
         return status, "\n".join(out), ratchet.read_environment(self.dir / "run")
@@ -2393,6 +2393,22 @@ class EnvironmentTests(unittest.TestCase):
         status, out, _ = self.run_check(8366, "same")
         self.assertEqual(status, 1)
         self.assertIn("FAIL Solidity.Tools.M: 8366 > 8201", out)
+
+    def test_edit_to_a_guard_msgs_docstring_edits_the_guarded_command(self):
+        # `/-- info: … -/ #guard_msgs in #roadmap_goal g` (lines 5-9): the recorder files the
+        # guarded command under the outer command's range, so a branch that edits only the
+        # expected message (line 6: `open` -> `proved`) sets its new cost aside.
+        self.baseline("M\t6\n")
+        guarded = lambda first: [(first, 9, 1170905, "Solidity.Goal.«command#roadmap_goal_»"),
+                                 (11, 11, 1624, "end"), (12, 12, 567, "eoi")]
+        status, out, _ = self.run_check(0, "any", guarded(5), [(6, 6)])
+        self.assertEqual(status, 0, out)
+        self.assertIn("1 new or edited command(s), 1171", out)
+        self.assertNotIn("FAIL", out)
+        # The inner-only range the recorder wrote before left the command unchanged.
+        status, out, _ = self.run_check(0, "any", guarded(9), [(6, 6)])
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL Solidity.Tools.M (commands the branch left unchanged): 1173 > 6", out)
 
     def test_module_that_grows_with_goals_is_reported_not_failed(self):
         self.baseline("M\t8201\n")
@@ -2705,7 +2721,9 @@ def observer_controls(directory):
     source = directory / "Utf8.lean"
     source.write_text("import Lean\ndef α : Nat := 1 def β : Nat := 2\n"
                       "set_option pp.universes true in\ndef γ : Nat := 3\n"
-                      "set_option pp.universes true\ndef δ : Nat := 4\n")
+                      "set_option pp.universes true\ndef δ : Nat := 4\n"
+                      "/-- info: 5 -/\n#guard_msgs in\n#eval 5\n"
+                      "-- between\nset_option pp.universes false in\n/-- info: 6 -/\n#guard_msgs in\n#eval 6\n")
     records = {}
     for mode in ("boundaries", "counts"):
         output = directory / mode
@@ -2728,8 +2746,8 @@ def observer_controls(directory):
     rows = boundary["rows"]
     if boundary["nonce"] != nonce or boundary["module"] != "Utf8" or counts is None:
         raise AssertionError("invalid observer provenance/completion")
-    if len(rows) != 6 or len(counts) != len(rows):
-        raise AssertionError("expected five commands and explicit EOF")
+    if len(rows) != 8 or len(counts) != len(rows):
+        raise AssertionError("expected seven commands and explicit EOF")
     data = source.read_bytes()
     for row, count in zip(rows, counts):
         if (row["first"], row["last"], row["label"]) != (count[0], count[1], count[3]):
@@ -2741,6 +2759,14 @@ def observer_controls(directory):
         raise AssertionError("UTF-8 command range lost original token")
     if b"set_option pp.universes true in" not in data[rows[2]["start"]:rows[2]["end"]]:
         raise AssertionError("scoped option wrapper was lost from command range")
+    if not data[rows[1]["start"]:rows[1]["end"]].startswith("def β".encode()):
+        raise AssertionError("an unwrapped command range moved off its first token")
+    # `#guard_msgs in` lints only its inner command: the range must still cover the
+    # outermost command, docstring and enclosing wrappers included (an edit there edits it).
+    for row, head, lines in ((rows[5], b"/-- info: 5 -/\n#guard_msgs in\n#eval 5", (7, 9)),
+                             (rows[6], b"set_option pp.universes false in\n/-- info: 6 -/", (11, 14))):
+        if not data[row["start"]:row["end"]].startswith(head) or (row["first"], row["last"]) != lines:
+            raise AssertionError("guarded command range lost its outer wrapper: " + repr(row))
     if rows[0]["effective_options"] != rows[2]["effective_options"]:
         raise AssertionError("scoped option did not restore outer linter-time options")
     if rows[0]["effective_options"] == rows[4]["effective_options"]:
