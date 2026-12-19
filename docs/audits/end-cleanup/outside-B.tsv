@@ -620,7 +620,7 @@ Solidity.Correctness.Elab.KnotLaws.*	Correctness	3	423
 Solidity.Correctness.Elab.KnotStable.CallArmConditional	Correctness	1	158
 Solidity.Correctness.Elab.KnotStable.CallDispatchConditional	Correctness	1	403
 Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks	Correctness	1	33
-Solidity.Correctness.Elab.KnotStable.Hoist	Correctness	1	1499
+Solidity.Correctness.Elab.KnotStable.Hoist	Correctness	1	1500
 Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional	Correctness	1	251
 Solidity.Correctness.Elab.KnotStable.HoistArrayConditional	Correctness	1	168
 Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry	Correctness	1	98
@@ -652,6 +652,7 @@ Solidity.Correctness.Elab.KnotStable.HoistSliceDescriptorLength	Correctness	1	19
 Solidity.Correctness.Elab.KnotStable.HoistSliceIndexRefusal	Correctness	1	56
 Solidity.Correctness.Elab.KnotStable.HoistSliceLengthRefusal	Correctness	1	47
 Solidity.Correctness.Elab.KnotStable.HoistStructConditional	Correctness	1	310
+Solidity.Correctness.Elab.KnotStable.HoistStructRefusal	Correctness	1	45
 Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential	Correctness	1	72
 Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets	Correctness	1	80
 Solidity.Correctness.Elab.KnotStable.StmtArmConditional	Correctness	1	112
@@ -659,8 +660,8 @@ Solidity.Correctness.Elab.KnotStable.StmtLoopConditional	Correctness	1	224
 Solidity.Correctness.Elab.KnotStable.StmtTryConditional	Correctness	1	320
 Solidity.Correctness.Elab.KnotV2	Correctness	1	21
 Solidity.Correctness.Elab.KnotV2Assembled	Correctness	1	250
-Solidity.Correctness.Elab.ModifiedCallbackClosureV2	Correctness	1	1330
-Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2	Correctness	1	221
+Solidity.Correctness.Elab.ModifiedCallbackClosureV2	Correctness	1	449
+Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2	Correctness	1	1336
 Solidity.Correctness.Elab.StmtClosureFallback	Correctness	1	41
 Solidity.Correctness.Elab.StmtClosureTry	Correctness	1	143
 Solidity.Correctness.Elab.UncheckedNegationEntryV2	Correctness	1	1500
@@ -739,7 +740,7 @@ Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation	Correctness	1	14
 Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation.Provenance	Correctness	1	1443
 Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext	Correctness	1	56
 Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr	Correctness	1	325
-Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.*	Correctness	60	17594
+Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.*	Correctness	60	17712
 Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.*	Correctness	5	587
 Solidity.Correctness.Lowering.Total.EnumDecode	Correctness	1	258
 Solidity.Correctness.Lowering.Total.EnumUseDecode	Correctness	1	407
@@ -1103,7 +1104,7 @@ Solidity.Examples.DeclarationReduction	Examples	1	87
 Solidity.Examples.DependentReduction	Examples	1	118
 Solidity.Examples.DifferentialObservationV2	Examples	1	557
 Solidity.Examples.Docs.*	Examples	2	113
-Solidity.Examples.ElabTotal.*	Examples	101	22442
+Solidity.Examples.ElabTotal.*	Examples	101	22463
 Solidity.Examples.ExactReduction	Examples	1	40
 Solidity.Examples.ExactUpdates	Examples	1	116
 Solidity.Examples.ExampleNames	Examples	1	131
@@ -1126,7 +1127,7 @@ Solidity.Examples.LexRuleSyntax	Examples	1	110
 Solidity.Examples.LexTermSize	Examples	1	57
 Solidity.Examples.LexVariant	Examples	1	76
 Solidity.Examples.LinearDecision	Examples	1	114
-Solidity.Examples.Lowering.*	Examples	299	53227
+Solidity.Examples.Lowering.*	Examples	299	53254
 Solidity.Examples.MemoryFloor	Examples	1	146
 Solidity.Examples.MemoryInstantiation	Examples	1	174
 Solidity.Examples.MemoryNegativeCountermodel	Examples	1	62

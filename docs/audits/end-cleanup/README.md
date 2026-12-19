@@ -1,6 +1,6 @@
 # End cleanup: the headline cone (ec1)
 
-Measured at master `4ee3282b` for `Solidity.Goals.masterIsHeadlineCone`
+Measured at master `8bacf623` (the commit of `archive/full-before-end-cleanup`) for `Solidity.Goals.masterIsHeadlineCone`
 (`Solidity/Goals/EndCleanup.lean`). Nothing is deleted in this step.
 
 Files:
@@ -17,7 +17,7 @@ elaborated build, so it was not used.
 
 ## Method
 
-- **Modules.** Every `.lean` file under `Solidity/`: 8,782 modules and 1,493,284 lines.
+- **Modules.** Every `.lean` file under `Solidity/`: 8,783 modules and 1,493,730 lines.
   Lines are newline counts, as in `preCutLines`, and the area is `EndCleanup.area`.
 - **Roots.** These follow `Tree.Root`, assuming that every registered goal with a found
   proof is pinned (`cleanupPins` is still `none`):
@@ -44,12 +44,12 @@ elaborated build, so it was not used.
 | | A: compiler parked | B: compiler kept |
 |---|--:|--:|
 | Modules in the cone | 1,243 | 1,779 |
-| Modules outside the cone | 7,539 | 7,003 |
-| **Lines removed (modules outside the cone)** | **1,146,274** | **1,066,164** |
+| Modules outside the cone | 7,540 | 7,004 |
+| **Lines removed (modules outside the cone)** | **1,146,720** | **1,066,610** |
 | Lines kept | 347,010 | 427,120 |
-| Declaration span lines outside the lexical cone (of 1,339,071) | 1,135,772 | 1,088,709 |
+| Declaration span lines outside the lexical cone (of 1,339,490) | 1,136,191 | 1,089,128 |
 | Kept modules importing a removed module | 61 (149 imports) | 0 |
-| Lines removed if the 61 modules are not reworked | 1,069,003 | 1,066,164 |
+| Lines removed if the 61 modules are not reworked | 1,069,449 | 1,066,610 |
 
 Notes on A:
 
@@ -96,8 +96,8 @@ WordLevel.
 |---|--:|--:|--:|--:|--:|
 | Backend | 299,239 | 299,239 | 274,947 | 273,395 | 260,407 |
 | Yul | 201,106 | 201,106 | 161,045 | 181,015 | 165,571 |
-| Examples | 179,896 | 156,237 | 155,707 | 139,672 | 139,273 |
-| Correctness | 147,229 | 119,537 | 119,478 | 117,262 | 117,248 |
+| Examples | 179,944 | 156,285 | 155,755 | 139,714 | 139,315 |
+| Correctness | 147,627 | 119,935 | 119,876 | 117,639 | 117,625 |
 | Lowering | 109,042 | 109,042 | 104,232 | 100,319 | 98,816 |
 | Frontend | 106,417 | 87,784 | 87,784 | 85,685 | 85,678 |
 | Source | 60,791 | 44,899 | 43,297 | 45,603 | 45,550 |
@@ -129,11 +129,20 @@ WordLevel.
 
 ## Decision and cut list
 
-Pending the answer to `Q-EC1-COMPILER`: keep the compiler on master (B), or keep it only
-in the archive tag (A). Once answered, this step does three things:
+Decided (`Q-EC1-COMPILER`): **A**. The compiler (`Backend`, `Yul`, `Lowering`) and the
+parked goals of `closure.parked_goals` stay only in the annotated tag
+`archive/full-before-end-cleanup` at `8bacf6237703a2fdb2f7e9ee673498c8cb70f91d`.
 
-1. Creates the annotated tag `archive/full-before-end-cleanup` at the then-current
-   `origin/master`.
-2. Re-measures at that commit.
-3. Records the chosen `outside-<A|B>.tsv` here as the cut list that ec2a–ec2d take as
-   input.
+**The cut list that ec2a–ec2d take as input is `outside-A.tsv`**, measured at that commit:
+7,540 modules and 1,146,720 lines. It also lists the 12 dropped goal modules and their
+checks. `cone.json` variant `A` adds:
+
+- `broken_imports`: the 61 kept modules that must stop importing the compiler, in the
+  same merge as the deletion they enable;
+- `blockers`: the five goals that are not parked but are proved inside the compiler, to
+  park or drop;
+- `roots` and `pinned_proofs`: the kept roots.
+
+Each later lane also needs the `finishProofs` goal change described under "Notes on A"
+before `endCleanupPreserves` can hold. Re-run
+`reach.py --cone --base <merge base>` at each lane's base, because master moves.
