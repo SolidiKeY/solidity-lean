@@ -693,8 +693,15 @@ theorem elabStmt1_revertRaw_trace_v2 (k : DecodeKnot C) (d : RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
     ∃ sites, DecodeTraceV2 C k (fun K => (callBodyRec C K).elabStmt1 (.revertRaw d)) sc st memo sites := by
   change ∃ sites, DecodeTraceV2 C k
-    (fun K => elabStmt1With C (callBodyRec C K) (.revertRaw d)) sc st memo sites
-  unfold elabStmt1With
+    (fun K => (do
+      ElabM.lift (shapeCheck C (← ctx) dynBytesRows d)
+      let (P, x) ← (callBodyRec C K).abiMemBytes d
+      let Γ ← nctx
+      let p ← ElabM.lift (checkMPath C Γ (.ref bytesR) (.name x))
+      match p with
+      | .var src _ => pure (P ++ [.of Γ (.revertData [.mem .raw src])])
+      | .loc _ => throw "internal: revert data was not captured in a memory local"
+      : ElabM (SProg C))) sc st memo sites
   repeat' first
     | trace2_constant
     | apply abiMemBytes_trace_v2
