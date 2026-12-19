@@ -1,0 +1,15 @@
+{
+ "Solidity/Examples/Site/Playground/LoopReturn.lean:Solidity.Site.Playground.LoopReturnProof.any_hasLoopReturn_unrollLoops": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/LoopReturn.lean:Solidity.Site.Playground.LoopReturnProof.hasLoopReturn_eq": [
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/LoopReturn.lean:Solidity.Site.Playground.LoopReturnProof.hasLoopReturn_unrollStmt": [
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/LoopReturn.lean:Solidity.Site.Playground.LoopReturnProof.hasReturnDeep_eq": [
+  "propext"
+ ]
+}
