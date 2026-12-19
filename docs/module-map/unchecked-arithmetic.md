@@ -351,6 +351,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/AssociationV2/Occurrence.lean` | [occurrence.md](unchecked-arithmetic.d/occurrence.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
 | `Examples/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowReference/ActiveStateMemory.lean` | [operation-overflow-active-state-memory.md](unchecked-arithmetic.d/operation-overflow-active-state-memory.md) |  |
+| `Examples/Lowering/Total/OperationOverflowReference/ActiveStateMemory.lean` | [operation-overflow-active-state-memory.md](unchecked-arithmetic.d/operation-overflow-active-state-memory.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowAggregateCopy.lean` | [operation-overflow-aggregate-copy.md](unchecked-arithmetic.d/operation-overflow-aggregate-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowAggregateCopy.lean` | [operation-overflow-aggregate-copy.md](unchecked-arithmetic.d/operation-overflow-aggregate-copy.md) |  |
 | — | [operation-overflow-aggregate-projection.md](unchecked-arithmetic.d/operation-overflow-aggregate-projection.md) | [`AggregateProjection.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowReference/AggregateProjection.lean) |
@@ -692,3 +694,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Lowering/Total/Decode/FullDomain/Concrete.lean` | [versioned-full-domain-decoder.md](unchecked-arithmetic.d/versioned-full-domain-decoder.md) |  |
 | `Correctness/Lowering/Total/Decode/FullDomain/Overflow.lean` | [versioned-full-domain-decoder.md](unchecked-arithmetic.d/versioned-full-domain-decoder.md) |  |
 | `Examples/Lowering/Total/FullDomain/Concrete.lean` | [versioned-full-domain-decoder.md](unchecked-arithmetic.d/versioned-full-domain-decoder.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/ExternalSendCompose.lean` | [w3l-external-send-compose.md](unchecked-arithmetic.d/w3l-external-send-compose.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Correctness/Lowering/Total/Production.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
+| `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSiteExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` (push, pop, rebind, assignment sections) | [w3l-straight-compose.md](unchecked-arithmetic.d/w3l-straight-compose.md) |  |
+| `Examples/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` (push, pop, assignment controls) | [w3l-straight-compose.md](unchecked-arithmetic.d/w3l-straight-compose.md) |  |
