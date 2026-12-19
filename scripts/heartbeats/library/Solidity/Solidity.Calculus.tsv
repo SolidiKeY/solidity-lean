@@ -408,6 +408,8 @@ TermLib.Rules	107426
 TermSize	157992
 TermWk	14558
 TheoryRead	19581
+TotalSpec.Basic	6954	c06a57018b78f631
+TotalSpec.Goal	406	c06a57018b78f631
 TraceReduction	1020
 Transient	1156
 TreeData	9685

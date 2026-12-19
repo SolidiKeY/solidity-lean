@@ -34,6 +34,7 @@ import Solidity.Goals.IntrinsicStorage
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LeanInventorySound
 import Solidity.Goals.Loops
+import Solidity.Goals.LowerLoopsValidated
 import Solidity.Goals.LoweringDiagram
 import Solidity.Goals.LoweringDiagramV2
 import Solidity.Goals.LoweringDiagramV3
@@ -64,8 +65,10 @@ import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.SumInvariants
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
+import Solidity.Goals.TotalSpecs
 import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.Verifier
 import Solidity.Goals.VerifierPackageIndependent
+import Solidity.Goals.WordLevel
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
