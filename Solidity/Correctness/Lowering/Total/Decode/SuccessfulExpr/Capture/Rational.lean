@@ -537,14 +537,6 @@ def DenotesIntOrReverts {Γ : Ctx} {p : PrimTy} (v : Val C Γ p) (n : Int) : Pro
     Val.evalT σ v = .error .revert
 
 omit [FreshNames] in
-theorem litAt_ok {Γ : NCtx} {p : PrimTy} {n : Int} {w : Simple C Γ.ctx p}
-    (h : litAt C Γ p n = .ok w) : ∃ hr, w = .lit n hr := by
-  unfold litAt at h
-  split at h
-  · cases h; exact ⟨_, rfl⟩
-  · split at h <;> cases h
-
-omit [FreshNames] in
 private theorem simple_lit_denotes {Γ : NCtx} {k : PrimTy} {n : Int}
     {w : Simple C Γ.ctx k} (hl : litAt C Γ k n = .ok w) :
     DenotesInt C (Val.simple w) n := by
@@ -718,6 +710,69 @@ theorem capture_rational_initializer (S : Source.Ctx) (T : Tables) (e : RawExpr)
   | memory R path child fresh =>
     obtain ⟨_, _, impossible⟩ := rational_synth_value C locals.toNCtx e raw child
     cases impossible
+
+/-- A literal rational initializer (`n` or `-n`) is kept as written, and every later successful
+synthesis of it, in any context, is a value that denotes the exact quotient in every state. -/
+theorem capture_rational_kept (e : RawExpr) {an ad : Int} (raw : e.constRat? = some (an, ad))
+    (lit : e.isLit = true) {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals', next')), memo')) :
+    out = ([], e) ∧ locals' = locals ∧ next' = next ∧ memo' = memo ∧
+      ∀ (Γ : NCtx) (t : TExpr C Γ.ctx) (p : PrimTy) (v : Val C Γ.ctx p),
+        synth C Γ e = .ok t → t.toVal? = some ⟨p, v⟩ →
+          ad ≠ 0 ∧ an % ad = 0 ∧ DenotesInt C v (an / ad) := by
+  have kept : captureExpr C e sc (locals, next) memo = .ok ((([], e), (locals, next)), memo) := by
+    simp only [captureExpr, lit, Bool.true_or, ↓reduceIte]; rfl
+  rw [kept] at run
+  cases run
+  refine ⟨rfl, rfl, rfl, rfl, fun Γ t p v hs hv => ?_⟩
+  obtain ⟨nz, dv, _, leaf⟩ := rational_synth_denotes C Γ e raw hs hv
+  refine ⟨nz, dv, leaf ?_⟩
+  match e, lit with
+  | .num _, _ => trivial
+  | .unop .neg (.num _), _ => trivial
+
+/-- A successful capture of a non-literal raw rational emits a declaration. -/
+private theorem nonlit_not_kept (e : RawExpr) {an ad : Int} (raw : e.constRat? = some (an, ad))
+    (lit : e.isLit = false) {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals', next')), memo')) :
+    out.1 ≠ [] := by
+  intro kept
+  obtain ⟨E, hE⟩ : ∃ E, e = E := ⟨e, rfl⟩
+  cases e <;> (try (cases raw; done)) <;> (try (cases lit; done)) <;>
+    simp only [captureExpr, lit, synthM, nctx, ctx, bind, get, getThe,
+      MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+      Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+      StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run <;>
+    rw [hE] at run raw
+  all_goals
+    cases hs : synth C locals.toNCtx E with
+    | error err => simp only [hs] at run; cases run
+    | ok t =>
+    obtain ⟨p, v, rfl⟩ := rational_synth_value C _ _ raw hs
+    simp only [hs, TExpr.toVal?] at run
+    simp only [bind, pure, ReaderT.bind, StateT.bind, StateT.get, ReaderT.pure, StateT.pure,
+      Except.bind, Except.pure] at run
+    cases hfn : (rawFnTyOfExpr? C locals E).orElse (fun _ => fnTyOfExpr C locals E) <;>
+      cases hb : bytesOf? C locals E <;>
+      cases ha : markOf? C locals "#address" E <;>
+      cases he : markOf? C locals "#enum" E <;>
+      simp only [hfn, hb, ha, he, List.forIn_cons, List.forIn_nil,
+        bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+        Except.bind, Except.pure, captureAs_run] at run <;>
+      cases hf : checkFresh C locals (toString (Var.fresh "se" next)) <;>
+      simp only [hf, Except.map, declareShape_run, ECtx.setShape, beq_self_eq_true,
+        ↓reduceIte] at run <;>
+      (cases run <;> cases kept)
+
+/-- The kept outcome of a raw rational capture is exactly a literal (`n` or `-n`), so
+`capture_rational_kept` covers it. -/
+theorem capture_rational_kept_literal (e : RawExpr) {an ad : Int}
+    (raw : e.constRat? = some (an, ad)) {sc locals next memo locals' next' memo'}
+    (run : captureExpr C e sc (locals, next) memo = .ok ((([], e), (locals', next')), memo')) :
+    e.isLit = true := by
+  cases lit : e.isLit
+  · exact absurd rfl (nonlit_not_kept C e raw lit run)
+  · rfl
 
 end RationalValue
 

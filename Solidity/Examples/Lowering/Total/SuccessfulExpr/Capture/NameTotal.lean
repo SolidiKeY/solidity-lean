@@ -64,4 +64,22 @@ run_elab do
     unless dependencies.all (fun name =>
         [``propext, ``Classical.choice, ``Quot.sound].contains name) do
       throwError "unexpected logical dependencies for {target}: {dependencies}"
+/-! Names with no local binding (`capture_unbound_name`): a primitive state variable is read
+into a fresh slot, a state reference is kept, a function is read as its tag into a fresh `uint`
+slot, and an unknown name is refused. -/
+private def CS : Contract :=
+  { vars := [("s", .prim .uint), ("m", .ref (.mapping .uint (.prim .uint)))]
+    funs := [("f", { params := [], body := [] })] }
+private def stateRun (x : String) : Except String (RawExpr × List String × Nat) :=
+  ((captureExpr CS (.name x)).runFrom { funs := [] } ([], 1)).map fun (out, locals, n) =>
+    (out.2, locals.map Prod.fst, n)
+-- `uint s;` read as `uint se1 = s;`.
+#guard match stateRun "s" with | .ok (.name "se1", ["se1"], 2) => true | _ => false
+-- `mapping(uint => uint) m;` is kept: no slot, counter unchanged.
+#guard match stateRun "m" with | .ok (.name "m", [], 1) => true | _ => false
+-- The function `f`: not a state variable, so `capture_unbound_name` leaves only the tag branch
+-- (a fresh `uint` slot holding the tag of `f`).
+#guard match stateRun "f" with | .ok (.name "se1", ["se1"], 2) => true | _ => false
+-- No local, no state variable and no function: refused.
+#guard match stateRun "z" with | .error _ => true | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NameTotal

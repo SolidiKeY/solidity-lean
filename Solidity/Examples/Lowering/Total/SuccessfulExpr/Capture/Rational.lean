@@ -280,6 +280,17 @@ theorem quotient_initializer (T : Tables) :
     cases declared
     exact ⟨leaf trivial, rest⟩
 
+/-- `int256 x = -5`: the literal is kept as written, and wherever the consumer synthesizes it
+the value is `-5` in every state (`capture_rational_kept`). -/
+theorem neg_five_kept (Γ : NCtx) (t : TExpr C Γ.ctx) (p : PrimTy) (v : Val C Γ.ctx p)
+    (hs : synth C Γ (.unop .neg (.num 5)) = .ok t) (hv : t.toVal? = some ⟨p, v⟩) :
+    DenotesInt C v (-5) := by
+  have run : captureExpr C (.unop .neg (.num 5)) { funs := [] } ([], 1) {} =
+      .ok ((([], .unop .neg (.num 5)), ([], 1)), {}) := by
+    simp only [captureExpr, RawExpr.isLit, Bool.true_or, ↓reduceIte]; rfl
+  exact ((capture_rational_kept C (.unop .neg (.num 5)) (an := -5) (ad := 1) rfl rfl
+    run).2.2.2.2 Γ t p v hs hv).2.2
+
 /-- `2²⁵⁵`, written as a numeral. -/
 private def N : Nat := 57896044618658097711785492504343953926634992332820282019728792003956564819968
 
