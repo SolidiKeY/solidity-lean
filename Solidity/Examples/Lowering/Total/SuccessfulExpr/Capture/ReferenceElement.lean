@@ -116,4 +116,12 @@ run_elab do
       1)) with
   | .ok ((_, .name "sp1"), ("sp1", .alias _ rs) :: _, 2) => rs == [("[]", 8)]
   | _ => false
+/-- A contract with a state `mapping(uint => uint8[]) m`. -/
+private def CM : Contract :=
+  { vars := [("m", .ref (.mapping .uint (.ref (.array (.prim .uint)))))], widths := [("m[][]", 8)] }
+-- `m[7]` on the state mapping: a fresh `sp1` whose rows come from the contract's widths
+-- (`capture_state_index_context`).
+#guard match ((captureExpr CM (.index (.name "m") (.num 7))).runFrom { funs := [] } ([], 1)) with
+  | .ok ((_, .name "sp1"), ("sp1", .alias _ rs) :: _, 2) => rs == [("[]", 8)]
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceElement
