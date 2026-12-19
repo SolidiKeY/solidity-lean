@@ -694,3 +694,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/FullDomain/Concrete.lean` | [versioned-full-domain-decoder.md](unchecked-arithmetic.d/versioned-full-domain-decoder.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` (push, pop, rebind, assignment sections) | [w3l-straight-compose.md](unchecked-arithmetic.d/w3l-straight-compose.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/StraightCompose.lean` (push, pop, assignment controls) | [w3l-straight-compose.md](unchecked-arithmetic.d/w3l-straight-compose.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Correctness/Lowering/Total/Production.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
+| `Examples/Lowering/Total/Pipeline/Allocation/LoopFlagSiteExamples.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
