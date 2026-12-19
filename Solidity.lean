@@ -2467,6 +2467,8 @@ import Solidity.Correctness.Lowering.Sim.Session.Forward.Within
 import Solidity.Correctness.Lowering.Sim.Session.Source
 import Solidity.Correctness.Lowering.Sim.Session.Target
 import Solidity.Correctness.Lowering.Sim.Session.Target.Machine
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.AddressRefusal
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
 import Solidity.Correctness.Lowering.Sim.Smoke
 import Solidity.Correctness.Lowering.Sim.State.Calls
 import Solidity.Correctness.Lowering.Sim.State.Storage
