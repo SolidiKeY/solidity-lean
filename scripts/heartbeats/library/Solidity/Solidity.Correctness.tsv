@@ -6,10 +6,12 @@ Elab.KernelAssembly	3504	c06a57018b78f631
 Elab.KnotLaws.Fix	2775	c06a57018b78f631
 Elab.KnotLaws.Induction	15690	c06a57018b78f631
 Elab.KnotStable.CallArmConditional	2945	c06a57018b78f631
+Elab.KnotStable.Hoist	340595	c06a57018b78f631
 Elab.KnotStable.HoistArgumentTrace	1295	c06a57018b78f631
 Elab.KnotStable.HoistArithmeticConditional	86473	c06a57018b78f631
 Elab.KnotStable.HoistCallArgumentsConditional	39061	c06a57018b78f631
 Elab.KnotStable.HoistCallResultConditional	127592	c06a57018b78f631
+Elab.KnotStable.HoistCompoundAssignmentEntry	8237	c06a57018b78f631
 Elab.KnotStable.HoistDecodeConditional	603566	c06a57018b78f631
 Elab.KnotStable.HoistERC7201Conditional	1686	c06a57018b78f631
 Elab.KnotStable.HoistPowerConditional	49651	c06a57018b78f631
