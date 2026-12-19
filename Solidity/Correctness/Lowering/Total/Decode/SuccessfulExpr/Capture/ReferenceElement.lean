@@ -3,8 +3,10 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.SelfCon
 Actual capture of `x[0]` for a dynamic array whose element is any witnessed reference type
 (struct, `bytes`, `string`, dynamic or fixed array, and in storage a mapping), not only an
 array of arrays: retained context, slot read and accepted Source declaration. The element
-witness, the input rows and the input context stay inputs; other index expressions and
-fixed-length heads over these elements are not treated.
+witness, the input rows and the input context stay inputs. In storage, any index `x[k]` has
+its retained context (`capture_reference_index_context`, kept or a fresh `sp` slot); its Source
+declaration needs the index's own child inference. Memory and fixed-length heads over these
+elements at other indices are not treated.
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (Syn STy Typed)
@@ -108,4 +110,66 @@ theorem capture_mem_reference_element_accepted (S : Source.Ctx) (L : List (Strin
     exact .cons _ (.memory C S loc hl w
       (RetainedRows.array_under (.ref R) _ rows (w.reference_root_absent C) aligned))
       (.cons x (.memory C S loc hl (.array w) aligned) prior)
+/-- Any index into a storage reference-array head synthesizes a storage path to the element. -/
+private theorem synth_alias_index (x : String) (R : RefTy) (rows : List (String × Nat))
+    (locals : ECtx) (k : RawExpr) {t : TExpr C (ECtx.toNCtx ((x, .alias (.array (.ref R)) rows) ::
+      locals)).ctx}
+    (hs : synth C (ECtx.toNCtx ((x, .alias (.array (.ref R)) rows) :: locals))
+      (.index (.name x) k) = .ok t) :
+    ∃ sp, t = .path (.ref R) sp := by
+  rw [synth, synth_alias_cons] at hs
+  simp only [bind, Except.bind] at hs
+  split at hs
+  · cases hs
+  · cases hs; exact ⟨_, rfl⟩
+
+/-- Indexing a reference-array head at any index rebases its original rows. -/
+theorem alias_index_shape (x : String) (R : RefTy) (rows : List (String × Nat))
+    (locals : ECtx) (k : RawExpr) :
+    exprShape C ((x, .alias (.array (.ref R)) rows) :: locals) (.index (.name x) k) =
+      shapeUnder rows "[]" := by
+  simp [exprShape, placeShape, widthPath?, Semantics.lookupBy]
+
+/-- Storage capture of `x[k]` for any index `k` into `x : E[] storage` with a witnessed reference
+element type `E`: the memo is unchanged, and the run either keeps the expression or binds a
+fresh `sp` slot whose retained context extends the input one. Only the run, the element
+witness, the input rows and the input context are premises; Source inference of `k` is not
+treated (it is the index family's child). -/
+theorem capture_reference_index_context (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (k : RawExpr) {raw R canonical t τ}
+    (w : ErasedWitness C S .storage raw (.ref R) canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (aligned : RetainedRows (.array (.ref R)) (canonical.map fun (k,n) => ("[]" ++ k,n)) rows)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.index (.name x) k) sc
+      (((x, .alias (.array (.ref R)) rows) :: locals), next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .index (.name x) k) ∧ locals1 = (x, .alias (.array (.ref R)) rows) :: locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: (x, .array .storage τ none) :: L)) := by
+  obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
+  refine ⟨memo_eq, ?_⟩
+  have synthesis : ∃ sp, synth C (ECtx.toNCtx ((x, .alias (.array (.ref R)) rows) :: locals))
+      (.index (.name x) k) = .ok (.path (.ref R) sp) := by
+    cases hs : synth C (ECtx.toNCtx ((x, .alias (.array (.ref R)) rows) :: locals))
+        (.index (.name x) k) with
+    | error err =>
+      simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+        MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+        Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+        StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
+      cases run
+    | ok u =>
+      obtain ⟨sp, rfl⟩ := synth_alias_index C x R rows locals k hs
+      exact ⟨sp, rfl⟩
+  obtain ⟨sp, hs⟩ := synthesis
+  rcases outcome.storage_shape C hs with kept | ⟨y, output, spelling, bindings⟩
+  · exact .inl kept
+  · refine .inr ⟨y, output, spelling, ?_⟩
+    rw [bindings, alias_index_shape]
+    exact .cons _ (.storage C S w
+      (RetainedRows.array_under (.ref R) _ rows (w.reference_root_absent C) aligned))
+      (.cons x (.storage C S (.array w) aligned) prior)
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
