@@ -24,9 +24,11 @@ gives the timeout at every horizon; `loop_of_fuel` is the converse of `loop_fuel
 run-time continue flag across an iteration; `counter_compose` chains the lowerer's fresh-name counter
 across a loop and what follows it (from `LoopCounter`). `do_timeout` and `for_timeout` are
 `while_timeout` for `do` and `for` (over `GoesOn`, `HeadOn`, `PostOn`, `resume_timeout`, `head_timeout`);
-`compose_head` pairs one Source and one intrinsic loop head under `ControlBranch.GuardAgree`. Pending in
-this step: the counter's order inside one loop (initializer, flags, body, update), the pairing of the
-two invariants (it needs the simulation relation) and the `for` iteration over the spliced emitted body.
+`compose_head` pairs one Source and one intrinsic loop head under `ControlBranch.GuardAgree`.
+`for_spliced`, `for_spliced_cnt` and `for_spliced_bare` run the spliced emitted `for` iteration
+(`loopFinish`: the continue flag, the body program joined with the update, guarded or not). Pending in
+this step: the counter's order inside one loop (initializer, flags, body, update) and the pairing of
+the two invariants (it needs the simulation relation).
 -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 
@@ -496,6 +498,39 @@ theorem for_iteration (earlier : List (Idx Γ₁ (.val .bool))) (last : Idx Γ�
     split
     · rfl
     · generalize update.run o.st = r; cases r <;> rfl
+/-- The spliced emitted `for` iteration (`loopFinish`: `body' ++ [if (!exits) update]`): the body
+program joined with the exit-guarded update runs as `for_iteration`. -/
+theorem for_spliced (earlier : List (Idx Γ₁ (.val .bool))) (last : Idx Γ₁ (.val .bool)) {Γ₂ : Ctx}
+    (body : Prog C Γ Γ₁) (update : Prog C Γ₁ Γ₂) (σ : State C Γ) :
+    (body.join (Prog.cons (.ite (orderedExitGuard earlier (notB (.simple (.local last)))) update .nil)
+        .nil)).run σ =
+      match body.run σ with
+      | .error e => .error e
+      | .ok o => if (earlier ++ [last]).any (fun flag => TEnv.get flag o.st.env) then .ok o
+        else (update.run o.st).map fun out => ⟨out.st.drop update.ext, o.ext.trans out.ext⟩ := by
+  rw [Solidity.DeferredSource.join_run]
+  exact for_iteration earlier last body.runR update σ
+/-- The same with the per-iteration continue flag declared first (`bool cnt = false;`): the body
+and the guarded update run above it, the flag live in both. -/
+theorem for_spliced_cnt (name : Var) (earlier : List (Idx Γ₁ (.val .bool))) (last : Idx Γ₁ (.val .bool))
+    {Γ₂ : Ctx} (body : Prog C (.val .bool :: Γ) Γ₁) (update : Prog C Γ₁ Γ₂) (σ : State C Γ) :
+    (Prog.cons (.declLocal .bool name (some (.simple (.bool false)))) (body.join
+        (Prog.cons (.ite (orderedExitGuard earlier (notB (.simple (.local last)))) update .nil) .nil))).run σ =
+      (match body.run (σ.push (t := .val .bool) false) with
+      | .error e => .error e
+      | .ok o => if (earlier ++ [last]).any (fun flag => TEnv.get flag o.st.env) then .ok o
+        else (update.run o.st).map fun out => ⟨out.st.drop update.ext, o.ext.trans out.ext⟩ :
+        TRes (Solidity.Out C σ.H Γ₁)).map fun out => ⟨out.st, (List.prefix_refl _).trans out.ext⟩ := by
+  rw [declFlag_run, for_spliced]
+  cases body.run (σ.push (t := .val .bool) false) <;> rfl
+/-- The bare spliced iteration (no exit: `body' ++ update`). -/
+theorem for_spliced_bare {Γ₂ : Ctx} (body : Prog C Γ Γ₁) (update : Prog C Γ₁ Γ₂) (σ : State C Γ) :
+    (body.join update).run σ =
+      match body.run σ with
+      | .error e => .error e
+      | .ok o => (update.run o.st).map fun out => ⟨out.st, o.ext.trans out.ext⟩ := by
+  rw [Solidity.DeferredSource.join_run]
+  exact for_iteration_bare body.runR update.runR σ
 /-- A block of an initializer and a loop: the initializer's failure, or the loop, its locals dropped. -/
 theorem for_block {Γ₀ : Ctx} (h0 : Ext Γ₀ Γ) (init : TStep C Γ₀ Γ) (loop : TStep C Γ Γ) (σ : State C Γ₀) :
     TRun.block h0 (TRun.seq init loop) σ =
