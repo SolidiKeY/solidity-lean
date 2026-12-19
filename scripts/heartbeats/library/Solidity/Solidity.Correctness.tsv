@@ -11,6 +11,7 @@ Elab.KnotStable.HoistArgumentTrace	1295	c06a57018b78f631
 Elab.KnotStable.HoistArithmeticConditional	86473	c06a57018b78f631
 Elab.KnotStable.HoistCallArgumentsConditional	39061	c06a57018b78f631
 Elab.KnotStable.HoistCallResultConditional	127592	c06a57018b78f631
+Elab.KnotStable.HoistCallValueRefusal	1453	c06a57018b78f631
 Elab.KnotStable.HoistCompoundAssignmentEntry	8237	c06a57018b78f631
 Elab.KnotStable.HoistDecodeConditional	603566	c06a57018b78f631
 Elab.KnotStable.HoistERC7201Conditional	1686	c06a57018b78f631
