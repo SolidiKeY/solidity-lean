@@ -87,6 +87,9 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   `capture_udvt_name`). The UDVT width is the model's of some elementary type; that it is the
   declared underlying type's is not derived (the binding's Source context is not the caller's).
   Non-name nominal heads (`address(c)`, `K(a)`, call results) have no theorem.
+* UDVT `T.wrap(a)` and `T.unwrap(a)`: v1's refusal is derived where `T` resolves to the UDVT
+  declaration (`conversion_v1_refused`, `capture_wrap_resolved`, `capture_unwrap_resolved`); the
+  spelling `ExprX`, the v2 type and the operand's synthesis stay premises.
 * `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family.
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
@@ -172,6 +175,9 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_erased_scalar
 #check @capture_wrap_v2
 #check @capture_unwrap_v2
+#check @conversion_v1_refused
+#check @capture_wrap_resolved
+#check @capture_unwrap_resolved
 /-! Adjacent: `hoistArgsWith` with the identity callback, not a `captureExpr` run. -/
 #check @hoist_scalar_array_tuple_context
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
