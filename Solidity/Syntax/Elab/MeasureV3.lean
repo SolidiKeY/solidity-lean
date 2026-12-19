@@ -566,6 +566,18 @@ theorem narrowCapture_potential_bound [FreshNames] (w : ExprWeights) (ha : w.ato
     | (with_reducible apply obs_any; intro x)
     | split
 
+open ElabControlProof in
+/-- The signed `**` arm (H10233) returns a fresh name, of no weight. -/
+theorem signedPowerAfter_potential [FreshNames] (w : ExprWeights) (hz : w.atom = 0)
+    (C : Contract) (P : SProg C) (n : Nat) (vs : List RawExpr) (e : RawExpr) :
+    Obs (signedPowerAfter C P n vs) (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  unfold signedPowerAfter signedPowerTail
+  split
+  all_goals repeat' first
+    | (with_reducible apply obs_pure; simp only [exprPotential, hz]; omega)
+    | (with_reducible exact obs_throw)
+    | (with_reducible apply obs_any; intro value)
+
 /-- Forced argument capture preserves returned-expression potential, including
 its unannotated fallback. Successful observations retain actual state and memo. -/
 theorem forceArg_potential_bound [FreshNames] (w : ExprWeights) (ha : w.atom = 0)
