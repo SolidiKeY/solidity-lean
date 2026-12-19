@@ -71,6 +71,7 @@ import Solidity.Examples.Goals.Headline
 import Solidity.Examples.Goals.Loops
 import Solidity.Examples.Goals.LoopsDecode
 import Solidity.Examples.Goals.LoopsProducer
+import Solidity.Examples.Goals.LowerLoopsValidated
 import Solidity.Examples.Goals.LoweringDiagramV2
 import Solidity.Examples.Goals.LoweringDiagramV3
 import Solidity.Examples.Goals.OpcodeEval
@@ -215,6 +216,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowExpressionComparison
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionControl
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionOrder
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionValues
+import Solidity.Examples.Lowering.Total.OperationOverflowFieldCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowHeapProjection
 import Solidity.Examples.Lowering.Total.OperationOverflowInvocationFrames
 import Solidity.Examples.Lowering.Total.OperationOverflowJournalEntriesProjection

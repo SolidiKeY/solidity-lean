@@ -2669,6 +2669,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionComparison
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionControl
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionOrder
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionValues
+import Solidity.Correctness.Lowering.Total.OperationOverflowFieldCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationIndex
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationWrite
@@ -3641,6 +3642,7 @@ import Solidity.Goals.IntrinsicStorage
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LeanInventorySound
 import Solidity.Goals.Loops
+import Solidity.Goals.LowerLoopsValidated
 import Solidity.Goals.LoweringDiagram
 import Solidity.Goals.LoweringDiagramV2
 import Solidity.Goals.LoweringDiagramV3
