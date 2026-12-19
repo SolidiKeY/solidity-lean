@@ -341,7 +341,7 @@ Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
-Goals.OffCriticalPath	47692	c06a57018b78f631
+Goals.OffCriticalPath	47696	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -360,7 +360,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13552	c06a57018b78f631
+Goals.VerifierPackageIndependent	13553	c06a57018b78f631
 Goals.WordLevel	8	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
@@ -463,6 +463,7 @@ Lowering.Total.OperationOverflowStorageCopyStores	8895
 Lowering.Total.OperationOverflowStorageCopyWrites	5906
 Lowering.Total.OperationOverflowStorageStoreCorrespondence	5538
 Lowering.Total.OperationOverflowSubframes	4401
+Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices	5957	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry	22230	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples	45283	c06a57018b78f631
 Lowering.Total.Pipeline.Simulation.ExternalSendCompose	8875	c06a57018b78f631
@@ -475,7 +476,7 @@ Lowering.Total.SuccessfulExpr.Capture	144860	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Conditional	5215	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Index	4431	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Inventory	120	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.NameTotal	10723	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.NameTotal	11095	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Nominal	15843	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16401	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Rational	67966	c06a57018b78f631
@@ -785,4 +786,4 @@ TotalSpecs.Benchmarks	243073	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
-WordLevel.Reads	25	c06a57018b78f631
+WordLevel.Reads	29	c06a57018b78f631
