@@ -543,6 +543,7 @@ import Solidity.Frontend.Yul.Checks.ScopedSyntax
 import Solidity.Frontend.Yul.Checks.WordSyntax
 import Solidity.Frontend.Yul.Parsing
 import Solidity.Goals
+import Solidity.Goals.WordLevel
 import Solidity.Hash.MachineV2Bridge
 import Solidity.Language.FeatureInfo
 import Solidity.Language.FixedPoint.Conformance
