@@ -4816,10 +4816,12 @@ import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout
 import Solidity.WordLevel.PassA
 import Solidity.WordLevel.PassB
+import Solidity.WordLevel.PassBCorrect
 import Solidity.WordLevel.ReadCorrect
 import Solidity.WordLevel.Typed
 import Solidity.WordLevel.Word
 import Solidity.WordLevel.Words
+import Solidity.WordLevel.WriteCorrect
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
 import Solidity.Yul.Adapters.CheckedResidualStore
