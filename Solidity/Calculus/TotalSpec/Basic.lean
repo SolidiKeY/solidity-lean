@@ -4,23 +4,13 @@ import Solidity.Calculus.SurfaceSpec
 /-!
 # Total function specifications (Lean only)
 
-A box contract (`FunContract … .box`) holds of a body that reverts, so
-`revert();` meets every one.  A **total specification** (`TotalSpec`) is
-JML's `normal_behavior` / `exceptional_behavior` pair as KeY reads it:
-
-- normal: where `requires` holds, the body returns (the diamond: no revert,
-  panic or divergence; exhaustion is accepted by both modalities, decision
-  15) where `ensures` and the frame hold (`FunContract … .diamond`);
-- exceptional (`RevertSpec`): where `requires` fails, the body reverts.  A
-  reverting typed run returns no state, so the caller's transaction (or
-  `try`) resumes where it started: the state is unchanged
-  (`RevertSpec.call_reverts`, at the call statement).
-
-Obligations (`TotalSpec.ofValid'`): the diamond obligation of the contract,
-and `¬requires → [ T r; { body } ] false` for a body of revert-only
-statements (`Prog.revOnly`).  Use rules: KeY's `useOperationContract` at the
-diamond (`useTotalC`), and at the box with "pre" of `true` (`useTotalBoxC`).
-SolKey 41aa6f4ec0 has neither rule: they are Lean only.
+A box contract holds of a body that reverts.  A **total specification**
+(`TotalSpec`) is JML's `normal_behavior` / `exceptional_behavior` pair as KeY
+reads it: where `requires` holds the body returns (the diamond) with
+`ensures` and the frame; where it fails the body reverts (`RevertSpec`), and
+a reverting run returns no state, so the state is unchanged.  Use rules:
+KeY's `useOperationContract` at the diamond (`useTotalC`), and at the box
+with "pre" of `true` (`useTotalBoxC`).  SolKey 41aa6f4ec0 has neither.
 -/
 
 namespace Solidity
@@ -109,6 +99,7 @@ theorem TotalSpec.ofValid' {args : Args C Γ ps} {ret : CallRet Γ rs Γ'}
 
 /-! ## The box contract, and more -/
 
+/-- What the diamond says of a run, the box says. -/
 theorem Modality.afterRunTR_box_of_diamond {α : Type} {p : α → Prop} {r : TRes α}
     (h : Modality.diamond.afterRunTR p r) : Modality.box.afterRunTR p r := by
   cases r with
