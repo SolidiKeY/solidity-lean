@@ -95,6 +95,7 @@ import Solidity.Examples.Lowering.Sim.CoverageBranch
 import Solidity.Examples.Lowering.Sim.CoverageControl
 import Solidity.Examples.Lowering.Sim.CoverageV3.Callee
 import Solidity.Examples.Lowering.Sim.CoverageV3.Loop
+import Solidity.Examples.Lowering.Sim.CoverageV4.Callee
 import Solidity.Examples.Lowering.Sim.DiagramV4
 import Solidity.Examples.Lowering.Sim.DiagramV4.Freshness
 import Solidity.Examples.Lowering.Sim.Expr
