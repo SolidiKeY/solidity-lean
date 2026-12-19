@@ -51,7 +51,7 @@ theorem decReturns : ⊨ᶠ dl!{ count == 3 → ⟨ dec(); ⟩ count == 2 } := b
 /-- `c == count → [ dec(); ] count == c - 1`, by `dec_total` at the box:
 no `requires` owed, since `dec()` reverts where it fails. -/
 theorem decBox : ⊨ᶠ dl!{ c == count → [ dec(); ] count == c - 1 } := by
-  total_contract_box .nonpayable dec_total
+  total_contract .nonpayable dec_total
   all_goals (sol_symex; sol_close)
 
 end Counter

@@ -5,8 +5,8 @@ import Solidity.Calculus.TotalSpec.Basic
 
 `call_part% i φ`: the arguments (`0`), the return (`1`) or the body (`2`)
 of the first call in the scoped formula `φ`, as it elaborates them.
-`total_contract` and `total_contract_box` apply `useTotalC` and
-`useTotalBoxC` to the call at the head of a goal, as `core_contract` does.
+`total_contract` applies `useTotalC` or `useTotalBoxC` to the call at the
+head of a goal, as `core_contract` does.
 -/
 
 namespace Solidity.Examples.TotalSpecs.Support
@@ -36,17 +36,13 @@ private def headContext : TacticM (TSyntax `term) := withMainContext do
   let (H, _, _) ← Contract.peel C (mkApp2 (mkConst ``Hyps.nil) C nil) nil φ
   Term.exprToSyntax H
 
-/-- `total_contract μ h`: the call at the head of the goal's diamond by the
-callee's total specification `h` (`useTotalC`), the goals `pre` and `post`
-left. -/
+/-- `total_contract μ h`: the call at the head of the goal's diamond or box
+by the callee's total specification `h` (`useTotalC`, `useTotalBoxC`), the
+goals `pre` and `post` left. -/
 elab "total_contract " μ:term:max ppSpace h:term:max : tactic => do
   let H ← headContext
-  Tactic.evalTactic (← `(tactic| refine useTotalC (H := $H) (μ := $μ) $h ?pre ?post (by rfl) (by rfl)))
-
-/-- `total_contract_box μ h`: the same at the box (`useTotalBoxC`), whose
-`pre` owes no `requires`. -/
-elab "total_contract_box " μ:term:max ppSpace h:term:max : tactic => do
-  let H ← headContext
-  Tactic.evalTactic (← `(tactic| refine useTotalBoxC (H := $H) (μ := $μ) $h ?pre ?post (by rfl) (by rfl)))
+  Tactic.evalTactic (← `(tactic| first
+    | refine useTotalC (H := $H) (μ := $μ) $h ?pre ?post (by rfl) (by rfl)
+    | refine useTotalBoxC (H := $H) (μ := $μ) $h ?pre ?post (by rfl) (by rfl)))
 
 end Solidity.Examples.TotalSpecs.Support
