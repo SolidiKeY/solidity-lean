@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/CertificateCheckSound.lean:Solidity.Automation.Certificate.check_sound": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
