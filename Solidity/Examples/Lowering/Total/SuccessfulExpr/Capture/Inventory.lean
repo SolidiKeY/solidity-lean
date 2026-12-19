@@ -31,8 +31,10 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
 * A name that resolves outside the locals has its producer outcome only
   (`capture_unbound_name`: kept, which covers a state reference and an unguarded fresh
   spelling; or a primitive state variable's read or a function tag in a checked `se` slot).
-  Source inference of a state variable or function identifier, constants and enum members are
-  not treated; the function-tag case has a run control only (`f` read into a fresh slot).
+  Source inference of an unbound name resolving to one declaration with a variable type is
+  `RetainedContext.infer_state`; relating its type to the model's `rootType` is open, and
+  function identifiers and enum members are not treated. The function-tag case has a run
+  control only (`f` read into a fresh slot).
 * `capture_name_total` removes the selection premises for a selected reference and for a
   scalar selected under its own spelling. Its residual classes keep only `Outcome`: a distinct
   spelling with the same parsed name, and a non-value (`old`, `oldNet`, `kint`) binding.
@@ -83,6 +85,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_name_total
 #check @synth_unbound_name
 #check @capture_unbound_name
+#check @RetainedContext.infer_state
 /-! Selection-conditional: names at depth, references, nominal heads. -/
 #check @capture_fresh_name_kept
 #check @capture_scalar_name_retained

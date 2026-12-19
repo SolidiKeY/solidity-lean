@@ -8,7 +8,9 @@ its raw spelling has a Source child or is absent on both sides; a scalar selecte
 own spelling has its Source child and, when captured, a fresh slot. The three residual classes
 (no local, a distinct spelling with the same parsed name, a non-value binding) are named and
 keep only the exact producer outcome. For no local, `capture_unbound_name` refines that
-outcome: kept, or a primitive state variable's read or a function tag in a new `se` slot.
+outcome: kept, or a primitive state variable's read or a function tag in a new `se` slot;
+`RetainedContext.infer_state` gives the Source inference of such a name when Source resolves
+it to one variable declaration.
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (STy Typed)
@@ -178,5 +180,32 @@ theorem capture_unbound_name (locals : ECtx) (x : String)
   | memory R mp child fresh =>
     rw [capture_name_reference C x locals sc next memo (.inr ⟨R, mp, child⟩)] at run
     cases run
+
+omit [FreshNames] in
+/-- A name absent from the Source locals has no local slot. -/
+private theorem source_lookup_none (x : String) {L : List (String × STy)}
+    (missing : Semantics.lookupBy x L = none) : (L.map Prod.fst).idxOf? x = none := by
+  induction L with
+  | nil => rfl
+  | cons pair rest ih =>
+    rcases pair with ⟨y, σ⟩
+    by_cases same : x = y
+    · subst y; simp only [Semantics.lookupBy, ↓reduceIte] at missing; cases missing
+    · simp only [Semantics.lookupBy, if_neg same] at missing
+      simp [List.idxOf?_cons, Ne.symm same, ih missing]
+
+omit [FreshNames] in
+/-- Source side of a name with no local binding: under a retained context, a name that the
+Source environment resolves to one declaration with a variable type is inferred at that type
+(the `state` rule). Relating that type to the model's `rootType` is not part of this. -/
+theorem RetainedContext.infer_state (S : Source.Ctx) {locals : ECtx}
+    {L : List (String × STy)} (context : RetainedContext locals L) (x : String)
+    (unbound : Semantics.lookupBy x locals = none) {d : Source.Decl} {τ : STy}
+    (declared : S.env.lookup S.scope x = [d]) (typed : d.varTy S.env = some τ) :
+    ∃ D, Typed.infer (S.at L) (.ident x) = some ⟨τ, D⟩ := by
+  have resolve : (S.at L).resolve x = some (.decls [d]) := by
+    simp only [Source.Ctx.resolve, Source.Ctx.at, Source.Env.resolve,
+      source_lookup_none x ((context.lookup_none_iff x).mp unbound), declared]
+  exact ⟨_, inferN_state resolve typed⟩
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
