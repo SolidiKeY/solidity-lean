@@ -864,6 +864,17 @@ theorem ternary_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contra
     | (with_reducible apply obs_any; intro value)
     | split
 
+/-- The signed `**` arm returns a fresh name, of no weight. -/
+theorem signedPowerAfter_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contract)
+    (P : SProg C) (n : Nat) (vs : List RawExpr) (e : RawExpr) :
+    Obs (signedPowerAfter C P n vs) (fun out => exprPotential w out.2 ≤ exprPotential w e) := by
+  unfold signedPowerAfter signedPowerTail
+  split
+  all_goals repeat' first
+    | (with_reducible apply obs_pure; simp only [exprPotential, hz]; omega)
+    | (with_reducible exact obs_throw)
+    | (with_reducible apply obs_any; intro value)
+
 /-- Weighted output preservation through the actual binary arm. -/
 theorem binary_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contract) (rc : ElabRec C) (e a b : RawExpr) (op : BinOp)
     (hf : e.foldConst = .ok (.binop op a b))
@@ -880,6 +891,7 @@ theorem binary_output_potential (w : ExprWeights) (hz : w.atom = 0) (C : Contrac
     | (with_reducible apply obs_bind ha; rintro ⟨P, a'⟩ ha')
     | (with_reducible apply obs_bind hbin; rintro ⟨P, e'⟩ he')
     | (with_reducible apply obs_bind (narrowCapture_potential_bound w hz C e'); rintro ⟨Q, out⟩ hout)
+    | (with_reducible apply obs_bind (signedPowerAfter_potential w hz C _ _ _ (.binop op a b)); rintro ⟨Q, out⟩ hout)
     | (with_reducible apply obs_pure; simp only [exprPotential, hz] at *; omega)
     | (with_reducible exact obs_throw)
     | (with_reducible apply obs_any; intro value)
