@@ -1338,6 +1338,14 @@ example := @Generic.internalDecodeMalformed_dispatch C _ ElabV2.Rank _ _ (ElabV2
 example := @Generic.leafUnary_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @Generic.leafBinary_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @Generic.leafShortCircuit_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafConditional_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.conversionBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafAccess_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.bytesPrefixRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafConversion_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.bytesPrefixTypeRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafModular_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafIncDec_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 end GenericHoist
 
 end MeasuredClosure
