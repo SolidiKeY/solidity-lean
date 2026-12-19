@@ -1,3 +1,4 @@
+import Solidity.Goals.WordLevel
 import Solidity.WordLevel.Cert
 import Solidity.Yul.Layout.View
 
@@ -9,7 +10,7 @@ fragment, and the repository's layout view (`Yul.Layout.view`) has the
 placements the goal assumes, so the pipeline's certificates exist for it.
 -/
 
-namespace Solidity.Examples.WordLevel
+namespace Solidity.Examples.WordLevel.Toggle
 
 open Solidity.WordLevel
 
@@ -30,4 +31,13 @@ example (P : Goals.Shrink.Params) : ∃ closed, Nonempty (Roadmap.Cert
       closed)) :=
   (pipeline_correct _ Yul.Layout.view_geometric P toggle toggle_frag).2.2
 
-end Solidity.Examples.WordLevel
+-- With the certificate imported, the goal reports proved.
+/--
+info: proved Solidity.Goals.wordLevelPipeline ← Solidity.WordLevel.pipeline_correct plan ab11-word-level-ir-pilot
+-/
+#guard_msgs in
+#roadmap_goal Solidity.Goals.wordLevelPipeline
+
+example : Goals.wordLevelPipeline := pipeline_correct
+
+end Solidity.Examples.WordLevel.Toggle
