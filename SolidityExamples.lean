@@ -509,6 +509,7 @@ import Solidity.Examples.Goals.TotalWide
 import Solidity.Examples.Goals.TrustedSurfaceClosed
 import Solidity.Examples.Goals.Verifier
 import Solidity.Examples.Goals.VerifierPackageIndependent
+import Solidity.Examples.Goals.WordLevel
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission
