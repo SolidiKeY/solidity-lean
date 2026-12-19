@@ -78,7 +78,8 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   derived, and members of primitive type are not treated. A fixed-length head at any in-bounds
   index (`capture_fixed_index_context`, `capture_mem_fixed_index_context`) has the same. So does
   an element `m[k]` of a state variable (`capture_state_index_context`), its rows from the
-  contract's `widths`. A member `s.f` of a state struct has no theorem.
+  contract's `widths`, and a reference-typed member `s.f` of a state struct
+  (`capture_state_member_context`), as for a local struct.
 * `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family.
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
@@ -118,6 +119,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_fixed_index_context
 #check @capture_mem_fixed_index_context
 #check @capture_state_index_context
+#check @capture_state_member_context
 #check @name_selection_cases
 #check @capture_name_total
 #check @synth_unbound_name
