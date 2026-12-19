@@ -5,21 +5,14 @@ import Solidity.Roadmap.Contracts
 /-!
 # Word-level pilot: the three languages and the two passes
 
-Each layer is a `Roadmap.Lang` over the shared events and one observation:
-the state variables' trees, in declaration order.  The typed layer observes
-its storage (`SVal.tree?`); the word and EVM layers observe the view's read
-at each state variable's layout (`physTrees`), the EVM one through
-`physOf`.  The pilot emits no events and has no resource choices: each
-execution is one prefix at every bound (`constant`), completed when the run
-completes.
-
-The word layer's environments are the machines some typed storage is
-related to (`Rel`), with no transient storage and zero memory (what the EVM
-layer can represent); the EVM layer's are machines whose `physOf` is one of
-those, with an empty stack and zero memory cells (the word locals start at
-`0`).  `passA` abstracts a word environment to the typed storage it
-represents (by choice; the relation is functional on `Frag` contracts),
-`passB` by `physOf`.
+Each layer is a `Roadmap.Lang` observing the state variables' trees in
+declaration order: the typed layer its storage, the word and EVM layers the
+view's read at each layout (`physTrees`, the EVM one through `physOf`).  No
+events, no resource choices: one prefix at every bound (`constant`).  Word
+environments are machines related to some typed storage, with no transient
+storage and zero memory; EVM ones have such a `physOf`, an empty stack and
+zero memory cells.  `passA` abstracts by choice of the related storage
+(`decode`), `passB` by `physOf`.
 -/
 
 namespace Solidity.WordLevel

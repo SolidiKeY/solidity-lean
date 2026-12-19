@@ -5,25 +5,17 @@ import Solidity.Evm.Machine
 # Word-level pilot: Pass B, words to the EVM
 
 **Why not the Yul statement compiler.**  `Yul/Compilation/Artifact.lean`
-certifies `Stmt [] [] c n` against `Yul.Closed.evalStmt`, whose state is
-the locals alone (`Values n`): its profile `StmtWordP` admits the tier-A
-pure builtins only (`checkWordBuiltin`: no `sload`, `sstore`, `mload`), no
-externals (`X = []`), and both directions of `Artifact` fix the machine
-except its stack (`{m with stack := …}`).  Its semantics cannot carry
-`Phys`: a storage write is not a statement it can run, and a certificate
-that keeps `m` is false for one.  `Yul/StatefulRun.lean` does run
-`sload`/`sstore`, on its own word-keyed machine, but it has no compiler to
-EVM code and no `Artifact`.  Reusing the Yul path needs a storage-carrying
-evaluator and an `Artifact` whose frames change `store`; that is a change
-of `Yul/`, outside this pilot's scope.
+certifies `Stmt [] [] c n` against `Yul.Closed.evalStmt`, whose state is the
+locals alone (`Values n`); `StmtWordP` admits only tier-A pure builtins
+(`checkWordBuiltin`: no `sload`, `sstore`, `mload`) and no externals, and both
+`Artifact` directions keep the machine but its stack.  It cannot carry
+`Phys`.  `Yul/StatefulRun.lean` runs `sload`/`sstore` but has no compiler or
+`Artifact`; reusing Yul needs both, a change of `Yul/` outside this scope.
 
-So Pass B is a direct translation to `Evm/Machine.lean`'s instructions:
-locals in memory cells by their name (`MLOAD`/`MSTORE`), a full-word
-storage scalar at slot `w` as `SLOAD`/`SSTORE` of the machine's root slot
-`w`.  The machine's storage is keyed by structured slots (`Evm.Slot`), not
-by words: on the pilot only root slots `w < 2 ^ 256` are reached, and the
-machine is read as `Phys` by `physOf` (slot `w` is `.root w`; the machine
-has no transient storage and no byte memory).
+So Pass B translates directly: locals to memory cells (`MLOAD`/`MSTORE`), a
+full-word scalar at slot `w` to `SLOAD`/`SSTORE` of root slot `.root w`.
+The machine's slots are structured (`Evm.Slot`); `physOf` reads root slot
+`w` as `Phys` slot `w` (no transient storage, no byte memory).
 -/
 
 namespace Solidity.WordLevel

@@ -697,7 +697,6 @@ import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
-import Solidity.WordLevel.Cert
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
 import Solidity.Yul.Adapters.CheckedResidualStore
