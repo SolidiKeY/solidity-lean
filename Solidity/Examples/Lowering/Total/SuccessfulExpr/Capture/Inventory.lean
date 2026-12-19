@@ -34,7 +34,12 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   spelling with the same parsed name, and a non-value (`old`, `oldNet`, `kint`) binding.
 * The `ErasedWitness` and `RetainedRows` of the initial context are inputs, not derived from a
   decoded declaration list.
-* Evaluation of a captured rational initializer against the Source rational value.
+* Rational initializers (`capture_rational_initializer`): a fresh capture of a folded binary
+  operation denotes its quotient in every state; one that negates a compound (`-(e)`, `e` not
+  a numeral) denotes it or reverts, and the revert is real when negating the `int256`
+  minimum (whether a Source program reaches that capture is not established). The
+  quotient matches the Source rational only where Source infers it; the kept (literal
+  passthrough) branch has no evaluation theorem here.
 * A reference declared at a type or location other than its initializer's own has only the
   child-conditional outcomes with both guards as premises; no run derives them.
 * Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
@@ -53,6 +58,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_neg_num_source
 #check @capture_rational_source
 #check @capture_rational_correspondence
+#check @rational_synth_denotes
+#check @capture_rational_initializer
 #check @capture_scalar_head_retained
 #check @capture_scalar_conditional_eq
 #check @capture_tuple_refused
