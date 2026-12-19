@@ -10,7 +10,7 @@ namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopIterat
 
 open Solidity.Correctness.Lowering.Total (orderedExitGuard)
 open Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
-open Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch (SrcStmt)
+open Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch (SrcStmt GuardOutcome)
 open Solidity.Source (Env Fr St Glob)
 open Solidity.Source.AssumptionV2 (family Program)
 
@@ -95,6 +95,43 @@ theorem source_timeout_invariant (n : Nat) :
       cases m with
       | zero => exact rfl
       | succ m => exact ⟨rfl, rfl⟩) n _ _ ⟨rfl, rfl⟩
+
+/-- `do continue; while (b)` and `for (; b; ) continue;` over `b = true` time out at every horizon
+from the invariant `b = true` at the unchanged state (`do_timeout`, `for_timeout`). -/
+theorem source_timeout_do_for (n : Nat) :
+    (runAt G F state n (.doWhile (.legacy .cont) (.local .here)) true).1 = .error (.source .timeout) ∧
+    (((family G (Program.legacy G.prog) none n).loop F true [] [] 0 none (.some (.local .here)) .none
+      (.legacy .cont : Loop E true) (.cons (.bool true) .nil)).run (.nil, state)).1 =
+      .error (.source .timeout) :=
+  ⟨do_timeout F 0 none [] [] G (Program.legacy G.prog) none true (.legacy .cont) (.local .here)
+    (fun l s => l = .cons (.bool true) .nil ∧ s = (.nil, state))
+    (fun m l s hp => by
+      obtain ⟨rfl, rfl⟩ := hp
+      cases m with
+      | zero => exact rfl
+      | succ m => exact ⟨rfl, rfl⟩) n _ _ ⟨rfl, rfl⟩,
+  for_timeout F 0 none [] [] G (Program.legacy G.prog) none true (.some (.local .here)) .none
+    (.legacy .cont) (fun l s => l = .cons (.bool true) .nil ∧ s = (.nil, state))
+    (fun m l s hp => by
+      obtain ⟨rfl, rfl⟩ := hp
+      cases m with
+      | zero => exact rfl
+      | succ m => exact ⟨rfl, rfl⟩) n _ _ ⟨rfl, rfl⟩⟩
+
+/-- A reverting condition: `while (assert(false) == assert(false)) break;` halts with the `assert`
+panic before the body (`while_at`; the legacy pipeline fixes the operand order); `{ while (b) return; b = false; }`: the `return` inside the loop
+passes the loop and skips the statement after it. -/
+theorem source_revert_return :
+    runAt { G with pipeline := .legacy } F state (7 + 1) (.whileLoop (.compare .eq (.builtin .assert (.cons (.bool false) .nil) rfl)
+        (.builtin .assert (.cons (.bool false) .nil) rfl)) (.legacy .brk)) true =
+      (.error (.source (.revert (Solidity.Source.panicData .assert))), (.nil, state)) ∧
+    runAt G F state 8 (.legacy (.block (.stmt (.whileLoop (.local .here) (.ret rfl))
+        (.stmt (.expr (.assign (.local .here) (.bool false))) .nil)))) true =
+      (.ok (.ret (.cons (.bool true) .nil)), (.nil, state)) := by
+  refine ⟨?_, rfl⟩
+  unfold runAt
+  rw [while_at]
+  rfl
 end Source
 
 section Intrinsic
@@ -205,6 +242,17 @@ theorem intrinsic_for (σ : State C []) :
     _ = _
   rw [lowered_unfold]
   rfl
+/-- The spliced emitted iteration of `for (; ; cnt = true) { break; }`: `bool cnt = false; brk = true;`
+then `if (!brk) { cnt = true; }`; the set break flag skips the update (`for_spliced_cnt`). -/
+theorem intrinsic_spliced (σ : State C []) :
+    ((Prog.cons (.declLocal .bool (.user "cnt") (some (.simple (.bool false))))
+        ((Prog.cons (.assignLocal (.there .here) (.simple (.bool true))) .nil : Prog C [.val .bool, .val .bool] _).join
+          (Prog.cons (.ite (orderedExitGuard [] (Solidity.Correctness.Lowering.Loops.notB
+            (.simple (.local (.there .here))))) (setTop (C := C)) .nil) .nil))).run
+        (σ.push (t := .val .bool) false)).map (fun o => o.st) =
+      .ok ((σ.push (t := .val .bool) true).push (t := .val .bool) false) := by
+  rw [for_spliced_cnt]
+  rfl
 /-- The block around it: two declarations, the loop, and the declared locals dropped (`for_block`). -/
 def forInit : Prog C [] [.val .bool, .val .bool] :=
   .cons (.declLocal .bool (.user "b") (some (.simple (.bool true))))
@@ -277,5 +325,16 @@ theorem compose_break {E : Env} {C : Contract} (state : St E) (σ : State C []) 
     intro _ _ _
     exact ⟨fun _ => ⟨_, again_exit [.here] _ _ _ ⟨σ.push (t := .val .bool) true, _⟩ rfl⟩, fun _ => ⟨_, rfl⟩⟩
   all_goals (intros; rename_i h; obtain ⟨⟨_, _, h⟩, _⟩ := h; cases h)
+
+/-- `compose_head` with success agreement: both condition reads are `false`, so both sides leave
+the loop unchanged (zero iterations, `lowered_unfold`). -/
+theorem compose_zero {E : Env} {C : Contract} (state : St E) (σ : State C []) :
+    (∃ x, (headOutcome (.decided false (.cons (.bool false) .nil) (.nil, state) : GuardOutcome E [.bool])
+        fun _ s => (.error (.source .timeout), s)).1 = .ok x) ↔
+      ∃ y, Stmt.run σ (.loop .auto (orderedExitGuard [] (.simple (.bool false))) (.nil : Prog C [] [])) = .ok y := by
+  rw [show Stmt.run σ _ = TRun.loop _ (Prog.nil : Prog C [] []).ext Prog.nil.runR σ from rfl, lowered_unfold]
+  exact compose_head (fun r o => (∃ x, r.1 = .ok x) ↔ ∃ y, o = .ok y) _ _ _ _ _ rfl
+    (fun _ _ _ h => nomatch h) (fun _ _ _ _ => ⟨fun _ => ⟨_, rfl⟩, fun _ => ⟨_, rfl⟩⟩)
+    (fun _ _ h => nomatch h)
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
