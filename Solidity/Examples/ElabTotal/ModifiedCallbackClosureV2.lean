@@ -1290,6 +1290,33 @@ example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
     k = measuredPublic (ElabV2.rank C) C :=
   measuredPublic_unique _ C k hk (modified_stable_of_stable C _ _ h)
 
+/-- Closure from the original arms outside the guarded leaf, at the measured
+modified knot; the arm premises are the open stability obligation. -/
+example [FreshNames] (C : Contract)
+    (hoistArm : ∀ e sc, (knotF C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.hoist e) sc)
+        (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) (.hoist e)).run sc =
+      (knotF C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C)) (.hoist e)).run sc)
+    (stmtArm : ∀ s sc Γ n memo, ¬ Guarded s sc Γ →
+      knotF C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.stmt s) sc)
+          (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) (.stmt s) sc (Γ,n) memo =
+        knotF C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C)) (.stmt s) sc (Γ,n) memo)
+    (callArm : ∀ f args res w t c rn sf sc,
+      (knotF C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.callRet f args res w t c rn sf) sc)
+          (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) (.callRet f args res w t c rn sf)).run sc =
+        (knotF C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+          (.callRet f args res w t c rn sf)).run sc) :
+    measuredPublic (ElabV2.rank C) C =
+      UncheckedPublicEntryV2.step C (measuredPublic (ElabV2.rank C) C) :=
+  measuredPublic_closed _ C (modified_stable_of_arms C _ _ hoistArm stmtArm callArm)
+
+/-- The guarded unchecked negation is excluded from the statement-arm premise. -/
+example (dst arg : String) (sc : ElabScope) (Γ : ECtx) (dw aw : Nat)
+    (dm am : List (String × Nat)) (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy dst Γ = some (.val .int dw dm))
+    (ha : Semantics.lookupBy arg Γ = some (.val .int aw am)) :
+    Guarded (.assign (.name dst) (.unop .neg (.name arg))) sc Γ :=
+  ⟨dst, arg, aw, dw, am, dm, rfl, unc, ha, hd⟩
+
 end MeasuredClosure
 
 end Solidity.ModifiedCallbackClosureV2.Controls
