@@ -3,9 +3,9 @@ import Lean.Data.Json
 /-!
 # The havoc plan of an inline assembly block
 
-Under `PState.abstractUnsupported` (off by default) an `assembly` block is
-planned as a hole (`SolcJson/Havoc.lean`), its footprint read over from
-solc's JSON: storage and balances when it writes storage, calls or creates,
+For the partial import (not yet wired into the body printer) an `assembly`
+block is planned as a hole (`SolcJson/Havoc.lean`), its footprint read over
+from solc's JSON: storage and balances when it writes storage, calls or creates,
 memory when it writes memory, the Solidity locals it assigns. A block that
 ends the call (`return`, `stop`, `selfdestruct`) or rebinds a pointer stays
 refused. With no `havoc` statement in the grammar, the plan is only reported.

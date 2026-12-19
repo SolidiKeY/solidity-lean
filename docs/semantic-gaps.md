@@ -48,10 +48,9 @@ proof uses it, never derived from a machine model.
   goal `partialVerificationSound`, [options.md](options.md) O14). The
   abstraction over-approximates the typed run, so a row proved on it holds of
   the contract, assuming the construct stays in its footprint. Open: the
-  grammar has no `havoc` statement, so the import flag
-  (`abstractUnsupported`, which no entry point sets yet) only reports an
-  assembly block's planned footprint (`HavocPlan`) and still refuses; calls
-  have no plan; a block that ends the call successfully
+  grammar has no `havoc` statement and the import has no partial mode yet,
+  so assembly is still refused; an assembly block's footprint can be planned
+  (`HavocPlan`), calls have no plan; a block that ends the call successfully
   (`return`, `stop`, `selfdestruct`) or rebinds a pointer stays refused. An
   `emit` is no hole: logs are not modelled, so dropping it is exact once its
   arguments are evaluated.

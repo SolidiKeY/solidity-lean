@@ -78,9 +78,9 @@ Only proved profile connections count; a matching label is no EVM theorem.
 
 ## O14. Havoc for unsupported constructs (`havoc`, opt-in)
 
-Lean only, off by default. A hole (`SolcJson/Havoc.lean`) reads a construct as
+Lean only; not yet an import mode. A hole (`SolcJson/Havoc.lean`) reads a construct as
 any halt or a state agreeing outside its footprint (storage, balances, memory,
 assigned locals); a call's footprint holds every callback resumption (O1).
 The abstraction over-approximates the typed run (`partialVerificationSound`),
-assuming the construct stays in its footprint. Not yet: printing a hole, plans
+assuming the construct stays in its footprint. Not yet: the import mode, printing a hole, plans
 for calls, rows' `havoc` keys and `--deny havoc=…`; `emit` needs no hole.

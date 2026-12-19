@@ -1018,8 +1018,7 @@ def readContractWithNormalizationV1 (ast : Json) (name : String) (ren : List (St
       fun name _ bound text => .ok (!bound.contains name && specReadsName name (specTokens text)))
     (entrypoints : Bool := false) (viaIR : Bool := false)
     (compilerCode : List (Int × (String × String)) := [])
-    (namedErrorSourceOrder : Bool := false) (compilationUnits : List Json := [])
-    (abstractUnsupported : Bool := false) :
+    (namedErrorSourceOrder : Bool := false) (compilationUnits : List Json := []) :
     Except String (SolcContract × List FunctionNormalizationRowV1) := do
   let primaryAst := ast
   let units := compilationNodes ast compilationUnits
@@ -1561,7 +1560,7 @@ def readContractWithNormalizationV1 (ast : Json) (name : String) (ren : List (St
       specConstantScope units scopeNodes (declarationOwner units d)
     let localNames := J.varDeclNames (J.nodes d)
     { declarations, renderedErrors, storageTuples, compilerCode, namedErrorSourceOrder,
-      retainUncaughtTryData := entrypoints, abstractUnsupported,
+      retainUncaughtTryData := entrypoints,
       returnStorageIndex := ((J.id? d).bind (lookupBy · storageTuples)).map (·.index),
       selectorHelpers, externalNames, getterGaps, names, staticNames, baseContracts, superNames := superNamesOf d, dropped, structs := S,
       funParams, constants, enumValues, enumBounds, enumNativeNames, enumCarriers, enumDecodeTypes, valueTypes, freeFunctions, libraries,
@@ -2250,23 +2249,20 @@ def readContract (ast : Json) (name : String) (ren : List (String × String)) (t
       fun name _ bound text => .ok (!bound.contains name && specReadsName name (specTokens text)))
     (entrypoints : Bool := false) (viaIR : Bool := false)
     (compilerCode : List (Int × (String × String)) := [])
-    (namedErrorSourceOrder : Bool := false) (compilationUnits : List Json := [])
-    (abstractUnsupported : Bool := false) :
+    (namedErrorSourceOrder : Bool := false) (compilationUnits : List Json := []) :
     Except String SolcContract :=
   (readContractWithNormalizationV1 ast name ren testing rewriteSpec rewriteLoop scanSource
-    scanLoop readsSpec entrypoints viaIR compilerCode namedErrorSourceOrder compilationUnits
-    abstractUnsupported).map Prod.fst
+    scanLoop readsSpec entrypoints viaIR compilerCode namedErrorSourceOrder compilationUnits).map Prod.fst
 
 /-- Forgetting the admission-site ledger is exactly the legacy reader. -/
 theorem readContractWithNormalizationV1_forget (ast : Json) (name : String)
     (ren : List (String × String)) (testing : Bool) (rewriteSpec) (rewriteLoop)
     (scanSource) (scanLoop) (readsSpec) (entrypoints viaIR : Bool)
     (compilerCode : List (Int × (String × String))) (namedErrorSourceOrder : Bool)
-    (compilationUnits : List Json) (abstractUnsupported : Bool := false) :
+    (compilationUnits : List Json) :
     (readContractWithNormalizationV1 ast name ren testing rewriteSpec rewriteLoop scanSource
-      scanLoop readsSpec entrypoints viaIR compilerCode namedErrorSourceOrder compilationUnits
-      abstractUnsupported).map Prod.fst =
+      scanLoop readsSpec entrypoints viaIR compilerCode namedErrorSourceOrder compilationUnits).map Prod.fst =
     readContract ast name ren testing rewriteSpec rewriteLoop scanSource scanLoop readsSpec
-      entrypoints viaIR compilerCode namedErrorSourceOrder compilationUnits abstractUnsupported := rfl
+      entrypoints viaIR compilerCode namedErrorSourceOrder compilationUnits := rfl
 
 end Solidity.Frontend

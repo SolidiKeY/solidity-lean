@@ -1,7 +1,6 @@
 import Lean.Data.Json
 import Solidity.Syntax
 import Solidity.Frontend.Source
-import Solidity.Frontend.SolcJson.HavocPlan
 
 /-!
 # solc's JSON: types, expressions and statements
@@ -698,12 +697,6 @@ declaration's id), the statements to put before the current one (a pushed
 element's storage local), a counter for their names, and whether the
 current position may hoist a push. -/
 structure PState where
-  /-- The opt-in partial import (off by default): an inline `assembly` block
-  is planned as a havoc hole (`HavocPlan`, `Frontend/SolcJson/Havoc.lean`),
-  its footprint reported in the refusal, since the grammar has no `havoc`
-  statement to print it with; an `emit` with named arguments that cannot fail
-  or have effects is printed positionally, which is exact. -/
-  abstractUnsupported : Bool := false
   /-- Runtime entry adapters preserve an uncaught try's actual data by an
   explicit catch-data/rethrow program. Ordinary source obligations are unchanged. -/
   retainUncaughtTryData : Bool := false
@@ -2652,12 +2645,7 @@ partial def stmt1 (j : Json) : PM (List String) := do
   | "Continue" => pure ["continue"]
   | "InlineAssembly" =>
     let some declaration := memoryRethrow? (← get).declarations j |
-      if (← get).abstractUnsupported then
-        match HavocPlan.assembly j with
-        | .ok plan => unsupported s!"assembly abstracted as {plan.describe}: \
-            the grammar has no havoc statement to print it with"
-        | .error why => unsupported why
-      else unsupported "assembly other than revert(add(data, 32), mload(data))"
+      unsupported "assembly other than revert(add(data, 32), mload(data))"
     let some source := J.str? declaration "name" | unsupported "a raw rethrow without its source name"
     let some name := lookupBy source (← get).specLocals |
       unsupported "raw rethrow of a value outside the local scope"
@@ -2693,20 +2681,8 @@ partial def stmt1 (j : Json) : PM (List String) := do
           ps.all (fun p => !p.isEmpty && names.contains p) do
         unsupported "named event arguments disagree with their resolved parameters"
       -- Legacy orders named operands by parameters; viaIR keeps source order.
-      -- The body printer has no pipeline context, so do not guess a schedule,
-      -- unless no operand can fail, allocate or have an effect (a value-typed
-      -- literal or non-constant variable): every order is then the same.
-      let cs := (← get).constants
-      let pure_ (a : Json) := !((J.tyStr a).startsWith "literal_string" ||
-        ["string", "bytes"].any (J.tyStr a).startsWith) && (J.kind a == "Literal" ||
-        J.kind a == "Identifier" && (J.ref? a).any (fun r => (lookupBy r cs).isNone && 0 ≤ r))
-      unless (← get).abstractUnsupported && args.all pure_ do
-        unsupported "named event arguments require pipeline-aware lowering"
-      let ordered ← ps.mapM fun p => do
-        let some i := names.idxOf? p | unsupported "missing named event operand"
-        let some a := args[i]? | unsupported "missing named event operand"
-        expr a
-      return [s!"emit {identText name}({", ".intercalate ordered})"]
+      -- The body printer has no pipeline context, so do not guess a schedule.
+      unsupported "named event arguments require pipeline-aware lowering"
     -- Logs are abstracted, but positional operands still run in source order
     -- in both supported pipelines. Resolve overloads by declaration identity.
     let args ← args.mapM expr
