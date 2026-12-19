@@ -20,9 +20,9 @@ The three goals are checks of committed data, as `docLintClean` checks its corpu
 Fixed here, not by the later steps: the proofs of the finish goals, which the pins must
 cover, and the per-area line counts at the plan base, which bound the post-cut caps.
 
-All three are `opaque` here: the step that commits the generator, the pins and the gate
-defines them in place (same names) and leaves the goal statements below unchanged. Until
-then the goals are open and cannot be proved. Nothing in Lean certifies that a generator
+All three are `none` here: the step that commits the generator, the pins and the gate
+sets them in place (same names) and leaves the goal statements below unchanged. Until
+then the goals are open and false. Nothing in Lean certifies that a generator
 reads the tree faithfully or that `gate.sh` runs `sizeGate`; those are checked by the
 scripts that regenerate and compare the data. -/
 
@@ -61,7 +61,7 @@ structure Pins where
   deriving Inhabited
 
 /-- The area of `Solidity.A.B…` is `A`: the directory directly under `Solidity/`, together
-with the file `Solidity/A.lean` if there is one. Over character lists, so that `decide`
+with the file of the same name directly under `Solidity/`, if there is one. Over character lists, so that `decide`
 evaluates it. -/
 def area (module : String) : String :=
   String.mk (((module.toList.dropWhile (· ≠ '.')).drop 1).takeWhile (· ≠ '.'))
@@ -161,13 +161,13 @@ def Change.SizeAdmitted (c : Change) : Prop :=
   ∃ g ∈ c.advances, g ∈ c.base.openGoals ∧ g ∉ cleanupGoals
 
 /-- The committed regenerated snapshot (see the module comment). -/
-opaque committedTree : Tree
+def committedTree : Option Tree := none
 
 /-- The committed pins (see the module comment). -/
-opaque cleanupPins : Pins
+def cleanupPins : Option Pins := none
 
 /-- The size component of the gate, evaluated on a change (see the module comment). -/
-opaque sizeGate : Change → Bool
+def sizeGate : Option (Change → Bool) := none
 
 end Solidity.EndCleanup
 
@@ -178,16 +178,19 @@ open Solidity.Goal Solidity.EndCleanup
 /-- Every module under `Solidity/` is in the import closure of the kept roots: the goal
 modules, the modules of the pinned headline statements and the pinned kept examples. -/
 @[goal Solidity.EndCleanup.master_is_headline_cone "ec0-end-cleanup-goals"]
-def masterIsHeadlineCone : Prop := committedTree.HeadlineCone cleanupPins
+def masterIsHeadlineCone : Prop :=
+  ∃ t p, committedTree = some t ∧ cleanupPins = some p ∧ t.HeadlineCone p
 
 /-- The pinned headline statements (covering the finish goals) and their axioms are
 unchanged, and each area's line count is at most its pinned post-cut figure. -/
 @[goal Solidity.EndCleanup.end_cleanup_preserves "ec0-end-cleanup-goals"]
-def endCleanupPreserves : Prop := committedTree.Preserves cleanupPins
+def endCleanupPreserves : Prop :=
+  ∃ t p, committedTree = some t ∧ cleanupPins = some p ∧ t.Preserves p
 
 /-- The gate accepts exactly the changes the size ratchet admits: it refuses growth of an
 area's line count unless the change names an open `@[goal]` it advances. -/
 @[goal Solidity.EndCleanup.size_ratchet_gated "ec0-end-cleanup-goals"]
-def sizeRatchetGated : Prop := ∀ c : Change, sizeGate c = true ↔ c.SizeAdmitted
+def sizeRatchetGated : Prop :=
+  ∃ gate, sizeGate = some gate ∧ ∀ c : Change, gate c = true ↔ c.SizeAdmitted
 
 end Solidity.Goals
