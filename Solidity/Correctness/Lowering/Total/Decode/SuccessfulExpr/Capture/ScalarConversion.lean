@@ -290,4 +290,35 @@ theorem ScalarKind.retainedBinding_plain (k : ScalarKind)
     RetainedBinding (.val k.prim k.bits ws) k.ty :=
   .scalar C S witness (k.retainedRows_plain C plain witness rfl ws absent fn)
 
+/-- Plain scalar captures with nonempty metadata: `scalar_retained_context_outcome` with its
+output-rows premise discharged by `retainedRows_plain`; the captured shape needs only to carry
+no observed marker and no function row. Child synthesis and inference stay premises. -/
+theorem plain_retained_context_outcome (k : ScalarKind)
+    (plain : k = .boolean ∨ ∃ i, k = .integer i) (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {raw canonical stx σ} {d : Typed (S.at L) a σ}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx k.prim}
+    (witness : ErasedWitness C S .memory raw (.prim k.prim) canonical stx k.ty)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (location : Source.locOK k.ty none true = true)
+    (conversion : σ.implicit S.isBase S.mapFree k.ty = true)
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨k.prim, v⟩)
+    (hw : widthIn C locals e = k.bits)
+    (absent : ∀ m ∈ ["#address", "#bytes", "#enum", "#string", "#hash"],
+      Semantics.lookupBy m (scalarShape C locals e) = none)
+    (fn : fnRow? (scalarShape C locals e) "" = none)
+    (context : RetainedContext locals L) (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val k.prim k.bits (scalarShape C locals e)) :: locals ∧
+      RetainedContext locals' ((toString x, k.ty) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl stx none (toString x)) (.some a)) =
+          some ⟨(toString x, k.ty) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, k.ty) :: L)) (.ident (toString x)) =
+        some ⟨k.ty, d'⟩ :=
+  scalar_retained_context_outcome C S L witness child location conversion ht hv hw
+    (k.retainedRows_plain C plain witness rfl _ absent fn) context outcome
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

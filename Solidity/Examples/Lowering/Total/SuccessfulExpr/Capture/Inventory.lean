@@ -60,10 +60,15 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   with a dynamic-array element; other fixed-length heads are not treated.
 * Nonempty integer/Boolean metadata: a plain witness retains any rows without the observed
   markers or a function row (`ScalarKind.retainedRows_plain`, `ScalarKind.retainedBinding_plain`),
-  which discharges the `rows` premise of `scalar_retained_context_outcome` for such shapes. The
+  which discharges the `rows` premise of `scalar_retained_context_outcome` for such shapes
+  (`plain_retained_context_outcome`; child synthesis and inference stay premises). The
   `ScalarContext`-based outcomes (`integer_outcome`, `scalar_context_outcome`,
   `scalar_conversion_context_outcome`, `capture_scalar_name_conversion`, the lookup conversions)
   still take empty metadata (`scalarShape = []`, `childMarkers` or `markers`).
+* Reference assignment is a refusal boundary: `captureExpr` never succeeds on `=` or an
+  operator assignment (`capture_assign_refused`). Noncanonical reference metadata on heads
+  other than names and `x[0]` (members, mapping or non-literal indices, calls, conditionals)
+  keeps its output rows as a premise.
 * `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family.
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
@@ -101,6 +106,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @RetainedContext.infer_decls_none
 #check @RetainedContext.infer_member_decls_none
 #check @function_varTy_none
+#check @capture_assign_refused
 /-! Selection-conditional: names at depth, references, nominal heads. -/
 #check @capture_fresh_name_kept
 #check @capture_scalar_name_retained
@@ -118,6 +124,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 /-! Child-conditional: synthesis, Source child inference or output rows are premises. -/
 #check @ScalarKind.retainedRows_plain
 #check @ScalarKind.retainedBinding_plain
+#check @plain_retained_context_outcome
 #check @capture_guarded_value_success
 #check @capture_guarded_scalar_success
 #check @scalar_retained_context_outcome
