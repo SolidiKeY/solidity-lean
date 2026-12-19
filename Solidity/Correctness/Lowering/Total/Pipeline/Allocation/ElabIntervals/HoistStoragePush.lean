@@ -90,6 +90,8 @@ theorem hoistWith_callValue_storagePush_run [FreshNames] (C : Contract) (rc : El
         declareShape (toString (Var.fresh "sp" st1.2)) (placeShape C st1.1 (.index b' (.num 0)))
         pure (P ++ Q, RawExpr.name (toString (Var.fresh "sp" st1.2))))
         sc (st1.1, st1.2 + 1) m1 := by
+  -- `call_value_route` discharges the cast arm with this fact.
+  have _hcast : (castTy? callValueName).isSome = false := callValue_not_cast
   call_value_route [.field b "push"]
   simp -zeta only [value, beq_self_eq_true, ↓reduceIte, List.isEmpty_nil]
   extract_lets tail continuation

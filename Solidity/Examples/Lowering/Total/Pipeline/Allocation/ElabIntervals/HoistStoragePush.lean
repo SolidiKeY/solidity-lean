@@ -9,7 +9,8 @@ namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.Hoi
 open Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 
 private def pushC : Contract := { vars := [] }
-private def owned : LocalTy := .alias (.array (.ref (.array (.prim .uint))))
+-- A non-empty receiver shape, so the controls discriminate the placed shape.
+private def owned : LocalTy := .alias (.array (.ref (.array (.prim .uint)))) [("[][]", 8)]
 private def pushCtx : ECtx :=
   [("refArray", owned), ("array", .alias (.array (.prim .uint)))]
 private def receiverStep : SStmt pushC :=
@@ -17,6 +18,7 @@ private def receiverStep : SStmt pushC :=
 private def generatedStep (Γ : ECtx) : SStmt pushC :=
   .of Γ.toNCtx (.declLocal .bool (.fresh "se" 4) none)
 private def shape : List (String × Nat) := placeShape pushC pushCtx (.index (.name "refArray") (.num 0))
+#guard shape == [("[]", 8)]
 
 /-- The receiver moves locals, counter and memo; the generated statement must
 see exactly those, one counter later, and name the `sp` capture. -/
@@ -65,7 +67,7 @@ private def observed (receiver : RawExpr := .name "refArray") (declares : Bool :
 #guard observed (refuseGen := true) == "generated refused"
 #guard observed (declares := false) == "cannot attach metadata to undeclared local sp11"
 -- Boundary: a non-owning receiver leaves the early return for the continuation.
-#guard observed (receiver := .name "array") != "ok"
+#guard observed (receiver := .name "array") == "receiver.push(…): the callee is not a function value"
 
 /-- Kernel controls instantiate the exported floor and run lemmas. -/
 private def floorCallbacks : ElabRec pushC :=
@@ -94,5 +96,20 @@ example [FreshNames] (sc : ElabScope) (k : Nat) (m : CallMemo) :
     run (hoistWith pushC { floorCallbacks with hoist := fun _ => throw "r" }
       (.call callValueName [.field (.name "receiver") "push"])) sc (pushCtx, k) m = .error "r" :=
   hoistWith_callValue_storagePush_receiver_error _ _ _ rfl sc _ m (hstruct sc) rfl
+
+example (sc : ElabScope) (k : Nat) (m : CallMemo) :
+    run (hoistWith pushC { floorCallbacks with elabStmtsP := fun _ => throw "g" }
+      (.call callValueName [.field (.name "receiver") "push"])) sc (pushCtx, k) m = .error "g" :=
+  hoistWith_callValue_storagePush_generated_error _ _ _ rfl sc _ m (hstruct sc) rfl
+    owned_synth.choose_spec rfl
+
+/-- The exact early return refuses at `declareShape` when the generated
+statement does not declare the capture. -/
+example (sc : ElabScope) (m : CallMemo) :
+    run (hoistWith pushC floorCallbacks
+      (.call callValueName [.field (.name "receiver") "push"])) sc (pushCtx, 11) m =
+      .error "cannot attach metadata to undeclared local sp11" :=
+  (hoistWith_callValue_storagePush_result _ _ _ rfl sc _ m (hstruct sc) rfl
+    owned_synth.choose_spec rfl).trans rfl
 
 end Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistStoragePush
