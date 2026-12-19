@@ -298,7 +298,8 @@ DependentReduction	210554
 Docs.HistoryPurgedShapes	518
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
-ElabTotal.ModifiedCallbackClosureV2	105092
+ElabTotal.KnotStableHoist	38245	c06a57018b78f631
+ElabTotal.ModifiedCallbackClosureV2	111434	c06a57018b78f631
 ElabTotal.SliceOpenTotal	6426
 ElabTotal.StmtConditional	124795
 ElabTotal.StmtTraceExistence	675988
@@ -339,7 +340,8 @@ Goals.Headline	7914
 Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	47609	c06a57018b78f631
+Goals.LowerLoopsValidated	9	c06a57018b78f631
+Goals.OffCriticalPath	47757	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -356,8 +358,10 @@ Goals.SumInvariants	4620
 Goals.TacletShapesAgree	22672
 Goals.Taclets	57
 Goals.Total	5901
+Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13537	c06a57018b78f631
+Goals.VerifierPackageIndependent	13557	c06a57018b78f631
+Goals.WordLevel	8	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
@@ -386,7 +390,7 @@ Lowering.Sim.UncheckedV2.ProducerRing.KnotV2Production	63918
 Lowering.Sim.UncheckedV2.ProducerRing.PublicConditional	82341
 Lowering.Total.AddressEnvironment	34840
 Lowering.Total.AnnotatedExpr	634874
-Lowering.Total.AnnotatedExpr.ConstantTransport	263035
+Lowering.Total.AnnotatedExpr.ConstantTransport	274472	c06a57018b78f631
 Lowering.Total.CaptureRationalExecution	22655
 Lowering.Total.ExecutionObservation	58335
 Lowering.Total.ExecutionObservation.Exhaustion	12892
@@ -434,6 +438,7 @@ Lowering.Total.OperationOverflowExpressionComparison	8854
 Lowering.Total.OperationOverflowExpressionControl	11238
 Lowering.Total.OperationOverflowExpressionOrder	9953
 Lowering.Total.OperationOverflowExpressionValues	12317
+Lowering.Total.OperationOverflowFieldCopy	4952	c06a57018b78f631
 Lowering.Total.OperationOverflowInvocationFrames	4760
 Lowering.Total.OperationOverflowLocationIndex	4844
 Lowering.Total.OperationOverflowLocationRead	4368
@@ -458,15 +463,29 @@ Lowering.Total.OperationOverflowStorageCopyStores	8895
 Lowering.Total.OperationOverflowStorageCopyWrites	5906
 Lowering.Total.OperationOverflowStorageStoreCorrespondence	5538
 Lowering.Total.OperationOverflowSubframes	4401
+Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices	5957	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistStoragePush	14955	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry	22230	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples	45283	c06a57018b78f631
 Lowering.Total.Pipeline.Simulation.ExternalSendCompose	8875	c06a57018b78f631
-Lowering.Total.Pipeline.Simulation.LoweredLoopIteration	31596	c06a57018b78f631
+Lowering.Total.Pipeline.Simulation.LoweredLoopIteration	32377	c06a57018b78f631
 Lowering.Total.Pipeline.Simulation.StraightCompose	114850	c06a57018b78f631
 Lowering.Total.RecursiveObservationRefinement	1680
 Lowering.Total.SemanticAdapter	141
 Lowering.Total.SemanticAdapter.Stage1	1809
-Lowering.Total.SuccessfulExpr.Capture.Inventory	113
+Lowering.Total.SuccessfulExpr.Capture	144860	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Conditional	5215	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Index	4431	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Inventory	163	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.NameTotal	11333	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Nominal	15843	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16401	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Rational	69711	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.ReferenceElement	21860	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.ScalarConversion	12016	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture	20337	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	64489	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MemoryFloor	5894
@@ -767,5 +786,9 @@ Tactics.UpdateRules	40045
 Tactics.Values	192675
 Termination	7877
 Tools	34756
+TotalSpecs.Benchmarks	243073	c06a57018b78f631
+TotalSpecs.Support	5790	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
+WordLevel.Reads	32	c06a57018b78f631
+WordLevel.Toggle	2408	c06a57018b78f631

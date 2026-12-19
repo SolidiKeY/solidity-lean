@@ -242,6 +242,17 @@ theorem intrinsic_for (σ : State C []) :
     _ = _
   rw [lowered_unfold]
   rfl
+/-- The spliced emitted iteration of `for (; ; cnt = true) { break; }`: `bool cnt = false; brk = true;`
+then `if (!brk) { cnt = true; }`; the set break flag skips the update (`for_spliced_cnt`). -/
+theorem intrinsic_spliced (σ : State C []) :
+    ((Prog.cons (.declLocal .bool (.user "cnt") (some (.simple (.bool false))))
+        ((Prog.cons (.assignLocal (.there .here) (.simple (.bool true))) .nil : Prog C [.val .bool, .val .bool] _).join
+          (Prog.cons (.ite (orderedExitGuard [] (Solidity.Correctness.Lowering.Loops.notB
+            (.simple (.local (.there .here))))) (setTop (C := C)) .nil) .nil))).run
+        (σ.push (t := .val .bool) false)).map (fun o => o.st) =
+      .ok ((σ.push (t := .val .bool) true).push (t := .val .bool) false) := by
+  rw [for_spliced_cnt]
+  rfl
 /-- The block around it: two declarations, the loop, and the declared locals dropped (`for_block`). -/
 def forInit : Prog C [] [.val .bool, .val .bool] :=
   .cons (.declLocal .bool (.user "b") (some (.simple (.bool true))))
@@ -300,6 +311,24 @@ theorem counter_floor [FreshNames] (rs : Option (List String)) (loop out : RawSt
   have h := counter_compose rs loop out rest outRest ab ab' fl fl' fl'' scope before mid after memo memo' memo''
     first second
   Nat.le_trans h.2.1 h.2.2.1
+
+/-- A corollary of `counter_order` for `do { body } while (c)` (`isDo`), for any successful
+`loopFinish` run: the body's lowering, run with the loop's flags set, ends at a counter `mid` at or
+above the loop's start, and the loop ends at or above `mid`, locals and memo kept. Which name
+each emitted flag gets is not stated. No concrete lowering run is evaluated. -/
+theorem counter_body_floor [FreshNames] (rs : Option (List String)) (spec : RawLoopSpec) (c : RawExpr)
+    (body : List RawStmt) (fl fl' : LoopFlags) (scope : ElabScope) (before after : ECtx × Nat)
+    (memo memo' : CallMemo) (out : RawStmt × List Abrupt)
+    (run : Solidity.LowerKernel.loopFinish spec c [] [] true (lowerList rs body) fl scope before memo =
+      .ok (((out, fl'), after), memo')) :
+    ∃ lowered flMid mid,
+      lowerList rs body { ret := if !fl.inLoop then none else fl.ret, inLoop := true } scope before memo =
+        .ok (((lowered, flMid), mid), memo) ∧
+      before.2 ≤ mid.2 ∧ mid.2 ≤ after.2 ∧ after.1 = before.1 ∧ memo' = memo := by
+  obtain ⟨lowered, flMid, mid, _, hb, l1, c1, m1, l2, c2, m2⟩ :=
+    counter_order rs spec c [] [] body true fl fl' scope before after memo memo' out run
+  subst m1
+  exact ⟨lowered, flMid, mid, hb, c1, c2, l2.trans l1, m2⟩
 
 /-- `compose_body` with success agreement: a Source `break` against an intrinsic body that sets its
 break flag; the loop ends on both sides (`again_exit`). -/

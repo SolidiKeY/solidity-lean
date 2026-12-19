@@ -332,7 +332,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.PublicCo
 import Solidity.Correctness.Lowering.Sim.PassList
 import Solidity.Correctness.Lowering.Sim.Session.Backward.NoDiagram
 import Solidity.Correctness.Lowering.Sim.Session.Forward
-import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
 import Solidity.Correctness.Lowering.Sim.State.Calls
 import Solidity.Correctness.Lowering.Sim.Stmt.Main
 import Solidity.Correctness.Lowering.Sim.UncheckedConditional
@@ -389,9 +389,9 @@ import Solidity.Correctness.Lowering.Total.FullDomain.TargetObservation
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.OperationOverflowCheckedNarrow
 import Solidity.Correctness.Lowering.Total.OperationOverflowCopyAllocationReplay
-import Solidity.Correctness.Lowering.Total.OperationOverflowElementCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionComparison
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionValues
+import Solidity.Correctness.Lowering.Total.OperationOverflowFieldCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Correctness.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Correctness.Lowering.Total.OperationOverflowNativeExpression
@@ -403,8 +403,9 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.JournalRol
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ObservationOutcome
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Subframes
 import Solidity.Correctness.Lowering.Total.OperationOverflowStagedCapture
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistStoragePush
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
@@ -687,6 +688,7 @@ import Solidity.Source.SessionExamples
 import Solidity.Source.SoundnessExamples
 import Solidity.Source.TryExamples
 import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
+import Solidity.Syntax.Elab.MeasureV3.PreprocessingGeneral
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
@@ -699,6 +701,7 @@ import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
+import Solidity.WordLevel.Cert
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
 import Solidity.Yul.Adapters.CheckedResidualStore

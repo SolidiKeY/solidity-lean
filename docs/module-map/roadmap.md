@@ -132,6 +132,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Goals/Pins.lean` | [gp-pins.md](roadmap.d/gp-pins.md) |  |
 | `Controls/ImportMetadata.lean` | [import-certificate-refresh.md](roadmap.d/import-certificate-refresh.md) |  |
 | `Controls/ImportFingerprint.lean` | [import-certificate-refresh.md](roadmap.d/import-certificate-refresh.md) |  |
+| `Goals/LoweringSessionV2.lean` | [lowering-session-v2.md](roadmap.d/lowering-session-v2.md) |  |
+| `Examples/Goals/LoweringSessionV2.lean` | [lowering-session-v2.md](roadmap.d/lowering-session-v2.md) |  |
 | `Goals/PanicRun.lean` | [panic-component-goals.md](roadmap.d/panic-component-goals.md) |  |
 | `Goals/PanicProvenance.lean` | [panic-component-goals.md](roadmap.d/panic-component-goals.md) |  |
 | `Goals/TrustedSurfaceClosed.lean` | [plan-goal-modules.md](roadmap.d/plan-goal-modules.md) |  |
