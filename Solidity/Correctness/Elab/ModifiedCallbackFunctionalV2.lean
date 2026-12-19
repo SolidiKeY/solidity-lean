@@ -98,4 +98,71 @@ theorem step_fromKnot (C : Contract) (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.R
   have h := congrArg (fromKnot C) (step_correspondence C (fromKnot C k))
   simpa only [fromKnot_toKnot, toKnot_fromKnot] using h
 
+section Closure
+
+variable {α : Type} [WellFoundedRelation α]
+  [DecidableRel (WellFoundedRelation.rel (α := α))]
+
+/-- Stability of the original three-entry functional at any callback family
+transfers to the modified functional: the only replaced arm is callback-free,
+and every other complete action is the original one. -/
+theorem modified_stable_of_stable (C : Contract) (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
+    (h : ElabV2.Stable μ (knotF C) K) : ElabV2.Stable μ (modifiedKnotF C) K := by
+  intro i sc
+  cases i with
+  | hoist e => exact h (.hoist e) sc
+  | callRet f args res w t c rn sf => exact h (.callRet f args res w t c rn sf) sc
+  | stmt s =>
+    funext st memo
+    rcases st with ⟨Γ,n⟩
+    have hs := congrFun (congrFun (h (.stmt s) sc) (Γ,n)) memo
+    show modifiedKnotF C _ (.stmt s) sc (Γ,n) memo = modifiedKnotF C K (.stmt s) sc (Γ,n) memo
+    simp only [ReaderT.run] at hs
+    simp only [modifiedKnotF]
+    split
+    · rename_i d a
+      split
+      all_goals
+        cases Semantics.lookupBy a Γ with
+        | none => exact hs
+        | some ty =>
+          cases ty <;> try exact hs
+          rename_i p _ _
+          cases p <;> try exact hs
+          cases Semantics.lookupBy d Γ with
+          | none => exact hs
+          | some ty =>
+            cases ty <;> try exact hs
+            rename_i p _ _
+            cases p <;> first | exact hs | rfl
+    · exact hs
+
+/-- The public triple read off the modified knot under the computable cut of
+`μ`. Closure is conditional on stability (`measuredPublic_closed`). -/
+def measuredPublic (μ : ElabV2.Call → ElabScope → α) (C : Contract) :
+    UncheckedPublicEntryV2.Callbacks C :=
+  fromKnot C (ElabV2.fix μ (modifiedKnotF C))
+
+/-- Conditional closure: stability of the modified functional at its own
+measured knot makes the measured triple a fixed point of the public `step`,
+for all three complete actions. This does not discharge stability. -/
+theorem measuredPublic_closed (μ : ElabV2.Call → ElabScope → α) (C : Contract)
+    (h : ElabV2.Stable μ (modifiedKnotF C) (ElabV2.fix μ (modifiedKnotF C))) :
+    measuredPublic μ C = UncheckedPublicEntryV2.step C (measuredPublic μ C) := by
+  unfold measuredPublic
+  rw [step_fromKnot, ← ElabV2.fix_fixed h]
+
+/-- Any closed public triple at which the modified functional is stable is
+the measured one; closure plus stability determines every complete action. -/
+theorem measuredPublic_unique (μ : ElabV2.Call → ElabScope → α) (C : Contract)
+    (k : UncheckedPublicEntryV2.Callbacks C) (hk : k = UncheckedPublicEntryV2.step C k)
+    (h : ElabV2.Stable μ (modifiedKnotF C) (toKnot C k)) : k = measuredPublic μ C := by
+  have hK : toKnot C k = modifiedKnotF C (toKnot C k) := by
+    rw [← step_correspondence, ← hk]
+  rw [← fromKnot_toKnot C k, ElabV2.fix_unique hK h]
+  rfl
+
+end Closure
+
 end Solidity.ModifiedCallbackClosureV2
