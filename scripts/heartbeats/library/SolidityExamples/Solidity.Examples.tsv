@@ -337,7 +337,7 @@ Goals.Headline	7914
 Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	47558	c06a57018b78f631
+Goals.OffCriticalPath	47601	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -355,7 +355,7 @@ Goals.TacletShapesAgree	22672
 Goals.Taclets	57
 Goals.Total	5901
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13530	c06a57018b78f631
+Goals.VerifierPackageIndependent	13534	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
@@ -442,6 +442,7 @@ Lowering.Total.OperationOverflowNativeExpression	10747
 Lowering.Total.OperationOverflowObservationOutcome	4750
 Lowering.Total.OperationOverflowRecursiveStorageCopy	12565
 Lowering.Total.OperationOverflowReference	13011
+Lowering.Total.OperationOverflowReference.ActiveStateMemory	12621	c06a57018b78f631
 Lowering.Total.OperationOverflowReference.History	616
 Lowering.Total.OperationOverflowReference.Outcomes	1927
 Lowering.Total.OperationOverflowReference.RememberedRhs	1690
