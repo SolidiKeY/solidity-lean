@@ -2669,6 +2669,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionComparison
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionControl
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionOrder
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionValues
+import Solidity.Correctness.Lowering.Total.OperationOverflowFieldCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationIndex
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationWrite
@@ -2727,6 +2728,7 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
@@ -3641,6 +3643,7 @@ import Solidity.Goals.IntrinsicStorage
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LeanInventorySound
 import Solidity.Goals.Loops
+import Solidity.Goals.LowerLoopsValidated
 import Solidity.Goals.LoweringDiagram
 import Solidity.Goals.LoweringDiagramV2
 import Solidity.Goals.LoweringDiagramV3
@@ -4814,8 +4817,12 @@ import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout
 import Solidity.WordLevel.PassA
 import Solidity.WordLevel.PassB
+import Solidity.WordLevel.PassBCorrect
+import Solidity.WordLevel.ReadCorrect
 import Solidity.WordLevel.Typed
 import Solidity.WordLevel.Word
+import Solidity.WordLevel.Words
+import Solidity.WordLevel.WriteCorrect
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
 import Solidity.Yul.Adapters.CheckedResidualStore

@@ -1264,4 +1264,62 @@ example (Γ : Source.Ctx) (ambient : Bool) (left right : Nat → Mode) (path : L
   exact congrFun (agree 1 (by decide)) path
 end Comparison
 
+section NormalizeModes
+/-- A wrapping and a checked argument under a builtin modular spelling. -/
+private def mixedModular : RawExpr :=
+  .call "addmod" [.binop .addW (.num 1) (.name "x"), .binop .add (.name "y") (.num 2), .num 7]
+private theorem mixedFree : namedFree mixedModular = true := by
+  simp [mixedModular, namedFree, children, RawExpr.parts]
+/-- The actual normalizer rewrites the registered spelling and keeps each child's own mode:
+the wrapping operand stays unchecked under a checked ambient, its sibling stays checked. -/
+example : ∃ out, mixedModular.orderNamed [] = .ok out ∧
+    out = .modular .addmod (.binop .addW (.num 1) (.name "x"))
+      (.binop .add (.name "y") (.num 2)) (.num 7) ∧
+    (Tree.fromRaw true out).mode true [] = true ∧
+    (Tree.fromRaw true out).mode true [0] = false ∧
+    (Tree.fromRaw true out).mode true [1] = true := by
+  refine ⟨_, rfl, rfl, ?_⟩
+  rw [orderNamed_fromRaw_mode (funs := []) true true mixedFree rfl]
+  simp [Tree.mode, Tree.at, Tree.checked_fromRaw, Tree.child_fromRaw, mixedModular, children,
+    RawExpr.parts, rootMode]
+/-- A declared function named `addmod` keeps its registered call, and the wrapping slot its flag. -/
+example : mixedModular.orderNamed [("addmod", { params := [], body := [] })] = .ok mixedModular ∧
+    (Tree.fromRaw true mixedModular).mode true [0] = false := by
+  refine ⟨rfl, ?_⟩
+  simp [Tree.mode, Tree.at, Tree.checked_fromRaw, Tree.child_fromRaw, mixedModular, children,
+    RawExpr.parts, rootMode, List.getElem_cons_zero]
+/-- Opaque data under a rewritten modular spelling keeps its nested wrapping flag at depth three,
+read off the normalized output through the transport theorem. -/
+private def hiddenModular : RawExpr :=
+  .call "mulmod" [.call "keccak256" [.call "abi.encode" [.binop .mulW (.num 3) (.name "z")]],
+    .name "y", .num 5]
+private theorem hiddenFree : namedFree hiddenModular = true := by
+  simp [hiddenModular, namedFree, children, RawExpr.parts]
+example : ∃ out, hiddenModular.orderNamed [] = .ok out ∧
+    out = .modular .mulmod (.call "keccak256" [.call "abi.encode" [.binop .mulW (.num 3) (.name "z")]])
+      (.name "y") (.num 5) ∧
+    (Tree.fromRaw true out).mode true [0, 0, 0] = false ∧
+    (Tree.fromRaw true out).mode true [0, 0] = true := by
+  refine ⟨_, rfl, rfl, ?_⟩
+  rw [orderNamed_fromRaw_mode (funs := []) true true hiddenFree rfl]
+  simp [Tree.mode, Tree.at, Tree.checked_fromRaw, Tree.child_fromRaw, hiddenModular, children,
+    RawExpr.parts, rootMode]
+/-- Named calls are excluded: declaration ordering moves the wrapping operand from slot 0 to slot 1,
+so the original path's flag is not the output's; `orderNamed_fromRaw_mode` must not apply. -/
+private def swapped : RawExpr := .named "f" ["b", "a"] [.binop .addW (.num 1) (.name "x"), .name "y"]
+private def swappedDecl : FunDecl := { params := [("a", .prim .uint), ("b", .prim .uint)], body := [] }
+example : namedFree swapped = false ∧
+    swapped.orderNamed [("f", swappedDecl)] =
+      .ok (.call "f" [.name "y", .binop .addW (.num 1) (.name "x")]) ∧
+    (Tree.fromRaw true swapped).mode true [0] = false ∧
+    (Tree.fromRaw true (.call "f" [.name "y", .binop .addW (.num 1) (.name "x")])).mode true [0] =
+      true := by
+  refine ⟨by simp [swapped, namedFree], ?_, ?_, ?_⟩
+  · apply orderNamed_selected _ "f" "f" _ _ _ swappedDecl rfl rfl
+    · simp [RawExpr.hasIncDec, RawExpr.any]
+    · rfl
+  all_goals simp [Tree.mode, Tree.at, Tree.checked_fromRaw, Tree.child_fromRaw, swapped, children,
+    RawExpr.parts, rootMode]
+end NormalizeModes
+
 end Solidity.Examples.Lowering.Total.AnnotatedExpr
