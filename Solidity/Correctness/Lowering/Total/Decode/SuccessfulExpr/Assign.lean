@@ -225,13 +225,12 @@ theorem wrapping_compound_expansion (rc : ElabRec C) (op : WrapOp) (l r : RawExp
       let e ← ElabM.lift (narrowWrapNode C (← read).unchecked (← ctx) (.binop op.raw l r))
       if e matches .call .. then rc.elabStmtP (.assign l e)
       else rc.elabStmt1 (.assign l e)) := by
-  have h : (op.raw.isArith && !op.raw.hasCompoundAssign && op.raw != .pow) = true := by
-    cases op <;> rfl
-  change (if op.raw.isArith && !op.raw.hasCompoundAssign && op.raw != .pow
-    then _ else _ : ElabM (SProg C)) = _
-  rw [if_pos h]
-  simp only [bind_pure, pure_bind]
-  congr 1
+  have h : ∀ u Γ, wrapsOpAssign C u Γ op.raw l = true := by
+    intro u Γ; cases op <;> rfl
+  change ((do if wrapsOpAssign C (← read).unchecked (← ctx) op.raw l then _ else _) :
+    ElabM (SProg C)) = _
+  simp only [h, if_true, bind_pure, pure_bind]
+  rfl
 
 /-- Successful wrapping production exposes the actual narrow-wrap result and
 chosen assignment callback, including its original exception boundary. -/
