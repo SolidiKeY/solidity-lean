@@ -1,7 +1,6 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRetained
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IntrinsicLookup
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
 /-!
 Every successful name capture under a retained context, with no selection premise: the
 intrinsic selection is split exhaustively. A selected reference is kept with its context, and
@@ -140,6 +139,35 @@ theorem synth_unbound_name (Γ : NCtx) (x : String)
     obtain ⟨k, h, tag, rfl⟩ := tag_bind_inv C hs
     exact ⟨k, h, tag, rfl⟩
 
+private theorem unbound_reference_kept (x : String) (locals : ECtx)
+    (sc : ElabScope) (next : Nat) (memo : CallMemo)
+    (hs : (∃ (R : RefTy) (sp : SPath C locals.toNCtx.ctx (.ref R)),
+      synth C locals.toNCtx (.name x) = .ok (.path (.ref R) sp)) ∨
+      (∃ (R : RefTy) (mp : MPath C locals.toNCtx.ctx (.ref R)),
+      synth C locals.toNCtx (.name x) = .ok (.mpath (.ref R) mp))) :
+    captureExpr C (.name x) sc (locals, next) memo =
+      .ok ((([], .name x), (locals, next)), memo) := by
+  unfold captureExpr
+  extract_lets tail
+  have ht (u : PUnit) : tail u sc (locals, next) memo =
+      .ok ((([], .name x), (locals, next)), memo) := by
+    dsimp only [tail]
+    simp only [synthM, nctx, ctx, ElabM.lift, bind, ReaderT.bind, StateT.bind,
+      get, getThe, MonadStateOf.get, StateT.get, pure, ReaderT.pure, StateT.pure,
+      StateT.lift, Except.bind, Except.pure, liftM, monadLift, MonadLift.monadLift]
+    rcases hs with ⟨R, sp, h⟩ | ⟨R, mp, h⟩ <;> rw [h] <;> rfl
+  simp only [RawExpr.isLit, Bool.false_or, Bool.false_eq_true, ↓reduceIte, pure_bind]
+  cases hn : Var.ofName x with
+  | user n => simp only; exact ht PUnit.unit
+  | fresh base i =>
+    simp only
+    change (if ((C.rootType x).isSome || sc.mutableFreshNames.contains x ||
+        sc.inlined.any (fun r => decide (r.1 ≤ i) && decide (i < r.2))) then
+      tail PUnit.unit else pure ([], .name x)) sc (locals, next) memo = _
+    split
+    · exact ht PUnit.unit
+    · rfl
+
 /-- Every successful capture of a name with no local binding. It is kept (a state reference,
 or an unguarded fresh spelling, which the producer passes through without synthesis), or it
 reads a state variable of a primitive type into the slot `se{next}`, or it holds the tag of a
@@ -182,10 +210,10 @@ theorem capture_unbound_name (locals : ECtx) (x : String)
     · cases value
       exact .inr (.inr ⟨none, k, h, tag, fresh, rfl, rfl, rfl⟩)
   | storage R sp child fresh =>
-    rw [capture_name_reference C x locals sc next memo (.inl ⟨R, sp, child⟩)] at run
+    rw [unbound_reference_kept C x locals sc next memo (.inl ⟨R, sp, child⟩)] at run
     cases run
   | memory R mp child fresh =>
-    rw [capture_name_reference C x locals sc next memo (.inr ⟨R, mp, child⟩)] at run
+    rw [unbound_reference_kept C x locals sc next memo (.inr ⟨R, mp, child⟩)] at run
     cases run
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

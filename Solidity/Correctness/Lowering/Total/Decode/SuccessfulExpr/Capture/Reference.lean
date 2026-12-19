@@ -35,8 +35,7 @@ theorem synth_mem_cons_refused (x : String) (R : RefTy)
   · rename_i h; simp_all
   · rfl
 
-/-- A name whose synthesis is a storage or memory reference is kept, with both state layers. -/
-theorem capture_name_reference (x : String) (locals : ECtx)
+private theorem capture_name_reference (x : String) (locals : ECtx)
     (sc : ElabScope) (next : Nat) (memo : CallMemo)
     (hs : (∃ (R : RefTy) (sp : SPath C locals.toNCtx.ctx (.ref R)),
       synth C locals.toNCtx (.name x) = .ok (.path (.ref R) sp)) ∨
