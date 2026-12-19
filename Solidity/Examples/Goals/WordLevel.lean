@@ -1,9 +1,10 @@
-import Solidity.Goals.WordLevel
+-- Import the proof directly so this standalone check pins the proved goal.
+import Solidity.WordLevel.Cert
 
 namespace Solidity.Goals
 
 /--
-info: open Solidity.Goals.wordLevelPipeline ← Solidity.WordLevel.pipeline_correct plan ab11-word-level-ir-pilot
+info: proved Solidity.Goals.wordLevelPipeline ← Solidity.WordLevel.pipeline_correct plan ab11-word-level-ir-pilot
 -/
 #guard_msgs in
 #roadmap_goal wordLevelPipeline
