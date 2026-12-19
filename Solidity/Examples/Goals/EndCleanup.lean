@@ -28,6 +28,7 @@ private def tree : Tree where
     ⟨"Solidity.Backend.H", ["Solidity.Backend.Helper"], 30⟩,
     ⟨"Solidity.Backend.Helper", [], 5⟩, ⟨"Solidity.Yul.Dead", [], 7⟩]
   openGoals := ["Solidity.Goals.g"]
+  goalProofs := ["Solidity.Main.compiler_correct"]
   statements := [thm]
 
 private def pins : Pins where
@@ -64,7 +65,8 @@ example : ¬ tree.HeadlineCone pins := by
   decide
 
 -- Statements and caps hold; one more line in `Backend` breaks its cap.
-example : tree.Preserves pins := by
+example : (∀ s ∈ pins.statements, s ∈ tree.statements) ∧
+    ∀ a ∈ tree.areas, ∃ cap, (a, cap) ∈ pins.areaCaps ∧ tree.areaLines a ≤ cap := by
   refine ⟨by simp [pins, tree], fun a ha => ?_⟩
   have : tree.areas = ["Goals", "Backend", "Backend", "Yul"] := by decide
   rw [this] at ha
@@ -75,20 +77,47 @@ example : tree.Preserves pins := by
 
 private def grown : Tree := { tree with modules := ⟨"Solidity.Backend.New", [], 1⟩ :: tree.modules }
 
-theorem grown_backend : "Backend" ∈ grown.areas := by decide
+private theorem grown_backend : "Backend" ∈ grown.areas := by decide
 
 example : ¬ grown.Preserves pins := by
-  rintro ⟨-, h⟩
+  rintro ⟨-, -, -, h⟩
   obtain ⟨cap, hcap, hle⟩ := h "Backend" grown_backend
   simp [pins] at hcap
   subst hcap
   exact absurd hle (by decide)
 
+-- The pins must cover the finish proofs, and the caps must cut.
+example : ¬ tree.Preserves pins := by
+  rintro ⟨h, -⟩
+  obtain ⟨s, hs, he⟩ := h "Solidity.Backend.compiler_total" (by decide)
+  simp [pins, thm] at hs
+  subst hs
+  exact absurd he (by decide)
+
+example : Pins.CapsCut ⟨[], [], [("Yul", 1)]⟩ := by
+  refine ⟨fun a cap pre hc hp => ?_, by decide⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hc
+  obtain ⟨rfl, rfl⟩ := hc
+  have : ("Yul", pre) ∈ preCutLines → pre = 201106 := by
+    intro h; simp [preCutLines] at h; exact h
+  rw [this hp]; decide
+
+example : ¬ Pins.CapsCut ⟨[], [], [("Yul", 300000)]⟩ := fun h =>
+  absurd (h.1 "Yul" 300000 201106 (.head _) (by decide)) (by decide)
+
 -- Growth is admitted only with a named goal open at the base.
-example : (Change.mk tree grown ["Solidity.Goals.g"]).SizeAdmitted := .inr ⟨_, .head _, .head _⟩
+example : (Change.mk tree grown ["Solidity.Goals.g"]).SizeAdmitted :=
+  .inr ⟨_, .head _, .head _, by decide⟩
+
+-- Naming a cleanup goal does not admit growth.
+example : ¬ (Change.mk { tree with openGoals := cleanupGoals } grown
+    ["Solidity.Goals.masterIsHeadlineCone"]).SizeAdmitted := by
+  rintro (h | ⟨g, hg, -, hc⟩)
+  · exact absurd (h "Backend" grown_backend) (by decide)
+  · simp at hg; subst hg; exact hc (by decide)
 
 example : ¬ (Change.mk tree grown ["Solidity.Goals.other"]).SizeAdmitted := by
-  rintro (h | ⟨g, hg, ho⟩)
+  rintro (h | ⟨g, hg, ho, -⟩)
   · exact absurd (h "Backend" grown_backend) (by decide)
   · simp at hg; subst hg; simp [tree] at ho
 
