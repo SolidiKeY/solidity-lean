@@ -58,6 +58,12 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
   named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
   with a dynamic-array element; other fixed-length heads are not treated.
+* Nonempty integer/Boolean metadata: a plain witness retains any rows without the observed
+  markers or a function row (`ScalarKind.retainedRows_plain`, `ScalarKind.retainedBinding_plain`),
+  which discharges the `rows` premise of `scalar_retained_context_outcome` for such shapes. The
+  `ScalarContext`-based outcomes (`integer_outcome`, `scalar_context_outcome`,
+  `scalar_conversion_context_outcome`, `capture_scalar_name_conversion`, the lookup conversions)
+  still take empty metadata (`scalarShape = []`, `childMarkers` or `markers`).
 * `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family.
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
@@ -110,6 +116,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_udvt_conditional
 #check @capture_erased_name
 /-! Child-conditional: synthesis, Source child inference or output rows are premises. -/
+#check @ScalarKind.retainedRows_plain
+#check @ScalarKind.retainedBinding_plain
 #check @capture_guarded_value_success
 #check @capture_guarded_scalar_success
 #check @scalar_retained_context_outcome
