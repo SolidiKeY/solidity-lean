@@ -4,6 +4,7 @@
 import Solidity.Examples.AliasConstraints
 import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
+import Solidity.Examples.Automation.Certificate.Walks
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
 import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
@@ -180,6 +181,7 @@ import Solidity.Examples.Goals.IntrinsicSession
 import Solidity.Examples.Goals.IntrinsicStorage
 import Solidity.Examples.Goals.InvariantCandidatesFiltered
 import Solidity.Examples.Goals.LeanInventorySound
+import Solidity.Examples.Goals.LowerLoopsValidated
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OracleRatchetGated
 import Solidity.Examples.Goals.Panic

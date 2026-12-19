@@ -69,4 +69,5 @@ import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.Verifier
 import Solidity.Goals.VerifierPackageIndependent
+import Solidity.Goals.WordLevel
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
