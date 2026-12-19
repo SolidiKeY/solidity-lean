@@ -190,6 +190,59 @@ theorem separating_raw_pay (why : AssumptionV2.Halt E) (failed : SrcState E Γ)
     intro h
     cases (congrArg Prod.fst h)
   simpa only [raw, payment_run, hr, ha, hc, restore] using neq
+
+/-- Converse separation: a reverting Source callback yields false while a
+funded intrinsic payment binds true and books `pay`. -/
+theorem separating_revert (x : Address) (w : Word) (middle after : SrcState E Γ)
+    (next : Locals E.layout []) (global : St E) (addr amt : PrimTy.uint.Denote)
+    (hpay : (ops.pay path a v).run st = (PaymentStep.run ops path a v).run st)
+    (hr : receiver ops path a st = (.ok x, middle))
+    (ha : amount ops path v middle = (.ok w, after))
+    (hc : (ops.address (path ++ [2]) x w [] false).run (L0 E, after.2) =
+      (.ok (.revert []), (next, global)))
+    (ir : r.evalT σ = .ok addr) (ia : value.evalT σ = .ok amt)
+    (yes : σ.canPay addr amt = true) :
+    (ExpressionStep.run G F n known ops path (.send a v)).run st =
+      (.ok (.val (.bool false)), (after.1, global)) ∧
+    (Solidity.Stmt.send pv r value full).runR σ = .ok (sendT σ pv addr amt) ∧
+    (sendT σ pv addr amt).st = (σ.pay addr amt.1).setLocal pv true := by
+  refine ⟨callback_result ops path a v st G F n known hpay x w middle after
+    (.revert []) next global hr ha hc, ?_, ?_⟩
+  · rw [send_runR, send_eq, ir, ia]; rfl
+  · rw [sendT_st, yes]; rfl
+
+/-- `full` has no modelled effect on intrinsic `send`; this is no gas-fidelity evidence. -/
+example : (Solidity.Stmt.send pv r value true).runR σ =
+    (Solidity.Stmt.send pv r value false).runR σ := by
+  rw [send_runR, send_runR]
 end Compose
+
+section Operands
+variable {E : Env} {Γ : RCtx} (ops : ExpressionCalls E) (path : List Nat)
+  (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256)) (st after : SrcState E Γ)
+
+/-- The amount is the evaluated integer's actual `toNat % 2^256`, with the
+complete post-evaluation state. -/
+theorem amount_conversion (rv : RVal E.layout (.int IntTy.u256)) (i : Int)
+    (h : IntTy.u256.lo ≤ i ∧ i ≤ IntTy.u256.hi)
+    (hv : (ops.arguments (path ++ [1]) (.expr v)).run st = (.ok rv, after))
+    (hg : rv.get = .ok (.int i h)) :
+    amount ops path v st = (.ok ⟨i.toNat % 2 ^ 256, Nat.mod_lt _ (by decide)⟩, after) := by
+  simp only [amount, hv, hg]
+
+/-- An amount value-read failure is a Source halt retaining the evaluator's state. -/
+theorem amount_read_failure (rv : RVal E.layout (.int IntTy.u256)) (why : Solidity.Source.Halt)
+    (hv : (ops.arguments (path ++ [1]) (.expr v)).run st = (.ok rv, after))
+    (hg : rv.get = .error why) :
+    amount ops path v st = (.error (.source why), after) := by
+  simp only [amount, hv, hg]
+
+/-- A receiver value-read failure is a Source halt retaining the evaluator's state. -/
+theorem receiver_read_failure (rv : RVal E.layout (.address true)) (why : Solidity.Source.Halt)
+    (hv : (ops.arguments (path ++ [0]) (.expr a)).run st = (.ok rv, after))
+    (hg : rv.get = .error why) :
+    receiver ops path a st = (.error (.source why), after) := by
+  simp only [receiver, hv, hg]
+end Operands
 
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
