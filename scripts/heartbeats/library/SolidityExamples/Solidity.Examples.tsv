@@ -459,6 +459,7 @@ Lowering.Total.OperationOverflowSubframes	4401
 Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry	22230	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples	45283	c06a57018b78f631
 Lowering.Total.Pipeline.Simulation.ExternalSendCompose	8875	c06a57018b78f631
+Lowering.Total.Pipeline.Simulation.StraightCompose	114850	c06a57018b78f631
 Lowering.Total.RecursiveObservationRefinement	1680
 Lowering.Total.SemanticAdapter	141
 Lowering.Total.SemanticAdapter.Stage1	1809
