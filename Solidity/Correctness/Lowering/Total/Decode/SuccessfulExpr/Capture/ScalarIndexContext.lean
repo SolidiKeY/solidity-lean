@@ -150,4 +150,121 @@ theorem capture_scalar_index_context (S : Source.Ctx) (L : List (String × STy))
     exact .cons _ (.scalar C S (w.primitive_location .memory)
       (retainedRows_scalar_index_at C memory x k p rows canonical locals aligned))
       (.cons x input prior)
+/-- Any index into a fixed-length primitive storage head synthesizes a value of its element
+type; a literal index past the length is a synthesis error. -/
+private theorem synth_alias_fixed_scalar_index (x : String) (k : RawExpr) (p : PrimTy) (n : Nat)
+    (rows : List (String × Nat)) (locals : ECtx)
+    {t : TExpr C (ECtx.toNCtx ((x, .alias (.fixed (.prim p) n) rows) :: locals)).ctx}
+    (hs : synth C (ECtx.toNCtx ((x, .alias (.fixed (.prim p) n) rows) :: locals))
+      (.index (.name x) k) = .ok t) :
+    ∃ v, t.toVal? = some ⟨p, v⟩ := by
+  rw [synth, synth_alias_cons] at hs
+  simp only [bind, Except.bind] at hs
+  repeat' split at hs
+  all_goals first | cases hs | (cases hs; exact ⟨_, rfl⟩) | skip
+  all_goals exact ⟨_, rfl⟩
+
+/-- The memory counterpart of `synth_alias_fixed_scalar_index`. -/
+private theorem synth_mem_fixed_scalar_index (x : String) (k : RawExpr) (p : PrimTy) (n : Nat)
+    (rows : List (String × Nat)) (locals : ECtx)
+    {t : TExpr C (ECtx.toNCtx ((x, .mem (.fixed (.prim p) n) rows) :: locals)).ctx}
+    (hs : synth C (ECtx.toNCtx ((x, .mem (.fixed (.prim p) n) rows) :: locals))
+      (.index (.name x) k) = .ok t) :
+    ∃ v, t.toVal? = some ⟨p, v⟩ := by
+  cases hm : (Ty.ref (.fixed (.prim p) n)).mapFree
+  · rw [synth, synth_mem_cons_refused C x _ rows locals hm] at hs
+    cases hs
+  · rw [synth, synth_mem_cons C x _ rows locals hm] at hs
+    simp only [bind, Except.bind] at hs
+    repeat' split at hs
+    all_goals first | cases hs | (cases hs; exact ⟨_, rfl⟩) | skip
+    all_goals exact ⟨_, rfl⟩
+
+/-- `scalar_index_width` for a fixed-length head. -/
+theorem fixed_scalar_index_width (memory : Bool) (x : String) (k : RawExpr) (p : PrimTy)
+    (n : Nat) (rows : List (String × Nat)) (locals : ECtx) :
+    widthIn C ((x, if memory then .mem (.fixed (.prim p) n) rows else
+      .alias (.fixed (.prim p) n) rows) :: locals) (.index (.name x) k) =
+      (Semantics.lookupBy "[]" rows).getD 256 := by
+  change (((pathWidth? C ((x, if memory then .mem (.fixed (.prim p) n) rows else
+      .alias (.fixed (.prim p) n) rows) :: locals) (.index (.name x) k)).orElse
+      (fun _ => some (.uint, 256))).map (·.2)).getD 256 = _
+  unfold pathWidth?
+  cases memory <;> simp [widthPath?, Semantics.lookupBy]
+
+/-- The scalar producer's markers for `x[k]` do not see the head's length. -/
+theorem scalarShape_fixed_index (memory : Bool) (x : String) (k : RawExpr) (p : PrimTy)
+    (n : Nat) (rows : List (String × Nat)) (locals : ECtx) :
+    scalarShape C ((x, if memory then .mem (.fixed (.prim p) n) rows else
+      .alias (.fixed (.prim p) n) rows) :: locals) (.index (.name x) k) =
+    scalarShape C ((x, if memory then .mem (.array (.prim p)) rows else
+      .alias (.array (.prim p)) rows) :: locals) (.index (.name x) k) := by
+  have raw (Γ : ECtx) := rawFnTyOfExpr?_other C Γ (.index (.name x) k)
+    (by simp) (by simp) (by simp)
+  have canon (Γ : ECtx) := fnTyOfExpr_other C Γ (.index (.name x) k)
+    (by simp) (by simp) (by simp)
+  cases memory <;>
+    simp only [Bool.false_eq_true, ↓reduceIte, scalarShape,
+      widthPath?, Semantics.lookupBy, ↓reduceIte, bind, Option.bind, pure,
+      raw, canon, extMember?, bytesOf?_index, bytesOf?_name, markOf?]
+
+/-- `capture_scalar_index_context` for a fixed-length head `x : E[n]` with primitive `E`, at
+any index `k`. A literal index at or past `n` makes the run fail, so it is not a case here;
+Source inference of `k` is not treated. -/
+theorem capture_fixed_scalar_index_context (S : Source.Ctx) (L : List (String × STy))
+    (memory : Bool) (x : String) (k : RawExpr) (n : Nat)
+    (length : Source.arrayLen (.some (.lit (.num (.dec n 0 0)))) = some (some n))
+    (loc : Source.DataLoc)
+    (hl : if memory then loc = .memory ∨ loc = .calldata else loc = .storage)
+    {raw p canonical t τ} (w : ErasedWitness C S loc raw (.prim p) canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (aligned : RetainedRows (.fixed (.prim p) n)
+      (canonical.map fun (k,n) => ("[]" ++ k,n)) rows)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.index (.name x) k) sc
+      (((x, if memory then .mem (.fixed (.prim p) n) rows else
+        .alias (.fixed (.prim p) n) rows) :: locals), next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .index (.name x) k) ∧ locals1 = (x, if memory then
+          .mem (.fixed (.prim p) n) rows else .alias (.fixed (.prim p) n) rows) :: locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: (x, .array loc τ (some n)) :: L)) := by
+  obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
+  refine ⟨memo_eq, ?_⟩
+  have input : RetainedBinding (if memory then .mem (.fixed (.prim p) n) rows else
+      .alias (.fixed (.prim p) n) rows) (.array loc τ (some n)) := by
+    cases memory with
+    | false =>
+      simp only [Bool.false_eq_true, ↓reduceIte] at hl ⊢; cases hl
+      exact .storage C S (.fixed n length w) aligned
+    | true => exact .memory C S loc hl (.fixed n length w) aligned
+  have synthesis : ∃ (u : TExpr C (ECtx.toNCtx ((x, if memory then .mem (.fixed (.prim p) n) rows
+      else .alias (.fixed (.prim p) n) rows) :: locals)).ctx) (v : _),
+      synth C _ (.index (.name x) k) = .ok u ∧ u.toVal? = some ⟨p, v⟩ := by
+    cases hs : synth C (ECtx.toNCtx ((x, if memory then .mem (.fixed (.prim p) n) rows
+        else .alias (.fixed (.prim p) n) rows) :: locals)) (.index (.name x) k) with
+    | error err =>
+      simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+        MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+        Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+        StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
+      cases run
+    | ok u =>
+      cases memory with
+      | false =>
+        obtain ⟨v, hv⟩ := synth_alias_fixed_scalar_index C x k p n rows locals hs
+        exact ⟨u, v, rfl, hv⟩
+      | true =>
+        obtain ⟨v, hv⟩ := synth_mem_fixed_scalar_index C x k p n rows locals hs
+        exact ⟨u, v, rfl, hv⟩
+  obtain ⟨u, v, hs, hv⟩ := synthesis
+  rcases outcome.scalar_shape C hs hv (fixed_scalar_index_width C memory x k p n rows locals) with
+    kept | ⟨y, output, spelling, bindings⟩
+  · exact .inl kept
+  · refine .inr ⟨y, output, spelling, ?_⟩
+    rw [bindings, scalarShape_fixed_index]
+    exact .cons _ (.scalar C S (w.primitive_location .memory)
+      (retainedRows_scalar_index_at C memory x k p rows canonical locals aligned))
+      (.cons x input prior)
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
