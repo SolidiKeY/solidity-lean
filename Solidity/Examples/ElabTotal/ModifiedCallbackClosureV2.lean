@@ -1353,7 +1353,6 @@ example := @Generic.selectorCallBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.ra
 example := @Generic.selectorCallCalleeRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @Generic.selectorCallFieldRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @Generic.erc7201BadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
-example := @Generic.packedTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 end GenericHoist
 
 end MeasuredClosure
