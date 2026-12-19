@@ -226,7 +226,7 @@ Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryLookup	1982	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.Metadata	64412	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection	74147	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.NameSynthesis	2717	c06a57018b78f631
-Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal	5453	c06a57018b78f631
+Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal	5949	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal	6467	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure	14228	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation	854	c06a57018b78f631
@@ -339,6 +339,7 @@ Lowering.Total.Pipeline.Allocation.ElabIntervals	864272	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue	189355	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue	40453	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices	71064	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistStoragePush	113555	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations	473573	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry	194510	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.LoopCounter	119536	c06a57018b78f631
