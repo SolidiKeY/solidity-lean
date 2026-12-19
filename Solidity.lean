@@ -2242,6 +2242,8 @@ import Solidity.Calculus.TermLib.Rules
 import Solidity.Calculus.TermSize
 import Solidity.Calculus.TermWk
 import Solidity.Calculus.TheoryRead
+import Solidity.Calculus.TotalSpec.Basic
+import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Calculus.TraceReduction
 import Solidity.Calculus.Transient
 import Solidity.Calculus.TreeData
@@ -2667,6 +2669,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionComparison
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionControl
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionOrder
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionValues
+import Solidity.Correctness.Lowering.Total.OperationOverflowFieldCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationIndex
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationWrite
@@ -2725,6 +2728,8 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistStoragePush
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
@@ -3639,6 +3644,7 @@ import Solidity.Goals.IntrinsicStorage
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LeanInventorySound
 import Solidity.Goals.Loops
+import Solidity.Goals.LowerLoopsValidated
 import Solidity.Goals.LoweringDiagram
 import Solidity.Goals.LoweringDiagramV2
 import Solidity.Goals.LoweringDiagramV3
@@ -3669,6 +3675,7 @@ import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.SumInvariants
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
+import Solidity.Goals.TotalSpecs
 import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.Verifier
@@ -4666,6 +4673,7 @@ import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Syntax.Elab.MeasureV3.Foundation
 import Solidity.Syntax.Elab.MeasureV3.Narrow
 import Solidity.Syntax.Elab.MeasureV3.Preprocessing
+import Solidity.Syntax.Elab.MeasureV3.PreprocessingGeneral
 import Solidity.Syntax.Elab.MeasureV3.SignedWrapPotential
 import Solidity.Syntax.Elab.MeasureV3.SlicePrelude
 import Solidity.Syntax.Elab.MeasureV3.StatementChildren
@@ -4807,12 +4815,18 @@ import Solidity.Typing.Tight
 import Solidity.Typing.TypedRunInv
 import Solidity.Typing.Values
 import Solidity.Update
+import Solidity.WordLevel.Cert
 import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout
 import Solidity.WordLevel.PassA
 import Solidity.WordLevel.PassB
+import Solidity.WordLevel.PassBCorrect
+import Solidity.WordLevel.Pipeline
+import Solidity.WordLevel.ReadCorrect
 import Solidity.WordLevel.Typed
 import Solidity.WordLevel.Word
+import Solidity.WordLevel.Words
+import Solidity.WordLevel.WriteCorrect
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
 import Solidity.Yul.Adapters.CheckedResidualStore

@@ -155,4 +155,16 @@ theorem slot_not_converted :
   constructor <;> intro reading <;> have slot := reading.int_exact
   · cases slot.2
   · cases slot.1
+/-- `uint16 a` whose slot keeps unrelated nonempty rows (`#kept`, a nested width row) is still
+retained at `uint16` (`ScalarKind.retainedBinding_plain`). -/
+example : RetainedBinding (.val .uint 16 [("#kept", 3), ("[]", 8)]) u16 :=
+  (int false 16).retainedBinding_plain C (.inr ⟨_, rfl⟩) (S := S)
+    (.existing (.atom (.integer false 16 (by decide)) (.integer false 16 (by decide)) (by
+      change elabTyW C (.named "uint16") = .ok (.uint, [("", 16)])
+      have narrow : narrowTy? "uint16" = some (.uint, 16) := by
+        rw [Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk "uint16".data]
+        rfl
+      simp only [elabTyW, valueRows?, narrow]
+      rfl)))
+    _ (by decide) (by decide)
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarConversion
