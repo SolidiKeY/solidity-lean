@@ -36,6 +36,7 @@ import Solidity.Examples.ElabTotal.HoistSliceIndexEntry
 import Solidity.Examples.ElabTotal.HoistStructConditional
 import Solidity.Examples.ElabTotal.KnotEdges
 import Solidity.Examples.ElabTotal.KnotStableHoist
+import Solidity.Examples.ElabTotal.KnotStableHoistModular
 import Solidity.Examples.ElabTotal.KnotV2Assembled
 import Solidity.Examples.ElabTotal.MeasureV3
 import Solidity.Examples.ElabTotal.MeasureV3.StatementChildren
