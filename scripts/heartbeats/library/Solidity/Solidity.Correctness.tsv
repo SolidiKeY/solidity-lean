@@ -250,7 +250,7 @@ Lowering.Total.Decode.SuccessfulExpr.Capture.StorageLookup	1820	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.TupleComponents	8387	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.TupleContext	1904	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT	15433	c06a57018b78f631
-Lowering.Total.Decode.SuccessfulExpr.Capture.UdvtInferV2	8580	c06a57018b78f631
+Lowering.Total.Decode.SuccessfulExpr.Capture.UdvtInferV2	16837	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Normalize	642064
 Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls	5873
 Lowering.Total.Decode.SuccessfulExpr.ScalarConversionNonName.Conditional	3965	c06a57018b78f631
