@@ -3627,6 +3627,7 @@ import Solidity.Goals.EditorFeatures
 import Solidity.Goals.EditorFeaturesProposal
 import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
+import Solidity.Goals.EndCleanup
 import Solidity.Goals.Endpoint
 import Solidity.Goals.ExternalCallPatterns
 import Solidity.Goals.FailureReportsReadable
