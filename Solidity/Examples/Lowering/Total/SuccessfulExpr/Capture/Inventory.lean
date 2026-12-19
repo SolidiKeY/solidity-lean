@@ -58,6 +58,29 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
   named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
   with a dynamic-array element; other fixed-length heads are not treated.
+* Nonempty integer/Boolean metadata: a plain witness retains any rows without the observed
+  markers or a function row (`ScalarKind.retainedRows_plain`, `ScalarKind.retainedBinding_plain`),
+  which discharges the `rows` premise of `scalar_retained_context_outcome` for such shapes
+  (`plain_retained_context_outcome`; child synthesis and inference stay premises). The
+  `ScalarContext`-based outcomes (`integer_outcome`, `scalar_context_outcome`,
+  `scalar_conversion_context_outcome`, `capture_scalar_name_conversion`, the lookup conversions)
+  still take empty metadata (`scalarShape = []`, `childMarkers` or `markers`).
+* Reference assignment is a refusal boundary: `captureExpr` never succeeds on `=` or an
+  operator assignment (`capture_assign_refused`). Noncanonical reference metadata on heads
+  other than names and `x[0]` (members, mapping or non-literal indices, calls, conditionals)
+  keeps its output rows as a premise, except a reference-array element at any index
+  (`capture_reference_index_context`, `capture_mem_reference_index_context`) and a storage
+  mapping value at any key (`capture_mapping_index_context`; `bytes`/`string` keys in
+  `capture_hashed_mapping_index_context`):
+  retained context, kept or fresh, and never kept for an index or member head
+  (`element_capture_emits`). A struct
+  member of reference type (`capture_struct_member_context`, `capture_mem_struct_member_context`)
+  has the same with its witness and `structWidths` rows as inputs; Source member typing is not
+  derived, and members of primitive type are not treated. A fixed-length head at any in-bounds
+  index (`capture_fixed_index_context`, `capture_mem_fixed_index_context`) has the same. So does
+  an element `m[k]` of a state variable (`capture_state_index_context`), its rows from the
+  contract's `widths`, and a reference-typed member `s.f` of a state struct
+  (`capture_state_member_context`), as for a local struct.
 * `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family.
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
@@ -87,6 +110,18 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @ErasedWitness.reference_root_absent
 #check @capture_reference_element_accepted
 #check @capture_mem_reference_element_accepted
+#check @capture_reference_index_context
+#check @capture_mem_reference_index_context
+#check @capture_mapping_index_context
+#check @capture_hashed_mapping_index_context
+#check @RetainedRows.mapping_under
+#check @capture_struct_member_context
+#check @capture_mem_struct_member_context
+#check @capture_fixed_index_context
+#check @capture_mem_fixed_index_context
+#check @capture_state_index_context
+#check @capture_state_member_context
+#check @element_capture_emits
 #check @name_selection_cases
 #check @capture_name_total
 #check @synth_unbound_name
@@ -95,6 +130,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @RetainedContext.infer_decls_none
 #check @RetainedContext.infer_member_decls_none
 #check @function_varTy_none
+#check @capture_assign_refused
 /-! Selection-conditional: names at depth, references, nominal heads. -/
 #check @capture_fresh_name_kept
 #check @capture_scalar_name_retained
@@ -110,6 +146,9 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_udvt_conditional
 #check @capture_erased_name
 /-! Child-conditional: synthesis, Source child inference or output rows are premises. -/
+#check @ScalarKind.retainedRows_plain
+#check @ScalarKind.retainedBinding_plain
+#check @plain_retained_context_outcome
 #check @capture_guarded_value_success
 #check @capture_guarded_scalar_success
 #check @scalar_retained_context_outcome
