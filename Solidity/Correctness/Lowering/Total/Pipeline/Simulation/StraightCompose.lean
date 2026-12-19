@@ -5,7 +5,8 @@ import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple
 normalizes its actual evaluators from local child results. `Cases` retains all
 four success/failure pairings; `Agree` discharges only the mixed ones. Source
 failures retain their own halt and post-state; intrinsic failures have no state
-in `TRes`. Source push/pop representations remain the separate SC2 export gap. -/
+in `TRes`. Source has no push/pop: those intrinsic forms pair with the Source
+statement `w3l-sim-straight` assigns, its result named. -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightCompose
 
 open StraightExecution StraightPushTuple
@@ -439,4 +440,397 @@ theorem delete_compose (Rel : (pair).Relation) (ha : (pair).Agree)
       Rel (.ok v, after) (.ok o)) : Rel src tgt :=
   (pair).compose Rel ha hff hoo
 end Delete
+
+/-! ## Push, pop and alias rebinding
+
+Source has no array `push`/`pop` (`StraightPushTuple`), so each intrinsic push
+or pop form is paired with the Source statement `w3l-sim-straight` assigns it:
+an expression statement (an initialized declaration for `T y = b.push()`) whose
+expression result is the named `hexpr`. Receiver, argument and RHS results enter
+as named hypotheses on their actual intrinsic evaluators. -/
+
+/-- `b.push(v)` after its named receiver and argument results. -/
+def pushFrom {T : Ty} (σ : State C Γ) (rb : TRes (SRef C (.ref (.array T))))
+    (rx : TRes (Option (SVal T))) : TRes (Solidity.Out C σ.H Γ) := do
+  let ref ← rb
+  let x ← rx
+  if σ.storage.full ref then .error .exhausted else
+  let st ← TRes.ofOpt (σ.storage.push ref fun slot => some (x.getD slot))
+  pure ⟨σ.withStorage st, List.prefix_refl _⟩
+
+/-- `b.push() op= v` after its named RHS and receiver results. -/
+def pushOpAssignFrom {p : PrimTy} (op : BinOp) (σ : State C Γ) (rv : TRes p.Denote)
+    (rb : TRes (SRef C (.ref (.array (.prim p))))) : TRes (Solidity.Out C σ.H Γ) := do
+  let value ← rv
+  let ref ← rb
+  if σ.storage.full ref then .error .exhausted else
+  let (st, index) ← TRes.ofOpt (σ.storage.pushPlace ref)
+  opStoreT (σ.withStorage st) op (ref.index (.arr .dyn) index) value
+
+/-- `++b.push()` / `b.push()--` after the named receiver result. -/
+def pushIncDecFrom {p : PrimTy} (op : IncDec) (σ : State C Γ)
+    (rb : TRes (SRef C (.ref (.array (.prim p))))) : TRes (Solidity.Out C σ.H Γ) := do
+  let ref ← rb
+  if σ.storage.full ref then .error .exhausted else
+  let (st, index) ← TRes.ofOpt (σ.storage.pushPlace ref)
+  pure (← bumpStoreT (σ.withStorage st) op (ref.index (.arr .dyn) index)).1
+
+/-- `b.pop()` after the named receiver result. -/
+def popFrom {T : Ty} (σ : State C Γ) (rb : TRes (SRef C (.ref (.array T)))) :
+    TRes (Solidity.Out C σ.H Γ) := do
+  let ref ← rb
+  let st ← TRes.ofOpt (σ.storage.pop T.isMapping ref)
+  pure ⟨σ.withStorage st, List.prefix_refl _⟩
+
+section Push
+open Solidity.Source Solidity.Source.AssumptionV2
+variable {E : Env} {R : List STy} {M : Bool} {k : SCtx} {Γs : RCtx}
+variable (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuation E))
+  (ops : StatementCalls E) (path : List Nat) (calls : List Decl)
+  (l : Locals E.layout Γs) (outer : Locals E.layout []) (st : St E)
+  {τ : STy} (e : RExpr E Γs τ) {r l1 st1}
+  (hexpr : (ops.expression F (path ++ [0]) calls e).run (l, st) = (r, (l1, st1)))
+  (σ : State C Γ)
+local notation "src" => ExceptT.run (StatementStep.old (R := R) (M := M) (k := k) G F n nps ph ops path calls (RStmt.expr e) l) (outer, st)
+
+section Plain
+variable {T : Ty} (b : SPath C Γ (.array T)) (v : Option (Src C Γ T)) {rb rx}
+  (hb : b.resolveT σ = rb) (hx : pushArg v σ = rx)
+local notation "tgt" => TRun.push b v σ
+/-- `b.push();` and `b.push(a);`: receiver, argument, capacity and append, each halt kept. -/
+def push : ExactPair src tgt where
+  source := (r.map (fun _ => Source.Out.normal l1), (outer, st1))
+  intrinsic := pushFrom σ rb rx
+  source_eq := expr_run G F n nps ph ops path calls e l outer st hexpr
+  intrinsic_eq := by rw [push_eq, hb, hx]; rfl
+local notation "pair" => push (R := R) (M := M) (k := k) G F n nps ph ops path calls l outer st e hexpr σ b v hb hx
+abbrev PushAgree : Prop := (pair).Agree
+theorem push_fail {w after e} (hs : (pair).source = (.error w, after))
+    (hi : (pair).intrinsic = .error e) : src = (.error w, after) ∧ tgt = .error e :=
+  (pair).paired_fail hs hi
+theorem push_ok {v after o} (hs : (pair).source = (.ok v, after))
+    (hi : (pair).intrinsic = .ok o) : src = (.ok v, after) ∧ tgt = .ok o :=
+  (pair).paired_ok hs hi
+theorem push_compose_total (Rel : (pair).Relation)
+    (hcases : Cases (pair).source (pair).intrinsic Rel) : Rel src tgt :=
+  (pair).compose_total Rel hcases
+theorem push_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+    (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
+      Rel (.error w, after) (.error e))
+    (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
+      Rel (.ok v, after) (.ok o)) : Rel src tgt :=
+  (pair).compose Rel ha hff hoo
+end Plain
+
+section OpAssign
+variable {p : PrimTy} (op : BinOp) (b : SPath C Γ (.array (.prim p))) (rhs : Val C Γ p) {rv rb}
+  (hr : rhs.evalT σ = rv) (hb : b.resolveT σ = rb)
+local notation "tgt" => TRun.pushOpAssign op b rhs σ
+/-- `b.push() op= v;`: RHS, receiver, capacity, append, then the checked store. -/
+def pushOpAssign : ExactPair src tgt where
+  source := (r.map (fun _ => Source.Out.normal l1), (outer, st1))
+  intrinsic := pushOpAssignFrom op σ rv rb
+  source_eq := expr_run G F n nps ph ops path calls e l outer st hexpr
+  intrinsic_eq := by subst hr hb; rfl
+local notation "pair" => pushOpAssign (R := R) (M := M) (k := k) G F n nps ph ops path calls l outer st e hexpr σ op b rhs hr hb
+abbrev PushOpAssignAgree : Prop := (pair).Agree
+theorem pushOpAssign_fail {w after e} (hs : (pair).source = (.error w, after))
+    (hi : (pair).intrinsic = .error e) : src = (.error w, after) ∧ tgt = .error e :=
+  (pair).paired_fail hs hi
+theorem pushOpAssign_ok {v after o} (hs : (pair).source = (.ok v, after))
+    (hi : (pair).intrinsic = .ok o) : src = (.ok v, after) ∧ tgt = .ok o :=
+  (pair).paired_ok hs hi
+theorem pushOpAssign_compose_total (Rel : (pair).Relation)
+    (hcases : Cases (pair).source (pair).intrinsic Rel) : Rel src tgt :=
+  (pair).compose_total Rel hcases
+theorem pushOpAssign_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+    (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
+      Rel (.error w, after) (.error e))
+    (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
+      Rel (.ok v, after) (.ok o)) : Rel src tgt :=
+  (pair).compose Rel ha hff hoo
+end OpAssign
+
+section IncDec
+variable {p : PrimTy} (op : IncDec) (b : SPath C Γ (.array (.prim p))) {rb}
+  (hb : b.resolveT σ = rb)
+local notation "tgt" => TRun.pushIncDec op b σ
+/-- `++b.push();`: receiver, capacity, append, then the checked bump. -/
+def pushIncDec : ExactPair src tgt where
+  source := (r.map (fun _ => Source.Out.normal l1), (outer, st1))
+  intrinsic := pushIncDecFrom op σ rb
+  source_eq := expr_run G F n nps ph ops path calls e l outer st hexpr
+  intrinsic_eq := by subst hb; rfl
+local notation "pair" => pushIncDec (R := R) (M := M) (k := k) G F n nps ph ops path calls l outer st e hexpr σ op b hb
+abbrev PushIncDecAgree : Prop := (pair).Agree
+theorem pushIncDec_fail {w after e} (hs : (pair).source = (.error w, after))
+    (hi : (pair).intrinsic = .error e) : src = (.error w, after) ∧ tgt = .error e :=
+  (pair).paired_fail hs hi
+theorem pushIncDec_ok {v after o} (hs : (pair).source = (.ok v, after))
+    (hi : (pair).intrinsic = .ok o) : src = (.ok v, after) ∧ tgt = .ok o :=
+  (pair).paired_ok hs hi
+theorem pushIncDec_compose_total (Rel : (pair).Relation)
+    (hcases : Cases (pair).source (pair).intrinsic Rel) : Rel src tgt :=
+  (pair).compose_total Rel hcases
+theorem pushIncDec_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+    (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
+      Rel (.error w, after) (.error e))
+    (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
+      Rel (.ok v, after) (.ok o)) : Rel src tgt :=
+  (pair).compose Rel ha hff hoo
+end IncDec
+
+section Pop
+variable {T : Ty} (b : SPath C Γ (.array T)) {rb} (hb : b.resolveT σ = rb)
+local notation "tgt" => TRun.pop b σ
+/-- `b.pop();`: receiver, then the pop (an empty array reverts). -/
+def pop : ExactPair src tgt where
+  source := (r.map (fun _ => Source.Out.normal l1), (outer, st1))
+  intrinsic := popFrom σ rb
+  source_eq := expr_run G F n nps ph ops path calls e l outer st hexpr
+  intrinsic_eq := by rw [pop_eq, hb]; rfl
+local notation "pair" => pop (R := R) (M := M) (k := k) G F n nps ph ops path calls l outer st e hexpr σ b hb
+abbrev PopAgree : Prop := (pair).Agree
+theorem pop_fail {w after e} (hs : (pair).source = (.error w, after))
+    (hi : (pair).intrinsic = .error e) : src = (.error w, after) ∧ tgt = .error e :=
+  (pair).paired_fail hs hi
+theorem pop_ok {v after o} (hs : (pair).source = (.ok v, after))
+    (hi : (pair).intrinsic = .ok o) : src = (.ok v, after) ∧ tgt = .ok o :=
+  (pair).paired_ok hs hi
+theorem pop_compose_total (Rel : (pair).Relation)
+    (hcases : Cases (pair).source (pair).intrinsic Rel) : Rel src tgt :=
+  (pair).compose_total Rel hcases
+theorem pop_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+    (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
+      Rel (.error w, after) (.error e))
+    (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
+      Rel (.ok v, after) (.ok o)) : Rel src tgt :=
+  (pair).compose Rel ha hff hoo
+end Pop
+
+section Target
+variable {p : PrimTy} (i : Idx Γ (.val p)) (b : SPath C Γ (.array (.prim p))) {rp}
+  (hp : TRun.push b none σ = rp)
+local notation "tgt" => TRun.assignLocalPush i b σ
+/-- `y = b.push();` at a value local: the plain push, then the element default in `y`. -/
+def assignLocalPush : ExactPair src tgt where
+  source := (r.map (fun _ => Source.Out.normal l1), (outer, st1))
+  intrinsic := rp.map fun o => ⟨o.st.setLocal i (PrimTy.dflt p), o.ext⟩
+  source_eq := expr_run G F n nps ph ops path calls e l outer st hexpr
+  intrinsic_eq := by rw [assignLocalPush_eq, hp]
+local notation "pair" => assignLocalPush (R := R) (M := M) (k := k) G F n nps ph ops path calls l outer st e hexpr σ i b hp
+abbrev AssignLocalPushAgree : Prop := (pair).Agree
+theorem assignLocalPush_fail {w after e} (hs : (pair).source = (.error w, after))
+    (hi : (pair).intrinsic = .error e) : src = (.error w, after) ∧ tgt = .error e :=
+  (pair).paired_fail hs hi
+theorem assignLocalPush_ok {v after o} (hs : (pair).source = (.ok v, after))
+    (hi : (pair).intrinsic = .ok o) : src = (.ok v, after) ∧ tgt = .ok o :=
+  (pair).paired_ok hs hi
+theorem assignLocalPush_compose_total (Rel : (pair).Relation)
+    (hcases : Cases (pair).source (pair).intrinsic Rel) : Rel src tgt :=
+  (pair).compose_total Rel hcases
+theorem assignLocalPush_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+    (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
+      Rel (.error w, after) (.error e))
+    (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
+      Rel (.ok v, after) (.ok o)) : Rel src tgt :=
+  (pair).compose Rel ha hff hoo
+end Target
+
+section Rebind
+variable {ρ : RefTy} (i : Idx Γ (.alias ρ)) (rhs : ARhs C Γ ρ) {rr}
+  (hr : rhs.evalT σ = rr)
+local notation "tgt" => TRun.rebind i rhs σ
+/-- `x = b.push();` at a storage alias (any `ARhs`): the alias rebound to the RHS place. -/
+def rebind : ExactPair src tgt where
+  source := (r.map (fun _ => Source.Out.normal l1), (outer, st1))
+  intrinsic := rr.map fun q => ⟨(σ.withStorage q.1).setLocal i (some q.2), List.prefix_refl _⟩
+  source_eq := expr_run G F n nps ph ops path calls e l outer st hexpr
+  intrinsic_eq := by rw [rebind_eq, hr]
+local notation "pair" => rebind (R := R) (M := M) (k := k) G F n nps ph ops path calls l outer st e hexpr σ i rhs hr
+abbrev RebindAgree : Prop := (pair).Agree
+theorem rebind_fail {w after e} (hs : (pair).source = (.error w, after))
+    (hi : (pair).intrinsic = .error e) : src = (.error w, after) ∧ tgt = .error e :=
+  (pair).paired_fail hs hi
+theorem rebind_ok {v after o} (hs : (pair).source = (.ok v, after))
+    (hi : (pair).intrinsic = .ok o) : src = (.ok v, after) ∧ tgt = .ok o :=
+  (pair).paired_ok hs hi
+theorem rebind_compose_total (Rel : (pair).Relation)
+    (hcases : Cases (pair).source (pair).intrinsic Rel) : Rel src tgt :=
+  (pair).compose_total Rel hcases
+theorem rebind_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+    (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
+      Rel (.error w, after) (.error e))
+    (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
+      Rel (.ok v, after) (.ok o)) : Rel src tgt :=
+  (pair).compose Rel ha hff hoo
+end Rebind
+end Push
+
+section DeclarationPush
+open Solidity.Source Solidity.Source.AssumptionV2
+variable {E : Env} {R : List STy} {M : Bool} {k : SCtx} {Γs : RCtx}
+variable (G : Glob E) (F : Fr) (n nps : Nat) (ph : Option (Continuation E))
+  (ops : StatementCalls E) (path : List Nat) (calls : List Decl)
+  (l : Locals E.layout Γs) (outer : Locals E.layout []) (st : St E)
+  {σs τ : STy} (e : RExpr E Γs σs) (fit : σs.implicit E.isBase E.mapFree τ = true)
+  {r l1 st1} (hexpr : (ops.expression F (path ++ [0]) calls e).run (l, st) = (r, (l1, st1)))
+  {rc} (hconv : ∀ rv, r = .ok rv →
+    (convRV F n τ rv >>= getV : EM E Γs _).run (l1, st1) = rc)
+  (σ : State C Γ) {p : PrimTy} (i : Idx (.val p :: Γ) (.val p))
+  (b : SPath C (.val p :: Γ) (.array (.prim p))) {rp}
+  (hp : TRun.push b none (σ.push (t := .val p) (PrimTy.dflt p)) = rp)
+local notation "src" => ExceptT.run (StatementStep.old (R := R) (M := M) (k := k) G F n nps ph ops path calls (RStmt.declInit e fit) l) (outer, st)
+local notation "tgt" => TRun.seq (TRun.declLocal p none) (TRun.assignLocalPush i b) σ
+
+/-- `T y = b.push();`: `declLocal p none`, then the push bound to `y`; the Source
+initializer, conversion and declaration exact from the named results. -/
+def declPush : ExactPair src tgt where
+  source := initializerFrom outer r st1 rc
+  intrinsic := rp.map fun o =>
+    ⟨o.st.setLocal i (PrimTy.dflt p), (List.prefix_refl _).trans o.ext⟩
+  source_eq := by
+    rw [declInit_run G F n nps ph ops path calls e fit l outer st hexpr]
+    cases hr : r with
+    | error w => rfl
+    | ok rv => simp only [initFrom, initializerFrom, hconv rv hr]; rfl
+  intrinsic_eq := by
+    show (TRun.assignLocalPush i b _).map _ = _
+    rw [assignLocalPush_eq, hp]
+    cases rp <;> rfl
+local notation "pair" => declPush (R := R) (M := M) (k := k) G F n nps ph ops path calls l outer st e fit hexpr hconv σ i b hp
+abbrev DeclPushAgree : Prop := (pair).Agree
+theorem declPush_fail {w after e} (hs : (pair).source = (.error w, after))
+    (hi : (pair).intrinsic = .error e) : src = (.error w, after) ∧ tgt = .error e :=
+  (pair).paired_fail hs hi
+theorem declPush_ok {v after o} (hs : (pair).source = (.ok v, after))
+    (hi : (pair).intrinsic = .ok o) : src = (.ok v, after) ∧ tgt = .ok o :=
+  (pair).paired_ok hs hi
+theorem declPush_compose_total (Rel : (pair).Relation)
+    (hcases : Cases (pair).source (pair).intrinsic Rel) : Rel src tgt :=
+  (pair).compose_total Rel hcases
+theorem declPush_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+    (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
+      Rel (.error w, after) (.error e))
+    (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
+      Rel (.ok v, after) (.ok o)) : Rel src tgt :=
+  (pair).compose Rel ha hff hoo
+end DeclarationPush
+
+/-! ## Plain and compound assignment writes
+
+At the actual expression evaluator, as `delete`: the Source RHS and location are
+named results (`hrhs`, `hloc`), the intrinsic value and place likewise. -/
+
+section Assignment
+open Solidity.Source Solidity.Source.AssumptionV2
+variable {E : Env} {Γs : RCtx} (G : Glob E) (F : Fr) (n : Nat) (known : Bool)
+  (calls : ExpressionCalls E) (path : List Nat) (s0 : AssumptionV2.State E Γs)
+  (σ : State C Γ) {p : PrimTy} (v : Val C Γ p) {rv} (hv : v.evalT σ = rv)
+
+section Plain
+variable {τ : STy} (lv : RLVal E Γs τ) (rhs : RExpr E Γs τ) {r s1 rl s2}
+  (hrhs : (calls.arguments (path ++ [1]) (.expr rhs)).run s0 = (r, s1))
+  (hloc : (calls.location (path ++ [0]) lv).run s1 = (rl, s2))
+local notation "src" => ExceptT.run (ExpressionStep.run G F n known calls path (RExpr.assign lv rhs)) s0
+
+section Local
+variable (i : Idx Γ (.val p))
+local notation "tgt" => TRun.assignLocal i v σ
+/-- `x = e` to a value local: Source RHS, location and write; intrinsic value and set. -/
+def assignLocal : ExactPair src tgt where
+  source := if known = false ∧ τ.containsCalldata = true then
+      (.error (.source (.stuck "unsupported calldata observation")), s0)
+    else assignFrom F n s1 s2 r rl
+  intrinsic := rv.map fun x => ⟨σ.setLocal i x, List.prefix_refl _⟩
+  source_eq := assign_run G F n known calls path lv rhs s0 hrhs hloc
+  intrinsic_eq := by rw [assignLocal_run, hv]
+local notation "pair" => assignLocal G F n known calls path s0 σ v hv lv rhs hrhs hloc i
+abbrev AssignLocalAgree : Prop := (pair).Agree
+theorem assignLocal_fail {w after e} (hs : (pair).source = (.error w, after))
+    (hi : (pair).intrinsic = .error e) : src = (.error w, after) ∧ tgt = .error e :=
+  (pair).paired_fail hs hi
+theorem assignLocal_ok {v after o} (hs : (pair).source = (.ok v, after))
+    (hi : (pair).intrinsic = .ok o) : src = (.ok v, after) ∧ tgt = .ok o :=
+  (pair).paired_ok hs hi
+theorem assignLocal_compose_total (Rel : (pair).Relation)
+    (hcases : Cases (pair).source (pair).intrinsic Rel) : Rel src tgt :=
+  (pair).compose_total Rel hcases
+theorem assignLocal_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+    (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
+      Rel (.error w, after) (.error e))
+    (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
+      Rel (.ok v, after) (.ok o)) : Rel src tgt :=
+  (pair).compose Rel ha hff hoo
+end Local
+
+section Storage
+variable (place : Loc C Γ (.prim p)) {rref} (hplace : place.resolveT σ = rref)
+local notation "tgt" => TRun.assign place (Src.val v) σ
+/-- `l = e` to storage: Source RHS, location and store; intrinsic value, place and write. -/
+def assignStorage : ExactPair src tgt where
+  source := if known = false ∧ τ.containsCalldata = true then
+      (.error (.source (.stuck "unsupported calldata observation")), s0)
+    else assignFrom F n s1 s2 r rl
+  intrinsic := rv >>= fun x => rref >>= fun ref =>
+    (TRes.ofOpt (σ.storage.write ref (.prim x))).map fun st =>
+      ⟨σ.withStorage st, List.prefix_refl _⟩
+  source_eq := assign_run G F n known calls path lv rhs s0 hrhs hloc
+  intrinsic_eq := by rw [assign_val_run, hv, hplace]
+local notation "pair" => assignStorage G F n known calls path s0 σ v hv lv rhs hrhs hloc place hplace
+abbrev AssignStorageAgree : Prop := (pair).Agree
+theorem assignStorage_fail {w after e} (hs : (pair).source = (.error w, after))
+    (hi : (pair).intrinsic = .error e) : src = (.error w, after) ∧ tgt = .error e :=
+  (pair).paired_fail hs hi
+theorem assignStorage_ok {v after o} (hs : (pair).source = (.ok v, after))
+    (hi : (pair).intrinsic = .ok o) : src = (.ok v, after) ∧ tgt = .ok o :=
+  (pair).paired_ok hs hi
+theorem assignStorage_compose_total (Rel : (pair).Relation)
+    (hcases : Cases (pair).source (pair).intrinsic Rel) : Rel src tgt :=
+  (pair).compose_total Rel hcases
+theorem assignStorage_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+    (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
+      Rel (.error w, after) (.error e))
+    (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
+      Rel (.ok v, after) (.ok o)) : Rel src tgt :=
+  (pair).compose Rel ha hff hoo
+end Storage
+end Plain
+
+section Compound
+variable {τ σt : STy} (aop : AssignOp) (lv : RLVal E Γs τ) (rhs : RExpr E Γs σt)
+  (hfit : aop.fits E.isBase E.mapFree σt τ = true) {r s1 rl s2}
+  (hrhs : (calls.arguments (path ++ [1]) (.expr rhs)).run s0 = (r, s1))
+  (hloc : (calls.location (path ++ [0]) lv).run s1 = (rl, s2))
+  (op : BinOp) (place : OpLoc C Γ p)
+local notation "src" => ExceptT.run (ExpressionStep.run G F n known calls path (RExpr.compound aop lv rhs hfit)) s0
+local notation "tgt" => TRun.opAssign op place v σ
+/-- `l op= e` to a local or storage place: Source RHS, location, read, operation and
+write; intrinsic value, then the place's checked store (its overflow kept). -/
+def compound : ExactPair src tgt where
+  source := if known = false ∧ τ.containsCalldata = true then
+      (.error (.source (.stuck "unsupported calldata observation")), s0)
+    else compoundFrom F n aop s1 s2 r rl
+  intrinsic := rv >>= place.storeT σ op
+  source_eq := compound_run G F n known calls path aop lv rhs hfit s0 hrhs hloc
+  intrinsic_eq := by rw [opAssign_run, hv]
+local notation "pair" => compound G F n known calls path s0 σ v hv aop lv rhs hfit hrhs hloc op place
+abbrev CompoundAgree : Prop := (pair).Agree
+theorem compound_fail {w after e} (hs : (pair).source = (.error w, after))
+    (hi : (pair).intrinsic = .error e) : src = (.error w, after) ∧ tgt = .error e :=
+  (pair).paired_fail hs hi
+theorem compound_ok {v after o} (hs : (pair).source = (.ok v, after))
+    (hi : (pair).intrinsic = .ok o) : src = (.ok v, after) ∧ tgt = .ok o :=
+  (pair).paired_ok hs hi
+theorem compound_compose_total (Rel : (pair).Relation)
+    (hcases : Cases (pair).source (pair).intrinsic Rel) : Rel src tgt :=
+  (pair).compose_total Rel hcases
+theorem compound_compose (Rel : (pair).Relation) (ha : (pair).Agree)
+    (hff : ∀ w after e, (pair).source = (.error w, after) → (pair).intrinsic = .error e →
+      Rel (.error w, after) (.error e))
+    (hoo : ∀ v after o, (pair).source = (.ok v, after) → (pair).intrinsic = .ok o →
+      Rel (.ok v, after) (.ok o)) : Rel src tgt :=
+  (pair).compose Rel ha hff hoo
+end Compound
+end Assignment
 end Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightCompose
