@@ -228,6 +228,24 @@ namespace Solidity.ModifiedCallbackClosureV2.Generic
 
 open Semantics ElabAgree.HoistConditional ElabKnotLaws.Hoist
 
+/-- A folded call is its own source: folding never produces a call from a literal. -/
+theorem folded_call {e : RawExpr} {f : String} {args : List RawExpr}
+    (h : e.foldConst = .ok (.call f args)) : RawExpr.call f args = e := by
+  rcases ElabHoist.foldConst_same_or_lit e (.call f args) h with same | lit
+  · exact same
+  · cases lit
+
+/-- Every hash name is the spelling of a hash kind. -/
+theorem hash_kind {f : String} (hash : isHashName f = true) :
+    ∃ kind : HashKind, kind.toStr = f := by
+  cases kind_eq : HashKind.ofName? f with
+  | none => simp only [isHashName, kind_eq, Option.isSome_none, Bool.false_eq_true] at hash
+  | some kind =>
+    refine ⟨kind, ?_⟩
+    unfold HashKind.ofName? at kind_eq
+    split at kind_eq <;> cases kind_eq <;> rfl
+
+
 /-- Assemble the selected nonrecursive production cases at the measured knot
 and its actual entry cutoff. Equality of `.run sc` retains every incoming
 context, locals, counter and memo, and the complete success or error result.
@@ -271,11 +289,7 @@ theorem nonrecursive_dispatch {C : Contract} [FreshNames]
         have name_eq : kind.toStr = f := by
           unfold HashKind.ofName? at kind_eq
           split at kind_eq <;> cases kind_eq <;> rfl
-        have original : RawExpr.call f args = e := by
-          rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
-          · exact same
-          · cases lit
-        subst e
+        obtain rfl := folded_call folded_to
         rw [← name_eq] at builtin bad ⊢
         exact hashBadArity_entry_cut_run μ (μ (.hoist (.call kind.toStr args)) sc)
           K kind args sc st memo builtin bad
@@ -370,11 +384,7 @@ theorem decodeBadArity_dispatch {C : Contract} [FreshNames]
     | call f args =>
       simp only [folded_to] at selected
       obtain ⟨builtin, decoder, bad⟩ := selected
-      have original : RawExpr.call f args = e := by
-        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
-        · exact same
-        · cases lit
-      subst e
+      obtain rfl := folded_call folded_to
       have name : f = "abi.decode" ∨ f = abiDecodeName := by
         simpa only [Bool.or_eq_true, beq_iff_eq] using decoder
       funext st memo
@@ -411,11 +421,7 @@ theorem erc7201Literal_dispatch {C : Contract} [FreshNames]
     | call f args =>
       simp only [folded_to] at selected
       obtain ⟨builtin, name, literal⟩ := selected
-      have original : RawExpr.call f args = e := by
-        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
-        · exact same
-        · cases lit
-      subst e
+      obtain rfl := folded_call folded_to
       subst f
       cases args with
       | nil => contradiction
@@ -450,11 +456,7 @@ theorem publicDecodeTuple_dispatch {C : Contract} [FreshNames]
   | ok folded =>
     cases folded with
     | call f args =>
-      have original : RawExpr.call f args = e := by
-        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
-        · exact same
-        · cases lit
-      subst e
+      obtain rfl := folded_call folded_to
       cases args with
       | nil => simp only [folded_to] at selected
       | cons b rest =>
@@ -500,11 +502,7 @@ theorem internalDecodeMalformed_dispatch {C : Contract} [FreshNames]
     | call f args =>
       simp only [folded_to] at selected
       obtain ⟨builtin, name, malformed⟩ := selected
-      have original : RawExpr.call f args = e := by
-        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
-        · exact same
-        · cases lit
-      subst e
+      obtain rfl := folded_call folded_to
       subst f
       funext st memo
       apply decodeBadArity_entry_cut_run μ (μ (.hoist (.call abiDecodeName args)) sc)
@@ -740,11 +738,7 @@ theorem conversionBadArity_dispatch (C : Contract) [FreshNames]
     | call f args =>
       simp only [folded_to] at selected
       obtain ⟨conversion, bad⟩ := selected
-      have original : RawExpr.call f args = e := by
-        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
-        · exact same
-        · cases lit
-      subst e
+      obtain rfl := folded_call folded_to
       cases chosen : ElabAgree.Conversion.select C sc f args with
       | none => simp only [chosen, Option.isSome_none, Bool.false_eq_true] at conversion
       | some arm =>
@@ -853,11 +847,7 @@ theorem bytesPrefixRefusal_dispatch {C : Contract} [FreshNames]
     | call f args =>
       simp only [folded_to] at selected
       obtain ⟨builtin, isPrefix, refused⟩ := selected
-      have original : RawExpr.call f args = e := by
-        rcases ElabHoist.foldConst_same_or_lit e (.call f args) folded_to with same | lit
-        · exact same
-        · cases lit
-      subst e
+      obtain rfl := folded_call folded_to
       funext st memo
       change hoistWith C
         (ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.call f args)) sc) K))
@@ -1350,6 +1340,119 @@ theorem zeroModulus_dispatch {C : Contract} [FreshNames] {α : Type} [WellFounde
           simp only [const, Int.zero_emod, bne_self_eq_false, Bool.or_false, beq_iff_eq, nonzero,
             ↓reduceIte, Int.zero_ediv, bind_pure_comp, pure_bind]; rfl
       · cases lit
+    | _ => simp only [folded_to] at selected
+
+
+/-- Hoisting a tuple through the record of any callback family refuses. -/
+theorem tuple_refused {C : Contract} [FreshNames]
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (sc : ElabScope) (ts : List RawExpr)
+    (out : SProg C × RawExpr) :
+    ¬ ElabAgree.Out sc ((ElabAgree.callBodyRec C K).hoist (.tuple ts)) out := by
+  rintro ⟨st, memo, st', memo', success⟩
+  rw [structural_entry] at success
+  change hoistWith C (ElabAgree.callBodyRec C K) (.tuple ts) sc st memo = _ at success
+  unfold hoistWith at success
+  change Except.error _ = Except.ok _ at success
+  cases success
+
+/-- A single tuple hash argument refuses before any callback, at any knot. -/
+theorem hashTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) =>
+        sc.funs.all (·.1 != f) = true ∧ isHashName f = true ∧
+          f ≠ "ecrecover" ∧ ∃ ts, args = [.tuple ts]
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨builtin, hash, unary, ts, rfl⟩ := selected
+      obtain rfl := folded_call folded_to
+      obtain ⟨kind, rfl⟩ := hash_kind hash
+      have child : ElabAgree.Agree sc
+          ((ElabAgree.callBodyRec C (ElabV2.cut μ
+            (μ (.hoist (.call kind.toStr [.tuple ts])) sc) K)).hoist (.tuple ts))
+          ((ElabAgree.callBodyRec C K).hoist (.tuple ts)) := fun st memo => by
+        simp only [structural_entry]
+        exact leaf_cut_run μ _ K (.tuple ts) (.tuple ts) sc st memo rfl trivial
+      funext st memo
+      change knotF C (ElabV2.cut μ (μ (.hoist (.call kind.toStr [.tuple ts])) sc) K)
+          (.hoist (.call kind.toStr [.tuple ts])) sc st memo =
+        knotF C K (.hoist (.call kind.toStr [.tuple ts])) sc st memo
+      rw [hash_entry_run _ _ _ _ _ _ builtin, hash_entry_run _ _ _ _ _ _ builtin]
+      exact ElabAgree.hoistHashWith_single_agree C _ _ _ _ _ _ sc kind.toStr (.tuple ts)
+        unary child (fun out success => (tuple_refused _ sc ts out success).elim)
+        (fun out _ _ success _ _ => (tuple_refused _ sc ts out success).elim) st memo
+    | _ => simp only [folded_to] at selected
+
+
+/-- The bad receivers of `abi.encodeCall`: a field of a boolean or a tuple. -/
+abbrev BadFieldReceiver (g : RawExpr) : Prop :=
+  match g with
+  | .field (.bool _) _ | .field (.tuple _) _ => True
+  | _ => False
+
+/-- `abi.encodeCall` refuses a bad field receiver at every context. -/
+theorem badField_refused (C : Contract) [FreshNames] (Γ : ECtx) (g t : RawExpr)
+    (bad : BadFieldReceiver g) :
+    encodeSelector? C Γ "abi.encodeCall" [g, t] =
+      .error "abi.encodeCall: an external function member is required" := by
+  cases g with
+  | field r f =>
+    have member : extMember? C Γ (r.field f) = none := by
+      cases r <;> try contradiction
+      all_goals
+        simp only [extMember?]
+        split
+        · simp only [extRecv?, synth, pure, Except.pure, Option.map]
+        · rfl
+    unfold encodeSelector?
+    split <;> simp_all
+    obtain ⟨rfl, rfl⟩ := ‹r.field f = _ ∧ t = _›
+    simp_all
+    rfl
+  | _ => contradiction
+
+/-- A two-argument `abi.encodeCall` with a bad field receiver refuses before
+receiver handling or effects, at any knot. -/
+theorem selectorCallFieldRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f [g, _]) =>
+        sc.funs.all (·.1 != f) = true ∧ f = "abi.encodeCall" ∧ BadFieldReceiver g
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      rcases args with _ | ⟨g, _ | ⟨t, _ | _⟩⟩
+      all_goals simp only [folded_to] at selected
+      obtain ⟨builtin, rfl, bad⟩ := selected
+      obtain rfl := folded_call folded_to
+      funext st memo
+      change knotF C _ (.hoist (.call "abi.encodeCall" [g, t])) sc st memo =
+        knotF C _ (.hoist (.call "abi.encodeCall" [g, t])) sc st memo
+      rw [selector_entry_run _ _ _ _ _ _ (Or.inr (Or.inr rfl)) builtin,
+        selector_entry_run _ _ _ _ _ _ (Or.inr (Or.inr rfl)) builtin]
+      simp only [selectorPreparation, bind_assoc]
+      apply bind_run sc st memo _ _ _ _ rfl
+      intro Γ s m _
+      rw [badField_refused C Γ g t bad]
+      exact ElabAgree.agree_throw_bind _ _ _ s m
     | _ => simp only [folded_to] at selected
 
 /-- Instance at the measured modified knot: the selected nonrecursive hoist

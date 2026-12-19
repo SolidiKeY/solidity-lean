@@ -23,7 +23,7 @@ Elab.KnotStable.StmtTryConditional	148126	c06a57018b78f631
 Elab.KnotV2	117	c06a57018b78f631
 Elab.KnotV2Assembled	69708
 Elab.ModifiedCallbackClosureV2	437514	c06a57018b78f631
-Elab.ModifiedCallbackFunctionalV2	173082	c06a57018b78f631
+Elab.ModifiedCallbackFunctionalV2	189158	c06a57018b78f631
 Elab.Total	819086	c06a57018b78f631
 Elab.UncheckedNegationEntryV2	1260565	c06a57018b78f631
 Elab.UncheckedNegationEntryV2.Output	248804	c06a57018b78f631
@@ -239,9 +239,9 @@ Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceElement	215522	c06a57018b7
 Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceName	5830	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion	17069	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndex	60733	c06a57018b78f631
-Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexContext	1242	c06a57018b78f631
+Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexContext	8269	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexDeclaration	699	c06a57018b78f631
-Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexRows	20535	c06a57018b78f631
+Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexRows	39343	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarLookup	5801	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRecapture	1227	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRetained	994	c06a57018b78f631
