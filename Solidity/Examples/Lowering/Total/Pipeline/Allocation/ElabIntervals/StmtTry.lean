@@ -152,12 +152,24 @@ private def selfRet (T : String) := returning (.env .selfAddress) (.named T)
     (.tryCall (.call "I" [.num 0]) "g" [] [] [.eval [.num 1]] [] none [] []) with
   | .ok ((P, (Γ, n)), _) => P.length == 1 && Γ.isEmpty && n == 6
   | .error _ => false
--- Return binder checks: a reference return and a narrow return without a frame.
+-- With `I` a declared function the call is kept as the receiver and refused.
+#guard match tryWith (callbacks 0 true) [("I", { params := [], body := [] })]
+    (.tryCall (.call "I" [.num 0]) "g" [] [] [.eval [.num 1]] [] none [] []) with
+  | .error _ => true
+  | .ok _ => false
+-- Return binder checks: a reference return; a narrow return to a non-self receiver.
 #guard refusedWith (callbacks 0 true) [] (returning (.num 0) (.array (.named "uint256")))
   "r: an external call returns a value"
 #guard refusedWith (callbacks 0 true) [] (returning (.num 0) (.named "uint8"))
   "a narrow return value of an external call needs a resolved self frame"
--- Static-self classification needs a selected body and a matching declaration.
+-- Static self without a selected body skips the declaration checks (uint256
+-- succeeds with no callee) and still refuses a narrow return.
+#guard match tryWith (callbacks 0 true) [] (selfRet "uint256") with
+  | .ok ((P, (Γ, n)), _) => P.length == 1 && Γ.isEmpty && n == 6
+  | .error _ => false
+#guard refusedWith (callbacks 0 true) [] (selfRet "uint8")
+  "a narrow return value of an external call needs a resolved self frame"
+-- With a selected body, static self needs a matching declaration.
 #guard refusedWith (selfFrame 0) [] (selfRet "uint256")
   "a self-call result needs its callee declaration"
 #guard refusedWith (selfFrame 0)
@@ -168,8 +180,9 @@ private def selfRet (T : String) := returning (.env .selfAddress) (.named T)
 private def progLength {C : Contract} {Γ Δ : Ctx} : Prog C Γ Δ → Nat
   | .nil => 0
   | .cons _ P => progLength P + 1
--- Compatible returns declare `r`; narrow and address returns get one decode
--- `require` ahead of the (here empty) success body, a full-width uint none.
+-- Compatible returns bind `r`; narrow and address returns get one decode
+-- `require` (reading the declared `r`) ahead of the non-emitting success body,
+-- which still advances the counter; a full-width uint gets none.
 private def selfOk (T : String) (ret : Ty) (widths : List (String × Nat))
     (checks : Nat) : Bool :=
   match tryWith (selfFrame 0) [("g", callee ret widths)] (selfRet T) with
