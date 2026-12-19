@@ -7,10 +7,11 @@ witness, the input rows and the input context stay inputs. Any index `x[k]` has 
 context, in storage (`capture_reference_index_context`) and memory or calldata
 (`capture_mem_reference_index_context`): kept or a fresh slot; its Source declaration needs the
 index's own child inference. A storage mapping with a reference value has the same at any key
-(`capture_mapping_index_context`, through `RetainedRows.mapping_under`), except `bytes`/`string`
-keys. A struct member `x.f` of reference type has the same in storage and memory
+(`capture_mapping_index_context`, through `RetainedRows.mapping_under`), and with `bytes`/`string`
+keys erased to a hash (`capture_hashed_mapping_index_context`). A struct member `x.f` of reference type has the same in storage and memory
 (`capture_struct_member_context`, `capture_mem_struct_member_context`), with the member's witness
-and `structWidths` rows as inputs. Fixed-length heads at other indices are not treated.
+and `structWidths` rows as inputs. Fixed-length heads have the same at any in-bounds index
+(`capture_fixed_index_context`, `capture_mem_fixed_index_context`).
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (Syn STy Typed)
@@ -305,6 +306,55 @@ theorem capture_mapping_index_context (S : Source.Ctx) (L : List (String × STy)
       (.cons x (.storage C S (.mapping keyShape keyTyped w) aligned) prior)
 
 
+/-- Storage capture of `m[k]` into a local `mapping(bytes => E) storage m` or
+`mapping(string => E) storage m` (the key erased to a `uint` hash, `hashKeyRows`) with a witnessed
+reference value type `E`: as `capture_mapping_index_context`. Source inference of `k` is not
+treated. -/
+theorem capture_hashed_mapping_index_context (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (k : RawExpr) (κ : STy) (key : κ = .bytes .memory ∨ κ = .string .memory)
+    {raw R canonical t τ} (w : ErasedWitness C S .storage raw (.ref R) canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (aligned : RetainedRows (.ref (.mapping .uint (.ref R)))
+      (hashKeyRows ++ canonical.map fun (k,n) => ("[]" ++ k,n)) rows)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.index (.name x) k) sc
+      (((x, .alias (.mapping .uint (.ref R)) rows) :: locals), next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .index (.name x) k) ∧
+          locals1 = (x, .alias (.mapping .uint (.ref R)) rows) :: locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: (x, .mapping κ τ) :: L)) := by
+  obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
+  refine ⟨memo_eq, ?_⟩
+  have synthesis : ∃ sp, synth C (ECtx.toNCtx ((x, .alias (.mapping .uint (.ref R)) rows) :: locals))
+      (.index (.name x) k) = .ok (.path (.ref R) sp) := by
+    cases hs : synth C (ECtx.toNCtx ((x, .alias (.mapping .uint (.ref R)) rows) :: locals))
+        (.index (.name x) k) with
+    | error err =>
+      simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+        MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+        Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+        StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
+      cases run
+    | ok u =>
+      rw [synth, synth_alias_cons] at hs
+      simp only [bind, Except.bind] at hs
+      split at hs
+      · cases hs
+      · cases hs; exact ⟨_, rfl⟩
+  obtain ⟨sp, hs⟩ := synthesis
+  rcases outcome.storage_shape C hs with kept | ⟨y, output, spelling, bindings⟩
+  · exact .inl kept
+  · refine .inr ⟨y, output, spelling, ?_⟩
+    rw [bindings, mapping_index_shape]
+    have value := RetainedRows.mapping_under .uint (.ref R) [("#hash", 1)] _ rows
+      (w.reference_root_absent C) aligned
+    refine .cons _ (.storage C S w value) (.cons x ?_ prior)
+    rcases key with rfl | rfl
+    · exact .storage C S (.bytesMapping w) aligned
+    · exact .storage C S (.stringMapping w) aligned
+
 /-- A member `x.f` of reference type of a storage struct head synthesizes a storage path. -/
 private theorem synth_alias_field (x f s : String) (R : RefTy) (rows : List (String × Nat))
     (locals : ECtx) (field : C.fieldType s f = some (.ref R))
@@ -439,5 +489,131 @@ theorem capture_mem_struct_member_context (S : Source.Ctx) (L : List (String × 
   · refine .inr ⟨y, output, spelling, ?_⟩
     rw [bindings, mem_field_shape C x f s rows locals R field]
     exact .cons _ (.memory C S loc hl w member) prior
+
+/-- Any in-bounds index into a storage fixed-length reference-array head synthesizes a storage
+path; a literal index past the end is refused by `synth`, so the run fails. -/
+private theorem synth_fixed_index (x : String) (R : RefTy) (n : Nat) (rows : List (String × Nat))
+    (locals : ECtx) (k : RawExpr) {t : TExpr C (ECtx.toNCtx ((x, .alias (.fixed (.ref R) n) rows) ::
+      locals)).ctx}
+    (hs : synth C (ECtx.toNCtx ((x, .alias (.fixed (.ref R) n) rows) :: locals))
+      (.index (.name x) k) = .ok t) :
+    ∃ sp, t = .path (.ref R) sp := by
+  rw [synth, synth_alias_cons] at hs
+  simp only [bind, Except.bind] at hs
+  repeat' split at hs
+  all_goals first | cases hs | (cases hs; exact ⟨_, rfl⟩) | skip
+  all_goals exact ⟨_, rfl⟩
+
+/-- Indexing a fixed-length reference-array head at any index rebases its original rows. -/
+theorem fixed_index_shape (x : String) (R : RefTy) (n : Nat) (rows : List (String × Nat))
+    (locals : ECtx) (k : RawExpr) :
+    exprShape C ((x, .alias (.fixed (.ref R) n) rows) :: locals) (.index (.name x) k) =
+      shapeUnder rows "[]" := by
+  simp [exprShape, placeShape, widthPath?, Semantics.lookupBy]
+
+/-- The memory counterpart of `synth_fixed_index`. -/
+private theorem synth_mem_fixed_index (x : String) (R : RefTy) (n : Nat)
+    (rows : List (String × Nat)) (locals : ECtx) (k : RawExpr)
+    {t : TExpr C (ECtx.toNCtx ((x, .mem (.fixed (.ref R) n) rows) :: locals)).ctx}
+    (hs : synth C (ECtx.toNCtx ((x, .mem (.fixed (.ref R) n) rows) :: locals))
+      (.index (.name x) k) = .ok t) :
+    ∃ mp, t = .mpath (.ref R) mp := by
+  cases hm : (Ty.ref (.fixed (.ref R) n)).mapFree
+  · rw [synth, synth_mem_cons_refused C x _ rows locals hm] at hs
+    cases hs
+  · rw [synth, synth_mem_cons C x _ rows locals hm] at hs
+    simp only [bind, Except.bind] at hs
+    repeat' split at hs
+    all_goals first | cases hs | (cases hs; exact ⟨_, rfl⟩) | skip
+    all_goals exact ⟨_, rfl⟩
+
+/-- The memory counterpart of `fixed_index_shape`. -/
+theorem mem_fixed_index_shape (x : String) (R : RefTy) (n : Nat) (rows : List (String × Nat))
+    (locals : ECtx) (k : RawExpr) :
+    exprShape C ((x, .mem (.fixed (.ref R) n) rows) :: locals) (.index (.name x) k) =
+      shapeUnder rows "[]" := by
+  simp [exprShape, placeShape, widthPath?, Semantics.lookupBy]
+
+/-- `capture_reference_index_context` for a fixed-length head `x : E[n] storage` at any index
+`k`. A literal index at or past `n` makes the run fail, so it is not a case here; Source
+inference of `k` is not treated. -/
+theorem capture_fixed_index_context (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (k : RawExpr) (n : Nat)
+    (length : Source.arrayLen (.some (.lit (.num (.dec n 0 0)))) = some (some n))
+    {raw R canonical t τ} (w : ErasedWitness C S .storage raw (.ref R) canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (aligned : RetainedRows (.fixed (.ref R) n) (canonical.map fun (k,n) => ("[]" ++ k,n)) rows)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.index (.name x) k) sc
+      (((x, .alias (.fixed (.ref R) n) rows) :: locals), next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .index (.name x) k) ∧
+          locals1 = (x, .alias (.fixed (.ref R) n) rows) :: locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: (x, .array .storage τ (some n)) :: L)) := by
+  obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
+  refine ⟨memo_eq, ?_⟩
+  have synthesis : ∃ sp, synth C (ECtx.toNCtx ((x, .alias (.fixed (.ref R) n) rows) :: locals))
+      (.index (.name x) k) = .ok (.path (.ref R) sp) := by
+    cases hs : synth C (ECtx.toNCtx ((x, .alias (.fixed (.ref R) n) rows) :: locals))
+        (.index (.name x) k) with
+    | error err =>
+      simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+        MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+        Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+        StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
+      cases run
+    | ok u =>
+      obtain ⟨sp, rfl⟩ := synth_fixed_index C x R n rows locals k hs
+      exact ⟨sp, rfl⟩
+  obtain ⟨sp, hs⟩ := synthesis
+  rcases outcome.storage_shape C hs with kept | ⟨y, output, spelling, bindings⟩
+  · exact .inl kept
+  · refine .inr ⟨y, output, spelling, ?_⟩
+    rw [bindings, fixed_index_shape]
+    exact .cons _ (.storage C S w
+      (RetainedRows.array_under (.ref R) _ rows (w.reference_root_absent C) aligned))
+      (.cons x (.storage C S (.fixed n length w) aligned) prior)
+
+/-- The memory and calldata counterpart of `capture_fixed_index_context`. -/
+theorem capture_mem_fixed_index_context (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (k : RawExpr) (n : Nat)
+    (length : Source.arrayLen (.some (.lit (.num (.dec n 0 0)))) = some (some n))
+    (loc : Source.DataLoc) (hl : loc = .memory ∨ loc = .calldata)
+    {raw R canonical t τ} (w : ErasedWitness C S loc raw (.ref R) canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (aligned : RetainedRows (.fixed (.ref R) n) (canonical.map fun (k,n) => ("[]" ++ k,n)) rows)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.index (.name x) k) sc
+      (((x, .mem (.fixed (.ref R) n) rows) :: locals), next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .index (.name x) k) ∧ locals1 = (x, .mem (.fixed (.ref R) n) rows) :: locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: (x, .array loc τ (some n)) :: L)) := by
+  obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
+  refine ⟨memo_eq, ?_⟩
+  have synthesis : ∃ mp, synth C (ECtx.toNCtx ((x, .mem (.fixed (.ref R) n) rows) :: locals))
+      (.index (.name x) k) = .ok (.mpath (.ref R) mp) := by
+    cases hs : synth C (ECtx.toNCtx ((x, .mem (.fixed (.ref R) n) rows) :: locals))
+        (.index (.name x) k) with
+    | error err =>
+      simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+        MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+        Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+        StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
+      cases run
+    | ok u =>
+      obtain ⟨mp, rfl⟩ := synth_mem_fixed_index C x R n rows locals k hs
+      exact ⟨mp, rfl⟩
+  obtain ⟨mp, hs⟩ := synthesis
+  rcases outcome.memory_shape C hs with kept | ⟨y, output, spelling, bindings⟩
+  · exact .inl kept
+  · refine .inr ⟨y, output, spelling, ?_⟩
+    rw [bindings, mem_fixed_index_shape]
+    exact .cons _ (.memory C S loc hl w
+      (RetainedRows.array_under (.ref R) _ rows (w.reference_root_absent C) aligned))
+      (.cons x (.memory C S loc hl (.fixed n length w) aligned) prior)
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
