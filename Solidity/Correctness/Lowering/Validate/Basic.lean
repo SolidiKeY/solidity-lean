@@ -54,26 +54,4 @@ def validated (V : Validator) {E : Source.Env} {returns : List Source.STy} {M l 
   | some output => if V.validate input output then some output else none
   | none => none
 
-/-- Whatever the producer, an emitted output refines its input. -/
-theorem validated_sound (V : Validator) {E : Source.Env} {returns : List Source.STy}
-    {M l u : Bool} {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
-    (producer : Input E returns M l u srcΓ C Γ → Option (Blk C Γ))
-    (input : Input E returns M l u srcΓ C Γ) (output : Blk C Γ)
-    (emitted : validated V producer input = some output) : Refines input output := by
-  unfold validated at emitted
-  split at emitted
-  · split at emitted
-    · cases emitted; exact V.sound _ _ ‹_›
-    · cases emitted
-  · cases emitted
-
-/-- A rejected proposal is refused, never emitted. -/
-theorem validated_of_rejected (V : Validator) {E : Source.Env} {returns : List Source.STy}
-    {M l u : Bool} {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx}
-    (producer : Input E returns M l u srcΓ C Γ → Option (Blk C Γ))
-    (input : Input E returns M l u srcΓ C Γ) (output : Blk C Γ)
-    (proposed : producer input = some output) (rejected : V.validate input output = false) :
-    validated V producer input = none := by
-  simp [validated, proposed, rejected]
-
 end Solidity.Correctness.Lowering.Validate
