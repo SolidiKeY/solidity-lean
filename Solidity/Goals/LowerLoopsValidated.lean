@@ -83,7 +83,7 @@ def sample (E : Source.Env) (s : Source.RStmt E [] false .body [.bool, .bool] [.
   (⟨WhileBreak.mapping, s⟩, o)
 
 /-- `while (i = a) break;`, `for (i = a; ; ) break;`, `for (i = a; ; a = false) break;`,
-`while (i = a) { a = false; continue; }`, `do { i = a; break; } while (c);`,
+`while (i = a) { a = false; continue; }`, `do { i = a; break; } while (a);`,
 `while (i = a) a = false;`, `do { i = a; continue; } while (false);`. -/
 def all (E : Source.Env) : List (Sample E) :=
   [sample E (SourceAssociation.resolved E) IntrinsicProbe.actual.program,
