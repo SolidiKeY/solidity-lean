@@ -67,6 +67,6 @@ theorem not_total :
       cdlIn![old, oldNet]{ find(storage, count) = find(old, count) - 1 }
       cdlIn![old, oldNet]{ true } := by
   obtain ⟨τ, hτ⟩ := exists_of_diamond rfl _ (bump (State.init _))
-  exact TotalSpec.not_of_reverts τ hτ ⟨.revert, rfl, trivial⟩
+  exact TotalSpec.not_of_reverts τ hτ ⟨.revert, rfl, .inl rfl⟩
 
 end Solidity.Examples.TotalSpecs.AlwaysReverts

@@ -1,4 +1,4 @@
-import Solidity.Calculus.TotalSpec.Use
+import Solidity.Calculus.TotalSpec.Basic
 
 /-!
 # Reading a callee off a call
@@ -31,7 +31,7 @@ elab "call_part% " i:num φ:term : term => do
 
 open Tactic in
 /-- The goal's context `H` up to its first modality (`Contract.peel`). -/
-def headContext : TacticM (TSyntax `term) := withMainContext do
+private def headContext : TacticM (TSyntax `term) := withMainContext do
   let ty ← whnfR (← instantiateMVars (← (← getMainGoal).getType))
   let_expr Fml.Valid C φ := ty | throwError "total_contract: expected a goal `⊨ᶠ φ`, scoped"
   let nil := ctxE []

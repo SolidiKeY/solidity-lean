@@ -2242,7 +2242,6 @@ import Solidity.Calculus.TermWk
 import Solidity.Calculus.TheoryRead
 import Solidity.Calculus.TotalSpec.Basic
 import Solidity.Calculus.TotalSpec.Goal
-import Solidity.Calculus.TotalSpec.Use
 import Solidity.Calculus.TraceReduction
 import Solidity.Calculus.Transient
 import Solidity.Calculus.TreeData
