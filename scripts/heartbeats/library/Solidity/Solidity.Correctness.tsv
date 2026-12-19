@@ -229,7 +229,7 @@ Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection	74147	c06a57018b78f63
 Lowering.Total.Decode.SuccessfulExpr.Capture.NameSynthesis	2717	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal	13339	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal	6467	c06a57018b78f631
-Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure	14228	c06a57018b78f631
+Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure	18416	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation	854	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.Rational	207405	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.Reference	18530	c06a57018b78f631
