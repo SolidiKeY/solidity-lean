@@ -480,7 +480,7 @@ Lowering.Total.SuccessfulExpr.Capture.Inventory	137	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.NameTotal	11095	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Nominal	15843	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16401	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.Rational	69164	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Rational	69711	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	64489	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
