@@ -76,7 +76,7 @@ be proved over that interface. Exhaustion is not successful reachability.
 Version/pipeline/fork labels do not by themselves parameterize the run.
 Only proved profile connections count; a matching label is no EVM theorem.
 
-## O14. Havoc for unsupported constructs (`havoc`, opt-in)
+## O14. Havoc for unsupported constructs (semantics only)
 
 Lean only; not yet an import mode. A hole (`SolcJson/Havoc.lean`) reads a construct as
 any halt or a state agreeing outside its footprint (storage, balances, memory,

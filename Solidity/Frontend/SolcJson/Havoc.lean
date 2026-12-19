@@ -3,8 +3,8 @@ import Solidity.Semantics.RunFrame
 /-!
 # Havoc for constructs the model does not express
 
-The opt-in partial import reads an inline `assembly` block or a call to an
-undeclared contract as a hole (`HProg.hole`): any halt, or a state that agrees
+A partial import (not built yet) would read an inline `assembly` block or a
+call to an undeclared contract as a hole (`HProg.hole`): any halt, or a state that agrees
 with the one before outside the hole's `Footprint`, chosen afresh at each
 execution. Supported pieces keep their typed run (`Prog.runR`) and combine by
 the run's own `TRun.seq`/`ite`/`block` (`HProg.fill`). `HProg.Runs.overapprox`:
@@ -19,8 +19,8 @@ namespace Solidity.Frontend.Havoc
 
 open Solidity
 
-/-- What a hole abstracts, its `havoc` key's value: an inline `assembly` block,
-or an external call to a contract this one does not declare. -/
+/-- What a hole abstracts (a future `havoc` key's value): an inline `assembly`
+block, or an external call to a contract this one does not declare. -/
 inductive HavocKind where
   | assembly
   | external
@@ -93,7 +93,7 @@ inductive HProg (C : Contract) : Ctx → Ctx → Type where
       (h₂ : Ext Γ Γ₂) (els : HProg C Γ Γ₂) : HProg C Γ Γ
   | block {Γ Γ₁ : Ctx} (h : Ext Γ Γ₁) (body : HProg C Γ Γ₁) : HProg C Γ Γ
 
-/-- The kinds of hole a body holds: its row's `havoc` assumptions. -/
+/-- The kinds of hole a body holds (what a row's `havoc` key would list). -/
 def HProg.kinds {Γ Γ' : Ctx} : HProg C Γ Γ' → List HavocKind
   | .prog _ => []
   | .hole k _ => [k]

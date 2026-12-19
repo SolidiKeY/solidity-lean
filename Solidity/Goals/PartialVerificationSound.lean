@@ -1,10 +1,10 @@
 import Solidity.Tools.Goal
 import Solidity.Frontend.SolcJson.Havoc
 
-/-! Partial verification (agent usability 5/6): the opt-in import keeps a
-function with an inline `assembly` block or an external call to a contract it
-does not declare, reading the construct as a havoc of everything it may write
-(`Solidity.Frontend.Havoc`). The abstraction over-approximates: every run of
+/-! Partial verification (agent usability 5/6), its semantics only: a body with
+an inline `assembly` block or an external call to an undeclared contract read
+as a havoc of everything the construct may write (`Solidity.Frontend.Havoc`;
+no import mode prints such a body yet). The abstraction over-approximates: every run of
 the contract, whatever the abstracted construct really does within its
 footprint, is a run of the abstracted program, so a row proved on the
 abstraction holds of the contract. Proved against the typed run
@@ -15,8 +15,8 @@ namespace Solidity.Goals
 open Solidity Solidity.Frontend.Havoc
 
 /-- The abstraction over-approximates the contract, is exact without holes,
-contains the callback option's resumptions, and `--deny havoc=…` refuses a
-row whose abstraction used that kind. -/
+contains the callback option's resumptions, and the Lean policy refuses a
+body whose holes use a denied kind (the CLI's `--deny havoc=…` is not built). -/
 @[goal Solidity.Frontend.Havoc.partialVerificationSound_proof "ag5-partial-verification"]
 def partialVerificationSound : Prop :=
   -- Every run of the contract, each hole read by whatever the construct really

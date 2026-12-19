@@ -19,8 +19,8 @@ open Solidity Solidity.Frontend.Havoc
 theorem partialVerificationSound_checked : Solidity.Goals.partialVerificationSound :=
   partialVerificationSound_proof
 
-/-- A row on a body holding an assembly hole lists `havoc=assembly`, and
-`--deny havoc=assembly` refuses it while `--deny havoc=external` keeps it. -/
+/-- A body holding an assembly hole uses the kind `assembly`; the Lean policy
+denying `assembly` refuses it, denying `external` keeps it (no CLI yet). -/
 example {C : Contract} : (HProg.hole (C := C) (Γ := []) .assembly {}).kinds = [.assembly] := rfl
 example : HavocKind.allows [.assembly] [.assembly] = false ∧
     HavocKind.allows [.external] [.assembly] = true := ⟨rfl, rfl⟩
