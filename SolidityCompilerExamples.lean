@@ -78,6 +78,7 @@ import Solidity.Examples.Goals.Pins
 import Solidity.Examples.Goals.Plan
 import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.Shrink
+import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Lowering.Sim.AssociationV2
@@ -322,7 +323,14 @@ import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.Abrupt
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.ExternalCatch
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
+import Solidity.Examples.RedTeam.Backend.AliasNoWorld
+import Solidity.Examples.RedTeam.Backend.TransientSstore
+import Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn
+import Solidity.Examples.RedTeam.Evm.Dup17
 import Solidity.Examples.RedTeam.Statement
+import Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound
+import Solidity.Examples.RedTeam.Statements.InFragmentNames
+import Solidity.Examples.RedTeam.Trust.HeadlineAxioms
 import Solidity.Examples.Roadmap.V16.FramedReasonConsumer
 import Solidity.Examples.Roadmap.V16.LoopControls
 import Solidity.Examples.Source.StaticDepthElaborated

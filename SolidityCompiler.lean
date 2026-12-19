@@ -437,9 +437,6 @@ import Solidity.Correctness.Lowering.Unchecked.UpdateArithmetic
 import Solidity.Correctness.Lowering.Unchecked.VersionedPowerWitness
 import Solidity.Correctness.Lowering.Unchecked.WordUpdateWitness
 import Solidity.Correctness.Sim.Examples
-import Solidity.Counterexamples.DeleteFamilyGenericOverlap
-import Solidity.Counterexamples.PreFixSortAnnotations
-import Solidity.Counterexamples.StaticRuntimeSort
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration
 import Solidity.Docs.ProseCalibrated
@@ -678,7 +675,7 @@ import Solidity.SolcValidation.IrEvalFuel
 import Solidity.SolcValidation.IrExpEvm
 import Solidity.SolcValidation.IrHex
 import Solidity.SortCheck.Parser
-import Solidity.Soundness.RedTeam.Census
+import Solidity.Soundness.RedTeam.Closed
 import Solidity.Source.InferHelpers
 import Solidity.Source.Progress.AllocationReturns
 import Solidity.Source.Progress.EffectCatalogue
