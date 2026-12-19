@@ -71,6 +71,7 @@ import Solidity.Examples.Goals.Headline
 import Solidity.Examples.Goals.Loops
 import Solidity.Examples.Goals.LoopsDecode
 import Solidity.Examples.Goals.LoopsProducer
+import Solidity.Examples.Goals.LowerLoopsValidated
 import Solidity.Examples.Goals.LoweringDiagramV2
 import Solidity.Examples.Goals.LoweringDiagramV3
 import Solidity.Examples.Goals.OpcodeEval
@@ -82,6 +83,7 @@ import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Total
+import Solidity.Examples.Goals.WordLevel
 import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
@@ -214,6 +216,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowExpressionComparison
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionControl
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionOrder
 import Solidity.Examples.Lowering.Total.OperationOverflowExpressionValues
+import Solidity.Examples.Lowering.Total.OperationOverflowFieldCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowHeapProjection
 import Solidity.Examples.Lowering.Total.OperationOverflowInvocationFrames
 import Solidity.Examples.Lowering.Total.OperationOverflowJournalEntriesProjection
@@ -243,6 +246,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopCounterExamples
@@ -352,6 +356,7 @@ import Solidity.Examples.ValidatorsExercised.RationalParse
 import Solidity.Examples.ValidatorsExercised.Reader
 import Solidity.Examples.ValidatorsExercised.YulJsonText
 import Solidity.Examples.ValidatorsExercised.YulStructural
+import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.YulLayout.Geometry
 import Solidity.Examples.YulLayout.InstancesAllocation
 import Solidity.Examples.YulLayout.InstancesMemory
