@@ -70,8 +70,26 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   other than names and `x[0]` (members, mapping or non-literal indices, calls, conditionals)
   keeps its output rows as a premise, except a reference-array element at any index
   (`capture_reference_index_context`, `capture_mem_reference_index_context`) and a storage
-  mapping value at any key (`capture_mapping_index_context`, not for `bytes`/`string` keys):
-  retained context, kept or fresh; that the kept branch is impossible is not proved. Heads rooted at a state variable (`m[k]`, `m.f`) have no theorem.
+  mapping value at any key (`capture_mapping_index_context`; `bytes`/`string` keys in
+  `capture_hashed_mapping_index_context`):
+  retained context, kept or fresh, and never kept for an index or member head
+  (`element_capture_emits`). A struct
+  member of reference type (`capture_struct_member_context`, `capture_mem_struct_member_context`)
+  has the same with its witness and `structWidths` rows as inputs; Source member typing is not
+  derived, and members of primitive type are not treated. A fixed-length head at any in-bounds
+  index (`capture_fixed_index_context`, `capture_mem_fixed_index_context`) has the same. So does
+  an element `m[k]` of a state variable (`capture_state_index_context`), its rows from the
+  contract's `widths`, and a reference-typed member `s.f` of a state struct
+  (`capture_state_member_context`), as for a local struct.
+* Contract, interface and UDVT names: a retained slot at such a type has the erased primitive
+  and width (`RetainedBinding.contract_exact`, `RetainedBinding.udvt_exact`), so a name of such a
+  type captures at any depth with no incompatible case (`capture_contract_name`,
+  `capture_udvt_name`). The UDVT width is the model's of some elementary type; that it is the
+  declared underlying type's is not derived (the binding's Source context is not the caller's).
+  Non-name nominal heads (`address(c)`, `K(a)`, call results) have no theorem.
+* UDVT `T.wrap(a)` and `T.unwrap(a)`: v1's refusal is derived where `T` resolves to the UDVT
+  declaration (`conversion_v1_refused`, `capture_wrap_resolved`, `capture_unwrap_resolved`); the
+  spelling `ExprX`, the v2 type and the operand's synthesis stay premises.
 * `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family.
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
@@ -104,7 +122,15 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_reference_index_context
 #check @capture_mem_reference_index_context
 #check @capture_mapping_index_context
+#check @capture_hashed_mapping_index_context
 #check @RetainedRows.mapping_under
+#check @capture_struct_member_context
+#check @capture_mem_struct_member_context
+#check @capture_fixed_index_context
+#check @capture_mem_fixed_index_context
+#check @capture_state_index_context
+#check @capture_state_member_context
+#check @element_capture_emits
 #check @name_selection_cases
 #check @capture_name_total
 #check @synth_unbound_name
@@ -125,6 +151,10 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_memory_prefix
 #check @capture_mem_selected_mapping_eq
 #check @capture_contract_head_context
+#check @RetainedBinding.contract_exact
+#check @RetainedBinding.udvt_exact
+#check @capture_contract_name
+#check @capture_udvt_name
 #check @capture_udvt_head_context
 #check @capture_udvt_conditional
 #check @capture_erased_name
@@ -145,6 +175,9 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_erased_scalar
 #check @capture_wrap_v2
 #check @capture_unwrap_v2
+#check @conversion_v1_refused
+#check @capture_wrap_resolved
+#check @capture_unwrap_resolved
 /-! Adjacent: `hoistArgsWith` with the identity callback, not a `captureExpr` run. -/
 #check @hoist_scalar_array_tuple_context
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory

@@ -1317,6 +1317,43 @@ example (dst arg : String) (sc : ElabScope) (Γ : ECtx) (dw aw : Nat)
     Guarded (.assign (.name dst) (.unop .neg (.name arg))) sc Γ :=
   ⟨dst, arg, aw, dw, am, dm, rfl, unc, ha, hd⟩
 
+section GenericHoist
+variable [FreshNames] (C : Contract)
+
+/-- The generic nonrecursive hoist assembly discharges the hoist premise at the
+measured modified knot under the published rank, for an actual literal. -/
+example (sc : ElabScope) :
+    (knotF C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.hoist (.num 7)) sc)
+        (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) (.hoist (.num 7))).run sc =
+      (knotF C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C)) (.hoist (.num 7))).run sc :=
+  Generic.modified_nonrecursive_dispatch _ _ sc trivial
+
+/-! Every generic refusal and leaf assembly instantiates at the modified knot. -/
+example := @Generic.opAssign_refusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.numericUnary_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.decodeBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.erc7201Literal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.publicDecodeTuple_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.internalDecodeMalformed_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafUnary_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafBinary_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafShortCircuit_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafConditional_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.conversionBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafAccess_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.bytesPrefixRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafConversion_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.bytesPrefixTypeRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafModular_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafIncDec_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.namedRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorEmptyRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorCallBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorCallCalleeRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.erc7201BadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.zeroModulus_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+end GenericHoist
+
 end MeasuredClosure
 
 end Solidity.ModifiedCallbackClosureV2.Controls
