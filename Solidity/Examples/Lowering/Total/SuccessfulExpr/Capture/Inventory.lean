@@ -6,6 +6,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UdvtInferV2
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.StorageLookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryLookup
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.RationalValue
 /-!
 Declaration inventory of the Capture family (`captureExpr`), by what each headline theorem
 takes as a premise. It records proof status only: it proves nothing, releases no consumer, and
@@ -34,7 +35,9 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   spelling with the same parsed name, and a non-value (`old`, `oldNet`, `kint`) binding.
 * The `ErasedWitness` and `RetainedRows` of the initial context are inputs, not derived from a
   decoded declaration list.
-* Evaluation of a captured rational initializer against the Source rational value.
+* A captured rational initializer that negates a compound (`-(e)` with `e` not a numeral)
+  denotes its quotient or reverts (`capture_rational_initializer`); the revert is real at
+  the `int256` minimum, and whether a Source program reaches it is not established.
 * A reference declared at a type or location other than its initializer's own has only the
   child-conditional outcomes with both guards as premises; no run derives them.
 * Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
@@ -53,6 +56,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_neg_num_source
 #check @capture_rational_source
 #check @capture_rational_correspondence
+#check @rational_synth_denotes
+#check @capture_rational_initializer
 #check @capture_scalar_head_retained
 #check @capture_scalar_conditional_eq
 #check @capture_tuple_refused

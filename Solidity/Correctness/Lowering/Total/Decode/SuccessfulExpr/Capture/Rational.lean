@@ -400,7 +400,8 @@ private theorem synth_neg_nonnum_value (C : Contract) [FreshNames] (Γ : NCtx)
       · cases hs
     · cases hs
 
-private theorem rational_synth_value (C : Contract) [FreshNames] (Γ : NCtx)
+/-- A successful rational synthesis is a value, never a reference. -/
+theorem rational_synth_value (C : Contract) [FreshNames] (Γ : NCtx)
     (e : RawExpr) {an ad : Int} (raw : e.constRat? = some (an, ad))
     {t : TExpr C Γ.ctx} (hs : synth C Γ e = .ok t) : ∃ p v, t = TExpr.val p v := by
   cases e with
