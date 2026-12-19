@@ -404,6 +404,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Subframes
 import Solidity.Correctness.Lowering.Total.OperationOverflowStagedCapture
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
@@ -698,6 +699,7 @@ import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
+import Solidity.WordLevel.Words
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
 import Solidity.Yul.Adapters.CheckedResidualStore

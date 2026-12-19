@@ -698,6 +698,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Total/FullDomain/Concrete.lean` | [versioned-full-domain-decoder.md](unchecked-arithmetic.d/versioned-full-domain-decoder.md) |  |
 | `Correctness/Lowering/Total/Decode/SuccessfulExpr/Capture/Rational.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
 | `Examples/Lowering/Total/SuccessfulExpr/Capture/Rational.lean` | [w2e-capture-rest.md](unchecked-arithmetic.d/w2e-capture-rest.md) |  |
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistSlices.lean` | [w3l-elab-floor-hoist-slices.md](unchecked-arithmetic.d/w3l-elab-floor-hoist-slices.md) |  |
+| `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistSlices.lean` | [w3l-elab-floor-hoist-slices.md](unchecked-arithmetic.d/w3l-elab-floor-hoist-slices.md) |  |
 | `Examples/Lowering/Total/Pipeline/Simulation/ExternalSendCompose.lean` | [w3l-external-send-compose.md](unchecked-arithmetic.d/w3l-external-send-compose.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopCounter.lean`, `Correctness/Lowering/Total/Production.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
 | `Correctness/Lowering/Total/Pipeline/Allocation/LoopFlagSites/Receipts.lean` | [w3l-loop-flag-sites.md](unchecked-arithmetic.d/w3l-loop-flag-sites.md) |  |
