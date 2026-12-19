@@ -377,6 +377,8 @@ Canonical descriptions and source links are in the linked fragments.
 | — | [operation-overflow-expression-control.md](unchecked-arithmetic.d/operation-overflow-expression-control.md) |  |
 | — | [operation-overflow-expression-order.md](unchecked-arithmetic.d/operation-overflow-expression-order.md) |  |
 | — | [operation-overflow-expression-values.md](unchecked-arithmetic.d/operation-overflow-expression-values.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowFieldCopy.lean` | [operation-overflow-field-copy.md](unchecked-arithmetic.d/operation-overflow-field-copy.md) |  |
+| `Examples/Lowering/Total/OperationOverflowFieldCopy.lean` | [operation-overflow-field-copy.md](unchecked-arithmetic.d/operation-overflow-field-copy.md) |  |
 | — | [operation-overflow-heap-projection.md](unchecked-arithmetic.d/operation-overflow-heap-projection.md) |  |
 | — | [operation-overflow-invocation-frames.md](unchecked-arithmetic.d/operation-overflow-invocation-frames.md) | [`InvocationFrames.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowReference/InvocationFrames.lean) |
 | — | [operation-overflow-journal-entries-projection.md](unchecked-arithmetic.d/operation-overflow-journal-entries-projection.md) |  |
