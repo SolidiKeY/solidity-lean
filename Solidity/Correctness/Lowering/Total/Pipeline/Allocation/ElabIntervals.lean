@@ -741,8 +741,7 @@ local macro "hoist_haves" : tactic => `(tactic| (
   have k31 := abiMarks_above C n
   have k32 := hoistERC_above C n rc.hoist hr.hoist
   have k33 := hoistHash_above C n rc.hoist rc.abiMemBytes rc.elabStmtsP hr.hoist hr.abiMemBytes hr.elabStmtsP
-  have k35 := enumCapture_above C n; have k36 := addressCapture_above C n
-  have k37 := signedPowerAfter_above C n))
+  have k35 := enumCapture_above C n; have k36 := addressCapture_above C n))
 
 -- An arm of `hoistWith`: the folded expression is known, the match reduces.
 set_option hygiene false in
@@ -780,6 +779,7 @@ theorem hoistWith_index_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : Hois
 theorem hoistWith_binop_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : HoistFloors C n rc)
     (e : RawExpr) (op : BinOp) (a b : RawExpr) (he : e.foldConst = .ok (.binop op a b)) :
     Above n (hoistWith C rc e) := by
+  have k37 := signedPowerAfter_above C n
   hoist_arm
 theorem hoistWith_unop_above [FreshNames] (n : Nat) (rc : ElabRec C) (hr : HoistFloors C n rc)
     (e : RawExpr) (op : UnOp) (a : RawExpr) (he : e.foldConst = .ok (.unop op a)) :
