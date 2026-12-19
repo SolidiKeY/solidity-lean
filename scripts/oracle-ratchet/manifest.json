@@ -22,63 +22,45 @@
     }
   },
   "counts": {
-    "known-mismatch": 18,
-    "agree": 1022
+    "agree": 1032,
+    "known-mismatch": 8
   },
   "cases": [
     {
       "id": "finding:arithmetic-3fab9cb6d2fcdf33883c97a8.json",
-      "pin": "known-mismatch",
-      "finding": "arithmetic-3fab9cb6d2fcdf33883c97a8.json",
-      "outcome": "a8cf131d3e650a05"
+      "pin": "agree"
     },
     {
       "id": "finding:arithmetic-4e92529160f1e59a9b05e27c.json",
-      "pin": "known-mismatch",
-      "finding": "arithmetic-4e92529160f1e59a9b05e27c.json",
-      "outcome": "1bf29b958a899fb3"
+      "pin": "agree"
     },
     {
       "id": "finding:arithmetic-53236b68642b9b968cc0bf28.json",
-      "pin": "known-mismatch",
-      "finding": "arithmetic-53236b68642b9b968cc0bf28.json",
-      "outcome": "a8cf131d3e650a05"
+      "pin": "agree"
     },
     {
       "id": "finding:arithmetic-95ea63a862272ce156f4f251.json",
-      "pin": "known-mismatch",
-      "finding": "arithmetic-95ea63a862272ce156f4f251.json",
-      "outcome": "a8cf131d3e650a05"
+      "pin": "agree"
     },
     {
       "id": "finding:arithmetic-c7ce6c47b61f9ac9e0827492.json",
-      "pin": "known-mismatch",
-      "finding": "arithmetic-c7ce6c47b61f9ac9e0827492.json",
-      "outcome": "a8cf131d3e650a05"
+      "pin": "agree"
     },
     {
       "id": "finding:arithmetic-cef229ac2603456107ec7233.json",
-      "pin": "known-mismatch",
-      "finding": "arithmetic-cef229ac2603456107ec7233.json",
-      "outcome": "a8cf131d3e650a05"
+      "pin": "agree"
     },
     {
       "id": "finding:arithmetic-e681b46d6af65960b3b3844b.json",
-      "pin": "known-mismatch",
-      "finding": "arithmetic-e681b46d6af65960b3b3844b.json",
-      "outcome": "a8cf131d3e650a05"
+      "pin": "agree"
     },
     {
       "id": "finding:arithmetic-eb1d3fa74d2b6510b86bb788.json",
-      "pin": "known-mismatch",
-      "finding": "arithmetic-eb1d3fa74d2b6510b86bb788.json",
-      "outcome": "a8cf131d3e650a05"
+      "pin": "agree"
     },
     {
       "id": "finding:arithmetic-f0515df3eae65f85f4878a94.json",
-      "pin": "known-mismatch",
-      "finding": "arithmetic-f0515df3eae65f85f4878a94.json",
-      "outcome": "a8cf131d3e650a05"
+      "pin": "agree"
     },
     {
       "id": "finding:control-3e3728bd6f4b32fb0206c957.json",
@@ -1094,9 +1076,7 @@
     },
     {
       "id": "fuzz:arithmetic:1212:146:4ad2081cccc6",
-      "pin": "known-mismatch",
-      "finding": "arithmetic-3fab9cb6d2fcdf33883c97a8.json",
-      "outcome": "a8cf131d3e650a05"
+      "pin": "agree"
     },
     {
       "id": "fuzz:arithmetic:1212:147:cf9723be1962",
