@@ -2242,6 +2242,8 @@ import Solidity.Calculus.TermLib.Rules
 import Solidity.Calculus.TermSize
 import Solidity.Calculus.TermWk
 import Solidity.Calculus.TheoryRead
+import Solidity.Calculus.TotalSpec.Basic
+import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Calculus.TraceReduction
 import Solidity.Calculus.Transient
 import Solidity.Calculus.TreeData
@@ -2310,7 +2312,6 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
-import Solidity.Correctness.Elab.KnotStable.HoistModularRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
 import Solidity.Correctness.Elab.KnotStable.HoistSelectorPayload
 import Solidity.Correctness.Elab.KnotStable.HoistSignaturePayload
@@ -3670,10 +3671,12 @@ import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.SumInvariants
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
+import Solidity.Goals.TotalSpecs
 import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.Verifier
 import Solidity.Goals.VerifierPackageIndependent
+import Solidity.Goals.WordLevel
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Hash.Adaptive
 import Solidity.Hash.Bridge
@@ -4807,6 +4810,12 @@ import Solidity.Typing.Tight
 import Solidity.Typing.TypedRunInv
 import Solidity.Typing.Values
 import Solidity.Update
+import Solidity.WordLevel.Langs
+import Solidity.WordLevel.Layout
+import Solidity.WordLevel.PassA
+import Solidity.WordLevel.PassB
+import Solidity.WordLevel.Typed
+import Solidity.WordLevel.Word
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
 import Solidity.Yul.Adapters.CheckedResidualStore
