@@ -494,10 +494,96 @@ prototype of step ss2 stays on this lane's branch at commit `9b8865a8`.
 - **Q-SS1-SURFACE** (with the user). Open step ss2 (see the proposed
   follow-up steps), with write scope `Solidity/Semantics/Surface/**`, to land
   the `XProg` prototype (commit `9b8865a8`), and the steps after it?
-- **Q-SS1-GOALS.** The open goals whose statements mention Source
-  (`loweringBySimulation` V1–V3, `SessionLift`, `CoupledRefinement`, and the
-  `e1-loops` / `pa-lowering` labels) would be closed or re-pointed. Changing a
-  goal statement is the user's decision.
-- **Q-SS1-XCHECK.** Is losing `Source/` as an independent Lean cross-check of
-  the semantics acceptable, given differential execution against solc and the
-  SolKey TestSuite in its place?
+- **Q-SS1-PIN and Q-SS1-SURFACE** were answered "not in this lane, not now"
+  (H11544, H11549).
+- **Q-SS1-GOALS** and **Q-SS1-XCHECK** are in the user's queue. Their options
+  follow.
+
+### Q-SS1-GOALS: the open goals stated over Source
+
+The goals in question:
+- `loweringBySimulation` (`Goals/LoweringSim.lean:54`, with its draft
+  composition in `Goals/LoweringUncheckedEntryV2.lean:138`);
+- `loweringBySimulationV2` (`Goals/LoweringDiagramV2.lean:110`);
+- `loweringBySimulationV3` (`Goals/LoweringDiagramV3.lean:43`);
+- `SessionLift` (`Goals/LoweringSession.lean:249`);
+- the draft `CoupledRefinement` (`Correctness/Lowering/Total/SemanticAdapter.lean`).
+
+`loweringBySimulation` and `loweringBySimulationV3` are parked (H9970).
+
+**Option A: re-point or close them.**
+- Each goal is either closed as superseded or restated over the
+  `Semantics` run, as the composition of:
+  - the per-pass theorems (`LowerLoopsCorrect`, the typed `uncheck` theorem);
+  - `WholeProgram.whole_program`.
+- `SessionLift`'s world-level content, which relates source events to
+  `IntrinsicSession.spec`, is not dropped. It is restated against the
+  intrinsic session (`intrinsicSessionSemantics`,
+  `intrinsicStorageAccounting`), which it already needs.
+- **Consequences:**
+  - ss9 can retire `Correctness/Lowering/{Total,Sim}/**` (105,781 lines) and
+    `Lowering/**` (109,042), keeping only the target-side lemmas the new
+    proofs use.
+  - Every finish-line statement then speaks of one run.
+  - Each pinned goal needs its own `Goal-Change: H<n>` decision.
+  - Work credited to these goals (the e1/e2 lowering families and the
+    simulation diagrams) stops counting toward the finish line.
+- **Risk:** the new statements must be at least as strong at the world level.
+  That is reviewed goal by goal before each re-point, as H503(2) requires.
+
+**Option B: keep them as stated.**
+- The Source goals stay, and Source and the two lowering trees stay with
+  them, so ss9 and ss10 do not run.
+- ss2–ss8 can still land. Their per-pass theorems on one run are extra
+  evidence and an alternative route.
+- **Consequences:**
+  - Finding 6 stays open: two semantics, linked only by these goals.
+  - About 280k lines stay under maintenance.
+  - Every new language feature is modelled twice, once in the Source run and
+    once in the `Semantics` run.
+  - Under Option B, Q-SS1-XCHECK is moot.
+
+**Recommendation:** A. It is what finding 6 asks for, and it ties the
+finish line to the run the calculus verifies.
+
+### Q-SS1-XCHECK: Source as an independent cross-check
+
+`Source/` was built as a second, independently written model of Solidity
+([architecture](architecture.md), "independence is the point").
+
+**Option A: retire it.**
+- Fidelity of the one run rests on three checks:
+  - differential execution against solc (`differentialAgreement`, currently
+    parked);
+  - the SolKey TestSuite (552 of 566 obligations derived, per the
+    [direction audit](direction.md#making-it-smaller));
+  - the mutation runs (39 of 39 mutants killed).
+- **Consequences:**
+  - All 60,791 lines can retire.
+  - A modelling error shared by every part of the `Semantics` run is no longer
+    exposed by a second Lean model. It is caught only if solc or a SolKey
+    obligation disagrees.
+  - The mutation runs show that the proofs constrain the semantics, not that
+    the semantics matches Solidity.
+
+**Option B: keep a reference core as an oracle, outside the compiler path.**
+- These stay, frozen to the current language:
+  - the Source evaluator core (`Eval`, `Machine`, `Value`, `State` and the
+    rest of the core, about 10k lines);
+  - the syntax and typing it needs (`Syn` and the inference relation, about
+    4.3k lines).
+- A committed differential check runs the Source and `Semantics` runs on the
+  existing corpus and compares the outcomes: an executable comparison, not
+  proofs.
+- These retire anyway, since they serve only the compiler path: the progress,
+  failure, horizon, preservation and assumption families (about 34.6k lines),
+  and the agreement and lowering trees.
+- **Consequences:**
+  - About 14k lines stay; about 46.5k of the 60,791 still retire.
+  - Independence is kept as testing.
+  - New features need a Source model only if they are to be cross-checked.
+  - The oracle's own `stuck` outcomes are reported as gaps, not failures.
+
+**Recommendation:** B for one release cycle, then A once differential
+execution against solc is un-parked and covers the corpus. Until then, the
+oracle is the only independent check of semantic fidelity in Lean.
