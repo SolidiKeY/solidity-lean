@@ -11,7 +11,8 @@ keep only the exact producer outcome. For no local, `capture_unbound_name` refin
 outcome: kept, or a primitive state variable's read or a function tag in a new `se` slot;
 `RetainedContext.infer_state` gives the Source inference of such a name when Source resolves
 it to one variable declaration, and `RetainedContext.infer_decls_none` the Source refusal when
-it resolves to declarations without one variable type (a function, for the tag branch).
+it resolves to declarations without one variable type (a function, for the tag branch), as
+well as of a member of such a name (`E.A` for an enum `E`).
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (STy Typed)
@@ -226,6 +227,16 @@ private theorem inferN_decls_none {Γ : Source.Ctx} {x : String} {ds : List Sour
        · rfl)
 
 omit [FreshNames] in
+/-- Under a retained context, a name with no local binding resolves to its Source declarations. -/
+private theorem RetainedContext.resolve_decls {locals : ECtx} {L : List (String × STy)}
+    (context : RetainedContext locals L) (S : Source.Ctx) (x : String)
+    (unbound : Semantics.lookupBy x locals = none) {ds : List Source.Decl}
+    (declared : S.env.lookup S.scope x = ds) (nonempty : ds ≠ []) :
+    (S.at L).resolve x = some (.decls ds) := by
+  simp only [Source.Ctx.resolve, Source.Ctx.at, Source.Env.resolve,
+    source_lookup_none x ((context.lookup_none_iff x).mp unbound), declared]
+
+omit [FreshNames] in
 /-- Source refusal of a name with no local binding: under a retained context, a name that the
 Source environment resolves to declarations none of which is a single variable (a function, an
 overload set, a modifier, an event) has no Source type, so the function-tag branch of
@@ -236,10 +247,38 @@ theorem RetainedContext.infer_decls_none (S : Source.Ctx) {locals : ECtx}
     (declared : S.env.lookup S.scope x = ds) (nonempty : ds ≠ [])
     (refused : ∀ d, ds = [d] → d.varTy S.env = none) :
     Typed.infer (S.at L) (.ident x) = none := by
-  have resolve : (S.at L).resolve x = some (.decls ds) := by
-    simp only [Source.Ctx.resolve, Source.Ctx.at, Source.Env.resolve,
-      source_lookup_none x ((context.lookup_none_iff x).mp unbound), declared]
-  exact inferN_decls_none _ resolve refused
+  exact inferN_decls_none _ (context.resolve_decls S x unbound declared nonempty) refused
+
+omit [FreshNames] in
+/-- Source refuses a member of an identifier that resolves to declarations, outside the
+builtin (magic) members: the child has no Source type. -/
+private theorem inferN_member_decls_none {Γ : Source.Ctx} {g m : String} {ds : List Source.Decl}
+    (n : Nat) (hr : Γ.resolve g = some (.decls ds))
+    (child : Typed.inferN n Γ (.ident g) = none) :
+    Typed.inferN (n + 1) Γ (.member (.ident g) m) = none := by
+  show Option.orElse none _ = _
+  simp only [Option.orElse, Source.tryMagic, child]
+  split
+  · rename_i h; split at h
+    · rename_i h2; rw [hr] at h2; cases h2
+    · cases h
+  · rfl
+
+omit [FreshNames] in
+/-- Source refusal of a member of such a name: an enum member `E.A`, with `E` an enum
+declaration and no local `E`, has no Source type (the enum declaration has no variable type). -/
+theorem RetainedContext.infer_member_decls_none (S : Source.Ctx) {locals : ECtx}
+    {L : List (String × STy)} (context : RetainedContext locals L) (x m : String)
+    (unbound : Semantics.lookupBy x locals = none) {ds : List Source.Decl}
+    (declared : S.env.lookup S.scope x = ds) (nonempty : ds ≠ [])
+    (refused : ∀ d, ds = [d] → d.varTy S.env = none) :
+    Typed.infer (S.at L) (.member (.ident x) m) = none := by
+  have resolve := context.resolve_decls S x unbound declared nonempty
+  show Typed.inferN (_ + 1) _ _ = none
+  apply inferN_member_decls_none _ resolve
+  cases (Source.Syn.member (.ident x) m).nodes.length with
+  | zero => rfl
+  | succ k => exact inferN_decls_none k resolve refused
 
 omit [FreshNames] in
 /-- A function declaration has no variable type. -/
