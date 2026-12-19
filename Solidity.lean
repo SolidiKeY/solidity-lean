@@ -4807,6 +4807,8 @@ import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout
 import Solidity.WordLevel.PassA
 import Solidity.WordLevel.PassB
+import Solidity.WordLevel.PassBCorrect
+import Solidity.WordLevel.Pipeline
 import Solidity.WordLevel.ReadCorrect
 import Solidity.WordLevel.Typed
 import Solidity.WordLevel.Word
