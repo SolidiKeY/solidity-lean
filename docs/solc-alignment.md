@@ -40,9 +40,11 @@ now agree (`scripts/differential/regressions/fuzzer-findings.lean.test.mjs`):
   (`Syntax/Elab/Arms.lean`) emits the additive v2 guard
   `NumericV2.checkedSignedPower` (`panicStmt 0x11 (powerFits a b)`, exact by
   `NumericV2Correct`) before the unchanged v1 value `Val.checkedSignedPower`.
-  The v1 value alone still fails with empty data, so a consumer that compiles
-  it without the elaborator's guard (the `Backend` signed-power passes) does
-  not carry the payload.
+  The v1 value alone still fails with empty data, so a path that reaches it
+  without the guard does not carry the payload: the elaborator's typing fallback
+  (`Syntax/Elab/Values.lean`, used where failure data is not observed or an
+  overflow guard is set) and the `Backend` signed-power passes
+  (`Backend/Passes/StatefulPower.lean`, `Backend/Scalar/SignedPower.lean`).
 
 ## Evaluation order
 
