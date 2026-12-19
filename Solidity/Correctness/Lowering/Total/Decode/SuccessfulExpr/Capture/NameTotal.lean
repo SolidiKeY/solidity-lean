@@ -194,6 +194,7 @@ private theorem source_lookup_none (x : String) {L : List (String × STy)}
     · simp only [Semantics.lookupBy, if_neg same] at missing
       simp [List.idxOf?_cons, Ne.symm same, ih missing]
 
+omit [FreshNames] in
 /-- Source side of a name with no local binding: under a retained context, a name that the
 Source environment resolves to one declaration with a variable type is inferred at that type
 (the `state` rule). Relating that type to the model's `rootType` is not part of this. -/
