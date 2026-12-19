@@ -54,6 +54,9 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   occurs for literals only (`capture_rational_kept_literal`).
 * A reference declared at a type or location other than its initializer's own has only the
   child-conditional outcomes with both guards as premises; no run derives them.
+* A primitive array element at any index, including a function-typed one, has its retained
+  context (`capture_scalar_index_context`, rows by `retainedRows_scalar_index_at`); Source inference
+  of the index and a fixed-length primitive head are not treated.
 * Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
   function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
   named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
@@ -116,6 +119,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_fixed_nested_accepted
 #check @capture_mem_fixed_nested_accepted
 #check @capture_scalar_array_accepted
+#check @capture_scalar_index_context
+#check @retainedRows_scalar_index_at
 #check @ErasedWitness.reference_root_absent
 #check @capture_reference_element_accepted
 #check @capture_mem_reference_element_accepted
