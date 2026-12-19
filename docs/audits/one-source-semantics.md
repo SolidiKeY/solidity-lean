@@ -107,8 +107,8 @@ repository itself shows.
 ```
 Solidity text ──Syntax/Grammar──┐
 solc JSON ──ExecutableAst───────┴─> RawStmt ──resolve (C3, overrides, units, consts)──>
-  ──elaborate (the one checker)──> XProg C R Γ Δ      typed surface: Prog + break/continue/return/for/doWhile
-  ──lowerLoops──> Prog C Γ Δ      flags, one Stmt.loop  ── the calculus verifies this
+  ──elaborate (the one checker)──> XProg C Γ Δ        typed surface: Prog + break/continue/return/for/doWhile
+  ──lowerLoops──> Stmt C Γ Γ      flags, one Stmt.loop  ── the calculus verifies this
   ──uncheck, lowerReturns──> Prog C Γ Δ
   ──Evm.Compiler.compile──> code   WholeProgram.whole_program (existing)
 ```
@@ -119,31 +119,48 @@ syntax. Every correctness theorem compares two runs defined in
 output *is* the program the calculus and the compiler give meaning to. It has a
 completeness theorem instead (below).
 
-### The typed surface layer `XProg`
+### The typed surface layer `XProg` (implemented)
 
-- **What it is.** A new inductive `XStmt C R Γ Γ'` / `XProg` in a new
-  `Solidity/Semantics/Surface/` family. It has one constructor that embeds
-  `Stmt`, plus:
-  - `while`, `doWhile` and `for`, each with a condition prefix
-    `(pre : Prog C Γ Γc) (c : Val C Γc .bool)`, because the raw pass also
-    rewrites loops whose condition has effects and `Stmt.loop` takes a pure
-    `Val`;
-  - a surface annotation `XLoopAnn C Γ` that cannot name the break flag (it
-    does not exist yet);
-  - `brk` and `cont`;
-  - `ret (vs : Args C Γ R)`, where `R` (the function's return slots) is an
-    extra index, `XStmt C R Γ Γ'`. Today `lowerReturns` works on name lists,
-    so the typed slots are new work.
+`Solidity/Semantics/Surface/` now holds the layer, the lowering and the
+statement. Nothing in it is proved beyond the embedding lemmas.
 
-  It stays intrinsic (Gate G0) and leaves `Stmt` untouched. A new `Stmt`
-  constructor would break every exhaustive match in the calculus and Backend
-  and force a full rebuild.
-- **Its run.** `XProg.run` reuses `Stmt.run` for embedded statements and adds
-  abrupt completions (`normal | brk | cont | ret vs`) over the same
-  `State`/`TRes`. Loops use the same `run`/`runF` combinator as `Stmt.loop`.
-  There is no `stuck` and no new fuel notion, so no progress family is needed.
-- **Fidelity.** This run *defines* what surface `break`/`continue`/`return`
-  mean. Its fidelity is checked as the Semantics run's is:
+- **Syntax** (`Surface/Syntax.lean`). `XStmt C Γ Γ'` / `XProg` has these
+  constructors:
+  - `stmt`, which embeds an intrinsic `Stmt`;
+  - `ite` and `block`, whose bodies may jump;
+  - `loop a pre c body upd`, which is `for` (`while` when `upd` is empty);
+  - `doWhile a body pre c`;
+  - `brk`, `cont` and a bare `ret`.
+
+  Three choices shape it:
+  - **Condition prefix.** The loop condition is `pre : Prog C Γ Γc` followed by
+    `c : Val C Γc .bool`. The raw pass also rewrites loops whose condition has
+    effects, and `Stmt.loop` takes a pure `Val`.
+  - **Bare `ret`.** `return e` assigns the named return locals first, as
+    `lowerReturns` does, so no value travels with the jump and no
+    return-slot index is needed.
+  - **Surface annotations.** These are `LoopAnn C Γ`. Rebuilding them with the
+    break flag (`Val.breakExit`) is left to the calculus side. The lowering only
+    weakens them past the flags, and annotations do not change the run.
+
+  `Stmt` is untouched. A new `Stmt` constructor would break every exhaustive
+  match in the calculus and Backend and force a full rebuild. Nested intrinsic
+  programs (call bodies, `try` branches) stay intrinsic, so no jump crosses
+  them. The elaborator already refuses a jump inside `try` in a loop.
+- **Run** (`Surface/Run.lean`). `XStmt.run` reuses `Stmt.run` for embedded
+  statements.
+  - A jump is an abrupt completion, `XOut.jump j o`, whose state has the
+    statement's own locals popped.
+  - Loops run on `TLoop.run`, the combinator `Stmt.loop` uses, with the state
+    paired with a stop flag (`go | done | ret`).
+  - There is no `stuck` and no fuel, so no progress family is needed.
+  - `XProg.runTop` runs a body as a whole: its locals are popped, and a
+    `return` ends it early.
+  - Proved: `Prog.surface_run` (an embedded intrinsic sequence runs as
+    `Prog.run`) and `Prog.surface_runTop` (it runs as its block). They depend
+    on the standard axioms only.
+- **Fidelity.** This run *defines* what surface `break`, `continue` and
+  `return` mean. Its fidelity is checked as the Semantics run's is:
   - by the SolKey TestSuite derivations;
   - by differential execution against solc;
   - by the mutation runs of the [direction audit](direction.md#making-it-smaller).
@@ -155,75 +172,90 @@ completeness theorem instead (below).
 
 ### Passes, each stated once against one run
 
-1. **`lowerLoops : XProg C R Γ Δ → Except String (Prog C Γ Δ)`.** This is the
-   flag encoding that today runs on `RawStmt` before typing
+1. **`XProg.lowerLoops : XProg C Γ Δ → Except String (Stmt C Γ Γ)`**
+   (`Surface/Lower.lean`, implemented). It is the typed form of the flag
+   encoding that today runs on `RawStmt` before typing
    (`Syntax/Elab/Lower.lean:925`).
-   - It moves after typing, so the pass and its theorem talk about the same
-     syntax.
-   - Each lowered loop is wrapped in `Stmt.block`, so the fresh flag locals
-     are scoped and the output keeps the input's `Δ`.
-   - The refusals (out-of-loop jumps, return without slots, jumps in `try`)
-     carry over. A refusal stays a refusal, never a miscompilation.
-   - Its monad changes: today it runs in `ElabM` with `FreshNames`; typed, it
-     needs only a fresh-name counter (`StateT Nat (Except String)`).
-   - The annotation is rebuilt, not copied: the pass turns `XLoopAnn` into a
-     `LoopAnn` with the break flag (`Val.breakExit`) and weakens it into the
-     flag context. Annotations do not change the run, so the correctness
-     theorem is unaffected, but the calculus checks the rebuilt annotation.
-   - The call sites move with it: `Elab/Arms.lean:829, 1522, 1926` and
-     `Lower.lean:1072` (modifiers). The proofs about raw `lowerLoops` in
-     `Elab/Measure*` and `Goals/Loops.lean` must be re-pinned. Their
-     termination measure transfers.
+   - **Output.** One block that declares a `return` flag.
+   - **Loops.** Each loop becomes a block that declares `break`, `continue`
+     and `go` flags around a single `Stmt.loop` on `go`. One turn does this:
+     1. run `pre`, then set `go := c`;
+     2. if `go`, run the body;
+     3. reset `continue`;
+     4. run the update unless `break` or `return` is set;
+     5. set `go := ¬break ∧ ¬return`.
+
+     `do … while` runs the body first.
+   - **Guards.** After a statement that may set a flag, the rest of its
+     sequence is guarded by "no flag set".
+   - **Typing.** The source is lowered through a thinning into the target
+     context (`Stmt.wk`, `Prog.wk`), so nothing is renamed or re-elaborated.
+     The pass is total and structural.
+   - **Refusals.** It refuses exactly a `break` or `continue` outside every
+     loop.
+   - **Raw production pass.** The raw pass stays in production until the
+     elaborator emits `XProg`. Its call sites are `Elab/Arms.lean:829, 1522,
+     1926` and `Lower.lean:1072` (modifiers), and the proofs about it are in
+     `Elab/Measure*` and the kernel-totality contract of `Goals/Loops.lean`.
+     They move with it, and their termination measure transfers.
 2. **`uncheck`** (today `uncheckStmts`, `Lower.lean`, on raw syntax). It becomes
    a typed rewrite of arithmetic nodes under an unchecked scope. Its theorem
    compares checked-free runs.
 3. **`lowerReturns`.** Its call site is `lowerReturns [] (← lowerLoops (some [])
-   code)` (`Lower.lean:1072`). It becomes the `ret` case of pass 1, or a second
-   typed pass with the same statement shape.
+   code)` (`Lower.lean:1072`). Its jump half is now the `ret` flag of pass 1.
+   What is left is the assignment of returned values to the named return
+   locals, done during elaboration.
 4. **`Evm.Compiler.compile`** is unchanged. The front passes compose with
    `WholeProgram.whole_program` by transitivity, because all of them state
    agreement of `Prog.run`/`XProg.run` outcomes.
 
-### Proposed statement of `lowerLoopsCorrect`
+### The statement of `lowerLoopsCorrect`
 
-This is stated here as text only. The goal module is outside this step's lease
-(see the questions below).
+`Solidity.LowerLoopsCorrect` (`Surface/Lower.lean`) states it in Lean:
 
 ```lean
--- in Solidity/Goals/Loops.lean, replacing `Unstated`
-def lowerLoopsCorrect : Prop :=
-  ∀ {C : Contract} {R Γ Δ : Ctx} (X : XProg C R Γ Δ) (P : Prog C Γ Δ) (σ : State C Γ),
-    lowerLoops X = .ok P →
-    XProg.runTop σ X = Prog.run σ P
+def LowerLoopsCorrect : Prop :=
+  ∀ (C : Contract) (Γ Δ : Ctx) (X : XProg C Γ Δ) (s : Stmt C Γ Γ) (σ : State C Γ),
+    X.lowerLoops = .ok s → s.run σ = X.runTop σ
 ```
 
-- Both sides have type `TRes (Out C σ.H Δ)`. Because the flags are scoped
-  inside `Stmt.block`, the statement is plain equality, so no projection or
-  erasure has to be invented.
-- `XProg.runTop` closes the surface run. `lowerLoops` refuses a `brk` or `cont`
-  outside a loop, so that case cannot arise. A `ret` at the top level becomes
-  `normal` with the return slots written, as `lowerReturns` does today.
+- Both sides have type `TRes (Out C σ.H Γ)`. All flags are scoped inside
+  blocks, so the statement is plain equality, and no projection or erasure has
+  to be invented.
 - Every `THalt` (`revert`, `revertWith`, `panic`, `diverge`, `exhausted`) is
   compared by the same equality.
 - The statement has no fragment, simulation or capacity premise. The direction
   audit asks for exactly this kind of reusable per-pass invariant instead of
-  scenario-indexed families. A premise may be added only where `lowerLoops`
-  itself refuses.
-- If the goal must keep naming the raw production function, the alternative
-  replaces `X` with `elabX raw` and quantifies over `raw`. That would need a
-  second elaborator into `XProg`, which is the duplication this step removes.
-  It is not recommended.
+  scenario-indexed families. The only premise is the pass's own success.
+- **Executed checks** (scratch `#eval`, not committed). Source and lowered runs
+  agreed on six programs:
+  - `while (true)` with `break`;
+  - `for` with `continue` and `return`;
+  - `do … while` with `continue`;
+  - a `break` in a nested loop;
+  - `do … while` ending in a `revert`, and one ending in a `panic`.
+
+  A stray `break` was refused. This is evidence, not a proof.
+- **Not yet the goal.** `Solidity.Goals.lowerLoopsCorrect` is still `Unstated`.
+  Its statement digest is pinned in `Goals/Pins/Stable.lean` under decision
+  H503, and a changed statement is a hard `digest mismatch`. Pointing the goal
+  at `LowerLoopsCorrect` therefore needs a new pin decision (Q-SS1-PIN). The
+  change is one line, `def lowerLoopsCorrect : Prop := LowerLoopsCorrect`.
+- **Rejected alternative.** The goal could keep naming the raw production
+  function, replacing `X` with `elabX raw` and quantifying over `raw`. That
+  would need a second elaborator into `XProg`, which is the duplication this
+  step removes.
 
 ### One type checker
 
 - **Keep A (`Syntax/Elab`).** Its output is intrinsic, so soundness is free.
 - **Add completeness**, modelled on C's `hasType_iff`. Let
-  `erase : XProg C R Γ Δ → List RawStmt` (printers for `Prog` already exist).
+  `erase : XProg C Γ Δ → List RawStmt` (printers for `Prog` already exist).
   Then prove:
 
   ```lean
-  ∀ {Δ} (X : XProg C R [] Δ), Accepted X →
-    ∃ Δ' (X' : XProg C R [] Δ'), elabX (erase X) = .ok ⟨Δ', X'⟩ ∧ erase X' = erase X
+  ∀ {Δ} (X : XProg C [] Δ), Accepted X →
+    ∃ Δ' (X' : XProg C [] Δ'), elabX (erase X) = .ok ⟨Δ', X'⟩ ∧ erase X' = erase X
   ```
 
   `Accepted` names the fragment the elaborator admits, and has to be defined as
@@ -286,13 +318,16 @@ solc and the SolKey TestSuite. This is a judgement for the user (Q-SS1-XCHECK).
 Each stage is small enough to commit and check on its own. Stages 1–3 add code
 and delete nothing. They do not grow Backend, Yul or Lowering.
 
-1. **State the goal.** State `lowerLoopsCorrect` (above) and the completeness
-   goal `elabComplete` in goal modules. This needs the lease asked for in
-   Q-SS1-LEASE.
-2. **Add `XProg`.** Add `Semantics/Surface/{Syntax,Run}.lean` with
-   `XProg.run`, plus controls for `while`, `doWhile`, `for`, `break`,
-   `continue` and `return` that are checked with `decide` (never
-   `native_decide`).
+1. **Add `XProg` and the typed lowering (done).**
+   `Semantics/Surface/{Syntax,Run,Lower}.lean`, with
+   `LowerLoopsCorrect` stated. Kernel controls cannot evaluate a loop, since
+   `TLoop.run` is classical. Fixed-input controls therefore go through the
+   fuelled run, after a `runF` twin of `XStmt.run` is added.
+2. **Point the goal and prove it.** Once the pin is re-decided (Q-SS1-PIN),
+   set `lowerLoopsCorrect := LowerLoopsCorrect` and prove it. The proof is by
+   induction on `XProg`, relating the surface stop flag to the target flags
+   turn by turn through `TLoop.run_induct`. Also state the completeness goal
+   `elabComplete` in its own goal module.
 3. **Elaborate to `XProg`.** Make the elaborator produce `XProg`, then call
    typed `lowerLoops` where it called raw `lowerLoops`.
    - Compare by script the elaborated `Prog` of the existing elaboration
@@ -331,16 +366,16 @@ and delete nothing. They do not grow Backend, Yul or Lowering.
 - assumed: the elaborator (A) is the one checker because it alone emits the
   calculus's syntax; C contributes its completeness pattern and its resolution
   passes, not its typing core.
-- assumed: this note carries the design only, because the lease covers this
-  file alone; no goal is stated in Lean yet.
+- assumed: `Goals/Loops.lean` stays unchanged, because its pinned digest (H503)
+  makes any statement change a hard error and the coordinator said not to reset
+  a goal. The statement lives in `Surface/Lower.lean` instead.
 
 ## Open questions for the user
 
-- **Q-SS1-LEASE.** Stating `lowerLoopsCorrect` replaces `Unstated` in
-  `Solidity/Goals/Loops.lean`. That file is outside this step's lease, and
-  `XProg` does not exist yet. Stating the goal needs a lease on
-  `Solidity/Goals/Loops.lean` (or a new goal module `LowerLoopsTyped`)
-  together with `Solidity/Semantics/Surface/**`.
+- **Q-SS1-PIN.** `Solidity.Goals.lowerLoopsCorrect` is pinned as `Unstated`
+  (decision H503, `Goals/Pins/Stable.lean`). May its statement become
+  `Solidity.LowerLoopsCorrect` and its pin be recomputed? This is a change to a
+  finish-line goal (`Goals/Finish.lean`), so it needs a human decision.
 - **Q-SS1-GOALS.** The open goals whose statements mention Source
   (`loweringBySimulation` V1–V3, `SessionLift`, `CoupledRefinement`, and the
   `e1-loops` / `pa-lowering` labels) would be closed or re-pointed. Changing a
