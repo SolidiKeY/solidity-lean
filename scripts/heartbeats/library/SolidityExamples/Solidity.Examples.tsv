@@ -340,7 +340,8 @@ Goals.Headline	7914
 Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	47680	c06a57018b78f631
+Goals.LowerLoopsValidated	9	c06a57018b78f631
+Goals.OffCriticalPath	47685	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -359,7 +360,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13549	c06a57018b78f631
+Goals.VerifierPackageIndependent	13550	c06a57018b78f631
 Goals.WordLevel	8	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
