@@ -537,6 +537,14 @@ def DenotesIntOrReverts {Γ : Ctx} {p : PrimTy} (v : Val C Γ p) (n : Int) : Pro
     Val.evalT σ v = .error .revert
 
 omit [FreshNames] in
+theorem litAt_ok {Γ : NCtx} {p : PrimTy} {n : Int} {w : Simple C Γ.ctx p}
+    (h : litAt C Γ p n = .ok w) : ∃ hr, w = .lit n hr := by
+  unfold litAt at h
+  split at h
+  · cases h; exact ⟨_, rfl⟩
+  · split at h <;> cases h
+
+omit [FreshNames] in
 private theorem simple_lit_denotes {Γ : NCtx} {k : PrimTy} {n : Int}
     {w : Simple C Γ.ctx k} (hl : litAt C Γ k n = .ok w) :
     DenotesInt C (Val.simple w) n := by

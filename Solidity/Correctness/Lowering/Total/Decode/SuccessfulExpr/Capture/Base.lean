@@ -1496,13 +1496,4 @@ theorem memory_retained_context_outcome (S : Source.Ctx) (L : List (String × ST
       witness.infer_decl C L _ (some loc) rfl child.2 location conversion,
       infer_capture S L _ τ (Syn.ident (toString x)).nodes.length⟩
 
-omit [FreshNames] in
-/-- A successful `litAt` is the literal it was asked for. -/
-theorem litAt_ok {Γ : NCtx} {p : PrimTy} {n : Int} {w : Simple C Γ.ctx p}
-    (h : litAt C Γ p n = .ok w) : ∃ hr, w = .lit n hr := by
-  unfold litAt at h
-  split at h
-  · cases h; exact ⟨_, rfl⟩
-  · split at h <;> cases h
-
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

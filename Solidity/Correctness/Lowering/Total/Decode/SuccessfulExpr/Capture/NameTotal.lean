@@ -84,6 +84,15 @@ theorem capture_name_total (S : Source.Ctx) (locals : ECtx) (L : List (String ×
     · exact .inr ⟨bindings, counter, name, retained, read⟩
   · exact .inr (.inr rest)
 omit [FreshNames] in
+/-- `litAt` inversion (as `litAt_ok` in `Rational`, which this module does not import). -/
+private theorem litAt_inv {Γ : NCtx} {p : PrimTy} {n : Int} {w : Simple C Γ.ctx p}
+    (h : litAt C Γ p n = .ok w) : ∃ hr, w = .lit n hr := by
+  unfold litAt at h
+  split at h
+  · cases h; exact ⟨_, rfl⟩
+  · split at h <;> cases h
+
+omit [FreshNames] in
 /-- Generic in the primitive type, so that no range bound is unfolded. -/
 private theorem tag_bind_inv {Γ : NCtx} {p : PrimTy} {r : Except String (Option Nat)}
     {msg : String} {t : TExpr C Γ.ctx}
@@ -108,7 +117,7 @@ private theorem tag_bind_inv {Γ : NCtx} {p : PrimTy} {r : Except String (Option
       | ok w =>
         simp only [bind, Except.bind, hl, pure, Except.pure] at hs
         cases hs
-        obtain ⟨h, rfl⟩ := litAt_ok C hl
+        obtain ⟨h, rfl⟩ := litAt_inv C hl
         exact ⟨k, h, rfl, rfl⟩
 
 /-- Synthesis of a name with no local binding: the root of a state variable, or the tag of a
