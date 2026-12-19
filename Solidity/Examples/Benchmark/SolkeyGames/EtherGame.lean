@@ -65,12 +65,14 @@ def EtherGame : Contract := contract!{
 local instance : InContract := ⟨EtherGame⟩
 open scoped Scoped
 
+-- Each leaf is closed in a checked `leafN` theorem of its own
+-- (`sol_auto_theorem`, `Calculus/Closers.lean`): together they pass one
+-- declaration's heartbeats when the kernel check is counted.
+sol_auto_theorem spec_deposit : ⊢ spec!{ deposit } := by
+  sol_close
 /-- `deposit()`: `msg.value` is one ether, the balance grows by it, the
 sender wins at the target and the winner is kept below it. -/
-theorem spec_deposit : ⊢ spec!{ deposit } := by
-  sol_prove
-  all_goals sol_leaf
-  all_goals sol_close
+add_decl_doc spec_deposit
 
 /-- `claimReward()`'s `ensures net(msg.sender) == \old(net(msg.sender)) -
 \old(balance)` fails for a winner that is the contract: it pays itself. -/
