@@ -462,12 +462,20 @@ Lowering.Total.OperationOverflowSubframes	4401
 Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry	22230	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples	45283	c06a57018b78f631
 Lowering.Total.Pipeline.Simulation.ExternalSendCompose	8875	c06a57018b78f631
-Lowering.Total.Pipeline.Simulation.LoweredLoopIteration	31596	c06a57018b78f631
+Lowering.Total.Pipeline.Simulation.LoweredLoopIteration	31978	c06a57018b78f631
 Lowering.Total.Pipeline.Simulation.StraightCompose	114850	c06a57018b78f631
 Lowering.Total.RecursiveObservationRefinement	1680
 Lowering.Total.SemanticAdapter	141
 Lowering.Total.SemanticAdapter.Stage1	1809
-Lowering.Total.SuccessfulExpr.Capture.Inventory	113
+Lowering.Total.SuccessfulExpr.Capture	144860	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Conditional	5215	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Index	4431	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Inventory	117	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Nominal	15843	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16401	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Rational	67966	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	64489	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MemoryFloor	5894
