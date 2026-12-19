@@ -1,5 +1,4 @@
 import Solidity.Calculus.TotalSpec.Goal
-import Solidity.Examples.TotalSpecs.AlwaysReverts
 import Solidity.Examples.TotalSpecs.Benchmarks
 
 /-- info: proved Solidity.Goals.totalFunctionSpecs ← Solidity.TotalSpec.totalFunctionSpecs_proof plan ts1-total-spec-new-modules -/
@@ -13,7 +12,7 @@ run_elab do
       ``Solidity.Examples.TotalSpecs.Benchmarks.Counter.dec_total,
       ``Solidity.Examples.TotalSpecs.Benchmarks.ERC20.burn_total,
       ``Solidity.Examples.TotalSpecs.Benchmarks.Coin.mint_total,
-      ``Solidity.Examples.TotalSpecs.AlwaysReverts.not_total] do
+      ``Solidity.Examples.TotalSpecs.Benchmarks.AlwaysReverts.not_total] do
     let deps ← collectAxioms decl
     unless deps.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
       throwError "unexpected logical dependencies of {decl}: {deps}"

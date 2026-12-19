@@ -1188,7 +1188,6 @@ import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
 import Solidity.Examples.Tools
-import Solidity.Examples.TotalSpecs.AlwaysReverts
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TypedLinear
