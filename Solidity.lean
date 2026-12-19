@@ -5,6 +5,8 @@
 -- `Solidity/Scratch/` to none; unreachable `*Controls` modules go to `SolidityControls.lean`.
 import Solidity.AST
 import Solidity.AuditData.RegenerationSound
+import Solidity.Automation.Certificate.Basic
+import Solidity.Automation.Certificate.Sound
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
@@ -3672,6 +3674,7 @@ import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.Verifier
 import Solidity.Goals.VerifierPackageIndependent
+import Solidity.Goals.WordLevel
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Hash.Adaptive
 import Solidity.Hash.Bridge
@@ -4805,6 +4808,12 @@ import Solidity.Typing.Tight
 import Solidity.Typing.TypedRunInv
 import Solidity.Typing.Values
 import Solidity.Update
+import Solidity.WordLevel.Langs
+import Solidity.WordLevel.Layout
+import Solidity.WordLevel.PassA
+import Solidity.WordLevel.PassB
+import Solidity.WordLevel.Typed
+import Solidity.WordLevel.Word
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
 import Solidity.Yul.Adapters.CheckedResidualStore
