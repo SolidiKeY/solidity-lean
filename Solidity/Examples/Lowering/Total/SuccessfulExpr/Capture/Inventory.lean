@@ -28,7 +28,10 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   non-literal indexing, calls, operators and UDVT `wrap`/`unwrap` need the child facts from the
   other SuccessfulExpr families. Capture keeps its import boundary: that composition
   is a consumer's obligation, still open, and the child-conditional lemmas are its interface.
-* A name that resolves outside the locals (state variable, constant, function, enum member).
+* A name that resolves outside the locals has its producer outcome only
+  (`capture_unbound_name`: kept, a primitive state variable read into a fresh slot, or a
+  function tag in a fresh slot; a state reference is never captured). Source inference of a
+  state variable or function identifier, constants and enum members are not treated.
 * `capture_name_total` removes the selection premises for a selected reference and for a
   scalar selected under its own spelling. Its residual classes keep only `Outcome`: a distinct
   spelling with the same parsed name, and a non-value (`old`, `oldNet`, `kint`) binding.
@@ -73,6 +76,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_mem_reference_element_accepted
 #check @name_selection_cases
 #check @capture_name_total
+#check @synth_unbound_name
+#check @capture_unbound_name
 /-! Selection-conditional: names at depth, references, nominal heads. -/
 #check @capture_fresh_name_kept
 #check @capture_scalar_name_retained

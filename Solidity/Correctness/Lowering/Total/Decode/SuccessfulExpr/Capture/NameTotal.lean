@@ -1,13 +1,15 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarRetained
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceContext
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IntrinsicLookup
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
 /-!
 Every successful name capture under a retained context, with no selection premise: the
 intrinsic selection is split exhaustively. A selected reference is kept with its context, and
 its raw spelling has a Source child or is absent on both sides; a scalar selected under its
 own spelling has its Source child and, when captured, a fresh slot. The three residual classes
 (no local, a distinct spelling with the same parsed name, a non-value binding) are named and
-keep only the exact producer outcome.
+keep only the exact producer outcome. For no local, `capture_unbound_name` refines that
+outcome: kept, a primitive state variable's read, or a function tag, each in a fresh slot.
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (STy Typed)
@@ -82,4 +84,105 @@ theorem capture_name_total (S : Source.Ctx) (locals : ECtx) (L : List (String ×
     · exact .inl kept
     · exact .inr ⟨bindings, counter, name, retained, read⟩
   · exact .inr (.inr rest)
+omit [FreshNames] in
+private theorem litAt_inv {Γ : NCtx} {p : PrimTy} {n : Int} {w : Simple C Γ.ctx p}
+    (h : litAt C Γ p n = .ok w) : ∃ hr, w = .lit n hr := by
+  unfold litAt at h
+  split at h
+  · cases h; exact ⟨_, rfl⟩
+  · split at h <;> cases h
+
+omit [FreshNames] in
+/-- Generic in the primitive type, so that no range bound is unfolded. -/
+private theorem tag_bind_inv {Γ : NCtx} {p : PrimTy} {r : Except String (Option Nat)}
+    {msg : String} {t : TExpr C Γ.ctx}
+    (hs : (do
+      let l ← r
+      match l with
+      | some k => do
+        let w ← litAt C Γ p (k : Int)
+        pure (TExpr.val p (.simple w))
+      | none => throw msg) = Except.ok t) :
+    ∃ (k : Nat) (h : p.inRange k = true), r = .ok (some k) ∧ t = .val p (.simple (.lit k h)) := by
+  cases r with
+  | error err => cases hs
+  | ok l =>
+    cases l with
+    | none => cases hs
+    | some k =>
+      cases hl : litAt C Γ p (k : Int) with
+      | error err =>
+        simp only [bind, Except.bind, hl] at hs
+        cases hs
+      | ok w =>
+        simp only [bind, Except.bind, hl, pure, Except.pure] at hs
+        cases hs
+        obtain ⟨h, rfl⟩ := litAt_inv C hl
+        exact ⟨k, h, rfl, rfl⟩
+
+/-- Synthesis of a name with no local binding: the root of a state variable, or the tag of a
+function taken as a value. -/
+theorem synth_unbound_name (Γ : NCtx) (x : String)
+    (unbound : Γ.lookupTy (Var.ofName x) = none)
+    {t : TExpr C Γ.ctx} (hs : synth C Γ (.name x) = .ok t) :
+    (∃ T, ∃ hr : C.rootType x = some T, t = .path T (.loc (.root x hr))) ∨
+    (C.rootType x = none ∧ ∃ (k : Nat) (h : PrimTy.uint.inRange k = true),
+      fnTag C x = .ok (some k) ∧ t = .val .uint (.simple (.lit k h))) := by
+  rw [synth] at hs
+  split at hs
+  all_goals try (rename_i found; rw [unbound] at found; cases found)
+  split at hs
+  · rename_i T hr
+    cases hs
+    exact .inl ⟨T, hr, rfl⟩
+  · rename_i hr
+    refine .inr ⟨hr, ?_⟩
+    obtain ⟨k, h, tag, rfl⟩ := tag_bind_inv C hs
+    exact ⟨k, h, tag, rfl⟩
+
+/-- Every successful capture of a name with no local binding. It is kept, or it reads a
+state variable of a primitive type into a fresh slot, or it holds the tag of a function taken
+as a value in a fresh slot. A state reference is never captured. -/
+theorem capture_unbound_name (locals : ECtx) (x : String)
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none)
+    {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.name x) sc (locals, next) memo =
+      .ok ((out, (locals1, next1)), memo1)) :
+    let y := toString (Var.fresh "se" next)
+    memo1 = memo ∧
+    ((out = ([], .name x) ∧ locals1 = locals ∧ next1 = next) ∨
+     (∃ p, ∃ hr : C.rootType x = some (.prim p),
+        out = ([.of locals.toNCtx (.declLocal p (.fresh "se" next)
+          (some (.read (.root x hr))))], .name y) ∧
+        locals1 = (y, .val p (widthIn C locals (.name x)) (scalarShape C locals (.name x))) ::
+          locals ∧ next1 = next + 1) ∨
+     (C.rootType x = none ∧ ∃ (k : Nat) (h : PrimTy.uint.inRange k = true),
+        fnTag C x = .ok (some k) ∧
+        out = ([.of locals.toNCtx (.declLocal .uint (.fresh "se" next)
+          (some (.simple (.lit k h))))], .name y) ∧
+        locals1 = (y, .val .uint (widthIn C locals (.name x))
+          (scalarShape C locals (.name x))) :: locals ∧ next1 = next + 1)) := by
+  obtain ⟨same, outcome, _⟩ := captureExpr_success C (.name x) sc locals next memo out locals1
+    next1 memo1 run
+  refine ⟨same, ?_⟩
+  cases outcome with
+  | kept => exact .inl ⟨rfl, rfl, rfl⟩
+  | scalar p v child fresh =>
+    obtain ⟨t, synthesized, value⟩ := child
+    rcases synth_unbound_name C locals.toNCtx x unbound synthesized with
+      ⟨T, hr, rfl⟩ | ⟨none, k, h, tag, rfl⟩
+    · cases T with
+      | prim q =>
+        cases value
+        exact .inr (.inl ⟨p, hr, rfl, rfl, rfl⟩)
+      | ref R => cases value
+    · cases value
+      exact .inr (.inr ⟨none, k, h, tag, rfl, rfl, rfl⟩)
+  | storage R sp child fresh =>
+    rw [capture_name_reference C x locals sc next memo (.inl ⟨R, sp, child⟩)] at run
+    cases run
+  | memory R mp child fresh =>
+    rw [capture_name_reference C x locals sc next memo (.inr ⟨R, mp, child⟩)] at run
+    cases run
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
