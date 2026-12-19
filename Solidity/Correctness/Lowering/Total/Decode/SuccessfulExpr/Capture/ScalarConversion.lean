@@ -244,4 +244,50 @@ theorem ScalarInitializerConversion.accepted {k S L x z σ p bits rows locals ne
   · rcases after with ⟨bad, _⟩ | ⟨_, inferred, _⟩
     · exact absurd (verdict.symm.trans bad) (by decide)
     · exact .inr ⟨output ▸ rfl, inferred⟩
+omit [FreshNames] in
+/-- Nonempty integer/boolean metadata: a plain (integer or Boolean) witness retains any rows
+that carry none of the observed markers and no function-type row, whatever else they hold. -/
+theorem ScalarKind.retainedRows_plain (k : ScalarKind)
+    (plain : k = .boolean ∨ ∃ i, k = .integer i)
+    {S : Source.Ctx} {raw model canonical t τ}
+    (witness : ErasedWitness C S .memory raw model canonical t τ) (type : τ = k.ty)
+    (ws : List (String × Nat))
+    (absent : ∀ m ∈ ["#address", "#bytes", "#enum", "#string", "#hash"],
+      Semantics.lookupBy m ws = none)
+    (fn : fnRow? ws "" = none) :
+    RetainedRows model canonical (("", k.bits) :: ws) := by
+  cases witness with
+  | existing structural =>
+    cases structural with
+    | atom spelling shape child =>
+      rcases plain with rfl | ⟨i, rfl⟩ <;> cases shape <;> cases type
+      all_goals
+        intro key hk
+        simp only [metadataPositions, List.mem_singleton] at hk
+        subst hk
+        have ha := absent "#address" (by simp)
+        have hb := absent "#bytes" (by simp)
+        have he := absent "#enum" (by simp)
+        have hs := absent "#string" (by simp)
+        have hh := absent "#hash" (by simp)
+        have hf (b : Nat) : fnRow? (("", b) :: ws) "" = none := by
+          rw [FunctionTypeRoundTrip.fnRow?_skip "" b ws (by decide)]; exact fn
+        simp only [rowObservation, hf, List.map_cons, List.map_nil, String.empty_append]
+        simp [Semantics.lookupBy, ha, hb, he, hs, hh, fnRow?, ScalarKind.bits]
+        try split <;> simp_all [fnRow?, Semantics.lookupBy]
+    | _ => rcases plain with rfl | ⟨i, rfl⟩ <;> cases type
+  | _ => rcases plain with rfl | ⟨i, rfl⟩ <;> cases type
+
+omit [FreshNames] in
+/-- A plain scalar binding with nonempty marker-free rows is retained at its kind's type. -/
+theorem ScalarKind.retainedBinding_plain (k : ScalarKind)
+    (plain : k = .boolean ∨ ∃ i, k = .integer i) {S : Source.Ctx} {raw canonical t}
+    (witness : ErasedWitness C S .memory raw (.prim k.prim) canonical t k.ty)
+    (ws : List (String × Nat))
+    (absent : ∀ m ∈ ["#address", "#bytes", "#enum", "#string", "#hash"],
+      Semantics.lookupBy m ws = none)
+    (fn : fnRow? ws "" = none) :
+    RetainedBinding (.val k.prim k.bits ws) k.ty :=
+  .scalar C S witness (k.retainedRows_plain C plain witness rfl ws absent fn)
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

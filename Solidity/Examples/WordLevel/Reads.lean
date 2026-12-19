@@ -1,15 +1,17 @@
 import Solidity.WordLevel.ReadCorrect
 import Solidity.WordLevel.Words
+import Solidity.WordLevel.WriteCorrect
+import Solidity.WordLevel.PassBCorrect
 
 /-!
-# Word-level pilot: Pass A reads and full-word storage facts
+# Word-level pilot: pass lemmas
 
-The Pass A read theorem and the full-word storage facts that Pass A writes use.
-Their consumers (Pass A writes, Pass B and the composed certificate) arrive in
-later merges.
+The Pass A read and write theorems, the full-word storage facts, and the
+Pass B simulation. The composed certificate that consumes them arrives in a
+later merge.
 -/
 
-namespace Solidity.Examples.WordLevel
+namespace Solidity.Examples.WordLevel.Reads
 open Solidity.WordLevel
 
 #guard_msgs (drop info) in #check @TExpr.compile_eval
@@ -20,5 +22,7 @@ open Solidity.WordLevel
 #guard_msgs (drop info) in #check @write32
 #guard_msgs (drop info) in #check @slots_words
 #guard_msgs (drop info) in #check @field32
+#guard_msgs (drop info) in #check @TStmt.compile_run
+#guard_msgs (drop info) in #check @WStmt.toEvm_run
 
-end Solidity.Examples.WordLevel
+end Solidity.Examples.WordLevel.Reads
