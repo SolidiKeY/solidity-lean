@@ -1352,6 +1352,74 @@ theorem zeroModulus_dispatch {C : Contract} [FreshNames] {α : Type} [WellFounde
       · cases lit
     | _ => simp only [folded_to] at selected
 
+
+/-- A folded call is its own source: folding never produces a call from a literal. -/
+theorem folded_call {e : RawExpr} {f : String} {args : List RawExpr}
+    (h : e.foldConst = .ok (.call f args)) : RawExpr.call f args = e := by
+  rcases ElabHoist.foldConst_same_or_lit e (.call f args) h with same | lit
+  · exact same
+  · cases lit
+
+/-- Every hash name is the spelling of a hash kind. -/
+theorem hash_kind {f : String} (hash : isHashName f = true) :
+    ∃ kind : HashKind, kind.toStr = f := by
+  cases kind_eq : HashKind.ofName? f with
+  | none => simp only [isHashName, kind_eq, Option.isSome_none, Bool.false_eq_true] at hash
+  | some kind =>
+    refine ⟨kind, ?_⟩
+    unfold HashKind.ofName? at kind_eq
+    split at kind_eq <;> cases kind_eq <;> rfl
+
+/-- Hoisting a tuple through the record of any callback family refuses. -/
+theorem tuple_refused {C : Contract} [FreshNames]
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (sc : ElabScope) (ts : List RawExpr)
+    (out : SProg C × RawExpr) :
+    ¬ ElabAgree.Out sc ((ElabAgree.callBodyRec C K).hoist (.tuple ts)) out := by
+  rintro ⟨st, memo, st', memo', success⟩
+  rw [structural_entry] at success
+  change hoistWith C (ElabAgree.callBodyRec C K) (.tuple ts) sc st memo = _ at success
+  unfold hoistWith at success
+  change Except.error _ = Except.ok _ at success
+  cases success
+
+/-- A single tuple hash argument refuses before any callback, at any knot. -/
+theorem hashTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) =>
+        sc.funs.all (·.1 != f) = true ∧ isHashName f = true ∧
+          f ≠ "ecrecover" ∧ ∃ ts, args = [.tuple ts]
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨builtin, hash, unary, ts, rfl⟩ := selected
+      obtain rfl := folded_call folded_to
+      obtain ⟨kind, rfl⟩ := hash_kind hash
+      have child : ElabAgree.Agree sc
+          ((ElabAgree.callBodyRec C (ElabV2.cut μ
+            (μ (.hoist (.call kind.toStr [.tuple ts])) sc) K)).hoist (.tuple ts))
+          ((ElabAgree.callBodyRec C K).hoist (.tuple ts)) := fun st memo => by
+        simp only [structural_entry]
+        exact leaf_cut_run μ _ K (.tuple ts) (.tuple ts) sc st memo rfl trivial
+      funext st memo
+      change knotF C (ElabV2.cut μ (μ (.hoist (.call kind.toStr [.tuple ts])) sc) K)
+          (.hoist (.call kind.toStr [.tuple ts])) sc st memo =
+        knotF C K (.hoist (.call kind.toStr [.tuple ts])) sc st memo
+      rw [hash_entry_run _ _ _ _ _ _ builtin, hash_entry_run _ _ _ _ _ _ builtin]
+      exact ElabAgree.hoistHashWith_single_agree C _ _ _ _ _ _ sc kind.toStr (.tuple ts)
+        unary child (fun out success => (tuple_refused _ sc ts out success).elim)
+        (fun out _ _ success _ _ => (tuple_refused _ sc ts out success).elim) st memo
+    | _ => simp only [folded_to] at selected
+
 /-- Instance at the measured modified knot: the selected nonrecursive hoist
 cases discharge `modified_stable_of_arms`'s hoist premise there. -/
 theorem modified_nonrecursive_dispatch {C : Contract} [FreshNames]
