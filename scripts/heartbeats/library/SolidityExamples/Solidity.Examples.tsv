@@ -474,7 +474,8 @@ Lowering.Total.SemanticAdapter.Stage1	1809
 Lowering.Total.SuccessfulExpr.Capture	144860	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Conditional	5215	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Index	4431	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.Inventory	117	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Inventory	120	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.NameTotal	10723	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Nominal	15843	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16401	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Rational	67966	c06a57018b78f631
