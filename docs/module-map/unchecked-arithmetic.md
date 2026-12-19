@@ -351,6 +351,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Lowering/Sim/AssociationV2/Occurrence.lean` | [occurrence.md](unchecked-arithmetic.d/occurrence.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
 | `Examples/Lowering/Total/OperationOverflowActiveMemory.lean` | [operation-overflow-active-memory.md](unchecked-arithmetic.d/operation-overflow-active-memory.md) |  |
+| `Correctness/Lowering/Total/OperationOverflowReference/ActiveStateMemory.lean` | [operation-overflow-active-state-memory.md](unchecked-arithmetic.d/operation-overflow-active-state-memory.md) |  |
+| `Examples/Lowering/Total/OperationOverflowReference/ActiveStateMemory.lean` | [operation-overflow-active-state-memory.md](unchecked-arithmetic.d/operation-overflow-active-state-memory.md) |  |
 | `Correctness/Lowering/Total/OperationOverflowAggregateCopy.lean` | [operation-overflow-aggregate-copy.md](unchecked-arithmetic.d/operation-overflow-aggregate-copy.md) |  |
 | `Examples/Lowering/Total/OperationOverflowAggregateCopy.lean` | [operation-overflow-aggregate-copy.md](unchecked-arithmetic.d/operation-overflow-aggregate-copy.md) |  |
 | — | [operation-overflow-aggregate-projection.md](unchecked-arithmetic.d/operation-overflow-aggregate-projection.md) | [`AggregateProjection.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowReference/AggregateProjection.lean) |

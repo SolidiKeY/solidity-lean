@@ -229,6 +229,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowNativeExpression
 import Solidity.Examples.Lowering.Total.OperationOverflowObservationOutcome
 import Solidity.Examples.Lowering.Total.OperationOverflowRecursiveStorageCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.ActiveStateMemory
 import Solidity.Examples.Lowering.Total.OperationOverflowStagedCapture
 import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyDispatch
 import Solidity.Examples.Lowering.Total.OperationOverflowStorageCopyState
