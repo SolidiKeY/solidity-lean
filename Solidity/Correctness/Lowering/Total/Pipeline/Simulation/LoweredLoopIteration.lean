@@ -26,9 +26,10 @@ across a loop and what follows it (from `LoopCounter`). `do_timeout` and `for_ti
 `while_timeout` for `do` and `for` (over `GoesOn`, `HeadOn`, `PostOn`, `resume_timeout`, `head_timeout`);
 `compose_head` pairs one Source and one intrinsic loop head under `ControlBranch.GuardAgree`.
 `for_spliced`, `for_spliced_cnt` and `for_spliced_bare` run the spliced emitted `for` iteration
-(`loopFinish`: the continue flag, the body program joined with the update, guarded or not). Pending in
-this step: the counter's order inside one loop (initializer, flags, body, update) and the pairing of
-the two invariants (it needs the simulation relation).
+(`loopFinish`: the continue flag, the body program joined with the update, guarded or not). `counter_order` is the
+lowerer's counter inside one loop (the body first, then the emitted flags, guards and heads; from
+`LoopCounter.loopFinish_counter_split`). Pending: the pairing of the two non-termination invariants,
+which needs the simulation relation.
 -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 
@@ -572,6 +573,24 @@ theorem counter_compose [FreshNames] (rs : Option (List String)) (loop out : Raw
   obtain ⟨l1, c1, m1⟩ := lowerLoop_preserves_flags rs loop out ab fl fl' scope before mid memo memo' first
   obtain ⟨l2, c2, m2⟩ := lowerList_preserves_flags rs rest outRest ab' fl' fl'' scope mid after memo' memo'' second
   exact ⟨l2.trans l1, c1, c2, m2.trans m1⟩
+/-- The counter inside one loop (`loopFinish` over the production body lowering `lowerList`): the
+body is lowered first, from the loop's incoming counter and locals with its flags set; the counter
+grows to the body's end, then through the emitted flags, guards and heads to the loop's end; locals
+and memo are kept throughout (`LoopCounter.loopFinish_counter_split`). -/
+theorem counter_order [FreshNames] (rs : Option (List String)) (spec : RawLoopSpec) (c : RawExpr)
+    (init upd body : List RawStmt) (isDo : Bool) (fl fl' : LoopFlags) (scope : ElabScope)
+    (before after : ECtx × Nat) (memo memo' : CallMemo) (out : RawStmt × List Abrupt)
+    (run : loopFinish spec c init upd isDo (lowerList rs body) fl scope before memo =
+      .ok (((out, fl'), after), memo')) :
+    ∃ lowered flMid mid memoMid,
+      lowerList rs body { ret := if !fl.inLoop then none else fl.ret, inLoop := true } scope before memo =
+        .ok (((lowered, flMid), mid), memoMid) ∧
+      mid.1 = before.1 ∧ before.2 ≤ mid.2 ∧ memoMid = memo ∧ after.1 = mid.1 ∧ mid.2 ≤ after.2 ∧
+      memo' = memoMid :=
+  Pipeline.Allocation.LoopCounter.loopFinish_counter_split spec c init upd isDo _
+    (fun fl scope before memo value fl' after memo' h =>
+      lowerList_preserves_flags rs body value.1 value.2 fl fl' scope before after memo memo' h)
+    fl fl' scope before after memo memo' out run
 end Counter
 
 /-! ## Composition -/
