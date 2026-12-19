@@ -242,6 +242,17 @@ theorem intrinsic_for (σ : State C []) :
     _ = _
   rw [lowered_unfold]
   rfl
+/-- The spliced emitted iteration of `for (; ; cnt = true) { break; }`: `bool cnt = false; brk = true;`
+then `if (!brk) { cnt = true; }`; the set break flag skips the update (`for_spliced_cnt`). -/
+theorem intrinsic_spliced (σ : State C []) :
+    ((Prog.cons (.declLocal .bool (.user "cnt") (some (.simple (.bool false))))
+        ((Prog.cons (.assignLocal (.there .here) (.simple (.bool true))) .nil : Prog C [.val .bool, .val .bool] _).join
+          (Prog.cons (.ite (orderedExitGuard [] (Solidity.Correctness.Lowering.Loops.notB
+            (.simple (.local (.there .here))))) (setTop (C := C)) .nil) .nil))).run
+        (σ.push (t := .val .bool) false)).map (fun o => o.st) =
+      .ok ((σ.push (t := .val .bool) true).push (t := .val .bool) false) := by
+  rw [for_spliced_cnt]
+  rfl
 /-- The block around it: two declarations, the loop, and the declared locals dropped (`for_block`). -/
 def forInit : Prog C [] [.val .bool, .val .bool] :=
   .cons (.declLocal .bool (.user "b") (some (.simple (.bool true))))
