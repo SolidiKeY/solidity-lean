@@ -1255,4 +1255,68 @@ theorem terminalCertifiedReason [FreshNames] (C : Contract)
     pure, StateT.pure, Except.pure]
   cases sc.selfFrame || sc.retainFailureData <;> rfl
 
+namespace MeasuredClosure
+
+variable {α : Type} [WellFoundedRelation α]
+  [DecidableRel (WellFoundedRelation.rel (α := α))]
+
+/-- At every measure, with no stability premise, the measured triple routes the
+guarded unchecked negation to the callback-free leaf with exact state and memo. -/
+theorem measuredNegationLeaf [FreshNames] (C : Contract) (μ : ElabV2.Call → ElabScope → α)
+    (Γ : ECtx) (dst arg : String) (dstWidth argWidth counter : Nat)
+    (dstMeta argMeta : List (String × Nat)) (sc : ElabScope) (memo : CallMemo)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy dst Γ = some (.val .int dstWidth dstMeta))
+    (ha : Semantics.lookupBy arg Γ = some (.val .int argWidth argMeta)) :
+    (measuredPublic μ C).statement (.assign (.name dst) (.unop .neg (.name arg)))
+      sc (Γ,counter) memo = negationLeaf C argWidth dst arg sc (Γ,counter) memo := by
+  change ((ElabV2.fix μ (modifiedKnotF C)
+    (.stmt (.assign (.name dst) (.unop .neg (.name arg))))).run sc) (Γ,counter) memo = _
+  rw [ElabV2.fix_eq]
+  simp only [ReaderT.run, modifiedKnotF, ha, hd, unc, if_true]
+
+/-- Original-knot stability at the measured modified knot closes the public
+triple under the published rank; the stability premise is still open. -/
+example [FreshNames] (C : Contract)
+    (h : ElabV2.Stable (ElabV2.rank C) (knotF C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) :
+    measuredPublic (ElabV2.rank C) C =
+      UncheckedPublicEntryV2.step C (measuredPublic (ElabV2.rank C) C) :=
+  measuredPublic_closed _ C (modified_stable_of_stable C _ _ h)
+
+/-- A closed triple stable under the original functional is the measured one. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (hk : k = UncheckedPublicEntryV2.step C k)
+    (h : ElabV2.Stable (ElabV2.rank C) (knotF C) (toKnot C k)) :
+    k = measuredPublic (ElabV2.rank C) C :=
+  measuredPublic_unique _ C k hk (modified_stable_of_stable C _ _ h)
+
+/-- Closure from the original arms outside the guarded leaf, at the measured
+modified knot; the arm premises are the open stability obligation. -/
+example [FreshNames] (C : Contract)
+    (hoistArm : ∀ e sc, (knotF C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.hoist e) sc)
+        (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) (.hoist e)).run sc =
+      (knotF C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C)) (.hoist e)).run sc)
+    (stmtArm : ∀ s sc Γ n memo, ¬ Guarded s sc Γ →
+      knotF C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.stmt s) sc)
+          (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) (.stmt s) sc (Γ,n) memo =
+        knotF C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C)) (.stmt s) sc (Γ,n) memo)
+    (callArm : ∀ f args res w t c rn sf sc,
+      (knotF C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.callRet f args res w t c rn sf) sc)
+          (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) (.callRet f args res w t c rn sf)).run sc =
+        (knotF C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+          (.callRet f args res w t c rn sf)).run sc) :
+    measuredPublic (ElabV2.rank C) C =
+      UncheckedPublicEntryV2.step C (measuredPublic (ElabV2.rank C) C) :=
+  measuredPublic_closed _ C (modified_stable_of_arms C _ _ hoistArm stmtArm callArm)
+
+/-- The guarded unchecked negation is excluded from the statement-arm premise. -/
+example (dst arg : String) (sc : ElabScope) (Γ : ECtx) (dw aw : Nat)
+    (dm am : List (String × Nat)) (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy dst Γ = some (.val .int dw dm))
+    (ha : Semantics.lookupBy arg Γ = some (.val .int aw am)) :
+    Guarded (.assign (.name dst) (.unop .neg (.name arg))) sc Γ :=
+  ⟨dst, arg, aw, dw, am, dm, rfl, unc, ha, hd⟩
+
+end MeasuredClosure
+
 end Solidity.ModifiedCallbackClosureV2.Controls

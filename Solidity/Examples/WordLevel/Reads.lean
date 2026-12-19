@@ -11,7 +11,7 @@ Pass B simulation. The composed certificate that consumes them arrives in a
 later merge.
 -/
 
-namespace Solidity.Examples.WordLevel
+namespace Solidity.Examples.WordLevel.Reads
 open Solidity.WordLevel
 
 #guard_msgs (drop info) in #check @TExpr.compile_eval
@@ -25,4 +25,4 @@ open Solidity.WordLevel
 #guard_msgs (drop info) in #check @TStmt.compile_run
 #guard_msgs (drop info) in #check @WStmt.toEvm_run
 
-end Solidity.Examples.WordLevel
+end Solidity.Examples.WordLevel.Reads

@@ -735,6 +735,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices
+import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistStoragePush
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
@@ -1209,6 +1210,7 @@ import Solidity.Examples.ValidatorsExercised.YulJsonText
 import Solidity.Examples.ValidatorsExercised.YulStructural
 import Solidity.Examples.Verify
 import Solidity.Examples.WordLevel.Reads
+import Solidity.Examples.WordLevel.Toggle
 import Solidity.Examples.YulLayout.Geometry
 import Solidity.Examples.YulLayout.InstancesAllocation
 import Solidity.Examples.YulLayout.InstancesMemory
