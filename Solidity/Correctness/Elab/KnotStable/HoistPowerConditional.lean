@@ -216,13 +216,15 @@ private theorem bind_at {β γ : Type} {x y : ElabM β} {f g : β → ElabM γ}
     exact next a st' memo' hx
 
 /-- The second eager operand is compared only after the actual first hoist and
-unsigned forcing both succeed, at the complete returned state. -/
+forcing (unsigned by default; untyped, `want := none`, for the signed power
+arm) both succeed, at the complete returned state. -/
 def EagerAt (H K : RawExpr → ElabM (SProg C × RawExpr))
-    (sc : ElabScope) (first last : RawExpr) (st : ECtx × Nat) (memo : CallMemo) : Prop :=
+    (sc : ElabScope) (first last : RawExpr) (st : ECtx × Nat) (memo : CallMemo)
+    (want : Option PrimTy := some .uint) : Prop :=
   H first sc st memo = K first sc st memo ∧
   ∀ P x st₁ m₁, H first sc st memo = .ok (((P, x), st₁), m₁) →
     ∀ discard stD mD, canDiscardArg C x sc st₁ m₁ = .ok ((discard, stD), mD) →
-    ∀ Pc held st₂ m₂, forceArg C x (some .uint) sc stD mD =
+    ∀ Pc held st₂ m₂, forceArg C x want sc stD mD =
       .ok (((Pc, held), st₂), m₂) → H last sc st₂ m₂ = K last sc st₂ m₂
 
 private theorem eager_at (H K : RawExpr → ElabM (SProg C × RawExpr))
@@ -234,6 +236,25 @@ private theorem eager_at (H K : RawExpr → ElabM (SProg C × RawExpr))
     List.forIn_nil, bind_assoc, pure_bind, List.getElem?_cons_zero,
     List.getElem?_cons_succ, Option.getD_some, Bool.false_and,
     Bool.false_eq_true, ↓reduceIte]
+  apply bind_at h.1
+  intro ⟨P, x⟩ st₁ m₁ hx
+  apply bind_at rfl
+  intro discard stD mD hd
+  apply bind_at rfl
+  intro ⟨Pc, held⟩ st₂ m₂ hc
+  apply bind_at (h.2 P x st₁ m₁ hx discard stD mD hd Pc held st₂ m₂ hc)
+  intro out st₃ m₃ hout
+  rfl
+
+/-- The signed power arm's eager operands: no expected type is forced. -/
+private theorem eager_at_none (H K : RawExpr → ElabM (SProg C × RawExpr))
+    (sc : ElabScope) (first last : RawExpr) (st : ECtx × Nat) (memo : CallMemo)
+    (h : EagerAt C H K sc first last st memo none) :
+    eagerArgsWith C H [first, last] false [] sc st memo =
+      eagerArgsWith C K [first, last] false [] sc st memo := by
+  simp only [eagerArgsWith, List.zipIdx_cons, List.zipIdx_nil, List.forIn_cons,
+    List.forIn_nil, bind_assoc, pure_bind, List.getElem?_nil, Option.getD_none,
+    Bool.false_and, Bool.false_eq_true, ↓reduceIte]
   apply bind_at h.1
   intro ⟨P, x⟩ st₁ m₁ hx
   apply bind_at rfl
@@ -303,6 +324,9 @@ def PowerOperandsAt (H K : RawExpr → ElabM (SProg C × RawExpr))
   if ((sc.selfFrame || sc.retainFailureData) && !sc.unchecked && sc.overflow.isNone) = true ∧
       (intTyOf C st.1 a).all (fun (p, _) => p == .uint) = true then
     EagerAt C H K sc first last st memo
+  else if ((sc.selfFrame || sc.retainFailureData) && !sc.unchecked && sc.overflow.isNone) = true ∧
+      (intTyOf C st.1 a).any (fun (p, _) => p == .int) = true then
+    EagerAt C H K sc first last st memo none
   else PairAt C H K sc first last st memo
 
 private theorem power_operands_at (rc rd : ElabRec C)
@@ -357,11 +381,29 @@ private theorem power_operands_at (rc rd : ElabRec C)
           | nil => rfl
           | cons last tail => cases tail <;> simp only [hstmt] <;> rfl
     next ht =>
-      simp only [hbinL, hbinR]
-      apply bind_at (binop_at C rc.hoist rd.hoist sc a b st memo
-        (by simpa only [PowerOperandsAt, hg, ht, and_false, ↓reduceIte] using operands))
-      intro out st' m' hout
-      rfl
+      simp only [run_bind, run_ctx, bind_ok]
+      split
+      next hs =>
+        simp only [run_bind, run_ctx, bind_ok]
+        have hp : EagerAt C rc.hoist rd.hoist sc
+            (if C.evalOrder.binaryLeftToRight then a else b)
+            (if C.evalOrder.binaryLeftToRight then b else a) st memo none := by
+          simpa only [PowerOperandsAt, hg, ht, hs, and_self, and_false, ↓reduceIte]
+            using operands
+        have he : eagerArgsWith C rc.hoist
+            (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a]) false [] sc st memo =
+          eagerArgsWith C rd.hoist
+            (if C.evalOrder.binaryLeftToRight then [a, b] else [b, a]) false [] sc st memo := by
+          cases ho : C.evalOrder.binaryLeftToRight <;>
+            simp only [ho, Bool.false_eq_true, ↓reduceIte] at hp ⊢
+          all_goals exact eager_at_none C rc.hoist rd.hoist sc _ _ st memo hp
+        rw [he]
+      next hs =>
+        simp only [hbinL, hbinR]
+        apply bind_at (binop_at C rc.hoist rd.hoist sc a b st memo
+          (by simpa only [PowerOperandsAt, hg, ht, hs, and_false, ↓reduceIte] using operands))
+        intro out st' m' hout
+        rfl
   next hg =>
     simp only [hbinL, hbinR]
     apply bind_at (binop_at C rc.hoist rd.hoist sc a b st memo
