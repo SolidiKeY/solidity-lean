@@ -3,12 +3,10 @@ import Solidity.Calculus.TotalSpec.Basic
 /-!
 # Reading a callee off a call
 
-`call_part% i φ`: the `i`-th of the arguments (`0`), the return (`1`) and the
-body (`2`) of the first call in the scoped formula `φ` (behind its `∀`s and
-premises), as the call elaborates them, so a total specification
-(`TotalSpec`) is stated of the body a call runs; `total_contract` and
-`total_contract_box` apply the use rules (`TotalSpec/Use.lean`) to the call
-at the head of a goal, as `core_contract` does for a box contract.
+`call_part% i φ`: the arguments (`0`), the return (`1`) or the body (`2`)
+of the first call in the scoped formula `φ`, as it elaborates them.
+`total_contract` and `total_contract_box` apply `useTotalC` and
+`useTotalBoxC` to the call at the head of a goal, as `core_contract` does.
 -/
 
 namespace Solidity.Examples.TotalSpecs.Support
