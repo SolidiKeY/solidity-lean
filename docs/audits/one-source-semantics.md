@@ -2,7 +2,9 @@
 
 Design for plan step `ss1-one-source-semantics` (finding 6, H10233; held by
 H9970 until the compiler is un-parked). It is written **before any proof**. It
-changes no Lean code, statement, premise or goal. Counts come from
+changes no Lean code, statement, premise or goal. A checked prototype of its
+first stage is in the lane branch's history (commit `9b8865a8`); it was left
+out of this change because the step's scope is this file only. Counts come from
 `git ls-files … | xargs wc -l` at base `bf4a67afa`. They are physical lines,
 not proved savings. Read it together with the [direction](direction.md) and
 [size reduction](size-reduction.md) audits.
@@ -119,12 +121,14 @@ syntax. Every correctness theorem compares two runs defined in
 output *is* the program the calculus and the compiler give meaning to. It has a
 completeness theorem instead (below).
 
-### The typed surface layer `XProg` (implemented)
+### The typed surface layer `XProg`
 
-`Solidity/Semantics/Surface/` now holds the layer, the lowering and the
-statement. Nothing in it is proved beyond the embedding lemmas.
+Proposed home: a new `Solidity/Semantics/Surface/` family, with modules
+`Solidity.Semantics.Surface.Syntax`, `.Run` and `.Lower`. The prototype at
+commit `9b8865a8` checked all three, with no errors and no `sorry`; the
+description below follows it.
 
-- **Syntax** (`Surface/Syntax.lean`). `XStmt C Γ Γ'` / `XProg` has these
+- **Syntax** (`Surface.Syntax`). `XStmt C Γ Γ'` / `XProg` has these
   constructors:
   - `stmt`, which embeds an intrinsic `Stmt`;
   - `ite` and `block`, whose bodies may jump;
@@ -147,7 +151,7 @@ statement. Nothing in it is proved beyond the embedding lemmas.
   match in the calculus and Backend and force a full rebuild. Nested intrinsic
   programs (call bodies, `try` branches) stay intrinsic, so no jump crosses
   them. The elaborator already refuses a jump inside `try` in a loop.
-- **Run** (`Surface/Run.lean`). `XStmt.run` reuses `Stmt.run` for embedded
+- **Run** (`Surface.Run`). `XStmt.run` reuses `Stmt.run` for embedded
   statements.
   - A jump is an abrupt completion, `XOut.jump j o`, whose state has the
     statement's own locals popped.
@@ -156,9 +160,9 @@ statement. Nothing in it is proved beyond the embedding lemmas.
   - There is no `stuck` and no fuel, so no progress family is needed.
   - `XProg.runTop` runs a body as a whole: its locals are popped, and a
     `return` ends it early.
-  - Proved: `Prog.surface_run` (an embedded intrinsic sequence runs as
-    `Prog.run`) and `Prog.surface_runTop` (it runs as its block). They depend
-    on the standard axioms only.
+  - First lemmas: `Prog.surface_run` (an embedded intrinsic sequence runs as
+    `Prog.run`) and `Prog.surface_runTop` (it runs as its block). The
+    prototype proved both from the standard axioms only.
 - **Fidelity.** This run *defines* what surface `break`, `continue` and
   `return` mean. Its fidelity is checked as the Semantics run's is:
   - by the SolKey TestSuite derivations;
@@ -173,7 +177,7 @@ statement. Nothing in it is proved beyond the embedding lemmas.
 ### Passes, each stated once against one run
 
 1. **`XProg.lowerLoops : XProg C Γ Δ → Except String (Stmt C Γ Γ)`**
-   (`Surface/Lower.lean`, implemented). It is the typed form of the flag
+   (`Surface.Lower`). It is the typed form of the flag
    encoding that today runs on `RawStmt` before typing
    (`Syntax/Elab/Lower.lean:925`).
    - **Output.** One block that declares a `return` flag.
@@ -211,7 +215,7 @@ statement. Nothing in it is proved beyond the embedding lemmas.
 
 ### The statement of `lowerLoopsCorrect`
 
-`Solidity.LowerLoopsCorrect` (`Surface/Lower.lean`) states it in Lean:
+The proposed statement, `Solidity.LowerLoopsCorrect` (`Surface.Lower`), is:
 
 ```lean
 def LowerLoopsCorrect : Prop :=
@@ -227,7 +231,7 @@ def LowerLoopsCorrect : Prop :=
 - The statement has no fragment, simulation or capacity premise. The direction
   audit asks for exactly this kind of reusable per-pass invariant instead of
   scenario-indexed families. The only premise is the pass's own success.
-- **Executed checks** (scratch `#eval`, not committed). Source and lowered runs
+- **Executed checks** (scratch `#eval` on the prototype, not committed). Source and lowered runs
   agreed on six programs:
   - `while (true)` with `break`;
   - `for` with `continue` and `return`;
@@ -273,7 +277,7 @@ list.
   - the name interface `Total/Relation.lean`.
 - **New.** `def lowerLoopsCorrect : Prop := Solidity.LowerLoopsCorrect`. The
   label becomes `Solidity.XProg.lowerLoops_correct`, the theorem to prove next
-  to `Semantics/Surface/Lower.lean`. `Goals/Loops.lean` gains the import
+  to the `Surface.Lower` module. `Goals/Loops.lean` gains the import
   `Solidity.Semantics.Surface.Lower`. The goal keeps its name, so no consumer
   is renamed.
 - **Why.** The planned shape needs exactly what this design retires: the
@@ -425,9 +429,13 @@ solc and the SolKey TestSuite. This is a judgement for the user (Q-SS1-XCHECK).
 Each stage is small enough to commit and check on its own. Stages 1–3 add code
 and delete nothing. They do not grow Backend, Yul or Lowering.
 
-1. **Add `XProg` and the typed lowering (done).**
-   `Semantics/Surface/{Syntax,Run,Lower}.lean`, with
-   `LowerLoopsCorrect` stated. Kernel controls cannot evaluate a loop, since
+1. **Add `XProg` and the typed lowering.** This needs its own plan step,
+   whose write scope is `Solidity/Semantics/Surface/**`. The prototype at
+   `9b8865a8` is 497 lines (under the 500-line merge cap) and states
+   `LowerLoopsCorrect`. Its tests go in a `*Checks*` module, because
+   `*Controls*` files are a shrink-only budget area. Name every declaration
+   explicitly there, because the reachability census does not follow dot
+   notation. Kernel controls cannot evaluate a loop, since
    `TLoop.run` is classical. Fixed-input controls therefore go through the
    fuelled run, after a `runF` twin of `XStmt.run` is added.
 2. **Point the goal and prove it.** Once the pin is re-decided (Q-SS1-PIN),
@@ -475,7 +483,7 @@ and delete nothing. They do not grow Backend, Yul or Lowering.
   passes, not its typing core.
 - assumed: `Goals/Loops.lean` stays unchanged, because its pinned digest (H503)
   makes any statement change a hard error and the coordinator said not to reset
-  a goal. The statement lives in `Surface/Lower.lean` instead.
+  a goal. The statement is proposed for the `Surface.Lower` module instead.
 
 ## Open questions for the user
 
@@ -483,6 +491,9 @@ and delete nothing. They do not grow Backend, Yul or Lowering.
   become `Solidity.LowerLoopsCorrect`, with its H503 pin recomputed? The
   coordinator refused it in this lane under H503(2); the proposal above is what
   a `Goal-Change: H<n>` commit would do.
+- **Q-SS1-SURFACE.** Open a follow-up plan step, with write scope
+  `Solidity/Semantics/Surface/**`, to land the `XProg` prototype (commit
+  `9b8865a8`) and prove `LowerLoopsCorrect`?
 - **Q-SS1-GOALS.** The open goals whose statements mention Source
   (`loweringBySimulation` V1–V3, `SessionLift`, `CoupledRefinement`, and the
   `e1-loops` / `pa-lowering` labels) would be closed or re-pointed. Changing a
