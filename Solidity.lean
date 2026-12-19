@@ -5,6 +5,8 @@
 -- `Solidity/Scratch/` to none; unreachable `*Controls` modules go to `SolidityControls.lean`.
 import Solidity.AST
 import Solidity.AuditData.RegenerationSound
+import Solidity.Automation.Certificate.Basic
+import Solidity.Automation.Certificate.Sound
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
