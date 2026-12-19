@@ -42,8 +42,8 @@ def FrameStep.chain (s : FrameStep I C Γ Δ) : Pass I.lang (machineV2 C Γ) :=
 `Cert.comp` of the step's and `backendCert`. -/
 noncomputable def FrameStep.compilation (s : FrameStep I C Γ Δ) :
     Solidity.Roadmap.Compilation I (machineV2 C Γ) where
-  compile w := s.chain.run (I.ofWorld w) (s.dom w)
-  pass := s.chain
+  compile w := (FrameStep.chain s).run (I.ofWorld w) (s.dom w)
+  pass := FrameStep.chain s
   dom := s.dom
   agrees _ := rfl
   cert := Cert.comp s.cert backendCert s.closed
@@ -51,7 +51,7 @@ noncomputable def FrameStep.compilation (s : FrameStep I C Γ Δ) :
 /-- The compiled world is the checked entry's code for the step's program,
 lifted, for the worlds the entry admits. -/
 theorem FrameStep.compile_eq (s : FrameStep I C Γ Δ) (w : I.World) :
-    s.compilation.compile w =
+    (FrameStep.compilation s).compile w =
       ⟨lift ((s.pass.run (I.ofWorld w) (s.dom w)).result (s.closed _ _)).code,
         (s.pass.run (I.ofWorld w) (s.dom w)).Admits⟩ :=
   rfl

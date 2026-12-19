@@ -27,8 +27,8 @@ theorem nil_refines {C : Contract} {Γ : Ctx} (b : Nat) (F : Frag Γ) (e : World
 /-- The adapter's certificate is the composed chain's. -/
 theorem compilation_cert {I : Solidity.Roadmap.IntrinsicSpec} {C : Contract} {Γ Δ : Ctx}
     (s : FrameStep I C Γ Δ) :
-    s.compilation.cert = Cert.comp s.cert backendCert s.closed ∧
-      ∀ w, s.compilation.compile w =
+    (FrameStep.compilation s).cert = Cert.comp s.cert backendCert s.closed ∧
+      ∀ w, (FrameStep.compilation s).compile w =
         ⟨lift ((s.pass.run (I.ofWorld w) (s.dom w)).result (s.closed _ _)).code,
           (s.pass.run (I.ofWorld w) (s.dom w)).Admits⟩ :=
   ⟨rfl, FrameStep.compile_eq s⟩
