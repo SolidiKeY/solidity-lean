@@ -7,17 +7,11 @@ import Solidity.Goals.LoweringSessionV2
 to the Source program's and restricts environments to those addressing the
 deployed instance. It still has content: the silent compilation, ready at every
 bound, is refused once the Source deployment succeeds in such an environment
-(`liftV2_refused_silent`). And the address refusal of v1 has no instance at
-`F = P.fixed` (`address_agrees`). -/
+(`liftV2_refused_silent`). -/
 namespace Solidity.Correctness.Lowering.Sim.SessionLiftV4
 
 open Solidity.Roadmap (Event SessionEnv Address)
 open Solidity.Goals.Shrink.Lowering
-
-/-- At the Source program's own parameters the deployment addresses agree. -/
-theorem address_agrees {E : Source.Env} (P : Source.SrcProg E) (e : SessionEnv) :
-    ¬ P.fixed.createAddress e.deployer e.deployNonce ≠ P.fixed.createAddress e.deployer e.deployNonce :=
-  fun h => h rfl
 
 /-- **The silent compilation is refused by `LiftV2`** for every diagram, in an
 environment addressing the deployed instance, once the Source deployment

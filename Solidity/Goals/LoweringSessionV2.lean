@@ -3,32 +3,16 @@ import Solidity.Goals.LoweringDiagramV3
 /-!
 # The session-level lift, v2 (additive)
 
-`SessionLift` (`Goals/LoweringSession.lean`) refuses every compilation whose
-lowered session is ready, for every diagram, in two ways that read neither the
-diagram nor the compilation:
-
-* it quantifies the target parameters `F` independently of the Source
-  program's `P.fixed`, so the two sessions deploy at different addresses
-  (`Correctness/Lowering/Sim/SessionLiftV4/AddressRefusal.lean`);
-* a funded request to an address without an instance shows `revert []` in the
-  Source session (`Source.runTx`) and `success []` in the intrinsic session
-  (`IntrinsicSession.request`).
-
-`SessionLiftV2` is `SessionLift` with the target parameters fixed to `P.fixed`
-and the session environments restricted to those that address every request to
-the deployed instance once its deployment succeeded (`SessionEnv.ToDeployed`);
-credits and callbacks are unrestricted. Every other part (the compilation, `Names`, `Accepted`,
-`BodiesBound`, `envAbs`, the resource transport, the behaviours' observations,
-`Forward` and `Guard`, and boundary agreement) is v1's. `SessionLift`, its goals
-and their bodies are unchanged; `loweringBySimulationV4` is
-`loweringBySimulationV3` with `SessionLiftV2` for `SessionLift`.
-
-## Not examined
-
-The two refusals above are the ones known. Whether the sessions agree on
-external calls of the system (the intrinsic session reads the empty ABI
-`IntrinsicSession.wire`, so its frames receive no strategy answers) is not
-examined here; it is the lift's to establish or refute.
+`SessionLift` refuses every ready compilation for every diagram: it takes `F`
+independently of `P.fixed`, so the sessions deploy at different addresses
+(`Sim/SessionLiftV4/AddressRefusal.lean`), and a funded request to an address
+without an instance shows `revert []` in `Source.runTx` but `success []` in
+`IntrinsicSession.request`. `SessionLiftV2` takes `F := P.fixed` and only
+environments whose requests address the deployed instance after it was created
+(`SessionEnv.ToDeployed`); everything else is v1's, which is unchanged.
+`loweringBySimulationV4` is `loweringBySimulationV3` with `SessionLiftV2`.
+Not examined: agreement on external calls (the intrinsic frames read the empty
+ABI `IntrinsicSession.wire`).
 -/
 
 namespace Solidity.Goals

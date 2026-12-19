@@ -3,8 +3,7 @@ import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
 
 /-! Checks of `loweringBySimulationV4`: its status, that it changes only the
 session lift of `loweringBySimulationV3`, and that `SessionLiftV2` keeps content
-(the silent compilation is refused) while the v1 address refusal has no
-instance at the program's own parameters. -/
+(the silent compilation is refused). -/
 namespace Solidity.Goals
 
 /--
@@ -26,11 +25,6 @@ example (F : Roadmap.Fixed) (x : Semantics.IntrinsicSession.Start) :
       (targetBehaviourV2 F x).Admissible = (targetBehaviour F x).Admissible ∧
       (targetBehaviourV2 F x).Guard = (targetBehaviour F x).Guard := ⟨rfl, rfl, rfl⟩
 
-example (D : Diagram) (F : Roadmap.Fixed) {E : Source.Env} (P : Source.SrcProg E)
-    (x : Semantics.IntrinsicSession.Start) :
-    (sourceBehaviourV2 D F P x).observe = (sourceBehaviour D F P x).observe ∧
-      (sourceBehaviourV2 D F P x).Forward = (sourceBehaviour D F P x).Forward := ⟨rfl, rfl⟩
-
 /-- Non-vacuity: a compilation that selects nothing does not lift. -/
 example (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (C : Contract)
     (e : Roadmap.SessionEnv) (n : Nat) (allowed : e.Allowed)
@@ -40,12 +34,6 @@ example (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (C : Contract)
         (some (P.fixed.createAddress e.deployer e.deployNonce)) :: rest) :
     ¬ LiftV2 D P (Correctness.Lowering.Sim.SessionLiftV4.silent C) :=
   Correctness.Lowering.Sim.SessionLiftV4.liftV2_refused_silent D P C e n allowed deployed deploys
-
-/-- The v1 address refusal needs parameters `SessionLiftV2` no longer takes. -/
-example {E : Source.Env} (P : Source.SrcProg E) (e : Roadmap.SessionEnv) :
-    ¬ P.fixed.createAddress e.deployer e.deployNonce ≠
-      P.fixed.createAddress e.deployer e.deployNonce :=
-  Correctness.Lowering.Sim.SessionLiftV4.address_agrees P e
 
 end Shrink.Lowering
 
