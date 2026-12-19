@@ -11,7 +11,9 @@ index's own child inference. A storage mapping with a reference value has the sa
 keys erased to a hash (`capture_hashed_mapping_index_context`). A struct member `x.f` of reference type has the same in storage and memory
 (`capture_struct_member_context`, `capture_mem_struct_member_context`), with the member's witness
 and `structWidths` rows as inputs. Fixed-length heads have the same at any in-bounds index
-(`capture_fixed_index_context`, `capture_mem_fixed_index_context`).
+(`capture_fixed_index_context`, `capture_mem_fixed_index_context`). A state variable head
+(`capture_state_index_context`) has the same, its element rows read from the contract's `widths`.
+A reference-typed member of a state struct has the same (`capture_state_member_context`).
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (Syn STy Typed)
@@ -615,5 +617,162 @@ theorem capture_mem_fixed_index_context (S : Source.Ctx) (L : List (String × ST
     exact .cons _ (.memory C S loc hl w
       (RetainedRows.array_under (.ref R) _ rows (w.reference_root_absent C) aligned))
       (.cons x (.memory C S loc hl (.fixed n length w) aligned) prior)
+
+/-- A name with no binding in the elaborator's named context has none in the local rows. -/
+private theorem unbound_lookupBy (x : String) : ∀ locals : ECtx,
+    locals.toNCtx.lookupTy (Var.ofName x) = none → Semantics.lookupBy x locals = none
+  | [] , _ => rfl
+  | (y, b) :: rest, h => by
+    simp only [ECtx.toNCtx, List.map_cons, NCtx.lookupTy] at h
+    split at h
+    · cases h
+    · rename_i ne
+      have hxy : x ≠ y := fun e => ne (e ▸ rfl)
+      simp only [Semantics.lookupBy, if_neg hxy]
+      exact unbound_lookupBy x rest h
+
+/-- An element of a state variable takes its rows from the contract's `widths` under `x[]`. -/
+theorem state_index_shape (locals : ECtx) (x : String) (k : RawExpr)
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none) {H : RefTy} {R : RefTy}
+    (root : C.rootType x = some (.ref H))
+    (elem : H = .array (.ref R) ∨ (∃ n, H = .fixed (.ref R) n) ∨ ∃ p, H = .mapping p (.ref R)) :
+    exprShape C locals (.index (.name x) k) = shapeUnder C.widths (x ++ "[]") := by
+  have none := unbound_lookupBy x locals unbound
+  rcases elem with rfl | ⟨n, rfl⟩ | ⟨p, rfl⟩ <;>
+    simp [exprShape, placeShape, widthPath?, none, root]
+
+/-- Any index into a state array, fixed-length array or mapping with a reference element type
+synthesizes a storage path. -/
+private theorem synth_state_index (locals : ECtx) (x : String) (k : RawExpr)
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none) {H : RefTy} {R : RefTy}
+    (root : C.rootType x = some (.ref H))
+    (elem : H = .array (.ref R) ∨ (∃ n, H = .fixed (.ref R) n) ∨ ∃ p, H = .mapping p (.ref R))
+    {t : TExpr C locals.toNCtx.ctx} (hs : synth C locals.toNCtx (.index (.name x) k) = .ok t) :
+    ∃ sp, t = .path (.ref R) sp := by
+  have head : synth C locals.toNCtx (.name x) = .ok (.path (.ref H) (.loc (.root x root))) := by
+    rw [synth]
+    split
+    all_goals try (rename_i found; rw [unbound] at found; cases found)
+    split
+    · rename_i T hr; cases root.symm.trans hr; rfl
+    · rename_i hr; rw [root] at hr; cases hr
+  rw [synth, head] at hs
+  simp only [bind, Except.bind] at hs
+  rcases elem with rfl | ⟨n, rfl⟩ | ⟨p, rfl⟩
+  all_goals split at hs
+  all_goals first | cases hs | (rename_i heq; cases heq) | skip
+  all_goals (repeat' split at hs)
+  all_goals first | cases hs | (cases hs; exact ⟨_, rfl⟩) | skip
+  all_goals exact ⟨_, rfl⟩
+
+/-- Capture of `x[k]` for a state variable `x` (no local binding) of type `E[]`, `E[n]` or
+`mapping(K => E)` with a witnessed reference type `E`: the memo is unchanged, and the run either
+keeps the expression or binds a fresh slot whose retained context extends the input one. The
+element's agreement with the contract's `widths` rows is an input; relating Source's state
+type to `rootType` and inferring `k` are not part of this. -/
+theorem capture_state_index_context (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (k : RawExpr) {H R : RefTy} (root : C.rootType x = some (.ref H))
+    (elem : H = .array (.ref R) ∨ (∃ n, H = .fixed (.ref R) n) ∨ ∃ p, H = .mapping p (.ref R))
+    {raw canonical t τ} (w : ErasedWitness C S .storage raw (.ref R) canonical t τ)
+    (member : RetainedRows (.ref R) canonical (shapeUnder C.widths (x ++ "[]")))
+    (locals : ECtx) (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.index (.name x) k) sc (locals, next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .index (.name x) k) ∧ locals1 = locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: L)) := by
+  obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
+  refine ⟨memo_eq, ?_⟩
+  have synthesis : ∃ sp, synth C locals.toNCtx (.index (.name x) k) = .ok (.path (.ref R) sp) := by
+    cases hs : synth C locals.toNCtx (.index (.name x) k) with
+    | error err =>
+      simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+        MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+        Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+        StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
+      cases run
+    | ok u =>
+      obtain ⟨sp, rfl⟩ := synth_state_index C locals x k unbound root elem hs
+      exact ⟨sp, rfl⟩
+  obtain ⟨sp, hs⟩ := synthesis
+  rcases outcome.storage_shape C hs with kept | ⟨y, output, spelling, bindings⟩
+  · exact .inl kept
+  · refine .inr ⟨y, output, spelling, ?_⟩
+    rw [bindings, state_index_shape C locals x k unbound root elem]
+    exact .cons _ (.storage C S w member) prior
+
+/-- A member of a state struct of reference type takes its rows from `structWidths`. -/
+theorem state_field_shape (locals : ECtx) (x f s : String)
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none)
+    (root : C.rootType x = some (.ref (.struct s))) {R : RefTy}
+    (field : C.fieldType s f = some (.ref R)) :
+    exprShape C locals (.field (.name x) f) = shapeUnder (Semantics.structWidths s) f := by
+  have none := unbound_lookupBy x locals unbound
+  simp only [Contract.fieldType] at field
+  simp [exprShape, placeShape, widthPath?, none, root, field]
+
+/-- A member `x.f` of reference type of a state struct synthesizes a storage path. -/
+private theorem synth_state_field (locals : ECtx) (x f s : String)
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none)
+    (root : C.rootType x = some (.ref (.struct s))) {R : RefTy}
+    (field : C.fieldType s f = some (.ref R))
+    {t : TExpr C locals.toNCtx.ctx} (hs : synth C locals.toNCtx (.field (.name x) f) = .ok t) :
+    ∃ sp, t = .path (.ref R) sp := by
+  have head : synth C locals.toNCtx (.name x) = .ok (.path (.ref (.struct s)) (.loc (.root x root))) := by
+    rw [synth]
+    split
+    all_goals try (rename_i found; rw [unbound] at found; cases found)
+    split
+    · rename_i T hr; cases root.symm.trans hr; rfl
+    · rename_i hr; rw [root] at hr; cases hr
+  have enum : enumLit? C locals.toNCtx (.name x) f = none := by
+    simp [enumLit?, root]
+  rw [synth] at hs
+  simp only [enum, head, bind, Except.bind] at hs
+  split at hs
+  · cases hs
+  · rename_i hu; simp only [pure, Except.pure] at hu; cases hu
+    split at hs
+    · rename_i T h; cases (field.symm.trans h); cases hs; exact ⟨_, rfl⟩
+    · cases hs
+
+/-- Capture of a member `x.f` of reference type of a state struct `x` (no local binding): the memo
+is unchanged, and the run either keeps the expression or binds a fresh slot whose retained context
+extends the input one. As for `capture_struct_member_context`, the member's witness and its
+`structWidths` rows are inputs; Source member and state typing are not derived. -/
+theorem capture_state_member_context (S : Source.Ctx) (L : List (String × STy))
+    (x f s : String) (root : C.rootType x = some (.ref (.struct s))) {raw R canonical t τ}
+    (field : C.fieldType s f = some (.ref R))
+    (w : ErasedWitness C S .storage raw (.ref R) canonical t τ)
+    (member : RetainedRows (.ref R) canonical (shapeUnder (Semantics.structWidths s) f))
+    (locals : ECtx) (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.field (.name x) f) sc (locals, next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .field (.name x) f) ∧ locals1 = locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: L)) := by
+  obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
+  refine ⟨memo_eq, ?_⟩
+  have synthesis : ∃ sp, synth C locals.toNCtx (.field (.name x) f) = .ok (.path (.ref R) sp) := by
+    cases hs : synth C locals.toNCtx (.field (.name x) f) with
+    | error err =>
+      simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+        MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+        Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+        StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
+      cases run
+    | ok u =>
+      obtain ⟨sp, rfl⟩ := synth_state_field C locals x f s unbound root field hs
+      exact ⟨sp, rfl⟩
+  obtain ⟨sp, hs⟩ := synthesis
+  rcases outcome.storage_shape C hs with kept | ⟨y, output, spelling, bindings⟩
+  · exact .inl kept
+  · refine .inr ⟨y, output, spelling, ?_⟩
+    rw [bindings, state_field_shape C locals x f s unbound root field]
+    exact .cons _ (.storage C S w member) prior
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
