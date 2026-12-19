@@ -711,6 +711,26 @@ theorem capture_rational_initializer (S : Source.Ctx) (T : Tables) (e : RawExpr)
     obtain ⟨_, _, impossible⟩ := rational_synth_value C locals.toNCtx e raw child
     cases impossible
 
+/-- A literal rational initializer (`n` or `-n`) is kept as written, and every later successful
+synthesis of it, in any context, is a value that denotes the exact quotient in every state. -/
+theorem capture_rational_kept (e : RawExpr) {an ad : Int} (raw : e.constRat? = some (an, ad))
+    (lit : e.isLit = true) {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals', next')), memo')) :
+    out = ([], e) ∧ locals' = locals ∧ next' = next ∧ memo' = memo ∧
+      ∀ (Γ : NCtx) (t : TExpr C Γ.ctx) (p : PrimTy) (v : Val C Γ.ctx p),
+        synth C Γ e = .ok t → t.toVal? = some ⟨p, v⟩ →
+          ad ≠ 0 ∧ an % ad = 0 ∧ DenotesInt C v (an / ad) := by
+  have kept : captureExpr C e sc (locals, next) memo = .ok ((([], e), (locals, next)), memo) := by
+    simp only [captureExpr, lit, Bool.true_or, ↓reduceIte]; rfl
+  rw [kept] at run
+  cases run
+  refine ⟨rfl, rfl, rfl, rfl, fun Γ t p v hs hv => ?_⟩
+  obtain ⟨nz, dv, _, leaf⟩ := rational_synth_denotes C Γ e raw hs hv
+  refine ⟨nz, dv, leaf ?_⟩
+  match e, lit with
+  | .num _, _ => trivial
+  | .unop .neg (.num _), _ => trivial
+
 end RationalValue
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
