@@ -386,7 +386,6 @@ import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.LiteralReadSync
 import Solidity.Correctness.Lowering.Total.FullDomain.TargetObservation
 import Solidity.Correctness.Lowering.Total.Main
-import Solidity.Correctness.Lowering.Total.OperationOverflowActiveMemory
 import Solidity.Correctness.Lowering.Total.OperationOverflowCheckedNarrow
 import Solidity.Correctness.Lowering.Total.OperationOverflowCopyAllocationReplay
 import Solidity.Correctness.Lowering.Total.OperationOverflowElementCopy
@@ -396,6 +395,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Correctness.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Correctness.Lowering.Total.OperationOverflowNativeExpression
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ActiveStateMemory
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapProjection
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.InvocationFrames
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.JournalRollbackProjection
