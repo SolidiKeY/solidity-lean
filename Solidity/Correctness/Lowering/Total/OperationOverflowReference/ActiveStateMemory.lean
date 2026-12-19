@@ -40,8 +40,8 @@ theorem withSpaces_retained (s : StageState E Γ) (spaces : HeapSpaces E) :
       (withSpaces s spaces).core.undo = s.core.undo ∧
       (withSpaces s spaces).core.nextInvocation = s.core.nextInvocation ∧
       (withSpaces s spaces).length = s.length ∧
-      HEq (withSpaces s spaces).history s.history :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, HEq.rfl⟩
+      (withSpaces s spaces).history = s.history :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem writeReadState_absent (s : StageState E Γ) (a i b j : Nat)
     (v : SVal E.layout τ) (ρ : Source.STy)
@@ -99,8 +99,9 @@ theorem writeReadState_reachable (s : StageState E Γ) {stack : List Nat}
     write_keeps_registry track active a i v⟩
 
 /-- Compatibility with Source under exactly the local premises of `writeReadActive_source`.
-    The returned staged state is the registry update of the input; the Source state
-    changes only its heap. -/
+    The returned staged state is the registry update of the input, and the Source run
+    changes only the Source heap. Only the active heaps are related here: no staged
+    local, journal or backing correspondence with `initial` is claimed. -/
 theorem writeReadState_source (s : StageState E Γ) {stack : List Nat} {heap : HeapView E}
     (initial : Source.EMState E Γ) (track : HeapSpaceReachable s.core.spaces stack)
     (active : s.core.spaces.get s.core.spaces.active = some heap)
