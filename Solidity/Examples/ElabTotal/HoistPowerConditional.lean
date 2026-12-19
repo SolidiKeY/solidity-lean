@@ -42,7 +42,7 @@ example (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
   apply hoist_power_cut_at
   · rw [cutOne C k]
     unfold PowerOperandsAt
-    split <;> split <;> exact ⟨rfl, by intros; rfl⟩
+    repeat' (first | exact ⟨rfl, by intros; rfl⟩ | split)
   · intro _ _ _ _ _ _ _ _; exact belowOne C k sc _ _ _
 
 /-- The selected production body for `7 ** 2` contains exactly one loop. -/
