@@ -347,14 +347,14 @@ Goals.Playground	2571	c06a57018b78f631
 Goals.ProseCalibrated	5708	c06a57018b78f631
 Goals.ReentrancyShowcase	53631
 Goals.Shrink	16
-Goals.SoundnessRedTeam	10
+Goals.SoundnessRedTeam	23979	c06a57018b78f631
 Goals.SpecStrengthChecked	3032
 Goals.SumInvariants	4620
 Goals.TacletShapesAgree	22672
 Goals.Taclets	57
 Goals.Total	5901
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	12914	c06a57018b78f631
+Goals.VerifierPackageIndependent	13525	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
@@ -502,7 +502,7 @@ RedTeam.Frontend.IndexedEmitLegacy	3326
 RedTeam.Frontend.NamedArgsViaIR	3345
 RedTeam.Panic.CoverageReview	315
 RedTeam.Source.InlineArrayMobile	788
-RedTeam.Statement	39370
+RedTeam.Statement	27382	c06a57018b78f631
 Reentrancy.Locked	94007
 Reentrancy.NoLock	5073
 Reentrancy.Position	8243

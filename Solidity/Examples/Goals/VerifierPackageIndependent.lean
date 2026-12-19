@@ -1,4 +1,4 @@
-import Solidity.Goals.VerifierPackageIndependent
+import Solidity.Controls.VerifierPackageIndependent
 
 /-! Pin and controls for the plan goal `verifierPackageIndependent`. -/
 
@@ -6,9 +6,7 @@ namespace Solidity.Goals
 
 open Solidity.Controls Solidity.Controls.VerifierPackage
 
--- The boundary half holds for the candidate library. The goal stays open: the compiler
--- half is false while a crossing is reported, and its theorem is left unnamed until
--- the Lake libraries are bound to the partition.
+-- The boundary half holds for the candidate library.
 example : ∀ parent child : String, member parent → imports parent child → member child := closed
 
 example : ∀ name, compilerClassified name → member name → reportedCrossing name :=
@@ -19,8 +17,11 @@ example (clean : ∀ name, ¬ reportedCrossing name) : verifierPackageIndependen
   ⟨closed, fun name classified isMember =>
     clean name (compiler_outside_or_reported name classified isMember)⟩
 
+-- Classify with the recorded axioms of `independent` (`AxiomRecord.roadmapGoal`).
+attribute [local command_elab Solidity.Goal.«command#roadmap_goal_»] AxiomRecord.roadmapGoal
+
 /--
-info: open Solidity.Goals.verifierPackageIndependent ← Solidity.Controls.VerifierPackage.independent plan pk1-verifier-package-split
+info: proved Solidity.Goals.verifierPackageIndependent ← Solidity.Controls.VerifierPackage.independent plan pk1-verifier-package-split
 -/
 #guard_msgs in
 #roadmap_goal verifierPackageIndependent
@@ -58,6 +59,10 @@ info: 'Solidity.Controls.VerifierPackage.compiler_outside_or_reported' depends o
 -/
 #guard_msgs in
 #print axioms compiler_outside_or_reported
+
+/-- info: 'Solidity.Controls.VerifierPackage.independent' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms independent
 
 /-! The inventory dump: sorted verifier members and compiler-classified members, grouped
 by parent module (`Parent: Leaf …`, `(top)` for names without a dot), then each crossing
@@ -108,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2245
+info: verifier 2246
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -135,7 +140,7 @@ Solidity.Calculus.Sum: Formula Rules Spec Syntax Update
 Solidity.Calculus.TacletShapes: Checkpoint Derive Key Lean Shape
 Solidity.Calculus.TermLaws: Fresh Reads Storage
 Solidity.Calculus.TermLib: Rules
-Solidity.Controls: ImportClosure ImportFingerprint ImportMetadata OffPath VerifierPackageImports
+Solidity.Controls: ImportClosure ImportFingerprint ImportMetadata OffPath VerifierPackageImports VerifierPackageIndependent
 Solidity.Corpus: Basic Imported SolcArrays SolcControlFlow SolcExpressions SolcMappings SolcMemory SolcStructs TestSuite
 Solidity.Correctness.Elab: AbiDecodeCongruence CallBodyCut CallDispatchCaptures CallExternalDispatch CallInternalDispatch CallMemoryDispatch CallValueCongruence CaptureAtoms Congruence HashCongruence HoistArithmeticCongruence HoistArrayCongruence HoistArrayMeasure HoistBasicCongruence HoistBranchCongruence HoistCongruence HoistEncodeCongruence HoistPowerCongruence HoistSliceCopyCongruence HoistSliceIndexCongruence HoistViewCongruence HoistWriteCongruence KernelAssembly KnotV2 PowerBody StmtClosureCongruence StmtClosureFallback StmtClosureTry StmtCongruence Total
 Solidity.Correctness.Elab.KnotLaws: Fix Induction Names

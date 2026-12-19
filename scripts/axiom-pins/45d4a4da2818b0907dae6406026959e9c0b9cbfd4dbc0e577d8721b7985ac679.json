@@ -6,5 +6,9 @@
  "Solidity/Examples/Goals/VerifierPackageIndependent.lean:Solidity.Controls.VerifierPackage.compiler_outside_or_reported": [
   "Quot.sound",
   "propext"
+ ],
+ "Solidity/Examples/Goals/VerifierPackageIndependent.lean:Solidity.Controls.VerifierPackage.independent": [
+  "Quot.sound",
+  "propext"
  ]
 }
