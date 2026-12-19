@@ -362,7 +362,7 @@ Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
 Goals.VerifierPackageIndependent	13559	c06a57018b78f631
-Goals.WordLevel	1175	c06a57018b78f631
+Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
