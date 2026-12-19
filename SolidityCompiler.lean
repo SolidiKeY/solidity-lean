@@ -388,9 +388,9 @@ import Solidity.Correctness.Lowering.Total.FullDomain.TargetObservation
 import Solidity.Correctness.Lowering.Total.Main
 import Solidity.Correctness.Lowering.Total.OperationOverflowCheckedNarrow
 import Solidity.Correctness.Lowering.Total.OperationOverflowCopyAllocationReplay
-import Solidity.Correctness.Lowering.Total.OperationOverflowElementCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionComparison
 import Solidity.Correctness.Lowering.Total.OperationOverflowExpressionValues
+import Solidity.Correctness.Lowering.Total.OperationOverflowFieldCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Correctness.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Correctness.Lowering.Total.OperationOverflowNativeExpression
