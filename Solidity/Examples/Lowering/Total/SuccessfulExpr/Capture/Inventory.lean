@@ -6,7 +6,6 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UdvtInferV2
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.StorageLookup
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryLookup
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.RationalValue
 /-!
 Declaration inventory of the Capture family (`captureExpr`), by what each headline theorem
 takes as a premise. It records proof status only: it proves nothing, releases no consumer, and
