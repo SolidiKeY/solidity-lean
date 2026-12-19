@@ -14,9 +14,10 @@ asks for `Pass I.lang Asm` with `I : IntrinsicSpec`, a total `dom`, and
 session-level environments, resources and hash premises. `intrinsic` has
 none of these: one world per environment, `Res := Unit`, every environment
 allowed, and a partial domain (`Source.Compiles`). No `IntrinsicSpec` can
-have it as its `lang`. The remaining parts of ab10 are an adapter from
-`World`/`Source.Admits` to that contract, the Lowering/P8b and Execution
-passes, and rewiring G49Final. `backend_run` shows the composed pass emits
+have it as its `lang`. `Adapter.lean` closes the gap given an explicit
+session-to-frame step (`FrameStep`), which no module constructs yet. The
+other remaining parts of ab10 are the Lowering/P8b and Execution passes and
+rewiring G49Final. `backend_run` shows the composed pass emits
 the checked entry's own code, lifted. `backend_refines` is what the
 certificate gives for one program (`Cert.refines`). `nil_compiles` shows the
 domain is inhabited. No world satisfying `Admits` is exhibited here.

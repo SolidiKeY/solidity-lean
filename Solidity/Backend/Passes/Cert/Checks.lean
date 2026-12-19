@@ -1,4 +1,4 @@
-import Solidity.Backend.Passes.Cert.Chain
+import Solidity.Backend.Passes.Cert.Adapter
 
 /-! Checks of the backend certificate chain: the composed certificate has the
 type of a `Cert` of the composed pass, and the domain is inhabited. -/
@@ -23,5 +23,14 @@ theorem nil_refines {C : Contract} {Γ : Ctx} (b : Nat) (F : Frag Γ) (e : World
         e.machine.calls.length
         (runV2 (lift ((⟨b, F, .nil⟩ : Source C Γ Γ).result (nil_compiles b F)).code) e.machine)) :=
   ⟨backend_run _ _, backend_refines _ _ e⟩
+
+/-- The adapter's certificate is the composed chain's. -/
+theorem compilation_cert {I : Solidity.Roadmap.IntrinsicSpec} {C : Contract} {Γ Δ : Ctx}
+    (s : FrameStep I C Γ Δ) :
+    s.compilation.cert = Cert.comp s.cert backendCert s.closed ∧
+      ∀ w, s.compilation.compile w =
+        ⟨lift ((s.pass.run (I.ofWorld w) (s.dom w)).result (s.closed _ _)).code,
+          (s.pass.run (I.ofWorld w) (s.dom w)).Admits⟩ :=
+  ⟨rfl, FrameStep.compile_eq s⟩
 
 end Solidity.Backend.Passes.Cert.Checks
