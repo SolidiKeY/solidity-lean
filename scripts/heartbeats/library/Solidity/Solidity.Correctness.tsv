@@ -20,11 +20,11 @@ Elab.KnotStable.StmtReceiverPushConditional	51871	c06a57018b78f631
 Elab.KnotStable.StmtTryConditional	148126	c06a57018b78f631
 Elab.KnotV2	117	c06a57018b78f631
 Elab.KnotV2Assembled	69708
-Elab.ModifiedCallbackClosureV2	437514
-Elab.ModifiedCallbackFunctionalV2	17604
+Elab.ModifiedCallbackClosureV2	437514	c06a57018b78f631
+Elab.ModifiedCallbackFunctionalV2	24233	c06a57018b78f631
 Elab.Total	819086	c06a57018b78f631
-Elab.UncheckedNegationEntryV2	1260560
-Elab.UncheckedNegationEntryV2.Output	248804
+Elab.UncheckedNegationEntryV2	1260565	c06a57018b78f631
+Elab.UncheckedNegationEntryV2.Output	248804	c06a57018b78f631
 IntrinsicSession.EnvironmentProjection	9482
 IntrinsicSession.Laws.Boundary	2342
 IntrinsicSession.Laws.Common	17558
