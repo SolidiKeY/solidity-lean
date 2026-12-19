@@ -1,0 +1,1 @@
+| `Syntax/Elab/MeasureV3/PreprocessingGeneral.lean` | Staged byte-preprocessing, byte/narrow statement-height and whole function-stage bounds for every `FreshNames` instance, with the `KnotEdges` statements checked verbatim; consolidation moves them into Preprocessing. |
