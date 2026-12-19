@@ -2242,6 +2242,8 @@ import Solidity.Calculus.TermLib.Rules
 import Solidity.Calculus.TermSize
 import Solidity.Calculus.TermWk
 import Solidity.Calculus.TheoryRead
+import Solidity.Calculus.TotalSpec.Basic
+import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Calculus.TraceReduction
 import Solidity.Calculus.Transient
 import Solidity.Calculus.TreeData
@@ -3669,6 +3671,7 @@ import Solidity.Goals.StructuralTotalWide
 import Solidity.Goals.SumInvariants
 import Solidity.Goals.Taclets
 import Solidity.Goals.Total
+import Solidity.Goals.TotalSpecs
 import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.Verifier
