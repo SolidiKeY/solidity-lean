@@ -7,8 +7,8 @@ witness, the input rows and the input context stay inputs. Any index `x[k]` has 
 context, in storage (`capture_reference_index_context`) and memory or calldata
 (`capture_mem_reference_index_context`): kept or a fresh slot; its Source declaration needs the
 index's own child inference. A storage mapping with a reference value has the same at any key
-(`capture_mapping_index_context`, through `RetainedRows.mapping_under`), except `bytes`/`string`
-keys. A struct member `x.f` of reference type has the same in storage and memory
+(`capture_mapping_index_context`, through `RetainedRows.mapping_under`), and with `bytes`/`string`
+keys erased to a hash (`capture_hashed_mapping_index_context`). A struct member `x.f` of reference type has the same in storage and memory
 (`capture_struct_member_context`, `capture_mem_struct_member_context`), with the member's witness
 and `structWidths` rows as inputs. Fixed-length heads have the same at any in-bounds index
 (`capture_fixed_index_context`, `capture_mem_fixed_index_context`).
@@ -305,6 +305,55 @@ theorem capture_mapping_index_context (S : Source.Ctx) (L : List (String × STy)
       (RetainedRows.mapping_under p (.ref R) kw _ rows (w.reference_root_absent C) aligned))
       (.cons x (.storage C S (.mapping keyShape keyTyped w) aligned) prior)
 
+
+/-- Storage capture of `m[k]` into a local `mapping(bytes => E) storage m` or
+`mapping(string => E) storage m` (the key erased to a `uint` hash, `hashKeyRows`) with a witnessed
+reference value type `E`: as `capture_mapping_index_context`. Source inference of `k` is not
+treated. -/
+theorem capture_hashed_mapping_index_context (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (k : RawExpr) (κ : STy) (key : κ = .bytes .memory ∨ κ = .string .memory)
+    {raw R canonical t τ} (w : ErasedWitness C S .storage raw (.ref R) canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (aligned : RetainedRows (.ref (.mapping .uint (.ref R)))
+      (hashKeyRows ++ canonical.map fun (k,n) => ("[]" ++ k,n)) rows)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.index (.name x) k) sc
+      (((x, .alias (.mapping .uint (.ref R)) rows) :: locals), next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .index (.name x) k) ∧
+          locals1 = (x, .alias (.mapping .uint (.ref R)) rows) :: locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: (x, .mapping κ τ) :: L)) := by
+  obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
+  refine ⟨memo_eq, ?_⟩
+  have synthesis : ∃ sp, synth C (ECtx.toNCtx ((x, .alias (.mapping .uint (.ref R)) rows) :: locals))
+      (.index (.name x) k) = .ok (.path (.ref R) sp) := by
+    cases hs : synth C (ECtx.toNCtx ((x, .alias (.mapping .uint (.ref R)) rows) :: locals))
+        (.index (.name x) k) with
+    | error err =>
+      simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+        MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+        Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+        StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
+      cases run
+    | ok u =>
+      rw [synth, synth_alias_cons] at hs
+      simp only [bind, Except.bind] at hs
+      split at hs
+      · cases hs
+      · cases hs; exact ⟨_, rfl⟩
+  obtain ⟨sp, hs⟩ := synthesis
+  rcases outcome.storage_shape C hs with kept | ⟨y, output, spelling, bindings⟩
+  · exact .inl kept
+  · refine .inr ⟨y, output, spelling, ?_⟩
+    rw [bindings, mapping_index_shape]
+    have value := RetainedRows.mapping_under .uint (.ref R) [("#hash", 1)] _ rows
+      (w.reference_root_absent C) aligned
+    refine .cons _ (.storage C S w value) (.cons x ?_ prior)
+    rcases key with rfl | rfl
+    · exact .storage C S (.bytesMapping w) aligned
+    · exact .storage C S (.stringMapping w) aligned
 
 /-- A member `x.f` of reference type of a storage struct head synthesizes a storage path. -/
 private theorem synth_alias_field (x f s : String) (R : RefTy) (rows : List (String × Nat))

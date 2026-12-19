@@ -109,4 +109,11 @@ run_elab do
     ([("a", .alias (.fixed (.ref (.array (.prim .uint))) 3) [("[][]", 8)])], 1)) with
   | .error _ => true
   | _ => false
+-- `mapping(bytes => uint8[]) storage m`, `m[7]`: the hash key row is dropped
+-- (`capture_hashed_mapping_index_context`).
+#guard match ((captureExpr C (.index (.name "m") (.num 7))).runFrom { funs := [] }
+    ([("m", .alias (.mapping .uint (.ref (.array (.prim .uint)))) [("{}#hash", 1), ("[][]", 8)])],
+      1)) with
+  | .ok ((_, .name "sp1"), ("sp1", .alias _ rs) :: _, 2) => rs == [("[]", 8)]
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceElement
