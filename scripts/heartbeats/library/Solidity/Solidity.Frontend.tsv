@@ -293,6 +293,9 @@ SolcJson.CallMetadataPath	4005
 SolcJson.CallMetadataSound	663
 SolcJson.Contract	207221
 SolcJson.Getters	11662
+SolcJson.Havoc	5899	c06a57018b78f631
+SolcJson.HavocPlan	4364	c06a57018b78f631
+SolcJson.HavocSound	147	c06a57018b78f631
 SolcJson.IrImport	3134
 SolcJson.IrImportControls	42893
 SolcJson.TryPanicCallMetadata	421

@@ -337,10 +337,11 @@ Goals.Headline	7914
 Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
-Goals.OffCriticalPath	47125	c06a57018b78f631
+Goals.OffCriticalPath	47558	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
+Goals.PartialVerificationSound	7117	c06a57018b78f631
 Goals.Pins	229024	c06a57018b78f631
 Goals.Plan	1	c06a57018b78f631
 Goals.Playground	2571	c06a57018b78f631
@@ -354,7 +355,7 @@ Goals.TacletShapesAgree	22672
 Goals.Taclets	57
 Goals.Total	5901
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13525	c06a57018b78f631
+Goals.VerifierPackageIndependent	13530	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
