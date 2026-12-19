@@ -1,0 +1,3004 @@
+{
+ "schema": 1,
+ "base": "83c8ff940948c800422a07263fa2a3ba3a2e6ad1",
+ "command": "python3 -B docs/audits/direction-tools/reachability/reach.py --cone --base 83c8ff940948c800422a07263fa2a3ba3a2e6ad1",
+ "statement": "Solidity.Goals.masterIsHeadlineCone (Solidity/Goals/EndCleanup.lean)",
+ "method": {
+  "modules": "every .lean module under Solidity/; lines = newline count (as preCutLines); area = second name component (EndCleanup.area)",
+  "roots": "goal modules (EndCleanup.isGoalModule) and the home module of every lexically found proof named by a registered @[goal] of Solidity/Goals/**; no extra kept examples",
+  "module_cone": "import closure of the roots (Controls.ImportClosure); exact over source imports",
+  "declaration_cone": "lexical candidate graph of reach.build (overconnects; not an elaborated dependency proof); seeds are every declaration of a kept goal module and each pinned proof",
+  "variant_A": "Backend, Yul, Lowering removed and the goals of allow.json closure.parked_goals not kept (a goal module whose goals are all parked, and its Examples/Goals check, is dropped); imports into removed modules are cut and listed as broken_imports",
+  "variant_B": "nothing removed; every registered goal kept"
+ },
+ "parked_goals": [
+  "Solidity.Finish.project_finished",
+  "certificateCheckSound",
+  "compilerCorrectCollisionFree",
+  "compilerCorrectNoPaymentRevert",
+  "compilerEndpointCorrect",
+  "compilerTotal",
+  "differentialAgreement",
+  "elabKernelTotal",
+  "headlineIsNoPaymentRevert",
+  "hoistElabStmtTraceExists",
+  "lowerLoopsCorrect",
+  "loweringBySimulation",
+  "loweringBySimulationV3",
+  "projectFinished",
+  "runCarriesPanicCodes",
+  "yulAcceptedCompilesWithArtifact",
+  "yulLayoutView"
+ ],
+ "goals": [
+  {
+   "goal": "Solidity.Goals.agentServerAgrees",
+   "proof": "Solidity.Goals.AgentServer.transcript_agrees",
+   "module": "Solidity.Goals.AgentServerAgrees"
+  },
+  {
+   "goal": "Solidity.Goals.auditDataRegenerable",
+   "proof": "Solidity.AuditData.regeneration_check_sound",
+   "module": "Solidity.Goals.AuditData"
+  },
+  {
+   "goal": "Solidity.Goals.benchmarkBudgetsMet",
+   "proof": "Solidity.Bench.budgets_met",
+   "module": "Solidity.Goals.BenchmarkBudgetsMet"
+  },
+  {
+   "goal": "Solidity.Goals.benchmarkCorpus",
+   "proof": "Solidity.Benchmark.corpus_verdicts",
+   "module": "Solidity.Goals.BenchmarkCorpus"
+  },
+  {
+   "goal": "Solidity.Goals.callSummarySound",
+   "proof": "Solidity.Automation.Summary.call_summary_sound",
+   "module": "Solidity.Goals.CallSummarySound"
+  },
+  {
+   "goal": "Solidity.Goals.certificateCheckSound",
+   "proof": "Solidity.Automation.Certificate.check_sound",
+   "module": "Solidity.Goals.CertificateCheckSound"
+  },
+  {
+   "goal": "Solidity.Goals.commentsAsCode",
+   "proof": "Solidity.Docs.comments_as_code",
+   "module": "Solidity.Goals.CommentsAsCode"
+  },
+  {
+   "goal": "Solidity.Goals.counterexamplesReplayed",
+   "proof": "Solidity.Goals.CounterexampleReplay.counterexamples_replayed",
+   "module": "Solidity.Goals.CounterexamplesReplayed"
+  },
+  {
+   "goal": "Solidity.Goals.dedupStatementsPreserved",
+   "proof": "Solidity.Dedup.statements_preserved",
+   "module": "Solidity.Goals.DedupStatementsPreserved"
+  },
+  {
+   "goal": "Solidity.Goals.differentialAgreement",
+   "proof": "Solidity.Validation.differential_agreement",
+   "module": "Solidity.Goals.DifferentialAgreement"
+  },
+  {
+   "goal": "Solidity.Goals.docHistoryPurged",
+   "proof": "Solidity.Docs.history_purged",
+   "module": "Solidity.Goals.DocHistoryPurged"
+  },
+  {
+   "goal": "Solidity.Goals.docLintClean",
+   "proof": "Solidity.Docs.lint_clean",
+   "module": "Solidity.Goals.DocLintClean"
+  },
+  {
+   "goal": "Solidity.Goals.editorFeatures",
+   "proof": "Solidity.Editor.dafny_style_features",
+   "module": "Solidity.Goals.EditorFeatures"
+  },
+  {
+   "goal": "Solidity.Goals.elabKernelTotalV2",
+   "proof": "Solidity.elabKernel_totalV2",
+   "module": "Solidity.Goals.ElabKernelTotalV2"
+  },
+  {
+   "goal": "Solidity.Goals.elabKernelTotal",
+   "proof": "Solidity.elabKernel_total",
+   "module": "Solidity.Goals.ElabTotal"
+  },
+  {
+   "goal": "Solidity.Goals.masterIsHeadlineCone",
+   "proof": "Solidity.EndCleanup.master_is_headline_cone",
+   "module": "Solidity.Goals.EndCleanup"
+  },
+  {
+   "goal": "Solidity.Goals.endCleanupPreserves",
+   "proof": "Solidity.EndCleanup.end_cleanup_preserves",
+   "module": "Solidity.Goals.EndCleanup"
+  },
+  {
+   "goal": "Solidity.Goals.sizeRatchetGated",
+   "proof": "Solidity.EndCleanup.size_ratchet_gated",
+   "module": "Solidity.Goals.EndCleanup"
+  },
+  {
+   "goal": "Solidity.Goals.compilerEndpointCorrect",
+   "proof": "Solidity.Backend.compiler_endpoint_correct",
+   "module": "Solidity.Goals.Endpoint"
+  },
+  {
+   "goal": "Solidity.Goals.externalCallPatterns",
+   "proof": "Solidity.CallPatterns.externalCallPatterns_sound",
+   "module": "Solidity.Goals.ExternalCallPatterns"
+  },
+  {
+   "goal": "Solidity.Goals.failureReportsReadable",
+   "proof": "Solidity.Goals.FailureReports.fixtures_readable",
+   "module": "Solidity.Goals.FailureReportsReadable"
+  },
+  {
+   "goal": "Solidity.Goals.fastModeAgrees",
+   "proof": "Solidity.Automation.fast_mode_agrees",
+   "module": "Solidity.Goals.FastModeAgrees"
+  },
+  {
+   "goal": "Solidity.Goals.projectFinished",
+   "proof": "Solidity.Finish.project_finished",
+   "module": "Solidity.Goals.Finish"
+  },
+  {
+   "goal": "Solidity.Goals.frontendValidatorsExercised",
+   "proof": "Solidity.Frontend.validators_exercised",
+   "module": "Solidity.Goals.FrontendValidation"
+  },
+  {
+   "goal": "Solidity.Goals.goalPinsCorrectObserved",
+   "proof": "Solidity.GoalPins.observed_correct",
+   "module": "Solidity.Goals.GoalPinsObserved"
+  },
+  {
+   "goal": "Solidity.Goals.goalPinsCorrect",
+   "proof": "Solidity.GoalPins.correct",
+   "module": "Solidity.Goals.GoalPinsSpec"
+  },
+  {
+   "goal": "Solidity.Goals.compilerCorrectCollisionFree",
+   "proof": "Solidity.Hash.compiler_correct_collisionFree",
+   "module": "Solidity.Goals.Hash"
+  },
+  {
+   "goal": "Solidity.Goals.compilerCorrectNoPaymentRevert",
+   "proof": "Solidity.Main.compiler_correct_v2",
+   "module": "Solidity.Goals.Headline"
+  },
+  {
+   "goal": "Solidity.Goals.headlineIsNoPaymentRevert",
+   "proof": "Solidity.Main.compiler_correct",
+   "module": "Solidity.Goals.Headline"
+  },
+  {
+   "goal": "Solidity.Goals.intrinsicSessionSemantics",
+   "proof": "Solidity.Semantics.IntrinsicSession.session_semantics_correct",
+   "module": "Solidity.Goals.IntrinsicSession"
+  },
+  {
+   "goal": "Solidity.Goals.intrinsicStorageAccounting",
+   "proof": "Solidity.Semantics.IntrinsicSession.storage_accounting_correct",
+   "module": "Solidity.Goals.IntrinsicStorage"
+  },
+  {
+   "goal": "Solidity.Goals.invariantCandidatesFiltered",
+   "proof": "Solidity.Houdini.invariant_candidates_filtered",
+   "module": "Solidity.Goals.InvariantCandidatesFiltered"
+  },
+  {
+   "goal": "Solidity.Goals.leanInventorySound",
+   "proof": "Solidity.LeanInventory.inventory_sound",
+   "module": "Solidity.Goals.LeanInventorySound"
+  },
+  {
+   "goal": "Solidity.Goals.lowerLoopsCorrect",
+   "proof": "Solidity.Correctness.Lowering.lowerLoops_correct",
+   "module": "Solidity.Goals.Loops"
+  },
+  {
+   "goal": "Solidity.Goals.loweringStudyTarget",
+   "proof": "Solidity.Correctness.Lowering.lowerLoops_correct",
+   "module": "Solidity.Goals.Loops"
+  },
+  {
+   "goal": "Solidity.Goals.loweringKernelTotal",
+   "proof": "Solidity.lowerKernel_total",
+   "module": "Solidity.Goals.Loops"
+  },
+  {
+   "goal": "Solidity.Goals.lowerLoopsValidated",
+   "proof": "Solidity.Correctness.Lowering.Validate.lowerLoopsValidated_proof",
+   "module": "Solidity.Goals.LowerLoopsValidated"
+  },
+  {
+   "goal": "Solidity.Goals.loweringBySimulationV2",
+   "proof": "Solidity.Correctness.Lowering.Sim.lowering_producer_v2",
+   "module": "Solidity.Goals.LoweringDiagramV2"
+  },
+  {
+   "goal": "Solidity.Goals.loweringBySimulationV3",
+   "proof": "Solidity.Correctness.Lowering.Sim.lowering_producer_v3",
+   "module": "Solidity.Goals.LoweringDiagramV3"
+  },
+  {
+   "goal": "Solidity.Goals.loweringBySimulation",
+   "proof": "Solidity.Correctness.Lowering.Sim.lowering_producer",
+   "module": "Solidity.Goals.LoweringSim"
+  },
+  {
+   "goal": "Solidity.Goals.controlsOffCriticalPath",
+   "proof": "Solidity.Controls.off_critical_path",
+   "module": "Solidity.Goals.OffCriticalPath"
+  },
+  {
+   "goal": "Solidity.Goals.opcodeEvalUniversal",
+   "proof": "Solidity.Yul.opcode_eval_universal",
+   "module": "Solidity.Goals.OpcodeEvalUniversal"
+  },
+  {
+   "goal": "Solidity.Goals.compilerOptimizedEndpoint",
+   "proof": "Solidity.Backend.compiler_optimized_endpoint",
+   "module": "Solidity.Goals.Optimized"
+  },
+  {
+   "goal": "Solidity.Goals.oracleRatchetGated",
+   "proof": "Solidity.Goals.oracleRatchetGated_holds",
+   "module": "Solidity.Goals.OracleRatchetGated"
+  },
+  {
+   "goal": "Solidity.Goals.runCarriesPanicCodes",
+   "proof": "Solidity.Semantics.run_panic_codes",
+   "module": "Solidity.Goals.Panic"
+  },
+  {
+   "goal": "Solidity.Goals.panicCodeProvenance",
+   "proof": "Solidity.Correctness.Panic.code_provenance",
+   "module": "Solidity.Goals.PanicProvenance"
+  },
+  {
+   "goal": "Solidity.Goals.panicRunOutcomes",
+   "proof": "Solidity.Correctness.Panic.run_outcomes",
+   "module": "Solidity.Goals.PanicRun"
+  },
+  {
+   "goal": "Solidity.Goals.panicSourceAssociation",
+   "proof": "Solidity.Correctness.Panic.source_association",
+   "module": "Solidity.Goals.PanicSource"
+  },
+  {
+   "goal": "Solidity.Goals.partialVerificationSound",
+   "proof": "Solidity.Frontend.Havoc.partialVerificationSound_proof",
+   "module": "Solidity.Goals.PartialVerificationSound"
+  },
+  {
+   "goal": "Solidity.Goals.playground",
+   "proof": "Solidity.Site.playground",
+   "module": "Solidity.Goals.Playground"
+  },
+  {
+   "goal": "Solidity.Goals.proseCalibratedRatioRuleSound",
+   "proof": "Solidity.Docs.prose_calibrated_ratio_rule_sound",
+   "module": "Solidity.Goals.ProseCalibrated"
+  },
+  {
+   "goal": "Solidity.Goals.proseRatioRuleSound",
+   "proof": "Solidity.Docs.prose_ratio_rule_sound",
+   "module": "Solidity.Goals.ProseRatioRuleSound"
+  },
+  {
+   "goal": "Solidity.Goals.reentrancyShowcase",
+   "proof": "Solidity.Examples.Goals.ReentrancyShowcase.reentrancy_showcase",
+   "module": "Solidity.Goals.ReentrancyShowcase"
+  },
+  {
+   "goal": "Solidity.Goals.yulLayoutView",
+   "proof": "Solidity.Yul.Layout.view_correct",
+   "module": "Solidity.Goals.Shrink"
+  },
+  {
+   "goal": "Solidity.Goals.yulLayoutPilot",
+   "proof": "Solidity.Yul.Layout.pilot_correct",
+   "module": "Solidity.Goals.Shrink"
+  },
+  {
+   "goal": "Solidity.Goals.soundnessRedTeam",
+   "proof": "Solidity.Soundness.red_team",
+   "module": "Solidity.Goals.SoundnessRedTeam"
+  },
+  {
+   "goal": "Solidity.Goals.specStrengthChecked",
+   "proof": "Solidity.SpecStrength.checked",
+   "module": "Solidity.Goals.SpecStrengthChecked"
+  },
+  {
+   "goal": "Solidity.Goals.hoistElabStmtTraceExists",
+   "proof": "Solidity.ElabAgree.StmtTraceExistence.hoistElabStmtTraceExists_proof",
+   "module": "Solidity.Goals.StmtTraceExistence"
+  },
+  {
+   "goal": "Solidity.Goals.hoistElabStmtSelectedTraceCutV2",
+   "proof": "Solidity.ElabAgree.StmtTraceExistence.knotF_stmt_selected_trace_cut_v2",
+   "module": "Solidity.Goals.StmtTraceExistence"
+  },
+  {
+   "goal": "Solidity.Goals.compilerStructuralTotalWide",
+   "proof": "Solidity.Backend.compiler_structural_total_wide",
+   "module": "Solidity.Goals.StructuralTotalWide"
+  },
+  {
+   "goal": "Solidity.Goals.mappingSumInvariants",
+   "proof": "Solidity.Examples.Goals.SumInvariants.mapping_sum_invariants",
+   "module": "Solidity.Goals.SumInvariants"
+  },
+  {
+   "goal": "Solidity.Goals.tacletsPartitioned",
+   "proof": "Solidity.RuleShapes.taclets_partitioned",
+   "module": "Solidity.Goals.Taclets"
+  },
+  {
+   "goal": "Solidity.Goals.compilerTotal",
+   "proof": "Solidity.Backend.compiler_total",
+   "module": "Solidity.Goals.Total"
+  },
+  {
+   "goal": "Solidity.Goals.totalFunctionSpecs",
+   "proof": "Solidity.TotalSpec.totalFunctionSpecs_proof",
+   "module": "Solidity.Goals.TotalSpecs"
+  },
+  {
+   "goal": "Solidity.Goals.compilerTotalWide",
+   "proof": "Solidity.Backend.compiler_total_wide",
+   "module": "Solidity.Goals.TotalWide"
+  },
+  {
+   "goal": "Solidity.Goals.trustedSurfaceClosedV2",
+   "proof": "Solidity.Main.trusted_surface_closed",
+   "module": "Solidity.Goals.TrustedSurfaceClosed"
+  },
+  {
+   "goal": "Solidity.Goals.trustedSurfaceClosed",
+   "proof": "Solidity.Main.trusted_surface_closed",
+   "module": "Solidity.Goals.TrustedSurfaceClosed"
+  },
+  {
+   "goal": "Solidity.Goals.calculusSound",
+   "proof": "Solidity.Finish.calculus_sound",
+   "module": "Solidity.Goals.Verifier"
+  },
+  {
+   "goal": "Solidity.Goals.storageMemoryTacletsClaimed",
+   "proof": "Solidity.Finish.storage_memory_taclets_claimed",
+   "module": "Solidity.Goals.Verifier"
+  },
+  {
+   "goal": "Solidity.Goals.verifierFinished",
+   "proof": "Solidity.Finish.verifier_finished",
+   "module": "Solidity.Goals.Verifier"
+  },
+  {
+   "goal": "Solidity.Goals.verifierPackageIndependent",
+   "proof": "Solidity.Controls.VerifierPackage.independent",
+   "module": "Solidity.Goals.VerifierPackageIndependent"
+  },
+  {
+   "goal": "Solidity.Goals.wordLevelPipeline",
+   "proof": "Solidity.WordLevel.pipeline_correct",
+   "module": "Solidity.Goals.WordLevel"
+  },
+  {
+   "goal": "Solidity.Goals.yulAcceptedCompilesWithArtifact",
+   "proof": "Solidity.Yul.accepted_compiles_with_artifact",
+   "module": "Solidity.Goals.YulAcceptedCompilesWithArtifact"
+  }
+ ],
+ "variants": {
+  "A": {
+   "variant": "A",
+   "dropped_areas": [
+    "Backend",
+    "Yul",
+    "Lowering"
+   ],
+   "parked_goals_dropped": true,
+   "dropped_goal_modules": [
+    "Solidity.Examples.Goals.CertificateCheckSound",
+    "Solidity.Examples.Goals.DifferentialAgreement",
+    "Solidity.Examples.Goals.ElabTotal",
+    "Solidity.Examples.Goals.Endpoint",
+    "Solidity.Examples.Goals.Finish",
+    "Solidity.Examples.Goals.Hash",
+    "Solidity.Examples.Goals.Headline",
+    "Solidity.Examples.Goals.LoweringDiagramV3",
+    "Solidity.Examples.Goals.LoweringSim",
+    "Solidity.Examples.Goals.Panic",
+    "Solidity.Examples.Goals.Total",
+    "Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact",
+    "Solidity.Goals.CertificateCheckSound",
+    "Solidity.Goals.DifferentialAgreement",
+    "Solidity.Goals.ElabTotal",
+    "Solidity.Goals.Endpoint",
+    "Solidity.Goals.Finish",
+    "Solidity.Goals.Hash",
+    "Solidity.Goals.Headline",
+    "Solidity.Goals.LoweringDiagramV3",
+    "Solidity.Goals.LoweringSim",
+    "Solidity.Goals.Panic",
+    "Solidity.Goals.Total",
+    "Solidity.Goals.YulAcceptedCompilesWithArtifact"
+   ],
+   "roots": [
+    "Solidity.AuditData.RegenerationSound",
+    "Solidity.Automation.Summary.Sound",
+    "Solidity.Calculus.CallPatterns.Sound",
+    "Solidity.Calculus.RuleShapes",
+    "Solidity.Calculus.TotalSpec.Goal",
+    "Solidity.Controls.OffPath",
+    "Solidity.Controls.VerifierPackageIndependent",
+    "Solidity.Correctness.Elab.KnotStable.StmtTraceExistence",
+    "Solidity.Correctness.Frontend.ValidatorsExercised",
+    "Solidity.Correctness.IntrinsicSession.Main",
+    "Solidity.Correctness.IntrinsicSession.Storage",
+    "Solidity.Correctness.Panic.Provenance",
+    "Solidity.Dedup.Preserved",
+    "Solidity.Docs.ProseCalibrated",
+    "Solidity.Docs.ProseRatio",
+    "Solidity.Examples.BenchmarkCorpus.CorpusVerdicts",
+    "Solidity.Examples.Goals",
+    "Solidity.Examples.Goals.AgentServerAgrees",
+    "Solidity.Examples.Goals.AuditData",
+    "Solidity.Examples.Goals.BenchmarkBudgetsMet",
+    "Solidity.Examples.Goals.BenchmarkCorpus",
+    "Solidity.Examples.Goals.BytesEndpoint",
+    "Solidity.Examples.Goals.CallSummarySound",
+    "Solidity.Examples.Goals.CommentsAsCode",
+    "Solidity.Examples.Goals.CounterexamplesReplayed",
+    "Solidity.Examples.Goals.DedupStatementsPreserved",
+    "Solidity.Examples.Goals.DocHistoryPurged",
+    "Solidity.Examples.Goals.DocLintClean",
+    "Solidity.Examples.Goals.EditorFeatures",
+    "Solidity.Examples.Goals.EditorFeaturesProposal",
+    "Solidity.Examples.Goals.ElabKernelTotalV2",
+    "Solidity.Examples.Goals.EndCleanup",
+    "Solidity.Examples.Goals.ExternalCallPatterns",
+    "Solidity.Examples.Goals.FailureReportsReadable",
+    "Solidity.Examples.Goals.FastModeAgrees",
+    "Solidity.Examples.Goals.FrontendValidation",
+    "Solidity.Examples.Goals.GenericYulViewsPreserve",
+    "Solidity.Examples.Goals.GoalPinsCorrect",
+    "Solidity.Examples.Goals.GoalPinsObserved",
+    "Solidity.Examples.Goals.GoalPinsSpec",
+    "Solidity.Examples.Goals.IntrinsicSession",
+    "Solidity.Examples.Goals.IntrinsicStorage",
+    "Solidity.Examples.Goals.InvariantCandidatesFiltered",
+    "Solidity.Examples.Goals.LeanInventorySound",
+    "Solidity.Examples.Goals.Loops",
+    "Solidity.Examples.Goals.LoopsDecode",
+    "Solidity.Examples.Goals.LoopsProducer",
+    "Solidity.Examples.Goals.LowerLoopsValidated",
+    "Solidity.Examples.Goals.LoweringDiagramV2",
+    "Solidity.Examples.Goals.OffCriticalPath",
+    "Solidity.Examples.Goals.OpcodeEval",
+    "Solidity.Examples.Goals.Optimized",
+    "Solidity.Examples.Goals.OracleRatchetGated",
+    "Solidity.Examples.Goals.PanicProvenance",
+    "Solidity.Examples.Goals.PanicRun",
+    "Solidity.Examples.Goals.PanicSource",
+    "Solidity.Examples.Goals.PartialVerificationSound",
+    "Solidity.Examples.Goals.Pins",
+    "Solidity.Examples.Goals.Plan",
+    "Solidity.Examples.Goals.Playground",
+    "Solidity.Examples.Goals.ProseCalibrated",
+    "Solidity.Examples.Goals.ProseRatioRuleSound",
+    "Solidity.Examples.Goals.ReentrancyShowcase",
+    "Solidity.Examples.Goals.Shrink",
+    "Solidity.Examples.Goals.SoundnessRedTeam",
+    "Solidity.Examples.Goals.SpecStrengthChecked",
+    "Solidity.Examples.Goals.StructuralTotalWide",
+    "Solidity.Examples.Goals.SumInvariants",
+    "Solidity.Examples.Goals.TacletShapesAgree",
+    "Solidity.Examples.Goals.Taclets",
+    "Solidity.Examples.Goals.TotalSpecs",
+    "Solidity.Examples.Goals.TotalWide",
+    "Solidity.Examples.Goals.TrustedSurfaceClosed",
+    "Solidity.Examples.Goals.Verifier",
+    "Solidity.Examples.Goals.VerifierPackageIndependent",
+    "Solidity.Examples.Goals.WordLevel",
+    "Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact",
+    "Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission",
+    "Solidity.Examples.Goals.YulLayoutPilot",
+    "Solidity.Examples.Goals.YulLayoutView",
+    "Solidity.Finish.Calculus",
+    "Solidity.Finish.Taclets",
+    "Solidity.Finish.Verifier",
+    "Solidity.Frontend.SolcJson.HavocSound",
+    "Solidity.Goals",
+    "Solidity.Goals.AgentServerAgrees",
+    "Solidity.Goals.AuditData",
+    "Solidity.Goals.BenchmarkBudgetsMet",
+    "Solidity.Goals.BenchmarkCorpus",
+    "Solidity.Goals.CallSummarySound",
+    "Solidity.Goals.CommentsAsCode",
+    "Solidity.Goals.CounterexamplesReplayed",
+    "Solidity.Goals.DedupStatementsPreserved",
+    "Solidity.Goals.DocHistoryPurged",
+    "Solidity.Goals.DocLintClean",
+    "Solidity.Goals.EditorFeatures",
+    "Solidity.Goals.EditorFeaturesProposal",
+    "Solidity.Goals.ElabKernelTotalV2",
+    "Solidity.Goals.EndCleanup",
+    "Solidity.Goals.ExternalCallPatterns",
+    "Solidity.Goals.FailureReportsReadable",
+    "Solidity.Goals.FastModeAgrees",
+    "Solidity.Goals.FrontendValidation",
+    "Solidity.Goals.GenericYulViewsPreserve",
+    "Solidity.Goals.GoalPinSpecBase",
+    "Solidity.Goals.GoalPinsObserved",
+    "Solidity.Goals.GoalPinsSpec",
+    "Solidity.Goals.IntrinsicSession",
+    "Solidity.Goals.IntrinsicStorage",
+    "Solidity.Goals.InvariantCandidatesFiltered",
+    "Solidity.Goals.LeanInventorySound",
+    "Solidity.Goals.Loops",
+    "Solidity.Goals.LowerLoopsValidated",
+    "Solidity.Goals.LoweringDiagram",
+    "Solidity.Goals.LoweringDiagramV2",
+    "Solidity.Goals.LoweringSession",
+    "Solidity.Goals.LoweringUncheckedEntryV2",
+    "Solidity.Goals.OffCriticalPath",
+    "Solidity.Goals.OpcodeEvalUniversal",
+    "Solidity.Goals.Optimized",
+    "Solidity.Goals.OracleRatchetGated",
+    "Solidity.Goals.PanicProvenance",
+    "Solidity.Goals.PanicRun",
+    "Solidity.Goals.PanicSource",
+    "Solidity.Goals.PartialVerificationSound",
+    "Solidity.Goals.Pins",
+    "Solidity.Goals.Pins.Stable",
+    "Solidity.Goals.Plan",
+    "Solidity.Goals.Playground",
+    "Solidity.Goals.ProseCalibrated",
+    "Solidity.Goals.ProseRatioRuleSound",
+    "Solidity.Goals.ReentrancyShowcase",
+    "Solidity.Goals.Shrink",
+    "Solidity.Goals.SoundnessRedTeam",
+    "Solidity.Goals.SpecStrengthChecked",
+    "Solidity.Goals.StmtTraceExistence",
+    "Solidity.Goals.StructuralTotalWide",
+    "Solidity.Goals.SumInvariants",
+    "Solidity.Goals.Taclets",
+    "Solidity.Goals.TotalSpecs",
+    "Solidity.Goals.TotalWide",
+    "Solidity.Goals.TrustedSurfaceClosed",
+    "Solidity.Goals.Verifier",
+    "Solidity.Goals.VerifierPackageIndependent",
+    "Solidity.Goals.WordLevel",
+    "Solidity.LeanInventory.Sound",
+    "Solidity.Soundness.RedTeam.Closed",
+    "Solidity.Syntax.Elab.Lower",
+    "Solidity.Tools.GoalPins.ObservedCorrect",
+    "Solidity.Tools.Houdini",
+    "Solidity.TrustSurface.Closed",
+    "Solidity.WordLevel.Cert"
+   ],
+   "pinned_proofs": [
+    {
+     "goal": "Solidity.Goals.agentServerAgrees",
+     "proof": "Solidity.Goals.AgentServer.transcript_agrees",
+     "module": "Solidity.Examples.Goals.AgentServerAgrees"
+    },
+    {
+     "goal": "Solidity.Goals.auditDataRegenerable",
+     "proof": "Solidity.AuditData.regeneration_check_sound",
+     "module": "Solidity.AuditData.RegenerationSound"
+    },
+    {
+     "goal": "Solidity.Goals.auditDataRegenerable",
+     "proof": "Solidity.AuditData.regeneration_check_sound",
+     "module": "docs.audits.AuditDataRegeneration"
+    },
+    {
+     "goal": "Solidity.Goals.benchmarkCorpus",
+     "proof": "Solidity.Benchmark.corpus_verdicts",
+     "module": "Solidity.Examples.BenchmarkCorpus.CorpusVerdicts"
+    },
+    {
+     "goal": "Solidity.Goals.callSummarySound",
+     "proof": "Solidity.Automation.Summary.call_summary_sound",
+     "module": "Solidity.Automation.Summary.Sound"
+    },
+    {
+     "goal": "Solidity.Goals.counterexamplesReplayed",
+     "proof": "Solidity.Goals.CounterexampleReplay.counterexamples_replayed",
+     "module": "Solidity.Examples.Goals.CounterexamplesReplayed"
+    },
+    {
+     "goal": "Solidity.Goals.dedupStatementsPreserved",
+     "proof": "Solidity.Dedup.statements_preserved",
+     "module": "Solidity.Dedup.Preserved"
+    },
+    {
+     "goal": "Solidity.Goals.externalCallPatterns",
+     "proof": "Solidity.CallPatterns.externalCallPatterns_sound",
+     "module": "Solidity.Calculus.CallPatterns.Sound"
+    },
+    {
+     "goal": "Solidity.Goals.failureReportsReadable",
+     "proof": "Solidity.Goals.FailureReports.fixtures_readable",
+     "module": "Solidity.Examples.Goals.FailureReportsReadable"
+    },
+    {
+     "goal": "Solidity.Goals.frontendValidatorsExercised",
+     "proof": "Solidity.Frontend.validators_exercised",
+     "module": "Solidity.Correctness.Frontend.ValidatorsExercised"
+    },
+    {
+     "goal": "Solidity.Goals.goalPinsCorrectObserved",
+     "proof": "Solidity.GoalPins.observed_correct",
+     "module": "Solidity.Tools.GoalPins.ObservedCorrect"
+    },
+    {
+     "goal": "Solidity.Goals.intrinsicSessionSemantics",
+     "proof": "Solidity.Semantics.IntrinsicSession.session_semantics_correct",
+     "module": "Solidity.Correctness.IntrinsicSession.Main"
+    },
+    {
+     "goal": "Solidity.Goals.intrinsicStorageAccounting",
+     "proof": "Solidity.Semantics.IntrinsicSession.storage_accounting_correct",
+     "module": "Solidity.Correctness.IntrinsicSession.Storage"
+    },
+    {
+     "goal": "Solidity.Goals.invariantCandidatesFiltered",
+     "proof": "Solidity.Houdini.invariant_candidates_filtered",
+     "module": "Solidity.Tools.Houdini"
+    },
+    {
+     "goal": "Solidity.Goals.leanInventorySound",
+     "proof": "Solidity.LeanInventory.inventory_sound",
+     "module": "Solidity.LeanInventory.Sound"
+    },
+    {
+     "goal": "Solidity.Goals.leanInventorySound",
+     "proof": "Solidity.LeanInventory.inventory_sound",
+     "module": "scripts.lean-inventory.InventorySound"
+    },
+    {
+     "goal": "Solidity.Goals.loweringKernelTotal",
+     "proof": "Solidity.lowerKernel_total",
+     "module": "Solidity.Syntax.Elab.Lower"
+    },
+    {
+     "goal": "Solidity.Goals.controlsOffCriticalPath",
+     "proof": "Solidity.Controls.off_critical_path",
+     "module": "Solidity.Controls.OffPath"
+    },
+    {
+     "goal": "Solidity.Goals.opcodeEvalUniversal",
+     "proof": "Solidity.Yul.opcode_eval_universal",
+     "module": "Solidity.Yul.Checks.Arithmetic"
+    },
+    {
+     "goal": "Solidity.Goals.compilerOptimizedEndpoint",
+     "proof": "Solidity.Backend.compiler_optimized_endpoint",
+     "module": "Solidity.Backend.CompilerOptimized"
+    },
+    {
+     "goal": "Solidity.Goals.oracleRatchetGated",
+     "proof": "Solidity.Goals.oracleRatchetGated_holds",
+     "module": "Solidity.Goals.OracleRatchetGated"
+    },
+    {
+     "goal": "Solidity.Goals.panicCodeProvenance",
+     "proof": "Solidity.Correctness.Panic.code_provenance",
+     "module": "Solidity.Correctness.Panic.Provenance"
+    },
+    {
+     "goal": "Solidity.Goals.panicRunOutcomes",
+     "proof": "Solidity.Correctness.Panic.run_outcomes",
+     "module": "Solidity.Goals.PanicRun"
+    },
+    {
+     "goal": "Solidity.Goals.panicSourceAssociation",
+     "proof": "Solidity.Correctness.Panic.source_association",
+     "module": "Solidity.Goals.PanicSource"
+    },
+    {
+     "goal": "Solidity.Goals.partialVerificationSound",
+     "proof": "Solidity.Frontend.Havoc.partialVerificationSound_proof",
+     "module": "Solidity.Frontend.SolcJson.HavocSound"
+    },
+    {
+     "goal": "Solidity.Goals.proseCalibratedRatioRuleSound",
+     "proof": "Solidity.Docs.prose_calibrated_ratio_rule_sound",
+     "module": "Solidity.Docs.ProseCalibrated"
+    },
+    {
+     "goal": "Solidity.Goals.proseRatioRuleSound",
+     "proof": "Solidity.Docs.prose_ratio_rule_sound",
+     "module": "Solidity.Docs.ProseRatio"
+    },
+    {
+     "goal": "Solidity.Goals.reentrancyShowcase",
+     "proof": "Solidity.Examples.Goals.ReentrancyShowcase.reentrancy_showcase",
+     "module": "Solidity.Examples.Goals.ReentrancyShowcase"
+    },
+    {
+     "goal": "Solidity.Goals.yulLayoutPilot",
+     "proof": "Solidity.Yul.Layout.pilot_correct",
+     "module": "Solidity.Yul.Layout.Pilot"
+    },
+    {
+     "goal": "Solidity.Goals.soundnessRedTeam",
+     "proof": "Solidity.Soundness.red_team",
+     "module": "Solidity.Soundness.RedTeam.Closed"
+    },
+    {
+     "goal": "Solidity.Goals.specStrengthChecked",
+     "proof": "Solidity.SpecStrength.checked",
+     "module": "Solidity.Examples.Goals.SpecStrengthChecked"
+    },
+    {
+     "goal": "Solidity.Goals.hoistElabStmtSelectedTraceCutV2",
+     "proof": "Solidity.ElabAgree.StmtTraceExistence.knotF_stmt_selected_trace_cut_v2",
+     "module": "Solidity.Correctness.Elab.KnotStable.StmtTraceExistence"
+    },
+    {
+     "goal": "Solidity.Goals.compilerStructuralTotalWide",
+     "proof": "Solidity.Backend.compiler_structural_total_wide",
+     "module": "Solidity.Backend.CompilerTotalWideStructural"
+    },
+    {
+     "goal": "Solidity.Goals.mappingSumInvariants",
+     "proof": "Solidity.Examples.Goals.SumInvariants.mapping_sum_invariants",
+     "module": "Solidity.Examples.Goals.SumInvariants"
+    },
+    {
+     "goal": "Solidity.Goals.tacletsPartitioned",
+     "proof": "Solidity.RuleShapes.taclets_partitioned",
+     "module": "Solidity.Calculus.RuleShapes"
+    },
+    {
+     "goal": "Solidity.Goals.totalFunctionSpecs",
+     "proof": "Solidity.TotalSpec.totalFunctionSpecs_proof",
+     "module": "Solidity.Calculus.TotalSpec.Goal"
+    },
+    {
+     "goal": "Solidity.Goals.compilerTotalWide",
+     "proof": "Solidity.Backend.compiler_total_wide",
+     "module": "Solidity.Backend.CompilerTotalWide"
+    },
+    {
+     "goal": "Solidity.Goals.trustedSurfaceClosedV2",
+     "proof": "Solidity.Main.trusted_surface_closed",
+     "module": "Solidity.TrustSurface.Closed"
+    },
+    {
+     "goal": "Solidity.Goals.trustedSurfaceClosed",
+     "proof": "Solidity.Main.trusted_surface_closed",
+     "module": "Solidity.TrustSurface.Closed"
+    },
+    {
+     "goal": "Solidity.Goals.calculusSound",
+     "proof": "Solidity.Finish.calculus_sound",
+     "module": "Solidity.Finish.Calculus"
+    },
+    {
+     "goal": "Solidity.Goals.storageMemoryTacletsClaimed",
+     "proof": "Solidity.Finish.storage_memory_taclets_claimed",
+     "module": "Solidity.Finish.Taclets"
+    },
+    {
+     "goal": "Solidity.Goals.verifierFinished",
+     "proof": "Solidity.Finish.verifier_finished",
+     "module": "Solidity.Finish.Verifier"
+    },
+    {
+     "goal": "Solidity.Goals.verifierPackageIndependent",
+     "proof": "Solidity.Controls.VerifierPackage.independent",
+     "module": "Solidity.Controls.VerifierPackageIndependent"
+    },
+    {
+     "goal": "Solidity.Goals.wordLevelPipeline",
+     "proof": "Solidity.WordLevel.pipeline_correct",
+     "module": "Solidity.WordLevel.Cert"
+    }
+   ],
+   "proofs_outside_solidity": [
+    {
+     "goal": "Solidity.Goals.auditDataRegenerable",
+     "proof": "Solidity.AuditData.regeneration_check_sound",
+     "module": "docs.audits.AuditDataRegeneration"
+    },
+    {
+     "goal": "Solidity.Goals.leanInventorySound",
+     "proof": "Solidity.LeanInventory.inventory_sound",
+     "module": "scripts.lean-inventory.InventorySound"
+    }
+   ],
+   "proofs_not_found": [
+    {
+     "goal": "Solidity.Goals.benchmarkBudgetsMet",
+     "proof": "Solidity.Bench.budgets_met"
+    },
+    {
+     "goal": "Solidity.Goals.commentsAsCode",
+     "proof": "Solidity.Docs.comments_as_code"
+    },
+    {
+     "goal": "Solidity.Goals.docHistoryPurged",
+     "proof": "Solidity.Docs.history_purged"
+    },
+    {
+     "goal": "Solidity.Goals.docLintClean",
+     "proof": "Solidity.Docs.lint_clean"
+    },
+    {
+     "goal": "Solidity.Goals.editorFeatures",
+     "proof": "Solidity.Editor.dafny_style_features"
+    },
+    {
+     "goal": "Solidity.Goals.elabKernelTotalV2",
+     "proof": "Solidity.elabKernel_totalV2"
+    },
+    {
+     "goal": "Solidity.Goals.masterIsHeadlineCone",
+     "proof": "Solidity.EndCleanup.master_is_headline_cone"
+    },
+    {
+     "goal": "Solidity.Goals.endCleanupPreserves",
+     "proof": "Solidity.EndCleanup.end_cleanup_preserves"
+    },
+    {
+     "goal": "Solidity.Goals.sizeRatchetGated",
+     "proof": "Solidity.EndCleanup.size_ratchet_gated"
+    },
+    {
+     "goal": "Solidity.Goals.fastModeAgrees",
+     "proof": "Solidity.Automation.fast_mode_agrees"
+    },
+    {
+     "goal": "Solidity.Goals.goalPinsCorrect",
+     "proof": "Solidity.GoalPins.correct"
+    },
+    {
+     "goal": "Solidity.Goals.loweringStudyTarget",
+     "proof": "Solidity.Correctness.Lowering.lowerLoops_correct"
+    },
+    {
+     "goal": "Solidity.Goals.lowerLoopsValidated",
+     "proof": "Solidity.Correctness.Lowering.Validate.lowerLoopsValidated_proof"
+    },
+    {
+     "goal": "Solidity.Goals.loweringBySimulationV2",
+     "proof": "Solidity.Correctness.Lowering.Sim.lowering_producer_v2"
+    },
+    {
+     "goal": "Solidity.Goals.playground",
+     "proof": "Solidity.Site.playground"
+    }
+   ],
+   "blockers": [
+    {
+     "goal": "Solidity.Goals.opcodeEvalUniversal",
+     "proof": "Solidity.Yul.opcode_eval_universal",
+     "module": "Solidity.Yul.Checks.Arithmetic"
+    },
+    {
+     "goal": "Solidity.Goals.compilerOptimizedEndpoint",
+     "proof": "Solidity.Backend.compiler_optimized_endpoint",
+     "module": "Solidity.Backend.CompilerOptimized"
+    },
+    {
+     "goal": "Solidity.Goals.yulLayoutPilot",
+     "proof": "Solidity.Yul.Layout.pilot_correct",
+     "module": "Solidity.Yul.Layout.Pilot"
+    },
+    {
+     "goal": "Solidity.Goals.compilerStructuralTotalWide",
+     "proof": "Solidity.Backend.compiler_structural_total_wide",
+     "module": "Solidity.Backend.CompilerTotalWideStructural"
+    },
+    {
+     "goal": "Solidity.Goals.compilerTotalWide",
+     "proof": "Solidity.Backend.compiler_total_wide",
+     "module": "Solidity.Backend.CompilerTotalWide"
+    }
+   ],
+   "broken_imports": [
+    {
+     "module": "Solidity.Correctness.Elab.Total",
+     "imports": "Solidity.Goals.ElabTotal"
+    },
+    {
+     "module": "Solidity.Correctness.Lowering.Checker.Contract",
+     "imports": "Solidity.Lowering.G19.AssignmentWhileBreak"
+    },
+    {
+     "module": "Solidity.Correctness.Lowering.Checker.SourceAssociation",
+     "imports": "Solidity.Lowering.V08.IntegerCallable"
+    },
+    {
+     "module": "Solidity.Correctness.Lowering.Loops.DoBreak",
+     "imports": "Solidity.Lowering.G19.AssignmentDoWhileBreak"
+    },
+    {
+     "module": "Solidity.Correctness.Lowering.Loops.DoContinue",
+     "imports": "Solidity.Lowering.G19.AssignmentDoWhileContinue"
+    },
+    {
+     "module": "Solidity.Correctness.Lowering.Loops.ForBreak",
+     "imports": "Solidity.Lowering.G19.AssignmentForBreak"
+    },
+    {
+     "module": "Solidity.Correctness.Lowering.Loops.ReturnThen",
+     "imports": "Solidity.Lowering.G19.AssignmentWhileReset"
+    },
+    {
+     "module": "Solidity.Correctness.Lowering.Loops.Returns",
+     "imports": "Solidity.Lowering.G19.AssignmentDoWhileReturn"
+    },
+    {
+     "module": "Solidity.Correctness.Lowering.Loops.Returns",
+     "imports": "Solidity.Lowering.G19.WhileReturn"
+    },
+    {
+     "module": "Solidity.Correctness.Lowering.Loops.WhileContinue",
+     "imports": "Solidity.Lowering.G19.AssignmentWhileContinue"
+    },
+    {
+     "module": "Solidity.Correctness.Lowering.Loops.WhileReset",
+     "imports": "Solidity.Lowering.G19.AssignmentWhileReset"
+    },
+    {
+     "module": "Solidity.Correctness.Lowering.Sim.Match.Cases",
+     "imports": "Solidity.Goals.ElabTotal"
+    },
+    {
+     "module": "Solidity.Correctness.Panic.Main",
+     "imports": "Solidity.Goals.Panic"
+    },
+    {
+     "module": "Solidity.Examples.Goals.BytesEndpoint",
+     "imports": "Solidity.Backend.Passes.Bytes.Stage"
+    },
+    {
+     "module": "Solidity.Examples.Goals.LoweringDiagramV2",
+     "imports": "Solidity.Goals.LoweringSim"
+    },
+    {
+     "module": "Solidity.Examples.Goals.OpcodeEval",
+     "imports": "Solidity.Yul.Checks.Arithmetic"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Pins",
+     "imports": "Solidity.Backend.CompilerEndpoint"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Pins",
+     "imports": "Solidity.Backend.CompilerOptimized"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Pins",
+     "imports": "Solidity.Backend.CompilerTotal"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Pins",
+     "imports": "Solidity.Backend.CompilerTotalWide"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Pins",
+     "imports": "Solidity.Backend.CompilerTotalWideStructural"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Pins",
+     "imports": "Solidity.Backend.Payments.Headlines"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Pins",
+     "imports": "Solidity.Yul.Checks.Arithmetic"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Pins",
+     "imports": "Solidity.Yul.Layout.Main"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Pins",
+     "imports": "Solidity.Yul.Layout.Pilot"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Plan",
+     "imports": "Solidity.Examples.Goals.CertificateCheckSound"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Plan",
+     "imports": "Solidity.Examples.Goals.DifferentialAgreement"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Plan",
+     "imports": "Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact"
+    },
+    {
+     "module": "Solidity.Examples.Goals.Shrink",
+     "imports": "Solidity.Examples.Goals.LoweringSim"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructural"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralAliasState"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCalls"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCallsBase"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCallsSyntax"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralConstruction"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralConstructionRebind"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralConstructionSyntax"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCopyConstruction"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCore"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCoreConverse"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCoreProgramSyntax"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCoreSelectors"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCoreTotal"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCoverage"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralFixed"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralLeaves"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralLoopSyntax"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemory"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryAliasRebind"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryAllocationField"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCaptures"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopy"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasDecl"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyAliasRebind"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyCompound"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyDefaultDecl"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyDeletes"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyFields"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyInitialization"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyNewArray"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyRootAllocation"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyScalars"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyStorage"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopyWrites"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryDefaultDecl"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryDeletes"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryLoopScopes"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryLoops"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryProgramSyntax"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryScalars"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryUpdates"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralObjectSyntax"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralObjects"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralReferenceArraySyntax"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralReferenceArrays"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.Passes.Controls"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.Passes.CoreBoundary"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.Passes.LoopCallControls"
+    },
+    {
+     "module": "Solidity.Examples.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.Passes.MemoryCallScopeBoundary"
+    },
+    {
+     "module": "Solidity.Examples.Goals.TotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWide"
+    },
+    {
+     "module": "Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact",
+     "imports": "Solidity.Yul.Compilation.ProducerArtifact"
+    },
+    {
+     "module": "Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission",
+     "imports": "Solidity.Goals.YulAcceptedCompilesWithArtifact"
+    },
+    {
+     "module": "Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission",
+     "imports": "Solidity.Yul.Compilation.ArtifactPreparation"
+    },
+    {
+     "module": "Solidity.Examples.Goals.YulLayoutPilot",
+     "imports": "Solidity.Yul.Layout.Pilot"
+    },
+    {
+     "module": "Solidity.Examples.Goals.YulLayoutView",
+     "imports": "Solidity.Yul.Layout.Main"
+    },
+    {
+     "module": "Solidity.Examples.RedTeam.Backend.AliasNoWorld",
+     "imports": "Solidity.Backend.CompilerTotal"
+    },
+    {
+     "module": "Solidity.Examples.RedTeam.Backend.TransientSstore",
+     "imports": "Solidity.Backend.CompilerTotal"
+    },
+    {
+     "module": "Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn",
+     "imports": "Solidity.Yul.StatefulImport"
+    },
+    {
+     "module": "Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound",
+     "imports": "Solidity.Backend.CompilerTotal"
+    },
+    {
+     "module": "Solidity.Examples.RedTeam.Trust.HeadlineAxioms",
+     "imports": "Solidity.Goals.Endpoint"
+    },
+    {
+     "module": "Solidity.Examples.RedTeam.Trust.HeadlineAxioms",
+     "imports": "Solidity.Goals.Headline"
+    },
+    {
+     "module": "Solidity.Frontend.SolcJson.Yul",
+     "imports": "Solidity.Yul.ExpressionCheck"
+    },
+    {
+     "module": "Solidity.Frontend.SolcJson.YulAttachedUse",
+     "imports": "Solidity.Yul.ScopedExpressions"
+    },
+    {
+     "module": "Solidity.Frontend.SolcJson.YulBuiltinUse",
+     "imports": "Solidity.Yul.BuiltinUse"
+    },
+    {
+     "module": "Solidity.Frontend.SolcJson.YulMetadata",
+     "imports": "Solidity.Yul.ExternalCheck"
+    },
+    {
+     "module": "Solidity.Frontend.SolcJson.YulMetadataWords",
+     "imports": "Solidity.Yul.ScopedWordSyntax"
+    },
+    {
+     "module": "Solidity.Frontend.SolcJson.YulNames",
+     "imports": "Solidity.Yul.BlockScope"
+    },
+    {
+     "module": "Solidity.Frontend.SolcJson.YulScopedJson",
+     "imports": "Solidity.Yul.OpenScoped"
+    },
+    {
+     "module": "Solidity.Frontend.SolcJson.YulWords",
+     "imports": "Solidity.Yul.WordSyntax"
+    },
+    {
+     "module": "Solidity.Frontend.Yul.ClosedParse",
+     "imports": "Solidity.Yul.ClosedSyntax"
+    },
+    {
+     "module": "Solidity.Frontend.Yul.DeclarationParse",
+     "imports": "Solidity.Yul.DeclarationScope"
+    },
+    {
+     "module": "Solidity.Frontend.Yul.ScopedParse",
+     "imports": "Solidity.Yul.ScopedSyntax"
+    },
+    {
+     "module": "Solidity.Frontend.Yul.WordParse",
+     "imports": "Solidity.Yul.WordSyntax"
+    },
+    {
+     "module": "Solidity.Goals.DedupStatementsPreserved",
+     "imports": "Solidity.Backend.PrimitivePackets.CheckedAdd.Source"
+    },
+    {
+     "module": "Solidity.Goals.DedupStatementsPreserved",
+     "imports": "Solidity.Backend.PrimitivePackets.CheckedMul.Source"
+    },
+    {
+     "module": "Solidity.Goals.DedupStatementsPreserved",
+     "imports": "Solidity.Backend.PrimitivePackets.CheckedSub.Source"
+    },
+    {
+     "module": "Solidity.Goals.DedupStatementsPreserved",
+     "imports": "Solidity.Backend.PrimitivePackets.SignedCheckedAdd.Source"
+    },
+    {
+     "module": "Solidity.Goals.DedupStatementsPreserved",
+     "imports": "Solidity.Backend.PrimitivePackets.SignedCheckedMul.Source"
+    },
+    {
+     "module": "Solidity.Goals.DedupStatementsPreserved",
+     "imports": "Solidity.Backend.PrimitivePackets.SignedCheckedSub.Source"
+    },
+    {
+     "module": "Solidity.Goals.ElabKernelTotalV2",
+     "imports": "Solidity.Goals.ElabTotal"
+    },
+    {
+     "module": "Solidity.Goals.LoweringDiagram",
+     "imports": "Solidity.Backend.AbiWorld.PublicCompilerTotal"
+    },
+    {
+     "module": "Solidity.Goals.LoweringDiagram",
+     "imports": "Solidity.Lowering.V07.Scalar"
+    },
+    {
+     "module": "Solidity.Goals.LoweringUncheckedEntryV2",
+     "imports": "Solidity.Goals.LoweringDiagramV3"
+    },
+    {
+     "module": "Solidity.Goals.OpcodeEvalUniversal",
+     "imports": "Solidity.Yul.OpcodeSpec"
+    },
+    {
+     "module": "Solidity.Goals.Optimized",
+     "imports": "Solidity.Backend.CompilerOptimized"
+    },
+    {
+     "module": "Solidity.Goals.Pins.Stable",
+     "imports": "Solidity.Goals.Total"
+    },
+    {
+     "module": "Solidity.Goals.Pins.Stable",
+     "imports": "Solidity.Goals.YulAcceptedCompilesWithArtifact"
+    },
+    {
+     "module": "Solidity.Goals.Plan",
+     "imports": "Solidity.Goals.CertificateCheckSound"
+    },
+    {
+     "module": "Solidity.Goals.Plan",
+     "imports": "Solidity.Goals.DifferentialAgreement"
+    },
+    {
+     "module": "Solidity.Goals.Plan",
+     "imports": "Solidity.Goals.YulAcceptedCompilesWithArtifact"
+    },
+    {
+     "module": "Solidity.Goals.Shrink",
+     "imports": "Solidity.Yul.Layout.Shared.Contracts"
+    },
+    {
+     "module": "Solidity.Goals.Shrink",
+     "imports": "Solidity.Yul.Views.ByteObjects"
+    },
+    {
+     "module": "Solidity.Goals.Shrink",
+     "imports": "Solidity.Yul.Views.EnumeratedMemory"
+    },
+    {
+     "module": "Solidity.Goals.Shrink",
+     "imports": "Solidity.Yul.Views.FiniteCellWrites"
+    },
+    {
+     "module": "Solidity.Goals.Shrink",
+     "imports": "Solidity.Yul.Views.FinitePaths"
+    },
+    {
+     "module": "Solidity.Goals.Shrink",
+     "imports": "Solidity.Yul.Views.HeapByteAllocation"
+    },
+    {
+     "module": "Solidity.Goals.Shrink",
+     "imports": "Solidity.Yul.Views.JointMemory"
+    },
+    {
+     "module": "Solidity.Goals.Shrink",
+     "imports": "Solidity.Yul.Views.MemberArray"
+    },
+    {
+     "module": "Solidity.Goals.Shrink",
+     "imports": "Solidity.Yul.Views.ObjectMemoryAllocation"
+    },
+    {
+     "module": "Solidity.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCallsSyntax"
+    },
+    {
+     "module": "Solidity.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax"
+    },
+    {
+     "module": "Solidity.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralCoreProgramSyntax"
+    },
+    {
+     "module": "Solidity.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralLoopSyntax"
+    },
+    {
+     "module": "Solidity.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax"
+    },
+    {
+     "module": "Solidity.Goals.StructuralTotalWide",
+     "imports": "Solidity.Backend.CompilerTotalWideStructuralReferenceArraySyntax"
+    },
+    {
+     "module": "Solidity.Goals.TotalWide",
+     "imports": "Solidity.Backend.AbiWorld.PublicCompilerTotal"
+    },
+    {
+     "module": "Solidity.Goals.TotalWide",
+     "imports": "Solidity.Backend.Passes.WholeProgram.Refusal"
+    },
+    {
+     "module": "Solidity.Hash.CompilerCorrect",
+     "imports": "Solidity.Goals.Hash"
+    },
+    {
+     "module": "Solidity.Roadmap.G49Final.PassCorrectAdapters",
+     "imports": "Solidity.Lowering.P8b.Frozen"
+    },
+    {
+     "module": "Solidity.SolcValidation.Dialect",
+     "imports": "Solidity.Yul.Builtins"
+    },
+    {
+     "module": "Solidity.SolcValidation.IrErase",
+     "imports": "Solidity.Yul.CatalogLaws"
+    },
+    {
+     "module": "Solidity.SolcValidation.IrEval",
+     "imports": "Solidity.Yul.Words"
+    },
+    {
+     "module": "Solidity.SolcValidation.IrExpModel",
+     "imports": "Solidity.Yul.Words"
+    },
+    {
+     "module": "Solidity.Theorems",
+     "imports": "Solidity.Backend.CompilerEndpoint"
+    },
+    {
+     "module": "Solidity.Theorems",
+     "imports": "Solidity.Backend.Payments.Versioned"
+    },
+    {
+     "module": "Solidity.WordLevel.Layout",
+     "imports": "Solidity.Yul.Layout.Shared.Contracts"
+    },
+    {
+     "module": "Solidity.WordLevel.Word",
+     "imports": "Solidity.Yul.Layout.Shared.Contracts"
+    }
+   ],
+   "totals": {
+    "modules": 8782,
+    "lines": 1493203,
+    "cone_modules": 1243,
+    "outside_modules": 7539,
+    "outside_lines": 1146193,
+    "decl_span_lines": 1338992,
+    "decl_span_lines_outside": 1135693,
+    "outside_lines_without_rework": 1068922,
+    "dropped_area_lines_kept_without_rework": 69163,
+    "modules_with_broken_imports": 61
+   },
+   "areas": {
+    "AST": {
+     "modules": 1,
+     "lines": 1408,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 1227,
+     "decl_span_lines_outside": 108
+    },
+    "AuditData": {
+     "modules": 1,
+     "lines": 16,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 10,
+     "decl_span_lines_outside": 0
+    },
+    "Automation": {
+     "modules": 12,
+     "lines": 842,
+     "outside_modules": 8,
+     "outside_lines": 530,
+     "decl_span_lines": 646,
+     "decl_span_lines_outside": 346
+    },
+    "Backend": {
+     "modules": 2233,
+     "lines": 299239,
+     "outside_modules": 2233,
+     "outside_lines": 299239,
+     "decl_span_lines": 273395,
+     "decl_span_lines_outside": 273395
+    },
+    "Calculus": {
+     "modules": 421,
+     "lines": 172962,
+     "outside_modules": 148,
+     "outside_lines": 42888,
+     "decl_span_lines": 153876,
+     "decl_span_lines_outside": 75792
+    },
+    "Controls": {
+     "modules": 6,
+     "lines": 587,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 522,
+     "decl_span_lines_outside": 284
+    },
+    "Corpus": {
+     "modules": 9,
+     "lines": 4204,
+     "outside_modules": 9,
+     "outside_lines": 4204,
+     "decl_span_lines": 3877,
+     "decl_span_lines_outside": 3877
+    },
+    "Correctness": {
+     "modules": 571,
+     "lines": 147150,
+     "outside_modules": 439,
+     "outside_lines": 119458,
+     "decl_span_lines": 130880,
+     "decl_span_lines_outside": 117184
+    },
+    "Counterexamples": {
+     "modules": 4,
+     "lines": 251,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 203,
+     "decl_span_lines_outside": 72
+    },
+    "Dedup": {
+     "modules": 1,
+     "lines": 8,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 2,
+     "decl_span_lines_outside": 0
+    },
+    "DocLint": {
+     "modules": 3,
+     "lines": 261,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 242,
+     "decl_span_lines_outside": 4
+    },
+    "Docs": {
+     "modules": 10,
+     "lines": 1161,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 1073,
+     "decl_span_lines_outside": 6
+    },
+    "ERC7201": {
+     "modules": 1,
+     "lines": 38,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 21,
+     "decl_span_lines_outside": 6
+    },
+    "Eqns": {
+     "modules": 1,
+     "lines": 46,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 17,
+     "decl_span_lines_outside": 17
+    },
+    "Evm": {
+     "modules": 284,
+     "lines": 46377,
+     "outside_modules": 168,
+     "outside_lines": 19105,
+     "decl_span_lines": 41647,
+     "decl_span_lines_outside": 26560
+    },
+    "Examples": {
+     "modules": 1243,
+     "lines": 179894,
+     "outside_modules": 952,
+     "outside_lines": 156235,
+     "decl_span_lines": 151816,
+     "decl_span_lines_outside": 139671
+    },
+    "Finish": {
+     "modules": 5,
+     "lines": 67,
+     "outside_modules": 1,
+     "outside_lines": 18,
+     "decl_span_lines": 22,
+     "decl_span_lines_outside": 9
+    },
+    "FreshNames": {
+     "modules": 1,
+     "lines": 144,
+     "outside_modules": 1,
+     "outside_lines": 144,
+     "decl_span_lines": 102,
+     "decl_span_lines_outside": 102
+    },
+    "Frontend": {
+     "modules": 522,
+     "lines": 106417,
+     "outside_modules": 462,
+     "outside_lines": 87784,
+     "decl_span_lines": 98588,
+     "decl_span_lines_outside": 85685
+    },
+    "Goals": {
+     "modules": 73,
+     "lines": 7355,
+     "outside_modules": 12,
+     "outside_lines": 906,
+     "decl_span_lines": 5320,
+     "decl_span_lines_outside": 618
+    },
+    "Hash": {
+     "modules": 9,
+     "lines": 4582,
+     "outside_modules": 6,
+     "outside_lines": 1263,
+     "decl_span_lines": 4380,
+     "decl_span_lines_outside": 4327
+    },
+    "Hashes": {
+     "modules": 1,
+     "lines": 199,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 182,
+     "decl_span_lines_outside": 54
+    },
+    "Interfaces": {
+     "modules": 2,
+     "lines": 163,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 144,
+     "decl_span_lines_outside": 0
+    },
+    "Keccak": {
+     "modules": 1,
+     "lines": 123,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 104,
+     "decl_span_lines_outside": 32
+    },
+    "KeySort": {
+     "modules": 1,
+     "lines": 271,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 200,
+     "decl_span_lines_outside": 51
+    },
+    "Language": {
+     "modules": 8,
+     "lines": 5269,
+     "outside_modules": 7,
+     "outside_lines": 3997,
+     "decl_span_lines": 5101,
+     "decl_span_lines_outside": 3893
+    },
+    "LeanInventory": {
+     "modules": 1,
+     "lines": 331,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 309,
+     "decl_span_lines_outside": 0
+    },
+    "Lowering": {
+     "modules": 730,
+     "lines": 109042,
+     "outside_modules": 730,
+     "outside_lines": 109042,
+     "decl_span_lines": 100319,
+     "decl_span_lines_outside": 100319
+    },
+    "Optimizer": {
+     "modules": 17,
+     "lines": 6035,
+     "outside_modules": 17,
+     "outside_lines": 6035,
+     "decl_span_lines": 5679,
+     "decl_span_lines_outside": 5432
+    },
+    "Precompiles": {
+     "modules": 11,
+     "lines": 1654,
+     "outside_modules": 11,
+     "outside_lines": 1654,
+     "decl_span_lines": 1522,
+     "decl_span_lines_outside": 1522
+    },
+    "RevertBytes": {
+     "modules": 1,
+     "lines": 75,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 53,
+     "decl_span_lines_outside": 4
+    },
+    "Roadmap": {
+     "modules": 28,
+     "lines": 5323,
+     "outside_modules": 23,
+     "outside_lines": 3398,
+     "decl_span_lines": 4711,
+     "decl_span_lines_outside": 3613
+    },
+    "Scope": {
+     "modules": 1,
+     "lines": 286,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 215,
+     "decl_span_lines_outside": 6
+    },
+    "Secp256k1": {
+     "modules": 1,
+     "lines": 130,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 112,
+     "decl_span_lines_outside": 2
+    },
+    "Semantics": {
+     "modules": 113,
+     "lines": 30553,
+     "outside_modules": 51,
+     "outside_lines": 8645,
+     "decl_span_lines": 26332,
+     "decl_span_lines_outside": 9624
+    },
+    "Signature": {
+     "modules": 1,
+     "lines": 612,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 548,
+     "decl_span_lines_outside": 22
+    },
+    "Site": {
+     "modules": 10,
+     "lines": 2503,
+     "outside_modules": 7,
+     "outside_lines": 2141,
+     "decl_span_lines": 2100,
+     "decl_span_lines_outside": 1897
+    },
+    "SolcValidation": {
+     "modules": 31,
+     "lines": 7691,
+     "outside_modules": 4,
+     "outside_lines": 502,
+     "decl_span_lines": 6748,
+     "decl_span_lines_outside": 4973
+    },
+    "Solkey": {
+     "modules": 5,
+     "lines": 244,
+     "outside_modules": 5,
+     "outside_lines": 244,
+     "decl_span_lines": 170,
+     "decl_span_lines_outside": 170
+    },
+    "SortCheck": {
+     "modules": 3,
+     "lines": 973,
+     "outside_modules": 1,
+     "outside_lines": 353,
+     "decl_span_lines": 876,
+     "decl_span_lines_outside": 752
+    },
+    "Soundness": {
+     "modules": 3,
+     "lines": 450,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 327,
+     "decl_span_lines_outside": 95
+    },
+    "Source": {
+     "modules": 294,
+     "lines": 60791,
+     "outside_modules": 249,
+     "outside_lines": 44899,
+     "decl_span_lines": 57060,
+     "decl_span_lines_outside": 45603
+    },
+    "SpecSyntax": {
+     "modules": 1,
+     "lines": 220,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 181,
+     "decl_span_lines_outside": 112
+    },
+    "Stipend": {
+     "modules": 1,
+     "lines": 197,
+     "outside_modules": 1,
+     "outside_lines": 197,
+     "decl_span_lines": 183,
+     "decl_span_lines_outside": 183
+    },
+    "Storage": {
+     "modules": 21,
+     "lines": 3679,
+     "outside_modules": 10,
+     "outside_lines": 1747,
+     "decl_span_lines": 3493,
+     "decl_span_lines_outside": 3118
+    },
+    "Syntax": {
+     "modules": 69,
+     "lines": 44442,
+     "outside_modules": 32,
+     "outside_lines": 14914,
+     "decl_span_lines": 41154,
+     "decl_span_lines_outside": 26839
+    },
+    "TestSuite": {
+     "modules": 49,
+     "lines": 4440,
+     "outside_modules": 49,
+     "outside_lines": 4440,
+     "decl_span_lines": 2197,
+     "decl_span_lines_outside": 2197
+    },
+    "Theorems": {
+     "modules": 1,
+     "lines": 488,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 357,
+     "decl_span_lines_outside": 357
+    },
+    "Theory": {
+     "modules": 26,
+     "lines": 7558,
+     "outside_modules": 15,
+     "outside_lines": 2462,
+     "decl_span_lines": 6942,
+     "decl_span_lines_outside": 3319
+    },
+    "Tools": {
+     "modules": 53,
+     "lines": 16807,
+     "outside_modules": 29,
+     "outside_lines": 8119,
+     "decl_span_lines": 15210,
+     "decl_span_lines_outside": 10197
+    },
+    "TrustSurface": {
+     "modules": 4,
+     "lines": 676,
+     "outside_modules": 1,
+     "outside_lines": 377,
+     "decl_span_lines": 567,
+     "decl_span_lines_outside": 441
+    },
+    "TypeGraph": {
+     "modules": 1,
+     "lines": 147,
+     "outside_modules": 1,
+     "outside_lines": 147,
+     "decl_span_lines": 130,
+     "decl_span_lines_outside": 130
+    },
+    "Typing": {
+     "modules": 12,
+     "lines": 6119,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 5653,
+     "decl_span_lines_outside": 1646
+    },
+    "Update": {
+     "modules": 1,
+     "lines": 58,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 27,
+     "decl_span_lines_outside": 0
+    },
+    "WordLevel": {
+     "modules": 12,
+     "lines": 1539,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 1205,
+     "decl_span_lines_outside": 12
+    },
+    "Yul": {
+     "modules": 1857,
+     "lines": 201106,
+     "outside_modules": 1857,
+     "outside_lines": 201106,
+     "decl_span_lines": 181015,
+     "decl_span_lines_outside": 181015
+    }
+   }
+  },
+  "B": {
+   "variant": "B",
+   "dropped_areas": [],
+   "parked_goals_dropped": false,
+   "dropped_goal_modules": [],
+   "roots": [
+    "Solidity.AuditData.RegenerationSound",
+    "Solidity.Automation.Certificate.Sound",
+    "Solidity.Automation.Summary.Sound",
+    "Solidity.Backend.CompilerEndpoint",
+    "Solidity.Backend.CompilerOptimized",
+    "Solidity.Backend.CompilerTotal",
+    "Solidity.Backend.CompilerTotalWide",
+    "Solidity.Backend.CompilerTotalWideStructural",
+    "Solidity.Backend.Payments.Headlines",
+    "Solidity.Calculus.CallPatterns.Sound",
+    "Solidity.Calculus.RuleShapes",
+    "Solidity.Calculus.TotalSpec.Goal",
+    "Solidity.Controls.OffPath",
+    "Solidity.Controls.VerifierPackageIndependent",
+    "Solidity.Correctness.Elab.KnotStable.StmtTraceExistence",
+    "Solidity.Correctness.Frontend.ValidatorsExercised",
+    "Solidity.Correctness.IntrinsicSession.Main",
+    "Solidity.Correctness.IntrinsicSession.Storage",
+    "Solidity.Correctness.Panic.Main",
+    "Solidity.Correctness.Panic.Provenance",
+    "Solidity.Dedup.Preserved",
+    "Solidity.Docs.ProseCalibrated",
+    "Solidity.Docs.ProseRatio",
+    "Solidity.Examples.BenchmarkCorpus.CorpusVerdicts",
+    "Solidity.Examples.Goals",
+    "Solidity.Examples.Goals.AgentServerAgrees",
+    "Solidity.Examples.Goals.AuditData",
+    "Solidity.Examples.Goals.BenchmarkBudgetsMet",
+    "Solidity.Examples.Goals.BenchmarkCorpus",
+    "Solidity.Examples.Goals.BytesEndpoint",
+    "Solidity.Examples.Goals.CallSummarySound",
+    "Solidity.Examples.Goals.CertificateCheckSound",
+    "Solidity.Examples.Goals.CommentsAsCode",
+    "Solidity.Examples.Goals.CounterexamplesReplayed",
+    "Solidity.Examples.Goals.DedupStatementsPreserved",
+    "Solidity.Examples.Goals.DifferentialAgreement",
+    "Solidity.Examples.Goals.DocHistoryPurged",
+    "Solidity.Examples.Goals.DocLintClean",
+    "Solidity.Examples.Goals.EditorFeatures",
+    "Solidity.Examples.Goals.EditorFeaturesProposal",
+    "Solidity.Examples.Goals.ElabKernelTotalV2",
+    "Solidity.Examples.Goals.ElabTotal",
+    "Solidity.Examples.Goals.EndCleanup",
+    "Solidity.Examples.Goals.Endpoint",
+    "Solidity.Examples.Goals.ExternalCallPatterns",
+    "Solidity.Examples.Goals.FailureReportsReadable",
+    "Solidity.Examples.Goals.FastModeAgrees",
+    "Solidity.Examples.Goals.Finish",
+    "Solidity.Examples.Goals.FrontendValidation",
+    "Solidity.Examples.Goals.GenericYulViewsPreserve",
+    "Solidity.Examples.Goals.GoalPinsCorrect",
+    "Solidity.Examples.Goals.GoalPinsObserved",
+    "Solidity.Examples.Goals.GoalPinsSpec",
+    "Solidity.Examples.Goals.Hash",
+    "Solidity.Examples.Goals.Headline",
+    "Solidity.Examples.Goals.IntrinsicSession",
+    "Solidity.Examples.Goals.IntrinsicStorage",
+    "Solidity.Examples.Goals.InvariantCandidatesFiltered",
+    "Solidity.Examples.Goals.LeanInventorySound",
+    "Solidity.Examples.Goals.Loops",
+    "Solidity.Examples.Goals.LoopsDecode",
+    "Solidity.Examples.Goals.LoopsProducer",
+    "Solidity.Examples.Goals.LowerLoopsValidated",
+    "Solidity.Examples.Goals.LoweringDiagramV2",
+    "Solidity.Examples.Goals.LoweringDiagramV3",
+    "Solidity.Examples.Goals.LoweringSim",
+    "Solidity.Examples.Goals.OffCriticalPath",
+    "Solidity.Examples.Goals.OpcodeEval",
+    "Solidity.Examples.Goals.Optimized",
+    "Solidity.Examples.Goals.OracleRatchetGated",
+    "Solidity.Examples.Goals.Panic",
+    "Solidity.Examples.Goals.PanicProvenance",
+    "Solidity.Examples.Goals.PanicRun",
+    "Solidity.Examples.Goals.PanicSource",
+    "Solidity.Examples.Goals.PartialVerificationSound",
+    "Solidity.Examples.Goals.Pins",
+    "Solidity.Examples.Goals.Plan",
+    "Solidity.Examples.Goals.Playground",
+    "Solidity.Examples.Goals.ProseCalibrated",
+    "Solidity.Examples.Goals.ProseRatioRuleSound",
+    "Solidity.Examples.Goals.ReentrancyShowcase",
+    "Solidity.Examples.Goals.Shrink",
+    "Solidity.Examples.Goals.SoundnessRedTeam",
+    "Solidity.Examples.Goals.SpecStrengthChecked",
+    "Solidity.Examples.Goals.StructuralTotalWide",
+    "Solidity.Examples.Goals.SumInvariants",
+    "Solidity.Examples.Goals.TacletShapesAgree",
+    "Solidity.Examples.Goals.Taclets",
+    "Solidity.Examples.Goals.Total",
+    "Solidity.Examples.Goals.TotalSpecs",
+    "Solidity.Examples.Goals.TotalWide",
+    "Solidity.Examples.Goals.TrustedSurfaceClosed",
+    "Solidity.Examples.Goals.Verifier",
+    "Solidity.Examples.Goals.VerifierPackageIndependent",
+    "Solidity.Examples.Goals.WordLevel",
+    "Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact",
+    "Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact",
+    "Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission",
+    "Solidity.Examples.Goals.YulLayoutPilot",
+    "Solidity.Examples.Goals.YulLayoutView",
+    "Solidity.Finish.Calculus",
+    "Solidity.Finish.Taclets",
+    "Solidity.Finish.Verifier",
+    "Solidity.Frontend.SolcJson.HavocSound",
+    "Solidity.Goals",
+    "Solidity.Goals.AgentServerAgrees",
+    "Solidity.Goals.AuditData",
+    "Solidity.Goals.BenchmarkBudgetsMet",
+    "Solidity.Goals.BenchmarkCorpus",
+    "Solidity.Goals.CallSummarySound",
+    "Solidity.Goals.CertificateCheckSound",
+    "Solidity.Goals.CommentsAsCode",
+    "Solidity.Goals.CounterexamplesReplayed",
+    "Solidity.Goals.DedupStatementsPreserved",
+    "Solidity.Goals.DifferentialAgreement",
+    "Solidity.Goals.DocHistoryPurged",
+    "Solidity.Goals.DocLintClean",
+    "Solidity.Goals.EditorFeatures",
+    "Solidity.Goals.EditorFeaturesProposal",
+    "Solidity.Goals.ElabKernelTotalV2",
+    "Solidity.Goals.ElabTotal",
+    "Solidity.Goals.EndCleanup",
+    "Solidity.Goals.Endpoint",
+    "Solidity.Goals.ExternalCallPatterns",
+    "Solidity.Goals.FailureReportsReadable",
+    "Solidity.Goals.FastModeAgrees",
+    "Solidity.Goals.Finish",
+    "Solidity.Goals.FrontendValidation",
+    "Solidity.Goals.GenericYulViewsPreserve",
+    "Solidity.Goals.GoalPinSpecBase",
+    "Solidity.Goals.GoalPinsObserved",
+    "Solidity.Goals.GoalPinsSpec",
+    "Solidity.Goals.Hash",
+    "Solidity.Goals.Headline",
+    "Solidity.Goals.IntrinsicSession",
+    "Solidity.Goals.IntrinsicStorage",
+    "Solidity.Goals.InvariantCandidatesFiltered",
+    "Solidity.Goals.LeanInventorySound",
+    "Solidity.Goals.Loops",
+    "Solidity.Goals.LowerLoopsValidated",
+    "Solidity.Goals.LoweringDiagram",
+    "Solidity.Goals.LoweringDiagramV2",
+    "Solidity.Goals.LoweringDiagramV3",
+    "Solidity.Goals.LoweringSession",
+    "Solidity.Goals.LoweringSim",
+    "Solidity.Goals.LoweringUncheckedEntryV2",
+    "Solidity.Goals.OffCriticalPath",
+    "Solidity.Goals.OpcodeEvalUniversal",
+    "Solidity.Goals.Optimized",
+    "Solidity.Goals.OracleRatchetGated",
+    "Solidity.Goals.Panic",
+    "Solidity.Goals.PanicProvenance",
+    "Solidity.Goals.PanicRun",
+    "Solidity.Goals.PanicSource",
+    "Solidity.Goals.PartialVerificationSound",
+    "Solidity.Goals.Pins",
+    "Solidity.Goals.Pins.Stable",
+    "Solidity.Goals.Plan",
+    "Solidity.Goals.Playground",
+    "Solidity.Goals.ProseCalibrated",
+    "Solidity.Goals.ProseRatioRuleSound",
+    "Solidity.Goals.ReentrancyShowcase",
+    "Solidity.Goals.Shrink",
+    "Solidity.Goals.SoundnessRedTeam",
+    "Solidity.Goals.SpecStrengthChecked",
+    "Solidity.Goals.StmtTraceExistence",
+    "Solidity.Goals.StructuralTotalWide",
+    "Solidity.Goals.SumInvariants",
+    "Solidity.Goals.Taclets",
+    "Solidity.Goals.Total",
+    "Solidity.Goals.TotalSpecs",
+    "Solidity.Goals.TotalWide",
+    "Solidity.Goals.TrustedSurfaceClosed",
+    "Solidity.Goals.Verifier",
+    "Solidity.Goals.VerifierPackageIndependent",
+    "Solidity.Goals.WordLevel",
+    "Solidity.Goals.YulAcceptedCompilesWithArtifact",
+    "Solidity.Hash.CompilerCorrect.Prefix",
+    "Solidity.LeanInventory.Sound",
+    "Solidity.Soundness.RedTeam.Closed",
+    "Solidity.Syntax.Elab.Lower",
+    "Solidity.Theorems",
+    "Solidity.Tools.GoalPins.ObservedCorrect",
+    "Solidity.Tools.Houdini",
+    "Solidity.TrustSurface.Closed",
+    "Solidity.WordLevel.Cert",
+    "Solidity.Yul.Checks.Arithmetic",
+    "Solidity.Yul.Layout.Main",
+    "Solidity.Yul.Layout.Pilot"
+   ],
+   "pinned_proofs": [
+    {
+     "goal": "Solidity.Goals.agentServerAgrees",
+     "proof": "Solidity.Goals.AgentServer.transcript_agrees",
+     "module": "Solidity.Examples.Goals.AgentServerAgrees"
+    },
+    {
+     "goal": "Solidity.Goals.auditDataRegenerable",
+     "proof": "Solidity.AuditData.regeneration_check_sound",
+     "module": "Solidity.AuditData.RegenerationSound"
+    },
+    {
+     "goal": "Solidity.Goals.auditDataRegenerable",
+     "proof": "Solidity.AuditData.regeneration_check_sound",
+     "module": "docs.audits.AuditDataRegeneration"
+    },
+    {
+     "goal": "Solidity.Goals.benchmarkCorpus",
+     "proof": "Solidity.Benchmark.corpus_verdicts",
+     "module": "Solidity.Examples.BenchmarkCorpus.CorpusVerdicts"
+    },
+    {
+     "goal": "Solidity.Goals.callSummarySound",
+     "proof": "Solidity.Automation.Summary.call_summary_sound",
+     "module": "Solidity.Automation.Summary.Sound"
+    },
+    {
+     "goal": "Solidity.Goals.certificateCheckSound",
+     "proof": "Solidity.Automation.Certificate.check_sound",
+     "module": "Solidity.Automation.Certificate.Sound"
+    },
+    {
+     "goal": "Solidity.Goals.counterexamplesReplayed",
+     "proof": "Solidity.Goals.CounterexampleReplay.counterexamples_replayed",
+     "module": "Solidity.Examples.Goals.CounterexamplesReplayed"
+    },
+    {
+     "goal": "Solidity.Goals.dedupStatementsPreserved",
+     "proof": "Solidity.Dedup.statements_preserved",
+     "module": "Solidity.Dedup.Preserved"
+    },
+    {
+     "goal": "Solidity.Goals.compilerEndpointCorrect",
+     "proof": "Solidity.Backend.compiler_endpoint_correct",
+     "module": "Solidity.Backend.CompilerEndpoint"
+    },
+    {
+     "goal": "Solidity.Goals.externalCallPatterns",
+     "proof": "Solidity.CallPatterns.externalCallPatterns_sound",
+     "module": "Solidity.Calculus.CallPatterns.Sound"
+    },
+    {
+     "goal": "Solidity.Goals.failureReportsReadable",
+     "proof": "Solidity.Goals.FailureReports.fixtures_readable",
+     "module": "Solidity.Examples.Goals.FailureReportsReadable"
+    },
+    {
+     "goal": "Solidity.Goals.frontendValidatorsExercised",
+     "proof": "Solidity.Frontend.validators_exercised",
+     "module": "Solidity.Correctness.Frontend.ValidatorsExercised"
+    },
+    {
+     "goal": "Solidity.Goals.goalPinsCorrectObserved",
+     "proof": "Solidity.GoalPins.observed_correct",
+     "module": "Solidity.Tools.GoalPins.ObservedCorrect"
+    },
+    {
+     "goal": "Solidity.Goals.compilerCorrectCollisionFree",
+     "proof": "Solidity.Hash.compiler_correct_collisionFree",
+     "module": "Solidity.Hash.CompilerCorrect.Prefix"
+    },
+    {
+     "goal": "Solidity.Goals.compilerCorrectNoPaymentRevert",
+     "proof": "Solidity.Main.compiler_correct_v2",
+     "module": "Solidity.Backend.Payments.Headlines"
+    },
+    {
+     "goal": "Solidity.Goals.headlineIsNoPaymentRevert",
+     "proof": "Solidity.Main.compiler_correct",
+     "module": "Solidity.Theorems"
+    },
+    {
+     "goal": "Solidity.Goals.intrinsicSessionSemantics",
+     "proof": "Solidity.Semantics.IntrinsicSession.session_semantics_correct",
+     "module": "Solidity.Correctness.IntrinsicSession.Main"
+    },
+    {
+     "goal": "Solidity.Goals.intrinsicStorageAccounting",
+     "proof": "Solidity.Semantics.IntrinsicSession.storage_accounting_correct",
+     "module": "Solidity.Correctness.IntrinsicSession.Storage"
+    },
+    {
+     "goal": "Solidity.Goals.invariantCandidatesFiltered",
+     "proof": "Solidity.Houdini.invariant_candidates_filtered",
+     "module": "Solidity.Tools.Houdini"
+    },
+    {
+     "goal": "Solidity.Goals.leanInventorySound",
+     "proof": "Solidity.LeanInventory.inventory_sound",
+     "module": "Solidity.LeanInventory.Sound"
+    },
+    {
+     "goal": "Solidity.Goals.leanInventorySound",
+     "proof": "Solidity.LeanInventory.inventory_sound",
+     "module": "scripts.lean-inventory.InventorySound"
+    },
+    {
+     "goal": "Solidity.Goals.loweringKernelTotal",
+     "proof": "Solidity.lowerKernel_total",
+     "module": "Solidity.Syntax.Elab.Lower"
+    },
+    {
+     "goal": "Solidity.Goals.controlsOffCriticalPath",
+     "proof": "Solidity.Controls.off_critical_path",
+     "module": "Solidity.Controls.OffPath"
+    },
+    {
+     "goal": "Solidity.Goals.opcodeEvalUniversal",
+     "proof": "Solidity.Yul.opcode_eval_universal",
+     "module": "Solidity.Yul.Checks.Arithmetic"
+    },
+    {
+     "goal": "Solidity.Goals.compilerOptimizedEndpoint",
+     "proof": "Solidity.Backend.compiler_optimized_endpoint",
+     "module": "Solidity.Backend.CompilerOptimized"
+    },
+    {
+     "goal": "Solidity.Goals.oracleRatchetGated",
+     "proof": "Solidity.Goals.oracleRatchetGated_holds",
+     "module": "Solidity.Goals.OracleRatchetGated"
+    },
+    {
+     "goal": "Solidity.Goals.runCarriesPanicCodes",
+     "proof": "Solidity.Semantics.run_panic_codes",
+     "module": "Solidity.Correctness.Panic.Main"
+    },
+    {
+     "goal": "Solidity.Goals.panicCodeProvenance",
+     "proof": "Solidity.Correctness.Panic.code_provenance",
+     "module": "Solidity.Correctness.Panic.Provenance"
+    },
+    {
+     "goal": "Solidity.Goals.panicRunOutcomes",
+     "proof": "Solidity.Correctness.Panic.run_outcomes",
+     "module": "Solidity.Goals.PanicRun"
+    },
+    {
+     "goal": "Solidity.Goals.panicSourceAssociation",
+     "proof": "Solidity.Correctness.Panic.source_association",
+     "module": "Solidity.Goals.PanicSource"
+    },
+    {
+     "goal": "Solidity.Goals.partialVerificationSound",
+     "proof": "Solidity.Frontend.Havoc.partialVerificationSound_proof",
+     "module": "Solidity.Frontend.SolcJson.HavocSound"
+    },
+    {
+     "goal": "Solidity.Goals.proseCalibratedRatioRuleSound",
+     "proof": "Solidity.Docs.prose_calibrated_ratio_rule_sound",
+     "module": "Solidity.Docs.ProseCalibrated"
+    },
+    {
+     "goal": "Solidity.Goals.proseRatioRuleSound",
+     "proof": "Solidity.Docs.prose_ratio_rule_sound",
+     "module": "Solidity.Docs.ProseRatio"
+    },
+    {
+     "goal": "Solidity.Goals.reentrancyShowcase",
+     "proof": "Solidity.Examples.Goals.ReentrancyShowcase.reentrancy_showcase",
+     "module": "Solidity.Examples.Goals.ReentrancyShowcase"
+    },
+    {
+     "goal": "Solidity.Goals.yulLayoutView",
+     "proof": "Solidity.Yul.Layout.view_correct",
+     "module": "Solidity.Yul.Layout.Main"
+    },
+    {
+     "goal": "Solidity.Goals.yulLayoutPilot",
+     "proof": "Solidity.Yul.Layout.pilot_correct",
+     "module": "Solidity.Yul.Layout.Pilot"
+    },
+    {
+     "goal": "Solidity.Goals.soundnessRedTeam",
+     "proof": "Solidity.Soundness.red_team",
+     "module": "Solidity.Soundness.RedTeam.Closed"
+    },
+    {
+     "goal": "Solidity.Goals.specStrengthChecked",
+     "proof": "Solidity.SpecStrength.checked",
+     "module": "Solidity.Examples.Goals.SpecStrengthChecked"
+    },
+    {
+     "goal": "Solidity.Goals.hoistElabStmtSelectedTraceCutV2",
+     "proof": "Solidity.ElabAgree.StmtTraceExistence.knotF_stmt_selected_trace_cut_v2",
+     "module": "Solidity.Correctness.Elab.KnotStable.StmtTraceExistence"
+    },
+    {
+     "goal": "Solidity.Goals.compilerStructuralTotalWide",
+     "proof": "Solidity.Backend.compiler_structural_total_wide",
+     "module": "Solidity.Backend.CompilerTotalWideStructural"
+    },
+    {
+     "goal": "Solidity.Goals.mappingSumInvariants",
+     "proof": "Solidity.Examples.Goals.SumInvariants.mapping_sum_invariants",
+     "module": "Solidity.Examples.Goals.SumInvariants"
+    },
+    {
+     "goal": "Solidity.Goals.tacletsPartitioned",
+     "proof": "Solidity.RuleShapes.taclets_partitioned",
+     "module": "Solidity.Calculus.RuleShapes"
+    },
+    {
+     "goal": "Solidity.Goals.compilerTotal",
+     "proof": "Solidity.Backend.compiler_total",
+     "module": "Solidity.Backend.CompilerTotal"
+    },
+    {
+     "goal": "Solidity.Goals.totalFunctionSpecs",
+     "proof": "Solidity.TotalSpec.totalFunctionSpecs_proof",
+     "module": "Solidity.Calculus.TotalSpec.Goal"
+    },
+    {
+     "goal": "Solidity.Goals.compilerTotalWide",
+     "proof": "Solidity.Backend.compiler_total_wide",
+     "module": "Solidity.Backend.CompilerTotalWide"
+    },
+    {
+     "goal": "Solidity.Goals.trustedSurfaceClosedV2",
+     "proof": "Solidity.Main.trusted_surface_closed",
+     "module": "Solidity.TrustSurface.Closed"
+    },
+    {
+     "goal": "Solidity.Goals.trustedSurfaceClosed",
+     "proof": "Solidity.Main.trusted_surface_closed",
+     "module": "Solidity.TrustSurface.Closed"
+    },
+    {
+     "goal": "Solidity.Goals.calculusSound",
+     "proof": "Solidity.Finish.calculus_sound",
+     "module": "Solidity.Finish.Calculus"
+    },
+    {
+     "goal": "Solidity.Goals.storageMemoryTacletsClaimed",
+     "proof": "Solidity.Finish.storage_memory_taclets_claimed",
+     "module": "Solidity.Finish.Taclets"
+    },
+    {
+     "goal": "Solidity.Goals.verifierFinished",
+     "proof": "Solidity.Finish.verifier_finished",
+     "module": "Solidity.Finish.Verifier"
+    },
+    {
+     "goal": "Solidity.Goals.verifierPackageIndependent",
+     "proof": "Solidity.Controls.VerifierPackage.independent",
+     "module": "Solidity.Controls.VerifierPackageIndependent"
+    },
+    {
+     "goal": "Solidity.Goals.wordLevelPipeline",
+     "proof": "Solidity.WordLevel.pipeline_correct",
+     "module": "Solidity.WordLevel.Cert"
+    },
+    {
+     "goal": "Solidity.Goals.yulAcceptedCompilesWithArtifact",
+     "proof": "Solidity.Yul.accepted_compiles_with_artifact",
+     "module": "Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact"
+    }
+   ],
+   "proofs_outside_solidity": [
+    {
+     "goal": "Solidity.Goals.auditDataRegenerable",
+     "proof": "Solidity.AuditData.regeneration_check_sound",
+     "module": "docs.audits.AuditDataRegeneration"
+    },
+    {
+     "goal": "Solidity.Goals.leanInventorySound",
+     "proof": "Solidity.LeanInventory.inventory_sound",
+     "module": "scripts.lean-inventory.InventorySound"
+    }
+   ],
+   "proofs_not_found": [
+    {
+     "goal": "Solidity.Goals.benchmarkBudgetsMet",
+     "proof": "Solidity.Bench.budgets_met"
+    },
+    {
+     "goal": "Solidity.Goals.commentsAsCode",
+     "proof": "Solidity.Docs.comments_as_code"
+    },
+    {
+     "goal": "Solidity.Goals.differentialAgreement",
+     "proof": "Solidity.Validation.differential_agreement"
+    },
+    {
+     "goal": "Solidity.Goals.docHistoryPurged",
+     "proof": "Solidity.Docs.history_purged"
+    },
+    {
+     "goal": "Solidity.Goals.docLintClean",
+     "proof": "Solidity.Docs.lint_clean"
+    },
+    {
+     "goal": "Solidity.Goals.editorFeatures",
+     "proof": "Solidity.Editor.dafny_style_features"
+    },
+    {
+     "goal": "Solidity.Goals.elabKernelTotalV2",
+     "proof": "Solidity.elabKernel_totalV2"
+    },
+    {
+     "goal": "Solidity.Goals.elabKernelTotal",
+     "proof": "Solidity.elabKernel_total"
+    },
+    {
+     "goal": "Solidity.Goals.masterIsHeadlineCone",
+     "proof": "Solidity.EndCleanup.master_is_headline_cone"
+    },
+    {
+     "goal": "Solidity.Goals.endCleanupPreserves",
+     "proof": "Solidity.EndCleanup.end_cleanup_preserves"
+    },
+    {
+     "goal": "Solidity.Goals.sizeRatchetGated",
+     "proof": "Solidity.EndCleanup.size_ratchet_gated"
+    },
+    {
+     "goal": "Solidity.Goals.fastModeAgrees",
+     "proof": "Solidity.Automation.fast_mode_agrees"
+    },
+    {
+     "goal": "Solidity.Goals.projectFinished",
+     "proof": "Solidity.Finish.project_finished"
+    },
+    {
+     "goal": "Solidity.Goals.goalPinsCorrect",
+     "proof": "Solidity.GoalPins.correct"
+    },
+    {
+     "goal": "Solidity.Goals.lowerLoopsCorrect",
+     "proof": "Solidity.Correctness.Lowering.lowerLoops_correct"
+    },
+    {
+     "goal": "Solidity.Goals.loweringStudyTarget",
+     "proof": "Solidity.Correctness.Lowering.lowerLoops_correct"
+    },
+    {
+     "goal": "Solidity.Goals.lowerLoopsValidated",
+     "proof": "Solidity.Correctness.Lowering.Validate.lowerLoopsValidated_proof"
+    },
+    {
+     "goal": "Solidity.Goals.loweringBySimulationV2",
+     "proof": "Solidity.Correctness.Lowering.Sim.lowering_producer_v2"
+    },
+    {
+     "goal": "Solidity.Goals.loweringBySimulationV3",
+     "proof": "Solidity.Correctness.Lowering.Sim.lowering_producer_v3"
+    },
+    {
+     "goal": "Solidity.Goals.loweringBySimulation",
+     "proof": "Solidity.Correctness.Lowering.Sim.lowering_producer"
+    },
+    {
+     "goal": "Solidity.Goals.playground",
+     "proof": "Solidity.Site.playground"
+    },
+    {
+     "goal": "Solidity.Goals.hoistElabStmtTraceExists",
+     "proof": "Solidity.ElabAgree.StmtTraceExistence.hoistElabStmtTraceExists_proof"
+    }
+   ],
+   "blockers": [],
+   "broken_imports": [],
+   "totals": {
+    "modules": 8782,
+    "lines": 1493203,
+    "cone_modules": 1779,
+    "outside_modules": 7003,
+    "outside_lines": 1066083,
+    "decl_span_lines": 1338992,
+    "decl_span_lines_outside": 1088630,
+    "outside_lines_without_rework": 1066083,
+    "dropped_area_lines_kept_without_rework": 0,
+    "modules_with_broken_imports": 0
+   },
+   "areas": {
+    "AST": {
+     "modules": 1,
+     "lines": 1408,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 1227,
+     "decl_span_lines_outside": 103
+    },
+    "AuditData": {
+     "modules": 1,
+     "lines": 16,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 10,
+     "decl_span_lines_outside": 0
+    },
+    "Automation": {
+     "modules": 12,
+     "lines": 842,
+     "outside_modules": 5,
+     "outside_lines": 212,
+     "decl_span_lines": 646,
+     "decl_span_lines_outside": 249
+    },
+    "Backend": {
+     "modules": 2233,
+     "lines": 299239,
+     "outside_modules": 2012,
+     "outside_lines": 274947,
+     "decl_span_lines": 273395,
+     "decl_span_lines_outside": 260407
+    },
+    "Calculus": {
+     "modules": 421,
+     "lines": 172962,
+     "outside_modules": 148,
+     "outside_lines": 42888,
+     "decl_span_lines": 153876,
+     "decl_span_lines_outside": 75792
+    },
+    "Controls": {
+     "modules": 6,
+     "lines": 587,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 522,
+     "decl_span_lines_outside": 284
+    },
+    "Corpus": {
+     "modules": 9,
+     "lines": 4204,
+     "outside_modules": 9,
+     "outside_lines": 4204,
+     "decl_span_lines": 3877,
+     "decl_span_lines_outside": 3877
+    },
+    "Correctness": {
+     "modules": 571,
+     "lines": 147150,
+     "outside_modules": 437,
+     "outside_lines": 119399,
+     "decl_span_lines": 130880,
+     "decl_span_lines_outside": 117170
+    },
+    "Counterexamples": {
+     "modules": 4,
+     "lines": 251,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 203,
+     "decl_span_lines_outside": 72
+    },
+    "Dedup": {
+     "modules": 1,
+     "lines": 8,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 2,
+     "decl_span_lines_outside": 0
+    },
+    "DocLint": {
+     "modules": 3,
+     "lines": 261,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 242,
+     "decl_span_lines_outside": 4
+    },
+    "Docs": {
+     "modules": 10,
+     "lines": 1161,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 1073,
+     "decl_span_lines_outside": 6
+    },
+    "ERC7201": {
+     "modules": 1,
+     "lines": 38,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 21,
+     "decl_span_lines_outside": 6
+    },
+    "Eqns": {
+     "modules": 1,
+     "lines": 46,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 17,
+     "decl_span_lines_outside": 17
+    },
+    "Evm": {
+     "modules": 284,
+     "lines": 46377,
+     "outside_modules": 165,
+     "outside_lines": 18478,
+     "decl_span_lines": 41647,
+     "decl_span_lines_outside": 19271
+    },
+    "Examples": {
+     "modules": 1243,
+     "lines": 179894,
+     "outside_modules": 940,
+     "outside_lines": 155705,
+     "decl_span_lines": 151816,
+     "decl_span_lines_outside": 139272
+    },
+    "Finish": {
+     "modules": 5,
+     "lines": 67,
+     "outside_modules": 1,
+     "outside_lines": 18,
+     "decl_span_lines": 22,
+     "decl_span_lines_outside": 9
+    },
+    "FreshNames": {
+     "modules": 1,
+     "lines": 144,
+     "outside_modules": 1,
+     "outside_lines": 144,
+     "decl_span_lines": 102,
+     "decl_span_lines_outside": 102
+    },
+    "Frontend": {
+     "modules": 522,
+     "lines": 106417,
+     "outside_modules": 462,
+     "outside_lines": 87784,
+     "decl_span_lines": 98588,
+     "decl_span_lines_outside": 85678
+    },
+    "Goals": {
+     "modules": 73,
+     "lines": 7355,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 5320,
+     "decl_span_lines_outside": 0
+    },
+    "Hash": {
+     "modules": 9,
+     "lines": 4582,
+     "outside_modules": 3,
+     "outside_lines": 302,
+     "decl_span_lines": 4380,
+     "decl_span_lines_outside": 1109
+    },
+    "Hashes": {
+     "modules": 1,
+     "lines": 199,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 182,
+     "decl_span_lines_outside": 54
+    },
+    "Interfaces": {
+     "modules": 2,
+     "lines": 163,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 144,
+     "decl_span_lines_outside": 0
+    },
+    "Keccak": {
+     "modules": 1,
+     "lines": 123,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 104,
+     "decl_span_lines_outside": 32
+    },
+    "KeySort": {
+     "modules": 1,
+     "lines": 271,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 200,
+     "decl_span_lines_outside": 51
+    },
+    "Language": {
+     "modules": 8,
+     "lines": 5269,
+     "outside_modules": 7,
+     "outside_lines": 3997,
+     "decl_span_lines": 5101,
+     "decl_span_lines_outside": 3893
+    },
+    "LeanInventory": {
+     "modules": 1,
+     "lines": 331,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 309,
+     "decl_span_lines_outside": 0
+    },
+    "Lowering": {
+     "modules": 730,
+     "lines": 109042,
+     "outside_modules": 691,
+     "outside_lines": 104232,
+     "decl_span_lines": 100319,
+     "decl_span_lines_outside": 98816
+    },
+    "Optimizer": {
+     "modules": 17,
+     "lines": 6035,
+     "outside_modules": 3,
+     "outside_lines": 156,
+     "decl_span_lines": 5679,
+     "decl_span_lines_outside": 259
+    },
+    "Precompiles": {
+     "modules": 11,
+     "lines": 1654,
+     "outside_modules": 11,
+     "outside_lines": 1654,
+     "decl_span_lines": 1522,
+     "decl_span_lines_outside": 1522
+    },
+    "RevertBytes": {
+     "modules": 1,
+     "lines": 75,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 53,
+     "decl_span_lines_outside": 4
+    },
+    "Roadmap": {
+     "modules": 28,
+     "lines": 5323,
+     "outside_modules": 23,
+     "outside_lines": 3398,
+     "decl_span_lines": 4711,
+     "decl_span_lines_outside": 3607
+    },
+    "Scope": {
+     "modules": 1,
+     "lines": 286,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 215,
+     "decl_span_lines_outside": 6
+    },
+    "Secp256k1": {
+     "modules": 1,
+     "lines": 130,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 112,
+     "decl_span_lines_outside": 2
+    },
+    "Semantics": {
+     "modules": 113,
+     "lines": 30553,
+     "outside_modules": 51,
+     "outside_lines": 8645,
+     "decl_span_lines": 26332,
+     "decl_span_lines_outside": 9609
+    },
+    "Signature": {
+     "modules": 1,
+     "lines": 612,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 548,
+     "decl_span_lines_outside": 22
+    },
+    "Site": {
+     "modules": 10,
+     "lines": 2503,
+     "outside_modules": 7,
+     "outside_lines": 2141,
+     "decl_span_lines": 2100,
+     "decl_span_lines_outside": 1897
+    },
+    "SolcValidation": {
+     "modules": 31,
+     "lines": 7691,
+     "outside_modules": 4,
+     "outside_lines": 502,
+     "decl_span_lines": 6748,
+     "decl_span_lines_outside": 4973
+    },
+    "Solkey": {
+     "modules": 5,
+     "lines": 244,
+     "outside_modules": 5,
+     "outside_lines": 244,
+     "decl_span_lines": 170,
+     "decl_span_lines_outside": 170
+    },
+    "SortCheck": {
+     "modules": 3,
+     "lines": 973,
+     "outside_modules": 1,
+     "outside_lines": 353,
+     "decl_span_lines": 876,
+     "decl_span_lines_outside": 752
+    },
+    "Soundness": {
+     "modules": 3,
+     "lines": 450,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 327,
+     "decl_span_lines_outside": 95
+    },
+    "Source": {
+     "modules": 294,
+     "lines": 60791,
+     "outside_modules": 247,
+     "outside_lines": 43297,
+     "decl_span_lines": 57060,
+     "decl_span_lines_outside": 45550
+    },
+    "SpecSyntax": {
+     "modules": 1,
+     "lines": 220,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 181,
+     "decl_span_lines_outside": 112
+    },
+    "Stipend": {
+     "modules": 1,
+     "lines": 197,
+     "outside_modules": 1,
+     "outside_lines": 197,
+     "decl_span_lines": 183,
+     "decl_span_lines_outside": 183
+    },
+    "Storage": {
+     "modules": 21,
+     "lines": 3679,
+     "outside_modules": 9,
+     "outside_lines": 1682,
+     "decl_span_lines": 3493,
+     "decl_span_lines_outside": 2904
+    },
+    "Syntax": {
+     "modules": 69,
+     "lines": 44442,
+     "outside_modules": 32,
+     "outside_lines": 14914,
+     "decl_span_lines": 41154,
+     "decl_span_lines_outside": 26831
+    },
+    "TestSuite": {
+     "modules": 49,
+     "lines": 4440,
+     "outside_modules": 49,
+     "outside_lines": 4440,
+     "decl_span_lines": 2197,
+     "decl_span_lines_outside": 2197
+    },
+    "Theorems": {
+     "modules": 1,
+     "lines": 488,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 357,
+     "decl_span_lines_outside": 349
+    },
+    "Theory": {
+     "modules": 26,
+     "lines": 7558,
+     "outside_modules": 15,
+     "outside_lines": 2462,
+     "decl_span_lines": 6942,
+     "decl_span_lines_outside": 3315
+    },
+    "Tools": {
+     "modules": 53,
+     "lines": 16807,
+     "outside_modules": 29,
+     "outside_lines": 8119,
+     "decl_span_lines": 15210,
+     "decl_span_lines_outside": 10197
+    },
+    "TrustSurface": {
+     "modules": 4,
+     "lines": 676,
+     "outside_modules": 1,
+     "outside_lines": 377,
+     "decl_span_lines": 567,
+     "decl_span_lines_outside": 441
+    },
+    "TypeGraph": {
+     "modules": 1,
+     "lines": 147,
+     "outside_modules": 1,
+     "outside_lines": 147,
+     "decl_span_lines": 130,
+     "decl_span_lines_outside": 130
+    },
+    "Typing": {
+     "modules": 12,
+     "lines": 6119,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 5653,
+     "decl_span_lines_outside": 1646
+    },
+    "Update": {
+     "modules": 1,
+     "lines": 58,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 27,
+     "decl_span_lines_outside": 0
+    },
+    "WordLevel": {
+     "modules": 12,
+     "lines": 1539,
+     "outside_modules": 0,
+     "outside_lines": 0,
+     "decl_span_lines": 1205,
+     "decl_span_lines_outside": 12
+    },
+    "Yul": {
+     "modules": 1857,
+     "lines": 201106,
+     "outside_modules": 1633,
+     "outside_lines": 161045,
+     "decl_span_lines": 181015,
+     "decl_span_lines_outside": 165571
+    }
+   }
+  }
+ }
+}
