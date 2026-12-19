@@ -6,9 +6,9 @@ import Solidity.Calculus.SurfaceSpec
 
 A box contract holds of a body that reverts.  A **total specification**
 (`TotalSpec`) is JML's `normal_behavior` / `exceptional_behavior` pair as KeY
-reads it: where `requires` holds the body returns (the diamond) with
-`ensures` and the frame; where it fails the body reverts (`RevertSpec`), and
-a reverting run returns no state, so the state is unchanged.  Use rules:
+reads it: where `requires` holds the body returns (the diamond, exhaustion
+aside) with `ensures` and a frame formula; where it fails the body reverts
+(`RevertSpec`), a run that returns no state (no write survives it).  Use rules:
 KeY's `useOperationContract` at the diamond (`useTotalC`), and at the box
 with "pre" of `true` (`useTotalBoxC`).  SolKey 41aa6f4ec0 has neither.
 -/
@@ -26,7 +26,7 @@ def RevertSpec (ret : CallRet Γ rs Γ') (body : Prog C (rs ++ ps) Γf) (req : F
     (e = .revert ∨ ∃ d, e = .revertWith d)
 
 /-- **A total specification**: `normal_behavior` at the diamond (`ensures`
-and the frame), `exceptional_behavior` where `requires` fails. -/
+and a frame formula), `exceptional_behavior` where `requires` fails. -/
 structure TotalSpec (ret : CallRet Γ rs Γ') (body : Prog C (rs ++ ps) Γf) (req : Fml C ps)
     (ens frame : Fml C (rs ++ (Olds ++ ps))) : Prop where
   normal : FunContract ret body req (.and ens frame) .diamond

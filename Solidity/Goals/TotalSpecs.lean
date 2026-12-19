@@ -11,8 +11,8 @@ namespace Solidity.Goals
 
 open Solidity
 
-/-- For a callee `body` entered by `ret`, with `requires` `req`, `ensures`
-`ens` and assignable frame `frame`: the total specification means (a) and
+/-- For a callee `body` entered by `ret`, `requires` `req`, `ensures` `ens`
+and frame formula `frame` (assignable): the total spec means (a) and
 (b); where `req` fails at the arguments the call statement reverts; the
 diamond use rule and the box one (owing no `req`) are sound; and it is the
 box contract, strictly stronger: an always-reverting body meets every box
@@ -24,9 +24,9 @@ def totalFunctionSpecs : Prop :=
   -- the body, entered at the frame `σ` as the call enters it, reverts
   let reverts (σ : State C ps) := ∃ e, Prog.run (ret.enterT σ).st body = .error e ∧
     (e = .revert ∨ ∃ d, e = .revertWith d)
-  -- (a) requires → the body returns normally (diamond) with `ensures` and the
-  -- frame, `\old` the entry state; (b) ¬requires → it reverts: a reverting
-  -- run returns no state, so the state is unchanged.
+  -- (a) requires → the body returns (diamond: no revert, panic or divergence;
+  -- exhaustion accepted, decision 15) with `ensures` and the frame, `\old` the
+  -- entry state; (b) ¬requires → it reverts, a run that returns no state.
   (TotalSpec ret body req ens frame ↔
     (∀ σ : State C ps, holds σ req → Modality.diamond.afterRunTR
       (fun τ => holds (τ.withOlds rs σ.net σ.storage) (.and ens frame))
