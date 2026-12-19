@@ -65,4 +65,13 @@ run_elab do
     unless dependencies.all (fun name =>
         [``propext, ``Classical.choice, ``Quot.sound].contains name) do
       throwError "unexpected logical dependencies for {target}: {dependencies}"
+-- `a[1]` and `a[i]` (a `uint` local `i`) in storage: a fresh `sp1` alias slot with the rebased
+-- rows (`capture_reference_index_context` at an index other than `0`).
+#guard match ((captureExpr C (.index (.name "a") (.num 1))).runFrom { funs := [] } (es, 1)) with
+  | .ok ((_, .name "sp1"), ("sp1", .alias _ rs) :: _, 2) => rs == [("[]", 8), ("[]", 16)]
+  | _ => false
+#guard match ((captureExpr C (.index (.name "a") (.name "i"))).runFrom { funs := [] }
+    (("i", .val .uint 256 []) :: es, 1)) with
+  | .ok ((_, .name "sp1"), ("sp1", .alias _ _) :: _, 2) => true
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceElement
