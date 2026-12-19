@@ -351,6 +351,7 @@ import Solidity.Examples.ValidatorsExercised.RationalParse
 import Solidity.Examples.ValidatorsExercised.Reader
 import Solidity.Examples.ValidatorsExercised.YulJsonText
 import Solidity.Examples.ValidatorsExercised.YulStructural
+import Solidity.Examples.WordLevel.Toggle
 import Solidity.Examples.YulLayout.Geometry
 import Solidity.Examples.YulLayout.InstancesAllocation
 import Solidity.Examples.YulLayout.InstancesMemory

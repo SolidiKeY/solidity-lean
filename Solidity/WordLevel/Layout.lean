@@ -11,7 +11,9 @@ abstract `Shrink.Tree` that layout holds (`SVal.tree?`).
 The pilot fragment is storage scalars and structs of scalars: a primitive
 is one full word (`.scalar 32`, as `Evm/Repr.lean`'s `ReprV`: a `uint` as
 itself, a `bool` as `1`/`0`, an `int` as its two's complement word), a struct
-whose members are all primitive is `.struct` of full words.  Every other type
+whose members are all primitive is `.struct` of full words, one per slot.
+This is `Evm/Layout.lean`'s layout, not solc's: solc packs narrow members
+(adjacent `bool`s) into one slot.  Every other type
 is outside the pilot (`none`), not silently mapped.
 -/
 

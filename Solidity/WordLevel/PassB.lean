@@ -11,7 +11,9 @@ pure builtins only (`checkWordBuiltin`: no `sload`, `sstore`, `mload`), no
 externals (`X = []`), and both directions of `Artifact` fix the machine
 except its stack (`{m with stack := …}`).  Its semantics cannot carry
 `Phys`: a storage write is not a statement it can run, and a certificate
-that keeps `m` is false for one.  Reusing it needs a storage-carrying
+that keeps `m` is false for one.  `Yul/StatefulRun.lean` does run
+`sload`/`sstore`, on its own word-keyed machine, but it has no compiler to
+EVM code and no `Artifact`.  Reusing the Yul path needs a storage-carrying
 evaluator and an `Artifact` whose frames change `store`; that is a change
 of `Yul/`, outside this pilot's scope.
 

@@ -4,12 +4,13 @@ import Solidity.Goals.WordLevel
 /-!
 # Word-level pilot: the composed certificate
 
-`Goals.wordLevelPipeline`: the composed simulation (`TStmt.compile_evm`)
-packaged as a `Roadmap.Cert` of `passA.comp passB`.  What the packaging
-adds: the view's observation of a related machine is the typed one
-(`physTrees_rel`), `Rel` is functional in the typed storage on the fragment
-(`rel_functional`, so `decode` returns the represented storage), and every
-typed storage has a clean EVM machine representing it (`encode`).
+`Goals.wordLevelPipeline`: a `Roadmap.Cert` of each pass (`certA` from
+Pass A's simulation, `certB` from Pass B's), composed by `Cert.comp`.  What
+the packaging adds: the view's observation of a related machine is the typed
+one (`physTrees_rel`), `Rel` is functional in the typed storage on the
+fragment (`rel_functional`, so `decode` returns the represented storage),
+every typed storage has a clean machine representing it (`encode`), and
+every clean view machine is an EVM machine's (`ofPhys`).
 -/
 
 namespace Solidity.WordLevel
@@ -240,49 +241,101 @@ theorem encode_rel (hf : Frag C) (σ : Storage C) : Rel V.geometry P C σ (physO
         rfl
     | _ => simp [Ty.layout?] at hl
 
-/-! ## The certificate -/
+/-! ## The certificates -/
+
+/-- A view machine as an EVM machine: its slot `w` the root slot `w`. -/
+def ofPhys (m : Phys) : Evm.Machine :=
+  { Evm.Machine.init with
+    store := ⟨fun sl => match sl with
+      | .root a => m.storage (toWord a)
+      | _ => ⟨0, Evm.W_pos⟩⟩ }
+
+theorem physOf_ofPhys {m : Phys} (h : Clean m) : physOf (ofPhys m) = m := by
+  obtain ⟨st, tr, mem⟩ := m
+  obtain ⟨ht, hm⟩ := h
+  simp only at ht hm
+  subst ht; subst hm
+  simp only [physOf, ofPhys, Phys.mk.injEq, and_true]
+  funext w
+  exact Fin.ext (congrArg (fun x => (st x).val) (toWord_self w))
+
+theorem physOf_clean (e : Evm.Machine) : Clean (physOf e) := ⟨rfl, rfl⟩
 
 include hg in
-theorem sem_eq (hf : Frag C) (p : TStmt C) (e : Evm.Machine)
-    (he : (evmLang V.geometry P C).Allowed e) (r r' : Nat) :
-    (evmLang V.geometry P C).sem (WStmt.toEvm (p.compile V.geometry P)) e r' =
-      (typedLang C).sem p (decode V.geometry P C (physOf e)) r := by
-  obtain ⟨⟨⟨σ, hr⟩, _⟩, _, hm⟩ := he
+/-- Pass A's two runs observe the same. -/
+theorem semA_eq (hf : Frag C) (p : TStmt C) (m : Phys) (hm : (wordLang V.geometry P C).Allowed m)
+    (r r' : Nat) :
+    (typedLang C).sem p (decode V.geometry P C m) r =
+      (wordLang V.geometry P C).sem (p.compile V.geometry P) m r' := by
+  obtain ⟨⟨σ, hr⟩, _⟩ := hm
   rw [decode_eq V.geometry P hf hr]
-  obtain ⟨e', hrun, _, hr'⟩ := TStmt.compile_evm hg P hf p σ e hr hm
-  show constant _ r' = constant _ r
-  simp only [hrun]
-  have := physTrees_rel V.geometry P (physOf e') (p.run σ) 0 fun T i => by
-    simpa only [Nat.zero_add, rootLoc] using hr' T i
-  rw [this]; rfl
+  obtain ⟨ws, hws, hr'⟩ := TStmt.compile_run hg P hf p σ m (fun _ => 0) hr
+  show constant _ r = constant _ r'
+  simp only [hws, Option.map_some]
+  rw [physTrees_rel V.geometry P ws.phys (p.run σ) 0 fun T i => by
+    simpa only [Nat.zero_add, rootLoc] using hr' T i]
+  rfl
+
+include hg in
+/-- Pass B's two runs observe the same. -/
+theorem semB_eq (p : WStmt) (hp : p.Words) (e : Evm.Machine)
+    (he : (evmLang V.geometry P C).Allowed e) (r r' : Nat) :
+    (wordLang V.geometry P C).sem p (physOf e) r = (evmLang V.geometry P C).sem p.toEvm e r' := by
+  obtain ⟨_, _, hm⟩ := he
+  have hsim : SimB ⟨fun _ => 0, physOf e⟩ e := ⟨rfl, fun x => by rw [hm x]; rfl, fun _ => Nat.pow_pos (by decide)⟩
+  obtain ⟨ws', e', hrun, hcode, hs', _⟩ := WStmt.toEvm_run hg P p hp _ e hsim
+  have hev : Evm.run p.toEvm e = .ok e' 0 := by
+    have := hcode []; simpa only [List.append_nil, Evm.exec_nil] using this
+  show constant _ r = constant _ r'
+  simp only [hrun, Option.map_some, hev, hs'.phys]
+  rfl
+
+include hg in
+/-- **Pass A's certificate.** -/
+noncomputable def certA (hf : Frag C) : Roadmap.Cert (passA V.geometry P C) where
+  envSound _ _ := trivial
+  envOnto σ _ := ⟨physOf (encode σ), ⟨⟨σ, encode_rel hg P hf σ⟩, physOf_clean _⟩,
+    decode_eq V.geometry P hf (encode_rel hg P hf σ)⟩
+  need _ _ _ r := r
+  need_ok p _ m r hm _ _ _ := ⟨trivial, trivial, trivial, by
+    show Roadmap.Prefix.Le ((typedLang C).sem p (decode V.geometry P C m) r)
+      ((wordLang V.geometry P C).sem (p.compile V.geometry P) m r)
+    rw [semA_eq hg P hf p m hm r r]; exact Roadmap.Prefix.Le.refl _⟩
+  back p _ m r hm _ _ := ⟨r, trivial, trivial, by
+    show Roadmap.Prefix.Le ((wordLang V.geometry P C).sem (p.compile V.geometry P) m r)
+      ((typedLang C).sem p (decode V.geometry P C m) r)
+    rw [semA_eq hg P hf p m hm r r]; exact Roadmap.Prefix.Le.refl _⟩
+
+include hg in
+/-- **Pass B's certificate.** -/
+def certB : Roadmap.Cert (passB V.geometry P C) where
+  envSound _ he := he.1
+  envOnto m hm := ⟨ofPhys m, ⟨by rw [physOf_ofPhys hm.2]; exact hm, rfl, fun _ => rfl⟩,
+    physOf_ofPhys hm.2⟩
+  need _ _ _ r := r
+  need_ok p hp e r he _ _ _ := ⟨trivial, trivial, trivial, by
+    show Roadmap.Prefix.Le ((wordLang V.geometry P C).sem p (physOf e) r)
+      ((evmLang V.geometry P C).sem p.toEvm e r)
+    rw [semB_eq hg P p hp e he r r]; exact Roadmap.Prefix.Le.refl _⟩
+  back p hp e r he _ _ := ⟨r, trivial, trivial, by
+    show Roadmap.Prefix.Le ((evmLang V.geometry P C).sem p.toEvm e r)
+      ((wordLang V.geometry P C).sem p (physOf e) r)
+    rw [semB_eq hg P p hp e he r r]; exact Roadmap.Prefix.Le.refl _⟩
 
 end Solidity.WordLevel
 
 namespace Solidity.WordLevel
 
 open Solidity.Goals.Shrink
-open Solidity.Roadmap (Cert Prefix)
+open Solidity.Roadmap (Cert)
 
-/-- **The word-level pipeline**: the composed certificate of Pass A and
-Pass B on the storage-scalar and struct pilot. -/
+/-- **The word-level pipeline**: Pass A's and Pass B's certificates, and
+their composition by `Cert.comp`. -/
 theorem pipeline_correct : Solidity.Goals.wordLevelPipeline := by
-  intro V _ hg P C hf
-  refine ⟨fun p _ => TStmt.compile_words hg P hf p, ⟨?_⟩⟩
-  exact {
-    envSound := fun _ _ => trivial
-    envOnto := fun σ _ => ⟨encode σ,
-      ⟨⟨⟨σ, encode_rel hg P hf σ⟩, rfl, rfl⟩, rfl, fun _ => rfl⟩,
-      decode_eq V.geometry P hf (encode_rel hg P hf σ)⟩
-    need := fun _ _ _ r => r
-    need_ok := fun p _ e r he _ _ _ => ⟨trivial, trivial, trivial, by
-      show Prefix.Le ((typedLang C).sem p (decode V.geometry P C (physOf e)) r)
-        ((evmLang V.geometry P C).sem (WStmt.toEvm (p.compile V.geometry P)) e r)
-      rw [sem_eq hg P hf p e he r r]
-      exact Prefix.Le.refl _⟩
-    back := fun p _ e r he _ _ => ⟨r, trivial, trivial, by
-      show Prefix.Le ((evmLang V.geometry P C).sem (WStmt.toEvm (p.compile V.geometry P)) e r)
-        ((typedLang C).sem p (decode V.geometry P C (physOf e)) r)
-      rw [sem_eq hg P hf p e he r r]
-      exact Prefix.Le.refl _⟩ }
+  intro V hg P C hf
+  let cA := certA hg P hf
+  let cB : Cert (passB V.geometry P C) := certB hg P
+  exact ⟨⟨cA⟩, ⟨cB⟩, fun p _ => TStmt.compile_words hg P hf p,
+    ⟨cA.comp cB fun p _ => TStmt.compile_words hg P hf p⟩⟩
 
 end Solidity.WordLevel
