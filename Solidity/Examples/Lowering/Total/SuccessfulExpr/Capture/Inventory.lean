@@ -81,6 +81,12 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   an element `m[k]` of a state variable (`capture_state_index_context`), its rows from the
   contract's `widths`, and a reference-typed member `s.f` of a state struct
   (`capture_state_member_context`), as for a local struct.
+* Contract, interface and UDVT names: a retained slot at such a type has the erased primitive
+  and width (`RetainedBinding.contract_exact`, `RetainedBinding.udvt_exact`), so a name of such a
+  type captures at any depth with no incompatible case (`capture_contract_name`,
+  `capture_udvt_name`). The UDVT width is the model's of some elementary type; that it is the
+  declared underlying type's is not derived (the binding's Source context is not the caller's).
+  Non-name nominal heads (`address(c)`, `K(a)`, call results) have no theorem.
 * `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family.
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
@@ -142,6 +148,10 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_memory_prefix
 #check @capture_mem_selected_mapping_eq
 #check @capture_contract_head_context
+#check @RetainedBinding.contract_exact
+#check @RetainedBinding.udvt_exact
+#check @capture_contract_name
+#check @capture_udvt_name
 #check @capture_udvt_head_context
 #check @capture_udvt_conditional
 #check @capture_erased_name
