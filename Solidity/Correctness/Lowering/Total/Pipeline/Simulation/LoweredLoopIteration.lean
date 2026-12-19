@@ -22,10 +22,13 @@ present; the body is one abstract step), `for_iteration_bare` the unguarded one;
 block of an initializer and a loop. `while_timeout` is the Source twin of `loop_diverges`: an invariant
 gives the timeout at every horizon; `loop_of_fuel` is the converse of `loop_fuel`. `cnt_iteration` is the
 run-time continue flag across an iteration; `counter_compose` chains the lowerer's fresh-name counter
-across a loop and what follows it (from `LoopCounter`). Pending in this step: the counter's order inside
-one loop (initializer, flags, body, update), the pairing of the two invariants (it needs the simulation
-relation), `while_timeout` for `do` and `for`, the `for` iteration over the spliced emitted body, head
-pairing of condition outcomes, a reverting condition control and a `return` control past the loop.
+across a loop and what follows it (from `LoopCounter`). `do_timeout` and `for_timeout` are
+`while_timeout` for `do` and `for` (over `GoesOn`, `HeadOn`, `PostOn`, `resume_timeout`, `head_timeout`);
+`compose_head` pairs one Source and one intrinsic loop head under `ControlBranch.GuardAgree`.
+`for_spliced`, `for_spliced_cnt` and `for_spliced_bare` run the spliced emitted `for` iteration
+(`loopFinish`: the continue flag, the body program joined with the update, guarded or not). Pending in
+this step: the counter's order inside one loop (initializer, flags, body, update) and the pairing of
+the two invariants (it needs the simulation relation).
 -/
 namespace Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
 
@@ -293,6 +296,80 @@ theorem while_timeout {lp : Bool} (cond : RExpr E Γ .bool) (body : SrcStmt E R 
           | cont l' => exact fun hq => while_timeout cond body P step m l' final hq
           | brk _ => exact False.elim
           | ret _ => exact False.elim
+
+/-! ### Timeout invariants for `do` and `for` -/
+/-- A body result that times out or goes on inside `P` (normal with its scope restored, or `continue`). -/
+def GoesOn (P : Locals E.layout Γ → SrcState E → Prop) : SrcResult E Γ Δ → Prop
+  | (.error why, _) => why = .source .timeout
+  | (.ok (.normal inner), final) => ∃ restored, inner.restore Γ = .ok restored ∧ P restored final
+  | (.ok (.cont l), final) => P l final
+  | (.ok _, _) => False
+/-- A condition read that times out or enters inside `P`. -/
+def HeadOn (P : Locals E.layout Γ → SrcState E → Prop) : GuardOutcome E Γ → Prop
+  | .failed why _ => why = .source .timeout
+  | .decided false _ _ => False
+  | .decided true next after => P next after
+/-- The `for` update times out or goes on inside `P`. -/
+def PostOn (ops : ForCalls E) (post : ROptExpr E Γ) (P : Locals E.layout Γ → SrcState E → Prop)
+    (l : Locals E.layout Γ) (s : SrcState E) : Prop :=
+  match post with
+  | .none => P l s
+  | .some e =>
+    match (AM.sub l (ops.expression F (path ++ [2]) calls e)).run s with
+    | (.error why, _) => why = .source .timeout
+    | (.ok (_, l3), after) => P l3 after
+theorem resume_timeout (P : Locals E.layout Γ → SrcState E → Prop) (again : Again E Γ)
+    (hag : ∀ l s, P l s → (again l s).1 = .error (.source .timeout)) :
+    ∀ r : SrcResult E Γ Δ, GoesOn P r → (resume again r).1 = .error (.source .timeout)
+  | (.error _, _), h => congrArg Except.error h
+  | (.ok (.normal _), _), ⟨_, hr, hp⟩ => by simp only [resume, hr]; exact hag _ _ hp
+  | (.ok (.cont _), _), h => hag _ _ h
+  | (.ok (.brk _), _), h => h.elim
+  | (.ok (.ret _), _), h => h.elim
+theorem head_timeout (P : Locals E.layout Γ → SrcState E → Prop) (enter : Again E Γ)
+    (hen : ∀ l s, P l s → (enter l s).1 = .error (.source .timeout)) :
+    ∀ g, HeadOn P g → (headOutcome g enter).1 = .error (.source .timeout)
+  | .failed _ _, h => congrArg Except.error h
+  | .decided false _ _, h => h.elim
+  | .decided true _ _, h => hen _ _ h
+/-- `while_timeout` for `do`/`while`: `P` holds at body entry; the body times out or goes on to a
+condition read that times out or enters inside `P`. -/
+theorem do_timeout {lp : Bool} (body : SrcStmt E R M ⟨true, u⟩ Γ Δ) (cond : RExpr E Γ .bool)
+    (P : Locals E.layout Γ → SrcState E → Prop)
+    (step : ∀ m l s, P l s → GoesOn (fun l' s' => HeadOn P (readGuard
+      (((family G program plan m).statementCalls known).expression F (path ++ [1]) calls cond) l' s'))
+      (((family G program plan m).statement F known (path ++ [0]) calls nps ph body l).run s)) :
+    ∀ m l s, P l s → (((family G program plan m).statement F known path calls nps ph
+      (.doWhile (l := lp) body cond) l).run s).1 = .error (.source .timeout)
+  | 0, _, _, _ => rfl
+  | m + 1, l, s, hp => by
+    rw [do_at]
+    exact resume_timeout _ _ (fun l' s' h => head_timeout P _
+      (fun l'' s'' hq => do_timeout body cond P step m l'' s'' hq) _ h) _ (step m l s hp)
+/-- `while_timeout` for a `for` visit: `P` holds at the visit; its condition times out or enters, the
+body times out or goes on, and the update times out or returns inside `P`. -/
+theorem for_timeout (cond : ROptBool E Γ) (post : ROptExpr E Γ) (body : SrcStmt E R M ⟨true, u⟩ Γ Δ)
+    (P : Locals E.layout Γ → SrcState E → Prop)
+    (step : ∀ m l s, P l s → HeadOn (fun next after => GoesOn
+      (PostOn F path calls ((family G program plan m).forCalls known) post P)
+      (((family G program plan m).statement F known (path ++ [1]) calls nps ph body next).run after))
+      (forGuard ((family G program plan m).forCalls known) F path calls cond l s)) :
+    ∀ m l s, P l s → (((family G program plan m).loop F known path calls nps ph cond post body l).run s).1 =
+      .error (.source .timeout)
+  | 0, _, _, _ => rfl
+  | m + 1, l, s, hp => by
+    rw [for_at]
+    refine head_timeout _ _ (fun next after h => resume_timeout _ _ (fun l' s' hq => ?_) _ h) _ (step m l s hp)
+    unfold forPost
+    unfold PostOn at hq
+    cases post with
+    | none => exact for_timeout cond .none body P step m l' s' hq
+    | some e =>
+      dsimp only at hq ⊢
+      revert hq
+      rcases (AM.sub l' _).run s' with ⟨_ | ⟨_, l3⟩, after'⟩
+      · exact congrArg Except.error
+      · exact for_timeout cond (.some e) body P step m l3 after'
 end Source
 
 /-! ## Intrinsic -/
@@ -421,6 +498,39 @@ theorem for_iteration (earlier : List (Idx Γ₁ (.val .bool))) (last : Idx Γ�
     split
     · rfl
     · generalize update.run o.st = r; cases r <;> rfl
+/-- The spliced emitted `for` iteration (`loopFinish`: `body' ++ [if (!exits) update]`): the body
+program joined with the exit-guarded update runs as `for_iteration`. -/
+theorem for_spliced (earlier : List (Idx Γ₁ (.val .bool))) (last : Idx Γ₁ (.val .bool)) {Γ₂ : Ctx}
+    (body : Prog C Γ Γ₁) (update : Prog C Γ₁ Γ₂) (σ : State C Γ) :
+    (body.join (Prog.cons (.ite (orderedExitGuard earlier (notB (.simple (.local last)))) update .nil)
+        .nil)).run σ =
+      match body.run σ with
+      | .error e => .error e
+      | .ok o => if (earlier ++ [last]).any (fun flag => TEnv.get flag o.st.env) then .ok o
+        else (update.run o.st).map fun out => ⟨out.st.drop update.ext, o.ext.trans out.ext⟩ := by
+  rw [Solidity.DeferredSource.join_run]
+  exact for_iteration earlier last body.runR update σ
+/-- The same with the per-iteration continue flag declared first (`bool cnt = false;`): the body
+and the guarded update run above it, the flag live in both. -/
+theorem for_spliced_cnt (name : Var) (earlier : List (Idx Γ₁ (.val .bool))) (last : Idx Γ₁ (.val .bool))
+    {Γ₂ : Ctx} (body : Prog C (.val .bool :: Γ) Γ₁) (update : Prog C Γ₁ Γ₂) (σ : State C Γ) :
+    (Prog.cons (.declLocal .bool name (some (.simple (.bool false)))) (body.join
+        (Prog.cons (.ite (orderedExitGuard earlier (notB (.simple (.local last)))) update .nil) .nil))).run σ =
+      (match body.run (σ.push (t := .val .bool) false) with
+      | .error e => .error e
+      | .ok o => if (earlier ++ [last]).any (fun flag => TEnv.get flag o.st.env) then .ok o
+        else (update.run o.st).map fun out => ⟨out.st.drop update.ext, o.ext.trans out.ext⟩ :
+        TRes (Solidity.Out C σ.H Γ₁)).map fun out => ⟨out.st, (List.prefix_refl _).trans out.ext⟩ := by
+  rw [declFlag_run, for_spliced]
+  cases body.run (σ.push (t := .val .bool) false) <;> rfl
+/-- The bare spliced iteration (no exit: `body' ++ update`). -/
+theorem for_spliced_bare {Γ₂ : Ctx} (body : Prog C Γ Γ₁) (update : Prog C Γ₁ Γ₂) (σ : State C Γ) :
+    (body.join update).run σ =
+      match body.run σ with
+      | .error e => .error e
+      | .ok o => (update.run o.st).map fun out => ⟨out.st, o.ext.trans out.ext⟩ := by
+  rw [Solidity.DeferredSource.join_run]
+  exact for_iteration_bare body.runR update.runR σ
 /-- A block of an initializer and a loop: the initializer's failure, or the loop, its locals dropped. -/
 theorem for_block {Γ₀ : Ctx} (h0 : Ext Γ₀ Γ) (init : TStep C Γ₀ Γ) (loop : TStep C Γ Γ) (σ : State C Γ₀) :
     TRun.block h0 (TRun.seq init loop) σ =
@@ -492,6 +602,23 @@ theorem compose_body (Rel : SrcResult E Γ Γ → TRes β → Prop) (BodyRel : S
     | cont l => exact continued l after bodySimulation
     | brk l => exact broke l after bodySimulation
     | ret l => exact returned l after bodySimulation
+/-- One loop head on both sides with no exit flag set, under `GuardAgree` (both condition reads
+decide the same Boolean or both fail): failure against failure, `false` leaves (Source at the
+post-condition locals and state), `true` enters both bodies. -/
+theorem compose_head (Rel : SrcResult E Γ Γ → TRes β → Prop) (g : GuardOutcome E Γ) (read : TRes Bool)
+    (enterS : Again E Γ) (stay enterI : TRes β) (agree : ControlBranch.GuardAgree g read)
+    (failed : ∀ why after e, g = .failed why after → read = .error e → Rel (.error why, after) (.error e))
+    (exit : ∀ next after, g = .decided false next after → read = .ok false →
+      Rel (.ok (.normal next), after) stay)
+    (enter : ∀ next after, g = .decided true next after → read = .ok true → Rel (enterS next after) enterI) :
+    Rel (headOutcome g enterS) (intHead false read stay enterI) := by
+  unfold intHead
+  rcases g with ⟨b, next, after⟩ | ⟨why, after⟩ <;> rcases read with e | b' <;>
+    simp only [ControlBranch.GuardAgree] at agree
+  · subst agree; cases b
+    · exact exit next after rfl rfl
+    · exact enter next after rfl rfl
+  · exact failed why after e rfl rfl
 end Compose
 
 end Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration

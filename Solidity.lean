@@ -5,6 +5,8 @@
 -- `Solidity/Scratch/` to none; unreachable `*Controls` modules go to `SolidityControls.lean`.
 import Solidity.AST
 import Solidity.AuditData.RegenerationSound
+import Solidity.Automation.Certificate.Basic
+import Solidity.Automation.Certificate.Sound
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
@@ -2307,6 +2309,7 @@ import Solidity.Correctness.Elab.KnotStable.HoistEncodeFlatConditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
 import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
+import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
 import Solidity.Correctness.Elab.KnotStable.HoistSelectorPayload
 import Solidity.Correctness.Elab.KnotStable.HoistSignaturePayload
@@ -2673,6 +2676,7 @@ import Solidity.Correctness.Lowering.Total.OperationOverflowNativeArithmetic
 import Solidity.Correctness.Lowering.Total.OperationOverflowNativeExpression
 import Solidity.Correctness.Lowering.Total.OperationOverflowRecursiveStorageCopy
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ActiveStateMemory
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.AggregateProjection
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
@@ -3669,6 +3673,7 @@ import Solidity.Goals.TotalWide
 import Solidity.Goals.TrustedSurfaceClosed
 import Solidity.Goals.Verifier
 import Solidity.Goals.VerifierPackageIndependent
+import Solidity.Goals.WordLevel
 import Solidity.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Hash.Adaptive
 import Solidity.Hash.Bridge
@@ -4802,6 +4807,12 @@ import Solidity.Typing.Tight
 import Solidity.Typing.TypedRunInv
 import Solidity.Typing.Values
 import Solidity.Update
+import Solidity.WordLevel.Langs
+import Solidity.WordLevel.Layout
+import Solidity.WordLevel.PassA
+import Solidity.WordLevel.PassB
+import Solidity.WordLevel.Typed
+import Solidity.WordLevel.Word
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
 import Solidity.Yul.Adapters.CheckedResidualStore

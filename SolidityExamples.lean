@@ -3,6 +3,7 @@
 import Solidity.Examples.AliasConstraints
 import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
+import Solidity.Examples.Automation.Certificate.Walks
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.BytesEndpointConsumer
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
@@ -358,6 +359,7 @@ import Solidity.Examples.ElabTotal.HoistEncodeFlatConditional
 import Solidity.Examples.ElabTotal.HoistEncodePackedConditional
 import Solidity.Examples.ElabTotal.HoistFunctionValueConditional
 import Solidity.Examples.ElabTotal.HoistHashConditional
+import Solidity.Examples.ElabTotal.HoistIndexConditional
 import Solidity.Examples.ElabTotal.HoistPowerConditional
 import Solidity.Examples.ElabTotal.HoistPowerCongruence
 import Solidity.Examples.ElabTotal.HoistSliceConditional
@@ -507,6 +509,7 @@ import Solidity.Examples.Goals.TotalWide
 import Solidity.Examples.Goals.TrustedSurfaceClosed
 import Solidity.Examples.Goals.Verifier
 import Solidity.Examples.Goals.VerifierPackageIndependent
+import Solidity.Examples.Goals.WordLevel
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedArtifact
 import Solidity.Examples.Goals.YulAcceptedCompilesWithArtifact.AcceptedEmission
@@ -693,6 +696,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowNativeExpression
 import Solidity.Examples.Lowering.Total.OperationOverflowObservationOutcome
 import Solidity.Examples.Lowering.Total.OperationOverflowRecursiveStorageCopy
 import Solidity.Examples.Lowering.Total.OperationOverflowReference
+import Solidity.Examples.Lowering.Total.OperationOverflowReference.ActiveStateMemory
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.Aggregates
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.DataRepresentation
 import Solidity.Examples.Lowering.Total.OperationOverflowReference.HeapRepresentation
