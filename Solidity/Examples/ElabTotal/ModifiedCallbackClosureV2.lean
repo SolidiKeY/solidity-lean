@@ -1354,6 +1354,12 @@ example := @Generic.erc7201BadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C)
 example := @Generic.zeroModulus_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @Generic.hashTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @Generic.tuple_refused C _ (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorCallFieldRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+
+/-- A tuple-field receiver of `abi.encodeCall` is refused at the empty context. -/
+example : encodeSelector? C ([] : ECtx) "abi.encodeCall" [.field (.tuple []) "f", .tuple []] =
+    .error "abi.encodeCall: an external function member is required" :=
+  Generic.badField_refused C [] _ _ trivial
 end GenericHoist
 
 end MeasuredClosure
