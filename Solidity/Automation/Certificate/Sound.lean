@@ -21,7 +21,6 @@ theorem Witness.decide_sound {w : Witness} {Γ : Ctx} {H : Hyps C [] Γ} {φ : F
     (h : w.decide H φ = true) : Proves C R [] H φ := by
   cases w <;> simp only [Witness.decide, Bool.and_eq_true] at h
   · exact leafCheckS_sound (isTrue_eq h)
-  · exact .closeHolds (Seq.checkCore_valid (isTrue_eq h.2)) h.1
   · exact .closeHolds (Leaf.check_valid (isTrue_eq h.2)) h.1
   · exact .closeHolds (Leaf.check_valid (isTrue_eq h.2)) h.1
 

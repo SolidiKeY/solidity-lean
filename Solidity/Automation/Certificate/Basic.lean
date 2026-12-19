@@ -11,9 +11,9 @@ at each goal, in pre-order, named by the `Proves` constructor it is
 modality it fires the one rule `Stmt.step` has (`Stmt.stepIn`), checks that
 the certificate names that rule's kind, and hands the premise's goals to the
 next entries (`Seq.premise`, with no branch refuted); a leaf's witness is
-checked by its decider (`Seq.leafCheckS`, `Seq.checkCore`, `Leaf.check`).
-Every entry is consumed exactly once, so the kernel's work is linear in the
-walk.  `Certificate/Sound.lean` proves an accepted certificate's goal valid.
+checked by its decider (`Seq.leafCheckS`, `Leaf.check`).
+Every entry is consumed exactly once: the kernel's work is one `Stmt.step`
+per rule entry plus each leaf's decider, with no search.  `Certificate/Sound.lean` proves an accepted certificate's goal valid.
 -/
 
 namespace Solidity.Automation.Certificate
@@ -24,17 +24,21 @@ variable {C : Contract}
 
 /-- A proved leaf decider, chosen per leaf. -/
 inductive Witness where
-  /-- The walk's scoped closer (`Seq.leafCheckS`). -/
+  /-- The walk's scoped closer (`Seq.leafCheckS`: `Seq.checkCore` on the
+  wrapped sequent, once no modality is left). -/
   | scoped
-  /-- The clean-tail core closer on the wrapped sequent (`Seq.checkCore`). -/
-  | core
   /-- Reflected leaf checking, every premise dropped (`Leaf.check Leaf.dropAll`). -/
   | reflectAll
   /-- Reflected leaf checking, closed-spec policy (`Leaf.check Leaf.dropTrue`). -/
   | reflectTrue
   deriving DecidableEq, Repr
 
-/-- A rule of the scoped calculus, by its `Proves` constructor's name. -/
+/-- A rule of the scoped calculus, by its `Proves` constructor's name
+(`intro` is `impRight`, `allIntro` `allRight`, `empty` `emptyModality`).  At a
+modality the taclet is the one `Stmt.step` fires, which is a function of the
+statement (`Taclet.toStep`), so the name is that of its premise's kind:
+`update` for `localValueAssign` and `storageRootWriteStore` alike.  `merge`,
+`updRw` and `rewrite` are not certified. -/
 inductive RuleName where
   | intro | notLeft | hideLeft | andIntro | allIntro | updIntro | bindIntro | allocIntro
   | empty | closeTrue | closeFalse
@@ -71,7 +75,6 @@ theorem isTrue_eq {o : Option Bool} (h : isTrue o = true) : o = some true := by
 def Witness.decide (w : Witness) {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fml C Γ) : Bool :=
   match w with
   | .scoped => isTrue (leafCheckS H φ)
-  | .core => (H.wrap φ).modalFree && isTrue (Seq.checkCore (H.wrap φ))
   | .reflectAll => (H.wrap φ).modalFree && isTrue (Leaf.check Leaf.dropAll (H.wrap φ))
   | .reflectTrue => (H.wrap φ).modalFree && isTrue (Leaf.check Leaf.dropTrue (H.wrap φ))
 

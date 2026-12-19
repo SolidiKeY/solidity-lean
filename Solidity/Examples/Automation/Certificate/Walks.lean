@@ -62,6 +62,10 @@ example : (readCert 10 .reflectAll).check = true := by decide
 /-- A false leaf witness: the scoped closer does not prove `y == 11`. -/
 example : (readCert 11 .scoped).check = false := by decide
 
+/-- A misplaced leaf witness: the goal still has its program, which no
+decider reads. -/
+example : ({ readCert 10 .scoped with steps := [.closeHolds .scoped] }).check = false := by decide
+
 /-- A rule list too long or too short is rejected: every entry is consumed. -/
 example : (ifCert split |>.steps |>.dropLast |> fun s => ({ ifCert split with steps := s })).check
     = false := by decide
