@@ -236,6 +236,12 @@ def LowerLoopsCorrect : Prop :=
   - `do … while` ending in a `revert`, and one ending in a `panic`.
 
   A stray `break` was refused. This is evidence, not a proof.
+- **Annotations.** The weakened surface invariant says nothing about the
+  flags. The lowered loop head is reached again after `break`, `return` or a
+  false condition, and there the source invariant need not hold. The calculus
+  may therefore fail to verify correct programs until the lowering rebuilds
+  the invariant (for example `go → inv`). That is incompleteness, not
+  unsoundness, and it does not touch `LowerLoopsCorrect`.
 - **Not yet the goal.** `Solidity.Goals.lowerLoopsCorrect` is still `Unstated`.
   Its statement digest is pinned in `Goals/Pins/Stable.lean` under decision
   H503, and a changed statement is a hard `digest mismatch`. Pointing the goal

@@ -3,26 +3,14 @@ import Solidity.Semantics.Surface.Run
 /-!
 # Lowering surface loops to `Stmt.loop` with flags
 
-The typed lowering of `docs/audits/one-source-semantics.md`: a surface
-body (`XProg`, `Surface/Syntax.lean`) becomes one intrinsic block, the
-syntax the calculus verifies, in the flag encoding solkey's
-`LoopLowering` and `Syntax/Elab/Lower.lean` use.
-
-* A body declares a `return` flag; `return` sets it.
-* A loop declares `break` and `continue` flags and a `go` flag, its one
-  `Stmt.loop` condition.  A turn runs the condition (`pre`, then `go := c`)
-  and, if `go`, the body, then resets `continue`, runs the update unless
-  `break` or `return` is set, and sets `go := ¬break ∧ ¬return`.
-  `do … while` runs the body first and the condition after it.
-* After a statement that may set a flag, the rest of its sequence runs
-  only when no flag is set (`XLower.guard`).
-* A `break` or `continue` outside every loop is refused.
-
-The source is lowered through a thinning into the target context, which
-holds the flags as well (`Stmt.wk`, `Prog.wk`); nothing is renamed or
-re-elaborated.  Annotations are the surface ones weakened past the flags:
-they do not change the run.  The pass is total and structural.
-Its correctness against the surface run is `LowerLoopsCorrect`.
+A body declares a `return` flag; a loop declares `break`, `continue` and
+`go` flags around one `Stmt.loop` on `go`.  A turn sets `go := c` after
+`pre`, runs the body if `go`, resets `continue`, runs the update unless
+`break` or `return`, and sets `go := ¬break ∧ ¬return`; `do … while` runs
+the body first.  After a statement that may set a flag the rest of its
+sequence is guarded.  A `break` or `continue` outside every loop is
+refused.  The source goes through a thinning into the flag context
+(`Stmt.wk`); annotations are only weakened (they do not change the run).
 -/
 
 namespace Solidity

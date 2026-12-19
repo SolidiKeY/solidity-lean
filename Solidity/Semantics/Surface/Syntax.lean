@@ -3,25 +3,11 @@ import Solidity.Syntax.Scoped
 /-!
 # Surface statements: loops with jumps
 
-The typed surface layer of `docs/audits/one-source-semantics.md`: the
-intrinsic statements (`Stmt`, `Prog`) plus the loop forms Solidity writes
-and the calculus does not see, `for`/`while` and `do … while`, with
-`break`, `continue` and `return`.  The calculus verifies the lowered
-program (`Stmt.loop` with flags, as solkey's `LoopLowering`); this layer
-is the source of that lowering, typed as the calculus's syntax is.
-
-* `XStmt.stmt` embeds an intrinsic statement.  Its nested programs (call
-  bodies, `try` branches) are intrinsic: a jump never crosses them, as the
-  elaborator refuses a jump inside `try` in a loop.
-* `XStmt.loop a pre c body upd` is `for (; c; upd) body`, `while (c) body`
-  when `upd` is empty.  The condition runs `pre` first, in its own scope:
-  the elaborator moves an effectful condition there (`Syntax/Elab/Lower.lean`).
-* `XStmt.doWhile a body pre c` is `do body while (c)`.
-* `ret` is a bare `return`: `return e` assigns the named return locals
-  first, as `lowerReturns` does, so no value travels with the jump.
-
-Every constructor is typed by its scopes, as `Stmt` is (Gate G0).
-Annotations (`LoopAnn`) are the surface ones; they do not change the run.
+Intrinsic statements plus `for`/`while` (`loop`, its condition `pre` then
+`c`), `do … while`, `break`, `continue` and a bare `return` (`return e`
+assigns the return locals first).  The calculus verifies their lowering
+(`Surface/Lower.lean`); design in `docs/audits/one-source-semantics.md`.
+Nested intrinsic programs (call bodies, `try` branches) take no jump.
 -/
 
 namespace Solidity

@@ -4,17 +4,9 @@ import Solidity.Semantics.Surface.Syntax
 /-!
 # The run of surface statements
 
-The typed run of `XStmt`/`XProg` (`Surface/Syntax.lean`), on the states
-and results of `Semantics/Run.lean`: intrinsic statements run as
-`Stmt.run`, and a jump is an abrupt completion (`XOut.jump`) carrying the
-state with the statement's own locals popped.  There is no `stuck` and no
-fuel: a loop runs as `Stmt.loop` does (`TLoop.run`, `diverge` when no
-iteration ends it), its state paired with whether a `break` or `return`
-stopped it (`Stop`).
-
-This run is what `break`, `continue`, `return`, `for` and `do … while`
-mean; the lowering to `Stmt.loop` with flags is stated against it
-(`Surface/Lower.lean`, `LowerLoopsCorrect`).
+A jump is an abrupt completion (`XOut.jump`) whose state has the
+statement's locals popped; a loop runs on `TLoop.run`, as `Stmt.loop`,
+paired with a `Stop` flag.  No `stuck`, no fuel.
 -/
 
 namespace Solidity

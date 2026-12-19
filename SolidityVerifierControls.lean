@@ -16,6 +16,7 @@ import Solidity.Frontend.StatementGrammarH28.ConstructorControls
 import Solidity.Hash.CollisionBridgeControls
 import Solidity.Roadmap.V16.SpecificationControls
 import Solidity.Semantics.CtxEquiv.AdversaryControls
+import Solidity.Semantics.Surface.Controls
 import Solidity.Source.Agreement.BoolSlotAndControls
 import Solidity.Source.Agreement.BoolSlotConditionalControls
 import Solidity.Source.Agreement.BoolSlotControls
