@@ -20,7 +20,7 @@ Elab.KnotStable.StmtReceiverPushConditional	51871	c06a57018b78f631
 Elab.KnotStable.StmtTryConditional	148126	c06a57018b78f631
 Elab.KnotV2	117	c06a57018b78f631
 Elab.KnotV2Assembled	69708
-Elab.ModifiedCallbackClosureV2	437514	c06a57018b78f631
+Elab.ModifiedCallbackClosureV2	484982	c06a57018b78f631
 Elab.ModifiedCallbackFunctionalV2	30622	c06a57018b78f631
 Elab.Total	819086	c06a57018b78f631
 Elab.UncheckedNegationEntryV2	1260565	c06a57018b78f631
@@ -208,7 +208,7 @@ Lowering.Total.Decode.SuccessfulContext	609
 Lowering.Total.Decode.SuccessfulExpr	94614
 Lowering.Total.Decode.SuccessfulExpr.Assign	70280
 Lowering.Total.Decode.SuccessfulExpr.Capture	1	c06a57018b78f631
-Lowering.Total.Decode.SuccessfulExpr.Capture.ArrayRows	22518	c06a57018b78f631
+Lowering.Total.Decode.SuccessfulExpr.Capture.ArrayRows	24403	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.Base	112016	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.Conditional	44248	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.FixedContext	2088	c06a57018b78f631
@@ -233,7 +233,7 @@ Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation	854	c06a57018b78f
 Lowering.Total.Decode.SuccessfulExpr.Capture.Rational	207405	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.Reference	18530	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceContext	8765	c06a57018b78f631
-Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceElement	12332	c06a57018b78f631
+Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceElement	26949	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceName	5830	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion	17069	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndex	60733	c06a57018b78f631

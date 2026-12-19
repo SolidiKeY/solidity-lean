@@ -79,4 +79,20 @@ run_elab do
 #guard match ((captureExpr C (.index (.name "a") (.num 1))).runFrom { funs := [] } (em, 1)) with
   | .ok ((_, .name "mv1"), ("mv1", .mem _ rs) :: _, 2) => rs == [("[]", 8), ("[]", 16)]
   | _ => false
+-- `mapping(uint => uint8[]) storage m`, `m[7]`: a fresh `sp1` alias slot holding the value rows
+-- (`capture_mapping_index_context`); the key row under `{}` is dropped.
+#guard match ((captureExpr C (.index (.name "m") (.num 7))).runFrom { funs := [] }
+    ([("m", .alias (.mapping .uint (.ref (.array (.prim .uint)))) [("{}", 64), ("[][]", 8)])], 1)) with
+  | .ok ((_, .name "sp1"), ("sp1", .alias _ rs) :: _, 2) => rs == [("[]", 8)]
+  | _ => false
+-- `Account storage a`, `a.token`: a fresh `sp1` slot of struct type `Token`
+-- (`capture_struct_member_context`); in memory a fresh `mv1` (`capture_mem_struct_member_context`).
+#guard match ((captureExpr C (.field (.name "a") "token")).runFrom { funs := [] }
+    ([("a", .alias (.struct "Account") [])], 1)) with
+  | .ok ((_, .name "sp1"), ("sp1", .alias (.struct "Token") _) :: _, 2) => true
+  | _ => false
+#guard match ((captureExpr C (.field (.name "a") "token")).runFrom { funs := [] }
+    ([("a", .mem (.struct "Account") [])], 1)) with
+  | .ok ((_, .name "mv1"), ("mv1", .mem (.struct "Token") _) :: _, 2) => true
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ReferenceElement
