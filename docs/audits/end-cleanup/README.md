@@ -129,18 +129,20 @@ WordLevel.
 
 ## Decision and cut list
 
-`Q-EC1-COMPILER` (keep the compiler on master, B, or only in the archive tag, A) is
-pending with the user. The recommendation is A, because H9970 still parks the compiler
-goals. Under H10287 the ec2 lane creates and pushes the tag
-`archive/full-before-end-cleanup` from the master commit it cuts, once the answer is in.
+**`Q-EC1-COMPILER`: B now (H11648).** The compiler stays on master. Variant A is
+revisited after the unparked compiler goals finish.
 
-The cut-list input for ec2a–ec2d is the file for the chosen variant: `outside-A.tsv` or
-`outside-B.tsv`. Re-measure it with `reach.py --cone --base <the commit ec2 cuts>`. For
-A, `cone.json` variant `A` adds:
+**The cut list that ec2a–ec2d take as input is `outside-B.tsv`**, measured at `8bacf623`:
+7,004 modules and 1,066,610 lines. It keeps every registered goal and the compiler
+modules those goals import. Re-run `reach.py --cone --base <the commit ec2 cuts>` at each
+lane's base, because master moves. The ec2 lane creates the archive tag
+`archive/full-before-end-cleanup` from the commit it cuts (H10287).
 
-- `broken_imports`: the 61 kept modules that must stop importing the compiler, in the
-  same merge as the deletion;
-- `blockers`: the five goals that are not parked but are proved inside the compiler;
-- `roots` and `pinned_proofs`: the kept roots.
-
-A also needs the `finishProofs` goal change described under "Notes on A".
+**`Q-EC1-FINISH`: B (H11649).** `finishProofs` keeps `projectFinished`'s list, with the
+undeclared `Solidity.Correctness.Lowering.lowerLoops_correct` replaced by its declared
+name. That edit belongs to a goal step scoped to `Solidity/Goals/EndCleanup.lean`, not to
+ec1. The nearest declared theorem is
+`Solidity.Correctness.Lowering.lowerLoopsFamily_correct : Loops.LoopFamilyCorrect`
+(`Correctness/Lowering/Loops/Correct.lean:63`). It does not prove `lowerLoopsCorrect`,
+which is still `Unstated` in `Goals/Loops.lean`, so that step has to confirm the name.
+`endCleanupPreserves` stays blocked until the compiler proofs land.
