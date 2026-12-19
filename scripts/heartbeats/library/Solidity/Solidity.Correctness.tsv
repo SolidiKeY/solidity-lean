@@ -316,6 +316,7 @@ Lowering.Total.OperationOverflowNativeArithmetic	3716
 Lowering.Total.OperationOverflowNativeExpression	2495
 Lowering.Total.OperationOverflowRecursiveStorageCopy	21509
 Lowering.Total.OperationOverflowReference	1
+Lowering.Total.OperationOverflowReference.ActiveStateMemory	2354	c06a57018b78f631
 Lowering.Total.OperationOverflowReference.History	4239
 Lowering.Total.OperationOverflowReference.InvocationFrames	2078
 Lowering.Total.OperationOverflowReference.ObservationOutcome	3748
