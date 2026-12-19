@@ -200,8 +200,8 @@ Lowering.Total.Decode.FullDomain.TypePaths	2737
 Lowering.Total.Decode.LexicalScope	71201
 Lowering.Total.Decode.Marked	2774
 Lowering.Total.Decode.MetadataRepresentation	1861
-Lowering.Total.Decode.RegisteredAnnotation	98407
-Lowering.Total.Decode.RegisteredAnnotation.Provenance	73792
+Lowering.Total.Decode.RegisteredAnnotation	98406	c06a57018b78f631
+Lowering.Total.Decode.RegisteredAnnotation.Provenance	86119	c06a57018b78f631
 Lowering.Total.Decode.Self	276
 Lowering.Total.Decode.Spelling	24
 Lowering.Total.Decode.SuccessfulContext	609
@@ -261,7 +261,7 @@ Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.ExternalCal
 Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Literal	15313
 Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Modular	17885
 Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.NonScalar	7468
-Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Registered	7946
+Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Registered	7946	c06a57018b78f631
 Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Tuple	14923
 Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Unary	100453
 Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Wrapping	12813
