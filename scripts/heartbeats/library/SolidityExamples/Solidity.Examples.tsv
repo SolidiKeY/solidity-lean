@@ -341,7 +341,7 @@ Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
-Goals.OffCriticalPath	47696	c06a57018b78f631
+Goals.OffCriticalPath	47709	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -349,7 +349,7 @@ Goals.PartialVerificationSound	7117	c06a57018b78f631
 Goals.Pins	229024	c06a57018b78f631
 Goals.Plan	1	c06a57018b78f631
 Goals.Playground	2571	c06a57018b78f631
-Goals.ProseCalibrated	5708	c06a57018b78f631
+Goals.ProseCalibrated	5707	c06a57018b78f631
 Goals.ReentrancyShowcase	53631
 Goals.Shrink	16
 Goals.SoundnessRedTeam	23979	c06a57018b78f631
@@ -360,7 +360,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13553	c06a57018b78f631
+Goals.VerifierPackageIndependent	13555	c06a57018b78f631
 Goals.WordLevel	8	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
@@ -464,6 +464,7 @@ Lowering.Total.OperationOverflowStorageCopyWrites	5906
 Lowering.Total.OperationOverflowStorageStoreCorrespondence	5538
 Lowering.Total.OperationOverflowSubframes	4401
 Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices	5957	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistStoragePush	14955	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry	22230	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples	45283	c06a57018b78f631
 Lowering.Total.Pipeline.Simulation.ExternalSendCompose	8875	c06a57018b78f631
