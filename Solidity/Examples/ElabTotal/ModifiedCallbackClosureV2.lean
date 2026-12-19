@@ -1335,6 +1335,9 @@ example := @Generic.decodeBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) 
 example := @Generic.erc7201Literal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @Generic.publicDecodeTuple_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @Generic.internalDecodeMalformed_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafUnary_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafBinary_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafShortCircuit_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 end GenericHoist
 
 end MeasuredClosure
