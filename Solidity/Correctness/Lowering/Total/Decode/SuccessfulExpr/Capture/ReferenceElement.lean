@@ -14,6 +14,7 @@ and `structWidths` rows as inputs. Fixed-length heads have the same at any in-bo
 (`capture_fixed_index_context`, `capture_mem_fixed_index_context`). A state variable head
 (`capture_state_index_context`) has the same, its element rows read from the contract's `widths`.
 A reference-typed member of a state struct has the same (`capture_state_member_context`).
+In all of these the kept branch never occurs (`element_capture_emits`).
 -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (Syn STy Typed)
@@ -774,5 +775,83 @@ theorem capture_state_member_context (S : Source.Ctx) (L : List (String × STy))
   · refine .inr ⟨y, output, spelling, ?_⟩
     rw [bindings, state_field_shape C locals x f s unbound root field]
     exact .cons _ (.storage C S w member) prior
+
+/-- A successful capture of an index or member head whose synthesis is a reference path emits
+a declaration: only names are kept. -/
+theorem reference_capture_emits (e : RawExpr)
+    (head : (∃ a k, e = .index a k) ∨ ∃ a f, e = .field a f)
+    {sc locals next memo out locals' next' memo'}
+    (ref : (∃ R sp, synth C locals.toNCtx e = .ok (.path (.ref R) sp)) ∨
+      ∃ R mp, synth C locals.toNCtx e = .ok (.mpath (.ref R) mp))
+    (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals', next')), memo')) :
+    out.1 ≠ [] := by
+  intro kept
+  obtain ⟨E, hE⟩ : ∃ E, e = E := ⟨e, rfl⟩
+  rcases head with ⟨a, k, rfl⟩ | ⟨a, f, rfl⟩ <;>
+    simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+      MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+      Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+      StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run <;>
+    rw [hE] at run ref
+  all_goals
+    rcases ref with ⟨R, sp, hs⟩ | ⟨R, mp, hs⟩ <;>
+    simp only [hs] at run <;>
+    subst hE <;>
+    simp only [bind, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure, Except.bind,
+      Except.pure, pure, captureRef_run, captureAs_run] at run <;>
+    split at run <;>
+    first
+    | cases run
+    | (have h := congrArg (fun q => q.1.1.1) (Except.ok.inj run)
+       simp only [kept] at h
+       cases h)
+
+/-- Every successful capture of an index `a[k]` or a member `a.f` emits a declaration, so the kept
+branch of the element and member theorems above never occurs: only literals and names are kept. -/
+theorem element_capture_emits (e : RawExpr)
+    (head : (∃ a k, e = .index a k) ∨ ∃ a f, e = .field a f)
+    {sc locals next memo out locals' next' memo'}
+    (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals', next')), memo')) :
+    out.1 ≠ [] := by
+  intro kept
+  cases hs : synth C locals.toNCtx e with
+  | error err =>
+    rcases head with ⟨a, k, rfl⟩ | ⟨a, f, rfl⟩ <;>
+    simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+      MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+      Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+      StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run <;>
+    cases run
+  | ok t =>
+    rcases t with ⟨(q | R), sp⟩ | ⟨(q | R), mp⟩ | ⟨p, v⟩
+    all_goals first
+      | exact reference_capture_emits C e head (.inl ⟨_, _, hs⟩) run kept
+      | exact reference_capture_emits C e head (.inr ⟨_, _, hs⟩) run kept
+      | skip
+    all_goals try (cases sp)
+    all_goals try (cases mp)
+    all_goals
+      obtain ⟨E, hE⟩ : ∃ E, e = E := ⟨e, rfl⟩
+      rcases head with ⟨a, k, rfl⟩ | ⟨a, f, rfl⟩ <;>
+        simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+          MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+          Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+          StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] at run <;>
+        rw [hE] at run hs
+      all_goals
+        simp only [hs, TExpr.toVal?] at run
+        simp only [bind, pure, ReaderT.bind, StateT.bind, StateT.get, ReaderT.pure, StateT.pure,
+          Except.bind, Except.pure] at run
+        cases hfn : (rawFnTyOfExpr? C locals E).orElse (fun _ => fnTyOfExpr C locals E) <;>
+          cases hb : bytesOf? C locals E <;>
+          cases ha : markOf? C locals "#address" E <;>
+          cases he : markOf? C locals "#enum" E <;>
+          simp only [hfn, hb, ha, he, List.forIn_cons, List.forIn_nil,
+            bind, pure, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+            Except.bind, Except.pure, captureAs_run] at run <;>
+          cases hf : checkFresh C locals (toString (Var.fresh "se" next)) <;>
+          simp only [hf, Except.map, declareShape_run, ECtx.setShape, beq_self_eq_true,
+            ↓reduceIte] at run <;>
+          (cases run <;> cases kept)
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
