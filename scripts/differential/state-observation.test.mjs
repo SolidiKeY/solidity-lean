@@ -481,3 +481,151 @@ test('actual internal refund and reverted logs are not replaced by merged output
   failure.execution.value.result.execResult.runState.interpreter._result.logs[0][2][0] = 0;
   assert.equal(canonicalWireV2(failed), saved);
 });
+
+
+import {observeReferenceSequenceV2, tallySequenceV2, replayIdentityV2, sealReplayV2,
+  checkReplayV2, ReplayIdentityError, sequenceSchemaV2, replaySchemaV2} from './state-observation.mjs';
+const hex = bytes => '0x' + Buffer.from(bytes).toString('hex');
+// Empty calldata adds `step` to slot0; nonempty calldata writes 99 then reverts with aa.
+const counter = step => '36600e5760005460' + step + '01600055005b606360005560aa60005360016000fd';
+const counterCalls = step => [
+  {identity:'deploy', to:null, data:hex(creationCode(counter(step)))},
+  {identity:'bump-1', to:{deployed:'0'}, data:'0x'},
+  {identity:'bump-2', to:{deployed:'0'}, data:'0x'},
+  {identity:'revert', to:{deployed:'0'}, data:'0x00'},
+  {identity:'bump-3', to:{deployed:'0'}, data:'0x'}];
+const slot0 = (step, deployed) => cellAt(step.boundaries.after.world, deployed, '0x' + '0'.repeat(64));
+
+test('sequence schemas are versioned separately from the wire profile', () => {
+  assert.equal(sequenceSchemaV2, 'df2-observation-sequence/2.2.0');
+  assert.equal(replaySchemaV2, 'df2-observation-replay/2.2.0');
+});
+
+test('successive real calls on one deployment retain updates, rollback and complete failure payload', async () => {
+  const seq = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), counterCalls('01'));
+  assert.equal(seq.complete, true);
+  assert.deepEqual(seq.remaining, []);
+  assert.deepEqual(seq.reached.map(s => s.status), ['succeeded','succeeded','succeeded','failed','succeeded']);
+  const deployed = seq.reached[0].created;
+  assert.ok(deployed);
+  assert.deepEqual(seq.reached.slice(1).map(s => s.created), [null, null, null, null]);
+  assert.deepEqual(seq.reached.slice(1).map(s => slot0(s, deployed)), ['0x01','0x02','0x02','0x03']);
+  assert.equal(seq.reached[3].exception, 'revert');
+  assert.equal(seq.reached[3].returnData, '0xaa');
+  // The reverted write of 99 is absent from the failed frame's committed world.
+  assert.deepEqual(seq.reached[3].boundaries.frames[0].committed.world.storage,
+    seq.reached[3].boundaries.frames[0].entered.world.storage);
+  assert.deepEqual(tallySequenceV2(seq), {succeeded:4, failed:1, invalid:0, exhausted:0,
+    interrupted:0, incomplete:0, unexecuted:0});
+});
+
+test('state-only differences survive identical statuses and return bytes', async () => {
+  const one = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), counterCalls('01'));
+  const two = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), counterCalls('02'));
+  const projection = seq => seq.reached.slice(1).map(s => [s.status, s.exception, s.returnData]);
+  assert.deepEqual(projection(one), projection(two));
+  assert.equal(slot0(one.reached[4], one.reached[0].created), '0x03');
+  assert.equal(slot0(two.reached[4], two.reached[0].created), '0x06');
+  assert.notEqual(wireDigestV2(one.reached[4]), wireDigestV2(two.reached[4]));
+});
+
+test('non-revert EVM failure is an outcome; host exhaustion stops and retains the unexecuted suffix', async () => {
+  const failing = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), [
+    {identity:'deploy', to:null, data:hex(creationCode('fe'))},
+    {identity:'invalid-op', to:{deployed:'0'}, data:'0x'},
+    {identity:'after', to:{deployed:'0'}, data:'0x'}]);
+  assert.deepEqual(failing.reached.map(s => s.status), ['succeeded','failed','failed']);
+  assert.equal(failing.reached[1].exception, 'invalid opcode');
+  const vm = await referenceBoundaryMachineV2(20);
+  const looping = await observeReferenceSequenceV2(vm, [
+    {identity:'deploy', to:null, data:hex(creationCode('5b600056'))},
+    {identity:'loop', to:{deployed:'0'}, data:'0x'},
+    {identity:'never-1', to:{deployed:'0'}, data:'0x'},
+    {identity:'never-2', to:null, data:'0x'}]);
+  assert.deepEqual(looping.reached.map(s => s.status), ['succeeded','exhausted']);
+  assert.match(looping.reached[1].error, /budget exhausted/);
+  assert.deepEqual(looping.reached[1].boundaries.unfinishedFrames, ['0']);
+  assert.deepEqual(looping.remaining, ['never-1','never-2']);
+  assert.equal(looping.complete, false);
+  assert.deepEqual(tallySequenceV2(looping), {succeeded:1, failed:0, invalid:0, exhausted:1,
+    interrupted:0, incomplete:0, unexecuted:2});
+  const invalid = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), [
+    {identity:'missing', to:{deployed:'0'}, data:'0x'}, {identity:'later', to:null, data:'0x'}]);
+  assert.deepEqual(invalid.reached.map(s => s.status), ['invalid']);
+  assert.deepEqual(invalid.remaining, ['later']);
+  // A reverted creation still reports an address; it is not a deployment.
+  const undeployed = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), [
+    {identity:'deploy', to:null, data:'0x60006000fd'}, {identity:'call', to:{deployed:'0'}, data:'0x'}]);
+  assert.deepEqual(undeployed.reached.map(s => [s.status, s.created ?? null]), [['failed', null], ['invalid', null]]);
+});
+
+test('a refused call keeps the reached prefix and the unexecuted suffix', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const real = vm.call;
+  let n = 0;
+  vm.call = options => n++ === 1 ? Promise.reject(Error('continuation unavailable')) : real(options);
+  const seq = await observeReferenceSequenceV2(vm, [{identity:'a', to:null, data:'0x'},
+    {identity:'b', to:null, data:'0x'}, {identity:'c', to:null, data:'0x'}]);
+  assert.deepEqual(seq.reached.map(s => s.status), ['succeeded', 'interrupted']);
+  assert.match(seq.reached[1].error, /continuation unavailable/);
+  assert.deepEqual(seq.remaining, ['c']);
+  assert.equal(tallySequenceV2(seq).interrupted, 1);
+});
+
+test('capture errors make a sequence incomplete without changing the actual outcome', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  vm.evm.stateManager.extraUnauditedField = true;
+  const seq = await observeReferenceSequenceV2(vm, [{identity:'empty', to:'0x' + '0'.repeat(37) + '777', data:'0x'}]);
+  assert.equal(seq.reached[0].status, 'succeeded');
+  assert.equal(seq.reached[0].observation, 'incomplete');
+  assert.equal(seq.complete, false);
+  assert.equal(tallySequenceV2(seq).incomplete, 1);
+});
+
+test('call descriptions are exact wire data', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  for (const [bad, reason] of [[[{identity:'x', to:null, data:'0xAB'}], /lowercase hex/],
+    [[{identity:'x', to:null, data:'0x', gas:'1'}], /unknown call field/],
+    [[{identity:'', to:null, data:'0x'}], /nonempty string/],
+    [[{identity:'x', to:null, data:'0x', value:'01'}], /decimal/],
+    [[{identity:'x', to:'0xAB' + '0'.repeat(38), data:'0x'}], /lowercase address/],
+    [[{identity:'x', to:{deployed:'00'}, data:'0x'}], /\{deployed\}/],
+    [[{identity:'x', to:null, data:'0x'}, {identity:'x', to:null, data:'0x'}], /duplicate call identity/],
+    [[{identity:'x', data:1}], /typed string encoding|only null/]])
+    await assert.rejects(observeReferenceSequenceV2(vm, bad), reason);
+  await assert.rejects(observeReferenceSequenceV2(await machine(), []), /boundary machine/);
+});
+
+test('replay re-executes deterministically and rejects every changed identity component', async () => {
+  const calls = counterCalls('01');
+  const components = {fixture:{name:'counter'}, source:{runtime:counter('01')}, calls,
+    compiler:{bytecode:'hand-assembled'}, observation:{schema:schemaV2, sequence:sequenceSchemaV2,
+      policy:comparisonPolicyV2, machine:{stepLimit:'5000000', captureCreations:false, captureCalls:false}}};
+  const first = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), calls);
+  const saved = parseCanonicalWireV2(canonicalWireV2(sealReplayV2(components, first)));
+  const again = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), calls);
+  assert.equal(checkReplayV2(saved, components, again), 'replayed');
+  for (const key of Object.keys(components)) {
+    const changed = {...components, [key]:{changed:key}};
+    assert.throws(() => checkReplayV2(saved, changed, again),
+      e => e instanceof ReplayIdentityError && e.changed.length === 1 && e.changed[0] === key);
+  }
+  // Calls and machine configuration are bound to what actually executed.
+  const other = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), counterCalls('02'));
+  assert.throws(() => checkReplayV2(saved, components, other), e => e.changed?.join() === 'calls');
+  assert.throws(() => sealReplayV2(components, other), e => e.changed?.join() === 'calls');
+  const budget = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(1000), calls);
+  assert.throws(() => checkReplayV2(saved, components, budget), e => e.changed?.join() === 'observation');
+  // Same identity, different result (hidden pre-state): nondeterministic, not a mismatch.
+  const perturbed = await referenceBoundaryMachineV2();
+  await perturbed.evm.stateManager.putAccount(address(5n), new Account(0n, 1n));
+  assert.equal(checkReplayV2(saved, components, await observeReferenceSequenceV2(perturbed, calls)),
+    'nondeterministic');
+  assert.throws(() => replayIdentityV2({...components, extra:'1'}), /exactly/);
+  const {fixture, ...missing} = components;
+  assert.throws(() => replayIdentityV2(missing), /exactly/);
+  assert.throws(() => checkReplayV2({...saved, schema:'df2-observation-replay/2.1.0'}, components, again), /schema/);
+  // Call order is identity: a permuted sequence is a different replay.
+  assert.notEqual(replayIdentityV2(components).calls,
+    replayIdentityV2({...components, calls:[...calls].reverse()}).calls);
+});
