@@ -135,6 +135,41 @@ example (μ : ElabV2.Call → ElabScope → α)
     cases hc
     exact .inr ⟨rfl, rfl, rfl⟩
 
+/-- State-sensitive companion of the success control: index agreement is
+assumed only at the state and memo returned by base evaluation and capture,
+so the conclusion needs `base_run` and `capture_run` to reach it. -/
+example (μ : ElabV2.Call → ElabScope → α)
+    (knot : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (cutoff : α)
+    (sc : ElabScope) (st s1 s2 : ECtx × Nat) (memo m1 m2 : CallMemo)
+    (P Pc : SProg C) (base held : RawExpr)
+    (base_run : knot (.hoist (.call "base" [])) sc st memo = .ok (((P, base), s1), m1))
+    (capture_run : captureExpr C base sc s1 m1 = .ok (((Pc, held), s2), m2))
+    (base_lt : WellFoundedRelation.rel (μ (.hoist (.call "base" [])) sc) cutoff)
+    (index_at : knot (.hoist (.call "g" [])) sc s2 m2 =
+      ElabV2.cut μ cutoff knot (.hoist (.call "g" [])) sc s2 m2) :
+    knotF C knot (.hoist (.index (.call "base" []) (.call "g" []))) sc st memo =
+      knotF C (ElabV2.cut μ cutoff knot)
+        (.hoist (.index (.call "base" []) (.call "g" []))) sc st memo := by
+  apply knotF_index_cut_run_eq C μ knot cutoff _ _ sc st memo
+    (fun child s m => (child = .call "base" [] ∧ s = st ∧ m = memo) ∨
+      (child = .call "g" [] ∧ s = s2 ∧ m = m2))
+  · intro child _ s m h
+    rcases h with ⟨hc, hs, hm⟩ | ⟨hc, hs, hm⟩
+    · subst child; subst s; subst m
+      rw [call_run, call_run]
+      exact index_cut_callback_run_eq C μ knot cutoff _ sc st memo base_lt
+    · subst child; subst s; subst m
+      rw [call_run, call_run]
+      exact index_at
+  · exact .inl ⟨rfl, rfl, rfl⟩
+  · intro P' base' s1' m1' hb s2' m2' reached
+    rw [call_run, base_run] at hb
+    cases hb
+    rcases (effect_reached C sc base s1 s2' m1 m2').mp reached with ⟨Pc', held', hc⟩
+    rw [capture_run] at hc
+    cases hc
+    exact .inr ⟨rfl, rfl, rfl⟩
+
 /-- A failing capture creates no second-child certificate, even though the
 base succeeded and the syntax asks for an effectful index. -/
 example (μ : ElabV2.Call → ElabScope → α)
