@@ -5214,7 +5214,6 @@ import Solidity.Yul.Compilation.PureLowering
 import Solidity.Yul.Compilation.PureStatements
 import Solidity.Yul.Compilation.PureVisitorShapes
 import Solidity.Yul.Compilation.QuotientExpressions
-import Solidity.Yul.Compilation.QuotientMachine
 import Solidity.Yul.Compilation.Relocation
 import Solidity.Yul.Compilation.RemainingWordBridges
 import Solidity.Yul.Compilation.ResultAssignment
@@ -5239,7 +5238,6 @@ import Solidity.Yul.Compilation.SignedExecution
 import Solidity.Yul.Compilation.SignedExpressions
 import Solidity.Yul.Compilation.SignedInstructionCertificates
 import Solidity.Yul.Compilation.SignedMachine
-import Solidity.Yul.Compilation.SignedQuotientMachine
 import Solidity.Yul.Compilation.Slices
 import Solidity.Yul.Compilation.SlotSemantics
 import Solidity.Yul.Compilation.SourceLoop
@@ -5255,7 +5253,6 @@ import Solidity.Yul.Compilation.SwitchCompletion
 import Solidity.Yul.Compilation.SwitchSequence
 import Solidity.Yul.Compilation.SwitchSequenceCompletion
 import Solidity.Yul.Compilation.TraceFrameCapacity
-import Solidity.Yul.Compilation.UnaryBranch
 import Solidity.Yul.Compilation.UnaryMachine
 import Solidity.Yul.Compilation.WhileWordExecution
 import Solidity.Yul.Compilation.WordBlockExecution
@@ -5266,7 +5263,6 @@ import Solidity.Yul.Compilation.WordExecution
 import Solidity.Yul.Compilation.WordExpressions
 import Solidity.Yul.Compilation.WordInstructionCertificates
 import Solidity.Yul.Compilation.WordMachine
-import Solidity.Yul.Compilation.WordVisitorShapes
 import Solidity.Yul.Compilation.ZeroControlCompilation
 import Solidity.Yul.Compilation.ZeroControlCompletion
 import Solidity.Yul.Compilation.ZeroLoopScope
