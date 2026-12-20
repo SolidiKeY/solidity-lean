@@ -260,7 +260,6 @@ import Solidity.Backend.Scalar.Axioms
 import Solidity.Backend.Selection.P20Consumer
 import Solidity.Backend.Selection.PremisesV2
 import Solidity.Backend.Selection.ScalarSequenceFrames
-import Solidity.Backend.Selection.StructuredIRComposition
 import Solidity.Backend.StorageOps.AggregatePopRootFrames
 import Solidity.Backend.StorageOps.AlternatingLifecycle
 import Solidity.Backend.StorageOps.CopyHeaders
