@@ -240,6 +240,133 @@ theorem evalLocalBin_none_iff (p : PrimTy) (op : BinOp) (hacc : op.accepts p = t
   rw [evalLocalBin_word]
   cases op.evalT hacc a b <;> simp only [Option.map_none, Option.map_some, Option.some_ne_none]
 
+/-- The local relation depends only on the word locals. -/
+theorem LocalRel.of_locals {C : Contract} {H : HTy} {Γ : Ctx} {base : Nat} {env : TEnv C H Γ}
+    {ws ws' : WState} (h : LocalRel base env ws) (he : ws'.locals = ws.locals) :
+    LocalRel base env ws' := by
+  intro p i
+  rw [he]
+  exact h p i
+
+/-- A pilot storage write changes no word local, so it preserves the typed local
+relation. This composes local arithmetic with the existing storage-write pass. -/
+theorem LocalRel.store {C : Contract} {H : HTy} {Γ : Ctx} {base : Nat} {env : TEnv C H Γ}
+    {ws ws' : WState} (h : LocalRel base env ws) {G : Geometry} {P : Params}
+    {w : Nat} {l : Solidity.Goals.Shrink.Loc} {e : WExpr} (hr : (WStmt.store w l e).run G P ws = some ws') :
+    LocalRel base env ws' := by
+  refine h.of_locals ?_
+  simp only [WStmt.run, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+    Option.some.injEq] at hr
+  obtain ⟨_, _, _, _, rfl⟩ := hr
+  rfl
+
+/-- The pilot word of an unsigned result checked by `ofInt?`: the integer itself
+when it fits in 256 bits, and failure otherwise. -/
+theorem uint_ofInt_word (n : Int) :
+    (PrimTy.ofInt? .uint n).map (PrimTy.word .uint) =
+      if 0 ≤ n ∧ n < ((2 ^ 256 : Nat) : Int) then some n.toNat else none := by
+  simp only [PrimTy.ofInt?, PrimTy.inRange, decide_eq_true_eq]
+  split <;> rfl
+
+/-- The same check on a natural number. -/
+theorem uint_ofNat_word (n : Nat) :
+    (PrimTy.ofInt? .uint (n : Int)).map (PrimTy.word .uint) =
+      if n < 2 ^ 256 then some n else none := by
+  rw [uint_ofInt_word]
+  by_cases h : n < 2 ^ 256
+  · rw [if_pos ⟨Int.natCast_nonneg n, Int.ofNat_lt.mpr h⟩, if_pos h, Int.toNat_natCast]
+  · rw [if_neg (fun hc => h (Int.ofNat_lt.mp hc.2)), if_neg h]
+
+/-- A raw unsigned operand, as a typed value. -/
+def uintOfWord (a : Nat) (h : a < 2 ^ 256) : PrimTy.uint.Denote :=
+  ⟨a, by simp only [PrimTy.inRange, decide_eq_true_eq]; exact ⟨Int.natCast_nonneg a, Int.ofNat_lt.mpr h⟩⟩
+
+theorem word_uintOfWord (a : Nat) (h : a < 2 ^ 256) :
+    PrimTy.word .uint (uintOfWord a h) = a := Int.toNat_natCast a
+
+/-- Unsigned arithmetic on in-range words, in terms of the raw integers. -/
+theorem evalLocalBin_uint_raw (op : BinOp) (ha : op.isArith = true)
+    (hacc : op.accepts .uint = true) {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256) :
+    evalLocalBin .uint op hacc a b =
+      ((op.arithInt a b).bind (PrimTy.ofInt? .uint)).map (PrimTy.word .uint) := by
+  have h := evalLocalBin_uint_arith op ha hacc (uintOfWord a hA) (uintOfWord b hB)
+  rwa [word_uintOfWord, word_uintOfWord] at h
+
+/-- Checked unsigned addition: the sum, or failure on overflow. -/
+theorem evalLocalBin_uint_add {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256) :
+    evalLocalBin .uint .add rfl a b = if a + b < 2 ^ 256 then some (a + b) else none := by
+  rw [evalLocalBin_uint_raw .add rfl rfl hA hB]
+  have h : BinOp.add.arithInt (a : Int) b = some ((a + b : Nat) : Int) := by
+    rw [Int.natCast_add]; rfl
+  rw [h, Option.bind_some]
+  exact uint_ofNat_word (a + b)
+
+/-- Checked unsigned subtraction: the difference, or failure on underflow. -/
+theorem evalLocalBin_uint_sub {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256) :
+    evalLocalBin .uint .sub rfl a b = if b ≤ a then some (a - b) else none := by
+  rw [evalLocalBin_uint_raw .sub rfl rfl hA hB]
+  simp only [BinOp.arithInt, Option.bind_some]
+  by_cases h : b ≤ a
+  · rw [← Int.ofNat_sub h, uint_ofNat_word, if_pos (Nat.lt_of_le_of_lt (Nat.sub_le a b) hA),
+      if_pos h]
+  · rw [uint_ofInt_word, if_neg (by omega), if_neg h]
+
+/-- Checked unsigned multiplication: the product, or failure on overflow. -/
+theorem evalLocalBin_uint_mul {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256) :
+    evalLocalBin .uint .mul rfl a b = if a * b < 2 ^ 256 then some (a * b) else none := by
+  rw [evalLocalBin_uint_raw .mul rfl rfl hA hB]
+  have h : BinOp.mul.arithInt (a : Int) b = some ((a * b : Nat) : Int) := by
+    rw [Int.natCast_mul]; rfl
+  rw [h, Option.bind_some]
+  exact uint_ofNat_word (a * b)
+
+/-- Unsigned division: the quotient, or failure on a zero divisor. -/
+theorem evalLocalBin_uint_div {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256) :
+    evalLocalBin .uint .div rfl a b = if b = 0 then none else some (a / b) := by
+  rw [evalLocalBin_uint_raw .div rfl rfl hA hB]
+  simp only [BinOp.arithInt, Int.natCast_eq_zero]
+  by_cases h : b = 0
+  · simp only [h, if_true, Option.bind_none, Option.map_none]
+  · rw [if_neg h, if_neg h, Option.bind_some, ← Int.ofNat_tdiv, uint_ofNat_word,
+      if_pos (Nat.lt_of_le_of_lt (Nat.div_le_self a b) hA)]
+
+/-- Unsigned remainder: the remainder, or failure on a zero divisor. -/
+theorem evalLocalBin_uint_mod {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256) :
+    evalLocalBin .uint .mod rfl a b = if b = 0 then none else some (a % b) := by
+  rw [evalLocalBin_uint_raw .mod rfl rfl hA hB]
+  simp only [BinOp.arithInt, Int.natCast_eq_zero]
+  by_cases h : b = 0
+  · simp only [h, if_true, Option.bind_none, Option.map_none]
+  · rw [if_neg h, if_neg h, Option.bind_some, ← Int.ofNat_tmod, uint_ofNat_word,
+      if_pos (Nat.lt_of_le_of_lt (Nat.mod_le a b) hA)]
+
+/-- Wrapping unsigned addition never fails and reduces modulo `2^256`. -/
+theorem evalLocalBin_uint_addW {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256) :
+    evalLocalBin .uint .addW rfl a b = some ((a + b) % 2 ^ 256) := by
+  rw [evalLocalBin_uint_raw .addW rfl rfl hA hB]
+  have h : BinOp.addW.arithInt (a : Int) b = some (((a + b) % 2 ^ 256 : Nat) : Int) := by
+    rw [Int.natCast_emod, Int.natCast_add]; rfl
+  rw [h, Option.bind_some, uint_ofNat_word, if_pos (Nat.mod_lt _ (by decide))]
+
+/-- Wrapping unsigned subtraction never fails and reduces modulo `2^256`. -/
+theorem evalLocalBin_uint_subW {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256) :
+    evalLocalBin .uint .subW rfl a b = some ((a + 2 ^ 256 - b) % 2 ^ 256) := by
+  rw [evalLocalBin_uint_raw .subW rfl rfl hA hB]
+  simp only [BinOp.arithInt, Option.bind_some, Semantics.uintBound]
+  have hc : ((a : Int) - b) % ((2 ^ 256 : Nat) : Int) =
+      (((a + 2 ^ 256 - b) % 2 ^ 256 : Nat) : Int) := by
+    rw [Int.natCast_emod, Int.ofNat_sub (by omega), Int.natCast_add,
+      Int.add_comm (a : Int), Int.add_sub_assoc, Int.add_emod_left]
+  rw [hc, uint_ofNat_word, if_pos (Nat.mod_lt _ (by decide))]
+
+/-- Wrapping unsigned multiplication never fails and reduces modulo `2^256`. -/
+theorem evalLocalBin_uint_mulW {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256) :
+    evalLocalBin .uint .mulW rfl a b = some (a * b % 2 ^ 256) := by
+  rw [evalLocalBin_uint_raw .mulW rfl rfl hA hB]
+  have h : BinOp.mulW.arithInt (a : Int) b = some ((a * b % 2 ^ 256 : Nat) : Int) := by
+    rw [Int.natCast_emod, Int.natCast_mul]; rfl
+  rw [h, Option.bind_some, uint_ofNat_word, if_pos (Nat.mod_lt _ (by decide))]
+
 /-- The existing guarded EVM tail computes the same encoded result, or reverts.
 Success changes only the stack. -/
 theorem local_bin_tail {p : PrimTy} {op : BinOp} (hop : Evm.binInFrag op p = true)
