@@ -1128,3 +1128,24 @@ test('real end to end: Lean boundaries agree with the reference EVM at every ste
       assert.deepEqual([compare(failedDeploy).status, compare(failedDeploy).at], ['mismatch', 0]);
     } finally { removeTree(dir, {recursive:true, force:true}); }
   });
+
+import {layoutBatchCommandV2, leanLayoutsV2} from './state-observation.mjs';
+test('layout batch: one import header, indexed markers, read back in order', () => {
+  const dir = tempDir(join(tmpdir(), 'lb-'));
+  try {
+    const f = join(dir, 'f.json'); writeFile(f, '{}');
+    const text = layoutBatchCommandV2([{fixture:f, contract:'G'}, {fixture:f, contract:'H'}]);
+    assert.equal(text.match(/^import /gm).length, 2);
+    assert.deepEqual(text.match(/as DF2Layout[0-9]+\.«[GH]»/g), ['as DF2Layout0.«G»', 'as DF2Layout1.«H»']);
+    assert.equal(text.split('\n').slice(2).join('\n'), layoutCommandV2(f, 'G').split('\n').slice(2).join('\n')
+      .replaceAll('DF2Layout.', 'DF2Layout0.').replace('"DF2-LAYOUT "', '"DF2-LAYOUT 0 "') +
+      layoutCommandV2(f, 'H').split('\n').slice(2).join('\n')
+      .replaceAll('DF2Layout.', 'DF2Layout1.').replace('"DF2-LAYOUT "', '"DF2-LAYOUT 1 "'));
+    assert.throws(() => layoutBatchCommandV2([]), /layout batch entries/);
+    assert.throws(() => layoutBatchCommandV2([{fixture:f, contract:'1x'}]), /layout contract name/);
+    const out = Array.from({length:11}, (_, i) => 'DF2-LAYOUT ' + i + ' ' + JSON.stringify({i})).reverse().join('\n');
+    assert.deepEqual(leanLayoutsV2(out, 11).map(x => x.i), [...Array(11).keys()]);
+    assert.throws(() => leanLayoutsV2(out, 12), /entry 11/);
+    assert.throws(() => leanLayoutsV2('x.lean:1:2: error: no\n' + out, 11), /reported an error/);
+  } finally { removeTree(dir, {recursive:true, force:true}); }
+});
