@@ -453,6 +453,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Correctness/IntrinsicSession/Storage/Fuel.lean` | [storage-accounting.md](language.d/storage-accounting.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Storage/Frames.lean` | [storage-accounting.md](language.d/storage-accounting.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Storage/Session.lean` | [storage-accounting.md](language.d/storage-accounting.md) |  |
+| `Solidity/Examples/IntrinsicStorage/Accounting.lean` | [storage-accounting.md](language.d/storage-accounting.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Storage/Control.lean` | [storage-accounting.md](language.d/storage-accounting.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Storage/Program.lean` | [storage-accounting.md](language.d/storage-accounting.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Storage/Complete.lean` | [storage-accounting.md](language.d/storage-accounting.md) |  |
