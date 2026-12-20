@@ -380,8 +380,6 @@ import Solidity.Lowering.G16.ComparisonControls
 import Solidity.Lowering.G16.ComplementControls
 import Solidity.Lowering.G16.SignedNegationControls
 import Solidity.Lowering.G16.UnsignedQuotRemControls
-import Solidity.Lowering.G17.ConditionalControls
-import Solidity.Lowering.G17.IndexCaptureControls
 import Solidity.Lowering.G19.AssignmentBlocksControls
 import Solidity.Lowering.G19.AssignmentDoWhileBreakControls
 import Solidity.Lowering.G19.AssignmentDoWhileContinueControls

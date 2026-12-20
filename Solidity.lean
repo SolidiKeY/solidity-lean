@@ -3720,12 +3720,7 @@ import Solidity.Lowering.G16.Complement
 import Solidity.Lowering.G16.PanicGuard
 import Solidity.Lowering.G16.SignedNegation
 import Solidity.Lowering.G16.UnsignedQuotRem
-import Solidity.Lowering.G17.Conditional
-import Solidity.Lowering.G17.IndexBounds
-import Solidity.Lowering.G17.IndexCapture
 import Solidity.Lowering.G17.OperandStore
-import Solidity.Lowering.G17.ShortCircuit
-import Solidity.Lowering.G17.ShortCircuitSource
 import Solidity.Lowering.G19.AssignmentBlocks
 import Solidity.Lowering.G19.AssignmentDoWhileBreak
 import Solidity.Lowering.G19.AssignmentDoWhileContinue

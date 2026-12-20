@@ -555,8 +555,6 @@ import Solidity.Lowering.G16.AddressLiterals
 import Solidity.Lowering.G16.Comparisons
 import Solidity.Lowering.G16.Complement
 import Solidity.Lowering.G16.SignedNegation
-import Solidity.Lowering.G17.Conditional
-import Solidity.Lowering.G17.IndexBounds
 import Solidity.Lowering.P8.ConditionalAssemblyV2
 import Solidity.Lowering.P8.DeclarationGraphCheck
 import Solidity.Lowering.P8.DeclarationGraphConstraints
