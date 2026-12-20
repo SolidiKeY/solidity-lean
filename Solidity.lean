@@ -1613,9 +1613,6 @@ import Solidity.Backend.Selection.P20Consumer
 import Solidity.Backend.Selection.P20ConsumerInterface
 import Solidity.Backend.Selection.Premises
 import Solidity.Backend.Selection.PremisesV2
-import Solidity.Backend.Selection.ScalarSequence
-import Solidity.Backend.Selection.ScalarSequenceFrames
-import Solidity.Backend.Selection.ScalarSequenceResources
 import Solidity.Backend.Selection.SignedSelection
 import Solidity.Backend.Selection.StackSelection
 import Solidity.Backend.Selection.StructuredExecution

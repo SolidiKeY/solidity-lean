@@ -248,7 +248,6 @@ import Solidity.Backend.Selection.ExecutionTraceControls
 import Solidity.Backend.Selection.InterfaceV2Controls
 import Solidity.Backend.Selection.LiteralSelectionControls
 import Solidity.Backend.Selection.P20ConsumerControls
-import Solidity.Backend.Selection.ScalarSequenceFrameControls
 import Solidity.Backend.Selection.StructuredIRControls
 import Solidity.Backend.StorageOps.AggregatePopPathControls
 import Solidity.Backend.StorageOps.AggregatePopRootFrameControls
