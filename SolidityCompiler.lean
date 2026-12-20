@@ -313,6 +313,7 @@ import Solidity.Correctness.Lowering.Sim.CoverageV3.Loop
 import Solidity.Correctness.Lowering.Sim.Induction.Knot
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive.CallerCoverage
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV4.Freshness
+import Solidity.Correctness.Lowering.Sim.Match.DiagramV5
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Signed256
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance
 import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance
