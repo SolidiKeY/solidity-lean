@@ -1892,7 +1892,7 @@ this evidence set (resolution recorded below); the separate nine WordValidation
 domains remain uncredited.
 
 Static gate refusal: doc-paths exits1 for adopted master's
-`Solidity/Yul/Compilation/P20InterfaceV2Controls.lean` reference to missing
+Solidity.Yul.Compilation.P20InterfaceV2Controls module (since deleted) reference to missing
 `tests/h62/item2/audit-v09-passes/P20InterfaceV2Controls.lean`. This is preserved
 as an upstream documentation wait, not counted as a passing gate.
 
