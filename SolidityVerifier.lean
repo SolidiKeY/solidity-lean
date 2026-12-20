@@ -183,7 +183,6 @@ import Solidity.Semantics.CtxEquiv.StorageObs
 import Solidity.Semantics.CtxEquiv.Unify
 import Solidity.Semantics.EntryReturn
 import Solidity.Semantics.ExternalReturnDataV2
-import Solidity.Semantics.Panic.Run.UpdateProofs
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.LowerUnroll
 import Solidity.Solkey.ComputedRevert
