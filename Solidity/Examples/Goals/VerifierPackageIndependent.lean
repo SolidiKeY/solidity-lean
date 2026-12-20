@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2260
+info: verifier 2262
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -222,7 +222,7 @@ Solidity.Examples.RedTeam.Typing: AddressRange BytesIntMix ConstantWrite EnumCon
 Solidity.Examples.Reentrancy: Locked NoLock Position
 Solidity.Examples.Roadmap.V16: CallbackConsumers CallbackControls SessionControls
 Solidity.Examples.Site: PlaygroundDraft
-Solidity.Examples.Site.Playground: Compose CoveredRetry LowerUnroll Refuses RetryAgree Sound Witnessed
+Solidity.Examples.Site.Playground: Compose CoveredRetry LoopReturn LowerUnroll Refuses RetryAgree Sound Witnessed
 Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMembers SolcConstructors SolcControlFlow SolcFunctionCalls SolcHigherLevel SolcLoops SolcPayments SolcSmtControlFlow SolcStructsMappings SolcTypes
 Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation AssumptionV2EventCallbacks AssumptionV2EventControl AssumptionV2EventExpressions AssumptionV2EventFamily AssumptionV2EventHorizon AssumptionV2EventRuntime AssumptionV2EventSuccessor AssumptionV2EventSuccessorCorollary DispatchTraversal ExpressionTraversal InferUdvtV2 LoopTraversal ModelWidthV2 ModifierTraversal StatementTraversal TraceClosure
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
@@ -272,7 +272,7 @@ Solidity.Semantics.Panic.Run: Calls Checked Contracts Control Data Loop Receiver
 Solidity.Semantics.RecursiveStorage: Admission Arrays Clear Copy Defaults Legacy Observations Paths Values
 Solidity.Semantics.Storage: Anon Ops TypeLayout Values
 Solidity.Site: Playground PlaygroundDraft
-Solidity.Site.Playground: Compose CoveredRetry Examples LowerUnroll Refuses RetryAgree Sound Witnessed
+Solidity.Site.Playground: Compose CoveredRetry Examples LoopReturnUnroll LowerUnroll Refuses RetryAgree Sound Witnessed
 Solidity.Solkey: ComputedRevert Constructors QuantifiedDiamond ScopedFlip TestSuite
 Solidity.SortCheck: Annotations Faithfulness
 Solidity.Source: Calldata CalldataExamples CalldataLayout CalldataNestedCopyControls CalldataStaticCopyControls Const ConstCheck Ctor Decls Decode DecodeExamples Elaborate ElaborateExamples Elaborated Eval Examples ExprProgress ExpressionTyping FailureApproxControls FailureConstructorControls FailureCursor FailureDeploymentControls FailureDeploymentHorizon FailureDeploymentReceipt FailureEvaluatorApprox FailureEvaluatorGrow FailureEvaluatorGrowControls FailureEvaluatorStability FailureEventControls FailureEventLaws FailureFrameHorizon FailureFrameHorizonControls FailureMachine FailureMachineControls FailureNoCuts FailureNoCutsControls FailureNoCutsEffects FailurePrimitives FailureRequest FailureRequestAdmission FailureRequestAdmissionHorizon FailureRequestAdmissionHorizonControls FailureRequestAdmissionLaws FailureRequestHorizon FailureRequestHorizonControls FailureResources FailureRuntimeControls FailureScopeStability FailureStabilityControls FailureTransactionApprox FailureTransactionControls FailureTransactionGrowth FailureTransactionStability Funds FundsControls Hoare Horizon HorizonApproxExpressions HorizonApproxStatements HorizonConst HorizonDeploy HorizonFuel HorizonGrow Infer Inheritance Ledger LibrarySemantics LibraryTyping Machine ModelWidthV2 Monetary MonetaryExecution MonetaryLaws MonetaryRollback MonetaryRollbackControls MonetaryStorage MonetaryStorageControls MonetaryWorld Observe Overloads Resolve Resolved Semantics SemanticsExamples Session State StmtProgress Syntax Types Typing TypingExamples Units Upstream UserOps Value ValueProgress WellFormed WellTyped World
