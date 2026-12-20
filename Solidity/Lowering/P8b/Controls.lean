@@ -1,13 +1,13 @@
 import Solidity.Lowering.P8b.Domain
 import Solidity.Roadmap.Controls
 
-/-! Contract-only controls reuse G07's published model READ ONLY. They do not
+/-! Contract-only controls reuse the published toy model read only. They do not
 instantiate production SourceSpec, intrinsic world, compiler or full profile. -/
 namespace Solidity.Lowering.P8b.Controls
 open Roadmap Roadmap.Controls
 
-/-- Closed positive certificate on the EXISTING G07 identity model. The
-resource function is literally identity, not selected by classical choice. -/
+/-- Closed positive certificate on the toy identity model; the resource
+function is identity, not selected by classical choice. -/
 def identityCert : Cert (pass toySource toyIntrinsic id) where
   envSound := envSound toySource toyIntrinsic
   envOnto := envOnto toySource toyIntrinsic
@@ -35,7 +35,7 @@ theorem failure : ∃ rt, toyIntrinsic.lang.Admissible rt ∧
       (toy_forward (.fail [7]) quietEnv 0).1 (toy_forward (.fail [7]) quietEnv 0).2 rfl
 
 /-- All structural laws also hold for a WRONG emitter. Therefore they are
-not sufficient evidence for the semantic Cert field of G01 Lowering. -/
+not sufficient evidence for the semantic Cert field of Lowering. -/
 def badEmit : toySource.lang.Prog → toyIntrinsic.World := fun _ => .fail []
 
 theorem bad_agrees :
@@ -53,7 +53,7 @@ theorem bad_no_certificate : ¬ Nonempty (Cert (pass toySource toyIntrinsic badE
   rcases rt with ⟨n,b⟩
   cases b <;> intro h <;> cases h
 
-/-- Genuine G07 divergence is no-failure-admissibility divergence only.
+/-- Genuine toy divergence is no-failure-admissibility divergence only.
 An exhausted loop remains a revert and is not silently included. -/
 theorem loop_no_failure :
     (toyIntrinsic.lang.sem .loop quietEnv).Diverges
