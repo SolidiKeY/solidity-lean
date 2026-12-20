@@ -43,7 +43,8 @@ example : ¬ ∃ chunk : CompilerChunk 1 [], 0 ∈ chunk.members := by
 -- Required membership and classification of the generated tables.
 #guard names.size == (names.foldl (·.insert ·) ({} : Std.HashSet String)).size
 #guard 0 < bound && bound < names.size
-#guard names.zipIdx.all fun (name, id) => !(requiredSeeds.any (under name)) || id < bound
+-- The suffix starting at bound contains exactly the non-members.
+#guard (names.extract bound names.size).all fun name => !(requiredSeeds.any (under name))
 #guard requiredSeeds.all fun seed => names.any (under · seed)
 #guard ["Solidity.Finish.VerifierAssembly", "Solidity.Calculus.Closers",
   "Solidity.Calculus.TacticSyntax", "Solidity.TestSuite.Report", "Solidity.Corpus.Basic",
