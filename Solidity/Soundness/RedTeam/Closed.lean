@@ -1,12 +1,8 @@
 import Solidity.Goals.SoundnessRedTeam
 
-/-! The proof of `Solidity.Goals.soundnessRedTeam`: red-team corpus closure (decision H7150),
-each conjunct the named witness of its catalogued finding (`Soundness/RedTeam.lean`). -/
-
 namespace Solidity.Soundness
 
 open Solidity.Examples.RedTeam in
-/-- Corpus closure holds over the landed corpus: each conjunct is the named witness. -/
 theorem red_team : Solidity.Goals.soundnessRedTeam :=
   ⟨⟨@Solidity.Counterexamples.DeleteFamilyGenericOverlap.delValue_overlap_inconsistent,
     @Solidity.Counterexamples.DeleteFamilyGenericOverlap.selectStDelNode_overlap_inconsistent⟩,
