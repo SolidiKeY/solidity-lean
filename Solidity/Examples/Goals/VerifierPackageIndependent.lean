@@ -79,9 +79,9 @@ members per side, and reports compiler-classified counts. -/
 per parent. -/
 def groupedNames (names : List String) : List String :=
   let split (name : String) : String × String :=
-    match name.splitOn "." with
-    | [leaf] => ("(top)", leaf)
-    | parts => (".".intercalate parts.dropLast, parts.getLast!)
+    match name.revFind (· == '.') with
+    | none => ("(top)", name)
+    | some pos => (name.extract ⟨0⟩ pos, name.extract (name.next pos) name.endPos)
   let sorted := (names.map split).toArray.qsort (fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 < b.2))
   let groups := sorted.foldl (init := ([] : List (String × List String))) fun acc (parent, leaf) =>
     match acc with
