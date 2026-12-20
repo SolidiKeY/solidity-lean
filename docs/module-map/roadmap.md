@@ -35,14 +35,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/AuditData/RegenerationSound.lean` | [audit-regen-sound.md](roadmap.d/audit-regen-sound.md) |  |
 | `Examples/Goals/BytesEndpoint.lean` | [bxa-bytes-endpoint-goal.md](roadmap.d/bxa-bytes-endpoint-goal.md) |  |
 | `Backend/Passes/Bytes/FullMachine/PackedStorage.lean` | [bxa-fm-packed-storage.md](roadmap.d/bxa-fm-packed-storage.md) |  |
-| `Examples/Backend/BytesFullMachine/PackedStorage.lean` | [bxa-fm-packed-storage.md](roadmap.d/bxa-fm-packed-storage.md) |  |
-| `Backend/Passes/Bytes/FullMachine/ProducedExit.lean`, `Examples/Backend/BytesFullMachine/ProducedExit.lean` | [bxa-fm-produced-exit.md](roadmap.d/bxa-fm-produced-exit.md) |  |
-| `Backend/Passes/Bytes/FullMachine/SymbolicStorage.lean`, `Examples/Backend/BytesFullMachine/SymbolicStorage.lean` | [bxa-fm-symbolic-storage.md](roadmap.d/bxa-fm-symbolic-storage.md) |  |
+| `Backend/Passes/Bytes/FullMachine/ProducedExit.lean` | [bxa-fm-produced-exit.md](roadmap.d/bxa-fm-produced-exit.md) |  |
+| `Backend/Passes/Bytes/FullMachine/SymbolicStorage.lean` | [bxa-fm-symbolic-storage.md](roadmap.d/bxa-fm-symbolic-storage.md) |  |
 | `Backend/Passes/Bytes/FullMachine/TerminalLifetime.lean` | [bxa-fm-terminal-local-lifetime.md](roadmap.d/bxa-fm-terminal-local-lifetime.md) |  |
-| `Examples/Backend/BytesFullMachine/TerminalLifetime.lean` | [bxa-fm-terminal-local-lifetime.md](roadmap.d/bxa-fm-terminal-local-lifetime.md) |  |
-| `Examples/Backend/BytesFullMachine/FixedLayout.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/Intrinsic.lean`, `Backend/Passes/Bytes/FullMachine/SourceIntrinsic.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
-| `Examples/Backend/BytesFullMachine/Intrinsic.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/Transport.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/TerminalTransport.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/Storage.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
@@ -61,17 +57,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Passes/Bytes/FullMachine/OperandFailure.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/JumpFailure.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/MemoryTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
-| `Examples/Backend/BytesFullMachine/SourceErasure.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/TerminalOverlap.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/TerminalTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/TerminalEmission.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/LoopTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
-| `Examples/Backend/BytesFullMachine/StorageLoop.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/CheckedTrace.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/CheckedMemory.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/CheckedDivergence.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/RawFault.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
-| `Examples/Backend/BytesFullMachine/OverflowLoop.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/Producer.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/Observation.lean`, `Backend/Passes/Bytes/FullMachine/ObservationTotal.lean`, `Backend/Passes/Bytes/FullMachine/ObservationPrefix.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/Artifact.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
@@ -90,15 +83,13 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Passes/Bytes/FullMachine/NegatedCheck.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/WordImage.lean`, `Backend/Passes/Bytes/FullMachine/WordRead.lean`, `Backend/Passes/Bytes/FullMachine/WordWrite.lean`, `Backend/Passes/Bytes/FullMachine/WordSequence.lean`, `Backend/Passes/Bytes/FullMachine/WordSequenceImage.lean`, `Backend/Passes/Bytes/FullMachine/WordSequenceLossless.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/EnvironmentInput.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentTransfer.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentPacket.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentInitialize.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentImageLossless.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentEntry.lean`, `Backend/Passes/Bytes/FullMachine/EntryRelocation.lean`, `Backend/Passes/Bytes/FullMachine/EnvironmentIsolation.lean`, `Backend/Passes/Bytes/FullMachine/LocalCoordinates.lean`, `Backend/Passes/Bytes/FullMachine/FirstLocal.lean`, `Backend/Passes/Bytes/FullMachine/EntryWrite.lean`, `Backend/Passes/Bytes/FullMachine/LocalFrame.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
-| `Examples/Backend/BytesFullMachine/DenseLocals.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/ReadDependencies.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/CompiledReads.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/MemoryReads.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/NumericMemory.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/NumericSequence.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
-| `Examples/Backend/BytesFullMachine/ReadFootprint.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Backend/Passes/Bytes/FullMachine/LocalFrameBase.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
-| `Backend/Passes/Bytes/FullMachine/LocalInputStoreRead.lean`, `Examples/Backend/BytesFullMachine/LocalInputStoreRead.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
+| `Backend/Passes/Bytes/FullMachine/LocalInputStoreRead.lean` | [bxa-full-machine-model.md](roadmap.d/bxa-full-machine-model.md) |  |
 | `Goals/LoweringDiagramV3.lean` | [caller-placement.md](roadmap.d/caller-placement.md) |  |
 | `Examples/Goals/LoweringDiagramV3.lean` | [caller-placement.md](roadmap.d/caller-placement.md) |  |
 | `Controls/ImportClosure.lean` | [controls-off-path-completion.md](roadmap.d/controls-off-path-completion.md) |  |
