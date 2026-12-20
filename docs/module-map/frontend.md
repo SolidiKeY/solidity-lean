@@ -108,7 +108,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/AdditionalConstructorInitializationV1.lean` | [u01-additional-constructor.md](frontend.d/u01-additional-constructor.md) |  |
 | `Examples/Frontend/AdditionalConstructorInitializationV1.lean` | [u01-additional-constructor.md](frontend.d/u01-additional-constructor.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/CallChecks.lean` | [validation-topic-call-metadata-and-mutability.md](frontend.d/validation-topic-call-metadata-and-mutability.md) |  |
-| `Examples/ValidatorsExercised/CallChecks.lean` | [validation-topic-call-metadata-and-mutability.md](frontend.d/validation-topic-call-metadata-and-mutability.md) |  |
 | `Solidity/Correctness/Frontend/ValidatorsExercised/RationalArith.lean` | [validation-topic-canonical-rational-arithmetic.md](frontend.d/validation-topic-canonical-rational-arithmetic.md) |  |
 | `Solidity/Examples/ValidatorsExercised/RationalArith.lean` | [validation-topic-canonical-rational-arithmetic.md](frontend.d/validation-topic-canonical-rational-arithmetic.md) |  |
 | `Frontend/SolcJson/Body.lean` (`constVal`) | [validation-topic-constant-evaluation-totality-and-canonicality.md](frontend.d/validation-topic-constant-evaluation-totality-and-canonicality.md) |  |
@@ -116,14 +115,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/FrontendValidation/ConstValTotal.lean` | [validation-topic-constant-evaluation-totality-and-canonicality.md](frontend.d/validation-topic-constant-evaluation-totality-and-canonicality.md) |  |
 | `Frontend/SolcJson/ConstValTotal.lean` | [validation-topic-constant-evaluation-totality-and-canonicality.md](frontend.d/validation-topic-constant-evaluation-totality-and-canonicality.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/Reader.lean` | [validation-topic-contract-reader-and-initializer-refusals.md](frontend.d/validation-topic-contract-reader-and-initializer-refusals.md) |  |
-| `Examples/ValidatorsExercised/Reader.lean` | [validation-topic-contract-reader-and-initializer-refusals.md](frontend.d/validation-topic-contract-reader-and-initializer-refusals.md) |  |
 | `Correctness/Frontend/ValidatorsExercised.lean` | [validation-topic-frontend-validator-proof-assembly.md](frontend.d/validation-topic-frontend-validator-proof-assembly.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/IrAtoms.lean` | [validation-topic-ir-atom-decoding-and-name-checks.md](frontend.d/validation-topic-ir-atom-decoding-and-name-checks.md) |  |
-| `Examples/ValidatorsExercised/IrAtoms.lean` | [validation-topic-ir-atom-decoding-and-name-checks.md](frontend.d/validation-topic-ir-atom-decoding-and-name-checks.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/IrChecks.lean` | [validation-topic-ir-parsing-renaming-and-data-lookup.md](frontend.d/validation-topic-ir-parsing-renaming-and-data-lookup.md) |  |
-| `Examples/ValidatorsExercised/IrChecks.lean` | [validation-topic-ir-parsing-renaming-and-data-lookup.md](frontend.d/validation-topic-ir-parsing-renaming-and-data-lookup.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/RationalParse.lean` | [validation-topic-rational-parsing-and-source-literals.md](frontend.d/validation-topic-rational-parsing-and-source-literals.md) |  |
-| `Examples/ValidatorsExercised/RationalParse.lean` | [validation-topic-rational-parsing-and-source-literals.md](frontend.d/validation-topic-rational-parsing-and-source-literals.md) |  |
 | `SolcValidation/IrSyntax.lean`, `SolcValidation/IrParse.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) | [VT1](../feature-work/fullscope-vt1.md) |
 | `SolcValidation/IrCensus.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `SolcValidation/IrEval.lean`, `SolcValidation/IrEvalFuel.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
@@ -138,8 +133,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `SolcValidation/IrExpEvm.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `SolcValidation/IrErase.lean`, `SolcValidation/IrCensusParse.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/JsonFields.lean` | [validation-topic-solc-json-field-readers.md](frontend.d/validation-topic-solc-json-field-readers.md) |  |
-| `Examples/ValidatorsExercised/JsonFields.lean` | [validation-topic-solc-json-field-readers.md](frontend.d/validation-topic-solc-json-field-readers.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/YulStructural.lean` | [validation-topic-yul-ast-structure-and-scope.md](frontend.d/validation-topic-yul-ast-structure-and-scope.md) |  |
-| `Examples/ValidatorsExercised/YulStructural.lean` | [validation-topic-yul-ast-structure-and-scope.md](frontend.d/validation-topic-yul-ast-structure-and-scope.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/YulJsonText.lean` | [validation-topic-yul-raw-json-text-checkers.md](frontend.d/validation-topic-yul-raw-json-text-checkers.md) |  |
-| `Examples/ValidatorsExercised/YulJsonText.lean` | [validation-topic-yul-raw-json-text-checkers.md](frontend.d/validation-topic-yul-raw-json-text-checkers.md) |  |
