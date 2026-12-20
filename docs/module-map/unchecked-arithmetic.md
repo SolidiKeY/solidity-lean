@@ -571,12 +571,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Source/AssumptionV2EventControl.lean` | [source-event-control.md](unchecked-arithmetic.d/source-event-control.md) |  |
 | `Source/AssumptionV2/EventApproximation/Expressions.lean` | [source-event-expressions.md](unchecked-arithmetic.d/source-event-expressions.md) |  |
 | `Examples/Source/AssumptionV2EventExpressions.lean` | [source-event-expressions.md](unchecked-arithmetic.d/source-event-expressions.md) |  |
-| `Examples/Source/AssumptionV2EventHorizon.lean` | [source-event-horizon-induction-rest.md](unchecked-arithmetic.d/source-event-horizon-induction-rest.md) |  |
 | `Source/AssumptionV2/EventApproximation/Horizon.lean` | [source-event-horizon-induction-rest.md](unchecked-arithmetic.d/source-event-horizon-induction-rest.md) |  |
 | `Source/AssumptionV2/EventApproximation/Runtime.lean` | [source-event-runtime.md](unchecked-arithmetic.d/source-event-runtime.md) |  |
 | `Examples/Source/AssumptionV2EventRuntime.lean` | [source-event-runtime.md](unchecked-arithmetic.d/source-event-runtime.md) |  |
 | `Source/AssumptionV2/EventApproximation/SuccessorCorollary.lean` | [source-event-successor-corollary.md](unchecked-arithmetic.d/source-event-successor-corollary.md) |  |
-| `Examples/Source/AssumptionV2EventSuccessorCorollary.lean` | [source-event-successor-corollary.md](unchecked-arithmetic.d/source-event-successor-corollary.md) |  |
 | `Source/AssumptionV2/EventApproximation/Successor.lean` | [source-event-successor.md](unchecked-arithmetic.d/source-event-successor.md) |  |
 | `Examples/Source/AssumptionV2EventSuccessor.lean` | [source-event-successor.md](unchecked-arithmetic.d/source-event-successor.md) |  |
 | `Correctness/Lowering/Total/LoopExhaustionReference.lean` | [source-exhaustion-ref.md](unchecked-arithmetic.d/source-exhaustion-ref.md) |  |
@@ -600,7 +598,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/AssumptionV2/Traversal.lean` | [source-recursive-assumptions.md](unchecked-arithmetic.d/source-recursive-assumptions.md) |  |
 | `Source/AssumptionV2/Reachability.lean` | [source-recursive-assumptions.md](unchecked-arithmetic.d/source-recursive-assumptions.md) |  |
 | `Source/AssumptionV2/EventApproximation/Family.lean` | [source-recursive-event-prefix.md](unchecked-arithmetic.d/source-recursive-event-prefix.md) |  |
-| `Examples/Source/AssumptionV2EventFamily.lean` | [source-recursive-event-prefix.md](unchecked-arithmetic.d/source-recursive-event-prefix.md) |  |
 | `Source/AssumptionV2/AggregateTraversal.lean`, `Examples/Source/AggregateTraversal.lean` | [source-recursive-trace.md](unchecked-arithmetic.d/source-recursive-trace.md) |  |
 | `Source/AssumptionV2/TraceClosure.lean` | [source-refusal-trace-closure.md](unchecked-arithmetic.d/source-refusal-trace-closure.md) |  |
 | `Examples/Source/TraceClosure.lean` | [source-refusal-trace-closure.md](unchecked-arithmetic.d/source-refusal-trace-closure.md) |  |

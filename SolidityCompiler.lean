@@ -672,6 +672,7 @@ import Solidity.SolcValidation.IrExpEvm
 import Solidity.SolcValidation.IrHex
 import Solidity.SortCheck.Parser
 import Solidity.Soundness.RedTeam.Closed
+import Solidity.Source.AssumptionV2.EventApproximation.SuccessorCorollary
 import Solidity.Source.InferHelpers
 import Solidity.Source.Progress.AllocationReturns
 import Solidity.Source.Progress.EffectCatalogue

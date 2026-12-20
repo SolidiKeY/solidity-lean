@@ -198,7 +198,8 @@ import Solidity.Source.Agreement.BoolSlotSaved
 import Solidity.Source.Agreement.PrimitiveCopySequence
 import Solidity.Source.Agreement.PrimitiveSavedAssign
 import Solidity.Source.AssumptionV2.AggregateTraversal
-import Solidity.Source.AssumptionV2.EventApproximation.SuccessorCorollary
+import Solidity.Source.AssumptionV2.EventApproximation.Control
+import Solidity.Source.AssumptionV2.EventApproximation.Successor
 import Solidity.Source.Calldata
 import Solidity.Source.CalldataExamples
 import Solidity.Source.FailureDeploymentReceipt
