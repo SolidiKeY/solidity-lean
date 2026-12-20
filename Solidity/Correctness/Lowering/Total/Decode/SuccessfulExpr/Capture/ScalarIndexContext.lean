@@ -193,7 +193,7 @@ theorem fixed_scalar_index_width (memory : Bool) (x : String) (k : RawExpr) (p :
   cases memory <;> simp [widthPath?, Semantics.lookupBy]
 
 /-- The scalar producer's markers for `x[k]` do not see the head's length. -/
-theorem scalarShape_fixed_index (memory : Bool) (x : String) (k : RawExpr) (p : PrimTy)
+theorem scalarShape_fixed_primitive_index (memory : Bool) (x : String) (k : RawExpr) (p : PrimTy)
     (n : Nat) (rows : List (String × Nat)) (locals : ECtx) :
     scalarShape C ((x, if memory then .mem (.fixed (.prim p) n) rows else
       .alias (.fixed (.prim p) n) rows) :: locals) (.index (.name x) k) =
@@ -263,7 +263,7 @@ theorem capture_fixed_scalar_index_context (S : Source.Ctx) (L : List (String ×
     kept | ⟨y, output, spelling, bindings⟩
   · exact .inl kept
   · refine .inr ⟨y, output, spelling, ?_⟩
-    rw [bindings, scalarShape_fixed_index]
+    rw [bindings, scalarShape_fixed_primitive_index]
     exact .cons _ (.scalar C S (w.primitive_location .memory)
       (retainedRows_scalar_index_at C memory x k p rows canonical locals aligned))
       (.cons x input prior)
