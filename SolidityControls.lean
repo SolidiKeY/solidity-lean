@@ -138,6 +138,9 @@ import Solidity.Backend.InternalFlow.RuntimeFrameV3ScopedScalarControls
 import Solidity.Backend.InternalFlow.RuntimeFrameV3TypedHeapExtensionalityControls
 import Solidity.Backend.InternalFlow.RuntimeFrameV4MigrationControls
 import Solidity.Backend.LabelExec.LoopExitControls
+import Solidity.Backend.MemoryCopies.BudgetedDefaultControls
+import Solidity.Backend.MemoryCopies.BudgetedFiniteControls
+import Solidity.Backend.MemoryCopies.BudgetedReferenceControls
 import Solidity.Backend.MemoryCopies.FixedReferenceDeclareControls
 import Solidity.Backend.MemoryCopies.FixedReferenceDeclareFrameControls
 import Solidity.Backend.MemoryCopies.FixedReferenceLiveControls

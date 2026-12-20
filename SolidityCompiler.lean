@@ -102,6 +102,8 @@ import Solidity.Backend.InternalFlow.RuntimeFrameV3ScalarPrefixFacts
 import Solidity.Backend.InternalFlow.RuntimeFrameV3ScopedScalarClient
 import Solidity.Backend.LabelExec.LiteralChecks
 import Solidity.Backend.LabelExec.LoopExit
+import Solidity.Backend.MemoryCopies.BudgetedFinite
+import Solidity.Backend.MemoryCopies.BudgetedReference
 import Solidity.Backend.MemoryCopies.ControlsV2
 import Solidity.Backend.MemoryCopies.FixedPathCopy
 import Solidity.Backend.MemoryCopies.FixedReferenceMemoryLoop
@@ -115,7 +117,6 @@ import Solidity.Backend.MemoryCopies.NestedLocationPipelineObservations
 import Solidity.Backend.MemoryCopies.NestedMemoryPathFrame
 import Solidity.Backend.MemoryCopies.NestedStoragePath
 import Solidity.Backend.MemoryCopies.PublishedStorage
-import Solidity.Backend.MemoryCopies.ReferenceDefaultDemand
 import Solidity.Backend.MemoryCopies.RuntimeGrowth
 import Solidity.Backend.MemoryCopies.SnapshotPaths
 import Solidity.Backend.MemoryCopies.SnapshotRestore

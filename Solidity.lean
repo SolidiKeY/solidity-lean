@@ -675,8 +675,16 @@ import Solidity.Backend.LabelExec.ScalarTransfer
 import Solidity.Backend.LabelExec.Step
 import Solidity.Backend.MemoryCopies.AliasBinding
 import Solidity.Backend.MemoryCopies.AliasBindingInterface
+import Solidity.Backend.MemoryCopies.BudgetedDefault
+import Solidity.Backend.MemoryCopies.BudgetedDefaultInterface
+import Solidity.Backend.MemoryCopies.BudgetedFinite
+import Solidity.Backend.MemoryCopies.BudgetedFiniteInterface
+import Solidity.Backend.MemoryCopies.BudgetedReference
+import Solidity.Backend.MemoryCopies.BudgetedReferenceInterface
 import Solidity.Backend.MemoryCopies.CheckedDefault
 import Solidity.Backend.MemoryCopies.CheckedDefaultInterface
+import Solidity.Backend.MemoryCopies.CheckedFiniteDefault
+import Solidity.Backend.MemoryCopies.CheckedFiniteDefaultInterface
 import Solidity.Backend.MemoryCopies.CheckedMemoryArray
 import Solidity.Backend.MemoryCopies.CheckedMemoryArrayInterface
 import Solidity.Backend.MemoryCopies.CheckedReference
