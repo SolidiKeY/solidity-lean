@@ -2,7 +2,7 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarI
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexRows
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation
 /-! Actual scalar array-element and struct-member capture derives width, retained context and
-unchanged Source identity. -/
+unchanged Source identity; a pair `(x[k], b)` prepared with the identity callback has the same. -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (Syn STy Typed)
 variable (C : Contract) [FreshNames]
@@ -337,4 +337,56 @@ theorem capture_struct_scalar_member_context (S : Source.Ctx) (L : List (String 
       | false => exact synth_alias_scalar_member C x f s rows locals field hs
       | true => exact synth_mem_scalar_member C x f s rows locals field hs)
     (struct_scalar_member_width C memory x f s rows locals field plain) member prior run
+/-- Preparing two components with the identity callback, the first not a name, captures the
+first component once and passes the second through: program, state and memo are the capture's,
+and a capture failure is the preparation's. -/
+theorem hoist_pair_capture_eq (a b : RawExpr) (ha : ∀ y, a ≠ .name y) (sc : ElabScope)
+    (locals : ECtx) (next : Nat) (memo : CallMemo) :
+    hoistArgsWith C (fun e => pure ([], e)) [a, b] sc (locals, next) memo =
+    (captureExpr C a sc (locals, next) memo).map
+      (fun z => (((z.1.1.1, [z.1.1.2, b]), z.1.2), z.2)) := by
+  cases hc : captureExpr C a sc (locals, next) memo with
+  | error err =>
+    simp [hoistArgsWith, captureBefore, ctx, bind, pure, read, get, getThe,
+      MonadReader.read, readThe, MonadReaderOf.read, MonadStateOf.get, ReaderT.bind, StateT.bind,
+      ReaderT.read, ReaderT.pure, StateT.pure, liftM,
+      monadLift, MonadLift.monadLift, Except.pure, Except.bind, Except.map, hc]
+  | ok z =>
+    rcases z with ⟨⟨⟨prog, e⟩, ⟨locals1, next1⟩⟩, memo1⟩
+    simp [hoistArgsWith, captureBefore, ctx, bind, pure, read, get, getThe,
+      MonadReader.read, readThe, MonadReaderOf.read, MonadStateOf.get, ReaderT.bind, StateT.bind,
+      ReaderT.read, StateT.get, ReaderT.pure, StateT.pure, liftM,
+      monadLift, MonadLift.monadLift, Except.pure, Except.bind, Except.map, hc]
+
+/-- The tuple component `(x[k], b)` over a primitive array head, prepared with the identity
+callback: `capture_scalar_index_context` for its first component, the second passed through. -/
+theorem hoist_scalar_index_pair_context (S : Source.Ctx) (L : List (String × STy))
+    (memory : Bool) (x : String) (k b : RawExpr) (loc : Source.DataLoc)
+    (hl : if memory then loc = .memory ∨ loc = .calldata else loc = .storage)
+    {raw p canonical t τ} (w : ErasedWitness C S loc raw (.prim p) canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (aligned : RetainedRows (.array (.prim p)) (canonical.map fun (k,n) => ("[]" ++ k,n)) rows)
+    (prior : RetainedContext locals L) {sc next memo P es locals1 next1 memo1}
+    (run : hoistArgsWith C (fun e => pure ([], e)) [.index (.name x) k, b] sc
+      (((x, if memory then .mem (.array (.prim p)) rows else
+        .alias (.array (.prim p)) rows) :: locals), next) memo =
+        .ok (((P, es), (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((es = [.index (.name x) k, b] ∧ locals1 = (x, if memory then .mem (.array (.prim p)) rows
+          else .alias (.array (.prim p)) rows) :: locals) ∨
+        ∃ y : Var, es = [.name (toString y), b] ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: (x, .array loc τ none) :: L)) := by
+  rw [hoist_pair_capture_eq C _ b (fun _ h => by cases h)] at run
+  cases hc : captureExpr C (.index (.name x) k) sc
+      (((x, if memory then .mem (.array (.prim p)) rows else
+        .alias (.array (.prim p)) rows) :: locals), next) memo with
+  | error err => simp [hc, Except.map] at run
+  | ok z =>
+    rcases z with ⟨⟨out, ⟨l1, n1⟩⟩, m1⟩
+    simp only [hc, Except.map, Except.ok.injEq, Prod.mk.injEq] at run
+    obtain ⟨⟨⟨-, rfl⟩, rfl, -⟩, rfl⟩ := run
+    obtain ⟨memo_eq, kept | ⟨y, output, spelling, retained⟩⟩ :=
+      capture_scalar_index_context C S L memory x k loc hl w rows locals aligned prior hc
+    · exact ⟨memo_eq, .inl ⟨by rw [kept.1], kept.2⟩⟩
+    · exact ⟨memo_eq, .inr ⟨y, by rw [output], spelling, retained⟩⟩
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
