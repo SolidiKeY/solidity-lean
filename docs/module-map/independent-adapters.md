@@ -71,15 +71,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/C3Exactness/{Controls,Trace}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Examples/{DecisionHashFamilyCheck,DecisionHashFiveChain,FixedArrayFloor}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/PrimitivePackets/CheckedSub/*` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/CalldataPackets/RawUintN/Execution.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/CalldataPackets/RawInt/{Controls,Execution}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Calculus/DecisionGivenHeapExtension.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Calculus/DecisionGivenHeapReason.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/CalldataPackets/RawAddress/{Controls,Execution}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Frontend/SolcJson/IrImport.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/CalldataPackets/RawUintN/Controls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Calculus/FixedArrayFloor.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/CalldataPackets/RawBool/{Controls,Execution}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/PrimitivePackets/SignedCast/CastSource.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/PrimitivePackets/SignedCast/Selected.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/PrimitivePackets/SignedCast/Target.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |

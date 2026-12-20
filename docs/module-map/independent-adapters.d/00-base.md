@@ -79,15 +79,10 @@ See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [sourc
 | `Frontend/C3Exactness/{Controls,Trace}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Examples/{DecisionHashFamilyCheck,DecisionHashFiveChain,FixedArrayFloor}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/PrimitivePackets/CheckedSub/*` | Checked uint256 subtraction: source, selected code, target, agreement and controls. |
-| `Backend/CalldataPackets/RawUintN/Execution.lean` | Calldata uintN[] to memory copy; exact run, dirty-word revert, success iff all words fit. |
-| `Backend/CalldataPackets/RawInt/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Calculus/DecisionGivenHeapExtension.lean` | Extended given-heap decider always produces an answer (isSome); adds only the reflexive literal-read family. |
 | `Calculus/DecisionGivenHeapReason.lean` | Only the syntactically reflexive single literal read family `box x. read(key) = read(key)`. |
-| `Backend/CalldataPackets/RawAddress/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Frontend/SolcJson/IrImport.lean` | Extractor reproduces an already-given lookup selection; no completeness of selectContract against lookup. |
-| `Backend/CalldataPackets/RawUintN/Controls.lean` | Raw uintN[] calldata-to-memory decoding controls (no masking, dirty/truncated entries, uint248 top), no storage content. |
 | `Calculus/FixedArrayFloor.lean` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/CalldataPackets/RawBool/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/PrimitivePackets/SignedCast/CastSource.lean` | Existing Source local signed casts at all approved byte widths, retaining the exact input state. |
 | `Backend/PrimitivePackets/SignedCast/Selected.lean` | Total public compiler selection at all approved signed byte widths, with no supplied certificate. |
 | `Backend/PrimitivePackets/SignedCast/Target.lean` | Selected intrinsic execution with complete caller frame and separate SIGNEXTEND/Source-wrap equality. |

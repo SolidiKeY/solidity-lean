@@ -326,7 +326,6 @@ and open obligations. Test proposals remain proposals until applied.
 ## Tests, fixtures and retained proposals
 
 - [tests/automation/README.md](../tests/automation/README.md)
-- [tests/calldata-packets-1105/RawUintN/README.md](../tests/calldata-packets-1105/RawUintN/README.md)
 - [tests/contract-world-certificates/README.md](../tests/contract-world-certificates/README.md)
 - [tests/creation-artifacts/README.md](../tests/creation-artifacts/README.md)
 - [tests/editor-parity/README.md](../tests/editor-parity/README.md)

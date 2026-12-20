@@ -47,6 +47,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Bridge/SolidityBridge/AccessBridge/StorageInterface.lean` | [abi-entry.md](bytecode-selection.d/abi-entry.md) |  |
 | `Bridge/SolidityBridge/AccessBridge/Storage.lean` | [abi-entry.md](bytecode-selection.d/abi-entry.md) |  |
 | `Bridge/SolidityBridge/AccessBridge/StorageControls.lean` | [abi-entry.md](bytecode-selection.d/abi-entry.md) |  |
-| `Backend/CalldataPackets/RawBytesN/Interface.lean` | [executable-bytecode.md](bytecode-selection.d/executable-bytecode.md) |  |
-| `Backend/CalldataPackets/RawBytesN/Execution.lean` | [executable-bytecode.md](bytecode-selection.d/executable-bytecode.md) |  |
-| `Backend/CalldataPackets/RawBytesN/Controls.lean` | [executable-bytecode.md](bytecode-selection.d/executable-bytecode.md) |  |
+| — | [executable-bytecode.md](bytecode-selection.d/executable-bytecode.md) |  |
