@@ -1,6 +1,7 @@
 /** Additive observation v2 capture prerequisites. These do not certify an executor,
  * a complete capture, a valid comparison, or a semantic agreement. */
 import {createHash} from 'node:crypto';
+import {keccak_256} from '../evm-reference/node_modules/@noble/hashes/sha3.js';
 import {readFileSync} from 'node:fs';
 import {machine as referenceMachine, HostLimit, STEP_LIMIT} from '../evm-reference/replay.mjs';
 import {createAddressFromString as createSequenceAddress, hexToBytes as sequenceBytes}
@@ -807,9 +808,9 @@ export function checkContextV2(components, rows) {
 
 // ---------------------------------------------------------------------------
 // df2-state-relation/1.0.0-draft4, L: the Lean layout is derived independently
-// (`Layout.layoutReport`); `checkLayoutV2` compares it with solc's `storageLayout`,
-// and a difference leaves the program unadmitted (`invalid`), never a relation
-// mismatch. No runner path calls these helpers yet; only the tests drive them.
+// (`Layout.layoutReport`, in Solidity/Tools/Upstream.lean); `checkLayoutV2`
+// compares it with solc's `storageLayout`, and a difference leaves the program
+// unadmitted (`invalid`), never a relation mismatch. No runner path calls these helpers yet; only the tests drive them.
 export const layoutMarkerV2 = 'DF2-LAYOUT ';
 
 function fnv1a64(bytes) {
@@ -842,7 +843,7 @@ export function leanLayoutV2(stdout) {
 }
 
 // solc's type entry as the Lean `typeNode` writes it: bytes, encoding, and the
-// array `base` and mapping `key`/`value` below it (struct members are compared apart).
+// array `base`, static array `length`, mapping `key`/`value` and struct `members`.
 function solcTypeTree(types, id, depth = 0) {
   check(depth < 64 && typeof id === 'string' && Object.hasOwn(types, id), 'solc layout type ' + id);
   const type = types[id];
@@ -850,12 +851,19 @@ function solcTypeTree(types, id, depth = 0) {
   const tree = {bytes:type.numberOfBytes, encoding:type.encoding};
   for (const k of ['base', 'key', 'value'])
     if (type[k] !== undefined) tree[k] = solcTypeTree(types, type[k], depth + 1);
+  if (type.members !== undefined) tree.members = solcEntries(type.members, types, depth + 1);
+  // A static array's length, from solc's own type name (`uint8[3]`, `struct C.S[2]`).
+  if (type.encoding === 'inplace' && type.base !== undefined) {
+    const n = /\[([0-9]+)\]$/.exec(String(type.label));
+    check(n !== null, 'solc layout static array without a length: ' + id);
+    tree.length = n[1];
+  }
   return tree;
 }
 
-function solcEntries(list, types) {
+function solcEntries(list, types, depth = 0) {
   check(Array.isArray(list), 'solc layout entries');
-  return list.map(e => ({label:e.label, slot:e.slot, offset:e.offset, type:solcTypeTree(types, e.type)}));
+  return list.map(e => ({label:e.label, slot:e.slot, offset:e.offset, type:solcTypeTree(types, e.type, depth)}));
 }
 
 /** solc's `storageLayout` in the Lean report's shape: the variables, and the members
@@ -907,4 +915,334 @@ export function checkLayoutV2(solc, lean) {
   for (const [name, members] of Object.entries(rawRecord(s.structs)))
     entryDifferences('struct ' + name, members, Object.hasOwn(leanStructs, name) ? leanStructs[name] : null, differences);
   return differences.length === 0 ? {status:'admitted'} : {status:'invalid', reason:'storage layout differs', differences};
+}
+
+// ---------------------------------------------------------------------------
+// df2-state-relation/1.0.0-draft4, §4: a reader of the boundary wire defined by
+// `StateWire.encodeBoundary` (no runner path produces or reads it yet). It checks
+// exact keys, tags and arity, and canonical decimal and hex atoms; anything else
+// throws. It also refuses what no intrinsic state holds: a word outside
+// [0, 2^256), an int outside [-2^255, 2^255), an array whose length is not its
+// live count. Duplicate JSON keys are not seen after `JSON.parse` keeps the last
+// one; nesting past 256 levels is refused here although Lean has no such bound.
+const decimalAtom = /^(0|-?[1-9][0-9]*)$/;
+function wireTagged(value, tag, arity) {
+  check(value !== null && typeof value === 'object' && !Array.isArray(value), 'boundary wire: object');
+  const keys = Object.keys(value).sort();
+  check(keys.length === 2 && keys[0] === 'fields' && keys[1] === 'tag', 'boundary wire: keys');
+  check(typeof value.tag === 'string' && (tag === undefined || value.tag === tag), 'boundary wire: tag ' + value.tag);
+  check(Array.isArray(value.fields), 'boundary wire: fields');
+  if (arity !== undefined) check(value.fields.length === arity, 'boundary wire: arity of ' + value.tag);
+  return value.fields;
+}
+function wireInt(value) {
+  check(typeof value === 'string' && decimalAtom.test(value), 'boundary wire: decimal');
+  return BigInt(value);
+}
+function wireNat(value) {
+  const n = wireInt(value);
+  check(n >= 0n, 'boundary wire: natural');
+  return n;
+}
+const wordBound = 1n << 256n;
+function wireWord(value) {
+  const n = wireInt(value);
+  check(n >= 0n && n < wordBound, 'boundary wire: word range');
+  return n;
+}
+function wireSigned(value) {
+  const n = wireInt(value);
+  check(n >= -(wordBound >> 1n) && n < wordBound >> 1n, 'boundary wire: int range');
+  return n;
+}
+function wireBytes(value) {
+  check(typeof value === 'string' && /^0x([0-9a-f]{2})*$/.test(value), 'boundary wire: hex');
+  return value;
+}
+function wireArray(value, item) {
+  check(Array.isArray(value), 'boundary wire: array');
+  return value.map(item);
+}
+function wirePrimitive(value) {
+  const fields = wireTagged(value, undefined, 1);
+  if (value.tag === 'bool') { check(typeof fields[0] === 'boolean', 'boundary wire: bool'); return {bool:fields[0]}; }
+  check(value.tag === 'uint' || value.tag === 'int', 'boundary wire: primitive tag');
+  return {[value.tag]:value.tag === 'uint' ? wireWord(fields[0]) : wireSigned(fields[0])};
+}
+function wireValue(value, depth = 0) {
+  check(depth < 256, 'boundary wire: depth');
+  const fields = wireTagged(value);
+  const sub = v => wireValue(v, depth + 1);
+  const arity = n => check(fields.length === n, 'boundary wire: arity of ' + value.tag);
+  switch (value.tag) {
+    case 'prim': arity(1); return {prim:wirePrimitive(fields[0])};
+    case 'struct': arity(1); return {struct:wireArray(fields[0], sub)};
+    case 'array': {
+      arity(3);
+      const array = {length:wireNat(fields[0]), live:wireArray(fields[1], sub), shadow:wireArray(fields[2], sub)};
+      check(array.length === BigInt(array.live.length), 'boundary wire: array length');
+      return {array};
+    }
+    case 'fixed': arity(1); return {fixed:wireArray(fields[0], sub)};
+    case 'map': arity(2);
+      return {map:{entries:wireArray(fields[0], e => {
+        const [k, v] = wireTagged(e, 'entry', 2);
+        return {key:wirePrimitive(k), value:sub(v)};
+      }), dflt:sub(fields[1])}};
+    default: check(false, 'boundary wire: value tag ' + value.tag);
+  }
+}
+function wireResult(value) {
+  const [field] = wireTagged(value, undefined, 1);
+  switch (value.tag) {
+    case 'ok': return {ok:wireArray(field, wireWord)};
+    case 'error': case 'other': return {[value.tag]:wireBytes(field)};
+    case 'panic': return {panic:wireWord(field)};
+    default: check(false, 'boundary wire: result tag ' + value.tag);
+  }
+}
+
+/** The boundary a Lean wire carries: storage trees in declaration order, the
+ * ledger, the balance and the transaction. Decimals become BigInt. */
+export function parseBoundaryV2(value) {
+  const [storage, net, selfBalance, tx] = wireTagged(value, 'boundary', 4);
+  const [sender, self, msgValue, timestamp, ext] = wireTagged(tx, 'tx', 5);
+  return {
+    storage:wireArray(storage, v => wireValue(v)),
+    net:wireArray(net, e => { const [a, x] = wireTagged(e, 'net', 2); return {address:wireWord(a), amount:wireInt(x)}; }),
+    selfBalance:wireWord(selfBalance),
+    tx:{msgSender:wireWord(sender), selfAddress:wireWord(self), msgValue:wireWord(msgValue), timestamp:wireWord(timestamp),
+      ext:wireArray(ext, e => {
+        const [key, result] = wireTagged(e, 'external', 2);
+        const [addr, fn, args] = wireTagged(key, 'key', 3);
+        check(typeof fn === 'string', 'boundary wire: function name');
+        return {key:{addr:wireWord(addr), fn, args:wireArray(args, wirePrimitive)}, result:wireResult(result)};
+      })},
+  };
+}
+
+// ---------------------------------------------------------------------------
+// df2-state-relation/1.0.0-draft4, §1: R(σ, W) at one transaction boundary, from
+// the Lean layout (`Layout.layoutReport` storage entries), a parsed Lean boundary
+// (`parseBoundaryV2`) and the reference world and transient captures.
+// Caller preconditions: the layout was admitted by `checkLayoutV2` and the program
+// by `checkSubsetV2` (§1a; the type tree has no type names, so signedness comes from
+// the Lean value tags), the boundary's storage roots are in declaration order, and
+// the context profile was checked by `checkContextV2` (R5 compares msg.sender).
+// `invalid` (unadmitted) wins over `mismatch`; an agreement is partial evidence
+// only (`credit: 'partial'`) until the R7 theorem is proved. No runner path calls
+// this yet.
+const relationWord = 1n << 256n;
+const hex32 = n => (((n % relationWord) + relationWord) % relationWord).toString(16).padStart(64, '0');
+const keccakWord = hex => BigInt('0x' + Buffer.from(keccak_256(Buffer.from(hex, 'hex'))).toString('hex'));
+
+function treeKind(tree) {
+  if (tree.encoding === 'mapping') return 'mapping';
+  if (tree.encoding === 'dynamic_array') return 'array';
+  if (tree.encoding !== 'inplace') return 'unsupported';
+  if (tree.members !== undefined) return 'struct';
+  if (tree.base !== undefined) return 'fixed';
+  return 'value';
+}
+const treeSlots = tree => treeKind(tree) === 'value' ? 1n : (BigInt(tree.bytes) + 31n) / 32n;
+
+// The k-byte big-endian image of a Lean value; null when it is outside the
+// declared range (a mismatch, never truncated). An enum is checked against 256
+// only: the layout carries its byte width, not its member count.
+function leafBytes(prim, k) {
+  if (Object.hasOwn(prim, 'bool')) return k === 1 ? (prim.bool ? '01' : '00') : null;
+  const bits = BigInt(8 * k), v = prim.uint ?? prim.int;
+  if (Object.hasOwn(prim, 'uint')) return v >= 0n && v < 1n << bits ? v.toString(16).padStart(2 * k, '0') : null;
+  const half = 1n << (bits - 1n);
+  return v >= -half && v < half ? (((v % (1n << bits)) + (1n << bits)) % (1n << bits)).toString(16).padStart(2 * k, '0') : null;
+}
+
+function relationCollect(storage, layout) {
+  const out = {obligations:[], regions:[], probes:[], failures:[], hashed:false};
+  const fail = (relation, kind, detail) => out.failures.push({relation, kind, ...detail});
+  const element = (base, i, data) => {
+    if (treeKind(base) === 'value') {
+      const k = Number(base.bytes), per = Math.floor(32 / k);
+      return [data + BigInt(Math.floor(i / per)), (i % per) * k];
+    }
+    return [data + BigInt(i) * treeSlots(base), 0];
+  };
+  const place = (value, tree, slot, offset, path, depth = 0) => {
+    if (depth > 256) return fail('L', 'invalid', {path, reason:'nesting'});
+    const kind = treeKind(tree);
+    if (kind === 'value') {
+      const k = Number(tree.bytes);
+      if (!value.prim || (Object.hasOwn(value.prim, 'bool') && k !== 1)) return fail('L', 'invalid', {path, reason:'value shape'});
+      const bytes = leafBytes(value.prim, k);
+      if (bytes === null) return fail('R1', 'mismatch', {path, reason:'Lean value outside its declared range'});
+      out.obligations.push({slot, offset, k, bytes, path});
+    } else if (kind === 'struct') {
+      if (!value.struct || value.struct.length !== tree.members.length) return fail('L', 'invalid', {path, reason:'struct shape'});
+      tree.members.forEach((m, i) => place(value.struct[i], m.type, slot + BigInt(m.slot), m.offset, path + '.' + m.label, depth + 1));
+    } else if (kind === 'fixed') {
+      if (!value.fixed || String(value.fixed.length) !== tree.length)
+        return fail('L', 'invalid', {path, reason:'fixed shape or length differs from its type'});
+      value.fixed.forEach((v, i) => { const [s, o] = element(tree.base, i, slot); place(v, tree.base, s, o, path + '[' + i + ']', depth + 1); });
+    } else if (kind === 'array') {
+      if (!value.array) return fail('L', 'invalid', {path, reason:'array shape'});
+      const {length, live, shadow} = value.array, data = keccakWord(hex32(slot));
+      out.obligations.push({slot, offset:0, k:32, bytes:hex32(length), path: path + '.length'});
+      const all = [...live, ...shadow];
+      all.forEach((v, i) => { const [s, o] = element(tree.base, i, data); place(v, tree.base, s, o, path + '[' + i + ']', depth + 1); });
+      const [end] = element(tree.base, all.length, data);
+      if (all.length) out.regions.push({start:data, end:element(tree.base, all.length - 1, data)[0] + treeSlots(tree.base), path});
+      out.hashed = true;
+      // R7 (b): the index just past the shadow reads as zero.
+      if (treeKind(tree.base) === 'value') {
+        const [s, o] = element(tree.base, all.length, data);
+        out.probes.push({slot:s, offset:o, k:Number(tree.base.bytes), path:path + '[' + all.length + ']'});
+      } else out.regions.push({start:end, end:end + treeSlots(tree.base), path:path + '[probe]'});
+    } else if (kind === 'mapping') {
+      if (!value.map) return fail('L', 'invalid', {path, reason:'mapping shape'});
+      const zero = relationCollect([value.map.dflt], [{label:'dflt', slot:'0', offset:0, type:tree.value}]);
+      for (const f of zero.failures.filter(f => f.kind === 'invalid')) fail(f.relation, 'invalid', {...f, path});
+      if (zero.failures.length || zero.obligations.some(o => /[^0]/.test(o.bytes)))
+        fail('R1', 'mismatch', {path, reason:'mapping default does not encode as zero'});
+      const k = Number(tree.key.bytes), seen = new Set(), base = hex32(slot);
+      const keyWord = prim => {
+        const b = leafBytes(prim, k);
+        if (b === null) return null;
+        return Object.hasOwn(prim, 'int') ? hex32(prim.int) : b.padStart(64, '0');
+      };
+      for (const [i, {key, value: v}] of value.map.entries.entries()) {
+        if (Object.hasOwn(key, 'bool') && k !== 1) { fail('L', 'invalid', {path, reason:'mapping key shape'}); continue; }
+        const enc = keyWord(key);
+        if (enc === null) { fail('R1', 'mismatch', {path, reason:'mapping key outside its declared range'}); continue; }
+        if (seen.has(enc)) { fail('L', 'invalid', {path, reason:'duplicate mapping key'}); continue; }
+        seen.add(enc);
+        const s = keccakWord(enc + base);
+        out.regions.push({start:s, end:s + treeSlots(tree.value), path:path + '[' + i + ']'});
+        place(v, tree.value, s, 0, path + '{' + (key.uint ?? key.int ?? key.bool) + '}', depth + 1);
+      }
+      // R7 (b): the smallest absent key of 0, 1, 2 reads as zero.
+      // (Small non-negative keys encode alike as uint, int, bool or address.)
+      const probe = [0n, 1n, 2n].map(n => hex32(n)).find(e => !seen.has(e));
+      if (probe !== undefined) {
+        const s = keccakWord(probe + base);
+        out.regions.push({start:s, end:s + treeSlots(tree.value), path:path + '{probe}'});
+        if (treeKind(tree.value) === 'value') out.probes.push({slot:s, offset:0, k:Number(tree.value.bytes), path:path + '{probe}'});
+      }
+      out.hashed = true;
+    } else fail('L', 'invalid', {path, reason:'unsupported encoding ' + tree.encoding});
+  };
+  if (!Array.isArray(layout) || layout.length !== storage.length)
+    fail('L', 'invalid', {path:'storage', reason:'storage roots differ from the layout (transient roots unsupported)'});
+  else layout.forEach((e, i) => place(storage[i], e.type, BigInt(e.slot), e.offset, e.label));
+  return out;
+}
+
+const relationAddress = a => { check(typeof a === 'string' && /^0x[0-9a-f]{40}$/.test(a), 'relation address'); return a; };
+
+/** R1-R6 at one boundary (preconditions above). `context`: {target, sender,
+ * senderBefore (BigInt), accountsBefore (addresses), deployed:{object,
+ * immutableReferences, linkReferences}, timestamp (BigInt)}. */
+export function checkStateRelationV2(layout, boundary, world, transient, context) {
+  const target = relationAddress(context.target), sender = relationAddress(context.sender);
+  check(typeof context.senderBefore === 'bigint' && typeof context.timestamp === 'bigint', 'relation context: BigInt fields');
+  if (!Array.isArray(layout))
+    return {status:'invalid', failures:[{relation:'L', kind:'invalid', reason:'no Lean layout derived'}], credit:'none', assumptions:[]};
+  const out = relationCollect(boundary.storage, layout);
+  const fail = (relation, kind, detail) => out.failures.push({relation, kind, ...detail});
+  // Cells of the target, right-aligned in 32 bytes; a missing or empty cell is zero.
+  const cells = new Map();
+  for (const {key, bytes} of world.storage) {
+    const [address, slot] = key.split('_');
+    if (address !== target) continue;
+    check(bytes.length <= 66, 'relation: storage cell longer than a word');
+    cells.set(BigInt(slot), bytes.slice(2).padStart(64, '0'));
+  }
+  const cell = slot => cells.get(slot) ?? '0'.repeat(64);
+  const span = (o, k) => [2 * (32 - o - k), 2 * (32 - o)];
+  // KeccakSeparated on every enumerated preimage, and no byte owned twice.
+  const rootEnd = layout.reduce((m, e) => { const end = BigInt(e.slot) + treeSlots(e.type); return end > m ? end : m; }, 0n);
+  const regions = [...out.regions].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+  regions.forEach((r, i) => {
+    if (r.end > relationWord || r.start < rootEnd || (i > 0 && regions[i - 1].end > r.start))
+      fail('R7', 'invalid', {path:r.path, reason:'hashed slots not separated (KeccakSeparated)'});
+  });
+  const owner = new Map();
+  for (const o of out.obligations) {
+    const [from, to] = span(o.offset, o.k);
+    const used = owner.get(o.slot) ?? new Array(32).fill(false);
+    for (let b = from / 2; b < to / 2; b++) {
+      if (used[b]) fail('R7', 'invalid', {path:o.path, reason:'two obligations share a byte'});
+      used[b] = true;
+    }
+    owner.set(o.slot, used);
+    if (cell(o.slot).slice(from, to) !== o.bytes)
+      fail('R1', 'mismatch', {path:o.path, slot:'0x' + o.slot.toString(16), lean:o.bytes, reference:cell(o.slot).slice(from, to)});
+  }
+  for (const p of out.probes) {
+    const [from, to] = span(p.offset, p.k);
+    if (/[^0]/.test(cell(p.slot).slice(from, to))) fail('R7', 'mismatch', {path:p.path, reason:'absent position reads nonzero'});
+  }
+  // R2: every nonzero byte of the target's storage is some obligation's.
+  for (const [slot, value] of cells) {
+    const used = owner.get(slot) ?? [];
+    for (let b = 0; b < 32; b++)
+      if (value.slice(2 * b, 2 * b + 2) !== '00' && !used[b])
+        fail('R2', 'mismatch', {slot:'0x' + slot.toString(16), byte:31 - b, reason:'unexplained storage byte'});
+  }
+  // R3: funds.
+  const live = new Map(world.accounts.filter(a => a.account !== null).map(a => [a.address, a.account]));
+  const balance = a => BigInt(live.get(a)?.balance ?? '0');
+  if (balance(target) !== boundary.selfBalance) fail('R3', 'mismatch', {reason:'target balance'});
+  const net = new Map();
+  for (const {address, amount} of boundary.net) {
+    if (net.has(address)) fail('R3', 'invalid', {reason:'duplicate ledger address 0x' + address.toString(16)});
+    net.set(address, amount);
+  }
+  for (const [address, amount] of net) {
+    const expected = address === BigInt(sender) ? context.senderBefore - balance(sender) : 0n;
+    if (amount !== expected) fail('R3', 'mismatch', {reason:'ledger entry 0x' + address.toString(16)});
+  }
+  if (!net.has(BigInt(sender)) && context.senderBefore !== balance(sender)) fail('R3', 'mismatch', {reason:'sender balance moved'});
+  // R4: accounts and code.
+  const expectedAccounts = new Set([...context.accountsBefore.map(relationAddress), target]);
+  if (live.size !== expectedAccounts.size || [...live.keys()].some(a => !expectedAccounts.has(a)))
+    fail('R4', 'mismatch', {reason:'unexplained accounts'});
+  if (Object.keys(context.deployed.linkReferences ?? {}).length)
+    fail('R4', 'invalid', {reason:'library linking is outside v1'});
+  else if (Object.keys(context.deployed.immutableReferences ?? {}).length)
+    fail('R4', 'invalid', {reason:'immutables need their Lean values (not yet exposed)'});
+  else {
+    const code = world.code.find(c => c.address === target)?.bytes;
+    if (code !== '0x' + context.deployed.object) fail('R4', 'mismatch', {reason:'deployed code'});
+  }
+  // R5: context under the profile (selfAddress excluded: no address(this) reads in v1).
+  const tx = boundary.tx;
+  if (tx.msgSender !== BigInt(sender)) fail('R5', 'mismatch', {reason:'msg.sender'});
+  if (tx.msgValue !== 0n || tx.ext.length !== 0) fail('R5', 'invalid', {reason:'value transfer or external calls'});
+  if (tx.timestamp !== context.timestamp) fail('R5', 'mismatch', {reason:'timestamp'});
+  // R6: transient storage is zero at the boundary. The EVM clears it at depth 0
+  // (postMessageCleanup) before the `after` snapshot, so on that snapshot R6 holds by
+  // that definition, as the packet states; the check guards a changed supplier.
+  if (transient === null || typeof transient !== 'object') fail('R6', 'invalid', {reason:'no transient capture'});
+  else for (const [address, entries] of Object.entries(transient))
+    for (const [key, value] of Object.entries(entries))
+      if (/[^0]/.test(value.slice(2))) fail('R6', 'mismatch', {reason:'transient ' + address + ' ' + key});
+  const status = out.failures.some(f => f.kind === 'invalid') ? 'invalid' : out.failures.length ? 'mismatch' : 'agree';
+  return {status, failures:out.failures, credit:status === 'agree' ? 'partial' : 'none',
+    assumptions:out.hashed ? ['keccak256 collision/second-preimage resistance'] : []};
+}
+
+const subsetLabel = /^(bool|address|address payable|u?int(8|16|24|32|40|48|56|64|72|80|88|96|104|112|120|128|136|144|152|160|168|176|184|192|200|208|216|224|232|240|248|256)|enum .+|struct .+|mapping\(.+\)|.+\[[0-9]*\])$/;
+
+/** §1a by solc's own type names: every storage type is bool, uintN, intN, address,
+ * an enum, or a struct, static or dynamic array or mapping of these. bytesN, string,
+ * bytes, contract, interface, function and user-defined value types are outside v1
+ * (an array or mapping is checked through its own element, key and value entries).
+ * Transient roots are refused by `checkStateRelationV2`'s root count instead.
+ * `admitted` or `invalid` with the offending types. */
+export function checkSubsetV2(storageLayout) {
+  const layout = rawRecord(storageLayout);
+  const types = rawRecord(layout.types ?? {});
+  const outside = Object.entries(types).filter(([, type]) => !subsetLabel.test(String(type.label)))
+    .map(([id, type]) => ({type:id, label:String(type.label)}));
+  return outside.length ? {status:'invalid', reason:'outside the v1 subset (§1a)', outside} : {status:'admitted'};
 }
