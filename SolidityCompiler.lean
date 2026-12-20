@@ -506,6 +506,7 @@ import Solidity.Evm.TransientExamples
 import Solidity.Evm.WideStackExamples
 import Solidity.Finish.Assembly
 import Solidity.Frontend.Admission.CanonicalReaderContract
+import Solidity.Frontend.Admission.TypedStatementPolicy
 import Solidity.Frontend.C3Exactness.Audit
 import Solidity.Frontend.Checked.LexExamples
 import Solidity.Frontend.Checked.UnitExamples
@@ -538,6 +539,7 @@ import Solidity.Frontend.StatementGrammarH28.SyntaxParenBalance
 import Solidity.Frontend.StatementGrammarH28.TryCoverage
 import Solidity.Frontend.StatementGrammarH28.YulControlFree
 import Solidity.Frontend.Static.InferExamples
+import Solidity.Frontend.Static.InheritanceExamples
 import Solidity.Frontend.Static.UnitsExamples
 import Solidity.Frontend.TypeGrammarH28.Counterexamples
 import Solidity.Frontend.TypeGrammarH28.Exactness
@@ -562,9 +564,7 @@ import Solidity.Lowering.P8.PlanGraphAdmission
 import Solidity.Lowering.P8.ResolvedGraphAdmissionV2
 import Solidity.Lowering.P8.ResourceBoundary
 import Solidity.Lowering.P8.SourceAstDeclarationCorrespondence
-import Solidity.Lowering.P8.SourceMetadataObligations
-import Solidity.Lowering.P8.SourceObservationAdmission
-import Solidity.Lowering.P8.SourceProgramAcceptance
+import Solidity.Lowering.P8.SourcePrograms
 import Solidity.Lowering.P8.SourceRealization
 import Solidity.Lowering.P8.SourceSize
 import Solidity.Lowering.P8b.Merged
