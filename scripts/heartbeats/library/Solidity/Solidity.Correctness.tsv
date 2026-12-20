@@ -98,29 +98,30 @@ Lowering.Sim.Match.ConstructorV4	6087
 Lowering.Sim.Match.DiagramV2	1412
 Lowering.Sim.Match.DiagramV4	2831
 Lowering.Sim.Match.DiagramV4.Freshness	541	c06a57018b78f631
+Lowering.Sim.Match.DiagramV5	3142	c06a57018b78f631
 Lowering.Sim.Match.OrdinaryCalleeV4	4609
 Lowering.Sim.Match.Relations	2833
 Lowering.Sim.Match.StatementV2	2945
 Lowering.Sim.Match.UncheckedV2	11721
-Lowering.Sim.Match.UncheckedV2.Arithmetic	268868
-Lowering.Sim.Match.UncheckedV2.EffectPower	17975
+Lowering.Sim.Match.UncheckedV2.Arithmetic	268869	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.EffectPower	17975	c06a57018b78f631
 Lowering.Sim.Match.UncheckedV2.NegationCastTransport	17715
-Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport	23105
-Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Signed256	2397
-Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow	5172
-Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance	17616
-Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Unsigned	4545
-Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance	2301
-Lowering.Sim.Match.UncheckedV2.ProducerEffectRing	3436
-Lowering.Sim.Match.UncheckedV2.ProducerNegation	49272
-Lowering.Sim.Match.UncheckedV2.ProducerPower	241203
-Lowering.Sim.Match.UncheckedV2.ProducerPower.Readback	17786
-Lowering.Sim.Match.UncheckedV2.ProducerPower.UnsignedWriteback	224282
-Lowering.Sim.Match.UncheckedV2.ProducerQuotRem	16859
-Lowering.Sim.Match.UncheckedV2.ProducerRing	134102
-Lowering.Sim.Match.UncheckedV2.ProducerRing.KnotV2Production	202484
-Lowering.Sim.Match.UncheckedV2.ProducerRing.PublicConditional	151625
-Lowering.Sim.Match.UncheckedV2.ProducerRing.SignedProduction	147945
+Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport	23105	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Signed256	2397	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow	5172	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance	17616	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Unsigned	4545	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.UnsignedAcceptance	2301	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.ProducerEffectRing	3436	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.ProducerNegation	49283	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.ProducerPower	241203	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.ProducerPower.Readback	17786	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.ProducerPower.UnsignedWriteback	224282	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.ProducerQuotRem	16859	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.ProducerRing	134102	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.ProducerRing.KnotV2Production	202484	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.ProducerRing.PublicConditional	151625	c06a57018b78f631
+Lowering.Sim.Match.UncheckedV2.ProducerRing.SignedProduction	147945	c06a57018b78f631
 Lowering.Sim.PassList	1055
 Lowering.Sim.Session.Backward	881
 Lowering.Sim.Session.Backward.NoDiagram	8354

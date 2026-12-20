@@ -723,4 +723,15 @@ example (a b : Boundary) (h : encodeBoundary a = encodeBoundary b) : a = b :=
 #guard ((Lean.Json.parse (encodeBoundary rich).compress).toOption.bind (decodeBoundary 1)).isNone
 #guard (decodeBoundary 3 (tagged "boundary" [])).isNone
 
+-- The observer's wire of a deployed state decodes (all defaults: zero words, empty arrays).
+#guard ((decodeBoundary 4 (boundarySnap LayoutControls.packedC
+  (State.deploy LayoutControls.packedC
+    (Solidity.Tools.Upstream.replayTx Solidity.Tools.Upstream.referenceSender 0)))).map
+  fun b => (b.tx.msgSender, b.selfBalance)) == some ((Solidity.Tools.Upstream.referenceSender : Int), 0)
+
+-- The observer is opt-in: without one, the replay is the unchanged route.
+example (C : Contract) (rows : List Frontend.ImportRow) (data : Lean.Json) :
+    Solidity.Tools.Upstream.replayWith Solidity.Tools.Upstream.referenceSender C rows data =
+      Solidity.Tools.Upstream.replayCore Solidity.Tools.Upstream.referenceSender C none rows data := rfl
+
 end Solidity.Examples.DifferentialObservationV2.BoundaryWireControls
