@@ -58,11 +58,8 @@ import Solidity.Backend.Aggregates.BoolArrayExpressionControls
 import Solidity.Backend.Aggregates.CalldataCopyAccessControls
 import Solidity.Backend.Aggregates.CalldataCopyControls
 import Solidity.Backend.Aggregates.G18ArrayAccessControls
-import Solidity.Backend.Aggregates.G18Controls
-import Solidity.Backend.Aggregates.G18DistinctControls
-import Solidity.Backend.Aggregates.G18MappingExpressionControls
-import Solidity.Backend.Aggregates.G18PhysicalControls
-import Solidity.Backend.Aggregates.G18StorageCellControls
+import Solidity.Backend.Aggregates.G18ScalarMappingControls
+import Solidity.Backend.Aggregates.G18SourceMappingControls
 import Solidity.Backend.Aggregates.MemoryLocalDeleteControls
 import Solidity.Backend.Aggregates.NestedCalldataControls
 import Solidity.Backend.CalldataPackets.RawAddress.Controls

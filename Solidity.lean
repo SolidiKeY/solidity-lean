@@ -127,7 +127,6 @@ import Solidity.Backend.AbiWorld.PanicReadWindow
 import Solidity.Backend.AbiWorld.PublicCompilerTotal
 import Solidity.Backend.AbiWorld.ReturnWordTransport
 import Solidity.Backend.AbiWorld.TypedPacketMaterialize
-import Solidity.Backend.Aggregates.BoolArrayDelete
 import Solidity.Backend.Aggregates.BoolArrayEntry
 import Solidity.Backend.Aggregates.BoolArrayExpression
 import Solidity.Backend.Aggregates.BoolArrays
@@ -136,18 +135,8 @@ import Solidity.Backend.Aggregates.ByteParameters
 import Solidity.Backend.Aggregates.ByteSliceControls
 import Solidity.Backend.Aggregates.ByteSlices
 import Solidity.Backend.Aggregates.G18ArrayAccess
-import Solidity.Backend.Aggregates.G18DistinctClient
-import Solidity.Backend.Aggregates.G18Graph
-import Solidity.Backend.Aggregates.G18GraphRootControls
-import Solidity.Backend.Aggregates.G18MappingExpression
-import Solidity.Backend.Aggregates.G18Memory
-import Solidity.Backend.Aggregates.G18MemoryClient
-import Solidity.Backend.Aggregates.G18Physical
-import Solidity.Backend.Aggregates.G18ReferenceSequence
 import Solidity.Backend.Aggregates.G18ScalarMapping
-import Solidity.Backend.Aggregates.G18ScalarMappingControls
 import Solidity.Backend.Aggregates.G18SourceMapping
-import Solidity.Backend.Aggregates.G18SourceMappingControls
 import Solidity.Backend.Aggregates.G18Storage
 import Solidity.Backend.Aggregates.G18StorageClient
 import Solidity.Backend.Aggregates.G18StorageValues

@@ -19,11 +19,7 @@ import Solidity.Backend.AbiWorld.P1RevertBridge
 import Solidity.Backend.AbiWorld.PacketPrefix
 import Solidity.Backend.AbiWorld.PanicCallFrame
 import Solidity.Backend.AbiWorld.TypedPacketMaterialize
-import Solidity.Backend.Aggregates.BoolArrayDelete
 import Solidity.Backend.Aggregates.BoolArrayExpression
-import Solidity.Backend.Aggregates.G18DistinctClient
-import Solidity.Backend.Aggregates.G18MappingExpression
-import Solidity.Backend.Aggregates.G18Physical
 import Solidity.Backend.Aggregates.G18StorageClient
 import Solidity.Backend.Aggregates.IntegerReadBoundaryWitness
 import Solidity.Backend.CalldataPackets.RawAddress.Execution
@@ -681,6 +677,7 @@ import Solidity.SolcValidation.IrHex
 import Solidity.SortCheck.Parser
 import Solidity.Soundness.RedTeam.Closed
 import Solidity.Source.InferHelpers
+import Solidity.Source.MemoryLocalDelete
 import Solidity.Source.Progress.AllocationReturns
 import Solidity.Source.Progress.EffectCatalogue
 import Solidity.Source.Progress.InitializedChain
