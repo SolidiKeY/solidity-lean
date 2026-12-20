@@ -1,6 +1,6 @@
 import Solidity.Frontend.TypeGrammarH28.ParserLengths
 
-/-! All-constructor G09 exactness under explicitly named read-only length-atom
+/-! All-constructor type-name exactness under explicitly named read-only length-atom
 dependencies. These are proof dependencies over original intrinsic Syn; they
 are not operational type admission, lowering, or a replacement syntax. -/
 namespace Solidity.Frontend.TypeGrammarH28.Exactness
