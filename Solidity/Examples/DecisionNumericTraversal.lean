@@ -46,10 +46,4 @@ theorem smaller_than_weight_succeeds :
 
 theorem zero_fuel_refuses : ExactAt.ofFormula? 0 scope negativeBody = none := by rfl
 
-/-- Proved/refuted semantics and exact source verdict certificates remain intact. -/
-theorem positive_verdict_retained : decideGoal positive = .proved := positive_verdict
-
-theorem negative_verdict_retained : ∃ σ : State Bank [], decideGoal negative = .refuted σ ∧
-    ¬ Fml.holdsH σ negative := negative_verdict
-
 end Solidity.Examples.DecisionNumericTraversal

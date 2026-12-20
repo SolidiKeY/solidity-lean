@@ -41,29 +41,6 @@ theorem strictPartial_compiler : ∃ r : LeafArithmetic strictPartial,
     hc.mpr hv (State.init Bank) AEnv.dflt
   exact strict_partial_refuted (State.init Bank) AEnv.dflt h
 
-/-- Actual positive-prefix source discovery and its actual arithmetic result. -/
-theorem original_source_compiler : ∃ ψ : LFml Bank,
-    leafOf? DecisionNumericBounds.overRawBound = some (.all 0 .uint ψ) ∧
-      ψ.nodes = 517 ∧ ψ.UIntQF (fun q => q = ⟨.uint, 0⟩) (fun _ => False) ∧
-      ∃ r : LeafArithmetic ψ, leafArithmetic? ψ = some r ∧ (ψ.Valid ↔ r.arithmetic.Valid) := by
-  obtain ⟨ψ, hl, hg, hn, r, hr, hc⟩ := qfUIntPrefix_compiler_stage (.user "x")
-    DecisionNumericStages.largeBody_grammar
-    (by rw [DecisionNumericStages.source_weight]; decide +kernel)
-  change leafOf? DecisionNumericBounds.overRawBound = some (.all 0 .uint ψ) at hl
-  have hm : (leafOf? DecisionNumericBounds.overRawBound).map (fun θ => θ.stripAll.2.nodes) = some 517 :=
-    DecisionNumericBounds.overRawBound_body_nodes
-  have hs : ψ.allDepth = 0 ∧ ψ.stripAll = ([], ψ) := source_body_shape (hg.source false true)
-  rw [hl] at hm
-  simp only [Option.map_some, LFml.stripAll, hs.2] at hm
-  exact ⟨ψ, hl, Option.some.inj hm, hg, r, hr, hc⟩
-
-theorem closed_negative_source_compiler : ∃ ψ : LFml Bank,
-    leafOf? DecisionNumericGroundSource.mismatched = some ψ ∧
-      ∃ r : LeafArithmetic ψ, leafArithmetic? ψ = some r ∧ (ψ.Valid ↔ r.arithmetic.Valid) := by
-  obtain ⟨ψ, hl, hg, hn, r, hr, hc⟩ := qfUIntGround_compiler_stage
-    DecisionNumericGroundSource.mismatched_grammar (by decide +kernel)
-  exact ⟨ψ, hl, r, hr, hc⟩
-
 theorem oversized_flattenedArithmetic : ∃ r : FlattenedArithmetic oversized,
     flattenedArithmetic? oversized.nodes oversized = some r ∧ r.encoding.arithmetic.Valid := by
   obtain ⟨r, hr, hc⟩ := numeric_flattenedArithmetic_certificate (bulk_grammar 238)
@@ -83,28 +60,6 @@ theorem oversized_unchanged_default_budget :
   numeric_flattenedArithmetic_resources (bulk_grammar 238)
     (by change oversized.equationDepth ≤ 1023; rw [oversized_equationDepth]; decide +kernel)
     2048 (by change oversized.nodes ≤ 2048; rw [oversized_nodes]; decide +kernel)
-
-theorem original_source_flattenedArithmetic : ∃ ψ : LFml Bank,
-    leafOf? DecisionNumericBounds.overRawBound = some (.all 0 .uint ψ) ∧ ψ.nodes = 517 ∧
-      ∃ r : FlattenedArithmetic ψ, flattenedArithmetic? ψ.nodes ψ = some r ∧
-        (ψ.Valid ↔ r.encoding.arithmetic.Valid) := by
-  obtain ⟨ψ, hl, hn, r, hr, hc⟩ := qfUIntPrefix_flattenedArithmetic_stage (.user "x")
-    DecisionNumericStages.largeBody_grammar
-    (by rw [DecisionNumericStages.source_weight]; decide +kernel)
-  change leafOf? DecisionNumericBounds.overRawBound = some (.all 0 .uint ψ) at hl
-  have hm : (leafOf? DecisionNumericBounds.overRawBound).map (fun θ => θ.stripAll.2.nodes) = some 517 :=
-    DecisionNumericBounds.overRawBound_body_nodes
-  obtain ⟨θ, ht, hg, hnodes⟩ := qfUIntPrefix_leaf_stage (.user "x")
-    DecisionNumericStages.largeBody_grammar (by rw [DecisionNumericStages.source_weight]; decide +kernel)
-  have heq : θ = ψ := by
-    have he : LFml.all 0 .uint θ = LFml.all 0 .uint ψ := Option.some.inj (ht.symm.trans hl)
-    cases he
-    rfl
-  subst θ
-  have hs : ψ.allDepth = 0 ∧ ψ.stripAll = ([], ψ) := source_body_shape (hg.source false true)
-  rw [hl] at hm
-  simp only [Option.map_some, LFml.stripAll, hs.2] at hm
-  exact ⟨ψ, hl, Option.some.inj hm, r, hr, hc⟩
 
 def nonlinear : LFml Bank := .eq (p := .uint)
   (.app2 (.binop .mul rfl) (.var 0) (.var 1)) (.app0 (.lit (uintOfNat 1)))

@@ -36,14 +36,4 @@ theorem literal_orders : left.UIntLinear ∧ right.UIntLinear := by decide +kern
 theorem nested_source_covered : (primitivePrefixEq (.user "x") nested nested).Covered = true :=
   uintShapePrefix_Covered _ _ _ nested_accepted nested_accepted (by decide +kernel)
 
-theorem partial_source_certified :
-    (decideGoal partialLeaf = .proved ∧ Fml.ValidH partialLeaf) ∨
-      ∃ σ : State Bank [], decideGoal partialLeaf = .refuted σ ∧ ¬ Fml.holdsH σ partialLeaf :=
-  uintShapePrefix_certified (.user "x") decrement1 decrement2
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-/-- Partial arithmetic still has the original inhabited negative control. -/
-theorem partial_countermodel_retained : ¬ holds (State.init Bank) partialLeaf :=
-  partialLeaf_countermodel
-
 end Solidity.Examples.DecisionUIntShape

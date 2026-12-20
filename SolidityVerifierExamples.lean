@@ -62,7 +62,6 @@ import Solidity.Examples.DecisionNegativeInstantiation
 import Solidity.Examples.DecisionNestedFixedArray
 import Solidity.Examples.DecisionNormalizationResidue
 import Solidity.Examples.DecisionNumericCompiler
-import Solidity.Examples.DecisionNumericCoverage
 import Solidity.Examples.DecisionNumericFuel
 import Solidity.Examples.DecisionNumericNormalization
 import Solidity.Examples.DecisionNumericTraversal

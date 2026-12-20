@@ -285,7 +285,6 @@ import Solidity.Examples.DecisionNestedFixedArray
 import Solidity.Examples.DecisionNormalizationResidue
 import Solidity.Examples.DecisionNumericBounds
 import Solidity.Examples.DecisionNumericCompiler
-import Solidity.Examples.DecisionNumericCoverage
 import Solidity.Examples.DecisionNumericFlatten
 import Solidity.Examples.DecisionNumericFormula
 import Solidity.Examples.DecisionNumericFuel

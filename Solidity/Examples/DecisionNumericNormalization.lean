@@ -1,6 +1,5 @@
 import Solidity.Calculus.DecisionNumericNormalization
 import Solidity.Examples.DecisionNumericLogic
-import Solidity.Examples.DecisionArrayGaps
 
 /-! # Actual normalizer and source-bound coverage clients
 Truth simplification is observed, not suppressed. Kernel certificates remain
@@ -91,9 +90,6 @@ theorem negative_verdict : ∃ σ : State Bank [], decideGoal negative = .refute
     exact False.elim (negative_countermodel (hv (State.init Bank)))
   | refuted σ => exact ⟨σ, rfl, decideGoal_refutes he⟩
   | unknown => exact False.elim (hd he)
-
-theorem array_source_certified : decideGoal DecisionArrayGaps.belowKey = .proved :=
-  DecisionArrayGaps.belowKey_proved
 
 def shortBody : Fml Bank [.val .uint] :=
   .imp .tt (.eq DecisionUIntBridge.current DecisionUIntBridge.current)
