@@ -8,12 +8,10 @@ import Solidity.Examples.Automation.Certificate.Walks
 import Solidity.Examples.Automation.LeafReflectionKernel
 import Solidity.Examples.Backend.StaticDepthReachability
 import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
-import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
-import Solidity.Examples.CallReduction
 import Solidity.Examples.ChainExpand
 import Solidity.Examples.ChainNotation
 import Solidity.Examples.ChainRewrites
@@ -72,8 +70,6 @@ import Solidity.Examples.DecisionSourceBoundary
 import Solidity.Examples.DecisionUIntFormulaRecognizer
 import Solidity.Examples.DecisionUIntShape
 import Solidity.Examples.DecisionWrittenMemory
-import Solidity.Examples.DeclarationReduction
-import Solidity.Examples.DependentReduction
 import Solidity.Examples.DifferentialObservationV2
 import Solidity.Examples.Docs.HistoryPurgedShapes
 import Solidity.Examples.ElabTotal.AbiDecodeCongruence
@@ -140,7 +136,6 @@ import Solidity.Examples.ElabTotal.StmtReceiverPushConditional
 import Solidity.Examples.ElabTotal.StmtTryConditional
 import Solidity.Examples.ElabTotal.Stmts
 import Solidity.Examples.ElabTotal.Values
-import Solidity.Examples.ExactReduction
 import Solidity.Examples.ExactUpdates
 import Solidity.Examples.ExampleNames
 import Solidity.Examples.ExecutableGoalBinding
@@ -199,7 +194,6 @@ import Solidity.Examples.Goals.Taclets
 import Solidity.Examples.Goals.TotalSpecs
 import Solidity.Examples.Goals.Verifier
 import Solidity.Examples.Goals.VerifierPackageIndependent
-import Solidity.Examples.InputReduction
 import Solidity.Examples.IntrinsicSession.Laws.Boundary
 import Solidity.Examples.IntrinsicSession.Laws.Common
 import Solidity.Examples.IntrinsicSession.Laws.Frames
@@ -213,7 +207,6 @@ import Solidity.Examples.LeanInventory.Sound
 import Solidity.Examples.LexDiamond
 import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
-import Solidity.Examples.LinearDecision
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.MemoryFloor
@@ -228,10 +221,10 @@ import Solidity.Examples.Panic.Origins
 import Solidity.Examples.Panic.ProvenanceUpdates
 import Solidity.Examples.Panic.Result
 import Solidity.Examples.Panic.Source
-import Solidity.Examples.ParameterReduction
 import Solidity.Examples.Preconditions
-import Solidity.Examples.ProgramReduction
 import Solidity.Examples.ProofTree
+import Solidity.Examples.ReadFlattening
+import Solidity.Examples.ReadTrace
 import Solidity.Examples.RecursiveCopy
 import Solidity.Examples.RedTeam.Backend.ShortErrorData
 import Solidity.Examples.RedTeam.Calculus.DiamondRecursion
@@ -318,7 +311,6 @@ import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.StaticCallOrder
-import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
 import Solidity.Examples.Summaries.ArgumentHalts
 import Solidity.Examples.Summaries.BodyHalts
@@ -494,5 +486,4 @@ import Solidity.Examples.Tactics.TryConditions
 import Solidity.Examples.Tactics.UpdRulesScoped
 import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
-import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
