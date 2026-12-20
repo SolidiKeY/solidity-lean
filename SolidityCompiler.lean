@@ -796,9 +796,7 @@ import Solidity.Yul.Compilation.ZeroSequenceCompilation
 import Solidity.Yul.Composition.CorrectnessPublic
 import Solidity.Yul.Composition.DoWhilePhysical
 import Solidity.Yul.Composition.NestedModifierPhysical
-import Solidity.Yul.Composition.P6FrameCorrectness
 import Solidity.Yul.Composition.ScopeTransport
-import Solidity.Yul.Composition.SourceCatchBinding
 import Solidity.Yul.Composition.TargetRepeat
 import Solidity.Yul.Composition.WordBridge
 import Solidity.Yul.DeclarationParse
