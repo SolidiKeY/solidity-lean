@@ -1,13 +1,7 @@
 import Lean.Data.Name
 
-/-! Validate the classification of an ordered corpus of red-team modules. -/
-
 namespace Solidity.Soundness.RedTeam
 
-/-- Check discovered modules first, then covered and uncovered entries in listing order,
-then partial evidence. Each listed entry is checked for corpus membership before duplication.
-An error gives the diagnostic prefix and offending module. Success gives the covered,
-uncovered and discovered module counts in that order. -/
 def checkCensus (corpus : Array Lean.Name) (covered uncovered partialEvidence : List Lean.Name) :
     Except (String × Lean.Name) (Nat × Nat × Nat) := do
   let listed := covered ++ uncovered
