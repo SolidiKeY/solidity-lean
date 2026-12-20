@@ -4,7 +4,7 @@ import Solidity.Lowering.V08.AbiObservations
 import Solidity.Backend.Failure.Observe
 import Solidity.Theory.Typed.Mem
 
-/-! Bounds checks from the existing checked-program metadata. The guard reads captured simple indices and a live reference; it introduces no Source heap relation and makes no claim about admission or a whole lowering pass. Guard metadata is run after the base identity and index input have been captured, before the final memory read. The actual checked-program store preserves the original successful captured store and gives a bounds failure its exact 0x32 payload. In bounds the guarded read is the original captured read. Out of bounds it emits the exact Source panic payload, rather than an empty native revert. No access-success result is assumed. effectfulRead_run: The captured base is checked in the reached heap after arbitrary index effects; private captures survive caller rebinding, with exact bounds panic and prefix halts. effectfulWrite_run: A native store uses the captured identity/index and reached heap/caller value after index effects; bounds failures retain exact panic data, without a Source assignment-order claim. -/
+/-! Bounds checks from the existing checked-program metadata. The guard reads captured simple indices and a live reference; it introduces no Source heap relation and makes no claim about admission or a whole lowering pass. Out of bounds the guard emits the exact 0x32 Source panic payload, not an empty native revert. The effectful write makes no Source assignment-order claim. -/
 namespace Solidity.Lowering.G17.IndexBounds
 variable {C : Contract} {Γ : Ctx} {R : RefTy} {p : PrimTy}
 

@@ -4688,6 +4688,7 @@ import Solidity.Typing.TypedRunInv
 import Solidity.Typing.Values
 import Solidity.Update
 import Solidity.WordLevel.Cert
+import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
 import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout
