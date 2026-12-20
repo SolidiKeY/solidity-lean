@@ -4,7 +4,7 @@ import Solidity.Frontend.Checked.Prec
 /-!
 # The original certified expression uniqueness target
 
-Certified.certifiedYieldUnique
+This definition preserves the original target. Certified.certifiedYieldUnique
 inhabits it by exhaustive intrinsic structural induction.
 Layouts are independently existential through the existing `Syn.Derives`.
 -/

@@ -5,7 +5,8 @@ import Solidity.Frontend.ExpressionUniqueness.Families
 # Rank-ten raw-marker limitation is an inhabited arbitrary-family control
 
 This is a countercontrol to applying the raw-marker helper at prefix minus,
-not an ambiguity of certified expression trees. Grouping shields every prefix marker.
+not an ambiguity of certified expression trees. The original rank-ten uniqueness
+obligation remains unchanged. Grouping shields every prefix marker as expected.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness
