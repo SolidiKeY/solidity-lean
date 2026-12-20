@@ -374,11 +374,7 @@ import Solidity.Evm.MemoryMixedLoopControls
 import Solidity.Evm.MemoryRecursiveBranchRoomControls
 import Solidity.Evm.MemoryRecursiveCompositionControls
 import Solidity.Evm.MemoryRecursiveDispatchControls
-import Solidity.Lowering.G16.AddressLiteralControls
 import Solidity.Lowering.G16.ArithmeticControls
-import Solidity.Lowering.G16.ComparisonControls
-import Solidity.Lowering.G16.ComplementControls
-import Solidity.Lowering.G16.SignedNegationControls
 import Solidity.Lowering.G16.UnsignedQuotRemControls
 import Solidity.Lowering.G17.ConditionalControls
 import Solidity.Lowering.G17.IndexCaptureControls
@@ -449,6 +445,7 @@ import Solidity.Lowering.StorageOps.SourceWriteRollbackControls
 import Solidity.Lowering.StorageOps.TwoClearRepresentationControls
 import Solidity.Lowering.V07.AddressComparisonControls
 import Solidity.Lowering.V07.AddressQualifierControls
+import Solidity.Lowering.V07.BooleanComparisonControls
 import Solidity.Lowering.V07.DoubleNegativeControls
 import Solidity.Lowering.V07.EnumSignedCastControls
 import Solidity.Lowering.V07.EnumSignedWordControls

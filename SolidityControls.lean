@@ -472,11 +472,7 @@ import Solidity.Frontend.QualifiedUnits.TargetControls
 import Solidity.Frontend.SolcJson.CallMetadataPathControls
 import Solidity.Frontend.StatementGrammarH28.ConstructorControls
 import Solidity.Hash.CollisionBridgeControls
-import Solidity.Lowering.G16.AddressLiteralControls
 import Solidity.Lowering.G16.ArithmeticControls
-import Solidity.Lowering.G16.ComparisonControls
-import Solidity.Lowering.G16.ComplementControls
-import Solidity.Lowering.G16.SignedNegationControls
 import Solidity.Lowering.G16.UnsignedQuotRemControls
 import Solidity.Lowering.G17.ConditionalControls
 import Solidity.Lowering.G17.IndexCaptureControls
