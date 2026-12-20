@@ -9,20 +9,10 @@ the target's `Guard`, and `Agrees` through readiness again. So a compilation
 whose lowered session breaks the hash premise at every bound is lifted by every
 diagram (`lift_of_unguarded`), whatever its code does after the hash.
 
-With `AddressRefusal` this says what `SessionLift D` asks of its witness, for
-every `D`, at a program whose Source deployment succeeds at an address `F` does
-not produce:
-
-* a witness ready at such a horizon is refused (`lift_refused_address`);
-* a witness unguarded at every bound is lifted (`lift_of_unguarded`), and
-  `sessionLift_of_unguarded` builds `SessionLift D` from such witnesses plus
-  `BodiesBound D`, with no simulation fact about `D`.
-
-Since `F` ranges over all fixed parameters independently of `P.fixed`, the
-statement cannot be met by a compilation that simulates `P` and runs within the
-hash premise; it is met (if at all) by compilations whose lowered session hashes
-an `F.hash` collision. This is a fidelity defect of `SessionLift`, not a
-property of `diagramV4`. -/
+With `AddressRefusal` (every ready witness is refused once `F`'s deployment
+address differs from `P.fixed`'s), `SessionLift D` is met, if at all, by
+compilations hashing an `F.hash` collision, not by ones simulating `P`: a
+fidelity defect of `SessionLift`, not a property of `diagramV4`. -/
 namespace Solidity.Correctness.Lowering.Sim.SessionLiftV4
 
 open Solidity.Roadmap (SessionEnv Fixed)
@@ -67,18 +57,5 @@ theorem sessionLift_of_unguarded (D : Diagram)
     SessionLift D := fun F E P fragment => by
   obtain ⟨c, names, accepted, bound, u⟩ := witness F E P fragment
   exact ⟨c, names, accepted, bound, lift_of_unguarded D F P u⟩
-
-/-- The two halves at `diagramV4` under production names: a witness of
-`SessionLift diagramV4` ready at a horizon where the Source deployment succeeds
-at an address `F` does not produce cannot exist, while unguarded witnesses
-suffice. -/
-theorem sessionLift_diagramV4_of_unguarded
-    (witness : letI : FreshNames := productionNames
-      ∀ (F : Fixed) (E : Source.Env) (P : Source.SrcProg E), InFragment P →
-        ∃ c : Compilation, c.Names P ∧ c.Accepted ∧ BodiesBound diagramV4 P c ∧ Unguarded F c) :
-    letI : FreshNames := productionNames
-    SessionLift diagramV4 :=
-  letI : FreshNames := productionNames
-  sessionLift_of_unguarded diagramV4 witness
 
 end Solidity.Correctness.Lowering.Sim.SessionLiftV4

@@ -17,10 +17,11 @@ example (el : Elaborated) (F : Roadmap.Fixed) (c : Compilation) (u : Unguarded F
     Lift diagramV4 F (progSpin el) c :=
   lift_of_unguarded diagramV4 F (progSpin el) u
 
-/-- The same compilation is never ready, so the address refusal does not apply. -/
-example (F : Roadmap.Fixed) (c : Compilation) (u : Unguarded F c) (e : Roadmap.SessionEnv) (n : Nat) :
-    ¬ (Roadmap.G49Final.Behaviour.ofLang (Semantics.IntrinsicSession.spec F).lang
-      ((Semantics.IntrinsicSession.spec F).ofWorld (loweredWorld c))).Ready e (transport diagramV4 n) :=
-  not_ready_of_unguarded u e _
+/-- Unguarded witnesses give `SessionLift diagramV4` under production names. -/
+example (witness : letI : FreshNames := productionNames
+      ∀ (F : Roadmap.Fixed) (E : Source.Env) (P : Source.SrcProg E), InFragment P →
+        ∃ c : Compilation, c.Names P ∧ c.Accepted ∧ BodiesBound diagramV4 P c ∧ Unguarded F c) :
+    letI : FreshNames := productionNames; SessionLift diagramV4 :=
+  sessionLift_of_unguarded _ witness
 
 end Solidity.Examples.Lowering.Sim.SessionLiftV4
