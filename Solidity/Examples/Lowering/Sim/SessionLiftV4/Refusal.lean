@@ -29,15 +29,6 @@ def deploysAtOwn (env : SessionEnv) (n : Nat) : Option Bool :=
 #guard deploysAtOwn envIdle 30 == some true
 #guard deploysAtOwn envSpin 30 == some true
 
-/-- The silent compilation of any contract is refused by `diagramV4` on `spin`. -/
-example (el : Elaborated) (F : Roadmap.Fixed) (C : Contract) (e : SessionEnv) (n : Nat)
-    (allowed : e.Allowed) {d : Roadmap.Bytes} {rest : List Event}
-    (deploys : ((sourceLangEvents el.res.env).sem (progSpin el) e n).events =
-      deployEvent e (.success d) (some ((progSpin el).fixed.createAddress e.deployer e.deployNonce)) ::
-        rest) :
-    ¬ Lift diagramV4 F (progSpin el) (silent C) :=
-  lift_refused_silent diagramV4 F (progSpin el) C e n allowed deploys
-
 /-- With target parameters whose deployment address differs from `toyFixed`'s,
 every ready compilation is refused by `diagramV4` on `spin`. -/
 example (el : Elaborated) (F : Roadmap.Fixed) (c : Compilation) (e : SessionEnv) (n : Nat)

@@ -1,15 +1,14 @@
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.AddressRefusal
 
-/-! # The silent compilation is ready, hence refused
+/-! # The silent compilation is ready
 
 A code with no constructor program and no entry program runs no frame
 (`run_frames_nil`), so its session hashes nothing and is `Ready` at every bound
 without resource failure (`ready_of_hashed_nil`). The compilation of a raw
 contract selecting no deployment and no entry (`silent`, which meets
 `Compilation.Names` and `Compilation.Accepted` whenever its contract does) shows
-a reverted deployment at every bound, so `Lift` refuses it for every diagram
-once the Source deployment succeeds at some horizon (`lift_refused_silent`):
-`SessionLift` needs more than a compilation that names the functions. -/
+a reverted deployment at every bound (`silent_events_head`), so `LiftV2`
+refuses it (`SilentV2.lean`). -/
 namespace Solidity.Correctness.Lowering.Sim.SessionLiftV4
 
 open Solidity.Roadmap (Event Outcome SessionEnv Fixed Address Action)
@@ -117,22 +116,5 @@ theorem silent_events_head (F : Fixed) (C : Contract) (e : SessionEnv) (r : Boun
   simp only [run, stops, Bool.false_eq_true, if_false, Solidity.Semantics.IntrinsicSession.Run.after]
   rw [← ext, events]
   rfl
-
-/-- **The silent compilation is refused** by every diagram, at every horizon
-where the Source deployment succeeds (whatever its address). -/
-theorem lift_refused_silent (D : Diagram) (F : Fixed) {E : Source.Env} (P : Source.SrcProg E)
-    (C : Contract) (e : SessionEnv) (n : Nat) (allowed : e.Allowed)
-    {o : Roadmap.Bytes} {a : Address} {rest : List Event}
-    (deploys : ((Source.sourceLangEvents E).sem P e n).events =
-      deployEvent e (.success o) (some a) :: rest) :
-    ¬ Lift D F P (silent C) := by
-  refine lift_refused_head D F P (silent C) e n allowed
-    (silent_ready F C e _ (transport_noFail D n)) deploys fun rest' same => ?_
-  obtain ⟨rest'', head⟩ := silent_events_head F C e (transport D n)
-  rw [head] at same
-  have hd := (List.cons.inj same).1
-  simp only [deployEvent, Event.deploy.injEq] at hd
-  obtain ⟨-, -, -, -, h⟩ := hd
-  cases h
 
 end Solidity.Correctness.Lowering.Sim.SessionLiftV4
