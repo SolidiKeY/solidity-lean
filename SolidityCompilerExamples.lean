@@ -39,10 +39,6 @@ import Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
 import Solidity.Examples.ElabTotal.UncheckedPublicEntryV2
 import Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2
 import Solidity.Examples.Finish.Assembly
-import Solidity.Examples.FrontendValidation.SolcJson.Ir
-import Solidity.Examples.FrontendValidation.SolcJson.YulIngress
-import Solidity.Examples.FrontendValidation.SolcJson.YulReferences
-import Solidity.Examples.FrontendValidation.SolcValidation
 import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
 import Solidity.Examples.Goals.BytesEndpoint
