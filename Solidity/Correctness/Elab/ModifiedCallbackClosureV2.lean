@@ -468,13 +468,19 @@ theorem tuple_hoist_refused {C : Contract} [FreshNames] (K : ElabAgree.DecodeKno
   unfold hoistWith
   rfl
 
+/-- Hoisting an argument list headed by a tuple refuses through the record of any knot. -/
+theorem tuple_head_args_refused {C : Contract} [FreshNames] (K : ElabAgree.DecodeKnot C)
+    (ts tail : List RawExpr) :
+    (ElabAgree.callBodyRec C K).hoistArgs (.tuple ts :: tail) = throw tupleRefusal := by
+  change hoistArgsWith C (ElabAgree.callBodyRec C K).hoist (.tuple ts :: tail) = _
+  rw [hoistArgsWith, tuple_hoist_refused]
+  rfl
+
 /-- Hoisting a single tuple argument list refuses through the record of any knot. -/
 theorem tuple_args_refused {C : Contract} [FreshNames] (K : ElabAgree.DecodeKnot C)
     (ts : List RawExpr) :
-    (ElabAgree.callBodyRec C K).hoistArgs [.tuple ts] = throw tupleRefusal := by
-  change hoistArgsWith C (ElabAgree.callBodyRec C K).hoist [.tuple ts] = _
-  rw [hoistArgsWith, tuple_hoist_refused]
-  rfl
+    (ElabAgree.callBodyRec C K).hoistArgs [.tuple ts] = throw tupleRefusal :=
+  tuple_head_args_refused K ts []
 
 /-- Packed encoding and concatenation of a single tuple refuse before encoding or
 contained effects, at any knot. -/
@@ -864,5 +870,269 @@ theorem structBadArity_dispatch {C : Contract} [FreshNames]
         f args sc st memo generic bytes earlier conversion hstruct
         (fun same => absurd (beq_iff_eq.mp same) bad)).symm
     | _ => simp only [folded_to] at selected
+
+/-- The dedicated slice-index arm refuses its tuple index before capture,
+length processing or offset addition, at any knot. -/
+theorem sliceIndexTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#sliceIndex" [_, .num _, .tuple _, _]) => True
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i off n ts past folded_to
+  obtain rfl := Generic.folded_call folded_to
+  funext st memo
+  change hoistWith C _ (.call "#sliceIndex" [off, .num n, .tuple ts, past]) sc st memo =
+    hoistWith C _ (.call "#sliceIndex" [off, .num n, .tuple ts, past]) sc st memo
+  apply ElabAgree.hoistWith_sliceIndex_agree C _ _ sc off (.num n) (.tuple ts) past
+  · intro s m
+    rw [Generic.tuple_hoist_refused, Generic.tuple_hoist_refused]
+  · intro kh Γ fresh hk _ _ _
+    exact (Generic.tuple_refused _ sc ts kh hk).elim
+  · intro s m
+    simp only [ElabAgree.Arithmetic.closed_num_eq]
+  · intro kh xv hk _
+    exact (Generic.tuple_refused _ sc ts kh hk).elim
+
+/-- A selector preparation that yields a numeric selector and a tuple payload
+refuses at the payload, before capture, tail effects or encoding, at any knot. -/
+theorem numericSelector_tuplePayload {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f : String) (sig : RawExpr) (n : Nat)
+    (ts rest : List RawExpr) (sc : ElabScope)
+    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨ f = "abi.encodeCall")
+    (builtin : sc.funs.all (·.1 != f) = true)
+    (selection : ∀ Γ, encodeSelector? C Γ f (sig :: .tuple ts :: rest) =
+      .ok (some (.num n, .tuple ts :: rest)))
+    (receiver : ∀ k : ElabAgree.DecodeKnot C,
+      selectorReceiver k f (sig :: .tuple ts :: rest) = pure []) :
+    (knotF C (ElabV2.cut μ (μ (.hoist (.call f (sig :: .tuple ts :: rest))) sc) K)
+        (.hoist (.call f (sig :: .tuple ts :: rest)))).run sc =
+      (knotF C K (.hoist (.call f (sig :: .tuple ts :: rest)))).run sc := by
+  have inputs : ((encodeInputs (.tuple ts :: rest)).map fun (a : RawExpr) =>
+      if a.bytesLit?.isSome then .num 0 else a) = .tuple ts ::
+        ((encodeInputs rest).map fun (a : RawExpr) =>
+          if a.bytesLit?.isSome then .num 0 else a) := rfl
+  funext st memo
+  rw [ReaderT.run, ReaderT.run, selector_entry_run _ _ _ _ _ _ route builtin,
+    selector_entry_run _ _ _ _ _ _ route builtin]
+  simp only [selectorPreparation, bind_assoc]
+  apply bind_run sc st memo _ _ _ _ rfl
+  intro Γ s m _
+  simp only [selection Γ]
+  change ((pure (some (RawExpr.num n, RawExpr.tuple ts :: rest)) >>= _) :
+      ElabM (SProg C × RawExpr)) sc s m =
+    ((pure (some (RawExpr.num n, RawExpr.tuple ts :: rest)) >>= _) :
+      ElabM (SProg C × RawExpr)) sc s m
+  simp only [pure_bind, receiver, stripEncodeSelector, ElabAgree.Arithmetic.closed_num_eq,
+    bind_assoc]
+  apply bind_run sc s m _ _ _ _ rfl
+  intro marks s' m' _
+  simp only [inputs]
+  rw [Generic.tuple_head_args_refused, Generic.tuple_head_args_refused]
+  exact ElabAgree.agree_throw_bind _ _ _ s' m'
+
+/-- A numeric selector followed by a tuple payload refuses at the payload, at any knot. -/
+theorem selectorPayloadTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f (.num _ :: .tuple _ :: _)) => sc.funs.all (·.1 != f) = true ∧
+          f = "abi.encodeWithSelector"
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i f n ts rest folded_to
+  obtain ⟨builtin, rfl⟩ := selected
+  obtain rfl := Generic.folded_call folded_to
+  exact numericSelector_tuplePayload μ K _ (.num n) n ts rest sc (Or.inl rfl) builtin
+    (fun _ => rfl) (fun _ => by cases rest <;> rfl)
+
+/-- A literal signature, whose Keccak selector is numeric, followed by a tuple
+payload refuses at the payload, at any knot. -/
+theorem signaturePayloadTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f (sig :: .tuple _ :: _)) => sc.funs.all (·.1 != f) = true ∧
+          f = "abi.encodeWithSignature" ∧ sig.bytesLit?.isSome = true
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i f sig ts rest folded_to
+  obtain ⟨builtin, rfl, literal⟩ := selected
+  obtain rfl := Generic.folded_call folded_to
+  cases literal_value : sig.bytesLit? with
+  | none => simp only [literal_value, Option.isSome_none, Bool.false_eq_true] at literal
+  | some bs =>
+    refine numericSelector_tuplePayload μ K _ sig (Keccak.keccak256Nat bs / 2 ^ 224) ts rest sc
+      (Or.inr (Or.inl rfl)) builtin (fun Γ => ?_) (fun _ => by cases rest <;> rfl)
+    change (match sig.bytesLit? with
+      | some bytes => Except.ok (some (RawExpr.num (Keccak.keccak256Nat bytes / 2 ^ 224),
+          RawExpr.tuple ts :: rest))
+      | none => Except.ok (some (RawExpr.binop .shr (.call "keccak256" [sig]) (.num 224),
+          RawExpr.tuple ts :: rest))) = _
+    rw [literal_value]
+
+/-- A named slice descriptor opens to its own view with an empty prelude. -/
+theorem descriptor_opens [FreshNames] (sc : ElabScope) (base : String) (off fin : RawExpr)
+    (out : SliceView × List RawStmt)
+    (ho : ElabAgree.Out sc (ElabAgree.sliceDecodeOpen (.call "#sliceDesc" [.name base, off, fin])) out) :
+    out = (⟨base, off, fin⟩, []) := by
+  obtain ⟨fresh, _, opened⟩ := ElabAgree.sliceDecodeOpen_origin sc _ out ho
+  change Except.ok (⟨base, off, fin⟩, []) = Except.ok out at opened
+  exact (Except.ok.inj opened).symm
+
+/-- The length of a named slice descriptor resumes its length expression; the
+arm agrees at any knot once that resumed hoist agrees. -/
+theorem descriptorLength_run {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (base : String) (off fin len : RawExpr)
+    (sc : ElabScope) (length : (⟨base, off, fin⟩ : SliceView).len = len)
+    (child : ElabAgree.Agree sc
+      ((ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.call "#sliceLength"
+        [.call "#sliceDesc" [.name base, off, fin]])) sc) K)).hoist len)
+      ((ElabAgree.callBodyRec C K).hoist len)) :
+    (knotF C (ElabV2.cut μ (μ (.hoist (.call "#sliceLength"
+        [.call "#sliceDesc" [.name base, off, fin]])) sc) K)
+        (.hoist (.call "#sliceLength" [.call "#sliceDesc" [.name base, off, fin]]))).run sc =
+      (knotF C K (.hoist (.call "#sliceLength"
+        [.call "#sliceDesc" [.name base, off, fin]]))).run sc := by
+  funext st memo
+  change hoistWith C _ (.call "#sliceLength" [.call "#sliceDesc" [.name base, off, fin]]) sc st memo =
+    hoistWith C _ (.call "#sliceLength" [.call "#sliceDesc" [.name base, off, fin]]) sc st memo
+  apply ElabAgree.hoistWith_sliceLength_agree C _ _ sc _
+  · intro out ho
+    rw [descriptor_opens sc base off fin out ho]
+    intro s m
+    rfl
+  · intro out ho
+    unfold ElabAgree.sliceDecodePrefix at ho
+    obtain ⟨opened, hopen, ho⟩ := ElabAgree.Out.bind ho
+    rw [descriptor_opens sc base off fin opened hopen] at ho
+    obtain ⟨P, _, hret⟩ := ElabAgree.Out.bind ho
+    rw [ElabAgree.Out.pure_value hret,
+      show ((⟨base, off, fin⟩ : SliceView), P).fst.len = len from length]
+    exact child
+
+/-- A zero-offset descriptor with a numeric or tuple endpoint, at any knot. -/
+theorem sliceDescriptorLength_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#sliceLength" [.call "#sliceDesc" [.name _, .num 0, endpoint]]) =>
+          match endpoint with
+          | .num .. | .tuple .. => True
+          | _ => False
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i base endpoint folded_to
+  obtain rfl := Generic.folded_call folded_to
+  refine descriptorLength_run μ K base _ _ endpoint sc (by cases endpoint <;> rfl) ?_
+  cases endpoint <;> try contradiction
+  case num n => intro st memo; simp only [ElabAgree.Arithmetic.closed_num_eq]
+  case tuple ts => intro st memo; rw [Generic.tuple_hoist_refused, Generic.tuple_hoist_refused]
+
+/-- Numeric descriptor endpoints resume the truncated subtraction, at any knot. -/
+theorem sliceDescriptorNumericLength_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#sliceLength" [.call "#sliceDesc" [.name _, .num _, .num _]]) => True
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i base off fin folded_to
+  obtain rfl := Generic.folded_call folded_to
+  exact descriptorLength_run μ K base _ _ (.num (fin - off)) sc (by cases off <;> rfl)
+    (fun st memo => by simp only [ElabAgree.Arithmetic.closed_num_eq])
+
+/-- Zero-offset descriptors with a name, boolean or environment endpoint, at any knot. -/
+theorem sliceDescriptorLeafLength_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#sliceLength" [.call "#sliceDesc" [.name _, .num 0, endpoint]]) =>
+          match endpoint with
+          | .name .. | .bool .. | .env .. => True
+          | _ => False
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i base endpoint folded_to
+  obtain rfl := Generic.folded_call folded_to
+  refine descriptorLength_run μ K base _ _ endpoint sc (by cases endpoint <;> rfl) ?_
+  intro st memo
+  have leaf_run := leaf_cut_run μ (μ (.hoist (.call "#sliceLength"
+    [.call "#sliceDesc" [.name base, .num 0, endpoint]])) sc) K endpoint endpoint sc st memo
+  cases endpoint <;> try contradiction
+  all_goals
+    simp only [structural_entry]
+    exact leaf_run rfl trivial
+
+/-- `l op= r` with a pure target reaches its singleton statement; its strict
+decrease gives agreement of the whole arm, at any knot. -/
+theorem opAssign_success_entry_cut {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : BinOp) (l r : RawExpr)
+    (sc : ElabScope) (_pure_target : l.hasIncDec = false)
+    (decrease : WellFoundedRelation.rel (μ (.stmt (.opAssign op l r)) sc)
+      (μ (.hoist (.opAssign op l r)) sc)) :
+    (knotF C (ElabV2.cut μ (μ (.hoist (.opAssign op l r)) sc) K) (.hoist (.opAssign op l r))).run sc =
+      (knotF C K (.hoist (.opAssign op l r))).run sc := by
+  funext st memo
+  refine ElabAgree.hoistWith_opAssign_agree C _ _ sc op l r (fun _ => ?_) st memo
+  change ElabAgree.Agree sc
+    (elabStmtsPWith C (fun s => ElabV2.cut μ (μ (.hoist (.opAssign op l r)) sc) K (.stmt s))
+      [.opAssign op l r]) (elabStmtsPWith C (fun s => K (.stmt s)) [.opAssign op l r])
+  apply ElabAgree.elabStmtsPWith_agree C
+  intro s hs st memo
+  obtain rfl : s = .opAssign op l r := by simpa only [List.mem_singleton] using hs
+  simp only [ElabV2.cut, if_pos decrease]
+  rfl
+
+/-- Every compound assignment at any knot: the effectful-target refusal needs no
+decrease, the pure target only its reached statement's strict decrease. -/
+theorem opAssign_entry_cut {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : BinOp) (l r : RawExpr)
+    (sc : ElabScope)
+    (decrease : l.hasIncDec = false →
+      WellFoundedRelation.rel (μ (.stmt (.opAssign op l r)) sc)
+        (μ (.hoist (.opAssign op l r)) sc)) :
+    (knotF C (ElabV2.cut μ (μ (.hoist (.opAssign op l r)) sc) K) (.hoist (.opAssign op l r))).run sc =
+      (knotF C K (.hoist (.opAssign op l r))).run sc := by
+  cases guard : l.hasIncDec with
+  | false => exact opAssign_success_entry_cut μ K op l r sc guard (decrease guard)
+  | true => exact Generic.opAssign_refusal_dispatch μ K _ sc guard
 
 end Solidity.ModifiedCallbackClosureV2.GenericRefusal
