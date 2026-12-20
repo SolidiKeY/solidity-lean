@@ -57,12 +57,7 @@ import Solidity.Backend.Failure.EmissionChecks
 import Solidity.Backend.Failure.ObservationChecks
 import Solidity.Backend.Failure.UnwindChecks
 import Solidity.Backend.FailurePaths.BooleanReturn
-import Solidity.Backend.FailurePaths.GuardBlockSelection
-import Solidity.Backend.FailurePaths.PrefixFailure
-import Solidity.Backend.FailurePaths.StorageEncoderTimeout
-import Solidity.Backend.FailurePaths.TransientCallback
-import Solidity.Backend.FailurePaths.TransientComposition
-import Solidity.Backend.FailurePaths.TransientUnwind
+import Solidity.Backend.FailurePaths.FramedEmission
 import Solidity.Backend.FunctionValues.Inequality
 import Solidity.Backend.FunctionValues.Premises
 import Solidity.Backend.FunctionValues.RuntimeConstruction
@@ -295,7 +290,9 @@ import Solidity.Backend.StructuredFlow.CoreSequence
 import Solidity.Backend.StructuredFlow.ExitSelector
 import Solidity.Backend.StructuredFlow.ScopedMappedSequence
 import Solidity.Backend.StructuredFlow.SourceDispatchAxioms
+import Solidity.Backend.Transient.Mixed
 import Solidity.Backend.Transient.PayloadV2
+import Solidity.Backend.Transient.SourceCallback
 import Solidity.Backend.TryCall.PanicEmitter
 import Solidity.Backend.WorldCalls.ClosedSourceConsumers
 import Solidity.Backend.WorldCalls.P1Consumers
