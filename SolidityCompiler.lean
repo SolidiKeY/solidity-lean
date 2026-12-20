@@ -334,6 +334,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.PublicCo
 import Solidity.Correctness.Lowering.Sim.PassList
 import Solidity.Correctness.Lowering.Sim.Session.Backward.NoDiagram
 import Solidity.Correctness.Lowering.Sim.Session.Forward
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
 import Solidity.Correctness.Lowering.Sim.State.Calls
 import Solidity.Correctness.Lowering.Sim.Stmt.Main
 import Solidity.Correctness.Lowering.Sim.UncheckedConditional
