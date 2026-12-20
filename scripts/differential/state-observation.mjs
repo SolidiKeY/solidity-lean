@@ -804,3 +804,107 @@ export function checkContextV2(components, rows) {
     throw new ReplayIdentityError('Lean row manifest differs from fixture.manifestSha256', ['fixture']);
   return context;
 }
+
+// ---------------------------------------------------------------------------
+// df2-state-relation/1.0.0-draft4, L: the Lean layout is derived independently
+// (`Layout.layoutReport`); `checkLayoutV2` compares it with solc's `storageLayout`,
+// and a difference leaves the program unadmitted (`invalid`), never a relation
+// mismatch. No runner path calls these helpers yet; only the tests drive them.
+export const layoutMarkerV2 = 'DF2-LAYOUT ';
+
+function fnv1a64(bytes) {
+  let h = 0xcbf29ce484222325n;
+  for (const b of bytes) h = BigInt.asUintN(64, (h ^ BigInt(b)) * 0x100000001b3n);
+  return '0x' + h.toString(16).padStart(16, '0');
+}
+
+/** Lean source that imports `fixture` and prints the derived layout of `contract`
+ * on one marked line. The fixture's bytes are hashed as `solc_import` checks them. */
+export function layoutCommandV2(fixture, contract) {
+  check(typeof fixture === 'string' && fixture.length > 0 && !/[\u0000-\u001f\u007f]/.test(fixture) &&
+    fixture.isWellFormed(), 'layout fixture path');
+  check(typeof contract === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(contract), 'layout contract name');
+  const name = 'DF2Layout.«' + contract + '»';
+  return 'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2\n' +
+    'solc_import ' + JSON.stringify(fixture) + ' hash ' + fnv1a64(readFileSync(fixture)) + ' as ' + name +
+    ' testing entrypoints\n#eval IO.println (' + JSON.stringify(layoutMarkerV2) +
+    ' ++ (Solidity.Tools.DifferentialObservationV2.Layout.layoutReport ' + name + ').compress)\n';
+}
+
+/** The one marked layout line of a Lean run. The caller also requires exit 0; a run
+ * that reports an error is refused here too, so a quoted marker cannot stand in. */
+export function leanLayoutV2(stdout) {
+  check(typeof stdout === 'string', 'Lean layout output');
+  check(!/^[^\n]*:\d+:\d+: error/m.test(stdout), 'Lean layout run reported an error');
+  const lines = stdout.split('\n').filter(line => line.startsWith(layoutMarkerV2));
+  check(lines.length === 1, 'Lean layout output needs exactly one layout line');
+  return JSON.parse(lines[0].slice(layoutMarkerV2.length));
+}
+
+// solc's type entry as the Lean `typeNode` writes it: bytes, encoding, and the
+// array `base` and mapping `key`/`value` below it (struct members are compared apart).
+function solcTypeTree(types, id, depth = 0) {
+  check(depth < 64 && typeof id === 'string' && Object.hasOwn(types, id), 'solc layout type ' + id);
+  const type = types[id];
+  check(typeof type.numberOfBytes === 'string' && typeof type.encoding === 'string', 'solc layout type ' + id);
+  const tree = {bytes:type.numberOfBytes, encoding:type.encoding};
+  for (const k of ['base', 'key', 'value'])
+    if (type[k] !== undefined) tree[k] = solcTypeTree(types, type[k], depth + 1);
+  return tree;
+}
+
+function solcEntries(list, types) {
+  check(Array.isArray(list), 'solc layout entries');
+  return list.map(e => ({label:e.label, slot:e.slot, offset:e.offset, type:solcTypeTree(types, e.type)}));
+}
+
+/** solc's `storageLayout` in the Lean report's shape: the variables, and the members
+ * of each struct type by its written name (file-level `struct S` or `struct C.S`).
+ * Two struct types of one name, or a type without bytes or encoding, throw: callers
+ * report a throw as unadmitted. The caller binds this output to the same compiler
+ * identity and source as the executed code. */
+export function solcLayoutV2(storageLayout) {
+  const layout = rawRecord(storageLayout);
+  const types = rawRecord(layout.types ?? {});
+  const structs = {};
+  for (const type of Object.values(types)) {
+    if (!Array.isArray(type.members)) continue;
+    const label = String(type.label);
+    check(label.startsWith('struct '), 'solc layout members on a non-struct');
+    const qualified = label.slice('struct '.length);
+    const name = qualified.slice(qualified.lastIndexOf('.') + 1);
+    check(!Object.hasOwn(structs, name), 'two solc struct types named ' + name);
+    structs[name] = solcEntries(type.members, types);
+  }
+  return {storage:solcEntries(layout.storage ?? [], types), structs};
+}
+
+// Key-order-independent rendering, for comparing type trees.
+function canonical(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
+}
+
+function entryDifferences(where, solc, lean, out) {
+  if (!Array.isArray(lean)) { out.push({where, reason:'no Lean layout derived'}); return; }
+  const n = Math.max(solc.length, lean.length);
+  for (let i = 0; i < n; i++) {
+    const s = solc[i], l = lean[i];
+    if (!s || !l || s.label !== l.label || s.slot !== l.slot || s.offset !== l.offset ||
+        canonical(s.type) !== canonical(l.type ?? null))
+      out.push({where, index:i, solc:s ?? null, lean:l ?? null});
+  }
+}
+
+/** Admission by layout: `admitted` only when every variable and every struct member
+ * agrees in label, slot, offset and type tree (bytes, encoding, base, key, value); otherwise `invalid` with the differences. */
+export function checkLayoutV2(solc, lean) {
+  const s = rawRecord(solc), l = rawRecord(lean);
+  const differences = [];
+  entryDifferences('storage', s.storage, l.storage, differences);
+  const leanStructs = rawRecord(l.structs ?? {});
+  for (const [name, members] of Object.entries(rawRecord(s.structs)))
+    entryDifferences('struct ' + name, members, Object.hasOwn(leanStructs, name) ? leanStructs[name] : null, differences);
+  return differences.length === 0 ? {status:'admitted'} : {status:'invalid', reason:'storage layout differs', differences};
+}

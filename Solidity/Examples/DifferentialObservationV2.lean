@@ -599,3 +599,59 @@ example (a : Nat) : (replayTx referenceSender a).selfAddress = (replayTx legacyS
 example : referenceProfile = "df2-context/reference-1" := rfl
 
 end Solidity.Examples.DifferentialObservationV2.ContextControls
+
+/-! Layout controls: hand-built contracts whose expected slots and offsets follow
+solc's packing rules (the opt-in real test in `state-observation.test.mjs`
+compares imported contracts with solc's `storageLayout`). -/
+namespace Solidity.Examples.DifferentialObservationV2.LayoutControls
+
+open Solidity.Tools.DifferentialObservationV2.Layout
+
+/-- `uint8 a; uint16 b; bool c; address d; uint256 e; int8 g; uint8[] xs;
+uint8[3] fx; mapping(uint8 => uint16) m; int16 last;` -/
+def packedC : Contract :=
+  { vars := [("a", .prim .uint), ("b", .prim .uint), ("c", .prim .bool), ("d", .prim .uint),
+      ("e", .prim .uint), ("g", .prim .int), ("xs", .ref (.array (.prim .uint))),
+      ("fx", .ref (.fixed (.prim .uint) 3)), ("m", .ref (.mapping .uint (.prim .uint))),
+      ("last", .prim .int)],
+    widths := [("a", 8), ("b", 16), ("d#address", 20), ("g", 8), ("xs[]", 8), ("fx[]", 8),
+      ("m{}", 8), ("m[]", 16), ("last", 16)] }
+
+#guard (packedLayout packedC).map (·.map fun e => (e.label, e.slot, e.offset, e.bytes)) ==
+  some [("a", 0, 0, 1), ("b", 0, 1, 2), ("c", 0, 3, 1), ("d", 0, 4, 20), ("e", 1, 0, 32),
+    ("g", 2, 0, 1), ("xs", 3, 0, 32), ("fx", 4, 0, 32), ("m", 5, 0, 32), ("last", 6, 0, 2)]
+
+/- `struct Packed { uint8 a; int16 b; uint c; uint8[] xs; }` (the table's). -/
+#guard (memberLayout "Packed").map (·.map fun e => (e.label, e.slot, e.offset, e.bytes)) ==
+  some [("a", 0, 0, 1), ("b", 0, 1, 2), ("c", 1, 0, 32), ("xs", 2, 0, 32)]
+
+#guard (memberLayout "S{x:uint8;y:uint;z:bool}").map (·.map fun e => (e.slot, e.offset)) ==
+  some [(0, 0), (1, 0), (2, 0)]
+
+/- A word-wide value never packs; `uint16[17]` takes two slots; a struct array
+takes its members' slots per element; `bool[40]` takes two. -/
+#guard (shape depth [("w[]", 16)] "w" (.ref (.fixed (.prim .uint) 17))).map (·.1) == some (.slots 2)
+#guard (shape depth [] "f" (.ref (.fixed (.prim .bool) 40))).map (·.1) == some (.slots 2)
+#guard (shape depth [] "ss" (.ref (.fixed (.ref (.struct "S{x:uint8;y:uint;z:bool}")) 2))).map (·.1) ==
+  some (.slots 6)
+
+/- An unknown struct, an empty fixed array, a width solc has no type of: no layout. -/
+#guard (shape depth [] "u" (.ref (.struct "NoSuchStruct"))).isNone
+#guard (shape depth [("v#enum", 1)] "v" (.prim .uint)).map (·.1) == some (.value 1)
+-- The type tree carries what a slot total hides: an enum array's one-byte base,
+-- a mapping's key and value.
+#guard (shape depth [("es[]#enum", 1)] "es" (.ref (.array (.prim .uint)))).map (·.2.compress) ==
+  some "{\"base\":{\"bytes\":\"1\",\"encoding\":\"inplace\"},\"bytes\":\"32\",\"encoding\":\"dynamic_array\"}"
+#guard ((packedLayout packedC).map (·.map (·.type.compress))).map (·.drop 8 |>.take 1) ==
+  some ["{\"bytes\":\"32\",\"encoding\":\"mapping\",\"key\":{\"bytes\":\"1\",\"encoding\":\"inplace\"},\"value\":{\"bytes\":\"2\",\"encoding\":\"inplace\"}}"]
+#guard (shape depth [] "z" (.ref (.fixed (.prim .uint) 0))).isNone
+#guard (shape depth [("x", 12)] "x" (.prim .uint)).isNone
+
+/- Dynamic `uint16[]` element 17: slot `keccak(p) + 1`, offset 2; a word-wide one
+takes its own slot; a three-slot struct element starts at `3·i`. -/
+#guard elementLayout (.value 2) 17 == (1, 2)
+#guard elementLayout (.value 32) 5 == (5, 0)
+#guard elementLayout (.slots 3) 4 == (12, 0)
+#guard typeBytes (.slots 3) == 96
+
+end Solidity.Examples.DifferentialObservationV2.LayoutControls
