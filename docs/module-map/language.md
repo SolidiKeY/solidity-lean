@@ -274,6 +274,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Examples/ElabTotal/HoistCongruence.lean` | [hoist-arm-congruence.md](language.d/hoist-arm-congruence.md) |  |
 | `Correctness/Elab/HoistArrayCongruence.lean` | [hoist-array-agreement.md](language.d/hoist-array-agreement.md) |  |
 | `Solidity/Correctness/Elab/HoistArrayMeasure.lean` | [hoist-array-callback-measures.md](language.d/hoist-array-callback-measures.md) |  |
+| `Solidity/Examples/ElabTotal/HoistArrayMeasure.lean` | [hoist-array-callback-measures.md](language.d/hoist-array-callback-measures.md) |  |
 | `Correctness/Elab/KnotStable/HoistArrayConditional.lean` | [hoist-array-cut-helper.md](language.d/hoist-array-cut-helper.md) |  |
 | `Correctness/Elab/KnotStable/HoistAssignmentEntry.lean` | [hoist-assignment-entry-cut.md](language.d/hoist-assignment-entry-cut.md) |  |
 | `Examples/ElabTotal/HoistAssignmentEntry.lean` | [hoist-assignment-entry-cut.md](language.d/hoist-assignment-entry-cut.md) |  |
