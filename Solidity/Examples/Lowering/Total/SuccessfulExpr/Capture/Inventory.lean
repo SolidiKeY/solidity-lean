@@ -58,7 +58,9 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   context (`capture_scalar_index_context`, rows by `retainedRows_scalar_index_at`), also under a
   fixed-length head (`capture_fixed_scalar_index_context`); Source inference of the index is not
   treated.
-* Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
+* Tuple preparation beyond `hoistArgsWith` with the identity callback on two components
+  (`hoist_pair_capture_eq`; `(x[k], b)` over a primitive array head in
+  `hoist_scalar_index_pair_context`), longer tuples and other callbacks;
   function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
   named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
   with a dynamic-array element; other fixed-length heads have only the any-index theorems
@@ -191,4 +193,6 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_state_member_context
 /-! Adjacent: `hoistArgsWith` with the identity callback, not a `captureExpr` run. -/
 #check @hoist_scalar_array_tuple_context
+#check @hoist_pair_capture_eq
+#check @hoist_scalar_index_pair_context
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
