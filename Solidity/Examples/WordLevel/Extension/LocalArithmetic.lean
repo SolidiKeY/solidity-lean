@@ -110,4 +110,6 @@ example (C : Contract) (H : HTy) :
   exact ⟨⟨ws', m', hw, he, (hl .int .here).trans (show WordLevel.PrimTy.word .int
     (⟨-7, by decide +kernel⟩ : PrimTy.int.Denote) = 2 ^ 256 - 7 by decide +kernel), hs⟩, hF⟩
 
+#guard_msgs (drop info) in #check And.intro @local_set_run @local_set_evm
+#guard_msgs (drop info) in #check And.intro @runLocalBin_set @evalLocalBin_int_arith
 end Solidity.Examples.WordLevel.LocalArithmetic
