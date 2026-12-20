@@ -344,13 +344,6 @@ import Solidity.Backend.StructuredFlow.WhileReturnCompilerControls
 import Solidity.Backend.Transient.CallbackObservationControls
 import Solidity.Backend.Transient.PayloadV2Controls
 import Solidity.Backend.TryCall.PanicControls
-import Solidity.Backend.WorldCalls.ClosedConsumerControls
-import Solidity.Backend.WorldCalls.ClosedSourceControls
-import Solidity.Backend.WorldCalls.ExternalControls
-import Solidity.Backend.WorldCalls.SourceFailureControls
-import Solidity.Backend.WorldCalls.SourceSelfDispatchControls
-import Solidity.Backend.WorldCalls.UnknownRevertControls
-import Solidity.Backend.WorldCalls.UnknownSourceControls
 import Solidity.Evm.MemoryLoopFiniteHorizonControls
 import Solidity.Evm.MemoryLoopHorizonAllocControls
 import Solidity.Evm.MemoryLoopHorizonAppendControls
@@ -405,6 +398,8 @@ import Solidity.Lowering.Readonly.ArgumentControls
 import Solidity.Lowering.Readonly.CallableControls
 import Solidity.Lowering.Readonly.CaptureFailureControls
 import Solidity.Lowering.Readonly.DeleteControls
+import Solidity.Lowering.Readonly.EnvironmentHistoryControls
+import Solidity.Lowering.Readonly.FullCaptureControls
 import Solidity.Lowering.Readonly.HelperControls
 import Solidity.Lowering.Readonly.LocalInitializationControls
 import Solidity.Lowering.Readonly.LocationControls
@@ -412,6 +407,7 @@ import Solidity.Lowering.Readonly.MachineEffectControls
 import Solidity.Lowering.Readonly.RootControls
 import Solidity.Lowering.Readonly.SourceBodyControls
 import Solidity.Lowering.Readonly.SourceDispatchInterfaceV2Controls
+import Solidity.Lowering.Readonly.SourceEnvironmentControls
 import Solidity.Lowering.Readonly.SourceLvalueCallControls
 import Solidity.Lowering.Readonly.SourcePayloadControls
 import Solidity.Lowering.Readonly.SourceReadBuiltinControls

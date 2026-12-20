@@ -297,13 +297,7 @@ import Solidity.Backend.StructuredFlow.ScopedMappedSequence
 import Solidity.Backend.StructuredFlow.SourceDispatchAxioms
 import Solidity.Backend.Transient.PayloadV2
 import Solidity.Backend.TryCall.PanicEmitter
-import Solidity.Backend.WorldCalls.ClosedSourceConsumers
-import Solidity.Backend.WorldCalls.P1Consumers
 import Solidity.Backend.WorldCalls.PaymentControl
-import Solidity.Backend.WorldCalls.SelfCalls
-import Solidity.Backend.WorldCalls.SourceCallHistory
-import Solidity.Backend.WorldCalls.SourceExpressionFailure
-import Solidity.Backend.WorldCalls.SourceSelfDispatch
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
