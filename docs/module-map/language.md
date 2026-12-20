@@ -401,7 +401,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Calls.lean` | [pre-calls.md](language.d/pre-calls.md) |  |
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Calls/Checks.lean` | [pre-calls.md](language.d/pre-calls.md) |  |
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Frames.lean` | [pre-frames.md](language.d/pre-frames.md) |  |
+| `Solidity/Examples/IntrinsicStorage/Preimages/Frames.lean` | [pre-frames.md](language.d/pre-frames.md) |  |
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Ops.lean` | [pre-ops.md](language.d/pre-ops.md) |  |
+| `Solidity/Examples/IntrinsicStorage/Preimages/Ops.lean` | [pre-ops.md](language.d/pre-ops.md) |  |
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Run/Control.lean` | [pre-run-control.md](language.d/pre-run-control.md) |  |
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Run/Control/Checks.lean` | [pre-run-control.md](language.d/pre-run-control.md) |  |
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Run.lean` | [pre-run.md](language.d/pre-run.md) |  |
