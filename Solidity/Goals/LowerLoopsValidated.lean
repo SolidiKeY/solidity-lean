@@ -24,16 +24,17 @@ per-scenario proofs they replace. Neither meets it. Sizes are code lines, with
 comments and blanks excluded.
 
 **Family reconstruction** (lane commit `b3caf532`,
-`Solidity/Correctness/Lowering/Validate/Check.lean`). `check k p x names output`
+module `Solidity.Correctness.Lowering.Validate.Check` there). `check k p x names output`
 rebuilds `k.lowered p x names` and compares it with `output` by proof-carrying
 comparators (`Option (PLift (a = b))`, structural, no fuel) on the fragment the
 family emits. Proved: `check = true → Accepts`; `Accepts → check = true` when the
 intrinsic extra data (the `forBreak` update, the `doBreak` condition) lies in the
 comparators' fragment; a refused output is not accepted; accepted outputs reach
 `Endpoint` through `normalFamily_correct`. Axioms `propext`, `Classical.choice`,
-`Quot.sound`. Completeness cannot be unconditional: `Accepts` compares an
-arbitrary update `Prog` (`callRec` holds a thunk), and the comparators cover
-only the family fragment.
+`Quot.sound`. Completeness is conditional: `Accepts` compares an arbitrary
+update `Prog` and condition `Val`, so unconditional completeness needs an
+equality decision for the whole intrinsic syntax, and the comparators cover only
+the family fragment.
 
 * Kernel check: the eight actual producer outputs of `Loops.Correct` are
   accepted and three negative controls (another shape's output, a missing
