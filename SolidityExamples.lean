@@ -361,11 +361,6 @@ import Solidity.Examples.ElabTotal.HoistHashConditional
 import Solidity.Examples.ElabTotal.HoistIndexConditional
 import Solidity.Examples.ElabTotal.HoistPowerConditional
 import Solidity.Examples.ElabTotal.HoistPowerCongruence
-import Solidity.Examples.ElabTotal.HoistSliceConditional
-import Solidity.Examples.ElabTotal.HoistSliceCopyCongruence
-import Solidity.Examples.ElabTotal.HoistSliceCopyEntry
-import Solidity.Examples.ElabTotal.HoistSliceIndexCongruence
-import Solidity.Examples.ElabTotal.HoistSliceIndexEntry
 import Solidity.Examples.ElabTotal.HoistStructConditional
 import Solidity.Examples.ElabTotal.HoistViewCongruence
 import Solidity.Examples.ElabTotal.HoistWriteCongruence

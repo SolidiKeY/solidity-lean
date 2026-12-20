@@ -63,6 +63,7 @@ import Solidity.Controls.VerifierPackageIndependent
 import Solidity.Correctness.Elab.CallDispatchCaptures
 import Solidity.Correctness.Elab.HoistArrayMeasure
 import Solidity.Correctness.Elab.HoistBasicCongruence
+import Solidity.Correctness.Elab.HoistViewCongruence
 import Solidity.Correctness.Elab.HoistWriteCongruence
 import Solidity.Correctness.Elab.KnotStable.CallArmConditional
 import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
@@ -72,7 +73,6 @@ import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
 import Solidity.Correctness.Elab.KnotStable.HoistEncodeFlatConditional
 import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
-import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
 import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional

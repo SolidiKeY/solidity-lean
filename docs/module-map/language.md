@@ -304,12 +304,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/HoistPowerCongruence.lean` | [hoist-power-agreement.md](language.d/hoist-power-agreement.md) |  |
 | `Examples/ElabTotal/HoistPowerCongruence.lean` | [hoist-power-agreement.md](language.d/hoist-power-agreement.md) |  |
 | `Correctness/Elab/HoistSliceCopyCongruence.lean` | [hoist-slice-copy-agreement.md](language.d/hoist-slice-copy-agreement.md) |  |
-| `Examples/ElabTotal/HoistSliceCopyCongruence.lean` | [hoist-slice-copy-agreement.md](language.d/hoist-slice-copy-agreement.md) |  |
-| `Examples/ElabTotal/HoistSliceCopyEntry.lean` | [hoist-slice-copy-entry-cut.md](language.d/hoist-slice-copy-entry-cut.md) |  |
 | `Correctness/Elab/KnotStable/HoistSliceConditional.lean` | [hoist-slice-cut-helper.md](language.d/hoist-slice-cut-helper.md) |  |
-| `Examples/ElabTotal/HoistSliceConditional.lean` | [hoist-slice-cut-helper.md](language.d/hoist-slice-cut-helper.md) |  |
 | `Correctness/Elab/HoistSliceIndexCongruence.lean` | [hoist-slice-index-agreement.md](language.d/hoist-slice-index-agreement.md) |  |
-| `Examples/ElabTotal/HoistSliceIndexCongruence.lean` | [hoist-slice-index-agreement.md](language.d/hoist-slice-index-agreement.md) |  |
 | `Correctness/Elab/KnotStable/HoistStructConditional.lean` | [hoist-struct-literal-cut-helper.md](language.d/hoist-struct-literal-cut-helper.md) |  |
 | `Examples/ElabTotal/HoistStructConditional.lean` | [hoist-struct-literal-cut-helper.md](language.d/hoist-struct-literal-cut-helper.md) |  |
 | `Correctness/Elab/HoistViewCongruence.lean` | [hoist-view-agreement.md](language.d/hoist-view-agreement.md) |  |
