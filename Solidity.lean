@@ -364,6 +364,7 @@ import Solidity.Backend.FailurePaths.RelationalGuard
 import Solidity.Backend.FailurePaths.RelationalGuardControls
 import Solidity.Backend.FailurePaths.Returns
 import Solidity.Backend.FailurePaths.Statements
+import Solidity.Backend.FailurePaths.StorageEncoderTimeout
 import Solidity.Backend.FailurePaths.WorldUnwind
 import Solidity.Backend.FunctionValues.Controls
 import Solidity.Backend.FunctionValues.Execution

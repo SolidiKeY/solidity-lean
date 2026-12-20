@@ -64,6 +64,7 @@ import Solidity.Backend.CalldataPackets.RawUintN.Controls
 import Solidity.Backend.CompilerOptimizerDomain.Controls
 import Solidity.Backend.Executable.CreationFreshnessControls
 import Solidity.Backend.FailurePaths.FramedEmissionControls
+import Solidity.Backend.FailurePaths.StorageEncoderTimeoutControls
 import Solidity.Backend.InternalDispatch.FrozenV2Controls
 import Solidity.Backend.InternalDispatch.FrozenV3Controls
 import Solidity.Backend.InternalFlow.RuntimeFrameCodeAuthenticationControls

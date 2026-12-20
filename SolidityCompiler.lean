@@ -58,6 +58,7 @@ import Solidity.Backend.Failure.ObservationChecks
 import Solidity.Backend.Failure.UnwindChecks
 import Solidity.Backend.FailurePaths.BooleanReturn
 import Solidity.Backend.FailurePaths.FramedEmission
+import Solidity.Backend.FailurePaths.StorageEncoderTimeout
 import Solidity.Backend.FunctionValues.Inequality
 import Solidity.Backend.FunctionValues.Premises
 import Solidity.Backend.FunctionValues.RuntimeConstruction

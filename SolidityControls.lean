@@ -77,6 +77,7 @@ import Solidity.Backend.FailurePaths.Controls
 import Solidity.Backend.FailurePaths.FramedEmissionControls
 import Solidity.Backend.FailurePaths.ParametricControls
 import Solidity.Backend.FailurePaths.ReasonCodecControls
+import Solidity.Backend.FailurePaths.StorageEncoderTimeoutControls
 import Solidity.Backend.InternalDispatch.Controls
 import Solidity.Backend.InternalDispatch.FrozenV1Controls
 import Solidity.Backend.InternalDispatch.FrozenV2Controls
