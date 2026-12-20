@@ -3,7 +3,7 @@ import Solidity.Lowering.P8.ResourceContractLaw1
 import Solidity.Lowering.P8b.Merged
 
 /-!
-# Witness and negative controls for the merged Producer (H57, H60)
+# Witness and negative controls for the merged Producer
 
 Positive: the merged Producer is inhabited by `planProducer` and
 `planLowering` (`P8/PlanWitness.lean`); its frontend issues a checked receipt
@@ -11,7 +11,7 @@ for a concrete input, the realization runs a concrete program under the
 model reference, a failing plan really reverts, and the P8b certificate
 carries a concrete source success to the lowered program.
 
-Negative: G07's original toy source (resources in `Nat`) admits no failure
+Negative: the original toy source (resources in `Nat`) admits no failure
 projection, hence no frozen Producer (P8-SPEC-LAW1); a wrong reference admits
 no realization; a source admitting nothing admits no Producer; a wrong
 emitter admits no P8b certificate. These show the witness is not obtained by
@@ -88,7 +88,7 @@ theorem lowered_success : ∃ rt, planIntrinsic.lang.Admissible rt ∧
 
 /-! ## Negative controls -/
 
-/-- G07's original toy source has `Nat`-encodable resources, so P8-SPEC-LAW1
+/-- The original toy source has `Nat`-encodable resources, so P8-SPEC-LAW1
 refutes every failure projection for it: the obstruction the witness avoids
 is real, and the frozen contract still enforces it. -/
 theorem toySource_no_projection : ¬ Nonempty (FailureProjection toySource) := by

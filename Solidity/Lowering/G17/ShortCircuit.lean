@@ -2,7 +2,7 @@ import Solidity.Lowering.G17.OperandStore
 import Solidity.Lowering.V07.ShortCircuit
 import Solidity.Lowering.V07.ReferenceEffects
 
-/-! One Boolean-operator family: evaluate the left operand once, retain its caller effects, and run the right operand only when its value requires it. Both prefixes are arbitrary interpreted programs, including heap growth and halts. The private Boolean binder never aliases a caller binding. store_fresh_run: Store into a fresh Boolean capture while retaining the operand's caller. shortOperand_run: Operational lazy composition for both Boolean operators. No RHS execution premise is needed on a skipped branch. All reached caller effects survive. -/
+/-! One Boolean-operator family: evaluate the left operand once, retain its caller effects, and run the right operand only when its value requires it. Both prefixes are arbitrary interpreted programs, including heap growth and halts. The private Boolean binder never aliases a caller binding. -/
 namespace Solidity.Lowering.G17
 open V07
 variable {C : Contract} {Γ : Ctx}
