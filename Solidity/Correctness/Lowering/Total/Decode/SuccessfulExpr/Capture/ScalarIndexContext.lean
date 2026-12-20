@@ -291,6 +291,15 @@ private theorem synth_mem_scalar_member (x f s : String) {p : PrimTy}
       · rename_i T h; cases (field.symm.trans h); cases hs; exact ⟨_, rfl⟩
       · cases hs
 
+/-- A member read `x.f` whose name is not an internal hash spelling takes its width from its
+place (`intTyOf` gives `#ripemd160`/`#ecrecover` 160 bits). -/
+private theorem plain_member_width (Γ : ECtx) (x f : String) (plain : hashMember? f = none) :
+    intTyOf C Γ (.field (.name x) f) =
+      (pathWidth? C Γ (.field (.name x) f)).orElse fun _ => some (.uint, 256) := by
+  show (if hashMember? f matches some .ripemd160 | some .ecrecover then some (.uint, 160)
+    else (pathWidth? C Γ (.field (.name x) f)).orElse fun _ => some (.uint, 256)) = _
+  rw [plain]; rfl
+
 /-- The width of a primitive member `x.f` is the contract's `structWidths` row for `f`, unless
 `f` spells an internal hash member (`#…`). -/
 theorem struct_scalar_member_width (memory : Bool) (x f s : String) {p : PrimTy}
@@ -299,12 +308,7 @@ theorem struct_scalar_member_width (memory : Bool) (x f s : String) {p : PrimTy}
     widthIn C ((x, if memory then .mem (.struct s) rows else .alias (.struct s) rows) :: locals)
       (.field (.name x) f) = (Semantics.lookupBy f (Semantics.structWidths s)).getD 256 := by
   simp only [Contract.fieldType] at field
-  have member (Γ : ECtx) : intTyOf C Γ (.field (.name x) f) =
-      (pathWidth? C Γ (.field (.name x) f)).orElse fun _ => some (.uint, 256) := by
-    show (if hashMember? f matches some .ripemd160 | some .ecrecover then some (.uint, 160)
-      else (pathWidth? C Γ (.field (.name x) f)).orElse fun _ => some (.uint, 256)) = _
-    rw [plain]; rfl
-  rw [widthIn, member]
+  rw [widthIn, plain_member_width C _ x f plain]
   simp only [pathWidth?]
   cases memory <;> simp [widthPath?, Semantics.lookupBy, field]
 
@@ -563,12 +567,7 @@ theorem state_scalar_member_width (locals : ECtx) (x f s : String) {p : PrimTy}
       (Semantics.lookupBy f (Semantics.structWidths s)).getD 256 := by
   have none := unbound_rows x locals unbound
   simp only [Contract.fieldType] at field
-  have member : intTyOf C locals (.field (.name x) f) =
-      (pathWidth? C locals (.field (.name x) f)).orElse fun _ => some (.uint, 256) := by
-    show (if hashMember? f matches some .ripemd160 | some .ecrecover then some (.uint, 160)
-      else (pathWidth? C locals (.field (.name x) f)).orElse fun _ => some (.uint, 256)) = _
-    rw [plain]; rfl
-  rw [widthIn, member]
+  rw [widthIn, plain_member_width C _ x f plain]
   simp [pathWidth?, widthPath?, none, root, field]
 
 /-- `capture_struct_scalar_member_context` for a member `x.f` of a state struct `x` (no local
