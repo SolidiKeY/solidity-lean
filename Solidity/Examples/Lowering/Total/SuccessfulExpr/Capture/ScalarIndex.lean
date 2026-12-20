@@ -134,4 +134,11 @@ theorem bytes_capture : ∃ out, captureExpr C e { funs := [] } (bytesCtx, 1) {}
   | _ => false
 -- `p.b` (an `int16` member) has width 16 (`struct_scalar_member_width`).
 #guard widthIn C [("p", .alias (.struct "Packed") [])] (.field (.name "p") "b") == 16
+-- The pair `(se7[i], true)` prepared with the identity callback: `[se1, true]`, with `se1` at
+-- width 8 (`hoist_scalar_index_pair_context`).
+#guard match ((hoistArgsWith C (fun e => pure ([], e))
+    [.index (.name "se7") (.name "i"), .bool true]).runFrom { funs := [] }
+    (es ++ [("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, [.name "se1", .bool true]), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
