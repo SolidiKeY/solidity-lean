@@ -558,7 +558,7 @@ example : (captureRegularCalls initial [exhaustedCall, bumpCall]).remaining.map 
 end Solidity.Examples.DifferentialObservationV2
 
 namespace Solidity.Examples.DifferentialObservationV2.Sha256Controls
-open Solidity.Tools.DifferentialObservationV2
+open Solidity.Tools.Upstream
 
 -- FIPS 180-4 / NIST test vectors: empty, one block, and the two-block 56-byte message
 -- whose padding crosses a block boundary.
