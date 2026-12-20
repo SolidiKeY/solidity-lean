@@ -552,6 +552,7 @@ import Solidity.Examples.Lowering.Sim.CoverageV3.Loop
 import Solidity.Examples.Lowering.Sim.CoverageV4.Callee
 import Solidity.Examples.Lowering.Sim.DiagramV4
 import Solidity.Examples.Lowering.Sim.DiagramV4.Freshness
+import Solidity.Examples.Lowering.Sim.DiagramV5
 import Solidity.Examples.Lowering.Sim.Expr
 import Solidity.Examples.Lowering.Sim.Induction
 import Solidity.Examples.Lowering.Sim.Match
@@ -934,6 +935,7 @@ import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.ScopedRuns
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
+import Solidity.Examples.Site.Playground.LoopReturn
 import Solidity.Examples.Site.Playground.LowerUnroll
 import Solidity.Examples.Site.Playground.Refuses
 import Solidity.Examples.Site.Playground.RetryAgree
@@ -1199,6 +1201,7 @@ import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.Verify
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
+import Solidity.Examples.WordLevel.Extension.StoragePaths
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle
 import Solidity.Examples.YulLayout.InstancesAllocation

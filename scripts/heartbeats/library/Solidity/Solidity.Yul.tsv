@@ -71,7 +71,7 @@ BlockTyping	1063
 BuiltinUse	8725
 Builtins	21913
 CatalogLaws	37016
-CheckedParse	1
+CheckedParse	1	c06a57018b78f631
 Checks.Arithmetic	36973
 Checks.Arithmetic.Part00	34984
 Checks.Arithmetic.Part01	38854
@@ -84,9 +84,9 @@ Checks.CleanLocals	8730
 Checks.ClosedFunctions	2849
 Checks.ClosedPure	3534
 Checks.ClosedRun	10166
-Checks.ClosedSyntax	1
+Checks.ClosedSyntax	1	c06a57018b78f631
 Checks.Contracts	1116
-Checks.DeclarationParsing	1
+Checks.DeclarationParsing	1	c06a57018b78f631
 Checks.DeclarationScopes	166789
 Checks.Declarations	77097
 Checks.DirectBindings	21884
@@ -178,7 +178,7 @@ Checks.LocalWordView	8156
 Checks.Occurrences	39088
 Checks.OpenControls	78500
 Checks.OpenRun	474943
-Checks.Parsing	1
+Checks.Parsing	1	c06a57018b78f631
 Checks.Placement	17862
 Checks.Powers	11029
 Checks.RawAdapterLoopHorizon	517259
@@ -470,7 +470,7 @@ Composition.WordBridge	1047
 CoordinateControl	3007
 CoordinateUpdates	2023
 DeclarationCheck	1582
-DeclarationParse	1
+DeclarationParse	1	c06a57018b78f631
 DeclarationScope	23966
 DirectBindings	6943
 DirectControl	5737
@@ -706,6 +706,7 @@ SourceBindings	2024
 SourceBoundary	1687
 SourceContext	8343
 SourceTypes	19863
+StatefulImport	23723	c06a57018b78f631
 StatementTags	663
 Static	7239
 Syntax	15910

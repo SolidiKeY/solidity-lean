@@ -95,6 +95,7 @@ import Solidity.Examples.Lowering.Sim.CoverageV3.Loop
 import Solidity.Examples.Lowering.Sim.CoverageV4.Callee
 import Solidity.Examples.Lowering.Sim.DiagramV4
 import Solidity.Examples.Lowering.Sim.DiagramV4.Freshness
+import Solidity.Examples.Lowering.Sim.DiagramV5
 import Solidity.Examples.Lowering.Sim.Expr
 import Solidity.Examples.Lowering.Sim.Induction
 import Solidity.Examples.Lowering.Sim.PassList
@@ -346,6 +347,7 @@ import Solidity.Examples.Tools
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
+import Solidity.Examples.WordLevel.Extension.StoragePaths
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle
 import Solidity.Examples.YulLayout.InstancesAllocation

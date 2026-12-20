@@ -2323,6 +2323,7 @@ import Solidity.Correctness.Lowering.Sim.Match.ConstructorV4
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV2
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV4.Freshness
+import Solidity.Correctness.Lowering.Sim.Match.DiagramV5
 import Solidity.Correctness.Lowering.Sim.Match.OrdinaryCalleeV4
 import Solidity.Correctness.Lowering.Sim.Match.Relations
 import Solidity.Correctness.Lowering.Sim.Match.StatementV2
@@ -4244,6 +4245,7 @@ import Solidity.Site.Playground
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.CoveredRetry
 import Solidity.Site.Playground.Examples
+import Solidity.Site.Playground.LoopReturnUnroll
 import Solidity.Site.Playground.LowerUnroll
 import Solidity.Site.Playground.Refuses
 import Solidity.Site.Playground.RetryAgree
@@ -4691,6 +4693,7 @@ import Solidity.Update
 import Solidity.WordLevel.Cert
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
+import Solidity.WordLevel.Extension.StoragePaths
 import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout
 import Solidity.WordLevel.PassA
