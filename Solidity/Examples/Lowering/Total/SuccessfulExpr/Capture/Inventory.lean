@@ -89,7 +89,8 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   premises and Source member typing is not derived: a struct member of reference type
   (`capture_struct_member_context`, `capture_mem_struct_member_context`, rows from
   `structWidths`), an element `m[k]` of a state variable (`capture_state_index_context`, rows from
-  the contract's `widths`), a reference-typed member `s.f` of a state struct
+  the contract's `widths`; a primitive element in `capture_state_scalar_index_context`), a
+  reference-typed member `s.f` of a state struct
   (`capture_state_member_context`), and a member of primitive type, storage or memory
   (`capture_struct_scalar_member_context`; its width is derived from `structWidths`, its output
   rows are a premise).
@@ -193,6 +194,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_struct_member_context
 #check @capture_mem_struct_member_context
 #check @capture_state_index_context
+#check @capture_state_scalar_index_context
 #check @capture_state_member_context
 /-! Adjacent: `hoistArgsWith` with the identity callback, not a `captureExpr` run. -/
 #check @hoist_scalar_array_tuple_context
