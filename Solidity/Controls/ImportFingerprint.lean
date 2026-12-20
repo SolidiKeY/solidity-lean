@@ -1,5 +1,5 @@
 namespace Solidity.Controls
 
-def importFingerprint : String := "6ab662d38c8c99dcdeffe21cb2748a494db5192385eed23b4f5c796970ab6a26"
+def importFingerprint : String := "e0e74c2593a1cbc5f4c0ea62cf8c4c6b05db754f5cca4948c3267beb23e6f8bc"
 
 end Solidity.Controls
