@@ -515,7 +515,9 @@ import Solidity.Examples.Goals.YulLayoutPilot
 import Solidity.Examples.Goals.YulLayoutView
 import Solidity.Examples.GovernanceLeaves.ModelLeaves
 import Solidity.Examples.InputReduction
+import Solidity.Examples.IntrinsicSession.Laws.Common
 import Solidity.Examples.IntrinsicSession.Run
+import Solidity.Examples.IntrinsicSession.Spec
 import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops

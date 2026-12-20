@@ -317,6 +317,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/HoistWriteCongruence.lean` | [hoist-write-agreement.md](language.d/hoist-write-agreement.md) |  |
 | `Examples/ElabTotal/HoistWriteCongruence.lean` | [hoist-write-agreement.md](language.d/hoist-write-agreement.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Laws/Common.lean` | [is0p0-session-invariants.md](language.d/is0p0-session-invariants.md) |  |
+| `Solidity/Examples/IntrinsicSession/Laws/Common.lean` | [is0p0-session-invariants.md](language.d/is0p0-session-invariants.md) |  |
 | `Correctness/Elab/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
 | `Examples/ElabTotal/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
 | `Syntax/Elab/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
@@ -414,6 +415,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/IntrinsicSession/Main.lean` | [session-semantics-close.md](language.d/session-semantics-close.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Spec.lean` | [session-spec.md](language.d/session-spec.md) |  |
 | `Solidity/Correctness/IntrinsicSession/View.lean` | [session-spec.md](language.d/session-spec.md) |  |
+| `Solidity/Examples/IntrinsicSession/Spec.lean` | [session-spec.md](language.d/session-spec.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Step.lean` | [session-step.md](language.d/session-step.md) |  |
 | `Correctness/Elab/KnotStable/ShortCircuitPotential.lean` | [short-circuit-potential.md](language.d/short-circuit-potential.md) |  |
 | `Examples/ElabTotal/ShortCircuitPotential.lean` | [short-circuit-potential.md](language.d/short-circuit-potential.md) |  |
