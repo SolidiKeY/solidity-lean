@@ -1383,6 +1383,10 @@ example := @GenericRefusal.sliceDescriptorLength_dispatch C _ ElabV2.Rank _ _ (E
 example := @GenericRefusal.sliceDescriptorNumericLength_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @GenericRefusal.sliceDescriptorLeafLength_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @GenericRefusal.opAssign_entry_cut C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+/-- The whole-knot arm assembly instantiated at the measured modified knot. -/
+example (p : ElabV2.Call → ElabScope → Nat) :=
+  Assembly.stable_of_decreases (C := C) p
+    (ElabV2.fix (ElabV3.weightedRank C p) (modifiedKnotF C))
 end GenericHoist
 
 end MeasuredClosure
