@@ -1124,134 +1124,299 @@ end JsonWire
 
 end Solidity.Tools.DifferentialObservationV2.Codec
 
-/-! ## Storage layout (relation packet `df2-state-relation/1.0.0-draft4`, L)
+/-! ## Boundary wire (relation packet `df2-state-relation/1.0.0-draft4`, §4)
 
-An independent derivation of the packed storage layout from the declared types
-(`Contract.vars`) and widths (`Contract.widths`, `structWidths`) by solc's rules.
-It certifies nothing alone. `checkLayoutV2` (`state-observation.mjs`) compares it
-with solc's `storageLayout`, and a difference leaves the program unadmitted
-(INVALID), never a mismatch; no runner path calls that check yet.
-A value position without a width row is read as a word: an enum the AST importer
-gives no `#enum` row, a function type, and an immutable kept as a root then
-differ from solc and stay unadmitted; the comparison is the check, not this. -/
-namespace Solidity.Tools.DifferentialObservationV2.Layout
+The tagged JSON mirror of the Codec constructors that the relation reads at a
+transaction boundary: storage, `net`, `selfBalance` and `tx`. Heap, objects and
+locals are excluded by §2 (`transactionEntry` discards them) and get no wire here.
+Each constructor is `{"tag":"<ctor>","fields":[...]}`; atoms are `DecimalWire` and
+`HexWire` strings (a `bool` is a JSON bool, a function name a JSON string) and arrays
+keep their order. `decodeBoundary` reads fields by key, so it does not depend on an
+object's tree shape, and recovers every encoded boundary at fuel covering its storage
+nesting (`decodeBoundary_encode`).
+No runner path produces or reads this wire yet. -/
+namespace Solidity.Tools.DifferentialObservationV2.Codec.StateWire
 
-open Semantics
+open Lean (Json)
 
-/-- A storage type's footprint: a value type of some bytes, packed into the
-current slot when it fits; or whole slots, starting and ending a slot. -/
-inductive Shape where
-  | value (bytes : Nat)
-  | slots (count : Nat)
-  deriving DecidableEq, Repr
+def tagged (t : String) (fs : List Json) : Json :=
+  .mkObj [("tag", .str t), ("fields", .arr fs.toArray)]
 
-/-- solc's `numberOfBytes`. -/
-def typeBytes : Shape → Nat
-  | .value bytes => bytes
-  | .slots count => 32 * count
+/-- A tagged constructor, read by key (so independent of the object's tree shape). -/
+def untag (j : Json) : Option (String × List Json) :=
+  match j.getObjVal? "tag", j.getObjVal? "fields" with
+  | .ok (.str t), .ok (.arr fs) => some (t, fs.toList)
+  | _, _ => none
 
-/-- A storage type as solc's `storageLayout.types` describes it: its bytes, its
-`encoding` (`inplace`, `dynamic_array` or `mapping`), and the types below it (an
-array's `base`, a mapping's `key` and `value`). A struct's members are compared
-by `memberLayout`, not here. -/
-def typeNode (bytes : Nat) (encoding : String) (below : List (String × Lean.Json)) : Lean.Json :=
-  .mkObj ([("bytes", .str (toString bytes)), ("encoding", .str encoding)] ++ below)
+theorem untag_tagged (t : String) (fs : List Json) : untag (tagged t fs) = some (t, fs) := by
+  have h1 : (tagged t fs).getObjVal? "tag" = .ok (.str t) := rfl
+  have h2 : (tagged t fs).getObjVal? "fields" = .ok (.arr fs.toArray) := rfl
+  simp only [untag, h1, h2, Array.toList_toArray]
 
-/-- One placed variable or member: slot and byte offset relative to its base. -/
-structure Entry where
-  label : String
-  slot : Nat
-  offset : Nat
-  bytes : Nat
-  /-- `typeNode`. -/
-  type : Lean.Json
+def encodePrimitive : Primitive → Json
+  | .bool v => tagged "bool" [.bool v]
+  | .uint v => tagged "uint" [JsonWire.encodeInt v]
+  | .int v => tagged "int" [JsonWire.encodeInt v]
 
-/-- A value position's bytes from the width rows at `path`; `none` for a width
-solc has no type of. -/
-def valueBytes (widths : List (Name × Nat)) (path : String) : PrimTy → Option Nat
-  | .bool => some 1
-  | _ =>
-    match lookupBy (path ++ "#address") widths, lookupBy (path ++ "#bytes") widths,
-        lookupBy path widths with
-    | none, none, none => if (lookupBy (path ++ "#enum") widths).isSome then some 1 else some 32
-    | some _, _, _ => some 20
-    | none, some n, _ => if 1 ≤ n ∧ n ≤ 32 then some n else none
-    | none, none, some w => if w % 8 = 0 ∧ 8 ≤ w ∧ w < 256 then some (w / 8) else none
+def decodePrimitive (j : Json) : Option Primitive :=
+  match untag j with
+  | some ("bool", [.bool v]) => some (.bool v)
+  | some ("uint", [v]) => (JsonWire.decodeInt v).map .uint
+  | some ("int", [v]) => (JsonWire.decodeInt v).map .int
+  | _ => none
 
-/-- Place labelled shapes from slot `s`, byte `o`; the entries and the slots used. -/
-def placeAll : List (String × Shape × Lean.Json) → Nat → Nat → List Entry × Nat
-  | [], s, o => ([], if o = 0 then s else s + 1)
-  | (x, .value k, t) :: rest, s, o =>
-    let s' := if o + k ≤ 32 then s else s + 1
-    let o' := if o + k ≤ 32 then o else 0
-    let r := placeAll rest s' (o' + k)
-    (⟨x, s', o', k, t⟩ :: r.1, r.2)
-  | (x, .slots n, t) :: rest, s, o =>
-    let s' := if o = 0 then s else s + 1
-    let r := placeAll rest (s' + n) 0
-    (⟨x, s', 0, 32 * n, t⟩ :: r.1, r.2)
+theorem decodePrimitive_encode (p : Primitive) : decodePrimitive (encodePrimitive p) = some p := by
+  cases p <;> simp [decodePrimitive, encodePrimitive, untag_tagged, JsonWire.decodeInt_encode]
 
-/-- The shape and type tree of a type at `path` below `widths`; `none` when the
-depth runs out, a width is not a solc type, or a struct or a fixed array is empty. -/
-def shape : Nat → List (Name × Nat) → String → Ty → Option (Shape × Lean.Json)
-  | _, widths, path, .prim p => (valueBytes widths path p).map fun k => (.value k, typeNode k "inplace" [])
-  | 0, _, _, .ref _ => none
-  | fuel + 1, widths, path, .ref (.array e) =>
-    (shape fuel widths (path ++ "[]") e).map fun (_, b) => (.slots 1, typeNode 32 "dynamic_array" [("base", b)])
-  | fuel + 1, widths, path, .ref (.mapping k v) =>
-    match valueBytes widths (path ++ "{}") k, shape fuel widths (path ++ "[]") v with
-    | some kb, some (_, vt) =>
-      some (.slots 1, typeNode 32 "mapping" [("key", typeNode kb "inplace" []), ("value", vt)])
-    | _, _ => none
-  | fuel + 1, widths, path, .ref (.fixed e n) =>
-    if n = 0 then none else
-    match shape fuel widths (path ++ "[]") e with
-    | some (.value k, b) =>
-      let c := (n + 32 / k - 1) / (32 / k)
-      some (.slots c, typeNode (32 * c) "inplace" [("base", b)])
-    | some (.slots m, b) => some (.slots (n * m), typeNode (32 * (n * m)) "inplace" [("base", b)])
-    | none => none
-  | fuel + 1, _, _, .ref (.struct s) =>
-    match (structDef s).mapM fun (x, t) => (shape fuel (structWidths s) x t).map (x, ·) with
-    | some [] => none
-    | some ms => let c := (placeAll ms 0 0).2; some (.slots c, typeNode (32 * c) "inplace" [])
-    | none => none
+open StorageCodec
 
-/-- The nesting depth the layout follows. -/
-def depth : Nat := 32
+mutual
+def encodeValue : Value → Json
+  | .prim p => tagged "prim" [encodePrimitive p]
+  | .struct fs => tagged "struct" [.arr (encodeFields fs).toArray]
+  | .array n live shadow =>
+    tagged "array" [JsonWire.encodeNat n, .arr (encodeVector live).toArray,
+      .arr (encodeValues shadow).toArray]
+  | .fixed live => tagged "fixed" [.arr (encodeVector live).toArray]
+  | .map es dflt => tagged "map" [.arr (encodeEntries es).toArray, encodeValue dflt]
+def encodeFields : Fields → List Json
+  | .nil => []
+  | .cons v rest => encodeValue v :: encodeFields rest
+def encodeValues : Values → List Json
+  | .nil => []
+  | .cons v rest => encodeValue v :: encodeValues rest
+def encodeVector : Vector → List Json
+  | .nil => []
+  | .cons v rest => encodeValue v :: encodeVector rest
+def encodeEntries : Entries → List Json
+  | .nil => []
+  | .cons k v rest => tagged "entry" [encodePrimitive k, encodeValue v] :: encodeEntries rest
+end
 
-/-- A struct's members, relative to the struct's first slot. -/
-def memberLayout (s : Name) : Option (List Entry) :=
-  ((structDef s).mapM fun (x, t) => (shape depth (structWidths s) x t).map (x, ·)).bind
-    fun ms => if ms.isEmpty then none else some (placeAll ms 0 0).1
+def toFields : List Value → Fields | [] => .nil | v :: vs => .cons v (toFields vs)
+def toValues : List Value → Values | [] => .nil | v :: vs => .cons v (toValues vs)
+def toVector : List Value → Vector | [] => .nil | v :: vs => .cons v (toVector vs)
+def toEntries : List (Primitive × Value) → Entries
+  | [] => .nil | (k, v) :: es => .cons k v (toEntries es)
 
-/-- The persistent state variables (transient roots excluded), from slot 0. -/
-def packedLayout (C : Contract) : Option (List Entry) :=
-  ((C.vars.filter fun (v : Name × Ty) => !C.transientRoots.contains v.1).mapM
-    fun (x, t) => (shape depth C.widths x t).map (x, ·)).map fun ms => (placeAll ms 0 0).1
+/-- A map entry, its value read by `dec`. -/
+def decodeEntryWith (dec : Json → Option Value) (e : Json) : Option (Primitive × Value) :=
+  match untag e with
+  | some ("entry", [k, v]) => do pure (← decodePrimitive k, ← dec v)
+  | _ => none
 
-/-- Element `i` of an array of element shape `e`, relative to its data slot
-(`keccak(slot)` for a dynamic array): slot ⌊i/per⌋ and offset `(i mod per)·k`
-for `per = ⌊32/k⌋` value elements of `k` bytes; whole slots otherwise. -/
-def elementLayout (e : Shape) (i : Nat) : Nat × Nat :=
-  match e with
-  | .value k => (i / (32 / k), i % (32 / k) * k)
-  | .slots m => (i * m, 0)
+/-- The decoder: `fuel` bounds the nesting it follows (`depthValue`). -/
+def decodeValue : Nat → Json → Option Value
+  | 0, _ => none
+  | n + 1, j =>
+    match untag j with
+    | some ("prim", [p]) => (decodePrimitive p).map .prim
+    | some ("struct", [.arr fs]) => (fs.toList.mapM (decodeValue n)).map (.struct ∘ toFields)
+    | some ("array", [l, .arr live, .arr shadow]) => do
+      let l ← JsonWire.decodeNat l
+      let live ← live.toList.mapM (decodeValue n)
+      let shadow ← shadow.toList.mapM (decodeValue n)
+      pure (.array l (toVector live) (toValues shadow))
+    | some ("fixed", [.arr live]) => (live.toList.mapM (decodeValue n)).map (.fixed ∘ toVector)
+    | some ("map", [.arr es, dflt]) => do
+      let es ← es.toList.mapM (decodeEntryWith (decodeValue n))
+      let dflt ← decodeValue n dflt
+      pure (.map (toEntries es) dflt)
+    | _ => none
 
-/-- The wire of one entry, as `checkLayoutV2` compares it with solc's `storageLayout`. -/
-def Entry.toJson (e : Entry) : Lean.Json :=
-  .mkObj [("label", .str e.label), ("slot", .str (toString e.slot)),
-    ("offset", .num e.offset), ("type", e.type)]
+mutual
+def depthValue : Value → Nat
+  | .prim _ => 1
+  | .struct fs => depthFields fs + 1
+  | .array _ live shadow => max (depthVector live) (depthValues shadow) + 1
+  | .fixed live => depthVector live + 1
+  | .map es dflt => max (depthEntries es) (depthValue dflt) + 1
+def depthFields : Fields → Nat
+  | .nil => 0
+  | .cons v rest => max (depthValue v) (depthFields rest)
+def depthValues : Values → Nat
+  | .nil => 0
+  | .cons v rest => max (depthValue v) (depthValues rest)
+def depthVector : Vector → Nat
+  | .nil => 0
+  | .cons v rest => max (depthValue v) (depthVector rest)
+def depthEntries : Entries → Nat
+  | .nil => 0
+  | .cons _ v rest => max (depthValue v) (depthEntries rest)
+end
 
-/-- The layout wire: `null` when no layout is derived. -/
-def layoutJson : Option (List Entry) → Lean.Json
-  | some es => .arr (es.map Entry.toJson).toArray
-  | none => .null
+def ofFields : Fields → List Value | .nil => [] | .cons v r => v :: ofFields r
+def ofValues : Values → List Value | .nil => [] | .cons v r => v :: ofValues r
+def ofVector : Vector → List Value | .nil => [] | .cons v r => v :: ofVector r
+def ofEntries : Entries → List (Primitive × Value) | .nil => [] | .cons k v r => (k, v) :: ofEntries r
 
-/-- Everything `checkLayoutV2` compares: the variables and each own struct's members,
-by the name the struct is written by. -/
-def layoutReport (C : Contract) : Lean.Json :=
-  .mkObj [("storage", layoutJson (packedLayout C)),
-    ("structs", .mkObj (C.structs.map fun (n, enc) => (n, layoutJson (memberLayout enc))))]
+theorem toFields_of : ∀ fs, toFields (ofFields fs) = fs
+  | .nil => rfl | .cons v r => by rw [ofFields, toFields, toFields_of r]
+theorem toValues_of : ∀ fs, toValues (ofValues fs) = fs
+  | .nil => rfl | .cons v r => by rw [ofValues, toValues, toValues_of r]
+theorem toVector_of : ∀ fs, toVector (ofVector fs) = fs
+  | .nil => rfl | .cons v r => by rw [ofVector, toVector, toVector_of r]
+theorem toEntries_of : ∀ es, toEntries (ofEntries es) = es
+  | .nil => rfl | .cons k v r => by rw [ofEntries, toEntries, toEntries_of r]
 
-end Solidity.Tools.DifferentialObservationV2.Layout
+-- Round trip at any fuel that covers the value's nesting.
+mutual
+theorem decodeValue_encode : ∀ (v : Value) (n : Nat), depthValue v ≤ n →
+    decodeValue n (encodeValue v) = some v
+  | .prim p, n + 1, _ => by
+    simp [encodeValue, decodeValue, untag_tagged, decodePrimitive_encode]
+  | .struct fs, n + 1, h => by
+    have := decodeFields_encode fs n (by simp only [depthValue] at h; omega)
+    simp [encodeValue, decodeValue, untag_tagged, this, toFields_of]
+  | .array l live shadow, n + 1, h => by
+    simp only [depthValue] at h
+    have h1 := decodeVector_encode live n (by omega)
+    have h2 := decodeValues_encode shadow n (by omega)
+    simp [encodeValue, decodeValue, untag_tagged, JsonWire.decodeNat_encode, h1, h2,
+      toVector_of, toValues_of]
+  | .fixed live, n + 1, h => by
+    have := decodeVector_encode live n (by simp only [depthValue] at h; omega)
+    simp [encodeValue, decodeValue, untag_tagged, this, toVector_of]
+  | .map es dflt, n + 1, h => by
+    simp only [depthValue] at h
+    have h1 := decodeEntries_encode es n (by omega)
+    have h2 := decodeValue_encode dflt n (by omega)
+    simp [encodeValue, decodeValue, untag_tagged, h1, h2, toEntries_of]
+  | .prim _, 0, h | .struct _, 0, h | .array .., 0, h | .fixed _, 0, h | .map .., 0, h => by
+    simp [depthValue] at h
+theorem decodeFields_encode : ∀ (fs : Fields) (n : Nat), depthFields fs ≤ n →
+    (encodeFields fs).mapM (decodeValue n) = some (ofFields fs)
+  | .nil, _, _ => rfl
+  | .cons v r, n, h => by
+    simp only [depthFields] at h
+    simp [encodeFields, ofFields, decodeValue_encode v n (by omega), decodeFields_encode r n (by omega)]
+theorem decodeValues_encode : ∀ (fs : Values) (n : Nat), depthValues fs ≤ n →
+    (encodeValues fs).mapM (decodeValue n) = some (ofValues fs)
+  | .nil, _, _ => rfl
+  | .cons v r, n, h => by
+    simp only [depthValues] at h
+    simp [encodeValues, ofValues, decodeValue_encode v n (by omega), decodeValues_encode r n (by omega)]
+theorem decodeVector_encode : ∀ (fs : Vector) (n : Nat), depthVector fs ≤ n →
+    (encodeVector fs).mapM (decodeValue n) = some (ofVector fs)
+  | .nil, _, _ => rfl
+  | .cons v r, n, h => by
+    simp only [depthVector] at h
+    simp [encodeVector, ofVector, decodeValue_encode v n (by omega), decodeVector_encode r n (by omega)]
+theorem decodeEntries_encode : ∀ (es : Entries) (n : Nat), depthEntries es ≤ n →
+    (encodeEntries es).mapM (decodeEntryWith (decodeValue n)) = some (ofEntries es)
+  | .nil, _, _ => rfl
+  | .cons k v r, n, h => by
+    simp only [depthEntries] at h
+    simp [encodeEntries, ofEntries, decodeEntryWith, untag_tagged, decodePrimitive_encode,
+      decodeValue_encode v n (by omega), decodeEntries_encode r n (by omega)]
+end
+
+def encodeKey (k : Key) : Json :=
+  tagged "key" [JsonWire.encodeInt k.addr, .str k.fn, .arr (k.args.map encodePrimitive).toArray]
+
+def decodeKey (j : Json) : Option Key :=
+  match untag j with
+  | some ("key", [a, .str f, .arr xs]) => do
+    pure ⟨← JsonWire.decodeInt a, f, ← xs.toList.mapM decodePrimitive⟩
+  | _ => none
+
+theorem mapM_encode {f : α → Json} {g : Json → Option α} (h : ∀ a, g (f a) = some a) :
+    ∀ xs : List α, (xs.map f).mapM g = some xs
+  | [] => rfl
+  | x :: xs => by simp [h x, mapM_encode h xs]
+
+theorem decodeKey_encode (k : Key) : decodeKey (encodeKey k) = some k := by
+  simp [decodeKey, encodeKey, untag_tagged, JsonWire.decodeInt_encode,
+    mapM_encode decodePrimitive_encode]
+
+def encodeResult : Result → Json
+  | .ok ws => tagged "ok" [.arr (ws.map JsonWire.encodeInt).toArray]
+  | .error bs => tagged "error" [JsonWire.encodeBytes bs]
+  | .panic w => tagged "panic" [JsonWire.encodeInt w]
+  | .other bs => tagged "other" [JsonWire.encodeBytes bs]
+
+def decodeResult (j : Json) : Option Result :=
+  match untag j with
+  | some ("ok", [.arr ws]) => (ws.toList.mapM JsonWire.decodeInt).map .ok
+  | some ("error", [bs]) => (JsonWire.decodeBytes bs).map .error
+  | some ("panic", [w]) => (JsonWire.decodeInt w).map .panic
+  | some ("other", [bs]) => (JsonWire.decodeBytes bs).map .other
+  | _ => none
+
+theorem decodeResult_encode (r : Result) : decodeResult (encodeResult r) = some r := by
+  cases r <;> simp [decodeResult, encodeResult, untag_tagged, JsonWire.decodeInt_encode,
+    JsonWire.decodeBytes_encode, mapM_encode JsonWire.decodeInt_encode]
+
+def encodeExternal (e : Key × Result) : Json := tagged "external" [encodeKey e.1, encodeResult e.2]
+
+def decodeExternal (j : Json) : Option (Key × Result) :=
+  match untag j with
+  | some ("external", [k, r]) => do pure (← decodeKey k, ← decodeResult r)
+  | _ => none
+
+theorem decodeExternal_encode (e : Key × Result) : decodeExternal (encodeExternal e) = some e := by
+  simp [decodeExternal, encodeExternal, untag_tagged, decodeKey_encode, decodeResult_encode]
+
+def encodeTransaction (t : Transaction) : Json :=
+  tagged "tx" [JsonWire.encodeInt t.msgSender, JsonWire.encodeInt t.selfAddress,
+    JsonWire.encodeInt t.msgValue, JsonWire.encodeInt t.timestamp,
+    .arr (t.ext.map encodeExternal).toArray]
+
+def decodeTransaction (j : Json) : Option Transaction :=
+  match untag j with
+  | some ("tx", [s, a, v, t, .arr e]) => do
+    pure ⟨← JsonWire.decodeInt s, ← JsonWire.decodeInt a, ← JsonWire.decodeInt v,
+      ← JsonWire.decodeInt t, ← e.toList.mapM decodeExternal⟩
+  | _ => none
+
+theorem decodeTransaction_encode (t : Transaction) :
+    decodeTransaction (encodeTransaction t) = some t := by
+  simp [decodeTransaction, encodeTransaction, untag_tagged, JsonWire.decodeInt_encode,
+    mapM_encode decodeExternal_encode]
+
+def encodeNet (e : Int × Int) : Json := tagged "net" [JsonWire.encodeInt e.1, JsonWire.encodeInt e.2]
+
+def decodeNet (j : Json) : Option (Int × Int) :=
+  match untag j with
+  | some ("net", [a, x]) => do pure (← JsonWire.decodeInt a, ← JsonWire.decodeInt x)
+  | _ => none
+
+theorem decodeNet_encode (e : Int × Int) : decodeNet (encodeNet e) = some e := by
+  simp [decodeNet, encodeNet, untag_tagged, JsonWire.decodeInt_encode]
+
+/-- The parts of a `StateData` the relation reads at a transaction boundary. `storage`
+is the whole tree, transient roots included; R6 ignores those after commit. -/
+structure Boundary where
+  storage : StorageCodec.Fields
+  net : List (Int × Int)
+  selfBalance : Int
+  tx : Transaction
+
+def encodeBoundary (b : Boundary) : Json :=
+  tagged "boundary" [.arr (encodeFields b.storage).toArray, .arr (b.net.map encodeNet).toArray,
+    JsonWire.encodeInt b.selfBalance, encodeTransaction b.tx]
+
+/-- The boundary a wire carries, following storage nesting up to `fuel`. -/
+def decodeBoundary (fuel : Nat) (j : Json) : Option Boundary :=
+  match untag j with
+  | some ("boundary", [.arr s, .arr n, b, t]) => do
+    pure ⟨toFields (← s.toList.mapM (decodeValue fuel)), ← n.toList.mapM decodeNet,
+      ← JsonWire.decodeInt b, ← decodeTransaction t⟩
+  | _ => none
+
+/-- The round trip, at any fuel that covers the storage nesting. -/
+theorem decodeBoundary_encode (b : Boundary) (fuel : Nat) (h : depthFields b.storage ≤ fuel) :
+    decodeBoundary fuel (encodeBoundary b) = some b := by
+  cases b
+  simp [decodeBoundary, encodeBoundary, untag_tagged, decodeFields_encode _ _ h, toFields_of,
+    mapM_encode decodeNet_encode, JsonWire.decodeInt_encode, decodeTransaction_encode]
+
+/-- Equal wires carry equal boundaries. -/
+theorem encodeBoundary_injective (a b : Boundary) (h : encodeBoundary a = encodeBoundary b) :
+    a = b := by
+  have ha := decodeBoundary_encode a _ (Nat.le_max_left (depthFields a.storage) (depthFields b.storage))
+  have hb := decodeBoundary_encode b _ (Nat.le_max_right (depthFields a.storage) (depthFields b.storage))
+  rw [h, hb] at ha
+  exact (Option.some.inj ha).symm
+
+end Solidity.Tools.DifferentialObservationV2.Codec.StateWire
