@@ -3,9 +3,8 @@ import Solidity.Frontend.StatementGrammarH28.G0List
 import Solidity.Frontend.StatementGrammarH28.G0Nodes
 import Solidity.Frontend.StatementGrammarH28.G0Rejections
 
-/-! Finite kernel controls for every assigned statement/block constructor.
-Acceptance and constructor observations are checked, not AST equality or
-universal completeness. Sources and expected outcomes match the fixture manifest. -/
+/-! Finite kernel controls for every assigned statement/block constructor: acceptance and
+constructor observations, not AST equality or universal completeness. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -15,8 +14,7 @@ structure StatementFixture where
   profile : Bool
   required : List Ctor
 
-/-- Bounded typed list observation. Only Nat and the parameter-only typed
-cell view are matched; the Syn eliminator generalises its category in G0List. -/
+/-- Bounded typed list observation; only `Nat` and the parameter-only cell view are matched. -/
 def fixtureListCtors {c : Cat} (f : Syn c → List Ctor)
     (fuel : Nat) (xs : Syn (.list c)) : List Ctor :=
   match fuel with

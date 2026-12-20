@@ -1,14 +1,9 @@
 import Solidity.Frontend.QualifiedUnits.Relation
 import Solidity.Frontend.Static.Units
 
-/-!
-# Executable qualified lookup
-
-Finite import saturation is reused unchanged. Each recursive call consumes
-one path component. Namespace declarations keep the unit and position of
-the original graph. The raw candidate relation is separate from refusal
-policy: a nonempty answer is not by itself an acceptance certificate.
--/
+/-! Executable qualified lookup over finite import saturation. Namespace declarations keep their
+original unit and position. The raw candidate relation is separate from refusal policy: a nonempty
+answer is not by itself an acceptance certificate. -/
 namespace Solidity.Frontend.QualifiedUnits
 open Solidity.Source Solidity.Frontend.Static
 

@@ -1,7 +1,6 @@
 import Solidity.Frontend.StatementGrammarH28.PairPr
 
-/-! H31 two-token invariants of existing expression/type/argument yields.
-No expression uniqueness or producer interface change is used. -/
+/-! Two-token invariants of expression/type/argument yields; no expression uniqueness is used. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

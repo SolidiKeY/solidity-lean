@@ -1,12 +1,7 @@
 import Solidity.Source.Syntax
 
-/-!
-# Statement root inventory (H28 G11)
-
-Classification is indexed by the existing `Syn (.stmt k)`; `Root` is a
-finite observation, not an alternative syntax tree. No expression subtree
-is traversed. Root discrimination here is syntactic, not token uniqueness.
--/
+/-! Statement root inventory: `Root` is a finite observation of `Syn (.stmt k)`, not an
+alternative syntax tree. Root discrimination is syntactic, not token uniqueness. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source
 
@@ -74,7 +69,6 @@ theorem root_revert {k : SCtx} (e : Syn .expr) (args : Syn .callArgs) :
 theorem root_assembly {k : SCtx} (evm : Bool) (flags : List String) (body : Syn (.list .yulStmt)) :
     root (.assembly (k := k) evm flags body) = .assembly := rfl
 
-/-- Intrinsic shape relation: its subject remains the existing indexed syntax. -/
 def HasRoot {k : SCtx} (s : Syn (.stmt k)) (r : Root) : Prop := root s = r
 
 theorem hasRoot_exists {k : SCtx} (s : Syn (.stmt k)) : ∃ r, HasRoot s r :=
@@ -94,8 +88,7 @@ def Root.allowed (k : SCtx) : Root → Prop
 theorem root_allowed {k : SCtx} (s : Syn (.stmt k)) : (root s).allowed k := by
   cases s <;> trivial
 
-/-- Every listed root has an intrinsic representative in exactly its permitted contexts.
-This does not assert that arbitrary expression atoms parse or pass admission. -/
+/-- Not a claim that arbitrary expression atoms parse or pass admission. -/
 theorem root_inhabited (k : SCtx) (r : Root) (h : r.allowed k) :
     ∃ s : Syn (.stmt k), HasRoot s r := by
   obtain ⟨l, u⟩ := k

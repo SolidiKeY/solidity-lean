@@ -1,9 +1,8 @@
 import Solidity.Frontend.QualifiedUnits.SignatureHiding
 import Solidity.Frontend.QualifiedUnits.DifferentialControls
 
-/-! H27 kernel controls over actual intrinsic Source declarations. Compiler
-observations are recorded separately; these controls prove no external
-Solidity adequacy claim. -/
+/-! Kernel controls over actual intrinsic Source declarations. Compiler observations are recorded
+separately; these controls prove no external Solidity adequacy claim. -/
 namespace Solidity.Frontend.QualifiedUnits.NormalizationControls
 open Solidity.Source Controls SignatureNormalization
 

@@ -1,9 +1,8 @@
 import Solidity.Frontend.StatementGrammarH28.BalanceAtoms
 import Solidity.Frontend.StatementGrammarH28.YieldSplit
 
-/-! H31 universal delimiter balance over the immutable syntax closure needed
-by statements. This is a token-boundary invariant, not expression uniqueness.
-No producer implementation or original theorem statement is changed. -/
+/-! Universal delimiter balance over the syntax closure needed by statements: a token-boundary
+invariant, not expression uniqueness. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -570,8 +569,6 @@ theorem syntax_yield_balanced {c : Cat} (s : Syn c) :
     exact ensures_pure _ BalancedParts (balancedParts_singleton (balanced_yulLit lit))
   | _ => intro h; cases h
 
-/-- All successful expression yields are brace balanced, without any
-expression uniqueness or parser-success assumption. -/
 theorem expression_yield_balanced (e : Syn .expr) : PrEnsures e.yield BalancedParts :=
   syntax_yield_balanced e rfl
 
@@ -594,8 +591,7 @@ theorem successful_block_boundary {k : SCtx} (b : Syn (.block k))
     obtain ⟨parts, hi, hs⟩ := block_yield_decompose items L M segments h
     exact ⟨parts.flatten, hs, arbitrary_block_boundary items L M parts hi⟩
 
-/-- All arbitrary successful block yields have a unique braced content/suffix
-split. Contents are tokens; tree equality would require further uniqueness. -/
+/-- Contents are tokens; tree equality would require further uniqueness. -/
 theorem arbitrary_block_prefix_split {k j : SCtx} (b : Syn (.block k)) (c : Syn (.block j))
     (L M N P : List Choice) (xs ys : List (List Tok)) (rest tail : List Tok)
     (hb : b.yield L = some (xs, M)) (hc : c.yield N = some (ys, P))

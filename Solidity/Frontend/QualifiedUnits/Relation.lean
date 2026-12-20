@@ -1,14 +1,9 @@
 import Solidity.Source.Units
 
-/-!
-# Independent qualified declaration paths
-
-The specification uses the existing source syntax and identities. Imports
-are the existing least-fixpoint `Sees` relation. A declaration can be a
-namespace only when its actual node is a contract, interface, or library;
-its children retain their positions in the original unit declaration graph.
-This static relation does not assign types or evaluate expressions.
--/
+/-! Independent qualified declaration paths over Source syntax and identities; imports are the
+least-fixpoint `Sees`. Only an actual contract, interface or library node is a namespace; its
+children keep their positions in the original unit graph. No types are assigned or expressions
+evaluated. -/
 namespace Solidity.Frontend.QualifiedUnits
 open Solidity.Source
 
@@ -20,8 +15,7 @@ instance instDecidableContainer (k : DeclKind) : Decidable (Container k) := by
   unfold Container
   infer_instance
 
-/-- Number of direct graph nodes following a container in source order.
-The count comes from that owner's actual intrinsic body. -/
+/-- Number of direct graph nodes following a container in source order, from its intrinsic body. -/
 def memberCountSyntax (kind : DeclKind) {c : Cat} (s : Syn c) : Nat :=
   Syn.casesOn (motive := fun c (_ : Syn c) => Nat) s
     («nil» := fun {_} => 0)

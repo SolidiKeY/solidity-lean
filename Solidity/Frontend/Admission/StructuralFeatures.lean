@@ -114,7 +114,6 @@ theorem sourceStructuralUses_iff (unit : Syn .unit) (site : SyntaxOccurrence) (f
 def sourceStructuralSubset (unit : Syn .unit) : List Feature :=
   (sourceStructuralUses unit).map Prod.snd
 
-/-- A reported feature has an original intrinsic site and classifier witness; every such subterm/classification contributes its feature. -/
 theorem sourceStructuralSubset_iff (unit : Syn .unit) (f : Feature) :
     f ∈ sourceStructuralSubset unit ↔
       ∃ site : SyntaxOccurrence, Syn.Sub site ⟨.unit,unit⟩ ∧ f ∈ structuralFeaturesAt site.2 := by

@@ -3,27 +3,19 @@ import Solidity.Frontend.QualifiedUnits.SignatureResolution
 
 /-! The final SOL-QN target relation, including inherited overloads.
 
-The hierarchy used for overload collection is the independent C3
-`Linearization.Linear` judgment (no `order`, fuel or `idUniverse` bound);
-inherited overload families are `SignatureMembers.WalkMember` derivations
-over that hierarchy; nearest non-overloadable declarations keep their
-lexical priority; qualified paths use unique proper prefixes and coherent
-terminal symbols.
+The hierarchy is the independent C3 `Linearization.Linear` (no `order`, fuel or `idUniverse`
+bound); nearest non-overloadable declarations keep their lexical priority; qualified paths use
+unique proper prefixes and coherent terminal symbols.
 
-Trusted executable leaves remain, stated as propositions: `group` (the
-Bool `overload` filter over `visibleMembers`), `Unhidden` (`hides … = some
-false`, which compares `normalize` keys), `Normalized` (`normalize … = some
-_`) and `overload` in `SafeOwners`/`Eligible`. The plain branch and the
-global barrier use `InheritedMember`, reachability along the syntactic base
-graph, which does not require a valid linearization; only the overload
-branch requires `Linear`.
+Trusted executable leaves remain, stated as propositions: `group` (the Bool `overload` filter
+over `visibleMembers`), `Unhidden` (`hides … = some false`, comparing `normalize` keys),
+`Normalized` (`normalize … = some _`) and `overload` in `SafeOwners`/`Eligible`. The plain
+branch and the global barrier use `InheritedMember` (syntactic base-graph reachability, no valid
+linearization required); only the overload branch requires `Linear`.
 
-`target_iff` proves the public consumer `SignatureResolution.resolve` sound
-and complete for `Target` with no premise. This is completeness against an
-implementation-shaped relation whose hierarchy part is independent; it is
-not independent Solidity semantics, external Solidity correctness, parser
-correspondence or cross-unit expression typing (G13), and does not validate
-inheritance or override legality (G14). -/
+`target_iff` is completeness against an implementation-shaped relation whose hierarchy part is
+independent; it is not independent Solidity semantics, external Solidity correctness, parser
+correspondence or cross-unit expression typing (G13), nor inheritance/override legality (G14). -/
 namespace Solidity.Frontend.QualifiedUnits.Target
 open Solidity.Source Solidity.Frontend.Static SignatureMembers
 

@@ -1,7 +1,6 @@
 import Solidity.Frontend.StatementGrammarH28.BoundaryHeadPr
 
-/-! All seven immutable atom categories have an inhabited non-continuation
-token head. Other categories receive no head claim. -/
+/-! The seven atom categories have a non-continuation token head; other categories get no claim. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

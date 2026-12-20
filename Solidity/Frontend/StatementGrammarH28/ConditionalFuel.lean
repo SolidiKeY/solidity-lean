@@ -68,8 +68,6 @@ theorem boolean_item_list_count_le {k : SCtx} {xs : Syn (.list (.item k))}
     simp only [itemCount_cons, List.flatten_cons, List.length_append]
     omega
 
-/-- Nesting fuel is a maximum over represented statements. The many-loop
-counter is separately supplied from the intrinsic list length. -/
 theorem boolean_list_items_at {k : SCtx} {xs : Syn (.list (.item k))}
     {parts : List (List Tok)} {b : Nat} (h : BooleanListBound xs parts b)
     (fuel : Nat) (hf : b ≤ fuel) : ItemsAt xs parts.flatten fuel := by
@@ -119,8 +117,6 @@ theorem boolean_list_unchecked_coverage {l : Bool} {xs : Syn (.list (.item ⟨l,
   rw [uncheckedInput_eq, item_unchecked_prefix, boolean_list_block_coverage h]
   rfl
 
-/-- Every existing unbounded list witness constructs a sufficient fuel bound;
-no successful parse, external fuel oracle or expression uniqueness is assumed. -/
 theorem boolean_item_list_block_complete {k : SCtx} {xs : Syn (.list (.item k))}
     {parts : List (List Tok)} (h : BooleanItemList xs parts) :
     ∃ b, ∀ n s, block (n + b + 1) k (blockInput parts.flatten s) = .ok (.block xs, s) := by

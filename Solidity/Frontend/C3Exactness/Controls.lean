@@ -2,9 +2,8 @@ import Solidity.Frontend.C3Exactness.OrderObstruction
 
 /-!
 # Kernel controls for exact C3 merge
-
-Arbitrary identity and prefix-length families accompany inhabited tests. All
-concrete reductions use the kernel (`decide`), never `native_decide`.
+Arbitrary identity and prefix-length families accompany inhabited tests. All concrete reductions
+use the kernel (`decide`), never `native_decide`.
 -/
 namespace Solidity.Frontend.C3Exactness.Controls
 open Solidity.Source
@@ -27,7 +26,6 @@ theorem legal_last (n : Nat) (a b : α) (hne : a ≠ b) :
       List.all_replicate, List.tail_cons, List.not_mem_nil, decide_false, Bool.not_false, ite_self,
       List.all_cons, List.mem_cons, Ne.symm hne, or_self, List.all_nil, Bool.and_self]
 
-/-- Every head position is exercised by an arbitrary-length kernel theorem. -/
 theorem every_head_position (n : Nat) (a b : α) (hne : a ≠ b) :
     first (choiceFamily n a b) = some b := by
   change (List.replicate n [a] ++ [[b, a]]).findSome?
@@ -37,7 +35,6 @@ theorem every_head_position (n : Nat) (a b : α) (hne : a ≠ b) :
       Option.any_some, legal_last n a b hne, List.findSome?_cons_of_isSome, Option.none_or,
       Option.filter_eq_some_iff, and_self]
 
-/-- A two-way precedence cycle obstructs every identity type. -/
 theorem cycle_obstruction (a b : α) : Obstruction [[a, b], [b, a]] := by
   simp only [Obstruction, active, ne_eq, decide_not, reduceCtorEq, decide_false, Bool.not_false,
       List.filter_cons_of_pos, List.filter_nil, not_false_eq_true, first, List.head?_cons,
@@ -46,7 +43,6 @@ theorem cycle_obstruction (a b : α) : Obstruction [[a, b], [b, a]] := by
       Bool.not_and, Bool.not_not, Option.all_some, decide_true, Bool.or_true,
       List.findSome?_cons_of_isNone, Bool.true_or, List.findSome?_nil, and_self]
 
-/-- Repeating an identity within one input list is an obstruction. -/
 theorem duplicate_obstruction (a : α) : Obstruction [[a, a]] := by
   simp only [Obstruction, active, ne_eq, decide_not, reduceCtorEq, decide_false, Bool.not_false,
       List.filter_cons_of_pos, List.filter_nil, List.cons_ne_self, not_false_eq_true, first,
@@ -55,11 +51,9 @@ theorem duplicate_obstruction (a : α) : Obstruction [[a, a]] := by
       Bool.and_true, Bool.not_not, Option.all_some, decide_true, List.findSome?_cons_of_isNone,
       List.findSome?_nil, and_self]
 
-/-- The generic relation is inhabited at declaration-position identities. -/
 theorem identity_trace : Trace ([[1], [2, 1]] : List (List Nat)) [2, 1] :=
   .step (by decide) (.step (by decide) (.done (by decide)))
 
-/-- A closed witness instantiates the arbitrary blocked-prefix family. -/
 theorem last_head_control : first (choiceFamily 8 (1 : Nat) 2) = some 2 :=
   every_head_position 8 1 2 (by decide)
 
@@ -108,15 +102,12 @@ theorem delayed_obstruction (p a b : α) (hpa : p ≠ a) (hpb : p ≠ b) :
         Option.all_some, Bool.or_true, List.findSome?_cons_of_isNone, Bool.true_or,
         List.findSome?_nil, and_self]
 
-/-- A closed delayed-obstruction control fails at every fuel, including after a legal step. -/
 theorem delayed_refused (n : Nat) :
     Env.merge n [["p"], ["a", "b"], ["b", "a"]] = none :=
   (delayed_obstruction "p" "a" "b" (by decide) (by decide)).merge_none n
 
-/-- Closed terminal trace witness for the done constructor. -/
 theorem empty_trace : Trace ([] : List (List String)) [] := .done rfl
 
-/-- Closed immediate obstruction witness, distinct from delayed propagation. -/
 theorem cycle_stuck : Stuck [["a", "b"], ["b", "a"]] := .here (cycle_obstruction "a" "b")
 
 /-- Compatibility allows a noncanonical tie order. -/
@@ -134,7 +125,6 @@ theorem alternative_not_trace :
   have he : ([0, 1] : List Nat) = [1, 0] := hc.unique ht
   exact (by decide : ([0, 1] : List Nat) ≠ [1, 0]) he
 
-/-- An arbitrary identity cycle has no duplicate-free common supersequence. -/
 theorem cycle_not_common_order (a b : α) :
     ∀ out, ¬ CommonOrder [[a, b], [b, a]] out :=
   (cycle_obstruction a b).not_common_order

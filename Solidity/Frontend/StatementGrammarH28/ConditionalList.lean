@@ -1,9 +1,9 @@
 import Solidity.Frontend.StatementGrammarH28.ConditionalYield
 import Solidity.Frontend.StatementGrammarH28.SyntaxBalance
 
-/-! Arbitrary-width intrinsic item lists from the recursive Boolean fragment.
-Next-statement tokens supply the preceding open-if boundary. No general item
-or unchecked coverage, block parser completeness or expression uniqueness claim. -/
+/-! Arbitrary-width item lists from the recursive Boolean fragment; next-statement tokens supply
+the preceding open-if boundary. No general item or unchecked coverage, block parser
+completeness or expression uniqueness claim. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -55,8 +55,6 @@ theorem boolean_item_list_yield {k : SCtx} {xs : Syn (.list (.item k))}
     rw [item, Option.bind_some, ih]
     simp only [Option.bind_some, List.flatten_cons, List.flatten_nil, List.append_nil]
 
-/-- The next item cannot start else. Thus the prefix theorem supplies both
-head-tree equality and a strictly smaller tail equation at every cons. -/
 theorem boolean_item_list_token_unique {k : SCtx} {xs ys : Syn (.list (.item k))}
     {parts qs : List (List Tok)} (hx : BooleanItemList xs parts)
     (hy : BooleanItemList ys qs) (he : parts.flatten = qs.flatten) : xs = ys := by
@@ -125,8 +123,6 @@ theorem boolean_item_block_yield {k : SCtx} {xs : Syn (.list (.item k))}
     (Syn.block xs).yield L = some ([braces parts.flatten], L) :=
   block_yield_of_items xs L L parts (boolean_item_list_yield h L)
 
-/-- Balanced block splitting combines with conditional item segmentation to
-recover the intrinsic contents, each statement's tokens and an arbitrary suffix. -/
 theorem boolean_item_block_prefix_unique {k : SCtx} {xs ys : Syn (.list (.item k))}
     {parts qs : List (List Tok)} {rest tail : List Tok}
     (hx : BooleanItemList xs parts) (hy : BooleanItemList ys qs)

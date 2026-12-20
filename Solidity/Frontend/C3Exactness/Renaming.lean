@@ -2,11 +2,9 @@ import Solidity.Frontend.C3Exactness.Trace
 
 /-!
 # Identity transport for exact C3
-
-Injectivity is required only on a proved support predicate. This accommodates
-existing declaration-position lookup without treating undeclared-name sentinels
-as identities. Applications discharge support and injection from existing
-admission and selection facts.
+Injectivity is required only on a proved support predicate. This accommodates declaration-position
+lookup without treating undeclared-name sentinels as identities. Applications discharge support
+and injection from admission and selection facts.
 -/
 namespace Solidity.Frontend.C3Exactness
 variable {α β : Type}
@@ -15,7 +13,6 @@ variable {α β : Type}
 def InjectsOn (S : α → Prop) (f : α → β) : Prop :=
   ∀ a b, S a → S b → f a = f b → a = b
 
-/-- Membership reflects through an identity map on its proved support. -/
 theorem mem_map_reflect {S : α → Prop} {f : α → β} {l : List α} {x : α}
     (hf : InjectsOn S f) (hx : S x) (hl : ∀ a ∈ l, S a) :
     f x ∈ l.map f ↔ x ∈ l := by
@@ -29,7 +26,6 @@ theorem mem_map_reflect {S : α → Prop} {f : α → β} {l : List α} {x : α}
 
 variable [DecidableEq α] [DecidableEq β]
 
-/-- Tail admissibility agrees under an injective identity representation. -/
 theorem admissible_map {S : α → Prop} {f : α → β} {ls : List (List α)} {h : α}
     (hf : InjectsOn S f) (hs : ∀ x ∈ ls.flatten, S x) (hh : S h) :
     admissible (ls.map (List.map f)) (f h) = admissible ls h := by
@@ -49,7 +45,6 @@ theorem admissible_map {S : α → Prop} {f : α → β} {ls : List (List α)} {
     exact (mem_map_reflect hf hh (fun x hx =>
       hs x (List.mem_flatten.mpr ⟨l, hl, List.mem_of_mem_drop hx⟩))).mp hin
 
-/-- Empty-list normalization commutes with every identity map. -/
 theorem active_map (f : α → β) (ls : List (List α)) :
     active (ls.map (List.map f)) = (active ls).map (List.map f) := by
   unfold active
@@ -59,7 +54,6 @@ theorem active_map (f : α → β) (ls : List (List α)) :
   intro l _
   simp only [Function.comp_apply, ne_eq, List.map_eq_nil_iff]
 
-/-- Removing one identity commutes with its injective representation. -/
 theorem filter_map_ne {S : α → Prop} {f : α → β} {l : List α} {h : α}
     (hf : InjectsOn S f) (hs : ∀ x ∈ l, S x) (hh : S h) :
     (l.map f).filter (· ≠ f h) = (l.filter (· ≠ h)).map f := by
@@ -75,7 +69,6 @@ theorem filter_map_ne {S : α → Prop} {f : α → β} {l : List α} {h : α}
   · intro hn he
     exact hn (hf x h (hs x hx) hh he)
 
-/-- Global C3 residual removal commutes with identity transport. -/
 theorem residual_map {S : α → Prop} {f : α → β} {ls : List (List α)} {h : α}
     (hf : InjectsOn S f) (hs : ∀ x ∈ ls.flatten, S x) (hh : S h) :
     residual (ls.map (List.map f)) (f h) = (residual ls h).map (List.map f) := by
@@ -85,7 +78,6 @@ theorem residual_map {S : α → Prop} {f : α → β} {ls : List (List α)} {h 
   exact filter_map_ne hf (fun x hx =>
     hs x (List.mem_flatten.mpr ⟨l, (List.mem_filter.mp hl).1, hx⟩)) hh
 
-/-- A scanner respects pointwise candidate equality on its actual scan list. -/
 theorem findSome_congr {γ δ : Type} (xs : List γ) (f g : γ → Option δ)
     (he : ∀ x ∈ xs, f x = g x) : xs.findSome? f = xs.findSome? g := by
   induction xs with
@@ -97,7 +89,6 @@ theorem findSome_congr {γ δ : Type} (xs : List γ) (f g : γ → Option δ)
     | none => exact ih (fun y hy => he y (List.mem_cons_of_mem x hy))
     | some _ => rfl
 
-/-- Mapping scanner results preserves its first-success convention. -/
 theorem findSome_result_map {γ δ ε : Type} (f : δ → ε) (g : γ → Option δ) (xs : List γ) :
     xs.findSome? (fun x => (g x).map f) = (xs.findSome? g).map f := by
   induction xs with
@@ -106,7 +97,6 @@ theorem findSome_result_map {γ δ ε : Type} (f : δ → ε) (g : γ → Option
     cases hg : g x <;>
       simp only [List.findSome?_cons, hg, Option.map_none, Option.map_some, ih]
 
-/-- Exact first-head choice is preserved, including the rejected prefix. -/
 theorem first_map {S : α → Prop} {f : α → β} {ls : List (List α)}
     (hf : InjectsOn S f) (hs : ∀ x ∈ ls.flatten, S x) :
     first (ls.map (List.map f)) = (first ls).map f := by
@@ -129,7 +119,6 @@ theorem first_map {S : α → Prop} {f : α → β} {ls : List (List α)}
           Bool.false_eq_true, if_false, if_true, Option.map_none, Option.map_some]
   · exact findSome_result_map _ _ _
 
-/-- Every successful trace transports to the existing injective identity representation. -/
 theorem Trace.rename {S : α → Prop} {f : α → β} {ls : List (List α)} {out : List α}
     (ht : Trace ls out) (hf : InjectsOn S f) :
     (∀ x ∈ ls.flatten, S x) → Trace (ls.map (List.map f)) (out.map f) := by
@@ -153,7 +142,6 @@ theorem Trace.rename {S : α → Prop} {f : α → β} {ls : List (List α)} {ou
     rw [← residual_map hf hs hh] at hr
     exact Trace.step hc' hr
 
-/-- Genuine ordering obstruction certificates transport to the same representation. -/
 theorem Stuck.rename {S : α → Prop} {f : α → β} {ls : List (List α)}
     (ht : Stuck ls) (hf : InjectsOn S f) :
     (∀ x ∈ ls.flatten, S x) → Stuck (ls.map (List.map f)) := by
@@ -182,7 +170,6 @@ theorem Stuck.rename {S : α → Prop} {f : α → β} {ls : List (List α)}
     rw [← residual_map hf hs hh] at hr
     exact Stuck.step hc' hr
 
-/-- Identity representation preserves existence and failure of finite C3 traces. -/
 theorem rename_exists_iff {S : α → Prop} {f : α → β} {ls : List (List α)}
     (hf : InjectsOn S f) (hs : ∀ x ∈ ls.flatten, S x) :
     (∃ out, Trace (ls.map (List.map f)) out) ↔ ∃ out, Trace ls out := by

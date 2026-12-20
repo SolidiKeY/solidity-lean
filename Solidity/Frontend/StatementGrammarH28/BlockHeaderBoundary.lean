@@ -2,8 +2,8 @@ import Solidity.Frontend.StatementGrammarH28.RootContract
 import Solidity.Frontend.StatementGrammarH28.FramedItemList
 import Solidity.Frontend.StatementGrammarH28.BlockLeafCoverage
 
-/-! Intrinsic block/call-options boundary under the existing precedence contract.
-Expression/type/argument yields remain read-only atoms; no uniqueness is assumed. -/
+/-! Block/call-options boundary under the precedence contract; expression, type and argument
+yields remain read-only atoms and no uniqueness is assumed. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -200,8 +200,7 @@ theorem block_items_no_named_body {k : SCtx} (xs : Syn (.list (.item k)))
     exact hb.2
   exact item_list_no_named_body xs hi
 
-/-- After removing a yielded block's opening brace, no arbitrary continuation
-can turn the first two tokens into a named call-option field. -/
+/-- No continuation turns a yielded block's first two body tokens into a named call option. -/
 theorem block_yield_no_named_header {k : SCtx} (b : Syn (.block k)) (hp : b.prec = true)
     (L M : List Choice) (parts : List (List Tok))
     (hy : b.yield L = some (parts, M)) : NoNamedFrame (parts.flatten.drop 1) := by
@@ -213,8 +212,7 @@ theorem block_yield_no_named_header {k : SCtx} (b : Syn (.block k)) (hp : b.prec
     simpa only [BlockBodyParts, List.flatten_cons, List.flatten_nil, List.append_nil,
       braces, pu, List.cons_append, List.nil_append, List.drop_succ_cons, List.drop_zero] using boundary
 
-/-- The actual postfix parser stops at an opening brace unless its next two
-located tokens form an identifier/colon pair. -/
+/-- `postLoop` stops at `{` unless the next two tokens form an identifier/colon pair. -/
 theorem postLoop_no_named_lookahead (n : Nat) (e : Syn .expr) (s : St)
     (hbrace : s.ts.head?.map (fun t : Located => t.tok) = some (.punct .lbrace))
     (hpair : namedArgStart ((s.ts.drop 1).map (fun t : Located => t.tok)) = false) :
@@ -249,8 +247,6 @@ theorem postLoop_no_named_lookahead (n : Nat) (e : Syn .expr) (s : St)
                   rw [hb]
                   rfl
 
-/-- For every actual precedence-selected block yield, the existing postfix
-parser preserves the entire block and arbitrary suffix, at every positive fuel. -/
 theorem postLoop_yielded_block {k : SCtx} (b : Syn (.block k)) (hp : b.prec = true)
     (L M : List Choice) (parts : List (List Tok))
     (hy : b.yield L = some (parts, M)) (n : Nat) (e : Syn .expr) (s : St) :

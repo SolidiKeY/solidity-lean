@@ -1,10 +1,8 @@
 import Solidity.Frontend.QualifiedUnits.SignatureMembers
 
-/-! Independent deterministic C3 merge judgment on original declaration identities.
-The judgment mentions head/tail membership and deletion, never mergeOwners or
-its fuel. The public equivalence accounts for the exact output-length budget;
-the hierarchy-specific idUniverse bound is proved sufficient in
-`Linearization.order_iff`. -/
+/-! Independent deterministic C3 merge judgment on original declaration identities: head/tail
+membership and deletion, never mergeOwners or its fuel. The public equivalence accounts for the
+exact output-length budget; `Linearization.order_iff` proves the idUniverse bound sufficient. -/
 namespace Solidity.Frontend.QualifiedUnits.MergeSpecification
 open Solidity.Source
 
@@ -160,8 +158,7 @@ theorem mem_nonempty {j : DeclId} {rows : List (List DeclId)} :
     have hn : row ≠ [] := by intro he; subst row; cases hj
     exact ⟨row,List.mem_filter.mpr ⟨hr,decide_eq_true hn⟩,hj⟩
 
-/-- Successful merges contain every input identity, including diamond duplicates,
-and no identity that was absent from all input rows. -/
+/-- Successful merges contain every input identity (diamond duplicates too) and no other. -/
 theorem Merge.members {rows : List (List DeclId)} {out : List DeclId}
     (h : Merge rows out) (j : DeclId) : j ∈ out ↔ ∃ row, row ∈ rows ∧ j ∈ row := by
   induction h with

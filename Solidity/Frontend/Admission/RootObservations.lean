@@ -1,11 +1,8 @@
 import Solidity.Source.Resolved
 import Solidity.Language.Features
 
-/-!
-# Observation sites of resolved expression roots (G15 checkpoint 1)
-
-Walk the actual intrinsic resolved syntax, including expressions inside lvalues and both converted/unconverted argument lists. Declaration identities are retained at call sites; this module does not follow function bodies yet. This is a structural extraction interface, not an operational adequacy theorem or complete feature extraction for types, specification terms or the solc-JSON importer. No syntax representation is replaced. Library-call sites record typed delegated syntax under the existing abstract external-library feature, not ABI or linkage adequacy.
--/
+/-! # Observation sites of resolved expression roots
+Walk the actual intrinsic resolved syntax, including expressions inside lvalues and both converted/unconverted argument lists. Declaration identities are retained at call sites; this module does not follow function bodies yet. This is a structural extraction interface, not an operational adequacy theorem or complete feature extraction for types, specification terms or the solc-JSON importer. No syntax representation is replaced. Library-call sites record typed delegated syntax under the existing abstract external-library feature, not ABI or linkage adequacy. -/
 namespace Solidity.Frontend.Admission
 open Solidity.Source
 open Solidity.Language
@@ -43,7 +40,7 @@ def ObservationSite.status : ObservationSite → Option Status
   | .customError _ => some (.admitted Feature.revertStatement.id)
   | .rethrow => some (.admitted "canonicalRethrow")
 
-/-- This is the existing S01 status decision, not an implementation inventory. -/
+/-- This is the S01 status decision, not an implementation inventory. -/
 def ObservationSite.allowed (site : ObservationSite) : Bool :=
   match site.status with
   | some (.admitted name) =>
@@ -142,7 +139,6 @@ def lvalObservations {E : Env} {Γ : RCtx} {τ : STy} (l : RLVal E Γ τ) : List
 termination_by structural l
 end
 
-/-- Optional loop conditions are still expression roots. -/
 def optBoolObservations {E : Env} {Γ : RCtx} : ROptBool E Γ → List ObservationSite
   | .none => []
   | .some e => observations e
@@ -189,13 +185,11 @@ def itemsObservations {E : Env} {R : List STy} {M : Bool} {k : SCtx} {Γ Γ' : R
 termination_by structural b
 end
 
-/-- A root retains its environment and local/result type indices. -/
 abbrev ExprRoot (E : Env) := (Γ : RCtx) × (τ : STy) × RExpr E Γ τ
 
 def rootObservations {E : Env} (roots : List (ExprRoot E)) : List ObservationSite :=
   roots.flatMap fun root => observations root.2.2
 
-/-- No root's observations disappear in aggregation. -/
 theorem root_observation_iff {E : Env} (roots : List (ExprRoot E)) (site : ObservationSite) :
     site ∈ rootObservations roots ↔ ∃ root ∈ roots, site ∈ observations root.2.2 := by
   exact List.mem_flatMap

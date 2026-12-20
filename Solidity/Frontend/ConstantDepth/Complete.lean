@@ -2,9 +2,8 @@ import Solidity.Frontend.ConstantDepth.Lookup
 
 /-! # Declaration-derived fuel completeness
 
-The expression lemma uses only the named occurrences in its syntax. Fuel
-for those occurrences is supplied separately from the dependency rank.
--/
+The expression lemma uses only the named occurrences in its syntax; their fuel
+is supplied separately from the dependency rank. -/
 namespace Solidity.Frontend.ConstantDepth
 open Solidity.Source Solidity.Frontend.Static
 

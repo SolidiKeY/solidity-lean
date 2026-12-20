@@ -1,24 +1,15 @@
 import Solidity.Frontend.StatementGrammarH28.AtomNested
 import Solidity.Frontend.StatementGrammarH28.AtomYield
 
-/-! Yield and `Derives` uniqueness for the mutual `AtomStmt`/`AtomItems`
-fragment.
-
-The printer side of each atom is a stated premise: `Prints t parts` (the
-existing printer yields exactly `parts` for `t` and consumes no layout
-choice) or `PrintsTo t ts` (its yield flattens to `ts`). `AtomStmtP`,
-`AtomItemsP`, `AtomCatchP` and `AtomCatchesP` mirror the four parse relations
-with the same token indices and these printer premises on expressions,
-simple statements, call arguments, parameters, Yul bodies and assembly flags,
-never on statements, items, blocks or catch clauses. With both witnesses a
-statement's `Derives` set is exactly its token list
-(`atom_stmt_derives_iff`), and two trees deriving the same words are equal
-(`atom_stmt_yield_unique`). No expression uniqueness (SOL-EU) is assumed. -/
+/-! Yield and `Derives` uniqueness for the mutual `AtomStmt`/`AtomItems` fragment. `AtomStmtP`,
+`AtomItemsP`, `AtomCatchP` and `AtomCatchesP` mirror the four parse relations with printer
+premises (`Prints`, `PrintsTo`) on expressions, simple statements, call arguments, parameters,
+Yul bodies and assembly flags, never on statements, items, blocks or catch clauses. No
+expression uniqueness is assumed. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
-/-- Layout-free printing: the existing printer yields exactly `parts` for `t`
-and consumes no layout choice. -/
+/-- Layout-free printing: the printer yields exactly `parts` for `t`, consuming no choice. -/
 def Prints {c : Cat} (t : Syn c) (parts : List (List Tok)) : Prop :=
   ∀ L : List Choice, t.yield L = some (parts, L)
 
@@ -291,7 +282,6 @@ theorem atom_catches_prints : {k : SCtx} → {cs : Syn (.list (.catchClause k))}
     prints_simp [h1 L, h2 L]
 end
 
-/-- A statement's derivations are exactly its printed tokens. -/
 theorem atom_stmt_derives_iff {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok}
     (h : AtomStmtP x ts) (words : List Tok) : x.Derives words ↔ words = ts := by
   have hp := atom_stmt_prints h
@@ -311,8 +301,6 @@ theorem atom_stmt_derives_iff {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok}
     rw [hp []]
     simp only [List.flatten_cons, List.flatten_nil, List.append_nil]
 
-/-- Yield uniqueness for the mutual fragment: two trees with parse and print
-witnesses deriving the same words are equal. -/
 theorem atom_stmt_yield_unique {k : SCtx} {x y : Syn (.stmt k)}
     {ts us words : List Tok} {d e : Nat}
     (hx : AtomStmt x ts d) (px : AtomStmtP x ts)

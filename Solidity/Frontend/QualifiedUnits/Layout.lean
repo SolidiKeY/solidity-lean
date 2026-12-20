@@ -1,12 +1,8 @@
 import Solidity.Frontend.QualifiedUnits.Relation
 
-/-!
-# Original owner-body layout
-
-A container in a source declaration graph is followed by exactly its own
-collected body. This theorem links the member interval to actual intrinsic
-syntax, including malformed units with repeated container spellings.
--/
+/-! Original owner-body layout: a container in a source declaration graph is followed by exactly
+its own collected body, linking the member interval to actual intrinsic syntax, including
+malformed units with repeated container spellings. -/
 namespace Solidity.Frontend.QualifiedUnits
 open Solidity.Source
 

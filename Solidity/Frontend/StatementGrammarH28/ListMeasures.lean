@@ -1,10 +1,8 @@
 import Solidity.Frontend.StatementGrammarH28.FramedItemList
 import Solidity.Frontend.StatementGrammarH28.BlockLeafCoverage
 
-/-! Universal intrinsic list measures for block/parser iteration budgets.
-Successful printer yield is the only yield premise. No parser success or
-expression uniqueness is assumed; the generic nonempty premise is discharged
-for every statement and item constructor in the public specializations. -/
+/-! List measures for block parser iteration budgets; successful printer yield is the only yield
+premise, and no parser success or expression uniqueness is assumed. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -82,9 +80,7 @@ theorem item_list_yield_token_bound {k : SCtx} (xs : Syn (.list (.item k)))
     (hy : xs.yield L = some (parts, M)) : g0ListLength xs ≤ parts.flatten.length :=
   list_yield_token_bound item_yield_nonempty xs L M parts hy
 
-/-- The actual many counter on located input has room for one iteration per
-represented item and the final stopping iteration, for every suffix state.
-This establishes the iteration budget only, not success of the item parser. -/
+/-- The iteration budget of the `many` counter only, not success of the item parser. -/
 theorem item_list_many_iteration_budget {k : SCtx} (xs : Syn (.list (.item k)))
     (L M : List Choice) (parts : List (List Tok))
     (hy : xs.yield L = some (parts, M)) (s : St) :
