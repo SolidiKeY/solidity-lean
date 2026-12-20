@@ -391,7 +391,6 @@ import Solidity.Lowering.G19.ConditionalSequenceControls
 import Solidity.Lowering.G19.ConditionalStatementControls
 import Solidity.Lowering.G19.ReturnTailControls
 import Solidity.Lowering.G19.WhileReturnControls
-import Solidity.Lowering.P8.DeclarationGraphControls
 import Solidity.Lowering.P8.DispatchCoverageControls
 import Solidity.Lowering.P8.EntryRootControls
 import Solidity.Lowering.P8.GraphSchemaControls

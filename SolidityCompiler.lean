@@ -557,8 +557,6 @@ import Solidity.Lowering.G16.SignedNegation
 import Solidity.Lowering.G17.Conditional
 import Solidity.Lowering.G17.IndexBounds
 import Solidity.Lowering.P8.ConditionalAssemblyV2
-import Solidity.Lowering.P8.DeclarationGraphCheck
-import Solidity.Lowering.P8.DeclarationGraphConstraints
 import Solidity.Lowering.P8.EntryRoots
 import Solidity.Lowering.P8.FieldAdmission
 import Solidity.Lowering.P8.GraphSchema
