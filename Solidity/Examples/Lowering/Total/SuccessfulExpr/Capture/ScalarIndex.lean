@@ -176,4 +176,11 @@ private def CP : Contract := { vars := [("pk", .ref (.struct "Packed"))] }
     ([("m", .alias (.mapping .uint (.prim .uint)) [("[]", 8)]), ("i", .val .uint 256 [])], 1)) with
   | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
   | _ => false
+-- `m[i]` on a local `mapping(string => uint8) storage m` (key erased to its hash): a fresh
+-- `se1` at width 8 (`capture_hashed_mapping_scalar_index_context`).
+#guard match ((captureExpr C (.index (.name "m") (.name "i"))).runFrom { funs := [] }
+    ([("m", .alias (.mapping .uint (.prim .uint)) [("{}#hash", 1), ("[]", 8)]),
+      ("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
