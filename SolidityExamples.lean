@@ -255,7 +255,6 @@ import Solidity.Examples.DecisionGapPartialOrSub
 import Solidity.Examples.DecisionGapVoidBinder
 import Solidity.Examples.DecisionGivenHeapComputedReason
 import Solidity.Examples.DecisionGivenHeapFixed
-import Solidity.Examples.DecisionGivenHeapNegative
 import Solidity.Examples.DecisionGivenHeapReason
 import Solidity.Examples.DecisionHaltingOrCertificate
 import Solidity.Examples.DecisionHaltingOrGaps
@@ -277,7 +276,6 @@ import Solidity.Examples.DecisionLeafPreparation
 import Solidity.Examples.DecisionMapping
 import Solidity.Examples.DecisionMappingFieldReason
 import Solidity.Examples.DecisionMemory
-import Solidity.Examples.DecisionMemoryCoverageClient
 import Solidity.Examples.DecisionMemoryFixtureData
 import Solidity.Examples.DecisionMemoryParameterData
 import Solidity.Examples.DecisionNegativeInstantiation

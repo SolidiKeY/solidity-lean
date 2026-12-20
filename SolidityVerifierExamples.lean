@@ -51,13 +51,11 @@ import Solidity.Examples.DecisionGapPartialOrSub
 import Solidity.Examples.DecisionGapVoidBinder
 import Solidity.Examples.DecisionGivenHeapComputedReason
 import Solidity.Examples.DecisionGivenHeapFixed
-import Solidity.Examples.DecisionGivenHeapNegative
 import Solidity.Examples.DecisionGivenHeapReason
 import Solidity.Examples.DecisionHaltingOrCertificate
 import Solidity.Examples.DecisionHaltingOrReason
 import Solidity.Examples.DecisionHashesChecks
 import Solidity.Examples.DecisionMapping
-import Solidity.Examples.DecisionMemoryCoverageClient
 import Solidity.Examples.DecisionNegativeInstantiation
 import Solidity.Examples.DecisionNestedFixedArray
 import Solidity.Examples.DecisionNormalizationResidue
