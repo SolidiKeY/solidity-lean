@@ -3,8 +3,8 @@ import Solidity.Source.SessionExamples
 
 /-! The refusals of `SessionLiftV4` on the `spin` contract of
 `Solidity.Source.SessionExamples`: its Source deployment succeeds at
-`toyFixed`'s address (checked by `#guard`, compiled code), which is the premise
-both refusals read. -/
+`toyFixed`'s address (checked by `#guard`, compiled code), the shape of the premise
+both refusals take as a hypothesis. -/
 namespace Solidity.Examples.Lowering.Sim.SessionLiftV4
 
 open Solidity.Source Solidity.Source.SessionExamples
@@ -58,7 +58,7 @@ example [FreshNames] (el : Elaborated) (c : Compilation) (names : c.Names (progS
   ⟨silent c.C, silent_names names, silent_accepted c.C⟩
 
 /-- `sessionLift_hashes` applies to `spin`: its witness under `SessionLift
-diagramV4` is a lifting compilation (whose hash obligations it also states). -/
+diagramV4` is a lifting compilation. -/
 example (lift : letI : FreshNames := productionNames; SessionLift diagramV4)
     (el : Elaborated) (F : Roadmap.Fixed)
     (fragment : letI : FreshNames := productionNames; InFragment (progSpin el)) :

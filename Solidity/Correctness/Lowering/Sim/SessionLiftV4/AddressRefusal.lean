@@ -1,7 +1,7 @@
 import Solidity.Goals.LoweringSession
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 
-/-! # `SessionLift diagramV4` refuses every ready compilation
+/-! # `Lift` refuses a ready compilation deploying at another address
 
 `Shrink.Lowering.SessionLift D` quantifies the target parameters `F`
 independently of the Source program `P`. The Source session deploys at
@@ -17,7 +17,7 @@ compilation.
   whose lowered session starts with another event than the Source session.
 * `lift_refused_address`: the address instance, for every `D` and `c`.
 * `ready_of_hashed_nil`: a lowered session that hashes nothing is `Ready` at
-  every bound without resource failure, so the refusal has instances.
+  every bound without resource failure (no instance of the refusal is built here).
 * `sessionLift_unready`: under `SessionLift diagramV4` (production names), the
   compilation it gives for a fragment program is never `Ready` at a horizon
   where the Source deployment succeeds at an address `F` does not produce. The

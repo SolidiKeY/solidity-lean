@@ -7,10 +7,9 @@ Every clause of `Lift` reads the lowered session's hash premise (`Guard`):
 whose lowered session breaks the hash premise at every bound is lifted by every
 diagram (`lift_of_unguarded`), whatever its code does after the hash.
 
-With `AddressRefusal` (every ready witness is refused once `F`'s deployment
-address differs from `P.fixed`'s), `SessionLift D` is met, if at all, by
-compilations hashing an `F.hash` collision, not by ones simulating `P`: a
-fidelity defect of `SessionLift`, not a property of `diagramV4`. -/
+With `AddressRefusal`: where `F`'s deployment address differs from `P.fixed`'s
+and the Source deployment shows an address, a witness is never ready, while an
+unguarded one (collision, region overlap) lifts with no simulation fact. -/
 namespace Solidity.Correctness.Lowering.Sim.SessionLiftV4
 
 open Solidity.Roadmap (SessionEnv Fixed)

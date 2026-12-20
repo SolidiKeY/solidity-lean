@@ -1,6 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.AddressRefusal
 
-/-! # A hash-free compilation is ready, hence refused
+/-! # The silent compilation is ready, hence refused
 
 A code with no constructor program and no entry program runs no frame
 (`run_frames_nil`), so its session hashes nothing and is `Ready` at every bound
