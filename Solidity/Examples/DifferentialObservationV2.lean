@@ -1,4 +1,5 @@
 import Solidity.Tools.DifferentialObservationV2
+import Solidity.Tools.Upstream
 
 /-! Kernel controls over actual fuelled execution. These are intrinsic controls,
 not bilateral compiler agreement or JSON codec roundtrip theorems. -/
@@ -555,3 +556,46 @@ example : (captureRegularCalls initial [exhaustedCall, bumpCall]).reached.length
 example : (captureRegularCalls initial [exhaustedCall, bumpCall]).remaining.map (·.identity) = ["bump"] := rfl
 
 end Solidity.Examples.DifferentialObservationV2
+
+namespace Solidity.Examples.DifferentialObservationV2.Sha256Controls
+open Solidity.Tools.Upstream
+
+-- FIPS 180-4 / NIST test vectors: empty, one block, and the two-block 56-byte message
+-- whose padding crosses a block boundary.
+#guard Sha256.hex "".toUTF8 == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+#guard Sha256.hex "abc".toUTF8 == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+#guard Sha256.hex "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq".toUTF8 ==
+  "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+-- A one-byte change changes the digest: the manifest binding cannot ignore content.
+#guard Sha256.hex "abd".toUTF8 != Sha256.hex "abc".toUTF8
+-- A 1000-byte (16-block) message, cross-checked with Node `createHash('sha256')`.
+#guard Sha256.hex (String.mk (List.replicate 1000 'a')).toUTF8 ==
+  "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"
+-- Every message length mod 64 (around both padding boundaries) yields a 32-byte digest.
+#guard (List.range 130).all fun n => (Sha256.hex (ByteArray.mk (Array.replicate n 0))).length == 64
+
+end Solidity.Examples.DifferentialObservationV2.Sha256Controls
+
+namespace Solidity.Examples.DifferentialObservationV2.ContextControls
+open Solidity Solidity.Tools.Upstream
+
+-- df2-state-relation/1.0.0 §0.2. The legacy route is pinned: `replay` is `replayWith`
+-- at the exact pre-profile sender literal, so `#upstream_batch` output is unchanged.
+example (C : Contract) (rows : List Frontend.ImportRow) (data : Lean.Json) :
+    replay C rows data = replayWith legacySender C rows data := replay_eq_replayWith C rows data
+example (a : Nat) : (replayTx legacySender a).msgSender =
+    PrimTy.ofIntD .uint 103164821458651970696730694074090566015747358738 := rfl
+-- The profile sender is the reference caller 0x12 repeated 20 times (computed independently).
+example : referenceSender = 103164821458651970696730694074090566093359944210 := rfl
+example : (replayTx referenceSender 0).msgSender.1 =
+    103164821458651970696730694074090566093359944210 := by decide
+-- The two routes really differ in the sender and in nothing else of the transaction.
+example : (replayTx referenceSender 0).msgSender.1 ≠ (replayTx legacySender 0).msgSender.1 := by
+  decide
+example (a : Nat) : (replayTx referenceSender a).selfAddress = (replayTx legacySender a).selfAddress ∧
+    (replayTx referenceSender a).msgValue = (replayTx legacySender a).msgValue ∧
+    (replayTx referenceSender a).timestamp = (replayTx legacySender a).timestamp ∧
+    (replayTx referenceSender a).ext = (replayTx legacySender a).ext := ⟨rfl, rfl, rfl, rfl⟩
+example : referenceProfile = "df2-context/reference-1" := rfl
+
+end Solidity.Examples.DifferentialObservationV2.ContextControls
