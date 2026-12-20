@@ -599,3 +599,128 @@ example (a : Nat) : (replayTx referenceSender a).selfAddress = (replayTx legacyS
 example : referenceProfile = "df2-context/reference-1" := rfl
 
 end Solidity.Examples.DifferentialObservationV2.ContextControls
+
+/-! Layout controls: hand-built contracts whose expected slots and offsets follow
+solc's packing rules (the opt-in real test in `state-observation.test.mjs`
+compares imported contracts with solc's `storageLayout`). -/
+namespace Solidity.Examples.DifferentialObservationV2.LayoutControls
+
+open Solidity.Tools.DifferentialObservationV2.Layout
+
+/-- `uint8 a; uint16 b; bool c; address d; uint256 e; int8 g; uint8[] xs;
+uint8[3] fx; mapping(uint8 => uint16) m; int16 last;` -/
+def packedC : Contract :=
+  { vars := [("a", .prim .uint), ("b", .prim .uint), ("c", .prim .bool), ("d", .prim .uint),
+      ("e", .prim .uint), ("g", .prim .int), ("xs", .ref (.array (.prim .uint))),
+      ("fx", .ref (.fixed (.prim .uint) 3)), ("m", .ref (.mapping .uint (.prim .uint))),
+      ("last", .prim .int)],
+    widths := [("a", 8), ("b", 16), ("d#address", 20), ("g", 8), ("xs[]", 8), ("fx[]", 8),
+      ("m{}", 8), ("m[]", 16), ("last", 16)] }
+
+#guard (packedLayout packedC).map (·.map fun e => (e.label, e.slot, e.offset, e.bytes)) ==
+  some [("a", 0, 0, 1), ("b", 0, 1, 2), ("c", 0, 3, 1), ("d", 0, 4, 20), ("e", 1, 0, 32),
+    ("g", 2, 0, 1), ("xs", 3, 0, 32), ("fx", 4, 0, 32), ("m", 5, 0, 32), ("last", 6, 0, 2)]
+
+/- `struct Packed { uint8 a; int16 b; uint c; uint8[] xs; }` (the table's). -/
+#guard (memberLayout "Packed").map (·.map fun e => (e.label, e.slot, e.offset, e.bytes)) ==
+  some [("a", 0, 0, 1), ("b", 0, 1, 2), ("c", 1, 0, 32), ("xs", 2, 0, 32)]
+
+#guard (memberLayout "S{x:uint8;y:uint;z:bool}").map (·.map fun e => (e.slot, e.offset)) ==
+  some [(0, 0), (1, 0), (2, 0)]
+
+/- A word-wide value never packs; `uint16[17]` takes two slots; a struct array
+takes its members' slots per element; `bool[40]` takes two. -/
+#guard (shape depth [("w[]", 16)] "w" (.ref (.fixed (.prim .uint) 17))).map (·.1) == some (.slots 2)
+#guard (shape depth [] "f" (.ref (.fixed (.prim .bool) 40))).map (·.1) == some (.slots 2)
+#guard (shape depth [] "ss" (.ref (.fixed (.ref (.struct "S{x:uint8;y:uint;z:bool}")) 2))).map (·.1) ==
+  some (.slots 6)
+
+/- An unknown struct, an empty fixed array, a width solc has no type of: no layout. -/
+#guard (shape depth [] "u" (.ref (.struct "NoSuchStruct"))).isNone
+#guard (shape depth [("v#enum", 1)] "v" (.prim .uint)).map (·.1) == some (.value 1)
+-- The type tree carries what a slot total hides: an enum array's one-byte base,
+-- a mapping's key and value.
+#guard (shape depth [("es[]#enum", 1)] "es" (.ref (.array (.prim .uint)))).map (·.2.compress) ==
+  some "{\"base\":{\"bytes\":\"1\",\"encoding\":\"inplace\"},\"bytes\":\"32\",\"encoding\":\"dynamic_array\"}"
+#guard ((packedLayout packedC).map (·.map (·.type.compress))).map (·.drop 8 |>.take 1) ==
+  some ["{\"bytes\":\"32\",\"encoding\":\"mapping\",\"key\":{\"bytes\":\"1\",\"encoding\":\"inplace\"},\"value\":{\"bytes\":\"2\",\"encoding\":\"inplace\"}}"]
+#guard (shape depth [] "z" (.ref (.fixed (.prim .uint) 0))).isNone
+#guard (shape depth [("x", 12)] "x" (.prim .uint)).isNone
+
+/- Dynamic `uint16[]` element 17: slot `keccak(p) + 1`, offset 2; a word-wide one
+takes its own slot; a three-slot struct element starts at `3·i`. -/
+#guard elementLayout (.value 2) 17 == (1, 2)
+#guard elementLayout (.value 32) 5 == (5, 0)
+#guard elementLayout (.slots 3) 4 == (12, 0)
+#guard typeBytes (.slots 3) == 96
+
+end Solidity.Examples.DifferentialObservationV2.LayoutControls
+
+/-! Boundary wire controls (§4): exact bytes of small wires, and the round trip. -/
+namespace Solidity.Examples.DifferentialObservationV2.BoundaryWireControls
+
+open Solidity.Tools.DifferentialObservationV2.Codec
+open Solidity.Tools.DifferentialObservationV2.Codec.StateWire
+open Solidity.Tools.DifferentialObservationV2.Codec.StorageCodec
+
+#guard (encodePrimitive (.int (-5))).compress == "{\"fields\":[\"-5\"],\"tag\":\"int\"}"
+#guard (encodePrimitive (.bool true)).compress == "{\"fields\":[true],\"tag\":\"bool\"}"
+
+/-- `uint8 a = 7; mapping(uint => bool) m` with one entry, sender 0x12, one ledger row. -/
+def sample : Boundary :=
+  ⟨.cons (.prim (.uint 7)) (.cons (.map (.cons (.uint 3) (.prim (.bool true)) .nil) (.prim (.bool false))) .nil),
+   [(18, -2)], 0, ⟨18, 0, 0, 0, [(⟨1, "f()", []⟩, .error [0xab])]⟩⟩
+
+#guard (encodeBoundary sample).compress ==
+  "{\"fields\":[[{\"fields\":[{\"fields\":[\"7\"],\"tag\":\"uint\"}],\"tag\":\"prim\"}," ++
+  "{\"fields\":[[{\"fields\":[{\"fields\":[\"3\"],\"tag\":\"uint\"},{\"fields\":[{\"fields\":[true]," ++
+  "\"tag\":\"bool\"}],\"tag\":\"prim\"}],\"tag\":\"entry\"}],{\"fields\":[{\"fields\":[false]," ++
+  "\"tag\":\"bool\"}],\"tag\":\"prim\"}],\"tag\":\"map\"}],[{\"fields\":[\"18\",\"-2\"],\"tag\":\"net\"}]," ++
+  "\"0\",{\"fields\":[\"18\",\"0\",\"0\",\"0\",[{\"fields\":[{\"fields\":[\"1\",\"f()\",[]],\"tag\":\"key\"}," ++
+  "{\"fields\":[\"0xab\"],\"tag\":\"error\"}],\"tag\":\"external\"}]],\"tag\":\"tx\"}],\"tag\":\"boundary\"}"
+
+-- Different values give different wires: a map default, an entry order, a shadow.
+#guard (encodeValue (.map .nil (.prim (.bool false)))).compress !=
+  (encodeValue (.map .nil (.prim (.bool true)))).compress
+#guard (encodeValue (.array 1 (.cons (.prim (.uint 1)) .nil) .nil)).compress !=
+  (encodeValue (.array 1 (.cons (.prim (.uint 1)) .nil) (.cons (.prim (.uint 0)) .nil))).compress
+
+example : decodeBoundary 2 (encodeBoundary sample) = some sample :=
+  decodeBoundary_encode sample 2 (by decide)
+
+/-- Every value constructor, an `int` key, a shadow, and each result kind. -/
+def rich : Boundary :=
+  ⟨.cons (.struct (.cons (.prim (.int (-1))) .nil))
+    (.cons (.fixed (.cons (.prim (.uint 0)) (.cons (.prim (.uint 2)) .nil)))
+    (.cons (.array 1 (.cons (.prim (.bool true)) .nil) (.cons (.prim (.bool true)) .nil))
+    (.cons (.map (.cons (.int (-3)) (.struct .nil) .nil) (.struct .nil)) .nil))),
+   [], 5, ⟨1, 2, 0, 3, [(⟨4, "g(uint8)", [.uint 9]⟩, .ok [1, 2]),
+     (⟨4, "h()", []⟩, .panic 17), (⟨4, "\"q\"", []⟩, .other [])]⟩⟩
+
+#guard (encodeBoundary rich).compress ==
+  "{\"fields\":[[{\"fields\":[[{\"fields\":[{\"fields\":[\"-1\"],\"tag\":\"int\"}],\"tag\":\"prim\"}]],\"tag\":" ++
+  "\"struct\"},{\"fields\":[[{\"fields\":[{\"fields\":[\"0\"],\"tag\":\"uint\"}],\"tag\":\"prim\"},{\"fields\":" ++
+  "[{\"fields\":[\"2\"],\"tag\":\"uint\"}],\"tag\":\"prim\"}]],\"tag\":\"fixed\"},{\"fields\":[\"1\",[{\"fields\"" ++
+  ":[{\"fields\":[true],\"tag\":\"bool\"}],\"tag\":\"prim\"}],[{\"fields\":[{\"fields\":[true],\"tag\":\"boo" ++
+  "l\"}],\"tag\":\"prim\"}]],\"tag\":\"array\"},{\"fields\":[[{\"fields\":[{\"fields\":[\"-3\"],\"tag\":\"int\"}" ++
+  ",{\"fields\":[[]],\"tag\":\"struct\"}],\"tag\":\"entry\"}],{\"fields\":[[]],\"tag\":\"struct\"}],\"tag\":\"" ++
+  "map\"}],[],\"5\",{\"fields\":[\"1\",\"2\",\"0\",\"3\",[{\"fields\":[{\"fields\":[\"4\",\"g(uint8)\",[{\"fields" ++
+  "\":[\"9\"],\"tag\":\"uint\"}]],\"tag\":\"key\"},{\"fields\":[[\"1\",\"2\"]],\"tag\":\"ok\"}],\"tag\":\"external\"" ++
+  "},{\"fields\":[{\"fields\":[\"4\",\"h()\",[]],\"tag\":\"key\"},{\"fields\":[\"17\"],\"tag\":\"panic\"}],\"tag" ++
+  "\":\"external\"},{\"fields\":[{\"fields\":[\"4\",\"\\\"q\\\"\",[]],\"tag\":\"key\"},{\"fields\":[\"0x\"],\"tag\":" ++
+  "\"other\"}],\"tag\":\"external\"}]],\"tag\":\"tx\"}],\"tag\":\"boundary\"}"
+
+-- Through text: `compress` then `Json.parse` reorders object trees; reading by key
+-- still recovers the boundary (compared by its wire).
+#guard ((Lean.Json.parse (encodeBoundary rich).compress).toOption.bind (decodeBoundary 3)).map
+  (encodeBoundary · |>.compress) == some (encodeBoundary rich).compress
+#guard ((Lean.Json.parse (encodeBoundary sample).compress).toOption.bind (decodeBoundary 2)).map
+  (encodeBoundary · |>.compress) == some (encodeBoundary sample).compress
+-- Distinct boundaries have distinct wires.
+example (a b : Boundary) (h : encodeBoundary a = encodeBoundary b) : a = b :=
+  encodeBoundary_injective a b h
+-- Fuel below the nesting reads nothing.
+#guard ((Lean.Json.parse (encodeBoundary rich).compress).toOption.bind (decodeBoundary 1)).isNone
+#guard (decodeBoundary 3 (tagged "boundary" [])).isNone
+
+end Solidity.Examples.DifferentialObservationV2.BoundaryWireControls

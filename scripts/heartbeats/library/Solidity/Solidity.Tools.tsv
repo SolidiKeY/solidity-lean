@@ -6,6 +6,7 @@ CompleteVerification	9528
 Counterexample	89218
 CreationTryReplay	8201
 DiffTest	13005
+DifferentialObservationV2	62015	c06a57018b78f631
 DirectArithmetic	7649
 DirectRuntime	14931	c06a57018b78f631
 Elementary	47919
@@ -46,7 +47,7 @@ SmtRefute.Run	9243	c06a57018b78f631
 SolCases	8996
 SourceCounterexample	19316
 Taclet	7509
-Upstream	48600	c06a57018b78f631
+Upstream	52953	c06a57018b78f631
 UpstreamEntry	9157
 VerifierMetadata	8239
 Verify	7832
