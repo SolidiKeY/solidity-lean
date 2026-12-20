@@ -299,7 +299,7 @@ Docs.HistoryPurgedShapes	518
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.KnotStableHoist	42947	c06a57018b78f631
-ElabTotal.ModifiedCallbackClosureV2	114456	c06a57018b78f631
+ElabTotal.ModifiedCallbackClosureV2	116325	c06a57018b78f631
 ElabTotal.SliceOpenTotal	6426
 ElabTotal.StmtConditional	124795
 ElabTotal.StmtTraceExistence	675988
@@ -477,14 +477,14 @@ Lowering.Total.SemanticAdapter.Stage1	1809
 Lowering.Total.SuccessfulExpr.Capture	144860	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Conditional	5215	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Index	4431	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.Inventory	191	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Inventory	195	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.NameTotal	11333	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Nominal	15843	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16684	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Rational	69711	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.ReferenceElement	23421	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.ScalarConversion	12016	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.ScalarIndex	11870	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.ScalarIndex	12875	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture	20337	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.TupleComponents	4016	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
