@@ -23,7 +23,8 @@ fresh (`Person memory carol;`, `memoryReferenceDeclFreshAlloc`) or as a copy
 of a storage object (`Person memory carol = alice;`, `memoryStorageCopy`,
 whose storage side is `CrossDomain.lean`).  The printed worked examples start
 after `Person memory carol;`; here that line is the first of the program.
-Their derivations, line by line, are `Examples/Chains/Memory.lean`'s and `Examples/Chains/MemoryDelete.lean`'s.
+Their line-by-line derivations are in `Solidity.Examples.Chains.Memory` and
+`Solidity.Examples.Chains.MemoryDelete` in `archive/full-before-end-cleanup`.
 
 Where `sol_close` cannot read the result back, the postcondition is `true` and
 the walk is the claim.  Two things it does not know (`Calculus/Close.lean`): that two
@@ -440,7 +441,7 @@ are the runs at the end of the section. -/
 /-- `Person memory carol; Person memory carolAlias = carol; carol.age = 33;
 delete carol; oldAge = carolAlias.age; newAge = carol.age;` — the alias keeps
 the old object (`memoryRootDeleteFreshRebind`).  The printed program, its
-`oldAge`, `newAge` undeclared; its chain is `Chains.MemoryDelete.RootDelete.chain`. -/
+`oldAge`, `newAge` undeclared; its archived chain is `Chains.MemoryDelete.RootDelete.chain`. -/
 theorem memoryRootDelete :
     ⊨ᶠ dl!{ [ Person memory carol; Person memory carolAlias = carol; carol.age = 33; delete carol;
              oldAge = carolAlias.age; newAge = carol.age; ] true } := by
@@ -476,7 +477,7 @@ theorem memoryFieldDeletePrim :
 carolAcc.balance = 100; delete carol.account; oldBal = carolAcc.balance;
 newBal = carol.account.balance;` — a member of reference type gets a fresh
 default object (`memoryFieldDeleteReference`); `carolAcc` keeps the old one.
-The printed program; its chain is `Chains.MemoryDelete.FieldDeleteRef.chain`. -/
+The printed program; its archived chain is `Chains.MemoryDelete.FieldDeleteRef.chain`. -/
 theorem memoryFieldDeleteRef :
     ⊨ᶠ dl!{ [ Person memory carol; Account memory carolAcc = carol.account; carolAcc.balance = 100;
              delete carol.account; oldBal = carolAcc.balance; newBal = carol.account.balance; ]

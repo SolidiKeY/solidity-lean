@@ -12,7 +12,8 @@ import Solidity.Syntax.Inlined
 
 The programs whose operand is a call of the contract's function
 `makeValue()`, in the storage and memory array examples.  Their chains are
-`Examples/Chains/StorageArrays.lean`, `Chains/Storage.lean` and `Chains/Memory*.lean`
+`Examples/Chains/Storage.lean` and, in `archive/full-before-end-cleanup`,
+`Solidity.Examples.Chains.StorageArrays` and the memory chain modules
 (with the places they differ from the printed rules); what is here is the
 rest: the programs as the elaborator reads them, pinned (`Prog.toStr`), and the
 box theorems that the value written is read back.
@@ -62,7 +63,7 @@ open scoped Scoped
 /-! ## 1 · `values.push(makeValue());`
 
 The call is captured, then inlined, then its value pushed
-(`storagePushValueSave`); the chain is `Chains.StorageArrays`'s. -/
+(`storagePushValueSave`); the chain is in the archived `Chains.StorageArrays`. -/
 
 example : Prog.toStr [] (sol{ values.push(makeValue()); } : Prog Operands [] _) =
     "uint se1; se1 = makeValue(); values.push(se1);" := rfl
@@ -75,7 +76,7 @@ example : dl!{ ⟨ values.push(makeValue()); ⟩ true } =
 /-! ## 2 · `values.push() = makeValue();`
 
 The push used as a target is the push of its right-hand side: the same
-formula as §1, so the same chain (`Chains.StorageArrays`). -/
+formula as §1, so the same archived chain (`Chains.StorageArrays`). -/
 
 example : dl!{ ⟨ values.push() = makeValue(); ⟩ true } =
     dl!{ ⟨ values.push(makeValue()); ⟩ true } := rfl
@@ -99,7 +100,7 @@ theorem pushLvalueRun :
 `tokens.push() = tokRef;` copies what the alias finds
 (`storagePushValueCopySource`); on the member chain `bucket.tokens` the
 receiver is aliased first (`storagePushValue_unfold_leftFstReceiver`); their
-chains are `Chains.StorageArrays`'s. -/
+chains are in the archived `Chains.StorageArrays`. -/
 
 example : Prog.toStr [] (sol[TestSuite]{ Token storage tokRef = bob.account.token;
     bucket.tokens.push() = tokRef; } : Prog TestSuite [] _) =
@@ -228,7 +229,7 @@ example : Prog.toStr [] (sol{ uint i = 0; uint[] memory carolValues = values;
 /-! ## 8 · A function returning a memory reference
 
 The program `choosePersonMem().account = makeAccount();`
-(a memory example; its chain is `Chains.Memory`'s).  A call of a function returning a memory
+(a memory example; its chain is in the archived `Chains.Memory`).  A call of a function returning a memory
 reference is KeY's expansion written out (`CallRet.mem`): the callee's
 return variable, fresh, is declared in the call's frame (a fresh default
 object, as solc allocates one on entry), and the statement

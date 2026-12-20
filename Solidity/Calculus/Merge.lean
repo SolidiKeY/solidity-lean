@@ -9,7 +9,8 @@ import Solidity.Calculus.Close
 
 KeY's `sequentialToParallel2` (`{u}{u2}φ ⇝ {u ‖ {u}u2}φ`) on a scoped line,
 so that a scoped chain merges its stack while the program is still open
-(`Examples/Chains/StorageToMemory.lean`'s `FieldCopy` and `TokenCopy`), as
+(the `FieldCopy` and `TokenCopy` examples of `Solidity.Examples.Chains.StorageToMemory`
+ in `archive/full-before-end-cleanup`), as
 `Calculus/RewritePast.lean`'s does past it.
 The merge of two updates and why it is sound are
 `Calculus/Graft.lean`'s (`Upd.seqPar`, `holds_upd_seqPar`), which the

@@ -7,7 +7,8 @@ import Solidity.Tools.Inspect
 /-!
 # Checked arithmetic at the narrow widths
 
-`uint8 x = 250; x += 10;` (its trace is `Examples/Chains/CheckedArithmetic.lean`'s), and the
+`uint8 x = 250; x += 10;` (its trace is in `Solidity.Examples.Chains.CheckedArithmetic`
+ in `archive/full-before-end-cleanup`), and the
 rest of `uint8` … `uint248`, `int8` … `int248`.  A narrow type is not a type
 of the syntax: the elaborator reads `uint8 x` as a `uint` 8 bits wide
 (`narrowTy?`, `Syntax.lean`) and writes solc's range check where solc panics,
