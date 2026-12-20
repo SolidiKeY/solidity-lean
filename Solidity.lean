@@ -4383,7 +4383,6 @@ import Solidity.Source.FailureRequestAdmissionHorizon
 import Solidity.Source.FailureRequestAdmissionLaws
 import Solidity.Source.FailureRequestHorizon
 import Solidity.Source.FailureResources
-import Solidity.Source.FailureRuntimeControls
 import Solidity.Source.FailureScopeStability
 import Solidity.Source.FailureTransactionApprox
 import Solidity.Source.FailureTransactionGrowth
@@ -5155,7 +5154,6 @@ import Solidity.Yul.Composition.LoopPhysical
 import Solidity.Yul.Composition.ModifierPhysical
 import Solidity.Yul.Composition.ModifierPostPhysical
 import Solidity.Yul.Composition.NestedModifierPhysical
-import Solidity.Yul.Composition.P6FrameCorrectness
 import Solidity.Yul.Composition.PhysicalBytes
 import Solidity.Yul.Composition.PhysicalControls
 import Solidity.Yul.Composition.PhysicalFrames
@@ -5166,7 +5164,6 @@ import Solidity.Yul.Composition.RethrowPhysical
 import Solidity.Yul.Composition.RuntimeBlockPhysical
 import Solidity.Yul.Composition.ScopeCatchPhysical
 import Solidity.Yul.Composition.ScopeTransport
-import Solidity.Yul.Composition.SourceCatchBinding
 import Solidity.Yul.Composition.TargetRepeat
 import Solidity.Yul.Composition.UncheckedLoopPhysical
 import Solidity.Yul.Composition.WordBridge

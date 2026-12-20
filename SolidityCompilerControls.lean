@@ -547,8 +547,6 @@ import Solidity.Yul.Compilation.ZeroControlCompletionControls
 import Solidity.Yul.Compilation.ZeroScopeCompilationControls
 import Solidity.Yul.Composition.Controls
 import Solidity.Yul.Composition.CorrectnessPublicControls
-import Solidity.Yul.Composition.MonetaryLifecycleControls
-import Solidity.Yul.Composition.P6FrameControls
 import Solidity.Yul.Views.AbiUintArrayBoundaryControls
 import Solidity.Yul.Views.ActualBankedScalarControls
 import Solidity.Yul.Views.ActualCompoundRepeatControls
