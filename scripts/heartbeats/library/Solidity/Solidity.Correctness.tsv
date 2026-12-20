@@ -27,6 +27,16 @@ Elab.ModifiedCallbackFunctionalV2	189158	c06a57018b78f631
 Elab.Total	819086	c06a57018b78f631
 Elab.UncheckedNegationEntryV2	1260565	c06a57018b78f631
 Elab.UncheckedNegationEntryV2.Output	248804	c06a57018b78f631
+Frontend.ValidatorsExercised	427	c06a57018b78f631
+Frontend.ValidatorsExercised.CallChecks	1429	c06a57018b78f631
+Frontend.ValidatorsExercised.IrAtoms	63367	c06a57018b78f631
+Frontend.ValidatorsExercised.IrChecks	16530	c06a57018b78f631
+Frontend.ValidatorsExercised.JsonFields	2468	c06a57018b78f631
+Frontend.ValidatorsExercised.RationalArith	18895	c06a57018b78f631
+Frontend.ValidatorsExercised.RationalParse	50572	c06a57018b78f631
+Frontend.ValidatorsExercised.Reader	50733	c06a57018b78f631
+Frontend.ValidatorsExercised.YulJsonText	1074	c06a57018b78f631
+Frontend.ValidatorsExercised.YulStructural	853	c06a57018b78f631
 IntrinsicSession.EnvironmentProjection	9482
 IntrinsicSession.Laws.Boundary	2342
 IntrinsicSession.Laws.Common	17558

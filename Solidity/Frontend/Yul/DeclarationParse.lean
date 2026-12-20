@@ -1,7 +1,7 @@
 import Solidity.Frontend.Yul.Grammar
 import Solidity.Yul.DeclarationScope
 
-/-! Concrete composition of G08–G11 grammar certification and the complete
+/-! Concrete composition of grammar certification and the complete
 declaration-visibility component. This is NOT full Yul typing or admission:
 references, capture, arity, control placement, metadata/safety and tier checks
 remain independent obligations. Both root namespaces retain their real
@@ -10,8 +10,7 @@ namespace Solidity.Yul
 open Solidity.Source
 open Solidity.Frontend.Checked
 
-/-- Every independently certified assembly parse is reconstructed exactly.
-This uses the ORIGINAL parser's checked equation, not a new parser or fuel. -/
+/-- Every independently certified assembly parse is reconstructed exactly. -/
 theorem AssemblyParse.complete {src : Bytes} (p : AssemblyParse src) :
     parseAssembly src = some p := by
   cases p with
