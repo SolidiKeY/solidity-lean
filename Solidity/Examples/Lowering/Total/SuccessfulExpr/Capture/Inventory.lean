@@ -81,7 +81,9 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   (`element_capture_emits`). A struct
   member of reference type (`capture_struct_member_context`, `capture_mem_struct_member_context`)
   has the same with its witness and `structWidths` rows as inputs; Source member typing is not
-  derived, and members of primitive type are not treated. A fixed-length head at any in-bounds
+  derived. A member of primitive type has the same, storage or memory
+  (`capture_struct_scalar_member_context`; width from `structWidths`, the producer's rows and the
+  member's witness as inputs). A fixed-length head at any in-bounds
   index (`capture_fixed_index_context`, `capture_mem_fixed_index_context`) has the same. So does
   an element `m[k]` of a state variable (`capture_state_index_context`), its rows from the
   contract's `widths`, and a reference-typed member `s.f` of a state struct
@@ -124,6 +126,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_scalar_index_context
 #check @retainedRows_scalar_index_at
 #check @capture_fixed_scalar_index_context
+#check @capture_struct_scalar_member_context
 #check @ErasedWitness.reference_root_absent
 #check @capture_reference_element_accepted
 #check @capture_mem_reference_element_accepted
