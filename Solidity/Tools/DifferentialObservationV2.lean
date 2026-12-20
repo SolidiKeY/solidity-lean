@@ -1123,3 +1123,134 @@ theorem decodeArray_encode (encode : α → Lean.Json) (decode : Lean.Json → O
 end JsonWire
 
 end Solidity.Tools.DifferentialObservationV2.Codec
+
+/-! ## Storage layout (relation packet `df2-state-relation/1.0.0-draft4`, L)
+
+An independent derivation of the packed storage layout from the declared types
+(`Contract.vars`) and widths (`Contract.widths`, `structWidths`) by solc's rules.
+It certifies nothing alone: the runner compares it with solc's `storageLayout`,
+and any difference leaves the program unadmitted (INVALID), never a mismatch.
+A value position without a width row is read as a word: an enum the AST importer
+gives no `#enum` row, a function type, and an immutable kept as a root then
+differ from solc and stay unadmitted; the comparison is the check, not this. -/
+namespace Solidity.Tools.DifferentialObservationV2.Layout
+
+open Semantics
+
+/-- A storage type's footprint: a value type of some bytes, packed into the
+current slot when it fits; or whole slots, starting and ending a slot. -/
+inductive Shape where
+  | value (bytes : Nat)
+  | slots (count : Nat)
+  deriving DecidableEq, Repr
+
+/-- solc's `numberOfBytes`. -/
+def typeBytes : Shape → Nat
+  | .value bytes => bytes
+  | .slots count => 32 * count
+
+/-- A storage type as solc's `storageLayout.types` describes it: its bytes, its
+`encoding` (`inplace`, `dynamic_array` or `mapping`), and the types below it (an
+array's `base`, a mapping's `key` and `value`). A struct's members are compared
+by `memberLayout`, not here. -/
+def typeNode (bytes : Nat) (encoding : String) (below : List (String × Lean.Json)) : Lean.Json :=
+  .mkObj ([("bytes", .str (toString bytes)), ("encoding", .str encoding)] ++ below)
+
+/-- One placed variable or member: slot and byte offset relative to its base. -/
+structure Entry where
+  label : String
+  slot : Nat
+  offset : Nat
+  bytes : Nat
+  /-- `typeNode`. -/
+  type : Lean.Json
+
+/-- A value position's bytes from the width rows at `path`; `none` for a width
+solc has no type of. -/
+def valueBytes (widths : List (Name × Nat)) (path : String) : PrimTy → Option Nat
+  | .bool => some 1
+  | _ =>
+    match lookupBy (path ++ "#address") widths, lookupBy (path ++ "#bytes") widths,
+        lookupBy path widths with
+    | none, none, none => if (lookupBy (path ++ "#enum") widths).isSome then some 1 else some 32
+    | some _, _, _ => some 20
+    | none, some n, _ => if 1 ≤ n ∧ n ≤ 32 then some n else none
+    | none, none, some w => if w % 8 = 0 ∧ 8 ≤ w ∧ w < 256 then some (w / 8) else none
+
+/-- Place labelled shapes from slot `s`, byte `o`; the entries and the slots used. -/
+def placeAll : List (String × Shape × Lean.Json) → Nat → Nat → List Entry × Nat
+  | [], s, o => ([], if o = 0 then s else s + 1)
+  | (x, .value k, t) :: rest, s, o =>
+    let s' := if o + k ≤ 32 then s else s + 1
+    let o' := if o + k ≤ 32 then o else 0
+    let r := placeAll rest s' (o' + k)
+    (⟨x, s', o', k, t⟩ :: r.1, r.2)
+  | (x, .slots n, t) :: rest, s, o =>
+    let s' := if o = 0 then s else s + 1
+    let r := placeAll rest (s' + n) 0
+    (⟨x, s', 0, 32 * n, t⟩ :: r.1, r.2)
+
+/-- The shape and type tree of a type at `path` below `widths`; `none` when the
+depth runs out, a width is not a solc type, or a struct or a fixed array is empty. -/
+def shape : Nat → List (Name × Nat) → String → Ty → Option (Shape × Lean.Json)
+  | _, widths, path, .prim p => (valueBytes widths path p).map fun k => (.value k, typeNode k "inplace" [])
+  | 0, _, _, .ref _ => none
+  | fuel + 1, widths, path, .ref (.array e) =>
+    (shape fuel widths (path ++ "[]") e).map fun (_, b) => (.slots 1, typeNode 32 "dynamic_array" [("base", b)])
+  | fuel + 1, widths, path, .ref (.mapping k v) =>
+    match valueBytes widths (path ++ "{}") k, shape fuel widths (path ++ "[]") v with
+    | some kb, some (_, vt) =>
+      some (.slots 1, typeNode 32 "mapping" [("key", typeNode kb "inplace" []), ("value", vt)])
+    | _, _ => none
+  | fuel + 1, widths, path, .ref (.fixed e n) =>
+    if n = 0 then none else
+    match shape fuel widths (path ++ "[]") e with
+    | some (.value k, b) =>
+      let c := (n + 32 / k - 1) / (32 / k)
+      some (.slots c, typeNode (32 * c) "inplace" [("base", b)])
+    | some (.slots m, b) => some (.slots (n * m), typeNode (32 * (n * m)) "inplace" [("base", b)])
+    | none => none
+  | fuel + 1, _, _, .ref (.struct s) =>
+    match (structDef s).mapM fun (x, t) => (shape fuel (structWidths s) x t).map (x, ·) with
+    | some [] => none
+    | some ms => let c := (placeAll ms 0 0).2; some (.slots c, typeNode (32 * c) "inplace" [])
+    | none => none
+
+/-- The nesting depth the layout follows. -/
+def depth : Nat := 32
+
+/-- A struct's members, relative to the struct's first slot. -/
+def memberLayout (s : Name) : Option (List Entry) :=
+  ((structDef s).mapM fun (x, t) => (shape depth (structWidths s) x t).map (x, ·)).bind
+    fun ms => if ms.isEmpty then none else some (placeAll ms 0 0).1
+
+/-- The persistent state variables (transient roots excluded), from slot 0. -/
+def packedLayout (C : Contract) : Option (List Entry) :=
+  ((C.vars.filter fun (v : Name × Ty) => !C.transientRoots.contains v.1).mapM
+    fun (x, t) => (shape depth C.widths x t).map (x, ·)).map fun ms => (placeAll ms 0 0).1
+
+/-- Element `i` of an array of element shape `e`, relative to its data slot
+(`keccak(slot)` for a dynamic array): slot ⌊i/per⌋ and offset `(i mod per)·k`
+for `per = ⌊32/k⌋` value elements of `k` bytes; whole slots otherwise. -/
+def elementLayout (e : Shape) (i : Nat) : Nat × Nat :=
+  match e with
+  | .value k => (i / (32 / k), i % (32 / k) * k)
+  | .slots m => (i * m, 0)
+
+/-- The wire of one entry, as the runner compares it with solc's `storageLayout`. -/
+def Entry.toJson (e : Entry) : Lean.Json :=
+  .mkObj [("label", .str e.label), ("slot", .str (toString e.slot)),
+    ("offset", .num e.offset), ("type", e.type)]
+
+/-- The layout wire: `null` when no layout is derived. -/
+def layoutJson : Option (List Entry) → Lean.Json
+  | some es => .arr (es.map Entry.toJson).toArray
+  | none => .null
+
+/-- Everything the runner compares: the variables and each own struct's members,
+by the name the struct is written by. -/
+def layoutReport (C : Contract) : Lean.Json :=
+  .mkObj [("storage", layoutJson (packedLayout C)),
+    ("structs", .mkObj (C.structs.map fun (n, enc) => (n, layoutJson (memberLayout enc))))]
+
+end Solidity.Tools.DifferentialObservationV2.Layout
