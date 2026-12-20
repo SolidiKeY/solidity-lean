@@ -316,13 +316,10 @@ import Solidity.Backend.Environment.Namespace
 import Solidity.Backend.Environment.Observations
 import Solidity.Backend.Environment.ObservationsChecks
 import Solidity.Backend.EvmVectors
-import Solidity.Backend.Executable.ConstructorArgumentControls
 import Solidity.Backend.Executable.ConstructorArgumentFailure
 import Solidity.Backend.Executable.ConstructorArgumentObservations
 import Solidity.Backend.Executable.ConstructorBaseArgumentControls
 import Solidity.Backend.Executable.ConstructorBaseArguments
-import Solidity.Backend.Executable.ConstructorFrameSelection
-import Solidity.Backend.Executable.ConstructorFrameSelectionAudit
 import Solidity.Backend.Executable.ConstructorInitialization
 import Solidity.Backend.Executable.ConstructorLocalArguments
 import Solidity.Backend.Executable.ConstructorStorageFailure
@@ -332,13 +329,8 @@ import Solidity.Backend.Executable.CreationLinkIdentityControls
 import Solidity.Backend.Executable.CreationPatchOrder
 import Solidity.Backend.Executable.CreationPatchOrderControls
 import Solidity.Backend.Executable.CreationReturnInterfaceV1
-import Solidity.Backend.Executable.CreationReturnInterfaceV1Audit
 import Solidity.Backend.Executable.CreationReturnInterfaceV1Controls
-import Solidity.Backend.Executable.CreationReturnPartition
-import Solidity.Backend.Executable.CreationReturnPartitionAudit
-import Solidity.Backend.Executable.CreationReturnPartitionControls
 import Solidity.Backend.Executable.CreationReturnProducer
-import Solidity.Backend.Executable.CreationReturnProducerAudit
 import Solidity.Backend.Executable.CreationReturnProducerControls
 import Solidity.Backend.Failure.Checkpoint
 import Solidity.Backend.Failure.Composition

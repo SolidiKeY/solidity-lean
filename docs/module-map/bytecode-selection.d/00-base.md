@@ -8,8 +8,6 @@
 | `Backend/CalldataPackets/RawUint/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/AbiEntry/{Bool*,BytesGate,BytesGateInterface,CalldataWord,CalldataWordInterface,Core*,Dispatch*,EntryRoutes,EntryRoutes*,Getter*,Head*,Length*,Offset*,Payable*,RawTail*,Selector*,Short*,Signed*,Single*,Size*,Source*,Special*,Tail*,UInt*,Unsigned*,Value*,WordCarrier*,WordGate,WordGate*}` | ABI-entry checkpoints: calldata decoding and dispatch; scope and retained obligations are stated in each module. |
 | `Backend/Executable/{CreationFreshness,CreationFreshnessControls,CreationLinkIdentity,CreationLinkIdentityControls,CreationReturnProducer,CreationReturnProducerControls}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/Executable/CreationReturnPartition.lean` | Complete byte observations of actual finite constructor RETURN. |
-| `Backend/Executable/CreationReturnPartitionControls.lean` | Actual constructor return with all three byte classes and adjacent regions. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/StackSelectionAgreement.lean` | Published one-based IR DUP/SWAP and POP certificates composed with charged fetched execution and separate complete frames. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/StackSelectionControls.lean` | Every-depth DUP/SWAP and arbitrary-tail POP clients, populated whole-State expectations, ordered observations and index/resource negatives. |
 

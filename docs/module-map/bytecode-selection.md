@@ -12,8 +12,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/CalldataPackets/RawUint/{Controls,Execution}` | [00-base.md](bytecode-selection.d/00-base.md) |  |
 | `Backend/AbiEntry/{Bool*,BytesGate,BytesGateInterface,CalldataWord,CalldataWordInterface,Core*,Dispatch*,EntryRoutes,EntryRoutes*,Getter*,Head*,Length*,Offset*,Payable*,RawTail*,Selector*,Short*,Signed*,Single*,Size*,Source*,Special*,Tail*,UInt*,Unsigned*,Value*,WordCarrier*,WordGate,WordGate*}` | [00-base.md](bytecode-selection.d/00-base.md) |  |
 | `Backend/Executable/{CreationFreshness,CreationFreshnessControls,CreationLinkIdentity,CreationLinkIdentityControls,CreationReturnProducer,CreationReturnProducerControls}` | [00-base.md](bytecode-selection.d/00-base.md) |  |
-| `Backend/Executable/CreationReturnPartition.lean` | [00-base.md](bytecode-selection.d/00-base.md) |  |
-| `Backend/Executable/CreationReturnPartitionControls.lean` | [00-base.md](bytecode-selection.d/00-base.md) |  |
 | `Bridge/SolidityBridge/RoadmapV15/P10/StackSelectionAgreement.lean` | [00-base.md](bytecode-selection.d/00-base.md) |  |
 | `Bridge/SolidityBridge/RoadmapV15/P10/StackSelectionControls.lean` | [00-base.md](bytecode-selection.d/00-base.md) |  |
 | `Bridge/SolidityBridge/ExternalEvm/TryPanicOperational.lean` | [00-base.md](bytecode-selection.d/00-base.md) |  |

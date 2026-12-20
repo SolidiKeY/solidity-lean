@@ -46,12 +46,9 @@ import Solidity.Backend.Environment.CompositionChecks
 import Solidity.Backend.Environment.CryptoChecks
 import Solidity.Backend.Environment.MetadataChecks
 import Solidity.Backend.EvmVectors
-import Solidity.Backend.Executable.ConstructorFrameSelectionAudit
+import Solidity.Backend.Executable.ConstructorArgumentObservations
 import Solidity.Backend.Executable.ConstructorInitialization
 import Solidity.Backend.Executable.CreationFreshness
-import Solidity.Backend.Executable.CreationReturnInterfaceV1Audit
-import Solidity.Backend.Executable.CreationReturnPartitionAudit
-import Solidity.Backend.Executable.CreationReturnProducerAudit
 import Solidity.Backend.Failure.CompositionChecks
 import Solidity.Backend.Failure.EmissionChecks
 import Solidity.Backend.Failure.ObservationChecks
