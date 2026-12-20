@@ -60,9 +60,9 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   treated.
 * Tuple preparation beyond `hoistArgsWith` with the identity callback on two components whose
   first is not a name (`hoist_pair_capture_eq`; `(x[k], b)` over a primitive array head in
-  `hoist_scalar_index_pair_context`): a first component that is a name (prepared by
-  `captureBefore`, not `captureExpr`), longer tuples, other callbacks, and Source inference of an
-  arbitrary second component;
+  `hoist_scalar_index_pair_context`); a first component that is a name is reduced to a pass-through
+  or a `captureExpr` of the name (`hoist_name_pair_eq`), whose retained context is not composed
+  here; longer tuples, other callbacks, and Source inference of an arbitrary second component;
   function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
   named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
   with a dynamic-array element; other fixed-length heads have only the any-index theorems
@@ -197,4 +197,5 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @hoist_scalar_array_tuple_context
 #check @hoist_pair_capture_eq
 #check @hoist_scalar_index_pair_context
+#check @hoist_name_pair_eq
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
