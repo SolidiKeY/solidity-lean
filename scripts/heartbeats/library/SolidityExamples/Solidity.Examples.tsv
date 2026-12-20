@@ -330,7 +330,7 @@ Goals.CounterexamplesReplayed	3394
 Goals.DocHistoryPurged	6145
 Goals.DocLintClean	150	c06a57018b78f631
 Goals.EditorFeatures	10
-Goals.EndCleanup	10269	c06a57018b78f631
+Goals.EndCleanup	10270	c06a57018b78f631
 Goals.Endpoint	8292
 Goals.ExternalCallPatterns	6571	c06a57018b78f631
 Goals.FailureReportsReadable	1404
@@ -343,7 +343,7 @@ Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
-Goals.OffCriticalPath	47761	c06a57018b78f631
+Goals.OffCriticalPath	46146	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -362,7 +362,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13559	c06a57018b78f631
+Goals.VerifierPackageIndependent	13376	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
@@ -798,5 +798,6 @@ TotalSpecs.Benchmarks	243073	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
+WordLevel.Extension.LocalArithmetic	8318	c06a57018b78f631
 WordLevel.Reads	32	c06a57018b78f631
 WordLevel.Toggle	2408	c06a57018b78f631
