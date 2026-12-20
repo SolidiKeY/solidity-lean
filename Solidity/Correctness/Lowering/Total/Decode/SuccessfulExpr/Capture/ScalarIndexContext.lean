@@ -451,4 +451,79 @@ theorem hoist_name_pair_eq (x : String) (b : RawExpr) (sc : ElabScope)
       MonadReader.read, readThe, MonadReaderOf.read, MonadStateOf.get, ReaderT.bind, StateT.bind,
       ReaderT.read, StateT.get, ReaderT.pure, StateT.pure, liftM,
       monadLift, MonadLift.monadLift, Except.pure, Except.bind, h]
+/-- A name with no binding in the elaborator's named context has none in the local rows. -/
+private theorem unbound_rows (x : String) : ∀ locals : ECtx,
+    locals.toNCtx.lookupTy (Var.ofName x) = none → Semantics.lookupBy x locals = none
+  | [] , _ => rfl
+  | (y, b) :: rest, h => by
+    simp only [ECtx.toNCtx, List.map_cons, NCtx.lookupTy] at h
+    split at h
+    · cases h
+    · rename_i ne
+      have hxy : x ≠ y := fun e => ne (e ▸ rfl)
+      simp only [Semantics.lookupBy, if_neg hxy]
+      exact unbound_rows x rest h
+
+/-- Any index into a state array, fixed-length array or mapping with a primitive element
+synthesizes a value of that element. -/
+private theorem synth_state_scalar_index (locals : ECtx) (x : String) (k : RawExpr)
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none) {H : RefTy} {p : PrimTy}
+    (root : C.rootType x = some (.ref H))
+    (elem : H = .array (.prim p) ∨ (∃ n, H = .fixed (.prim p) n) ∨ ∃ q, H = .mapping q (.prim p))
+    {t : TExpr C locals.toNCtx.ctx} (hs : synth C locals.toNCtx (.index (.name x) k) = .ok t) :
+    ∃ v, t.toVal? = some ⟨p, v⟩ := by
+  have head : synth C locals.toNCtx (.name x) = .ok (.path (.ref H) (.loc (.root x root))) := by
+    rw [synth]
+    split
+    all_goals try (rename_i found; rw [unbound] at found; cases found)
+    split
+    · rename_i T hr; cases root.symm.trans hr; rfl
+    · rename_i hr; rw [root] at hr; cases hr
+  rw [synth, head] at hs
+  simp only [bind, Except.bind] at hs
+  rcases elem with rfl | ⟨n, rfl⟩ | ⟨q, rfl⟩
+  all_goals split at hs
+  all_goals first | cases hs | (rename_i heq; cases heq) | skip
+  all_goals (repeat' split at hs)
+  all_goals first | cases hs | (cases hs; exact ⟨_, rfl⟩) | skip
+  all_goals exact ⟨_, rfl⟩
+
+/-- The width of a primitive element `x[k]` of a state variable is the contract's `widths` row
+under `x[]`. -/
+theorem state_scalar_index_width (locals : ECtx) (x : String) (k : RawExpr)
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none) {H : RefTy} {p : PrimTy}
+    (root : C.rootType x = some (.ref H))
+    (elem : H = .array (.prim p) ∨ (∃ n, H = .fixed (.prim p) n) ∨ ∃ q, H = .mapping q (.prim p)) :
+    widthIn C locals (.index (.name x) k) =
+      (Semantics.lookupBy (x ++ "[]") C.widths).getD 256 := by
+  have none := unbound_rows x locals unbound
+  change (((pathWidth? C locals (.index (.name x) k)).orElse
+      (fun _ => some (.uint, 256))).map (·.2)).getD 256 = _
+  unfold pathWidth?
+  rcases elem with rfl | ⟨n, rfl⟩ | ⟨q, rfl⟩ <;> simp [widthPath?, none, root]
+
+/-- Capture of `x[k]` for a state variable `x` (no local binding) of type `E[]`, `E[n]` or
+`mapping(K => E)` with primitive `E`: the memo is unchanged, and the run either keeps the
+expression or binds a fresh slot of the element's Source type, extending the retained input
+context. The element's witness and the producer's rows (width from the contract's `widths`) are
+inputs; relating Source's state type to `rootType` and inferring `k` are not part of this. -/
+theorem capture_state_scalar_index_context (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (k : RawExpr) {H : RefTy} {loc raw p canonical t τ}
+    (root : C.rootType x = some (.ref H))
+    (elem : H = .array (.prim p) ∨ (∃ n, H = .fixed (.prim p) n) ∨ ∃ q, H = .mapping q (.prim p))
+    (w : ErasedWitness C S loc raw (.prim p) canonical t τ) (locals : ECtx)
+    (member : RetainedRows (.prim p) canonical
+      (("", (Semantics.lookupBy (x ++ "[]") C.widths).getD 256) ::
+        scalarShape C locals (.index (.name x) k)))
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.index (.name x) k) sc (locals, next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .index (.name x) k) ∧ locals1 = locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: L)) :=
+  capture_scalar_element_core C S _ _ _ (w.primitive_location .memory) _
+    (fun _ hs => synth_state_scalar_index C locals x k unbound root elem hs)
+    (state_scalar_index_width C locals x k unbound root elem) member prior run
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
