@@ -735,3 +735,90 @@ test('real profile batch: Lean sender agrees with the reference EVM; admission i
       assert.throws(() => run('BadManifest.lean', contextBatchCommandV2(manifest, input, output)));
     } finally { removeTree(dir, {recursive:true, force:true}); }
   });
+
+import {layoutCommandV2, leanLayoutV2, solcLayoutV2, checkLayoutV2, layoutMarkerV2} from './state-observation.mjs';
+
+test('layout admission: any difference is invalid, never a mismatch', () => {
+  const types = {t_uint8:{label:'uint8', numberOfBytes:'1', encoding:'inplace'},
+    t_uint256:{label:'uint256', numberOfBytes:'32', encoding:'inplace'},
+    t_string_storage:{label:'string', numberOfBytes:'32', encoding:'bytes'},
+    't_struct(S)1_storage':{label:'struct G.S', numberOfBytes:'64', encoding:'inplace',
+      members:[{label:'x', slot:'0', offset:0, type:'t_uint8'}, {label:'y', slot:'1', offset:0, type:'t_uint256'}]}};
+  const solc = solcLayoutV2({storage:[{label:'a', slot:'0', offset:0, type:'t_uint8'},
+    {label:'s', slot:'1', offset:0, type:'t_struct(S)1_storage'}], types});
+  const w = (label, slot, offset, bytes, encoding = 'inplace') => ({label, slot, offset, type:{bytes, encoding}});
+  const lean = {storage:[w('a', '0', 0, '1'), w('s', '1', 0, '64')], structs:{S:[w('x', '0', 0, '1'), w('y', '1', 0, '32')]}};
+  assert.deepEqual(checkLayoutV2(solc, lean), {status:'admitted'});
+  const bad = (l, where) => {
+    const r = checkLayoutV2(solc, l);
+    assert.equal(r.status, 'invalid'); assert.equal(r.differences[0].where, where);
+  };
+  bad({...lean, storage:[{...lean.storage[0], offset:1}, lean.storage[1]]}, 'storage');
+  bad({...lean, storage:[w('a', '0', 0, '32'), lean.storage[1]]}, 'storage');
+  bad({...lean, storage:[lean.storage[0]]}, 'storage');
+  bad({...lean, storage:null}, 'storage');
+  bad({...lean, structs:{}}, 'struct S');
+  bad({...lean, storage:[lean.storage[0], w('s', '1', 0, '64', 'mapping')]}, 'storage');
+  // A `string` root takes one slot as a dynamic array does; only its encoding differs.
+  const str = solcLayoutV2({storage:[{label:'t', slot:'0', offset:0, type:'t_string_storage'}], types});
+  assert.equal(checkLayoutV2(str, {storage:[w('t', '0', 0, '32', 'dynamic_array')], structs:{}}).status, 'invalid');
+  bad({...lean, structs:{S:[lean.structs.S[1], lean.structs.S[0]]}}, 'struct S');
+  assert.throws(() => solcLayoutV2({storage:[], types:{...types,
+    't_struct(S)2_storage':{...types['t_struct(S)1_storage']}}}), /two solc struct types/);
+  assert.throws(() => solcLayoutV2({storage:[{label:'q', slot:'0', offset:0, type:'t_missing'}], types}), /solc layout type/);
+  assert.deepEqual(leanLayoutV2('noise\n' + layoutMarkerV2 + '{"storage":[]}\n'), {storage:[]});
+  assert.throws(() => leanLayoutV2('noise\n'), /exactly one/);
+  assert.throws(() => leanLayoutV2('f.lean:3:0: error: x\n' + layoutMarkerV2 + '{}\n'), /reported an error/);
+  // A slot total hides an element's width: `E[] es` is 32 bytes on both sides.
+  const arr = solcLayoutV2({storage:[{label:'es', slot:'0', offset:0, type:'t_array(E)dyn_storage'}],
+    types:{'t_array(E)dyn_storage':{label:'enum E[]', numberOfBytes:'32', encoding:'dynamic_array', base:'t_enum(E)'},
+      't_enum(E)':{label:'enum E', numberOfBytes:'1', encoding:'inplace'}}});
+  const es = (k) => ({storage:[{label:'es', slot:'0', offset:0, type:{bytes:'32', encoding:'dynamic_array',
+    base:{bytes:k, encoding:'inplace'}}}], structs:{}});
+  assert.deepEqual(checkLayoutV2(arr, es('1')), {status:'admitted'});
+  assert.equal(checkLayoutV2(arr, es('32')).status, 'invalid');
+  // A file-level struct is labelled `struct S`, a contract one `struct G.S`.
+  const fileLevel = {...types['t_struct(S)1_storage'], label:'struct S'};
+  assert.deepEqual(Object.keys(solcLayoutV2({storage:[], types:{...types, 't_struct(S)1_storage':fileLevel}}).structs), ['S']);
+  assert.throws(() => layoutCommandV2('x.json', 'Bad Name'), /contract name/);
+  assert.throws(() => layoutCommandV2('a\nb', 'G'), /fixture path/);
+});
+
+// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2.
+test('real layout: Lean derivation agrees with solc storageLayout; an imported enum is unadmitted',
+  {skip: !process.env.DF2_SOLC, timeout: 600000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const {prepareFuzz} = await import('./run.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const root = resolvePath(import.meta.dirname, '../..');
+    const dir = tempDir(join(tmpdir(), 'layout-real-'));
+    const body = (decl) => 'pragma solidity 0.8.38; contract Generated { ' + decl +
+      ' function run() external view returns (uint256) { return 0; } }';
+    const packed = 'struct S { uint8 x; uint256 y; bool z; } struct T { int16 p; S q; address r; }' +
+      ' uint8 a; uint16 b; bool c; address d; uint256 e; int8 g; S s; T t; mapping(uint8 => uint16) m;' +
+      ' uint8[] xs; uint8[3] fx; uint16[17] wide; S[2] ss; int16 last; bool[40] flags;';
+    try {
+      const layoutOf = (decl, tag) => {
+        const sources = {'generated.sol':{content:body(decl)}, 'Empty.sol':{content:'pragma solidity 0.8.38;'}};
+        const prepared = prepareFuzz({program:body(decl), function:'run()', args:[]}, compile);
+        assert.equal(prepared.status, 'ready');
+        const out = compile({language:'Solidity', sources, settings:{evmVersion:'osaka',
+          outputSelection:{'*':{'*':['storageLayout']}}}});
+        const solc = solcLayoutV2(out.contracts['generated.sol'].Generated.storageLayout);
+        const fixture = join(dir, tag + '.json'), file = join(dir, tag + '.lean');
+        writeFile(fixture, JSON.stringify(prepared.fixture));
+        writeFile(file, layoutCommandV2(fixture, 'Generated'));
+        const stdout = execFileSync('lake', ['env', 'lean', '--tstack=131072', '-j1', file],
+          {cwd:root, env:{...process.env, LEAN_NUM_THREADS:'1'}, encoding:'utf8', timeout:300000});
+        return checkLayoutV2(solc, leanLayoutV2(stdout));
+      };
+      assert.deepEqual(layoutOf(packed, 'packed'), {status:'admitted'});
+      const withEnum = layoutOf('enum E {X, Y} uint8 a; E f; int8 g;', 'enum');
+      assert.equal(withEnum.status, 'invalid');
+      assert.equal(withEnum.differences[0].solc.label, 'f');
+      // The slot total of an enum array agrees; its element width does not.
+      const enumArray = layoutOf('enum E {X, Y} uint8 a; E[] es;', 'enumArray');
+      assert.equal(enumArray.status, 'invalid');
+      assert.equal(enumArray.differences[0].solc.label, 'es');
+    } finally { removeTree(dir, {recursive:true, force:true}); }
+  });
