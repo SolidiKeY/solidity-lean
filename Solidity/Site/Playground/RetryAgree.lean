@@ -1,52 +1,11 @@
 import Solidity.Site.Playground.CoveredRetry
 
-/-! # Retry obligations of the playground runtime: what the run fixes
-
-Plan step `pg-playground-retry-agree`, part of `Solidity.Goals.playground`
-(H9363), the `RetrySound` conjunct. `CoveredRetry.lean` reduces `RetrySound` to
-premise (b): a retry capture's obligation and its first evaluation's agree on
-`PlaygroundDraft.Holds`. This module removes the run from that premise.
-
-* `unrollLoops_eq_map`, `hasAnnotatedLoop_eq_any`: the total
-  `DirectRuntime.unrollLoops` and `hasAnnotatedLoop` (H10038) satisfy the
-  defining equations of the `partial def`s they replace;
-  `hasAnnotatedLoop_unrollLoops`: no annotation is left after `unrollLoops`.
-* `checkWithGoals_built`: every capture of a successful run is `Built`: its
-  contract is the decoded contract with the decoded declaration as its only
-  function (the body through `unrollLoops` for a retry), and its formula is the
-  runtime's obligation builder on that contract.
-* `checkWithGoals_retrySound_of_obligationsAgree`: `RetrySound` from
-  `ObligationsAgree`, a statement about the obligation builder alone (one
-  decoded declaration, its body against `unrollLoops` of its body).
-
-`ObligationsAgree` itself is not proved, and with it `RetrySound` stays an open
-gap (H10080). The builder runs kernel-opaque
-`partial def`s on the two bodies, so their results cannot be related:
-
-* `Solidity.elabStmtP` (`Syntax/Elab/Stmt.lean`), on the plain path through
-  `elabProgAtS.go` and on the specified path through `specObligation`'s
-  `elabStmtsP` (with the partial `elabCallRet`). Its defining equation exists
-  only under the open goal `Solidity.Goals.elabKernelTotal`;
-* `Solidity.Frontend.hasLoopReturn` (`Frontend/Import.lean`), on the plain path
-  through `lowerBodyLoops`; no equation of it exists.
-
-Two more facts a later proof has to meet: `lowerLoop` lowers an unannotated
-`while` with an effectful condition differently from an annotated one, and
-`elabProgAtS.go` seeds fresh names from `RawStmt.namesList`, which reads
-annotation expressions. So the two programs are not equal up to annotations
-alone. `obligationsAgree_of_fixed` is the part that needs none of this: a body
-`unrollLoops` leaves unchanged. -/
-
 namespace Solidity.Site.Playground.RetryAgreeProof
 
 open Lean Solidity Solidity.Tools.DirectRuntime Solidity.Site.PlaygroundDraft
 open Solidity.Frontend Solidity.Frontend.ExecutableAst.Shared
 open Solidity.Site.Playground.CoveredRetryProof
 
-/-! ## `unrollLoops` -/
-
-/-- The defining equation of the `partial def` that `unrollLoops` replaces:
-each statement's blocks unrolled, then a loop's annotation cleared. -/
 theorem unrollLoops_eq_map (ss : List RawStmt) :
     unrollLoops ss = ss.map fun s => match s.mapBlocks unrollLoops with
       | .whileLoop _ c b => .whileLoop {} c b
@@ -61,8 +20,6 @@ theorem unrollLoops_eq_map (ss : List RawStmt) :
     congr 1
     cases s <;> rfl
 
-/-- The defining equation of the `partial def` that `hasAnnotatedLoop` replaces
-(`loopAnnotated` is its inline `annotated`). -/
 theorem hasAnnotatedLoop_eq_any (ss : List RawStmt) :
     hasAnnotatedLoop ss = ss.any fun s => loopAnnotated s || s.blocks.any hasAnnotatedLoop := by
   induction ss with
@@ -77,8 +34,6 @@ mutual
 theorem hasAnnotatedStmt_unrollStmt (s : RawStmt) : hasAnnotatedStmt (unrollStmt s) = false := by
   cases s <;> simp [unrollStmt, hasAnnotatedStmt, loopAnnotated, hasAnnotatedLoop_unrollLoops]
 
-/-- After `unrollLoops` no loop is annotated, at any depth: `unrollLoops` erases
-every annotation `hasAnnotatedLoop` reads. -/
 theorem hasAnnotatedLoop_unrollLoops (ss : List RawStmt) :
     hasAnnotatedLoop (unrollLoops ss) = false := by
   cases ss with
@@ -88,28 +43,17 @@ theorem hasAnnotatedLoop_unrollLoops (ss : List RawStmt) :
 
 end
 
-/-! ## What a capture is built from -/
-
-/-- The runtime's obligation builder (its private `buildObligation`, unfolded):
-the shared builder with the producer callbacks `DirectRuntime` uses. -/
 abbrev build (C : Contract) (name : String) (specified box : Bool) : Except String (Fml C []) :=
   obligation lowerBodyLoops (fun C Γ => Problem.callPre C Γ false [] false [] true)
     C name specified box
 
-/-- A contract with an obligation of it. -/
 abbrev Obl : Type := (C : Contract) × Fml C []
 
-/-- `Holds` of a packed obligation. -/
 def Obl.Holds (o : Obl) : Prop := PlaygroundDraft.Holds o.2
 
-/-- The declaration a capture verifies: the decoded one, its body through
-`unrollLoops` for a retry. -/
 def declFor (retry : Bool) (d : FunDecl) : FunDecl :=
   if retry then { d with body := unrollLoops d.body } else d
 
-/-- A capture is built from its own retained source and member: the decoded
-contract with the decoded declaration (`declFor`) as its only function, and the
-builder's obligation on that contract. -/
 def Built (g : RequestGoalCapture) : Prop :=
   ∃ base x d φ, contract executableReader g.source = .ok base ∧
     function executableReader g.member g.source.compress = .ok (x, d) ∧
@@ -117,15 +61,11 @@ def Built (g : RequestGoalCapture) : Prop :=
       g.specified g.box = .ok φ ∧
     (⟨g.contract, g.formula⟩ : Obl) = ⟨_, φ⟩
 
-/-- A built capture's contract has exactly its own function. -/
 theorem Built.funs {g : RequestGoalCapture} (h : Built g) :
     ∃ d, g.contract.funs = [(g.functionName, d)] := by
   obtain ⟨base, x, d, φ, -, -, -, he⟩ := h
   exact ⟨_, congrArg (fun o : Obl => o.1.funs) he⟩
 
-/-- Premise (b) without the run: for one decoded contract and declaration, the
-builder's obligation on the body through `unrollLoops` and on the body as
-written agree on `Holds`. -/
 def ObligationsAgree : Prop :=
   ∀ (source member : Json) (base : Contract) (x name : String) (d : FunDecl) (specified box : Bool)
     (φ : Fml { base with funs := [(name, d)] } [])
@@ -137,8 +77,6 @@ def ObligationsAgree : Prop :=
       = .ok φ' →
     (Holds φ' ↔ Holds φ)
 
-/-- The two obligations of one declaration whose body `unrollLoops` leaves
-unchanged (no loop annotation at any depth) are the same obligation. -/
 theorem obligationsAgree_of_fixed {base : Contract} {name : String} {d : FunDecl}
     {specified box : Bool} (hd : unrollLoops d.body = d.body)
     {φ : Fml { base with funs := [(name, d)] } []}
@@ -155,7 +93,6 @@ theorem obligationsAgree_of_fixed {base : Contract} {name : String} {d : FunDecl
     rfl
   exact iff_of_eq (congrArg Obl.Holds hO)
 
-/-- `ObligationsAgree` at a retry's and a first evaluation's capture data. -/
 theorem agree_of_data (hA : ObligationsAgree) {source member : Json} {base : Contract}
     {x n n0 : String} {d : FunDecl} {r r0 sp sp0 bx bx0 : Bool}
     (hb : contract executableReader source = .ok base)
@@ -169,8 +106,6 @@ theorem agree_of_data (hA : ObligationsAgree) {source member : Json} {base : Con
   subst hr hr0 hn hsp hbx
   exact hA source member base x _ d _ _ φ0 φ hb hf hφ0 hφ
 
-/-- A retry capture and its first evaluation, both built, agree on `Holds`
-when the builder's two obligations do. -/
 theorem agree_of_built (hA : ObligationsAgree) {g g0 : RequestGoalCapture} (hg : Built g)
     (hg0 : Built g0) (hr : g.retry = true) (ho : Origin g g0) (hs : RetryShape g g0) :
     Holds g.formula ↔ Holds g0.formula := by
@@ -186,13 +121,9 @@ theorem agree_of_built (hA : ObligationsAgree) {g g0 : RequestGoalCapture} (hg :
   rw [he, he0]
   exact agree_of_data hA hb0 hf0 hr hr0 hn hsp hbx hφ hφ0
 
-/-! ## Every capture of a run is built -/
-
-/-- Every capture of a plan's trace is built. -/
 structure PlanBuilt (p : Plan) : Prop where
   all : ∀ g ∈ (traceOf p).2.toList, Built g
 
-/-- A continuation whose plans are built. -/
 def KBuilt (k : Array Json → Plan) : Prop := ∀ rows, PlanBuilt (k rows)
 
 theorem planBuilt_done (r : Except String Json) : PlanBuilt ((rt% RequestPlan.done) r) :=
@@ -225,7 +156,6 @@ theorem kBuilt_foldr {nodes : Array Json} {step : Json → (Array Json → Plan)
   | nil => exact hf
   | cons a l ih => exact hs a _ ih
 
-/-- Pushing a finished row keeps the plan built: a row is no capture. -/
 theorem planBuilt_push {next : Array Json → Plan} (hnext : KBuilt next) {rows : Array Json}
     {n : Json} {name : String} {sp : Bool} {result : Json} :
     PlanBuilt (match (rt% finishRow) n name sp result with
@@ -235,7 +165,6 @@ theorem planBuilt_push {next : Array Json → Plan} (hnext : KBuilt next) {rows 
   · exact planBuilt_done _
   · exact hnext _
 
-/-- A first evaluation's capture, as `requestPlan` constructs it, is built. -/
 theorem built_first {request source n : Json} {id : Int} {name x : String} {sp bx : Bool}
     {base : Contract} {d : FunDecl} {φ : Fml { base with funs := [(name, d)] } []}
     {prior result : Option Json} (hb : contract executableReader source = .ok base)
@@ -245,7 +174,6 @@ theorem built_first {request source n : Json} {id : Int} {name x : String} {sp b
       { base with funs := [(name, d)] } φ prior result) :=
   ⟨base, x, d, φ, hb, hf, hφ, rfl⟩
 
-/-- A retry's capture, as `requestPlan` constructs it, is built. -/
 theorem built_retry {request source n : Json} {id : Int} {name x : String} {sp bx : Bool}
     {base : Contract} {d : FunDecl}
     {φ : Fml { base with funs := [(name, { d with body := unrollLoops d.body })] } []}
@@ -305,11 +233,6 @@ theorem planBuilt_requestPlan {request : Json} {plan : Plan}
                          (fun _ => planBuilt_push (rows := rows) hnext)
                  · exact planBuilt_push (rows := rows) hnext)
 
-/-! ## The run -/
-
-/-- **Captures are built.** Every capture of a successful run is the builder's
-obligation on the decoded contract with the decoded declaration as its only
-function, its body through `unrollLoops` for a retry. -/
 theorem checkWithGoals_built (request rows : Json) (goals : Array RequestGoalCapture)
     (h : checkWithGoals request = .ok (rows, goals)) : ∀ g ∈ goals.toList, Built g := by
   obtain ⟨plan, hp, ht⟩ := checkWithGoals_trace h
@@ -317,9 +240,6 @@ theorem checkWithGoals_built (request rows : Json) (goals : Array RequestGoalCap
   rw [ht] at hb
   exact hb
 
-/-- `RetrySound` of every successful run, from `ObligationsAgree` alone: the
-run, its anchoring and `Sound` are discharged. `ObligationsAgree` stays open
-(see the module comment); this is not yet `checkWithGoals_retrySound`. -/
 theorem checkWithGoals_retrySound_of_obligationsAgree (request rows : Json)
     (goals : Array RequestGoalCapture) (h : checkWithGoals request = .ok (rows, goals))
     (hA : ObligationsAgree) : RetrySound goals :=
