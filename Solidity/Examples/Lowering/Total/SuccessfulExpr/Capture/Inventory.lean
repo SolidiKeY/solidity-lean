@@ -78,17 +78,16 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   mapping value at any key (`capture_mapping_index_context`; `bytes`/`string` keys in
   `capture_hashed_mapping_index_context`):
   retained context, kept or fresh, and never kept for an index or member head
-  (`element_capture_emits`). A struct
-  member of reference type (`capture_struct_member_context`, `capture_mem_struct_member_context`)
-  has the same with its witness and `structWidths` rows as inputs; Source member typing is not
-  derived. A fixed-length head at any in-bounds
-  index (`capture_fixed_index_context`, `capture_mem_fixed_index_context`) has the same. So does
-  an element `m[k]` of a state variable (`capture_state_index_context`), its rows from the
-  contract's `widths`, and a reference-typed member `s.f` of a state struct
-  (`capture_state_member_context`), as for a local struct. A member of primitive type, storage
-  or memory, is only child-conditional (`capture_struct_scalar_member_context`): its width is
-  derived from `structWidths`, but the correspondence of the producer's output rows and the
-  member's witness are premises.
+  (`element_capture_emits`). A fixed-length head at any in-bounds index
+  (`capture_fixed_index_context`, `capture_mem_fixed_index_context`) has the same. The following
+  are only child-conditional, since the member's witness and its rows in a contract table are
+  premises and Source member typing is not derived: a struct member of reference type
+  (`capture_struct_member_context`, `capture_mem_struct_member_context`, rows from
+  `structWidths`), an element `m[k]` of a state variable (`capture_state_index_context`, rows from
+  the contract's `widths`), a reference-typed member `s.f` of a state struct
+  (`capture_state_member_context`), and a member of primitive type, storage or memory
+  (`capture_struct_scalar_member_context`; its width is derived from `structWidths`, its output
+  rows are a premise).
 * Contract, interface and UDVT names: a retained slot at such a type has the erased primitive
   and width (`RetainedBinding.contract_exact`, `RetainedBinding.udvt_exact`), so a name of such a
   type captures at any depth with no incompatible case (`capture_contract_name`,
@@ -135,12 +134,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_mapping_index_context
 #check @capture_hashed_mapping_index_context
 #check @RetainedRows.mapping_under
-#check @capture_struct_member_context
-#check @capture_mem_struct_member_context
 #check @capture_fixed_index_context
 #check @capture_mem_fixed_index_context
-#check @capture_state_index_context
-#check @capture_state_member_context
 #check @element_capture_emits
 #check @name_selection_cases
 #check @capture_name_total
@@ -190,6 +185,10 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_wrap_resolved
 #check @capture_unwrap_resolved
 #check @capture_struct_scalar_member_context
+#check @capture_struct_member_context
+#check @capture_mem_struct_member_context
+#check @capture_state_index_context
+#check @capture_state_member_context
 /-! Adjacent: `hoistArgsWith` with the identity callback, not a `captureExpr` run. -/
 #check @hoist_scalar_array_tuple_context
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
