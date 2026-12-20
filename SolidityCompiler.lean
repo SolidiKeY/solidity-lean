@@ -21,6 +21,7 @@ import Solidity.Backend.AbiWorld.PanicCallFrame
 import Solidity.Backend.AbiWorld.TypedPacketMaterialize
 import Solidity.Backend.Aggregates.BoolArrayDelete
 import Solidity.Backend.Aggregates.BoolArrayExpression
+import Solidity.Backend.Aggregates.G18ArrayAccess
 import Solidity.Backend.Aggregates.G18DistinctClient
 import Solidity.Backend.Aggregates.G18MappingExpression
 import Solidity.Backend.Aggregates.G18Physical
@@ -114,13 +115,9 @@ import Solidity.Backend.MemoryCopies.NestedLivePipeline
 import Solidity.Backend.MemoryCopies.NestedMemoryPathFrame
 import Solidity.Backend.MemoryCopies.NestedStoragePath
 import Solidity.Backend.MemoryCopies.SnapshotRestore
-import Solidity.Backend.MemoryCopies.SourceDefaultHorizon
-import Solidity.Backend.MemoryCopies.SourceSize
-import Solidity.Backend.MemoryCopies.SourceStoredElements
-import Solidity.Backend.MemoryCopies.SourceStoredFresh
+import Solidity.Backend.MemoryCopies.SourceDefaultFrames
+import Solidity.Backend.MemoryCopies.SourceRootCopies
 import Solidity.Backend.MemoryCopies.StorageRoundTrip
-import Solidity.Backend.MemoryCopies.TraversalFootprint
-import Solidity.Backend.MemoryCopies.TypedCapture
 import Solidity.Backend.MemoryOps.CalldataViewExtension
 import Solidity.Backend.MemoryOps.PhysicalByteOverwrite
 import Solidity.Backend.MemoryOps.PhysicalByteStoreSequence
