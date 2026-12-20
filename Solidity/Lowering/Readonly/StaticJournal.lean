@@ -43,13 +43,13 @@ theorem balance_storage (s : ExecState D L T) (a : Address) (b : Monetary.Balanc
     simp only [ExecState.apply, World.set_get, Account.withBalance]
   · simp only [ExecState.apply, World.set_other _ same]
 
-/-- The former Word-valued history step embeds unchanged into exact money. -/
+/-- The Word-valued history step embeds unchanged into exact money. -/
 theorem History.balance_word {entry state : ExecState D L T} {mode : Bool}
     (prior : History entry mode state) (address : Address) (amount : Word) :
     History entry mode (state.apply (.account address fun old => old.withBalance amount.val)) :=
   .balance prior address amount.val
 
-/-- Compatibility with the original bounded balance-storage statement. -/
+/-- The bounded balance-storage statement. -/
 theorem balance_storage_word (state : ExecState D L T) (address : Address) (amount : Word) :
     SameStorage (state.apply (.account address fun old => old.withBalance amount.val)) state :=
   balance_storage state address amount.val
