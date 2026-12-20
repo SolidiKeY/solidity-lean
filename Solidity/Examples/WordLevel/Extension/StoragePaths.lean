@@ -69,6 +69,11 @@ example : ∃ x, (SVal.map (.ofList (Semantics.setBy (u 7) (.prim (u 42)) (SMap.
   obtain ⟨x, hx, hw⟩ := hr.find (List.mem_singleton_self _)
   exact ⟨x, hx, by rw [← hw]; rfl⟩
 
+/-- The separation, untouched-storage, read and write lemmas later composition uses. -/
+example : True := by
+  have := @dynSlot_ne_root; have := @keySlot_ne_root; have := @keySlot_ne; have := @DynAt.save
+  have := @WordsAt.saveSlot_ne; have := @MapAt.saveSlot_ne; have := @FixedAt.find; trivial
+
 /-- The view refuses a whole mapping write. -/
 example (t : Tree) : Yul.Layout.view.geometry.write P (.mapping (.scalar 32)) ⟨.storage, 1, 0⟩ t m0 =
     none := write_mapping _ _ _ _ _ _

@@ -159,7 +159,6 @@ section hashSep
 variable {H : Pre → Nat} {L R : Nat} {Ps : List Pre}
   (hH : ∀ p, H p < 2 ^ 256) (hL : L ≤ 2 ^ 256) (hR : R ≤ 2 ^ 256)
   (hRD : Hash.RegionsDisjoint (2 ^ 256) L H (List.range R) Ps)
-
 include hH hL hR hRD in
 /-- **A dynamic array's first `L` elements avoid the root slots** below `R`. -/
 theorem dynSlot_ne_root (base : Roadmap.Word) (hp : dataPre base ∈ Ps) {i : Nat} (hi : i < L)
@@ -167,7 +166,6 @@ theorem dynSlot_ne_root (base : Roadmap.Word) (hp : dataPre base ∈ Ps) {i : Na
   have h' := congrArg Fin.val h
   rw [dynSlot_eq, ← Nat.mod_eq_of_lt r.isLt] at h'
   exact Solidity.Storage.Loc.hashed_ne_root hH hL hR hRD hp hi hr h'
-
 include hH hL hR hRD in
 /-- **A mapping's values avoid the root slots** below `R`. -/
 theorem keySlot_ne_root (base k : Roadmap.Word) (hp : keyPre base k ∈ Ps) (hL0 : 0 < L)
@@ -175,7 +173,6 @@ theorem keySlot_ne_root (base k : Roadmap.Word) (hp : keyPre base k ∈ Ps) (hL0
   have h' := congrArg Fin.val h
   rw [keySlot_eq, ← Nat.mod_eq_of_lt r.isLt] at h'
   exact Solidity.Storage.Loc.hashed_ne_root hH hL hR hRD hp hL0 hr h'
-
 include hH hL hRD in
 /-- **Two keys' values avoid each other.** -/
 theorem keySlot_ne (base k k' : Roadmap.Word) (hp : keyPre base k ∈ Ps)
@@ -242,7 +239,6 @@ theorem WordsAt.set (h : WordsAt st slot xs) (i : Nat) (y : SVal (.prim p))
 theorem find_fixed {E : Ty} (e : SVec E n) (i : PrimTy.uint.Denote) :
     (SVal.fixed e).find (.atF i .nil) = e.toList[i.1.toNat]? := by
   rw [SVal.find_atF]; cases e.toList[i.1.toNat]? <;> rfl
-
 theorem save_fixed {E : Ty} (e : SVec E n) (i : PrimTy.uint.Denote) (y : SVal E) :
     (SVal.fixed e).save (.atF i .nil) y =
       if i.1.toNat < n then some (.fixed (e.set i.1.toNat y)) else none := by
@@ -294,12 +290,10 @@ theorem find_dyn {E : Ty} (e : SVec E n) (sh : SList E) (hn : n < 2 ^ 256)
     (i : PrimTy.uint.Denote) :
     (SVal.array e sh hn).find (.at i .nil) = (e.toList ++ sh.toList)[i.1.toNat]? := by
   rw [SVal.find_at]; cases (e.toList ++ sh.toList)[i.1.toNat]? <;> rfl
-
 theorem findLive_dyn {E : Ty} (e : SVec E n) (sh : SList E) (hn : n < 2 ^ 256)
     (i : PrimTy.uint.Denote) :
     (SVal.array e sh hn).findLive (.at i .nil) = e.toList[i.1.toNat]? := by
   rw [SVal.findLive_eq_findLiveM]; simp only [SVal.findLiveM]; cases e.toList[i.1.toNat]? <;> rfl
-
 theorem save_dyn {E : Ty} (e : SVec E n) (sh : SList E) (hn : n < 2 ^ 256)
     (i : PrimTy.uint.Denote) (y : SVal E) :
     (SVal.array e sh hn).save (.at i .nil) y =
@@ -375,7 +369,6 @@ def mapGet {K : PrimTy} {U : Ty} (m : SMap K U) (d : SVal U) (k : K.Denote) : SV
 theorem find_map {K : PrimTy} {U : Ty} (m : SMap K U) (d : SVal U) (k : K.Denote) :
     (SVal.map m d).find (.key k .nil) = some (mapGet m d k) := by
   rw [SVal.find_key, mapGet]; cases lookupBy k m.toList <;> rfl
-
 theorem save_map {K : PrimTy} {U : Ty} (m : SMap K U) (d : SVal U) (k : K.Denote) (y : SVal U) :
     (SVal.map m d).save (.key k .nil) y = some (.map (.ofList (setBy k y m.toList)) d) := by
   rw [SVal.save_eq_saveM]; simp only [SVal.saveM]
