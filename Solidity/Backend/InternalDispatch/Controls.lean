@@ -1,4 +1,6 @@
 import Solidity.Backend.InternalDispatch.Chain
+import Solidity.Backend.InternalDispatch.FrozenV2
+import Solidity.Backend.InternalDispatch.FrozenV3
 import Solidity.Lowering.V08.SourceCallableControls
 
 /-! Inhabited two-candidate source-call and actual machine-EQ controls.
@@ -195,3 +197,83 @@ theorem tag_capacity_refused (t : Table E [.bool,.bool] [.bool] none)
 #print axioms second_guard_true
 #print axioms actual_second_run
 end Solidity.Backend.InternalDispatch.Controls
+
+/-! Inhabited dependent selector tests, NOT instances of the pending P1
+producers. Conditional P1 theorems keep the full frozen structures as inputs. -/
+namespace Solidity.Backend.InternalDispatch.FrozenV1Controls
+open FrozenV1 Controls
+
+def token (i : Fin table.size) : Fin (i.val+1) := ⟨i.val, Nat.lt_succ_self _⟩
+
+theorem first : select table (fun i => Fin (i.val+1)) token (Evm.wmod 1) =
+    some ⟨⟨0, by decide +kernel⟩, ⟨0, by decide +kernel⟩⟩ := by rfl
+
+theorem second : select table (fun i => Fin (i.val+1)) token (Evm.wmod 2) =
+    some ⟨⟨1, by decide +kernel⟩, ⟨1, by decide +kernel⟩⟩ := by rfl
+
+def payload (p : Sigma (fun i : Fin table.size => Fin (i.val+1))) : Nat := p.2.val
+
+theorem wrong_payload_refused : select table (fun i => Fin (i.val+1)) token (Evm.wmod 2) ≠
+    some ⟨⟨1, by decide +kernel⟩, ⟨0, by decide +kernel⟩⟩ := by
+  rw [second]
+  intro h
+  have equality : (some (1 : Nat) : Option Nat) = some 0 :=
+    congrArg (Option.map payload) h
+  cases equality
+
+theorem zero : select table (fun i => Fin (i.val+1)) token (Evm.wmod 0) = none :=
+  zero_refused table _ token
+
+theorem foreign : select table (fun i => Fin (i.val+1)) token (Evm.wmod 5) = none :=
+  foreign_refused table _ token _ (by decide +kernel)
+
+#print axioms first
+#print axioms second
+#print axioms wrong_payload_refused
+#print axioms zero
+#print axioms foreign
+end Solidity.Backend.InternalDispatch.FrozenV1Controls
+
+/-! The predicate control uses actual Stmt.run; no Pending instance is constructed. -/
+namespace Solidity.Backend.InternalDispatch.FrozenV2Controls
+open Solidity.Backend.InternalFlow.RuntimeFrame.InterfaceV1 (Emission)
+open Solidity.Backend.InternalFlow.RuntimeFrame.InterfaceV2 (SuccessfulEntry)
+
+def C : Contract := {vars := []}
+
+theorem actual_revert : (Stmt.revert : Stmt C [] []).run (State.init C) = .error .revert := by
+  with_unfolding_all rfl
+
+/-- A represented-but-failing caller cannot satisfy V2 success admission. -/
+theorem revert_not_successful {C : Contract} {Γ : Ctx}
+    (b : Nat) (F : Evm.Frag Γ) (plan : Emission C Γ Γ) :
+    ¬ SuccessfulEntry b F (Stmt.revert : Stmt C Γ Γ) plan := by
+  intro witness
+  obtain ⟨L, frame, caller, base, machine, start, out, entry, success⟩ := witness
+  have failure : (Stmt.revert : Stmt C Γ Γ).run caller = .error .revert := by
+    with_unfolding_all rfl
+  rw [failure] at success
+  cases success
+
+#print axioms actual_revert
+#print axioms revert_not_successful
+end Solidity.Backend.InternalDispatch.FrozenV2Controls
+
+/-! Frozen-V3 nonvacuity refusal. -/
+namespace Solidity.Backend.InternalDispatch.FrozenV3Controls
+
+/-- An empty claimed admission cannot manufacture a V3 producer, regardless
+of its proposed code or execution claims. -/
+theorem empty_domain_refused {C : Contract} {Γ Δ ps rs Γf : Ctx}
+ (b : Nat) (F : Evm.Frag Γ)
+ (approved : Solidity.Backend.InternalFlow.RuntimeFrame.InterfaceV3.Admission C Γ)
+ (f : Name) (args : Args C Γ ps) (ret : CallRet Γ rs Δ)
+ (body : Prog C (rs ++ ps) Γf) :
+ ¬ Nonempty (Solidity.Backend.InternalFlow.RuntimeFrame.InterfaceV3.PendingCallProducer
+  b F approved (fun _ _ _ _ _ _ => False) f args ret body) := by
+ intro ⟨producer⟩
+ obtain ⟨L,frame,caller,base,machine,start,out,member,entry,success⟩ :=
+  producer.required_successful_entry
+ exact member
+
+end Solidity.Backend.InternalDispatch.FrozenV3Controls
