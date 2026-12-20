@@ -4,8 +4,7 @@ import Solidity.Calculus.Lands
 /-!
 # Snapshot leaves for indexed storage and payment
 
-These laws concern the existing intrinsic state operations. Successful storage
-writes remain explicit hypotheses; payment funding and recipient acceptance
+Successful storage writes remain explicit hypotheses; payment funding and recipient acceptance
 are checked by the operational caller, not asserted by these leaves.
 -/
 namespace Solidity.GovernanceLeaves
@@ -24,8 +23,7 @@ theorem find_saved_snapshot_index {R : RefTy} {V : Ty}
   exact Storage.find_save_same saved
 
 /-- Clearing a slot and restoring its captured value restores every storage
-observation, including frames outside the slot. Map representation equality
-is deliberately not needed. -/
+observation, including frames outside the slot. -/
 theorem restore_snapshot_observations {U : Ty} {before cleared restored : Storage C}
     {r : SRef C U} {old temporary : SVal U}
     (read : before.find r = some old)
@@ -56,7 +54,7 @@ theorem pay_snapshot_debit (σ : State C Γ) (recipient : PrimTy.uint.Denote)
   · simp only [State.pay, if_neg self, lookupBy_setBy_self, Option.getD_some]
 
 /-- Writing the same value at two mapping keys preserves both reads even
-when the keys alias. No distinct-key premise is required. -/
+when the keys alias. -/
 theorem mapping_same_value_reads {L : Ty → Type} [ObsLoc L] {K : PrimTy} {V : Ty}
     (before : Obs L) (mapping : L (.ref (.mapping K V)))
     (first second : K.Denote) (value : TVal V) :
