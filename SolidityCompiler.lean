@@ -788,14 +788,14 @@ import Solidity.Yul.Compilation.InitializedSequenceCompilation
 import Solidity.Yul.Compilation.LetBranchCompletion
 import Solidity.Yul.Compilation.NormalNumericTransport
 import Solidity.Yul.Compilation.NormalStackTransport
+import Solidity.Yul.Compilation.OpenStatements
 import Solidity.Yul.Compilation.PhysicalCombination
 import Solidity.Yul.Compilation.PhysicalHash
 import Solidity.Yul.Compilation.ProducerArtifact
 import Solidity.Yul.Compilation.QuotientMachine
 import Solidity.Yul.Compilation.Relocation
 import Solidity.Yul.Compilation.ResultAssignment
-import Solidity.Yul.Compilation.ScopedForCompletion
-import Solidity.Yul.Compilation.ScopedRawStatements
+import Solidity.Yul.Compilation.ScopedLoopExecution
 import Solidity.Yul.Compilation.ScopedVisitorShapes
 import Solidity.Yul.Compilation.ShiftSubMachine
 import Solidity.Yul.Compilation.SignedQuotientMachine

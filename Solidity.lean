@@ -5222,11 +5222,7 @@ import Solidity.Yul.Compilation.ResultFrame
 import Solidity.Yul.Compilation.ScopeSemantics
 import Solidity.Yul.Compilation.ScopedControlCompilation
 import Solidity.Yul.Compilation.ScopedControlCompletion
-import Solidity.Yul.Compilation.ScopedForCompilation
-import Solidity.Yul.Compilation.ScopedForCompletion
-import Solidity.Yul.Compilation.ScopedLoopCompletion
 import Solidity.Yul.Compilation.ScopedLoopExecution
-import Solidity.Yul.Compilation.ScopedRawStatements
 import Solidity.Yul.Compilation.ScopedStatements
 import Solidity.Yul.Compilation.ScopedVisitorShapes
 import Solidity.Yul.Compilation.SequenceCompilation

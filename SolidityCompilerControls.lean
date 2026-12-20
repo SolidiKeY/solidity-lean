@@ -592,9 +592,6 @@ import Solidity.Yul.Compilation.GuardedForCompletionControls
 import Solidity.Yul.Compilation.InitializedLoopCompletionControls
 import Solidity.Yul.Compilation.InitializedSequenceCompilationControls
 import Solidity.Yul.Compilation.LetBranchCompletionControls
-import Solidity.Yul.Compilation.LetControlCompletionControls
-import Solidity.Yul.Compilation.LetScopeCompletionControls
-import Solidity.Yul.Compilation.LetSequenceCompletionControls
 import Solidity.Yul.Compilation.LoopControlCompletionControls
 import Solidity.Yul.Compilation.MachineAdapterControls
 import Solidity.Yul.Compilation.MultiSwitchCompletionControls
@@ -604,17 +601,13 @@ import Solidity.Yul.Compilation.NormalNumericTransportControls
 import Solidity.Yul.Compilation.NormalStackControls
 import Solidity.Yul.Compilation.NumericExecutionControls
 import Solidity.Yul.Compilation.OpcodeLoweringControls
+import Solidity.Yul.Compilation.OpenExpressionControls
 import Solidity.Yul.Compilation.P20InterfaceV2Controls
 import Solidity.Yul.Compilation.PhysicalHashControls
 import Solidity.Yul.Compilation.PhysicalStoreControls
 import Solidity.Yul.Compilation.PureAssignmentShapesControls
 import Solidity.Yul.Compilation.QuotientMachineControls
 import Solidity.Yul.Compilation.ResultAssignmentControls
-import Solidity.Yul.Compilation.ScopeSemanticsControls
-import Solidity.Yul.Compilation.ScopedControlCompletionControls
-import Solidity.Yul.Compilation.ScopedForCompletionControls
-import Solidity.Yul.Compilation.ScopedRawStatementControls
-import Solidity.Yul.Compilation.ScopedStatementControls
 import Solidity.Yul.Compilation.SequenceCompletionControls
 import Solidity.Yul.Compilation.ShapeCapacityControls
 import Solidity.Yul.Compilation.ShiftSubMachineControls
@@ -633,7 +626,7 @@ import Solidity.Yul.Compilation.UnaryMachineControls
 import Solidity.Yul.Compilation.WordBlockFramedControls
 import Solidity.Yul.Compilation.WordClosedExecutionControls
 import Solidity.Yul.Compilation.WordVisitorShapesControls
-import Solidity.Yul.Compilation.ZeroControlCompletionControls
+import Solidity.Yul.Compilation.ZeroControlCompilationControls
 import Solidity.Yul.Compilation.ZeroScopeCompilationControls
 import Solidity.Yul.Composition.Controls
 import Solidity.Yul.Composition.CorrectnessPublicControls

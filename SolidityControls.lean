@@ -886,11 +886,8 @@ import Solidity.Yul.Compilation.InitializedSequenceCompilationControls
 import Solidity.Yul.Compilation.LetBranchCompilationControls
 import Solidity.Yul.Compilation.LetBranchCompletionControls
 import Solidity.Yul.Compilation.LetControlCompilationControls
-import Solidity.Yul.Compilation.LetControlCompletionControls
 import Solidity.Yul.Compilation.LetScopeCompilationControls
-import Solidity.Yul.Compilation.LetScopeCompletionControls
 import Solidity.Yul.Compilation.LetSequenceCompilationControls
-import Solidity.Yul.Compilation.LetSequenceCompletionControls
 import Solidity.Yul.Compilation.LocalScopeLoweringControls
 import Solidity.Yul.Compilation.LoopControlCompilationControls
 import Solidity.Yul.Compilation.LoopControlCompletionControls
@@ -916,14 +913,8 @@ import Solidity.Yul.Compilation.PureVisitorShapesControls
 import Solidity.Yul.Compilation.QuotientMachineControls
 import Solidity.Yul.Compilation.ResultAssignmentControls
 import Solidity.Yul.Compilation.ResultFrameControls
-import Solidity.Yul.Compilation.ScopeSemanticsControls
 import Solidity.Yul.Compilation.ScopedControlCompilationControls
-import Solidity.Yul.Compilation.ScopedControlCompletionControls
-import Solidity.Yul.Compilation.ScopedForCompilationControls
-import Solidity.Yul.Compilation.ScopedForCompletionControls
 import Solidity.Yul.Compilation.ScopedLoopExecutionControls
-import Solidity.Yul.Compilation.ScopedRawStatementControls
-import Solidity.Yul.Compilation.ScopedStatementControls
 import Solidity.Yul.Compilation.ScopedVisitorShapesControls
 import Solidity.Yul.Compilation.SequenceCompilationControls
 import Solidity.Yul.Compilation.SequenceCompletionControls
@@ -954,7 +945,6 @@ import Solidity.Yul.Compilation.WordClosedExecutionControls
 import Solidity.Yul.Compilation.WordExecutionControls
 import Solidity.Yul.Compilation.WordVisitorShapesControls
 import Solidity.Yul.Compilation.ZeroControlCompilationControls
-import Solidity.Yul.Compilation.ZeroControlCompletionControls
 import Solidity.Yul.Compilation.ZeroLoopScopeControls
 import Solidity.Yul.Compilation.ZeroScopeCompilationControls
 import Solidity.Yul.Compilation.ZeroScopeCompletionControls
