@@ -341,4 +341,9 @@ theorem RetainedRows.mapping_under (kp : PrimTy) (model : Ty) (kw canonical rows
     subst key
     have width := congrArg Prod.fst input
     simpa only [rowObservation, root, Option.getD_none] using width.symm
+/-- The value-root observation of a mapping's rows ignores its key rows (under `{}`). -/
+theorem rowObservation_mapping_value (kw rest : List (String × Nat)) :
+    rowObservation ((kw.map fun (k, n) => ("{}" ++ k, n)) ++ rest) "[]" =
+      rowObservation rest "[]" := by
+  simpa only [String.append_empty] using rowObservation_braces "" kw rest
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
