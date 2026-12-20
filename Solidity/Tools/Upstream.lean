@@ -6,6 +6,7 @@ import Solidity.Tools.EntryReturn
 import Solidity.Tools.CreationTryReplay
 import Solidity.Tools.LibraryTryReplay
 import Solidity.Tools.UpstreamEntry
+import Solidity.Hashes
 
 /-!
 # Replay upstream typed ABI semantic vectors
@@ -16,6 +17,14 @@ executes the vectors in order on the typed interpreter, retaining storage and
 rolling back failed calls. It reports observations, not proofs. Unsupported
 vectors, import gaps and exhausted loop fuel cannot count as passing tests.
 -/
+
+/-- Lowercase hex SHA-256 over the core `Solidity.Hashes.sha256` (FIPS 180-4), binding the
+generated-family manifest of the `df2-context/reference-1` profile
+(df2-state-relation/1.0.0 §0.2). Same spelling as Node `createHash('sha256').digest('hex')`. -/
+def Solidity.Tools.Upstream.Sha256.hex (msg : ByteArray) : String :=
+  let nibble (n : Nat) : Char := if n < 10 then Char.ofNat (48 + n) else Char.ofNat (87 + n)
+  String.mk <| (Solidity.Hashes.sha256 (msg.toList.map (·.toNat))).flatMap fun b =>
+    [nibble (b / 16), nibble (b % 16)]
 
 namespace Solidity.Tools.Upstream
 
@@ -330,8 +339,20 @@ No value outside the nonzero 160-bit deployment domain can reach the cast. -/
 def selfTryContextValid (kind : String) (address : Nat) : Bool :=
   kind == "direct-self-try" && decide (address ≠ 0 ∧ address < 2^160)
 
-/-- Replay complete supported vector sequences. Fuel exhaustion is inconclusive. -/
-def replay (C : Contract) (rows : List ImportRow) (data : Json) : Json := Id.run do
+/-- The sender of the legacy upstream route (`0x1212…120000000012`). -/
+def legacySender : Nat := 103164821458651970696730694074090566015747358738
+/-- The reference EVM caller `0x12` repeated 20 times, used only by the opt-in
+`df2-context/reference-1` profile for generated differential families. -/
+def referenceSender : Nat := 0x1212121212121212121212121212121212121212
+
+/-- The replay transaction: only the sender and the self address are set. -/
+def replayTx (sender selfAddress : Nat) : TTx :=
+  { msgSender := PrimTy.ofIntD .uint (Int.ofNat sender)
+    selfAddress := PrimTy.ofIntD .uint (Int.ofNat selfAddress) }
+
+/-- Replay complete supported vector sequences. Fuel exhaustion is inconclusive.
+`sender` is the transaction sender: `legacySender` (`replay`) or `referenceSender`. -/
+def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Json) : Json := Id.run do
   let bad := rows.filter fun r => r.status != .elaborated && r.status != .skipped
   if !bad.isEmpty then
     return result (if bad.any (resourceLimited ∘ ImportRow.reason) then "blocked" else "broken") "frontend import gaps" [("gaps", toJson (bad.map fun r =>
@@ -353,9 +374,7 @@ def replay (C : Contract) (rows : List ImportRow) (data : Json) : Json := Id.run
     if selfTryContextValid kind n then some n else none
   else some 0
   let some selfAddress := selfContext | return result "blocked" "invalid self-try deployment context"
-  let tx : TTx :=
-    { msgSender := PrimTy.ofIntD .uint 103164821458651970696730694074090566015747358738
-      selfAddress := PrimTy.ofIntD .uint (Int.ofNat selfAddress) }
+  let tx := replayTx sender selfAddress
   let mut state := State.deploy C tx
   let mut deployed := false
   let mut deploymentFailed := false
@@ -584,17 +603,21 @@ def replay (C : Contract) (rows : List ImportRow) (data : Json) : Json := Id.run
       deploymentFailed := failed
   return result "working" "all supported runtime vectors match" (contextEvidence ++ [("observed", toJson observed)])
 
+/-- The legacy route: unchanged behaviour, pinned by `replay_eq_replayWith`. -/
+def replay (C : Contract) (rows : List ImportRow) (data : Json) : Json :=
+  replayWith legacySender C rows data
+
+theorem replay_eq_replayWith (C : Contract) (rows : List ImportRow) (data : Json) :
+    replay C rows data = replayWith legacySender C rows data := rfl
+
+/-- The `df2-context/reference-1` route (df2-state-relation/1.0.0 §0.2). -/
+def replayReference (C : Contract) (rows : List ImportRow) (data : Json) : Json :=
+  replayWith referenceSender C rows data
+
 syntax (name := upstreamBatch) "#upstream_batch " str " to " str : command
 
-@[command_elab upstreamBatch]
-def elabUpstreamBatch : CommandElab := fun stx => do
-  let input := stx[1].isStrLit?.getD ""
-  let output := stx[3].isStrLit?.getD ""
-  let cases ← ofExcept ((Json.parse (← IO.FS.readFile input)).bind Json.getArr?)
-  let mut results : Array Json := #[]
-  for entry in cases do
-    let baseline ← get
-    let path ← ofExcept (entry.getObjValAs? String "path")
+/-- One batch entry, replayed with `replayFn`; the shared body of both batch commands. -/
+def batchEntry (replayFn : Lean.Name) (entry : Json) : CommandElabM Json := do
     let outcome ← (do
       try
       if ((entry.getObjVal? "hostContext").toOption.bind (fun h => (h.getObjValAs? String "kind").toOption)) == some "creation-try-source" then
@@ -614,7 +637,7 @@ def elabUpstreamBatch : CommandElab := fun stx => do
           message.data.toString
       unless diagnostics.isEmpty do return diagnosticFailure diagnostics
       liftTermElabM do
-        let term ← `($(mkCIdent ``replay) $(mkCIdent name)
+        let term ← `($(mkCIdent replayFn) $(mkCIdent name)
           $(mkCIdent (name ++ `report))
           ((Json.parse $(quote entry.compress)).toOption.getD Json.null))
         let expression ← Term.elabTermEnsuringType term (mkConst ``Json)
@@ -627,10 +650,82 @@ def elabUpstreamBatch : CommandElab := fun stx => do
         let status := if limited
           then "blocked" else "broken"
         pure (result status reason) : CommandElabM Json)
+    pure outcome
+
+private def batchRow (entry outcome : Json) (path : String) (extra : List (String × Json)) : Json :=
+  let fields := outcome.getObj?.toOption.map (·.toList) |>.getD []
+  let pipeline := (entry.getObjValAs? String "pipeline").toOption.getD "legacy"
+  Json.mkObj (("path", str path) :: ("pipeline", str pipeline) :: fields ++ extra)
+
+@[command_elab upstreamBatch]
+def elabUpstreamBatch : CommandElab := fun stx => do
+  let input := stx[1].isStrLit?.getD ""
+  let output := stx[3].isStrLit?.getD ""
+  let cases ← ofExcept ((Json.parse (← IO.FS.readFile input)).bind Json.getArr?)
+  let mut results : Array Json := #[]
+  for entry in cases do
+    let baseline ← get
+    let path ← ofExcept (entry.getObjValAs? String "path")
+    let outcome ← batchEntry ``replay entry
     set baseline
-    let fields := outcome.getObj?.toOption.map (·.toList) |>.getD []
-    let pipeline := (entry.getObjValAs? String "pipeline").toOption.getD "legacy"
-    results := results.push (Json.mkObj (("path", str path) :: ("pipeline", str pipeline) :: fields))
+    results := results.push (batchRow entry outcome path [])
+    IO.FS.writeFile output (toJson results |>.pretty)
+
+/-- The only accepted context profile. -/
+def referenceProfile : String := "df2-context/reference-1"
+
+syntax (name := upstreamBatchContext)
+  "#upstream_batch_context " str str str " to " str : command
+
+/-- Opt-in `df2-context/reference-1` batch (df2-state-relation/1.0.0 §0.2). Admission is
+checked, never self-asserted: the fixture's SHA-256 must be in the generator manifest and
+its real path outside `tests/upstream/`. Every host-context entry is blocked. Blocked
+entries are reported and counted, never executed under the profile. -/
+@[command_elab upstreamBatchContext]
+def elabUpstreamBatchContext : CommandElab := fun stx => do
+  let profile := stx[1].isStrLit?.getD ""
+  unless profile == referenceProfile do
+    throwError "unknown differential context profile: {profile}"
+  let manifestPath := stx[2].isStrLit?.getD ""
+  let input := stx[3].isStrLit?.getD ""
+  let output := stx[5].isStrLit?.getD ""
+  let manifestBytes ← IO.FS.readBinFile manifestPath
+  let manifestText ← ofExcept (String.fromUTF8? manifestBytes |>.elim (.error "manifest is not UTF-8") .ok)
+  let manifest ← ofExcept ((Json.parse manifestText).bind Json.getArr?)
+  let admitted ← manifest.toList.mapM fun (row : Json) => do
+    let digest ← ofExcept (row.getObjValAs? String "sha256")
+    unless digest.length == 64 && digest.all (fun c => c.isDigit || ('a' ≤ c && c ≤ 'f')) do
+      throwError "malformed manifest digest: {digest}"
+    pure digest
+  let upstreamRoot := (← IO.FS.realPath "tests/upstream").toString ++ "/"
+  let cases ← ofExcept ((Json.parse (← IO.FS.readFile input)).bind Json.getArr?)
+  -- Every row carries the manifest digest, so the caller binds it into the fixture identity.
+  let tag := [("context", str referenceProfile), ("manifestSha256", str (Sha256.hex manifestBytes))]
+  let mut results : Array Json := #[]
+  for entry in cases do
+    let baseline ← get
+    let path ← ofExcept (entry.getObjValAs? String "path")
+    let refusal : Option String ← do
+      if (entry.getObjVal? "hostContext").isOk then
+        pure (some "context profile excludes host-context entries")
+      else
+        match entry.getObjValAs? String "fixture" with
+        | .error _ => pure (some "context profile requires a fixture")
+        | .ok fixture =>
+          -- An unreadable fixture is a counted blocked row, never an aborted batch.
+          try
+            let real := (← IO.FS.realPath fixture).toString
+            if real.startsWith upstreamRoot then
+              pure (some "context profile limited to generated families")
+            else if admitted.contains (Sha256.hex (← IO.FS.readBinFile fixture)) then
+              pure none
+            else pure (some "context profile limited to generated families")
+          catch ex => pure (some s!"context profile fixture unreadable: {← ex.toMessageData.toString}")
+    let outcome ← match refusal with
+      | some reason => pure (result "blocked" reason)
+      | none => batchEntry ``replayReference entry
+    set baseline
+    results := results.push (batchRow entry outcome path tag)
     IO.FS.writeFile output (toJson results |>.pretty)
 
 end Solidity.Tools.Upstream
