@@ -3582,12 +3582,8 @@ import Solidity.Language.FixedPoint.Laws
 import Solidity.Language.FixedPoint.Literals
 import Solidity.Language.FixedPoint.Storage
 import Solidity.LeanInventory.Sound
-import Solidity.Lowering.G16.AddressLiterals
 import Solidity.Lowering.G16.Arithmetic
-import Solidity.Lowering.G16.Comparisons
-import Solidity.Lowering.G16.Complement
 import Solidity.Lowering.G16.PanicGuard
-import Solidity.Lowering.G16.SignedNegation
 import Solidity.Lowering.G16.UnsignedQuotRem
 import Solidity.Lowering.G17.Conditional
 import Solidity.Lowering.G17.IndexBounds
