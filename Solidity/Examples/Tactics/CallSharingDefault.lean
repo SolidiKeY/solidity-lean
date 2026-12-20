@@ -42,12 +42,15 @@ theorem defaultBox : ⊨ᶠ dl!{ [ uint y = f6(a); ] y >= a } := by
   sol_leaf
   sol_close
 
-/-- A conditional prefix composes with checked call sharing; both updates
-retain their original checked evaluation before the call is consumed. -/
-theorem joinedCall : ⊨ᶠ dl!{ a < 997 → ⟨ uint x = a;
+-- Each leaf is closed in a checked `leafN` theorem of its own
+-- (`sol_auto_theorem`, `Calculus/Closers.lean`): together they pass one
+-- declaration's heartbeats when the kernel check is counted.
+sol_auto_theorem joinedCall : ⊨ᶠ dl!{ a < 997 → ⟨ uint x = a;
     if (c == 1) { x = x + 1; } else { x = x + 2; };
     uint y = f6(x); ⟩ y >= a } := by
-  sol_prove (steps := 128)
-  sol_leaf
   sol_close
+/-- A conditional prefix composes with checked call sharing; both updates
+retain their original checked evaluation before the call is consumed. -/
+add_decl_doc joinedCall
+
 end Solidity.Examples.Tactics.CallSharingDefault

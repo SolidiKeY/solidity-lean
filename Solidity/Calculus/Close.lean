@@ -351,6 +351,15 @@ macro "sol_close_finish" : tactic => `(tactic|
          | grind [Close.lookupBy_uint_congr, Int.tmod_lt_of_pos, Int.lt_tmod_of_pos,
              Int.tmod_nonneg, Close.tmod_nonpos, Int.mul_tmod_left, Int.mul_tmod_right,
              Int.tdiv_eq_ediv_of_nonneg, Close.uintBitwise_and_self])
+    -- a quantified premise read at an opened (anonymised) index: its ground
+    -- instances first (`sol_close_all`, KeY's `allLeft`), then the
+    -- witnesses' ranges; an instance's key `⟨i.val, _⟩` is the index `i`
+    -- (`Subtype.eta`).  Tried before the nonlinear search, which such a
+    -- leaf would otherwise exhaust (`Examples/Tactics/AllLeftLater.lean`).
+    | (sol_close_all
+       all_goals (try sol_close_enrich)
+       all_goals (repeat' (first | intro _ | apply And.intro))
+       all_goals grind [Subtype.eta])
     -- Last, where a product remains: bounded literal/symbolic bound
     -- products, sign-guarded monotonicity and factor/difference squares.
     | (sol_close_nonlin
