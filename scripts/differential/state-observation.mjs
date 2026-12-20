@@ -778,13 +778,23 @@ export function generatedManifestV2(files) {
   return files.map(file => ({sha256:createHash('sha256').update(readFileSync(file)).digest('hex')}));
 }
 
-/** Lean source for one profile batch. Paths are JSON-quoted, never interpolated raw. */
-export function contextBatchCommandV2(manifest, input, output) {
+/** The Lean observer an observed profile row must name (`StateWire.boundarySnap`). */
+export const boundaryObserverV2 = 'Solidity.Tools.DifferentialObservationV2.Codec.StateWire.boundarySnap';
+
+/** Lean source for one profile batch. Paths are JSON-quoted, never interpolated raw.
+ * Opt-in `{observe: true}`: each row also carries `boundaries`, the boundary wire
+ * (`StateWire.boundarySnap`) after the default deployment and after each vector. */
+export function contextBatchCommandV2(manifest, input, output, {observe = false} = {}) {
   // JSON escapes such as \b and \f are not Lean string escapes: refuse control characters.
   for (const p of [manifest, input, output])
     check(typeof p === 'string' && p.length > 0 && !/[\u0000-\u001f\u007f]/.test(p) && p.isWellFormed(), 'batch path');
-  return 'import Solidity.Tools.Upstream\n#upstream_batch_context ' + JSON.stringify(referenceProfileV2) +
-    ' ' + JSON.stringify(manifest) + ' ' + JSON.stringify(input) + ' to ' + JSON.stringify(output) + '\n';
+  check(observe === true || observe === false, 'batch observe flag');
+  return 'import Solidity.Tools.Upstream\n' +
+    (observe ? 'import Solidity.Tools.DifferentialObservationV2\n' : '') +
+    '#upstream_batch_context ' + JSON.stringify(referenceProfileV2) +
+    ' ' + JSON.stringify(manifest) + ' ' + JSON.stringify(input) +
+    (observe ? ' observing ' + boundaryObserverV2 : '') +
+    ' to ' + JSON.stringify(output) + '\n';
 }
 
 /** A relation comparison needs the profile in the observation identity AND on every
@@ -1245,4 +1255,132 @@ export function checkSubsetV2(storageLayout) {
   const outside = Object.entries(types).filter(([, type]) => !subsetLabel.test(String(type.label)))
     .map(([id, type]) => ({type:id, label:String(type.label)}));
   return outside.length ? {status:'invalid', reason:'outside the v1 subset (§1a)', outside} : {status:'admitted'};
+}
+
+/** §3 vectors for the Lean replay of one reference sequence: step 0 is the creation,
+ * then one call per signature (no arguments, static returns). Each reached call's
+ * outcome becomes the vector's expectation, so the Lean replay stops (`broken`) at the
+ * first call whose outcome differs; `compareStateSequenceV2` reads Lean's own outcome
+ * from `observed`, never from these expectations. A call the reference did not complete
+ * gets a placeholder: the comparison ends before it. */
+export function stepVectorsV2(sequence, signatures) {
+  // The Lean replay needs at least one vector: a creation-only sequence is not compared.
+  check(Array.isArray(signatures) && signatures.length >= 1 && signatures.length === sequence.calls.length - 1 &&
+    signatures.every(s => typeof s === 'string' && s.length > 0), 'step vectors: one signature per call after the creation');
+  return signatures.map((signature, i) => {
+    const step = sequence.reached[i + 1];
+    const placeholder = {signature, args:[], failure:false, expected:[], revertBytes:[]};
+    if (!step || (step.status !== 'succeeded' && step.status !== 'failed') || typeof step.returnData !== 'string')
+      return placeholder;
+    check(/^0x([0-9a-f]{2})*$/.test(step.returnData), 'step vectors: return data');
+    const bytes = [...Buffer.from(step.returnData.slice(2), 'hex')];
+    if (step.status === 'failed') return {...placeholder, failure:true, revertBytes:bytes};
+    check(bytes.length % 32 === 0, 'step vectors: static returns only');
+    const words = step.returnData.slice(2).match(/.{64}/g) ?? [];
+    return {...placeholder, expected:words.map(w => BigInt('0x' + w).toString())};
+  });
+}
+
+const stepInconclusive = new Set(['invalid', 'exhausted', 'interrupted']);
+
+/** The return data a Lean outcome stands for: the revert bytes of a failed call, else
+ * the 32-byte words of its typed return values (raw calls: their return bytes). */
+function leanReturnData(lean) {
+  const hex = bytes => '0x' + Buffer.from(bytes).toString('hex');
+  check(typeof lean?.failed === 'boolean' && Array.isArray(lean.values) && Array.isArray(lean.revertBytes) &&
+    [...lean.revertBytes, ...(lean.returnBytes ?? [])].every(n => Number.isInteger(n) && n >= 0 && n < 256), 'Lean outcome');
+  if (lean.failed) { check(lean.values.length === 0, 'Lean outcome: values on a failed call'); return hex(lean.revertBytes); }
+  if (lean.calldataBytes !== undefined) return hex(lean.returnBytes ?? []);
+  return '0x' + lean.values.map(v => {
+    check(typeof v === 'string' && /^(0|[1-9][0-9]*)$/.test(v) && BigInt(v) < 2n ** 256n, 'Lean outcome: word');
+    return BigInt(v).toString(16).padStart(64, '0');
+  }).join('');
+}
+
+/** §3 over one sequence on one deployment. `sequence` comes from
+ * `observeReferenceSequenceV2` (step 0 the creation); `row` is the observed profile row
+ * of the Lean replay of `stepVectorsV2(sequence, …)`; `layout` and `context` are those of
+ * `checkStateRelationV2` (layout admitted, subset checked by the caller); `signatures`
+ * those given to `stepVectorsV2`. Lean boundary k pairs with reference step k, and Lean
+ * outcome k-1 with call k (checked by signature). At each step the outcome (status and return data) and
+ * then R(σ_k, W_k) are compared. The first violation is the mismatch (`at`); later steps
+ * are still reported but never credited; an inconclusive step ends the comparison. */
+export function compareStateSequenceV2(layout, row, sequence, context, signatures) {
+  check(Array.isArray(signatures) && signatures.length === sequence.calls.length - 1, 'compare: one signature per call');
+  const steps = [];
+  let at = null;
+  // A reported mismatch stands: a later invalid or inconclusive step cannot hide it.
+  const done = (status, extra = {}) => ({status: at !== null ? 'mismatch' : status, at, steps,
+    credited:steps.slice(0, at ?? steps.length).filter(s => s.verdict === 'agree').length, ...extra});
+  if (row?.context !== referenceProfileV2 || row.observer !== boundaryObserverV2 ||
+      !Array.isArray(row.boundaries) || !Array.isArray(row.observed))
+    return done('invalid', {reason:'not an observed profile row'});
+  const leanStop = row.status === 'working' ? null : String(row.reason);
+  // A finished replay reports every outcome and boundary: a missing one is a malformed row.
+  const missing = () => { if (leanStop === null) { verdictInvalid('finished Lean row lacks this step'); return true; } return false; };
+  let verdictInvalid;
+  for (const [k, ref] of sequence.reached.entries()) {
+    const step = {index:k, identity:ref.identity};
+    steps.push(step);
+    const verdict = (v, detail = {}) => { Object.assign(step, {verdict:v}, detail); if (v === 'mismatch' && at === null) at = k; };
+    verdictInvalid = reason => verdict('invalid', {reason});
+    if (stepInconclusive.has(ref.status) || ref.observation !== 'captured') {
+      verdict('inconclusive', {reason:'reference step ' + (ref.observation === 'incomplete' ? 'incomplete' : ref.status)});
+      return done('inconclusive');
+    }
+    if (k === 0) {
+      if (ref.status !== 'succeeded' || !ref.created) {
+        if (row.boundaries.length) { verdict('mismatch', {reason:'the reference creation failed'}); continue; }
+        verdict('inconclusive', {reason:'creation failed on both sides'}); return done('inconclusive');
+      }
+    } else {
+      const lean = row.observed[k - 1];
+      if (lean === undefined && missing()) return done('invalid');
+      if (lean === undefined) {
+        // The Lean replay stopped before this call's outcome: only a model panic against
+        // an ABI panic is inconclusive by §3; any other panic is a mismatch.
+        if (leanStop !== null && /generic model panic/.test(leanStop)) {
+          const panic = ref.status === 'failed' && ref.exception === 'revert' && /^0x4e487b71[0-9a-f]{64}$/.test(ref.returnData);
+          verdict(panic ? 'inconclusive' : 'mismatch', {reason:'Lean panic'});
+          return done(panic ? 'inconclusive' : 'mismatch');
+        }
+        verdict('inconclusive', {reason:'Lean stopped: ' + leanStop}); return done('inconclusive');
+      }
+      if (lean.signature !== signatures[k - 1]) {
+        verdict('invalid', {reason:'Lean outcome for another call: ' + lean.signature}); return done('invalid');
+      }
+      let data;
+      try { data = leanReturnData(lean); }
+      catch (error) { verdict('invalid', {reason:String(error)}); return done('invalid'); }
+      if (lean.failed !== (ref.status === 'failed') || data !== ref.returnData) {
+        verdict('mismatch', {reason:'outcome', lean:{failed:lean.failed, returnData:data},
+          reference:{status:ref.status, returnData:ref.returnData}});
+        continue;
+      }
+      // An EVM failure other than revert has no Lean counterpart: a candidate for triage.
+      if (ref.status === 'failed' && ref.exception !== 'revert') {
+        verdict('mismatch', {reason:'triage: reference ' + ref.exception}); continue;
+      }
+    }
+    const wire = row.boundaries[k];
+    if (wire === undefined && missing()) return done('invalid');
+    // A Lean deployment that reverted or panicked (`broken`) against a succeeded creation.
+    if (wire === undefined && k === 0 && /unexpected default deployment failure/.test(leanStop)) {
+      verdict('mismatch', {reason:'Lean deployment failed'}); return done('mismatch');
+    }
+    if (wire === undefined) { verdict('inconclusive', {reason:'Lean stopped: ' + leanStop}); return done('inconclusive'); }
+    let relation;
+    try {
+      const after = ref.boundaries.after;
+      relation = checkStateRelationV2(layout, parseBoundaryV2(wire), after.world, after.transient, context);
+    } catch (error) { verdict('invalid', {reason:String(error)}); return done('invalid'); }
+    if (relation.status === 'invalid') { verdict('invalid', {failures:relation.failures}); return done('invalid'); }
+    verdict(relation.status, {failures:relation.failures, assumptions:relation.assumptions});
+  }
+  // Every Lean boundary pairs with a reached step: a longer Lean record is not this sequence.
+  if (row.boundaries.length > sequence.reached.length)
+    return done('invalid', {reason:'more Lean boundaries than reference steps'});
+  // Every step agreed: only a finished replay may say so.
+  if (leanStop !== null) return done('invalid', {reason:'a stopped Lean row reports every step'});
+  return done('agree');
 }
