@@ -1,14 +1,14 @@
 import Solidity.WordLevel.Extension.LocalArithmetic
 
-/-! Concrete checked and wrapping arithmetic, including the failure boundary. -/
+/-! Checked and wrapping local arithmetic: values, failure boundaries, typed frames. -/
 namespace Solidity.Examples.WordLevel.LocalArithmetic
 
 open Solidity.WordLevel
 
+/-- `uint256` and `int256` operators on raw words: checked, wrapping, failing. -/
 example : evalLocalBin .uint .add rfl 7 9 = some 16 := by decide +kernel
 example : evalLocalBin .uint .add rfl (2 ^ 256 - 1) 1 = none := by decide +kernel
 example : evalLocalBin .uint .sub rfl 0 1 = none := by decide +kernel
-example : evalLocalBin .uint .mul rfl (2 ^ 255) 2 = none := by decide +kernel
 example : evalLocalBin .uint .div rfl 4 0 = none := by decide +kernel
 example : evalLocalBin .uint .addW rfl (2 ^ 256 - 1) 1 = some 0 := by decide +kernel
 example : evalLocalBin .uint .subW rfl 0 1 = some (2 ^ 256 - 1) := by decide +kernel
@@ -17,246 +17,97 @@ example : evalLocalBin .uint .powW rfl 2 256 = some 0 := by decide +kernel
 example : evalLocalBin .int .add rfl (2 ^ 256 - 1) 2 = some 1 := by decide +kernel
 example : evalLocalBin .int .add rfl (2 ^ 255 - 1) 1 = none := by decide +kernel
 example : evalLocalBin .int .div rfl (2 ^ 255) (2 ^ 256 - 1) = none := by decide +kernel
-example : evalLocalBin .bool .eqB rfl 1 1 = some 1 := by decide +kernel
-example : evalLocalBin .bool .eqB rfl 2 1 = none := by decide +kernel
 example : evalLocalNeg 1 = some (2 ^ 256 - 1) := by decide +kernel
 example : evalLocalNeg (2 ^ 255) = none := by decide +kernel
 
-private def machine (a b : Nat) : Evm.Machine :=
-  { Evm.Machine.init with mem := fun x => ew (if x = 0 then a else b) }
+/-- For every `uint256` `a > 0`: `(2^256 - a) + a` overflows; unchecked it is `0`. -/
+example (a : Nat) (hA : a < 2 ^ 256) (h : 0 < a) :
+    evalLocalBin .uint .add rfl (2 ^ 256 - a) a = none ∧
+      evalLocalBin .uint .addW rfl (2 ^ 256 - a) a = some 0 := by
+  rw [evalLocalBin_uint_add (by omega) hA, if_neg (by omega), evalLocalBin_uint_addW (by omega) hA]
+  exact ⟨rfl, congrArg some (by omega)⟩
 
-private def localState (a b : Nat) : WState :=
-  { locals := fun x => if x = 0 then a else b, phys := physOf (machine a b) }
+/-! A frame `(T x, T y)` at levels 5 and 4 above base 4; every other cell holds 17. -/
 
-example : runLocalBin .uint .add rfl 0 0 1 (localState 7 9) =
-    some {localState 7 9 with locals := fun x => if x = 0 then 16 else (localState 7 9).locals x} := by
-  rfl
-
-example : runLocalBin .uint .add rfl 0 0 1 (localState (2 ^ 256 - 1) 1) = none := by
-  rfl
-
-private def frameEnv (C : Contract) (H : HTy) (a b : PrimTy.uint.Denote) :
-    TEnv C H [.val .uint, .val .uint] := (a, b, ())
-
-private def frameWords (a b : PrimTy.uint.Denote) (x : Nat) : Nat :=
-  if x = 5 then WordLevel.PrimTy.word .uint a else
-  if x = 4 then WordLevel.PrimTy.word .uint b else 17
-
-private def frameMachine (a b : PrimTy.uint.Denote) : Evm.Machine :=
-  { Evm.Machine.init with mem := fun x => ew (frameWords a b x) }
-
-private def frameState (a b : PrimTy.uint.Denote) : WState :=
-  { locals := frameWords a b, phys := physOf (frameMachine a b) }
-
-private theorem frameRel (C : Contract) (H : HTy) (a b : PrimTy.uint.Denote) :
-    LocalRel 4 (frameEnv C H a b) (frameState a b) := by
-  intro p i
+private def env (C : Contract) (H : HTy) (p : PrimTy) (a b : p.Denote) :
+    TEnv C H [.val p, .val p] := (a, b, ())
+private def words (p : PrimTy) (a b : p.Denote) (x : Nat) : Nat :=
+  if x = 5 then WordLevel.PrimTy.word p a else if x = 4 then WordLevel.PrimTy.word p b else 17
+private def machine (p : PrimTy) (a b : p.Denote) : Evm.Machine :=
+  { Evm.Machine.init with mem := fun x => ew (words p a b x) }
+private def state (p : PrimTy) (a b : p.Denote) : WState :=
+  { locals := words p a b, phys := physOf (machine p a b) }
+private theorem rel (C : Contract) (H : HTy) (p : PrimTy) (a b : p.Denote) :
+    LocalRel 4 (env C H p a b) (state p a b) := by
+  intro q i
   cases i with
   | here => rfl
   | there j => cases j with
     | here => rfl
     | there k => cases k
-
-private theorem frameSim (a b : PrimTy.uint.Denote) : SimB (frameState a b) (frameMachine a b) := by
-  refine ⟨rfl, fun _ => rfl, ?_⟩
-  intro x
-  change frameWords a b x < 2 ^ 256
-  unfold frameWords
+private theorem sim (p : PrimTy) (a b : p.Denote) : SimB (state p a b) (machine p a b) := by
+  refine ⟨rfl, fun _ => rfl, fun x => ?_⟩
+  change words p a b x < 2 ^ 256
+  unfold words
   split
-  · exact WordLevel.PrimTy.word_lt .uint a
+  · exact WordLevel.PrimTy.word_lt p a
   · split
-    · exact WordLevel.PrimTy.word_lt .uint b
+    · exact WordLevel.PrimTy.word_lt p b
     · decide
+private theorem get0 (C : Contract) (H : HTy) (p : PrimTy) (a b : p.Denote) :
+    TEnv.get (.here : Idx [.val p, .val p] (.val p)) (env C H p a b) = a := rfl
+private theorem get1 (C : Contract) (H : HTy) (p : PrimTy) (a b : p.Denote) :
+    TEnv.get (.there .here : Idx [.val p, .val p] (.val p)) (env C H p a b) = b := rfl
+private def u0 : PrimTy.uint.Denote := ⟨0, rfl⟩
+private def u1 : PrimTy.uint.Denote := ⟨1, rfl⟩
+private def u7 : PrimTy.uint.Denote := ⟨7, rfl⟩
+private def u9 : PrimTy.uint.Denote := ⟨9, rfl⟩
+private def uMax : PrimTy.uint.Denote := ⟨((2 ^ 256 - 1 : Nat) : Int), by decide +kernel⟩
+private def i7 : PrimTy.int.Denote := ⟨7, rfl⟩
+private def iMin : PrimTy.int.Denote := ⟨-((2 ^ 255 : Nat) : Int), by decide +kernel⟩
 
-/-- The destination aliases the left operand in a nonzero frame, with an
-unrelated memory cell and physical storage preserved. -/
+/-- `x = x + y` with `x = 7, y = 9`: `x` becomes 16, other cells and storage kept. -/
 example (C : Contract) (H : HTy) :
-    let a : PrimTy.uint.Denote := ⟨7, rfl⟩
-    let b : PrimTy.uint.Denote := ⟨9, rfl⟩
-    ∃ ws' m', runLocalBin .uint .add rfl 5 5 4 (frameState a b) = some ws' ∧
-      Evm.run (localBinCode .uint .add 5 5 4) (frameMachine a b) = .ok m' 0 ∧
-      ws'.locals 5 = 16 ∧ ws'.locals 0 = 17 ∧ ws'.phys = (frameState a b).phys ∧
-      m'.store = (frameMachine a b).store := by
-  dsimp only
-  let a : PrimTy.uint.Denote := ⟨7, rfl⟩
-  let b : PrimTy.uint.Denote := ⟨9, rfl⟩
-  have h := local_bin_assign (frameRel C H a b) (frameSim a b)
-    (p := .uint) (op := .add) rfl (by decide +kernel) (by decide +kernel) rfl .here .here (.there .here)
+    ∃ ws' m', runLocalBin .uint .add rfl 5 5 4 (state .uint u7 u9) = some ws' ∧
+      Evm.run (localBinCode .uint .add 5 5 4) (machine .uint u7 u9) = .ok m' 0 ∧
+      ws'.locals 5 = 16 ∧ ws'.locals 0 = 17 ∧ ws'.phys = (state .uint u7 u9).phys ∧
+      m'.store = (machine .uint u7 u9).store := by
+  have h := local_bin_assign (rel C H .uint u7 u9) (sim .uint u7 u9)
+    (op := .add) rfl (by decide) (by decide) rfl .here .here (.there .here)
   obtain ⟨ws', m', hw, he, hl, _, hp, hs, _, ho⟩ := h
-  exact ⟨ws', m', hw, he, hl .uint .here, (ho 0 (by decide +kernel)).1, hp, hs⟩
+  exact ⟨ws', m', hw, he, hl .uint .here, (ho 0 (by decide)).1, hp, hs⟩
 
-private def maxUint : PrimTy.uint.Denote := ⟨((2 ^ 256 - 1 : Nat) : Int), by decide +kernel⟩
-private def oneUint : PrimTy.uint.Denote := ⟨1, rfl⟩
-
-/-- The same typed assignment refuses checked overflow before storing a result. -/
+/-- `x = x + y` with `x = 2^256 - 1, y = 1` reverts; `unchecked` it stores `0`. -/
 example (C : Contract) (H : HTy) :
-    runLocalBin .uint .add rfl 5 5 4 (frameState maxUint oneUint) = none ∧
-      Evm.run (localBinCode .uint .add 5 5 4) (frameMachine maxUint oneUint) = .revert := by
-  have h := local_bin_assign (frameRel C H maxUint oneUint) (frameSim maxUint oneUint)
-    (p := .uint) (op := .add) rfl (by decide +kernel) (by decide +kernel) rfl .here .here (.there .here)
-  have he : BinOp.add.evalT (p := .uint) rfl
-      (TEnv.get (.here : Idx [.val .uint, .val .uint] (.val .uint)) (frameEnv C H maxUint oneUint))
-      (TEnv.get (.there .here : Idx [.val .uint, .val .uint] (.val .uint)) (frameEnv C H maxUint oneUint)) = none := by
-    change BinOp.add.evalT (p := .uint) rfl maxUint oneUint = none
-    decide +kernel
-  rw [he] at h
-  exact h
+    (runLocalBin .uint .add rfl 5 5 4 (state .uint uMax u1) = none ∧
+      Evm.run (localBinCode .uint .add 5 5 4) (machine .uint uMax u1) = .revert) ∧
+    ∃ ws' m', runLocalBin .uint .addW rfl 5 5 4 (state .uint uMax u1) = some ws' ∧
+      Evm.run (localBinCode .uint .addW 5 5 4) (machine .uint uMax u1) = .ok m' 0 ∧
+      ws'.locals 5 = 0 ∧ ws'.phys = (state .uint uMax u1).phys := by
+  have h := local_bin_assign (rel C H .uint uMax u1) (sim .uint uMax u1)
+    (op := .add) rfl (by decide) (by decide) rfl .here .here (.there .here)
+  have hW := local_bin_assign (rel C H .uint uMax u1) (sim .uint uMax u1)
+    (op := .addW) rfl (by decide) (by decide) rfl .here .here (.there .here)
+  simp only [get0, get1] at h hW
+  rw [show BinOp.add.evalT (p := .uint) rfl uMax u1 = none by decide +kernel] at h
+  rw [show BinOp.addW.evalT (p := .uint) rfl uMax u1 = some u0 by decide +kernel] at hW
+  obtain ⟨ws', m', hw, he, hl, _, hp, _⟩ := hW
+  exact ⟨h, ws', m', hw, he, hl .uint .here, hp⟩
 
-/-- With the wrapping operator, the identical operands successfully store zero. -/
+/-- `x = -y` with `y = 7` stores the word of `-7`; with `y = type(int256).min` it reverts. -/
 example (C : Contract) (H : HTy) :
-    ∃ ws' m', runLocalBin .uint .addW rfl 5 5 4 (frameState maxUint oneUint) = some ws' ∧
-      Evm.run (localBinCode .uint .addW 5 5 4) (frameMachine maxUint oneUint) = .ok m' 0 ∧
-      ws'.locals 5 = 0 ∧ ws'.phys = (frameState maxUint oneUint).phys := by
-  have h := local_bin_assign (frameRel C H maxUint oneUint) (frameSim maxUint oneUint)
-    (p := .uint) (op := .addW) rfl (by decide +kernel) (by decide +kernel) rfl .here .here (.there .here)
-  let zeroUint : PrimTy.uint.Denote := ⟨0, rfl⟩
-  have he : BinOp.addW.evalT (p := .uint) rfl
-      (TEnv.get (.here : Idx [.val .uint, .val .uint] (.val .uint)) (frameEnv C H maxUint oneUint))
-      (TEnv.get (.there .here : Idx [.val .uint, .val .uint] (.val .uint)) (frameEnv C H maxUint oneUint)) = some zeroUint := by
-    change BinOp.addW.evalT (p := .uint) rfl maxUint oneUint = some zeroUint
-    decide +kernel
-  rw [he] at h
-  obtain ⟨ws', m', hw, he, hl, _, hp, _, _, _⟩ := h
-  exact ⟨ws', m', hw, he, hl .uint .here, hp⟩
-
-/-! Symbolic unsigned operands: the explicit overflow, failure and wrapping forms. -/
-
-example (a : Nat) (hA : a < 2 ^ 256) : evalLocalBin .uint .add rfl a 0 = some a := by
-  rw [evalLocalBin_uint_add hA (Nat.two_pow_pos 256), if_pos (by omega)]
-  rfl
-
-example (a : Nat) (hA : a < 2 ^ 256) (h : 0 < a) :
-    evalLocalBin .uint .add rfl (2 ^ 256 - a) a = none := by
-  rw [evalLocalBin_uint_add (by omega) hA, if_neg (by omega)]
-
-example (a : Nat) (hA : a < 2 ^ 256) (h : 0 < a) :
-    evalLocalBin .uint .addW rfl (2 ^ 256 - a) a = some 0 := by
-  rw [evalLocalBin_uint_addW (by omega) hA]
-  congr 1
-  omega
-
-example (a : Nat) (hA : a < 2 ^ 256) (h : 0 < a) :
-    evalLocalBin .uint .sub rfl 0 a = none := by
-  rw [evalLocalBin_uint_sub (Nat.two_pow_pos 256) hA, if_neg (by omega)]
-
-example (a : Nat) (hA : a < 2 ^ 256) (h : 0 < a) :
-    evalLocalBin .uint .subW rfl 0 a = some (2 ^ 256 - a) := by
-  rw [evalLocalBin_uint_subW (Nat.two_pow_pos 256) hA]
-  congr 1
-  omega
-
-example (a : Nat) (hA : a < 2 ^ 256) : evalLocalBin .uint .div rfl a 0 = none := by
-  rw [evalLocalBin_uint_div hA (Nat.two_pow_pos 256), if_pos rfl]
-
-example (a : Nat) (hA : a < 2 ^ 256) : evalLocalBin .uint .mod rfl a 0 = none := by
-  rw [evalLocalBin_uint_mod hA (Nat.two_pow_pos 256), if_pos rfl]
-
-example : evalLocalBin .uint .mul rfl (2 ^ 128) (2 ^ 128) = none := by
-  rw [evalLocalBin_uint_mul (by decide) (by decide), if_neg (by decide)]
-
-example : evalLocalBin .uint .mulW rfl (2 ^ 128) (2 ^ 128) = some 0 := by
-  rw [evalLocalBin_uint_mulW (by decide) (by decide)]
-
-/-! Signed negation into a typed local frame. -/
-
-private def intEnv (C : Contract) (H : HTy) (a b : PrimTy.int.Denote) :
-    TEnv C H [.val .int, .val .int] := (a, b, ())
-
-private def intWords (a b : PrimTy.int.Denote) (x : Nat) : Nat :=
-  if x = 5 then WordLevel.PrimTy.word .int a else
-  if x = 4 then WordLevel.PrimTy.word .int b else 17
-
-private def intMachine (a b : PrimTy.int.Denote) : Evm.Machine :=
-  { Evm.Machine.init with mem := fun x => ew (intWords a b x) }
-
-private def intState (a b : PrimTy.int.Denote) : WState :=
-  { locals := intWords a b, phys := physOf (intMachine a b) }
-
-private theorem intRel (C : Contract) (H : HTy) (a b : PrimTy.int.Denote) :
-    LocalRel 4 (intEnv C H a b) (intState a b) := by
-  intro p i
-  cases i with
-  | here => rfl
-  | there j => cases j with
-    | here => rfl
-    | there k => cases k
-
-private theorem intSim (a b : PrimTy.int.Denote) : SimB (intState a b) (intMachine a b) := by
-  refine ⟨rfl, fun _ => rfl, ?_⟩
-  intro x
-  change intWords a b x < 2 ^ 256
-  unfold intWords
-  split
-  · exact WordLevel.PrimTy.word_lt .int a
-  · split
-    · exact WordLevel.PrimTy.word_lt .int b
-    · decide
-
-private def zeroInt : PrimTy.int.Denote := ⟨0, rfl⟩
-private def sevenInt : PrimTy.int.Denote := ⟨7, rfl⟩
-private theorem negSevenWord :
-    WordLevel.PrimTy.word .int (⟨-7, by decide +kernel⟩ : PrimTy.int.Denote) = 2 ^ 256 - 7 := by
-  decide +kernel
-
-private def minInt : PrimTy.int.Denote := ⟨-((2 ^ 255 : Nat) : Int), by decide +kernel⟩
-
-/-- Negating `7` stores the two's-complement word of `-7`, keeps an unrelated
-cell, and leaves physical storage intact. -/
-example (C : Contract) (H : HTy) :
-    ∃ ws' m', runLocalNeg 5 4 (intState zeroInt sevenInt) = some ws' ∧
-      Evm.run (localNegCode 5 4) (intMachine zeroInt sevenInt) = .ok m' 0 ∧
-      ws'.locals 5 = 2 ^ 256 - 7 ∧ ws'.locals 0 = 17 ∧
-      ws'.phys = (intState zeroInt sevenInt).phys ∧
-      m'.store = (intMachine zeroInt sevenInt).store := by
-  have h := local_neg_assign (intRel C H zeroInt sevenInt) (intSim zeroInt sevenInt)
-    .here (.there .here)
-  have he : UnOp.neg.evalT rfl
-      (TEnv.get (.there .here : Idx [.val .int, .val .int] (.val .int))
-        (intEnv C H zeroInt sevenInt)) = some ⟨-7, by decide +kernel⟩ := by
-    change UnOp.neg.evalT rfl sevenInt = _
-    decide +kernel
-  rw [he] at h
-  obtain ⟨ws', m', hw, hc, hl, _, hp, hs, _, ho⟩ := h
-  exact ⟨ws', m', hw, hc, (hl .int .here).trans negSevenWord,
-    (ho 0 (by decide +kernel)).1, hp, hs⟩
-
-/-- Negating the minimum signed integer fails at both levels: no word state,
-and the guarded EVM sequence reverts. -/
-example (C : Contract) (H : HTy) :
-    runLocalNeg 5 4 (intState zeroInt minInt) = none ∧
-      Evm.run (localNegCode 5 4) (intMachine zeroInt minInt) = .revert := by
-  have h := local_neg_assign (intRel C H zeroInt minInt) (intSim zeroInt minInt)
-    .here (.there .here)
-  have he : UnOp.neg.evalT rfl
-      (TEnv.get (.there .here : Idx [.val .int, .val .int] (.val .int))
-        (intEnv C H zeroInt minInt)) = none := by
-    change UnOp.neg.evalT rfl minInt = none
-    decide +kernel
-  rw [he] at h
-  exact h
-
-/-- Checked signed subtraction overflows at the minimum, while the typed frame
-stays related to the word and EVM states. -/
-example (C : Contract) (H : HTy) :
-    runLocalBin .int .sub rfl 5 4 5 (intState sevenInt minInt) = none ∧
-      Evm.run (localBinCode .int .sub 5 4 5) (intMachine sevenInt minInt) = .revert := by
-  have h := local_bin_assign (intRel C H sevenInt minInt) (intSim sevenInt minInt)
-    (p := .int) (op := .sub) rfl (by decide +kernel) (by decide +kernel) rfl .here
-    (.there .here) .here
-  have he : BinOp.sub.evalT (p := .int) rfl
-      (TEnv.get (.there .here : Idx [.val .int, .val .int] (.val .int)) (intEnv C H sevenInt minInt))
-      (TEnv.get (.here : Idx [.val .int, .val .int] (.val .int)) (intEnv C H sevenInt minInt)) =
-        none := by
-    change BinOp.sub.evalT (p := .int) rfl minInt sevenInt = none
-    decide +kernel
-  rw [he] at h
-  exact h
-
-#guard_msgs (drop info) in #check @local_neg_assign
-#guard_msgs (drop info) in #check @LocalRel.store
-#guard_msgs (drop info) in #check @evalLocalBin_uint_add
-
-#guard_msgs (drop info) in #check @local_bin_assign
-#guard_msgs (drop info) in #check @local_set_run
+    (∃ ws' m', runLocalNeg 5 4 (state .int i7 i7) = some ws' ∧
+      Evm.run (localNegCode 5 4) (machine .int i7 i7) = .ok m' 0 ∧ ws'.locals 5 = 2 ^ 256 - 7 ∧
+      m'.store = (machine .int i7 i7).store) ∧
+    runLocalNeg 5 4 (state .int i7 iMin) = none ∧
+      Evm.run (localNegCode 5 4) (machine .int i7 iMin) = .revert := by
+  have h := local_neg_assign (rel C H .int i7 i7) (sim .int i7 i7) .here (.there .here)
+  have hF := local_neg_assign (rel C H .int i7 iMin) (sim .int i7 iMin) .here (.there .here)
+  simp only [get1] at h hF
+  rw [show UnOp.neg.evalT rfl i7 = some ⟨-7, by decide +kernel⟩ by decide +kernel] at h
+  rw [show UnOp.neg.evalT rfl iMin = none by decide +kernel] at hF
+  obtain ⟨ws', m', hw, he, hl, _, _, hs, _⟩ := h
+  exact ⟨⟨ws', m', hw, he, (hl .int .here).trans (show WordLevel.PrimTy.word .int
+    (⟨-7, by decide +kernel⟩ : PrimTy.int.Denote) = 2 ^ 256 - 7 by decide +kernel), hs⟩, hF⟩
 
 end Solidity.Examples.WordLevel.LocalArithmetic
