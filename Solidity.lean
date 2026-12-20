@@ -3552,6 +3552,7 @@ import Solidity.Goals.Playground
 import Solidity.Goals.ProseCalibrated
 import Solidity.Goals.ProseRatioRuleSound
 import Solidity.Goals.ReentrancyShowcase
+import Solidity.Goals.SessionLiftV3DiagramV4
 import Solidity.Goals.Shrink
 import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.SpecStrengthChecked

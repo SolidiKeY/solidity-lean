@@ -76,6 +76,7 @@ import Solidity.Examples.Goals.Optimized
 import Solidity.Examples.Goals.Pins
 import Solidity.Examples.Goals.Plan
 import Solidity.Examples.Goals.ProseCalibrated
+import Solidity.Examples.Goals.SessionLiftV3DiagramV4
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.StructuralTotalWide
