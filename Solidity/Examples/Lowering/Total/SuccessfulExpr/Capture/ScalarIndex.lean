@@ -122,4 +122,65 @@ theorem bytes_capture : ∃ out, captureExpr C e { funs := [] } (bytesCtx, 1) {}
     ([("se7", .alias (.fixed .uint 3) rows)], 1)) with
   | .error _ => true
   | _ => false
+-- `Packed storage p`, `p.a` (a `uint8` member), in storage and memory: a fresh `se1` at the
+-- member's `structWidths` width 8 (`capture_struct_scalar_member_context`).
+#guard match ((captureExpr C (.field (.name "p") "a")).runFrom { funs := [] }
+    ([("p", .alias (.struct "Packed") [])], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
+#guard match ((captureExpr C (.field (.name "p") "a")).runFrom { funs := [] }
+    ([("p", .mem (.struct "Packed") [])], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
+-- `p.b` (an `int16` member) has width 16 (`struct_scalar_member_width`).
+#guard widthIn C [("p", .alias (.struct "Packed") [])] (.field (.name "p") "b") == 16
+-- The pair `(se7[i], true)` prepared with the identity callback: `[se1, true]`, with `se1` at
+-- width 8 (`hoist_scalar_index_pair_context`).
+#guard match ((hoistArgsWith C (fun e => pure ([], e))
+    [.index (.name "se7") (.name "i"), .bool true]).runFrom { funs := [] }
+    (es ++ [("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, [.name "se1", .bool true]), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
+-- The pair `(i, true)`: a name first and no effect or checked narrow operation after it passes
+-- through unchanged
+-- (`hoist_name_pair_eq`).
+#guard match ((hoistArgsWith C (fun e => pure ([], e))
+    [.name "i", .bool true]).runFrom { funs := [] } ([("i", .val .uint 256 [])], 1)) with
+  | .ok (([], [.name "i", .bool true]), [("i", .val .uint 256 [])], 1) => true
+  | _ => false
+-- The pair `(se7[i], true)` over `uint8[3] se7`: `[se1, true]`, with `se1` at width 8
+-- (`hoist_fixed_scalar_index_pair_context`).
+#guard match ((hoistArgsWith C (fun e => pure ([], e))
+    [.index (.name "se7") (.name "i"), .bool true]).runFrom { funs := [] }
+    ([("se7", .alias (.fixed .uint 3) rows), ("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, [.name "se1", .bool true]), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
+/-- A contract with a state `uint16[] v`. -/
+private def CV : Contract := { vars := [("v", .ref (.array (.prim .uint)))], widths := [("v[]", 16)] }
+-- `v[i]` on the state array: a fresh `se1` at the contract's width 16
+-- (`capture_state_scalar_index_context`).
+#guard match ((captureExpr CV (.index (.name "v") (.name "i"))).runFrom { funs := [] }
+    ([("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 16 _) :: _, 2) => true
+  | _ => false
+/-- A contract with a state `Packed pk`. -/
+private def CP : Contract := { vars := [("pk", .ref (.struct "Packed"))] }
+-- `pk.a` on the state struct: a fresh `se1` at the member's `structWidths` width 8
+-- (`capture_state_scalar_member_context`).
+#guard match ((captureExpr CP (.field (.name "pk") "a")).runFrom { funs := [] } ([], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
+-- `m[i]` on a local `mapping(uint => uint8) storage m`: a fresh `se1` at width 8
+-- (`capture_mapping_scalar_index_context`).
+#guard match ((captureExpr C (.index (.name "m") (.name "i"))).runFrom { funs := [] }
+    ([("m", .alias (.mapping .uint (.prim .uint)) [("[]", 8)]), ("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
+-- `m[i]` on a local `mapping(string => uint8) storage m` (key erased to its hash): a fresh
+-- `se1` at width 8 (`capture_hashed_mapping_scalar_index_context`).
+#guard match ((captureExpr C (.index (.name "m") (.name "i"))).runFrom { funs := [] }
+    ([("m", .alias (.mapping .uint (.prim .uint)) [("{}#hash", 1), ("[]", 8)]),
+      ("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex

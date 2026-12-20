@@ -55,83 +55,37 @@ import Solidity.Examples.RedTeam.Typing.Mutability
 import Solidity.Examples.RedTeam.Typing.NarrowRootWrite
 import Solidity.Soundness.RedTeam.Census
 
-/-! # Red-team corpus closure (statement data for `Solidity.Goals.soundnessRedTeam`)
-
-Decision H7150 (Q-RT1) chose **corpus closure** as the statement of `soundnessRedTeam`.  This
-regression ratchet pins the known defects, so each fix edits it; it is not a general soundness claim.
-
-**Statement.** `RedTeamCorpusClosed` says: every catalogued red-team finding is closed by a named,
-kernel-checked regression, and the regression has exactly the expected outcome.  A finding is one
-corpus module; its `outcome` is the conjunction of the exact types of the named witness
-theorems (`type_of% @name`), so the statement changes whenever a witness changes its statement,
-and the proof `Solidity.Soundness.red_team` (`Soundness/RedTeam/Closed.lean`) cites each witness
-by name.  "Exact expected outcome" means the kernel part of the finding: where the contradicting
-side is a solc run, a Node test or a printed `#guard_msgs`, the witness is the model's half only,
-and `partialEvidence` names the module and where the rest of the evidence lives.
-
-**What it is not.** Corpus closure records that the regressions *hold*; most of them pin a
-defect (a proved obligation that a run contradicts, a model run that differs from solc).  It is
-not a soundness theorem of the calculus, the elaborator or the compiler, and a later fix that
-removes a defect must change the witness and therefore this statement.
-
-**Classification.** `Family` follows the corpus directories; `Kind` is the kind of finding.
-`catalogue` lists the 42 findings the statement covers (at least one kernel proposition per
-module).  `uncovered` lists the 13 modules it cannot cover yet, with the reason: their evidence is
-`#guard`/`#guard_msgs` evaluation or `run_elab` metaprogramming (an axiom query, a lint
-blind spot shown by an external Node test), which is checked when the module builds but is no
-proposition the kernel holds.  Covered modules with additional evaluation-only or external evidence say so
-in `partialEvidence`.  `#red_team_census` (below) fails unless the two lists partition exactly
-the imported modules under `Solidity.Examples.RedTeam` and `Solidity.Counterexamples`.
-
-**Layering.** The witnesses are the corpus's own theorems, so this module imports the corpus
-modules under `Solidity.Examples.RedTeam` and `Solidity.Counterexamples` (as
-`Goals/SumInvariants.lean` imports its examples).  The goal module `Goals/SoundnessRedTeam.lean`
-imports it, and through it the generated `Solidity.lean` root; no core module does. -/
-
 namespace Solidity.Soundness.RedTeam
 
 open Lean
 
-/-- The corpus directories. -/
 inductive Family
   | trust | statements | storageLayout | syntax | evm | typing | source | backend | frontend
   | calculus | counterexample
   deriving DecidableEq, Repr
 
-/-- The kind of finding a regression pins. -/
 inductive Kind
-  /-- A proved obligation or valid formula that a run, solc or the intended reading contradicts. -/
   | provedButWrong
-  /-- A model run, value or translation that differs from what solc 0.8 does. -/
   | runDiverges
-  /-- The elaborator accepts a program solc 0.8 rejects, and the model runs it. -/
   | acceptsRejected
-  /-- A goal or plan statement that is false, vacuous or weaker than its name. -/
   | statementDefect
-  /-- A rule or annotation table that is inconsistent or unfaithful (`Counterexamples/`). -/
   | ruleInconsistent
-  /-- A checker that misses what it should catch. -/
   | checkerGap
-  /-- A documented boundary: nothing false is shown, a clause or case is never reached. -/
   | boundary
   deriving DecidableEq, Repr
 
-/-- A catalogued finding: its module, family, kind and exact expected outcome. -/
 structure Finding where
   module : Lean.Name
   family : Family
   kind : Kind
   outcome : Prop
 
-/-- Every finding of the list holds its expected outcome. -/
 def Closed : List Finding → Prop
   | [] => True
   | f :: fs => f.outcome ∧ Closed fs
 
 open Solidity.Examples.RedTeam in
-/-- The covered findings, by family, each with the named witnesses of its expected outcome. -/
 def catalogue : List Finding := [
-  -- Counterexamples
   ⟨`Solidity.Counterexamples.DeleteFamilyGenericOverlap, .counterexample, .ruleInconsistent,
     type_of% @Solidity.Counterexamples.DeleteFamilyGenericOverlap.delValue_overlap_inconsistent ∧
     type_of% @Solidity.Counterexamples.DeleteFamilyGenericOverlap.selectStDelNode_overlap_inconsistent⟩,
@@ -143,7 +97,6 @@ def catalogue : List Finding := [
   ⟨`Solidity.Counterexamples.StaticRuntimeSort, .counterexample, .ruleInconsistent,
     type_of% @Solidity.Counterexamples.StaticRuntimeSort.array_runtime_not_le_static ∧
     type_of% @Solidity.Counterexamples.StaticRuntimeSort.mapping_runtime_not_le_static⟩,
-  -- Backend
   ⟨`Solidity.Examples.RedTeam.Backend.AliasNoWorld, .backend, .statementDefect,
     type_of% @Backend.AliasNoWorld.no_free_path ∧ type_of% @Backend.AliasNoWorld.passes_yet_no_input⟩,
   ⟨`Solidity.Examples.RedTeam.Backend.ShortErrorData, .backend, .runDiverges,
@@ -154,7 +107,6 @@ def catalogue : List Finding := [
     type_of% @Backend.TransientSstore.accepted⟩,
   ⟨`Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn, .backend, .runDiverges,
     type_of% @Backend.YulCommentCarriageReturn.comment_runs_past_cr⟩,
-  -- Calculus
   ⟨`Solidity.Examples.RedTeam.Calculus.DiamondRecursion, .calculus, .provedButWrong,
     type_of% @Calculus.DiamondRecursion.spinEnds ∧ type_of% @Calculus.DiamondRecursion.spin_never_returns⟩,
   ⟨`Solidity.Examples.RedTeam.Calculus.NotationAndPrecedence, .calculus, .provedButWrong,
@@ -202,11 +154,9 @@ def catalogue : List Finding := [
     type_of% @Calculus.TermsWtSymbol.wtTerm_valid ∧
     type_of% @Calculus.TermsWtSymbol.wtPredicate_not_valid ∧
     type_of% @Calculus.TermsWtSymbol.wtTerm_not_predicate⟩,
-  -- Evm
   ⟨`Solidity.Examples.RedTeam.Evm.Dup17, .evm, .runDiverges,
     type_of% @Evm.Dup17.pushWide_frag ∧ type_of% @Evm.Dup17.pushWide_dup17 ∧
     type_of% @Evm.Dup17.pushWide_runs⟩,
-  -- Frontend
   ⟨`Solidity.Examples.RedTeam.Frontend.AttachedCallLegacy, .frontend, .runDiverges,
     type_of% @Frontend.AttachedCallLegacy.model_returns_12 ∧
     type_of% @Frontend.AttachedCallLegacy.model_not_21⟩,
@@ -226,7 +176,6 @@ def catalogue : List Finding := [
     type_of% @Frontend.NamedArgsViaIR.model_not_231⟩,
   ⟨`Solidity.Examples.RedTeam.Frontend.QuotedInvariant, .frontend, .runDiverges,
     type_of% @Frontend.QuotedInvariant.literal_values_differ⟩,
-  -- Statements
   ⟨`Solidity.Examples.RedTeam.Statements.BackendTotalZeroBound, .statements, .statementDefect,
     type_of% @Statements.BackendTotalZeroBound.array_unrepresented ∧
     type_of% @Statements.BackendTotalZeroBound.passes_yet_no_input⟩,
@@ -236,7 +185,6 @@ def catalogue : List Finding := [
   ⟨`Solidity.Examples.RedTeam.Statements.InFragmentNames, .statements, .statementDefect,
     type_of% @Statements.InFragmentNames.accepted_of_no_entries ∧
     type_of% @Statements.InFragmentNames.inFragment_iff_names⟩,
-  -- StorageLayout
   ⟨`Solidity.Examples.RedTeam.StorageLayout.BoolPacking, .storageLayout, .runDiverges,
     type_of% @StorageLayout.BoolPacking.second_bool_mismatch ∧
     type_of% @StorageLayout.BoolPacking.fixed_bool_mismatch ∧
@@ -244,10 +192,8 @@ def catalogue : List Finding := [
     type_of% @StorageLayout.BoolPacking.struct_bool_mismatch ∧
     type_of% @StorageLayout.BoolPacking.dynamic_bool_stride_mismatch ∧
     type_of% @StorageLayout.BoolPacking.shared_ancestor_offsets⟩,
-  -- Trust
   ⟨`Solidity.Examples.RedTeam.Trust.ExternBoundary, .trust, .checkerGap,
     type_of% @Trust.ExternBoundary.kernel_zero⟩,
-  -- Typing
   ⟨`Solidity.Examples.RedTeam.Typing.AddressRange, .typing, .acceptsRejected,
     type_of% @Typing.AddressRange.wide_runs⟩,
   ⟨`Solidity.Examples.RedTeam.Typing.BytesIntMix, .typing, .acceptsRejected,
@@ -261,24 +207,15 @@ def catalogue : List Finding := [
   ⟨`Solidity.Examples.RedTeam.Typing.NarrowRootWrite, .typing, .acceptsRejected,
     type_of% @Typing.NarrowRootWrite.wide_runs⟩]
 
-/-- **Corpus closure** (decision H7150). Every catalogued finding holds its exact
-expected outcome. -/
 def RedTeamCorpusClosed : Prop := Closed catalogue
 
-/-- Why a corpus module has no kernel proposition in the statement. -/
 inductive Gap
-  /-- The finding is shown by `#guard`/`#guard_msgs` evaluation (compiled code), or by an
-  anonymous `example` that no statement can name. -/
   | evalOnly
-  /-- The finding is shown by `run_elab` metaprogramming or an external Node test. -/
   | metaOnly
-  /-- The contradicting side is outside the repository's Lean: a solc run or a Node test. -/
   | external
-  /-- A shared helper of its family, not a finding. -/
   | helper
   deriving DecidableEq, Repr
 
-/-- Corpus modules the statement cannot cover yet. -/
 def uncovered : List (Lean.Name × Family × Gap) := [
   (`Solidity.Examples.RedTeam.Source.AnonymousEvent, .source, .evalOnly),
   (`Solidity.Examples.RedTeam.Source.BaseArgOrder, .source, .evalOnly),
@@ -294,8 +231,6 @@ def uncovered : List (Lean.Name × Family × Gap) := [
   (`Solidity.Examples.RedTeam.Trust.AxiomInjectionLint, .trust, .metaOnly),
   (`Solidity.Examples.RedTeam.Trust.HeadlineAxioms, .trust, .metaOnly)]
 
-/-- Covered modules whose finding also rests on evaluation-only or external evidence that the
-statement does not carry (the kernel conjunct is the part it does). -/
 def partialEvidence : List (Lean.Name × Gap) := [
   (`Solidity.Examples.RedTeam.Backend.YulCommentCarriageReturn, .evalOnly),
   (`Solidity.Examples.RedTeam.Calculus.NotationAndPrecedence, .evalOnly),
@@ -318,13 +253,8 @@ def partialEvidence : List (Lean.Name × Gap) := [
   (`Solidity.Examples.RedTeam.Typing.Mutability, .external),
   (`Solidity.Examples.RedTeam.Typing.NarrowRootWrite, .external)]
 
-/-- The modules of the covered findings. -/
 def catalogueModules : List Lean.Name := catalogue.map (·.module)
 
-/-- The census: `catalogue` and `uncovered` partition the imported corpus modules, with no
-repeats, and every `partialEvidence` module is catalogued (`checkCensus`, `RedTeam/Census.lean`).
-A module running it counts the corpus modules it imports; the pin below and its re-run in
-`Examples/RedTeam/Statement.lean` both assert the same counts. -/
 elab "#red_team_census" : command => do
   let env ← getEnv
   let corpus := env.header.moduleNames.filter fun m =>

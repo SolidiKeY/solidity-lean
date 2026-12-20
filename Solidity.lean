@@ -2479,8 +2479,6 @@ import Solidity.Correctness.Lowering.Sim.Session.Forward.Within
 import Solidity.Correctness.Lowering.Sim.Session.Source
 import Solidity.Correctness.Lowering.Sim.Session.Target
 import Solidity.Correctness.Lowering.Sim.Session.Target.Machine
-import Solidity.Correctness.Lowering.Sim.SessionLiftV4.AddressRefusal
-import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
 import Solidity.Correctness.Lowering.Sim.Smoke
 import Solidity.Correctness.Lowering.Sim.State.Calls
 import Solidity.Correctness.Lowering.Sim.State.Storage
@@ -3486,10 +3484,6 @@ import Solidity.Frontend.StatementGrammarH28.ConditionalList
 import Solidity.Frontend.StatementGrammarH28.ConditionalPrefix
 import Solidity.Frontend.StatementGrammarH28.ConditionalYield
 import Solidity.Frontend.StatementGrammarH28.ContextPr
-import Solidity.Frontend.StatementGrammarH28.ContextualDeclCounterexample
-import Solidity.Frontend.StatementGrammarH28.ControlFreeAtoms
-import Solidity.Frontend.StatementGrammarH28.ControlFreePr
-import Solidity.Frontend.StatementGrammarH28.ElsePosition
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case00
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case01
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case02
@@ -3536,7 +3530,6 @@ import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case42
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case43
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case44
 import Solidity.Frontend.StatementGrammarH28.FixtureData
-import Solidity.Frontend.StatementGrammarH28.FlagCounterexample
 import Solidity.Frontend.StatementGrammarH28.FramedItemList
 import Solidity.Frontend.StatementGrammarH28.FramedStatementList
 import Solidity.Frontend.StatementGrammarH28.G0List
@@ -3546,10 +3539,8 @@ import Solidity.Frontend.StatementGrammarH28.HeadPr
 import Solidity.Frontend.StatementGrammarH28.LeafCoverage
 import Solidity.Frontend.StatementGrammarH28.ListMeasures
 import Solidity.Frontend.StatementGrammarH28.LoopCoverage
-import Solidity.Frontend.StatementGrammarH28.MixedSplit
 import Solidity.Frontend.StatementGrammarH28.NearestElse
 import Solidity.Frontend.StatementGrammarH28.NestedCoverage
-import Solidity.Frontend.StatementGrammarH28.NestedUnique
 import Solidity.Frontend.StatementGrammarH28.NoSemiAtoms
 import Solidity.Frontend.StatementGrammarH28.NoSemiPr
 import Solidity.Frontend.StatementGrammarH28.PairPr
@@ -3561,7 +3552,6 @@ import Solidity.Frontend.StatementGrammarH28.RootHead
 import Solidity.Frontend.StatementGrammarH28.SemicolonSplit
 import Solidity.Frontend.StatementGrammarH28.Shape
 import Solidity.Frontend.StatementGrammarH28.SyntaxBalance
-import Solidity.Frontend.StatementGrammarH28.SyntaxControlFree
 import Solidity.Frontend.StatementGrammarH28.SyntaxHead
 import Solidity.Frontend.StatementGrammarH28.SyntaxNoSemi
 import Solidity.Frontend.StatementGrammarH28.SyntaxPair
@@ -3569,7 +3559,6 @@ import Solidity.Frontend.StatementGrammarH28.SyntaxParenBalance
 import Solidity.Frontend.StatementGrammarH28.TokenRoot
 import Solidity.Frontend.StatementGrammarH28.TryCoverage
 import Solidity.Frontend.StatementGrammarH28.YieldSplit
-import Solidity.Frontend.StatementGrammarH28.YulControlFree
 import Solidity.Frontend.Static.C3
 import Solidity.Frontend.Static.Certificates
 import Solidity.Frontend.Static.Closure
