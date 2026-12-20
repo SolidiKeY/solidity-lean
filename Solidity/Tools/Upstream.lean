@@ -351,8 +351,14 @@ def replayTx (sender selfAddress : Nat) : TTx :=
     selfAddress := PrimTy.ofIntD .uint (Int.ofNat selfAddress) }
 
 /-- Replay complete supported vector sequences. Fuel exhaustion is inconclusive.
-`sender` is the transaction sender: `legacySender` (`replay`) or `referenceSender`. -/
-def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Json) : Json := Id.run do
+`sender` is the transaction sender: `legacySender` (`replay`) or `referenceSender`.
+An optional observer records the committed state after the default deployment and
+after each executed vector (the reached state, or the state before a failed call),
+at the transaction boundary (`State.transactionEntry`: transient storage cleared, as
+the EVM clears it); its records are reported as `boundaries` only when an observer
+is given, and a stopped row reports those committed before the stop. -/
+def replayCore (sender : Nat) (C : Contract) (snap : Option (State C [] → Json))
+    (rows : List ImportRow) (data : Json) : Json := Id.run do
   let bad := rows.filter fun r => r.status != .elaborated && r.status != .skipped
   if !bad.isEmpty then
     return result (if bad.any (resourceLimited ∘ ImportRow.reason) then "blocked" else "broken") "frontend import gaps" [("gaps", toJson (bad.map fun r =>
@@ -379,11 +385,13 @@ def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Jso
   let mut deployed := false
   let mut deploymentFailed := false
   let mut observed : Array Json := #[]
+  let mut boundaries : Array Json := #[]
   let contextEvidence : List (String × Json) := if (data.getObjVal? "hostContext").isOk then
     [("selfAddress", toJson (toString selfAddress))] else []
   for vector in vectors do
+    let evidence := contextEvidence ++ if snap.isSome then [("boundaries", toJson boundaries)] else []
     let stopped (status reason : String) (extra : List (String × Json) := []) :=
-      result status reason (contextEvidence ++ (("observed", toJson observed) :: extra))
+      result status reason (evidence ++ (("observed", toJson observed) :: extra))
     if deploymentFailed then return stopped "blocked" "calls after failed deployment need the upstream empty-code host"
     let .ok signature := vector.getObjValAs? String "signature"
       | return stopped "blocked" "missing signature"
@@ -402,6 +410,11 @@ def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Jso
       | .error _ => return stopped "broken" "unexpected default deployment failure"
       | .ok o => state := o.st.glob
       deployed := true
+      if let some f := snap then boundaries := boundaries.push (f state.transactionEntry)
+    -- Rebound so that a later stop in this iteration reports the deployment boundary.
+    let evidence := contextEvidence ++ if snap.isSome then [("boundaries", toJson boundaries)] else []
+    let stopped (status reason : String) (extra : List (String × Json) := []) :=
+      result status reason (evidence ++ (("observed", toJson observed) :: extra))
     let resolved := resolveEntry C rows signature
     let function := resolved.toOption
     let declaration := if ctor then C.ctor else function.bind (Semantics.lookupBy · C.funs)
@@ -575,7 +588,7 @@ def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Jso
       ("failed", toJson failed), ("values", toJson values), ("revertBytes", toJson bytes), ("returnBytes", toJson returned)] ++
       if raw then [("calldataBytes", (vector.getObjVal? "calldata").toOption.getD Json.null)] else []))
     let stopped (status reason : String) (extra : List (String × Json) := []) :=
-      result status reason (contextEvidence ++ (("observed", toJson observed) :: extra))
+      result status reason (evidence ++ (("observed", toJson observed) :: extra))
     let .ok expectedFailure := vector.getObjValAs? Bool "failure"
       | return stopped "blocked" "missing expected outcome"
     let .ok expectedValues := if raw then .ok [] else vector.getObjValAs? (List String) "expected"
@@ -598,10 +611,23 @@ def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Jso
     match outcome with
     | .ok o => state := o.st.glob
     | .error _ => state := before
+    if let some f := snap then boundaries := boundaries.push (f state.transactionEntry)
     if ctor then
       deployed := true
       deploymentFailed := failed
-  return result "working" "all supported runtime vectors match" (contextEvidence ++ [("observed", toJson observed)])
+  let evidence := contextEvidence ++ if snap.isSome then [("boundaries", toJson boundaries)] else []
+  return result "working" "all supported runtime vectors match" (evidence ++ [("observed", toJson observed)])
+
+/-- The replay without an observer: the route `replay` and `replayReference` use. -/
+def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Json) : Json :=
+  replayCore sender C none rows data
+
+/-- The profile route with each committed state written by `snap`; with
+`contextBatchCommandV2(…, {observe: true})` (`scripts/differential/state-observation.mjs`)
+`snap` is the boundary wire `StateWire.boundarySnap`. -/
+def replayObserved (snap : (C : Contract) → State C [] → Json) (C : Contract)
+    (rows : List ImportRow) (data : Json) : Json :=
+  replayCore referenceSender C (some (snap C)) rows data
 
 /-- The legacy route: unchanged behaviour, pinned by `replay_eq_replayWith`. -/
 def replay (C : Contract) (rows : List ImportRow) (data : Json) : Json :=
@@ -616,8 +642,8 @@ def replayReference (C : Contract) (rows : List ImportRow) (data : Json) : Json 
 
 syntax (name := upstreamBatch) "#upstream_batch " str " to " str : command
 
-/-- One batch entry, replayed with `replayFn`; the shared body of both batch commands. -/
-def batchEntry (replayFn : Lean.Name) (entry : Json) : CommandElabM Json := do
+/-- One batch entry, replayed with the term `replay`; the shared body of the batch commands. -/
+def batchEntryTerm (replay : Term) (entry : Json) : CommandElabM Json := do
     let outcome ← (do
       try
       if ((entry.getObjVal? "hostContext").toOption.bind (fun h => (h.getObjValAs? String "kind").toOption)) == some "creation-try-source" then
@@ -637,7 +663,7 @@ def batchEntry (replayFn : Lean.Name) (entry : Json) : CommandElabM Json := do
           message.data.toString
       unless diagnostics.isEmpty do return diagnosticFailure diagnostics
       liftTermElabM do
-        let term ← `($(mkCIdent replayFn) $(mkCIdent name)
+        let term ← `($replay $(mkCIdent name)
           $(mkCIdent (name ++ `report))
           ((Json.parse $(quote entry.compress)).toOption.getD Json.null))
         let expression ← Term.elabTermEnsuringType term (mkConst ``Json)
@@ -651,6 +677,9 @@ def batchEntry (replayFn : Lean.Name) (entry : Json) : CommandElabM Json := do
           then "blocked" else "broken"
         pure (result status reason) : CommandElabM Json)
     pure outcome
+
+def batchEntry (replayFn : Lean.Name) (entry : Json) : CommandElabM Json :=
+  batchEntryTerm (mkCIdent replayFn) entry
 
 private def batchRow (entry outcome : Json) (path : String) (extra : List (String × Json)) : Json :=
   let fields := outcome.getObj?.toOption.map (·.toList) |>.getD []
@@ -675,12 +704,13 @@ def elabUpstreamBatch : CommandElab := fun stx => do
 def referenceProfile : String := "df2-context/reference-1"
 
 syntax (name := upstreamBatchContext)
-  "#upstream_batch_context " str str str " to " str : command
+  "#upstream_batch_context " str str str (" observing " ident)? " to " str : command
 
 /-- Opt-in `df2-context/reference-1` batch (df2-state-relation/1.0.0 §0.2). Admission is
 checked, never self-asserted: the fixture's SHA-256 must be in the generator manifest and
 its real path outside `tests/upstream/`. Every host-context entry is blocked. Blocked
-entries are reported and counted, never executed under the profile. -/
+entries are reported and counted, never executed under the profile. With `observing f`
+the entries run `replayObserved f` (the same route, with `boundaries` written by `f`). -/
 @[command_elab upstreamBatchContext]
 def elabUpstreamBatchContext : CommandElab := fun stx => do
   let profile := stx[1].isStrLit?.getD ""
@@ -688,7 +718,9 @@ def elabUpstreamBatchContext : CommandElab := fun stx => do
     throwError "unknown differential context profile: {profile}"
   let manifestPath := stx[2].isStrLit?.getD ""
   let input := stx[3].isStrLit?.getD ""
-  let output := stx[5].isStrLit?.getD ""
+  -- An optional group of two atoms is a two-child null node: read its ident directly.
+  let observer := if stx[4].getNumArgs == 2 then some stx[4][1] else none
+  let output := stx[6].isStrLit?.getD ""
   let manifestBytes ← IO.FS.readBinFile manifestPath
   let manifestText ← ofExcept (String.fromUTF8? manifestBytes |>.elim (.error "manifest is not UTF-8") .ok)
   let manifest ← ofExcept ((Json.parse manifestText).bind Json.getArr?)
@@ -700,7 +732,11 @@ def elabUpstreamBatchContext : CommandElab := fun stx => do
   let upstreamRoot := (← IO.FS.realPath "tests/upstream").toString ++ "/"
   let cases ← ofExcept ((Json.parse (← IO.FS.readFile input)).bind Json.getArr?)
   -- Every row carries the manifest digest, so the caller binds it into the fixture identity.
-  let tag := [("context", str referenceProfile), ("manifestSha256", str (Sha256.hex manifestBytes))]
+  let tag := [("context", str referenceProfile), ("manifestSha256", str (Sha256.hex manifestBytes))] ++
+    (observer.map fun f => [("observer", str f.getId.toString)]).getD []
+  let replay : Term ← match observer with
+    | some f => `(replayObserved $(⟨f⟩))
+    | none => pure (mkCIdent ``replayReference)
   let mut results : Array Json := #[]
   for entry in cases do
     let baseline ← get
@@ -723,7 +759,7 @@ def elabUpstreamBatchContext : CommandElab := fun stx => do
           catch ex => pure (some s!"context profile fixture unreadable: {← ex.toMessageData.toString}")
     let outcome ← match refusal with
       | some reason => pure (result "blocked" reason)
-      | none => batchEntry ``replayReference entry
+      | none => batchEntryTerm replay entry
     set baseline
     results := results.push (batchRow entry outcome path tag)
     IO.FS.writeFile output (toJson results |>.pretty)

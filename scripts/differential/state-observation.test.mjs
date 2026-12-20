@@ -667,6 +667,12 @@ test('manifest digests are the exact file SHA-256 and the command quotes paths',
       assert.throws(() => contextBatchCommandV2(bad, 'i', 'o'), /batch path/);
     assert.equal(contextBatchCommandV2('m "q".json', 'i', 'o'),
       'import Solidity.Tools.Upstream\n#upstream_batch_context "df2-context/reference-1" "m \\"q\\".json" "i" to "o"\n');
+    assert.equal(contextBatchCommandV2('m', 'i', 'o', {observe:true}),
+      'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2\n' +
+      '#upstream_batch_context "df2-context/reference-1" "m" "i" observing ' +
+      'Solidity.Tools.DifferentialObservationV2.Codec.StateWire.boundarySnap to "o"\n');
+    assert.equal(contextBatchCommandV2('m', 'i', 'o', {}), contextBatchCommandV2('m', 'i', 'o'));
+    assert.throws(() => contextBatchCommandV2('m', 'i', 'o', {observe:'yes'}), /observe flag/);
   } finally { removeTree(dir, {recursive:true, force:true}); }
 });
 
@@ -982,3 +988,75 @@ test('subset (§1a) by solc type names', () => {
   for (const bad of ['bytes4', 'bytes', 'string', 'contract G', 'MyType', 'function () external', 'uint7', 'uint264'])
     assert.equal(checkSubsetV2(layout(['bool', bad])).status, 'invalid', bad);
 });
+
+// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2:
+// the Lean interpreter writes its boundaries (observer route) and each one is checked
+// against the reference EVM at the same step, through the admitted layout.
+test('real end to end: Lean boundaries agree with the reference EVM at every step',
+  {skip: !process.env.DF2_SOLC, timeout: 600000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const {prepareFuzz} = await import('./run.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const program = 'pragma solidity 0.8.38; contract Generated { uint8 a; int16 b; mapping(uint256 => uint8) m;' +
+      ' uint8[] xs; function set() external { a = 7; b = -2; m[5] = 9; xs.push(3); xs.push(4); }' +
+      ' function pop() external { xs.pop(); a = a + 1; } function run() external view returns (uint256) { return a; }' +
+      ' function bad() external { a = 99; m[5] = 1; require(false); } }';
+    const prepared = prepareFuzz({program, function:'run()', args:[]}, compile);
+    assert.equal(prepared.status, 'ready');
+    const sources = {'generated.sol':{content:program}, 'Empty.sol':{content:'pragma solidity 0.8.38;'}};
+    const meta = compile({language:'Solidity', sources, settings:{evmVersion:'osaka',
+      outputSelection:{'*':{'*':['storageLayout', 'evm.methodIdentifiers', 'evm.deployedBytecode.immutableReferences']}}}})
+      .contracts['generated.sol'].Generated;
+    assert.deepEqual(checkSubsetV2(meta.storageLayout), {status:'admitted'});
+    const root = resolvePath(import.meta.dirname, '../..');
+    const dir = tempDir(join(tmpdir(), 'e2e-'));
+    try {
+      const fixture = join(dir, 'g.json'), manifest = join(dir, 'm.json'), input = join(dir, 'i.json'), output = join(dir, 'o.json');
+      writeFile(fixture, JSON.stringify(prepared.fixture));
+      writeFile(manifest, JSON.stringify(generatedManifestV2([fixture])));
+      const vector = (signature, expected = []) => ({signature, args:[], failure:false, expected, revertBytes:[]});
+      writeFile(input, JSON.stringify([{path:'0', fixture, contract:'Generated', pipeline:'legacy',
+        vectors:[vector('set()'), vector('run()', ['7']), vector('pop()'), vector('run()', ['8']),
+          {...vector('bad()'), failure:true}]}]));
+      const lean = (name, text) => {
+        const file = join(dir, name); writeFile(file, text);
+        return execFileSync('lake', ['env', 'lean', '--tstack=131072', '-j1', file],
+          {cwd:root, env:{...process.env, LEAN_NUM_THREADS:'1'}, encoding:'utf8', timeout:300000});
+      };
+      lean('Batch.lean', contextBatchCommandV2(manifest, input, output, {observe:true}));
+      const [row] = JSON.parse(readFile(output, 'utf8'));
+      assert.equal(row.status, 'working', row.reason);
+      assert.equal(row.observer, 'Solidity.Tools.DifferentialObservationV2.Codec.StateWire.boundarySnap');
+      assert.equal(row.boundaries.length, 6);
+      // The Lean layout of the same fixture, admitted against solc.
+      writeFile(join(dir, 'g2.json'), JSON.stringify(prepared.fixture));
+      const layout = leanLayoutV2(lean('Layout.lean', layoutCommandV2(join(dir, 'g2.json'), 'Generated')));
+      assert.deepEqual(checkLayoutV2(solcLayoutV2(meta.storageLayout), layout), {status:'admitted'});
+      // The reference: deployment, then the same calls on the same deployment.
+      const ids = meta.evm.methodIdentifiers;
+      const seq = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), [
+        {identity:'deploy', to:null, data:'0x' + prepared.artifact.bytecode.object},
+        ...['set()', 'run()', 'pop()', 'run()', 'bad()'].map((f, k) => ({identity:'call' + k, to:{deployed:'0'}, data:'0x' + ids[f]}))]);
+      assert.deepEqual(seq.reached.map(s => s.status), [...Array(5).fill('succeeded'), 'failed']);
+      const sender = '0x' + '12'.repeat(20), before = seq.reached[0].boundaries.before.world;
+      const context = {target:seq.reached[0].created, sender,
+        senderBefore:BigInt(before.accounts.find(a => a.address === sender)?.account?.balance ?? '0'),
+        accountsBefore:before.accounts.filter(a => a.account !== null).map(a => a.address),
+        deployed:{object:prepared.artifact.deployedBytecode.object, immutableReferences:meta.evm.deployedBytecode.immutableReferences},
+        timestamp:0n};
+      // Every Lean boundary against every EVM step: agreement exactly where the committed
+      // states coincide (deploy; set = run; pop = run = the reverted bad), so a shifted
+      // pairing or a boundary that kept the reverted writes is caught.
+      const verdict = (k, j) => {
+        const after = seq.reached[j].boundaries.after;
+        return checkStateRelationV2(layout.storage, parseBoundaryV2(row.boundaries[k]), after.world, after.transient, context);
+      };
+      row.boundaries.forEach((_, k) => assert.deepEqual(verdict(k, k).failures, [], 'step ' + k));
+      const classes = [0, 1, 1, 2, 2, 2];
+      const matrix = classes.map((_, k) => classes.map((_, j) => verdict(k, j).status));
+      assert.deepEqual(matrix, classes.map(c => classes.map(d => c === d ? 'agree' : 'mismatch')));
+      // After the pop one element is live and the popped one is a shadow (R1 reads it as zero).
+      const popped = parseBoundaryV2(row.boundaries[3]).storage[3].array;
+      assert.deepEqual([popped.length, popped.live.length, popped.shadow.length], [1n, 1, 1]);
+    } finally { removeTree(dir, {recursive:true, force:true}); }
+  });
