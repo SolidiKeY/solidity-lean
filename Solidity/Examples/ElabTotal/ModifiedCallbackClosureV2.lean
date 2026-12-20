@@ -1346,6 +1346,28 @@ example := @Generic.leafConversion_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) 
 example := @Generic.bytesPrefixTypeRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @Generic.leafModular_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 example := @Generic.leafIncDec_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.namedRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorEmptyRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorCallBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorCallCalleeRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.erc7201BadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.zeroModulus_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.hashTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.tuple_refused C _ (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorCallFieldRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+
+/-- A tuple-field receiver of `abi.encodeCall` is refused at the empty context. -/
+example : encodeSelector? C ([] : ECtx) "abi.encodeCall" [.field (.tuple []) "f", .tuple []] =
+    .error "abi.encodeCall: an external function member is required" :=
+  Generic.badField_refused C [] _ _ trivial
+example := @Generic.packedTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.standardTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+
+/-- At the modified knot, a single tuple argument list refuses with the structural message. -/
+example : (ElabAgree.callBodyRec C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))).hoistArgs
+    [.tuple [.num 1]] = throw Generic.tupleRefusal :=
+  Generic.tuple_args_refused _ _
 end GenericHoist
 
 end MeasuredClosure

@@ -298,8 +298,8 @@ DependentReduction	210554
 Docs.HistoryPurgedShapes	518
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
-ElabTotal.KnotStableHoist	42400	c06a57018b78f631
-ElabTotal.ModifiedCallbackClosureV2	111434	c06a57018b78f631
+ElabTotal.KnotStableHoist	42947	c06a57018b78f631
+ElabTotal.ModifiedCallbackClosureV2	114456	c06a57018b78f631
 ElabTotal.SliceOpenTotal	6426
 ElabTotal.StmtConditional	124795
 ElabTotal.StmtTraceExistence	675988
@@ -362,7 +362,7 @@ Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
 Goals.VerifierPackageIndependent	13559	c06a57018b78f631
-Goals.WordLevel	1175	c06a57018b78f631
+Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
@@ -477,16 +477,18 @@ Lowering.Total.SemanticAdapter.Stage1	1809
 Lowering.Total.SuccessfulExpr.Capture	144860	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Conditional	5215	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Index	4431	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.Inventory	169	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Inventory	189	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.NameTotal	11333	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Nominal	15843	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16401	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16684	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Rational	69711	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.ReferenceElement	23421	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.ScalarConversion	12016	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.ScalarIndex	10620	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture	20337	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.TupleComponents	4016	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	64489	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	66319	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MemoryFloor	5894

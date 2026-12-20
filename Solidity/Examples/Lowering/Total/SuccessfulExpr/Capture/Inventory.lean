@@ -54,10 +54,15 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   occurs for literals only (`capture_rational_kept_literal`).
 * A reference declared at a type or location other than its initializer's own has only the
   child-conditional outcomes with both guards as premises; no run derives them.
+* A primitive array element at any index, including a function-typed one, has its retained
+  context (`capture_scalar_index_context`, rows by `retainedRows_scalar_index_at`), also under a
+  fixed-length head (`capture_fixed_scalar_index_context`); Source inference of the index is not
+  treated.
 * Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
   function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
   named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
-  with a dynamic-array element; other fixed-length heads are not treated.
+  with a dynamic-array element; other fixed-length heads have only the any-index theorems
+  (`capture_fixed_index_context`, `capture_fixed_scalar_index_context`).
 * Nonempty integer/Boolean metadata: a plain witness retains any rows without the observed
   markers or a function row (`ScalarKind.retainedRows_plain`, `ScalarKind.retainedBinding_plain`),
   which discharges the `rows` premise of `scalar_retained_context_outcome` for such shapes
@@ -81,6 +86,15 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   an element `m[k]` of a state variable (`capture_state_index_context`), its rows from the
   contract's `widths`, and a reference-typed member `s.f` of a state struct
   (`capture_state_member_context`), as for a local struct.
+* Contract, interface and UDVT names: a retained slot at such a type has the erased primitive
+  and width (`RetainedBinding.contract_exact`, `RetainedBinding.udvt_exact`), so a name of such a
+  type captures at any depth with no incompatible case (`capture_contract_name`,
+  `capture_udvt_name`). The UDVT width is the model's of some elementary type; that it is the
+  declared underlying type's is not derived (the binding's Source context is not the caller's).
+  Non-name nominal heads (`address(c)`, `K(a)`, call results) have no theorem.
+* UDVT `T.wrap(a)` and `T.unwrap(a)`: v1's refusal is derived where `T` resolves to the UDVT
+  declaration (`conversion_v1_refused`, `capture_wrap_resolved`, `capture_unwrap_resolved`); the
+  spelling `ExprX`, the v2 type and the operand's synthesis stay premises.
 * `Solidity.Goals.lowerLoopsCorrect` is not stated or proved by this family.
 -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
@@ -107,6 +121,9 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_fixed_nested_accepted
 #check @capture_mem_fixed_nested_accepted
 #check @capture_scalar_array_accepted
+#check @capture_scalar_index_context
+#check @retainedRows_scalar_index_at
+#check @capture_fixed_scalar_index_context
 #check @ErasedWitness.reference_root_absent
 #check @capture_reference_element_accepted
 #check @capture_mem_reference_element_accepted
@@ -142,6 +159,10 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_memory_prefix
 #check @capture_mem_selected_mapping_eq
 #check @capture_contract_head_context
+#check @RetainedBinding.contract_exact
+#check @RetainedBinding.udvt_exact
+#check @capture_contract_name
+#check @capture_udvt_name
 #check @capture_udvt_head_context
 #check @capture_udvt_conditional
 #check @capture_erased_name
@@ -162,6 +183,9 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_erased_scalar
 #check @capture_wrap_v2
 #check @capture_unwrap_v2
+#check @conversion_v1_refused
+#check @capture_wrap_resolved
+#check @capture_unwrap_resolved
 /-! Adjacent: `hoistArgsWith` with the identity callback, not a `captureExpr` run. -/
 #check @hoist_scalar_array_tuple_context
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
