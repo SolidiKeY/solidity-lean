@@ -121,7 +121,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/FailurePaths/StorageEncoderTimeout.lean` | [mic-p9.md](independent-adapters.d/mic-p9.md) |  |
 | `Backend/FailurePaths/StorageEncoderTimeoutControls.lean` | [mic-p9.md](independent-adapters.d/mic-p9.md) |  |
 | `Backend/InternalFlow/RuntimeFrameV3GeneralBoundary.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
-| `Backend/InternalFlow/RuntimeFrameV3GeneralBoundaryControls.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
 | `Backend/InternalFlow/RuntimeFrameInterfaceV4.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
 | `Backend/InternalFlow/RuntimeFrameV4Migration.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
 | `Backend/InternalFlow/RuntimeFrameV4TrivialFamily.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
