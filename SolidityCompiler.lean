@@ -26,11 +26,6 @@ import Solidity.Backend.Aggregates.G18MappingExpression
 import Solidity.Backend.Aggregates.G18Physical
 import Solidity.Backend.Aggregates.G18StorageClient
 import Solidity.Backend.Aggregates.IntegerReadBoundaryWitness
-import Solidity.Backend.CalldataPackets.RawAddress.Execution
-import Solidity.Backend.CalldataPackets.RawBool.Execution
-import Solidity.Backend.CalldataPackets.RawBytesN.Execution
-import Solidity.Backend.CalldataPackets.RawInt.Execution
-import Solidity.Backend.CalldataPackets.RawUintN.Execution
 import Solidity.Backend.Checks
 import Solidity.Backend.CompilerEndpointScalarBoundary
 import Solidity.Backend.CompilerEndpointWitnesses
@@ -148,6 +143,7 @@ import Solidity.Backend.MemoryOps.SourceConditional
 import Solidity.Backend.MemoryOps.SourceLocalReferenceOrder
 import Solidity.Backend.MemoryOps.SourceLocalReferenceReject
 import Solidity.Backend.MemoryOps.SourceMemoryShortCircuit
+import Solidity.Backend.MemoryOps.SourceRawBoolEntry
 import Solidity.Backend.MemoryOps.SourceRawBoolSliceSequence
 import Solidity.Backend.MemoryOps.SourceReferenceAliasReject
 import Solidity.Backend.MemoryOps.SourceReferenceGrowthDelete

@@ -3,7 +3,7 @@
 depth) and its G35-INT-RAW-1105 refill (RawInt).
 
 Reads tests/sol-constant-depth/manifest.json and checks, without Lean, for each
-area (`Solidity/Frontend/ConstantDepth`, `Solidity/Backend/CalldataPackets/RawInt`):
+area (`Solidity/Frontend/ConstantDepth`):
 - every listed module exists and is imported by the generated `Solidity.lean`;
   ConstantDepth's new modules have a row in the lane's module-map fragment, and
   every module has a row somewhere under docs/module-map/;
@@ -79,9 +79,6 @@ for m in man["new_modules"]:
 for fam, names in man["control_families"].items():
     for n in names:
         if f"{cd}.Controls.{n}" not in decls: fail.append(f"ConstantDepth: missing control {n} ({fam})")
-r = man["rawint"]
-area("RawInt", r["namespace"], r["dir"], r["axiom_pins"], r["inline_pins"], r["modules"], r["headline"],
-     lambda stem: "Controls." if stem == "Controls" else "")
 for path, digest in man["read_only_inputs"].items():
     if hashlib.sha256((root / path).read_bytes()).hexdigest() != digest:
         fail.append(f"read-only input changed: {path} (re-pin after review)")

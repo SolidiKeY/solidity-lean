@@ -154,13 +154,7 @@ import Solidity.Backend.Aggregates.G18StorageValues
 import Solidity.Backend.Aggregates.IntegerArrays
 import Solidity.Backend.Aggregates.IntegerReadBoundaryWitness
 import Solidity.Backend.Assembler
-import Solidity.Backend.CalldataPackets.RawAddress.Execution
-import Solidity.Backend.CalldataPackets.RawBool.Execution
-import Solidity.Backend.CalldataPackets.RawBytesN.Execution
-import Solidity.Backend.CalldataPackets.RawBytesN.Interface
-import Solidity.Backend.CalldataPackets.RawInt.Execution
 import Solidity.Backend.CalldataPackets.RawUint.Execution
-import Solidity.Backend.CalldataPackets.RawUintN.Execution
 import Solidity.Backend.Checks
 import Solidity.Backend.CompilerEndpoint
 import Solidity.Backend.CompilerEndpointScalarBoundary

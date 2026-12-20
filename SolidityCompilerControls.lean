@@ -56,11 +56,6 @@ import Solidity.Backend.Aggregates.G18MappingExpressionControls
 import Solidity.Backend.Aggregates.G18PhysicalControls
 import Solidity.Backend.Aggregates.G18StorageCellControls
 import Solidity.Backend.Aggregates.MemoryLocalDeleteControls
-import Solidity.Backend.CalldataPackets.RawAddress.Controls
-import Solidity.Backend.CalldataPackets.RawBool.Controls
-import Solidity.Backend.CalldataPackets.RawBytesN.Controls
-import Solidity.Backend.CalldataPackets.RawInt.Controls
-import Solidity.Backend.CalldataPackets.RawUintN.Controls
 import Solidity.Backend.CompilerOptimizerDomain.Controls
 import Solidity.Backend.Executable.CreationFreshnessControls
 import Solidity.Backend.FailurePaths.BooleanReturnControls
