@@ -113,6 +113,43 @@ theorem metadataFree_frame_runtime :
   exact @DiagramV5.frame_matching productionNames _ _ _ produced constructor_accepted
     (DiagramV5.of_empty w) G F static checked src
 
+/-- The executable computation and the actual run give the association directly. -/
+example : ∃ b : Body, b.SameInput unusedParameterConstructorBody ∧
+    @ProductionV2 productionNames b constructorEmitted ∧ Accepted constructorEmitted ∧
+    ∃ m, diagramV5.Assoc b constructorEmitted m :=
+  let ⟨d, h⟩ := unusedParameter_computed
+  DiagramV5.attempt_associated _ d h
+    Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor.unusedParameter_run
+    constructor_accepted
+
+/-- Initial matching, freshness and the empty-witness elimination at the
+associated unused-parameter body. -/
+example : ∃ (b : Body) (m : ContextMap b.ctx constructorEmitted.Γ),
+    b.SameInput unusedParameterConstructorBody ∧ LowerFresh b constructorEmitted ∧
+    (∀ src : Source.EMState b.E b.ctx, ∃ tgt : State constructorEmitted.C constructorEmitted.Γ,
+      m.Related (fun τ v => diagramV5.valRel τ v) src.1 tgt.env ∧ diagramV5.globRel src.2 tgt) := by
+  obtain ⟨r⟩ := unusedParameter_attached
+  let w := DiagramV5.EmptyWitness.ofAttached r
+  exact ⟨_, _, w.same, w.lower_fresh ⟨w.receipt.1, w.receipt.2.1, w.receipt.2.2.1⟩,
+    DiagramV5.initial_matching (DiagramV5.of_empty w)⟩
+
+/-- Exact two-way elimination of the V5 association. -/
+example (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) :
+    diagramV5.Assoc b u m ↔
+      diagramV4Ordinary.Assoc b u m ∨ Nonempty (DiagramV5.EmptyWitness b u m) :=
+  DiagramV5.assoc_iff
+
+/-- At a loop, V5 is exactly the V4 width diagram. -/
+example (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) (loop : b.site = .loop) :
+    diagramV5.Assoc b u m ↔ DiagramV4.AssocWidths b u m :=
+  DiagramV5.loop_iff loop
+
+/-- At a recursive site, V5 adds nothing to V4. -/
+example (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) {d rho ctor sf Γf funs k rf s}
+    (site : b.site = .recursive d rho ctor sf Γf funs k rf s) :
+    diagramV5.Assoc b u m ↔ diagramV4Ordinary.Assoc b u m :=
+  DiagramV5.recursive_iff site
+
 /-! ## Retained V4 controls -/
 
 /-- The genuine constructor fixture keeps its V4 association. -/
@@ -142,6 +179,10 @@ example (b : Body) (same : b.SameInput unusedParameterBody)
 /-- Counterexample trace to V5 coverage, with the original kernel premise. -/
 example (hk : Solidity.Goals.elabKernelTotal) : ¬ @Diagram.TotalV2 productionNames diagramV5 :=
   DiagramV5.metadataFree_not_totalV2 hk
+
+/-- The ordinary unused-parameter run is a second, independent counterexample. -/
+example (hk : Solidity.Goals.elabKernelTotal) : ¬ @Diagram.TotalV2 productionNames diagramV5 :=
+  DiagramV5.unusedParameter_not_totalV2 hk
 
 #print axioms Solidity.Correctness.Lowering.Sim.DiagramV5.assoc_iff_branches
 #print axioms Solidity.Correctness.Lowering.Sim.DiagramV5.frame_matching

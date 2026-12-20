@@ -57,14 +57,6 @@ def EmptyWitness.ofAttached {o : Body} {u : Emitted} (r : ConstructorPrototype.A
   aligned := r.aligned
   typed := r.data.storage_typed
 
-/-- Any aligned map at the candidate yields the witness; the remaining fields
-are derived from the attachment. -/
-def EmptyWitness.ofCandidate {b o : Body} {u : Emitted} {m : ContextMap b.ctx u.Γ}
-    (r : ConstructorPrototype.Attached o u) (candidate : r.data.candidate = b)
-    (aligned : ConstructorV4.CaptureAligned m) : EmptyWitness b u m := by
-  subst candidate
-  exact { EmptyWitness.ofAttached r with aligned }
-
 theorem of_ordinary {b u m} (h : DiagramV4.AssocOrdinary b u m) : Assoc b u m := Or.inl h
 
 theorem of_assocV3 {b u m} (h : UncheckedV2.AssocV3 b u m) : Assoc b u m :=
@@ -134,10 +126,6 @@ theorem EmptyWitness.resolved_nil {b u m} (w : EmptyWitness b u m) :
   rw [w.candidate] at h
   exact h
 
-theorem EmptyWitness.raw_nil {b u m} (w : EmptyWitness b u m) : b.input.raw = [] := by
-  rw [w.same.2.1]
-  exact w.attached.data.rawEq
-
 theorem EmptyWitness.program_nil {b u m} (w : EmptyWitness b u m) :
     u.output.program = ⟨u.Γ, .nil⟩ :=
   w.attached.program_nil
@@ -206,11 +194,6 @@ end DiagramV5
 def diagramV5 : Diagram := { diagramV4Ordinary with Assoc := DiagramV5.Assoc }
 
 namespace DiagramV5
-
-theorem diagramV5_fields :
-    diagramV5.fuel = diagramV3.fuel ∧
-    (@Diagram.valRel diagramV5 = @Diagram.valRel diagramV3) ∧
-    (@Diagram.globRel diagramV5 = @Diagram.globRel diagramV3) := ⟨rfl, rfl, rfl⟩
 
 /-- Initial matching is total for every associated body. -/
 theorem initial_matching {b u m} (h : diagramV5.Assoc b u m) (src : Source.EMState b.E b.ctx) :
