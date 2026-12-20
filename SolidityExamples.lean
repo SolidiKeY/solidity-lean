@@ -1187,6 +1187,7 @@ import Solidity.Examples.Termination
 import Solidity.Examples.Tools
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.Support
+import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.CallChecks
 import Solidity.Examples.ValidatorsExercised.IrAtoms
 import Solidity.Examples.ValidatorsExercised.IrChecks

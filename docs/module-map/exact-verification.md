@@ -126,6 +126,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/DecisionHashesChecks.lean` | [00-base.md](exact-verification.d/00-base.md) |  |
 | `Examples/DecisionKInt.lean` | [00-base.md](exact-verification.d/00-base.md) |  |
 | `Examples/DecisionQuantLedger.lean` | [00-base.md](exact-verification.d/00-base.md) |  |
+| `Examples/TypedLinear.lean` | [00-base.md](exact-verification.d/00-base.md) |  |
 | `Examples/CheckedLinear.lean` | [00-base.md](exact-verification.d/00-base.md) |  |
 | `Examples/ExactUpdates.lean` | [00-base.md](exact-verification.d/00-base.md) |  |
 | `Examples/CompleteVerification.lean` | [00-base.md](exact-verification.d/00-base.md) |  |
