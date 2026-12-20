@@ -4806,6 +4806,7 @@ import Solidity.Typing.TypedRunInv
 import Solidity.Typing.Values
 import Solidity.Update
 import Solidity.WordLevel.Cert
+import Solidity.WordLevel.Extension.StoragePaths
 import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout
 import Solidity.WordLevel.PassA
