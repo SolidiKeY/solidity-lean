@@ -6,10 +6,10 @@ G16.ComparisonControls	10495
 G16.ComplementControls	14397
 G16.SignedNegationControls	1455
 G16.UnsignedQuotRemControls	876
-G17.ConditionalControls	26833
-G17.IndexCaptureControls	47067
-G17.ShortCircuitControls	13926
-G17.ShortCircuitRevertControls	42422
+G17.ConditionalControls	26833	c06a57018b78f631
+G17.IndexCaptureControls	47067	c06a57018b78f631
+G17.ShortCircuitControls	13926	c06a57018b78f631
+G17.ShortCircuitRevertControls	42424	c06a57018b78f631
 G19.AssignmentBlocksControls	7220
 G19.AssignmentDoWhileBreakControls	8585
 G19.AssignmentDoWhileContinueControls	9014
