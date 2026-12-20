@@ -141,4 +141,11 @@ theorem bytes_capture : ∃ out, captureExpr C e { funs := [] } (bytesCtx, 1) {}
     (es ++ [("i", .val .uint 256 [])], 1)) with
   | .ok ((_, [.name "se1", .bool true]), ("se1", .val .uint 8 _) :: _, 2) => true
   | _ => false
+-- The pair `(i, true)`: a name first and no effect or checked narrow operation after it passes
+-- through unchanged
+-- (`hoist_name_pair_eq`).
+#guard match ((hoistArgsWith C (fun e => pure ([], e))
+    [.name "i", .bool true]).runFrom { funs := [] } ([("i", .val .uint 256 [])], 1)) with
+  | .ok (([], [.name "i", .bool true]), [("i", .val .uint 256 [])], 1) => true
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
