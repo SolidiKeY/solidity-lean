@@ -115,8 +115,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/Layout/Instances/Storage.lean` | [runtime-layout-storage-instances.md](yul.d/runtime-layout-storage-instances.md) |  |
 | `Examples/YulLayout/InstancesStorage.lean` | [runtime-layout-storage-instances.md](yul.d/runtime-layout-storage-instances.md) |  |
 | `Yul/Layout/Laws/Write.lean` | [runtime-layout-write-laws.md](yul.d/runtime-layout-write-laws.md) |  |
-| `Yul/Composition/SourceCatchBinding.lean` | [source-catch-and-readback.md](yul.d/source-catch-and-readback.md) |  |
-| `Yul/Composition/MonetaryLifecycleControls.lean` | [source-catch-and-readback.md](yul.d/source-catch-and-readback.md) |  |
 | `Yul/DirtyReadback.lean` | [source-catch-and-readback.md](yul.d/source-catch-and-readback.md) |  |
 | `Yul/Checks/DirtyReadbackControls.lean` | [source-catch-and-readback.md](yul.d/source-catch-and-readback.md) |  |
 | `Yul/OpcodeSpec.lean` | [v1-arithmetic.md](yul.d/v1-arithmetic.md) |  |
