@@ -878,10 +878,7 @@ import Solidity.Yul.Compilation.FramedBranchControls
 import Solidity.Yul.Compilation.FramedConditionalControls
 import Solidity.Yul.Compilation.FramedControlControls
 import Solidity.Yul.Compilation.FramedWordLoweringControls
-import Solidity.Yul.Compilation.GuardedForCompilationControls
-import Solidity.Yul.Compilation.GuardedForCompletionControls
 import Solidity.Yul.Compilation.GuardedForControls
-import Solidity.Yul.Compilation.InitializedLoopCompletionControls
 import Solidity.Yul.Compilation.InitializedSequenceCompilationControls
 import Solidity.Yul.Compilation.LetBranchCompilationControls
 import Solidity.Yul.Compilation.LetBranchCompletionControls
@@ -893,10 +890,8 @@ import Solidity.Yul.Compilation.LetSequenceCompilationControls
 import Solidity.Yul.Compilation.LetSequenceCompletionControls
 import Solidity.Yul.Compilation.LocalScopeLoweringControls
 import Solidity.Yul.Compilation.LoopControlCompilationControls
-import Solidity.Yul.Compilation.LoopControlCompletionControls
 import Solidity.Yul.Compilation.MachineAdapterControls
 import Solidity.Yul.Compilation.MultiSwitchCompilationControls
-import Solidity.Yul.Compilation.MultiSwitchCompletionControls
 import Solidity.Yul.Compilation.NestedWritesControls
 import Solidity.Yul.Compilation.NormalControlControls
 import Solidity.Yul.Compilation.NormalFramedTransportControls
@@ -926,7 +921,6 @@ import Solidity.Yul.Compilation.ScopedRawStatementControls
 import Solidity.Yul.Compilation.ScopedStatementControls
 import Solidity.Yul.Compilation.ScopedVisitorShapesControls
 import Solidity.Yul.Compilation.SequenceCompilationControls
-import Solidity.Yul.Compilation.SequenceCompletionControls
 import Solidity.Yul.Compilation.ShapeCapacityControls
 import Solidity.Yul.Compilation.ShiftSubMachineControls
 import Solidity.Yul.Compilation.SignedClosedExecutionControls
@@ -934,16 +928,11 @@ import Solidity.Yul.Compilation.SignedComparisonMachineControls
 import Solidity.Yul.Compilation.SignedExecutionControls
 import Solidity.Yul.Compilation.SignedQuotientMachineControls
 import Solidity.Yul.Compilation.SlotSemanticsControls
-import Solidity.Yul.Compilation.SourceLoopCompletionControls
 import Solidity.Yul.Compilation.SourceLoopControls
 import Solidity.Yul.Compilation.SourceLoopInitializerControls
 import Solidity.Yul.Compilation.StatementVisitorShapesControls
-import Solidity.Yul.Compilation.StructuredLoopExecutionControls
 import Solidity.Yul.Compilation.StructuredSequenceCompilationControls
-import Solidity.Yul.Compilation.StructuredSequenceCompletionControls
 import Solidity.Yul.Compilation.SwitchCompilationControls
-import Solidity.Yul.Compilation.SwitchCompletionControls
-import Solidity.Yul.Compilation.SwitchSequenceCompletionControls
 import Solidity.Yul.Compilation.SwitchSequenceControls
 import Solidity.Yul.Compilation.TraceFrameCapacityControls
 import Solidity.Yul.Compilation.UnaryBranchControls
