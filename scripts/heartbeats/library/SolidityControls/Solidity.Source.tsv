@@ -18,7 +18,7 @@ Agreement.PrimitiveSlotAssignControls	3549
 Agreement.PrimitiveSlotControls	1862
 Agreement.PrimitiveSlotReverseControls	2352
 CalldataNestedCopyControls	16386
-CalldataStaticCopyControls	6787
+CalldataStaticCopyControls	8213
 FailureApproxControls	101514	c06a57018b78f631
 FailureConstructorControls	79491	c06a57018b78f631
 FailureDeploymentControls	330978	c06a57018b78f631
@@ -38,7 +38,7 @@ Preservation.AllocatingControls	23072
 Preservation.AllocationBodyControls	80883
 Preservation.AllocationControls	23572
 Preservation.ArrayLiteralControls	7935
-Preservation.CallerReferenceControls	2940
+Preservation.CallerReferenceControls	3317
 Preservation.Controls	1
 Preservation.EncodingVariantControls	42521
 Preservation.FragmentControls	58307
