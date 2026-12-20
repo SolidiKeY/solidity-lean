@@ -1,6 +1,6 @@
 import Solidity.Source.Preservation.AllocationSites
 
-/-! Consumers of the existing newData/allocRef allocation site.
+/-! SS-CP2 consumers of the existing newData/allocRef allocation site.
 No evaluator or admitted source domain is changed. -/
 namespace Solidity.Roadmap.V16.SSCP2.NewAllocation
 open Solidity.Source Solidity.Source.EM
