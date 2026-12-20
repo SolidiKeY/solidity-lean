@@ -758,8 +758,8 @@ def typeBytes : Shape → Nat
 
 /-- A storage type as solc's `storageLayout.types` describes it: its bytes, its
 `encoding` (`inplace`, `dynamic_array` or `mapping`), and the types below it (an
-array's `base`, a mapping's `key` and `value`). A struct's members are compared
-by `memberLayout`, not here. -/
+array's `base`, a static array's `length`, a mapping's `key` and `value`, a struct's
+`members` as entries). -/
 def typeNode (bytes : Nat) (encoding : String) (below : List (String × Lean.Json)) : Lean.Json :=
   .mkObj ([("bytes", .str (toString bytes)), ("encoding", .str encoding)] ++ below)
 
@@ -771,6 +771,11 @@ structure Entry where
   bytes : Nat
   /-- `typeNode`. -/
   type : Lean.Json
+
+/-- The wire of one entry, as `checkLayoutV2` compares it with solc's `storageLayout`. -/
+def Entry.toJson (e : Entry) : Lean.Json :=
+  .mkObj [("label", .str e.label), ("slot", .str (toString e.slot)),
+    ("offset", .num e.offset), ("type", e.type)]
 
 /-- A value position's bytes from the width rows at `path`; `none` for a width
 solc has no type of. -/
@@ -814,13 +819,16 @@ def shape : Nat → List (Name × Nat) → String → Ty → Option (Shape × Le
     match shape fuel widths (path ++ "[]") e with
     | some (.value k, b) =>
       let c := (n + 32 / k - 1) / (32 / k)
-      some (.slots c, typeNode (32 * c) "inplace" [("base", b)])
-    | some (.slots m, b) => some (.slots (n * m), typeNode (32 * (n * m)) "inplace" [("base", b)])
+      some (.slots c, typeNode (32 * c) "inplace" [("base", b), ("length", .str (toString n))])
+    | some (.slots m, b) =>
+      some (.slots (n * m), typeNode (32 * (n * m)) "inplace" [("base", b), ("length", .str (toString n))])
     | none => none
   | fuel + 1, _, _, .ref (.struct s) =>
     match (structDef s).mapM fun (x, t) => (shape fuel (structWidths s) x t).map (x, ·) with
     | some [] => none
-    | some ms => let c := (placeAll ms 0 0).2; some (.slots c, typeNode (32 * c) "inplace" [])
+    | some ms =>
+      let r := placeAll ms 0 0
+      some (.slots r.2, typeNode (32 * r.2) "inplace" [("members", .arr (r.1.map Entry.toJson).toArray)])
     | none => none
 
 /-- The nesting depth the layout follows. -/
@@ -843,11 +851,6 @@ def elementLayout (e : Shape) (i : Nat) : Nat × Nat :=
   match e with
   | .value k => (i / (32 / k), i % (32 / k) * k)
   | .slots m => (i * m, 0)
-
-/-- The wire of one entry, as `checkLayoutV2` compares it with solc's `storageLayout`. -/
-def Entry.toJson (e : Entry) : Lean.Json :=
-  .mkObj [("label", .str e.label), ("slot", .str (toString e.slot)),
-    ("offset", .num e.offset), ("type", e.type)]
 
 /-- The layout wire: `null` when no layout is derived. -/
 def layoutJson : Option (List Entry) → Lean.Json
