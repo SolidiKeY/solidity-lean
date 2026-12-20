@@ -23,7 +23,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Bridge/SolidityBridge/RoadmapV15/ReferenceReader.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Bridge/SolidityBridge/RoadmapV15/P10/Linked*` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Bridge/SolidityBridge/RoadmapV15/P10/Published*` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/InternalFlow/{RuntimeFrameBytes,RuntimeFrameCallAgreement,RuntimeFrameCapturedProgram,RuntimeFrameCapturedReference,RuntimeFrameCodeEquality,RuntimeFrameComposition,RuntimeFrameContext,RuntimeFrameFootprint,RuntimeFrameInterfaceV1,RuntimeFrameInterfaceV2,RuntimeFrameInterfaceV3,RuntimeFrameMutation,RuntimeFrameNested,RuntimeFrameNoneProducer,RuntimeFrameReference,RuntimeFrameReferenceProgram,RuntimeFrameRestore,RuntimeFrameRestoredRepresentation,RuntimeFrameResult,RuntimeFrameResultAgreement,RuntimeFrameSaved,RuntimeFrameSemantics,RuntimeFrameStack,RuntimeFrameTarget,RuntimeFrameTransport}` | [00-base.md](independent-adapters.d/00-base.md) |  |
+| `Backend/InternalFlow/{RuntimeFrameBytes,RuntimeFrameCallAgreement,RuntimeFrameCapturedProgram,RuntimeFrameCapturedReference,RuntimeFrameComposition,RuntimeFrameContext,RuntimeFrameFootprint,RuntimeFrameInterfaceV1,RuntimeFrameInterfaceV2,RuntimeFrameInterfaceV3,RuntimeFrameMutation,RuntimeFrameNested,RuntimeFrameNoneProducer,RuntimeFrameReference,RuntimeFrameRestore,RuntimeFrameRestoredRepresentation,RuntimeFrameResult,RuntimeFrameResultAgreement,RuntimeFrameSaved,RuntimeFrameSemantics,RuntimeFrameStack,RuntimeFrameTarget,RuntimeFrameTransport}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/InternalFlow/RuntimeFrameV3*` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/StructuredFlow/BranchSelector.lean`, `Backend/StructuredFlow/ExitSelector.lean`, `Backend/StructuredFlow/CoreScopes.lean`, `Backend/StructuredFlow/CoreSequence.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/StructuredFlow/{Branch,Exit,CoreScope,CoreSequence}Controls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
@@ -92,8 +92,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Executable/ConstructorBaseArguments.lean` | [constructor-argument-execution.md](independent-adapters.d/constructor-argument-execution.md) |  |
 | `Backend/Executable/ConstructorStorageFailure.lean` | [constructor-argument-execution.md](independent-adapters.d/constructor-argument-execution.md) |  |
 | `Backend/InternalFlow/RuntimeFrameP1LangV2.lean` | [core-p1.md](independent-adapters.d/core-p1.md) |  |
-| `Backend/InternalFlow/RuntimeFrameP1BridgeV2.lean` | [core-p1.md](independent-adapters.d/core-p1.md) |  |
-| `Backend/InternalFlow/RuntimeFrameP1BridgeV2Controls.lean` | [core-p1.md](independent-adapters.d/core-p1.md) |  |
 | `Backend/InternalFlow/RuntimeFrameP1LangV2Migration.lean` | [core-p1.md](independent-adapters.d/core-p1.md) |  |
 | `Frontend/Admission/CanonicalReaderContract.lean` | [cr-p8a.md](independent-adapters.d/cr-p8a.md) |  |
 | `Backend/PrimitivePackets/SignedCheckedMul/Source.lean` | [expression-uniqueness.md](independent-adapters.d/expression-uniqueness.md) |  |
@@ -123,9 +121,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/InternalFlow/RuntimeFrameV3GeneralBoundary.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
 | `Backend/InternalFlow/RuntimeFrameV3GeneralBoundaryControls.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
 | `Backend/InternalFlow/RuntimeFrameInterfaceV4.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
-| `Backend/InternalFlow/RuntimeFrameV4Migration.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
-| `Backend/InternalFlow/RuntimeFrameV4TrivialFamily.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
-| `Backend/InternalFlow/RuntimeFrameV4MigrationControls.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
 | `Backend/InternalFlow/RuntimeFrameP1Lang.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
-| `Backend/InternalFlow/RuntimeFrameP1Bridge.lean` | [recursive-runtime-frames.md](independent-adapters.d/recursive-runtime-frames.md) |  |
 | `Backend/StructuredFlow/Source*` | [source-template-dispatch.md](independent-adapters.d/source-template-dispatch.md) |  |
