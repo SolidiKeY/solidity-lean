@@ -6,6 +6,8 @@ import Solidity.Syntax.Elab.ModifiedCallbackClosureV2
 import Solidity.Syntax.Elab.KnotV2
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
 import Solidity.Syntax.Elab.UncheckedPublicEntryV2
+import Solidity.Correctness.Elab.KnotStable.HoistCallValueRefusal
+import Solidity.Correctness.Elab.KnotStable.HoistStructRefusal
 
 namespace Solidity.ModifiedCallbackClosureV2
 
@@ -447,3 +449,420 @@ theorem modifiedKnotF_terminalCertified (C : Contract)
   congrFun (modifiedKnotF_terminalStatement C k a) sc
 
 end Solidity.ModifiedCallbackClosureV2
+
+namespace Solidity.ModifiedCallbackClosureV2.Generic
+
+open Semantics ElabAgree.HoistConditional ElabKnotLaws.Hoist
+
+/-- The tuple refusal message of the structural hoister. -/
+abbrev tupleRefusal : String :=
+  "a tuple is the right-hand side of a tuple assignment or of a `return`"
+
+/-- Hoisting a tuple refuses through the record of any knot, as an action. -/
+theorem tuple_hoist_refused {C : Contract} [FreshNames] (K : ElabAgree.DecodeKnot C)
+    (ts : List RawExpr) :
+    (ElabAgree.callBodyRec C K).hoist (.tuple ts) = throw tupleRefusal := by
+  funext scope st memo
+  rw [structural_entry]
+  change hoistWith C (ElabAgree.callBodyRec C K) (.tuple ts) scope st memo = _
+  unfold hoistWith
+  rfl
+
+/-- Hoisting a single tuple argument list refuses through the record of any knot. -/
+theorem tuple_args_refused {C : Contract} [FreshNames] (K : ElabAgree.DecodeKnot C)
+    (ts : List RawExpr) :
+    (ElabAgree.callBodyRec C K).hoistArgs [.tuple ts] = throw tupleRefusal := by
+  change hoistArgsWith C (ElabAgree.callBodyRec C K).hoist [.tuple ts] = _
+  rw [hoistArgsWith, tuple_hoist_refused]
+  rfl
+
+/-- Packed encoding and concatenation of a single tuple refuse before encoding or
+contained effects, at any knot. -/
+theorem packedTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f [.tuple _]) => sc.funs.all (·.1 != f) = true ∧
+          (f = "abi.encodePacked" ∨ f = "string.concat" ∨ f = "bytes.concat")
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected
+  · rename_i f ts folded_to
+    obtain ⟨builtin, route⟩ := selected
+    obtain rfl := folded_call folded_to
+    have inputs : ((encodeInputs [.tuple ts]).map fun (a : RawExpr) =>
+        if a.bytesLit?.isSome then .num 0 else a) = [.tuple ts] := rfl
+    funext st memo
+    change knotF C _ (.hoist (.call f [.tuple ts])) sc st memo =
+      knotF C _ (.hoist (.call f [.tuple ts])) sc st memo
+    rw [packed_entry_run _ _ _ _ _ _ route builtin, packed_entry_run _ _ _ _ _ _ route builtin]
+    simp only [packedEntry, inputs, bind_assoc]
+    apply bind_run sc st memo _ _ _ _ rfl
+    intro marks s m _
+    rw [tuple_args_refused, tuple_args_refused]
+    exact ElabAgree.agree_throw_bind _ _ _ s m
+  · exact selected.elim
+
+/-- Standard encoding of one tuple runs alike over any two records whose argument
+hoisters both refuse that tuple: the refusal precedes encoding and effects. -/
+theorem standard_tuple_run {C : Contract} [FreshNames] (rc rd : ElabRec C)
+    (ts : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
+    (builtin : sc.funs.all (·.1 != "abi.encode") = true)
+    (hc : rc.hoistArgs [.tuple ts] = throw tupleRefusal)
+    (hd : rd.hoistArgs [.tuple ts] = throw tupleRefusal) :
+    hoistWith C rc (.call "abi.encode" [.tuple ts]) sc st memo =
+      hoistWith C rd (.call "abi.encode" [.tuple ts]) sc st memo := by
+  have fold : (liftM (RawExpr.call "abi.encode" [.tuple ts]).foldConst : ElabM RawExpr) =
+      pure (.call "abi.encode" [.tuple ts]) := rfl
+  have reader (F : ElabScope → ElabM (SProg C × RawExpr)) :
+      (read >>= F) sc st memo = F sc sc st memo := rfl
+  have names : ("abi.encode".startsWith "#bytesPrefix" = false) ∧
+      (("abi.encode" == "erc7201") = false) ∧ (isHashName "abi.encode" = false) ∧
+      (("abi.encode" == "abi.encodeWithSelector" || "abi.encode" == "abi.encodeWithSignature" ||
+        "abi.encode" == "abi.encodeCall") = false) ∧
+      (("abi.encode" == "abi.encode" || "abi.encode" == "abi.encodePacked" ||
+        "abi.encode" == "string.concat" || "abi.encode" == "bytes.concat") = true) := by
+    refine ⟨by decide, by decide, rfl, by decide, by decide⟩
+  obtain ⟨hp, he, hh, hs, ha⟩ := names
+  unfold hoistWith
+  rw [fold]
+  simp -zeta only [pure_bind]
+  change ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo =
+    ((read >>= _) : ElabM (SProg C × RawExpr)) sc st memo
+  rw [reader, reader]
+  simp -zeta only [builtin, hp, he, hh, hs, ha, Bool.true_and,
+    Bool.false_eq_true, if_false, if_true, bind_pure]
+  change ((abiMarks C [.tuple ts] >>= _) : ElabM (SProg C × RawExpr)) sc st memo =
+    ((abiMarks C [.tuple ts] >>= _) : ElabM (SProg C × RawExpr)) sc st memo
+  apply bind_run sc st memo _ _ _ _ rfl
+  intro marks s m _
+  change ((rc.hoistArgs [.tuple ts] >>= _) : ElabM (SProg C × RawExpr)) sc s m =
+    ((rd.hoistArgs [.tuple ts] >>= _) : ElabM (SProg C × RawExpr)) sc s m
+  rw [hc, hd]
+  exact ElabAgree.agree_throw_bind _ _ _ s m
+
+/-- Standard encoding of a single tuple refuses before encoding or contained
+effects, at any knot. -/
+theorem standardTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f [.tuple _]) => sc.funs.all (·.1 != f) = true ∧
+          f = "abi.encode"
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected
+  · rename_i f ts folded_to
+    obtain ⟨builtin, rfl⟩ := selected
+    obtain rfl := folded_call folded_to
+    funext st memo
+    exact standard_tuple_run _ _ ts sc st memo builtin
+      (tuple_args_refused _ ts) (tuple_args_refused _ ts)
+  · exact selected.elim
+
+/-- A tuple selector refuses in the actual selector hoist before remaining
+arguments, marks, encoding or contained effects, at any knot. -/
+theorem selectorTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f (.tuple _ :: _)) => sc.funs.all (·.1 != f) = true ∧
+          f = "abi.encodeWithSelector"
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected
+  · rename_i f ts rest folded_to
+    obtain ⟨builtin, rfl⟩ := selected
+    obtain rfl := folded_call folded_to
+    have receiver (k : ElabAgree.DecodeKnot C) :
+        selectorReceiver k "abi.encodeWithSelector" (.tuple ts :: rest) = pure [] := by
+      cases rest <;> rfl
+    funext st memo
+    change knotF C _ (.hoist (.call "abi.encodeWithSelector" (.tuple ts :: rest))) sc st memo =
+      knotF C _ (.hoist (.call "abi.encodeWithSelector" (.tuple ts :: rest))) sc st memo
+    rw [selector_entry_run _ _ _ _ _ _ (Or.inl rfl) builtin,
+      selector_entry_run _ _ _ _ _ _ (Or.inl rfl) builtin]
+    simp only [selectorPreparation, bind_assoc]
+    apply bind_run sc st memo _ _ _ _ rfl
+    intro Γ s m _
+    change ((pure (some (RawExpr.tuple ts, rest)) >>= _) : ElabM (SProg C × RawExpr)) sc s m =
+      ((pure (some (RawExpr.tuple ts, rest)) >>= _) : ElabM (SProg C × RawExpr)) sc s m
+    simp only [pure_bind, receiver, stripEncodeSelector, bind_assoc]
+    rw [tuple_hoist_refused, tuple_hoist_refused]
+    exact ElabAgree.agree_throw_bind _ _ _ s m
+  · exact selected.elim
+
+end Solidity.ModifiedCallbackClosureV2.Generic
+
+/-! Generic single-arm hoist refusals at an arbitrary knot, from the small
+`KnotStable/Hoist*Refusal` files with the knot abstracted. -/
+namespace Solidity.ModifiedCallbackClosureV2.GenericRefusal
+
+open Semantics ElabAgree.HoistConditional ElabAgree.HoistFunctionValue
+
+attribute [local irreducible] hoistWith
+
+/-- Opening a tuple as a slice view refuses at every scope. -/
+theorem tuple_slice_noopen [FreshNames] (sc : ElabScope) (ts : List RawExpr)
+    (out : SliceView × List RawStmt) :
+    ¬ ElabAgree.Out sc (ElabAgree.sliceDecodeOpen (.tuple ts)) out := by
+  intro ho
+  obtain ⟨fresh, _, opened⟩ := ElabAgree.sliceDecodeOpen_origin sc (.tuple ts) out ho
+  simp [inlineSliceOpen] at opened
+
+/-- The slice opening prefix of a tuple view refuses through any record. -/
+theorem tuple_slice_noprefix {C : Contract} [FreshNames] (rc : ElabRec C) (sc : ElabScope)
+    (ts : List RawExpr) : ∀ out, ¬ ElabAgree.Out sc (ElabAgree.sliceDecodePrefix C rc (.tuple ts)) out := by
+  intro out ho
+  unfold ElabAgree.sliceDecodePrefix at ho
+  obtain ⟨opened, hopen, _⟩ := ElabAgree.Out.bind ho
+  exact tuple_slice_noopen sc ts opened hopen
+
+/-- The dedicated bytes-index arm refuses its tuple base before capture,
+index processing or the generated byte expression, preserving the complete run. -/
+theorem bytesIndexTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#bytesIndex" [.tuple _, .num _, .num _]) => True
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i ts i n folded_to
+  obtain rfl := Generic.folded_call folded_to
+  funext st memo
+  change hoistWith C _ (.call "#bytesIndex" [.tuple ts, .num i, .num n]) sc st memo =
+    hoistWith C _ (.call "#bytesIndex" [.tuple ts, .num i, .num n]) sc st memo
+  apply ElabAgree.hoistWith_bytesIndex_agree C _ _ sc (.tuple ts) (.num i) n
+  · intro s m
+    rw [Generic.tuple_hoist_refused, Generic.tuple_hoist_refused]
+  · intro s m
+    simp only [ElabAgree.Arithmetic.closed_num_eq]
+  · intro bh ih bc ic hb _ _ _
+    rcases hb with ⟨s, m, s', m', h⟩
+    rw [Generic.tuple_hoist_refused] at h
+    cases h
+
+/-- The dedicated bytes-index arm preserves the shared numeric-base capture,
+including its errors and returned state, then refuses its tuple index before
+byte extraction or evaluation of tuple-contained effects. -/
+theorem bytesIndexTupleIndexRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#bytesIndex" [.num _, .tuple _, .num _]) => True
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i b ts n folded_to
+  obtain rfl := Generic.folded_call folded_to
+  funext st memo
+  change hoistWith C _ (.call "#bytesIndex" [.num b, .tuple ts, .num n]) sc st memo =
+    hoistWith C _ (.call "#bytesIndex" [.num b, .tuple ts, .num n]) sc st memo
+  apply ElabAgree.hoistWith_bytesIndex_agree C _ _ sc (.num b) (.tuple ts) n
+  · intro s m
+    simp only [ElabAgree.Arithmetic.closed_num_eq]
+  · intro s m
+    rw [Generic.tuple_hoist_refused, Generic.tuple_hoist_refused]
+  · intro bh ih bc ic _ hi _ _
+    rcases hi with ⟨s, m, s', m', h⟩
+    rw [Generic.tuple_hoist_refused] at h
+    cases h
+
+/-- A call through a value refuses before any callback when it names no callee,
+or when its callee is a numeral or boolean literal, which is a function value in
+no context. Every reached-site premise of the landed `#callValue` producer is
+vacuous then, so the cutoff and the measured knot agree on the complete run for
+arbitrary (possibly recursive) arguments. Function-valued callees remain open. -/
+theorem callValueRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) => f = callValueName ∧ lookupBy callValueName C.enums = none ∧
+          (sc.funs.all (·.1 != callValueName) && !(C.structFields callValueName).isEmpty) = false ∧
+          match args with
+          | [] | .num _ :: _ | .bool _ :: _ => True
+          | _ => False
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨rfl, enums, struct, callee⟩ := selected
+      obtain rfl := Generic.folded_call folded_to
+      funext st memo
+      have literal : ∀ h rest, args = h :: rest → ∀ Γ, fnTyOfExpr C Γ h = none := by
+        intro h rest hargs Γ
+        subst hargs
+        cases h <;> simp only at callee <;>
+          simp only [fnTyOfExpr, extMember?, widthPath?, Option.bind_eq_bind, Option.bind_none]
+      refine (callValue_cut_run C μ (μ (.hoist (.call callValueName args)) sc) K
+        sc st memo args (Entry.callValue C sc args enums struct) ?_ ?_ ?_ ?_ ?_).symm
+      · intro b hb; subst hb; simp only at callee
+      · intro b _ _ _ _ _ hb; subst hb; simp only at callee
+      · intro g rest hg; subst hg; simp only at callee
+      · intro h rest _ _ ty _ _ _ hargs _ hty
+        rw [literal h rest hargs] at hty; cases hty
+      · intro h rest _ _ ty _ _ _ _ _ hargs _ hty
+        rw [literal h rest hargs] at hty; cases hty
+    | _ => simp only [folded_to] at selected
+
+/-- The dedicated slice-at arm preserves shared fresh capture, including
+its errors and resulting state, then refuses a tuple view before any recursive
+callback or evaluation of tuple-contained or index effects. -/
+theorem sliceAtTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#sliceAt" [.tuple _, _]) => True
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i ts k folded_to
+  obtain rfl := Generic.folded_call folded_to
+  funext st memo
+  change hoistWith C _ (.call "#sliceAt" [.tuple ts, k]) sc st memo =
+    hoistWith C _ (.call "#sliceAt" [.tuple ts, k]) sc st memo
+  apply ElabAgree.hoistWith_sliceAt_agree C _ _ sc (.tuple ts) k
+  · intro opened ho
+    exact (tuple_slice_noopen sc ts opened ho).elim
+  · intro out ho
+    exact (tuple_slice_noprefix _ sc ts out ho).elim
+
+/-- The dedicated slice-copy arm preserves shared fresh capture, including
+its errors and resulting state, then refuses a tuple view before any recursive
+callback or evaluation of tuple-contained effects. -/
+theorem sliceCopyTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#sliceCopy" [.tuple _]) => True
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i ts folded_to
+  obtain rfl := Generic.folded_call folded_to
+  funext st memo
+  change hoistWith C _ (.call "#sliceCopy" [.tuple ts]) sc st memo =
+    hoistWith C _ (.call "#sliceCopy" [.tuple ts]) sc st memo
+  apply ElabAgree.hoistWith_sliceCopy_agree C _ _ sc (.tuple ts)
+  · intro t opened _ hopen
+    change Except.error "internal: a slice descriptor" = Except.ok opened at hopen
+    contradiction
+  · intro t opened P Γ E p L j r copy hopen
+    change Except.error "internal: a slice descriptor" = Except.ok opened at hopen
+    contradiction
+
+/-- The dedicated slice-decode arm preserves shared fresh capture, including
+its errors and resulting state, then refuses a tuple view before any recursive
+callback or evaluation of tuple-contained or trailing-argument effects. -/
+theorem sliceDecodeTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#sliceDecode" (.tuple _ :: _)) => True
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i ts rest folded_to
+  obtain rfl := Generic.folded_call folded_to
+  funext st memo
+  change hoistWith C _ (.call "#sliceDecode" (.tuple ts :: rest)) sc st memo =
+    hoistWith C _ (.call "#sliceDecode" (.tuple ts :: rest)) sc st memo
+  apply ElabAgree.hoistWith_sliceDecode_agree C _ _ sc (.tuple ts) rest
+  · intro opened ho
+    exact (tuple_slice_noopen sc ts opened ho).elim
+  · intro out ho
+    exact (tuple_slice_noprefix _ sc ts out ho).elim
+
+/-- The dedicated slice-length arm preserves shared fresh capture, including
+its errors and resulting state, then refuses a tuple view before any recursive
+callback or evaluation of tuple-contained effects. -/
+theorem sliceLengthTupleRefusal_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#sliceLength" [.tuple _]) => True
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i ts folded_to
+  obtain rfl := Generic.folded_call folded_to
+  funext st memo
+  change hoistWith C _ (.call "#sliceLength" [.tuple ts]) sc st memo =
+    hoistWith C _ (.call "#sliceLength" [.tuple ts]) sc st memo
+  apply ElabAgree.hoistWith_sliceLength_agree C _ _ sc (.tuple ts)
+  · intro opened ho
+    exact (tuple_slice_noopen sc ts opened ho).elim
+  · intro out ho
+    exact (tuple_slice_noprefix _ sc ts out ho).elim
+
+/-- A builtin struct literal with the wrong number of arguments refuses before
+any field is hoisted, for arbitrary (possibly recursive) arguments. The guards
+are the production call routing that reaches the struct arm: no dedicated shape,
+no bytes literal, no earlier builtin, no conversion, and an unshadowed struct.
+The struct's own reached-site premise is vacuous at a wrong arity, so no
+callback or decrease premise is needed; matching arities remain open. -/
+theorem structBadArity_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call f args) =>
+        ElabAgree.Conversion.dedicated f args = false ∧ (RawExpr.call f args).bytesLit? = none ∧
+          (sc.funs.all (·.1 != f) && ElabAgree.Conversion.earlierBuiltin f) = false ∧
+          ElabAgree.Conversion.select C sc f args = none ∧
+          (sc.funs.all (·.1 != f) && !(C.structFields f).isEmpty) = true ∧
+          (C.structFields f).length ≠ args.length
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  cases folded_to : e.foldConst with
+  | error err => simp only [folded_to] at selected
+  | ok folded =>
+    cases folded with
+    | call f args =>
+      simp only [folded_to] at selected
+      obtain ⟨generic, bytes, earlier, conversion, hstruct, bad⟩ := selected
+      obtain rfl := Generic.folded_call folded_to
+      funext st memo
+      exact (struct_entry_cut_run μ (μ (.hoist (.call f args)) sc) K
+        f args sc st memo generic bytes earlier conversion hstruct
+        (fun same => absurd (beq_iff_eq.mp same) bad)).symm
+    | _ => simp only [folded_to] at selected
+
+end Solidity.ModifiedCallbackClosureV2.GenericRefusal
