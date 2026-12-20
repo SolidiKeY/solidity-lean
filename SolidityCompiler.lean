@@ -81,10 +81,9 @@ import Solidity.Backend.InternalFlow.RuntimeFrameV3AllocatingCallCoherence
 import Solidity.Backend.InternalFlow.RuntimeFrameV3AllocatingScalarEndpoint
 import Solidity.Backend.InternalFlow.RuntimeFrameV3AllocatingScopedEndpoint
 import Solidity.Backend.InternalFlow.RuntimeFrameV3BarePrefix
-import Solidity.Backend.InternalFlow.RuntimeFrameV3DistinctScalarExport
+import Solidity.Backend.InternalFlow.RuntimeFrameV3DistinctParentRestore
 import Solidity.Backend.InternalFlow.RuntimeFrameV3FreshAllocationContents
 import Solidity.Backend.InternalFlow.RuntimeFrameV3FrozenScopeCoverage
-import Solidity.Backend.InternalFlow.RuntimeFrameV3FullScalarPrefixes
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingCallerClient
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingContinuationClient
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingFailure
@@ -92,13 +91,8 @@ import Solidity.Backend.InternalFlow.RuntimeFrameV3NativeAllocationCoherence
 import Solidity.Backend.InternalFlow.RuntimeFrameV3NativeDescentHeap
 import Solidity.Backend.InternalFlow.RuntimeFrameV3NativeParents
 import Solidity.Backend.InternalFlow.RuntimeFrameV3NativeScalarAgreement
-import Solidity.Backend.InternalFlow.RuntimeFrameV3PrimitiveCallerFrame
 import Solidity.Backend.InternalFlow.RuntimeFrameV3RecursiveResult
 import Solidity.Backend.InternalFlow.RuntimeFrameV3SameSelectedRevert
-import Solidity.Backend.InternalFlow.RuntimeFrameV3ScalarCallReturn
-import Solidity.Backend.InternalFlow.RuntimeFrameV3ScalarContinuationRevert
-import Solidity.Backend.InternalFlow.RuntimeFrameV3ScalarPairedExecution
-import Solidity.Backend.InternalFlow.RuntimeFrameV3ScalarPrefixFacts
 import Solidity.Backend.InternalFlow.RuntimeFrameV3ScopedScalarClient
 import Solidity.Backend.LabelExec.LiteralChecks
 import Solidity.Backend.LabelExec.LoopExit
@@ -775,7 +769,7 @@ import Solidity.Yul.Compilation.BitMachineExecution
 import Solidity.Yul.Compilation.ComparisonBranch
 import Solidity.Yul.Compilation.ConditionalCompilation
 import Solidity.Yul.Compilation.ExponentMachine
-import Solidity.Yul.Compilation.GuardedForCompilation
+import Solidity.Yul.Compilation.GuardedFor
 import Solidity.Yul.Compilation.InitializedSequenceCompilation
 import Solidity.Yul.Compilation.LetBranchCompletion
 import Solidity.Yul.Compilation.NormalNumericTransport
@@ -791,7 +785,6 @@ import Solidity.Yul.Compilation.ScopedRawStatements
 import Solidity.Yul.Compilation.ScopedVisitorShapes
 import Solidity.Yul.Compilation.ShiftSubMachine
 import Solidity.Yul.Compilation.SignedQuotientMachine
-import Solidity.Yul.Compilation.StructuredLoopExecution
 import Solidity.Yul.Compilation.StructuredSequenceCompletion
 import Solidity.Yul.Compilation.SwitchCompletion
 import Solidity.Yul.Compilation.SwitchSequenceCompletion
