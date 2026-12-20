@@ -330,6 +330,7 @@ import Solidity.Backend.StorageOps.TargetSnapshotRepeatControls
 import Solidity.Backend.StructuredFlow.AssignmentBlocksCompilerControls
 import Solidity.Backend.StructuredFlow.ConditionalContinuationCompilerControls
 import Solidity.Backend.StructuredFlow.ConditionalSequenceCompilerControls
+import Solidity.Backend.StructuredFlow.CoreSequenceControls
 import Solidity.Backend.StructuredFlow.DoWhileBreakCompilerControls
 import Solidity.Backend.StructuredFlow.DoWhileContinueCompilerControls
 import Solidity.Backend.StructuredFlow.DoWhileReturnCompilerControls
