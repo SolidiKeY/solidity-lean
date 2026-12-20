@@ -781,7 +781,6 @@ import Solidity.Yul.Checks.RawU8Horizon
 import Solidity.Yul.Compilation.ArtifactPreparation
 import Solidity.Yul.Compilation.BitMachineExecution
 import Solidity.Yul.Compilation.ComparisonBranch
-import Solidity.Yul.Compilation.ConditionalCompilation
 import Solidity.Yul.Compilation.ExponentMachine
 import Solidity.Yul.Compilation.GuardedForCompilation
 import Solidity.Yul.Compilation.InitializedSequenceCompilation
