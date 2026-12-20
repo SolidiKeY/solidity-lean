@@ -236,7 +236,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/CallBodyCut.lean` | [call-body-cut-agreement.md](language.d/call-body-cut-agreement.md) |  |
 | `Examples/ElabTotal/CallBodyCut.lean` | [call-body-cut-agreement.md](language.d/call-body-cut-agreement.md) |  |
 | `Solidity/Correctness/Elab/CallDispatchCaptures.lean` | [call-dispatch-captures-bounds.md](language.d/call-dispatch-captures-bounds.md) |  |
-| `Solidity/Examples/ElabTotal/CallDispatchCaptures.lean` | [call-dispatch-captures-bounds.md](language.d/call-dispatch-captures-bounds.md) |  |
 | `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional.lean` | [call-dispatch-cut-proof-adopt.md](language.d/call-dispatch-cut-proof-adopt.md) |  |
 | `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional/Checks.lean` | [call-dispatch-cut-proof-adopt.md](language.d/call-dispatch-cut-proof-adopt.md) |  |
 | `Examples/ElabTotal/Context.lean` | [context.md](language.d/context.md) |  |
@@ -323,13 +322,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
 | `Examples/ElabTotal/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
 | `Correctness/Elab/CallExternalDispatch.lean` | [knot-call-external-dispatch-agreement.md](language.d/knot-call-external-dispatch-agreement.md) |  |
-| `Examples/ElabTotal/CallExternalDispatch.lean` | [knot-call-external-dispatch-agreement.md](language.d/knot-call-external-dispatch-agreement.md) |  |
 | `Solidity/Correctness/Elab/CallInternalDispatch.lean` | [knot-call-internal-dispatch-agreement.md](language.d/knot-call-internal-dispatch-agreement.md) |  |
-| `Solidity/Examples/ElabTotal/CallInternalDispatch.lean` | [knot-call-internal-dispatch-agreement.md](language.d/knot-call-internal-dispatch-agreement.md) |  |
 | `Solidity/Correctness/Elab/CallMemoryDispatch.lean` | [knot-call-memory-agreement.md](language.d/knot-call-memory-agreement.md) |  |
-| `Solidity/Examples/ElabTotal/CallMemoryDispatch.lean` | [knot-call-memory-agreement.md](language.d/knot-call-memory-agreement.md) |  |
 | `Solidity/Correctness/Elab/CallValueCongruence.lean` | [knot-call-value-agreement.md](language.d/knot-call-value-agreement.md) |  |
-| `Solidity/Examples/ElabTotal/CallValueCongruence.lean` | [knot-call-value-agreement.md](language.d/knot-call-value-agreement.md) |  |
 | `Syntax/Elab/KnotV2.lean` | [knot-def.md](language.d/knot-def.md) |  |
 | `Examples/ElabTotal/KnotV2.lean` | [knot-def.md](language.d/knot-def.md) |  |
 | `Correctness/Elab/KnotLaws/Fix.lean` | [knot-laws-fix.md](language.d/knot-laws-fix.md) |  |

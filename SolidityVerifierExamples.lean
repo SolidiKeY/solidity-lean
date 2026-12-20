@@ -80,11 +80,7 @@ import Solidity.Examples.ElabTotal.AbiDecodeCongruence
 import Solidity.Examples.ElabTotal.AbiTyExpr
 import Solidity.Examples.ElabTotal.CallArmConditional
 import Solidity.Examples.ElabTotal.CallBodyCut
-import Solidity.Examples.ElabTotal.CallDispatchCaptures
-import Solidity.Examples.ElabTotal.CallExternalDispatch
 import Solidity.Examples.ElabTotal.CallFrameIntegrationV2
-import Solidity.Examples.ElabTotal.CallInternalDispatch
-import Solidity.Examples.ElabTotal.CallValueCongruence
 import Solidity.Examples.ElabTotal.Context
 import Solidity.Examples.ElabTotal.HashCongruence
 import Solidity.Examples.ElabTotal.HoistArgumentTrace

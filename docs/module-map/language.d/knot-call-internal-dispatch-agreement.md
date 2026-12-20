@@ -1,2 +1,1 @@
 | `Solidity/Correctness/Elab/CallInternalDispatch.lean` | Internal scalar-dispatch whole-run callback agreement at successful prefix outputs and exact capture/candidate sites; extraction from the stable knot with its aggregate provenance and budget, for Call only. |
-| `Solidity/Examples/ElabTotal/CallInternalDispatch.lean` | Internal dispatch success, refusal, candidate/capture order, fallback bytes, reader scope, context restoration, fresh counter and memo checks. |
