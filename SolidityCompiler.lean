@@ -310,6 +310,7 @@ import Solidity.Correctness.IntrinsicSession.Storage.RunV2Bridge
 import Solidity.Correctness.Lowering.Checker.MeasuredPilot
 import Solidity.Correctness.Lowering.Sim.Coverage.BooleanBlocksV3
 import Solidity.Correctness.Lowering.Sim.CoverageV3.Loop
+import Solidity.Correctness.Lowering.Sim.CoverageV4.Callee
 import Solidity.Correctness.Lowering.Sim.Induction.Knot
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive.CallerCoverage
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV4.Freshness
@@ -326,6 +327,7 @@ import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.PublicCo
 import Solidity.Correctness.Lowering.Sim.PassList
 import Solidity.Correctness.Lowering.Sim.Session.Backward.NoDiagram
 import Solidity.Correctness.Lowering.Sim.Session.Forward
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
 import Solidity.Correctness.Lowering.Sim.State.Calls
 import Solidity.Correctness.Lowering.Sim.Stmt.Main
 import Solidity.Correctness.Lowering.Sim.UncheckedConditional
@@ -687,6 +689,7 @@ import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
+import Solidity.WordLevel.Extension.StoragePaths
 import Solidity.Yul
 import Solidity.Yul.Adapters.AllocatedComputedFrame
 import Solidity.Yul.Adapters.CheckedResidualStore

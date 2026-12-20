@@ -88,6 +88,7 @@ Lowering.Sim.Coverage.SpellingObstruction	8552
 Lowering.Sim.Coverage.ThreadedV2	113
 Lowering.Sim.CoverageV3.Callee	6740
 Lowering.Sim.CoverageV3.Loop	1264
+Lowering.Sim.CoverageV4.Callee	323	c06a57018b78f631
 Lowering.Sim.Expr.Capture	1553
 Lowering.Sim.Expr.Frame	777
 Lowering.Sim.Expr.Strength	1833
@@ -143,6 +144,9 @@ Lowering.Sim.Session.Forward.Frames	2116
 Lowering.Sim.Session.Forward.Within	4554
 Lowering.Sim.Session.Target	13859
 Lowering.Sim.Session.Target.Machine	5627
+Lowering.Sim.SessionLiftV4.AddressRefusal	8576	c06a57018b78f631
+Lowering.Sim.SessionLiftV4.HashFree	8263	c06a57018b78f631
+Lowering.Sim.SessionLiftV4.SilentV2	602	c06a57018b78f631
 Lowering.Sim.Smoke	4299
 Lowering.Sim.State.Calls	2811
 Lowering.Sim.State.Storage	35657
