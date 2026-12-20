@@ -1,15 +1,10 @@
 import Solidity.Frontend.StatementGrammarH28.ConditionalYield
 
-/-! Conditional and loop framing with arbitrary expression conditions.
-
-The conditions of `if`, `while` and `do … while` are read-only expression
-atoms. Their parse is the exposed premise `ExprAtomRparen`: the atom's tokens
-parse back to exactly that expression before a closing parenthesis, at every
-fuel above a stated budget, leaving the parenthesis unread. The premise is
-proved here only for Boolean literals and identifiers; expression parser
-completeness and expression uniqueness (SOL-EU) belong to the expression
-lanes and are not claimed. The else-bearing constructor keeps exactly the
-existing closed-then contract (`if_some_contract_iff`). -/
+/-! Conditional and loop framing with arbitrary expression conditions. The conditions of `if`,
+`while` and `do … while` are read-only atoms entering through the exposed premise
+`ExprAtomRparen`, proved here only for Boolean literals and identifiers; expression parser
+completeness and expression uniqueness are not claimed. The else-bearing constructor keeps the
+closed-then contract (`if_some_contract_iff`). -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -24,8 +19,7 @@ theorem bool_atom_rparen (b : Bool) : ExprAtomRparen (.lit (.bool b)) [.bool b] 
 theorem ident_atom_rparen (x : String) : ExprAtomRparen (.ident x) [.ident x] 5 :=
   fun _ _ => rfl
 
-/-- Statements over the Boolean fragment closed under `if`, `while` and
-`do … while` with arbitrary atom conditions and the empty-header `for`. -/
+/-- The Boolean fragment closed under atom-conditioned `if`, `while`, `do … while` and `for(;;)`. -/
 inductive AtomStatements : {k : SCtx} → Syn (.stmt k) → List Tok → Nat → Prop where
   | boolean {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok} {d : Nat} :
       BooleanStatements x ts d → AtomStatements x ts d
@@ -115,8 +109,7 @@ theorem do_atom_tail {c : Syn .expr} {cs : List Tok} {a : Nat}
   rw [hs]
   rfl
 
-/-- Coverage at every excess fuel and every framed suffix, derived from the
-intrinsic witness and the exposed atom premises only. -/
+/-- Coverage at every excess fuel and every framed suffix. -/
 theorem atom_statements_coverage {k : SCtx} {x : Syn (.stmt k)}
     {ts : List Tok} {d : Nat} (h : AtomStatements x ts d) (n : Nat) (s : St)
     (hf : StatementFrame x s) :
@@ -201,7 +194,6 @@ theorem atom_statements_coverage {k : SCtx} {x : Syn (.stmt k)}
     rw [fa]
     exact do_atom_tail hc (n + d + 6) l u x s
 
-/-- The root keeps the immutable precedence node contract. -/
 theorem atom_statements_node {k : SCtx} {x : Syn (.stmt k)}
     {ts : List Tok} {d : Nat} (h : AtomStatements x ts d) : x.precNode = true := by
   cases h with
@@ -212,15 +204,13 @@ theorem atom_statements_node {k : SCtx} {x : Syn (.stmt k)}
   | forLoop => rfl
   | doLoop => rfl
 
-/-- Nearest else: an else-bearing atom conditional has no open then-spine. -/
 theorem atom_statements_nearest_else {k : SCtx} {c : Syn .expr} {t e : Syn (.stmt k)}
     {ts : List Tok} {d : Nat} (h : AtomStatements (.ifStmt c t (.some e)) ts d) :
     ¬ OpenSpine t :=
   nearestElse_node _ _ _ (atom_statements_node h)
 
-/-- Token uniqueness inside the fragment, from the parser being a function:
-two witnesses over the same tokens are the same tree. The atoms enter only
-through their exposed premises; no expression yield injectivity is assumed. -/
+/-- Same tokens, same tree (the parser is a function); no expression yield injectivity is
+assumed. -/
 theorem atom_statements_token_unique {k : SCtx} {x y : Syn (.stmt k)}
     {ts us : List Tok} {d e : Nat} (hx : AtomStatements x ts d)
     (hy : AtomStatements y us e) (he : ts = us) : x = y := by
@@ -233,7 +223,6 @@ theorem atom_statements_token_unique {k : SCtx} {x y : Syn (.stmt k)}
   rw [hf] at px
   exact congrArg Prod.fst (Except.ok.inj (px.symm.trans py))
 
-/-- Every Boolean witness is an atom witness with the same budget. -/
 theorem atom_statements_of_boolean {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok} {d : Nat}
     (h : BooleanStatements x ts d) : AtomStatements x ts d := .boolean h
 

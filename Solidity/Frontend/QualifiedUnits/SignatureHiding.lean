@@ -1,9 +1,8 @@
 import Solidity.Frontend.QualifiedUnits.SignatureNormalization
 
-/-! Directional signature hiding over identity-bearing normalization keys.
-This is candidate collection metadata, not override validity (G14). In
-particular, the allowed external-calldata/public-memory override does not
-create an additional base candidate. Storage remains distinct. -/
+/-! Directional signature hiding over identity-bearing normalization keys: candidate collection
+metadata, not override validity (G14). The allowed external-calldata/public-memory override does
+not create an additional base candidate. Storage remains distinct. -/
 namespace Solidity.Frontend.QualifiedUnits.SignatureHiding
 open Solidity.Source SignatureNormalization
 
@@ -180,8 +179,7 @@ theorem hides_none_iff {P : UnitSet} {R : List Remapping} {newer older : DeclId}
   cases hn : normalize P R newer <;> cases ho : normalize P R older <;>
     simp only [hides,hn,ho,reduceCtorEq,or_true,or_false]
 
-/-- A comparison result has two original declarations, without creating or
-replacing either identity. -/
+/-- A comparison result has two original declarations; neither identity is created or replaced. -/
 theorem hides_originals {P : UnitSet} {R : List Remapping} {newer older : DeclId} {answer : Bool}
     (h : hides P R newer older = some answer) :
     (∃ d, P.decl? newer = some d) ∧ (∃ d, P.decl? older = some d) := by

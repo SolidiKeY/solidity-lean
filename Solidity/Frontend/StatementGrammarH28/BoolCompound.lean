@@ -1,8 +1,7 @@
 import Solidity.Frontend.StatementGrammarH28.NestedCoverage
 
-/-! Concrete Boolean-condition compound coverage using recursive block bodies.
-Boolean literals are explicit fixed atoms; no expression uniqueness claim.
-General expression-bearing statement coverage remains open. -/
+/-! Boolean-condition compound coverage with recursive block bodies; no expression uniqueness
+claim, and general expression-bearing statement coverage remains open. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -81,8 +80,7 @@ theorem for_empty_block_coverage {l u : Bool} {xs : Syn (.list (.item ⟨true, u
   rw [nested_block_stmt_coverage h]
   rfl
 
-/-- Necessary no-else boundary, stated as a token observation rather than
-an assumed parser result. -/
+/-- The no-else boundary, as a token observation. -/
 def NoFollowingElse (s : St) : Prop := s.ts.head?.map (fun t : Located => t.tok) ≠ some (.kw .else_)
 
 theorem eat_else_false (s : St) (h : NoFollowingElse s) :

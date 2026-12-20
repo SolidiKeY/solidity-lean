@@ -1,10 +1,8 @@
 import Solidity.Frontend.StatementGrammarH28.ConditionalFuel
 
-/-! Constructive catch-clause parser coverage over existing syntax.
-Bodies use the proved recursive Boolean item-list fragment. Signature headers
-use one Boolean parameter, with arbitrary optional clause/parameter names.
-This is grammar parser coverage, not Solidity catch-signature semantic validity
-or coverage of arbitrary expression/type atoms. -/
+/-! Catch-clause parser coverage over the Boolean item-list fragment, with one-Boolean-parameter
+signatures: grammar coverage, not catch-signature semantic validity or coverage of arbitrary
+expression/type atoms. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -82,8 +80,7 @@ theorem boolean_list_signature_catch_yield {k : SCtx} {xs : Syn (.list (.item k)
   simp only [Option.bind_some, commaSep, List.intersperse, List.flatten_cons,
     List.flatten_nil, List.append_nil]
 
-/-- Intrinsic catch fragment: constructors carry syntax-derived body bounds,
-not successful parse premises. The stored Nat is a sufficient parser budget. -/
+/-- Constructors carry syntax-derived body bounds; the stored `Nat` is a sufficient budget. -/
 inductive BooleanCatch : {k : SCtx} → Syn (.catchClause k) → List Tok → Nat → Prop where
   | plain {k : SCtx} {xs : Syn (.list (.item k))} {parts : List (List Tok)} {b : Nat} :
       BooleanListBound xs parts b →

@@ -1,7 +1,6 @@
 import Solidity.Frontend.StatementGrammarH28.ParenPr
 
-/-! Immutable atom combinators preserve parenthesis balance. Payload bytes
-remain atoms; no expression uniqueness or producer changes are used. -/
+/-! Atom combinators preserve parenthesis balance; payload bytes remain atoms. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

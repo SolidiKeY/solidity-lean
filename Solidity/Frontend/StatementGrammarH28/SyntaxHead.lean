@@ -1,7 +1,6 @@
 import Solidity.Frontend.StatementGrammarH28.HeadPr
 
-/-! H31 arbitrary expression/type/simple first-token facts. These do not
-establish expression uniqueness or contextual-revert discrimination. -/
+/-! Expression/type/simple first-token facts; not expression uniqueness or revert discrimination. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

@@ -27,8 +27,7 @@ theorem ensures_bind {α β : Type} (p : Pr α) (f : α → Pr β) (P : β → P
     rw [hp] at h
     exact hf a N b M h
 
-/-- All non-simple roots have a fixed leading token. Revert's token is an
-identifier, preserving the actual contextual-keyword printing convention. -/
+/-- Revert's leading token is an identifier, the contextual-keyword printing convention. -/
 def Root.firstToken : Root → Option Tok
   | .block => some (.punct .lbrace)
   | .simple => none
@@ -168,8 +167,7 @@ theorem head_append_of_some (xs tail : List Tok) (t : Tok)
   | nil => cases h
   | cons x rest => exact h
 
-/-- Equal token prefixes force equal non-simple roots, even when their
-suffixes and layout choices differ. This does not compare subtree syntax. -/
+/-- Equal token prefixes force equal non-simple roots; subtree syntax is not compared. -/
 theorem nonSimple_root_of_equal_prefix {k j : SCtx}
     (s : Syn (.stmt k)) (t : Syn (.stmt j))
     (hs : root s ≠ .simple) (ht : root t ≠ .simple)

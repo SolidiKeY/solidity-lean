@@ -1,7 +1,6 @@
 import Solidity.Frontend.StatementGrammarH28.RootHead
 
-/-! H31 two-token framing lemmas for contextual path/statement boundaries.
-Only existing tokens and Syn printer computations are observed. -/
+/-! Two-token framing lemmas for contextual path/statement boundaries. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

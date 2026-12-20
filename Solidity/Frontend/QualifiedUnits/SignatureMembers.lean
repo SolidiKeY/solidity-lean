@@ -1,11 +1,9 @@
 import Solidity.Frontend.QualifiedUnits.SignatureHiding
 
-/-! Identity-based inherited overload collection. The bounded owner merge
-uses Source.Resolve's C3 equations with original DeclIds instead of names.
-This does not validate inheritance/override legality (G14). Comparison
-failures propagate as none; no unresolved type is treated as a distinct
-signature. The declarative walk below is independent of the executable walk.
--/
+/-! Identity-based inherited overload collection. The bounded owner merge uses Source.Resolve's C3
+equations on original DeclIds, not names; it does not validate inheritance/override legality (G14).
+Comparison failures propagate as none; no unresolved type counts as a distinct signature. The
+declarative walk below is independent of the executable walk. -/
 namespace Solidity.Frontend.QualifiedUnits.SignatureMembers
 open Solidity.Source SignatureHiding
 
@@ -19,8 +17,8 @@ def mergeOwners : Nat → List (List DeclId) → Option (List DeclId)
       | none => none
       | some h => (mergeOwners fuel (lists.map fun list => list.filter (· ≠ h))).map (h :: ·)
 
-/-- Every written base must resolve. Missing/ambiguous bases cannot vanish
-through the legacy graph's filterMap. Roots must be original containers. -/
+/-- Every written base must resolve (missing/ambiguous bases cannot vanish through a filterMap);
+roots must be original containers. -/
 def bases (P : UnitSet) (R : List Remapping) (owner : DeclId) : Option (List DeclId) :=
   match P.decl? owner with
   | none => none
@@ -188,9 +186,8 @@ theorem WalkMember.owner {P : UnitSet} {R : List Remapping} {root j : DeclId} {x
 def ready (P : UnitSet) (R : List Remapping) (root : DeclId) (x : String) (owners : List DeclId) : Bool :=
   (owners.flatMap (group P root · x)).all fun i => (SignatureNormalization.normalize P R i).isSome
 
-/-- Actual inherited overload collection. All candidates normalize, including
-first-owner declarations that require no hiding comparison. Failed bases,
-roots, normalization or ordering are explicit and cannot cause global fallback. -/
+/-- Inherited overload collection. All candidates normalize, even first-owner ones needing no hiding
+comparison. Failed bases, roots, normalization or ordering are explicit, never a global fallback. -/
 def collect (P : UnitSet) (R : List Remapping) (root : DeclId) (x : String) : Option (List DeclId) :=
   (order P R root).bind fun owners =>
     if ready P R root x owners then walk P R root x owners [] else none
@@ -281,8 +278,7 @@ def Collected (P : UnitSet) (R : List Remapping) (root : DeclId) (x : String) (j
   ∃ owners, order P R root = some owners ∧ ready P R root x owners = true ∧
     WalkMember P R root x owners [] j
 
-/-- Unconditional soundness and completeness, including the readiness needed
-for every comparison. A desired collection run is not an input premise. -/
+/-- Unconditional soundness and completeness, including readiness for every comparison. -/
 theorem collected_iff {P : UnitSet} {R : List Remapping} {root j : DeclId} {x : String} :
     (∃ out, collect P R root x = some out ∧ j ∈ out) ↔ Collected P R root x j := by
   constructor

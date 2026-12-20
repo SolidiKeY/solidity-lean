@@ -3,11 +3,10 @@ import Solidity.Language.Features
 
 /-! # Elementary-type features at actual Source syntax sites
 
-Regression: mapping keys and value-type underlying types carry `Elem` fields, not separate `Syn` children. A declaration-wide feature inventory must retain these fields as well as elementary type names and elementary conversion heads. This collector reuses the canonical declaration visitor. It classifies only these explicit elementary fields; resolved user types, lexical features, the remaining feature inventory and admission remain separate obligations. -/
+Mapping keys and value-type underlying types carry `Elem` fields, not separate `Syn` children. A declaration-wide feature inventory must retain these fields as well as elementary type names and elementary conversion heads. This collector reuses the canonical declaration visitor. It classifies only these explicit elementary fields; resolved user types, lexical features, the remaining feature inventory and admission remain separate obligations. -/
 namespace Solidity.Frontend.Admission
 open Solidity.Source Solidity.Language
 
-/-- One catalog feature for an intrinsic elementary type, without parsing names. -/
 def elementaryFeature : Elem → Feature
   | .address | .addressPayable => .addressTypes
   | .bool => .boolType
@@ -17,7 +16,7 @@ def elementaryFeature : Elem → Feature
   | .fixedBytes _ _ => .fixedBytesTypes
   | .fixed _ _ => .fixedPoint
 
-/-- Direct elementary fields only. Syntax descendants are visited by the existing generic visitor, not recursively duplicated here. -/
+/-- Direct elementary fields only. Syntax descendants are visited by the generic visitor, not recursively duplicated here. -/
 def elementaryFieldsAt {c : Cat} (s : Syn c) : List Elem :=
   Syn.casesOn (motive := fun _ _ => List Elem) s
     ([]) -- nil
@@ -133,24 +132,20 @@ def elementaryFieldsAt {c : Cat} (s : Syn c) : List Elem :=
     (fun _ _ => []) -- yulCall
     (fun _ => []) -- yulLit
 
-/-- The original declaration and syntax site accompany each field value. -/
 def declarationElementaryUses (E : Env) : List (DeclarationOccurrence × Elem) :=
   (declarationOccurrences E).flatMap fun site =>
     (elementaryFieldsAt site.2.2).map fun e => (site,e)
 
-/-- Exact occurrence membership: an actual carried declaration, an intrinsic subterm, and one of that site's direct elementary fields. -/
 theorem declarationElementaryUses_iff (E : Env)
     (site : DeclarationOccurrence) (e : Elem) :
     (site,e) ∈ declarationElementaryUses E ↔
       site.Occurs E ∧ e ∈ elementaryFieldsAt site.2.2 := by
   exact declarationFieldUses_iff E elementaryFieldsAt site e
 
-/-- Mapping-key metadata is retained even though it is not a syntax child. -/
 theorem mapping_key_field (e : Elem) (valid : e ≠ .addressPayable)
     (keyName : Option String) (value : Syn .typeName) (valueName : Option String) :
     elementaryFieldsAt (.mapping (.elem e valid) keyName value valueName) = [e] := rfl
 
-/-- Value-type underlying metadata is retained without resolving its name. -/
 theorem value_type_field {top : Bool} (name : String) (e : Elem) :
     elementaryFieldsAt (.udvt (t := top) name e) = [e] := rfl
 
@@ -167,7 +162,6 @@ theorem elementaryFeature_fixedPoint_iff (e : Elem) :
 def declarationElementaryFeatures (E : Env) : List Feature :=
   (declarationElementaryUses E).map fun use => elementaryFeature use.2
 
-/-- Every reported elementary feature has an actual declaration/site/field witness, and every such field contributes its classified feature. -/
 theorem declarationElementaryFeatures_iff (E : Env) (f : Feature) :
     f ∈ declarationElementaryFeatures E ↔
       ∃ (site : DeclarationOccurrence) (e : Elem), site.Occurs E ∧ e ∈ elementaryFieldsAt site.2.2 ∧

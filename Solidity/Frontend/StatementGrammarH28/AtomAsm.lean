@@ -1,18 +1,10 @@
 import Solidity.Frontend.StatementGrammarH28.AtomTry
 
-/-! Inline `assembly` statements over stated sub-parser premises.
-
-The Yul body enters through `YulBodyAtom` (the existing `yulBody` parser
-reads exactly `ys` as the body; a body is brace-delimited, so no lookahead
-frame is needed) and the flag list through `FlagsAtom` on the parser's own
-flag-list call `sepBy1 (strArg "assembly flag")` before `)`.
-The optional `"evmasm"` dialect token is data. Both premises are proved here
-only for the empty body, the canonical rethrow body and the single flag
-`"memory-safe"`; otherwise they are premises. An elaborator `rfl` on the whole
-rethrow body exceeds the heartbeat budget (which is not raised), so
-`rethrow_yul_body` composes small `rfl` steps: the two inner calls, the
-argument list, the outer call, the statement and the body loop. No Yul parser completeness
-is claimed, and assembly stays outside the profile (`Syn.excl`). -/
+/-! Inline `assembly` statements over stated sub-parser premises: the Yul body through
+`YulBodyAtom` (brace-delimited, so no lookahead frame) and the flag list through `FlagsAtom`; the
+optional `"evmasm"` dialect token is data. Both premises are proved only for the empty body, the
+canonical rethrow body and the single flag `"memory-safe"`; otherwise they are premises. No Yul
+parser completeness is claimed, and assembly stays outside the profile (`Syn.excl`). -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -142,9 +134,8 @@ theorem yul_item_step_rbrace (m : Nat) (ts : List Tok) (s : St) :
       .ok (none, locatedInput (.punct .rbrace :: ts) s) := by
   rfl
 
-/-- `{ revert(add(raw, 32), mload(raw)) }`, the canonical rethrow body, by
-composing the call, argument and loop steps (no elaborator `rfl` on the
-whole body). -/
+/-- `{ revert(add(raw, 32), mload(raw)) }`, the canonical rethrow body, by composing small
+`rfl` steps (a whole-body `rfl` exceeds the heartbeat budget). -/
 theorem rethrow_yul_body :
     YulBodyAtom (.cons (.yulExprStmt rethrowCall) .nil)
       (.punct .lbrace :: rethrowCallToks ++ [.punct .rbrace]) 6 := by

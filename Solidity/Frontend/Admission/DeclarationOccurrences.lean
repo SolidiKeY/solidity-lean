@@ -12,7 +12,6 @@ abbrev DeclarationOccurrence := Decl × SyntaxOccurrence
 def declarationOccurrences (E : Env) : List DeclarationOccurrence :=
   E.decls.flatMap fun d => (syntaxOccurrences d.node).map (fun x => (d,x))
 
-/-- Independent declaration membership and source-subterm relation. -/
 def DeclarationOccurrence.Occurs (E : Env) (site : DeclarationOccurrence) : Prop :=
   site.1 ∈ E.decls ∧ Syn.Sub site.2 ⟨site.1.kind.cat site.1.top, site.1.node⟩
 
@@ -32,12 +31,10 @@ theorem declarationOccurrences_iff (E : Env) (site : DeclarationOccurrence) :
   · rintro ⟨member, subterm⟩
     exact ⟨d,member,x,(syntaxOccurrences_iff d.node x).mpr subterm,rfl⟩
 
-/-- An unused declaration is still a root of the canonical inventory. -/
 theorem declaration_root_covered (E : Env) (d : Decl) (member : d ∈ E.decls) :
     (d,⟨d.kind.cat d.top,d.node⟩) ∈ declarationOccurrences E :=
   (declarationOccurrences_iff E _).mpr ⟨member,.refl _⟩
 
-/-- Every typed descendant of an actual declaration is retained. -/
 theorem declaration_subterm_covered (E : Env) (d : Decl) (member : d ∈ E.decls)
     (site : SyntaxOccurrence) (subterm : Syn.Sub site ⟨d.kind.cat d.top,d.node⟩) :
     (d,site) ∈ declarationOccurrences E :=
@@ -77,11 +74,9 @@ theorem selected_function_subterm_covered (Γ : Ctx) (name : String)
 
 /-! Source-unit headers must remain available separately from the declaration inventory. Regression: inserting a pragma changes source syntax while leaving the Source resolution environment unchanged. These laws justify neither a feature classification nor reconstruction of lexical input. -/
 
-/-- Declaration collection erases a leading pragma for every remaining unit. -/
 theorem pragma_env_unchanged (words : List String) (rest : Syn (.list .top)) :
     (Syn.unit (.cons (.pragma words) rest)).env = (Syn.unit rest).env := rfl
 
-/-- The canonical intrinsic syntax visitor still retains that pragma. -/
 theorem pragma_syntax_preserved (words : List String) (rest : Syn (.list .top)) :
     (⟨.top, .pragma words⟩ : SyntaxOccurrence) ∈
       syntaxOccurrences (Syn.unit (.cons (.pragma words) rest)) := by

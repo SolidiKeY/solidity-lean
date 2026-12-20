@@ -1,8 +1,7 @@
 import Solidity.Frontend.QualifiedUnits.Inheritance
 
-/-! Qualified type-name paths used while normalizing signatures. Namespace
-lookup reuses the existing finite name graph, independently of function
-signature comparison, so type resolution cannot recurse through itself. -/
+/-! Qualified type-name paths for signature normalization. Namespace lookup uses the finite name
+graph, independently of signature comparison, so type resolution cannot recurse through itself. -/
 namespace Solidity.Frontend.QualifiedUnits.TypePaths
 open Solidity.Source Solidity.Frontend.Static
 

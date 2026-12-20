@@ -1,14 +1,8 @@
 import Solidity.Frontend.StatementGrammarH28.AtomConditional
 
-/-! Yield and `Derives` uniqueness for the atom-condition fragment.
-
-The printer side of an atom is a stated premise, `AtomYield c cs`: the
-existing printer yields exactly the tokens `cs` for `c`, independently of the
-layout choices. It is proved here for identifiers and Boolean literals.
-`AtomYields` mirrors `AtomStatements` with these printer premises; with both
-witnesses, a tree's `Derives` set is exactly its token list, and two trees
-deriving the same words are equal. No expression uniqueness (SOL-EU) is
-assumed: atoms enter only through their stated parse and print premises. -/
+/-! Yield and `Derives` uniqueness for the atom-condition fragment. `AtomYields` mirrors
+`AtomStatements` with the printer premise `AtomYield`, proved here for identifiers and Boolean
+literals. No expression uniqueness is assumed: atoms enter only through their stated premises. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -95,7 +89,6 @@ theorem atom_yields_yield {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok}
     simp only [Option.bind_some, hc L, List.flatten_cons, List.flatten_nil, List.append_nil,
       tk, parens, pu, List.cons_append, List.nil_append, List.append_assoc]
 
-/-- A tree's derivations are exactly its printed tokens. -/
 theorem atom_yields_derives_iff {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok}
     (h : AtomYields x ts) (words : List Tok) : x.Derives words ↔ words = ts := by
   constructor
@@ -114,8 +107,6 @@ theorem atom_yields_derives_iff {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok}
     rw [atom_yields_yield h []]
     simp only [List.flatten_cons, List.flatten_nil, List.append_nil]
 
-/-- Yield uniqueness inside the fragment: two trees with parse and print
-witnesses deriving the same words are equal. -/
 theorem atom_statements_yield_unique {k : SCtx} {x y : Syn (.stmt k)}
     {ts us words : List Tok} {d e : Nat}
     (hx : AtomStatements x ts d) (px : AtomYields x ts)

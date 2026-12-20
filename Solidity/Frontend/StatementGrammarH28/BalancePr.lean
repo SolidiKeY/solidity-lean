@@ -1,8 +1,7 @@
 import Solidity.Frontend.StatementGrammarH28.Balance
 import Solidity.Frontend.StatementGrammarH28.TokenRoot
 
-/-! H31 proof-only delimiter invariants for immutable printer computations.
-No expression uniqueness or producer interface changes. -/
+/-! Delimiter invariants for printer computations; no expression uniqueness. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

@@ -51,8 +51,7 @@ open Solidity.Source Solidity.Frontend.Checked
 theorem statement_fixtures_all_checked : statementFixtures.all statementFixtureCheck = true := by
   simp only [statementFixtures, List.all_cons, List.all_nil, statementFixture0_checked, statementFixture1_checked, statementFixture2_checked, statementFixture3_checked, statementFixture4_checked, statementFixture5_checked, statementFixture6_checked, statementFixture7_checked, statementFixture8_checked, statementFixture9_checked, statementFixture10_checked, statementFixture11_checked, statementFixture12_checked, statementFixture13_checked, statementFixture14_checked, statementFixture15_checked, statementFixture16_checked, statementFixture17_checked, statementFixture18_checked, statementFixture19_checked, statementFixture20_checked, statementFixture21_checked, statementFixture22_checked, statementFixture23_checked, statementFixture24_checked, statementFixture25_checked, statementFixture26_checked, statementFixture27_checked, statementFixture28_checked, statementFixture29_checked, statementFixture30_checked, statementFixture31_checked, statementFixture32_checked, statementFixture33_checked, statementFixture34_checked, statementFixture35_checked, statementFixture36_checked, statementFixture37_checked, statementFixture38_checked, statementFixture39_checked, statementFixture40_checked, statementFixture41_checked, statementFixture42_checked, statementFixture43_checked, statementFixture44_checked, Bool.true_and]
 
-/-- An actual accepted checked-source tree witnesses this observed constructor
-in its target function body. No AST equality or universal completeness claim. -/
+/-- No AST equality or universal completeness claim. -/
 def ObservedStatementCtor (c : StatementFixture) (ctor : Ctor) : Prop :=
   ∃ u : Syn .unit, parse (ascii c.source) = .ok u ∧ ctor ∈ fixtureBodyCtors u
 
@@ -69,8 +68,6 @@ theorem checked_fixture_observes (c : StatementFixture) (ctor : Ctor)
     simp only [Bool.and_eq_true, List.all_eq_true, List.contains_iff_mem] at hc
     exact ⟨u, hp, hc.2 ctor hr⟩
 
-/-- Constructor-complete finite kernel witnesses, obtained from the actual
-case certificates rather than a declared/sample-only inventory. -/
 theorem statement_constructor_fixture_witnesses (ctor : Ctor)
     (h : ctor ∈ requiredStatementCtors) :
     ∃ c ∈ statementFixtures, ObservedStatementCtor c ctor := by

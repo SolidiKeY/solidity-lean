@@ -23,7 +23,6 @@ def contractRoots {E : Env} (P : Program E) (c : String) : List (ProgramRoot P) 
 def programRoots {E : Env} (P : Program E) : List (ProgramRoot P) :=
   E.decls.flatMap (declarationRoots P) ++ P.contracts.flatMap (contractRoots P)
 
-/-- Independent field lookup/roster relation, without referring to programRoots. -/
 def ProgramRoot.Occurs {E : Env} {P : Program E} : ProgramRoot P → Prop
   | .body d b => d ∈ E.decls ∧ P.body d = some b
   | .constant d i => d ∈ E.decls ∧ P.consts d = some i

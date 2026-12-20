@@ -1,10 +1,7 @@
 import Solidity.Source.Ctor
 
-/-! Gate G0 node-constructor observation. `Syn.nodes` (`Source/Ctor.lean`)
-matches on the indexed family, so kernel-evaluated fixture observers read a
-twin by `Syn.casesOn` with a category-generalising motive and structural
-recursion, linked to `Syn.nodes` by `g0NodeCtors_eq_nodes`. The order is the
-same preorder: root first, then the children left to right. -/
+/-! Gate G0 node-constructor observation: kernel-evaluated fixture observers read this
+`Syn.casesOn` twin of `Syn.nodes` (`Source/Ctor.lean`), in the same preorder. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source
 
@@ -305,7 +302,6 @@ termination_by structural tree
 /-- Every node's constructor, root first, as `Syn.nodes` lists them. -/
 def g0NodeCtors {c : Cat} (s : Syn c) : List Ctor := nodeCtorsAt s
 
-/-- The link to the Source observer. -/
 theorem g0NodeCtors_eq_nodes {c : Cat} (s : Syn c) :
     g0NodeCtors s = s.nodes.map Node.ctor := by
   suffices h : s.nodes.map Node.ctor = nodeCtorsAt s from h.symm

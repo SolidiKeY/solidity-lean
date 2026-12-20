@@ -2,13 +2,7 @@ import Solidity.Frontend.ConstantDepth.Complete
 -- `Determinism` is not used here; importing it puts it in `Controls`, which pins it.
 import Solidity.Frontend.ConstantDepth.Determinism
 
-/-! # Exact dependency correspondence and determinism (backfill)
-
-Under the existing clash-free projection of the well-formed contract, the
-graph edges of a declared constant are exactly the resolved constant paths
-of its own initializer; rank decreases along each of them; and the public
-checkers make typed evaluation and array lengths functional.
--/
+/-! # Exact dependency correspondence and determinism -/
 namespace Solidity.Frontend.ConstantDepth
 open Solidity.Source Solidity.Frontend.Static
 

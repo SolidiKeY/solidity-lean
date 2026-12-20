@@ -1,9 +1,7 @@
 import Solidity.Frontend.StatementGrammarH28.ConditionalPrefix
 
-/-! Recursive Boolean conditionals and loops over the existing block/control
-fragment. The else-bearing constructor retains exactly the existing closed
-then-branch contract. Open statements require a suffix not starting in else;
-closed statements preserve arbitrary suffixes. No general expression claim. -/
+/-! Recursive Boolean conditionals and loops over the block/control fragment. Open statements
+require a suffix not starting in else; no general expression claim. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

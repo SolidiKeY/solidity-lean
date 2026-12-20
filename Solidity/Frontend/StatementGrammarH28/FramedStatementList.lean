@@ -2,9 +2,8 @@ import Solidity.Frontend.StatementGrammarH28.SemicolonSplit
 import Solidity.Frontend.StatementGrammarH28.SyntaxBalance
 import Solidity.Frontend.StatementGrammarH28.G0List
 
-/-! Actual mixed statement-list segmentation for six semicolon roots and
-arbitrary block statements, against any other successful statement-list yield.
-This does not cover open compound statement boundaries or AST uniqueness. -/
+/-! Mixed statement-list segmentation for six semicolon roots and block statements, against any
+other successful statement-list yield; not open compound boundaries or AST uniqueness. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -53,8 +52,6 @@ theorem block_statement_prefix_split {k j : SCtx}
     | _ => cases ht
   | _ => cases hs
 
-/-- Only the source statement needs a framed root; the target is arbitrary.
-No precedence, parser success or atom uniqueness premise is used. -/
 theorem framed_statement_prefix_split {k j : SCtx}
     (s : Syn (.stmt k)) (t : Syn (.stmt j)) (hs : FramedStatement s)
     (L M N P : List Choice) (xs ys : List (List Tok)) (rest tail : List Tok)
@@ -78,8 +75,7 @@ theorem framed_statement_prefix_split {k j : SCtx}
     exact semicolon_statement_prefix_split s t source target
       L M N P xs ys rest tail hyS hyT he
 
-/-- Equality of each actual statement token segment, not syntax-tree equality.
-Layout consumption is retained exactly in each recursive decomposition. -/
+/-- Equality of each statement token segment, not syntax-tree equality. -/
 theorem framed_statement_list_split {k j : SCtx}
     (ss : Syn (.list (.stmt k))) (ts : Syn (.list (.stmt j)))
     (hs : FramedStatements ss)

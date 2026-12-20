@@ -1,9 +1,8 @@
 import Solidity.Frontend.StatementGrammarH28.SyntaxHead
 import Solidity.Frontend.StatementGrammarH28.TokenRoot
 
-/-! Complete raw-yield statement-root collision classification. Simple and
-contextual revert remain the only possible unequal-root pair. This theorem
-does not omit that pair or claim it impossible without the existing contract. -/
+/-! Raw-yield statement-root collision classification. Simple and contextual revert remain the
+only possible unequal-root pair; it is not claimed impossible without the precedence contract. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -29,8 +28,6 @@ theorem root_hard_token (r : Root) (hs : r ≠ .simple) (hr : r ≠ .revertError
     | exact False.elim (hs rfl)
     | exact False.elim (hr rfl)
 
-/-- Actual simple-statement yields cannot share a prefix with any fixed hard
-statement root, at arbitrary contexts, input/output layouts and suffixes. -/
 theorem simple_hard_prefix_distinct {k j : SCtx}
     (s : Syn (.stmt k)) (t : Syn (.stmt j))
     (hs : root s = .simple) (ht : root t ≠ .simple) (hr : root t ≠ .revertError)
@@ -50,8 +47,7 @@ theorem simple_hard_prefix_distinct {k j : SCtx}
   have bad : false = true := hsafe.symm.trans hhard
   cases bad
 
-/-- Universal classification, without a root exclusion or expression premise.
-The contextual simple/revert ambiguity is reported, not silently discarded. -/
+/-- The contextual simple/revert ambiguity is reported, not silently discarded. -/
 theorem statement_root_collision_cases {k j : SCtx}
     (s : Syn (.stmt k)) (t : Syn (.stmt j))
     (L M N P : List Choice) (xs ys : List (List Tok)) (rest tail : List Tok)
