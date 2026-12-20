@@ -63,6 +63,29 @@ their completeness proofs. Passing would need at least 3x their size in
 replaced proofs, which only the per-shape endpoint proofs (840 lines) offer, and
 a syntactic checker reuses those rather than replacing them; replacing them
 would take a semantic (simulation) validator.
+
+**Semantic validator (H12026, measured before building).** A v2 goal with a
+checker that runs Source and target semantically has to keep
+`normalFamily_correct`, which is a ∀-statement that `Total/Boundary`,
+`Total/Versions`, `Total/Support` and `Total/Contract` consume. Its
+completeness is therefore proved over free contexts, slots and names. The
+kernel cannot evaluate a run there (`TEnv.get b (σ.setLocal j v)` with `j`, `b`
+possibly equal), so the checker needs a verified, alias-aware symbolic
+executor. What such a checker can replace, in code lines:
+
+* The G19 Source leaves (707 lines) cannot be removed: the
+  `Backend/StructuredFlow` compilers use them.
+* `Loops/Horizon` (119) cannot be removed: the return family uses it.
+* The per-shape endpoint glue (177) stays shape-specific, because each shape
+  takes its own G19 leaf.
+* That leaves the per-shape target-run lemmas (WhileBreak 41, ForBreak 66,
+  WhileContinue 94, DoBreak 34, WhileReset 85, DoContinue 26: 346 lines) and
+  the 45 acceptance lines, 391 in all.
+* The 3x rule then allows at most 130 lines for the executor, its soundness
+  over `Stmt.run`/`TLoop`, its symbolic completeness for the six shapes, and
+  the samples and controls (30 lines alone above). The syntactic checker,
+  without any semantics, already took 157. Not attempted further; the v2 goal
+  is not created.
 -/
 
 namespace Solidity.Goals
