@@ -2300,6 +2300,7 @@ import Solidity.Correctness.Lowering.Sim.CoverageBranch
 import Solidity.Correctness.Lowering.Sim.CoverageControl
 import Solidity.Correctness.Lowering.Sim.CoverageV3.Callee
 import Solidity.Correctness.Lowering.Sim.CoverageV3.Loop
+import Solidity.Correctness.Lowering.Sim.CoverageV4.Callee
 import Solidity.Correctness.Lowering.Sim.Expr.Capture
 import Solidity.Correctness.Lowering.Sim.Expr.Frame
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
@@ -2358,6 +2359,9 @@ import Solidity.Correctness.Lowering.Sim.Session.Forward.Within
 import Solidity.Correctness.Lowering.Sim.Session.Source
 import Solidity.Correctness.Lowering.Sim.Session.Target
 import Solidity.Correctness.Lowering.Sim.Session.Target.Machine
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.AddressRefusal
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
 import Solidity.Correctness.Lowering.Sim.Smoke
 import Solidity.Correctness.Lowering.Sim.State.Calls
 import Solidity.Correctness.Lowering.Sim.State.Storage
@@ -3528,6 +3532,7 @@ import Solidity.Goals.LoweringDiagram
 import Solidity.Goals.LoweringDiagramV2
 import Solidity.Goals.LoweringDiagramV3
 import Solidity.Goals.LoweringSession
+import Solidity.Goals.LoweringSessionV2
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.LoweringUncheckedEntryV2
 import Solidity.Goals.OffCriticalPath
@@ -4244,6 +4249,7 @@ import Solidity.Site.Playground
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.CoveredRetry
 import Solidity.Site.Playground.Examples
+import Solidity.Site.Playground.LoopReturnUnroll
 import Solidity.Site.Playground.LowerUnroll
 import Solidity.Site.Playground.Refuses
 import Solidity.Site.Playground.RetryAgree
@@ -4691,6 +4697,7 @@ import Solidity.Update
 import Solidity.WordLevel.Cert
 import Solidity.WordLevel.Extension.IntrinsicRun
 import Solidity.WordLevel.Extension.LocalArithmetic
+import Solidity.WordLevel.Extension.StoragePaths
 import Solidity.WordLevel.Langs
 import Solidity.WordLevel.Layout
 import Solidity.WordLevel.PassA

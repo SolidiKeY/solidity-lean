@@ -10,8 +10,8 @@ model is replayed on the interpreter (`Tools/SmtRefute/Replay.lean`); the row
 becomes `refuted` only when the replay evaluates the obligation to `ff`.
 Every other outcome (`unsat`, `unknown`, an error, a solver that fails or
 exits, a replay that does not fail, no solver at all) leaves the row as the
-direct check reported it: the
-solver never proves anything and never changes a `proved` row.
+direct check reported it: the solver never proves anything and never changes a
+`proved` row.
 
 Tools only: nothing in the core or the browser build imports this module.
 The executable is `scripts/smt-refute/Driver.lean`.

@@ -11,7 +11,6 @@ namespace Solidity.GovernanceLeaves
 open Semantics
 variable {C : Contract} {Γ : Ctx}
 
-/-- Read a saved value using the snapshot's equal numeric index. -/
 theorem find_saved_snapshot_index {R : RefTy} {V : Ty}
     {before after : Storage C} (r : SRef C (.ref R))
     (it : IndexTy R .uint V) (current captured : PrimTy.uint.Denote)
@@ -35,7 +34,6 @@ theorem restore_snapshot_observations {U : Ty} {before cleared restored : Storag
     rfl
   rw [← snapshot, Obs.save_find]
 
-/-- A payment leaves the captured ledger local intact, even for self-payment. -/
 theorem pay_preserves_oldNet (σ : State C Γ) (recipient : PrimTy.uint.Denote)
     (amount : Int) (snapshot : Idx Γ .oldNet) :
     (σ.pay recipient amount).locV .oldNet snapshot = σ.locV .oldNet snapshot := rfl
