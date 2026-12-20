@@ -340,7 +340,6 @@ import Solidity.Examples.RedTeam.Statements.InFragmentNames
 import Solidity.Examples.RedTeam.Trust.HeadlineAxioms
 import Solidity.Examples.Roadmap.V16.FramedReasonConsumer
 import Solidity.Examples.Roadmap.V16.LoopControls
-import Solidity.Examples.Source.StaticDepthElaborated
 import Solidity.Examples.Tactics.Boundaries
 import Solidity.Examples.Tactics.Operators
 import Solidity.Examples.Tactics.PositionedTrace

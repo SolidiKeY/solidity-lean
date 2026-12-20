@@ -987,4 +987,152 @@ theorem signaturePayloadTupleRefusal_dispatch {C : Contract} [FreshNames]
           RawExpr.tuple ts :: rest))) = _
     rw [literal_value]
 
+/-- A named slice descriptor opens to its own view with an empty prelude. -/
+theorem descriptor_opens [FreshNames] (sc : ElabScope) (base : String) (off fin : RawExpr)
+    (out : SliceView × List RawStmt)
+    (ho : ElabAgree.Out sc (ElabAgree.sliceDecodeOpen (.call "#sliceDesc" [.name base, off, fin])) out) :
+    out = (⟨base, off, fin⟩, []) := by
+  obtain ⟨fresh, _, opened⟩ := ElabAgree.sliceDecodeOpen_origin sc _ out ho
+  change Except.ok (⟨base, off, fin⟩, []) = Except.ok out at opened
+  exact (Except.ok.inj opened).symm
+
+/-- The length of a named slice descriptor resumes its length expression; the
+arm agrees at any knot once that resumed hoist agrees. -/
+theorem descriptorLength_run {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (base : String) (off fin len : RawExpr)
+    (sc : ElabScope) (length : (⟨base, off, fin⟩ : SliceView).len = len)
+    (child : ElabAgree.Agree sc
+      ((ElabAgree.callBodyRec C (ElabV2.cut μ (μ (.hoist (.call "#sliceLength"
+        [.call "#sliceDesc" [.name base, off, fin]])) sc) K)).hoist len)
+      ((ElabAgree.callBodyRec C K).hoist len)) :
+    (knotF C (ElabV2.cut μ (μ (.hoist (.call "#sliceLength"
+        [.call "#sliceDesc" [.name base, off, fin]])) sc) K)
+        (.hoist (.call "#sliceLength" [.call "#sliceDesc" [.name base, off, fin]]))).run sc =
+      (knotF C K (.hoist (.call "#sliceLength"
+        [.call "#sliceDesc" [.name base, off, fin]]))).run sc := by
+  funext st memo
+  change hoistWith C _ (.call "#sliceLength" [.call "#sliceDesc" [.name base, off, fin]]) sc st memo =
+    hoistWith C _ (.call "#sliceLength" [.call "#sliceDesc" [.name base, off, fin]]) sc st memo
+  apply ElabAgree.hoistWith_sliceLength_agree C _ _ sc _
+  · intro out ho
+    rw [descriptor_opens sc base off fin out ho]
+    intro s m
+    rfl
+  · intro out ho
+    unfold ElabAgree.sliceDecodePrefix at ho
+    obtain ⟨opened, hopen, ho⟩ := ElabAgree.Out.bind ho
+    rw [descriptor_opens sc base off fin opened hopen] at ho
+    obtain ⟨P, _, hret⟩ := ElabAgree.Out.bind ho
+    rw [ElabAgree.Out.pure_value hret,
+      show ((⟨base, off, fin⟩ : SliceView), P).fst.len = len from length]
+    exact child
+
+/-- A zero-offset descriptor with a numeric or tuple endpoint, at any knot. -/
+theorem sliceDescriptorLength_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#sliceLength" [.call "#sliceDesc" [.name _, .num 0, endpoint]]) =>
+          match endpoint with
+          | .num .. | .tuple .. => True
+          | _ => False
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i base endpoint folded_to
+  obtain rfl := Generic.folded_call folded_to
+  refine descriptorLength_run μ K base _ _ endpoint sc (by cases endpoint <;> rfl) ?_
+  cases endpoint <;> try contradiction
+  case num n => intro st memo; simp only [ElabAgree.Arithmetic.closed_num_eq]
+  case tuple ts => intro st memo; rw [Generic.tuple_hoist_refused, Generic.tuple_hoist_refused]
+
+/-- Numeric descriptor endpoints resume the truncated subtraction, at any knot. -/
+theorem sliceDescriptorNumericLength_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#sliceLength" [.call "#sliceDesc" [.name _, .num _, .num _]]) => True
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i base off fin folded_to
+  obtain rfl := Generic.folded_call folded_to
+  exact descriptorLength_run μ K base _ _ (.num (fin - off)) sc (by cases off <;> rfl)
+    (fun st memo => by simp only [ElabAgree.Arithmetic.closed_num_eq])
+
+/-- Zero-offset descriptors with a name, boolean or environment endpoint, at any knot. -/
+theorem sliceDescriptorLeafLength_dispatch {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (e : RawExpr) (sc : ElabScope)
+    (selected : match e.foldConst with
+      | .ok (.call "#sliceLength" [.call "#sliceDesc" [.name _, .num 0, endpoint]]) =>
+          match endpoint with
+          | .name .. | .bool .. | .env .. => True
+          | _ => False
+      | _ => False) :
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) K) (.hoist e)).run sc =
+      (knotF C K (.hoist e)).run sc := by
+  split at selected <;> try contradiction
+  rename_i base endpoint folded_to
+  obtain rfl := Generic.folded_call folded_to
+  refine descriptorLength_run μ K base _ _ endpoint sc (by cases endpoint <;> rfl) ?_
+  intro st memo
+  have leaf_run := leaf_cut_run μ (μ (.hoist (.call "#sliceLength"
+    [.call "#sliceDesc" [.name base, .num 0, endpoint]])) sc) K endpoint endpoint sc st memo
+  cases endpoint <;> try contradiction
+  all_goals
+    simp only [structural_entry]
+    exact leaf_run rfl trivial
+
+/-- `l op= r` with a pure target reaches its singleton statement; its strict
+decrease gives agreement of the whole arm, at any knot. -/
+theorem opAssign_success_entry_cut {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : BinOp) (l r : RawExpr)
+    (sc : ElabScope) (_pure_target : l.hasIncDec = false)
+    (decrease : WellFoundedRelation.rel (μ (.stmt (.opAssign op l r)) sc)
+      (μ (.hoist (.opAssign op l r)) sc)) :
+    (knotF C (ElabV2.cut μ (μ (.hoist (.opAssign op l r)) sc) K) (.hoist (.opAssign op l r))).run sc =
+      (knotF C K (.hoist (.opAssign op l r))).run sc := by
+  funext st memo
+  refine ElabAgree.hoistWith_opAssign_agree C _ _ sc op l r (fun _ => ?_) st memo
+  change ElabAgree.Agree sc
+    (elabStmtsPWith C (fun s => ElabV2.cut μ (μ (.hoist (.opAssign op l r)) sc) K (.stmt s))
+      [.opAssign op l r]) (elabStmtsPWith C (fun s => K (.stmt s)) [.opAssign op l r])
+  apply ElabAgree.elabStmtsPWith_agree C
+  intro s hs st memo
+  obtain rfl : s = .opAssign op l r := by simpa only [List.mem_singleton] using hs
+  simp only [ElabV2.cut, if_pos decrease]
+  rfl
+
+/-- Every compound assignment at any knot: the effectful-target refusal needs no
+decrease, the pure target only its reached statement's strict decrease. -/
+theorem opAssign_entry_cut {C : Contract} [FreshNames]
+    {α : Type} [WellFoundedRelation α]
+    [DecidableRel (WellFoundedRelation.rel (α := α))]
+    (μ : ElabV2.Call → ElabScope → α)
+    (K : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (op : BinOp) (l r : RawExpr)
+    (sc : ElabScope)
+    (decrease : l.hasIncDec = false →
+      WellFoundedRelation.rel (μ (.stmt (.opAssign op l r)) sc)
+        (μ (.hoist (.opAssign op l r)) sc)) :
+    (knotF C (ElabV2.cut μ (μ (.hoist (.opAssign op l r)) sc) K) (.hoist (.opAssign op l r))).run sc =
+      (knotF C K (.hoist (.opAssign op l r))).run sc := by
+  cases guard : l.hasIncDec with
+  | false => exact opAssign_success_entry_cut μ K op l r sc guard (decrease guard)
+  | true => exact Generic.opAssign_refusal_dispatch μ K _ sc guard
+
 end Solidity.ModifiedCallbackClosureV2.GenericRefusal
