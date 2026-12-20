@@ -807,9 +807,9 @@ export function checkContextV2(components, rows) {
 
 // ---------------------------------------------------------------------------
 // df2-state-relation/1.0.0-draft4, L: the Lean layout is derived independently
-// (`Layout.layoutReport`); `checkLayoutV2` compares it with solc's `storageLayout`,
-// and a difference leaves the program unadmitted (`invalid`), never a relation
-// mismatch. No runner path calls these helpers yet; only the tests drive them.
+// (`Layout.layoutReport`, in Solidity/Tools/Upstream.lean); `checkLayoutV2`
+// compares it with solc's `storageLayout`, and a difference leaves the program
+// unadmitted (`invalid`), never a relation mismatch. No runner path calls these helpers yet; only the tests drive them.
 export const layoutMarkerV2 = 'DF2-LAYOUT ';
 
 function fnv1a64(bytes) {
@@ -907,4 +907,108 @@ export function checkLayoutV2(solc, lean) {
   for (const [name, members] of Object.entries(rawRecord(s.structs)))
     entryDifferences('struct ' + name, members, Object.hasOwn(leanStructs, name) ? leanStructs[name] : null, differences);
   return differences.length === 0 ? {status:'admitted'} : {status:'invalid', reason:'storage layout differs', differences};
+}
+
+// ---------------------------------------------------------------------------
+// df2-state-relation/1.0.0-draft4, §4: a reader of the boundary wire defined by
+// `StateWire.encodeBoundary` (no runner path produces or reads it yet). It checks
+// exact keys, tags and arity, and canonical decimal and hex atoms; anything else
+// throws. It also refuses what no intrinsic state holds: a word outside
+// [0, 2^256), an int outside [-2^255, 2^255), an array whose length is not its
+// live count. Duplicate JSON keys are not seen after `JSON.parse` keeps the last
+// one; nesting past 256 levels is refused here although Lean has no such bound.
+const decimalAtom = /^(0|-?[1-9][0-9]*)$/;
+function wireTagged(value, tag, arity) {
+  check(value !== null && typeof value === 'object' && !Array.isArray(value), 'boundary wire: object');
+  const keys = Object.keys(value).sort();
+  check(keys.length === 2 && keys[0] === 'fields' && keys[1] === 'tag', 'boundary wire: keys');
+  check(typeof value.tag === 'string' && (tag === undefined || value.tag === tag), 'boundary wire: tag ' + value.tag);
+  check(Array.isArray(value.fields), 'boundary wire: fields');
+  if (arity !== undefined) check(value.fields.length === arity, 'boundary wire: arity of ' + value.tag);
+  return value.fields;
+}
+function wireInt(value) {
+  check(typeof value === 'string' && decimalAtom.test(value), 'boundary wire: decimal');
+  return BigInt(value);
+}
+function wireNat(value) {
+  const n = wireInt(value);
+  check(n >= 0n, 'boundary wire: natural');
+  return n;
+}
+const wordBound = 1n << 256n;
+function wireWord(value) {
+  const n = wireInt(value);
+  check(n >= 0n && n < wordBound, 'boundary wire: word range');
+  return n;
+}
+function wireSigned(value) {
+  const n = wireInt(value);
+  check(n >= -(wordBound >> 1n) && n < wordBound >> 1n, 'boundary wire: int range');
+  return n;
+}
+function wireBytes(value) {
+  check(typeof value === 'string' && /^0x([0-9a-f]{2})*$/.test(value), 'boundary wire: hex');
+  return value;
+}
+function wireArray(value, item) {
+  check(Array.isArray(value), 'boundary wire: array');
+  return value.map(item);
+}
+function wirePrimitive(value) {
+  const fields = wireTagged(value, undefined, 1);
+  if (value.tag === 'bool') { check(typeof fields[0] === 'boolean', 'boundary wire: bool'); return {bool:fields[0]}; }
+  check(value.tag === 'uint' || value.tag === 'int', 'boundary wire: primitive tag');
+  return {[value.tag]:value.tag === 'uint' ? wireWord(fields[0]) : wireSigned(fields[0])};
+}
+function wireValue(value, depth = 0) {
+  check(depth < 256, 'boundary wire: depth');
+  const fields = wireTagged(value);
+  const sub = v => wireValue(v, depth + 1);
+  const arity = n => check(fields.length === n, 'boundary wire: arity of ' + value.tag);
+  switch (value.tag) {
+    case 'prim': arity(1); return {prim:wirePrimitive(fields[0])};
+    case 'struct': arity(1); return {struct:wireArray(fields[0], sub)};
+    case 'array': {
+      arity(3);
+      const array = {length:wireNat(fields[0]), live:wireArray(fields[1], sub), shadow:wireArray(fields[2], sub)};
+      check(array.length === BigInt(array.live.length), 'boundary wire: array length');
+      return {array};
+    }
+    case 'fixed': arity(1); return {fixed:wireArray(fields[0], sub)};
+    case 'map': arity(2);
+      return {map:{entries:wireArray(fields[0], e => {
+        const [k, v] = wireTagged(e, 'entry', 2);
+        return {key:wirePrimitive(k), value:sub(v)};
+      }), dflt:sub(fields[1])}};
+    default: check(false, 'boundary wire: value tag ' + value.tag);
+  }
+}
+function wireResult(value) {
+  const [field] = wireTagged(value, undefined, 1);
+  switch (value.tag) {
+    case 'ok': return {ok:wireArray(field, wireWord)};
+    case 'error': case 'other': return {[value.tag]:wireBytes(field)};
+    case 'panic': return {panic:wireWord(field)};
+    default: check(false, 'boundary wire: result tag ' + value.tag);
+  }
+}
+
+/** The boundary a Lean wire carries: storage trees in declaration order, the
+ * ledger, the balance and the transaction. Decimals become BigInt. */
+export function parseBoundaryV2(value) {
+  const [storage, net, selfBalance, tx] = wireTagged(value, 'boundary', 4);
+  const [sender, self, msgValue, timestamp, ext] = wireTagged(tx, 'tx', 5);
+  return {
+    storage:wireArray(storage, v => wireValue(v)),
+    net:wireArray(net, e => { const [a, x] = wireTagged(e, 'net', 2); return {address:wireWord(a), amount:wireInt(x)}; }),
+    selfBalance:wireWord(selfBalance),
+    tx:{msgSender:wireWord(sender), selfAddress:wireWord(self), msgValue:wireWord(msgValue), timestamp:wireWord(timestamp),
+      ext:wireArray(ext, e => {
+        const [key, result] = wireTagged(e, 'external', 2);
+        const [addr, fn, args] = wireTagged(key, 'key', 3);
+        check(typeof fn === 'string', 'boundary wire: function name');
+        return {key:{addr:wireWord(addr), fn, args:wireArray(args, wirePrimitive)}, result:wireResult(result)};
+      })},
+  };
 }
