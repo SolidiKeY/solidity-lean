@@ -4,7 +4,7 @@ import Solidity.Source.SessionExamples
 /-! The refusals of `SessionLiftV4` on the `spin` contract of
 `Solidity.Source.SessionExamples`: its Source deployment succeeds at
 `toyFixed`'s address (checked by `#guard`, compiled code), the shape of the premise
-both refusals take as a hypothesis. -/
+the address refusal takes as a hypothesis. -/
 namespace Solidity.Examples.Lowering.Sim.SessionLiftV4
 
 open Solidity.Source Solidity.Source.SessionExamples
