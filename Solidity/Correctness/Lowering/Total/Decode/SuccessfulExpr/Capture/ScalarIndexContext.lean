@@ -390,9 +390,11 @@ theorem hoist_scalar_index_pair_context (S : Source.Ctx) (L : List (String × ST
     · exact ⟨memo_eq, .inl ⟨by rw [kept.1], kept.2⟩⟩
     · exact ⟨memo_eq, .inr ⟨y, by rw [output], spelling, retained⟩⟩
 /-- Preparing two components with the identity callback, the first a name `x`: the name is
-captured (`captureBefore`) only when the second has an increment or decrement, or overflow
-checks are on and it reads a narrow value; otherwise both pass through with state and memo
-unchanged. What a name capture retains is the name theorems' (a caller composes them). -/
+captured (`captureBefore`) only when the second has an effect (`hasIncDec`: an increment or
+decrement, an assignment or operator assignment, a named-argument call, or a call that is not a
+cast or bytes literal), or overflow checks are on and it contains a checked narrow operation
+(`hasNarrow`: `+ - * **`, or `/` and unary `-` at `int`, below 256 bits); otherwise both pass
+through with state and memo unchanged. What a name capture retains is the name theorems' (a caller composes them). -/
 theorem hoist_name_pair_eq (x : String) (b : RawExpr) (sc : ElabScope)
     (locals : ECtx) (next : Nat) (memo : CallMemo) :
     hoistArgsWith C (fun e => pure ([], e)) [.name x, b] sc (locals, next) memo =
