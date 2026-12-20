@@ -242,6 +242,7 @@ import Solidity.Backend.Passes.TupleReturnConsumerV2
 import Solidity.Backend.Passes.UnsignedDependentScope
 import Solidity.Backend.Passes.UnsignedWidthCapture
 import Solidity.Backend.Passes.ValueSequencePins
+import Solidity.Backend.Payments.EntrySuccess
 import Solidity.Backend.PrimitivePackets.BitNot.Agreement
 import Solidity.Backend.PrimitivePackets.CheckedMul.Agreement
 import Solidity.Backend.PrimitivePackets.CheckedMul.Populated
@@ -291,10 +292,9 @@ import Solidity.Backend.StorageOps.TargetArrayRepeat
 import Solidity.Backend.StorageOps.TargetCopyLifecycle
 import Solidity.Backend.StorageOps.TargetCopyWrite
 import Solidity.Backend.StorageOps.TargetSnapshotCommutation
-import Solidity.Backend.StructuredFlow.CoreSequence
-import Solidity.Backend.StructuredFlow.ExitSelector
-import Solidity.Backend.StructuredFlow.ScopedMappedSequence
-import Solidity.Backend.StructuredFlow.SourceDispatchAxioms
+import Solidity.Backend.StructuredFlow.ConditionalSourceCompiler
+import Solidity.Backend.StructuredFlow.MappedCondition
+import Solidity.Backend.StructuredFlow.ReturnTailCompiler
 import Solidity.Backend.Transient.PayloadV2
 import Solidity.Backend.TryCall.PanicEmitter
 import Solidity.Backend.WorldCalls.ClosedSourceConsumers
@@ -557,6 +557,11 @@ import Solidity.Lowering.G16.Complement
 import Solidity.Lowering.G16.SignedNegation
 import Solidity.Lowering.G17.Conditional
 import Solidity.Lowering.G17.IndexBounds
+import Solidity.Lowering.G19.AssignmentBlocks
+import Solidity.Lowering.G19.AssignmentForReturn
+import Solidity.Lowering.G19.ConditionalReturnContinuation
+import Solidity.Lowering.G19.ConditionalSequence
+import Solidity.Lowering.G19.ReturnPair
 import Solidity.Lowering.P8.ConditionalAssemblyV2
 import Solidity.Lowering.P8.DeclarationGraphCheck
 import Solidity.Lowering.P8.DeclarationGraphConstraints
