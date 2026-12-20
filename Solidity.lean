@@ -2471,6 +2471,7 @@ import Solidity.Correctness.Lowering.Sim.Session.Target
 import Solidity.Correctness.Lowering.Sim.Session.Target.Machine
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.AddressRefusal
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
+import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.Vacuous
 import Solidity.Correctness.Lowering.Sim.Smoke
 import Solidity.Correctness.Lowering.Sim.State.Calls
@@ -3642,6 +3643,7 @@ import Solidity.Goals.LoweringDiagram
 import Solidity.Goals.LoweringDiagramV2
 import Solidity.Goals.LoweringDiagramV3
 import Solidity.Goals.LoweringSession
+import Solidity.Goals.LoweringSessionV2
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.LoweringUncheckedEntryV2
 import Solidity.Goals.OffCriticalPath
