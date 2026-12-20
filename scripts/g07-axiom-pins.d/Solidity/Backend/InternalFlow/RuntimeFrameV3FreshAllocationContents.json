@@ -1,7 +1,0 @@
-{
- "Solidity/Backend/InternalFlow/RuntimeFrameV3FreshAllocationContents.lean:Solidity.Backend.InternalFlow.RuntimeFrame.FreshAllocationContents.reached": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}
