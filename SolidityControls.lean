@@ -501,8 +501,6 @@ import Solidity.Lowering.G19.ReturnTailControls
 import Solidity.Lowering.G19.WhileReturnControls
 import Solidity.Lowering.P8.DispatchCoverageControls
 import Solidity.Lowering.P8.EntryRootControls
-import Solidity.Lowering.P8.GraphSchemaControls
-import Solidity.Lowering.P8.ShapeSchemaControls
 import Solidity.Lowering.P8.SourceMetadataControls
 import Solidity.Lowering.P8.SourceObservationControls
 import Solidity.Lowering.P8.SourceProgramAcceptanceControls

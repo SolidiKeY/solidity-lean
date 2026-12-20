@@ -558,8 +558,6 @@ import Solidity.Lowering.G17.Conditional
 import Solidity.Lowering.G17.IndexBounds
 import Solidity.Lowering.P8.ConditionalAssemblyV2
 import Solidity.Lowering.P8.EntryRoots
-import Solidity.Lowering.P8.FieldAdmission
-import Solidity.Lowering.P8.GraphSchema
 import Solidity.Lowering.P8.PlanGraphAdmission
 import Solidity.Lowering.P8.ResolvedGraphAdmissionV2
 import Solidity.Lowering.P8.ResourceBoundary
