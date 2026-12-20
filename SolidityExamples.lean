@@ -430,10 +430,6 @@ import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
-import Solidity.Examples.FrontendValidation.SolcJson.Ir
-import Solidity.Examples.FrontendValidation.SolcJson.YulIngress
-import Solidity.Examples.FrontendValidation.SolcJson.YulReferences
-import Solidity.Examples.FrontendValidation.SolcValidation
 import Solidity.Examples.GoalPins.Check
 import Solidity.Examples.GoalPins.Decode
 import Solidity.Examples.GoalPins.EncodeDerive
