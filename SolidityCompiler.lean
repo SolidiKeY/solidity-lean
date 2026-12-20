@@ -772,7 +772,7 @@ import Solidity.Yul.Compilation.BitMachineExecution
 import Solidity.Yul.Compilation.ComparisonBranch
 import Solidity.Yul.Compilation.ConditionalCompilation
 import Solidity.Yul.Compilation.ExponentMachine
-import Solidity.Yul.Compilation.GuardedForCompilation
+import Solidity.Yul.Compilation.GuardedFor
 import Solidity.Yul.Compilation.InitializedSequenceCompilation
 import Solidity.Yul.Compilation.LetBranchCompletion
 import Solidity.Yul.Compilation.NormalNumericTransport
@@ -788,7 +788,6 @@ import Solidity.Yul.Compilation.ScopedRawStatements
 import Solidity.Yul.Compilation.ScopedVisitorShapes
 import Solidity.Yul.Compilation.ShiftSubMachine
 import Solidity.Yul.Compilation.SignedQuotientMachine
-import Solidity.Yul.Compilation.StructuredLoopExecution
 import Solidity.Yul.Compilation.StructuredSequenceCompletion
 import Solidity.Yul.Compilation.SwitchCompletion
 import Solidity.Yul.Compilation.SwitchSequenceCompletion

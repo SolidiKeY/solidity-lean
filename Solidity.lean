@@ -5152,8 +5152,6 @@ import Solidity.Yul.Compilation.FramedControl
 import Solidity.Yul.Compilation.FramedLoop
 import Solidity.Yul.Compilation.FramedWordLowering
 import Solidity.Yul.Compilation.GuardedFor
-import Solidity.Yul.Compilation.GuardedForCompilation
-import Solidity.Yul.Compilation.GuardedForCompletion
 import Solidity.Yul.Compilation.InitializedLoopCompletion
 import Solidity.Yul.Compilation.InitializedSequenceCompilation
 import Solidity.Yul.Compilation.LetBranchCompilation
@@ -5231,7 +5229,6 @@ import Solidity.Yul.Compilation.SourceLoopCompletion
 import Solidity.Yul.Compilation.SourceLoopInitializer
 import Solidity.Yul.Compilation.SourceLoopModelCompletion
 import Solidity.Yul.Compilation.StatementVisitorShapes
-import Solidity.Yul.Compilation.StructuredLoopExecution
 import Solidity.Yul.Compilation.StructuredSequenceCompilation
 import Solidity.Yul.Compilation.StructuredSequenceCompletion
 import Solidity.Yul.Compilation.SwitchCompilation
