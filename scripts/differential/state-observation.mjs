@@ -762,3 +762,37 @@ export function checkReplayV2(saved, components, sequence) {
   boundComponents(components, sequence);
   return wireDigestV2(sequence) === s.sequence ? 'replayed' : 'nondeterministic';
 }
+
+
+// ---------------------------------------------------------------------------
+// df2-state-relation/1.0.0 §0.2: profile `df2-context/reference-1` (H11985, H12033).
+// Lean runs generated families with sender 0x12×20 via `#upstream_batch_context`;
+// the reference machine already uses that caller and is unchanged.
+export const referenceProfileV2 = 'df2-context/reference-1';
+
+/** The generator's manifest: the SHA-256 of each generated fixture file, exactly as
+ * the Lean command recomputes it. Bind it into the replay identity's fixture component. */
+export function generatedManifestV2(files) {
+  check(Array.isArray(files) && files.length > 0, 'manifest needs generated fixtures');
+  return files.map(file => ({sha256:createHash('sha256').update(readFileSync(file)).digest('hex')}));
+}
+
+/** Lean source for one profile batch. Paths are JSON-quoted, never interpolated raw. */
+export function contextBatchCommandV2(manifest, input, output) {
+  for (const p of [manifest, input, output]) check(typeof p === 'string' && p.length > 0, 'batch path');
+  return 'import Solidity.Tools.Upstream\n#upstream_batch_context ' + JSON.stringify(referenceProfileV2) +
+    ' ' + JSON.stringify(manifest) + ' ' + JSON.stringify(input) + ' to ' + JSON.stringify(output) + '\n';
+}
+
+/** A relation comparison needs the profile in the observation identity AND on every
+ * Lean row. A missing or different context is an identity error, never a fallback to
+ * the legacy sender. Returns the bound profile. */
+export function checkContextV2(components, rows) {
+  const context = rawRecord(rawRecord(components).observation ?? {}).context;
+  if (context !== referenceProfileV2)
+    throw new ReplayIdentityError('relation comparison requires observation.context ' + referenceProfileV2, ['observation']);
+  check(Array.isArray(rows) && rows.length > 0, 'context check needs Lean rows');
+  if (!rows.every(row => row !== null && typeof row === 'object' && row.context === context))
+    throw new ReplayIdentityError('Lean row context differs from observation.context', ['observation']);
+  return context;
+}
