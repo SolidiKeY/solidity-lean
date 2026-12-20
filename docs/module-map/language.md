@@ -296,7 +296,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/KnotStable/HoistDecodeConditional.lean` | [hoist-decode-cut-helper.md](language.d/hoist-decode-cut-helper.md) |  |
 | `Examples/ElabTotal/HoistDecodeConditional.lean` | [hoist-decode-cut-helper.md](language.d/hoist-decode-cut-helper.md) |  |
 | `Solidity/Correctness/Elab/HoistEncodeCongruence.lean` | [hoist-encode-congruence.md](language.d/hoist-encode-congruence.md) |  |
-| `Solidity/Examples/ElabTotal/HoistEncodeCongruence.lean` | [hoist-encode-congruence.md](language.d/hoist-encode-congruence.md) |  |
 | `Correctness/Elab/KnotStable/HoistFunctionValueConditional.lean` | [hoist-function-value-cut-helper.md](language.d/hoist-function-value-cut-helper.md) |  |
 | `Examples/ElabTotal/HoistFunctionValueConditional.lean` | [hoist-function-value-cut-helper.md](language.d/hoist-function-value-cut-helper.md) |  |
 | `Correctness/Elab/KnotStable/HoistHashConditional.lean` | [hoist-hash-cut-helper.md](language.d/hoist-hash-cut-helper.md) |  |
