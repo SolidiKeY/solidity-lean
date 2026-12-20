@@ -5,7 +5,6 @@ import Solidity.Examples.AuditData.RegenerationSound
 import Solidity.Examples.AutoComplete
 import Solidity.Examples.Automation.Certificate.Walks
 import Solidity.Examples.Automation.LeafReflectionKernel
-import Solidity.Examples.Backend.StaticDepthReachability
 import Solidity.Examples.Benchmark.Algorithms.BinarySearch
 import Solidity.Examples.Benchmark.Algorithms.Division
 import Solidity.Examples.Benchmark.Algorithms.FastExponentiation
