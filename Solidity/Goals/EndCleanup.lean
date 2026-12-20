@@ -102,7 +102,7 @@ def Tree.areas (t : Tree) : List String := t.modules.map (area ·.name)
 statements include each. -/
 def finishProofs : List String :=
   ["Solidity.Main.compiler_correct", "Solidity.Backend.compiler_endpoint_correct",
-    "Solidity.Correctness.Lowering.lowerLoops_correct",
+    "Solidity.Correctness.Lowering.lowerLoopsFamily_correct",
     "Solidity.Hash.compiler_correct_collisionFree", "Solidity.Semantics.run_panic_codes",
     "Solidity.RuleShapes.taclets_partitioned", "Solidity.Backend.compiler_total"]
 
