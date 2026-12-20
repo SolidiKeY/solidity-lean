@@ -81,7 +81,8 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   keeps its output rows as a premise, except a reference-array element at any index
   (`capture_reference_index_context`, `capture_mem_reference_index_context`) and a storage
   mapping value at any key (`capture_mapping_index_context`; `bytes`/`string` keys in
-  `capture_hashed_mapping_index_context`):
+  `capture_hashed_mapping_index_context`; a primitive value with a primitive key in
+  `capture_mapping_scalar_index_context`):
   retained context, kept or fresh, and never kept for an index or member head
   (`element_capture_emits`). A fixed-length head at any in-bounds index
   (`capture_fixed_index_context`, `capture_mem_fixed_index_context`) has the same. The following
@@ -140,6 +141,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_mem_reference_index_context
 #check @capture_mapping_index_context
 #check @capture_hashed_mapping_index_context
+#check @capture_mapping_scalar_index_context
 #check @RetainedRows.mapping_under
 #check @capture_fixed_index_context
 #check @capture_mem_fixed_index_context
