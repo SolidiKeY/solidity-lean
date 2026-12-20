@@ -1,4 +1,5 @@
 import Solidity.Correctness.Elab.KnotStable.Hoist
+import Solidity.Correctness.Elab.KnotStable.HoistCallValueRefusal
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 
 /-! Kernel-checked production applications of decoder, arithmetic, conversion and byte-prefix stability.
@@ -1140,4 +1141,51 @@ theorem sliceDescriptorLeafLength_env
   apply ElabKnotLaws.Hoist.sliceDescriptorLeafLength_dispatch
   trivial
 
+/-- `addmod(x++, f(y), 0)` refuses before evaluating either recursive operand. -/
+theorem modular_zeroNumeral (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .modular .addmod (.incDec .postInc (.name "x"))
+      (.call "f" [.name "y"]) (.num 0)
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.zeroModulus_dispatch
+  rfl
+
+/-- `mulmod(f(), g(), 1 - 1)`: an exact zero constant modulus also refuses first. -/
+theorem modular_zeroConstant (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let e : RawExpr := .modular .mulmod (.call "f" []) (.call "g" [])
+      (.binop .sub (.num 1) (.num 1))
+    (knotF C (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ C)) (.hoist e)).run sc =
+      (knotF C (knotWith μ C) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.zeroModulus_dispatch
+  exact ⟨1, rfl, by decide⟩
+
+/-- `Pair(x++)` against the two-member `Pair` refuses before hoisting `x++`. -/
+theorem struct_badArity (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract : Contract := { vars := [], structs := [("Pair", "Pair{a:uint;b:uint8}")] }
+    let scope := { sc with funs := [] }
+    let e : RawExpr := .call "Pair" [.incDec .postInc (.name "x")]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) scope) (knotWith μ contract)) (.hoist e)).run scope =
+      (knotF contract (knotWith μ contract) (.hoist e)).run scope := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.structBadArity_dispatch
+  refine ⟨rfl, rfl, rfl, ?_, rfl, by decide⟩
+  have narrow : narrowTy? "Pair" = none :=
+    (Correctness.Lowering.Total.FunctionTypeRoundTrip.narrowTy?_mk _).trans (by decide)
+  have cast : castTy? "Pair" = none := by unfold castTy?; rw [narrow]; rfl
+  simp only [ElabAgree.Conversion.select, ElabAgree.Conversion.dedicated, Semantics.lookupBy, cast]
+  decide
+
+/-- `5(x++)`, a call through the literal `5`, refuses before hoisting `x++`. -/
+theorem callValue_literalCallee (μ : ElabV2.Call → ElabScope → α) (sc : ElabScope) :
+    let contract : Contract := { vars := [] }
+    let e : RawExpr := .call callValueName [.num 5, .incDec .postInc (.name "x")]
+    (knotF contract (ElabV2.cut μ (μ (.hoist e) sc) (knotWith μ contract)) (.hoist e)).run sc =
+      (knotF contract (knotWith μ contract) (.hoist e)).run sc := by
+  dsimp only
+  apply ElabKnotLaws.Hoist.callValueRefusal_dispatch
+  refine ⟨rfl, rfl, ?_, trivial⟩
+  rw [Bool.and_eq_false_iff]
+  exact Or.inr rfl
 end Solidity.Examples.ElabTotal.KnotStableHoist

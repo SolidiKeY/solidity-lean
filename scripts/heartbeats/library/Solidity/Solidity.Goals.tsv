@@ -10,6 +10,7 @@ DocLintClean	16
 EditorFeaturesProposal	17565
 ElabKernelTotalV2	18
 ElabTotal	6895	c06a57018b78f631
+EndCleanup	3483	c06a57018b78f631
 Endpoint	13
 ExternalCallPatterns	485	c06a57018b78f631
 FailureReportsReadable	3706
@@ -24,6 +25,7 @@ IntrinsicStorage	863	c06a57018b78f631
 InvariantCandidatesFiltered	167	c06a57018b78f631
 LeanInventorySound	9500	c06a57018b78f631
 Loops	19199
+LowerLoopsValidated	13	c06a57018b78f631
 LoweringDiagramV2	601
 LoweringDiagramV3	178
 LoweringSession	2451
@@ -50,6 +52,7 @@ StructuralTotalWide	364
 SumInvariants	2835
 Taclets	186
 Total	61
+TotalSpecs	512	c06a57018b78f631
 TotalWide	1830
 Verifier	196	c06a57018b78f631
 VerifierPackageIndependent	33	c06a57018b78f631

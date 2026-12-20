@@ -292,4 +292,53 @@ theorem RetainedRows.array_under (model : Ty) (canonical rows : List (String × 
     have width := congrArg Prod.fst input
     simpa only [rowObservation, root, Option.getD_none] using width.symm
 
+private theorem brace_bracket (k q : String) : ("{}" ++ k).startsWith ("[]" ++ q) = false := by
+  cases k with
+  | mk l => cases q with
+    | mk m =>
+      change (String.mk ('{' :: '}' :: l)).startsWith (String.mk ('[' :: ']' :: m)) = false
+      simp only [Str.startsWith_mk]
+      simp
+private theorem brace_ne_bracket (k q : String) : ("[]" ++ q) ≠ ("{}" ++ k) := by
+  intro h
+  have := congrArg (fun s => s.data.head?) h
+  simp at this
+private theorem lookup_braces (q : String) : ∀ kw : List (String × Nat),
+    Semantics.lookupBy ("[]" ++ q) (kw.map fun (k, n) => ("{}" ++ k, n)) = none
+  | [] => rfl
+  | (k, n) :: kw => by
+    simp only [List.map_cons, Semantics.lookupBy, if_neg (brace_ne_bracket k q)]
+    exact lookup_braces q kw
+private theorem fn_braces (q : String) (rest : List (String × Nat)) : ∀ kw : List (String × Nat),
+    fnRow? ((kw.map fun (k, n) => ("{}" ++ k, n)) ++ rest) ("[]" ++ q) = fnRow? rest ("[]" ++ q)
+  | [] => rfl
+  | (k, n) :: kw => by
+    simp only [List.map_cons, List.cons_append]
+    rw [FunctionTypeRoundTrip.fnRow?_skip _ _ _ (by
+      simpa only [String.append_assoc] using brace_bracket k (q ++ "#function("))]
+    exact fn_braces q rest kw
+private theorem rowObservation_braces (q : String) (kw rest : List (String × Nat)) :
+    rowObservation ((kw.map fun (k, n) => ("{}" ++ k, n)) ++ rest) ("[]" ++ q) =
+      rowObservation rest ("[]" ++ q) := by
+  unfold rowObservation
+  simp only [String.append_assoc, RawTypeAgreement.lookupBy_append, lookup_braces,
+    Option.none_or, fn_braces, List.map_cons, List.map_nil]
+/-- Mapping-value observations: the key rows (under `{}`) never meet a value key (under `[]`),
+so a mapping's value rows rebase like an array element's. -/
+theorem RetainedRows.mapping_under (kp : PrimTy) (model : Ty) (kw canonical rows : List (String × Nat))
+    (root : Semantics.lookupBy "" canonical = none)
+    (h : RetainedRows (.ref (.mapping kp model))
+      ((kw.map fun (k,n) => ("{}" ++ k,n)) ++ canonical.map fun (k,n) => ("[]" ++ k,n)) rows) :
+    RetainedRows model canonical (shapeUnder rows "[]") := by
+  intro key member
+  have input := h ("[]" ++ key) (by
+    simp only [metadataPositions, List.mem_cons, List.mem_map]
+    exact Or.inr (Or.inr ⟨key, member, rfl⟩))
+  rw [rowObservation_braces, rowObservation_array_rebase_eq] at input
+  rw [rowObservation_array_under key (metadata_array_key model key member)]
+  · exact input
+  · intro eq
+    subst key
+    have width := congrArg Prod.fst input
+    simpa only [rowObservation, root, Option.getD_none] using width.symm
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
