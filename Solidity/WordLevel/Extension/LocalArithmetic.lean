@@ -5,10 +5,10 @@ import Solidity.Semantics.RunFrame
 /-!
 # Local variables and arithmetic for the word-level pilot
 
-These lemmas extend the pilot at typed contexts with the EVM frame levels. Arithmetic uses the
-existing typed operator semantics and EVM guarded instruction tails. The
-operator domain is the existing EVM fragment; signed wrapping operators and
-short-circuit control flow are outside that domain. When composing with the
+These lemmas use the existing typed operator semantics and EVM frame levels.
+The eager binary tails exclude the short-circuit operators of the EVM
+fragment. The typed wrapping operators accept only unsigned operands.
+When composing with the
 existing storage-write compiler, reserve its temporary cell `tmp = 0` by
 choosing a positive local frame base.
 -/
