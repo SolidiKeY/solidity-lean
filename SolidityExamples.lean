@@ -479,6 +479,7 @@ import Solidity.Examples.Goals.LowerLoopsValidated
 import Solidity.Examples.Goals.LoweringDiagramV2
 import Solidity.Examples.Goals.LoweringDiagramV3
 import Solidity.Examples.Goals.LoweringSessionV2
+import Solidity.Examples.Goals.LoweringSessionV3
 import Solidity.Examples.Goals.LoweringSim
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OpcodeEval
