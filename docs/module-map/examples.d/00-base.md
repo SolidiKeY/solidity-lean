@@ -4,13 +4,7 @@
 | Module | Its examples |
 |---|---|
 | `Examples/Chains/Storage.lean` | Storage writes and reads, roots, rebinding, index, `push`/`pop`, nonsimple paths, side effects in receiver and index. |
-| `Examples/Chains/StorageArrays.lean`, `Examples/Chains/StorageDelete.lean` | The further storage array cases; storage `delete`. |
-| `Examples/Chains/StorageCoverage.lean` | One chain per storage rule, from a concrete state. |
 | `Examples/Chains/FixedLength.lean` | A fixed array's length: copied to a dynamic one (`fixedCopy`, `lenOnSaveFixedCopy`), deleted, an element pushed; each to `true` past the program but the push. |
-| `Examples/Chains/Arithmetic.lean` | The compound storage update. |
-| `Examples/Chains/Memory.lean`, `Examples/Chains/MemoryDelete.lean`, `Examples/Chains/MemoryArrays.lean` | Memory aliasing, writes and reads; memory `delete`; memory arrays. |
-| `Examples/Chains/MemoryCoverage.lean` | One chain per memory rule, from a concrete state. |
-| `Examples/Chains/StorageToMemory.lean`, `Examples/Chains/MemoryToStorage.lean` | The copies between the two, with lazy reads. |
 | `Examples/Chains/Payment.lean` | `transfer` under the box: a literal amount, a nonsimple amount, a storage receiver. |
 | `Examples/Tactics/CheckedBlock.lean` | `checked { … }`: an underflow refuted inside the block and valid outside it, what the block writes, guards discharged by the closer, `&&` and a loop's condition in evaluation order, a narrow type's `assert`; `ignoringOverflow { … }`: a diamond that holds only with the overflow assumed away. |
 | `Examples/Tactics/Bytes.lean` | `bytesN`, `bytes` and `string` as solc runs them, on the elaborator's reading (`docs/semantic-gaps.md`, "Bytes and strings"): literals left-aligned, comparison, bitwise operators, indexing (out of range reverts), `.length`, conversions between sizes and to `uintM`, implicit widening; in state variables, mapping keys and values, parameters and returns. |
@@ -30,7 +24,6 @@
 | `Examples/Tactics/Assumptions.lean` | Assumption records and policies (O10, O13): `pushRead` under `ValidA` with clean tails and refuted under `.solc`, `withdrawUnsafe` without and refuted with payment callbacks at one invariant, a legacy contract refuted under via-IR, policies refusing them (`pushRead_refused`, `withdrawUnsafe_refused`) and admitting by weakening (`solc_record_not_allowed`), the pinned profile and a via-IR profile that does not fit (`viaIR_profile_not_fits`, `legacy_record_not_valid_viaIR`), the CLI's small table (`table_verdicts`) and the exhaustive one read from `tests/cli/assumption-policies.txt` and checked against `Policy.verdict` (`checkLine`). |
 | `Examples/Tactics/TailMode.lean` | The option of O6: `tokens.push()` read back proved under `ValidTail .clean` by `sol_prove` and `sol_decide` (`pushRead_clean`, `pushRead_clean_box`, `pushAlias_clean`), refuted under `.solc` at `Tokens.dangling` (`pushRead_solc_refuted`), and a dirty write of the program read back under either (`recycledWrite_solc`); as a contract's invariant (`Prog.exposesNone` decided, `pushRead_reachable`). |
 | `Examples/Tactics/Reachable.lean` | O12's witnesses and controls. `Bag`, with a safe and a dirty interface: a recycled slot's default under `.reachable safeM` (`pushRead_validStart`) and the `withCallback` stub (`pushRead_withCallback`), refuted under `.any` at a non-entry dirty state, under the dirty interface (`dirty_refutes`) and under `Exec.top` (`top_refutes`); entry states after a commit and a rollback (`entry_after_add`, `entry_after_rollback`). `Counter`: the persistent invariant `x <= 10` by one box per entry gives `x != 11` (`never11`), not under `.any` (`never11_not_any`) or an interface adding `eleven()` (`eleven_refutes`); an entry state (`counter_entry`). |
-| `Examples/Chains/CheckedArithmetic.lean`, `Examples/Chains/EvaluationOrder.lean` | Overflow reverts; the evaluation order of an indexed write. |
 
 `Examples/Tactics/`: `⊨ᶠ dl!{ … }` via `sol_symex; sol_close` or `sol_decide`, `⊢ φ` via one `apply` per taclet, and runs:
 
