@@ -464,6 +464,18 @@ private theorem unbound_rows (x : String) : ∀ locals : ECtx,
       simp only [Semantics.lookupBy, if_neg hxy]
       exact unbound_rows x rest h
 
+/-- An unbound name with a reference state type synthesizes its storage root. -/
+private theorem synth_state_root (locals : ECtx) (x : String)
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none) {H : RefTy}
+    (root : C.rootType x = some (.ref H)) :
+    synth C locals.toNCtx (.name x) = .ok (.path (.ref H) (.loc (.root x root))) := by
+  rw [synth]
+  split
+  all_goals try (rename_i found; rw [unbound] at found; cases found)
+  split
+  · rename_i T hr; cases root.symm.trans hr; rfl
+  · rename_i hr; rw [root] at hr; cases hr
+
 /-- Any index into a state array, fixed-length array or mapping with a primitive element
 synthesizes a value of that element. -/
 private theorem synth_state_scalar_index (locals : ECtx) (x : String) (k : RawExpr)
@@ -472,13 +484,7 @@ private theorem synth_state_scalar_index (locals : ECtx) (x : String) (k : RawEx
     (elem : H = .array (.prim p) ∨ (∃ n, H = .fixed (.prim p) n) ∨ ∃ q, H = .mapping q (.prim p))
     {t : TExpr C locals.toNCtx.ctx} (hs : synth C locals.toNCtx (.index (.name x) k) = .ok t) :
     ∃ v, t.toVal? = some ⟨p, v⟩ := by
-  have head : synth C locals.toNCtx (.name x) = .ok (.path (.ref H) (.loc (.root x root))) := by
-    rw [synth]
-    split
-    all_goals try (rename_i found; rw [unbound] at found; cases found)
-    split
-    · rename_i T hr; cases root.symm.trans hr; rfl
-    · rename_i hr; rw [root] at hr; cases hr
+  have head := synth_state_root C locals x unbound root
   rw [synth, head] at hs
   simp only [bind, Except.bind] at hs
   rcases elem with rfl | ⟨n, rfl⟩ | ⟨q, rfl⟩
@@ -526,4 +532,64 @@ theorem capture_state_scalar_index_context (S : Source.Ctx) (L : List (String ×
   capture_scalar_element_core C S _ _ _ (w.primitive_location .memory) _
     (fun _ hs => synth_state_scalar_index C locals x k unbound root elem hs)
     (state_scalar_index_width C locals x k unbound root elem) member prior run
+/-- A member `x.f` of primitive type of a state struct `x` synthesizes a value. -/
+private theorem synth_state_scalar_member (locals : ECtx) (x f s : String) {p : PrimTy}
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none)
+    (root : C.rootType x = some (.ref (.struct s))) (field : C.fieldType s f = some (.prim p))
+    {t : TExpr C locals.toNCtx.ctx} (hs : synth C locals.toNCtx (.field (.name x) f) = .ok t) :
+    ∃ v, t.toVal? = some ⟨p, v⟩ := by
+  have head := synth_state_root C locals x unbound root
+  rw [synth] at hs
+  cases he : enumLit? C locals.toNCtx (.name x) f with
+  | some i =>
+    simp only [enumLit?, Option.bind] at he
+    split at he <;> simp_all
+  | none =>
+    simp only [he, head, bind, Except.bind] at hs
+    split at hs
+    · cases hs
+    · rename_i hu; simp only [pure, Except.pure] at hu; cases hu
+      split at hs
+      · rename_i T h; cases (field.symm.trans h); cases hs; exact ⟨_, rfl⟩
+      · cases hs
+
+/-- The width of a primitive member `x.f` of a state struct is its `structWidths` row, unless
+`f` spells an internal hash member (`#…`). -/
+theorem state_scalar_member_width (locals : ECtx) (x f s : String) {p : PrimTy}
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none)
+    (root : C.rootType x = some (.ref (.struct s))) (field : C.fieldType s f = some (.prim p))
+    (plain : hashMember? f = none) :
+    widthIn C locals (.field (.name x) f) =
+      (Semantics.lookupBy f (Semantics.structWidths s)).getD 256 := by
+  have none := unbound_rows x locals unbound
+  simp only [Contract.fieldType] at field
+  have member : intTyOf C locals (.field (.name x) f) =
+      (pathWidth? C locals (.field (.name x) f)).orElse fun _ => some (.uint, 256) := by
+    show (if hashMember? f matches some .ripemd160 | some .ecrecover then some (.uint, 160)
+      else (pathWidth? C locals (.field (.name x) f)).orElse fun _ => some (.uint, 256)) = _
+    rw [plain]; rfl
+  rw [widthIn, member]
+  simp [pathWidth?, widthPath?, none, root, field]
+
+/-- `capture_struct_scalar_member_context` for a member `x.f` of a state struct `x` (no local
+binding): the input context is extended by the fresh slot only. The member's witness and the
+producer's rows are premises; Source's state type is not related to `rootType`. -/
+theorem capture_state_scalar_member_context (S : Source.Ctx) (L : List (String × STy))
+    (x f s : String) {loc raw p canonical t τ} (root : C.rootType x = some (.ref (.struct s)))
+    (field : C.fieldType s f = some (.prim p)) (plain : hashMember? f = none)
+    (w : ErasedWitness C S loc raw (.prim p) canonical t τ) (locals : ECtx)
+    (member : RetainedRows (.prim p) canonical
+      (("", (Semantics.lookupBy f (Semantics.structWidths s)).getD 256) ::
+        scalarShape C locals (.field (.name x) f)))
+    (unbound : locals.toNCtx.lookupTy (Var.ofName x) = none)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.field (.name x) f) sc (locals, next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .field (.name x) f) ∧ locals1 = locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: L)) :=
+  capture_scalar_element_core C S _ _ _ (w.primitive_location .memory) _
+    (fun _ hs => synth_state_scalar_member C locals x f s unbound root field hs)
+    (state_scalar_member_width C locals x f s unbound root field plain) member prior run
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
