@@ -28,8 +28,9 @@ is `TStmt.run`, and the heap typing, heap, locals, ledger, balance and
 transaction are kept (`TStmt.toProg_run_frame`).
 
 **Composition** with Pass A and Pass B (`TStmt.toProg_evm`, `TStmt.toProg_sem`):
-the EVM code `pipeline_correct` certifies runs, from any machine related to the
-state's storage, to a machine related to the intrinsic run's storage, and its
+the code of the composed pass `passA.comp passB` (the pass whose certificate
+`pipeline_correct` gives; the proofs use `TStmt.compile_evm`, `semA_eq` and
+`semB_eq`) runs, from any machine related to the state's storage, to a machine related to the intrinsic run's storage, and its
 observation at `encode` is the intrinsic run's.
 
 Nothing here changes the pilot, the typed syntax or the intrinsic run.
@@ -135,22 +136,17 @@ def TStmt.toProg {Γ : Ctx} (s : TStmt C) : Prog C Γ Γ := s.embed .nil
 
 /-! ## Evaluation -/
 
-theorem SVal.view_prim_eq {p : PrimTy} : (x : SVal (.prim p)) → (SVal.view x : p.Denote) = SVal.prim! x
-  | .prim _ => rfl
-
-theorem SVal.view_struct_eq {n : Name} :
-    (x : SVal (.ref (.struct n))) → (SVal.view x : SFields (structDef n)) = SVal.fields! x
-  | .struct _ => rfl
-
 /-- The reference a pilot path resolves to. -/
 def TPath.ref {p : PrimTy} : TPath C p → SRef C (.prim p)
   | .root i => SRef.ofRoot i.name i.rootType
   | .member i j => (SRef.ofRoot i.name i.rootType).field j.fieldType
 
+/-- A pilot path's location resolves to its reference. -/
 theorem TPath.resolve {Γ : Ctx} {p : PrimTy} (σ : State C Γ) (q : TPath C p) :
     (q.toLoc : Loc C Γ _).resolveT σ = .ok q.ref := by
   cases q <;> rfl
 
+/-- The storage at a pilot path's reference is the path's value. -/
 theorem TPath.find {p : PrimTy} (st : Storage C) (q : TPath C p) :
     st.find q.ref = some (.prim (q.get st)) := by
   cases q with
@@ -169,6 +165,7 @@ theorem TPath.find {p : PrimTy} (st : Storage C) (q : TPath C p) :
       cases hy : SFields.at fs j with
       | prim v => simp only [TPath.get, hx, hy, SVal.fields!, SVal.prim!]
 
+/-- A primitive write at a pilot path's reference is the path's `set`. -/
 theorem TPath.write {p : PrimTy} (st : Storage C) (q : TPath C p) (v : p.Denote) :
     st.write q.ref (.prim v) = some (q.set v st) := by
   cases q with
@@ -185,6 +182,7 @@ theorem TPath.write {p : PrimTy} (st : Storage C) (q : TPath C p) (v : p.Denote)
       rw [SFields.set_pos fs j (structDef_nodup _), SFields.set_pos st i C.vars_nodup]
       simp only [TPath.set, hx, SVal.fields!]
 
+/-- A literal evaluates to its value. -/
 theorem litVal_eval {Γ : Ctx} (σ : State C Γ) : (p : PrimTy) → (v : p.Denote) →
     (litVal p v : Val C Γ p).evalT σ = .ok v
   | .uint, _ => rfl
@@ -220,11 +218,6 @@ theorem TPath.assignStmt_run {Γ : Ctx} {p : PrimTy} (σ : State C Γ) (q : TPat
   rw [TExpr.toVal_eval, ok_bind, TPath.resolve]
   simp only [pure, Except.pure, bind, Except.bind, TPath.write, TRes.ofOpt]
   rfl
-
-theorem TStmt.withStorage_withStorage {Γ : Ctx} (σ : State C Γ) (a b : Storage C) :
-    (σ.withStorage a).withStorage b = σ.withStorage b := rfl
-
-theorem TStmt.withStorage_self {Γ : Ctx} (σ : State C Γ) : σ.withStorage σ.storage = σ := rfl
 
 /-- **The embedding in front of a continuation**: the pilot statement's run,
 then the continuation from the state with that storage. -/
@@ -266,8 +259,8 @@ variable {V : LayoutView} (hg : V.Geometric) (P : Params)
 include hg in
 /-- **The intrinsic run and the EVM code**: from a state whose storage an
 EVM machine represents through the view (zero memory cells), the embedded
-program runs successfully, the code the certified pipeline emits for the
-pilot program runs to completion with its stack kept, and the final machine
+program runs successfully, the code of the composed pass `passA.comp passB`
+(certified by `pipeline_correct`) runs to completion with its stack kept, and the final machine
 represents the intrinsic run's final storage. -/
 theorem TStmt.toProg_evm {Γ : Ctx} (hf : Frag C) (s : TStmt C) (σ : State C Γ)
     (e : Evm.Machine) (hr : Rel V.geometry P C σ.storage (physOf e))

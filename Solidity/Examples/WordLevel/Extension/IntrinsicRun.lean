@@ -20,8 +20,10 @@ open Solidity.Goals.Shrink
 /-- `uint n; Toggle t;` -/
 def toggle : Contract := { vars := [("n", .prim .uint), ("t", .ref (.struct "Toggle"))] }
 
+/-- `uint n; Toggle t;` is in the pilot fragment. -/
 theorem toggle_frag : Frag toggle := ⟨by decide, by decide⟩
 
+/-- The `uint` literal `5`. -/
 def five : PrimTy.uint.Denote := (⟨5, by decide⟩ : {n : Int // PrimTy.uint.inRange n = true})
 
 /-- `n` -/
@@ -51,7 +53,7 @@ example : (Prog.run (State.init toggle) (prog.toProg : Prog toggle [] [])) =
     .ok ⟨(State.init toggle).withStorage (prog.run (Storage.init toggle)), List.prefix_refl _⟩ :=
   prog.toProg_run _
 
-/-- The intrinsic run, compiled (`Stmt.runC`): `n`, `t.on` and `t.n` read back. -/
+/-- The intrinsic run, compiled (`Prog.runR` is `implemented_by Prog.runC`): `n`, `t.on` and `t.n` read back. -/
 def finalReads : Option (Int × Bool × Int) :=
   match Prog.run (State.init toggle) (prog.toProg : Prog toggle [] []) with
   | .ok o => some ((pn.get o.st.storage).1, (pon.get o.st.storage : Bool), (ptn.get o.st.storage).1)
@@ -62,7 +64,7 @@ def finalReads : Option (Int × Bool × Int) :=
 /-- The same reads, by the kernel (`Stmt.runR`). -/
 example : finalReads = some (5, true, 5) := by decide +kernel
 
-/-- From a state with a local and a non-default ledger, the frame is kept. -/
+/-- From any state with a local, the frame is kept. -/
 example (σ : State toggle [.val .uint]) :
     ∃ o, Prog.run σ (prog.toProg : Prog toggle _ _) = .ok o ∧
       o.st.storage = prog.run σ.storage ∧ o.st.net = σ.net ∧ HEq o.st.env σ.env := by
@@ -80,5 +82,15 @@ example (P : Params) (r : Nat) :
   obtain ⟨o, h, _, he⟩ :=
     prog.toProg_sem Yul.Layout.view_geometric P toggle_frag (State.init toggle) r
   exact ⟨o, h, he⟩
+
+/-- From the initial state and its `encode`d machine, the intrinsic run and the
+certified EVM code end related. -/
+example (P : Params) :
+    ∃ o e', Prog.run (State.init toggle) (prog.toProg : Prog toggle [] []) = .ok o ∧
+      Rel Yul.Layout.view.geometry P toggle o.st.storage (physOf e') := by
+  obtain ⟨o, e', h, _, _, _, hr⟩ := prog.toProg_evm Yul.Layout.view_geometric P toggle_frag
+    (State.init toggle) (encode (State.init toggle).storage)
+    (encode_rel Yul.Layout.view_geometric P toggle_frag _) (fun _ => rfl)
+  exact ⟨o, e', h, hr⟩
 
 end Solidity.Examples.WordLevel.Extension.IntrinsicRun
