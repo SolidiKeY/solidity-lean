@@ -155,4 +155,12 @@ theorem bytes_capture : ∃ out, captureExpr C e { funs := [] } (bytesCtx, 1) {}
     ([("se7", .alias (.fixed .uint 3) rows), ("i", .val .uint 256 [])], 1)) with
   | .ok ((_, [.name "se1", .bool true]), ("se1", .val .uint 8 _) :: _, 2) => true
   | _ => false
+/-- A contract with a state `uint16[] v`. -/
+private def CV : Contract := { vars := [("v", .ref (.array (.prim .uint)))], widths := [("v[]", 16)] }
+-- `v[i]` on the state array: a fresh `se1` at the contract's width 16
+-- (`capture_state_scalar_index_context`).
+#guard match ((captureExpr CV (.index (.name "v") (.name "i"))).runFrom { funs := [] }
+    ([("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 16 _) :: _, 2) => true
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
