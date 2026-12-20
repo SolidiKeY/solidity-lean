@@ -358,6 +358,23 @@ theorem hoist_pair_capture_eq (a b : RawExpr) (ha : ∀ y, a ≠ .name y) (sc : 
       ReaderT.read, StateT.get, ReaderT.pure, StateT.pure, liftM,
       monadLift, MonadLift.monadLift, Except.pure, Except.bind, Except.map, hc]
 
+/-- A successful two-component preparation, the first not a name, is a successful capture of the
+first component: its program, its output in first position, the second passed through. -/
+theorem hoist_pair_capture_run (a b : RawExpr) (ha : ∀ y, a ≠ .name y) {sc Γ next memo P es
+    locals1 next1 memo1}
+    (run : hoistArgsWith C (fun e => pure ([], e)) [a, b] sc (Γ, next) memo =
+      .ok (((P, es), (locals1, next1)), memo1)) :
+    ∃ out, captureExpr C a sc (Γ, next) memo = .ok ((out, (locals1, next1)), memo1) ∧
+      P = out.1 ∧ es = [out.2, b] := by
+  rw [hoist_pair_capture_eq C a b ha] at run
+  cases hc : captureExpr C a sc (Γ, next) memo with
+  | error err => simp [hc, Except.map] at run
+  | ok z =>
+    rcases z with ⟨⟨out, ⟨l1, n1⟩⟩, m1⟩
+    simp only [hc, Except.map, Except.ok.injEq, Prod.mk.injEq] at run
+    obtain ⟨⟨⟨rfl, rfl⟩, rfl, rfl⟩, rfl⟩ := run
+    exact ⟨out, rfl, rfl, rfl⟩
+
 /-- The tuple component `(x[k], b)` over a primitive array head, prepared with the identity
 callback: `capture_scalar_index_context` for its first component, the second passed through. -/
 theorem hoist_scalar_index_pair_context (S : Source.Ctx) (L : List (String × STy))
@@ -376,19 +393,40 @@ theorem hoist_scalar_index_pair_context (S : Source.Ctx) (L : List (String × ST
           else .alias (.array (.prim p)) rows) :: locals) ∨
         ∃ y : Var, es = [.name (toString y), b] ∧ Var.ofName (toString y) = y ∧
           RetainedContext locals1 ((toString y, τ) :: (x, .array loc τ none) :: L)) := by
-  rw [hoist_pair_capture_eq C _ b (fun _ h => by cases h)] at run
-  cases hc : captureExpr C (.index (.name x) k) sc
-      (((x, if memory then .mem (.array (.prim p)) rows else
-        .alias (.array (.prim p)) rows) :: locals), next) memo with
-  | error err => simp [hc, Except.map] at run
-  | ok z =>
-    rcases z with ⟨⟨out, ⟨l1, n1⟩⟩, m1⟩
-    simp only [hc, Except.map, Except.ok.injEq, Prod.mk.injEq] at run
-    obtain ⟨⟨⟨-, rfl⟩, rfl, -⟩, rfl⟩ := run
-    obtain ⟨memo_eq, kept | ⟨y, output, spelling, retained⟩⟩ :=
-      capture_scalar_index_context C S L memory x k loc hl w rows locals aligned prior hc
-    · exact ⟨memo_eq, .inl ⟨by rw [kept.1], kept.2⟩⟩
-    · exact ⟨memo_eq, .inr ⟨y, by rw [output], spelling, retained⟩⟩
+  obtain ⟨out, hc, -, rfl⟩ := hoist_pair_capture_run C _ b (fun _ h => by cases h) run
+  obtain ⟨memo_eq, kept | ⟨y, output, spelling, retained⟩⟩ :=
+    capture_scalar_index_context C S L memory x k loc hl w rows locals aligned prior hc
+  · exact ⟨memo_eq, .inl ⟨by rw [kept.1], kept.2⟩⟩
+  · exact ⟨memo_eq, .inr ⟨y, by rw [output], spelling, retained⟩⟩
+
+/-- `hoist_scalar_index_pair_context` over a fixed-length primitive head `x : E[n]`, through
+`capture_fixed_scalar_index_context`. -/
+theorem hoist_fixed_scalar_index_pair_context (S : Source.Ctx) (L : List (String × STy))
+    (memory : Bool) (x : String) (k b : RawExpr) (n : Nat)
+    (length : Source.arrayLen (.some (.lit (.num (.dec n 0 0)))) = some (some n))
+    (loc : Source.DataLoc)
+    (hl : if memory then loc = .memory ∨ loc = .calldata else loc = .storage)
+    {raw p canonical t τ} (w : ErasedWitness C S loc raw (.prim p) canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (aligned : RetainedRows (.fixed (.prim p) n)
+      (canonical.map fun (k,n) => ("[]" ++ k,n)) rows)
+    (prior : RetainedContext locals L) {sc next memo P es locals1 next1 memo1}
+    (run : hoistArgsWith C (fun e => pure ([], e)) [.index (.name x) k, b] sc
+      (((x, if memory then .mem (.fixed (.prim p) n) rows else
+        .alias (.fixed (.prim p) n) rows) :: locals), next) memo =
+        .ok (((P, es), (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((es = [.index (.name x) k, b] ∧ locals1 = (x, if memory then
+          .mem (.fixed (.prim p) n) rows else .alias (.fixed (.prim p) n) rows) :: locals) ∨
+        ∃ y : Var, es = [.name (toString y), b] ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: (x, .array loc τ (some n)) :: L)) := by
+  obtain ⟨out, hc, -, rfl⟩ := hoist_pair_capture_run C _ b (fun _ h => by cases h) run
+  obtain ⟨memo_eq, kept | ⟨y, output, spelling, retained⟩⟩ :=
+    capture_fixed_scalar_index_context C S L memory x k n length loc hl w rows locals aligned
+      prior hc
+  · exact ⟨memo_eq, .inl ⟨by rw [kept.1], kept.2⟩⟩
+  · exact ⟨memo_eq, .inr ⟨y, by rw [output], spelling, retained⟩⟩
+
 /-- Preparing two components with the identity callback, the first a name `x`: the name is
 captured (`captureBefore`) only when the second has an effect (`hasIncDec`: an increment or
 decrement, an assignment or operator assignment, a named-argument call, or any other call
