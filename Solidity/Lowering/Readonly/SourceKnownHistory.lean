@@ -5,8 +5,7 @@ import Solidity.Lowering.Readonly.CallbackFrame
 
 /-! Generic journal-history interface for both delegated calldata modes.
 Regression purpose: library entries with an unavailable pointer ABI must retain
-journal histories through internal calls and explicit calldata refusals.
-The existing seventeen-field `At` and all its statements remain unchanged. -/
+journal histories through internal calls and explicit calldata refusals. -/
 namespace Solidity.Lowering.Readonly.SourceHistory
 open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes)
