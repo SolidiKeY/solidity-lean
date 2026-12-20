@@ -5193,7 +5193,6 @@ import Solidity.Yul.Compilation.OpenExpressions
 import Solidity.Yul.Compilation.OpenStatements
 import Solidity.Yul.Compilation.P20InterfaceV1
 import Solidity.Yul.Compilation.P20InterfaceV2
-import Solidity.Yul.Compilation.PhysicalCombination
 import Solidity.Yul.Compilation.PhysicalHash
 import Solidity.Yul.Compilation.PhysicalStore
 import Solidity.Yul.Compilation.ProducerArtifact
@@ -5208,7 +5207,6 @@ import Solidity.Yul.Compilation.QuotientExpressions
 import Solidity.Yul.Compilation.QuotientMachine
 import Solidity.Yul.Compilation.Relocation
 import Solidity.Yul.Compilation.RemainingWordBridges
-import Solidity.Yul.Compilation.ResultAssignment
 import Solidity.Yul.Compilation.ResultFrame
 import Solidity.Yul.Compilation.ScopeSemantics
 import Solidity.Yul.Compilation.ScopedControlCompilation
@@ -5245,7 +5243,6 @@ import Solidity.Yul.Compilation.SwitchCompilation
 import Solidity.Yul.Compilation.SwitchCompletion
 import Solidity.Yul.Compilation.SwitchSequence
 import Solidity.Yul.Compilation.SwitchSequenceCompletion
-import Solidity.Yul.Compilation.TraceFrameCapacity
 import Solidity.Yul.Compilation.UnaryBranch
 import Solidity.Yul.Compilation.UnaryMachine
 import Solidity.Yul.Compilation.WhileWordExecution
