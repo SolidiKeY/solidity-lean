@@ -1694,10 +1694,6 @@ import Solidity.Backend.StorageOps.PathOperations
 import Solidity.Backend.StorageOps.PathRepresentation
 import Solidity.Backend.StorageOps.PopPush
 import Solidity.Backend.StorageOps.PrefixLaws
-import Solidity.Backend.StorageOps.PrimitiveCycleMachine
-import Solidity.Backend.StorageOps.PrimitiveCycleNumeric
-import Solidity.Backend.StorageOps.PrimitiveCycleProgram
-import Solidity.Backend.StorageOps.PrimitiveCycleTransport
 import Solidity.Backend.StorageOps.PrimitivePop
 import Solidity.Backend.StorageOps.PrimitiveSnapshotCommutation
 import Solidity.Backend.StorageOps.PrimitiveSnapshotDependent

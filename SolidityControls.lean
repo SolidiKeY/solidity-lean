@@ -343,10 +343,6 @@ import Solidity.Backend.StorageOps.NumericTraversalControls
 import Solidity.Backend.StorageOps.OperationControls
 import Solidity.Backend.StorageOps.PathRepresentationControls
 import Solidity.Backend.StorageOps.PrefixControls
-import Solidity.Backend.StorageOps.PrimitiveCycleMachineControls
-import Solidity.Backend.StorageOps.PrimitiveCycleNumericControls
-import Solidity.Backend.StorageOps.PrimitiveCycleProgramControls
-import Solidity.Backend.StorageOps.PrimitiveCycleTransportControls
 import Solidity.Backend.StorageOps.PrimitivePopControls
 import Solidity.Backend.StorageOps.PrimitiveSnapshotCommutationControls
 import Solidity.Backend.StorageOps.PrimitiveSnapshotDependentControls

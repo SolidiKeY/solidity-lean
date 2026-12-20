@@ -270,13 +270,13 @@ import Solidity.Backend.StorageOps.FixedRootPrimitive
 import Solidity.Backend.StorageOps.FixedSnapshotRoot
 import Solidity.Backend.StorageOps.FreshArrayHistory
 import Solidity.Backend.StorageOps.FreshDefaultRoot
+import Solidity.Backend.StorageOps.GraphRetainedCycle
 import Solidity.Backend.StorageOps.IndexedOperations
 import Solidity.Backend.StorageOps.LayoutAccess
 import Solidity.Backend.StorageOps.MixedLiveComposition
 import Solidity.Backend.StorageOps.NestedPopCommutation
 import Solidity.Backend.StorageOps.OperationTransport
 import Solidity.Backend.StorageOps.OutputRootComplete
-import Solidity.Backend.StorageOps.PrimitiveCycleNumeric
 import Solidity.Backend.StorageOps.PrimitiveSnapshotDependent
 import Solidity.Backend.StorageOps.PrimitiveSnapshotRepeat
 import Solidity.Backend.StorageOps.PublishedOps
