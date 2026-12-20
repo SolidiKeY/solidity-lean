@@ -64,11 +64,7 @@ import Solidity.Backend.CalldataPackets.RawInt.Controls
 import Solidity.Backend.CalldataPackets.RawUintN.Controls
 import Solidity.Backend.CompilerOptimizerDomain.Controls
 import Solidity.Backend.Executable.CreationFreshnessControls
-import Solidity.Backend.FailurePaths.BooleanReturnControls
-import Solidity.Backend.FailurePaths.GuardBlockSelectionControls
-import Solidity.Backend.FailurePaths.LocalGuardSelectionControls
-import Solidity.Backend.FailurePaths.LogicalGuardSelectionControls
-import Solidity.Backend.FailurePaths.PrefixFailureControls
+import Solidity.Backend.FailurePaths.FramedEmissionControls
 import Solidity.Backend.FailurePaths.StorageEncoderTimeoutControls
 import Solidity.Backend.FailurePaths.TransientSharingControls
 import Solidity.Backend.InternalDispatch.FrozenV2Controls
@@ -252,14 +248,13 @@ import Solidity.Backend.StorageOps.TargetOperationControls
 import Solidity.Backend.StorageOps.TargetRetainedCycleControls
 import Solidity.Backend.StorageOps.TargetSnapshotCommutationControls
 import Solidity.Backend.StorageOps.TargetSnapshotRepeatControls
+import Solidity.Backend.StructuredFlow.AssignmentBlocksCompilerControls
 import Solidity.Backend.StructuredFlow.ConditionalContinuationCompilerControls
 import Solidity.Backend.StructuredFlow.ConditionalSequenceCompilerControls
-import Solidity.Backend.StructuredFlow.CoreScopeControls
 import Solidity.Backend.StructuredFlow.CoreSequenceControls
 import Solidity.Backend.StructuredFlow.DoWhileBreakCompilerControls
 import Solidity.Backend.StructuredFlow.DoWhileContinueCompilerControls
 import Solidity.Backend.StructuredFlow.DoWhileReturnCompilerControls
-import Solidity.Backend.StructuredFlow.ExitControls
 import Solidity.Backend.StructuredFlow.ForContinueCompilerControls
 import Solidity.Backend.StructuredFlow.ForReturnCompilerControls
 import Solidity.Backend.StructuredFlow.ReturnPairCompilerControls
@@ -299,11 +294,7 @@ import Solidity.Evm.MemoryMixedLoopControls
 import Solidity.Evm.MemoryRecursiveBranchRoomControls
 import Solidity.Evm.MemoryRecursiveCompositionControls
 import Solidity.Evm.MemoryRecursiveDispatchControls
-import Solidity.Lowering.G16.AddressLiteralControls
 import Solidity.Lowering.G16.ArithmeticControls
-import Solidity.Lowering.G16.ComparisonControls
-import Solidity.Lowering.G16.ComplementControls
-import Solidity.Lowering.G16.SignedNegationControls
 import Solidity.Lowering.G16.UnsignedQuotRemControls
 import Solidity.Lowering.G17.ConditionalControls
 import Solidity.Lowering.G17.IndexCaptureControls
@@ -374,6 +365,7 @@ import Solidity.Lowering.StorageOps.SourceWriteRollbackControls
 import Solidity.Lowering.StorageOps.TwoClearRepresentationControls
 import Solidity.Lowering.V07.AddressComparisonControls
 import Solidity.Lowering.V07.AddressQualifierControls
+import Solidity.Lowering.V07.BooleanComparisonControls
 import Solidity.Lowering.V07.DoubleNegativeControls
 import Solidity.Lowering.V07.EnumSignedCastControls
 import Solidity.Lowering.V07.EnumSignedWordControls
@@ -552,8 +544,6 @@ import Solidity.Yul.Compilation.ZeroControlCompletionControls
 import Solidity.Yul.Compilation.ZeroScopeCompilationControls
 import Solidity.Yul.Composition.Controls
 import Solidity.Yul.Composition.CorrectnessPublicControls
-import Solidity.Yul.Composition.MonetaryLifecycleControls
-import Solidity.Yul.Composition.P6FrameControls
 import Solidity.Yul.Views.AbiUintArrayBoundaryControls
 import Solidity.Yul.Views.ActualBankedScalarControls
 import Solidity.Yul.Views.ActualCompoundRepeatControls
