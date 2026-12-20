@@ -480,4 +480,65 @@ theorem local_bin_assign {C : Contract} {H : HTy} {Γ : Ctx}
     · intro x hx
       exact ⟨if_neg hx, if_neg hx⟩
 
+/-- Evaluate a signed local word, negate it with the checked semantics and assign a
+successful result. Failure produces no successor state. -/
+def runLocalNeg (dst src : Nat) (ws : WState) : Option WState :=
+  (evalLocalNeg (ws.locals src)).map fun r =>
+    { ws with locals := fun x => if x = dst then r else ws.locals x }
+
+/-- The negation assignment uses the existing local load, the guarded negation
+sequence, and the pilot's local store. -/
+def localNegCode (dst src : Nat) : List Evm.Instr :=
+  [.mload src] ++ Evm.negCode ++ [.mstore dst]
+
+/-- A typed signed negation into a local and its two lower-level executions agree,
+including the checked failure at the minimum signed integer. The source may alias
+the destination. -/
+theorem local_neg_assign {C : Contract} {H : HTy} {Γ : Ctx}
+    {base : Nat} {env : TEnv C H Γ} {ws : WState} {m : Evm.Machine}
+    (hl : LocalRel base env ws) (hm : SimB ws m) (dst src : Idx Γ (.val .int)) :
+    match UnOp.neg.evalT rfl (TEnv.get src env) with
+    | none => runLocalNeg (Evm.lvl base dst) (Evm.lvl base src) ws = none ∧
+        Evm.run (localNegCode (Evm.lvl base dst) (Evm.lvl base src)) m = .revert
+    | some v => ∃ ws' m', runLocalNeg (Evm.lvl base dst) (Evm.lvl base src) ws = some ws' ∧
+        Evm.run (localNegCode (Evm.lvl base dst) (Evm.lvl base src)) m = .ok m' 0 ∧
+        LocalRel base (TEnv.set dst v env) ws' ∧ SimB ws' m' ∧ ws'.phys = ws.phys ∧
+        m'.store = m.store ∧ m'.stack = m.stack ∧
+        (∀ x, x ≠ (Evm.lvl base dst) → ws'.locals x = ws.locals x ∧ m'.mem x = m.mem x) := by
+  have ht := local_neg_tail (TEnv.get src env) m
+  have hload : Evm.run [.mload (Evm.lvl base src)] m =
+      .ok (m.push (ew (PrimTy.word .int (TEnv.get src env)))) 0 := local_read_evm hl hm src
+  have hw : evalLocalNeg (PrimTy.word .int (TEnv.get src env)) =
+      (UnOp.neg.evalT rfl (TEnv.get src env)).map (PrimTy.word .int) := by
+    simp only [evalLocalNeg, decodeLocal_word]
+    rfl
+  simp only [localNegCode, List.append_assoc, Evm.run_append_ok hload]
+  simp only [runLocalNeg, hl .int src, hw]
+  rw [hw] at ht
+  cases hv : UnOp.neg.evalT rfl (TEnv.get src env) with
+  | none =>
+    simp only [hv, Option.map_none] at ht
+    exact ⟨rfl, Evm.run_append_revert ht⟩
+  | some v =>
+    simp only [hv, Option.map_some] at ht
+    let r := PrimTy.word .int v
+    refine ⟨{ws with locals := fun x => if x = (Evm.lvl base dst) then r else ws.locals x},
+      {m with mem := Evm.upd m.mem (Evm.lvl base dst) (ew r)}, rfl, ?_, hl.set dst v,
+      ⟨hm.phys, ?_, ?_⟩, rfl, rfl, rfl, ?_⟩
+    · rw [Evm.run_append_ok ht]
+      rfl
+    · intro x
+      by_cases hx : x = (Evm.lvl base dst)
+      · simp only [Evm.upd, if_pos hx]
+      · simp only [Evm.upd, if_neg hx]
+        exact hm.locals x
+    · intro x
+      by_cases hx : x = (Evm.lvl base dst)
+      · simp only [if_pos hx, r]
+        exact PrimTy.word_lt _ v
+      · simp only [if_neg hx]
+        exact hm.bound x
+    · intro x hx
+      exact ⟨if_neg hx, if_neg hx⟩
+
 end Solidity.WordLevel
