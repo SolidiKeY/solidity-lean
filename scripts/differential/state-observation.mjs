@@ -820,7 +820,8 @@ export function checkContextV2(components, rows) {
 // df2-state-relation/1.0.0-draft4, L: the Lean layout is derived independently
 // (`Layout.layoutReport`, in Solidity/Tools/Upstream.lean); `checkLayoutV2`
 // compares it with solc's `storageLayout`, and a difference leaves the program
-// unadmitted (`invalid`), never a relation mismatch. No runner path calls these helpers yet; only the tests drive them.
+// unadmitted (`invalid`), never a relation mismatch. `stateSequenceBatch`
+// (scripts/differential/run.mjs, an opt-in API) drives them.
 export const layoutMarkerV2 = 'DF2-LAYOUT ';
 
 function fnv1a64(bytes) {
@@ -835,11 +836,37 @@ export function layoutCommandV2(fixture, contract) {
   check(typeof fixture === 'string' && fixture.length > 0 && !/[\u0000-\u001f\u007f]/.test(fixture) &&
     fixture.isWellFormed(), 'layout fixture path');
   check(typeof contract === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(contract), 'layout contract name');
-  const name = 'DF2Layout.«' + contract + '»';
-  return 'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2\n' +
-    'solc_import ' + JSON.stringify(fixture) + ' hash ' + fnv1a64(readFileSync(fixture)) + ' as ' + name +
-    ' testing entrypoints\n#eval IO.println (' + JSON.stringify(layoutMarkerV2) +
+  return layoutImports + layoutLines(fixture, contract, 'DF2Layout', layoutMarkerV2);
+}
+
+const layoutImports = 'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2\n';
+
+function layoutLines(fixture, contract, space, marker) {
+  const name = space + '.«' + contract + '»';
+  return 'solc_import ' + JSON.stringify(fixture) + ' hash ' + fnv1a64(readFileSync(fixture)) + ' as ' + name +
+    ' testing entrypoints\n#eval IO.println (' + JSON.stringify(marker) +
     ' ++ (Solidity.Tools.DifferentialObservationV2.Layout.layoutReport ' + name + ').compress)\n';
+}
+
+/** One Lean source deriving the layouts of several fixtures, line i marked
+ * `DF2-LAYOUT i `; `leanLayoutsV2` reads them back in order. */
+export function layoutBatchCommandV2(entries) {
+  check(Array.isArray(entries) && entries.length > 0, 'layout batch entries');
+  return layoutImports + entries.map(({fixture, contract}, i) => {
+    layoutCommandV2(fixture, contract); // the same argument checks
+    return layoutLines(fixture, contract, 'DF2Layout' + i, layoutMarkerV2 + i + ' ');
+  }).join('');
+}
+
+export function leanLayoutsV2(stdout, count) {
+  check(typeof stdout === 'string' && Number.isInteger(count) && count > 0, 'Lean layout batch output');
+  check(!/^[^\n]*:\d+:\d+: error/m.test(stdout), 'Lean layout run reported an error');
+  return Array.from({length:count}, (_, i) => {
+    const marker = layoutMarkerV2 + i + ' ';
+    const lines = stdout.split('\n').filter(line => line.startsWith(marker));
+    check(lines.length === 1, 'Lean layout output needs exactly one line for entry ' + i);
+    return JSON.parse(lines[0].slice(marker.length));
+  });
 }
 
 /** The one marked layout line of a Lean run. The caller also requires exit 0; a run
