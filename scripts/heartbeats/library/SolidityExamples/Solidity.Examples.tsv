@@ -193,7 +193,7 @@ Chains.MemoryToStorage	167442
 Chains.Payment	17937
 Chains.Storage	270576
 Chains.StorageArrays	104265
-Chains.StorageCoverage	494951
+Chains.StorageCoverage	494951	c06a57018b78f631
 Chains.StorageDelete	256303
 Chains.StorageToMemory	67665
 CheckedLinear	157972
@@ -586,6 +586,7 @@ SolkeyOpen.SolcSmtControlFlow	4625
 SolkeyOpen.SolcStructsMappings	1568
 SolkeyOpen.SolcTypes	41590
 Source.AggregateTraversal	1478
+Source.DispatchTraversal	33081	c06a57018b78f631
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
