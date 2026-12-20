@@ -89,5 +89,4 @@
 | `Bridge/SolidityBridge/Yul/WordStructuredCompilation{,Controls}.lean` | Actual nested scope/switch and scoped FOR source/compiler consumers of concrete structured word execution, without realization callbacks; original horizon13/10, selector mutation, lexical scratch, symbolic framing and skipped bad/endless-arm controls. |
 | `Evm/MemoryLoopHorizon{Restriction,Cost}*` | Restricting a finite memory-loop capacity certificate to a smaller horizon, and loop cost and its growth, with aliased-memory controls. |
 | `Yul/Compilation/FramedBranch.lean` | Transport through the existing relative-skip conditional tail. |
-| `Yul/Compilation/FramedBranchControls.lean` | Concrete branch-tail controls. |
 | `Yul/World/PendingCoupling.lean` | Pending P19 producer interface. |

@@ -93,7 +93,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Bridge/SolidityBridge/Yul/WordStructuredCompilation{,Controls}.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Evm/MemoryLoopHorizon{Restriction,Cost}*` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/Compilation/FramedBranch.lean` | [00-base.md](yul.d/00-base.md) |  |
-| `Yul/Compilation/FramedBranchControls.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/World/PendingCoupling.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/World/LifecycleBalancesFit.lean` | [balances-fit.md](yul.d/balances-fit.md) |  |
 | `Yul/Views/SourceBalanceExact.lean` | [balances-fit.md](yul.d/balances-fit.md) |  |
