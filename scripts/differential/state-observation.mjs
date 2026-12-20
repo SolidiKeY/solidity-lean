@@ -778,13 +778,20 @@ export function generatedManifestV2(files) {
   return files.map(file => ({sha256:createHash('sha256').update(readFileSync(file)).digest('hex')}));
 }
 
-/** Lean source for one profile batch. Paths are JSON-quoted, never interpolated raw. */
-export function contextBatchCommandV2(manifest, input, output) {
+/** Lean source for one profile batch. Paths are JSON-quoted, never interpolated raw.
+ * Opt-in `{observe: true}`: each row also carries `boundaries`, the boundary wire
+ * (`StateWire.boundarySnap`) after the default deployment and after each vector. */
+export function contextBatchCommandV2(manifest, input, output, {observe = false} = {}) {
   // JSON escapes such as \b and \f are not Lean string escapes: refuse control characters.
   for (const p of [manifest, input, output])
     check(typeof p === 'string' && p.length > 0 && !/[\u0000-\u001f\u007f]/.test(p) && p.isWellFormed(), 'batch path');
-  return 'import Solidity.Tools.Upstream\n#upstream_batch_context ' + JSON.stringify(referenceProfileV2) +
-    ' ' + JSON.stringify(manifest) + ' ' + JSON.stringify(input) + ' to ' + JSON.stringify(output) + '\n';
+  check(observe === true || observe === false, 'batch observe flag');
+  return 'import Solidity.Tools.Upstream\n' +
+    (observe ? 'import Solidity.Tools.DifferentialObservationV2\n' : '') +
+    '#upstream_batch_context ' + JSON.stringify(referenceProfileV2) +
+    ' ' + JSON.stringify(manifest) + ' ' + JSON.stringify(input) +
+    (observe ? ' observing Solidity.Tools.DifferentialObservationV2.Codec.StateWire.boundarySnap' : '') +
+    ' to ' + JSON.stringify(output) + '\n';
 }
 
 /** A relation comparison needs the profile in the observation identity AND on every
