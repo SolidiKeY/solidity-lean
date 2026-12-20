@@ -108,4 +108,18 @@ theorem bytes_capture : ∃ out, captureExpr C e { funs := [] } (bytesCtx, 1) {}
     (ec ++ [("i", .val .uint 256 [])], 1)) with
   | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
   | _ => false
+-- `se7[i]` on `uint8[3] se7`, in storage and memory: a fresh `se1` with width 8
+-- (`capture_fixed_scalar_index_context`); `se7[3]` is past the length and fails.
+#guard match ((captureExpr C (.index (.name "se7") (.name "i"))).runFrom { funs := [] }
+    ([("se7", .alias (.fixed .uint 3) rows), ("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
+#guard match ((captureExpr C (.index (.name "se7") (.name "i"))).runFrom { funs := [] }
+    ([("se7", .mem (.fixed .uint 3) rows), ("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
+#guard match ((captureExpr C (.index (.name "se7") (.num 3))).runFrom { funs := [] }
+    ([("se7", .alias (.fixed .uint 3) rows)], 1)) with
+  | .error _ => true
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
