@@ -59,10 +59,11 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   fixed-length head (`capture_fixed_scalar_index_context`); Source inference of the index is not
   treated.
 * Tuple preparation beyond `hoistArgsWith` with the identity callback on two components whose
-  first is not a name (`hoist_pair_capture_eq`; `(x[k], b)` over a primitive array head in
-  `hoist_scalar_index_pair_context`): a first component that is a name (prepared by
-  `captureBefore`, not `captureExpr`), longer tuples, other callbacks, and Source inference of an
-  arbitrary second component;
+  first is not a name (`hoist_pair_capture_eq`, `hoist_pair_capture_run`; `(x[k], b)` over a
+  primitive array head in `hoist_scalar_index_pair_context`, over a fixed-length one in
+  `hoist_fixed_scalar_index_pair_context`); a first component that is a name is reduced to a pass-through
+  or a `captureExpr` of the name (`hoist_name_pair_eq`), whose retained context is not composed
+  here; longer tuples, other callbacks, and Source inference of an arbitrary second component;
   function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
   named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
   with a dynamic-array element; other fixed-length heads have only the any-index theorems
@@ -88,9 +89,11 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   premises and Source member typing is not derived: a struct member of reference type
   (`capture_struct_member_context`, `capture_mem_struct_member_context`, rows from
   `structWidths`), an element `m[k]` of a state variable (`capture_state_index_context`, rows from
-  the contract's `widths`), a reference-typed member `s.f` of a state struct
+  the contract's `widths`; a primitive element in `capture_state_scalar_index_context`), a
+  reference-typed member `s.f` of a state struct
   (`capture_state_member_context`), and a member of primitive type, storage or memory
-  (`capture_struct_scalar_member_context`; its width is derived from `structWidths`, its output
+  (`capture_struct_scalar_member_context`, and of a state struct in
+  `capture_state_scalar_member_context`; its width is derived from `structWidths`, its output
   rows are a premise).
 * Contract, interface and UDVT names: a retained slot at such a type has the erased primitive
   and width (`RetainedBinding.contract_exact`, `RetainedBinding.udvt_exact`), so a name of such a
@@ -192,9 +195,14 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_struct_member_context
 #check @capture_mem_struct_member_context
 #check @capture_state_index_context
+#check @capture_state_scalar_index_context
+#check @capture_state_scalar_member_context
 #check @capture_state_member_context
 /-! Adjacent: `hoistArgsWith` with the identity callback, not a `captureExpr` run. -/
 #check @hoist_scalar_array_tuple_context
 #check @hoist_pair_capture_eq
+#check @hoist_pair_capture_run
 #check @hoist_scalar_index_pair_context
+#check @hoist_fixed_scalar_index_pair_context
+#check @hoist_name_pair_eq
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
