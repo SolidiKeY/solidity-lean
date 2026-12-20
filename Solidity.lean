@@ -5148,7 +5148,6 @@ import Solidity.Yul.Compilation.ClzShapes
 import Solidity.Yul.Compilation.ComparisonBranch
 import Solidity.Yul.Compilation.ComparisonMachine
 import Solidity.Yul.Compilation.CompletionControls
-import Solidity.Yul.Compilation.ConditionalCompilation
 import Solidity.Yul.Compilation.ControlLowering
 import Solidity.Yul.Compilation.ExponentMachine
 import Solidity.Yul.Compilation.ExpressionShapes
