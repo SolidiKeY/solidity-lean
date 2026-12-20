@@ -3781,7 +3781,6 @@ import Solidity.Lowering.P8.SourceAstTypeCorrespondence
 import Solidity.Lowering.P8.SourceAstTypes
 import Solidity.Lowering.P8.SourceAstUnit
 import Solidity.Lowering.P8.SourceMetadata
-import Solidity.Lowering.P8.SourcePrograms
 import Solidity.Lowering.P8.SourceRealization
 import Solidity.Lowering.P8.SourceResolutions
 import Solidity.Lowering.P8.SourceSize

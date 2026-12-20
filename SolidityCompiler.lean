@@ -564,7 +564,6 @@ import Solidity.Lowering.P8.PlanGraphAdmission
 import Solidity.Lowering.P8.ResolvedGraphAdmissionV2
 import Solidity.Lowering.P8.ResourceBoundary
 import Solidity.Lowering.P8.SourceAstDeclarationCorrespondence
-import Solidity.Lowering.P8.SourcePrograms
 import Solidity.Lowering.P8.SourceRealization
 import Solidity.Lowering.P8.SourceSize
 import Solidity.Lowering.P8b.Merged

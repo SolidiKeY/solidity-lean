@@ -501,7 +501,6 @@ import Solidity.Lowering.G19.ReturnTailControls
 import Solidity.Lowering.G19.WhileReturnControls
 import Solidity.Lowering.P8.DispatchCoverageControls
 import Solidity.Lowering.P8.EntryRootControls
-import Solidity.Lowering.P8.SourceResolutionControls
 import Solidity.Lowering.P8b.Controls
 import Solidity.Lowering.P8b.MergedControls
 import Solidity.Lowering.P9.AdmissionControls
