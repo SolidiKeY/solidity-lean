@@ -683,11 +683,8 @@ theorem revertBox : dl!{ [ revert(); ] φ } ~[revertBox]~> dl![.box]{ true } := 
 
 /-! ### `if`
 
-The paper's original singleton-assignment programs are retained. Their
-strategy step now joins the branches into a parallel conditional update.
-The historical `ifElseSplit` example keeps its source program; a separate
-revert-arm control exercises the actual split rule. Every capture and both
-original locals remain represented in the final update. -/
+The strategy joins singleton-assignment branches into a parallel conditional
+update; a revert-arm control exercises the split rule. -/
 
 /-- The original storage comparison is captured and its singleton branches
 join without duplicating the postcondition. Both RHSs read the pre-join state. -/
@@ -739,8 +736,8 @@ theorem ifElseJoin (φ : Post Coverage [.val .bool, .val .uint, .val .uint]) :
   sol_chain
 #last_line ifElseJoin
 
-/-- The historical split-row program is restored exactly; its current
-one-rule strategy selects the certified join shown by `ifElseJoin`. -/
+/-- `if (ok) {s0 = 1;} else {s1 = 1;}`: the strategy selects the join shown
+by `ifElseJoin`. -/
 theorem ifElseSplit (φ : Post Coverage [.val .bool, .val .uint, .val .uint]) :
     dl![m]{ { ok := true } ⟨[ if (ok) {s0 = 1;} else {s1 = 1;}; ]⟩ φ }
     ~[ifElseJoin]~> dl![m]{
