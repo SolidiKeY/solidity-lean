@@ -95,6 +95,40 @@ theorem scalar_index_width (memory : Bool) (x : String) (k : RawExpr) (p : PrimT
   unfold pathWidth?
   cases memory <;> simp [widthPath?, Semantics.lookupBy]
 
+/-- The shared step of the scalar index contexts: for any head binding `b` retained at `σ`
+whose index synthesizes a value of `p` at width `bits` with retained rows, a successful run keeps
+the memo and either keeps `x[k]` or binds a fresh slot at the element's Source type. -/
+private theorem capture_scalar_index_core (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (k : RawExpr) (b : LocalTy) {σ : STy} (input : RetainedBinding b σ)
+    {raw p canonical t τ} (w : ErasedWitness C S .memory raw (.prim p) canonical t τ)
+    (bits : Nat) (locals : ECtx)
+    (value : ∀ u, synth C (ECtx.toNCtx ((x, b) :: locals)) (.index (.name x) k) = .ok u →
+      ∃ v, u.toVal? = some ⟨p, v⟩)
+    (width : widthIn C ((x, b) :: locals) (.index (.name x) k) = bits)
+    (rows : RetainedRows (.prim p) canonical
+      (("", bits) :: scalarShape C ((x, b) :: locals) (.index (.name x) k)))
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.index (.name x) k) sc ((x, b) :: locals, next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .index (.name x) k) ∧ locals1 = (x, b) :: locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: (x, σ) :: L)) := by
+  obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
+  refine ⟨memo_eq, ?_⟩
+  cases hs : synth C (ECtx.toNCtx ((x, b) :: locals)) (.index (.name x) k) with
+  | error err =>
+    simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+      MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+      Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+      StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
+    cases run
+  | ok u =>
+    obtain ⟨v, hv⟩ := value u hs
+    rcases outcome.scalar_shape C hs hv width with kept | ⟨y, output, spelling, bindings⟩
+    · exact .inl kept
+    · exact .inr ⟨y, output, spelling, bindings ▸ .cons _ (.scalar C S w rows) (.cons x input prior)⟩
+
 /-- `capture_scalar_array_context` at any index `k`, also for a function-typed element (its
 witness has a `uint` model): the memo is unchanged, and the run either keeps the expression or
 binds a fresh slot of the element's Source type with the retained context extended. Source
@@ -115,41 +149,18 @@ theorem capture_scalar_index_context (S : Source.Ctx) (L : List (String × STy))
           else .alias (.array (.prim p)) rows) :: locals) ∨
         ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
           RetainedContext locals1 ((toString y, τ) :: (x, .array loc τ none) :: L)) := by
-  obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
-  refine ⟨memo_eq, ?_⟩
   have input : RetainedBinding (if memory then .mem (.array (.prim p)) rows else
       .alias (.array (.prim p)) rows) (.array loc τ none) := by
     cases memory with
     | false => simp only [Bool.false_eq_true, ↓reduceIte] at hl ⊢; cases hl; exact .storage C S (.array w) aligned
     | true => exact .memory C S loc hl (.array w) aligned
-  have synthesis : ∃ (u : TExpr C (ECtx.toNCtx ((x, if memory then .mem (.array (.prim p)) rows
-      else .alias (.array (.prim p)) rows) :: locals)).ctx) (v : _),
-      synth C _ (.index (.name x) k) = .ok u ∧ u.toVal? = some ⟨p, v⟩ := by
-    cases hs : synth C (ECtx.toNCtx ((x, if memory then .mem (.array (.prim p)) rows
-        else .alias (.array (.prim p)) rows) :: locals)) (.index (.name x) k) with
-    | error err =>
-      simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
-        MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
-        Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-        StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
-      cases run
-    | ok u =>
+  exact capture_scalar_index_core C S L x k _ input (w.primitive_location .memory) _ locals
+    (fun u hs => by
       cases memory with
-      | false =>
-        obtain ⟨v, hv⟩ := synth_alias_scalar_index C x k p rows locals hs
-        exact ⟨u, v, rfl, hv⟩
-      | true =>
-        obtain ⟨v, hv⟩ := synth_mem_scalar_index C x k p rows locals hs
-        exact ⟨u, v, rfl, hv⟩
-  obtain ⟨u, v, hs, hv⟩ := synthesis
-  rcases outcome.scalar_shape C hs hv (scalar_index_width C memory x k p rows locals) with
-    kept | ⟨y, output, spelling, bindings⟩
-  · exact .inl kept
-  · refine .inr ⟨y, output, spelling, ?_⟩
-    rw [bindings]
-    exact .cons _ (.scalar C S (w.primitive_location .memory)
-      (retainedRows_scalar_index_at C memory x k p rows canonical locals aligned))
-      (.cons x input prior)
+      | false => exact synth_alias_scalar_index C x k p rows locals hs
+      | true => exact synth_mem_scalar_index C x k p rows locals hs)
+    (scalar_index_width C memory x k p rows locals)
+    (retainedRows_scalar_index_at C memory x k p rows canonical locals aligned) prior run
 /-- Any index into a fixed-length primitive storage head synthesizes a value of its element
 type; a literal index past the length is a synthesis error. -/
 private theorem synth_alias_fixed_scalar_index (x : String) (k : RawExpr) (p : PrimTy) (n : Nat)
@@ -230,8 +241,6 @@ theorem capture_fixed_scalar_index_context (S : Source.Ctx) (L : List (String ×
           .mem (.fixed (.prim p) n) rows else .alias (.fixed (.prim p) n) rows) :: locals) ∨
         ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
           RetainedContext locals1 ((toString y, τ) :: (x, .array loc τ (some n)) :: L)) := by
-  obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
-  refine ⟨memo_eq, ?_⟩
   have input : RetainedBinding (if memory then .mem (.fixed (.prim p) n) rows else
       .alias (.fixed (.prim p) n) rows) (.array loc τ (some n)) := by
     cases memory with
@@ -239,32 +248,12 @@ theorem capture_fixed_scalar_index_context (S : Source.Ctx) (L : List (String ×
       simp only [Bool.false_eq_true, ↓reduceIte] at hl ⊢; cases hl
       exact .storage C S (.fixed n length w) aligned
     | true => exact .memory C S loc hl (.fixed n length w) aligned
-  have synthesis : ∃ (u : TExpr C (ECtx.toNCtx ((x, if memory then .mem (.fixed (.prim p) n) rows
-      else .alias (.fixed (.prim p) n) rows) :: locals)).ctx) (v : _),
-      synth C _ (.index (.name x) k) = .ok u ∧ u.toVal? = some ⟨p, v⟩ := by
-    cases hs : synth C (ECtx.toNCtx ((x, if memory then .mem (.fixed (.prim p) n) rows
-        else .alias (.fixed (.prim p) n) rows) :: locals)) (.index (.name x) k) with
-    | error err =>
-      simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
-        MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
-        Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-        StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
-      cases run
-    | ok u =>
+  have rows' := retainedRows_scalar_index_at C memory x k p rows canonical locals aligned
+  rw [← scalarShape_fixed_primitive_index] at rows'
+  exact capture_scalar_index_core C S L x k _ input (w.primitive_location .memory) _ locals
+    (fun u hs => by
       cases memory with
-      | false =>
-        obtain ⟨v, hv⟩ := synth_alias_fixed_scalar_index C x k p n rows locals hs
-        exact ⟨u, v, rfl, hv⟩
-      | true =>
-        obtain ⟨v, hv⟩ := synth_mem_fixed_scalar_index C x k p n rows locals hs
-        exact ⟨u, v, rfl, hv⟩
-  obtain ⟨u, v, hs, hv⟩ := synthesis
-  rcases outcome.scalar_shape C hs hv (fixed_scalar_index_width C memory x k p n rows locals) with
-    kept | ⟨y, output, spelling, bindings⟩
-  · exact .inl kept
-  · refine .inr ⟨y, output, spelling, ?_⟩
-    rw [bindings, scalarShape_fixed_primitive_index]
-    exact .cons _ (.scalar C S (w.primitive_location .memory)
-      (retainedRows_scalar_index_at C memory x k p rows canonical locals aligned))
-      (.cons x input prior)
+      | false => exact synth_alias_fixed_scalar_index C x k p n rows locals hs
+      | true => exact synth_mem_fixed_scalar_index C x k p n rows locals hs)
+    (fixed_scalar_index_width C memory x k p n rows locals) rows' prior run
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
