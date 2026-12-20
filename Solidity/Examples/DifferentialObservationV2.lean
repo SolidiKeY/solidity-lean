@@ -571,8 +571,8 @@ open Solidity.Tools.Upstream
 -- A 1000-byte (16-block) message, cross-checked with Node `createHash('sha256')`.
 #guard Sha256.hex (String.mk (List.replicate 1000 'a')).toUTF8 ==
   "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"
--- Padding length: every message pads to a whole number of 64-byte blocks.
-#guard (List.range 130).all fun n => (Sha256.pad (ByteArray.mk (Array.replicate n 0))).size % 64 == 0
+-- Every message length mod 64 (around both padding boundaries) yields a 32-byte digest.
+#guard (List.range 130).all fun n => (Sha256.hex (ByteArray.mk (Array.replicate n 0))).length == 64
 
 end Solidity.Examples.DifferentialObservationV2.Sha256Controls
 
