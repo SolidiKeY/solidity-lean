@@ -99,6 +99,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/Views/SourceBalanceExact.lean` | [balances-fit.md](yul.d/balances-fit.md) |  |
 | `Yul/Views/Generic/Plan.lean` | [ownership-generic.md](yul.d/ownership-generic.md) |  |
 | `Yul/Layout/Instances/Allocation.lean` | [runtime-layout-allocation-instances.md](yul.d/runtime-layout-allocation-instances.md) |  |
+| `Examples/YulLayout/InstancesAllocation.lean` | [runtime-layout-allocation-instances.md](yul.d/runtime-layout-allocation-instances.md) |  |
 | `Yul/Layout/Alloc.lean` | [runtime-layout-bump-allocation-and-view-laws.md](yul.d/runtime-layout-bump-allocation-and-view-laws.md) |  |
 | `Yul/Layout/View.lean` | [runtime-layout-bump-allocation-and-view-laws.md](yul.d/runtime-layout-bump-allocation-and-view-laws.md) |  |
 | `Yul/Layout/Laws/Alloc.lean` | [runtime-layout-bump-allocation-and-view-laws.md](yul.d/runtime-layout-bump-allocation-and-view-laws.md) |  |
@@ -107,10 +108,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/Layout/Geometric.lean` | [runtime-layout-geometry-witness.md](yul.d/runtime-layout-geometry-witness.md) |  |
 | `Yul/Layout/Laws/Read.lean` | [runtime-layout-local-read-law.md](yul.d/runtime-layout-local-read-law.md) |  |
 | `Yul/Layout/Instances/Memory.lean` | [runtime-layout-memory-instances.md](yul.d/runtime-layout-memory-instances.md) |  |
+| `Examples/YulLayout/InstancesMemory.lean` | [runtime-layout-memory-instances.md](yul.d/runtime-layout-memory-instances.md) |  |
 | `Yul/Layout/Pilot.lean` | [runtime-layout-pilot-correctness.md](yul.d/runtime-layout-pilot-correctness.md) |  |
 | `Yul/Layout/Laws/WriteRead.lean` | [runtime-layout-read-after-write-law.md](yul.d/runtime-layout-read-after-write-law.md) |  |
 | `Yul/Layout/ScalarPilot.lean` | [runtime-layout-scalar-access-laws.md](yul.d/runtime-layout-scalar-access-laws.md) |  |
 | `Yul/Layout/Instances/Storage.lean` | [runtime-layout-storage-instances.md](yul.d/runtime-layout-storage-instances.md) |  |
+| `Examples/YulLayout/InstancesStorage.lean` | [runtime-layout-storage-instances.md](yul.d/runtime-layout-storage-instances.md) |  |
 | `Yul/Layout/Laws/Write.lean` | [runtime-layout-write-laws.md](yul.d/runtime-layout-write-laws.md) |  |
 | `Yul/Composition/SourceCatchBinding.lean` | [source-catch-and-readback.md](yul.d/source-catch-and-readback.md) |  |
 | `Yul/Composition/MonetaryLifecycleControls.lean` | [source-catch-and-readback.md](yul.d/source-catch-and-readback.md) |  |
