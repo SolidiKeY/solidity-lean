@@ -348,6 +348,7 @@ import Solidity.Examples.Tools
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
+import Solidity.Examples.WordLevel.Extension.StoragePaths
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle
 import Solidity.Examples.YulLayout.InstancesAllocation
