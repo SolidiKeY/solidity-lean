@@ -747,7 +747,9 @@ test('layout admission: any difference is invalid, never a mismatch', () => {
   const solc = solcLayoutV2({storage:[{label:'a', slot:'0', offset:0, type:'t_uint8'},
     {label:'s', slot:'1', offset:0, type:'t_struct(S)1_storage'}], types});
   const w = (label, slot, offset, bytes, encoding = 'inplace') => ({label, slot, offset, type:{bytes, encoding}});
-  const lean = {storage:[w('a', '0', 0, '1'), w('s', '1', 0, '64')], structs:{S:[w('x', '0', 0, '1'), w('y', '1', 0, '32')]}};
+  const members = [w('x', '0', 0, '1'), w('y', '1', 0, '32')];
+  const sRoot = {label:'s', slot:'1', offset:0, type:{bytes:'64', encoding:'inplace', members}};
+  const lean = {storage:[w('a', '0', 0, '1'), sRoot], structs:{S:members}};
   assert.deepEqual(checkLayoutV2(solc, lean), {status:'admitted'});
   const bad = (l, where) => {
     const r = checkLayoutV2(solc, l);
@@ -758,6 +760,8 @@ test('layout admission: any difference is invalid, never a mismatch', () => {
   bad({...lean, storage:[lean.storage[0]]}, 'storage');
   bad({...lean, storage:null}, 'storage');
   bad({...lean, structs:{}}, 'struct S');
+  // Members travel in the type tree too: a struct root without them differs.
+  bad({...lean, storage:[lean.storage[0], w('s', '1', 0, '64')]}, 'storage');
   bad({...lean, storage:[lean.storage[0], w('s', '1', 0, '64', 'mapping')]}, 'storage');
   // A `string` root takes one slot as a dynamic array does; only its encoding differs.
   const str = solcLayoutV2({storage:[{label:'t', slot:'0', offset:0, type:'t_string_storage'}], types});
@@ -822,3 +826,159 @@ test('real layout: Lean derivation agrees with solc storageLayout; an imported e
       assert.equal(enumArray.differences[0].solc.label, 'es');
     } finally { removeTree(dir, {recursive:true, force:true}); }
   });
+
+import {parseBoundaryV2} from './state-observation.mjs';
+
+test('boundary wire: the Lean control bytes parse; non-canonical wires are refused', () => {
+  // The exact wire of `BoundaryWireControls.sample` (#guard in the Lean examples).
+  const text = '{"fields":[[{"fields":[{"fields":["7"],"tag":"uint"}],"tag":"prim"},' +
+    '{"fields":[[{"fields":[{"fields":["3"],"tag":"uint"},{"fields":[{"fields":[true],' +
+    '"tag":"bool"}],"tag":"prim"}],"tag":"entry"}],{"fields":[{"fields":[false],' +
+    '"tag":"bool"}],"tag":"prim"}],"tag":"map"}],[{"fields":["18","-2"],"tag":"net"}],' +
+    '"0",{"fields":["18","0","0","0",[{"fields":[{"fields":["1","f()",[]],"tag":"key"},' +
+    '{"fields":["0xab"],"tag":"error"}],"tag":"external"}]],"tag":"tx"}],"tag":"boundary"}';
+  const b = parseBoundaryV2(JSON.parse(text));
+  assert.deepEqual(b.storage[0], {prim:{uint:7n}});
+  assert.deepEqual(b.storage[1].map.entries, [{key:{uint:3n}, value:{prim:{bool:true}}}]);
+  assert.deepEqual(b.net, [{address:18n, amount:-2n}]);
+  assert.equal(b.tx.msgSender, 18n);
+  assert.deepEqual(b.tx.ext[0].result, {error:'0xab'});
+  // The exact wire of `BoundaryWireControls.rich` (#guard in the Lean examples).
+  const rich = '{"fields":[[{"fields":[[{"fields":[{"fields":["-1"],"tag":"int"}],"tag":"prim"}]],"tag":' +
+    '"struct"},{"fields":[[{"fields":[{"fields":["0"],"tag":"uint"}],"tag":"prim"},{"fields":' +
+    '[{"fields":["2"],"tag":"uint"}],"tag":"prim"}]],"tag":"fixed"},{"fields":["1",[{"fields"' +
+    ':[{"fields":[true],"tag":"bool"}],"tag":"prim"}],[{"fields":[{"fields":[true],"tag":"boo' +
+    'l"}],"tag":"prim"}]],"tag":"array"},{"fields":[[{"fields":[{"fields":["-3"],"tag":"int"}' +
+    ',{"fields":[[]],"tag":"struct"}],"tag":"entry"}],{"fields":[[]],"tag":"struct"}],"tag":"' +
+    'map"}],[],"5",{"fields":["1","2","0","3",[{"fields":[{"fields":["4","g(uint8)",[{"fields' +
+    '":["9"],"tag":"uint"}]],"tag":"key"},{"fields":[["1","2"]],"tag":"ok"}],"tag":"external"' +
+    '},{"fields":[{"fields":["4","h()",[]],"tag":"key"},{"fields":["17"],"tag":"panic"}],"tag' +
+    '":"external"},{"fields":[{"fields":["4","\\"q\\"",[]],"tag":"key"},{"fields":["0x"],"tag":' +
+    '"other"}],"tag":"external"}]],"tag":"tx"}],"tag":"boundary"}';
+  const r = parseBoundaryV2(JSON.parse(rich));
+  assert.deepEqual(r.storage[0], {struct:[{prim:{int:-1n}}]});
+  assert.deepEqual(r.storage[2].array, {length:1n, live:[{prim:{bool:true}}], shadow:[{prim:{bool:true}}]});
+  assert.deepEqual(r.storage[3].map.entries[0].key, {int:-3n});
+  assert.deepEqual(r.tx.ext.map(e => e.result), [{ok:[1n, 2n]}, {panic:17n}, {other:'0x'}]);
+  assert.equal(r.tx.ext[2].key.fn, '"q"');
+  for (const bad of [rich.replace('["1",[{', '["2",[{'), rich.replace('"-3"', '"' + (1n << 255n) + '"'),
+    rich.replace('"fields":["0"],"tag":"uint"', '"fields":["-1"],"tag":"uint"'), rich.replace('"5"', '"-5"')])
+    assert.throws(() => parseBoundaryV2(JSON.parse(bad)), /boundary wire/);
+  const negative = {fields:[[{fields:['-1', [], []], tag:'array'}], [], '0',
+    {fields:['0', '0', '0', '0', []], tag:'tx'}], tag:'boundary'};
+  assert.throws(() => parseBoundaryV2(negative), /natural/);
+  for (const bad of [text.replace('"7"', '"07"'), text.replace('"-2"', '"-0"'), text.replace('"0xab"', '"0xAB"'),
+    text.replace('"tag":"map"', '"tag":"mapping"'), text.replace('{"fields":["18","-2"],"tag":"net"}',
+      '{"fields":["18","-2"],"tag":"net","x":1}'), text.replace('["18","-2"]', '["18"]'), text.replace('[true]', '["true"]')])
+    assert.throws(() => parseBoundaryV2(JSON.parse(bad)), /boundary wire/);
+});
+
+import {checkStateRelationV2, checkSubsetV2} from './state-observation.mjs';
+
+// Opt in with DF2_SOLC: the relation against the real reference EVM, with the Lean
+// boundary written by hand (no runner produces it yet) and the solc layout standing
+// in for the admitted Lean layout (checkLayoutV2 requires them equal).
+test('real relation: R1-R6 agree on a reached state; perturbations are caught',
+  {skip: !process.env.DF2_SOLC, timeout: 600000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const source = 'pragma solidity 0.8.38; contract G { uint8 a; int16 b; mapping(uint256 => uint8) m;' +
+      ' uint8[] xs; struct S { uint8 p; bool q; } S s; int8 c;' +
+      ' function set() external { a = 7; b = -2; m[5] = 9; xs.push(3); xs.push(4); s.p = 1; s.q = true; c = -1; } }';
+    const out = compile({language:'Solidity', sources:{'g.sol':{content:source}}, settings:{evmVersion:'osaka',
+      outputSelection:{'*':{'*':['storageLayout', 'evm.bytecode.object', 'evm.deployedBytecode.object',
+        'evm.deployedBytecode.immutableReferences', 'evm.methodIdentifiers']}}}});
+    const g = out.contracts['g.sol'].G;
+    const layout = solcLayoutV2(g.storageLayout).storage;
+    assert.deepEqual(checkSubsetV2(g.storageLayout), {status:'admitted'});
+    const seq = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), [
+      {identity:'deploy', to:null, data:'0x' + g.evm.bytecode.object},
+      {identity:'set', to:{deployed:'0'}, data:'0x' + g.evm.methodIdentifiers['set()']}]);
+    assert.deepEqual(seq.reached.map(s => s.status), ['succeeded', 'succeeded']);
+    const before = seq.reached[0].boundaries.before.world, after = seq.reached[1].boundaries.after;
+    const sender = '0x' + '12'.repeat(20);
+    const context = {target:seq.reached[0].created, sender,
+      senderBefore:BigInt(before.accounts.find(a => a.address === sender)?.account?.balance ?? '0'),
+      accountsBefore:before.accounts.filter(a => a.account !== null).map(a => a.address),
+      deployed:{object:g.evm.deployedBytecode.object, immutableReferences:g.evm.deployedBytecode.immutableReferences},
+      timestamp:0n};
+    const u = v => ({prim:{uint:v}}), i = v => ({prim:{int:v}});
+    const storage = [u(7n), i(-2n), {map:{entries:[{key:{uint:5n}, value:u(9n)}], dflt:u(0n)}},
+      {array:{length:2n, live:[u(3n), u(4n)], shadow:[]}}, {struct:[u(1n), {prim:{bool:true}}]}, i(-1n)];
+    const boundary = {storage, net:[], selfBalance:0n,
+      tx:{msgSender:BigInt(sender), selfAddress:0n, msgValue:0n, timestamp:0n, ext:[]}};
+    const check = (b, ctx = context) => checkStateRelationV2(layout, b, after.world, after.transient, ctx);
+    const ok = check(boundary);
+    assert.deepEqual([ok.status, ok.failures], ['agree', []]);
+    assert.equal(ok.credit, 'partial');
+    assert.deepEqual(ok.assumptions, ['keccak256 collision/second-preimage resistance']);
+    const at = (k, v) => ({...boundary, storage:storage.map((x, j) => j === k ? v : x)});
+    const first = r => [r.status, r.failures[0]?.relation];
+    assert.deepEqual(first(check(at(0, u(8n)))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check(at(0, u(256n)))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check(at(5, i(-129n)))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check(at(1, i(2n)))), ['mismatch', 'R1']);
+    // The entry dropped from Lean leaves its EVM byte unexplained.
+    assert.deepEqual(first(check(at(2, {map:{entries:[], dflt:u(0n)}}))), ['mismatch', 'R2']);
+    assert.deepEqual(first(check(at(2, {map:{entries:storage[2].map.entries, dflt:u(1n)}}))), ['mismatch', 'R1']);
+    // A nonzero shadow element has no EVM image.
+    assert.deepEqual(first(check(at(3, {array:{length:2n, live:[u(3n), u(4n)], shadow:[u(5n)]}}))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check(at(3, {array:{length:1n, live:[u(3n)], shadow:[]}}))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check(at(4, {struct:[u(1n), {prim:{bool:false}}]}))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check({...boundary, storage:storage.slice(1)})), ['invalid', 'L']);
+    assert.deepEqual(first(check(at(0, {struct:[]}))), ['invalid', 'L']);
+    assert.deepEqual(first(check({...boundary, selfBalance:1n})), ['mismatch', 'R3']);
+    assert.deepEqual(first(check({...boundary, tx:{...boundary.tx, msgSender:103164821458651970696730694074090566015747358738n}})),
+      ['mismatch', 'R5']);
+    assert.deepEqual(first(check(boundary, {...context, accountsBefore:[]})), ['mismatch', 'R4']);
+    assert.deepEqual(first(check(boundary, {...context, deployed:{...context.deployed, object:'00'}})), ['mismatch', 'R4']);
+    assert.deepEqual(first(check(boundary, {...context, deployed:{...context.deployed, immutableReferences:{1:[]}}})),
+      ['invalid', 'R4']);
+    assert.deepEqual(first(check(boundary, {...context, deployed:{...context.deployed, linkReferences:{'l.sol':{}}}})),
+      ['invalid', 'R4']);
+    assert.deepEqual(first(checkStateRelationV2(layout, boundary, after.world, null, context)), ['invalid', 'R6']);
+    assert.deepEqual(first(check({...boundary, net:[{address:5n, amount:1n}, {address:5n, amount:-1n}]})), ['invalid', 'R3']);
+    assert.equal(check(at(0, u(8n))).credit, 'none');
+    assert.deepEqual(first(checkStateRelationV2(layout, boundary, after.world, {[context.target]:{['0x' + '0'.repeat(64)]:'0x01'}},
+      context)), ['mismatch', 'R6']);
+  });
+
+test('relation: overlapping obligations are unadmitted; cells and addresses are checked', () => {
+  const t = (bytes) => ({bytes, encoding:'inplace'});
+  const layout = [{label:'a', slot:'0', offset:0, type:t('1')}, {label:'b', slot:'0', offset:0, type:t('1')}];
+  const target = '0x' + 'ab'.repeat(20), sender = '0x' + '12'.repeat(20);
+  const boundary = {storage:[{prim:{uint:0n}}, {prim:{uint:0n}}], net:[], selfBalance:0n,
+    tx:{msgSender:BigInt(sender), selfAddress:0n, msgValue:0n, timestamp:0n, ext:[]}};
+  const world = {accounts:[{address:target, account:{balance:'0'}}], code:[{address:target, bytes:'0x00'}], storage:[]};
+  const context = {target, sender, senderBefore:0n, accountsBefore:[], deployed:{object:'00', immutableReferences:{}}, timestamp:0n};
+  const r = checkStateRelationV2(layout, boundary, world, {}, context);
+  assert.deepEqual([r.status, r.failures[0].relation], ['invalid', 'R7']);
+  assert.deepEqual(r.assumptions, []);
+  const ok = checkStateRelationV2([layout[0]], {...boundary, storage:[{prim:{uint:0n}}]}, world, {}, context);
+  assert.equal(ok.status, 'agree');
+  // A transient root (or any extra root) the layout does not list is unadmitted.
+  assert.equal(checkStateRelationV2([layout[0]], boundary, world, {}, context).status, 'invalid');
+  assert.throws(() => checkStateRelationV2([layout[0]], boundary, {...world,
+    storage:[{key:target + '_0x' + '0'.repeat(64), bytes:'0x' + '00'.repeat(33)}]}, {}, context), /longer than a word/);
+  assert.throws(() => checkStateRelationV2(layout, boundary, world, {}, {...context, target:'0xAB'}), /relation address/);
+  assert.throws(() => checkStateRelationV2(layout, boundary, world, {}, {...context, timestamp:0}), /BigInt/);
+  assert.equal(checkStateRelationV2(null, boundary, world, {}, context).status, 'invalid');
+  // A bool in a word-wide position is a shape error (unadmitted), not a range mismatch.
+  const wide = [{label:'a', slot:'0', offset:0, type:t('32')}];
+  const r2 = checkStateRelationV2(wide, {...boundary, storage:[{prim:{bool:false}}]}, world, {}, context);
+  assert.deepEqual([r2.status, r2.failures[0].relation], ['invalid', 'L']);
+  // A static array of the wrong length is unadmitted even when its slots agree.
+  const fixed = [{label:'f', slot:'0', offset:0, type:{bytes:'32', encoding:'inplace', base:t('1'), length:'3'}}];
+  const two = {...boundary, storage:[{fixed:[{prim:{uint:0n}}, {prim:{uint:0n}}]}]};
+  assert.equal(checkStateRelationV2(fixed, two, world, {}, context).status, 'invalid');
+  assert.equal(checkStateRelationV2(fixed, {...two, storage:[{fixed:[...two.storage[0].fixed, {prim:{uint:0n}}]}]},
+    world, {}, context).status, 'agree');
+});
+
+test('subset (§1a) by solc type names', () => {
+  const layout = (labels) => ({storage:[], types:Object.fromEntries(labels.map((label, i) => [String(i), {label}]))});
+  assert.deepEqual(checkSubsetV2(layout(['bool', 'uint8', 'int256', 'address', 'enum G.E', 'struct G.S',
+    'mapping(uint256 => uint8)', 'uint8[]', 'struct G.S[2]'])), {status:'admitted'});
+  for (const bad of ['bytes4', 'bytes', 'string', 'contract G', 'MyType', 'function () external', 'uint7', 'uint264'])
+    assert.equal(checkSubsetV2(layout(['bool', bad])).status, 'invalid', bad);
+});

@@ -129,6 +129,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Tactics/Mutability.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/DecisionHash*` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/StaticStorageCompatibility.lean` | [00-base.md](examples.d/00-base.md) |  |
+| `Examples/WordLevel/Extension/LocalArithmetic.lean` | [ab11-word-local-arithmetic.md](examples.d/ab11-word-local-arithmetic.md) |  |
 | `Examples/Benchmark/Algorithms/BinarySearch.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |
 | `Examples/Benchmark/Algorithms/FastExponentiation.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |
 | `Examples/Benchmark/Algorithms/Fibonacci.lean` | [bc-algorithms.md](examples.d/bc-algorithms.md) |  |
