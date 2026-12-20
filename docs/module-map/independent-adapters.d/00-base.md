@@ -28,7 +28,7 @@
 | `Backend/StructuredFlow/{Branch,Exit,CoreScope,CoreSequence}Controls.lean` | Concrete selector, exit and scope controls. |
 | `Backend/InternalDispatch.lean`, `Backend/InternalDispatch/Typed.lean`, `Backend/InternalDispatch/Agreement.lean`, `Backend/InternalDispatch/Chain.lean` | Typed dispatch tables, full-signature checks and the typed equality-guard chain (not emitted bytecode). |
 | `Backend/InternalDispatch/FrozenV1.lean`, `Backend/InternalDispatch/FrozenV2.lean`, `Backend/InternalDispatch/FrozenV3.lean` | Dispatch consumers of the frozen P1 v1–v3 `Pending*` families; v3 transports an approved input through profile agreement and coverage. |
-| `Backend/InternalDispatch/Controls.lean`, `Backend/InternalDispatch/FrozenV1Controls.lean`, `Backend/InternalDispatch/FrozenV2Controls.lean`, `Backend/InternalDispatch/FrozenV3Controls.lean` | Source-backed selector controls and refusals; empty-domain refusal for v3. |
+| `Backend/InternalDispatch/Controls.lean` | Source-backed selector controls and refusals; empty-domain refusal for v3. |
 ## P9 checked call graphs and Source preservation/progress
 See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [source-preservation-allocations.md](../feature-work/source-preservation-allocations.md) and [source-progress-checked.md](../feature-work/source-progress-checked.md).
 

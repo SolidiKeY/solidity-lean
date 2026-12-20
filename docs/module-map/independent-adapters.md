@@ -29,7 +29,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/StructuredFlow/{Branch,Exit,CoreScope,CoreSequence}Controls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/InternalDispatch.lean`, `Backend/InternalDispatch/Typed.lean`, `Backend/InternalDispatch/Agreement.lean`, `Backend/InternalDispatch/Chain.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/InternalDispatch/FrozenV1.lean`, `Backend/InternalDispatch/FrozenV2.lean`, `Backend/InternalDispatch/FrozenV3.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/InternalDispatch/Controls.lean`, `Backend/InternalDispatch/FrozenV1Controls.lean`, `Backend/InternalDispatch/FrozenV2Controls.lean`, `Backend/InternalDispatch/FrozenV3Controls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
+| `Backend/InternalDispatch/Controls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Lowering/P9/ElaboratedCalls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Lowering/P9/ElaborationAdmission.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Lowering/P9/InferenceCuts.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
