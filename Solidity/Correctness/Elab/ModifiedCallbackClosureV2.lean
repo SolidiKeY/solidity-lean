@@ -468,13 +468,19 @@ theorem tuple_hoist_refused {C : Contract} [FreshNames] (K : ElabAgree.DecodeKno
   unfold hoistWith
   rfl
 
-/-- Hoisting a single tuple argument list refuses through the record of any knot. -/
-theorem tuple_args_refused {C : Contract} [FreshNames] (K : ElabAgree.DecodeKnot C)
-    (ts : List RawExpr) (tail : List RawExpr := []) :
+/-- Hoisting an argument list headed by a tuple refuses through the record of any knot. -/
+theorem tuple_head_args_refused {C : Contract} [FreshNames] (K : ElabAgree.DecodeKnot C)
+    (ts tail : List RawExpr) :
     (ElabAgree.callBodyRec C K).hoistArgs (.tuple ts :: tail) = throw tupleRefusal := by
   change hoistArgsWith C (ElabAgree.callBodyRec C K).hoist (.tuple ts :: tail) = _
   rw [hoistArgsWith, tuple_hoist_refused]
   rfl
+
+/-- Hoisting a single tuple argument list refuses through the record of any knot. -/
+theorem tuple_args_refused {C : Contract} [FreshNames] (K : ElabAgree.DecodeKnot C)
+    (ts : List RawExpr) :
+    (ElabAgree.callBodyRec C K).hoistArgs [.tuple ts] = throw tupleRefusal :=
+  tuple_head_args_refused K ts []
 
 /-- Packed encoding and concatenation of a single tuple refuse before encoding or
 contained effects, at any knot. -/
@@ -930,7 +936,7 @@ theorem numericSelector_tuplePayload {C : Contract} [FreshNames]
   apply bind_run sc s m _ _ _ _ rfl
   intro marks s' m' _
   simp only [inputs]
-  rw [Generic.tuple_args_refused (tail := _), Generic.tuple_args_refused (tail := _)]
+  rw [Generic.tuple_head_args_refused, Generic.tuple_head_args_refused]
   exact ElabAgree.agree_throw_bind _ _ _ s' m'
 
 /-- A numeric selector followed by a tuple payload refuses at the payload, at any knot. -/
