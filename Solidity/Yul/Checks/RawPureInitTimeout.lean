@@ -18,8 +18,7 @@ def initProof : RawSequence.Supported ctx [] false ⟨true,false⟩ initItems :=
  .cons (.expression (.assign .here (.base (.literal true)))) .nil
 def witness : Nonempty (RawSequence.Supported ctx [] false ⟨true,false⟩ initItems) := ⟨initProof⟩
 
-/- The original dirtyMutatingPrefix fuel-6 conjunction is checked separately
-in Solidity.Yul.Checks.RawPureInitPrefix, with unchanged results and budget. -/
+/- The original dirtyMutatingPrefix fuel-6 conjunction is archived in Solidity.Yul.Checks.RawPureInitPrefix at archive/full-before-end-cleanup. -/
 theorem rawPostFamily : ∀ (fuel : Nat) (state : Solidity.Yul.RawFrame.State Solidity.Yul.Checks.RawPureInitTimeout.ctx), (Solidity.Yul.RawSourceForPost.Initialized.run (Solidity.Yul.RawSourceAdapter.body (Solidity.Yul.RawLoopBody.Supported.plain Solidity.Yul.Checks.RawPureInitTimeout.initProof)) (.base (.literal true)) Solidity.Yul.Checks.RawPureInitTimeout.writeFalse (Solidity.Yul.RawSourceAdapter.body Solidity.Yul.Checks.RawPureInitTimeout.Old.mutatingContinue) fuel state).1 = .error .timeout := by
   intro fuel state
   exact Solidity.Yul.RawPureInitTimeout.raw_post_timeout Solidity.Yul.Checks.RawPureInitTimeout.ctx [] false false Solidity.Yul.Checks.RawPureInitTimeout.initItems Solidity.Yul.Checks.RawPureInitTimeout.initProof _ Solidity.Yul.Checks.RawPureInitTimeout.Old.mutatingContinue (by rfl) _ Solidity.Yul.Checks.RawPureInitTimeout.writeFalse fuel state
@@ -53,7 +52,7 @@ theorem initializerCounterexample : ∀ (glob : Solidity.Source.Glob Solidity.Yu
 theorem dirtyRefusal : Solidity.Yul.RawCoherent.coherent Solidity.Yul.Checks.RawPureInitTimeout.dirty = false :=
   Solidity.Yul.Checks.RawStatementHorizon.dirtyRefusal
 
-/-- Initializer stage only; the loop prefix is checked in RawPureInitPrefix. -/
+/-- Initializer stage only; the original loop-prefix check is archived. -/
 theorem initializerPrefix : (Solidity.Yul.RawSequence.block Solidity.Yul.Checks.RawPureInitTimeout.initProof 5 Solidity.Yul.Checks.RawPureInitTimeout.dirty).1 = .ok () ∧ (Solidity.Yul.RawFrame.view (Solidity.Yul.RawSequence.block Solidity.Yul.Checks.RawPureInitTimeout.initProof 5 Solidity.Yul.Checks.RawPureInitTimeout.dirty).2 Solidity.Yul.Checks.RawStatementHorizon.flag).val = 1 ∧ (Solidity.Yul.RawFrame.view (Solidity.Yul.RawSequence.block Solidity.Yul.Checks.RawPureInitTimeout.initProof 5 Solidity.Yul.Checks.RawPureInitTimeout.dirty).2 Solidity.Yul.Checks.RawStatementHorizon.small).val = 257 := by
   exact ⟨rfl,rfl,rfl⟩
 
