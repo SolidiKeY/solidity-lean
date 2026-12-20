@@ -518,6 +518,7 @@ ReadRealization	3268
 ReadTrace	42798
 RecursiveCopy	16880
 RecursiveStorage	15459
+RedTeam.Backend.YulCommentCarriageReturn	389	c06a57018b78f631
 RedTeam.Calculus.DiamondRecursion	6234
 RedTeam.Calculus.NotationAndPrecedence	4062
 RedTeam.Calculus.NotationHiddenBinder	4701
