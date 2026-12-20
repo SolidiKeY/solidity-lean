@@ -3,21 +3,15 @@ import Solidity.Lowering.P8.FailureContractV2
 import Solidity.Lowering.P8b.P8aInterface
 
 /-!
-# One Producer interface for P8a and P8b (H57)
+# One Producer interface for P8a and P8b
 
 The P8/P8b `Producer` merge as an ADDITIVE pairing: the source half is the
 frozen `P8a.Producer` itself and the lowering half is the frozen P8b
-`ProducerOutput` (G01 `Lowering`) at the SAME `S`. No field of either frozen
+`ProducerOutput` (`Lowering`) at the SAME `S`. No field of either frozen
 structure is changed, dropped, weakened or made optional, so no versioned pair
 is needed and no consumer has to migrate: every merged producer projects to
 both frozen ones, and any two frozen ones pair into a merged one, with both
 round trips definitional.
-
-`H24` is the same pairing over the H24 declaration-graph wrapper; it projects
-to the plain merged producer (forgetting only the graph admission).
-
-The inhabitant and its controls live in `P8/PlanWitness.lean` and
-`P8b/MergedControls.lean`.
 -/
 namespace Solidity.Lowering.P8b.Merged
 open Solidity.Roadmap Solidity.Lowering.P8
@@ -45,7 +39,7 @@ def Producer.toV2 (p : Producer S reference origins roots I) :
 def Producer.toP8b (p : Producer S reference origins roots I) :
     P8aInterface.ProducerOutput S I := p.lowering
 
-/-- The G01 `Lowering` contract carried by the P8b half. -/
+/-- The `Lowering` contract carried by the P8b half. -/
 def Producer.toLowering (p : Producer S reference origins roots I) : Lowering S I :=
   p.lowering.toLowering
 
@@ -74,7 +68,7 @@ at its source half. -/
 abbrev CertifiedInput (p : Producer S reference origins roots I) (input : S.Input) :=
   P8aInterface.CertifiedInput p.source input
 
-/-- The merged producer over the H24 declaration-graph wrapper. -/
+/-- The merged producer over the declaration-graph wrapper. -/
 structure H24 (S : P8a.Spec) (reference : P8a.OperationalReference)
     (origins : P8a.SourceOrigins S) (roots : P8a.RootModel S) (I : IntrinsicSpec) where
   source : DeclarationGraphAdmission.Producer S reference origins roots
