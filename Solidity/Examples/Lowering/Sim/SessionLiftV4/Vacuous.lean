@@ -1,10 +1,7 @@
 import Solidity.Correctness.Lowering.Sim.SessionLiftV4.Vacuous
 import Solidity.Source.SessionExamples
 
-/-! `lift_of_unguarded` on the `spin` contract of
-`Solidity.Source.SessionExamples`: next to `Refusal.lean`, where every ready
-compilation is refused once `F`'s deployment address differs, any compilation
-whose session breaks the hash premise at every bound is lifted by `diagramV4`. -/
+/-! `lift_of_unguarded` on `spin`: unlike `Refusal.lean`, an unguarded compilation lifts. -/
 namespace Solidity.Examples.Lowering.Sim.SessionLiftV4
 
 open Solidity.Source Solidity.Source.SessionExamples

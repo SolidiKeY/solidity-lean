@@ -2,10 +2,8 @@ import Solidity.Correctness.Lowering.Sim.SessionLiftV4.AddressRefusal
 
 /-! # `Lift` holds vacuously for a compilation that never meets the hash premise
 
-Every clause of `Lift` reads the lowered session's `Guard`, the hash premise
-`HashPremise F (hashed …) (slotHashed …)`: `need_ok` through the source's
-`Forward` (the target's readiness at the transported bound), `back` through
-the target's `Guard`, and `Agrees` through readiness again. So a compilation
+Every clause of `Lift` reads the lowered session's hash premise (`Guard`):
+`need_ok` and `Agrees` through the target's readiness, `back` directly. So a compilation
 whose lowered session breaks the hash premise at every bound is lifted by every
 diagram (`lift_of_unguarded`), whatever its code does after the hash.
 
