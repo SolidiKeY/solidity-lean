@@ -1128,8 +1128,9 @@ end Solidity.Tools.DifferentialObservationV2.Codec
 
 An independent derivation of the packed storage layout from the declared types
 (`Contract.vars`) and widths (`Contract.widths`, `structWidths`) by solc's rules.
-It certifies nothing alone: the runner compares it with solc's `storageLayout`,
-and any difference leaves the program unadmitted (INVALID), never a mismatch.
+It certifies nothing alone. `checkLayoutV2` (`state-observation.mjs`) compares it
+with solc's `storageLayout`, and a difference leaves the program unadmitted
+(INVALID), never a mismatch; no runner path calls that check yet.
 A value position without a width row is read as a word: an enum the AST importer
 gives no `#enum` row, a function type, and an immutable kept as a root then
 differ from solc and stay unadmitted; the comparison is the check, not this. -/
@@ -1237,7 +1238,7 @@ def elementLayout (e : Shape) (i : Nat) : Nat × Nat :=
   | .value k => (i / (32 / k), i % (32 / k) * k)
   | .slots m => (i * m, 0)
 
-/-- The wire of one entry, as the runner compares it with solc's `storageLayout`. -/
+/-- The wire of one entry, as `checkLayoutV2` compares it with solc's `storageLayout`. -/
 def Entry.toJson (e : Entry) : Lean.Json :=
   .mkObj [("label", .str e.label), ("slot", .str (toString e.slot)),
     ("offset", .num e.offset), ("type", e.type)]
@@ -1247,7 +1248,7 @@ def layoutJson : Option (List Entry) → Lean.Json
   | some es => .arr (es.map Entry.toJson).toArray
   | none => .null
 
-/-- Everything the runner compares: the variables and each own struct's members,
+/-- Everything `checkLayoutV2` compares: the variables and each own struct's members,
 by the name the struct is written by. -/
 def layoutReport (C : Contract) : Lean.Json :=
   .mkObj [("storage", layoutJson (packedLayout C)),

@@ -806,9 +806,10 @@ export function checkContextV2(components, rows) {
 }
 
 // ---------------------------------------------------------------------------
-// df2-state-relation/1.0.0 L (H11667): the Lean layout is derived independently
-// (`Layout.layoutReport`) and compared with solc's `storageLayout`. Any difference
-// leaves the program unadmitted (`invalid`), never a relation mismatch.
+// df2-state-relation/1.0.0-draft4, L: the Lean layout is derived independently
+// (`Layout.layoutReport`); `checkLayoutV2` compares it with solc's `storageLayout`,
+// and a difference leaves the program unadmitted (`invalid`), never a relation
+// mismatch. No runner path calls these helpers yet; only the tests drive them.
 export const layoutMarkerV2 = 'DF2-LAYOUT ';
 
 function fnv1a64(bytes) {
