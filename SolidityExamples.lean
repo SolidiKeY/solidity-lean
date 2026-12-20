@@ -1199,14 +1199,6 @@ import Solidity.Examples.Verify
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle
-import Solidity.Examples.YulLayout.Geometry
 import Solidity.Examples.YulLayout.InstancesAllocation
 import Solidity.Examples.YulLayout.InstancesMemory
 import Solidity.Examples.YulLayout.InstancesStorage
-import Solidity.Examples.YulLayout.LawsRead
-import Solidity.Examples.YulLayout.LawsWrite
-import Solidity.Examples.YulLayout.LawsWriteRead
-import Solidity.Examples.YulLayout.PilotScalar.Frame
-import Solidity.Examples.YulLayout.PilotScalar.Path
-import Solidity.Examples.YulLayout.ScalarPilot
-import Solidity.Examples.YulLayout.View
