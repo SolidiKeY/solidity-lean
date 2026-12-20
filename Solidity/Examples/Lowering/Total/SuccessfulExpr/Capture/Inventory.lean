@@ -55,12 +55,14 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
 * A reference declared at a type or location other than its initializer's own has only the
   child-conditional outcomes with both guards as premises; no run derives them.
 * A primitive array element at any index, including a function-typed one, has its retained
-  context (`capture_scalar_index_context`, rows by `retainedRows_scalar_index_at`); Source inference
-  of the index and a fixed-length primitive head are not treated.
+  context (`capture_scalar_index_context`, rows by `retainedRows_scalar_index_at`), also under a
+  fixed-length head (`capture_fixed_scalar_index_context`); Source inference of the index is not
+  treated.
 * Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
   function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
   named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
-  with a dynamic-array element; other fixed-length heads are not treated.
+  with a dynamic-array element; other fixed-length heads have only the any-index theorems
+  (`capture_fixed_index_context`, `capture_fixed_scalar_index_context`).
 * Nonempty integer/Boolean metadata: a plain witness retains any rows without the observed
   markers or a function row (`ScalarKind.retainedRows_plain`, `ScalarKind.retainedBinding_plain`),
   which discharges the `rows` premise of `scalar_retained_context_outcome` for such shapes
@@ -121,6 +123,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_scalar_array_accepted
 #check @capture_scalar_index_context
 #check @retainedRows_scalar_index_at
+#check @capture_fixed_scalar_index_context
 #check @ErasedWitness.reference_root_absent
 #check @capture_reference_element_accepted
 #check @capture_mem_reference_element_accepted
