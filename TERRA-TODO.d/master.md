@@ -4,7 +4,8 @@
 
 # C157 captured-write adapter — completed
 
-Module: `Solidity/Lowering/StorageOps/SourceWordCommutation.lean`.
+Module: Solidity/Lowering/StorageOps/SourceWordCommutation.lean, deleted by the end cleanup
+(outside the headline cone); kept at tag `archive/full-before-end-cleanup`.
 Lemma: `Solidity.Lowering.StorageOps.SourceWordCommutation.complete`.
 Why routine: combine checked `run` in both orders, `world_commute`, and
 `journal_order` in both orders; no new soundness argument or premise.
@@ -41,7 +42,8 @@ The historical twelve adapters remain in the preserved original checkout and pri
 
 ## C159 captured failure adapter — completed
 
-Module: `Solidity/Lowering/StorageOps/SourceWriteRollback.lean`.
+Module: Solidity/Lowering/StorageOps/SourceWriteRollback.lean, deleted by the end cleanup
+(outside the headline cone); kept at tag `archive/full-before-end-cleanup`.
 Lemma: `Solidity.Lowering.StorageOps.SourceWriteRollback.run_refused`.
 Why routine: unfold the existing pair, use checked `SourceWordWrite.source_write`
 for the first operation and `static_write` for the second through `Hoare.run_bind`.
