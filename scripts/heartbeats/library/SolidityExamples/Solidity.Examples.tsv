@@ -295,7 +295,7 @@ DecisionVerdictData	88
 DecisionWrittenMemory	182827
 DeclarationReduction	47148
 DependentReduction	210554
-DifferentialObservationV2	59862	c06a57018b78f631
+DifferentialObservationV2	60048	c06a57018b78f631
 Docs.HistoryPurgedShapes	518
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
@@ -343,7 +343,7 @@ Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
-Goals.OffCriticalPath	46184	c06a57018b78f631
+Goals.OffCriticalPath	46188	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -362,7 +362,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13377	c06a57018b78f631
+Goals.VerifierPackageIndependent	13378	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
@@ -384,6 +384,7 @@ Lowering.Sim.CalleeResidualV4.Constructor	202414
 Lowering.Sim.ConstructorV4	50323
 Lowering.Sim.DiagramV4	12481
 Lowering.Sim.DiagramV4.Freshness	412
+Lowering.Sim.DiagramV5	48999	c06a57018b78f631
 Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAggregate	1519
 Lowering.Sim.UncheckedV2.ProducerNegation	35782
 Lowering.Sim.UncheckedV2.ProducerPower	263971

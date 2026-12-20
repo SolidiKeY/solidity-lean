@@ -144,3 +144,59 @@ test('existing findings reject changed source, call, family, variant and either 
     }
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
+
+// Opt in with DF2_SOLC (pinned soljson) after building Solidity.Tools.Upstream and
+// Solidity.Tools.DifferentialObservationV2: one batch, both sides, one deployment each.
+import {stateSequenceBatch, replayStateSequenceBatch} from './run.mjs';
+import {ReplayIdentityError} from './state-observation.mjs';
+test('real state sequences: agree, unadmitted, rejected, and replay by identity',
+  {skip:!process.env.DF2_SOLC, timeout:900000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const agree = {program:'pragma solidity 0.8.38; contract Generated { uint8 a; int16 b; mapping(uint256 => uint8) m;' +
+      ' uint8[] xs; function set() external { a = 7; b = -2; m[5] = 9; xs.push(3); }' +
+      ' function bad() external { a = 99; require(false); }' +
+      ' function run() external view returns (uint256) { return a; } }', calls:['set()', 'bad()', 'run()']};
+    const outside = {program:'pragma solidity 0.8.38; contract Generated { bytes32 h;' +
+      ' function run() external returns (uint256) { h = bytes32(uint256(1)); return 1; } }', calls:['run()']};
+    const rejected = {program:'pragma solidity 0.8.38; contract Generated { function run() external { x; } }', calls:['run()']};
+    const internal = {program:'pragma solidity 0.8.38; contract Generated { function run() internal {} }', calls:['run()']};
+    const dynamic = {program:'pragma solidity 0.8.38; contract Generated {' +
+      ' function run() external pure returns (uint256[] memory r) { r = new uint256[](1); } }', calls:['run()']};
+    const work = mkdtempSync(resolve(tmpdir(), 'state-run-'));
+    try {
+      const batch = [agree, outside, rejected, {program:'x', calls:['run(uint256)']}, internal, dynamic];
+      const results = await stateSequenceBatch(batch, compile, work);
+      const [a, o, r, m, n, d] = results;
+      assert.equal(a.status, 'agree', JSON.stringify(a.comparison ?? a));
+      assert.deepEqual([a.comparison.credited, a.comparison.steps.map(s => s.verdict)], [4, ['agree', 'agree', 'agree', 'agree']]);
+      assert.deepEqual([a.components.compiler.version, Object.keys(a.components.observation.lean)],
+        ['0.8.38+commit.1835d247', ['toolchain', 'tree', 'uncommitted']]);
+      assert.deepEqual([o.status, o.subset.outside.map(x => x.label)], ['invalid', ['bytes32']]);
+      assert.equal(r.status, 'invalid');
+      assert.deepEqual([m.status, /unsupported state sequence/.test(m.reason)], ['blocked', true]);
+      assert.deepEqual([n.status, n.reason], ['invalid', 'call without an external selector']);
+      assert.deepEqual([d.status, /static returns only/.test(d.reason)], ['invalid', true]);
+      const replayed = await replayStateSequenceBatch(results, batch, compile, work);
+      assert.deepEqual(replayed.map(x => x.status), ['replayed', ...Array(5).fill('unsealed')]);
+      // Only records that reach Lean enter the manifest: with a second one, the first
+      // replayed alone is another identity.
+      const pair = [agree, {...agree, calls:['set()']}];
+      const both = await stateSequenceBatch(pair, compile, work);
+      assert.deepEqual(both.map(x => x.status), ['agree', 'agree']);
+      assert.equal((await replayStateSequenceBatch([both[0]], [agree], compile, work).catch(e => e)).changed?.join(),
+        'fixture', 'a record replayed outside its batch is another identity');
+      const alone = await stateSequenceBatch([agree], compile, work);
+      const [same] = await replayStateSequenceBatch(alone, [agree], compile, work);
+      assert.equal(same.status, 'replayed');
+      const [flip] = await replayStateSequenceBatch([{...alone[0], status:'mismatch'}], [agree], compile, work);
+      assert.equal(flip.status, 'nondeterministic');
+      await assert.rejects(replayStateSequenceBatch(alone, [{...agree, program:agree.program + ' '}], compile, work),
+        e => e instanceof ReplayIdentityError && e.changed.join() === 'fixture,source');
+      await assert.rejects(replayStateSequenceBatch(alone, [{...agree, calls:['set()', 'run()', 'bad()']}], compile, work),
+        e => e instanceof ReplayIdentityError && e.changed.includes('calls'));
+      await assert.rejects(replayStateSequenceBatch([{status:'agree'}], [agree], compile, work), ReplayIdentityError);
+      const [gone] = await replayStateSequenceBatch(alone, [outside], compile, work);
+      assert.equal(gone.status, 'unreplayable');
+    } finally { rmSync(work, {recursive:true, force:true}); }
+  });
