@@ -76,7 +76,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Tools/GoalPins/EncodeTerms.lean` | [tool-topic-goal-pins-term-encoding.md](tools.d/tool-topic-goal-pins-term-encoding.md) |  |
 | `Examples/GoalPins/EncodeTerms.lean` | [tool-topic-goal-pins-term-encoding.md](tools.d/tool-topic-goal-pins-term-encoding.md) |  |
 | `Solidity/Automation/LeafReflection.lean` | [tool-topic-leaf-reflection-soundness.md](tools.d/tool-topic-leaf-reflection-soundness.md) |  |
-| `Solidity/Examples/Automation/LeafReflectionKernel.lean` | [tool-topic-leaf-reflection-soundness.md](tools.d/tool-topic-leaf-reflection-soundness.md) |  |
 | `LeanInventory/Sound.lean` | [tool-topic-lean-inventory-soundness.md](tools.d/tool-topic-lean-inventory-soundness.md) |  |
 | `Examples/LeanInventory/Sound.lean` | [tool-topic-lean-inventory-soundness.md](tools.d/tool-topic-lean-inventory-soundness.md) |  |
 | `Tools/PositionedTrace.lean` | [tool-topic-positioned-trace-production.md](tools.d/tool-topic-positioned-trace-production.md) |  |
