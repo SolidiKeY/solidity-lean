@@ -144,12 +144,6 @@ example (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) (loop : b.site = .l
     diagramV5.Assoc b u m ↔ DiagramV4.AssocWidths b u m :=
   DiagramV5.loop_iff loop
 
-/-- At a recursive site, V5 adds nothing to V4. -/
-example (b : Body) (u : Emitted) (m : ContextMap b.ctx u.Γ) {d rho ctor sf Γf funs k rf s}
-    (site : b.site = .recursive d rho ctor sf Γf funs k rf s) :
-    diagramV5.Assoc b u m ↔ diagramV4Ordinary.Assoc b u m :=
-  DiagramV5.recursive_iff site
-
 /-! ## Retained V4 controls -/
 
 /-- The genuine constructor fixture keeps its V4 association. -/

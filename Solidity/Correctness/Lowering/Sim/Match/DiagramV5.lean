@@ -143,12 +143,6 @@ theorem EmptyWitness.not_loop {b u m} (w : EmptyWitness b u m) (loop : b.site = 
   rw [loop] at h
   cases h
 
-theorem EmptyWitness.not_recursive {b u m} (w : EmptyWitness b u m) {d rho ctor sf Γf funs k rf s}
-    (site : b.site = .recursive d rho ctor sf Γf funs k rf s) : False := by
-  have h := w.site
-  rw [site] at h
-  cases h
-
 /-- Capture alignment is supplied by every branch. -/
 theorem Assoc.captureAligned {b u m} (h : Assoc b u m) : ConstructorV4.CaptureAligned m :=
   h.elim (fun h => h.captureAligned) (fun ⟨w⟩ => w.aligned)
@@ -175,17 +169,6 @@ theorem ordinary_iff {b u m} {d rho sf Γf funs k}
     · exact old
     · obtain ⟨w⟩ := w
       exact (w.not_ordinary site).elim
-  · exact of_ordinary
-
-/-- At recursive sites V5 adds nothing to V4. -/
-theorem recursive_iff {b u m} {d rho ctor sf Γf funs k rf s}
-    (site : b.site = .recursive d rho ctor sf Γf funs k rf s) :
-    Assoc b u m ↔ DiagramV4.AssocOrdinary b u m := by
-  constructor
-  · rintro (old | w)
-    · exact old
-    · obtain ⟨w⟩ := w
-      exact (w.not_recursive site).elim
   · exact of_ordinary
 
 end DiagramV5
