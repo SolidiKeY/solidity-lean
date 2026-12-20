@@ -60,6 +60,7 @@ import Solidity.Calculus.TargetProfile
 import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Controls.OffPath
 import Solidity.Controls.VerifierPackageIndependent
+import Solidity.Correctness.Elab.CallDispatchCaptures
 import Solidity.Correctness.Elab.HoistArrayMeasure
 import Solidity.Correctness.Elab.HoistBasicCongruence
 import Solidity.Correctness.Elab.HoistWriteCongruence
