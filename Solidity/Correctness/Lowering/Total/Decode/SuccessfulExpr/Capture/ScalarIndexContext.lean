@@ -389,4 +389,25 @@ theorem hoist_scalar_index_pair_context (S : Source.Ctx) (L : List (String × ST
       capture_scalar_index_context C S L memory x k loc hl w rows locals aligned prior hc
     · exact ⟨memo_eq, .inl ⟨by rw [kept.1], kept.2⟩⟩
     · exact ⟨memo_eq, .inr ⟨y, by rw [output], spelling, retained⟩⟩
+/-- Preparing two components with the identity callback, the first a name `x`: the name is
+captured (`captureBefore`) only when the second has an increment or decrement, or overflow
+checks are on and it reads a narrow value; otherwise both pass through with state and memo
+unchanged. What a name capture retains is the name theorems' (a caller composes them). -/
+theorem hoist_name_pair_eq (x : String) (b : RawExpr) (sc : ElabScope)
+    (locals : ECtx) (next : Nat) (memo : CallMemo) :
+    hoistArgsWith C (fun e => pure ([], e)) [.name x, b] sc (locals, next) memo =
+    if b.hasIncDec || (sc.overflow.isSome && hasNarrow C locals b) then
+      (captureExpr C (.name x) sc (locals, next) memo).map
+        (fun z => (((z.1.1.1, [z.1.1.2, b]), z.1.2), z.2))
+    else .ok ((([], [.name x, b]), (locals, next)), memo) := by
+  by_cases h : b.hasIncDec = true ∨ sc.overflow.isSome = true ∧ hasNarrow C locals b = true
+  · cases hc : captureExpr C (.name x) sc (locals, next) memo <;>
+    simp [hoistArgsWith, captureBefore, ctx, bind, pure, read, get, getThe,
+      MonadReader.read, readThe, MonadReaderOf.read, MonadStateOf.get, ReaderT.bind, StateT.bind,
+      ReaderT.read, StateT.get, ReaderT.pure, StateT.pure, liftM,
+      monadLift, MonadLift.monadLift, Except.pure, Except.bind, Except.map, hc, h]
+  · simp [hoistArgsWith, captureBefore, ctx, bind, pure, read, get, getThe,
+      MonadReader.read, readThe, MonadReaderOf.read, MonadStateOf.get, ReaderT.bind, StateT.bind,
+      ReaderT.read, StateT.get, ReaderT.pure, StateT.pure, liftM,
+      monadLift, MonadLift.monadLift, Except.pure, Except.bind, h]
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
