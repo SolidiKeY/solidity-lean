@@ -404,8 +404,6 @@ import Solidity.Backend.StructuredFlow.ScopedMappedSequenceControls
 import Solidity.Backend.StructuredFlow.WhileBreakCompilerControls
 import Solidity.Backend.StructuredFlow.WhileContinueCompilerControls
 import Solidity.Backend.StructuredFlow.WhileReturnCompilerControls
-import Solidity.Backend.Transient.CallbackObservationControls
-import Solidity.Backend.Transient.PayloadV2Controls
 import Solidity.Backend.TryCall.PanicControls
 import Solidity.Backend.WorldCalls.ClosedConsumerControls
 import Solidity.Backend.WorldCalls.ClosedSourceControls

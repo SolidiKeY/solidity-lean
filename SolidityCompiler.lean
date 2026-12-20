@@ -295,7 +295,6 @@ import Solidity.Backend.StructuredFlow.CoreSequence
 import Solidity.Backend.StructuredFlow.ExitSelector
 import Solidity.Backend.StructuredFlow.ScopedMappedSequence
 import Solidity.Backend.StructuredFlow.SourceDispatchAxioms
-import Solidity.Backend.Transient.PayloadV2
 import Solidity.Backend.TryCall.PanicEmitter
 import Solidity.Backend.WorldCalls.ClosedSourceConsumers
 import Solidity.Backend.WorldCalls.P1Consumers
