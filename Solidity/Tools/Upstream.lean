@@ -351,8 +351,14 @@ def replayTx (sender selfAddress : Nat) : TTx :=
     selfAddress := PrimTy.ofIntD .uint (Int.ofNat selfAddress) }
 
 /-- Replay complete supported vector sequences. Fuel exhaustion is inconclusive.
-`sender` is the transaction sender: `legacySender` (`replay`) or `referenceSender`. -/
-def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Json) : Json := Id.run do
+`sender` is the transaction sender: `legacySender` (`replay`) or `referenceSender`.
+An optional observer records the committed state after the default deployment and
+after each executed vector (the reached state, or the state before a failed call),
+at the transaction boundary (`State.transactionEntry`: transient storage cleared, as
+the EVM clears it); its records are reported as `boundaries` only when an observer
+is given, and a stopped row reports those committed before the stop. -/
+def replayCore (sender : Nat) (C : Contract) (snap : Option (State C [] → Json))
+    (rows : List ImportRow) (data : Json) : Json := Id.run do
   let bad := rows.filter fun r => r.status != .elaborated && r.status != .skipped
   if !bad.isEmpty then
     return result (if bad.any (resourceLimited ∘ ImportRow.reason) then "blocked" else "broken") "frontend import gaps" [("gaps", toJson (bad.map fun r =>
@@ -379,11 +385,13 @@ def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Jso
   let mut deployed := false
   let mut deploymentFailed := false
   let mut observed : Array Json := #[]
+  let mut boundaries : Array Json := #[]
   let contextEvidence : List (String × Json) := if (data.getObjVal? "hostContext").isOk then
     [("selfAddress", toJson (toString selfAddress))] else []
   for vector in vectors do
+    let evidence := contextEvidence ++ if snap.isSome then [("boundaries", toJson boundaries)] else []
     let stopped (status reason : String) (extra : List (String × Json) := []) :=
-      result status reason (contextEvidence ++ (("observed", toJson observed) :: extra))
+      result status reason (evidence ++ (("observed", toJson observed) :: extra))
     if deploymentFailed then return stopped "blocked" "calls after failed deployment need the upstream empty-code host"
     let .ok signature := vector.getObjValAs? String "signature"
       | return stopped "blocked" "missing signature"
@@ -402,6 +410,11 @@ def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Jso
       | .error _ => return stopped "broken" "unexpected default deployment failure"
       | .ok o => state := o.st.glob
       deployed := true
+      if let some f := snap then boundaries := boundaries.push (f state.transactionEntry)
+    -- Rebound so that a later stop in this iteration reports the deployment boundary.
+    let evidence := contextEvidence ++ if snap.isSome then [("boundaries", toJson boundaries)] else []
+    let stopped (status reason : String) (extra : List (String × Json) := []) :=
+      result status reason (evidence ++ (("observed", toJson observed) :: extra))
     let resolved := resolveEntry C rows signature
     let function := resolved.toOption
     let declaration := if ctor then C.ctor else function.bind (Semantics.lookupBy · C.funs)
@@ -575,7 +588,7 @@ def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Jso
       ("failed", toJson failed), ("values", toJson values), ("revertBytes", toJson bytes), ("returnBytes", toJson returned)] ++
       if raw then [("calldataBytes", (vector.getObjVal? "calldata").toOption.getD Json.null)] else []))
     let stopped (status reason : String) (extra : List (String × Json) := []) :=
-      result status reason (contextEvidence ++ (("observed", toJson observed) :: extra))
+      result status reason (evidence ++ (("observed", toJson observed) :: extra))
     let .ok expectedFailure := vector.getObjValAs? Bool "failure"
       | return stopped "blocked" "missing expected outcome"
     let .ok expectedValues := if raw then .ok [] else vector.getObjValAs? (List String) "expected"
@@ -598,10 +611,23 @@ def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Jso
     match outcome with
     | .ok o => state := o.st.glob
     | .error _ => state := before
+    if let some f := snap then boundaries := boundaries.push (f state.transactionEntry)
     if ctor then
       deployed := true
       deploymentFailed := failed
-  return result "working" "all supported runtime vectors match" (contextEvidence ++ [("observed", toJson observed)])
+  let evidence := contextEvidence ++ if snap.isSome then [("boundaries", toJson boundaries)] else []
+  return result "working" "all supported runtime vectors match" (evidence ++ [("observed", toJson observed)])
+
+/-- The replay without an observer: the route `replay` and `replayReference` use. -/
+def replayWith (sender : Nat) (C : Contract) (rows : List ImportRow) (data : Json) : Json :=
+  replayCore sender C none rows data
+
+/-- The profile route with each committed state written by `snap`; with
+`contextBatchCommandV2(…, {observe: true})` (`scripts/differential/state-observation.mjs`)
+`snap` is the boundary wire `StateWire.boundarySnap`. -/
+def replayObserved (snap : (C : Contract) → State C [] → Json) (C : Contract)
+    (rows : List ImportRow) (data : Json) : Json :=
+  replayCore referenceSender C (some (snap C)) rows data
 
 /-- The legacy route: unchanged behaviour, pinned by `replay_eq_replayWith`. -/
 def replay (C : Contract) (rows : List ImportRow) (data : Json) : Json :=
@@ -616,8 +642,8 @@ def replayReference (C : Contract) (rows : List ImportRow) (data : Json) : Json 
 
 syntax (name := upstreamBatch) "#upstream_batch " str " to " str : command
 
-/-- One batch entry, replayed with `replayFn`; the shared body of both batch commands. -/
-def batchEntry (replayFn : Lean.Name) (entry : Json) : CommandElabM Json := do
+/-- One batch entry, replayed with the term `replay`; the shared body of the batch commands. -/
+def batchEntryTerm (replay : Term) (entry : Json) : CommandElabM Json := do
     let outcome ← (do
       try
       if ((entry.getObjVal? "hostContext").toOption.bind (fun h => (h.getObjValAs? String "kind").toOption)) == some "creation-try-source" then
@@ -637,7 +663,7 @@ def batchEntry (replayFn : Lean.Name) (entry : Json) : CommandElabM Json := do
           message.data.toString
       unless diagnostics.isEmpty do return diagnosticFailure diagnostics
       liftTermElabM do
-        let term ← `($(mkCIdent replayFn) $(mkCIdent name)
+        let term ← `($replay $(mkCIdent name)
           $(mkCIdent (name ++ `report))
           ((Json.parse $(quote entry.compress)).toOption.getD Json.null))
         let expression ← Term.elabTermEnsuringType term (mkConst ``Json)
@@ -651,6 +677,9 @@ def batchEntry (replayFn : Lean.Name) (entry : Json) : CommandElabM Json := do
           then "blocked" else "broken"
         pure (result status reason) : CommandElabM Json)
     pure outcome
+
+def batchEntry (replayFn : Lean.Name) (entry : Json) : CommandElabM Json :=
+  batchEntryTerm (mkCIdent replayFn) entry
 
 private def batchRow (entry outcome : Json) (path : String) (extra : List (String × Json)) : Json :=
   let fields := outcome.getObj?.toOption.map (·.toList) |>.getD []
@@ -675,12 +704,13 @@ def elabUpstreamBatch : CommandElab := fun stx => do
 def referenceProfile : String := "df2-context/reference-1"
 
 syntax (name := upstreamBatchContext)
-  "#upstream_batch_context " str str str " to " str : command
+  "#upstream_batch_context " str str str (" observing " ident)? " to " str : command
 
 /-- Opt-in `df2-context/reference-1` batch (df2-state-relation/1.0.0 §0.2). Admission is
 checked, never self-asserted: the fixture's SHA-256 must be in the generator manifest and
 its real path outside `tests/upstream/`. Every host-context entry is blocked. Blocked
-entries are reported and counted, never executed under the profile. -/
+entries are reported and counted, never executed under the profile. With `observing f`
+the entries run `replayObserved f` (the same route, with `boundaries` written by `f`). -/
 @[command_elab upstreamBatchContext]
 def elabUpstreamBatchContext : CommandElab := fun stx => do
   let profile := stx[1].isStrLit?.getD ""
@@ -688,7 +718,9 @@ def elabUpstreamBatchContext : CommandElab := fun stx => do
     throwError "unknown differential context profile: {profile}"
   let manifestPath := stx[2].isStrLit?.getD ""
   let input := stx[3].isStrLit?.getD ""
-  let output := stx[5].isStrLit?.getD ""
+  -- An optional group of two atoms is a two-child null node: read its ident directly.
+  let observer := if stx[4].getNumArgs == 2 then some stx[4][1] else none
+  let output := stx[6].isStrLit?.getD ""
   let manifestBytes ← IO.FS.readBinFile manifestPath
   let manifestText ← ofExcept (String.fromUTF8? manifestBytes |>.elim (.error "manifest is not UTF-8") .ok)
   let manifest ← ofExcept ((Json.parse manifestText).bind Json.getArr?)
@@ -700,7 +732,11 @@ def elabUpstreamBatchContext : CommandElab := fun stx => do
   let upstreamRoot := (← IO.FS.realPath "tests/upstream").toString ++ "/"
   let cases ← ofExcept ((Json.parse (← IO.FS.readFile input)).bind Json.getArr?)
   -- Every row carries the manifest digest, so the caller binds it into the fixture identity.
-  let tag := [("context", str referenceProfile), ("manifestSha256", str (Sha256.hex manifestBytes))]
+  let tag := [("context", str referenceProfile), ("manifestSha256", str (Sha256.hex manifestBytes))] ++
+    (observer.map fun f => [("observer", str f.getId.toString)]).getD []
+  let replay : Term ← match observer with
+    | some f => `(replayObserved $(⟨f⟩))
+    | none => pure (mkCIdent ``replayReference)
   let mut results : Array Json := #[]
   for entry in cases do
     let baseline ← get
@@ -723,9 +759,144 @@ def elabUpstreamBatchContext : CommandElab := fun stx => do
           catch ex => pure (some s!"context profile fixture unreadable: {← ex.toMessageData.toString}")
     let outcome ← match refusal with
       | some reason => pure (result "blocked" reason)
-      | none => batchEntry ``replayReference entry
+      | none => batchEntryTerm replay entry
     set baseline
     results := results.push (batchRow entry outcome path tag)
     IO.FS.writeFile output (toJson results |>.pretty)
 
 end Solidity.Tools.Upstream
+
+/-! ## Storage layout (relation packet `df2-state-relation/1.0.0-draft4`, L)
+
+An independent derivation of the packed storage layout from the declared types
+(`Contract.vars`) and widths (`Contract.widths`, `structWidths`) by solc's rules.
+It certifies nothing alone. `checkLayoutV2` (`scripts/differential/state-observation.mjs`) compares it
+with solc's `storageLayout`, and a difference leaves the program unadmitted
+(INVALID), never a mismatch; no runner path calls that check yet.
+A value position without a width row is read as a word: an enum the AST importer
+gives no `#enum` row, a function type, and an immutable kept as a root then
+differ from solc and stay unadmitted; the comparison is the check, not this. -/
+namespace Solidity.Tools.DifferentialObservationV2.Layout
+
+open Semantics
+
+/-- A storage type's footprint: a value type of some bytes, packed into the
+current slot when it fits; or whole slots, starting and ending a slot. -/
+inductive Shape where
+  | value (bytes : Nat)
+  | slots (count : Nat)
+  deriving DecidableEq, Repr
+
+/-- solc's `numberOfBytes`. -/
+def typeBytes : Shape → Nat
+  | .value bytes => bytes
+  | .slots count => 32 * count
+
+/-- A storage type as solc's `storageLayout.types` describes it: its bytes, its
+`encoding` (`inplace`, `dynamic_array` or `mapping`), and the types below it (an
+array's `base`, a static array's `length`, a mapping's `key` and `value`, a struct's
+`members` as entries). -/
+def typeNode (bytes : Nat) (encoding : String) (below : List (String × Lean.Json)) : Lean.Json :=
+  .mkObj ([("bytes", .str (toString bytes)), ("encoding", .str encoding)] ++ below)
+
+/-- One placed variable or member: slot and byte offset relative to its base. -/
+structure Entry where
+  label : String
+  slot : Nat
+  offset : Nat
+  bytes : Nat
+  /-- `typeNode`. -/
+  type : Lean.Json
+
+/-- The wire of one entry, as `checkLayoutV2` compares it with solc's `storageLayout`. -/
+def Entry.toJson (e : Entry) : Lean.Json :=
+  .mkObj [("label", .str e.label), ("slot", .str (toString e.slot)),
+    ("offset", .num e.offset), ("type", e.type)]
+
+/-- A value position's bytes from the width rows at `path`; `none` for a width
+solc has no type of. -/
+def valueBytes (widths : List (Name × Nat)) (path : String) : PrimTy → Option Nat
+  | .bool => some 1
+  | _ =>
+    match lookupBy (path ++ "#address") widths, lookupBy (path ++ "#bytes") widths,
+        lookupBy path widths with
+    | none, none, none => if (lookupBy (path ++ "#enum") widths).isSome then some 1 else some 32
+    | some _, _, _ => some 20
+    | none, some n, _ => if 1 ≤ n ∧ n ≤ 32 then some n else none
+    | none, none, some w => if w % 8 = 0 ∧ 8 ≤ w ∧ w < 256 then some (w / 8) else none
+
+/-- Place labelled shapes from slot `s`, byte `o`; the entries and the slots used. -/
+def placeAll : List (String × Shape × Lean.Json) → Nat → Nat → List Entry × Nat
+  | [], s, o => ([], if o = 0 then s else s + 1)
+  | (x, .value k, t) :: rest, s, o =>
+    let s' := if o + k ≤ 32 then s else s + 1
+    let o' := if o + k ≤ 32 then o else 0
+    let r := placeAll rest s' (o' + k)
+    (⟨x, s', o', k, t⟩ :: r.1, r.2)
+  | (x, .slots n, t) :: rest, s, o =>
+    let s' := if o = 0 then s else s + 1
+    let r := placeAll rest (s' + n) 0
+    (⟨x, s', 0, 32 * n, t⟩ :: r.1, r.2)
+
+/-- The shape and type tree of a type at `path` below `widths`; `none` when the
+depth runs out, a width is not a solc type, or a struct or a fixed array is empty. -/
+def shape : Nat → List (Name × Nat) → String → Ty → Option (Shape × Lean.Json)
+  | _, widths, path, .prim p => (valueBytes widths path p).map fun k => (.value k, typeNode k "inplace" [])
+  | 0, _, _, .ref _ => none
+  | fuel + 1, widths, path, .ref (.array e) =>
+    (shape fuel widths (path ++ "[]") e).map fun (_, b) => (.slots 1, typeNode 32 "dynamic_array" [("base", b)])
+  | fuel + 1, widths, path, .ref (.mapping k v) =>
+    match valueBytes widths (path ++ "{}") k, shape fuel widths (path ++ "[]") v with
+    | some kb, some (_, vt) =>
+      some (.slots 1, typeNode 32 "mapping" [("key", typeNode kb "inplace" []), ("value", vt)])
+    | _, _ => none
+  | fuel + 1, widths, path, .ref (.fixed e n) =>
+    if n = 0 then none else
+    match shape fuel widths (path ++ "[]") e with
+    | some (.value k, b) =>
+      let c := (n + 32 / k - 1) / (32 / k)
+      some (.slots c, typeNode (32 * c) "inplace" [("base", b), ("length", .str (toString n))])
+    | some (.slots m, b) =>
+      some (.slots (n * m), typeNode (32 * (n * m)) "inplace" [("base", b), ("length", .str (toString n))])
+    | none => none
+  | fuel + 1, _, _, .ref (.struct s) =>
+    match (structDef s).mapM fun (x, t) => (shape fuel (structWidths s) x t).map (x, ·) with
+    | some [] => none
+    | some ms =>
+      let r := placeAll ms 0 0
+      some (.slots r.2, typeNode (32 * r.2) "inplace" [("members", .arr (r.1.map Entry.toJson).toArray)])
+    | none => none
+
+/-- The nesting depth the layout follows. -/
+def depth : Nat := 32
+
+/-- A struct's members, relative to the struct's first slot. -/
+def memberLayout (s : Name) : Option (List Entry) :=
+  ((structDef s).mapM fun (x, t) => (shape depth (structWidths s) x t).map (x, ·)).bind
+    fun ms => if ms.isEmpty then none else some (placeAll ms 0 0).1
+
+/-- The persistent state variables (transient roots excluded), from slot 0. -/
+def packedLayout (C : Contract) : Option (List Entry) :=
+  ((C.vars.filter fun (v : Name × Ty) => !C.transientRoots.contains v.1).mapM
+    fun (x, t) => (shape depth C.widths x t).map (x, ·)).map fun ms => (placeAll ms 0 0).1
+
+/-- Element `i` of an array of element shape `e`, relative to its data slot
+(`keccak(slot)` for a dynamic array): slot ⌊i/per⌋ and offset `(i mod per)·k`
+for `per = ⌊32/k⌋` value elements of `k` bytes; whole slots otherwise. -/
+def elementLayout (e : Shape) (i : Nat) : Nat × Nat :=
+  match e with
+  | .value k => (i / (32 / k), i % (32 / k) * k)
+  | .slots m => (i * m, 0)
+
+/-- The layout wire: `null` when no layout is derived. -/
+def layoutJson : Option (List Entry) → Lean.Json
+  | some es => .arr (es.map Entry.toJson).toArray
+  | none => .null
+
+/-- Everything `checkLayoutV2` compares: the variables and each own struct's members,
+by the name the struct is written by. -/
+def layoutReport (C : Contract) : Lean.Json :=
+  .mkObj [("storage", layoutJson (packedLayout C)),
+    ("structs", .mkObj (C.structs.map fun (n, enc) => (n, layoutJson (memberLayout enc))))]
+
+end Solidity.Tools.DifferentialObservationV2.Layout

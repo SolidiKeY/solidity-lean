@@ -3,7 +3,7 @@ import Solidity.Roadmap.Contracts
 /-!
 # V16 independent resource and observation transport
 
-Consequences of the existing G01 certificate, not a compiler certificate.
+Not a compiler certificate.
 All forward and hash premises remain explicit. No source, machine or EVM
 semantics is defined here.
 -/

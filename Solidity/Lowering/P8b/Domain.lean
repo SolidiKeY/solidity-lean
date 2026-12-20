@@ -1,8 +1,7 @@
 import Solidity.Roadmap.Contracts
 
-/-! P8b structural adapter over G01 itself. SourceSpec is the explicit typed
-input owned by copy-recovery. No SourceSpec, world emitter or simulation is
-invented here. A total world emitter is an explicit UNDISCHARGED producer
+/-! P8b structural adapter over the Lowering contract. No SourceSpec, world
+emitter or simulation is invented here. A total world emitter is an explicit UNDISCHARGED producer
 input; dom/agrees/environment laws do not imply a Cert. -/
 namespace Solidity.Lowering.P8b
 open Roadmap
@@ -17,7 +16,7 @@ theorem meaning_dom (S : SourceSpec) (r : S.Resolved) (w : S.WellFormed r)
     (a : S.InProfile r) (art : Artifact) : MeaningDomain S (S.meaning r w a art) :=
   ⟨r,w,a,art,rfl⟩
 
-/-- Both actual G01 packages identify their environment with SessionEnv.
+/-- Both packages identify their environment with SessionEnv.
 The SAME full adversarial session is transported, without filtering callbacks. -/
 def environment (S : SourceSpec) (I : IntrinsicSpec) (e : I.lang.Env) : S.lang.Env :=
   S.ofSession (I.session e)

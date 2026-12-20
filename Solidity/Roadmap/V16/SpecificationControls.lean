@@ -30,7 +30,7 @@ theorem exhausted_has_no_success : ∀ o : Out contract entryState.H [],
   intro o h
   cases h
 
-/-- The premise required by NEW diamond success transport is impossible here. -/
+/-- The premise required by diamond success transport is impossible here. -/
 theorem exhausted_not_eligible :
     ¬ ((Prog.recBase : Prog contract [] []).run entryState ≠ .error .exhausted) :=
   fun h => h rfl
