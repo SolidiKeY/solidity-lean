@@ -716,6 +716,9 @@ def rich : Boundary :=
   (encodeBoundary · |>.compress) == some (encodeBoundary rich).compress
 #guard ((Lean.Json.parse (encodeBoundary sample).compress).toOption.bind (decodeBoundary 2)).map
   (encodeBoundary · |>.compress) == some (encodeBoundary sample).compress
+-- Distinct boundaries have distinct wires.
+example (a b : Boundary) (h : encodeBoundary a = encodeBoundary b) : a = b :=
+  encodeBoundary_injective a b h
 -- Fuel below the nesting reads nothing.
 #guard ((Lean.Json.parse (encodeBoundary rich).compress).toOption.bind (decodeBoundary 1)).isNone
 #guard (decodeBoundary 3 (tagged "boundary" [])).isNone
