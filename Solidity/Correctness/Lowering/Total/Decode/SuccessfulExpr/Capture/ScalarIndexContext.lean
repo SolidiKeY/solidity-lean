@@ -1,7 +1,8 @@
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndex
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarIndexRows
 import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.PrimitiveLocation
-/-! Actual scalar array capture derives width, retained context and unchanged Source identity. -/
+/-! Actual scalar array-element and struct-member capture derives width, retained context and
+unchanged Source identity; a pair `(x[k], b)` prepared with the identity callback has the same. -/
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (Syn STy Typed)
 variable (C : Contract) [FreshNames]
@@ -95,39 +96,34 @@ theorem scalar_index_width (memory : Bool) (x : String) (k : RawExpr) (p : PrimT
   unfold pathWidth?
   cases memory <;> simp [widthPath?, Semantics.lookupBy]
 
-/-- The shared step of the scalar index contexts: for any head binding `b` retained at `σ`
-whose index synthesizes a value of `p` at width `bits` with retained rows, a successful run keeps
-the memo and either keeps `x[k]` or binds a fresh slot at the element's Source type. -/
-private theorem capture_scalar_index_core (S : Source.Ctx) (L : List (String × STy))
-    (x : String) (k : RawExpr) (b : LocalTy) {σ : STy} (input : RetainedBinding b σ)
-    {raw p canonical t τ} (w : ErasedWitness C S .memory raw (.prim p) canonical t τ)
-    (bits : Nat) (locals : ECtx)
-    (value : ∀ u, synth C (ECtx.toNCtx ((x, b) :: locals)) (.index (.name x) k) = .ok u →
-      ∃ v, u.toVal? = some ⟨p, v⟩)
-    (width : widthIn C ((x, b) :: locals) (.index (.name x) k) = bits)
-    (rows : RetainedRows (.prim p) canonical
-      (("", bits) :: scalarShape C ((x, b) :: locals) (.index (.name x) k)))
-    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
-    (run : captureExpr C (.index (.name x) k) sc ((x, b) :: locals, next) memo =
-        .ok ((out, (locals1, next1)), memo1)) :
+/-- The shared step of the scalar element contexts: for any expression `e` over a context that
+synthesizes a value of `p` at width `bits` with retained rows, a successful run keeps the memo and
+either keeps `e` or binds a fresh slot at the element's Source type. -/
+private theorem capture_scalar_element_core (S : Source.Ctx) (L : List (String × STy))
+    (e : RawExpr) (Γ : ECtx) {raw p canonical t τ} (w : ErasedWitness C S .memory raw (.prim p) canonical t τ)
+    (bits : Nat)
+    (value : ∀ u, synth C Γ.toNCtx e = .ok u → ∃ v, u.toVal? = some ⟨p, v⟩)
+    (width : widthIn C Γ e = bits)
+    (rows : RetainedRows (.prim p) canonical (("", bits) :: scalarShape C Γ e))
+    (prior : RetainedContext Γ L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C e sc (Γ, next) memo = .ok ((out, (locals1, next1)), memo1)) :
     memo1 = memo ∧
-      ((out = ([], .index (.name x) k) ∧ locals1 = (x, b) :: locals) ∨
+      ((out = ([], e) ∧ locals1 = Γ) ∨
         ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
-          RetainedContext locals1 ((toString y, τ) :: (x, σ) :: L)) := by
+          RetainedContext locals1 ((toString y, τ) :: L)) := by
   obtain ⟨memo_eq, outcome, _⟩ := captureExpr_success C _ sc _ next memo out locals1 next1 memo1 run
   refine ⟨memo_eq, ?_⟩
-  cases hs : synth C (ECtx.toNCtx ((x, b) :: locals)) (.index (.name x) k) with
-  | error err =>
-    simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
-      MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
-      Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
-      StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure, hs] at run
-    cases run
-  | ok u =>
-    obtain ⟨v, hv⟩ := value u hs
-    rcases outcome.scalar_shape C hs hv width with kept | ⟨y, output, spelling, bindings⟩
-    · exact .inl kept
-    · exact .inr ⟨y, output, spelling, bindings ▸ .cons _ (.scalar C S w rows) (.cons x input prior)⟩
+  have synthesized : (out = ([], e) ∧ locals1 = Γ) ∨ ∃ u, synth C Γ.toNCtx e = .ok u := by
+    cases outcome with
+    | kept => exact .inl ⟨rfl, rfl⟩
+    | scalar _ _ child _ => obtain ⟨u, hs, _⟩ := child; exact .inr ⟨u, hs⟩
+    | storage _ _ child _ | memory _ _ child _ => exact .inr ⟨_, child⟩
+  rcases synthesized with kept | ⟨u, hs⟩
+  · exact .inl kept
+  obtain ⟨v, hv⟩ := value u hs
+  rcases outcome.scalar_shape C hs hv width with kept | ⟨y, output, spelling, bindings⟩
+  · exact .inl kept
+  · exact .inr ⟨y, output, spelling, bindings ▸ .cons _ (.scalar C S w rows) prior⟩
 
 /-- `capture_scalar_array_context` at any index `k`, also for a function-typed element (its
 witness has a `uint` model): the memo is unchanged, and the run either keeps the expression or
@@ -154,13 +150,13 @@ theorem capture_scalar_index_context (S : Source.Ctx) (L : List (String × STy))
     cases memory with
     | false => simp only [Bool.false_eq_true, ↓reduceIte] at hl ⊢; cases hl; exact .storage C S (.array w) aligned
     | true => exact .memory C S loc hl (.array w) aligned
-  exact capture_scalar_index_core C S L x k _ input (w.primitive_location .memory) _ locals
+  exact capture_scalar_element_core C S _ _ _ (w.primitive_location .memory) _
     (fun u hs => by
       cases memory with
       | false => exact synth_alias_scalar_index C x k p rows locals hs
       | true => exact synth_mem_scalar_index C x k p rows locals hs)
     (scalar_index_width C memory x k p rows locals)
-    (retainedRows_scalar_index_at C memory x k p rows canonical locals aligned) prior run
+    (retainedRows_scalar_index_at C memory x k p rows canonical locals aligned) (.cons x input prior) run
 /-- Any index into a fixed-length primitive storage head synthesizes a value of its element
 type; a literal index past the length is a synthesis error. -/
 private theorem synth_alias_fixed_scalar_index (x : String) (k : RawExpr) (p : PrimTy) (n : Nat)
@@ -250,10 +246,147 @@ theorem capture_fixed_scalar_index_context (S : Source.Ctx) (L : List (String ×
     | true => exact .memory C S loc hl (.fixed n length w) aligned
   have rows' := retainedRows_scalar_index_at C memory x k p rows canonical locals aligned
   rw [← scalarShape_fixed_primitive_index] at rows'
-  exact capture_scalar_index_core C S L x k _ input (w.primitive_location .memory) _ locals
+  exact capture_scalar_element_core C S _ _ _ (w.primitive_location .memory) _
     (fun u hs => by
       cases memory with
       | false => exact synth_alias_fixed_scalar_index C x k p n rows locals hs
       | true => exact synth_mem_fixed_scalar_index C x k p n rows locals hs)
-    (fixed_scalar_index_width C memory x k p n rows locals) rows' prior run
+    (fixed_scalar_index_width C memory x k p n rows locals) rows' (.cons x input prior) run
+/-- A member `x.f` of primitive type of a storage struct local synthesizes a value. -/
+private theorem synth_alias_scalar_member (x f s : String) {p : PrimTy}
+    (rows : List (String × Nat)) (locals : ECtx) (field : C.fieldType s f = some (.prim p))
+    {t : TExpr C (ECtx.toNCtx ((x, .alias (.struct s) rows) :: locals)).ctx}
+    (hs : synth C (ECtx.toNCtx ((x, .alias (.struct s) rows) :: locals)) (.field (.name x) f) = .ok t) :
+    ∃ v, t.toVal? = some ⟨p, v⟩ := by
+  rw [synth] at hs
+  have : enumLit? C (ECtx.toNCtx ((x, .alias (.struct s) rows) :: locals)) (.name x) f = none := by
+    simp [enumLit?, ECtx.toNCtx, NCtx.lookupTy, LocalTy.toLTy]
+  simp only [this, synth_alias_cons, bind, Except.bind] at hs
+  split at hs
+  · cases hs
+  · rename_i hu; simp only [pure, Except.pure] at hu; cases hu
+    split at hs
+    · rename_i T h; cases (field.symm.trans h); cases hs; exact ⟨_, rfl⟩
+    · cases hs
+
+/-- The memory counterpart of `synth_alias_scalar_member`. -/
+private theorem synth_mem_scalar_member (x f s : String) {p : PrimTy}
+    (rows : List (String × Nat)) (locals : ECtx) (field : C.fieldType s f = some (.prim p))
+    {t : TExpr C (ECtx.toNCtx ((x, .mem (.struct s) rows) :: locals)).ctx}
+    (hs : synth C (ECtx.toNCtx ((x, .mem (.struct s) rows) :: locals)) (.field (.name x) f) = .ok t) :
+    ∃ v, t.toVal? = some ⟨p, v⟩ := by
+  rw [synth] at hs
+  have : enumLit? C (ECtx.toNCtx ((x, .mem (.struct s) rows) :: locals)) (.name x) f = none := by
+    simp [enumLit?, ECtx.toNCtx, NCtx.lookupTy, LocalTy.toLTy]
+  cases hm : (Ty.ref (.struct s)).mapFree
+  · simp only [this, synth_mem_cons_refused C x _ rows locals hm, bind, Except.bind] at hs
+    split at hs
+    · cases hs
+    · rename_i hu; simp only [pure, Except.pure] at hu; cases hu; cases hs
+  · simp only [this, synth_mem_cons C x _ rows locals hm, bind, Except.bind] at hs
+    split at hs
+    · cases hs
+    · rename_i hu; simp only [pure, Except.pure] at hu; cases hu
+      split at hs
+      · rename_i T h; cases (field.symm.trans h); cases hs; exact ⟨_, rfl⟩
+      · cases hs
+
+/-- The width of a primitive member `x.f` is the contract's `structWidths` row for `f`, unless
+`f` spells an internal hash member (`#…`). -/
+theorem struct_scalar_member_width (memory : Bool) (x f s : String) {p : PrimTy}
+    (rows : List (String × Nat)) (locals : ECtx) (field : C.fieldType s f = some (.prim p))
+    (plain : hashMember? f = none) :
+    widthIn C ((x, if memory then .mem (.struct s) rows else .alias (.struct s) rows) :: locals)
+      (.field (.name x) f) = (Semantics.lookupBy f (Semantics.structWidths s)).getD 256 := by
+  simp only [Contract.fieldType] at field
+  have member (Γ : ECtx) : intTyOf C Γ (.field (.name x) f) =
+      (pathWidth? C Γ (.field (.name x) f)).orElse fun _ => some (.uint, 256) := by
+    show (if hashMember? f matches some .ripemd160 | some .ecrecover then some (.uint, 160)
+      else (pathWidth? C Γ (.field (.name x) f)).orElse fun _ => some (.uint, 256)) = _
+    rw [plain]; rfl
+  rw [widthIn, member]
+  simp only [pathWidth?]
+  cases memory <;> simp [widthPath?, Semantics.lookupBy, field]
+
+/-- Capture of a member `x.f` of primitive type of a storage, memory or calldata struct local: the
+memo is unchanged, and the run either keeps the expression or binds a fresh slot of the member's
+Source type. `f` is not an internal hash spelling (`#…`). As in `capture_struct_member_context`, the member's witness and the agreement of the
+producer's rows with it are inputs: no Source struct-member typing is derived. -/
+theorem capture_struct_scalar_member_context (S : Source.Ctx) (L : List (String × STy))
+    (memory : Bool) (x f s : String) {loc raw p canonical t τ}
+    (field : C.fieldType s f = some (.prim p))
+    (plain : hashMember? f = none) (w : ErasedWitness C S loc raw (.prim p) canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (member : RetainedRows (.prim p) canonical
+      (("", (Semantics.lookupBy f (Semantics.structWidths s)).getD 256) ::
+        scalarShape C ((x, if memory then .mem (.struct s) rows else .alias (.struct s) rows) ::
+          locals) (.field (.name x) f)))
+    (prior : RetainedContext ((x, if memory then .mem (.struct s) rows else
+      .alias (.struct s) rows) :: locals) L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.field (.name x) f) sc
+      (((x, if memory then .mem (.struct s) rows else .alias (.struct s) rows) :: locals), next)
+        memo = .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .field (.name x) f) ∧ locals1 = (x, if memory then .mem (.struct s) rows
+          else .alias (.struct s) rows) :: locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: L)) :=
+  capture_scalar_element_core C S _ _ _ (w.primitive_location .memory) _
+    (fun _ hs => by
+      cases memory with
+      | false => exact synth_alias_scalar_member C x f s rows locals field hs
+      | true => exact synth_mem_scalar_member C x f s rows locals field hs)
+    (struct_scalar_member_width C memory x f s rows locals field plain) member prior run
+/-- Preparing two components with the identity callback, the first not a name, captures the
+first component once and passes the second through: program, state and memo are the capture's,
+and a capture failure is the preparation's. -/
+theorem hoist_pair_capture_eq (a b : RawExpr) (ha : ∀ y, a ≠ .name y) (sc : ElabScope)
+    (locals : ECtx) (next : Nat) (memo : CallMemo) :
+    hoistArgsWith C (fun e => pure ([], e)) [a, b] sc (locals, next) memo =
+    (captureExpr C a sc (locals, next) memo).map
+      (fun z => (((z.1.1.1, [z.1.1.2, b]), z.1.2), z.2)) := by
+  cases hc : captureExpr C a sc (locals, next) memo with
+  | error err =>
+    simp [hoistArgsWith, captureBefore, ctx, bind, pure, read, get, getThe,
+      MonadReader.read, readThe, MonadReaderOf.read, MonadStateOf.get, ReaderT.bind, StateT.bind,
+      ReaderT.read, ReaderT.pure, StateT.pure, liftM,
+      monadLift, MonadLift.monadLift, Except.pure, Except.bind, Except.map, hc]
+  | ok z =>
+    rcases z with ⟨⟨⟨prog, e⟩, ⟨locals1, next1⟩⟩, memo1⟩
+    simp [hoistArgsWith, captureBefore, ctx, bind, pure, read, get, getThe,
+      MonadReader.read, readThe, MonadReaderOf.read, MonadStateOf.get, ReaderT.bind, StateT.bind,
+      ReaderT.read, StateT.get, ReaderT.pure, StateT.pure, liftM,
+      monadLift, MonadLift.monadLift, Except.pure, Except.bind, Except.map, hc]
+
+/-- The tuple component `(x[k], b)` over a primitive array head, prepared with the identity
+callback: `capture_scalar_index_context` for its first component, the second passed through. -/
+theorem hoist_scalar_index_pair_context (S : Source.Ctx) (L : List (String × STy))
+    (memory : Bool) (x : String) (k b : RawExpr) (loc : Source.DataLoc)
+    (hl : if memory then loc = .memory ∨ loc = .calldata else loc = .storage)
+    {raw p canonical t τ} (w : ErasedWitness C S loc raw (.prim p) canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (aligned : RetainedRows (.array (.prim p)) (canonical.map fun (k,n) => ("[]" ++ k,n)) rows)
+    (prior : RetainedContext locals L) {sc next memo P es locals1 next1 memo1}
+    (run : hoistArgsWith C (fun e => pure ([], e)) [.index (.name x) k, b] sc
+      (((x, if memory then .mem (.array (.prim p)) rows else
+        .alias (.array (.prim p)) rows) :: locals), next) memo =
+        .ok (((P, es), (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((es = [.index (.name x) k, b] ∧ locals1 = (x, if memory then .mem (.array (.prim p)) rows
+          else .alias (.array (.prim p)) rows) :: locals) ∨
+        ∃ y : Var, es = [.name (toString y), b] ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: (x, .array loc τ none) :: L)) := by
+  rw [hoist_pair_capture_eq C _ b (fun _ h => by cases h)] at run
+  cases hc : captureExpr C (.index (.name x) k) sc
+      (((x, if memory then .mem (.array (.prim p)) rows else
+        .alias (.array (.prim p)) rows) :: locals), next) memo with
+  | error err => simp [hc, Except.map] at run
+  | ok z =>
+    rcases z with ⟨⟨out, ⟨l1, n1⟩⟩, m1⟩
+    simp only [hc, Except.map, Except.ok.injEq, Prod.mk.injEq] at run
+    obtain ⟨⟨⟨-, rfl⟩, rfl, -⟩, rfl⟩ := run
+    obtain ⟨memo_eq, kept | ⟨y, output, spelling, retained⟩⟩ :=
+      capture_scalar_index_context C S L memory x k loc hl w rows locals aligned prior hc
+    · exact ⟨memo_eq, .inl ⟨by rw [kept.1], kept.2⟩⟩
+    · exact ⟨memo_eq, .inr ⟨y, by rw [output], spelling, retained⟩⟩
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

@@ -1368,6 +1368,17 @@ example := @Generic.selectorTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.ra
 example : (ElabAgree.callBodyRec C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))).hoistArgs
     [.tuple [.num 1]] = throw Generic.tupleRefusal :=
   Generic.tuple_args_refused _ _
+example := @GenericRefusal.bytesIndexTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.bytesIndexTupleIndexRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.callValueRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceAtTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceCopyTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceDecodeTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceLengthTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.structBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceIndexTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.selectorPayloadTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.signaturePayloadTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
 end GenericHoist
 
 end MeasuredClosure
