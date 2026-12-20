@@ -822,3 +822,49 @@ test('real layout: Lean derivation agrees with solc storageLayout; an imported e
       assert.equal(enumArray.differences[0].solc.label, 'es');
     } finally { removeTree(dir, {recursive:true, force:true}); }
   });
+
+import {parseBoundaryV2} from './state-observation.mjs';
+
+test('boundary wire: the Lean control bytes parse; non-canonical wires are refused', () => {
+  // The exact wire of `BoundaryWireControls.sample` (#guard in the Lean examples).
+  const text = '{"fields":[[{"fields":[{"fields":["7"],"tag":"uint"}],"tag":"prim"},' +
+    '{"fields":[[{"fields":[{"fields":["3"],"tag":"uint"},{"fields":[{"fields":[true],' +
+    '"tag":"bool"}],"tag":"prim"}],"tag":"entry"}],{"fields":[{"fields":[false],' +
+    '"tag":"bool"}],"tag":"prim"}],"tag":"map"}],[{"fields":["18","-2"],"tag":"net"}],' +
+    '"0",{"fields":["18","0","0","0",[{"fields":[{"fields":["1","f()",[]],"tag":"key"},' +
+    '{"fields":["0xab"],"tag":"error"}],"tag":"external"}]],"tag":"tx"}],"tag":"boundary"}';
+  const b = parseBoundaryV2(JSON.parse(text));
+  assert.deepEqual(b.storage[0], {prim:{uint:7n}});
+  assert.deepEqual(b.storage[1].map.entries, [{key:{uint:3n}, value:{prim:{bool:true}}}]);
+  assert.deepEqual(b.net, [{address:18n, amount:-2n}]);
+  assert.equal(b.tx.msgSender, 18n);
+  assert.deepEqual(b.tx.ext[0].result, {error:'0xab'});
+  // The exact wire of `BoundaryWireControls.rich` (#guard in the Lean examples).
+  const rich = '{"fields":[[{"fields":[[{"fields":[{"fields":["-1"],"tag":"int"}],"tag":"prim"}]],"tag":' +
+    '"struct"},{"fields":[[{"fields":[{"fields":["0"],"tag":"uint"}],"tag":"prim"},{"fields":' +
+    '[{"fields":["2"],"tag":"uint"}],"tag":"prim"}]],"tag":"fixed"},{"fields":["1",[{"fields"' +
+    ':[{"fields":[true],"tag":"bool"}],"tag":"prim"}],[{"fields":[{"fields":[true],"tag":"boo' +
+    'l"}],"tag":"prim"}]],"tag":"array"},{"fields":[[{"fields":[{"fields":["-3"],"tag":"int"}' +
+    ',{"fields":[[]],"tag":"struct"}],"tag":"entry"}],{"fields":[[]],"tag":"struct"}],"tag":"' +
+    'map"}],[],"5",{"fields":["1","2","0","3",[{"fields":[{"fields":["4","g(uint8)",[{"fields' +
+    '":["9"],"tag":"uint"}]],"tag":"key"},{"fields":[["1","2"]],"tag":"ok"}],"tag":"external"' +
+    '},{"fields":[{"fields":["4","h()",[]],"tag":"key"},{"fields":["17"],"tag":"panic"}],"tag' +
+    '":"external"},{"fields":[{"fields":["4","\\"q\\"",[]],"tag":"key"},{"fields":["0x"],"tag":' +
+    '"other"}],"tag":"external"}]],"tag":"tx"}],"tag":"boundary"}';
+  const r = parseBoundaryV2(JSON.parse(rich));
+  assert.deepEqual(r.storage[0], {struct:[{prim:{int:-1n}}]});
+  assert.deepEqual(r.storage[2].array, {length:1n, live:[{prim:{bool:true}}], shadow:[{prim:{bool:true}}]});
+  assert.deepEqual(r.storage[3].map.entries[0].key, {int:-3n});
+  assert.deepEqual(r.tx.ext.map(e => e.result), [{ok:[1n, 2n]}, {panic:17n}, {other:'0x'}]);
+  assert.equal(r.tx.ext[2].key.fn, '"q"');
+  for (const bad of [rich.replace('["1",[{', '["2",[{'), rich.replace('"-3"', '"' + (1n << 255n) + '"'),
+    rich.replace('"fields":["0"],"tag":"uint"', '"fields":["-1"],"tag":"uint"'), rich.replace('"5"', '"-5"')])
+    assert.throws(() => parseBoundaryV2(JSON.parse(bad)), /boundary wire/);
+  const negative = {fields:[[{fields:['-1', [], []], tag:'array'}], [], '0',
+    {fields:['0', '0', '0', '0', []], tag:'tx'}], tag:'boundary'};
+  assert.throws(() => parseBoundaryV2(negative), /natural/);
+  for (const bad of [text.replace('"7"', '"07"'), text.replace('"-2"', '"-0"'), text.replace('"0xab"', '"0xAB"'),
+    text.replace('"tag":"map"', '"tag":"mapping"'), text.replace('{"fields":["18","-2"],"tag":"net"}',
+      '{"fields":["18","-2"],"tag":"net","x":1}'), text.replace('["18","-2"]', '["18"]'), text.replace('[true]', '["true"]')])
+    assert.throws(() => parseBoundaryV2(JSON.parse(bad)), /boundary wire/);
+});
