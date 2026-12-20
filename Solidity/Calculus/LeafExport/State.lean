@@ -8,8 +8,7 @@ the state from a leaf: which locals are state (`stateLocals`), the smallest
 plain-typed subterms that read it (`atoms`), their generalization to fresh
 variables named after their roots (`generalizeAtoms`), what still reads the
 state afterwards (`residual`, with the heads named), and the read functions
-a leaf applies (`readHeads`).  Everything here only generalizes and clears,
-which strengthens a goal.
+a leaf applies (`readHeads`).
 -/
 namespace Solidity.LeafExport
 

@@ -11,12 +11,6 @@ range reads the slot at the default key; every key a leaf reads carries its
 range, so the read lemmas below apply to it.  A read the lemmas do not
 match (a non-`uint` key or value, a struct member, an array slot) is left
 as it is.
-
-Each lemma here is an equation or an implication between reads of one typed
-storage: nothing in this file changes what a leaf says.  What
-`sol_export` adds to a leaf is a read named, a frame instantiated, a range
-recalled; what it drops is the state, by `generalize` and `clear`, which
-only strengthen a goal.
 -/
 namespace Solidity.LeafExport
 

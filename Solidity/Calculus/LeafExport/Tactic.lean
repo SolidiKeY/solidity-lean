@@ -10,15 +10,13 @@ and functions between them, with no `Fml`, `State` or `Storage` left, so
 
 1. the leaf read as `Fml.Valid (H.wrap φ)` (`sol_leaf_keep`, that is
    `Proves.closeValid`), unwrapped in a typed state and evaluated
-   (`sol_close_unwrap_th; intro σ; sol_close_eval; sol_close_landed`).
-   The closer's heavier passes (`sol_close_facts`, `sol_close_reads`) are
-   not run: they exceed the heartbeat budget on most benchmark leaves;
+   (`sol_close_unwrap_th; intro σ; sol_close_eval; sol_close_landed`);
 2. each landed write `st'.find r = some v` read as an equation of integers
    (`LeafExport.rdU_of_find`);
 3. each `uint` read named: a root slot `rdU st r`, a slot of a `uint`-keyed
    mapping `m1 st r h a`, of a two-level one `m2 st r h a b`
    (`Calculus/LeafExport/Reads.lean`), and defaults and in-range conversions
-   read as integers (`dflt_uint_val`, `uintOf_val_ite`), in one `simp` pass;
+   read as integers, in one `simp` pass;
 4. each frame hypothesis instantiated with `frame_root`, `frame_m1`,
    `frame_m2`, its side condition (`Theory.diverges`) simplified to
    disequalities of keys, and each read's range recalled;
@@ -33,9 +31,7 @@ and functions between them, with no `Fml`, `State` or `Storage` left, so
 
 Steps 1–5 are equations and instances of hypotheses; steps 6–7 only
 strengthen the goal (`generalize`, `clear`).  The proof the exported goal
-receives is therefore a proof of the leaf, through `sol_leaf_keep`
-(`Proves.closeValid`, that is `Proves.closeHolds`), checked by the kernel
-like any other tactic proof.
+receives is therefore a proof of the leaf.
 
 Strengthening can lose what a proof needs: a hypothesis that still reads
 the state after step 6 (a struct member, an array length) is cleared, so

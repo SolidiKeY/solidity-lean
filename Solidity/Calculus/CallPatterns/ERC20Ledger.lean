@@ -11,8 +11,7 @@ stated on a ghost ledger before and after the move the call's arguments name
 (`SafeCall.move`): the sender is debited the amount, the receiver credited,
 nobody else changes; the receiver is credited the whole amount. The
 conclusions (`TokenMove.mirror_in`, `mirror_out`) follow from them by
-rewriting: what is checked is that each is named in the proof's type and
-that a token breaking one breaks the conclusion (`feeMove`, `Sound.lean`).
+rewriting; a token breaking one breaks the conclusion (`feeMove`, `Sound.lean`).
 -/
 
 namespace Solidity.CallPatterns

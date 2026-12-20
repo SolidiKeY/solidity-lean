@@ -84,7 +84,7 @@ theorem strictAccepts_eq_safeAccepts (r : Option ExtResult) (h : r ≠ some (.ok
 
 /-- A SafeERC20 call: `token.safeTransfer(to, amount)`,
 `token.safeTransferFrom(src, to, amount)`, or `approve` through
-`_callOptionalReturn` (module docstring). -/
+`_callOptionalReturn`. -/
 structure SafeCall (C : Contract) (Γ : Ctx) where
   token : Simple C Γ .uint
   fn : ERC20Fn C Γ
