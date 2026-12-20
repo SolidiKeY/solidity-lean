@@ -288,7 +288,7 @@ FunctionValues.Controls	2112
 FunctionValues.Execution	3378
 FunctionValues.Inequality	1502
 FunctionValues.Interface	448
-FunctionValues.Premises	640
+FunctionValues.Premises	640	c06a57018b78f631
 FunctionValues.Representation	2906
 FunctionValues.RuntimeConstruction	2083
 InternalDispatch	1
@@ -1254,8 +1254,8 @@ Passes.SourceCallBoundary	2926
 Passes.SourceCallBytes	12423
 Passes.SourceCallControls	9187
 Passes.SourceCallFrame	3364
-Passes.SourceCallProducer	50442
-Passes.SourceCallProducerV2	28051
+Passes.SourceCallProducer	50438	c06a57018b78f631
+Passes.SourceCallProducerV2	28060	c06a57018b78f631
 Passes.SourceNarrowingValue	910
 Passes.SourceNarrowingValueControls	8978
 Passes.SourceNarrowingValuePins	15325
@@ -1651,18 +1651,18 @@ Transient.WordSource	2941
 TryCall.PanicEmitter	3401
 TryCall.PanicNormalization	3210
 TryCall.ProducerInterface	1383
-WorldCalls.Callbacks	1240
-WorldCalls.ClosedSourceConsumers	432
-WorldCalls.ClosedSourceFrame	446
-WorldCalls.ExternalCalls	947
+WorldCalls.Callbacks	1240	c06a57018b78f631
+WorldCalls.ClosedSourceConsumers	432	c06a57018b78f631
+WorldCalls.ClosedSourceFrame	446	c06a57018b78f631
+WorldCalls.ExternalCalls	947	c06a57018b78f631
 WorldCalls.P1Consumers	2066
-WorldCalls.PaymentControl	3447
-WorldCalls.Premises	2510
-WorldCalls.SelfCalls	2157
-WorldCalls.SourceBridge	2937
-WorldCalls.SourceCallHistory	1267
-WorldCalls.SourceExpressionConsumer	1257
-WorldCalls.SourceExpressionFailure	3053
-WorldCalls.SourceExpressionIssuer	2568
-WorldCalls.SourceSelfDispatch	3198
-WorldCalls.UnknownSourceCall	6766
+WorldCalls.PaymentControl	3447	c06a57018b78f631
+WorldCalls.Premises	2510	c06a57018b78f631
+WorldCalls.SelfCalls	2157	c06a57018b78f631
+WorldCalls.SourceBridge	2937	c06a57018b78f631
+WorldCalls.SourceCallHistory	1267	c06a57018b78f631
+WorldCalls.SourceExpressionConsumer	1260	c06a57018b78f631
+WorldCalls.SourceExpressionFailure	3053	c06a57018b78f631
+WorldCalls.SourceExpressionIssuer	2568	c06a57018b78f631
+WorldCalls.SourceSelfDispatch	3198	c06a57018b78f631
+WorldCalls.UnknownSourceCall	6767	c06a57018b78f631

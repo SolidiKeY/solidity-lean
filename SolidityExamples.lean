@@ -1197,6 +1197,7 @@ import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.ValidatorsExercised.RationalArith
 import Solidity.Examples.Verify
+import Solidity.Examples.WordLevel.Extension.IntrinsicRun
 import Solidity.Examples.WordLevel.Extension.LocalArithmetic
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle

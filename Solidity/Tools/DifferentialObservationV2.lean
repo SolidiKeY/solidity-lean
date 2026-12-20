@@ -1419,4 +1419,10 @@ theorem encodeBoundary_injective (a b : Boundary) (h : encodeBoundary a = encode
   rw [h, hb] at ha
   exact (Option.some.inj ha).symm
 
+/-- The boundary wire of a committed state: the observer that
+`#upstream_batch_context … observing` takes (`Upstream.replayObserved`). -/
+def boundarySnap (C : Contract) (s : State C []) : Json :=
+  let d := encodeState s
+  encodeBoundary ⟨d.storage, d.net, d.selfBalance, d.tx⟩
+
 end Solidity.Tools.DifferentialObservationV2.Codec.StateWire

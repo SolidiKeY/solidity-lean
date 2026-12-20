@@ -1,12 +1,8 @@
 import Solidity.Lowering.P8.FrozenInterface
 import Solidity.Lowering.P8b.Frozen
 
-/-! H12 FROZEN additive P8b/P8a interface v1.
-This consumes P8a's exact declarations without changing either frozen module.
-All structures below are explicit obligation/witness types; no Producer,
-SourceSpec, operational reference, emitter or semantic Cert is implemented.
-Public signature changes require coordinator notice before editing.
--/
+/-! Frozen additive P8b/P8a interface over P8a's exact declarations. All
+structures are obligation/witness types; nothing is implemented. -/
 namespace Solidity.Lowering.P8b.P8aInterface
 open Roadmap
 
