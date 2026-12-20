@@ -640,4 +640,31 @@ theorem capture_mapping_scalar_index_context (S : Source.Ctx) (L : List (String 
     (mapping_scalar_index_width C x k q p rows locals)
     (retainedRows_mapping_scalar_index C x k q p rows kw canonical locals aligned)
     (.cons x (.storage C S (.mapping keyShape keyTyped w) aligned) prior) run
+/-- `capture_mapping_scalar_index_context` for a local `mapping(bytes => E) storage m` or
+`mapping(string => E) storage m` (the key erased to a `uint` hash, `hashKeyRows`) with primitive
+`E`. Source inference of `k` is not treated. -/
+theorem capture_hashed_mapping_scalar_index_context (S : Source.Ctx) (L : List (String × STy))
+    (x : String) (k : RawExpr) (κ : STy) (key : κ = .bytes .memory ∨ κ = .string .memory)
+    {raw p canonical t τ} (w : ErasedWitness C S .storage raw (.prim p) canonical t τ)
+    (rows : List (String × Nat)) (locals : ECtx)
+    (aligned : RetainedRows (.ref (.mapping .uint (.prim p)))
+      (hashKeyRows ++ canonical.map fun (k,n) => ("[]" ++ k,n)) rows)
+    (prior : RetainedContext locals L) {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.index (.name x) k) sc
+      (((x, .alias (.mapping .uint (.prim p)) rows) :: locals), next) memo =
+        .ok ((out, (locals1, next1)), memo1)) :
+    memo1 = memo ∧
+      ((out = ([], .index (.name x) k) ∧
+          locals1 = (x, .alias (.mapping .uint (.prim p)) rows) :: locals) ∨
+        ∃ y : Var, out.2 = .name (toString y) ∧ Var.ofName (toString y) = y ∧
+          RetainedContext locals1 ((toString y, τ) :: (x, .mapping κ τ) :: L)) := by
+  have input : RetainedBinding (.alias (.mapping .uint (.prim p)) rows) (.mapping κ τ) := by
+    rcases key with rfl | rfl
+    · exact .storage C S (.bytesMapping w) aligned
+    · exact .storage C S (.stringMapping w) aligned
+  exact capture_scalar_element_core C S _ _ _ (w.primitive_location .memory) _
+    (fun _ hs => synth_alias_prim_index C x k p _ (.inr (.inr ⟨.uint, rfl⟩)) rows locals hs)
+    (mapping_scalar_index_width C x k .uint p rows locals)
+    (retainedRows_mapping_scalar_index C x k .uint p rows [("#hash", 1)] canonical locals aligned)
+    (.cons x input prior) run
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
