@@ -568,6 +568,9 @@ open Solidity.Tools.Upstream
   "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
 -- A one-byte change changes the digest: the manifest binding cannot ignore content.
 #guard Sha256.hex "abd".toUTF8 != Sha256.hex "abc".toUTF8
+-- A 1000-byte (16-block) message, cross-checked with Node `createHash('sha256')`.
+#guard Sha256.hex (String.mk (List.replicate 1000 'a')).toUTF8 ==
+  "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"
 -- Padding length: every message pads to a whole number of 64-byte blocks.
 #guard (List.range 130).all fun n => (Sha256.pad (ByteArray.mk (Array.replicate n 0))).size % 64 == 0
 

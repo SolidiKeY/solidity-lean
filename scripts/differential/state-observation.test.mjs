@@ -640,12 +640,18 @@ import {execFileSync} from 'node:child_process';
 
 test('context profile is bound on the observation identity and on every Lean row', () => {
   assert.equal(referenceProfileV2, 'df2-context/reference-1');
-  const components = {observation:{context:referenceProfileV2}};
-  const row = {context:referenceProfileV2};
+  const m = 'ab'.repeat(32);
+  const components = {fixture:{manifestSha256:m}, observation:{context:referenceProfileV2}};
+  const row = {context:referenceProfileV2, manifestSha256:m};
   assert.equal(checkContextV2(components, [row, row]), referenceProfileV2);
-  for (const [c, rows] of [[{observation:{}}, [row]], [{observation:{context:'df2-context/reference-2'}}, [row]],
-    [components, [row, {}]], [components, [{context:'df2-context/solc-ef-1'}]]])
+  for (const [c, rows] of [[{...components, observation:{}}, [row]],
+    [{...components, observation:{context:'df2-context/reference-2'}}, [row]],
+    [components, [row, {manifestSha256:m}]], [components, [{...row, context:'df2-context/solc-ef-1'}]]])
     assert.throws(() => checkContextV2(c, rows), e => e instanceof ReplayIdentityError && e.changed[0] === 'observation');
+  // The manifest the rows report must be the one bound in the fixture identity.
+  for (const [c, rows] of [[{observation:components.observation}, [row]], [components, [{...row, manifestSha256:'cd'.repeat(32)}]],
+    [{...components, fixture:{manifestSha256:'AB'.repeat(32)}}, [row]]])
+    assert.throws(() => checkContextV2(c, rows), e => e instanceof ReplayIdentityError && e.changed[0] === 'fixture');
   assert.throws(() => checkContextV2(components, []), /needs Lean rows/);
 });
 
@@ -657,6 +663,8 @@ test('manifest digests are the exact file SHA-256 and the command quotes paths',
     assert.deepEqual(generatedManifestV2([a, b]).map(r => r.sha256),
       [a, b].map(f => createHash('sha256').update(readFile(f)).digest('hex')));
     assert.throws(() => generatedManifestV2([]), /generated fixtures/);
+    for (const bad of ['a\bb', 'a\fb', 'a\nb', 'a\u0000', '\ud800', ''])
+      assert.throws(() => contextBatchCommandV2(bad, 'i', 'o'), /batch path/);
     assert.equal(contextBatchCommandV2('m "q".json', 'i', 'o'),
       'import Solidity.Tools.Upstream\n#upstream_batch_context "df2-context/reference-1" "m \\"q\\".json" "i" to "o"\n');
   } finally { removeTree(dir, {recursive:true, force:true}); }
@@ -688,7 +696,8 @@ test('real profile batch: Lean sender agrees with the reference EVM; admission i
       const vectors = [{signature:'run()', args:[], failure:false, expected:['0'], revertBytes:[]}];
       const job = (path, fixture, extra = {}) => ({path, fixture, contract:'Generated', pipeline:'legacy', vectors, ...extra});
       const jobs = [job('0', generated), job('1', unlisted), job('2', upstream),
-        job('3', generated, {hostContext:{kind:'direct-self-try', selfAddress:'1'}}), {path:'4', vectors}];
+        job('3', generated, {hostContext:{kind:'direct-self-try', selfAddress:'1'}}), {path:'4', vectors},
+        job('5', join(dir, 'missing.json'))];
       const input = join(dir, 'jobs.json'), output = join(dir, 'ctx.json'), legacyOut = join(dir, 'legacy.json');
       writeFile(input, JSON.stringify(jobs));
       const run = (name, text) => {
@@ -700,10 +709,15 @@ test('real profile batch: Lean sender agrees with the reference EVM; admission i
       const rows = JSON.parse(readFile(output, 'utf8'));
       assert.deepEqual(rows.map(r => [r.path, r.status, r.context]), [['0', 'broken', referenceProfileV2],
         ['1', 'blocked', referenceProfileV2], ['2', 'blocked', referenceProfileV2],
-        ['3', 'blocked', referenceProfileV2], ['4', 'blocked', referenceProfileV2]]);
+        ['3', 'blocked', referenceProfileV2], ['4', 'blocked', referenceProfileV2],
+        ['5', 'blocked', referenceProfileV2]]);
+      assert.match(rows[5].reason, /unreadable/);
+      const manifestSha256 = createHash('sha256').update(readFile(manifest)).digest('hex');
+      assert.ok(rows.every(r => r.manifestSha256 === manifestSha256));
       assert.match(rows[1].reason, /generated families/); assert.match(rows[2].reason, /generated families/);
       assert.match(rows[3].reason, /host-context/); assert.match(rows[4].reason, /requires a fixture/);
-      assert.equal(checkContextV2({observation:{context:referenceProfileV2}}, rows), referenceProfileV2);
+      const bound = {fixture:{manifestSha256}, observation:{context:referenceProfileV2}};
+      assert.equal(checkContextV2(bound, rows), referenceProfileV2);
       assert.equal(compareFuzz(leanFuzzObservation(rows[0]), reference).status, 'agree');
       // The legacy command is unchanged: no context tag, legacy sender, so it disagrees.
       writeFile(input, JSON.stringify([job('0', generated)]));
@@ -713,7 +727,7 @@ test('real profile batch: Lean sender agrees with the reference EVM; admission i
       assert.equal(Object.hasOwn(legacy, 'context'), false);
       assert.deepEqual(legacy.observed[0].values, ['103164821458651970696730694074090566015747358738']);
       assert.equal(compareFuzz(leanFuzzObservation(legacy), reference).status, 'mismatch');
-      assert.throws(() => checkContextV2({observation:{context:referenceProfileV2}}, [legacy]), ReplayIdentityError);
+      assert.throws(() => checkContextV2(bound, [legacy]), ReplayIdentityError);
       // Any other profile string, or a malformed manifest, is an elaboration error.
       assert.throws(() => run('Bad.lean', contextBatchCommandV2(manifest, input, output)
         .replace(referenceProfileV2, 'df2-context/reference-2')));

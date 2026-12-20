@@ -745,7 +745,9 @@ def elabUpstreamBatchContext : CommandElab := fun stx => do
   let manifestPath := stx[2].isStrLit?.getD ""
   let input := stx[3].isStrLit?.getD ""
   let output := stx[5].isStrLit?.getD ""
-  let manifest ← ofExcept ((Json.parse (← IO.FS.readFile manifestPath)).bind Json.getArr?)
+  let manifestBytes ← IO.FS.readBinFile manifestPath
+  let manifestText ← ofExcept (String.fromUTF8? manifestBytes |>.elim (.error "manifest is not UTF-8") .ok)
+  let manifest ← ofExcept ((Json.parse manifestText).bind Json.getArr?)
   let admitted ← manifest.toList.mapM fun (row : Json) => do
     let digest ← ofExcept (row.getObjValAs? String "sha256")
     unless digest.length == 64 && digest.all (fun c => c.isDigit || ('a' ≤ c && c ≤ 'f')) do
@@ -753,7 +755,8 @@ def elabUpstreamBatchContext : CommandElab := fun stx => do
     pure digest
   let upstreamRoot := (← IO.FS.realPath "tests/upstream").toString ++ "/"
   let cases ← ofExcept ((Json.parse (← IO.FS.readFile input)).bind Json.getArr?)
-  let tag := [("context", str referenceProfile)]
+  -- Every row carries the manifest digest, so the caller binds it into the fixture identity.
+  let tag := [("context", str referenceProfile), ("manifestSha256", str (Sha256.hex manifestBytes))]
   let mut results : Array Json := #[]
   for entry in cases do
     let baseline ← get
@@ -765,12 +768,15 @@ def elabUpstreamBatchContext : CommandElab := fun stx => do
         match entry.getObjValAs? String "fixture" with
         | .error _ => pure (some "context profile requires a fixture")
         | .ok fixture =>
-          let real := (← IO.FS.realPath fixture).toString
-          if real.startsWith upstreamRoot then
-            pure (some "context profile limited to generated families")
-          else if admitted.contains (Sha256.hex (← IO.FS.readBinFile fixture)) then
-            pure none
-          else pure (some "context profile limited to generated families")
+          -- An unreadable fixture is a counted blocked row, never an aborted batch.
+          try
+            let real := (← IO.FS.realPath fixture).toString
+            if real.startsWith upstreamRoot then
+              pure (some "context profile limited to generated families")
+            else if admitted.contains (Sha256.hex (← IO.FS.readBinFile fixture)) then
+              pure none
+            else pure (some "context profile limited to generated families")
+          catch ex => pure (some s!"context profile fixture unreadable: {← ex.toMessageData.toString}")
     let outcome ← match refusal with
       | some reason => pure (result "blocked" reason)
       | none => batchEntry ``replayReference entry

@@ -779,20 +779,28 @@ export function generatedManifestV2(files) {
 
 /** Lean source for one profile batch. Paths are JSON-quoted, never interpolated raw. */
 export function contextBatchCommandV2(manifest, input, output) {
-  for (const p of [manifest, input, output]) check(typeof p === 'string' && p.length > 0, 'batch path');
+  // JSON escapes such as \b and \f are not Lean string escapes: refuse control characters.
+  for (const p of [manifest, input, output])
+    check(typeof p === 'string' && p.length > 0 && !/[\u0000-\u001f\u007f]/.test(p) && p.isWellFormed(), 'batch path');
   return 'import Solidity.Tools.Upstream\n#upstream_batch_context ' + JSON.stringify(referenceProfileV2) +
     ' ' + JSON.stringify(manifest) + ' ' + JSON.stringify(input) + ' to ' + JSON.stringify(output) + '\n';
 }
 
 /** A relation comparison needs the profile in the observation identity AND on every
- * Lean row. A missing or different context is an identity error, never a fallback to
- * the legacy sender. Returns the bound profile. */
+ * Lean row, and the manifest digest every row reports in the fixture identity
+ * (`fixture.manifestSha256`). A missing or different value is an identity error, never
+ * a fallback to the legacy sender or to an unbound manifest. Returns the bound profile. */
 export function checkContextV2(components, rows) {
-  const context = rawRecord(rawRecord(components).observation ?? {}).context;
+  const c = rawRecord(components);
+  const context = rawRecord(c.observation ?? {}).context;
   if (context !== referenceProfileV2)
     throw new ReplayIdentityError('relation comparison requires observation.context ' + referenceProfileV2, ['observation']);
   check(Array.isArray(rows) && rows.length > 0, 'context check needs Lean rows');
   if (!rows.every(row => row !== null && typeof row === 'object' && row.context === context))
     throw new ReplayIdentityError('Lean row context differs from observation.context', ['observation']);
+  const manifest = rawRecord(c.fixture ?? {}).manifestSha256;
+  if (typeof manifest !== 'string' || !/^[0-9a-f]{64}$/.test(manifest) ||
+      !rows.every(row => row.manifestSha256 === manifest))
+    throw new ReplayIdentityError('Lean row manifest differs from fixture.manifestSha256', ['fixture']);
   return context;
 }
