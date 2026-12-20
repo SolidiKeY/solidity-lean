@@ -28,7 +28,6 @@ import Solidity.Backend.Aggregates.G18StorageClient
 import Solidity.Backend.Aggregates.IntegerReadBoundaryWitness
 import Solidity.Backend.CalldataPackets.RawAddress.Execution
 import Solidity.Backend.CalldataPackets.RawBool.Execution
-import Solidity.Backend.CalldataPackets.RawBytesN.Execution
 import Solidity.Backend.CalldataPackets.RawInt.Execution
 import Solidity.Backend.CalldataPackets.RawUintN.Execution
 import Solidity.Backend.Checks
