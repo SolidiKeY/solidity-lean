@@ -6263,13 +6263,9 @@ import Solidity.Yul.World.PendingCoupling
 import Solidity.Yul.World.Raw
 import Solidity.Yul.World.ReturnSize
 import Solidity.Yul.World.ReturnSizeChecks
-import Solidity.Yul.World.ReturndataBuiltin
-import Solidity.Yul.World.ReturndataByteLoad
 import Solidity.Yul.World.SelfDestruct
 import Solidity.Yul.World.SelfDestructBuiltin
 import Solidity.Yul.World.TargetCallMemory
 import Solidity.Yul.World.TargetCallRules
-import Solidity.Yul.World.TerminalBuiltin
 import Solidity.Yul.World.TransientTargetPort
-import Solidity.Yul.World.TransientTargetRollback
 import Solidity.Yul.World.WorldChecks

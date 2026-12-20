@@ -887,9 +887,6 @@ import Solidity.Yul.World.LogPortRules
 import Solidity.Yul.World.LogSuccess
 import Solidity.Yul.World.PendingCoupling
 import Solidity.Yul.World.ReturnSizeChecks
-import Solidity.Yul.World.ReturndataBuiltin
-import Solidity.Yul.World.ReturndataByteLoad
 import Solidity.Yul.World.SelfDestructBuiltin
 import Solidity.Yul.World.TargetCallRules
-import Solidity.Yul.World.TerminalBuiltin
-import Solidity.Yul.World.TransientTargetRollback
+import Solidity.Yul.World.TransientTargetPort

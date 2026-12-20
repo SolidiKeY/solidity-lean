@@ -1211,11 +1211,6 @@ import Solidity.Yul.World.LifecycleFrameControls
 import Solidity.Yul.World.LogBuiltinControls
 import Solidity.Yul.World.LogPortRuleControls
 import Solidity.Yul.World.LogSuccessControls
-import Solidity.Yul.World.ReturndataBuiltinControls
-import Solidity.Yul.World.ReturndataByteLoadControls
 import Solidity.Yul.World.SelfDestructBuiltinControls
 import Solidity.Yul.World.SelfDestructControls
 import Solidity.Yul.World.TargetCallControls
-import Solidity.Yul.World.TerminalBuiltinControls
-import Solidity.Yul.World.TransientTargetControls
-import Solidity.Yul.World.TransientTargetRollbackControls

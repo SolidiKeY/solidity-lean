@@ -156,7 +156,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/Compilation/ArtifactPreparation.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
 | `Yul/Views/SourceGraphEndpoints.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
 | `Yul/RawFrameLogic.lean` | [yul-topic-raw-frame-logic.md](yul.d/yul-topic-raw-frame-logic.md) |  |
-| `Yul/World/ReturndataByteLoad.lean`, `Yul/World/ReturndataByteLoadControls.lean` | [yul-topic-returndata-byte-loads.md](yul.d/yul-topic-returndata-byte-loads.md) |  |
 | `Yul/World/CreationReturnWindow.lean`, `Yul/World/CreationReturnWindowControls.lean` | [yul-topic-returndata-byte-loads.md](yul.d/yul-topic-returndata-byte-loads.md) |  |
 | `Yul/World/LoadV2Port.lean` | [yul-topic-returndata-byte-loads.md](yul.d/yul-topic-returndata-byte-loads.md) |  |
 | `Yul/Views/ScalarArrayDecode.lean` | [yul-topic-scalar-array-decoding.md](yul.d/yul-topic-scalar-array-decoding.md) |  |
