@@ -144,3 +144,153 @@ test('existing findings reject changed source, call, family, variant and either 
     }
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
+
+// Opt in with DF2_SOLC (pinned soljson) after building Solidity.Tools.Upstream and
+// Solidity.Tools.DifferentialObservationV2: one batch, both sides, one deployment each.
+import {stateSequenceBatch, replayStateSequenceBatch} from './run.mjs';
+import {ReplayIdentityError} from './state-observation.mjs';
+test('real state sequences: agree, unadmitted, rejected, and replay by identity',
+  {skip:!process.env.DF2_SOLC, timeout:900000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const agree = {program:'pragma solidity 0.8.38; contract Generated { uint8 a; int16 b; mapping(uint256 => uint8) m;' +
+      ' uint8[] xs; function set() external { a = 7; b = -2; m[5] = 9; xs.push(3); }' +
+      ' function bad() external { a = 99; require(false); }' +
+      ' function run() external view returns (uint256) { return a; } }', calls:['set()', 'bad()', 'run()']};
+    const outside = {program:'pragma solidity 0.8.38; contract Generated { bytes32 h;' +
+      ' function run() external returns (uint256) { h = bytes32(uint256(1)); return 1; } }', calls:['run()']};
+    const rejected = {program:'pragma solidity 0.8.38; contract Generated { function run() external { x; } }', calls:['run()']};
+    const internal = {program:'pragma solidity 0.8.38; contract Generated { function run() internal {} }', calls:['run()']};
+    const dynamic = {program:'pragma solidity 0.8.38; contract Generated {' +
+      ' function run() external pure returns (uint256[] memory r) { r = new uint256[](1); } }', calls:['run()']};
+    const work = mkdtempSync(resolve(tmpdir(), 'state-run-'));
+    try {
+      const batch = [agree, outside, rejected, {program:'x', calls:['run(uint256)']}, internal, dynamic];
+      const results = await stateSequenceBatch(batch, compile, work);
+      const [a, o, r, m, n, d] = results;
+      assert.equal(a.status, 'agree', JSON.stringify(a.comparison ?? a));
+      assert.deepEqual([a.comparison.credited, a.comparison.steps.map(s => s.verdict)], [4, ['agree', 'agree', 'agree', 'agree']]);
+      assert.deepEqual([a.components.compiler.version, Object.keys(a.components.observation.lean)],
+        ['0.8.38+commit.1835d247', ['toolchain', 'tree', 'uncommitted']]);
+      assert.deepEqual([o.status, o.subset.outside.map(x => x.label)], ['invalid', ['bytes32']]);
+      assert.equal(r.status, 'invalid');
+      assert.deepEqual([m.status, /unsupported state sequence/.test(m.reason)], ['blocked', true]);
+      assert.deepEqual([n.status, n.reason], ['invalid', 'call without an external selector']);
+      assert.deepEqual([d.status, /static returns only/.test(d.reason)], ['invalid', true]);
+      const replayed = await replayStateSequenceBatch(results, batch, compile, work);
+      assert.deepEqual(replayed.map(x => x.status), ['replayed', ...Array(5).fill('unsealed')]);
+      // Only records that reach Lean enter the manifest: with a second one, the first
+      // replayed alone is another identity.
+      const pair = [agree, {...agree, calls:['set()']}];
+      const both = await stateSequenceBatch(pair, compile, work);
+      assert.deepEqual(both.map(x => x.status), ['agree', 'agree']);
+      assert.equal((await replayStateSequenceBatch([both[0]], [agree], compile, work).catch(e => e)).changed?.join(),
+        'fixture', 'a record replayed outside its batch is another identity');
+      const alone = await stateSequenceBatch([agree], compile, work);
+      const [same] = await replayStateSequenceBatch(alone, [agree], compile, work);
+      assert.equal(same.status, 'replayed');
+      const [flip] = await replayStateSequenceBatch([{...alone[0], status:'mismatch'}], [agree], compile, work);
+      assert.equal(flip.status, 'nondeterministic');
+      await assert.rejects(replayStateSequenceBatch(alone, [{...agree, program:agree.program + ' '}], compile, work),
+        e => e instanceof ReplayIdentityError && e.changed.join() === 'fixture,source');
+      await assert.rejects(replayStateSequenceBatch(alone, [{...agree, calls:['set()', 'run()', 'bad()']}], compile, work),
+        e => e instanceof ReplayIdentityError && e.changed.includes('calls'));
+      await assert.rejects(replayStateSequenceBatch([{status:'agree'}], [agree], compile, work), ReplayIdentityError);
+      const [gone] = await replayStateSequenceBatch(alone, [outside], compile, work);
+      assert.equal(gone.status, 'unreplayable');
+    } finally { rmSync(work, {recursive:true, force:true}); }
+  });
+
+import {stateTriage, minimizeStateSequence, stateFinding, stateFindingVerdict, replayStateFinding} from './run.mjs';
+test('state triage and call minimization keep one cause', async () => {
+  // Synthetic evaluator: a mismatch needs b() before d(); its cause depends on e().
+  const fake = calls => {
+    const b = calls.indexOf('b()'), d = calls.indexOf('d()', b + 1);
+    if (b < 0 || d < 0) return {status:'agree', comparison:{at:null, steps:[]}};
+    const steps = [{verdict:'agree'}, ...calls.map(() => ({verdict:'agree'}))];
+    steps[d + 1] = calls.includes('e()') ? {verdict:'mismatch', reason:'outcome', lean:{failed:false}, reference:{status:'succeeded'}} :
+      {verdict:'mismatch', failures:[{relation:'R1', kind:'mismatch', reason:'slot'}]};
+    return {status:'mismatch', comparison:{at:d + 1, steps}, seal:{}, components:{}};
+  };
+  const seen = [];
+  const evaluate = async batch => batch.map(r => { seen.push(r.calls.join()); return fake(r.calls); });
+  const record = {program:'p', calls:['a()', 'b()', 'c()', 'd()', 'e()', 'f()']};
+  const out = await minimizeStateSequence(record, null, null, {evaluate});
+  // e() comes after the first violation: dropping it would change the cause, so the cut is refused.
+  assert.deepEqual([out.record.calls, out.cause], [['b()', 'd()', 'e()'], 'outcome-data']);
+  assert.match(out.scope, /^1-minimal/);
+  assert.equal(seen[1], 'a(),b(),c(),d()');
+  const plain = await minimizeStateSequence({program:'p', calls:['a()', 'b()', 'd()', 'c()']}, null, null, {evaluate});
+  assert.deepEqual([plain.record.calls, plain.cause], [['b()', 'd()'], 'state|R1:mismatch::slot']);
+  // A blocked candidate is unknown: no 1-minimal claim; a blocked final run keeps the record.
+  const flaky = async batch => batch.map(r => r.calls.length === 2 ? {status:'blocked'} : fake(r.calls));
+  const partial = await minimizeStateSequence({program:'p', calls:['a()', 'b()', 'd()']}, null, null, {evaluate:flaky});
+  assert.deepEqual([partial.record.calls, partial.result.status, partial.scope.split(' under')[0]],
+    [['a()', 'b()', 'd()'], 'mismatch', 'not minimal: a candidate was blocked']);
+  const late = async batch => batch.map(r => r.calls.length === 2 && batch.length === 1 ? {status:'blocked'} : fake(r.calls));
+  const kept = await minimizeStateSequence({program:'p', calls:['a()', 'b()', 'd()']}, null, null, {evaluate:late});
+  assert.deepEqual([kept.record.calls, kept.result, kept.scope.split(' under')[0]], [['b()', 'd()'], null, '1-minimal']);
+  const kinds = [['triage: reference out of gas', 'evm-failure:out of gas'], ['Lean panic', 'panic'],
+    ['Lean deployment failed', 'creation-lean'], ['the reference creation failed', 'creation-reference']];
+  for (const [reason, kind] of kinds)
+    assert.equal(stateTriage({status:'mismatch', comparison:{at:0, steps:[{reason}]}}).key, kind);
+  assert.equal(stateTriage({status:'mismatch', comparison:{at:0, steps:[{reason:'outcome', lean:{failed:true},
+    reference:{status:'succeeded'}}]}}).key, 'outcome-status');
+  assert.throws(() => stateFindingVerdict({}, {status:'agree'}), /without triage/);
+  await assert.rejects(minimizeStateSequence({program:'p', calls:['a()']}, null, null, {evaluate}), /only mismatches/);
+  const triage = stateTriage(fake(['b()', 'd()']));
+  assert.deepEqual(triage, {at:2, kind:'state', relations:['R1:mismatch::slot'], key:'state|R1:mismatch::slot'});
+  assert.throws(() => stateFinding({program:'p', calls:[]}, {...fake(['b()', 'd()']), seal:undefined}, 'test'), /sealed result/);
+  const {name, data} = stateFinding({program:'p', calls:['b()', 'd()']}, fake(['b()', 'd()']), 'test');
+  assert.match(name, /^state-[0-9a-f]{24}\.json$/);
+  assert.deepEqual([data.steps.length, data.triage.key], [3, triage.key]);
+  assert.equal(stateFindingVerdict(data, {status:'agree'}), 'fixed');
+  assert.equal(stateFindingVerdict(data, fake(['b()', 'd()'])), 'known-mismatch');
+  assert.equal(stateFindingVerdict(data, fake(['b()', 'd()', 'e()'])), 'changed-mismatch');
+  assert.equal(stateFindingVerdict(data, {status:'invalid'}), 'blocked');
+});
+
+import {replayIdentityV2} from './state-observation.mjs';
+test('real state findings: replay by identity, across Lean builds only on request',
+  {skip:!process.env.DF2_SOLC, timeout:900000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const record = {program:'pragma solidity 0.8.38; contract Generated { uint8 a;' +
+      ' function set() external { a = 7; } function run() external view returns (uint256) { return a; } }',
+      calls:['set()', 'run()']};
+    const work = mkdtempSync(resolve(tmpdir(), 'state-finding-'));
+    try {
+      const [now] = await stateSequenceBatch([record], compile, work);
+      assert.equal(now.status, 'agree');
+      await assert.rejects(minimizeStateSequence(record, compile, work), /only mismatches/);
+      // A finding saved under another Lean build (as if the model was since fixed).
+      const older = {...now.components, observation:{...now.components.observation,
+        lean:{...now.components.observation.lean, tree:'0'.repeat(40)}}};
+      const saved = {schema:'df2-state-finding/1', program:record.program, calls:record.calls,
+        triage:{at:2, kind:'outcome', relations:[], key:'outcome'}, status:'mismatch', components:older,
+        seal:{...now.seal, identity:replayIdentityV2(older)}};
+      await assert.rejects(replayStateFinding(saved, compile, work), e => e.changed?.join() === 'observation');
+      const across = await replayStateFinding(saved, compile, work, {acrossLeanBuilds:true});
+      assert.deepEqual([across.verdict, across.replay], ['fixed', 'lean-build-changed']);
+      const otherSource = {...older, source:{sha256:'0'.repeat(64)}};
+      await assert.rejects(replayStateFinding({...saved, components:otherSource,
+        seal:{...now.seal, identity:replayIdentityV2(otherSource)}}, compile, work, {acrossLeanBuilds:true}),
+        e => e.changed?.includes('source'));
+      await assert.rejects(replayStateFinding({...saved, components:now.components}, compile, work, {acrossLeanBuilds:true}),
+        /saved components differ from the seal/);
+      // Under the flag, a changed relation version or reference sequence is not a Lean change.
+      const otherRelation = {...older, observation:{...older.observation, relation:'other'}};
+      await assert.rejects(replayStateFinding({...saved, components:otherRelation,
+        seal:{...now.seal, identity:replayIdentityV2(otherRelation)}}, compile, work, {acrossLeanBuilds:true}),
+        e => e.changed?.join() === 'observation');
+      const flipped = await replayStateFinding({...saved, seal:{...saved.seal, sequence:'0'.repeat(64)}}, compile, work,
+        {acrossLeanBuilds:true});
+      assert.deepEqual([flipped.verdict, flipped.replay], ['nondeterministic', 'nondeterministic']);
+      // The same identity: a saved mismatch that now agrees is nondeterminism, not a fix.
+      const sameBuild = {...saved, components:now.components, seal:now.seal};
+      assert.deepEqual(Object.values(await replayStateFinding(sameBuild, compile, work)).slice(0, 2),
+        ['nondeterministic', 'nondeterministic']);
+      const [same] = await replayStateSequenceBatch([now], [record], compile, work);
+      assert.equal(same.status, 'replayed');
+    } finally { rmSync(work, {recursive:true, force:true}); }
+  });
