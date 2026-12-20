@@ -320,13 +320,6 @@ import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
-import Solidity.Examples.Summaries.ArgumentHalts
-import Solidity.Examples.Summaries.BodyHalts
-import Solidity.Examples.Summaries.CallChain
-import Solidity.Examples.Summaries.Pricing
-import Solidity.Examples.Summaries.StorageChain
-import Solidity.Examples.Summaries.Token
-import Solidity.Examples.Summaries.Vault
 import Solidity.Examples.Syntax.Elab.ValuesV2
 import Solidity.Examples.Syntax.QuoteMemoV2
 import Solidity.Examples.Tactics.AbiFeatures

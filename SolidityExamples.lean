@@ -986,15 +986,6 @@ import Solidity.Examples.StringLaws
 import Solidity.Examples.SumInvariants.Accounting
 import Solidity.Examples.SumInvariants.Operations
 import Solidity.Examples.SumInvariants.Tokens
-import Solidity.Examples.Summaries.ArgumentHalts
-import Solidity.Examples.Summaries.BodyHalts
-import Solidity.Examples.Summaries.CallChain
-import Solidity.Examples.Summaries.Library
-import Solidity.Examples.Summaries.Pricing
-import Solidity.Examples.Summaries.StorageChain
-import Solidity.Examples.Summaries.Support
-import Solidity.Examples.Summaries.Token
-import Solidity.Examples.Summaries.Vault
 import Solidity.Examples.Syntax.Elab.ValuesV2
 import Solidity.Examples.Syntax.QuoteMemoV2
 import Solidity.Examples.Tactics.AbiFeatures
