@@ -22,13 +22,15 @@ compilation.
   compilation it gives for a fragment program is never `Ready` at a horizon
   where the Source deployment succeeds at an address `F` does not produce. The
   only witnesses left are compilations whose every such run violates the hash
-  premise or the `hashBound` count (`sessionLift_hashes`): `Lift` is then
-  vacuous, not a refinement.
+  premise or the `hashBound` count (`sessionLift_hashes`). At those horizons the
+  forward clause of `Lift` and `Agrees` hold vacuously; the backward clause
+  (`PassCorrect.back`) does not read readiness and is not addressed here.
 
 Nothing here reads the diagram beyond `D.fuel`; no `SimulatesV2` or elaborator
 fact is used. `SessionLift diagramV4` itself is neither proved nor refuted:
-refuting it needs that no accepted compilation makes every deployment frame
-collide, which reads the `partial` elaborator behind `Compilation.ctorProg`. -/
+refuting it through the forward clause needs that no accepted compilation makes
+every deployment frame collide, which reads the `partial` elaborator behind
+`Compilation.ctorProg`. -/
 namespace Solidity.Correctness.Lowering.Sim.SessionLiftV4
 
 open Solidity.Roadmap (Event Outcome SessionEnv Fixed Address)
