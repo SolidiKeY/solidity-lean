@@ -3,9 +3,9 @@ import Solidity.Calculus.TermLaws.Storage
 
 namespace Solidity.MappingSum
 variable {C : Contract} {s t : Storage C} {p : SRef C (.prim .uint)}
-/-- No keys contribute. -/ theorem bsum_empty (f : Nat → Int) : bsum f 0 = 0 := rfl
-/-- Split off the last balance. -/ theorem bsum_step (f : Nat → Int) (n : Nat) : bsum f (n+1) = bsum f n + f n := rfl
-/-- Sum of zero balances. -/ theorem bsum_zero (n : Nat) : bsum (fun _ => 0) n = 0 := by
+theorem bsum_empty (f : Nat → Int) : bsum f 0 = 0 := rfl
+theorem bsum_step (f : Nat → Int) (n : Nat) : bsum f (n+1) = bsum f n + f n := rfl
+theorem bsum_zero (n : Nat) : bsum (fun _ => 0) n = 0 := by
   induction n with | zero => rfl | succ n ih => rw [bsum_step, ih, Int.add_zero]
 /-- Peel the last key. The modified key contributes a delta exactly once. -/
 theorem bsum_replace {f g : Nat → Int} {k : Nat} (frame : ∀ i, i ≠ k → g i = f i) (n : Nat) :
@@ -17,16 +17,16 @@ theorem bsum_replace {f g : Nat → Int} {k : Nat} (frame : ∀ i, i ≠ k → g
     by_cases e : n = k
     · subst n; split <;> split <;> omega
     · rw [frame n e]; split <;> split <;> omega
-/-- Range of a uint. -/ theorem word_bounds (k : Word) : 0 ≤ k.val ∧ k.val < Semantics.uintBound := of_decide_eq_true k.property
-/-- Range of a slot read. -/ theorem bounds (s : Storage C) (p : SRef C (.prim .uint)) :
+theorem word_bounds (k : Word) : 0 ≤ k.val ∧ k.val < Semantics.uintBound := of_decide_eq_true k.property
+theorem bounds (s : Storage C) (p : SRef C (.prim .uint)) :
     0 ≤ readWord s p ∧ readWord s p < Semantics.uintBound := by
   unfold readWord; split; exact word_bounds _; decide
 /-- Typed keys retain their reads. -/ theorem extend_word (f : Word → Int) (k : Word) : extend f k.val.toNat = f k := by
   have h := word_bounds k; unfold Semantics.uintBound at h
   unfold extend; rw [dif_pos (by omega)]; exact congrArg f (Subtype.ext (Int.toNat_of_nonneg h.1))
-/-- Read back m[k] = v. -/ theorem read_save {v : Word} (h : s.save p (.prim v) = some t) : readWord t p = v.val := by
+theorem read_save {v : Word} (h : s.save p (.prim v) = some t) : readWord t p = v.val := by
   unfold readWord; rw [Storage.find_save_same h]
-/-- Frame disjoint slots. -/ theorem read_frame {T : Ty} {r : SRef C T} {v : SVal T}
+theorem read_frame {T : Ty} {r : SRef C T} {v : SVal T}
     (hd : Theory.diverges r.labels p.labels = true) (h : s.save r v = some t) :
     readWord t p = readWord s p := by unfold readWord; rw [Storage.find_save_frame hd h]
 namespace MapSlot
@@ -68,7 +68,7 @@ theorem sum_save (s t : Storage C) (k v : Word) (h : s.save (m.cell k) (.prim v)
   have hk := word_bounds k; unfold Semantics.uintBound at hk
   rw [if_pos (by omega), extend_word, extend_word] at e
   exact e.trans (congrArg (fun x => m.sum s - readWord s (m.cell k) + x) (read_save h))
-/-- Zero balances at deployment. -/ theorem initial : m.sum (Storage.init C) = 0 := by
+theorem initial : m.sum (Storage.init C) = 0 := by
   unfold sum; refine Eq.trans ?_ (bsum_zero (2^256)); apply congrArg (fun f => bsum f (2^256))
   funext i; unfold extend; split
   · unfold readWord Storage.find Storage.init; dsimp only [cell]

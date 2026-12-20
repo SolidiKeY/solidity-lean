@@ -3,8 +3,6 @@ import Solidity.Calculus.CallPatterns.ERC20
 /-!
 # `balanceOf` and token balances
 
-`balanceOf` decodes its `uint256` (`BalanceOf.run`) and needs no premise.
-
 The token's balances are not part of this contract's state, so
 `balanceAccounting` and `noFeeOnTransfer` are assumptions about the token,
 stated on a ghost ledger before and after the move the call's arguments name
