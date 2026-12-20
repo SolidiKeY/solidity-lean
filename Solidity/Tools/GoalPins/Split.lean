@@ -1,6 +1,6 @@
 import Solidity.Tools.GoalPins
 import Solidity.Tools.GoalPins.Sha256
-/-! Split goal pins (H2437): a digest for goals whose single canonical tree
+/-! Split goal pins: a digest for goals whose single canonical tree
 (`GoalPinSpecV2.RootGraph`) is too large to build. Every node is classified by the
 reference `step` and keeps its tag, names and numbers; its source syntax is kept only
 where its children do not repeat it (`shallow`). A constant that `step` would follow
