@@ -1,6 +1,6 @@
 import Solidity.Frontend.Checked.Print
 
-/-! H28 G09: exact consumption and layout contracts. These statements concern
+/-! Exact consumption and layout contracts. These statements concern
 actual `Syn.yield`, including the unconsumed layout; they do not identify
 layout witnesses or infer syntax equality from an observed token equality. -/
 

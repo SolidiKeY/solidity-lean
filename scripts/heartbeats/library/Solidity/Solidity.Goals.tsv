@@ -15,6 +15,7 @@ Endpoint	13
 ExternalCallPatterns	485	c06a57018b78f631
 FailureReportsReadable	3706
 Finish	25
+FrontendValidation	2824	c06a57018b78f631
 GoalPinSpecBase	11851
 GoalPinsObserved	484
 GoalPinsSpec	14360
@@ -29,6 +30,7 @@ LowerLoopsValidated	13	c06a57018b78f631
 LoweringDiagramV2	601
 LoweringDiagramV3	178
 LoweringSession	2451
+LoweringSessionV2	431	c06a57018b78f631
 LoweringSim	28
 LoweringUncheckedEntryV2	869
 OffCriticalPath	21	c06a57018b78f631

@@ -37,7 +37,7 @@ theorem all_at (global : Glob E) (n : Nat) : At global n := by
     }
 
 /-- Actual admitted callbacks, with their credit and live child checkpoint,
-are now produced rather than postulated. -/
+are produced. -/
 theorem all_callbacks (global : Glob E) (mode : Bool) (bound : Nat) :
     EnvironmentHistory.CallbackHistories global mode bound := by
   apply CallbackFrame.callbacks

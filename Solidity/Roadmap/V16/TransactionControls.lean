@@ -40,7 +40,7 @@ theorem event_trace : Lifetime.Trace system start
     [.call false callTx, .call true callTx, .wait ⟨1, rfl⟩] (start.atTime ⟨1, rfl⟩) :=
   .cons commit_step (.cons rollback_step (.cons (.wait (by decide)) (.nil _)))
 
-/-- Exercise the NEW trace induction on an actual existing execution.
+/-- Exercise the trace induction on an actual existing execution.
 The identity step relation is proved, rather than supplied as an oracle. -/
 theorem transported_event_trace : ∃ t,
     Lifetime.Trace system start
@@ -58,7 +58,7 @@ theorem wrong_event_order :
   intro h
   cases h
 
-/-- Refute wrong revert bytes using NEW completion transport itself. -/
+/-- Refute wrong revert bytes using completion transport itself. -/
 theorem wrong_revert_after_transport :
     (toyLang.sem (idPass.run (.fail [9]) trivial) quietEnv
       (idCert.need (.fail [9]) trivial quietEnv ⟨1, false⟩)).final ≠
@@ -70,7 +70,7 @@ theorem wrong_revert_after_transport :
   rw [heq] at wrong
   cases wrong
 
-/-- The NEW trace-invariant induction rejects a non-preserved timestamp
+/-- The trace-invariant induction rejects a non-preserved timestamp
 predicate on an actual reached state and actual wait event. -/
 theorem invalid_timestamp_invariant :
     ¬ Lifetime.Invariant system (fun s => s.timestamp.1 = 0) := by
@@ -95,7 +95,7 @@ theorem no_failure_bound_inhabited : ∃ r,
     toyLang.Admissible r ∧ toyLang.Forward .loop quietEnv r :=
   ⟨⟨1, false⟩, trivial, (toy_forward _ _ _).1⟩
 
-/-- Exercise NEW relational composition with that SAME local resource set,
+/-- Exercise relational composition with that SAME local resource set,
 without claiming the unrestricted G01 admissible family diverges. -/
 theorem no_failure_composition :
     Refines (fun r => toyLang.Admissible r ∧ toyLang.Forward .loop quietEnv r)
