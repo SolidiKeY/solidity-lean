@@ -716,9 +716,6 @@ import Solidity.Yul.Views.StorageBalanceControls
 import Solidity.Yul.Views.StructConstructorControls
 import Solidity.Yul.Views.StructWordRetainedControls
 import Solidity.Yul.World.CallBuiltinControls
-import Solidity.Yul.World.CreationReturnWindowControls
-import Solidity.Yul.World.LifecycleFrameControls
 import Solidity.Yul.World.LogPortRuleControls
 import Solidity.Yul.World.LogSuccessControls
-import Solidity.Yul.World.SelfDestructBuiltinControls
 import Solidity.Yul.World.TargetCallControls

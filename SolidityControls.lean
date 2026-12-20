@@ -1206,11 +1206,7 @@ import Solidity.Yul.Views.TransientCellUpdateControls
 import Solidity.Yul.Views.TransientSlotControls
 import Solidity.Yul.Views.WordWritebackControls
 import Solidity.Yul.World.CallBuiltinControls
-import Solidity.Yul.World.CreationReturnWindowControls
-import Solidity.Yul.World.LifecycleFrameControls
 import Solidity.Yul.World.LogBuiltinControls
 import Solidity.Yul.World.LogPortRuleControls
 import Solidity.Yul.World.LogSuccessControls
-import Solidity.Yul.World.SelfDestructBuiltinControls
-import Solidity.Yul.World.SelfDestructControls
 import Solidity.Yul.World.TargetCallControls

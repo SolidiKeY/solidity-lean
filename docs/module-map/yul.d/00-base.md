@@ -34,7 +34,6 @@
 | `Yul/World/**` | Yul world interface: raw windows, observations, adapters, creation, lifecycle ([VY4](../feature-work/inline-assembly-vy4.md)). |
 | `Lowering/P8/FailureProjection.lean`, `Lowering/P8/SourceRealization.lean` | Failure-plan operations on `FailureResources.Bound`; Source session machine; no P8a instance. |
 | `Yul/Composition/**` | Generic contract-stage composition with toy controls; P6 MSTORE/REVERT frame correctness. |
-| `Yul/World/SelfDestructBuiltinControls.lean` | Positive and negative controls for the SelfDestructBuiltin binding; exclusions are stated in the binding module. |
 | `Yul/{,Checks/}LocalBool*` | Scoped local-Boolean Yul statements (divergence, `while`, `for`, `do`-`while`, unchecked blocks) and their exact-word representations; controls under `Yul/Checks/`. |
 | `Bridge/SolidityBridge/Yul/**` | VY3 concrete numeric instruction certificates, typed stack/frame and structured source/model lowering adapters; native/Yul/full composition remains scoped ([lane](../feature-work/inline-assembly-vy3.md)). |
 | `Bridge/SolidityBridge/Yul/LoopClassification.lean`, `Bridge/SolidityBridge/Yul/LoopSelection.lean`, `Bridge/SolidityBridge/Yul/LoopSelectionControls.lean` | Derived finite macro-prefix classification and concrete nested target-loop whole-iff selection; source/native horizons remain open. |

@@ -38,7 +38,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/World/**` | [00-base.md](yul.d/00-base.md) |  |
 | `Lowering/P8/FailureProjection.lean`, `Lowering/P8/SourceRealization.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/Composition/**` | [00-base.md](yul.d/00-base.md) |  |
-| `Yul/World/SelfDestructBuiltinControls.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/{,Checks/}LocalBool*` | [00-base.md](yul.d/00-base.md) |  |
 | `Bridge/SolidityBridge/Yul/**` | [00-base.md](yul.d/00-base.md) |  |
 | `Bridge/SolidityBridge/Yul/LoopClassification.lean`, `Bridge/SolidityBridge/Yul/LoopSelection.lean`, `Bridge/SolidityBridge/Yul/LoopSelectionControls.lean` | [00-base.md](yul.d/00-base.md) |  |
@@ -95,7 +94,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/Compilation/FramedBranch.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/Compilation/FramedBranchControls.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/World/PendingCoupling.lean` | [00-base.md](yul.d/00-base.md) |  |
-| `Yul/World/LifecycleBalancesFit.lean` | [balances-fit.md](yul.d/balances-fit.md) |  |
 | `Yul/Views/SourceBalanceExact.lean` | [balances-fit.md](yul.d/balances-fit.md) |  |
 | `Yul/Views/Generic/Plan.lean` | [ownership-generic.md](yul.d/ownership-generic.md) |  |
 | `Yul/Layout/Instances/Allocation.lean` | [runtime-layout-allocation-instances.md](yul.d/runtime-layout-allocation-instances.md) |  |
@@ -156,7 +154,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/Compilation/ArtifactPreparation.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
 | `Yul/Views/SourceGraphEndpoints.lean` | [yul-topic-dynamic-member-layout.md](yul.d/yul-topic-dynamic-member-layout.md) |  |
 | `Yul/RawFrameLogic.lean` | [yul-topic-raw-frame-logic.md](yul.d/yul-topic-raw-frame-logic.md) |  |
-| `Yul/World/CreationReturnWindow.lean`, `Yul/World/CreationReturnWindowControls.lean` | [yul-topic-returndata-byte-loads.md](yul.d/yul-topic-returndata-byte-loads.md) |  |
 | `Yul/World/LoadV2Port.lean` | [yul-topic-returndata-byte-loads.md](yul.d/yul-topic-returndata-byte-loads.md) |  |
 | `Yul/Views/ScalarArrayDecode.lean` | [yul-topic-scalar-array-decoding.md](yul.d/yul-topic-scalar-array-decoding.md) |  |
 | `Yul/Layout/Main.lean` | [yul-topic-view-correctness.md](yul.d/yul-topic-view-correctness.md) |  |

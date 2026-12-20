@@ -879,14 +879,10 @@ import Solidity.Yul.Views.SourceGraphEndpoints
 import Solidity.Yul.Views.StorageBalanceSequence
 import Solidity.Yul.Views.StructConstructorRun
 import Solidity.Yul.WordPrint
-import Solidity.Yul.World.CreationReturnWindow
-import Solidity.Yul.World.LifecycleAdapterChecks
-import Solidity.Yul.World.LifecycleBalancesFit
-import Solidity.Yul.World.LifecycleFrames
+import Solidity.Yul.World.AdapterChecks
+import Solidity.Yul.World.CallBuiltin
 import Solidity.Yul.World.LogPortRules
 import Solidity.Yul.World.LogSuccess
 import Solidity.Yul.World.PendingCoupling
-import Solidity.Yul.World.ReturnSizeChecks
-import Solidity.Yul.World.SelfDestructBuiltin
 import Solidity.Yul.World.TargetCallRules
 import Solidity.Yul.World.TransientTargetPort
