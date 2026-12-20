@@ -741,6 +741,7 @@ import Solidity.Source.FailureFrameHorizonControls
 import Solidity.Source.FailureNoCutsControls
 import Solidity.Source.FailureRequestAdmissionHorizonControls
 import Solidity.Source.FailureRequestHorizonControls
+import Solidity.Source.FailureRuntimeControls
 import Solidity.Source.FailureStabilityControls
 import Solidity.Source.FailureTransactionControls
 import Solidity.Source.FundsControls
@@ -962,8 +963,6 @@ import Solidity.Yul.Compilation.ZeroSequenceCompilationControls
 import Solidity.Yul.Composition.Controls
 import Solidity.Yul.Composition.CorrectnessControls
 import Solidity.Yul.Composition.CorrectnessPublicControls
-import Solidity.Yul.Composition.MonetaryLifecycleControls
-import Solidity.Yul.Composition.P6FrameControls
 import Solidity.Yul.Views.AbiUintArrayBoundaryControls
 import Solidity.Yul.Views.AbiUintArrayControls
 import Solidity.Yul.Views.ActualBankedScalarControls
