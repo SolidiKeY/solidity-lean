@@ -6,4 +6,4 @@
 | `Source/CalldataCopy.lean`, `Backend/Aggregates/CalldataCopyControls.lean` | Exact ordered validation/copy/conversion outcomes, old cells and staged copy/read controls; Source-only partial. |
 | `Source/CalldataCopyAccess.lean`, `Backend/Aggregates/CalldataCopyAccessControls.lean` | Actual ordered-decoder extent/position and copy/index transport; pre-copy validation versus post-copy bounds failures preserve different full Source states. |
 | `Source/MemoryLocalDelete.lean`, `Backend/Aggregates/MemoryLocalDeleteControls.lean` | Actual identity conversion, total local deletion budgets, protected old aliases and copy/deletion/typed-expression failure-state controls; Source-only partial. |
-| `Backend/Executable/{ConstructorFrameSelection,ConstructorFrameSelectionAudit,ConstructorInitialization,Creation*}` | Executable creation: immutable and link tables, constructor copies, creation freshness and controls. |
+| `Backend/Executable/{ConstructorInitialization,Creation*}` | Executable creation: immutable and link tables, constructor copies, creation freshness and controls. |

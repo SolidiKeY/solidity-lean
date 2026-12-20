@@ -105,4 +105,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/CalldataCopy.lean`, `Backend/Aggregates/CalldataCopyControls.lean` | [v14-payments-bytecode-help.md](memory-operations.d/v14-payments-bytecode-help.md) |  |
 | `Source/CalldataCopyAccess.lean`, `Backend/Aggregates/CalldataCopyAccessControls.lean` | [v14-payments-bytecode-help.md](memory-operations.d/v14-payments-bytecode-help.md) |  |
 | `Source/MemoryLocalDelete.lean`, `Backend/Aggregates/MemoryLocalDeleteControls.lean` | [v14-payments-bytecode-help.md](memory-operations.d/v14-payments-bytecode-help.md) |  |
-| `Backend/Executable/{ConstructorFrameSelection,ConstructorFrameSelectionAudit,ConstructorInitialization,Creation*}` | [v14-payments-bytecode-help.md](memory-operations.d/v14-payments-bytecode-help.md) |  |
+| `Backend/Executable/{ConstructorInitialization,Creation*}` | [v14-payments-bytecode-help.md](memory-operations.d/v14-payments-bytecode-help.md) |  |

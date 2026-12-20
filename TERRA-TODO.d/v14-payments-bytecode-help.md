@@ -250,7 +250,7 @@ G44.02/.03 and balance-independent G43/P14 remain next substantive work. H19
 balance representation facts must stay explicit typed producer premises.
 ## Published ArgumentEntry consumer (pending bounded dependency validation)
 Draft: `/workspace/v14-master-rebase-artifacts/published-059eb83d-adoption/draft/ConstructorFrameSelection.lean`.
-Intended owned module: `Solidity/Backend/Executable/ConstructorFrameSelection.lean`.
+Intended owned module: Solidity/Backend/Executable/ConstructorFrameSelection.lean, cut by ec2a (H11648); see tag archive/full-before-end-cleanup.
 Do not treat these statements as assumptions or completed theorems. Import closure
 currently times out under unchanged180s; wait for verified source-keyed cache or
 an independently demonstrated repair before checking. No proof-budget increase.
