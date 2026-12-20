@@ -476,15 +476,19 @@ Lowering.Total.SemanticAdapter	141
 Lowering.Total.SemanticAdapter.Stage1	1809
 Lowering.Total.SuccessfulExpr.Capture	144860	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Conditional	5215	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Fixed	9304	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Index	4431	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.Inventory	201	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.IndexedDeclaration	1421	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Inventory	207	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.MemoryIndex	6379	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.NameTotal	11333	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Nominal	15843	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16684	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Rational	69711	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.ReferenceElement	23421	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.ReferenceName	9136	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.ScalarConversion	12016	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.ScalarIndex	14922	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.ScalarIndex	17324	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture	20337	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.TupleComponents	4016	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631

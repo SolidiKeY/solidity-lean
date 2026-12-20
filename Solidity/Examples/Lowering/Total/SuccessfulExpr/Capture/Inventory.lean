@@ -81,7 +81,8 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   keeps its output rows as a premise, except a reference-array element at any index
   (`capture_reference_index_context`, `capture_mem_reference_index_context`) and a storage
   mapping value at any key (`capture_mapping_index_context`; `bytes`/`string` keys in
-  `capture_hashed_mapping_index_context`):
+  `capture_hashed_mapping_index_context`; a primitive value with a primitive key in
+  `capture_mapping_scalar_index_context`):
   retained context, kept or fresh, and never kept for an index or member head
   (`element_capture_emits`). A fixed-length head at any in-bounds index
   (`capture_fixed_index_context`, `capture_mem_fixed_index_context`) has the same. The following
@@ -89,9 +90,11 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   premises and Source member typing is not derived: a struct member of reference type
   (`capture_struct_member_context`, `capture_mem_struct_member_context`, rows from
   `structWidths`), an element `m[k]` of a state variable (`capture_state_index_context`, rows from
-  the contract's `widths`), a reference-typed member `s.f` of a state struct
+  the contract's `widths`; a primitive element in `capture_state_scalar_index_context`), a
+  reference-typed member `s.f` of a state struct
   (`capture_state_member_context`), and a member of primitive type, storage or memory
-  (`capture_struct_scalar_member_context`; its width is derived from `structWidths`, its output
+  (`capture_struct_scalar_member_context`, and of a state struct in
+  `capture_state_scalar_member_context`; its width is derived from `structWidths`, its output
   rows are a premise).
 * Contract, interface and UDVT names: a retained slot at such a type has the erased primitive
   and width (`RetainedBinding.contract_exact`, `RetainedBinding.udvt_exact`), so a name of such a
@@ -138,6 +141,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_mem_reference_index_context
 #check @capture_mapping_index_context
 #check @capture_hashed_mapping_index_context
+#check @capture_mapping_scalar_index_context
 #check @RetainedRows.mapping_under
 #check @capture_fixed_index_context
 #check @capture_mem_fixed_index_context
@@ -193,6 +197,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_struct_member_context
 #check @capture_mem_struct_member_context
 #check @capture_state_index_context
+#check @capture_state_scalar_index_context
+#check @capture_state_scalar_member_context
 #check @capture_state_member_context
 /-! Adjacent: `hoistArgsWith` with the identity callback, not a `captureExpr` run. -/
 #check @hoist_scalar_array_tuple_context
