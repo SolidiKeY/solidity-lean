@@ -57,14 +57,4 @@ example [FreshNames] (el : Elaborated) (c : Compilation) (names : c.Names (progS
     InFragment (progSpin el) :=
   ⟨silent c.C, silent_names names, silent_accepted c.C⟩
 
-/-- `sessionLift_hashes` applies to `spin`: its witness under `SessionLift
-diagramV4` is a lifting compilation. -/
-example (lift : letI : FreshNames := productionNames; SessionLift diagramV4)
-    (el : Elaborated) (F : Roadmap.Fixed)
-    (fragment : letI : FreshNames := productionNames; InFragment (progSpin el)) :
-    letI : FreshNames := productionNames
-    ∃ c : Compilation, Lift diagramV4 F (progSpin el) c := by
-  obtain ⟨c, -, -, -, lifted, -⟩ := sessionLift_hashes lift F _ (progSpin el) fragment
-  exact ⟨c, lifted⟩
-
 end Solidity.Examples.Lowering.Sim.SessionLiftV4
