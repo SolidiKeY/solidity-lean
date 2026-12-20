@@ -54,11 +54,9 @@ import Solidity.Examples.DecisionGivenHeapFixed
 import Solidity.Examples.DecisionGivenHeapNegative
 import Solidity.Examples.DecisionGivenHeapReason
 import Solidity.Examples.DecisionHaltingOrCertificate
-import Solidity.Examples.DecisionHaltingOrReason
 import Solidity.Examples.DecisionHashesChecks
 import Solidity.Examples.DecisionMapping
 import Solidity.Examples.DecisionMemoryCoverageClient
-import Solidity.Examples.DecisionNegativeInstantiation
 import Solidity.Examples.DecisionNestedFixedArray
 import Solidity.Examples.DecisionNormalizationResidue
 import Solidity.Examples.DecisionNumericCompiler
@@ -68,7 +66,6 @@ import Solidity.Examples.DecisionNumericNormalization
 import Solidity.Examples.DecisionNumericTraversal
 import Solidity.Examples.DecisionPrefixNormalizationResidue
 import Solidity.Examples.DecisionQuantLedger
-import Solidity.Examples.DecisionSourceBoundary
 import Solidity.Examples.DecisionUIntFormulaRecognizer
 import Solidity.Examples.DecisionUIntShape
 import Solidity.Examples.DecisionWrittenMemory

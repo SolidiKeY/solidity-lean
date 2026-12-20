@@ -259,7 +259,6 @@ import Solidity.Examples.DecisionGivenHeapNegative
 import Solidity.Examples.DecisionGivenHeapReason
 import Solidity.Examples.DecisionHaltingOrCertificate
 import Solidity.Examples.DecisionHaltingOrGaps
-import Solidity.Examples.DecisionHaltingOrReason
 import Solidity.Examples.DecisionHashCore
 import Solidity.Examples.DecisionHashFamilies
 import Solidity.Examples.DecisionHashFamilyCheck
@@ -280,7 +279,6 @@ import Solidity.Examples.DecisionMemory
 import Solidity.Examples.DecisionMemoryCoverageClient
 import Solidity.Examples.DecisionMemoryFixtureData
 import Solidity.Examples.DecisionMemoryParameterData
-import Solidity.Examples.DecisionNegativeInstantiation
 import Solidity.Examples.DecisionNestedFixedArray
 import Solidity.Examples.DecisionNormalizationResidue
 import Solidity.Examples.DecisionNumericBounds
@@ -300,7 +298,6 @@ import Solidity.Examples.DecisionNumericTwoPrefixFormula
 import Solidity.Examples.DecisionPrefixNormalizationResidue
 import Solidity.Examples.DecisionQuantLedger
 import Solidity.Examples.DecisionResidueReasons
-import Solidity.Examples.DecisionSourceBoundary
 import Solidity.Examples.DecisionSourceChain
 import Solidity.Examples.DecisionSourceDiscovery
 import Solidity.Examples.DecisionSourceInstance
