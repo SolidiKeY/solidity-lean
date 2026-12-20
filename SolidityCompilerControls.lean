@@ -598,6 +598,7 @@ import Solidity.Yul.Compilation.NormalFramedTransportControls
 import Solidity.Yul.Compilation.NormalNumericTransportControls
 import Solidity.Yul.Compilation.NormalStackControls
 import Solidity.Yul.Compilation.NumericExecutionControls
+import Solidity.Yul.Compilation.P20InterfaceV2Controls
 import Solidity.Yul.Compilation.PhysicalHashControls
 import Solidity.Yul.Compilation.PhysicalStoreControls
 import Solidity.Yul.Compilation.QuotientMachineControls

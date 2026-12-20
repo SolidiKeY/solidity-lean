@@ -899,6 +899,7 @@ import Solidity.Yul.Compilation.NormalWordTransportControls
 import Solidity.Yul.Compilation.NumericExecutionControls
 import Solidity.Yul.Compilation.OpenExpressionControls
 import Solidity.Yul.Compilation.P20InterfaceV1Controls
+import Solidity.Yul.Compilation.P20InterfaceV2Controls
 import Solidity.Yul.Compilation.PhysicalHashControls
 import Solidity.Yul.Compilation.PhysicalStoreControls
 import Solidity.Yul.Compilation.QuotientMachineControls
