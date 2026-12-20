@@ -1,6 +1,7 @@
 import Solidity.Frontend.StatementGrammarH28.CatchListCoverage
 
-/-! Try coverage for a fixed identifier call with `BooleanCatchList` clauses; no general
+/-! Constructive try coverage: fixed empty-argument identifier call, no return
+parameters, empty success block, recursive BooleanCatchList clauses. No general
 expression uniqueness or Solidity semantic validity is claimed. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked

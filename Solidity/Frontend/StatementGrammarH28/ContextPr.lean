@@ -1,6 +1,7 @@
 import Solidity.Frontend.StatementGrammarH28.SyntaxPair
 
-/-! Three-token frames (token predicates) for declaration/simple versus path-revert roots. -/
+/-! H31 three-token frames for declaration/simple versus path-revert roots.
+These are token predicates over existing yields, not an alternative AST. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

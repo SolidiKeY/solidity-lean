@@ -1,9 +1,10 @@
 import Solidity.Frontend.ConstantDepth.Rank
 
-/-! # Lookup identities for the declaration graph
+/-! # Lookup identities for the existing declaration graph
 
-The no-clash premise is a projection of the well-formed resolved-unit
-contract, not a replacement resolution check. -/
+The no-clash premise below is an internal projection of the existing
+well-formed resolved-unit contract, not a replacement resolution check.
+-/
 namespace Solidity.Frontend.ConstantDepth
 open Solidity.Source Solidity.Frontend.Static
 

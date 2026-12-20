@@ -3,17 +3,27 @@ import Solidity.Frontend.QualifiedUnits.ReferenceCoverage
 
 /-! Structural adequacy of signature normalization against Source elaboration.
 
-`erase` keeps only the `DeclName` (scope and spelling) of a nominal leaf, as `Source.Syn.tys`
-uses. The premises of `types_sound`/`types_complete` speak only about the nominal leaves written
-in the syntax itself (`references s`): `userTy` versus qualified `nominal` lookup, exactly where
-identities and spellings are meant to differ. Where Source `userTy` cannot follow (unit aliases,
-deeper paths, homonyms visible to its flat environment) the premises fail and the theorems say
-nothing. `TargetControls.adequacy_instance` discharges them for a cross-unit program with a
-same-spelled enum in an unimported unit. The statement concerns `types`, which `normalize` uses.
+`erase` forgets the original declaration identity of a nominal leaf,
+keeping only the `DeclName` (scope and spelling) that `Source.Syn.tys` uses.
+Away from nominal leaves the two elaborators must coincide: `types_sound`
+shows every normalized key list erases to the Source elaboration, and
+`types_complete` shows every type the Source elaborator accepts in a
+supported signature category (type names, parameters, event and error
+parameters, and their lists) normalizes. Their premises speak only about
+the nominal leaves written in the syntax itself (`references s`): `userTy`
+versus qualified `nominal` lookup, exactly where the two are meant to
+differ, identities versus spellings. Where Source `userTy` cannot follow
+(unit aliases, deeper paths, homonyms visible to its flat environment) the
+premises fail for that syntax and the theorems say nothing about it.
+`TargetControls.adequacy_instance` discharges them for a cross-unit program
+with a same-spelled enum in an unimported unit. The statement concerns
+`types`, the parameter elaboration that `normalize` uses.
 
-Array lengths reuse `Source.arrayLen` in both; no constant evaluator is added. This is adequacy
-relative to the existing Source elaborator, not solc type checking (G13) or external Solidity
-correctness. -/
+Array lengths reuse `Source.arrayLen` in both; no constant evaluator is
+added. Struct members and variable declarations are outside signature
+categories and normalize to `none`; `fields_refused` records that. This is
+adequacy relative to the existing Source elaborator, not solc type
+checking (G13) or external Solidity correctness. -/
 namespace Solidity.Frontend.QualifiedUnits.NormalizationAdequacy
 open Solidity.Source SignatureNormalization
 

@@ -1,8 +1,8 @@
 import Solidity.Frontend.StatementGrammarH28.ContextPr
 import Solidity.Frontend.Checked.Prec
 
-/-! Statement-root discrimination under the precedence/path contract, without expression
-uniqueness or parser completeness premises. -/
+/-! Full statement-root discrimination under the existing precedence/path
+contract. Expression uniqueness and parser completeness are not premises. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -125,6 +125,8 @@ theorem simple_revert_root_prefix_distinct {k j : SCtx}
     | _ => cases hr
   | _ => cases hs
 
+/-- Every statement root is distinguished under the existing node contract,
+for arbitrary expression/type/argument atoms and layouts. -/
 theorem statement_root_unique_node_contract {k j : SCtx}
     (s : Syn (.stmt k)) (t : Syn (.stmt j)) (ps : s.precNode = true) (pt : t.precNode = true)
     (L M N P : List Choice) (xs ys : List (List Tok)) (rest tail : List Tok)
@@ -136,6 +138,8 @@ theorem statement_root_unique_node_contract {k j : SCtx}
   · exact False.elim (simple_revert_root_prefix_distinct s t hs ht pt L M N P xs ys rest tail hyS hyT he)
   · exact False.elim (simple_revert_root_prefix_distinct t s ht hs ps N P L M ys xs tail rest hyT hyS he.symm)
 
+/-- Full original precedence/layout contract version; no expression
+uniqueness or successful parser premise is required for root discrimination. -/
 theorem statement_root_unique {k j : SCtx}
     (s : Syn (.stmt k)) (t : Syn (.stmt j)) (ps : s.prec = true) (pt : t.prec = true)
     (L M N P : List Choice) (xs ys : List (List Tok)) (rest tail : List Tok)

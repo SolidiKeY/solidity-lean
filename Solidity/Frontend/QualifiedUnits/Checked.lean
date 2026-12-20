@@ -1,8 +1,8 @@
 import Solidity.Frontend.QualifiedUnits.Specification
 
-/-! Checked declaration resolution. Errors distinguish missing names, ambiguous identities and a
-lexically shadowing local. Every proper prefix must have one identity; the terminal may be a
-coherent overload set. -/
+/-! Checked declaration resolution. Errors distinguish missing names,
+ambiguous identities and a lexically shadowing local. Every proper prefix
+must have one identity; the terminal may be a coherent overload set. -/
 namespace Solidity.Frontend.QualifiedUnits
 open Solidity.Source Solidity.Frontend.Static
 

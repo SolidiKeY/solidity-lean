@@ -1,7 +1,8 @@
 import Solidity.Frontend.StatementGrammarH28.ParenAtoms
 
-/-! Parenthesis balance over all statement dependency constructors and matching expression-header
-splitting; no expression uniqueness or assumed parser success. -/
+/-! Universal parenthesis balance over all79 statement dependency constructors
+and matching actual expression-header splitting. H31 proof-only atom inspection;
+no expression uniqueness, assumed parser success or producer change. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

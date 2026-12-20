@@ -2,9 +2,10 @@ import Solidity.Frontend.OverrideValidation.Identity
 
 /-!
 # Reading all override-capable families from existing Source declarations
-These are projections and type computations on Source syntax and types, not a second AST. A getter
-remains the original state-variable declaration; its generated external signature never replaces
-its declaration identity.
+
+These are projections and type computations on S00/S01, not a second AST.
+A getter remains the original state-variable declaration. In particular,
+its generated external signature never replaces its declaration identity.
 -/
 
 namespace Solidity.Frontend.OverrideValidation
@@ -67,7 +68,7 @@ def mutability (d : Decl) : Option Mutability :=
 /-- Public variables provide their getter without a user-written body. -/
 def implemented (d : Decl) : Bool := family d == some .getter || d.hasBody
 
-/-- Value return types for a struct getter omit arrays and mappings. -/
+/-- S01's value return types for a struct getter omit arrays and mappings. -/
 def getterField (t : STy) : Bool :=
   match t with
   | .array .. | .mapping .. => false

@@ -212,6 +212,7 @@ theorem memberNamesB_iff {E : Env} {c : Node E} : memberNamesB E c = true ↔ Me
     Bool.not_eq_true', Bool.eq_false_iff, ne_eq, ownB_iff, frontierB_iff, namespaceConflictB_iff]
   grind
 
+/-- Lists and edge compatibility are both checked for each own declaration. -/
 def DeclarationOverrides (E : Env) (c d : Node E) : Prop :=
   OverrideLists E c d ∧ (∀ f, OverrideFrontier E c d f → Compatible E f.decl d.decl) ∧ NoCrossFamily E c d
 

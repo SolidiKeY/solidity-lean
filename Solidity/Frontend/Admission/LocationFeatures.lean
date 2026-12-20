@@ -130,6 +130,7 @@ def dataLocationFieldsAt {c : Cat} (s : Syn c) : List DataLoc :=
     (fun _ _ => [])
     (fun _ => [])
 
+/-- Every independently specified explicit field is collected. -/
 theorem DirectDataLocation.mem_fields {c : Cat} {s : Syn c} {loc : DataLoc}
     (field : DirectDataLocation s loc) : loc ∈ dataLocationFieldsAt s := by
   cases field <;> exact List.mem_singleton_self _
@@ -154,6 +155,7 @@ theorem dataLocationFieldsAt_sound {c : Cat} (s : Syn c) (loc : DataLoc)
       exact .variable ty loc name
   | _ => exact False.elim (List.not_mem_nil present)
 
+/-- Exact direct-field membership against the independent relation. -/
 theorem dataLocationFieldsAt_iff {c : Cat} (s : Syn c) (loc : DataLoc) :
     loc ∈ dataLocationFieldsAt s ↔ DirectDataLocation s loc :=
   ⟨dataLocationFieldsAt_sound s loc,DirectDataLocation.mem_fields⟩
@@ -164,6 +166,7 @@ def dataLocationFeature : DataLoc → Feature
   | .storage => .storageLocation
   | .calldata => .calldataLocation
 
+/-- Uses retain actual declarations/sites and explicit location values. -/
 def declarationLocationUses (E : Env) : List (DeclarationOccurrence × DataLoc) :=
   declarationFieldUses E dataLocationFieldsAt
 
@@ -179,6 +182,7 @@ theorem declarationLocationUses_iff (E : Env) (site : DeclarationOccurrence)
 def declarationLocationFeatures (E : Env) : List Feature :=
   (declarationLocationUses E).map fun use => dataLocationFeature use.2
 
+/-- Each feature has an actual declaration/site/location witness, and each such explicit field contributes its feature. -/
 theorem declarationLocationFeatures_iff (E : Env) (f : Feature) :
     f ∈ declarationLocationFeatures E ↔
       ∃ (site : DeclarationOccurrence) (loc : DataLoc),
@@ -223,6 +227,7 @@ theorem explicitLocationUnit_features (place : Option DataLoc) :
       place.toList.map dataLocationFeature := by
   cases place <;> rfl
 
+/-- Positive declaration coverage is nonempty for every explicit location. -/
 theorem unused_parameter_location_reported (loc : DataLoc) :
     dataLocationFeature loc ∈ declarationLocationFeatures (explicitLocationUnit (some loc)).env := by
   rw [explicitLocationUnit_features]

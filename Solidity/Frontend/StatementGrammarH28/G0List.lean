@@ -1,6 +1,7 @@
 import Solidity.Source.Syntax
 
-/-! Gate G0 typed list observations; public views retain the exact element category. -/
+/-! Gate G0 typed list observations. Motives generalise every Syn category;
+public views retain the exact element category. No alternate AST is introduced. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source
 

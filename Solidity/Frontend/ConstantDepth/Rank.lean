@@ -1,10 +1,13 @@
 import Solidity.Frontend.Static.Consts
 
-/-! # Finite ranks for the named-constant graph
+/-!
+# Finite ranks for the existing named-constant graph
 
-The rank counts entries of `constNodes` reachable from a node, itself included.
-Duplicate entries can increase the rank, but not past the declaration count.
-Acyclicity makes each dependency remove at least the parent entry. -/
+No declarations are deduplicated and no lookup is replaced. The rank counts
+entries of `constNodes` reachable from a node, including the node itself.
+Duplicate entries can increase the rank, but cannot exceed the declaration
+count. Acyclicity makes each dependency remove at least the parent entry.
+-/
 
 namespace Solidity.Frontend.ConstantDepth
 

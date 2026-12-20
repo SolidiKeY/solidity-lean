@@ -1,10 +1,15 @@
 import Solidity.Frontend.QualifiedUnits.Checked
 import Solidity.Frontend.QualifiedUnits.Controls
 
-/-! Preserved inherited-overload counterexample (QN-SIG): a remaining required-gate failure, not
-correct Solidity candidate collection. The nearest-name graph drops a base function with a
-different parameter type that compiler fixtures accept, also with same-spelled parameter types in
-different units. Full acceptance must fail until this gap is resolved. -/
+/-!
+# Preserved inherited-overload counterexample (QN-SIG)
+
+These theorems witness a remaining required-gate failure, not correct
+Solidity candidate collection. The current nearest-name graph drops a base
+function with a different parameter type. Compiler fixtures independently
+accept that overload, including when parameter types have same spelling in
+different units. Full acceptance must fail until this gap is resolved.
+-/
 namespace Solidity.Frontend.QualifiedUnits.SignatureGap
 open Solidity.Source Controls
 

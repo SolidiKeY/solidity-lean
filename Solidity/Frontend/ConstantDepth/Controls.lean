@@ -2,11 +2,20 @@ import Solidity.Frontend.ConstantDepth.Correspondence
 
 /-! # Constant-depth controls
 
-Kernel-checked (`decide`) controls on `evalConst`/`nconstP`/`rank`/`acyclicB`.
-Each acyclic, clash-free unit instantiates `evalConst_iff`/`evalConst_none_iff`.
-The cyclic unit fails the contract, so only `evalConst_sound` applies: its
-members are shown refused, not shown to lack a `TEval` value (that is
-`InferExamples.cyc_nc`, for a separate `A ↔ B` unit). -/
+Kernel-checked (`decide`) controls for the declaration-derived bound, on the
+real `evalConst`/`nconstP`/`rank`/`acyclicB`:
+- a chain whose rank equals the declaration count, and one whose rank is one
+  below it (in both, one level fewer than the rank refuses);
+- a shared diamond; contract scopes with inheritance and shadowing;
+- duplicate declarations; used and unused cycles; a qualified member
+  reference; overflow refusal.
+
+Each acyclic, clash-free unit instantiates `evalConst_iff`/`evalConst_none_iff`,
+so its decided values and refusals are exactly the `TEval` facts. For the cyclic
+unit the contract fails, so only soundness (`evalConst_sound`) applies and its
+members are shown refused by `evalConst`, not shown to lack a `TEval` value
+(the existing `InferExamples.cyc_nc` proves that for a separate `A ↔ B` unit).
+-/
 namespace Solidity.Frontend.ConstantDepth.Controls
 open Solidity.Source Solidity.Frontend.Static Solidity.Frontend.ConstantDepth
 
@@ -151,8 +160,9 @@ theorem unused_cycle_teval : TEval cyclicE none (.ident "M") (some .u256, Q.ofIn
 /-! ## Qualified references
 
 `uint256 constant V = K.X;` with `contract K { uint256 constant X = 5; }`: the
-member access contributes only the path `K` (`Syn.paths`), so the graph has
-no edge to `K.X` and `TEval` (no member rule) gives no value. -/
+member access contributes only the path `K` (`Syn.paths`), so the existing
+graph has no edge to `K.X` and the existing typed evaluation (`TEval` has no
+member rule) gives no value. Recorded as existing behaviour, not changed here. -/
 def qualifiedE : Env := (Syn.unit (listTop [
   .contract false "K" .none .nil (.cons (memberConst "X" (num 5)) .nil),
   fileConst "V" (.member (.ident "K") "X")])).env

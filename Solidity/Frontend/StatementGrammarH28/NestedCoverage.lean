@@ -1,7 +1,8 @@
 import Solidity.Frontend.StatementGrammarH28.BlockLeafCoverage
 
-/-! Syntax-derived nesting fuel for recursive control/block item lists. Zero internal locations,
-arbitrary suffix/layout/EOF, as in the control-leaf coverage. -/
+/-! Syntax-derived nesting fuel for recursive control/block item lists.
+No expressions or producer interfaces are changed. Zero internal locations,
+arbitrary suffix/layout/EOF, as in the existing control-leaf coverage. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -111,6 +112,8 @@ theorem step_unchecked_of_coverage (n : Nat) (l : Bool)
   rw [item_unchecked_prefix, hb]
   rfl
 
+/-- Every parsing success used by composition is derived recursively from
+NestedItems; the final theorem has no assumed successful parse premise. -/
 theorem nested_items_at {k : SCtx} {xs : Syn (.list (.item k))}
     {ts : List Tok} {d : Nat} (h : NestedItems xs ts d) :
     ∀ fuel, d + 3 ≤ fuel → ItemsAt xs ts fuel := by
@@ -173,7 +176,9 @@ theorem nested_items_at {k : SCtx} {xs : Syn (.list (.item k))}
           (ihb (n + b + 3) (by omega)) s)
     · exact iht fuel (by omega)
 
-/-- Three fuel units per nested block, two per unchecked wrapper; loop fuel is from token length. -/
+/-- Sufficient nesting fuel is derived from the indexed syntax relation:
+three units per ordinary nested block, two per unchecked wrapper. List-loop
+fuel is independently derived from the actual token length. -/
 theorem nested_block_coverage {k : SCtx} {xs : Syn (.list (.item k))}
     {ts : List Tok} {d : Nat} (h : NestedItems xs ts d) (n : Nat) (s : St) :
     block (n + d + 4) k (blockInput ts s) = .ok (Syn.block xs, s) :=

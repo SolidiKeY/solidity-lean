@@ -3,11 +3,14 @@ import Solidity.Frontend.OverrideValidation.Routes
 
 /-!
 # Declaration edges and inherited frontiers
-The graph reads the resolved Env. Path lookup is the Source name-resolution boundary; override
-traversal does not call `baseFns`, `inheritedVersion`, `dedupScope`, `ownFns` or `finalVersion`.
-The propositional rules below quantify declaration positions and routes; their Boolean
-implementations enumerate those positions independently. This module alone does not check
-override legality or graph pruning.
+
+The graph reads the existing resolved Env. Path lookup is the existing Source
+name-resolution boundary; override traversal does not call `baseFns`,
+`inheritedVersion`, `dedupScope`, `ownFns` or `finalVersion`.
+
+The propositional rules below quantify declaration positions and routes.
+Their Boolean implementations enumerate those positions independently.
+This module alone does not check override legality or graph pruning.
 -/
 
 namespace Solidity.Frontend.OverrideValidation
@@ -55,8 +58,8 @@ def ownB (E : Env) (owner d : Node E) : Bool :=
 /-- Ordinary functions and generated public getters share an override namespace. -/
 def ordinaryB (d : Decl) : Bool := family d == some .function || family d == some .getter
 
-/-- A signature comparison primitive; location erasure is Source's
-type equality, not an override-frontier helper. -/
+/-- A signature comparison primitive; location erasure is Source S01’s
+existing type equality, not an override-frontier helper. -/
 def Params (E : Env) (d f : Decl) : Prop :=
   ∃ ps rs qs ss, signature E d = some (ps, rs) ∧
     signature E f = some (qs, ss) ∧ STy.sameListUpToLoc ps qs = true
@@ -118,6 +121,7 @@ def frontierB (E : Env) (c request chosen : Node E) : Bool :=
 def inherited (E : Env) (c request : Node E) : List (Node E) :=
   (nodes E).filter (frontierB E c request)
 
+/-- Every actual position occurs in the finite enumeration. -/
 theorem mem_nodes {E : Env} (d : Node E) : d ∈ nodes E :=
   List.mem_ofFn.mpr ⟨d, rfl⟩
 

@@ -2,9 +2,12 @@ import Solidity.Source.Resolve
 
 /-!
 # Exact, deterministic C3 merge traces
-The relation never calls `Env.merge`. Residual empty lists are ignored; the first admissible head
-is removed globally, and only an empty residual succeeds. The producer correspondence specializes
-it to contract-name strings; the name-to-position graph lift remains a separate obligation.
+
+The relation never calls `Env.merge`. Residual empty lists are ignored; the
+first admissible head is removed globally, and only an empty residual succeeds.
+The relation is generic, including declaration-position identities (`Nat`).
+The producer correspondence specializes it to contract-name strings; the
+name-to-position graph lift remains a separate obligation.
 -/
 namespace Solidity.Frontend.C3Exactness
 open Solidity.Source
@@ -40,8 +43,10 @@ inductive Stuck : List (List α) → Prop where
   | here {ls} : Obstruction ls → Stuck ls
   | step {ls h} : first (active ls) = some h → Stuck (residual ls h) → Stuck ls
 
+/-- Empty residuals have no candidate. -/
 theorem first_empty : first ([] : List (List α)) = none := rfl
 
+/-- One positive unit of fuel unfolds exactly one independent trace step. -/
 theorem merge_succ (n : Nat) (ls : List (List String)) :
     Env.merge (n + 1) ls =
       if (active ls).isEmpty then some [] else
@@ -49,6 +54,7 @@ theorem merge_succ (n : Nat) (ls : List (List String)) :
         | none => none
         | some h => (Env.merge n (residual ls h)).map (h :: ·) := rfl
 
+/-- Every successful implementation run produces an independent trace. -/
 theorem merge_sound : ∀ (n : Nat) (ls : List (List String)) (out : List String),
     Env.merge n ls = some out → Trace ls out
   | 0, _, _, h => by cases h
@@ -69,6 +75,7 @@ theorem merge_sound : ∀ (n : Nat) (ls : List (List String)) (out : List String
           subst h
           exact .step hf (merge_sound n _ rest ho)
 
+/-- A trace of length `k` succeeds with `k + 1` fuel, including termination. -/
 theorem Trace.complete {ls : List (List String)} {out : List String}
     (t : Trace ls out) : ∀ n, out.length < n → Env.merge n ls = some out := by
   induction t with
@@ -90,6 +97,7 @@ theorem Trace.complete {ls : List (List String)} {out : List String}
       simp only [Bool.false_eq_true, if_false, Option.map_eq_some_iff]
       exact ⟨_, ih n (by simpa only [List.length_cons] using Nat.lt_of_succ_lt_succ hn), rfl⟩
 
+/-- Successful traces are unique directly from deterministic leftmost choice. -/
 theorem Trace.unique {ls : List (List α)} {a b : List α}
     (ha : Trace ls a) (hb : Trace ls b) : a = b := by
   induction ha generalizing b with
@@ -105,6 +113,7 @@ theorem Trace.unique {ls : List (List α)} {a b : List α}
       subst h'
       exact congrArg (h :: ·) (ih ht')
 
+/-- Success requires a terminal observation after every emitted head. -/
 theorem merge_fuel : ∀ (n : Nat) (ls : List (List String)) (out : List String),
     Env.merge n ls = some out → out.length < n
   | 0, _, _, h => by cases h
@@ -125,35 +134,42 @@ theorem merge_fuel : ∀ (n : Nat) (ls : List (List String)) (out : List String)
           simp only [List.length_cons]
           omega
 
+/-- Exact correspondence at every fuel, including zero and the empty input. -/
 theorem merge_iff {n : Nat} {ls : List (List String)} {out : List String} :
     Env.merge n ls = some out ↔ Trace ls out ∧ out.length < n :=
   ⟨fun h => ⟨merge_sound n ls out h, merge_fuel n ls out h⟩,
     fun h => h.1.complete n h.2⟩
 
+/-- The admissibility test is precisely absence from every residual tail. -/
 theorem admissible_iff (ls : List (List α)) (h : α) :
     admissible ls h = true ↔ ∀ l ∈ ls, h ∉ l.drop 1 := by
   simp only [admissible, List.all_eq_true, Bool.not_eq_true', List.contains_eq_mem,
     decide_eq_false_iff_not]
 
+/-- Selection explicitly records the rejected prefix before the chosen head. -/
 theorem first_iff (ls : List (List α)) (h : α) :
     first ls = some h ↔ ∃ pre l post, ls = pre ++ l :: post ∧
       l.head?.filter (admissible ls) = some h ∧
       ∀ earlier ∈ pre, earlier.head?.filter (admissible ls) = none :=
   List.findSome?_eq_some_iff
 
+/-- A selected head occurs in the original input, even with empty lists. -/
 theorem first_mem {ls : List (List α)} {h : α}
     (hf : first (active ls) = some h) : h ∈ ls.flatten := by
   obtain ⟨l, hl, hs⟩ := List.exists_of_findSome?_eq_some hf
   have hh : l.head? = some h := (Option.filter_eq_some_iff.mp hs).1
   exact List.mem_flatten.mpr ⟨l, (List.mem_filter.mp hl).1, List.mem_of_mem_head? hh⟩
 
+/-- Removing empty lists preserves the finite multiset of occurrences. -/
 theorem flatten_active (ls : List (List α)) : (active ls).flatten = ls.flatten :=
   List.flatten_filter_ne_nil
 
+/-- Global removal corresponds to filtering the concatenation. -/
 theorem flatten_residual (ls : List (List α)) (h : α) :
     (residual ls h).flatten = ls.flatten.filter (· ≠ h) := by
   rw [residual, ← List.filter_flatten, flatten_active]
 
+/-- Each selected head strictly decreases the total number of occurrences. -/
 theorem residual_decreases {ls : List (List α)} {h : α}
     (hf : first (active ls) = some h) :
     (residual ls h).flatten.length < ls.flatten.length := by
@@ -162,6 +178,7 @@ theorem residual_decreases {ls : List (List α)} {h : α}
   exact ⟨h, first_mem hf, by simp only [ne_eq, not_true_eq_false, decide_false,
     Bool.false_eq_true, not_false_eq_true]⟩
 
+/-- An arbitrary successful trace is bounded by the finite input occurrences. -/
 theorem Trace.length_le {ls : List (List α)} {out : List α}
     (t : Trace ls out) : out.length ≤ ls.flatten.length := by
   induction t with
@@ -171,6 +188,7 @@ theorem Trace.length_le {ls : List (List α)} {out : List α}
     simp only [List.length_cons]
     omega
 
+/-- Every finite input either has a successful trace or a finite obstruction certificate. -/
 theorem trace_or_stuck (ls : List (List α)) : (∃ out, Trace ls out) ∨ Stuck ls := by
   suffices ∀ n (ls : List (List α)), ls.flatten.length = n →
       (∃ out, Trace ls out) ∨ Stuck ls from this _ ls rfl
@@ -189,6 +207,7 @@ theorem trace_or_stuck (ls : List (List α)) : (∃ out, Trace ls out) ∨ Stuck
       · exact .inl ⟨hd :: out, .step hf ht⟩
       · exact .inr (.step hf hs)
 
+/-- Obstruction certificates exclude every successful deterministic trace. -/
 theorem Stuck.not_trace {ls : List (List α)} (hs : Stuck ls) :
     ∀ {out}, ¬ Trace ls out := by
   induction hs with
@@ -206,12 +225,14 @@ theorem Stuck.not_trace {ls : List (List α)} (hs : Stuck ls) :
       subst h'
       exact ih ht'
 
+/-- A genuine ordering obstruction fails at every amount of implementation fuel. -/
 theorem Stuck.merge_none {ls : List (List String)} (hs : Stuck ls) (n : Nat) :
     Env.merge n ls = none := by
   cases he : Env.merge n ls with
   | none => rfl
   | some out => exact False.elim (hs.not_trace (merge_sound n ls out he))
 
+/-- At arbitrary fuel, failure is exactly obstruction or an insufficient trace budget. -/
 theorem merge_none_iff {ls : List (List String)} {n : Nat} :
     Env.merge n ls = none ↔ Stuck ls ∨ ∃ out, Trace ls out ∧ n ≤ out.length := by
   constructor
@@ -238,6 +259,7 @@ theorem merge_none_iff {ls : List (List String)} {n : Nat} :
 /-- The finite input occurrence count plus one is a constructive sufficient fuel bound. -/
 def fuelBound (ls : List (List α)) : Nat := ls.flatten.length + 1
 
+/-- At the constructive input bound, failure means genuine C3 obstruction. -/
 theorem merge_bound_none_iff (ls : List (List String)) :
     Env.merge (fuelBound ls) ls = none ↔ Stuck ls := by
   rw [merge_none_iff]
@@ -249,11 +271,13 @@ theorem merge_bound_none_iff (ls : List (List String)) :
       omega
   · exact Or.inl
 
+/-- Exact merge/trace correspondence at the constructive finite-input bound. -/
 theorem merge_bound_iff (ls : List (List String)) (out : List String) :
     Env.merge (fuelBound ls) ls = some out ↔ Trace ls out := by
   rw [merge_iff]
   exact ⟨And.left, fun ht => ⟨ht, by have hb := ht.length_le; unfold fuelBound; omega⟩⟩
 
+/-- Exact membership is a property of the independent trace, at every identity type. -/
 theorem Trace.mem_iff {ls : List (List α)} {out : List α}
     (t : Trace ls out) (x : α) : x ∈ out ↔ x ∈ ls.flatten := by
   induction t with
@@ -272,6 +296,7 @@ theorem Trace.mem_iff {ls : List (List α)} {out : List α}
       · exact .inl he
       · exact .inr ⟨hx, he⟩
 
+/-- Global removal ensures that a successful trace never repeats an identity. -/
 theorem Trace.nodup {ls : List (List α)} {out : List α}
     (t : Trace ls out) : out.Nodup := by
   induction t with
@@ -284,12 +309,14 @@ theorem Trace.nodup {ls : List (List α)} {out : List α}
     have hn := (List.mem_filter.mp hx).2
     simp only [ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true] at hn
 
+/-- A chosen head is absent from every active tail. -/
 theorem first_head {ls : List (List α)} {h : α} (hf : first ls = some h) :
     (∃ l ∈ ls, l.head? = some h) ∧ ∀ l ∈ ls, h ∉ l.drop 1 := by
   obtain ⟨l, hl, hs⟩ := List.exists_of_findSome?_eq_some hf
   obtain ⟨hh, ha⟩ := Option.filter_eq_some_iff.mp hs
   exact ⟨⟨l, hl, hh⟩, (admissible_iff ls h).mp ha⟩
 
+/-- Removing an admissible head either peels that head or preserves the list. -/
 theorem filter_head {l : List α} {h : α} (ht : h ∉ l.drop 1) :
     (l.head? = some h → l = h :: l.filter (· ≠ h)) ∧
       (h ∉ l → l.filter (· ≠ h) = l) := by
@@ -309,6 +336,7 @@ theorem filter_head {l : List α} {h : α} (ht : h ∉ l.drop 1) :
     exact List.filter_eq_self.mpr (fun x hx => by
       simp only [ne_eq, decide_eq_true_eq]; intro he; subst he; exact hn hx)
 
+/-- Every original list occurs in order in a successful independent trace. -/
 theorem Trace.local_order {ls : List (List α)} {out : List α}
     (t : Trace ls out) : ∀ l ∈ ls, l.Sublist out := by
   induction t with
@@ -343,6 +371,7 @@ theorem Trace.local_order {ls : List (List α)} {out : List α}
     · rw [← (filter_head htail).2 hin]
       exact hsub.cons h
 
+/-- No selected head means every actual head has a concrete blocking tail. -/
 theorem first_none_iff (ls : List (List α)) :
     first ls = none ↔ ∀ l ∈ ls, ∀ h, l.head? = some h →
       ∃ blocking ∈ ls, h ∈ blocking.drop 1 := by
@@ -350,6 +379,7 @@ theorem first_none_iff (ls : List (List α)) :
     admissible, Bool.not_eq_true, List.all_eq_false, Bool.not_eq_true,
     Bool.not_eq_false', List.contains_eq_mem, decide_eq_true_eq]
 
+/-- A checked obstruction provides a nonempty residue and a blocker for every head. -/
 theorem obstruction_iff (ls : List (List α)) :
     Obstruction ls ↔ active ls ≠ [] ∧ ∀ l ∈ active ls, ∀ h,
       l.head? = some h → ∃ blocking ∈ active ls, h ∈ blocking.drop 1 := by

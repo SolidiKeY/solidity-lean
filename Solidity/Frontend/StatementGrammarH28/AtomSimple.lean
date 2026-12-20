@@ -1,14 +1,22 @@
 import Solidity.Frontend.StatementGrammarH28.AtomConditional
 
-/-! Simple statements (`declVar`, `declTuple`, `exprStmt`) over the exposed premise `SimpleAtom`
-on the `simple` parser, with a `simpleHead` first token. The premise is proved here only for
-identifier expression statements; no expression completeness or uniqueness is claimed. -/
+/-! Simple statements over a stated premise on the `simple` parser.
+
+A simple statement (`declVar`, `declTuple`, `exprStmt`) enters only through
+the exposed premise `SimpleAtom`: its tokens parse back, by the existing
+`simple` parser, to exactly that tree before `;`, at every fuel of at least
+the stated budget. Its first token must be one that the statement, item and
+block-loop dispatchers send to `simpleStmt` (`simpleHead`). The premise is
+proved here only for identifier expression statements; no expression
+completeness or expression uniqueness (SOL-EU) is claimed. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
-/-- A conservative subset of the tokens that `stmt`, `item` and the block loop send to
-`simpleStmt` (`revert` expression statements are `revertExpr` in `AtomNested`); `else`, `catch`
-and `;` are excluded for the no-else and no-catch frames and the `for` header's `eat ;`. -/
+/-- A conservative subset of the tokens that `stmt`, `item` and the block
+loop send to `simpleStmt`: no statement keyword, `unchecked`, brace or the
+contextual identifier `revert` (its expression statements are `revertExpr`
+in `AtomNested`); `else`, `catch` and `;` are excluded too, for the no-else
+and no-catch frames and the `for` header's `eat ;`. -/
 def simpleHead : Tok → Bool
   | .kw k => !(k == .if_ || k == .for_ || k == .while_ || k == .do_ || k == .continue_ ||
       k == .break_ || k == .try_ || k == .return_ || k == .emit || k == .assembly ||
@@ -50,6 +58,7 @@ theorem simple_head_cons {ss : List Tok} (h : simpleHeadList ss = true) :
   | nil => cases h
   | cons t rest => exact ⟨t, rest, rfl, h⟩
 
+/-- A simple statement does not start with `else`. -/
 theorem simple_no_else {ss : List Tok} (h : simpleHeadList ss = true) (rest : List Tok) (s : St) :
     NoFollowingElse (locatedInput (ss ++ rest) s) := by
   obtain ⟨t, tail, rfl, ht⟩ := simple_head_cons h

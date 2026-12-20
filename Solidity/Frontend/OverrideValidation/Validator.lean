@@ -2,11 +2,13 @@ import Solidity.Frontend.OverrideValidation.Selection
 import Solidity.Frontend.OverrideValidation.Extraction
 
 /-!
-# Independent override graph validator
-The input is one resolved Source Env. This candidate does not replace InheritanceOK/inheritanceB or
-G15 admission. It validates original declarations and graph edges, then supplies original-identity
-implementation selections. Expression/body typing, constructor arguments and using-for resolution
-stay at their existing boundaries; no compiler parity for those is claimed here.
+# Additive independent G14 override graph validator
+
+The input is one existing resolved Source Env. This candidate does not replace
+InheritanceOK/inheritanceB or G15 admission. It validates original declarations
+and graph edges, then supplies original-identity implementation selections.
+G13 expression/body typing, constructor arguments and using-for resolution stay
+at their existing boundaries; no compiler parity for those is claimed here.
 -/
 namespace Solidity.Frontend.OverrideValidation
 open Solidity.Source

@@ -1,16 +1,27 @@
 import Solidity.Frontend.StatementGrammarH28.AtomAsm
 import Solidity.Frontend.StatementGrammarH28.G0Nodes
 
-/-! Arbitrarily nested statements and item lists over expression atoms: `AtomStmt`, `AtomItems`,
-`AtomCatch` and `AtomCatches` are mutual relations over the indexed syntax (no alternate AST).
-Sub-trees outside the statement grammar enter only through exposed premises on their own
-sub-parsers (`ExprAtomRparen`, `ExprAtomSemi`, `SimpleAtom`, `PathAtom`, `ArgsAtom`,
-`ExprAtomBrace`, `ExprAtomReturns`, `RetsAtom`, `ParamsAtom`, `YulBodyAtom`, `FlagsAtom`);
-expression parser completeness and expression uniqueness are not claimed. The else-bearing
-constructor keeps the closed-then contract. Coverage takes the else frame and the catch frame
-`CatchFrame` (only a catch-open statement needs a following token other than `catch`). Parser
-success is derived by mutual structural recursion on the witness, with a budget computed from
-the syntax; no successful parse is assumed. -/
+/-! Arbitrarily nested statements and item lists over expression atoms.
+
+`AtomStmt`, `AtomItems`, `AtomCatch` and `AtomCatches` are mutual relations
+over the existing indexed syntax (no alternate AST): blocks of arbitrary
+width and depth, empty return, break and continue in their intrinsic
+contexts, `return e;`, `unchecked` items in their permitted context,
+`if`/`while`/`do` with atom conditions, `for` with an optional simple
+initialiser and optional atom condition and update (`OptAtom`), simple
+statements, `emit`/`revert`, contextual `revert` expression statements
+(`revertExpr`), `try` with or without `returns` and any number of plain or
+signature catch clauses, and `assembly`. Sub-trees outside the statement
+grammar enter only through exposed premises on their own sub-parsers
+(`ExprAtomRparen`, `ExprAtomSemi`, `SimpleAtom`, `PathAtom`, `ArgsAtom`,
+`ExprAtomBrace`, `ExprAtomReturns`, `RetsAtom`, `ParamsAtom`, `YulBodyAtom`,
+`FlagsAtom`); expression parser completeness and expression uniqueness
+(SOL-EU) are not claimed. The else-bearing constructor keeps exactly the
+existing closed-then contract. Coverage takes the existing else frame and
+the catch frame `CatchFrame` (only a catch-open statement, whose last
+sub-statement is a `try`, needs a following token other than `catch`). All
+parser success is derived by mutual structural recursion on the witness,
+with a budget computed from the syntax; no successful parse is assumed. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -19,7 +30,8 @@ def ExprAtomSemi (e : Syn .expr) (es : List Tok) (a : Nat) : Prop :=
   ∀ (n : Nat) (s : St),
     expr (n + a) (locatedInput (es ++ [.punct .semi]) s) = .ok (e, punctBefore .semi s)
 
-/-- Nonempty and not starting with `;` (`return;` is the empty return). -/
+/-- The atom is nonempty and does not start with the terminator
+(`return;` is the empty return). -/
 def NoSemiHead (es : List Tok) : Prop := es ≠ [] ∧ es.head? ≠ some (.punct .semi)
 
 theorem bool_atom_semi (b : Bool) : ExprAtomSemi (.lit (.bool b)) [.bool b] 5 :=
@@ -28,8 +40,9 @@ theorem bool_atom_semi (b : Bool) : ExprAtomSemi (.lit (.bool b)) [.bool b] 5 :=
 theorem ident_atom_semi (x : String) : ExprAtomSemi (.ident x) [.ident x] 5 :=
   fun _ _ => rfl
 
-/-- An optional expression atom before `p` (a `for` header's condition before `;` or update
-before `)`). -/
+/-- An optional expression atom before the punctuation `p` (a `for` header's
+condition before `;` or update before `)`): absent with no tokens, or present
+under the exposed atom premise with a nonempty token list not starting with `p`. -/
 inductive OptAtom (p : Punct) : Syn (.opt .expr) → List Tok → Nat → Prop where
   | none : OptAtom p .none [] 0
   | some {e : Syn .expr} {es : List Tok} {a : Nat} :
@@ -57,6 +70,7 @@ theorem isP_false_of_head {p : Punct} {es : List Tok} (hn : es ≠ [])
   rw [hb]
   rfl
 
+/-- The optional-expression parser on an optional atom. -/
 theorem opt_atom_coverage {p : Punct} {c : Syn (.opt .expr)} {cs : List Tok} {a : Nat}
     (h : OptAtom p c cs a) (n : Nat) (s : St) :
     optExprBefore (n + a + 1) p (locatedInput (cs ++ [.punct p]) s) = .ok (c, punctBefore p s) := by
@@ -191,7 +205,8 @@ inductive AtomItems : {k : SCtx} → Syn (.list (.item k)) → List (List Tok) �
       AtomItems (.cons (.uncheckedItem (.block ys)) xs)
         ((.kw .unchecked :: braces qs.flatten) :: parts) (max (c + 2) b)
 
-/-- Catch clauses; signature parameters enter through the exposed `ParamsAtom` premise. -/
+/-- Catch clauses with item-list bodies; signature parameters enter through
+the exposed `ParamsAtom` premise. -/
 inductive AtomCatch : {k : SCtx} → Syn (.catchClause k) → List Tok → Nat → Prop where
   | plain {k : SCtx} {xs : Syn (.list (.item k))} {parts : List (List Tok)} {b : Nat} :
       AtomItems xs parts b →
@@ -408,7 +423,8 @@ theorem for_atom_step {u : Bool} {c v : Syn (.opt .expr)} {cs vs : List Tok} {ca
   rw [hb]
   rfl
 
-/-- One `for` statement with a simple initialiser and optional atom condition and update. -/
+/-- One `for` statement with a simple-statement initialiser and optional atom
+condition and update, given its body. -/
 theorem for_init_step {u : Bool} {x : Syn .simple} {ss : List Tok} {a : Nat}
     {c v : Syn (.opt .expr)} {cs vs : List Tok} {ca va : Nat}
     (hx : SimpleAtom x ss a) (hh : simpleHeadList ss = true)
@@ -745,6 +761,7 @@ theorem atom_items_unchecked_coverage {l : Bool} {xs : Syn (.list (.item ⟨l, t
   rw [uncheckedInput_eq, item_unchecked_prefix, atom_items_block_coverage h]
   rfl
 
+/-- A statement with no `try` node anywhere is not catch-open. -/
 theorem catchOpen_false_of_no_try : {k : SCtx} → (x : Syn (.stmt k)) →
     Ctor.tryStmt ∉ x.nodes.map Node.ctor → catchOpen x = false
   | _, .ifStmt c t .none, h => catchOpen_false_of_no_try t (fun ht => h (by
@@ -782,6 +799,7 @@ theorem atom_stmt_coverage_no_try {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok}
     (hf : StatementFrame x s) : stmt (n + d + 6) k (locatedInput ts s) = .ok (x, s) :=
   atom_stmt_coverage hx n s hf (catch_frame_of_no_try x s h)
 
+/-- The root keeps the immutable precedence node contract. -/
 theorem atom_stmt_node {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok} {d : Nat}
     (h : AtomStmt x ts d) : x.precNode = true := by
   cases h with
@@ -794,7 +812,8 @@ theorem atom_stmt_nearest_else {k : SCtx} {c : Syn .expr} {t e : Syn (.stmt k)}
     {ts : List Tok} {d : Nat} (h : AtomStmt (.ifStmt c t (.some e)) ts d) : ¬ OpenSpine t :=
   nearestElse_node _ _ _ (atom_stmt_node h)
 
-/-- Same tokens, same tree (the parser is a function); atoms enter only through their premises. -/
+/-- Two witnesses over the same tokens are the same tree (the parser is a
+function); atoms enter only through their exposed parse premises. -/
 theorem atom_stmt_token_unique {k : SCtx} {x y : Syn (.stmt k)}
     {ts us : List Tok} {d e : Nat} (hx : AtomStmt x ts d)
     (hy : AtomStmt y us e) (he : ts = us) : x = y := by
@@ -807,6 +826,7 @@ theorem atom_stmt_token_unique {k : SCtx} {x y : Syn (.stmt k)}
   rw [hf] at px
   exact congrArg Prod.fst (Except.ok.inj (px.symm.trans py))
 
+/-- A statement prefix and its suffix are determined by the token string. -/
 theorem atom_stmt_prefix_unique {k : SCtx} {x y : Syn (.stmt k)}
     {ts us rest tail : List Tok} {d e : Nat} (hx : AtomStmt x ts d)
     (hy : AtomStmt y us e) (s : St)
@@ -826,6 +846,7 @@ theorem atom_stmt_prefix_unique {k : SCtx} {x y : Syn (.stmt k)}
     List.map_id'] at suffix
   exact ⟨congrArg Prod.fst pair, List.append_cancel_right suffix⟩
 
+/-- Every control-leaf item list is a nested item list with budget at most seven. -/
 theorem atom_items_of_leaf_items {k : SCtx} {xs : Syn (.list (.item k))} {ts : List Tok}
     (h : LeafItems xs ts) : ∃ parts b, parts.flatten = ts ∧ b ≤ 7 ∧ AtomItems xs parts b := by
   induction h with

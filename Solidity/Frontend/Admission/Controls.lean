@@ -3,8 +3,9 @@ import Solidity.Frontend.Admission.RootObservations
 import Solidity.Source.FailureResources
 
 /-! # Inhabited admission-extraction and failure-resource controls
-These kernel controls exercise actual resolved syntax and the published policy. They do not run
-the solc importer or claim a failure-aware source semantics. -/
+These kernel controls exercise actual resolved syntax and the published policy.
+They do not run the solc importer or claim a failure-aware source semantics.
+-/
 namespace Solidity.Frontend.Admission.Controls
 open Solidity.Source
 open Solidity.Language

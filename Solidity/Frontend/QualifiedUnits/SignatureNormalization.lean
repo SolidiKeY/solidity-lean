@@ -1,9 +1,10 @@
 import Solidity.Frontend.QualifiedUnits.TypePaths
 import Solidity.Source.Typing
 
-/-! Signature comparison metadata over Source syntax. Every nominal reference is indexed by the
-actual UnitSet and carries an original DeclId of the required kind. These are type comparison
-keys, not an operational AST. -/
+/-! H27: reusable signature comparison metadata over existing Source syntax.
+Every nominal reference is indexed by the actual UnitSet and carries an
+original DeclId whose original declaration has the required kind. These are
+type comparison keys, not an operational AST, and no Source API is changed. -/
 namespace Solidity.Frontend.QualifiedUnits.SignatureNormalization
 open Solidity.Source
 
@@ -161,7 +162,8 @@ def keyType (P : UnitSet) (R : List Remapping) (u : String) (scope : Option Decl
     | some (.record _ _) => none
     | result => result
 
-/-- Structural recursion over type/parameter syntax; array lengths fold by Source.arrayLen only. -/
+/-- Structural recursion over original type/parameter syntax. Array length
+folding is the existing Source.arrayLen, not a new expression interpreter. -/
 def types (P : UnitSet) (R : List Remapping) (u : String) (scope : Option DeclId)
     (loc : DataLoc) {c : Cat} (s : Syn c) : Option (List (TypeKey P)) :=
   Syn.casesOn (motive := fun c (_ : Syn c) => Option (List (TypeKey P))) s

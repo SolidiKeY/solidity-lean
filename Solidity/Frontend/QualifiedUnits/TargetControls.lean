@@ -3,9 +3,11 @@ import Solidity.Frontend.QualifiedUnits.NormalizationAdequacy
 import Solidity.Frontend.QualifiedUnits.SignatureResolutionControls
 import Solidity.Frontend.QualifiedUnits.ReferenceCoverage
 
-/-! Kernel controls for the C3 judgment, the final target relation and normalization adequacy.
-Positive controls derive the judgment from an executed run via the proved equivalences; negative
-ones show no derivation exists. Intrinsic fixture transcriptions, not external compiler evidence. -/
+/-! Kernel controls for the independent C3 judgment, the final target relation
+and normalization adequacy. Positive controls derive the declarative judgment
+from an executed run through the proved equivalences; negative controls show
+that no derivation exists. These are intrinsic fixture transcriptions, not
+external compiler evidence. -/
 namespace Solidity.Frontend.QualifiedUnits.TargetControls
 open Solidity.Source Controls SignatureGap SignatureMembers Linearization
 

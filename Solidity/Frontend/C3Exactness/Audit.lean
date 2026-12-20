@@ -948,6 +948,7 @@ open Solidity.Source Solidity.Frontend.C3Exactness
 #check (Solidity.Frontend.C3Exactness.graphMutualCycle_all_fuel : ∀ n : Nat, graphMutualCycle.env.linearizeF n "P" = none)
 #check (Solidity.Frontend.C3Exactness.graphBadInterface_not_admitted : graphBadInterface.env.basesOK = false)
 
+-- New order-obstruction declaration and actual axiom discovery.
 #check Solidity.Frontend.C3Exactness.CommonOrder
 /-- info: 'Solidity.Frontend.C3Exactness.CommonOrder' does not depend on any axioms -/
 #guard_msgs in #print axioms Solidity.Frontend.C3Exactness.CommonOrder

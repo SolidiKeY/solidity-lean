@@ -1,8 +1,9 @@
 import Solidity.Frontend.QualifiedUnits.Inheritance
 
-/-! Independent lexical-head and accepted qualified-path judgments; they do not call the qualified
-checker. G13 retains expression typing/access control and overload selection; G14 retains
-inheritance validity and C3/override checks. -/
+/-! Independent lexical-head and accepted qualified-path judgments. The
+relations below do not call the qualified checker. G13 retains expression
+typing/access control and overload selection; G14 retains inheritance
+validity and C3/override checks. -/
 namespace Solidity.Frontend.QualifiedUnits
 open Solidity.Source
 

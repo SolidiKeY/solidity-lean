@@ -2,10 +2,11 @@ import Solidity.Frontend.OverrideValidation.Identity
 
 /-!
 # Finite declaration-graph routes
-A route is an edge-by-edge derivation that consumes a departing occurrence. The finite set is the
-graph itself, rather than a guessed recursion budget. The decision procedure searches neighbours
-by declaration position; its certificate retains endpoints and never quotients vertices by name
-or scope.
+
+A route is an edge-by-edge derivation that consumes a departing occurrence.
+The finite set is the graph itself, rather than a guessed recursion budget.
+The decision procedure searches neighbours by declaration position; its
+certificate retains endpoints and never quotients vertices by name or scope.
 -/
 
 namespace Solidity.Frontend.OverrideValidation
@@ -38,6 +39,7 @@ decreasing_by
   apply erase_length_lt
   assumption
 
+/-- Every successful search supplies an edge-by-edge route. -/
 theorem routeB_sound {n : Nat} (edge : Fin n → Fin n → Bool)
     (available : List (Fin n)) (a b : Fin n)
     (h : routeB edge available a b = true) : Route edge available a b := by
@@ -58,6 +60,7 @@ decreasing_by
   apply erase_length_lt
   assumption
 
+/-- Every route is found; induction is on its relational derivation. -/
 theorem routeB_complete {n : Nat} {edge : Fin n → Fin n → Bool}
     {available : List (Fin n)} {a b : Fin n}
     (h : Route edge available a b) : routeB edge available a b = true := by
@@ -68,6 +71,7 @@ theorem routeB_complete {n : Nat} {edge : Fin n → Fin n → Bool}
     exact List.any_eq_true.mpr ⟨next, List.mem_ofFn.mpr ⟨next, rfl⟩,
       Bool.and_eq_true_iff.mpr ⟨he, ih⟩⟩
 
+/-- The search decides the independent edge-by-edge route judgment. -/
 theorem routeB_iff {n : Nat} (edge : Fin n → Fin n → Bool)
     (available : List (Fin n)) (a b : Fin n) :
     routeB edge available a b = true ↔ Route edge available a b :=

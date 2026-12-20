@@ -1,7 +1,7 @@
 import Solidity.Frontend.QualifiedUnits.References
 
-/-! Universal preservation of frozen explicit references and all finite identifier/member paths.
-No parser or EVM correctness claim is made. -/
+/-! Universal preservation of frozen explicit references and all finite
+identifier/member paths. No parser or EVM correctness claim is made. -/
 namespace Solidity.Frontend.QualifiedUnits
 open Solidity.Source
 
@@ -146,7 +146,8 @@ theorem append_paths_subset {A B C D : List IdPath}
   · exact List.mem_append_left _ (hA p hp)
   · exact List.mem_append_right _ (hB p hp)
 
-/-- No explicit path or identifier in frozen Syn.paths is lost, for arbitrary intrinsic syntax. -/
+/-- No explicit path or identifier in frozen Syn.paths is lost, for arbitrary
+intrinsic syntax. Recursion follows each existing syntax child directly. -/
 theorem paths_sub_references : {c : Cat} → (s : Syn c) →
     ∀ p, p ∈ s.paths → p ∈ references s
   | _, .nil, p, hp => by

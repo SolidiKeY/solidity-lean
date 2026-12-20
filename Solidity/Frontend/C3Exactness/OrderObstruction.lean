@@ -2,9 +2,11 @@ import Solidity.Frontend.C3Exactness.Trace
 
 /-!
 # Constructive ordering meaning of a C3 obstruction
-A common order is duplicate-free and contains every input sequence as a subsequence. Extra
-identities are allowed in this comparison order. A stuck certificate excludes even such orders.
-Existence of a common order is weaker than being the deterministic first-head C3 output.
+
+A common order is duplicate-free and contains every input sequence as a
+subsequence. Extra identities are allowed in this comparison order. A stuck
+certificate excludes even such orders. Existence of a common order is weaker
+than being the deterministic first-head C3 output.
 -/
 namespace Solidity.Frontend.C3Exactness
 open Solidity.Source
@@ -16,10 +18,12 @@ def CommonOrder (ls : List (List α)) (out : List α) : Prop :=
 
 variable [DecidableEq α]
 
+/-- Every independent trace is a common order. -/
 theorem Trace.common_order {ls : List (List α)} {out : List α}
     (ht : Trace ls out) : CommonOrder ls out :=
   ⟨ht.nodup, ht.local_order⟩
 
+/-- A terminal obstruction excludes every duplicate-free common order. -/
 theorem Obstruction.not_common_order {ls : List (List α)} (ho : Obstruction ls) :
     ∀ out, ¬ CommonOrder ls out := by
   intro out
@@ -66,6 +70,7 @@ theorem Obstruction.not_common_order {ls : List (List α)} (ho : Obstruction ls)
       · exact False.elim (hin (List.mem_flatten.mpr
           ⟨h :: tail, hl, List.mem_cons_self⟩))
 
+/-- Removing a chosen identity preserves any hypothetical common order. -/
 theorem Stuck.not_common_order {ls : List (List α)} (ht : Stuck ls) :
     ∀ out, ¬ CommonOrder ls out := by
   induction ht with
@@ -78,6 +83,7 @@ theorem Stuck.not_common_order {ls : List (List α)} (ht : Stuck ls) :
     rcases List.mem_map.mp hl with ⟨old, hold, rfl⟩
     exact List.Sublist.filter (· ≠ h) (hc.2 old (List.mem_filter.mp hold).1)
 
+/-- Genuine obstruction is exactly incompatibility of the input order laws. -/
 theorem stuck_iff_no_common_order (ls : List (List α)) :
     Stuck ls ↔ ¬ ∃ out, CommonOrder ls out := by
   constructor
@@ -100,10 +106,12 @@ theorem trace_exists_iff_common_order (ls : List (List α)) :
     · exact ht
     · exact False.elim (hs.not_common_order out hc)
 
+/-- At finite sufficient fuel, failure is a genuine order-law inconsistency. -/
 theorem merge_bound_none_iff_no_common_order (ls : List (List String)) :
     Env.merge (fuelBound ls) ls = none ↔ ¬ ∃ out, CommonOrder ls out := by
   rw [merge_bound_none_iff, stuck_iff_no_common_order]
 
+/-- A common order exists exactly when the bounded producer succeeds. -/
 theorem merge_bound_exists_iff_common_order (ls : List (List String)) :
     (∃ out, Env.merge (fuelBound ls) ls = some out) ↔
       ∃ out, CommonOrder ls out := by
@@ -114,6 +122,8 @@ theorem merge_bound_exists_iff_common_order (ls : List (List String)) :
     obtain ⟨out, ht⟩ := (trace_exists_iff_common_order ls).mpr hc
     exact ⟨out, (merge_bound_iff ls out).mpr ht⟩
 
+/-- Every failed run is either an order-law obstruction or inadequate fuel for
+the unique canonical trace. The existing producer and budget are unchanged. -/
 theorem merge_none_iff_order_or_fuel (n : Nat) (ls : List (List String)) :
     Env.merge n ls = none ↔ (¬ ∃ out, CommonOrder ls out) ∨
       ∃ out, Trace ls out ∧ n ≤ out.length := by

@@ -1,8 +1,9 @@
 import Solidity.Frontend.StatementGrammarH28.BoundaryHead
 import Solidity.Frontend.StatementGrammarH28.FramedStatementList
 
-/-! Statement continuation-token refusal and block-item segmentation over the seven-root fragment;
-unchecked items contain arbitrary blocks, and targets remain arbitrary syntax. -/
+/-! Universal statement continuation-token refusal and actual block-item
+segmentation. Source statement items use the existing seven-root fragment;
+unchecked items contain arbitrary blocks. Targets remain arbitrary syntax. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

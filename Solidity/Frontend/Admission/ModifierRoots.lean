@@ -22,10 +22,12 @@ theorem modifier_registered {E : Env} {scope : Option String} {path : IdPath}
     · cases h
   · cases h
 
+/-- Actual derivation-field transport, proved below. -/
 abbrev DerivedModifierMembership : Prop :=
   ∀ (E : Env) (host : Decl) (frame : Frame) (Γ : RCtx) (m : RModInv E Γ),
     RModInv.Derived E host frame m → m.modifier ∈ E.decls
 
+/-- Actual external-overload registration, proved below. -/
 abbrev ExternalOverloadMembership : Prop :=
   ∀ (E : Env) (B : DeclName → DeclName → Bool) (M : DeclName → Bool) (target : DeclName)
     (name : String) (args : List STy) (d : Decl),

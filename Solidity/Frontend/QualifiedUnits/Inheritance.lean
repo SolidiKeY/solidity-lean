@@ -1,10 +1,15 @@
 import Solidity.Frontend.QualifiedUnits.UnitPaths
 
-/-! Inherited declaration namespaces on original identities. Base references keep their whole
-`IdPath`; resolving a base needs unit namespaces, as the intrinsic syntax cannot nest contracts.
-No C3, override, inheritance-validity or type check (G14/G13): only declaration visibility along
-the syntactic base graph. A nearer declaration of the queried name stops that route. Cycles
-terminate by finite saturation. -/
+/-!
+# Inherited declaration namespaces on original identities
+
+Base references retain their complete existing `IdPath`. Resolving a base
+contract/interface needs unit namespaces: the intrinsic syntax cannot nest
+contract declarations inside contracts. This module does not check C3,
+overrides, inheritance validity or types (G14/G13); it computes declaration
+visibility along the existing syntactic base graph. A nearer declaration of
+the queried name stops that route. Cycles terminate by finite saturation.
+-/
 namespace Solidity.Frontend.QualifiedUnits
 open Solidity.Source Solidity.Frontend.Static
 
@@ -131,7 +136,8 @@ inductive Base (P : UnitSet) (R : List Remapping) : DeclId → DeclId → Prop w
   | intro {i j : DeclId} {d : Decl} {p : IdPath} :
       P.decl? i = some d → p ∈ basePaths d → UnitRoute P R (Sees P R i.unit p.head) p.tail j → Base P R i j
 
-/-- A base's private declarations are invisible before shadowing; own-scope ones stay visible. -/
+/-- A base's private declarations are invisible before shadowing decisions.
+Own-scope private declarations remain visible. -/
 def VisibleMember (P : UnitSet) (root owner : DeclId) (x : String) (j : DeclId) : Prop :=
   Member P owner x j ∧ (owner = root ∨ ∃ d, P.decl? j = some d ∧ d.isPrivate = false)
 

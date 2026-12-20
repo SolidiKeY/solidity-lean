@@ -2,16 +2,24 @@ import Solidity.Frontend.QualifiedUnits.MergeSpecification
 
 /-! Independent C3 hierarchy judgment on original declaration identities.
 
-`Linear P R owner out` is inductive and fuel-free: every written base path resolves through the
-qualified unit-route relation, every base has its own linearization, and `out` is the owner
-followed by `MergeSpecification.Merge` of those and the local base list. It shares only
-`basePaths` with the executable `bases` (no `linearize`, `mergeOwners` or numeric bound).
+`Linear P R owner out` is an inductive, fuel-free statement: every written
+base path of a container resolves through the qualified unit-route relation,
+every base has its own linearization and `out` is the owner followed by the
+independent `MergeSpecification.Merge` of those linearizations and the local
+base list. It never mentions `SignatureMembers.linearize`, `mergeOwners`,
+`bases` or a numeric bound. It shares only the syntactic base-path
+extractor `basePaths` with the executable `bases`.
 
-`order_iff`: `SignatureMembers.order` (its `idUniverse` depth and `bound * bound + 2` merge
-budgets) is sound and complete for it with no premise, so the bound never refuses a hierarchy.
-Cycles have no derivation. Agreement with solc's exact order rests only on the deterministic
-first-head rule and pinned fixtures, not on a compiler differential of `Linear`. This is not
-inheritance/override legality (G14). -/
+`order_iff` proves that the executable `SignatureMembers.order` (its
+`idUniverse` depth and `bound * bound + 2` merge budgets) is sound and complete
+for this judgment, with no premise: a hierarchy exists exactly when `order`
+succeeds, and the bound never refuses one. Precedence is the C3 monotonicity
+property: every base linearization and the reversed local base list are
+sublists of the result. Cyclic hierarchies have no derivation. Agreement with
+solc's exact order rests on the deterministic first-head rule and pinned
+fixtures, not on a compiler differential of `Linear` itself. This is not
+inheritance/override legality (G14) and makes no claim about solc beyond the
+pinned fixtures. -/
 namespace Solidity.Frontend.QualifiedUnits.Linearization
 open Solidity.Source MergeSpecification
 

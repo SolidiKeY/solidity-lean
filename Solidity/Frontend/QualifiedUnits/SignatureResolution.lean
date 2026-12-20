@@ -1,10 +1,11 @@
 import Solidity.Frontend.QualifiedUnits.Checked
 import Solidity.Frontend.QualifiedUnits.SignatureMembers
 
-/-! Signature-aware declaration resolution over original Source identities. Terminal coherence,
-valid scopes, local priority and proper-prefix uniqueness reuse the nearest-name resolver's public
-contracts. Collection failure refuses the admissible route; it cannot fall through to globals or
-count as a distinct signature. -/
+/-! Signature-aware declaration resolution over original Source identities.
+The existing nearest-name resolver/observations remain unchanged. Terminal
+coherence, valid scopes, local priority and proper-prefix uniqueness reuse
+its public contracts. Collection failure refuses the admissible route; it
+cannot fall through to globals or count as a distinct signature. -/
 namespace Solidity.Frontend.QualifiedUnits.SignatureResolution
 open Solidity.Source Solidity.Frontend.Static
 
@@ -138,12 +139,15 @@ def Resolved (P : UnitSet) (R : List Remapping) (u : String) (scope : Option Dec
     (locals : List String) (p : IdPath) (s : Sym) : Prop :=
   ValidScope P u scope ∧ locals.idxOf? p.head = none ∧ Admits P R (Head P R u scope p.head) p.tail s
 
+/-- An accepted namespace prefix cannot contain a second identity. -/
 theorem Admits.prefix_unique {P : UnitSet} {R : List Remapping} {S : Sym → Prop}
     {x : String} {xs : List String} {s : Sym} (h : Admits P R S (x :: xs) s) :
     ∃ a, S a ∧ ∀ b, S b → b = a := by
   cases h with
   | next ha hu _ => exact ⟨_, ha, hu⟩
 
+/-- Accepted terminal answers preserve no-clash, including duplicate and
+converging identity routes. -/
 theorem Admits.coherent {P : UnitSet} {R : List Remapping} {S : Sym → Prop}
     {xs : List String} {s t : Sym} (h : Admits P R S xs s) (k : Admits P R S xs t) :
     Compatible P s t := by
@@ -160,6 +164,7 @@ theorem Admits.coherent {P : UnitSet} {R : List Remapping} {S : Sym → Prop}
         subst e
         exact ih hs ht
 
+/-- Local shadowing blocks every declaration-namespace interpretation. -/
 theorem local_shadows {P : UnitSet} {R : List Remapping} {u : String} {scope : Option DeclId}
     {locals : List String} {p : IdPath} {i : Nat} {s : Sym}
     (h : locals.idxOf? p.head = some i) : ¬ Resolved P R u scope locals p s := by

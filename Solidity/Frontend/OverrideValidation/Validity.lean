@@ -1,7 +1,7 @@
 import Solidity.Frontend.OverrideValidation.OverrideLists
 
 /-! Explicit validity obligations for the original declaration graph. No
-claim of body typing is made by this judgment. -/
+claim of G13 body typing is made by this G14-only judgment. -/
 namespace Solidity.Frontend.OverrideValidation
 open Solidity.Source
 
@@ -75,7 +75,7 @@ theorem fallbackShapeB_iff {E : Env} {d : Decl} : fallbackShapeB E d = true ↔ 
       exact h.elim
 
 /-- Primitive Source-attribute obligations supplement the existing placement
-predicate. In particular, they do not accept internal-payable functions,
+predicate. In particular, G14 does not accept internal-payable functions,
 private/library virtual declarations, or bodyless non-virtual callables. -/
 structure AttributesOK (E : Env) (d : Decl) : Prop where
   placement : d.placementOK E = true
@@ -269,6 +269,7 @@ theorem graphValidB_iff {E : Env} : graphValidB E = true ↔ GraphValid E := by
 theorem valid_no_self_base {E : Env} (h : GraphValid E) (d : Node E) : ¬ BaseEdge E d d :=
   fun he => Nat.lt_irrefl d.val (h.earlier d d he)
 
+/-- Valid owners have unique original declaration identities. -/
 theorem valid_owner_identity {E : Env} (h : GraphValid E) {a b : Node E}
     (ha : topOwnerB a.decl = true) (hb : topOwnerB b.decl = true)
     (hn : a.decl.name = b.decl.name) : a = b := h.uniqueOwners a b ha hb hn

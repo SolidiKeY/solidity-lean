@@ -3,9 +3,10 @@ import Solidity.Frontend.C3Exactness.OrderObstruction
 
 /-!
 # Inhabited exact-graph, identity, obstruction and constructor-sequence controls
-These are intrinsic units with empty bodies. Kernel checks concern the C3/sequence producer and
-independent derivations, not execution of constructor bodies. Compiler fixtures cross-check these
-same inheritance shapes.
+
+These are intrinsic S00 units with empty bodies. Kernel checks concern the
+existing C3/sequence producer and independent derivations, not execution of
+constructor bodies. Compiler fixtures cross-check these same inheritance shapes.
 -/
 namespace Solidity.Frontend.C3Exactness
 open Solidity.Source
@@ -80,6 +81,7 @@ def graphBad : Syn .unit := graphUnit
 
 theorem graphBad_admitted : graphBad.env.basesOK = true := rfl
 
+/-- Actual independent merge certificate after two successful choices. -/
 theorem graphBad_merge_stuck : Stuck [["Y", "A", "B"], ["X", "B", "A"], ["Y", "X"]] :=
   Stuck.step (h := "Y") (by decide) (Stuck.step (h := "X") (by decide) (.here (by unfold Obstruction; constructor <;> decide)))
 
@@ -95,6 +97,7 @@ theorem graphBad_all_fuel (n : Nat) : graphBad.env.linearizeF n "Z" = none :=
 
 theorem graphBad_public_refused : graphBad.env.linearize "Z" = none := graphBad_all_fuel _
 
+/-- The base-propagation constructor is inhabited by a concrete source-unit edge. -/
 theorem graphBad_inherited_certificate : GraphBlocked graphBad.env "W" :=
   .base (by decide) graphBad_certificate
 
@@ -151,6 +154,7 @@ theorem graphSentinel_not_global_injective :
   have he : "a" = "b" := hf "a" "b" True.intro True.intro rfl
   exact (by decide : "a" ≠ "b") he
 
+/-- Both reachability constructors are inhabited by the actual diamond graph. -/
 theorem graphDiamond_refl : Reaches graphDiamond.env "D" "D" := .refl
 
 theorem graphDiamond_reaches : Reaches graphDiamond.env "D" "A" :=
@@ -158,6 +162,7 @@ theorem graphDiamond_reaches : Reaches graphDiamond.env "D" "A" :=
 
 theorem graphDiamond_C_public : graphDiamond.env.linearize "C" = some ["C", "A"] := rfl
 
+/-- Complete inherited constructor subsequences are retained in the descendant's sequence. -/
 theorem graphDiamond_constructor_subsequence :
     (graphDiamond.env.ctorOrder "C").Sublist (graphDiamond.env.ctorOrder "D").dropLast :=
   ctor_monotone graphDiamond_public (by decide) graphDiamond_C_public
@@ -175,6 +180,7 @@ theorem graphInterfaceDiamond_admitted : graphInterfaceDiamond.env.basesOK = tru
 theorem graphInterfaceDiamond_public :
     graphInterfaceDiamond.env.linearize "ID" = some ["ID", "IC", "IB", "IA"] := rfl
 
+/-- Intrinsic unit membership discharges the identity-root evidence, without an extra caller premise. -/
 theorem graphInterfaceDiamond_identities : IdentityLin graphInterfaceDiamond.env 3 [3, 2, 1, 0] :=
   (unit_identity_iff graphInterfaceDiamond graphInterfaceDiamond_admitted "ID" (by decide) _).mp (by decide)
 
@@ -214,13 +220,16 @@ def graphResolution : Resolution := resolveUnit graphSettings graphDiamond
 
 theorem graphResolution_resolves : Resolves' graphSettings graphDiamond graphResolution := ⟨rfl, rfl⟩
 
+/-- The actual existing resolution relation supplies the final positional-C3 interface. -/
 theorem graphResolution_identities : IdentityLin graphResolution.env 3 [3, 2, 1, 0] :=
   (resolved_identity_iff graphResolution_resolves graphDiamond_admitted "D" (by decide) _).mp (by decide)
 
+/-- The actual incompatible base sequences have no duplicate-free common order. -/
 theorem graphBad_merge_no_order :
     ∀ out, ¬ CommonOrder [["Y", "A", "B"], ["X", "B", "A"], ["Y", "X"]] out :=
   graphBad_merge_stuck.not_common_order
 
+/-- The same obstruction is semantic over actual declaration-position identities. -/
 theorem graphBad_identity_no_order :
     ∀ out, ¬ CommonOrder ([[3, 0, 1], [2, 1, 0], [3, 2]] : List (List Nat)) out :=
   graphBad_identity_stuck.not_common_order

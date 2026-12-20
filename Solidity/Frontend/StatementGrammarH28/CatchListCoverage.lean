@@ -1,8 +1,9 @@
 import Solidity.Frontend.StatementGrammarH28.CatchCoverage
 import Solidity.Frontend.StatementGrammarH28.ListMeasures
 
-/-! Catch-list coverage for `many`; the terminal boundary is explicit because a following catch
-is greedily read. Restricted catch-fragment coverage, not whole-try completeness. -/
+/-! Syntax-derived catch-list coverage for the actual many combinator.
+The terminal boundary is explicit because a following catch is greedily read.
+This is restricted catch-fragment coverage, not whole-try completeness. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -134,6 +135,8 @@ theorem boolean_catch_list_many_aux {k : SCtx} {cs : Syn (.list (.catchClause k)
     change manyAux _ ((extra + g0ListLength cs + 1) + 1) _ = _
     exact many_aux_cons head (ih (by omega) extra)
 
+/-- This theorem explicitly connects the syntax-derived bound to actual many,
+including its token-length-derived counter and its terminating branch. -/
 theorem boolean_catch_list_many {k : SCtx} {cs : Syn (.list (.catchClause k))}
     {parts : List (List Tok)} {b : Nat} (h : BooleanCatchList cs parts b)
     (fuel : Nat) (hf : b ≤ fuel) (s : St) (hs : NoFollowingCatch s) :

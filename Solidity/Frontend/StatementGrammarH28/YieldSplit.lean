@@ -1,7 +1,12 @@
 import Solidity.Frontend.StatementGrammarH28.Balance
 
-/-! Exact block/list yield decomposition, including the intermediate layout. Token-tree
-uniqueness is a separate target. -/
+/-!
+# Exact block/list yield decomposition
+
+These lemmas expose the actual state-threaded yield of existing Syn lists and
+blocks, including the intermediate layout. They assume no parser success and
+introduce no replacement syntax. Token-tree uniqueness is a separate target.
+-/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -31,6 +36,8 @@ theorem list_cons_yield_bind {c : Cat} (x : Syn c) (xs : Syn (.list c)) (L : Lis
     | none => rfl
     | some result => cases result; rfl
 
+/-- Every successful block yield has exactly one outer braced token segment,
+with the same final layout as the yield of its existing intrinsic item list. -/
 theorem block_yield_decompose {k : SCtx} (items : Syn (.list (.item k)))
     (L M : List Choice) (segments : List (List Tok))
     (h : (Syn.block items).yield L = some (segments, M)) :
@@ -48,6 +55,8 @@ theorem block_yield_of_items {k : SCtx} (items : Syn (.list (.item k)))
   rw [block_yield_map, h]
   rfl
 
+/-- List decomposition retains the exact intermediate layout N and the
+flattened head segment. It works for every existing intrinsic category. -/
 theorem list_yield_cons_decompose {c : Cat} (x : Syn c) (xs : Syn (.list c))
     (L M : List Choice) (segments : List (List Tok))
     (h : (Syn.cons x xs).yield L = some (segments, M)) :

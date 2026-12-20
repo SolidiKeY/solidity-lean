@@ -85,7 +85,8 @@ theorem statement_semicolon_shape {k : SCtx} (s : Syn (.stmt k)) :
       simp only [List.flatten_cons, List.flatten_nil, List.append_nil]⟩
   | _ => intro h; cases h
 
-/-- Token/suffix uniqueness; the trees, expressions and layouts need not be equal or parseable. -/
+/-- Token/suffix uniqueness for arbitrary successful yields of the six roots.
+The syntax trees, expressions and layouts need not be equal or parseable. -/
 theorem semicolon_statement_prefix_split {k j : SCtx}
     (s : Syn (.stmt k)) (t : Syn (.stmt j))
     (hs : SemiRoot (root s) = true) (ht : SemiRoot (root t) = true)

@@ -1,7 +1,8 @@
 import Solidity.Frontend.QualifiedUnits.Lookup
 
-/-! Unique unit-namespace paths to base contracts/interfaces (no inheritance or expression typing:
-intrinsic syntax cannot nest contracts). Ambiguous prefixes cannot be rescued by a later suffix. -/
+/-! Unique unit-namespace paths to base contracts/interfaces. No inheritance
+or expression typing is needed: contracts cannot be nested in the existing
+intrinsic syntax. Ambiguous prefixes cannot be rescued by a later suffix. -/
 namespace Solidity.Frontend.QualifiedUnits
 open Solidity.Source Solidity.Frontend.Static
 

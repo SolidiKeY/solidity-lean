@@ -1,6 +1,7 @@
 import Solidity.Frontend.StatementGrammarH28.NoSemiAtoms
 
-/-! Expression/type/argument/simple-statement yields are semicolon-free (no uniqueness premise). -/
+/-! All successful yields in the full expression/type/argument/simple-statement
+closure are semicolon-free. No expression uniqueness or parse success premise. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

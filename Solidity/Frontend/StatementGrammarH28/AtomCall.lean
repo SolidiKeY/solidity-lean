@@ -1,9 +1,14 @@
 import Solidity.Frontend.StatementGrammarH28.AtomSimple
 
-/-! `emit` and `revert` statements over the premises `PathAtom` and `ArgsAtom`, proved here only
-for identifiers and the empty positional argument list; no expression completeness or
-uniqueness is claimed. `revert` is contextual: the statement dispatcher takes it only when the
-next token is an identifier. -/
+/-! `emit` and `revert` statements over stated atom premises.
+
+The event or error path enters through `PathAtom` (the existing `pathExpr`
+parser reads exactly that path before an argument list's `(`), and the
+arguments through `ArgsAtom` (the existing `callArgs` parser reads exactly
+those arguments before `;`). Both are proved here for identifiers and the
+empty positional argument list only; no expression completeness or
+expression uniqueness (SOL-EU) is claimed. `revert` is contextual: the
+statement dispatcher takes it only when the next token is an identifier. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -84,8 +89,9 @@ theorem revert_step {k : SCtx} {e : Syn .expr} {y : String} {ps : List Tok}
 #print axioms emit_step
 #print axioms revert_step
 
-/-- When the token after `revert` is not an identifier, the dispatcher reads an expression
-statement (`revert(...)`, `revert;`, `revert = …`, …). -/
+/-- The token after a contextual `revert` is not an identifier, so the
+statement dispatcher reads an expression statement (`revert(...)`, `revert;`,
+`revert = …`, …) rather than a `revert` statement. -/
 def revertExprNext : List Tok → Bool
   | .ident _ :: _ => false
   | _ => true

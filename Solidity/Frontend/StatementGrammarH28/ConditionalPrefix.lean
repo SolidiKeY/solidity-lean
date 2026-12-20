@@ -21,7 +21,8 @@ theorem if_bool_prefix (n : Nat) (k : SCtx) (b : Bool) (s : St) :
   rw [bool_expr_rparen]
   rfl
 
-/-- Exactly the precedence node contract, not an expression-uniqueness assumption. -/
+/-- This is exactly the existing precedence node contract, not an additional
+expression-uniqueness or successful-parser assumption. -/
 theorem if_some_contract_iff {k : SCtx} (c : Syn .expr) (t e : Syn (.stmt k)) :
     (Syn.ifStmt c t (.some e)).precNode = true ↔ t.openIf = false := by
   change ((!t.openIf) = true) ↔ t.openIf = false

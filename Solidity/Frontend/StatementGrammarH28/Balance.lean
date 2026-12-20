@@ -1,8 +1,13 @@
 import Solidity.Frontend.Checked.Print
 
-/-! Balanced brace boundaries (a token predicate, not an AST) and block witnesses indexed by a Syn
-block and its yield. Splitting is independent of expression uniqueness; deriving these witnesses
-for arbitrary expression atoms is an open coverage obligation. -/
+/-!
+# Balanced brace boundaries and intrinsic block witnesses
+
+BraceBalanced is a token predicate, not an AST. BlockBoundary remains indexed
+by an existing Syn block and its actual yield/layout. Balanced-brace splitting
+is independent of expression uniqueness. Deriving these witnesses for all
+arbitrary expression atoms is a separate, still-open coverage obligation.
+-/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -13,7 +18,8 @@ inductive BraceBalanced : List Tok → Prop where
   | append {xs ys : List Tok} : BraceBalanced xs → BraceBalanced ys → BraceBalanced (xs ++ ys)
   | wrap {xs : List Tok} : BraceBalanced xs → BraceBalanced (braces xs)
 
-/-- The suffix after the matching closing brace; at depth zero the next unmatched `}` ends it. -/
+/-- Return the suffix after the matching closing brace. Zero depth means the
+next unmatched closing brace ends this scan. Recursion is on the token list. -/
 def closeSuffix : Nat → List Tok → Option (List Tok)
   | _, [] => none
   | d, t :: ts =>
@@ -22,6 +28,8 @@ def closeSuffix : Nat → List Tok → Option (List Tok)
       match d with | 0 => some ts | n + 1 => closeSuffix n ts
     else closeSuffix d ts
 
+/-- Balanced content does not change which subsequent closing brace ends a
+scan, at any enclosing depth and for any suffix. -/
 theorem balanced_scan_frame {xs : List Tok} (h : BraceBalanced xs)
     (d : Nat) (tail : List Tok) :
     closeSuffix d (xs ++ tail) = closeSuffix d tail := by
@@ -93,6 +101,8 @@ theorem balanced_braced_list_unique (xss : List (List Tok)) :
         (fun part hp => hy part (.tail _ hp)) split.2
       rw [split.1, tail_eq]
 
+/-- The boundary is attached to existing intrinsic syntax and the actual
+state-threaded yield. Balance is explicit, never an assumed parse success. -/
 structure BlockBoundary {k : SCtx} (b : Syn (.block k))
     (L M : List Choice) (body : List Tok) : Prop where
   yield_eq : b.yield L = some ([braces body], M)

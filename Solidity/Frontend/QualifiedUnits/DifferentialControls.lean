@@ -2,9 +2,10 @@ import Solidity.Frontend.QualifiedUnits.Checked
 import Solidity.Frontend.QualifiedUnits.Controls
 import Solidity.Frontend.QualifiedUnits.SignatureGap
 
-/-! Resolution-relevant intrinsic transcriptions of compiler fixtures; unit names and declaration
-positions match solc's source graphs. Pragmas/comments and unrelated bodies are elided; this is a
-finite external comparison, not a parser correspondence or Solidity-wide correctness proof. -/
+/-! Resolution-relevant intrinsic transcriptions of compiler fixtures.
+Unit names and original declaration positions match solc's source graphs.
+Pragmas/comments and unrelated bodies are elided; this is a finite external
+comparison, not a parser correspondence or Solidity-wide correctness proof. -/
 namespace Solidity.Frontend.QualifiedUnits.DifferentialControls
 open Solidity.Source Controls
 

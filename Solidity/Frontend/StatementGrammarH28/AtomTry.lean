@@ -2,19 +2,27 @@ import Solidity.Frontend.StatementGrammarH28.AtomCall
 import Solidity.Frontend.StatementGrammarH28.CatchListCoverage
 import Solidity.Frontend.StatementGrammarH28.BlockHeaderBoundary
 
-/-! `try` statements and catch clauses over stated sub-parser premises. The tried expression
-enters through `ExprAtomBrace` (`expr` reads exactly `es` and stops at the success block's `{`
-when that body does not start with `ident :`, the call-options lookahead of `postLoop`) or,
-with `returns`, through `ExprAtomReturns`. Return parameters enter through `RetsAtom` on
-`returnsOpt`, catch parameters through `ParamsAtom` on `paramsParen`. All four are proved only
-for small instances (identifiers; no return parameters and `returns (bool)`; `(bool)` and
-`(bool x)`); otherwise they are premises. No expression, type or parameter completeness and no
-expression uniqueness is claimed. The recursive coverage is in `AtomNested`. -/
+/-! `try` statements and catch clauses over stated sub-parser premises.
+
+The tried expression enters through `ExprAtomBrace` (the existing `expr`
+parser reads exactly `es` as `e` and stops at the success block's `{`,
+whenever that block's body does not start with `ident :`, the call-options
+lookahead of `postLoop`) or, with a `returns` clause, through
+`ExprAtomReturns` (stops at `returns`). The return parameters enter through
+`RetsAtom` on the existing `returnsOpt` parser and catch parameters through
+`ParamsAtom` on the existing `paramsParen` parser, each stopping at the
+following block's `{`. All four are proved here only for small instances
+(identifiers; no return parameters and `returns (bool)`; `(bool)` and
+`(bool x)`); otherwise they are premises. No expression, type or parameter
+completeness and no expression uniqueness (SOL-EU) is claimed. The composition
+lemmas below are the actual parser equations; the recursive coverage is in
+`AtomNested`. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
-/-- The catch-open spine. The catch loop is greedy, so only such a statement needs a
-following-catch frame (the analogue of `Syn.openIf`). -/
+/-- The catch-open spine: a `try` statement, or a conditional or loop whose
+last sub-statement is catch-open. Its catch loop is greedy, so only such a
+statement needs a following-catch frame (the analogue of `Syn.openIf`). -/
 def catchOpen : {c : Cat} → Syn c → Bool
   | _, .ifStmt _ t .none => catchOpen t
   | _, .ifStmt _ _ (.some e) => catchOpen e
@@ -27,7 +35,8 @@ def catchOpen : {c : Cat} → Syn c → Bool
 def CatchFrame {k : SCtx} (x : Syn (.stmt k)) (s : St) : Prop :=
   catchOpen x = false ∨ NoFollowingCatch s
 
-/-- Expression premise before a success block whose body does not start with `ident :`. -/
+/-- Expression premise before a success block whose body does not start with
+the named-argument pair `ident :`, with fuel budget `a`. -/
 def ExprAtomBrace (e : Syn .expr) (es : List Tok) (a : Nat) : Prop :=
   ∀ (n : Nat) (body : List Tok) (s : St), NoNamedFrame (body ++ pu .rbrace) →
     expr (n + a) (locatedInput (es ++ braces body) s) = .ok (e, blockInput body s)
@@ -150,7 +159,8 @@ theorem catches_many {k : SCtx} {c : Syn (.catchClause k)} {cs : Syn (.list (.ca
   rw [counter]
   exact haux extra
 
-/-- The actual signature branch of `catchClause`. -/
+/-- The actual signature branch of `catchClause`, given the parameter premise
+and the body block. -/
 theorem catch_sig_step {k : SCtx} {p : Syn .param} {ps : Syn (.list .param)} {pts : List Tok}
     {a : Nat} {b : Syn (.block k)} (name : Option String)
     (hp : ParamsAtom (.cons p ps) pts a) (hl : pts.head? = some (.punct .lparen))

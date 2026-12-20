@@ -110,6 +110,7 @@ theorem boolean_statements_derives_iff {k : SCtx} {x : Syn (.stmt k)}
     rw [boolean_statements_yield h []]
     simp only [List.flatten_cons, List.flatten_nil, List.append_nil]
 
+/-- No expression-uniqueness or assumed parser-success premise occurs here. -/
 theorem boolean_statements_yield_unique {k : SCtx} {x y : Syn (.stmt k)}
     {ts us words : List Tok} {d e : Nat} (hx : BooleanStatements x ts d)
     (hy : BooleanStatements y us e) (dx : x.Derives words) (dy : y.Derives words) : x = y :=
@@ -117,6 +118,8 @@ theorem boolean_statements_yield_unique {k : SCtx} {x y : Syn (.stmt k)}
     (((boolean_statements_derives_iff hx words).mp dx).symm.trans
       ((boolean_statements_derives_iff hy words).mp dy))
 
+/-- For framed actual prefixes, common structural fuel recovers both syntax
+and the token suffix. Arbitrary suffix locations/layout/EOF remain unchanged. -/
 theorem boolean_statements_prefix_unique {k : SCtx} {x y : Syn (.stmt k)}
     {ts us rest tail : List Tok} {d e : Nat} (hx : BooleanStatements x ts d)
     (hy : BooleanStatements y us e) (s : St)

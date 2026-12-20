@@ -1,8 +1,9 @@
 import Solidity.Frontend.StatementGrammarH28.BoolCompound
 
-/-! Arbitrarily nested Boolean loops over the recursive block/control fragment; expressions are
-fixed Boolean atoms. No general expression or conditional uniqueness, source validity, or
-compiler correctness is claimed. -/
+/-! Arbitrarily nested Boolean loops over the recursive block/control fragment.
+The relation indexes existing intrinsic syntax, actual tokens and a structural
+fuel budget. Expressions are fixed Boolean atoms. No general expression or
+conditional uniqueness, source validity, or compiler correctness is claimed. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -19,6 +20,7 @@ inductive BooleanLoops : {k : SCtx} → Syn (.stmt k) → List Tok → Nat → P
       BooleanLoops x ts d → BooleanLoops (Syn.doWhile (l := l) x (.lit (.bool b)))
         ([.kw .do_] ++ ts ++ [.kw .while_, .punct .lparen, .bool b, .punct .rparen, .punct .semi]) (d + 1)
 
+/-- Coverage at every excess fuel, derived from the intrinsic witness. -/
 theorem boolean_loops_coverage {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok} {d : Nat}
     (h : BooleanLoops x ts d) (n : Nat) (s : St) :
     stmt (n + d + 6) k (locatedInput ts s) = .ok (x, s) := by
@@ -63,6 +65,7 @@ theorem boolean_loops_coverage {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok} {d
     rw [bool_expr_rparen]
     rfl
 
+/-- Actual printer computation, for arbitrary layouts; this fragment uses none. -/
 theorem boolean_loops_yield {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok} {d : Nat}
     (h : BooleanLoops x ts d) (L : List Choice) : x.yield L = some ([ts], L) := by
   induction h with
@@ -90,6 +93,7 @@ theorem boolean_loops_yield {k : SCtx} {x : Syn (.stmt k)} {ts : List Tok} {d : 
     simp only [Option.bind_some, List.flatten_cons, List.flatten_nil, List.append_nil,
       tk, parens, pu, List.append_assoc, List.cons_append, List.nil_append]
 
+/-- Equality is recovered with a common, proved sufficient fuel budget. -/
 theorem boolean_loops_token_unique {k : SCtx} {x y : Syn (.stmt k)}
     {ts us : List Tok} {d e : Nat} (hx : BooleanLoops x ts d) (hy : BooleanLoops y us e)
     (he : ts = us) : x = y := by
@@ -120,7 +124,7 @@ theorem boolean_loops_derives_iff {k : SCtx} {x : Syn (.stmt k)}
     rw [boolean_loops_yield h []]
     simp only [List.flatten_cons, List.flatten_nil, List.append_nil]
 
-/-- Yield uniqueness inside this indexed loop fragment only. -/
+/-- Unconditional yield uniqueness inside this indexed loop fragment only. -/
 theorem boolean_loops_yield_unique {k : SCtx} {x y : Syn (.stmt k)}
     {ts us words : List Tok} {d e : Nat} (hx : BooleanLoops x ts d)
     (hy : BooleanLoops y us e) (dx : x.Derives words) (dy : y.Derives words) : x = y := by

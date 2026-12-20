@@ -3,9 +3,11 @@ import Solidity.Frontend.C3Exactness.Renaming
 
 /-!
 # Exact C3 over existing declaration-position identities
-Only positions actually selected by the existing name lookup are encoded as graph identities.
-Undeclared names use a sentinel in `rank` and are deliberately not asserted to be graph nodes.
-The public identity equivalence discharges this boundary with resolved-root selection evidence.
+
+Only positions actually selected by the existing name lookup are encoded as
+graph identities. Undeclared names use a sentinel in `rank` and are deliberately
+not asserted to be graph nodes. The public identity equivalence discharges this
+boundary with existing resolved-root selection evidence.
 -/
 namespace Solidity.Frontend.C3Exactness
 open Solidity.Source
@@ -17,22 +19,27 @@ def nameAt (E : Env) (i : Nat) : String := ((E.decls[i]?).map Decl.name).getD ""
 def GoodId (E : Env) (i : Nat) : Prop :=
   i < E.decls.length ∧ rank E (nameAt E i) = i
 
+/-- Decoding a selected name's actual position recovers that name. -/
 theorem nameAt_rank {E : Env} {c : String} (hc : rank E c < E.decls.length) :
     nameAt E (rank E c) = c := by
   have hn := (selects_iff c _).mp (rank_selected E c hc)
   simp only [nameAt, List.getElem?_eq_getElem hc, Option.map_some, Option.getD_some, hn.2.1]
 
+/-- Resolved names encode as selected actual graph identities. -/
 theorem rank_good {E : Env} {c : String} (hc : rank E c < E.decls.length) :
     GoodId E (rank E c) := ⟨hc, by rw [nameAt_rank hc]⟩
 
+/-- Encoding is injective on precisely the resolved input-name support. -/
 theorem rank_injects (E : Env) :
     InjectsOn (fun c => rank E c < E.decls.length) (rank E) :=
   fun _ _ ha hb he => rank_injective ha hb he
 
+/-- Decoding is injective on precisely the selected position support. -/
 theorem nameAt_injects (E : Env) : InjectsOn (GoodId E) (nameAt E) := by
   intro i j hi hj he
   exact hi.2.symm.trans ((congrArg (rank E) he).trans hj.2)
 
+/-- Every input to an admitted exact-node merge names a real earlier declaration. -/
 theorem merge_input_known {E : Env} {c : String} {Ls : List (List String)}
     (ha : E.basesOK = true) (hlen : Ls.length = (E.bases c).reverse.length)
     (hchildren : ∀ (i : Nat) (b : String) (Lb : List String),
@@ -59,6 +66,7 @@ inductive IdentityLin (E : Env) : Nat → List Nat → Prop where
       Trace (Ls ++ [(E.bases c).reverse.map (rank E)]) M →
       IdentityLin E (rank E c) (rank E c :: M)
 
+/-- Every exact name derivation lifts to independent declaration-position C3. -/
 theorem ExactLin.identities {E : Env} {c : String} {L : List String}
     (ht : ExactLin E c L) (ha : E.basesOK = true) :
     rank E c < E.decls.length → IdentityLin E (rank E c) (L.map (rank E)) := by
@@ -80,6 +88,7 @@ theorem ExactLin.identities {E : Env} {c : String} {L : List String}
     · have hm := htrace.rename (rank_injects E) (merge_input_known ha hlen hchildren)
       simpa only [List.map_append, List.map_cons, List.map_nil] using hm
 
+/-- A positional merge input consists only of selected existing identities. -/
 theorem identity_input_good {E : Env} {c : String} {Ls : List (List Nat)}
     (ha : E.basesOK = true) (hlen : Ls.length = (E.bases c).reverse.length)
     (hchildren : ∀ (i : Nat) (b : String) (Lb : List Nat),
@@ -96,6 +105,7 @@ theorem identity_input_good {E : Env} {c : String} {Ls : List (List Nat)}
     subst j
     exact rank_good (Nat.lt_of_lt_of_le (base_rank_lt ha (List.mem_reverse.mp hb)) (rank_le E c))
 
+/-- A positional derivation never contains a sentinel or an unselected duplicate occurrence. -/
 theorem IdentityLin.known {E : Env} {i : Nat} {L : List Nat}
     (ht : IdentityLin E i L) (ha : E.basesOK = true) : ∀ j ∈ L, GoodId E j := by
   induction ht with
@@ -105,6 +115,7 @@ theorem IdentityLin.known {E : Env} {i : Nat} {L : List Nat}
     · subst j; exact rank_good hc
     · exact identity_input_good ha hlen ih j ((htrace.mem_iff j).mp hm)
 
+/-- Direct base identities decode to the existing producer's reversed base list. -/
 theorem decode_bases {E : Env} {c : String} (ha : E.basesOK = true) :
     ((E.bases c).reverse.map (rank E)).map (nameAt E) = (E.bases c).reverse := by
   rw [List.map_map]
@@ -114,6 +125,7 @@ theorem decode_bases {E : Env} {c : String} (ha : E.basesOK = true) :
     exact nameAt_rank (Nat.lt_of_lt_of_le (base_rank_lt ha (List.mem_reverse.mp hb)) (rank_le E c))
   · exact List.map_id _
 
+/-- Positional exact C3 decodes back to the exact name derivation. -/
 theorem IdentityLin.decode {E : Env} {i : Nat} {L : List Nat}
     (ht : IdentityLin E i L) (ha : E.basesOK = true) :
     ExactLin E (nameAt E i) (L.map (nameAt E)) := by
@@ -139,6 +151,7 @@ theorem IdentityLin.decode {E : Env} {i : Nat} {L : List Nat}
         (fun i b Lb hb hLb => (hchildren i b Lb hb hLb).known ha))
       simpa only [List.map_append, List.map_cons, List.map_nil, decode_bases ha] using hm
 
+/-- Decoding and re-encoding a positional derivation preserves every identity. -/
 theorem IdentityLin.roundtrip {E : Env} {i : Nat} {L : List Nat}
     (ht : IdentityLin E i L) (ha : E.basesOK = true) :
     (L.map (nameAt E)).map (rank E) = L := by
@@ -147,6 +160,7 @@ theorem IdentityLin.roundtrip {E : Env} {i : Nat} {L : List Nat}
   · exact List.map_congr_left (fun j hj => (ht.known ha j hj).2)
   · exact List.map_id _
 
+/-- Declaration-position output uniqueness follows from deterministic C3, not producer functionality. -/
 theorem IdentityLin.unique {E : Env} {i : Nat} {a b : List Nat}
     (ha : IdentityLin E i a) (hb : IdentityLin E i b) (hadm : E.basesOK = true) : a = b := by
   have he := (ha.decode hadm).unique (hb.decode hadm)
@@ -155,6 +169,7 @@ theorem IdentityLin.unique {E : Env} {i : Nat} {a b : List Nat}
   rw [ha.roundtrip hadm, hb.roundtrip hadm] at hm
   exact hm
 
+/-- Each positional linearization lists every represented identity at most once. -/
 theorem IdentityLin.nodup {E : Env} {i : Nat} {L : List Nat}
     (ht : IdentityLin E i L) (ha : E.basesOK = true) : L.Nodup := by
   have hn := (ht.decode ha).nodup ha
@@ -162,6 +177,7 @@ theorem IdentityLin.nodup {E : Env} {i : Nat} {L : List Nat}
   rw [List.pairwise_map] at hn
   exact hn.imp (fun hne he => hne (congrArg (nameAt E) he))
 
+/-- Every represented position is an existing declaration identity in the original unit graph. -/
 theorem IdentityLin.graph_nodes {u : Syn .unit} {i : Nat} {L : List Nat}
     (ht : IdentityLin u.env i L) (ha : u.env.basesOK = true) :
     ∀ j ∈ L, ∃ d, (j, d) ∈ u.graph := by
@@ -173,6 +189,7 @@ theorem IdentityLin.graph_nodes {u : Syn .unit} {i : Nat} {L : List Nat}
   rw [hg.2] at hd
   exact ⟨d, hd⟩
 
+/-- Exact public merge/fuel correspondence lifted to actual declaration-position identities. -/
 theorem linearize_identity_iff {E : Env} (ha : E.basesOK = true) (c : String)
     (hc : rank E c < E.decls.length) (I : List Nat) :
     (E.linearize c).map (List.map (rank E)) = some I ↔ IdentityLin E (rank E c) I := by
@@ -190,11 +207,13 @@ theorem linearize_identity_iff {E : Env} (ha : E.basesOK = true) (c : String)
     rw [nameAt_rank hc] at hs
     rw [hs, Option.map_some, ht.roundtrip ha]
 
+/-- The identity boundary is supplied by existing selected-declaration evidence. -/
 theorem linearize_selected_identity_iff {E : Env} (ha : E.basesOK = true) (c : String)
     (hc : ∃ d ∈ E.decls, selects c d = true) (I : List Nat) :
     (E.linearize c).map (List.map (rank E)) = some I ↔ IdentityLin E (rank E c) I := by
   exact linearize_identity_iff ha c (List.findIdx_lt_length_of_exists hc) I
 
+/-- Intrinsic collection puts every contract/interface declaration at file scope. -/
 theorem collect_root_scope (scope : Option String) {cat : Cat} (s : Syn cat) :
     ∀ d ∈ s.collect scope, (d.kind = .contract ∨ d.kind = .interface) → d.scope = none := by
   fun_induction Syn.collect scope s <;> intro d hd hk <;>
@@ -212,11 +231,13 @@ theorem collect_root_scope (scope : Option String) {cat : Cat} (s : Syn cat) :
        · exact ih1 d hd hk
        · exact ih2 d hd hk)
 
+/-- A real intrinsic contract/interface declaration supplies selection evidence directly. -/
 theorem unit_decl_selected (u : Syn .unit) (d : Decl) (hd : d ∈ u.decls)
     (hk : d.kind = .contract ∨ d.kind = .interface) : selects d.name d = true := by
   apply (selects_iff d.name d).mpr
   exact ⟨collect_root_scope none u d hd hk, rfl, hk⟩
 
+/-- Existing source-unit contract-name membership discharges the resolved-root boundary. -/
 theorem unit_contract_selected (u : Syn .unit) (c : String) (hc : c ∈ u.env.contractNames) :
     ∃ d ∈ u.decls, selects c d = true := by
   change c ∈ (u.decls.filter fun d => d.kind == .contract || d.kind == .interface).map Decl.name at hc
@@ -226,11 +247,13 @@ theorem unit_contract_selected (u : Syn .unit) (c : String) (hc : c ∈ u.env.co
     simpa only [Bool.or_eq_true, beq_iff_eq] using hk
   exact ⟨d, hd', by simpa only [hn] using unit_decl_selected u d hd' hk'⟩
 
+/-- Source-unit identity exactness needs only existing base admission and existing root enumeration. -/
 theorem unit_identity_iff (u : Syn .unit) (ha : u.env.basesOK = true) (c : String)
     (hc : c ∈ u.env.contractNames) (I : List Nat) :
     (u.env.linearize c).map (List.map (rank u.env)) = some I ↔ IdentityLin u.env (rank u.env c) I :=
   linearize_selected_identity_iff ha c (unit_contract_selected u c hc) I
 
+/-- The original resolved source-unit relation discharges environment equality as well. -/
 theorem resolved_identity_iff {s : Settings} {u : Syn .unit} {r : Resolution}
     (hr : Resolves' s u r) (ha : r.env.basesOK = true) (c : String)
     (hc : c ∈ r.env.contractNames) (I : List Nat) :

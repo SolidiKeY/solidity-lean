@@ -1,8 +1,13 @@
 import Solidity.Frontend.Checked.Prec
 
-/-! The dangling-else boundary: `OpenSpine` follows exactly the statement positions to which a
-following else can attach. Expressions remain atoms; this formalizes the precedence contract,
-not uniqueness of expression token yields. -/
+/-!
+# The intrinsic dangling-else boundary
+
+OpenSpine follows exactly the statement positions to which a following else
+can attach. Expressions remain atoms. The relation is indexed by existing
+Syn and does not add a syntax representation. These results formalize the
+existing precedence contract, not uniqueness of expression token yields.
+-/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source
 
@@ -44,7 +49,8 @@ def spineOfOpen : {k : SCtx} → (s : Syn (.stmt k)) →
 theorem openSpine_iff {k : SCtx} (s : Syn (.stmt k)) :
     OpenSpine s ↔ s.openIf = true := ⟨OpenSpine.isOpen, spineOfOpen s⟩
 
-/-- The node contract prevents capture by any open `if` on the then branch's spine. -/
+/-- At every else-bearing if, the existing node contract prevents capture by
+any open if on the then branch's exposed spine. -/
 theorem nearestElse_node {k : SCtx} (c : Syn .expr) (t e : Syn (.stmt k))
     (h : (Syn.ifStmt c t (.some e)).precNode = true) : ¬ OpenSpine t := by
   intro hs
@@ -56,6 +62,7 @@ theorem nearestElse {k : SCtx} (c : Syn .expr) (t e : Syn (.stmt k))
     (h : (Syn.ifStmt c t (.some e)).prec = true) : ¬ OpenSpine t :=
   nearestElse_node c t e (Syn.prec_root h)
 
+/-- A braced block is a closed boundary for arbitrary block contents. -/
 theorem block_closed {k : SCtx} (b : Syn (.block k)) :
     ¬ OpenSpine (.blockStmt b) := by
   intro h

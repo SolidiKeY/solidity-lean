@@ -2,8 +2,10 @@ import Solidity.Frontend.C3Exactness.Trace
 
 /-!
 # Existing declaration identities and inheritance admission
-`rank` is the first declaration position selected by the producer's contract-name lookup. No graph
-well-formedness premise is introduced: strict edge descent is derived from `Env.basesOK` itself.
+
+`rank` is the first declaration position selected by the existing producer's
+contract-name lookup. No new graph well-formedness premise is introduced:
+strict edge descent is derived from `Env.basesOK` itself.
 -/
 namespace Solidity.Frontend.C3Exactness
 open Solidity.Source
@@ -15,6 +17,7 @@ def selects (c : String) (d : Decl) : Bool :=
 /-- Existing source-order declaration identity; undeclared names get the length. -/
 def rank (E : Env) (c : String) : Nat := E.decls.findIdx (selects c)
 
+/-- First-match lookup and the first matching declaration position agree. -/
 theorem find_getIdx {α : Type} (p : α → Bool) (xs : List α) :
     xs.find? p = xs[xs.findIdx p]? := by
   induction xs with
@@ -26,16 +29,20 @@ theorem find_getIdx {α : Type} (p : α → Bool) (xs : List α) :
     · simp only [hp, List.find?_cons_of_pos, List.findIdx_cons, cond_true,
         List.length_cons, Nat.zero_lt_succ, getElem?_pos, List.getElem_cons_zero]
 
+/-- A selected position is always within or just past the finite declaration list. -/
 theorem rank_le (E : Env) (c : String) : rank E c ≤ E.decls.length :=
   List.findIdx_le_length
 
+/-- A position inside the list really selects the named contract or interface. -/
 theorem rank_selected (E : Env) (c : String) (hi : rank E c < E.decls.length) :
     selects c E.decls[rank E c] = true := List.findIdx_getElem
 
+/-- Selection exposes the existing name, scope and kind facts. -/
 theorem selects_iff (c : String) (d : Decl) : selects c d = true ↔
     d.scope = none ∧ d.name = c ∧ (d.kind = .contract ∨ d.kind = .interface) := by
   simp only [selects, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, and_assoc]
 
+/-- Distinct resolved contract names have distinct actual declaration positions. -/
 theorem rank_injective {E : Env} {a b : String}
     (ha : rank E a < E.decls.length) (hb : rank E b < E.decls.length)
     (he : rank E a = rank E b) : a = b := by
@@ -46,6 +53,7 @@ theorem rank_injective {E : Env} {a b : String}
   rw [List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hb] at hd
   exact hna.2.1.symm.trans ((congrArg Decl.name (Option.some.inj hd)).trans hnb.2.1)
 
+/-- A name with no selected declaration has no producer inheritance edges. -/
 theorem bases_empty_of_rank_eq {E : Env} {c : String}
     (he : rank E c = E.decls.length) : E.bases c = [] := by
   have hn : E.decls.find? (selects c) = none := by
@@ -60,6 +68,7 @@ theorem bases_empty_of_rank_eq {E : Env} {c : String}
     | _ => []) = []
   rw [hn]
 
+/-- Having any inheritance edge implies that the source contract is declared. -/
 theorem rank_lt_of_base {E : Env} {c b : String} (hb : b ∈ E.bases c) :
     rank E c < E.decls.length := by
   have hle := rank_le E c
@@ -69,6 +78,7 @@ theorem rank_lt_of_base {E : Env} {c b : String} (hb : b ∈ E.bases c) :
     rw [bases_empty_of_rank_eq he] at hb
     cases hb
 
+/-- Any matching declaration occurs no earlier than the selected identity. -/
 theorem rank_le_index {E : Env} {c : String} {i : Nat} {d : Decl}
     (hi : E.decls[i]? = some d) (hd : selects c d = true) : rank E c ≤ i := by
   obtain ⟨hlt, he⟩ := List.getElem?_eq_some_iff.mp hi
@@ -78,6 +88,7 @@ theorem rank_le_index {E : Env} {c : String} {i : Nat} {d : Decl}
     cases hf
   · omega
 
+/-- Existing admission makes every inheritance edge descend in declaration identity. -/
 theorem base_rank_lt {E : Env} (ha : E.basesOK = true) {c b : String}
     (hb : b ∈ E.bases c) : rank E b < rank E c := by
   have hc : rank E c < E.decls.length := rank_lt_of_base hb
@@ -112,17 +123,20 @@ theorem base_rank_lt {E : Env} (ha : E.basesOK = true) {c b : String}
     · exact Or.inl hc'
   exact Nat.lt_of_le_of_lt (rank_le_index hg hp') hj
 
+/-- Selected contract names are actual members of the finite declaration-name list. -/
 theorem rank_name_mem {E : Env} {c : String} (hc : rank E c < E.decls.length) :
     c ∈ E.decls.map Decl.name := by
   have hn := (selects_iff c _).mp (rank_selected E c hc)
   exact List.mem_map.mpr ⟨_, List.getElem_mem hc, hn.2.1⟩
 
+/-- The selected position is an existing declaration identity in `Syn.graph`. -/
 theorem rank_graph (u : Syn .unit) (c : String) (hc : rank u.env c < u.decls.length) :
     ∃ d, (rank u.env c, d) ∈ u.graph ∧ selects c d = true := by
   refine ⟨u.decls[rank u.env c], ?_, rank_selected u.env c hc⟩
   exact List.mem_map.mpr ⟨(_, rank u.env c),
     List.mk_mem_zipIdx_iff_getElem?.mpr (List.getElem?_eq_getElem hc), rfl⟩
 
+/-- Duplicate-free membership bounds length even if the containing list repeats names. -/
 theorem nodup_subset_length {α : Type} [DecidableEq α] {xs ys : List α}
     (hn : xs.Nodup) (hs : xs ⊆ ys) : xs.length ≤ ys.length := by
   induction xs generalizing ys with
@@ -140,6 +154,7 @@ theorem nodup_subset_length {α : Type} [DecidableEq α] {xs ys : List α}
     simp only [List.length_cons]
     omega
 
+/-- The producer's merge fuel is larger than the number of declarations. -/
 theorem public_merge_fuel (E : Env) : E.decls.length < E.decls.length * E.decls.length + 2 := by
   have hm : E.decls.length ≤ E.decls.length * E.decls.length := Nat.le_mul_self _
   omega

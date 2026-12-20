@@ -1,14 +1,22 @@
 import Solidity.Source.Ctor
 import Solidity.Frontend.StatementGrammarH28.G0List
 
-/-! Gate G0 twins of the profile observation `Syn.rejections` (`Source/Ctor.lean`), which the
-fixture controls evaluate by `decide +kernel`. The twins read syntax only through `Syn.casesOn`
-with category-generalising motives and structural recursion; `match` remains only on the
-parameter-free `Option`, `List`, `Prod`, `Lit`, `YulLit`, `ShiftOp`, `AssignOp` and `Denom`.
-Each is linked to its Source counterpart by `…_eq` (the views `identAt`/`litAt` and the Yul views
-only through them). `g0IsRethrow` inspects the tree in the preorder of Source's `isRethrow`
-matcher (string-literal patterns, no equation lemmas in Lean 4.24), so `g0IsRethrow_eq` is a
-case analysis in that order. -/
+/-! Gate G0 twins of the profile observation `Syn.rejections`
+(`Source/Ctor.lean`), which the fixture controls evaluate by `decide +kernel`:
+`Syn.nodes`, `Syn.excl`, `Syn.placeholders` and `isLiteralBase` match on the
+indexed family. Their twins read syntax only through `Syn.casesOn` with
+category-generalising motives and structural recursion;
+`match` remains only on the parameter-free `Option`, `List`, `Prod`, `Lit`,
+`YulLit`, `ShiftOp`, `AssignOp` and `Denom`. The twins are linked to their
+Source counterparts (`…_eq`; the views `identAt`/`litAt` and the Yul views
+only through them), and `g0Rejections_eq` links the whole.
+
+`g0IsRethrow` is the twin of Source's `isRethrow` (an indexed `match` with
+string-literal patterns, for which Lean 4.24 generates no equation lemmas).
+It inspects the tree in the matcher's own preorder, so `g0IsRethrow_eq` is
+proved by case analysis in that order: a mismatched constructor reduces both
+sides, and a failed string or number test is discharged by unfolding the
+matcher (`delta`) and rewriting its `dite` with the negated test. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source
 
@@ -68,7 +76,8 @@ private def yulLitAt {category : Cat} (tree : Syn category) : Option YulLit := b
   case yulLit => intro l; exact Option.some l
   all_goals intros; exact Option.none
 
-/-- `isRethrow` through the eliminator views. -/
+/-- `isRethrow` through the eliminator views, inspecting the tree in the
+same preorder as the Source matcher. -/
 def g0IsRethrow (b : Syn (.list .yulStmt)) : Bool :=
   match g0ListView b with
   | Option.none => false

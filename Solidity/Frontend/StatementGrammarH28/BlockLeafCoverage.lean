@@ -2,8 +2,13 @@ import Solidity.Frontend.StatementGrammarH28.LeafCoverage
 import Solidity.Frontend.StatementGrammarH28.YieldSplit
 import Solidity.Frontend.StatementGrammarH28.G0List
 
-/-! Structural list fuel for blocks of control leaves (empty return, break, continue), indexed by
-Syn item lists; not a replacement AST or a claim about compound statements. -/
+/-!
+# Structural list fuel for blocks of control leaves
+
+The relation below is indexed by existing Syn item lists. It covers arbitrary
+list lengths of empty return, break and continue in their intrinsic contexts;
+it is not a replacement AST or a claim about all compound statements.
+-/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -97,6 +102,8 @@ theorem leaf_items_token_length {k : SCtx} {xs : Syn (.list (.item k))} {ts : Li
   | continueCons h ih =>
     simp only [List.length_cons, itemCount_nil, itemCount_cons, ih, Nat.add_succ, Nat.succ_add]
 
+/-- Operational composition lemma; its premises are discharged by the
+concrete step equations in the constructor-completeness proof below. -/
 theorem many_aux_none {α : Type} {p : P (Option α)} {n : Nat} {s out : St}
     (hp : p s = .ok (none, out)) : manyAux p (n + 1) s = .ok ([], out) := by
   simp only [manyAux]
@@ -125,7 +132,8 @@ theorem many_aux_cons {α : Type} {p : P (Option α)} {n : Nat} {s mid out : St}
   rw [hr]
   rfl
 
-/-- One loop step per item plus the stopping step. -/
+/-- Arbitrarily long intrinsic control-leaf lists need one loop step per
+item plus the stopping step. There is no assumed successful parse premise. -/
 theorem leaf_items_many_aux {k : SCtx} {xs : Syn (.list (.item k))} {ts : List Tok}
     (h : LeafItems xs ts) (n extra : Nat) (s : St) :
     manyAux (blockLeafStep (n + 3) k) (extra + itemCount xs + 1) (leafInput ts s) =
@@ -151,7 +159,8 @@ theorem leaf_items_many_aux {k : SCtx} {xs : Syn (.list (.item k))} {ts : List T
       (controlInput (.kw .continue_) 0 0 0 0 (leafInput ts s)) = _
     exact many_aux_cons (leaf_step_continue n u (leafInput ts s)) (ih n extra s)
 
-/-- The parser's token-derived `many` fuel suffices for every `LeafItems` list. -/
+/-- The parser's actual token-derived many fuel is sufficient for every
+list admitted by LeafItems. The bound is proved from syntax/token length. -/
 theorem leaf_items_many {k : SCtx} {xs : Syn (.list (.item k))} {ts : List Tok}
     (h : LeafItems xs ts) (n : Nat) (s : St) :
     many (blockLeafStep (n + 3) k) (leafInput ts s) =
@@ -173,6 +182,8 @@ theorem blockInput_eq (ts : List Tok) (s : St) :
     List.map_append, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
     List.append_assoc]
 
+/-- The constant structural bound is four for this nonrecursive leaf grammar;
+list length is handled by the proved token-derived many bound, not assumed success. -/
 theorem leaf_block_coverage {k : SCtx} {xs : Syn (.list (.item k))} {ts : List Tok}
     (h : LeafItems xs ts) (n : Nat) (s : St) :
     block (n + 4) k (blockInput ts s) = .ok (Syn.block xs, s) := by
@@ -229,6 +240,8 @@ theorem unchecked_nested_refused (n : Nat) (l : Bool) (ts : List Tok) (s : St) :
   simp only [item]
   rfl
 
+/-- Yield composition helper. Its premises are actual yield equations;
+LeafItems discharges them from the fixed intrinsic leaf constructors. -/
 theorem flat_list_yield_cons {c : Cat} (x : Syn c) (xs : Syn (.list c))
     (L : List Choice) (head tail : List Tok)
     (hx : x.yield L = some ([head], L))
@@ -292,7 +305,9 @@ theorem many_aux_cons_error {α : Type} {p : P (Option α)} {n : Nat} {s mid : S
   rw [hr]
   rfl
 
-/-- The stopping iteration is necessary: `itemCount` iterations fail at the closing brace. -/
+/-- The stopping iteration is necessary: exactly itemCount iterations fail
+at the closing brace after consuming every leaf. This is a checked bound,
+not a guessed fuel estimate. Internal token offsets are zero. -/
 theorem leaf_items_many_underfuel {k : SCtx} {xs : Syn (.list (.item k))} {ts : List Tok}
     (h : LeafItems xs ts) (n : Nat) (s : St) :
     manyAux (blockLeafStep (n + 3) k) (itemCount xs) (leafInput ts s) =

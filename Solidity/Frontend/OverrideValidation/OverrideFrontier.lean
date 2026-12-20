@@ -1,7 +1,7 @@
 import Solidity.Frontend.OverrideValidation.Graph
 
 /-! Override legality considers private declarations too, whereas visible
-implementation exposure does not. -/
+implementation exposure does not. The existing visible Frontier is preserved. -/
 namespace Solidity.Frontend.OverrideValidation
 open Solidity.Source
 

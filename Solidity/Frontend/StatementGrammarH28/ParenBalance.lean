@@ -12,7 +12,8 @@ inductive ParenBalanced : List Tok → Prop where
   | append {xs ys : List Tok} : ParenBalanced xs → ParenBalanced ys → ParenBalanced (xs ++ ys)
   | wrap {xs : List Tok} : ParenBalanced xs → ParenBalanced (parens xs)
 
-/-- The suffix after the matching `)`; at depth zero the next unmatched `)` ends it. -/
+/-- Return the suffix after the matching closing parenthesis. Zero depth means the
+next unmatched closing parenthesis ends this scan. Recursion is on the token list. -/
 def parenCloseSuffix : Nat → List Tok → Option (List Tok)
   | _, [] => none
   | d, t :: ts =>
@@ -21,6 +22,8 @@ def parenCloseSuffix : Nat → List Tok → Option (List Tok)
       match d with | 0 => some ts | n + 1 => parenCloseSuffix n ts
     else parenCloseSuffix d ts
 
+/-- Balanced content does not change which subsequent closing parenthesis ends a
+scan, at any enclosing parenthesis depth and for any suffix. -/
 theorem parenBalanced_scan_frame {xs : List Tok} (h : ParenBalanced xs)
     (d : Nat) (tail : List Tok) :
     parenCloseSuffix d (xs ++ tail) = parenCloseSuffix d tail := by
@@ -41,7 +44,8 @@ theorem close_after_parenBalanced {xs : List Tok} (h : ParenBalanced xs) (tail :
   rw [parenBalanced_scan_frame h]
   rfl
 
-/-- Token equality of the content/suffix split, not equality of syntax trees deriving it. -/
+/-- Arbitrary parenBalanced parenthesized prefixes have a unique content/suffix split.
+This concludes token equality, not equality of syntax trees deriving it. -/
 theorem parenBalanced_parenthesized_split {xs ys rest tail : List Tok}
     (hx : ParenBalanced xs) (hy : ParenBalanced ys)
     (h : parens xs ++ rest = parens ys ++ tail) : xs = ys ∧ rest = tail := by
