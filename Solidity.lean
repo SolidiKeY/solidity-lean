@@ -1189,6 +1189,12 @@ import Solidity.Backend.Passes.CaptureMutation
 import Solidity.Backend.Passes.CaptureTransport
 import Solidity.Backend.Passes.CapturedReadback
 import Solidity.Backend.Passes.CapturedValueStability
+import Solidity.Backend.Passes.Cert.Adapter
+import Solidity.Backend.Passes.Cert.Chain
+import Solidity.Backend.Passes.Cert.Checks
+import Solidity.Backend.Passes.Cert.Compile
+import Solidity.Backend.Passes.Cert.Langs
+import Solidity.Backend.Passes.Cert.Lift
 import Solidity.Backend.Passes.CheckedAdditionCapture
 import Solidity.Backend.Passes.CheckedAdditionCaptureControls
 import Solidity.Backend.Passes.CheckedAdditionCapturePins
