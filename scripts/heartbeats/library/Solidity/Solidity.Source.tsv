@@ -56,20 +56,19 @@ FailureDeploymentReceipt	1087
 FailureEvaluatorApprox	2583681
 FailureEvaluatorGrow	2086509
 FailureEvaluatorStability	650974
-FailureEventLaws	2538
+FailureEventLaws	2621	c06a57018b78f631
 FailureFrameHorizon	13026
-FailureMachine	2372
-FailureMachineControls	28754
+FailureMachine	2562	c06a57018b78f631
+FailureMachineControls	28997	c06a57018b78f631
 FailureNoCuts	3066
 FailureNoCutsEffects	1415
 FailurePrimitives	1566
 FailureRequest	61726
-FailureRequestAdmission	14219
-FailureRequestAdmissionHorizon	997
-FailureRequestAdmissionLaws	1779
+FailureRequestAdmission	14210	c06a57018b78f631
+FailureRequestAdmissionHorizon	997	c06a57018b78f631
+FailureRequestAdmissionLaws	1777	c06a57018b78f631
 FailureRequestHorizon	16503
 FailureResources	842
-FailureRuntimeControls	103573
 FailureScopeStability	1194
 FailureTransactionApprox	7309
 FailureTransactionGrowth	20232
