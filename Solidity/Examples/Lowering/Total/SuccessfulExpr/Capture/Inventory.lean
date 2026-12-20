@@ -55,12 +55,18 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
 * A reference declared at a type or location other than its initializer's own has only the
   child-conditional outcomes with both guards as premises; no run derives them.
 * A primitive array element at any index, including a function-typed one, has its retained
-  context (`capture_scalar_index_context`, rows by `retainedRows_scalar_index_at`); Source inference
-  of the index and a fixed-length primitive head are not treated.
-* Tuple preparation beyond `hoistArgsWith` with the identity callback on `(x[0], b)`;
+  context (`capture_scalar_index_context`, rows by `retainedRows_scalar_index_at`), also under a
+  fixed-length head (`capture_fixed_scalar_index_context`); Source inference of the index is not
+  treated.
+* Tuple preparation beyond `hoistArgsWith` with the identity callback on two components whose
+  first is not a name (`hoist_pair_capture_eq`; `(x[k], b)` over a primitive array head in
+  `hoist_scalar_index_pair_context`): a first component that is a name (prepared by
+  `captureBefore`, not `captureExpr`), longer tuples, other callbacks, and Source inference of an
+  arbitrary second component;
   function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
   named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
-  with a dynamic-array element; other fixed-length heads are not treated.
+  with a dynamic-array element; other fixed-length heads have only the any-index theorems
+  (`capture_fixed_index_context`, `capture_fixed_scalar_index_context`).
 * Nonempty integer/Boolean metadata: a plain witness retains any rows without the observed
   markers or a function row (`ScalarKind.retainedRows_plain`, `ScalarKind.retainedBinding_plain`),
   which discharges the `rows` premise of `scalar_retained_context_outcome` for such shapes
@@ -76,14 +82,16 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   mapping value at any key (`capture_mapping_index_context`; `bytes`/`string` keys in
   `capture_hashed_mapping_index_context`):
   retained context, kept or fresh, and never kept for an index or member head
-  (`element_capture_emits`). A struct
-  member of reference type (`capture_struct_member_context`, `capture_mem_struct_member_context`)
-  has the same with its witness and `structWidths` rows as inputs; Source member typing is not
-  derived, and members of primitive type are not treated. A fixed-length head at any in-bounds
-  index (`capture_fixed_index_context`, `capture_mem_fixed_index_context`) has the same. So does
-  an element `m[k]` of a state variable (`capture_state_index_context`), its rows from the
-  contract's `widths`, and a reference-typed member `s.f` of a state struct
-  (`capture_state_member_context`), as for a local struct.
+  (`element_capture_emits`). A fixed-length head at any in-bounds index
+  (`capture_fixed_index_context`, `capture_mem_fixed_index_context`) has the same. The following
+  are only child-conditional, since the member's witness and its rows in a contract table are
+  premises and Source member typing is not derived: a struct member of reference type
+  (`capture_struct_member_context`, `capture_mem_struct_member_context`, rows from
+  `structWidths`), an element `m[k]` of a state variable (`capture_state_index_context`, rows from
+  the contract's `widths`), a reference-typed member `s.f` of a state struct
+  (`capture_state_member_context`), and a member of primitive type, storage or memory
+  (`capture_struct_scalar_member_context`; its width is derived from `structWidths`, its output
+  rows are a premise).
 * Contract, interface and UDVT names: a retained slot at such a type has the erased primitive
   and width (`RetainedBinding.contract_exact`, `RetainedBinding.udvt_exact`), so a name of such a
   type captures at any depth with no incompatible case (`capture_contract_name`,
@@ -121,6 +129,7 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_scalar_array_accepted
 #check @capture_scalar_index_context
 #check @retainedRows_scalar_index_at
+#check @capture_fixed_scalar_index_context
 #check @ErasedWitness.reference_root_absent
 #check @capture_reference_element_accepted
 #check @capture_mem_reference_element_accepted
@@ -129,12 +138,8 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @capture_mapping_index_context
 #check @capture_hashed_mapping_index_context
 #check @RetainedRows.mapping_under
-#check @capture_struct_member_context
-#check @capture_mem_struct_member_context
 #check @capture_fixed_index_context
 #check @capture_mem_fixed_index_context
-#check @capture_state_index_context
-#check @capture_state_member_context
 #check @element_capture_emits
 #check @name_selection_cases
 #check @capture_name_total
@@ -183,6 +188,13 @@ open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 #check @conversion_v1_refused
 #check @capture_wrap_resolved
 #check @capture_unwrap_resolved
+#check @capture_struct_scalar_member_context
+#check @capture_struct_member_context
+#check @capture_mem_struct_member_context
+#check @capture_state_index_context
+#check @capture_state_member_context
 /-! Adjacent: `hoistArgsWith` with the identity callback, not a `captureExpr` run. -/
 #check @hoist_scalar_array_tuple_context
+#check @hoist_pair_capture_eq
+#check @hoist_scalar_index_pair_context
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Inventory
