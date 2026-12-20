@@ -317,7 +317,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/HoistWriteCongruence.lean` | [hoist-write-agreement.md](language.d/hoist-write-agreement.md) |  |
 | `Examples/ElabTotal/HoistWriteCongruence.lean` | [hoist-write-agreement.md](language.d/hoist-write-agreement.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Laws/Common.lean` | [is0p0-session-invariants.md](language.d/is0p0-session-invariants.md) |  |
-| `Solidity/Examples/IntrinsicSession/Laws/Common.lean` | [is0p0-session-invariants.md](language.d/is0p0-session-invariants.md) |  |
 | `Correctness/Elab/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
 | `Examples/ElabTotal/KernelAssembly.lean` | [kernel-assembly.md](language.d/kernel-assembly.md) |  |
 | `Syntax/Elab/SliceOpenTotal.lean` | [kernel-total-slice-open-defs.md](language.d/kernel-total-slice-open-defs.md) |  |
@@ -345,12 +344,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Elab/StmtClosureTry.lean` | [knot-stmt-try.md](language.d/knot-stmt-try.md) |  |
 | `Examples/ElabTotal/StmtClosureTry.lean` | [knot-stmt-try.md](language.d/knot-stmt-try.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Laws/Boundary.lean` | [laws-boundary.md](language.d/laws-boundary.md) |  |
-| `Solidity/Examples/IntrinsicSession/Laws/Boundary.lean` | [laws-boundary.md](language.d/laws-boundary.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Laws/Frames.lean` | [laws-frames.md](language.d/laws-frames.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Laws/Frames/Steps.lean` | [laws-frames.md](language.d/laws-frames.md) |  |
-| `Solidity/Examples/IntrinsicSession/Laws/Frames.lean` | [laws-frames.md](language.d/laws-frames.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Laws/Structure.lean` | [laws-structure.md](language.d/laws-structure.md) |  |
-| `Solidity/Examples/IntrinsicSession/Laws/Structure.lean` | [laws-structure.md](language.d/laws-structure.md) |  |
 | `Solidity/Semantics/IntrinsicStorage/Layout.lean` | [layout.md](language.d/layout.md) |  |
 | `Examples/ElabTotal/Lower.lean` | [lower.md](language.d/lower.md) |  |
 | `Solidity/Correctness/Elab/KnotV2Assembled.lean` | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
@@ -418,9 +414,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/IntrinsicSession/Main.lean` | [session-semantics-close.md](language.d/session-semantics-close.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Spec.lean` | [session-spec.md](language.d/session-spec.md) |  |
 | `Solidity/Correctness/IntrinsicSession/View.lean` | [session-spec.md](language.d/session-spec.md) |  |
-| `Solidity/Examples/IntrinsicSession/Spec.lean` | [session-spec.md](language.d/session-spec.md) |  |
 | `Solidity/Correctness/IntrinsicSession/Step.lean` | [session-step.md](language.d/session-step.md) |  |
-| `Solidity/Examples/IntrinsicSession/Step.lean` | [session-step.md](language.d/session-step.md) |  |
 | `Correctness/Elab/KnotStable/ShortCircuitPotential.lean` | [short-circuit-potential.md](language.d/short-circuit-potential.md) |  |
 | `Examples/ElabTotal/ShortCircuitPotential.lean` | [short-circuit-potential.md](language.d/short-circuit-potential.md) |  |
 | `Correctness/Elab/KnotStable/SignedCompoundBudgets.lean` | [signed-compound-budgets.md](language.d/signed-compound-budgets.md) |  |
