@@ -58,9 +58,11 @@ marker classification, a map-free flag, or the Source `lookupPath` of a nominal 
   context (`capture_scalar_index_context`, rows by `retainedRows_scalar_index_at`), also under a
   fixed-length head (`capture_fixed_scalar_index_context`); Source inference of the index is not
   treated.
-* Tuple preparation beyond `hoistArgsWith` with the identity callback on two components
-  (`hoist_pair_capture_eq`; `(x[k], b)` over a primitive array head in
-  `hoist_scalar_index_pair_context`), longer tuples and other callbacks;
+* Tuple preparation beyond `hoistArgsWith` with the identity callback on two components whose
+  first is not a name (`hoist_pair_capture_eq`; `(x[k], b)` over a primitive array head in
+  `hoist_scalar_index_pair_context`): a first component that is a name (prepared by
+  `captureBefore`, not `captureExpr`), longer tuples, other callbacks, and Source inference of an
+  arbitrary second component;
   function-typed components beyond a supplied witness; `x[0]` is the literal index zero of a
   named dynamic array with a scalar or witnessed reference element, or of a fixed-length array
   with a dynamic-array element; other fixed-length heads have only the any-index theorems
