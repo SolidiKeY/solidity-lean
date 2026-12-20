@@ -232,6 +232,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/UncheckedNegationEntryV2.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
 | `Correctness/Elab/UncheckedNegationEntryV2/Output.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
 | — | [audit-stream.md](language.d/audit-stream.md) |  |
+| `Syntax/Elab/MeasureV3/PreprocessingGeneral.lean` | [byte-height-general.md](language.d/byte-height-general.md) |  |
 | `Correctness/Elab/CallBodyCut.lean` | [call-body-cut-agreement.md](language.d/call-body-cut-agreement.md) |  |
 | `Examples/ElabTotal/CallBodyCut.lean` | [call-body-cut-agreement.md](language.d/call-body-cut-agreement.md) |  |
 | `Solidity/Correctness/Elab/CallDispatchCaptures.lean` | [call-dispatch-captures-bounds.md](language.d/call-dispatch-captures-bounds.md) |  |

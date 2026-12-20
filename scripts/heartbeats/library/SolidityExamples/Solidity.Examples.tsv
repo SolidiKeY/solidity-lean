@@ -298,8 +298,8 @@ DependentReduction	210554
 Docs.HistoryPurgedShapes	518
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
-ElabTotal.KnotStableHoist	38245	c06a57018b78f631
-ElabTotal.ModifiedCallbackClosureV2	105092
+ElabTotal.KnotStableHoist	42947	c06a57018b78f631
+ElabTotal.ModifiedCallbackClosureV2	113491	c06a57018b78f631
 ElabTotal.SliceOpenTotal	6426
 ElabTotal.StmtConditional	124795
 ElabTotal.StmtTraceExistence	675988
@@ -329,6 +329,7 @@ Goals.CounterexamplesReplayed	3394
 Goals.DocHistoryPurged	6145
 Goals.DocLintClean	150	c06a57018b78f631
 Goals.EditorFeatures	10
+Goals.EndCleanup	10269	c06a57018b78f631
 Goals.Endpoint	8292
 Goals.ExternalCallPatterns	6571	c06a57018b78f631
 Goals.FailureReportsReadable	1404
@@ -341,7 +342,7 @@ Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
-Goals.OffCriticalPath	47696	c06a57018b78f631
+Goals.OffCriticalPath	47761	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -360,8 +361,8 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13553	c06a57018b78f631
-Goals.WordLevel	8	c06a57018b78f631
+Goals.VerifierPackageIndependent	13559	c06a57018b78f631
+Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
@@ -464,6 +465,7 @@ Lowering.Total.OperationOverflowStorageCopyWrites	5906
 Lowering.Total.OperationOverflowStorageStoreCorrespondence	5538
 Lowering.Total.OperationOverflowSubframes	4401
 Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices	5957	c06a57018b78f631
+Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistStoragePush	14955	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry	22230	c06a57018b78f631
 Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples	45283	c06a57018b78f631
 Lowering.Total.Pipeline.Simulation.ExternalSendCompose	8875	c06a57018b78f631
@@ -475,13 +477,18 @@ Lowering.Total.SemanticAdapter.Stage1	1809
 Lowering.Total.SuccessfulExpr.Capture	144860	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Conditional	5215	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Index	4431	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.Inventory	120	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.NameTotal	10723	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Inventory	187	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.NameTotal	11333	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.Nominal	15843	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16401	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.Rational	67966	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.NominalErasure	16684	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.Rational	69711	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.ReferenceElement	23421	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.ScalarConversion	12016	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.ScalarIndex	9226	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture	20337	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.TupleComponents	4016	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Capture.UDVT	14892	c06a57018b78f631
-Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	64489	c06a57018b78f631
+Lowering.Total.SuccessfulExpr.Capture.UdvtInferV2	66319	c06a57018b78f631
 Lowering.Total.SuccessfulExpr.Normalize	285970
 Lowering.Total.SuccessfulExpr.Normalize.ShiftPower	279411
 MemoryFloor	5894
@@ -786,4 +793,5 @@ TotalSpecs.Benchmarks	243073	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
-WordLevel.Reads	29	c06a57018b78f631
+WordLevel.Reads	32	c06a57018b78f631
+WordLevel.Toggle	2408	c06a57018b78f631

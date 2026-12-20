@@ -165,6 +165,7 @@ import Solidity.Goals.DifferentialAgreement
 import Solidity.Goals.DocHistoryPurged
 import Solidity.Goals.EditorFeatures
 import Solidity.Goals.EditorFeaturesProposal
+import Solidity.Goals.EndCleanup
 import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve

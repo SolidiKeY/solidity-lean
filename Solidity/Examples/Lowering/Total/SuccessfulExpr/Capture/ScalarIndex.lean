@@ -98,4 +98,14 @@ theorem bytes_capture : ∃ out, captureExpr C e { funs := [] } (bytesCtx, 1) {}
   rw [capture_mem_scalar_index_zero_eq]
   exact ⟨_, rfl⟩
 #guard Semantics.lookupBy "#bytes" (scalarShape C bytesCtx e) == some 4
+-- `se7[i]` at a non-literal index, in storage and memory: a fresh `se1` with the first element
+-- width 8 (`capture_scalar_index_context`).
+#guard match ((captureExpr C (.index (.name "se7") (.name "i"))).runFrom { funs := [] }
+    (es ++ [("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
+#guard match ((captureExpr C (.index (.name "se7") (.name "i"))).runFrom { funs := [] }
+    (ec ++ [("i", .val .uint 256 [])], 1)) with
+  | .ok ((_, .name "se1"), ("se1", .val .uint 8 _) :: _, 2) => true
+  | _ => false
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarIndex
