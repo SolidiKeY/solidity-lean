@@ -723,4 +723,91 @@ example (a b : Boundary) (h : encodeBoundary a = encodeBoundary b) : a = b :=
 #guard ((Lean.Json.parse (encodeBoundary rich).compress).toOption.bind (decodeBoundary 1)).isNone
 #guard (decodeBoundary 3 (tagged "boundary" [])).isNone
 
+-- The observer's wire of a deployed state decodes (all defaults: zero words, empty arrays).
+#guard ((decodeBoundary 4 (boundarySnap LayoutControls.packedC
+  (State.deploy LayoutControls.packedC
+    (Solidity.Tools.Upstream.replayTx Solidity.Tools.Upstream.referenceSender 0)))).map
+  fun b => (b.tx.msgSender, b.selfBalance)) == some ((Solidity.Tools.Upstream.referenceSender : Int), 0)
+
+-- The observer is opt-in: without one, the replay is the unchanged route.
+example (C : Contract) (rows : List Frontend.ImportRow) (data : Lean.Json) :
+    Solidity.Tools.Upstream.replayWith Solidity.Tools.Upstream.referenceSender C rows data =
+      Solidity.Tools.Upstream.replayCore Solidity.Tools.Upstream.referenceSender C none rows data := rfl
+
 end Solidity.Examples.DifferentialObservationV2.BoundaryWireControls
+
+/-! R7 (a) controls: the read-correspondence premises are jointly satisfiable on a
+concrete packed slot, so the theorem is not vacuous. Solidity:
+`uint8 a = 7; int16 b = -2; mapping(uint256 => uint8) m;` (slot 0 holds `a` at offset 0
+and `b` at offset 1; `m[5]` is absent, at a stand-in slot apart from slot 0, where solc
+would use keccak256(pad(5) ‖ pad(1))). -/
+namespace Solidity.Examples.DifferentialObservationV2.ReadCorrespondenceControls
+open Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
+
+-- solc's bytes: two's complement for `int16 -2`, big-endian for `uint8 7`, and back.
+#guard Scalar.enc (.int 2) (-2) == [255, 254] && Scalar.dec (.int 2) [255, 254] == -2
+#guard Scalar.enc (.uint 1) 7 == [7] && Scalar.enc .bool 1 == [1]
+#guard Scalar.dec (.int 2) [0, 0] == 0 && Scalar.dec (.int 2) [127, 255] == 32767
+
+-- An encoding fills exactly its type's bytes, so an obligation's size is the type's.
+example (s : Scalar) (v : Int) : (s.enc v).length = s.bytes := Scalar.enc_length s v
+
+private inductive Path where
+  | a | b | m5
+  deriving DecidableEq
+
+private def scalar : Path → Scalar
+  | .a => .uint 1 | .b => .int 2 | .m5 => .uint 1
+
+-- Cell positions: `a` at 31 (offset 0), `b` at 29-30 (offset 1); `m[5]` in slot 77.
+private def place : Path → Nat × Nat
+  | .a => (0, 31) | .b => (0, 29) | .m5 => (77, 31)
+
+private def find : Path → Option Int
+  | .a => some 7 | .b => some (-2) | .m5 => none
+
+private def world : World := fun s i =>
+  if s = 0 then (if i = 31 then 7 else if i = 29 then 255 else if i = 30 then 254 else 0) else 0
+
+private abbrev RLoc := Solidity.Tools.DifferentialObservationV2.ReadCorrespondence.Loc
+
+private def obs : List (RLoc × List Nat) := [((⟨0, 31, 1⟩ : RLoc), [7]), ((⟨0, 29, 2⟩ : RLoc), [255, 254])]
+
+private theorem r1 : R1 world obs := by
+  intro o h; simp [obs] at h; rcases h with rfl | rfl <;> decide
+
+private theorem r2 : R2 world obs := by
+  intro s i h
+  simp only [world] at h
+  split at h
+  · subst_vars
+    split at h
+    · exact ⟨((⟨0, 31, 1⟩ : RLoc), [7]), List.Mem.head _, rfl, by dsimp only; omega, by dsimp only; omega⟩
+    · split at h
+      · exact ⟨((⟨0, 29, 2⟩ : RLoc), [255, 254]), List.Mem.tail _ (List.Mem.head _), rfl, by dsimp only; omega, by dsimp only; omega⟩
+      · split at h
+        · exact ⟨((⟨0, 29, 2⟩ : RLoc), [255, 254]), List.Mem.tail _ (List.Mem.head _), rfl, by dsimp only; omega, by dsimp only; omega⟩
+        · exact absurd rfl h
+  · exact absurd rfl h
+
+private theorem separated : KeccakSeparated (scalarPaths scalar place find) obs := by
+  intro p hp o ho i _ hc
+  match p, hp with
+  | .m5, _ =>
+    simp only [obs, List.mem_cons, List.mem_nil_iff, or_false] at ho
+    rcases ho with rfl | rfl <;> exact absurd hc.1 (by simp [scalarPaths, place])
+
+private theorem enumerated (p : Path) (v : Int) (h : find p = some v) : (scalar p).InRange v ∧
+    (((place p).1, (place p).2, (scalar p).bytes), (scalar p).enc v) ∈
+      obs.map (fun o => ((o.1.slot, o.1.start, o.1.size), o.2)) := by
+  cases p <;> simp only [find, Option.some.injEq, reduceCtorEq] at h <;> subst h <;>
+    exact ⟨by simp [scalar, Scalar.InRange], by decide⟩
+
+/-- The absent key `m[5]` reads as zero from slot 77, and `b` as `-2` from slot 0. -/
+example : (scalar .m5).dec (read world ⟨77, 31, 1⟩) = 0 ∧ (scalar .b).dec (read world ⟨0, 29, 2⟩) = -2 :=
+  ⟨scalarReadCorrespondence world obs scalar place find r1 r2
+      enumerated separated .m5,
+   scalarReadCorrespondence world obs scalar place find r1 r2
+      enumerated separated .b⟩
+
+end Solidity.Examples.DifferentialObservationV2.ReadCorrespondenceControls

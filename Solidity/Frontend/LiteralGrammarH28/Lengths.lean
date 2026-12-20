@@ -2,7 +2,7 @@ import Solidity.Frontend.LiteralGrammarH28.Fragments
 
 /-! # Suffix and byte-length properties
 
-Backfill for the literal grammar lane. The scanner leaves a unique, strictly
+The scanner leaves a unique, strictly
 shorter suffix of its input. Each literal class bounds its decoded length by
 its source length (plain and unicode only from above: an escaped line end
 decodes to nothing, so the source has no upper bound in the value); hex
