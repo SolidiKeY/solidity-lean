@@ -432,10 +432,6 @@ import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
-import Solidity.Examples.FrontendValidation.SolcJson.Ir
-import Solidity.Examples.FrontendValidation.SolcJson.YulIngress
-import Solidity.Examples.FrontendValidation.SolcJson.YulReferences
-import Solidity.Examples.FrontendValidation.SolcValidation
 import Solidity.Examples.GoalPins.Check
 import Solidity.Examples.GoalPins.Decode
 import Solidity.Examples.GoalPins.EncodeDerive
@@ -979,7 +975,6 @@ import Solidity.Examples.Source.LoopTraversal
 import Solidity.Examples.Source.ModelWidthV2
 import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
-import Solidity.Examples.Source.StaticDepthElaborated
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.StaticCallOrder
@@ -1200,15 +1195,7 @@ import Solidity.Examples.Tools
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TypedLinear
-import Solidity.Examples.ValidatorsExercised.CallChecks
-import Solidity.Examples.ValidatorsExercised.IrAtoms
-import Solidity.Examples.ValidatorsExercised.IrChecks
-import Solidity.Examples.ValidatorsExercised.JsonFields
 import Solidity.Examples.ValidatorsExercised.RationalArith
-import Solidity.Examples.ValidatorsExercised.RationalParse
-import Solidity.Examples.ValidatorsExercised.Reader
-import Solidity.Examples.ValidatorsExercised.YulJsonText
-import Solidity.Examples.ValidatorsExercised.YulStructural
 import Solidity.Examples.Verify
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle

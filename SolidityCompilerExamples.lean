@@ -54,10 +54,6 @@ import Solidity.Examples.ElabTotal.UncheckedNegationProducerV2
 import Solidity.Examples.ElabTotal.UncheckedPublicEntryV2
 import Solidity.Examples.ElabTotal.UncheckedQuotRemProducerV2
 import Solidity.Examples.Finish.Assembly
-import Solidity.Examples.FrontendValidation.SolcJson.Ir
-import Solidity.Examples.FrontendValidation.SolcJson.YulIngress
-import Solidity.Examples.FrontendValidation.SolcJson.YulReferences
-import Solidity.Examples.FrontendValidation.SolcValidation
 import Solidity.Examples.GoalPins.Probe
 import Solidity.Examples.Goals
 import Solidity.Examples.Goals.BytesEndpoint
@@ -339,7 +335,6 @@ import Solidity.Examples.RedTeam.Statements.InFragmentNames
 import Solidity.Examples.RedTeam.Trust.HeadlineAxioms
 import Solidity.Examples.Roadmap.V16.FramedReasonConsumer
 import Solidity.Examples.Roadmap.V16.LoopControls
-import Solidity.Examples.Source.StaticDepthElaborated
 import Solidity.Examples.Tactics.Boundaries
 import Solidity.Examples.Tactics.Operators
 import Solidity.Examples.Tactics.PositionedTrace
@@ -347,15 +342,7 @@ import Solidity.Examples.Tactics.TryPanicCarrier
 import Solidity.Examples.Tactics.TryPanicSourceDeterminism
 import Solidity.Examples.Tactics.TryPanicSourceWhole
 import Solidity.Examples.Tools
-import Solidity.Examples.ValidatorsExercised.CallChecks
-import Solidity.Examples.ValidatorsExercised.IrAtoms
-import Solidity.Examples.ValidatorsExercised.IrChecks
-import Solidity.Examples.ValidatorsExercised.JsonFields
 import Solidity.Examples.ValidatorsExercised.RationalArith
-import Solidity.Examples.ValidatorsExercised.RationalParse
-import Solidity.Examples.ValidatorsExercised.Reader
-import Solidity.Examples.ValidatorsExercised.YulJsonText
-import Solidity.Examples.ValidatorsExercised.YulStructural
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle
 import Solidity.Examples.YulLayout.Geometry

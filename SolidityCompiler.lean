@@ -528,15 +528,8 @@ import Solidity.Frontend.SolcJson.YulFunctionRoot
 import Solidity.Frontend.SolcJson.YulLeafTrace
 import Solidity.Frontend.SolcJson.YulRawParse
 import Solidity.Frontend.StatementGrammarH28.AtomDerives
-import Solidity.Frontend.StatementGrammarH28.ContextualDeclCounterexample
-import Solidity.Frontend.StatementGrammarH28.ElsePosition
-import Solidity.Frontend.StatementGrammarH28.FlagCounterexample
-import Solidity.Frontend.StatementGrammarH28.MixedSplit
-import Solidity.Frontend.StatementGrammarH28.NestedUnique
-import Solidity.Frontend.StatementGrammarH28.SyntaxControlFree
 import Solidity.Frontend.StatementGrammarH28.SyntaxParenBalance
 import Solidity.Frontend.StatementGrammarH28.TryCoverage
-import Solidity.Frontend.StatementGrammarH28.YulControlFree
 import Solidity.Frontend.Static.InferExamples
 import Solidity.Frontend.Static.UnitsExamples
 import Solidity.Frontend.TypeGrammarH28.Counterexamples
@@ -782,7 +775,7 @@ import Solidity.Yul.Compilation.BitMachineExecution
 import Solidity.Yul.Compilation.ComparisonBranch
 import Solidity.Yul.Compilation.ConditionalCompilation
 import Solidity.Yul.Compilation.ExponentMachine
-import Solidity.Yul.Compilation.GuardedForCompilation
+import Solidity.Yul.Compilation.GuardedFor
 import Solidity.Yul.Compilation.InitializedSequenceCompilation
 import Solidity.Yul.Compilation.LetBranchCompletion
 import Solidity.Yul.Compilation.NormalNumericTransport
@@ -798,7 +791,6 @@ import Solidity.Yul.Compilation.ScopedRawStatements
 import Solidity.Yul.Compilation.ScopedVisitorShapes
 import Solidity.Yul.Compilation.ShiftSubMachine
 import Solidity.Yul.Compilation.SignedQuotientMachine
-import Solidity.Yul.Compilation.StructuredLoopExecution
 import Solidity.Yul.Compilation.StructuredSequenceCompletion
 import Solidity.Yul.Compilation.SwitchCompletion
 import Solidity.Yul.Compilation.SwitchSequenceCompletion
