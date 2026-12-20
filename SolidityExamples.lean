@@ -1210,6 +1210,7 @@ import Solidity.Examples.ValidatorsExercised.Reader
 import Solidity.Examples.ValidatorsExercised.YulJsonText
 import Solidity.Examples.ValidatorsExercised.YulStructural
 import Solidity.Examples.Verify
+import Solidity.Examples.WordLevel.Extension.LocalArithmetic
 import Solidity.Examples.WordLevel.Reads
 import Solidity.Examples.WordLevel.Toggle
 import Solidity.Examples.YulLayout.Geometry
