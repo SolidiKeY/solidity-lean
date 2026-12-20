@@ -202,10 +202,10 @@ import Solidity.Source.AssumptionV2.EventApproximation.SuccessorCorollary
 import Solidity.Source.Calldata
 import Solidity.Source.CalldataExamples
 import Solidity.Source.FailureDeploymentReceipt
+import Solidity.Source.FailureEventLaws
 import Solidity.Source.FailureNoCutsEffects
 import Solidity.Source.FailureRequestAdmissionHorizon
 import Solidity.Source.FailureRequestAdmissionLaws
-import Solidity.Source.FailureRuntimeControls
 import Solidity.Source.FailureTransactionApprox
 import Solidity.Source.FailureTransactionStability
 import Solidity.Source.Funds

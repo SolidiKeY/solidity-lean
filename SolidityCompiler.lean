@@ -535,10 +535,6 @@ import Solidity.Hash.MachineV2Bridge
 import Solidity.Language.FeatureInfo
 import Solidity.Language.FixedPoint.Conformance
 import Solidity.Language.FixedPoint.Storage
-import Solidity.Lowering.G16.AddressLiterals
-import Solidity.Lowering.G16.Comparisons
-import Solidity.Lowering.G16.Complement
-import Solidity.Lowering.G16.SignedNegation
 import Solidity.Lowering.G17.Conditional
 import Solidity.Lowering.G17.IndexBounds
 import Solidity.Lowering.P8.ConditionalAssemblyV2
@@ -588,6 +584,7 @@ import Solidity.Lowering.V07.AcceptedGraphProducer
 import Solidity.Lowering.V07.AddressComparisons
 import Solidity.Lowering.V07.AddressQualifiers
 import Solidity.Lowering.V07.AssignmentBoundaries
+import Solidity.Lowering.V07.BooleanComparisons
 import Solidity.Lowering.V07.ConditionLoopControl
 import Solidity.Lowering.V07.EnumSignedCasts
 import Solidity.Lowering.V07.EnumSignedWord
@@ -599,6 +596,7 @@ import Solidity.Lowering.V07.P12AssignedCondition
 import Solidity.Lowering.V07.P12AtomicConditions
 import Solidity.Lowering.V07.P12NegatedCondition
 import Solidity.Lowering.V07.RegisteredScalarClients
+import Solidity.Lowering.V07.SignedComplement
 import Solidity.Lowering.V07.SignedEnumTransport
 import Solidity.Lowering.V07.SignedNegationEffects
 import Solidity.Lowering.V07.UdvtAddressAssignment
@@ -795,9 +793,7 @@ import Solidity.Yul.Compilation.ZeroSequenceCompilation
 import Solidity.Yul.Composition.CorrectnessPublic
 import Solidity.Yul.Composition.DoWhilePhysical
 import Solidity.Yul.Composition.NestedModifierPhysical
-import Solidity.Yul.Composition.P6FrameCorrectness
 import Solidity.Yul.Composition.ScopeTransport
-import Solidity.Yul.Composition.SourceCatchBinding
 import Solidity.Yul.Composition.TargetRepeat
 import Solidity.Yul.Composition.WordBridge
 import Solidity.Yul.DeclarationParse
