@@ -394,7 +394,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Panic/Run/RunTests.lean` | [panic-run.md](language.d/panic-run.md) |  |
 | `Semantics/Panic/Source.lean` | [panic-source.md](language.d/panic-source.md) |  |
 | `Syntax/Elab/Panic.lean` | [panic-source.md](language.d/panic-source.md) |  |
-| `Examples/Panic/Source.lean` | [panic-source.md](language.d/panic-source.md) |  |
 | `Correctness/IntrinsicSession/EnvironmentProjection.lean` | [pk1-environment-projection-shared.md](language.d/pk1-environment-projection-shared.md) |  |
 | `Correctness/Elab/CaptureAtoms.lean` | [power-capture-producer-extraction.md](language.d/power-capture-producer-extraction.md) |  |
 | `Correctness/Elab/PowerBody.lean` | [power-capture-producer-extraction.md](language.d/power-capture-producer-extraction.md) |  |
@@ -491,15 +490,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Correctness/Panic/Guards/Arith.lean` | [w3c1-panic-guards-arith.md](language.d/w3c1-panic-guards-arith.md) |  |
 | `Examples/Panic/GuardsArith.lean` | [w3c1-panic-guards-arith.md](language.d/w3c1-panic-guards-arith.md) |  |
 | `Correctness/Panic/Guards/State.lean` | [w3c2-panic-guards-state.md](language.d/w3c2-panic-guards-state.md) |  |
-| `Examples/Panic/GuardsState.lean` | [w3c2-panic-guards-state.md](language.d/w3c2-panic-guards-state.md) |  |
 | `Correctness/Panic/Capture.lean` | [w3c3-panic-capture-order.md](language.d/w3c3-panic-capture-order.md) |  |
-| `Examples/Panic/Capture.lean` | [w3c3-panic-capture-order.md](language.d/w3c3-panic-capture-order.md) |  |
 | `Correctness/Panic/Provenance/Eval.lean` | [w3y1-provenance-eval.md](language.d/w3y1-provenance-eval.md) |  |
 | `Examples/Panic/ProvenanceEval.lean` | [w3y1-provenance-eval.md](language.d/w3y1-provenance-eval.md) |  |
 | `Correctness/Panic/Provenance/Control.lean` | [w3y2-control.md](language.d/w3y2-control.md) |  |
 | `Examples/Panic/ProvenanceControl.lean` | [w3y2-control.md](language.d/w3y2-control.md) |  |
 | `Correctness/Panic/Provenance/Updates.lean` | [w3y2-updates.md](language.d/w3y2-updates.md) |  |
-| `Examples/Panic/ProvenanceUpdates.lean` | [w3y2-updates.md](language.d/w3y2-updates.md) |  |
 | `tests/h62/item4/generic-v08/IntrinsicWidthsV2.lean` | [width-revised.md](language.d/width-revised.md) |  |
 | `Syntax/NumericV2.lean` | [words-numeric-revised.md](language.d/words-numeric-revised.md) |  |
 | `Syntax/NumericV2Correct.lean` | [words-numeric-revised.md](language.d/words-numeric-revised.md) |  |
