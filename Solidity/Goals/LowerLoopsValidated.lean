@@ -47,7 +47,8 @@ the family fragment.
   `#print axioms` lines). The Source typings, `*_source` and `*_actual` stay.
   The checker is 3.5x larger, not 3x smaller.
 
-**Parameter reading** (earlier lane commit `aecf7296`, no longer fetchable).
+**Parameter reading** (commit `aecf7296`, in master's history; its
+`Validate/` files were removed later).
 Proof-carrying comparators (fuel 64) on the intrinsic and the resolved Source
 fragment, reading the parameters from the input and output. Kernel check of the
 seven normal-family samples 1.41 s. Benchmark corpus
@@ -66,8 +67,9 @@ would take a semantic (simulation) validator.
 
 **Semantic validator (H12026, measured before building).** A v2 goal with a
 checker that runs Source and target semantically has to keep
-`normalFamily_correct`, which is a ∀-statement that `Total/Boundary`,
-`Total/Versions`, `Total/Support` and `Total/Contract` consume. Its
+`normalFamily_correct`, a ∀-statement that `Total/Boundary`, `Total/Versions`
+and `Total/Support` use, and that `Total/Contract` requires as part of
+`Loops.LoopFamilyCorrect`. Its
 completeness is therefore proved over free contexts, slots and names. The
 kernel cannot evaluate a run there (`TEnv.get b (σ.setLocal j v)` with `j`, `b`
 possibly equal), so the checker needs a verified, alias-aware symbolic
