@@ -18,6 +18,7 @@ import Solidity.Examples.ChainExpand
 import Solidity.Examples.ChainNotation
 import Solidity.Examples.ChainRewrites
 import Solidity.Examples.ChainRewritesOpen
+import Solidity.Examples.Chains.Arithmetic
 import Solidity.Examples.CheckedLinear
 import Solidity.Examples.CompleteVerification
 import Solidity.Examples.ContractTypes

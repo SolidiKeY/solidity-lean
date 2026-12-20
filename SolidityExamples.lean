@@ -199,6 +199,7 @@ import Solidity.Examples.ChainExpand
 import Solidity.Examples.ChainNotation
 import Solidity.Examples.ChainRewrites
 import Solidity.Examples.ChainRewritesOpen
+import Solidity.Examples.Chains.Arithmetic
 import Solidity.Examples.Chains.FixedLength
 import Solidity.Examples.Chains.Payment
 import Solidity.Examples.Chains.Storage
