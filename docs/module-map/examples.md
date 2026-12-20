@@ -6,13 +6,8 @@ Canonical descriptions and source links are in the linked fragments.
 | Modules | Canonical fragment | Sources |
 |---|---|---|
 | `Examples/Chains/Storage.lean` | [00-base.md](examples.d/00-base.md) | [derivation rules](../../.claude/rules/derivations.md) |
-| `Examples/Chains/StorageArrays.lean`, `Examples/Chains/StorageDelete.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/StorageCoverage.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Chains/FixedLength.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Chains/Arithmetic.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/Memory.lean`, `Examples/Chains/MemoryDelete.lean`, `Examples/Chains/MemoryArrays.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/MemoryCoverage.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/StorageToMemory.lean`, `Examples/Chains/MemoryToStorage.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Chains/Payment.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/CheckedBlock.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Bytes.lean` | [00-base.md](examples.d/00-base.md) |  |
@@ -32,7 +27,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Tactics/Assumptions.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/TailMode.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Reachable.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/CheckedArithmetic.lean`, `Examples/Chains/EvaluationOrder.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Tour.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/PushReceiver.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/NewArrays.lean` | [00-base.md](examples.d/00-base.md) |  |
