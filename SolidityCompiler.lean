@@ -658,7 +658,6 @@ import Solidity.Semantics.Panic.Run.RunTests
 import Solidity.Semantics.Panic.Run.Tests
 import Solidity.Semantics.Panic.Run.UpdateTests
 import Solidity.Semantics.RecursiveStorage
-import Solidity.Site.Playground.LoopReturn
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
 import Solidity.SolcValidation.IrExpEvm
