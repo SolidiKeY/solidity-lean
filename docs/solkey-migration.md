@@ -74,6 +74,34 @@ One reviewable change; do the steps in this order.
    new snapshot.
 8. `./run-lean.sh` and the applicable [development gates](contributing.md#checks).
 
+## The taclets/ snapshot
+
+Upstream `6011f1831a` split `TestSuite.sol` into one contract per theme file
+under `keyext.solidity.examples/taclets/` (its `README.md` gives the obligation
+shape). Those files are pinned on their own, beside the inventory snapshot and
+without re-pinning it: `tests/migration/solkey-taclets/solkey` holds
+`taclets/*.sol`, `taclets/README.md` and the Gradle pin at solkey `664dd69818`
+(`solkey-taclets/solkey.pin.json`, in `snapshot`'s format).
+
+1. `node scripts/solkey-port.mjs taclets-snapshot ../solkey 664dd69818`, then
+   `node scripts/solkey-migration.mjs verify tests/migration/solkey-taclets/solkey`.
+2. Per file `F`, the fixture through solc's AST (upstream now pins solc 0.8.39,
+   which `solc-ast.mjs` does not admit, so this uses the 0.8.34 soljson the
+   TestSuite fixture uses, from `scripts/smt-refute/soljson.sh DIR`):
+   `node scripts/solc-ast.mjs --solkey tests/migration/solkey-taclets/solkey
+   --compiler-file DIR/keyext.solidity.core/build/soljson/soljson-v0.8.34+commit.80d5c536.js
+   --compiler-sha256 c8649f8d57f81b3244c7d2dd662efc0620d1ae296f623b347a2c616a6cfd11d8
+   --source tests/migration/solkey-taclets/solkey/keyext.solidity.examples/taclets/F.sol
+   --out tests/migration/solkey-taclets/ast/F.ast.json --wrapper Solidity/Solkey/Taclets/F.lean`.
+   The module `Solidity/Solkey/Taclets/F.lean` (`solc_import … testing`) pins the
+   import's summary and states the obligations (`solc_scoped_problems … decl`).
+3. A step deriving `F` writes `Solidity/Taclets/F/` (`Derived.lean`, `Report.lean`
+   with `#solkey_obligations` pinned, `Settled.lean`; `RequireAssert` is the
+   pattern) and the goal is `Solidity.Goals.solkeyTacletsDerived`.
+4. `node scripts/solkey-port.mjs --solkey tests/migration/solkey/keyext.solidity.examples`
+   writes the rows; `./scripts/check-testsuite.sh --solkey tests/migration/solkey/keyext.solidity.examples`
+   checks them (`--taclets` also fails while one is pending).
+
 ## The source baseline
 
 The runner proves every imported function of every snapshot source and
