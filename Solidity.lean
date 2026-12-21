@@ -416,6 +416,7 @@ import Solidity.Backend.InternalFlow.RuntimeFrameRestore
 import Solidity.Backend.InternalFlow.RuntimeFrameRestoredRepresentation
 import Solidity.Backend.InternalFlow.RuntimeFrameResult
 import Solidity.Backend.InternalFlow.RuntimeFrameResultAgreement
+import Solidity.Backend.InternalFlow.RuntimeFrameReturnContinuation
 import Solidity.Backend.InternalFlow.RuntimeFrameReturnReentry
 import Solidity.Backend.InternalFlow.RuntimeFrameSameGlobals
 import Solidity.Backend.InternalFlow.RuntimeFrameSaved
@@ -528,6 +529,7 @@ import Solidity.Backend.InternalFlow.RuntimeFrameV3HeapDomain
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MemoryArgument
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingActivation
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingCompletion
+import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingContinuation
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingContinuationClient
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingFailure
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingHistory
