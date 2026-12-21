@@ -520,9 +520,9 @@ persistent value root and `mapping(K => V)` root with value types `K` and `V`, a
 `packedLayout` slot and cell position, with the scalar form its declared width gives
 (`scalarOf`, sized as `Layout.valueBytes` sizes it: `scalarOf_bytes`). A value root's
 cell position comes from the entry (`entryStart`), and a value root whose entry does
-not hold its scalar's bytes within one slot is left out. For `packedLayout`'s own
-entries that check is expected always to pass (both sizes come from `valueBytes`), but
-no lemma here proves it. Every root fits its slot (`contractRoots_fits`): a value root
+not hold its scalar's bytes within one slot is left out. On `packedLayout`'s own
+entries that check always passes for a persistent value member with a scalar form
+(`rootOf_prim_isSome`). Every root fits its slot (`contractRoots_fits`): a value root
 by that check, a mapping value by its scalar's size (`scalarOf_le`). Left out: structs, arrays,
 nested mappings, `bytesN` values and `bytesN` keys, so R2 over `obligations` can hold
 only for a world whose bytes at those roots (array lengths and elements, struct
@@ -706,5 +706,72 @@ theorem defaultsZero_of_dflt (rs : List Root) (h : ∀ r ∈ rs, r.DfltDefault) 
       simp only [Root.DfltDefault] at hd; subst hd
       simp only [Root.written, Option.map_eq_none_iff] at hw
       simp only [Root.find, SVal.find_key, hw, SVal.find_nil, Option.map_some, primInt_dflt]
+
+/-! The slot check never drops a value root of `packedLayout`'s own: the entry labelled
+by a persistent value member holds its scalar's bytes within one slot. -/
+
+theorem placeAll_find (x : String) (k : Nat) (hk : k ≤ 32) :
+    ∀ (ms : List (String × Layout.Shape × Lean.Json)) (s o : Nat) (t : Lean.Json),
+    ms.find? (·.1 == x) = some (x, .value k, t) →
+    ∃ e, (Layout.placeAll ms s o).1.find? (·.label == x) = some e ∧ e.bytes = k ∧ e.offset + k ≤ 32
+  | [], _, _, _, h => by simp at h
+  | (y, .value j, u) :: rest, s, o, t, h => by
+    by_cases hy : y = x
+    · subst hy
+      simp only [List.find?_cons, beq_self_eq_true, Option.some.injEq, Prod.mk.injEq,
+        Layout.Shape.value.injEq] at h
+      obtain ⟨-, rfl, -⟩ := h
+      refine ⟨⟨y, if o + j ≤ 32 then s else s + 1, if o + j ≤ 32 then o else 0, j, u⟩,
+        by simp [Layout.placeAll], rfl, ?_⟩
+      by_cases c : o + j ≤ 32 <;> simp [c] <;> omega
+    · have h' : rest.find? (·.1 == x) = some (x, .value k, t) := by
+        simpa [List.find?_cons, hy] using h
+      obtain ⟨e, he, hb, ho⟩ := placeAll_find x k hk rest (if o + j ≤ 32 then s else s + 1)
+        ((if o + j ≤ 32 then o else 0) + j) t h'
+      exact ⟨e, by simp [Layout.placeAll, hy, he], hb, ho⟩
+  | (y, .slots n, u) :: rest, s, o, t, h => by
+    by_cases hy : y = x
+    · subst hy; simp at h
+    · have h' : rest.find? (·.1 == x) = some (x, .value k, t) := by
+        simpa [List.find?_cons, hy] using h
+      obtain ⟨e, he, hb, ho⟩ := placeAll_find x k hk rest ((if o = 0 then s else s + 1) + n) 0 t h'
+      exact ⟨e, by simp [Layout.placeAll, hy, he], hb, ho⟩
+
+theorem shapes_find (w : List (Name × Nat)) (x : Name) (p : PrimTy) :
+    ∀ (vs : List (Name × Ty)) (ms : List (String × Layout.Shape × Lean.Json)),
+    vs.mapM (fun (x, t) => (Layout.shape Layout.depth w x t).map (x, ·)) = some ms →
+    Semantics.lookupBy x vs = some (.prim p) →
+    ∃ k t, Layout.valueBytes w x p = some k ∧ ms.find? (·.1 == x) = some (x, .value k, t)
+  | [], _, _, h => by simp [Semantics.lookupBy] at h
+  | (y, T) :: rest, ms, hm, h => by
+    simp only [List.mapM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hm
+    obtain ⟨b, ⟨sh, hsh, rfl⟩, bs, hbs, hms⟩ := hm
+    simp only [pure, Option.some.injEq] at hms; subst hms
+    simp only [Semantics.lookupBy] at h
+    split at h
+    · rename_i hxy; subst hxy
+      simp only [Option.some.injEq] at h; subst h
+      simp only [Layout.shape, Option.map_eq_some_iff] at hsh
+      obtain ⟨k, hk, rfl⟩ := hsh
+      exact ⟨k, Layout.typeNode k "inplace" [], hk, by simp⟩
+    · rename_i hxy
+      obtain ⟨k, t, hk, hf⟩ := shapes_find w x p rest bs hbs h
+      exact ⟨k, t, hk, by simp [Ne.symm hxy, hf]⟩
+
+/-- A persistent value member with a scalar form always gets its root: the slot check in
+`rootOf` passes on `packedLayout`'s own entry for it. -/
+theorem rootOf_prim_isSome (C : Contract) (es : List Layout.Entry) (hes : Layout.packedLayout C = some es)
+    (x : Name) (p : PrimTy) (v : SVal (.prim p)) (s : Scalar)
+    (hx : Semantics.lookupBy x (C.vars.filter fun (v : Name × Ty) => !C.transientRoots.contains v.1) =
+      some (.prim p))
+    (hs : scalarOf C.widths x p = some s) : (rootOf C.widths es x (.prim p) v).isSome := by
+  simp only [Layout.packedLayout, Option.map_eq_some_iff] at hes
+  obtain ⟨ms, hms, rfl⟩ := hes
+  obtain ⟨k, t, hk, hf⟩ := shapes_find C.widths x p _ ms hms hx
+  have hkb : k = s.bytes := by
+    rw [scalarOf_bytes _ _ _ _ hs] at hk; exact (Option.some.inj hk).symm
+  subst hkb
+  obtain ⟨e, he, hb, ho⟩ := placeAll_find x s.bytes (scalarOf_le _ _ _ _ hs) ms 0 0 t hf
+  simp [rootOf, he, hs, hb, ho]
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
