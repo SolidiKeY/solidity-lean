@@ -364,7 +364,8 @@ Scope. R2 covers the whole world, so the theorem applies only where every nonzer
 storage byte belongs to these roots. `obligations` is computed from the Lean state's
 entries; nothing here proves it equal to the JS checker's. A root's `Scalar` is a
 parameter here; `contractRoots` (the second fragment) derives it from the declared
-width. `InRanges` is where a narrow type enters, assumed rather than proved from the
+width. `InRanges` holds outright for word-wide roots (`inRanges_of_word`); for a
+narrower width it is where the type enters, assumed rather than proved from the
 semantics. Still open: struct and array roots, nested mappings, `bytesN` values and keys, and
 `KeccakSeparated` itself. Credit stays partial. -/
 
@@ -637,5 +638,51 @@ theorem contractRoots_fits (C : Contract) (st : Storage C) : ∀ r ∈ contractR
   split
   · exact rootsOfFields_fits _ _ st
   · simp
+
+/-- The word-wide scalar form of a type: a `bool`, a `uint256` or an `int256`. -/
+def wordScalar : PrimTy → Scalar
+  | .bool => .bool
+  | p => numScalar p 32
+
+/-- Every Lean value fits its type's word-wide form: `InRanges` needs no premise there. -/
+theorem wordScalar_inRange {p : PrimTy} (v : SVal (.prim p)) : (wordScalar p).InRange (primInt v) := by
+  have e1 : ((256 ^ 32 : Nat) : Int) = ((2 ^ 256 : Nat) : Int) := by decide
+  have e2 : (((256 ^ 32 : Nat) / 2 : Nat) : Int) = ((2 ^ 255 : Nat) : Int) := by decide
+  cases v with
+  | prim x =>
+    cases p with
+    | bool => cases x <;> simp [wordScalar, primInt, PrimTy.key, Scalar.InRange]
+    | uint =>
+      have h := x.2
+      simp only [PrimTy.inRange, decide_eq_true_eq] at h
+      simp only [wordScalar, numScalar, Scalar.InRange, primInt, PrimTy.key, e1]
+      exact h
+    | int =>
+      have h := x.2
+      simp only [PrimTy.inRange, decide_eq_true_eq] at h
+      simp only [wordScalar, numScalar, Scalar.InRange, primInt, PrimTy.key, e2]
+      exact ⟨by decide, h⟩
+
+/-- A root in its type's word-wide form. -/
+def Root.Word : Root → Prop
+  | @Root.value p s .. => s = wordScalar p
+  | @Root.mapping _ p s .. => s = wordScalar p
+
+/-- `InRanges` for roots all in word-wide form, from the value types alone. -/
+theorem inRanges_of_word (rs : List Root) (h : ∀ r ∈ rs, r.Word) : InRanges rs := by
+  intro r hr k v hw
+  have hword := h r hr
+  cases r with
+  | value s x slot start =>
+    simp only [Root.Word] at hword; subst hword
+    simp only [Root.written, Option.some.injEq] at hw; subst hw
+    exact wordScalar_inRange x
+  | mapping s x slot =>
+    simp only [Root.Word] at hword; subst hword
+    cases x with
+    | map m d =>
+      simp only [Root.written, Option.map_eq_some_iff] at hw
+      obtain ⟨y, -, rfl⟩ := hw
+      exact wordScalar_inRange y
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence

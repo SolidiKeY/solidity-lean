@@ -1007,6 +1007,40 @@ private def scalarsC : Contract :=
 example (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractRoots C st) : r.Fits :=
   contractRoots_fits C st r h
 
+-- Without width rows every value is word-wide: `uint256`, `int256`, `bool`.
+private def wordC : Contract :=
+  { vars := [("x", .prim .uint), ("y", .prim .int), ("b", .prim .bool)], widths := [] }
+
+private def wordSt : Storage wordC :=
+  .cons (.prim (u 7)) (.cons (.prim (p := .int) ⟨-2, by decide⟩) (.cons (.prim false) .nil))
+
+#guard (contractRoots wordC wordSt).map (fun r => (describe r).1) ==
+  [wordScalar .uint, wordScalar .int, wordScalar .bool]
+
+/-- The contract's roots are word-wide, so `InRanges` holds for them outright. -/
+example : InRanges (contractRoots wordC wordSt) :=
+  inRanges_of_word _ (by
+    rw [show contractRoots wordC wordSt =
+      [.value (wordScalar .uint) (.prim (u 7)) 0 0, .value (p := .int) (wordScalar .int) (.prim ⟨-2, by decide⟩) 1 0,
+       .value (p := .bool) (wordScalar .bool) (.prim false) 2 31] from rfl]
+    intro r hr
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+    rcases hr with rfl | rfl | rfl <;> rfl)
+
+/-- An address root (20 bytes) is not word-wide: `InRanges` stays a premise for it. -/
+example : ¬ (Root.value (p := .uint) (.uint 20) (.prim (u 5)) 0 11).Word := by
+  simp [Root.Word, wordScalar, numScalar]
+
+/-- Word-wide roots discharge `InRanges` from their types: here an `int256` holding -2
+and a `mapping(uint => int)` root. -/
+example : InRanges [Root.value (p := .int) (wordScalar .int) (.prim ⟨-2, by decide⟩) 1 0,
+    Root.mapping (K := .uint) (p := .int) (wordScalar .int)
+      (.map (.cons (u 3) (.prim ⟨-5, by decide⟩) .nil) (.prim ⟨0, by decide⟩)) 2] :=
+  inRanges_of_word _ (by
+    intro r hr
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+    rcases hr with rfl | rfl <;> rfl)
+
 /-- R7 for a contract's fragment roots, from R1, R2 and the stated premises. -/
 example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
     (r1 : R1 W (obligations H (contractRoots C st))) (r2 : R2 W (obligations H (contractRoots C st)))
