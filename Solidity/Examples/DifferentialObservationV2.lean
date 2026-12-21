@@ -1053,6 +1053,44 @@ private def nestSt : Storage nestC :=
   [(⟨0, 0, 32⟩ : RLoc), ⟨toyHash (keyWord (K := .uint) (u 3) ++ be 32 1), 0, 32⟩, ⟨2, 0, 32⟩, ⟨3, 0, 32⟩,
    ⟨4, 0, 32⟩, ⟨5, 0, 32⟩]
 
+-- Fixed arrays of values: `uint8[3] fx; uint16[3] w; int8[2] g;` pack their elements from
+-- their own slots: `fx` at cells 31, 30, 29 of slot 0; `w` at 30, 28, 26 of slot 1;
+-- `g` at 31, 30 of slot 2 (-1 as [255]).
+private def fixedC : Contract :=
+  { vars := [("fx", .ref (.fixed (.prim .uint) 3)), ("w", .ref (.fixed (.prim .uint) 3)),
+      ("g", .ref (.fixed (.prim .int) 2))],
+    widths := [("fx[]", 8), ("w[]", 16), ("g[]", 8)] }
+
+private def fixedSt : Storage fixedC :=
+  .cons (.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil))))
+    (.cons (.fixed (.cons (.prim (u 4)) (.cons (.prim (u 5)) (.cons (.prim (u 6)) .nil))))
+    (.cons (.fixed (.cons (.prim (p := .int) ⟨-1, by decide⟩) (.cons (.prim (p := .int) ⟨2, by decide⟩) .nil)))
+    .nil))
+
+#guard (contractRoots fixedC fixedSt).map describe ==
+  [(.uint 1, 0, 31), (.uint 1, 0, 30), (.uint 1, 0, 29), (.uint 2, 1, 30), (.uint 2, 1, 28), (.uint 2, 1, 26),
+   (.int 1, 2, 31), (.int 1, 2, 30)]
+
+#guard (obligations toyHash (contractRoots fixedC fixedSt)).map (·.2) ==
+  [[1], [2], [3], [0, 4], [0, 5], [0, 6], [255], [2]]
+
+-- The layout's own element rule agrees: `elementLayout` puts `uint16` element 2 at
+-- slot 0, offset 4 (cell 26 above).
+#guard Solidity.Tools.DifferentialObservationV2.Layout.elementLayout (.value 2) 2 == (0, 4)
+
+-- Elements wrap to the next slot: `uint128[3] h;` puts two per slot (cells 16, 0, then 16
+-- of the next); `uint24[1] t;` leaves bytes unused (10 per slot) and starts at cell 29.
+private def wrapC : Contract :=
+  { vars := [("h", .ref (.fixed (.prim .uint) 3)), ("t", .ref (.fixed (.prim .uint) 1))],
+    widths := [("h[]", 128), ("t[]", 24)] }
+
+private def wrapSt : Storage wrapC :=
+  .cons (.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil))))
+    (.cons (.fixed (.cons (.prim (u 4)) .nil)) .nil)
+
+#guard (contractRoots wrapC wrapSt).map describe ==
+  [(.uint 16, 0, 16), (.uint 16, 0, 0), (.uint 16, 1, 16), (.uint 3, 2, 29)]
+
 /-- Every root of a contract's storage lies within one slot. -/
 example (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractRoots C st) : r.Fits :=
   contractRoots_fits C st r h
@@ -1119,6 +1157,15 @@ private theorem shift_dflt (b : Nat) (r : Root) (h : r.DfltDefault) : (r.shift b
   | value => trivial
   | mapping s v slot => cases v; exact h
 
+private theorem elemRoots_dflt {p : PrimTy} (s : Scalar) (slot : Nat) :
+    ∀ (i : Nat) (ys : List (SVal (.prim p))), ∀ r ∈ elemRoots s slot i ys, r.DfltDefault
+  | _, [], r, h => by simp [elemRoots] at h
+  | i, y :: ys, r, h => by
+    simp only [elemRoots, List.mem_cons] at h
+    rcases h with rfl | h
+    · trivial
+    · exact elemRoots_dflt s slot (i + 1) ys r h
+
 mutual
 private theorem rootsOfVal_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
     (x : Name) : (T : Ty) → (v : SVal T) → v.Canon → ∀ r ∈ rootsOfVal w es x T v, r.DfltDefault
@@ -1132,7 +1179,13 @@ private theorem rootsOfVal_dflt (w : List (Name × Nat)) (es : List Solidity.Too
     · simp at h
   | _, .prim v, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
   | _, .array e sh hn, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
-  | _, .fixed e, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
+  | _, @SVal.fixed (.prim p) _ xs, _, r, h => by
+    simp only [rootsOfVal] at h
+    split at h
+    · rename_i e s _ _
+      exact elemRoots_dflt s e.slot 0 xs.toList r h
+    · simp at h
+  | _, @SVal.fixed (.ref _) _ e, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
   | _, .map m d, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
 
 private theorem rootsOfFields_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry) :

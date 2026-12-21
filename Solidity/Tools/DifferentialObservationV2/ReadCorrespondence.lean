@@ -366,7 +366,8 @@ entries; nothing here proves it equal to the JS checker's. A root's `Scalar` is 
 parameter here; `contractRoots` (the second fragment) derives it from the declared
 width. `InRanges` holds outright for word-wide roots (`inRanges_of_word`); for a
 narrower width it is where the type enters, assumed rather than proved from the
-semantics. Still open: array roots, nested mappings, `bytesN` values and keys, and
+semantics. Still open: dynamic arrays, fixed arrays of reference types, nested
+mappings, `bytesN` values and keys, and
 `KeccakSeparated` itself. Credit stays partial. -/
 
 /-- A primitive storage value as the integer solc stores (a `bool` 0 or 1). -/
@@ -528,10 +529,13 @@ contributes its members' roots, nested structs included, from the struct's slot 
 `memberLayout` and the struct's widths (`rootsOfVal`); a member's root holds the member's
 value, which (member names being distinct) is what `SVal.find` reads at the struct's
 `.field` path (`SVal.find_field`); no lemma here states that link.
-The completeness lemma `rootOf_prim_isSome` covers top-level members only. Left out:
-arrays (dynamic and fixed), nested mappings, `bytesN` values and `bytesN` keys, so R2
-over `obligations` can hold only for a world whose bytes at those roots (array lengths
-and elements, …) are zero. Transient roots are not in persistent storage at all. -/
+A fixed array of a value type contributes one root per element, packed from the array's
+slot (`elemRoots`); element `i`'s root holds `xs.toList[i]`, which is what `SVal.find`
+reads at `.atF i` (no lemma here states that link). The completeness lemma
+`rootOf_prim_isSome` covers top-level value members only. Left out: dynamic arrays,
+fixed arrays of reference types, nested mappings, `bytesN` values and `bytesN` keys, so
+R2 over `obligations` can hold only for a world whose bytes at those roots (array
+lengths and elements, …) are zero. Transient roots are not in persistent storage at all. -/
 
 /-- A number of `k` bytes, signed for an `int`. -/
 def numScalar : PrimTy → Nat → Scalar
@@ -585,6 +589,14 @@ def Root.shift (b : Nat) : Root → Root
   | .value s v slot start => .value s v (b + slot) start
   | .mapping s v slot => .mapping s v (b + slot)
 
+/-- The roots of a fixed array's value elements from index `i`, packed `⌊32/k⌋` to a slot
+from `slot` as `Layout.elementLayout` places them: element `i` at slot
+`slot + i / per`, solc offset `(i mod per)·k`. -/
+def elemRoots {p : PrimTy} (s : Scalar) (slot : Nat) : Nat → List (SVal (.prim p)) → List Root
+  | _, [] => []
+  | i, y :: ys => .value s y (slot + i / (32 / s.bytes)) (32 - i % (32 / s.bytes) * s.bytes - s.bytes) ::
+      elemRoots s slot (i + 1) ys
+
 mutual
 /-- The fragment's roots of the member `x` holding `v`: a struct's members' roots, from
 the struct's slot by `memberLayout` and the struct's widths; else `rootOf`'s. -/
@@ -593,6 +605,10 @@ def rootsOfVal (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name)
   | _, @SVal.struct s fs =>
     match es.find? (·.label == x), Layout.memberLayout s with
     | some e, some ms => (rootsOfFields (Semantics.structWidths s) ms fs).map (Root.shift e.slot)
+    | _, _ => []
+  | _, @SVal.fixed (.prim p) _ xs =>
+    match es.find? (·.label == x), scalarOf widths (x ++ "[]") p with
+    | some e, some s => elemRoots s e.slot 0 xs.toList
     | _, _ => []
   | T, v => (rootOf widths es x T v).toList
 
@@ -645,6 +661,15 @@ theorem rootOf_fits (widths : List (Name × Nat)) (es : List Layout.Entry) (x : 
   | .ref (.fixed _ _), _, _, h => by simp [rootOf] at h
   | .ref (.struct _), _, _, h => by simp [rootOf] at h
 
+theorem elemRoots_fits {p : PrimTy} (s : Scalar) (hs : s.bytes ≤ 32) (slot : Nat) :
+    ∀ (i : Nat) (ys : List (SVal (.prim p))), ∀ r ∈ elemRoots s slot i ys, r.Fits
+  | _, [], r, h => by simp [elemRoots] at h
+  | i, y :: ys, r, h => by
+    simp only [elemRoots, List.mem_cons] at h
+    rcases h with rfl | h
+    · simp only [Root.Fits]; omega
+    · exact elemRoots_fits s hs slot (i + 1) ys r h
+
 theorem Root.shift_fits (b : Nat) (r : Root) (h : r.Fits) : (r.shift b).Fits := by
   cases r <;> exact h
 
@@ -660,7 +685,13 @@ theorem rootsOfVal_fits (widths : List (Name × Nat)) (es : List Layout.Entry) (
     · simp at h
   | _, .prim v, r, h => rootOf_fits widths es x _ _ r (by simpa [rootsOfVal] using h)
   | _, .array e sh hn, r, h => rootOf_fits widths es x _ _ r (by simpa [rootsOfVal] using h)
-  | _, .fixed e, r, h => rootOf_fits widths es x _ _ r (by simpa [rootsOfVal] using h)
+  | _, @SVal.fixed (.prim p) _ xs, r, h => by
+    simp only [rootsOfVal] at h
+    split at h
+    · rename_i e s _ hs
+      exact elemRoots_fits s (scalarOf_le _ _ _ _ hs) e.slot 0 xs.toList r h
+    · simp at h
+  | _, @SVal.fixed (.ref _) _ e, r, h => rootOf_fits widths es x _ _ r (by simpa [rootsOfVal] using h)
   | _, .map m d, r, h => rootOf_fits widths es x _ _ r (by simpa [rootsOfVal] using h)
 
 theorem rootsOfFields_fits (widths : List (Name × Nat)) (es : List Layout.Entry) :
