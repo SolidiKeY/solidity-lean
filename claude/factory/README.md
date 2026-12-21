@@ -7,7 +7,8 @@ Two plan steps run at the same time only if
    they will rewrite; and
 2. the **reverse-import cones** of the Lean modules they edit are disjoint (each
    edited module and every module that imports one of them, transitively, in the
-   import graph of `origin/master`; generated roots are not importers).
+   import graph of `origin/master`; a generated root counts as an importer only
+   when a hand-written module imports it, as the goal examples import `Solidity.Goals`).
 
 `cone_conflict.py` implements the rule; `measure_land_conflicts.py` scores it
 against the land conflicts of recent master history; `test_cone_conflict.py` tests
@@ -17,11 +18,15 @@ the rule on a throwaway repository.
 
 | family | files | rewritten when | grain |
 |---|---|---|---|
-| `roots` | `Solidity.lean`, `SolidityExamples.lean`, `SolidityControls.lean`, `Solidity/Goals.lean`, `Bridge/SolidityBridge.lean`, the Verifier/Compiler split roots | a module is added, moved or deleted | file |
+| `roots` | `Solidity.lean`, `SolidityExamples.lean`, `SolidityControls.lean`, `SoliditySlowExamples.lean`, `Solidity/Goals.lean`, `Bridge/SolidityBridge.lean`, the Verifier/Compiler split roots | a module is added, moved or deleted | file |
 | `fingerprint` | `Solidity/Controls/ImportFingerprint.lean` (one hash) | an import line changes, or a module comes or goes | file |
 | `pins` | `scripts/g07-axiom-pins.json` and its fragments | a `Solidity.*` module is edited | entry |
 | `modulemap` | `docs/module-map.md` and its fragments | a `Solidity.*` module is added or deleted | entry |
-| `heartbeats` | `scripts/heartbeats/library/<Lib>/<Area>.tsv` | a module of that area is edited | entry |
+| `heartbeats` | `scripts/heartbeats/library/<Lib>/<Area>.tsv` (area as `ratchet.py` names it; a Controls module counts in both libraries) | a module of that area is edited | entry |
+
+A step that edits a generator (`register.sh`, `controls-classify.py`, `fragments.sh`,
+`check-axiom-pins.mjs`, the heartbeat `ratchet.py`, ...: `GENERATORS`) rewrites its
+whole family and collides with every writer of it.
 
 Grain `file` means any two writers collide (a single value, or one sorted block);
 `entry` means they collide only on the same module (one fragment or row per
@@ -59,7 +64,12 @@ checkout; cite the numbers in the lane result.
 
 Limits of the measurement: past steps' leases are not in git, so a land's scope is
 the set of files it changed (real globs are wider: serialization is a lower bound,
-recall an upper bound for the scope part); a conflict counts when `git merge-tree`
-reports one replaying the land merge or a lane-side merge of master, and is pinned
-on the lands in that merge's window that touched the conflicted path. Build or
-proof breakage after a clean merge is not counted.
+recall an upper bound for the scope part). The variants named "goal rule" are given
+the land's real facts (modules added, removed, imports changed); the variant "as
+deployed" gives `Step` only that scope and lets it guess, as the CLI does. A
+conflict counts when `git merge-tree` reports one replaying the land merge or a
+lane-side merge of master, and is pinned on every land in that merge's window that
+touched the conflicted path; for generated files edited by many lands this
+over-counts pairs, so read "source recall" (conflicts on paths no generator
+rewrites, which someone resolves by hand) first. Build or proof breakage after a
+clean merge is not counted.

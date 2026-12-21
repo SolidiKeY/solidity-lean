@@ -45,7 +45,8 @@ def git_ok(*a):
 
 def step_id(branch):
     """The plan step a branch lands (re-lands of one step share it)."""
-    return re.sub(r"-[0-9a-f]{12}$", "", branch)
+    step = re.sub(r"-[0-9a-f]{12}$", "", branch)
+    return re.sub(r"^plan-.*?-\d{4}(?:-\d+)?-", "", step)
 
 
 def replay(p1, p2):
@@ -103,10 +104,10 @@ def main():
             if r and r.group(1) in by_branch:
                 by_commit[h] = by_branch[r.group(1)]
                 by_branch[r.group(1)].setdefault("regen", []).append(h)
+    # Score only lands of the window; older ones serve as culprits and concurrent partners.
+    lands_eval = [l for l in lands if l["landed"] >= since]
     if args.limit:
-        lands_eval = lands[-args.limit:]
-    else:
-        lands_eval = lands
+        lands_eval = lands_eval[-args.limit:]
     print(f"lands since {time.strftime('%Y-%m-%d', time.gmtime(early))}: {len(lands)}; "
           f"scored window from {time.strftime('%Y-%m-%d', time.gmtime(since))}", file=sys.stderr)
 
@@ -161,6 +162,8 @@ def main():
         step.registries_file = cc.registry_keys(existing, added, data["changes_imports"], cc.FAMILIES,
                                                 removed, cc.parse_grain("file"))
         land["step_obj"] = step
+        # The rule as deployed sees only the scope and guesses the rest (cone_conflict.Step).
+        land["guess_obj"] = cc.Step({"name": land["branch"], "scope": data["scope"]}, graphs[tree])
         land["base"] = base
         if n % 100 == 0:
             print(f"  described {n} lands ({time.time() - t0:.0f}s)", file=sys.stderr)
@@ -210,7 +213,7 @@ def main():
     in_eval = {l["id"] for l in lands_eval}
     regs = tuple("reg_" + f for f in cc.FAMILIES)
     regs_file = tuple("regF_" + f for f in cc.FAMILIES)
-    comps = ("files", "cones") + regs + regs_file
+    comps = ("files", "cones") + regs + regs_file + ("guessed",)
     counts = collections.Counter()
     hits = collections.Counter()
     goal = "goal rule, default grain"
@@ -222,6 +225,7 @@ def main():
         goal: ("files", "cones") + regs,
         "goal rule minus fingerprint": ("files", "cones") + tuple(r for r in regs if r != "reg_fingerprint"),
         "goal rule minus fingerprint, roots": ("files", "cones") + tuple(r for r in regs if r not in ("reg_fingerprint", "reg_roots")),
+        "goal rule as deployed (guessed from scope)": ("guessed",),
     }
     vstats = {v: collections.Counter() for v in variants}
     missed = collections.defaultdict(list)
@@ -237,7 +241,13 @@ def main():
             out.add("reg_" + key.split(":", 1)[0])
         for key in sa.registries_file & sb.registries_file:
             out.add("regF_" + key.split(":", 1)[0])
+        if cc.overlap(a["guess_obj"], b["guess_obj"]):
+            out.add("guessed")
         return out
+
+    def is_source(key):
+        """A conflict someone resolves by hand: on a path no generator rewrites."""
+        return any(not cc.is_generated(p) for p in pairs[key]["paths"])
 
     seen = set()
     for i, a in enumerate(live):
@@ -254,11 +264,14 @@ def main():
             conflict = key in pairs
             counts["pairs"] += 1
             counts["conflict"] += conflict
+            source = conflict and is_source(key)
             for c in got:
                 hits[(c, conflict)] += 1
             for v, use in variants.items():
                 pred = bool(got & set(use))
                 vstats[v][(pred, conflict)] += 1
+                if source:
+                    vstats[v][("source", pred)] += 1
                 if conflict and not pred:
                     missed[v].append(key)
     # Observed pairs whose lives do not overlap by commit dates (a lane rebased on old work).
@@ -278,6 +291,8 @@ def main():
         for v, use in variants.items():
             pred = bool(got & set(use))
             vstats[v][(pred, True)] += 1
+            if is_source(key):
+                vstats[v][("source", pred)] += 1
             if not pred:
                 missed[v].append(key)
 
@@ -296,19 +311,27 @@ def main():
     for c in comps:
         print(f"  {c:16s} {hits[(c, True)]:6d} / {nconf:<6d} {hits[(c, True)] / max(nconf, 1):6.1%}"
               f"   {hits[(c, False)]:7d} / {nclean:<7d} {hits[(c, False)] / max(nclean, 1):6.1%}")
-    print("\nvariant                                        recall  serialized  precision  missed")
+    paths = collections.Counter(p for v in pairs.values() for p in v["paths"])
+    print("\nmost conflicted paths: " + ", ".join(f"{p} ({n})" for p, n in paths.most_common(6)))
+    print("\nsource recall: hand-resolved conflicts (a path no generator rewrites) the variant keeps apart;"
+          "\nrecall: all attributed pairs, dominated by generated files that are pinned on every land of the"
+          "\nmerge window that touched them (an over-count); serialized: concurrent pairs the variant forbids.")
+    print("\nvariant                                      source recall  recall  serialized  precision  missed")
     report = {"days": args.days, "lands": len(lands_eval), "events": events, "pairs": counts,
               "by_kind": by_kind, "components": {f"{c}|{t}": n for (c, t), n in hits.items()},
-              "variants": {}, "unattributed": unattributed[:50]}
+              "variants": {}, "unattributed": unattributed[:50], "paths": dict(paths.most_common(40))}
     for v, st in vstats.items():
         tp, fn, fp = st[(True, True)], st[(False, True)], st[(True, False)]
-        total = sum(st.values())
+        total = tp + fn + fp + st[(False, False)]
         rec = tp / max(tp + fn, 1)
         ser = (tp + fp) / max(total, 1)
         prec = tp / max(tp + fp, 1)
-        print(f"  {v:44s} {rec:6.1%}  {ser:9.1%}  {prec:8.1%}  {fn:5d}")
-        report["variants"][v] = {"tp": tp, "fn": fn, "fp": fp, "tn": st[(False, False)],
-                                 "recall": rec, "serialized": ser, "precision": prec}
+        stp, sfn = st[("source", True)], st[("source", False)]
+        srec = stp / max(stp + sfn, 1)
+        print(f"  {v:44s} {srec:6.1%} of {stp + sfn:<4d} {rec:6.1%}  {ser:9.1%}  {prec:8.1%}  {fn:5d}")
+        report["variants"][v] = {"tp": tp, "fn": fn, "fp": fp, "tn": st[(False, False)], "recall": rec,
+                                 "source_recall": srec, "source_pairs": stp + sfn,
+                                 "serialized": ser, "precision": prec}
     if missed[goal]:
         print(f"\nconflicts the goal rule misses ({len(missed[goal])}):")
         for a, b in missed[goal][:15]:
