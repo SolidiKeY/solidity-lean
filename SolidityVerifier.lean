@@ -32,6 +32,7 @@ import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
+import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.MemoryLoopReplay
@@ -40,6 +41,7 @@ import Solidity.Calculus.PaymentConditions
 import Solidity.Calculus.PortedMemory.Origins
 import Solidity.Calculus.PortedStorage.Origins
 import Solidity.Calculus.RewriteSyntax
+import Solidity.Calculus.Sequents
 import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions

@@ -9,7 +9,7 @@ measure of the search past the program (`genNodes`, `lineSize`), the fresh
 variables' spellings (`freshSpellings`), and the strategy's steps grouped
 as the worked examples print them (`groupSteps`).  `#chain`, `#chain_rest`,
 `#last_line`, `sol_rws` and `sol_chain?` are `Calculus/ChainGen.lean`'s and
-Calculus/LastLine.lean (deleted; no longer checked)'s, on scoped lines.
+`Calculus/LastLine.lean`'s, on scoped lines.
 -/
 
 namespace Solidity
@@ -157,7 +157,7 @@ end Chain
 namespace Chain
 open Lean Elab Command Term Meta
 
-/-- `#last_line c`: the chain `c` ends at a last line (Calculus/LastLine.lean (deleted; no longer checked)). -/
+/-- `#last_line c`: the chain `c` ends at a last line (`Calculus/LastLine.lean`). -/
 syntax "#last_line " ident : command
 
 /-- `#chain φ`: the chain from `φ` to its last line, as one chain term to

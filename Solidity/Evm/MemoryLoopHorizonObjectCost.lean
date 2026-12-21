@@ -1,4 +1,4 @@
-import Solidity.Evm.MemoryLoopHorizonObjectPrefix
+import Solidity.Evm.MemoryLoopHorizonObjectCoverage
 
 /-! Determinism and monotonicity of actual complete-object construction cost.
 At a fixed successful-turn count, reached state and accumulated construction

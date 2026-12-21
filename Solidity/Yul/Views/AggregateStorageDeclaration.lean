@@ -1,6 +1,4 @@
-import Solidity.Yul.Views.RecursiveStorageChecked
-import Solidity.Yul.Views.RecursiveOwnershipResidual
-import Solidity.Yul.Views.MemberSourceInventory
+import Solidity.Yul.Views.SlotTranslation
 
 namespace Solidity.Yul.Views
 

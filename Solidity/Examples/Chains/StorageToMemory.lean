@@ -1,7 +1,7 @@
 import Solidity.Calculus.RewriteChains
 import Solidity.Calculus.RewriteChainGen
 import Solidity.FreshNames
-import Solidity.Calculus.ChainGen
+import Solidity.Calculus.LastLine
 import Solidity.Calculus.Surface
 
 /-!

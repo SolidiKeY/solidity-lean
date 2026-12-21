@@ -1,4 +1,4 @@
-import Solidity.Calculus.ChainGen
+import Solidity.Calculus.LastLine
 import Solidity.Calculus.Surface
 import Solidity.FreshNames
 

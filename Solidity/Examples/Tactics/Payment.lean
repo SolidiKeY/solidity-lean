@@ -1,5 +1,6 @@
 import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
+import Solidity.Calculus.Sequents
 import Solidity.Tools.Inspect
 
 /-!
@@ -15,7 +16,7 @@ Whether the world pays is not the rule's: on the EVM a refused payment
 reverts, which the box does not see (`Evm.compile_box`).  The worked
 examples' traces are `Examples/Chains/Payment.lean`'s; here the sequents
 themselves, each with its whole context, are the goals of a walk, each a
-checked line `show sequent!{ Γ ⟹ ψ }` (Calculus/Sequents.lean (deleted; no longer checked)).
+checked line `show sequent!{ Γ ⟹ ψ }` (`Calculus/Sequents.lean`).
 
 `pv = sadr.send(se);` has a rule under either modality (§4), with a goal per
 outcome: `"send succeeded"`, the same booking with `pv` true, and `"send
@@ -47,7 +48,7 @@ info: @Taclet.transferNoCallbackBox : ∀ {C : Contract} {k : Nat} {Γ : Ctx} {s
 /-! ## 2 · The walk -/
 
 /-- `[ to.transfer(5); ] true` as a `⊢` walk: one rule, one goal, a checked
-sequent (Calculus/Sequents.lean (deleted; no longer checked)); the chain, from the receiver `3`, is
+sequent (`Calculus/Sequents.lean`); the chain, from the receiver `3`, is
 `Chains.Payment.Transfer5.chain`. -/
 theorem transferBox : ⊢ dl!{ [ to.transfer(5); ] true } := by
   apply update .transferNoCallbackBox

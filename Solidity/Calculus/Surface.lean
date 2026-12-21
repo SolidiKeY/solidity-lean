@@ -3,6 +3,7 @@ import Solidity.Calculus.Spec
 import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.Logic
 import Solidity.Calculus.Proves
+import Solidity.Calculus.SequentNotation
 
 /-!
 # The flip switch: `open scoped Solidity.Scoped`

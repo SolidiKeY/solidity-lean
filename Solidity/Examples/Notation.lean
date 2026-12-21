@@ -3,6 +3,7 @@ import Solidity.Calculus.Closers
 import Solidity.Calculus.Surface
 import Solidity.Calculus.Derive
 import Solidity.Tools.Inspect
+import Solidity.Calculus.SequentNotation
 import Solidity.Calculus.Print
 
 /-!
@@ -333,7 +334,7 @@ info: @Proves.impRight : ∀ {C : Contract} {R : RuleSet} {Γ₀ Γ : Ctx} {H : 
 
 /-! ### Sequents as input
 
-A sequent is read as it prints (Calculus/SequentNotation.lean (deleted; no longer checked); since
+A sequent is read as it prints (`Calculus/SequentNotation.lean`; since
 W9.4 with no `open`): `dl{ ..H, a ⟹[R] φ }` is the scoped
 judgement `Proves C R Γ₀ (H.pre a) φ`, its context a telescope
 (`Hyps`) built from the left.  `sequentialToParallel` is the

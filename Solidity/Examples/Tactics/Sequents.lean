@@ -1,10 +1,9 @@
-import Solidity.Calculus.Surface
-import Solidity.Calculus.Delab
+import Solidity.Calculus.Sequents
 
 /-!
 # Checked sequent lines on scoped goals, pinned
 
-Calculus/Sequents.lean (deleted; no longer checked): under `open scoped Solidity.Scoped`,
+`Calculus/Sequents.lean`: under `open scoped Solidity.Scoped`,
 `show sequent!{ Γ ⟹ φ }` checks that a scoped goal prints as the line:
 the goal's printed line (its context folded in front, `Hyps.wrap`, and its
 entries counted, `Delab.hypsPartsS`) against the line read scoped and

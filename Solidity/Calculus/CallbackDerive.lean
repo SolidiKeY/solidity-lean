@@ -2,6 +2,7 @@ import Solidity.Tools.U01Telemetry
 import Solidity.Calculus.Derive
 import Solidity.Calculus.CallbackSound
 import Solidity.Calculus.WalkSyntax
+import Solidity.Calculus.CapturePayments
 import Solidity.Calculus.LeafDerive
 import Solidity.Calculus.ProvesDerive
 import Solidity.Calculus.RuleExists

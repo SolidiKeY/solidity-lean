@@ -1,4 +1,5 @@
 import Solidity.Calculus.SoundKit
+import Solidity.Semantics.ExternalTryWitness
 import Solidity.Semantics.AllocBytes
 
 /-!
