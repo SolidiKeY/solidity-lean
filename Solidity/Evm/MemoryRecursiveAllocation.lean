@@ -1,5 +1,6 @@
 import Solidity.Evm.MemoryRecursiveRoom
-import Solidity.Evm.MemoryRecursiveDemandBounds
+import Solidity.Evm.MemoryRecursiveBranchRoom
+import Solidity.Evm.MemoryLoopScopeBudget
 import Solidity.Evm.MemoryAllocSourceExamples
 
 /-! Allocating recursive-loop controls over the existing intrinsic source.

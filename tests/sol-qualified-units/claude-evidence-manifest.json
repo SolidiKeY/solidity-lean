@@ -7,7 +7,6 @@
   "sources": {
     "Solidity/Frontend/QualifiedUnits/Checked.lean": "02425ae76050b1ce22385c60302cd13f43508e3cc0eefdaf577e0e79d695e221",
     "Solidity/Frontend/QualifiedUnits/CheckedControls.lean": "202cc5205d98669aed039382ae41a4c51a143f31f5ec2d09aa6b0c5c53e113ec",
-    "Solidity/Frontend/QualifiedUnits/ConstructorFixtures.lean": "ca1406339c57eaffcdb28590b36e795b73b8ef6775d589e3c83c08ae712e8904",
     "Solidity/Frontend/QualifiedUnits/Controls.lean": "fb5896dd7e25eebdf32cbf36b8a42e8654d68beab6bd62e0b9bb017a907e73b9",
     "Solidity/Frontend/QualifiedUnits/DifferentialControls.lean": "dc643fa398076a3505bbf5a82044eb432b91e69b625a9e42d3014d1685f16be5",
     "Solidity/Frontend/QualifiedUnits/Inheritance.lean": "6df120d44b1468a657622be580084a8e89ad5200f92d9eb8b707269dbf64965c",

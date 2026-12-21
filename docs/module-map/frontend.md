@@ -81,7 +81,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `SolcValidation/DataLayout.lean` | [00-base.md](frontend.d/00-base.md) |  |
 | `SolcValidation/DataResolution.lean` | [00-base.md](frontend.d/00-base.md) |  |
 | `Backend/PrimitivePackets/{UnsignedCast,Constants}/*` | [00-base.md](frontend.d/00-base.md) |  |
-| `Frontend/SolcJson/TryPanicCallMetadata.lean` | [00-base.md](frontend.d/00-base.md) |  |
 | `Frontend/ConstantDepth/Controls.lean` | [constant-depth.md](frontend.d/constant-depth.md) |  |
 | `Frontend/ConstantDepth/Correspondence.lean` | [constant-depth.md](frontend.d/constant-depth.md) |  |
 | `Frontend/ConstantDepth/Determinism.lean` | [constant-depth.md](frontend.d/constant-depth.md) |  |
@@ -122,15 +121,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `SolcValidation/IrSyntax.lean`, `SolcValidation/IrParse.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) | [VT1](../feature-work/fullscope-vt1.md) |
 | `SolcValidation/IrCensus.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `SolcValidation/IrEval.lean`, `SolcValidation/IrEvalFuel.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
-| `SolcValidation/IrHelpers.lean`, `SolcValidation/IrHelperSim.lean`, `SolcValidation/IrHelperSource.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
-| `SolcValidation/IrHelperSteps.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
-| `SolcValidation/IrExpHelpers.lean`, `SolcValidation/IrExpModel.lean`, `SolcValidation/IrExpSim.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
-| `SolcValidation/IrAbiHelpers.lean`, `SolcValidation/IrAbiSim.lean`, `SolcValidation/IrPushHelpers.lean`, `SolcValidation/IrPushSim.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `SolcValidation/IrRename.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `SolcValidation/IrCensusCreation.lean`, `SolcValidation/IrCensusDeployed.lean`, `SolcValidation/IrLinkedCode.lean`, `SolcValidation/IrCensusTree.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
-| `SolcValidation/IrCensusMaps.lean`, `SolcValidation/IrCensusTransfer.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `SolcValidation/IrCensusUnique.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
-| `SolcValidation/IrExpEvm.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `SolcValidation/IrErase.lean`, `SolcValidation/IrCensusParse.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/JsonFields.lean` | [validation-topic-solc-json-field-readers.md](frontend.d/validation-topic-solc-json-field-readers.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/YulStructural.lean` | [validation-topic-yul-ast-structure-and-scope.md](frontend.d/validation-topic-yul-ast-structure-and-scope.md) |  |

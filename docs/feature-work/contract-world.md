@@ -29,7 +29,6 @@ support arbitrary world effects.
   self-address, balance, sender and value, charging no second payment. The
   nonpayable value check is not repeated (the value stays visible, as in
   solc's library dispatcher).
-- `Solidity/Calculus/ContractWorld.lean` bridges `Spec` and formula box proofs
   to successful constructor/call outcomes. The precondition is required at the
   paid entry; the world settlement is a premise of a global invariant. No proof
   turns fuel exhaustion into success. `Reachable` separates funded

@@ -2,7 +2,6 @@ import Solidity.Backend.InternalFlow.RuntimeFrameArgumentAgreement
 import Solidity.Backend.InternalFlow.RuntimeFrameInterfaceV3
 import Solidity.Backend.InternalFlow.RuntimeFrameV3ScalarClaims
 import Solidity.Backend.InternalFlow.RuntimeFrameV3ScalarPlanControls
-import Solidity.Backend.InternalFlow.RuntimeFrameV3ScalarRecursiveAgreement
 
 /-! One selected scalar-family image has real success and bare-revert entries
 at different represented callers. The frozen V2 family producer is inhabited;

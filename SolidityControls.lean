@@ -79,6 +79,7 @@ import Solidity.Backend.FailurePaths.ParametricControls
 import Solidity.Backend.FailurePaths.ReasonCodecControls
 import Solidity.Backend.FailurePaths.StorageEncoderTimeoutControls
 import Solidity.Backend.FailurePaths.TransientSharingControls
+import Solidity.Backend.FunctionValues.Controls
 import Solidity.Backend.InternalDispatch.Controls
 import Solidity.Backend.InternalDispatch.FrozenV1Controls
 import Solidity.Backend.InternalDispatch.FrozenV2Controls
@@ -935,6 +936,7 @@ import Solidity.Yul.Views.JointMemoryControls
 import Solidity.Yul.Views.JointRetainedControls
 import Solidity.Yul.Views.LayoutOriginNegativeControls
 import Solidity.Yul.Views.LinkedCellHashControls
+import Solidity.Yul.Views.LocatedControls
 import Solidity.Yul.Views.MappingSlotControls
 import Solidity.Yul.Views.MemberArrayControls
 import Solidity.Yul.Views.MemberDynamicBoundaryControls

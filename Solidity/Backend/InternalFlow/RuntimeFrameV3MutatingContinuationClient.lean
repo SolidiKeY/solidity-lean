@@ -1,4 +1,4 @@
-import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingContinuation
+import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingCompletion
 
 /-! Populated checked continuation: mutate through the returned old alias,
 then allocate and drop a private array. The prefix is actual native recursive

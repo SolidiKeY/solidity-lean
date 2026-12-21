@@ -1188,7 +1188,7 @@ no concrete Y09.02 rule/notation/printer registration or completeness claim):
 `canonicalJoint_geometry`, `canonicalJoint_sequential`,
 `canonicalJointRetained_geometry`, `canonicalJoint_raw_reencode` in
 `Solidity/Yul/Views/MemoryTransport.lean`, `Solidity/Yul/Views/JointMemory.lean`,
-`Solidity/Yul/Views/JointPlacement.lean`, `Solidity/Yul/Views/JointSequential.lean`, `Solidity/Yul/Views/JointRetained.lean`, `Solidity/Yul/Views/JointRaw.lean`.
+`Solidity/Yul/Views/JointPlacement.lean`, Solidity/Yul/Views/JointSequential.lean (deleted; no longer checked), `Solidity/Yul/Views/JointRetained.lean`, `Solidity/Yul/Views/JointRaw.lean`.
 Premises/scope and evidence: [VY2 checkpoint](feature-work/inline-assembly-vy2.md#joint-ordinary-memory-writeback-2026-10-31).
 
 

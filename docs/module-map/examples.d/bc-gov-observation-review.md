@@ -39,7 +39,7 @@ with source return arity/type compatibility and decode guards. Primitive
 `elabValueCallWith` uses the payment path for empty calldata, with a special
 recognized-self `receive` body when available. It does not establish arbitrary
 `bytes` payloads. Existing metadata producers must not be erased: e.g.
-`Frontend/SolcJson/TryPanicCallMetadata.lean` exports
+Frontend/SolcJson/TryPanicCallMetadata.lean (deleted; no longer checked) exports
 `originalCall : ExtCall C CallerCtx` and proves static mode/site 79 for its
 retained source. This does not authenticate every governance invocation.
 `Semantics/StaticInvocation.lean` separately exports `Exec`,

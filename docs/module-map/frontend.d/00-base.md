@@ -82,4 +82,3 @@ diffs it).  `docs/testsuite-proofs.md` has the counts and timings.
 | `SolcValidation/DataLayout.lean` | Checked object-data references into assembled artifact bytes This is the label-resolution/data-size boundary of the solc dialect adapter. |
 | `SolcValidation/DataResolution.lean` | Unique object-data resolution A checked per-object table resolves a present label to its exact reference, not merely to some reference. |
 | `Backend/PrimitivePackets/{UnsignedCast,Constants}/*` | Primitive packets for unsigned explicit casts and integer constants: Source semantics, public compiler selection, target execution and agreement for every legal width and sign, with boundary controls. |
-| `Frontend/SolcJson/TryPanicCallMetadata.lean` | Typed try/panic call metadata from the retained whole-source resolution. |

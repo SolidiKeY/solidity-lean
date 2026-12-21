@@ -1,4 +1,4 @@
-import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingHistory
+import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingResume
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingReturn
 
 /-! Matched mutating countdown returns from actual source continuation,

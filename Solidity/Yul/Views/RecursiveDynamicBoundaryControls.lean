@@ -1,5 +1,4 @@
 import Solidity.Yul.Views.RecursiveDynamicReadControls
-import Solidity.Yul.Views.RecursiveRootLegacy
 import Solidity.Yul.Views.GenericFlow.FollowingLaws
 
 namespace Solidity.Yul.Views.Controls

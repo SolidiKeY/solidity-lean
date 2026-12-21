@@ -9,9 +9,7 @@ import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
 import Solidity.Calculus.CallPatterns.Sound
-import Solidity.Calculus.ChainRules
 import Solidity.Calculus.CloseTests
-import Solidity.Calculus.ContractWorld
 import Solidity.Calculus.DecisionBoundedInstanceSearch
 import Solidity.Calculus.DecisionCoefficientBoundary
 import Solidity.Calculus.DecisionCompoundCoverage
@@ -34,7 +32,6 @@ import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
-import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.MemoryLoopReplay
@@ -43,13 +40,11 @@ import Solidity.Calculus.PaymentConditions
 import Solidity.Calculus.PortedMemory.Origins
 import Solidity.Calculus.PortedStorage.Origins
 import Solidity.Calculus.RewriteSyntax
-import Solidity.Calculus.Sequents
 import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
-import Solidity.Calculus.StorageOnlyHavoc
 import Solidity.Calculus.Sum.Formula
 import Solidity.Calculus.Sum.Rules
 import Solidity.Calculus.SurfaceRevert
@@ -196,8 +191,7 @@ import Solidity.Source.Agreement.BoolSlotAnd
 import Solidity.Source.Agreement.BoolSlotConditional
 import Solidity.Source.Agreement.BoolSlotOr
 import Solidity.Source.Agreement.BoolSlotSaved
-import Solidity.Source.Agreement.PrimitiveCopySequence
-import Solidity.Source.Agreement.PrimitiveSavedAssign
+import Solidity.Source.Agreement.PrimitiveSlot
 import Solidity.Source.AssumptionV2.AggregateTraversal
 import Solidity.Source.AssumptionV2.EventApproximation.SuccessorCorollary
 import Solidity.Source.Calldata

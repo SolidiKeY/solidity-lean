@@ -1,4 +1,4 @@
-import Solidity.Evm.MemoryLoopHorizonObjectCoverage
+import Solidity.Evm.MemoryLoopHorizonObjectPrefix
 import Solidity.Evm.MemoryLoopHorizonObjectScope
 
 /-! One actual condition/body turn for complete-object construction. Certificates

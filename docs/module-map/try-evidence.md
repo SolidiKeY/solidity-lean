@@ -5,8 +5,7 @@ Canonical descriptions and source links are in the linked fragments.
 
 | Modules | Canonical fragment | Sources |
 |---|---|---|
-| `Semantics/ExternalTryWitness.lean` | [00-base.md](try-evidence.d/00-base.md) | [bounded milestone](../feature-work/diamond-try-m1.md) [diamond-try-h8-source-model](../feature-work/diamond-try-h8-source-model.md) [feature document](../feature-work/storage-value-representation.md) |
-| `Counterexamples/DiamondTry.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
+| `Counterexamples/DiamondTry.lean` | [00-base.md](try-evidence.d/00-base.md) | [bounded milestone](../feature-work/diamond-try-m1.md) [diamond-try-h8-source-model](../feature-work/diamond-try-h8-source-model.md) [feature document](../feature-work/storage-value-representation.md) |
 | `Examples/Tactics/{CreationTrySource,CreationTrySourceIR,Entry*,ExternalTry*,Library*,PaymentSource,TryConditions,TryPanicCarrier}` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Calculus/Sound/ExternalTryWitness.lean` | [00-base.md](try-evidence.d/00-base.md) |  |
 | `Semantics/TryConditions.lean` | [00-base.md](try-evidence.d/00-base.md) |  |

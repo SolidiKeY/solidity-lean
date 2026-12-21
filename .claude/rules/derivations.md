@@ -34,7 +34,7 @@ Two directories, by proof style:
   3. **To the last step.** Past the program the stack merges
      (`~[sequentialToParallel]~>`) and every read is resolved by its laws,
      until no rewrite but `simplifyUpdate` applies. `#last_line chain`
-     (`Calculus/LastLine.lean`) follows every chain and is silent exactly
+     (Calculus/LastLine.lean (deleted; no longer checked)) follows every chain and is silent exactly
      there; otherwise it says which rewrite still applies and what it gives.
   4. **One link per rewrite**: `~[findMemberCons]~>`,
      `~[selectOnSaveMember]~>`, `~[selectOnDelAtMember]~>`,

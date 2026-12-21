@@ -1,5 +1,4 @@
 import Solidity.Evm.MemoryLoopHorizonObjectRuns
-import Solidity.Evm.MemoryLoopHorizonObjectStability
 
 /-! Strong correspondence for the actual source loop statement and target
 loop instruction. All-horizon room remains explicit in the general theorem.

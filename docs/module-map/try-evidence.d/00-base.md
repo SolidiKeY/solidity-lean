@@ -1,7 +1,6 @@
 # External try execution evidence
 | Module | What it defines |
 |---|---|
-| `Semantics/ExternalTryWitness.lean` | Exact external oracle/decoder equations and normal-return witnesses for all four try alternatives; caller-failure controls. |
 | `Counterexamples/DiamondTry.lean` | A reached try admits a caller revert, refuting its universal callback diamond under either payment flag. |
 | `Examples/Tactics/{CreationTrySource,CreationTrySourceIR,Entry*,ExternalTry*,Library*,PaymentSource,TryConditions,TryPanicCarrier}` | Try-call, creation-try, entry-return and payment examples: explicit-oracle controls, success and catch formulas, payloads and refusals. |
 | `Calculus/Sound/ExternalTryWitness.lean` | State-indexed deterministic diamond transport from explicit normal try and allocated catch-data witnesses; no validity or callback promotion. |

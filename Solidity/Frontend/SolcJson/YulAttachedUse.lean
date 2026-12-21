@@ -1,4 +1,5 @@
-import Solidity.Frontend.SolcJson.YulNamespaceBinding
+import Solidity.Frontend.SolcJson.YulMetadataWords
+import Solidity.Frontend.SolcJson.YulReferenceAttachment
 import Solidity.Yul.ScopedExpressions
 
 /-! A supplied actual JSON occurrence/metadata attachment is admitted at a

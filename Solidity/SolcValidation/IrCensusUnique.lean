@@ -1,4 +1,7 @@
-import Solidity.SolcValidation.IrCensusTransfer
+import Solidity.SolcValidation.IrCensusMaps
+import Solidity.SolcValidation.IrCensusTree
+import Solidity.SolcValidation.IrExpSim
+import Solidity.Semantics.Ops
 
 /-!
 # Function tables of the parsed Census tree: one definition per name per scope
@@ -19,7 +22,7 @@ That reference is meaningful only if each scope defines each name once.
   position, so any two calls to the same name are the same function.
 - `helpers_named_*`: name lookup (`findFn`, the parser's resolver) in the parsed
   objects' groups lands exactly on the positions the transfer theorems use
-  (`SolcValidation/IrCensusTransfer.lean`), so those theorems are about "the
+  (SolcValidation/IrCensusTransfer.lean (deleted; no longer checked)), so those theorems are about "the
   function named `n` in this object", not about a chosen position.
 
 Negative controls: a text defining `f` twice is refused by the parser

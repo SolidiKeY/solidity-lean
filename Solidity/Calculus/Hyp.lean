@@ -32,7 +32,7 @@ inductive RuleSet where
 /-! ## Reading a sequent
 
 The arrow and the keywords of `sequent[C]{ Γ ⟹ φ }`, which
-`Calculus/Sequents.lean` reads on a scoped goal, and the sequent's formula
+Calculus/Sequents.lean (deleted; no longer checked) reads on a scoped goal, and the sequent's formula
 written (`sequentFml`). -/
 
 section Sequent

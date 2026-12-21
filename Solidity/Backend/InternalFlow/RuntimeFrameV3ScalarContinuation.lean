@@ -1,4 +1,3 @@
-import Solidity.Backend.InternalFlow.RuntimeFrameReturnContinuation
 import Solidity.Backend.InternalFlow.RuntimeFrameV3ScalarDemandDual
 
 /-! A populated scalar return is consumed by an actual old-array write and
