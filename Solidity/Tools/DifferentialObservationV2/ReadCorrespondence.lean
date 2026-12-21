@@ -685,4 +685,26 @@ theorem inRanges_of_word (rs : List Root) (h : ∀ r ∈ rs, r.Word) : InRanges 
       obtain ⟨y, -, rfl⟩ := hw
       exact wordScalar_inRange y
 
+/-- A mapping root's default is its value type's default, as in canonical storage
+(`canonH`, `Typing/Reachability.lean`). -/
+def Root.DfltDefault : Root → Prop
+  | .value .. => True
+  | @Root.mapping _ p _ (.map _ d) _ => d = SVal.dflt (.prim p)
+
+theorem primInt_dflt (p : PrimTy) : primInt (SVal.dflt (.prim p)) = 0 := by
+  cases p <;> rfl
+
+/-- `DefaultsZero` for roots whose mapping defaults are the type's default. -/
+theorem defaultsZero_of_dflt (rs : List Root) (h : ∀ r ∈ rs, r.DfltDefault) : DefaultsZero rs := by
+  intro r hr k hw
+  have hd := h r hr
+  cases r with
+  | value s x slot start => simp [Root.written] at hw
+  | mapping s x slot =>
+    cases x with
+    | map m d =>
+      simp only [Root.DfltDefault] at hd; subst hd
+      simp only [Root.written, Option.map_eq_none_iff] at hw
+      simp only [Root.find, SVal.find_key, hw, SVal.find_nil, Option.map_some, primInt_dflt]
+
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
