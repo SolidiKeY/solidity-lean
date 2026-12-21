@@ -2,13 +2,12 @@ import Solidity.Frontend.LiteralGrammarH28.EncodingValue
 
 /-! # Byte shape and value recovery of unicode escapes
 
-A `\uHHHH` escape names a code point
-below 65536; the original arithmetic (`utf8`, related independently by
-`CodepointBytes`) emits a lead byte and continuation bytes with the UTF-8 bit
-patterns, never an overlong form, and the code point is recoverable from the
-bytes. Surrogate code points 0xD800–0xDFFF have the same shape: this is a
-statement about byte patterns, not scalar-value validation, which the model
-deliberately does not add (`docs/feature-work/h28-literal-grammar.md`).
+A `\uHHHH` escape names a code point below 65536; the original arithmetic
+(`utf8`, related independently by `CodepointBytes`) emits a lead byte and
+continuation bytes with the UTF-8 bit patterns, never an overlong form, and the
+code point is recoverable from the bytes. Surrogate code points 0xD800–0xDFFF
+have the same shape: this is a statement about byte patterns, not scalar-value
+validation, which the model deliberately does not add.
 -/
 namespace Solidity.Frontend.LiteralGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
