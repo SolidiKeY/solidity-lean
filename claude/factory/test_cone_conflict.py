@@ -123,11 +123,13 @@ class ConeConflictTest(unittest.TestCase):
         self.assertIn("pins:" + cc.PINS_AGGREGATE, whole)
 
     def test_heartbeat_file(self):
-        self.assertEqual(cc.heartbeat_file("Solidity.Tools.Goal"),
-                         "scripts/heartbeats/library/Solidity/Solidity.Tools.tsv")
-        self.assertEqual(cc.heartbeat_file("Solidity.Examples.Foo"),
-                         "scripts/heartbeats/library/SolidityExamples/Solidity.Examples.tsv")
-        self.assertIsNone(cc.heartbeat_file("SolidityBridge.X"))
+        self.assertEqual(cc.heartbeat_files("Solidity.Tools.Goal"),
+                         ["scripts/heartbeats/library/Solidity/Solidity.Tools.tsv"])
+        self.assertEqual(cc.heartbeat_files("Solidity.Examples.Foo"),
+                         ["scripts/heartbeats/library/SolidityExamples/Solidity.Examples.tsv"])
+        self.assertEqual(cc.heartbeat_files("Solidity.Hashes"), ["scripts/heartbeats/library/Solidity/Solidity.tsv"])
+        self.assertEqual(len(cc.heartbeat_files("Solidity.Source.XControls")), 2)
+        self.assertEqual(cc.heartbeat_files("SolidityBridge.X"), [])
 
     def test_schedule_rounds(self):
         steps = [self.step(name="a", scope=["Solidity/Core/A.lean"], changes_imports=False),

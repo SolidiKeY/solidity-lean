@@ -26,8 +26,10 @@ directory) is taken to add modules and change imports.
 The import graph is read from a git revision (default `origin/master`), never
 from the work tree, so the answer is the same on every checkout of that rev.
 
-Shipped default (coordinator decision on Q-CP1-ON, H137/H517 maximal parallelism):
-ON, with files and scopes only. Registries and cones stay implemented and are
+Shipped default (decision H12313 on Q-CP1-ON, H137/H517 maximal parallelism): ON, with
+files and scopes only. The factory's scheduler, outside this repository, is the caller:
+it runs `schedule` (or `pair`) before starting steps together, and nothing in this
+repository calls the rule. Registries and cones stay implemented and are
 selectable without code changes: `--registries all` (or a family list) and `--cones`.
 Measured over 30 days (2133 lands): files only kept apart 81.8% of 44 hand-resolved
 conflict pairs and serialized 0.4% of concurrent pairs; adding registries and cones
@@ -138,11 +140,6 @@ def heartbeat_files(module):
     else:
         libs = ["Solidity"]
     return [f"scripts/heartbeats/library/{lib}/{area_of(module)}.tsv" for lib in libs]
-
-
-def heartbeat_file(module):
-    files = heartbeat_files(module)
-    return files[0] if files else None
 
 
 def root_files_for(module):
@@ -374,10 +371,15 @@ def glob_regex(pattern):
     return re.compile(out + r"\Z")
 
 
+def is_wild(pattern):
+    """A scope entry that names more than one literal path."""
+    return pattern.endswith("/") or "*" in pattern or "?" in pattern
+
+
 def new_lean_candidates(pattern):
     """Modules that do not exist yet but `pattern` could name: stand-ins made by filling each
     wildcard with a placeholder (`**` also as `Solidity/...` for a pattern that starts with it)."""
-    if not (pattern.endswith("/") or "*" in pattern or "?" in pattern):
+    if not is_wild(pattern):
         return []
     rx = glob_regex(pattern)
     bases = {pattern + "**" if pattern.endswith("/") else pattern}
@@ -406,7 +408,7 @@ class Step:
         else:
             files = {p for p in graph.blobs if any(r.match(p) for r in regexes)}
             # A literal entry names its file even before it exists.
-            files |= {p for p in self.scope if not (p.endswith("/") or "*" in p or "?" in p)}
+            files |= {p for p in self.scope if not is_wild(p)}
         self.files = {p for p in files if not is_generated(p)}
         # The write set also holds the scope globs themselves, so two steps whose scopes can
         # name the same new file collide even before the file exists.
@@ -426,10 +428,6 @@ class Step:
 
     def write_set(self):
         return sorted(self.files) + sorted(self.registries)
-
-
-def is_wild(pattern):
-    return pattern.endswith("/") or "*" in pattern or "?" in pattern
 
 
 def overlap(a, b, use_cones=DEFAULT_CONES):
