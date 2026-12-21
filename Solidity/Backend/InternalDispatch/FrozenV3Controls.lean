@@ -1,4 +1,4 @@
-import Solidity.Backend.InternalDispatch.FrozenV3
+import Solidity.Backend.InternalFlow.RuntimeFrameInterfaceV3
 import Solidity.Backend.InternalDispatch.FrozenV1Controls
 
 /-! Inhabited typed selector controls and a frozen-V3 nonvacuity refusal.
