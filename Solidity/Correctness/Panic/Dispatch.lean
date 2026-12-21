@@ -2,7 +2,7 @@ import Solidity.Syntax.Elab.Stmt
 import Solidity.Semantics.Dispatch
 
 /-!
-# What the dispatch and self-call producers emit (plan w3d-panic-dispatch)
+# What the dispatch and self-call producers emit
 
 For an arbitrary `rc : PanicProducerRec C` (the `partial` hooks `elabStmtsP`, `elabScope`,
 `elabCallRet`, `extDispatch` are its fields and nothing is assumed of them), every successful run of a

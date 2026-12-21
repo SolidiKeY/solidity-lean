@@ -4,9 +4,7 @@ import Solidity.Semantics.AbiEntry
 /-!
 # Typed intrinsic panic origins
 
-These producers retain the operands of the original W3 sites. They are an
-additive interface, independent of Panic/Result: no V1 result or admission
-predicate changes. An `Origin` certifies the failed branch of a particular
+An `Origin` certifies the failed branch of a particular
 producer, rather than classifying arbitrary revert bytes or a V1 panic.
 
 Enum membership, storage-byte encoding and internal-function tags have explicit
@@ -19,7 +17,7 @@ verdict or certify any input previously blocked for possible allocation panic.
 
 namespace Solidity.Panic
 
-/-- The nine original W3 sites; no external/oracle payload constructor. -/
+/-- No external/oracle payload constructor. -/
 inductive Site where
   | assertion | arithmetic | zeroDivisor | enumConversion | storageEncoding
   | emptyPop | bounds | allocation | zeroInternalFunction

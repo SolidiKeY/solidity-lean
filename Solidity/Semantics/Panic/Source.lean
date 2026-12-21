@@ -3,8 +3,7 @@ import Solidity.Semantics.Panic.Origins
 /-!
 # Width-aware source panic producers
 
-An additive V2 interface for source checks. The original producers and origins
-are embedded unchanged. Narrow arithmetic checks retain the result value and
+Narrow arithmetic checks retain the result value and
 its source width: a failed uint8 check is not a failed uint256 operation.
 This local interface does not claim that the opaque elaborator emits a check,
 or relate whole-program V1 and V2 results. Narrowing models the arithmetic
@@ -47,8 +46,7 @@ theorem Narrowing.full {α : Type} :
   | .unsigned _ _, full => if_pos full
   | .signed _ _, full => if_pos full
 
-/-- V2 extends the producer family without changing any V1 producer.
-The result type is a parameter, so each carrier remains small. -/
+/-- The result type is a parameter, so each carrier remains small. -/
 inductive ProducerV2 (α : Type) : Type where
   | original (producer : Producer α)
   | narrowing (check : Narrowing α)

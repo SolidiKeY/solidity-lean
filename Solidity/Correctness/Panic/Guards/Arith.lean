@@ -180,7 +180,7 @@ theorem assert_source (σ : State C Γ) (c : Val C Γ .bool)
 /-! ## Range guards (`0x11`)
 
 `Checked.range` at `+`, `-` (both types), unsigned `*` and signed `/`, and
-`Checked.negRange`; not signed `*` (`rangeI .mul`), which has no theorem here. `bumpRange` (`x++`, `x--`) is `rangeU`/`rangeI` at the
+`Checked.negRange`. `bumpRange` (`x++`, `x--`) is `rangeU`/`rangeI` at the
 literal `1`, and the compound and push forms apply `range` to the target's
 value or the default `0`: they are instances of these theorems. -/
 
