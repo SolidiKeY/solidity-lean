@@ -518,8 +518,11 @@ theorem fragmentReadCorrespondence (hash : List Nat → Nat) (rs : List Root) (W
 persistent value root and `mapping(K => V)` root with value types `K` and `V`, at its
 `packedLayout` slot and cell position, with the scalar form its declared width gives
 (`scalarOf`, sized as `Layout.valueBytes` sizes it: `scalarOf_bytes`). A value root's
-cell position comes from the entry's bytes (`entryStart`), which `packedLayout` takes
-from the same `valueBytes`; no lemma here states that link. Left out: structs, arrays,
+cell position comes from the entry (`entryStart`), and a value root whose entry does
+not hold its scalar's bytes within one slot is left out. For `packedLayout`'s own
+entries that check is expected always to pass (both sizes come from `valueBytes`), but
+no lemma here proves it. Every root fits its slot (`contractRoots_fits`): a value root
+by that check, a mapping value by its scalar's size (`scalarOf_le`). Left out: structs, arrays,
 nested mappings, `bytesN` values and `bytesN` keys, so R2 over `obligations` can hold
 only for a world whose bytes at those roots (array lengths and elements, struct
 members, …) are zero. Transient roots are not in persistent storage at all. -/
@@ -561,7 +564,8 @@ def rootOf (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name) :
   | .prim p, v => do
     let e ← es.find? (·.label == x)
     let s ← scalarOf widths x p
-    pure (.value s v e.slot (entryStart e))
+    -- The entry must hold the scalar's bytes within its slot.
+    if e.bytes = s.bytes ∧ e.offset + e.bytes ≤ 32 then pure (.value s v e.slot (entryStart e)) else none
   | .ref (.mapping K (.prim p)), v => do
     let e ← es.find? (·.label == x)
     -- A key hashes as a number (`keyWord`); a `bytesN` key is left-aligned: left out.
@@ -581,5 +585,57 @@ def contractRoots (C : Contract) (st : Storage C) : List Root :=
   match Layout.packedLayout C with
   | some es => rootsOfFields C.widths es st
   | none => []
+
+/-- A root's place lies within one 32-byte slot. -/
+def Root.Fits : Root → Prop
+  | .value s _ _ start => start + s.bytes ≤ 32
+  | .mapping s _ _ => s.bytes ≤ 32
+
+theorem scalarOf_le (widths : List (Name × Nat)) (path : String) (p : PrimTy) (s : Scalar)
+    (h : scalarOf widths path p = some s) : s.bytes ≤ 32 := by
+  cases p with
+  | bool => simp only [scalarOf, Option.some.injEq] at h; subst h; decide
+  | uint | int =>
+    simp only [scalarOf] at h
+    revert h
+    cases Semantics.lookupBy (path ++ "#address") widths <;>
+      cases Semantics.lookupBy (path ++ "#bytes") widths <;>
+      cases Semantics.lookupBy path widths <;> intro h <;> (repeat' split at h) <;>
+      simp_all <;> subst_vars <;> simp [numScalar, Scalar.bytes] <;> omega
+
+theorem rootOf_fits (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name) :
+    (T : Ty) → (v : SVal T) → ∀ r ∈ rootOf widths es x T v, r.Fits
+  | .prim p, v, r, h => by
+    simp only [rootOf, Option.mem_def, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨e, -, s, hs, h⟩ := h
+    split at h
+    · rename_i c; simp only [pure, Option.some.injEq] at h; subst h
+      simp only [Root.Fits, entryStart]; omega
+    · cases h
+  | .ref (.mapping K (.prim p)), v, r, h => by
+    simp only [rootOf, Option.mem_def, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨e, -, _, -, s, hs, h⟩ := h
+    simp only [pure, Option.some.injEq] at h; subst h
+    exact scalarOf_le _ _ _ _ hs
+  | .ref (.mapping _ (.ref _)), _, _, h => by simp [rootOf] at h
+  | .ref (.array _), _, _, h => by simp [rootOf] at h
+  | .ref (.fixed _ _), _, _, h => by simp [rootOf] at h
+  | .ref (.struct _), _, _, h => by simp [rootOf] at h
+
+theorem rootsOfFields_fits (widths : List (Name × Nat)) (es : List Layout.Entry) :
+    {fs : List (Name × Ty)} → (x : SFields fs) → ∀ r ∈ rootsOfFields widths es x, r.Fits
+  | _, .nil, r, h => by simp [rootsOfFields] at h
+  | _, @SFields.cons y T _ v rest, r, h => by
+    simp only [rootsOfFields, List.mem_append, Option.mem_toList] at h
+    rcases h with h | h
+    · exact rootOf_fits widths es y T v r h
+    · exact rootsOfFields_fits widths es rest r h
+
+/-- Every root `contractRoots` builds lies within one slot: start + size ≤ 32. -/
+theorem contractRoots_fits (C : Contract) (st : Storage C) : ∀ r ∈ contractRoots C st, r.Fits := by
+  unfold contractRoots
+  split
+  · exact rootsOfFields_fits _ _ st
+  · simp
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence

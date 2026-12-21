@@ -991,6 +991,22 @@ example (w : List (Name × Nat)) (path : String) (p : PrimTy) (s : Scalar) (h : 
     Solidity.Tools.DifferentialObservationV2.Layout.valueBytes w path p = some s.bytes :=
   scalarOf_bytes w path p s h
 
+-- An entry that does not hold the scalar's bytes leaves the root out.
+#guard (rootOf [("a", 8)] [⟨"a", 0, 0, 2, .null⟩] "a" (.prim .uint) (.prim (u 7))).isNone
+#guard (rootOf [("a", 8)] [⟨"a", 0, 32, 1, .null⟩] "a" (.prim .uint) (.prim (u 7))).isNone
+
+-- `bool c; address d; uint8-backed enum e;` keep their roots: 1, 20 and 1 bytes in slot 0.
+private def scalarsC : Contract :=
+  { vars := [("c", .prim .bool), ("d", .prim .uint), ("e", .prim .uint)],
+    widths := [("d#address", 20), ("e#enum", 1)] }
+
+#guard (contractRoots scalarsC (.cons (.prim true) (.cons (.prim (u 5)) (.cons (.prim (u 2)) .nil)))).map describe ==
+  [(.bool, 0, 31), (.uint 20, 0, 11), (.uint 1, 0, 10)]
+
+/-- Every root of a contract's storage lies within one slot. -/
+example (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractRoots C st) : r.Fits :=
+  contractRoots_fits C st r h
+
 /-- R7 for a contract's fragment roots, from R1, R2 and the stated premises. -/
 example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
     (r1 : R1 W (obligations H (contractRoots C st))) (r2 : R2 W (obligations H (contractRoots C st)))
