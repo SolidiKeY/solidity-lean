@@ -1345,6 +1345,17 @@ example (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
         r' ∈ rootsOfVal (Semantics.structWidths "Packed") ms f T v :=
   rootsOfVal_struct_member _ _ _ fs r h
 
+-- `fragC`'s `m` (uint8 keys, uint16 values): under any layout `es`, its root is `m` itself at
+-- its entry's slot, with the `uint16` scalar.
+example (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (v : SVal (.ref (.mapping .uint (.prim .uint)))) (r : Root)
+    (h : r ∈ rootsOfVal fragC.widths es "m" _ v) :
+    ∃ e, es.find? (·.label == "m") = some e ∧ r = .mapping (.uint 2) v e.slot := by
+  obtain ⟨e, s, he, _, hs, rfl⟩ := rootsOfVal_mapping _ _ _ v r h
+  have : s = .uint 2 := by
+    simp [fragC, scalarOf, Semantics.lookupBy] at hs; exact hs.symm
+  exact ⟨e, he, by rw [this]⟩
+
 /-- On bounded storage (`bndH`; every reachable storage is, by `reachable_bnd`), every root of a
 contract's top-level dynamic value arrays is the length word of a root variable `x` holding
 the array, or a `.at` read of it: `dynRoots_read`'s premise `hlen` is `bndH`'s condition. -/
