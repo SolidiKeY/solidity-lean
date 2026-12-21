@@ -48,7 +48,6 @@ def WExpr.toEvm : WExpr → List Evm.Instr
   | .var x => [.mload x]
   | .load _ l => [.push (.slot (.root l.word)), .sload]
 
-/-- A statement's code. -/
 def WStmt.toEvm : WStmt → List Evm.Instr
   | .skip => []
   | .seq a b => a.toEvm ++ b.toEvm
