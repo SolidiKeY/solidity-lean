@@ -823,7 +823,6 @@ example : (scalar .m5).dec (read world ⟨77, 31, 1⟩) = 0 ∧ (scalar .b).dec 
    scalarReadCorrespondence world obs scalar place find r1 r2
       enumerated separated .b⟩
 
-
 /-! The first instantiation fragment: a `uint8` root `a = 7` at slot 0, offset 0, and a
 `mapping(uint => uint8)` root at slot 1 holding `m[3] = 9`, against a world holding
 exactly those bytes. Every premise is discharged, so the conclusion is not vacuous. -/
@@ -1269,20 +1268,10 @@ example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
 example (H : List Nat → Nat) (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractDynRoots H C st) :
     r.Fits := contractDynRoots_fits H C st r h
 
--- `fx`'s data (uint8 at slot 0, as in `fixedSt`): `.atF 1` reads 2, and every element root
--- over this data is such a read (by agreement of data; `contractRoots_member` and `rootsOfVal_fixed_read` below
--- state the member link).
+-- `fx`'s data: `.atF 1` reads 2 (the member link is `rootsOfVal_fixed_read`, below).
 example : (SVal.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil)))).find
     (.atF (u 1) .nil) = some (.prim (u 2)) :=
   fixed_find_elem _ 1 _ (by simp [SVec.toList]) _
-
-example (r : Root) (h : r ∈ elemRoots (.uint 1) 0 0
-    (SVec.toList (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil))))) :
-    ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim .uint)),
-      (SVal.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil)))).find
-        (.atF ⟨(j : Int), hj⟩ .nil) = some y ∧
-      r = .value (.uint 1) y (0 + j / (32 / 1)) (32 - j % (32 / 1) * 1 - 1) :=
-  fixed_roots_read _ _ _ (by decide) r h
 
 -- `dynSt`'s data (live [1, 2], shadow [3]): `SVal.find` at `.at 2` reads the shadow slot, 3
 -- (Solidity's `xs[2]` would revert, since the length is 2).
@@ -1378,19 +1367,8 @@ private theorem fixedC_bounded (f : Name) (T : Ty)
     (hf : Semantics.lookupBy f fixedC.vars = some T) : FixedBounded T := by
   intro E n q
   simp only [fixedC, Semantics.lookupBy] at hf
-  split at hf
-  · cases hf; cases q with
-    | nil => decide
-    | atF _ q => cases q
-  split at hf
-  · cases hf; cases q with
-    | nil => decide
-    | atF _ q => cases q
-  split at hf
-  · cases hf; cases q with
-    | nil => decide
-    | atF _ q => cases q
-  simp at hf
+  repeat' split at hf
+  all_goals first | (cases hf; cases q with | nil => decide | atF _ q => cases q) | simp at hf
 
 -- `fixedC` fits (`fx`, `w`, `g` hold 3, 3 and 2 elements), so every root of `fixedSt` carries
 -- the value of a read of one of its members (values only).

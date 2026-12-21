@@ -1374,9 +1374,7 @@ theorem deepDynRootsOfVal_fits (hash : List Nat → Nat) (widths : List (Name ×
     · rename_i e s _ hs
       exact dynRoots_fits hash s (scalarOf_le _ _ _ _ hs) _ n hn _ r h
     · simp at h
-  | _, .prim _, r, h => by simp [deepDynRootsOfVal] at h
-  | _, @SVal.array (.ref _) _ _ _ _, r, h => by simp [deepDynRootsOfVal] at h
-  | _, .fixed _, r, h => by simp [deepDynRootsOfVal] at h
+  | _, .prim _, r, h | _, @SVal.array (.ref _) _ _ _ _, r, h | _, .fixed _, r, h
   | _, .map _ _, r, h => by simp [deepDynRootsOfVal] at h
 
 theorem deepDynRootsOfFields_fits (hash : List Nat → Nat) (widths : List (Name × Nat))
@@ -1404,9 +1402,7 @@ theorem deepDynRootsOfVal_dflt (hash : List Nat → Nat) (widths : List (Name ×
     split at h
     · exact dynRoots_dflt hash _ _ n hn _ r h
     · simp at h
-  | _, .prim _, r, h => by simp [deepDynRootsOfVal] at h
-  | _, @SVal.array (.ref _) _ _ _ _, r, h => by simp [deepDynRootsOfVal] at h
-  | _, .fixed _, r, h => by simp [deepDynRootsOfVal] at h
+  | _, .prim _, r, h | _, @SVal.array (.ref _) _ _ _ _, r, h | _, .fixed _, r, h
   | _, .map _ _, r, h => by simp [deepDynRootsOfVal] at h
 
 theorem deepDynRootsOfFields_dflt (hash : List Nat → Nat) (widths : List (Name × Nat))
@@ -1461,9 +1457,7 @@ theorem deepDynRootsOfVal_read (hash : List Nat → Nat) (widths : List (Name ×
     · rename_i e s _ _
       exact ⟨p, n, xs, sh, hn, .nil, s, base + e.slot, SVal.find_nil _, h⟩
     · simp at h
-  | _, .prim _, r, h => by simp [deepDynRootsOfVal] at h
-  | _, @SVal.array (.ref _) _ _ _ _, r, h => by simp [deepDynRootsOfVal] at h
-  | _, .fixed _, r, h => by simp [deepDynRootsOfVal] at h
+  | _, .prim _, r, h | _, @SVal.array (.ref _) _ _ _ _, r, h | _, .fixed _, r, h
   | _, .map _ _, r, h => by simp [deepDynRootsOfVal] at h
 
 /-- Every dynamic-array root among members with distinct names is a `DynIn` of a member. -/
