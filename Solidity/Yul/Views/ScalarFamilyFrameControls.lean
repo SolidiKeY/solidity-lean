@@ -1,5 +1,5 @@
 import Solidity.Yul.Views.ScalarFamilySequence
-import Solidity.Yul.Views.IntDynamicRegions
+import Solidity.Yul.Views.IntDynamicLengthCodec
 
 namespace Solidity.Yul.Views.Controls
 

@@ -1,5 +1,5 @@
 import Solidity.Yul.Views.RetainedHeapAllocation
-import Solidity.Yul.Views.HeapAllocationReads
+import Solidity.Yul.Views.InventorySourceReads
 
 namespace Solidity.Yul.Views
 
