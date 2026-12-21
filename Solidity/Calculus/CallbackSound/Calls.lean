@@ -3,11 +3,6 @@ import Solidity.Semantics.RunAccel
 
 /-!
 # Callback soundness: calls, loops, the theorem
-
-A call and a loop by its invariant with callbacks, soundness, and the
-invariant assumed.
-
-A piece of `Calculus/CallbackSound.lean`, whose docstring describes the whole.
 -/
 
 namespace Solidity
@@ -16,13 +11,7 @@ open Solidity (Modality RuleSet)
 
 variable {C : Contract} {pay : Bool}
 
-/-! ## A call, with callbacks
-
-`Stmt.step`'s premise for a call inlines its body (`callStep`): the
-parameters declared with the arguments (`Args.declsThen`), the body weakened
-under the caller's locals (`Thin.atop`) as a block.  With callbacks the call
-runs its body in its own frame (`ExecS.callBody`); the inlined block runs the
-weakened body, which has the same runs, lifted (`Prog.exec_wk`). -/
+/-! ## A call, with callbacks -/
 
 section Calls
 
@@ -30,16 +19,13 @@ open DeferredSource.Callback (map_cat_refl singleton_iff block_of_execP)
 
 variable {I : Fml C []} {J : StateInv C}
 
-/-- A callback run from a state equal to another, the outcome at a heap
-both have: from the other.  At states whose heaps reduce to the same one
-(`hX hY := rfl`), the casts are the identity. -/
+/-- A callback run from a state equal to another, at a common heap: from the other. -/
 theorem ExecS.transport {Γ Γ' : Ctx} {s : Stmt C Γ Γ'} {H : HTy} {X Y : State C Γ}
     (hX : X.H = H) (hY : Y.H = H) (e : X = Y) {u : COut C H Γ'} (h : ExecS J X s (hX ▸ u)) :
     ExecS J Y s (hY ▸ u) := by
   subst e; subst hX; exact h
 
-/-- A statement that hands control to nobody and ends in `τ` has that
-callback run. -/
+/-- A statement handing control to nobody and ending in `τ` has that callback run. -/
 theorem ExecS.det_ok {Γ Γ' : Ctx} {s : Stmt C Γ Γ'} {σ : State C Γ} {τ : State C Γ'}
     (hs : s.forksIn J.pay = false) (h : Stmt.runSt σ s = .ok τ) :
     ∃ e : σ.H <+: τ.H, ExecS J σ s (.ok ⟨τ, e⟩) := by
@@ -52,8 +38,7 @@ theorem ExecS.det_ok {Γ Γ' : Ctx} {s : Stmt C Γ Γ'} {σ : State C Γ} {τ : 
     subst h
     exact ⟨o.ext, hd⟩
 
-/-- **The parameters declared, with callbacks**: they hand control to nobody,
-so the rest runs from the arguments pushed. -/
+/-- **The parameters declared, with callbacks**: the rest runs from the arguments pushed. -/
 theorem Args.execP_declsThen {Γ Δ : Ctx} : {ps : Ctx} → (as : Args C Γ ps) →
     (rest : Prog C (ps ++ Γ) Δ) → (σ : State C Γ) → (a : TEnv C σ.H ps) → as.evalT σ = .ok a →
     ∀ {u : COut C σ.H Δ}, ExecP J (σ.withEnv (TEnv.append ps a σ.env)) rest u →
@@ -175,16 +160,14 @@ theorem Args.execP_declsThen_halt {Γ Δ : Ctx} : {ps : Ctx} → (as : Args C Γ
         refine Args.execP_declsThen as _ σ a'' ha' (.halt (ExecS.det_err rfl ?_))
         rw [Stmt.runSt_declMem, MPath.mvalT_unders, hv]; rfl
 
-/-- `TEnv.put_atop` at a frame read as `[] ++ ps`, a call's with no return
-variable. -/
+/-- `TEnv.put_atop` at a frame read as `[] ++ ps`. -/
 theorem TEnv.put_atop_nil {H : HTy} {Γ : Ctx} (ps : Ctx) (x : TEnv C H ([] ++ ps))
     (d : TEnv C H (ps ++ Γ)) :
     TEnv.put (Thin.atop ps Γ) x d = TEnv.append ps x (TEnv.drop (Ext.append Γ ps) d) :=
   TEnv.put_atop ps x d
 
 /-- **A call with no result, with callbacks, is its inlined body**
-(`Premise.sound_callNone`'s program): the parameters declared, the body
-lifted under the caller's locals as a block, the parameters popped. -/
+(`Premise.sound_callNone`'s program). -/
 theorem ExecS.callNone_inline {Γ ps Γf : Ctx} {σ : State C Γ} {f : Name} {args : Args C Γ ps}
     {body : Prog C ([] ++ ps) Γf} {o : COut C σ.H Γ}
     (he : ExecS J σ (.call f args .none body) o) :
@@ -224,9 +207,7 @@ theorem Binders.execP_declsThen {Γ Δ : Ctx} : {ρ : Ctx} → (bs : Binders ρ)
       (s := .declLocal p x none) rfl (Stmt.runSt_declLocal_none p x _)
     simpa only [map_cat_refl] using ExecP.cons hd h
 
-/-- **Several return variables declared, with callbacks**, as the call
-enters them: a value one at its default, a memory one a fresh default
-object. -/
+/-- **Several return variables declared, with callbacks**, at their defaults. -/
 theorem RetBinders.execP_declsThen {Γ Δ : Ctx} : {ρ : Ctx} → (bs : RetBinders ρ) →
     (rest : Prog C (ρ ++ Γ) Δ) → (σ : State C Γ) → ∀ {u : COut C (bs.enterT σ).st.H Δ},
       ExecP J (bs.enterT σ).st rest u →
@@ -263,9 +244,7 @@ theorem ExecS.call_inv {Γ Γ' ps rs Γf : Ctx} {σ : State C Γ} {f : Name} {ar
   ExecS.call_cases he
 
 /-- **A call of several results, with callbacks, is its inlined body**
-(`Premise.sound_callRets`' program): the parameters declared, the return
-variables at their defaults, the body lifted under the caller's locals as a
-block, the parameters thinned out from under the return variables. -/
+(`Premise.sound_callRets`' program). -/
 theorem ExecS.callRets_inline {Γ ps rs Γf : Ctx} {σ : State C Γ} {f : Name}
     {args : Args C Γ ps} {bs : RetBinders rs} {body : Prog C (rs ++ ps) Γf}
     {o : COut C σ.H (rs ++ Γ)}
@@ -318,8 +297,7 @@ theorem COut.thenF_thin {H : HTy} {Γ Γ' Γ₀ : Ctx} {e : Thin Γ Γ'} {κ : F
   | halt _ => exact h
   | violated => exact h
 
-/-- **A call of several results, with callbacks**: its inlined body, the
-parameters thinned out. -/
+/-- **A call of several results, with callbacks**: its inlined body. -/
 theorem holdsC_callRets {Γ ps rs Γf Γ₁ Γ₀ : Ctx} {m : Modality} {σ : State C Γ} {f : Name}
     {args : Args C Γ ps} {bs : RetBinders rs} {body : Prog C (rs ++ ps) Γf}
     {ω : Prog C (rs ++ Γ) Γ₁} {κ : Frames C Γ₁ Γ₀} {φ : Fml C Γ₀}
@@ -331,8 +309,7 @@ theorem holdsC_callRets {Γ ps rs Γf Γ₁ Γ₀ : Ctx} {m : Modality} {σ : St
   obtain ⟨u, hu, rfl⟩ := ExecS.callRets_inline he
   exact COut.thenF_thin _ (h _ hu)
 
-/-- **A call with no result, with callbacks**: its inlined body, the
-parameters popped. -/
+/-- **A call with no result, with callbacks**: its inlined body. -/
 theorem holdsC_callNone {Γ ps Γf Γ₁ Γ₀ : Ctx} {m : Modality} {σ : State C Γ} {f : Name}
     {args : Args C Γ ps} {body : Prog C ([] ++ ps) Γf} {ω : Prog C Γ Γ₁} {κ : Frames C Γ₁ Γ₀}
     {φ : Fml C Γ₀}
@@ -345,9 +322,7 @@ theorem holdsC_callNone {Γ ps Γf Γ₁ Γ₀ : Ctx} {m : Modality} {σ : State
   exact COut.thenF_drop _ (h _ hu)
 
 /-- **A call of one value, with callbacks, is its inlined body**
-(`Premise.sound_callVal`'s program): the parameters declared, the return
-variable at its default, the body lifted under them as a block, the result
-assigned to its target, the frame popped. -/
+(`Premise.sound_callVal`'s program). -/
 theorem ExecS.callVal_inline {Γ ps Γf : Ctx} {σ : State C Γ} {f : Name} {args : Args C Γ ps}
     {p : PrimTy} {r : Var} {res : Option (Idx Γ (.val p))} {body : Prog C ([.val p] ++ ps) Γf}
     {o : COut C σ.H Γ} (he : ExecS J σ (.call f args (.val p r res) body) o) :
@@ -404,9 +379,7 @@ theorem ExecS.callVal_inline {Γ ps Γf : Ctx} {σ : State C Γ} {f : Name} {arg
         rfl
 
 /-- **A call of a storage reference, with callbacks, is its inlined body**
-(`Premise.sound_callStorage`'s program): the parameters declared, the
-return alias unset, the body lifted under them as a block, the parameters
-thinned out from under the alias. -/
+(`Premise.sound_callStorage`'s program). -/
 theorem ExecS.callStorage_inline {Γ ps Γf : Ctx} {σ : State C Γ} {f : Name}
     {args : Args C Γ ps} {R : RefTy} {r : Var} {body : Prog C ([.alias R] ++ ps) Γf}
     {o : COut C σ.H (.alias R :: Γ)} (he : ExecS J σ (.call f args (.storage R r) body) o) :
@@ -442,9 +415,7 @@ theorem ExecS.callStorage_inline {Γ ps Γf : Ctx} {σ : State C Γ} {f : Name}
     | violated => rfl
 
 /-- **A call of a memory reference, with callbacks, is its inlined body**
-(`Premise.sound_callMem`'s program): the parameters declared, the return
-object allocated at its default, the body lifted under them as a block,
-the parameters thinned out from under the object. -/
+(`Premise.sound_callMem`'s program). -/
 theorem ExecS.callMem_inline {Γ ps Γf : Ctx} {σ : State C Γ} {f : Name}
     {args : Args C Γ ps} {R : RefTy} {r : Var} {hd : (Ty.ref R).defaultOkS = true}
     {hm : (Ty.ref R).mapFree = true} {body : Prog C ([.mem R] ++ ps) Γf}
@@ -488,8 +459,7 @@ theorem ExecS.callMem_inline {Γ ps Γf : Ctx} {σ : State C Γ} {f : Name}
     | halt => rfl
     | violated => rfl
 
-/-- **A call of one value, with callbacks**: its inlined body, the result
-assigned, the frame popped. -/
+/-- **A call of one value, with callbacks**: its inlined body. -/
 theorem holdsC_callVal {Γ ps Γf Γ₁ Γ₀ : Ctx} {m : Modality} {σ : State C Γ} {f : Name}
     {args : Args C Γ ps} {p : PrimTy} {r : Var} {res : Option (Idx Γ (.val p))}
     {body : Prog C ([.val p] ++ ps) Γf} {ω : Prog C Γ Γ₁} {κ : Frames C Γ₁ Γ₀} {φ : Fml C Γ₀}
@@ -501,8 +471,7 @@ theorem holdsC_callVal {Γ ps Γf Γ₁ Γ₀ : Ctx} {m : Modality} {σ : State 
   obtain ⟨u, hu, rfl⟩ := ExecS.callVal_inline he
   exact COut.thenF_drop _ (h _ hu)
 
-/-- **A call of a storage reference, with callbacks**: its inlined body, the
-parameters thinned out from under the alias. -/
+/-- **A call of a storage reference, with callbacks**: its inlined body. -/
 theorem holdsC_callStorage {Γ ps Γf Γ₁ Γ₀ : Ctx} {m : Modality} {σ : State C Γ} {f : Name}
     {args : Args C Γ ps} {R : RefTy} {r : Var} {body : Prog C ([.alias R] ++ ps) Γf}
     {ω : Prog C (.alias R :: Γ) Γ₁} {κ : Frames C Γ₁ Γ₀} {φ : Fml C Γ₀}
@@ -514,8 +483,7 @@ theorem holdsC_callStorage {Γ ps Γf Γ₁ Γ₀ : Ctx} {m : Modality} {σ : St
   obtain ⟨u, hu, rfl⟩ := ExecS.callStorage_inline he
   exact COut.thenF_thin _ (h _ hu)
 
-/-- **A call of a memory reference, with callbacks**: its inlined body, the
-parameters thinned out from under the object. -/
+/-- **A call of a memory reference, with callbacks**: its inlined body. -/
 theorem holdsC_callMem {Γ ps Γf Γ₁ Γ₀ : Ctx} {m : Modality} {σ : State C Γ} {f : Name}
     {args : Args C Γ ps} {R : RefTy} {r : Var} {hd : (Ty.ref R).defaultOkS = true}
     {hm : (Ty.ref R).mapFree = true} {body : Prog C ([.mem R] ++ ps) Γf}
@@ -991,15 +959,9 @@ theorem ProvesC.validT {ts : TransferSem C} {φ : Fml C []}
     (d : ProvesC ts.inv.fml ts.pay [] .nil φ) : ValidT ts φ :=
   ProvesC.fmlValid d
 
-/-! ## The invariant assumed, opened at its scope
+/-! ## The invariant assumed, opened at its scope -/
 
-Past a frame end that drops every local, the invariant assumed reads the
-global part only; where it is a closed first-order formula it is that
-formula read at the scope it is assumed in (`Fml.reclose?`), first-order,
-which the closer reads (`Proves.openInv`, at a leaf). -/
-
-/-- A closed term, read at another scope: at the empty scope
-(`Tm.toNil?`), then at `Γ'` (`Tm.ofNil`). -/
+/-- A closed term, read at another scope (`Tm.toNil?`, then `Tm.ofNil`). -/
 def Tm.reclose? {Γ Γ' : Ctx} {s : Srt} (t : Tm C Γ s) : Option (Tm C Γ' s) :=
   t.toNil?.map Tm.ofNil
 
@@ -1050,8 +1012,7 @@ theorem Tm.reclose_denote {Γ Γ' : Ctx} {s : Srt} {t : Tm C Γ s} {t' : Tm C Γ
   show t₀.denote τ.glob = t₀.denote σ.glob
   rw [hg]
 
-/-- **A closed formula reads alike at another scope**, over the same global
-part. -/
+/-- **A closed formula reads alike at another scope**, over the same global part. -/
 theorem holds_reclose {Γ Γ' : Ctx} : (φ : Fml C Γ) → {φ' : Fml C Γ'} → φ.reclose? = some φ' →
     (σ : State C Γ) → (τ : State C Γ') → σ.glob = τ.glob →
       (holds τ φ' ↔ holds σ φ)
