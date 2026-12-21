@@ -304,4 +304,34 @@ def boundarySnap (C : Contract) (s : State C []) : Json :=
   let d := encodeState s
   encodeBoundary ⟨d.storage, d.net, d.selfBalance, d.tx⟩
 
+/-- An immutable's Lean value for R4 (H11670, H12179): its solc AST id, its solc type
+name and its value (bool as 0/1). The importer step that records them is pending; the
+checker fills each `immutableReferences` range from these values. -/
+structure Immutable where
+  id : Int
+  type : String
+  value : Int
+  deriving DecidableEq, Repr
+
+def encodeImmutable (m : Immutable) : Json :=
+  tagged "immutable" [JsonWire.encodeInt m.id, .str m.type, JsonWire.encodeInt m.value]
+
+def decodeImmutable (j : Json) : Option Immutable :=
+  match untag j with
+  | some ("immutable", [i, .str t, v]) => do pure ⟨← JsonWire.decodeInt i, t, ← JsonWire.decodeInt v⟩
+  | _ => none
+
+theorem decodeImmutable_encode (m : Immutable) : decodeImmutable (encodeImmutable m) = some m := by
+  simp [decodeImmutable, encodeImmutable, untag_tagged, JsonWire.decodeInt_encode]
+
+def encodeImmutables (ms : List Immutable) : Json := .arr (ms.map encodeImmutable).toArray
+
+def decodeImmutables : Json → Option (List Immutable)
+  | .arr xs => xs.toList.mapM decodeImmutable
+  | _ => none
+
+theorem decodeImmutables_encode (ms : List Immutable) :
+    decodeImmutables (encodeImmutables ms) = some ms := by
+  simp [decodeImmutables, encodeImmutables, mapM_encode decodeImmutable_encode]
+
 end Solidity.Tools.DifferentialObservationV2.Codec.StateWire

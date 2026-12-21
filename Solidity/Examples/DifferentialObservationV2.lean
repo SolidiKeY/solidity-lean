@@ -736,6 +736,15 @@ example (C : Contract) (rows : List Frontend.ImportRow) (data : Lean.Json) :
     Solidity.Tools.Upstream.replayWith Solidity.Tools.Upstream.referenceSender C rows data =
       Solidity.Tools.Upstream.replayCore Solidity.Tools.Upstream.referenceSender C none rows data := rfl
 
+-- R4's immutables wire: an exact pinned string (the JS reader parses the same one), and
+-- the parsed text decodes back by key.
+private def immutables : List Immutable := [⟨12, "uint8", 7⟩, ⟨15, "int16", -2⟩, ⟨21, "bool", 1⟩]
+
+#guard (encodeImmutables immutables).compress ==
+  "[{\"fields\":[\"12\",\"uint8\",\"7\"],\"tag\":\"immutable\"},{\"fields\":[\"15\",\"int16\",\"-2\"],\"tag\":\"immutable\"},{\"fields\":[\"21\",\"bool\",\"1\"],\"tag\":\"immutable\"}]"
+#guard ((Lean.Json.parse (encodeImmutables immutables).compress).toOption.bind decodeImmutables) == some immutables
+example : decodeImmutables (encodeImmutables immutables) = some immutables := decodeImmutables_encode _
+
 end Solidity.Examples.DifferentialObservationV2.BoundaryWireControls
 
 /-! R7 (a) controls: the read-correspondence premises are jointly satisfiable on a
