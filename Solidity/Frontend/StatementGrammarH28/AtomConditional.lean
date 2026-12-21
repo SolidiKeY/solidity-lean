@@ -8,8 +8,7 @@ parse back to exactly that expression before a closing parenthesis, at every
 fuel above a stated budget, leaving the parenthesis unread. The premise is
 proved here only for Boolean literals and identifiers; expression parser
 completeness and expression uniqueness (SOL-EU) belong to the expression
-lanes and are not claimed. The else-bearing constructor keeps exactly the
-existing closed-then contract (`if_some_contract_iff`). -/
+lanes and are not claimed. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -115,8 +114,7 @@ theorem do_atom_tail {c : Syn .expr} {cs : List Tok} {a : Nat}
   rw [hs]
   rfl
 
-/-- Coverage at every excess fuel and every framed suffix, derived from the
-intrinsic witness and the exposed atom premises only. -/
+/-- Coverage at every excess fuel and every framed suffix. -/
 theorem atom_statements_coverage {k : SCtx} {x : Syn (.stmt k)}
     {ts : List Tok} {d : Nat} (h : AtomStatements x ts d) (n : Nat) (s : St)
     (hf : StatementFrame x s) :
@@ -219,8 +217,8 @@ theorem atom_statements_nearest_else {k : SCtx} {c : Syn .expr} {t e : Syn (.stm
   nearestElse_node _ _ _ (atom_statements_node h)
 
 /-- Token uniqueness inside the fragment, from the parser being a function:
-two witnesses over the same tokens are the same tree. The atoms enter only
-through their exposed premises; no expression yield injectivity is assumed. -/
+two witnesses over the same tokens are the same tree. No expression yield
+injectivity is assumed. -/
 theorem atom_statements_token_unique {k : SCtx} {x y : Syn (.stmt k)}
     {ts us : List Tok} {d e : Nat} (hx : AtomStatements x ts d)
     (hy : AtomStatements y us e) (he : ts = us) : x = y := by

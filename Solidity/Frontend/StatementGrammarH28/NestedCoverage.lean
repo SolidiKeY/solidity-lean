@@ -1,8 +1,7 @@
 import Solidity.Frontend.StatementGrammarH28.BlockLeafCoverage
 
-/-! Syntax-derived nesting fuel for recursive control/block item lists.
-No expressions or producer interfaces are changed. Zero internal locations,
-arbitrary suffix/layout/EOF, as in the existing control-leaf coverage. -/
+/-! Syntax-derived nesting fuel for recursive control/block item lists, with
+zero internal locations and arbitrary suffix/layout/EOF. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

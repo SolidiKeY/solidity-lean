@@ -1,6 +1,6 @@
 import Solidity.Source.Ctor
 
-/-! Gate G0 node-constructor observation. `Syn.nodes` (`Source/Ctor.lean`)
+/-! Node-constructor observation. `Syn.nodes` (`Source/Ctor.lean`)
 matches on the indexed family, so kernel-evaluated fixture observers read a
 twin by `Syn.casesOn` with a category-generalising motive and structural
 recursion, linked to `Syn.nodes` by `g0NodeCtors_eq_nodes`. The order is the

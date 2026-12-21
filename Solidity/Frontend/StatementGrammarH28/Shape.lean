@@ -1,7 +1,7 @@
 import Solidity.Source.Syntax
 
 /-!
-# Statement root inventory (H28 G11)
+# Statement root inventory
 
 Classification is indexed by the existing `Syn (.stmt k)`; `Root` is a
 finite observation, not an alternative syntax tree. No expression subtree

@@ -8,15 +8,12 @@ The tried expression enters through `ExprAtomBrace` (the existing `expr`
 parser reads exactly `es` as `e` and stops at the success block's `{`,
 whenever that block's body does not start with `ident :`, the call-options
 lookahead of `postLoop`) or, with a `returns` clause, through
-`ExprAtomReturns` (stops at `returns`). The return parameters enter through
-`RetsAtom` on the existing `returnsOpt` parser and catch parameters through
-`ParamsAtom` on the existing `paramsParen` parser, each stopping at the
-following block's `{`. All four are proved here only for small instances
-(identifiers; no return parameters and `returns (bool)`; `(bool)` and
-`(bool x)`); otherwise they are premises. No expression, type or parameter
-completeness and no expression uniqueness (SOL-EU) is claimed. The composition
-lemmas below are the actual parser equations; the recursive coverage is in
-`AtomNested`. -/
+`ExprAtomReturns` (stops at `returns`). Return and catch parameters enter
+through `RetsAtom` (`returnsOpt`) and `ParamsAtom` (`paramsParen`), each
+stopping at the following block's `{`. All four are proved here only for
+small instances (identifiers; no return parameters and `returns (bool)`;
+`(bool)` and `(bool x)`); otherwise they are premises. No expression, type or
+parameter completeness and no expression uniqueness (SOL-EU) is claimed. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -159,8 +156,7 @@ theorem catches_many {k : SCtx} {c : Syn (.catchClause k)} {cs : Syn (.list (.ca
   rw [counter]
   exact haux extra
 
-/-- The actual signature branch of `catchClause`, given the parameter premise
-and the body block. -/
+/-- The actual signature branch of `catchClause`. -/
 theorem catch_sig_step {k : SCtx} {p : Syn .param} {ps : Syn (.list .param)} {pts : List Tok}
     {a : Nat} {b : Syn (.block k)} (name : Option String)
     (hp : ParamsAtom (.cons p ps) pts a) (hl : pts.head? = some (.punct .lparen))

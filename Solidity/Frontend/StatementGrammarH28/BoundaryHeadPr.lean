@@ -1,7 +1,7 @@
 import Solidity.Frontend.StatementGrammarH28.HeadPr
 
-/-! H31 proof-only exclusion of grammar continuation tokens from atom heads.
-No original head theorem, producer API or expression uniqueness premise changes. -/
+/-! Exclusion of grammar continuation tokens from atom heads. No expression
+uniqueness premise. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

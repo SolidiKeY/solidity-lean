@@ -1,22 +1,16 @@
 import Solidity.Source.Ctor
 import Solidity.Frontend.StatementGrammarH28.G0List
 
-/-! Gate G0 twins of the profile observation `Syn.rejections`
+/-! Twins of the profile observation `Syn.rejections`
 (`Source/Ctor.lean`), which the fixture controls evaluate by `decide +kernel`:
 `Syn.nodes`, `Syn.excl`, `Syn.placeholders` and `isLiteralBase` match on the
 indexed family. Their twins read syntax only through `Syn.casesOn` with
-category-generalising motives and structural recursion;
-`match` remains only on the parameter-free `Option`, `List`, `Prod`, `Lit`,
-`YulLit`, `ShiftOp`, `AssignOp` and `Denom`. The twins are linked to their
-Source counterparts (`…_eq`; the views `identAt`/`litAt` and the Yul views
-only through them), and `g0Rejections_eq` links the whole.
+category-generalising motives and structural recursion, and are linked to
+their Source counterparts (`…_eq`; `g0Rejections_eq` links the whole).
 
-`g0IsRethrow` is the twin of Source's `isRethrow` (an indexed `match` with
-string-literal patterns, for which Lean 4.24 generates no equation lemmas).
-It inspects the tree in the matcher's own preorder, so `g0IsRethrow_eq` is
-proved by case analysis in that order: a mismatched constructor reduces both
-sides, and a failed string or number test is discharged by unfolding the
-matcher (`delta`) and rewriting its `dite` with the negated test. -/
+`g0IsRethrow` twins Source's `isRethrow`, an indexed `match` with
+string-literal patterns for which Lean 4.24 generates no equation lemmas, so
+`g0IsRethrow_eq` is proved by case analysis in the matcher's own preorder. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source
 

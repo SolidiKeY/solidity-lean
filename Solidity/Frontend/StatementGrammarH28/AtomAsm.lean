@@ -9,10 +9,9 @@ flag-list call `sepBy1 (strArg "assembly flag")` before `)`.
 The optional `"evmasm"` dialect token is data. Both premises are proved here
 only for the empty body, the canonical rethrow body and the single flag
 `"memory-safe"`; otherwise they are premises. An elaborator `rfl` on the whole
-rethrow body exceeds the heartbeat budget (which is not raised), so
-`rethrow_yul_body` composes small `rfl` steps: the two inner calls, the
-argument list, the outer call, the statement and the body loop. No Yul parser completeness
-is claimed, and assembly stays outside the profile (`Syn.excl`). -/
+rethrow body exceeds the heartbeat budget, so `rethrow_yul_body` composes small
+`rfl` steps. No Yul parser completeness is claimed, and assembly stays outside
+the profile (`Syn.excl`). -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
@@ -142,9 +141,7 @@ theorem yul_item_step_rbrace (m : Nat) (ts : List Tok) (s : St) :
       .ok (none, locatedInput (.punct .rbrace :: ts) s) := by
   rfl
 
-/-- `{ revert(add(raw, 32), mload(raw)) }`, the canonical rethrow body, by
-composing the call, argument and loop steps (no elaborator `rfl` on the
-whole body). -/
+/-- `{ revert(add(raw, 32), mload(raw)) }`, the canonical rethrow body. -/
 theorem rethrow_yul_body :
     YulBodyAtom (.cons (.yulExprStmt rethrowCall) .nil)
       (.punct .lbrace :: rethrowCallToks ++ [.punct .rbrace]) 6 := by

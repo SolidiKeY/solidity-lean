@@ -102,8 +102,7 @@ theorem leaf_items_token_length {k : SCtx} {xs : Syn (.list (.item k))} {ts : Li
   | continueCons h ih =>
     simp only [List.length_cons, itemCount_nil, itemCount_cons, ih, Nat.add_succ, Nat.succ_add]
 
-/-- Operational composition lemma; its premises are discharged by the
-concrete step equations in the constructor-completeness proof below. -/
+/-- Operational composition lemma. -/
 theorem many_aux_none {α : Type} {p : P (Option α)} {n : Nat} {s out : St}
     (hp : p s = .ok (none, out)) : manyAux p (n + 1) s = .ok ([], out) := by
   simp only [manyAux]
@@ -240,8 +239,7 @@ theorem unchecked_nested_refused (n : Nat) (l : Bool) (ts : List Tok) (s : St) :
   simp only [item]
   rfl
 
-/-- Yield composition helper. Its premises are actual yield equations;
-LeafItems discharges them from the fixed intrinsic leaf constructors. -/
+/-- Yield composition helper. -/
 theorem flat_list_yield_cons {c : Cat} (x : Syn c) (xs : Syn (.list c))
     (L : List Choice) (head tail : List Tok)
     (hx : x.yield L = some ([head], L))
@@ -306,8 +304,7 @@ theorem many_aux_cons_error {α : Type} {p : P (Option α)} {n : Nat} {s mid : S
   rfl
 
 /-- The stopping iteration is necessary: exactly itemCount iterations fail
-at the closing brace after consuming every leaf. This is a checked bound,
-not a guessed fuel estimate. Internal token offsets are zero. -/
+at the closing brace after consuming every leaf. Internal token offsets are zero. -/
 theorem leaf_items_many_underfuel {k : SCtx} {xs : Syn (.list (.item k))} {ts : List Tok}
     (h : LeafItems xs ts) (n : Nat) (s : St) :
     manyAux (blockLeafStep (n + 3) k) (itemCount xs) (leafInput ts s) =

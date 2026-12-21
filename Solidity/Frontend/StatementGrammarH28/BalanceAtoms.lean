@@ -1,6 +1,6 @@
 import Solidity.Frontend.StatementGrammarH28.BalancePr
 
-/-! H31 local proofs about immutable literal/type/attribute token combinators.
+/-! Local proofs about immutable literal/type/attribute token combinators.
 Token payloads are atoms; no expression uniqueness is asserted. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
