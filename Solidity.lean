@@ -3500,6 +3500,17 @@ import Solidity.Goals.PanicSource
 import Solidity.Goals.PartialVerificationSound
 import Solidity.Goals.Pins
 import Solidity.Goals.Pins.Stable
+import Solidity.Goals.Pins.Stable.AuditData
+import Solidity.Goals.Pins.Stable.DedupStatementsPreserved
+import Solidity.Goals.Pins.Stable.Loops
+import Solidity.Goals.Pins.Stable.OpcodeEvalUniversal
+import Solidity.Goals.Pins.Stable.PanicProvenance
+import Solidity.Goals.Pins.Stable.PanicRun
+import Solidity.Goals.Pins.Stable.ProseRatioRuleSound
+import Solidity.Goals.Pins.Stable.Taclets
+import Solidity.Goals.Pins.Stable.Total
+import Solidity.Goals.Pins.Stable.TrustedSurfaceClosed
+import Solidity.Goals.Pins.Stable.YulAcceptedCompilesWithArtifact
 import Solidity.Goals.Plan
 import Solidity.Goals.Playground
 import Solidity.Goals.ProseCalibrated
