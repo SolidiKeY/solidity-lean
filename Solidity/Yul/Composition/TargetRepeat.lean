@@ -19,8 +19,6 @@ theorem increment_run (a : Word) (tail : Stack) :
   simp only [incrementCode, run, step_pushByte, Option.bind_some]
   rfl
 
-/-- Every finite repetition executes actual ADD code and preserves the tail.
-There is no source-execution or compiler-correctness premise. -/
 theorem repeat_increment_run (n : Nat) (a : Word) (tail : Stack) :
     run (repeatIncrement n) (a :: tail) = some (incremented n a :: tail) := by
   induction n generalizing a with

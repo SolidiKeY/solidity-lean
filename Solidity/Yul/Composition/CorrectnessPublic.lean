@@ -1,6 +1,6 @@
 import Solidity.Yul.Composition.CorrectnessInstances
 
-/-! Conditional G01 public-correctness instance. Every residual field below is
+/-! Conditional public-correctness instance. Every residual field below is
 an actual missing environment/deployment/hash/state producer fact, not a supplied
 PublicCorrectness or desired execution. Concrete assembly bodies remain inputs. -/
 namespace Solidity.Yul.Composition.CorrectnessInstances
@@ -17,9 +17,8 @@ def Stages.stateExport (C : Stages S I Asm V)
   decode := decode
   envAbs := C.intrinsicEnv
 
-/-- Residual producer obligations: 9 of the 13 `PublicCorrectness` fields pass
-through unchanged (only coverage, envOnto, envAbs_agrees and refines are
-derived); the control fills this from `toy_publicCorrectness`. No
+/-- Residual producer obligations: 9 of the 13 `PublicCorrectness` fields pass through
+unchanged (only coverage, envOnto, envAbs_agrees and refines are derived). No
 observation is removed and no target hash premise is replaced by a source one. -/
 structure PublicBoundary (C : Stages S I Asm V) (tables : S.Input → Artifact)
     (decode : List Bytes → V.World → Option I.World) : Prop where
@@ -33,10 +32,9 @@ structure PublicBoundary (C : Stages S I Asm V) (tables : S.Input → Artifact)
   creates_table : ∀ i art, (C.compiler tables) i = some art → art.PrefixFree ∧
     ∀ e rt, V.created (V.load art) e rt =
       (createsOf (V.lang.sem (V.load art) e rt).events).map fun ca => art.initcode ca.1 ++ ca.2
-  /-- The bytes hash only preimages the source determines, and address
-  storage only by the source's slot preimages (each at some source bound: a
-  failing transaction may hash before it fails).  So the compiler cannot
-  choose the preimages the EVM's premise reads. -/
+  /-- The bytes hash only preimages the source determines, and address storage only by the
+  source's slot preimages (each at some source bound: a failing transaction may hash before
+  it fails). So the compiler cannot choose the preimages the EVM's premise reads. -/
   hashes_source : ∀ i r, S.Admitted i r → ∀ (w : S.WellFormed r) (p : S.InProfile r) art,
     (C.compiler tables) i = some art → ∀ e rt, V.lang.Allowed e → V.lang.Admissible rt →
       (∀ b, b ∈ V.hashed (V.load art) e rt →
@@ -63,8 +61,7 @@ structure PublicBoundary (C : Stages S I Asm V) (tables : S.Input → Artifact)
             (V.slotHashed (V.load art) e rt ++ V.slotHashed (V.resume ω) e' rt'))
           (I.lang.sem (I.ofWorld ω') (C.intrinsicEnv e')) (V.lang.sem (V.resume ω) e')
 
-/-- Construct G01's actual public record, deriving coverage/environment/refinement
-from the stages rather than asking for a PublicCorrectness premise. -/
+/-- Derives coverage/environment/refinement from the stages, not a PublicCorrectness premise. -/
 theorem Stages.publicCorrectness (C : Stages S I Asm V) (tables : S.Input → Artifact)
     (decode : List Bytes → V.World → Option I.World)
     (linked : C.TablesLinked tables) (B : PublicBoundary C tables decode) :

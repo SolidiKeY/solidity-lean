@@ -256,34 +256,34 @@ Failure.Slice	3401
 Failure.SliceChecks	37537
 Failure.Unwind	1409
 Failure.UnwindChecks	4761
-FailurePaths.BooleanReturn	8065
+FailurePaths.BooleanReturn	8065	c06a57018b78f631
 FailurePaths.CheckedGuards	9166
 FailurePaths.EncodedError	24701
-FailurePaths.FramedEmission	4431
+FailurePaths.FramedEmission	4431	c06a57018b78f631
 FailurePaths.GuardBlockSelection	21060
 FailurePaths.GuardBodySelection	11275
 FailurePaths.GuardLowering	17182
 FailurePaths.GuardSequences	20285
-FailurePaths.Interface	290
+FailurePaths.Interface	290	c06a57018b78f631
 FailurePaths.LocalGuardSelection	12685
 FailurePaths.LogicalGuard	36082
 FailurePaths.LogicalGuardSelection	14095
-FailurePaths.Parametric	9113
+FailurePaths.Parametric	9113	c06a57018b78f631
 FailurePaths.PrefixFailure	8790
-FailurePaths.Premises	405
-FailurePaths.ReasonCodec	3871
+FailurePaths.Premises	405	c06a57018b78f631
+FailurePaths.ReasonCodec	3871	c06a57018b78f631
 FailurePaths.RelationalGuard	21045
-FailurePaths.RelationalGuardControls	37100
+FailurePaths.RelationalGuardControls	37127	c06a57018b78f631
 FailurePaths.RelationalGuardSelection	26776
-FailurePaths.Returns	1829
+FailurePaths.Returns	1829	c06a57018b78f631
 FailurePaths.RuntimeGuard	20932
-FailurePaths.Statements	10910
-FailurePaths.StorageEncoderTimeout	4387
-FailurePaths.TransientCallback	3514
-FailurePaths.TransientComposition	1994
-FailurePaths.TransientSharing	6157
+FailurePaths.Statements	10910	c06a57018b78f631
+FailurePaths.StorageEncoderTimeout	4387	c06a57018b78f631
+FailurePaths.TransientCallback	3514	c06a57018b78f631
+FailurePaths.TransientComposition	1994	c06a57018b78f631
+FailurePaths.TransientSharing	6157	c06a57018b78f631
 FailurePaths.TransientUnwind	9148
-FailurePaths.WorldUnwind	2219
+FailurePaths.WorldUnwind	2219	c06a57018b78f631
 FunctionValues.Controls	2112
 FunctionValues.Execution	3378
 FunctionValues.Inequality	1502
@@ -1002,17 +1002,31 @@ Passes.AxiomPins	184525
 Passes.BitwiseValueContext	2751
 Passes.Boundary	1574
 Passes.Bytes.Coverage	63860
-Passes.Bytes.FullMachine.ExitObservation	27278
-Passes.Bytes.FullMachine.HeapRepresentation	16000
-Passes.Bytes.FullMachine.LocalFrame	22278
-Passes.Bytes.FullMachine.LocalFrameBase	11732
-Passes.Bytes.FullMachine.LocalInputStoreRead	3612
-Passes.Bytes.FullMachine.NumericMemory	15500
-Passes.Bytes.FullMachine.NumericSequence	6828
-Passes.Bytes.FullMachine.PhysicalFit	17957
-Passes.Bytes.FullMachine.ProducedExit	42221
-Passes.Bytes.FullMachine.ProducerEntry	41347
-Passes.Bytes.FullMachine.TerminalLifetime	4547
+Passes.Bytes.FullMachine.EntryRelocation	5057	c06a57018b78f631
+Passes.Bytes.FullMachine.EntryWrite	5337	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentEntry	10478	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentImageLossless	3302	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentInitialize	12991	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentIsolation	6258	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentTransfer	9729	c06a57018b78f631
+Passes.Bytes.FullMachine.ExitObservation	27294	c06a57018b78f631
+Passes.Bytes.FullMachine.FirstLocal	8838	c06a57018b78f631
+Passes.Bytes.FullMachine.HeapRepresentation	16009	c06a57018b78f631
+Passes.Bytes.FullMachine.LocalFrame	22278	c06a57018b78f631
+Passes.Bytes.FullMachine.LocalFrameBase	11732	c06a57018b78f631
+Passes.Bytes.FullMachine.LocalInputStoreRead	3612	c06a57018b78f631
+Passes.Bytes.FullMachine.NumericMemory	15500	c06a57018b78f631
+Passes.Bytes.FullMachine.NumericSequence	6828	c06a57018b78f631
+Passes.Bytes.FullMachine.PhysicalFit	17973	c06a57018b78f631
+Passes.Bytes.FullMachine.ProducedExit	42233	c06a57018b78f631
+Passes.Bytes.FullMachine.ProducerEntry	41350	c06a57018b78f631
+Passes.Bytes.FullMachine.TerminalLifetime	4549	c06a57018b78f631
+Passes.Bytes.FullMachine.WordImage	5250	c06a57018b78f631
+Passes.Bytes.FullMachine.WordRead	6762	c06a57018b78f631
+Passes.Bytes.FullMachine.WordSequence	6352	c06a57018b78f631
+Passes.Bytes.FullMachine.WordSequenceImage	6609	c06a57018b78f631
+Passes.Bytes.FullMachine.WordSequenceLossless	3009	c06a57018b78f631
+Passes.Bytes.FullMachine.WordWrite	10458	c06a57018b78f631
 Passes.Bytes.Stage	37457
 Passes.CaptureAliases	2047
 Passes.CaptureCases	7796

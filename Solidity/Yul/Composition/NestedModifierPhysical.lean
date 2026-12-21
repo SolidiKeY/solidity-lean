@@ -50,7 +50,6 @@ theorem placeholder_plain {E : Source.Env} {Γ Δ : Source.RCtx} (G : Source.Glo
     dsimp only [program]
     rw [Source.Hoare.run_bind,ModifierPostPhysical.modifier_plain (outerBase G) F fuel argument bytes returns innerIndex inside {state with fnLocals:=⟨Γ,inside⟩} reference found]
 
-/-- The outer postlude is unreachable because the ACTUAL nested run reverts. -/
 theorem outer_items_plain {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
     (fuel argument outerArgument : Nat) (bytes : List UInt8) (returns : Bool) (innerIndex : Source.Idx Γ (.bytes .memory))
     (inside : Source.Locals E.layout Γ) (state : Source.St E)
@@ -133,7 +132,6 @@ theorem placeholder_revert {E : Source.Env} {Γ Δ : Source.RCtx} (G : Source.Gl
     dsimp only [program]
     rw [Source.Hoare.run_bind,ModifierPostPhysical.modifier_revert (outerBase G) F fuel bodyAddress argument bytes bodyIndex innerIndex inside {state with fnLocals:=⟨Γ,inside⟩} reference innerRef found]
 
-/-- The outer postlude is unreachable because the ACTUAL nested run reverts. -/
 theorem outer_items_revert {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
     (fuel bodyAddress argument outerArgument : Nat) (bytes : List UInt8) (bodyIndex : Source.Idx Γ (.bytes .memory)) (innerIndex : Source.Idx Γ (.bytes .memory))
     (inside : Source.Locals E.layout Γ) (state : Source.St E)
@@ -187,8 +185,6 @@ theorem nested_revert {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F
   rw [ran]
   rfl
 
-/-- Timeout after the outer alias/placeholder and entered inner frame: both
-actual runMods restorations still run. No body/read outcome is assumed. -/
 theorem placeholder_late_timeout {E : Source.Env} {Γ Δ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
     (bodyIndex innerIndex : Source.Idx Γ (.bytes .memory)) (inside : Source.Locals E.layout Γ)
     (modifierLocals : Source.Locals E.layout Δ) (state : Source.St E) :

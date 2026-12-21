@@ -1,9 +1,9 @@
 import Solidity.Backend.Transient.CallbackObservation
 import Solidity.Backend.Transient.SourceFrames
 
-/-! G39 selected-slot sharing under supplied source frames. All target bodies
+/-! Selected-slot sharing under supplied source frames. All target bodies
 execute the existing P7 run; observations are taken before finish restores the
-caller stack. This does not establish G42 call-entry/code/account reachability. -/
+caller stack. This does not establish call-entry/code/account reachability. -/
 namespace Solidity.Backend.FailurePaths.TransientSharing
 open Source
 

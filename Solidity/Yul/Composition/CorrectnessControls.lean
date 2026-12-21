@@ -1,7 +1,7 @@
 import Solidity.Yul.Composition.CorrectnessInstances
 import Solidity.Roadmap.Controls
 
-/-! Inhabited tests of the instance constructor using G01's existing toy source
+/-! Inhabited tests of the instance constructor using the existing toy source
 and EVM. These are adapter controls, not assembly semantics or EVM proofs. -/
 namespace Solidity.Yul.Composition.CorrectnessControls
 open Solidity.Roadmap Solidity.Roadmap.Controls CorrectnessInstances
@@ -69,7 +69,6 @@ theorem linked : stages.TablesLinked table := by
 theorem transfer : SpecTransfer toySource toyEvm (stages.compiler table) stages.env :=
   stages.specTransfer table linked
 
-/-- Both settings really run the executable frontend/encoding adapter. -/
 theorem compile_full_revert (q : Pipeline) :
     stages.compiler table { text := [1, 222, 173, 190, 239], pipeline := q } =
       some (artOf [1, 222, 173, 190, 239]) := by

@@ -6,7 +6,6 @@ invented. Panic remains revert bytes; timeout/stuck are propagated unchanged. -/
 namespace Solidity.Yul.Composition.AttemptPhysical
 open Solidity.Yul.Views Solidity.Yul.Views.Controls LocalPhysicalControls
 
-/-- Exact producer operation, for arbitrary computations and typed states. -/
 theorem attempt_run {E Γ α} (m : Source.EM E Γ α) (state : Source.EMState E Γ) :
     (Source.EM.attempt m).run state = (.ok (m.run state).1,(m.run state).2) := rfl
 

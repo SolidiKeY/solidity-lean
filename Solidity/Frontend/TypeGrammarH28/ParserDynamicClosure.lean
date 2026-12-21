@@ -1,7 +1,7 @@
 import Solidity.Frontend.TypeGrammarH28.ParserMapping
 
-/-! Dynamic array closure around mappings. No expression or producer is
-changed; the strict mapping value retains its independent certificate. -/
+/-! Dynamic array closure around mappings. The strict mapping value retains
+its independent certificate. -/
 namespace Solidity.Frontend.TypeGrammarH28.ParserDynamicClosure
 open Solidity.Source Solidity.Frontend.Checked ParserBasic ParserPath ParserArray ParserContext ParserMapping
 

@@ -4,7 +4,7 @@ import Solidity.Backend.FailurePaths.WorldUnwind
 /-!
 # Payload return after the actual source encoder
 
-The encoding equation is an explicit G41 premise for general values. Boolean
+The encoding equation is an explicit premise for general values. Boolean
 values below discharge it with the existing upstream encoder theorem. This is
 a payload-boundary theorem, not compilation of arbitrary return statements.
 -/
@@ -30,7 +30,7 @@ theorem encoded_return {E : Source.Env} {types : List STy}
     Failure.Local.execute_return _ offset payload _ fits stack⟩
 
 /-- An inhabited encoder family, with arbitrary initial source state, horizon
-and Boolean list. No general G41 encoding oracle is used for this instance. -/
+and Boolean list. No general encoding oracle is used for this instance. -/
 theorem boolean_encoding {E : Source.Env} (frame : Fr) (fuel : Nat)
     (bits : List Bool) (state : St E) :
     Premises.EncodingAt frame fuel

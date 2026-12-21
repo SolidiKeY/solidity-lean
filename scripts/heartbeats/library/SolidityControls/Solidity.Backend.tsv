@@ -73,9 +73,9 @@ CalldataPackets.RawUintN.Controls	23242
 Executable.CreationFreshnessControls	4889
 FailurePaths.BooleanReturnControls	27162
 FailurePaths.CheckedGuardsControls	65785
-FailurePaths.Controls	49520
+FailurePaths.Controls	49520	c06a57018b78f631
 FailurePaths.EncodedErrorControls	22652
-FailurePaths.FramedEmissionControls	11225
+FailurePaths.FramedEmissionControls	11225	c06a57018b78f631
 FailurePaths.GuardBlockSelectionControls	58659
 FailurePaths.GuardBodySelectionControls	33371
 FailurePaths.GuardLoweringControls	37022
@@ -83,14 +83,14 @@ FailurePaths.GuardSequencesControls	74933
 FailurePaths.LocalGuardSelectionControls	16617
 FailurePaths.LogicalGuardControls	29155
 FailurePaths.LogicalGuardSelectionControls	31902
-FailurePaths.ParametricControls	28058
+FailurePaths.ParametricControls	28058	c06a57018b78f631
 FailurePaths.PrefixFailureControls	9001
-FailurePaths.ReasonCodecControls	8058
+FailurePaths.ReasonCodecControls	8058	c06a57018b78f631
 FailurePaths.RelationalGuardSelectionControls	40075
 FailurePaths.RuntimeGuardControls	10756
-FailurePaths.StorageEncoderTimeoutControls	17308
+FailurePaths.StorageEncoderTimeoutControls	17308	c06a57018b78f631
 FailurePaths.TransientControls	20348
-FailurePaths.TransientSharingControls	19691
+FailurePaths.TransientSharingControls	19691	c06a57018b78f631
 InternalDispatch.Controls	20313
 InternalDispatch.FrozenV1Controls	3502
 InternalDispatch.FrozenV2Controls	4514

@@ -37,7 +37,6 @@ def plain (E : Source.Env) (Γ : Source.RCtx) (returns : Bool) : Source.RBody E 
   out := Γ
   items := if returns then .stmt (.ret rfl) .nil else .nil
 
-/-- Both actual normal and return outcomes yield the function's typed locals. -/
 theorem plain_run {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
     (fuel : Nat) (returns : Bool) (inside : Source.Locals E.layout Γ) (state : Source.St E) :
     (Source.runMods G F (fuel+3) (plain E Γ returns) [] inside).run (.nil,state) = (.ok inside,(.nil,state)) := by
@@ -116,8 +115,7 @@ theorem placeholder_revert {E : Source.Env} {Γ Δ : Source.RCtx} (G : Source.Gl
   all_goals
     rw [Source.Hoare.run_bind,ModifierPhysical.no_modifiers G F fuel address bytes index values {state with fnLocals:=⟨Γ,values⟩} reference found]
 
-/-- Declaration aliases the real converted modifier argument. Body revert
-skips the entire postlude, even if that postlude reference is dangling. -/
+/-- Body revert skips the entire postlude, even if its reference is dangling. -/
 theorem post_items_revert {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
     (fuel address argument : Nat) (bytes : List UInt8) (index : Source.Idx Γ (.bytes .memory))
     (inside : Source.Locals E.layout Γ) (state : Source.St E)
@@ -133,7 +131,6 @@ theorem post_items_revert {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E
   rw [Source.Hoare.run_bind,Source.execItems,Source.Hoare.run_bind]
   rw [placeholder_revert G F fuel address 1 bytes index inside state _ reference found]
 
-/-- Normal/return from the function body does NOT skip the modifier postlude. -/
 theorem post_items_plain {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
     (fuel argument : Nat) (bytes : List UInt8) (returns : Bool)
     (inside : Source.Locals E.layout Γ) (state : Source.St E)
@@ -151,8 +148,6 @@ theorem post_items_plain {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E)
   rw [Source.Hoare.run_bind,Source.execItems,Source.Hoare.run_bind,
     UncheckedLoopPhysical.rethrow G F (fuel+3) 1 argument (some ⟨plain E Γ returns,[],inside⟩) bytes .here _ {state with fnLocals:=⟨Γ,inside⟩} rfl found]
 
-/-- Full selected actual runMods entry: converted argument, real body lookup,
-frame install/attempt, placeholder body revert, and finally saved-frame restore. -/
 theorem modifier_revert {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
     (fuel address argument : Nat) (bytes : List UInt8) (bodyIndex argIndex : Source.Idx Γ (.bytes .memory))
     (inside : Source.Locals E.layout Γ) (state : Source.St E)
