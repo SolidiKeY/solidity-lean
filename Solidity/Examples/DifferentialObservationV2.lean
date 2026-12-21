@@ -1399,6 +1399,28 @@ example (r : Root) (h : r ∈ contractRoots fixedC fixedSt) :
       ReadIn (SFields.get fixedSt hf) r :=
   contractRoots_read fixedC fixedSt fixedC_bounded r h
 
+-- `uint8 z; Packed p;` with `p.xs = [5]`: the array inside the struct gets its length word
+-- at the struct's slot plus `xs`'s, and its element from `hash` of that absolute slot.
+private def deepSt : Storage structC :=
+  .cons (.prim (u 1)) (.cons (.struct (.cons (.prim (u 7)) (.cons (.prim (p := .int) ⟨-2, by decide⟩)
+    (.cons (.prim (u 9)) (.cons (.array (.cons (.prim (u 5)) .nil) .nil (by decide)) .nil))))) .nil)
+
+-- `p` at slot 1 puts `xs` (member slot 2) at slot 3; `toyHash (be 32 3)` is 5.
+#guard (deepDynRoots toyHash structC deepSt).map describe ==
+  [(.uint 32, 3, 0), (.uint 1, 5, 31)]
+
+-- On top-level arrays it gives `contractDynRoots`'s roots.
+#guard (deepDynRoots toyHash dynC dynSt).map describe ==
+  (contractDynRoots toyHash dynC dynSt).map describe
+#guard toyHash (be 32 3) == 5
+
+-- The top-level `contractDynRoots` leaves the struct's array out.
+#guard (contractDynRoots toyHash structC deepSt).isEmpty
+
+example : ∀ r ∈ deepDynRoots toyHash structC deepSt, r.Fits := deepDynRoots_fits _ _ _
+example : DefaultsZero (deepDynRoots toyHash structC structSt) :=
+  defaultsZero_of_dflt _ (deepDynRoots_dflt _ _ _)
+
 /-- On bounded storage (`bndH`; every reachable storage is, by `reachable_bnd`), every root of a
 contract's top-level dynamic value arrays is the length word of a root variable `x` holding
 the array, or a `.at` read of it: `dynRoots_read`'s premise `hlen` is `bndH`'s condition. -/
