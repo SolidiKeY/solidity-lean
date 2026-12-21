@@ -479,7 +479,6 @@ import Solidity.Examples.Goals.LowerLoopsValidated
 import Solidity.Examples.Goals.LoweringDiagramV2
 import Solidity.Examples.Goals.LoweringDiagramV3
 import Solidity.Examples.Goals.LoweringSessionV2
-import Solidity.Examples.Goals.LoweringSessionV3
 import Solidity.Examples.Goals.LoweringSim
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OpcodeEval
@@ -496,7 +495,6 @@ import Solidity.Examples.Goals.Playground
 import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.ReentrancyShowcase
-import Solidity.Examples.Goals.SessionLiftV3DiagramV4
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.SpecStrengthChecked

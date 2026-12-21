@@ -3533,7 +3533,6 @@ import Solidity.Goals.LoweringDiagramV2
 import Solidity.Goals.LoweringDiagramV3
 import Solidity.Goals.LoweringSession
 import Solidity.Goals.LoweringSessionV2
-import Solidity.Goals.LoweringSessionV3
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.LoweringUncheckedEntryV2
 import Solidity.Goals.OffCriticalPath
@@ -3552,7 +3551,6 @@ import Solidity.Goals.Playground
 import Solidity.Goals.ProseCalibrated
 import Solidity.Goals.ProseRatioRuleSound
 import Solidity.Goals.ReentrancyShowcase
-import Solidity.Goals.SessionLiftV3DiagramV4
 import Solidity.Goals.Shrink
 import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.SpecStrengthChecked
