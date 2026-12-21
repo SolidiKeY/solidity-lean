@@ -1,11 +1,10 @@
 import Solidity.Yul.Builtins
 import Solidity.Yul.World.Adapters
 
-/-! Arity-indexed LOG leaf over already evaluated operands. This uses the
-producer AST, existing world observations and memory port unchanged. `none`
-for other constructors means this leaf does not handle them; it is not an
-admission refusal or an EVM exception certificate. Argument evaluation, gas,
-Source/G01 correspondence and the full Yul runner remain separate obligations. -/
+/-! Arity-indexed LOG leaf over already evaluated operands. `none` for other
+constructors means this leaf does not handle them; it is not an admission refusal
+or an EVM exception certificate. Argument evaluation, gas, Source correspondence
+and the full Yul runner remain separate obligations. -/
 namespace Solidity.Yul.World
 open Solidity.Source
 open Solidity.Roadmap (Address Word)

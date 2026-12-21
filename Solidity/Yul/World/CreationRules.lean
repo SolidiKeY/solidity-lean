@@ -2,7 +2,7 @@ import Solidity.Yul.World.CreationFrames
 import Solidity.Yul.World.AdapterRules
 
 /-! Lean-only exact normal-return constructor-consumer rules. Not CREATE opcode
-adequacy or source dl/G51 rules. Initialization Outcome includes runtime code;
+adequacy or source dl rules. Initialization Outcome includes runtime code;
 the caller's buffer is separately fixed by CompletedCreation.returndata_eq. -/
 namespace Solidity.Yul.World.CreationRules
 open Solidity.Source

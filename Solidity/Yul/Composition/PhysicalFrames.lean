@@ -1,23 +1,20 @@
 import Solidity.Yul.Composition.Interface
 import Solidity.Yul.Views.OwnedBoolFrame
 
-/-! Actual VY2 source actions and their VY4 execution projection.
-VY4 Effects has no complement/owned-byte journals or EMState locals/heap.
-Those remain in the original VY2 carriers; projecting execution never claims
-that VY4 rollback restores discarded physical data or source log encodings. -/
+/-! Source actions and their world-execution projection. World `Effects` has no
+complement/owned-byte journals or EMState locals/heap; projecting execution never
+claims that rollback restores discarded physical data or source log encodings. -/
 namespace Solidity.Yul.Composition
 open Solidity.Roadmap (Address Word Bytes)
 open Solidity.Yul.Views
 variable {E : Source.Env} {Γ : Source.RCtx}
 
-/-- Only execution is projected. VY4 log logPrefix/buffer are explicit inputs;
-Source.St.logs has a different representation and is NOT silently converted. -/
+/-- Log prefix/buffer are inputs: Source.St.logs has a different representation. -/
 def physicalExecution (s : Source.EMState E Γ) (logPrefix : List Solidity.Yul.World.Log)
     (buffer : Bytes) : Solidity.Yul.World.Effects E.layout E.lay E.lay :=
   ⟨s.2.ex,logPrefix,buffer⟩
 
-/-- Public frame API and successful concrete preparation agree only at the
-same account/request. The source caller is F.sender, not an invented account. -/
+/-- Agreement holds only at the same account/request; the caller is F.sender. -/
 theorem prepared_frame_action
     (ps ts : (a : Address) → List (ScalarPath E.layout (E.lay a)))
     (q : PackedSlotRequest) (before : BoolEncodingJournal) (F : Source.Fr)
@@ -35,8 +32,7 @@ theorem prepared_frame_action
   dsimp only
   rw [prepared,Option.map_some]
 
-/-- This is the SAME source operation used by VY2, not a separately supplied
-world operation list. Full physical journals remain separately coupled. -/
+/-- Full physical journals remain separately coupled. -/
 theorem physical_success_projection
     (ps ts : (a : Address) → List (ScalarPath E.layout (E.lay a)))
     (q : PackedSlotRequest) (before : BoolEncodingJournal) (F : Source.Fr)
@@ -50,8 +46,6 @@ theorem physical_success_projection
   simp only [Solidity.Yul.World.complete,physicalExecution,List.append_nil]
   rfl
 
-/-- Current-frame preparation, actual source MemOK, complete physical raw-word
-reconstruction and VY4 execution agree under their real separate premises. -/
 theorem prepared_persistent_source
     (ps ts : (a : Address) → List (ScalarPath E.layout (E.lay a)))
     (q : PackedSlotRequest) (before : BoolEncodingJournal) (F : Source.Fr)
@@ -71,8 +65,7 @@ theorem prepared_persistent_source
   rw [← owner]
   exact represented_step_persistent_at_request F p s r static bank separated
 
-/-- A real represented action may be followed by a bounded target copy. The
-bytes are supplied completion bytes, not a RETURNDATACOPY lowering theorem. -/
+/-- The bytes are supplied completion bytes, not a RETURNDATACOPY lowering theorem. -/
 theorem physical_success_copy
     (ps ts : (a : Address) → List (ScalarPath E.layout (E.lay a)))
     (q : PackedSlotRequest) (before : BoolEncodingJournal) (F : Source.Fr)
@@ -92,9 +85,7 @@ theorem physical_success_copy
   rw [window]
   simp only [Option.bind_some,Solidity.Backend.Environment.materialize_correct bytes destination caller fits,Option.map_some]
 
-/-- Committed child source/complement journals AND both owned-byte updates are
-rolled back to the SAME parent entry. Caller identity/value are kept explicit.
-No VY4 Effects field is invented for the physical journals. -/
+/-- No world `Effects` field is invented for the physical journals. -/
 theorem physical_child_outer_rollback
     (ps ts : (a : Address) → List (ScalarPath E.layout (E.lay a)))
     (q : PackedSlotRequest) (before : BoolEncodingJournal) (F : Source.Fr)
@@ -116,8 +107,6 @@ theorem physical_child_outer_rollback
   exact companionRollback_outer_commit ⟨s.2.ex,r⟩ [p.packed.sourceOp] [child.packed.sourceOp]
     [p.packed.residualUpdate] [child.packed.residualUpdate] F.this F.sender F.value input F.static
 
-/-- Nested successful world completions project the SAME two represented
-source actions. The second completion replaces the first returndata. -/
 theorem physical_two_success_projection
     (ps ts : (a : Address) → List (ScalarPath E.layout (E.lay a)))
     (q : PackedSlotRequest) (before : BoolEncodingJournal) (F : Source.Fr)
@@ -139,8 +128,6 @@ theorem physical_two_success_projection
     (representedSourceStep ps ts q before F p s r).1.1.2
     (representedSourceStep ps ts q before F p s r).1.2 static logPrefix firstData input lastData
 
-/-- Restore the actual EMState too: these source operations leave locals,
-heap, source events/logs and function locals unchanged before journal rollback. -/
 theorem physical_child_state_rollback
     (ps ts : (a : Address) → List (ScalarPath E.layout (E.lay a)))
     (q : PackedSlotRequest) (before : BoolEncodingJournal) (F : Source.Fr)

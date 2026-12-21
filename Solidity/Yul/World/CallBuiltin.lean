@@ -1,11 +1,10 @@
 import Solidity.Yul.Builtins
 import Solidity.Yul.World.AdapterRules
-/-! Intrinsic CALL-family operand binding to the existing world port.
-The producer owes reachable code/account/context/static/world adequacy; arbitrary
-FrameAnswer operations are NOT certified here. CompletedCall is retained even
-when copiedMemory is none. callContinuation is only an optional normal view;
-copy refusal still needs the enclosing physical/source-fault rollback adapter.
-This is not a Yul runner, G01/G51/compiler or gas/resource certificate. -/
+/-! Intrinsic CALL-family operand binding to the existing world port. The producer owes reachable
+code/account/context/static/world adequacy; arbitrary FrameAnswer operations are NOT certified
+here. CompletedCall is retained even when copiedMemory is none. callContinuation is only an
+optional normal view; copy refusal still needs the enclosing physical/source-fault rollback
+adapter. This is not a Yul runner, compiler or gas/resource certificate. -/
 namespace Solidity.Yul.World
 open Solidity.Source
 open Solidity.Roadmap (Address Word)
@@ -13,7 +12,6 @@ variable {D : Layout} {L T : Address → Solidity.Source.SPath → STy} {Memory 
 /-- CALL-family operands address the low 160 bits, not a cleaned source local. -/
 def calleeAddress (word : Word) : Address :=
   ⟨word.val % 2^160, Nat.mod_lt _ (by decide)⟩
-/-- Partial binding retains completion even when output-copy ownership refuses. -/
 def callBuiltin {a : Nat} (builtin : Solidity.Yul.Builtin a 1)
     (port : BytePort Memory) (invoke : WorldPort D L T)
     (before : AdapterRules.Configuration Memory D L T) (parent : CallFrame)
