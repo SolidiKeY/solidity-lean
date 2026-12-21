@@ -22,6 +22,7 @@ Elab.KnotStable.StmtReceiverPushConditional	51871	c06a57018b78f631
 Elab.KnotStable.StmtTryConditional	148126	c06a57018b78f631
 Elab.KnotV2	117	c06a57018b78f631
 Elab.KnotV2Assembled	69708
+Elab.ModifiedCallbackAssemblyV2	799	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2	537908	c06a57018b78f631
 Elab.ModifiedCallbackFunctionalV2	189158	c06a57018b78f631
 Elab.Total	819086	c06a57018b78f631
@@ -427,8 +428,15 @@ Lowering.Unchecked.WordOne	20700
 Lowering.Unchecked.WordProgram	4238
 Lowering.Unchecked.WordUpdateWitness	35964
 Lowering.Unchecked.WrappingArithmetic	8822
-Panic.Main	3653
-Panic.Provenance	13107
+Panic.Capture	18505	c06a57018b78f631
+Panic.Dispatch	35740	c06a57018b78f631
+Panic.Guards.Arith	40558	c06a57018b78f631
+Panic.Guards.State	9740	c06a57018b78f631
+Panic.Main	3653	c06a57018b78f631
+Panic.Provenance	13107	c06a57018b78f631
+Panic.Provenance.Control	6578	c06a57018b78f631
+Panic.Provenance.Eval	11114	c06a57018b78f631
+Panic.Provenance.Updates	16044	c06a57018b78f631
 Sim.Examples	1350
 Sim.Lang	397
 Sim.Observation	1786

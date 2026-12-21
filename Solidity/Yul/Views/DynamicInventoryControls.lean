@@ -1,5 +1,5 @@
 import Solidity.Yul.Views.DynamicInventoryWriteback
-import Solidity.Yul.Views.DynamicAdministration
+import Solidity.Yul.Views.DynamicStoreControls
 
 namespace Solidity.Yul.Views.Controls
 

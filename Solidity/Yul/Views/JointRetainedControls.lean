@@ -1,5 +1,5 @@
 import Solidity.Yul.Views.JointMemoryControls
-import Solidity.Yul.Views.JointSequential
+import Solidity.Yul.Views.JointRaw
 
 namespace Solidity.Yul.Views.Controls
 

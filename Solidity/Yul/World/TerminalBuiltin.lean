@@ -1,15 +1,13 @@
 import Solidity.Yul.Builtins
 import Solidity.Yul.World.Adapters
-/-! Intrinsic terminal-byte binding over existing Outcome and BytePort.
-Operands are already evaluated. This leaf only returns an outcome; it does
-not perform callee control exit, frame rollback, physical writeback or caller
-returndata update. Source/G01/G51/compiler/resource adequacy remains external.
-None means unhandled builtin or unavailable memory, not an EVM halt verdict. -/
+/-! Intrinsic terminal-byte binding over existing Outcome and BytePort. Operands are already
+evaluated. This leaf only returns an outcome; it does not perform callee control exit, frame
+rollback, physical writeback or caller returndata update. Source/compiler/resource adequacy
+remains external. None means unhandled builtin or unavailable memory, not an EVM halt verdict. -/
 namespace Solidity.Yul.World
 open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes Outcome)
 variable {Memory : Type}
-/-- Outcome-only terminal port leaf; frame halt/rollback remain consumers. -/
 def terminalBuiltin {a : Nat} (builtin : Solidity.Yul.Builtin a 0)
     (port : BytePort Memory) (memory : Memory) (args : Fin a → Word) : Option Outcome :=
   Solidity.Yul.Builtin.casesOn

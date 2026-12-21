@@ -1,7 +1,6 @@
 import Solidity.Frontend.TypeGrammarH28.ParserParams
 
-/-! Exact successful function attribute layouts and the actual frozen parser.
-No operational admission or producer interface is changed. -/
+/-! Exact successful function attribute layouts and the actual frozen parser. -/
 namespace Solidity.Frontend.TypeGrammarH28.ParserFnAttrs
 open Solidity.Source Solidity.Frontend.Checked ParserBasic ParserCheck ParserPath ParserReady
 

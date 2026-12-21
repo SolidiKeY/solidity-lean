@@ -1,9 +1,9 @@
 import Solidity.Yul.Views.TransientSlots
 import Solidity.Backend.Transient.CallbackObservation
-/-! Actual VY2 transient Source/residual operations paired with local P7 target
-execution. Checked preparation is adapter availability, not callee reachability.
-Only the requested slot is related after a write; no whole-bank framing or
-G39/Bridge execution adequacy is assumed. Static errors retain both carriers. -/
+/-! Transient Source/residual operations paired with local target execution.
+Checked preparation is adapter availability, not callee reachability. Only the
+requested slot is related after a write; no whole-bank framing or Bridge execution
+adequacy is assumed. Static errors retain both carriers. -/
 namespace Solidity.Yul.World.TransientTarget
 open Views Solidity.Backend
 
@@ -59,7 +59,6 @@ theorem store_static {E : Source.Env} {Γ : Source.RCtx}
   simp only [store, transientSlot_static F slot raw s r static prepared,
       Transient.framed_static_store F static]
 
-/-- Both resets read zero under actual source codec defaults, for any target. -/
 theorem reset_readback_zero {D : Source.Layout} {L T : Roadmap.Address → Source.SPath → Source.STy}
     (ts : (a : Roadmap.Address) → List (ScalarPath D (T a)))
     (source : ResidualCompanion D L T complementCarrierOwnership)
@@ -70,7 +69,6 @@ theorem reset_readback_zero {D : Source.Layout} {L T : Roadmap.Address → Sourc
       some ((Transient.endTx target).bank a slot) := by
   simp only [transientSlot_endTx ts source defaults, Transient.endTx, Transient.empty]
   rfl
-/-- Readback derived after the actual checked write; no initial agreement premise. -/
 theorem stored_load_readback {E : Source.Env} {Γ : Source.RCtx}
     {ps ts : (a : Roadmap.Address) → List (ScalarPath E.layout (E.lay a))}
     (F : Source.Fr) (slot raw : Roadmap.Word) (s : Source.EMState E Γ)

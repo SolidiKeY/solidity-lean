@@ -1,7 +1,7 @@
 import Solidity.Yul.Composition.Interface
 
-/-! Representation adapter only: existing G01/VY4 Fin256 words and actual
-VY3 BitVec256 words. No new pure semantics, source locals or cleanup policy. -/
+/-! Representation adapter only between Fin256 world words and BitVec256 target
+words. No new pure semantics, source locals or cleanup policy. -/
 namespace Solidity.Yul.Composition
 
 def targetWord (w : Solidity.Roadmap.Word) : Solidity.Backend.Scalar.Word := .ofFin w
@@ -10,8 +10,7 @@ def worldWord (w : Solidity.Backend.Scalar.Word) : Solidity.Roadmap.Word := w.to
 theorem world_target_word (w : Solidity.Roadmap.Word) : worldWord (targetWord w) = w := rfl
 theorem target_world_word (w : Solidity.Backend.Scalar.Word) : targetWord (worldWord w) = w := rfl
 
-/-- Real target ADD agrees with the existing modular Fin addition and keeps
-all256 bits. No Solidity narrow-value/dirty-local projection is inferred. -/
+/-- No Solidity narrow-value/dirty-local projection is inferred. -/
 theorem world_word_add (a b : Solidity.Roadmap.Word) (tail : Solidity.Backend.Scalar.Stack) :
     Solidity.Backend.Scalar.run Solidity.Yul.Compilation.addWords.code
       (targetWord a :: targetWord b :: tail) =

@@ -4,8 +4,8 @@ Adapters.AllocatedComputedFrame	984
 Adapters.CheckedResidualStore	1893
 Adapters.ComputedFrameHeap	5039
 Adapters.FrameHeap	4961
-Adapters.HeapCallOutput	769
-Adapters.HeapOutputReserved	2190
+Adapters.HeapCallOutput	769	c06a57018b78f631
+Adapters.HeapOutputReserved	2190	c06a57018b78f631
 Adapters.HeapWriteback	7967
 Adapters.ImageIdentity	672
 Adapters.MemoryAgreement	1461
@@ -47,15 +47,15 @@ Adapters.PhysicalObject	3598
 Adapters.PhysicalSnapshotSlice	2596
 Adapters.RawPhysical	3772
 Adapters.RawPhysicalAnyImage	2093
-Adapters.RawPhysicalCallAccess	1832
-Adapters.RawPhysicalCallFrame	1212
-Adapters.RawPhysicalCallOutput	3572
+Adapters.RawPhysicalCallAccess	1832	c06a57018b78f631
+Adapters.RawPhysicalCallFrame	1212	c06a57018b78f631
+Adapters.RawPhysicalCallOutput	3572	c06a57018b78f631
 Adapters.RawPhysicalCalldata	1796
 Adapters.RawPhysicalHash	3430
 Adapters.RawPhysicalInterior	3273
 Adapters.RawPhysicalInventory	5029
 Adapters.RawPhysicalProducer	551
-Adapters.RawPhysicalReturndata	2545
+Adapters.RawPhysicalReturndata	2545	c06a57018b78f631
 Adapters.RawPhysicalUpdate	2483
 Adapters.RawPhysicalWriteback	1355
 Adapters.SelectedPhysicalStore	3065
@@ -435,38 +435,38 @@ Compilation.ZeroLoopScope	6151
 Compilation.ZeroScopeCompilation	9494
 Compilation.ZeroScopeCompletion	4645
 Compilation.ZeroSequenceCompilation	10816
-Composition.AttemptPhysical	361139
-Composition.CatchFunctionPhysical	187822
-Composition.Concrete	3406
-Composition.CorrectnessInstances	3838
-Composition.CorrectnessPublic	1671
-Composition.DoWhilePhysical	84549
-Composition.ForPhysical	28696
-Composition.FunctionPhysical	257250
-Composition.HeapCatchPhysical	299019
-Composition.Interface	196
-Composition.LocalPhysical	7876
-Composition.LocalPhysicalControls	94798
-Composition.LocalPhysicalMemory	3624
-Composition.LoopPhysical	209010
-Composition.ModifierPhysical	171262
-Composition.ModifierPostPhysical	122418
-Composition.NestedModifierPhysical	221221
+Composition.AttemptPhysical	361138	c06a57018b78f631
+Composition.CatchFunctionPhysical	187822	c06a57018b78f631
+Composition.Concrete	3399	c06a57018b78f631
+Composition.CorrectnessInstances	3831	c06a57018b78f631
+Composition.CorrectnessPublic	1670	c06a57018b78f631
+Composition.DoWhilePhysical	84558	c06a57018b78f631
+Composition.ForPhysical	28696	c06a57018b78f631
+Composition.FunctionPhysical	257247	c06a57018b78f631
+Composition.HeapCatchPhysical	299011	c06a57018b78f631
+Composition.Interface	195	c06a57018b78f631
+Composition.LocalPhysical	7874	c06a57018b78f631
+Composition.LocalPhysicalControls	94809	c06a57018b78f631
+Composition.LocalPhysicalMemory	3628	c06a57018b78f631
+Composition.LoopPhysical	209010	c06a57018b78f631
+Composition.ModifierPhysical	171250	c06a57018b78f631
+Composition.ModifierPostPhysical	122416	c06a57018b78f631
+Composition.NestedModifierPhysical	221218	c06a57018b78f631
 Composition.P6FrameCorrectness	2804
-Composition.PhysicalBytes	2993
-Composition.PhysicalControls	50129
-Composition.PhysicalFrames	8407
-Composition.PhysicalMemory	3598
-Composition.RawCatchPhysical	976385
-Composition.RecursivePhysical	191083
-Composition.RethrowPhysical	445386
-Composition.RuntimeBlockPhysical	158648
-Composition.ScopeCatchPhysical	433898
-Composition.ScopeTransport	2770
+Composition.PhysicalBytes	2988	c06a57018b78f631
+Composition.PhysicalControls	50149	c06a57018b78f631
+Composition.PhysicalFrames	8405	c06a57018b78f631
+Composition.PhysicalMemory	3596	c06a57018b78f631
+Composition.RawCatchPhysical	976385	c06a57018b78f631
+Composition.RecursivePhysical	191088	c06a57018b78f631
+Composition.RethrowPhysical	445381	c06a57018b78f631
+Composition.RuntimeBlockPhysical	158636	c06a57018b78f631
+Composition.ScopeCatchPhysical	433894	c06a57018b78f631
+Composition.ScopeTransport	2769	c06a57018b78f631
 Composition.SourceCatchBinding	34472
-Composition.TargetRepeat	1531
-Composition.UncheckedLoopPhysical	95424
-Composition.WordBridge	1047
+Composition.TargetRepeat	1529	c06a57018b78f631
+Composition.UncheckedLoopPhysical	95419	c06a57018b78f631
+Composition.WordBridge	1047	c06a57018b78f631
 CoordinateControl	3007
 CoordinateUpdates	2023
 DeclarationCheck	1582
@@ -1384,39 +1384,39 @@ WordSyntax	1869
 WordTerms	2333
 WordUpdates	2292
 Words	5648
-World.AdapterChecks	8194
-World.AdapterRules	959
-World.Adapters	3435
-World.ByteMemory	1661
-World.CallBuiltin	2871
-World.CreationAddressing	1955
-World.CreationAddressingChecks	2533
-World.CreationFrames	2649
-World.CreationFramesChecks	6503
-World.CreationReturnWindow	710
-World.CreationRules	424
-World.Frames	1656
-World.Lifecycle	4409
-World.LifecycleAdapter	1855
-World.LifecycleAdapterChecks	7591
-World.LifecycleBalancesFit	624
-World.LifecycleFrames	507
-World.LoadV2Port	7532
-World.LogBuiltin	3985
-World.LogPortRules	464
-World.LogSuccess	2279
-World.Observations	4029
-World.PendingCoupling	325	c06a57018b78f631
-World.Raw	3446
-World.ReturnSize	1138
-World.ReturnSizeChecks	2135
-World.ReturndataBuiltin	3705
-World.ReturndataByteLoad	638
-World.SelfDestruct	741
-World.SelfDestructBuiltin	1677
-World.TargetCallMemory	986
-World.TargetCallRules	492
-World.TerminalBuiltin	998
-World.TransientTargetPort	1156
-World.TransientTargetRollback	1853
-World.WorldChecks	14787
+World.AdapterChecks	8187	c06a57018b78f631
+World.AdapterRules	958	c06a57018b78f631
+World.Adapters	3430	c06a57018b78f631
+World.ByteMemory	1657	c06a57018b78f631
+World.CallBuiltin	2870	c06a57018b78f631
+World.CreationAddressing	1952	c06a57018b78f631
+World.CreationAddressingChecks	2533	c06a57018b78f631
+World.CreationFrames	2645	c06a57018b78f631
+World.CreationFramesChecks	6503	c06a57018b78f631
+World.CreationReturnWindow	709	c06a57018b78f631
+World.CreationRules	424	c06a57018b78f631
+World.Frames	1651	c06a57018b78f631
+World.Lifecycle	4397	c06a57018b78f631
+World.LifecycleAdapter	1845	c06a57018b78f631
+World.LifecycleAdapterChecks	7589	c06a57018b78f631
+World.LifecycleBalancesFit	624	c06a57018b78f631
+World.LifecycleFrames	505	c06a57018b78f631
+World.LoadV2Port	7526	c06a57018b78f631
+World.LogBuiltin	3985	c06a57018b78f631
+World.LogPortRules	464	c06a57018b78f631
+World.LogSuccess	2279	c06a57018b78f631
+World.Observations	4018	c06a57018b78f631
+World.PendingCoupling	323	c06a57018b78f631
+World.Raw	3440	c06a57018b78f631
+World.ReturnSize	1137	c06a57018b78f631
+World.ReturnSizeChecks	2135	c06a57018b78f631
+World.ReturndataBuiltin	3705	c06a57018b78f631
+World.ReturndataByteLoad	638	c06a57018b78f631
+World.SelfDestruct	738	c06a57018b78f631
+World.SelfDestructBuiltin	1676	c06a57018b78f631
+World.TargetCallMemory	982	c06a57018b78f631
+World.TargetCallRules	491	c06a57018b78f631
+World.TerminalBuiltin	997	c06a57018b78f631
+World.TransientTargetPort	1152	c06a57018b78f631
+World.TransientTargetRollback	1853	c06a57018b78f631
+World.WorldChecks	14737	c06a57018b78f631

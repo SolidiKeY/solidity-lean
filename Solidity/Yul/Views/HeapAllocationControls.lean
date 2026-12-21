@@ -1,4 +1,5 @@
-import Solidity.Yul.Views.HeapAllocationReads
+import Solidity.Yul.Views.HeapByteAllocation
+import Solidity.Yul.Views.InventorySourceReads
 import Solidity.Yul.Views.HeapByteStateControls
 
 namespace Solidity.Yul.Views.Controls

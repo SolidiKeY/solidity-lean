@@ -1,6 +1,5 @@
 import Solidity.Tools.Run
 import Solidity.Calculus.Surface
-import Solidity.Semantics.ExternalTryWitness
 import Solidity.Counterexamples.DiamondTry
 
 /-!

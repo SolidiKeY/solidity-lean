@@ -1,17 +1,15 @@
 import Solidity.Yul.Composition.PhysicalFrames
 import Solidity.Yul.LocalBlock
 
-/-! Compatible actual Source boundary: represented physical action FIRST,
-then the actual raw LOCAL pure runner ONLY after physical success. Raw outcomes are not old EMState values
-and cannot be silently cleaned/resumed. The world/physical journals remain the
-actual producer carriers; no Yul call or whole Source dispatch is invented. -/
+/-! Compatible actual Source boundary: represented physical action FIRST, then the actual raw LOCAL
+pure runner ONLY after physical success. Raw outcomes are not old EMState values and cannot be
+silently cleaned/resumed. The world/physical journals remain the actual producer carriers; no Yul
+call or whole Source dispatch is invented. -/
 namespace Solidity.Yul.Composition
 open Solidity.Yul.Views
 open Solidity.Roadmap (Address)
 
-/-- Retains the complete physical result (including both journals and halt).
-Executes the actual represented Source.applyOp before entering the actual
-raw local runner, with the SAME Source context and complete resulting St. -/
+/-- Retains the complete physical result (including both journals and halt). -/
 def representedThenLocal (ctx : Source.Ctx)
     (ps ts : (a : Address) → List (ScalarPath ctx.env.layout (ctx.env.lay a)))
     (q : PackedSlotRequest) (before : BoolEncodingJournal) (F : Source.Fr)
@@ -42,7 +40,6 @@ theorem represented_local_projection (ctx : Source.Ctx)
       simp only [result,Except.map]
       exact congrArg Except.ok (runLocalBlock_projection ctx code policy fuel _)
 
-/-- Completion retains the complete actual Source.St of the physical phase. -/
 theorem represented_local_source (ctx : Source.Ctx)
     (ps ts : (a : Address) → List (ScalarPath ctx.env.layout (ctx.env.lay a)))
     (q : PackedSlotRequest) (before : BoolEncodingJournal) (F : Source.Fr)
@@ -62,9 +59,7 @@ theorem represented_local_source (ctx : Source.Ctx)
         simpa only [representedThenLocal,outcome,Except.map,Except.ok.injEq] using done
       exact runLocalBlock_world ctx code policy fuel _ finished
 
-/-- Changing ONLY St rebases the actual completed result while preserving raw
-LocalValues and control exactly, including exhaustion at every horizon.
-It does not establish literal identity with old clean LocalValues. -/
+/-- Does not establish literal identity with old clean LocalValues. -/
 theorem local_rebase (ctx : Source.Ctx) {control}
     (code : Stmt [] (localExternalTypes ctx) control 0) (policy : Policy.StmtP .A code)
     (fuel : Nat) (locals : LocalValues ctx.env ctx.tys) (first last : Source.St ctx.env) :

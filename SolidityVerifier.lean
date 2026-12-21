@@ -9,7 +9,6 @@ import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
 import Solidity.Calculus.CallPatterns.Sound
-import Solidity.Calculus.ChainRules
 import Solidity.Calculus.CloseTests
 import Solidity.Calculus.ContractWorld
 import Solidity.Calculus.DecisionBoundedInstanceSearch
@@ -49,7 +48,6 @@ import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
-import Solidity.Calculus.StorageOnlyHavoc
 import Solidity.Calculus.Sum.Formula
 import Solidity.Calculus.Sum.Rules
 import Solidity.Calculus.SurfaceRevert
@@ -196,8 +194,7 @@ import Solidity.Source.Agreement.BoolSlotAnd
 import Solidity.Source.Agreement.BoolSlotConditional
 import Solidity.Source.Agreement.BoolSlotOr
 import Solidity.Source.Agreement.BoolSlotSaved
-import Solidity.Source.Agreement.PrimitiveCopySequence
-import Solidity.Source.Agreement.PrimitiveSavedAssign
+import Solidity.Source.Agreement.PrimitiveSlot
 import Solidity.Source.AssumptionV2.AggregateTraversal
 import Solidity.Source.AssumptionV2.EventApproximation.SuccessorCorollary
 import Solidity.Source.Calldata
@@ -236,7 +233,8 @@ import Solidity.Theory.Mutability.Payable
 import Solidity.Theory.Mutability.Pure
 import Solidity.Theory.Reachable.CallerModel
 import Solidity.Tools.CallFunctionShare
-import Solidity.Tools.DifferentialObservationV2
+import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
+import Solidity.Tools.DifferentialObservationV2.StateWire
 import Solidity.Tools.ExecutableGoalBinding
 import Solidity.Tools.GoalPins.ObservedCorrect
 import Solidity.Tools.Inspect

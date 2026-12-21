@@ -790,7 +790,7 @@ export function contextBatchCommandV2(manifest, input, output, {observe = false}
     check(typeof p === 'string' && p.length > 0 && !/[\u0000-\u001f\u007f]/.test(p) && p.isWellFormed(), 'batch path');
   check(observe === true || observe === false, 'batch observe flag');
   return 'import Solidity.Tools.Upstream\n' +
-    (observe ? 'import Solidity.Tools.DifferentialObservationV2\n' : '') +
+    (observe ? 'import Solidity.Tools.DifferentialObservationV2.StateWire\n' : '') +
     '#upstream_batch_context ' + JSON.stringify(referenceProfileV2) +
     ' ' + JSON.stringify(manifest) + ' ' + JSON.stringify(input) +
     (observe ? ' observing ' + boundaryObserverV2 : '') +
@@ -818,7 +818,7 @@ export function checkContextV2(components, rows) {
 
 // ---------------------------------------------------------------------------
 // df2-state-relation/1.0.0-draft4, L: the Lean layout is derived independently
-// (`Layout.layoutReport`, in Solidity/Tools/Upstream.lean); `checkLayoutV2`
+// (`Layout.layoutReport`, in Solidity/Tools/DifferentialObservationV2/ReadCorrespondence.lean); `checkLayoutV2`
 // compares it with solc's `storageLayout`, and a difference leaves the program
 // unadmitted (`invalid`), never a relation mismatch. `stateSequenceBatch`
 // (scripts/differential/run.mjs, an opt-in API) drives them.
@@ -839,7 +839,7 @@ export function layoutCommandV2(fixture, contract) {
   return layoutImports + layoutLines(fixture, contract, 'DF2Layout', layoutMarkerV2);
 }
 
-const layoutImports = 'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2\n';
+const layoutImports = 'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2.ReadCorrespondence\n';
 
 function layoutLines(fixture, contract, space, marker) {
   const name = space + '.«' + contract + '»';
@@ -1175,9 +1175,78 @@ function relationCollect(storage, layout) {
 
 const relationAddress = a => { check(typeof a === 'string' && /^0x[0-9a-f]{40}$/.test(a), 'relation address'); return a; };
 
+/** The immutables wire (`StateWire.encodeImmutables`): one entry per immutable, its
+ * AST id, solc type name and Lean value (bool as 0/1). Strict: duplicate ids refused. */
+export function parseImmutablesV2(value) {
+  const out = wireArray(value, e => {
+    const [id, type, v] = wireTagged(e, 'immutable', 3);
+    check(typeof type === 'string', 'immutables wire: type');
+    return {id:wireInt(id), type, value:wireInt(v)};
+  });
+  check(new Set(out.map(m => m.id)).size === out.length, 'immutables wire: duplicate id');
+  return out;
+}
+
+/** R4's 32-byte stack word for an immutable, independent of compiler output: unsigned
+ * and address left-padded, signed sign-extended (two's complement), bool 0/1.
+ * `{word}`, `{range}` (the value is outside its declared range: a mismatch, never
+ * truncated) or `{type}` (a type outside v1: unadmitted). Types are solc's
+ * typeString spellings (`uint256`, never a bare `uint`). */
+export function immutableWordV2(type, value) {
+  check(typeof value === 'bigint', 'immutable value');
+  const word = v => ({word:v.toString(16).padStart(64, '0')});
+  let m;
+  if (type === 'bool') return value === 0n || value === 1n ? word(value) : {range:true};
+  if (type === 'address' || type === 'address payable') return value >= 0n && value < 2n ** 160n ? word(value) : {range:true};
+  if ((m = /^(u?)int([0-9]+)$/.exec(type))) {
+    const n = BigInt(m[2]);
+    if (!(n >= 8n && n <= 256n && n % 8n === 0n)) return {type:true};
+    const [lo, hi] = m[1] ? [0n, 2n ** n] : [-(2n ** (n - 1n)), 2n ** (n - 1n)];
+    if (!(value >= lo && value < hi)) return {range:true};
+    return word(value < 0n ? value + 2n ** 256n : value);
+  }
+  return {type:true};
+}
+
+/** The deployed code with every `immutableReferences` range filled from the Lean
+ * immutables (H11670): `{code}`, `{invalid}` (an id without a Lean value, a type
+ * outside v1, duplicate ids, a malformed or overlapping range) or `{mismatch}` (a value
+ * outside its declared range). A Lean value with no reference is allowed: solc emits
+ * none for an immutable runtime code never reads. */
+export function fillImmutablesV2(object, immutableReferences, immutables) {
+  check(typeof object === 'string' && /^([0-9a-f]{2})*$/.test(object), 'deployed object');
+  if (!Array.isArray(immutables)) return {invalid:'Lean immutables are not a list'};
+  const values = new Map(immutables.map(m => [String(m.id), m]));
+  if (values.size !== immutables.length) return {invalid:'duplicate Lean immutable id'};
+  const refs = Object.entries(immutableReferences ?? {});
+  const missing = refs.filter(([id]) => !values.has(id)).map(([id]) => id);
+  if (missing.length) return {invalid:'immutable without a Lean value: ' + missing.join(',')};
+  const code = object.split(''), filled = new Set();
+  for (const [id, ranges] of refs) {
+    const {type, value} = values.get(id);
+    const encoded = immutableWordV2(type, value);
+    if (encoded.type) return {invalid:'immutable ' + id + ' of a type outside v1: ' + type};
+    if (encoded.range) return {mismatch:'immutable ' + id + ' outside its declared range'};
+    if (!Array.isArray(ranges)) return {invalid:'malformed immutable ranges for ' + id};
+    for (const {start, length} of ranges) {
+      if (!(Number.isInteger(start) && length === 32 && start >= 0 && (start + 32) * 2 <= object.length))
+        return {invalid:'malformed immutable range for ' + id};
+      for (let b = start; b < start + 32; b++) {
+        if (filled.has(b)) return {invalid:'overlapping immutable ranges at byte ' + b};
+        filled.add(b);
+      }
+      code.splice(start * 2, 64, ...encoded.word);
+    }
+  }
+  return {code:code.join('')};
+}
+
 /** R1-R6 at one boundary (preconditions above). `context`: {target, sender,
  * senderBefore (BigInt), accountsBefore (addresses), deployed:{object,
- * immutableReferences, linkReferences}, timestamp (BigInt)}. */
+ * immutableReferences, linkReferences}, timestamp (BigInt)}, and opt-in `immutables`
+ * (the Lean values, `parseImmutablesV2`): without it a contract with
+ * immutableReferences stays invalid, as before; with it R4 compares the code with every
+ * range filled (`fillImmutablesV2`). */
 export function checkStateRelationV2(layout, boundary, world, transient, context) {
   const target = relationAddress(context.target), sender = relationAddress(context.sender);
   check(typeof context.senderBefore === 'bigint' && typeof context.timestamp === 'bigint', 'relation context: BigInt fields');
@@ -1245,9 +1314,15 @@ export function checkStateRelationV2(layout, boundary, world, transient, context
     fail('R4', 'mismatch', {reason:'unexplained accounts'});
   if (Object.keys(context.deployed.linkReferences ?? {}).length)
     fail('R4', 'invalid', {reason:'library linking is outside v1'});
-  else if (Object.keys(context.deployed.immutableReferences ?? {}).length)
+  else if (Object.keys(context.deployed.immutableReferences ?? {}).length && context.immutables === undefined)
     fail('R4', 'invalid', {reason:'immutables need their Lean values (not yet exposed)'});
-  else {
+  else if (context.immutables !== undefined) {
+    const filled = fillImmutablesV2(context.deployed.object, context.deployed.immutableReferences, context.immutables);
+    if (filled.invalid) fail('R4', 'invalid', {reason:filled.invalid});
+    else if (filled.mismatch) fail('R4', 'mismatch', {reason:filled.mismatch});
+    else if (world.code.find(c => c.address === target)?.bytes !== '0x' + filled.code)
+      fail('R4', 'mismatch', {reason:'deployed code with immutables'});
+  } else {
     const code = world.code.find(c => c.address === target)?.bytes;
     if (code !== '0x' + context.deployed.object) fail('R4', 'mismatch', {reason:'deployed code'});
   }

@@ -25,7 +25,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Bridge/SolidityBridge/RoadmapV15/P10/Published*` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/InternalFlow/{RuntimeFrameBytes,RuntimeFrameCallAgreement,RuntimeFrameCapturedProgram,RuntimeFrameCapturedReference,RuntimeFrameCodeEquality,RuntimeFrameComposition,RuntimeFrameContext,RuntimeFrameFootprint,RuntimeFrameInterfaceV1,RuntimeFrameInterfaceV2,RuntimeFrameInterfaceV3,RuntimeFrameMutation,RuntimeFrameNested,RuntimeFrameNoneProducer,RuntimeFrameReference,RuntimeFrameReferenceProgram,RuntimeFrameRestore,RuntimeFrameRestoredRepresentation,RuntimeFrameResult,RuntimeFrameResultAgreement,RuntimeFrameSaved,RuntimeFrameSemantics,RuntimeFrameStack,RuntimeFrameTarget,RuntimeFrameTransport}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/InternalFlow/RuntimeFrameV3*` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/StructuredFlow/BranchSelector.lean`, `Backend/StructuredFlow/ExitSelector.lean`, `Backend/StructuredFlow/CoreScopes.lean`, `Backend/StructuredFlow/CoreSequence.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
+| `Backend/StructuredFlow/BranchSelector.lean`, Backend/StructuredFlow/ExitSelector.lean (deleted; no longer checked), `Backend/StructuredFlow/CoreScopes.lean`, `Backend/StructuredFlow/CoreSequence.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/StructuredFlow/{Branch,Exit,CoreScope,CoreSequence}Controls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/InternalDispatch.lean`, `Backend/InternalDispatch/Typed.lean`, `Backend/InternalDispatch/Agreement.lean`, `Backend/InternalDispatch/Chain.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/InternalDispatch/FrozenV1.lean`, `Backend/InternalDispatch/FrozenV2.lean`, `Backend/InternalDispatch/FrozenV3.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
@@ -49,7 +49,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Lowering/P8b/Frozen.lean`, `Lowering/P8b/P8aInterface.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Lowering/P8b/Domain.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Lowering/P8b/Controls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/FunctionValues/RuntimeConstruction.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/FailurePaths/{CheckedGuards,CheckedGuardsControls,FramedEmission,FramedEmissionControls,Guard*,LocalGuardSelection,LocalGuardSelectionControls,Logical*,ReasonCodec,ReasonCodecControls,Relational*,RuntimeGuard,RuntimeGuardControls,TransientCallback,TransientComposition,TransientSharing,TransientSharingControls}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/Executable/{ConstructorArgumentObservations,ConstructorLocalArguments}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/StructuredFlow/{MappedCondition,MappedConditionControls}` | [00-base.md](independent-adapters.d/00-base.md) |  |
