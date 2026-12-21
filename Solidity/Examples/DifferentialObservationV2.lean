@@ -3,6 +3,7 @@ import Solidity.Tools.Upstream
 import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
 import Solidity.Tools.DifferentialObservationV2.StateWire
 import Solidity.Typing.Reachability
+import Solidity.Typing.Fits
 
 /-! Kernel controls over actual fuelled execution. These are intrinsic controls,
 not bilateral compiler agreement or JSON codec roundtrip theorems. -/
@@ -1305,6 +1306,45 @@ example (r : Root) (h : r ∈ contractDynRoots toyHash dynC dynSt) :
     contractDynRoots_member toyHash dynC dynSt r h
   rw [hes]
   exact ⟨x, p, n, xs, sh, hn, hx, hg, e, s, he, hs, hr⟩
+
+/-- On bounded storage (`bndH`; every reachable storage is, by `reachable_bnd`), every root of a
+contract's top-level dynamic value arrays is the length word of a root variable `x` holding
+the array, or a `.at` read of it: `dynRoots_read`'s premise `hlen` is `bndH`'s condition. -/
+theorem contractDynRoots_read_of_bnd (H : List Nat → Nat) (C : Contract) (st : Storage C)
+    (hb : st.Bnd) (r : Root) (h : r ∈ contractDynRoots H C st) :
+    ∃ (x : Name) (p : PrimTy) (n : Nat) (xs : SVec (.prim p) n) (sh : SList (.prim p))
+      (hn : n < 2 ^ 256) (hx : Semantics.lookupBy x C.vars = some (.ref (.array (.prim p)))),
+      SFields.get st hx = SVal.array xs sh hn ∧
+      ∃ es e s, Solidity.Tools.DifferentialObservationV2.Layout.packedLayout C = some es ∧
+        es.find? (·.label == x) = some e ∧ scalarOf C.widths (x ++ "[]") p = some s ∧
+        ((∃ hn' : PrimTy.uint.inRange (n : Int) = true,
+            r = .value (p := .uint) (.uint 32) (.prim ⟨n, hn'⟩) e.slot 0) ∨
+          ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim p)),
+            (SVal.array xs sh hn).find (.at ⟨(j : Int), hj⟩ .nil) = some y ∧
+            r = .value s y (H (be 32 e.slot) + j / (32 / s.bytes))
+              (32 - j % (32 / s.bytes) * s.bytes - s.bytes)) := by
+  obtain ⟨x, p, n, xs, sh, hn, hx, hg, es, e, s, hes, he, hs, hr⟩ :=
+    contractDynRoots_member H C st r h
+  have hb' := SFields.all_get hx hb
+  rw [hg, SVal.All_array] at hb'
+  exact ⟨x, p, n, xs, sh, hn, hx, hg, es, e, s, hes, he, hs,
+    dynRoots_read H s e.slot xs sh hn hb'.1 r hr⟩
+
+-- `dynSt` is bounded (live 2 plus shadow 1 is below `2^256`), so `contractDynRoots_read_of_bnd`
+-- applies to it; this control keeps only that each root's member is `xs`.
+private theorem dynSt_bnd : dynSt.Bnd := by
+  show SFields.All bndH dynSt
+  simp only [dynSt, SFields.All_cons, SFields.All_nil, SVal.All_array]
+  exact ⟨⟨by simp [bndH, SList.length, SList.toList], by simp [SVec.All_cons, SVec.All_nil, SVal.All_prim],
+    by simp [SList.All_cons, SList.All_nil, SVal.All_prim]⟩, trivial⟩
+
+example (r : Root) (h : r ∈ contractDynRoots toyHash dynC dynSt) :
+    ∃ (x : Name) (p : PrimTy) (n : Nat) (xs : SVec (.prim p) n) (sh : SList (.prim p))
+      (hn : n < 2 ^ 256) (hx : Semantics.lookupBy x dynC.vars = some (.ref (.array (.prim p)))),
+      SFields.get dynSt hx = SVal.array xs sh hn ∧ x = "xs" :=
+  have ⟨x, p, n, xs, sh, hn, hx, hg, _⟩ := contractDynRoots_read_of_bnd toyHash dynC dynSt dynSt_bnd r h
+  ⟨x, p, n, xs, sh, hn, hx, hg, by
+    simp only [dynC, Semantics.lookupBy] at hx; split at hx <;> simp_all⟩
 
 -- `dynSt`'s data (live [1, 2], shadow [3]) at slot 0: each root is the length word 2 or a
 -- `.at` read from `toyHash (be 32 0)`.
