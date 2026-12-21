@@ -4577,6 +4577,12 @@ import Solidity.Taclets.EvaluationOrder.Derived1
 import Solidity.Taclets.EvaluationOrder.Derived2
 import Solidity.Taclets.EvaluationOrder.Report
 import Solidity.Taclets.EvaluationOrder.Settled
+import Solidity.Taclets.Modifiers.Derived
+import Solidity.Taclets.Modifiers.Report
+import Solidity.Taclets.Modifiers.Settled
+import Solidity.Taclets.Payments.Derived
+import Solidity.Taclets.Payments.Report
+import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
