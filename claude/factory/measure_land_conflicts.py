@@ -23,6 +23,15 @@ Method
              come from the diff, the cone from the import graph at its merge-base.
   scoring    over every pair of lands whose lives overlap (different steps), the rule's
              verdict against the observed pairs, per component and per variant.
+
+Limits: past leases are not in git, so a land's scope is the files it changed (real
+globs are wider: serialization is a lower bound, scope recall an upper bound). The
+"goal rule" variants get each land's real facts (modules added, removed, imports
+changed); "as deployed" gives cone_conflict.Step only the scope and lets it guess, as
+the CLI does. A conflicted path is pinned on every land in the merge window that
+touched it, which over-counts pairs on generated files edited by many lands: read
+"source recall" (paths no generator rewrites, resolved by hand) first. Build or proof
+breakage after a clean merge is not counted.
 """
 import argparse, collections, json, re, subprocess, sys, time, os
 

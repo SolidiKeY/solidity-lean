@@ -33,8 +33,36 @@ conflicts; then exit 1; 2 is a usage error):
   cone_conflict.py schedule STEPS.json [--rev REV]   # rounds of compatible steps
   cone_conflict.py write-set A.json [--rev REV]      # what the rule sees for A
 
-The check is off by default: the factory switches it on with `--enforce` or
-FACTORY_CONE_PREDICT=1 once measure_land_conflicts.py has been run (README.md).
+Registries (family: files; rewritten when; grain):
+
+  roots        Solidity.lean, SolidityExamples.lean, SolidityControls.lean,
+               SoliditySlowExamples.lean, Solidity/Goals.lean, Bridge/SolidityBridge.lean,
+               the Verifier/Compiler split roots; a module is added, moved or deleted; file
+  fingerprint  Solidity/Controls/ImportFingerprint.lean (one hash); an import line
+               changes, or a module comes or goes; file
+  pins         scripts/g07-axiom-pins.json and its fragments; a Solidity.* module is
+               edited; entry
+  modulemap    docs/module-map.md and its fragments; a Solidity.* module is added or
+               deleted; entry
+  heartbeats   scripts/heartbeats/library/<Lib>/<Area>.tsv (area as ratchet.py names it;
+               a Controls module counts in both libraries); a module of the area is
+               edited; entry
+
+Grain "file": any two writers collide (one value, or one sorted block); "entry": only
+writers of the same module collide (a fragment or row per module, regenerated at merge).
+`--grain file` makes every family file-grain; `--grain pins=file,...` changes one. A step
+that edits a generator (GENERATORS: register.sh, controls-classify.py, fragments.sh,
+check-axiom-pins.mjs, the heartbeat ratchet.py, ...) rewrites its whole family and
+collides with every writer of it.
+
+Off by default: without `--enforce` or FACTORY_CONE_PREDICT=1 the CLI always exits 0 and
+only reports. Before the factory switches it on, score it on recent history:
+
+  git fetch --shallow-since=$(date -d '-40 days' +%F) origin master
+  python3 claude/factory/measure_land_conflicts.py --days 30 --json "$TMPDIR/cone.json"
+
+(see that script for the method and its limits; keep its output out of the checkout).
+Tests: python3 claude/factory/test_cone_conflict.py
 """
 import argparse, json, os, re, subprocess, sys
 
