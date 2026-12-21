@@ -1,5 +1,5 @@
 import Solidity.Backend.InternalFlow.RuntimeFrameV3ScalarPhysicalInputs
-import Solidity.Backend.InternalFlow.RuntimeFrameV3FrozenScopeClient
+import Solidity.Backend.InternalFlow.RuntimeFrameV3FrozenScopeHorizons
 
 /-! Universal physical coverage and real dual membership for the frozen
 scoped family. Only agreement with an independently supplied approved domain
