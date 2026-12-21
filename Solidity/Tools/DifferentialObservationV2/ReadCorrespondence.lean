@@ -534,7 +534,8 @@ A fixed array of a value type contributes one root per element, packed from the 
 slot (`elemRoots`); element `i`'s root holds `xs.toList[i]`, which is what `SVal.find`
 reads at `.atF i` (`fixed_roots_read`; for a member,
 `rootsOfVal_fixed_read`). Each top-level root is a `FieldMember` (`contractRoots_member`);
-a value member's root holds its value (`rootsOfVal_prim`). The completeness lemma
+a value member's root holds its value (`rootsOfVal_prim`), a value mapping's is the
+mapping at its slot (`rootsOfVal_mapping`). The completeness lemma
 `rootOf_prim_isSome` covers top-level value members only. Left out: dynamic arrays,
 fixed arrays of reference types, nested mappings, `bytesN` values and `bytesN` keys, so
 R2 over `obligations` can hold only for a world whose bytes at those roots (array
@@ -1177,5 +1178,27 @@ theorem rootsOfVal_struct_member (widths : List (Name × Nat)) (es : List Layout
     exact ⟨e, ms, r', he, hms, rfl, f, T, hf, fs.get hf,
       by rw [SVal.find_field, SVal.find_nil], hm⟩
   · simp at h
+
+/-- A value-mapping member's root is the mapping itself at the member's slot; its reads
+(`Root.find`) are `SVal.find` at `.key k .nil`, as integers (`primInt`). A `bytesN` key has no root. -/
+theorem rootsOfVal_mapping (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name)
+    {K p : PrimTy} (v : SVal (.ref (.mapping K (.prim p)))) (r : Root)
+    (h : r ∈ rootsOfVal widths es x _ v) :
+    ∃ e s, es.find? (·.label == x) = some e ∧ (scalarOf widths (x ++ "{}") K).isSome ∧
+      scalarOf widths (x ++ "[]") p = some s ∧ r = .mapping s v e.slot := by
+  cases v with
+  | map m d =>
+    simp only [rootsOfVal, rootOf, Option.mem_toList, Option.bind_eq_bind] at h
+    cases he : es.find? (·.label == x) with
+    | none => simp [he] at h
+    | some e =>
+      cases hk : scalarOf widths (x ++ "{}") K with
+      | none => simp [he, hk] at h
+      | some _ =>
+        cases hs : scalarOf widths (x ++ "[]") p with
+        | none => simp [he, hk, hs] at h
+        | some s =>
+          simp only [he, hk, hs, Option.bind_some] at h
+          exact ⟨e, s, rfl, rfl, rfl, (Option.some.inj h).symm⟩
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
