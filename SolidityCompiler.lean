@@ -658,6 +658,8 @@ import Solidity.Syntax.Elab.MeasureV3.PreprocessingGeneral
 import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
+import Solidity.Taclets.StorageArrays.One_storageArrayMethodReferencesComposedCallReceiver
+import Solidity.Taclets.StorageArrays.Report
 import Solidity.Theory.Progress.Program
 import Solidity.Tools.DiffTest
 import Solidity.Tools.FastMode.Engine
