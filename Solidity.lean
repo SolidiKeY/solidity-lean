@@ -4573,6 +4573,10 @@ import Solidity.Syntax.Scoped
 import Solidity.Syntax.Splice
 import Solidity.Syntax.StringLaws
 import Solidity.Taclets.Common.Settled
+import Solidity.Taclets.EvaluationOrder.Derived1
+import Solidity.Taclets.EvaluationOrder.Derived2
+import Solidity.Taclets.EvaluationOrder.Report
+import Solidity.Taclets.EvaluationOrder.Settled
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
