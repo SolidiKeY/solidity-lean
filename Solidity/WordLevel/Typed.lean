@@ -34,24 +34,20 @@ inductive TExpr (C : Contract) : PrimTy → Type where
   | lit {p : PrimTy} (v : p.Denote) : TExpr C p
   | read {p : PrimTy} (q : TPath C p) : TExpr C p
 
-/-- A pilot statement. -/
 inductive TStmt (C : Contract) : Type where
   | skip : TStmt C
   | seq (a b : TStmt C) : TStmt C
   | write {p : PrimTy} (q : TPath C p) (e : TExpr C p) : TStmt C
 
-/-- The value a path holds. -/
 def TPath.get {p : PrimTy} : TPath C p → Storage C → p.Denote
   | .root i, σ => SVal.prim! (SFields.at σ i)
   | .member i j, σ => SVal.prim! (SFields.at (SVal.fields! (SFields.at σ i)) j)
 
-/-- The storage with a path written. -/
 def TPath.set {p : PrimTy} : TPath C p → p.Denote → Storage C → Storage C
   | .root i, v, σ => SFields.put σ i (.prim v)
   | .member i j, v, σ =>
     SFields.put σ i (.struct (SFields.put (SVal.fields! (SFields.at σ i)) j (.prim v)))
 
-/-- An expression's value. -/
 def TExpr.eval {p : PrimTy} : TExpr C p → Storage C → p.Denote
   | .lit v, _ => v
   | .read q, σ => q.get σ

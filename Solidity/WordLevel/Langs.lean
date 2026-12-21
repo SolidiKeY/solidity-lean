@@ -23,7 +23,6 @@ open Solidity.Roadmap (Lang Pass Prefix Prefixes Event)
 /-- The pilot's observation: each state variable's tree. -/
 abbrev Obs := List (Option Tree)
 
-/-- The typed observation. -/
 def SFields.trees : {fs : List (Name × Ty)} → SFields fs → Obs
   | _, .nil => []
   | _, .cons v rest => SVal.tree? v :: SFields.trees rest
@@ -42,7 +41,6 @@ def constant (o : Option Obs) : Prefixes Nat Event Obs := fun _ => ⟨[], o⟩
 theorem constant_consistent (o : Option Obs) : (constant o).Consistent :=
   fun _ _ _ => Prefix.Le.refl _
 
-/-- The typed layer. -/
 def typedLang (C : Contract) : Lang Event Obs where
   Prog := TStmt C
   Env := Storage C
