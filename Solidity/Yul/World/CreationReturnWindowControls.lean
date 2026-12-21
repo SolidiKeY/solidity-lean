@@ -1,8 +1,7 @@
 import Solidity.Yul.World.CreationReturnWindow
 import Solidity.Backend.Executable.CreationReturnInterfaceV1Controls
 
-/-! Reuse the published real nonempty constructor witness. These additional
-controls inspect its runtime windows; they do not construct a Producer. -/
+/-! Runtime-window controls on the existing constructor witness; no Producer is constructed. -/
 namespace Solidity.Yul.World.CreationReturnWindowControls
 open Solidity.Backend Solidity.Backend.Creation
 open Solidity.Backend.Executable.CreationReturnInterfaceV1

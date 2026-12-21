@@ -2,8 +2,8 @@ import Solidity.Yul.Composition.PhysicalFrames
 import Solidity.Yul.Composition.PhysicalBytes
 import Solidity.Yul.Views.OwnedBoolDeclarationControls
 
-/-! Same committed VY2 ownedOrigin source action, now composed with actual
-child success/outer rollback, world execution and physical-byte/target copying.
+/-! The committed ownedOrigin source action, composed with actual child
+success/outer rollback, world execution and physical-byte/target copying.
 Logical bool truth does not stand in for the original owned byte or padding. -/
 namespace Solidity.Yul.Composition.PhysicalControls
 open Solidity.Yul.Views
@@ -60,8 +60,6 @@ theorem complete_source_outer_restore :
   physical_child_state_rollback originRegistry originTempRegistry ownedOriginRequest boolEncodingInitial
     packedStepFrame ownedOriginPlan ownedOriginState ownedOriginResidual childRequest childPlan rfl []
 
-/-- No fallback word on absent encoding; the bytes really come from the
-coupled source/complement/owned-byte result. -/
 def firstRaw := reencodePersistentSlot (representedBanks originRegistry false ownedOriginRun.2) firstCore account 43
 def childRaw := reencodePersistentSlot (representedBanks originRegistry false childRun.2) childCore account 43
 def payload (raw : Solidity.Roadmap.Word) : Solidity.Roadmap.Bytes := readBytes (mstore (fun _ => 0) 0 raw) 0 32
@@ -88,15 +86,12 @@ theorem actual_target_bytes : copiedBytes = some [0xee,0xab,0,0,2,0xee] := by
   rw [show firstRaw = some ownedOriginRequest.raw from owned_origin_actual_fullword]
   decide +kernel
 
-/-- The target realizes the same physical-byte snapshot copy, with the real
-source and destination nonwrapping premises discharged for this witness. -/
 theorem physical_target_window :
     Solidity.Backend.Environment.runData (Solidity.Backend.Environment.materialize 31 [0xab,0,0,2]) target =
       some {target with memory := copyBytes target.memory (mstore (fun _ => 0) 0 ownedOriginRequest.raw) 31 28 4} :=
   (physical_window_target (mstore (fun _ => 0) 0 ownedOriginRequest.raw) target 0 32 28 4 31 [0xab,0,0,2]
     (by decide +kernel) (Or.inr (by decide)) (by decide)).1
 
-/-- Both physical journals restore the first raw word on a child revert. -/
 theorem child_inner_all_restore : revertedChild = firstCore ∧
     boolEncodingRollback ownedOriginRun.2.journal.length childRun.2 = ownedOriginRun.2 :=
   represented_step_rollback packedStepFrame childPlan ownedOriginRun.1.1.2 ownedOriginRun.1.2 rfl
@@ -106,8 +101,6 @@ theorem outer_full_raw :
   rw [all_journals_outer_restore.1,all_journals_outer_restore.2]
   decide +kernel
 
-/-- The nested VY4 successes use exactly the two actual source plan actions,
-with the second full physical payload replacing the stale/first buffer. -/
 theorem nested_world_projection :
     Solidity.Yul.World.complete
       (Solidity.Yul.World.complete (physicalExecution ownedOriginState [callerLog] [0xff])

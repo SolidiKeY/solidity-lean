@@ -1,7 +1,7 @@
 import Solidity.Yul.Composition.CorrectnessPublic
 import Solidity.Yul.Composition.CorrectnessControls
 
-/-! The conditional public constructor is inhabited by G01's existing toy
+/-! The conditional public constructor is inhabited by the existing toy
 fixture. This does not instantiate the missing admitted assembly source. -/
 namespace Solidity.Yul.Composition.CorrectnessControls
 open Solidity.Roadmap Solidity.Roadmap.Controls CorrectnessInstances

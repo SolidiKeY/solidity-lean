@@ -2,10 +2,9 @@ import Solidity.Yul.World.Adapters
 
 /-! # Equation-indexed port determinism (Lean-only)
 These judgments are indexed by existing typed effects and producer memory.
-They are not a replacement Yul AST, source embedding or G51/dl adequacy theorem.
+They are not a replacement Yul AST, source embedding or dl adequacy theorem.
 The normal-return relations preserve the distinction from preflight/copy faults.
-`*_step_eq` takes the same adapter equation defining Step. These are
-determinism laws, not independent Yul/Source calculus or port adequacy.
+These are determinism laws, not independent Yul/Source calculus or port adequacy.
 -/
 namespace Solidity.Yul.World.AdapterRules
 open Solidity.Source
@@ -39,7 +38,6 @@ def Box (step : Configuration Memory D L T → Configuration Memory D L T → Pr
     (post : Configuration Memory D L T → Prop) (before : Configuration Memory D L T) : Prop :=
   ∀ after, step before after → post after
 
-/-- Exact copy postcondition proved from the actual copy function equality. -/
 theorem copy_step_eq (port : BytePort Memory) (destination source size : Word)
     (before : Configuration Memory D L T) (memory : Memory)
     (h : copyReturndata port before.observed.effects before.memory destination source size = some memory) :

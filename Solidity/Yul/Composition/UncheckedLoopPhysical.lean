@@ -1,12 +1,10 @@
 import Solidity.Yul.Composition.RuntimeBlockPhysical
 
-/-! Actual Source unchecked and while constructors over the existing canonical
-alias/rethrow leaves. Contextual construction respects intrinsic SCtx indices;
+/-! Source unchecked and while constructors over the canonical alias/rethrow leaves;
 no evaluator, raw-local semantics, arithmetic choice or general coverage claim. -/
 namespace Solidity.Yul.Composition.UncheckedLoopPhysical
 open Solidity.Yul.Views Solidity.Yul.Views.Controls LocalPhysicalControls
 
-/-- Same two resolved leaves at the context indices required by each constructor. -/
 def items {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M : Bool} {k : Source.SCtx}
     (index : Source.Idx Γ (.bytes .memory)) : Source.RItems E R M k Γ (.bytes .memory::Γ) :=
   .stmt (.declInit (.local index) rfl) (.stmt (.rethrow .here) .nil)
@@ -55,8 +53,6 @@ def unchecked {E : Source.Env} {Γ Δ : Source.RCtx} {R : List Source.STy} {M l}
     (index : Source.Idx Γ (.bytes .memory)) (rest : Source.RItems E R M ⟨l,false⟩ Γ Δ) :=
   Source.RItems.unchecked (items index) rest
 
-/-- Arbitrary well-typed rest is unreachable on the actual full-byte revert.
-The checked frame is changed only for the real inner evaluation. -/
 theorem unchecked_run {E : Source.Env} {Γ Δ : Source.RCtx} {R : List Source.STy} {M l}
     (G : Source.Glob E) (F : Source.Fr) (fuel nps address : Nat) (ph : Option (Source.Ph E))
     (bytes : List UInt8) (index : Source.Idx Γ (.bytes .memory)) (inside : Source.Locals E.layout Γ)
@@ -72,7 +68,6 @@ def loop {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M l u}
     (flag : Bool) (index : Source.Idx Γ (.bytes .memory)) : Source.RStmt E R M ⟨l,u⟩ Γ Γ :=
   .whileLoop (.bool flag) (.block (items index))
 
-/-- The condition is ACTUALLY evaluated; no supplied condition outcome. -/
 theorem while_false {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M l u}
     (G : Source.Glob E) (F : Source.Fr) (fuel nps : Nat) (ph : Option (Source.Ph E))
     (index : Source.Idx Γ (.bytes .memory)) (inside : Source.Locals E.layout Γ) (state : Source.St E) :
@@ -113,8 +108,6 @@ theorem restore_cons {E : Source.Env} {Γ : Source.RCtx} (inside : Source.Locals
   simp only [List.drop_succ_cons,List.drop_zero,dif_pos rfl]
   rfl
 
-/-- On normal completion the actual unchecked constructor restores the old
-local context and runs arbitrary rest under ORIGINAL F, not unchecked F. -/
 theorem unchecked_decl_rest {E : Source.Env} {Γ Δ : Source.RCtx} {R : List Source.STy} {M l}
     (G : Source.Glob E) (F : Source.Fr) (fuel nps : Nat) (ph : Option (Source.Ph E))
     (index : Source.Idx Γ (.bytes .memory)) (inside : Source.Locals E.layout Γ)
@@ -166,8 +159,7 @@ theorem execute_run {E : Source.Env} {Γ Δ Ξ : Source.RCtx} {R : List Source.S
   unfold execute
   rw [Source.Hoare.run_bind,ScopeCatchPhysical.sub_run,unchecked_run G F fuel 0 address none bytes index inside rest state reference found]
 
-/-- Companion to the actual evaluator/EM.sub/attempt execution. Journals are
-retained boundary data; this does not implement a new world rollback operation. -/
+/-- Journals are retained boundary data; this does not implement a new world rollback operation. -/
 def carry {E : Source.Env} {Γ Δ Ξ Λ : Source.RCtx} {R : List Source.STy} {M l}
     (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (index : Source.Idx Δ (.bytes .memory))
     (inside : Source.Locals E.layout Δ) (rest : Source.RItems E R M ⟨l,false⟩ Δ Ξ)
@@ -187,8 +179,6 @@ theorem carry_run {E : Source.Env} {Γ Δ Ξ Λ : Source.RCtx} {R : List Source.
   unfold carry
   rw [AttemptPhysical.companion_actual,execute_run G F fuel address bytes index inside rest outer raw.2 reference found]
 
-/-- Same actual represented Source action/journals and existing completed raw
-caller values; allocation only uses the real Heap.alloc post-state. -/
 def sampleRaw (bytes : List UInt8) : LocalState originEnv ctx.tys :=
   (AttemptPhysical.input.1,RuntimeBlockPhysical.allocatedState firstPhysical.1.1.2.2 bytes)
 def sampleInside (bytes : List UInt8) : Source.Locals originEnv.layout ScopeCatchPhysical.Inner :=
@@ -247,8 +237,7 @@ theorem while_break {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M
       (.whileLoop (.bool true) .brk : Source.RStmt E R M ⟨l,u⟩ Γ Γ) inside).run (.nil,state) =
       (.ok (.normal inside),(.nil,state)) := rfl
 
-/-- The real continue branch consumes a horizon and re-enters the loop with the
-same locals/state. This is not a supplied transition or a separate interpreter. -/
+/-- Not a supplied transition or a separate interpreter. -/
 theorem while_continue_step {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M l u}
     (G : Source.Glob E) (F : Source.Fr) (fuel nps : Nat) (ph : Option (Source.Ph E))
     (inside : Source.Locals E.layout Γ) (state : Source.St E) :

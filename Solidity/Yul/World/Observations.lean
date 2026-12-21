@@ -1,9 +1,9 @@
 import Solidity.Yul.World.Raw
 
 /-!
-# Separate G01 log/emit observation extension (YQ6)
+# Separate log/emit observation extension
 
-No change to G01's existing Event or its correctness theorem. Both origins
+No change to the existing Event or its correctness theorem. Both origins
 produce exactly the same log observation; no origin tag is observable. An emit
 adapter must prove the indexed-topic/data encoding, including anonymous events.
 -/
@@ -33,7 +33,6 @@ theorem emit_yul_agree (log : Log) : observeEmit log = observeYul log := rfl
 theorem log_exact (a b : Log) : Observation.log a = .log b ↔ a = b :=
   by simp only [Observation.log.injEq]
 
-/-- Old events remain distinguishable and cannot be confused with logs. -/
 theorem event_injective (a b : Event) : Observation.event a = .event b ↔ a = b :=
   by simp only [Observation.event.injEq]
 
@@ -94,12 +93,10 @@ theorem discard_logs (xs : List Observation) : committedLogs (discardLogs xs) = 
   | nil => rfl
   | cons x xs ih => cases x <;> simp only [discardLogs, committedLogs, ih]
 
-/-- No interaction event is erased by a log rollback. -/
 theorem rollback_events (xs ys : List Observation) :
     interactionEvents (rollbackTrace xs ys) = interactionEvents (xs ++ ys) := by
   simp only [rollbackTrace, events_append, discard_events]
 
-/-- No callee log survives a failed frame; every caller log survives. -/
 theorem rollback_logs (xs ys : List Observation) :
     committedLogs (rollbackTrace xs ys) = committedLogs xs := by
   simp only [rollbackTrace, logs_append, discard_logs, List.append_nil]
@@ -126,12 +123,10 @@ theorem discardLogs_idempotent (xs : List Observation) :
   | nil => rfl
   | cons x xs ih => cases x <;> simp only [discardLogs, ih]
 
-/-- Arbitrary caller observations are retained verbatim, with full ordering. -/
 theorem rollbackTrace_append_prefix (callerPrefix prior suffix : List Observation) :
     rollbackTrace (callerPrefix ++ prior) suffix = callerPrefix ++ rollbackTrace prior suffix := by
   simp only [rollbackTrace, List.append_assoc]
 
-/-- Composing failed suffixes keeps every interaction in its original order. -/
 theorem rollbackTrace_append_suffix (callerPrefix first second : List Observation) :
     rollbackTrace callerPrefix (first ++ second) =
       rollbackTrace (rollbackTrace callerPrefix first) second := by
@@ -145,21 +140,15 @@ theorem discardLogs_rollbackTrace (callerPrefix suffix : List Observation) :
     discardLogs (rollbackTrace callerPrefix suffix) = discardLogs callerPrefix ++ discardLogs suffix := by
   simp only [rollbackTrace, discardLogs_append, discardLogs_idempotent]
 
-/-- A child's failed logs already removed cannot reappear or change event
-order when the parent also reverts. The result is the FULL observation list. -/
 theorem rollbackTrace_nested (callerPrefix outer inner : List Observation) :
     rollbackTrace callerPrefix (rollbackTrace outer inner) = rollbackTrace callerPrefix (outer ++ inner) := by
   simp only [rollbackTrace, discardLogs_append, discardLogs_idempotent]
 
-/-- A successful child is part of the caller prefix of a subsequent failed
-frame. The enclosing prefix retains even that successful child's logs. -/
 theorem rollbackTrace_success_then_revert (callerPrefix committed failed : List Observation) :
     rollbackTrace (callerPrefix ++ committed) failed =
       callerPrefix ++ (committed ++ discardLogs failed) := by
   simp only [rollbackTrace, List.append_assoc]
 
-/-- An enclosing failure removes committed-child logs too, while preserving
-all interactions from the enclosing frame, child and later suffix in order. -/
 theorem rollbackTrace_enclosing (callerPrefix outer committed later : List Observation) :
     rollbackTrace callerPrefix ((outer ++ committed) ++ later) =
       rollbackTrace (rollbackTrace (rollbackTrace callerPrefix outer) committed) later := by

@@ -14,10 +14,9 @@ def binary {F X n} (op : Pure 2) (a b : Expr F X n 1) : Expr F X n 1 :=
 
 def returnTo (value : Expr F [] 2 1) : Stmt F [] ⟨true,false⟩ 2 :=
   .assign (Fin.cases (.local 1) Fin.elim0) value
-/-- First function returns normally, without leave. -/
 def incrementBody : Stmt F [] ⟨true,false⟩ 2 :=
   returnTo (binary .add (.local 0) (.literal (word 256)))
-/-- Second function makes a genuine nested call. Leave must prevent poison0. -/
+/-- A nested call; leave must prevent poison0. -/
 def nestedBody (withLeave : Bool) : Stmt F [] ⟨true,false⟩ 2 :=
   .seq (returnTo (.call .here (Fin.cases
     (binary .add (.local 0) (.literal (word 256))) Fin.elim0)))
@@ -118,7 +117,6 @@ theorem wrong_callee_control : (run true true 32).map (fun result=>snapshot resu
 theorem missing_leave_control : (run false false 32).map (fun result=>snapshot result.state) =
     some [2,2^256-1,2309737967,0,22136,2^256-1,171*2^248] := by decide +kernel
 
-/-- No wrong input/output arity reference can inhabit this actual group. -/
 theorem group_arity (sig : Sig) (ref : Member F sig) : sig.args=1 ∧ sig.rets=1 := by
   cases ref with
   | here => exact ⟨rfl,rfl⟩
@@ -146,8 +144,7 @@ theorem heap_window_target :
     placement 0 [0xaa,0xbb] (by decide) rfl LocalPhysicalControls.reserved reserved_valid 1 1 31 [0xbb] (by decide)
     PhysicalMemoryControls.caller (by decide)
 
-/-- Actual coupled physical rollback is retained separately. Raw locals are
-rebased between real runs, never resumed as old clean Source.Locals. -/
+/-- Raw locals are rebased between runs, never resumed as old clean Source.Locals. -/
 theorem rollback_transport (fuel : Nat) :
     runLocalBlock ctx (code true false) (policy true false) fuel (LocalValues.ofClean locals,restored.2) =
       (runLocalBlock ctx (code true false) (policy true false) fuel
