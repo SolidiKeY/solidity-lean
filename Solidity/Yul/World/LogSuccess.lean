@@ -1,7 +1,7 @@
 import Solidity.Yul.World.LogBuiltin
 /-! Success inversion for the actual intrinsic LOG leaf. Full ordered
 observations are retained; these laws do not certify operand evaluation,
-Source emit encoding, G01, G51 embedding or compiler/world/resource adequacy. -/
+Source emit encoding, embedding or compiler/world/resource adequacy. -/
 namespace Solidity.Yul.World
 open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes)

@@ -8,8 +8,6 @@ open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes)
 open Solidity.Backend.Environment (Memory readMemory writeBytes)
 
-/-- Actual call completion retains the entire observed result and always writes
-its bounded output prefix when this concrete port accepted the output extent. -/
 theorem call_output_exact {D : Solidity.Source.Layout} {L T : Solidity.Roadmap.Address → Solidity.Source.SPath → Solidity.Source.STy}
     (invoke : Solidity.Yul.World.WorldPort D L T)
     (entry : Solidity.Yul.World.ObservedEffects D L T)
@@ -33,8 +31,7 @@ theorem call_output_exact {D : Solidity.Source.Layout} {L T : Solidity.Roadmap.A
     (callAdapter_exact port invoke entry memory parent kind callee gas value
       inputOffset inputSize outputOffset outputSize input answer hp ho hl hi)
 
-/-- Full byte readback of the actual truncated call output, on success OR revert.
-The completed outcome, trace and full returndata are not replaced by readback. -/
+/-- The completed outcome, trace and full returndata are not replaced by readback. -/
 theorem call_output_readback {D : Solidity.Source.Layout} {L T : Solidity.Roadmap.Address → Solidity.Source.SPath → Solidity.Source.STy}
     (invoke : Solidity.Yul.World.WorldPort D L T)
     (entry : Solidity.Yul.World.ObservedEffects D L T)
@@ -59,8 +56,6 @@ theorem call_output_readback {D : Solidity.Source.Layout} {L T : Solidity.Roadma
     outputOffset outputSize input answer hp ho hl hi]
   simp only [Option.map_some, Solidity.Backend.Environment.read_written]
 
-/-- Every byte outside the ACTUAL returned prefix is retained, including the
-unused requested output tail. The complete observed carrier is retained. -/
 theorem call_output_frame {D : Solidity.Source.Layout} {L T : Solidity.Roadmap.Address → Solidity.Source.SPath → Solidity.Source.STy}
     (invoke : Solidity.Yul.World.WorldPort D L T)
     (entry : Solidity.Yul.World.ObservedEffects D L T)

@@ -10,7 +10,6 @@ namespace Solidity.Yul.World
 open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes)
 variable {D : Layout} {L T : Address → SPath → STy}
-/-- Local lifecycle leaf only: termination/world reachability remain external. -/
 abbrev selfDestruct (entry : Lifecycle D L T) (static : Bool) (a beneficiary : Address) :
     Option (Lifecycle D L T) :=
   entry.destructKnown static a beneficiary
@@ -55,7 +54,6 @@ theorem selfDestruct_finish_old (entry out : Lifecycle D L T) (static : Bool) (a
     out.finish.execution.world.accounts a = out.execution.world.accounts a :=
   destructKnown_old_finish entry out static a beneficiary completed old
 
-/-- Compatibility name is definitionally the existing producer operation. -/
 theorem selfDestruct_eq_destructKnown (entry : Lifecycle D L T) (static : Bool) (a beneficiary : Address) :
     selfDestruct entry static a beneficiary = entry.destructKnown static a beneficiary := rfl
 end Solidity.Yul.World
