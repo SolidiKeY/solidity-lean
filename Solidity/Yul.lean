@@ -1,7 +1,6 @@
 import Solidity.Yul.RawSourceForPost
 import Solidity.Yul.RawSourceAdapterFor
 import Solidity.Yul.RawSourceForIter
-import Solidity.Yul.RawSourceAdapterUnchecked
 import Solidity.Yul.RawSourceAdapterDoWhile
 import Solidity.Yul.RawSourceAdapterIfElse
 import Solidity.Yul.RawSourceAdapterLoop
@@ -16,9 +15,7 @@ import Solidity.Yul.RawBoundary
 import Solidity.Yul.BuiltinUse
 import Solidity.Yul.StatementTags
 import Solidity.Yul.TypingStatements
-import Solidity.Yul.TypingTargetPaths
-import Solidity.Yul.TypingLeafPaths
-import Solidity.Yul.TypingLeafScope
+import Solidity.Yul.TypingLeaves
 import Solidity.Yul.TypingSites
 import Solidity.Yul.LocalExprStatement
 import Solidity.Yul.Checks.LocalExprStatement
@@ -114,7 +111,6 @@ import Solidity.Yul.Checks.ScopedNames
 import Solidity.Yul.BlockExtract
 import Solidity.Yul.WordPolicy
 import Solidity.Yul.WordSyntax
-import Solidity.Yul.BlockExtractLogic
 import Solidity.Yul.Checks.BlockExtract
 import Solidity.Yul.Checks.WordSyntax
 import Solidity.Yul.Checks.ExtractDivergence
@@ -184,7 +180,6 @@ import Solidity.Yul.Checks.Bytes
 import Solidity.Yul.Checks.Powers
 import Solidity.Yul.Checks.Static
 import Solidity.Yul.Checks.Contracts
-import Solidity.Yul.WordLaws
 import Solidity.Yul.CatalogLaws
 import Solidity.Yul.ExpressionCheck
 import Solidity.Yul.LocalScope

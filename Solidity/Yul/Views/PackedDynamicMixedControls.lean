@@ -1,5 +1,4 @@
 import Solidity.Yul.Views.PackedDynamicNegativeControls
-import Solidity.Yul.Views.PackedDynamicCompatibility
 
 namespace Solidity.Yul.Views.Controls
 

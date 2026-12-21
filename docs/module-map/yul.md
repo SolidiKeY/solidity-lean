@@ -12,7 +12,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Yul/Checks/**`, `Frontend/SolcJson/Yul*.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Evm/MemoryLoopHorizon.lean`, `Evm/MemoryLoopFiniteHorizon.lean` (+`Controls`) | [00-base.md](yul.d/00-base.md) |  |
 | `Evm/MemoryRecursiveDemandViews.lean`, `Evm/MemoryRecursiveDemandBounds.lean` | [00-base.md](yul.d/00-base.md) |  |
-| `Evm/MemoryRecursiveOneTurn.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Evm/MemoryRecursiveCert.lean`, `Evm/MemoryRecursiveCompile.lean`, `Evm/MemoryRecursiveSound.lean`, `Evm/MemoryRecursiveDispatch.lean`, `Evm/MemoryMixedLoop.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/Views/**` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/Adapters/P6ByteWriteOrder{,Controls}` | [00-base.md](yul.d/00-base.md) |  |
@@ -94,7 +93,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Evm/MemoryLoopHorizon{Restriction,Cost}*` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/Compilation/FramedBranch.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/Compilation/FramedBranchControls.lean` | [00-base.md](yul.d/00-base.md) |  |
-| `Yul/World/PendingCoupling.lean` | [00-base.md](yul.d/00-base.md) |  |
 | `Yul/World/LifecycleBalancesFit.lean` | [balances-fit.md](yul.d/balances-fit.md) |  |
 | `Yul/Views/SourceBalanceExact.lean` | [balances-fit.md](yul.d/balances-fit.md) |  |
 | `Yul/Views/Generic/Plan.lean` | [ownership-generic.md](yul.d/ownership-generic.md) |  |

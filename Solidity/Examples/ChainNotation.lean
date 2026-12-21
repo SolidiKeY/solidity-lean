@@ -2,7 +2,6 @@ import Solidity.Calculus.RewriteChains
 import Solidity.Calculus.RewriteChainGen
 import Solidity.Calculus.Close
 import Solidity.Calculus.DecideComplete
-import Solidity.Calculus.LastLine
 import Solidity.Calculus.Surface
 import Solidity.Examples.Chains.Storage
 import Solidity.Examples.Chains.Payment
