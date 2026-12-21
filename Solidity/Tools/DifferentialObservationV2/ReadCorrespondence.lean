@@ -145,9 +145,10 @@ R7 from R1, R2 and the explicit premise `KeccakSeparated`, over abstract value-t
 storage paths: each path decodes, from the world's bytes at solc's place for it, to
 what the Lean read returns, or to the default where the read fails (an absent mapping
 key, an index past the shadow). `scalarReadCorrespondence` discharges the round trip
-and the zero default for solc's value-type encodings. Not established here: that the
-paths, places and obligations are those of a given contract's `SVal.find`,
-`packedLayout` and keccak addressing. The checker in
+and the zero default for solc's value-type encodings; the first instantiation fragment
+(below) links value roots and value-to-value mappings to `SVal.find` and keccak
+addressing. Not established here: that the paths, places and obligations are those of
+a whole contract's storage and `packedLayout`. The checker in
 `scripts/differential/state-observation.mjs` computes the obligations and checks a
 finite proxy only (the enumerated hashed regions apart from each other and from the
 root region, plus probes); `KeccakSeparated` itself, over every absent key, stays a
@@ -348,5 +349,167 @@ theorem scalarReadCorrespondence (W : World) (obs : List (Loc × List Nat)) (sca
     obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := e
     exact ⟨m, (scalar p).dec_enc v range⟩
   · intro p; exact (scalar p).dec_zero
+
+/-! ### Instantiation, first fragment: value roots and value-to-value mappings
+
+The paths of value roots and of `mapping(K => V)` roots with a value type `V`, read by
+`SVal.find`, placed by solc's rules from a slot and cell position (`entryStart` gives a
+`packedLayout` entry's) and, for a mapping entry, right-aligned in slot
+`hash (key ‖ slot)` for an abstract `hash` (keccak256 in the reference machine).
+`fragmentReadCorrespondence` is R7 for them from R1 and R2 against `obligations`, the
+explicit `KeccakSeparated`, the written values in range (`InRanges`) and every mapping's
+default zero (`DefaultsZero`).
+
+Scope. R2 covers the whole world, so the theorem applies only where every nonzero
+storage byte belongs to these roots. `obligations` is computed from the Lean state's
+entries; nothing here proves it equal to the JS checker's. Each root's `Scalar` is given,
+not derived: nothing ties it to the declared type or width, and `InRanges` is where a
+narrow type enters, assumed rather than proved from the semantics. Still open: struct
+and array roots, building the roots of a contract's storage (and their scalars) from
+`packedLayout`, and `KeccakSeparated` itself. Credit stays partial. -/
+
+/-- A primitive storage value as the integer solc stores (a `bool` 0 or 1). -/
+def primInt {p : PrimTy} : SVal (.prim p) → Int
+  | .prim x => PrimTy.key x
+
+/-- A root of the fragment: its stored value and solc's scalar form, with its place: a
+value root's slot and cell position; a mapping root's slot. -/
+inductive Root where
+  | value {p : PrimTy} (s : Scalar) (v : SVal (.prim p)) (slot start : Nat)
+  | mapping {K p : PrimTy} (s : Scalar) (v : SVal (.ref (.mapping K (.prim p)))) (slot : Nat)
+
+/-- What selects a path below a root: nothing for a value root, a key for a mapping. -/
+@[reducible] def Root.Key : Root → Type
+  | .value .. => Unit
+  | @Root.mapping K .. => K.Denote
+
+def Root.scalar : Root → Scalar
+  | .value s .. | .mapping s .. => s
+
+/-- What the Lean state reads at a path, by `SVal.find`: a mapping's default for an
+absent key. -/
+def Root.find : (r : Root) → r.Key → Option Int
+  | .value _ v .., _ => (v.find .nil).map primInt
+  | .mapping _ v _, k => (v.find (.key k .nil)).map primInt
+
+/-- The paths written: a value root, a key present in a mapping's entries. -/
+def Root.written : (r : Root) → r.Key → Option Int
+  | .value _ v .., _ => some (primInt v)
+  | .mapping _ (.map m _) _, k => (Semantics.lookupBy k m.toList).map primInt
+
+/-- The 32-byte word a key is hashed as: a number padded (signed sign-extended), a
+`bool` 0 or 1. -/
+def keyWord {K : PrimTy} (k : K.Denote) : List Nat := be 32 (PrimTy.key k % (2 ^ 256 : Nat)).toNat
+
+/-- solc's place of a path: a value root's own; a mapping entry's value right-aligned
+in slot `hash (key ‖ slot)`. -/
+def Root.place (hash : List Nat → Nat) : (r : Root) → r.Key → Nat × Nat
+  | .value _ _ slot start, _ => (slot, start)
+  | .mapping s _ slot, k => (hash (keyWord k ++ be 32 slot), 32 - s.bytes)
+
+/-- The cell position of a `packedLayout` value entry: `bytes` bytes at solc byte
+offset `offset`, counted from the least significant end. -/
+def entryStart (e : Layout.Entry) : Nat := 32 - e.offset - e.bytes
+
+theorem entryStart_fits (e : Layout.Entry) (h : e.offset + e.bytes ≤ 32) :
+    entryStart e + e.bytes ≤ 32 := by
+  unfold entryStart; omega
+
+/-- Every placed entry starts a slot or ends within it. -/
+theorem placeAll_fits : ∀ (ms : List (String × Layout.Shape × Lean.Json)) (s o : Nat),
+    ∀ e ∈ (Layout.placeAll ms s o).1, e.offset = 0 ∨ e.offset + e.bytes ≤ 32
+  | [], _, _, e, h => by simp [Layout.placeAll] at h
+  | (x, .value k, t) :: rest, s, o, e, h => by
+    simp only [Layout.placeAll, List.mem_cons] at h
+    rcases h with rfl | h
+    · by_cases c : o + k ≤ 32 <;> simp [c]
+    · exact placeAll_fits rest _ _ e h
+  | (x, .slots n, t) :: rest, s, o, e, h => by
+    simp only [Layout.placeAll, List.mem_cons] at h
+    rcases h with rfl | h
+    · exact .inl rfl
+    · exact placeAll_fits rest _ _ e h
+
+/-- The paths below a list of roots. -/
+abbrev FPath (rs : List Root) := { x : (r : Root) × r.Key // x.1 ∈ rs }
+
+/-- The obligations of a root: one per written path, its bytes at its place. -/
+def Root.obligations (hash : List Nat → Nat) : Root → List (Loc × List Nat)
+  | .value s v slot start => [(⟨slot, start, s.bytes⟩, s.enc (primInt v))]
+  | .mapping s (.map m _) slot => m.toList.map fun e =>
+      (⟨hash (keyWord e.1 ++ be 32 slot), 32 - s.bytes, s.bytes⟩,
+        s.enc (((Semantics.lookupBy e.1 m.toList).map primInt).getD 0))
+
+def obligations (hash : List Nat → Nat) (rs : List Root) : List (Loc × List Nat) :=
+  rs.flatMap (Root.obligations hash)
+
+/-- The fragment's paths as abstract value-typed paths. -/
+def fragmentPaths (hash : List Nat → Nat) (rs : List Root) : Paths (FPath rs) Int :=
+  scalarPaths (fun p => p.1.1.scalar) (fun p => p.1.1.place hash p.1.2) (fun p => p.1.1.written p.1.2)
+
+/-- Every written value is representable in its root's scalar form. -/
+def InRanges (rs : List Root) : Prop := ∀ r ∈ rs, ∀ k v, r.written k = some v → r.scalar.InRange v
+
+/-- Every unwritten path (a mapping key outside the entries) reads zero by `SVal.find`:
+the mapping's default is zero, as in canonical storage. -/
+def DefaultsZero (rs : List Root) : Prop :=
+  ∀ r ∈ rs, ∀ k, r.written k = none → r.find k = some 0
+
+theorem unbe_foldl (a : Nat) (ys : List Nat) :
+    ys.foldl (fun a b => a * 256 + b) a = a * 256 ^ ys.length + unbe ys := by
+  induction ys generalizing a with
+  | nil => simp [unbe]
+  | cons y ys ih =>
+    simp only [List.foldl_cons, unbe, Nat.zero_mul, Nat.zero_add] at ih ⊢
+    rw [ih, ih y, List.length_cons, Nat.pow_succ, Nat.add_mul, Nat.add_assoc]
+    congr 1; rw [Nat.mul_comm (256 ^ ys.length) 256, Nat.mul_assoc]
+
+theorem unbe_append_all (xs ys : List Nat) : unbe (xs ++ ys) = unbe xs * 256 ^ ys.length + unbe ys := by
+  rw [unbe, List.foldl_append]; exact unbe_foldl _ ys
+
+theorem obligations_mem (hash : List Nat → Nat) (r : Root) (k : r.Key) (v : Int)
+    (h : r.written k = some v) :
+    (⟨(r.place hash k).1, (r.place hash k).2, r.scalar.bytes⟩, r.scalar.enc v) ∈
+      r.obligations hash := by
+  cases r with
+  | value s x slot start =>
+    simp only [Root.written, Option.some.injEq] at h
+    subst h; simp [Root.obligations, Root.place, Root.scalar]
+  | mapping s x slot =>
+    cases x with
+    | map m d =>
+      simp only [Root.written, Option.map_eq_some_iff] at h
+      obtain ⟨y, hy, rfl⟩ := h
+      refine List.mem_map.mpr ⟨(k, y), Semantics.lookupBy_eq_some_mem hy, ?_⟩
+      simp [hy, Root.scalar, Root.place]
+
+/-- R7 for the fragment: every path decodes, from the world's bytes at solc's place for
+it, to what `SVal.find` reads there. -/
+theorem fragmentReadCorrespondence (hash : List Nat → Nat) (rs : List Root) (W : World)
+    (r1 : R1 W (obligations hash rs)) (r2 : R2 W (obligations hash rs))
+    (ks : KeccakSeparated (fragmentPaths hash rs) (obligations hash rs))
+    (ir : InRanges rs) (dz : DefaultsZero rs) (p : FPath rs) :
+    p.1.1.scalar.dec (read W ⟨(p.1.1.place hash p.1.2).1, (p.1.1.place hash p.1.2).2,
+      p.1.1.scalar.bytes⟩) = (p.1.1.find p.1.2).getD 0 := by
+  have h := scalarReadCorrespondence W (obligations hash rs) (fun p : FPath rs => p.1.1.scalar)
+    (fun p => p.1.1.place hash p.1.2) (fun p => p.1.1.written p.1.2) r1 r2 ?_ ks p
+  · rw [h]
+    cases hw : p.1.1.written p.1.2 with
+    | none => simp [dz _ p.2 _ hw]
+    | some v =>
+      obtain ⟨⟨r, k⟩, hr⟩ := p
+      cases r with
+      | value s x slot start =>
+        simp only [Root.written, Option.some.injEq] at hw
+        subst hw; cases x; rfl
+      | mapping s x slot =>
+        cases x with
+        | map m d =>
+          simp only [Root.written, Option.map_eq_some_iff] at hw
+          obtain ⟨y, hy, rfl⟩ := hw
+          simp [Root.find, SVal.find_key, hy, SVal.find_nil]
+  · intro p v hf
+    refine ⟨ir _ p.2 _ _ hf, List.mem_map.mpr ⟨_, List.mem_flatMap.mpr ⟨p.1.1, p.2,
+      obligations_mem hash p.1.1 p.1.2 v hf⟩, rfl⟩⟩
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
