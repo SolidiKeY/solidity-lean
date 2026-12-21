@@ -1,0 +1,121 @@
+{
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.castCapture_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.castCapture_scope": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.closed_int_rem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.closed_uint_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.hoistDepth_conversion": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.hoistDepth_succ_call": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.hoistStmt_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.hoistTop_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.int_quotrem_check": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.int_rem_assignment": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.int_rem_chain": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.mapProgram_run": [
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.narrow_int_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.narrow_uint_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.narrowPost_int_rem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.narrowPost_uint_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.preprocess_int_rem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.preprocess_uint_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.receipt_int_rem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.receipt_single_selected": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.receipt_uint_quotrem": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.select_int": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.select_signed_width": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.select_uint": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.signed_cast_type": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.step_run": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.uint_quotrem_assignment": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.uint_quotrem_chain": [
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Syntax/Elab/UncheckedQuotRemProducerV2.lean:Solidity.UncheckedQuotRemProducerV2.uint_quotrem_check": [
+  "Quot.sound",
+  "propext"
+ ]
+}

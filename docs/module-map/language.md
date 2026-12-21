@@ -280,7 +280,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Solidity/Semantics/IntrinsicStorage/Layout.lean` | [layout.md](language.d/layout.md) |  |
 | — | [lower.md](language.d/lower.md) |  |
 | — | [measured-assembled-induction.md](language.d/measured-assembled-induction.md) |  |
-| — | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackFunctionalV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackAssemblyV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Examples/ElabTotal/ModifiedCallbackAssemblyV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Syntax/Elab/NarrowPreprocessingHeight.lean` | [narrow-division-height.md](language.d/narrow-division-height.md) |  |
 | — | [narrow-preprocessing-bounds.md](language.d/narrow-preprocessing-bounds.md) |  |
 | `Syntax/Elab/NarrowPreprocessingTraversal.lean` | [narrow-preprocessing-traversal.md](language.d/narrow-preprocessing-traversal.md) |  |

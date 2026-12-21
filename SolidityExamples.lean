@@ -199,6 +199,7 @@ import Solidity.Examples.DecisionQuantLedger
 import Solidity.Examples.DecisionResidueReasons
 import Solidity.Examples.DecisionVerdictData
 import Solidity.Examples.DifferentialObservationV2
+import Solidity.Examples.ElabTotal.ModifiedCallbackAssemblyV2
 import Solidity.Examples.ExecutableGoalBinding
 import Solidity.Examples.ExecutableRequestData
 import Solidity.Examples.Goals

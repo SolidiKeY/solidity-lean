@@ -823,7 +823,6 @@ example : (scalar .m5).dec (read world ⟨77, 31, 1⟩) = 0 ∧ (scalar .b).dec 
    scalarReadCorrespondence world obs scalar place find r1 r2
       enumerated separated .b⟩
 
-
 /-! The first instantiation fragment: a `uint8` root `a = 7` at slot 0, offset 0, and a
 `mapping(uint => uint8)` root at slot 1 holding `m[3] = 9`, against a world holding
 exactly those bytes. Every premise is discharged, so the conclusion is not vacuous. -/
@@ -1269,20 +1268,10 @@ example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
 example (H : List Nat → Nat) (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractDynRoots H C st) :
     r.Fits := contractDynRoots_fits H C st r h
 
--- `fx`'s data (uint8 at slot 0, as in `fixedSt`): `.atF 1` reads 2, and every element root
--- over this data is such a read (by agreement of data; `contractRoots_member` and `rootsOfVal_fixed_read` below
--- state the member link).
+-- `fx`'s data: `.atF 1` reads 2 (the member link is `rootsOfVal_fixed_read`, below).
 example : (SVal.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil)))).find
     (.atF (u 1) .nil) = some (.prim (u 2)) :=
   fixed_find_elem _ 1 _ (by simp [SVec.toList]) _
-
-example (r : Root) (h : r ∈ elemRoots (.uint 1) 0 0
-    (SVec.toList (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil))))) :
-    ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim .uint)),
-      (SVal.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil)))).find
-        (.atF ⟨(j : Int), hj⟩ .nil) = some y ∧
-      r = .value (.uint 1) y (0 + j / (32 / 1)) (32 - j % (32 / 1) * 1 - 1) :=
-  fixed_roots_read _ _ _ (by decide) r h
 
 -- `dynSt`'s data (live [1, 2], shadow [3]): `SVal.find` at `.at 2` reads the shadow slot, 3
 -- (Solidity's `xs[2]` would revert, since the length is 2).
@@ -1355,6 +1344,87 @@ example (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
   have : s = .uint 2 := by
     simp [fragC, scalarOf, Semantics.lookupBy] at hs; exact hs.symm
   exact ⟨e, he, by rw [this]⟩
+
+private theorem lookupBy_mem' {f : Name} {T : Ty} :
+    ∀ {l : List (Name × Ty)}, Semantics.lookupBy f l = some T → (f, T) ∈ l
+  | [], h => by simp [Semantics.lookupBy] at h
+  | (g, U) :: l, h => by
+    simp only [Semantics.lookupBy] at h
+    split at h
+    · subst_vars; simp_all
+    · exact List.mem_cons_of_mem _ (lookupBy_mem' h)
+
+/-- Every root of a contract's fragment carries the value `SVal.find` reads in some root
+variable at some path (values only, not places), for a contract whose fixed arrays fit
+(`FixedFits`, `Typing/Fits.lean`). -/
+theorem contractRoots_read_of_fixedFits (C : Contract) (hC : FixedFits C) (st : Storage C)
+    (r : Root) (h : r ∈ contractRoots C st) :
+    ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f C.vars = some T),
+      ReadIn (SFields.get st hf) r :=
+  contractRoots_read C st (fun f T hf => hC (f, T) (lookupBy_mem' hf)) r h
+
+private theorem fixedC_bounded (f : Name) (T : Ty)
+    (hf : Semantics.lookupBy f fixedC.vars = some T) : FixedBounded T := by
+  intro E n q
+  simp only [fixedC, Semantics.lookupBy] at hf
+  repeat' split at hf
+  all_goals first | (cases hf; cases q with | nil => decide | atF _ q => cases q) | simp at hf
+
+-- `fixedC` fits (`fx`, `w`, `g` hold 3, 3 and 2 elements), so every root of `fixedSt` carries
+-- the value of a read of one of its members (values only).
+example (r : Root) (h : r ∈ contractRoots fixedC fixedSt) :
+    ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f fixedC.vars = some T),
+      ReadIn (SFields.get fixedSt hf) r :=
+  contractRoots_read fixedC fixedSt fixedC_bounded r h
+
+-- `uint8 z; Packed p;` with `p.xs = [5]`: the array inside the struct gets its length word
+-- at the struct's slot plus `xs`'s, and its element from `hash` of that absolute slot.
+private def deepSt : Storage structC :=
+  .cons (.prim (u 1)) (.cons (.struct (.cons (.prim (u 7)) (.cons (.prim (p := .int) ⟨-2, by decide⟩)
+    (.cons (.prim (u 9)) (.cons (.array (.cons (.prim (u 5)) .nil) .nil (by decide)) .nil))))) .nil)
+
+-- `p` at slot 1 puts `xs` (member slot 2) at slot 3; `toyHash (be 32 3)` is 5.
+#guard (deepDynRoots toyHash structC deepSt).map describe ==
+  [(.uint 32, 3, 0), (.uint 1, 5, 31)]
+
+-- On top-level arrays it gives `contractDynRoots`'s roots.
+#guard (deepDynRoots toyHash dynC dynSt).map describe ==
+  (contractDynRoots toyHash dynC dynSt).map describe
+#guard toyHash (be 32 3) == 5
+
+-- The top-level `contractDynRoots` leaves the struct's array out.
+#guard (contractDynRoots toyHash structC deepSt).isEmpty
+
+example : ∀ r ∈ deepDynRoots toyHash structC deepSt, r.Fits := deepDynRoots_fits _ _ _
+
+-- Each root of `deepSt`'s `p.xs` is a `dynRoots` root of an array read in a root variable.
+example (r : Root) (h : r ∈ deepDynRoots toyHash structC deepSt) :
+    ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f structC.vars = some T),
+      DynIn toyHash (SFields.get deepSt hf) r :=
+  deepDynRoots_read _ _ _ r h
+example : DefaultsZero (deepDynRoots toyHash structC structSt) :=
+  defaultsZero_of_dflt _ (deepDynRoots_dflt _ _ _)
+
+/-- On bounded storage (every reachable storage, `reachable_bnd`), every root of
+`deepDynRoots`, inside structs too, is the length word or a `.at` read of a dynamic value
+array that `SVal.find` reads in some root variable at some path, at some `slot` and
+scalar `s` not tied here to the layout. -/
+theorem deepDynRoots_read_of_bnd (H : List Nat → Nat) (C : Contract) (st : Storage C)
+    (hb : st.Bnd) (r : Root) (h : r ∈ deepDynRoots H C st) :
+    ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f C.vars = some T)
+      (p : PrimTy) (n : Nat) (xs : SVec (.prim p) n) (sh : SList (.prim p)) (hn : n < 2 ^ 256)
+      (P : Solidity.Path T (.ref (.array (.prim p)))) (s : Scalar) (slot : Nat),
+      (SFields.get st hf).find P = some (SVal.array xs sh hn) ∧
+      ((∃ hn' : PrimTy.uint.inRange (n : Int) = true,
+          r = .value (p := .uint) (.uint 32) (.prim ⟨n, hn'⟩) slot 0) ∨
+        ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim p)),
+          (SVal.array xs sh hn).find (.at ⟨(j : Int), hj⟩ .nil) = some y ∧
+          r = .value s y (H (be 32 slot) + j / (32 / s.bytes))
+            (32 - j % (32 / s.bytes) * s.bytes - s.bytes)) := by
+  obtain ⟨f, T, hf, p, n, xs, sh, hn, P, s, slot, hP, hr⟩ := deepDynRoots_read H C st r h
+  have hb' := SVal.find_all P (SFields.all_get hf hb) hP
+  rw [SVal.All_array] at hb'
+  exact ⟨f, T, hf, p, n, xs, sh, hn, P, s, slot, hP, dynRoots_read H s slot xs sh hn hb'.1 r hr⟩
 
 /-- On bounded storage (`bndH`; every reachable storage is, by `reachable_bnd`), every root of a
 contract's top-level dynamic value arrays is the length word of a root variable `x` holding

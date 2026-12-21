@@ -116,6 +116,7 @@ import Solidity.Backend.StructuredFlow.WhileReturnCompiler
 import Solidity.Backend.WorldCalls.ExternalCalls
 import Solidity.Backend.WorldCalls.PaymentControl
 import Solidity.Backend.WorldCalls.SourceCallHistory
+import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Frontend.ValidatorsExercised
 import Solidity.Correctness.Lowering.Sim.CoverageV4.Callee
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV5
