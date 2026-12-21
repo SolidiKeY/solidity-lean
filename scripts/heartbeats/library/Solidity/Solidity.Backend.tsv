@@ -1002,17 +1002,31 @@ Passes.AxiomPins	184525
 Passes.BitwiseValueContext	2751
 Passes.Boundary	1574
 Passes.Bytes.Coverage	63860
-Passes.Bytes.FullMachine.ExitObservation	27278
-Passes.Bytes.FullMachine.HeapRepresentation	16000
-Passes.Bytes.FullMachine.LocalFrame	22278
-Passes.Bytes.FullMachine.LocalFrameBase	11732
-Passes.Bytes.FullMachine.LocalInputStoreRead	3612
-Passes.Bytes.FullMachine.NumericMemory	15500
-Passes.Bytes.FullMachine.NumericSequence	6828
-Passes.Bytes.FullMachine.PhysicalFit	17957
-Passes.Bytes.FullMachine.ProducedExit	42221
-Passes.Bytes.FullMachine.ProducerEntry	41347
-Passes.Bytes.FullMachine.TerminalLifetime	4547
+Passes.Bytes.FullMachine.EntryRelocation	5057	c06a57018b78f631
+Passes.Bytes.FullMachine.EntryWrite	5337	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentEntry	10478	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentImageLossless	3302	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentInitialize	12991	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentIsolation	6258	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentTransfer	9729	c06a57018b78f631
+Passes.Bytes.FullMachine.ExitObservation	27294	c06a57018b78f631
+Passes.Bytes.FullMachine.FirstLocal	8838	c06a57018b78f631
+Passes.Bytes.FullMachine.HeapRepresentation	16009	c06a57018b78f631
+Passes.Bytes.FullMachine.LocalFrame	22278	c06a57018b78f631
+Passes.Bytes.FullMachine.LocalFrameBase	11732	c06a57018b78f631
+Passes.Bytes.FullMachine.LocalInputStoreRead	3612	c06a57018b78f631
+Passes.Bytes.FullMachine.NumericMemory	15500	c06a57018b78f631
+Passes.Bytes.FullMachine.NumericSequence	6828	c06a57018b78f631
+Passes.Bytes.FullMachine.PhysicalFit	17973	c06a57018b78f631
+Passes.Bytes.FullMachine.ProducedExit	42233	c06a57018b78f631
+Passes.Bytes.FullMachine.ProducerEntry	41350	c06a57018b78f631
+Passes.Bytes.FullMachine.TerminalLifetime	4549	c06a57018b78f631
+Passes.Bytes.FullMachine.WordImage	5250	c06a57018b78f631
+Passes.Bytes.FullMachine.WordRead	6762	c06a57018b78f631
+Passes.Bytes.FullMachine.WordSequence	6352	c06a57018b78f631
+Passes.Bytes.FullMachine.WordSequenceImage	6609	c06a57018b78f631
+Passes.Bytes.FullMachine.WordSequenceLossless	3009	c06a57018b78f631
+Passes.Bytes.FullMachine.WordWrite	10458	c06a57018b78f631
 Passes.Bytes.Stage	37457
 Passes.CaptureAliases	2047
 Passes.CaptureCases	7796

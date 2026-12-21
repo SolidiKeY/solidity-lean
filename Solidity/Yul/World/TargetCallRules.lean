@@ -4,15 +4,13 @@ import Solidity.Yul.World.AdapterRules
 /-! A concrete target-memory normal-return rule. Unlike the equation-indexed
 step-equality lemmas, its premises are the input/output port facts and actual
 producer invocation. The latter is still not a reachable Source callee proof.
-This is not an intrinsic Yul/G51 or resource adequacy rule. -/
+This is not an intrinsic Yul or resource adequacy rule. -/
 namespace Solidity.Yul.World.TargetMemory
 open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes)
 open Solidity.Backend.Environment (Memory readMemory writeBytes)
 
-/-- Exact full observed completion, complete output bytes, and every untouched
-memory byte, for either success or revert. No desired CallStep equation is a
-premise. Output-copy refusal is excluded by this concrete port's extent law. -/
+/-- Output-copy refusal is excluded by this concrete port's extent law. -/
 theorem call_output_box {D : Layout} {L T : Address → Solidity.Source.SPath → STy}
     (invoke : WorldPort D L T) (before : AdapterRules.Configuration Memory D L T)
     (parent : CallFrame) (kind : CallKind) (callee : Address)

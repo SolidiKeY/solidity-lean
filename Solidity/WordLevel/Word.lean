@@ -14,14 +14,12 @@ namespace Solidity.WordLevel
 
 open Solidity.Goals.Shrink
 
-/-- A word expression. -/
 inductive WExpr where
   | lit (n : Nat)
   | var (x : Nat)
   /-- The scalar of `w` bytes the view reads at `l`. -/
   | load (w : Nat) (l : Loc)
 
-/-- A word statement. -/
 inductive WStmt where
   | skip
   | seq (a b : WStmt)

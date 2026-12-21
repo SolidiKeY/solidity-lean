@@ -178,32 +178,32 @@ ExpressionUniqueness.YieldShape	12848
 ExpressionUniqueness.YieldSplit	5158
 Import	97482
 LibraryTryImport	30056
-LiteralGrammarH28.Body	10376
-LiteralGrammarH28.BodyControls	6042
-LiteralGrammarH28.BodyPins	2666
-LiteralGrammarH28.BoundaryControls	5678
-LiteralGrammarH28.BoundaryPins	3953
-LiteralGrammarH28.Classification	10280
-LiteralGrammarH28.EncodingValue	3481
-LiteralGrammarH28.FragmentCompleteness	1605
-LiteralGrammarH28.Fragments	2147
-LiteralGrammarH28.FullControls	25530
-LiteralGrammarH28.FullPins	56353	c06a57018b78f631
-LiteralGrammarH28.Global	7063
-LiteralGrammarH28.Hex	1923
-LiteralGrammarH28.HexControls	1238
-LiteralGrammarH28.HexEncoding	3548
-LiteralGrammarH28.HexPins	1672
+LiteralGrammarH28.Body	10376	c06a57018b78f631
+LiteralGrammarH28.BodyControls	6042	c06a57018b78f631
+LiteralGrammarH28.BodyPins	2666	c06a57018b78f631
+LiteralGrammarH28.BoundaryControls	5678	c06a57018b78f631
+LiteralGrammarH28.BoundaryPins	3953	c06a57018b78f631
+LiteralGrammarH28.Classification	10280	c06a57018b78f631
+LiteralGrammarH28.EncodingValue	3481	c06a57018b78f631
+LiteralGrammarH28.FragmentCompleteness	1605	c06a57018b78f631
+LiteralGrammarH28.Fragments	2147	c06a57018b78f631
+LiteralGrammarH28.FullControls	25530	c06a57018b78f631
+LiteralGrammarH28.FullPins	56337	c06a57018b78f631
+LiteralGrammarH28.Global	7063	c06a57018b78f631
+LiteralGrammarH28.Hex	1923	c06a57018b78f631
+LiteralGrammarH28.HexControls	1238	c06a57018b78f631
+LiteralGrammarH28.HexEncoding	3548	c06a57018b78f631
+LiteralGrammarH28.HexPins	1672	c06a57018b78f631
 LiteralGrammarH28.Lengths	5037	c06a57018b78f631
-LiteralGrammarH28.ModeGrammar	1624
-LiteralGrammarH28.ProofSafety	3891
-LiteralGrammarH28.Quoted	1674
-LiteralGrammarH28.Roundtrips	798
-LiteralGrammarH28.Scanner	6419
-LiteralGrammarH28.Split	5793
-LiteralGrammarH28.TaggedEncoding	2718
-LiteralGrammarH28.Utf8Shape	14764
-LiteralGrammarH28.WordTable	71129
+LiteralGrammarH28.ModeGrammar	1624	c06a57018b78f631
+LiteralGrammarH28.ProofSafety	3891	c06a57018b78f631
+LiteralGrammarH28.Quoted	1674	c06a57018b78f631
+LiteralGrammarH28.Roundtrips	798	c06a57018b78f631
+LiteralGrammarH28.Scanner	6419	c06a57018b78f631
+LiteralGrammarH28.Split	5793	c06a57018b78f631
+LiteralGrammarH28.TaggedEncoding	2718	c06a57018b78f631
+LiteralGrammarH28.Utf8Shape	14764	c06a57018b78f631
+LiteralGrammarH28.WordTable	71129	c06a57018b78f631
 NumericLiteralProofs.Audit	287399
 NumericLiteralProofs.Backfill	3326
 NumericLiteralProofs.Classification	1039
@@ -476,7 +476,7 @@ TypeGrammarH28.Counterexamples	6709	c06a57018b78f631
 TypeGrammarH28.Exactness	35385	c06a57018b78f631
 TypeGrammarH28.Layouts	3189	c06a57018b78f631
 TypeGrammarH28.ParserArrays	21199	c06a57018b78f631
-TypeGrammarH28.ParserBasics	7323
+TypeGrammarH28.ParserBasics	7323	c06a57018b78f631
 TypeGrammarH28.ParserChecks	7998	c06a57018b78f631
 TypeGrammarH28.ParserContexts	9989	c06a57018b78f631
 TypeGrammarH28.ParserDynamicClosure	12470	c06a57018b78f631
