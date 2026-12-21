@@ -14,7 +14,7 @@ namespace Solidity.Taclets.Calls
 
 open Solidity.Semantics
 
-/-- `i ^ 0` is `i`, at an `int256` (two's complement reads a word back as the
+/-- `x ^ 0` is `x`, at an `int256` (two's complement reads a word back as the
 integer it was). -/
 theorem uintBitwise_xor_zero_right (x : Int)
     (h : -57896044618658097711785492504343953926634992332820282019728792003956564819968 ≤ x) :
@@ -26,7 +26,7 @@ theorem uintBitwise_xor_zero_right (x : Int)
     simp only [uintBitwise, h0, Nat.xor_zero, signedOf]
     simp only [wordOf]; split <;> omega
 
-/-- `0 ^ i` is `i`, at an `int256`. -/
+/-- `0 ^ x` is `x`, at an `int256`. -/
 theorem uintBitwise_xor_zero_left (x : Int)
     (h : -57896044618658097711785492504343953926634992332820282019728792003956564819968 ≤ x) :
     uintBitwise (· ^^^ ·) 0 x = x := by
@@ -37,7 +37,7 @@ theorem uintBitwise_xor_zero_left (x : Int)
     simp only [uintBitwise, h0', Nat.zero_xor, signedOf]
     simp only [wordOf]; split <;> omega
 
-/-- `i ^ i` is `0`. -/
+/-- `x ^ x` is `0`. -/
 theorem uintBitwise_xor_self (x : Int) : uintBitwise (· ^^^ ·) x x = 0 := by
   cases x <;> simp [uintBitwise, signedOf, Nat.xor_self]
 
