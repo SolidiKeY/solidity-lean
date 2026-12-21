@@ -5,7 +5,7 @@ import Solidity.Lowering.V08.BoolErrorCompleteness
 import Solidity.Lowering.V08.BoolErrorControls
 
 /-!
-# Inhabited G38 statement and payload controls
+# Inhabited statement and payload controls
 
 These use the published populated source state and nonempty byte machine.
 Both pipeline modes execute actual source statements and checked terminal code.

@@ -467,3 +467,287 @@ export function validateExistingFinding(path, expected) {
     typeof saved.note === 'string' && findingVerdict(saved,compareFuzz(expected.lean,expected.reference)) === 'known-mismatch',
     'existing finding differs; review its baseline before continuing');
 }
+
+// ---------------------------------------------------------------------------
+// State-sensitive replay on one deployment (relation packet df2-state-relation/1.0.0-draft4).
+// Opt-in API for generated programs; `main` and `fuzzMain` do not call it.
+import {checkSubsetV2, solcLayoutV2, checkLayoutV2, layoutBatchCommandV2, leanLayoutsV2,
+  referenceBoundaryMachineV2, observeReferenceSequenceV2, stepVectorsV2, generatedManifestV2,
+  contextBatchCommandV2, checkContextV2, compareStateSequenceV2, sealReplayV2, checkReplayV2, referenceProfileV2,
+  boundaryObserverV2, ReplayIdentityError, canonicalWireV2, replayIdentityV2} from './state-observation.mjs';
+
+export const stateRelationV2 = 'df2-state-relation/1.0.0-draft4';
+const referenceSenderV2 = '0x' + '12'.repeat(20);
+
+function leanRun(dir, name, text, deadline) {
+  const remaining = Math.floor(deadline - performance.now());
+  require(remaining > 0, 'batch deadline');
+  const file = resolve(dir, name);
+  writeFileSync(file, text);
+  return execFileSync('lake', ['env', 'lean', '--tstack=131072', '-j1', file],
+    {cwd:ROOT, env:{...process.env, LEAN_NUM_THREADS:'1'}, encoding:'utf8', timeout:remaining, maxBuffer:64 * 1024 * 1024});
+}
+
+/** The Lean build the observations come from: the toolchain, the committed tree of
+ * `Solidity/` and the digest of any uncommitted change to it or the build files. */
+function leanBuildV2() {
+  const git = args => execFileSync('git', args, {cwd:ROOT, encoding:'utf8', maxBuffer:256 * 1024 * 1024});
+  return {toolchain:readFileSync(resolve(ROOT, 'lean-toolchain'), 'utf8').trim(),
+    tree:git(['rev-parse', 'HEAD:Solidity']).trim(),
+    uncommitted:sha(git(['diff', 'HEAD', '--', 'Solidity', 'lakefile.toml', 'lean-toolchain']) +
+      git(['ls-files', '--others', '--exclude-standard', '--', 'Solidity']))};
+}
+
+/** The relation context of a sequence whose step 0 created the contract. */
+function sequenceContext(sequence, deployed) {
+  const before = sequence.reached[0].boundaries.before.world;
+  return {target:sequence.reached[0].created, sender:referenceSenderV2,
+    senderBefore:BigInt(before.accounts.find(a => a.address === referenceSenderV2)?.account?.balance ?? '0'),
+    accountsBefore:before.accounts.filter(a => a.account !== null).map(a => a.address), deployed, timestamp:0n};
+}
+
+/** Each record `{program, calls}` (contract `Generated`; `calls` are canonical
+ * signatures without arguments, static returns) runs on one deployment on both sides:
+ * the v1 subset (§1a) and layout admission (L) gate it; the reference sequence comes
+ * first and its outcomes are the Lean vectors' expectations; the Lean profile batch
+ * records each boundary (`observing`); `compareStateSequenceV2` gives the verdict.
+ * Results keep input order: `invalid` (unadmitted, never a mismatch), `blocked` (a
+ * tool failed or the deadline passed), or the comparison with its sealed replay
+ * identity: the fixture with the batch manifest the Lean rows carry (so a record
+ * replays within its batch, `replayStateSequenceBatch`), the source, the calls, the
+ * compiler (the pinned hash enforced by `compiler()`, the version measured from solc's
+ * metadata, the variant) and the observation (reference machine, profile, observer,
+ * relation, Lean build). One Lean process derives every layout (one per record when
+ * that fails) and one runs the observed batch; if it fails every ready record is blocked. */
+export async function stateSequenceBatch(records, compile, work, timeout = 300000) {
+  const results = new Array(records.length), ready = [];
+  const deadline = performance.now() + timeout;
+  const unsupported = reason => ({status:'invalid', reason});
+  for (const [i, record] of records.entries()) {
+    try {
+      require(typeof record?.program === 'string' && Array.isArray(record.calls) && record.calls.length > 0 &&
+        record.calls.every(c => typeof c === 'string' && /^[A-Za-z_][A-Za-z0-9_]*\(\)$/.test(c)), 'unsupported state sequence');
+      const prepared = prepareFuzz(record, compile);
+      if (prepared.status !== 'ready') { results[i] = prepared; continue; }
+      const sources = {'generated.sol':{content:record.program}, 'Empty.sol':{content:'pragma solidity 0.8.38;'}};
+      const meta = compile({language:'Solidity', sources, settings:{viaIR:prepared.variant.viaIR,
+        optimizer:{enabled:prepared.variant.optimizer, runs:200}, evmVersion:'osaka', libraries:{}, remappings:[],
+        metadata:{appendCBOR:false}, outputSelection:{'*':{'*':['abi', 'metadata', 'storageLayout',
+          'evm.deployedBytecode.immutableReferences', 'evm.deployedBytecode.object']}}}}).contracts?.['generated.sol']?.Generated;
+      require(meta?.evm?.deployedBytecode?.object === prepared.artifact.deployedBytecode.object, 'layout compilation differs');
+      const version = JSON.parse(meta.metadata).compiler.version;
+      require(COMPILERS[1].version.startsWith(version + '.'), 'compiler version differs from the pin: ' + version);
+      const subset = checkSubsetV2(meta.storageLayout);
+      if (subset.status !== 'admitted') { results[i] = {status:'invalid', reason:subset.reason, subset}; continue; }
+      const ids = prepared.artifact.methodIdentifiers;
+      if (!record.calls.every(c => /^[0-9a-f]{8}$/.test(ids[c] ?? ''))) { results[i] = unsupported('call without an external selector'); continue; }
+      // §3 v1: static return types only (value types and fixed arrays of them).
+      const staticType = /^(bool|address|u?int[0-9]*|bytes([1-9]|[12][0-9]|3[0-2]))(\[[0-9]+\])*$/;
+      const outputs = c => meta.abi.find(f => f.type === 'function' && f.name + '()' === c && f.inputs.length === 0)?.outputs;
+      if (!record.calls.every(c => outputs(c)?.every(o => staticType.test(o.type)))) {
+        results[i] = unsupported('dynamic or tuple return (static returns only)'); continue;
+      }
+      require(performance.now() < deadline, 'batch deadline');
+      const sequence = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), [
+        {identity:'deploy', to:null, data:'0x' + prepared.artifact.bytecode.object},
+        ...record.calls.map((c, k) => ({identity:'call' + k, to:{deployed:'0'}, data:'0x' + ids[c]}))]);
+      let vectors;
+      try { vectors = stepVectorsV2(sequence, record.calls); }
+      catch (error) { results[i] = unsupported(String(error)); continue; }
+      ready.push({i, record, prepared, meta, version, sequence, vectors});
+    } catch (error) { results[i] = {status:'blocked', reason:String(error)}; }
+  }
+  if (!ready.length) return results;
+  const dir = mkdtempSync(resolve(work, 'state-'));
+  try {
+    const lean = leanBuildV2();
+    const fixtures = ready.map((r, j) => {
+      const fixture = resolve(dir, `${j}.json`);
+      writeFileSync(fixture, JSON.stringify(r.prepared.fixture));
+      return fixture;
+    });
+    // A layout the Lean importer cannot derive leaves only its own record unadmitted.
+    let layouts;
+    try {
+      layouts = leanLayoutsV2(leanRun(dir, 'Layout.lean',
+        layoutBatchCommandV2(fixtures.map(fixture => ({fixture, contract:'Generated'}))), deadline), ready.length);
+    } catch {
+      layouts = fixtures.map((fixture, j) => {
+        try { return leanLayoutsV2(leanRun(dir, `Layout${j}.lean`, layoutBatchCommandV2([{fixture, contract:'Generated'}]), deadline), 1)[0]; }
+        catch (error) { return {error:String(error)}; }
+      });
+    }
+    const manifest = resolve(dir, 'manifest.json'), input = resolve(dir, 'jobs.json'), output = resolve(dir, 'rows.json');
+    const manifestText = JSON.stringify(generatedManifestV2(fixtures));
+    writeFileSync(manifest, manifestText);
+    writeFileSync(input, JSON.stringify(ready.map((r, j) => ({path:String(j), fixture:fixtures[j], contract:'Generated',
+      pipeline:'legacy', vectors:r.vectors}))));
+    leanRun(dir, 'Batch.lean', contextBatchCommandV2(manifest, input, output, {observe:true}), deadline);
+    const rows = JSON.parse(readFileSync(output, 'utf8'));
+    require(Array.isArray(rows) && rows.length === ready.length && rows.every((r, j) => r.path === String(j)),
+      'Lean batch identity mismatch');
+    for (const [j, r] of ready.entries()) {
+      try {
+        if (layouts[j].error !== undefined) { results[r.i] = {status:'blocked', reason:'Lean layout: ' + layouts[j].error}; continue; }
+        const admission = checkLayoutV2(solcLayoutV2(r.meta.storageLayout), layouts[j]);
+        if (admission.status !== 'admitted') { results[r.i] = {status:'invalid', reason:'layout not admitted', admission}; continue; }
+        const components = {
+          fixture:{manifestSha256:sha(manifestText), sha256:sha(readFileSync(fixtures[j]))},
+          source:{sha256:sha(r.record.program)}, calls:r.sequence.calls,
+          compiler:{pin:COMPILERS[1].sha256, version:r.version, variant:mode(r.prepared.variant)},
+          observation:{machine:r.sequence.machine, context:referenceProfileV2, observer:boundaryObserverV2,
+            relation:stateRelationV2, lean}};
+        checkContextV2(components, [rows[j]]);
+        const context = sequenceContext(r.sequence, {object:r.prepared.artifact.deployedBytecode.object,
+          immutableReferences:r.meta.evm.deployedBytecode.immutableReferences});
+        const comparison = compareStateSequenceV2(layouts[j].storage, rows[j], r.sequence, context, r.record.calls);
+        results[r.i] = {status:comparison.status, comparison, components, seal:sealReplayV2(components, r.sequence),
+          sequence:r.sequence};
+      } catch (error) { results[r.i] = {status:'blocked', reason:String(error)}; }
+    }
+  } catch (error) {
+    for (const r of ready) results[r.i] ??= {status:'blocked', reason:String(error)};
+  } finally { rmSync(dir, {recursive:true, force:true}); }
+  return results;
+}
+
+/** Replay saved state-sequence results: re-run the same records as one batch (the
+ * identity binds the batch manifest) and check each sealed identity with
+ * `checkReplayV2`; a changed component throws `ReplayIdentityError`. Per record:
+ * `replayed` (same reference sequence and verdict), `nondeterministic` (the sequence
+ * or the verdict differs under the same identity), `unreplayable` (no sealed result
+ * now, e.g. now unadmitted or blocked; `result` says why), or `unsealed` (the saved
+ * result was itself unadmitted or blocked, so there is no identity to check). */
+export async function replayStateSequenceBatch(saved, records, compile, work, timeout = 300000) {
+  require(Array.isArray(saved) && Array.isArray(records) && saved.length === records.length && saved.length > 0,
+    'one saved result per record');
+  const now = await stateSequenceBatch(records, compile, work, timeout);
+  return now.map((result, i) => {
+    // Only a comparison is sealed; a saved verdict without its seal is no replay record.
+    if (!saved[i]?.seal) {
+      if (['agree', 'mismatch', 'inconclusive'].includes(saved[i]?.status))
+        throw new ReplayIdentityError('saved result ' + i + ' has no sealed identity', ['observation']);
+      return {status:'unsealed', verdict:result.status, result};
+    }
+    if (!result.seal) return {status:'unreplayable', result};
+    const replay = checkReplayV2(saved[i].seal, result.components, result.sequence);
+    const status = replay === 'replayed' && result.status === saved[i].status ? 'replayed' : 'nondeterministic';
+    return {status, verdict:result.status, result};
+  });
+}
+
+/** The cause of a state-sequence mismatch, as minimization keeps it: the kind at the
+ * first violation (`creation-lean` / `creation-reference` for the side whose creation
+ * failed, `outcome-status` / `outcome-data`, `panic`, `evm-failure:<exception>` for a
+ * reference failure other than revert, or `state`), and for `state` each failed
+ * relation as relation:kind:path:reason, without the values (deleting an earlier call
+ * may change a value, not the cause). `key` is that cause as one string. */
+export function stateTriage(result) {
+  require(result?.status === 'mismatch' && Number.isInteger(result.comparison?.at), 'only mismatches are triaged');
+  const step = result.comparison.steps[result.comparison.at];
+  const reason = String(step?.reason ?? '');
+  const kind = /^triage: /.test(reason) ? 'evm-failure:' + reason.slice('triage: reference '.length) :
+    reason === 'outcome' ? (step.lean?.failed === (step.reference?.status === 'failed') ? 'outcome-data' : 'outcome-status') :
+    reason === 'Lean panic' ? 'panic' : reason === 'Lean deployment failed' ? 'creation-lean' :
+    reason === 'the reference creation failed' ? 'creation-reference' : 'state';
+  const relations = kind !== 'state' ? [] : [...new Set((step.failures ?? []).map(f =>
+    [f.relation, f.kind, f.path ?? '', f.reason ?? ''].join(':')))].sort();
+  require(kind !== 'state' || relations.length > 0, 'state mismatch without failed relations');
+  return {at:result.comparison.at, kind, relations, key:[kind, ...relations].join('|')};
+}
+
+/** Call-sequence minimization for a mismatching record, by the same cause
+ * (`stateTriage` key): first the calls after the first violation are dropped (a
+ * candidate like any other, kept only if the cause is unchanged), then single calls are
+ * deleted to a fixed point, each round's candidates evaluated in one batch. `1-minimal`
+ * is claimed only at a fixed point where every candidate of the last round was
+ * evaluated (none blocked) before the deadline; otherwise the scope says why not. A
+ * quarter of `timeout` is kept for the final run of the record alone, so its sealed
+ * identity replays alone; if that run is blocked, `result` is null. The program is not
+ * reduced here (family minimizers reduce programs). `evaluate` defaults to
+ * `stateSequenceBatch` (records, compile, work, timeout). */
+export async function minimizeStateSequence(record, compile, work, {timeout = 300000, evaluate = stateSequenceBatch} = {}) {
+  const deadline = performance.now() + timeout, reserve = timeout / 4;
+  const run = async (batch, until) => evaluate(batch, compile, work, Math.max(1, Math.floor(until - performance.now())));
+  const [first] = await run([record], deadline - reserve);
+  const cause = stateTriage(first).key;
+  const same = r => r?.status === 'mismatch' && stateTriage(r).key === cause;
+  let best = record, attempts = 1, unknown = false, fixed = false;
+  const at = first.comparison.at;
+  if (at >= 1 && at < record.calls.length) {
+    const cut = {...record, calls:record.calls.slice(0, at)};
+    const [r] = await run([cut], deadline - reserve); attempts++;
+    if (same(r)) best = cut;
+  }
+  while (best.calls.length > 1 && performance.now() < deadline - reserve) {
+    const candidates = best.calls.map((_, k) => ({...best, calls:best.calls.filter((__, j) => j !== k)}));
+    const results = await run(candidates, deadline - reserve); attempts += candidates.length;
+    const k = results.findIndex(same);
+    if (k >= 0) { best = candidates[k]; continue; }
+    unknown = results.some(r => r?.status === 'blocked');
+    fixed = true;
+    break;
+  }
+  const [result] = await run([best], deadline); attempts++;
+  if (result?.status !== 'blocked') require(same(result), 'minimized record does not reproduce the mismatch');
+  const scope = best.calls.length === 1 || (fixed && !unknown) ? '1-minimal' :
+    unknown ? 'not minimal: a candidate was blocked' : 'not minimal: deadline reached';
+  return {record:best, result:result?.status === 'blocked' ? null : result, attempts, cause,
+    scope:scope + ' under call deletion for one cause; program not reduced'};
+}
+
+/** A saved state-sequence finding: the record, its triage, the comparison up to the
+ * first violation, and the sealed replay identity (which covers the record, not the
+ * triage: the triage is recomputed on replay). Untriaged as a semantic claim. */
+export function stateFinding(record, result, scope) {
+  require(result?.seal && result.components, 'a finding needs a sealed result');
+  const triage = stateTriage(result);
+  const data = {schema:'df2-state-finding/1', program:record.program, calls:record.calls, triage,
+    steps:result.comparison.steps.slice(0, triage.at + 1), status:result.status, seal:result.seal,
+    components:result.components, variant:variants[0], note:'Untriaged state disagreement; ' + scope};
+  const hash = sha(JSON.stringify([data.program, data.calls, data.variant])).slice(0, 24);
+  return {name:`state-${hash}.json`, data};
+}
+
+/** `fixed` (now agrees), `known-mismatch` (same first violation and cause),
+ * `changed-mismatch`, or `blocked` (anything else, including now unadmitted). */
+export function stateFindingVerdict(saved, actual) {
+  require(typeof saved?.triage?.key === 'string' && Number.isInteger(saved.triage.at), 'finding without triage');
+  if (actual?.status === 'agree') return 'fixed';
+  if (actual?.status !== 'mismatch') return 'blocked';
+  const now = stateTriage(actual);
+  return now.at === saved.triage.at && now.key === saved.triage.key ? 'known-mismatch' : 'changed-mismatch';
+}
+
+/** Replay one saved finding by its sealed identity (`replayStateSequenceBatch`): a
+ * changed component throws `ReplayIdentityError`. Under the same identity the verdict is
+ * `known-mismatch` when it replays, `nondeterministic` when the reference sequence or
+ * the verdict changed, `blocked` when no sealed result came back. Opt-in
+ * `acrossLeanBuilds` (off by default): when the only changed component is the
+ * observation's Lean build (toolchain, `Solidity/` tree or uncommitted change), with
+ * every other component, the rest of the observation and the reference-sequence digest
+ * byte-identical to the saved ones, the verdict is judged anew (`stateFindingVerdict`)
+ * with replay `lean-build-changed`, so a Lean fix can show `fixed`. */
+export async function replayStateFinding(saved, compile, work, {timeout = 300000, acrossLeanBuilds = false} = {}) {
+  require(saved?.schema === 'df2-state-finding/1' && saved.status === 'mismatch' && saved.seal &&
+    saved.components !== null && typeof saved.components === 'object', 'unsupported state finding');
+  require(acrossLeanBuilds === true || acrossLeanBuilds === false, 'acrossLeanBuilds flag');
+  require(canonicalWireV2(replayIdentityV2(saved.components)) === canonicalWireV2(saved.seal.identity),
+    'saved components differ from the seal');
+  const deadline = performance.now() + timeout;
+  const record = {program:saved.program, calls:saved.calls};
+  try {
+    const [replay] = await replayStateSequenceBatch([{status:saved.status, seal:saved.seal}], [record], compile, work, timeout);
+    const verdict = replay.status === 'replayed' ? stateFindingVerdict(saved, replay.result) :
+      replay.status === 'nondeterministic' ? 'nondeterministic' : 'blocked';
+    return {verdict, replay:replay.status, result:replay.result};
+  } catch (error) {
+    if (!acrossLeanBuilds || !(error instanceof ReplayIdentityError) || error.changed?.join() !== 'observation') throw error;
+    const [now] = await stateSequenceBatch([record], compile, work, Math.max(1, Math.floor(deadline - performance.now())));
+    if (!now.seal) return {verdict:'blocked', replay:'unreplayable', result:now};
+    const strip = c => canonicalWireV2({...c, observation:{...c.observation, lean:null}});
+    if (strip(now.components) !== strip(saved.components)) throw error;
+    if (now.seal.sequence !== saved.seal.sequence) return {verdict:'nondeterministic', replay:'nondeterministic', result:now};
+    return {verdict:stateFindingVerdict(saved, now), replay:'lean-build-changed', result:now};
+  }
+}

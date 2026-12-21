@@ -6,7 +6,7 @@ CompleteVerification	9528
 Counterexample	89218
 CreationTryReplay	8201
 DiffTest	13005
-DifferentialObservationV2	62015	c06a57018b78f631
+DifferentialObservationV2	62078	c06a57018b78f631
 DirectArithmetic	7649
 DirectRuntime	14931	c06a57018b78f631
 Elementary	47919
@@ -24,7 +24,7 @@ GoalPins.EncodeTerms	5995
 GoalPins.EncodingPlan	102944
 GoalPins.Laws	417
 GoalPins.ObservedCorrect	83
-GoalPins.Split	5465
+GoalPins.Split	5465	c06a57018b78f631
 Houdini	11264	c06a57018b78f631
 Inspect	6351
 Latex	45647
@@ -47,7 +47,7 @@ SmtRefute.Run	9243	c06a57018b78f631
 SolCases	8996
 SourceCounterexample	19316
 Taclet	7509
-Upstream	53055	c06a57018b78f631
+Upstream	67677	c06a57018b78f631
 UpstreamEntry	9157
 VerifierMetadata	8239
 Verify	7832

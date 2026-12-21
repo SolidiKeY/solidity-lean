@@ -193,7 +193,7 @@ Chains.MemoryToStorage	167442
 Chains.Payment	17937
 Chains.Storage	270576
 Chains.StorageArrays	104265
-Chains.StorageCoverage	494951
+Chains.StorageCoverage	494951	c06a57018b78f631
 Chains.StorageDelete	256303
 Chains.StorageToMemory	67665
 CheckedLinear	157972
@@ -295,7 +295,7 @@ DecisionVerdictData	88
 DecisionWrittenMemory	182827
 DeclarationReduction	47148
 DependentReduction	210554
-DifferentialObservationV2	59862	c06a57018b78f631
+DifferentialObservationV2	64208	c06a57018b78f631
 Docs.HistoryPurgedShapes	518
 Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
@@ -343,7 +343,8 @@ Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
-Goals.OffCriticalPath	46146	c06a57018b78f631
+Goals.LoweringSessionV2	258	c06a57018b78f631
+Goals.OffCriticalPath	46219	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9316
@@ -351,7 +352,7 @@ Goals.PartialVerificationSound	7117	c06a57018b78f631
 Goals.Pins	229024	c06a57018b78f631
 Goals.Plan	1	c06a57018b78f631
 Goals.Playground	2571	c06a57018b78f631
-Goals.ProseCalibrated	5708	c06a57018b78f631
+Goals.ProseCalibrated	5707	c06a57018b78f631
 Goals.ReentrancyShowcase	53631
 Goals.Shrink	16
 Goals.SoundnessRedTeam	23979	c06a57018b78f631
@@ -362,7 +363,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13376	c06a57018b78f631
+Goals.VerifierPackageIndependent	13385	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
@@ -382,8 +383,11 @@ Lowering.Sim.AssociationV2.Recursive.CallerCoverage	12067
 Lowering.Sim.CalleeResidualV4	24873
 Lowering.Sim.CalleeResidualV4.Constructor	202414
 Lowering.Sim.ConstructorV4	50323
+Lowering.Sim.CoverageV4.Callee	8460	c06a57018b78f631
 Lowering.Sim.DiagramV4	12481
 Lowering.Sim.DiagramV4.Freshness	412
+Lowering.Sim.DiagramV5	48999	c06a57018b78f631
+Lowering.Sim.SessionLiftV4.Refusal	1592376	c06a57018b78f631
 Lowering.Sim.UncheckedV2.PowerCaptureTransport.SignedNarrowAggregate	1519
 Lowering.Sim.UncheckedV2.ProducerNegation	35782
 Lowering.Sim.UncheckedV2.ProducerPower	263971
@@ -517,6 +521,7 @@ ReadRealization	3268
 ReadTrace	42798
 RecursiveCopy	16880
 RecursiveStorage	15459
+RedTeam.Backend.YulCommentCarriageReturn	389	c06a57018b78f631
 RedTeam.Calculus.DiamondRecursion	6234
 RedTeam.Calculus.NotationAndPrecedence	4062
 RedTeam.Calculus.NotationHiddenBinder	4701
@@ -560,6 +565,7 @@ Roadmap.V16.SessionControls	7737
 ScopedRuns	2804
 Site.Playground.Compose	25495	c06a57018b78f631
 Site.Playground.CoveredRetry	73831	c06a57018b78f631
+Site.Playground.LoopReturn	1979	c06a57018b78f631
 Site.Playground.LowerUnroll	5070	c06a57018b78f631
 Site.Playground.Refuses	22203	c06a57018b78f631
 Site.Playground.RetryAgree	64030	c06a57018b78f631
@@ -580,6 +586,7 @@ SolkeyOpen.SolcSmtControlFlow	4625
 SolkeyOpen.SolcStructsMappings	1568
 SolkeyOpen.SolcTypes	41590
 Source.AggregateTraversal	1478
+Source.DispatchTraversal	33081	c06a57018b78f631
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
@@ -798,6 +805,7 @@ TotalSpecs.Benchmarks	243073	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TypedLinear	12422
 Verify	170116
+WordLevel.Extension.IntrinsicRun	4478	c06a57018b78f631
 WordLevel.Extension.LocalArithmetic	8318	c06a57018b78f631
 WordLevel.Reads	32	c06a57018b78f631
 WordLevel.Toggle	2408	c06a57018b78f631
