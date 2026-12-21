@@ -130,7 +130,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `SolcValidation/IrCensusCreation.lean`, `SolcValidation/IrCensusDeployed.lean`, `SolcValidation/IrLinkedCode.lean`, `SolcValidation/IrCensusTree.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `SolcValidation/IrCensusMaps.lean`, `SolcValidation/IrCensusTransfer.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `SolcValidation/IrCensusUnique.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
-| `SolcValidation/IrExpEvm.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `SolcValidation/IrErase.lean`, `SolcValidation/IrCensusParse.lean` | [validation-topic-solc-ir-certification-and-helper-simulation.md](frontend.d/validation-topic-solc-ir-certification-and-helper-simulation.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/JsonFields.lean` | [validation-topic-solc-json-field-readers.md](frontend.d/validation-topic-solc-json-field-readers.md) |  |
 | `Correctness/Frontend/ValidatorsExercised/YulStructural.lean` | [validation-topic-yul-ast-structure-and-scope.md](frontend.d/validation-topic-yul-ast-structure-and-scope.md) |  |

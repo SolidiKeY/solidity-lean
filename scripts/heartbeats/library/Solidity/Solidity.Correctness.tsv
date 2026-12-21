@@ -431,8 +431,12 @@ Lowering.Unchecked.WrappingArithmetic	8822
 Panic.Capture	18505	c06a57018b78f631
 Panic.Dispatch	35740	c06a57018b78f631
 Panic.Guards.Arith	40558	c06a57018b78f631
+Panic.Guards.State	9740	c06a57018b78f631
 Panic.Main	3653	c06a57018b78f631
 Panic.Provenance	13107	c06a57018b78f631
+Panic.Provenance.Control	6578	c06a57018b78f631
+Panic.Provenance.Eval	11114	c06a57018b78f631
+Panic.Provenance.Updates	16044	c06a57018b78f631
 Sim.Examples	1350
 Sim.Lang	397
 Sim.Observation	1786

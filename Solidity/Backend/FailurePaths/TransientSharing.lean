@@ -1,5 +1,5 @@
 import Solidity.Backend.Transient.CallbackObservation
-import Solidity.Backend.Transient.SourceFrames
+import Solidity.Backend.Transient.Controls
 
 /-! Selected-slot sharing under supplied source frames. All target bodies
 execute the existing P7 run; observations are taken before finish restores the
