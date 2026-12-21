@@ -211,19 +211,10 @@ theorem Derivation.complete {ctx category term} (d : @Derivation ctx category te
     rw [ih]
     rfl
 
-theorem check_accepts_iff {category} (ctx : Context) (term : Syn category) :
-    (∃ d, check ctx term = .ok d) ↔ Nonempty (Derivation ctx term) :=
-  ⟨fun ⟨d, _⟩ => ⟨d⟩, fun ⟨d⟩ => ⟨d, d.complete⟩⟩
-
-/-- Assembly roots have neither a Yul function nor a Yul loop, even when the
-surrounding Solidity source is itself a function/loop. -/
 def rootContext : Context := ⟨false, .outside⟩
 
 def checkBlock (body : Syn (.list .yulStmt)) :
     Except Error (Derivation rootContext body) := check rootContext body
 
-theorem checkBlock_accepts_iff (body : Syn (.list .yulStmt)) :
-    (∃ d, checkBlock body = .ok d) ↔ Nonempty (Derivation rootContext body) :=
-  check_accepts_iff rootContext body
 
 end Solidity.Yul.Placement

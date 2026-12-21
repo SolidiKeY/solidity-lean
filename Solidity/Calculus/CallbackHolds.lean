@@ -171,11 +171,7 @@ def holdsT (ts : TransferSem C) {Γ : Ctx} (σ : State C Γ) (φ : Fml C Γ) : P
 /-- Fml.Valid under a transfer semantics. -/
 def ValidT (ts : TransferSem C) (φ : Fml C []) : Prop := ∀ σ : State C [], holdsT ts σ φ
 
-theorem validT_noCallback {I : Invariant C} {φ : Fml C []} :
-    ValidT (.noCallback I) φ ↔ ValidC I φ false := Iff.rfl
 
-theorem validT_withCallback {I : Invariant C} {φ : Fml C []} :
-    ValidT (.withCallback I) φ ↔ ValidC I φ := Iff.rfl
 
 /-! ## The deterministic run, through the frames -/
 

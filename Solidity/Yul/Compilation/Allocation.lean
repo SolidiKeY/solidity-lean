@@ -36,13 +36,6 @@ theorem Slots.extend_at {n : Nat} (s : Slots n) (k : Nat) (i : Fin n) :
   simp only [Slots.at, extend]
   omega
 
-theorem Slots.relocate {n : Nat} (s : Slots n) (delta : Nat) (i : Fin n) :
-    (Slots.at (n := n) ⟨delta + s.base⟩ i) = delta + s.at i := by
-  simp only [Slots.at]
-  omega
-
-/-- Allocation footprint only. Arguments/results are indexed by arity;
-this does not prescribe V12's runtime calling convention. -/
 structure Frame (args results locals : Nat) where
   base : Nat
 
@@ -86,16 +79,7 @@ theorem Frame.caller_below_locals {a r l n : Nat} (s : Slots n) (i : Fin n)
   simp only [Frame.local]
   omega
 
-/-- Arithmetic result-height accounting only. Argument consumption and execution
-are separate obligations, expressed for numeric slices in `Slices.lean`. -/
-def returnHeight (tail results : Nat) : Nat := tail + results
 
-theorem returnHeight_compose (tail a b : Nat) :
-    returnHeight (returnHeight tail a - a) b = tail + b := by
-  simp only [returnHeight]
-  omega
-
-/-- Distinct allocated label identities remain distinct under placement. -/
 def label {n : Nat} (base : Nat) (i : Fin n) : Nat := base + i.val
 
 theorem label_injective {n : Nat} (base : Nat) (i j : Fin n)

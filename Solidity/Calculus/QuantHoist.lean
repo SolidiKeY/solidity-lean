@@ -166,10 +166,6 @@ theorem HoistSpec.nil {bs : List Parameter} {n bound : Nat} {s : Srt} (t : LTm C
     HoistSpec bs n bound t (t, []) :=
   ⟨rfl, (fun _ h => nomatch h), (fun _ h => nomatch h), (fun _ h => nomatch h), fun _ _ _ => rfl⟩
 
-theorem range'_append_len (n a b : Nat) : List.range' n a ++ List.range' (n + a) b = List.range' n (a + b) := by
-  rw [List.range'_append_1]
-
-/-- Two specs side by side. -/
 theorem HoistSpec.keys_append {n : Nat} (l₁ l₂ : List (HDef C))
     (h₁ : l₁.map (·.m) = List.range' n l₁.length) (h₂ : l₂.map (·.m) = List.range' (n + l₁.length) l₂.length) :
     (l₁ ++ l₂).map (·.m) = List.range' n (l₁ ++ l₂).length := by

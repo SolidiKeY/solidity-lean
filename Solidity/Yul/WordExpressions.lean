@@ -219,35 +219,5 @@ theorem modal_call {F n sig} (mode : Modality) (model : Model F) (function : Mem
       exact ⟨max lo hi+1,_,call_completed model function args vars inputs result arguments bodyRan,after⟩
 
 
-/-- Finite frame witnesses may use this helper; the unconditional modal_call
-proof above does not assume a body result or use this completion premise. -/
-theorem frame_completed {F n sig fuel} (mode : Modality) (model : Model F) (function : Member F sig)
-    (inputs : Values sig.args) (post : Values sig.rets → Fml n) (vars : Values n)
-    (result : Outcome ⟨true,false⟩ (sig.args+sig.rets))
-    (done : evalStmt fuel (calledModel model function).environment (calledModel model function).words
-      (calledProgram model function).code (calledProgram model function).words
-      (extendValues inputs (fun _ : Fin sig.rets => word 0)) = some result) :
-    (callFrame mode model function post inputs).holds vars ↔
-      (post (dropValues sig.args result.vars)).holds vars := by
-  rw [callFrame_iff]
-  cases mode with
-  | box =>
-    constructor
-    · intro all; exact all fuel result done
-    · intro after other actual ran
-      have same := evalStmt_completed_unique (calledModel model function).environment
-        (calledModel model function).words (calledProgram model function).code (calledProgram model function).words
-        (extendValues inputs (fun _ : Fin sig.rets => word 0)) done ran
-      cases same
-      exact after
-  | diamond =>
-    constructor
-    · rintro ⟨other,actual,ran,after⟩
-      have same := evalStmt_completed_unique (calledModel model function).environment
-        (calledModel model function).words (calledProgram model function).code (calledProgram model function).words
-        (extendValues inputs (fun _ : Fin sig.rets => word 0)) done ran
-      cases same
-      exact after
-    · intro after; exact ⟨fuel,result,done,after⟩
 
 end Solidity.Yul.Logic

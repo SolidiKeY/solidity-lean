@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.JointSequential
+import Solidity.Yul.Views.JointMemory
 
 /-! Concrete canonical object decoding for the existing intrinsic heap inventory.
 No second source state or untyped IR. The result contains actual indexed Data,
@@ -89,15 +89,5 @@ def decodeInventoryObject {E : Source.Env} {h : Source.Heap E.layout} (p : Place
   | struct l name => exact snapshotStruct p es l name m base
   | _ => exact none
 
-theorem snapshotArray_actual_bound {E : Source.Env} {h : Source.Heap E.layout} (p : Placement h) (a : Nat)
-    {l : Source.DataLoc} {τ : Source.STy} {k : Option Nat} (n : Nat) (hl : ∀ z, k = some z → z = n)
-    (old : Fin n → Source.Data E.layout τ) (found : h.get a = some ⟨.array l τ k,.array n hl old⟩)
-    (m : ByteView) : arrayLengthChoice k m (p.address a) < 2^256 := by
-  cases k with
-  | none => exact (mload m (p.address a)).isLt
-  | some z =>
-    have eq := hl z rfl
-    subst z
-    exact array_length_from_placement p a n hl old found
 
 end Solidity.Yul.Views

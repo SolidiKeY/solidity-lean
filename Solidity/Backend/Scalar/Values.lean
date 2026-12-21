@@ -22,13 +22,6 @@ structure ClosedCertificate (e : Val C Γ p) where
   source : ∀ σ : State C Γ, e.evalT σ = .ok value
   target : ∀ tail : Stack, run code tail = some (encodeValue p value :: tail)
 
-/-- Typed numeric literal selection carries the original intrinsic range proof. -/
-def numericLiteral (p : PrimTy) (n : Int) (h : p.inRange n = true) :
-    ClosedCertificate (C := C) (Γ := Γ) (.simple (.lit n h)) where
-  value := PrimTy.ofLit p n h
-  code := literal p (PrimTy.ofLit p n h)
-  source := fun _ => rfl
-  target := literal_correct p (PrimTy.ofLit p n h)
 
 def boolLiteral (b : Bool) :
     ClosedCertificate (C := C) (Γ := Γ) (.simple (.bool b)) where

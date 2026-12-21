@@ -77,27 +77,12 @@ theorem stopped_collision_le {s : List Nat → α} {dom : List α}
       q * (q - 1) * N ^ dom.length :=
   two_mul_eager_stopped_le hs N q τ hτ
 
-theorem zero_queries (s : List Nat → α) (dom : List α) (N L : Nat) (roots : List Nat) :
-    (tuples N dom.length).countP (eagerPremiseFails s dom N L roots 0) = 0 := by
-  apply List.countP_eq_zero.mpr
-  intro g _ hg
-  exact (of_decide_eq_true hg) ⟨CollisionFree.nil, RegionsDisjoint.nil⟩
 
-theorem one_query_collision (s : List Nat → α) (dom : List α) (N : Nat) :
-    (tuples N dom.length).countP (eagerCollides s dom 1) = 0 := by
-  apply List.countP_eq_zero.mpr
-  intro g _ hg
-  have hc : CollisionFree (oracleOf dom g) (eagerQueries s (oracleOf dom g) 1) :=
-    CollisionFree.singleton _
-  exact (of_decide_eq_true hg) hc
 
 theorem one_query_root_hit :
     (tuples 2 1).countP (eagerPremiseFails (fun _ => (0 : Nat)) [0] 2 1 [0] 1) = 1 := by
   decide
 
-theorem one_query_region_hit :
-    (tuples 2 1).countP (eagerRegionsFail (fun _ => (0 : Nat)) [0] 2 1 [0] 1) = 1 := by
-  decide
 
 end Counts
 

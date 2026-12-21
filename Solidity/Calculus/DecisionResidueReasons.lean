@@ -59,12 +59,6 @@ def reversedFreshField? {C : Contract} {Γ : Ctx} (φ : Fml C Γ) :
   let w ← reversedBound? v.x v.R v.body
   return w.cast v.eqn
 
-/-- The fresh-struct schema recognizes field-on-left/direct-literal-on-right
- equations; this source family reverses those operands. -/
-def reversedFreshFieldReason : String :=
-  "The fresh-struct schema requires the field on the left and a direct literal on the right."
-
-/-- Decidable source classification, independent of target, coverage and verdict. -/
 def _root_.Solidity.Fml.freshStructReversedPrimitiveEquation {C : Contract} {Γ : Ctx}
     (φ : Fml C Γ) : Bool := (reversedFreshField? φ).isSome
 
@@ -104,10 +98,6 @@ theorem reversedFreshField_complete {C : Contract} {Γ : Ctx} {φ : Fml C Γ}
   | none => rw [hs] at hc; cases hc
   | some w => rfl
 
-/-- Exact classification of the intrinsic family, not of coverage or unknown. -/
-theorem reversedFreshField_iff {C : Contract} {Γ : Ctx} {φ : Fml C Γ} :
-    φ.freshStructReversedPrimitiveEquation = true ↔ Nonempty (ReversedFreshField φ) :=
-  ⟨reversedFreshField_witness, fun ⟨w⟩ => reversedFreshField_complete w⟩
 
 instance reversedFreshField_decidable {C : Contract} {Γ : Ctx} {φ : Fml C Γ} :
     Decidable (Nonempty (ReversedFreshField φ)) :=

@@ -31,8 +31,8 @@ statements as high as its input (`a || f()`, an array or struct literal), where
 lower (`require(c, m)`, a signed compound assignment, a tuple assignment); and
 the dispatch helpers write an `if` as high as the call.  A rank for those arms,
 and `Stable` at the knot's functional, are not established here.  The cycles of
-`Examples/ElabTotal/Measure.lean` and `Examples/ElabTotal/Guard.lean` are ascents
-in `rank` (`Examples/ElabTotal/MeasureV2.lean`).
+Examples/ElabTotal/Measure.lean (deleted; no longer checked) and Examples/ElabTotal/Guard.lean (deleted; no longer checked) are ascents
+in `rank` (Examples/ElabTotal/MeasureV2.lean (deleted; no longer checked)).
 -/
 
 namespace Solidity.ElabV2

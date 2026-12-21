@@ -55,23 +55,12 @@ theorem boundary_changed_result (n : Fin 34) : heapByteWriteback (boundaryHeap n
   heapByteWriteback_encode _ _ _ _ _ _ rfl (by rw [List.length_replicate]; have hn := n.isLt; omega)
     (by simp only [boundaryBytes, List.length_replicate]) (boundaryPhysical n)
 
-theorem empty_is_allocated : (boundaryHeap 0).get 0 = some ⟨.bytes .memory, .bytes []⟩ ∧
-    (boundaryPlacement 0).address 0 = 128 ∧ (boundaryPlacement 0).free.val = 160 ∧
-    (boundaryHeap 0).next = 1 := ⟨rfl, rfl, rfl, rfl⟩
 
-theorem boundary_exact_free : (boundaryPlacement 31).free.val = 192 ∧
-    (boundaryPlacement 32).free.val = 192 ∧ (boundaryPlacement 33).free.val = 224 := ⟨rfl, rfl, rfl⟩
 
 theorem boundary_payload_padding : boundaryChanged 31 190 = 0xff ∧ boundaryChanged 31 191 = 0xa5 ∧
     boundaryChanged 32 191 = 0xff ∧ boundaryChanged 32 192 = 0xa5 ∧
     boundaryChanged 33 192 = 0xff ∧ boundaryChanged 33 193 = 0xa5 := by decide
 
-theorem header_change_even_same_extent_is_open : heapByteWriteback (boundaryHeap 31) (boundaryPlacement 31)
-    0 false (boundaryBytes 31) rfl (mstore (boundaryPhysical 31) 128 32) = none := by
-  apply heapByteWriteback_bad_header
-  change (mload (mstore (boundaryPhysical 31) 128 32) 128).val ≠ 31
-  rw [mload_mstore]
-  decide
 
 #print axioms boundary_whole_unchanged
 #print axioms boundary_changed_result

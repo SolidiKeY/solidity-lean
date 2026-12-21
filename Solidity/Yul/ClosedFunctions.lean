@@ -109,13 +109,7 @@ theorem splitMember_prefix (pre : List Sig) {post sig} (i : Member post sig) :
         Sum (Member (head :: rest) sig) (Member post sig)) = .inr i
       rw [ih]
 
-theorem bodyAt_here {F G sig signatures}
-    (body : Stmt F G ⟨true, false⟩ (sig.args + sig.rets)) (rest : Bodies F G signatures) :
-    bodyAt (.here : Member (sig :: signatures) sig) (.cons body rest) = body := rfl
 
-theorem bodyAt_there {F G sig signatures} {other : Sig}
-    (body : Stmt F G ⟨true, false⟩ (other.args + other.rets)) (rest : Bodies F G signatures)
-    (i : Member signatures sig) : bodyAt (.there i) (.cons body rest) = bodyAt i rest := rfl
 
 theorem lookup_group {F signatures sig} (outer : FunctionEnv F)
     (bodies : Bodies (signatures ++ F) [] signatures) (i : Member (signatures ++ F) sig) :

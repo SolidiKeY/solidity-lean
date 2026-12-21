@@ -1,7 +1,10 @@
 import Solidity.Frontend.Checked.TypeNameExamples
-import Solidity.Frontend.Checked.TypeCorpusExamples
+import Solidity.Frontend.Checked.TypeCorpusMembers
+import Solidity.Frontend.Checked.TypeCorpusObservations
+import Solidity.Frontend.Checked.TypeCorpusCoverage
 import Solidity.Frontend.Checked.TypeDeclarationExamples
-import Solidity.Frontend.Checked.TypePrintExamples
+import Solidity.Frontend.Checked.TypePrintRoundtrip
+import Solidity.Frontend.Checked.TypePrintChecksum
 
 /-!
 # Type and declaration controls (G09)

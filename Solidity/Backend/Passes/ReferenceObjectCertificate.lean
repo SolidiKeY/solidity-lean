@@ -37,7 +37,5 @@ FULL original Objects.Input is still required for its correctness theorem. -/
 def referenceObjects {P : Prog C Γ Δ} (result : ReferenceArrays.CompiledProg b F P) :
     Objects.CompiledProg b F P := ⟨result.frag,result.code,reference_prog_objects result.cert⟩
 
-theorem referenceObjects_code {P : Prog C Γ Δ} (result : ReferenceArrays.CompiledProg b F P) :
-    (referenceObjects result).code = result.code := rfl
 
 end Solidity.Backend.Passes

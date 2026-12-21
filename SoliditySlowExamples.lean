@@ -3,15 +3,11 @@
 import Solidity.Examples.DecisionAPF
 import Solidity.Examples.DecisionBlocks
 import Solidity.Examples.DecisionGapCore
-import Solidity.Examples.DecisionGapHashes
 import Solidity.Examples.DecisionGapKInt
 import Solidity.Examples.DecisionGaps
 import Solidity.Examples.DecisionLedger
-import Solidity.Examples.DecisionOperators
 import Solidity.Examples.DecisionRefutations
 import Solidity.Examples.DecisionResidue
-import Solidity.Examples.DecisionStorageArrays
-import Solidity.Examples.DecisionThreeKindCoverage
 import Solidity.Examples.Tactics.OpenLoops
 import Solidity.Examples.Tactics.OpenLoops.RowsNine
 import Solidity.Examples.Tactics.OpenLoops.RowsNine.Checkpoint
@@ -19,4 +15,3 @@ import Solidity.Examples.Tactics.OpenLoops.RowsNine.Finish
 import Solidity.Examples.Tactics.OpenLoops.RowsNine.Stage1
 import Solidity.Examples.Tactics.OpenLoops.RowsNine.Stage2
 import Solidity.Examples.Tactics.OpenLoops.RowsNine.Stage3
-import Solidity.Examples.Tactics.RevertData

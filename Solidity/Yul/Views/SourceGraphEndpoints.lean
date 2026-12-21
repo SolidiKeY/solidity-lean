@@ -37,8 +37,6 @@ def nestedMappingGraphKey (key : Roadmap.Word) : PrimTy.uint.Denote :=
     have bound := key.isLt
     omega⟩
 
-theorem nestedMappingGraphKey_word (key : Roadmap.Word) :
-    Storage.Representation.keyWord (nestedMappingGraphKey key)=key.val := by rfl
 
 def nestedMappingGraphPath {n : Nat} (G : TypeGraph.Schema n) :
     (keys : List Roadmap.Word) → TypeGraph.Path G

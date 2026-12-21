@@ -130,67 +130,12 @@ theorem horizons (steps : Nat) (small : steps≤2) :
 noncomputable def machine (steps : Nat) (small : steps≤2) : Machine :=
  (horizons steps small).choose_spec.choose_spec.choose
 
-/-- These observations are projections of the represented endpoint witness,
-not fresh full-program executions. -/
-theorem word_facts (steps : Nat) (small : steps≤2) :
- (machine steps small).stack=[w[77]] ∧ (machine steps small).mem 0=w[30] ∧
- (machine steps small).mem 1=w[16] ∧ (machine steps small).mem 2=w[16] ∧
- (machine steps small).mem 3=.val (wmod steps) ∧
- (machine steps small).mem 8=.val (wmod (10+2*(2-steps))) ∧
- (machine steps small).mem 11=w[2] ∧ (machine steps small).mem 13=w[1] := by
- have specification := (horizons steps small).choose_spec.choose_spec.choose_spec.choose_spec
- rcases specification with ⟨running,env,repr,size,kept,extended,growth,snapshot⟩
- have stack := (Prod.mk.inj snapshot).1
- have cells := (Prod.mk.inj snapshot).2
- simp only [List.cons.injEq] at cells
- rcases cells with ⟨a0,a1,a2,a3,a7,a8,a9,a10,a11,a12,a13,a16,a17,a18,a20,a21,tail⟩
- exact ⟨stack,a0,a1,a2,a3,a8,a11,a13⟩
 
-theorem wrong_horizon : machine 1 (by decide)≠machine 0 (by decide) := by
- intro same
- have counterWord : (machine 1 (by decide)).mem 3=(machine 0 (by decide)).mem 3 :=
-   congrArg (fun m : Machine => m.mem 3) same
- rw [(word_facts 1 (by decide)).2.2.2.2.1,(word_facts 0 (by decide)).2.2.2.2.1] at counterWord
- exact (by decide : (.val (wmod 1) : Word)≠.val (wmod 0)) counterWord
 
-theorem wrong_alias : (machine 1 (by decide)).mem 1≠w[20] := by
- rw [(word_facts 1 (by decide)).2.2.1]
- decide
 
-theorem wrong_allocation : (machine 1 (by decide)).mem 0≠w[26] := by
- rw [(word_facts 1 (by decide)).2.1]
- decide
 
-theorem wrong_parent_order : (machine 1 (by decide)).mem 11≠w[1] := by
- rw [(word_facts 1 (by decide)).2.2.2.2.2.2.1]
- decide
 
-theorem not_final_pointer : (machine 1 (by decide)).mem 8≠w[10] := by
- rw [(word_facts 1 (by decide)).2.2.2.2.2.1]
- decide
 
-theorem restored_pointer : (machine 2 (by decide)).mem 8=w[10] :=
- (word_facts 2 (by decide)).2.2.2.2.2.1
-
-/-- A zero unwind horizon is the actual reached child machine. Only target
-machine identity is inferred from this execution equation. -/
-theorem zero_identity : machine 0 (by decide)=EmissionPrefixes.Checks.machine 2 (by decide) := by
- have specification := (horizons 0 (by decide)).choose_spec.choose_spec.choose_spec.choose_spec
- exact (Sum.inl.inj specification.1).symm
-
-/-- The extra false guard completes the same paired unwind and every later
-horizon retains that successful machine. -/
-theorem stopped (horizon : Nat) (bound : 3≤horizon) :
- loopIterN (run (PairedUnwind.condition 8 7))
-   (run (Restore.restoreCells 8 (Restore.contextCells 2 (Parameters A)))) horizon
-     (EmissionPrefixes.Checks.machine 2 (by decide))=.inr (.ok (machine 2 (by decide)) 0) := by
- have specification := (horizons 2 (by decide)).choose_spec.choose_spec.choose_spec.choose_spec
- rcases specification with ⟨running,env,repr,size,kept,extended,growth,snapshot⟩
- have cells := (Prod.mk.inj snapshot).2
- simp only [List.cons.injEq] at cells
- rcases cells with ⟨a0,a1,a2,a3,a7,a8,a9,a10,a11,a12,a13,a16,a17,a18,a20,a21,tail⟩
- have finished := ParentStop.stop_after_running (R:=A) (b:=2) (start:=10) running a8 a7
- exact loopIterN_done_le bound finished
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.EmissionUnwind

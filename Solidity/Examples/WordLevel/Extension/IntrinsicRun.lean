@@ -4,8 +4,7 @@ import Solidity.Yul.Layout.View
 /-!
 # Word-level pilot programs run by the intrinsic semantics
 
-`uint n; Toggle t;` (`Toggle` is `{ bool on; uint n; }`, as in
-`Examples/WordLevel/Toggle.lean`) and the pilot program
+`uint n; Toggle t;` (`Toggle` is `{ bool on; uint n; }`) and the pilot program
 `n = 5; t.on = true; t.n = n;`: its embedding is the typed syntax's
 assignments to `n`, `t.on` and `t.n`; the intrinsic run (by the kernel, and
 compiled) reaches the storage the pilot's run computes; and the EVM code the

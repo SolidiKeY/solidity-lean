@@ -143,7 +143,7 @@ back to `sol_spec_try` and on leftover goals searches for a counterexample
 (`refuteSpec`, `Tools/Counterexample.lean`). Verdicts: proved (offered as a
 `Try this:` theorem), refuted (certified when the kernel checked
 `¬ ⊨ᶠ spec[C]{f}`, else tested by the interpreter), or given up on. `#verify C`
-runs every function with an obligation. Pinned in `Examples/Verify.lean`.
+runs every function with an obligation. Pinned in Examples/Verify.lean (deleted; no longer checked).
 
 **The exact backend** `#verify` tries first: generated scalar/struct/mapping
 bounds are certified directly (`Calculus/DeclarationFacts.lean`,
@@ -159,7 +159,7 @@ universal premise from sampled keys. The fragment is
 and resource limits fall back without a semantic verdict.
 
 **What is proved.** With `sol_spec`: `Examples/Benchmark/{Counter,
-SimpleStorage,Mapping,Coin}.lean` (`Coin.mint` only), and `Examples/Tactics/Specs.lean` (ERC20 with `msg.sender` itself, and `Tally`,
+SimpleStorage,Mapping,Coin}.lean` (`Coin.mint` only), and Examples/Tactics/Specs.lean (deleted; no longer checked) (ERC20 with `msg.sender` itself, and `Tally`,
 which exercises `assignable` and a `payable` function's `net(a)` clause).
 `Coin.send` and ERC20's `transfer` (a debit and a credit to two keys that
 may be equal) do not close, as in the benchmark. `Examples/Benchmark/{ERC20,

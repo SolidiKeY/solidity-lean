@@ -40,13 +40,7 @@ structure CheckedInvocation {op : BinOp} {p : PrimTy} {h : op.accepts p = true}
   testCapacity : stackBound c.test ((tail.length+2 : Nat) : Int) = true
   bodyCapacity : stackBound c.body ((tail.length+2 : Nat) : Int) = true
 
-def CheckedInvocation.testBytes {op : BinOp} {p : PrimTy} {h : op.accepts p = true}
-    {c : CheckedCertificate op p h} {a b : p.Denote} {tail : Stack}
-    (_ : CheckedInvocation c a b tail) : List UInt8 := Backend.encode c.test
 
-def CheckedInvocation.bodyBytes {op : BinOp} {p : PrimTy} {h : op.accepts p = true}
-    {c : CheckedCertificate op p h} {a b : p.Denote} {tail : Stack}
-    (_ : CheckedInvocation c a b tail) : List UInt8 := Backend.encode c.body
 
 theorem CheckedInvocation.correct {op : BinOp} {p : PrimTy} {h : op.accepts p = true}
     {c : CheckedCertificate op p h} {a b : p.Denote} {tail : Stack}

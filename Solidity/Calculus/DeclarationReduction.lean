@@ -128,12 +128,6 @@ theorem valid_iff {φ : Fml C []} (r : DeclarationReadReduction φ) :
   rw [← r.reads.valid_iff]
   exact forall_congr' (fun σ => (r.declaration.correct σ).symm)
 
-/-- A candidate refutes the original formula with all its declaration
-premises retained in the certified conclusion. -/
-def countermodel? {φ : Fml C []} (r : DeclarationReadReduction φ) (g : State C [])
-    (args : List CallValue) (a : Assignment C) : Option { σ : State C [] // ¬ holds σ φ } :=
-  (r.reads.countermodel? g args a).map fun cm =>
-    ⟨cm.val, fun hv => cm.property ((r.declaration.correct cm.val).2 hv)⟩
 
 open Lean Meta Elab
 

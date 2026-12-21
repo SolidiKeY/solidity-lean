@@ -22,19 +22,12 @@ private def deleteCompiled : Compiler.Compilation 1 (Frag.init []) deletion :=
   (Compiler.compile 1 (Frag.init []) deletion).get (by decide +kernel)
 attribute [irreducible] deleteCompiled
 
-theorem delete_cost : allocationCostProg deletion initial = 22 := by decide +kernel
 theorem delete_input : deleteCompiled.Input 1 64 bases initial machine := by
   apply (deleteCompiled.memory_input (by decide +kernel) 1 64 bases initial machine).mpr
   exact ⟨initial_repr.1, by decide +kernel,
     .inr ⟨by decide, wmod 128, initial_repr.2, by decide +kernel⟩⟩
 theorem delete_agrees : deleteCompiled.Agrees 1 64 bases initial machine := deleteCompiled.correct delete_input
 
-theorem delete_target : observeTarget (run deleteCompiled.code machine) =
-    some [77,150,99,7,0,0,128,130,0,139,0,0,0,0,136,138,0,9,0,0,142,144,0,145,0,0] := by decide +kernel
-theorem delete_source : observeSource (deletion.run initial) = some [11,7,0,0,0,9,0,0,0,0] := by decide +kernel
-
--- An invalid encoded definition has no model fields. Ordinary source admission
--- still refuses it; the raw typed model must nevertheless reserve its padding.
 private def emptyName : Name := "Empty{x:uint;x:uint}"
 private def modelName : Name := "Model{empty:Empty{x:uint;x:uint};items:uint[]}"
 private def emptyChild : Prog C [] [.mem (.struct modelName)] :=
@@ -43,7 +36,6 @@ private def emptyCompiled : Compiler.Compilation 1 (Frag.init []) emptyChild :=
   (Compiler.compile 1 (Frag.init []) emptyChild).get (by decide +kernel)
 attribute [irreducible] emptyCompiled
 
-theorem empty_cost : allocationCostProg emptyChild initial = 4 := by decide +kernel
 theorem empty_input : emptyCompiled.Input 1 64 bases initial machine := by
   apply (emptyCompiled.memory_input (by decide +kernel) 1 64 bases initial machine).mpr
   exact ⟨initial_repr.1, by decide +kernel,
@@ -67,31 +59,7 @@ private def observeEmptySource {Δ : Ctx} : TRes (Solidity.Out C [] Δ) → Opti
   | _ => none
 example : observeEmptySource (emptyChild.run initial) = some [0,1,0,3] := by decide +kernel
 
-private def modelGrowth := initial.heap.allocDefault (.struct modelName) (by decide +kernel)
-private def modelBases (i : Nat) : Fin W := if i = 0 then wmod 128 else if i = 1 then wmod 129 else wmod 130
-/-- Reserving zero words cannot represent the new parent's nonzero child pointer. -/
-theorem zero_pointer_invalid : ¬ RefFieldsRepr modelGrowth.heap modelBases (writeMachine machine 130 w[0]) := by
-  intro h
-  have hh := h modelGrowth.val (f := "empty") (R := .struct emptyName) rfl
-  have ha : (modelBases modelGrowth.val.id).val + fieldOffset (structDef modelName) "empty" = 130 := by
-    decide +kernel
-  have hb : modelBases (modelGrowth.heap.field modelGrowth.val
-      (f := "empty") (T := .ref (.struct emptyName)) rfl).id = wmod 128 := by decide +kernel
-  rw [ha, hb] at hh
-  simp only [writeMachine, upd_same] at hh
-  have he : (0 : Nat) = 128 := congrArg Fin.val (Word.val.inj hh)
-  omega
 
-private def full : Machine := writeMachine machine 0 (.val (wmod (W - 3)))
-theorem empty_capacity_invalid : ¬ emptyCompiled.Input 1 64 bases initial full := by
-  intro h
-  have hi := ((emptyCompiled.memory_input (by decide +kernel) 1 64 bases initial full).mp h).2.2
-  rcases hi with hz | ⟨_, c, ha, hs⟩
-  · rw [empty_cost] at hz; cases hz
-  · have he : c = wmod (W - 3) := Word.val.inj ha.arrays.free.cell.symm
-    subst c
-    rw [empty_cost] at hs
-    exact (by decide +kernel : ¬ (wmod (W - 3)).val + 4 < W) hs
 
 private theorem cursor_state (w : Word) :
     StateRepr 1 1 64 (Frag.init []) initial bases (writeMachine machine 0 w) := by

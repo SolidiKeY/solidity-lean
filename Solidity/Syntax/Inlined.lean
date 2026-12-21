@@ -74,9 +74,6 @@ end
 def Prog.inlinedStr {Γ Γ' : Ctx} (ns : List Var) (P : Prog C Γ Γ') : String :=
   " ".intercalate (P.inlinedStrs ns)
 
-/-- A block, its calls inlined, one statement per line. -/
-def Prog.inlinedShow {Γ Γ' : Ctx} (ns : List Var) (P : Prog C Γ Γ') : String :=
-  "\n".intercalate (P.inlinedStrs ns)
 
 end Inlined
 

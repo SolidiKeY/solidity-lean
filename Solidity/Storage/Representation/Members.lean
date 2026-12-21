@@ -74,21 +74,6 @@ theorem FieldsRep.set {fs : List (Name × Ty)} {vs : SFields fs}
             simpa only [Loc.add_add] using fresh
           simpa only [Loc.add_add] using update new replacement fresh'
 
-theorem struct_member_read {s f : Name} {T : Ty} {fs : SFields (Semantics.structDef s)}
-    {ts : List STy} {l : Loc} {w : Store}
-    (h : ValueRep (.struct (s := s) fs) (.strct ts) l w)
-    (member : Semantics.lookupBy f (Semantics.structDef s) = some T) :
-    ∃ t i, ts[i]? = some t ∧
-      STy.locate (.strct ts) l [.field i] =
-        some (t, l.add (STy.sizes (ts.take i))) ∧
-      (SVal.struct fs).find (.field member .nil) = some (fs.get member) ∧
-      ValueRep (fs.get member) t (l.add (STy.sizes (ts.take i))) w := by
-  cases h with
-  | strct _ _ _ _ fields =>
-    obtain ⟨t, i, hi, hv⟩ := fields.get member
-    refine ⟨t, i, hi, ?_, ?_, hv⟩
-    · simp only [STy.locate, hi]
-    · rw [SVal.find_field, SVal.find_nil]
 
 theorem struct_source_save {s f : Name} {T : Ty}
     (fs : SFields (Semantics.structDef s))
@@ -114,12 +99,5 @@ theorem struct_save {s f : Name} {T : Ty} {fs : SFields (Semantics.structDef s)}
     exact ⟨t, i, hi, shape, fun new replacement fresh =>
       ⟨struct_source_save fs member new, .strct _ _ _ _ (update new replacement fresh)⟩⟩
 
-theorem member_patch_frame {T : Ty} {v : SVal T} {fs : List STy}
-    {i j : Nat} {t u : STy} {l : Loc} {w new : Store}
-    (hi : fs[i]? = some t) (hj : fs[j]? = some u) (different : i ≠ j)
-    (h : ValueRep v t (l.add (STy.sizes (fs.take i))) w) :
-    ValueRep v t (l.add (STy.sizes (fs.take i)))
-      (patch w new u (l.add (STy.sizes (fs.take j)))) :=
-  h.patch_frame (fun _ hx hy => occ_fields_disjoint hi hj different hx hy)
 
 end Solidity.Storage.Representation

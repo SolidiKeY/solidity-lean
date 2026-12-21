@@ -112,22 +112,5 @@ theorem compilation_success_shared (result : Compilation b F P)
   clear hp
   exact WholeProgram.success_shared result hi hs
 
-/-- Equality after erasing only the returned stack includes all failure
-outcomes and every non-stack machine component. -/
-theorem compilation_two_tails (result : Compilation b F P)
-    {base : Nat → Fin W} {σ : State C Γ} {m : Machine}
-    (hi : result.Input L frame base σ m)
-    (hp : Evm.Prog.pays P = false) (left right : List Word) :
-    replaceOutStack [] (run result.code {m with stack := left}) =
-      replaceOutStack [] (run result.code {m with stack := right}) := by
-  rw [compilation_tail_exact result hi hp left, compilation_tail_exact result hi hp right]
-  cases run result.code {m with stack := []} <;> rfl
-
-/-- A fault of arbitrary untyped code cannot be transported as if it were a
-typed divergence certificate. This is not a counterexample to the compiler law. -/
-theorem raw_fault_counterexample :
-    run [.pop] Machine.init = .fault ∧
-      run [.pop] {Machine.init with stack := [w[41]]} = .ok Machine.init 0 := by
-  constructor <;> rfl
 
 end Solidity.Backend.Passes

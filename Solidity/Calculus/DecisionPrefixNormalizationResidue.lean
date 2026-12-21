@@ -46,20 +46,5 @@ instance {C : Contract} {Γ : Ctx} (φ : Fml C Γ) :
 def primitivePrefixNormalizationReason : String :=
   "The actual primitive prefixes and numeric body require more than 2048 normalizer visits."
 
-/-- Interpret the actual source-syntax and work certificate against the real
-normalizer, without assuming coverage failure or public unknown. -/
-theorem primitivePrefixNormalizationResidue_normalizer_none
-    {C : Contract} {Γ : Ctx} {φ : Fml C Γ} (h : φ.PrimitivePrefixNormalizationResidue) :
-    ProgramNormalization.ofFormula? 2048 φ = none := by
-  cases he : ProgramNormalization.ofFormula? 2048 φ with
-  | none => rfl
-  | some d =>
-    have success : (ProgramNormalization.ofFormula? 2048 φ).isSome = true := by
-      rw [he]
-      rfl
-    have work : φ.normalizationWork ≤ 2048 :=
-      (numericPrimitivePrefix_normalization_iff_work h.1 2048).mp success
-    have over : 2048 < φ.normalizationWork := h.2
-    omega
 
 end Solidity.Decide.ResidueReason

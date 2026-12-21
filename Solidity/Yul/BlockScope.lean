@@ -136,30 +136,6 @@ theorem assignment_complete {X F n scope E paths rhs}
   case closed => intro d; exact d.complete
   case external => intro root X decls input original d; exact d.complete
 
-theorem checkExpression_iff {X F n} (scope : Scope X) (E : Env F n)
-    (term : Syn .yulExpr) (count : Nat) :
-    (checkExpression scope E term count).isSome = true ↔
-      Nonempty (ExpressionD scope E term count) := by
-  constructor
-  · intro h
-    cases actual : checkExpression scope E term count with
-    | none => rw [actual] at h; cases h
-    | some d => exact ⟨d⟩
-  · rintro ⟨d⟩
-    rw [expression_complete d]
-    rfl
 
-theorem checkAssignment_iff {X F n} (scope : Scope X) (E : Env F n)
-    (paths : List (List String)) (rhs : Syn .yulExpr) :
-    (checkAssignment scope E paths rhs).isSome = true ↔
-      Nonempty (AssignmentD scope E paths rhs) := by
-  constructor
-  · intro h
-    cases actual : checkAssignment scope E paths rhs with
-    | none => rw [actual] at h; cases h
-    | some d => exact ⟨d⟩
-  · rintro ⟨d⟩
-    rw [assignment_complete d]
-    rfl
 
 end Solidity.Yul.BlockScope

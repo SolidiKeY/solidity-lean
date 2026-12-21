@@ -90,14 +90,6 @@ theorem Prog.withinM_cons {μ : Mutability} {Γ Γ₁ Γ₂ : Ctx} (s : Stmt C �
     Prog.withinM μ (.cons s P) = (Stmt.withinM μ s && Prog.withinM μ P) :=
   rfl
 
-/-- Every frame of an unrolling is within `μ` where each frame is from the
-one below. -/
-theorem Prog.withinM_recUnroll {μ : Mutability} {F : Ctx}
-    {step : Nat → (Unit → Prog C F F) → Prog C F F}
-    (hs : ∀ n (t : Unit → Prog C F F), Prog.withinM μ (t ()) = true →
-      Prog.withinM μ (step n t) = true) (d : Nat) :
-    Prog.withinM μ (recUnroll Prog.recBase step d) = true :=
-  recUnroll_induct (fun b => Prog.withinM μ b = true) rfl hs d
 
 /-! ## The frame -/
 
@@ -224,9 +216,6 @@ section Alloc
 
 variable {Γ : Ctx}
 
-theorem State.keeps_copyStToMG {T : Ty} (σ : State C Γ) (v : SVal T) (h : T.mapFree = true) :
-    Heap.Keeps (σ.copyStToMG v h).ext σ.heap (σ.copyStToMG v h).st.heap :=
-  SVal.keeps_copyStToM v h σ.heap
 
 theorem State.keeps_allocDefaultG (σ : State C Γ) (R : RefTy) (h : (Ty.ref R).mapFree = true) :
     Heap.Keeps (σ.allocDefaultG R h).ext σ.heap (σ.allocDefaultG R h).st.heap :=

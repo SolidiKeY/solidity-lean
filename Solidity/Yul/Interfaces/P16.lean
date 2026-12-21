@@ -4,7 +4,6 @@ import Solidity.Yul.RawHorizon
 import Solidity.Yul.RawContinueLoop
 import Solidity.Yul.RawU8ForAbsent
 import Solidity.Yul.RawU8For
-import Solidity.Yul.RawCheckedGrowingAbsent
 import Solidity.Yul.RawU8ForPost
 import Solidity.Yul.RawU8GrowingBlock
 import Solidity.Yul.RawU8GrowingSequence
@@ -25,7 +24,6 @@ import Solidity.Yul.RawPreparedDeclaration
 import Solidity.Yul.RawDeclarationFrame
 import Solidity.Yul.RawCheckedInitializedForPost
 import Solidity.Yul.RawCheckedForPost
-import Solidity.Yul.RawCheckedAdapterAbsent
 import Solidity.Yul.RawCheckedAdapterFor
 import Solidity.Yul.RawCheckedAdapterDoWhile
 import Solidity.Yul.RawCheckedAdapterLoop

@@ -12,7 +12,7 @@ import Solidity.Calculus.SolSpec
 `sol_prove` and `sol_derive` on a goal read with callbacks (`ValidC`,
 `ValidT`; `docs/options.md`, O3): the walk of `ProvesC`
 (`Calculus/CallbackDerive.lean`), the derivations
-`Examples/Tactics/Callback.lean` and `Examples/Tactics/TryCatch.lean` write
+`Examples/Tactics/Callback.lean` and Examples/Tactics/TryCatch.lean (deleted; no longer checked) write
 by hand, found.
 -/
 

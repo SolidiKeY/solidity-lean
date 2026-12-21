@@ -123,13 +123,6 @@ theorem store32_outside (μ : FrameMem C Γ) (a : WordSpan μ.capacity) (w : U25
     (i : Fin μ.capacity) (h : ¬ (a.offset.val.toNat ≤ i.val ∧ i.val < a.offset.val.toNat + 32)) :
     (store32 μ a w).data i = μ.data i := if_neg h
 
-/-- On overlap, the last writer supplies the byte. -/
-theorem overlap_last (μ : FrameMem C Γ) (a b : WordSpan μ.capacity) (v w : U256)
-    (i : Fin μ.capacity) (hb : b.offset.val.toNat ≤ i.val ∧ i.val < b.offset.val.toNat + 32) :
-    (store32 (store32 μ a v) b w).data i = wordByte w (i.val - b.offset.val.toNat) :=
-  store32_at (store32 μ a v) b w i hb
-
-/-- Requested slice length, including empty slices. -/
 theorem snapshot_length (μ : FrameMem C Γ) (s : ByteSpan μ.capacity) :
     (snapshot μ s).length = s.length.val.toNat := List.length_ofFn
 

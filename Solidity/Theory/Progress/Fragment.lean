@@ -151,13 +151,6 @@ theorem IFrag.mono {X Y : StmtExt E} {A : Decl → Prop} (hXY : ∀ {R M k Γ Γ
   · intro _ _ _ _ b rest _ _ ih ih'; exact .unchecked b rest ih ih'
 
 
-theorem StmtNSAtX.restrict {G : Glob E} {X Y : StmtExt E} {A : Decl → Prop} {Q : String → Prop} {n : Nat}
-    (hXY : ∀ {R M k Γ Γ'} (s : RStmt E R M k Γ Γ') (bs : List (Blk E R M)), X.P s bs → Y.P s bs) (ih : StmtNSAtX G Y A Q n) :
-    StmtNSAtX G X A Q n where
-  execS F hP nps ph _ _ _ _ _ s l hf ho hfr := ih.execS F hP nps ph s l (SFrag.mono hXY hf) ho hfr
-  execItems F hP nps ph _ _ _ _ _ b l hf ho hfr := ih.execItems F hP nps ph b l (IFrag.mono hXY hf) ho hfr
-  forIter F hP nps ph _ _ _ _ _ c post body l hc hc' hp hp' hb hb' hfr :=
-    ih.forIter F hP nps ph c post body l hc hc' hp hp' (SFrag.mono hXY hb) hb' hfr
 
 theorem StmtExt.Sound.or {G : Glob E} {X Y : StmtExt E} {A : Decl → Prop} {Q : String → Prop}
     (hX : X.Sound G A Q) (hY : Y.Sound G A Q) : (X.or Y).Sound G A Q := by

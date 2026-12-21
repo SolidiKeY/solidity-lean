@@ -61,27 +61,13 @@ def ProducerV2.run {α : Type} : ProducerV2 α → Except (Option Site) α
 def OriginV2 {α : Type} (producer : ProducerV2 α) (site : Site) : Prop :=
   producer.run = .error (some site)
 
-/-- Both directions preserve the complete existing origin predicate. -/
-theorem original_origin_iff {α : Type} (producer : Producer α) (site : Site) :
-    OriginV2 (.original producer) site ↔ Origin producer site := Iff.rfl
 
 theorem narrowing_origin {α : Type} (check : Narrowing α)
     (failed : check.passed = false) :
     OriginV2 (.narrowing check) .arithmetic := by
   simp only [OriginV2, ProducerV2.run, failed, Bool.false_eq_true, ↓reduceIte]
 
-theorem narrowing_success {α : Type} (check : Narrowing α)
-    (passed : check.passed = true) :
-    (ProducerV2.narrowing check).run = .ok check.value := if_pos passed
 
-theorem full_width {α : Type} (check : Narrowing α) (full : 256 ≤ check.width) :
-    (ProducerV2.narrowing check).run = .ok check.value :=
-  narrowing_success check (check.full full)
-
-/-- No freely attached code can override the producer's failure. -/
-theorem OriginV2.unique {α : Type} {producer : ProducerV2 α} {a b : Site}
-    (ha : OriginV2 producer a) (hb : OriginV2 producer b) : a = b :=
-  Option.some.inj (Except.error.inj (ha.symm.trans hb))
 
 /-- The motivating boundary: 256 fits uint256, but not uint8. -/
 example : fits .uint 8 ⟨256, by decide⟩ = false := by decide

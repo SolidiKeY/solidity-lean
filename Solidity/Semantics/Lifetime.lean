@@ -180,12 +180,6 @@ theorem Reachable.trace {M : System C D A} {t : World C} (h : Reachable M t) :
     let ⟨s, as, hs, path⟩ := before.trace
     ⟨s, as ++ [_], hs, path.append (.cons next (.nil _))⟩
 
-/-- Reachability and a finite deployment-rooted trace describe the same states. -/
-theorem reachable_iff_trace {M : System C D A} {t : World C} :
-    Reachable M t ↔ ∃ s as, M.Init s ∧ Trace M s as t :=
-  ⟨Reachable.trace, fun ⟨_, _, hs, path⟩ => path.reachable (.init hs)⟩
-
-/-- Always: the predicate holds at every state reachable after deployment. -/
 def AG (M : System C D A) (P : World C → Prop) : Prop :=
   ∀ s, Reachable M s → P s
 
@@ -252,14 +246,6 @@ theorem EF.reachable {M : System C D A} {P : World C → Prop} (h : EF M P) :
   let ⟨_, hs, _, t, path, ht⟩ := h
   ⟨t, path.reachable (.init hs), ht⟩
 
-/-- Possible eventually is exactly a reachable target, not an exhausted run. -/
-theorem ef_iff_reachable {M : System C D A} {P : World C → Prop} :
-    EF M P ↔ ∃ t, Reachable M t ∧ P t :=
-  ⟨EF.reachable, fun ⟨_, ht, hp⟩ =>
-    let ⟨s, as, hs, path⟩ := ht.trace
-    ⟨s, hs, as, _, path, hp⟩⟩
-
-/-- A safety theorem rules out every finite witness to a bad state. -/
 theorem AG.not_EF {M : System C D A} {P : World C → Prop}
     (h : AG M (fun s => ¬ P s)) : ¬ EF M P :=
   fun witness => let ⟨t, ht, hp⟩ := witness.reachable; h t ht hp

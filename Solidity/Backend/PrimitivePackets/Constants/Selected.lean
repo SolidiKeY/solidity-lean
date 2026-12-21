@@ -20,9 +20,5 @@ theorem public_selection {C : Contract} {Γ : Ctx} (offset : Nat) (F : Frag Γ)
     Memory.compileVal offset F (value (C:=C) t z h) = some (selected offset F t z h) := by
   rfl
 
-theorem selected_push {C : Contract} {Γ : Ctx} (offset : Nat) (F : Frag Γ)
-    (t : Source.IntTy) (z : Int) (h : t.lo ≤ z ∧ z ≤ t.hi) :
-    (selected (C:=C) offset F t z h).code = [.push (.val (sword z))] := by
-  rfl
 
 end Solidity.Backend.PrimitivePackets.Constants

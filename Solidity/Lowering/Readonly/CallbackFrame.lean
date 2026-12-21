@@ -67,9 +67,5 @@ theorem callbacks (global : Glob E) (mode : Bool) (bound : Nat)
     exact enter_history global n (dispatches n (Nat.lt_trans (Nat.lt_succ_self n) below))
       state credited target sender value input (requested || mode) code (depth + 1) prior
 
-/-- Actual base of the simultaneous Source history induction. -/
-theorem dispatch_zero (global : Glob E) : DispatchHistory global 0 := by
-  intro frame input state
-  exact .start _ _
 
 end Solidity.Lowering.Readonly.CallbackFrame

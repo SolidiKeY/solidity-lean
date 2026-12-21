@@ -9,26 +9,7 @@ open Solidity
 
 variable {C : Contract}
 
-theorem holds_modal_readOnly {μ : Mutability} {m : Modality} {Γ Γ' : Ctx} {P : Prog C Γ Γ'}
-    (hw : Prog.within μ P = true) (hμ : μ ≠ .nonpayable) {σ : State C Γ} {φ : Fml C Γ'}
-    (hφ : holds σ (.modal m P .nil φ)) {o : Out C σ.H Γ'} (h : Prog.run σ P = .ok o) :
-    holds o.st φ ∧ globals o.st = globals σ := by
-  refine ⟨?_, frame_globals (Prog.run_frame P hw 0 h).1 hμ⟩
-  have hr : Prog.runFrames σ P .nil = .ok o.st := by
-    unfold Prog.runFrames
-    rw [h]
-    rfl
-  have := hφ.1
-  rw [hr] at this
-  exact this
 
-theorem Spec.box_readOnly {μ : Mutability} {Γ Γ' : Ctx} {P : Prog C Γ Γ'}
-    (hw : Prog.within μ P = true) (hμ : μ ≠ .nonpayable) {σ : State C Γ} {φ : Spec C Γ'}
-    (hφ : Spec.sat σ (.box P φ)) {o : Out C σ.H Γ'} (h : Prog.run σ P = .ok o) :
-    Spec.sat o.st φ ∧ globals o.st = globals σ := by
-  refine ⟨?_, frame_globals (Prog.run_frame P hw 0 h).1 hμ⟩
-  simp only [Spec.sat, h] at hφ
-  exact hφ
 
 namespace Transient
 

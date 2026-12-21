@@ -106,12 +106,6 @@ theorem decode?_isSome (p : PrimTy) (n : Nat) :
   unfold decode?
   split <;> simp_all only [Option.isSome_some, Option.isSome_none, Bool.false_eq_true]
 
-/-- Encoding any typed value supplies an accepted arithmetic assignment. -/
-theorem decode?_encode (p : PrimTy) (v : p.Denote) :
-    decode? p (encode p v).val = some v := by
-  rw [decode?, dif_pos (encode p v).isLt, decode_encode]
-
-/-- A successful decode identifies the exact original natural assignment. -/
 theorem encode_of_decode? (p : PrimTy) (n : Nat) (v : p.Denote)
     (h : decode? p n = some v) : (encode p v).val = n := by
   unfold decode? at h
@@ -143,10 +137,5 @@ theorem ScalarCode.range_holds_iff (p : PrimTy) (k : Nat) (x : Nat → Nat) :
   rw [range, AFml.holds, Lin.eval_basis]
   omega
 
-/-- Domain constraints are precisely successful typed decoding, not an
-approximation to the bounded domain. -/
-theorem ScalarCode.range_decode_iff (p : PrimTy) (k : Nat) (x : Nat → Nat) :
-    (range p k).holds x ↔ (decode? p (x k)).isSome = true :=
-  (range_holds_iff p k x).trans (decode?_isSome p (x k)).symm
 
 end Solidity.Linear

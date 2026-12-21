@@ -119,11 +119,6 @@ theorem array_header_patch_frame (w replacement : Store) (t : STy) (l : Loc) (i 
     patch w replacement t (.data l (i * t.size)) l = w l :=
   patch_outside _ _ _ _ _ (fun hx => occ_darr_len_elem hx)
 
-theorem array_other_element_frame {E : Ty} {v : SVal E} {t : STy} {l : Loc}
-    {i j : Nat} {w replacement : Store} (h : ValueRep v t (.data l (i * t.size)) w)
-    (different : i ≠ j) : ValueRep v t (.data l (i * t.size))
-      (patch w replacement t (.data l (j * t.size))) :=
-  h.patch_frame (fun _ hx hy => occ_darr_disjoint different hx hy)
 
 def lengthWord (n : Nat) (hn : n < 2 ^ 256) : Semantics.Word :=
   ⟨n, by simp only [PrimTy.inRange, decide_eq_true_eq]; omega⟩

@@ -247,12 +247,6 @@ def Upd.size {Γ Δ : Ctx} (U : Upd C Γ Δ) : Nat :=
   Upd.rec (motive := fun _ _ => Nat) 0 (fun _ _ ih => ih + 1) (fun _ _ _ ih => ih + 1)
     (fun _ _ ih => ih + 1) (fun _ _ ih => ih + 1) U
 
-theorem Upd.size_eq_sizeM {Γ Δ : Ctx} (U : Upd C Γ Δ) : U.size = U.sizeM := by
-  induction U with
-  | nil => rfl
-  | snoc U e ih | decl U x r ih | pop U h ih | drop U h ih => simp only [Upd.sizeM, ← ih]; rfl
-
-/-- An update at the head of a formula: `{U} φ`, `U` leaving `Δ'`. -/
 structure UHead (C : Contract) (Γ : Ctx) where
   {Δ' : Ctx}
   m : Modality
@@ -1336,8 +1330,4 @@ theorem Fml.Valid.of_updAtSD (r : UpdRuleNameS) {φ : Fml C []} (h : Fml.Valid (
 end Solidity
 
 namespace Solidity
-/-- Universal implementation equality for rewriting `{x := y} x == y`. -/
-theorem Fml.rwAtS_eq_rwAtSM_universal : @Fml.rwAtS = @Fml.rwAtSM := by
-  funext C top Γ φ
-  exact Fml.rwAtS_eq_rwAtSM top φ
 end Solidity

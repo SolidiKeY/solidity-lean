@@ -61,20 +61,6 @@ theorem foldl_insertNew_superset (ys S : List α) : ∀ a, a ∈ S → a ∈ ys.
     · exact h
     · exact List.mem_append_left _ h
 
-theorem foldl_insertNew_mem (ys S : List α) : ∀ a, a ∈ ys → a ∈ ys.foldl insertNew S := by
-  induction ys generalizing S with
-  | nil => intro a h; cases h
-  | cons y ys ih =>
-    intro a h
-    rcases List.mem_cons.mp h with h | h
-    · subst h
-      rw [List.foldl_cons]
-      apply foldl_insertNew_superset
-      simp only [insertNew]
-      split
-      · assumption
-      · exact List.mem_append_right _ (List.mem_singleton.mpr rfl)
-    · rw [List.foldl_cons]; exact ih _ a h
 
 theorem foldl_insertNew_sub (ys S : List α) : ∀ a, a ∈ ys.foldl insertNew S → a ∈ S ∨ a ∈ ys := by
   induction ys generalizing S with

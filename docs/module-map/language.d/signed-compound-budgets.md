@@ -1,5 +1,3 @@
-| `Correctness/Elab/KnotStable/SignedCompoundBudgets.lean` | Rank-independent assignment/compound reserve algebra; consumes the full signed addW/subW output bound, including both binary credits, and retains actual `Stmt1Site.opAssignP` context, output identity and branch guards. |
-| `Examples/ElabTotal/SignedCompoundBudgets.lean` | Unequal binary credits, nonzero operand potentials, and successful negative-literal operator exchange at selected call-output sites. |
 
 The parent supplies the output-bound hypothesis from the retained
 `narrowWrapNode_addW_potential` and `narrowWrapNode_subW_potential` exports,

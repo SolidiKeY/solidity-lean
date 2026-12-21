@@ -91,26 +91,6 @@ theorem check_sound (el : Elaborated) (G : Glob el.res.env) (hG : G.prog = el.pr
       · rw [el.body_locals htmem hb', hps', hrs, List.reverseAux_eq, List.reverseAux_eq, List.append_nil]
       · rw [hps']
 
-/-- All-horizon source-call progress
-with typed actual arguments and no assumed `CallsOK`. -/
-theorem call_ns (el : Elaborated) (G : Glob el.res.env) (hG : G.prog = el.prog)
-    (c : String) (allowed : List Decl) (h : check el.res G c allowed = true)
-    (F : Fr) (hc : F.contract = c) (n : Nat) (d : Decl) {ps rs : List STy}
-    (hs : d.fnSig el.res.env = some (ps, rs)) (hd : d ∈ allowed)
-    (vs : Vals el.res.env.layout ps) : NS (callInternal G F n d vs rs) :=
-  callInternal_callFrag_ns (check_sound el G hG c allowed h) F hc n d hs hd vs
-
-/-- Source expressions, including recursive internal calls, use the same
-checked program certificate. The fragment and domain premises are unchanged. -/
-theorem expr_ns (el : Elaborated) (G : Glob el.res.env) (hG : G.prog = el.prog)
-    (c : String) (allowed : List Decl) (h : check el.res G c allowed = true)
-    (F : Fr) (hc : F.contract = c) (n : Nat) {Γ : RCtx} {τ : STy}
-    (e : RExpr el.res.env Γ τ) (hf : e.ValFragC (fun d => d ∈ allowed)) (ho : e.OpsOK) :
-    NS (evalE G F n e) :=
-  evalE_callFrag_ns (check_sound el G hG c allowed h) F hc n e hf ho
-
-/-- Consume actual `elaborate` success. Resolution and dependent program
-identity are recovered by `ElaborationAdmission`, not assumed. -/
 theorem from_elaborate (res : Resolution) (ha : (Source.elaborate res).isSome = true)
     (G : Glob res.env) (hG : G.prog = Source.progOf res.env) (c : String) (allowed : List Decl)
     (hc : check res G c allowed = true) : CallsOK (fun d => d ∈ allowed) G c := by

@@ -826,9 +826,7 @@ def g0Nodes {c : Cat} (s : Syn c) : List Node := nodesAt s
 /-- `Syn.rejections` by the eliminator. -/
 def g0Rejections {c : Cat} (s : Syn c) : List Excl := (g0Nodes s).filterMap Node.excl
 
-theorem g0OptValue_none {c : Cat} : g0OptValue (Syn.none (c := c)) = Option.none := rfl
 
-theorem g0OptValue_some {c : Cat} (x : Syn c) : g0OptValue (Syn.some x) = Option.some x := rfl
 
 theorem g0IsLiteralBase_eq (b : Syn .expr) : g0IsLiteralBase b = isLiteralBase b := by
   cases b

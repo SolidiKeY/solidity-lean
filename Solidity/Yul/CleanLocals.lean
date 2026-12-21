@@ -58,14 +58,7 @@ def readScalar {env ty encoding} (value : LocalValue env ty)
   case externalFunction => intro params rets mutability address selector; exact fun _ => none
   exact shape
 
-theorem readScalar_clean {env ty encoding} (value : Solidity.Source.Val env.layout ty)
-    (shape : DeclaredSourceTypeD env ty (.value encoding)) :
-    readScalar (.clean value) shape = value.word := rfl
 
-theorem readScalar_raw {env ty encoding other}
-    (written : DeclaredSourceTypeD env ty (.value other))
-    (read : DeclaredSourceTypeD env ty (.value encoding)) (raw : Word) :
-    readScalar (.scalar written raw) read = some raw := rfl
 
 def initializeScalar {env ty encoding}
     (shape : DeclaredSourceTypeD env ty (.value encoding))
@@ -78,10 +71,6 @@ theorem initialize_read {env ty encoding}
     readScalar (initializeScalar shape value) shape = value.word := by
   exact Option.some_get (shape.word_isSome value)
 
-theorem clean_read_total {env ty encoding}
-    (shape : DeclaredSourceTypeD env ty (.value encoding))
-    (value : Solidity.Source.Val env.layout ty) :
-    (readScalar (.clean value) shape).isSome = true := shape.word_isSome value
 
 end LocalValue
 
@@ -108,11 +97,6 @@ def cleanWord {ctx} (cell : SourceScalarCell ctx)
     (locals : Solidity.Source.Locals ctx.env.layout ctx.tys) : Word :=
   (locals.get cell.ref.index).word.get (cell.shape.word_isSome _)
 
-theorem cleanWord_read {ctx} (cell : SourceScalarCell ctx)
-    (locals : Solidity.Source.Locals ctx.env.layout ctx.tys) :
-    some (cell.cleanWord locals) = cell.localWordRead? (LocalValues.ofClean locals) := by
-  rw [localWordRead_ofClean]
-  exact Option.some_get (cell.shape.word_isSome _)
 
 end SourceScalarCell
 def SourceScalarView.ofClean {ctx}

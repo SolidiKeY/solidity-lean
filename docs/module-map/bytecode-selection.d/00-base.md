@@ -8,8 +8,6 @@
 | `Backend/CalldataPackets/RawUint/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/AbiEntry/{Bool*,BytesGate,BytesGateInterface,CalldataWord,CalldataWordInterface,Core*,Dispatch*,EntryRoutes,EntryRoutes*,Getter*,Head*,Length*,Offset*,Payable*,RawTail*,Selector*,Short*,Signed*,Single*,Size*,Source*,Special*,Tail*,UInt*,Unsigned*,Value*,WordCarrier*,WordGate,WordGate*}` | ABI-entry checkpoints: calldata decoding and dispatch; scope and retained obligations are stated in each module. |
 | `Backend/Executable/{CreationFreshness,CreationFreshnessControls,CreationLinkIdentity,CreationLinkIdentityControls,CreationReturnProducer,CreationReturnProducerControls}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
-| `Backend/Executable/CreationReturnPartition.lean` | Complete byte observations of actual finite constructor RETURN. |
-| `Backend/Executable/CreationReturnPartitionControls.lean` | Actual constructor return with all three byte classes and adjacent regions. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/StackSelectionAgreement.lean` | Published one-based IR DUP/SWAP and POP certificates composed with charged fetched execution and separate complete frames. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/StackSelectionControls.lean` | Every-depth DUP/SWAP and arbitrary-tail POP clients, populated whole-State expectations, ordered observations and index/resource negatives. |
 
@@ -41,4 +39,3 @@
 | `Bridge/SolidityBridge/AccessBridge/EmptyCopyInterface.lean` | Arbitrary-offset zero-length CALLDATACOPY charged execution contract retaining inherited failures. |
 | `Bridge/SolidityBridge/AccessBridge/EmptyCopy.lean` | Actual zero-copy identity, zero expansion/three-gas execution, continuation and preserved P6 empty-touch image. |
 | `Bridge/SolidityBridge/AccessBridge/EmptyCopyControls.lean` | Host-gap/maximal offset, protected dirty memory, either-pipeline image and gas/fuel refusal controls. |
-| `Backend/AbiEntry/CoreJoin/Shared.lean` | Existing represented join proof shared independently of selector/decoder imports. |

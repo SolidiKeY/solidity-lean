@@ -2,7 +2,7 @@
 pragma solidity ^0.8.0;
 
 // Loops from solkey's TestSuite.sol past `ed7849d5b6`, for the front end's
-// loop import (`Solidity/Examples/Tactics/LoopsImport.lean`), with Lean's own
+// loop import (Solidity/Examples/Tactics/LoopsImport.lean), with Lean's own
 // additions, which solkey does not read as they are:
 // - the `/// @custom:key unwind k` clauses, Lean's bound on the unwinding,
 //   which solkey's `KeyNatspec` rejects (solkey unwinds with no bound);

@@ -45,16 +45,7 @@ def readFunctionFields {env ty} (value : LocalValue env ty)
     exact fun _ => some (address,selector)
   exact shape
 
-theorem readFunctionFields_clean {env ty}
-    (shape : DeclaredSourceTypeD env ty .externalFunction)
-    (value : Solidity.Source.Val env.layout ty) :
-    readFunctionFields (.clean value) shape = cleanFunctionFields value := rfl
 
-theorem readFunctionFields_raw {env params rets mutability}
-    (shape : DeclaredSourceTypeD env (.fn true params rets mutability) .externalFunction)
-    (address selector : Word) :
-    readFunctionFields (.externalFunction params rets mutability address selector) shape =
-      some (address,selector) := rfl
 
 theorem readFunctionFields_total {env ty} (value : LocalValue env ty)
     (shape : DeclaredSourceTypeD env ty .externalFunction) :

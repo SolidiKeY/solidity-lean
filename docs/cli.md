@@ -296,4 +296,4 @@ point (statuses, source premises, assumption records and policies, open goals, p
 large words, overloads, paths with spaces, JSON, exit codes, interruption and
 the frozen rule audit). Build the executable, `Solidity.Frontend.Cli` and
 `solkeycheck` first. The display/execution `evalExpr` sites of
-`Frontend/Cli.lean` construct no proofs and are in the trust inventory.
+Frontend/Cli.lean (deleted; no longer checked) construct no proofs and are in the trust inventory.

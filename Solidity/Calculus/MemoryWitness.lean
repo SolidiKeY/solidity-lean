@@ -170,12 +170,6 @@ def isYes : Checked P → Bool
   | .yes _ => true
   | _ => false
 
-/-- A positive answer concerns this state only. -/
-theorem proves (v : Checked P) (h : v.isYes = true) : P := by
-  cases v with
-  | yes hp => exact hp
-  | no _ => cases h
-  | unknown => cases h
 
 end Checked
 

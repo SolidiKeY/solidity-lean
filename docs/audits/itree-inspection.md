@@ -47,7 +47,7 @@ without docstrings or blank lines (the script is described under
 | `ExecSM.toExecS` / `ExecS.ofExecSM` (×S/P/F) | 145 raw | constructor-by-constructor identity maps |
 | `holdsR`/`COut.thenFM` vs `holdsC`/`COut.thenF` | 31 vs 31 raw | `ExecPM M` for `ExecP`; plus `holdsR_any_iff`, `thenFM_any_iff` (36 code) to bridge them |
 | `ExecThen`, `ExecCall`, `DirectCall` vs `ExecP.cons/halt/violated` | 3 × ~10 | the same next/halt/violated "bind" shape, 4 more times (also `ExecF.seq*`) |
-| `Lifetime.Step` vs `Reachable.StepE` | 15 + 15 | `StepE` is `Step` with the run as a parameter; the bridge back (`noCallback` is `Lifetime`, `Theory/Reachable/CallerModel.lean` l.155–246) is ~90 raw. Defining `Step` from `StepE` would also need `StepE` moved from Theory into Semantics, for the import direction |
+| `Lifetime.Step` vs `Reachable.StepE` | 15 + 15 | `StepE` is `Step` with the run as a parameter; the bridge back (`noCallback` is `Lifetime`, Theory/Reachable/CallerModel.lean (deleted; no longer checked) l.155–246) is ~90 raw. Defining `Step` from `StepE` would also need `StepE` moved from Theory into Semantics, for the import direction |
 | `StaticInvocation.Exec` | 33 | an independent event-trace model (read/credit/write/re-entry); no duplicate |
 
 ### Lemma classification (by family)
@@ -137,7 +137,7 @@ names. Then `ExecS J := ExecSA anyA J` and `ExecSM M J := ExecSA (M.Allows J) J`
 | `holdsR_any_iff`, `thenFM_any_iff` (`CallerModelValid.lean` l.113–154) | 42 |
 | Added: allowance parameter and 3 premises in `ExecS`, `hA` in `exec_run`, allowance in `holdsC`, `abbrev`s | +~20 |
 | **Net (callback family), by arithmetic over these ranges** | **−~940** |
-| Optional, same idea at the transaction level: `Lifetime.Step := StepE noCallback`, its bridge (`Theory/Reachable/CallerModel.lean` l.157–246) | −~100 |
+| Optional, same idea at the transaction level: `Lifetime.Step := StepE noCallback`, its bridge (Theory/Reachable/CallerModel.lean (deleted; no longer checked) l.157–246) | −~100 |
 
 Churn: the 89 uses of `transferResume`/`sendResume`/`tryOk` in 28 files gain
 one `trivial` argument or one `_` pattern, and `Theory/CallerModel/Static.lean`

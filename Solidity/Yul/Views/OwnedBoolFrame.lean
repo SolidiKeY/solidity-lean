@@ -24,14 +24,6 @@ theorem represented_step_rollback {E Γ ps ts q before}
   · exact packed_frame_rollback ⟨s.2.ex,r⟩ [p.packed] F.this F.this 0 [] false
   · exact boolEncodingRollback_run before _
 
-theorem represented_step_other_encoding {E Γ ps ts q before}
-    (F : Source.Fr) (p : RepresentedSlotPlan ps ts q before) (s : Source.EMState E Γ) (r)
-    (static : F.static=false) (key : OwnedByteKey)
-    (different : ∀ c ∈ selectedSlotPaths (if q.transient then ts q.address else ps q.address) q.slot,
-      key≠ownedByteKey q.transient q.address c) :
-    (representedSourceStep ps ts q before F p s r).2.cells key=before.cells key := by
-  rw [representedSourceStep_nonstatic F p s r static]
-  exact encodingWrites_other _ _ _ _ _ _ key different
 
 theorem represented_step_persistent_at_request {E Γ ps ts q before}
     (F : Source.Fr) (p : RepresentedSlotPlan ps ts q before) (s : Source.EMState E Γ) (r)

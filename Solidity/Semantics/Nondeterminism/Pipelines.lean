@@ -367,7 +367,9 @@ end Solidity.Semantics.Nondeterminism
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Semantics.Nondeterminism.Controls.envToy_no_choice
 /-- info: 'Solidity.Semantics.Nondeterminism.Controls.circular_not_confined' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Semantics.Nondeterminism.Controls.circular_not_confined
-/-- info: 'Solidity.Semantics.Nondeterminism.Controls.circularHonest_confined' depends on axioms: [propext] -/
+/--
+info: 'Solidity.Semantics.Nondeterminism.Controls.circularHonest_confined' depends on axioms: [propext]
+-/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Semantics.Nondeterminism.Controls.circularHonest_confined
 /-- info: 'Solidity.Semantics.Nondeterminism.Controls.circular_rescues' depends on axioms: [propext] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Semantics.Nondeterminism.Controls.circular_rescues

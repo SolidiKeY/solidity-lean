@@ -1892,7 +1892,7 @@ this evidence set (resolution recorded below); the separate nine WordValidation
 domains remain uncredited.
 
 Static gate refusal: doc-paths exits1 for adopted master's
-`Solidity/Yul/Compilation/P20InterfaceV2Controls.lean` reference to missing
+Solidity/Yul/Compilation/P20InterfaceV2Controls.lean (deleted; no longer checked) reference to missing
 `tests/h62/item2/audit-v09-passes/P20InterfaceV2Controls.lean`. This is preserved
 as an upstream documentation wait, not counted as a passing gate.
 
@@ -2862,7 +2862,7 @@ its adoption remains open, and no acceptance on that later tree is inferred.
 
 ### Value-checked body certificate premise roles
 
-`Backend/AbiEntry/ValueCheckedBodiesInterface.lean` belongs to the frozen
+Backend/AbiEntry/ValueCheckedBodiesInterface.lean (deleted; no longer checked) belongs to the frozen
 bytecode-selection module map. Its six proof fields are the `selected`,
 `executed` and `early_rejection` projections of
 `Solidity.Backend.AbiEntry.Interface.ValueCheckedUIntBodyCertificate` and

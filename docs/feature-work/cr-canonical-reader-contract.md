@@ -14,7 +14,6 @@ and admission modules) are outside this contract’s migration scope.
 
 | Item | Where | Result |
 |---|---|---|
-| uint8 and support control | `Solidity/Frontend/Admission/CanonicalReaderContract.lean`, fixture `tests/solc/CanonicalReaderContract.{sol,ast.json}` | One identifier-metadata fixture (`solc_import` pin `0x86bd4cd2be87c02a`; compiler 0.8.34 with compiler sha256 `c8649f8d…`; 50 type identifiers, 1 `tryCall`). Existing route: all six probe functions `elaborated`. Canonical reader on the same JSON: `wide`, `signedWide`, `flag`, `memoryArray` and `narrowLocal` (with narrow-local reader support) admitted; `narrowParam` refused with `compact verifier: unsupported type uint8`. Both pinned (`decide` on the rows; `#guard_msgs` on the outcomes). |
 | Fixture migration dry run | `scripts/solc-ast-h68-migrate.py`, [migration dry-run receipt](https://github.com/SolidiKeY/solidity-lean-coord/tree/6ab872f8bc801f99ad3448d34a0b10741f300d36/evidence "archived tests/cr-canonical-reader/*migration-dryrun.json") | Of 46 modern fixtures: 34 `exact` (regenerated with each fixture's own recorded compiler and solkey commit; equal to the committed AST after removing only the identifier-metadata fields, header equal), 1 `current` (the new probe), 7 `drift`, 4 `no-source`. |
 | Existing-route rows before/after | Scratch elaboration; one of the four generated files is archived as [H68Pairs0.lean.txt](https://github.com/SolidiKeY/solidity-lean-coord/tree/f50f3c05f75937adad347a524ab13aba29d4fec7/evidence "archived tests/cr-canonical-reader/H68Pairs0.lean.txt"), and every observed line is in the [observed-pairs list](https://github.com/SolidiKeY/solidity-lean-coord/tree/31351403baef6c2ce1e047fc093d9fdd5b7b67e7/evidence "archived tests/cr-canonical-reader/*pairs-observed.txt") | 118 `solc_import` pairs over the 29 `exact` fixtures that `solc_import` pins (same options, old versus migrated bytes): 116 report lists (531 rows, none empty) equal; the two `SliceReferenceCopies` pairs (legacy and via-IR pipelines) differ in one row only. The `nominal` row stays `unsupported`, and its reason narrows from `a calldata slice of nominal enum/UDVT elements …` to `a calldata slice of nominal UDVT elements …`. The importer's UDVT-identifier check (`Frontend/SolcJson/Body.lean`, `IndexRangeAccess`) now fires before its name-based fallback for trimmed fixtures. |
 | Support census | Scratch census ([CrCensus.lean.txt](https://github.com/SolidiKeY/solidity-lean-coord/tree/f50f3c05f75937adad347a524ab13aba29d4fec7/evidence "archived tests/cr-canonical-reader/CrCensus.lean.txt"), run as a module under `Solidity/Scratch/`) over all 68 `tests/solc` fixtures (`readContract` printed-body stage versus `Shared.function executableReader`) | 1,599 functions: existing printed bodies 1,446; canonical admitted 226; both 222. Among the 1,224 that only the existing route admits, the most frequent canonical diagnostics are `binary expression lacks its common type` (293, legacy fixtures without `commonType`), `unsupported expression` (180), `unsupported type declaration` (158), `String expected` (86, missing identifier metadata), `unsupported statement` (78), narrow integers `uint8`/`int8`/`uint16`/`uint32`/`uint8[]`/`uint8[2][]`/… (≈86), `address`/`bytes*`/`string`/enum/struct/contract types (≈110). The printed-body stage is an upper bound on existing admission, not elaboration. |
@@ -81,12 +80,12 @@ for the four fixtures that record `unknown`.
   evidence `item1-manifest.json` of the earlier Terra tests record all 34
   fixtures. They are historical receipts and will not be rewritten. That retention requires confirmation.
 - **Import pins and path readers.** `--apply` rewrites `hash 0x…` pins (`solc_import`,
-  and `solc_world_factory` in `TransientWorldSource.lean`) in 20 modules:
+  and `solc_world_factory` in TransientWorldSource.lean (deleted; no longer checked)) in 20 modules:
   `Solidity/Examples/Tactics/*` (7, one of them the factory pin), `Solidity/Solkey/QuantifiedDiamond.lean`,
   `tests/upstream/*.lean` (11), `web/test/CalldataImport.lean`. Only the hash
   literal changes. Three modules read migrated fixtures by path at elaboration and
   need their own before/after check, which is not done here:
-  `Examples/Tactics/DeclarationMetadata.lean`, `tests/upstream/EntryPointsAdmission.lean`,
+  Examples/Tactics/DeclarationMetadata.lean (deleted; no longer checked), `tests/upstream/EntryPointsAdmission.lean`,
   `tests/upstream/EntryPointsReceiverProfile.lean`. The comparison above
   covers `solc_import` pins only, not the eight `solc_world_factory` pins of the
   two `TransientFactory` fixtures. No `.lean` file pins either `SliceReferenceCopies` reason string; only
@@ -96,7 +95,7 @@ for the four fixtures that record `unknown`.
   validation VM or a repository document identifying the exact three files,
   the name-based candidates are the `*PathControls.lean` modules under
   `Backend/MemoryCopies/` and `Backend/StorageOps/`, and
-  `Frontend/SolcJson/CallMetadataPathControls.lean`. These are candidates
+  Frontend/SolcJson/CallMetadataPathControls.lean (deleted; no longer checked). These are candidates
   only; none is claimed by this contract.
 - **External prerequisites.** No bulk data is added. Every artifact here is a small
   tracked file. The pinned compilers and solkey checkouts are external

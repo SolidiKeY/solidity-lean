@@ -6,12 +6,6 @@ no compiled value, desired run or desired poststate is a caller argument. -/
 namespace Solidity.Backend.PrimitivePackets.CheckedAdd
 open Evm Evm.Memory Solidity.Lowering.V07
 
-theorem overflow_iff (x y : Int)
-    (hx : U.lo ≤ x ∧ x ≤ U.hi) (hy : U.lo ≤ y ∧ y ≤ U.hi) :
-    ¬ (U.lo ≤ x+y ∧ x+y ≤ U.hi) ↔ U.hi < x+y := by
-  have zero : U.lo = 0 := rfl
-  rw [zero] at hx hy ⊢
-  omega
 
 variable {E : Source.Env} {srcΓ : Source.RCtx} {C : Contract} {Γ : Ctx} {ι : Type}
 

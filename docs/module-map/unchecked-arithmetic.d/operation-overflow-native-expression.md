@@ -1,6 +1,6 @@
 ### Native-width Source arithmetic branches
 
-[`OperationOverflowNativeExpression.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeExpression.lean)
+[OperationOverflowNativeExpression.lean (deleted; no longer checked)](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeExpression.lean)
 uses the concrete staged arithmetic operation in the ordinary Source unary,
 non-short-circuit binary and shift expression branches. At the original native
 integer width, both signednesses have exact agreement with Source once the

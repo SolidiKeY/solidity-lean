@@ -97,57 +97,7 @@ theorem unary {op : UnOp} {h : op.accepts p = true} {e : Val C Γ p}
   rw [← he]
   simpa only [operation,Option.map_some] using c.correct a (saved.map (fun w => BitVec.ofNat 256 w.val))
 
-/-- Exact coarse whole-expression failure reflection under the original eager
-branch guard. Numeric component failure bytes are a DIFFERENT observation. -/
-theorem binary_revert_iff {op : BinOp} {h : op.accepts p = true} {left right : Val C Γ p}
-    (whole : Evm.Memory.CompiledVal b F (.binop op h rfl left right))
-    (input : Evm.Memory.StateRepr L b frame F σ base m)
-    {a d : p.Denote} (hl : left.evalT σ = .ok a) (hr : right.evalT σ = .ok d)
-    (short : op.shortT a = none) (tail : List Evm.Word) :
-    Evm.run whole.code {m with stack := tail} = .revert ↔ op.evalT h a d = none := by
-  rw [value_revert_iff whole input tail,binary_source hl hr short]
-  cases operation : op.evalT h a d with
-  | none => constructor <;> intro _ <;> rfl
-  | some v => constructor <;> intro impossible <;> cases impossible
 
-theorem left_revert {op : BinOp} {h : op.accepts p = true} {left right : Val C Γ p}
-    (whole : Evm.Memory.CompiledVal b F (.binop op h rfl left right))
-    (input : Evm.Memory.StateRepr L b frame F σ base m)
-    (failed : left.evalT σ = .error .revert) (tail : List Evm.Word) :
-    (Val.binop op h rfl left right).evalT σ = .error .revert ∧
-      Evm.run whole.code {m with stack := tail} = .revert := by
-  have source : (Val.binop op h rfl left right).evalT σ = .error .revert := by
-    simp only [Val.evalT,failed,bind,Except.bind]
-  exact ⟨source,(value_revert_iff whole input tail).mpr source⟩
 
-theorem right_revert {op : BinOp} {h : op.accepts p = true} {left right : Val C Γ p}
-    (whole : Evm.Memory.CompiledVal b F (.binop op h rfl left right))
-    (input : Evm.Memory.StateRepr L b frame F σ base m)
-    {a : p.Denote} (hl : left.evalT σ = .ok a) (short : op.shortT a = none)
-    (failed : right.evalT σ = .error .revert) (tail : List Evm.Word) :
-    (Val.binop op h rfl left right).evalT σ = .error .revert ∧
-      Evm.run whole.code {m with stack := tail} = .revert := by
-  have source : (Val.binop op h rfl left right).evalT σ = .error .revert := by
-    simp only [Val.evalT,hl,short,failed,bind,Except.bind]
-  exact ⟨source,(value_revert_iff whole input tail).mpr source⟩
-
-/-- A taken source short circuit has NO right evaluation premise and makes no
-claim that the eager numeric primitive was executed. -/
-theorem short_taken {op : BinOp} {h : op.accepts p = true} {left right : Val C Γ p}
-    (whole : Evm.Memory.CompiledVal b F (.binop op h rfl left right))
-    (input : Evm.Memory.StateRepr L b frame F σ base m)
-    {a : p.Denote} {v : (op.ret p).Denote} (hl : left.evalT σ = .ok a)
-    (short : op.shortT a = some v) (tail : List Evm.Word) :
-    (Val.binop op h rfl left right).evalT σ = .ok v ∧
-    ∃ w : Fin Evm.W, Evm.ReprV (op.ret p) v (.val w) ∧
-      Backend.Scalar.encodeValue (op.ret p) v = BitVec.ofNat 256 w.val ∧
-      Evm.run whole.code {m with stack := tail} =
-        .ok ({m with stack := tail}.push (.val w)) 0 := by
-  have source : (Val.binop op h rfl left right).evalT σ = .ok v := by
-    simp only [Val.evalT,hl,short,bind,Except.bind,pure,Except.pure]
-  obtain ⟨word,hw,ht⟩ := value_success_tail whole input source tail
-  obtain ⟨w,ew,he⟩ := ClosedValues.represented_word hw
-  subst word
-  exact ⟨source,w,hw,he,ht⟩
 
 end Solidity.Backend.Passes.StatefulValues

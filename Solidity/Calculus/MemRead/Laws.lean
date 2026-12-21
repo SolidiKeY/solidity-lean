@@ -648,39 +648,6 @@ theorem LTm.write_some {T : Ty} {m : LTm C .mem} {a : LTm C (.addr T)} {v : LTm 
   obtain ⟨μ, hm, ad, ha, w, hv, hw⟩ := h
   exact ⟨μ, ad, w, hm, ha, hv, hw⟩
 
-/-- **readOnWrite**: the address written reads the word written, where the
-write returns. -/
-theorem LTm.read_write_same {P : PrimTy} (m : LTm C .mem) (a : LTm C (.addr (.prim P)))
-    (x : LTm C (.val P)) :
-    ((LTm.app2 .read (.app3 .write m a (.app1 .mval x)) a).eval g ν : Option P.Denote) =
-      (LTm.seq (.app3 .write m a (.app1 .mval x)) x).eval g ν := by
-  rw [LTm.read_eval_readId, LTm.eval_seq]
-  cases hW : ((LTm.app3 .write m a (.app1 .mval x)).eval g ν :
-      Option (Grown g.H (fun _ => Unit))) with
-  | none => rfl
-  | some μ' =>
-    obtain ⟨μ, ad, w, hm, ha, hv, hw⟩ := LTm.write_some hW
-    rw [Option.bind_some, ha, Option.bind_some, (Grown.writeT_facts hw).1]
-    have hx : (x.eval g ν : Option P.Denote) = some w := hv
-    rw [Option.bind_some, hx]
-
-/-- **readOnWrite** of an identity. -/
-theorem LTm.iread_write_same {R : RefTy} (m : LTm C .mem) (a : LTm C (.addr (.ref R)))
-    (t : LTm C (.ident R)) :
-    ((LTm.app2 .iread (.app3 .write m a (.app1 .ref t)) a).eval g ν : Option Nat) =
-      (LTm.seq (.app3 .write m a (.app1 .ref t)) t).eval g ν := by
-  rw [LTm.iread_eval_readId, LTm.eval_seq]
-  cases hW : ((LTm.app3 .write m a (.app1 .ref t)).eval g ν :
-      Option (Grown g.H (fun _ => Unit))) with
-  | none => rfl
-  | some μ' =>
-    obtain ⟨μ, ad, w, hm, ha, hv, hw⟩ := LTm.write_some hW
-    rw [Option.bind_some, ha, Option.bind_some, (Grown.writeT_facts hw).1]
-    have hx : (t.eval g ν : Option Nat) = some w := hv
-    rw [Option.bind_some, hx]
-
-/-- **readOnWrite** at the address written, its object's guards out
-(`LTm.hoistA`): where the write returns, the guards hold. -/
 theorem LTm.read_write_hoist {P : PrimTy} (m : LTm C .mem) (a : LTm C (.addr (.prim P)))
     (x : LTm C (.val P)) :
     ((LTm.app2 .read (.app3 .write m a (.app1 .mval x)) a.hoistA.2).eval g ν : Option P.Denote) =

@@ -42,10 +42,6 @@ def CompleteProjection.ofV1 {S : Spec} (f : P8a.FailureProjection S) :
 theorem CompleteProjection.toV1_ofV1 {S : Spec} (f : P8a.FailureProjection S) :
     (ofV1 f).toV1 = f := by rfl
 
-theorem CompleteProjection.ofV1_toV1 {S : Spec} (f : CompleteProjection S) :
-    ofV1 f.toV1 = f := by rfl
-
-/-- All original admission and operational obligations remain mandatory. -/
 structure Producer (S : Spec) (reference : OperationalReference)
     (origins : SourceOrigins S) (roots : RootModel S) where
   failures : CompleteProjection S
@@ -78,11 +74,6 @@ theorem Producer.toV1_ofV1 {S : Spec} {reference : OperationalReference}
     {origins : SourceOrigins S} {roots : RootModel S}
     (p : P8a.Producer S reference origins roots) : (ofV1 p).toV1 = p := by rfl
 
-theorem Producer.ofV1_toV1 {S : Spec} {reference : OperationalReference}
-    {origins : SourceOrigins S} {roots : RootModel S}
-    (p : Producer S reference origins roots) : ofV1 p.toV1 = p := by rfl
-
-/-- V2 retains the obstruction, rather than hiding it behind optional coverage. -/
 theorem nat_encodable_resource_impossible (S : Spec) (f : CompleteProjection S)
     (encode : S.lang.Res → Nat) (decode : Nat → S.lang.Res)
     (roundtrip : ∀ r, decode (encode r) = r) : False :=

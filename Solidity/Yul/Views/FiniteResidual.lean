@@ -21,15 +21,6 @@ theorem registered_persistent_unowned {D : Source.Layout} {L T : Roadmap.Address
   simp only [registeredOwnership, ht, Bool.false_eq_true, ↓reduceIte]
   exact ⟨c, hc, he⟩
 
-theorem registered_transient_unowned {D : Source.Layout} {L T : Roadmap.Address → Source.SPath → Source.STy}
-    (ps : (a : Roadmap.Address) → List (ScalarPath D (L a)))
-    (ts : (a : Roadmap.Address) → List (ScalarPath D (T a)))
-    (k : ResidualKey (registeredOwnership ps ts)) (ht : k.transient = true) :
-    ∀ c ∈ ts k.address, c.slot ≠ k.slot := by
-  intro c hc he
-  apply k.unowned
-  simp only [registeredOwnership, ht, ↓reduceIte]
-  exact ⟨c, hc, he⟩
 
 theorem finiteEncode_unowned_slot {D L} (cs : List (ScalarPath D L)) (s : Source.Storage D L)
     (m out : SlotView) (e : finiteEncode cs s m = some out) (q : Roadmap.Word)

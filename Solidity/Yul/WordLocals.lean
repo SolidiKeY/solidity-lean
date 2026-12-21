@@ -186,11 +186,6 @@ theorem WordCell.slot_injective {X} (first second : WordCell X)
   rw [wordCellAt_slot,wordCellAt_slot] at equal
   exact equal
 
-theorem wordCellCount_globals (X : List ExternalType) : wordCellCount (globals X) = 0 := by
-  by_cases zero : wordCellCount (globals X) = 0
-  · exact zero
-  · have positive : 0 < wordCellCount (globals X) := Nat.pos_of_ne_zero zero
-    exact False.elim (wordCellAt (globals X) ⟨0,positive⟩).not_globals
 
 theorem WordCells.pack_unpack {X} (values : Fin (wordCellCount X) → Word) :
     pack X (unpack values) = values := by

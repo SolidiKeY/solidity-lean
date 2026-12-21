@@ -154,19 +154,5 @@ theorem correct {ctx returns modifier u condition yes} {l : Bool}
                 exact ih (RawSequence.block one fuel nextFrame).2 branch.1
           | memRef impossible _ | storRef impossible _ | cdRef impossible _ => cases impossible
 
-theorem source_agrees {ctx returns modifier u condition yes} {l : Bool}
-    (test : LocalBoolControl.Supported ctx.env ctx.tys condition)
-    (one : RawSequence.Supported ctx returns modifier ⟨true,u⟩ yes)
-    (glob : Solidity.Source.Glob ctx.env) (frame : Solidity.Source.Fr)
-    (fuel nps : Nat) (ph : Option (Solidity.Source.Ph ctx.env))
-    (state : RawFrame.State ctx) (same : RawCoherent.coherent state = true) :
-    RawCoherent.observe (run test one fuel state) =
-      some ((Solidity.Source.execS glob frame fuel nps ph
-        (Solidity.Source.RStmt.whileLoop (l := l) condition (.block yes)) state.clean).run
-        (Solidity.Source.L0 ctx.env,state.world)) := by
-  have actual := correct (l := l) test one glob frame fuel nps ph state same
-  unfold RawCoherent.observe
-  rw [if_pos actual.1]
-  exact congrArg some actual.2.symm
 
 end Solidity.Yul.RawWhile

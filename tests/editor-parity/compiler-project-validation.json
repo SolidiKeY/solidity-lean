@@ -67,8 +67,7 @@
   "leanChecks": {
     "apiBuild": "263 targets completed successfully",
     "singleFileDiagnostics": [
-      "Solidity/Frontend/SourceUnits.lean",
-      "Solidity/Examples/Tactics/SourceUnitsMetadata.lean"
+      "Solidity/Frontend/SourceUnits.lean"
     ],
     "ownershipControls": "Original compilation accepted; duplicate-ID free function/member variable, nested source unit/array, file-global and nominal injections rejected by native Lean"
   },

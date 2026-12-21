@@ -25,8 +25,6 @@ def truth {env} (value : LocalValue env .bool) : Bool :=
 
 theorem truth_clean {env} (value : Bool) :
     truth (env := env) (.clean (.bool value)) = value := by cases value <;> rfl
-theorem truth_raw {env} (value : Word) :
-    truth (.scalar (LocalOperations.boolShape env) value) = (value.val != 0) := rfl
 
 def eval {env ctx expr} (proof : Supported env ctx expr) :
     Nat → LocalState env ctx →

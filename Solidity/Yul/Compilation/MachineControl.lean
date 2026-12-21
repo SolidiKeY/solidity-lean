@@ -24,12 +24,6 @@ def blockCode : Backend.Block → Option (List Evm.Instr)
   | .loop c b => (NumericMachine.selectCode c).bind (fun x =>
       (blockCode b).map (fun y => [Evm.Instr.loop x y]))
 
-/-- Actual accepted structured branch lowering followed by model selection. -/
-def lowerBranch {n : Nat} {condition : Vector Word n → Word}
-    {yes no : Vector Word n → Vector Word n}
-    (c : LoweredExpr n condition) (a : LoweredStmt n yes) (b : LoweredStmt n no)
-    (depth : Nat) : Option (List Evm.Instr) :=
-  (Solidity.Yul.Compilation.lowerBranch c a b depth).bind blockCode
 
 theorem branchTail_run (condition : Fin Evm.W) (yes no : List Evm.Instr)
     (m my mn : Evm.Machine) (yesRun : Evm.run yes m = .ok my 0)

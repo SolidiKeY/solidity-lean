@@ -53,11 +53,6 @@ theorem input_back (body : Calls.Program b F P) (free : Evm.Prog.pushes P = 0)
     omega
   · simpa only [cost] using h.2.2
 
-theorem input_iff (body : Calls.Program b F P) (free : Evm.Prog.pushes P = 0)
-    (state : State C Γ) (base : Nat → Fin W) (machine : Machine) :
-    (Compilation.memoryCalls (compiled body) (scope_free free)).Input L frame base state machine ↔
-      (Compilation.memoryCalls body free).Input L frame base state machine :=
-  ⟨input_back body free, input body free⟩
 
 theorem output (body : Calls.Program b F P) (free : Evm.Prog.pushes P = 0)
     {entry : State C Γ} {initial middle : Machine} {base selected : Nat → Fin W} {state : State C Δ}

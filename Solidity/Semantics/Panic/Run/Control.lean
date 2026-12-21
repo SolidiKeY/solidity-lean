@@ -53,13 +53,6 @@ theorem assert_false (c : Val C Γ .bool) (σ : State C Γ)
   simp only [assert, h]
   rfl
 
-/-- An expression's failure is propagated before the assertion guard is evaluated. -/
-theorem assert_eval_error (c : Val C Γ .bool) (σ : State C Γ) (halt : Halt Raised)
-    (h : value σ c = .error halt) : assert c σ = .error halt := by
-  simp only [assert, h]
-  rfl
-
-/-- The producer's code and retained failed site agree, not just their V1 erasure. -/
 theorem producer_actual_code {α : Type} (producer : Solidity.Panic.Producer α)
     (code : Code) (origin : Raised)
     (h : evalProducer producer = .error (.intrinsic code origin)) :
@@ -71,16 +64,6 @@ theorem producer_actual_code {α : Type} (producer : Solidity.Panic.Producer α)
   · cases h
     rw [Raised.ofOrigin_site]
 
-/-- A caught assertion uses code 1 even if an external oracle advertises code 17. -/
-theorem catch_assert_false {α : Type} (c : Val C Γ .bool) (σ : State C Γ)
-    (h : value σ c = .ok false) (ok : Out C σ.H Γ → EvalResult α)
-    (err : Unit → EvalResult α) (pnc : Semantics.Word → EvalResult α)
-    (other : Unit → EvalResult α) :
-    (match assert c σ with
-      | .ok out => ok out
-      | .error halt => catchHalt halt err pnc other) = pnc (codeWord .assert) := by
-  rw [assert_false c σ h]
-  rfl
 
 /- Runtime regression: neither unselected handler's infinite loop is evaluated. -/
 #guard (match catchHalt

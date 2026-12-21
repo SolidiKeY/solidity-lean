@@ -1,4 +1,4 @@
-import Solidity.Backend.Passes.CapturedReadback
+import Solidity.Backend.Passes.CapturedValueStability
 import Solidity.Backend.Passes.RuntimeCaptureReflection
 import Solidity.Backend.InternalFlow.RuntimeFrameV3CallProducerRef
 

@@ -24,12 +24,6 @@ theorem mem_touched (base q : Solidity.Storage.Loc) (stride count : Nat) :
       ∃ i, i < count ∧ base.add (i * stride) = q := by
   simp only [touched, List.mem_map, List.mem_range]
 
-theorem touched_length (base : Solidity.Storage.Loc) (stride count : Nat) :
-    (touched base stride count).length = count := by
-  simp only [touched, List.length_map, List.length_range]
-
-/-- Positive layout stride identifies an element index at the symbolic level.
-This uses constructor arithmetic, not any hash premise. -/
 theorem touched_index_iff (base : Solidity.Storage.Loc) (stride count i : Nat)
     (positive : 0 < stride) :
     base.add (i * stride) ∈ touched base stride count ↔ i < count := by
@@ -45,14 +39,6 @@ theorem touched_index_iff (base : Solidity.Storage.Loc) (stride count i : Nat)
   · intro inside
     exact ⟨i, inside, rfl⟩
 
-/-- The candidate touched list for the exact runtime count of `copyArray`.
-A layout adapter still has to justify base/stride and enumerate nested leaves. -/
-def copyTouched {n : Nat} {G : Schema n} {E : TypeGraph.Ty n}
-    (base : Solidity.Storage.Loc) (stride : Nat) (old src : Value G (.array E)) :
-    List Solidity.Storage.Loc := touched base stride (max old.length.val src.length.val)
-
-/-- Connect the finite candidate access set to the actual runtime loop's frame.
-The positive stride is a layout fact; it is not a new cryptographic premise. -/
 theorem visit_frame_of_not_touched {n extent : Nat} {G : Schema n} {E : TypeGraph.Ty n}
     (target initial : Fin extent → Slot G E) (base : Solidity.Storage.Loc)
     (stride count : Nat) (i : Fin extent) (positive : 0 < stride)

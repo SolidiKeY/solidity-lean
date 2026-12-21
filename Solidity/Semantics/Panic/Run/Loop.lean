@@ -41,27 +41,7 @@ def finish : TRes (α ⊕ EvalResult α) → EvalResult α
 def run (body : α → EvalResult α) (c : α → EvalResult Bool) (σ : α) : EvalResult α :=
   finish (TLoop.run (advance body c) active (.inl σ))
 
-theorem iterN_done_le {body : α → EvalResult α} {c : α → EvalResult Bool} {n m : Nat} {σ : α} {r : EvalResult α}
-    (hnm : n ≤ m) (h : iterN body c n σ = .inr r) : iterN body c m σ = .inr r := by
-  induction n generalizing σ m with
-  | zero => simp only [iterN, reduceCtorEq] at h
-  | succ n ih =>
-    obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-    simp only [iterN] at h ⊢
-    cases hs : step body c σ with
-    | inl τ => rw [hs] at h; exact ih (by omega) h
-    | inr r' => rw [hs] at h; exact h
 
-theorem iterN_done_unique {body : α → EvalResult α} {c : α → EvalResult Bool} {n m : Nat} {σ : α}
-    {r r' : EvalResult α} (h : iterN body c n σ = .inr r) (h' : iterN body c m σ = .inr r') :
-    r = r' := by
-  rcases Nat.le_total n m with hnm | hmn
-  · rw [iterN_done_le hnm h] at h'
-    exact Sum.inr.inj h'
-  · rw [iterN_done_le hmn h'] at h
-    exact (Sum.inr.inj h).symm
-
-/-- A terminal panic iteration becomes terminal data in the existing loop engine. -/
 theorem lifted_done {body : α → EvalResult α} {c : α → EvalResult Bool}
     {n : Nat} {σ : α} {r : EvalResult α} (h : iterN body c n σ = .inr r) :
     TLoop.iterN (advance body c) active (n + 1) (.inl σ) = .inr (.ok (.inr r)) := by

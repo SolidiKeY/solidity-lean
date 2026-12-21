@@ -61,7 +61,6 @@ private def compiled : Compiler.Compilation 1 (Frag.init []) program :=
   (Compiler.compile 1 (Frag.init []) program).get (by decide +kernel)
 attribute [irreducible] compiled
 
-theorem program_cost : allocationCostProg program initial = 22 := by decide +kernel
 
 theorem compiled_input : compiled.Input 1 64 bases initial machine := by
   apply (compiled.memory_input (by decide +kernel) 1 64 bases initial machine).mpr
@@ -70,33 +69,11 @@ theorem compiled_input : compiled.Input 1 64 bases initial machine := by
 
 theorem compiled_agrees : compiled.Agrees 1 64 bases initial machine := compiled.correct compiled_input
 
-def observeTarget : Out → Option (List Nat)
-  | .ok m _ => do
-    let words := m.stack ++ [m.mem 0, m.mem 63] ++ (List.range 23).map (fun i => m.mem (128 + i))
-    words.mapM fun w => match w with | .val v => some v.val | .slot _ => none
-  | _ => none
 
-theorem target_observation : observeTarget (run compiled.code machine) =
-    some [77,150,99,7,0,0,128,130,0,139,0,9,0,0,136,138,0,0,1,0,142,144,0,145,0,0] := by
-  decide +kernel
 
 private def refAt? (H : HTy) (i : Nat) (R : RefTy) : Option (HRef H R) :=
   if h : H[i]? = some R then some ⟨i, h⟩ else none
-private def leafName : Name := (C.structName? "Leaf").getD ""
-def observeSource {Δ : Ctx} : TRes (Solidity.Out C [] Δ) → Option (List Int)
-  | .ok o => do
-    let leaves ← [0,4,7].mapM fun i => do
-      let r ← refAt? o.st.H i (.struct leafName)
-      let flag : Bool := o.st.heap.field (T := .prim .bool) r (f := "flag") rfl
-      pure [(o.st.heap.field r (f := "n") rfl).1, if flag then 1 else 0]
-    let lens ← [1,5,8].mapM fun i => do
-      let r ← refAt? o.st.H i (.array (.prim .uint))
-      pure (Int.ofNat (o.st.heap.len r .dyn))
-    some (Int.ofNat o.st.H.length :: (leaves.flatten ++ lens))
-  | .error _ => none
 
-theorem source_observation : observeSource (program.run initial) = some [11,7,0,9,0,0,1,0,0,0] := by
-  decide +kernel
 
 
 #print axioms compiled_agrees

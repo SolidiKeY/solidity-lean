@@ -1147,11 +1147,6 @@ theorem mod_pow_eval (x : PrimTy.uint.Denote) (k : Nat) (hk : k < 256) :
     PrimTy.uint.ofInt? = _
   rw [if_neg (by omega), Option.bind_some, Int.tmod_eq_emod_of_nonneg hx0]
 
-theorem band_full (h : BinOp.band.accepts .uint = true) (x v : PrimTy.uint.Denote)
-    (hv : v.val = ((2 ^ 256 : Nat) : Int) - 1) : BinOp.evalT .band h x v = some x := by
-  rw [band_mask h x v 256 hv, Int.emod_eq_of_lt (uint_val_nonneg x) (uint_val_lt x),
-    uint_ofInt?_eq (uint_val_nonneg x) (uint_val_lt x)]
-  rfl
 
 theorem maskCut_good {n m : Nat} {prev ds : List (LFml C)} (hds : Defs.Good n m ds)
     (hprev : Defs.Below n prev) {a t : LTm C (.val .uint)} (ha : a.atomBound ≤ m) (k : Nat) (hk : k ≤ 256)
@@ -1481,17 +1476,6 @@ theorem good_bind {r p : PrimTy} {t : LTm C (.val r)} {a : LTm C (.val p)} {F : 
     CutTm.Good t n prev R :=
   ⟨hR, hb, fun σ ν hp hd => by obtain ⟨h1, h2⟩ := hRe σ ν hp hd; rw [h2, ht σ ν hp h1]⟩
 
-theorem bandGo_top {prev : List (LFml C)} {n m : Nat} {ds : List (LFml C)} (hds : Defs.Good n m ds)
-    (hprev : Defs.Below n prev) {a : LTm C (.val .uint)} (ha : a.atomBound ≤ m) {c : Nat} (hc0 : 0 < c)
-    (hc : c < 2 ^ 256) (σ : State C []) (ν : AEnv) (hp : LFml.AllHold σ ν prev)
-    (hd : LFml.AllHold σ ν (bandGo prev c a c ds m).defs) (x : PrimTy.uint.Denote)
-    (hx : a.eval σ ν = some x) :
-    (bandGo prev c a c ds m).term.eval σ ν = some ⟨_, uint_inRange (n := ((x.val.toNat &&& c : Nat) : Int))
-      (Int.natCast_nonneg _) (Int.ofNat_lt.mpr (Nat.lt_of_le_of_lt Nat.and_le_left (uint_toNat_lt x)))⟩ := by
-  obtain ⟨-, -, -, h⟩ := bandGo_spec hprev c a c ds m hds ha hc0 Nat.lt_two_pow_self
-  obtain ⟨w, hw, hw'⟩ := (h σ ν hp hd).2 x.val.toNat x hx (uint_toNat_cast x).symm
-  rw [hw]
-  exact congrArg some (Subtype.ext hw')
 
 theorem bandLit_spec {prev : List (LFml C)} {n m : Nat} {ds : List (LFml C)} (hds : Defs.Good n m ds)
     (hprev : Defs.Below n prev) {a : LTm C (.val .uint)} (ha : a.atomBound ≤ m) {c : Nat}

@@ -31,7 +31,6 @@ language server, repeat.
 - `lean_build` blocks every other MCP call on the project.
 - Edits to `Syntax.lean`, `Semantics.lean` or `Calculus/Rules.lean` make every
   downstream check re-elaborate: finish low edits first, then move up.
-- `Examples/Tactics/CrossDomain.lean`, `Examples/Tactics/Memory.lean` and
   `Calculus/Decide.lean` take about a minute: check them once, at the end.
 - One declaration elaborates on one core: split a proof whose check exceeds
   ~30 s (e.g. one lemma per constructor family instead of `cases d <;> …`).

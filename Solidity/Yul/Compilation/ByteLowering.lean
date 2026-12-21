@@ -117,7 +117,6 @@ theorem byteExpansion_bound_iff (height : Int) :
 
 theorem byteExpansion_size : size byteExpansion = 20 := rfl
 
-theorem byteExpansion_delta : ((byteExpansion.map stackDelta).sum : Int) = -1 := rfl
 
 #print axioms byteExpansion_bound_iff
 #print axioms byteExpansion_size

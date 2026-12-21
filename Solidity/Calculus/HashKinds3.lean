@@ -90,28 +90,7 @@ theorem _root_.Solidity.Fml.tkBody3_eq {k₁ k₂ k₃ : HashKind} {fix₂ fix�
   obtain ⟨ψ₃, e₃, rfl⟩ := Option.map_eq_some_iff.1 e
   exact ⟨φ₂, ψ₂, ψ₃, e₂, hψ₂, e₃, rfl⟩
 
-/-- `Fml.tkBody`'s condition does not read the flag. -/
-theorem _root_.Solidity.Fml.tkBody_fix {k₁ k₂ : HashKind} {fix : Bool} {ψ φ : Fml C Γ}
-    (e : ψ.tkBody k₁ k₂ N fix = some φ) (fix' : Bool) : ∃ φ', ψ.tkBody k₁ k₂ N fix' = some φ' := by
-  unfold Fml.tkBody at e ⊢
-  dsimp only at e ⊢
-  split at e
-  · rename_i hcov
-    rw [if_pos hcov]
-    obtain ⟨ψ₂, hψ₂, -⟩ := Option.map_eq_some_iff.1 e
-    exact ⟨_, by rw [hψ₂]; rfl⟩
-  · cases e
 
-theorem _root_.Solidity.Fml.tkBody3_fix {k₁ k₂ k₃ : HashKind} {fix₂ fix₃ : Bool} {ψ φ : Fml C Γ}
-    (e : ψ.tkBody3 k₁ k₂ k₃ N fix₂ fix₃ = some φ) (fix₂' fix₃' : Bool) :
-    ∃ φ', ψ.tkBody3 k₁ k₂ k₃ N fix₂' fix₃' = some φ' := by
-  obtain ⟨φ₂, ψ₂, ψ₃, e₂, hψ₂, e₃, -⟩ := Fml.tkBody3_eq e
-  obtain ⟨ψ₃', e₃'⟩ := Fml.tkBody_fix e₃ fix₃'
-  cases h : ψ.tkBody3 k₁ k₂ k₃ N fix₂' fix₃' with
-  | some φ' => exact ⟨φ', rfl⟩
-  | none =>
-    unfold Fml.tkBody3 at h
-    simp only [e₂, Option.bind_some, hψ₂, e₃', Option.map_some, reduceCtorEq] at h
 
 end Body
 

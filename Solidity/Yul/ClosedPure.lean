@@ -82,9 +82,6 @@ inductive WordEnvD : {F : List Sig} → FunctionEnv F → Type where
   | group {F signatures} {outer : FunctionEnv F} {bodies : Bodies (signatures ++ F) [] signatures} :
       WordEnvD outer → WordBodiesD bodies → WordEnvD (.group signatures outer bodies)
 
-structure WordEnvironment (F : List Sig) where
-  environment : FunctionEnv F
-  derivation : WordEnvD environment
 
 structure WordClosure (sig : Sig) where
   closure : Closure sig
@@ -146,8 +143,6 @@ def WordBuiltinD.eval {a r b} (d : @WordBuiltinD a r b) : (Fin a → Word) → F
     (pure := fun {_} op inputs _ => op.eval inputs)
     (pop := fun _ => Fin.elim0)
 
-theorem WordBuiltinD.eval_pure {a} (op : Pure a) (inputs : Fin a → Word) :
-    (WordBuiltinD.pure op).eval inputs 0 = op.eval inputs := rfl
 
 theorem lookupWord_group {F signatures sig} {outer : FunctionEnv F}
     {bodies : Bodies (signatures ++ F) [] signatures}

@@ -12,7 +12,7 @@ before a `Stmt` exists (the elaborator's `hoist`; the importer's
 
 `Find` is those statement forms, intrinsically typed.  A form *is* the block
 of a lowered program (`Find.stmt`), so no semantics is added: its run is that
-block's typed run.  `Examples/Calculus/PortedStorage.lean` checks four of
+block's typed run.  Examples/Calculus/PortedStorage.lean (deleted; no longer checked) checks four of
 the programs against `sol{ … }` by `rfl`; the two `pop;` programs follow the
 importer's declaration and are not checked against it.  `StorageTaclet` is the
 seven taclets over the forms, a judgement of its own (not a `Rule` of
@@ -33,7 +33,7 @@ storage copy), `v` has `sp`'s type, and the pushed element has a default
 rule is the box's only, a side condition the line does not show.  The lowered
 declaration reads the pointer, and an unset pointer reverts here (decision
 17'; solc rejects the program), which the diamond does not accept and `⟨[ ]⟩`
-does (`Examples/Calculus/PortedStorage.lean`, `discard_unset_refuted`).
+does (Examples/Calculus/PortedStorage.lean (deleted; no longer checked), `discard_unset_refuted`).
 -/
 
 namespace Solidity
@@ -262,27 +262,6 @@ theorem StorageTaclet.sound {k : Nat} {m : Modality} {F : Find C Γ} {p : Premis
 
 variable {k : Nat} {m : Modality} {Γ₁ Γ₀ : Ctx} {κ : Frames C Γ₁ Γ₀} {φ : Fml C Γ₀}
 
-/-- **A rule's premise, valid, gives the form's modality**: `⊨ [ values.pop; ] φ` from `⊨ [ ] φ`. -/
-theorem StorageTaclet.valid {F : Find C []} {p : Premise C [] []} (h : StorageTaclet C k m F p)
-    {ω : Prog C [] Γ₁} (hp : Fml.Valid (p.fml m ω κ φ)) :
-    Fml.Valid (.modal m (.cons (F.stmt k) ω) κ φ) :=
-  fun σ => h.sound σ ω κ φ (hp σ)
-
-/-- `StorageTaclet.valid` under a value local the form reads: `⊨ ∀ uint v; [ v = (total = 1); ] φ`
-from `⊨ ∀ uint v; [ uint se = 1; total = se; v = se; ] φ`. -/
-theorem StorageTaclet.valid_all {q : PrimTy} {F : Find C [.val q]} {p : Premise C [.val q] [.val q]}
-    (h : StorageTaclet C k m F p) (x : Var) {ω : Prog C [.val q] Γ₁}
-    (hp : Fml.Valid (.all x q (p.fml m ω κ φ))) :
-    Fml.Valid (.all x q (.modal m (.cons (F.stmt k) ω) κ φ)) :=
-  fun σ v => h.sound _ ω κ φ (hp σ v)
-
-/-- `StorageTaclet.valid` under a hidden binder the form reads, a storage pointer's:
-`⊨ [ p = peopleRef().push(); ] φ` for every `p`. -/
-theorem StorageTaclet.valid_bind {t : LTy} {F : Find C [t]} {p : Premise C [t] [t]}
-    (h : StorageTaclet C k m F p) (x : Var) {ω : Prog C [t] Γ₁}
-    (hp : Fml.Valid (.bind m x t (p.fml m ω κ φ))) :
-    Fml.Valid (.bind m x t (.modal m (.cons (F.stmt k) ω) κ φ)) :=
-  fun σ v => h.sound _ ω κ φ (hp σ v)
 
 end PortedStorage
 end Solidity

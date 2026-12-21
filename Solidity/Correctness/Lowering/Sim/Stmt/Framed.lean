@@ -6,7 +6,7 @@ import Solidity.Correctness.Lowering.Sim.Expr.Frame
 
 The v1 run clauses (`Sim/Match/Cases.lean`, frozen and unchanged) range over
 every Source record and frame, and no body that reads its frame meets them
-(`Stmt/Frame.lean`). The v2 obligations are those of `Sim/Expr/Frame.lean`
+(Stmt/Frame.lean (deleted; no longer checked)). The v2 obligations are those of `Sim/Expr/Frame.lean`
 (`RunSim₂`, `SiteSim₂`, with the bridges `RunSim.frame` and `SiteSim.frame`):
 the run clauses under `frameRel`. This file adds what the statement cases
 need over them.

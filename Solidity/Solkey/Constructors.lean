@@ -2,7 +2,6 @@ import Solidity.Tools.Run
 import Solidity.Frontend.Problems
 import Solidity.Calculus.Close
 import Solidity.Calculus.Closers
-import Solidity.Calculus.Deploy
 
 /-!
 # Constructors, imported from solc's AST

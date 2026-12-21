@@ -78,11 +78,5 @@ theorem coefficientLeaf_inTarget {C : Contract} (w : Waivers)
   let ρ : Thin ([] : Ctx) [.val .uint] := .drop .refl
   simpa only [isLitV_wk] using literal_keys (c.wk ρ)
 
-/-- On covered members of this explicitly stated family, source admission holds exactly
-for literal coefficients. This is not the old unrestricted reverse inclusion. -/
-theorem covered_boundary {C : Contract} (w : Waivers) (c : Tm C [] (.val .uint))
-    (_coverage : (coefficientLeaf c).Covered = true) :
-    ((coefficientLeaf c).inTarget w = true ↔ c.isLitV = true) := by
-  rw [coefficientLeaf_inTarget]
 
 end Solidity.Decide.CoefficientBoundary

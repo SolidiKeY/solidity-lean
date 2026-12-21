@@ -349,11 +349,5 @@ def ofFormula? {Γ : Ctx} (budget : Nat) (φ : Fml C Γ) : Option (DeclarationRe
 
 end ProgramNormalization
 
-/-- Compile an original source formula after exact program normalization. -/
-def programReduction? (φ : Fml C []) : Option (ParameterReduction φ) := do
-  let d ← ProgramNormalization.ofFormula? 2048 φ
-  let r ← parameterReduction? d.formula
-  return ⟨r.parameters, r.distinctParameters, r.refs, r.distinctRefs, r.arithmetic,
-    fun σ => (r.meaning σ).trans (d.correct σ)⟩
 
 end Solidity.Decide

@@ -1,1 +1,0 @@
-| `Examples/Lowering/Sim/UncheckedV2/PowerCaptureRelationalControls.lean` | Inhabited relational controls for the published explicit power transport programs: unsigned wrapping, signed readback, completion correspondence and capture-slot frames. |

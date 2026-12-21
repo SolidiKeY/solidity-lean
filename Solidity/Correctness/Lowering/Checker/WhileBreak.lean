@@ -130,49 +130,6 @@ execution or preservation fact. -/
 def resolvedInput (E : Source.Env) :
     Source.RStmt E [] false .body [.bool, .bool] [.bool, .bool] := SourceAssociation.resolved E
 
-/-- Exact unfrozen association specification for the one concrete leaf.
-All equalities are obligations on an accepted triple, not certificate fields
-or semantic premises. The program is the actual captured intrinsic output;
-placement of the supplied scoped statements is checked separately. No claim
-is made that a checker implementing this relation is supplied here. -/
-def ConcreteAssociation {E : Source.Env} (m : ContextMap [.bool, .bool] Γ)
-    (input : Input E [] false .body [.bool, .bool]) (output : Output C Γ)
-    (cert : Certificate) : Prop :=
-  m = mapping ∧
-  input.raw = RawProbe.input ∧ input.resolved = resolvedInput E ∧
-  input.returnSlots = none ∧ input.scope = RawProbe.scope ∧
-  input.before.locals = (RawProbe.inputLocals, 1) ∧ input.before.memo = ({} : CallMemo) ∧
-  output.raw = RawProbe.actual.raw ∧
-  output.afterLower.locals = (RawProbe.actual.locals, RawProbe.actual.counter) ∧
-  output.afterLower.memo = RawProbe.actual.memo ∧
-  output.elabScope = RawProbe.scope ∧ output.beforeElab = output.afterLower ∧
-  output.afterElab.locals = (IntrinsicProbe.actual.locals, IntrinsicProbe.actual.counter) ∧
-  output.afterElab.memo = IntrinsicProbe.actual.memo ∧
-  output.names = (ECtx.toNCtx RawProbe.inputLocals).names ∧
-  output.program = IntrinsicProbe.actual.program ∧
-  SProg.chain output.names Γ output.elaborated = .ok output.program ∧
-  cert.destination = "i" ∧ cert.rhs = "a" ∧ cert.breakFlag = "brk1" ∧
-  cert.counter = 1 ∧ cert.sourceOffset = 4 ∧ cert.destinationPosition = 0 ∧ cert.rhsPosition = 1
-
-/-- Full desired association/semantic/state contract for the concrete first
-leaf. This is a proposition to prove of a total syntax-directed checker,
-not a proof, implemented checker, interface freeze or whole-language claim.
-Unlike the generic semantic component alone, this also ties both states,
-raw input, resolved input, certificate and actual intrinsic output together.
-The supplied intermediate statements must place into that actual program;
-identity with the unquoted actual intermediate SProg is not claimed.
-Unsupported triples remain coverage gaps. Producer execution itself stays outside the kernel trust
-boundary: the quoted outputs are what the checker must validate. -/
-def ConcreteSoundnessStatement {E : Source.Env}
-    (check : Solidity.Correctness.Lowering.Checker.Checker E [] false .body
-      [.bool, .bool] C Γ) : Prop :=
-  (∀ (m : ContextMap [.bool, .bool] Γ) (input : Input E [] false .body [.bool, .bool])
-    (output : Output C Γ) (cert : Certificate),
-    check m input output cert = true → ConcreteAssociation m input output cert) ∧
-  Solidity.Correctness.Lowering.Checker.SoundnessStatement check
-
-/-- A view frame preserves the complete model global part. This is a
-model-state fact, not an identification with the independent Source journal. -/
 theorem view_frame_globals {C : Contract} {Γ Δ : Ctx} (source : State C Γ)
     (target : State C Δ) (frame : TGFrame .view source target) :
     target.glob = source.glob := by

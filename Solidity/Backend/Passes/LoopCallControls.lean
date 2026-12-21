@@ -1,4 +1,3 @@
-import Solidity.Backend.Passes.LoopCallsBoundary
 import Solidity.Backend.Passes.LoopAllocatingSuffix
 import Solidity.Backend.Passes.MemoryCallFailures
 

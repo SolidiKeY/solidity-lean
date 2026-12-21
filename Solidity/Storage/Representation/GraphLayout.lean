@@ -43,14 +43,10 @@ def inlineSize {n : Nat} (G : TypeGraph.Schema n) (T : TypeGraph.Ty n) : Nat :=
 theorem inlineSize_prim {n : Nat} (G : TypeGraph.Schema n) (p : PrimTy) :
     inlineSize G (.prim p) = 1 := rfl
 
-theorem inlineSize_mapping {n : Nat} (G : TypeGraph.Schema n) (K : PrimTy) (V : TypeGraph.Ty n) :
-    inlineSize G (.mapping K V) = 1 := rfl
 
 theorem inlineSize_array {n : Nat} (G : TypeGraph.Schema n) (E : TypeGraph.Ty n) :
     inlineSize G (.array E) = 1 := rfl
 
-theorem inlineSize_fixed {n : Nat} (G : TypeGraph.Schema n) (E : TypeGraph.Ty n)
-    (m : TypeGraph.FixedSize) : inlineSize G (.fixed E m) = m.val * inlineSize G E := rfl
 
 theorem inlineSize_node {n : Nat} (G : TypeGraph.Schema n) (i : Fin n) :
     inlineSize G (.node i) = ((G.fields i).map (fun f => inlineSize G f.2)).sum := by

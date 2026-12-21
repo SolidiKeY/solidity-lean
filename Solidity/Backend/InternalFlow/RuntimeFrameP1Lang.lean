@@ -1,4 +1,4 @@
-import Solidity.Backend.InternalFlow.RuntimeFrameInterfaceV4
+import Solidity.Backend.InternalFlow.RuntimeFrameInterfaceV3
 import Solidity.Roadmap.G49Final.BridgeGoal
 
 /-! Canonical G01 languages for one P1 runtime-frame context (H68 family 3).
@@ -50,12 +50,6 @@ structure Input (C : Contract) (Γ : Ctx) where
   machine : Machine
   start : Nat
 
-/-- Membership of an input in an admission predicate. -/
-def Input.In {C : Contract} {Γ : Ctx} (admitted : InterfaceV3.Admission C Γ) (e : Input C Γ) :
-    Prop :=
-  admitted e.L e.frame e.caller e.base e.machine e.start
-
-/-- Frame-boundary observation of a source run. -/
 def sourcePrefix {C : Contract} {Δ : Ctx} {H : HTy}
     (r : TRes (Solidity.Out C H Δ)) : Prefix Event Outcome :=
   match r with
@@ -71,35 +65,5 @@ def targetPrefix (r : Evm.Out) : Prefix Event Outcome :=
   | .revert => ⟨[], some (.revert [])⟩
   | .fault => ⟨[], none⟩
 
-/-- The source observation family of a context. -/
-def sourceSem {C : Contract} {Γ Δ : Ctx} (source : Nat → Stmt C Γ Δ) (e : Input C Γ) :
-    Prefixes Nat Event Outcome :=
-  fun n => sourcePrefix ((source n).run e.caller)
-
-/-- The canonical source language of one P1 context. -/
-def sourceLang {C : Contract} {Γ Δ : Ctx} (source : Nat → Stmt C Γ Δ)
-    (allowed : InterfaceV3.Admission C Γ)
-    (consistent : ∀ e : Input C Γ, Prefixes.Consistent (sourceSem source e)) :
-    Lang Event Outcome where
-  Prog := Unit
-  Env := Input C Γ
-  Res := Nat
-  resLE := inferInstanceAs (LE Nat)
-  Allowed := Input.In allowed
-  Admissible := fun _ => True
-  sem := fun _ e => sourceSem source e
-  consistent := fun _ e => consistent e
-
-/-- The canonical target language of one emitted code image. -/
-def targetLang {C : Contract} {Γ : Ctx} (code : List Instr) (allowed : InterfaceV3.Admission C Γ) :
-    Lang Event Outcome where
-  Prog := Unit
-  Env := Input C Γ
-  Res := Unit
-  resLE := ⟨fun _ _ => True⟩
-  Allowed := Input.In allowed
-  Admissible := fun _ => True
-  sem := fun _ e _ => targetPrefix (Evm.run code e.machine)
-  consistent := fun _ _ _ _ _ => Prefix.Le.refl _
 
 end Solidity.Backend.InternalFlow.RuntimeFrame.P1Lang

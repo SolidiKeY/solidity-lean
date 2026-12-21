@@ -58,7 +58,6 @@ theorem resources : ∃ (canonical : Machine) (selected : Nat → Fin W), canoni
   rw [allocation_cost] at growth
   exact ⟨(runs tail).1,(runs tail).2,growth (wmod 256) (by decide) (initial_repr.2.mem_eq rfl) (by decide +kernel)⟩
 
-theorem heap_objects : result.st.H.length = 4 := by with_unfolding_all decide +kernel
 
 theorem compiler_join_codes_assoc {C : Contract} {b : Nat} {Γ Δ Ξ Ω : Ctx} (F : Frag Γ)
     (P : Prog C Γ Δ) (Q : Prog C Δ Ξ) (R : Prog C Ξ Ω) :
@@ -83,8 +82,5 @@ theorem source_frame_refused {selected : Nat → Fin W} {state : State C []} {m 
   WholeProgram.staticRefused_input actual <| WholeProgram.staticRefused_requiredFrame actual
     (WholeProgram.reservesFrame_of_isMemoryCalls actual branch) (Nat.add_lt_add_left source_frame_strict 1)
 
-theorem lmax_refused {selected : Nat → Fin W} {state : State C []} {m : Machine} :
-    ¬ actual.Input (Lmax+1) 128 selected state m :=
-  WholeProgram.staticRefused_input actual (WholeProgram.staticRefused_of_lmax actual (Nat.lt_succ_self _))
 
 end Solidity.Backend.Passes.CompilerWholeScope

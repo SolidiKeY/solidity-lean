@@ -10,10 +10,7 @@ open EM
 variable {E : Env} {Γ : RCtx}
 
 
-theorem Env.layout_underlying (E : Env) (d : DeclName) : E.layout.underlying d = E.udvtUnderlying d := rfl
 
-theorem STy.wordElem_loc {τ : STy} (h : τ.wordElem = true) : τ.loc? = none := by
-  cases τ <;> first | rfl | (simp only [STy.wordElem, reduceCtorEq] at h)
 
 theorem STy.decodableElem_loc {τ : STy} (h : τ.decodableElem E = true) : τ.loc? = none := by
   cases τ <;> first | rfl | (simp only [STy.decodableElem, STy.wordElem, reduceCtorEq] at h)

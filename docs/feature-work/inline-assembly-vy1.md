@@ -1443,7 +1443,7 @@ instantiates this API. A classifier can return an empty or incomplete list, so
 these traversal laws do not establish classifier validity, whole-catalog
 coverage, lexical scope, or admission. Keep the original source unit available:
 its headers cannot be recovered from the declaration environment alone.
-`LocationFeatures.lean` instantiates the collector for every explicit `DataLoc`
+LocationFeatures.lean (deleted; no longer checked) instantiates the collector for every explicit `DataLoc`
 field in `Syn`: parameter and variable-declaration metadata. Its independent
 relation proves exact direct-field accounting, and a generic unused-function
 control retains all three locations while omission yields no location feature.
@@ -1460,7 +1460,7 @@ complete extraction, classifier validity and the versioned profile/policy
 linkage must be established separately. Sites do not provide unique character
 offsets or prove lexical scope.
 
-`StructuralFeatures.lean` combines selected constructor markers and the
+StructuralFeatures.lean (deleted; no longer checked) combines selected constructor markers and the
 existing elementary/location classifiers over the original source unit.
 It reuses the generated `Syn.ctor` and canonical visitor rather than copying
 indexed constructor projectors. Use `sourceStructuralSubset` only as a partial
@@ -1472,7 +1472,7 @@ arbitrary assembly refusal. The import control shows why `Env` alone is
 insufficient; retain the original unit or equivalent header information.
 Membership bridges do not promise equality of old/new ordering or counts.
 
-`ExclusionFeatures.lean` supplements the subset using the existing `Syn.excl`.
+ExclusionFeatures.lean (deleted; no longer checked) supplements the subset using the existing `Syn.excl`.
 All six exclusion IDs match the catalog exactly; canonical-rethrow syntax keeps
 its existing exception. Retain and check the intrinsic rejection channel
 independently of catalog feature extraction. `syntaxExclusionUses` supplies
@@ -1961,4 +1961,4 @@ Nine controls use actual typed adapters. Break3 preserves raw2/u8257 and skips a
 
 Per-file diagnostics, focused checks, affected core build and layer/root checks pass. Thirteen scoped axiom reports use only Lean standard axioms. Standard tactic failures and the redundant solved-goal tactic failure remain raw evidence; removing that redundant tactic changes no statement, expected behavior or proof limit.
 
-Literal tags in `Frontend/Admission/StructuralFeatures.lean` use the existing generic syntax collector alongside the frozen structural subset. Equal decoded bytes retain string/hex-string/Unicode distinctions; numeric spelling, contextual address literals and lexical validity need their own evidence. These tags do not establish admission.
+Literal tags in Frontend/Admission/StructuralFeatures.lean (deleted; no longer checked) use the existing generic syntax collector alongside the frozen structural subset. Equal decoded bytes retain string/hex-string/Unicode distinctions; numeric spelling, contextual address literals and lexical validity need their own evidence. These tags do not establish admission.

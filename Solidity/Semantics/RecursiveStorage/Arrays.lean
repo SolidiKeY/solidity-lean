@@ -49,10 +49,6 @@ def Value.save {n : Nat} {G : Schema n} {A B : Ty n}
     (v : Value G A) (p : Path G A B) (value : Value G B) : Option (Value G A) :=
   p.save Value.dflt v value
 
-def Value.delAt {n : Nat} {G : Schema n} {A B : Ty n}
-    (v : Value G A) (p : Path G A B) : Option (Value G A) := do
-  let old ← v.find p
-  v.save p old.clear
 
 def Ty.Head {n : Nat} : Ty n → Type
   | .prim p => p.Denote
@@ -79,25 +75,7 @@ theorem Value.find_save {n : Nat} {G : Schema n} {A B : Ty n}
     (h : root.save p v = some result) : result.find p = some v :=
   p.read_save Value.dflt root result v h
 
-theorem Value.push_length {n : Nat} {G : Schema n} {E : Ty n}
-    (v result : Value G (.array E)) (h : v.push = some result) :
-    result.length.val = v.length.val + 1 := by
-  cases v with
-  | array extent length le slots =>
-    simp only [Value.push] at h
-    split at h
-    next cap => cases h; rfl
-    next cap => cases h
 
-theorem Value.push_extent {n : Nat} {G : Schema n} {E : Ty n}
-    (v result : Value G (.array E)) (h : v.push = some result) :
-    v.extent.val ≤ result.extent.val := by
-  cases v with
-  | array extent length le slots =>
-    simp only [Value.push] at h
-    split at h
-    next cap => cases h; exact Nat.le_max_left _ _
-    next cap => cases h
 
 theorem Value.push_keeps_slot {n : Nat} {G : Schema n} {E : Ty n}
     (defaults : (T : Ty n) → Value G T)

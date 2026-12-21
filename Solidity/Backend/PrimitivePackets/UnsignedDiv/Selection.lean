@@ -30,20 +30,6 @@ theorem select_mod (b : Nat) (F : Evm.Frag (modelContext Γ)) :
     Evm.Memory.compileVal b F (modelMod C Γ) = some (selectedMod b F) := by
   rfl
 
-/-- Both genuine local reads and the zero-checking arithmetic suffix are
-retained in the selected code. -/
-theorem div_code (b : Nat) (F : Evm.Frag (modelContext Γ)) :
-    (selectedDiv (C := C) b F).code =
-      [.mload (Evm.cellOf b (.here : Idx (modelContext Γ) (.val .uint))),
-       .mload (Evm.cellOf b ((.there .here) : Idx (modelContext Γ) (.val .uint)))] ++
-        Evm.binTail .uint .div := by
-  rfl
 
-theorem mod_code (b : Nat) (F : Evm.Frag (modelContext Γ)) :
-    (selectedMod (C := C) b F).code =
-      [.mload (Evm.cellOf b (.here : Idx (modelContext Γ) (.val .uint))),
-       .mload (Evm.cellOf b ((.there .here) : Idx (modelContext Γ) (.val .uint)))] ++
-        Evm.binTail .uint .mod := by
-  rfl
 
 end Solidity.Backend.PrimitivePackets.UnsignedDiv

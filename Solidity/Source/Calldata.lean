@@ -114,10 +114,6 @@ example (F : Fr) (off : Nat) {τ : STy} (before : EMState E Γ) :
   simp only [readLoc, EM.lift]
   cases decodeWord E.layout (cdWordAt F off) τ <;> rfl
 
-theorem cdByte_ok {D : Layout} (F : Fr) (off len k : Nat) : NotStuckR (cdByte (D := D) F off len k) := by
-  intro w hw
-  simp only [cdByte] at hw
-  split at hw <;> cases hw
 
 example {D : Layout} (F : Fr) (off len k : Nat) (outside : ¬ k < len) :
     cdByte (D := D) F off len k = .error (.revert (panicData .index)) := by

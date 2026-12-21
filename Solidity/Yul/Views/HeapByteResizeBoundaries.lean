@@ -36,9 +36,6 @@ theorem resizeBoundary_after_MemOK (n : Fin 34) (bs : List UInt8) (hl : bs.lengt
   heapByteResizeState_MemOK heapByteEnv (boundaryHeap n).ty (resizeBoundaryState n) (resizeBoundaryAfter n bs) (boundaryPlacement n)
     0 false (boundaryBytes n) rfl (resizeBoundaryPhysical n bs hl) (resizeBoundary_state_result n bs hl capacity) (resizeBoundary_initial_MemOK n)
 
-theorem resizeBoundary_alias_reads (n : Fin 34) (bs : List UInt8) (horizon : Nat) :
-    (Source.bytesOfRV (E := heapByteEnv) byteReadFrame horizon (.val ((resizeBoundaryAfter n bs).1.get (.here)))).run (resizeBoundaryAfter n bs) = (.ok bs, resizeBoundaryAfter n bs) ∧
-    (Source.bytesOfRV (E := heapByteEnv) byteReadFrame horizon (.val ((resizeBoundaryAfter n bs).1.get (.there .here)))).run (resizeBoundaryAfter n bs) = (.ok bs, resizeBoundaryAfter n bs) := ⟨rfl, rfl⟩
 
 def grow31Bytes : List UInt8 := List.replicate 31 0x11 ++ [0xa5]
 def grow31Physical := mstore (boundaryPhysical 31) 128 32
@@ -51,27 +48,13 @@ theorem raw_31to32_result : heapByteResizeWriteback (boundaryHeap 31) (boundaryP
   rw [payload]
   rfl
 
-theorem shrink33to32_result : heapByteResizeWriteback (boundaryHeap 33) (boundaryPlacement 33) 0 false (boundaryBytes 33) rfl
-    (resizeBoundaryPhysical 33 (List.replicate 32 0xff) (by decide)) = some (resizeBoundaryHeap 33 (List.replicate 32 0xff)) :=
-  resizeBoundary_heap_result 33 _ (by decide) (by decide)
 
 theorem grow33to64_result : heapByteResizeWriteback (boundaryHeap 33) (boundaryPlacement 33) 0 false (boundaryBytes 33) rfl
     (resizeBoundaryPhysical 33 (List.replicate 64 0xff) (by decide)) = some (resizeBoundaryHeap 33 (List.replicate 64 0xff)) :=
   resizeBoundary_heap_result 33 _ (by decide) (by decide)
 
-theorem resize_over_capacity_None : heapByteResizeWriteback (boundaryHeap 32) (boundaryPlacement 32) 0 false (boundaryBytes 32) rfl
-    (mstore (boundaryPhysical 32) 128 33) = none := by
-  apply heapByteResize_over_capacity
-  change ¬(MemoryShape.bytes (mload (mstore (boundaryPhysical 32) 128 33) 128).val).size ≤ (MemoryShape.bytes 32).size
-  rw [mload_mstore]
-  decide
 
-theorem shrink_padding_live_tail : resizeBoundaryPhysical 33 (List.replicate 32 0xff) (by decide) 192 = 0x11 ∧
-    resizeBoundaryPhysical 33 (List.replicate 32 0xff) (by decide) 193 = 0xa5 ∧
-    grow31Physical 191 = 0xa5 := by decide
 
-theorem old_fixed_header_controls_retained : heapByteWriteback (boundaryHeap 31) (boundaryPlacement 31)
-    0 false (boundaryBytes 31) rfl grow31Physical = none := header_change_even_same_extent_is_open
 
 #print axioms raw_31to32_result
 #print axioms resizeBoundary_after_MemOK

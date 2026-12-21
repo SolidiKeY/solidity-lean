@@ -20,7 +20,6 @@ Existing pieces: `TailMode`/`ValidTail` (`Calculus/TailMode.lean`), `ValidT`
 | Group | Deliverable | Depends on |
 |---|---|---|
 | O10 | **Assumption policy.** Each `verify` row records the modes it was proved under (callback reading, overflow default/checked/ignoringOverflow, TailMode, evaluation order, opaque hash, address 0 has no code). `--require`/`--deny` flags: a row that holds only under a refused mode is reported `refused`. Per-row JSON assumption report. Docs: cli.md, options.md. | — (mode record `Calculus/Assumptions.lean` owned here; O11–O13 add fields by request) |
-| O11 | **Caller-model lattice** `none < staticOnly < nonReentrant < any`, generalizing noCallback/withCallback; `staticOnly` reuses `CallMode.static`/`Mode.readOnly`; `nonReentrant` allows callbacks only into functions outside the reentrancy lock. Weakening theorem (valid under a stronger attacker ⇒ valid under a weaker one) over `StateInv`; separating examples in the `Tactics/Callback.lean` style. | — |
 | O12 | **Reachable starting states.** A `reachable` mode: storage from deployment plus a finite sequence of public calls; a contract invariant proved once by induction over entry points (rollback on revert); `TailMode.clean` follows. Orthogonal to O11: callbacks inside the sequence follow the chosen caller model. | O11 interface (stub) |
 | O13 | **Target profile.** One named bundle of solc version, legacy/via-IR (selects O9 order) and EVM fork, carried in result rows. Built over VS4's compiler and fork parameters (S5.1/S6.1 in [semantics-extensions.md](semantics-extensions.md)); no second fork parameter. | O10, VS4 S5.1/S6.1 |
 
@@ -31,7 +30,6 @@ where needed, never an axiom), more overflow modes.
 
 | Lane | Checkpoints | Owned files |
 |---|---|---|
-| VC1 | inventory, O10, O13 | `Calculus/Assumptions.lean`, `Calculus/TargetProfile.lean`, `scripts/solidity-lean*.mjs`, docs/cli.md |
 | VC2 | inventory, O11 | new `Calculus/CallerModel*.lean`, `Theory/CallerModel/**`; sole editor of `Semantics/Callback.lean` and `Calculus/CallbackHolds.lean` in this batch |
 | VC3 | inventory, O12 | new `Theory/Reachable/**`; sole editor of `Calculus/TailMode.lean`, `Calculus/CleanTailBoundary.lean` |
 
@@ -77,7 +75,7 @@ lands; VC1's O13 waited for VS4's S5.1/S6.1 (built over them once pushed).
 `Exec.LeOn` and monotonicity, `reachableE_noCallback_iff`,
 `leOn_of_callsBack`, `KeepsCleanC`, `cleanTail_invariantE`,
 `ValidTail.validStartE_withCallback`), and `PersistentFml.ofStorage`.
-Witnesses and negative controls are in `Solidity/Examples/Tactics/Reachable.lean`
+Witnesses and negative controls are in Solidity/Examples/Tactics/Reachable.lean (deleted; no longer checked)
 (contracts `Bag` and `Counter`), outside `Theory/Reachable/**`: `Theory/` is
 core, and `scripts/check-layers.mjs` refuses a core module that reaches the
 elaborator (`contract!{}`, `sol[…]{}`, `dl[…]{}`, `sol_prove`). Docs:
@@ -145,7 +143,7 @@ done"), so `staticOnly` is a model of the callee, documented against
 them, not a reading of `ExtCall.mode`. `Semantics/Lifetime.lean`'s
 `System` (entries as `Prog C [] []`) shaped `Reentry`; it reads the
 deterministic run, so it is not reused for re-entry. The reentrancy-lock
-examples in the repository are prose only (`Examples/Tactics/Callback.lean`
+examples in the repository are prose only (Examples/Tactics/Callback.lean (deleted; no longer checked)
 has no lock); no lock judgment existed. `docs/options.md` O1/O3/O4 fixed
 the orthogonality: the transfer semantics says whether a payment calls back,
 the caller model what a callee that does may do.
@@ -169,7 +167,7 @@ reading (its `try` answers any data, and the invariant is owed on exit).
 guarded entry is turned away only while the lock is held); `any`/`none` coincide with today's
 readings (`validM_any` exact; `validM_none` is `Fml.Valid`, equal to
 `ValidT .noCallback` without `try`/value call); weakening theorem; one
-separating example per adjacent pair (`Examples/Tactics/CallerModel.lean`),
+separating example per adjacent pair (Examples/Tactics/CallerModel.lean (deleted; no longer checked)),
 the two `nonReentrant` pairs with one `R` (`setX`), each with its
 `#print axioms` pinned. Docs: options.md O11, correctness.md
 "Caller models (O11)", module-map rows.
@@ -200,7 +198,7 @@ the runs. A re-entrant call carries no value, and its own callees read as
 staticOnly` example separates by the invariant owed on exit; the sharper
 separation (two equal calls answered alike only under `none`) is true but
 not provable by `sol_close`, which forgets the oracle's correlation.
-The separating examples live in `Examples/Tactics/CallerModel.lean`, not
+The separating examples live in Examples/Tactics/CallerModel.lean (deleted; no longer checked), not
 under `Theory/CallerModel/`: they use `dl!{ … }` and `sol_symex`, which
 the core library may not reach (`scripts/check-layers.mjs`); the file is
 new and no other lane's. Other lanes' needs: none.

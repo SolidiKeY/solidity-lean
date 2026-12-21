@@ -7,7 +7,7 @@ import Solidity.Tools.Inspect
 /-!
 # Checked arithmetic at the narrow widths
 
-`uint8 x = 250; x += 10;` (its trace is `Examples/Chains/CheckedArithmetic.lean`'s), and the
+`uint8 x = 250; x += 10;` (its trace is Examples/Chains/CheckedArithmetic.lean (deleted; no longer checked)'s), and the
 rest of `uint8` … `uint248`, `int8` … `int248`.  A narrow type is not a type
 of the syntax: the elaborator reads `uint8 x` as a `uint` 8 bits wide
 (`narrowTy?`, `Syntax.lean`) and writes solc's range check where solc panics,
@@ -372,7 +372,7 @@ example : Prog.toStr [] (sol{ uint8 x = 1; bool c = true; uint8 y = c ? x + 1 : 
 
 
 -- A cast between `uint` and `int`, one narrowing an `int`, and signed
--- `unchecked`: through the words (`Examples/Tactics/SignedCasts.lean`).
+-- `unchecked`: through the words (Examples/Tactics/SignedCasts.lean (deleted; no longer checked)).
 /--
 info: "int x = 1; uint se1 = uint(x) % 256; uint y = se1; int se2 = int(((uint(x) +% 128) % 256) -% 128); int z = se2; x = z;"
 -/

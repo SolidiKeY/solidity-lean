@@ -50,22 +50,6 @@ def rigid {C : Contract} {Γ : Ctx} (H : Hyps C [] Γ) : Fml C Γ → Option (Fm
     (fun _ _ _ _ _ => none)
     (fun _ _ _ => none) H
 
-theorem rigid_eq_rigidM {C : Contract} {Γ : Ctx} (H : Hyps C [] Γ) (c : Fml C Γ) :
-    H.rigid c = H.rigidM c := by
-  induction H with
-  | nil | havoc | anon | allocAll | grow => rfl
-  | pre H a ih => exact ih c
-  | upd H m U ih =>
-    change (cond _ (Fml.substU U c >>= H.rigid) none) =
-      (cond _ (Fml.substU U c >>= H.rigidM) none)
-    exact congrArg (fun f => cond _ (Fml.substU U c >>= f) none) (funext ih)
-  | all H x p ih | bind H m x t ih =>
-    change (Fml.thinFO? (.drop .refl) c >>= H.rigid) =
-      (Fml.thinFO? (.drop .refl) c >>= H.rigidM)
-    exact congrArg (fun f => Fml.thinFO? (.drop .refl) c >>= f) (funext ih)
-
-/-- The projected condition can strengthen a sequent only while preserving
-the original context's landing obligations. -/
 theorem rigid_lift {C : Contract} {Γ : Ctx} (H : Hyps C [] Γ) :
     ∀ (c : Fml C Γ) {c₀ : Fml C []}, rigid H c = some c₀ → Fml.Valid c₀ →
       ∀ {φ ψ : Fml C Γ}, (∀ τ, holds τ c → holds τ φ → holds τ ψ) →

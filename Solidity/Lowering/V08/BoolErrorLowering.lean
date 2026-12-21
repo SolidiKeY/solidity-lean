@@ -131,16 +131,7 @@ theorem payload_drop {E : Source.Env} (global : Glob E) (error : Decl) (bs : Lis
   have length := SourceCustomErrors.selector_length global (Source.sigOf E.layout error.name (types bs))
   rw [← length, List.drop_left]
 
-theorem payload_take {E : Source.Env} (global : Glob E) (error : Decl) (bs : List Bool) :
-    (payload global error bs).take 4 = global.selector (Source.sigOf E.layout error.name (types bs)) := by
-  unfold payload
-  have length := SourceCustomErrors.selector_length global (Source.sigOf E.layout error.name (types bs))
-  rw [← length, List.take_left]
 
-theorem arguments_zero {E : Source.Env} {Γ : RCtx} (global : Glob E) (frame : Fr)
-    (bs : List Bool) (locals : Source.Locals E.layout Γ) (state : Source.St E) :
-    (Source.evalConvArgs global frame 0 (arguments bs)).run (locals,state) =
-      (.error .timeout,(locals,state)) := rfl
 
 theorem statement_argument_timeout {E : Source.Env} {Γ : RCtx} (global : Glob E) (frame : Fr)
     (error : Decl) (bs : List Bool) (typed : error.paramTys E = some (types bs))

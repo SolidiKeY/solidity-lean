@@ -567,8 +567,6 @@
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Contract.lean",
         "Solidity/Frontend/SourceUnits.lean",
-        "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-        "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
         "scripts/source-units.test.mjs",
         "docs/feature-work/source-admission.md"
       ],
@@ -600,8 +598,6 @@
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Contract.lean",
         "Solidity/Frontend/SourceUnits.lean",
-        "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-        "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
         "scripts/source-units.test.mjs",
         "docs/feature-work/source-admission.md"
       ],
@@ -690,9 +686,7 @@
         "Solidity/Frontend/SolcJson/Contract.lean",
         "Solidity/Semantics/LibraryTryFrame.lean",
         "Solidity/Frontend/LibraryTryImport.lean",
-        "Solidity/Examples/Tactics/LibraryTrySource.lean",
-        "Solidity/Examples/Tactics/LibraryTryControls.lean",
-        "Solidity/Examples/Tactics/LibraryTrySourceIR.lean"
+        "Solidity/Examples/Tactics/LibraryTrySource.lean"
       ],
       "theorems": [
         {
@@ -1263,8 +1257,6 @@
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Contract.lean",
         "Solidity/Frontend/SourceUnits.lean",
-        "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-        "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
         "scripts/source-units.test.mjs",
         "docs/feature-work/source-admission.md"
       ],
@@ -1324,8 +1316,6 @@
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Contract.lean",
         "Solidity/Frontend/SourceUnits.lean",
-        "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-        "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
         "scripts/source-units.test.mjs",
         "docs/feature-work/source-admission.md"
       ],
@@ -2094,7 +2084,6 @@
         "Solidity/Examples/Tactics/AggregateSlices.lean",
         "docs/feature-work/aggregates.md",
         "Solidity/Syntax/Elab/SliceCopy.lean",
-        "Solidity/Examples/Tactics/SliceReferenceCopies.lean",
         "docs/calldata-slice-copies.md"
       ],
       "theorems": [
@@ -2812,7 +2801,6 @@
       "localEvidence": [
         "Solidity/Syntax/Scoped.lean",
         "Solidity/Calculus/LoopInvariantWk.lean",
-        "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
         "tests/solc/QuantifiedDiamond.sol",
         "docs/loops.md"
       ],
@@ -2844,7 +2832,6 @@
       "localEvidence": [
         "Solidity/Syntax/Scoped.lean",
         "Solidity/Calculus/LoopInvariantWk.lean",
-        "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
         "tests/solc/QuantifiedDiamond.sol",
         "docs/loops.md"
       ],
@@ -2989,9 +2976,7 @@
         "Solidity/Syntax/Scoped.lean",
         "Solidity/Semantics/LibraryTryFrame.lean",
         "Solidity/Frontend/LibraryTryImport.lean",
-        "Solidity/Examples/Tactics/LibraryTrySource.lean",
-        "Solidity/Examples/Tactics/LibraryTryControls.lean",
-        "Solidity/Examples/Tactics/LibraryTrySourceIR.lean"
+        "Solidity/Examples/Tactics/LibraryTrySource.lean"
       ],
       "decision": {
         "date": "2026-10-29",
@@ -3048,11 +3033,8 @@
         "Solidity/Semantics/LibraryTryFrame.lean",
         "Solidity/Frontend/LibraryTryImport.lean",
         "Solidity/Examples/Tactics/LibraryTrySource.lean",
-        "Solidity/Examples/Tactics/LibraryTryControls.lean",
-        "Solidity/Examples/Tactics/LibraryTrySourceIR.lean",
         "Solidity/Semantics/RevertData.lean",
-        "Solidity/Calculus/DataIn.lean",
-        "Solidity/Examples/Tactics/TryConditions.lean"
+        "Solidity/Calculus/DataIn.lean"
       ],
       "theorems": [
         {
@@ -4315,12 +4297,7 @@
       "localEvidence": [
         "Solidity/Semantics.lean",
         "Solidity/Calculus/PaymentWitness.lean",
-        "Solidity/Examples/Tactics/PaymentWitness.lean",
         "Solidity/Calculus/CallbackSound/Payments.lean",
-        "Solidity/Examples/Tactics/PaymentRules.lean",
-        "Solidity/Examples/Tactics/PaymentCorpus.lean",
-        "Solidity/Calculus/PaymentConditions.lean",
-        "Solidity/Examples/Tactics/PaymentConditions.lean",
         "scripts/payment-reference.test.mjs",
         "docs/feature-work/diamond-payments.md",
         "Solidity/Semantics/PaymentWorld.lean",
@@ -4485,12 +4462,7 @@
       "localEvidence": [
         "Solidity/Semantics.lean",
         "Solidity/Calculus/PaymentWitness.lean",
-        "Solidity/Examples/Tactics/PaymentWitness.lean",
         "Solidity/Calculus/CallbackSound/Payments.lean",
-        "Solidity/Examples/Tactics/PaymentRules.lean",
-        "Solidity/Examples/Tactics/PaymentCorpus.lean",
-        "Solidity/Calculus/PaymentConditions.lean",
-        "Solidity/Examples/Tactics/PaymentConditions.lean",
         "scripts/payment-reference.test.mjs",
         "docs/feature-work/diamond-payments.md"
       ],
@@ -4791,7 +4763,6 @@
       ],
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Body.lean",
-        "Solidity/Examples/Tactics/DeclarationMetadata.lean",
         "tests/solc/DeclarationMetadata.sol",
         "docs/feature-work/declarations-metadata.md"
       ],
@@ -4822,19 +4793,10 @@
       ],
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Body.lean",
-        "Solidity/Examples/Tactics/DeclarationMetadata.lean",
         "tests/solc/DeclarationMetadata.sol",
         "docs/feature-work/declarations-metadata.md"
       ],
-      "theorems": [
-        {
-          "name": "Solidity.Examples.Tactics.DeclarationMetadata.ownInterface",
-          "module": "Solidity.Examples.Tactics.DeclarationMetadata",
-          "class": "c",
-          "premises": [],
-          "direction": "model"
-        }
-      ],
+      "theorems": [],
       "citationNotes": "Concrete imported own-interface fixture only; selectors supplied by solc, not independently computed and proved equivalent.",
       "modelToSolcGap": "No validated model-to-solc citation is established here; model declarations do not prove source/compiler agreement."
     },
@@ -4913,26 +4875,10 @@
       ],
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Body.lean",
-        "Solidity/Examples/Tactics/DeclarationMetadata.lean",
         "tests/solc/DeclarationMetadata.sol",
         "docs/feature-work/declarations-metadata.md"
       ],
-      "theorems": [
-        {
-          "name": "Solidity.Examples.Tactics.DeclarationMetadata.errorSelectors",
-          "module": "Solidity.Examples.Tactics.DeclarationMetadata",
-          "class": "c",
-          "premises": [],
-          "direction": "model"
-        },
-        {
-          "name": "Solidity.Examples.Tactics.DeclarationMetadata.eventSelector",
-          "module": "Solidity.Examples.Tactics.DeclarationMetadata",
-          "class": "c",
-          "premises": [],
-          "direction": "model"
-        }
-      ],
+      "theorems": [],
       "citationNotes": "Concrete imported error/event selector fixtures only; no general signature-hash agreement theorem.",
       "modelToSolcGap": "No validated model-to-solc citation is established here; model declarations do not prove source/compiler agreement."
     },
@@ -5212,7 +5158,6 @@
         "Solidity/Semantics/TransientWorld.lean",
         "Solidity/Examples/Tactics/TransientWorld.lean",
         "Solidity/Frontend/WorldImport.lean",
-        "Solidity/Examples/Tactics/TransientWorldSource.lean",
         "scripts/check-transient-world-vectors.mjs"
       ],
       "theorems": [
@@ -5550,7 +5495,6 @@
       "localEvidence": [
         "docs/solc-alignment.md",
         "docs/feature-work/calls-exceptions.md",
-        "Solidity/Examples/Tactics/SelfPowerData.lean",
         "tests/solc/SelfPowerData.sol"
       ],
       "theorems": [
@@ -5581,7 +5525,6 @@
       "localEvidence": [
         "docs/solc-alignment.md",
         "docs/feature-work/calls-exceptions.md",
-        "Solidity/Examples/Tactics/SelfPowerData.lean",
         "tests/solc/SelfPowerData.sol"
       ],
       "theorems": [

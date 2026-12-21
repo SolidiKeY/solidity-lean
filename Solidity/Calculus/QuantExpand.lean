@@ -60,14 +60,6 @@ theorem AEnv.same_set_comm (ν : AEnv) (p q : PrimTy) {k j : Nat} (v : p.Denote)
     · rw [AEnv.get_set_other _ q r _ h1, AEnv.get_set_other _ p r _ h2, AEnv.get_set_other _ p r _ h2,
         AEnv.get_set_other _ q r _ h1]
 
-theorem AEnv.same_set (ν μ : AEnv) (h : ν.Same μ) (p : PrimTy) (k : Nat) (v : p.Denote) :
-    (ν.set p k v).Same (μ.set p k v) := by
-  intro q j
-  by_cases h1 : q = p ∧ j = k
-  · obtain ⟨rfl, rfl⟩ := h1
-    rw [AEnv.get_set_self, AEnv.get_set_self]
-  · rw [AEnv.get_set_other _ p q _ h1, AEnv.get_set_other _ p q _ h1]
-    exact h q j
 
 theorem AEnv.same_set_get (ν : AEnv) (p : PrimTy) (k : Nat) : (ν.set p k (ν.get p k)).Same ν := by
   intro q j

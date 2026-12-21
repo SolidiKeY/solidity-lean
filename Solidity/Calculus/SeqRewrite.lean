@@ -729,7 +729,6 @@ section Clauses
 
 variable (q : Tm C [] (.val p) × Tm C [] (.val p))
 
-theorem Fml.rwEqC_not (φ : Fml C Γ) : (Fml.not φ).rwEqC q = .not (φ.rwEqC q) := rfl
 theorem Fml.rwEqC_and (φ ψ : Fml C Γ) : (Fml.and φ ψ).rwEqC q = .and (φ.rwEqC q) (ψ.rwEqC q) :=
   rfl
 theorem Fml.rwEqC_imp (φ ψ : Fml C Γ) : (Fml.imp φ ψ).rwEqC q = .imp (φ.rwEqC q) (ψ.rwEqC q) :=
@@ -749,13 +748,6 @@ theorem Fml.rwEqC_allocAll (x : Var) (A : RefTy) (φ : Fml C (.mem A :: Γ)) :
     (Fml.allocAll x A φ).rwEqC q = .allocAll x A (φ.rwEqC q) := rfl
 theorem Fml.rwEqC_grow (φ : Fml C Γ) : (Fml.grow φ).rwEqC q = .grow (φ.rwEqC q) := rfl
 
-/-- The recursor's rewrite is the twin's. -/
-theorem Fml.rwEqC_eq_rwEqCM (φ : Fml C Γ) : φ.rwEqC q = φ.rwEqCM q := by
-  induction φ with
-  | tt | eq | wellFormed => rfl
-  | not φ ih | upd m U φ ih | modal m P κ φ ih | havoc φ ih | all x p φ ih | bind m x t φ ih
-  | anon xs φ ih | allocAll x A φ ih | grow φ ih => simp only [Fml.rwEqCM, ← ih]; rfl
-  | and φ ψ ihφ ihψ | imp φ ψ ihφ ihψ => simp only [Fml.rwEqCM, ← ihφ, ← ihψ]; rfl
 
 end Clauses
 

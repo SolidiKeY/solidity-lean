@@ -46,15 +46,5 @@ theorem Specification.use {C : Contract} {ps rs Γf : Ctx}
   useContractC_of_valid (certificate.contract ret) pre post
     certificate.within (certificate.writes ret)
 
-/-- A summary's certificate can be supplied directly from proofs of the
-existing typed function obligations. This introduces no alternative semantics. -/
-theorem Specification.certify {C : Contract} {ps rs Γf : Ctx}
-    (spec : Specification C ps rs Γf)
-    (proof : ∀ {Γ Γ' : Ctx} (ret : CallRet Γ rs Γ') (σ : State C ps),
-      holds σ (FunContract.obligation ret spec.body spec.requires spec.ensures spec.modality))
-    (within : Prog.within spec.mutability spec.body = true)
-    (writes : ∀ {Γ Γ' : Ctx} (ret : CallRet Γ rs Γ'),
-      writesRets ret.nVals spec.body = true) : spec.Certified :=
-  ⟨fun ret => FunContract.ofValid (proof ret), within, writes⟩
 
 end Solidity.Automation.Summary

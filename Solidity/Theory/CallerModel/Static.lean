@@ -11,9 +11,6 @@ def CallerModel.InertAt (M : CallerModel C) (J : StateInv C) (Q : Storage C → 
   ∀ {Γ : Ctx} (σ : State C Γ) st nt sb, Q σ.storage → M.Allows J σ st nt sb →
     st = σ.storage ∧ nt = σ.net ∧ sb = σ.selfBalance
 
-theorem CallerModel.inert_staticOnly (J : StateInv C) (Q : Storage C → Prop) :
-    (CallerModel.staticOnly).InertAt J Q :=
-  fun _ _ _ _ _ h => h
 
 theorem Reentry.reach_eq {R : Reentry C} {J : StateInv C} (hR : ∀ f, R.guarded f = true)
     {g g' : State C []} (h : R.Reach J g g') (hh : R.held g.storage) : g' = g := by
@@ -76,10 +73,6 @@ def Prog.LockedAt (Q : Storage C → Prop) : {Γ Γ' : Ctx} → State C Γ → P
   | _, _, σ, .cons s P => (s.isTransfer = true → Q σ.storage) ∧
       ∀ o₁, s.run σ = .ok o₁ → Prog.LockedAt Q o₁.st P
 
-theorem Prog.lockedAt_true : {Γ Γ' : Ctx} → (σ : State C Γ) → (P : Prog C Γ Γ') →
-    Prog.LockedAt (fun _ => True) σ P
-  | _, _, _, .nil => trivial
-  | _, _, _, .cons _ P => ⟨fun _ => trivial, fun o₁ _ => Prog.lockedAt_true o₁.st P⟩
 
 def Prog.inertSafe (pay : Bool) : {Γ Γ' : Ctx} → Prog C Γ Γ' → Bool
   | _, _, .nil => true

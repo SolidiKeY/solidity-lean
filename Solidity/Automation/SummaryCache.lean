@@ -57,15 +57,6 @@ def Cache.insert {valid : Key → Prop} (cache : Cache valid) (key : Key)
   { cache with buckets := (cache.buckets.insert bucket
       (⟨key, verdict⟩ :: cache.buckets.getD bucket [])) }
 
-/-- Inserting a certificate makes it reusable, even with a constant hash. -/
-theorem Cache.lookup_insert {valid : Key → Prop} (cache : Cache valid) (key : Key)
-    (verdict : Verdict valid key) :
-    (cache.insert key verdict).lookup key = some verdict := by
-  simp only [Cache.lookup, Cache.insert, Std.HashMap.getD_insert_self, findEntry,
-    dite_true]
-
-/-- A hit incurs no checker call; a miss invokes the checker exactly once.
-The final Boolean records whether the checker was invoked, including failure. -/
 def Cache.check {valid : Key → Prop} (cache : Cache valid) (key : Key)
     (verify : (key : Key) → Option (Verdict valid key)) :
     Option (Verdict valid key) × Cache valid × Bool :=
@@ -75,22 +66,6 @@ def Cache.check {valid : Key → Prop} (cache : Cache valid) (key : Key)
     | some verdict => (some verdict, cache.insert key verdict, true)
     | none => (none, cache, true)
 
-/-- Reuse skips search entirely; the theorem does not assume hash injectivity. -/
-theorem Cache.check_hit {valid : Key → Prop} (cache : Cache valid) (key : Key)
-    (verify : (key : Key) → Option (Verdict valid key))
-    (verdict : Verdict valid key) (hit : cache.lookup key = some verdict) :
-    cache.check key verify = (some verdict, cache, false) := by
-  simp only [Cache.check, hit]
-
-/-- Failure leaves the cache unchanged, allowing a later attempt to succeed. -/
-theorem Cache.check_unknown {valid : Key → Prop} (cache : Cache valid) (key : Key)
-    (verify : (key : Key) → Option (Verdict valid key))
-    (miss : cache.lookup key = none) (unknown : verify key = none) :
-    cache.check key verify = (none, cache, true) := by
-  simp only [Cache.check, miss, unknown]
-
-/-- A batch preserves order and counts actual checker invocations, rather than
-pretending failed or unsupported functions cost zero. -/
 def Cache.checkAll {valid : Key → Prop} (cache : Cache valid)
     (verify : (key : Key) → Option (Verdict valid key)) :
     (keys : List Key) → List (Option (Entry valid)) × Cache valid × Nat

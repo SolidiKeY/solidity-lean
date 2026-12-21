@@ -89,12 +89,6 @@ theorem semiFree_map_tokens {α : Type} (f : α → Tok) (xs : List α)
   | nil => exact .empty
   | cons x xs ih => exact .append (h x) ih
 
-theorem semiFreeParts_map {α : Type} (f : α → List Tok) (xs : List α)
-    (h : ∀ x, SemiFree (f x)) : SemiFreeParts (xs.map f) := by
-  intro p hp
-  obtain ⟨x, hx, he⟩ := List.mem_map.mp hp
-  subst p
-  exact h x
 
 theorem semiFreeParts_replicate (n : Nat) (ts : List Tok) (h : SemiFree ts) :
     SemiFreeParts (List.replicate n ts) := by

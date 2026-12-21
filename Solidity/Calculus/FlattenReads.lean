@@ -261,14 +261,6 @@ theorem flattenKInt?_zbin (rec : Nat → {s : Srt} → (t : LTm C s) → (start 
       (rec r t start).bind fun p => (rec p.2 w p.1.next).bind fun q =>
         some (Flattened.app2 (.zbin op h) p.1 q.1, q.2) := rfl
 
-/-- Flatten a source term with a shared node/depth budget and an explicit
-fresh-atom start. Callers composing terms share the resulting `next`. -/
-def flattenTermAt? {s : Srt} (budget start : Nat) (t : LTm C s) : Option (Flattened t start) :=
-  (flattenFuel? budget budget t start).map Prod.fst
-
-/-- Start beyond every atom already written in this source term. -/
-def flattenTerm? {s : Srt} (budget : Nat) (t : LTm C s) : Option (Flattened t t.atomBound) :=
-  flattenTermAt? budget t.atomBound t
 
 structure FlattenedFormula (φ : LFml C) (start : Nat) where
   formula : LFml C

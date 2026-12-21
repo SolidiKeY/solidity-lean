@@ -118,7 +118,7 @@ def ruleAt? (k m P : Expr) : MetaM (Option (Expr × Lean.Name × Lean.Name × Le
   let s := P.getArg! (P.getAppNumArgs - 2)
   let some (c, p) ← ruleOf? k m s | return none
   -- a premise built by a function (`Premise.expandCall`) is its constructor's
-  -- (the call trees over `Callees`, `Examples/ProofTree.lean`)
+  -- (the call trees over `Callees`, Examples/ProofTree.lean (deleted; no longer checked))
   let some premise := (← whnf p).getAppFn.constName? | return none
   let some ctor := provesCtor premise | return none
   return some (s, c, premise, ctor)

@@ -277,13 +277,6 @@ theorem memory_fixed_index_source {E : Ty} {n : Nat} (σ : State C Γ)
 
 /-! ## Empty pop (`Stmt.panics`, `0x31`) -/
 
-/-- The guards of `b.pop()`: the path's, then the length check. -/
-theorem pop_guards {E : Ty} (b : SPath C Γ (.array E)) :
-    (Stmt.pop b).panics = b.panics ++ [(Panic.Site.emptyPop.code,
-      Checked.cmpU .gt rfl rfl (.len b rfl) (Checked.litU 0 (by decide)))] := rfl
-
-/-- A failed pop guard: the value at the path is found and has no live
-element, the test of the pop producer; the V1 statement reverts. -/
 theorem pop_guard_origin {E : Ty} (σ : State C Γ) (b : SPath C Γ (.array E))
     (ref : SRef C (.ref (.array E))) (keep : Bool) (base : b.resolveT σ = .ok ref)
     (failed : (Checked.cmpU .gt rfl rfl (.len b rfl) (Checked.litU 0 (by decide))).evalT σ =

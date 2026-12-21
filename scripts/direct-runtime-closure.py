@@ -43,7 +43,7 @@ def end_brace(text,start):
             if depth==0:return m.end()
     raise ValueError('Unterminated generated C function')
 
-# The second pure entry point (`Solidity/Tools/PositionedTrace.lean`): its
+# The second pure entry point (Solidity/Tools/PositionedTrace.lean): its
 # module and the C name `web/browser/direct-bridge.c` links.
 TRACE_EXPORTS=(('Solidity.Tools.PositionedTrace','solidity_positioned_trace'),)
 

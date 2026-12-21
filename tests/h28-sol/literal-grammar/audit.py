@@ -4,7 +4,7 @@
 Usage: audit.py [--scope-base REV] [AXIOM_LOG]
 
 AXIOM_LOG is fresh Lean output containing the `#print axioms` reports of
-`FullPins.lean` (for example a `lake build` log, which replays cached
+FullPins.lean (for example a `lake build` log, which replays cached
 messages) and must show FullPins being built or replayed.  Without it the
 committed log named in `proof-source-identities.json` is used, and its SHA256
 must equal the one recorded there next to the reviewed source hashes.  A

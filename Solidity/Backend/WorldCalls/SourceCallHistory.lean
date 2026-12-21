@@ -8,16 +8,6 @@ namespace Solidity.Backend.WorldCalls.SourceCallHistory
 open Solidity.Source Solidity.Roadmap
 open Solidity.Lowering.Readonly
 variable {E : Env}
-theorem known (global : Glob E) (frame : Fr) (n : Nat) (smaller : SourceHistory.At global n)
-    (receiver : Address) (value : Word) (input : Bytes) (requested : Bool)
-    (code : String) (state : St E) (depth : ¬ frame.depth ≥ 1024)
-    (guard : (frame.static && decide (value.val ≠ 0)) = false)
-    (lookup : (instanceAt global receiver : EM E [] _).run (L0 E, state) =
-      (.ok (some code), (L0 E, state))) :
-    StaticJournal.History state.ex (requested || frame.static)
-      ((callAddr global frame (n+1) receiver value input requested).run (L0 E, state)).2.2.ex := by
-  rw [SourceHistory.CallPrefix.known_run global frame n receiver value input requested code state depth guard lookup]
-  exact SourceHistory.CallPrefix.known_effect global frame n smaller receiver value input requested code (L0 E) state
 
 theorem unknown_zero (global : Glob E) (frame : Fr) (n : Nat) (smaller : SourceHistory.At global n)
     (receiver : Address) (input : Bytes) (requested : Bool) (state : St E)

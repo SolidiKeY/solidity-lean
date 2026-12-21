@@ -37,18 +37,6 @@ theorem writeLoc' (F : Fr) (n : Nat) {t : STy} (hl : t.loc? = none)
   Hoare.conseq (writeLoc_memOK F n loc v)
     (fun _ h => ⟨h, Val.refOK_of_loc hl v⟩) (fun _ _ h => h) (fun _ _ h => h)
 
-theorem readLoc' (F : Fr) {t : STy} (loc : Loc E.layout Γ t) (hl : LocOK loc) :
-    MemPres (readLoc F loc) := by
-  cases loc with
-  | «local» i => exact bind locals' fun _ => pure' _
-  | stor p => simp only [readLoc, if_neg (Bool.eq_false_iff.mp hl.1)]; exact readAt' F p t
-  | mem _ _ => exact hl.elim
-  | memByte _ _ => exact hl.elim
-  | cd _ => exact hl.elim
-  | cdBytes _ _ => exact hl.elim
-  | cdString _ _ => exact hl.elim
-  | cdArray _ _ => exact hl.elim
-  | cdFixedArray _ _ => exact hl.elim
 
 theorem keyStep' (F : Fr) (n : Nat) {t : STy} (v : RVal E.layout t) :
     MemPres (keyStep F n v : EM E Γ _) := by

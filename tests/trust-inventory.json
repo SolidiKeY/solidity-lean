@@ -680,41 +680,6 @@
     "code": "@[implemented_by Fml.simpUpdsSM]"
   },
   {
-    "file": "Solidity/Examples/Tactics/ArrayShapeCopy.lean",
-    "kind": "unsafe",
-    "code": "let shown \u2190 unsafe Lean.Meta.evalExpr String (Lean.mkConst ``String) shownExpr"
-  },
-  {
-    "file": "Solidity/Examples/Tactics/ArrayShapeCopy.lean",
-    "kind": "unsafe",
-    "code": "let shownAgain \u2190 unsafe Lean.Meta.evalExpr String (Lean.mkConst ``String) shownAgainExpr"
-  },
-  {
-    "file": "Solidity/Examples/Tactics/Loops.lean",
-    "kind": "unsafe",
-    "code": "let shown \u2190 unsafe Lean.Meta.evalExpr String (Lean.mkConst ``String) shownExpr"
-  },
-  {
-    "file": "Solidity/Examples/Tactics/NativeDeferredSource.lean",
-    "kind": "unsafe",
-    "code": "let shown \u2190 unsafe Lean.Meta.evalExpr String (Lean.mkConst ``String) shownExpr"
-  },
-  {
-    "file": "Solidity/Examples/Tactics/ReferenceParameters.lean",
-    "kind": "unsafe",
-    "code": "let shown \u2190 unsafe Lean.Meta.evalExpr String (Lean.mkConst ``String) shownExpr"
-  },
-  {
-    "file": "Solidity/Examples/Tactics/ReferenceParameters.lean",
-    "kind": "unsafe",
-    "code": "let shownAgain \u2190 unsafe Lean.Meta.evalExpr String (Lean.mkConst ``String) shownAgainExpr"
-  },
-  {
-    "file": "Solidity/Examples/Tactics/StorageReturns.lean",
-    "kind": "unsafe",
-    "code": "let shown \u2190 unsafe Lean.Meta.evalExpr String (Lean.mkConst ``String) shownExpr"
-  },
-  {
     "file": "Solidity/Frontend/Import.lean",
     "kind": "unsafe",
     "code": "let (C, bodies) \u2190 liftTermElabM <| unsafe evalExpr (Contract \u00d7 List (List RawStmt)) pairTy val"
@@ -1213,21 +1178,6 @@
     "file": "Solidity/Examples/Tactics/FilteredSets.lean",
     "kind": "unsafe",
     "code": "let decoded \u2190 unsafe Lean.Meta.evalExpr SpecExpr (Lean.mkConst ``SpecExpr) expression"
-  },
-  {
-    "file": "Solidity/Frontend/Cli.lean",
-    "kind": "unsafe",
-    "code": "let contract \u2190 unsafe evalExpr Contract (mkConst ``Contract) C"
-  },
-  {
-    "file": "Solidity/Frontend/Cli.lean",
-    "kind": "unsafe",
-    "code": "let body \u2190 unsafe evalExpr (Fml contract []) (\u2190 inferType \u03c6) (\u2190 Symex.evaluable \u03c6)"
-  },
-  {
-    "file": "Solidity/Frontend/Cli.lean",
-    "kind": "unsafe",
-    "code": "let C \u2190 unsafe evalExpr Contract (mkConst ``Contract) (mkConst N)"
   },
   {
     "file": "Solidity/Frontend/Problems.lean",

@@ -1,6 +1,6 @@
 ### Signed narrowing capture
 
-[`OperationOverflowNarrowCapture.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNarrowCapture.lean)
+[OperationOverflowNarrowCapture.lean (deleted; no longer checked)](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNarrowCapture.lean)
 proves that the signed producer captures the operand once and emits lower and
 upper bounds on that fresh local. Both bounds are valid native signed literals.
 The emitted condition checks the mathematical interval of the reached value.

@@ -686,7 +686,7 @@ only `propext`, `Classical.choice` and `Quot.sound`, with no `sorryAx`.
 `tests/solc/SignedNumeric.sol` and its two pinned 0.8.38 ASTs cover negative
 operands, signed right shifts, 8/16/256-bit values, oversized unsigned counts,
 parity, minimum integers, checked overflow, unchecked wrapping, operand effects,
-literal contexts and return/local shadowing. `Examples/Tactics/SignedNumericImport.lean`
+literal contexts and return/local shadowing. Examples/Tactics/SignedNumericImport.lean (deleted; no longer checked)
 checks both imports, runtime observations and kernel-checked positive and exact
 negative halt controls. Full-width native controls separately pin the new signed
 range witness: ordinary overflow reverts, while the model-only `checked`

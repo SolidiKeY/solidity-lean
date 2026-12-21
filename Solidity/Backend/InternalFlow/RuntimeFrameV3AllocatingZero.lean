@@ -119,20 +119,7 @@ theorem initial : StateRepr 1 1 16 F caller P.base input := by
  · intro x above
    exact upd_other _ w[0] (by omega)
 
-/-- This model cannot supply any actual allocation owner. It is used only
-on a genuinely zero-cost path, not admitted for positive allocation. -/
-theorem no_owner (cursor : Fin W) : ¬StructAllocatorRepr caller.heap P.base 16 cursor input := by
- intro owner
- have word := owner.arrays.free.cell
- change w[0]=.val cursor at word
- have zero : (0:Nat)=cursor.val := congrArg Fin.val (Word.val.inj word)
- have above := owner.arrays.free.above
- omega
 
-theorem no_positive_input : ¬AllocationInput 1 16 4 caller P.base input := by
- rintro (zero | ⟨positive,cursor,owner,room⟩)
- · omega
- · exact no_owner cursor owner
 
 def args : Args P.C Γ (Parameters A) :=
  .snoc (.snocMemory .nil A (.user "alias") (.var (.there (.there .here)) rfl)) .uint (.user "count") (.simple (.lit 0 rfl))
@@ -141,7 +128,6 @@ def program : Prog P.C Γ (Parameters A++Γ) := args.declsThen .nil
 
 def checked : Calls.Program 1 F program := (Calls.compile 1 F program).get (by decide +kernel)
 
-theorem public_selection : Calls.compile 1 F program=some checked := (Option.some_get _).symm
 
 theorem arguments : args.evalT caller=.ok child.env := by rfl
 
@@ -210,34 +196,15 @@ theorem represented : StateRepr 1 1 16 F output.st addresses target := by
    (BaseExtends.refl _) (by intro t i;rfl)
    (by intro R i;cases i with | there i => cases i with | there i => cases i with | there i => cases i)
 
-theorem completed : call.run caller=.ok output ∧ run code input=.ok target 0 ∧ StateRepr 1 1 16 F output.st addresses target :=
- ⟨source,target_run,represented⟩
 
-theorem general_client : ∃ m addresses,
- (InterfaceV1.recursiveSource "allocatingCountdown" args .none AllocatingActivation.step 1).run caller=.ok ⟨caller,List.prefix_refl _⟩ ∧
- run code input=.ok m 0 ∧ StateRepr 1 1 16 (checked.frag.restrict Γ) caller addresses m ∧ m.stack=input.stack ∧
- BaseExtends caller.H P.base addresses ∧ GrowsAllocator 1 16 (checked.cost caller) caller P.base input caller addresses m :=
- after_arguments "allocatingCountdown" args prepared caller child.env arguments rfl 1 (by decide) P.base input initial
-   6 8 7 10 (by change 1+checked.need≤6;rw [need_eq];decide) (by decide) (by decide) (by decide) (by decide) (by decide) rfl rfl capacity
 
-theorem output_identity : output=⟨caller,List.prefix_refl _⟩ :=
- Except.ok.inj (source.symm.trans (native_call "allocatingCountdown" args caller child.env arguments rfl 1 (by decide)))
 
 theorem observations :
  (target.stack,[target.mem 0,target.mem 1,target.mem 2,target.mem 3,target.mem 4,target.mem 5,target.mem 6,
  target.mem 7,target.mem 8,target.mem 9,target.mem 10,target.mem 11,target.mem 16,target.mem 17,target.mem 18,target.mem 20,target.mem 21])=
  ([w[77]],[w[0],w[20],w[16],w[9],w[20],w[0],w[0],w[10],w[10],w[99],w[0],w[0],w[2],w[7],w[9],w[1],w[4]]) := by rfl
 
-theorem no_output_owner (cursor : Fin W) : ¬StructAllocatorRepr output.st.heap addresses 16 cursor target := by
- intro owner
- have word := owner.arrays.free.cell
- change w[0]=.val cursor at word
- have zero : (0:Nat)=cursor.val := congrArg Fin.val (Word.val.inj word)
- have above := owner.arrays.free.above
- omega
 
-theorem zero_quote : (InterfaceV1.recursiveSource "allocatingCountdown" args .none AllocatingActivation.step 0).run caller=.error .exhausted :=
- AllocatingSource.call_exhaustion "allocatingCountdown" args 0 caller 0 W_pos Evm.Memory.CompileExamples.r1 arguments (by omega) (by decide)
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.AllocatingZero

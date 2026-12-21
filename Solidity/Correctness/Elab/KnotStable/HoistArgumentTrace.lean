@@ -55,12 +55,5 @@ theorem callBodyHoist_trace (k : DecodeKnot C) (e : RawExpr) (sc : ElabScope)
     ∃ sites, DecodeTrace C k (fun K => (callBodyRec C K).hoist e) sc st memo sites := by
   exact structuralHoist_trace C k e.nodes e sc st memo
 
-/-- Actual argument evaluation traces the reached callbacks in order,
-including the state and memo after a successful capture. -/
-theorem callBodyHoistArgs_trace (k : DecodeKnot C) (args : List RawExpr)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) :
-    ∃ sites, DecodeTrace C k (fun K => (callBodyRec C K).hoistArgs args) sc st memo sites := by
-  exact decodeHoistArgs_trace C k (fun K => (callBodyRec C K).hoist) args sc st memo
-    (fun e _ state store => callBodyHoist_trace C k e sc state store)
 
 end Solidity.ElabAgree.HoistArgumentTrace

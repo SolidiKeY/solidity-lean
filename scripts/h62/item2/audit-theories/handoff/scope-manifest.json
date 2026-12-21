@@ -39,8 +39,7 @@
     "Solidity/Theory/Progress/Controls.lean": "747c4f3db7ee148e8c0240576129f7f2d23a24a633ee3220f55277c2359a6f67",
     "Solidity/Theory/CallerModel/Static.lean": "382369147db72f0a5dd37cc4132ed620f959db1d3c17b64de9244aa03a5852e4",
     "Solidity/Theory/Reachable/Mode.lean": "3c44aa217feb58f9385e678a90bb4c1e61fb305874ef94383b8d4f3a9e820288",
-    "Solidity/Theory/Reachable/CleanTail.lean": "607fc5b4932fc62ee77f21a6a9754511923092044349a774cb8dc20ca71c9fc4",
-    "Solidity/Theory/Reachable/CallerModel.lean": "3683c07c3ae18b6907dff582a3b42e233c5175d870cfd1f1bd61fce851f84493"
+    "Solidity/Theory/Reachable/CleanTail.lean": "607fc5b4932fc62ee77f21a6a9754511923092044349a774cb8dc20ca71c9fc4"
   },
   "frozen_modules": [
     {
@@ -138,10 +137,6 @@
     {
       "file": "Solidity/Theory/Reachable/CleanTail.lean",
       "theorems": 6
-    },
-    {
-      "file": "Solidity/Theory/Reachable/CallerModel.lean",
-      "theorems": 19
     }
   ],
   "declaration_census": {

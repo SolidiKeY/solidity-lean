@@ -59,12 +59,7 @@ structure Inputs where
   C : Pt Fp
   π : Pt Fp
 
-def Inputs.WellFormed (i : Inputs) : Prop :=
-  i.z < r ∧ i.y < r ∧
-    (∃ b : Bytes, b.length = 48 ∧ decompress (b.map UInt8.toNat) = some i.C) ∧
-    (∃ b : Bytes, b.length = 48 ∧ decompress (b.map UInt8.toNat) = some i.π)
 
-abbrev WellFormedInputs := { i : Inputs // i.WellFormed }
 
 @[irreducible] def decode (d : Bytes) : Option Inputs := do
   if d.length ≠ 192 then none

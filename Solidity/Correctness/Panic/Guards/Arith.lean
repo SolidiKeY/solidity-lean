@@ -145,24 +145,6 @@ theorem assert_elab_source (rc : ElabRec C) (c : RawExpr) :
           (.cons (.revertData [.bytes (Semantics.encodePanic 1)]) .nil))]
       pure [.of Γ (.assert (← checkIn C Γ .bool c))]) := rfl
 
-/-- The data-retaining mode emits `panicStmt` at the assertion site's code. -/
-theorem assert_elab_data (rc : ElabRec C) (c : RawExpr) (scope : ElabScope)
-    (data : (scope.selfFrame || scope.retainFailureData) = true) :
-    elabStmt1With C rc (.assert c) scope = (do
-      let Γ ← nctx
-      pure [.of Γ (.ite (← checkIn C Γ .bool c) .nil
-        (.cons (.revertData [.bytes (Semantics.encodePanic 1)]) .nil))] : ElabM _) scope := by
-  rcases scope with ⟨_, _, _, _, _, _, self, retain, _, _⟩
-  cases self <;> cases retain <;> first | rfl | simp at data
-
-/-- Otherwise the arm keeps V1's `assert`. -/
-theorem assert_elab_legacy (rc : ElabRec C) (c : RawExpr) (scope : ElabScope)
-    (legacy : (scope.selfFrame || scope.retainFailureData) = false) :
-    elabStmt1With C rc (.assert c) scope = (do
-      let Γ ← nctx
-      pure [.of Γ (.assert (← checkIn C Γ .bool c))] : ElabM _) scope := by
-  rcases scope with ⟨_, _, _, _, _, _, self, retain, _, _⟩
-  cases self <;> cases retain <;> first | rfl | simp at legacy
 
 end
 

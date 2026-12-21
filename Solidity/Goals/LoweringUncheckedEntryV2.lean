@@ -10,7 +10,7 @@ bound to a proof, pinned or frozen**, and no existing goal is changed.
 The frozen `Shrink.Lowering.Production`/`ProductionV2` receipts run the v1
 `elabStmtsP` at any scope; at an `unchecked := true` scope that producer emits
 checked arithmetic for an ordinary `+ - * **` node
-(`Examples/Lowering/Sim/UncheckedEntryV2.lean`). The compiler never runs that
+(Examples/Lowering/Sim/UncheckedEntryV2.lean (deleted; no longer checked)). The compiler never runs that
 combination (`unchecked { … }` respells its body first, `uncheckStmts`): the gap
 is in what the frozen contracts quantify over, and the frozen frame relation
 admits checked Source frames only. The additive migration beside them:

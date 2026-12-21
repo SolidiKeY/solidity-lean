@@ -101,7 +101,7 @@ the core's composed models stays above it (`Frontend/WorldImport`,
 it to `CORE` when its name is not matched already (the checker names core
 modules exactly).  Examples written in the surface syntax go above, in
 `Examples/`; a core module's `sol[C]{…}` examples live in
-`Examples/ScopedRuns.lean`.  The core's `dl{}`/`tm{}` macros sit below the
+Examples/ScopedRuns.lean (deleted; no longer checked).  The core's `dl{}`/`tm{}` macros sit below the
 elaborator; `Prog.join` is in `Syntax/Join.lean` and the term taclets'
 rules in `Calculus/TermLib/Rules.lean` (printers in `TermLib.lean`) for this
 reason.
@@ -216,7 +216,7 @@ Clauses as records folded over a list would change what the kernel unfolds
 on every leaf (structure projections and the fold, on top of each clause),
 the cost that design avoided, so the prototype was not written.  Changing
 it is the closer owner's decision, gated on measuring
-`Calculus/CloseTests.lean`, `Examples/Tactics/Decide.lean`, two
+Calculus/CloseTests.lean (deleted; no longer checked), `Examples/Tactics/Decide.lean`, two
 `TestSuite/Derived*` modules and the whole `SolkeyTestSuite`.
 
 ### Yul parser boundary
@@ -356,7 +356,7 @@ evidence edit (the other 14, about 40 %) no longer does.
 `Examples/DecisionHashes.lean` keeps its formulas and imports `Names` from
 the new light `Examples/Tactics/HashingNames.lean` instead of the hashing
 examples; its checks (15 pins, 14 theorems, same names and statements) are
-the leaf `Examples/DecisionHashesChecks.lean`, the time split of P2.
+the leaf Examples/DecisionHashesChecks.lean (deleted; no longer checked), the time split of P2.
 `Examples/DecisionFeatures.lean` now imports `Tools/Common.lean`, which it
 had reached through `Tactics/Hashing`.
 

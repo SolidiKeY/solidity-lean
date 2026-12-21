@@ -11,7 +11,7 @@ import Solidity.Calculus.Recursion
 
 **Culprit.** `Solidity/Calculus/SurfaceSpec.lean:592` (`frameAt`, the `.ref (.array E)` arm at
 `:609`): the element frame is guarded by `k < len(storage, p)`; nothing is owed of the words past
-the final length, which the run keeps (`Examples/Tactics/Dangling.lean`), as solc does.
+the final length, which the run keeps (Examples/Tactics/Dangling.lean (deleted; no longer checked)), as solc does.
 
 **Witness.** From `ps.length == 0`, solc 0.8 runs `poison()` as `push()`, `r` = the slot
 `keccak(ps.slot)`, `pop()` (the slot cleared), then `r.age = 5`: an `SSTORE` that stays.

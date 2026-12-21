@@ -52,13 +52,6 @@ theorem returnU8_sound {ctx} (pipeline : Pipeline) (state : State ctx)
     U8ReturnD pipeline state index (returnU8 pipeline state index) := by
   cases pipeline <;> rfl
 
-def uncheckedU8Add {ctx} (pipeline : Pipeline) (state : State ctx)
-    (left right : Solidity.Source.Idx ctx.tys (.int Solidity.Source.IntTy.u8)) :
-    Solidity.Source.R (LocalValue ctx.env (.int Solidity.Source.IntTy.u8)) :=
-  LocalOperations.uncheckedU8Add pipeline
-    ((materialize state).1.get left) ((materialize state).1.get right)
-
-/-- Materialized scalar reads are determined by the authoritative word view. -/
 theorem materialized_scalar_agrees : ∀ (ctx : Solidity.Source.Ctx) (first second : Solidity.Yul.RawFrame.State ctx),
  Solidity.Yul.RawFrame.view first = Solidity.Yul.RawFrame.view second →
  ∀ (cell : Solidity.Yul.SourceScalarCell ctx),
@@ -278,61 +271,5 @@ theorem returnU8_clean_view : ∀ (ctx : Solidity.Source.Ctx) (pipeline : Solidi
     | storRef h _ => cases h
     | cdRef h _ _ => cases h
 
-/-- Unchecked addition depends on authoritative operand words within each fixed pipeline.
-This preserves the legacy/viaIR distinction and asserts no compiler adequacy. -/
-theorem uncheckedU8Add_agrees : ∀ (ctx : Solidity.Source.Ctx) (pipeline : Solidity.Roadmap.Pipeline)
- (first second : Solidity.Yul.RawFrame.State ctx),
- Solidity.Yul.RawFrame.view first = Solidity.Yul.RawFrame.view second →
- ∀ (left right : Solidity.Source.Idx ctx.tys (.int Solidity.Source.IntTy.u8)),
- Solidity.Yul.RawFrame.uncheckedU8Add pipeline first left right =
- Solidity.Yul.RawFrame.uncheckedU8Add pipeline second left right := by
-  intro ctx pipeline first second same left right
-  cases pipeline with
-  | legacy =>
-    change (Except.ok (LocalValue.scalar (LocalOperations.u8Shape ctx.env)
-      (word ((u8Word first left).val + (u8Word first right).val))) :
-      Solidity.Source.R (LocalValue ctx.env (.int Solidity.Source.IntTy.u8))) =
-      .ok (.scalar (LocalOperations.u8Shape ctx.env)
-        (word ((u8Word second left).val + (u8Word second right).val)))
-    rw [u8Word_agrees ctx first second same left,u8Word_agrees ctx first second same right]
-  | viaIR =>
-    change (Solidity.Source.binVal false .add (returnU8 .viaIR first left)
-      (returnU8 .viaIR first right)).map LocalValue.clean =
-      (Solidity.Source.binVal false .add (returnU8 .viaIR second left)
-        (returnU8 .viaIR second right)).map LocalValue.clean
-    rw [returnU8_agrees ctx .viaIR first second same left,
-      returnU8_agrees ctx .viaIR first second same right]
-
-/-- Exact unchecked arithmetic locality for arbitrary pairs of intrinsic operand indices.
-Only the two read words agree; unrelated words, worlds and clean backups may differ. -/
-theorem uncheckedU8Add_word_congr : ∀ (ctx : Solidity.Source.Ctx) (pipeline : Solidity.Roadmap.Pipeline)
- (first second : Solidity.Yul.RawFrame.State ctx)
- (leftFirst rightFirst leftSecond rightSecond : Solidity.Source.Idx ctx.tys (.int Solidity.Source.IntTy.u8)),
- Solidity.Yul.RawFrame.u8Word first leftFirst = Solidity.Yul.RawFrame.u8Word second leftSecond →
- Solidity.Yul.RawFrame.u8Word first rightFirst = Solidity.Yul.RawFrame.u8Word second rightSecond →
- Solidity.Yul.RawFrame.uncheckedU8Add pipeline first leftFirst rightFirst =
- Solidity.Yul.RawFrame.uncheckedU8Add pipeline second leftSecond rightSecond := by
-  intro ctx pipeline first second leftFirst rightFirst leftSecond rightSecond leftWords rightWords
-  cases pipeline with
-  | legacy =>
-    change (Except.ok (LocalValue.scalar (LocalOperations.u8Shape ctx.env)
-      (word ((u8Word first leftFirst).val + (u8Word first rightFirst).val))) :
-      Solidity.Source.R (LocalValue ctx.env (.int Solidity.Source.IntTy.u8))) =
-      .ok (.scalar (LocalOperations.u8Shape ctx.env)
-        (word ((u8Word second leftSecond).val + (u8Word second rightSecond).val)))
-    rw [leftWords,rightWords]
-  | viaIR =>
-    have cleaned : ∀ one two, u8Word first one = u8Word second two →
-        returnU8 .viaIR first one = returnU8 .viaIR second two := by
-      intro one two words
-      apply (returnU8_complete ctx .viaIR second two (returnU8 .viaIR first one)).mp
-      change (returnU8 .viaIR first one).key = some (((u8Word second two).val % 256 : Nat) : Int)
-      rw [← words]
-      exact returnU8_sound .viaIR first one
-    change (Solidity.Source.binVal false .add (returnU8 .viaIR first leftFirst)
-      (returnU8 .viaIR first rightFirst)).map LocalValue.clean =
-      (Solidity.Source.binVal false .add (returnU8 .viaIR second leftSecond)
-        (returnU8 .viaIR second rightSecond)).map LocalValue.clean
-    rw [cleaned leftFirst leftSecond leftWords,cleaned rightFirst rightSecond rightWords]
 
 end Solidity.Yul.RawFrame

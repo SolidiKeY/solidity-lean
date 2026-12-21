@@ -1,1 +1,0 @@
-| `Examples/Lowering/Total/ExecutionObservation/FlagStaticErasure.lean` | Static-frame counterexample to the proposed full-domain annotation contract for every annotation of the exact `flag = true` decode. |

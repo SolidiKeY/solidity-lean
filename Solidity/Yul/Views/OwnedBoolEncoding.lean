@@ -52,20 +52,7 @@ theorem representedBool_decode_raw (D : Source.Layout) (field : Field) (width : 
   · simp only [representedBoolCodec,chooseTrueByte,fieldBooleanByte,boolByteMeaning,zero,ne_eq,not_true_eq_false,decide_false,if_true]
   · simp only [representedBoolCodec,chooseTrueByte,fieldBooleanByte,boolByteMeaning,zero,ne_eq,not_false_eq_true,decide_true,dif_pos trivial,if_false,if_true]
 
-theorem representedBool_encode_raw (D : Source.Layout) (field : Field) (width : field.width=1)
-    (old : BoolTrueByte) (raw : field.Value) :
-    (representedBoolCodec D field width (chooseTrueByte old (fieldBooleanByte field width raw))).encode
-      (.bool (boolByteMeaning (fieldBooleanByte field width raw)))=raw := by
-  apply Fin.ext
-  by_cases zero : raw.val=0
-  · simp only [representedBoolCodec,chooseTrueByte,fieldBooleanByte,boolByteMeaning,zero,ne_eq,not_true_eq_false,decide_false,Bool.false_eq_true,if_false]
-  · simp only [representedBoolCodec,chooseTrueByte,fieldBooleanByte,boolByteMeaning,zero,ne_eq,not_false_eq_true,decide_true,if_true,dif_pos trivial]
 
-theorem representedBool_canonicalDecode_raw (D : Source.Layout) (field : Field) (width : field.width=1)
-    (old : BoolTrueByte) (raw : field.Value) :
-    canonicalScalarDecode (representedBoolCodec D field width (chooseTrueByte old (fieldBooleanByte field width raw))) raw=
-      some (.bool (boolByteMeaning (fieldBooleanByte field width raw))) := by
-  rw [canonicalScalarDecode,representedBool_decode_raw,Option.bind_some,representedBool_encode_raw,if_pos rfl]
 
 theorem chooseTrueByte_self (old : BoolTrueByte) : chooseTrueByte old old.val=old := by
   unfold chooseTrueByte
@@ -80,9 +67,5 @@ theorem representedBool_unchanged (D : Source.Layout) (field : Field) (width : f
   · exact chooseTrueByte_zero old
   · exact chooseTrueByte_self old
 
-/-- Checked canonical compatibility, not a change to canonical bool admission. -/
-theorem representedBool_canonical (D : Source.Layout) :
-    representedBoolCodec D boolField rfl canonicalTrueByte=boolCodec D := by
-  rfl
 
 end Solidity.Yul.Views

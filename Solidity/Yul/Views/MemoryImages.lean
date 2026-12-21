@@ -136,24 +136,7 @@ theorem MemoryImage.source_word {D : Source.Layout} {h : Source.Heap D} {p : Pla
     rw [eq]
     exact reads i w nth
 
-theorem readBytes_element (m : ByteView) (base : Nat) (bs : List UInt8)
-    (read : readBytes m base bs.length = bs) (i : Fin bs.length) : m (base + i.val) = bs[i.val] := by
-  have eq := congrArg (fun xs => xs[i.val]?) read
-  dsimp only at eq
-  rw [List.getElem?_eq_getElem (by simp only [readBytes, List.length_map, List.length_range]; exact i.isLt),
-    List.getElem?_eq_getElem i.isLt] at eq
-  have value := Option.some.inj eq
-  simpa only [readBytes, List.getElem_map, List.getElem_range] using value
 
-theorem MemoryImage.source_byte {D : Source.Layout} {h : Source.Heap D} {p : Placement h}
-    {τ : Source.STy} {d : Source.Data D τ} (image : MemoryImage p d) (m : ByteView) (base off : Nat)
-    (reads : image.Reads m base) (v : UInt8) (read : ObjectByte d off v) : m (base + off) = v := by
-  cases image with
-  | bytes bs bound => cases read with
-    | bytes _ i => simpa only [← Nat.add_assoc] using readBytes_element m (base + 32) bs reads.2 i
-  | string bs bound => cases read with
-    | string _ i => simpa only [← Nat.add_assoc] using readBytes_element m (base + 32) bs reads.2 i
-  | words d ws e => cases e <;> cases read
 
 theorem MemoryImage.reserved {D : Source.Layout} {h : Source.Heap D} {p : Placement h}
     {τ : Source.STy} {d : Source.Data D τ} (image : MemoryImage p d) (m : ByteView) (base : Nat)

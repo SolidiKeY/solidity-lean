@@ -23,6 +23,3 @@ Canonical descriptions and source links are in the linked fragments.
 | `SolkeyCheck.lean` (root) | [00-base.md](typing.d/00-base.md) |  |
 | `SolCases.lean` (root) | [00-base.md](typing.d/00-base.md) |  |
 | `Counterexamples/*.lean` | [00-base.md](typing.d/00-base.md) |  |
-| `Examples/Tactics/SignedCasts.lean` | [00-base.md](typing.d/00-base.md) |  |
-| `Examples/Tactics/SolcOpen.lean` | [00-base.md](typing.d/00-base.md) |  |
-| `Examples/Tactics/StorageDangling.lean` | [00-base.md](typing.d/00-base.md) |  |

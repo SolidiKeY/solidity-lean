@@ -1,4 +1,4 @@
-import Solidity.Backend.Passes.ReframedFailureWitness
+import Solidity.Backend.Passes.ReframedSequence
 import Solidity.Backend.Passes.ReframedLoops
 import Solidity.Backend.Passes.LoopScopeTerminal
 

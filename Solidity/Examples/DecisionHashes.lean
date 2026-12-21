@@ -11,7 +11,7 @@ kernel-checked coverage (`Fml.hashCovered`), and leaves outside it.
 
 This module holds the formulas, which `Examples/Decision.lean` reads; their
 checks (the verdict pins and the coverage theorems) are the leaf
-`Examples/DecisionHashesChecks.lean`, so that the formulas build without them
+Examples/DecisionHashesChecks.lean (deleted; no longer checked), so that the formulas build without them
 and without the hashing examples (`Names` is in
 `Examples/Tactics/HashingNames.lean`; `docs/parallelism.md`, P5).
 -/

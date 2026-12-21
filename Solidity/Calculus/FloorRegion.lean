@@ -229,32 +229,6 @@ theorem foldl_max_spec : ∀ (S : List Int) (a : Int), a ≤ S.foldl max a ∧ (
         · exact .inl (Int.max_eq_left (by omega))
       · exact .inr (List.mem_cons_of_mem _ h3)
 
-/-- Past the largest value of `S`, the floor is constant. -/
-theorem floorIn_top (b : Int) (S : List Int) {x : Int} (h : ∀ s ∈ S, s ≤ x) :
-    floorIn b S x = S.foldl max b := by
-  obtain ⟨h0, hmax, hmem⟩ := foldl_max_spec S b
-  apply Int.le_antisymm
-  · rcases floorIn_mem b S x with he | hm
-    · rw [he]; exact h0
-    · exact hmax _ hm
-  · rcases hmem with he | hm
-    · rw [he]; exact floorIn_ge_base b S x
-    · exact floorIn_ge b S x hm (h _ hm)
-
-/-! ## The floor, its last interval read at the top
-
-A refutation lists the rebuilt mapping region by region, and its default
-is what the largest key reads.  Where the index set's largest value bounds
-no strict guard from above (`ApfSet.strict`), the keys of the interval
-below it, past the second largest value, read the largest value
-(`lastIn`): a guard true there is true at it, and those keys then read the
-default. -/
-
-/-- The index set's values, those of the strict guards' ground operands
-(`k < t`: `t` bounds the keys strictly from above), and the key type's
-range `[lo, hi)`.  Untyped on purpose: the lemmas below are about
-integers, shared by both key types, and a refutation states the range it
-uses (`lastK_val`'s `S.lo = ok.lo`, `S.hi = ok.hi`). -/
 structure ApfSet where
   vals : List Int
   strict : List Int
@@ -263,9 +237,6 @@ structure ApfSet where
 
 instance : Membership Int ApfSet := ⟨fun S s => s ∈ S.vals⟩
 
-theorem ApfSet.mem_def {S : ApfSet} {s : Int} : s ∈ S ↔ s ∈ S.vals := Iff.rfl
-
-/-- The largest value, `lo` where none is above it. -/
 def apfTop (S : ApfSet) : Int := S.vals.foldl max S.lo
 
 /-- The second largest: the largest value below `apfTop`, `lo` where none is. -/

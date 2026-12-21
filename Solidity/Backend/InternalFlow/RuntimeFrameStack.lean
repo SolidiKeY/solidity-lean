@@ -68,33 +68,4 @@ theorem pop_run (m : Machine) (pointerCell : Nat) (address : Fin W)
   simpa only [previous_value,popped] using
     finishPop_run m pointerCell (wmod (address.val - 1)) (by simpa only [previous_value] using separate)
 
-/-- The payload cell remains written after a balanced push/pop. Only the
-pointer is restored; this is deliberately not whole-memory equality. -/
-theorem push_pop (m : Machine) (pointerCell : Nat) (address : Fin W) (value : Word)
-    (pointer : m.mem pointerCell = .val address) (separate : pointerCell ≠ address.val)
-    (capacity : 1 + address.val < W) :
-    Evm.run (pushCode pointerCell ++ popCode pointerCell) (m.push value) =
-      .ok {m with stack := value :: m.stack,mem := upd m.mem address.val value} 0 := by
-  rw [Evm.run_append_ok (push_run m pointerCell address value pointer separate)]
-  have next : (wmod (1 + address.val)).val = 1 + address.val := Nat.mod_eq_of_lt capacity
-  have current : (pushed m pointerCell address value).mem pointerCell = .val (wmod (1 + address.val)) :=
-    upd_same _ _ _
-  rw [pop_run _ pointerCell (wmod (1 + address.val)) current (by rw [next];omega)
-    (by rw [next];omega)]
-  have read : (pushed m pointerCell address value).mem address.val = value := by
-    simp only [pushed,upd,if_neg (Ne.symm separate),↓reduceIte]
-  have restore : upd (pushed m pointerCell address value).mem pointerCell (.val (wmod address.val)) =
-      upd m.mem address.val value := by
-    funext x
-    by_cases hx : x = pointerCell
-    · subst x
-      simp only [upd,if_neg separate,pointer,↓reduceIte]
-      congr 1
-      apply Fin.ext
-      exact Nat.mod_eq_of_lt address.isLt
-    · simp only [pushed,upd,if_neg hx]
-  change Evm.Out.ok {m with
-    stack := (pushed m pointerCell address value).mem ((wmod (1 + address.val)).val - 1) :: m.stack
-    mem := upd (pushed m pointerCell address value).mem pointerCell (.val (wmod ((wmod (1 + address.val)).val - 1)))} 0 = _
-  rw [next,Nat.add_sub_cancel_left,read,restore]
 end Solidity.Backend.InternalFlow.RuntimeFrame.Stack

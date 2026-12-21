@@ -295,7 +295,7 @@ change is in flight. Do module renames only then too.
 ### 8. P2's size limit is not enforced
 
 **Evidence.** `find Solidity -name '*.lean' -exec wc -l {} +` → 20 files over
-1,800 lines: `Backend/StorageOps/TargetNestedArrayTransportControls.lean`
+1,800 lines: Backend/StorageOps/TargetNestedArrayTransportControls.lean (deleted; no longer checked)
 3,977, `Frontend/ExpressionUniqueness/AxiomPins.lean` 3,905,
 `Calculus/ArrayProperty.lean` 3,142, `Calculus/QuotientCut.lean` 3,081, …,
 `Typing/CleanTailRun.lean` 1,802. `Source/Horizon.lean` (2,305 lines) builds
@@ -330,7 +330,7 @@ findings 2, 5 and 6.
 
 **Evidence.** `unreferenced.py`: 1,553 of 33,380 library theorems (5%) and
 136 of 19,284 defs (1%) whose name occurs nowhere else; Yul 803, Calculus
-247, Backend 245. Top files: `Lowering/V07/RegisteredScalarClients.lean` 17,
+247, Backend 245. Top files: Lowering/V07/RegisteredScalarClients.lean (deleted; no longer checked) 17,
 `Calculus/CloseScoped/Steps.lean` 17, `SolcValidation/IrCensusUnique.lean`
 16. Many are end results (a terminal theorem need not be cited), so this is
 an upper bound.

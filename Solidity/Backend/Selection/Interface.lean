@@ -1,6 +1,6 @@
 import Solidity.Backend.Scalar.Heights
 import Solidity.Backend.LabelExec.FragmentSound
-import Solidity.Backend.LabelExec.Boundaries
+import Solidity.Backend.LabelExec.Assembly
 import Solidity.Evm.Machine
 
 /-!

@@ -54,12 +54,6 @@ theorem evaluated_raw (i : InvocationFrame.Invocation E Γ dn ps rs) :
     cases locals
     rfl
 
-theorem evaluated_phase (i : InvocationFrame.Invocation E Γ dn ps rs) :
-    (Solidity.Lowering.V08.SourceCallPhase.raw i.global i.frame i.horizon (request i)).run i.after =
-      ((evaluated i).1, (i.after.1, (evaluated i).2)) :=
-  (raw_iff i _ _).mpr (evaluated_raw i)
-
-/-- A completed capture is tied to the same actual raw execution, before decoding. -/
 theorem captured (i : InvocationFrame.Invocation E Γ dn ps rs) (out : Outcome) (final : St E)
     (run : (Solidity.Lowering.V08.SourceCallPhase.raw i.global i.frame i.horizon (request i)).run i.after =
       (.ok out, (i.after.1, final))) :

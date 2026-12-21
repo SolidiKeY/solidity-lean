@@ -32,12 +32,6 @@ theorem wordRead_write {ctx} (cell : SourceScalarCell ctx)
   apply Option.some.inj
   exact (Option.some_get (cell.localWordRead_total _)).trans (cell.localWordRead_write locals raw)
 
-theorem wordRead_ofClean {ctx} (cell : SourceScalarCell ctx)
-    (locals : Solidity.Source.Locals ctx.env.layout ctx.tys) :
-    cell.wordRead (LocalValues.ofClean locals) = cell.cleanWord locals := by
-  apply Option.some.inj
-  exact (Option.some_get (cell.localWordRead_total _)).trans
-    ((cell.localWordRead_ofClean locals).trans (Option.some_get (cell.shape.word_isSome _)).symm)
 end SourceScalarCell
 
 structure SourceFunctionCell (ctx : Solidity.Source.Ctx) where
@@ -58,16 +52,6 @@ def fields {ctx} (cell : SourceFunctionCell ctx)
     (locals : LocalValues ctx.env ctx.tys) : Word × Word :=
   (cell.localFields? locals).get (cell.localFields_total locals)
 
-theorem fields_ofClean {ctx} (cell : SourceFunctionCell ctx)
-    (locals : Solidity.Source.Locals ctx.env.layout ctx.tys) :
-    some (cell.fields (LocalValues.ofClean locals)) =
-      cleanFunctionFields (locals.get cell.ref.index) := by
-  calc
-    _ = cell.localFields? (LocalValues.ofClean locals) := Option.some_get _
-    _ = _ := by
-      unfold localFields?
-      rw [LocalValues.get_ofClean]
-      rfl
 
 def writeFields {ctx} (cell : SourceFunctionCell ctx)
     (locals : LocalValues ctx.env ctx.tys) (address selector : Word) :
@@ -119,15 +103,7 @@ def localWordCells (ctx : Solidity.Source.Ctx) (locals : LocalValues ctx.env ctx
   | .address index => ((sourceFunctionAt ctx index).fields locals).1
   | .selector index => ((sourceFunctionAt ctx index).fields locals).2
 
-theorem localWordCells_scalar (ctx : Solidity.Source.Ctx)
-    (locals : LocalValues ctx.env ctx.tys) (ref : ScalarRef (localExternalTypes ctx)) :
-    localWordCells ctx locals (.scalar ref) = (sourceScalarAt ctx ref).wordRead locals := rfl
 
-theorem localWordCells_clean_scalar (ctx : Solidity.Source.Ctx)
-    (locals : Solidity.Source.Locals ctx.env.layout ctx.tys)
-    (ref : ScalarRef (localExternalTypes ctx)) :
-    localWordCells ctx (LocalValues.ofClean locals) (.scalar ref) =
-      cleanLocalScalars ctx locals ref := (sourceScalarAt ctx ref).wordRead_ofClean locals
 
 theorem localWordCells_scalar_write (ctx : Solidity.Source.Ctx)
     (locals : LocalValues ctx.env ctx.tys) (ref : ScalarRef (localExternalTypes ctx)) (raw : Word) :
@@ -171,29 +147,6 @@ def initialLocalWordState (ctx : Solidity.Source.Ctx)
     WordState (localExternalTypes ctx) 0 :=
   ⟨Fin.elim0,localWordCells ctx (LocalValues.ofClean locals)⟩
 
-theorem SourceFunctionCell.ref_injective : ∀ (ctx : Solidity.Source.Ctx) (first second : Solidity.Yul.SourceFunctionCell ctx),
- first.ref = second.ref → first = second := by
-  intro ctx first second same
-  rcases first with ⟨one,da⟩
-  rcases second with ⟨two,db⟩
-  dsimp only at same
-  cases same
-  have certificates := Option.some.inj (da.complete.symm.trans db.complete)
-  cases certificates
-  rfl
 
-theorem sourceFunctionAt_surjective : ∀ (ctx : Solidity.Source.Ctx) (cell : Solidity.Yul.SourceFunctionCell ctx),
- ∃ index, Solidity.Yul.sourceFunctionAt ctx index = cell := by
-  intro ctx cell
-  let entry : SourceLocalEntry ctx := ⟨cell.ref,.externalFunction,cell.shape⟩
-  obtain ⟨mapped,present,same⟩ := localExternalMap_complete ctx entry
-  rcases mapped with ⟨actual,index⟩
-  change actual = entry at same
-  subst actual
-  refine ⟨index,?_⟩
-  have selected := sourceEntryAt_mapped ctx ⟨entry,index⟩ present
-  apply SourceFunctionCell.ref_injective ctx _ cell
-  change (sourceEntryAt ctx index).val.ref = cell.ref
-  exact congrArg SourceLocalEntry.ref selected
 
 end Solidity.Yul

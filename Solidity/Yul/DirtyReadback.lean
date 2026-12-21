@@ -111,28 +111,6 @@ def readbackFrom {env : Solidity.Source.Env} (pipeline : Pipeline) :
       let tail ← readbackFrom pipeline ctx values.2 rest
       pure (.cons value tail)
 
-/-- A clean local reads back as it is, against any backup. -/
-theorem readLocal_clean {env : Solidity.Source.Env} {ty : STy} (pipeline : Pipeline)
-    (v backup : Solidity.Source.Val env.layout ty) :
-    readLocal pipeline (LocalValue.clean (env := env) v) backup = some v := rfl
-
-/-- **Clean locals read back unchanged against any backup.** -/
-theorem readbackFrom_ofClean {env : Solidity.Source.Env} (pipeline : Pipeline) :
-    ∀ {ctx : Solidity.Source.RCtx} (locals backup : Locals env.layout ctx),
-      readbackFrom pipeline ctx (LocalValues.ofClean locals) backup = some locals
-  | [], .nil, .nil => rfl
-  | _ :: _, .cons v rest, .cons b brest => by
-    show (do let x ← readLocal pipeline (LocalValue.clean v) b
-             let t ← readbackFrom pipeline _ (LocalValues.ofClean rest) brest
-             pure (Locals.cons x t)) = _
-    rw [readLocal_clean, readbackFrom_ofClean pipeline rest brest]
-    rfl
-
-/-- **The readback of a raw LOCAL frame** after an assembly block: its
-authoritative words (`RawFrame.materialize`) read back into Source locals
-against the frame's clean backup, with the frame's world. A dirty narrow
-integer or `bool` local is cleaned as solc cleans it; an untouched local
-keeps its clean value; a dirty local of any other type refuses the frame. -/
 def frame {ctx : Solidity.Source.Ctx} (pipeline : Pipeline) (state : RawFrame.State ctx) :
     Option (Locals ctx.env.layout ctx.tys × Solidity.Source.St ctx.env) :=
   (readbackFrom pipeline ctx.tys (RawFrame.materialize state).1 state.clean).map (·, state.world)
@@ -169,62 +147,10 @@ theorem cleanWord_int {D : Solidity.Source.Layout} (pipeline : Pipeline) (t : So
       some (Solidity.Source.intWrap t (w.val : Int)) := by
   cases pipeline <;> rfl
 
-/-- A `bool` word reads back true exactly when it is not zero. -/
-theorem cleanWord_bool {D : Solidity.Source.Layout} (pipeline : Pipeline) (w : Word) :
-    cleanWord (D := D) pipeline .bool w = some (.bool (w.val != 0)) := by
-  cases pipeline <;> rfl
-
-/-- The two pipelines read back alike. -/
 theorem cleanWord_pipelines {D : Solidity.Source.Layout} (ty : STy) (w : Word) :
     cleanWord (D := D) .legacy ty w = cleanWord (D := D) .viaIR ty w := by
   cases ty <;> rfl
 
-/-- A clean value reads back as it is. -/
-theorem readValue_clean {env : Solidity.Source.Env} {ty : STy} (pipeline : Pipeline)
-    (v : Solidity.Source.Val env.layout ty) : readValue pipeline (LocalValue.clean (env := env) v) = some v := rfl
-
-/-- **Clean locals read back unchanged** (the readback extends
-`LocalValues.clean?`). -/
-theorem readback_ofClean {env : Solidity.Source.Env} (pipeline : Pipeline) {ctx : Solidity.Source.RCtx}
-    (locals : Locals env.layout ctx) :
-    readback pipeline ctx (LocalValues.ofClean locals) = some locals := by
-  induction locals with
-  | nil => rfl
-  | cons value rest ih =>
-    show (do let v ← readValue pipeline (LocalValue.clean value)
-             let r ← readback pipeline _ (LocalValues.ofClean rest); pure (Locals.cons v r)) = _
-    rw [ih]
-    rfl
-
-/-- **Wherever the old projection succeeds, the readback agrees**: an
-all-clean frame is not decoded differently. -/
-theorem readback_of_clean? {env : Solidity.Source.Env} (pipeline : Pipeline) :
-    ∀ (ctx : Solidity.Source.RCtx) (values : LocalValues env ctx) (locals : Locals env.layout ctx),
-      LocalValues.clean? ctx values = some locals → readback pipeline ctx values = some locals
-  | [], _, locals, h => by cases locals; rfl
-  | ty :: ctx, values, locals, h => by
-    simp only [LocalValues.clean?, Option.bind_eq_bind] at h
-    cases hv : values.1.clean? with
-    | none => rw [hv] at h; cases h
-    | some v =>
-      rw [hv] at h
-      cases hr : LocalValues.clean? ctx values.2 with
-      | none => rw [hr] at h; cases h
-      | some rest =>
-        rw [hr] at h
-        cases h
-        simp only [readback, readValue, hv, readback_of_clean? pipeline ctx values.2 rest hr]
-        rfl
-
-/-- The `uint8` readback is the existing canonical return projection
-(`RawFrame.returnU8`'s numeric reading, `RawFrame.U8ReturnD`). -/
-theorem cleanWord_u8_key {D : Solidity.Source.Layout} (pipeline : Pipeline) (w : Word) :
-    ((cleanWord (D := D) pipeline (.int Solidity.Source.IntTy.u8) w).map Solidity.Source.Val.key) =
-      some (some (Solidity.Source.IntTy.u8.wrap (w.val : Int))) := by
-  cases pipeline <;> rfl
-
-/-- The actual intrinsic Source local selected by a typed index reads back
-the value prepared at that index, for every local type and position. -/
 theorem locals_get_set :
  ∀ (D : Solidity.Source.Layout) (types : Solidity.Source.RCtx) (ty : Solidity.Source.STy)
  (index : Solidity.Source.Idx types ty) (locals : Solidity.Source.Locals D types)

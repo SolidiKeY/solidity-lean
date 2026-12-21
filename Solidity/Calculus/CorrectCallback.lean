@@ -86,12 +86,6 @@ theorem validC_iff (I : Invariant C) (φ : Spec C []) (pay : Bool) :
   ⟨fun h σ => (satC_iff_holdsC I pay φ σ).mp (h σ),
     fun h σ => (satC_iff_holdsC I pay φ σ).mpr (h σ)⟩
 
-/-- With no callback sites, both direct readings agree. -/
-theorem satC_iff_sat {Γ : Ctx} (I : Invariant C) (pay : Bool) (φ : Spec C Γ)
-    (hn : φ.toFml.callsBack pay = false) (σ : State C Γ) :
-    satC I pay σ φ ↔ sat σ φ :=
-  (satC_iff_holdsC I pay φ σ).trans
-    ((holdsC_iff_holds φ.toFml hn σ).trans (sat_iff_holds φ σ).symm)
 
 end Spec
 

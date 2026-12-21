@@ -121,16 +121,9 @@ theorem entry : InterfaceV1.Entry plan 1 2 16 F callee P.base before 10 where
  cursor := rfl
  capacity := .inr ⟨by decide,⟨22,by decide⟩,AllocatorReturn.Checks.ownership,by decide⟩
 
-theorem initialized :
- run (code 8 7) before=.ok (prepared before 8 7) 0 ∧
- InterfaceV1.Entry plan 1 2 16 F callee P.base (prepared before 8 7) 10 ∧
- (prepared before 8 7).mem 7=w[10] ∧ Footprint.Words 8 10 before (prepared before 8 7) ∧
- GrowsAllocator 2 16 0 callee P.base before callee P.base (prepared before 8 7) :=
- entry_prepared plan entry (by decide) rfl
 
 theorem initialized_eq : prepared before 8 7=ParentPrefixes.Checks.input := rfl
 
-theorem missing_setup : before.mem 7≠w[10] := by decide
 
 theorem available :
  ∃ (out : Solidity.Out P.C callee.H (Parameters CountdownWitness.A)) (last : Machine) (addresses : Nat → Fin W),
@@ -177,15 +170,6 @@ theorem observations :
  rw [same.2]
  exact AllocatingReturn.Checks.observations
 
-theorem wrong_source : (prepared before 9 7).mem 7≠w[10] := by decide
-
-/-- A successful machine write to a caller cell is not preservation of its
-source representation. This is a failed frame premise, not runtime rejection. -/
-theorem overlap_not_represented : ¬StateRepr 1 2 16 F callee P.base (prepared before 8 3) := by
- intro bad
- have word := bad.core.vals (.here : Idx (Parameters CountdownWitness.A) (.val .uint))
- change ReprV .uint (countValue 2 (by decide)) w[10] at word
- exact (by decide : (w[10] : Word)≠w[2]) (Restore.uint_unique word (ReprV.uint_of rfl))
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveIngress

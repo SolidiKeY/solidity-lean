@@ -113,7 +113,7 @@ extended from their current implementations.
 
 The source is authoritative where older prose differs. In particular,
 `Solidity/Calculus/RecursionCallback.lean` and
-`Solidity/Examples/Tactics/Recursion.lean` already provide recursive callback
+Solidity/Examples/Tactics/Recursion.lean (deleted; no longer checked) already provide recursive callback
 contracts and `rec_auto_c`; the older open-items list in `function-specs.md`
 does not reflect that implementation.
 

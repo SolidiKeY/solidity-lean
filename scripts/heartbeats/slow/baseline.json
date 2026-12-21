@@ -13,10 +13,6 @@
    "commands": {},
    "heartbeats": 0.421
   },
-  "Solidity.Examples.DecisionGapHashes": {
-   "commands": {},
-   "heartbeats": 0.421
-  },
   "Solidity.Examples.DecisionGapKInt": {
    "commands": {},
    "heartbeats": 0.421
@@ -119,10 +115,6 @@
    "heartbeats": 232011.538
   },
   "Solidity.Examples.DecisionLedger": {
-   "commands": {},
-   "heartbeats": 0.421
-  },
-  "Solidity.Examples.DecisionOperators": {
    "commands": {},
    "heartbeats": 0.421
   },
@@ -359,14 +351,6 @@
    },
    "heartbeats": 716248.017
   },
-  "Solidity.Examples.DecisionStorageArrays": {
-   "commands": {},
-   "heartbeats": 0.421
-  },
-  "Solidity.Examples.DecisionThreeKindCoverage": {
-   "commands": {},
-   "heartbeats": 0.421
-  },
   "Solidity.Examples.Tactics.OpenLoops": {
    "commands": {
     "Lean.guardMsgsCmd#1": {
@@ -445,159 +429,6 @@
     }
    },
    "heartbeats": 638274.754
-  },
-  "Solidity.Examples.Tactics.RevertData": {
-   "commands": {
-    "Lean.guardMsgsCmd#1": {
-     "heartbeats": 2258.185,
-     "line": 49
-    },
-    "Lean.guardMsgsCmd#10": {
-     "heartbeats": 4306.272,
-     "line": 251
-    },
-    "Lean.guardMsgsCmd#11": {
-     "heartbeats": 4336.582,
-     "line": 256
-    },
-    "Lean.guardMsgsCmd#12": {
-     "heartbeats": 4304.854,
-     "line": 261
-    },
-    "Lean.guardMsgsCmd#2": {
-     "heartbeats": 3535.804,
-     "line": 58
-    },
-    "Lean.guardMsgsCmd#3": {
-     "heartbeats": 4414.186,
-     "line": 79
-    },
-    "Lean.guardMsgsCmd#4": {
-     "heartbeats": 4506.805,
-     "line": 84
-    },
-    "Lean.guardMsgsCmd#5": {
-     "heartbeats": 65.24,
-     "line": 94
-    },
-    "Lean.guardMsgsCmd#6": {
-     "heartbeats": 4301.973,
-     "line": 156
-    },
-    "Lean.guardMsgsCmd#7": {
-     "heartbeats": 4425.693,
-     "line": 162
-    },
-    "Lean.guardMsgsCmd#8": {
-     "heartbeats": 4284.768,
-     "line": 240
-    },
-    "Lean.guardMsgsCmd#9": {
-     "heartbeats": 4314.809,
-     "line": 245
-    },
-    "Solidity.Examples.Tactics.RevertData.Custom": {
-     "heartbeats": 612.367,
-     "line": 141
-    },
-    "Solidity.Examples.Tactics.RevertData.Panics.Pan": {
-     "heartbeats": 855.362,
-     "line": 226
-    },
-    "Solidity.Examples.Tactics.RevertData.Panics.assertCode": {
-     "heartbeats": 20439.659,
-     "line": 267
-    },
-    "Solidity.Examples.Tactics.RevertData.Panics.divideCode": {
-     "heartbeats": 28515.113,
-     "line": 281
-    },
-    "Solidity.Examples.Tactics.RevertData.Panics.indexCode": {
-     "heartbeats": 39830.4,
-     "line": 287
-    },
-    "Solidity.Examples.Tactics.RevertData.Panics.overflowCode": {
-     "heartbeats": 78721.577,
-     "line": 275
-    },
-    "Solidity.Examples.Tactics.RevertData.Panics.panicSelector": {
-     "heartbeats": 192197.897,
-     "line": 299
-    },
-    "Solidity.Examples.Tactics.RevertData.Panics.plainOverflowCode": {
-     "heartbeats": 34535.772,
-     "line": 293
-    },
-    "Solidity.Examples.Tactics.RevertData.Panics.\u03c3\u2087": {
-     "heartbeats": 98.097,
-     "line": 238
-    },
-    "Solidity.Examples.Tactics.RevertData.Reverter": {
-     "heartbeats": 675.233,
-     "line": 29
-    },
-    "Solidity.Examples.Tactics.RevertData.boomReason": {
-     "heartbeats": 23036.84,
-     "line": 105
-    },
-    "Solidity.Examples.Tactics.RevertData.checkReason": {
-     "heartbeats": 15830.846,
-     "line": 113
-    },
-    "Solidity.Examples.Tactics.RevertData.customData": {
-     "heartbeats": 274551.387,
-     "line": 168
-    },
-    "Solidity.Examples.Tactics.RevertData.externalReason": {
-     "heartbeats": 72426.962,
-     "line": 206
-    },
-    "Solidity.Examples.Tactics.RevertData.mixedReason": {
-     "heartbeats": 19640.361,
-     "line": 176
-    },
-    "Solidity.Examples.Tactics.RevertData.plainData": {
-     "heartbeats": 20683.697,
-     "line": 126
-    },
-    "Solidity.Examples.Tactics.RevertData.symbolicCustom": {
-     "heartbeats": 83261.733,
-     "line": 184
-    },
-    "Solidity.Examples.Tactics.RevertData.twoReasons": {
-     "heartbeats": 21624.067,
-     "line": 119
-    },
-    "Solidity.Examples.Tactics.RevertData.\u03c3\u2087": {
-     "heartbeats": 125.437,
-     "line": 77
-    },
-    "example#1": {
-     "heartbeats": 871.279,
-     "line": 47
-    },
-    "example#2": {
-     "heartbeats": 1677.762,
-     "line": 65
-    },
-    "guardCmd#1": {
-     "heartbeats": 54.002,
-     "line": 150
-    },
-    "instance#1": {
-     "heartbeats": 13.264,
-     "line": 38
-    },
-    "instance#2": {
-     "heartbeats": 13.086,
-     "line": 154
-    },
-    "instance#3": {
-     "heartbeats": 13.902,
-     "line": 236
-    }
-   },
-   "heartbeats": 975381.362
   }
  }
 }

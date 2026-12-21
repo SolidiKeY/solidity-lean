@@ -5,20 +5,7 @@ namespace Solidity.Hash.Bridge
 
 open Solidity.Roadmap
 
-theorem premise_of_run_injective {F : Fixed} {xs ys : List Bytes}
-    (hinj : ∀ a ∈ xs, ∀ b ∈ xs, F.hash a = F.hash b → a = b)
-    (regions : RegionsDisjoint (2 ^ 256) F.regionLen (fun b => (F.hash b).val)
-      (List.range F.rootSlots) ys) : HashPremise F xs ys :=
-  ⟨hinj, regions⟩
 
-theorem premise_iff_clearance {F : Fixed} {xs ys : List Bytes}
-    (hinj : CollisionFree F.hash xs) :
-    HashPremise F xs ys ↔
-      (∀ a ∈ ys, ∀ b ∈ ys, a ≠ b →
-        ¬ Near (2 ^ 256) F.regionLen (F.hash a).val (F.hash b).val) ∧
-      (∀ a ∈ ys, ∀ r ∈ List.range F.rootSlots,
-        ¬ Covers (2 ^ 256) F.regionLen (F.hash a).val r) :=
-  ⟨fun h => h.2, fun h => ⟨hinj, h⟩⟩
 
 theorem premise_unit_rootFree {F : Fixed} {xs ys : List Bytes}
     (hL : F.regionLen = 1) (hR : F.rootSlots = 0)
@@ -50,33 +37,10 @@ theorem transfer_prefix {V : EvmSpec} {p : V.lang.Prog} {e : V.lang.Env}
     (premise : HashPremise V.fixed (V.hashed p e r') (V.slotHashed p e r')) : P :=
   transfer guarded (HashPremise.of_prefix hx hy premise)
 
-theorem not_premise_of_collision {F : Fixed} {xs ys : List Bytes} {a b : Bytes}
-    (ha : a ∈ xs) (hb : b ∈ xs) (hne : a ≠ b) (he : F.hash a = F.hash b) :
-    ¬ HashPremise F xs ys :=
-  fun h => hne (h.1 a ha b hb he)
 
-theorem not_premise_of_root_hit {F : Fixed} {xs ys : List Bytes} {a : Bytes} {r : Nat}
-    (ha : a ∈ ys) (hr : r ∈ List.range F.rootSlots)
-    (hit : Covers (2 ^ 256) F.regionLen (F.hash a).val r) :
-    ¬ HashPremise F xs ys :=
-  fun h => h.2.2 a ha r hr hit
 
-theorem empty (F : Fixed) : HashPremise F [] [] := HashPremise.nil F
 
-def constantHash (F : Fixed) : Fixed :=
-  { F with
-    evm := { F.evm with
-      keccak := fun _ => 0
-      keccak_lt := fun _ => Nat.lt_of_le_of_lt (Nat.zero_le _) (F.evm.keccak_lt []) } }
 
-theorem constantHash_collision (F : Fixed) :
-    ¬ HashPremise (constantHash F) [[], [0]] [] := by
-  apply not_premise_of_collision (a := []) (b := [0])
-  · exact List.mem_cons_self ..
-  · exact List.mem_cons_of_mem _ (List.mem_cons_self ..)
-  · intro h
-    cases h
-  · rfl
 
 theorem premise_congr {F : Fixed} {xs xs' ys ys' : List Bytes}
     (hx : ∀ b, b ∈ xs ↔ b ∈ xs') (hy : ∀ b, b ∈ ys ↔ b ∈ ys') :
@@ -88,13 +52,6 @@ theorem premise_dedup (F : Fixed) (xs ys : List Bytes) :
     HashPremise F (dedup xs) (dedup ys) ↔ HashPremise F xs ys :=
   premise_congr (fun _ => mem_dedup) (fun _ => mem_dedup)
 
-theorem premise_repeat (F : Fixed) (xs ys : List Bytes) :
-    HashPremise F (xs ++ xs) (ys ++ ys) ↔ HashPremise F xs ys :=
-  premise_congr
-    (fun _ => ⟨fun h => (List.mem_append.mp h).elim id id,
-      fun h => List.mem_append_left _ h⟩)
-    (fun _ => ⟨fun h => (List.mem_append.mp h).elim id id,
-      fun h => List.mem_append_left _ h⟩)
 
 end Solidity.Hash.Bridge
 

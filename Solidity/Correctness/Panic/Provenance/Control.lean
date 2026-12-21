@@ -68,11 +68,6 @@ theorem run_coded (hb : ∀ σ, ErrCoded (body σ)) (hc : ∀ σ, ErrCoded (c σ
       | inr r => exact step_coded hb hc τ h)
     ErrCoded.diverge
 
-/-- The terminal result of a halting loop is coded. -/
-theorem iterN_coded (hb : ∀ σ, ErrCoded (body σ)) (hc : ∀ σ, ErrCoded (c σ))
-    {n : Nat} {σ : α} {r : EvalResult α} (h : Loop.iterN body c n σ = .inr r) :
-    ErrCoded r :=
-  Loop.run_of_iterN h ▸ run_coded hb hc σ
 
 end Loop
 
@@ -214,14 +209,6 @@ open ErrCoded in
 theorem assert_coded (c : Val C Γ .bool) : StepCoded (Run.assert c) := fun σ =>
   bind (value_coded σ c) fun _ => bind (evalProducer _) fun _ => pure _
 
-/-- A failed assertion carries code 1, the code of the assertion site. -/
-theorem assert_false_code (c : Val C Γ .bool) (σ : State C Γ)
-    (h : value σ c = .ok false) {code : Code} {origin : Raised}
-    (e : Run.assert c σ = .error (.intrinsic code origin)) :
-    code = .assert ∧ origin.site = .assertion := by
-  rw [Run.assert_false c σ h] at e
-  cases e
-  exact ⟨rfl, Raised.ofOrigin_site _ _ _⟩
 
 theorem loop_coded {Γ₁ : Ctx} (c : Val C Γ .bool) (h : Ext Γ Γ₁) {body : Step C Γ Γ₁}
     (hbody : StepCoded body) : StepCoded (Run.loop c h body) := fun σ => by

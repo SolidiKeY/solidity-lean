@@ -10,7 +10,7 @@
 //   opcode table (`getOpcodesForHF`) and its jump-destination scan
 //   (`Interpreter._getValidJumpDestinations`) on randomized byte strings.
 //
-// It writes them as Lean literals to `Solidity/Backend/EvmVectors.lean`,
+// It writes them as Lean literals to Solidity/Backend/EvmVectors.lean,
 // whose `#guard`s check `byteName`, `immWidth` and `jumpdests` against them.
 //
 // Usage: npm ci --ignore-scripts --prefix scripts/evm-vectors

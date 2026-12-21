@@ -4,7 +4,7 @@ Eager error and event operands, exact self-call panic and catch data, and
 fixed-byte custom-error words. Frontend only: no `Stmt`, `Fml`, `THalt`, taclet
 or frame constructor changed, and existing soundness covers the emitted
 declarations, branches and literal reverts. Regressions:
-`tests/solc/CallExceptions.sol`, `Examples/Tactics/CallExceptions.lean`.
+`tests/solc/CallExceptions.sol`, Examples/Tactics/CallExceptions.lean (deleted; no longer checked).
 
 ## Supported
 
@@ -159,7 +159,7 @@ lowerings; untaken arms remain untaken. An earlier operand or nested array
 base is captured before newly inserted guards, preserving its failure priority.
 
 `tests/solc/SelfPowerData.sol`, its two pinned ASTs, and
-`Solidity/Examples/Tactics/SelfPowerData.lean` cover cutoff and actual
+Solidity/Examples/Tactics/SelfPowerData.lean (deleted; no longer checked) cover cutoff and actual
 multiplication overflow, narrow overflow, fitting powers, shortcut operand
 failures, pipeline-specific competing failures, complete 36-byte raw data,
 rollback and successful writes. Wrong code/raw-byte/priority assertions remain

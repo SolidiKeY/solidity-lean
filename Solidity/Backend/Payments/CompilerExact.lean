@@ -129,15 +129,6 @@ theorem compile_success {b L frame : Nat} {Γ Δ : Ctx} {F : Frag Γ} {P : Prog 
     exact ⟨m', h2, h3, h4⟩
   all_goals (rw [ho] at h1; cases h1)
 
-/-- The machine reverts only where the typed run reverts or panics. -/
-theorem revert_exact {b L frame : Nat} {Γ Δ : Ctx} {F : Frag Γ} {P : Prog C Γ Δ}
-    (result : Compilation b F P) {base : Nat → Fin W} {σ : State C Γ} {m : Machine}
-    (h : result.Input L frame base σ m) (hr : run result.code m = .revert) :
-    P.run σ = .error .revert ∨ (P.asserts = true ∧ P.run σ = .error .panic) := by
-  rcases correct_exact result h with ⟨_, _, -, h2, -⟩ | ⟨h1, -⟩ | ⟨-, h2⟩
-  · rw [hr] at h2; cases h2
-  · exact h1
-  · rw [hr] at h2; cases h2
 
 end Compilation
 end Solidity.Evm.Compiler

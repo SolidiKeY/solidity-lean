@@ -1,6 +1,6 @@
 ### Arithmetic operand evaluation
 
-[`OperationOverflowArithmeticOperands.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowArithmeticOperands.lean)
+[OperationOverflowArithmeticOperands.lean (deleted; no longer checked)](../../../Solidity/Correctness/Lowering/Total/OperationOverflowArithmeticOperands.lean)
 connects the original Source unary, non-short-circuit binary and shift branches
 to an already-evaluated staged operation. It retains Source's library calldata
 restriction, predecessor fuel, pipeline-specific pair order and operand positions.

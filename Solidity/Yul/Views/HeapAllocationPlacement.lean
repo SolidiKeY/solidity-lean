@@ -2,11 +2,6 @@ import Solidity.Yul.Views.HeapBytePlacement
 
 namespace Solidity.Yul.Views
 
-theorem occupied_ne_next {D} (h : Source.Heap D) (a : Nat) (ha : (h.cells a).isSome) : a ≠ h.next := by
-  intro same
-  subst a
-  rw [h.bounded _ (Nat.le_refl _)] at ha
-  cases ha
 
 theorem heap_alloc_old_present {D} (h : Source.Heap D) (x : Σ τ, Source.Data D τ) (a : Nat)
     (different : a ≠ h.next) : ((h.alloc x).1.cells a).isSome = true ↔ (h.cells a).isSome = true := by
@@ -72,30 +67,7 @@ def heapAllocPlacement {D} (h : Source.Heap D) (p : Placement h) {τ}
           p.separate a b ((heap_alloc_old_present h ⟨τ,d⟩ a ea).mp ha)
             ((heap_alloc_old_present h ⟨τ,d⟩ b eb).mp hb) different
 
-/-- Positive existing extents justify conventional allocation at oldfree.
-No positivity is assumed for arbitrary owner heaps/metadata. -/
-theorem heap_bump_fresh {D} (h : Source.Heap D) (p : Placement h)
-    (positive : ∀ a, (h.cells a).isSome → 0 < (p.shape a).size) :
-    ∀ a, (h.cells a).isSome → p.address a ≠ p.free.val := by
-  intro a ha same
-  have old := p.ends a ha
-  have pos := positive a ha
-  omega
 
-theorem heap_later_fresh {D} (h : Source.Heap D) (p : Placement h) (base : Nat)
-    (later : p.free.val < base) : ∀ a, (h.cells a).isSome → p.address a ≠ base := by
-  intro a ha same
-  have old := p.ends a ha
-  omega
 
-theorem heapAllocPlacement_old {D} (h : Source.Heap D) (p : Placement h) {τ}
-    (d : Source.Data D τ) (shape : MemoryShape) (typed : HasMemoryShape d shape)
-    (base : Nat) (free : Roadmap.Word) (after : p.free.val ≤ base)
-    (fresh : ∀ a, (h.cells a).isSome → p.address a ≠ base) (fits : base+shape.size ≤ free.val)
-    (a : Nat) (present : (h.cells a).isSome) :
-    (heapAllocPlacement h p d shape typed base free after fresh fits).address a=p.address a ∧
-      (heapAllocPlacement h p d shape typed base free after fresh fits).shape a=p.shape a := by
-  have hn := occupied_ne_next h a present
-  exact ⟨if_neg hn,if_neg hn⟩
 
 end Solidity.Yul.Views

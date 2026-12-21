@@ -23,11 +23,5 @@ theorem PackedDeclaration.separated {E root a base} (d : PackedDeclaration E roo
     finiteSeparated d.registrations := (packDeclarationFields_spec E root a d.fields 0 (base.val*32)
       d.registrations d.endByte d.packed).2.1
 
-theorem PackedDeclaration.owned_bounds {E root a base} (d : PackedDeclaration E root a base)
-    (c : ScalarPath E.layout (E.lay a)) (member : c ∈ d.registrations) :
-    base.val*32 ≤ declarationStart c ∧ declarationEnd c ≤ d.endByte := by
-  obtain ⟨_,_,_,bounds⟩ := (packDeclarationFields_spec E root a d.fields 0 (base.val*32)
-    d.registrations d.endByte d.packed).2.2 c member
-  exact bounds
 
 end Solidity.Yul.Views

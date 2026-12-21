@@ -1,6 +1,6 @@
 ### Staged integer capture
 
-[`OperationOverflowStagedCapture.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowStagedCapture.lean)
+[OperationOverflowStagedCapture.lean (deleted; no longer checked)](../../../Solidity/Correctness/Lowering/Total/OperationOverflowStagedCapture.lean)
 places the evaluated value in a fresh slot in the active synthetic context.
 The history retains the preceding state and the actual reached capture, while
 the rest of the core and earlier snapshots stay intact. The narrow receipt

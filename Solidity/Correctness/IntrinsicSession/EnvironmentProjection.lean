@@ -37,13 +37,7 @@ theorem lower_lift_word (word : Roadmap.Word) : lowerWord (liftWord word) = word
   apply Fin.ext
   exact Int.toNat_natCast _
 
-theorem lower_lift_balance (balance : Source.Monetary.Balance) :
-    lowerWord (liftBalance balance) = Source.Monetary.wordView balance :=
-  lower_lift_word _
 
-theorem lower_lift_balance_exact (balance : Source.Monetary.Balance)
-    (fit : Source.Monetary.Fits balance) : (lowerWord (liftBalance balance)).val = balance := by
-  simp only [lower_lift_balance, Source.Monetary.wordView_exact _ fit]
 
 theorem lift_lower_word (word : Semantics.Word) : liftWord (lowerWord word) = word := by
   apply Subtype.ext

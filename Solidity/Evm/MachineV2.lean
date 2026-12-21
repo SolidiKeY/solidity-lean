@@ -194,43 +194,8 @@ def OutV2.exit : OutV2 → Option (Bool × List UInt8)
   | .ok _ (_ + 1) => none
   | .fault => none
 
-/-- Use `decide +kernel` to check revert data without slow elaborator unfolding of `execV2`. -/
-theorem OutV2.eq_revert_of_exit {o : OutV2} {d : List UInt8} (h : o.exit = some (false, d)) :
-    ∃ cs, o = .revert cs d := by
-  cases o with
-  | ok m k => cases k <;> simp only [OutV2.exit, Option.some.injEq, Prod.mk.injEq,
-      Bool.true_eq_false, false_and, reduceCtorEq] at h
-  | ret m e => simp only [OutV2.exit, Option.some.injEq, Prod.mk.injEq, Bool.true_eq_false,
-      false_and] at h
-  | revert cs e =>
-    simp only [OutV2.exit, Option.some.injEq, Prod.mk.injEq, true_and] at h
-    exact ⟨cs, by rw [h]⟩
-  | fault => simp only [OutV2.exit, reduceCtorEq] at h
 
-/-- A revert's journal and data (decidable). -/
-def OutV2.revertView : OutV2 → Option (List CallRec × List UInt8)
-  | .revert cs d => some (cs, d)
-  | _ => none
 
-theorem OutV2.eq_revertView {o : OutV2} {cs : List CallRec} {d : List UInt8}
-    (h : o.revertView = some (cs, d)) : o = .revert cs d := by
-  cases o <;> simp only [OutV2.revertView, reduceCtorEq, Option.some.injEq, Prod.mk.injEq] at h
-  rw [h.1, h.2]
-
-/-- The continuing machine's stack, return buffer and journal (decidable). -/
-def OutV2.okView : OutV2 → Option (List Word × List UInt8 × List CallRec)
-  | .ok m 0 => some (m.base.stack, m.returndata, m.calls)
-  | _ => none
-
-/-- Whether an outcome is a fault (decidable). -/
-def OutV2.isFault : OutV2 → Bool
-  | .fault => true
-  | _ => false
-
-theorem OutV2.eq_fault {o : OutV2} (h : o.isFault = true) : o = .fault := by
-  cases o <;> first | rfl | (simp only [OutV2.isFault, Bool.false_eq_true] at h)
-
-/-! ## Instructions -/
 
 inductive InstrV2 where
   /-- A frozen instruction, with its frozen meaning; it leaves the return
@@ -291,40 +256,8 @@ twin: version-2 runs are checked by the kernel, not evaluated. -/
 noncomputable def loopRunV2 (rc rb : MachineV2 → OutV2) (m : MachineV2) : OutV2 :=
   if h : ∃ r n, loopIterNV2 rc rb n m = .inr r then Classical.choose h else .fault
 
-theorem loopIterNV2_done_le {rc rb : MachineV2 → OutV2} {n k : Nat} {m : MachineV2} {r : OutV2}
-    (hnk : n ≤ k) (h : loopIterNV2 rc rb n m = .inr r) : loopIterNV2 rc rb k m = .inr r := by
-  induction n generalizing m k with
-  | zero => simp only [loopIterNV2, reduceCtorEq] at h
-  | succ n ih =>
-    obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-    simp only [loopIterNV2] at h ⊢
-    split at h
-    · exact ih (by omega) h
-    · exact h
 
-theorem loopRunV2_of_iterN {rc rb : MachineV2 → OutV2} {n : Nat} {m : MachineV2} {r : OutV2}
-    (h : loopIterNV2 rc rb n m = .inr r) : loopRunV2 rc rb m = r := by
-  have hex : ∃ r n, loopIterNV2 rc rb n m = .inr r := ⟨r, n, h⟩
-  simp only [loopRunV2, hex, dif_pos]
-  obtain ⟨n', hn'⟩ := Classical.choose_spec hex
-  have h1 := loopIterNV2_done_le (Nat.le_max_left n n') h
-  have h2 := loopIterNV2_done_le (Nat.le_max_right n n') hn'
-  rw [h1] at h2
-  exact (Sum.inr.inj h2).symm
 
-theorem loopRunV2_of_forall {rc rb : MachineV2 → OutV2} {m : MachineV2}
-    (h : ∀ n, ∃ m', loopIterNV2 rc rb n m = .inl m') : loopRunV2 rc rb m = .fault := by
-  have hex : ¬ ∃ r n, loopIterNV2 rc rb n m = .inr r := by
-    rintro ⟨r, n, hn⟩
-    obtain ⟨m', hm'⟩ := h n
-    rw [hm'] at hn
-    cases hn
-  simp only [loopRunV2, hex, dif_neg, not_false_eq_true]
-
-/-! ## Steps -/
-
-/-- `CALLIN` on the popped value `v`, callee `a` and input bytes: the frozen
-`CALL`'s balance and stack effect, the return buffer and the journal. -/
 def callInStep (m : MachineV2) (v a : Fin W) (input : List UInt8) (st : List Word) : OutV2 :=
   if m.base.bal m.base.self < v.1 then
     .ok { m with base := { m.base with stack := w[0] :: st }, returndata := [] } 0
@@ -401,19 +334,8 @@ theorem execV2_append (c₁ c₂ : List InstrV2) (k : Nat) (m : MachineV2) :
       simp only [List.cons_append, execV2_cons_zero, OutV2.bind_assoc]
       congr 1; funext m' k'; exact ih k' m'
 
-theorem runV2_append_ok {c₁ c₂ : List InstrV2} {m m' : MachineV2} (h : runV2 c₁ m = .ok m' 0) :
-    runV2 (c₁ ++ c₂) m = runV2 c₂ m' := by
-  simp only [runV2] at h ⊢; rw [execV2_append, h]; rfl
 
-theorem runV2_append_revert {c₁ c₂ : List InstrV2} {m : MachineV2} {cs : List CallRec}
-    {d : List UInt8} (h : runV2 c₁ m = .revert cs d) : runV2 (c₁ ++ c₂) m = .revert cs d := by
-  simp only [runV2] at h ⊢; rw [execV2_append, h]; rfl
 
-theorem runV2_append_ret {c₁ c₂ : List InstrV2} {m m' : MachineV2} {d : List UInt8}
-    (h : runV2 c₁ m = .ret m' d) : runV2 (c₁ ++ c₂) m = .ret m' d := by
-  simp only [runV2] at h ⊢; rw [execV2_append, h]; rfl
-
-/-! ## Migration: version 2 → frozen -/
 
 theorem execV2_lift (c : List Instr) (k : Nat) (m : MachineV2) :
     execV2 (lift c) k m = OutV2.ofOut m (exec c k m.base) := by
@@ -436,8 +358,6 @@ theorem forget_run_lift (c : List Instr) (m : MachineV2) :
     (runV2 (lift c) m).forget = run c m.base := by
   rw [run_lift, OutV2.forget_ofOut]
 
-theorem forget_run_lift_ofBase (c : List Instr) (m : Machine) :
-    (runV2 (lift c) (MachineV2.ofBase m)).forget = run c m := forget_run_lift c (MachineV2.ofBase m)
 
 theorem run_lift_revert {c : List Instr} {m : MachineV2} (h : run c m.base = .revert) :
     runV2 (lift c) m = .revert m.calls [] := by rw [run_lift, h]; rfl
@@ -484,18 +404,7 @@ theorem callIn_returndata (m : MachineV2) (v a : Fin W) (input : List UInt8) (st
       · rw [if_neg hs]
         exact ⟨_, rfl, .inl ⟨hle, rfl, rfl⟩, rfl⟩
 
-theorem callIn_step (m : MachineV2) (v a o n : Fin W) (st : List Word) :
-    InstrV2.callIn.step (m.withBase { m.base with stack := .val v :: .val a :: .val o :: .val n :: st }) =
-      match readBytes m.base.mem o.1 n.1 with
-      | some input => callInStep (m.withBase { m.base with stack := .val v :: .val a :: .val o :: .val n :: st })
-          v a input st
-      | none => .fault := rfl
 
-theorem revertData_forget (m : MachineV2) (o n : Fin W) (st : List Word) (d : List UInt8)
-    (h : readBytes m.base.mem o.1 n.1 = some d) :
-    (InstrV2.revertData.step (m.withBase { m.base with stack := .val o :: .val n :: st })).forget =
-      Instr.revert.step m.base := by
-  simp only [InstrV2.step, MachineV2.withBase_base, h, OutV2.forget, Instr.step]
 
 end Evm
 end Solidity

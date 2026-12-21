@@ -1,6 +1,6 @@
 ### Native arithmetic over evaluated staged operands
 
-[`OperationOverflowNativeArithmetic.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeArithmetic.lean)
+[OperationOverflowNativeArithmetic.lean (deleted; no longer checked)](../../../Solidity/Correctness/Lowering/Total/OperationOverflowNativeArithmetic.lean)
 executes the existing binary, unary, increment and shift operands at their native
 256-bit width. Original operands widen from their intrinsic bounds. Pending
 operands retain their mathematical value when it fits the native signed range.

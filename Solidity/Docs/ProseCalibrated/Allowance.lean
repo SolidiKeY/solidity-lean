@@ -63,11 +63,6 @@ theorem min_below (w v : Allowance) : (w.min v).le w ∧ (w.min v).le v := by
   exact ⟨⟨(lower w.ratio v.ratio).1, (lower w.margin v.margin).1⟩,
     ⟨(lower w.ratio v.ratio).2, (lower w.margin v.margin).2⟩⟩
 
-theorem fits_antitone (w : Allowance) (n m d : Nat) (h : n ≤ m)
-    (hm : w.fits m d = true) : w.fits n d = true := by
-  apply (exact w n d).mpr
-  apply (floorSum w n d).mp
-  exact Nat.le_trans h ((floorSum w m d).mpr ((exact w m d).mp hm))
 
 theorem byValue : ∀ (w v : Allowance), w.equiv v →
     ∀ n d, w.fits n d = v.fits n d := by

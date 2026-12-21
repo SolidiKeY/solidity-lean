@@ -95,13 +95,6 @@ theorem parent : ∃ down last addresses,
  · have word : last.mem 2=w[16] := parentRef.trans oldRef
    rw [word];decide
 
-/-- The nearest-parent source state is reached by the actual native
-activation prefix, not chosen solely to fit the restored target words. -/
-theorem source_parent :
- (.cons (.assignLocal .here decrement) .nil : Prog P.C (Parameters A) (Parameters A)).run callee=
- .ok ⟨(callee.withEnv (Δ:=Parameters A) (countValue 0 W_pos,(some P.r0,()))).setLocal .here
-   (countValue 1 (by decide)),List.prefix_refl _⟩ :=
- (source_activation rfl callee 1 (by decide) P.r0 rfl rfl).2
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.ParentRestore

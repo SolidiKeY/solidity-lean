@@ -1,4 +1,4 @@
-import Solidity.Backend.Passes.StatefulValueNegatives
+import Solidity.Backend.Passes.StatefulValueControls
 
 /-! Actual capture effect followed by a nonclosed scalar expression. Numeric
 component and symbolic loader/expression semantics remain separate interfaces. -/

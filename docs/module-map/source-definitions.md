@@ -40,15 +40,12 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/Checked/TypeExampleCore.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/TypeNameExamples.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/TypePrintChecksum.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
-| `Frontend/Checked/TypePrintExamples.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/TypePrintRoundtrip.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
-| `Frontend/Checked/TypePrintText.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/TypeExamples.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/ExprExamples.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/Certificate.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/UnitExamples.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Source/Value.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
-| `Source/PowerV2.lean`, `Source/PowerV2Correct.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Source/Elaborated.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Source/Unique.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Source/Machine.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
@@ -80,11 +77,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/Agreement/Primitive.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Source/Agreement/Locals.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Source/Agreement/NormalStatement.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
-| `Source/MonetaryFit.lean` | [balances-fit.md](source-definitions.d/balances-fit.md) |  |
+| — | [balances-fit.md](source-definitions.d/balances-fit.md) |  |
 | `Source/InferHelpers.lean` | [infer-helpers.md](source-definitions.d/infer-helpers.md) |  |
-| `Source/ModelWidthV2.lean` | [ls3v-source-model-width-bridge.md](source-definitions.d/ls3v-source-model-width-bridge.md) |  |
-| `Source/ModelWidthV2/Typing.lean` | [ls3v-source-model-width-bridge.md](source-definitions.d/ls3v-source-model-width-bridge.md) |  |
-| `Source/ModelWidthV2/Evaluation.lean` | [ls3v-source-model-width-bridge.md](source-definitions.d/ls3v-source-model-width-bridge.md) |  |
+| — | [ls3v-source-model-width-bridge.md](source-definitions.d/ls3v-source-model-width-bridge.md) |  |
 | `Source/Agreement/Normal*` | [revert-agreement.md](source-definitions.d/revert-agreement.md) |  |
 | `Source/Agreement/BoolSlot*` | [revert-agreement.md](source-definitions.d/revert-agreement.md) |  |
 | `Source/Agreement/Primitive{Slot,SavedAssign,CopySequence}*` | [revert-agreement.md](source-definitions.d/revert-agreement.md) |  |

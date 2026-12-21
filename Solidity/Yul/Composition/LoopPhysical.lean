@@ -35,19 +35,11 @@ def completed := (run 3 0 32).get loop_completes
 theorem three_iterations : snapshot completed.state =
     [2,2^256-1,2309737967,1025,22136,2^256-1,171*2^248] := by decide +kernel
 
-theorem loop_normal : completed.flow = .normal := rfl
 
 theorem loop_source : completed.state.2 = firstPhysical.1.1.2.2 :=
   runLocalBlock_world ctx (code 3 0) (policy 3 0) 32 _ (Option.some_get loop_completes).symm
 
-theorem loop_nonword : completed.state.1.get memoryRef.index = (LocalValues.ofClean locals).get memoryRef.index :=
-  runLocalBlock_nonword ctx (code 3 0) (policy 3 0) 32 _ (Option.some_get loop_completes).symm memoryRef memoryShape rfl
 
-theorem loop_physical_word :
-    reencodePersistentSlot (representedBanks originRegistry false firstPhysical.2)
-      ⟨completed.state.2.ex,firstPhysical.1.2⟩ account 43 = some ownedOriginRequest.raw := by
-  rw [loop_source]
-  exact physical_checked.2.2
 
 theorem loop_all_completed (fuel : Nat) (result : LocalBlockOutcome ctx ⟨false,false⟩)
     (done : run 3 0 fuel = some result) : result=completed :=
@@ -62,11 +54,7 @@ theorem continue_iterations : snapshot ((run 3 1 32).get transfer_runs_complete.
 theorem break_one_iteration : snapshot ((run 3 2 32).get transfer_runs_complete.2).state =
     [2,2^256-1,2309737967,513,22136,2^256-1,171*2^248] := by decide +kernel
 
-theorem transfers_consumed : ((run 3 1 32).get transfer_runs_complete.1).flow = .normal ∧
-    ((run 3 2 32).get transfer_runs_complete.2).flow = .normal := ⟨rfl,rfl⟩
 
-theorem wrong_count_control : (run 2 0 32).map (fun result=>snapshot result.state) =
-    some [2,2^256-1,2309737967,769,22136,2^256-1,171*2^248] := by decide +kernel
 
 example : (run 3 0 0).isNone = true := rfl
 #print axioms three_iterations

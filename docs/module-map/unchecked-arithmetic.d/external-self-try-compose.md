@@ -2,8 +2,6 @@
 
 | Module | Exports |
 | --- | --- |
-| `Solidity/Correctness/Lowering/Total/Pipeline/Simulation/ExternalSelfTryCompose.lean` | `CallAgree` records local successful, caught and uncaught callee/frame outcomes. `compose` derives the whole-try relation from those outcomes, return decoding/value agreement and selected-body agreement. `compose_prefix` preserves every operand/prelude halt. `closeSuccess` and `finishSuccess` retain complete states, scope restoration and composed heap extensions. `exactPayload` is an optional byte/code bridge indexed by the existing `SelfCatch`, not a canonical decoder theorem. |
-| `Solidity/Examples/Lowering/Total/Pipeline/Simulation/ExternalSelfTryCompose.lean` | Successful, caught and uncaught composition controls; complete success-state/extension control; all five payload classifications; a separating Source-error/intrinsic-catch control. |
 
 The relation and payload bridge remain parameters. Successful callee outcomes
 retain short return data, decoding failure and decoded-body execution as distinct

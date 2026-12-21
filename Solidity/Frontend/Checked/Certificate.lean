@@ -143,19 +143,6 @@ theorem produce_accepted {i : Input} {s : Units} {c : List (List Choice)}
 /-- `produce` as G05's `Chain.frontend` takes it (`Option`). -/
 def produceOpt (i : Input) : Option (Units × List (List Choice)) := (produce i).toOption
 
-theorem produceOpt_accepted {i : Input} {s : Units} {c : List (List Choice)}
-    (h : produceOpt i = some (s, c)) : parseChecker.check i s c = true := by
-  unfold produceOpt at h
-  cases hp : produce i with
-  | error e => rw [hp] at h; cases h
-  | ok r =>
-    rw [hp] at h
-    simp only [Except.toOption, Option.some.injEq] at h
-    subst h
-    exact produce_accepted hp
-
-/-- A `FrontendSpec` whose syntax and parse relation are the checked
-parser's; the later stages supply the rest. -/
 def FrontendSpec.ofParse (Resolved : Type) (Resolves : Units → Resolved → Prop)
     (WellFormed InProfile : Resolved → Prop) (settingsOf : Resolved → Settings)
     (libraries : Resolved → List (String × String)) : FrontendSpec where
@@ -168,12 +155,6 @@ def FrontendSpec.ofParse (Resolved : Type) (Resolves : Units → Resolved → Pr
   settingsOf := settingsOf
   libraries := libraries
 
-/-- The parse checker is the parse stage of every such spec. -/
-def FrontendSpec.ofParse_checker (R : Type) (Rs : Units → R → Prop) (W I : R → Prop)
-    (st : R → Settings) (lb : R → List (String × String)) :
-    Checker Input (FrontendSpec.ofParse R Rs W I st lb).Syntax
-      (FrontendSpec.ofParse R Rs W I st lb).Parses :=
-  parseChecker
 
 end Solidity.Frontend.Checked
 

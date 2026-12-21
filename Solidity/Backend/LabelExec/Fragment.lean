@@ -69,7 +69,5 @@ inductive BlockShape : Block → Nat → Nat → Prop where
       (bodyShape : BlockShape body n n) (testCapacity : n+2 ≤ 1024) :
       BlockShape (.loop cond.instructions body) n n
 
-/-- The raw block is retained with its intrinsically indexed refinement. -/
-abbrev Structured (input output : Nat) := { b : Block // BlockShape b input output }
 
 end Solidity.Backend.LabelExec

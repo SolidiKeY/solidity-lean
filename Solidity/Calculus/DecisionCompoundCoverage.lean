@@ -8,17 +8,7 @@ identity is a separate concrete control.
 -/
 namespace Solidity.Decide.ResidueReason
 
-theorem NonliteralUIntFreshField.prepared_body {C : Contract} {φ : Fml C []}
-    (w : NonliteralUIntFreshField φ) : (mxNegativePrepare φ).body = φ := by
-  rcases w with ⟨x, s, f, hf, rhs, hl, hn, hm, heq⟩
-  subst φ
-  rfl
 
-theorem NonliteralUIntFreshField.hoisted {C : Contract} {φ : Fml C []}
-    (w : NonliteralUIntFreshField φ) : ((mxNegativePrepare φ).body.hoist 1024) = φ := by
-  rcases w with ⟨x, s, f, hf, rhs, hl, hn, hm, heq⟩
-  subst φ
-  rfl
 
 theorem NonliteralUIntFreshField.cut_none {C : Contract} {φ : Fml C []}
     (w : NonliteralUIntFreshField φ) : ((mxNegativePrepare φ).body.hoist 1024).mxTop = none := by

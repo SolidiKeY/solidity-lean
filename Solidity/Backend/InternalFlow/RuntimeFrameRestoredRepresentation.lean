@@ -216,6 +216,4 @@ theorem restored_representation : InterfaceV1.RestoredRepresentationClaim := by
  rw [same] at changed
  exact changed
 
-/-- First implemented frozen premise; not a complete call/recursive producer. -/
-def restorationProducer : InterfaceV1.PendingRestoration := ⟨restored_representation⟩
 end Solidity.Backend.InternalFlow.RuntimeFrame.Restored

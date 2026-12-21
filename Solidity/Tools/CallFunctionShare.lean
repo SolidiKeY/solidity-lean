@@ -1,7 +1,7 @@
 import Solidity.Tools.ProofTree
 import Solidity.Calculus.Closers
 import Solidity.Calculus.CloseCallSharing
-import Solidity.Calculus.CallFunctionLeafMetrics
+import Solidity.Calculus.CallFunctionLeaf
 
 /-! # Explicit checked sharing API and source/walk/leaf measurements -/
 namespace Solidity.Tools.CallFunctionShare
@@ -9,19 +9,9 @@ open Lean Elab Tactic Meta
 
 -- Preserve the committed explicit consumer API while the implementation
 -- lives below the aggregate closer, without an import of Tools from core.
-def qUpdate {C : Contract} (Γ Δ : Ctx) (m : Modality) (U : Upd C Γ Δ)
-    (φ : Fml C Δ) (qφ : Expr) : QM Expr := CloseCallSharing.qUpdate Γ Δ m U φ qφ
 
-def qTransform {C : Contract} (Γ : Ctx) (φ : Fml C Γ) : QM Expr :=
-  CloseCallSharing.qTransform Γ φ
 
-def quoteTransform {C : Contract} (c : Expr) {Γ : Ctx} (φ : Fml C Γ) : Expr × Bool :=
-  CloseCallSharing.quoteTransform c φ
 
-def share (g : MVarId) : TacticM MVarId := CloseCallSharing.share g
-def affineStep (g : MVarId) : TacticM MVarId := CloseCallSharing.affineStep g
-def comparisonFacts (g : MVarId) : MetaM MVarId := CloseCallSharing.comparisonFacts g
-def close : TacticM Unit := CloseCallSharing.close
 
 /-- Source-boundary measurement only: actual original walk and both actual
 whole leaves. Does not assert that either leaf closes. -/

@@ -172,16 +172,6 @@ theorem run_agrees (fuel : Nat) {X c n} {code : Stmt [] X c n}
     simpa only [WordAdapter.Outcome.decode_encode] using decoded)).mp
   exact (agrees fuel proof policy state).trans (WordAdapter.run_encode code policy fuel state).symm
 
-theorem stable {lo hi : Nat} (bound : lo ≤ hi) {X c n} {code : Stmt [] X c n}
-    (proof : Basic X code) (policy : Policy.StmtP .A code) (state : WordState X n)
-    {result : WordAdapter.Outcome X c n} (done : eval lo proof policy state = some result) :
-    eval hi proof policy state = some result := by
-  rw [run_agrees] at done ⊢
-  exact WordAdapter.run_stable code policy state bound done
 
-theorem evidence_independent {X c n} {code : Stmt [] X c n}
-    (one two : Basic X code) (policy : Policy.StmtP .A code) (fuel : Nat) (state : WordState X n) :
-    eval fuel one policy state = eval fuel two policy state := by
-  rw [run_agrees,run_agrees]
 
 end Solidity.Yul.DirectControl

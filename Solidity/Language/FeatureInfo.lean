@@ -83,12 +83,12 @@ def Feature.info : Feature → FeatureInfo
     { category := "declarations", spelling := "source files and top-level declarations",
       scope := .model, current := .limited,
       requirement := r#"Preserve file-level namespaces and all reachable declaration identities across the compilation unit."#,
-      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 12 }], localEvidence := ["Solidity/Frontend/SolcJson/Contract.lean", "Solidity/Frontend/SourceUnits.lean", "Solidity/Examples/Tactics/SourceUnitsImport.lean", "Solidity/Examples/Tactics/SourceUnitsMetadata.lean", "scripts/source-units.test.mjs", "docs/feature-work/source-admission.md"] }
+      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 12 }], localEvidence := ["Solidity/Frontend/SolcJson/Contract.lean", "Solidity/Frontend/SourceUnits.lean", "scripts/source-units.test.mjs", "docs/feature-work/source-admission.md"] }
   | .imports =>
     { category := "declarations", spelling := "import path; as; named aliases; wildcard namespace",
       scope := .model, current := .limited,
       requirement := r#"Resolve imports/remappings in solc; preserve qualified references and declaration IDs in the importer."#,
-      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 34 }], localEvidence := ["Solidity/Frontend/SolcJson/Contract.lean", "Solidity/Frontend/SourceUnits.lean", "Solidity/Examples/Tactics/SourceUnitsImport.lean", "Solidity/Examples/Tactics/SourceUnitsMetadata.lean", "scripts/source-units.test.mjs", "docs/feature-work/source-admission.md"] }
+      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 34 }], localEvidence := ["Solidity/Frontend/SolcJson/Contract.lean", "Solidity/Frontend/SourceUnits.lean", "scripts/source-units.test.mjs", "docs/feature-work/source-admission.md"] }
   | .contracts =>
     { category := "declarations", spelling := "contract C; abstract contract C",
       scope := .model, current := .limited,
@@ -103,7 +103,7 @@ def Feature.info : Feature → FeatureInfo
     { category := "declarations", spelling := "library L",
       scope := .model, current := .limited,
       requirement := r#"Inline resolvable pure/internal library calls; externally linked library execution additionally requires an explicit world/storage-context abstraction."#,
-      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 74 }], localEvidence := ["Solidity/Frontend/SolcJson/Contract.lean", "Solidity/Semantics/LibraryTryFrame.lean", "Solidity/Frontend/LibraryTryImport.lean", "Solidity/Examples/Tactics/LibraryTrySource.lean", "Solidity/Examples/Tactics/LibraryTryControls.lean", "Solidity/Examples/Tactics/LibraryTrySourceIR.lean"] }
+      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 74 }], localEvidence := ["Solidity/Frontend/SolcJson/Contract.lean", "Solidity/Semantics/LibraryTryFrame.lean", "Solidity/Frontend/LibraryTryImport.lean", "Solidity/Examples/Tactics/LibraryTrySource.lean"] }
   | .inheritance =>
     { category := "declarations", spelling := "is A(args), B; diamond inheritance",
       scope := .model, current := .limited,
@@ -198,7 +198,7 @@ def Feature.info : Feature → FeatureInfo
     { category := "declarations", spelling := "error E(T a, ...)",
       scope := .model, current := .limited,
       requirement := r#"Preserve signature, selector and argument evaluation/encoding for custom errors, including qualified declarations."#,
-      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 317 }], localEvidence := ["Solidity/Frontend/SolcJson/Contract.lean", "Solidity/Frontend/SourceUnits.lean", "Solidity/Examples/Tactics/SourceUnitsImport.lean", "Solidity/Examples/Tactics/SourceUnitsMetadata.lean", "scripts/source-units.test.mjs", "docs/feature-work/source-admission.md"] }
+      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 317 }], localEvidence := ["Solidity/Frontend/SolcJson/Contract.lean", "Solidity/Frontend/SourceUnits.lean", "scripts/source-units.test.mjs", "docs/feature-work/source-admission.md"] }
   | .eventDeclarations =>
     { category := "declarations", spelling := "event E(... indexed ...) anonymous",
       scope := .model, current := .limited,
@@ -208,7 +208,7 @@ def Feature.info : Feature → FeatureInfo
     { category := "declarations", spelling := "using L for T/*; using {f} for T; global",
       scope := .model, current := .limited,
       requirement := r#"Resolve extension calls by solc identity and bind the receiver once; global applicability is lexical/type-specific."#,
-      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 346 }], localEvidence := ["Solidity/Frontend/SolcJson/Contract.lean", "Solidity/Frontend/SourceUnits.lean", "Solidity/Examples/Tactics/SourceUnitsImport.lean", "Solidity/Examples/Tactics/SourceUnitsMetadata.lean", "scripts/source-units.test.mjs", "docs/feature-work/source-admission.md"] }
+      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 346 }], localEvidence := ["Solidity/Frontend/SolcJson/Contract.lean", "Solidity/Frontend/SourceUnits.lean", "scripts/source-units.test.mjs", "docs/feature-work/source-admission.md"] }
   | .operatorAliases =>
     { category := "declarations", spelling := "using {f as op} for T global; op in &, ~, |, ^, +, /, %, *, -, ==, >, >=, <, <=, !=",
       scope := .model, current := .limited,
@@ -343,7 +343,7 @@ def Feature.info : Feature → FeatureInfo
     { category := "expressions", spelling := "a[start:end]; omitted endpoints",
       scope := .model, current := .limited,
       requirement := r#"Model legal calldata views with zero-based derived lengths, endpoint checks and shared immutable content."#,
-      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 385 }], localEvidence := ["Solidity/Syntax/Grammar.lean", "Solidity/Examples/Tactics/AggregateSlices.lean", "docs/feature-work/aggregates.md", "Solidity/Syntax/Elab/SliceCopy.lean", "Solidity/Examples/Tactics/SliceReferenceCopies.lean", "docs/calldata-slice-copies.md"] }
+      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 385 }], localEvidence := ["Solidity/Syntax/Grammar.lean", "Solidity/Examples/Tactics/AggregateSlices.lean", "docs/feature-work/aggregates.md", "Solidity/Syntax/Elab/SliceCopy.lean", "docs/calldata-slice-copies.md"] }
   | .unaryArithmetic =>
     { category := "expressions", spelling := "-x; ~x; !x",
       scope := .model, current := .limited,
@@ -468,12 +468,12 @@ def Feature.info : Feature → FeatureInfo
     { category := "statements", spelling := "while(c) s",
       scope := .model, current := .limited,
       requirement := r#"Reevaluate condition and distinguish termination, revert, break, continue and divergence."#,
-      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 487 }], localEvidence := ["Solidity/Syntax/Scoped.lean", "Solidity/Calculus/LoopInvariantWk.lean", "Solidity/Examples/Tactics/QuantifiedDiamond.lean", "tests/solc/QuantifiedDiamond.sol", "docs/loops.md"] }
+      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 487 }], localEvidence := ["Solidity/Syntax/Scoped.lean", "Solidity/Calculus/LoopInvariantWk.lean", "tests/solc/QuantifiedDiamond.sol", "docs/loops.md"] }
   | .forStatement =>
     { category := "statements", spelling := "for(init;condition;post) s",
       scope := .model, current := .limited,
       requirement := r#"Handle omitted clauses, initializer scope and continue-through-post behavior."#,
-      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 486 }], localEvidence := ["Solidity/Syntax/Scoped.lean", "Solidity/Calculus/LoopInvariantWk.lean", "Solidity/Examples/Tactics/QuantifiedDiamond.lean", "tests/solc/QuantifiedDiamond.sol", "docs/loops.md"] }
+      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 486 }], localEvidence := ["Solidity/Syntax/Scoped.lean", "Solidity/Calculus/LoopInvariantWk.lean", "tests/solc/QuantifiedDiamond.sol", "docs/loops.md"] }
   | .doWhileStatement =>
     { category := "statements", spelling := "do s while(c);",
       scope := .model, current := .limited,
@@ -498,12 +498,12 @@ def Feature.info : Feature → FeatureInfo
     { category := "statements", spelling := "try externalCall/new C returns(...) {...} catch...",
       scope := .abstract, current := .limited,
       requirement := r#"Separate callee failure from caller argument/return-decoding failures; typed contract creation needs the world abstraction."#,
-      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 500 }], localEvidence := ["Solidity/Syntax/Scoped.lean", "Solidity/Semantics/LibraryTryFrame.lean", "Solidity/Frontend/LibraryTryImport.lean", "Solidity/Examples/Tactics/LibraryTrySource.lean", "Solidity/Examples/Tactics/LibraryTryControls.lean", "Solidity/Examples/Tactics/LibraryTrySourceIR.lean"] }
+      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 500 }], localEvidence := ["Solidity/Syntax/Scoped.lean", "Solidity/Semantics/LibraryTryFrame.lean", "Solidity/Frontend/LibraryTryImport.lean", "Solidity/Examples/Tactics/LibraryTrySource.lean"] }
   | .catchClauses =>
     { category := "statements", spelling := "catch Error(string); Panic(uint); (bytes); catch {...}",
       scope := .model, current := .limited,
       requirement := r#"Dispatch by valid revert bytes, handle malformed payloads and preserve caller/callee rollback boundaries."#,
-      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 504 }], localEvidence := ["Solidity/Syntax/Scoped.lean", "Solidity/Semantics/LibraryTryFrame.lean", "Solidity/Frontend/LibraryTryImport.lean", "Solidity/Examples/Tactics/LibraryTrySource.lean", "Solidity/Examples/Tactics/LibraryTryControls.lean", "Solidity/Examples/Tactics/LibraryTrySourceIR.lean", "Solidity/Semantics/RevertData.lean", "Solidity/Calculus/DataIn.lean", "Solidity/Examples/Tactics/TryConditions.lean"] }
+      upstream := [{ path := "docs/grammar/SolidityParser.g4", line := 504 }], localEvidence := ["Solidity/Syntax/Scoped.lean", "Solidity/Semantics/LibraryTryFrame.lean", "Solidity/Frontend/LibraryTryImport.lean", "Solidity/Examples/Tactics/LibraryTrySource.lean", "Solidity/Semantics/RevertData.lean", "Solidity/Calculus/DataIn.lean"] }
   | .revertStatement =>
     { category := "statements", spelling := "revert E(args); revert(); revert(reason)",
       scope := .model, current := .limited,
@@ -713,7 +713,7 @@ def Feature.info : Feature → FeatureInfo
     { category := "calls", spelling := "address payable .send(v); .transfer(v)",
       scope := .abstract, current := .limited,
       requirement := r#"Model success/failure, transfer's revert behavior and payment effects; callback exclusion is an explicit selected assumption, not a timeless gas theorem."#,
-      upstream := [{ path := "libsolidity/ast/Types.cpp", line := 564 }], localEvidence := ["Solidity/Semantics.lean", "Solidity/Calculus/PaymentWitness.lean", "Solidity/Examples/Tactics/PaymentWitness.lean", "Solidity/Calculus/CallbackSound/Payments.lean", "Solidity/Examples/Tactics/PaymentRules.lean", "Solidity/Examples/Tactics/PaymentCorpus.lean", "Solidity/Calculus/PaymentConditions.lean", "Solidity/Examples/Tactics/PaymentConditions.lean", "scripts/payment-reference.test.mjs", "docs/feature-work/diamond-payments.md", "Solidity/Semantics/PaymentWorld.lean", "Solidity/Frontend/PaymentPlan.lean", "Solidity/Frontend/PaymentImport.lean", "Solidity/Tools/PaymentReplay.lean", "Solidity/Examples/Tactics/PaymentSource.lean", "scripts/payment-source.test.mjs"] }
+      upstream := [{ path := "libsolidity/ast/Types.cpp", line := 564 }], localEvidence := ["Solidity/Semantics.lean", "Solidity/Calculus/PaymentWitness.lean", "Solidity/Calculus/CallbackSound/Payments.lean", "scripts/payment-reference.test.mjs", "docs/feature-work/diamond-payments.md", "Solidity/Semantics/PaymentWorld.lean", "Solidity/Frontend/PaymentPlan.lean", "Solidity/Frontend/PaymentImport.lean", "Solidity/Tools/PaymentReplay.lean", "Solidity/Examples/Tactics/PaymentSource.lean", "scripts/payment-source.test.mjs"] }
   | .emptyDataValueCall =>
     { category := "calls", spelling := "(bool ok,) = a.call{value:v}(\"\")",
       scope := .abstract, current := .limited,
@@ -733,7 +733,7 @@ def Feature.info : Feature → FeatureInfo
     { category := "calls", spelling := "reentrancy during modeled external calls",
       scope := .abstract, current := .limited,
       requirement := r#"Select and record ordinary versus callback modality; state frame guarantees and callback invariants explicitly."#,
-      upstream := [{ path := "docs/control-structures.rst", line := 65 }], localEvidence := ["Solidity/Semantics.lean", "Solidity/Calculus/PaymentWitness.lean", "Solidity/Examples/Tactics/PaymentWitness.lean", "Solidity/Calculus/CallbackSound/Payments.lean", "Solidity/Examples/Tactics/PaymentRules.lean", "Solidity/Examples/Tactics/PaymentCorpus.lean", "Solidity/Calculus/PaymentConditions.lean", "Solidity/Examples/Tactics/PaymentConditions.lean", "scripts/payment-reference.test.mjs", "docs/feature-work/diamond-payments.md"] }
+      upstream := [{ path := "docs/control-structures.rst", line := 65 }], localEvidence := ["Solidity/Semantics.lean", "Solidity/Calculus/PaymentWitness.lean", "Solidity/Calculus/CallbackSound/Payments.lean", "scripts/payment-reference.test.mjs", "docs/feature-work/diamond-payments.md"] }
   | .externalLibraryCalls =>
     { category := "calls", spelling := "linked library public/external calls",
       scope := .abstract, current := .limited,
@@ -778,12 +778,12 @@ def Feature.info : Feature → FeatureInfo
     { category := "metadata", spelling := "type(C).name",
       scope := .model, current := .present,
       requirement := r#"Return compiler-resolved contract name bytes as a compile-time value."#,
-      upstream := [{ path := "libsolidity/ast/Types.cpp", line := 4293 }], localEvidence := ["Solidity/Frontend/SolcJson/Body.lean", "Solidity/Examples/Tactics/DeclarationMetadata.lean", "tests/solc/DeclarationMetadata.sol", "docs/feature-work/declarations-metadata.md"] }
+      upstream := [{ path := "libsolidity/ast/Types.cpp", line := 4293 }], localEvidence := ["Solidity/Frontend/SolcJson/Body.lean", "tests/solc/DeclarationMetadata.sol", "docs/feature-work/declarations-metadata.md"] }
   | .interfaceId =>
     { category := "metadata", spelling := "type(I).interfaceId",
       scope := .model, current := .present,
       requirement := r#"Compute the XOR of the interface's own external function selectors according to Solidity rules; inherited functions are excluded."#,
-      upstream := [{ path := "libsolidity/ast/Types.cpp", line := 4297 }], localEvidence := ["Solidity/Frontend/SolcJson/Body.lean", "Solidity/Examples/Tactics/DeclarationMetadata.lean", "tests/solc/DeclarationMetadata.sol", "docs/feature-work/declarations-metadata.md"] }
+      upstream := [{ path := "libsolidity/ast/Types.cpp", line := 4297 }], localEvidence := ["Solidity/Frontend/SolcJson/Body.lean", "tests/solc/DeclarationMetadata.sol", "docs/feature-work/declarations-metadata.md"] }
   | .functionSelector =>
     { category := "metadata", spelling := "f.selector; C.f.selector",
       scope := .model, current := .limited,
@@ -798,7 +798,7 @@ def Feature.info : Feature → FeatureInfo
     { category := "metadata", spelling := "E.selector for errors/events where accepted",
       scope := .model, current := .present,
       requirement := r#"Compute bytes4 for error signatures and bytes32 for non-anonymous event signatures, respecting solc declaration resolution; anonymous events have no selector member."#,
-      upstream := [{ path := "libsolidity/ast/Types.cpp", line := 3399 }], localEvidence := ["Solidity/Frontend/SolcJson/Body.lean", "Solidity/Examples/Tactics/DeclarationMetadata.lean", "tests/solc/DeclarationMetadata.sol", "docs/feature-work/declarations-metadata.md"] }
+      upstream := [{ path := "libsolidity/ast/Types.cpp", line := 3399 }], localEvidence := ["Solidity/Frontend/SolcJson/Body.lean", "tests/solc/DeclarationMetadata.sol", "docs/feature-work/declarations-metadata.md"] }
   | .arrayLength =>
     { category := "storage", spelling := "arrays/bytes/bytesN .length",
       scope := .model, current := .limited,
@@ -848,7 +848,7 @@ def Feature.info : Feature → FeatureInfo
     { category := "storage", spelling := "T transient x",
       scope := .model, current := .limited,
       requirement := r#"Typed primitive and established signature-marked function-tag source declarations use disjoint regions of the joint logical root product; nested self-calls share cells and failure rolls back the product. Closed source factory targets may contain certified transient roots; typed compositions of imported frames use an explicit outer World.transact boundary with per-owner reset and full rollback. General source-world statement lowering, transient factory owners, physical layout, raw tload/tstore and raw function addresses remain unsupported."#,
-      upstream := [{ path := "libsolidity/parsing/Parser.cpp", line := 895 }, { path := "docs/contracts/transient-storage.rst", line := 6 }], localEvidence := ["Solidity/Semantics/Storage/Anon.lean", "Solidity/Semantics/Lifetime.lean", "Solidity/Examples/Tactics/TransientStorage.lean", "Solidity/Semantics/TransientWorld.lean", "Solidity/Examples/Tactics/TransientWorld.lean", "Solidity/Frontend/WorldImport.lean", "Solidity/Examples/Tactics/TransientWorldSource.lean", "scripts/check-transient-world-vectors.mjs"] }
+      upstream := [{ path := "libsolidity/parsing/Parser.cpp", line := 895 }, { path := "docs/contracts/transient-storage.rst", line := 6 }], localEvidence := ["Solidity/Semantics/Storage/Anon.lean", "Solidity/Semantics/Lifetime.lean", "Solidity/Examples/Tactics/TransientStorage.lean", "Solidity/Semantics/TransientWorld.lean", "Solidity/Examples/Tactics/TransientWorld.lean", "Solidity/Frontend/WorldImport.lean", "scripts/check-transient-world-vectors.mjs"] }
   | .checkedArithmetic =>
     { category := "semantics", spelling := "Solidity 0.8 default checked arithmetic",
       scope := .model, current := .limited,
@@ -883,12 +883,12 @@ def Feature.info : Feature → FeatureInfo
     { category := "semantics", spelling := "Panic 0x00/01/11/12/21/22/31/32/41/51",
       scope := .model, current := .limited,
       requirement := r#"Retain applicable Solidity panic codes and payloads; some current paths lose data, and malformed storage encoding 0x22 is tied to excluded low-level corruption."#,
-      upstream := [{ path := "docs/control-structures.rst", line := 612 }], localEvidence := ["docs/solc-alignment.md", "docs/feature-work/calls-exceptions.md", "Solidity/Examples/Tactics/SelfPowerData.lean", "tests/solc/SelfPowerData.sol"] }
+      upstream := [{ path := "docs/control-structures.rst", line := 612 }], localEvidence := ["docs/solc-alignment.md", "docs/feature-work/calls-exceptions.md", "tests/solc/SelfPowerData.sol"] }
   | .revertPayloads =>
     { category := "semantics", spelling := "Error(string), custom errors, Panic, raw bytes",
       scope := .model, current := .limited,
       requirement := r#"Distinguish runtime byte precision from what the current proof modalities can observe; do not advertise exact computed-data proofs where unavailable."#,
-      upstream := [{ path := "docs/control-structures.rst", line := 589 }], localEvidence := ["docs/solc-alignment.md", "docs/feature-work/calls-exceptions.md", "Solidity/Examples/Tactics/SelfPowerData.lean", "tests/solc/SelfPowerData.sol"] }
+      upstream := [{ path := "docs/control-structures.rst", line := 589 }], localEvidence := ["docs/solc-alignment.md", "docs/feature-work/calls-exceptions.md", "tests/solc/SelfPowerData.sol"] }
   | .rollback =>
     { category := "semantics", spelling := "require/revert/panic/call failure",
       scope := .model, current := .limited,

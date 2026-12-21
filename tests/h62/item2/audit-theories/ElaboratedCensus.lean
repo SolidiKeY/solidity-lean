@@ -22,7 +22,7 @@ import Solidity.Theory.Progress.Controls
 import Solidity.Theory.CallerModel.Static
 import Solidity.Theory.Reachable.Mode
 import Solidity.Theory.Reachable.CleanTail
-import Solidity.Theory.Reachable.CallerModel
+import Solidity.Calculus.CleanTailBoundary
 import Lean
 
 /-!

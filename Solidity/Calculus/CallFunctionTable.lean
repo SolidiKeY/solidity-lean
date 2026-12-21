@@ -13,10 +13,6 @@ private noncomputable def entries (f : Key → Int) : Nat → Ledger
   | 0 => []
   | n+1 => (uintOfNat n, f (uintOfNat n)) :: entries f n
 
-private theorem entries_length (f : Key → Int) (n : Nat) : (entries f n).length = n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => exact congrArg Nat.succ ih
 
 private theorem lookup_entries (f : Key → Int) (n : Nat) (hn : n ≤ 2^256)
     (k : Nat) (hk : k < n) :

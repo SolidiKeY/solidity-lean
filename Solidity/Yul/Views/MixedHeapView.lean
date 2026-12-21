@@ -51,15 +51,6 @@ theorem encodeMixedHeap_reserved {D : Source.Layout} {h : Source.Heap D} (p : Pl
     have present : (h.cells e.id).isSome := by change (h.get e.id).isSome = true; rw [e.found]; rfl
     exact e.image.reserved _ _ p.free (p.starts e.id present) ih
 
-theorem encodeMixedHeap_residual {D : Source.Layout} {h : Source.Heap D} (p : Placement h)
-    (es : List (MixedHeapEntry p)) (m : ByteView) (a : Nat)
-    (outside : ∀ e ∈ es, a < p.address e.id ∨ p.address e.id + e.image.span ≤ a) :
-    encodeMixedHeap p es m a = m a := by
-  induction es with
-  | nil => rfl
-  | cons e es ih =>
-    rw [encodeMixedHeap, e.image.residual _ _ _ (outside e List.mem_cons_self)]
-    exact ih (fun f hf => outside f (List.mem_cons_of_mem e hf))
 
 theorem encodeMixedHeap_unchanged {D : Source.Layout} {h : Source.Heap D} (p : Placement h)
     (es : List (MixedHeapEntry p)) (m : ByteView)
@@ -85,16 +76,5 @@ theorem encodeMixedHeap_source_word {D : Source.Layout} {h : Source.Heap D} (p :
   cases same
   exact e.image.source_word _ _ off (encodeMixedHeap_reads p es distinct m e member) w read
 
-theorem encodeMixedHeap_source_byte {D : Source.Layout} {h : Source.Heap D} (p : Placement h)
-    (es : List (MixedHeapEntry p)) (distinct : (es.map MixedHeapEntry.id).Nodup) (coverage : CoversMixedHeap es)
-    (m : ByteView) (a : Nat) (τ : Source.STy) (d : Source.Data D τ) (found : h.get a = some ⟨τ, d⟩)
-    (off : Nat) (v : UInt8) (read : ObjectByte d off v) :
-    encodeMixedHeap p es m (p.address a + off) = v := by
-  have present : (h.cells a).isSome := by change (h.get a).isSome = true; rw [found]; rfl
-  obtain ⟨e, member, eq⟩ := coverage a present
-  subst a
-  have same := Option.some.inj (found.symm.trans e.found)
-  cases same
-  exact e.image.source_byte _ _ off (encodeMixedHeap_reads p es distinct m e member) v read
 
 end Solidity.Yul.Views

@@ -148,51 +148,6 @@ theorem miss_agree (s : Shape) : Agree (miss s) (.error .revert) := by
   · exact rfl
   · exact ⟨.revert, rfl⟩
 
-/-- A reading followed by another: the recorded paths of the first, then of
-the second; the stopping read stops at the first failure. -/
-theorem agree_seq {α β γ : Type} (c : α → β → γ) (i : Nat)
-    {r1 : Except Fail (α × List Path)} {r2 : Except Fail (β × List Path)}
-    {s1 : Except Fail α} {s2 : Except Fail β} :
-    Agree r1 s1 → Agree r2 s2 → Agree (match r1 with
-        | .error x => .error x
-        | .ok (v, p) => match r2 with
-          | .error x => .error x
-          | .ok (vs, q) => .ok (c v vs, p.map (i :: ·) ++ q))
-      (match s1 with
-        | .error x => .error x
-        | .ok v => match s2 with
-          | .error x => .error x
-          | .ok vs => .ok (c v vs)) := by
-  intro h1 h2
-  match r1, s1, h1 with
-  | .error _, _, ⟨x, hx⟩ => subst hx; exact ⟨x, rfl⟩
-  | .ok (_, _ :: _), _, h =>
-    subst h
-    match r2 with
-    | .error x => exact ⟨.revert, rfl⟩
-    | .ok (_, _) => exact rfl
-  | .ok (v, []), _, h =>
-    subst h
-    match r2, s2, h2 with
-    | .error _, _, ⟨x, hx⟩ => subst hx; exact ⟨x, rfl⟩
-    | .ok (_, _ :: _), _, h => subst h; exact rfl
-    | .ok (vs, []), _, h => subst h; exact rfl
-
-/-- Wrapping the value of a reading. -/
-theorem agree_map {α β : Type} (c : α → β) {r : Except Fail (α × List Path)} {s : Except Fail α} :
-    Agree r s → Agree (match r with
-        | .ok (xs, ps) => .ok (c xs, ps)
-        | .error x => .error x)
-      (match s with
-        | .ok xs => .ok (c xs)
-        | .error x => .error x) := by
-  intro h
-  match r, s, h with
-  | .error _, _, ⟨x, hx⟩ => subst hx; exact ⟨x, rfl⟩
-  | .ok (_, _ :: _), _, h => subst h; exact rfl
-  | .ok (v, []), _, h => subst h; exact rfl
-
-/-- `access_calldata_tail` fails only with an empty revert. -/
 theorem tailRef_error {I : Input} {e : Shape} {base ptr : Nat} {x : Fail}
     (h : tailRef I e base ptr = .error x) : x = .revert := by
   unfold tailRef at h
@@ -336,15 +291,6 @@ theorem cval_revert_of_cpart {I : Input} {f : Nat} {s : Shape} {addr len : Nat}
   rw [h] at this
   exact this
 
-/-- No recorded path means `cval` accepts with the same value. -/
-theorem cval_of_cpart {I : Input} {f : Nat} {s : Shape} {addr len : Nat} {v : Val s}
-    (h : cpart I f s addr len = .ok (v, [])) : cval I f s addr len = .ok v := by
-  have := cpart_agree I f s addr len
-  rw [h] at this
-  exact this
-
-/-- **Converse.** A reference `cval` accepts records no path, and the value
-is `cval`'s. -/
 theorem cpart_of_cval {I : Input} {f : Nat} {s : Shape} {addr len : Nat} {v : Val s}
     (h : cval I f s addr len = .ok v) : cpart I f s addr len = .ok (v, []) := by
   have hA := cpart_agree I f s addr len

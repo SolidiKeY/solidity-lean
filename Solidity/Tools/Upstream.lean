@@ -133,31 +133,6 @@ ordinary decoder/encoder semantics, including their failure policy. -/
 def entryProg (C : Contract) (ss : List RawStmt) : Except String (Blk C []) :=
   entryProgParts C [] ss []
 
-/-- A failed generated guard emits exactly its own bytes, independent of the
-fixture's expectation and without evaluating a source body. -/
-theorem entryGuard_failed {C : Contract} {Γ : Ctx} (code fuel : Nat)
-    (g : Val C Γ .bool) (σ : State C Γ) (h : g.evalT σ = .ok false) :
-    (panicStmt code g).runF fuel σ =
-      .error (THalt.ofData (Semantics.encodePanic code)) := by
-  simp [panicStmt, Stmt.runF, TRun.ite, h, boolT, TRun.seq,
-    TRun.revertData, RevPart.evalT]
-  rfl
-
-/-- A successful guard preserves the entire typed state, including the
-transaction environment, heap, storage and ledger. -/
-theorem entryGuard_success {C : Contract} {Γ : Ctx} (code fuel : Nat)
-    (g : Val C Γ .bool) (σ : State C Γ) (h : g.evalT σ = .ok true) :
-    (panicStmt code g).runF fuel σ = .ok ⟨σ, List.prefix_refl _⟩ := by
-  simp only [panicStmt, Stmt.runF, TRun.ite, h, boolT, TRun.nil]
-  rfl
-
-/-- Evaluating a guard can itself fail; that earlier failure is forwarded,
-not replaced by the guard's panic code. -/
-theorem entryGuard_prior {C : Contract} {Γ : Ctx} (code fuel : Nat)
-    (g : Val C Γ .bool) (σ : State C Γ) (e : THalt) (h : g.evalT σ = .error e) :
-    (panicStmt code g).runF fuel σ = .error e := by
-  simp [panicStmt, Stmt.runF, TRun.ite, h]
-  rfl
 
 namespace ABI
 open Semantics
@@ -309,12 +284,6 @@ def readBytes {C : Contract} {Γ : Ctx} (σ : State C Γ)
   let .ok bs := (RevPart.mem .raw i).evalT σ | throw "unset ABI output bytes"
   pure (bs.map UInt8.toNat)
 
-theorem readBytes_exact {C : Contract} {Γ : Ctx} (σ : State C Γ)
-    (i : Idx Γ (.mem bytesR)) (r : HRef σ.H bytesR)
-    (h : TEnv.get i σ.env = some r) :
-    readBytes σ i = .ok (((σ.heap.get r).1.map (fun v => UInt8.ofNat v.val.toNat)).map UInt8.toNat) := by
-  simp only [readBytes, RevPart.evalT_mem σ .raw i r h]
-  rfl
 
 def output {C : Contract} {Γ : Ctx} (σ : State C Γ) (names : List Var) : Except String (List Nat) := do
   let some i := findBytes (.user outputName) Γ names | throw "missing typed ABI output local"

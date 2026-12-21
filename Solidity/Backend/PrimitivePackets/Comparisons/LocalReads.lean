@@ -42,10 +42,6 @@ theorem source_run {E : Source.Env} {Γ : Source.RCtx}
   rw [Source.Hoare.run_bind,source_local_pair G F n state (ty signed) a b x y hx hy left right]
   cases o <;> rfl
 
-theorem source_zero {E : Source.Env} {Γ : Source.RCtx}
-    (G : Source.Glob E) (F : Source.Fr) (state : Source.EMState E Γ)
-    (o : Order) (signed : Bool) (a b : Source.Idx Γ (.int (ty signed))) :
-    (Source.evalE G F 0 (expression o signed a b)).run state = (.error .timeout,state) := rfl
 
 #print axioms source_run
 end Solidity.Backend.PrimitivePackets.Comparisons

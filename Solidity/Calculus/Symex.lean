@@ -102,13 +102,6 @@ theorem symex_sound {Γ : Ctx} : (n : Nat) → (φ : Fml C Γ) → ∀ σ, holds
 theorem symex_valid (n : Nat) {φ : Fml C []} (h : Fml.Valid (symex n φ)) : Fml.Valid φ :=
   fun σ => symex_sound n φ σ (h σ)
 
-/-- To prove `φ` valid, prove what one step leaves of it valid. -/
-theorem Fml.step_valid {φ : Fml C []} (h : Fml.Valid (φ.step.getD φ)) : Fml.Valid φ := by
-  intro σ
-  cases hs : φ.step with
-  | none => simpa only [hs, Option.getD_none] using h σ
-  | some ψ =>
-    exact Fml.stepR_sound _ φ hs σ (by simpa only [hs, Option.getD_some] using h σ)
 
 end Sound
 
@@ -174,25 +167,6 @@ def Fml.stepRS (k : Nat) {Γ : Ctx} (φ : Fml C Γ) : Option (Fml C Γ) :=
     (allocAll := fun x A _ ih => ih.map (.allocAll x A))
     (grow := fun _ ih => ih.map .grow) φ
 
-/-- The recursor's stepper is the compiled one. -/
-theorem Fml.stepRS_eq (k : Nat) {Γ : Ctx} (φ : Fml C Γ) : Fml.stepRS k φ = Fml.stepAtS k φ := by
-  induction φ with
-  | tt | eq | wellFormed | not | modal => rfl
-  | and φ ψ ihφ ihψ =>
-    show (match Fml.stepRS k φ with
-      | some φ' => some (Fml.and φ' ψ)
-      | none => (Fml.stepRS k ψ).map (Fml.and φ)) = _
-    rw [ihφ, ihψ]; rfl
-  | imp a φ _ ih => show (Fml.stepRS k φ).map (Fml.imp a) = _; rw [ih]; rfl
-  | upd m U φ ih => show (Fml.stepRS k φ).map (Fml.upd m U) = _; rw [ih]; rfl
-  | havoc φ ih => show (Fml.stepRS k φ).map Fml.havoc = _; rw [ih]; rfl
-  | all x p φ ih => show (Fml.stepRS k φ).map (Fml.all x p) = _; rw [ih]; rfl
-  | bind m x t φ ih => show (Fml.stepRS k φ).map (Fml.bind m x t) = _; rw [ih]; rfl
-  | anon xs φ ih => show (Fml.stepRS k φ).map (Fml.anon xs) = _; rw [ih]; rfl
-  | allocAll x A φ ih => show (Fml.stepRS k φ).map (Fml.allocAll x A) = _; rw [ih]; rfl
-  | grow φ ih => show (Fml.stepRS k φ).map Fml.grow = _; rw [ih]; rfl
-
-/-- One step of the stopping strategy, its fresh names as `Fml.step`'s. -/
 def Fml.stepS {Γ : Ctx} (φ : Fml C Γ) : Option (Fml C Γ) := φ.stepRS φ.fresh
 
 /-- Run the stopping strategy for at most `n` steps. -/

@@ -302,14 +302,5 @@ def make (selected : Composition.Program b F
  required_return := returns selected lo pointer flags
  required_bare_revert := bare_revert selected lo pointer
 
-/-- Exact-plan packaging target for a producer with approved-domain agreement.
-The make constructor supplies the underlying producer; provenance of approved
-is not inferred from this type. -/
-abbrev ProducerGoal (selected : Composition.Program b F
-    (.cons (.call f args (.val p r (some destination)) body) .nil))
-    (lo pointer : Nat) (approved : InterfaceV3.Admission C Γ) :=
- InterfaceV3.AdmissionAgreement approved (admitted selected lo pointer) →
- {producer : InterfaceV3.PendingCallProducer b F approved (admitted selected lo pointer)
-   f args (.val p r (some destination)) body // producer.plan = plan selected lo pointer}
 
 end Solidity.Backend.InternalFlow.RuntimeFrame.V3CallProducer

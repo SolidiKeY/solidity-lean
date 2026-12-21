@@ -17,7 +17,7 @@ namespace Solidity
 
 /-- solkey's labels of a taclet's goals, in order, as the rules above write
 them (`"Holds": …`; the macro drops them): the two goals of a split or a
-check, the outcomes of `branches`.  `Examples/ProofTree.lean` checks them
+check, the outcomes of `branches`.  Examples/ProofTree.lean (deleted; no longer checked) checks them
 against this file's source. -/
 def Taclet.branchLabels : List (String × List String) := [
   ("ifElseSplit", ["if s#se true", "if s#se false"]),

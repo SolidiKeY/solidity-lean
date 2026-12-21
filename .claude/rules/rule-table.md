@@ -75,7 +75,7 @@ declared rules cover it or have disjoint applicability.
    (`storageFieldWriteCopySource`, `storageIndexWrite*CopySource`) are the
    ASCII exception, KeY's own spelling there.  Write labels as solkey does
    (`"Holds": …`) and keep `Taclet.branchLabels` equal to them
-   (`Examples/ProofTree.lean` checks it).
+   (Examples/ProofTree.lean (deleted; no longer checked) checks it).
 2. Its arm in `Stmt.step` (`Calculus/Arms.lean`, `Blocks.lean`; the
    dispatcher in `Calculus/Step.lean`, one `casesOn`, Gate G0's condition 1).
    Exhaustiveness is the coverage proof, so a statement form without an arm

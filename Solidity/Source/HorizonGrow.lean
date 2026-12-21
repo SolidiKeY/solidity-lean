@@ -715,202 +715,42 @@ theorem growAt_zero (G : Glob E) : GrowAt G 0 where
   envLoop := by intros; rw [envLoop.eq_1]; exact Grow.halt _
   dispatch := by intros; rw [dispatch.eq_1]; exact Grow.halt _
 
-theorem evalE_grow_0 {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 0 ≤ e.ctorIdx ∧ e.ctorIdx < 12) : Grow (evalE G F (n + 1) e) := by
-  clear ih h
-  exact (growAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_grow_1 {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 12 ≤ e.ctorIdx ∧ e.ctorIdx < 24) : Grow (evalE G F (n + 1) e) := by
-  clear ih h
-  exact (growAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_grow_2 {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 24 ≤ e.ctorIdx ∧ e.ctorIdx < 36) : Grow (evalE G F (n + 1) e) := by
-  clear ih h
-  exact (growAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_grow_3 {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 36 ≤ e.ctorIdx ∧ e.ctorIdx < 60) : Grow (evalE G F (n + 1) e) := by
-  clear ih h
-  exact (growAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) :
-    Grow (evalE G F (n + 1) e) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).evalE true F e
 
-theorem evalPair_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {σ τ : STy} (a : RExpr E Γ σ) (b : RExpr E Γ τ) :
-    Grow (evalPair G F (n + 1) a b) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).evalPair true F a b
 
-theorem evalArgs_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) :
-    Grow (evalArgs G F (n + 1) es) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).evalArgs true F es
 
-theorem evalConvArgs_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RConvArgs E Γ τs) :
-    Grow (evalConvArgs G F (n + 1) es) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).evalConvArgs true F es
 
-theorem evalLoc_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (l : RLVal E Γ τ) :
-    Grow (evalLoc G F (n + 1) l) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).evalLoc true F l
 
-theorem evalBuiltin_grow_0 {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {σs : List STy}
-    (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .require ∨ b = .assert ∨ b = .revert) :
-    Grow (evalBuiltin G F (n + 1) b args τ) := by
-  clear ih hb
-  exact (growAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalBuiltin_grow_1 {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {σs : List STy}
-    (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .keccak256 ∨ b = .sha256 ∨ b = .ripemd160) :
-    Grow (evalBuiltin G F (n + 1) b args τ) := by
-  clear ih hb
-  exact (growAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalBuiltin_grow_2 {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {σs : List STy}
-    (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .addmod) :
-    Grow (evalBuiltin G F (n + 1) b args τ) := by
-  clear ih hb
-  exact (growAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalBuiltin_grow_3 {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {σs : List STy}
-    (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .mulmod) :
-    Grow (evalBuiltin G F (n + 1) b args τ) := by
-  clear ih hb
-  exact (growAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalBuiltin_grow_4 {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {σs : List STy}
-    (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .ecrecover) :
-    Grow (evalBuiltin G F (n + 1) b args τ) := by
-  clear ih hb
-  exact (growAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalBuiltin_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {σs : List STy}
-    (b : Builtin) (args : RArgs E Γ σs) (τ : STy) : Grow (evalBuiltin G F (n + 1) b args τ) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalArgsRev_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) :
-    Grow (evalArgsRev G F (n + 1) es) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).evalArgsRev true F es
 
-theorem pay_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) {Γ : RCtx} (a : RExpr E Γ (.address true)) (v : RExpr E Γ (.int IntTy.u256)) :
-    Grow (pay G F (n + 1) a v) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).pay true F a v
 
-theorem execS_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool} {k : SCtx} {Γ Γ' : RCtx} (s : RStmt E R M k Γ Γ') (l : Locals E.layout Γ) :
-    Grow (execS G F (n + 1) nps ph s l) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).execS true F nps ph s l
 
-theorem forIter_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M u : Bool} {Γ₁ Γ₂ : RCtx} (c : ROptBool E Γ₁) (post : ROptExpr E Γ₁) (body : RStmt E R M ⟨true, u⟩ Γ₁ Γ₂) (l : Locals E.layout Γ₁) :
-    Grow (forIter G F (n + 1) nps ph c post body l) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).forIter true F nps ph c post body l
 
-theorem execItems_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool} {k : SCtx} {Γ Γ' : RCtx} (b : RItems E R M k Γ Γ') (l : Locals E.layout Γ) :
-    Grow (execItems G F (n + 1) nps ph b l) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).execItems true F nps ph b l
 
-theorem runMods_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (b : RBody E) (mods : List (RModInv E b.locals)) (l : Locals E.layout b.locals) :
-    Grow (runMods G F (n + 1) b mods l) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).runMods true F b mods l
 
-theorem callInternal_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (d : Decl) {ps : List STy} (vs : Vals E.layout ps) (rs : List STy) :
-    Grow (callInternal G F (n + 1) d vs rs) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).callInternal true F d vs rs
 
-theorem callAddr_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (a : Address) (v : Word) (input : Bytes) (static : Bool) :
-    Grow (callAddr G F (n + 1) a v input static) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).callAddr F a v input static
 
-theorem enterInstance_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (a sender : Address) (v : Word) (input : Bytes) (static : Bool) (c : String) (depth : Nat) (m : Nat × Nat × Heap E.layout) :
-    Grow (enterInstance G (n + 1) a sender v input static c depth m) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).enterInstance a sender v input static c depth m
 
-theorem envLoop_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (depth : Nat) (pstatic : Bool) :
-    Grow (envLoop G (n + 1) depth pstatic) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).envLoop depth pstatic
 
-theorem dispatch_grow_fn {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) {d : Decl}
-    (hp : G.pickFn F input = some d) (he : input.isEmpty = false) : Grow (dispatch G F (n + 1) input) := by
-  clear he hp d ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_grow_getter_none_c {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) (hp : G.pickFn F input = none) {d : Decl} {ps : List STy} {ρ : STy} {ri : RInit E}
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hc : G.prog.consts d = some ri) :
-    Grow (dispatch G F (n + 1) input) := by
-  clear hc hg ri ρ ps d hp ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_grow_getter_none_v {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) (hp : G.pickFn F input = none) {d : Decl} {ps : List STy} {ρ : STy} {τ : STy}
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hc : G.prog.consts d = none) (hv : d.varTy E = some τ) :
-    Grow (dispatch G F (n + 1) input) := by
-  clear hv hc hg τ ρ ps d hp ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_grow_getter_none_x {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) (hp : G.pickFn F input = none) {d : Decl} {ps : List STy} {ρ : STy} 
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hc : G.prog.consts d = none) (hv : d.varTy E = none) :
-    Grow (dispatch G F (n + 1) input) := by
-  clear hv hc hg ρ ps d hp ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_grow_getter_none {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) (hp : G.pickFn F input = none) {r : Decl × List STy × STy} (hg : G.pickGetter F input = some r) :
-    Grow (dispatch G F (n + 1) input) := by
-  clear hg r hp ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_grow_getter_some_c {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) {d0 : Decl} (hp : G.pickFn F input = some d0) (he : input.isEmpty = true) {d : Decl} {ps : List STy} {ρ : STy} {ri : RInit E}
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hc : G.prog.consts d = some ri) :
-    Grow (dispatch G F (n + 1) input) := by
-  clear hc hg ri ρ ps d he hp d0 ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_grow_getter_some_v {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) {d0 : Decl} (hp : G.pickFn F input = some d0) (he : input.isEmpty = true) {d : Decl} {ps : List STy} {ρ : STy} {τ : STy}
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hc : G.prog.consts d = none) (hv : d.varTy E = some τ) :
-    Grow (dispatch G F (n + 1) input) := by
-  clear hv hc hg τ ρ ps d he hp d0 ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_grow_getter_some_x {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) {d0 : Decl} (hp : G.pickFn F input = some d0) (he : input.isEmpty = true) {d : Decl} {ps : List STy} {ρ : STy} 
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hc : G.prog.consts d = none) (hv : d.varTy E = none) :
-    Grow (dispatch G F (n + 1) input) := by
-  clear hv hc hg ρ ps d he hp d0 ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_grow_getter_some {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) {d0 : Decl} (hp : G.pickFn F input = some d0) (he : input.isEmpty = true) {r : Decl × List STy × STy} (hg : G.pickGetter F input = some r) :
-    Grow (dispatch G F (n + 1) input) := by
-  clear hg r he hp d0 ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_grow_getter {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) (b : Bool) {r : Decl × List STy × STy}
-    (hm : (G.pickFn F input, input.isEmpty) = (none, b) ∨ ∃ d, (G.pickFn F input, input.isEmpty) = (some d, true))
-    (hg : G.pickGetter F input = some r) : Grow (dispatch G F (n + 1) input) := by
-  clear hg hm r b ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_grow_special {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) (b : Bool)
-    (hm : (G.pickFn F input, input.isEmpty) = (none, b) ∨ ∃ d, (G.pickFn F input, input.isEmpty) = (some d, true))
-    (hg : G.pickGetter F input = none) : Grow (dispatch G F (n + 1) input) := by
-  clear hg hm b ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_grow_step {G : Glob E} {n : Nat} (ih : GrowAt G n) (F : Fr) (input : Bytes) : Grow (dispatch G F (n + 1) input) := by
-  clear ih
-  exact (growAtKnown G (n + 1)).dispatch F input
 
 theorem growAt (G : Glob E) : ∀ n, GrowAt G n
   | 0 => growAt_zero G

@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.HeapPreparationComplete
+import Solidity.Yul.Views.HeapEnumeration
 
 namespace Solidity.Yul.Views
 

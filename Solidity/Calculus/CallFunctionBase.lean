@@ -99,16 +99,6 @@ theorem satisfiable (inputName resultName : Var)
   obtain ⟨L, hL⟩ := exists_represents (fun x => t.denote (σ.push (t := .val .uint) x))
   exact ⟨L, (holds_clause inputName resultName t σ L).mpr hL⟩
 
-/-- A checked agreement certificate connects the same clause to operational
-return/failure, rather than assuming theory and evaluation always coincide. -/
-theorem holds_clause_eval (inputName resultName : Var)
-    (t : Tm C (.val .uint :: Γ) (.val .uint)) (ha : t.agreeB = true)
-    (σ : State C Γ) (L : Ledger) :
-    holds (σ.push (t := .oldNet) L) (clause inputName resultName t) ↔
-      Represents L (fun x => t.eval (σ.push (t := .val .uint) x)) := by
-  simp only [holds_clause, Represents, Tm.agreeB_denote ha]
-
-/-- Thinning changes positions, not the emitted term structure. -/
 theorem term_size_wk {Δ : Ctx} (h : Thin Γ Δ) {s : Srt} (t : Tm C Γ s) :
     (t.wk h).size = t.size := by
   induction t with

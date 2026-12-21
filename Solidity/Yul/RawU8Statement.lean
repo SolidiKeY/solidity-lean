@@ -26,11 +26,6 @@ theorem view {ctx : Solidity.Source.Ctx} {expr}
     RawFrame.view (run proof pipeline fuel state).2 =
       localWordCells ctx (localRun proof pipeline fuel state).2.1 := by rfl
 
-theorem zero_view {ctx : Solidity.Source.Ctx} {expr}
-    (proof : LocalU8Expr.Supported ctx.env ctx.tys expr)
-    (pipeline : Solidity.Roadmap.Pipeline) (state : RawFrame.State ctx) :
-    RawFrame.view (run proof pipeline 0 state).2 = RawFrame.view state := by
-  simp only [run,localRun,LocalU8Statement.zero,RawCoherent.capture_view,RawCoherent.prepare_view]
 
 theorem clean_next : ∀ (ctx : Solidity.Source.Ctx)
  (expr : Solidity.Source.RExpr ctx.env ctx.tys Solidity.Yul.LocalU8Expr.Ty)
@@ -75,12 +70,5 @@ theorem correct : ∀ (ctx : Solidity.Source.Ctx)
     (RawCoherent.observe_capture state tag next.1 next.2).trans agreement⟩
 
 
-theorem localRun_coherent {ctx : Solidity.Source.Ctx} {expr}
-    (proof : LocalU8Expr.Supported ctx.env ctx.tys expr)
-    (pipeline : Solidity.Roadmap.Pipeline) (fuel : Nat) (state : RawFrame.State ctx)
-    (same : RawCoherent.coherent state = true) :
-    localRun proof pipeline fuel state =
-      LocalU8Statement.run proof pipeline fuel (LocalState.ofClean (state.clean,state.world)) := by
-  simp only [localRun,RawCoherent.prepare_coherent state same]
 
 end Solidity.Yul.RawU8Statement

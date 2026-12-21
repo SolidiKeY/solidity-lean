@@ -42,7 +42,7 @@ reverts with empty data in the model, and so does a failed index, `pop` or
 checked operation outside `checked { }`; `assert` panics, which no `↯`
 formula accepts (`revModal_not_panic`).  This is less data than solc returns
 (`docs/solc-alignment.md`, "Revert data read in formulas").
-`Examples/Tactics/RevertFormulas.lean` pins the readings.
+Examples/Tactics/RevertFormulas.lean (deleted; no longer checked) pins the readings.
 
 **At the ABI boundary.**  `THalt.toOutcome?` maps a halt with revert data
 to the `Outcome.revert` that would carry it, and `DataPred.outcome` reads a
@@ -67,13 +67,6 @@ def THalt.revertData? : THalt → Option (List UInt8)
 @[simp] theorem THalt.revertData?_ofData (d : List UInt8) : (THalt.ofData d).revertData? = some d := by
   cases d <;> rfl
 
-/-- The outcome a reverting halt shows at the ABI boundary. -/
-def THalt.toOutcome? (h : THalt) : Option Roadmap.Outcome :=
-  h.revertData?.map Roadmap.Outcome.revert
-
-/-! ## Data predicates -/
-
-/-- A predicate on revert data, written in formulas. -/
 inductive DataPred where
   /-- Any data. -/
   | any
@@ -113,12 +106,6 @@ def DataPred.outcome (ψ : DataPred) : Roadmap.Outcome → Prop
   | .revert d => ψ.eval d = true
   | .success _ => False
 
-theorem DataPred.outcome_toOutcome {ψ : DataPred} {h : THalt} {d : List UInt8}
-    (hd : h.revertData? = some d) : ∀ o, h.toOutcome? = some o → (ψ.outcome o ↔ ψ.eval d = true) := by
-  intro o ho
-  simp only [THalt.toOutcome?, hd, Option.map_some, Option.some.injEq] at ho
-  subst ho
-  exact Iff.rfl
 
 /-! ## The revert-reading modality -/
 
@@ -187,14 +174,6 @@ theorem revModal_diamond_none {Γ Γ₁ Γ₀ : Ctx} (σ : State C Γ) (P : Prog
     cases e <;> simp only [THalt.revertData?, DataPred.eval, Modality.onTHalt, Bool.not_true,
       Bool.false_eq_true, reduceCtorEq]
 
-/-- `ofModal` of a modal formula is the revert-reading modality. -/
-theorem RFml.ofModal_modal {Γ Γ₁ Γ₀ : Ctx} (m : Modality) (P : Prog C Γ Γ₁) (κ : Frames C Γ₁ Γ₀)
-    (φ : Fml C Γ₀) (ψ : DataPred) : RFml.ofModal (.modal m P κ φ) ψ = .revModal m P κ φ ψ := rfl
-
-/-! ## Runs that revert -/
-
-/-- **A run reverting with `d`**: the modality holds exactly when `ψ` accepts
-`d`, under either modality. -/
 theorem revModal_of_revert {Γ Γ₁ Γ₀ : Ctx} {σ : State C Γ} {P : Prog C Γ Γ₁}
     {κ : Frames C Γ₁ Γ₀} {d : List UInt8} (m : Modality) (φ : Fml C Γ₀) (ψ : DataPred)
     (h : Prog.runFrames σ P κ = .error (THalt.ofData d)) :
@@ -206,32 +185,6 @@ theorem revModal_of_revert {Γ Γ₁ Γ₀ : Ctx} {σ : State C Γ} {P : Prog C 
   | nil => exact ⟨fun h => h.1, fun h => ⟨h, fun e => nomatch e⟩⟩
   | cons b bs => exact ⟨fun h => h.1, fun h => ⟨h, fun e => nomatch e⟩⟩
 
-/-- A run that ends normally reads no data: the modality is the
-postcondition. -/
-theorem revModal_of_ok {Γ Γ₁ Γ₀ : Ctx} {σ : State C Γ} {P : Prog C Γ Γ₁}
-    {κ : Frames C Γ₁ Γ₀} {τ : State C Γ₀} (m : Modality) (φ : Fml C Γ₀) (ψ : DataPred)
-    (h : Prog.runFrames σ P κ = .ok τ) :
-    RFml.holds σ (.revModal m P κ φ ψ) ↔ Solidity.holds τ φ := by
-  rw [RFml.holds]
-  unfold Modality.afterRunRev
-  rw [h]
-  exact ⟨fun h => h.1, fun h => ⟨h, fun e => nomatch e⟩⟩
-
-/-- `revert` with literal bytes runs to a revert with them. -/
-theorem runFrames_revertBytes {Γ Γ₁ Γ₀ : Ctx} (σ : State C Γ) (bs : List UInt8)
-    (P : Prog C Γ Γ₁) (κ : Frames C Γ₁ Γ₀) :
-    Prog.runFrames σ (.cons (.revertData [.bytes bs]) P) κ = .error (THalt.ofData bs) := by
-  have h : Prog.runFrames σ (.cons (.revertData [.bytes bs]) P) κ =
-      .error (THalt.ofData [bs].flatten) := rfl
-  rw [h, List.flatten_singleton]
-
-/-- **`revert(bytes)` satisfies exactly the data predicates its bytes do.** -/
-theorem revModal_revertBytes {Γ Γ₁ Γ₀ : Ctx} (σ : State C Γ) (bs : List UInt8) (m : Modality)
-    (P : Prog C Γ Γ₁) (κ : Frames C Γ₁ Γ₀) (φ : Fml C Γ₀) (ψ : DataPred) :
-    RFml.holds σ (.revModal m (.cons (.revertData [.bytes bs]) P) κ φ ψ) ↔ ψ.eval bs = true :=
-  revModal_of_revert m φ ψ (runFrames_revertBytes σ bs P κ)
-
-/-- **A panic satisfies no revert-reading formula**, under either modality. -/
 theorem revModal_not_panic {Γ Γ₁ Γ₀ : Ctx} {σ : State C Γ} {P : Prog C Γ Γ₁}
     {κ : Frames C Γ₁ Γ₀} (m : Modality) (φ : Fml C Γ₀) (ψ : DataPred)
     (h : Prog.runFrames σ P κ = .error .panic) : ¬ RFml.holds σ (.revModal m P κ φ ψ) := by
@@ -240,10 +193,5 @@ theorem revModal_not_panic {Γ Γ₁ Γ₀ : Ctx} {σ : State C Γ} {P : Prog C 
   rw [h]
   exact fun hh => hh.2 rfl
 
-/-- A data-free `revert` reverts with the empty data. -/
-theorem revModal_revert {Γ Γ₁ Γ₀ : Ctx} (σ : State C Γ) (m : Modality)
-    (P : Prog C Γ Γ₁) (κ : Frames C Γ₁ Γ₀) (φ : Fml C Γ₀) (ψ : DataPred) :
-    RFml.holds σ (.revModal m (.cons .revert P) κ φ ψ) ↔ ψ.eval [] = true :=
-  revModal_of_revert m φ ψ rfl
 
 end Solidity

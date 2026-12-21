@@ -445,7 +445,7 @@ storage and in memory; `memoryIndexWriteStorageRefRhsCapture` is the rule
 derived from `Taclet.blockEmpty` on the hoisted form.
 
 The keys are plain name literals, as `storageOrigins`'s are, for the same
-reason; the constructor check is `Calculus/PortedMemory/Origins.lean`. -/
+reason; the constructor check is Calculus/PortedMemory/Origins.lean (deleted; no longer checked). -/
 def memoryOrigins : List (Lean.Name × KeyOrigin) := [
   (`Solidity.PortedMemoryTaclet.memoryFieldRead_unfold_rightSndResult,
     .taclet .memoryFieldRead_unfold_rightSndResult),

@@ -112,22 +112,5 @@ theorem ExternalD.legal {X decls write name suffix ref}
     rw [cap.complete]
     rfl
 
-/-- Sound and complete against independent lookup/spelling/access legality.
-No declaration-environment validity, tier or memory-safety premise is inferred. -/
-theorem checkExternal_iff {X : List ExternalType} (decls : ExternalNames X)
-    (name : String) (suffix : List String) (write : Bool) :
-    (checkExternal decls name suffix write).isSome = true ↔ LegalExternal decls name suffix write := by
-  constructor
-  · intro h
-    cases hc : checkExternal decls name suffix write with
-    | none => rw [hc] at h; cases h
-    | some result => exact result.2.legal
-  · rintro ⟨ty, index, attr, binding, spelling, legal⟩
-    have h := (checkAccess_iff ty attr write).mpr legal
-    cases hc : checkAccess ty attr write with
-    | none => rw [hc] at h; cases h
-    | some cap =>
-      rw [ExternalD.complete (.intro index binding spelling cap)]
-      rfl
 
 end Solidity.Yul

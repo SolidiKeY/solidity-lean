@@ -83,13 +83,6 @@ theorem run_bind (q : Query C α) (f : α → Query C β) (rd : (r : Ref C) → 
   | pure x => rfl
   | read r k ih => exact ih (rd r)
 
-/-- The trace of composition includes the reads used to compute its
-argument, followed by the continuation's selected trace. -/
-theorem footprint_bind (q : Query C α) (f : α → Query C β) (rd : (r : Ref C) → r.Value) :
-    (q.bind f).footprint rd = q.footprint rd ++ (f (q.run rd)).footprint rd := by
-  induction q with
-  | pure x => rfl
-  | read r k ih => exact congrArg (List.cons r) (ih (rd r))
 
 end Query
 

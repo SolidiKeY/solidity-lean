@@ -215,26 +215,8 @@ def produce (origin : Name) (E : Source.Env) (loc : Source.DataLoc) :
     else none
   else none
 
-theorem produce_success (origin : Name) (E : Source.Env) (loc : Source.DataLoc)
-    (hu : UniqueNames E) (hf : FieldsOK E loc) :
-    produce origin E loc = some ⟨schema origin E loc hu hf, certificate origin E loc hu hf⟩ := by
-  simp only [produce, dif_pos hu, dif_pos hf]
 
-theorem produce_failure_names (origin : Name) (E : Source.Env) (loc : Source.DataLoc)
-    (hu : ¬ UniqueNames E) : produce origin E loc = none := by
-  simp only [produce, dif_neg hu]
 
-theorem produce_failure_fields (origin : Name) (E : Source.Env) (loc : Source.DataLoc)
-    (hf : ¬ FieldsOK E loc) : produce origin E loc = none := by
-  by_cases hu : UniqueNames E
-  · simp only [produce, dif_pos hu, dif_neg hf]
-  · simp only [produce, dif_neg hu]
-
-/-- Physical source positions survive filtering; no compacted graph position
-is substituted for the declaration identity supplied to downstream consumers. -/
-theorem schema_identity (origin : Name) (E : Source.Env) (loc : Source.DataLoc)
-    (hu : UniqueNames E) (hf : FieldsOK E loc) (i : Fin (nodes E).length) :
-    (schema origin E loc hu hf).declId i = (index E i).val := rfl
 
 theorem memory_layout (origin : Name) (E : Source.Env)
     (hu : UniqueNames E) (hf : FieldsOK E .memory) (i : Fin (nodes E).length) :

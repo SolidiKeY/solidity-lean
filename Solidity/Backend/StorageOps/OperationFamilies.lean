@@ -52,34 +52,6 @@ def modifyAt {n : Nat} {G : Schema n} {A E : TypeGraph.Ty n}
   let result ← effect old
   root.save path result
 
-/-- The keyed scheduler is exactly the existing find/effect/save sequence for
-mapping paths, including implicit-default reads and failing effects. -/
-theorem modifyAt_mapping {n : Nat} {G : Schema n} {K : PrimTy} {E : TypeGraph.Ty n}
-    (slots : K.Denote → Slot G E) (key : K.Denote)
-    (effect : Value G E → Option (Value G E)) :
-    modifyAt (.mapping slots) (.cons (.key key) .nil) effect =
-      (modifySlot slots key effect).map Value.mapping := by
-  simp only [modifyAt, modifySlot, Value.find, Value.save, TypeGraph.Path.read,
-    TypeGraph.Path.save, TypeGraph.Step.get, TypeGraph.Step.put, Option.bind_eq_bind, Option.bind_some]
-  cases effect ((slots key).getD (Value.dflt E)) <;> rfl
-
-/-- Lift two distinct-key operations to actual graph path updates. Both paths
-may address retained nested aggregate values; the operation itself decides
-whether a push/pop or other value update succeeds. -/
-theorem modifyAt_mapping_commute {n : Nat} {G : Schema n} {K : PrimTy}
-    {E : TypeGraph.Ty n} (slots : K.Denote → Slot G E) (a b : K.Denote)
-    (different : a ≠ b) (f g : Value G E → Option (Value G E)) :
-    (modifyAt (.mapping slots) (.cons (.key a) .nil) f).bind
-      (fun root => modifyAt root (.cons (.key b) .nil) g) =
-    (modifyAt (.mapping slots) (.cons (.key b) .nil) g).bind
-      (fun root => modifyAt root (.cons (.key a) .nil) f) := by
-  simp only [modifyAt_mapping, Option.bind_map]
-  have commute := modifySlot_commute slots a b different f g
-  have transported := congrArg (Option.map Value.mapping) commute
-  simpa only [Option.map_bind, Function.comp_def, modifyAt_mapping] using transported
-
-/-- A finite operation-generated key sequence, with no fixed admission cap.
-Repeated keys inside a family are retained and execute repeatedly. -/
 def modifyMany {K : Type} [DecidableEq K] {n : Nat} {G : Schema n} {E : TypeGraph.Ty n}
     (effect : K → Value G E → Option (Value G E)) :
     List K → (K → Slot G E) → Option (K → Slot G E)

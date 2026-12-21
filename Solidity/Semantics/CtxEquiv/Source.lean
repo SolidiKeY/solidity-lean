@@ -53,15 +53,6 @@ theorem srcContract_ctxEquiv_of_sessions {E₁ E₂ : Env} {P : SrcProg E₁} {Q
   exact ⟨fun s _ => by rw [hb s]; exact Behav.Below.refl _,
     fun s _ => by rw [hb s]; exact Behav.Below.refl _⟩
 
-theorem srcContract_faithful (P : SrcProg E) : (srcContract P).Faithful :=
-  ⟨fun _ hs => hs, id, fun _ => rfl⟩
-
-/-- Every source program is contextually equivalent to itself. -/
-theorem srcContract_refl (P : SrcProg E) : CtxEquiv (srcContract P) (srcContract P) :=
-  CtxEquiv.refl _
-
-/-- A source completion transfers along refinement with its exact events:
-the transaction outcomes, return and revert data. -/
 theorem srcContract_completes {E₁ E₂ : Env} {P : SrcProg E₁} {Q : SrcProg E₂}
     (h : CtxRefines (srcContract P) (srcContract Q)) {s : SessionEnv} (hs : s.Allowed) {n : Nat}
     {o : Solidity.Roadmap.Outcome} (ho : (sessionAtEvents P s n).final = some o) :

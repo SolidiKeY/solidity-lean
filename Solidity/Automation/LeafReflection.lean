@@ -27,25 +27,10 @@ def prefer (candidate : Option Bool) (fallback : Unit → Option Bool) : Option 
   | some true => some true
   | _ => fallback ()
 
-theorem prefer_accepts {candidate : Option Bool} {fallback : Unit → Option Bool}
-    (h : fallback () = some true) : prefer candidate fallback = some true := by
-  cases candidate with
-  | none => exact h
-  | some b => cases b <;> simp only [prefer, h]
 
-theorem prefer_refusal {candidate : Option Bool} {fallback : Unit → Option Bool}
-    (h : candidate ≠ some true) : prefer candidate fallback = fallback () := by
-  cases candidate with
-  | none => rfl
-  | some b => cases b <;> simp_all only [prefer, ne_eq, not_true_eq_false]
-
-/-- Generalized trimmed leaf checking, with the original clean-tail path intact. -/
 def check (drop : LFml C → Bool) (ψ : Fml C []) : Option Bool :=
   prefer (trimmed drop ψ) (fun _ => Seq.checkCore ψ)
 
-theorem check_accepts {drop : LFml C → Bool} {ψ : Fml C []}
-    (h : Seq.checkCore ψ = some true) : check drop ψ = some true :=
-  prefer_accepts h
 
 theorem check_valid {drop : LFml C → Bool} {ψ : Fml C []}
     (h : check drop ψ = some true) : Fml.Valid ψ := by

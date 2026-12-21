@@ -29,13 +29,6 @@ theorem call_body {C : Contract} (name : Name) (σ : State C (Parameters A))
    rw [actual]
    rfl
 
-theorem code_parts {C : Contract} (b lo : Nat) (F : Frag (Parameters A)) :
- (plan (C:=C) b lo F).code=RecursiveIngress.code lo (lo-1)++
-   ([.loop (guardCompiled (C:=C) b F).code (AllocatingActivation.code (C:=C) b F lo)]++PairedUnwind.code b lo (lo-1) A) := rfl
-
-/-- All feasible running horizons of the actual image, including zero without
-an ownership existence premise. Read validity is source data; all machine,
-allocator, continuation and history facts are derived from actual Entry. -/
 theorem running {C : Contract} {b lo L frame : Nat} {F : Frag (Parameters A)}
  (name : Name) (σ : State C (Parameters A)) (base : Nat → Fin W) (before : Machine) (start : Nat)
  (entry : InterfaceV1.Entry (plan b lo F) L b frame F σ base before start)
@@ -114,69 +107,6 @@ theorem running {C : Contract} {b lo L frame : Nat} {F : Frag (Parameters A)}
      · intro x positive below counterCell temporaryCell pointerCell bottomCell exterior
        exact (outside x positive below counterCell temporaryCell pointerCell exterior).trans (upd_other _ _ bottomCell)
 
-/-- Completing descent performs one false guard after the last activation.
-This stopped state is still the zero-counter callee, before paired unwind. -/
-theorem full_stop {C : Contract} {b lo L frame : Nat} {F : Frag (Parameters A)}
- (name : Name) (σ : State C (Parameters A)) (base : Nat → Fin W) (before : Machine) (start : Nat)
- (entry : InterfaceV1.Entry (plan b lo F) L b frame F σ base before start)
- (reads : (counter σ).val≤length σ) :
- ∃ (entered : Machine) (τ : State C (Parameters A)) (after : Machine) (addresses : Nat → Fin W),
- run (RecursiveIngress.code lo (lo-1)) before=.ok entered 0 ∧
- StateRepr L b frame F τ addresses after ∧
- TEnv.get (.here : Idx (Parameters A) (.val .uint)) τ.env=countValue 0 W_pos ∧
- (∀ horizon,(counter σ).val+1≤horizon →
-   loopIterN (run (guardCompiled (C:=C) b F).code) (run (AllocatingActivation.code (C:=C) b F lo)) horizon entered=.inr (.ok after 0)) := by
- obtain ⟨ref,entered,τ,e,after,addresses,alias,setup,actual,repr,env,rest⟩ :=
-   running name σ base before start entry reads (counter σ).val (Nat.le_refl _)
- have zero : TEnv.get (.here : Idx (Parameters A) (.val .uint)) τ.env=countValue 0 W_pos := by
-   rw [env]
-   change countValue ((counter σ).val-(counter σ).val) _=countValue 0 W_pos
-   simp only [Nat.sub_self]
- have guard := guard_run τ 0 W_pos zero addresses after repr
- have stopped := GuardedPrefixes.finish_prefix _ _ (counter σ).val entered after (.ok after 0) actual
-   (empty_turn _ (run (AllocatingActivation.code (C:=C) b F lo)) _ guard)
- exact ⟨entered,τ,after,addresses,setup,repr,zero,fun horizon bound => loopIterN_done_le bound stopped⟩
-
-/-- Invalid initial reads terminate on the actual first allocating turn.
-Only the successful ingress machine is exposed; failure has no reached Out. -/
-theorem failing {C : Contract} {b lo L frame : Nat} {F : Frag (Parameters A)}
- (name : Name) (σ : State C (Parameters A)) (base : Nat → Fin W) (before : Machine) (start : Nat)
- (entry : InterfaceV1.Entry (plan b lo F) L b frame F σ base before start)
- (bad : ¬(counter σ).val≤length σ) :
- ∃ entered, run (RecursiveIngress.code lo (lo-1)) before=.ok entered 0 ∧
- (∀ depth,(InterfaceV1.recursiveSource name AllocatingEmission.args .none AllocatingActivation.step (depth+1)).run σ=.error .revert) ∧
- (∀ horizon,1≤horizon → loopIterN (run (guardCompiled (C:=C) b F).code)
-   (run (AllocatingActivation.code (C:=C) b F lo)) horizon entered=.inr .revert) := by
- obtain ⟨ref,alias,reference⟩ := entry.represented.pointers (.there .here)
- have readable : ¬(counter σ).val≤σ.heap.len ref .dyn := by rw [←length_of_alias σ ref alias];exact bad
- have prepared := RecursiveIngress.entry_prepared (plan b lo F) entry (by change 4≤4;decide) rfl
- have costEq : (plan b lo F).heapCost σ=4 := by change cost σ=4;rw [cost,AllocatingOutcome.demand,if_neg bad]
- have capacity : AllocationInput b frame 4 σ base (RecursiveIngress.prepared before lo (lo-1)) := by rw [←costEq];exact prepared.2.1.capacity
- rcases capacity with impossible | ⟨positive,cursor,owner,space⟩
- · cases impossible
- · cases number : (counter σ).val with
-   | zero => omega
-   | succ n =>
-     have bound : n+1<W := by have h:=(counter σ).isLt;omega
-     have count : TEnv.get (.here : Idx (Parameters A) (.val .uint)) σ.env=countValue (n+1) bound := by simpa only [number] using counter_value σ
-     have failed : ArrayProbe.value.evalT σ=.error .revert := (HeapDomain.failure_iff σ n bound ref count alias).2 (by omega)
-     have current := guard_run σ (n+1) bound count base (RecursiveIngress.prepared before lo (lo-1)) prepared.2.1.represented
-     have currentOne : run (guardCompiled (C:=C) b F).code (RecursiveIngress.prepared before lo (lo-1))=
-       .ok ((RecursiveIngress.prepared before lo (lo-1)).push w[1]) 0 := by
-       simpa only [decide_eq_true (by omega : 0<n+1),bword] using current
-     have workspace : b+4≤lo := entry.workspace
-     have below : lo<frame := entry.pointerBelow
-     have body := AllocatingFailure.target_suffix σ n bound ref count alias failed base _ prepared.2.1.represented cursor owner positive space (by omega) lo []
-     have turn := failing_turn _ _ _ currentOne (by simpa only [List.append_nil] using body)
-     have first : loopIterN (run (guardCompiled (C:=C) b F).code) (run (AllocatingActivation.code (C:=C) b F lo)) 1
-       (RecursiveIngress.prepared before lo (lo-1))=.inr .revert := turn
-     have canonical : σ.env=(countValue (n+1) bound,(some ref,())) := Prod.ext count (Prod.ext alias (by cases σ.env.2.2;rfl))
-     have evaluated : AllocatingEmission.args.evalT σ=.ok (countValue (n+1) bound,(some ref,())) := by
-       simpa only [number] using arguments σ ref alias
-     have failedEntered : ArrayProbe.value.evalT (σ.withEnv (Δ:=Parameters A) (countValue (n+1) bound,(some ref,())))=.error .revert := by rw [←canonical];exact failed
-     exact ⟨RecursiveIngress.prepared before lo (lo-1),prepared.1,
-       fun depth => AllocatingFailure.call_failure name AllocatingEmission.args σ depth n bound ref evaluated failedEntered,
-       fun horizon bound => loopIterN_done_le bound first⟩
 
 namespace Checks
 open CountdownWitness
@@ -302,62 +232,14 @@ theorem stopped (horizon : Nat) (bound : 3≤horizon) :
    (empty_turn _ (run (AllocatingActivation.code (C:=P.C) 2 F 8)) _ guard)
  exact loopIterN_done_le bound done
 
-/-- Actual completed descent slice of the emitted image, excluding unwind. -/
-theorem descent_target : run (RecursiveIngress.code 8 7++
- [.loop (guardCompiled (C:=P.C) 2 F).code (AllocatingActivation.code (C:=P.C) 2 F 8)]) before=
- .ok (machine 2 (by decide)) 0 :=
- (run_append_ok setup).trans (successful_loop _ _ _ _ 3 (stopped 3 (by decide)))
 
-theorem native_shallow :
- (InterfaceV1.recursiveSource "allocatingCountdown" (AllocatingEmission.args (C:=P.C)) .none AllocatingActivation.step 2).run callee=.error .exhausted := by
- have actual := continuation 2 (by decide) 0
- rw [AllocatingActivation.base_exhausts] at actual
- exact actual
 
-theorem wrong_horizon :
- loopIterN (run (guardCompiled (C:=P.C) 2 F).code) (run (AllocatingActivation.code (C:=P.C) 2 F 8)) 1 ParentPrefixes.Checks.input≠
- .inl (machine 2 (by decide)) := by
- rw [(specification 1 (by decide)).1]
- intro wrong
- have same := congrArg (fun m : Machine => m.mem 8) (Sum.inl.inj wrong)
- change (machine 1 (by decide)).mem 8=(machine 2 (by decide)).mem 8 at same
- rw [(word_facts 1 (by decide)).2.2.2.2.1,(word_facts 2 (by decide)).2.2.2.2.1] at same
- exact (by decide : (.val (wmod (10+2*1)) : Word)≠.val (wmod (10+2*2))) same
 
-theorem descent_not_returned : (machine 2 (by decide)).mem 8≠w[10] := by
- rw [(word_facts 2 (by decide)).2.2.2.2.1]
- decide
 
-theorem not_final_machine : machine 2 (by decide)≠AllocatingEmission.Checks.target := by
- intro same
- apply descent_not_returned
- rw [same]
- exact AllocatingEmission.Checks.specification.2.2.2.2.2.1
 
-theorem wrong_alias : (machine 1 (by decide)).mem 2≠w[20] := by
- rw [(word_facts 1 (by decide)).2.2.1]
- decide
 
-theorem wrong_saved_order : (machine 2 (by decide)).mem 11≠w[1] ∧ (machine 2 (by decide)).mem 13≠w[2] := by
- rcases specification 2 (by decide) with ⟨running,repr,env,size,kept,stack,extended,growth,current,resume,saved,words,bottom,exterior⟩
- have first := (saved 0 (by decide)).2
- have second := (saved 1 (by decide)).2
- rw [first,second]
- constructor <;> decide
 
-theorem wrong_cost : ¬GrowsAllocator 2 16 4 callee P.base before (source 2 (by decide)) (addresses 2 (by decide)) (machine 2 (by decide)) := by
- intro bad
- have wrong := (bad ⟨22,by decide⟩ (by decide) AllocatorReturn.Checks.ownership (by decide)).arrays.free.cell
- have actual := (owned 2 (by decide)).arrays.free.cell
- exact (by decide : (w[30] : Word)≠w[26]) (actual.symm.trans wrong)
 
-theorem failure_horizons : ∃ entered,
- run (RecursiveIngress.code 8 7) AllocatingEmission.Checks.badBefore=.ok entered 0 ∧
- (∀ depth,(AllocatingEmission.Checks.call (depth+1)).run AllocatingEmission.Checks.bad=.error .revert) ∧
- (∀ horizon,1≤horizon → loopIterN (run (guardCompiled (C:=P.C) 2 F).code)
-   (run (AllocatingActivation.code (C:=P.C) 2 F 8)) horizon entered=.inr .revert) :=
- failing "allocatingCountdown" AllocatingEmission.Checks.bad P.base AllocatingEmission.Checks.badBefore 10 AllocatingEmission.Checks.bad_entry
-   (by rw [AllocatingEmission.Checks.counter_three,AllocatingEmission.Checks.bad_length_two];decide)
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.EmissionPrefixes

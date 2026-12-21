@@ -154,10 +154,5 @@ def make (form : Form Γ ret scope)
  required_return := returns form selected lo pointer flags
  required_bare_revert := bare_revert selected lo pointer
 
-/-- Exact-plan packaging target; make supplies the underlying producer. -/
-abbrev ProducerGoal (selected : Composition.Program b F (.cons (.call f args ret body) .nil))
- (lo pointer : Nat) (approved : InterfaceV3.Admission C Γ) :=
- {producer : InterfaceV3.PendingCallProducer b F approved (admitted selected lo pointer) f args ret body //
-  producer.plan=plan selected lo pointer}
 
 end Solidity.Backend.InternalFlow.RuntimeFrame.V3CallProducerRef

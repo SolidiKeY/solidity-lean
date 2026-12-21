@@ -65,13 +65,13 @@ A slice read inside an otherwise writable target's index is allowed.
 
 ## Tests and proof boundary
 
-`Examples/Tactics/SliceCopies.lean` supplies native execution certificates and
-rejection regressions. `Examples/Tactics/SliceCopiesImport.lean` imports the
+Examples/Tactics/SliceCopies.lean (deleted; no longer checked) supplies native execution certificates and
+rejection regressions. Examples/Tactics/SliceCopiesImport.lean (deleted; no longer checked) imports the
 modern pinned `tests/solc/SliceCopies.ast.json` fixture and exercises source
 location admission, copying, internal calls, returns, storage writes, hashes,
 narrow primitives, ordinary non-array aliases and a false assertion.
 
-`Examples/Tactics/SliceReferenceCopies.lean` checks independently compiled
+Examples/Tactics/SliceReferenceCopies.lean (deleted; no longer checked) checks independently compiled
 legacy/via-IR fixed-row source programs, including shared native source rows,
 captured-base rebinding, endpoint effects, lazy untaken failure, calls/returns,
 storage copies, signed/byte/address kinds and precise model failure classes.
@@ -143,7 +143,7 @@ preprocessing only: no core statement and no new simulation theorem.
   admitted slice allocates an independent array
   (above).
 
-Regressions: `Examples/Tactics/SliceCopies.lean` (transitive aliases, writes
+Regressions: Examples/Tactics/SliceCopies.lean (deleted; no longer checked) (transitive aliases, writes
 through array/struct/fixed-array aliases, scope exit, memory bindings
 disguised as calldata, effectful initializers).
 

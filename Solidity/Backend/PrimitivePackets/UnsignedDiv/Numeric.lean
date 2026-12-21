@@ -62,9 +62,5 @@ theorem source_mod_result (D : Source.Layout) (c : Bool) (a d v : Uint)
   rw [← hv]
   exact source_int_result D c v
 
-/-- Payload agreement belongs to the published scalar guard component. The
-symbolic compiler's `Out.revert` has no payload; it is not this byte list. -/
-theorem scalar_panic_bytes : Scalar.divisionFailure = Source.panicData .divZero := by
-  decide
 
 end Solidity.Backend.PrimitivePackets.UnsignedDiv

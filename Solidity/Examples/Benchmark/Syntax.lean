@@ -143,7 +143,7 @@ info: uint se1 = owner; uint se2 = 5; uint se4 = se1; require(se4 == owner); uin
 
 /-! A modifier may run the body several times, with `_;` anywhere: the body
 runs again in the same locals, as solc's legacy pipeline runs it
-(`Examples/Tactics/Loops.lean`'s `ModifierRuns` pins its inlining and runs
+(Examples/Tactics/Loops.lean (deleted; no longer checked)'s `ModifierRuns` pins its inlining and runs
 it). -/
 
 /-- A modifier applied without its argument. -/

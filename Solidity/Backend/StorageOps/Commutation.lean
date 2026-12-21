@@ -23,21 +23,5 @@ theorem writes_commute {K : Type} [DecidableEq K] {n : Nat}
       simp only [Slots.write, if_neg ka]
     · simp only [Slots.write, if_neg ka, if_neg kb]
 
-/-- Commutation lifted to the actual indexed array path operation. The
-indices must be distinct, but need not lie in the live prefix: retained
-aliases address the same slots across shrink/regrow operations. -/
-theorem array_puts_commute {n : Nat} {G : Schema n} {E : TypeGraph.Ty n}
-    (extent : Extent) (length : Index) (live : length.val ≤ extent.val)
-    (slots : Fin extent.val → Slot G E) (a b : Index)
-    (ha : a.val < extent.val) (hb : b.val < extent.val)
-    (different : a.val ≠ b.val) (x y : Value G E) :
-    ((TypeGraph.Step.index a).put (.array extent length live slots) x).bind
-      (fun v => (TypeGraph.Step.index b).put v y) =
-    ((TypeGraph.Step.index b).put (.array extent length live slots) y).bind
-      (fun v => (TypeGraph.Step.index a).put v x) := by
-  simp only [TypeGraph.Step.put, dif_pos ha, dif_pos hb, Option.bind_some]
-  have separate : (⟨a.val, ha⟩ : Fin extent.val) ≠ ⟨b.val, hb⟩ :=
-    fun equal => different (congrArg (fun k : Fin extent.val => k.val) equal)
-  rw [writes_commute slots _ _ separate x y]
 
 end Solidity.Backend.StorageOps

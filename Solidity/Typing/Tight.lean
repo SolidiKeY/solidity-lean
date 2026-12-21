@@ -108,12 +108,7 @@ theorem Storage.init_tight : (Storage.init C).Tight :=
     (fun _ => ⟨fun _ => ⟨rfl, rfl⟩, fun _ w hw => by rw [SList.toList_nil] at hw; exact nomatch hw⟩)
     (fun _ _ => trivial) (fun _ _ => trivial) C.vars
 
-abbrev tightInv (C : Contract) : RunInv C := heredInv C tightH
 
-theorem Prog.run_tight {Γ Γ' : Ctx} (P : Prog C Γ Γ') {σ : State C Γ}
-    {o : Out C σ.H Γ'} (hσ : (tightInv C).HoldsT σ) (h : P.run σ = .ok o) :
-    o.st.storage.Tight :=
-  Prog.run_all tightH_run SRef.okDeep P hσ h
 
 theorem reachable_tight {st : Storage C} (h : Reachable C st) : st.Tight :=
   Reachable.all tightH_run SRef.okDeep Storage.init_tight h

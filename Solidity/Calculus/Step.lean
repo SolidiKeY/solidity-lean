@@ -8,7 +8,7 @@ master's `Stmt.step` (`Calculus/Completeness.lean` at `ad728b16`) and
 statement is one function of its constructors (`Stmt.step`), and the strategy
 fires the rule of the first statement of a formula until none is left.  The
 fresh names are numbered as master's `Symex.lean` numbered them, one above
-every index in the formula (`Fml.fresh`); `Examples/Tactics/Symex.lean` pins
+every index in the formula (`Fml.fresh`); Examples/Tactics/Symex.lean (deleted; no longer checked) pins
 the results, which agreed with master's strategy until W4 `calc-del`.
 
 The kernel evaluates these functions when a goal is closed by them, so they

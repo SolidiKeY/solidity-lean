@@ -178,19 +178,7 @@ def mxNegativePrepareAt (k : Nat) {Γ : Ctx} (φ : Fml C Γ) : MxNegativePrep C 
     (fun s R b => mxNegativeAlloc k s R b) (fun _ => MxNegativePrep.id _)
   termination_by structural φ
 
-/-- Explicit prefix equation; do not unfold the recursive recursor with `simp`. -/
-theorem mxNegativePrepareAt_all (k : Nat) (x : Var) (p : PrimTy) (b : Fml C (.val p :: Γ)) :
-    mxNegativePrepareAt k (.all x p b) =
-      let r := mxNegativePrepareAt k b
-      ⟨.all x p r.body, r.changed, fun σ => forall_congr' fun v => r.exact (σ.push (t := .val p) v)⟩ := rfl
 
-theorem mxNegativePrepareAt_allocAll (k : Nat) (s : Var) (R : RefTy)
-    (b : Fml C (.mem R :: Γ)) :
-    mxNegativePrepareAt k (.allocAll s R b) = mxNegativeAlloc k s R b := rfl
-
-/-- Reserve the length atom above every binder and named root of the whole
-input before descending through its prefix. Existing intrinsic indices remain
-capture-safe; the standard fresh supply also keeps printed binders distinct. -/
 def mxNegativePrepare (φ : Fml C Γ) : MxNegativePrep C Γ φ :=
   mxNegativePrepareAt φ.fresh φ
 

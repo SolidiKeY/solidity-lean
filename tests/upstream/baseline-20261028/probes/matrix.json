@@ -7476,13 +7476,6 @@
           "endLine": 218,
           "sha256": "e452bff7f9c882940ccbabea2a51566e333c30d3617486b8338d04d32f99e4a9",
           "quote": "    Solidity.Loc C Γ T → Bool\n  | _, .val v, l => locIn F false l && valIn F v\n  | _, @Solidity.Src.copy _ _ R q _, l =>\n    static (.ref R) && leavesFit (.ref R) && spathIn F false q && locIn F false l\n  | _, .copyMem _, _ | _, .fixedCopy .., _ | _, .fixedCopyMem .., _ => false\n\n/-- A storage alias declared: unset (not readable), or bound to a path of"
-        },
-        {
-          "path": "Solidity/Examples/Tactics/ArrayShapeCopy.lean",
-          "startLine": 8,
-          "endLine": 14,
-          "sha256": "b145d9c8c6773386c3f95186dd49d30a89266daf6bf1dffd0c8498c799c0c025",
-          "quote": "/-!\n# Intrinsic fixed-array shape copies\n\nThe source remains one typed snapshot. Its converted outer shape is a term;\nthe ordinary write overlays it on the destination, retaining destination\nhistories. The adapter rules are explicit Lean-only instances of the copy\nupdates because KeY's `Struct` sort erases both outer array types."
         }
       ],
       "existingEvidence": [

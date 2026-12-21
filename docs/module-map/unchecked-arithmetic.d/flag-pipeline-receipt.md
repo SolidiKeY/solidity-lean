@@ -1,1 +1,0 @@
-| `Examples/Lowering/Total/ExecutionObservation/FlagPipelineReceipt.lean` | Actual lowering, elaboration and placement receipt for `flag = true` from `elabKernelTotal`, with the original checker state. |

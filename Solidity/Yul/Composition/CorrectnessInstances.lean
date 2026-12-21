@@ -108,19 +108,6 @@ theorem Stages.forward (C : Stages S I Asm V) (r : S.Resolved)
   rw [C.execution.agrees] at h₃
   exact ⟨h₃.1, h₃.2.2.1, h₁.2.2.2.trans (h₂.2.2.2.trans h₃.2.2.2)⟩
 
-/-- Success AND failure preserve full bytes and events at the actual bound. -/
-theorem Stages.completed (C : Stages S I Asm V) (r : S.Resolved)
-    (w : S.WellFormed r) (p : S.InProfile r) (table : Artifact)
-    (e : V.lang.Env) (he : V.lang.Allowed e) (rs : S.lang.Res)
-    (ha : S.lang.Admissible rs)
-    (hf : S.lang.Forward (S.meaning r w p table) (C.env e) rs)
-    (hg : S.lang.Guard (S.meaning r w p table) (C.env e) rs)
-    {o : Outcome} (ho : (S.lang.sem (S.meaning r w p table) (C.env e) rs).final = some o) :
-    V.lang.sem (V.load (C.emit r w p table)) e (C.need r w p table e rs) =
-      S.lang.sem (S.meaning r w p table) (C.env e) rs :=
-  (C.forward r w p table e he rs ha hf hg).2.2.final_eq ho
-
-/-- Backward execution reflects the entire prefix and its own hash premise. -/
 theorem Stages.backward (C : Stages S I Asm V) (r : S.Resolved)
     (w : S.WellFormed r) (p : S.InProfile r) (table : Artifact)
     (e : V.lang.Env) (he : V.lang.Allowed e) (rt : V.lang.Res)
@@ -174,15 +161,6 @@ def Stages.Linked (C : Stages S I Asm V) (r : S.Resolved)
     (w : S.WellFormed r) (p : S.InProfile r) (table : Artifact) : Prop :=
   C.emit r w p table = table
 
-/-- Once a producer proves linking, source meaning reads the emitted table. -/
-theorem Stages.linked_compile (C : Stages S I Asm V) (table : Artifact)
-    {i : S.Input} {r : S.Resolved} (h : S.Admitted i r)
-    (w : S.WellFormed r) (p : S.InProfile r) (hl : C.Linked r w p table) :
-    C.compileAt table i = some table := by
-  rw [C.compile_admitted table h w p]
-  exact congrArg some hl
-/-- Whole-input compiler with a supplied linking table generator. No choice or
-assumed source execution occurs in the compiler body. -/
 def Stages.compiler (C : Stages S I Asm V) (tables : S.Input → Artifact) :
     S.Input → Option Artifact := fun i => C.compileAt (tables i) i
 

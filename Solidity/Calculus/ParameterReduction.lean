@@ -79,19 +79,6 @@ def parameterReduction? (φ : Fml C []) : Option (ParameterReduction φ) := do
 
 namespace ParameterReduction
 
-/-- Keep computed layout data explicit, so elaborating a typed witness need
-not unfold the source recognizer to discover its parameter and read types. -/
-def withLayout {φ : Fml C []} (r : ParameterReduction φ) (ps : List Parameter)
-    (rs : List (Ref C)) (hp : r.parameters = ps) (hr : r.refs = rs) : ParameterReduction φ :=
-  { parameters := ps
-    distinctParameters := hp ▸ r.distinctParameters
-    refs := rs
-    distinctRefs := hr ▸ r.distinctRefs
-    arithmetic := ⟨r.arithmetic.formula, by
-      simpa only [← hp, ← hr] using r.arithmetic.width⟩
-    meaning := by
-      subst ps rs
-      exact r.meaning }
 
 structure Countermodel {φ : Fml C []} (r : ParameterReduction φ) where
   state : State C []
@@ -127,10 +114,6 @@ def countermodelOf {φ : Fml C []} (r : ParameterReduction φ)
 def countermodel {φ : Fml C []} (r : ParameterReduction φ)
     (h : r.arithmetic.guarded.decide = false) : r.Countermodel := r.countermodelOf (r.arithmetic.countermodel h)
 
-def countermodelOfCheck {φ : Fml C []} (r : ParameterReduction φ)
-    (vs : Values (Parameters.types r.parameters r.refs))
-    (h : r.arithmetic.formula.check vs.codes = false) : r.Countermodel :=
-  r.countermodelOf ⟨vs, fun hv => Bool.false_ne_true (h ▸ (AFml.check_iff _ _).2 hv)⟩
 
 def verify {φ : Fml C []} (r : ParameterReduction φ) : Sum (PLift (Fml.Valid φ)) r.Countermodel :=
   match r.arithmetic.verify with

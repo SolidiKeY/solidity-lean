@@ -63,10 +63,6 @@ def nonliteralUIntFreshField? {C : Contract} {Γ : Ctx} (φ : Fml C Γ) :
   let w ← nonliteralBound? v.x v.R v.body
   return w.cast v.eqn
 
-/-- The field schema requires a direct literal RHS; this uint-linear RHS has
-nonliteral source syntax at its root. -/
-def nonliteralUIntFreshFieldReason : String :=
-  "The fresh-field schema requires a direct literal RHS; this uint-linear RHS has a nonliteral root."
 
 def _root_.Solidity.Fml.freshStructNonliteralUIntEquation {C : Contract} {Γ : Ctx}
     (φ : Fml C Γ) : Bool := (nonliteralUIntFreshField? φ).isSome
@@ -104,9 +100,6 @@ theorem nonliteralUIntFreshField_complete {C : Contract} {Γ : Ctx} {φ : Fml C 
   | none => rw [hs] at hc; cases hc
   | some w => rfl
 
-theorem nonliteralUIntFreshField_iff {C : Contract} {Γ : Ctx} {φ : Fml C Γ} :
-    φ.freshStructNonliteralUIntEquation = true ↔ Nonempty (NonliteralUIntFreshField φ) :=
-  ⟨nonliteralUIntFreshField_witness, fun ⟨w⟩ => nonliteralUIntFreshField_complete w⟩
 
 instance nonliteralUIntFreshField_decidable {C : Contract} {Γ : Ctx} {φ : Fml C Γ} :
     Decidable (Nonempty (NonliteralUIntFreshField φ)) :=

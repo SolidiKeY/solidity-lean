@@ -145,20 +145,7 @@ def produce (origin : Name) (E : Source.Env) (loc : Source.DataLoc) :
     else none
   else none
 
-theorem produce_success (origin : Name) (E : Source.Env) (loc : Source.DataLoc)
-    (hu : UniqueNames E) (hf : FieldsOK E loc) :
-    produce origin E loc = some ⟨schema origin E loc hu hf,certificate origin E loc hu hf⟩ := by
-  simp only [produce,dif_pos hu,dif_pos hf]
 
-theorem produce_failure_fields (origin : Name) (E : Source.Env) (loc : Source.DataLoc)
-    (hf : ¬ FieldsOK E loc) : produce origin E loc = none := by
-  by_cases hu : UniqueNames E
-  · simp only [produce,dif_pos hu,dif_neg hf]
-  · simp only [produce,dif_neg hu]
 
-theorem memory_layout (origin : Name) (E : Source.Env)
-    (hu : UniqueNames E) (hf : FieldsOK E .memory) (i : Fin (nodes E).length) :
-    E.layout.fields (name E i) = (sourceFields E .memory i).map Prod.snd :=
-  (certificate origin E .memory hu hf).memory_layout i
 
 end Solidity.Lowering.V07.RecursiveGraph

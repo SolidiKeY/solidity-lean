@@ -1,7 +1,7 @@
 
 Traced-integration regression coverage. `E` =
-`Examples/ElabTotal/CallFrameIntegrationV2.lean`, `S` =
-`Syntax/Elab/CallFrameIntegrationV2.lean`; a check is named by the leading
+Examples/ElabTotal/CallFrameIntegrationV2.lean (deleted; no longer checked), `S` =
+Syntax/Elab/CallFrameIntegrationV2.lean (deleted; no longer checked); a check is named by the leading
 comment above it in `E`. Index only, not a P3 acceptance claim.
 
 Finite controls (`#guard`, concrete contracts, `FreshNames` prefixes `se/sp/ie/mv`):

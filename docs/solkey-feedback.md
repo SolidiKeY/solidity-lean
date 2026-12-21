@@ -198,7 +198,7 @@ should treat it as a point where control leaves, as Lean's does
   `lowerStatement` recurses only into a `Block` and a `ConditionStatement`,
   so in `try … { while (c) { if (x) break; } } catch { }` the `break` reaches
   `whileUnwind` unlowered. Lean's `lowerStmt` recurses into every clause of a
-  `try` (pinned in `Examples/Tactics/Loops.lean`). Suggested: recurse into a
+  `try` (pinned in Examples/Tactics/Loops.lean (deleted; no longer checked)). Suggested: recurse into a
   `TryStatement`'s clauses, and any statement holding blocks, with
   `flags == null`.
 

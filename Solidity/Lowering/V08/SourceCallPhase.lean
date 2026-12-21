@@ -60,18 +60,6 @@ theorem raw_run {E : Source.Env} {Γ : RCtx} (global : Glob E)
       cases final
       cases result <;> rfl
 
-/-- Every actual raw outcome or halt retains the caller's typed locals. No
-heap/world immutability is claimed: final state comes from the real operation. -/
-theorem caller_locals {E : Source.Env} {Γ : RCtx} (global : Glob E)
-    (point : Point E Γ) (horizon : Nat) (request : Request) :
-    ((raw global point.frame horizon request).run (point.locals, point.state)).2.1 =
-      point.locals := by
-  rw [raw_run]
-  cases h : (Source.callAddr global point.frame horizon request.receiver request.value
-    request.input request.requestedStatic).run (Source.L0 E, point.state) with
-  | mk result final => cases result <;> rfl
-
-/-- Raw bytes are captured only on a completed outcome. A halt remains a halt. -/
 theorem capture_run {E : Source.Env} {Γ : RCtx} (global : Glob E)
     (point : Point E Γ) (horizon : Nat) (request : Request) :
     (capture global point.frame horizon request).run (point.locals, point.state) =
@@ -149,12 +137,6 @@ theorem external_phase {E : Source.Env} {Γ : RCtx} {dn : DeclName}
   simp only [raw, consume, bind_assoc, pure_bind]
   rfl
 
-theorem inherited_static (frame : Fr) (request : Request) (active : frame.static = true) :
-    effectiveStatic frame request = true := by
-  simp only [effectiveStatic, active, Bool.or_true]
 
-theorem requested_static (frame : Fr) (request : Request)
-    (active : request.requestedStatic = true) : effectiveStatic frame request = true := by
-  simp only [effectiveStatic, active, Bool.true_or]
 
 end Solidity.Lowering.V08.SourceCallPhase

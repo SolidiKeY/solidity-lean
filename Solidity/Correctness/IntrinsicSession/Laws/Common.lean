@@ -120,7 +120,6 @@ abbrev Bound.upto (k : Nat) : Bound := { horizon := k }
 variable {F : Fixed} {x : Start} {e : SessionEnv} {r r' : Bound} {h : List Event} {n : Nat}
   {w : World (catalog x.code.contracts)} {a : Action}
 
-theorem good_iff : Good (spec F) r ↔ r.NoFail := ⟨And.right, fun noFail => ⟨trivial, noFail⟩⟩
 theorem good_upto (F : Fixed) (k : Nat) : Good (spec F) (Bound.upto k) :=
   ⟨trivial, rfl, fun _ => rfl⟩
 theorem upto_le {a b : Nat} (le : a ≤ b) : Bound.upto a ≤ Bound.upto b := ⟨le, rfl, rfl⟩
@@ -134,22 +133,7 @@ theorem good_directed (good : Good (spec F) r) (good' : Good (spec F) r') :
     ∃ r'', Good (spec F) r'' ∧ (spec F).lang.resLE.le r r'' ∧ (spec F).lang.resLE.le r' r'' :=
   directed good good'
 
-theorem le_iff : (spec F).lang.resLE.le r r' ↔ r ≤ r' := Iff.rfl
-theorem noFail_iff : (spec F).NoFail r ↔ r.NoFail := Iff.rfl
-theorem view_boundary : (view F).Boundary = Boundary F := rfl
 theorem sem_eq : (spec F).lang.sem x e r = (runOf F x e r).pfx := rfl
-theorem worlds_eq :
-    (spec F).worlds x e r = (runOf F x e r).worlds.map fun w => ⟨x.code, .boundary w⟩ := rfl
-theorem hashed_eq : (spec F).hashed x e r =
-    x.stored ++ (runOf F x e r).frames.flatMap fun f => f.inputs.hashed := rfl
-theorem slotHashed_eq : (spec F).slotHashed x e r =
-    x.stored ++ (runOf F x e r).frames.flatMap fun f => f.inputs.slots := rfl
-theorem forward_iff : (spec F).lang.Forward x e r ↔
-    r.NoFail ∧ distinctCount ((spec F).hashed x e r) < hashBound := Iff.rfl
-theorem guard_iff : (spec F).lang.Guard x e r ↔
-    HashPremise F ((spec F).hashed x e r) ((spec F).slotHashed x e r) := Iff.rfl
-
-/-- The one-action step of `Step.lean` at a bound without resource failure. -/
 noncomputable abbrev act (F : Fixed) (x : Start) (e : SessionEnv) (h : List Event) (n : Nat)
     (w : World (catalog x.code.contracts)) (a : Action) : StepOut (catalog x.code.contracts) :=
   step x.code.entry F wire (Bound.upto 0) e h n w a

@@ -251,22 +251,6 @@ def testFormula (N : Lean.Name) (r : ImportRow) : TermElabM Expr := do
   if φ.hasSorry then throwError "the specification does not elaborate"
   return φ
 
-/-- The same tails premise used by source verification, for inspection. -/
-def testTailMode (N : Lean.Name) (r : ImportRow) (tail : TailMode) (φ : Expr) :
-    TermElabM TailMode := do
-  if tail != .clean || r.tag == .specified then return .solc
-  if ← hasCallRec N (← Symex.evaluable φ) then return .solc
-  return if ← callsBackE N φ then .solc else .clean
-
-/-- Whether a proof tree of the ordinary calculus can describe this obligation. -/
-def testOrdinaryTree (N : Lean.Name) (φ : Expr) : TermElabM Bool := do
-  if ← hasCallRec N (← Symex.evaluable φ) then return false
-  return !(← callsBackE N φ)
-
-initialize registerTraceClass `Solidity.Frontend.testingStrategy
-
-/-- Count at most `remaining` existing expression nodes, without unfolding or
-re-evaluating the typed formula. This selects a checking strategy only. -/
 private def expressionNodesLeft : Expr → Nat → Nat
   | _, 0 => 0
   | .app f a, n + 1 => expressionNodesLeft a (expressionNodesLeft f n)

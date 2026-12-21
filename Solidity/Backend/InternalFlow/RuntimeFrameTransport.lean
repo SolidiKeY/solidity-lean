@@ -69,27 +69,4 @@ theorem target_return {b L frame : Nat} {F : Frag Γ}
   exact statement_endpoint checked repr room capacity _
     (call_return args ret body.ext body.runR caller arguments evaluated out executed)
 
-/-- The actual recursive-call CONSTRUCTOR receives the same exact checked
-frame endpoint. This does not turn a finite supplied thunk into an unbounded
-source/target recursion theorem. -/
-theorem target_recursive_return {b L frame : Nat} {F : Frag Γ}
-    (f : Name) (d : Nat) (args : Args C Γ ps) (ret : CallRet Γ rs Δ)
-    (body : Unit → Prog C (rs ++ ps) (rs ++ ps))
-    (checked : Calls.Statement b F (.callRec f d args ret body))
-    (caller : State C Γ) (arguments : TEnv C caller.H ps)
-    (evaluated : args.evalT caller = .ok arguments)
-    (out : Solidity.Out C (ret.enterT (caller.withEnv arguments)).st.H (rs ++ ps))
-    (executed : (body ()).runR (ret.enterT (caller.withEnv arguments)).st = .ok out)
-    {base : Nat → Fin W} {machine : Machine}
-    (repr : StateRepr L b frame F caller base machine)
-    (room : b + checked.need ≤ frame)
-    (capacity : AllocationInput b frame (checked.cost caller) caller base machine) :
-    ∃ target addresses,
-      Evm.run checked.code machine = .ok target 0 ∧
-      StateRepr L b frame checked.frag (exported ret (body ()).ext caller arguments out).st addresses target ∧
-      target.stack = machine.stack ∧ BaseExtends caller.H base addresses ∧
-      GrowsAllocator b frame (checked.cost caller) caller base machine
-        (exported ret (body ()).ext caller arguments out).st addresses target := by
-  exact statement_endpoint checked repr room capacity _
-    (call_return args ret (body ()).ext (body ()).runR caller arguments evaluated out executed)
 end Solidity.Backend.InternalFlow.RuntimeFrame

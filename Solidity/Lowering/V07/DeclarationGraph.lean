@@ -66,32 +66,8 @@ structure DeclarationGraph (E : Source.Env) (loc : Source.DataLoc) {n : Nat}
 namespace DeclarationGraph
 variable {E : Source.Env} {loc : Source.DataLoc} {n : Nat} {G : TypeGraph.Schema n}
 
-theorem identity_reflection (c : DeclarationGraph E loc G) (i j : Fin n) :
-    c.sourceIndex i = c.sourceIndex j ↔ i = j := by
-  constructor
-  · intro h
-    apply G.declId_injective
-    rw [c.identity, c.identity, h]
-  · intro h
-    rw [h]
 
-theorem field_count (c : DeclarationGraph E loc G) (i : Fin n) :
-    (c.sourceFields i).length = (G.fields i).length := by
-  have h := c.fields_relate i
-  generalize c.sourceFields i = xs at h ⊢
-  generalize G.fields i = ys at h ⊢
-  induction h with
-  | nil => rfl
-  | cons _ _ _ ih => exact congrArg Nat.succ ih
 
-theorem field_names (c : DeclarationGraph E loc G) (i : Fin n) :
-    (c.sourceFields i).map Prod.fst = (G.fields i).map Prod.fst := by
-  have h := c.fields_relate i
-  generalize c.sourceFields i = xs at h ⊢
-  generalize G.fields i = ys at h ⊢
-  induction h with
-  | nil => rfl
-  | cons name _ _ ih => exact congr (congrArg List.cons name) ih
 
 theorem memory_layout (c : DeclarationGraph E .memory G) (i : Fin n) :
     E.layout.fields (c.sourceName i) = (c.sourceFields i).map Prod.snd := by

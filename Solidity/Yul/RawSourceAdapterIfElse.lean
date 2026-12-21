@@ -127,41 +127,5 @@ theorem correct {ctx returns modifier u condition yes no}
           | memRef impossible _ | storRef impossible _ | cdRef impossible _ => cases impossible
 
 
-/-- Concrete executable constructor; its correspondence field is proved above. -/
-def adapter {ctx returns modifier u condition yes no}
-    (test : LocalBoolControl.Supported ctx.env ctx.tys condition)
-    (one : RawSourceAdapter.Adapter ctx returns modifier u yes)
-    (two : RawSourceAdapter.Adapter ctx returns modifier u no) :
-    RawSourceAdapter.Adapter ctx returns modifier u (.ifElse condition yes no) :=
-  ⟨run test one two,correct test one two⟩
-
-/-- Final concrete sequence-branch instantiation, no caller execution law. -/
-theorem concrete_sequences {ctx returns modifier u condition yes no}
-    (test : Solidity.Yul.LocalBoolControl.Supported ctx.env ctx.tys condition)
-    (one : Solidity.Yul.RawControlSequence.Supported ctx returns modifier u yes)
-    (two : Solidity.Yul.RawControlSequence.Supported ctx returns modifier u no)
-    (glob : Solidity.Source.Glob ctx.env) (frame : Solidity.Source.Fr)
-    (fuel nps : Nat) (ph : Option (Solidity.Source.Ph ctx.env))
-    (state : Solidity.Yul.RawFrame.State ctx)
-    (same : Solidity.Yul.RawCoherent.coherent state = true) :
-    Solidity.Yul.RawCoherent.coherent
-        (Solidity.Yul.RawSourceAdapterIfElse.run test
-          (Solidity.Yul.RawSourceAdapter.block (Solidity.Yul.RawSourceAdapter.sequence one))
-          (Solidity.Yul.RawSourceAdapter.block (Solidity.Yul.RawSourceAdapter.sequence two)) fuel state).2 = true ∧
-      (Solidity.Source.execS glob frame fuel nps ph
-        (Solidity.Source.RStmt.ifElse condition (.block yes) (.block no)) state.clean).run
-        (Solidity.Source.L0 ctx.env,state.world) =
-          Solidity.Yul.RawLoopBody.represented
-            (Solidity.Yul.RawSourceAdapterIfElse.run test
-              (Solidity.Yul.RawSourceAdapter.block (Solidity.Yul.RawSourceAdapter.sequence one))
-              (Solidity.Yul.RawSourceAdapter.block (Solidity.Yul.RawSourceAdapter.sequence two)) fuel state) := by
-  first
-  | simp only [Solidity.Yul.RawSourceAdapterIfElse.correct test
-      (Solidity.Yul.RawSourceAdapter.block (Solidity.Yul.RawSourceAdapter.sequence one))
-      (Solidity.Yul.RawSourceAdapter.block (Solidity.Yul.RawSourceAdapter.sequence two))
-      glob frame fuel nps ph state same, and_self]
-  | decide
-  | omega
-  | rfl
 
 end Solidity.Yul.RawSourceAdapterIfElse

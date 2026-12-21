@@ -7,11 +7,7 @@
 | `Lowering/V08/SourceTransient*` | Source transient-storage runs: reentry, owner rollback and commit, payments and rethrow, with controls. |
 | `Calculus/CallFunctionAffine.lean` | VA2 checked call-family consumer (AU04): checked affine power coefficients, early-overflow preservation and exact shared-leaf cases |
 | `Tools/CallFunctionShare.lean` | Stable explicit API aliases and original-walk versus whole-leaf measurements |
-| `Examples/Tactics/CallFunctionAffine.lean` | Inhabited order, zero, word-edge, overflow and false-result controls |
-| `Examples/Tactics/CallFunctionShare.lean` | Actual parsed non-offset call-family source proofs and old/new leaf pins |
-| `Examples/Tactics/CallFunctionShareControls.lean` | Parsed countermodels and transactional profile/no-shrink refusal controls |
 | `Calculus/CloseCallSharing.lean` | Bounded default leaf consumer; synchronous internal profile certificates and disjoint plain/joined routes |
-| `Examples/Tactics/CallSharingDefault.lean` | Closer-only import, default source proofs, named leaf and joined-call controls |
 | `Bridge/SolidityBridge/RoadmapV15/P10/{ArithmeticShiftConsumer,BalanceEnvironmentConsumer,BalanceWarmTransport,BinaryGuards,BitwiseConsumer,BitwiseFixtures,BitwiseWords,BlockMetadata,BooleanNotConsumer,BooleanNotFixtures,BooleanNotWords,ByteObservation,CalldataExtent,CodeExtent,CountedAppend,DecoderAgreement,EnvironmentGuards,EnvironmentObservationProducer,EnvironmentObservationWitness,EnvironmentSelection,EnvironmentTasksV1,EqualityConsumer,Execution,ExponentConsumer,ExternalCodeExtent,FrozenInterface,FrozenWitness,HeaderEnvironment,IndexedRefusalInterfaceV1,InequalityConsumer,InstructionSelectionAgreement,InstructionSelectionRefusal,InstructionSelectionSequence,InstructionSelectionStop,Interface,InvocationEnvironment,JumpMemberConsumer,JumpZeroConsumer,LogicalShiftConsumer,LogicalShiftExecution,LogicalShiftFixtures,LogicalShiftLayout,LogicalShiftWords,MachineObservation,MetadataPushConsumer,Modular,NegationBody,NegationSourceConsumer,NegationTest,NonbranchTables,PopConsumer,PushDecoderAgreement,PushFamily,ReturnCopyBounds,ReturnSizeObservation,SelfBalanceTransport,SignExtensionAllWitness,SignExtensionConsumer,SignExtensionPositive,SignExtensionPositiveWitness,SignExtensionResidueWitness,SignedCleanupAlignment,SignedCleanupComposition,SignedCleanupFixtures,SignedCleanupSites,SignedCleanupTail,SignedCompositionFixtures,SignedDivisionConsumer,SignedGeConsumer,SignedLeExecution,SignedLeFixtures,SignedLeLayout,SignedLePrimitive,SignedLeWord,SourceWordBytes,StackFamilyConsumer,StorageChaseCost,StorageChaseExecution,StorageChaseFixtures,StorageChaseLayout,StorageOwnerFixtures,StorageReadConsumer,StorageWarmTransport,UintNotConsumer,UintNotFixtures,UintNotWords,UnsignedCleanupExecution,UnsignedCleanupFixtures,UnsignedCleanupLayout,UnsignedDivisionConsumer,UnsignedNonStrictConsumer,UnsignedOrderConsumer,WordPushConsumer,WordPushFixtures,WrappingArithmeticConsumer,WrappingArithmeticFixtures,WrappingArithmeticWords}` | Fetched-opcode agreement: each Backend instruction decoded, charged and executed on the reference EVM State with explicit gas and stack bounds, plus the frozen interface. |
 | `Bridge/SolidityBridge/RoadmapV15/P10/*Controls` | Populated whole-State witnesses and gas, fuel, stack and order refusals for the fetched-opcode agreement proofs. |
 | `Bridge/SolidityBridge/RoadmapV15/WordByteTransport.lean` | Reused pure backend immediate/word/byte transport; unchanged original owned proof package. |
@@ -24,11 +20,7 @@
 |---|---|
 | `Backend/InternalFlow/{RuntimeFrameBytes,RuntimeFrameCallAgreement,RuntimeFrameCapturedProgram,RuntimeFrameCapturedReference,RuntimeFrameCodeEquality,RuntimeFrameComposition,RuntimeFrameContext,RuntimeFrameFootprint,RuntimeFrameInterfaceV1,RuntimeFrameInterfaceV2,RuntimeFrameInterfaceV3,RuntimeFrameMutation,RuntimeFrameNested,RuntimeFrameNoneProducer,RuntimeFrameReference,RuntimeFrameReferenceProgram,RuntimeFrameRestore,RuntimeFrameRestoredRepresentation,RuntimeFrameResult,RuntimeFrameResultAgreement,RuntimeFrameSaved,RuntimeFrameSemantics,RuntimeFrameStack,RuntimeFrameTarget,RuntimeFrameTransport}` | Runtime frames of internal calls: saved and restored context, results, references and the frozen frame interfaces. |
 | `Backend/InternalFlow/RuntimeFrameV3*` | Version-3 runtime frames: allocating, argument, guarded, recursive and unwinding call producers over actual execution. |
-| `Backend/StructuredFlow/BranchSelector.lean`, `Backend/StructuredFlow/ExitSelector.lean`, `Backend/StructuredFlow/CoreScopes.lean`, `Backend/StructuredFlow/CoreSequence.lean` | Target branch/exit selectors and core-compiler scope adapters ([roadmap-g36-structured-flow](../feature-work/roadmap-g36-structured-flow.md)). |
 | `Backend/StructuredFlow/{Branch,Exit,CoreScope,CoreSequence}Controls.lean` | Concrete selector, exit and scope controls. |
-| `Backend/InternalDispatch.lean`, `Backend/InternalDispatch/Typed.lean`, `Backend/InternalDispatch/Agreement.lean`, `Backend/InternalDispatch/Chain.lean` | Typed dispatch tables, full-signature checks and the typed equality-guard chain (not emitted bytecode). |
-| `Backend/InternalDispatch/FrozenV1.lean`, `Backend/InternalDispatch/FrozenV2.lean`, `Backend/InternalDispatch/FrozenV3.lean` | Dispatch consumers of the frozen P1 v1–v3 `Pending*` families; v3 transports an approved input through profile agreement and coverage. |
-| `Backend/InternalDispatch/Controls.lean`, `Backend/InternalDispatch/FrozenV1Controls.lean`, `Backend/InternalDispatch/FrozenV2Controls.lean`, `Backend/InternalDispatch/FrozenV3Controls.lean` | Source-backed selector controls and refusals; empty-domain refusal for v3. |
 ## P9 checked call graphs and Source preservation/progress
 See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [source-preservation-allocations.md](../feature-work/source-preservation-allocations.md) and [source-progress-checked.md](../feature-work/source-progress-checked.md).
 
@@ -56,8 +48,6 @@ See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [sourc
 | `Source/FailureResources.lean` | Failure-point bound algebra; `no_horizon_retraction`; not wired into execution. |
 | `Lowering/P8b/Frozen.lean`, `Lowering/P8b/P8aInterface.lean` | Frozen P8b consumer signatures over `Lowering` and P8a `Producer`; model instance `planLowering` in `P8/PlanWitness.lean`. |
 | `Lowering/P8b/Domain.lean` | Structural pass/dom/agrees for a given emitter; `assemble`; wrong-emitter refutation. |
-| `Lowering/P8b/Controls.lean` | Toy identity certificate, wrong-emitter refusal, loop divergence. |
-| `Backend/FunctionValues/RuntimeConstruction.lean` | Bounded checkpoint; scope and retained premises are stated in the module. |
 | `Backend/FailurePaths/{CheckedGuards,CheckedGuardsControls,FramedEmission,FramedEmissionControls,Guard*,LocalGuardSelection,LocalGuardSelectionControls,Logical*,ReasonCodec,ReasonCodecControls,Relational*,RuntimeGuard,RuntimeGuardControls,TransientCallback,TransientComposition,TransientSharing,TransientSharingControls}` | Failure-path checkpoints for internal calls and storage reads; scope and retained premises are stated in each module. |
 | `Backend/Executable/{ConstructorArgumentObservations,ConstructorLocalArguments}` | Bounded checkpoint; typed scope and retained premises are in the module. |
 | `Backend/StructuredFlow/{MappedCondition,MappedConditionControls}` | Bounded checkpoint; typed scope and retained premises are in the module. |
@@ -79,19 +69,15 @@ See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [sourc
 | `Frontend/C3Exactness/{Controls,Trace}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Examples/{DecisionHashFamilyCheck,DecisionHashFiveChain,FixedArrayFloor}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/PrimitivePackets/CheckedSub/*` | Checked uint256 subtraction: source, selected code, target, agreement and controls. |
-| `Backend/CalldataPackets/RawUintN/Execution.lean` | Calldata uintN[] to memory copy; exact run, dirty-word revert, success iff all words fit. |
 | `Backend/CalldataPackets/RawInt/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Calculus/DecisionGivenHeapExtension.lean` | Extended given-heap decider always produces an answer (isSome); adds only the reflexive literal-read family. |
 | `Calculus/DecisionGivenHeapReason.lean` | Only the syntactically reflexive single literal read family `box x. read(key) = read(key)`. |
 | `Backend/CalldataPackets/RawAddress/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Frontend/SolcJson/IrImport.lean` | Extractor reproduces an already-given lookup selection; no completeness of selectContract against lookup. |
-| `Backend/CalldataPackets/RawUintN/Controls.lean` | Raw uintN[] calldata-to-memory decoding controls (no masking, dirty/truncated entries, uint248 top), no storage content. |
-| `Calculus/FixedArrayFloor.lean` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/CalldataPackets/RawBool/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/PrimitivePackets/SignedCast/CastSource.lean` | Existing Source local signed casts at all approved byte widths, retaining the exact input state. |
 | `Backend/PrimitivePackets/SignedCast/Selected.lean` | Total public compiler selection at all approved signed byte widths, with no supplied certificate. |
 | `Backend/PrimitivePackets/SignedCast/Target.lean` | Selected intrinsic execution with complete caller frame and separate SIGNEXTEND/Source-wrap equality. |
 | `Backend/PrimitivePackets/SignedCast/Agreement.lean` | Source origin through selected code under explicit initial local-family and full representation premises. |
-| `Backend/PrimitivePackets/SignedCast/CastControls.lean` | Populated narrowing/widening, boundary, both-pipeline and wrong-width/index/tail controls. |
 
 

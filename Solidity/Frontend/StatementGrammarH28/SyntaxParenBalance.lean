@@ -586,8 +586,6 @@ theorem syntax_yield_parenBalanced {c : Cat} (s : Syn c) :
 theorem expression_yield_parentheses (e : Syn .expr) :
     PrEnsures e.yield ParenBalancedParts := syntax_yield_parenBalanced e rfl
 
-theorem statement_yield_parentheses {k : SCtx} (s : Syn (.stmt k)) :
-    PrEnsures s.yield ParenBalancedParts := syntax_yield_parenBalanced s rfl
 
 theorem expression_parenthesis_header_split (e f : Syn .expr)
     (L M N P : List Choice) (xs ys : List (List Tok)) (rest tail : List Tok)

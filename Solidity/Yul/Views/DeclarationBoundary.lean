@@ -55,17 +55,6 @@ theorem DeclaredArrayStruct.disjoint {E root base} (d : DeclaredArrayStruct E ro
     ComponentsDisjoint d.first (base.val*32) d.members d.nextByte :=
   disjoint_at_roundSlot _ _ _
 
-theorem DeclaredArrayStruct.boundaries {E root base} (d : DeclaredArrayStruct E root base) :
-    d.first.endByte (base.val*32) ≤ d.nextByte ∧ d.nextByte % 32 = 0 ∧
-    d.members.endByte d.nextByte ≤ d.endByte ∧ d.endByte % 32 = 0 :=
-  ⟨(roundSlot_spec _).1,(roundSlot_spec _).2.2,(roundSlot_spec _).1,(roundSlot_spec _).2.2⟩
 
-theorem DeclaredArrayStruct.roundtrip {E root base} (d : DeclaredArrayStruct E root base)
-    (arrayData : Source.DataList E.layout (List.replicate d.count d.element))
-    (structData : Source.DataList E.layout (d.fields.map Prod.snd))
-    (m mid out : ByteView) (arrayEncoded : d.first.encode arrayData (base.val*32) m = some mid)
-    (structEncoded : d.members.encode structData d.nextByte mid = some out) :
-    d.first.decode (base.val*32) out = some arrayData ∧ d.members.decode d.nextByte out = some structData :=
-  composed_roundtrip _ _ _ _ d.disjoint _ _ _ _ _ arrayEncoded structEncoded
 
 end Solidity.Yul.Views

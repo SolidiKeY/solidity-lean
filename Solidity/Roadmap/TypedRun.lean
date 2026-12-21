@@ -25,13 +25,5 @@ def Pipeline.order : Pipeline → EvalOrder
 /-- The evaluation order of an input: its pipeline's. -/
 def SourceSpec.order (S : SourceSpec) (i : S.Input) : EvalOrder := (S.pipeline i).order
 
-/-- One typed run as a resourced family with no events, completing with the
-typed result. -/
-def typedRunPrefixes {C : Contract} {Γ Γ' : Ctx} (P : Prog C Γ Γ') (σ : State C Γ) :
-    Prefixes Nat Unit (TRes (State C Γ')) := fun n =>
-  match Prog.runF n P σ with
-  | .error .diverge => ⟨[], none⟩
-  | .error e => ⟨[], some (.error e)⟩
-  | .ok o => ⟨[], some (.ok o.st)⟩
 
 end Solidity.Roadmap

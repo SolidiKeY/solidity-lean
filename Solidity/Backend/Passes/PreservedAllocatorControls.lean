@@ -1,5 +1,6 @@
 import Solidity.Backend.Passes.ReferenceObjectCertificate
-import Solidity.Backend.Passes.HeapApplication
+import Solidity.Backend.Passes.HeapBoundaryControls
+import Solidity.Backend.Passes.ValueCertificate
 
 /-! A real nonidentity object pass followed by a fresh allocating suffix.
 The prefix allocator is reached from actual construction, not assumed as

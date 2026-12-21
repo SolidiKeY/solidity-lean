@@ -82,35 +82,6 @@ def make (selected : Composition.Program b F (.cons (.call f args .none body) .n
  required_return := returns selected lo pointer flags
  required_bare_revert := bare_revert selected lo pointer
 
-/-- Failure-specialized producer, not an assertion of exclusively failing
-source behavior or restored execution after a failure. -/
-def make_failure (selected : Composition.Program b F (.cons (.call f args .none body) .nil))
- (lo pointer : Nat)
- (reverting : InterfaceV2.RevertingEntry b F (.call f args .none body) (plan selected lo pointer)) :
- InterfaceV2.PendingBareRevertProducer b F (.call f args .none body) where
- plan := plan selected lo pointer
- required_reverting_entry := reverting
- required_bare_revert := bare_revert selected lo pointer
-
-/-- All quotation indices of ONE existing fixed thunk use the same checked
-code. This follows the existing callRec equation, not unbounded recursion. -/
-def make_fixed {C : Contract} {Γ ps : Ctx} {b : Nat} {F : Frag Γ}
- {f : Name} {args : Args C Γ ps} (thunk : Unit → Prog C ps ps)
- (selected : Composition.Program b F (.cons (.call f args .none (thunk ())) .nil))
- (lo pointer : Nat) (flags : InterfaceV1.NoAliasPromotion F selected.checked.frag .refl)
- (successful : InterfaceV2.SuccessfulEntry b F (.call f args .none (thunk ())) (plan selected lo pointer)) :
- InterfaceV2.PendingFixedCallRecProducer b F f args .none thunk where
- plan := plan selected lo pointer
- required_successful_entry := by
-  intro d
-  obtain ⟨L,frame,caller,base,machine,start,out,entry,source⟩ := successful
-  exact ⟨L,frame,caller,base,machine,start,out,entry,source⟩
- required_return := by
-  intro d L frame caller base machine start entry out source
-  exact returns selected lo pointer flags L frame caller base machine start entry out source
- required_bare_revert := by
-  intro d L frame caller base machine start entry source
-  exact bare_revert selected lo pointer L frame caller base machine start entry source
 
 theorem init_flag {Γ : Ctx} {t : LTy} (index : Idx Γ t) : (Frag.init Γ).get index=.ok := by
  induction index with

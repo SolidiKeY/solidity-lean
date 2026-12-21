@@ -13,14 +13,7 @@ def functions (res : Resolution) : List Decl :=
 def checkFunctions (res : Resolution) (G : Glob res.env) (c : String) : Bool :=
   check res G c (functions res)
 
-theorem functions_mem (res : Resolution) (d : Decl) :
-    d ∈ functions res ↔ d ∈ res.unit.decls ∧ d.kind = .function := by
-  simp only [functions, List.mem_filter, decide_eq_true_eq]
 
-theorem functions_sound (el : Elaborated) (G : Glob el.res.env) (hG : G.prog = el.prog)
-    (c : String) (hc : checkFunctions el.res G c = true) :
-    CallsOK (fun d => d ∈ functions el.res) G c :=
-  check_sound el G hG c _ hc
 
 theorem functions_from_elaborate (res : Resolution)
     (ha : (Source.elaborate res).isSome = true) (G : Glob res.env)

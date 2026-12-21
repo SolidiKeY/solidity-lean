@@ -52,27 +52,7 @@ theorem source_success {state : State C Γ} {out : Solidity.Out C state.H Δ}
   rw [Prog.run_cons_ok blockRun]
   rfl
 
-theorem source_error {state : State C Γ} (halt : THalt) :
-    (program P).run state = .error halt ↔ P.run state = .error halt := by
-  cases hs : P.run state with
-  | ok out =>
-    rw [source_success hs]
-    simp only [reduceCtorEq]
-  | error reason =>
-    have blockError : (Stmt.block P).run state = .error reason := by
-      change (P.run state).map (fun o => (⟨o.st.drop P.ext, o.ext⟩ : Solidity.Out C state.H Γ)) = _
-      rw [hs]
-      rfl
-    have outerError : (program P).run state = .error reason := by
-      show TRun.seq (Stmt.block P).runR Prog.nil.runR state = _
-      simp only [TRun.seq, Solidity.Stmt.run] at blockError ⊢
-      rw [blockError]
-    rw [outerError]
-    simp only [Except.error.injEq]
 
-theorem target_error (body : CompiledProg b F P) (machine : Machine) (halt : Evm.Out) :
-    run (compiled body).code machine = halt ↔ run body.code machine = halt := by
-  rw [code]
 
 theorem shared (body : CompiledProg b F P) {entry : State C Γ}
     {machine : Machine} {base : Nat → Fin W}

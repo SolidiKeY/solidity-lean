@@ -92,16 +92,5 @@ theorem assignment_transport (fromBits : Nat) (fromValid : fromBits % 8 = 0 ∧ 
   rw [readA,family.read a x hx readA] at post
   exact post
 
-theorem assignment_extension (fromBits : Nat) (fromValid : fromBits % 8 = 0 ∧ 8 ≤ fromBits ∧ fromBits ≤ 256) {C : Contract} {Γ Δ : Ctx}
-    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
-    (target : State C Γ) (i a : Idx Γ (.val .uint))
-    (x : Int) (hx : (ty fromBits fromValid).lo ≤ x ∧ x ≤ (ty fromBits fromValid).hi)
-    (read : TEnv.get a target.env = integerValue (ty fromBits fromValid) x hx)
-    (thin : Thin Γ Δ) (extra : TEnv C target.H Δ) :
-    ((assignedOperand bits i a).wk thin).run (target.lift thin extra) =
-      liftedT₂ thin extra (.ok ((⟨target.setLocal i (integerValue (ty fromBits fromValid) x hx),List.prefix_refl _⟩ : Out C target.H Γ),
-        SVal.prim (integerValue (ty bits valid) ((ty bits valid).wrap x) ((ty bits valid).wrap_mem x)))) := by
-  rw [DeferredSource.Operand.run_wk,assigned_run fromBits fromValid target bits valid i a x hx read]
-  rfl
 
 end Solidity.Lowering.V07.UnsignedWidthCasts

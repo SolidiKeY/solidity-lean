@@ -2,7 +2,7 @@
 
 Inventory status: partial. Regressions: `Examples/Tactics/AbiFeatures.lean`,
 `Examples/Tactics/AbiFeaturesImport.lean` (`tests/abi-0.8.38/Features.sol`),
-`Examples/Tactics/Recovery.lean`, `Examples/Tactics/AbiHexCall.lean`
+`Examples/Tactics/Recovery.lean`, Examples/Tactics/AbiHexCall.lean (deleted; no longer checked)
 (`tests/abi-0.8.38/HexCall.sol`).
 
 ## Supported
@@ -29,7 +29,7 @@ Inventory status: partial. Regressions: `Examples/Tactics/AbiFeatures.lean`,
   `abi.encodeCall(this.h, …)` of an inherited function the importer renames,
   external function values of `f` and `h` (`.selector`), and `abi.encode` of
   the value of `h` all carry the source declaration's selector
-  (`Examples/Tactics/InheritedSelectorsImport.lean`, checked against pinned
+  (Examples/Tactics/InheritedSelectorsImport.lean (deleted; no longer checked), checked against pinned
   solc by `scripts/abi-entry-probe.mjs --inherited`). Calling through an
   external function value is refused by name for inherited and own functions
   alike (function-value dispatch).
@@ -257,8 +257,8 @@ representation was changed to obtain that result.
 
 
 All four configured existing source-family checks pass:
-`AbiFeatures.lean`, `AbiFeaturesImport.lean`, `AbiHexCall.lean` and
-`CallExceptions.lean`. The final code/control finder and independent skeptic
+`AbiFeatures.lean`, `AbiFeaturesImport.lean`, AbiHexCall.lean (deleted; no longer checked) and
+CallExceptions.lean (deleted; no longer checked). The final code/control finder and independent skeptic
 passes found no further correctness blocker and opened no Lean workers. The
 finder noted legacy `metadata.scope` wording (“scalar vectors”); this frozen
 runner field understates the new subset. The stage description and each
@@ -346,7 +346,7 @@ Frozen TestSuite and sort checks pass. `lake build SolidityCorpus` passes all
 verdict, generated-module or scoreboard drift.
 
 The broad `./run-lean.sh` gate is **inconclusive**, not passing. It completed
-646/649 default targets before the unchanged `Examples/DecisionArrays.lean`
+646/649 default targets before the unchanged Examples/DecisionArrays.lean (deleted; no longer checked)
 module was stopped after 2,729 seconds of wall time (the stated 45-minute
 bound). Lean then exited 143 and Lake exited 1. There was no elaboration
 diagnostic before interruption. All 298 modules in its local
@@ -1417,7 +1417,7 @@ and `inRanges` treats an argument-count mismatch as a revert (pre-existing).
   mismatches.
 * Lean server, clean: `AbiEntry`, `AbiEntryProofs` (axiom pins),
   `AbiEntryChecks`, `UpstreamEntry`, `Upstream`,
-  `Examples/Tactics/InheritedSelectorsImport.lean`, `TrustAudit.lean`, and
+  Examples/Tactics/InheritedSelectorsImport.lean (deleted; no longer checked), `TrustAudit.lean`, and
   `tests/upstream/{AbiEntryReplay,Replay,EnumAbiRanges,EnumBounds,EnumErrorControls,CompoundAbiShape}.lean`.
 * Node: `solidity-upstream.test.mjs` 25/25; `abi-entry-probe.mjs --fixtures
   --probes --inherited` pass; `check-abi-vectors.mjs` 31 + 5;

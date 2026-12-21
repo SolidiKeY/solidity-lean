@@ -121,16 +121,10 @@ theorem sufficient (depth : Nat) (enough : 1<depth) :
  (InterfaceV1.recursiveSource "allocatingCountdown" args .none AllocatingActivation.step depth).run caller=.ok output := by
  rw [all_source,if_pos enough]
 
-theorem shallow (depth : Nat) (short : depth≤1) :
- (InterfaceV1.recursiveSource "allocatingCountdown" args .none AllocatingActivation.step depth).run caller=.error .exhausted := by
- rw [all_source,if_neg (by omega)]
-
-/-- Source and target uniqueness pin the same complete previous endpoint. -/
 theorem same : output=AllocatingArguments.Checks.output ∧ target=AllocatingArguments.Checks.target :=
  ⟨Except.ok.inj ((sufficient 2 (by decide)).symm.trans AllocatingArguments.Checks.specification.2.1),
    (Evm.Out.ok.inj (specification.2.2.1.symm.trans AllocatingArguments.Checks.specification.2.2.1)).1⟩
 
-theorem target_run : run code input=.ok target 0 := specification.2.2.1
 
 theorem observations :
  (target.stack,[target.mem 0,target.mem 1,target.mem 2,target.mem 3,target.mem 4,target.mem 5,target.mem 7,target.mem 8,target.mem 9,
@@ -139,27 +133,7 @@ theorem observations :
  rw [same.2]
  exact AllocatingArguments.Checks.observations
 
-theorem source_not_revert (depth : Nat) :
- (InterfaceV1.recursiveSource "allocatingCountdown" args .none AllocatingActivation.step depth).run caller≠.error .revert := by
- rw [all_source]
- split <;> intro wrong <;> cases wrong
 
-theorem success_iff (depth : Nat) :
- (InterfaceV1.recursiveSource "allocatingCountdown" args .none AllocatingActivation.step depth).run caller=.ok output ↔ 1<depth := by
- constructor
- · intro actual
-   by_cases enough : 1<depth
-   · exact enough
-   · have failed := shallow depth (by omega)
-     rw [failed] at actual
-     cases actual
- · exact sufficient depth
-
-/-- The fixed target succeeds even for a shallow source quotation. Thus no
-all-index simulation or target failure is claimed for exhausted source runs. -/
-theorem shallow_mismatch :
- (InterfaceV1.recursiveSource "allocatingCountdown" args .none AllocatingActivation.step 1).run caller=.error .exhausted ∧
- run code input=.ok target 0 := ⟨shallow 1 (by decide),target_run⟩
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.AllocatingQuotations

@@ -156,20 +156,6 @@ theorem Unique.complete {X table original root reference}
           rw [same]
           exact List.mem_cons_self
 
-theorem check_iff {X table original root} (collected : Collected root false)
-    (reference : @Reference X table) :
-    (check (original := original) collected reference).isOk = true ↔ Nonempty (Unique table original root reference) := by
-  constructor
-  · intro valid
-    cases actual : check (original := original) collected reference with
-    | error reason => rw [actual] at valid; cases valid
-    | ok result => exact ⟨result⟩
-  · rintro ⟨unique⟩
-    rw [unique.complete collected]
-    rfl
-
-/-- Every PROVIDED metadata reference has exactly one actual AST position.
-The list index prevents omitting or substituting a different declaration. -/
 inductive All {X} (table : DeclarationTable X) (original : Names.Original) (root : Json) :
     List (Reference table) → Type where
   | nil : All table original root []
@@ -199,18 +185,6 @@ theorem All.complete {X table original root references}
       simp only [checkAll,first.complete collected,ih,bind,Except.bind,
         Except.mapError,pure,Except.pure]
 
-theorem checkAll_iff {X table original root} (collected : Collected root false)
-    (references : List (@Reference X table)) :
-    (checkAll (original := original) collected references).isOk = true ↔
-      Nonempty (All table original root references) := by
-  constructor
-  · intro valid
-    cases actual : checkAll (original := original) collected references with
-    | error reason => rw [actual] at valid; cases valid
-    | ok result => exact ⟨result⟩
-  · rintro ⟨all⟩
-    rw [all.complete collected]
-    rfl
 
 def All.get {X table original root references}
     (all : @All X table original root references) :

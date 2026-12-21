@@ -358,12 +358,6 @@ end QArith
 /-- The Boolean atom at `k` is `true`. -/
 def LFml.boolAtom (k : Nat) : LFml C := .eq (LTm.var (p := .bool) k) (LTm.lit (p := .bool) true)
 
-theorem LFml.holds_boolAtom (g : State C []) (ν : AEnv) (k : Nat) :
-    (LFml.boolAtom (C := C) k).holds g ν ↔ ν.get .bool k = true := Iff.rfl
-
-/-- **Each quantified subformula outside binders replaced** by a fresh
-Boolean atom, numbered from `n`: the formula, and the replaced
-subformulas at their atoms. -/
 def LFml.abstractQ : LFml C → Nat → LFml C × List (Nat × LFml C)
   | .all k p φ, n => (boolAtom n, [(n, .all k p φ)])
   | .not φ, n => ((φ.abstractQ n).1.not, (φ.abstractQ n).2)

@@ -13,11 +13,6 @@ def CallsOKX (X : StmtExt E) (A : Decl → Prop) (G : Glob E) (c : String) : Pro
       rs.reverseAux (ps.reverseAux []) = b.locals ∧ b.rs = rs ∧ b.ps.length = ps.length ∧
       (∀ τ ∈ rs, (Val.default E.layout τ).isSome = true) ∧ IFrag X A b.items ∧ b.items.OpsOK
 
-theorem CallsOK.toX {A : Decl → Prop} {G : Glob E} {c : String} (h : CallsOK A G c) (X : StmtExt E) :
-    CallsOKX X A G c := by
-  intro d ps rs hs hA
-  obtain ⟨b, hb, hm, hl, hr, hp, hz, hf, ho⟩ := h d hs hA
-  exact ⟨b, hb, hm, hl, hr, hp, hz, .base b.items hf, ho⟩
 
 structure FragXAt (X : StmtExt E) (A : Decl → Prop) (G : Glob E) (c : String) (n : Nat) : Prop where
   expr : ∀ m, m ≤ n → ∀ F, F.contract = c → ExprNSAt A G F m

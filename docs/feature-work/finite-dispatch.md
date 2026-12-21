@@ -829,7 +829,7 @@ Shared files: one `import` line in `Solidity.lean`, one row in
 `TrustAudit.lean`. Edits outside this lane's area, all needed by the core
 change: `Solidity/Examples/Tactics/{Print,TryPanicProducer,TryPanicCarrier,
 TryConditions}.lean` (a `RetBinders` literal; `Binders.toRet` in three
-`simp only` lists), `Semantics/EntryReturn.lean` (a binder type),
+`simp only` lists), Semantics/EntryReturn.lean (deleted; no longer checked) (a binder type),
 `Syntax/Contract.lean` (per-return location check). No file under
 `Solidity/Evm/**`, `Backend/**`, `Storage/**`, `Precompiles/**`, `Roadmap/**`,
 `Source/**`, `Frontend/SolcJson/**` or TestSuite `Derived*` changed.
@@ -877,6 +877,6 @@ on this head: `./run-lean.sh` both builds green, `check-solkey` 37 (baseline);
 `check-g07 --log` must-pass gates ok (baselined: check-doc-paths 48, the
 axiom-pin note); `check-automatic --strict` 491 automatic, 0 pending;
 `roadmap-g03-ledger --check` after `--write` (a line anchor in
-`TryCatch.lean` moved). Not done: the solc-import side of item 3 (several
+TryCatch.lean (deleted; no longer checked) moved). Not done: the solc-import side of item 3 (several
 returns with a memory one through `SolcJson/Body.lean` function values,
 with EVM vectors): not attempted in this follow-up.

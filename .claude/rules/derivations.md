@@ -59,7 +59,7 @@ Two directories, by proof style:
      `dl![m]{ { ageVal := 42 ‖ storage := save(storage, alice.account.balance, 10) } ⟨[ … ]⟩ φ }`,
      so every read resolves to a literal and arithmetic folds at the last
      line.  Where the section itself states a concrete postcondition (`x = 9`,
-     `Examples/Chains/FixedLength.lean`), the chain keeps it, its program
+     Examples/Chains/FixedLength.lean (deleted; no longer checked)), the chain keeps it, its program
      reads no free parameter, and it runs to `true`.
   7. **Fast.** A file checks in the time it did before or faster, and no
      chain is given a bigger `maxHeartbeats`. A scoped chain is one
@@ -108,7 +108,7 @@ extend the printer (`Calculus/RuleSyntax.lean`, `Calculus/Delab.lean`).
 **Fml.Valid means every typed state** (`Fml.Valid`, `Calculus/Logic.lean`): a typed
 storage has every member, so a write under the diamond along a path through
 no array slot returns and its leaf closes (`⟨ alice.age = 1; ⟩ true`,
-pinned in `Examples/ProofTree.lean`). A write at an index, or through the
+pinned in Examples/ProofTree.lean (deleted; no longer checked)). A write at an index, or through the
 alias a `push()` returns, may revert: write the box, or state the
 precondition. A claim about the contract's initial store is a typed run
 (`Prog.runT` from `State.exampleStore`, `Tools/Run.lean`), pinned

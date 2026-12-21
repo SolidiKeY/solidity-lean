@@ -21,16 +21,6 @@ theorem finiteDefaultSyntax_success {T : Ty} (h : FiniteDefaultSyntax T) :
     obtain ⟨m, hm⟩ := ihs
     exact ⟨n + m, by rw [finiteDefaultFieldCells, hn]; simp only [hm]; rfl⟩
 
-theorem finiteDefaultFieldsSyntax_success {fs : List (Name × Ty)}
-    (h : FiniteDefaultFieldsSyntax fs) : ∃ n, finiteDefaultFieldCells fs = some n := by
-  induction fs with
-  | nil => exact ⟨0, by rw [finiteDefaultFieldCells]⟩
-  | cons ft fs ih =>
-    cases h with
-    | cons f ht hs =>
-      obtain ⟨n, hn⟩ := finiteDefaultSyntax_success ht
-      obtain ⟨m, hm⟩ := ih hs
-      exact ⟨n + m, by rw [finiteDefaultFieldCells, hn]; simp only [hm]; rfl⟩
 
 private theorem fieldsSyntax_of_success (child : Ty → Option Nat)
     (hc : ∀ T n, child T = some n → FiniteDefaultSyntax T)

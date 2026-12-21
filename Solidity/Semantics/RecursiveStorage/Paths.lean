@@ -60,15 +60,7 @@ def Path.append {n : Nat} {G : Schema n} :
   | _, _, _, .nil, q => q
   | _, _, _, .cons s p, q => .cons s (p.append q)
 
-def Step.toStr {n : Nat} {G : Schema n} : {A B : Ty n} → Step G A B → String
-  | _, _, .field p => "." ++ p.name
-  | _, _, .index i => s!"[{i.val}]"
-  | _, _, .fixed i => s!"[{i.val}]"
-  | _, _, .key k => s!"[{PrimTy.key k}]"
 
-def Path.toStr {n : Nat} {G : Schema n} : {A B : Ty n} → Path G A B → String
-  | _, _, .nil => ""
-  | _, _, .cons s p => s.toStr ++ p.toStr
 
 theorem Step.get_put {n : Nat} {G : Schema n}
     (defaults : (T : Ty n) → Value G T) {A B : Ty n}

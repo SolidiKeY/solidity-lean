@@ -41,19 +41,6 @@ theorem Prepared.unique {outside localNames body}
     (first second : Prepared outside localNames body) : first = second := by
   exact Except.ok.inj (first.complete.symm.trans second.complete)
 
-theorem prepare_iff (outside localNames : List String) (body : Syn (.list .yulStmt)) :
-    (prepare outside localNames body).isOk = true ↔ Nonempty (Prepared outside localNames body) := by
-  constructor
-  · intro h
-    cases actual : prepare outside localNames body with
-    | error reason => rw [actual] at h; cases h
-    | ok p => exact ⟨p⟩
-  · rintro ⟨p⟩
-    rw [p.complete]
-    rfl
-
-/-- Execution is the ACTUAL existing word program, with no execution substitute
-or Source/state refinement hypothesis. This is closed-word execution only. -/
 def Prepared.run {outside localNames body} (p : Prepared outside localNames body) (fuel : Nat) :=
   p.words.run fuel
 

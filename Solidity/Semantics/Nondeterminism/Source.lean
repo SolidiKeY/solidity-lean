@@ -56,31 +56,9 @@ def sourceSplit (E : Source.Env) : SplitSpec where
 theorem sourceSplit_own (E : Source.Env) (P : SrcProg E) (a : Artifact) (g : GasOracle) :
     (sourceSplit E).sem ⟨P.pipeline, a, g⟩ P = (sourceLang E).sem P := rfl
 
-/-- At any choice it is `sourceLang` at the choice's pipeline. -/
-theorem sourceSplit_at (E : Source.Env) (c : CompilerChoice) (P : SrcProg E) :
-    ((sourceSplit E).at c).sem P = (sourceLang E).sem { P with pipeline := c.pipeline } := rfl
-
-/-- The environment of the split source is G01's session environment, with
-its allowed set. -/
-theorem sourceSplit_env (E : Source.Env) (c : CompilerChoice) :
-    ((sourceSplit E).at c).Env = (sourceLang E).Env ∧
-      ((sourceSplit E).at c).Allowed = (sourceLang E).Allowed :=
-  ⟨rfl, rfl⟩
-
-/-- **The source reads no D1 value**: it is blind to the artifact and the
-oracle, hence confined. -/
 theorem sourceSplit_confined (E : Source.Env) : (sourceSplit E).Confined :=
   SplitSpec.confined_of_blind (L := sourceSplit E) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
 
-/-- A property of `sourceLang` at the program's own pipeline is the split
-property at the choice with that pipeline. -/
-theorem sourceSplit_holds_iff (E : Source.Env) (P : SrcProg E) (a : Artifact) (g : GasOracle)
-    (Φ : Prefix Event Outcome → Prop) :
-    (sourceSplit E).Holds ⟨P.pipeline, a, g⟩ P Φ ↔
-      ∀ e, (sourceLang E).Allowed e → ∀ n, Φ ((sourceLang E).sem P e n) :=
-  ⟨fun h e he n => h e he n trivial, fun h e he n _ => h e he n⟩
-
-/-- The source at every fork: it reads the session only. -/
 def sourceForked (E : Source.Env) : ForkedSplit := (sourceSplit E).forked id
 
 theorem sourceForked_blind (E : Source.Env) (P : SrcProg E) : (sourceForked E).ForkBlind P :=

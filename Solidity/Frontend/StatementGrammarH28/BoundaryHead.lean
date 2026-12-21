@@ -360,11 +360,7 @@ theorem syntax_boundary_head_invariant {c : Cat} (s : Syn c) : PrEnsures s.yield
   | exprStmt e ihe => exact ihe
   | _ => intro L parts M _h; trivial
 
-theorem expression_yield_boundary_start (e : Syn .expr) : PrEnsures e.yield BoundaryParts :=
-  syntax_boundary_head_invariant e
 
-theorem type_yield_boundary_start (t : Syn .typeName) : PrEnsures t.yield BoundaryParts :=
-  syntax_boundary_head_invariant t
 
 theorem simple_yield_boundary_start (s : Syn .simple) : PrEnsures s.yield BoundaryParts :=
   syntax_boundary_head_invariant s

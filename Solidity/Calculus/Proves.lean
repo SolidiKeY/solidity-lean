@@ -149,17 +149,6 @@ theorem Stmt.admits_of_stepIn {R : RuleSet} {k : Nat} {m : Modality} {Γ Γ' : C
     | true => exact hk
     | false => simp only [Stmt.stepIn, hk, cond_false, reduceCtorEq] at h
 
-/-- The strategy's step is one with the rules of `R` where `R` has the rule. -/
-theorem Stmt.stepIn_of_step {R : RuleSet} {k : Nat} {m : Modality} {Γ Γ' : Ctx}
-    {s : Stmt C Γ Γ'} {p : Premise C Γ Γ'} (hR : R.admits m s = true) (h : s.step k m = p) :
-    s.stepIn R k m = some p := by
-  cases R with
-  | all => exact congrArg some h
-  | solkey =>
-    have hk : s.keyStep m = true := hR
-    simp only [Stmt.stepIn, hk, cond_true, h]
-
-/-- **A rule solkey does not have fires only where `Stmt.keyStep` says so.** -/
 theorem LeanTaclet.keyStep {k : Nat} {m : Modality} {Γ Γ' : Ctx} {s : Stmt C Γ Γ'}
     {p : Premise C Γ Γ'} (d : LeanTaclet C k m s p) : s.keyStep m = false := by
   cases d with
@@ -310,18 +299,6 @@ def Hyps.rwEqC {p : PrimTy} (q : Tm C [] (.val p) × Tm C [] (.val p)) {Γ₀ Γ
     (fun _ m x t ih => .bind ih m x t) (fun _ xs ih => .anon ih xs)
     (fun _ x A ih => .allocAll ih x A) (fun _ ih => .grow ih) H
 
-/-- The recursor's rewrite is the twin's. -/
-theorem Hyps.rwEqC_eq_rwEqCM {p : PrimTy} (q : Tm C [] (.val p) × Tm C [] (.val p)) {Γ₀ Γ : Ctx}
-    (H : Hyps C Γ₀ Γ) : H.rwEqC q = H.rwEqCM q := by
-  induction H with
-  | nil => rfl
-  | pre H a ih => simp only [Hyps.rwEqCM, ← ih, ← Fml.rwEqC_eq_rwEqCM]; rfl
-  | upd H m U ih | havoc H ih | all H x p ih | bind H m x t ih | anon H xs ih
-  | allocAll H x A ih | grow H ih =>
-    simp only [Hyps.rwEqCM, ← ih]; rfl
-
-/-- `H ⊢ φ`: the calculus proves `φ` in the context `H` (with `R`, solkey's
-rules alone or all of them). -/
 inductive Proves (C : Contract) (R : RuleSet) (Γ₀ : Ctx) :
     {Γ : Ctx} → Hyps C Γ₀ Γ → Fml C Γ → Prop where
   /-- `impRight`: the precondition moves into the context. -/

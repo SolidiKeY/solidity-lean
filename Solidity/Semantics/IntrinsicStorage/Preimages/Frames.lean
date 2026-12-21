@@ -141,10 +141,6 @@ theorem ValueInput.words {T : Ty} {v : SVal T} {l : Storage.Loc} {p : Pre}
   | ancestor w m hp => exact ancestry_words m (below.bounded hl) p hp
   | data => exact word_lt _
 
-theorem ValueInput.child {T U : Ty} {v : SVal T} {w : SVal U} {l m : Storage.Loc}
-    (h : Child v l w m) {p : Pre} (hp : ValueInput w m p) : ValueInput v l p := by
-  obtain ⟨V, x, n, below, input⟩ := hp
-  exact ⟨V, x, n, .step h below, input⟩
 
 def StoredInput {C : Contract} (st : Solidity.Storage C) (p : Pre) : Prop :=
   ∃ (T : Ty) (v : SVal T) (o : Nat), FieldCell st o v ∧ ValueInput v (.root o) p

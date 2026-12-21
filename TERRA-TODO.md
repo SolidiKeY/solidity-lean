@@ -166,7 +166,7 @@ No earlier excluded Terra tasks or completed work are restored here.
 
 # C157 captured-write adapter — completed
 
-Module: `Solidity/Lowering/StorageOps/SourceWordCommutation.lean`.
+Module: Solidity/Lowering/StorageOps/SourceWordCommutation.lean (deleted; no longer checked).
 Lemma: `Solidity.Lowering.StorageOps.SourceWordCommutation.complete`.
 Why routine: combine checked `run` in both orders, `world_commute`, and
 `journal_order` in both orders; no new soundness argument or premise.
@@ -203,7 +203,7 @@ The historical twelve adapters remain in the preserved original checkout and pri
 
 ## C159 captured failure adapter — completed
 
-Module: `Solidity/Lowering/StorageOps/SourceWriteRollback.lean`.
+Module: Solidity/Lowering/StorageOps/SourceWriteRollback.lean (deleted; no longer checked).
 Lemma: `Solidity.Lowering.StorageOps.SourceWriteRollback.run_refused`.
 Why routine: unfold the existing pair, use checked `SourceWordWrite.source_write`
 for the first operation and `static_write` for the second through `Hoare.run_bind`.
@@ -887,7 +887,7 @@ G44.02/.03 and balance-independent G43/P14 remain next substantive work. H19
 balance representation facts must stay explicit typed producer premises.
 ## Published ArgumentEntry consumer (pending bounded dependency validation)
 Draft: `/workspace/v14-master-rebase-artifacts/published-059eb83d-adoption/draft/ConstructorFrameSelection.lean`.
-Intended owned module: `Solidity/Backend/Executable/ConstructorFrameSelection.lean`.
+Intended owned module: Solidity/Backend/Executable/ConstructorFrameSelection.lean (deleted; no longer checked).
 Do not treat these statements as assumptions or completed theorems. Import closure
 currently times out under unchanged180s; wait for verified source-keyed cache or
 an independently demonstrated repair before checking. No proof-budget increase.

@@ -8,18 +8,6 @@ open Evm Evm.Compiler
 variable {C : Contract} {b L beforeFrame afterFrame : Nat} {Γ Δ Ξ : Ctx}
   {F : Frag Γ} {P : Prog C Γ Δ} {Q : Prog C Δ Ξ}
 
-theorem loops_shrinking_link (left : Memory.Loops.CompiledProg b F P)
-    (right : Memory.CompiledProg b left.frag Q)
-    {base : Nat → Fin W} {σ : State C Γ} {m : Machine}
-    (smaller : afterFrame ≤ beforeFrame) (locals : b + Δ.length ≤ afterFrame)
-    (codeRoom : b + Memory.frameNeedProg Q ≤ afterFrame)
-    (noAlloc : Memory.hasAllocation Q = false) :
-    ReframedLink (.memoryLoops left) (.memory right)
-      L beforeFrame afterFrame base σ m := by
-  intro o mid selected _ _ output
-  rcases output with ⟨amount,ext,cost,state,baseExt,growth⟩
-  exact ⟨memory_state_shrink state smaller locals,codeRoom,
-    .inl (Memory.allocationCostProg_zero Q noAlloc o.st)⟩
 
 theorem loop_scopes_shrinking_link (left : Memory.LoopScopes.CompiledProg b F P)
     (right : Memory.CompiledProg b left.frag Q)

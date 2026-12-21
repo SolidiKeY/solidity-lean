@@ -247,10 +247,6 @@ theorem TStmt.toProg_run_frame {Γ : Ctx} (s : TStmt C) (σ : State C Γ) :
       o.st.tx = σ.tx :=
   ⟨_, TStmt.toProg_run s σ, rfl, rfl, HEq.rfl, HEq.rfl, rfl, rfl, rfl⟩
 
-/-- The intrinsic run from a storage alone (`State.ofStorage`), as the pilot's. -/
-theorem TStmt.toProg_run_ofStorage (s : TStmt C) (st : Storage C) :
-    (Prog.run (State.ofStorage st) (s.toProg : Prog C [] [])).map (·.st.storage) = .ok (s.run st) := by
-  rw [TStmt.toProg_run]; rfl
 
 /-! ## Composition with Pass A and Pass B -/
 

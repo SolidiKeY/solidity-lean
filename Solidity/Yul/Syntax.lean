@@ -31,14 +31,6 @@ inductive Encoding where
   | address
   deriving DecidableEq, Repr
 
-/-- The actual encoded byte count (numeric fields store width minus one). -/
-def Encoding.byteWidth : Encoding → Nat
-  | .unsigned w | .signed w | .fixedBytes w => w.val + 1
-  | .boolean => 1
-  | .address => 20
-
-/-- Solidity declarations available through `externalReferences`. Storage locality
-controls assignment to `.slot`; dynamic calldata has two independently writable fields. -/
 inductive ExternalType where
   | value (encoding : Encoding)
   | memory

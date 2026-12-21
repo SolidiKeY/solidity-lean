@@ -24,12 +24,6 @@ theorem FrameCertificate.prefixes {input output : Scalar.Stack}
   rw [split]
   exact c.capacity tail room
 
-/-- The result bound includes the physical protected tail. -/
-theorem FrameCertificate.output_capacity {input output : Scalar.Stack}
-    (c : FrameCertificate input output) (tail : Scalar.Stack)
-    (room : (input ++ tail).length + c.peak ≤ 1024) :
-    (output ++ tail).length ≤ 1024 :=
-  Scalar.run_capacity (c.frame tail) (c.capacity tail room)
 
 theorem FrameCertificate.output_bound {input output : Scalar.Stack}
     (c : FrameCertificate input output) : output.length ≤ 1024 := by

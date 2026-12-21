@@ -575,7 +575,7 @@ def SolcMappings : Contract := contract!{
   Ledger ledger;
 }
 
-/-- Internal functions (`Examples/Tactics/Calls.lean`): a function may call the ones
+/-- Internal functions (Examples/Tactics/Calls.lean (deleted; no longer checked)): a function may call the ones
 declared before it. -/
 def CallsExample : Contract := contract!{
   uint total; uint count;

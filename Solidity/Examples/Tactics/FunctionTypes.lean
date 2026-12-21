@@ -314,7 +314,7 @@ end Cancellation
 A call through a value is a call of each function it may reach
 (`FunDecl.valueCallees`), so a function that calls itself through a value
 is recursive (`isRecursiveC`) and its calls are `Stmt.callRec`'s
-(`Examples/Tactics/Recursion.lean`). -/
+(Examples/Tactics/Recursion.lean (deleted; no longer checked)). -/
 
 def RecValues : Contract := contract!{
   function apply(function (uint) returns (uint) h, uint x) returns (uint r) { r = h(x); }

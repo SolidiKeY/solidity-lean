@@ -20,59 +20,8 @@ theorem physical {op : BinOp} {h : op.accepts p = true} {left right : Val C Γ p
   rw [StatefulValues.binary_source hl hr short] at hc
   exact hc
 
-theorem uint_division {left right : Val C Γ .uint}
-    (whole : Evm.Memory.CompiledVal b F (.binop .div rfl rfl left right))
-    (input : Evm.Memory.StateRepr L b frame F σ base m)
-    {a d : PrimTy.uint.Denote} (hl : left.evalT σ = .ok a) (hr : right.evalT σ = .ok d)
-    (saved : List (Fin Evm.W))
-    (testCapacity : Backend.Scalar.stackBound (Backend.Scalar.zeroTest ⟨1,by decide⟩) ((saved.length+2 : Nat) : Int) = true)
-    (bodyCapacity : Backend.Scalar.stackBound [.op .DIV] ((saved.length+2 : Nat) : Int) = true) :
-    Evm.ValOutT .uint (TRes.ofOpt (BinOp.div.evalT rfl a d))
-      (Evm.run whole.code {m with stack := saved.map Evm.Word.val}) {m with stack := saved.map Evm.Word.val} ∧
-    Backend.Scalar.guarded (Backend.Scalar.zeroTest ⟨1,by decide⟩) [.op .DIV] Backend.Scalar.divisionFailure
-      (Backend.Scalar.encodeValue .uint a :: Backend.Scalar.encodeValue .uint d ::
-        saved.map (fun w => BitVec.ofNat 256 w.val)) =
-      some (Backend.Scalar.divisionOutcome .uint (BinOp.div.evalT rfl a d)
-        (saved.map (fun w => BitVec.ofNat 256 w.val))) ∧
-    Backend.Scalar.stackBound (Backend.Scalar.zeroTest ⟨1,by decide⟩) ((saved.length+2 : Nat) : Int) = true ∧
-    Backend.Scalar.stackBound [.op .DIV] ((saved.length+2 : Nat) : Int) = true :=
-  ⟨physical whole input hl hr rfl _,Backend.Scalar.uint_div_correct a d _,testCapacity,bodyCapacity⟩
 
-theorem uint_remainder {left right : Val C Γ .uint}
-    (whole : Evm.Memory.CompiledVal b F (.binop .mod rfl rfl left right))
-    (input : Evm.Memory.StateRepr L b frame F σ base m)
-    {a d : PrimTy.uint.Denote} (hl : left.evalT σ = .ok a) (hr : right.evalT σ = .ok d)
-    (saved : List (Fin Evm.W))
-    (testCapacity : Backend.Scalar.stackBound (Backend.Scalar.zeroTest ⟨1,by decide⟩) ((saved.length+2 : Nat) : Int) = true)
-    (bodyCapacity : Backend.Scalar.stackBound [.op .MOD] ((saved.length+2 : Nat) : Int) = true) :
-    Evm.ValOutT .uint (TRes.ofOpt (BinOp.mod.evalT rfl a d))
-      (Evm.run whole.code {m with stack := saved.map Evm.Word.val}) {m with stack := saved.map Evm.Word.val} ∧
-    Backend.Scalar.guarded (Backend.Scalar.zeroTest ⟨1,by decide⟩) [.op .MOD] Backend.Scalar.divisionFailure
-      (Backend.Scalar.encodeValue .uint a :: Backend.Scalar.encodeValue .uint d ::
-        saved.map (fun w => BitVec.ofNat 256 w.val)) =
-      some (Backend.Scalar.divisionOutcome .uint (BinOp.mod.evalT rfl a d)
-        (saved.map (fun w => BitVec.ofNat 256 w.val))) ∧
-    Backend.Scalar.stackBound (Backend.Scalar.zeroTest ⟨1,by decide⟩) ((saved.length+2 : Nat) : Int) = true ∧
-    Backend.Scalar.stackBound [.op .MOD] ((saved.length+2 : Nat) : Int) = true :=
-  ⟨physical whole input hl hr rfl _,Backend.Scalar.uint_mod_correct a d _,testCapacity,bodyCapacity⟩
 
-theorem int_remainder {left right : Val C Γ .int}
-    (whole : Evm.Memory.CompiledVal b F (.binop .mod rfl rfl left right))
-    (input : Evm.Memory.StateRepr L b frame F σ base m)
-    {a d : PrimTy.int.Denote} (hl : left.evalT σ = .ok a) (hr : right.evalT σ = .ok d)
-    (saved : List (Fin Evm.W))
-    (testCapacity : Backend.Scalar.stackBound (Backend.Scalar.zeroTest ⟨1,by decide⟩) ((saved.length+2 : Nat) : Int) = true)
-    (bodyCapacity : Backend.Scalar.stackBound [.op .SMOD] ((saved.length+2 : Nat) : Int) = true) :
-    Evm.ValOutT .int (TRes.ofOpt (BinOp.mod.evalT rfl a d))
-      (Evm.run whole.code {m with stack := saved.map Evm.Word.val}) {m with stack := saved.map Evm.Word.val} ∧
-    Backend.Scalar.guarded (Backend.Scalar.zeroTest ⟨1,by decide⟩) [.op .SMOD] Backend.Scalar.divisionFailure
-      (Backend.Scalar.encodeValue .int a :: Backend.Scalar.encodeValue .int d ::
-        saved.map (fun w => BitVec.ofNat 256 w.val)) =
-      some (Backend.Scalar.divisionOutcome .int (BinOp.mod.evalT rfl a d)
-        (saved.map (fun w => BitVec.ofNat 256 w.val))) ∧
-    Backend.Scalar.stackBound (Backend.Scalar.zeroTest ⟨1,by decide⟩) ((saved.length+2 : Nat) : Int) = true ∧
-    Backend.Scalar.stackBound [.op .SMOD] ((saved.length+2 : Nat) : Int) = true :=
-  ⟨physical whole input hl hr rfl _,Backend.Scalar.int_mod_correct a d _,testCapacity,bodyCapacity⟩
 
 theorem int_division {left right : Val C Γ .int}
     (whole : Evm.Memory.CompiledVal b F (.binop .div rfl rfl left right))

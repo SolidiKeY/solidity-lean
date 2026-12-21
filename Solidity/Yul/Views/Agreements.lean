@@ -39,10 +39,5 @@ theorem InputAgreement.hash {E : Source.Env} {g : Source.Glob E} {tx : Source.Tx
     keccak256 fixed m a n = keccak256 g.fixed.evm m a n := by
   rw [h.fixed_shared]
 
-theorem InputAgreement.calldata {E : Source.Env} {g : Source.Glob E} {tx : Source.TxConfig}
-    {frame : Source.CallFrame} {input : Roadmap.Bytes} {fixed : Roadmap.Evm.Fixed} {e : Environment}
-    (h : InputAgreement g tx frame input fixed e) (a : Nat) :
-    calldataloadWord input a = calldataloadWord frame.input a := by
-  rw [h.calldata_shared]
 
 end Solidity.Yul.Views

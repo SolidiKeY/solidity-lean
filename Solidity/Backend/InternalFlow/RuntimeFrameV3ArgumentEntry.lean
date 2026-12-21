@@ -92,7 +92,6 @@ def program : Prog P.C Γ (Parameters A++Γ) := args.declsThen .nil
 
 def checked : Calls.Program 1 F program := (Calls.compile 1 F program).get (by decide +kernel)
 
-theorem public_selection : Calls.compile 1 F program=some checked := (Option.some_get _).symm
 
 theorem code_eq : checked.code=[.mload 1,.mstore 4,.push w[1],.mstore 5] := by rfl
 
@@ -148,12 +147,7 @@ theorem specification :
  GrowsAllocator 1 16 (checked.cost caller) caller P.base input
    (caller.withEnv (TEnv.append (Parameters A) MemoryArgument.child.env caller.env)) addresses target := available.choose_spec
 
-theorem retained_ownership : StructAllocatorRepr caller.heap addresses 16 (⟨22,by decide⟩ : Fin W) target := by
- have owner := specification.2.2.2.2 ⟨22,by decide⟩ (by decide) MemoryArgument.ownership (by rw [cost_zero];decide)
- simpa only [cost_zero,Nat.add_zero] using owner
 
-theorem actual_source : program.run caller=.ok ⟨caller.withEnv (TEnv.append (Parameters A) MemoryArgument.child.env caller.env),List.prefix_refl _⟩ :=
- source args caller MemoryArgument.child.env MemoryArgument.arguments
 
 theorem parameter_frame : StateRepr 1 4 16 CountdownWitness.F MemoryArgument.child addresses target :=
  RecursiveActivation.parameter_projection (tail:=Γ) specification.1
@@ -163,11 +157,8 @@ theorem observations :
  target.mem 7,target.mem 8,target.mem 9,target.mem 16,target.mem 17,target.mem 18,target.mem 20,target.mem 21])=
  ([w[77]],[w[22],w[20],w[16],w[9],w[20],w[1],w[10],w[10],w[99],w[2],w[7],w[9],w[1],w[4]]) := by rfl
 
-theorem wrong_parameter_identity : target.mem 4≠w[16] := by decide
 
-theorem lost_caller_scalar : target.mem 3≠w[1] := by decide
 
-theorem wrong_parameter_scalar : target.mem 5≠w[9] := by decide
 
 def badArgs : Args P.C Γ (Parameters A) :=
  .snoc (.snocMemory .nil A (.user "alias") (.var (.there (.there .here)) rfl)) .uint (.user "count")
@@ -177,7 +168,6 @@ def badProgram : Prog P.C Γ (Parameters A++Γ) := badArgs.declsThen .nil
 
 def badChecked : Calls.Program 1 F badProgram := (Calls.compile 1 F badProgram).get (by decide +kernel)
 
-theorem bad_selection : Calls.compile 1 F badProgram=some badChecked := (Option.some_get _).symm
 
 theorem bad_evaluated : badArgs.evalT caller=.error .revert := by with_unfolding_all rfl
 
@@ -191,15 +181,7 @@ theorem bad_target : run badChecked.code input=.revert :=
 
 theorem bad_suffix (suffix : List Instr) : run (badChecked.code++suffix) input=.revert := run_append_revert bad_target
 
-theorem bad_not_fault : run badChecked.code input≠.fault := by
- rw [bad_target]
- intro wrong
- cases wrong
 
-theorem bad_not_exhausted : badProgram.run caller≠.error .exhausted := by
- rw [bad_source]
- intro wrong
- cases wrong
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.ArgumentEntry

@@ -42,16 +42,6 @@
     },
     {
       "audit_items": [
-        9,
-        16
-      ],
-      "controls": true,
-      "declarations": 18,
-      "path": "Solidity/Backend/StructuredFlow/BranchControls.lean",
-      "sha256": "dfc6bedb97bc450b2e7e2c24dcb66e887fe930a906e2cb0c10cae5e5375812e4"
-    },
-    {
-      "audit_items": [
         9
       ],
       "controls": false,
@@ -137,44 +127,6 @@
     },
     {
       "audit_items": [
-        9,
-        16
-      ],
-      "controls": true,
-      "declarations": 21,
-      "path": "Solidity/Backend/StructuredFlow/CoreScopeControls.lean",
-      "sha256": "da7a7e72053fc82efee47aee2ff0ca69fe10dc3a63f10132ad279fa1f0ac56db"
-    },
-    {
-      "audit_items": [
-        9
-      ],
-      "controls": false,
-      "declarations": 8,
-      "path": "Solidity/Backend/StructuredFlow/CoreScopes.lean",
-      "sha256": "ee9405cffdfca843548329911929a25cc94f2299403dc80e1d7dba15a40dd6e8"
-    },
-    {
-      "audit_items": [
-        9
-      ],
-      "controls": false,
-      "declarations": 3,
-      "path": "Solidity/Backend/StructuredFlow/CoreSequence.lean",
-      "sha256": "30d665bd98b270296dc77906ac4ef5cfa07a49cdd78518140c4f0c2a10fef2ee"
-    },
-    {
-      "audit_items": [
-        9,
-        16
-      ],
-      "controls": true,
-      "declarations": 21,
-      "path": "Solidity/Backend/StructuredFlow/CoreSequenceControls.lean",
-      "sha256": "6369986a3680a9433f3e4c544efc1415bf37a8128d44dc21cfb2b180de199d6b"
-    },
-    {
-      "audit_items": [
         9
       ],
       "controls": false,
@@ -229,25 +181,6 @@
       "declarations": 7,
       "path": "Solidity/Backend/StructuredFlow/DoWhileReturnCompilerControls.lean",
       "sha256": "5e8d3fe16e28dc197e4e293b49b01deebf27aaa4271fac7a893bf364995463b2"
-    },
-    {
-      "audit_items": [
-        9,
-        16
-      ],
-      "controls": true,
-      "declarations": 9,
-      "path": "Solidity/Backend/StructuredFlow/ExitControls.lean",
-      "sha256": "e434393be828e44779a40f30277bfb28623be0db1fe919bf53b5b392a12cb8e0"
-    },
-    {
-      "audit_items": [
-        9
-      ],
-      "controls": false,
-      "declarations": 4,
-      "path": "Solidity/Backend/StructuredFlow/ExitSelector.lean",
-      "sha256": "5c6e7032b6a64cef44fcd3ee7791cc8e55861d84e6cfeac81907c7d91cb0c5e6"
     },
     {
       "audit_items": [

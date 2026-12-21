@@ -21,21 +21,11 @@ theorem coherent_iff {ctx} (state : RawFrame.State ctx) :
   · intro same cell _
     exact beq_iff_eq.mpr (congrFun same cell)
 
-theorem coherent_ofClean {ctx : Solidity.Source.Ctx}
-    (locals : Solidity.Source.Locals ctx.env.layout ctx.tys) (world : Solidity.Source.St ctx.env) :
-    coherent (RawFrame.ofClean locals world) = true :=
-  (coherent_iff _).mpr rfl
 
 def prepare {ctx} (state : RawFrame.State ctx) : LocalState ctx.env ctx.tys :=
   if coherent state = true then LocalState.ofClean (state.clean, state.world)
   else RawFrame.materialize state
 
-theorem prepare_view {ctx} (state : RawFrame.State ctx) :
-    localWordCells ctx (prepare state).1 = RawFrame.view state := by
-  unfold prepare
-  split
-  · next same => exact ((coherent_iff state).mp same).symm
-  · exact RawFrame.materialize_view state
 
 theorem prepare_coherent {ctx} (state : RawFrame.State ctx) (same : coherent state = true) :
     prepare state = LocalState.ofClean (state.clean, state.world) := by
@@ -50,8 +40,6 @@ def capture {ctx} (initial : RawFrame.State ctx) (next : LocalState ctx.env ctx.
   ⟨(LocalValues.clean? ctx.tys next.1).getD initial.clean,
     fun cell => some (localWordCells ctx next.1 cell), next.2⟩
 
-theorem capture_view {ctx} (initial : RawFrame.State ctx) (next : LocalState ctx.env ctx.tys) :
-    RawFrame.view (capture initial next) = localWordCells ctx next.1 := rfl
 
 theorem capture_ofClean {ctx : Solidity.Source.Ctx} (initial : RawFrame.State ctx)
     (locals : Solidity.Source.Locals ctx.env.layout ctx.tys) (world : Solidity.Source.St ctx.env) :

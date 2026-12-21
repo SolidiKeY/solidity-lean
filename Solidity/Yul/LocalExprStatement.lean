@@ -102,26 +102,5 @@ theorem bool_source_agrees {env ctx expr} (proof : LocalBoolControl.Supported en
       exact source_step expr (LocalBoolControl.eval proof) glob frame fuel nps ph
         (LocalBoolControl.source_agrees proof glob frame fuel) returns modifier control locals world
 
-/-- Concrete comparison-selected expression statement. Checked is a REAL
-operand-add premise, not a generic Source statement requirement. -/
-theorem compare_source_agrees {env ctx left right yes no} (op : Solidity.Source.BinOp)
-    (one : LocalU8Expr.Supported env ctx left) (two : LocalU8Expr.Supported env ctx right)
-    (yesProof : LocalBoolControl.Supported env ctx yes)
-    (noProof : LocalBoolControl.Supported env ctx no)
-    (glob : Solidity.Source.Glob env) (frame : Solidity.Source.Fr)
-    (checked : frame.checked = true) (fuel nps : Nat) (ph : Option (Solidity.Source.Ph env))
-    (returns : List Solidity.Source.STy) (modifier : Bool) (control : Solidity.Source.SCtx)
-    (locals : Solidity.Source.Locals env.layout ctx) (world : Solidity.Source.St env) :
-    project (discard (LocalCompareControl.eval op one two yesProof noProof glob.pipeline)
-      fuel (LocalState.ofClean (locals,world))) =
-      some ((Solidity.Source.execS glob frame fuel nps ph
-        (Solidity.Source.RStmt.expr (R := returns) (M := modifier) (k := control)
-          (.cond (.compare op left right) yes no)) locals).run (Solidity.Source.L0 env,world)) := by
-  cases fuel with
-  | zero => rfl
-  | succ fuel =>
-      exact source_step _ _ glob frame fuel nps ph
-        (LocalCompareControl.source_agrees op one two yesProof noProof glob frame checked fuel)
-        returns modifier control locals world
 
 end Solidity.Yul.LocalExprStatement

@@ -16,10 +16,6 @@ def scalarWord {env ty encoding} (value : LocalValue env ty)
     (shape : DeclaredSourceTypeD env ty (.value encoding)) : Word :=
   (value.readScalar shape).get (value.readScalar_total shape)
 
-theorem scalarWord_raw {env ty encoding other} (raw : Word)
-    (written : DeclaredSourceTypeD env ty (.value other))
-    (read : DeclaredSourceTypeD env ty (.value encoding)) :
-    scalarWord (.scalar written raw) read = raw := rfl
 
 theorem scalarWord_clean {env ty encoding} (value : Solidity.Source.Val env.layout ty)
     (shape : DeclaredSourceTypeD env ty (.value encoding)) :
@@ -33,8 +29,6 @@ theorem boolInput_clean {env} (b : Bool) :
     boolInput (env := env) (.clean (.bool b)) = .bool b := by
   cases b <;> rfl
 
-theorem boolInput_raw {env} (raw : Word) :
-    boolInput (.scalar (boolShape env) raw) = .bool (raw.val != 0) := rfl
 
 def u8Input {env} (value : LocalValue env (.int Solidity.Source.IntTy.u8)) :
     Solidity.Source.Val env.layout (.int Solidity.Source.IntTy.u8) :=
@@ -70,13 +64,7 @@ theorem u8Input_clean {env} (value : Int)
 def boolNot {env} (value : LocalValue env .bool) : Solidity.Source.R (LocalValue env .bool) :=
   (Solidity.Source.unaryVal false .not (boolInput value)).map LocalValue.clean
 
-def boolBinary {env} (op : Solidity.Source.BinOp) (left right : LocalValue env .bool) :
-    Solidity.Source.R (LocalValue env .bool) :=
-  (Solidity.Source.binVal false op (boolInput left) (boolInput right)).map LocalValue.clean
 
-def boolCompare {env} (op : Solidity.Source.BinOp) (left right : LocalValue env .bool) :
-    Solidity.Source.R Bool :=
-  Solidity.Source.cmpVal op (boolInput left) (boolInput right)
 
 def u8Binary {env} (checked : Bool) (op : Solidity.Source.BinOp)
     (left right : LocalValue env (.int Solidity.Source.IntTy.u8)) :
@@ -89,90 +77,18 @@ theorem boolNot_clean {env} (b : Bool) :
   rw [boolInput_clean]
   rfl
 
-theorem boolNot_raw {env} (raw : Word) :
-    boolNot (.scalar (boolShape env) raw) =
-      .ok (.clean (.bool (!(raw.val != 0)))) := rfl
 
-/-- Actual zero-divisor Source panic, in BOTH arithmetic modes, after the
-explicit low-eight-bit operation boundary. Yul's pure div remains zero. -/
-theorem u8_div_zero {env} (checked : Bool)
-    (left : LocalValue env (.int Solidity.Source.IntTy.u8)) :
-    u8Binary checked .div left (.scalar (u8Shape env) (word 256)) =
-      .error (.revert (Solidity.Source.panicData .divZero)) := by
-  unfold u8Binary u8Input
-  simp only [Solidity.Source.binVal,Solidity.Source.intBin,scalarWord_raw]
-  have zero : (word 256).val % 256 = 0 := by decide
-  rw [zero]
-  rfl
-
-theorem u8_mod_zero {env} (checked : Bool)
-    (left : LocalValue env (.int Solidity.Source.IntTy.u8)) :
-    u8Binary checked .mod left (.scalar (u8Shape env) (word 256)) =
-      .error (.revert (Solidity.Source.panicData .divZero)) := by
-  unfold u8Binary u8Input
-  simp only [Solidity.Source.binVal,Solidity.Source.intBin,scalarWord_raw]
-  have zero : (word 256).val % 256 = 0 := by decide
-  rw [zero]
-  rfl
-
-/-- Compiler pipeline is an explicit input to the LOCAL boundary model.
-The concrete unchecked-add slice below records the pinned pipeline difference;
-it is not a proof of compiler agreement for arbitrary programs/words. -/
 abbrev Pipeline := Solidity.Roadmap.Pipeline
 
-/-- Legacy unchecked arithmetic can leave dirty high bits observable to a later
-assembly block. ViaIR's uint8 helper wraps at this boundary. No raw write cleans. -/
-def uncheckedU8Add {env} (pipeline : Pipeline)
-    (left right : LocalValue env (.int Solidity.Source.IntTy.u8)) :
-    Solidity.Source.R (LocalValue env (.int Solidity.Source.IntTy.u8)) :=
-  match pipeline with
-  | .legacy => .ok (.scalar (u8Shape env)
-      (word ((scalarWord left (u8Shape env)).val + (scalarWord right (u8Shape env)).val)))
-  | .viaIR => u8Binary false .add left right
 
-theorem uncheckedU8Add_legacy {env} (left right : Word) :
-    uncheckedU8Add .legacy (.scalar (u8Shape env) left) (.scalar (u8Shape env) right) =
-      .ok (.scalar (u8Shape env) (word (left.val + right.val))) := rfl
 
-theorem uncheckedU8Add_viaIR {env} (left right : LocalValue env (.int Solidity.Source.IntTy.u8)) :
-    uncheckedU8Add .viaIR left right = u8Binary false .add left right := rfl
 
-/-- Raw typed copying does not invoke any operand projection. -/
-def copy {env ctx ty} (locals : LocalValues env ctx)
-    (target source : Solidity.Source.Idx ctx ty) : LocalValues env ctx :=
-  locals.set target (locals.get source)
-
-theorem copy_read {env ctx ty} (locals : LocalValues env ctx)
-    (target source : Solidity.Source.Idx ctx ty) :
-    (copy locals target source).get target = locals.get source :=
-  LocalValues.get_set locals target (locals.get source)
-
-/-- Typed assignment of an actual operation result. Errors carry their original
-halt; no implicit raw-local cleanup is applied elsewhere. -/
 def assign {env ctx ty} (locals : LocalValues env ctx)
     (index : Solidity.Source.Idx ctx ty) (result : Solidity.Source.R (LocalValue env ty)) :
     Solidity.Source.R (LocalValues env ctx) := result.map (locals.set index)
 
-theorem assign_error {env ctx ty} (locals : LocalValues env ctx)
-    (index : Solidity.Source.Idx ctx ty) (halt : Solidity.Source.Halt) :
-    assign locals index (.error halt) = .error halt := rfl
 
-theorem assign_read {env ctx ty} (locals : LocalValues env ctx)
-    (index : Solidity.Source.Idx ctx ty) (value : LocalValue env ty) :
-    (assign locals index (.ok value)).map (fun after => after.get index) = .ok value := by
-  change Except.ok ((locals.set index value).get index) = _
-  rw [LocalValues.get_set]
 
-theorem assign_other {env ctx ty otherTy} (locals : LocalValues env ctx)
-    (index : Solidity.Source.Idx ctx ty) (other : Solidity.Source.Idx ctx otherTy)
-    (different : index.toNat ≠ other.toNat) (value : LocalValue env ty) :
-    (assign locals index (.ok value)).map (fun after => after.get other) =
-      .ok (locals.get other) := by
-  change Except.ok ((locals.set index value).get other) = _
-  rw [LocalValues.get_set_other locals index other value different]
-
-/-- All clean values at the actual uint8 Source type have the existing
-bounded integer constructor; explicit input projection is the identity. -/
 theorem u8Input_clean_value {env : Solidity.Source.Env}
     (value : Solidity.Source.Val env.layout (.int Solidity.Source.IntTy.u8)) :
     u8Input (.clean value) = value := by

@@ -265,19 +265,6 @@ def Tm.litVarsS {s : Srt} (t : Tm C Γ s) : Option (List (AnyIdx Γ)) :=
       | _, _, _, _ => none)
     (fun _ _ _ _ _ _ _ => none) (fun _ => none) t
 
-theorem Tm.litVarsS_eq_litVarsSM {s : Srt} (t : Tm C Γ s) : t.litVarsS = t.litVarsSM := by
-  induction t with
-  | pvV _ | pvP _ | pvS _ | pvI _ | netOf _ _ | app3 _ _ _ _ | pvZ _ => rfl
-  | app0 o => cases o <;> rfl
-  | app1 o x ih => cases o <;> first | rfl | exact ih
-  | app2 o x y ihx ihy =>
-    cases o <;> first
-      | rfl
-      | (show joinVars x.litVarsS y.litVarsS = joinVars x.litVarsSM y.litVarsSM
-         rw [ihx, ihy])
-
-/-- Two values of a family at two indices are one: the indices are equal,
-and so are the values once they are. -/
 def hbeqAt {ι : Type} [DecidableEq ι] (F : ι → Type) [∀ i, DecidableEq (F i)] {i j : ι}
     (x : F i) (y : F j) : Bool :=
   if h : i = j then decide (h ▸ x = y) else false

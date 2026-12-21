@@ -78,23 +78,6 @@ theorem Assignment.pair_consistent_typed {p : PrimTy} (r q : SRef C (.prim p))
   cases h
   rfl
 
-/-- A read at a primitive type absent from the remaining trace introduces
-no new alias constraint. Endpoint types prevent those references equaling. -/
-theorem Assignment.cons_different_type (r : Ref C) (v : r.Value) (a : Assignment C)
-    (hd : ∀ e ∈ a, e.1.prim ≠ r.prim) :
-    Assignment.Consistent (⟨r, v⟩ :: a) ↔ a.Consistent := by
-  constructor
-  · exact Assignment.Consistent.tail
-  · intro hc s x y hx hy
-    rcases List.mem_cons.mp hx with hx | hx
-    · cases hx
-      rcases List.mem_cons.mp hy with hy | hy
-      · cases hy; rfl
-      · exact (hd ⟨r, y⟩ hy rfl).elim
-    · rcases List.mem_cons.mp hy with hy | hy
-      · cases hy
-        exact (hd ⟨r, x⟩ hx rfl).elim
-      · exact hc s x y hx hy
 
 namespace Query
 

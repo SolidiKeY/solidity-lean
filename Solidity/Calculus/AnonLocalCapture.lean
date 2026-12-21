@@ -48,17 +48,5 @@ theorem sound (m : Modality) (names : Nat → Var) (k : Nat)
     have hr : holds (σ.setLocal j v) (.anon (keys xs) φ) := ih (k+1) (σ.setLocal j v) hp
     exact hr b
 
-/-- Count the complete emitted bind/copy/pop syntax and the unchanged post once. -/
-theorem plan_size (m : Modality) (names : Nat → Var) (k : Nat)
-    (xs : Positions Γ) (φ : Fml C Γ) :
-    (plan m names k xs φ).tmSize = φ.tmSize + 4 * xs.length := by
-  induction xs generalizing k with
-  | nil => rfl
-  | cons x xs ih =>
-    rcases x with ⟨p, j⟩
-    change 1 + (1 + 2 + (plan m names (k+1) xs φ).tmSize) = _
-    rw [ih]
-    simp only [List.length_cons]
-    omega
 
 end Solidity.AnonLocalCapture

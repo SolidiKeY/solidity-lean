@@ -93,13 +93,6 @@ theorem produce_body_frame {site : Site} {C : Solidity.Contract} {d : FunDecl}
   subst f
   exact ⟨hp, hr, hm, hl⟩
 
-/-- Refusal at declaration reconstruction remains a genuine producer refusal. -/
-theorem produce_refuses_parts {site : Site} {C : Solidity.Contract} (d : FunDecl)
-    (h : Total.Decode.Constructor.declarationParts site.tables site.registry C = none) :
-    produce site C d = none := by
-  simp only [produce, h, Option.bind_eq_bind, Option.bind_none]
-
-/-- Absent retained metadata is an actual refusal, not an accepted-input exclusion. -/
 theorem produce_missing_metadata {site : Site} {C : Solidity.Contract} {d : FunDecl}
     (hm : d.sourceDecl = none) : produce site C d = none := by
   cases hp : produce site C d with

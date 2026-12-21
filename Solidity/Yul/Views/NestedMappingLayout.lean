@@ -31,13 +31,7 @@ theorem nestedMapping_layout (E : Source.Env) (n : Nat) :
   | zero => exact .word
   | succ n ih => exact .mapping ih
 
-theorem nestedMapping_size (n : Nat) : (nestedMappingTree n).size=1 := by
-  cases n <;> rfl
 
-theorem nestedMapping_fits (n : Nat) : (nestedMappingTree n).Fits 1 := by
-  induction n with
-  | zero => trivial
-  | succ n ih => exact ⟨by rw [nestedMapping_size]; exact Nat.le_refl 1,ih⟩
 
 theorem nestedMapping_translate (keys : List Roadmap.Word) :
     sourceLayoutSteps (nestedMappingAccess keys)=.ok (nestedMappingSteps keys) := by
@@ -106,22 +100,7 @@ def NestedWordMappingRoot.entry {E root} (mapping : NestedWordMappingRoot E root
     rw [reached]
     rfl
 
-/-- Hash each actual key word with the previously computed physical word. -/
-def nestedMappingWord (fixed : Roadmap.Evm.Fixed) : Nat → List Roadmap.Word → Nat
-  | word, [] => word
-  | word, key::keys => nestedMappingWord fixed
-      (fixed.keccak (layoutPreimageBytes (.entry key.val word))) keys
 
-theorem nestedMapping_word (fixed : Roadmap.Evm.Fixed) (loc : Storage.Loc)
-    (keys : List Roadmap.Word) :
-    (nestedMappingLocation loc keys).word (2^256) (fixedLayoutHash fixed)=
-      nestedMappingWord fixed (loc.word (2^256) (fixedLayoutHash fixed)) keys := by
-  induction keys generalizing loc with
-  | nil => rfl
-  | cons key keys ih =>
-    rw [nestedMappingLocation,ih]
-    simp only [Storage.Loc.word,fixedLayoutHash,Nat.add_zero,
-      Nat.mod_eq_of_lt (fixed.keccak_lt _),nestedMappingWord]
 
 example : nestedMappingLocation (.root 0) ([1,2,3] : List Roadmap.Word)=
     .hash 3 (.hash 2 (.hash 1 (.root 0) 0) 0) 0 := rfl

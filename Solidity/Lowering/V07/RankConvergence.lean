@@ -1,4 +1,4 @@
-import Solidity.Lowering.V07.GraphRanks
+import Solidity.Lowering.V07.RecursiveGraph
 namespace Solidity.Lowering.V07.RankConvergence
 open RecursiveGraph
 /-- Inline observations use only nodes below the given valid-rank threshold.

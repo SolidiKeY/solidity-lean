@@ -85,22 +85,6 @@ theorem correct {ctx returns modifier u condition yes} {l : Bool}
                 | leave_ h => cases h
           | memRef impossible _ | storRef impossible _ | cdRef impossible _ => cases impossible
 
-theorem source_agrees {ctx returns modifier u condition yes} {l : Bool}
-    (test : LocalBoolControl.Supported ctx.env ctx.tys condition)
-    (one : RawSourceAdapter.Adapter ctx returns modifier u yes)
-    (glob : Solidity.Source.Glob ctx.env) (frame : Solidity.Source.Fr)
-    (fuel nps : Nat) (ph : Option (Solidity.Source.Ph ctx.env))
-    (state : RawFrame.State ctx) (same : RawCoherent.coherent state = true) :
-    RawCoherent.observe (run test one fuel state) =
-      some ((Solidity.Source.execS glob frame fuel nps ph
-        (Solidity.Source.RStmt.whileLoop (l := l) condition yes) state.clean).run
-        (Solidity.Source.L0 ctx.env,state.world)) := by
-  have actual := correct (l := l) test one glob frame fuel nps ph state same
-  unfold RawCoherent.observe
-  rw [if_pos actual.1]
-  exact congrArg some actual.2.symm
-
-/-- Embed a concretely checked loop as another actual Source statement adapter. -/
 def loop {ctx returns modifier u condition stmt}
     (test : LocalBoolControl.Supported ctx.env ctx.tys condition)
     (inside : RawSourceAdapter.Adapter ctx returns modifier u stmt) :
@@ -119,23 +103,5 @@ def loop {ctx returns modifier u condition stmt}
     rw [RawLoopBody.plain_represented]
     exact correct (l := true) test inside glob frame fuel nps ph state same
 
-/-- Final concrete conditional/sequence/loop composition: no caller execution law. -/
-theorem while_if_sequence_correct {ctx returns modifier u condition branch items} {l : Bool}
-    (test : LocalBoolControl.Supported ctx.env ctx.tys condition)
-    (guard : LocalBoolControl.Supported ctx.env ctx.tys branch)
-    (proof : RawControlSequence.Supported ctx returns modifier u items)
-    (glob : Solidity.Source.Glob ctx.env) (frame : Solidity.Source.Fr)
-    (fuel nps : Nat) (ph : Option (Solidity.Source.Ph ctx.env))
-    (state : RawFrame.State ctx) (same : RawCoherent.coherent state = true) :
-    RawCoherent.coherent (run test (RawSourceAdapter.ifThen guard
-      (RawSourceAdapter.block (RawSourceAdapter.sequence proof))) fuel state).2 = true ∧
-      (Solidity.Source.execS glob frame fuel nps ph
-        (Solidity.Source.RStmt.whileLoop (l := l) condition
-          (.ifThen branch (.block items))) state.clean).run
-        (Solidity.Source.L0 ctx.env,state.world) =
-          RawSequence.represented (run test (RawSourceAdapter.ifThen guard
-            (RawSourceAdapter.block (RawSourceAdapter.sequence proof))) fuel state) :=
-  correct (l := l) test (RawSourceAdapter.ifThen guard
-    (RawSourceAdapter.block (RawSourceAdapter.sequence proof))) glob frame fuel nps ph state same
 
 end Solidity.Yul.RawSourceAdapterLoop

@@ -165,19 +165,6 @@ theorem write_local (repr : StateRepr L b frame F σ base m)
   · rw [evaluatedValue] at hv
     contradiction
 
-/-- Restoring the pointer below the heap consumes no allocation cells; the
-recovered evaluation-stack word does not change allocator ownership. -/
-theorem popped_allocator (pointerCell : Nat) (address : Fin W)
-    (above : b + Γ.length ≤ pointerCell) (below : pointerCell < frame) :
-    GrowsAllocator b frame 0 σ base m σ base (Stack.popped m pointerCell address) := by
-  intro cursor positive allocator space
-  simpa only [Nat.add_zero] using
-    (allocator.localWrite pointerCell (by omega) below (.val (wmod (address.val - 1)))).mem_eq
-      (m' := Stack.popped m pointerCell address) rfl
-
-/-- Compose an ACTUAL successful fragment with the existing runtime pop.
-The footprint obligation is explicit here and discharged by the emitter
-leaves in the inhabited client; it is not an arbitrary-callee theorem. -/
 theorem restore {lo hi : Nat} {before after : Machine} {code : List Instr}
     (executed : run code before = .ok after 0)
     (words : Words lo hi before after) (pointerCell : Nat) (address : Fin W)

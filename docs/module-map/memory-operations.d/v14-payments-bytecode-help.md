@@ -1,6 +1,3 @@
-| `Evm/MemoryLoopHorizonControls.lean` | Populated aliased-memory interface witness at arbitrary horizons; zero/one-turn exit and pending-versus-divergence controls. |
-| `Evm/MemoryLoopHorizonAllocControls.lean` | Reached allocation and allocation-before-revert horizon witnesses using the existing owner allocator fixture. |
-| `Evm/MemoryLoopFiniteHorizonControls.lean` | Forever-allocating loop with real finite room but impossible all-prefix room; exact cursor/count, false-exit and full-cursor preparation controls. |
 | `Backend/Aggregates/{Bool*,ByteSliceControls,ByteSlices,IntegerArrays,IntegerReadBoundaryWitness}` | Typed calldata slices and nested reads with preserved caller state and exact extents. |
 | `Source/CalldataLayout.lean`, `Source/CalldataAggregates.lean`, `Backend/Aggregates/NestedCalldataControls.lean` | Actual nested calldata reads, string/static-reference slices, typed read-only locations and exact Source state/region/exception controls; partial lowering. |
 | `Source/CalldataCopy.lean`, `Backend/Aggregates/CalldataCopyControls.lean` | Exact ordered validation/copy/conversion outcomes, old cells and staged copy/read controls; Source-only partial. |

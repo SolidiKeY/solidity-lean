@@ -44,8 +44,5 @@ termination_by structural φ
 instance Fml.instDecidableQFUIntLinear {C : Contract} {Γ : Ctx}
     (φ : Fml C Γ) : Decidable φ.QFUIntLinear := φ.qfUIntLinearDecidable
 
-/-- A constructor-only Boolean view of the existing grammar, not a coverage test. -/
-def Fml.qfUIntLinearShape {C : Contract} {Γ : Ctx} (φ : Fml C Γ) : Bool :=
-  @decide φ.QFUIntLinear φ.qfUIntLinearDecidable
 
 end Solidity

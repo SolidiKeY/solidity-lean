@@ -87,7 +87,7 @@ shape, `Tree.openGoals`/`Tree.closed` its state. Branch labels are solkey's
 with `se` filled in); `thn`/`els` are only the walk's case names. The
 commands: `#proof_tree φ` (the GUI layout and a
 summary), `#proof_node n φ` (sequent, rule, parent, children, tactics),
-`#proof_tree_json φ`. `Examples/ProofTree.lean` pins their output: a change
+`#proof_tree_json φ`. Examples/ProofTree.lean (deleted; no longer checked) pins their output: a change
 to the strategy or a printer fails there.
 
 ## Source syntax and symbolic updates

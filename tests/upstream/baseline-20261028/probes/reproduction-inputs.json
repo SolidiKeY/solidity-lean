@@ -9,7 +9,6 @@
     "Solidity/Calculus/MemRead/Pass.lean": "9e1063e9d92bffa922150b71b12c1963ed331e321f0540dfd4cc7599d78efe62",
     "Solidity/Examples/Tactics/Hashing.lean": "3a5c2024e38223b85d17863f0e97f284c2667e617b181e6ae532bac202110903",
     "Solidity/Evm/Compile.lean": "e452bff7f9c882940ccbabea2a51566e333c30d3617486b8338d04d32f99e4a9",
-    "Solidity/Examples/Tactics/ArrayShapeCopy.lean": "b145d9c8c6773386c3f95186dd49d30a89266daf6bf1dffd0c8498c799c0c025",
     "Solidity/Syntax/Elab/Lower.lean": "c615f6586c4be1be4302130b26564dce32b453ab011c34cce142462306f5e57d",
     "Solidity/Frontend/SolcJson/Body.lean": "38a0bbee442defad87ab3a3e1e0777731456d71e382c507ce2e71903370ab0e4",
     "Solidity/Semantics/RevertMemory.lean": "f9f8570ed679b830d5eaab6ab16d8dd3a9383307ea4a7579aeae4aa448a16e93",

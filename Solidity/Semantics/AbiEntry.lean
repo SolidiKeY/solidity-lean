@@ -39,10 +39,6 @@ def H : Nat := 57896044618658097711785492504343953926634992332820282019728792003
 def lim : Nat := 18446744073709551615
 
 theorem W_eq : W = 2 ^ 256 := by decide
-theorem H_eq : H = 2 ^ 255 := by decide
-
-/-- Word kinds after ABI erasure: `address` is `uint 160`, an enum its
-`uint8`, `bytesN` left-aligned. -/
 inductive Kind where
   | uint (bits : Nat)
   | int (bits : Nat)

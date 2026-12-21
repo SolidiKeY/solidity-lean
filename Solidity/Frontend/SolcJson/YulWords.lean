@@ -131,16 +131,5 @@ theorem Checked.complete {outside bound node} (c : Checked outside bound node) :
         witnessed_complete _ _ ast_eq, shaped_complete shaped, safety_complete safe,
         prepared.complete, bind, Except.bind, Except.mapError, pure, Except.pure]
 
-theorem check_iff (outside : List String) (bound : Nat) (node : Json) :
-    (check outside bound node).toOption.isSome = true ↔
-      Nonempty (Checked outside bound node) := by
-  constructor
-  · intro h
-    cases hc : check outside bound node with
-    | error reason => simp only [hc, Except.toOption, Option.isSome] at h; cases h
-    | ok c => exact ⟨c⟩
-  · rintro ⟨c⟩
-    rw [c.complete]
-    rfl
 
 end Solidity.Frontend.YulJson.Words

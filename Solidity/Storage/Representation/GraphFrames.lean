@@ -122,20 +122,6 @@ theorem index_put_header {n : Nat} {G : TypeGraph.Schema n} {E : TypeGraph.Ty n}
     next bound => cases saved; rfl
     next bound => cases saved
 
-theorem element_save_header {n : Nat} {G : TypeGraph.Schema n} {E U : TypeGraph.Ty n}
-    (root result : TypeGraph.Value G (.array E)) (i : TypeGraph.Index)
-    (tail : TypeGraph.Path G E U) (new : TypeGraph.Value G U)
-    (saved : root.save (.cons (.index i) tail) new = some result) : result.head = root.head := by
-  change (TypeGraph.Path.cons (.index i) tail).save TypeGraph.Value.dflt root new = some result at saved
-  simp only [TypeGraph.Path.save, Option.bind_eq_bind] at saved
-  cases oldRead : (TypeGraph.Step.index i).get TypeGraph.Value.dflt root with
-  | none => simp only [oldRead, Option.bind_none] at saved; cases saved
-  | some old =>
-    cases innerSave : tail.save TypeGraph.Value.dflt old new with
-    | none => simp only [oldRead, innerSave, Option.bind_some, Option.bind_none] at saved; cases saved
-    | some changed =>
-      simp only [oldRead, innerSave, Option.bind_some] at saved
-      exact index_put_header root result i changed saved
 
 theorem step_put_head {n : Nat} {G : TypeGraph.Schema n} {A B : TypeGraph.Ty n}
     (step : TypeGraph.Step G A B) (root result : TypeGraph.Value G A) (new : TypeGraph.Value G B)

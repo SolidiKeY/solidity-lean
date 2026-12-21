@@ -227,7 +227,7 @@ ownership, and the other review fragments are unchanged. Typed ExtCall already
 exists; the gaps are faithful payload/interface production and linkage, not
 blanket absence of external calls. Name recognition in `Source/Resolve.lean`
 is distinct from admitted/type/context checks in `Source/Infer.lean` and from
-observation-local status in `Frontend/Admission/RootObservations.lean`.
+observation-local status in Frontend/Admission/RootObservations.lean (deleted; no longer checked).
 
 The audits `docs/audits/proof-coverage.md`,
 `docs/audits/semantic-fidelity-tools/sf2-theorem-premises.md`,

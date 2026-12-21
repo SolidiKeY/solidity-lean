@@ -94,16 +94,6 @@ def assignLegacy {n : Nat} {G : Schema n} {R B : Ty n} {A : Solidity.Ty}
     (layout : Layout G A B) (src : SVal A) : Option (Value G R) :=
   root.assign dst permit (layout.encode src)
 
-/-- Read-back connects the ordinary typed source to the graph assignment API. -/
-theorem find_writeLegacy {n : Nat} {G : Schema n} {R B : Ty n} {A : Solidity.Ty}
-    (root result : Value G R) (dst : Path G R B) (layout : Layout G A B)
-    (src : SVal A) (old : Value G B) (read : root.find dst = some old)
-    (written : writeLegacy root dst layout src = some result) :
-    result.find dst = some (old.overlay (layout.encode src)) :=
-  root.find_write result dst (layout.encode src) old read written
-
-/-- The mapping bridge agrees with the ordinary interpreter at every key,
-including unwritten keys with a noncanonical legacy fallback. -/
 theorem Layout.read_key {n : Nat} {G : Schema n} {A : Solidity.Ty} {B : Ty n}
     (layout : Layout G A B) (K : PrimTy) (m : SMap K A) (d : SVal A)
     (k : K.Denote) :

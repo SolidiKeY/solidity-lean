@@ -37,14 +37,6 @@ def realize (N : Nat) (H : Pre → Nat) (base : WordStore) (w : Store) : List Lo
   | [] => base
   | l :: ls => fun a => if a = Loc.word N H l then w l else realize N H base w ls a
 
-theorem realize_outside (N : Nat) (H : Pre → Nat) (base : WordStore) (w : Store)
-    (xs : List Loc) (a : Nat) (outside : a ∉ xs.map (Loc.word N H)) :
-    realize N H base w xs a = base a := by
-  induction xs with
-  | nil => rfl
-  | cons l ls ih =>
-    have h := List.ne_and_not_mem_of_not_mem_cons outside
-    exact (if_neg h.1).trans (ih h.2)
 
 theorem realize_transport {N : Nat} {H : Pre → Nat} (base : WordStore) (w : Store)
     (xs : List Loc)

@@ -62,36 +62,13 @@ theorem input {L frame : Nat} {selected : Nat → Fin W} {m : Machine}
       (MemoryCallScopeBoundary.cost producer first.st).trans MemoryCallControls.costs.2.1
     simpa only [hc] using scopedInput.2.2
 
-theorem input_back {L frame : Nat} {selected : Nat → Fin W} {m : Machine}
-    (h : actual.Input L frame selected first.st m) : checked.Input L frame selected first.st m := by
-  have opened := (actual.memoryCalls_input branch L frame selected first.st m).mp h
-  have room : 1 + scopeProducer.need ≤ frame := by
-    simpa only [CompilerCallScopeRecognition.frame] using opened.2.1
-  have budget : AllocationInput 1 frame 6 first.st selected m := by
-    simpa only [allocation_cost] using opened.2.2
-  have scopedInput : MemoryCallScopeBoundary.Controls.scopeChecked.Input L frame selected first.st m :=
-    ⟨opened.1,room,MemoryCallScopeBoundary.Controls.reached_cost.symm ▸ budget⟩
-  exact MemoryCallScopeBoundary.input_back producer push_free scopedInput
 
-theorem input_iff (L frame : Nat) (selected : Nat → Fin W) (m : Machine) :
-    actual.Input L frame selected first.st m ↔ checked.Input L frame selected first.st m :=
-  ⟨input_back,input⟩
 
-theorem private_frame_strict : frameNeedProg call < actual.requiredFrame := by
-  with_unfolding_all decide +kernel
 
-theorem private_frame_refused {selected : Nat → Fin W} {state : State C Before} {m : Machine} :
-    ¬ actual.Input 1 (1 + frameNeedProg call) selected state m := by
-  intro h
-  have cap := ((actual.memoryCalls_input branch 1 (1+frameNeedProg call) selected state m).mp h).2.1
-  have strict := private_frame_strict
-  omega
 
 def consumer : CompiledProg 1 actual.frag suffix :=
   memory_reindex fragment MemoryCallScopeBoundary.Controls.right
 
-theorem consumer_code : consumer.code = MemoryCallScopeBoundary.Controls.right.code :=
-  memory_reindex_code fragment _
 
 theorem into_actual : MappedBoundaryLink (.memory allocation) actual 1 128 base initial machine := by
   intro o mid selected source run output

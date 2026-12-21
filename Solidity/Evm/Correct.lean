@@ -202,11 +202,6 @@ inductive TurnRel (C : Contract) (L b : Nat) {Γ : Ctx} (F : Frag Γ) (asserts :
   | panic (ha : asserts = true) : TurnRel C L b F asserts m₀ (.inr (.error .panic)) (.inr .revert)
   | diverge : TurnRel C L b F asserts m₀ (.inr (.error .diverge)) (.inr .fault)
 
-/-- A machine with a word pushed, then its stack put back, is the machine. -/
-theorem Machine.push_stack (m : Machine) (w : Word) : { m.push w with stack := m.stack } = m := rfl
-
-/-- **One turn** of a loop of the fragment: the condition, then, where it
-holds, the body (`ih`). -/
 theorem loop_turn {Γ₁ : Ctx} (c : Solidity.Val C Γ .bool) (body : Solidity.Prog C Γ Γ₁)
     {G : Frag Γ₁} (hwc : valIn F c = true) (hG : G.restrict Γ = F)
     (ih : ∀ {τ : State C Γ} {m : Machine}, Sim C L b F τ m →
@@ -1186,7 +1181,7 @@ bounds, the machine holds at its slot; or the world refuses a payment, and
 the machine alone reverts.
 
 Example: `alice.age = 10;` leaves `10` at slot `13` of `StandardExample`
-(`Evm/Interpreter.lean`'s `setAge_interpreter` derives it from this
+(Evm/Interpreter.lean (deleted; no longer checked)'s `setAge_interpreter` derives it from this
 theorem). -/
 theorem compile_storage {P : Solidity.Prog C [] Γ'} (hP : inFragP (Frag.init []) P = some F')
     (hL : Prog.pushes P < Lmax) (balance : Nat) (hb : balance < W) (bal : Fin W → Nat)

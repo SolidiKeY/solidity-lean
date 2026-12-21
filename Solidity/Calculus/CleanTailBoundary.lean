@@ -6,8 +6,6 @@ namespace Solidity
 
 def StateInv.cleanTail (C : Contract) : StateInv C := { holds := fun σ => σ.storage.CleanTail }
 
-theorem StateInv.cleanTail_at {C : Contract} {Γ : Ctx} (σ : State C Γ) :
-    (StateInv.cleanTail C).at σ ↔ σ.storage.CleanTail := Iff.rfl
 
 def Prog.CleanTailBoundaryAt {C : Contract} {Γ Γ' : Ctx} (P : Prog C Γ Γ')
     (σ : State C Γ) : Prop :=
@@ -39,22 +37,7 @@ theorem Prog.cleanTailBoundaryAt_of_runStorage {C : Contract} {Γ Γ' : Ctx}
     have hs : o.st.storage.CleanTail := hstorage.symm ▸ hclean
     exact ⟨hs, nofun⟩
 
-theorem Prog.cleanTailBoundary_exit {C : Contract} {Γ Γ' : Ctx} {P : Prog C Γ Γ'}
-    (hP : P.CleanTailBoundary) {σ : State C Γ} (hσ : σ.storage.CleanTail)
-    {o : Out C σ.H Γ'} (ho : Prog.run σ P = .ok o) : o.st.storage.CleanTail := by
-  have h := hP σ hσ
-  rw [ho] at h
-  exact h.1
 
-theorem Prog.cleanTailCallbackBoundary_exit {C : Contract} {Γ Γ' : Ctx}
-    {P : Prog C Γ Γ'} (hP : P.CleanTailCallbackBoundary) {σ : State C Γ}
-    (hσ : σ.storage.CleanTail) {o : Out C σ.H Γ'}
-    (ho : ExecP (StateInv.cleanTail C) σ P (.ok o)) : o.st.storage.CleanTail :=
-  hP σ hσ (.ok o) ho
 
-theorem Prog.cleanTailCallbackBoundary_noViolation {C : Contract} {Γ Γ' : Ctx}
-    {P : Prog C Γ Γ'} (hP : P.CleanTailCallbackBoundary) {σ : State C Γ}
-    (hσ : σ.storage.CleanTail) : ¬ ExecP (StateInv.cleanTail C) σ P .violated :=
-  fun ho => hP σ hσ .violated ho
 
 end Solidity

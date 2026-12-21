@@ -48,17 +48,5 @@ inductive ObjectByte {D : Source.Layout} : {τ : Source.STy} → Source.Data D �
   | string {l} (bs : List UInt8) (i : Fin bs.length) :
       ObjectByte (.string (l := l) bs) (32 + i.val) bs[i.val]
 
-/-- Full read-side input obligations for the ordinary-object view, separate
-from MemoryWritebackObligations. A future instance must supply the proofs. -/
-structure MemoryLayoutObligations (E : Source.Env) (Γ : Source.RCtx) where
-  view : (s : Source.EMState E Γ) → Placement s.2.heap → ByteView → Prop
-  realize : ∀ H s (p : Placement s.2.heap), Source.MemOK E H s → ∃ m, view s p m
-  reserved : ∀ s p m, view s p m → ReservedOK m p.free
-  word_read : ∀ s p m a τ (d : Source.Data E.layout τ) off w,
-    view s p m → s.2.heap.get a = some ⟨τ, d⟩ →
-    ObjectWord p.address d off w → mload m (p.address a + off) = w
-  byte_read : ∀ s p m a τ (d : Source.Data E.layout τ) off b,
-    view s p m → s.2.heap.get a = some ⟨τ, d⟩ →
-    ObjectByte d off b → m (p.address a + off) = b
 
 end Solidity.Yul.Views

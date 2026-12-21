@@ -330,12 +330,6 @@ theorem Prog.joinArm?_wk_isSome {Γ Δ : Ctx} (h : Thin Γ Δ) {Γ₁ : Ctx} (P 
     cases s <;> try rfl
     cases ω <;> rfl
 
-/-- Weakening keeps a branch empty, or not. -/
-theorem Prog.isNil_wk {Γ Δ : Ctx} (h : Thin Γ Δ) {Γ₁ : Ctx} (P : Prog C Γ Γ₁) :
-    (P.wk h).2.2.isNil = P.isNil := by
-  cases P <;> rfl
-
-/-- A branch with a statement is not empty. -/
 theorem Prog.isNil_cons {Γ Γ₁ Γ₂ : Ctx} (s : Stmt C Γ Γ₁) (ω : Prog C Γ₁ Γ₂) :
     (Prog.cons s ω).isNil = false := rfl
 

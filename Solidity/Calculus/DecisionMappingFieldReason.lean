@@ -102,10 +102,6 @@ theorem mappingReversedFreshField_complete {C : Contract} {Γ : Ctx} {φ : Fml C
   | none => rw [hs] at hc; cases hc
   | some w => rfl
 
-/-- Exact classification of the intrinsic family, not of coverage or unknown. -/
-theorem mappingReversedFreshField_iff {C : Contract} {Γ : Ctx} {φ : Fml C Γ} :
-    φ.freshStructMappingReversedPrimitiveEquation = true ↔ Nonempty (MappingReversedFreshField φ) :=
-  ⟨mappingReversedFreshField_witness, fun ⟨w⟩ => mappingReversedFreshField_complete w⟩
 
 instance mappingReversedFreshField_decidable {C : Contract} {Γ : Ctx} {φ : Fml C Γ} :
     Decidable (Nonempty (MappingReversedFreshField φ)) :=

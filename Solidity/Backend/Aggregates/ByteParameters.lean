@@ -79,9 +79,6 @@ theorem source_copy {E : Source.Env} {Γ : Source.RCtx} (frame : Source.Fr)
         (before.1,{before.2 with heap :=
           (before.2.heap.alloc ⟨.bytes .memory,.bytes (payload frame offset length)⟩).1})) := rfl
 
-theorem target_identity {C : Contract} {Γ : Ctx} (target : State C Γ) (frame : Source.Fr)
-    (offset length : Nat) (capacity : (payload frame offset length).length < 2^256) :
-    (target.alloc (bytesObj target.H (payload frame offset length) capacity)).2.id = target.H.length := rfl
 
 theorem target_contents {C : Contract} {Γ : Ctx} (target : State C Γ) (frame : Source.Fr)
     (offset length : Nat) (capacity : (payload frame offset length).length < 2^256) :

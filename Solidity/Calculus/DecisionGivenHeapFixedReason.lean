@@ -73,8 +73,6 @@ def givenHeapFixedRead? {C : Contract} {Γ : Ctx} (φ : Fml C Γ) :
   let w ← givenFixedReadBound? v.name v.mode v.type v.body
   return w.cast v.equation
 
-def givenHeapFixedReadReason : String :=
-  "The given-heap dynamic-array schemas reject fixed-array binders, even for identical direct reads."
 
 def _root_.Solidity.Fml.givenHeapFixedReadReflexive {C : Contract} {Γ : Ctx}
     (φ : Fml C Γ) : Bool := (givenHeapFixedRead? φ).isSome
@@ -101,9 +99,6 @@ theorem givenHeapFixedRead_complete {C : Contract} {Γ : Ctx} {φ : Fml C Γ}
     fixedHeapReadKey_self, dif_pos hs, Tm.beqR_self, dif_pos True.intro]
   rfl
 
-theorem givenHeapFixedRead_iff {C : Contract} {Γ : Ctx} {φ : Fml C Γ} :
-    φ.givenHeapFixedReadReflexive = true ↔ Nonempty (GivenHeapFixedReadReflexive φ) :=
-  ⟨givenHeapFixedRead_witness, fun ⟨w⟩ => givenHeapFixedRead_complete w⟩
 
 instance givenHeapFixedRead_decidable {C : Contract} {Γ : Ctx} {φ : Fml C Γ} :
     Decidable (Nonempty (GivenHeapFixedReadReflexive φ)) :=

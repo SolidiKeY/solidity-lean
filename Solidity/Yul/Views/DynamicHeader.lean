@@ -26,14 +26,6 @@ theorem DynamicHeader.slot {E root cursor} (h : DynamicHeader E root cursor) (a 
   change ((dynamicHeaderSeed E).position (roundSlot cursor)).start/32 = _
   rw [dynamic_header_start]
 
-theorem DynamicHeader.reservation {E root cursor} (h : DynamicHeader E root cursor) (a : Roadmap.Address) :
-    declarationStart (h.registration a) = roundSlot cursor ∧
-    declarationEnd (h.registration a) = roundSlot cursor+32 := by
-  have start := DeclPosition.registration_start ((dynamicHeaderSeed E).position (roundSlot cursor))
-    ⟨root,[]⟩ (dynamic_header_cell h.declared) a h.bounded
-  rw [dynamic_header_start] at start
-  change declarationStart (h.registration a) = roundSlot cursor at start
-  exact ⟨start,by unfold declarationEnd; rw [start]; rfl⟩
 
 theorem DynamicHeader.packed {E root cursor} (h : DynamicHeader E root cursor) (a : Roadmap.Address) :
     (StorageDeclaration.uintArray (E := E)).pack ⟨root,[]⟩ a cursor = .ok ([h.registration a],roundSlot cursor+32) := by

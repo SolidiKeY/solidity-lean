@@ -184,12 +184,6 @@ private theorem num_check (Γ : NCtx) (n : Nat) (p : PrimTy)
     check C Γ p (.num n) = .ok (.simple (.lit n range)) := by
   simp [check, litAt_inRange _ _ _ range, bind, Except.bind, pure, Except.pure]
 
-private theorem neg_check (Γ : NCtx) (m : Nat) (lo : PrimTy.int.inRange (-(m : Int)) = true) :
-    check C Γ .int (.unop .neg (.num m)) = .ok (.simple (.lit (-(m : Int)) lo)) := by
-  unfold check
-  simp only [↓reduceIte, litAt_inRange _ _ _ lo, bind, Except.bind, pure, Except.pure]
-
-/-- The newest local, looked up by its own name, is the innermost position. -/
 theorem captured_name_idx (Γ : NCtx) (s : String) (p : PrimTy) :
     NCtx.idx ((Var.ofName s, .val p) :: Γ) (Var.ofName s) (.val p) = .ok Idx.here := by
   simp [NCtx.idx, NCtx.find, Except.map]
@@ -237,34 +231,6 @@ theorem uint_narrow_condition_check (Γ : NCtx) (s : String) (width : Nat)
   simp [inTyCond, check, checkVia, name_const, RawExpr.isLit, inner, TExpr.toVal?, bind,
     Except.bind, pure, Except.pure]
 
-/-- At `int`, the lower bound first, then the upper bound, of that local. -/
-theorem int_narrow_condition_check (Γ : NCtx) (s : String) (width : Nat)
-    (lo : PrimTy.int.inRange (-((2 ^ (width - 1) : Nat) : Int)) = true)
-    (hi : PrimTy.int.inRange ((2 ^ (width - 1) - 1 : Nat) : Int) = true) :
-    check C ((Var.ofName s, .val .int) :: Γ) .bool (inTyCond .int width (.name s)) =
-      .ok (andB
-        (cmpI .le rfl rfl (litI (-((2 ^ (width - 1) : Nat) : Int)) lo)
-          (.simple (.local Idx.here)))
-        (cmpI .le rfl rfl (.simple (.local Idx.here))
-          (litI ((2 ^ (width - 1) - 1 : Nat) : Int) hi))) := by
-  have lower : synth C ((Var.ofName s, .val .int) :: Γ)
-      (.binop .le (.unop .neg (.num (2 ^ (width - 1)))) (.name s)) =
-      .ok (.val .bool (cmpI .le rfl rfl (litI (-((2 ^ (width - 1) : Nat) : Int)) lo)
-        (.simple (.local Idx.here)))) := by
-    simp only [synth, RawExpr.constRat?, RawExpr.isLit, captured_name_synth,
-      captured_name_check, neg_check _ _ lo, TExpr.toVal?, bind, Except.bind, pure, Except.pure]
-    simp
-    rfl
-  have upper : synth C ((Var.ofName s, .val .int) :: Γ)
-      (.binop .le (.name s) (.num (2 ^ (width - 1) - 1))) =
-      .ok (.val .bool (cmpI .le rfl rfl (.simple (.local Idx.here))
-        (litI ((2 ^ (width - 1) - 1 : Nat) : Int) hi))) := by
-    simp [synth, name_const, RawExpr.isLit, captured_name_synth, captured_name_check,
-      num_check _ _ _ hi, TExpr.toVal?, bind, Except.bind, pure, Except.pure]
-    rfl
-  simp [inTyCond, check, checkVia, synth, RawExpr.constRat?, RawExpr.isLit, lower, upper,
-    TExpr.toVal?, bind, Except.bind, pure, Except.pure]
-  rfl
 
 private theorem toNCtx_cons (s : String) (p : PrimTy) (bits : Nat) (Γe : ECtx) :
     ECtx.toNCtx ((s, .val p bits) :: Γe) = (Var.ofName s, .val p) :: ECtx.toNCtx Γe := rfl

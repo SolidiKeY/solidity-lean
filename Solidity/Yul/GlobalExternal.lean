@@ -83,29 +83,6 @@ theorem GlobalExternalD.noWrites {X decls name suffix ref}
       rw [global] at h
       cases h
 
-/-- Independent original-scope resolution plus global-only visibility is both
-necessary and sufficient; filtering a shadowing table is not the relation. -/
-theorem checkGlobalExternal_iff {X : List ExternalType} (decls : ExternalNames X)
-    (name : String) (suffix : List String) (write : Bool) :
-    (checkGlobalExternal decls name suffix write).isSome = true ↔ LegalGlobalExternal decls name suffix write := by
-  constructor
-  · intro h
-    cases hc : checkGlobalExternal decls name suffix write with
-    | none => rw [hc] at h; cases h
-    | some result => exact result.2.legal
-  · rintro ⟨ty, index, attr, binding, spelling, legal, global⟩
-    have h := (checkAccess_iff ty attr write).mpr legal
-    cases hc : checkAccess ty attr write with
-    | none => rw [hc] at h; cases h
-    | some cap =>
-      rw [GlobalExternalD.complete (.intro (.intro index binding spelling cap) global)]
-      rfl
 
-theorem checkGlobalExternal_write_refused {X : List ExternalType} (decls : ExternalNames X)
-    (name : String) (suffix : List String) :
-    (checkGlobalExternal decls name suffix true).isSome = false := by
-  cases hc : checkGlobalExternal decls name suffix true with
-  | none => rfl
-  | some result => exact False.elim result.2.noWrites
 
 end Solidity.Yul

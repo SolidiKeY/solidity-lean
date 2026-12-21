@@ -325,14 +325,6 @@ def LTm.retsS {s : Srt} (t : LTm C s) : Bool :=
     (@fun _ _ _ _ ihd iha => ihd && iha) (@fun _ _ _ _ _ => false)
     (@fun _ _ _ _ _ _ iha ihb iht ihe => iha && ihb && iht && ihe) (@fun _ => false) s t
 
-theorem LTm.retsS_eq_retsSM {s : Srt} (t : LTm C s) : t.retsS = t.retsSM := by
-  induction t with
-  | var | app0 | app3 | orElse | err => rfl
-  | app1 o x ih | obsW x ih | obsL x ih | obsH x ih => simp only [LTm.retsSM, ← ih]; rfl
-  | app2 o x y ihx ihy => simp only [LTm.retsSM, ← ihx, ← ihy]; rfl
-  | index it q i ihq ihi => simp only [LTm.retsSM, ← ihq, ← ihi]; rfl
-  | seq d a ihd iha => simp only [LTm.retsSM, ← ihd, ← iha]; rfl
-  | kite a b t e iha ihb iht ihe => simp only [LTm.retsSM, ← iha, ← ihb, ← iht, ← ihe]; rfl
 
 theorem Op0.eval_isSome (g : State C []) {s : Srt} (o : Op0 C s) : (o.eval g).isSome = true := by
   cases o <;> rfl

@@ -1,4 +1,4 @@
-import Solidity.Source.Agreement.PrimitiveSlotAssign
+import Solidity.Source.Agreement.PrimitiveSlot
 
 namespace Solidity.Source.Agreement
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}

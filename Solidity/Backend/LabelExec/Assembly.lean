@@ -102,36 +102,5 @@ theorem assembled_jumpi (pre post : List (Item Nat Empty)) (label : Nat)
 def testItems (pre post : List (Item Nat Empty)) (label : Nat) : List (Item Nat Empty) :=
   pre ++ (.instr (.op .ISZERO) :: .pushTag label :: .instr (.op .JUMPI) :: post)
 
-/-- The actual ISZERO test in assembled control code: zero takes the label,
-nonzero continues after the conditional branch, preserving the real tail. -/
-theorem assembled_test (pre post : List (Item Nat Empty)) (label : Nat)
-    (out : Assembled Empty)
-    (h : assemble 0 emptyLink (testItems pre post label) = some out)
-    (condition : Scalar.Word) (tail : Scalar.Stack) :
-    ∃ j, tagIndex (testItems pre post label) label = some j ∧
-      advance 3 (encode out.code)
-        ⟨size (emitPrefix (testItems pre post label) pre),condition :: tail⟩ =
-      if condition == 0 then some ⟨offset out.code j,tail⟩
-      else some ⟨size (emitPrefix (testItems pre post label) pre) + 1 +
-        (Instr.push (asmWidths 0 (testItems pre post label) label)
-          (labelImm (testItems pre post label) label)).size + 1,tail⟩ := by
-  let items := testItems pre post label
-  have hi : ((pre ++ [.instr (.op .ISZERO)]) ++
-      (.pushTag label :: .instr (.op .JUMPI) :: post)) = items := by
-    simp only [items, testItems, List.append_assoc, List.cons_append, List.nil_append]
-  have hp : assemble 0 emptyLink ((pre ++ [.instr (.op .ISZERO)]) ++
-      (.pushTag label :: .instr (.op .JUMPI) :: post)) = some out := by
-    rw [hi]
-    exact h
-  obtain ⟨j, hj, hcode, ht, hv⟩ := resolved_layout
-    (pre ++ [.instr (.op .ISZERO)]) post label .JUMPI out hp
-  rw [hi] at hj hcode ht hv
-  have hx : encode out.code = testCode (encode (emitPrefix items pre))
-      (asmWidths 0 items label) (labelImm items label) (encode (emitPrefix items post)) := by
-    simpa only [emitPrefix, List.map_append, List.map_cons, List.map_nil, Item.emit,
-      encode_append, encode_cons, encode_nil, List.append_nil, branchCode, testCode,
-      List.append_assoc] using hcode
-  refine ⟨j, hj, ?_⟩
-  rw [← length_encode (emitPrefix items pre), hx, test_packet, ← hx, hv, if_pos rfl, ht]
 
 end Solidity.Backend.LabelExec

@@ -133,19 +133,6 @@ theorem holds_shared_affine {C : Contract} {Γ : Ctx} (m : Modality)
   rw [hf, power_eq a.val b.val ha hb k]
   rfl
 
-/-- A premise-free specialization for the measured actual 3*x+1 producer.
-The coefficient-profile fact is discharged here, not asked of the caller. -/
-theorem holds_three_one {C : Contract} {Γ : Ctx} (m : Modality)
-    (tableName inputName resultName : Var) (k : Nat)
-    (j x : Idx Γ (.val .uint)) (φ : Fml C Γ) (σ : State C Γ) :
-    holds σ (leaf m tableName inputName resultName (term (uintOfNat 3) (uintOfNat 1)) k j x φ) ↔
-      afterOption m (apply (coefficients 3 1 k).1 (coefficients 3 1 k).2 (σ.getV x))
-        (fun r => holds (σ.setLocal j r) φ) :=
-  holds_shared_affine m tableName inputName resultName (uintOfNat 3) (uintOfNat 1)
-    (by decide) k j x φ σ
-
-/-- Expose the checked range before inspecting the Option, retaining its
-proof-dependent value and the exact original failure observation. -/
 theorem afterOption_ofInt (m : Modality) (z : Int) (P : Key → Prop) :
     afterOption m (PrimTy.uint.ofInt? z) P ↔
       if hz : PrimTy.uint.inRange z = true then P ⟨z,hz⟩ else m.onHalt := by

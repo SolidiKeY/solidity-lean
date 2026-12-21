@@ -65,18 +65,4 @@ theorem expression_run {C : Contract} {Γ : Ctx} (σ : State C Γ) (checked : Bo
    all_goals rfl
  · exact raw_run σ i j a b left right
 
-theorem runtime {C : Contract} {Γ : Ctx} (σ : State C Γ) (checked : Bool)
- (i j : Idx Γ (.val .int)) (a b : PrimTy.int.Denote)
- (left : TEnv.get i σ.env=a) (right : TEnv.get j σ.env=b)
- {offset L frame : Nat} {F : Frag Γ} {base : Nat → Fin W} {m : Machine}
- (input : StateRepr L offset frame F σ base m) (tail : List Word) :
- ValOutT .int
-  (if checked then TRes.ofOpt (BinOp.div.evalT rfl a b)
-   else if a.val=-((2^255:Nat):Int) ∧ b.val = -1 then .ok Backend.Scalar.minimumInt
-   else TRes.ofOpt (BinOp.div.evalT rfl a b))
-  (run (selected (C:=C) offset F checked i j).code {m with stack:=tail}) {m with stack:=tail} := by
- first | (solve | rfl) | (solve | decide) | (solve | omega) | skip
- have correct := (selected (C:=C) offset F checked i j).cert.correct (input.stack tail)
- rw [expression_run σ checked i j a b left right] at correct
- exact correct
 end Solidity.Backend.PrimitivePackets.SignedDiv

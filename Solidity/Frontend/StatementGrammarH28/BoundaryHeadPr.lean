@@ -18,8 +18,6 @@ theorem boundary_start_append {xs : List Tok} (h : BoundaryStart xs) (ys : List 
   subst xs
   exact ⟨t, rest ++ ys, rfl, ht⟩
 
-theorem boundary_start_fixed (t : Tok) (rest : List Tok) (h : boundaryToken t = false) :
-    BoundaryStart (t :: rest) := ⟨t, rest, rfl, h⟩
 
 theorem boundary_start_map {α : Type} (f : α → Tok) (xs : List α) (hn : xs ≠ [])
     (hf : ∀ x, boundaryToken (f x) = false) : BoundaryStart (xs.map f) := by

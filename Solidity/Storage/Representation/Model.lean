@@ -82,8 +82,6 @@ theorem ValueRep.type {T : Ty} {v : SVal T} {t : STy} {l : Loc} {w : Store}
     (fun {_} _ _ _ => True.intro)
     (fun {_} _ _ _ _ _ _ _ _ _ => True.intro) h
 
-abbrev StoreRep {C : Contract} (st : Solidity.Storage C) (ts : List STy)
-    (l : Loc) (w : Store) : Prop := FieldsRep st ts l w
 
 theorem scalar_inhabited {p : PrimTy} (v : p.Denote) (l : Loc) :
     ∃ w : Store, ValueRep (.prim v) .word l w :=

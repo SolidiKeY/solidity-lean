@@ -1055,11 +1055,6 @@ def recursive (leaf : Leaves) (ref : Cmp Expr) (law : Unfolds leaf ref)
 termination_by sizeOf b
 decreasing_by exact child_size hc
 
-/-- The complete Option result is preserved, including failures. -/
-theorem recursive_exact (leaf : Leaves) (ref : Cmp Expr) (law : Unfolds leaf ref)
-    (a b : Expr) (self : (ref b b).isSome = true) :
-    (recursive leaf ref law b a self).val = ref a b :=
-  (recursive leaf ref law b a self).property
 
 open Solidity.Goals.GoalPinSpecV2
 

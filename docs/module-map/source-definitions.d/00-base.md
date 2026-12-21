@@ -37,15 +37,12 @@
 | `Frontend/Checked/TypeExampleCore.lean` | Original G09 shared helpers and unchanged corpus data. |
 | `Frontend/Checked/TypeNameExamples.lean` | G09 type-name controls: arrays, mappings, function types, attribute layouts, refusals. |
 | `Frontend/Checked/TypePrintChecksum.lean` | G09 `print_checksum_flag`. |
-| `Frontend/Checked/TypePrintExamples.lean` | Re-export of the G09 printing modules (text, round trip, checksum); no declarations. |
 | `Frontend/Checked/TypePrintRoundtrip.lean` | G09 `print_roundtrip`, composed from the per-member round-trip certificates. |
-| `Frontend/Checked/TypePrintText.lean` | G09 `print_text`. |
 | `Frontend/Checked/TypeExamples.lean` | Entry point re-exporting the split G09 modules, with the two axiom guards. The controls: type-name trees, attribute layouts, recursive declaration references, printing round trips, type and declaration constructor coverage (`declCtors_covered`), refusals. |
 | `Frontend/Checked/ExprExamples.lean` | G10 controls: precedence and associativity lemmas over `Syn.precNode`, every operator, expression trees, refused ambiguous forms, expression constructor coverage (`exprCtors_covered`). |
 | `Frontend/Checked/Certificate.lean` | G11: G05's parse-stage instance: `Units`, `Parses`, `parseChecker` (`checkUnits_sound`), the producer (`produce_accepted`), `FrontendSpec.ofParse`. |
 | `Frontend/Checked/UnitExamples.lean` | G11 controls: statements, definitions and units, every S00 constructor covered (`allCtors_covered`, `profileCtors_covered`), out-of-profile refusals, the G05 checker on a two-unit input. |
 | `Source/Value.lean` | S02: run-time values `RVal`, `Halt`, decidable `STy` equality, wrapping (`wrapBits_mem`), checked/unchecked integer and fixed-point arithmetic, shifts, powers, comparisons, value conversions. |
-| `Source/PowerV2.lean`, `Source/PowerV2Correct.lean` | Additive modular-power operator/typed-dispatch pair with exact checked, non-power and non-integer V1 delegation: every natural exponent has its mathematical residue and unchecked signed/unsigned wrapping; checked behavior delegates to frozen V1. The 301-bit cutoff regression and conditional V1 comparison do not select an admission domain or migrate the live evaluator. |
 | `Source/Elaborated.lean` | S02 prerequisite: resolved bodies, modifier invocations, initializers and base arguments (`Program`), and `Elaborated` (a resolution carrying its program, every part tied to a derivation). |
 | `Source/Unique.lean` | Q1: uniqueness of meaning (`Typed.unique`, `StmtD.unique`, `ItemsD.unique`, `RBody.ofDerivation_unique`), solc's literal typing (`Typed.constShape`), `0.length` refused, literal-gap controls. |
 | `Source/Machine.lean` | S02: the logical storage layout (`Env.cellTy`), `Locals`, the machine state `St`, frames `Fr`, `Glob`, the monad `EM`, storage/memory reads, writes, copies and deletion. |

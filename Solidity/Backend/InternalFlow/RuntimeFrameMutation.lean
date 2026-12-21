@@ -99,15 +99,4 @@ def compileCall (b : Nat) {Γ ps rs Δ Γf : Ctx} (F : Frag Γ) (name : Name)
         pure (Composition.memoryReturn name args R result hd hm body selected bound)
       else none)
     (fun _ _ _ => none) body
-/-- Every elaborated recursive unrolling ends in `Prog.recBase` (`assumeFalse`),
-which no selector compiles, so this returns `none` for it today.
-Preserve actual callRec semantics through the existing exact normalizer;
-this selector still handles only finite supplied bodies, not recursive source
-execution without an unrolling premise. -/
-def compileRecursive (b : Nat) {Γ ps rs Δ : Ctx} (F : Frag Γ) (name : Name) (depth : Nat)
-    (args : Args C Γ ps) (ret : CallRet Γ rs Δ)
-    (body : Unit → Prog C (rs ++ ps) (rs ++ ps)) :
-    Option (Composition.Statement b F (.callRec name depth args ret body)) :=
-  (compileCall b F name args ret (RuntimeFrame.program (body ()))).map
-    (Composition.normalizeStatement (.callRec name depth args ret body))
 end Solidity.Backend.InternalFlow.RuntimeFrame.Mutation

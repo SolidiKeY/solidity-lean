@@ -162,62 +162,6 @@
       }
     },
     {
-      "name": "Solidity.Yul.RawIntegerInitialization.correct",
-      "path": "Solidity/Yul/RawIntegerInitialization.lean",
-      "signature_sha256": "ae210b507c69d608c4306ffb8918674133e966c592ddb79c1cd2a135aab6c84f",
-      "status": "source-inspection-only",
-      "simultaneous_witness": "pending",
-      "notes": {
-        "global_context": [
-          "glob : Solidity.Source.Glob env (inside conclusion-level ∀)"
-        ],
-        "per_input": [
-          "inRange : ty.lo ≤ value ∧ value ≤ ty.hi (inside conclusion-level ∀)",
-          "state : Snapshot env types (inside conclusion-level ∀)"
-        ],
-        "boundary": "There are zero written header binders; all quantified arguments are in the unchanged result_source. This is not a hypothesis-free statement. Do not discard inRange or infer it from separate IntTy/Int inhabitants."
-      }
-    },
-    {
-      "name": "Solidity.Yul.Adapters.AllocatedComputedFrame.allocated_supported",
-      "path": "Solidity/Yul/Adapters/AllocatedComputedFrame.lean",
-      "signature_sha256": "b08e6886f38d50ee9f6cb934d6d2fb9a0d6264b79a716d5a4fdd4d87703be285",
-      "status": "source-inspection-only",
-      "simultaneous_witness": "pending",
-      "notes": {
-        "global_context": [],
-        "per_input": [
-          "h : Source.Heap E.layout",
-          "data : Source.Data E.layout τ",
-          "new : InventoryTypeSupported E τ"
-        ],
-        "quantified_laws": [
-          "old : ∀ a σ d, h.get a=some ⟨σ,d⟩ → InventoryTypeSupported E σ"
-        ],
-        "boundary": "old is a quantified invariant of the selected INPUT heap. The separate ∀/→ after the result colon describes the allocated heap and is a conclusion, not an extra assumed input law."
-      }
-    },
-    {
-      "name": "Solidity.Yul.Adapters.P6CalldataHash.source_target_clipped_hash",
-      "path": "Solidity/Yul/Adapters/P6CalldataHash.lean",
-      "signature_sha256": "e34536a97fc1cd7729ee80ce34e3c1bc75142556d1a29f2ab70c94034fb602b4",
-      "status": "source-inspection-only",
-      "simultaneous_witness": "pending",
-      "notes": {
-        "global_context": [
-          "G : Source.Glob E"
-        ],
-        "per_input": [
-          "localValue",
-          "length",
-          "fixed : G.fixed.evm.keccak selectedBytes = Roadmap.Evm.keccakWord selectedBytes",
-          "μ : FrameMem C Γ",
-          "destination : ByteSpan μ.capacity"
-        ],
-        "boundary": "fixed is one per-input hash query, not equality of the global hash functions on all inputs. Keep all result-level lets. The nested ∀ H, MemOK E H s → MemOK E H after is a preservation conclusion, not an assumed precondition."
-      }
-    },
-    {
       "name": "Solidity.Backend.LabelExec.InstrShape.fetched_step",
       "path": "Solidity/Backend/LabelExec/FragmentSound.lean",
       "signature_sha256": "3135df007a4fda8ad5a52a17eda4f93028934e8d823069626688763129d33e4c",

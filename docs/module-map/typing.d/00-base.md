@@ -20,6 +20,3 @@
 | `SolkeyCheck.lean` (root) | `lake exe solkeycheck`. |
 | `SolCases.lean` (root) | `lake exe solcases`: deterministic bounded cases as JSONL; the seed rotates the boundary pool. |
 | `Counterexamples/*.lean` | Three refutation modules pinning design decisions: `DeleteFamilyGenericOverlap`, `StaticRuntimeSort`, `PreFixSortAnnotations`. |
-| `Examples/Tactics/SignedCasts.lean` | Casts between `uint` and `int` and signed `unchecked`, through `int(u)`/`uint(i)`: solkey's `SolcTypesOpen`/`SolcArithmeticOpen` cases. |
-| `Examples/Tactics/SolcOpen.lean` | What solkey's `solc/open` ports needed of the elaborator: `E(x)` asserts a member, a call's value has its callee's return width under `unchecked`. |
-| `Examples/Tactics/StorageDangling.lean` | solkey's dangling-storage suite: an empty push saves only the length, so a popped alias's writes are exposed again; the four obligations derived in every state by `sol_prove`. |

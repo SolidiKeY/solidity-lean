@@ -43,31 +43,6 @@ theorem bool_slot_assign_step (pre tail : List PrimTy) (b : Bool)
           bool_slot_assign_model pre tail b model,
           bool_slot_set_related E.layout C model.H pre tail ls model.env b related⟩
 
-theorem bool_slot_assign_client (R : List STy) (M : Bool) (k : SCtx)
-    (pre tail : List PrimTy) (b : Bool) (G : Glob E) (F : Fr)
-    (nps : Nat) (ph : Option (Ph E))
-    (model : Solidity.State C (modelContext (pre ++ .bool::tail))) (st : St E) :
-    StateLocalsRel E C (pre ++ .bool::tail)
-      ((localsOfModel E.layout C model.H (pre ++ .bool::tail) model.env).set
-        (sourceBoolSlot tail pre) (.bool b))
-      (model.setLocal (modelBoolSlot tail pre) b) := by
-  obtain ⟨out, ran, related⟩ :=
-    (bool_slot_assign_step (R := R) (M := M) (k := k) pre tail b G F nps ph)
-      _ st model (stateLocals_total E C _ model) 3 _ (.nil, st)
-      (bool_slot_assign_source (R := R) (M := M) (k := k) pre tail b G F 0 nps ph _ st)
-  have he : out = ⟨model.setLocal (modelBoolSlot tail pre) b, List.prefix_refl _⟩ :=
-    (Except.ok.inj ((bool_slot_assign_model pre tail b model).symm.trans ran)).symm
-  subst out
-  exact related
 
-theorem bool_slot_assign_two_timeout (pre tail : List PrimTy) (b : Bool)
-    (G : Glob E) (F : Fr) (nps : Nat) (ph : Option (Ph E))
-    (ls : Locals E.layout (sourceContext (pre ++ .bool::tail))) (st : St E) :
-    (execS G F 2 nps ph
-      (.expr (.assign (.local (sourceBoolSlot tail pre)) (.bool b)) :
-        RStmt E R M k (sourceContext (pre ++ .bool::tail))
-          (sourceContext (pre ++ .bool::tail))) ls).run (.nil, st) =
-      (.error .timeout, (.nil, st)) := by
-  rfl
 
 end Solidity.Source.Agreement

@@ -69,223 +69,52 @@ theorem approxAt_zero : ApproxAt G 0 where
 
 variable {G} {n : Nat}
 
-theorem evalE_apart_0 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 0 ≤ e.ctorIdx ∧ e.ctorIdx < 12) : Approx (evalE G F (n + 1) e) (evalE G F (n + 1 + 1) e) := by
-  exact (approxAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_apart_1 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 12 ≤ e.ctorIdx ∧ e.ctorIdx < 24) : Approx (evalE G F (n + 1) e) (evalE G F (n + 1 + 1) e) := by
-  exact (approxAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_apart_2 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 24 ≤ e.ctorIdx ∧ e.ctorIdx < 28) : Approx (evalE G F (n + 1) e) (evalE G F (n + 1 + 1) e) := by
-  exact (approxAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_apart_3 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 28 ≤ e.ctorIdx ∧ e.ctorIdx < 32) : Approx (evalE G F (n + 1) e) (evalE G F (n + 1 + 1) e) := by
-  exact (approxAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_apart_4 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 32 ≤ e.ctorIdx ∧ e.ctorIdx < 33) : Approx (evalE G F (n + 1) e) (evalE G F (n + 1 + 1) e) := by
-  exact (approxAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_apart_5 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 33 ≤ e.ctorIdx ∧ e.ctorIdx < 34) : Approx (evalE G F (n + 1) e) (evalE G F (n + 1 + 1) e) := by
-  exact (approxAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_apart_6 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 34 ≤ e.ctorIdx ∧ e.ctorIdx < 35) : Approx (evalE G F (n + 1) e) (evalE G F (n + 1 + 1) e) := by
-  exact (approxAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_apart_7 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 35 ≤ e.ctorIdx ∧ e.ctorIdx < 36) : Approx (evalE G F (n + 1) e) (evalE G F (n + 1 + 1) e) := by
-  exact (approxAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_apart_8 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ)
-    (h : 36 ≤ e.ctorIdx ∧ e.ctorIdx < 60) : Approx (evalE G F (n + 1) e) (evalE G F (n + 1 + 1) e) := by
-  exact (approxAtKnown G (n + 1)).evalE true F e
 
-theorem evalE_astep (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) :
-    Approx (evalE G F (n + 1) e) (evalE G F (n + 1 + 1) e) := by
-  exact (approxAtKnown G (n + 1)).evalE true F e
 
-theorem evalPair_astep (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {σ τ : STy} (a : RExpr E Γ σ) (b : RExpr E Γ τ) :
-    Approx (evalPair G F (n + 1) a b) (evalPair G F (n + 1 + 1) a b) := by
-  exact (approxAtKnown G (n + 1)).evalPair true F a b
 
-theorem evalArgs_astep (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) :
-    Approx (evalArgs G F (n + 1) es) (evalArgs G F (n + 1 + 1) es) := by
-  exact (approxAtKnown G (n + 1)).evalArgs true F es
 
-theorem evalConvArgs_astep (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RConvArgs E Γ τs) :
-    Approx (evalConvArgs G F (n + 1) es) (evalConvArgs G F (n + 1 + 1) es) := by
-  exact (approxAtKnown G (n + 1)).evalConvArgs true F es
 
-theorem evalLoc_astep (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τ : STy} (l : RLVal E Γ τ) :
-    Approx (evalLoc G F (n + 1) l) (evalLoc G F (n + 1 + 1) l) := by
-  exact (approxAtKnown G (n + 1)).evalLoc true F l
 
-theorem evalBuiltin_apart_0 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {σs : List STy}
-    (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .require ∨ b = .assert ∨ b = .revert) :
-    Approx (evalBuiltin G F (n + 1) b args τ) (evalBuiltin G F (n + 1 + 1) b args τ) := by
-  exact (approxAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalBuiltin_apart_1 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {σs : List STy}
-    (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .keccak256 ∨ b = .sha256 ∨ b = .ripemd160) :
-    Approx (evalBuiltin G F (n + 1) b args τ) (evalBuiltin G F (n + 1 + 1) b args τ) := by
-  exact (approxAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalBuiltin_apart_2 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {σs : List STy}
-    (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .addmod) :
-    Approx (evalBuiltin G F (n + 1) b args τ) (evalBuiltin G F (n + 1 + 1) b args τ) := by
-  exact (approxAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalBuiltin_apart_3 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {σs : List STy}
-    (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .mulmod) :
-    Approx (evalBuiltin G F (n + 1) b args τ) (evalBuiltin G F (n + 1 + 1) b args τ) := by
-  exact (approxAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalBuiltin_apart_4 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {σs : List STy}
-    (b : Builtin) (args : RArgs E Γ σs) (τ : STy) (hb : b = .ecrecover) :
-    Approx (evalBuiltin G F (n + 1) b args τ) (evalBuiltin G F (n + 1 + 1) b args τ) := by
-  exact (approxAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalBuiltin_astep (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {σs : List STy} (b : Builtin)
-    (args : RArgs E Γ σs) (τ : STy) :
-    Approx (evalBuiltin G F (n + 1) b args τ) (evalBuiltin G F (n + 1 + 1) b args τ) := by
-  exact (approxAtKnown G (n + 1)).evalBuiltin true F b args τ
 
-theorem evalArgsRev_astep (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} {τs : List STy} (es : RArgs E Γ τs) :
-    Approx (evalArgsRev G F (n + 1) es) (evalArgsRev G F (n + 1 + 1) es) := by
-  exact (approxAtKnown G (n + 1)).evalArgsRev true F es
 
-theorem pay_astep (ih : ApproxAt G n) (F : Fr) {Γ : RCtx} (a : RExpr E Γ (.address true))
-    (v : RExpr E Γ (.int IntTy.u256)) : Approx (pay G F (n + 1) a v) (pay G F (n + 1 + 1) a v) := by
-  exact (approxAtKnown G (n + 1)).pay true F a v
 
-theorem execS_apart_0 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool}
-    {k : SCtx} {Γ Γ' : RCtx} (s : RStmt E R M k Γ Γ') (l : Locals E.layout Γ)
-    (h : 0 ≤ s.ctorIdx ∧ s.ctorIdx < 8) :
-    Approx (execS G F (n + 1) nps ph s l) (execS G F (n + 1 + 1) nps ph s l) := by
-  exact (approxAtKnown G (n + 1)).execS true F nps ph s l
 
-theorem execS_apart_1 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool}
-    {k : SCtx} {Γ Γ' : RCtx} (s : RStmt E R M k Γ Γ') (l : Locals E.layout Γ)
-    (h : 8 ≤ s.ctorIdx ∧ s.ctorIdx < 16) :
-    Approx (execS G F (n + 1) nps ph s l) (execS G F (n + 1 + 1) nps ph s l) := by
-  exact (approxAtKnown G (n + 1)).execS true F nps ph s l
 
-theorem execS_apart_2 {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool}
-    {k : SCtx} {Γ Γ' : RCtx} (s : RStmt E R M k Γ Γ') (l : Locals E.layout Γ)
-    (h : 16 ≤ s.ctorIdx ∧ s.ctorIdx < 40) :
-    Approx (execS G F (n + 1) nps ph s l) (execS G F (n + 1 + 1) nps ph s l) := by
-  exact (approxAtKnown G (n + 1)).execS true F nps ph s l
 
-theorem execS_astep (ih : ApproxAt G n) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool}
-    {k : SCtx} {Γ Γ' : RCtx} (s : RStmt E R M k Γ Γ') (l : Locals E.layout Γ) :
-    Approx (execS G F (n + 1) nps ph s l) (execS G F (n + 1 + 1) nps ph s l) := by
-  exact (approxAtKnown G (n + 1)).execS true F nps ph s l
 
-theorem forIter_astep (ih : ApproxAt G n) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M u : Bool}
-    {Γ₁ Γ₂ : RCtx} (c : ROptBool E Γ₁) (post : ROptExpr E Γ₁) (body : RStmt E R M ⟨true, u⟩ Γ₁ Γ₂)
-    (l : Locals E.layout Γ₁) :
-    Approx (forIter G F (n + 1) nps ph c post body l) (forIter G F (n + 1 + 1) nps ph c post body l) := by
-  exact (approxAtKnown G (n + 1)).forIter true F nps ph c post body l
 
-theorem execItems_astep (ih : ApproxAt G n) (F : Fr) (nps : Nat) (ph : Option (Ph E)) {R : List STy} {M : Bool}
-    {k : SCtx} {Γ Γ' : RCtx} (b : RItems E R M k Γ Γ') (l : Locals E.layout Γ) :
-    Approx (execItems G F (n + 1) nps ph b l) (execItems G F (n + 1 + 1) nps ph b l) := by
-  exact (approxAtKnown G (n + 1)).execItems true F nps ph b l
 
-theorem runMods_astep (ih : ApproxAt G n) (F : Fr) (b : RBody E) (mods : List (RModInv E b.locals))
-    (l : Locals E.layout b.locals) : Approx (runMods G F (n + 1) b mods l) (runMods G F (n + 1 + 1) b mods l) := by
-  exact (approxAtKnown G (n + 1)).runMods true F b mods l
 
-theorem callInternal_astep (ih : ApproxAt G n) (F : Fr) (d : Decl) {ps : List STy} (vs : Vals E.layout ps)
-    (rs : List STy) : Approx (callInternal G F (n + 1) d vs rs) (callInternal G F (n + 1 + 1) d vs rs) := by
-  exact (approxAtKnown G (n + 1)).callInternal true F d vs rs
 
-theorem callAddr_astep (ih : ApproxAt G n) (F : Fr) (a : Solidity.Roadmap.Address) (v : Solidity.Roadmap.Word)
-    (input : Solidity.Roadmap.Bytes) (static : Bool) :
-    Approx (callAddr G F (n + 1) a v input static) (callAddr G F (n + 1 + 1) a v input static) := by
-  exact (approxAtKnown G (n + 1)).callAddr F a v input static
 
-theorem enterInstance_astep (ih : ApproxAt G n) (a sender : Solidity.Roadmap.Address) (v : Solidity.Roadmap.Word)
-    (input : Solidity.Roadmap.Bytes) (static : Bool) (c : String) (depth : Nat) (m : Nat × Nat × Heap E.layout) :
-    Approx (enterInstance G (n + 1) a sender v input static c depth m)
-      (enterInstance G (n + 1 + 1) a sender v input static c depth m) := by
-  exact (approxAtKnown G (n + 1)).enterInstance a sender v input static c depth m
 
-theorem envLoop_astep (ih : ApproxAt G n) (depth : Nat) (pstatic : Bool) :
-    Approx (envLoop G (n + 1) depth pstatic) (envLoop G (n + 1 + 1) depth pstatic) := by
-  exact (approxAtKnown G (n + 1)).envLoop depth pstatic
 
-theorem dispatch_apart_fn {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) {d : Decl}
-    (hp : G.pickFn F input = some d) (he : input.isEmpty = false) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_gn_c {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) (hp : G.pickFn F input = none) {d : Decl} {ps : List STy} {ρ : STy} {ri : RInit E}
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hm : (ρ :: ps).all STy.isValueTy = true) (hc : G.prog.consts d = some ri) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_gn_v {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) (hp : G.pickFn F input = none) {d : Decl} {ps : List STy} {ρ : STy} {τ : STy}
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hm : (ρ :: ps).all STy.isValueTy = true) (hc : G.prog.consts d = none) (hv : d.varTy E = some τ) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_gn_x {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) (hp : G.pickFn F input = none) {d : Decl} {ps : List STy} {ρ : STy} 
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hm : (ρ :: ps).all STy.isValueTy = true) (hc : G.prog.consts d = none) (hv : d.varTy E = none) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_gn_u {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) (hp : G.pickFn F input = none) {d : Decl} {ps : List STy} {ρ : STy} 
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hm : (ρ :: ps).all STy.isValueTy = false) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_gn {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) (hp : G.pickFn F input = none) {r : Decl × List STy × STy} (hg : G.pickGetter F input = some r) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_gs_c {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) {d0 : Decl} (hp : G.pickFn F input = some d0) (he : input.isEmpty = true) {d : Decl} {ps : List STy} {ρ : STy} {ri : RInit E}
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hm : (ρ :: ps).all STy.isValueTy = true) (hc : G.prog.consts d = some ri) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_gs_v {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) {d0 : Decl} (hp : G.pickFn F input = some d0) (he : input.isEmpty = true) {d : Decl} {ps : List STy} {ρ : STy} {τ : STy}
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hm : (ρ :: ps).all STy.isValueTy = true) (hc : G.prog.consts d = none) (hv : d.varTy E = some τ) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_gs_x {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) {d0 : Decl} (hp : G.pickFn F input = some d0) (he : input.isEmpty = true) {d : Decl} {ps : List STy} {ρ : STy} 
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hm : (ρ :: ps).all STy.isValueTy = true) (hc : G.prog.consts d = none) (hv : d.varTy E = none) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_gs_u {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) {d0 : Decl} (hp : G.pickFn F input = some d0) (he : input.isEmpty = true) {d : Decl} {ps : List STy} {ρ : STy} 
-    (hg : G.pickGetter F input = some (d, ps, ρ)) (hm : (ρ :: ps).all STy.isValueTy = false) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_gs {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) {d0 : Decl} (hp : G.pickFn F input = some d0) (he : input.isEmpty = true) {r : Decl × List STy × STy} (hg : G.pickGetter F input = some r) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_sn {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes)
-    (hp : G.pickFn F input = none) (hg : G.pickGetter F input = none) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_apart_ss {G : Glob E} {n : Nat} (ih : ApproxAt G n) (F : Fr) (input : Bytes) {d : Decl}
-    (hp : G.pickFn F input = some d) (he : input.isEmpty = true) (hg : G.pickGetter F input = none) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
-theorem dispatch_astep (ih : ApproxAt G n) (F : Fr) (input : Solidity.Roadmap.Bytes) :
-    Approx (dispatch G F (n + 1) input) (dispatch G F (n + 1 + 1) input) := by
-  exact (approxAtKnown G (n + 1)).dispatch F input
 
 theorem approxAt (G : Glob E) : ∀ n, ApproxAt G n
   | 0 => approxAt_zero G

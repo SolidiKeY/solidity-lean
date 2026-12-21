@@ -55,9 +55,6 @@ def drop : (xs : List String) → {L : List String} → Vals (xs ++ L) → Vals 
   | [], _, vs => vs
   | _ :: xs, _, .cons _ vs => drop xs vs
 
-def take : (xs : List String) → {L : List String} → Vals (xs ++ L) → Vals xs
-  | [], _, _ => .nil
-  | _ :: xs, _, .cons v vs => .cons v (take xs vs)
 
 def ofFn : (xs : List String) → (Fin xs.length → Word) → Vals xs
   | [], _ => .nil
@@ -335,84 +332,6 @@ end
 namespace IrEvalLaws
 variable {σ : Type} (M : Machine σ) (ctx : ObjectCtx)
 
-/-- A zero-argument operation evaluates exactly as the operation itself. -/
-theorem evalExpr_op_nil (k : Nat) {F L r} (env : FunEnv F) (o : Op 0 r) (vs : Vals L) (s : σ) :
-    evalExpr M ctx (k + 2) env (Expr.op o Args.nil) vs s = evalOp M ctx o Fin.elim0 s := by
-  simp only [evalExpr, evalArgs, bind, Except.bind]
-
-/-- `datasize` of a label in the checked table is that reference's exact byte length. -/
-theorem datasize_exact (k : Nat) {F L} (env : FunEnv F) (vs : Vals L) (s : σ) (l : String)
-    (sel : DataSelection ctx.table.entries l) :
-    evalExpr M ctx (k + 2) env (.op (.object (.datasize l)) .nil) vs s =
-      .ok (s, fun _ => sel.ref.datasize) := by
-  rw [evalExpr_op_nil]
-  simp only [evalOp, evalObjectOp, DataTable.select_complete ctx.table sel]
-
-/-- `dataoffset` of a label in the checked table is that reference's assembled position. -/
-theorem dataoffset_exact (k : Nat) {F L} (env : FunEnv F) (vs : Vals L) (s : σ) (l : String)
-    (sel : DataSelection ctx.table.entries l) :
-    evalExpr M ctx (k + 2) env (.op (.object (.dataoffset l)) .nil) vs s =
-      .ok (s, fun _ => sel.ref.offset) := by
-  rw [evalExpr_op_nil]
-  simp only [evalOp, evalObjectOp, DataTable.select_complete ctx.table sel, DataRef.dataoffset]
-
-/-- A label absent from the table is a static error, never a default size. -/
-theorem datasize_missing (k : Nat) {F L} (env : FunEnv F) (vs : Vals L) (s : σ) (l : String)
-    (absent : ∀ ref, (l, ref) ∉ ctx.table.entries) :
-    evalExpr M ctx (k + 2) env (.op (.object (.datasize l)) .nil) vs s =
-      .error (.stuck s!"datasize: no object {l}") := by
-  rw [evalExpr_op_nil]
-  have none : ctx.table.select l = none := by
-    cases h : ctx.table.select l with
-    | none => rfl
-    | some sel => exact absurd sel.member (absent sel.ref)
-  simp only [evalOp, evalObjectOp, none]
-
-/-- `memoryguard(n)` is `n`, with no effect. -/
-theorem memoryguard_value (k : Nat) {F L} (env : FunEnv F) (vs : Vals L) (s : σ) (n : Word) :
-    evalExpr M ctx (k + 2) env (.op (.object (.memoryguard n)) .nil) vs s = .ok (s, fun _ => n) := by
-  rw [evalExpr_op_nil]
-  rfl
-
-/-- `loadimmutable` reads the deployed value of that immutable. -/
-theorem loadimmutable_value (k : Nat) {F L} (env : FunEnv F) (vs : Vals L) (s : σ) (l : String)
-    (v : Word) (h : ctx.immutables l = some v) :
-    evalExpr M ctx (k + 2) env (.op (.object (.loadimmutable l)) .nil) vs s = .ok (s, fun _ => v) := by
-  rw [evalExpr_op_nil]
-  simp only [evalOp, evalObjectOp, h]
-
-/-- `linkersymbol` reads the linked address. -/
-theorem linkersymbol_value (k : Nat) {F L} (env : FunEnv F) (vs : Vals L) (s : σ) (l : String)
-    (v : Word) (h : ctx.links l = some v) :
-    evalExpr M ctx (k + 2) env (.op (.object (.linkersymbol l)) .nil) vs s = .ok (s, fun _ => v) := by
-  rw [evalExpr_op_nil]
-  simp only [evalOp, evalObjectOp, h]
-
-/-- `datacopy` and `codecopy` evaluate identically on the same arguments. -/
-theorem datacopy_codecopy (n : Nat) {F L} (env : FunEnv F) (args : Args F L 3) (vs : Vals L) (s : σ) :
-    evalExpr M ctx n env (.op (.object .datacopy) args) vs s =
-      evalExpr M ctx n env (.op (.evm .«codecopy») args) vs s := by
-  cases n with
-  | zero => rfl
-  | succ k => simp only [evalExpr, evalOp, evalObjectOp]
-
-/-- Pure builtins use the owner's word semantics on the evaluated arguments,
-with no effect beyond evaluating those arguments. -/
-theorem pure_value (k : Nat) {F L a} (env : FunEnv F) (p : Solidity.Yul.Pure a) (args : Args F L a)
-    (vs : Vals L) (s s' : σ) (xs : Fin a → Word) (h : evalArgs M ctx k env args vs s = .ok (s', xs)) :
-    evalExpr M ctx (k + 1) env (.op (.evm (.pure p)) args) vs s =
-      .ok (s', fun _ => Solidity.Yul.Pure.eval p xs) := by
-  simp only [evalExpr, h, bind, Except.bind, evalOp]
-
-/-- `setimmutable(offset, name, value)` is one `mstore` of `value` per recorded
-position of the immutable, relative to `offset`, in order. -/
-theorem setimmutable_stores (k : Nat) {F L} (env : FunEnv F) (l : String) (args : Args F L 2)
-    (vs : Vals L) (s s' : σ) (xs : Fin 2 → Word) (h : evalArgs M ctx k env args vs s = .ok (s', xs)) :
-    evalExpr M ctx (k + 1) env (.op (.object (.setimmutable l)) args) vs s =
-      (fun s'' => (s'', (Fin.elim0 : Fin 0 → Word))) <$>
-        mstoreAll M (xs 1) ((ctx.immutablePositions l).map fun p => Solidity.Yul.word ((xs 0).val + p)) s' := by
-  simp only [evalExpr, h, bind, Except.bind, evalOp, evalObjectOp]
-  cases mstoreAll M (xs 1) ((ctx.immutablePositions l).map fun p => Solidity.Yul.word ((xs 0).val + p)) s' <;> rfl
 
 end IrEvalLaws
 

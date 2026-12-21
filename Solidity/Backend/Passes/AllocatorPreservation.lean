@@ -39,19 +39,5 @@ theorem objects_budgeted_memory_link (left : Memory.Objects.CompiledProg b F P)
   · exact .inl zero
   · exact .inr ⟨positive,cursor,(keeps cursor positive allocator).legacy,space⟩
 
-/-- An allocating construction prefix may similarly pass its reached complete
-allocator into the existing legacy allocating compiler with the real SUM cost. -/
-theorem construction_budgeted_memory_link (left : Memory.Construction.CompiledProg b F P)
-    (right : Memory.CompiledProg b left.frag Q)
-    (capacity : b + Memory.frameNeedProg Q ≤ frame)
-    (budget : ∀ o : Solidity.Out C σ.H Δ, P.run σ = .ok o →
-      Memory.Objects.AllocationInput b frame
-        (Memory.Construction.allocationCostProg P σ + right.cert.cost o.st) σ base m) :
-    MappedBoundaryLink (.construction left) (.memory right) L frame base σ m := by
-  intro o mid selected hs _ output
-  refine ⟨output.1.legacy,capacity,?_⟩
-  rcases output.2.2.nextInput (budget o hs) with zero | ⟨positive,cursor,allocator,space⟩
-  · exact .inl zero
-  · exact .inr ⟨positive,cursor,allocator.legacy,space⟩
 
 end Solidity.Backend.Passes

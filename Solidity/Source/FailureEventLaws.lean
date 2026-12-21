@@ -26,12 +26,6 @@ theorem emit_stopped_run {E : Env} {Γ : RCtx} (plan : Roadmap.Evm.FailurePoints
   rw [hc]
   rfl
 
-theorem emit_stopped_events {E : Env} {Γ : RCtx} (plan : Roadmap.Evm.FailurePoints)
-    (event : Roadmap.Event) (l : Locals E.layout Γ) (s : St E)
-    (stop : Stop s.resource.nextRequest s.resource.nextFrame)
-    (h : s.resource.stop? = some stop) :
-    ((Source.emitEvent event (some plan)).run (l,s)).2.2.events = s.events := by
-  rw [emit_stopped_run plan event l s stop h]
 /-- info: 'Solidity.Source.emitEvent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Source.emitEvent
 /-- info: 'Solidity.Source.FailureExecution.emit_stopped_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/

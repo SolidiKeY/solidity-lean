@@ -41,14 +41,6 @@
   },
   {
     "commit": "8445c3fc203144251b9d1fc9181f7f61a8189522",
-    "path": "Solidity/Backend/Failure/Gap.lean",
-    "blob": "0026a673e7f3bb7e8c7c3b13e191262d3b0014a2",
-    "sha256": "e92a32172461995e37a59adb253ab6403bdbb2e2d4f59f97799161ac91c969a7",
-    "evidence": "/workspace/next10-diamond-try-evidence/post-m1-design/published-Solidity__Backend__Failure__Gap.lean",
-    "sameAsLocal": false
-  },
-  {
-    "commit": "8445c3fc203144251b9d1fc9181f7f61a8189522",
     "path": "Solidity/Backend/Failure/Immediate.lean",
     "blob": "24daa3024fad14d152b284deb09084a15932f9f2",
     "sha256": "6dc688194c21604bd8ee05fa3262047d99f94741ca6a3a30cb5937e0223615b0",

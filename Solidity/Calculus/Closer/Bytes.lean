@@ -1113,19 +1113,6 @@ def Facts.nf (F : Facts C) {s : Srt} (t : LTm C s) : LTm C s :=
     (@fun _ _ _ _ _ _ iha ihb iht ihe F => F.rw (F.kiteN (iha F) (ihb F) (iht F) (ihe F)))
     (@fun _ _ => .err) s t) F
 
-theorem Facts.nf_eq_nfM (F : Facts C) {s : Srt} (t : LTm C s) : F.nf t = F.nfM t := by
-  induction t with
-  | var | app0 | err => rfl
-  | app1 o x ih => simp only [Facts.nfM, ← ih]; rfl
-  | app2 o x y ihx ihy => simp only [Facts.nfM, ← ihx, ← ihy]; rfl
-  | app3 o x y z ihx ihy ihz => simp only [Facts.nfM, ← ihx, ← ihy, ← ihz]; rfl
-  | index it q i ihq ihi => simp only [Facts.nfM, ← ihq, ← ihi]; rfl
-  | obsW q ih | obsL q ih | obsH q ih => simp only [Facts.nfM, ← ih]; rfl
-  | seq d a ihd iha => simp only [Facts.nfM, ← ihd, ← iha]; rfl
-  | orElse a b iha ihb => simp only [Facts.nfM, ← iha, ← ihb]; rfl
-  | kite a b t e iha ihb iht ihe => simp only [Facts.nfM, ← iha, ← ihb, ← iht, ← ihe]; rfl
-
-/-- **The normal form reads what the term reads.** -/
 theorem Facts.nf_eval {F : Facts C} (hF : F.Ok g ν) {s : Srt} (t : LTm C s) :
     (F.nf t).eval g ν = t.eval g ν := by
   induction t with

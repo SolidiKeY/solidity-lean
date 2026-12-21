@@ -21,11 +21,7 @@ def wrongCode : CompiledVal 1 suffixCode.frag wrongReader :=
   (Memory.compileVal 1 suffixCode.frag wrongReader).get (by decide)
 def zero : PrimTy.uint.Denote := CompileExamples.uint 0 (by decide)
 
-theorem reader_public : Memory.compileVal 1 suffixCode.frag reader = some readerCode := by
-  exact (Option.some_get _).symm
 
-theorem wrong_public : Memory.compileVal 1 suffixCode.frag wrongReader = some wrongCode := by
-  exact (Option.some_get _).symm
 
 theorem reader_source : reader.evalT (suffixOut σ).st = .ok zero := by
   with_unfolding_all rfl
@@ -33,18 +29,7 @@ theorem reader_source : reader.evalT (suffixOut σ).st = .ok zero := by
 theorem wrong_source : wrongReader.evalT (suffixOut σ).st = .error .revert := by
   with_unfolding_all rfl
 
-theorem source_success :
-    ((ReachabilityControls.populatedBuilder.join appendAllocation).run (State.init C) >>= fun out =>
-      reader.evalT out.st) = .ok zero := by
-  simp only [joined_source,bind,Except.bind,reader_source]
 
-theorem source_failure :
-    ((ReachabilityControls.populatedBuilder.join appendAllocation).run (State.init C) >>= fun out =>
-      wrongReader.evalT out.st) = .error .revert := by
-  simp only [joined_source,bind,Except.bind,wrong_source]
-
-/-- The actual selected allocation map supplies the receiving value compiler.
-A typed wrong-alias read fails only after the same real allocation prefix. -/
 theorem execution :
     ∃ joined : CompiledProg 1 (Frag.init [])
       (ReachabilityControls.populatedBuilder.join appendAllocation),

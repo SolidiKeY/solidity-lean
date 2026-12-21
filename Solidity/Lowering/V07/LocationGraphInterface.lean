@@ -68,30 +68,6 @@ structure LocationDeclarationGraph (E : Source.Env) (loc : Source.DataLoc) {n : 
     StructAdmissible E ⟨(E.decls[j]).scope,(E.decls[j]).name⟩ loc →
       ∃ i, sourceIndex i = j
 
-/-- Existing storage certificates survive H15 unchanged. The proof is direct
-field transport plus the automatically discharged storage-location policy. -/
-def ofStorage {E : Source.Env} {n : Nat} {G : TypeGraph.Schema n}
-    (c : DeclarationGraph E .storage G) : LocationDeclarationGraph E .storage G where
-  sourceName := c.sourceName
-  sourceName_injective := c.sourceName_injective
-  sourceIndex := c.sourceIndex
-  identity := c.identity
-  source_kind := c.source_kind
-  source_scope := c.source_scope
-  source_name := c.source_name
-  source_resolves := c.source_resolves
-  source_admissible := fun _ => by simp only [StructAdmissible,AdmissibleLocation,true_or]
-  target_name := c.target_name
-  sourceFields := c.sourceFields
-  fields_resolve := c.fields_resolve
-  fields_relate := c.fields_relate
-  complete := fun j kind _ => c.complete j kind
-
-/-- H15 revised G18.01 target at the EXACT frozen P8a source origin.
-Both fields are required: per-admissible-declaration graphs AND actual Source
-refusal. No inhabitant or all-admitted-success theorem is supplied here. Everything indexed by `P8a.Producer` is vacuous until P8-SPEC-LAW1 is
-resolved: the frozen V1 `Producer` is uninhabited over the current `Nat`
-resource (`Lowering/P8/ResourceContractLaw1.lean`). -/
 structure Admission {S : P8a.Spec} {reference : P8a.OperationalReference}
     {origins : P8a.SourceOrigins S} {roots : P8a.RootModel S}
     (producer : P8a.Producer S reference origins roots) where

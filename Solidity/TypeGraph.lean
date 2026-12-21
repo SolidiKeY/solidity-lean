@@ -36,15 +36,6 @@ def Ty.isPrimitive {n : Nat} : Ty n → Bool
   | .prim _ => true
   | _ => false
 
-def Ty.toStr {n : Nat} (names : Fin n → Name) : Ty n → String
-  | .prim p => p.toStr
-  | .node i => names i
-  | .array E => s!"{E.toStr names}[]"
-  | .fixed E m => s!"{E.toStr names}[{m.val}]"
-  | .mapping K V => s!"mapping({K.toStr}=>{V.toStr names})"
-
-/-- The rank is a layout certificate, not a bound on path depth or on
-stored recursive data. Mapping-freedom requires graph reachability instead. -/
 structure Schema (n : Nat) where
   origin : Name
   declId : Fin n → Nat

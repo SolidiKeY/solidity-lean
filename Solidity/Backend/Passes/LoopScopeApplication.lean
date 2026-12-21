@@ -70,23 +70,5 @@ theorem shared : ∃ (mb nb ob : Nat → Fin W) (mid next out : Machine) (amount
       into_scope after_scope (by decide +kernel) (by decide +kernel) (by decide +kernel)
       prepared_source wrapped_source final_source
 
-theorem suffix_cost (σ : State C LoopScopeControls.Γ) : suffix.cert.cost σ = 0 :=
-  allocationCostProg_zero consume LoopScopeControls.costs.2 σ
-
-/-- Exact total is2+the selected ACTUAL loop cost, with the old nonempty heap
-preserved across both physical boundaries. No guessed legacy loop metric. -/
-theorem resources {tail : List Word} {mb nb ob : Nat → Fin W} {mid next out : Machine}
-    (ha : MappedOutput (.memory preparation) 1 128 base initial {machine with stack := tail}
-      prepared.st mid mb)
-    (hb : MappedOutput checked 1 128 mb prepared.st mid loopOut.st next nb)
-    (hc : MappedOutput (.memory suffix) 1 128 nb loopOut.st next final.st out ob) :
-    ∃ amount, ∃ ext : prepared.st.H <+: loopOut.st.H,
-      LoopScopes.Cost enclosed.cert prepared.st ⟨loopOut.st,ext⟩ amount ∧
-      BaseExtends prepared.st.H mb nb ∧ BaseExtends prepared.st.H mb ob ∧
-      GrowsAllocator 1 128 (2 + amount) initial base {machine with stack := tail} final.st ob out := by
-  rcases hb with ⟨amount,ext,hcost,state,hbase,hgrowth⟩
-  refine ⟨amount,ext,hcost,hbase,Memory.BaseExtends.trans loopOut.ext hbase hc.2.1,?_⟩
-  have total := ha.2.2.comp (hgrowth.comp hc.2.2)
-  simpa only [LoopScopeControls.costs.1,suffix_cost,Nat.add_zero] using total
 
 end Solidity.Backend.Passes.LoopScopeApplication

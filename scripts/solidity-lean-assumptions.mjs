@@ -9,7 +9,7 @@
  * The six baseline options share a pinned decision table. Optional protocol
  * premises come from the verifier row and are preserved across tail weakening.
  * The baseline table is pinned on both sides
- * (`Solidity/Examples/Tactics/Assumptions.lean`, `solidity-lean.test.mjs`).
+ * (Solidity/Examples/Tactics/Assumptions.lean, `solidity-lean.test.mjs`).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -148,7 +148,7 @@ export function targetProfile(options = {}, env = process.env) {
  * every record (hash and address `0` have one reading) under the empty
  * policy, each single requirement or denial, and each requirement with a
  * denial of another reading; one line `require deny callback overflow tails
- * order verdict` per case, `-` for none. `Examples/Tactics/Assumptions.lean`
+ * order verdict` per case, `-` for none. Examples/Tactics/Assumptions.lean
  * reads the file and checks each verdict against `Policy.verdict`. */
 export function policyTable() {
   const atoms = Object.entries(MODES).flatMap(([key, values]) => values.map(value => ({key, value})));

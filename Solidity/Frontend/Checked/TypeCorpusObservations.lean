@@ -7,10 +7,6 @@ namespace Solidity.Frontend.Checked.TypeCorpusCertificates
 
 open Solidity.Source
 
-def profileObservation (s : String) : Bool :=
-  match parse (ascii s) with
-  | .ok u => u.rejections.isEmpty
-  | .error _ => false
 
 def roundtripObservation (s : String) : Bool :=
   reprintFingerprint s == fingerprint (parseWithLayout (ascii s)) &&

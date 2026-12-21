@@ -104,18 +104,6 @@ theorem recursiveCopyAt_eq_semantics {n : Nat} {G : Schema n} {A T : TypeGraph.T
     recursiveCopyAt root dst src = root.copyAt dst src := by
   simp only [recursiveCopyAt, Value.copyAt, Value.write, recursiveCopy_eq_overlay]
 
-/-- The actual array-level loop prefix: processed slots use the captured
-recursive operation; unvisited slots remain exactly the destination snapshot.
-At every recursive array invocation the count runs to max old/new live length. -/
-theorem recursive_prefix {n extent : Nat} {G : Schema n} {E : TypeGraph.Ty n}
-    (initial source : Fin extent → Slot G E) (live oldLive count : Nat)
-    (i : Fin extent) :
-    visit (fun j => if j.val < live then recursiveSlot (initial j) (source j)
-      else if j.val < oldLive then (initial j).clear else initial j) count initial i =
-    if i.val < count then
-      (if i.val < live then recursiveSlot (initial i) (source i)
-       else if i.val < oldLive then (initial i).clear else initial i)
-    else initial i := visit_prefix _ _ _ _
 
 theorem recursiveCopyAt_readback {n : Nat} {G : Schema n} {A T : TypeGraph.Ty n}
     (root result : Value G A) (dst src : TypeGraph.Path G A T)
@@ -127,49 +115,10 @@ theorem recursiveCopyAt_readback {n : Nat} {G : Schema n} {A T : TypeGraph.Ty n}
   rw [recursiveCopy_eq_overlay]
   exact root.find_copyAt result dst src old snapshot rd rs copied
 
-theorem recursiveCopyAt_missing_source {n : Nat} {G : Schema n} {A T : TypeGraph.Ty n}
-    (root : Value G A) (dst src : TypeGraph.Path G A T)
-    (missing : root.find src = none) : recursiveCopyAt root dst src = none := by
-  unfold recursiveCopyAt
-  rw [missing]
-  rfl
 
-theorem recursiveCopyAt_missing_destination {n : Nat} {G : Schema n} {A T : TypeGraph.Ty n}
-    (root : Value G A) (dst src : TypeGraph.Path G A T)
-    (missing : root.find dst = none) : recursiveCopyAt root dst src = none := by
-  unfold recursiveCopyAt
-  cases readSrc : root.find src with
-  | none => rfl
-  | some snapshot => simp only [Option.bind_eq_bind, Option.bind_some, missing, Option.bind_none]
 
-theorem recursiveCopy_mapping_read {n : Nat} {G : Schema n} {A : TypeGraph.Ty n}
-    {K : PrimTy} {V : TypeGraph.Ty n} (old src : Value G A)
-    (path : TypeGraph.Path G A (.mapping K V)) (value : Value G (.mapping K V))
-    (read : old.find path = some value) : (recursiveCopy old src).find path = some value := by
-  rw [recursiveCopy_eq_overlay]
-  exact overlay_mapping_read old src path value read
 
-theorem recursiveCopy_tail {n : Nat} {G : Schema n} {E : TypeGraph.Ty n}
-    (oe : Extent) (ol : Index) (oh : ol.val ≤ oe.val) (os : Fin oe.val → Slot G E)
-    (ne : Extent) (nl : Index) (nh : nl.val ≤ ne.val) (ns : Fin ne.val → Slot G E)
-    (i : Index) (allocated : i.val < oe.val)
-    (oldShadow : ol.val ≤ i.val) (newShadow : nl.val ≤ i.val) :
-    (recursiveCopy (.array oe ol oh os) (.array ne nl nh ns)).slots
-      ⟨i.val, Nat.lt_of_lt_of_le allocated (Nat.le_max_left _ _)⟩ = os ⟨i.val, allocated⟩ := by
-  simp only [recursiveCopy, Value.slots, Value.extent, Value.length, visit_prefix,
-    if_neg (show ¬ i.val < max ol.val nl.val by omega), oldSlot, dif_pos allocated]
 
-theorem recursiveCopy_shortened {n : Nat} {G : Schema n} {E : TypeGraph.Ty n}
-    (oe : Extent) (ol : Index) (oh : ol.val ≤ oe.val) (os : Fin oe.val → Slot G E)
-    (ne : Extent) (nl : Index) (nh : nl.val ≤ ne.val) (ns : Fin ne.val → Slot G E)
-    (i : Index) (live : i.val < ol.val) (newShadow : nl.val ≤ i.val) :
-    (recursiveCopy (.array oe ol oh os) (.array ne nl nh ns)).slots
-      ⟨i.val, Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le live oh) (Nat.le_max_left _ _)⟩ =
-      (os ⟨i.val, Nat.lt_of_lt_of_le live oh⟩).clear := by
-  simp only [recursiveCopy, Value.slots, Value.extent, Value.length, visit_prefix,
-    if_pos (show i.val < max ol.val nl.val by omega),
-    dif_neg (Nat.not_lt_of_ge newShadow), if_pos live, oldSlot,
-    dif_pos (Nat.lt_of_lt_of_le live oh), recursiveClearSlot_eq_clear]
 
 /-- info: 'Solidity.Backend.StorageOps.NodeView' does not depend on any axioms -/
 #guard_msgs in #print axioms NodeView
@@ -180,25 +129,5 @@ theorem recursiveCopy_shortened {n : Nat} {G : Schema n} {E : TypeGraph.Ty n}
 /-- info: 'Solidity.Backend.StorageOps.fixedView' does not depend on any axioms -/
 #guard_msgs in #print axioms fixedView
 
-/-- Dependent array-domain transport: equal extents and pointwise equal slots. -/
-theorem array_value_ext {n : Nat} {G : Schema n} {E : TypeGraph.Ty n}
-    (left right : Extent) (length : Index) (lb : length.val ≤ left.val) (rb : length.val ≤ right.val)
-    (ls : Fin left.val → Slot G E) (rs : Fin right.val → Slot G E)
-    (equal : left.val = right.val)
-    (pointwise : ∀ (i : Fin left.val) (j : Fin right.val), i.val = j.val → ls i = rs j) :
-    Value.array left length lb ls = Value.array right length rb rs := by
-  have sizes : left = right := Fin.ext equal
-  cases sizes
-  have slots : ls = rs := funext (fun i => pointwise i i rfl)
-  cases slots
-  rfl
-
-/-- A successful path copy saves the copied value at the destination. -/
-theorem recursiveCopyAt_saved {n : Nat} {G : Schema n} {A T : TypeGraph.Ty n}
-    (root result : Value G A) (dst src : TypeGraph.Path G A T) (old snapshot : Value G T)
-    (readDst : root.find dst = some old) (readSrc : root.find src = some snapshot)
-    (copied : recursiveCopyAt root dst src = some result) :
-    root.save dst (recursiveCopy old snapshot) = some result := by
-  simpa only [recursiveCopyAt,Option.bind_eq_bind,readSrc,readDst,Option.bind_some] using copied
 
 end Solidity.Backend.StorageOps

@@ -1,6 +1,6 @@
 # Intrinsic memory deletion execution
 
-`Solidity/Correctness/Lowering/Total/Pipeline/Simulation/MemoryDeleteExecution.lean`
+Solidity/Correctness/Lowering/Total/Pipeline/Simulation/MemoryDeleteExecution.lean (deleted; no longer checked)
 is an independent target execution helper for `Solidity.Goals.loweringBySimulationV3`.
 It fills the `deleteMem` gap explicitly left by `StraightPushTuple`.
 It proves no Source equivalence, decoder specialization, accepted-domain coverage,
@@ -29,7 +29,7 @@ atom with `StraightExecution.captured_run` to retain capture/drop and heap witne
 The elaborator's `Arms.lean` delete arm selects this atom only after `defaultOkS`;
 value-local deletion instead lowers to `assignLocal` and is outside this helper.
 
-`Solidity/Examples/Lowering/Total/Pipeline/Simulation/MemoryDeleteExecution.lean`
+Solidity/Examples/Lowering/Total/Pipeline/Simulation/MemoryDeleteExecution.lean (deleted; no longer checked)
 contains kernel-checked primitive, variable and reference-default controls. They
 observe the complete heaps, local identities, preservation of old objects, fresh
 empty objects and exact extension witnesses. Failure controls exercise unset and

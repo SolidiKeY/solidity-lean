@@ -106,16 +106,5 @@ theorem staticRefused_requiredFrame (result : Compilation b F P) {L frame : Nat}
   cases result <;> simp_all [staticRefused, memoryRefused, reservesFrame,
     Compilation.requiredFrame]
 
-/-- An array bound above `Lmax` is refused on every branch. -/
-theorem staticRefused_of_lmax (result : Compilation b F P) {L frame : Nat}
-    (h : Lmax < L) : staticRefused result L frame = true := by
-  cases result <;> simp only [staticRefused, memoryRefused, Bool.or_eq_true,
-    decide_eq_true_eq] <;> omega
-
-/-- The array-bound refusal of `core_input_refused`, as an instance. -/
-theorem staticRefused_core {G : Frag Δ} (cert : inFragP F P = some G) {L frame : Nat}
-    (bound : Lmax < L + Evm.Prog.pushes P) :
-    staticRefused (Compilation.core (b := b) G cert) L frame = true :=
-  decide_eq_true bound
 
 end Solidity.Backend.Passes.WholeProgram

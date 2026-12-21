@@ -70,17 +70,6 @@ theorem captureTwice_inside {H : HTy} {R : RefTy} {E : Ty} (hp : Heap H)
   simpa only [if_pos hn, Nat.add_sub_cancel_left] using
     captureTwice_read_cases hp r a s t d hs hd u v e hu he (e + i)
 
-/-- A different source object is untouched by the first destination write. -/
-theorem captureOverwrite_source_other {H : HTy} {R Q T : RefTy} {E F : Ty} (hp : Heap H)
-    (src : HRef H R) (sa : ArrTy R E) (dst : HRef H Q) (da : ArrTy Q E)
-    (s t d : Nat) (hs : SliceBounds (hp.len src sa) s t)
-    (hd : d + (t - s) ≤ hp.len dst da) (q : HRef H T) (b : ArrTy T F)
-    (u v : Nat) (hne : dst.id ≠ q.id) :
-    sliceElems (captureOverwrite hp src sa dst da s t d hs hd) q b u v = sliceElems hp q b u v := by
-  simp only [sliceElems, captureOverwrite, overwriteSlice_frame hp dst q da d _ _ hne]
-
-/-- Same-object source noninterference follows from actual destination/source
-interval separation, allowing empty and touching intervals. -/
 theorem captureOverwrite_source_apart {H : HTy} {R : RefTy} {E : Ty} (hp : Heap H)
     (r : HRef H R) (a : ArrTy R E) (s t d : Nat)
     (hs : SliceBounds (hp.len r a) s t) (hd : d + (t - s) ≤ hp.len r a)

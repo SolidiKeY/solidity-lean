@@ -101,11 +101,6 @@ theorem obs_word_ref_find (st : Storage C) {P : PrimTy} (r : SRef C (.prim P)) :
     st.obs.word (.ref r) = SVal.wordOf (st.find r) := by
   rw [Storage.obs_word_ref, SVal.obs_word, Storage.find, SVal.find_eq_findM]
 
-theorem wordOf_eq_getD {P : PrimTy} (x : Option (SVal (.prim P))) :
-    SVal.wordOf x = (x.bind fun v => some (SVal.view v : P.Denote)).getD (PrimTy.dflt P) := by
-  cases x <;> rfl
-
-/-- A storage term that `Tm.isStorageB` admits returns. -/
 theorem _root_.Solidity.Tm.isStorageB_total {x : Tm C Γ .st} (h : x.isStorageB = true) : x.Total := by
   cases x with
   | app0 o =>

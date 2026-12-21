@@ -18,15 +18,6 @@ theorem local_ref_wk {C : Contract} {H H' : HTy} {Γ : Ctx} {R : RefTy}
   rw [TEnv.get_wk, hr]
   rfl
 
-/-- A hidden unset local stays unset; growth cannot manufacture an alias. -/
-theorem local_unset_wk {C : Contract} {H H' : HTy} {Γ : Ctx} {R : RefTy}
-    (e : H <+: H') (env : TEnv C H Γ) (i : Idx Γ (.mem R))
-    (hr : TEnv.get i env = none) :
-    TEnv.get i (TEnv.wk e Γ env) = none := by
-  rw [TEnv.get_wk, hr]
-  rfl
-
-/-- Simultaneous context push and heap growth preserve every older local slice. -/
 theorem local_slice_push_wk {C : Contract} {H H' : HTy} {Γ : Ctx}
     {R : RefTy} {E : Ty} {t : LTy} {hp : Heap H} {hp' : Heap H'}
     (e : H <+: H') (hk : Heap.Keeps e hp hp') (env : TEnv C H Γ)

@@ -50,24 +50,8 @@ inductive CoreEnds {α : Type} : TRes α → Prop where
   | diverges : CoreEnds (.error .diverge)
   | exhausted : CoreEnds (.error .exhausted)
 
-theorem coreEnds {α : Type} : (r : TRes α) → CoreEnds r
-  | .ok a => .returns a
-  | .error .revert => .reverts
-  | .error (.revertWith d) => .revertsWith d
-  | .error .panic => .panics
-  | .error .diverge => .diverges
-  | .error .exhausted => .exhausted
 
-theorem Prog.run_ends {C : Contract} {Γ Γ' : Ctx} (σ : State C Γ) (P : Prog C Γ Γ') :
-    CoreEnds (Prog.run σ P) :=
-  coreEnds _
 
-theorem Prog.runF_ends {C : Contract} {Γ Γ' : Ctx} (n : Nat) (P : Prog C Γ Γ') (σ : State C Γ) :
-    CoreEnds (Prog.runF n P σ) :=
-  coreEnds _
 
-theorem Stmt.runF_ends {C : Contract} {Γ Γ' : Ctx} (n : Nat) (s : Stmt C Γ Γ') (σ : State C Γ) :
-    CoreEnds (Stmt.runF n s σ) :=
-  coreEnds _
 
 end Solidity.Theory.Progress

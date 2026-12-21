@@ -65,9 +65,9 @@ The verified ownership snapshot records status `coordination-only` for
 Git authorship is recorded separately and is not ownership authority. No original
 owned file was edited; the audit's exclusive additive scope was sufficient.
 
-Four directory files are absent from the frozen map: `MutatingByteLoad.lean`,
-`MutatingByteLoadControls.lean`, `TypedPacketMaterialize.lean`, and
-`TypedPacketMaterializeControls.lean`, under `Solidity/Backend/AbiWorld/`.
+Four directory files are absent from the frozen map: MutatingByteLoad.lean (deleted; no longer checked),
+MutatingByteLoadControls.lean (deleted; no longer checked), TypedPacketMaterialize.lean (deleted; no longer checked), and
+TypedPacketMaterializeControls.lean (deleted; no longer checked), under `Solidity/Backend/AbiWorld/`.
 The census reports this map drift explicitly. These files are not counted among
 the 177 or declared audited. Their Producer premises are not attributed to the
 mapped statements.
@@ -324,7 +324,7 @@ No RUNTIME_GATE_PASS or full-assignment completion is claimed.
 ## Duplicate-row census control
 
 The duplicate-row scanner regression now uses the existing
-`Backend/AbiEntry/Interface.lean` path twice. It retains the same duplicate
+Backend/AbiEntry/Interface.lean (deleted; no longer checked) path twice. It retains the same duplicate
 assertion, frozen census and checker implementation. All four scanner tests
 pass. Independent read-only finder and skeptic reviews found no issues.
 The unchanged global documentation checker still fails on four references

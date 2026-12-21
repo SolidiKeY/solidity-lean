@@ -65,10 +65,6 @@ theorem EntryState.cleanTail {M : System C D A} (hM : ExposesNone M) {σ : State
   let ⟨s, hs, eq⟩ := h.storage
   eq ▸ Storage.resetTransient_cleanTail ((cleanTail_invariant hM).always s hs)
 
-theorem _root_.Solidity.ValidTail.validStart_reachable {M : System C D A}
-    (hM : ExposesNone M) {φ : Fml C []} (h : ValidTail .clean φ) :
-    ValidStart (.reachable M) φ :=
-  fun σ hσ => h.holds_of_clean σ (hσ.cleanTail hM)
 
 example {M : System C D A} (hM : ExposesNone M) {φ : Fml C []} (h : ValidTail .clean φ) :
     ValidStart (.reachable M) φ :=

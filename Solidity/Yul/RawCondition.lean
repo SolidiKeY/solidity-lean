@@ -23,20 +23,7 @@ theorem source_eval {ctx expr} (proof : LocalBoolControl.Supported ctx.env ctx.t
     LocalBoolControl.source_agrees proof glob frame fuel (state.clean,state.world)]
   rfl
 
-theorem invariant {ctx expr} (proof : LocalBoolControl.Supported ctx.env ctx.tys expr)
-    (glob : Solidity.Source.Glob ctx.env) (frame : Solidity.Source.Fr)
-    (fuel : Nat) (state : RawFrame.State ctx) (same : RawCoherent.coherent state = true) :
-    RawCoherent.coherent (eval proof fuel state).2 = true := by
-  rw [source_eval proof glob frame fuel state same]
-  exact RawCoherent.capture_coherent state _ _
 
-theorem full_state {ctx expr} (proof : LocalBoolControl.Supported ctx.env ctx.tys expr)
-    (fuel : Nat) (state : RawFrame.State ctx) :
-    RawFrame.view (eval proof fuel state).2 =
-        localWordCells ctx (LocalBoolControl.eval proof fuel (RawCoherent.prepare state)).2.1 ∧
-      (eval proof fuel state).2.world =
-        (LocalBoolControl.eval proof fuel (RawCoherent.prepare state)).2.2 :=
-  ⟨rfl,rfl⟩
 
 theorem sub_error {ctx : Solidity.Source.Ctx}
     (expr : Solidity.Source.RExpr ctx.env ctx.tys .bool)

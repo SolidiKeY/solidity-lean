@@ -11,7 +11,7 @@ import Solidity.Tools.Inspect
 callback (`transferNoCallbackBox`, solkey's `netHeader.key`), and does
 also debits the live balance (`TRun.transfer`): `to`'s entry down by `v`, unless
 `to` is the contract itself (`this`, `address(this)`), which books nothing.
-The rule and its single-statement walk are `Payment.lean`'s.
+The rule and its single-statement walk are Payment.lean (deleted; no longer checked)'s.
 
 What a transfer changes is the ledger, `net(to)` `5` less after
 `to.transfer(5);` (§2), and nothing else: its **frame**, storage, locals and

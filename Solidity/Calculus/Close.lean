@@ -39,7 +39,7 @@ What does not close, and why:
 * a read of an array a push wrote, the array known only by its shape:
   `[ uint n = values.length; values.push(42); ] values.length == n + 1`
   stays open: `Calculus/CloseFrame.lean` has no push clause (length, slot,
-  frame), so `Storage.push` is not read further (`Examples/Tactics/CallOperands.lean`
+  frame), so `Storage.push` is not read further (Examples/Tactics/CallOperands.lean (deleted; no longer checked)
   pins it open and writes its push rows as chains);
 * a default read out of a fresh memory object (`Person memory m;
   uint x = m.age;`): the default of a struct type (`SVal.dflt`) is
@@ -452,7 +452,7 @@ defaults, and the storage evaluators are unfolded over it — solkey's
 that list, which lets a write under the diamond return; an arbitrary storage
 is left to the read-after-write facts.  Reads at a free key of an unwritten
 mapping, and struct-root members, close by the typed empty storage
-(`CloseS.find_init_append`; `Examples/Tactics/Constructors.lean`). -/
+(`CloseS.find_init_append`; Examples/Tactics/Constructors.lean (deleted; no longer checked)). -/
 macro "sol_close_mt" : tactic => `(tactic|
   all_goals
    (sol_close_unwrap

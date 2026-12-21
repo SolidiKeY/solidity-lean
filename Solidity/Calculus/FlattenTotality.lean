@@ -168,15 +168,6 @@ def TSegs.len {T U : Ty} : TSegs C T U → Nat
   | .nil => 0
   | .field _ r | .at _ r | .atF _ r | .key _ r => r.len + 1
 
-theorem TSegs.len_append {S U W : Ty} (p : TSegs C S U) (q : TSegs C U W) :
-    (p.append q).len = p.len + q.len := by
-  induction p with
-  | nil => simp only [TSegs.len, Nat.zero_add]; rfl
-  | field h p ih | «at» i p ih | atF i p ih | key i p ih =>
-    show (p.append q).len + 1 = _
-    rw [ih q]
-    simp only [TSegs.len]
-    omega
 
 theorem TSegs.len_le_toLTm {S T : Ty} (p : TSegs C S T) :
     ∀ acc : LTm C (.path S), p.len + acc.depth ≤ (p.toLTm acc).depth := by

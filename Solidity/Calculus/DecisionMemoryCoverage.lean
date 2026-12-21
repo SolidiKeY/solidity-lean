@@ -8,17 +8,7 @@ declarations remain unchanged; coverage expands via the certified fallback.
 -/
 namespace Solidity.Decide.ResidueReason
 
-theorem ReversedFreshField.prepared_body {C : Contract} {φ : Fml C []}
-    (w : ReversedFreshField φ) : (mxNegativePrepare φ).body = φ := by
-  rcases w with ⟨x, s, f, p, value, hf, hm, heq⟩
-  subst φ
-  rfl
 
-theorem ReversedFreshField.hoisted {C : Contract} {φ : Fml C []}
-    (w : ReversedFreshField φ) : ((mxNegativePrepare φ).body.hoist 1024) = φ := by
-  rcases w with ⟨x, s, f, p, value, hf, hm, heq⟩
-  subst φ
-  rfl
 
 theorem ReversedFreshField.cut_none {C : Contract} {φ : Fml C []}
     (w : ReversedFreshField φ) : ((mxNegativePrepare φ).body.hoist 1024).mxTop = none := by

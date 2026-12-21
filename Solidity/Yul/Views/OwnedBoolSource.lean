@@ -76,13 +76,5 @@ theorem representedSourceStep_persistent {E Γ ps ts q before}
   rw [representedSourceStep_nonstatic F p s r static]
   exact packedPersistent_reencode ⟨s.2.ex,r⟩ p.packed bank (representedRegistry_separated _ _ _ _ separated)
 
-theorem representedSourceStep_transient {E Γ ps ts q before}
-    (F : Source.Fr) (p) (s : Source.EMState E Γ) (r) (static : F.static=false)
-    (bank : p.packed.request.transient=true) (separated : finiteSeparated (ts p.packed.request.address)) :
-    let result := representedSourceStep ps ts q before F p s r
-    reencodeTransientSlot (representedBanks ts true result.2)
-      ⟨result.1.1.2.2.ex,result.1.2⟩ p.packed.request.address p.packed.request.slot=some p.packed.request.raw := by
-  rw [representedSourceStep_nonstatic F p s r static]
-  exact packedTransient_reencode ⟨s.2.ex,r⟩ p.packed bank (representedRegistry_separated _ _ _ _ separated)
 
 end Solidity.Yul.Views

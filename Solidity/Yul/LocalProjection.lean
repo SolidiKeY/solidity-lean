@@ -100,34 +100,12 @@ theorem sourceScalarAt_position_iff (ctx : Solidity.Source.Ctx)
     have entries := sourceEntryAt_same_position ctx first.index second.index same
     exact congrArg SourceLocalEntry.position entries
 
-theorem sourceScalarAt_injective (ctx : Solidity.Source.Ctx)
-    (first second : ScalarRef (localExternalTypes ctx))
-    (same : sourceScalarAt ctx first = sourceScalarAt ctx second) : first = second :=
-  ScalarRef.position_injective first second
-    ((sourceScalarAt_position_iff ctx first second).mp (congrArg SourceScalarCell.position same))
 
 theorem sourceScalarAt_surjective (ctx : Solidity.Source.Ctx) (cell : SourceScalarCell ctx) :
     ∃ ref, sourceScalarAt ctx ref = cell := by
   rcases localScalarBindings_complete ctx cell with ⟨binding,present,same⟩
   exact ⟨binding.ref,(sourceScalarAt_binding ctx binding present).trans same⟩
 
-/-- Exact commutation for the CONSTRUCTED raw projection, with no caller-supplied
-agreement/coherence/completion premise. This is not clean Source.Val writeback. -/
-theorem projectLocalScalars_write (ctx : Solidity.Source.Ctx) (source : SourceScalarView ctx)
-    (target : ScalarRef (localExternalTypes ctx)) (value : Word) :
-    projectLocalScalars ctx (source.write (sourceScalarAt ctx target) value) =
-      (projectLocalScalars ctx source).write target value := by
-  funext ref
-  unfold projectLocalScalars SourceScalarView.write ScalarView.write
-  simp only [sourceScalarAt_position_iff ctx ref target]
 
-theorem projectLocalScalars_binding_write (ctx : Solidity.Source.Ctx)
-    (source : SourceScalarView ctx) (binding : ScalarBinding (localExternalTypes ctx) ctx)
-    (present : binding ∈ localScalarBindings ctx) (value : Word) :
-    projectLocalScalars ctx (source.write binding.source value) =
-      (projectLocalScalars ctx source).write binding.ref value := by
-  have h := projectLocalScalars_write ctx source binding.ref value
-  rw [sourceScalarAt_binding ctx binding present] at h
-  exact h
 
 end Solidity.Yul

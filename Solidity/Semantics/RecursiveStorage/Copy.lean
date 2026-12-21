@@ -97,12 +97,6 @@ theorem Value.overlay_dflt {n : Nat} {G : Schema n} {T : Ty n} (old : Value G T)
     old.overlay (Value.dflt T) = old.clear :=
   Value.overlay_defaultBelow _ T _ old
 
-/-- A detached source snapshot, with no source shadow history or mappings. -/
-def Value.strip {n : Nat} {G : Schema n} {T : Ty n} (src : Value G T) : Value G T :=
-  (Value.dflt T).overlay src
-
-/-- Storage assignment at a typed destination. The caller has already captured
-its source; reads and writes use retained bounds, as storage aliases do. -/
 def Value.write {n : Nat} {G : Schema n} {A T : Ty n}
     (root : Value G A) (dst : Path G A T) (src : Value G T) : Option (Value G A) := do
   let old ← root.find dst
@@ -121,30 +115,9 @@ def Value.copyAt {n : Nat} {G : Schema n} {A T : Ty n}
   cases old
   rfl
 
-/-- Internal copying never replaces a destination mapping. -/
-theorem Value.overlay_mapping {n : Nat} {G : Schema n} {K : PrimTy} {V : Ty n}
-    (old src : Value G (.mapping K V)) : old.overlay src = old := by
-  cases old
-  cases src
-  rfl
 
-theorem Slot.overlay_absent {n : Nat} {G : Schema n} {T : Ty n}
-    (old : Slot G T) : old.overlay .absent = old.clear := rfl
 
-theorem Value.overlay_length {n : Nat} {G : Schema n} {E : Ty n}
-    (old src : Value G (.array E)) : (old.overlay src).length = src.length := by
-  cases old
-  cases src
-  rfl
 
-theorem Value.overlay_extent {n : Nat} {G : Schema n} {E : Ty n}
-    (old src : Value G (.array E)) :
-    (old.overlay src).extent.val = max old.extent.val src.length.val := by
-  cases old
-  cases src
-  rfl
-
-/-- Older shadows survive a copy whenever the source does not make them live. -/
 theorem Value.overlay_tail {n : Nat} {G : Schema n} {E : Ty n}
     (oe : Extent) (ol : Index) (oh : ol.val ≤ oe.val) (os : Fin oe.val → Slot G E)
     (ne : Extent) (nl : Index) (nh : nl.val ≤ ne.val) (ns : Fin ne.val → Slot G E)
@@ -156,19 +129,6 @@ theorem Value.overlay_tail {n : Nat} {G : Schema n} {E : Ty n}
   simp only [Value.overlay, Value.slots, dif_neg (Nat.not_lt_of_ge newShadow),
     if_neg (Nat.not_lt_of_ge oldShadow), dif_pos allocated]
 
-/-- A former live destination slot beyond the new end is cleared. -/
-theorem Value.overlay_shortened {n : Nat} {G : Schema n} {E : Ty n}
-    (oe : Extent) (ol : Index) (oh : ol.val ≤ oe.val) (os : Fin oe.val → Slot G E)
-    (ne : Extent) (nl : Index) (nh : nl.val ≤ ne.val) (ns : Fin ne.val → Slot G E)
-    (i : Index) (live : i.val < ol.val) (newShadow : nl.val ≤ i.val) :
-    ((Value.array oe ol oh os).overlay (.array ne nl nh ns)).slots
-        ⟨i.val, Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le live oh) (Nat.le_max_left _ _)⟩ =
-      (os ⟨i.val, Nat.lt_of_lt_of_le live oh⟩).clear := by
-  simp only [Value.overlay, Value.slots, dif_neg (Nat.not_lt_of_ge newShadow),
-    if_pos live, dif_pos (Nat.lt_of_lt_of_le live oh)]
-
-/-- Read-back of assignment is the copy result, not necessarily the raw source
-(which may have different mapping contents or shadow histories). -/
 theorem Value.find_write {n : Nat} {G : Schema n} {A T : Ty n}
     (root result : Value G A) (dst : Path G A T) (src old : Value G T)
     (read : root.find dst = some old) (written : root.write dst src = some result) :

@@ -185,20 +185,6 @@ theorem extension {C : Contract} {Γ Δ : Ctx} (p : Roadmap.Pipeline)
   rw [DeferredSource.Operand.run_wk,operand_run p s bits valid i a b x z hx hz readA readB]
   rfl
 
-theorem source_state_frame {E : Source.Env} {Γ : Source.RCtx} (p : Roadmap.Pipeline)
-    (s : Source.EMState E Γ) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
-    (i a b : Source.Idx Γ (.int (ty bits valid))) (x z : Int)
-    (hx : (ty bits valid).lo ≤ x ∧ x ≤ (ty bits valid).hi)
-    (hz : (ty bits valid).lo ≤ z ∧ z ≤ (ty bits valid).hi) :
-    (sourcePost p s bits valid i a b x z hx hz).2 = s.2 := by
-  cases p <;> rfl
 
-theorem target_glob_frame {C : Contract} {Γ : Ctx} (p : Roadmap.Pipeline)
-    (s : State C Γ) (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
-    (i a b : Idx Γ (.val .uint)) (x z : Int)
-    (hx : (ty bits valid).lo ≤ x ∧ x ≤ (ty bits valid).hi)
-    (hz : (ty bits valid).lo ≤ z ∧ z ≤ (ty bits valid).hi) :
-    (targetPost p s bits valid i a b x z hx hz).glob = s.glob := by
-  cases p <;> rfl
 
 end Solidity.Lowering.V07.WrappedAssignmentPair

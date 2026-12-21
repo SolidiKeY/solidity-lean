@@ -241,7 +241,7 @@ test("value push captures complex receivers once", () => {
   // An empty push of a reference element saves only the length and exposes the
   // old slot as it is (solkey d85018517f's `storagePushLengthSave`, e2319c57):
   // a claim about the pushed row fails from a well-formed entry state with a
-  // dirty tail (`nested_dirty`, `Examples/Tactics/PushReceiver.lean`). The
+  // dirty tail (`nested_dirty`, Examples/Tactics/PushReceiver.lean). The
   // contract exposes nothing (`Prog.exposesNone`), so its tails stay clean
   // and the obligations are stated under `cleanTail(storage)` (O6).
   assert.ok(report.results.every(r => r.reading === 'clean'));

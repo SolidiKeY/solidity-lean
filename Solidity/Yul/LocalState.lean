@@ -61,14 +61,7 @@ def writeScalar {ctx : Solidity.Source.Ctx} (state : LocalState ctx.env ctx.tys)
     (cell : SourceScalarCell ctx) (raw : Word) : LocalState ctx.env ctx.tys :=
   (cell.localWrite state.1 raw,state.2)
 
-theorem writeScalar_world {ctx : Solidity.Source.Ctx} (state : LocalState ctx.env ctx.tys)
-    (cell : SourceScalarCell ctx) (raw : Word) :
-    (writeScalar state cell raw).2 = state.2 := rfl
 
-theorem writeScalar_read {ctx : Solidity.Source.Ctx} (state : LocalState ctx.env ctx.tys)
-    (cell : SourceScalarCell ctx) (raw : Word) :
-    cell.localRead? (writeScalar state cell raw).1 = some raw :=
-  cell.localRead_write state.1 raw
 
 theorem writeScalar_not_clean {ctx : Solidity.Source.Ctx}
     (state : LocalState ctx.env ctx.tys) (cell : SourceScalarCell ctx) (raw : Word) :

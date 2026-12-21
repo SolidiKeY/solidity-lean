@@ -47,22 +47,7 @@ theorem true_success {condition left right : List Instr} {initial post final : M
   change exec right right.length final = .ok final 0
   exact exec_length right final
 
-theorem true_revert {condition left right : List Instr} {initial post : Machine}
-    (test : run condition initial = .ok (post.push (.val (bword true))) 0)
-    (body : run left post = .revert) :
-    run (emit condition left right) initial = .revert := by
-  rw [true_run test, body]
-  rfl
 
-theorem true_fault {condition left right : List Instr} {initial post : Machine}
-    (test : run condition initial = .ok (post.push (.val (bword true))) 0)
-    (body : run left post = .fault) :
-    run (emit condition left right) initial = .fault := by
-  rw [true_run test, body]
-  rfl
-
-/-- A pending body jump is not an encoded source return: its first skipped
-instruction is the emitter's jump-over-else. Keep the residual skip exact. -/
 theorem true_pending_skip {condition left right : List Instr}
     {initial post final : Machine} {skip : Nat}
     (test : run condition initial = .ok (post.push (.val (bword true))) 0)
@@ -71,17 +56,5 @@ theorem true_pending_skip {condition left right : List Instr}
   rw [true_run test, body]
   rfl
 
-theorem condition_revert {condition left right : List Instr} {initial : Machine}
-    (test : run condition initial = .revert) :
-    run (emit condition left right) initial = .revert := by
-  unfold emit
-  exact run_append_revert test
 
-theorem condition_fault {condition left right : List Instr} {initial : Machine}
-    (test : run condition initial = .fault) :
-    run (emit condition left right) initial = .fault := by
-  unfold emit run
-  unfold run at test
-  rw [exec_append, test]
-  rfl
 end Solidity.Backend.StructuredFlow.Branch

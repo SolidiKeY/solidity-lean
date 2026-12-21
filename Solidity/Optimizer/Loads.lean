@@ -260,9 +260,6 @@ theorem LEnt.evalT_of_holds {E : List (LEnt C Γ)} {σ : State C Γ}
 theorem LEnt.holds_nil (σ : State C Γ) : LEnt.Holds ([] : List (LEnt C Γ)) σ :=
   fun _ h => nomatch h
 
-theorem LEnt.holds_filter {E : List (LEnt C Γ)} {σ : State C Γ} (hE : LEnt.Holds E σ)
-    (f : LEnt C Γ → Bool) : LEnt.Holds (E.filter f) σ :=
-  fun a ha => hE a (List.mem_filter.mp ha).1
 
 def LEnt.find? {p : PrimTy} (l : Load C Γ p) : List (LEnt C Γ) → Option (Simple C Γ p)
   | [] => none

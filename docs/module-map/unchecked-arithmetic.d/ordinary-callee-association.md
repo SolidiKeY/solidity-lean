@@ -2,8 +2,6 @@
 
 | Module | Interface |
 | --- | --- |
-| `Correctness/Lowering/Sim/Match/OrdinaryCalleeV4.lean` | Explicit ordinary reconstruction, actual resolution/frame/body certificates, additive association and initial/frame matching through existing binding APIs. |
-| `Examples/Lowering/Sim/OrdinaryCalleeV4.lean` | Exact same-input empty-function-table association, missing-metadata refusal and typed parameter/return capture-renaming controls. |
 
 
 Advances `Solidity.Goals.loweringBySimulationV3` as a separately scoped

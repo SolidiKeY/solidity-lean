@@ -1,5 +1,3 @@
-| `Correctness/Elab/HoistArithmeticCongruence.lean` | Whole-run unary and ordinary binary agreement after exact source folding; binary coverage reuses power and short-circuit agreement. |
-| `Examples/ElabTotal/HoistArithmeticCongruence.lean` | Unary and ordinary binary callback isolation, plus the empty pure folded-numeral result. |
 
 Unary agreement requires `.ok (.unop op a)` and agreement at `hoist a`.
 Ordinary binary agreement requires `.ok (.binop op a b)`, `op != .pow`, and

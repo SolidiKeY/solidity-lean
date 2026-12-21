@@ -36,24 +36,5 @@ theorem call_observeEntry {α β : Type} (w : World contracts) {k : K}
     change (do let value ← (entry.result state).map observe; pure (next, value)) = _
     cases hr : entry.result state <;> rfl
 
-/-- A failed result decoder cannot be hidden by extending observations. -/
-theorem call_observeEntry_error_iff {α β : Type} (w : World contracts) {k : K}
-    (self : Handle k) (entry : Entry (contracts k) α) (ctx : Context)
-    (observe : α → β) (halt : THalt) :
-    w.call self (observeEntry entry observe) ctx = .error halt ↔
-      w.call self entry ctx = .error halt := by
-  rw [call_observeEntry]
-  cases w.call self entry ctx with
-  | error error => simp only [Except.map, Except.error.injEq]
-  | ok pair => constructor <;> intro impossible <;> cases impossible
-
-/-- Repeated extensions compose without rerunning the callable. -/
-theorem call_observeEntry_comp {α β γ : Type} (w : World contracts) {k : K}
-    (self : Handle k) (entry : Entry (contracts k) α) (ctx : Context)
-    (first : α → β) (second : β → γ) :
-    w.call self (observeEntry (observeEntry entry first) second) ctx =
-      w.call self (observeEntry entry (fun value => second (first value))) ctx := by
-  rw [call_observeEntry, call_observeEntry, call_observeEntry]
-  cases w.call self entry ctx <;> rfl
 
 end Solidity.Lowering.V08

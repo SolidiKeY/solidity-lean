@@ -34,37 +34,8 @@ theorem source_local {env ctx} (index : Solidity.Source.Idx ctx .bool) (fuel : N
     (Except.ok (.clean (state.1.get index)),LocalState.ofClean state)
   rw [LocalValues.get_ofClean]
 
-theorem source_local_run {env ctx} (index : Solidity.Source.Idx ctx .bool) (fuel : Nat)
-    (glob : Solidity.Source.Glob env) (frame : Solidity.Source.Fr)
-    (state : Solidity.Source.Locals env.layout ctx × Solidity.Source.St env) :
-    (Solidity.Source.evalE glob frame (fuel+1) (.local index)).run state =
-      (.ok (.val (state.1.get index)),state) := rfl
 
-theorem source_not_local_run {env ctx} (index : Solidity.Source.Idx ctx .bool) (fuel : Nat)
-    (glob : Solidity.Source.Glob env) (frame : Solidity.Source.Fr)
-    (state : Solidity.Source.Locals env.layout ctx × Solidity.Source.St env)
-    (value : Bool) (actual : state.1.get index = .bool value) :
-    (Solidity.Source.evalE glob frame (fuel+2) (.unary .not (.local index))).run state =
-      (.ok (.val (.bool (!value))),state) := by
-  rw [Solidity.Source.evalE,Solidity.Source.Hoare.run_bind,source_local_run]
-  rw [actual]
-  rfl
 
-theorem source_not_local {env ctx} (index : Solidity.Source.Idx ctx .bool) (fuel : Nat)
-    (glob : Solidity.Source.Glob env) (frame : Solidity.Source.Fr)
-    (state : Solidity.Source.Locals env.layout ctx × Solidity.Source.St env) :
-    eval (.not (.local index)) (fuel+2) (LocalState.ofClean state) =
-      cleanOutcome ((Solidity.Source.evalE glob frame (fuel+2) (.unary .not (.local index))).run state) := by
-  rw [not_local]
-  simp only [LocalState.ofClean,LocalValues.get_ofClean]
-  cases actual : state.1.get index with
-  | bool value =>
-      rw [LocalOperations.boolNot_clean]
-      rw [source_not_local_run index fuel glob frame state value actual]
-      rfl
-  | memRef impossible _ => cases impossible
-  | storRef impossible _ => cases impossible
-  | cdRef impossible _ => cases impossible
 
 theorem ofClean_set {env : Solidity.Source.Env} {ctx ty} (locals : Solidity.Source.Locals env.layout ctx)
     (index : Solidity.Source.Idx ctx ty) (value : Solidity.Source.Val env.layout ty) :
@@ -77,23 +48,7 @@ theorem ofClean_set {env : Solidity.Source.Env} {ctx ty} (locals : Solidity.Sour
       | cons old rest =>
           exact congrArg (fun tail => (LocalValue.clean old,tail)) (ih rest value)
 
-theorem source_assign_local_run {env ctx} (target source : Solidity.Source.Idx ctx .bool)
-    (fuel : Nat) (glob : Solidity.Source.Glob env) (frame : Solidity.Source.Fr)
-    (state : Solidity.Source.Locals env.layout ctx × Solidity.Source.St env) :
-    (Solidity.Source.evalE glob frame (fuel+2) (.assign (.local target) (.local source))).run state =
-      (.ok (.val (state.1.get source)),(state.1.set target (state.1.get source),state.2)) := by
-  rw [Solidity.Source.evalE,Solidity.Source.Hoare.run_bind,source_local_run]
-  rfl
 
-theorem source_assign_local {env ctx} (target source : Solidity.Source.Idx ctx .bool)
-    (fuel : Nat) (glob : Solidity.Source.Glob env) (frame : Solidity.Source.Fr)
-    (state : Solidity.Source.Locals env.layout ctx × Solidity.Source.St env) :
-    eval (.assign target (.local source)) (fuel+2) (LocalState.ofClean state) =
-      cleanOutcome ((Solidity.Source.evalE glob frame (fuel+2)
-        (.assign (.local target) (.local source))).run state) := by
-  rw [assign_local,source_assign_local_run]
-  simp only [cleanOutcome,LocalState.ofClean,LocalValues.get_ofClean,ofClean_set]
-  rfl
 
 theorem source_not_error {env ctx} (expr : Solidity.Source.RExpr env ctx .bool)
     (glob : Solidity.Source.Glob env) (frame : Solidity.Source.Fr) (fuel : Nat)

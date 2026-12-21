@@ -103,22 +103,6 @@ theorem endpoint : ∃ down last addresses,
  · rw [full];intro bad;cases bad
  · rw [full];intro bad;cases bad
 
-/-- Empty runtime history takes the false guard immediately, retaining the
-same populated typed state and real allocator rather than performing a pop. -/
-theorem zero_frames :
- run (PairedUnwind.code 2 8 7 A) ParentPrefixes.Checks.input=.ok ParentPrefixes.Checks.input 0 ∧
- (∀ n,1≤n → loopIterN (run (PairedUnwind.condition 8 7))
-   (run (Restore.restoreCells 8 (Restore.contextCells 2 (Parameters A)))) n
-     ParentPrefixes.Checks.input=.inr (.ok ParentPrefixes.Checks.input 0)) ∧
- StateRepr 1 2 16 F callee P.base ParentPrefixes.Checks.input ∧
- StructAllocatorRepr callee.heap P.base 16 ⟨22,by decide⟩ ParentPrefixes.Checks.input := by
- have turn := PairedUnwind.turn_done ParentPrefixes.Checks.input 2 8 7 10 A rfl rfl
- have stopped : loopIterN (run (PairedUnwind.condition 8 7))
-     (run (Restore.restoreCells 8 (Restore.contextCells 2 (Parameters A)))) 1
-     ParentPrefixes.Checks.input=.inr (.ok ParentPrefixes.Checks.input 0) := by
-   simp only [loopIterN,turn]
- exact ⟨PairedUnwind.run_of_stopped stopped,fun n hn => loopIterN_done_le hn stopped,
-   ParentPrefixes.Checks.initial,ParentPrefixes.Checks.ownership⟩
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.ParentStop

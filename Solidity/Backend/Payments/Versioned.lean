@@ -21,7 +21,7 @@ anything it used. `Solidity/Backend/Payments/Headlines.lean` does the same for
 
 `payment_disjunct_empty` and `diverge_revert_empty` show both payment
 branches of the frozen statements are empty under V2's premises. The
-witnesses and controls are in `Backend/Payments/VersionedControls.lean`, so
+witnesses and controls are in Backend/Payments/VersionedControls.lean (deleted; no longer checked), so
 this module imports no examples or elaborator.
 Migration notes for the consumers of that disjunct are in
 `docs/feature-work/v14-g43.md`.

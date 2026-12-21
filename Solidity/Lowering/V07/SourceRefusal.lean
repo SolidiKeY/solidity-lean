@@ -263,13 +263,6 @@ theorem mapping_env_repair_refuses :
     Source.locOK (.struct .memory LocationGraphLaws.loop) (some .memory) false = true := by
   decide
 
-/-- ... while keeping the storage pointer form of the same type. -/
-theorem mapping_env_repair_keeps_storage :
-    envLocOK LocationGraphLaws.E (.struct .storage LocationGraphLaws.loop) (some .storage) true = true := by
-  decide
-
-/-- A struct-only environment without mappings: refusal holds outright on the
-current Source typing. -/
 theorem plain_env_refuses :
     SourceRefusesNonAdmissible ⟨[GraphIdentityControls.declaration "Plain"]⟩ :=
   refuses_of_decls _ (by decide)

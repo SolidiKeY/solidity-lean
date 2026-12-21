@@ -220,10 +220,6 @@ inductive LTm.Num (ps : Parameter → Prop) (es : EnvKey → Prop) : {p : PrimTy
       LTm.Num ps es d → LTm.Num ps es a → LTm.Num ps es (.seq d a)
   | err {p : PrimTy} : LTm.Num ps es (LTm.err (C := C) (s := .val p))
 
-theorem LTm.depth_pos {s : Srt} (t : LTm C s) : 0 < t.depth := by
-  cases t <;> simp only [LTm.depth] <;> omega
-
-/-- A compiled scalar mentions only the inputs of its layout. -/
 def CheckedValue.Good {ps : List Parameter} {es : List EnvKey} {p : PrimTy} {t : LTm C (.val p)}
     (v : CheckedValue (ps := ps) (es := es) t) : Prop :=
   ∀ rs : List (Ref C), (∀ r ∈ v.refs, r ∈ rs) → (v.lower rs).W (es.length + (ps.length + rs.length))

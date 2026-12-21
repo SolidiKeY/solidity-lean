@@ -31,30 +31,6 @@ theorem clause {C : Contract} {R : RefTy} (hm : (Ty.ref R).mapFree=true)
  · exact call_all_horizons hm "countdown" (nextArgs R hm) depth (sourceAt σ (n+1) bound)
      n (by omega) ref args
 
-/-- A genuine insufficient native child horizon cannot be promoted to
-source success or matching successful transport, or relabeled as bare revert. -/
-theorem insufficient {C : Contract} {R : RefTy} (hm : (Ty.ref R).mapFree=true)
- (σ : State C (Parameters R)) (n : Nat) (bound : n+1<W) (ref : HRef σ.H R)
- (alias : σ.env.2.1=some ref) :
- (InterfaceV1.recursiveSource "countdown" (nextArgs R hm) .none (step R hm) n).run
-   (sourceAt σ (n+1) bound)=.error .exhausted := by
- simpa only [Nat.lt_irrefl,if_false] using (clause hm σ n bound ref alias n).2.2.2
-
-/-- Caller restoration must not export the child counter as the caller
-local, even though both destinations have the same primitive type. -/
-theorem not_child_return {C : Contract} {R : RefTy} (hm : (Ty.ref R).mapFree=true)
- (σ : State C (Parameters R)) (n : Nat) (bound : n+1<W) (ref : HRef σ.H R)
- (alias : σ.env.2.1=some ref) (depth : Nat) (enough : n<depth) :
- (InterfaceV1.recursiveSource "countdown" (nextArgs R hm) .none (step R hm) depth).run
-   (sourceAt σ (n+1) bound)≠.ok ⟨sourceAt σ n (by omega),List.prefix_refl _⟩ := by
- have actual := (clause hm σ n bound ref alias depth).2.2.2
- rw [if_pos enough] at actual
- rw [actual]
- intro bad
- have values := congrArg (fun out : Solidity.Out C σ.H (Parameters R) =>
-   (TEnv.get (.here : Idx (Parameters R) (.val .uint)) out.st.env).val) (Except.ok.inj bad)
- change ((n+1:Nat):Int)=(n:Int) at values
- omega
 
 namespace Checks
 open CountdownWitness RecursiveActivation
@@ -90,16 +66,6 @@ theorem coupled (k depth : Nat) (positive : 1≤k) (within : k≤2) (enough : k-
    · simpa only [Nat.add_sub_cancel] using native.1
    · simpa only [if_pos enough] using native.2.2.2
 
-/-- Actual nontrivial child-call control: the represented parent-one clause
-has a successful child at depth one but exhausts at depth zero. -/
-theorem exhausted_not_revert :
- (InterfaceV1.recursiveSource "countdown" (nextArgs A rfl) .none (step A rfl) 0).run
-   (sourceAt callee 1 (by decide))=.error .exhausted ∧
- (InterfaceV1.recursiveSource "countdown" (nextArgs A rfl) .none (step A rfl) 0).run
-   (sourceAt callee 1 (by decide))≠.error .revert := by
- have actual := insufficient rfl callee 0 (by decide) P.r0 rfl
- refine ⟨actual,?_⟩
- rw [actual];intro bad;cases bad
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.NativeParents

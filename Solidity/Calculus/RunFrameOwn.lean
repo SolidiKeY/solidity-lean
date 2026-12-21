@@ -539,15 +539,6 @@ theorem TEnv.Own.cons {b : Nat} {Γ : Ctx} {t : LTy} (ht : ∀ R, t ≠ .mem R)
 
 theorem TEnv.Own.nil {b : Nat} (e : TEnv C H []) : TEnv.Own b e := fun i => nomatch i
 
-/-- Locals that agree but where `W` lists them, none of them a memory local:
-the memory locals as they were. -/
-theorem TEnv.Own.of_agree {b : Nat} {Γ : Ctx} {W : List (LTy × Nat)} {e e' : TEnv C H Γ}
-    (hag : TLocAgree 0 W e e') (hW : ∀ x ∈ W, ∀ R, x.1 ≠ .mem R) (he : TEnv.Own b e) :
-    TEnv.Own b e' := fun {R} i r hr => by
-  have hni : (LTy.mem R, i.toNat - 0) ∉ W := fun hm => hW _ hm R rfl
-  have := eq_of_heq (hag _ i (Nat.zero_le _) hni)
-  rw [this] at hr
-  exact he i r hr
 
 theorem Heap.OwnAbove.of_heq {b : Nat} {hp : Heap H} {hp' : Heap H'} (hH : H' = H)
     (hh : HEq hp' hp) (ho : Heap.OwnAbove b hp) : Heap.OwnAbove b hp' := by
@@ -722,14 +713,6 @@ theorem Prog.withinW_cons {μ : Mutability} {Γ Γ₁ Γ₂ : Ctx} (s : Stmt C �
     Prog.withinW μ (.cons s P) = (Stmt.withinW μ s && Prog.withinW μ P) :=
   rfl
 
-/-- Every frame of an unrolling is within `μ` where each frame is from the
-one below. -/
-theorem Prog.withinW_recUnroll {μ : Mutability} {F : Ctx}
-    {step : Nat → (Unit → Prog C F F) → Prog C F F}
-    (hs : ∀ n (t : Unit → Prog C F F), Prog.withinW μ (t ()) = true →
-      Prog.withinW μ (step n t) = true) (d : Nat) :
-    Prog.withinW μ (recUnroll Prog.recBase step d) = true :=
-  recUnroll_induct (fun b => Prog.withinW μ b = true) rfl hs d
 
 /-! ## Calls and leaves -/
 

@@ -174,10 +174,6 @@ structure ARead (C : Contract) where
   kind : AKind
   idx : LTm C (.val .uint)
 
-/-- The index atom of the `j`-th read. -/
-abbrev xAt (N j : Nat) : LTm C (.val .uint) := .var (N + 2 * j)
-
-/-- The atom a term is, if it is one. -/
 def LTm.varIdx? : LTm C (.val .uint) → Option Nat
   | .var k => some k
   | _ => none

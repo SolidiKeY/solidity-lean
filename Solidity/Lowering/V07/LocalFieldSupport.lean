@@ -72,25 +72,4 @@ theorem type_complete {D : Source.Layout} {n : Nat} {names : Fin n → Source.De
       | none => simp only [hv,Option.isSome_none,Bool.false_eq_true] at ihv
       | some d => simp only [RecursiveGraph.lowerType,hk,hv,Option.isSome_some]
 
-/-- Only members of the actual ordered source-field list require component
-support; unrelated declarations cannot introduce additional obligations. -/
-theorem fields_complete {D : Source.Layout} {n : Nat} {names : Fin n → Source.DeclName}
-    (injective : Function.Injective names)
-    {ss : List (String × Source.STy)} {ts : List (Name × TypeGraph.Ty n)}
-    (rel : GraphFieldsRel D names ss ts) (supported : ∀ s ∈ ss, Supported D s.2) :
-    (RecursiveGraph.lowerFields D names ss).isSome = true := by
-  revert supported
-  induction rel with
-  | nil => intro _; rfl
-  | cons name type rest ih =>
-    rename_i s t ss ts
-    intro supported
-    have head := type_complete injective type (supported s List.mem_cons_self)
-    have tail := ih (fun g hg => supported g (List.mem_cons_of_mem s hg))
-    cases ht : RecursiveGraph.lowerType D names s.2 with
-    | none => simp only [ht,Option.isSome_none,Bool.false_eq_true] at head
-    | some c =>
-      cases hr : RecursiveGraph.lowerFields D names ss with
-      | none => simp only [hr,Option.isSome_none,Bool.false_eq_true] at tail
-      | some cs => simp only [RecursiveGraph.lowerFields,ht,hr,Option.isSome_some]
 end Solidity.Lowering.V07.LocalFieldSupport

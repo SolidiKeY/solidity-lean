@@ -239,20 +239,6 @@ theorem useRecContractM {H : Hyps C [] Γ} {μ : Mutability} {f : Name} {d : Nat
       holds _ (.modal m (.cons (.call f args (.mem R r hd hm) (body ())) ω) κ φ)))
     σ («pre» σ) («post» σ)
 
-/-- **A call of a memory return that allocates, by its callee's contract**
-(not recursive): `useContract` with "post" `Fml.callPostM`. -/
-theorem useContractM_of_valid {H : Hyps C [] Γ} {μ : Mutability} {f : Name} {Γf : Ctx}
-    {args : Args C Γ ps} {r : Var} {hd : (Ty.ref R).defaultOkS = true}
-    {hm : (Ty.ref R).mapFree = true} {body : Prog C ([.mem R] ++ ps) Γf}
-    {ω : Prog C (.mem R :: Γ) Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps}
-    {ens : Fml C ([.mem R] ++ (Olds ++ ps))}
-    (hc : FunContract (CallRet.mem (Γ := Γ) R r hd hm) body req ens m)
-    («pre» : Fml.Valid (H.wrap (Fml.callPre args req m)))
-    («post» : Fml.Valid (H.wrap (Fml.callPostM μ args R r ens ω κ φ m)))
-    (hμ : Prog.withinW μ body = true := by rfl) (hw : writesRets 1 body = true := by rfl)
-    (hpm : Ctx.memFree ps = true := by rfl) :
-    Fml.Valid (H.wrap (.modal m (.cons (.call f args (.mem R r hd hm) body) ω) κ φ)) := fun σ =>
-  H.wrap_and (fun _ h₁ h₂ => holds_callMemM hc hμ hw hpm h₁ h₂) σ («pre» σ) («post» σ)
 
 end Rec
 

@@ -52,15 +52,6 @@ theorem run_wellFounded {I : α → Prop} {Q : TRes α → Prop}
   rw [run_of_iterN hn]
   exact hQ
 
-/-- A natural-valued measure is a special case of well-founded decrease. -/
-theorem run_measure {I : α → Prop} {Q : TRes α → Prop} (rank : α → Nat)
-    (keep : ∀ σ τ, I σ → step body c σ = .inl τ → I τ)
-    (decreases : ∀ σ τ, I σ → step body c σ = .inl τ → rank τ < rank σ)
-    (stop : ∀ σ r, I σ → step body c σ = .inr r → Q r)
-    {σ : α} (hI : I σ) : Q (run body c σ) :=
-  run_wellFounded Nat.lt_wfRel.wf rank keep decreases stop hI
-
-/-- The standard lexicographic order on two natural components is well founded. -/
 theorem lexNat_wellFounded : WellFounded (Prod.Lex Nat.lt Nat.lt) :=
   (Prod.lex Nat.lt_wfRel Nat.lt_wfRel).wf
 

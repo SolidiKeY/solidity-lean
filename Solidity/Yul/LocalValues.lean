@@ -36,47 +36,14 @@ def writeScalar {env ty encoding}
     (shape : DeclaredSourceTypeD env ty (.value encoding)) (raw : Word) :
     LocalValue env ty := .scalar shape raw
 
-theorem read_write {env ty encoding}
-    (shape : DeclaredSourceTypeD env ty (.value encoding)) (raw : Word) :
-    (writeScalar shape raw).scalar? = some raw := rfl
 
 theorem raw_not_clean {env ty encoding}
     (shape : DeclaredSourceTypeD env ty (.value encoding)) (raw : Word) :
     (writeScalar shape raw).clean? = none := rfl
 
-/-- Explicit boolean cleanup. Calling this operation changes the representation;
-it never runs implicitly on an assembly write. -/
-def cleanBool {env : Solidity.Source.Env} (raw : Word) : LocalValue env .bool :=
-  .clean (.bool (raw.val != 0))
 
-theorem cleanBool_key {env : Solidity.Source.Env} (raw : Word) :
-    ((cleanBool (env := env) raw).clean?).map Solidity.Source.Val.key =
-      some (some (if raw.val != 0 then 1 else 0)) := rfl
 
-/-- Explicit uint8 projection into the existing bounded Source value. -/
-def cleanU8 {env : Solidity.Source.Env} (raw : Word) :
-    LocalValue env (.int Solidity.Source.IntTy.u8) :=
-  .clean (.int ((raw.val % 256 : Nat) : Int) (by
-    have bound := Nat.mod_lt raw.val (by decide : 0 < 256)
-    have lo : Solidity.Source.IntTy.u8.lo = 0 := by decide
-    have hi : Solidity.Source.IntTy.u8.hi = 255 := by decide
-    rw [lo, hi]
-    omega))
 
-theorem cleanU8_key {env : Solidity.Source.Env} (raw : Word) :
-    ((cleanU8 (env := env) raw).clean?).map Solidity.Source.Val.key =
-      some (some ((raw.val % 256 : Nat) : Int)) := rfl
-
-/-- An explicit unsigned low-bit projection, retaining a full word result.
-No raw assignment invokes it. -/
-def lowBits (width : Fin 32) (raw : Word) : Word :=
-  word (raw.val % (2 ^ (8 * (width.val + 1))))
-
-theorem lowBits_val (width : Fin 32) (raw : Word) :
-    (lowBits width raw).val = raw.val % (2 ^ (8 * (width.val + 1))) := by
-  have bound : 2 ^ (8 * (width.val + 1)) ≤ 2 ^ 256 :=
-    Nat.pow_le_pow_right (by decide) (by omega)
-  exact Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.pow_pos (by decide))) bound)
 
 end LocalValue
 
@@ -163,12 +130,6 @@ def writeScalar {env ctx ty encoding} (locals : LocalValues env ctx)
     (shape : DeclaredSourceTypeD env ty (.value encoding)) (raw : Word) :
     LocalValues env ctx := locals.set index (.scalar shape raw)
 
-theorem read_writeScalar {env ctx ty encoding} (locals : LocalValues env ctx)
-    (index : Solidity.Source.Idx ctx ty)
-    (shape : DeclaredSourceTypeD env ty (.value encoding)) (raw : Word) :
-    ((locals.writeScalar index shape raw).get index).scalar? = some raw := by
-  rw [writeScalar, get_set]
-  rfl
 
 end LocalValues
 namespace SourceScalarCell
@@ -181,10 +142,6 @@ def localWrite {ctx} (cell : SourceScalarCell ctx)
     (locals : LocalValues ctx.env ctx.tys) (raw : Word) : LocalValues ctx.env ctx.tys :=
   locals.writeScalar cell.ref.index cell.shape raw
 
-theorem localRead_write {ctx} (cell : SourceScalarCell ctx)
-    (locals : LocalValues ctx.env ctx.tys) (raw : Word) :
-    cell.localRead? (cell.localWrite locals raw) = some raw :=
-  LocalValues.read_writeScalar locals cell.ref.index cell.shape raw
 
 end SourceScalarCell
 end Solidity.Yul

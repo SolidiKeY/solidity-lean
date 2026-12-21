@@ -58,38 +58,6 @@ theorem static_storage (p : Premises i) (key : Identity) (initial : Evm.Machine)
   InvocationFrame.typed_storage i raw final (p.sourceRaw _ _ _ _ _ step)
     ⟨mode, p.p2History _ _ _ _ _ step⟩ rep before after entry exit
 
-/-- Direct use of the G22.02 source loop consumer: the Source child histories are
-still explicit and are not discharged by a target code label. -/
-theorem source_environment (global : Glob E) (mode : Bool) (n depth : Nat) (state : St E)
-    (children : EnvironmentHistory.CallbackHistories global mode n) :
-    StaticJournal.History state.ex mode ((envLoop global n depth mode).run (L0 E, state)).2.2.ex :=
-  EnvironmentHistory.loop global mode n children depth state
-
-/-- Frozen P1's full successful-return predicate is retained unchanged.
-The exact intrinsic call/run and entry are explicit, and emission is tied to
-this boundary's ACTUAL code. Source/raw correspondence is still separate. -/
-theorem compiled_return {C : Contract} {Ξ Ω params results bodyCtx : Ctx}
-    {b : Nat} {F : Evm.Frag Ξ} {name : Name} {args : Solidity.Args C Ξ params}
-    {ret : CallRet Ξ results Ω} {body : Prog C (results ++ params) bodyCtx}
-    {approved admitted : InternalFlow.RuntimeFrame.InterfaceV3.Admission C Ξ}
-    (producer : PendingCallProducer b F approved admitted name args ret body)
-    (hprof : InternalFlow.RuntimeFrame.InterfaceV3.AdmissionAgreement approved admitted) (p : Premises i)
-    (L frame : Nat) (caller : Solidity.State C Ξ) (base : Nat → Fin Evm.W)
-    (initial target : Evm.Machine) (start : Nat) (out : Solidity.Out C caller.H Ω)
-    (entry : Entry producer.plan L b frame F caller base initial start)
-    (typedRun : (Solidity.Stmt.call name args ret body).run caller = .ok out)
-    (emitted : p.code.full = producer.plan.code) (key : Identity)
-    (raw : Except Halt Outcome) (sourceFinal : St E)
-    (step : p.Step key initial raw sourceFinal (.ok target 0)) :
-    Returned producer.plan L b frame caller base initial start out ∧
-      Evm.run producer.plan.code initial = .ok target 0 ∧ i.RawAt raw sourceFinal := by
-  refine ⟨producer.required_return L frame caller base initial start entry out typedRun, ?_,
-    p.sourceRaw _ _ _ _ _ step⟩
-  rw [← emitted]
-  exact p.execution _ _ _ _ _ step
-
-/-- The actual returned machine is unique for this emitted code. Together
-with compiled_return this identifies the existential target in frozen Returned. -/
 theorem target_unique (p : Premises i) (key : Identity) (initial target candidate : Evm.Machine)
     (raw : Except Halt Outcome) (final : St E)
     (step : p.Step key initial raw final (.ok target 0))

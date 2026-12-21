@@ -204,8 +204,6 @@ theorem NetAgree.right {g : State C []} {ν : AEnv} {l : Ledger} {rs qs : List (
   have := h (rs.length + j) a (by rw [List.getElem?_append_right (by omega)]; simpa using ha) v hv
   rw [this, Nat.add_assoc]
 
-theorem eval_netAt (g : State C []) (ν : AEnv) (j : Nat) :
-    ((LTm.netAt (C := C) j).eval g ν : Option Int) = some (ledgerAt g.net (netConst j)) := rfl
 
 theorem eval_netAt_cmp (g : State C []) (ν : AEnv) (i j : Nat) :
     ((LTm.app2 (.zcmp .eqB rfl) (LTm.netAt (C := C) i) (LTm.netAt j)).eval g ν : Option Bool) =

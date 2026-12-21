@@ -738,11 +738,6 @@
         "optimization": "-O0"
       },
       {
-        "module": "Solidity.Calculus.CapturePayments",
-        "cSha256": "4221f9f9c5738d8c2c715ec41d90764c33cf7b5fdcd9c4bb8cab7c6fbd416ffe",
-        "optimization": "-O0"
-      },
-      {
         "module": "Solidity.Calculus.CheckedBool",
         "cSha256": "342772aa0ee5a5a89a978637079d1e6578d873c9cd532a5c628e400e1ab7170e",
         "optimization": "-O0"
@@ -1370,11 +1365,6 @@
       {
         "module": "Solidity.Calculus.SeqRewrite",
         "cSha256": "1c500586d6ef0f574ca8660f0e6d96080f3545f38f2c52180a84e7603971e2ee",
-        "optimization": "-O0"
-      },
-      {
-        "module": "Solidity.Calculus.SequentNotation",
-        "cSha256": "0060d6be1b364b3c1922751ba556cf3fb4b3892a8c894a4a63b17dc085212e46",
         "optimization": "-O0"
       },
       {

@@ -75,12 +75,7 @@ theorem source_locals_zero {E : Source.Env} {Γ : Source.RCtx}
     source_zero F.checked x hx hz]
   rfl
 
-/-- Signed remainder follows the dividend sign and ignores the divisor sign. -/
-theorem negative_dividend (x y : Int) : (-x).tmod y = -(x.tmod y) := Int.neg_tmod x y
 
-theorem negative_divisor (x y : Int) : x.tmod (-y) = x.tmod y := Int.tmod_neg x y
-
-/-- Unlike signed division, min divided by -1 is ordinary successful remainder zero. -/
 theorem minimum_remainder_neg_one : (-(Evm.H : Int)).tmod (-1) = 0 := by
   rw [Int.tmod_neg, Int.tmod_one]
 

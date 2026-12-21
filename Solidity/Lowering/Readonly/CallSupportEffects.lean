@@ -17,9 +17,6 @@ theorem emitEvent_effect : ∀ {E : Solidity.Source.Env} {Γ : Solidity.Source.R
  Solidity.Lowering.Readonly.SourceHistory.Effect mode (Solidity.Source.emitEvent (E := E) (Γ := Γ) event) := by
   intro E Γ mode event; exact Solidity.Lowering.Readonly.SourceHistory.Effect.modSt mode _ (fun _ => rfl)
 
-theorem mark_effect : ∀ {E : Solidity.Source.Env} {Γ : Solidity.Source.RCtx} (mode : Bool),
- Solidity.Lowering.Readonly.SourceHistory.Effect mode (Solidity.Source.mark (E := E) (Γ := Γ)) := by
-  intro E Γ mode; unfold Solidity.Source.mark; exact Solidity.Lowering.Readonly.SourceHistory.Effect.bind _ _ _ (Solidity.Lowering.Readonly.SourceHistory.Effect.st mode) (fun _ => Solidity.Lowering.Readonly.SourceHistory.Effect.pure mode _)
 
 theorem reraise_effect : ∀ {E : Solidity.Source.Env} {Γ : Solidity.Source.RCtx} (mode : Bool) (out : Solidity.Roadmap.Outcome),
  Solidity.Lowering.Readonly.SourceHistory.Effect mode (Solidity.Source.reraise (E := E) (Γ := Γ) out) := by

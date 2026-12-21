@@ -16,47 +16,6 @@ variable {C : Contract} {Γ Δ : Ctx}
 /-- The byte observed by each builtin, including `ecrecover`. -/
 def byte (b : Int) : Nat := b.toNat % 256
 
-/-- `s` and `t` have equal byte inputs exactly when their lengths and every
-in-range byte agree. Comparing full `uint` elements would be too strong. -/
-theorem bytes_eq_iff (xs ys : List Int) :
-    xs.map byte = ys.map byte ↔ xs.length = ys.length ∧
-      ∀ i, i < xs.length → xs[i]?.map byte = ys[i]?.map byte := by
-  constructor
-  · intro h
-    have hl : (xs.map byte).length = (ys.map byte).length := congrArg List.length h
-    refine ⟨by simpa only [List.length_map] using hl, ?_⟩
-    intro i _
-    simpa only [List.getElem?_map] using congrArg (fun zs : List Nat => zs[i]?) h
-  · intro ⟨hl, he⟩
-    apply List.ext_getElem?
-    intro i
-    simp only [List.getElem?_map]
-    by_cases hi : i < xs.length
-    · exact he i hi
-    · have hx : xs[i]? = none := List.getElem?_eq_none (Nat.le_of_not_lt hi)
-      have hy : ys[i]? = none := List.getElem?_eq_none (by omega)
-      simp only [hx, hy, Option.map_none]
-
-/-- After `s[j] = v`, input equality compares the written byte at `j` and
-all untouched bytes elsewhere. The bound is essential for a successful write. -/
-theorem written_bytes_eq_iff (xs ys : List Int) (j : Nat) (v : Int) (hj : j < xs.length) :
-    (xs.set j v).map byte = ys.map byte ↔ xs.length = ys.length ∧
-      ∀ i, i < xs.length →
-        (if j = i then some (byte v) else xs[i]?.map byte) = ys[i]?.map byte := by
-  rw [bytes_eq_iff]
-  simp only [List.length_set]
-  apply and_congr_right
-  intro _
-  apply forall_congr'
-  intro i
-  apply imp_congr_right
-  intro _
-  by_cases hji : j = i
-  · subst i
-    simp only [List.getElem?_set, hj, ↓reduceIte, Option.map_some]
-  · simp only [List.getElem?_set, hji, ↓reduceIte]
-
-/-- `s[j] = v` changes exactly that byte in the array object's input. -/
 theorem words_setElem_bytes {H : HTy} (o : MObj H (.array (.prim .uint)))
     (j : Nat) (v : PrimTy.uint.Denote) :
     (MObj.words (.array (.prim .uint)) (MObj.setElem .dyn o j v)).map byte =

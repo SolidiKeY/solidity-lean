@@ -13,7 +13,7 @@ import Solidity.Theory.Progress.Leaves
 import Solidity.Theory.Progress.Outcome
 import Solidity.Theory.Progress.Program
 import Solidity.Theory.Progress.Tuple
-import Solidity.Theory.Reachable.CallerModel
+import Solidity.Calculus.CleanTailBoundary
 import Solidity.Theory.Reachable.CleanTail
 import Solidity.Theory.Reachable.Mode
 import Solidity.Theory.Segs

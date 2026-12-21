@@ -53,14 +53,5 @@ def Input.ofV1 {C : Contract} {Γ : Ctx} (e : P1Lang.Input C Γ) : Input C Γ :=
 @[simp] theorem Input.toV1_ofV1 {C : Contract} {Γ : Ctx} (e : P1Lang.Input C Γ) :
     (Input.ofV1 e).toV1 = e := rfl
 
-/-- On an input from V12, lifted code's version-2 observation coarsens to
-V12's target observation of the same input. -/
-theorem lift_coarse_ofV1 {C : Contract} {Γ : Ctx} (c : List Instr) (e : P1Lang.Input C Γ) :
-    coarse (targetSem (lift c) (Input.ofV1 e)) = P1Lang.targetPrefix (run c e.machine) :=
-  lift_coarse _ _ c _
-
-/-- Coarsening loses data: the payload-carrying and bare reverts agree. -/
-theorem coarse_forgets_data (d : List UInt8) :
-    coarse ⟨[], some (.revert d)⟩ = coarse ⟨[], some (.revert [])⟩ := rfl
 
 end Solidity.Backend.InternalFlow.RuntimeFrame.P1LangV2

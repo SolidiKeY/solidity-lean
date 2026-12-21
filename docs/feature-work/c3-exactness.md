@@ -22,7 +22,7 @@ list. Each merge gets `N*N+2`, with `N=E.decls.length`; public depth is `N+1`.
 `Env.chain` falls back to `[c]` on failure. `Env.ctorOrder` reverses that chain;
 sequence consequences therefore retain a successful public-result premise.
 
-`Trace.lean` defines independent generic success, obstruction and finite stuck
+Trace.lean (deleted; no longer checked) defines independent generic success, obstruction and finite stuck
 relations. It supports actual Nat declaration positions as well as producer name
 strings. No relation calls `Env.merge`. `first_iff` exposes the rejected prefix;
 `first_none_iff` and `obstruction_iff` extract an actual blocking tail for every
@@ -49,7 +49,7 @@ with duplicate declaration occurrences. This is not a bijection over all such
 occurrences. Existing no-clash requirements are preserved and not needed for
 this stronger statement about producer selection.
 
-`Linearization.lean` defines independent `ExactLin`, with indexed child
+Linearization.lean (deleted; no longer checked) defines independent `ExactLin`, with indexed child
 derivations in reversed direct-base order and an independent exact merge trace.
 Its direct uniqueness follows from child uniqueness and `Trace.unique`.
 `linearizeF_exact_sound` supplies it for every successful recursive run.
@@ -91,7 +91,7 @@ names in the successful public constructor sequence. These are properties of
 
 ## Actual declaration-position identity correspondence
 
-`Renaming.lean` proves arbitrary support-local identity transport for candidate
+Renaming.lean (deleted; no longer checked) proves arbitrary support-local identity transport for candidate
 admissibility, deterministic first selection, global residual removal, success
 traces and stuck certificates. Its injectivity/support premises are discharged
 by existing selection and admission in the graph application.

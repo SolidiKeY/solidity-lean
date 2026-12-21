@@ -296,20 +296,6 @@ theorem Facts.rwWith_eval {g : State C []} {ν : AEnv} {s : Srt} (t : LTm C s) :
   (congrArg (fun u => u.eval g ν) (Facts.rwWith_eq_rwWithM t es)).trans
     (Facts.rwWithM_eval t es h)
 
-private theorem Facts.rwWith_nonvalue {s : Srt} (disjoint : ∀ p, s ≠ .val p)
-    (t : LTm C s) (es : List (EqF C)) : Facts.rwWith t es = t := by
-  rw [Facts.rwWith_eq_rwWithM]
-  induction es with
-  | nil => rfl
-  | cons e es ih =>
-    change (if h : s = .val e.p then
-      (if t.beqR e.l then h ▸ e.r else Facts.rwWithM t es)
-      else Facts.rwWithM t es) = t
-    rw [dif_neg (disjoint e.p)]
-    exact ih
-
-/-- `t` rewritten by the facts. The lookup itself handles the sort, so this
-wrapper adds no second dependent dispatch. -/
 def Facts.rw (F : Facts C) {s : Srt} (t : LTm C s) : LTm C s :=
   Facts.rwWith t F.eqs
 
@@ -710,18 +696,6 @@ def Facts.returns (F : Facts C) {s : Srt} (t : LTm C s) : Bool :=
     (@fun _ _ a b t e iha ihb iht ihe => (iha && ihb && iht && ihe) || F.inRets (.kite a b t e))
     (@fun _ => false) s t
 
-theorem Facts.returns_eq_returnsM (F : Facts C) {s : Srt} (t : LTm C s) :
-    F.returns t = F.returnsM t := by
-  induction t with
-  | var | app0 | err => rfl
-  | app1 o x ih => simp only [Facts.returnsM, ← ih]; rfl
-  | app2 o x y ihx ihy => simp only [Facts.returnsM, ← ihx, ← ihy]; rfl
-  | app3 o x y z ihx ihy ihz => simp only [Facts.returnsM, ← ihx, ← ihy, ← ihz]; rfl
-  | index it q i ihq ihi => simp only [Facts.returnsM, ← ihq, ← ihi]; rfl
-  | obsW q ih | obsL q ih | obsH q ih => simp only [Facts.returnsM, ← ih]; rfl
-  | seq d a ihd iha => simp only [Facts.returnsM, ← ihd, ← iha]; rfl
-  | orElse a b iha ihb => simp only [Facts.returnsM, ← iha, ← ihb]; rfl
-  | kite a b t e iha ihb iht ihe => simp only [Facts.returnsM, ← iha, ← ihb, ← iht, ← ihe]; rfl
 
 theorem isSome_bind {α β : Type} {x : Option α} {f : α → Option β} (hx : x.isSome = true)
     (hf : ∀ a, (f a).isSome = true) : (x.bind f).isSome = true := by

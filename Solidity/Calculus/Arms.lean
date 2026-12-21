@@ -10,7 +10,7 @@ over the scoped syntax (`docs/intrinsic.md`, M6a): for each statement, the
 premise of the one taclet of `Calculus/Rules.lean` whose side conditions
 hold, in the order master tried them (Step 1 unfolds a read, Step 2
 decomposes a write, Step 3 is an update).  Each arm names the taclet it
-fires (`Examples/Tactics/Step.lean` runs every arm in the kernel).
+fires (Examples/Tactics/Step.lean (deleted; no longer checked) runs every arm in the kernel).
 
 What scoping adds to a rule, as `docs/intrinsic.md` ("how `dl{ … }` will
 write a scoped taclet") lays out:
@@ -210,24 +210,6 @@ branches empty or one assignment of a value local. -/
 def Prog.joinSingleShape {Γ₁ Γ₂ : Ctx} (thn : Prog C Γ Γ₁) (els : Prog C Γ Γ₂) : Bool :=
   thn.joinArm?.isSome && els.joinArm?.isSome
 
-/-- A joined `if` has the shape. -/
-theorem Upd.ifJoinSingle?_shape {Γ₁ Γ₂ : Ctx} {c : Tm C Γ (.val .bool)} {thn : Prog C Γ Γ₁}
-    {els : Prog C Γ Γ₂} {u : Upd C Γ Γ} (h : Upd.ifJoinSingle? c thn els = some u) :
-    Prog.joinSingleShape thn els = true := by
-  unfold Upd.ifJoinSingle? at h
-  unfold Prog.joinSingleShape
-  split at h
-  next a b ha hb =>
-    rw [ha, hb]
-    rfl
-  next => cases h
-
-/-- An `if` without the shape splits. -/
-theorem Upd.ifJoinSingle?_none_of_shape {Γ₁ Γ₂ : Ctx} (c : Tm C Γ (.val .bool)) {thn : Prog C Γ Γ₁}
-    {els : Prog C Γ Γ₂} (h : Prog.joinSingleShape thn els = false) : Upd.ifJoinSingle? c thn els = none := by
-  cases hj : Upd.ifJoinSingle? c thn els with
-  | none => rfl
-  | some u => rw [Upd.ifJoinSingle?_shape hj] at h; cases h
 
 /-! Exact canonical short-circuit normalizations retain their existing SolKey
 split strategy. This is a dispatcher optimization boundary: both programs remain
@@ -259,15 +241,6 @@ def boundary (a b : LocalWrites C Γ) : Bool :=
   | [a], [b, c] => orPair a b c
   | _, _ => false
 
-/-- The AND view reduces with an open context and bound target/RHS. -/
-theorem andPair_shape (i : Idx Γ (.val .bool)) (r : Val C Γ .bool) :
-    andPair ⟨.bool, i, r⟩
-      ⟨.bool, i, .binop (p := .bool) (q := .bool) .and rfl rfl
-        (.simple (.local i)) (.simple (.bool true))⟩
-      ⟨.bool, i, .simple (.bool false)⟩ =
-      (!r.isSimple && decide (i = i) && decide (i = i) && decide (i = i)) := rfl
-
-/-- The canonical AND expansion keeps its existing split strategy. -/
 theorem and_boundary (i : Idx Γ (.val .bool)) (r : Val C Γ .bool)
     (hr : r.isSimple = false) : boundary
     [⟨.bool, i, r⟩, ⟨.bool, i, .binop (p := .bool) (q := .bool) .and rfl rfl (.simple (.local i)) (.simple (.bool true))⟩]

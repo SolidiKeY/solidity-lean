@@ -36,56 +36,11 @@ def admitted (C : Contract) (f : String) (d : FunDecl) : Bool :=
   !((d.params ++ d.rets).any (fun (n, _) => n == resultName)) &&
   !(d.body.any (·.mentions resultName))
 
-/-- Successful preflight always requires primitive argument types. Function
-markers have the separate refusal theorem below; they cannot bypass it. -/
-theorem admitted_arguments (C : Contract) (f : String) (d : FunDecl)
-    (h : admitted C f d = true) : d.params.all (fun (_, T) => T matches .prim _) = true := by
-  simp only [admitted, Bool.and_eq_true] at h
-  repeat' obtain ⟨h, _⟩ := h
-  exact h
-
-/-- Intrinsic array shape alone is insufficient: successful admission retains
-actual source bytes/string markers and byte width for every reference result. -/
-theorem admitted_result (C : Contract) (f : String) (d : FunDecl)
-    (h : admitted C f d = true) : byteRets d = true := by
-  simp only [admitted, Bool.and_eq_true] at h
-  exact h.1.1.1.1.1.2
-
-/-- Appending a synthetic declaration keeps every original visible callee's
-exact declaration, not merely its return shape or its name. -/
-theorem original_declaration (original extra : List (String × FunDecl)) (f : String) (d : FunDecl)
-    (h : lookupBy f original = some d) : lookupBy f (original ++ extra) = some d := by
-  induction original with
-  | nil => cases h
-  | cons pair rest ih =>
-    rcases pair with ⟨g, value⟩
-    by_cases hg : f = g
-    · simp only [List.cons_append, lookupBy, hg, ↓reduceIte]
-      simpa only [lookupBy, hg, ↓reduceIte] using h
-    · simp only [List.cons_append, lookupBy, hg, ↓reduceIte]
-      exact ih (by simpa only [lookupBy, hg, ↓reduceIte] using h)
-
-/-- A detected function marker cannot enter this bridge. Marker parsing is
-an extrinsic frontend check, tested separately from this Boolean interface. -/
-theorem function_marker_refused (C : Contract) (f : String) (d : FunDecl)
-    (h : d.widths.any (fun (n, _) => (n.splitOn "#function").length > 1) = true) :
-    admitted C f d = false := by
-  simp only [admitted, h, Bool.not_true, Bool.and_false, Bool.false_and]
-
-/-- Preserve a return slot's actual source function signature; other slots
-retain the existing ABI type/width/byte reconstruction. Inputs never use this. -/
 def returnType (d : FunDecl) (n : String) (T : Ty) : RawTy :=
   match fnRow? d.widths n with
   | some signature => .named signature
   | none => abiRawTy T d.widths n
 
-/-- An actual function marker is transported exactly, not replaced by uint. -/
-theorem returnType_function (d : FunDecl) (n : String) (T : Ty) (signature : String)
-    (h : fnRow? d.widths n = some signature) : returnType d n T = .named signature := by
-  simp only [returnType, h]
-
-/-- Shared source-frame serialization. Function return slots retain their
-exact original nominal signature; argument decoding is not changed here. -/
 def serialize (C : Contract) (d : FunDecl) : ElabM FunDecl := do
   let frame : ECtx := ((d.params ++ d.rets).map fun (n, T) =>
     (n, match T with
@@ -127,11 +82,6 @@ def functionTupleAdmitted (C : Contract) (f : String) (d : FunDecl) : Bool :=
   !((d.params ++ d.rets).any (fun (n, _) => n == resultName)) &&
   !(d.body.any (·.mentions resultName))
 
-/-- A detected function-valued input cannot enter the output-only bridge. -/
-theorem function_arguments_refused (C : Contract) (f : String) (d : FunDecl)
-    (h : d.params.any (fun (n, _) => (fnRow? d.widths n).isSome) = true) :
-    functionTupleAdmitted C f d = false := by
-  simp only [functionTupleAdmitted, h, Bool.not_true, Bool.and_false, Bool.false_and]
 
 def prepareFunctionTuple (C : Contract) (f : String) : ElabM FunDecl := do
   let some d := lookupBy f C.funs | throw "function return bridge has no exact source declaration"

@@ -67,17 +67,6 @@ theorem writeAt_effect {τ : STy} (F : Fr) (p : SPath) (value : Val E.layout τ)
     exact JournalLeaves.cell_history F p _ locals state
   · exact Effect.halt F.static _
 
-theorem heapAt_effect (mode : Bool) (a : Nat) (τ : STy) :
-    Effect mode (heapAt (E := E) (Γ := Γ) a τ) := by
-  unfold heapAt
-  apply Effect.bind
-  · exact heapObj_effect mode a
-  · rintro ⟨σ, x⟩
-    repeat' first
-    | exact Effect.pure mode _
-    | exact Effect.halt mode _
-    | split
-    | dsimp only
 
 theorem heapBytes_effect (mode : Bool) (a : Nat) :
     Effect mode (heapBytes (E := E) (Γ := Γ) a) := by

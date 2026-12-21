@@ -44,15 +44,6 @@ theorem metadata_iff (r : Packet) : metadata r = true ↔ ComponentOK r := by
   simp only [metadata, Bool.and_eq_true, settingsB_iff, decide_eq_true_eq,
     unitsOK_iff, List.all_eq_true, unitCheck_iff, ComponentOK, and_assoc]
 
-def checker : Checker Packet Unit (fun r _ => ComponentOK r) where
-  Cert := Unit
-  check r _ _ := metadata r
-  sound r _ _ h := (metadata_iff r).mp h
-
-/-- Exact completeness for this conjunction of existing component judgments,
-not completeness of a parser, whole frontend or approved source profile. -/
-theorem metadata_complete (r : Packet) (h : ComponentOK r) : metadata r = true :=
-  (metadata_iff r).mpr h
 
 def checkInput (i : Input) (p : Parsed) (r : Packet) (c : CheckedSyntax.Cert) : Bool :=
   SourceResolutions.checkInput i p r c && metadata r
@@ -68,14 +59,6 @@ theorem every_unit_checked {r : Packet} (h : metadata r = true)
     {u : String × Resolution} (hu : u ∈ r.units) : UnitOK u.2 :=
   (metadata_iff r).mp h |>.2.2.2 u hu
 
-/-- A resolved output's actual syntax roster equals the checked parser's
-roster. A metadata certificate cannot quietly substitute different trees. -/
-theorem parsed_units_preserved {p : Parsed} {r : Packet}
-    (h : SourceResolutions.Resolves p r) : (unitSet r).units = p.units := by
-  have he : r = produce p := SourceResolutions.unique h (produce_resolves p)
-  rw [he]
-  simp only [unitSet, SourceResolutions.produce, List.map_map, Source.resolveUnit, Function.comp_def]
-  exact List.map_id'' (fun u => by cases u; rfl) p.units
 
 #print axioms unitCheck_iff
 #print axioms metadata_iff

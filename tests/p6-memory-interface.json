@@ -92,100 +92,6 @@
         ]
       }
     },
-    "Solidity/Backend/MemoryOps/PhysicalSourceUint.lean": {
-      "sha256": "9c6b1069b8b39a7674b1b34bdb5d29bbcbd57277102920c585703d0d2045a928",
-      "namespace": "Solidity.Backend.MemoryOps.Physical",
-      "declarations": [
-        "UintArrayAt.read"
-      ],
-      "pins": {
-        "Solidity.Backend.MemoryOps.Physical.UintArrayAt.read": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ]
-      }
-    },
-    "Solidity/Backend/MemoryOps/PhysicalMemoryControls.lean": {
-      "sha256": "05aaa6ebf89caf2ccf4cda1b0bbc0a6d28eff0ea4e61bbf6a2c644d70b9465ca",
-      "namespace": "Solidity.Backend.MemoryOps.Physical.Controls",
-      "declarations": [
-        "source_read_and_neighbor",
-        "changed_store",
-        "wrong_unscaled_offset",
-        "live_payload_then_local_restore",
-        "reached_source_write",
-        "frozen_source_is_wrong",
-        "physical_delete_program",
-        "physical_delete_endpoint_timeout",
-        "physical_delete_skipped_differs",
-        "physical_delete_typed_program"
-      ],
-      "pins": {
-        "Solidity.Backend.MemoryOps.Physical.Controls.physical_delete_typed_program": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ],
-        "Solidity.Backend.MemoryOps.Physical.Controls.physical_delete_program": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ],
-        "Solidity.Backend.MemoryOps.Physical.Controls.physical_delete_endpoint_timeout": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ],
-        "Solidity.Backend.MemoryOps.Physical.Controls.physical_delete_skipped_differs": [
-          "Quot.sound",
-          "propext"
-        ],
-        "Solidity.Backend.MemoryOps.Physical.Controls.reached_source_write": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ],
-        "Solidity.Backend.MemoryOps.Physical.Controls.frozen_source_is_wrong": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ],
-        "Solidity.Backend.MemoryOps.Physical.Controls.source_read_and_neighbor": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ],
-        "Solidity.Backend.MemoryOps.Physical.Controls.changed_store": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ],
-        "Solidity.Backend.MemoryOps.Physical.Controls.wrong_unscaled_offset": [
-          "Quot.sound",
-          "propext"
-        ],
-        "Solidity.Backend.MemoryOps.Physical.Controls.live_payload_then_local_restore": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ]
-      }
-    },
-    "Solidity/Backend/MemoryOps/PhysicalUintWrite.lean": {
-      "namespace": "Solidity.Backend.MemoryOps.Physical",
-      "pins": {
-        "Solidity.Backend.MemoryOps.Physical.UintArrayAt.write_cell": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ]
-      },
-      "sha256": "ea85742d9ec20260bde83ff1f9833fcb29fd6388d2093829480ba8be630a55d4",
-      "declarations": [
-        "UintArrayAt.write_cell"
-      ]
-    },
     "Solidity/Backend/MemoryOps/PhysicalFrameImage.lean": {
       "sha256": "b7c8bbc5cdb91572de6419b9a1e9afd0dbc5e3b7484e62526ab720e62a99678e",
       "namespace": "Solidity.Backend.MemoryOps.Physical",
@@ -221,31 +127,6 @@
         ],
         "Solidity.Backend.MemoryOps.Physical.WordFrame.frame_store": [
           "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ]
-      }
-    },
-    "Solidity/Backend/MemoryOps/PhysicalFrameImageControls.lean": {
-      "sha256": "9bdf2eba7d08c1ef6c518d16af2cf2ba5e1aaa59dd9187bb3c88c6d3734ff90d",
-      "namespace": "Solidity.Backend.MemoryOps.Physical.FrameControls",
-      "declarations": [
-        "unaligned_store",
-        "empty_endpoint_growth",
-        "insufficient_capacity"
-      ],
-      "pins": {
-        "Solidity.Backend.MemoryOps.Physical.FrameControls.unaligned_store": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ],
-        "Solidity.Backend.MemoryOps.Physical.FrameControls.empty_endpoint_growth": [
-          "Classical.choice",
-          "Quot.sound",
-          "propext"
-        ],
-        "Solidity.Backend.MemoryOps.Physical.FrameControls.insufficient_capacity": [
           "Quot.sound",
           "propext"
         ]

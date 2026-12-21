@@ -114,59 +114,5 @@ theorem saved_history {C : Contract} {R : RefTy} {L b frame : Nat} {F : Frag (Pa
        (firstExterior x notPointer notCounter (by omega))
 
 
-/-- Execute the real descent and first return pop. Its parent payload is
-DERIVED from the same descent, never a supplied saved-context oracle. This
-restores the nearest native parent (counter1), not all recursive callers. -/
-theorem descend_then_pop {C : Contract} {R : RefTy} {L b frame : Nat} {F : Frag (Parameters R)}
- (hm : (Ty.ref R).mapFree=true) (count : Nat) (bound : count+1<W)
- (σ : State C (Parameters R)) (ref : HRef σ.H R)
- (counter : TEnv.get (.here : Idx (Parameters R) (.val .uint)) σ.env=countValue (count+1) bound)
- (alias : TEnv.get (.there .here : Idx (Parameters R) (.mem R)) σ.env=some ref)
- (base : Nat → Fin W) (before : Machine) (repr : StateRepr L b frame F σ base before)
- (lo pointer start : Nat) (localBound : b+2≤lo) (pointerAbove : lo≤pointer)
- (pointerBelow : pointer<frame) (payloadAbove : lo≤start) (pointerBefore : pointer<start)
- (capacity : start+2*(count+1)≤frame) (fits : start+2*(count+1)<W)
- (current : before.mem pointer=.val (wmod start)) :
- let child : State C (Parameters R) := σ.withEnv (countValue 0 W_pos,(some ref,()))
- let parentSnapshot := writeMachine before (b+1) (.val (wmod 1))
- ∃ after last addresses,
- run (descentCode (C:=C) b F pointer) before=.ok after 0 ∧
- StateRepr L b frame F child addresses after ∧
- run (Restore.restoreCells pointer (Restore.contextCells b (Parameters R))) after=.ok last 0 ∧
- Context.Recovered parentSnapshot after last (Restore.contextCells b (Parameters R)) lo pointer (start+2*count) ∧
- last.stack=before.stack ∧ last.mem pointer=.val (wmod (start+2*count)) ∧
- last.mem b=before.mem b ∧ last.mem (b+1)=.val (wmod 1) := by
- obtain ⟨after,addresses,running,stopped,represented,stack,extended,growth,cursor⟩ :=
-   RecursiveDescent.complete hm (count+1) bound σ ref counter alias base before repr lo pointer start
-     localBound pointerAbove pointerBelow payloadAbove pointerBefore capacity fits current
- obtain ⟨history,exterior⟩ := saved_history hm (count+1) bound σ ref counter alias base before after repr
-   lo pointer start localBound pointerAbove pointerBelow payloadAbove pointerBefore capacity fits current running
- let snapshot := writeMachine before (b+1) (.val (wmod 1))
- have parentWords := history count (by omega)
- have payload : ∀ i, i<(Parameters R).length → after.mem (start+2*count+i)=snapshot.mem (b+i) := by
-   intro i small
-   have len : (Parameters R).length=2 := rfl
-   rw [len] at small
-   have snapshotRef : snapshot.mem b=before.mem b := by
-     simp only [snapshot,writeMachine,upd,if_neg (show b≠b+1 by omega)]
-   have snapshotCounter : snapshot.mem (b+1)=.val (wmod 1) := upd_same _ _ _
-   have one : count+1-count=1 := by omega
-   rcases (by omega : i=0 ∨ i=1) with rfl | rfl
-   · simpa only [Nat.add_zero,snapshotRef] using parentWords.1
-   · simpa only [one,snapshotCounter] using parentWords.2
- have position : start+2*count+2=start+2*(count+1) := by omega
- obtain ⟨last,pop,recovered,locals⟩ := Context.restore_context b (Parameters R) snapshot after lo pointer (start+2*count)
-   localBound pointerAbove (by omega) (.inl (by omega)) (by simpa only [show (Parameters R).length=2 from rfl,position] using fits)
-   (by simpa only [show (Parameters R).length=2 from rfl,position] using cursor) payload
- have reference := locals (.there .here : Idx (Parameters R) (.mem R))
- have countWord := locals (.here : Idx (Parameters R) (.val .uint))
- have finalRef : last.mem b=before.mem b := by
-   change last.mem b=snapshot.mem b at reference
-   simpa only [snapshot,writeMachine,upd,if_neg (show b≠b+1 by omega)] using reference
- have finalCounter : last.mem (b+1)=.val (wmod 1) := by
-   change last.mem (b+1)=snapshot.mem (b+1) at countWord
-   simpa only [snapshot,writeMachine,upd,if_true] using countWord
- exact ⟨after,last,addresses,RecursiveDescent.run_of_stopped stopped,represented,pop,recovered,
-   recovered.stack.trans stack,recovered.cursor,finalRef,finalCounter⟩
 
 end Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveHistory

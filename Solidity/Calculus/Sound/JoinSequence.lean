@@ -83,16 +83,6 @@ theorem LocalWrites.joined_drop_runSt (σ : State C Γ) (name : Var) (c : Simple
   cases hc : c.evalT σ <;> simp only [boolT, Bool.false_eq_true, ↓reduceIte]
   all_goals cases ht : LocalWrites.runSt thn σ <;> cases he : LocalWrites.runSt els σ <;> rfl
 
-/-- The joined Solidity branch is sound under either modality, in every
-intrinsically typed state, with no validity or arithmetic premise. -/
-theorem LocalWrites.joined_sound {m : Modality} (σ : State C Γ) (name : Var)
-    (c : Simple C Γ .bool) (thn els : LocalWrites C Γ) :
-    Premise.Runs m (.ite (.simple c) thn.program els.program)
-      (.unfold (LocalWrites.joined name c thn els) (.push .refl)) σ := by
-  exact Premise.sound_unfold σ (LocalWrites.joined_drop_runSt σ name c thn els)
-
-/-- The dispatcher's captured block preserves all Solidity states and halts.
-The inner block pops no locals; the capture alone pops the snapshot. -/
 theorem LocalWrites.captured_drop_runSt (σ : State C Γ) (name : Var)
     (c : Simple C Γ .bool) (thn els : LocalWrites C Γ) :
     (Prog.runSt σ (.cons (.declLocal .bool name (some (.simple c)))

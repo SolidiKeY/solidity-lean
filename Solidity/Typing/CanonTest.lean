@@ -13,8 +13,6 @@ theorem canonHB_decides : canonHB.Decides canonH :=
     fun _ _ => by simp only [canonHB, canonH],
     fun _ _ m d => by simp only [canonHB, canonH, Bool.and_eq_true, SVal.beq_iff]⟩
 
-theorem SVal.canonB_iff {T : Ty} (v : SVal T) : v.allB canonHB = true ↔ v.Canon :=
-  SVal.allB_iff canonHB_decides v
 
 theorem SList.toList_isEmpty {E : Ty} (sh : SList E) : sh.toList.isEmpty = true ↔ sh = .nil := by
   cases sh with
@@ -58,8 +56,6 @@ theorem tightHB_decides : tightHB.Decides tightH :=
   ⟨tightHB_arr, fun _ _ => by simp only [tightHB, tightH],
     fun _ _ _ _ => by simp only [tightHB, tightH]⟩
 
-theorem SVal.tightB_iff {T : Ty} (v : SVal T) : v.allB tightHB = true ↔ v.Tight :=
-  SVal.allB_iff tightHB_decides v
 
 theorem Storage.shapeB_iff (st : Storage C) : st.shapeB = true ↔ st.Canon ∧ st.Tight := by
   simp only [Storage.shapeB, Bool.and_eq_true]

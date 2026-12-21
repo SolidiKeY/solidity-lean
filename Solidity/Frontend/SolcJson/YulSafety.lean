@@ -147,18 +147,6 @@ theorem MetadataSafetyD.complete {flags doc} (d : MetadataSafetyD flags doc) :
           cases ht
           exact dif_pos hs
 
-theorem checkMetadataSafety_iff (flags : List String) (doc : Option String) :
-    (checkMetadataSafety flags doc).toOption.isSome = true ↔ MetadataSafetyD flags doc := by
-  constructor
-  · intro h
-    cases hc : checkMetadataSafety flags doc with
-    | error e =>
-      simp only [hc, Except.toOption, Option.isSome] at h
-      cases h
-    | ok c => exact c.derivation
-  · intro d
-    obtain ⟨c, hc⟩ := d.complete
-    simp only [hc, Except.toOption, Option.isSome]
 
 
 end Solidity.Frontend.YulJson

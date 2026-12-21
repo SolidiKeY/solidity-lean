@@ -47,11 +47,6 @@ theorem returnWindow_length (data out : Bytes) (offset size : Nat)
 untouched by the physical-memory adapter. -/
 def callOutput (data : Bytes) (capacity : Nat) : Bytes := data.take capacity
 
-theorem callOutput_length (data : Bytes) (capacity : Nat) :
-    (callOutput data capacity).length = min capacity data.length := by
-  exact List.length_take
-
-/-- The last completed source-level call, including revert bytes. -/
 def returnData : Outcome → Bytes
   | .success data | .revert data => data
 
@@ -73,22 +68,10 @@ def create2Input (F : Fixed) (sender : Address) (salt : Word) (initcode : Bytes)
   [255] ++ Solidity.Source.beBytes 20 sender.val ++ Solidity.Source.wordBytes salt ++
     Solidity.Source.wordBytes (F.hash initcode)
 
-theorem create2Input_length (F : Fixed) (sender : Address) (salt : Word) (initcode : Bytes) :
-    (create2Input F sender salt initcode).length = 85 := by
-  simp only [create2Input, List.length_append, List.length_singleton,
-    Solidity.Source.beBytes_length, Solidity.Source.wordBytes_length]
-
-/-- No injectivity assumption: collision/occupied-address failure belongs to
-creation execution. This is the address formula only. -/
 def create2Address (F : Fixed) (sender : Address) (salt : Word) (initcode : Bytes) : Address :=
   ⟨(F.hash (create2Input F sender salt initcode)).val % 2 ^ 160,
     Nat.mod_lt _ (by decide)⟩
 
-/-- CREATE uses G01's existing RLP/nonce address formula. -/
-def createAddress (F : Fixed) (sender : Address) (nonce : Fin (2 ^ 64)) : Address :=
-  F.createAddress sender nonce
-
-/-! ## Exact byte-list contracts (not physical-memory preservation) -/
 
 theorem returnWindow_some_iff (data out : Bytes) (offset size : Nat) :
     returnWindow data offset size = some out ↔
@@ -139,9 +122,6 @@ theorem returnWindow_compose (data outer inner : Bytes) (offset size subOffset s
   rw [returnWindow_contents _ _ _ _ hi, returnWindow_contents _ _ _ _ ho,
     List.drop_take, List.drop_drop, List.take_take, Nat.min_eq_left (by omega)]
 
-theorem returnWindow_all (data : Bytes) : returnWindow data 0 data.length = some data := by
-  apply (returnWindow_some_iff _ _ _ _).mpr
-  exact ⟨by omega, by simp only [List.drop_zero, List.take_length]⟩
 
 theorem returnWindow_zero (data : Bytes) (offset : Nat) (h : offset ≤ data.length) :
     returnWindow data offset 0 = some [] := by
@@ -163,9 +143,5 @@ theorem callOutput_append (data : Bytes) (first second : Nat) :
     callOutput data (first + second) =
       callOutput data first ++ callOutput (data.drop first) second := List.take_add
 
-theorem callOutput_byte (data : Bytes) (capacity i : Nat)
-    (hc : i < capacity) (hi : i < data.length) :
-    (callOutput data capacity)[i]'(by rw [callOutput_length]; omega) = data[i] := by
-  simp only [callOutput, List.getElem_take]
 
 end Solidity.Yul.World

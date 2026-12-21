@@ -1,7 +1,6 @@
 import Solidity.Calculus.BitArith
 import Solidity.Calculus.LinearDecision
 import Solidity.Calculus.LinearHypotheses
-import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.VisitedSet
 import Solidity.Examples.Tactics.Recovery
 import tests.h62.item2.«audit-exact-verification».JointWitness

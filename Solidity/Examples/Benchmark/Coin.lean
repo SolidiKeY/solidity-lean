@@ -3,7 +3,6 @@ import Solidity.Calculus.ProvesDerive
 import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.DecideComplete
 import Solidity.Calculus.Surface
-import Solidity.Calculus.Deploy
 import Solidity.Calculus.Closers
 import Solidity.Tools.Inspect
 
@@ -18,7 +17,7 @@ is the `emit`; `require(c, Err(..))` is `require(c)`.  Here besides: the
 `public` getters are not declared (a state variable is read directly).
 The constructor is the contract's (`Contract.ctor`): `constructor();` runs it
 (`ctor`), and a deployment runs it from the empty storage
-(`Contract.deploy`, `deployMinter`; `Examples/Tactics/Constructors.lean`).
+(`Contract.deploy`, `deployMinter`; Examples/Tactics/Constructors.lean (deleted; no longer checked)).
 
 solkey's `@custom:key` clauses are written above the functions, as its
 file has them.  `spec!{ mint }`, the obligation solkey synthesizes

@@ -16,10 +16,6 @@ def selfDestructBuiltin {a : Nat} (builtin : Solidity.Yul.Builtin a 0)
   | .selfdestruct => entry.destructAtFrame frame (calleeAddress (args 0))
   | _ => none
 
-theorem selfDestructBuiltin_binding (entry : Lifecycle D L T) (frame : CallFrame) (args : Fin 1 → Word) :
-    selfDestructBuiltin .selfdestruct entry frame args =
-      entry.destructAtFrame frame (calleeAddress (args 0)) := by
-  first | rfl | decide
 theorem selfDestructBuiltin_static (entry : Lifecycle D L T) (frame : CallFrame) (args : Fin 1 → Word)
     (static : frame.static = true) :
     selfDestructBuiltin .selfdestruct entry frame args = none := by

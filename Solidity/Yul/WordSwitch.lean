@@ -36,8 +36,6 @@ termination_by structural arms
 def selectCase {F c n} (arms : Cases F [] c n) (words : CasesWordP arms) (selector : Word) :
     Option (Program F c n) := selectCaseNode arms words selector
 
-theorem selectCase_nil {F c n} (words : CasesWordP (Cases.nil (F := F) (X := []) (c := c) (n := n)))
-    (selector : Word) : selectCase .nil words selector = none := rfl
 
 theorem selectCase_cons {F c n} (label : Word) (body : Stmt F [] c n)
     (rest : Cases F [] c n) (words : CasesWordP (.cons label body rest)) (selector : Word) :

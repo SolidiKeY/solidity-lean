@@ -96,14 +96,6 @@ def instantiated : type_of% (AssignedBareRevert.reached
     (by decide) (by decide) (by decide) (by decide) (.inl (by decide))
     (by decide) rfl initial_capacity actual_body_failure
 
-/-- The allocation is genuinely reached before the out-of-bounds read. -/
-theorem allocation_source : allocate.run after =
-    .ok ⟨after.allocPush (defaultArray .uint (wmod 2)),List.prefix_append _ _⟩ := by
-  change TRun.declMem A (some (.newArr (.local .here) rfl)) rfl after = _
-  exact newArray_decl after .uint (.local .here) (wmod 2) (by with_unfolding_all rfl)
 
-theorem read_after_allocation :
-    read.evalT (after.allocPush (defaultArray .uint (wmod 2))) = .error .revert := by
-  first | rfl | decide | omega | with_unfolding_all rfl
 
 end Solidity.Backend.Passes.PositiveAllocationFailure

@@ -24,7 +24,6 @@ def cvalAt (I : Input) (f : Nat) (s : Shape) (p : Nat) : Except Fail (Val s) :=
 
 theorem wrap_of_lt {a : Nat} (h : a < W) : wrap a = a := Nat.mod_eq_of_lt h
 
-theorem lim_lt_W : lim < W := by decide
 
 private def subAt (w a b : Nat) : Nat := (a + (w - b % w)) % w
 

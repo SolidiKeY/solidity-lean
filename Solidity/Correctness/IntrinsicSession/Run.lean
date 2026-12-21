@@ -125,11 +125,6 @@ theorem go_step {k : Nat} {a : Action} (next : e.requests h n = some a)
       (go entry F wire r e (h ++ s.events) (n + 1) s.world k).after s.world s.frames := by
   simp only [go, next, completes, Bool.false_eq_true, if_false]
 
-theorem run_boundary :
-    run main roles ctor entry F wire (.boundary w) e r = go entry F wire r e [] 0 w r.horizon :=
-  rfl
-
-/-- A deployment that exhausts or diverges stops the session. -/
 theorem run_fresh_stops (stops : (deploy main roles ctor F wire r e).stops = true) :
     run main roles ctor entry F wire .fresh e r =
       ⟨⟨[], none⟩, [], (deploy main roles ctor F wire r e).frames⟩ := by

@@ -58,12 +58,6 @@ structure Input (C : Contract) (Γ : Ctx) where
   machine : MachineV2
   start : Nat
 
-/-- An admission predicate over version-2 inputs. -/
-abbrev Admission (C : Contract) (Γ : Ctx) := Input C Γ → Prop
-
-/-! ## Observations -/
-
-/-- A core word as an address: its low 160 bits. -/
 def toAddress (a : Fin W) : Solidity.Roadmap.Address := ⟨a.1 % 2 ^ 160, Nat.mod_lt _ (by decide)⟩
 
 /-- A core word as a roadmap word. -/
@@ -111,17 +105,6 @@ inductive SourceClass where
   | diverge
   deriving DecidableEq, Repr
 
-def sourceClass {C : Contract} {Δ : Ctx} {H : HTy} (r : TRes (Solidity.Out C H Δ)) :
-    SourceClass :=
-  match r with
-  | .ok _ => .success
-  | .error .revert => .bareRevert
-  | .error .panic => .panic
-  | .error (.revertWith d) => .revertWith d
-  | .error .exhausted => .exhausted
-  | .error .diverge => .diverge
-
-/-- How a version-2 target frame ends. -/
 inductive TargetClass where
   | stop
   | ret (d : List UInt8)
@@ -130,29 +113,12 @@ inductive TargetClass where
   | fault
   deriving DecidableEq, Repr
 
-def targetClass : OutV2 → TargetClass
-  | .ok _ 0 => .stop
-  | .ok _ (_ + 1) => .pending
-  | .ret _ d => .ret d
-  | .revert _ d => .revert d
-  | .fault => .fault
-
-/-- The target observation's final outcome is a function of its class. -/
 def TargetClass.final : TargetClass → Option Outcome
   | .stop => some (.success [])
   | .ret d => some (.success d)
   | .revert d => some (.revert d)
   | .pending | .fault => none
 
-theorem targetPrefix_final (self : Fin W) (k : Nat) (r : OutV2) :
-    (targetPrefix self k r).final = (targetClass r).final := by
-  cases r with
-  | ok m s => cases s <;> rfl
-  | ret m d => rfl
-  | revert cs d => rfl
-  | fault => rfl
-
-/-- The source observation's final outcome is a function of its class. -/
 def SourceClass.final : SourceClass → Option Outcome
   | .success => some (.success [])
   | .bareRevert => some (.revert [])
@@ -160,54 +126,8 @@ def SourceClass.final : SourceClass → Option Outcome
   | .revertWith d => some (.revert d)
   | .exhausted | .diverge => none
 
-theorem sourcePrefix_final {C : Contract} {Δ : Ctx} {H : HTy} (r : TRes (Solidity.Out C H Δ)) :
-    (sourcePrefix r).final = (sourceClass r).final := by
-  rcases r with e | o
-  · cases e <;> rfl
-  · rfl
-
-/-- The source observation shows no events. -/
-theorem sourcePrefix_events {C : Contract} {Δ : Ctx} {H : HTy} (r : TRes (Solidity.Out C H Δ)) :
-    (sourcePrefix r).events = [] := by
-  rcases r with e | o
-  · cases e <;> rfl
-  · rfl
-
-/-! ## Languages -/
-
-/-- The source observation family of a context. -/
-def sourceSem {C : Contract} {Γ Δ : Ctx} (source : Nat → Stmt C Γ Δ) (e : Input C Γ) :
-    Prefixes Nat Event Outcome :=
-  fun n => sourcePrefix ((source n).run e.caller)
-
-/-- The canonical version-2 source language of one P1 context. -/
-def sourceLang {C : Contract} {Γ Δ : Ctx} (source : Nat → Stmt C Γ Δ)
-    (allowed : Admission C Γ)
-    (consistent : ∀ e : Input C Γ, Prefixes.Consistent (sourceSem source e)) :
-    Lang Event Outcome where
-  Prog := Unit
-  Env := Input C Γ
-  Res := Nat
-  resLE := inferInstanceAs (LE Nat)
-  Allowed := allowed
-  Admissible := fun _ => True
-  sem := fun _ e => sourceSem source e
-  consistent := fun _ e => consistent e
-
-/-- The target observation of one emitted image. -/
 noncomputable def targetSem {C : Contract} {Γ : Ctx} (code : List InstrV2) (e : Input C Γ) : Prefix Event Outcome :=
   targetPrefix e.machine.base.self e.machine.calls.length (runV2 code e.machine)
 
-/-- The canonical version-2 target language of one emitted image. -/
-noncomputable def targetLang {C : Contract} {Γ : Ctx} (code : List InstrV2)
-    (allowed : Admission C Γ) : Lang Event Outcome where
-  Prog := Unit
-  Env := Input C Γ
-  Res := Unit
-  resLE := ⟨fun _ _ => True⟩
-  Allowed := allowed
-  Admissible := fun _ => True
-  sem := fun _ e _ => targetSem code e
-  consistent := fun _ _ _ _ _ => Prefix.Le.refl _
 
 end Solidity.Backend.InternalFlow.RuntimeFrame.P1LangV2

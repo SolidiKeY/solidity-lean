@@ -1446,9 +1446,7 @@
           }
         ],
         "evidence": [
-          "Solidity/Examples/Tactics/LibraryTryControls.lean",
           "Solidity/Examples/Tactics/LibraryTrySource.lean",
-          "Solidity/Examples/Tactics/LibraryTrySourceIR.lean",
           "Solidity/Frontend/LibraryTryImport.lean",
           "Solidity/Frontend/SolcJson/Contract.lean",
           "Solidity/Semantics/LibraryTryFrame.lean"
@@ -1470,9 +1468,7 @@
       "positiveNegativeRegressions": {
         "status": "Standalone observations present; intrinsic/context/source/backend controls remain pending.",
         "existingSourceCandidates": [
-          "Solidity/Examples/Tactics/LibraryTryControls.lean",
-          "Solidity/Examples/Tactics/LibraryTrySource.lean",
-          "Solidity/Examples/Tactics/LibraryTrySourceIR.lean"
+          "Solidity/Examples/Tactics/LibraryTrySource.lean"
         ]
       },
       "standaloneReaderObservations": {
@@ -2724,8 +2720,6 @@
           }
         ],
         "evidence": [
-          "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-          "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
           "Solidity/Frontend/SolcJson/Contract.lean",
           "Solidity/Frontend/SourceUnits.lean",
           "docs/feature-work/source-admission.md",
@@ -2747,10 +2741,7 @@
       },
       "positiveNegativeRegressions": {
         "status": "Standalone observations present; intrinsic/context/source/backend controls remain pending.",
-        "existingSourceCandidates": [
-          "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-          "Solidity/Examples/Tactics/SourceUnitsMetadata.lean"
-        ]
+        "existingSourceCandidates": []
       },
       "standaloneReaderObservations": {
         "existingFixture": {
@@ -3218,7 +3209,6 @@
         ],
         "evidence": [
           "Solidity/Calculus/LoopInvariantWk.lean",
-          "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
           "Solidity/Syntax/Scoped.lean",
           "docs/loops.md",
           "tests/solc/QuantifiedDiamond.sol"
@@ -3240,7 +3230,6 @@
       "positiveNegativeRegressions": {
         "status": "Standalone observations present; intrinsic/context/source/backend controls remain pending.",
         "existingSourceCandidates": [
-          "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
           "tests/solc/QuantifiedDiamond.sol"
         ]
       },
@@ -5020,8 +5009,6 @@
           }
         ],
         "evidence": [
-          "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-          "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
           "Solidity/Frontend/SolcJson/Contract.lean",
           "Solidity/Frontend/SourceUnits.lean",
           "docs/feature-work/source-admission.md",
@@ -5043,10 +5030,7 @@
       },
       "positiveNegativeRegressions": {
         "status": "Standalone observations present; intrinsic/context/source/backend controls remain pending.",
-        "existingSourceCandidates": [
-          "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-          "Solidity/Examples/Tactics/SourceUnitsMetadata.lean"
-        ]
+        "existingSourceCandidates": []
       },
       "standaloneReaderObservations": {
         "existingFixture": {
@@ -5377,7 +5361,6 @@
         ],
         "evidence": [
           "Solidity/Examples/Tactics/AggregateSlices.lean",
-          "Solidity/Examples/Tactics/SliceReferenceCopies.lean",
           "Solidity/Syntax/Elab/SliceCopy.lean",
           "Solidity/Syntax/Grammar.lean",
           "docs/calldata-slice-copies.md",
@@ -5400,8 +5383,7 @@
       "positiveNegativeRegressions": {
         "status": "Standalone observations present; intrinsic/context/source/backend controls remain pending.",
         "existingSourceCandidates": [
-          "Solidity/Examples/Tactics/AggregateSlices.lean",
-          "Solidity/Examples/Tactics/SliceReferenceCopies.lean"
+          "Solidity/Examples/Tactics/AggregateSlices.lean"
         ]
       },
       "standaloneReaderObservations": {
@@ -6625,16 +6607,10 @@
         ],
         "evidence": [
           "Solidity/Calculus/CallbackSound/Payments.lean",
-          "Solidity/Calculus/PaymentConditions.lean",
           "Solidity/Calculus/PaymentWitness.lean",
           "Solidity/Examples/Tactics/AbiFeatures.lean",
           "Solidity/Examples/Tactics/AbiFeaturesImport.lean",
-          "Solidity/Examples/Tactics/DeclarationMetadata.lean",
-          "Solidity/Examples/Tactics/PaymentConditions.lean",
-          "Solidity/Examples/Tactics/PaymentCorpus.lean",
-          "Solidity/Examples/Tactics/PaymentRules.lean",
           "Solidity/Examples/Tactics/PaymentSource.lean",
-          "Solidity/Examples/Tactics/PaymentWitness.lean",
           "Solidity/Frontend/PaymentImport.lean",
           "Solidity/Frontend/PaymentPlan.lean",
           "Solidity/Frontend/SolcJson/Body.lean",
@@ -6676,12 +6652,7 @@
         "existingSourceCandidates": [
           "Solidity/Examples/Tactics/AbiFeatures.lean",
           "Solidity/Examples/Tactics/AbiFeaturesImport.lean",
-          "Solidity/Examples/Tactics/DeclarationMetadata.lean",
-          "Solidity/Examples/Tactics/PaymentConditions.lean",
-          "Solidity/Examples/Tactics/PaymentCorpus.lean",
-          "Solidity/Examples/Tactics/PaymentRules.lean",
           "Solidity/Examples/Tactics/PaymentSource.lean",
-          "Solidity/Examples/Tactics/PaymentWitness.lean",
           "tests/solc/DeclarationMetadata.sol"
         ]
       },
@@ -8384,8 +8355,6 @@
           "Solidity/Examples/Tactics/SourceAdmissionImport.lean",
           "Solidity/Examples/Tactics/SourceIdentifiersImport.lean",
           "Solidity/Examples/Tactics/SourceLiteralsImport.lean",
-          "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-          "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
           "Solidity/Frontend/SolcJson/Admission.lean",
           "Solidity/Frontend/SolcJson/Body.lean",
           "Solidity/Frontend/SolcJson/Contract.lean",
@@ -8414,9 +8383,7 @@
         "existingSourceCandidates": [
           "Solidity/Examples/Tactics/SourceAdmissionImport.lean",
           "Solidity/Examples/Tactics/SourceIdentifiersImport.lean",
-          "Solidity/Examples/Tactics/SourceLiteralsImport.lean",
-          "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-          "Solidity/Examples/Tactics/SourceUnitsMetadata.lean"
+          "Solidity/Examples/Tactics/SourceLiteralsImport.lean"
         ]
       },
       "standaloneReaderObservations": {
@@ -9097,10 +9064,7 @@
         ],
         "evidence": [
           "Solidity/Calculus/DataIn.lean",
-          "Solidity/Examples/Tactics/LibraryTryControls.lean",
           "Solidity/Examples/Tactics/LibraryTrySource.lean",
-          "Solidity/Examples/Tactics/LibraryTrySourceIR.lean",
-          "Solidity/Examples/Tactics/TryConditions.lean",
           "Solidity/Frontend/LibraryTryImport.lean",
           "Solidity/Semantics/LibraryTryFrame.lean",
           "Solidity/Semantics/RevertData.lean",
@@ -9123,10 +9087,7 @@
       "positiveNegativeRegressions": {
         "status": "Standalone observations present; intrinsic/context/source/backend controls remain pending.",
         "existingSourceCandidates": [
-          "Solidity/Examples/Tactics/LibraryTryControls.lean",
-          "Solidity/Examples/Tactics/LibraryTrySource.lean",
-          "Solidity/Examples/Tactics/LibraryTrySourceIR.lean",
-          "Solidity/Examples/Tactics/TryConditions.lean"
+          "Solidity/Examples/Tactics/LibraryTrySource.lean"
         ]
       },
       "standaloneReaderObservations": {
@@ -9265,9 +9226,7 @@
           }
         ],
         "evidence": [
-          "Solidity/Examples/Tactics/LibraryTryControls.lean",
           "Solidity/Examples/Tactics/LibraryTrySource.lean",
-          "Solidity/Examples/Tactics/LibraryTrySourceIR.lean",
           "Solidity/Frontend/LibraryTryImport.lean",
           "Solidity/Semantics/LibraryTryFrame.lean",
           "Solidity/Syntax/Scoped.lean"
@@ -9289,9 +9248,7 @@
       "positiveNegativeRegressions": {
         "status": "Standalone observations present; intrinsic/context/source/backend controls remain pending.",
         "existingSourceCandidates": [
-          "Solidity/Examples/Tactics/LibraryTryControls.lean",
-          "Solidity/Examples/Tactics/LibraryTrySource.lean",
-          "Solidity/Examples/Tactics/LibraryTrySourceIR.lean"
+          "Solidity/Examples/Tactics/LibraryTrySource.lean"
         ]
       },
       "standaloneReaderObservations": {
@@ -10452,8 +10409,6 @@
           }
         ],
         "evidence": [
-          "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-          "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
           "Solidity/Frontend/SolcJson/Contract.lean",
           "Solidity/Frontend/SourceUnits.lean",
           "docs/feature-work/source-admission.md",
@@ -10475,10 +10430,7 @@
       },
       "positiveNegativeRegressions": {
         "status": "Standalone observations present; intrinsic/context/source/backend controls remain pending.",
-        "existingSourceCandidates": [
-          "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-          "Solidity/Examples/Tactics/SourceUnitsMetadata.lean"
-        ]
+        "existingSourceCandidates": []
       },
       "standaloneReaderObservations": {
         "existingFixture": {
@@ -10702,7 +10654,6 @@
           "Solidity/Examples/Tactics/PublicGetters.lean",
           "Solidity/Examples/Tactics/TransientStorage.lean",
           "Solidity/Examples/Tactics/TransientWorld.lean",
-          "Solidity/Examples/Tactics/TransientWorldSource.lean",
           "Solidity/Frontend/SolcJson/Contract.lean",
           "Solidity/Frontend/SolcJson/Getters.lean",
           "Solidity/Frontend/WorldImport.lean",
@@ -10738,7 +10689,6 @@
           "Solidity/Examples/Tactics/PublicGetters.lean",
           "Solidity/Examples/Tactics/TransientStorage.lean",
           "Solidity/Examples/Tactics/TransientWorld.lean",
-          "Solidity/Examples/Tactics/TransientWorldSource.lean",
           "tests/solc/EntryPointsLeft.sol",
           "tests/upstream/EntryPointsAdmission.lean",
           "tests/upstream/EntryPointsLeft.lean"
@@ -11077,7 +11027,6 @@
         ],
         "evidence": [
           "Solidity/Calculus/LoopInvariantWk.lean",
-          "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
           "Solidity/Syntax/Scoped.lean",
           "docs/loops.md",
           "tests/solc/QuantifiedDiamond.sol"
@@ -11099,7 +11048,6 @@
       "positiveNegativeRegressions": {
         "status": "Standalone observations present; intrinsic/context/source/backend controls remain pending.",
         "existingSourceCandidates": [
-          "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
           "tests/solc/QuantifiedDiamond.sol"
         ]
       },
@@ -12354,8 +12302,6 @@
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Contract.lean",
         "Solidity/Frontend/SourceUnits.lean",
-        "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-        "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
         "scripts/source-units.test.mjs",
         "docs/feature-work/source-admission.md"
       ]
@@ -12376,8 +12322,6 @@
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Contract.lean",
         "Solidity/Frontend/SourceUnits.lean",
-        "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-        "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
         "scripts/source-units.test.mjs",
         "docs/feature-work/source-admission.md"
       ]
@@ -12433,9 +12377,7 @@
         "Solidity/Frontend/SolcJson/Contract.lean",
         "Solidity/Semantics/LibraryTryFrame.lean",
         "Solidity/Frontend/LibraryTryImport.lean",
-        "Solidity/Examples/Tactics/LibraryTrySource.lean",
-        "Solidity/Examples/Tactics/LibraryTryControls.lean",
-        "Solidity/Examples/Tactics/LibraryTrySourceIR.lean"
+        "Solidity/Examples/Tactics/LibraryTrySource.lean"
       ]
     },
     {
@@ -12791,8 +12733,6 @@
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Contract.lean",
         "Solidity/Frontend/SourceUnits.lean",
-        "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-        "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
         "scripts/source-units.test.mjs",
         "docs/feature-work/source-admission.md"
       ]
@@ -12830,8 +12770,6 @@
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Contract.lean",
         "Solidity/Frontend/SourceUnits.lean",
-        "Solidity/Examples/Tactics/SourceUnitsImport.lean",
-        "Solidity/Examples/Tactics/SourceUnitsMetadata.lean",
         "scripts/source-units.test.mjs",
         "docs/feature-work/source-admission.md"
       ]
@@ -13312,7 +13250,6 @@
         "Solidity/Examples/Tactics/AggregateSlices.lean",
         "docs/feature-work/aggregates.md",
         "Solidity/Syntax/Elab/SliceCopy.lean",
-        "Solidity/Examples/Tactics/SliceReferenceCopies.lean",
         "docs/calldata-slice-copies.md"
       ]
     },
@@ -13744,7 +13681,6 @@
       "localEvidence": [
         "Solidity/Syntax/Scoped.lean",
         "Solidity/Calculus/LoopInvariantWk.lean",
-        "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
         "tests/solc/QuantifiedDiamond.sol",
         "docs/loops.md"
       ]
@@ -13765,7 +13701,6 @@
       "localEvidence": [
         "Solidity/Syntax/Scoped.lean",
         "Solidity/Calculus/LoopInvariantWk.lean",
-        "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
         "tests/solc/QuantifiedDiamond.sol",
         "docs/loops.md"
       ]
@@ -13855,9 +13790,7 @@
         "Solidity/Syntax/Scoped.lean",
         "Solidity/Semantics/LibraryTryFrame.lean",
         "Solidity/Frontend/LibraryTryImport.lean",
-        "Solidity/Examples/Tactics/LibraryTrySource.lean",
-        "Solidity/Examples/Tactics/LibraryTryControls.lean",
-        "Solidity/Examples/Tactics/LibraryTrySourceIR.lean"
+        "Solidity/Examples/Tactics/LibraryTrySource.lean"
       ],
       "decision": {
         "date": "2026-10-29",
@@ -13885,11 +13818,8 @@
         "Solidity/Semantics/LibraryTryFrame.lean",
         "Solidity/Frontend/LibraryTryImport.lean",
         "Solidity/Examples/Tactics/LibraryTrySource.lean",
-        "Solidity/Examples/Tactics/LibraryTryControls.lean",
-        "Solidity/Examples/Tactics/LibraryTrySourceIR.lean",
         "Solidity/Semantics/RevertData.lean",
-        "Solidity/Calculus/DataIn.lean",
-        "Solidity/Examples/Tactics/TryConditions.lean"
+        "Solidity/Calculus/DataIn.lean"
       ]
     },
     {
@@ -14775,12 +14705,7 @@
       "localEvidence": [
         "Solidity/Semantics.lean",
         "Solidity/Calculus/PaymentWitness.lean",
-        "Solidity/Examples/Tactics/PaymentWitness.lean",
         "Solidity/Calculus/CallbackSound/Payments.lean",
-        "Solidity/Examples/Tactics/PaymentRules.lean",
-        "Solidity/Examples/Tactics/PaymentCorpus.lean",
-        "Solidity/Calculus/PaymentConditions.lean",
-        "Solidity/Examples/Tactics/PaymentConditions.lean",
         "scripts/payment-reference.test.mjs",
         "docs/feature-work/diamond-payments.md",
         "Solidity/Semantics/PaymentWorld.lean",
@@ -14896,12 +14821,7 @@
       "localEvidence": [
         "Solidity/Semantics.lean",
         "Solidity/Calculus/PaymentWitness.lean",
-        "Solidity/Examples/Tactics/PaymentWitness.lean",
         "Solidity/Calculus/CallbackSound/Payments.lean",
-        "Solidity/Examples/Tactics/PaymentRules.lean",
-        "Solidity/Examples/Tactics/PaymentCorpus.lean",
-        "Solidity/Calculus/PaymentConditions.lean",
-        "Solidity/Examples/Tactics/PaymentConditions.lean",
         "scripts/payment-reference.test.mjs",
         "docs/feature-work/diamond-payments.md"
       ],
@@ -15095,7 +15015,6 @@
       ],
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Body.lean",
-        "Solidity/Examples/Tactics/DeclarationMetadata.lean",
         "tests/solc/DeclarationMetadata.sol",
         "docs/feature-work/declarations-metadata.md"
       ]
@@ -15115,7 +15034,6 @@
       ],
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Body.lean",
-        "Solidity/Examples/Tactics/DeclarationMetadata.lean",
         "tests/solc/DeclarationMetadata.sol",
         "docs/feature-work/declarations-metadata.md"
       ]
@@ -15173,7 +15091,6 @@
       ],
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Body.lean",
-        "Solidity/Examples/Tactics/DeclarationMetadata.lean",
         "tests/solc/DeclarationMetadata.sol",
         "docs/feature-work/declarations-metadata.md"
       ]
@@ -15355,7 +15272,6 @@
         "Solidity/Semantics/TransientWorld.lean",
         "Solidity/Examples/Tactics/TransientWorld.lean",
         "Solidity/Frontend/WorldImport.lean",
-        "Solidity/Examples/Tactics/TransientWorldSource.lean",
         "scripts/check-transient-world-vectors.mjs"
       ]
     },
@@ -15492,7 +15408,6 @@
       "localEvidence": [
         "docs/solc-alignment.md",
         "docs/feature-work/calls-exceptions.md",
-        "Solidity/Examples/Tactics/SelfPowerData.lean",
         "tests/solc/SelfPowerData.sol"
       ]
     },
@@ -15512,7 +15427,6 @@
       "localEvidence": [
         "docs/solc-alignment.md",
         "docs/feature-work/calls-exceptions.md",
-        "Solidity/Examples/Tactics/SelfPowerData.lean",
         "tests/solc/SelfPowerData.sol"
       ]
     },

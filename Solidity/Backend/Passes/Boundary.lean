@@ -63,30 +63,6 @@ theorem compilation_success (result : Compilation b F P)
   · rw [hs] at hs'
     cases hs'
 
-/-- Target success reflects the source and the same branch-specific relation.
-This direction needs no payment-freedom premise. -/
-theorem compilation_reflect_success (result : Compilation b F P)
-    {base : Nat → Fin W} {σ : State C Γ} {m m' : Machine}
-    (hi : result.Input L frame base σ m) (ht : run result.code m = .ok m' 0) :
-    ∃ o, P.run σ = .ok o ∧ m'.stack = m.stack ∧
-      result.Rep (L + Evm.Prog.pushes P) frame base σ m o.st m' := by
-  rcases result.correct hi with
-    ⟨o, m'', hs, ht', hstack, hr⟩ | ⟨_, ht'⟩ | ⟨_, ht', _⟩ |
-      ⟨_, ht' | ⟨_, ht'⟩⟩
-  · have hm : m'' = m' := (Evm.Out.ok.inj (ht'.symm.trans ht)).1
-    cases hm
-    exact ⟨o, hs, hstack, hr⟩
-  · rw [ht] at ht'
-    cases ht'
-  · rw [ht] at ht'
-    cases ht'
-  · rw [ht] at ht'
-    cases ht'
-  · rw [ht] at ht'
-    cases ht'
-
-/-- Two-sided coarse revert transport. Panic is deliberately visible in the
-source predicate; no statement about exact revert bytes is made. -/
 theorem compilation_revert_iff (result : Compilation b F P)
     {base : Nat → Fin W} {σ : State C Γ} {m : Machine}
     (hi : result.Input L frame base σ m) (hpay : Evm.Prog.pays P = false) :

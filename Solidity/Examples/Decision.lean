@@ -22,7 +22,7 @@ proved and a refuted verdict pinned and a kernel-checked covered leaf.  The
 verdicts are the compiled ones, except `sortedLe`, whose exact verdict is
 kernel-certified and replayed in `Examples/DecisionFeatures.lean`: the kernel's arithmetic decision over
 256-bit codes is too deep for the language server (as in
-`Examples/AutoComplete.lean`); the theorems' fragment checks are the
+Examples/AutoComplete.lean (deleted; no longer checked)); the theorems' fragment checks are the
 kernel's, the `#eval` pins the compiled ones.
 
 Presburger quantifiers past the prefix (M7, step 4) are decided by the
@@ -50,7 +50,7 @@ The checks are split by group so that each module builds well under 300 s
 `Examples/DecisionFeatures.lean` checks the features on `Bank` and `Allow`,
 `Examples/DecisionGaps.lean` the former counterexamples over `Gaps`
 (fragment membership, blocks, the ledger, KeY `int` binders), and
-`Examples/DecisionGapOperators.lean` the literal operators and hash kinds.
+Examples/DecisionGapOperators.lean (deleted; no longer checked) the literal operators and hash kinds.
 -/
 
 namespace Solidity.Examples.Decision
@@ -267,7 +267,7 @@ local instance : InContract := ⟨Gaps⟩
 /-! ### Quantifiers over contents
 
 Outside `apfPrep`'s shapes once; all decided since (features 16 to 21,
-pinned in `Examples/DecisionGaps.lean`; `gapArrayBlock` by feature 32, `Examples/DecisionArrays.lean`). -/
+pinned in `Examples/DecisionGaps.lean`; `gapArrayBlock` by feature 32, Examples/DecisionArrays.lean (deleted; no longer checked)). -/
 
 /-- A block whose bound index is not the last of its path (`m[i][3]`). -/
 def gapColumn : Fml Gaps [] := dl!{ (∀ uint i; i < 10 → allow[i][3] == 0) → allow[1][3] == 0 }
@@ -402,7 +402,7 @@ def gapAnd : Fml Gaps [] := allU (isT (.app2 (.binop .le rfl) (.app2 (.binop .ba
 def gapPow : Fml Gaps [] := allU (.eq (.app2 (.binop .pow rfl) xU (litU 1)) xU)
 def gapMulW : Fml Gaps [] := allU (isT (.app2 (.binop .ge rfl) (.app2 (.binop .mulW rfl) xU (litU 3)) (litU 0)))
 
-/-- Counterexamples once (decided since feature 22, `Examples/DecisionGapOperators.lean`): `&` at `int`
+/-- Counterexamples once (decided since feature 22, Examples/DecisionGapOperators.lean (deleted; no longer checked)): `&` at `int`
 with a literal (two's complement), and `addmod` with a literal modulus. -/
 def gapIntAnd : Fml Gaps [] := allI (isT (.app2 (.binop .le rfl) (.app2 (.binop .band rfl) xI (litI 6)) (litI 6)))
 def gapAddmod : Fml Gaps [] := allU (isT (.app2 (.binop .lt rfl) (.app3 (.modular .addmod) xU xU (litU 7)) (litU 7)))
@@ -437,14 +437,14 @@ open Solidity.Examples.DecisionHashes
 open Solidity.Examples.Tactics.Hashing (Names)
 
 /-- Three kinds of hash of one string: a counterexample once, decided since
-feature 28 (`Fml.tk3`, `Examples/DecisionGapOperators.lean`). -/
+feature 28 (`Fml.tk3`, Examples/DecisionGapOperators.lean (deleted; no longer checked)). -/
 def gapThreeKinds : Fml Names [] :=
   strings (.imp (.eq hS hT) (.imp (.eq shaS shaT)
     (.eq (.app2 (.hash .ripemd160) (.app0 .memory) (.pvI (.there .here)))
       (.app2 (.hash .ripemd160) (.app0 .memory) (.pvI .here)))))
 /-- Two kinds, no string hashed by both: no kind to read the other's words
 against.  A counterexample once, decided since feature 27 (one string of
-the second kind needs no link, `Examples/DecisionGapOperators.lean`). -/
+the second kind needs no link, Examples/DecisionGapOperators.lean (deleted; no longer checked)). -/
 def gapMixedKinds : Fml Names2 [] :=
   strings2 (.imp (.eq (rd2 "ids" rfl kS) (n2 1)) (.eq (rd2 "shas" rfl sT) (n2 1)))
 /-- Two kinds each hashing two strings, no string hashed by both:
@@ -452,7 +452,7 @@ def gapMixedKinds : Fml Names2 [] :=
 the second kind's strings have no word of the first to link with, and
 there are two of them (feature 27 takes one).  A counterexample once,
 decided since feature 29 (the unlinked words moved, `Fml.tk_complete_move`,
-`Examples/DecisionGapOperators.lean`). -/
+Examples/DecisionGapOperators.lean (deleted; no longer checked)). -/
 def gapMixedPairs : Fml Names [] :=
   strings4 (.imp (.eq (h4 .keccak sA) (h4 .keccak sB)) (.eq (h4 .sha256 sC) (h4 .sha256 sD)))
 /-- A hash of written memory: `∀ s t. [ s[0] = 1; ] keccak256(s) ==

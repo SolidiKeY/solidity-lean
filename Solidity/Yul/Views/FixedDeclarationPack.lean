@@ -42,11 +42,5 @@ def FixedDeclarationFields.pack {E : Source.Env} {τs : List Source.STy} (d : Fi
 
 end
 
-/-- Root binding is checked against the ACTUAL declared source type. Input
-base is explicit; arbitrary global root assignment is still an owner agreement. -/
-def prepareFixedDeclaration {E : Source.Env} {τ : Source.STy} (d : FixedDeclaration E τ)
-    (root : Source.DeclName) (a : Roadmap.Address) (base : Roadmap.Word) :
-    Except DeclarationPackingError (List (ScalarPath E.layout (E.lay a)) × Nat) :=
-  if E.rootTy root = some τ then d.pack ⟨root,[]⟩ a (base.val*32) else .error .missingRoot
 
 end Solidity.Yul.Views

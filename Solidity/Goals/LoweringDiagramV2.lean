@@ -41,7 +41,7 @@ the additive v2 beside it; nothing of v1 is changed.
 
 * `FrameTotal` and the frame premise speak of one body's frame. That the frames
   of a session's calls satisfy `FrameRel` is `SessionLift`'s to establish
-  (`Sim/Session/Forward.lean`, `MatchedFrames`); it is not stated here.
+  (Sim/Session/Forward.lean (deleted; no longer checked), `MatchedFrames`); it is not stated here.
 * The limitations of `Goals/LoweringSim.lean` (existential source, relations
   bound only by reflection and matching, production names) carry over.
 -/

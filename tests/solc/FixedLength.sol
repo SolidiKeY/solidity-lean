@@ -3,7 +3,7 @@ pragma solidity ^0.8.0;
 
 // A fixed-length array copied into a dynamic one: the copy reads its source
 // at the destination's shape (`Op1.fixedCopy`), which the LaTeX export prints
-// (`Solidity/Examples/Tactics/Latex.lean`).
+// (Solidity/Examples/Tactics/Latex.lean).
 contract C {
     uint[9] d1;
     uint[] d2;

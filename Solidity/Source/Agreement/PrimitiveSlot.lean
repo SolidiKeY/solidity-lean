@@ -40,19 +40,6 @@ theorem primitive_slot_get_related (D : Layout) (C : Contract) (H : HTy)
   | nil => cases related with | cons head rest => exact head
   | cons q ps ih => cases related with | cons head rest => exact ih _ _ rest
 
-theorem primitive_slot_set_related (D : Layout) (C : Contract) (H : HTy)
-    (p : PrimTy) (pre tail : List PrimTy)
-    (ls : Locals D (sourceContext (pre ++ p::tail)))
-    (ws : TEnv C H (modelContext (pre ++ p::tail)))
-    (v : Source.Val D (sourceTy p)) (w : p.Denote)
-    (value : PrimitiveRel D p v w)
-    (related : LocalsRel D C H (pre ++ p::tail) ls ws) :
-    LocalsRel D C H (pre ++ p::tail)
-      (ls.set (sourcePrimitiveSlot p tail pre) v)
-      (TEnv.set (modelPrimitiveSlot p tail pre) w ws) := by
-  induction pre with
-  | nil => cases related with | cons head rest => exact .cons value rest
-  | cons q ps ih => cases related with | cons head rest => exact .cons head (ih _ _ rest)
 
 example (D : Layout) (p : PrimTy) (pre tail : List PrimTy)
     (ls : Locals D (sourceContext (pre ++ p::tail))) (v : Source.Val D (sourceTy p))

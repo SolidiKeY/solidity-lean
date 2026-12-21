@@ -152,7 +152,7 @@ theorem signedRemainder :
 theorem signedLeftShift : ⊨ᶠ dl!{ ⟨ int x = 1; x = x << 1; ⟩ x == 2 } := by
   sol_prove
 
--- Signed `unchecked`: the sum of the words, read signed (`Examples/Tactics/SignedCasts.lean`).
+-- Signed `unchecked`: the sum of the words, read signed (Examples/Tactics/SignedCasts.lean (deleted; no longer checked)).
 /-- info: "int x = 1; uint se1 = uint(x); uint se2 = uint(x); int se3 = int(se2 +% se1); x = se3;" -/
 #guard_msgs in #eval Prog.toStr [] (sol[TestSuite]{ int x = 1; unchecked { x = x + x; }; })
 

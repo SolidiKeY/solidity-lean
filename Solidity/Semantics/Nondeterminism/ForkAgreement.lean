@@ -36,11 +36,7 @@ def ForkSpec.ofBlockField (F : ForkSpec) : Language.BlockField → EnvField
 def BlockEnv.blockField? {F : ForkSpec} (e : BlockEnv F) (b : Language.BlockField) : Option Word :=
   e.field? (F.ofBlockField b)
 
-theorem osaka_difficulty : ForkSpec.osaka.ofBlockField .difficulty = .prevrandao := rfl
 
-theorem control_difficulty : ForkSpec.difficultyControl.ofBlockField .difficulty = .difficulty := rfl
-
-/-- `block.slotnum` has no reading under Osaka. -/
 theorem blockField_slotnum_osaka (e : BlockEnv ForkSpec.osaka) : e.blockField? .slotnum = none :=
   e.field?_slotnum_osaka
 

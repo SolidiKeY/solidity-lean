@@ -44,31 +44,5 @@ def callReceiverPush {ps Γf Γv : Ctx} {E : Ty} (args : Args C Γ ps) (r : Var)
   let a ← call args (.storage (.array E) r) hb body σ
   (afterReceiverPrefix he code value a.st).map fun b => ⟨b.st, a.ext.trans b.ext⟩
 
-/-- A failed getter is propagated before the receiver operation. -/
-theorem callReceiver_error {ps Γf : Ctx} {E : Ty} (args : Args C Γ ps) (r : Var)
-    (h : Ext ([.alias (.array E)] ++ ps) Γf)
-    (body : Step C ([.alias (.array E)] ++ ps) Γf) (op : ReceiverOp C Γ E)
-    (σ : State C Γ) (halt : Halt Raised)
-    (failed : call args (.storage (.array E) r) h body σ = .error halt) :
-    callReceiver args r h body op σ = .error halt := by
-  simp only [callReceiver, failed]
-  rfl
-
-/-- Deferred operand effects stop before its source and the final push. -/
-theorem pushAfterPrefix_error {Γv : Ctx} {E : Ty} (h : Ext Γ Γv)
-    (code : Step C Γ Γv) (value : Src C Γv E) (ref : SRef C (.ref (.array E)))
-    (σ : State C Γ) (halt : Halt Raised) (failed : code σ = .error halt) :
-    pushAfterPrefix h code value ref σ = .error halt := by
-  simp only [pushAfterPrefix, failed]
-  rfl
-
-/-- Invalid receiver aliases stop before any deferred operand effects. -/
-theorem afterReceiverPrefix_error {Γv : Ctx} {E : Ty} (h : Ext Γ Γv)
-    (code : Step C Γ Γv) (value : Src C Γv E)
-    (σ : State C (.alias (.array E) :: Γ)) (halt : Halt Raised)
-    (failed : path σ (.alias .here) = .error halt) :
-    afterReceiverPrefix h code value σ = .error halt := by
-  simp only [afterReceiverPrefix, failed]
-  rfl
 
 end Solidity.Semantics.Panic.Run

@@ -54,9 +54,5 @@ theorem stateLocals_total (E : Env) (C : Contract) (ps : List PrimTy)
       (localsOfModel E.layout C model.H ps model.env) model :=
   localsOfModel_related E.layout C model.H ps model.env
 
-theorem bool_pair_client (D : Layout) (C : Contract) (H : HTy) :
-    LocalsRel D C H [.bool, .bool]
-      (.cons (.bool false) (.cons (.bool true) .nil)) (false, true, ()) :=
-  .cons (.bool false) (.cons (.bool true) .nil)
 
 end Solidity.Source.Agreement

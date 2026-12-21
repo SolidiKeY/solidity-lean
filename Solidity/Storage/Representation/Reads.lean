@@ -42,16 +42,6 @@ theorem ElementsRep.get {E : Ty} {vs : List (SVal E)} {t : STy} {l : Loc} {w : S
         rw [Loc.add_add] at hr
         simpa only [Nat.succ_mul, Nat.add_comm] using hr
 
-theorem fixed_read {E : Ty} {n : Nat} {vs : SVec E n} {t : STy} {l : Loc} {w : Store}
-    (h : ValueRep (.fixed vs) (.sarr t n) l w) {i : PrimTy.uint.Denote} {v : SVal E}
-    (hi : vs.toList[i.val.toNat]? = some v) :
-    (SVal.fixed vs).find (.atF i .nil) = some v ∧
-      ValueRep v t (l.add (i.val.toNat * t.size)) w := by
-  constructor
-  · rw [SVal.find_atF, hi]
-    exact SVal.find_nil v
-  · cases h with
-    | fixed _ _ _ _ _ elements => exact elements.get hi
 
 theorem array_read {E : Ty} {n : Nat} {vs : SVec E n} {sh : SList E}
     {hn : n < 2 ^ 256} {t : STy} {l : Loc} {w : Store}

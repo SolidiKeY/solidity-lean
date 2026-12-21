@@ -16,10 +16,5 @@ def blockCode : Backend.Block → Option (List Evm.Instr)
   | .loop c b => (WordMachine.selectCode c).bind (fun x =>
       (blockCode b).map (fun y => [Evm.Instr.loop x y]))
 
-def lowerBranch {n : Nat} {condition : Vector Word n → Word}
-    {yes no : Vector Word n → Vector Word n}
-    (c : LoweredExpr n condition) (a : LoweredStmt n yes) (b : LoweredStmt n no)
-    (depth : Nat) : Option (List Evm.Instr) :=
-  (Solidity.Yul.Compilation.lowerBranch c a b depth).bind blockCode
 
 end Solidity.Yul.Compilation.WordControl

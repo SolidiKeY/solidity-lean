@@ -61,26 +61,6 @@ theorem agrees (S : SourceSpec) (I : IntrinsicSpec) (emit : S.lang.Prog → I.Wo
     (pass S I emit).run (S.meaning r w a art) (dom S I emit r w a art)=
       I.ofWorld (lower S I emit r w a art) := rfl
 
-/-- A wrong emitter is refuted by a REAL source completion at a guarded
-forward bound. In particular, structural dom/agrees cannot manufacture Cert. -/
-theorem no_certificate_of_wrong_completion (S : SourceSpec) (I : IntrinsicSpec)
-    (emit : S.lang.Prog → I.World) (r : S.Resolved) (w : S.WellFormed r)
-    (a : S.InProfile r) (art : Artifact) (e : I.lang.Env) (rs : S.lang.Res)
-    (he : I.lang.Allowed e) (admissible : S.lang.Admissible rs)
-    (forward : S.lang.Forward (S.meaning r w a art) (environment S I e) rs)
-    (guarded : S.lang.Guard (S.meaning r w a art) (environment S I e) rs)
-    (outcome : Outcome)
-    (complete : (S.lang.sem (S.meaning r w a art) (environment S I e) rs).final=some outcome)
-    (wrong : ∀ rt, I.lang.Admissible rt →
-      (I.lang.sem (I.ofWorld (emit (S.meaning r w a art))) e rt).final≠some outcome) :
-    ¬ Nonempty (Cert (pass S I emit)) := by
-  rintro ⟨c⟩
-  obtain ⟨rt,ht,ho,_⟩ := (c.refines (S.meaning r w a art) (dom S I emit r w a art) e he).completes
-    admissible forward guarded complete
-  exact wrong rt ht ho
-/-- Conditional RECORD ASSEMBLY only. The actual semantic certificate must
-be delivered separately; this argument is not discharged by dom/agrees.
-The wrong-emitter control proves it cannot be filled for an arbitrary emit. -/
 def assemble (S : SourceSpec) (I : IntrinsicSpec) (emit : S.lang.Prog → I.World)
     (certificate : Cert (pass S I emit)) : Lowering S I where
   lower := lower S I emit
@@ -89,11 +69,5 @@ def assemble (S : SourceSpec) (I : IntrinsicSpec) (emit : S.lang.Prog → I.Worl
   agrees := agrees S I emit
   cert := certificate
 
-/-- Assembly preserves the producer's EXACT bound function. It introduces
-no choice, fuel conversion, failure erasure or computability claim. -/
-theorem assembled_need (S : SourceSpec) (I : IntrinsicSpec) (emit : S.lang.Prog → I.World)
-    (certificate : Cert (pass S I emit)) (p : S.lang.Prog) (hp : MeaningDomain S p)
-    (e : I.lang.Env) (r : S.lang.Res) :
-    (assemble S I emit certificate).cert.need p hp e r=certificate.need p hp e r := rfl
 
 end Solidity.Lowering.P8b

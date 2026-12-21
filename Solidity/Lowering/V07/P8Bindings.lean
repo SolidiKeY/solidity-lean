@@ -32,12 +32,6 @@ def acceptedSource (producer : P8a.Producer S reference origins roots)
     (art : Roadmap.Artifact) : P8a.SourceProgram :=
   origins.meaning r (accepted_profile producer i r h).1 (accepted_profile producer i r h).2 art
 
-theorem checked_certificate (producer : P8a.Producer S reference origins roots)
-    (i : S.Input) (r : S.Resolved) (h : producer.admission.frontend i = some r) :
-    ∃ c, producer.checkedFrontend.produce i = some (r,c) ∧
-      producer.checkedFrontend.check i r c = true := by
-  obtain ⟨c,produced⟩ := producer.checkedFrontend.complete i r (accepted producer i r h)
-  exact ⟨c,produced,producer.checkedFrontend.accepted i r c produced⟩
 
 theorem checked_frontend_agrees (producer : P8a.Producer S reference origins roots)
     (i : S.Input) (r : S.Resolved) (c : producer.checkedFrontend.Cert)
@@ -67,50 +61,9 @@ theorem execution (producer : P8a.Producer S reference origins roots)
   rw [← program_origin producer i r h art]
   exact producer.realization.exact _ env resource out
 
-theorem failure_points (producer : P8a.Producer S reference origins roots) (r : S.lang.Res) :
-    reference.points (producer.realization.resource r) = producer.failures.points (S.failures r) :=
-  producer.realization.resource_points r
 
-theorem no_failure_requests (producer : P8a.Producer S reference origins roots)
-    (r : S.lang.Res) (h : S.NoFail (S.failures r)) (i : Nat) :
-    ∃ balance, (reference.points (producer.realization.resource r)).tx i = .runs balance none := by
-  rw [failure_points producer r]
-  exact producer.failures.noFail_requests _ h i
 
-theorem no_failure_frames (producer : P8a.Producer S reference origins roots)
-    (r : S.lang.Res) (h : S.NoFail (S.failures r)) (k : Nat) :
-    (reference.points (producer.realization.resource r)).frame k = none := by
-  rw [failure_points producer r]
-  exact producer.failures.noFail_frames _ h k
 
-/-- G18.01 is now indexed by the actual P8 source origin. This is the existing
-certificate predicate, not a supplied graph producer or a new admission guard. -/
-abbrev AcceptedGraph (producer : P8a.Producer S reference origins roots)
-    (i : S.Input) (r : S.Resolved) (h : producer.admission.frontend i = some r)
-    (art : Roadmap.Artifact) (loc : Source.DataLoc) {n : Nat} (G : TypeGraph.Schema n) :=
-  DeclarationGraph (acceptedSource producer i r h art).1 loc G
-
-/-- Transport an ACTUAL graph certificate along frozen meaning_origin.
-The missing total producer is not concealed: c is required, not constructed. -/
-def graphForRealization (producer : P8a.Producer S reference origins roots)
-    (i : S.Input) (r : S.Resolved) (h : producer.admission.frontend i = some r)
-    (art : Roadmap.Artifact) (loc : Source.DataLoc) {n : Nat} (G : TypeGraph.Schema n)
-    (c : AcceptedGraph producer i r h art loc G) :
-    DeclarationGraph (producer.realization.program (S.meaning r
-      (accepted_profile producer i r h).1 (accepted_profile producer i r h).2 art)).1 loc G := by
-  rw [program_origin producer i r h art]
-  exact c
-
-theorem graph_exists_for_realization (producer : P8a.Producer S reference origins roots)
-    (i : S.Input) (r : S.Resolved) (h : producer.admission.frontend i = some r)
-    (art : Roadmap.Artifact) (loc : Source.DataLoc) {n : Nat} (G : TypeGraph.Schema n)
-    (c : AcceptedGraph producer i r h art loc G) :
-    Nonempty (DeclarationGraph (producer.realization.program (S.meaning r
-      (accepted_profile producer i r h).1 (accepted_profile producer i r h).2 art)).1 loc G) :=
-  ⟨graphForRealization producer i r h art loc G c⟩
-
-/-- G16's existing value relation at the EXACT accepted source-origin layout.
-This binds the environment only; it does not claim expression/body extraction. -/
 theorem scalar_value (producer : P8a.Producer S reference origins roots)
     (i : S.Input) (r : S.Resolved) (acceptedInput : producer.admission.frontend i = some r)
     (art : Roadmap.Artifact) (t : Source.IntTy) (n : Int)

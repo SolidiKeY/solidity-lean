@@ -6,127 +6,34 @@ Canonical descriptions and source links are in the linked fragments.
 | Modules | Canonical fragment | Sources |
 |---|---|---|
 | `Examples/Chains/Storage.lean` | [00-base.md](examples.d/00-base.md) | [derivation rules](../../.claude/rules/derivations.md) |
-| `Examples/Chains/StorageArrays.lean`, `Examples/Chains/StorageDelete.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/StorageCoverage.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/FixedLength.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/Arithmetic.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/Memory.lean`, `Examples/Chains/MemoryDelete.lean`, `Examples/Chains/MemoryArrays.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/MemoryCoverage.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/StorageToMemory.lean`, `Examples/Chains/MemoryToStorage.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/Payment.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/CheckedBlock.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Bytes.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Hashing.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/HashingNames.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/AbiFeatures.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/AbiFeaturesImport.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/InheritedSelectorsImport.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/AbiHexCall.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Recovery.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/RevertData.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/RevertFormulas.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/ComputedRevert.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/FunctionTypes.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/MemoryReturns.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/CleanTail.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Assumptions.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/TailMode.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Reachable.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Chains/CheckedArithmetic.lean`, `Examples/Chains/EvaluationOrder.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Tour.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/PushReceiver.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/NewArrays.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Aggregates.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/AggregatesImport.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/AggregateSlices.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/SliceCopies.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/SliceCopiesImport.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/SliceReferenceCopies.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/StorageSteps.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/StorageSuite.lean`, `Examples/Tactics/StorageDelete.lean`, `Examples/Tactics/LedgerDelete.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Branch.lean`, `Examples/Tactics/Revert.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Join.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/LoopNotices.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/JoinControls.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/LongContext.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/PolySize.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/CallSummary.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Payment.lean`, `Examples/Tactics/Net.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Values.lean`, `Examples/Tactics/Operators.lean`, `Examples/Tactics/Checked.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/LocalBindings.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Calls.lean`, `Examples/Tactics/CallOperands.lean`, `Examples/Tactics/Callback.lean`, `Examples/Tactics/TryCatch.lean`, `Examples/Tactics/Contracts.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/CallerModel.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/CallExceptions.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Recursion.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/SelfCall.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Constructors.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Lifetime.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/ContractWorld.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/ContractWorldSource.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/TransientWorld.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/TransientWorldSource.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Memory.lean`, `Examples/Tactics/CrossDomain.lean`, `Examples/Tactics/Theory.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/SelectOnSaveConsr.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Dangling.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/NestedArrays.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/ApplySteps.lean`, `Examples/Tactics/UpdateRules.lean`, `Examples/Tactics/Decide.lean`, `Examples/Tactics/TermTaclets.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/UpdRulesScoped.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Specs.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Loops.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Solkey/QuantifiedDiamond.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/QuantifiedDiamond.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/LoopsImport.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/AllLeftLater.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/ArrayScans.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Rigid.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/SymbolicCounterexample.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/OpenLoops.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Nonlinear.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Symex.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Step.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Rules.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Print.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Notation.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/DlNotation.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Chains.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Spec.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/CallbackStrategy.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/CallbackRuns.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Derive.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/ProofTree.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Surface.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Sequents.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/SolSpec.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Boundaries.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/PushSuffixRun.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/PushSuffixGuards.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/PushSuffixRules.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/PushSuffixSource.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/PushSource.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/MemoryPush.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/StorageReturns.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/DeferredSource.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/DeferredCallback.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/CallbackWk.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/CallbackUnwk.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/DeferredCorrespondence.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/NativeDeferred.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/NativeDeferredSource.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/NativeDeferredCallback.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/Nonvacuity.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Latex.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/ProgramTrace.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/SelfPowerData.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/ChainNotation.lean`, `Examples/ChainRewrites.lean`, `Examples/ExampleNames.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/ChainExpand.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/ChainRewritesOpen.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Notation.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Verify.lean`, `Tools.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/ProofTree.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Benchmark/*.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/SignedNumericImport.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Syntax/Numeric.lean` | [00-base.md](examples.d/00-base.md) |  |
-| `Examples/Tactics/Mutability.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/DecisionHash*` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/Tactics/StaticStorageCompatibility.lean` | [00-base.md](examples.d/00-base.md) |  |
 | `Examples/WordLevel/Extension/LocalArithmetic.lean` | [ab11-word-local-arithmetic.md](examples.d/ab11-word-local-arithmetic.md) |  |
@@ -293,18 +200,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Benchmark/SolkeyMisc/FunctionModifier.lean` | [bc-skmisc.md](examples.d/bc-skmisc.md) |  |
 | `Examples/Benchmark/SolkeyMisc/TimeLock.lean` | [bc-skmisc.md](examples.d/bc-skmisc.md) |  |
 | `Examples/Benchmark/SolkeyMisc/WETH9.lean` | [bc-skmisc.md](examples.d/bc-skmisc.md) |  |
-| `Examples/SolkeyOpen/SolcArithmetic.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
-| `Examples/SolkeyOpen/SolcTypes.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
-| `Examples/SolkeyOpen/SolcSmtControlFlow.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
-| `Examples/SolkeyOpen/SolcConstructors.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
-| `Examples/SolkeyOpen/SolcControlFlow.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
-| `Examples/SolkeyOpen/SolcFunctionCalls.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
-| `Examples/SolkeyOpen/ArrayRemoveByShifting.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
-| `Examples/SolkeyOpen/SolcPayments.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
-| `Examples/SolkeyOpen/SolcHigherLevel.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
-| `Examples/SolkeyOpen/SolcStructsMappings.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
-| `Examples/SolkeyOpen/SolcArrayMembers.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
-| `Examples/SolkeyOpen/SolcLoops.lean` | [bc-skopen.md](examples.d/bc-skopen.md) |  |
+| — | [bc-skopen.md](examples.d/bc-skopen.md) |  |
 | `Examples/Benchmark/SolkeyOz/OZCounters.lean` | [bc-skoz.md](examples.d/bc-skoz.md) |  |
 | `Examples/Benchmark/SolkeyOz/OZMath.lean` | [bc-skoz.md](examples.d/bc-skoz.md) |  |
 | `Examples/Benchmark/SolkeyOz/OZNonces.lean` | [bc-skoz.md](examples.d/bc-skoz.md) |  |
@@ -350,14 +246,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/BenchmarkCorpus/Refutations/TimeLock.lean` | [benchmark-refutations.md](examples.d/benchmark-refutations.md) |  |
 | `Examples/BenchmarkCorpus/Refutations/WalletRefundNoSub.lean` | [benchmark-refutations.md](examples.d/benchmark-refutations.md) |  |
 | `Examples/BenchmarkCorpus/Refutations/WrappedEther.lean` | [benchmark-refutations.md](examples.d/benchmark-refutations.md) |  |
-| `Examples/Summaries/BodyHalts.lean` | [body-halt-certificates.md](examples.d/body-halt-certificates.md) |  |
-| `Examples/Summaries/Vault.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
-| `Examples/Summaries/Token.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
-| `Examples/Summaries/Library.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
-| `Examples/Summaries/Pricing.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
-| `Examples/Summaries/CallChain.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
-| `Examples/Summaries/StorageChain.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
-| `Examples/Summaries/Support.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
+| — | [body-halt-certificates.md](examples.d/body-halt-certificates.md) |  |
+| — | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/DecisionResidue.lean` | [decision-residue-controls.md](examples.d/decision-residue-controls.md) |  |
 | `Examples/ExecutableGoalBinding.lean` | [executable-goal-binding.md](examples.d/executable-goal-binding.md) |  |
 | `Examples/ExecutableRequestData.lean` | [executable-request-data.md](examples.d/executable-request-data.md) |  |
@@ -367,8 +257,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Benchmark/LeafExport/ERC20.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/Benchmark/LeafExport/RoleMint.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
-| `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
-| `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
+| — | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
+| — | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine/{Checkpoint,Stage1,Stage2,Stage3,Finish}.lean` | [rowsnine-cap.md](examples.d/rowsnine-cap.md) |  |
 | `Examples/RedTeam/Backend/AliasNoWorld.lean` | [rt-backend.md](examples.d/rt-backend.md) |  |
 | `Examples/RedTeam/Backend/TransientSstore.lean` | [rt-backend.md](examples.d/rt-backend.md) |  |
@@ -399,7 +289,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/RedTeam/Frontend/ForcedBalanceInvariant.lean` | [rt-frontend.md](examples.d/rt-frontend.md) |  |
 | `Examples/RedTeam/StorageLayout/BoolPacking.lean` | [rt-layout.md](examples.d/rt-layout.md) |  |
 | `Examples/RedTeam/StorageLayout/ReferenceChecks.lean` | [rt-layout.md](examples.d/rt-layout.md) |  |
-| `Examples/RedTeam/Statement.lean` | [rt-redteam-statement-draft.md](examples.d/rt-redteam-statement-draft.md) |  |
+| — | [rt-redteam-statement-draft.md](examples.d/rt-redteam-statement-draft.md) |  |
 | `Examples/RedTeam/Source/Run.lean` | [rt-source.md](examples.d/rt-source.md) |  |
 | `Examples/RedTeam/Source/AnonymousEvent.lean` | [rt-source.md](examples.d/rt-source.md) |  |
 | `Examples/RedTeam/Source/BaseArgOrder.lean` | [rt-source.md](examples.d/rt-source.md) |  |
@@ -425,10 +315,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SumInvariants/Operations.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Accounting.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
 | `Examples/SumInvariants/Tokens.lean` | [si1-sum-invariants.md](examples.d/si1-sum-invariants.md) |  |
-| `Examples/FrontendValidation/SolcJson.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
-| `Examples/FrontendValidation/SolcJson/CallMetadata.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
-| `Examples/FrontendValidation/SolcJson/BodyHelpers.lean` | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
-| `Examples/Tactics/SpecArithReading.lean` | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
-| `Examples/Panic/Origins.lean` | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
-| `Examples/CallPatterns/ProtocolPolicy.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
-| `Examples/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |
+| — | [solc-json-controls.md](examples.d/solc-json-controls.md) |  |
+| — | [spec-arith-reading.md](examples.d/spec-arith-reading.md) |  |
+| — | [w3s-origins-covered.md](examples.d/w3s-origins-covered.md) |  |
+| — | [xc1-external-call-patterns.md](examples.d/xc1-external-call-patterns.md) |  |

@@ -18,26 +18,6 @@ def ReachedMappedLink (a : Compilation b F P) (d : Compilation b a.frag Q)
     MappedOutput a (L + Evm.Prog.pushes P) frame base σ m o.st mid mb →
     MappedBoundaryLink d e (L + Evm.Prog.pushes P) frame mb o.st mid
 
-/-- A third allocating stage obtains its capacity from the first stage's
-actual allocator growth and a reached total budget. The second binary link
-then consumes its own actual output map and derives the final Input. -/
-theorem memory_third_budgeted_link
-    (a : Memory.CompiledProg b F P) (d : Memory.CompiledProg b a.frag Q)
-    (e : Memory.CompiledProg b d.frag R)
-    {base : Nat → Fin W} {σ : State C Γ} {m : Machine}
-    (hframe : b + Memory.frameNeedProg R ≤ frame)
-    (budget : ∀ (o : Solidity.Out C σ.H Δ) (u : Solidity.Out C o.st.H Ξ),
-      P.run σ = .ok o → Q.run o.st = .ok u →
-      Memory.AllocationInput b frame
-        (a.cert.cost σ + (d.cert.cost o.st + e.cert.cost u.st)) σ base m) :
-    ReachedMappedLink (.memory a) (.memory d) (.memory e) L frame base σ m := by
-  intro o mid mb hs _ ha
-  apply memory_budgeted_mapped_link d e hframe
-  intro u hu
-  exact ha.2.2.nextInput (budget o u hs hu)
-
-/-- All three actual executions, maps and full branch-indexed relations.
-Both parenthesizations end at the same actual terminal machine. -/
 theorem compilation_triple_success
     (a : Compilation b F P) (d : Compilation b a.frag Q) (e : Compilation b d.frag R)
     {base : Nat → Fin W} {σ : State C Γ} {m : Machine}
@@ -107,43 +87,6 @@ theorem compilation_triple_revert_iff
       exact (compilation_mapped_revert_iff d e
         (ad o mid mb hs hm ha) (de o mid mb hs hm ha) hq hr).mpr hrest
 
-/-- Memory stages additionally compose both real allocation boundaries.
-Costs are evaluated at each reached intrinsic state, never the initial
-state again. Payment freedom is not added to the memory certificate. -/
-theorem memory_triple_resources
-    (a : Memory.CompiledProg b F P) (d : Memory.CompiledProg b a.frag Q)
-    (e : Memory.CompiledProg b d.frag R)
-    {base : Nat → Fin W} {σ : State C Γ} {m : Machine}
-    (hi : (Compilation.memory a).Input L frame base σ m)
-    (ad : MappedBoundaryLink (.memory a) (.memory d) L frame base σ m)
-    (de : ReachedMappedLink (.memory a) (.memory d) (.memory e) L frame base σ m)
-    {o : Solidity.Out C σ.H Δ} (hs : P.run σ = .ok o)
-    {u : Solidity.Out C o.st.H Ξ} (hu : Q.run o.st = .ok u)
-    {v : Solidity.Out C u.st.H Ω} (hv : R.run u.st = .ok v) :
-    ∃ (mb nb ob : Nat → Fin W) (mid next final : Machine),
-      run a.code m = .ok mid 0 ∧
-      run (a.code ++ d.code ++ e.code) m = .ok final 0 ∧
-      final.stack = m.stack ∧
-      MappedOutput (.memory a) (L + Evm.Prog.pushes P) frame base σ m o.st mid mb ∧
-      MappedOutput (.memory d) ((L + Evm.Prog.pushes P) + Evm.Prog.pushes Q)
-        frame mb o.st mid u.st next nb ∧
-      MappedOutput (.memory e) (((L + Evm.Prog.pushes P) + Evm.Prog.pushes Q) + Evm.Prog.pushes R)
-        frame nb u.st next v.st final ob ∧
-      Memory.BaseExtends σ.H base ob ∧
-      Memory.BaseExtends o.st.H mb ob ∧
-      Memory.GrowsAllocator b frame (a.cert.cost σ + (d.cert.cost o.st + e.cert.cost u.st))
-        σ base m v.st ob final := by
-  obtain ⟨mb, mid, hm, hstack, ha⟩ := memory_mapped_success a hi hs
-  obtain ⟨nb, ob, next, final, _, ht, hfstack, hd, he, hb, hg⟩ :=
-    memory_sequence_resources d e (ad o mid mb hs hm ha) (de o mid mb hs hm ha) hu hv
-  refine ⟨mb, nb, ob, mid, next, final, hm, ?_, hfstack.trans hstack,
-    ha, hd, he, Memory.BaseExtends.trans o.ext ha.2.1 hb, hb,
-    Memory.GrowsAllocator.comp ha.2.2 hg⟩
-  rw [List.append_assoc, run_append_ok hm]
-  exact ht
-
-/-- Intrinsic source success under both associations; extension proofs
-are composed in their original dependent order. -/
 theorem triple_source_success (σ : State C Γ)
     {o : Solidity.Out C σ.H Δ} (hs : P.run σ = .ok o)
     {u : Solidity.Out C o.st.H Ξ} (hu : Q.run o.st = .ok u)

@@ -14,28 +14,6 @@ open Solidity.Evm Solidity.Evm.Memory
 variable {C : Contract} {Γ : Ctx} {b L frame frame' : Nat} {F : Frag Γ}
   {σ : State C Γ} {base : Nat → Fin W} {m : Machine}
 
-/-- Complete local capture transport at a separately reserved frame and arbitrary tail. -/
-theorem capture_local_frame
-    {p : PrimTy} (dst src : Idx Γ (.val p)) (op : IncDec) (hp : p.isNumeric = true)
-    (hrecv : (OpLoc.local (C := C) src).recvSimple = true)
-    (value step : List Instr)
-    (hv : ValFrag (C := C) b F (bumpResultValue op hp (.simple (.local src))) value)
-    (hs : StmtFrag (C := C) b F F (.incDec op hp (.local src)) step)
-    (h : StateRepr L b frame F σ base m)
-    (capacity : b + Γ.length ≤ frame')
-    (arrays : ∀ {q : PrimTy} (r : HRef σ.H (.array (.prim q))), frame' ≤ (base r.id).val)
-    (structs : ∀ {s : Name} (r : HRef σ.H (.struct s)), frame' ≤ (base r.id).val)
-    (tail : List Word) :
-    GrowingResult L b frame' 0 F σ base {m with stack := tail}
-      ((Stmt.assignIncDec dst op hp (.local src) hrecv).run σ)
-      (run (value ++ step ++ [.mstore (cellOf b dst)]) {m with stack := tail}) := by
-  have hc := StmtFrag.captureLocal (C := C) F dst op hp src hrecv value step hv hs
-  have fit : b + frameNeedStmt (Stmt.assignIncDec dst op hp (.local src) hrecv) ≤ frame' := by
-    change b + max Γ.length (max Γ.length 0) ≤ frame'
-    simpa only [Nat.max_zero, Nat.max_self] using capacity
-  exact hc.correct ((memory_frame h capacity arrays structs).stack tail) fit (.inl rfl)
-
-/-- Complete memory capture transport at a separately reserved frame and arbitrary tail. -/
 theorem capture_memory_frame
     {p : PrimTy} {R : RefTy} (dst : Idx Γ (.val p)) (op : IncDec) (hp : p.isNumeric = true)
     (a : ArrTy R (.prim p)) (src : MPath C Γ (.ref R)) (i : Simple C Γ .uint)
@@ -56,29 +34,6 @@ theorem capture_memory_frame
     simpa only [Nat.max_zero, Nat.max_self] using capacity
   exact hc.correct ((memory_frame h capacity arrays structs).stack tail) fit (.inl rfl)
 
-/-- Complete field capture transport at a separately reserved frame and arbitrary tail. -/
-theorem capture_field_frame
-    {p : PrimTy} {s : Name} (dst : Idx Γ (.val p)) (op : IncDec) (hp : p.isNumeric = true)
-    (src : MPath C Γ (.struct s)) (f : Name) (hf : C.fieldType s f = some (.prim p))
-    (hrecv : (OpLoc.mfield src f hf).recvSimple = true) (value step : List Instr)
-    (hv : ValFrag (C := C) b F (bumpResultValue op hp (.readMem (.field src f hf))) value)
-    (hs : StmtFrag (C := C) b F F (.incDec op hp (.mfield src f hf)) step)
-    (h : StateRepr L b frame F σ base m)
-    (capacity : b + Γ.length ≤ frame')
-    (arrays : ∀ {q : PrimTy} (r : HRef σ.H (.array (.prim q))), frame' ≤ (base r.id).val)
-    (structs : ∀ {s : Name} (r : HRef σ.H (.struct s)), frame' ≤ (base r.id).val)
-    (tail : List Word) :
-    GrowingResult L b frame' 0 F σ base {m with stack := tail}
-      ((Stmt.assignIncDec dst op hp (.mfield src f hf) hrecv).run σ)
-      (run (value ++ step ++ [.mstore (cellOf b dst)]) {m with stack := tail}) := by
-  have hc := StmtFrag.captureField F dst op hp src f hf hrecv value step hv hs
-  have fit : b + frameNeedStmt (Stmt.assignIncDec dst op hp (.mfield src f hf) hrecv) ≤ frame' := by
-    change b + max Γ.length (max Γ.length 0) ≤ frame'
-    simpa only [Nat.max_zero, Nat.max_self] using capacity
-  exact hc.correct ((memory_frame h capacity arrays structs).stack tail) fit (.inl rfl)
-
-/-- A capture followed by a real typed memory-alias declaration. The
-new reference local and every old alias share the full represented heap. -/
 theorem capture_then_alias_frame
     {p : PrimTy} (dst : Idx Γ (.val p)) (op : IncDec) (hp : p.isNumeric = true)
     (loc : OpLoc C Γ p) (hrecv : loc.recvSimple = true) (code : List Instr)

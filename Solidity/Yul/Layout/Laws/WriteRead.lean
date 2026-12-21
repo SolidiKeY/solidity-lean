@@ -335,20 +335,7 @@ end
 
 /-! ## Later sibling writes change their own footprints only -/
 
-private theorem writeElems_frame (P : Shrink.Params) :
-    ∀ (xs : List Shrink.Tree) (e : Shrink.Layout) (l : Shrink.Loc) (i : Nat)
-      (m m' : Shrink.Phys), geometry.writeElems P e l xs i m = some m' →
-      ∀ c, ¬ geometry.elemCellsT P e l xs i m' c → m'.byte c = m.byte c :=
-  writeElems_frame_shared P
 
-private theorem writeFields_frame (P : Shrink.Params) :
-    ∀ (xs : List Shrink.Tree) (fs all : List Shrink.Layout) (l : Shrink.Loc) (i : Nat)
-      (m m' : Shrink.Phys), geometry.writeFields P all l fs xs i m = some m' →
-      (∀ j, all[i + j]? = fs[j]?) →
-      ∀ c, ¬ geometry.fieldCellsT P all l fs xs i m' c → m'.byte c = m.byte c :=
-  writeFields_frame_shared P
-
-/-! ## The read footprint of a written tree lies in its written footprint -/
 
 private theorem map_node {o : Option (List Shrink.Tree)} {xs : List Shrink.Tree}
     (h : o.map Shrink.Tree.node = some (.node xs)) : o = some xs := by

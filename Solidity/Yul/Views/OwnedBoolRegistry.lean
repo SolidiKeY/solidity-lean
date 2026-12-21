@@ -47,20 +47,6 @@ theorem representedRegistry_separated {D L} (cs : List (ScalarPath D L)) (tr) (a
   simp only [representedPath_path,pathsApart,representedPath_slot,representedPath_field] at apart ⊢
   exact apart
 
-theorem ownedByteKey_distinct {D L} (c d : ScalarPath D L) (tr) (a) (apart : pathsApart c d) :
-    ownedByteKey tr a c ≠ ownedByteKey tr a d := by
-  intro same
-  have slot := congrArg OwnedByteKey.slot same
-  have offset := congrArg (fun key : OwnedByteKey => key.offset.val) same
-  change c.slot=d.slot at slot
-  change c.field.offset=d.field.offset at offset
-  rcases apart with different | above | below
-  · exact different slot
-  · have positive:=c.field.positive; omega
-  · have positive:=d.field.positive; omega
-
-/-- Actual inherited declaration computation is the provenance of locations.
-No caller-supplied slot adequacy law or replacement planner. -/
 def CheckedInheritedDeclarations.represented {E ds d active tr a origin}
     (r : @CheckedInheritedDeclarations E ds d active tr a origin) (encoding : BoolEncodingJournal) :=
   representedRegistry r.registrations tr a encoding

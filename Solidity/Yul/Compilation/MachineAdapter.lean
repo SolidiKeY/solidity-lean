@@ -170,10 +170,6 @@ theorem selectStack_pushWord (value : Word) :
   change some (Evm.Instr.push (coreWord (immediate (toBytesBE 32 value.toNat).toList))) = _
   rw [word]
 
-theorem stackCode_pushWord (value : Word) :
-    stackCode [pushWord value] = some [.push (coreWord value)] := by
-  rw [stackCode, selectStack_pushWord]
-  rfl
 
 theorem local_machine {n depth : Nat} (i : Fin n) (accessible : depth + i.val < 16)
     (locals : Vector Word n) (newer : Vector Word depth) (m : Evm.Machine)

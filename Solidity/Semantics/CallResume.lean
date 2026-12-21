@@ -16,8 +16,5 @@ theorem State.resumeCall_static (σ : State C Γ) (st : Storage C)
     (net : Ledger) (balance : PrimTy.uint.Denote) :
     σ.resumeCall .static st net balance = σ.havoc σ.storage net balance := rfl
 
-theorem State.resumeCall_self (σ : State C Γ) (mode : CallMode) :
-    σ.resumeCall mode σ.storage σ.net σ.selfBalance = σ := by
-  cases mode <;> rfl
 
 end Solidity

@@ -155,7 +155,7 @@ historical audit checkpoints are retained in the same private archive.
 - **Parallel push exhaustion.** `pushLocalExhL` reads a storage push paired
   with a local binding (an alias-returning push), the binding's right side
   required to return in the original state: model-specific resource
-  handling, not an upstream taclet (`Examples/ProofTree.lean`'s `pushAlias`).
+  handling, not an upstream taclet (Examples/ProofTree.lean (deleted; no longer checked)'s `pushAlias`).
 - **Automatic loop unwinding.** An unannotated loop is `LoopAnn.auto` and the
   literal upstream `whileUnwind`; an explicit `unwind 0` selects Lean's
   `loopExit` (`Taclet.not_unwindZero`). `sol_prove` tries increasing walk

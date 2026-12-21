@@ -367,7 +367,7 @@ example : True := by
   trivial
 
 
-/-! ## The ledger of `Examples/Tactics/LedgerDelete.lean`
+/-! ## The ledger of Examples/Tactics/LedgerDelete.lean (deleted; no longer checked)
 
 `Ledger` is `nonce` beside the mapping `balances`. -/
 
@@ -378,12 +378,12 @@ local instance : InContract := ⟨TestSuite⟩
 open scoped Scoped
 
 set_option maxHeartbeats 1600000 in
-/-- The whole program of `LedgerDelete.lean`, both `delete`s included, in
+/-- The whole program of LedgerDelete.lean (deleted; no longer checked), both `delete`s included, in
 one call: `ledger.nonce = 5; ledger.balances[1] = 10; ledger.balances[2] = 20;
 delete ledger.balances[1]; uint gone = ledger.balances[1];
 uint kept = ledger.balances[2]; uint before = ledger.nonce; delete ledger;
 uint after = ledger.nonce; uint survives = ledger.balances[2];`.
-`LedgerDelete.lean` closes the first three reads with `sol_close` and runs
+LedgerDelete.lean (deleted; no longer checked) closes the first three reads with `sol_close` and runs
 the interpreter for the last two.  What `survives` is depends on what
 `ledger.balances` is in the state, below. -/
 theorem ledger :

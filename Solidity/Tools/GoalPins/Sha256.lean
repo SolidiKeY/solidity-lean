@@ -1,7 +1,7 @@
 import Solidity.Hashes
 /-! SHA-256 over `ByteArray` with `UInt32` words, for hashing megabytes in the
 interpreter. It agrees with `Solidity.Hashes.sha256` on the test vectors in
-`Examples/GoalPins/Probe.lean` (no proof); it is not used by the reference route. -/
+Examples/GoalPins/Probe.lean (deleted; no longer checked) (no proof); it is not used by the reference route. -/
 namespace Solidity.GoalPins.Sha256
 
 /-- Round constants: `Solidity.Hashes.shaK` as words. -/

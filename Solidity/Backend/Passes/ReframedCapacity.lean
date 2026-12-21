@@ -27,11 +27,4 @@ theorem allocation_input_reservation_shrink {C : Contract} {Γ : Ctx}
   · exact .inl zero
   · exact .inr ⟨hb,cursor,allocator_reservation_shrink allocator smaller positive,fit⟩
 
-theorem positive_allocation_refuses_zero_frame {C : Contract} {Γ : Ctx}
-    {b amount : Nat} {σ : State C Γ} {base : Nat → Fin W} {m : Machine}
-    (nonzero : amount ≠ 0) :
-    ¬ AllocationInput b 0 amount σ base m := by
-  rintro (zero | ⟨_,cursor,allocator,_⟩)
-  · exact nonzero zero
-  · exact Nat.not_lt_zero _ allocator.arrays.free.reserved
 end Solidity.Backend.Passes

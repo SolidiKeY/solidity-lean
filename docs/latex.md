@@ -262,7 +262,7 @@ writes `<dir>/<File>/<Example>.tex` for each worked chain, from the
 kernel-checked theorem, to `\input` inside `\[ … \]` in a document using
 `macros.sty`: the printed chain cannot drift from the one Lean checks.  The
 chain of a fixed array copied to a dynamic one
-(`Examples/Chains/FixedLength.lean`) runs to `true`: the rewrites past the
+(Examples/Chains/FixedLength.lean (deleted; no longer checked)) runs to `true`: the rewrites past the
 program read through an obligation's premise, apply an update that cannot
 halt (storage writes at a root or a member of one) to the closed
 postcondition, and fold `a == b` (`equal_literals`) and a copy's length
@@ -270,15 +270,15 @@ postcondition, and fold `a == b` (`equal_literals`) and a copy's length
 
 ## Validation
 
-`Solidity/Examples/Tactics/Latex.lean` pins both backends: formulas with
+Solidity/Examples/Tactics/Latex.lean (deleted; no longer checked) pins both backends: formulas with
 updates, both modalities and storage terms, judgements, a long line that
 breaks, proved chains (labels over, as tags, and a law's side line), a
 derivation with the filter and tags, and `tests/solc/FixedLength.sol`'s
 obligation (with `fixedCopy`) and its derivation to the end of the program
 (`past := false`), the worked chain of the same copy whole, to `true`
-(`#latex_decl` of `Examples/Chains/FixedLength.lean`'s `CopyLength.chain`), the symbol table's
+(`#latex_decl` of Examples/Chains/FixedLength.lean (deleted; no longer checked)'s `CopyLength.chain`), the symbol table's
 coverage and the fallback's warning.
 
-`Examples/Tactics/ProgramTrace.lean` checks capture order, distinct
+Examples/Tactics/ProgramTrace.lean (deleted; no longer checked) checks capture order, distinct
 intermediate formulas, read continuation, JSON rows, arbitrary theorem
 parameters, kernel submission and budget failure.

@@ -50,7 +50,7 @@ test('exit policy keeps pending proofs distinct from successful inspection', () 
   assert.equal(reportExitCode('inspect', {results:[], errors:[{stage:'discovery'}]}), 2);
 });
 
-// The decision table `Solidity/Examples/Tactics/Assumptions.lean` pins with
+// The decision table Solidity/Examples/Tactics/Assumptions.lean pins with
 // `decide` on `Policy.verdict`: [require, deny, row tails, expected verdict].
 const POLICY_TABLE = [
   [[], [], 'solc', 'proved'],

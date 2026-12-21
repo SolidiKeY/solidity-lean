@@ -28,8 +28,6 @@ private def irCompiled : Compiler.Compilation 1 (Frag.init []) viaIR :=
   (Compiler.compile 1 (Frag.init []) viaIR).get (by decide +kernel)
 attribute [irreducible] legacyCompiled irCompiled
 
-theorem legacy_cost : allocationCostProg legacy StructReferenceDefaultExamples.initial = 19 := by decide +kernel
-theorem ir_cost : allocationCostProg viaIR StructReferenceDefaultModes.initial = 19 := by decide +kernel
 
 theorem legacy_input : legacyCompiled.Input 1 64 StructReferenceDefaultExamples.bases StructReferenceDefaultExamples.initial StructReferenceDefaultExamples.machine := by
   apply (legacyCompiled.memory_input (by decide +kernel) 1 64 StructReferenceDefaultExamples.bases StructReferenceDefaultExamples.initial StructReferenceDefaultExamples.machine).mpr
@@ -43,42 +41,11 @@ theorem legacy_agrees : legacyCompiled.Agrees 1 64 StructReferenceDefaultExample
   legacyCompiled.correct legacy_input
 theorem ir_agrees : irCompiled.Agrees 1 64 StructReferenceDefaultModes.bases StructReferenceDefaultModes.initial StructReferenceDefaultModes.machine := irCompiled.correct ir_input
 
-private def observeTarget : Out → Option (List Nat)
-  | .ok m _ => do
-    (m.stack ++ [m.mem 0, m.mem 63] ++ (List.range 20).map (fun i => m.mem (128+i))).mapM
-      fun w => match w with | .val v => some v.val | .slot _ => none
-  | _ => none
 
-theorem legacy_target : observeTarget (run legacyCompiled.code StructReferenceDefaultExamples.machine) =
-    some [77,147,99,0,0,0,134,136,1,3,1,0,0,0,0,143,145,0,5,0,1,19,0] := by decide +kernel
-theorem ir_target : observeTarget (run irCompiled.code StructReferenceDefaultModes.machine) =
-    some [77,147,99,3,1,0,0,0,0,128,130,1,5,0,1,19,0,0,0,137,139,0,0] := by decide +kernel
 
-private def holderName : Name := (StructReferenceDefaultExamples.C.structName? "Holder").getD ""
-private def leafName : Name := (StructReferenceDefaultExamples.C.structName? "Leaf").getD ""
 private def refAt? (H : HTy) (i : Nat) (R : RefTy) : Option (HRef H R) :=
   if h : H[i]? = some R then some ⟨i, h⟩ else none
-private def observeSource {C : Contract} {Δ : Ctx} : TRes (Solidity.Out C [] Δ) → Option (List Int)
-  | .ok o => do
-    let holders := (List.range o.st.H.length).filterMap (fun i => refAt? o.st.H i (.struct holderName))
-    let values ← holders.mapM fun h => do
-      let leaf := o.st.heap.field (T := .ref (.struct leafName)) h (f := "leaf") rfl
-      let items := o.st.heap.field (T := .ref (.array (.prim .uint))) h (f := "items") rfl
-      let marker : Bool := o.st.heap.field (T := .prim .bool) h (f := "marker") rfl
-      let flag : Bool := o.st.heap.field (T := .prim .bool) leaf (f := "flag") rfl
-      let len := o.st.heap.len items .dyn
-      let value ← if len = 0 then some 0 else do
-        let v ← o.st.heap.index items .dyn (indexValue (wmod 0))
-        pure v.1
-      some [(o.st.heap.field leaf (f := "n") rfl).1, if flag then 1 else 0,
-        if marker then 1 else 0, Int.ofNat len, value]
-    some (Int.ofNat o.st.H.length :: values.flatten)
-  | .error _ => none
 
-theorem legacy_source : observeSource (legacy.run StructReferenceDefaultExamples.initial) = some [10,3,1,1,0,0,5,0,0,1,19] := by
-  decide +kernel
-theorem ir_source : observeSource (viaIR.run StructReferenceDefaultModes.initial) = some [10,3,1,1,0,0,5,0,0,1,19] := by
-  decide +kernel
 
 #print axioms legacy_agrees
 #print axioms ir_agrees

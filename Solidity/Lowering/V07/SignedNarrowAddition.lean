@@ -188,19 +188,6 @@ theorem assignment_transport (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits �
   rw [readA,family.read a x hx readA] at post
   exact post
 
-theorem assignment_extension (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256) {C : Contract} {Γ Δ : Ctx}
-    (pipeline : Roadmap.Pipeline) (target : State C Γ) (i a : Idx Γ (.val .int))
-    (x y : Int) (hx : (ty bits valid).lo ≤ x ∧ x ≤ (ty bits valid).hi)
-    (hy : (ty bits valid).lo ≤ y ∧ y ≤ (ty bits valid).hi)
-    (readA : TEnv.get a target.env = integerValue (ty bits valid) x hx)
-    (readI : TEnv.get i target.env = integerValue (ty bits valid) y hy)
-    (thin : Thin Γ Δ) (extra : TEnv C target.H Δ) :
-    ((assignReadOperand bits pipeline i a).wk thin).run (target.lift thin extra) =
-      liftedT₂ thin extra (.ok ((⟨target.setLocal i (integerValue (ty bits valid) x hx),List.prefix_refl _⟩ : Out C target.H Γ),
-        SVal.prim (integerValue (ty bits valid) ((ty bits valid).wrap (x+(if pipeline = .legacy then y else x)))
-          ((ty bits valid).wrap_mem (x+(if pipeline = .legacy then y else x)))))) := by
-  rw [DeferredSource.Operand.run_wk,assign_read_operand_run bits valid pipeline target i a x y hx hy readA readI]
-  rfl
 
 
 end Solidity.Lowering.V07.SignedNarrowAddition

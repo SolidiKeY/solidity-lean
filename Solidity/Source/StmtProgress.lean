@@ -37,19 +37,7 @@ theorem Locals.restore_ok {D : Layout} {Γ : RCtx} (ys : RCtx) (l : Locals D (ys
   rw [dif_pos e] at h
   cases h
 
-theorem Out.close_ok {D : Layout} {Γ : RCtx} (ys : RCtx) (o : Out D Γ (ys ++ Γ)) : NotStuckR o.close := by
-  cases o with
-  | normal l => exact NotStuckR.bind (Locals.restore_ok ys l) fun _ => NotStuckR.pure _
-  | brk _ => exact NotStuckR.pure _
-  | cont _ => exact NotStuckR.pure _
-  | ret _ => exact NotStuckR.pure _
 
-theorem Out.up_ok {D : Layout} {Γ₀ Γ₂ : RCtx} (ys : RCtx) (o : Out D (ys ++ Γ₀) Γ₂) : NotStuckR (o.up Γ₀) := by
-  cases o with
-  | normal _ => exact NotStuckR.pure _
-  | brk l => exact NotStuckR.bind (Locals.restore_ok ys l) fun _ => NotStuckR.pure _
-  | cont l => exact NotStuckR.bind (Locals.restore_ok ys l) fun _ => NotStuckR.pure _
-  | ret l => exact NotStuckR.bind (Locals.restore_ok ys l) fun _ => NotStuckR.pure _
 
 def Out.esc {D : Layout} {Γ Γ' : RCtx} : Out D Γ Γ' → Bool
   | .brk _ | .cont _ => true

@@ -80,7 +80,7 @@ interface requests, not edits here. Module registration uses
 Branch `cloud/semantics-20261105/mutability`. Modules
 `Solidity/Theory/Mutability/{View,Pure,Payable,Assignable,Closer}.lean`;
 witnesses, negative controls and axiom pins in
-`Solidity/Examples/Tactics/Mutability.lean`.
+Solidity/Examples/Tactics/Mutability.lean (deleted; no longer checked).
 
 **Inventory.** Reused, not restated:
 
@@ -145,7 +145,7 @@ and `view_reentry_frame` (frame from `holds_frame`); its remaining run checks
 are unchanged and still pass.
 
 **Evidence.** Each theorem has a decided premise on a concrete program and a
-negative control in `Examples/Tactics/Mutability.lean` (`put5_changes`,
+negative control in Examples/Tactics/Mutability.lean (deleted; no longer checked) (`put5_changes`,
 `peek_depends`, payable/value-free entries that commit, `setA_check_b`,
 `setA_changes_a`); axiom pins: only `propext`, `Classical.choice`,
 `Quot.sound`.
@@ -211,7 +211,6 @@ frozen D1–D6 text in [full-scope.md](full-scope.md).
 | Callers, transaction order, callbacks, balances, code existence | `SessionEnv` (`Roadmap/Contracts.lean`: `requests` by history and index, `callee : Strategy`, `balance`, `hasCode`), universally quantified by `Lang.Allowed` and `PublicCorrectness.refines` | the environment of every split language |
 | Callbacks at the intrinsic level | `TransferSem`, `ValidT`/`ValidC` (`docs/options.md` O1, O3) | unchanged; an option of the theorem, as before |
 | Block fields | Source: `Glob.timestamp`, fixed to `0` by `SrcProg.glob`; Yul: `Yul/Views/Inputs.lean` (`Environment`, `EnvRead`, Osaka `blockhash`); the backend slice (`Backend/Environment/Observations.lean`) keeps six opcodes; `Language.BlockField` lists the excluded `block.*` members, `slotnum` included | `BlockEnv F` mirrors `EnvRead` and maps `BlockField` |
-| Evaluation order (O9) | `EvalOrder`, `Contract.evalOrder` (`Syntax/Raw.lean`); `Pipeline.order` (`Roadmap/TypedRun.lean`); in the source `Glob.pipeline` (`Source/Eval.lean`), `SrcProg.pipeline` | `CompilerChoice.pipeline` |
 | Artifact table (profile decision Q5) | `Artifact`, `SourceSpec.meaning : … → Artifact → lang.Prog` | `CompilerChoice.artifact` |
 | Gas values (D1) | none: `gasleft` is refused (`Language/Features.lean`; `Lowering/Readonly/SourceReadBuiltinControls.lean`); `EvmSpec.gas` is a resource | `GasOracle` (new) |
 | Both pipelines | `pipelines`, `SourceSpec.AllPipelines`, `PublicCorrectness.bothPipelines` | `holdsBoth_iff_pipelines`, `holdsBoth_iff_settings` |
@@ -558,7 +557,7 @@ the resource ends are `timeout` (source) and `diverge`/`exhausted`
 ### VS1 — contextual equivalence (2026-11-05)
 
 Branch `cloud/semantics-20261105/ctx-equiv`.  Modules: `Solidity/Semantics/CtxEquiv/{Behav,Basic,Unify,StorageObs,Source,Controls,AdversaryControls,RevertFml}.lean`,
-`Solidity/Calculus/SurfaceRevert.lean`, `Solidity/Examples/Tactics/RevertFormulas.lean`,
+Solidity/Calculus/SurfaceRevert.lean (deleted; no longer checked), Solidity/Examples/Tactics/RevertFormulas.lean (deleted; no longer checked),
 and one printer case in `Solidity/Calculus/PrintStmt.lean`.
 
 **Inventory.**
@@ -595,8 +594,8 @@ reading, counted bounds), `CtxRefinesOn`/`CtxEquivOn`, the session-adversary ins
 adversary weakening (`noCallback`), `Contract.Faithful` (env injective and
 allowedness-preserving; a check on the instances, not a hypothesis of the
 relations, and it does not constrain `Counts` or whether `sem` reads the
-environment), vacuity made explicit (`CtxRefinesOn.of_empty`).  Controls on the toy (`Solidity/Semantics/CtxEquiv/Controls.lean`) and on a
-session-reading toy (`Solidity/Semantics/CtxEquiv/AdversaryControls.lean`: a request reads stored
+environment), vacuity made explicit (`CtxRefinesOn.of_empty`).  Controls on the toy (Solidity/Semantics/CtxEquiv/Controls.lean (deleted; no longer checked)) and on a
+session-reading toy (Solidity/Semantics/CtxEquiv/AdversaryControls.lean (deleted; no longer checked): a request reads stored
 state, a callback separates a guard so the no-callback reading is strictly
 weaker, sequencing reads the history).
 
@@ -667,7 +666,7 @@ block equivalences remain open.
 **Review (finder and skeptic, read-only).**  Fixed: history-blind and
 overclaimed sequencing (now `List E → O → Behav`, documented as behaviour
 sequencing); no control exercised the adversary or events
-(`Solidity/Semantics/CtxEquiv/AdversaryControls.lean`); D6 stub's shape (now per pass, under both
+(Solidity/Semantics/CtxEquiv/AdversaryControls.lean (deleted; no longer checked)); D6 stub's shape (now per pass, under both
 premises); noncomputable T07 witness (now a computable check plus
 `validator_rejects_altered`); unconstrained `env`/`Counts` (now
 `Contract.Faithful`, `CtxRefinesOn.of_empty`); docs: refinement direction,

@@ -4,9 +4,6 @@ namespace Solidity.Source.Agreement
 
 variable {E : Env} {C : Contract} {R : List STy} {M : Bool} {k : SCtx}
 
-theorem primitive_default (D : Layout) (p : PrimTy) :
-    Source.Val.default D (sourceTy p) = some (ofModel D p (PrimTy.dflt p)) := by
-  cases p <;> rfl
 
 theorem default_source (p : PrimTy) (ps : List PrimTy) (G : Glob E) (F : Fr)
     (n nps : Nat) (ph : Option (Ph E))

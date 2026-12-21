@@ -36,14 +36,6 @@ theorem World.resetTransient_accounts_idem (w : World contracts) (a : Address) :
       some (⟨k, Storage.resetTransient st⟩ : Account contracts)
     rw [Storage.resetTransient_idem]
 
-/-- Bookkeeping is outside the transient projection. -/
-theorem World.resetTransient_funds (w : World contracts) :
-    w.resetTransient.funds = w.funds ∧ w.resetTransient.roles = w.roles := ⟨rfl, rfl⟩
-
-/-- A typed outer transaction boundary for a composition of source frames.
-Invoke once around the whole composition, never between sibling/nested frames.
-The supplied frame retains its actual result and exact halt; this adapter does
-not certify source admission or constructor reachability. -/
 def World.transact {α : Type} (w : World contracts)
     (frame : World contracts → TRes (World contracts × α)) :
     World contracts × TRes α :=
@@ -102,21 +94,6 @@ theorem World.resetTransient_storage? (w : World contracts) {k : K} (r : Handle 
       simp only [h, Option.map_some, bind, Option.bind_some, dite_true]
     · simp only [h, Option.map_some, bind, Option.bind_some, same, dite_false, Option.map_none]
 
-/-- Every persistent path of each installed owner, including aggregate paths,
-retains its exact observation at the transaction boundary. -/
-theorem World.resetTransient_persistent (w : World contracts) {k : K} (r : Handle k)
-    (path : SRef (contracts k) U) (persistent : path.root ∉ (contracts k).transientRoots) :
-    (w.resetTransient.storage? r).bind (fun st => st.find path) =
-      (w.storage? r).bind (fun st => st.find path) := by
-  rw [World.resetTransient_storage?]
-  cases h : w.storage? r with
-  | none => rfl
-  | some st =>
-    change (Storage.resetTransient st).find path = st.find path
-    rw [Storage.resetTransient_find, if_neg persistent]
-
-/-- Explicit outer entry/exit around the existing typed operation tree.
-Exhaustion/divergence remain errors and never produce a successful commit. -/
 def Operation.transact (op : Operation contracts) (w : World contracts) :
     World contracts × TRes Unit :=
   match op.run w.resetTransient with

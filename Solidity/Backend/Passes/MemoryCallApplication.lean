@@ -66,10 +66,6 @@ theorem resources {tail : List Word} {mb nb ob : Nat → Fin W} {mid next out : 
   have hg := ha.2.2.comp (hb.2.2.comp hc.2.2)
   simpa only [costs.1,costs.2.1,consumer_cost] using hg
 
-/-- The caller had an actual old object BEFORE the memory call. -/
-theorem old_reference : first.st.H.length = 1 ∧ second.st.H.length = 4 := by decide +kernel
-
-/-- Syntactic source frame estimates omit private expanded call cells. -/
 theorem source_frame_refused {selected : Nat → Fin W} {σ : State C Before} {m : Machine} :
     ¬ checked.Input 1 (1 + frameNeedProg call) selected σ m := by
   intro h
@@ -78,10 +74,5 @@ theorem source_frame_refused {selected : Nat → Fin W} {σ : State C Before} {m
   change 1 + producer.need ≤ 1 + frameNeedProg call at bounds
   omega
 
-/-- The compiler's ordinary isMemory selector is NOT all heap branches. -/
-theorem branch_controls : checked.isMemory = false ∧ checked.isMemoryCalls = true ∧
-    checked.usesMemory = true ∧ checked.requiredFrame = producer.need ∧
-    checked.allocationCost first.st = 6 := by
-  exact ⟨rfl,rfl,rfl,rfl,costs.2.1⟩
 
 end Solidity.Backend.Passes.MemoryCallApplication

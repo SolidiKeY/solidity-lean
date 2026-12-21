@@ -234,8 +234,7 @@
         }
       ],
       "localEvidence": [
-        "Solidity/Calculus/SoundLoops.lean",
-        "Solidity/Examples/Tactics/Loops.lean"
+        "Solidity/Calculus/SoundLoops.lean"
       ],
       "assessment": "Supported invariant loop rules have soundness proofs; present does not cover every memory or callback body.",
       "next": "Extend explicitly unsupported loop-body shapes."
@@ -292,8 +291,7 @@
         "Solidity/Calculus/LexVariantSound.lean",
         "Solidity/Calculus/LexDiamond.lean",
         "Solidity/Calculus/Sound/LoopLexDiamond.lean",
-        "Solidity/Examples/Tactics/LexDiamond.lean",
-        "Solidity/Examples/LexTermSize.lean"
+        "Solidity/Examples/Tactics/LexDiamond.lean"
       ],
       "assessment": "Unsigned scalar variants and typed NatSpec tuple measures are supported. Ordinary diamond loops with an admitted frame, no break flag and no quantified invariant clauses generate lexicographic VCs that require all components to be defined and a strict decrease after every successful body turn. Box and callback proofs retain partial-correctness erasure. Ordinary diamonds still accept exhaustion; separate statement-indexed SourceCertificate values certify successful runs of the exact declared tuple. Signed/general source metrics and total recursive termination remain open.",
       "next": "Broaden admitted frames, invariant clauses and metric sorts; add checked first-iteration reasoning for do-while; connect automatic VCs to strict successful-termination certificates and establish callback and recursive total termination."
@@ -333,8 +331,7 @@
       ],
       "localEvidence": [
         "Solidity/Calculus/Recursion.lean",
-        "Solidity/Calculus/RecursionCallback.lean",
-        "Solidity/Examples/Tactics/Recursion.lean"
+        "Solidity/Calculus/RecursionCallback.lean"
       ],
       "assessment": "Recursive contracts, including callbacks, are proved by induction over bounded unrolling with accepted exhaustion. This is not Dafny total-termination parity.",
       "next": "Add a separately stated total-correctness result with genuine decreases."
@@ -391,8 +388,7 @@
         }
       ],
       "localEvidence": [
-        "Solidity/Calculus/Chains.lean",
-        "Solidity/Examples/ProofTree.lean"
+        "Solidity/Calculus/Chains.lean"
       ],
       "assessment": "Lean tactic blocks and checked calculus chains provide proof authoring facilities; Dafny source syntax is not implemented.",
       "next": "Only add source-associated proof syntax for a concrete authoring need."
@@ -449,7 +445,6 @@
         "Solidity/SpecSyntax.lean",
         "Solidity/Calculus/Fml.lean",
         "Solidity/Calculus/FiniteMembership.lean",
-        "Solidity/Examples/Tactics/FiniteSets.lean",
         "tests/solc/FiniteSets.sol",
         "Solidity/Calculus/FilteredMembership.lean",
         "Solidity/Examples/Tactics/FilteredSets.lean",
@@ -770,7 +765,6 @@
       ],
       "localEvidence": [
         "Solidity/Tools/Counterexample.lean",
-        "Solidity/Examples/Verify.lean",
         "Solidity/Tools/SourceCounterexample.lean",
         "Solidity/Frontend/Testing.lean",
         "scripts/counterexamples.test.mjs",
@@ -798,7 +792,6 @@
         "docs/assurance.md",
         "Solidity/Calculus/Preconditions.lean",
         "Solidity/Tools/Preconditions.lean",
-        "Solidity/Examples/Preconditions.lean",
         "scripts/preconditions.test.mjs"
       ],
       "assessment": "Axiom checks remain. Entry-condition auditing now retains kernel-checked certificates of impossibility or possibility tied to the original scoped obligation; bounded failure is unknown. CLI and editor auditing are opt-in and impossible/unknown checks cannot pass strict suites. Constructor reachability and general dead-code analysis remain open.",
@@ -817,8 +810,7 @@
       ],
       "localEvidence": [
         "scripts/test-solidity.mjs",
-        "scripts/test-solidity.test.mjs",
-        "Solidity/Examples/Verify.lean"
+        "scripts/test-solidity.test.mjs"
       ],
       "assessment": "Source verification runners and checked fixtures exist. General Dafny-style coverage-guided test generation is not implemented.",
       "next": "Export certified counterexamples as reproducible regression inputs."

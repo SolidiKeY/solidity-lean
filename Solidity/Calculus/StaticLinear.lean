@@ -248,10 +248,5 @@ def verify {φ : Fml C []} (r : StaticReduction φ) :
 
 end StaticReduction
 
-/-- `none` is unsupported; each returned verdict is exact. No candidate
-pool or finite witness bound is used after successful recognition. -/
-def staticVerify? (φ : Fml C []) :
-    Option (Sum (PLift (Fml.Valid φ)) { σ : State C [] // ¬ holds σ φ }) :=
-  (staticReduction? φ).map StaticReduction.verify
 
 end Solidity.Decide

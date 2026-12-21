@@ -262,18 +262,6 @@ theorem indexLeads (m : Modality) {R : RefTy} {kp p : PrimTy}
         (.assign (.index it (.alias (.there .here)) (.simple (.local .here)))
           (.val (.simple (.local (.there (.there .here))))))).fml m ω κ φ) :=
   fun σ => (captureStorageIndex it i x σ).sound ω κ φ
-/-- The Lean elementary left-operand capture used with literal right operand 1. -/
-theorem binaryLeftLeads (m : Modality) {p p' : PrimTy} (i : Idx Γ (.val p))
-    (op : BinOp) (ha : op.accepts p' = true) (hq : op.ret p' = p)
-    (a b : Val C Γ p') (x : Var)
-    {Γ₁ Γ₀ : Ctx} (ω : Prog C Γ Γ₁) (κ : Frames C Γ₁ Γ₀) (φ : Fml C Γ₀) :
-    Fml.Leads (.modal m (.cons (.assignLocal i (.binop op ha hq a b)) ω) κ φ)
-      ((Premise.capture p' x a (.assignLocal i.there
-        (.binop op ha hq (.simple (.local .here)) b.up))).fml m ω κ φ) :=
-  fun σ => (sound_binopUnfoldLeft σ i op ha hq a b x).sound ω κ φ
-
-/-- Explicit mode lets a long verified merge be decomposed without changing
-its binder-reordering plan between individual pairs. -/
 theorem rawAbsorbAllLeads (m : Modality) {Γ Δ E : Ctx}
     (U : Upd C Γ Δ) (φ : Fml C Δ) (V : Upd C Δ E)
     (W : Upd C Γ E) (χ : Fml C E)

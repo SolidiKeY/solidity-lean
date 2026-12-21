@@ -203,18 +203,13 @@ class SlowExamples(unittest.TestCase):
             "Solidity.Examples.DecisionAPF",
             "Solidity.Examples.DecisionBlocks",
             "Solidity.Examples.DecisionGapCore",
-            "Solidity.Examples.DecisionGapHashes",
             "Solidity.Examples.DecisionGapKInt",
             "Solidity.Examples.DecisionGaps",
             "Solidity.Examples.DecisionLedger",
-            "Solidity.Examples.DecisionOperators",
             "Solidity.Examples.DecisionRefutations",
             "Solidity.Examples.DecisionResidue",
-            "Solidity.Examples.DecisionStorageArrays",
-            "Solidity.Examples.DecisionThreeKindCoverage",
             "Solidity.Examples.Tactics.OpenLoops",
             "Solidity.Examples.Tactics.OpenLoops.RowsNine",
-            "Solidity.Examples.Tactics.RevertData",
         }
         rowsnine_children = {
             "Solidity.Examples.Tactics.OpenLoops.RowsNine.Checkpoint",
@@ -223,7 +218,7 @@ class SlowExamples(unittest.TestCase):
             "Solidity.Examples.Tactics.OpenLoops.RowsNine.Stage2",
             "Solidity.Examples.Tactics.OpenLoops.RowsNine.Stage3",
         }
-        self.assertEqual(15, len(slow - rowsnine_children))
+        self.assertEqual(10, len(slow - rowsnine_children))
         self.assertEqual(original_slow | rowsnine_children, slow)
         self.assertFalse(slow & regular)
         with (ROOT / "lakefile.toml").open("rb") as file:
@@ -243,8 +238,7 @@ class SlowExamples(unittest.TestCase):
             return []
         self.assertFalse(reachable_slow(roots, slow, load))
         self.assertTrue({"Solidity.Examples.Tactics.OpenLoops", "Solidity.Examples.DecisionGaps",
-                         "Solidity.Examples.Tactics.RevertData",
-                         "Solidity.Examples.Tactics.OpenLoops.RowsNine"} <= slow)
+                             "Solidity.Examples.Tactics.OpenLoops.RowsNine"} <= slow)
         for file in (ROOT / "Solidity").rglob("*.lean"):
             module = file.relative_to(ROOT).with_suffix("").as_posix().replace("/", ".")
             if module not in slow:

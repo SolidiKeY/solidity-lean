@@ -11,16 +11,8 @@ abbrev Resource := Source.FailureResources.Bound
 abbrev Choices := Evm.FailurePoints
 
 def points (resource : Resource) : Choices := resource.points
-def withPoints (resource : Resource) (choices : Choices) : Resource :=
-  resource.withFailures choices
 abbrev NoFail := Source.FailureResources.NoFail
 
-def failureFree (horizon : Nat) (balances : Nat → Nat) : Resource :=
-  (horizon, Source.FailureResources.noFailures balances)
-
-/-- A scheduled request cut is incompatible with NoFail, even with a
-positive sender balance and with every external-frame cut absent. This is a
-failure-plan fact; it does not inject the cut into the current Source runner. -/
 theorem request_cut_not_noFail {p : Choices} {i balance cut : Nat}
     (h : p.tx i = .runs balance (some cut)) : ¬ NoFail p := by
   intro hn
@@ -56,17 +48,5 @@ theorem requestCutWitness_not_noFail : ¬ NoFail (points requestCutWitness) := b
 /-- info: 'Solidity.Lowering.P8.SpecFailures.requestCutWitness_not_noFail' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms requestCutWitness_not_noFail
 
-/-- No candidate horizon enumerates this plan: a single frame coordinate
-already contradicts equality. The request component is uniformly uncut. -/
-theorem frameDiagonal_ne (extract : Nat → Choices) (j : Nat) :
-    extract j ≠ frameDiagonal extract := by
-  intro h
-  have he := congrArg (fun p : Choices => p.frame j) h
-  change (extract j).frame j = (match (extract j).frame j with
-    | none => some 0
-    | some _ => none) at he
-  cases hf : (extract j).frame j with
-  | none => rw [hf] at he; cases he
-  | some cut => rw [hf] at he; cases he
 
 end Solidity.Lowering.P8.SpecFailures

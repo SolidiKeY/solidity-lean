@@ -275,12 +275,5 @@ theorem world {env ctx left right} (op : Solidity.Source.BinOp)
                           rw [rightRun] at after
                           exact after.trans before
 
-theorem evidence_independent {env ctx left right} (op : Solidity.Source.BinOp)
-    (one other : Supported env ctx left) (two more : Supported env ctx right)
-    (pipeline : Solidity.Roadmap.Pipeline) (fuel : Nat) (state : LocalState env ctx) :
-    compare op one two pipeline fuel state = compare op other more pipeline fuel state := by
-  cases LocalU8Expr.evidence_unique one other
-  cases LocalU8Expr.evidence_unique two more
-  rfl
 
 end Solidity.Yul.LocalU8Compare

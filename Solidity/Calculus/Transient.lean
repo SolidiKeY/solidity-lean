@@ -61,38 +61,5 @@ theorem ordinary_spec_box (P : Prog C [] []) (within : Prog.within .nonpayable P
     simp only [Spec.sat, ran] at proved
     exact ⟨proved, by intro panic; cases panic⟩
 
-/-- The diamond bridge retains the ordinary exhaustion policy exactly. -/
-theorem ordinary_spec_diamond (P : Prog C [] []) (within : Prog.within .nonpayable P = true)
-    (φ : Spec C []) (s : FrameState C L) (proved : Spec.sat s.base (.diamond P φ)) :
-    Holds .diamond (.ordinary .nonpayable P within) (fun _ t => Spec.sat t.base φ) {} s := by
-  unfold Holds
-  rw [Program.run_ordinary]
-  cases ran : P.run s.base with
-  | error e =>
-    simp only [Spec.sat, ran] at proved
-    refine ⟨proved, ?_⟩
-    cases proved
-    intro panic
-    cases panic
-  | ok out =>
-    simp only [Spec.sat, ran] at proved
-    exact ⟨proved, by intro panic; cases panic⟩
-
-/-- Modal proofs concern successful results as well as the halt policy. -/
-theorem post_of_holds {m : Modality} {body : Program C L α}
-    {post : α → FrameState C L → Prop} {ctx : Context} {s t : FrameState C L} {v : α}
-    (proved : Holds m body post ctx s) (success : Program.run body ctx s = .ok (v, t)) :
-    post v t := by
-  unfold Holds at proved
-  rw [success] at proved
-  exact proved.1
-
-/-- An ordinary public correctness theorem, including one obtained by
-`Proves.valid`, is usable for every transient entry store. -/
-theorem ordinary_of_valid (P : Prog C [] []) (within : Prog.within .nonpayable P = true)
-    (pre post : Spec C []) (proved : Spec.Valid (.imp pre (.box P post)))
-    (s : FrameState C L) (entry : Spec.sat s.base pre) :
-    Holds .box (.ordinary .nonpayable P within) (fun _ t => Spec.sat t.base post) {} s :=
-  ordinary_spec_box P within post s (proved s.base entry)
 
 end Solidity.Transient

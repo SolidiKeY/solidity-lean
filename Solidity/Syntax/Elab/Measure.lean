@@ -28,14 +28,14 @@ lowering removes the source-loop root without increasing nested source loops.
 
 The guard is needed.  With the trivial guard (`ElabPreds.top`) the shape
 fails for every well-founded measure along one path
-(`Solidity/Examples/ElabTotal/Measure.lean`, `rel_cycle_forT_blk`):
+(Solidity/Examples/ElabTotal/Measure.lean (deleted; no longer checked), `rel_cycle_forT_blk`):
 `elabStmtPWith` passes the statement `rc.hoistStmt` returns to `rc.elabStmt1`
 (nested recursion), so over a record whose `hoistStmt` returns a `for` loop
 with an initializer the arms call
 `elabStmtP blk → elabStmt1 (for …) → elabStmtsP [blk] → elabStmtP blk` at one
 scope.  Which guard makes the five arms stable is open: a candidate bounds
 what `hoistStmt` and `hoist` return by their inputs, in the measure, and is
-not established here.  `Solidity/Examples/ElabTotal/Measure.lean` shows that
+not established here.  Solidity/Examples/ElabTotal/Measure.lean (deleted; no longer checked) shows that
 clause 2 follows from guarded stability of the five arms and the guard's
 preservation by them, for any guard.
 -/

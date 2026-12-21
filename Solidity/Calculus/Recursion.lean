@@ -117,16 +117,6 @@ theorem FunContract.forall_storage {Γf : Ctx} {R : RefTy} {b : Prog C ([.alias 
   | storage => exact h
   | rets bs => cases bs
 
-theorem Binders.defaultsT_eq {H : HTy} : {ρ : Ctx} → (bs bs' : Binders ρ) →
-    (Binders.defaultsT (C := C) (H := H) bs) = Binders.defaultsT bs'
-  | _, .nil, .nil => rfl
-  | _, .snoc bs _ _, .snoc bs' _ _ => by
-    show (_, _) = (_, _)
-    rw [Binders.defaultsT_eq bs bs']
-
-/-- A contract at a call that returns several values to its targets is one
-at every such call: each enters the body with the return variables at their
-defaults, whatever the targets' names. -/
 theorem FunContract.forall_rets {Γf : Ctx} {b : Prog C (rs ++ ps) Γf} {req : Fml C ps}
     {ens : Fml C (rs ++ (Olds ++ ps))} (bs : RetBinders rs) (h2 : 2 ≤ rs.length)
     (h : FunContract (Γ := []) (CallRet.rets bs) b req ens m) :

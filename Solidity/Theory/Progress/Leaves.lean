@@ -75,10 +75,7 @@ theorem leafExt_sound {G : Glob E} {A : Decl → Prop} {Q : String → Prop}
     (hAll : ∀ n F, Q F.contract → ExprNSAt A G F n) : (leafExt A).Sound G A Q :=
   (emitExt_sound G A Q).or ((revertErrorExt_sound G A Q).or (builtinExt_sound hAll))
 
-def effectExt (A : Decl → Prop) : StmtExt E := (emitExt A).or (revertErrorExt A)
 
-theorem effectExt_sound (G : Glob E) (A : Decl → Prop) (Q : String → Prop) : (effectExt A).Sound G A Q :=
-  (emitExt_sound G A Q).or (revertErrorExt_sound G A Q)
 
 theorem leafExt_sound_callFree (G : Glob E) (Q : String → Prop) : (leafExt (fun _ => False)).Sound G (fun _ => False) Q :=
   leafExt_sound fun n F _ => exprNSAt G F n

@@ -80,8 +80,6 @@ theorem declaration_present : declaration ∈ resolution.unit.decls :=
 
 theorem signature : declaration.fnSig resolution.env = some ([], [.bool]) := rfl
 
-theorem allowed_inhabited : ∃ d, d = declaration ∧ (d.fnSig resolution.env).isSome = true :=
-  ⟨declaration, rfl, rfl⟩
 
 theorem bases_eq : resolution.env.bases "P9" = [] := by
   change (Source.inheritPaths (.nil : Source.Syn (.list .inherit))).map

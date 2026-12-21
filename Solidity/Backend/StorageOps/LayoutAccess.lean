@@ -43,23 +43,6 @@ def resolveMany (ty : STy) (base : Solidity.Storage.Loc) :
     let addresses ← resolveMany ty base rest
     some (address :: addresses)
 
-theorem resolveMany_length {ty : STy} {base : Solidity.Storage.Loc}
-    (requests : List (List Solidity.Storage.Step × Nat)) (addresses : List Solidity.Storage.Loc)
-    (accepted : resolveMany ty base requests = some addresses) : addresses.length = requests.length := by
-  induction requests generalizing addresses with
-  | nil => cases accepted; rfl
-  | cons request rest ih =>
-    obtain ⟨path, offset⟩ := request
-    simp only [resolveMany, Option.bind_eq_bind] at accepted
-    cases first : resolve ty base path offset with
-    | none => simp only [first, Option.bind_none] at accepted; cases accepted
-    | some address =>
-      cases remaining : resolveMany ty base rest with
-      | none => simp only [first, remaining, Option.bind_some, Option.bind_none] at accepted; cases accepted
-      | some tail =>
-        simp only [first, remaining, Option.bind_some, Option.some.injEq] at accepted
-        subst addresses
-        exact congrArg Nat.succ (ih tail remaining)
 
 theorem resolveMany_bounded {L R : Nat} {ty : STy} {base : Solidity.Storage.Loc}
     (fits : ty.Fits L) (placed : Placed L R ty base)

@@ -4,10 +4,6 @@ namespace Solidity.Semantics.Panic.Run
 
 variable {C : Contract} {Γ Δ Ξ : Ctx}
 
-/-- Empty programs retain the complete input state. -/
-theorem program_nil (σ : State C Γ) : program .nil σ = .ok ⟨σ, List.prefix_refl _⟩ := rfl
-
-/-- Every halt, including exhaustion and divergence, stops the remaining program. -/
 theorem program_cons_error (s : Stmt C Γ Δ) (tail : Prog C Δ Ξ)
     (σ : State C Γ) (halt : Halt Raised) (h : stmt s σ = .error halt) :
     program (.cons s tail) σ = .error halt := seq_error _ _ σ halt h
@@ -51,15 +47,6 @@ theorem stmt_assert_false (c : Val C Γ .bool) (σ : State C Γ) (h : value σ c
     stmt (.assert c) σ = .error (.intrinsic .assert
       (Raised.ofOrigin (.assertion false) .assertion rfl)) := assert_false c σ h
 
-/-- A callee's false assertion cannot be replaced by the caller's oracle code. -/
-theorem call_assert_false {ps rs : Ctx} (as : Args C Γ ps) (ret : CallRet Γ rs Δ)
-    (σ : State C Γ) (a : TEnv C σ.H ps) (ha : args σ as = .ok a) :
-    call as ret .refl (program (.cons (.assert (.simple (.bool false))) .nil)) σ =
-      .error (.intrinsic .assert (Raised.ofOrigin (.assertion false) .assertion rfl)) := by
-  apply call_error _ _ _ _ σ a _ ha
-  rfl
-
-/-- Self-catch binds the executed callee's code, without consulting an oracle. -/
 theorem stmt_tryCall_self_panic {ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx}
     (ext : ExtCall C Γ) (rets : Binders ρ) (ok : Prog C (ρ ++ Γ) Γ₁)
     (err : Prog C Γ Γ₂) (binder : CodeBinder κ) (pnc : Prog C (κ ++ Γ) Γ₃)
@@ -74,21 +61,6 @@ theorem stmt_tryCall_self_panic {ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx}
     pnc.ext (program pnc) other.ext (program other) as body.ext (program body) σ
     (.intrinsic code origin) nonzero self failed
 
-/-- Assertion code 1 reaches the self-call handler regardless of oracle entries. -/
-theorem stmt_tryCall_assert_false {ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps : Ctx}
-    (ext : ExtCall C Γ) (rets : Binders ρ) (ok : Prog C (ρ ++ Γ) Γ₁)
-    (err : Prog C Γ Γ₂) (binder : CodeBinder κ) (pnc : Prog C (κ ++ Γ) Γ₃)
-    (other : Prog C Γ Γ₄) (as : Args C Γ ps) (σ : State C Γ) (a : TEnv C σ.H ps)
-    (nonzero : (ext.addr.evalT σ).1 ≠ 0) (self : (ext.addr.evalT σ).1 = σ.tx.selfAddress.1)
-    (ha : args σ as = .ok a) :
-    stmt (.tryCall ext rets ok err binder pnc other as
-      (.cons (.assert (.simple (.bool false))) .nil) true) σ =
-      (program pnc (σ.withEnv (TEnv.append κ (binder.decodeT (H := σ.H) (codeWord .assert)) σ.env))).map
-        (fun o => ⟨o.st.drop ((Ext.append Γ κ).trans pnc.ext), o.ext⟩) :=
-  stmt_tryCall_self_panic ext rets ok err binder pnc other as _ σ .assert _ nonzero self
-    (call_assert_false as (.rets rets.toRet) σ a ha)
-
-/-- Exhaustion and divergence escape self-catch; no handler runs. -/
 theorem stmt_tryCall_self_resource {ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx}
     (ext : ExtCall C Γ) (rets : Binders ρ) (ok : Prog C (ρ ++ Γ) Γ₁)
     (err : Prog C Γ Γ₂) (binder : CodeBinder κ) (pnc : Prog C (κ ++ Γ) Γ₃)

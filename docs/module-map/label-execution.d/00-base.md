@@ -2,11 +2,6 @@
 | Module | Purpose |
 |---|---|
 | `Backend/LabelExec/Step.lean`, `Backend/LabelExec/Fetch.lean`, `Backend/LabelExec/Packets.lean` | Byte-PC step over the numeric slice and JUMP/JUMPI/JUMPDEST; fetch behind a prefix; branch packets ([label execution](../feature-work/backend-label-exec.md)). |
-| `Backend/LabelExec/Assembly.lean`, `Backend/LabelExec/Loops.lean`, `Backend/LabelExec/ScalarTransfer.lean` | Assembled jumps and tests; top-level loop header/backedge; `Scalar.step` lifting. |
-| `Backend/LabelExec/Placement.lean`, `Backend/LabelExec/Checks.lean` | Arbitrarily placed local loop packets at whole-runtime base zero; standalone assembled-loop witness and negative controls. |
-| `Backend/LabelExec/LiteralLoops.lean`, `Backend/LabelExec/LiteralChecks.lean` | Actual head/PUSH-to-test composition for literal conditions; zero/nonzero assembled entry controls, no reached-test premise. |
-| `Backend/LabelExec/Boundaries.lean`, `Backend/LabelExec/LoopExit.lean`, `Backend/LabelExec/LoopExitControls.lean` | Actual indexed fetch/tag execution and six-step zero-loop exit; skipped unsupported-body and EOF controls. |
-| `Backend/LabelExec/Fragment.lean`, `Backend/LabelExec/FragmentSound.lean`, `Backend/LabelExec/FragmentControls.lean` | Intrinsic stack-height/capacity refinement of existing numeric code and Block; actual one-step successor derivation and value-frame/capacity countercontrols. |
 | `Backend/Transient/{State,Instructions,TypedSource,Code,Frames,Controls,SourceFrames}.lean` | P7 transient target: owner-indexed word bank, executed TLOAD/TSTORE code, selected bool Source correspondence, reset and local callback rollback; see [P7](../feature-work/p7-transient-target.md). |
 | `Backend/Transient/{WordSource,WordControls}.lean` | `Val.word` Source port and signed/unsigned write/reset controls with explicit selected-slot/default premises. |
 | `Backend/Transient/{Mixed,SourceCallback}.lean` | Persistent/memory/transient composition under reset, and Source environment callback execution with caller-state, static, revert and timeout controls. |
@@ -17,7 +12,6 @@
 | `HashBridge/{CallControls,CallQueries,Charged,Charged*,Cut*,Frame,Frame*,HashCuts,Layout,PairControls,Prefix,PrefixControls,Queries,Query*,StaticQueries,StaticQueryControls,Step,ThetaControls,ThetaQueries,TwoHashCuts,XiControls,XiQueries}` | Hash bridge: opaque digest queries, KECCAK frames and storage-region interfaces, with controls. See [scope](../feature-work/hash-direct-prefix.md). |
 | `ExternalEvm/OutcomeDriver.lean` | Reused owned generic observation of pinned X checks/step/terminal dispatch; no replacement evaluator. |
 | `ExternalEvm/{DriverPush,ChargedDispatch,RequireCut,RequireLocalCut,RequireLocalState,StaticcallDriver}.lean` | Reused committed owned driver closure; five exact files, one unused-simp deletion in StaticcallDriver. |
-- `Yul/EvmSigned.lean`, `Yul/Checks/EvmSigned.lean`: shared-word signed readings, bounded integer encoding and universal SDIV/SMOD/SLT/SGT target-step agreement, with kernel boundary/composition/refusal controls.
 - Frontend/Yul/{Grammar,DeclarationParse,ClosedParse,WordParse,OccurrenceParse,ScopedParse,Parsing}: checked source parsing composed with the core Yul certificates; declaration namespaces remain Solidity.Yul.
 - Frontend/Yul/Checks/{Parsing,DeclarationParsing,ClosedSyntax,WordSyntax,Occurrences,ScopedSyntax}: parser witnesses and refusal controls separated from pure preparation controls.
 - Yul/EvmArithmetic: unsigned arithmetic and two-step wrapped multiplication/division correspondence to the existing target machine. Yul/Checks/EvmArithmetic: intrinsic expression, fuel, overflow, zero and malformed-stack controls.

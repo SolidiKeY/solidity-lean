@@ -29,4 +29,3 @@ Canonical descriptions and source links are in the linked fragments.
 | `Theory/CallerModel/Static.lean` | [00-base.md](theories.d/00-base.md) |  |
 | `Theory/Reachable/Mode.lean` | [00-base.md](theories.d/00-base.md) |  |
 | `Theory/Reachable/CleanTail.lean` | [00-base.md](theories.d/00-base.md) |  |
-| `Theory/Reachable/CallerModel.lean` | [00-base.md](theories.d/00-base.md) |  |

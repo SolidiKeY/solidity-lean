@@ -66,13 +66,6 @@ theorem mxFloorIndex_ge_iff (B : List Int) {n k : Nat} (hn : (n : Int) ∈ B) :
   have hb : mxFloorIndex B k < n ↔ k < n := mxFloorIndex_bounds B (n := n) (k := k) hn
   omega
 
-/-- Strict lower guards need the successor, not just the operand. -/
-theorem mxFloorIndex_gt_iff (B : List Int) {n k : Nat} (hn : ((n + 1 : Nat) : Int) ∈ B) :
-    n < mxFloorIndex B k ↔ n < k := by
-  have hb : n + 1 ≤ mxFloorIndex B k ↔ n + 1 ≤ k := mxFloorIndex_ge_iff B (k := k) hn
-  omega
-
-/-- A non-strict upper guard likewise retains the successor. -/
 theorem mxFloorIndex_le_iff (B : List Int) {n k : Nat} (hn : ((n + 1 : Nat) : Int) ∈ B) :
     mxFloorIndex B k ≤ n ↔ k ≤ n := by
   have hb : mxFloorIndex B k < n + 1 ↔ k < n + 1 := mxFloorIndex_bounds B (k := k) hn

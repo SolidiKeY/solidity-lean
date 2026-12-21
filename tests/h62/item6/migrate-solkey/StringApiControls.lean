@@ -1,6 +1,7 @@
 module
 
-import all Init.Data.String.Basic
+import all
+import Init.Data.String.Basic
 import Init.Data.String.Lemmas
 
 public section

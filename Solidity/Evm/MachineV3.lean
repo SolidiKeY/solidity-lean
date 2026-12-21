@@ -69,15 +69,7 @@ def OutV3.ofBase (m : MachineV3) : Out → OutV3
   | .revert => .halt true m []
   | .fault => .fault m
 
-/-- Step projection: exact on `ofBase`; STOP/RETURN project to continuation. -/
-def OutV3.forget : OutV3 → Out
-  | .ok m skip => .ok m.base skip
-  | .halt true _ _ => .revert
-  | .halt false m _ => .ok m.base 0
-  | .fault _ => .fault
 
-theorem OutV3.forget_ofBase (m : MachineV3) (o : Out) :
-    (OutV3.ofBase m o).forget = o := by cases o <;> rfl
 
 private def nextV3 (m : MachineV3) (stack : List Word) : OutV3 :=
   .ok { m with base := { m.base with stack := stack } } 0
@@ -131,30 +123,7 @@ def InstrV3.step : InstrV3 → MachineV3 → OutV3
       | none => .fault m
     | _ => .fault m
 
-theorem InstrV3.base_step_preserved (i : Instr) (m : MachineV3) :
-    ((InstrV3.base i).step m).forget = i.step m.base :=
-  OutV3.forget_ofBase m (i.step m.base)
 
-def execV3 : List InstrV3 → Nat → MachineV3 → OutV3
-  | [], skip, m => .ok m skip
-  | _ :: code, skip + 1, m => execV3 code skip m
-  | i :: code, 0, m => match i.step m with
-    | .ok m' skip => execV3 code skip m'
-    | .halt reverted m' data => .halt reverted m' data
-    | .fault m' => .fault m'
 
-theorem execV3_base_preserved (c : List Instr) (skip : Nat) (m : MachineV3) :
-    (execV3 (c.map InstrV3.base) skip m).forget = exec c skip m.base := by
-  induction c generalizing skip m with
-  | nil => rfl
-  | cons i c ih =>
-    cases skip with
-    | succ k => exact ih k m
-    | zero =>
-      simp only [List.map_cons, execV3, InstrV3.step, exec]
-      cases h : i.step m.base with
-      | ok b k => exact ih k { m with base := b }
-      | revert => rfl
-      | fault => rfl
 
 end Solidity.Evm

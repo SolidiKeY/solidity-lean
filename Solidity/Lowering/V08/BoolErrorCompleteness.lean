@@ -29,17 +29,5 @@ theorem emit_complete {E : Env} {Γ : RCtx} (global : Glob E) (offset : Nat)
  simp only [emitStatement, BoolErrorLowering.statement, statementView, selected,
    Option.map_some]
 
-theorem emitted_complete {E : Env} {Γ : RCtx} (global : Glob E) (offset : Nat)
- (error : Decl) (bits : List Bool)
- (typed : error.paramTys E = some (BoolErrorLowering.types bits))
- (suffix : Backend.Program) (machine : Failure.Slice.Machine)
- (fits : Failure.Fits offset (BoolErrorLowering.payload global error bits))
- (stack : machine.stack.length + 2 ≤ 1024) :
- Failure.Slice.checkedRun
-  ((emitStatement global offset (BoolErrorLowering.statement (Γ:=Γ) error bits typed)).getD [] ++ suffix) machine =
- some ({machine with memory := Failure.Slice.putBytes machine.memory offset (BoolErrorLowering.payload global error bits)},
-  some (.revert (BoolErrorLowering.payload global error bits))) := by
- simp only [emit_complete, Option.getD_some]
- exact BoolErrorLowering.emitted_run global error bits offset suffix machine fits stack
 
 end Solidity.Lowering.V08.BoolErrorCompleteness

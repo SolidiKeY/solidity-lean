@@ -1,7 +1,0 @@
-{
- "Solidity/Backend/MemoryOps/SourceUintAliasWrite.lean:Solidity.Backend.MemoryOps.source_uint_alias_assign_word": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}

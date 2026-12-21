@@ -35,8 +35,8 @@ proof uses it, never derived from a machine model.
 - **Revert data in formulas** — partly closed by VS1 S6.2: a modal formula
   reads its run's revert data semantically, `dl!{ [ P ] φ ↯ ψ }`
   (`Semantics/CtxEquiv/RevertFml.lean`, notation and printers in
-  `Calculus/SurfaceRevert.lean`, examples in
-  `Examples/Tactics/RevertFormulas.lean`); see "Revert data", *Read in
+  Calculus/SurfaceRevert.lean (deleted; no longer checked), examples in
+  Examples/Tactics/RevertFormulas.lean (deleted; no longer checked)); see "Revert data", *Read in
   formulas*.  Still open: the calculus (no taclet produces or consumes the
   modality, and a computed or rethrown reason is still bound as any bytes by
   `Fml.allocAll`), the data the model drops outside a self-call frame

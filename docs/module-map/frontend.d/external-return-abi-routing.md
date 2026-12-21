@@ -2,8 +2,6 @@
 
 | Module | Exports and limits |
 | --- | --- |
-| `Solidity/Syntax/Elab/ExternalReturnAdmissionV2.lean` | `withPreparedInputsV2`, `program_memoryV2`, `program_functionTupleV2`: exact equations for the existing ABI producer prefix and wrapper branches. |
-| `Solidity/Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | `memory_only_route`, `function_only_route`, `overlapping_selectors`, `overlapping_memory_precedence`, `probe_bypasses_wrappers`, `constructor_bypasses_wrappers`, `selected_overrides_refused`: kernel controls, supplemented by executed actual-program refusal checks. |
 
 `withPreparedInputsV2` specifies the existing input prefix with a continuation.
 It invokes the original private type-expression helper through the repository's

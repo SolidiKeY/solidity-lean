@@ -6,7 +6,7 @@ import Solidity.Semantics.Run
 A deployment runs `constructor(args);` from the state a contract starts in
 when it is created, after the creation code's `CALLVALUE` check.  Here, over
 the typed run alone, so that `#deploy` (`Tools/Run.lean`) runs exactly what
-the constructor obligation is read at (`Calculus/Deploy.lean`), without
+the constructor obligation is read at (Calculus/Deploy.lean (deleted; no longer checked)), without
 importing the calculus.
 -/
 

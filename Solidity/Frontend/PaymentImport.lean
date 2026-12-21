@@ -22,10 +22,6 @@ def wordEntry (C : Contract) (raw : List RawStmt) : Except String (Entry C Word)
     | some (.uint n) => .ok n
     | _ => .error .exhausted }
 
-def closed (C : Contract) (raw : List RawStmt) : TRes (Prog C [] []) :=
-  match Tools.Upstream.entryProg C raw with
-  | .error _ => .error .exhausted
-  | .ok ⟨Γ, P⟩ => if h : Γ = [] then .ok (h ▸ P) else .error .exhausted
 
 def checked {α : Type} : Except String α → TRes α
   | .ok a => .ok a

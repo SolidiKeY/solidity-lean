@@ -1,4 +1,4 @@
-import Solidity.Evm.MemoryRecursiveSound
+import Solidity.Evm.MemoryRecursiveCert
 namespace Solidity.Evm.Memory.Recursive
 variable {C : Contract}
 
@@ -122,97 +122,7 @@ def compileProg (b : Nat) {Γ Δ : Ctx} (P : Prog C Γ Δ) :
     first | intro F | rename_i F
     exact compileBase b F _
 
-private theorem compileStmt_eq (b : Nat) {Γ Δ : Ctx} (s : Stmt C Γ Δ) :
-    ∀ F, compileStmt b s F = compileStmtM b s F := by
-  induction s using Solidity.Stmt.rec
-    (motive_2 := fun Γ Δ P => ∀ F, compileProg b P F = compileProgM b P F)
-  case block body ih =>
-    intro F
-    change Option.bind (compileProg b body F) _ = _
-    rw [ih F]
-    rfl
-  case ite c thn els iht ihe =>
-    intro F
-    change Option.bind (Memory.compileVal b F c) _ = _
-    congr 1
-    funext cond
-    change Option.bind (compileProg b thn F) _ = _
-    rw [iht F]
-    congr 1
-    funext left
-    change Option.bind (compileProg b els F) _ = _
-    rw [ihe F]
-    rfl
-  case loop a c body ih =>
-    first | intro F | rename_i F
-    change Option.bind (Memory.compileVal b F c) _ = _
-    congr 1
-    funext condition
-    change Option.bind (compileProg b body F) _ = _
-    rw [ih F]
-    rfl
-  case nil F => rfl
-  case cons s P ihs ihp F =>
-    change Option.bind (compileStmt b s F) _ = _
-    rw [ihs F]
-    congr 1
-    funext head
-    change Option.bind (compileProg b P head.frag) _ = _
-    rw [ihp head.frag]
-    rfl
-  all_goals intro F; rfl
-
-private theorem compileProg_eq (b : Nat) {Γ Δ : Ctx} (P : Prog C Γ Δ) :
-    ∀ F, compileProg b P F = compileProgM b P F := by
-  induction P using Solidity.Prog.rec
-    (motive_1 := fun Γ Δ s => ∀ F, compileStmt b s F = compileStmtM b s F)
-  case block body ih F =>
-    change Option.bind (compileProg b body F) _ = _
-    rw [ih F]
-    rfl
-  case ite c thn els iht ihe F =>
-    change Option.bind (Memory.compileVal b F c) _ = _
-    congr 1
-    funext cond
-    change Option.bind (compileProg b thn F) _ = _
-    rw [iht F]
-    congr 1
-    funext left
-    change Option.bind (compileProg b els F) _ = _
-    rw [ihe F]
-    rfl
-  case loop a c body ih F =>
-    change Option.bind (Memory.compileVal b F c) _ = _
-    congr 1
-    funext condition
-    change Option.bind (compileProg b body F) _ = _
-    rw [ih F]
-    rfl
-  case nil =>
-    intro F
-    rfl
-  case cons s P ihs ihp =>
-    intro F
-    change Option.bind (compileStmt b s F) _ = _
-    rw [ihs F]
-    congr 1
-    funext head
-    change Option.bind (compileProg b P head.frag) _ = _
-    rw [ihp head.frag]
-    rfl
-  all_goals rename_i F; rfl
 
 
-/-- Exact initial relation, computed frame need and real reached demand room.
-There is no generic soundness or desired final result as an input. -/
-def CompiledProg.Input {b Γ Δ F P} (out : CompiledProg (C:=C) b (Γ:=Γ) (Δ:=Δ) F P)
-    (L frame : Nat) (σ : State C Γ) (base : Nat → Fin W) (m : Machine) : Prop :=
-  StateRepr L b frame F σ base m ∧ b+out.cert.need≤frame ∧ Room out.cert frame σ base m
-
-theorem CompiledProg.correct {b Γ Δ F P} (out : CompiledProg (C:=C) b (Γ:=Γ) (Δ:=Δ) F P)
-    {L frame} {σ : State C Γ} {base : Nat → Fin W} {m : Machine}
-    (input : out.Input L frame σ base m) :
-    LoopScopes.Result L b frame out.frag σ base m (fun o amount=>Cost out.cert σ o amount)
-      (P.run σ) (run out.code m) := out.cert.correct σ base m input.1 input.2.1 input.2.2
 
 end Solidity.Evm.Memory.Recursive

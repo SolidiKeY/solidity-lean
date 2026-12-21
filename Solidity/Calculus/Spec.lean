@@ -78,11 +78,6 @@ def specModalWithContextV1 (Δ : NCtx) (P : SProg C) (posts : List (NRead C)) :
 def specModal (Δ : NCtx) (P : SProg C) (posts : List (NRead C)) : Except String (Fml C Δ.ctx) :=
   (specModalWithContextV1 Δ P posts).map (·.formula)
 
-theorem specModalWithContextV1_forget (Δ : NCtx) (P : SProg C) (posts : List (NRead C)) :
-    (specModalWithContextV1 Δ P posts).map (·.formula) = specModal Δ P posts := rfl
-
-/-- The exact legacy obligation alongside contexts from its single shared
-pieces/modal computations. Existing signatures and formulas remain projections. -/
 structure SpecObligationContextV1 (C : Contract) (name : String) where
   formula : Fml C []
   pieces : SpecPiecesContextV1 C name
@@ -119,13 +114,6 @@ binders: the update declares `old` and `oldNet` at `LTy.old` and
 def specObligation (C : Contract) (f : String) : Except String (Fml C []) :=
   (specObligationWithContextV1 C f).map (·.formula)
 
-theorem specObligationWithContextV1_forget (C : Contract) (f : String) :
-    (specObligationWithContextV1 C f).map (·.formula) = specObligation C f := rfl
-
-/-- **The contract's invariant** (`invariant e;`, `Contract.inv`), a closed
-formula of the storage: solkey's `CInv(storage, net)`, as `specObligation`
-assumes and owes it, and as a callee keeps it under callbacks
-(`docs/options.md`, O4). -/
 def specInv (C : Contract) : Except String (Fml C []) := do
   let ctx : SpecCtx C := { storage := .storage, ensures := false, locals := [], result := none }
   let invs ← C.inv.mapM (SpecExpr.fml C ctx)

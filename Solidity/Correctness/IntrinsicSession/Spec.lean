@@ -110,10 +110,6 @@ structure Start where
 The two readings are never applied. -/
 def wire : Wire := ⟨[], fun _ => .reentered (.revert []), fun _ => .other []⟩
 
-/-- No answer reaches a frame. -/
-theorem responses_wire (e : SessionEnv) (h : List Event) : responses wire e h = [] := rfl
-
-/-- **The run of a session start**: `run` at its code's catalog. -/
 noncomputable def runOf (F : Fixed) (x : Start) (e : SessionEnv) (r : Bound) :
     Run x.code.contracts :=
   run x.code.main x.code.roles x.code.ctor x.code.entry F wire x.world e r

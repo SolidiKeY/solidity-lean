@@ -11,7 +11,7 @@ operands; see [correctness.md](correctness.md).
 
 - `a = b` holds where the sides denote the same Theory value.  It is
   reflexive even where a side halts: `0 - 1 == 0 - 1` is valid
-  (`Examples/CheckedLinear.lean`, `closedFailure_valid`), and an equation of
+  (Examples/CheckedLinear.lean (deleted; no longer checked), `closedFailure_valid`), and an equation of
   one halting side and one that returns is false.  `==` and `!=` in a
   formula, a spec's `==`, and a comparison `a < b` (`a < b = true`) are this
   equation (`!=` of two halting sides is false); `≐` is gone from the

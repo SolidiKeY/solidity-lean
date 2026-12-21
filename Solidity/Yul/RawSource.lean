@@ -31,17 +31,6 @@ def localState {ctx} (state : RawFrame.State ctx) : LocalState ctx.env ctx.tys :
   if rawEmpty state = true then (LocalValues.ofClean state.clean, state.world)
   else RawFrame.materialize state
 
-theorem localState_view {ctx} (state : RawFrame.State ctx) :
-    localWordCells ctx (localState state).1 = RawFrame.view state := by
-  unfold localState
-  split
-  · next empty =>
-    funext cell
-    change localWordCells ctx (LocalValues.ofClean state.clean) cell =
-      (state.raw cell).getD (localWordCells ctx (LocalValues.ofClean state.clean) cell)
-    rw [(rawEmpty_iff state).mp empty cell]
-    rfl
-  · exact RawFrame.materialize_view state
 
 theorem localState_ofClean {ctx : Solidity.Source.Ctx} (locals : Solidity.Source.Locals ctx.env.layout ctx.tys)
     (world : Solidity.Source.St ctx.env) :
@@ -54,11 +43,6 @@ def capture {ctx} (initial : RawFrame.State ctx) (next : LocalState ctx.env ctx.
     RawFrame.State ctx :=
   ⟨initial.clean, fun cell => some (localWordCells ctx next.1 cell), next.2⟩
 
-theorem capture_view {ctx} (initial : RawFrame.State ctx) (next : LocalState ctx.env ctx.tys) :
-    RawFrame.view (capture initial next) = localWordCells ctx next.1 := rfl
-
-/-- Certificate over an existing intrinsic RStmt; no replacement statement AST.
-The supported Source bool-control expression syntax is explicit. -/
 inductive Supported (ctx : Solidity.Source.Ctx) (returns : List Solidity.Source.STy)
     (modifier : Bool) (control : Solidity.Source.SCtx) :
     Solidity.Source.RStmt ctx.env returns modifier control ctx.tys ctx.tys → Type where
@@ -82,15 +66,6 @@ def execS {ctx returns modifier control stmt}
   let result := localRun proof fuel state
   (result.1, capture state result.2)
 
-theorem exact_result {ctx returns modifier control stmt}
-    (proof : Supported ctx returns modifier control stmt) (fuel : Nat) (state : RawFrame.State ctx) :
-    (execS proof fuel state).1 = (localRun proof fuel state).1 ∧
-      RawFrame.view (execS proof fuel state).2 = localWordCells ctx (localRun proof fuel state).2.1 ∧
-      (execS proof fuel state).2.world = (localRun proof fuel state).2.2 :=
-  ⟨rfl, rfl, rfl⟩
-
-/-- Existing Source statement observation, separate from retained raw state.
-On a dirty normal result it may refuse; no implicit whole-frame cleanup. -/
 def observation {ctx returns modifier control stmt}
     (proof : Supported ctx returns modifier control stmt) (fuel : Nat) (state : RawFrame.State ctx) :=
   LocalExprStatement.project (localRun proof fuel state)

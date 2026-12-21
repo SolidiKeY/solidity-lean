@@ -1,7 +1,7 @@
 # Tools
 
 Commands for people; they prove nothing beyond the certificates they check.
-`Examples/Tools.lean` and `Examples/Verify.lean` pin their output.
+Examples/Tools.lean (deleted; no longer checked) and Examples/Verify.lean (deleted; no longer checked) pin their output.
 
 | Module | What it defines |
 |---|---|

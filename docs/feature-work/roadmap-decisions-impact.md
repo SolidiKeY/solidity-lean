@@ -282,7 +282,6 @@ points at the decision (§4 below).
 | `Solidity/Semantics/Storage/Ops.lean:785` | `pushSlot`: an empty push exposes the recycled slot as solc leaves it | U |
 | `docs/solc-alignment.md` "`push` over a recycled slot" | `push(v)` lays a struct or array on fresh slots (`SVal.strip`), dropping what solc keeps; the entry records the delta correctly | R for the source (a source/solc delta now in profile) |
 | `Solidity/Calculus/Rules.lean:704`, `:708` | `storagePopSave`, `storagePopSaveMappingElement` | U |
-| `Solidity/Examples/Tactics/StorageDangling.lean`, `Solidity/Examples/Tactics/Dangling.lean` | dangling-survives theorems; docstrings say "undefined" | V; reword docstrings |
 
 [solc-alignment.md](../solc-alignment.md#arrays-past-their-end) still
 classifies the dangling writes as compiler-specific migration cases. That

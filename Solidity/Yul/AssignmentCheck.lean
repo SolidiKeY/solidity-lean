@@ -139,17 +139,5 @@ def AssignmentD.statement {F X n reads writes paths rhs}
   cases d with
   | intro _ _ targets expression => exact .assign targets.terms expression.term
 
-theorem checkAssignment_iff {F X n} (reads : ExprEnv F X n) (writes : TargetEnv X n)
-    (paths : List (List String)) (rhs : Solidity.Source.Syn .yulExpr) :
-    (checkAssignment reads writes paths rhs).isSome = true ↔
-      Nonempty (AssignmentD reads writes paths rhs) := by
-  constructor
-  · intro h
-    cases found : checkAssignment reads writes paths rhs with
-    | none => rw [found] at h; cases h
-    | some d => exact ⟨d⟩
-  · rintro ⟨d⟩
-    rw [d.complete]
-    rfl
 
 end Solidity.Yul

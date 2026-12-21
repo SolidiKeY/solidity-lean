@@ -2,8 +2,6 @@
 
 | Module | Contract |
 | --- | --- |
-| `Correctness/Lowering/Total/OperationOverflowFieldCopy.lean` | `FieldCopy.loadFields_source` relates the staged field-list constructor to actual `Source.loadFields` at each fuel, for every heterogeneous field-type list and starting offset, using a local child correspondence law and an arbitrary full-state relation preserved on success and failure. Field `i` is loaded at its own dependent type before the tail at `i + 1`. Exact Source errors and returned states are retained; `DataListRep` is built from the existing `nil`/`cons`/`value` constructors, and `FieldCopy.struct_rep` wraps it with the existing struct constructor. |
-| `Examples/Lowering/Total/OperationOverflowFieldCopy.lean` | Controls cover zero-fuel timeout on empty and nonempty lists, positive empty traversal, heterogeneous (including concrete `bool`/`uint256`) lists at nonzero offsets with ordered child calls and actual state transport, first and later failures with exact payloads, tail timeout, retention of nonprojectable values, successful-run struct representation, failure transport and exclusion of mixed outcomes. |
 
 The raw traversal accepts every staged value and preserves staged-only failures.
 The correspondence theorem's callback premise is a helper obligation at reached

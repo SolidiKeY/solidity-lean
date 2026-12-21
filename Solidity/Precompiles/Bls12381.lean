@@ -121,18 +121,7 @@ def g2Discount : List Nat := [
 theorem g1Discount_length : g1Discount.length = 128 := by decide +kernel
 theorem g2Discount_length : g2Discount.length = 128 := by decide +kernel
 
-private def msmLookup (table : List Nat) (index cap : Nat) : Nat :=
-  List.casesOn table cap fun a tail =>
-    Nat.casesOn index a fun i => msmLookup tail i cap
 
-private theorem msmLookup_eq_getD (table : List Nat) (index cap : Nat) :
-    msmLookup table index cap = table.getD index cap := by
-  induction table generalizing index with
-  | nil => rfl
-  | cons a table ih =>
-    cases index with
-    | zero => rfl
-    | succ i => exact ih i
 
 def msmGas (c : Nat) (table : List Nat) (cap k : Nat) : Nat :=
   k * c * (if k = 0 then 0 else table.getD (k - 1) cap) / 1000

@@ -12,13 +12,6 @@ variable {E : Env} {Γ : RCtx}
 private theorem halt_bind {α β : Type} (h : Halt) (k : α → EM E Γ β) :
     (halt h >>= k : EM E Γ β) = halt h := rfl
 
-/-- An exhausted horizon stays exhausted, independent of metadata. -/
-theorem call_zero (G : Glob E) (F : Fr) (a : Address) (v : Word)
-    (input : Bytes) (requested : Bool) :
-    callAddr G F 0 a v input requested = halt .timeout := by
-  rw [callAddr]
-
-/-- Past the static-value check (EVM order), depth failure executes no callee. -/
 theorem call_depth (G : Glob E) (F : Fr) (n : Nat) (a : Address) (v : Word) (input : Bytes)
     (requested : Bool) (guard : (F.static && decide (v.val ≠ 0)) = false) (h : F.depth ≥ 1024) :
     callAddr G F (n + 1) a v input requested = pure (.revert []) := by
@@ -49,8 +42,5 @@ theorem return_short (rs : List STy) (data : Bytes)
     extReturn (E := E) (Γ := Γ) rs (.success data) = halt (.revert []) := by
   simp [extReturn, reraise, short, halt_bind]
 
-/-- Static inheritance is monotone: a child cannot request a downgrade. -/
-theorem inherited_static (requested : Bool) : requested || true = true := by
-  cases requested <;> rfl
 
 end Solidity.Backend.Passes.SourceCallBoundary

@@ -19,11 +19,4 @@ theorem public_selection {C : Contract} {Γ : Ctx} (offset : Nat) (F : Frag Γ)
     Memory.compileVal offset F (value (C:=C) a b) = some (selected offset F a b) := by
   first | rfl | decide | omega | simp only [value,selected,Memory.compileVal]
 
-theorem original_guard {C : Contract} {Γ : Ctx} (offset : Nat) (F : Frag Γ)
-    (a b : Idx Γ (.val .uint)) :
-    (selected (C:=C) offset F a b).code =
-      Evm.compileVal (C:=C) offset (.simple (.local a)) ++
-      Evm.compileVal (C:=C) offset (.simple (.local b)) ++
-      ([.dup 2,.dup 2,.gt,.iszero] ++ assertTop ++ [.swap 1,.sub]) := by
-  first | rfl | decide | omega | simp only [selected,binaryCode,binTail,uTail]
 end Solidity.Backend.PrimitivePackets.CheckedSub

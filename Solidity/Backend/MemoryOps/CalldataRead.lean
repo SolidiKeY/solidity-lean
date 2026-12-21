@@ -83,18 +83,6 @@ theorem decodedBoolSlice_read {D : Source.Layout} {c : Source.Calldata D}
     DecodedBoolRead c off (start + i) (bs[start + i]'(hb.index hi)) :=
   decodedBoolArray_read hc (start + i) (hb.index hi)
 
-/-- An endpoint overrun is an impossible decoded read, not an invented source
-revert observation. The source halt classification still belongs to S02. -/
-theorem decodedBoolRead_overrun {D : Source.Layout} {c : Source.Calldata D}
-    {off : Nat} {bs : List Bool} (hc : DecodedBoolArray c off bs)
-    {i : Nat} (hi : bs.length ≤ i) (b : Bool) : ¬ DecodedBoolRead c off i b := by
-  intro hr
-  have hl := decodedBoolRead_bound hc hr
-  omega
-
-/-- The existing heap overwrite receives the captured decoded Boolean slice.
-Every interior result agrees with a finite read of the original calldata
-object. No arbitrary payload cap or source preservation assumption occurs. -/
 theorem decodedBoolSlice_overwrite_read {D : Source.Layout} {c : Source.Calldata D}
     {off : Nat} {bs : List Bool} (hc : DecodedBoolArray c off bs)
     {H : HTy} {R : RefTy} (hp : Heap H) (dst : HRef H R)

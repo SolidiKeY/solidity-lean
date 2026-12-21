@@ -23,21 +23,6 @@ private theorem bump_memory_shape {p : PrimTy} {σ : State C Γ}
   cases h
   exact ⟨heap, rfl⟩
 
-/-- Includes identical source and capture destination value locals. -/
-theorem capture_local_alias {p : PrimTy} {σ : State C Γ}
-    (dst src : Idx Γ (.val p)) (op : IncDec)
-    {out : Solidity.Out C σ.H Γ}
-    (h : TRun.assignIncDec dst op (.local src) σ = .ok out)
-    {R : RefTy} (j : Idx Γ (.mem R)) :
-    HEq (TEnv.get j out.st.env) (TEnv.get j σ.env) := by
-  simp only [TRun.assignIncDec] at h
-  obtain ⟨⟨mid, value⟩, hb, h⟩ := tbind_ok_inv h
-  cases h
-  simp only [OpLoc.bumpT] at hb
-  obtain ⟨new, _, hb⟩ := tbind_ok_inv hb
-  cases hb
-  exact heq_of_eq ((TEnv.get_set_ne dst j _ _ (value_mem_ne dst j)).trans
-    (TEnv.get_set_ne src j _ _ (value_mem_ne src j)))
 
 theorem capture_memory_alias {p : PrimTy} {Q : RefTy} {σ : State C Γ}
     (dst : Idx Γ (.val p)) (op : IncDec)
@@ -55,20 +40,5 @@ theorem capture_memory_alias {p : PrimTy} {Q : RefTy} {σ : State C Γ}
   cases he
   exact heq_of_eq (TEnv.get_set_ne dst j _ _ (value_mem_ne dst j))
 
-theorem capture_field_alias {p : PrimTy} {s f : Name} {σ : State C Γ}
-    (dst : Idx Γ (.val p)) (op : IncDec) (src : MPath C Γ (.struct s))
-    (hf : C.fieldType s f = some (.prim p))
-    {out : Solidity.Out C σ.H Γ}
-    (h : TRun.assignIncDec dst op (.mfield src f hf) σ = .ok out)
-    {R : RefTy} (j : Idx Γ (.mem R)) :
-    HEq (TEnv.get j out.st.env) (TEnv.get j σ.env) := by
-  simp only [TRun.assignIncDec] at h
-  obtain ⟨⟨mid, value⟩, hb, h⟩ := tbind_ok_inv h
-  cases h
-  simp only [OpLoc.bumpT] at hb
-  obtain ⟨addr, _, hb⟩ := tbind_ok_inv hb
-  obtain ⟨heap, he⟩ := bump_memory_shape hb
-  cases he
-  exact heq_of_eq (TEnv.get_set_ne dst j _ _ (value_mem_ne dst j))
 
 end Solidity.Backend.Passes

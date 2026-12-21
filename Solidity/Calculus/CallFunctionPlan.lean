@@ -54,36 +54,6 @@ theorem boundedExpansion_eq (limit : Nat)
       exact hi
     · cases hn
 
-/-- A retained expansion result never exceeds its checked syntax limit.
-This is not a bound on transient substitution allocation or kernel bytes. -/
-theorem boundedExpansion_size (limit : Nat)
-    (base : Tm C (.val .uint :: Γ) (.val .uint)) (input : Idx Γ (.val .uint))
-    (n : Nat) (out : Tm C Γ (.val .uint))
-    (he : boundedExpansion? limit base input n = some out) : out.size ≤ limit := by
-  cases n with
-  | zero =>
-    unfold boundedExpansion? at he
-    split at he
-    · rename_i hb
-      cases he
-      exact hb
-    · cases he
-  | succ n =>
-    have hh : (boundedExpansion? limit base input n).bind (fun prev =>
-        (inst? .refl base prev).bind (fun next =>
-          if next.size ≤ limit then some next else none)) = some out := he
-    obtain ⟨prev, hp, hr⟩ := Option.bind_eq_some_iff.mp hh
-    obtain ⟨next, hi, hn⟩ := Option.bind_eq_some_iff.mp hr
-    split at hn
-    · rename_i hb
-      cases hn
-      exact hb
-    · cases hn
-
-/-- A proposed concrete base/level is accepted only with actual typed term
-comparison. Level/step/intermediate size checks are derived from the actual
-old term size; refusal returns ordinary handling to the caller. These are
-producer resource guards, not new semantic validity premises. -/
 def checked? (base : Tm C (.val .uint :: Γ) (.val .uint)) (level : Nat)
     (input : Idx Γ (.val .uint)) (out : Tm C Γ (.val .uint)) : Option (Plan out) :=
   if hp : base.pushFree = true then
@@ -105,33 +75,6 @@ def checked? (base : Tm C (.val .uint :: Γ) (.val .uint)) (level : Nat)
     else none
   else none
 
-/-- Actual checker acceptance certifies its input-derived expansion limits.
-This does not apply to arbitrary manually constructed plans. -/
-theorem checked_bounds (base : Tm C (.val .uint :: Γ) (.val .uint)) (level : Nat)
-    (input : Idx Γ (.val .uint)) (out : Tm C Γ (.val .uint)) (plan : Plan out)
-    (hc : checked? base level input out = some plan) :
-    plan.base.size ≤ out.size ∧ plan.level ≤ Nat.log2 out.size ∧ 2^plan.level ≤ out.size := by
-  unfold checked? at hc
-  split at hc
-  · split at hc
-    · split at hc
-      · split at hc
-        · rename_i hrange
-          split at hc
-          · rename_i hsteps
-            split at hc
-            · cases hc
-            · split at hc
-              · cases hc
-                exact ⟨hrange.1, hrange.2, hsteps⟩
-              · cases hc
-          · cases hc
-        · cases hc
-      · cases hc
-    · cases hc
-  · cases hc
-
-/-- The complete emitted intrinsic leaf selected by an accepted checked plan. -/
 def Plan.leaf {out : Tm C Γ (.val .uint)} (plan : Plan out) (m : Modality)
     (tableName inputName resultName : Var) (target : Idx Γ (.val .uint))
     (φ : Fml C Γ) : Fml C Γ :=

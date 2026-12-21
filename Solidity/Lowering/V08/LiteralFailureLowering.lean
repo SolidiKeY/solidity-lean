@@ -67,29 +67,9 @@ def literalInput {E : Env} {Γ : RCtx} {τ : STy} : RExpr E Γ τ → Option Fai
 def emitLiteral {E : Env} {Γ : RCtx} {τ : STy} (a : Nat) (e : RExpr E Γ τ) : Option Solidity.Backend.Program :=
   (literalInput e).map (Failure.emit a)
 
-/-- The same original horizon variable is retained; no default is changed.
-The equations preserve the entire actual source locals/state pair. -/
-theorem assert_source {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat)
-    (l : Locals E.layout Γ) (s : St E) :
-    (evalE G F (n+6) assertFalse).run (l,s) =
-      (.error (.revert (panicData .assert)),(l,s)) := by rfl
 
-theorem bare_source {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat)
-    (l : Locals E.layout Γ) (s : St E) :
-    (evalE G F (n+6) revertBare).run (l,s) = (.error (.revert []),(l,s)) := by rfl
 
-theorem reason_source {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat)
-    (l : Locals E.layout Γ) (s : St E) (bs : List UInt8) :
-    (evalE G F (n+6) (revertReason bs)).run (l,s) =
-      (.error (.revert (errorData bs)),(l,s)) :=
-  SourceFailures.eval_reason G F (n+1) bs l s
 
-theorem require_source {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat)
-    (l : Locals E.layout Γ) (s : St E) (bs : List UInt8) :
-    (evalE G F (n+6) (requireFalse bs)).run (l,s) =
-      (.error (.revert (errorData bs)),(l,s)) := by rfl
-
-/-- Literal views retain the actual dependent source type and constructor. -/
 theorem boolLiteral_inv {E : Env} {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) (b : Bool)
     (h : boolLiteral e = some b) : ∃ ht : τ = .bool, ht ▸ e = (.bool b : RExpr E Γ .bool) := by
   cases e <;> simp only [boolLiteral] at h
@@ -105,9 +85,6 @@ theorem stringLiteral_inv {E : Env} {Γ : RCtx} {τ : STy} (e : RExpr E Γ τ) (
 def requireBare {E : Env} {Γ : RCtx} : RExpr E Γ (.tuple []) :=
   .builtin .require (.cons (.bool false) .nil) (by rfl)
 
-theorem require_bare_source {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat)
-    (l : Locals E.layout Γ) (s : St E) :
-    (evalE G F (n+6) requireBare).run (l,s) = (.error (.revert []),(l,s)) := by rfl
 
 theorem reason_length (bs : List UInt8) :
     (errorData bs).length = 68 + bs.length + (32-bs.length%32)%32 := by
@@ -115,16 +92,7 @@ theorem reason_length (bs : List UInt8) :
     List.length_cons,List.length_nil,List.length_replicate]
   omega
 
-/-- Consume the existing total Source/intrinsic Error encoder agreement. -/
-theorem reason_packet_transport (bs : List UInt8) :
-    (Failure.Input.custom (errorData bs)).bytes = Semantics.encodeError bs :=
-  errorData_transport_total bs
 
-theorem reason_bound (a : Nat) (bs : List UInt8) (fits : Failure.Fits a (errorData bs)) :
-    bs.length < Failure.wordLimit := by
-  have hn := fits.2.1
-  rw [reason_length] at hn
-  omega
 
 theorem panic_observation (c : PanicCode) :
     (panicInput c).observation = revertOutcome (panicData c) := by
@@ -142,43 +110,8 @@ theorem panic_checked (c : PanicCode) (a : Nat) (tail : Solidity.Backend.Program
     (by simpa only [panic_bytes] using fits) stack
   simpa only [panic_bytes,panic_observation] using h
 
-theorem raw_checked (a : Nat) (bs : List UInt8) (tail : Solidity.Backend.Program) (m : Failure.Slice.Machine)
-    (fits : Failure.Fits a bs) (stack : m.stack.length+2 ≤ 1024) :
-    Failure.Slice.checkedRun (Failure.emit a (.custom bs) ++ tail) m =
-      some ({m with memory := Failure.Slice.putBytes m.memory a bs}, some (revertOutcome bs)) := by
-  exact Failure.checkedRun_emit_suffix a (.custom bs) tail m fits stack
 
-/-- Concrete typed source evaluation AND an actual compiled instruction
-result. Source state and target byte memory remain distinct machines. -/
-theorem assert_lowered {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat)
-    (l : Locals E.layout Γ) (s : St E) (a : Nat) (m : Failure.Slice.Machine)
-    (fits : Failure.Fits a (panicData .assert)) (stack : m.stack.length+2 ≤ 1024) :
-    ∃ p, emitLiteral a (assertFalse (E:=E) (Γ:=Γ)) = some p ∧
-      (evalE G F (n+6) assertFalse).run (l,s) = (.error (.revert (panicData .assert)),(l,s)) ∧
-      Failure.Slice.checkedRun p m = some ({m with memory := Failure.Slice.putBytes m.memory a (panicData .assert)},
-        some (revertOutcome (panicData .assert))) := by
-  refine ⟨Failure.emit a (panicInput .assert),rfl,assert_source G F n l s,?_⟩
-  simpa only [List.append_nil] using panic_checked .assert a [] m fits stack
 
-theorem reason_lowered {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat)
-    (l : Locals E.layout Γ) (s : St E) (bs : List UInt8) (a : Nat) (m : Failure.Slice.Machine)
-    (fits : Failure.Fits a (errorData bs)) (stack : m.stack.length+2 ≤ 1024) :
-    ∃ p, emitLiteral a (revertReason (E:=E) (Γ:=Γ) bs) = some p ∧
-      (evalE G F (n+6) (revertReason bs)).run (l,s) = (.error (.revert (errorData bs)),(l,s)) ∧
-      Failure.Slice.checkedRun p m = some ({m with memory := Failure.Slice.putBytes m.memory a (errorData bs)},
-        some (revertOutcome (errorData bs))) := by
-  refine ⟨Failure.emit a (.custom (errorData bs)),rfl,reason_source G F n l s bs,?_⟩
-  simpa only [List.append_nil] using raw_checked a (errorData bs) [] m fits stack
-
-theorem require_lowered {E : Env} {Γ : RCtx} (G : Glob E) (F : Fr) (n : Nat)
-    (l : Locals E.layout Γ) (s : St E) (bs : List UInt8) (a : Nat) (m : Failure.Slice.Machine)
-    (fits : Failure.Fits a (errorData bs)) (stack : m.stack.length+2 ≤ 1024) :
-    ∃ p, emitLiteral a (requireFalse (E:=E) (Γ:=Γ) bs) = some p ∧
-      (evalE G F (n+6) (requireFalse bs)).run (l,s) = (.error (.revert (errorData bs)),(l,s)) ∧
-      Failure.Slice.checkedRun p m = some ({m with memory := Failure.Slice.putBytes m.memory a (errorData bs)},
-        some (revertOutcome (errorData bs))) := by
-  refine ⟨Failure.emit a (.custom (errorData bs)),rfl,require_source G F n l s bs,?_⟩
-  simpa only [List.append_nil] using raw_checked a (errorData bs) [] m fits stack
 
 theorem onlyString_inv {E : Env} {Γ : RCtx} {ts : List STy} (args : RArgs E Γ ts) (bs : List UInt8)
     (h : onlyString args = some bs) :
@@ -286,11 +219,6 @@ theorem builtinInput_sound {E : Env} {Γ : RCtx} {ts : List STy} (G : Glob E) (F
       · rw [if_neg guard] at compiled
         cases compiled
 
-theorem builtinInput_source {E : Env} {Γ : RCtx} {ts : List STy} (G : Glob E) (F : Fr) (n : Nat)
-    (l : Locals E.layout Γ) (s : St E) (b : Builtin) (args : RArgs E Γ ts) (τ : STy) (i : Failure.Input)
-    (compiled : builtinInput b args = some i) :
-    (evalBuiltin G F (n+5) b args τ).run (l,s) = (.error (.revert i.bytes),(l,s)) :=
-  (builtinInput_sound G F n l s b args τ i compiled).1
 
 theorem literalInput_sound {E : Env} {Γ : RCtx} {τ : STy} (G : Glob E) (F : Fr) (n : Nat)
     (l : Locals E.layout Γ) (s : St E) (e : RExpr E Γ τ) (i : Failure.Input)
@@ -317,9 +245,5 @@ theorem literal_lowered {E : Env} {Γ : RCtx} {τ : STy} (G : Glob E) (F : Fr) (
   · simp only [emitLiteral,compiled,Option.map_some]
   · simpa only [observation] using Failure.checkedRun_emit_suffix a i tail m fits stack
 
-/-- Source panic primitive, with the complete actual caller state retained.
-This does not claim the origin of each code or transaction/world rollback. -/
-theorem panic_source {E : Env} {Γ : RCtx} (c : PanicCode) (l : Locals E.layout Γ) (s : St E) :
-    (EM.lift (panic c) : EM E Γ Unit).run (l,s) = (.error (.revert (panicData c)),(l,s)) := by rfl
 
 end Solidity.Lowering.V08.LiteralFailureLowering

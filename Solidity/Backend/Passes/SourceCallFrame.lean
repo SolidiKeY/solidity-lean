@@ -83,10 +83,5 @@ theorem enter_halt (G : Glob E) (n : Nat) (a sender : Address) (v : Word)
   | stuck why => rfl
   | timeout => rfl
 
-/-- The actual source mark operation records the live checkpoint, including
-argument effects already present in `before`. -/
-theorem live_mark (before : St E) :
-    (Solidity.Source.mark (Γ := [])).run (L0 E, before) =
-      (.ok (before.ex.journal.length, before.logs.length, before.heap), (L0 E, before)) := rfl
 
 end Solidity.Backend.Passes.SourceCallFrame

@@ -70,13 +70,7 @@ def ValidTail : TailMode → Fml C [] → Prop
   | .solc, φ => Fml.Valid φ
   | .clean, φ => Fml.Valid (.imp (Fml.cleanTail C) φ)
 
-theorem validTail_solc {φ : Fml C []} : ValidTail .solc φ ↔ Fml.Valid φ := Iff.rfl
 
-theorem validTail_clean {φ : Fml C []} :
-    ValidTail .clean φ ↔ Fml.Valid (.imp (Fml.cleanTail C) φ) := Iff.rfl
-
-/-- What `.clean` proves holds in every state whose storage has clean
-tails. -/
 theorem ValidTail.holds_of_clean {φ : Fml C []} (h : ValidTail .clean φ) (σ : State C [])
     (hσ : σ.storage.CleanTail) : holds σ φ :=
   h σ (holds_cleanTail_of hσ)

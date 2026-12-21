@@ -71,14 +71,5 @@ def preparePackedDeclaration (E : Source.Env) (root : Source.DeclName) (a : Road
 
 def PackedDeclaration.nextSlot {E root a base} (d : PackedDeclaration E root a base) : Nat := roundSlot d.endByte / 32
 
-theorem PackedDeclaration.end_alignment {E root a base} (d : PackedDeclaration E root a base) :
-    d.endByte ≤ d.nextSlot*32 ∧ d.nextSlot*32 < d.endByte+32 := by
-  have spec := roundSlot_spec d.endByte
-  have exactEnd : d.nextSlot*32 = roundSlot d.endByte := by
-    unfold PackedDeclaration.nextSlot
-    have := Nat.mod_add_div (roundSlot d.endByte) 32
-    omega
-  rw [exactEnd]
-  exact ⟨spec.1,spec.2.1⟩
 
 end Solidity.Yul.Views

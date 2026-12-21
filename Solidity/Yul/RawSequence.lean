@@ -179,17 +179,5 @@ theorem source_agrees {ctx returns modifier control items}
   rw [if_pos actual.1]
   exact congrArg some actual.2.symm
 
-theorem block_source_agrees {ctx returns modifier control items}
-    (proof : Supported ctx returns modifier control items)
-    (glob : Solidity.Source.Glob ctx.env) (frame : Solidity.Source.Fr)
-    (fuel nps : Nat) (ph : Option (Solidity.Source.Ph ctx.env))
-    (state : RawFrame.State ctx) (same : RawCoherent.coherent state = true) :
-    RawCoherent.observe (block proof fuel state) =
-      some ((Solidity.Source.execS glob frame fuel nps ph (Solidity.Source.RStmt.block items)
-        state.clean).run (Solidity.Source.L0 ctx.env, state.world)) := by
-  have actual := block_correct proof glob frame fuel nps ph state same
-  unfold RawCoherent.observe
-  rw [if_pos actual.1]
-  exact congrArg some actual.2.symm
 
 end Solidity.Yul.RawSequence

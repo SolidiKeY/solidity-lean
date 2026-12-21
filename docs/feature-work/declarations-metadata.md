@@ -2,7 +2,7 @@
 
 Compiler-resolved declaration metadata, synthesized public getters and source
 ABI identities. Inventory status: partial.
-`Examples/Tactics/DeclarationMetadata.lean` and `tests/solc/DeclarationMetadata.sol`
+Examples/Tactics/DeclarationMetadata.lean (deleted; no longer checked) and `tests/solc/DeclarationMetadata.sol`
 pin the metadata; `Examples/Tactics/PublicGetters.lean` and
 `scripts/public-getters.test.mjs` pin the getters.
 
@@ -509,7 +509,7 @@ Lean build log is retained as `.lake/upstream/group05-corpus-build-final.log`.
 
 The separate `lake build SolkeyTestSuite` gate passes all 249 jobs, including
 suggestion replays. The fully serial official default-build retry reaches its
-45-minute wall budget in unchanged `Examples/DecisionArrays.lean` at 644/649;
+45-minute wall budget in unchanged Examples/DecisionArrays.lean (deleted; no longer checked) at 644/649;
 `Examples/Decision.lean` passes in 966 s. No Lean errors were reported, but the
 full default build remains blocked and is not counted as passing.
 The frozen sort, full frozen corpus, replay and theorem-axiom gates passed
@@ -561,7 +561,7 @@ An unannotated effectful `while (c)` lowers to an iteration-head test with a
 synthetic break before its original body. Existing jump lowering then preserves
 continue, break, return, final-false effects and short circuiting. Annotated
 loops retain their existing path. The obsolete unsupported-effectful-head pin
-in `Solidity/Examples/Tactics/Loops.lean` becomes a positive kernel execution
+in Solidity/Examples/Tactics/Loops.lean (deleted; no longer checked) becomes a positive kernel execution
 check on the same loop, including its final increment. Upstream sources,
 expected observations, default loop fuel and proof limits are unchanged.
 
@@ -1019,7 +1019,7 @@ unchanged-parent `Bytes.indexOutOfRange` pending proof remain baseline findings.
 
 The full default library gate is **resource blocked, not passed**. The cached
 follow-up completed `OpenLoops` in 918 s and `Decision` in 1294 s, then reached
-644/649 jobs. The unchanged `Examples/DecisionArrays.lean` runtime pin
+644/649 jobs. The unchanged Examples/DecisionArrays.lean (deleted; no longer checked) runtime pin
 `verdict gapArrayBlock` held about 9 GiB after more than forty minutes; it was
 stopped to free memory. Its kernel coverage checks complete quickly in the
 diagnostic copy. A separate native-symbol attempt compiled 700 cached artifact

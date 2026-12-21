@@ -117,8 +117,6 @@ def specOriginsV1 (owner : Json) (bytes : ByteArray) : SpecOriginsV1 :=
       some ⟨rows, h⟩ else none
   ⟨legacy, checked⟩
 
-theorem specOriginsV1_forget (owner : Json) (bytes : ByteArray) :
-    (specOriginsV1 owner bytes).legacy = keyClauses (docText owner) := rfl
 
 private def nodesWithIdV1 : Nat → Json → Int → List Json
   | 0, _, _ => []
@@ -151,13 +149,6 @@ structure AdmittedSpecOriginsV1 where
   result : SpecOriginsV1
   resultEquation : result = specOriginsV1 owner bytes
 
-theorem admittedSpecOriginsV1_forget (origin : AdmittedSpecOriginsV1) :
-    origin.result.legacy = keyClauses (docText origin.owner) :=
-  congrArg SpecOriginsV1.legacy origin.resultEquation
-
-/-- Native source admission is reused. The selected snapshot is SHA-checked;
-a unique declaration and its source identity must agree. This certifies neither
-the external compiler nor transformed canonical-postcondition correspondence. -/
 def admittedSpecOriginsV1? (fixture : Json) (sourceName : String)
     (bytes : ByteArray) (ownerId : Int) : Option AdmittedSpecOriginsV1 := do
   let unit ← (Source.readCompilationUnit fixture).toOption

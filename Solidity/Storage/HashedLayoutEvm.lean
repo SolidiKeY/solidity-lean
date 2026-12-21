@@ -27,8 +27,6 @@ theorem ofSlot_injective : ∀ {s t : Slot}, ofSlot s = ofSlot t → s = t
   | .data _ _, .root _, h => by cases h
   | .data _ _, .hash _ _ _, h => by cases h
 
-theorem ofSlot_add (s : Slot) (i : Nat) : ofSlot (s.add i) = (ofSlot s).add i := by
-  cases s <;> rfl
 
 def KeysBelow (n : Nat) : Loc → Prop
   | .root _ => True
@@ -40,17 +38,7 @@ theorem keysBelow_ofSlot : ∀ s : Slot, KeysBelow W (ofSlot s)
   | .hash k s _ => ⟨k.isLt, keysBelow_ofSlot s⟩
   | .data s _ => keysBelow_ofSlot s
 
-theorem exists_ofSlot : ∀ {l : Loc}, KeysBelow W l → ∃ s : Slot, ofSlot s = l
-  | .root o, _ => ⟨.root o, rfl⟩
-  | .hash k l o, h => by
-    obtain ⟨s, hs⟩ := exists_ofSlot h.2
-    exact ⟨.hash ⟨k, h.1⟩ s o, by simp only [ofSlot, hs]⟩
-  | .data l o, h => by
-    have hl : KeysBelow W l := h
-    obtain ⟨s, hs⟩ := exists_ofSlot hl
-    exact ⟨.data s o, by simp only [ofSlot, hs]⟩
 
-theorem lmax_eq_Lmax : lmax = Lmax := rfl
 
 theorem slot_word_inj {L R : Nat} {H : Pre → Nat} {P : List Pre} (hH : ∀ p, H p < W)
     (hL : L ≤ W) (hR : R ≤ W) (hRD : Solidity.Hash.RegionsDisjoint W L H (List.range R) P)

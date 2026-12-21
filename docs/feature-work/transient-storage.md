@@ -210,7 +210,7 @@ revert, and false persistent-alias assertions. The tuple controls cover arbitrar
 input values, a false sequential-write interpretation, repeated-target refusal,
 byte alignment and function-tag signatures.
 
-`TransientSourceImport.lean` imports the new source fixture generated with the
+TransientSourceImport.lean (deleted; no longer checked) imports the new source fixture generated with the
 SHA-pinned 0.8.38 compiler and kernel-checks successful execution of the actual
 lowered self-call and rollback methods at a concrete deployed address. A false
 source assertion must produce a panic. Declaration metadata is pinned for both
@@ -301,7 +301,7 @@ were unchanged. This remains a dependency-free intrinsic implementation.
 The first full-build process was interrupted by a managed-executor reconnect;
 its successful modules and log were retained. Both full-build logs record one
 actual compatibility issue: the declaration-replacement example in
-`Solidity/Examples/ContractTypes.lean` needed to replace its transient-root
+Solidity/Examples/ContractTypes.lean (deleted; no longer checked) needed to replace its transient-root
 classification and certificate along with `vars`. The example now explicitly
 classifies its replacement root as persistent, without weakening the invariant.
 Its per-file check and final full-build retry passed. All 28 fixtures were then
@@ -374,7 +374,7 @@ sibling or nested frames. `Operation.run`, `Step`, `Reachable`, the ordinary gra
 representation and the step-6 wrappers are untouched. There is no new statement,
 rule, notation case, dependency, axiom or proof-limit override.
 
-`Examples/Tactics/TransientWorldSource.lean` runs the actual imported constructor
+Examples/Tactics/TransientWorldSource.lean (deleted; no longer checked) runs the actual imported constructor
 and method bodies independently for legacy and viaIR fixtures. Controls require
 real successful constructor/sibling runs, owner isolation, dirty entry reset,
 exit reset with persistent retention, successive transactions, caught creation

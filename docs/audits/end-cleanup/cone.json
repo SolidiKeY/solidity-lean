@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "base": "8bacf6237703a2fdb2f7e9ee673498c8cb70f91d",
- "command": "python3 -B docs/audits/direction-tools/reachability/reach.py --cone --base 8bacf6237703a2fdb2f7e9ee673498c8cb70f91d",
+ "base": "3a6f499b74fb5582577c871280ede322f5bf8415",
+ "command": "python3 -B docs/audits/direction-tools/reachability/reach.py --cone --base 3a6f499b74fb5582577c871280ede322f5bf8415",
  "statement": "Solidity.Goals.masterIsHeadlineCone (Solidity/Goals/EndCleanup.lean)",
  "method": {
   "modules": "every .lean module under Solidity/; lines = newline count (as preCutLines); area = second name component (EndCleanup.area)",
@@ -1508,14 +1508,14 @@
     }
    ],
    "totals": {
-    "modules": 8783,
-    "lines": 1493730,
+    "modules": 8570,
+    "lines": 1468303,
     "cone_modules": 1243,
-    "outside_modules": 7540,
-    "outside_lines": 1146720,
-    "decl_span_lines": 1339490,
-    "decl_span_lines_outside": 1136191,
-    "outside_lines_without_rework": 1069449,
+    "outside_modules": 7327,
+    "outside_lines": 1121439,
+    "decl_span_lines": 1316129,
+    "decl_span_lines_outside": 1112864,
+    "outside_lines_without_rework": 1044168,
     "dropped_area_lines_kept_without_rework": 69163,
     "modules_with_broken_imports": 61
    },
@@ -1545,12 +1545,12 @@
      "decl_span_lines_outside": 346
     },
     "Backend": {
-     "modules": 2233,
-     "lines": 299239,
-     "outside_modules": 2233,
-     "outside_lines": 299239,
-     "decl_span_lines": 273395,
-     "decl_span_lines_outside": 273395
+     "modules": 2064,
+     "lines": 277287,
+     "outside_modules": 2064,
+     "outside_lines": 277287,
+     "decl_span_lines": 252773,
+     "decl_span_lines_outside": 252773
     },
     "Calculus": {
      "modules": 421,
@@ -1577,12 +1577,12 @@
      "decl_span_lines_outside": 3877
     },
     "Correctness": {
-     "modules": 572,
-     "lines": 147627,
-     "outside_modules": 440,
-     "outside_lines": 119935,
-     "decl_span_lines": 131335,
-     "decl_span_lines_outside": 117639
+     "modules": 573,
+     "lines": 149258,
+     "outside_modules": 441,
+     "outside_lines": 121566,
+     "decl_span_lines": 132928,
+     "decl_span_lines_outside": 119232
     },
     "Counterexamples": {
      "modules": 4,
@@ -1641,12 +1641,12 @@
      "decl_span_lines_outside": 26560
     },
     "Examples": {
-     "modules": 1243,
-     "lines": 179944,
-     "outside_modules": 952,
-     "outside_lines": 156285,
-     "decl_span_lines": 151859,
-     "decl_span_lines_outside": 139714
+     "modules": 1221,
+     "lines": 177868,
+     "outside_modules": 930,
+     "outside_lines": 154202,
+     "decl_span_lines": 150135,
+     "decl_span_lines_outside": 137983
     },
     "Finish": {
      "modules": 5,
@@ -1665,12 +1665,12 @@
      "decl_span_lines_outside": 102
     },
     "Frontend": {
-     "modules": 522,
-     "lines": 106417,
-     "outside_modules": 462,
-     "outside_lines": 87784,
-     "decl_span_lines": 98588,
-     "decl_span_lines_outside": 85685
+     "modules": 513,
+     "lines": 105028,
+     "outside_modules": 453,
+     "outside_lines": 86395,
+     "decl_span_lines": 97294,
+     "decl_span_lines_outside": 84391
     },
     "Goals": {
      "modules": 73,
@@ -1810,11 +1810,11 @@
     },
     "Site": {
      "modules": 10,
-     "lines": 2503,
+     "lines": 2234,
      "outside_modules": 7,
-     "outside_lines": 2141,
-     "decl_span_lines": 2100,
-     "decl_span_lines_outside": 1897
+     "outside_lines": 1945,
+     "decl_span_lines": 1966,
+     "decl_span_lines_outside": 1782
     },
     "SolcValidation": {
      "modules": 31,
@@ -1842,11 +1842,11 @@
     },
     "Soundness": {
      "modules": 3,
-     "lines": 450,
+     "lines": 370,
      "outside_modules": 0,
      "outside_lines": 0,
-     "decl_span_lines": 327,
-     "decl_span_lines_outside": 95
+     "decl_span_lines": 292,
+     "decl_span_lines_outside": 82
     },
     "Source": {
      "modules": 294,
@@ -1961,12 +1961,12 @@
      "decl_span_lines_outside": 12
     },
     "Yul": {
-     "modules": 1857,
-     "lines": 201106,
-     "outside_modules": 1857,
-     "outside_lines": 201106,
-     "decl_span_lines": 181015,
-     "decl_span_lines_outside": 181015
+     "modules": 1843,
+     "lines": 199814,
+     "outside_modules": 1843,
+     "outside_lines": 199814,
+     "decl_span_lines": 179870,
+     "decl_span_lines_outside": 179870
     }
    }
   },
@@ -2538,14 +2538,14 @@
    "blockers": [],
    "broken_imports": [],
    "totals": {
-    "modules": 8783,
-    "lines": 1493730,
+    "modules": 8570,
+    "lines": 1468303,
     "cone_modules": 1779,
-    "outside_modules": 7004,
-    "outside_lines": 1066610,
-    "decl_span_lines": 1339490,
-    "decl_span_lines_outside": 1089128,
-    "outside_lines_without_rework": 1066610,
+    "outside_modules": 6791,
+    "outside_lines": 1041329,
+    "decl_span_lines": 1316129,
+    "decl_span_lines_outside": 1065801,
+    "outside_lines_without_rework": 1041329,
     "dropped_area_lines_kept_without_rework": 0,
     "modules_with_broken_imports": 0
    },
@@ -2575,12 +2575,12 @@
      "decl_span_lines_outside": 249
     },
     "Backend": {
-     "modules": 2233,
-     "lines": 299239,
-     "outside_modules": 2012,
-     "outside_lines": 274947,
-     "decl_span_lines": 273395,
-     "decl_span_lines_outside": 260407
+     "modules": 2064,
+     "lines": 277287,
+     "outside_modules": 1843,
+     "outside_lines": 252995,
+     "decl_span_lines": 252773,
+     "decl_span_lines_outside": 239785
     },
     "Calculus": {
      "modules": 421,
@@ -2607,12 +2607,12 @@
      "decl_span_lines_outside": 3877
     },
     "Correctness": {
-     "modules": 572,
-     "lines": 147627,
-     "outside_modules": 438,
-     "outside_lines": 119876,
-     "decl_span_lines": 131335,
-     "decl_span_lines_outside": 117625
+     "modules": 573,
+     "lines": 149258,
+     "outside_modules": 439,
+     "outside_lines": 121507,
+     "decl_span_lines": 132928,
+     "decl_span_lines_outside": 119218
     },
     "Counterexamples": {
      "modules": 4,
@@ -2671,12 +2671,12 @@
      "decl_span_lines_outside": 19271
     },
     "Examples": {
-     "modules": 1243,
-     "lines": 179944,
-     "outside_modules": 940,
-     "outside_lines": 155755,
-     "decl_span_lines": 151859,
-     "decl_span_lines_outside": 139315
+     "modules": 1221,
+     "lines": 177868,
+     "outside_modules": 918,
+     "outside_lines": 153672,
+     "decl_span_lines": 150135,
+     "decl_span_lines_outside": 137584
     },
     "Finish": {
      "modules": 5,
@@ -2695,12 +2695,12 @@
      "decl_span_lines_outside": 102
     },
     "Frontend": {
-     "modules": 522,
-     "lines": 106417,
-     "outside_modules": 462,
-     "outside_lines": 87784,
-     "decl_span_lines": 98588,
-     "decl_span_lines_outside": 85678
+     "modules": 513,
+     "lines": 105028,
+     "outside_modules": 453,
+     "outside_lines": 86395,
+     "decl_span_lines": 97294,
+     "decl_span_lines_outside": 84384
     },
     "Goals": {
      "modules": 73,
@@ -2840,11 +2840,11 @@
     },
     "Site": {
      "modules": 10,
-     "lines": 2503,
+     "lines": 2234,
      "outside_modules": 7,
-     "outside_lines": 2141,
-     "decl_span_lines": 2100,
-     "decl_span_lines_outside": 1897
+     "outside_lines": 1945,
+     "decl_span_lines": 1966,
+     "decl_span_lines_outside": 1782
     },
     "SolcValidation": {
      "modules": 31,
@@ -2872,11 +2872,11 @@
     },
     "Soundness": {
      "modules": 3,
-     "lines": 450,
+     "lines": 370,
      "outside_modules": 0,
      "outside_lines": 0,
-     "decl_span_lines": 327,
-     "decl_span_lines_outside": 95
+     "decl_span_lines": 292,
+     "decl_span_lines_outside": 82
     },
     "Source": {
      "modules": 294,
@@ -2991,12 +2991,12 @@
      "decl_span_lines_outside": 12
     },
     "Yul": {
-     "modules": 1857,
-     "lines": 201106,
-     "outside_modules": 1633,
-     "outside_lines": 161045,
-     "decl_span_lines": 181015,
-     "decl_span_lines_outside": 165571
+     "modules": 1843,
+     "lines": 199814,
+     "outside_modules": 1619,
+     "outside_lines": 159753,
+     "decl_span_lines": 179870,
+     "decl_span_lines_outside": 164426
     }
    }
   }

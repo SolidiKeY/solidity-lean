@@ -19,18 +19,9 @@ theorem mode (m : CallMode) (i : InvocationId) :
 theorem invocation (m : CallMode) (i : InvocationId) :
     (sourceCall (C := C) m i).invocation = i := rfl
 
-/-- Metadata changes do not grant static behavior in the unchanged evaluator. -/
-theorem source_runR (m : CallMode) (i : InvocationId) (body : Prog C Input Input) :
-    (caller (sourceCall m i) body).runR = (TryPanicSourceControl.caller body).runR := rfl
-
-/-- Opposite metadata still has the same oracle key, not an identity proof. -/
 theorem key (σ : State C Caller) (m : CallMode) (i : InvocationId) :
     (sourceCall m i).keyT σ = selfCall.keyT σ :=
   ExtCall.keyT_mode_invocation σ selfCall m i
 
-/-- H22 sites are recorded but do not yet distinguish oracle answers. -/
-theorem key_same_at_distinct_sites (σ : State C Caller) :
-    (sourceCall .static (.site 79)).keyT σ =
-      (sourceCall .static (.site 80)).keyT σ := rfl
 
 end Solidity.Evm.TryPanicCallMetadata

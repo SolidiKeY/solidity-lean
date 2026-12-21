@@ -106,15 +106,6 @@ theorem packed_agrees (fuel : Nat) {X n r} (code : Expr [] X n r)
   agrees fuel code policy state _ _ state.pack state.pack_local state.pack_cell
 
 
-theorem stable {lo hi : Nat} (bound : lo ≤ hi) {X n r}
-    (code : Expr [] X n r) (policy : Policy.ExprP .A code) (state : WordState X n)
-    {result : Values r} (done : eval lo code policy state = some result) :
-    eval hi code policy state = some result := by
-  rw [packed_agrees] at done ⊢
-  exact evalExpr_stable bound .nil True.intro _ _ state.pack done
 
-theorem evidence_independent {X n r} (code : Expr [] X n r)
-    (one two : Policy.ExprP .A code) (fuel : Nat) (state : WordState X n) :
-    eval fuel code one state = eval fuel code two state := rfl
 
 end Solidity.Yul.DirectWords

@@ -109,15 +109,6 @@ theorem program_approx (n : Nat) {Γ Δ : Ctx} (p : Prog C Γ Δ) (σ : State C 
   rw [program_result, ← Prog.runF_eq]
   exact Prog.runF_approx n p σ
 
-theorem program_agrees (n : Nat) {Γ Δ : Ctx} (p : Prog C Γ Δ) (σ : State C Γ)
-    (finished : (program n p σ).result ≠ .error .diverge) :
-    (program n p σ).result = p.run σ := (program_approx n p σ).eq finished
-
-/-- A later halt cannot erase a previously reached statement's slot inputs. -/
-theorem cons_slots {Γ Δ Ξ : Ctx} (n : Nat) (s : Stmt C Γ Δ) (p : Prog C Δ Ξ)
-    (σ : State C Γ) {b : List UInt8} (h : b ∈ (statement n s σ).inputs.slots) :
-    b ∈ (program n (.cons s p) σ).inputs.slots :=
-  Audit.bind_slots_left _ _ h
 
 end Observe
 

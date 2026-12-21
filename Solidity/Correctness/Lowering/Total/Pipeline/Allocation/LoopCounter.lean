@@ -248,22 +248,6 @@ theorem lowerLoops_preserves [names : FreshNames] (rs : Option (List String)) (s
     cases found
     exact (keep_derive depth).1 rs ss _ _ _ _ _ _ _ _ actual
 
-/-- The actual reserved run retains the caller locals and memo, and its final
-    counter is at least the reserved floor for every successful raw input. -/
-theorem reserved_lowerLoops_preserves [FreshNames] (extra : List String) (rs : Option (List String))
-    (ss output : List RawStmt) (scope : ElabScope) (before after : Checker.Snapshot)
-    (run : (((LoopFlags.lowerWithReservedFlags extra rs ss).run scope).run before.locals).run before.memo =
-      .ok ((output, after.locals), after.memo)) :
-    after.locals.1 = before.locals.1 ∧
-      ValuesV2.nextIndex (LoopFlags.protectedNames extra scope before.locals.1) before.locals.2 ≤ after.locals.2 ∧
-      after.memo = before.memo := by
-  obtain ⟨⟨locals, start⟩, memo⟩ := before
-  rw [LoopFlags.lowerWithReservedFlags_run] at run
-  exact lowerLoops_preserves rs ss output scope
-    ⟨(locals, ValuesV2.nextIndex (LoopFlags.protectedNames extra scope locals) start), memo⟩ after run
-
-/-- A successful finite list derivation preserves locals and memo and cannot
-    decrease the counter, for arbitrary depth and incoming flags. -/
 theorem derive_list_preserves [FreshNames] (depth : Nat) (rs : Option (List String))
     (input output : List RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
     (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
@@ -300,62 +284,6 @@ theorem derive_loop_preserves [FreshNames] (depth : Nat) (rs : Option (List Stri
 #print axioms derive_stmt_preserves
 #print axioms derive_loop_preserves
 
-/-- A successful production list run from arbitrary incoming flags retains
-locals and memo and never decreases its fresh counter. No private predicate is
-part of this public contract. -/
-theorem lowerList_preserves_flags [FreshNames] (rs : Option (List String))
-    (input output : List RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
-    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
-    (run : ((((lowerList rs input).run flags).run scope).run before).run memo =
-      .ok ((((output, abrupt), flags'), after), memo')) :
-    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo := by
-  apply derive_list_preserves (listMeasure input + 1) rs input output abrupt
-    flags flags' scope before after memo memo'
-  rw [derive_list_eq_lowerList _ rs input (Nat.lt_succ_self _)]
-  exact run
-
-/-- The production statement run has the same explicit counter/local/memo
-contract for every flag state and successful raw statement input. -/
-theorem lowerStmt_preserves_flags [FreshNames] (rs : Option (List String))
-    (input output : RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
-    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
-    (run : ((((lowerStmt rs input).run flags).run scope).run before).run memo =
-      .ok ((((output, abrupt), flags'), after), memo')) :
-    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo := by
-  apply derive_stmt_preserves (stmtMeasure input + 1) rs input output abrupt
-    flags flags' scope before after memo memo'
-  rw [derive_stmt_eq_lowerStmt _ rs input (Nat.lt_succ_self _)]
-  exact run
-
-/-- The production loop run retains its counter floor from arbitrary incoming
-flags, including nested loops and held noncanonical spellings. -/
-theorem lowerLoop_preserves_flags [FreshNames] (rs : Option (List String))
-    (input output : RawStmt) (abrupt : List Abrupt) (flags flags' : LoopFlags)
-    (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
-    (run : ((((lowerLoop rs input).run flags).run scope).run before).run memo =
-      .ok ((((output, abrupt), flags'), after), memo')) :
-    after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo := by
-  apply derive_loop_preserves (loopMeasure input + 1) rs input output abrupt
-    flags flags' scope before after memo memo'
-  rw [derive_loop_eq_lowerLoop _ rs input (Nat.lt_succ_self _)]
-  exact run
-
-/-- The existing bounded counter proof, with an explicit public type for all phases.
-Successful short-budget calls are covered without a measure premise. -/
-theorem derive_preserves_flags [FreshNames] (depth : Nat) :
-    (∀ rs input fl scope before memo value final after cache,
-      (derive depth).list rs input fl scope before memo = .ok (((value, final), after), cache) →
-        after.1 = before.1 ∧ before.2 ≤ after.2 ∧ cache = memo) ∧
-    (∀ rs input fl scope before memo value final after cache,
-      (derive depth).stmt rs input fl scope before memo = .ok (((value, final), after), cache) →
-        after.1 = before.1 ∧ before.2 ≤ after.2 ∧ cache = memo) ∧
-    (∀ rs input fl scope before memo value final after cache,
-      (derive depth).loop rs input fl scope before memo = .ok (((value, final), after), cache) →
-        after.1 = before.1 ∧ before.2 ≤ after.2 ∧ cache = memo) :=
-  keep_derive depth
-
-/-- Replays the head of a run (`get`, `set`, one call `x`): the rest runs as it would after `x`,
-from the state `x` reached, when `x` is replaced by restoring its flags and returning its value. -/
 private theorem replay_prefix {α β : Type} (g : LoopFlags → LoopFlags) (x : LowerM α)
     (K : LoopFlags → α → LowerM β) (flags : LoopFlags) (scope : ElabScope) (before : ECtx × Nat)
     (memo : CallMemo) (r : ((β × LoopFlags) × (ECtx × Nat)) × CallMemo)

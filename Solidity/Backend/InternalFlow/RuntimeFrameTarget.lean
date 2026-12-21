@@ -57,13 +57,4 @@ def compileStatement (b : Nat) {Γ Δ : Ctx} (F : Frag Γ) (s : Stmt C Γ Δ) :
     Option (Calls.Statement b F s) :=
   (compile b F (.cons s .nil)).map (ofStatement s)
 
-/-- The quotation-only callRec index is not inspected by either normalization
-or target code selection. The body thunk itself remains exact. -/
-theorem callRec_index {b : Nat} {Γ Δ ps rs : Ctx} (F : Frag Γ)
-    (f : Name) (d e : Nat) (args : Args C Γ ps) (ret : CallRet Γ rs Δ)
-    (body : Unit → Prog C (rs ++ ps) (rs ++ ps)) :
-    (compileStatement b F (.callRec f d args ret body)).map (·.code) =
-    (compileStatement b F (.callRec f e args ret body)).map (·.code) := by
-  simp only [compileStatement,compile,Option.map_map]
-  rfl
 end Solidity.Backend.InternalFlow.RuntimeFrame

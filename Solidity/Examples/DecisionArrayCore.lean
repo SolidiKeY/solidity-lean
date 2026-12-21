@@ -12,7 +12,7 @@ pipeline is `arrayBlockReduction?` (`Calculus/ArrayBlock.lean`): the
 lengths read as atoms, the blocks instantiated at the index set, the
 Theory's slot reads folded, the array reads cut.  Coverage and the
 fragment are the kernel's; the same verdict values are replayed by the
-kernel-checked certificate in `Examples/DecisionArrayReplay.lean`.
+kernel-checked certificate in Examples/DecisionArrayReplay.lean (deleted; no longer checked).
 This test does not benchmark the original arithmetic search or materialize
 its potentially enormous countermodel.
 -/

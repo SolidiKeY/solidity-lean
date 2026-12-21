@@ -36,49 +36,6 @@ theorem int_repr_unique {v : PrimTy.int.Denote} {a b : Evm.Word}
   obtain ⟨y, rfl, hy⟩ := hb
   exact congrArg Evm.Word.val (Fin.ext (Evm.sgn_inj x.isLt y.isLt (hx.symm.trans hy)))
 
-/-- General selected-code application with independent Source local origins.
-The physical input relates the actual intrinsic state to the machine; initial
-local content alignment is the only Source/target scalar premise. All Source
-state and all symbolic non-stack fields are retained on success. Failure keeps
-Source Panic(0x12) distinct from the target's coarse revert. -/
-theorem selected_remainder {E : Source.Env} {srcΓ : Source.RCtx}
-    (G : Source.Glob E) (Fsrc : Source.Fr) (fuel : Nat)
-    (source : Source.EMState E srcΓ) (target : State C Γ)
-    (sa sd : Source.Idx srcΓ (.int ty)) (ta td : Idx Γ (.val .int))
-    (x y : Int) (hx : Range x) (hy : Range y)
-    (readA : source.1.get sa = .int x hx) (readD : source.1.get sd = .int y hy)
-    (targetA : TEnv.get ta target.env = lower x hx)
-    (targetD : TEnv.get td target.env = lower y hy)
-    (b L frame : Nat) (F : Evm.Frag Γ) (base : Nat → Fin Evm.W) (m : Evm.Machine)
-    (input : Evm.Memory.StateRepr L b frame F target base m)
-    (saved : List (Fin Evm.W))
-    (testCapacity : Backend.Scalar.stackBound (Backend.Scalar.zeroTest ⟨1, by decide⟩)
-      ((saved.length + 2 : Nat) : Int) = true)
-    (bodyCapacity : Backend.Scalar.stackBound [.op .SMOD] ((saved.length + 2 : Nat) : Int) = true) :
-    Evm.Memory.compileVal b F (expression (C := C) ta td) = some (selected (C := C) b F ta td) ∧
-    (Source.evalE G Fsrc (fuel + 3) (.binary .mod (.local sa) (.local sd))).run source =
-      ((Source.binVal Fsrc.checked .mod (.int x hx : Source.Val E.layout (.int ty))
-        (.int y hy)).map Source.RVal.val, source) ∧
-    Evm.ValOutT .int (TRes.ofOpt (BinOp.mod.evalT rfl (lower x hx) (lower y hy)))
-      (Evm.run (selected (C := C) b F ta td).code {m with stack := saved.map Evm.Word.val})
-      {m with stack := saved.map Evm.Word.val} ∧
-    Backend.Scalar.guarded (Backend.Scalar.zeroTest ⟨1, by decide⟩) [.op .SMOD]
-      Backend.Scalar.divisionFailure
-      (Backend.Scalar.encodeValue .int (lower x hx) :: Backend.Scalar.encodeValue .int (lower y hy) ::
-        saved.map (fun w => BitVec.ofNat 256 w.val)) =
-      some (Backend.Scalar.divisionOutcome .int (BinOp.mod.evalT rfl (lower x hx) (lower y hy))
-        (saved.map (fun w => BitVec.ofNat 256 w.val))) := by
-  have left : (Val.simple (.local ta) : Val C Γ .int).evalT target = .ok (lower x hx) :=
-    congrArg Except.ok targetA
-  have right : (Val.simple (.local td) : Val C Γ .int).evalT target = .ok (lower y hy) :=
-    congrArg Except.ok targetD
-  have runs := StatefulDivision.int_remainder (selected (C := C) b F ta td) input left right saved
-    testCapacity bodyCapacity
-  exact ⟨public_selection b F ta td,
-    source_locals G Fsrc fuel source sa sd x y hx hy readA readD, runs.1, runs.2.1⟩
-
-/-- Exact success machine, including arbitrary saved stack and every protected
-field. This symbolic machine law does not assert a numeric stack-capacity waiver. -/
 theorem selected_success (target : State C Γ) (a d : Idx Γ (.val .int))
     (x y : Int) (hx : Range x) (hy : Range y) (nonzero : y ≠ 0)
     (readA : TEnv.get a target.env = lower x hx)
@@ -113,26 +70,5 @@ theorem selected_zero (target : State C Γ) (a d : Idx Γ (.val .int))
   rw [expression, StatefulValues.binary_source left right rfl, target_zero x hx hz]
   rfl
 
-/-- Independent Source-local evaluation through the public-selected code.
-No desired Source execution, supplied CompiledVal or poststate is accepted. -/
-theorem origin_success {E : Source.Env} {srcΓ : Source.RCtx}
-    (G : Source.Glob E) (Fsrc : Source.Fr) (fuel : Nat)
-    (source : Source.EMState E srcΓ) (target : State C Γ)
-    (sa sd : Source.Idx srcΓ (.int ty)) (ta td : Idx Γ (.val .int))
-    (x y : Int) (hx : Range x) (hy : Range y) (nonzero : y ≠ 0)
-    (readA : source.1.get sa = .int x hx) (readD : source.1.get sd = .int y hy)
-    (targetA : TEnv.get ta target.env = lower x hx)
-    (targetD : TEnv.get td target.env = lower y hy)
-    (b L frame : Nat) (F : Evm.Frag Γ) (base : Nat → Fin Evm.W) (m : Evm.Machine)
-    (input : Evm.Memory.StateRepr L b frame F target base m) (tail : List Evm.Word) :
-    Evm.Memory.compileVal b F (expression (C := C) ta td) = some (selected (C := C) b F ta td) ∧
-    (Source.evalE G Fsrc (fuel + 3) (.binary .mod (.local sa) (.local sd))).run source =
-      (.ok (.val (.int (x.tmod y) (remainder_range x y hy nonzero))), source) ∧
-    ∃ w : Evm.Word, Evm.ReprV .int (lower (x.tmod y) (remainder_range x y hy nonzero)) w ∧
-      Evm.run (selected (C := C) b F ta td).code {m with stack := tail} =
-        .ok ({m with stack := tail}.push w) 0 :=
-  ⟨public_selection b F ta td,
-    source_locals_nonzero G Fsrc fuel source sa sd x y hx hy readA readD nonzero,
-    selected_success target ta td x y hx hy nonzero targetA targetD b L frame F base m input tail⟩
 
 end Solidity.Backend.PrimitivePackets.SignedMod

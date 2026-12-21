@@ -30,11 +30,5 @@ def Emits (code : Backend.Program) (offset : Nat) (input : Failure.Input) : Prop
       some ({machine with memory := Failure.Slice.putBytes machine.memory offset input.bytes},
         some input.observation)
 
-/-- The immutable outcome is obtained before restoring the local checkpoint.
-A producer of this predicate still owes its source/physical representation link. -/
-def Unwinds {P T : Type} (checkpoint : Failure.Local.Checkpoint P T)
-    (live : Failure.Local.Journal P T) (offset : Nat) (payload : Roadmap.Bytes) : Prop :=
-  Failure.Local.execute checkpoint offset (.custom payload) live =
-    some (Failure.Local.restore checkpoint, .revert payload)
 
 end Solidity.Backend.FailurePaths

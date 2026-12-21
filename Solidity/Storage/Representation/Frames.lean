@@ -147,15 +147,6 @@ theorem ValueRep.frame {T : Ty} {v : SVal T} {t : STy} {l x : Loc} {w : Store}
   intro eq
   exact outside (eq ▸ hy)
 
-theorem mapping_entry_frame {T : Ty} {v : SVal T} {t u : STy} {l x : Loc}
-    {k k' : Nat} {w : Store} (h : ValueRep v t (.hash k l 0) w)
-    (different : k ≠ k') (touched : Occ u (.hash k' l 0) x) (new : Semantics.Word) :
-    ValueRep v t (.hash k l 0) (write w x new) :=
-  h.frame (fun hx => occ_keys_disjoint different hx touched) new
 
-theorem array_element_header_frame {T : Ty} {v : SVal T} {t : STy} {l : Loc} {i : Nat}
-    {w : Store} (h : ValueRep v t (.data l (i * t.size)) w) (new : Semantics.Word) :
-    ValueRep v t (.data l (i * t.size)) (write w l new) :=
-  h.frame (fun hx => occ_darr_len_elem hx) new
 
 end Solidity.Storage.Representation

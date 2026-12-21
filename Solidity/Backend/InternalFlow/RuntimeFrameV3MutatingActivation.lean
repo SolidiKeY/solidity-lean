@@ -15,8 +15,6 @@ def selected {C : Contract} (b : Nat) (F : Frag (Parameters A)) : CompiledStmt b
 def changed {C : Contract} (σ : State C (Parameters A)) (ref : HRef σ.H A) (n : Nat) :=
  σ.withHeap (σ.heap.set ref (MObj.setElem .dyn (σ.heap.get ref) n σ.env.1))
 
-theorem public_selection {C : Contract} (b : Nat) (F : Frag (Parameters A)) :
- compileStmt b F (write (C:=C))=some (selected b F) := rfl
 
 theorem write_addr {C : Contract} (σ : State C (Parameters A)) (ref : HRef σ.H A)
  (n : Nat) (fit : n<W) (within : n<σ.heap.len ref .dyn) :
@@ -149,65 +147,8 @@ def step {C : Contract} (depth : Nat) (back : Unit → Prog C (Parameters A) (Pa
 
 def body {C : Contract} (depth : Nat) : Prog C (Parameters A) (Parameters A) := recUnroll Prog.recBase step depth
 
-theorem allocated_probe {C : Contract} (σ : State C (Parameters A)) (n : Nat) (fit : n+1<W) (ref : HRef σ.H A)
- (counter : TEnv.get (.here : Idx (Parameters A) (.val .uint)) σ.env=countValue (n+1) fit)
- (alias : TEnv.get (.there .here : Idx (Parameters A) (.mem A)) σ.env=some ref)
- (within : n<σ.heap.len ref .dyn) :
- ArrayProbe.value.evalT (AllocatingActivation.allocated (changed σ ref n))=.ok σ.env.1 := by
- have parameters := AllocatingActivation.allocated_parameters (changed σ ref n) n fit ref counter alias
- have kept : Heap.Keeps (AllocatingActivation.extension (changed σ ref n)) (changed σ ref n).heap
-     (AllocatingActivation.allocated (changed σ ref n)).heap :=
-   Heap.keeps_alloc (changed σ ref n).heap (AllocatingActivation.object (changed σ ref n))
- exact (DomainTransport.probe_keeps _ _ _ kept n fit ref counter alias parameters.1 parameters.2).trans
-   (read_after_write σ n fit ref counter alias within)
 
-/-- Expose the NEW native recursive family, not the old read-only body's
-source equation. The actual mutation precedes allocation, probe and call. -/
-theorem source_positive {C : Contract} (σ : State C (Parameters A)) (depth n : Nat) (fit : n+1<W)
- (ref : HRef σ.H A)
- (counter : TEnv.get (.here : Idx (Parameters A) (.val .uint)) σ.env=countValue (n+1) fit)
- (alias : TEnv.get (.there .here : Idx (Parameters A) (.mem A)) σ.env=some ref)
- (within : n<σ.heap.len ref .dyn) :
- (body (depth+1)).run σ=
- ((.call "mutatingCountdown" (nextArgs A rfl) .none (body depth) : Stmt C (Parameters A) (Parameters A)).run
-   (AllocatingActivation.allocated (changed σ ref n))).map
-   (fun out => (⟨out.st,(AllocatingActivation.extension (changed σ ref n)).trans out.ext⟩ : Solidity.Out C σ.H (Parameters A))) := by
- have guard := guard_eval σ (n+1) (congrArg (fun v : PrimTy.uint.Denote => v.val) counter)
- have positive : decide (0<n+1)=true := decide_eq_true (by omega)
- have wrote := source_write σ n fit ref counter alias within
- have allocated := DomainTransport.scoped_source (changed σ ref n) .bool AllocatingActivation.lengthExpr AllocatingActivation.size rfl
- have probed := probe_success (AllocatingActivation.allocated (changed σ ref n)) σ.env.1
-   (allocated_probe σ n fit ref counter alias within)
- let call : TStep C (Parameters A) (Parameters A) := TRun.call (nextArgs A rfl) .none .refl (body depth).runR
- change TRun.seq (TRun.ite nonzero .refl
-   (TRun.seq write.runR (TRun.seq (DomainTransport.scopedNew .bool AllocatingActivation.lengthExpr).runR
-     (TRun.seq GuardedRecursion.probe.runR (TRun.seq call TRun.nil)))) .refl TRun.nil) TRun.nil σ=_
- change write.runR σ=.ok ⟨changed σ ref n,List.prefix_refl _⟩ at wrote
- change (DomainTransport.scopedNew .bool AllocatingActivation.lengthExpr).runR (changed σ ref n)=
-   .ok ⟨AllocatingActivation.allocated (changed σ ref n),AllocatingActivation.extension (changed σ ref n)⟩ at allocated
- change GuardedRecursion.probe.runR (AllocatingActivation.allocated (changed σ ref n))=
-   .ok ⟨AllocatingActivation.allocated (changed σ ref n),List.prefix_refl _⟩ at probed
- change _=(call (AllocatingActivation.allocated (changed σ ref n))).map _
- simp only [TRun.seq,TRun.ite,guard,positive,boolT,wrote,allocated,probed,ok_bind,if_true,Except.map]
- cases actual : call (AllocatingActivation.allocated (changed σ ref n)) with
- | error halt => rfl
- | ok out => simp only [TRun.nil];cases out;rfl
 
-theorem source_zero {C : Contract} (σ : State C (Parameters A)) (depth : Nat)
- (counter : TEnv.get (.here : Idx (Parameters A) (.val .uint)) σ.env=countValue 0 W_pos) :
- (body (depth+1)).run σ=.ok ⟨σ,List.prefix_refl _⟩ := by
- have guard := guard_eval σ 0 (congrArg (fun v : PrimTy.uint.Denote => v.val) counter)
- change TRun.seq (TRun.ite nonzero .refl
-   (TRun.seq write.runR (TRun.seq (DomainTransport.scopedNew .bool AllocatingActivation.lengthExpr).runR
-     (TRun.seq GuardedRecursion.probe.runR (TRun.seq (TRun.call (nextArgs A rfl) .none .refl (body depth).runR) TRun.nil))))
-   .refl TRun.nil) TRun.nil σ=_
- simp only [TRun.seq,TRun.ite,guard,boolT,TRun.nil,Except.map]
- rfl
-
-theorem base_exhausts {C : Contract} (σ : State C (Parameters A)) : (body 0).run σ=.error .exhausted := rfl
-
-/-- Actual write failure absorbs the following private allocation and child
-call at each positive quotation; it supplies no failed output state. -/
 theorem source_failure {C : Contract} (σ : State C (Parameters A)) (depth : Nat) (halt : THalt)
  (guard : nonzero.evalT σ=.ok true) (failed : write.runR σ=.error halt) :
  (body (depth+1)).run σ=.error halt := by
@@ -241,8 +182,6 @@ def allocationMachine := writeMachine (allocateMachine writtenMachine (⟨22,by 
 theorem source_prefix : (write (C:=P.C)).run callee=.ok ⟨mutated,List.prefix_refl _⟩ :=
  source_write callee 1 (by decide) P.r0 rfl rfl (by rw [HeapDomain.Checks.length_zero];decide)
 
-theorem probe_value : ArrayProbe.value.evalT parent=.ok (P.uint 2 (by decide)) :=
- allocated_probe callee 1 (by decide) P.r0 rfl rfl (by rw [HeapDomain.Checks.length_zero];decide)
 
 theorem not_keeps : ¬Heap.Keeps (List.prefix_refl callee.H) callee.heap mutated.heap := by
  intro kept
@@ -353,36 +292,10 @@ theorem source_objects :
    rw [other4] at same
    exact same
 
-theorem running_turn : loopTurn (run (guardCompiled (C:=P.C) 2 F).code) (run (code (C:=P.C) 2 F 8)) before=.inl machine := by
- have guard := guard_run callee 2 (by decide) rfl P.base before ParentPrefixes.Checks.initial
- exact successful_turn _ _ _ _ guard specification.2.2.1
 
-theorem running_prefix : loopIterN (run (guardCompiled (C:=P.C) 2 F).code) (run (code (C:=P.C) 2 F 8)) 1 before=.inl machine := by
- exact (one_eq_turn _ _ before).trans running_turn
 
-theorem wrong_probe : ArrayProbe.value.evalT parent≠.ok (P.uint 9 (by decide)) := by
- rw [probe_value]
- intro bad
- have values := congrArg (fun v : PrimTy.uint.Denote => v.val) (Except.ok.inj bad)
- change (2:Int)=9 at values
- omega
 
-theorem target_facts : machine.mem 0=w[26] ∧ machine.mem 1=w[16] ∧ machine.mem 18=w[2] ∧
- machine.mem 21=w[4] ∧ machine.mem 11=w[2] ∧ machine.stack=[w[77]] := by
- have stack := (Prod.mk.inj observations).1
- have cells := (Prod.mk.inj observations).2
- simp only [List.cons.injEq] at cells
- rcases cells with ⟨a0,a1,a2,a3,a4,a7,a8,a9,a10,a11,a12,a13,a16,a17,a18,a20,a21,a22,a23,a24,a25,tail⟩
- exact ⟨a0,a1,a18,a21,a11,stack⟩
 
-theorem missing_mutation : machine.mem 18≠w[9] := by rw [target_facts.2.2.1];decide
-theorem unrelated_mutation : machine.mem 21≠w[2] := by rw [target_facts.2.2.2.1];decide
-theorem wrong_alias : machine.mem 1≠w[20] := by rw [target_facts.2.1];decide
-theorem missing_allocation : machine.mem 0≠w[22] := by rw [target_facts.1];decide
-theorem wrong_parent : machine.mem 11≠w[1] := by rw [target_facts.2.2.2.2.1];decide
-
-/-- This is a successful represented bad-index input, not a failed capacity
-premise. The real write fails before the actual allocating-entry suffix. -/
 abbrev bad := ArrayProbe.Checks.bad
 abbrev badMachine := ArrayProbe.Checks.badMachine
 

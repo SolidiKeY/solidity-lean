@@ -118,17 +118,6 @@ theorem assignment_transport {E : Source.Env} {srcΓ : Source.RCtx}
   rw [readA,family.read a x hx readA] at post
   exact post
 
-theorem assignment_extension {C : Contract} {Γ Δ : Ctx}
-    (bits : Nat) (valid : bits % 8 = 0 ∧ 8 ≤ bits ∧ bits ≤ 256)
-    (target : State C Γ) (i a : Idx Γ (.val .uint))
-    (x : Int) (hx : Source.IntTy.u256.lo ≤ x ∧ x ≤ Source.IntTy.u256.hi)
-    (read : TEnv.get a target.env = integerValue Source.IntTy.u256 x hx)
-    (thin : Thin Γ Δ) (extra : TEnv C target.H Δ) :
-    ((assignedOperand bits i a).wk thin).run (target.lift thin extra) =
-      liftedT₂ thin extra (.ok ((⟨target.setLocal i (integerValue Source.IntTy.u256 x hx),List.prefix_refl _⟩ : Out C target.H Γ),
-        SVal.prim (integerValue (ty bits valid) ((ty bits valid).wrap x) ((ty bits valid).wrap_mem x)))) := by
-  rw [DeferredSource.Operand.run_wk,assigned_run target bits valid i a x hx read]
-  rfl
 
 
 end Solidity.Lowering.V07.UnsignedCasts

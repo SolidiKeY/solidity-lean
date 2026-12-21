@@ -61,19 +61,6 @@ theorem capture_noExh {p : PrimTy} (name : Var) (t : Tm C Γ (.val p))
   apply Upd.exh_of_pushFree
   simp only [CallResultCapture.capture, Upd.pushFree, Rhs.pushFree, hp, Bool.true_and]
 
-/-- The existing concrete summary certificate supplies no-push internally.
-This is not an additional source-call validity premise. -/
-theorem summary_term_pushFree {ps Γf : Ctx} {r : Var} {j : Idx Γ (.val .uint)}
-    {args : Args C Γ ps} {body : Prog C ([.val .uint] ++ ps) Γf}
-    {t : Tm C Γ (.val .uint)}
-    (h : CallRet.summary? args (.val .uint r (some j)) body =
-      some (Upd.nil.snoc (.local j (.val t)))) (σ : State C Γ) :
-    t.pushFree = true := by
-  have hu : (Upd.nil.snoc (.local j (.val t))).pushFree = true :=
-    (CallRet.summary_agrees h σ).2.2
-  simpa only [Upd.pushFree, UpdElem.pushFree, Rhs.pushFree, Bool.true_and] using hu
-
-/-- The actual captured result is the code stored at the original input. -/
 def returnedEq : Fml C (.val .uint :: .val .uint :: .oldNet :: Γ) :=
   CallFunctionGraph.equalZ
     (.netOf (.there (.there .here)) (.pvV (.there .here)))

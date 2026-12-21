@@ -221,7 +221,7 @@ signature (name, parameters, returns) in the code group of a parsed object
 (`Cd`: `Census_134_deployed`, `Cc`: `Census_134`, `Ld`: `LinkedMath_14_deployed`),
 and to `none` when that object does not define it. The membership's type fixes
 the signature, so a wrong position does not elaborate; what the bodies are is
-proved in `SolcValidation/IrCensusTransfer.lean`.
+proved in SolcValidation/IrCensusTransfer.lean.
 -/
 namespace Solidity.SolcValidation.IrSyntax
 open Solidity.SolcValidation

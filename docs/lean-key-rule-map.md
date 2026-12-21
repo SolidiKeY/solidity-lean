@@ -423,7 +423,6 @@ Constructors of `PortedMemoryTaclet` (`Calculus/PortedMemory.lean`), lines `Stmt
 | — | `PaymentWorld` / payment source frame | source boundary, not a taclet | Existing create/call/paidRun compose typed returned handles, actual receive selection/body and settlement. Send true has an actual receive witness; completed failure preserves the pre-receive world, transfer transports actual halt bytes, and atomic failure preserves the original world. `PaymentPlan`/`PaymentImport` bind complete original source declarations and IDs; numerical stipend/gas and compiler agreement remain independent bytecode evidence. Full-gas source calls are not coerced into stipend rules. |
 | — | `PaymentConditions` exact family | explicit conditional semantics | Funding and absent/ok recipient alternatives; transfer success/refusal iff; exact send states/flag, deterministic universal diamond iff, unique refused callback outcome, callback-send necessity/sufficiency. Existing operational/callback judgments are unchanged. Human-approved conditional account does not claim the original unconditional taclet. |
 | — | `ProvesC.transferD`, `ProvesC.transferDetD` | conditional Lean adaptation | Existing normality formula `¬ [r.transfer(a);] false` for the same simple operands supplies acceptance. Callback: diamond booking exit invariant and diamond booking/havoc continuation; deterministic: diamond booking continuation only. Soundness in `Calculus/CallbackSound/Payments.lean`; recognized by `CallbackDerive`, not `Taclet.toStep`. No unconditional SolKey transfer diamond claim. |
-| — | `PaymentWitness.sendNoCallbackDiamond`, `PaymentWitness.sendWithCallbackDiamond` | semantic witnesses | Separate from registered taclets: exact deterministic send outcome, and callback diamond sufficiency requiring exit, successful resumption and failure continuations. `Examples/Tactics/PaymentWitness.lean` checks accepted-but-failed full-gas sends and the stipend/full-gas fork distinction. |
 | `(bool ok, ) = a.call{value: v}("")` | — | front end | not a taclet: solkey's parser lowers exactly this shape to `bool ok = a.send(v);` (`SolJSONParser.isValueCall`); Lean keeps it, a send with all the gas (`Stmt.send`'s `full`, the solc import's `valueCall?`, `sol{ (bool ok, ) = a.call{value: v}(""); }`). **Deviation from solkey**, its bug 5: a value call forwards all gas, so its callee may call back under `transferSemantics:noCallback` too (`ValidT .noCallback`, `Stmt.forksIn`, `docs/options.md`); the send rules apply under `Fml.Valid`, which reads every callee as keeping the state |
 
 ## External calls (`try`/`catch`)
@@ -468,7 +467,6 @@ does not claim coverage of the wider upstream syntax.
 |---|---|---|---|
 | `useContract_g` (planned: one per specified function, behind `functionTreatment:contract`; not at the pin) | `useContract` (`Calculus/FunContract.lean`) | ⊢ rule | a derived theorem, sound from the typed run (`useContract_of_valid`, from `FunContract.ofValid`), not a `Taclet`. Goals "pre" `[ params := args ] requires` and "post" `[ params := args ] {old := storage ‖ oldNet := net} {havoc} ∀ T r. (ensures → [ res = r; ..ω ] φ)`, `{havoc}` for a `nonpayable` callee only (`Fml.anonC`; `pure`/`view` by `Prog.within`). Box only |
 | the obligation `requires -> [g(args)@C] ensures` (planned) | `FunContract.obligation` (the formula), `FunContract.ofValid` (a contract from its proof) | — | over the callee's block `T r; body`, the parameters free; `ensures ∧ typed(r)` (KeY's `inUInt(result)`) |
-| `SpecCompiler.visitAdd`, `visitMul` (`+`, `-`, `*` as KeY's on `int`; `/`, `%` as `div`, `mod`, `intHeader.key`, `intDiv.key`) | `Calculus/SurfaceSpec.lean` (a clause's arithmetic at its operands' Solidity type, checked) | deviation | SolKey reads a clause's arithmetic over unbounded KeY `int` (a `uint` parameter's quantifier range, `SpecCompiler.range`, is `>= 0` with no upper bound); Lean reads it as checked `uint256`/`int256` (but beside `net(a)`): an overflowing term halts, and a relation or an `==` with one halting side is false. Where no intermediate of a clause leaves its type's range, the readings agree on `+`, `-`, `*` and on `/`, `%` of nonnegative operands with a nonzero divisor; where one does, they can differ (the witnesses) or still agree (the control). They also differ without overflow on signed `/`, `%` (Lean truncates, `Int.tdiv`/`Int.tmod`; KeY's `div`/`mod` are Euclidean: `-7 / 2` is `-3` against `-4`) and on a zero divisor (Lean halts; KeY's `div(a, 0)` is unspecified). Witnesses: OpenZeppelin's `ceilDiv` (`r * b >= a` at `a = 2²⁵⁶ - 1`, `b = 2`) and `average` (`r == (a + b) / 2` at `a = b = 2²⁵⁶ - 1`), refuted under Lean's reading and true under SolKey's; control `tryAdd`, proved here and true for every argument over `Int` (`Examples/Tactics/SpecArithReading.lean`, `docs/solc-alignment.md`). Not repaired: changing the reading is a semantic change |
 
 ## Update algebra (`updateRules.key`)
 
@@ -700,7 +698,6 @@ names"), with the lemma it restates.  A name is an identity term: KeY's
 | — (Lean only: a guard of a memory) | `guardQ`, `guardL`, `seqMemL`: a guard `d; a` read as the words its memory's returning comes to, a word the closer folds to `true` dropped | `guardQ_sound`, `guardL_eval`, `seqMemL_eval` | — | used |
 | — (Lean only: solkey names a copy's root by a Skolem `freshIdp`) | `copyRes` (`Op2.memRes`'s `.copy` arm, applied at formation by `foldRead2`): a copy's root `copy(M, S)` read as `copy(stripW(M), S)`, the memory without its writes (`LTm.stripW`), guarded by the words `M`'s writes land on (`seqMemL`); the copy's laws read such a root at the node that copies it (`LTm.onSpineS`, `LTm.base_eval`, `LTm.unstripAddr`), and a memory's own landing guard is read as its words (`UpdElem.toLS`) | `copyRes_eval`, `LTm.stripW_eval`, `SVal.copyStToM_id_eq`, `LTm.read_unstrip` | — | used |
 | — (solkey's `keccak256` is uninterpreted) | `keccakRes`, `keccakAt` (`Op2.memRes`'s `.keccak` arm): a byte string whose length (`lenAtN`) and every byte (`memReadN` at `t[i]`) read down the memory to literals (`LTm.litIn?`), at most `keccakMaxBytes` (64), hashes to `keccakBytes` of them, evaluated by the kernel; `orElse` the symbol where the memory does not return | `keccakAt_eval` (`keccakWords_spec`, `eval_read_mat`, `eval_mlen_some`) | — | Lean only: a locally built byte string's hash under `⟨⟩`, two allocations of the same literal bytes hash equal (`Examples/Tactics/Hashing.lean`, `hashTwiceDiamond`, `abcHash`, `twoAllocations`) |
-| — (Lean-only M7 composition; no new taclet) | `WrittenMemory.hashEq_afterT_iff`: equal hash inputs inside actual memory-update landings, under the formula’s existing finite premise; `HashInputReduction.cut` composes a certified intrinsic input formula with the existing memory cut | `hashFree_lands`, `hashEq_iff_input`, `hashInput_write_index`, `Fml.hoist_holds`, `Fml.mxTop_holds` | existing `HashKind.apply_congr` / `Grown.hashId_of_input` | `Examples/DecisionWrittenMemory.lean`; exact written-equality schema realized by `HashWrittenRealize` and tried last by `decideHash`; target unchanged; general negative-array production remains open |
 | — (Lean only: a read walks every write) | `memFuel`: a read walks at most 256 writes and allocations down, then is kept | — | — | used |
 
 ## The data-structure theories
@@ -1188,7 +1185,7 @@ no concrete Y09.02 rule/notation/printer registration or completeness claim):
 `canonicalJoint_geometry`, `canonicalJoint_sequential`,
 `canonicalJointRetained_geometry`, `canonicalJoint_raw_reencode` in
 `Solidity/Yul/Views/MemoryTransport.lean`, `Solidity/Yul/Views/JointMemory.lean`,
-`Solidity/Yul/Views/JointPlacement.lean`, `Solidity/Yul/Views/JointSequential.lean`, `Solidity/Yul/Views/JointRetained.lean`, `Solidity/Yul/Views/JointRaw.lean`.
+Solidity/Yul/Views/JointPlacement.lean (deleted; no longer checked), Solidity/Yul/Views/JointSequential.lean (deleted; no longer checked), Solidity/Yul/Views/JointRetained.lean (deleted; no longer checked), Solidity/Yul/Views/JointRaw.lean (deleted; no longer checked).
 Premises/scope and evidence: [VY2 checkpoint](feature-work/inline-assembly-vy2.md#joint-ordinary-memory-writeback-2026-10-31).
 
 
@@ -1199,11 +1196,11 @@ no actual Y09.02 calculus/notation/printer completeness claim):
 `inventoryStateWriteback_view`, `inventoryStateWriteback_reads`,
 `runInventoryUpdates_perm`, `runInventoryUpdates_repeat`. Modules:
 `Solidity/Yul/Views/OwnedInventory.lean`,
-`Solidity/Yul/Views/InventoryRealization.lean`,
-`Solidity/Yul/Views/InventorySequential.lean`,
+Solidity/Yul/Views/InventoryRealization.lean (deleted; no longer checked),
+Solidity/Yul/Views/InventorySequential.lean (deleted; no longer checked),
 `Solidity/Yul/Views/InventoryUnchanged.lean`,
-`Solidity/Yul/Views/InventoryView.lean`,
-`Solidity/Yul/Views/InventoryOrder.lean`.
+Solidity/Yul/Views/InventoryView.lean (deleted; no longer checked),
+Solidity/Yul/Views/InventoryOrder.lean (deleted; no longer checked).
 Premises/boundaries: [VY2 checkpoint](feature-work/inline-assembly-vy2.md#finite-owned-memory-inventory-2026-11-01).
 
 
@@ -1213,7 +1210,7 @@ VY2 computed-inventory preparation (Lean-only, no SolKey taclet, no new Yul admi
 `enumeratedMemoryWriteback_MemOK`, `enumeratedMemoryWriteback_view`,
 `enumeratedMemoryWriteback_reads`, `enumeratedMemoryWriteback_reserved`,
 `enumeratedMemoryWriteback_sequential`. Modules:
-`Solidity/Yul/Views/HeapPreparationMemOK.lean`,
+Solidity/Yul/Views/HeapPreparationMemOK.lean (deleted; no longer checked),
 `Solidity/Yul/Views/HeapEnumerationLaws.lean`,
 `Solidity/Yul/Views/EnumeratedMemory.lean`.
 These are constructive canonical preparation/source component theorems with real
@@ -1283,6 +1280,5 @@ no `dl{}` rule printer, frontend admission or source embedding is certified.
 
 | Declaration (`Solidity.Yul.World.AdapterRules`) | SolKey correspondence | Checked premises and scope |
 |---|---|---|
-| `log_loaded_continuation` | None; Lean-only extension (YQ5) | Nonstatic and actual payload read; constructive normal `LogStep` witness in `Solidity/Yul/World/LogPortRules.lean`. |
 | `log_loaded_box` | None; Lean-only extension (YQ5) | Same real premises; complete emitted observer and unchanged memory for every normal continuation. |
 | `log_missing_box` | None; Lean-only extension (YQ5) | Actual missing payload read; no normal continuation, without classifying exceptional halt. |

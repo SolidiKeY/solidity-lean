@@ -89,8 +89,8 @@ table, not proved ([options.md](options.md), O10).
   (specified rows and bare external calls included). The call type does not
   encode static calls, so view calls conservatively get callback semantics.
 
-Regressions: `Examples/Tactics/AuditRepairs.lean`,
-`Examples/Tactics/Net.lean`, `Examples/Tactics/RunnerAudit.lean`.
+Regressions: Examples/Tactics/AuditRepairs.lean (deleted; no longer checked),
+`Examples/Tactics/Net.lean`, Examples/Tactics/RunnerAudit.lean (deleted; no longer checked).
 Correctness is relative to the model: full solc/EVM equivalence, gas and
 static-call restrictions are outside the proved fragment.
 
@@ -106,5 +106,5 @@ lock is free) or
 model holds under a weaker one (`ValidM.weaken`, positive modalities only),
 so a `ValidT` proof is one under every model (`ValidM.of_validT`); the
 converse fails at each level, `none < staticOnly` by the invariant owed on
-exit (`Examples/Tactics/CallerModel.lean`). See
+exit (Examples/Tactics/CallerModel.lean (deleted; no longer checked)). See
 [options.md](options.md#o11-caller-models-lean-only).

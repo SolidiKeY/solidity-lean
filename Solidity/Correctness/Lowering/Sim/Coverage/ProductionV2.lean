@@ -15,11 +15,6 @@ open Solidity.Goals.Shrink.Lowering
 def ProductionV2 [FreshNames] (b : Body) (u : Emitted) : Prop :=
   Lowered b u ∧ Checker.ElaborationReceipt u.output ∧ ThreadedV2 b u
 
-theorem ProductionV2.toProduction [FreshNames] {b : Body} {u : Emitted}
-    (h : ProductionV2 b u) : Production b u :=
-  ⟨h.1, h.2.1, h.2.2.toThreaded⟩
-
-/-- Coverage at the versioned production boundary; acceptance is unchanged. -/
 def TotalV2 [FreshNames] (D : Diagram) : Prop :=
   ∀ (b : Body) (u : Emitted), ProductionV2 b u → Accepted u →
     ∃ b' : Body, b'.SameInput b ∧ ∃ m, D.Assoc b' u m

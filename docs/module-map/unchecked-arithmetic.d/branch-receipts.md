@@ -1,5 +1,3 @@
-| `Correctness/Lowering/Sim/CoverageBranch.lean` | Exact child execution receipts compose through lists, branch reader isolation and local restoration, and typed scope chaining; actual block-arm specialization requires `Goals.elabKernelTotal`. |
-| `Examples/Lowering/Sim/CoverageBranch.lean` | Two effectful child executions retain fresh indices and memo updates, restore entry locals, observe the branch reader, and chain into a typed block. |
 
 `Children` supplies individual executions with intermediate locals, counters
 and memos. `chain_cons` checks placement at each exact context and outgoing

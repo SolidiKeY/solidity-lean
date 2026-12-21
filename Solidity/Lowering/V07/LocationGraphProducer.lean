@@ -135,13 +135,5 @@ def produce (origin : Name) (E : Source.Env) (loc : Source.DataLoc) :
     else none
   else none
 
-/-- Exact frozen P8a source origin; no alternative source contract or evaluator. -/
-def produceAccepted {S : Solidity.Lowering.P8.P8a.Spec}
-    {reference : Solidity.Lowering.P8.P8a.OperationalReference}
-    {origins : Solidity.Lowering.P8.P8a.SourceOrigins S} {roots : Solidity.Lowering.P8.P8a.RootModel S}
-    (producer : Solidity.Lowering.P8.P8a.Producer S reference origins roots)
-    (i : S.Input) (r : S.Resolved) (h : producer.admission.frontend i = some r)
-    (art : Roadmap.Artifact) (origin : Name) (loc : Source.DataLoc) :=
-  produce origin (P8Bindings.acceptedSource producer i r h art).1 loc
 
 end Solidity.Lowering.V07.LocationGraphProducer

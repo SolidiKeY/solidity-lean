@@ -84,15 +84,6 @@ theorem mem_inheritedFns {E : Env} {c x : String} {d : Decl} :
     obtain ⟨b', hb', hd''⟩ := List.mem_flatMap.mp hd'
     exact hs b' hb' d' hd''
 
-/-- The first scope's functions are never hidden. -/
-theorem first_sub_inheritedFns {E : Env} {c x b : String} {post : List String}
-    (h : E.chain c = b :: post) : ∀ d, d ∈ E.visibleFns c b x → d ∈ E.inheritedFns c x := by
-  intro d hd
-  exact mem_inheritedFns.mpr ⟨[], b, post, by rw [h]; rfl, hd, fun _ hb' => nomatch hb'⟩
-
-/-- **Extends S01's lookup**: every function S01's `Env.lookup` finds in a
-contract scope of `c`'s linearization, callable from `c`, is in the
-inherited overload set. -/
 theorem lookup_sub_inheritedFns {E : Env} {c x : String} {d : Decl}
     (hd : d ∈ E.lookup (Option.some c) x) (hf : d.kind = .function)
     (hc : d.callableFrom (Option.some c) = true) (hs : d.scope ≠ Option.none) :

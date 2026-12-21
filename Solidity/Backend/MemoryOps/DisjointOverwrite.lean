@@ -96,31 +96,6 @@ theorem overwriteTwo_comm {H : HTy} {R Q : RefTy} {E F : Ty} (hp : Heap H)
     Heap.get_set_ne hp q r hne.symm]
   exact heap_set_comm hp r q _ _ hne
 
-/-- The second, distinct write retains the first destination object. -/
-theorem overwriteTwo_first {H : HTy} {R Q : RefTy} {E F : Ty} (hp : Heap H)
-    (r : HRef H R) (a : ArrTy R E) (offset : Nat) (payload : List (MVal H E))
-    (h : offset + payload.length ≤ hp.len r a)
-    (q : HRef H Q) (b : ArrTy Q F) (offset' : Nat) (payload' : List (MVal H F))
-    (h' : offset' + payload'.length ≤ hp.len q b) (hne : r.id ≠ q.id) :
-    (overwriteTwo hp r a offset payload h q b offset' payload' h' hne).get r =
-      (overwriteSlice hp r a offset payload h).get r := by
-  unfold overwriteTwo
-  exact overwriteSlice_frame _ q r b offset' payload' _ hne.symm
-
-/-- All other objects are unchanged by both writes. -/
-theorem overwriteTwo_frame {H : HTy} {R Q T : RefTy} {E F : Ty} (hp : Heap H)
-    (r : HRef H R) (a : ArrTy R E) (offset : Nat) (payload : List (MVal H E))
-    (h : offset + payload.length ≤ hp.len r a)
-    (q : HRef H Q) (b : ArrTy Q F) (offset' : Nat) (payload' : List (MVal H F))
-    (h' : offset' + payload'.length ≤ hp.len q b) (hne : r.id ≠ q.id)
-    (s : HRef H T) (hr : r.id ≠ s.id) (hq : q.id ≠ s.id) :
-    (overwriteTwo hp r a offset payload h q b offset' payload' h' hne).get s = hp.get s := by
-  unfold overwriteTwo
-  rw [overwriteSlice_frame _ q s b offset' payload' _ hq,
-    overwriteSlice_frame hp r s a offset payload h hr]
-
-/-- Every published typed memory path observes the same result in either
-order, including nested aliases, reference-valued results and reverts. -/
 theorem overwriteTwo_path {C : Contract} {Γ : Ctx} {R Q : RefTy} {E F T : Ty}
     (σ : State C Γ) (r : HRef σ.H R) (a : ArrTy R E) (offset : Nat)
     (payload : List (MVal σ.H E)) (h : offset + payload.length ≤ σ.heap.len r a)

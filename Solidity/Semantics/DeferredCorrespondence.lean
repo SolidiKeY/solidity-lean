@@ -257,13 +257,5 @@ theorem callProgram_direct_iff {ps Γf : Ctx} {E : Ty} {σ : State C Γ}
       DirectCall J σ f args r body e o :=
   (callProgram_iff f args r body e).trans (call_capture_iff f args r body e)
 
-theorem directCall_run {ps Γf : Ctx} {E : Ty} (σ : State C Γ)
-    (f : Name) (args : Args C Γ ps) (r : Var)
-    (body : Prog C ([.alias (.array E)] ++ ps) Γf) (e : Operand C Γ E) :
-    DirectCall J σ f args r body e (.ofRes (runCall args r body e σ)) ∨
-      DirectCall J σ f args r body e .violated :=
-  (execCall_run σ f args r body e).elim
-    (fun h => .inl ((call_capture_iff f args r body e).mp h))
-    (fun h => .inr ((call_capture_iff f args r body e).mp h))
 
 end Solidity.DeferredSource.Callback

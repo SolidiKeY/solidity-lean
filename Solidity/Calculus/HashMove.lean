@@ -147,9 +147,6 @@ theorem swUp_level {t : LTy} : (m : Nat) → (j : Idx (Ctx.sw Γ) t) → (swUp m
     show (Idx.there (swUp m j) : Idx (Ctx.sw (List.replicate (m + 1) (.val .uint) ++ Γ)) t).level = _
     rw [Idx.level_there, swUp_level m j]
 
-theorem swUp_sw {R : RefTy} (i : Idx Γ (.mem R)) : (m : Nat) → swUp m i.sw = (i.wk (Thin.dropN m)).sw
-  | 0 => rfl
-  | m + 1 => congrArg Idx.there (swUp_sw i m)
 
 theorem envOfSw_set {H : HTy} (j : Idx (Ctx.sw Γ) (.val .uint)) (v : PrimTy.uint.Denote) :
     (m : Nat) → (es : Fin m → PrimTy.uint.Denote) → (e : TEnv C H (Ctx.sw Γ)) →

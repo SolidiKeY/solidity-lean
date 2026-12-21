@@ -84,10 +84,6 @@ theorem boolEncodingRun_append (s : BoolEncodingJournal) (xs ys) :
 def boolEncodingEndTx (s : BoolEncodingJournal) : BoolEncodingJournal :=
   ⟨fun key => if key.transient then canonicalTrueByte else s.cells key,[]⟩
 
-theorem boolEncodingEndTx_persistent (s) (key) (bank : key.transient=false) :
-    (boolEncodingEndTx s).cells key=s.cells key := by simp only [boolEncodingEndTx,bank,Bool.false_eq_true,if_false]
 
-theorem boolEncodingEndTx_transient (s) (key) (bank : key.transient=true) :
-    (boolEncodingEndTx s).cells key=canonicalTrueByte := by simp only [boolEncodingEndTx,bank,if_true]
 
 end Solidity.Yul.Views

@@ -102,11 +102,6 @@ examples' transfers to read. -/
 def _root_.Solidity.State.exampleStore : State StandardExample [] :=
   freshState StandardExample (balance := PrimTy.ofIntD .uint 1000000000)
 
-/-- `TestSuite` fresh, with funds like `State.exampleStore`. -/
-def _root_.Solidity.State.testSuiteStore : State TestSuite [] :=
-  freshState TestSuite (balance := PrimTy.ofIntD .uint 1000000000)
-
-/-- An integer read at the type `p`, or the error `#run` reports. -/
 def ofIntE (p : PrimTy) (n : Int) : Except String p.Denote :=
   match PrimTy.ofInt? p n with
   | some v => pure v
@@ -165,14 +160,6 @@ def localVals {C : Contract} {H : HTy} {Γ : Ctx} (names : List Var)
     (e : TEnv C H Γ) : List (Var × Semantics.CallValue) :=
   (names.zip (localCells Γ e)).filterMap fun (x, _, c) => c.map fun v => (x, .ofTyped v.2)
 
-/-- What the value local `x` holds after `P` runs from `σ` (`Prog.runT`):
-`none` where the end state has no value local of that name. -/
-def _root_.Solidity.Prog.localAfterT [FreshNames] {C : Contract} {Γ' : Ctx} (σ : State C [])
-    (P : Prog C [] Γ') (x : String) : TRes (Option Semantics.CallValue) := do
-  let τ ← Prog.runT σ P
-  pure (lookupBy (Var.ofName x) (localVals (P.outNames []) τ.env))
-
-/-- What `#run` prints: the outcome, the value returned, the storage. -/
 def runReport [FreshNames] (C : Contract) (σ : State C []) (f : String) (args : List RawExpr) :
     Except String (List String) := do
   let ⟨_, Q⟩ ← elabProgS C [← runStmt C f args]

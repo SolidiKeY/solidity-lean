@@ -109,13 +109,6 @@ def countermodelOf {φ : Fml C []} (r : InputReduction φ)
   simpa only [model, Inputs.observe_realize r.environment r.parameters r.refs
     r.distinctEnvironment r.distinctParameters r.distinctRefs] using cm.property
 
-def countermodelOfCheck {φ : Fml C []} (r : InputReduction φ)
-    (vs : Values (Inputs.types r.environment r.parameters r.refs))
-    (h : r.arithmetic.formula.check vs.codes = false) : r.Countermodel :=
-  r.countermodelOf ⟨vs, fun hv => Bool.false_ne_true (h ▸ (AFml.check_iff _ _).2 hv)⟩
-
-/-- Replay only a finite assignment after compiled graph exploration.
-The guarded check establishes both the typed domains and the false claim. -/
 def checkCodes {φ : Fml C []} (r : InputReduction φ) (xs : List Nat) : Bool :=
   r.arithmetic.guarded.check (fun k => xs[k]?.getD 0)
 

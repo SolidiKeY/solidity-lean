@@ -6,11 +6,6 @@ Canonical descriptions and source links are in the linked fragments.
 | Modules | Canonical fragment | Sources |
 |---|---|---|
 | `Backend/LabelExec/Step.lean`, `Backend/LabelExec/Fetch.lean`, `Backend/LabelExec/Packets.lean` | [00-base.md](label-execution.d/00-base.md) | [label execution](../feature-work/backend-label-exec.md) [P7](../feature-work/p7-transient-target.md) [scope](../feature-work/hash-direct-prefix.md) |
-| `Backend/LabelExec/Assembly.lean`, `Backend/LabelExec/Loops.lean`, `Backend/LabelExec/ScalarTransfer.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/LabelExec/Placement.lean`, `Backend/LabelExec/Checks.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/LabelExec/LiteralLoops.lean`, `Backend/LabelExec/LiteralChecks.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/LabelExec/Boundaries.lean`, `Backend/LabelExec/LoopExit.lean`, `Backend/LabelExec/LoopExitControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/LabelExec/Fragment.lean`, `Backend/LabelExec/FragmentSound.lean`, `Backend/LabelExec/FragmentControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Backend/Transient/{State,Instructions,TypedSource,Code,Frames,Controls,SourceFrames}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Backend/Transient/{WordSource,WordControls}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Backend/Transient/{Mixed,SourceCallback}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
@@ -28,5 +23,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Lowering/G19/ConditionalSequenceControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Lowering/G19/{AssignmentReturnFlagControls,AssignmentWhileBreakControls}` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Lowering/G19/AssignmentWhileBreak.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/Transient/PayloadV2.lean` | [transient-payload-exits.md](label-execution.d/transient-payload-exits.md) |  |
-| `Backend/Transient/PayloadV2Controls.lean` | [transient-payload-exits.md](label-execution.d/transient-payload-exits.md) |  |
+| — | [transient-payload-exits.md](label-execution.d/transient-payload-exits.md) |  |

@@ -99,8 +99,5 @@ theorem runLocalBlock_stable (ctx : Solidity.Source.Ctx) {control}
       rw [actual] at done
       exact done
 
-theorem runLocalBlock_zero (ctx : Solidity.Source.Ctx) {control}
-    (code : Stmt [] (localExternalTypes ctx) control 0) (policy : Policy.StmtP .A code)
-    (state : LocalState ctx.env ctx.tys) : runLocalBlock ctx code policy 0 state = none := rfl
 
 end Solidity.Yul

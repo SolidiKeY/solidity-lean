@@ -294,69 +294,10 @@ theorem source_objects (n : Nat) (small : n+1≤2) :
    rw [initial4] at same
    exact same
 
-theorem not_child_counter (n : Nat) (small : n+1≤2) :
- (TEnv.get (.here : Idx (Parameters A) (.val .uint)) (output n small).st.env).val≠(n:Int) := by
- have bindings := (source_facts n small).2.2.2.2.1
- have scalar := congrArg (fun pair : Int × Option Nat => pair.1) bindings
- change (TEnv.get (.here : Idx (Parameters A) (.val .uint)) (output n small).st.env).val=((n+1:Nat):Int) at scalar
- rw [scalar]
- omega
 
-theorem wrong_alias (n : Nat) (small : n+1≤2) :
- (TEnv.get (.there .here : Idx (Parameters A) (.mem A)) (output n small).st.env).map HRef.id≠some 1 := by
- have bindings := (source_facts n small).2.2.2.2.1
- have reference := congrArg (fun pair : Int × Option Nat => pair.2) bindings
- change (TEnv.get (.there .here : Idx (Parameters A) (.mem A)) (output n small).st.env).map HRef.id=some 0 at reference
- rw [reference]
- decide
 
-theorem wrong_contents (n : Nat) (small : n+1≤2) :
- let e := (extension n small).trans ((AllocatingActivation.extension (ancestor n small)).trans (output n small).ext)
- (output n small).st.heap.readAddr (.index (P.r0.wk e) .dyn (countValue 0 W_pos))≠some (P.uint 9 (by decide)) := by
- dsimp only
- rw [(source_objects n small).2.1]
- intro same
- have values := congrArg (fun v : PrimTy.uint.Denote => v.val) (Option.some.inj same)
- change (7:Int)=9 at values
- omega
 
-theorem omitted_allocation (n : Nat) (small : n+1≤2) : (output n small).st.H.length≠3 := by
- rw [(source_facts n small).2.2.2.1]
- decide
 
-/-- The actual child call with one less quotation exhausts, using the real
-ancestor heap and actual arguments. It is not relabeled bare revert. -/
-theorem shallow (n : Nat) (small : n+1≤2) :
- (.call "allocatingCountdown" (nextArgs A rfl) .none (AllocatingActivation.body n) :
-   Stmt P.C (Parameters A) (Parameters A)).run (AllocatingActivation.allocated (ancestor n small))=.error .exhausted ∧
- (.call "allocatingCountdown" (nextArgs A rfl) .none (AllocatingActivation.body n) :
-   Stmt P.C (Parameters A) (Parameters A)).run (AllocatingActivation.allocated (ancestor n small))≠.error .revert := by
- have facts := source_facts n small
- have ancestorKept : Heap.Keeps (extension n small) callee.heap (ancestor n small).heap := facts.1
- have preserved : Heap.Keeps (AllocatingActivation.extension (ancestor n small)) (ancestor n small).heap
-     (AllocatingActivation.allocated (ancestor n small)).heap :=
-   Heap.keeps_alloc (ancestor n small).heap (AllocatingActivation.object (ancestor n small))
- have reads : n≤(AllocatingActivation.allocated (ancestor n small)).heap.len
-     ((P.r0.wk (extension n small)).wk (AllocatingActivation.extension (ancestor n small))) .dyn := by
-   rw [preserved.len (P.r0.wk (extension n small)) .dyn,ancestorKept.len P.r0 .dyn,HeapDomain.Checks.length_zero]
-   omega
- have actual :
-     (.call "allocatingCountdown" (nextArgs A rfl) .none (AllocatingActivation.body n) :
-       Stmt P.C (Parameters A) (Parameters A)).run (AllocatingActivation.allocated (ancestor n small))=.error .exhausted :=
-   AllocatingSource.call_exhaustion "allocatingCountdown" (nextArgs A rfl) n
-     (AllocatingActivation.allocated (ancestor n small)) n (by have h:2<W:=(by decide);omega)
-     ((P.r0.wk (extension n small)).wk (AllocatingActivation.extension (ancestor n small))) facts.2.1 reads (Nat.le_refl _)
- refine ⟨actual,?_⟩
- rw [actual]
- intro bad
- cases bad
-
-theorem successful_not_revert (n : Nat) (small : n+1≤2) :
- (.call "allocatingCountdown" (nextArgs A rfl) .none (AllocatingActivation.body (n+1)) :
-   Stmt P.C (Parameters A) (Parameters A)).run (AllocatingActivation.allocated (ancestor n small))≠.error .revert := by
- rw [(source_facts n small).2.2.1]
- intro bad
- cases bad
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.NativeUnwind

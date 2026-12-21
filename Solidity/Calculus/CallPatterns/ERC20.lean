@@ -27,7 +27,7 @@ first attempt of v4.9's `forceApprove`: `safeApprove`'s
 specified separately (`ERC20Ledger.lean`: `BalanceOf`, `TokenMove`).
 
 Without callbacks the callee changes nothing of this contract
-(`Examples/Tactics/TryCatch.lean`). With callbacks the success clause runs in
+(Examples/Tactics/TryCatch.lean (deleted; no longer checked)). With callbacks the success clause runs in
 any state the callee may leave in which the invariant holds; the
 `noCallbackDuringCall` premise says each such state is the call's state
 (`SafeCall.callbackFree`). It is stated through the invariant `J`, so it holds

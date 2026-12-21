@@ -29,15 +29,6 @@ theorem byte_run (bytes : Environment.Memory) (cell temporary saved : Fin W)
  simp only [code,Environment.push256,Environment.runCrypto,Environment.cryptoStep_constant,Option.bind_some]
  simp only [Environment.cryptoStep,lenU,Int.toNat_natCast,Option.bind_some,afterBytes,offset]
 
-theorem clobber_run (bytes : Environment.Memory) (cell temporary saved : Fin W)
- (fits : 32*cell.val+32≤2^256) (tail : List Environment.Word) :
- Environment.runCrypto (code cell fits temporary |>.take 3)
-   ⟨lenU saved.val saved.isLt :: tail,bytes⟩ =
- some ⟨lenU saved.val saved.isLt :: tail,
-   Environment.writeBytes bytes (32*cell.val) (Semantics.wordBytes temporary.val)⟩ := by
- simp only [code,List.take,Environment.push256,Environment.runCrypto,
-   Environment.cryptoStep_constant,Option.bind_some]
- simp only [Environment.cryptoStep,lenU,Int.toNat_natCast,Option.bind_some,offset]
 
 theorem write_self (m : Machine) (cell : Nat) (word : Word) (same : m.mem cell = word) :
  writeMachine m cell word = m := by

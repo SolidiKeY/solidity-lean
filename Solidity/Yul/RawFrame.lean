@@ -23,25 +23,9 @@ def write {ctx} (state : State ctx) (cell : WordCell (localExternalTypes ctx))
   ⟨state.clean, fun other => if other.key = cell.key then some value else state.raw other,
     state.world⟩
 
-theorem write_clean {ctx} (state : State ctx) (cell) (value) :
-    (write state cell value).clean = state.clean := rfl
 
-theorem write_world {ctx} (state : State ctx) (cell) (value) :
-    (write state cell value).world = state.world := rfl
 
-theorem view_write {ctx} (state : State ctx) (cell) (value) :
-    view (write state cell value) = (view state).write cell value := by
-  funext other
-  by_cases same : other.key = cell.key
-  · simp only [view, write, WordCells.write, if_pos same, Option.getD_some]
-  · simp only [view, write, WordCells.write, if_neg same]
 
-theorem read_write {ctx} (state : State ctx) (cell) (value) :
-    view (write state cell value) cell = value := by
-  rw [view_write, WordCells.write_same]
-
-/-- Actual typed local writeback, used only as a proved bridge. The Source
-clean values remain stored separately in the raw frame. -/
 def materialize {ctx} (state : State ctx) : LocalState ctx.env ctx.tys :=
   (writebackLocalWords ctx (LocalValues.ofClean state.clean) (view state), state.world)
 
@@ -67,36 +51,13 @@ def Outcome.ofWord {ctx control} (state : State ctx)
     (result : WordAdapter.Outcome (localExternalTypes ctx) control 0) : Outcome ctx control :=
   ⟨capture state result.state.cells, result.flow⟩
 
-theorem Outcome.project_ofWord {ctx control} (state : State ctx)
-    (result : WordAdapter.Outcome (localExternalTypes ctx) control 0) :
-    (ofWord state result).project = result := by
-  cases result with
-  | mk state flow =>
-    cases state with
-    | mk locals cells =>
-      have empty : locals = Fin.elim0 := by funext index; exact Fin.elim0 index
-      cases empty
-      rfl
 
 def run {ctx control} (code : Stmt [] (localExternalTypes ctx) control 0)
     (policy : Policy.StmtP .A code) (fuel : Nat) (state : State ctx) :
     Option (Outcome ctx control) :=
   (WordAdapter.run code policy fuel ⟨Fin.elim0, view state⟩).map (Outcome.ofWord state)
 
-theorem projection {ctx control} (code : Stmt [] (localExternalTypes ctx) control 0)
-    (policy : Policy.StmtP .A code) (fuel : Nat) (state : State ctx) :
-    (run code policy fuel state).map Outcome.project =
-      WordAdapter.run code policy fuel ⟨Fin.elim0, view state⟩ := by
-  unfold run
-  cases actual : WordAdapter.run code policy fuel ⟨Fin.elim0, view state⟩ with
-  | none => rfl
-  | some result => exact congrArg some (Outcome.project_ofWord state result)
 
-theorem local_projection {ctx control} (code : Stmt [] (localExternalTypes ctx) control 0)
-    (policy : Policy.StmtP .A code) (fuel : Nat) (state : State ctx) :
-    (run code policy fuel state).map Outcome.project =
-      (runLocalBlock ctx code policy fuel (materialize state)).map LocalBlockOutcome.project := by
-  rw [projection, runLocalBlock_projection, materialize_view]
 
 theorem preserves {ctx control} (code : Stmt [] (localExternalTypes ctx) control 0)
     (policy : Policy.StmtP .A code) (fuel : Nat) (state : State ctx) {result}
