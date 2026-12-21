@@ -54,6 +54,7 @@ import Solidity.Backend.AbiEntry.OffsetChecks
 import Solidity.Backend.AbiEntry.OffsetChecksInterface
 import Solidity.Backend.AbiEntry.PayableRoutes
 import Solidity.Backend.AbiEntry.PayableRoutesInterface
+import Solidity.Backend.AbiEntry.Premises
 import Solidity.Backend.AbiEntry.Premises.CalldataViewExtensions
 import Solidity.Backend.AbiEntry.Premises.CalldataViews
 import Solidity.Backend.AbiEntry.RawFreeTransport
@@ -126,6 +127,7 @@ import Solidity.Backend.AbiWorld.PanicReadWindow
 import Solidity.Backend.AbiWorld.PublicCompilerTotal
 import Solidity.Backend.AbiWorld.ReturnWordTransport
 import Solidity.Backend.AbiWorld.TypedPacketMaterialize
+import Solidity.Backend.Aggregates.BoolArrayDelete
 import Solidity.Backend.Aggregates.BoolArrayEntry
 import Solidity.Backend.Aggregates.BoolArrayExpression
 import Solidity.Backend.Aggregates.BoolArrays
@@ -1778,6 +1780,7 @@ import Solidity.Calculus.Closer.Normal
 import Solidity.Calculus.Closers
 import Solidity.Calculus.Completeness
 import Solidity.Calculus.CondLift
+import Solidity.Calculus.ContractWorld
 import Solidity.Calculus.Correct
 import Solidity.Calculus.CorrectCallback
 import Solidity.Calculus.CutTotality
@@ -3220,6 +3223,7 @@ import Solidity.Frontend.PaymentImport
 import Solidity.Frontend.PaymentPlan
 import Solidity.Frontend.Problems
 import Solidity.Frontend.QualifiedUnits.Checked
+import Solidity.Frontend.QualifiedUnits.ConstructorFixtures
 import Solidity.Frontend.QualifiedUnits.Controls
 import Solidity.Frontend.QualifiedUnits.Inheritance
 import Solidity.Frontend.QualifiedUnits.Layout
@@ -4195,6 +4199,7 @@ import Solidity.Site.Playground
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.CoveredRetry
 import Solidity.Site.Playground.Examples
+import Solidity.Site.Playground.LoopReturn
 import Solidity.Site.Playground.LoopReturnUnroll
 import Solidity.Site.Playground.LowerUnroll
 import Solidity.Site.Playground.Refuses
@@ -4206,11 +4211,13 @@ import Solidity.SolcValidation.DataLayout
 import Solidity.SolcValidation.DataResolution
 import Solidity.SolcValidation.Dialect
 import Solidity.SolcValidation.IrAbiHelpers
+import Solidity.SolcValidation.IrAbiSim
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrCensusCreation
 import Solidity.SolcValidation.IrCensusDeployed
 import Solidity.SolcValidation.IrCensusMaps
 import Solidity.SolcValidation.IrCensusParse
+import Solidity.SolcValidation.IrCensusTransfer
 import Solidity.SolcValidation.IrCensusTree
 import Solidity.SolcValidation.IrCensusUnique
 import Solidity.SolcValidation.IrErase
@@ -4220,12 +4227,14 @@ import Solidity.SolcValidation.IrExpHelpers
 import Solidity.SolcValidation.IrExpModel
 import Solidity.SolcValidation.IrExpSim
 import Solidity.SolcValidation.IrHelperSim
+import Solidity.SolcValidation.IrHelperSource
 import Solidity.SolcValidation.IrHelperSteps
 import Solidity.SolcValidation.IrHelpers
 import Solidity.SolcValidation.IrHex
 import Solidity.SolcValidation.IrLinkedCode
 import Solidity.SolcValidation.IrParse
 import Solidity.SolcValidation.IrPushHelpers
+import Solidity.SolcValidation.IrPushSim
 import Solidity.SolcValidation.IrRename
 import Solidity.SolcValidation.IrSyntax
 import Solidity.Solkey.ComputedRevert
@@ -4259,7 +4268,10 @@ import Solidity.Source.Agreement.NormalDefaults
 import Solidity.Source.Agreement.NormalStatement
 import Solidity.Source.Agreement.NormalStep
 import Solidity.Source.Agreement.Primitive
+import Solidity.Source.Agreement.PrimitiveCopySequence
 import Solidity.Source.Agreement.PrimitiveSlot
+import Solidity.Source.Agreement.PrimitiveSlotAssign
+import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.PrimitiveTypes
 import Solidity.Source.AssumptionV2.AggregateTraversal
 import Solidity.Source.AssumptionV2.DispatchTraversal

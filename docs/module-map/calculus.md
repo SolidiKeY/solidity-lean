@@ -34,6 +34,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/Logic.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Correct.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Lifetime.lean` | [00-base.md](calculus.d/00-base.md) |  |
+| `Calculus/ContractWorld.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/CorrectCallback.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/SoundKit.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/WkOver.lean` | [00-base.md](calculus.d/00-base.md) |  |
@@ -86,6 +87,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/Chains/Proofs.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Chains/Elab.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/ChainGen.lean` | [00-base.md](calculus.d/00-base.md) |  |
+| `Calculus/LastLine.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Proves.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/PremiseSound.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/ProvesSound.lean` | [00-base.md](calculus.d/00-base.md) |  |
@@ -134,7 +136,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/CallbackSound.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/CallbackSound/Rules.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/CallbackSound/Calls.lean` | [00-base.md](calculus.d/00-base.md) |  |
+| `Calculus/CapturePayments.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Surface.lean` | [00-base.md](calculus.d/00-base.md) |  |
+| `Calculus/Sequents.lean` | [00-base.md](calculus.d/00-base.md) |  |
+| `Calculus/SequentNotation.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/WalkSyntax.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Closers.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/SolSpec.lean` | [00-base.md](calculus.d/00-base.md) |  |

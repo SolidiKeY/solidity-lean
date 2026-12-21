@@ -10,6 +10,7 @@ import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
 import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.CloseTests
+import Solidity.Calculus.ContractWorld
 import Solidity.Calculus.DecisionBoundedInstanceSearch
 import Solidity.Calculus.DecisionCoefficientBoundary
 import Solidity.Calculus.DecisionCompoundCoverage

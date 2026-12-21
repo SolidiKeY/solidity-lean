@@ -344,11 +344,28 @@ def dead_modules(keep=()):
     sys.argv = saved
     r = q["reach_module"](); r.BASE = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     _, unreachable, nodes, *_ = r.build()
-    return sorted(row["path"] for row in unreachable
+    named = named_outside_lean()
+    return sorted(row["path"] for row in unreachable if row["path"] not in named
                   if row["path"].startswith("Solidity/") and row["decls"] > 0
                   and row["decls"] == sum(1 for n in nodes if n["module"] == row["module"] and n["kind"] != "command")
                   and not row["generated"] and row["module"] not in EXTRA_ROOTS
                   and row["module"] not in cone_roots() and row["path"] not in keep)
+
+
+INVENTORIES = (":!*.lean", ":!docs/audits/", ":!docs/module-map*", ":!scripts/axiom-pins/",
+               ":!scripts/check-tests-used-routes.json", ":!scripts/tests-inventory.json",
+               ":!scripts/g07-axiom-pins.json")
+
+
+def named_outside_lean():
+    """Lean files a test, generator, ledger, pin or note names (by module or path): a
+    dead-module cut keeps them. Generated inventories of every module do not count."""
+    out = set()
+    for p in tracked("Solidity/*.lean"):
+        m, t = mod_of(p), p[len("Solidity/"):]
+        if subprocess.run(["git", "grep", "-qF", "-e", m, "-e", t, "--", *INVENTORIES]).returncode == 0:
+            out.add(p)
+    return out
 
 
 def cone_roots():

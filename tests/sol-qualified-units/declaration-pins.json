@@ -2,6 +2,7 @@
   "modules": [
     "Solidity.Frontend.QualifiedUnits.Checked",
     "Solidity.Frontend.QualifiedUnits.CheckedControls",
+    "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
     "Solidity.Frontend.QualifiedUnits.Controls",
     "Solidity.Frontend.QualifiedUnits.DifferentialControls",
     "Solidity.Frontend.QualifiedUnits.Inheritance",
@@ -467,6 +468,2051 @@
       "kind": "definition",
       "module": "Solidity.Frontend.QualifiedUnits.Specification",
       "name": "Solidity.Frontend.QualifiedUnits.Compatible",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_addSub",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_and",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_array",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_assembly",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_assign",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_bitAnd",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_bitOr",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_bitXor",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_block",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_blockStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_breakStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_call",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_callOptions",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_catchPlain",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_catchSig",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_cond",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_cons",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_constant",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_constructor",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_continueStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_contract",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_declTuple",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_declVar",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_doWhile",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_elem",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_elemType",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_emit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_enum",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_equality",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_error",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_errorParam",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_event",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_eventParam",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_exp",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_exprStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_fallback",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_fbNoParams",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_fbParams",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_fnType",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_forStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_function",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_ident",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_ifStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_importAlias",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_importPath",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_importStar",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_importSymbols",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_index",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_inherit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_inlineArray",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_interface",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_library",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_lit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_litUnit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_mapping",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [
+        "propext"
+      ],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_member",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_metaType",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_modInv",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_modifier",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_mulDivMod",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_named",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_namedArg",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_new",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_nil",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_none",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_or",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_order",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_param",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_payableConv",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_positional",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_pragma",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_receive",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_returnStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_revert",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_shift",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_simpleStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_slice",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_some",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_stateVar",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_stmtItem",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_struct",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_structMember",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_topPart",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_tryStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_tuple",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_udvt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_unaryPrefix",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_unarySuffix",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_uncheckedItem",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_unit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_userType",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_usingAlias",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_usingAliases",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_usingPart",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_usingPath",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_varDecl",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_whileStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulAssign",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulBlock",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulBreak",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulCall",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulCase",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulContinue",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulExprStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulFor",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulFun",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulIf",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulLeave",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulLet",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulLit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulPath",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.fixture_yulSwitch",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.marker",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_addSub",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_and",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_array",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_assembly",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_assign",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_bitAnd",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_bitOr",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_bitXor",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_block",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_blockStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_breakStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_call",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_callOptions",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_catchPlain",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_catchSig",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_cond",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_cons",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_constant",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_constructor",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_continueStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_contract",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_declTuple",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_declVar",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_doWhile",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_elem",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_elemType",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_elemType._proof_1",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_emit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_enum",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_equality",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_error",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_errorParam",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_event",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_eventParam",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_exp",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_exprStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_fallback",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_fbNoParams",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_fbParams",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_fnType",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_forStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_function",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_ident",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_ifStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_importAlias",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_importPath",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_importStar",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_importSymbols",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_index",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_inherit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_inlineArray",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_interface",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_library",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_lit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_litUnit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_mapping",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_member",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_member.eq_1",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_metaType",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_modInv",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_modifier",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_mulDivMod",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_named",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_namedArg",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_new",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_nil",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_none",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_or",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_order",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_param",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_payableConv",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_positional",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_pragma",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_receive",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_returnStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_revert",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_shift",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_simpleStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_slice",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_some",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_stateVar",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_stmtItem",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_struct",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_structMember",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_topPart",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_tryStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_tuple",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_udvt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_unaryPrefix",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_unarySuffix",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_uncheckedItem",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_unit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_userType",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_usingAlias",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_usingAliases",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_usingPart",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_usingPath",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_varDecl",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_whileStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulAssign",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulBlock",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulBreak",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulCall",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulCase",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulContinue",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulExprStmt",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulFor",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulFun",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulIf",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulLeave",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulLet",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulLit",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulPath",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures.specimen_yulSwitch",
       "partial": false,
       "unsafe": false
     },
@@ -11353,9 +13399,27 @@
     {
       "axiom": false,
       "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.expressionPath.eq_1",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
       "kind": "definition",
       "module": "Solidity.Frontend.QualifiedUnits.References",
       "name": "Solidity.Frontend.QualifiedUnits.expressionPathAny",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.expressionPathAny.eq_1",
       "partial": false,
       "unsafe": false
     },
@@ -12256,6 +14320,15 @@
       "kind": "definition",
       "module": "Solidity.Frontend.QualifiedUnits.References",
       "name": "Solidity.Frontend.QualifiedUnits.references",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "Solidity.Frontend.QualifiedUnits.references.eq_1",
       "partial": false,
       "unsafe": false
     },
@@ -14147,6 +16220,60 @@
       "kind": "definition",
       "module": "Solidity.Frontend.QualifiedUnits.Checked",
       "name": "_private.Solidity.Frontend.QualifiedUnits.Checked.0.Solidity.Frontend.QualifiedUnits.resolve.match_1.splitter",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "_private.Solidity.Frontend.QualifiedUnits.ConstructorFixtures.0.Option.getD.match_1.eq_1",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "_private.Solidity.Frontend.QualifiedUnits.ConstructorFixtures.0.Option.getD.match_1.eq_2",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "_private.Solidity.Frontend.QualifiedUnits.ConstructorFixtures.0.Option.getD.match_1.splitter",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "_private.Solidity.Frontend.QualifiedUnits.ConstructorFixtures.0.Option.getM.match_1.eq_1",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "theorem",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "_private.Solidity.Frontend.QualifiedUnits.ConstructorFixtures.0.Option.getM.match_1.eq_2",
+      "partial": false,
+      "unsafe": false
+    },
+    {
+      "axiom": false,
+      "axioms": [],
+      "kind": "definition",
+      "module": "Solidity.Frontend.QualifiedUnits.ConstructorFixtures",
+      "name": "_private.Solidity.Frontend.QualifiedUnits.ConstructorFixtures.0.Option.getM.match_1.splitter",
       "partial": false,
       "unsafe": false
     },
