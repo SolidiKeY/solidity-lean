@@ -8,9 +8,7 @@ then reads that same value, so a check of the local is a check of the
 operand's value. For `enumCapture` this ties the failed membership check to
 `Panic.Source.OriginV2` at the operand's own value, in the data-retaining
 mode (`panicStmt`) and in the legacy one (`.assert`); for `narrowCapture` it
-ties the failed range check to the narrow overflow of that value. The
-elaborated conditions and the producers' outputs are equations on existing
-public names.
+ties the failed range check to the narrow overflow of that value.
 
 The order of several generated guards is not treated here.
 -/
