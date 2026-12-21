@@ -1,5 +1,7 @@
 import Solidity.Tools.DifferentialObservationV2
 import Solidity.Tools.Upstream
+import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
+import Solidity.Tools.DifferentialObservationV2.StateWire
 
 /-! Kernel controls over actual fuelled execution. These are intrinsic controls,
 not bilateral compiler agreement or JSON codec roundtrip theorems. -/

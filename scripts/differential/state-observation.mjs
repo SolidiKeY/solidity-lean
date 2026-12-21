@@ -790,7 +790,7 @@ export function contextBatchCommandV2(manifest, input, output, {observe = false}
     check(typeof p === 'string' && p.length > 0 && !/[\u0000-\u001f\u007f]/.test(p) && p.isWellFormed(), 'batch path');
   check(observe === true || observe === false, 'batch observe flag');
   return 'import Solidity.Tools.Upstream\n' +
-    (observe ? 'import Solidity.Tools.DifferentialObservationV2\n' : '') +
+    (observe ? 'import Solidity.Tools.DifferentialObservationV2.StateWire\n' : '') +
     '#upstream_batch_context ' + JSON.stringify(referenceProfileV2) +
     ' ' + JSON.stringify(manifest) + ' ' + JSON.stringify(input) +
     (observe ? ' observing ' + boundaryObserverV2 : '') +
@@ -818,7 +818,7 @@ export function checkContextV2(components, rows) {
 
 // ---------------------------------------------------------------------------
 // df2-state-relation/1.0.0-draft4, L: the Lean layout is derived independently
-// (`Layout.layoutReport`, in Solidity/Tools/Upstream.lean); `checkLayoutV2`
+// (`Layout.layoutReport`, in Solidity/Tools/DifferentialObservationV2/ReadCorrespondence.lean); `checkLayoutV2`
 // compares it with solc's `storageLayout`, and a difference leaves the program
 // unadmitted (`invalid`), never a relation mismatch. `stateSequenceBatch`
 // (scripts/differential/run.mjs, an opt-in API) drives them.
@@ -839,7 +839,7 @@ export function layoutCommandV2(fixture, contract) {
   return layoutImports + layoutLines(fixture, contract, 'DF2Layout', layoutMarkerV2);
 }
 
-const layoutImports = 'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2\n';
+const layoutImports = 'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2.ReadCorrespondence\n';
 
 function layoutLines(fixture, contract, space, marker) {
   const name = space + '.«' + contract + '»';
