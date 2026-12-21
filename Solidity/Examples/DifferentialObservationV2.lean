@@ -1356,6 +1356,49 @@ example (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
     simp [fragC, scalarOf, Semantics.lookupBy] at hs; exact hs.symm
   exact ⟨e, he, by rw [this]⟩
 
+private theorem lookupBy_mem' {f : Name} {T : Ty} :
+    ∀ {l : List (Name × Ty)}, Semantics.lookupBy f l = some T → (f, T) ∈ l
+  | [], h => by simp [Semantics.lookupBy] at h
+  | (g, U) :: l, h => by
+    simp only [Semantics.lookupBy] at h
+    split at h
+    · subst_vars; simp_all
+    · exact List.mem_cons_of_mem _ (lookupBy_mem' h)
+
+/-- Every root of a contract's fragment carries the value `SVal.find` reads in some root
+variable at some path (values only, not places), for a contract whose fixed arrays fit
+(`FixedFits`, `Typing/Fits.lean`). -/
+theorem contractRoots_read_of_fixedFits (C : Contract) (hC : FixedFits C) (st : Storage C)
+    (r : Root) (h : r ∈ contractRoots C st) :
+    ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f C.vars = some T),
+      ReadIn (SFields.get st hf) r :=
+  contractRoots_read C st (fun f T hf => hC (f, T) (lookupBy_mem' hf)) r h
+
+private theorem fixedC_bounded (f : Name) (T : Ty)
+    (hf : Semantics.lookupBy f fixedC.vars = some T) : FixedBounded T := by
+  intro E n q
+  simp only [fixedC, Semantics.lookupBy] at hf
+  split at hf
+  · cases hf; cases q with
+    | nil => decide
+    | atF _ q => cases q
+  split at hf
+  · cases hf; cases q with
+    | nil => decide
+    | atF _ q => cases q
+  split at hf
+  · cases hf; cases q with
+    | nil => decide
+    | atF _ q => cases q
+  simp at hf
+
+-- `fixedC` fits (`fx`, `w`, `g` hold 3, 3 and 2 elements), so every root of `fixedSt` carries
+-- the value of a read of one of its members (values only).
+example (r : Root) (h : r ∈ contractRoots fixedC fixedSt) :
+    ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f fixedC.vars = some T),
+      ReadIn (SFields.get fixedSt hf) r :=
+  contractRoots_read fixedC fixedSt fixedC_bounded r h
+
 /-- On bounded storage (`bndH`; every reachable storage is, by `reachable_bnd`), every root of a
 contract's top-level dynamic value arrays is the length word of a root variable `x` holding
 the array, or a `.at` read of it: `dynRoots_read`'s premise `hlen` is `bndH`'s condition. -/
