@@ -4572,6 +4572,12 @@ import Solidity.Syntax.Raw
 import Solidity.Syntax.Scoped
 import Solidity.Syntax.Splice
 import Solidity.Syntax.StringLaws
+import Solidity.Taclets.Calls.Bitwise
+import Solidity.Taclets.Calls.Derived1
+import Solidity.Taclets.Calls.Derived2
+import Solidity.Taclets.Calls.Refuted
+import Solidity.Taclets.Calls.Report
+import Solidity.Taclets.Calls.Settled
 import Solidity.Taclets.Common.Settled
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
