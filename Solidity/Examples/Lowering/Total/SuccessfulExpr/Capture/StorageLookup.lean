@@ -1,7 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.StorageLookup
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
 
 /-! Controls for non-head storage names, shadowing and retained noncanonical metadata. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.StorageLookup

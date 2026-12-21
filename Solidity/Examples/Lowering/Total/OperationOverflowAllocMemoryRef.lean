@@ -1,5 +1,4 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapRepresentation
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
+import Solidity.Correctness.Lowering.Total.OperationOverflowAllocMemoryRef
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowAllocMemoryRef
 open Solidity.Source

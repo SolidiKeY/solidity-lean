@@ -1,5 +1,5 @@
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
-import Solidity.Source.UserOps
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UdvtInferV2
 
 /-!
 Controls for actual captures of UDVT `wrap` and `unwrap` under Source inference v2, with

@@ -82,12 +82,16 @@ import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.WordLevel
 import Solidity.Examples.Lowering.Sim.AssociationV2
+import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
+import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
 import Solidity.Examples.Lowering.Sim.AssociationV2.Recursive
 import Solidity.Examples.Lowering.Sim.AssociationV2.Recursive.CallerCoverage
 import Solidity.Examples.Lowering.Sim.Cases
 import Solidity.Examples.Lowering.Sim.CasesV2
 import Solidity.Examples.Lowering.Sim.Coverage
 import Solidity.Examples.Lowering.Sim.Coverage.ThreadedV2
+import Solidity.Examples.Lowering.Sim.CoverageBranch
+import Solidity.Examples.Lowering.Sim.CoverageControl
 import Solidity.Examples.Lowering.Sim.CoverageV3.Callee
 import Solidity.Examples.Lowering.Sim.CoverageV3.Loop
 import Solidity.Examples.Lowering.Sim.CoverageV4.Callee
@@ -147,6 +151,7 @@ import Solidity.Examples.Lowering.Total.CaptureReferenceAssignment
 import Solidity.Examples.Lowering.Total.CaptureReferenceIndex
 import Solidity.Examples.Lowering.Total.ConstructorDecode
 import Solidity.Examples.Lowering.Total.ConstructorPlacement
+import Solidity.Examples.Lowering.Total.EnumDecode
 import Solidity.Examples.Lowering.Total.ExecutionObservation.Exhaustion
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FlagStaticErasure
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStaticLiteralReadSync
@@ -154,8 +159,12 @@ import Solidity.Examples.Lowering.Total.ExecutionObservation.LegacySplice
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceipt
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure
+import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment
+import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Expression
 import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Items
+import Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive
 import Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon
+import Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 import Solidity.Examples.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.FullDomain
 import Solidity.Examples.Lowering.Total.FullDomain.BodyPaths
@@ -173,6 +182,7 @@ import Solidity.Examples.Lowering.Total.FullDomain.TargetObservation
 import Solidity.Examples.Lowering.Total.FullDomain.TypeCarriers
 import Solidity.Examples.Lowering.Total.FullDomain.TypePaths
 import Solidity.Examples.Lowering.Total.FullDomainCheckedness
+import Solidity.Examples.Lowering.Total.FullDomainExpressionRoots
 import Solidity.Examples.Lowering.Total.FullDomainMetadata
 import Solidity.Examples.Lowering.Total.FullDomainRecursive
 import Solidity.Examples.Lowering.Total.FunctionTypeDecode
@@ -213,6 +223,7 @@ import Solidity.Examples.Lowering.Total.OperationOverflowLocationIndex
 import Solidity.Examples.Lowering.Total.OperationOverflowLocationRead
 import Solidity.Examples.Lowering.Total.OperationOverflowLocationWrite
 import Solidity.Examples.Lowering.Total.OperationOverflowMappingKey
+import Solidity.Examples.Lowering.Total.OperationOverflowNarrowCapture
 import Solidity.Examples.Lowering.Total.OperationOverflowNativeArithmetic
 import Solidity.Examples.Lowering.Total.OperationOverflowNativeExpression
 import Solidity.Examples.Lowering.Total.OperationOverflowObservationOutcome
@@ -241,6 +252,7 @@ import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Abrupt
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSites.ReturnUpdate
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
 import Solidity.Examples.Lowering.Total.Pipeline.RefinementCore
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.CallModifierExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlAbrupt
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlBranch
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlCheckCompose
@@ -252,9 +264,11 @@ import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalWorldTryCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
+import Solidity.Examples.Lowering.Total.Pipeline.Simulation.RecursiveCallFrame
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightExecution
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightPushTuple
+import Solidity.Examples.Lowering.Total.PrefixProjection
 import Solidity.Examples.Lowering.Total.RawTypeAgreement
 import Solidity.Examples.Lowering.Total.RecursiveObservationRefinement
 import Solidity.Examples.Lowering.Total.ReferenceDecode
@@ -301,7 +315,11 @@ import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInf
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Unary
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.ScalarInitializerChildInference.Wrapping
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Tuple
+import Solidity.Examples.Lowering.Total.SuccessfulStmt.Fuel
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps
+import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.Abrupt
+import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.ExternalCatch
+import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
 import Solidity.Examples.RedTeam.Backend.AliasNoWorld
 import Solidity.Examples.RedTeam.Backend.TransientSstore

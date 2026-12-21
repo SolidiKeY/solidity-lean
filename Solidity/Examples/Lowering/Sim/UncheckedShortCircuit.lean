@@ -1,5 +1,4 @@
-import Solidity.Lowering.V07.ShortCircuit
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
+import Solidity.Correctness.Lowering.Sim.UncheckedShortCircuit
 import Solidity.Source.SemanticsExamples
 
 namespace Solidity.Examples.Lowering.Sim.UncheckedShortCircuit

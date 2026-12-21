@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.Context
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.ExpressionRoots
 
 /-! Executed syntax controls; no successful lowering or Source association is asserted. -/
 namespace Solidity.Examples.Lowering.Total.FullDomainExpressionRoots

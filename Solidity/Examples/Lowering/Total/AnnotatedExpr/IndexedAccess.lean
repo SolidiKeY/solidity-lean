@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.Calls
+import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr.IndexedAccess
 
 namespace Solidity.Examples.Lowering.Total.AnnotatedExpr.IndexedAccess
 open Solidity.Source Solidity.Source.EM

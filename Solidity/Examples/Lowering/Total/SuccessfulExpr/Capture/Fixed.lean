@@ -1,7 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FixedDeclaration
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
 /-! Actual fixed-array captures, retained duplicate rows and distinct zero-length refusals. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Fixed
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

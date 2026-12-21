@@ -1,5 +1,4 @@
-import Solidity.Correctness.Elab.StmtCongruence
-import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
+import Solidity.Correctness.Elab.KnotStable.StmtTryConditional
 
 /-! Production try/catch controls. These check elaboration, not EVM execution. -/
 namespace Solidity.Examples.ElabTotal.StmtTryConditional

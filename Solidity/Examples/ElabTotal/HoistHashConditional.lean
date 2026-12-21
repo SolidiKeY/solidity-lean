@@ -1,6 +1,4 @@
-import Solidity.Correctness.Elab.HoistCongruence
-import Solidity.Correctness.Elab.PowerBody
-import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
+import Solidity.Correctness.Elab.KnotStable.HoistHashConditional
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
 /-! Controls for conditional hash byte capture, including arbitrary incoming

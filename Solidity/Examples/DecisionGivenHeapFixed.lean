@@ -1,4 +1,4 @@
-import Solidity.Calculus.DecisionUIntGrammar
+import Solidity.Calculus.DecisionGivenHeapFixedBoundary
 import Solidity.Examples.DecisionGapData
 
 /-! # Fixed-array given-heap certificates and intrinsic controls

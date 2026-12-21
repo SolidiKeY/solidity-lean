@@ -1,6 +1,4 @@
-import Solidity.Semantics.AllocBytes
-import Solidity.Goals.ElabTotal
-import Solidity.Correctness.Lowering.Sim.Expr.Operand
+import Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2
 import Solidity.Examples.Lowering.Total.ExecutionObservation
 import Solidity.Semantics.FrameExecution.Assignment
 import Solidity.Semantics.Transient

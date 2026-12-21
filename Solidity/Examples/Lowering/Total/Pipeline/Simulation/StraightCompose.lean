@@ -1,7 +1,4 @@
-import Solidity.Source.AssumptionV2.Recursive
-import Solidity.Correctness.Lowering.Total.Contract
-import Solidity.Semantics.ExecutionObservation
-import Solidity.Semantics.AllocBytes
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightCompose
 import Solidity.Tools.Run
 
 /-! Kernel-checked actual evaluator controls. Fixed Source statements use the

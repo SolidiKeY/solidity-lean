@@ -1,8 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
-import Solidity.Correctness.Lowering.Total.CalleeInference
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Registered
 
 /-! Scalar initializers rooted in a registered call or a named struct construction:
 kernel-checked Source successes and refusals at the production context and fuel. The toy

@@ -1,4 +1,5 @@
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure
 
 /-! Actual capture runs over contract, interface and UDVT values that share the address
 carrier: positives at depth, in function components and nested references, plus refusals. -/

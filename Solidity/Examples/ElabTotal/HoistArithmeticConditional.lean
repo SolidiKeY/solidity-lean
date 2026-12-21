@@ -1,7 +1,4 @@
-import Solidity.Correctness.Elab.HoistCongruence
-import Solidity.Correctness.Elab.Total
-import Solidity.Correctness.Elab.PowerBody
-import Solidity.Correctness.Elab.CallBodyCut
+import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 
 /-! Regression consumers of the reached-state certificate. These use production
 `knotF`, with observable context/counter/memo effects at its direct callbacks. -/

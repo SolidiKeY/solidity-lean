@@ -33,6 +33,7 @@ import Solidity.Source.Agreement.PrimitiveSavedAssignControls
 import Solidity.Source.Agreement.PrimitiveSlotAssignControls
 import Solidity.Source.Agreement.PrimitiveSlotControls
 import Solidity.Source.Agreement.PrimitiveSlotReverseControls
+import Solidity.Source.CalldataNestedCopyControls
 import Solidity.Source.FailureApproxControls
 import Solidity.Source.FailureDeploymentControls
 import Solidity.Source.FailureEventControls

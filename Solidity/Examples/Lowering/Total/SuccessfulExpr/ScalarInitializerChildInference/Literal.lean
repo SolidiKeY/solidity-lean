@@ -1,9 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Correctness.Lowering.Total.CalleeInference.Dispatch
-import Solidity.Correctness.Lowering.Total.CalleeSelection
-import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Literal
 
 /-! Scalar initializers rooted in literals, environment reads and producer-folded constants:
 kernel-checked producer folds, Source successes and the Source refusals (oversized literal,

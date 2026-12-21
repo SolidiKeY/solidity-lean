@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.ConstructorPlacement
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Metadata
 import Solidity.Correctness.Lowering.Total.Decode.Self
 
 /-! Controls for the metadata component of the full-domain decoder: roots whose

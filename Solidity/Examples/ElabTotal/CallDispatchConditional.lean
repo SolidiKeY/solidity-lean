@@ -1,6 +1,5 @@
-import Solidity.Correctness.Elab.CallValueCongruence
-import Solidity.Syntax.Elab.KnotV2
-import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
 namespace Solidity.ElabAgree.CallDispatchConditional.Examples
 open Semantics ElabV2

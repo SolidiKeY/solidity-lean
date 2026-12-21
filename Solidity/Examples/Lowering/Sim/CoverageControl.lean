@@ -1,4 +1,4 @@
-import Solidity.Goals.ElabTotal
+import Solidity.Correctness.Lowering.Sim.CoverageControl
 
 /-!
 Actual-producer execution checks. These executable assertions exercise the

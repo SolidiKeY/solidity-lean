@@ -1,5 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Production
-import Solidity.Goals.ElabTotal
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistSlices
 
 /-! Controls of the byte, slice and array arms of the production `hoistWith`
 with instrumented callbacks (`hoist` is the identity; `elabStmtsP` declares

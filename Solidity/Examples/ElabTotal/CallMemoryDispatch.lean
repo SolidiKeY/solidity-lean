@@ -1,6 +1,5 @@
-import Solidity.Correctness.Elab.Congruence
-import Solidity.Syntax.Elab.Stmt
-import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Elab.CallMemoryDispatch
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
 /-! Checked memory-return preparation, candidate/refusal and failure-policy cases. -/
 namespace Solidity.Examples.ElabTotal.CallMemoryDispatch

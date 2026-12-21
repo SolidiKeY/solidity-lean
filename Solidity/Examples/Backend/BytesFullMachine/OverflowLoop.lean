@@ -1,7 +1,4 @@
-import Solidity.Storage.Representation.Transport
-import Solidity.Backend.Environment.Composition
-import Solidity.Backend.Failure.Slice
-import Solidity.Backend.Selection.ExecutionTrace
+import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
 
 /-! A concrete capacity counterexample: an actual fetched backward loop grows
 its stack forever in the raw machine, but produces a finite checked fault.

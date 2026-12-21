@@ -1,4 +1,4 @@
-import Solidity.Source.AssumptionV2.Traversal
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Environment
 import Solidity.Source.FundsControls
 
 /-! Executed environment-edge controls over an installed payable contract.

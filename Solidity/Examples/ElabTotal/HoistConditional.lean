@@ -1,6 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
-import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
-import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
+import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
 
 /-! Hoist cut controls retain complete stores and distinguish reached callbacks
 from refusals. These check elaboration, not execution of emitted EVM code. -/

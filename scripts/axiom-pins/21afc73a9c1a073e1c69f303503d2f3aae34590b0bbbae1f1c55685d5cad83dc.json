@@ -1,0 +1,7 @@
+{
+ "Solidity/Correctness/Lowering/Total/FrameSemanticAdapterV2.lean:Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.CallerCondition.raw_balance_authority_obstruction": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

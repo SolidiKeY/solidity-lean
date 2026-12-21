@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Assign
 import Solidity.Source.SemanticsExamples
 
 /-! Local Source checks and producer refusal boundaries, not external EVM tests. -/

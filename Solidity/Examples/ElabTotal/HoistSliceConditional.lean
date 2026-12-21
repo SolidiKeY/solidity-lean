@@ -1,6 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
-import Solidity.Correctness.Elab.StmtClosureCongruence
-import Solidity.Correctness.Elab.HoistSliceCopyCongruence
+import Solidity.Correctness.Elab.KnotStable.HoistSliceConditional
 
 /-! Controls for conditional cut agreement of the Hoist slice family: observed
 state and memo, exact fresh names, refusals before any callback, and the

@@ -1,9 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
-import Solidity.Correctness.Lowering.Total.CalleeInference.Dispatch
-import Solidity.Correctness.Lowering.Total.CalleeSelection
-import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Arithmetic
 
 /-! Kernel-checked scalar initializers over `uint8 x; uint16 y; int8 i; bool c;`: one success
 and one Source refusal per root family, mixed widths, literal operands, nesting by induction,

@@ -1,5 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.Smoke
-import Solidity.Lowering.G19.ReturnTail
+import Solidity.Correctness.Lowering.Sim.Match.CalleeResidualV4.Constructor
 import Solidity.Examples.Lowering.Sim.CalleeResidualV4
 
 /-! Exact fixture correspondence and inhabited actual-production controls.

@@ -1,9 +1,6 @@
-import Solidity.Correctness.Lowering.Total.Versions.Marked
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Panic.Capture
-import Solidity.Syntax.Elab.UncheckedEntryV2
-import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
-import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Final
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
 
 namespace Solidity.ModifiedCallbackClosureV2.Controls
 

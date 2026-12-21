@@ -1,6 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Production
-import Solidity.Goals.ElabTotal
-import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistCallValue
 
 /-! Executable controls of the production `hoistWith` arm with instrumented
 recursive callbacks. These check dispatch and refusal routing, not whole-run

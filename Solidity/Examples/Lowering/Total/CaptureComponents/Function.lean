@@ -1,7 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
+import Solidity.Correctness.Lowering.Total.Decode.CaptureComponents.Function
 
 /-! Counterexample to deriving the function marker solely from component and
 Source witnesses. Contract has no identifier-validity restriction on enum keys.

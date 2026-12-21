@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.CaptureReferenceAssignment
 
 /-! Assignment controls use explicit child equations, as required of the parent.
 These are inference controls, not captureExpr or freshCapture composition proofs.

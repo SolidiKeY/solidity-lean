@@ -1,5 +1,4 @@
-import Solidity.Source.AssumptionV2.Recursive
-import Solidity.Semantics.Run
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.RecursiveCallFrame
 
 /-! Kernel-checked controls for the recursive-call frame equations: a one-level
 and a two-level recursive call, a recursive revert and an exhausted depth, on

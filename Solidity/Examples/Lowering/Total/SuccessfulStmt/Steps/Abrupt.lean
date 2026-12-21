@@ -1,4 +1,4 @@
-import Solidity.Source.Infer
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps.Abrupt
 
 /-! Model controls for abrupt inference. Executable rejection checks complement
 exact exported equations; none establish compiler or external EVM correctness. -/

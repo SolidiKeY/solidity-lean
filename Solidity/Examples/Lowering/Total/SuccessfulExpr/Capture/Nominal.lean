@@ -1,4 +1,5 @@
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Nominal
 
 /-! Actual contract/interface capture runs and nominal initializer refusal controls. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Nominal

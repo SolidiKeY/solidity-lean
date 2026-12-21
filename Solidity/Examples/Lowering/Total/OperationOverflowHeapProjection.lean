@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapRepresentation
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapProjection
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowHeapProjection
 

@@ -1,6 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Production
-import Solidity.Goals.ElabTotal
-import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistStoragePush
 
 /-! Executable controls of the production storage-push early return of
 `hoistWith` with instrumented receiver and generated-statement callbacks, and

@@ -1,4 +1,4 @@
-import Solidity.Source.Infer
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps.LibraryCatch
 
 /-! Source inference controls only; no external execution agreement is asserted. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch

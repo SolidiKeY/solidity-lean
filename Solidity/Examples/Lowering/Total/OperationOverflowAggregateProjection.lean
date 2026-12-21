@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.AggregateProjection
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowAggregateProjection
 

@@ -1,4 +1,4 @@
-import Solidity.Source.Infer
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps.ExternalCatch
 
 /-! Concrete production-selection and exact-result controls. Shadowing distinguishes
 reversed success bindings, outer plain-catch bindings, and bytes-catch bindings.

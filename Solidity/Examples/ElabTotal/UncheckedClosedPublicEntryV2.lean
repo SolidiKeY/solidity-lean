@@ -1,8 +1,4 @@
-import Solidity.Semantics.Run
-import Solidity.Syntax.Elab.UncheckedEntryV2
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
-import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
+import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 
 /-! Controls for the public entry at a closed triple. Each takes the
 fixed-point hypothesis `Closed D k`; no closed triple is exhibited here. -/

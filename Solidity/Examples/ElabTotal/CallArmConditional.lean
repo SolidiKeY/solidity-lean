@@ -1,7 +1,4 @@
-import Solidity.Correctness.Elab.CallValueCongruence
-import Solidity.Correctness.Elab.CallBodyCut
-import Solidity.Correctness.Elab.Total
-import Solidity.Correctness.Elab.StmtCongruence
+import Solidity.Correctness.Elab.KnotStable.CallArmConditional
 
 /-! Controls for the conditional Call arm. The agreement statements are
 theorems; the `#guard` lines evaluate the actual `knotF` Call arm with

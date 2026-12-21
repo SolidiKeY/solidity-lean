@@ -1,9 +1,4 @@
-import Solidity.Correctness.Lowering.Total.ConstructorPlacement
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Semantics.ExecutionObservation
-import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
-import Solidity.Goals.ElabTotal
-import Solidity.Correctness.Lowering.Sim.Expr.Operand
+import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MarkerKeys
 
 namespace Solidity.Examples.Lowering.Total.FullDomain.MarkerKeys
 open Solidity.Correctness.Lowering.Total

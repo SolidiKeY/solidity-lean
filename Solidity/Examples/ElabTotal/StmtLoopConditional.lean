@@ -1,6 +1,4 @@
-import Solidity.Correctness.Elab.StmtCongruence
-import Solidity.Correctness.Elab.CallBodyCut
-import Solidity.Correctness.Elab.HoistEncodeCongruence
+import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
 
 /-! Production loop controls with observable context, counter, memo and program
 outputs. These are elaborator checks, not EVM execution claims. -/

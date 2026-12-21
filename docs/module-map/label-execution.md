@@ -7,9 +7,9 @@ Canonical descriptions and source links are in the linked fragments.
 |---|---|---|
 | `Backend/LabelExec/Step.lean`, `Backend/LabelExec/Fetch.lean`, `Backend/LabelExec/Packets.lean` | [00-base.md](label-execution.d/00-base.md) | [label execution](../feature-work/backend-label-exec.md) [P7](../feature-work/p7-transient-target.md) [scope](../feature-work/hash-direct-prefix.md) |
 | `Backend/LabelExec/Assembly.lean`, `Backend/LabelExec/Loops.lean`, `Backend/LabelExec/ScalarTransfer.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/LabelExec/Placement.lean`, Backend/LabelExec/Checks.lean (deleted; no longer checked) | [00-base.md](label-execution.d/00-base.md) |  |
+| `Backend/LabelExec/Placement.lean`, `Backend/LabelExec/Checks.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Backend/LabelExec/Boundaries.lean`, Backend/LabelExec/LoopExit.lean (deleted; no longer checked), Backend/LabelExec/LoopExitControls.lean (deleted; no longer checked) | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/LabelExec/Fragment.lean`, `Backend/LabelExec/FragmentSound.lean`, Backend/LabelExec/FragmentControls.lean (deleted; no longer checked) | [00-base.md](label-execution.d/00-base.md) |  |
+| `Backend/LabelExec/Fragment.lean`, `Backend/LabelExec/FragmentSound.lean`, `Backend/LabelExec/FragmentControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Backend/Transient/{State,Instructions,TypedSource,Code,Frames,Controls,SourceFrames}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Backend/Transient/{WordSource,WordControls}.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Backend/Transient/{Mixed,SourceCallback}.lean` | [00-base.md](label-execution.d/00-base.md) |  |

@@ -1,7 +1,4 @@
-import Solidity.Backend.Scalar.Typed
-import Solidity.Backend.Environment.ByteConstants
-import Solidity.Storage.Representation.Transport
-import Solidity.Yul.Views.PackedCellUpdate
+import Solidity.Backend.Passes.Bytes.FullMachine.PackedStorage
 
 /-! Kernel controls for packed storage: nonzero offset, both residual regions,
 neighboring fields, other words and the actual SSTORE/SLOAD stack protocol. -/

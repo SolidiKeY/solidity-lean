@@ -1,7 +1,4 @@
-import Lean.Expr
-import Solidity.AST
-import Init.Data.Array.Find
-import Std.Data.DHashMap.Lemmas
+import Solidity.Syntax.QuoteMemoV2
 
 /-! Kernel-checked representation laws and compiled v2 memo regressions.
 These checks concern retained entries and operation agreement, not the original

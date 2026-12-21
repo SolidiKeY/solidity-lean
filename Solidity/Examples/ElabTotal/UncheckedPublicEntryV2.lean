@@ -1,7 +1,5 @@
-import Solidity.Semantics.Run
-import Solidity.Syntax.Elab.UncheckedEntryV2
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
+import Solidity.Syntax.Elab.UncheckedPublicEntryV2
+import Solidity.Syntax.Elab.UncheckedNegationComputationV2
 
 /-! Controls for the callback functional. These deliberately exercise supplied
 callbacks; they do not claim a recursively closed public entry. -/

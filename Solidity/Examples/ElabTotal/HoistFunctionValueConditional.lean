@@ -1,5 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
-import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Elab.KnotStable.HoistFunctionValueConditional
 
 /-! Controls run the two function-value arms of the production Hoist through
 callbacks with observable context, counter and memo changes. They make no

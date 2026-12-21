@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.CalleeInference
+import Solidity.Correctness.Lowering.Total.StructUnitInference
 import Solidity.Examples.Lowering.Total.StructUnit
 
 /-! Callee lookup, selection and call inference in assembled mixed units: structs

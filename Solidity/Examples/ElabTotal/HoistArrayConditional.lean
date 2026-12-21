@@ -1,5 +1,4 @@
-import Solidity.Correctness.Elab.HoistCongruence
-import Solidity.Correctness.Elab.CallBodyCut
+import Solidity.Correctness.Elab.KnotStable.HoistArrayConditional
 
 /-! Consumers and concrete controls of the conditional `#array` and byte-literal
 cut helpers. The marker knots are test callbacks, not the public elaborator. -/

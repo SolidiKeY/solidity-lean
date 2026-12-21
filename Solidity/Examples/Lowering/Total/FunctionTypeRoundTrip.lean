@@ -1,5 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Versions.Marked
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip
 
 /-! Checks of the function-signature round trip: its leaf facts, then whole
 signatures (nesting, empty lists, widths, locations) and the spellings that do

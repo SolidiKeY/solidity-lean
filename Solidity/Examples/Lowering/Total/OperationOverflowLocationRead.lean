@@ -1,5 +1,4 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StoragePrimitives
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RelatedMemoryReads
+import Solidity.Correctness.Lowering.Total.OperationOverflowLocationRead
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowLocationRead
 open Solidity.Source

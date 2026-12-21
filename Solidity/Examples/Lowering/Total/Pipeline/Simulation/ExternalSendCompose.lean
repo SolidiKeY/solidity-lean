@@ -1,7 +1,4 @@
-import Solidity.Source.AssumptionV2.Recursive
-import Solidity.Correctness.Lowering.Total.Contract
-import Solidity.Semantics.ExecutionObservation
-import Solidity.Semantics.AllocBytes
+import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSendCompose
 
 /-! Controls use actual individual operand/address transitions. They neither
 assume the desired whole-send correspondence nor restrict `Request.Succeeds`.

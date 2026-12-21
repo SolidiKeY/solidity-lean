@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StoragePrimitives
+import Solidity.Correctness.Lowering.Total.OperationOverflowByteStringCopy
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowByteStringCopy
 open Solidity.Source

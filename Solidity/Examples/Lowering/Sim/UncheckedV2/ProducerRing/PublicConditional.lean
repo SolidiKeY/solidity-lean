@@ -1,3 +1,4 @@
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.PublicConditional
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.KnotV2Production
 
 /-! Controls on the public `elabStmtsP`, each conditional on a variable

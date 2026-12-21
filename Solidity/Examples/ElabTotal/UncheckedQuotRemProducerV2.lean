@@ -1,6 +1,4 @@
-import Solidity.Syntax.Elab.UncheckedEntryV2
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
+import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.CaptureLaws
 import Solidity.Semantics.RunFuel
 import Solidity.Source.Observe
 

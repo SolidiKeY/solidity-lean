@@ -194,7 +194,7 @@ bodies remain closure obligations without being misclassified as base contracts.
 
 #### Source horizon observations required by governance consumers
 
-Correctness/Lowering/Total/ExecutionObservation/Exhaustion.lean (deleted; no longer checked) supplies a
+`Correctness/Lowering/Total/ExecutionObservation/Exhaustion.lean` supplies a
 concrete producer for the resource distinction in the execution-observation row
 below. In its `ExecutionObservation.Exhaustion` namespace, `ExhaustedAt a e n`
 is timeout at one Source evaluation horizon; `RefusedAt` is assumption refusal,

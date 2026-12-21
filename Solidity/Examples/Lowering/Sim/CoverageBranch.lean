@@ -1,4 +1,4 @@
-import Solidity.Goals.ElabTotal
+import Solidity.Correctness.Lowering.Sim.CoverageBranch
 
 /-! A nonempty branch executes two effectful callbacks and chains their
 statements. Temporary locals disappear, but fresh indices and memo entries

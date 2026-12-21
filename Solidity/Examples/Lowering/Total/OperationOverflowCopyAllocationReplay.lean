@@ -1,6 +1,5 @@
-import Solidity.Backend.MemoryCopies.Interface
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapRepresentation
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapSpaces
+import Solidity.Correctness.Lowering.Total.OperationOverflowCopyAllocationReplay
+import Solidity.Backend.MemoryCopies.SourceFramesControls
 
 /-! Reuse the existing nested storage-copy fixture and its partial timeout.
 These are kernel controls for Source correspondence, not external EVM tests. -/

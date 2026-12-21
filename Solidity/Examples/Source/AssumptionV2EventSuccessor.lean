@@ -1,5 +1,4 @@
-import Solidity.Source.AssumptionV2.Stability
-import Solidity.Source.AssumptionV2.Provenance
+import Solidity.Source.AssumptionV2.EventApproximation.Successor
 
 namespace Solidity.Examples.Source.AssumptionV2EventSuccessor
 open Solidity.Source Solidity.Source.AssumptionV2

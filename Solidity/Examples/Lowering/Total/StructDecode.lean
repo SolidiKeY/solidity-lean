@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
+import Solidity.Correctness.Lowering.Total.StructDecode
 
 /-! The struct decoder: members in order, Source fields, resolution, open obligations. -/
 namespace Solidity.Examples.Lowering.Total.StructDecode

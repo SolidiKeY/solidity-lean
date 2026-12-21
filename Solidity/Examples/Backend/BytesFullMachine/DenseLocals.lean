@@ -1,10 +1,5 @@
 import Solidity.Backend.AbiWorld.PublicCompilerTotal
-import Solidity.Storage.Representation.Transport
-import Solidity.Backend.Passes.Bytes.Stage
-import Solidity.Yul.World.LoadV2Port
-import Solidity.Backend.Passes.ClosedValues
-import Solidity.Evm.MachineV3
-import Solidity.Backend.MemoryOps.PhysicalByteJournal
+import Solidity.Backend.Passes.Bytes.FullMachine.LocalFrame
 
 /-!
 # Original compiler inputs do not bound a dense all-local byte layout

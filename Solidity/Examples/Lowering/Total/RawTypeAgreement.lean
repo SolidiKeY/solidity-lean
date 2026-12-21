@@ -1,5 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
-import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
 
 /-! Leaf names under both readers and generated rows at a key. The readers' `String` tests do
 not reduce in the kernel, so the reading of a concrete name is a `#guard` and the hypothesis of

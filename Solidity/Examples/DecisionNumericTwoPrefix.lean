@@ -1,4 +1,4 @@
-import Solidity.Calculus.DecisionNumericBounds
+import Solidity.Calculus.DecisionNumericTwoPrefix
 import Solidity.Examples.Decision
 
 /-! # Inhabited actual two-prefix translation controls

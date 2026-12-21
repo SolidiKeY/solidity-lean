@@ -1,7 +1,6 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FreshName
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.IntrinsicLookup
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameSelection
 /-! Parsed fresh names retain their spelling; intrinsic aliases are classified rather than excluded. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.FreshName
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

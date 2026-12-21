@@ -1,4 +1,4 @@
-import Solidity.Source.AssumptionV2.StatementTraversal
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive
 
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.StatementPrimitive
 open Solidity.Source Solidity.Source.AssumptionV2 Solidity.Source.AssumptionV2.Traversal

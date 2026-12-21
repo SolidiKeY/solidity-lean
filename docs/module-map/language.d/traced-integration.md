@@ -1,7 +1,7 @@
 | `Examples/ElabTotal/CallFrameIntegrationV2.lean` | Fresh/reused recursive-frame and failure checks for traced call integration. |
 
 Coverage of the traced-integration obligations (declaration level, on master
-source only; `S` = Syntax/Elab/CallFrameIntegrationV2.lean (deleted; no longer checked), `E` =
+source only; `S` = `Syntax/Elab/CallFrameIntegrationV2.lean`, `E` =
 `Examples/ElabTotal/CallFrameIntegrationV2.lean`, `P`/`R` =
 `Correctness/Lowering/Sim/Match/AssociationV2/{Provenance,Recursive}.lean`).
 This is an index for the parent's acceptance, not a P3 acceptance claim.

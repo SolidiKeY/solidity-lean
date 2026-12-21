@@ -1,6 +1,4 @@
-import Solidity.Syntax.Elab.KnotV2
-import Solidity.Correctness.Elab.Total
-import Solidity.Correctness.Elab.StmtCongruence
+import Solidity.Correctness.Elab.KnotLaws.Fix
 
 /-! Consumer checks for the exact measured record. The list equations require no
 stability; the complete arm equations use exactly the stability hypothesis. -/

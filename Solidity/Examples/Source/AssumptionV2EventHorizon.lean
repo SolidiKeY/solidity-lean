@@ -1,5 +1,4 @@
-import Solidity.Source.AssumptionV2.Stability
-import Solidity.Source.AssumptionV2.Provenance
+import Solidity.Source.AssumptionV2.EventApproximation.Horizon
 
 /-! Typed checks for conditional Source event approximation across horizons. -/
 

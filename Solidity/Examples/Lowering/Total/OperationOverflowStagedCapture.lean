@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
+import Solidity.Correctness.Lowering.Total.OperationOverflowStagedCapture
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowStagedCapture
 

@@ -1,8 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
-import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Wrapping
 
 /-! Kernel-checked wrapping scalar initializers over `uint8 x; uint8 w; int8 i; int8 j; bool c;`:
 one success per wrapping operation at an unsigned and a signed width, a checked child under an

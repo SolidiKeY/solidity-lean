@@ -1,5 +1,5 @@
 import Solidity.Syntax.Elab.Values
-import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 
 /-!
 # Checks: `abiFnType`'s defining equation (et2v-abifntype-total)
@@ -10,7 +10,7 @@ derived from its named equation `abiFnType_eq` with no `native_decide`.  The
 function and tuple arms are `abiFnType_function` and `abiFnType_tuple` of
 `Examples/ElabTotal/Values.lean`; here are the two remaining arms (`array`,
 `leaf`), the equation on character lists (`tuple_mk`, `function_mk`, by the
-parser laws of Correctness/Lowering/Total/FunctionTypeParserLaws.lean (deleted; no longer checked)), the
+parser laws of `Correctness/Lowering/Total/FunctionTypeParserLaws.lean`), the
 round trip on `fnTyStr` spellings and kernel-checked concrete spellings.  The
 `#guard`s pin the compiled function on the same shapes and on malformed and
 non-ASCII input.

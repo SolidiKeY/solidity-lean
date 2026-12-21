@@ -1,10 +1,14 @@
+import Solidity.Correctness.Lowering.Sim.CoverageControl
+import Solidity.Correctness.Lowering.Sim.CoverageBranch
 import Solidity.Correctness.Lowering.Sim.Coverage.SpellingObstruction
-import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStmtInference
-import Solidity.Correctness.Lowering.Sim.Match.Cases
+import Solidity.Correctness.Lowering.Sim.Coverage.BooleanCoverage
+import Solidity.Correctness.Lowering.Sim.Coverage.BooleanBlocksV3
+import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStatements
+import Solidity.Correctness.Lowering.Sim.Coverage.Alignment
+import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 import Solidity.Examples.Lowering.Sim.Match
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
-import Solidity.Correctness.Lowering.Total.Versions.Marked
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 /-!
 # Coverage obstructions and independent smoke facts
 The requested use of `diagram_total` cannot be supplied for the frozen v1

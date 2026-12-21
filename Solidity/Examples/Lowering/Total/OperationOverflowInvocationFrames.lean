@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.History
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.InvocationFrames
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowInvocationFrames
 

@@ -1,5 +1,4 @@
-import Solidity.Correctness.Panic.Capture
-import Solidity.Source.Types
+import Solidity.Correctness.Lowering.Total.OperationOverflowNarrowCapture
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowNarrowCapture
 open Solidity Semantics Checked Correctness.Panic

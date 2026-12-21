@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
 
 /-! Controls for the declared-call result helper: each return kind, lookup and return
 refusals, the exact reached entry and what removing its decrease changes. They

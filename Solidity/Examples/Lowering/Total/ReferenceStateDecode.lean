@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.ConstructorDecode
+import Solidity.Correctness.Lowering.Total.ReferenceStateDecode
 
 /-! Reference state-root declarations: one mixed root list with nested arrays,
 mappings, a struct by its written name, a transient primitive and initializers;

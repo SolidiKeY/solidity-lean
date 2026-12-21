@@ -1,6 +1,4 @@
-import Solidity.Semantics.ExecutionObservation
-import Solidity.Correctness.Lowering.Total.Boundary
-import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
+import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.EdgeClosure
 
 /-! Kernel controls over arbitrary typed configurations. These exercise endpoint
 identity, one edge and two edges without assuming any ancestor refusal. -/

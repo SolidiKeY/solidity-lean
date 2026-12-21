@@ -1,10 +1,5 @@
-import Solidity.Backend.Scalar.Typed
-import Solidity.Storage.Representation.Transport
-import Solidity.Backend.Environment.Composition
-import Solidity.Backend.LabelExec.Fragment
-import Solidity.Backend.Failure.Slice
-import Solidity.Backend.Scalar.Shifts
-import Solidity.Backend.Passes.Bytes.Stage
+import Solidity.Backend.Passes.Bytes.FullMachine.LoopTrace
+import Solidity.Backend.Passes.Bytes.FullMachine.Overlap
 
 /-! An actual fetched backward loop that changes numeric persistent storage.
 This is a gasless machine control, not a compiler/source loop correspondence

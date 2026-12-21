@@ -1,3 +1,4 @@
+import Solidity.Calculus.DecisionHaltingOrBoundary
 import Solidity.Examples.DecisionHaltingOrGaps
 
 /-! # Inhabited partial-OR reason and preserved semantic controls

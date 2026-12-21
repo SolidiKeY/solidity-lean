@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
+import Solidity.Correctness.Lowering.Total.FunctionTypeRefs
 
 /-! Checks of the typed reference tables for retained function signatures. Struct and
 `bytes` names are read by string functions the kernel does not unfold: lookups reaching

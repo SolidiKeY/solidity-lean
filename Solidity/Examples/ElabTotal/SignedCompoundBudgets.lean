@@ -1,5 +1,4 @@
-import Solidity.Syntax.Elab.MeasureV3.Foundation
-import Solidity.Correctness.Elab.StmtCongruence
+import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
 
 /-! Controls for signed compound reserves; these are potential laws, not a
 proof of kernel totality or a replacement for the parent's signed-wrap exports. -/

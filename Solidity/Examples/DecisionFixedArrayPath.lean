@@ -1,3 +1,4 @@
+import Solidity.Calculus.DecisionFixedArrayPath
 import Solidity.Examples.FixedArrayFloor
 
 /-! # Inhabited fixed-array reconstruction below typed arrayPrefixes

@@ -1,14 +1,6 @@
 import Solidity.Syntax.Elab.Stmt
 import Solidity.Syntax.Quote
-import Solidity.Syntax.Elab.UncheckedEntryV2
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
-import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
-import Solidity.Lowering.G16.Arithmetic
-import Solidity.Lowering.G16.UnsignedQuotRem
-import Solidity.Lowering.V07.P12ContextExtension
-import Solidity.Lowering.V07.SignedNegation
-import Solidity.Correctness.Lowering.Total.Decode.Casts
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerNegation
 /-! Kernel controls for quoted actual unchecked signed-negation output.
 The elaboration command executes the published producer and quotes its result;
 these controls do not prove an ElaborationReceipt. In these fixtures, the
