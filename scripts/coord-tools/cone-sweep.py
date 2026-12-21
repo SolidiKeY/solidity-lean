@@ -590,7 +590,11 @@ def prune_doc_rows():
         out = []
         for line in pathlib.Path(path).read_text().split("\n"):
             s = line.lstrip()
-            if (s.startswith("|") or s.startswith(("- ", "* "))) and any("`" + ref + "`" in line for ref in refs):
+            # Module maps list modules that exist: a deleted module's row goes. Elsewhere rows
+            # and list items stay (a requirement row is still a requirement); only the
+            # citation is marked below.
+            if path.startswith("docs/module-map/") and (s.startswith("|") or s.startswith(("- ", "* "))) \
+                    and any("`" + ref + "`" in line or ref + DELETED in line for ref in refs):
                 rows += 1; continue
             out.append(line)
         pathlib.Path(path).write_text("\n".join(out))
