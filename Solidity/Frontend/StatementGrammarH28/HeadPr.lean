@@ -1,7 +1,7 @@
 import Solidity.Frontend.StatementGrammarH28.BalanceAtoms
 
-/-! Local leading-token invariants over existing yielded tokens; no expression
-uniqueness is introduced. -/
+/-! H31 local leading-token invariants. These observe existing yielded tokens;
+no expression uniqueness or producer API change is introduced. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

@@ -59,7 +59,7 @@ private def fixtureBodyCtorsAt {category : Cat} (tree : Syn category) : List Cto
 
 def fixtureBodyCtors (u : Syn .unit) : List Ctor := fixtureBodyCtorsAt u
 
-/-- The profile observation is `Syn.rejections`, read through its twin. -/
+/-- The profile observation is `Syn.rejections`, read through its Gate G0 twin. -/
 theorem statementFixtureCheck_profile (u : Syn .unit) : (g0Rejections u).isEmpty = u.rejections.isEmpty := by
   rw [g0Rejections_eq]
 

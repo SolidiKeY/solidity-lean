@@ -8,8 +8,12 @@ The printer side of each atom is a stated premise: `Prints t parts` (the
 existing printer yields exactly `parts` for `t` and consumes no layout
 choice) or `PrintsTo t ts` (its yield flattens to `ts`). `AtomStmtP`,
 `AtomItemsP`, `AtomCatchP` and `AtomCatchesP` mirror the four parse relations
-with printer premises on atoms only, never on statements, items, blocks or
-catch clauses. No expression uniqueness (SOL-EU) is assumed. -/
+with the same token indices and these printer premises on expressions,
+simple statements, call arguments, parameters, Yul bodies and assembly flags,
+never on statements, items, blocks or catch clauses. With both witnesses a
+statement's `Derives` set is exactly its token list
+(`atom_stmt_derives_iff`), and two trees deriving the same words are equal
+(`atom_stmt_yield_unique`). No expression uniqueness (SOL-EU) is assumed. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

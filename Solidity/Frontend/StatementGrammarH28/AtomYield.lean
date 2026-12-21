@@ -8,7 +8,7 @@ layout choices. It is proved here for identifiers and Boolean literals.
 `AtomYields` mirrors `AtomStatements` with these printer premises; with both
 witnesses, a tree's `Derives` set is exactly its token list, and two trees
 deriving the same words are equal. No expression uniqueness (SOL-EU) is
-assumed. -/
+assumed: atoms enter only through their stated parse and print premises. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

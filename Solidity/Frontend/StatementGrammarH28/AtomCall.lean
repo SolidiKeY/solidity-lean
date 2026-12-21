@@ -89,8 +89,9 @@ theorem revert_step {k : SCtx} {e : Syn .expr} {y : String} {ps : List Tok}
 #print axioms emit_step
 #print axioms revert_step
 
-/-- After a contextual `revert` not followed by an identifier, the dispatcher
-reads an expression statement (`revert(...)`, `revert;`, `revert = …`, …). -/
+/-- The token after a contextual `revert` is not an identifier, so the
+statement dispatcher reads an expression statement (`revert(...)`, `revert;`,
+`revert = …`, …) rather than a `revert` statement. -/
 def revertExprNext : List Tok → Bool
   | .ident _ :: _ => false
   | _ => true

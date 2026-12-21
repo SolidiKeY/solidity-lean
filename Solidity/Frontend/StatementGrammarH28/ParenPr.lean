@@ -1,7 +1,7 @@
 import Solidity.Frontend.StatementGrammarH28.ParenBalance
 import Solidity.Frontend.StatementGrammarH28.BalancePr
 
-/-! Parenthesis invariants for immutable printer combinators. -/
+/-! H31 proof-only parenthesis invariants for immutable printer combinators. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

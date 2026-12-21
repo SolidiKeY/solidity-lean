@@ -1,8 +1,9 @@
 import Solidity.Frontend.StatementGrammarH28.BalanceAtoms
 import Solidity.Frontend.StatementGrammarH28.YieldSplit
 
-/-! Universal delimiter balance over the immutable syntax closure needed by
-statements. This is a token-boundary invariant, not expression uniqueness. -/
+/-! H31 universal delimiter balance over the immutable syntax closure needed
+by statements. This is a token-boundary invariant, not expression uniqueness.
+No producer implementation or original theorem statement is changed. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 

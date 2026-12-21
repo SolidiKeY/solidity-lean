@@ -1,7 +1,7 @@
 import Solidity.Frontend.StatementGrammarH28.BalancePr
 
-/-! Token absence for existing atom yields. Token predicates only; no new
-syntax tree or expression uniqueness. -/
+/-! H31 token absence for existing atom yields. Token predicates only;
+no new syntax tree, expression uniqueness or producer change. -/
 namespace Solidity.Frontend.StatementGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
 
