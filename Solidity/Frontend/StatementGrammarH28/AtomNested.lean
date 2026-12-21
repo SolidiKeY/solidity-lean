@@ -27,7 +27,7 @@ def ExprAtomSemi (e : Syn .expr) (es : List Tok) (a : Nat) : Prop :=
   ∀ (n : Nat) (s : St),
     expr (n + a) (locatedInput (es ++ [.punct .semi]) s) = .ok (e, punctBefore .semi s)
 
-/-- The atom is nonempty and does not start with the terminator (`return;`). -/
+/-- The atom is nonempty and does not start with the terminator (`return;` is the empty return). -/
 def NoSemiHead (es : List Tok) : Prop := es ≠ [] ∧ es.head? ≠ some (.punct .semi)
 
 theorem bool_atom_semi (b : Bool) : ExprAtomSemi (.lit (.bool b)) [.bool b] 5 :=
