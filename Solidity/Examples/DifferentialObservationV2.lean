@@ -1332,6 +1332,19 @@ example (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry) (r : R
       r = .value s (.prim (u 7)) e.slot (entryStart e) :=
   rootsOfVal_prim _ _ _ _ r h
 
+-- A root of a `Packed` struct value is a member's root, shifted to the struct's slot, at the
+-- value `SVal.find` reads at that member's `.field` (any layout `es`).
+example (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (fs : SFields (Semantics.structDef "Packed")) (r : Root)
+    (h : r ∈ rootsOfVal structC.widths es "p" _ (SVal.struct fs)) :
+    ∃ e ms r', es.find? (·.label == "p") = some e ∧
+      Solidity.Tools.DifferentialObservationV2.Layout.memberLayout "Packed" = some ms ∧
+      r = r'.shift e.slot ∧
+      ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f (Semantics.structDef "Packed") = some T)
+        (v : SVal T), (SVal.struct fs).find (.field hf .nil) = some v ∧
+        r' ∈ rootsOfVal (Semantics.structWidths "Packed") ms f T v :=
+  rootsOfVal_struct_member _ _ _ fs r h
+
 /-- On bounded storage (`bndH`; every reachable storage is, by `reachable_bnd`), every root of a
 contract's top-level dynamic value arrays is the length word of a root variable `x` holding
 the array, or a `.at` read of it: `dynRoots_read`'s premise `hlen` is `bndH`'s condition. -/
