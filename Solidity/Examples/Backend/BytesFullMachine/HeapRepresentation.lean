@@ -1,10 +1,4 @@
-import Solidity.Evm.MachineV3
-import Solidity.Backend.MemoryOps.PhysicalByteJournal
-import Solidity.Storage.Representation.Transport
-import Solidity.Backend.Passes.Bytes.Stage
-import Solidity.Yul.World.LoadV2Port
-import Solidity.Backend.Passes.ClosedValues
-import Solidity.Backend.Payments.CompilerExact
+import Solidity.Backend.Passes.Bytes.FullMachine.HeapRepresentation
 
 /-!
 # Checks for the byte realization of the source-intrinsic heap

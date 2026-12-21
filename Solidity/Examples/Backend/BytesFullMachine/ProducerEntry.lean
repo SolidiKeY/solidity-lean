@@ -1,3 +1,4 @@
+import Solidity.Backend.Passes.Bytes.FullMachine.ProducerEntry
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
 
 /-! Concrete checks of the static Producer's entry linkage. The original compiler

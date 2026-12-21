@@ -143,13 +143,12 @@ import Solidity.Backend.Passes.BitwiseValueContext
 import Solidity.Backend.Passes.Bytes.Coverage
 import Solidity.Backend.Passes.Bytes.FullMachine.EnvironmentTransfer
 import Solidity.Backend.Passes.Bytes.FullMachine.FirstLocal
-import Solidity.Backend.Passes.Bytes.FullMachine.HeapRepresentation
 import Solidity.Backend.Passes.Bytes.FullMachine.NumericSequence
 import Solidity.Backend.Passes.Bytes.FullMachine.PackedStorage
-import Solidity.Backend.Passes.Bytes.FullMachine.PhysicalFit
 import Solidity.Backend.Passes.Bytes.FullMachine.ProducedExit
 import Solidity.Backend.Passes.Bytes.FullMachine.RawFault
 import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicStorage
+import Solidity.Backend.Passes.Bytes.FullMachine.TerminalLifetime
 import Solidity.Backend.Passes.CaptureMutation
 import Solidity.Backend.Passes.Cert.Compile
 import Solidity.Backend.Passes.CheckedAdditionCapturePins
@@ -616,6 +615,7 @@ import Solidity.SolcValidation.IrHex
 import Solidity.SortCheck.Parser
 import Solidity.Soundness.RedTeam.Closed
 import Solidity.Source.Agreement.PrimitiveCopySequence
+import Solidity.Source.AssumptionV2.EventApproximation.SuccessorCorollary
 import Solidity.Source.InferHelpers
 import Solidity.Source.ModelWidthV2.Evaluation
 import Solidity.Source.Progress.AllocationReturns

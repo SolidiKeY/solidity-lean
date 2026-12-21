@@ -1,12 +1,4 @@
-import Solidity.Storage.Representation.Transport
-import Solidity.Backend.Passes.Bytes.Stage
-import Solidity.Yul.World.LoadV2Port
-import Solidity.Backend.Passes.ClosedValues
-import Solidity.Evm.MachineV3
-import Solidity.Backend.MemoryOps.PhysicalByteJournal
-import Solidity.Backend.Failure.Correct
-import Solidity.Backend.Scalar.Shifts
-import Solidity.Backend.Payments.CompilerExact
+import Solidity.Backend.Passes.Bytes.FullMachine.TerminalLifetime
 
 /-! Kernel controls for terminal local lifetime, with two distinct nonzero images.
 These are component executions, not a whole Producer or rollback theorem. -/
