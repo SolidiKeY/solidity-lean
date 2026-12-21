@@ -1014,6 +1014,45 @@ example (C : Contract) (es : List Solidity.Tools.DifferentialObservationV2.Layou
     (hs : scalarOf C.widths x p = some s) : (rootOf C.widths es x (.prim p) v).isSome :=
   rootOf_prim_isSome C es hes x p v s hx hs
 
+-- `uint8 z; Packed p;` with `struct Packed { uint8 a; int16 b; uint c; uint8[] xs; }`: the
+-- struct starts slot 1, its value members are roots there by `memberLayout` (`xs`, an
+-- array, is left out).
+private def structC : Contract :=
+  { vars := [("z", .prim .uint), ("p", .ref (.struct "Packed"))], widths := [("z", 8)] }
+
+private def structSt : Storage structC :=
+  .cons (.prim (u 1)) (.cons (.struct (.cons (.prim (u 7)) (.cons (.prim (p := .int) ⟨-2, by decide⟩)
+    (.cons (.prim (u 9)) (.cons (.array .nil .nil (by decide)) .nil))))) .nil)
+
+#guard (contractRoots structC structSt).map describe ==
+  [(.uint 1, 0, 31), (.uint 1, 1, 31), (.int 2, 1, 29), (.uint 32, 2, 0)]
+
+#guard obligations toyHash (contractRoots structC structSt) ==
+  [((⟨0, 31, 1⟩ : RLoc), [1]), ((⟨1, 31, 1⟩ : RLoc), [7]), ((⟨1, 29, 2⟩ : RLoc), [255, 254]),
+   ((⟨2, 0, 32⟩ : RLoc), (List.range 31).map (fun _ => 0) ++ [9])]
+
+-- A mapping member hashes with its struct's slot, and a nested struct's members shift
+-- twice: `uint n0; W w; WithSub ws;` with `struct W { mapping(uint => uint) k; uint n; }`
+-- and `struct WithSub { uint a; Sub sub; }`, `struct Sub { uint x; uint y; }`.
+private def nestC : Contract :=
+  { vars := [("n0", .prim .uint), ("w", .ref (.struct "W{k:mapping(uint=>uint);n:uint}")),
+      ("ws", .ref (.struct "WithSub"))] }
+
+private def nestSt : Storage nestC :=
+  .cons (.prim (u 1))
+    (.cons (.struct (.cons (.map (.cons (u 3) (.prim (u 9)) .nil) (.prim (u 0))) (.cons (.prim (u 4)) .nil)))
+    (.cons (.struct (.cons (.prim (u 5)) (.cons (.struct (.cons (.prim (u 6)) (.cons (.prim (u 7)) .nil))) .nil)))
+    .nil))
+
+-- `n0` slot 0; `w.k` slot 1 (a mapping), `w.n` slot 2; `ws.a` slot 3, `ws.sub.x` 4, `ws.sub.y` 5.
+#guard (contractRoots nestC nestSt).map describe ==
+  [(.uint 32, 0, 0), (.uint 32, 1, 32), (.uint 32, 2, 0), (.uint 32, 3, 0), (.uint 32, 4, 0), (.uint 32, 5, 0)]
+
+-- `w.k[3]` sits at `hash (3 ‖ 1)`: the struct's slot 1, not the member's relative slot 0.
+#guard (obligations toyHash (contractRoots nestC nestSt)).map (·.1) ==
+  [(⟨0, 0, 32⟩ : RLoc), ⟨toyHash (keyWord (K := .uint) (u 3) ++ be 32 1), 0, 32⟩, ⟨2, 0, 32⟩, ⟨3, 0, 32⟩,
+   ⟨4, 0, 32⟩, ⟨5, 0, 32⟩]
+
 /-- Every root of a contract's storage lies within one slot. -/
 example (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractRoots C st) : r.Fits :=
   contractRoots_fits C st r h
@@ -1075,15 +1114,37 @@ private theorem rootOf_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.D
   | .ref (.fixed _ _), _, _, _, h => by simp [rootOf] at h
   | .ref (.struct _), _, _, _, h => by simp [rootOf] at h
 
+private theorem shift_dflt (b : Nat) (r : Root) (h : r.DfltDefault) : (r.shift b).DfltDefault := by
+  cases r with
+  | value => trivial
+  | mapping s v slot => cases v; exact h
+
+mutual
+private theorem rootsOfVal_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (x : Name) : (T : Ty) → (v : SVal T) → v.Canon → ∀ r ∈ rootsOfVal w es x T v, r.DfltDefault
+  | _, @SVal.struct s fs, hv, r, h => by
+    simp only [rootsOfVal] at h
+    rw [SVal.Canon, SVal.All_struct] at hv
+    split at h
+    · rename_i e ms _ _
+      obtain ⟨r', h', rfl⟩ := List.mem_map.mp h
+      exact shift_dflt _ _ (rootsOfFields_dflt _ ms fs hv r' h')
+    · simp at h
+  | _, .prim v, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
+  | _, .array e sh hn, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
+  | _, .fixed e, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
+  | _, .map m d, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
+
 private theorem rootsOfFields_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry) :
     {fs : List (Name × Ty)} → (x : SFields fs) → x.All canonH → ∀ r ∈ rootsOfFields w es x, r.DfltDefault
   | _, .nil, _, r, h => by simp [rootsOfFields] at h
   | _, @SFields.cons y T _ v rest, hx, r, h => by
     rw [SFields.All_cons] at hx
-    simp only [rootsOfFields, List.mem_append, Option.mem_toList] at h
+    simp only [rootsOfFields, List.mem_append] at h
     rcases h with h | h
-    · exact rootOf_dflt w es y T v hx.1 r h
+    · exact rootsOfVal_dflt w es y T v hx.1 r h
     · exact rootsOfFields_dflt w es rest hx.2 r h
+end
 
 /-- On canonical storage (a run invariant, `canonInv`; every reachable storage is, by
 `reachable_canon`), a contract's fragment roots

@@ -366,7 +366,7 @@ entries; nothing here proves it equal to the JS checker's. A root's `Scalar` is 
 parameter here; `contractRoots` (the second fragment) derives it from the declared
 width. `InRanges` holds outright for word-wide roots (`inRanges_of_word`); for a
 narrower width it is where the type enters, assumed rather than proved from the
-semantics. Still open: struct and array roots, nested mappings, `bytesN` values and keys, and
+semantics. Still open: array roots, nested mappings, `bytesN` values and keys, and
 `KeccakSeparated` itself. Credit stays partial. -/
 
 /-- A primitive storage value as the integer solc stores (a `bool` 0 or 1). -/
@@ -523,10 +523,15 @@ cell position comes from the entry (`entryStart`), and a value root whose entry 
 not hold its scalar's bytes within one slot is left out. On `packedLayout`'s own
 entries that check always passes for a persistent value member with a scalar form
 (`rootOf_prim_isSome`). Every root fits its slot (`contractRoots_fits`): a value root
-by that check, a mapping value by its scalar's size (`scalarOf_le`). Left out: structs, arrays,
-nested mappings, `bytesN` values and `bytesN` keys, so R2 over `obligations` can hold
-only for a world whose bytes at those roots (array lengths and elements, struct
-members, …) are zero. Transient roots are not in persistent storage at all. -/
+by that check, a mapping value by its scalar's size (`scalarOf_le`). A struct root
+contributes its members' roots, nested structs included, from the struct's slot by
+`memberLayout` and the struct's widths (`rootsOfVal`); a member's root holds the member's
+value, which (member names being distinct) is what `SVal.find` reads at the struct's
+`.field` path (`SVal.find_field`); no lemma here states that link.
+The completeness lemma `rootOf_prim_isSome` covers top-level members only. Left out:
+arrays (dynamic and fixed), nested mappings, `bytesN` values and `bytesN` keys, so R2
+over `obligations` can hold only for a world whose bytes at those roots (array lengths
+and elements, …) are zero. Transient roots are not in persistent storage at all. -/
 
 /-- A number of `k` bytes, signed for an `int`. -/
 def numScalar : PrimTy → Nat → Scalar
@@ -575,11 +580,28 @@ def rootOf (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name) :
     pure (.mapping s v e.slot)
   | _, _ => none
 
+/-- A root offset by `b` slots: a struct member's, from its struct's slot. -/
+def Root.shift (b : Nat) : Root → Root
+  | .value s v slot start => .value s v (b + slot) start
+  | .mapping s v slot => .mapping s v (b + slot)
+
+mutual
+/-- The fragment's roots of the member `x` holding `v`: a struct's members' roots, from
+the struct's slot by `memberLayout` and the struct's widths; else `rootOf`'s. -/
+def rootsOfVal (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name) :
+    (T : Ty) → SVal T → List Root
+  | _, @SVal.struct s fs =>
+    match es.find? (·.label == x), Layout.memberLayout s with
+    | some e, some ms => (rootsOfFields (Semantics.structWidths s) ms fs).map (Root.shift e.slot)
+    | _, _ => []
+  | T, v => (rootOf widths es x T v).toList
+
 /-- The fragment's roots among the members `fs`, in order. -/
 def rootsOfFields (widths : List (Name × Nat)) (es : List Layout.Entry) :
     {fs : List (Name × Ty)} → SFields fs → List Root
   | _, .nil => []
-  | _, @SFields.cons x T _ v rest => (rootOf widths es x T v).toList ++ rootsOfFields widths es rest
+  | _, @SFields.cons x T _ v rest => rootsOfVal widths es x T v ++ rootsOfFields widths es rest
+end
 
 /-- The fragment's roots of a contract's storage; none without a layout. -/
 def contractRoots (C : Contract) (st : Storage C) : List Root :=
@@ -623,14 +645,33 @@ theorem rootOf_fits (widths : List (Name × Nat)) (es : List Layout.Entry) (x : 
   | .ref (.fixed _ _), _, _, h => by simp [rootOf] at h
   | .ref (.struct _), _, _, h => by simp [rootOf] at h
 
+theorem Root.shift_fits (b : Nat) (r : Root) (h : r.Fits) : (r.shift b).Fits := by
+  cases r <;> exact h
+
+mutual
+theorem rootsOfVal_fits (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name) :
+    (T : Ty) → (v : SVal T) → ∀ r ∈ rootsOfVal widths es x T v, r.Fits
+  | _, @SVal.struct s fs, r, h => by
+    simp only [rootsOfVal] at h
+    split at h
+    · rename_i e ms _ _
+      obtain ⟨r', h', rfl⟩ := List.mem_map.mp h
+      exact Root.shift_fits _ _ (rootsOfFields_fits _ ms fs r' h')
+    · simp at h
+  | _, .prim v, r, h => rootOf_fits widths es x _ _ r (by simpa [rootsOfVal] using h)
+  | _, .array e sh hn, r, h => rootOf_fits widths es x _ _ r (by simpa [rootsOfVal] using h)
+  | _, .fixed e, r, h => rootOf_fits widths es x _ _ r (by simpa [rootsOfVal] using h)
+  | _, .map m d, r, h => rootOf_fits widths es x _ _ r (by simpa [rootsOfVal] using h)
+
 theorem rootsOfFields_fits (widths : List (Name × Nat)) (es : List Layout.Entry) :
     {fs : List (Name × Ty)} → (x : SFields fs) → ∀ r ∈ rootsOfFields widths es x, r.Fits
   | _, .nil, r, h => by simp [rootsOfFields] at h
   | _, @SFields.cons y T _ v rest, r, h => by
-    simp only [rootsOfFields, List.mem_append, Option.mem_toList] at h
+    simp only [rootsOfFields, List.mem_append] at h
     rcases h with h | h
-    · exact rootOf_fits widths es y T v r h
+    · exact rootsOfVal_fits widths es y T v r h
     · exact rootsOfFields_fits widths es rest r h
+end
 
 /-- Every root `contractRoots` builds lies within one slot: start + size ≤ 32. -/
 theorem contractRoots_fits (C : Contract) (st : Storage C) : ∀ r ∈ contractRoots C st, r.Fits := by
