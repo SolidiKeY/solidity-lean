@@ -26,9 +26,7 @@ conventions), in the printed names (`FreshNames` tables: `idx`, `pv`, `acc`, `mv
 * `Account` has no `tokens` or `values` here: `TokenBucket`'s `tokens` and `Basket`'s `items`
   (`TestSuite`) stand for `carol.account.tokens` and `carol.account.values`, one selector shorter, and
   `tk` for `tok` (a state variable there).  Those members are dynamic arrays, empty in a fresh object.
-* Past the program the stack merges (`~[sequentialToParallel]~>`), an index folds (`~[add_literals]~>`)
-  and each read is resolved by a law, one link each, every capture kept to the last line, which
-  `#last_line` checks.  Where no law applies, the declaration says what is missing.
+* An index folds (`~[add_literals]~>`).  Where no law applies, the declaration says what is missing.
 -/
 
 namespace Solidity.Examples.Chains.MemoryArrays

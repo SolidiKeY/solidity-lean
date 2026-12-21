@@ -22,10 +22,8 @@ postcondition `φ` (`Examples/Chains/Storage.lean` says how to read one), in the
 * A memory reference is bound without a value capture where the value is simple
   (`carol.account.balance = 10;`), and `memoryFieldWriteCopy` is one rule where the printed trace
   unfolds a source path into a local.
-* Past the program the stack merges (`~[sequentialToParallel]~>`) and each read is resolved by a law
-  of memory reads (`readOnWriteFrameIdentity`, `readOnWrite`, `readOnAddMFrameIdentity`,
-  `EvalLaw`), one link each, every capture kept to the last line, which `#last_line` checks.  Not
-  drawn: the printed lines that resolve a read through the identity (`memReadIn`,
+* Each read is resolved by a law of memory reads (`readOnWriteFrameIdentity`, `readOnWrite`,
+  `readOnAddMFrameIdentity`, `EvalLaw`).  Not drawn: the printed lines that resolve a read through the identity (`memReadIn`,
   `idConstructor(ρ, [account])`), for which there is no law.
 -/
 

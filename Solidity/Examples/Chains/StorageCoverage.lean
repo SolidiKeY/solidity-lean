@@ -12,9 +12,7 @@ term (`Calculus/Chains.lean`, `.claude/rules/derivations.md`) over any modality 
 Each theorem is named after the row's rule as the paper prints it.  The row's rule is the chain's one
 printed `⇝`: its own `~[r]~>` link, or, where it ends the program, one `~*>` with the `emptyModality` after it
 (the paper never shows the `⟨[ ]⟩` line), so that such a row is a lone `~*>`, a `def`.  The steps the table
-does not print are grouped as `#chain` groups them (a declaration with the binding it leaves is one `~*>`);
-past the program the stack merges and every read is resolved one law a link, every capture kept to the last
-line, which `#last_line` checks.
+does not print are grouped as `#chain` groups them (a declaration with the binding it leaves is one `~*>`).
 
 A free parameter of the statement (`ageVal`, `i`, `id`, `tokRef`, …) and the storage it reads get a concrete
 value in an update on the first line, so a value read ends at a literal.  Some reads have none: a struct

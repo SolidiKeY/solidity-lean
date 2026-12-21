@@ -10,9 +10,7 @@ import Solidity.Calculus.Surface
 The calculus's worked example `alice.age += 1;` as one chain term over any modality `m` and postcondition `φ`
 (`Calculus/Chains.lean`, `.claude/rules/derivations.md`), through `storageFieldOpAssign`.
 
-Every line is written.  The paper's one `⇝` is the rule with the empty program after it, one `~*>`; past the
-program the stack merges (`~[sequentialToParallel]~>`) and the read is resolved one law a link, to the last
-line, which `#last_line` checks.  The storage the program reads gets a concrete value in an update on the first
+The paper's one `⇝` is the rule with the empty program after it, one `~*>`.  The storage the program reads gets a concrete value in an update on the first
 line, so the read ends at a literal and the sum folds.
 -/
 

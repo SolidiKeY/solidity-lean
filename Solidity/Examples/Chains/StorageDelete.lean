@@ -10,9 +10,7 @@ import Solidity.Calculus.Surface
 
 The calculus's storage `delete` examples, each one chain term over any modality `m` and postcondition `φ`
 (`Examples/Chains/Storage.lean` says how to read one), in `TestSuite`.  `bucket.tokens` stands for
-`alice.account.tokens`.  The strategy's runs are grouped as the paper prints them (a printed `⇝` that Lean
-takes in several rules, a write or a read through the aliases it binds, is one `~*>`); past the merge every
-read is resolved one law a link, every capture kept.  `findOnDelAtBelow` reads `b` and `v` back to their
+`alice.account.tokens`.  `findOnDelAtBelow` reads `b` and `v` back to their
 defaults under the chain's premise, that the deleted node is no mapping (a mapping keeps its members).  A
 read at an index (`kept`, `gone`) checks its bound in the state it runs in (`p[i]@S`), and no law yet reads
 through a deleted root (`select(delAt(S, ledger), ledger)`) or past such a check, so `MappingDelete` ends

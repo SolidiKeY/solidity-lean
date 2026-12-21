@@ -13,9 +13,7 @@ Each theorem is named after the row's rule as the paper prints it (with a suffix
 where Lean's rule has another name, a comment says so.  The row's rule is the chain's one printed `⇝`: its
 own `~[r]~>` link, or, where it ends the program, one `~*>` with the `emptyModality` after it (the paper never
 shows the `⟨[ ]⟩` line), so that such a row is a lone `~*>`, a `def`.  The steps the table does not print are
-grouped as `#chain` groups them (a declaration with the binding it leaves is one `~*>`); past the program the
-stack merges and every read is resolved one law a link, every capture kept to the last line, which
-`#last_line` checks.
+grouped as `#chain` groups them (a declaration with the binding it leaves is one `~*>`).
 
 A memory object is declared by a `where` clause, `Person memory carol`, as the printer writes it
 (`Calculus/SurfaceNotation.lean`), on each line that still runs a program, and on each line whose update binds or

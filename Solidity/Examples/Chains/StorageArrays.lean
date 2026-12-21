@@ -18,8 +18,7 @@ elaborator makes (`values.push(makeValue())` is `uint pv = makeValue(); values.p
 A call is inlined, so `makeValue()` leaves its callee's local `se2` where the printed line has the call
 itself.
 
-The strategy's runs are grouped as the paper prints them; past the merge every read is resolved one law a
-link, every capture kept, which `#last_line` checks.  The first line's update gives `seed` 7, `valueVal` 42
+The first line's update gives `seed` 7, `valueVal` 42
 and the token copied a `value` of 10.  The pushed `makeValue()` ends at `7`; a struct read
 (`find(…, bob.account.token)`, `find(…, tok)`) has no literal, and a starting length has no spelling
 (`Examples/Chains/Storage.lean`), so the lengths stay symbolic.  A push's alias

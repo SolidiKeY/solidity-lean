@@ -12,12 +12,11 @@ The calculus's memory `delete` examples, each one chain term over any modality `
 (`Examples/Chains/Storage.lean` says how to read one).  A `delete` of an identity rebinds the root, or
 writes a fresh default object into the field or element; the alias keeps the old identity.
 
-* The strategy's runs are grouped as the paper prints them.  The printed trace drops the second
+* The printed trace drops the second
   declaration first; the strategy allocates the first object before it (`memoryReferenceDeclFreshAlloc`),
   so the printed first `⇝` is that allocation here, and the drop is in the `⇝*` after it.
 * Past the merge each read is resolved by a law of memory reads (`readOnAddM`, `readOnAddMFrame`,
-  `readOnWrite`, `readOnWriteFrame` and their identity forms), one link each, every capture kept, to the
-  printed `33` and `0`, `100` and `0`, `9` and `0`.  The aliases keep their reads of a fresh object's
+  `readOnWrite`, `readOnWriteFrame` and their identity forms), to the printed `33` and `0`, `100` and `0`, `9` and `0`.  The aliases keep their reads of a fresh object's
   member (`carolAcc`, `toks`, `tk`): no law reads that to its identity (the printed
   `idConstructor(ρ, [account])`).  The element `[1 + 1]` folds to `[2]` with `i`, in every memory
   term it stands in.

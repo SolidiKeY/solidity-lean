@@ -14,10 +14,7 @@ box, the only modality with a transfer rule (`Calculus/Chains.lean`, `.claude/ru
 the amount unless `sadr` is the contract itself, which books nothing.  The receiver's capture is a
 `uint pv`, not an `address payable`.
 
-Every line is written, a printed `⇝` is a `~[r]~>` and a `⇝*` a `~*>`.  The booking and the `⟨[ ]⟩` it
-leaves are one `~*>`, as the paper never shows that line; past the program the stack merges
-(`~[sequentialToParallel]~>`) and each read is resolved one law a link, every capture kept to the last
-line, which `#last_line` checks.  A free parameter (`to`, `x`) and the storage a program reads (`owner`)
+The booking and the `⟨[ ]⟩` it leaves are one `~*>`, as the paper never shows that line.  A free parameter (`to`, `x`) and the storage a program reads (`owner`)
 get a concrete value in an update on the first line, so the amount and the receiver end at literals.
 Two parts of the booking stay symbolic at the last line, as `storage` does in a write over it: the booking
 is relative to the ledger the program found (`net(3) - 9`), which the update language writes only so, and

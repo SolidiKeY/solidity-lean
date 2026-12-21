@@ -78,41 +78,31 @@ import Solidity.Examples.Benchmark.Tokens.SolmateERC20
 
 /-! # Candidate statement for `Solidity.Goals.benchmarkCorpus` (draft, unfrozen)
 
-The plan goal `benchmarkCorpus` is still `Unstated`.  This module
-proposes one candidate, **corpus verdict closure**, for the separate semantic, interface and
-exact-theorem review required before binding; it binds nothing. The census is split across two
-parts: `census1` (with the types, the `md%` notation and `bench_close`) lives in
-`Examples/BenchmarkCorpus/CorpusCensus.lean`, `census2` here. The candidate asserts closure over
-proved and refuted verdicts; the census partition is checked separately by `#bench_census`.
-Neither makes a claim about how verdicts may change later.
+The plan goal `benchmarkCorpus` is still `Unstated`.  This module proposes one candidate,
+**corpus verdict closure**, for the separate semantic, interface and exact-theorem review required
+before binding; it binds nothing. `census1` (with the types, the `md%` notation and `bench_close`)
+lives in `Examples/BenchmarkCorpus/CorpusCensus.lean`, `census2` here. Neither makes a claim about
+how verdicts may change later.
 
-**Census.** `census` has one entry per corpus module under `Solidity.Examples.Benchmark`
-and, for every specified function of a corpus contract, its recorded verdict.  A function is
-specified when it has a `requires`/`ensures`/`assignable` clause (`specifiedFns`) or when its
-module states its obligation `spec[C]{f}` (solc-verify's in-body annotations, contract
-invariants).  `f ✓ t` is proved by the theorem `t` (`spec_f` when `t` is omitted), `f ✗ t`
-refuted by the theorem `t`, `f ⁇ o` unknown, with `o` the corpus definition of `spec[C]{f}`
-where one exists (checked by `rfl` when the entry elaborates).  Gap descriptions draw on module-map fragments and module docstrings, with updates for proofs
-registered in the census. They also retain gaps beyond `spec[C]{f}`, such as natural-number
-targets, round trips and supply sums. The verdict totals come from `censusCounts` below.
-The root `Purchase`, `EtherWallet` and `ERC20` and `ModifierOverride`'s
-`f1`–`f4` state solkey's clauses as prose or hand-written `dl` theorems, not as clauses of the
-contract: they have no `spec[C]{f}` and no entry.  The proved statement is `⊢ spec[C]{f}`
-and the refuted one `¬ ⊢ spec[C]{f}`, elaborated from the contract `C` itself: the obligation
-solkey synthesizes, never restated or weakened.  Verdicts concern the modelled contracts only.
+**Census.** One entry per corpus module under `Solidity.Examples.Benchmark` and, for every
+specified function of a corpus contract, its recorded verdict.  A function is specified when it
+has a `requires`/`ensures`/`assignable` clause (`specifiedFns`) or when its module states its
+obligation `spec[C]{f}` (solc-verify's in-body annotations, contract invariants).  `f ✓ t` is
+proved by the theorem `t` (`spec_f` when `t` is omitted), `f ✗ t` refuted by the theorem `t`,
+`f ⁇ o` unknown, with `o` the corpus definition of `spec[C]{f}` where one exists (checked by `rfl`
+when the entry elaborates).  Gaps also record what lies beyond `spec[C]{f}`, such as
+natural-number targets, round trips and supply sums.  The root `Purchase`, `EtherWallet` and
+`ERC20` and `ModifierOverride`'s `f1`–`f4` state solkey's clauses as prose or hand-written `dl`
+theorems, not as clauses of the contract: they have no `spec[C]{f}` and no entry.  The proved
+statement is `⊢ spec[C]{f}` and the refuted one `¬ ⊢ spec[C]{f}`, elaborated from the contract
+`C` itself: the obligation solkey synthesizes, never restated or weakened.  Verdicts concern the
+modelled contracts only.
 
-**Candidate.** `CorpusVerdictsClosed`: every proved and every refuted entry holds at exactly that
-type.  `corpusVerdictsClosed` proves it by citing each named theorem (`bench_close` checks the
-theorem's type against the entry).  `#bench_census` fails unless the census modules are exactly
-the imported corpus modules and, for every corpus contract, the census lists each function at
-most once, every function with clauses, and every function whose obligation a declaration of its
-module states: proved, refuted and unknown partition the specified functions.  A refutation by an
-unnamed run `example` is no `¬ ⊢ spec[C]{f}` theorem; a refuted entry names its theorem
-(`WrappedEther`'s two, `TimeLock.withdraw`, `HashForEther._sendWinnings`,
-`IntegerOverflowMinimal.run`, `MultiOwnedVulnerable.newOwner` and `WalletRefundNoSub.refund`
-certify the counterexample state of their runs as `f_refuted`).
-Coverage and partition are checked by `#bench_census` when this module builds, not stated by the
-Prop: binding the candidate must freeze `census` together with the check.  The governance UNKNOWN ledger and the DutchAuction exclusion stay as recorded (`unknownLedger`, below). -/
+**Candidate.** `CorpusVerdictsClosed`; `bench_close` checks each cited theorem's type against its
+entry.  A refutation by an unnamed run `example` is no `¬ ⊢ spec[C]{f}` theorem; a refuted entry
+names its theorem (the counterexample runs certify theirs as `f_refuted`).  Coverage and partition
+are checked by `#bench_census` when this module builds, not stated by the Prop: binding the
+candidate must freeze `census` together with the check. -/
 
 
 namespace Solidity.Examples.Benchmark.CorpusStatement
