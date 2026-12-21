@@ -45,4 +45,28 @@ example (ms : List Solidity.Tools.DifferentialObservationV2.Layout.Entry) (r : R
       r' ∈ rootsOfFields (Semantics.structWidths "Sub") ms fs ∧ r = r'.shift (1 + j * 2) :=
   structElemRoots_mem ms 2 1 xs (by decide) r h
 
+private theorem psC_bounded (f : Name) (T : Ty) (hf : Semantics.lookupBy f psC.vars = some T) :
+    FixedBounded T := by
+  intro E n q
+  simp only [psC, Semantics.lookupBy] at hf
+  repeat' split at hf
+  all_goals first
+    | (cases hf; cases q; done)
+    | (cases hf; cases q with
+        | nil => decide
+        | atF _ q => cases q with
+          | field hm q =>
+            rw [show Semantics.structDef "Sub" = [("x", Ty.uint), ("y", Ty.uint)] from rfl] at hm
+            simp only [Semantics.lookupBy] at hm
+            repeat' split at hm
+            all_goals first | (cases hm; cases q; done) | simp at hm)
+    | simp at hf
+
+-- `psC`'s fixed array fits, so every root of `ps`'s elements carries the value of a read in
+-- some root variable (values only).
+example (r : Root) (h : r ∈ contractFixedStructRoots psC psSt) :
+    ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f psC.vars = some T),
+      ReadIn (SFields.get psSt hf) r :=
+  contractFixedStructRoots_read psC psSt psC_bounded r h
+
 end Solidity.Examples.DifferentialObservationV2.FixedStructs
