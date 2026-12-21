@@ -1,7 +1,7 @@
 import Solidity.Yul.World.AdapterRules
 /-! Constructive rules for existing normal-return port relations (Lean-only).
 Actual load facts derive both a continuation and a full-state box; no desired
-LogStep equation is a premise. These are not intrinsic Yul/G51 or Source/G01
+LogStep equation is a premise. These are not intrinsic Yul or Source
 adequacy rules, and normal-refusal laws do not classify exceptional EVM halts. -/
 namespace Solidity.Yul.World.AdapterRules
 open Solidity.Source

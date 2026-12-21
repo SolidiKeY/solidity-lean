@@ -117,8 +117,7 @@ theorem for_revert {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M 
   dsimp only
   rw [Source.Hoare.run_bind,iter_revert G F fuel nps address ph bytes index inside step state reference found]
 
-/-- ACTUAL nested boolean assignments: both the fresh condition local and the
-old caller flag change. No raw caller is run through this clean typed action. -/
+/-- No raw caller is run through this clean typed action. -/
 theorem post_run {E : Source.Env} {Γ : Source.RCtx}
     (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (flag : Source.Idx Γ .bool)
     (inside : Source.Locals E.layout Γ) (state : Source.St E) :
@@ -152,8 +151,7 @@ theorem for_break {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M l
   rw [Source.Hoare.run_bind,restored]
   rfl
 
-/-- CONTINUE executes the real post, changing BOTH locals, then reads false
-from the changed condition local in a SECOND actual iteration test. -/
+/-- CONTINUE executes the real post, changing BOTH locals. -/
 theorem iter_continue {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M u}
     (G : Source.Glob E) (F : Source.Fr) (fuel nps : Nat) (ph : Option (Source.Ph E))
     (flag : Source.Idx Γ .bool) (inside : Source.Locals E.layout Γ) (state : Source.St E) :

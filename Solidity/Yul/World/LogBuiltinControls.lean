@@ -1,8 +1,7 @@
 import Solidity.Yul.World.LogBuiltin
 import Solidity.Yul.World.AdapterChecks
 
-/-! Intrinsic LOG controls: full-width topics, exact order, delegated emitter,
-static refusal, missing bytes and failed-frame rollback. No callee certificate. -/
+/-! Intrinsic LOG controls. No callee certificate. -/
 namespace Solidity.Yul.World.LogBuiltinControls
 open Solidity.Source
 open Solidity.Source.StateExamples

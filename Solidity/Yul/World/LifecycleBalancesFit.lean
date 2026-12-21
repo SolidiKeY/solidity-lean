@@ -1,14 +1,10 @@
 import Solidity.Yul.World.Lifecycle
 import Solidity.Source.MonetaryFit
 
-/-!
-# BalancesFit through the EIP-6780 lifecycle writers
-
-The lifecycle's balance writers keep `ExecState.BalancesFit`
-(`Source/MonetaryFit.lean` lists the Source writers): the self-beneficiary
-burn writes `0`, the destruct transfer is the guarded `transferNat`, and
-finalization erases accounts to empty ones and clears the journal.
--/
+/-! # BalancesFit through the EIP-6780 lifecycle writers
+The lifecycle's balance writers keep `ExecState.BalancesFit` (`Source/MonetaryFit.lean` lists the
+Source writers): the self-beneficiary burn writes `0`, the destruct transfer is the guarded
+`transferNat`, and finalization erases accounts to empty ones and clears the journal. -/
 namespace Solidity.Yul.World
 open Solidity.Roadmap (Address Word)
 open Solidity.Source

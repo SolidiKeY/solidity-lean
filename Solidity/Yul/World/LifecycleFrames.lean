@@ -7,7 +7,7 @@ open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes)
 variable {D : Layout} {L T : Address → SPath → STy}
 /-- Restore entry metadata and journal rollback of the actual returned state.
-This local snapshot operation is not G42 callee reachability. -/
+This local snapshot operation is not callee reachability. -/
 abbrev rollbackLifecycle (entry out : Lifecycle D L T)
     (receiver caller : Address) (value : Word) (input : Bytes) (static : Bool) : Lifecycle D L T :=
   entry.rollbackDestruction out receiver caller value input static
@@ -37,7 +37,6 @@ theorem rollbackLifecycle_two_committed (entry first second : Lifecycle D L T) (
   have sequence : second.execution = entry.execution.run (ops ++ ops2) := by
     rw [actual2,actual,run_append]
   simp only [rollbackLifecycle,Lifecycle.rollbackDestruction,CallFrame.commit,sequence,rollback_run]
-/-- Compatibility snapshot uses the existing exact entry-mark operation. -/
 theorem rollbackLifecycle_eq_rollbackDestruction (entry out : Lifecycle D L T)
     (receiver caller : Address) (value : Word) (input : Bytes) (static : Bool) :
     rollbackLifecycle entry out receiver caller value input static =

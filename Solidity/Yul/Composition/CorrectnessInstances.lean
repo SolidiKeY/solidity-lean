@@ -1,14 +1,10 @@
 import Solidity.Roadmap.Contracts
 
-/-!
-# Generic three-stage `Stages` composition (no assembly instance)
-
-Executable admission-to-artifact adapter and three-stage certificate transport.
-The actual producer contracts are inputs, never assumed axioms. In particular,
-`table` is the artifact table the source reads; equating it to emitted bytes is
-an explicit linking obligation. This module does not manufacture an assembly
-SourceSpec, weaken observations, or assert PublicCorrectness.
--/
+/-! # Generic three-stage `Stages` composition (no assembly instance)
+The actual producer contracts are inputs, never assumed axioms. In particular, `table` is the
+artifact table the source reads; equating it to emitted bytes is an explicit linking obligation.
+This module does not manufacture an assembly SourceSpec, weaken observations, or assert
+PublicCorrectness. -/
 namespace Solidity.Yul.Composition.CorrectnessInstances
 open Solidity.Roadmap
 
@@ -22,7 +18,6 @@ structure Stages (S : SourceSpec) (I : IntrinsicSpec)
 section
 variable {S : SourceSpec} {I : IntrinsicSpec} {Asm : Lang Event Outcome} {V : EvmSpec}
 
-/-- The exact registered stage bodies, retaining artifact-table dependence. -/
 def Stages.emit (C : Stages S I Asm V) (r : S.Resolved)
     (w : S.WellFormed r) (p : S.InProfile r) (table : Artifact) : Artifact :=
   C.execution.assemble (C.compilation.compile (C.lowering.lower r w p table))
@@ -60,7 +55,6 @@ theorem Stages.compile_admitted (C : Stages S I Asm V) (table : Artifact)
     subst r'
     rfl
 
-/-- Exact admission coverage; no residual assembly fragment predicate. -/
 theorem Stages.coverage (C : Stages S I Asm V) (table : Artifact) (i : S.Input) :
     (∃ r, S.Admitted i r) ↔ (C.compileAt table i).isSome := by
   constructor
@@ -76,7 +70,6 @@ theorem Stages.coverage (C : Stages S I Asm V) (table : Artifact) (i : S.Input) 
 def Stages.env (C : Stages S I Asm V) (e : V.lang.Env) : S.lang.Env :=
   C.lowering.pass.envAbs (C.compilation.pass.envAbs (C.execution.pass.envAbs e))
 
-/-- Explicit nested bound supplied by the three actual certificates. -/
 def Stages.need (C : Stages S I Asm V) (r : S.Resolved)
     (w : S.WellFormed r) (p : S.InProfile r) (table : Artifact)
     (e : V.lang.Env) (rs : S.lang.Res) : V.lang.Res :=
@@ -87,7 +80,6 @@ def Stages.need (C : Stages S I Asm V) (r : S.Resolved)
       (C.lowering.cert.need (S.meaning r w p table) (C.lowering.dom r w p table)
         (C.compilation.pass.envAbs (C.execution.pass.envAbs e)) rs))
 
-/-- Full ordered prefix transport, carrying every Forward/Guard premise. -/
 theorem Stages.forward (C : Stages S I Asm V) (r : S.Resolved)
     (w : S.WellFormed r) (p : S.InProfile r) (table : Artifact)
     (e : V.lang.Env) (he : V.lang.Allowed e) (rs : S.lang.Res)
@@ -174,15 +166,13 @@ def Stages.Linked (C : Stages S I Asm V) (r : S.Resolved)
     (w : S.WellFormed r) (p : S.InProfile r) (table : Artifact) : Prop :=
   C.emit r w p table = table
 
-/-- Once a producer proves linking, source meaning reads the emitted table. -/
 theorem Stages.linked_compile (C : Stages S I Asm V) (table : Artifact)
     {i : S.Input} {r : S.Resolved} (h : S.Admitted i r)
     (w : S.WellFormed r) (p : S.InProfile r) (hl : C.Linked r w p table) :
     C.compileAt table i = some table := by
   rw [C.compile_admitted table h w p]
   exact congrArg some hl
-/-- Whole-input compiler with a supplied linking table generator. No choice or
-assumed source execution occurs in the compiler body. -/
+/-- No choice or assumed source execution occurs in the compiler body. -/
 def Stages.compiler (C : Stages S I Asm V) (tables : S.Input → Artifact) :
     S.Input → Option Artifact := fun i => C.compileAt (tables i) i
 
@@ -190,9 +180,8 @@ def Stages.compiler (C : Stages S I Asm V) (tables : S.Input → Artifact) :
 def Stages.TablesLinked (C : Stages S I Asm V) (tables : S.Input → Artifact) : Prop :=
   ∀ i r, S.Admitted i r → ∀ w p, C.Linked r w p (tables i)
 
-/-- G01 specification transfer instantiated from the actual stage certificates.
-This is conditional infrastructure; concrete assembly producers still owe the
-stage bodies, certificates and artifact-table linking proof. -/
+/-- This is conditional infrastructure; concrete assembly producers still owe the stage bodies,
+certificates and artifact-table linking proof. -/
 theorem Stages.specTransfer (C : Stages S I Asm V) (tables : S.Input → Artifact)
     (linked : C.TablesLinked tables) : SpecTransfer S V (C.compiler tables) C.env := by
   intro i r adm w p art hc e he
