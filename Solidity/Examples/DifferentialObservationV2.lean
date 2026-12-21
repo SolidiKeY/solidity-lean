@@ -2,6 +2,7 @@ import Solidity.Tools.DifferentialObservationV2
 import Solidity.Tools.Upstream
 import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
 import Solidity.Tools.DifferentialObservationV2.StateWire
+import Solidity.Typing.Reachability
 
 /-! Kernel controls over actual fuelled execution. These are intrinsic controls,
 not bilateral compiler agreement or JSON codec roundtrip theorems. -/
@@ -1040,6 +1041,64 @@ example : InRanges [Root.value (p := .int) (wordScalar .int) (.prim ⟨-2, by de
     intro r hr
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
     rcases hr with rfl | rfl <;> rfl)
+
+/-! Canonical storage discharges `DefaultsZero`: every mapping default is its type's. -/
+
+private theorem rootOf_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (x : Name) : (T : Ty) → (v : SVal T) → v.Canon → ∀ r ∈ rootOf w es x T v, r.DfltDefault
+  | .prim p, v, _, r, h => by
+    simp only [rootOf, Option.mem_def, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨e, -, s, -, h⟩ := h
+    split at h
+    · simp only [pure, Option.some.injEq] at h; subst h; trivial
+    · cases h
+  | .ref (.mapping K (.prim p)), v, hv, r, h => by
+    simp only [rootOf, Option.mem_def, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨e, -, _, -, s, -, h⟩ := h
+    simp only [pure, Option.some.injEq] at h; subst h
+    cases v with
+    | map m d =>
+      simp only [SVal.Canon, SVal.All_map] at hv
+      exact hv.1.2
+  | .ref (.mapping _ (.ref _)), _, _, _, h => by simp [rootOf] at h
+  | .ref (.array _), _, _, _, h => by simp [rootOf] at h
+  | .ref (.fixed _ _), _, _, _, h => by simp [rootOf] at h
+  | .ref (.struct _), _, _, _, h => by simp [rootOf] at h
+
+private theorem rootsOfFields_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry) :
+    {fs : List (Name × Ty)} → (x : SFields fs) → x.All canonH → ∀ r ∈ rootsOfFields w es x, r.DfltDefault
+  | _, .nil, _, r, h => by simp [rootsOfFields] at h
+  | _, @SFields.cons y T _ v rest, hx, r, h => by
+    rw [SFields.All_cons] at hx
+    simp only [rootsOfFields, List.mem_append, Option.mem_toList] at h
+    rcases h with h | h
+    · exact rootOf_dflt w es y T v hx.1 r h
+    · exact rootsOfFields_dflt w es rest hx.2 r h
+
+/-- On canonical storage (a run invariant, `canonInv`; every reachable storage is, by
+`reachable_canon`), a contract's fragment roots
+satisfy `DefaultsZero`. -/
+theorem contractRoots_defaultsZero (C : Contract) (st : Storage C) (h : st.Canon) :
+    DefaultsZero (contractRoots C st) := by
+  apply defaultsZero_of_dflt
+  unfold contractRoots
+  split
+  · exact rootsOfFields_dflt _ _ st h
+  · simp
+
+/-- Every storage a run of `fragC` reaches satisfies `DefaultsZero`, the initial one included. -/
+example (st : Storage fragC) (h : Reachable fragC st) : DefaultsZero (contractRoots fragC st) :=
+  contractRoots_defaultsZero fragC st (reachable_canon h)
+
+example : DefaultsZero (contractRoots fragC (Storage.init fragC)) :=
+  contractRoots_defaultsZero fragC _ Storage.init_canon
+
+/-- The premise is not vacuous: a mapping whose default is 1 fails `DefaultsZero`. -/
+example : ¬ DefaultsZero [Root.mapping (K := .uint) (p := .uint) (.uint 1) (.map .nil (.prim (u 1))) 1] :=
+  fun h => by
+    have := h _ List.mem_cons_self (u 0) (by simp [Root.written, SMap.toList_nil, Semantics.lookupBy])
+    simp [Root.find, SVal.find_key, SMap.toList_nil, Semantics.lookupBy, SVal.find_nil, primInt,
+      PrimTy.key, u] at this
 
 /-- R7 for a contract's fragment roots, from R1, R2 and the stated premises. -/
 example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
