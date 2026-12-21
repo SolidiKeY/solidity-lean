@@ -13,7 +13,7 @@ Instead of one lane per directory, every step is a rule:
    census; each `import M` of a deleted M becomes M's own imports. The build decides:
    --restore-decls puts back what is used.
 3. kept by rule: negative controls (refutations, counterexamples), modules generators name
-   (p16), Lean files live scripts and tests cite (CI, gate, node tests), and whatever master's
+  , Lean files live scripts and tests cite (CI, gate, node tests), and whatever master's
    newer work imports (--restore-missing, --remerge), each with its import closure.
 4. registries: JSON items, rows and records naming a deleted module (never SHA-pinned or
    frozen budget files, exact layout kept); SLOW_EXAMPLES and the slow heartbeat baseline
@@ -322,7 +322,7 @@ def run_all():
         return
     prune_registries(gone, pinned)
     regenerate()
-    commit("Cone sweep: delete modules outside the headline cone (H12027)")
+    commit("Cone sweep: delete modules outside the headline cone")
     dead_step(pinned, ())
 
 
