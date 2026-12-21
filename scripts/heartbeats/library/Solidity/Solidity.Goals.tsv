@@ -36,8 +36,8 @@ LoweringUncheckedEntryV2	869
 OffCriticalPath	21	c06a57018b78f631
 OracleRatchetGated	67025
 Panic	15	c06a57018b78f631
-PanicProvenance	74
-PanicRun	2556
+PanicProvenance	74	c06a57018b78f631
+PanicRun	2556	c06a57018b78f631
 PanicSource	10635	c06a57018b78f631
 PartialVerificationSound	218	c06a57018b78f631
 Pins	641131	c06a57018b78f631
