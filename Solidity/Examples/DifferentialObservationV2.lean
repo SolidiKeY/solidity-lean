@@ -1224,6 +1224,50 @@ example : ¬ DefaultsZero [Root.mapping (K := .uint) (p := .uint) (.uint 1) (.ma
     simp [Root.find, SVal.find_key, SMap.toList_nil, Semantics.lookupBy, SVal.find_nil, primInt,
       PrimTy.key, u] at this
 
+-- A top-level `uint8[] xs` at slot 0 holding [1, 2] with a shadow [3] past the end: its
+-- length 2 at slot 0, its elements packed from `hash (0)` at cells 31, 30 and 29. (A
+-- nonzero shadow is not tight storage; it shows the shadow slot gets a root.)
+private def dynC : Contract :=
+  { vars := [("xs", .ref (.array (.prim .uint)))], widths := [("xs[]", 8)] }
+
+private def dynSt : Storage dynC :=
+  .cons (.array (.cons (.prim (u 1)) (.cons (.prim (u 2)) .nil)) (.cons (.prim (u 3)) .nil) (by decide)) .nil
+
+#guard (contractDynRoots toyHash dynC dynSt).map describe ==
+  [(.uint 32, 0, 0), (.uint 1, toyHash (be 32 0), 31), (.uint 1, toyHash (be 32 0), 30),
+   (.uint 1, toyHash (be 32 0), 29)]
+
+#guard (obligations toyHash (contractDynRoots toyHash dynC dynSt)).map (·.2) ==
+  [(List.range 31).map (fun _ => 0) ++ [2], [1], [2], [3]]
+
+-- `contractRoots` leaves the dynamic array out; the two lists together cover it.
+#guard (contractRoots dynC dynSt).isEmpty
+
+/-- R7 for a contract's value, mapping, struct, fixed-array and top-level dynamic-array
+roots together. -/
+example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
+    (r1 : R1 W (obligations H (contractRoots C st ++ contractDynRoots H C st)))
+    (r2 : R2 W (obligations H (contractRoots C st ++ contractDynRoots H C st)))
+    (ks : KeccakSeparated (fragmentPaths H (contractRoots C st ++ contractDynRoots H C st))
+      (obligations H (contractRoots C st ++ contractDynRoots H C st)))
+    (ir : InRanges (contractRoots C st ++ contractDynRoots H C st)) (hc : st.Canon)
+    (p : FPath (contractRoots C st ++ contractDynRoots H C st)) :
+    p.1.1.scalar.dec (read W ⟨(p.1.1.place H p.1.2).1, (p.1.1.place H p.1.2).2, p.1.1.scalar.bytes⟩) =
+      (p.1.1.find p.1.2).getD 0 := by
+  refine fragmentReadCorrespondence H _ W r1 r2 ks ir ?_ p
+  have hA : ∀ r ∈ contractRoots C st, r.DfltDefault := by
+    unfold contractRoots; split
+    · exact rootsOfFields_dflt _ _ st hc
+    · simp
+  apply defaultsZero_of_dflt
+  intro r hr
+  rcases List.mem_append.mp hr with hr | hr
+  · exact hA r hr
+  · exact contractDynRoots_dflt H C st r hr
+
+example (H : List Nat → Nat) (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractDynRoots H C st) :
+    r.Fits := contractDynRoots_fits H C st r h
+
 /-- R7 for a contract's fragment roots, from R1, R2 and the stated premises. -/
 example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
     (r1 : R1 W (obligations H (contractRoots C st))) (r2 : R2 W (obligations H (contractRoots C st)))

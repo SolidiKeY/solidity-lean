@@ -846,4 +846,103 @@ theorem rootOf_prim_isSome (C : Contract) (es : List Layout.Entry) (hes : Layout
   obtain ⟨e, he, hb, ho⟩ := placeAll_find x s.bytes (scalarOf_le _ _ _ _ hs) ms 0 0 t hf
   simp [rootOf, he, hs, hb, ho]
 
+/-! ### Instantiation: top-level dynamic arrays of a value type
+
+A dynamic array at slot `p` keeps its length word at `p` and its elements packed from
+slot `hash (p)` (keccak256 of the padded slot). `contractDynRoots` gives, for each
+top-level persistent `T[]` of a value type `T`, the length root and one root per slot
+`SVal.find` reads: the live elements and the shadow past the end. On tight storage
+(`tightH`, `Typing/Tight.lean`) a value array's shadow is all defaults, so its
+obligations are zero bytes, as solc leaves the slots it pops. The R7 theorem applies to
+`contractRoots C st ++ contractDynRoots hash C st`. Dynamic arrays inside structs or
+other arrays are left out. The roots cover the shadow too, so there are more element
+roots than the length word counts. -/
+
+/-- A dynamic value array at `slot`: its length word, then its elements from `hash slot`. -/
+def dynRoots (hash : List Nat → Nat) {p : PrimTy} (s : Scalar) (slot n : Nat) (hn : n < 2 ^ 256)
+    (ys : List (SVal (.prim p))) : List Root :=
+  .value (p := .uint) (.uint 32) (.prim ⟨n, by simp only [PrimTy.inRange, decide_eq_true_eq]; omega⟩) slot 0 ::
+    elemRoots s (hash (be 32 slot)) 0 ys
+
+/-- The dynamic-array roots among the members `fs`, in order. -/
+def dynFieldRoots (hash : List Nat → Nat) (widths : List (Name × Nat)) (es : List Layout.Entry) :
+    {fs : List (Name × Ty)} → SFields fs → List Root
+  | _, .nil => []
+  | _, @SFields.cons x _ _ (@SVal.array (.prim p) n xs sh hn) rest =>
+    (match es.find? (·.label == x), scalarOf widths (x ++ "[]") p with
+      | some e, some s => dynRoots hash s e.slot n hn (xs.toList ++ sh.toList)
+      | _, _ => []) ++ dynFieldRoots hash widths es rest
+  | _, .cons _ rest => dynFieldRoots hash widths es rest
+
+/-- The roots of a contract's top-level dynamic value arrays. -/
+def contractDynRoots (hash : List Nat → Nat) (C : Contract) (st : Storage C) : List Root :=
+  match Layout.packedLayout C with
+  | some es => dynFieldRoots hash C.widths es st
+  | none => []
+
+theorem dynFieldRoots_fits (hash : List Nat → Nat) (widths : List (Name × Nat)) (es : List Layout.Entry) :
+    {fs : List (Name × Ty)} → (x : SFields fs) → ∀ r ∈ dynFieldRoots hash widths es x, r.Fits
+  | _, .nil, r, h => by simp [dynFieldRoots] at h
+  | _, @SFields.cons x _ _ (@SVal.array (.prim p) n xs sh hn) rest, r, h => by
+    simp only [dynFieldRoots, List.mem_append] at h
+    rcases h with h | h
+    · split at h
+      · rename_i e s _ hs
+        simp only [dynRoots, List.mem_cons] at h
+        rcases h with rfl | h
+        · simp [Root.Fits, Scalar.bytes]
+        · exact elemRoots_fits s (scalarOf_le _ _ _ _ hs) _ 0 _ r h
+      · simp at h
+    · exact dynFieldRoots_fits hash widths es rest r h
+  | _, @SFields.cons _ _ _ (.prim _) rest, r, h => dynFieldRoots_fits hash widths es rest r (by simpa [dynFieldRoots] using h)
+  | _, @SFields.cons _ _ _ (.struct _) rest, r, h => dynFieldRoots_fits hash widths es rest r (by simpa [dynFieldRoots] using h)
+  | _, @SFields.cons _ _ _ (@SVal.array (.ref _) _ _ _ _) rest, r, h =>
+    dynFieldRoots_fits hash widths es rest r (by simpa [dynFieldRoots] using h)
+  | _, @SFields.cons _ _ _ (.fixed _) rest, r, h => dynFieldRoots_fits hash widths es rest r (by simpa [dynFieldRoots] using h)
+  | _, @SFields.cons _ _ _ (.map _ _) rest, r, h => dynFieldRoots_fits hash widths es rest r (by simpa [dynFieldRoots] using h)
+
+theorem contractDynRoots_fits (hash : List Nat → Nat) (C : Contract) (st : Storage C) :
+    ∀ r ∈ contractDynRoots hash C st, r.Fits := by
+  unfold contractDynRoots
+  split
+  · exact dynFieldRoots_fits hash _ _ st
+  · simp
+
+theorem elemRoots_dfltDefault {p : PrimTy} (s : Scalar) (slot : Nat) :
+    ∀ (i : Nat) (ys : List (SVal (.prim p))), ∀ r ∈ elemRoots s slot i ys, r.DfltDefault
+  | _, [], r, h => by simp [elemRoots] at h
+  | i, y :: ys, r, h => by
+    simp only [elemRoots, List.mem_cons] at h
+    rcases h with rfl | h
+    · trivial
+    · exact elemRoots_dfltDefault s slot (i + 1) ys r h
+
+theorem dynFieldRoots_dflt (hash : List Nat → Nat) (widths : List (Name × Nat)) (es : List Layout.Entry) :
+    {fs : List (Name × Ty)} → (x : SFields fs) → ∀ r ∈ dynFieldRoots hash widths es x, r.DfltDefault
+  | _, .nil, r, h => by simp [dynFieldRoots] at h
+  | _, @SFields.cons x _ _ (@SVal.array (.prim p) n xs sh hn) rest, r, h => by
+    simp only [dynFieldRoots, List.mem_append] at h
+    rcases h with h | h
+    · split at h
+      · simp only [dynRoots, List.mem_cons] at h
+        rcases h with rfl | h
+        · trivial
+        · exact elemRoots_dfltDefault _ _ 0 _ r h
+      · simp at h
+    · exact dynFieldRoots_dflt hash widths es rest r h
+  | _, @SFields.cons _ _ _ (.prim _) rest, r, h => dynFieldRoots_dflt hash widths es rest r (by simpa [dynFieldRoots] using h)
+  | _, @SFields.cons _ _ _ (.struct _) rest, r, h => dynFieldRoots_dflt hash widths es rest r (by simpa [dynFieldRoots] using h)
+  | _, @SFields.cons _ _ _ (@SVal.array (.ref _) _ _ _ _) rest, r, h =>
+    dynFieldRoots_dflt hash widths es rest r (by simpa [dynFieldRoots] using h)
+  | _, @SFields.cons _ _ _ (.fixed _) rest, r, h => dynFieldRoots_dflt hash widths es rest r (by simpa [dynFieldRoots] using h)
+  | _, @SFields.cons _ _ _ (.map _ _) rest, r, h => dynFieldRoots_dflt hash widths es rest r (by simpa [dynFieldRoots] using h)
+
+/-- The dynamic-array roots have no mapping default: `DefaultsZero` holds for them. -/
+theorem contractDynRoots_dflt (hash : List Nat → Nat) (C : Contract) (st : Storage C) :
+    ∀ r ∈ contractDynRoots hash C st, r.DfltDefault := by
+  unfold contractDynRoots
+  split
+  · exact dynFieldRoots_dflt hash _ _ st
+  · simp
+
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
