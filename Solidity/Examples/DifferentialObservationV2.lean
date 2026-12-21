@@ -821,4 +821,136 @@ example : (scalar .m5).dec (read world ⟨77, 31, 1⟩) = 0 ∧ (scalar .b).dec 
    scalarReadCorrespondence world obs scalar place find r1 r2
       enumerated separated .b⟩
 
+
+/-! The first instantiation fragment: a `uint8` root `a = 7` at slot 0, offset 0, and a
+`mapping(uint => uint8)` root at slot 1 holding `m[3] = 9`, against a world holding
+exactly those bytes. Every premise is discharged, so the conclusion is not vacuous. -/
+
+private def u (n : Int) (h : PrimTy.uint.inRange n = true := by decide) : PrimTy.uint.Denote := ⟨n, h⟩
+
+-- The placement `packedLayout` uses: `uint8 a; uint16 b;` share slot 0, `a` at cell 31, `b` at 29.
+#guard (Solidity.Tools.DifferentialObservationV2.Layout.placeAll
+    [("a", .value 1, .null), ("b", .value 2, .null)] 0 0).1.map (fun e => (e.slot, entryStart e)) ==
+  [(0, 31), (0, 29)]
+
+example (e : Solidity.Tools.DifferentialObservationV2.Layout.Entry) (h : e.offset + e.bytes ≤ 32) :
+    entryStart e + e.bytes ≤ 32 := entryStart_fits e h
+
+-- Every entry `placeAll` places starts a slot or ends within it.
+example (ms : List (String × Solidity.Tools.DifferentialObservationV2.Layout.Shape × Lean.Json))
+    (e : Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (h : e ∈ (Solidity.Tools.DifferentialObservationV2.Layout.placeAll ms 0 0).1) :
+    e.offset = 0 ∨ e.offset + e.bytes ≤ 32 :=
+  placeAll_fits ms 0 0 e h
+
+private def rootA : Root := .value (p := .uint) (.uint 1) (.prim (u 7)) 0 31
+
+private def rootM : Root :=
+  .mapping (K := .uint) (p := .uint) (.uint 1) (.map (.cons (u 3) (.prim (u 9)) .nil) (.prim (u 0))) 1
+
+-- A stand-in for keccak256, injective on the 64-byte inputs and clear of slots 0 and 1.
+private def toyHash (bs : List Nat) : Nat := 2 + unbe bs
+
+private def slotM (k : PrimTy.uint.Denote) : Nat := toyHash (keyWord k ++ be 32 1)
+
+private theorem slotM_eq (k : PrimTy.uint.Denote) : slotM k = 2 + (k.1.toNat * 256 ^ 32 + 1) := by
+  have hk := k.2
+  simp only [PrimTy.inRange, decide_eq_true_eq] at hk
+  have hm : PrimTy.key k % ((2 ^ 256 : Nat) : Int) = k.1 :=
+    Int.emod_eq_of_lt hk.1 (show k.1 < ((2 ^ 256 : Nat) : Int) by omega)
+  have hb : k.1.toNat < 256 ^ 32 := by
+    have : (256 : Nat) ^ 32 = 2 ^ 256 := by decide
+    omega
+  simp only [slotM, toyHash, keyWord, unbe_append_all, be_length, hm]
+  rw [unbe_be 32 k.1.toNat hb, unbe_be 32 1 (by decide)]
+
+private theorem slotM_ne_zero (k : PrimTy.uint.Denote) : slotM k ≠ 0 := by
+  rw [slotM_eq]; omega
+
+private def fragmentWorld : World := fun s i =>
+  if s = 0 ∧ i = 31 then 7 else if s = slotM (u 3) ∧ i = 31 then 9 else 0
+
+private abbrev fragmentObs : List (RLoc × List Nat) := obligations toyHash [rootA, rootM]
+
+private theorem fragmentObs_eq : fragmentObs = [((⟨0, 31, 1⟩ : RLoc), [7]), ((⟨slotM (u 3), 31, 1⟩ : RLoc), [9])] := by
+  decide +kernel
+
+private theorem fragment_r1 : R1 fragmentWorld fragmentObs := by
+  rw [fragmentObs_eq]; intro o h
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at h
+  rcases h with rfl | rfl
+  · simp [Solidity.Tools.DifferentialObservationV2.ReadCorrespondence.read, fragmentWorld]
+  · simp [Solidity.Tools.DifferentialObservationV2.ReadCorrespondence.read, fragmentWorld, slotM_ne_zero]
+
+private theorem fragment_r2 : R2 fragmentWorld fragmentObs := by
+  rw [fragmentObs_eq]; intro s i h
+  simp only [fragmentWorld] at h
+  split at h
+  · rename_i c; obtain ⟨rfl, rfl⟩ := c
+    exact ⟨((⟨0, 31, 1⟩ : RLoc), [7]), List.mem_cons_self, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩
+  · split at h
+    · rename_i c
+      exact ⟨((⟨slotM (u 3), 31, 1⟩ : RLoc), [9]), List.mem_cons.mpr (.inr (List.mem_singleton.mpr rfl)),
+        c.1.symm, by dsimp only; omega, by dsimp only; omega⟩
+    · exact absurd rfl h
+
+private theorem fragment_ks : KeccakSeparated (fragmentPaths toyHash [rootA, rootM]) fragmentObs := by
+  rw [fragmentObs_eq]
+  intro ⟨⟨r, k⟩, hr⟩ hw o ho i _ hc
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+  rcases hr with rfl | rfl
+  · simp [fragmentPaths, scalarPaths, rootA, Root.written] at hw
+  · have hk : k ≠ u 3 := by
+      rintro rfl
+      simp [fragmentPaths, scalarPaths, rootM, Root.written, SMap.toList_cons, SMap.toList_nil,
+        Semantics.lookupBy] at hw
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at ho
+    simp only [fragmentPaths, scalarPaths, Root.place, rootM, Loc.Covers] at hc
+    have hs : toyHash (keyWord k ++ be 32 1) = slotM k := rfl
+    rw [hs, slotM_eq] at hc
+    rcases ho with rfl | rfl
+    · exact absurd hc.1 (by dsimp only; omega)
+    · rw [slotM_eq] at hc
+      apply hk; apply Subtype.ext
+      have := k.2; have h3 : (u 3).1 = 3 := rfl
+      simp only [PrimTy.inRange, decide_eq_true_eq] at this
+      have := hc.1; simp only [h3] at this ⊢; omega
+
+private theorem fragment_ir : InRanges [rootA, rootM] := by
+  intro r hr k v hw
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+  rcases hr with rfl | rfl
+  · simp only [rootA, Root.written, Option.some.injEq] at hw; subst hw
+    exact ⟨by decide, by decide⟩
+  · simp only [rootM, Root.written, SMap.toList_cons, SMap.toList_nil, Semantics.lookupBy] at hw
+    split at hw
+    · simp only [Option.map_some, Option.some.injEq] at hw; subst hw
+      exact ⟨by decide, by decide⟩
+    · simp at hw
+
+private theorem fragment_dz : DefaultsZero [rootA, rootM] := by
+  intro r hr k hw
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+  rcases hr with rfl | rfl
+  · simp [rootA, Root.written] at hw
+  · simp only [rootM, Root.written, SMap.toList_cons, SMap.toList_nil, Semantics.lookupBy] at hw
+    simp only [rootM, Root.find, SVal.find_key, SMap.toList_cons, SMap.toList_nil, Semantics.lookupBy]
+    split at hw
+    · simp at hw
+    · rename_i h; simp only [h, ↓reduceIte]; rfl
+
+/-- R7 for the fragment, discharged: `m[3]` reads 9 from its hashed slot and the absent
+`m[5]` reads 0 from its own. -/
+example : Scalar.dec (.uint 1) (read fragmentWorld ⟨slotM (u 3), 31, 1⟩) = 9 ∧
+    Scalar.dec (.uint 1) (read fragmentWorld ⟨slotM (u 5), 31, 1⟩) = 0 := by
+  have h3 := fragmentReadCorrespondence toyHash [rootA, rootM] fragmentWorld fragment_r1 fragment_r2
+    fragment_ks fragment_ir fragment_dz ⟨⟨rootM, u 3⟩, by simp⟩
+  have h5 := fragmentReadCorrespondence toyHash [rootA, rootM] fragmentWorld fragment_r1 fragment_r2
+    fragment_ks fragment_ir fragment_dz ⟨⟨rootM, u 5⟩, by simp⟩
+  have e3 : (rootM.find (u 3)).getD 0 = 9 := by decide +kernel
+  have e5 : (rootM.find (u 5)).getD 0 = 0 := by decide +kernel
+  simp only [rootM, Root.scalar, Root.place] at h3 h5 e3 e5
+  rw [e3] at h3; rw [e5] at h5
+  exact ⟨h3, h5⟩
+
 end Solidity.Examples.DifferentialObservationV2.ReadCorrespondenceControls
