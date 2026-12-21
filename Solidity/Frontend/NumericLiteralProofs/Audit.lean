@@ -7,9 +7,10 @@ import Solidity.Frontend.NumericLiteralProofs.Fixtures
 # Environment-level declaration and transitive axiom inventory
 
 This command records every imported declaration owned by a NumericLiteralProofs
-module, including generated constructors, recursors and equation helpers. The
-external acceptance checker compares the fresh output with the committed exact
-inventory.
+module, including generated constructors, recursors and equation helpers. It
+introduces no proof declarations. The external acceptance checker compares the
+fresh output with the committed exact inventory, rather than editing the shared
+axiom-pin registry.
 -/
 open Lean Elab Command
 
