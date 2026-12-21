@@ -5,9 +5,8 @@ import Solidity.SolcValidation.IrAbiHelpers
 open Solidity Solidity.SolcValidation Solidity.SolcValidation.IrSyntax
 
 /-! Executable cross-check of all four imported helpers against the source
-operators `BinOp.evalNum` on edge-case words. `checked_add` and `checked_mul`
-are also proved (IrHelperSource.lean (deleted; no longer checked)), as are `checked_sub` and the body of
-`checked_div_t_int256`; this test runs all four end to end on concrete words. The
+operators `BinOp.evalNum` on edge-case words. Their simulation proofs were
+deleted (no longer checked); this test runs all four end to end on concrete words. The
 machine logs every effect and halts on `revert`. -/
 
 abbrev Log := List (String × List Nat)

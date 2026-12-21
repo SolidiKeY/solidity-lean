@@ -15,8 +15,8 @@ maps each function of an extracted helper group to the function with the same
 signature (name, parameters, returns) in the code group of a parsed object
 (`Cd`: `Census_134_deployed`, `Cc`: `Census_134`, `Ld`: `LinkedMath_14_deployed`),
 and to `none` when that object does not define it. The membership's type fixes
-the signature, so a wrong position does not elaborate; what the bodies are is
-proved in SolcValidation/IrCensusTransfer.lean (deleted; no longer checked).
+the signature, so a wrong position does not elaborate. What the bodies compute
+is not proved here (the transfer theorems were deleted; no longer checked).
 -/
 namespace Solidity.SolcValidation.IrSyntax
 open Solidity.SolcValidation

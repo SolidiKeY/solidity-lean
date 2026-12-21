@@ -263,7 +263,7 @@ DELETED = " (deleted; no longer checked)"
 def unmark():
     """A file restored later (from master) is cited normally again."""
     lean = tracked("*.lean")
-    pat = re.compile(r"(\S+\.lean)" + re.escape(DELETED))
+    pat = re.compile(r"([A-Za-z0-9_./-]+\.lean)" + re.escape(DELETED))
     for p in subprocess.run(["git", "grep", "-l", DELETED.strip()], capture_output=True, text=True).stdout.split():
         if p == "scripts/coord-tools/cone-sweep.py": continue
         t = pathlib.Path(p).read_text()

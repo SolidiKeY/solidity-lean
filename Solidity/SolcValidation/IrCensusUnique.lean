@@ -21,9 +21,9 @@ That reference is meaningful only if each scope defines each name once.
 - `Mem.name_unique`: in such a group the name alone fixes the signature and the
   position, so any two calls to the same name are the same function.
 - `helpers_named_*`: name lookup (`findFn`, the parser's resolver) in the parsed
-  objects' groups lands exactly on the positions the transfer theorems use
-  (SolcValidation/IrCensusTransfer.lean (deleted; no longer checked)), so those theorems are about "the
-  function named `n` in this object", not about a chosen position.
+  objects' groups lands exactly on the positions it names, so a statement
+  about such a position is about "the function named `n` in this object", not
+  about a chosen position.
 
 Negative controls: a text defining `f` twice is refused by the parser
 (`parse_rejects_duplicate`), and the two trees that resolve its call `f()` to

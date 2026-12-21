@@ -535,7 +535,7 @@ end Past
 
 /-! ## A chain ends
 
-`#last_line chain` (Calculus/LastLine.lean (deleted; no longer checked)): the chain's end is a last line — no
+`#last_line chain` (`Calculus/LastLine.lean`): the chain's end is a last line — no
 program left, one parallel update in front of each goal, and no rewrite `~=>`
 tries still applies to it.  Silent where it is; a stack of updates and an
 unresolved read are reported with the rewrite that goes on. -/
