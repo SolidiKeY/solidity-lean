@@ -84,7 +84,6 @@ exact-theorem review required before binding; it binds nothing. The census is sp
 parts: `census1` (with the types, the `md%` notation and `bench_close`) lives in
 `Examples/BenchmarkCorpus/CorpusCensus.lean`, `census2` here. The candidate asserts closure over
 proved and refuted verdicts; the census partition is checked separately by `#bench_census`.
-Neither makes a claim about how verdicts may change later.
 
 **Census.** `census` has one entry per corpus module under `Solidity.Examples.Benchmark`
 and, for every specified function of a corpus contract, its recorded verdict.  A function is
@@ -92,9 +91,8 @@ specified when it has a `requires`/`ensures`/`assignable` clause (`specifiedFns`
 module states its obligation `spec[C]{f}` (solc-verify's in-body annotations, contract
 invariants).  `f ✓ t` is proved by the theorem `t` (`spec_f` when `t` is omitted), `f ✗ t`
 refuted by the theorem `t`, `f ⁇ o` unknown, with `o` the corpus definition of `spec[C]{f}`
-where one exists (checked by `rfl` when the entry elaborates).  Gap descriptions draw on module-map fragments and module docstrings, with updates for proofs
-registered in the census. They also retain gaps beyond `spec[C]{f}`, such as natural-number
-targets, round trips and supply sums. The verdict totals come from `censusCounts` below.
+where one exists (checked by `rfl` when the entry elaborates).  Gap descriptions also retain gaps
+beyond `spec[C]{f}`, such as natural-number targets, round trips and supply sums.
 The root `Purchase`, `EtherWallet` and `ERC20` and `ModifierOverride`'s
 `f1`–`f4` state solkey's clauses as prose or hand-written `dl` theorems, not as clauses of the
 contract: they have no `spec[C]{f}` and no entry.  The proved statement is `⊢ spec[C]{f}`
