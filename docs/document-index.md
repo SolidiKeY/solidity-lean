@@ -339,6 +339,7 @@ and open obligations. Test proposals remain proposals until applied.
 - [tests/h28-terra/drift-reports/README.md](../tests/h28-terra/drift-reports/README.md)
 - [tests/h62/item1/duplication-scanner/audit-source.md](../tests/h62/item1/duplication-scanner/audit-source.md)
 - [tests/h62/item2/audit-language/registration-fragment.md](../tests/h62/item2/audit-language/registration-fragment.md)
+- [tests/migration/solkey-taclets/solkey/keyext.solidity.examples/taclets/README.md](../tests/migration/solkey-taclets/solkey/keyext.solidity.examples/taclets/README.md)
 - [tests/source-immutables/README.md](../tests/source-immutables/README.md)
 - [tests/terra-20261103/audit-selection/README.md](../tests/terra-20261103/audit-selection/README.md)
 - [tests/terra-20261103/disk/README.md](../tests/terra-20261103/disk/README.md)

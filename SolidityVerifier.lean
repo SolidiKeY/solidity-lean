@@ -170,6 +170,7 @@ import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
+import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.SumInvariants
 import Solidity.Hash.CollisionBridgeCompiler
@@ -225,6 +226,8 @@ import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.QuoteMemoV2
+import Solidity.Taclets.RequireAssert.Report
+import Solidity.Taclets.RequireAssert.Settled
 import Solidity.Theory.CallerModel.Static
 import Solidity.Theory.GovernanceLeaves.Snapshots
 import Solidity.Theory.Mutability.Assignable
