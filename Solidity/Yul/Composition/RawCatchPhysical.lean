@@ -1,9 +1,8 @@
 import Solidity.Yul.Composition.RecursivePhysical
 
-/-! Raw caller-local continuation across actual coupled physical rollback.
-The physical action runs on its existing EMState carrier; raw locals are an
-explicit unchanged companion, not fed through runClean or a new Source hook.
-Supplied VY4 completion bytes do not assert general try/catch dispatch. -/
+/-! Raw caller-local continuation across actual coupled physical rollback. The physical action runs
+on its existing EMState carrier; raw locals are an explicit unchanged companion, not fed through
+runClean or a new Source hook. Supplied completion bytes do not assert general try/catch dispatch. -/
 namespace Solidity.Yul.Composition.RawCatchPhysical
 open Solidity.Yul.Views Solidity.Yul.Views.Controls LocalPhysicalControls
 
@@ -96,8 +95,7 @@ theorem completed_unique (fuel : Nat) (result : LocalBlockOutcome ctx ⟨false,f
     (done : runCatch fuel = some result) : result=completed :=
   LocalBlockLogic.completed_unique catchCode catchPolicy _ done (Option.some_get completes).symm
 
-/-- Actual VY4 rollback retains the caller's nonempty log callerPrefix and exact
-failure bytes. Its Effects does not carry VY2 complement/owned-byte journals. -/
+/-- The rollback's Effects does not carry complement/owned-byte journals. -/
 def entry := physicalExecution initial [⟨account,⟨0,by decide⟩,#v[],[0x55]⟩] [0xfa]
 def reverted (data : List UInt8) := Solidity.Yul.World.complete entry account account 0 [] false
   [ownedOriginPlan.packed.sourceOp,PhysicalControls.childPlan.packed.sourceOp] [⟨account,⟨0,by decide⟩,#v[],[0x66]⟩] (.revert data)

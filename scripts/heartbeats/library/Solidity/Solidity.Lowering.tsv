@@ -378,54 +378,54 @@ V08.LibraryHandlerControls	64463
 V08.LibraryIntegerTransport	16371
 V08.LibraryPremises	41370
 V08.LiteralFailureArithmeticReason	23150
-V08.LiteralFailureBoolPrefix	4678
+V08.LiteralFailureBoolPrefix	4678	c06a57018b78f631
 V08.LiteralFailureBoolStatement	3358
 V08.LiteralFailureBytesReadback	5646
-V08.LiteralFailureCalldataCopy	3202
+V08.LiteralFailureCalldataCopy	3202	c06a57018b78f631
 V08.LiteralFailureCalldataDecode	1667
-V08.LiteralFailureCalldataPrefix	2802
+V08.LiteralFailureCalldataPrefix	2802	c06a57018b78f631
 V08.LiteralFailureChoiceDecode	3427
-V08.LiteralFailureConvertedFields	5833
-V08.LiteralFailureCopiedReason	9047
-V08.LiteralFailureCopyEncoding	4351
-V08.LiteralFailureCopyReturn	732
-V08.LiteralFailureCopySelector	2248
-V08.LiteralFailureCopySequence	5444
-V08.LiteralFailureCopySignature	2567
+V08.LiteralFailureConvertedFields	5833	c06a57018b78f631
+V08.LiteralFailureCopiedReason	9047	c06a57018b78f631
+V08.LiteralFailureCopyEncoding	4351	c06a57018b78f631
+V08.LiteralFailureCopyReturn	732	c06a57018b78f631
+V08.LiteralFailureCopySelector	2248	c06a57018b78f631
+V08.LiteralFailureCopySequence	5444	c06a57018b78f631
+V08.LiteralFailureCopySignature	2567	c06a57018b78f631
 V08.LiteralFailureDynamicError	5762
 V08.LiteralFailureDynamicListError	9321
-V08.LiteralFailureDynamicReturn	348
+V08.LiteralFailureDynamicReturn	348	c06a57018b78f631
 V08.LiteralFailureEffectDecode	44148
 V08.LiteralFailureEncodedRethrow	2020
-V08.LiteralFailureLocatedFields	6302
+V08.LiteralFailureLocatedFields	6302	c06a57018b78f631
 V08.LiteralFailureLowering	25437
 V08.LiteralFailureMemoryReason	5856
 V08.LiteralFailureMemoryRevert	3708
-V08.LiteralFailureMixedCustomError	2013
-V08.LiteralFailureMixedEncoding	3268
-V08.LiteralFailureMixedExpression	3158
-V08.LiteralFailureMixedSelector	2381
-V08.LiteralFailureMixedSignature	2401
-V08.LiteralFailureNestedSlice	12770
+V08.LiteralFailureMixedCustomError	2013	c06a57018b78f631
+V08.LiteralFailureMixedEncoding	3268	c06a57018b78f631
+V08.LiteralFailureMixedExpression	3158	c06a57018b78f631
+V08.LiteralFailureMixedSelector	2381	c06a57018b78f631
+V08.LiteralFailureMixedSignature	2401	c06a57018b78f631
+V08.LiteralFailureNestedSlice	12770	c06a57018b78f631
 V08.LiteralFailureOverflowReason	16638
 V08.LiteralFailurePackedBytes	5323
-V08.LiteralFailurePackedFields	5599
+V08.LiteralFailurePackedFields	5599	c06a57018b78f631
 V08.LiteralFailureReasonSequence	5998
-V08.LiteralFailureReferenceReturn	2398
-V08.LiteralFailureReturnSlots	2807
+V08.LiteralFailureReferenceReturn	2398	c06a57018b78f631
+V08.LiteralFailureReturnSlots	2807	c06a57018b78f631
 V08.LiteralFailureScalarOverflow	2514
 V08.LiteralFailureSelectorBytes	2330
 V08.LiteralFailureSignatureBytes	1855
-V08.LiteralFailureSliceChain	17613
+V08.LiteralFailureSliceChain	17613	c06a57018b78f631
 V08.LiteralFailureSliceDecode	603
-V08.LiteralFailureSliceEncoding	5742
+V08.LiteralFailureSliceEncoding	5742	c06a57018b78f631
 V08.LiteralFailureStatementReason	5551
 V08.LiteralFailureStorageDecode	7743
-V08.LiteralFailureStringConversion	4247
-V08.LiteralFailureStringInterleaving	1547
-V08.LiteralFailureStringPrefix	1675
-V08.LiteralFailureTupleAbort	1279
-V08.LiteralFailureTypedFields	3239
+V08.LiteralFailureStringConversion	4247	c06a57018b78f631
+V08.LiteralFailureStringInterleaving	1547	c06a57018b78f631
+V08.LiteralFailureStringPrefix	1675	c06a57018b78f631
+V08.LiteralFailureTupleAbort	1279	c06a57018b78f631
+V08.LiteralFailureTypedFields	3239	c06a57018b78f631
 V08.LocalCallableTransport	156490
 V08.MetadataControls	10309
 V08.NestedControls	48825

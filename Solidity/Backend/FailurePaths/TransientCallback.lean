@@ -4,7 +4,7 @@ import Solidity.Backend.Transient.SourceCallback
 /-! Selected-cell consumer of the actual registered Source callback fixture.
 Initial agreement and observed before/after values are explicit. Target code
 is the ported local store body, not compilation of the complete CALL protocol;
-external strategy, code/account admission and full G42/EVM adequacy remain open. -/
+external strategy, code/account admission and full call-entry/EVM adequacy remain open. -/
 namespace Solidity.Backend.FailurePaths.TransientCallback
 open Source
 open Transient.SourceCallback

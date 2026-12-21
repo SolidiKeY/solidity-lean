@@ -6,8 +6,7 @@ never rolls back Source/world effects. Raw caller is an unchanged companion. -/
 namespace Solidity.Yul.Composition.RethrowPhysical
 open Solidity.Yul.Views Solidity.Yul.Views.Controls LocalPhysicalControls
 
-/-- Execute the real resolved statement using the ACTUAL supplied scoped locals.
-The evaluator itself has an empty local context, restored by actual EM.sub. -/
+/-- The evaluator itself has an empty local context, restored by EM.sub. -/
 def scopedRethrow {E Γ Δ} (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
     (index : Source.Idx Δ (.bytes .memory)) (inside : Source.Locals E.layout Δ) :
     Source.EM E Γ (List UInt8) := do
@@ -46,8 +45,6 @@ theorem scope_zero {E Γ Δ} (G : Source.Glob E) (F : Source.Fr)
     (scopedRethrow G F 0 index inside).run (outer,state) =
       (Except.error .timeout,(outer,state)) := rfl
 
-/-- Consumer route only: success bypasses rethrow, every other halt propagates.
-For caught bytes use the actual returned inner locals, not a rebuilt reference. -/
 def route (G : Source.Glob originEnv) (fuel : Nat)
     (result : Except Source.Halt (Except Source.Halt ((List UInt8) ⊕
       (Source.Val originEnv.layout (.bytes .memory) × (List UInt8 × Source.Locals originEnv.layout ScopeCatchPhysical.Inner))))) :
@@ -110,7 +107,6 @@ theorem dangling (G : Source.Glob originEnv) (fuel : Nat) :
   rw [Source.Hoare.run_bind,ScopeCatchPhysical.sub_run,Source.execS]
   rfl
 
-/-- The generic law covers ALL positive horizons, without stability assumptions. -/
 theorem positive_unique (G : Source.Glob originEnv) (bytes : List UInt8) (first second : Nat) :
     (run G (.error (.revert bytes)) (first+1)).2 = (run G (.error (.revert bytes)) (second+1)).2 := by
   rw [captured_rethrow,captured_rethrow]
@@ -149,7 +145,6 @@ theorem no_clean_resume (G : Source.Glob originEnv) (bytes : List UInt8) (fuel :
     LocalState.runClean action (run G (.error (.revert bytes)) (fuel+1)).2.2 = none :=
   LocalState.runClean_refuses action _ (raw_not_clean G bytes fuel)
 
-/-- Full actual composed payload controls, not a numerical length surrogate. -/
 theorem dead (G : Source.Glob originEnv) :
     (run G (.error (.revert [0xde,0xad])) 32).2.1.1 = .ok (.error (.revert [0xde,0xad])) := by
   rw [show 32=31+1 from rfl,captured_rethrow]

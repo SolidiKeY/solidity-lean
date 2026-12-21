@@ -343,7 +343,7 @@ Goals.InvariantCandidatesFiltered	1391	c06a57018b78f631
 Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
-Goals.LoweringSessionV2	258	c06a57018b78f631
+Goals.LoweringSessionV2	1364	c06a57018b78f631
 Goals.OffCriticalPath	46219	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
