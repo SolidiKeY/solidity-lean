@@ -278,6 +278,11 @@
       "theorems": 3
     },
     {
+      "module": "Solidity/Backend/InternalFlow/RuntimeFrameV3ScalarRecursiveAgreement.lean",
+      "sha256": "ec028d15b6ac2100bffef40d53e110dc0737f697551b29bec7597fb2fa4a8bfb",
+      "theorems": 3
+    },
+    {
       "module": "Solidity/Backend/Passes/MemoryScopeAllocation.lean",
       "sha256": "435ede0118ec7799c0a109f93f2612cef88293d0ff3eaf5dddace13a3a5e5328",
       "theorems": 7

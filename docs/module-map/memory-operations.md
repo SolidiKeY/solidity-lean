@@ -15,7 +15,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/TryCall/PanicNormalization.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
 | `Backend/TryCall/PanicEmitter.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
 | `Backend/TryCall/PanicControls.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
-| `Backend/FunctionValues/Interface.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
+| `Backend/FunctionValues/Interface.lean`, Backend/FunctionValues/Premises.lean (deleted; no longer checked) | [00-base.md](memory-operations.d/00-base.md) |  |
 | `Backend/FunctionValues/Representation.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
 | `Backend/FunctionValues/Execution.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
 | `Backend/FunctionValues/Controls.lean` | [00-base.md](memory-operations.d/00-base.md) |  |

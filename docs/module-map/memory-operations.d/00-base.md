@@ -13,7 +13,7 @@ These modules retain explicit Source/heap/word representation premises. Their pr
 | `Backend/TryCall/PanicNormalization.lean` | Known-self Panic normalization for the checked try-call specialization. |
 | `Backend/TryCall/PanicEmitter.lean` | Checked core emitter for the bounded known-self Panic source. |
 | `Backend/TryCall/PanicControls.lean` | Represented positive and negative entries for the same checked emitter. |
-| `Backend/FunctionValues/Interface.lean` | External function value boundary and declared-call premises (see [function values](../feature-work/g42-05-function-values.md)). |
+| `Backend/FunctionValues/Interface.lean`, Backend/FunctionValues/Premises.lean (deleted; no longer checked) | External function value boundary and declared-call premises (see [function values](../feature-work/g42-05-function-values.md)). |
 | `Backend/FunctionValues/Representation.lean` | Runtime words reuse the 24-byte source codec. |
 | `Backend/FunctionValues/Execution.lean` | Actual `Evm.run` observations for the low-192-bit convention. |
 | `Backend/FunctionValues/Controls.lean` | Inhabited source/compiled value controls. |

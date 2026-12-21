@@ -168,6 +168,10 @@ def pinned_cited(pinned):
 FROZEN = ("scripts/check-prose-budget-tests/", "scripts/prose-baseline.json", "scripts/prose-backtest/",
           "scripts/heartbeats/")
 
+# Dated measurements, frozen censuses, manifests and baselines record what was, not what
+# is: never trimmed (their own generators or checks own them).
+RECORD = re.compile(r"(^docs/benchmarks/|frozen|manifest|baseline|census|-20\d\d-\d\d)")
+
 SHELL_LINE = re.compile(r"^\s*(?:$|--|namespace\b|end\b|section\b|variable\b|open\b|set_option\b|noncomputable section\b)")
 DECL_NAME = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:private |protected |noncomputable |partial |unsafe )*"
                        r"(?:theorem|lemma|def|abbrev|instance|structure|inductive|class|opaque|axiom)\s+([^\s:({\[]+)", re.M)
@@ -230,7 +234,7 @@ def prune_registries(gone, pinned):
         if i > 0 and os.path.splitext(p[i:])[0] in stems:
             mirrored.append(p)
             continue
-        if p.endswith(".json") and p not in pinned and not p.startswith(FROZEN):
+        if p.endswith(".json") and p not in pinned and not p.startswith(FROZEN) and not RECORD.search(p):
             try:
                 data = json.load(open(p))
             except (OSError, ValueError):
@@ -608,9 +612,8 @@ def prune_doc_rows():
                 live = [x for x in re.findall(r"`([^`]+\.lean)`", line) if x not in refs]
                 if not live:
                     rows += 1; continue
-                for ref in gone:  # a row naming live modules too keeps them
-                    for pat in ("`" + ref + "`, ", ", `" + ref + "`", "`" + ref + "` · ", " · `" + ref + "`", "`" + ref + "`"):
-                        line = line.replace(pat, "")
+                for ref in gone:  # a row naming live modules too keeps them; the gone one is marked
+                    line = line.replace("`" + ref + "`", ref + DELETED)
             out.append(line)
         pathlib.Path(path).write_text("\n".join(out))
     unmark()

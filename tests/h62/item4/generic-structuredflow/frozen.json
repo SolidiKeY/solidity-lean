@@ -245,6 +245,15 @@
         9
       ],
       "controls": false,
+      "declarations": 4,
+      "path": "Solidity/Backend/StructuredFlow/ExitSelector.lean",
+      "sha256": "5c6e7032b6a64cef44fcd3ee7791cc8e55861d84e6cfeac81907c7d91cb0c5e6"
+    },
+    {
+      "audit_items": [
+        9
+      ],
+      "controls": false,
       "declarations": 5,
       "path": "Solidity/Backend/StructuredFlow/ForBreakCompiler.lean",
       "sha256": "150f99460cb491f1cb09737b4a8ad1d09b951c0e783124fbc05377a38db79eba"
