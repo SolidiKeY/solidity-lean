@@ -5,9 +5,8 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionMode
 /-!
 # Actual parameter words are nonempty at arbitrary list lengths
 
-An empty type word cannot finish an operand from an unfinished state. This
-existing unconditional printer invariant supplies parameter nonemptiness, so
-function-type comma vectors require no additional producer premise.
+An empty type word cannot finish an operand from an unfinished state, which
+supplies parameter nonemptiness.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

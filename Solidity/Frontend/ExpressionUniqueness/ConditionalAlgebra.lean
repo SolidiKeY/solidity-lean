@@ -4,9 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionBalance
 /-!
 # Conditional balance algebra for successful intrinsic yields
 
-Neutral punctuation preserves the question depth. Enclosures rely only on raw
-balanced interiors, so named-argument and slice colons remain permitted inside.
-Actual attribute layout execution preserves this invariant.
+Enclosures rely only on raw balanced interiors, so named-argument and slice
+colons remain permitted inside.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

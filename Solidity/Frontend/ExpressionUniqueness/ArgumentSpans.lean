@@ -5,8 +5,7 @@ import Solidity.Frontend.ExpressionUniqueness.LastEnclosure
 # Positional and named argument constructors reconstruct their word vectors
 
 Actual execution supplies comma freedom, nonempty components and the first-token
-boundary separating positional lists from named braces. Empty lists are allowed;
-no comma split or argument-tree uniqueness is assumed.
+boundary separating positional lists from named braces. Empty lists are allowed.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

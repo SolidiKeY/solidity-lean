@@ -5,8 +5,7 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionLowFree
 # Original certified roots above unary operators exclude their outer markers
 
 All six prefix and both suffix tokens are absent at delimiter depth zero for
-roots of level at least15. Descendant unary expressions remain allowed inside
-actual enclosures. Types and call arguments satisfy the same token invariant.
+roots of level at least 15. Unary descendants remain allowed inside enclosures.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

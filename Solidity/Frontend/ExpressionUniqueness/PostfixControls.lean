@@ -6,9 +6,7 @@ import Solidity.Frontend.ExpressionUniqueness.LayoutBoundary
 /-!
 # Inhabited arbitrary-depth mixed postfix controls
 
-Each step includes index, slice, member, options and call. The existing intrinsic
-syntax is the only tree representation. Original precedence is certified at every
-step; exact words and depth reconstruction cover arbitrarily large mixed trees.
+Each step includes index, slice, member, options and call.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

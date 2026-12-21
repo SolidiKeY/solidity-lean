@@ -4,9 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.BinarySpans
 /-!
 # Binary expression identity structural steps
 
-Actual certificates determine the root level, constructor and operator. Existing
-child span theorems derive both word cuts internally. The only recursive facts
-are induction hypotheses for the actual left and right intrinsic children.
+Actual certificates determine the root level, constructor and operator; child
+span theorems derive both word cuts.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

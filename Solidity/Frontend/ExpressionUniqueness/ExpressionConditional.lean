@@ -3,10 +3,8 @@ import Solidity.Frontend.ExpressionUniqueness.ConditionalAlgebra
 /-!
 # Existing expression yields pair top-level questions and colons
 
-All expression constructors and their type/parameter/call-argument closure are
-covered without precedence premises. Named arguments are deliberately not in
-this intermediate invariant: their colon is shielded by the actual enclosing
-braces. No original syntax, certificate or uniqueness target is restricted.
+Named arguments are deliberately not in this invariant: their colon is shielded
+by the actual enclosing braces.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

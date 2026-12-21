@@ -3,9 +3,8 @@ import Solidity.Frontend.ExpressionUniqueness.PrimaryStart
 /-!
 # Reconstruct the complete primary token prefix
 
-The certificate supplies the follower through PrimarySpine. Every primary
-constructor is covered, including literal/unit overlap at the first token.
-This proves word cuts, not recursive tree identity.
+The certificate supplies the follower through PrimarySpine, including for the
+literal/unit overlap at the first token.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

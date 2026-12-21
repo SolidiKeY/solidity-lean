@@ -5,9 +5,7 @@ import Solidity.Frontend.ExpressionUniqueness.AddControls
 # Arbitrary-family controls for recovered operand spans
 
 The additive certificate may contain arbitrarily many unary-minus tokens in its
-right child. Shared successful yields reconstruct both the operator and depth,
-with independently chosen unconsumed layouts. This is a family theorem, not the
-still-open uniqueness theorem for every intrinsic expression.
+right child.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

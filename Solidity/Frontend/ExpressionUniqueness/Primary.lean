@@ -3,9 +3,7 @@ import Solidity.Frontend.ExpressionUniqueness.Fragments
 /-!
 # Reconstruction of deterministic primary token yields
 
-These results use existing intrinsic constructors and fully consumed layouts.
-The general state lemma is instantiated with kernel-checked yield equations;
-no root split or expression uniqueness is a hypothesis.
+The general state lemma is instantiated with kernel-checked yield equations.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

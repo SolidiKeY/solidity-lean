@@ -5,8 +5,6 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionBinaryFree
 
 Left-associative roots select the last marker of their exact rank; exponentiation
 selects the first. Scanner conditions are derived from existing recursive prec.
-These results retain arbitrary subtree sizes and operator values. Complete
-operand spans, prefix-minus state and global tree uniqueness remain open.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

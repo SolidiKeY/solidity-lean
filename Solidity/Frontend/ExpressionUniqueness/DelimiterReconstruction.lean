@@ -4,8 +4,7 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionBalance
 # Reconstruct enclosing delimiter boundaries from certified expression tokens
 
 The closing delimiter scanner's skip facts are derived from successful balanced
-execution. They are not supplied as a premise by a caller of the expression
-corollary. Payloads and continuations have arbitrary lengths.
+execution.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

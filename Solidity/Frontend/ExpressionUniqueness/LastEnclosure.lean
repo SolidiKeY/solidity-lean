@@ -4,8 +4,7 @@ import Solidity.Frontend.ExpressionUniqueness.ReverseSplit
 /-!
 # Trailing balanced enclosures reconstruct their prefix and payload
 
-Mirror the existing token word, use the established first enclosing cut, and
-mirror back. Payload balance is sufficient; the preceding word is arbitrary.
+Mirror the token word, use the first enclosing cut, and mirror back.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

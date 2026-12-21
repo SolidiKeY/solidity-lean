@@ -6,9 +6,8 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionCommaFree
 /-!
 # Actual function-type vectors and field identity
 
-Successful original printers supply parameter nonemptiness, comma freedom,
-attribute fields and optional returns boundaries. All recursive premises are
-structural identity facts for the actual parameter/returns children.
+Successful printers supply parameter nonemptiness, comma freedom, attribute
+fields and optional returns boundaries.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

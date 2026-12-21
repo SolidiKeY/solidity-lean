@@ -5,8 +5,7 @@ import Solidity.Frontend.ExpressionUniqueness.YieldSplit
 # Unary root reconstruction and actual child spans
 
 Prefix tokens select position zero. A certified suffix selects its final token
-after a nonempty, high-root child word with no outer unary markers. Higher roots
-have no such markers. All child words/layout executions come from actual yields.
+after a nonempty, high-root child word with no outer unary markers.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

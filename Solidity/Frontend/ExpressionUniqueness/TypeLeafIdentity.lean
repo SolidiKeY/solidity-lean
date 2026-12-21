@@ -4,8 +4,7 @@ import Solidity.Frontend.ExpressionUniqueness.FunctionTypeIdentity
 /-!
 # Actual type atom classification and intrinsic leaf identity
 
-Array disjointness and actual token heads reconstruct atom families internally.
-All elementary dimensions and arbitrary identifier paths remain quantified.
+Array disjointness and token heads reconstruct atom families.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

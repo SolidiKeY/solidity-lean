@@ -6,7 +6,7 @@ import Solidity.Frontend.ExpressionUniqueness.LowControls
 
 Nested true branches contain earlier top-level colons. The conditional counter
 selects the outer colon after the complete branch, while a raw colon selector
-selects an inner one. Every size has an inhabited original certificate.
+selects an inner one.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

@@ -4,9 +4,7 @@ import Solidity.Frontend.ExpressionUniqueness.TokenSplit
 # Reverse delimiter scanning and last-marker reconstruction
 
 Mirroring swaps delimiter directions and reverses token words, preserving the
-existing token alphabet. No expression tree representation is introduced.
-The last-marker helper still requires token-selector invariants; deriving them
-from certified precedence conditions remains a separate obligation.
+token alphabet. The last-marker helper requires token-selector invariants.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness
@@ -179,8 +177,7 @@ theorem lastTop_cut_unique (p : Tok → Bool) (hp : AtomicSelector p)
   exact ⟨mirrorWord_injective xs xs' left, token, mirrorWord_injective ys ys' right⟩
 
 /-- Reverse scanning reports positions in the original word. On malformed words
-this is a suffix-based scan, not a forward depth-zero claim. Applying it to
-expression roots still requires the certified balance/selector invariants. -/
+this is a suffix-based scan, not a forward depth-zero claim. -/
 def lastTop (p : Tok → Bool) (ts : List Tok) : Option (Nat × Tok) :=
   (firstTop p [] (mirrorWord ts)).map fun found =>
     (ts.length - 1 - found.1, mirrorTok found.2)

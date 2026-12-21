@@ -3,9 +3,7 @@ import Solidity.Frontend.ExpressionUniqueness.CommaFreeAlgebra
 /-!
 # Intrinsic expression certificates exclude top-level commas
 
-The existing expression/type/argument category closure supplies the separator
-invariant directly. Commas inside tuple, call, type and index delimiters remain
-allowed. Layout witnesses are arbitrary and no precedence premise is needed.
+Commas inside tuple, call, type and index delimiters remain allowed.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

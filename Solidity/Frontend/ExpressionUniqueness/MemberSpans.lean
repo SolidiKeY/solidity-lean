@@ -4,8 +4,7 @@ import Solidity.Frontend.ExpressionUniqueness.UnaryRoot
 /-!
 # Member and named-argument names and child words reconstruct
 
-The existing special member spelling for address is injective, including all
-arbitrary identifier strings. Actual child state executions are recovered.
+The special member spelling for address is injective over identifier strings.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

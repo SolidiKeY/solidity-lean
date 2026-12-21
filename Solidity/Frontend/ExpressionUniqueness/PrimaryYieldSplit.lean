@@ -3,8 +3,7 @@ import Solidity.Frontend.ExpressionUniqueness.PostfixYieldSplit
 /-!
 # Actual primary printer components and balanced enclosures
 
-Existing intrinsic child nodes and their layout executions are recovered from
-successful yields. All enclosure invariants follow from those executions.
+Child nodes and their layout executions are recovered from successful yields.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

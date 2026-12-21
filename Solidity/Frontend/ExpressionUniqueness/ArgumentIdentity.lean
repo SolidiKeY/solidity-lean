@@ -6,8 +6,7 @@ import Solidity.Frontend.ExpressionUniqueness.MemberSpans
 # Intrinsic argument identity induction steps
 
 Actual word-vector and name cuts are derived by the existing span theorems.
-Recursive premises are exactly the structural predicates for the existing child
-nodes. No parser, global uniqueness or desired split is assumed.
+Recursive premises are exactly the structural predicates for the child nodes.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

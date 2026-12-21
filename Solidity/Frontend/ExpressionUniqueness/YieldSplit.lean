@@ -3,9 +3,8 @@ import Solidity.Frontend.ExpressionUniqueness.YieldShape
 /-!
 # Invert actual printer executions into successful child executions
 
-These are state-printer inversion facts. They recover existing children and
-independently consumed layout states from the parent's actual success, without
-assuming a token root cut, parser completeness or uniqueness.
+Children and independently consumed layout states are recovered from the
+parent's success.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

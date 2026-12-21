@@ -5,7 +5,7 @@ import Solidity.Frontend.ExpressionUniqueness.ConditionalSpans
 # Unary and conditional expression identity steps
 
 Certified root levels and actual child-word cuts identify the original
-constructors/operators. Recursive premises are structural child facts only.
+constructors/operators.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

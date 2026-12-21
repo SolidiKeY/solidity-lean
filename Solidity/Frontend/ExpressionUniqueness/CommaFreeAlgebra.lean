@@ -4,9 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.SeparatorSplit
 /-!
 # Comma-free token algebra for expression spans
 
-Every comma-free word below is balanced. Enclosures use the established weaker
-balanced-interior invariant, allowing arbitrarily many commas inside delimiters.
-Function-type attribute ordering is handled through the existing layout API.
+Enclosures use the weaker balanced-interior invariant, allowing arbitrarily many
+commas inside delimiters.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

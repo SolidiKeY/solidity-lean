@@ -4,8 +4,7 @@ import Solidity.Frontend.ExpressionUniqueness.OperandMode
 # Top-level conditional punctuation balance
 
 A delimiter stack hides bracket interiors. Outside brackets a natural-number
-counter pairs question marks with colons; an unmatched colon fails. The state
-contains tokens' delimiter/count information only, never an expression tree.
+counter pairs question marks with colons; an unmatched colon fails.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

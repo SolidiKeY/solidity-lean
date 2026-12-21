@@ -4,10 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionBalance
 /-!
 # Successful expression layouts extend and trim
 
-The existing printer only pops explicit layout choices. A successful partial
-execution can be witnessed by a fully consumed layout, independently of its
-original unused suffix. This is a printer-state property, not a new syntax or
-producer interface. It applies only to the existing expression category closure.
+A successful partial execution can be witnessed by a fully consumed layout,
+independently of its unused suffix. It applies only to the expression category
+closure.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

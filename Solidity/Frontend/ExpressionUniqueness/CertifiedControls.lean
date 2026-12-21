@@ -7,8 +7,7 @@ import Solidity.Frontend.ExpressionUniqueness.ContainerControls
 Arbitrary array depth, parameter counts, optional returns and both attribute
 orders inhabit a meta-type expression through an array wrapper. The original
 DIRECT function-type meta conversion remains refused. Optional tuple holes keep
-their commas. Every family compares against any certified expression competitor.
-These are intrinsic kernel controls, not new compiler observations.
+their commas.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

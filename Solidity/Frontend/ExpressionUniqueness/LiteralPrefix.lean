@@ -6,8 +6,7 @@ import Solidity.Frontend.ExpressionUniqueness.Primary
 # Literal primary words reconstruct their maximal prefix
 
 Arbitrary string fragments form a maximal same-kind token run. Numeric units
-cannot be consumed as postfix followers. Concrete follower conditions are derived
-by the certified primary-spine theorem, not added to the original target.
+cannot be consumed as postfix followers.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

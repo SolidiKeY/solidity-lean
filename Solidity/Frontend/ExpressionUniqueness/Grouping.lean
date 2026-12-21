@@ -4,9 +4,7 @@ import Solidity.Frontend.ExpressionUniqueness.Families
 /-!
 # Grouping yield inversion and arbitrary-depth certified controls
 
-Parentheses remain the existing one-component tuple. This module reconstructs
-the actual child token certificate and the end of a grouping span. Equality of
-arbitrary child trees still belongs to the open global uniqueness obligation.
+Parentheses remain the existing one-component tuple.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

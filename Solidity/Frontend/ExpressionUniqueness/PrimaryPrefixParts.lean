@@ -4,9 +4,7 @@ import Solidity.Frontend.ExpressionUniqueness.LiteralPrefix
 /-!
 # Primary word-prefix cuts from actual intrinsic executions
 
-Keyword and enclosure boundaries come from successful existing printers. New
-uses the type boundary derived from its guarded postfix follower. No desired
-primary span or tree uniqueness is a premise.
+New uses the type boundary derived from its guarded postfix follower.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

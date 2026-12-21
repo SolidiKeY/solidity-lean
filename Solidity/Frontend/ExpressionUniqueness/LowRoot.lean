@@ -3,10 +3,8 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionLowFree
 /-!
 # Recover assignment and conditional root marker classes from certificates
 
-The first joint loose-root marker is derived from existing recursive precedence
-and printer certificates. Assignments in conditional middle branches are allowed:
-the conditional's question mark occurs first. These results reconstruct root
-classes and assignment operators, not complete child trees or the colon cut.
+Assignments in conditional middle branches are allowed: the conditional's
+question mark occurs first. Child trees and the colon cut are not reconstructed.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

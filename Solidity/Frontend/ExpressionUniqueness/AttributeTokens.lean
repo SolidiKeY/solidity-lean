@@ -3,9 +3,8 @@ import Solidity.Frontend.ExpressionUniqueness.TypePrefixAlgebra
 /-!
 # Actual function-type attribute tokens belong to their keyword run
 
-The original arbitrary layout order is retained. Successful arrange execution
-preserves token membership in a concrete alphabet, derived from the existing
-visibility/mutability fields, without assuming a canonical layout or root cut.
+Successful arrange execution preserves token membership in a concrete alphabet
+derived from the visibility/mutability fields, for any layout order.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

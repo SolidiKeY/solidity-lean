@@ -4,9 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.TypePrefixControls
 /-!
 # Unconditional identity controls for arbitrary intrinsic type families
 
-Structural induction discharges every recursive premise for arbitrary array
-depths. The result compares against any certified type tree, not merely another
-member of the family. Existing exact witnesses establish non-vacuity.
+The result compares against any certified type tree, not merely another member
+of the family.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

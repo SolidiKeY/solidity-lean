@@ -3,9 +3,7 @@ import Solidity.Frontend.ExpressionUniqueness.TypeLeafIdentity
 /-!
 # Existing intrinsic mapping key word reconstruction
 
-MapKey is the existing unindexed intrinsic sum. These words and concrete
-followers are derived from mapping syntax, never another AST or an assumed root
-split. Elementary and path spellings are disjoint at the first token.
+Elementary and path spellings are disjoint at the first token.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

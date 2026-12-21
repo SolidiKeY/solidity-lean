@@ -3,9 +3,8 @@ import Solidity.Frontend.ExpressionUniqueness.TokenSplit
 /-!
 # Delimiter-aware operand completion state
 
-The state contains only the existing delimiter stack and one completion bit.
-Interior tokens do not affect the surrounding bit; closing the outer delimiter
-finishes an operand. This is a token machine, never an alternative expression AST.
+The state is the delimiter stack and one completion bit. Interior tokens do not
+affect the surrounding bit; closing the outer delimiter finishes an operand.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

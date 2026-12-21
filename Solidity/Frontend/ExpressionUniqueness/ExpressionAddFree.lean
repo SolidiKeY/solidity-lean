@@ -5,8 +5,7 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionLowFree
 # Certified roots above addition are additively free from an unfinished state
 
 The entry bit is false for expressions. Types and call arguments finish from
-either entry bit. Every child precedence and bound is derived from existing
-Syn.prec; arbitrary initial and remaining printer layouts are retained.
+either entry bit.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

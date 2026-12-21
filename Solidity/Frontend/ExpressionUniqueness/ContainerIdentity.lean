@@ -3,9 +3,8 @@ import Solidity.Frontend.ExpressionUniqueness.RecursiveProperty
 /-!
 # Intrinsic list and optional-expression identity steps
 
-The only recursive premises are the structural induction predicates for actual
-children. Lists retain the full item vector, so empty optional components are
-never silently erased. None/some separation derives actual expression nonemptiness.
+Lists retain the full item vector, so empty optional components are never
+silently erased.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

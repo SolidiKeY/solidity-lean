@@ -4,9 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.FnTypePrefix
 /-!
 # Existing non-array type words reconstruct their maximal prefix
 
-Every root and payload property is derived from actual type executions. The
-concrete follower boundary is a token condition, not a producer premise; the
-certified primary theorem must establish it from the original surrounding syntax.
+The follower boundary is a token condition that the certified primary theorem
+establishes from the surrounding syntax.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

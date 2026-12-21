@@ -4,8 +4,7 @@ import Solidity.Frontend.ExpressionUniqueness.AttributeOrderIdentity
 # Actual attribute words determine existing function-type fields
 
 Arbitrary successful orders reduce to the exact field run. Disjoint token tags
-recover optional visibility and mutability without selecting a canonical order
-or equating layout witnesses.
+recover optional visibility and mutability without selecting a canonical order.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

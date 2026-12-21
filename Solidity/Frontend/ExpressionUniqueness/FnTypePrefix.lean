@@ -4,8 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.TypeYieldSplit
 /-!
 # Function-type words have maximal parameter, attribute and returns cuts
 
-The helpers use concrete keyword-run and follower conditions, supplied by actual
-printer execution and surrounding syntax in the final certificate results.
+Keyword-run and follower conditions come from printer execution and the
+surrounding syntax in the certificate results.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

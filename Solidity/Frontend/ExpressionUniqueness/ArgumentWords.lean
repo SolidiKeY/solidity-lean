@@ -5,8 +5,7 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionCommaFree
 # Actual argument vectors preserve nonempty words and comma boundaries
 
 Empty vectors are permitted; empty expression/named-argument component words are
-not. This removes the existing generic commaSep [] versus [[]] collision without
-an added producer premise: nonemptiness follows from actual child executions.
+not, which avoids the commaSep [] versus [[]] collision.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

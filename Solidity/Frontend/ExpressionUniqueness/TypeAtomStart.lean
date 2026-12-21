@@ -4,8 +4,7 @@ import Solidity.Frontend.ExpressionUniqueness.TypeSpine
 /-!
 # Non-array type roots distinguish their first token classes
 
-The classifiers inspect existing intrinsic nodes and tokens only. They recover
-a root family from actual prefixes without an assumed split or tree uniqueness.
+The classifiers recover a root family from actual prefixes.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

@@ -6,11 +6,8 @@ import Solidity.Frontend.ExpressionUniqueness.LowRoot
 /-!
 # Original certified root levels agree through unary precedence
 
-This combines loose, binary and unary root reconstruction. Successful partial
-printer executions acquire genuine fully consumed Derives witnesses from the
-layout theorem, so all existing certified root facts apply without a premise
-that a child is separately printable. Only postfix15 versus primary16 remains
-outside this root-level theorem; the original global target remains unchanged.
+This combines loose, binary and unary root reconstruction. Postfix15 versus
+primary16 is outside this theorem.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

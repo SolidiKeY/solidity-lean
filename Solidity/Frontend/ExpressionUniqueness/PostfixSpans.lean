@@ -6,10 +6,8 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionCommaFree
 /-!
 # Actual bracketed postfix children have unique token spans
 
-Balanced trailing enclosures reconstruct the existing base and payload words.
-Slice colons and option commas then reconstruct their component words. All
-balance/separator properties follow from actual child executions. General child
-tree identity and postfix-versus-primary root reconstruction remain separate.
+Balanced trailing enclosures reconstruct the base and payload words. Slice colons
+and option commas then reconstruct their component words.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

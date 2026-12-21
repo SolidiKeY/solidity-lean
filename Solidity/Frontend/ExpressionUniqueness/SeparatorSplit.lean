@@ -4,10 +4,8 @@ import Solidity.Frontend.Checked.Print
 /-!
 # Comma-separated token span reconstruction
 
-The result allows empty component words, as intrinsic tuple holes require.
-Its nonempty component-vector boundary is explicit: the empty vector and one
-empty component have identical comma-separated words. Expression-derived
-comma freedom remains open; this module does not assume a desired root split.
+Empty component words are allowed, as tuple holes require. Vectors must be
+nonempty: the empty vector and one empty component have identical words.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

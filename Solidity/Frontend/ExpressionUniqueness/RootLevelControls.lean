@@ -5,9 +5,9 @@ import Solidity.Frontend.ExpressionUniqueness.TypePrefixControls
 /-!
 # Arbitrary primary/postfix boundary controls
 
-These inhabited families use the original certificates. The raw type/index
-collision remains refused; direct-new square/member followers remain forbidden,
-whereas call/options followers remain available for every type-array depth.
+The raw type/index collision remains refused; direct-new square/member followers
+remain forbidden, whereas call/options followers remain available for every
+type-array depth.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

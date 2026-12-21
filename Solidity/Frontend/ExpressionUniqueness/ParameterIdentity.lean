@@ -4,10 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.TypePrefix
 /-!
 # Actual parameter fields and recursive identity step
 
-The concrete parameter suffix supplies the type-prefix follower boundary
-internally. Optional storage locations and names reconstruct from disjoint token
-tags. The only recursive identity premise is the existing type child induction
-predicate, not an additional producer/global theorem assumption.
+The parameter suffix supplies the type-prefix follower boundary. Optional
+storage locations and names reconstruct from disjoint token tags.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

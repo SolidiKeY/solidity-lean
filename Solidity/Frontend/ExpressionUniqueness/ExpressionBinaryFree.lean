@@ -5,9 +5,7 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionLowFree
 # Certified higher roots avoid each lower binary marker family
 
 The invariant is uniform over binary ranks at least two other than ten. Rank
-ten needs a separate operand-state invariant for prefix minus; that original
-obligation is retained. All existing constructors and arbitrary expression/type/
-argument descendants are covered under their existing precedence certificate.
+ten needs a separate operand-state invariant for prefix minus.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

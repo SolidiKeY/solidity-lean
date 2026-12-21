@@ -4,10 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.MemberSpans
 /-!
 # Certified high expressions expose an existing primary and actual postfix word
 
-The primary is an existing Syn.expr node with level16, never a second AST.
-Every child execution is recovered from the actual parent success. The original
-not-new checks derive the first follower restriction internally. Empty postfix
-words occur only at the primary itself.
+The primary is a Syn.expr node with level 16. The not-new checks derive the first
+follower restriction. Empty postfix words occur only at the primary itself.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

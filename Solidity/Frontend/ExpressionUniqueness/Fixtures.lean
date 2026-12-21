@@ -4,7 +4,6 @@ import Solidity.Frontend.Checked.Check
 # Frozen disagreement refusals, rerun without changing verdicts
 
 These finite kernel controls supplement the arbitrary-tree refusal theorems.
-They establish no parser completeness or expression uniqueness result.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness
