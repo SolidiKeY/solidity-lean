@@ -1691,6 +1691,7 @@ import Solidity.Frontend.LibraryTryImport
 import Solidity.Frontend.LiteralGrammarH28.Body
 import Solidity.Frontend.LiteralGrammarH28.Classification
 import Solidity.Frontend.LiteralGrammarH28.EncodingValue
+import Solidity.Frontend.LiteralGrammarH28.Fragments
 import Solidity.Frontend.LiteralGrammarH28.Global
 import Solidity.Frontend.LiteralGrammarH28.Hex
 import Solidity.Frontend.LiteralGrammarH28.HexEncoding
