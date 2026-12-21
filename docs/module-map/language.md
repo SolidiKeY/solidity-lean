@@ -359,6 +359,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackFunctionalV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackAssemblyV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Examples/ElabTotal/ModifiedCallbackAssemblyV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Syntax/Elab/NarrowPreprocessingHeight.lean` | [narrow-division-height.md](language.d/narrow-division-height.md) |  |
 | `Syntax/Elab/NarrowBounds.lean` | [narrow-preprocessing-bounds.md](language.d/narrow-preprocessing-bounds.md) |  |
 | `Examples/ElabTotal/NarrowBounds.lean` | [narrow-preprocessing-bounds.md](language.d/narrow-preprocessing-bounds.md) |  |
