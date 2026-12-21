@@ -362,11 +362,11 @@ default zero (`DefaultsZero`).
 
 Scope. R2 covers the whole world, so the theorem applies only where every nonzero
 storage byte belongs to these roots. `obligations` is computed from the Lean state's
-entries; nothing here proves it equal to the JS checker's. Each root's `Scalar` is given,
-not derived: nothing ties it to the declared type or width, and `InRanges` is where a
-narrow type enters, assumed rather than proved from the semantics. Still open: struct
-and array roots, building the roots of a contract's storage (and their scalars) from
-`packedLayout`, and `KeccakSeparated` itself. Credit stays partial. -/
+entries; nothing here proves it equal to the JS checker's. A root's `Scalar` is a
+parameter here; `contractRoots` (the second fragment) derives it from the declared
+width. `InRanges` is where a narrow type enters, assumed rather than proved from the
+semantics. Still open: struct and array roots, nested mappings, `bytesN` values and keys, and
+`KeccakSeparated` itself. Credit stays partial. -/
 
 /-- A primitive storage value as the integer solc stores (a `bool` 0 or 1). -/
 def primInt {p : PrimTy} : SVal (.prim p) → Int
@@ -511,5 +511,75 @@ theorem fragmentReadCorrespondence (hash : List Nat → Nat) (rs : List Root) (W
   · intro p v hf
     refine ⟨ir _ p.2 _ _ hf, List.mem_map.mpr ⟨_, List.mem_flatMap.mpr ⟨p.1.1, p.2,
       obligations_mem hash p.1.1 p.1.2 v hf⟩, rfl⟩⟩
+
+/-! ### Instantiation, second fragment: the fragment's roots of a contract's storage
+
+`contractRoots` builds the first fragment's roots from a contract's storage: each
+persistent value root and `mapping(K => V)` root with value types `K` and `V`, at its
+`packedLayout` slot and cell position, with the scalar form its declared width gives
+(`scalarOf`, sized as `Layout.valueBytes` sizes it: `scalarOf_bytes`). A value root's
+cell position comes from the entry's bytes (`entryStart`), which `packedLayout` takes
+from the same `valueBytes`; no lemma here states that link. Left out: structs, arrays,
+nested mappings, `bytesN` values and `bytesN` keys, so R2 over `obligations` can hold
+only for a world whose bytes at those roots (array lengths and elements, struct
+members, …) are zero. Transient roots are not in persistent storage at all. -/
+
+/-- A number of `k` bytes, signed for an `int`. -/
+def numScalar : PrimTy → Nat → Scalar
+  | .int, k => .int k
+  | _, k => .uint k
+
+/-- solc's scalar form of a value position from the width rows at `path`: `none` for a
+`bytesN` (left-aligned, not a number) or a width solc has no type of. -/
+def scalarOf (widths : List (Name × Nat)) (path : String) : PrimTy → Option Scalar
+  | .bool => some .bool
+  | p =>
+    match Semantics.lookupBy (path ++ "#address") widths, Semantics.lookupBy (path ++ "#bytes") widths,
+        Semantics.lookupBy path widths with
+    | none, none, none =>
+      if (Semantics.lookupBy (path ++ "#enum") widths).isSome then some (.uint 1) else some (numScalar p 32)
+    | some _, _, _ => some (.uint 20)
+    | none, some _, _ => none
+    | none, none, some w => if w % 8 = 0 ∧ 8 ≤ w ∧ w < 256 then some (numScalar p (w / 8)) else none
+
+/-- The scalar has the bytes `packedLayout` places. -/
+theorem scalarOf_bytes (widths : List (Name × Nat)) (path : String) (p : PrimTy) (s : Scalar)
+    (h : scalarOf widths path p = some s) : Layout.valueBytes widths path p = some s.bytes := by
+  cases p with
+  | bool => simp only [scalarOf, Option.some.injEq] at h; subst h; rfl
+  | uint | int =>
+    simp only [scalarOf, Layout.valueBytes] at h ⊢
+    revert h
+    cases Semantics.lookupBy (path ++ "#address") widths <;>
+      cases Semantics.lookupBy (path ++ "#bytes") widths <;>
+      cases Semantics.lookupBy path widths <;> intro h <;> (repeat' split at h) <;>
+      simp_all <;> subst_vars <;> simp [numScalar, Scalar.bytes]
+
+/-- The fragment's root for the member `x : T` holding `v`, placed by the entries `es`. -/
+def rootOf (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name) :
+    (T : Ty) → SVal T → Option Root
+  | .prim p, v => do
+    let e ← es.find? (·.label == x)
+    let s ← scalarOf widths x p
+    pure (.value s v e.slot (entryStart e))
+  | .ref (.mapping K (.prim p)), v => do
+    let e ← es.find? (·.label == x)
+    -- A key hashes as a number (`keyWord`); a `bytesN` key is left-aligned: left out.
+    let _ ← scalarOf widths (x ++ "{}") K
+    let s ← scalarOf widths (x ++ "[]") p
+    pure (.mapping s v e.slot)
+  | _, _ => none
+
+/-- The fragment's roots among the members `fs`, in order. -/
+def rootsOfFields (widths : List (Name × Nat)) (es : List Layout.Entry) :
+    {fs : List (Name × Ty)} → SFields fs → List Root
+  | _, .nil => []
+  | _, @SFields.cons x T _ v rest => (rootOf widths es x T v).toList ++ rootsOfFields widths es rest
+
+/-- The fragment's roots of a contract's storage; none without a layout. -/
+def contractRoots (C : Contract) (st : Storage C) : List Root :=
+  match Layout.packedLayout C with
+  | some es => rootsOfFields C.widths es st
+  | none => []
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
