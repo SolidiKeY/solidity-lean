@@ -66,7 +66,7 @@ until its `spec[N]{f}` is derived.
 | File | derived | refuted | pending | unsupported | skip | total |
 |---|---:|---:|---:|---:|---:|---:|
 | `Calls.sol` | 0 | 0 | 66 | 17 | 1 | 84 |
-| `EvaluationOrder.sol` | 0 | 0 | 56 | 0 | 0 | 56 |
+| `EvaluationOrder.sol` | 56 | 0 | 0 | 0 | 0 | 56 |
 | `Expressions.sol` | 0 | 0 | 111 | 0 | 0 | 111 |
 | `Loops.sol` | 0 | 0 | 39 | 7 | 0 | 46 |
 | `Memory.sol` | 119 | 2 | 2 | 3 | 0 | 126 |
@@ -76,7 +76,7 @@ until its `spec[N]{f}` is derived.
 | `RequireAssert.sol` | 15 | 0 | 0 | 0 | 0 | 15 |
 | `Storage.sol` | 0 | 0 | 120 | 1 | 0 | 121 |
 | `StorageArrays.sol` | 0 | 0 | 181 | 30 | 0 | 211 |
-| **all** | **139** | **2** | **617** | **61** | **4** | **823** |
+| **all** | **195** | **2** | **561** | **61** | **4** | **823** |
 
 ## The other suites
 
