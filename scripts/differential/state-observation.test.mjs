@@ -668,7 +668,7 @@ test('manifest digests are the exact file SHA-256 and the command quotes paths',
     assert.equal(contextBatchCommandV2('m "q".json', 'i', 'o'),
       'import Solidity.Tools.Upstream\n#upstream_batch_context "df2-context/reference-1" "m \\"q\\".json" "i" to "o"\n');
     assert.equal(contextBatchCommandV2('m', 'i', 'o', {observe:true}),
-      'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2\n' +
+      'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2.StateWire\n' +
       '#upstream_batch_context "df2-context/reference-1" "m" "i" observing ' +
       'Solidity.Tools.DifferentialObservationV2.Codec.StateWire.boundarySnap to "o"\n');
     assert.equal(contextBatchCommandV2('m', 'i', 'o', {}), contextBatchCommandV2('m', 'i', 'o'));
@@ -794,7 +794,7 @@ test('layout admission: any difference is invalid, never a mismatch', () => {
   assert.throws(() => layoutCommandV2('a\nb', 'G'), /fixture path/);
 });
 
-// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2.
+// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2.ReadCorrespondence.
 test('real layout: Lean derivation agrees with solc storageLayout; an imported enum is unadmitted',
   {skip: !process.env.DF2_SOLC, timeout: 600000}, async () => {
     const {compiler} = await import('../evm-reference/generated.mjs');
@@ -1016,7 +1016,7 @@ test('§3 vectors and sequence verdicts without an EVM', () => {
     reason:'reference step exhausted'}]);
 });
 
-// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2:
+// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2.{ReadCorrespondence,StateWire}:
 // the Lean interpreter writes its boundaries (observer route) and each one is checked
 // against the reference EVM at the same step, through the admitted layout.
 test('real end to end: Lean boundaries agree with the reference EVM at every step',
