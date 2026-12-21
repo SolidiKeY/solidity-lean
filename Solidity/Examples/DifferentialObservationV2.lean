@@ -1330,8 +1330,8 @@ theorem contractDynRoots_read_of_bnd (H : List Nat → Nat) (C : Contract) (st :
   exact ⟨x, p, n, xs, sh, hn, hx, hg, es, e, s, hes, he, hs,
     dynRoots_read H s e.slot xs sh hn hb'.1 r hr⟩
 
--- `dynSt` is bounded (live 2 plus shadow 1 is below `2^256`); each of its roots comes from `xs`
--- (and, by `contractDynRoots_read_of_bnd`, is `xs`'s length word or a `.at` read of it).
+-- `dynSt` is bounded (live 2 plus shadow 1 is below `2^256`), so `contractDynRoots_read_of_bnd`
+-- applies to it; this control keeps only that each root's member is `xs`.
 private theorem dynSt_bnd : dynSt.Bnd := by
   show SFields.All bndH dynSt
   simp only [dynSt, SFields.All_cons, SFields.All_nil, SVal.All_array]
