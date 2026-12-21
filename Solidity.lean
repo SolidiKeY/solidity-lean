@@ -4631,6 +4631,7 @@ import Solidity.Tools.CreationTryReplay
 import Solidity.Tools.DiffTest
 import Solidity.Tools.DifferentialObservationV2
 import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
+import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence.FixedStructs
 import Solidity.Tools.DifferentialObservationV2.StateWire
 import Solidity.Tools.DirectArithmetic
 import Solidity.Tools.DirectRuntime

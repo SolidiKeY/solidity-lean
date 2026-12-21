@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2264
+info: verifier 2266
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -190,6 +190,7 @@ Solidity.Examples.Calculus: PortedMemory PortedStorage
 Solidity.Examples.CallPatterns: ERC20 ProtocolPolicy
 Solidity.Examples.Chains: Arithmetic CheckedArithmetic EvaluationOrder FixedLength Memory MemoryArrays MemoryCoverage MemoryDelete MemoryToStorage Payment Storage StorageArrays StorageCoverage StorageDelete StorageToMemory
 Solidity.Examples.Correctness: ExternalReturnDataV2
+Solidity.Examples.DifferentialObservationV2: FixedStructs
 Solidity.Examples.Docs: HistoryPurgedShapes
 Solidity.Examples.ElabTotal: AbiDecodeCongruence AbiTyExpr CallArmConditional CallBodyCut CallDispatchCaptures CallExternalDispatch CallFrameIntegrationV2 CallInternalDispatch CallValueCongruence Context Guard HashCongruence HoistArgumentTrace HoistArithmeticConditional HoistArithmeticCongruence HoistArrayConditional HoistArrayCongruence HoistArrayMeasure HoistBasicCongruence HoistBranchConditional HoistBranchCongruence HoistBytesIndexEntry HoistCallArgumentsConditional HoistCallResultConditional HoistCongruence HoistDecodeConditional HoistERC7201Conditional HoistEncodeConditional HoistEncodeCongruence HoistEncodeFlatConditional HoistEncodePackedConditional HoistPowerConditional HoistPowerCongruence HoistSliceConditional HoistSliceCopyCongruence HoistSliceIndexCongruence HoistViewCongruence HoistWriteCongruence KernelAssembly KnotV2 KnotV2Laws Lower Measure MeasureV2 MeasureV3SlicePrelude NarrowBounds NarrowPreprocessingCompat NarrowPreprocessingTraversal ShortCircuitPotential SignedCompoundBudgets SliceOpenTotal StmtClosureCongruence StmtClosureFallback StmtClosureTry StmtCongruence StmtLoopConditional StmtReceiverPushConditional StmtTryConditional Stmts Values
 Solidity.Examples.ElabTotal.KnotLaws: Fix Induction Names
@@ -300,6 +301,7 @@ Solidity.Theory.Typed: Leaves Mem MemMirror Obs
 Solidity.Theory.Typed.Obs: Ops Paths Values
 Solidity.Tools: CallFunctionShare Common CompleteVerification Counterexample CreationTryReplay DifferentialObservationV2 DirectArithmetic DirectRuntime Elementary EntryReturn ExecutableGoalBinding Goal GoalPins Houdini Inspect Latex LatexSolkey LatexTerm LazyStorage LeafArithmetic LibraryTryReplay Preconditions ProgramTrace ProofTree QueryArithmetic Run Show SolCases SourceCounterexample Taclet U01Telemetry Upstream UpstreamEntry Verify
 Solidity.Tools.DifferentialObservationV2: ReadCorrespondence StateWire
+Solidity.Tools.DifferentialObservationV2.ReadCorrespondence: FixedStructs
 Solidity.Tools.GoalPins: Check Correct Decode EncodeDerive EncodeTerms EncodingPlan Laws ObservedCorrect
 Solidity.Tools.SmtRefute: Leaf Replay Run
 Solidity.Typing: CanonTest CleanTail CleanTailRun Constructibility Fits HeredRun Reachability Sorts Soundness Tight TypedRunInv Values
