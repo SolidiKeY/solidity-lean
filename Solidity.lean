@@ -3261,6 +3261,7 @@ import Solidity.Frontend.SolcJson.HavocPlan
 import Solidity.Frontend.SolcJson.HavocSound
 import Solidity.Frontend.SolcJson.IrImport
 import Solidity.Frontend.SolcJson.IrImportControls
+import Solidity.Frontend.SolcJson.TryPanicCallMetadata
 import Solidity.Frontend.SolcJson.TryPanicSourceCaller
 import Solidity.Frontend.SolcJson.TryPanicSourceData
 import Solidity.Frontend.SolcJson.TryPanicSourcePlan
@@ -5610,6 +5611,7 @@ import Solidity.Yul.Views.JointMemory
 import Solidity.Yul.Views.JointPlacement
 import Solidity.Yul.Views.JointRaw
 import Solidity.Yul.Views.JointRetained
+import Solidity.Yul.Views.JointSequential
 import Solidity.Yul.Views.LayoutOrigin
 import Solidity.Yul.Views.LayoutOriginComposition
 import Solidity.Yul.Views.LayoutOriginControls

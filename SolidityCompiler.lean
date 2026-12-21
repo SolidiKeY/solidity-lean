@@ -481,7 +481,6 @@ import Solidity.Evm.MemoryStructCopyExamples
 import Solidity.Evm.MemoryStructDefaultExamples
 import Solidity.Evm.MemoryStructReferenceDefaultBoundaries
 import Solidity.Evm.TransientExamples
-import Solidity.Evm.TryPanicCallMetadata
 import Solidity.Evm.WideStackExamples
 import Solidity.Finish.Assembly
 import Solidity.Frontend.Admission.CanonicalReaderContract
@@ -500,6 +499,7 @@ import Solidity.Frontend.NumericLiteralProofs.Audit
 import Solidity.Frontend.OverrideValidation.Memoized
 import Solidity.Frontend.QualifiedUnits.ConstructorFixtures
 import Solidity.Frontend.QualifiedUnits.Layout
+import Solidity.Frontend.SolcJson.TryPanicCallMetadata
 import Solidity.Frontend.SolcJson.YulPrefix
 import Solidity.Frontend.SolcJson.YulRawParse
 import Solidity.Frontend.StatementGrammarH28.AtomDerives
@@ -803,6 +803,7 @@ import Solidity.Yul.Views.FrameCalldata
 import Solidity.Yul.Views.GenericFlow.FollowingLaws
 import Solidity.Yul.Views.HeapByteResizeBoundaries
 import Solidity.Yul.Views.InventoryReplay
+import Solidity.Yul.Views.JointSequential
 import Solidity.Yul.Views.MemberDynamicSequence
 import Solidity.Yul.Views.MixedHeapOrder
 import Solidity.Yul.Views.MixedNominalHistoryReplay

@@ -81,6 +81,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `SolcValidation/DataLayout.lean` | [00-base.md](frontend.d/00-base.md) |  |
 | `SolcValidation/DataResolution.lean` | [00-base.md](frontend.d/00-base.md) |  |
 | `Backend/PrimitivePackets/{UnsignedCast,Constants}/*` | [00-base.md](frontend.d/00-base.md) |  |
+| `Frontend/SolcJson/TryPanicCallMetadata.lean` | [00-base.md](frontend.d/00-base.md) |  |
 | `Frontend/ConstantDepth/Controls.lean` | [constant-depth.md](frontend.d/constant-depth.md) |  |
 | `Frontend/ConstantDepth/Correspondence.lean` | [constant-depth.md](frontend.d/constant-depth.md) |  |
 | `Frontend/ConstantDepth/Determinism.lean` | [constant-depth.md](frontend.d/constant-depth.md) |  |

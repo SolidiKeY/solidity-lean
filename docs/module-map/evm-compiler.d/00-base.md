@@ -13,3 +13,4 @@
 | `Backend/Checks.lean` | Byte-encoding and assembler vectors (`#guard`) and the axiom pins of the encoder, decoder, jump-destination and assembler theorems. |
 | `Bridge/SolidityBridge/ExternalEvm/{TryPanicOperational,TryPanicRelative,TryPanicSourcePadding,TryPanicSourceScanner}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/PrimitivePackets/Bitwise/{Selected,Source}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
+| `Frontend/SolcJson/TryPanicCallMetadata.lean` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |

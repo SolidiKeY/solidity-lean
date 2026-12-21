@@ -604,7 +604,13 @@ def prune_doc_rows():
             # citation is marked below.
             if path.startswith("docs/module-map/") and (s.startswith("|") or s.startswith(("- ", "* "))) \
                     and any("`" + ref + "`" in line or ref + DELETED in line for ref in refs):
-                rows += 1; continue
+                gone = [ref for ref in refs if "`" + ref + "`" in line]
+                live = [x for x in re.findall(r"`([^`]+\.lean)`", line) if x not in refs]
+                if not live:
+                    rows += 1; continue
+                for ref in gone:  # a row naming live modules too keeps them
+                    for pat in ("`" + ref + "`, ", ", `" + ref + "`", "`" + ref + "` · ", " · `" + ref + "`", "`" + ref + "`"):
+                        line = line.replace(pat, "")
             out.append(line)
         pathlib.Path(path).write_text("\n".join(out))
     unmark()

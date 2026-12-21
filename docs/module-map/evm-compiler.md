@@ -14,6 +14,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Checks.lean` | [00-base.md](evm-compiler.d/00-base.md) |  |
 | `Bridge/SolidityBridge/ExternalEvm/{TryPanicOperational,TryPanicRelative,TryPanicSourcePadding,TryPanicSourceScanner}` | [00-base.md](evm-compiler.d/00-base.md) |  |
 | `Backend/PrimitivePackets/Bitwise/{Selected,Source}` | [00-base.md](evm-compiler.d/00-base.md) |  |
+| `Frontend/SolcJson/TryPanicCallMetadata.lean` | [00-base.md](evm-compiler.d/00-base.md) |  |
 | `Goals/TotalWide.lean` | [ac-accepted-coverage.md](evm-compiler.d/ac-accepted-coverage.md) |  |
 | `Examples/Goals/TotalWide.lean` | [ac-accepted-coverage.md](evm-compiler.d/ac-accepted-coverage.md) |  |
 | `Backend/{CompilerTotalWide,CompilerTotalWide*}` | [ac-accepted-coverage.md](evm-compiler.d/ac-accepted-coverage.md) |  |
