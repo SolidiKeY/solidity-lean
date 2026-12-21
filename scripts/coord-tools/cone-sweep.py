@@ -358,12 +358,21 @@ INVENTORIES = (":!*.lean", ":!docs/audits/", ":!docs/module-map*", ":!scripts/ax
 
 
 def named_outside_lean():
-    """Lean files a test, generator, ledger, pin or note names (by module or path): a
-    dead-module cut keeps them. Generated inventories of every module do not count."""
+    """Lean files a test, generator, ledger, pin, note or other Lean file's prose names (by
+    module, path or short name): a dead-module cut keeps them. Generated inventories of
+    every module do not count."""
     out = set()
     for p in tracked("Solidity/*.lean"):
         m, t = mod_of(p), p[len("Solidity/"):]
         if subprocess.run(["git", "grep", "-qF", "-e", m, "-e", t, "--", *INVENTORIES]).returncode == 0:
+            out.add(p); continue
+        # Lean prose or data naming it (a docstring calling it the active consumer, a test
+        # listing module names), not its own file and not an import line.
+        short = m.split(".")[-1]
+        hits = subprocess.run(["git", "grep", "-nw", "-e", short, "-e", m, "--", "*.lean", ":!" + p],
+                              capture_output=True, text=True).stdout.splitlines()
+        if any(not re.match(r"^[^:]+:\d+:\s*(import|open)\b", h) and not re.search(re.escape(short) + r"\.\w", h)
+               for h in hits):
             out.add(p)
     return out
 

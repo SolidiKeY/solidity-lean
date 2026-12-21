@@ -377,6 +377,7 @@ import Solidity.Backend.InternalDispatch.Agreement
 import Solidity.Backend.InternalDispatch.Chain
 import Solidity.Backend.InternalDispatch.FrozenV1
 import Solidity.Backend.InternalDispatch.FrozenV2
+import Solidity.Backend.InternalDispatch.FrozenV3
 import Solidity.Backend.InternalDispatch.Typed
 import Solidity.Backend.InternalFlow.CallsProgramBridge
 import Solidity.Backend.InternalFlow.CallsProgramBridgeFixture
@@ -4269,6 +4270,7 @@ import Solidity.Source.Agreement.NormalStatement
 import Solidity.Source.Agreement.NormalStep
 import Solidity.Source.Agreement.Primitive
 import Solidity.Source.Agreement.PrimitiveCopySequence
+import Solidity.Source.Agreement.PrimitiveSavedAssign
 import Solidity.Source.Agreement.PrimitiveSlot
 import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.PrimitiveSlotReverse
