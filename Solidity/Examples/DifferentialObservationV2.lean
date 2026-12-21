@@ -1268,6 +1268,35 @@ example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
 example (H : List Nat → Nat) (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractDynRoots H C st) :
     r.Fits := contractDynRoots_fits H C st r h
 
+-- `fx`'s data (uint8 at slot 0, as in `fixedSt`): `.atF 1` reads 2, and every element root
+-- over this data is such a read (by agreement of data; no lemma about `contractRoots` here).
+example : (SVal.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil)))).find
+    (.atF (u 1) .nil) = some (.prim (u 2)) :=
+  fixed_find_elem _ 1 _ (by simp [SVec.toList]) _
+
+example (r : Root) (h : r ∈ elemRoots (.uint 1) 0 0
+    (SVec.toList (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil))))) :
+    ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim .uint)),
+      (SVal.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil)))).find
+        (.atF ⟨(j : Int), hj⟩ .nil) = some y ∧
+      r = .value (.uint 1) y (0 + j / (32 / 1)) (32 - j % (32 / 1) * 1 - 1) :=
+  fixed_roots_read _ _ _ (by decide) r h
+
+-- `dynSt`'s data (live [1, 2], shadow [3]): `SVal.find` at `.at 2` reads the shadow slot, 3
+-- (Solidity's `xs[2]` would revert, since the length is 2).
+example : (SVal.array (.cons (.prim (u 1)) (.cons (.prim (u 2)) .nil)) (.cons (.prim (u 3)) .nil)
+    (by decide)).find (.at (u 2) .nil) = some (.prim (u 3)) :=
+  array_find_elem _ _ _ 2 _ (by simp [SVec.toList, SList.toList]) _
+
+-- A separate array (live [1], shadow [3]) at a free slot: every element root is a `.at` read.
+example (s : Scalar) (slot : Nat) (r : Root)
+    (h : r ∈ elemRoots s slot 0 ((SVec.cons (.prim (u 1)) .nil).toList ++ (SList.cons (.prim (u 3)) .nil).toList)) :
+    ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim .uint)),
+      (SVal.array (.cons (.prim (u 1)) .nil) (.cons (.prim (u 3)) .nil) (by decide)).find
+        (.at ⟨(j : Int), hj⟩ .nil) = some y ∧
+      r = .value s y (slot + j / (32 / s.bytes)) (32 - j % (32 / s.bytes) * s.bytes - s.bytes) :=
+  array_roots_read s slot _ _ _ (by simp [SList.toList]) r h
+
 /-- R7 for a contract's fragment roots, from R1, R2 and the stated premises. -/
 example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
     (r1 : R1 W (obligations H (contractRoots C st))) (r2 : R2 W (obligations H (contractRoots C st)))
