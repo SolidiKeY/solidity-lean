@@ -1418,8 +1418,35 @@ private def deepSt : Storage structC :=
 #guard (contractDynRoots toyHash structC deepSt).isEmpty
 
 example : ∀ r ∈ deepDynRoots toyHash structC deepSt, r.Fits := deepDynRoots_fits _ _ _
+
+-- Each root of `deepSt`'s `p.xs` is a `dynRoots` root of an array read in a root variable.
+example (r : Root) (h : r ∈ deepDynRoots toyHash structC deepSt) :
+    ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f structC.vars = some T),
+      DynIn toyHash (SFields.get deepSt hf) r :=
+  deepDynRoots_read _ _ _ r h
 example : DefaultsZero (deepDynRoots toyHash structC structSt) :=
   defaultsZero_of_dflt _ (deepDynRoots_dflt _ _ _)
+
+/-- On bounded storage (every reachable storage, `reachable_bnd`), every root of
+`deepDynRoots`, inside structs too, is the length word or a `.at` read of a dynamic value
+array that `SVal.find` reads in some root variable at some path, at some `slot` and
+scalar `s` not tied here to the layout. -/
+theorem deepDynRoots_read_of_bnd (H : List Nat → Nat) (C : Contract) (st : Storage C)
+    (hb : st.Bnd) (r : Root) (h : r ∈ deepDynRoots H C st) :
+    ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f C.vars = some T)
+      (p : PrimTy) (n : Nat) (xs : SVec (.prim p) n) (sh : SList (.prim p)) (hn : n < 2 ^ 256)
+      (P : Solidity.Path T (.ref (.array (.prim p)))) (s : Scalar) (slot : Nat),
+      (SFields.get st hf).find P = some (SVal.array xs sh hn) ∧
+      ((∃ hn' : PrimTy.uint.inRange (n : Int) = true,
+          r = .value (p := .uint) (.uint 32) (.prim ⟨n, hn'⟩) slot 0) ∨
+        ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim p)),
+          (SVal.array xs sh hn).find (.at ⟨(j : Int), hj⟩ .nil) = some y ∧
+          r = .value s y (H (be 32 slot) + j / (32 / s.bytes))
+            (32 - j % (32 / s.bytes) * s.bytes - s.bytes)) := by
+  obtain ⟨f, T, hf, p, n, xs, sh, hn, P, s, slot, hP, hr⟩ := deepDynRoots_read H C st r h
+  have hb' := SVal.find_all P (SFields.all_get hf hb) hP
+  rw [SVal.All_array] at hb'
+  exact ⟨f, T, hf, p, n, xs, sh, hn, P, s, slot, hP, dynRoots_read H s slot xs sh hn hb'.1 r hr⟩
 
 /-- On bounded storage (`bndH`; every reachable storage is, by `reachable_bnd`), every root of a
 contract's top-level dynamic value arrays is the length word of a root variable `x` holding
