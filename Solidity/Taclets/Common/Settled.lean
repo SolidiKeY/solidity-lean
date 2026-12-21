@@ -18,8 +18,7 @@ open scoped Scoped
 def Covered {C : Contract} (obls refuted : List (Fml C [])) : Prop :=
   ∀ φ ∈ obls, φ ∈ refuted ∨ (⊢ φ)
 
-theorem Covered.nil {C : Contract} {refuted : List (Fml C [])} : Covered [] refuted :=
-  fun _ h => nomatch h
+theorem Covered.nil {C : Contract} {refuted : List (Fml C [])} : Covered [] refuted := fun _ h => nomatch h
 
 theorem Covered.cons_derived {C : Contract} {φ : Fml C []} {obls refuted : List (Fml C [])}
     (h : ⊢ φ) (t : Covered obls refuted) : Covered (φ :: obls) refuted := by

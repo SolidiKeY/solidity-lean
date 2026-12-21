@@ -12,7 +12,6 @@ info: open Solidity.Goals.solkeyTacletsDerived ← Solidity.Taclets.solkey_tacle
 #roadmap_goal solkeyTacletsDerived
 
 /-- `RequireAssert.sol`, the ninth conjunct, is settled with nothing refuted. -/
-example : Solidity.Taclets.Settled Solkey.Taclets.RequireAssert.problems [] :=
-  Solidity.Taclets.RequireAssert.settled
+example : Solidity.Taclets.Settled Solkey.Taclets.RequireAssert.problems [] := Solidity.Taclets.RequireAssert.settled
 
 end Solidity.Goals
