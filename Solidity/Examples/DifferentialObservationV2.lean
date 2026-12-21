@@ -1270,7 +1270,8 @@ example (H : List Nat → Nat) (C : Contract) (st : Storage C) (r : Root) (h : r
     r.Fits := contractDynRoots_fits H C st r h
 
 -- `fx`'s data (uint8 at slot 0, as in `fixedSt`): `.atF 1` reads 2, and every element root
--- over this data is such a read (by agreement of data; no lemma about `contractRoots` here).
+-- over this data is such a read (by agreement of data; `contractRoots_member` and `rootsOfVal_fixed_read` below
+-- state the member link).
 example : (SVal.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil)))).find
     (.atF (u 1) .nil) = some (.prim (u 2)) :=
   fixed_find_elem _ 1 _ (by simp [SVec.toList]) _
@@ -1306,6 +1307,30 @@ example (r : Root) (h : r ∈ contractDynRoots toyHash dynC dynSt) :
     contractDynRoots_member toyHash dynC dynSt r h
   rw [hes]
   exact ⟨x, p, n, xs, sh, hn, hx, hg, e, s, he, hs, hr⟩
+
+-- Every root of `fixedSt` is a `FieldMember`: one of `rootsOfVal`'s roots at a member's value.
+example (r : Root) (h : r ∈ contractRoots fixedC fixedSt) :
+    ∃ es, Solidity.Tools.DifferentialObservationV2.Layout.packedLayout fixedC = some es ∧
+      FieldMember fixedC.widths es fixedSt r :=
+  contractRoots_member fixedC fixedSt r h
+
+-- `fx`'s value: under any layout `es`, its roots are `.atF` reads of it.
+example (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry) (r : Root)
+    (h : r ∈ rootsOfVal fixedC.widths es "fx" _
+      (SVal.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil))))) :
+    ∃ e s, es.find? (·.label == "fx") = some e ∧ scalarOf fixedC.widths ("fx" ++ "[]") .uint = some s ∧
+      ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim .uint)),
+        (SVal.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil)))).find
+          (.atF ⟨(j : Int), hj⟩ .nil) = some y ∧
+        r = .value s y (e.slot + j / (32 / s.bytes)) (32 - j % (32 / s.bytes) * s.bytes - s.bytes) :=
+  rootsOfVal_fixed_read _ _ _ _ (by decide) r h
+
+-- `wordSt`'s `x` (7): under any layout `es`, its root holds 7 at `x`'s entry's slot.
+example (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry) (r : Root)
+    (h : r ∈ rootsOfVal wordC.widths es "x" (.prim .uint) (.prim (u 7))) :
+    ∃ e s, es.find? (·.label == "x") = some e ∧ scalarOf wordC.widths "x" .uint = some s ∧
+      r = .value s (.prim (u 7)) e.slot (entryStart e) :=
+  rootsOfVal_prim _ _ _ _ r h
 
 /-- On bounded storage (`bndH`; every reachable storage is, by `reachable_bnd`), every root of a
 contract's top-level dynamic value arrays is the length word of a root variable `x` holding
