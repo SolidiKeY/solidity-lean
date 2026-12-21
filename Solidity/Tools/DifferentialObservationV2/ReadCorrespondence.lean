@@ -367,8 +367,8 @@ parameter here; `contractRoots` (the second fragment) derives it from the declar
 width. `InRanges` holds outright for word-wide roots (`inRanges_of_word`); for a
 narrower width it is where the type enters, assumed rather than proved from the
 semantics. Still open: dynamic arrays inside arrays; inside structs their roots
-(`deepDynRoots`, a superset of `contractDynRoots`) have fit and default lemmas but no read
-link yet; fixed arrays of reference types, nested mappings, `bytesN` values and keys, and
+(`deepDynRoots`, a superset of `contractDynRoots`) are tied to the arrays
+they read by `deepDynRoots_read` (values only; slot and scalar not tied to the layout); fixed arrays of reference types, nested mappings, `bytesN` values and keys, and
 `KeccakSeparated` itself. Credit stays partial. -/
 
 /-- A primitive storage value as the integer solc stores (a `bool` 0 or 1). -/
@@ -1374,9 +1374,7 @@ theorem deepDynRootsOfVal_fits (hash : List Nat → Nat) (widths : List (Name ×
     · rename_i e s _ hs
       exact dynRoots_fits hash s (scalarOf_le _ _ _ _ hs) _ n hn _ r h
     · simp at h
-  | _, .prim _, r, h => by simp [deepDynRootsOfVal] at h
-  | _, @SVal.array (.ref _) _ _ _ _, r, h => by simp [deepDynRootsOfVal] at h
-  | _, .fixed _, r, h => by simp [deepDynRootsOfVal] at h
+  | _, .prim _, r, h | _, @SVal.array (.ref _) _ _ _ _, r, h | _, .fixed _, r, h
   | _, .map _ _, r, h => by simp [deepDynRootsOfVal] at h
 
 theorem deepDynRootsOfFields_fits (hash : List Nat → Nat) (widths : List (Name × Nat))
@@ -1404,9 +1402,7 @@ theorem deepDynRootsOfVal_dflt (hash : List Nat → Nat) (widths : List (Name ×
     split at h
     · exact dynRoots_dflt hash _ _ n hn _ r h
     · simp at h
-  | _, .prim _, r, h => by simp [deepDynRootsOfVal] at h
-  | _, @SVal.array (.ref _) _ _ _ _, r, h => by simp [deepDynRootsOfVal] at h
-  | _, .fixed _, r, h => by simp [deepDynRootsOfVal] at h
+  | _, .prim _, r, h | _, @SVal.array (.ref _) _ _ _ _, r, h | _, .fixed _, r, h
   | _, .map _ _, r, h => by simp [deepDynRootsOfVal] at h
 
 theorem deepDynRootsOfFields_dflt (hash : List Nat → Nat) (widths : List (Name × Nat))
@@ -1434,5 +1430,68 @@ theorem deepDynRoots_dflt (hash : List Nat → Nat) (C : Contract) (st : Storage
   split
   · exact deepDynRootsOfFields_dflt hash _ _ _ st
   · simp
+
+/-- `r` is a `dynRoots` root of a dynamic value array `SVal.find` reads in `v` at some path:
+its length word, or (with `dynRoots_read`) one of its elements. `s` and `slot` are
+existential: this ties the root to the array's value, not to the layout's slot or scalar. -/
+def DynIn (hash : List Nat → Nat) {T : Ty} (v : SVal T) (r : Root) : Prop :=
+  ∃ (p : PrimTy) (n : Nat) (xs : SVec (.prim p) n) (sh : SList (.prim p)) (hn : n < 2 ^ 256)
+    (P : Path T (.ref (.array (.prim p)))) (s : Scalar) (slot : Nat),
+    v.find P = some (SVal.array xs sh hn) ∧ r ∈ dynRoots hash s slot n hn (xs.toList ++ sh.toList)
+
+mutual
+/-- Every dynamic-array root of a member value is a `DynIn` of that value. -/
+theorem deepDynRootsOfVal_read (hash : List Nat → Nat) (widths : List (Name × Nat))
+    (es : List Layout.Entry) (base : Nat) (x : Name) :
+    (T : Ty) → (v : SVal T) → ∀ r ∈ deepDynRootsOfVal hash widths es base x T v, DynIn hash v r
+  | _, @SVal.struct s fs, r, h => by
+    simp only [deepDynRootsOfVal] at h
+    split at h
+    · obtain ⟨f, T, hf, p, n, xs, sh, hn, P, sc, slot, hP, hr⟩ :=
+        deepDynRootsOfFields_read hash _ _ _ fs (structDef_nodup s) r h
+      exact ⟨p, n, xs, sh, hn, .field hf P, sc, slot, by rw [SVal.find_field]; exact hP, hr⟩
+    · simp at h
+  | _, @SVal.array (.prim p) n xs sh hn, r, h => by
+    simp only [deepDynRootsOfVal] at h
+    split at h
+    · rename_i e s _ _
+      exact ⟨p, n, xs, sh, hn, .nil, s, base + e.slot, SVal.find_nil _, h⟩
+    · simp at h
+  | _, .prim _, r, h | _, @SVal.array (.ref _) _ _ _ _, r, h | _, .fixed _, r, h
+  | _, .map _ _, r, h => by simp [deepDynRootsOfVal] at h
+
+/-- Every dynamic-array root among members with distinct names is a `DynIn` of a member. -/
+theorem deepDynRootsOfFields_read (hash : List Nat → Nat) (widths : List (Name × Nat))
+    (es : List Layout.Entry) (base : Nat) :
+    {fs : List (Name × Ty)} → (st : SFields fs) → Semantics.nodupKeysB fs = true →
+    ∀ r ∈ deepDynRootsOfFields hash widths es base st,
+      ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f fs = some T), DynIn hash (st.get hf) r
+  | _, .nil, _, r, h => by simp [deepDynRootsOfFields] at h
+  | _, @SFields.cons x T fs v rest, hnd, r, h => by
+    simp only [Semantics.nodupKeysB, Bool.and_eq_true] at hnd
+    simp only [deepDynRootsOfFields, List.mem_append] at h
+    rcases h with h | h
+    · have hx : Semantics.lookupBy x ((x, T) :: fs) = some T := by simp [Semantics.lookupBy]
+      refine ⟨x, T, hx, ?_⟩
+      rw [SFields.get_cons, dif_pos rfl]
+      exact deepDynRootsOfVal_read hash widths es base x T v r h
+    · obtain ⟨y, U, hy, hr⟩ := deepDynRootsOfFields_read hash widths es base rest hnd.2 r h
+      have hne : ¬y = x := by rintro rfl; rw [hy] at hnd; simp at hnd
+      have hy' : Semantics.lookupBy y ((x, T) :: fs) = some U := by
+        simp only [Semantics.lookupBy, if_neg hne]; exact hy
+      exact ⟨y, U, hy', by rw [SFields.get_cons, dif_neg hne]; exact hr⟩
+end
+
+/-- Every root of `deepDynRoots` is a `dynRoots` root of a dynamic value array that
+`SVal.find` reads in some root variable at some path (`vars_nodup`); values only, the slot
+and scalar are not tied to the layout (`DynIn`). -/
+theorem deepDynRoots_read (hash : List Nat → Nat) (C : Contract) (st : Storage C) (r : Root)
+    (h : r ∈ deepDynRoots hash C st) :
+    ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f C.vars = some T),
+      DynIn hash (SFields.get st hf) r := by
+  unfold deepDynRoots at h
+  split at h
+  · exact deepDynRootsOfFields_read hash C.widths _ 0 st C.vars_nodup r h
+  · simp at h
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
