@@ -2,6 +2,7 @@ import Solidity.Tools.DifferentialObservationV2
 import Solidity.Tools.Upstream
 import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
 import Solidity.Tools.DifferentialObservationV2.StateWire
+import Solidity.Typing.Reachability
 
 /-! Kernel controls over actual fuelled execution. These are intrinsic controls,
 not bilateral compiler agreement or JSON codec roundtrip theorems. -/
@@ -820,5 +821,490 @@ example : (scalar .m5).dec (read world ⟨77, 31, 1⟩) = 0 ∧ (scalar .b).dec 
       enumerated separated .m5,
    scalarReadCorrespondence world obs scalar place find r1 r2
       enumerated separated .b⟩
+
+
+/-! The first instantiation fragment: a `uint8` root `a = 7` at slot 0, offset 0, and a
+`mapping(uint => uint8)` root at slot 1 holding `m[3] = 9`, against a world holding
+exactly those bytes. Every premise is discharged, so the conclusion is not vacuous. -/
+
+private def u (n : Int) (h : PrimTy.uint.inRange n = true := by decide) : PrimTy.uint.Denote := ⟨n, h⟩
+
+-- The placement `packedLayout` uses: `uint8 a; uint16 b;` share slot 0, `a` at cell 31, `b` at 29.
+#guard (Solidity.Tools.DifferentialObservationV2.Layout.placeAll
+    [("a", .value 1, .null), ("b", .value 2, .null)] 0 0).1.map (fun e => (e.slot, entryStart e)) ==
+  [(0, 31), (0, 29)]
+
+example (e : Solidity.Tools.DifferentialObservationV2.Layout.Entry) (h : e.offset + e.bytes ≤ 32) :
+    entryStart e + e.bytes ≤ 32 := entryStart_fits e h
+
+-- Every entry `placeAll` places starts a slot or ends within it.
+example (ms : List (String × Solidity.Tools.DifferentialObservationV2.Layout.Shape × Lean.Json))
+    (e : Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (h : e ∈ (Solidity.Tools.DifferentialObservationV2.Layout.placeAll ms 0 0).1) :
+    e.offset = 0 ∨ e.offset + e.bytes ≤ 32 :=
+  placeAll_fits ms 0 0 e h
+
+private def rootA : Root := .value (p := .uint) (.uint 1) (.prim (u 7)) 0 31
+
+private def rootM : Root :=
+  .mapping (K := .uint) (p := .uint) (.uint 1) (.map (.cons (u 3) (.prim (u 9)) .nil) (.prim (u 0))) 1
+
+-- A stand-in for keccak256, injective on the 64-byte inputs and clear of slots 0 and 1.
+private def toyHash (bs : List Nat) : Nat := 2 + unbe bs
+
+private def slotM (k : PrimTy.uint.Denote) : Nat := toyHash (keyWord k ++ be 32 1)
+
+private theorem slotM_eq (k : PrimTy.uint.Denote) : slotM k = 2 + (k.1.toNat * 256 ^ 32 + 1) := by
+  have hk := k.2
+  simp only [PrimTy.inRange, decide_eq_true_eq] at hk
+  have hm : PrimTy.key k % ((2 ^ 256 : Nat) : Int) = k.1 :=
+    Int.emod_eq_of_lt hk.1 (show k.1 < ((2 ^ 256 : Nat) : Int) by omega)
+  have hb : k.1.toNat < 256 ^ 32 := by
+    have : (256 : Nat) ^ 32 = 2 ^ 256 := by decide
+    omega
+  simp only [slotM, toyHash, keyWord, unbe_append_all, be_length, hm]
+  rw [unbe_be 32 k.1.toNat hb, unbe_be 32 1 (by decide)]
+
+private theorem slotM_ne_zero (k : PrimTy.uint.Denote) : slotM k ≠ 0 := by
+  rw [slotM_eq]; omega
+
+private def fragmentWorld : World := fun s i =>
+  if s = 0 ∧ i = 31 then 7 else if s = slotM (u 3) ∧ i = 31 then 9 else 0
+
+private abbrev fragmentObs : List (RLoc × List Nat) := obligations toyHash [rootA, rootM]
+
+private theorem fragmentObs_eq : fragmentObs = [((⟨0, 31, 1⟩ : RLoc), [7]), ((⟨slotM (u 3), 31, 1⟩ : RLoc), [9])] := by
+  decide +kernel
+
+private theorem fragment_r1 : R1 fragmentWorld fragmentObs := by
+  rw [fragmentObs_eq]; intro o h
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at h
+  rcases h with rfl | rfl
+  · simp [Solidity.Tools.DifferentialObservationV2.ReadCorrespondence.read, fragmentWorld]
+  · simp [Solidity.Tools.DifferentialObservationV2.ReadCorrespondence.read, fragmentWorld, slotM_ne_zero]
+
+private theorem fragment_r2 : R2 fragmentWorld fragmentObs := by
+  rw [fragmentObs_eq]; intro s i h
+  simp only [fragmentWorld] at h
+  split at h
+  · rename_i c; obtain ⟨rfl, rfl⟩ := c
+    exact ⟨((⟨0, 31, 1⟩ : RLoc), [7]), List.mem_cons_self, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩
+  · split at h
+    · rename_i c
+      exact ⟨((⟨slotM (u 3), 31, 1⟩ : RLoc), [9]), List.mem_cons.mpr (.inr (List.mem_singleton.mpr rfl)),
+        c.1.symm, by dsimp only; omega, by dsimp only; omega⟩
+    · exact absurd rfl h
+
+private theorem fragment_ks : KeccakSeparated (fragmentPaths toyHash [rootA, rootM]) fragmentObs := by
+  rw [fragmentObs_eq]
+  intro ⟨⟨r, k⟩, hr⟩ hw o ho i _ hc
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+  rcases hr with rfl | rfl
+  · simp [fragmentPaths, scalarPaths, rootA, Root.written] at hw
+  · have hk : k ≠ u 3 := by
+      rintro rfl
+      simp [fragmentPaths, scalarPaths, rootM, Root.written, SMap.toList_cons, SMap.toList_nil,
+        Semantics.lookupBy] at hw
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at ho
+    simp only [fragmentPaths, scalarPaths, Root.place, rootM, Loc.Covers] at hc
+    have hs : toyHash (keyWord k ++ be 32 1) = slotM k := rfl
+    rw [hs, slotM_eq] at hc
+    rcases ho with rfl | rfl
+    · exact absurd hc.1 (by dsimp only; omega)
+    · rw [slotM_eq] at hc
+      apply hk; apply Subtype.ext
+      have := k.2; have h3 : (u 3).1 = 3 := rfl
+      simp only [PrimTy.inRange, decide_eq_true_eq] at this
+      have := hc.1; simp only [h3] at this ⊢; omega
+
+private theorem fragment_ir : InRanges [rootA, rootM] := by
+  intro r hr k v hw
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+  rcases hr with rfl | rfl
+  · simp only [rootA, Root.written, Option.some.injEq] at hw; subst hw
+    exact ⟨by decide, by decide⟩
+  · simp only [rootM, Root.written, SMap.toList_cons, SMap.toList_nil, Semantics.lookupBy] at hw
+    split at hw
+    · simp only [Option.map_some, Option.some.injEq] at hw; subst hw
+      exact ⟨by decide, by decide⟩
+    · simp at hw
+
+private theorem fragment_dz : DefaultsZero [rootA, rootM] := by
+  intro r hr k hw
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+  rcases hr with rfl | rfl
+  · simp [rootA, Root.written] at hw
+  · simp only [rootM, Root.written, SMap.toList_cons, SMap.toList_nil, Semantics.lookupBy] at hw
+    simp only [rootM, Root.find, SVal.find_key, SMap.toList_cons, SMap.toList_nil, Semantics.lookupBy]
+    split at hw
+    · simp at hw
+    · rename_i h; simp only [h, ↓reduceIte]; rfl
+
+/-- R7 for the fragment, discharged: `m[3]` reads 9 from its hashed slot and the absent
+`m[5]` reads 0 from its own. -/
+example : Scalar.dec (.uint 1) (read fragmentWorld ⟨slotM (u 3), 31, 1⟩) = 9 ∧
+    Scalar.dec (.uint 1) (read fragmentWorld ⟨slotM (u 5), 31, 1⟩) = 0 := by
+  have h3 := fragmentReadCorrespondence toyHash [rootA, rootM] fragmentWorld fragment_r1 fragment_r2
+    fragment_ks fragment_ir fragment_dz ⟨⟨rootM, u 3⟩, by simp⟩
+  have h5 := fragmentReadCorrespondence toyHash [rootA, rootM] fragmentWorld fragment_r1 fragment_r2
+    fragment_ks fragment_ir fragment_dz ⟨⟨rootM, u 5⟩, by simp⟩
+  have e3 : (rootM.find (u 3)).getD 0 = 9 := by decide +kernel
+  have e5 : (rootM.find (u 5)).getD 0 = 0 := by decide +kernel
+  simp only [rootM, Root.scalar, Root.place] at h3 h5 e3 e5
+  rw [e3] at h3; rw [e5] at h5
+  exact ⟨h3, h5⟩
+
+/-! The second fragment: the roots of `uint8 a; int16 s; mapping(uint8 => uint16) m;
+uint8[] xs;` holding `a = 7`, `s = -2`, `m[3] = 9`, from its storage and `packedLayout`
+(`xs`, an array, is left out). -/
+
+private def fragC : Contract :=
+  { vars := [("a", .prim .uint), ("s", .prim .int), ("m", .ref (.mapping .uint (.prim .uint))),
+      ("xs", .ref (.array (.prim .uint)))],
+    widths := [("a", 8), ("s", 16), ("m{}", 8), ("m[]", 16), ("xs[]", 8)] }
+
+private def fragStorage : Storage fragC :=
+  .cons (.prim (u 7)) (.cons (.prim (p := .int) ⟨-2, by decide⟩)
+    (.cons (.map (.cons (u 3) (.prim (u 9)) .nil) (.prim (u 0))) (.cons (.array .nil .nil (by decide)) .nil)))
+
+private def describe : Root → Scalar × Nat × Nat
+  | .value s _ slot start => (s, slot, start)
+  | .mapping s _ slot => (s, slot, 32)
+
+-- `a` at cell 31 and `s` at cells 29-30 of slot 0; `m` at slot 1 with `uint16` values.
+#guard (contractRoots fragC fragStorage).map describe == [(.uint 1, 0, 31), (.int 2, 0, 29), (.uint 2, 1, 32)]
+
+-- A `bytes4`-keyed mapping is left out: its key hashes left-aligned, not as a number.
+#guard (rootOf [("k{}#bytes", 4)] [⟨"k", 3, 0, 32, .null⟩] "k" (.ref (.mapping .uint (.prim .uint)))
+  (.map .nil (.prim (u 0)))).isNone
+
+#guard obligations toyHash (contractRoots fragC fragStorage) ==
+  [((⟨0, 31, 1⟩ : RLoc), [7]), ((⟨0, 29, 2⟩ : RLoc), [255, 254]),
+   ((⟨toyHash (keyWord (K := .uint) (u 3) ++ be 32 1), 30, 2⟩ : RLoc), [0, 9])]
+
+-- Widths give the scalar: an address 20 bytes, an enum one, a missing row a word; a
+-- `bytesN` is not a number.
+#guard [scalarOf [("d#address", 20)] "d" .uint, scalarOf [("e#enum", 1)] "e" .uint,
+  scalarOf [] "w" .int, scalarOf [("b#bytes", 4)] "b" .uint] ==
+  [some (.uint 20), some (.uint 1), some (.int 32), none]
+
+example (w : List (Name × Nat)) (path : String) (p : PrimTy) (s : Scalar) (h : scalarOf w path p = some s) :
+    Solidity.Tools.DifferentialObservationV2.Layout.valueBytes w path p = some s.bytes :=
+  scalarOf_bytes w path p s h
+
+-- An entry that does not hold the scalar's bytes leaves the root out.
+#guard (rootOf [("a", 8)] [⟨"a", 0, 0, 2, .null⟩] "a" (.prim .uint) (.prim (u 7))).isNone
+#guard (rootOf [("a", 8)] [⟨"a", 0, 32, 1, .null⟩] "a" (.prim .uint) (.prim (u 7))).isNone
+
+-- `bool c; address d; uint8-backed enum e;` keep their roots: 1, 20 and 1 bytes in slot 0.
+private def scalarsC : Contract :=
+  { vars := [("c", .prim .bool), ("d", .prim .uint), ("e", .prim .uint)],
+    widths := [("d#address", 20), ("e#enum", 1)] }
+
+#guard (contractRoots scalarsC (.cons (.prim true) (.cons (.prim (u 5)) (.cons (.prim (u 2)) .nil)))).map describe ==
+  [(.bool, 0, 31), (.uint 20, 0, 11), (.uint 1, 0, 10)]
+
+/-- On `packedLayout`'s own entries the slot check keeps every persistent value member
+with a scalar form. -/
+example (C : Contract) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (hes : Solidity.Tools.DifferentialObservationV2.Layout.packedLayout C = some es) (x : Name) (p : PrimTy)
+    (v : SVal (.prim p)) (s : Scalar)
+    (hx : Semantics.lookupBy x (C.vars.filter fun (v : Name × Ty) => !C.transientRoots.contains v.1) =
+      some (.prim p))
+    (hs : scalarOf C.widths x p = some s) : (rootOf C.widths es x (.prim p) v).isSome :=
+  rootOf_prim_isSome C es hes x p v s hx hs
+
+-- `uint8 z; Packed p;` with `struct Packed { uint8 a; int16 b; uint c; uint8[] xs; }`: the
+-- struct starts slot 1, its value members are roots there by `memberLayout` (`xs`, an
+-- array, is left out).
+private def structC : Contract :=
+  { vars := [("z", .prim .uint), ("p", .ref (.struct "Packed"))], widths := [("z", 8)] }
+
+private def structSt : Storage structC :=
+  .cons (.prim (u 1)) (.cons (.struct (.cons (.prim (u 7)) (.cons (.prim (p := .int) ⟨-2, by decide⟩)
+    (.cons (.prim (u 9)) (.cons (.array .nil .nil (by decide)) .nil))))) .nil)
+
+#guard (contractRoots structC structSt).map describe ==
+  [(.uint 1, 0, 31), (.uint 1, 1, 31), (.int 2, 1, 29), (.uint 32, 2, 0)]
+
+#guard obligations toyHash (contractRoots structC structSt) ==
+  [((⟨0, 31, 1⟩ : RLoc), [1]), ((⟨1, 31, 1⟩ : RLoc), [7]), ((⟨1, 29, 2⟩ : RLoc), [255, 254]),
+   ((⟨2, 0, 32⟩ : RLoc), (List.range 31).map (fun _ => 0) ++ [9])]
+
+-- A mapping member hashes with its struct's slot, and a nested struct's members shift
+-- twice: `uint n0; W w; WithSub ws;` with `struct W { mapping(uint => uint) k; uint n; }`
+-- and `struct WithSub { uint a; Sub sub; }`, `struct Sub { uint x; uint y; }`.
+private def nestC : Contract :=
+  { vars := [("n0", .prim .uint), ("w", .ref (.struct "W{k:mapping(uint=>uint);n:uint}")),
+      ("ws", .ref (.struct "WithSub"))] }
+
+private def nestSt : Storage nestC :=
+  .cons (.prim (u 1))
+    (.cons (.struct (.cons (.map (.cons (u 3) (.prim (u 9)) .nil) (.prim (u 0))) (.cons (.prim (u 4)) .nil)))
+    (.cons (.struct (.cons (.prim (u 5)) (.cons (.struct (.cons (.prim (u 6)) (.cons (.prim (u 7)) .nil))) .nil)))
+    .nil))
+
+-- `n0` slot 0; `w.k` slot 1 (a mapping), `w.n` slot 2; `ws.a` slot 3, `ws.sub.x` 4, `ws.sub.y` 5.
+#guard (contractRoots nestC nestSt).map describe ==
+  [(.uint 32, 0, 0), (.uint 32, 1, 32), (.uint 32, 2, 0), (.uint 32, 3, 0), (.uint 32, 4, 0), (.uint 32, 5, 0)]
+
+-- `w.k[3]` sits at `hash (3 ‖ 1)`: the struct's slot 1, not the member's relative slot 0.
+#guard (obligations toyHash (contractRoots nestC nestSt)).map (·.1) ==
+  [(⟨0, 0, 32⟩ : RLoc), ⟨toyHash (keyWord (K := .uint) (u 3) ++ be 32 1), 0, 32⟩, ⟨2, 0, 32⟩, ⟨3, 0, 32⟩,
+   ⟨4, 0, 32⟩, ⟨5, 0, 32⟩]
+
+-- Fixed arrays of values: `uint8[3] fx; uint16[3] w; int8[2] g;` pack their elements from
+-- their own slots: `fx` at cells 31, 30, 29 of slot 0; `w` at 30, 28, 26 of slot 1;
+-- `g` at 31, 30 of slot 2 (-1 as [255]).
+private def fixedC : Contract :=
+  { vars := [("fx", .ref (.fixed (.prim .uint) 3)), ("w", .ref (.fixed (.prim .uint) 3)),
+      ("g", .ref (.fixed (.prim .int) 2))],
+    widths := [("fx[]", 8), ("w[]", 16), ("g[]", 8)] }
+
+private def fixedSt : Storage fixedC :=
+  .cons (.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil))))
+    (.cons (.fixed (.cons (.prim (u 4)) (.cons (.prim (u 5)) (.cons (.prim (u 6)) .nil))))
+    (.cons (.fixed (.cons (.prim (p := .int) ⟨-1, by decide⟩) (.cons (.prim (p := .int) ⟨2, by decide⟩) .nil)))
+    .nil))
+
+#guard (contractRoots fixedC fixedSt).map describe ==
+  [(.uint 1, 0, 31), (.uint 1, 0, 30), (.uint 1, 0, 29), (.uint 2, 1, 30), (.uint 2, 1, 28), (.uint 2, 1, 26),
+   (.int 1, 2, 31), (.int 1, 2, 30)]
+
+#guard (obligations toyHash (contractRoots fixedC fixedSt)).map (·.2) ==
+  [[1], [2], [3], [0, 4], [0, 5], [0, 6], [255], [2]]
+
+-- The layout's own element rule agrees: `elementLayout` puts `uint16` element 2 at
+-- slot 0, offset 4 (cell 26 above).
+#guard Solidity.Tools.DifferentialObservationV2.Layout.elementLayout (.value 2) 2 == (0, 4)
+
+-- Elements wrap to the next slot: `uint128[3] h;` puts two per slot (cells 16, 0, then 16
+-- of the next); `uint24[1] t;` leaves bytes unused (10 per slot) and starts at cell 29.
+private def wrapC : Contract :=
+  { vars := [("h", .ref (.fixed (.prim .uint) 3)), ("t", .ref (.fixed (.prim .uint) 1))],
+    widths := [("h[]", 128), ("t[]", 24)] }
+
+private def wrapSt : Storage wrapC :=
+  .cons (.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil))))
+    (.cons (.fixed (.cons (.prim (u 4)) .nil)) .nil)
+
+#guard (contractRoots wrapC wrapSt).map describe ==
+  [(.uint 16, 0, 16), (.uint 16, 0, 0), (.uint 16, 1, 16), (.uint 3, 2, 29)]
+
+/-- Every root of a contract's storage lies within one slot. -/
+example (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractRoots C st) : r.Fits :=
+  contractRoots_fits C st r h
+
+-- Without width rows every value is word-wide: `uint256`, `int256`, `bool`.
+private def wordC : Contract :=
+  { vars := [("x", .prim .uint), ("y", .prim .int), ("b", .prim .bool)], widths := [] }
+
+private def wordSt : Storage wordC :=
+  .cons (.prim (u 7)) (.cons (.prim (p := .int) ⟨-2, by decide⟩) (.cons (.prim false) .nil))
+
+#guard (contractRoots wordC wordSt).map (fun r => (describe r).1) ==
+  [wordScalar .uint, wordScalar .int, wordScalar .bool]
+
+/-- The contract's roots are word-wide, so `InRanges` holds for them outright. -/
+example : InRanges (contractRoots wordC wordSt) :=
+  inRanges_of_word _ (by
+    rw [show contractRoots wordC wordSt =
+      [.value (wordScalar .uint) (.prim (u 7)) 0 0, .value (p := .int) (wordScalar .int) (.prim ⟨-2, by decide⟩) 1 0,
+       .value (p := .bool) (wordScalar .bool) (.prim false) 2 31] from rfl]
+    intro r hr
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+    rcases hr with rfl | rfl | rfl <;> rfl)
+
+/-- An address root (20 bytes) is not word-wide: `InRanges` stays a premise for it. -/
+example : ¬ (Root.value (p := .uint) (.uint 20) (.prim (u 5)) 0 11).Word := by
+  simp [Root.Word, wordScalar, numScalar]
+
+/-- Word-wide roots discharge `InRanges` from their types: here an `int256` holding -2
+and a `mapping(uint => int)` root. -/
+example : InRanges [Root.value (p := .int) (wordScalar .int) (.prim ⟨-2, by decide⟩) 1 0,
+    Root.mapping (K := .uint) (p := .int) (wordScalar .int)
+      (.map (.cons (u 3) (.prim ⟨-5, by decide⟩) .nil) (.prim ⟨0, by decide⟩)) 2] :=
+  inRanges_of_word _ (by
+    intro r hr
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+    rcases hr with rfl | rfl <;> rfl)
+
+/-! Canonical storage discharges `DefaultsZero`: every mapping default is its type's. -/
+
+private theorem rootOf_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (x : Name) : (T : Ty) → (v : SVal T) → v.Canon → ∀ r ∈ rootOf w es x T v, r.DfltDefault
+  | .prim p, v, _, r, h => by
+    simp only [rootOf, Option.mem_def, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨e, -, s, -, h⟩ := h
+    split at h
+    · simp only [pure, Option.some.injEq] at h; subst h; trivial
+    · cases h
+  | .ref (.mapping K (.prim p)), v, hv, r, h => by
+    simp only [rootOf, Option.mem_def, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨e, -, _, -, s, -, h⟩ := h
+    simp only [pure, Option.some.injEq] at h; subst h
+    cases v with
+    | map m d =>
+      simp only [SVal.Canon, SVal.All_map] at hv
+      exact hv.1.2
+  | .ref (.mapping _ (.ref _)), _, _, _, h => by simp [rootOf] at h
+  | .ref (.array _), _, _, _, h => by simp [rootOf] at h
+  | .ref (.fixed _ _), _, _, _, h => by simp [rootOf] at h
+  | .ref (.struct _), _, _, _, h => by simp [rootOf] at h
+
+private theorem shift_dflt (b : Nat) (r : Root) (h : r.DfltDefault) : (r.shift b).DfltDefault := by
+  cases r with
+  | value => trivial
+  | mapping s v slot => cases v; exact h
+
+private theorem elemRoots_dflt {p : PrimTy} (s : Scalar) (slot : Nat) :
+    ∀ (i : Nat) (ys : List (SVal (.prim p))), ∀ r ∈ elemRoots s slot i ys, r.DfltDefault
+  | _, [], r, h => by simp [elemRoots] at h
+  | i, y :: ys, r, h => by
+    simp only [elemRoots, List.mem_cons] at h
+    rcases h with rfl | h
+    · trivial
+    · exact elemRoots_dflt s slot (i + 1) ys r h
+
+mutual
+private theorem rootsOfVal_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (x : Name) : (T : Ty) → (v : SVal T) → v.Canon → ∀ r ∈ rootsOfVal w es x T v, r.DfltDefault
+  | _, @SVal.struct s fs, hv, r, h => by
+    simp only [rootsOfVal] at h
+    rw [SVal.Canon, SVal.All_struct] at hv
+    split at h
+    · rename_i e ms _ _
+      obtain ⟨r', h', rfl⟩ := List.mem_map.mp h
+      exact shift_dflt _ _ (rootsOfFields_dflt _ ms fs hv r' h')
+    · simp at h
+  | _, .prim v, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
+  | _, .array e sh hn, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
+  | _, @SVal.fixed (.prim p) _ xs, _, r, h => by
+    simp only [rootsOfVal] at h
+    split at h
+    · rename_i e s _ _
+      exact elemRoots_dflt s e.slot 0 xs.toList r h
+    · simp at h
+  | _, @SVal.fixed (.ref _) _ e, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
+  | _, .map m d, hv, r, h => rootOf_dflt w es x _ _ hv r (by simpa [rootsOfVal] using h)
+
+private theorem rootsOfFields_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry) :
+    {fs : List (Name × Ty)} → (x : SFields fs) → x.All canonH → ∀ r ∈ rootsOfFields w es x, r.DfltDefault
+  | _, .nil, _, r, h => by simp [rootsOfFields] at h
+  | _, @SFields.cons y T _ v rest, hx, r, h => by
+    rw [SFields.All_cons] at hx
+    simp only [rootsOfFields, List.mem_append] at h
+    rcases h with h | h
+    · exact rootsOfVal_dflt w es y T v hx.1 r h
+    · exact rootsOfFields_dflt w es rest hx.2 r h
+end
+
+/-- On canonical storage (a run invariant, `canonInv`; every reachable storage is, by
+`reachable_canon`), a contract's fragment roots
+satisfy `DefaultsZero`. -/
+theorem contractRoots_defaultsZero (C : Contract) (st : Storage C) (h : st.Canon) :
+    DefaultsZero (contractRoots C st) := by
+  apply defaultsZero_of_dflt
+  unfold contractRoots
+  split
+  · exact rootsOfFields_dflt _ _ st h
+  · simp
+
+/-- Every storage a run of `fragC` reaches satisfies `DefaultsZero`, the initial one included. -/
+example (st : Storage fragC) (h : Reachable fragC st) : DefaultsZero (contractRoots fragC st) :=
+  contractRoots_defaultsZero fragC st (reachable_canon h)
+
+example : DefaultsZero (contractRoots fragC (Storage.init fragC)) :=
+  contractRoots_defaultsZero fragC _ Storage.init_canon
+
+/-- The premise is not vacuous: a mapping whose default is 1 fails `DefaultsZero`. -/
+example : ¬ DefaultsZero [Root.mapping (K := .uint) (p := .uint) (.uint 1) (.map .nil (.prim (u 1))) 1] :=
+  fun h => by
+    have := h _ List.mem_cons_self (u 0) (by simp [Root.written, SMap.toList_nil, Semantics.lookupBy])
+    simp [Root.find, SVal.find_key, SMap.toList_nil, Semantics.lookupBy, SVal.find_nil, primInt,
+      PrimTy.key, u] at this
+
+-- A top-level `uint8[] xs` at slot 0 holding [1, 2] with a shadow [3] past the end: its
+-- length 2 at slot 0, its elements packed from `hash (0)` at cells 31, 30 and 29. (A
+-- nonzero shadow is not tight storage; it shows the shadow slot gets a root.)
+private def dynC : Contract :=
+  { vars := [("xs", .ref (.array (.prim .uint)))], widths := [("xs[]", 8)] }
+
+private def dynSt : Storage dynC :=
+  .cons (.array (.cons (.prim (u 1)) (.cons (.prim (u 2)) .nil)) (.cons (.prim (u 3)) .nil) (by decide)) .nil
+
+#guard (contractDynRoots toyHash dynC dynSt).map describe ==
+  [(.uint 32, 0, 0), (.uint 1, toyHash (be 32 0), 31), (.uint 1, toyHash (be 32 0), 30),
+   (.uint 1, toyHash (be 32 0), 29)]
+
+#guard (obligations toyHash (contractDynRoots toyHash dynC dynSt)).map (·.2) ==
+  [(List.range 31).map (fun _ => 0) ++ [2], [1], [2], [3]]
+
+-- `contractRoots` leaves the dynamic array out; the two lists together cover it.
+#guard (contractRoots dynC dynSt).isEmpty
+
+/-- R7 for a contract's value, mapping, struct, fixed-array and top-level dynamic-array
+roots together. -/
+example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
+    (r1 : R1 W (obligations H (contractRoots C st ++ contractDynRoots H C st)))
+    (r2 : R2 W (obligations H (contractRoots C st ++ contractDynRoots H C st)))
+    (ks : KeccakSeparated (fragmentPaths H (contractRoots C st ++ contractDynRoots H C st))
+      (obligations H (contractRoots C st ++ contractDynRoots H C st)))
+    (ir : InRanges (contractRoots C st ++ contractDynRoots H C st)) (hc : st.Canon)
+    (p : FPath (contractRoots C st ++ contractDynRoots H C st)) :
+    p.1.1.scalar.dec (read W ⟨(p.1.1.place H p.1.2).1, (p.1.1.place H p.1.2).2, p.1.1.scalar.bytes⟩) =
+      (p.1.1.find p.1.2).getD 0 := by
+  refine fragmentReadCorrespondence H _ W r1 r2 ks ir ?_ p
+  have hA : ∀ r ∈ contractRoots C st, r.DfltDefault := by
+    unfold contractRoots; split
+    · exact rootsOfFields_dflt _ _ st hc
+    · simp
+  apply defaultsZero_of_dflt
+  intro r hr
+  rcases List.mem_append.mp hr with hr | hr
+  · exact hA r hr
+  · exact contractDynRoots_dflt H C st r hr
+
+example (H : List Nat → Nat) (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractDynRoots H C st) :
+    r.Fits := contractDynRoots_fits H C st r h
+
+-- `fx`'s data (uint8 at slot 0, as in `fixedSt`): `.atF 1` reads 2, and every element root
+-- over this data is such a read (by agreement of data; no lemma about `contractRoots` here).
+example : (SVal.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil)))).find
+    (.atF (u 1) .nil) = some (.prim (u 2)) :=
+  fixed_find_elem _ 1 _ (by simp [SVec.toList]) _
+
+example (r : Root) (h : r ∈ elemRoots (.uint 1) 0 0
+    (SVec.toList (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil))))) :
+    ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim .uint)),
+      (SVal.fixed (.cons (.prim (u 1)) (.cons (.prim (u 2)) (.cons (.prim (u 3)) .nil)))).find
+        (.atF ⟨(j : Int), hj⟩ .nil) = some y ∧
+      r = .value (.uint 1) y (0 + j / (32 / 1)) (32 - j % (32 / 1) * 1 - 1) :=
+  fixed_roots_read _ _ _ (by decide) r h
+
+-- `dynSt`'s data (live [1, 2], shadow [3]): `SVal.find` at `.at 2` reads the shadow slot, 3
+-- (Solidity's `xs[2]` would revert, since the length is 2).
+example : (SVal.array (.cons (.prim (u 1)) (.cons (.prim (u 2)) .nil)) (.cons (.prim (u 3)) .nil)
+    (by decide)).find (.at (u 2) .nil) = some (.prim (u 3)) :=
+  array_find_elem _ _ _ 2 _ (by simp [SVec.toList, SList.toList]) _
+
+-- A separate array (live [1], shadow [3]) at a free slot: every element root is a `.at` read.
+example (s : Scalar) (slot : Nat) (r : Root)
+    (h : r ∈ elemRoots s slot 0 ((SVec.cons (.prim (u 1)) .nil).toList ++ (SList.cons (.prim (u 3)) .nil).toList)) :
+    ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim .uint)),
+      (SVal.array (.cons (.prim (u 1)) .nil) (.cons (.prim (u 3)) .nil) (by decide)).find
+        (.at ⟨(j : Int), hj⟩ .nil) = some y ∧
+      r = .value s y (slot + j / (32 / s.bytes)) (32 - j % (32 / s.bytes) * s.bytes - s.bytes) :=
+  array_roots_read s slot _ _ _ (by simp [SList.toList]) r h
+
+/-- R7 for a contract's fragment roots, from R1, R2 and the stated premises. -/
+example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
+    (r1 : R1 W (obligations H (contractRoots C st))) (r2 : R2 W (obligations H (contractRoots C st)))
+    (ks : KeccakSeparated (fragmentPaths H (contractRoots C st)) (obligations H (contractRoots C st)))
+    (ir : InRanges (contractRoots C st)) (dz : DefaultsZero (contractRoots C st))
+    (p : FPath (contractRoots C st)) :
+    p.1.1.scalar.dec (read W ⟨(p.1.1.place H p.1.2).1, (p.1.1.place H p.1.2).2, p.1.1.scalar.bytes⟩) =
+      (p.1.1.find p.1.2).getD 0 :=
+  fragmentReadCorrespondence H _ W r1 r2 ks ir dz p
 
 end Solidity.Examples.DifferentialObservationV2.ReadCorrespondenceControls
