@@ -1004,6 +1004,16 @@ private def scalarsC : Contract :=
 #guard (contractRoots scalarsC (.cons (.prim true) (.cons (.prim (u 5)) (.cons (.prim (u 2)) .nil)))).map describe ==
   [(.bool, 0, 31), (.uint 20, 0, 11), (.uint 1, 0, 10)]
 
+/-- On `packedLayout`'s own entries the slot check keeps every persistent value member
+with a scalar form. -/
+example (C : Contract) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (hes : Solidity.Tools.DifferentialObservationV2.Layout.packedLayout C = some es) (x : Name) (p : PrimTy)
+    (v : SVal (.prim p)) (s : Scalar)
+    (hx : Semantics.lookupBy x (C.vars.filter fun (v : Name × Ty) => !C.transientRoots.contains v.1) =
+      some (.prim p))
+    (hs : scalarOf C.widths x p = some s) : (rootOf C.widths es x (.prim p) v).isSome :=
+  rootOf_prim_isSome C es hes x p v s hx hs
+
 /-- Every root of a contract's storage lies within one slot. -/
 example (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractRoots C st) : r.Fits :=
   contractRoots_fits C st r h
