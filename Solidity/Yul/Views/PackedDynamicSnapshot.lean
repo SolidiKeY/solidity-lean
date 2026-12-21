@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.PackedDynamicLengthCodec
+import Solidity.Yul.Views.PackedDynamicSeparation
 
 namespace Solidity.Yul.Views
 

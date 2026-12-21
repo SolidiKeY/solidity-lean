@@ -832,7 +832,7 @@ if __name__ == "__main__":
                                   capture_output=True, text=True).stdout.split()
             for h in hits:
                 f = h.split(":", 1)[1]
-                if os.path.isfile(f) and subprocess.run(["git", "diff", "--quiet", "origin/master", "--", f]).returncode:
+                if not os.path.isfile(f) or subprocess.run(["git", "diff", "--quiet", "origin/master", "--", f]).returncode:
                     definers.add(f)
         if definers:
             subprocess.check_call(["git", "checkout", "origin/master", "--", *sorted(definers)])

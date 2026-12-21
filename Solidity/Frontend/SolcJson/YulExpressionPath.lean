@@ -1,6 +1,5 @@
-import Solidity.Frontend.SolcJson.YulOccurrenceSchema
-import Std.Data.DTreeMap.Internal.WF.Lemmas
-import Solidity.Yul.TypingLeaves
+import Solidity.Frontend.SolcJson.YulExpressionPositions
+import Solidity.Yul.TypingLeafPaths
 
 /-! Exact expression-relative grammar/JSON position links. These are static
 path relations over existing typed leaves, not another program syntax. -/

@@ -1,5 +1,5 @@
 import Solidity.Backend.InternalFlow.RuntimeFrameV3RecursiveScopeLaws
-import Solidity.Backend.InternalFlow.RuntimeFrameResultAgreement
+import Solidity.Backend.InternalFlow.RuntimeFrameV3ScalarRecursiveAgreement
 
 /-! The exact frozen recursiveSource constructor family with scoped scalar
 turns and the UNCHANGED Prog.recBase. No alternative base, evaluator or source

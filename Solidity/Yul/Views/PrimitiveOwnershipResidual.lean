@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.PrimitiveOwnershipPreservation
+import Solidity.Yul.Views.PrimitiveOwnershipStable
 
 namespace Solidity.Yul.Views
 

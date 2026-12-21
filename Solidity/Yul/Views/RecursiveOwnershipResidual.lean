@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.RecursiveOwnershipPreservation
+import Solidity.Yul.Views.RecursiveOwnershipStable
 
 namespace Solidity.Yul.Views
 

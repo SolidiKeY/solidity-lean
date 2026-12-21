@@ -10,7 +10,7 @@ and running the body of `checked_mul_t_uint256` from its entry values
 returns the mathematical result or runs solc's panic sequence
 (`mstore(0, Panic selector)`, `mstore(4, code)`, `revert(0, 0x24)`).
 `checked_sub_t_uint256`, `checked_div_t_int256` and the call-site form of
-`checked_mul_t_uint256` are proved in SolcValidation/IrHelperSteps.lean (deleted; no longer checked) by
+`checked_mul_t_uint256` are proved in `SolcValidation/IrHelperSteps.lean` by
 composing statement-level lemmas.
 -/
 namespace Solidity.SolcValidation.IrSyntax

@@ -82,6 +82,7 @@ import Solidity.Backend.InternalFlow.RuntimeFrameV3FreshAllocationContents
 import Solidity.Backend.InternalFlow.RuntimeFrameV3FrozenScopeCoverage
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingContinuationClient
 import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingFailure
+import Solidity.Backend.InternalFlow.RuntimeFrameV3MutatingHistory
 import Solidity.Backend.InternalFlow.RuntimeFrameV3NativeAllocationCoherence
 import Solidity.Backend.InternalFlow.RuntimeFrameV3NativeDescentHeap
 import Solidity.Backend.InternalFlow.RuntimeFrameV3NativeParents
@@ -448,11 +449,13 @@ import Solidity.Evm.MemoryLoopHorizonCapacity
 import Solidity.Evm.MemoryLoopHorizonCompletedAllocator
 import Solidity.Evm.MemoryLoopHorizonCostGrowth
 import Solidity.Evm.MemoryLoopHorizonObjectCompileAllocating
+import Solidity.Evm.MemoryLoopHorizonObjectCoverage
 import Solidity.Evm.MemoryLoopHorizonObjectHeapGrowth
 import Solidity.Evm.MemoryLoopHorizonObjectNestedBounds
 import Solidity.Evm.MemoryLoopHorizonObjectNestedLoads
 import Solidity.Evm.MemoryLoopHorizonObjectNewSeparation
 import Solidity.Evm.MemoryLoopHorizonObjectOldElements
+import Solidity.Evm.MemoryLoopHorizonObjectStability
 import Solidity.Evm.MemoryLoopHorizonObjectStatement
 import Solidity.Evm.MemoryLoopHorizonObservedRoom
 import Solidity.Evm.MemoryLoopHorizonResume
@@ -469,6 +472,7 @@ import Solidity.Evm.MemoryObjectConstructionExamples
 import Solidity.Evm.MemoryPathExamples
 import Solidity.Evm.MemoryPrimitiveStructArrayDefaultExamples
 import Solidity.Evm.MemoryRecursiveAllocation
+import Solidity.Evm.MemoryRecursiveDemandBounds
 import Solidity.Evm.MemoryRecursiveHorizon
 import Solidity.Evm.MemoryRecursiveNestingBudget
 import Solidity.Evm.MemoryRefArrayExamples
@@ -498,7 +502,7 @@ import Solidity.Frontend.LiteralGrammarH28.ProofSafety
 import Solidity.Frontend.NumericLiteralProofs.Audit
 import Solidity.Frontend.OverrideValidation.Memoized
 import Solidity.Frontend.QualifiedUnits.Layout
-import Solidity.Frontend.SolcJson.YulExpressionPath
+import Solidity.Frontend.SolcJson.YulPrefix
 import Solidity.Frontend.SolcJson.YulRawParse
 import Solidity.Frontend.StatementGrammarH28.AtomDerives
 import Solidity.Frontend.StatementGrammarH28.SyntaxParenBalance
@@ -625,6 +629,7 @@ import Solidity.Roadmap.V16.SourceTransactionConsumer
 import Solidity.Semantics.AbiAccessChecks
 import Solidity.Semantics.AbiEntryChecks
 import Solidity.Semantics.CtxEquiv.Source
+import Solidity.Semantics.ExternalTryWitness
 import Solidity.Semantics.IntrinsicStorage.Preimages.Calls.Checks
 import Solidity.Semantics.IntrinsicStorage.Preimages.Run.Checks
 import Solidity.Semantics.IntrinsicStorage.Preimages.Run.Control.Checks
@@ -799,6 +804,7 @@ import Solidity.Yul.Views.FrameCalldata
 import Solidity.Yul.Views.GenericFlow.FollowingLaws
 import Solidity.Yul.Views.HeapByteResizeBoundaries
 import Solidity.Yul.Views.InventoryReplay
+import Solidity.Yul.Views.LocatedProvenance
 import Solidity.Yul.Views.MemberDynamicSequence
 import Solidity.Yul.Views.MixedHeapOrder
 import Solidity.Yul.Views.MixedNominalHistoryReplay
@@ -830,6 +836,7 @@ import Solidity.Yul.Views.RetainedUnaryProducers
 import Solidity.Yul.Views.ScalarFamilySequence
 import Solidity.Yul.Views.SharedZeroLocalWriteback
 import Solidity.Yul.Views.SignedDynamicSequence
+import Solidity.Yul.Views.SlotTranslation
 import Solidity.Yul.Views.SourceBalanceExact
 import Solidity.Yul.Views.SourceGraphEndpoints
 import Solidity.Yul.Views.StorageBalanceSequence

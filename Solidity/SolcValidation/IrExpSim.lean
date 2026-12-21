@@ -1,11 +1,12 @@
 import Solidity.SolcValidation.IrExpHelpers
-import Solidity.SolcValidation.IrHelperSim
+import Solidity.SolcValidation.IrExpModel
+import Solidity.SolcValidation.IrHelperSteps
 
 /-!
 # Simulation of solc's `checked_exp_t_uint256_t_uint256`
 
 On any machine and state, the helper group of `SolcValidation/IrExpHelpers.lean`
-runs as the arithmetic model of SolcValidation/IrExpModel.lean (deleted; no longer checked): without any
+runs as the arithmetic model of `SolcValidation/IrExpModel.lean`: without any
 machine effect it returns `base ^ exponent` when that fits in a word. Otherwise
 its result factors through solc's `Panic(0x11)` sequence from the entry state
 (`∃ cont, … = panicRun M 0x11 s >>= cont`). That form is only informative when
@@ -14,7 +15,7 @@ the result is exactly that fault (`checked_exp_overflow_halts`); on a machine
 whose `revert` returns, it says nothing about the body's effects.
 
 The proofs compose statement-level lemmas with `rw` (see
-SolcValidation/IrHelperSteps.lean (deleted; no longer checked)); the loop of `checked_exp_helper` is
+`SolcValidation/IrHelperSteps.lean`); the loop of `checked_exp_helper` is
 handled by strong induction on the exponent, with fuel `steps e` (the number of
 loop turns) above a constant.
 -/
