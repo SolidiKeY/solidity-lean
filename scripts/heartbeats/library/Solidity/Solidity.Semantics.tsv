@@ -52,23 +52,23 @@ Nondeterminism.SourceWitness	21093
 Nondeterminism.Split	2336
 NumericLowering	30593
 Ops	4847
-Panic.Eval	19538
-Panic.Origins	7473
-Panic.Result	5259
-Panic.Run	5303
-Panic.Run.Calls	5437
-Panic.Run.Checked	3269
-Panic.Run.Contracts	5616
-Panic.Run.Control	1834
-Panic.Run.Data	1518
-Panic.Run.Loop	2589
-Panic.Run.Receivers	2543
+Panic.Eval	19538	c06a57018b78f631
+Panic.Origins	7472	c06a57018b78f631
+Panic.Result	5259	c06a57018b78f631
+Panic.Run	5303	c06a57018b78f631
+Panic.Run.Calls	5437	c06a57018b78f631
+Panic.Run.Checked	3269	c06a57018b78f631
+Panic.Run.Contracts	5616	c06a57018b78f631
+Panic.Run.Control	1834	c06a57018b78f631
+Panic.Run.Data	1518	c06a57018b78f631
+Panic.Run.Loop	2589	c06a57018b78f631
+Panic.Run.Receivers	2543	c06a57018b78f631
 Panic.Run.RunTests	2829
 Panic.Run.Tests	723
-Panic.Run.UpdateProofs	2480
+Panic.Run.UpdateProofs	2480	c06a57018b78f631
 Panic.Run.UpdateTests	431
-Panic.Run.Updates	9094
-Panic.Source	2091
+Panic.Run.Updates	9094	c06a57018b78f631
+Panic.Source	2091	c06a57018b78f631
 PaymentWorld	11240
 PrimitiveReturnProjection	3068
 RecursiveStorage	1

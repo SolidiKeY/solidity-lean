@@ -348,7 +348,10 @@ Goals.LoweringSessionV2	1364	c06a57018b78f631
 Goals.OffCriticalPath	46237	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
-Goals.Panic	9316
+Goals.Panic	9379	c06a57018b78f631
+Goals.PanicProvenance	2691	c06a57018b78f631
+Goals.PanicRun	2450	c06a57018b78f631
+Goals.PanicSource	10941	c06a57018b78f631
 Goals.PartialVerificationSound	7117	c06a57018b78f631
 Goals.Pins	229024	c06a57018b78f631
 Goals.Plan	1	c06a57018b78f631
@@ -507,10 +510,16 @@ MemoryNegativeCountermodel	5996
 MemoryNegativeDecision	162254
 MemoryStructWitness	17436
 Notation	47001
-Panic.Eval	2936
-Panic.Origins	6701
-Panic.Result	2578
-Panic.Source	15548
+Panic.Capture	5743	c06a57018b78f631
+Panic.Eval	2936	c06a57018b78f631
+Panic.GuardsArith	3919	c06a57018b78f631
+Panic.GuardsState	7579	c06a57018b78f631
+Panic.Origins	6701	c06a57018b78f631
+Panic.ProvenanceControl	1280	c06a57018b78f631
+Panic.ProvenanceEval	1961	c06a57018b78f631
+Panic.ProvenanceUpdates	6896	c06a57018b78f631
+Panic.Result	2578	c06a57018b78f631
+Panic.Source	15548	c06a57018b78f631
 ParameterReduction	172381
 Preconditions	29253
 ProgramReduction	329786
@@ -537,12 +546,14 @@ RedTeam.Calculus.SpecReturnShadow	5315
 RedTeam.Calculus.StmtAssignableDangling	12324
 RedTeam.Calculus.TermsHaltingIndex	2762
 RedTeam.Calculus.TermsWtSymbol	1585
-RedTeam.Frontend.AttachedCallLegacy	3876
-RedTeam.Frontend.FallbackInvariant	7309
-RedTeam.Frontend.ForcedBalanceInvariant	4700
-RedTeam.Frontend.IndexedEmitLegacy	3326
-RedTeam.Frontend.NamedArgsViaIR	3345
-RedTeam.Panic.CoverageReview	315
+RedTeam.Frontend.AttachedCallLegacy	3876	c06a57018b78f631
+RedTeam.Frontend.ConstantWrapViaIR	1007	c06a57018b78f631
+RedTeam.Frontend.FallbackInvariant	7309	c06a57018b78f631
+RedTeam.Frontend.ForcedBalanceInvariant	4700	c06a57018b78f631
+RedTeam.Frontend.IndexedEmitLegacy	3326	c06a57018b78f631
+RedTeam.Frontend.NamedArgsViaIR	3345	c06a57018b78f631
+RedTeam.Frontend.QuotedInvariant	2168	c06a57018b78f631
+RedTeam.Panic.CoverageReview	315	c06a57018b78f631
 RedTeam.Source.InlineArrayMobile	788
 RedTeam.Statement	27382	c06a57018b78f631
 Reentrancy.Locked	94007
@@ -569,10 +580,10 @@ Site.Playground.CoveredRetry	73831	c06a57018b78f631
 Site.Playground.LoopReturn	1979	c06a57018b78f631
 Site.Playground.LowerUnroll	5070	c06a57018b78f631
 Site.Playground.Refuses	22203	c06a57018b78f631
-Site.Playground.RetryAgree	64030	c06a57018b78f631
+Site.Playground.RetryAgree	64021	c06a57018b78f631
 Site.Playground.Sound	155926	c06a57018b78f631
 Site.Playground.Witnessed	35277	c06a57018b78f631
-Site.PlaygroundDraft	39678	c06a57018b78f631
+Site.PlaygroundDraft	39682	c06a57018b78f631
 SolCases	2334
 SolkeyOpen.ArrayRemoveByShifting	1604
 SolkeyOpen.SolcArithmetic	28682
