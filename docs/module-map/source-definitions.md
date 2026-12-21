@@ -42,7 +42,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/Checked/TypePrintChecksum.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/TypePrintExamples.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/TypePrintRoundtrip.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
-| `Frontend/Checked/TypePrintText.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/TypeExamples.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/ExprExamples.lean` | [00-base.md](source-definitions.d/00-base.md) |  |
 | `Frontend/Checked/Certificate.lean` | [00-base.md](source-definitions.d/00-base.md) |  |

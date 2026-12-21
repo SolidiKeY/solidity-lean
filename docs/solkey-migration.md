@@ -74,6 +74,32 @@ One reviewable change; do the steps in this order.
    new snapshot.
 8. `./run-lean.sh` and the applicable [development gates](contributing.md#checks).
 
+## The taclets/ snapshot
+
+Upstream `6011f1831a` split `TestSuite.sol` into one contract per theme file
+under `keyext.solidity.examples/taclets/` (its `README.md` gives the obligation
+shape). Those files are pinned on their own, beside the inventory snapshot and
+without re-pinning it: `tests/migration/solkey-taclets/solkey` holds
+`taclets/*.sol`, `taclets/README.md` and the Gradle pin at solkey `664dd69818`
+(`solkey-taclets/solkey.pin.json`, in `snapshot`'s format).
+
+1. `node scripts/solkey-port.mjs taclets-snapshot ../solkey 664dd69818`, then
+   `node scripts/solkey-migration.mjs verify tests/migration/solkey-taclets/solkey`.
+2. The fixtures `tests/migration/solkey-taclets/ast/$F.ast.json` are over the hygiene
+   size limit, so they are generated, never committed (`ast/.gitignore`):
+   `node scripts/ci/taclets-fixtures.mjs [$F…]` verifies the snapshot, fetches the
+   soljson 0.8.34 of the other solkey fixtures (sha256 checked; upstream now pins 0.8.39,
+   which `solc-ast.mjs` does not admit), runs `solc-ast.mjs`, and refuses a fixture whose
+   hash is not the literal of `Solkey.Taclets.$F`'s `solc_import … testing`. Each importing
+   module runs it while it elaborates (`run_cmd`), so `lake build` needs no manual step;
+   the module pins the import's summary and states the obligations (`solc_scoped_problems … decl`).
+3. A step deriving `$F` writes its directory under `Solidity/Taclets/` (`Derived.lean`, `Report.lean`
+   with `#solkey_obligations` pinned, `Settled.lean`; `RequireAssert` is the
+   pattern) and the goal is `Solidity.Goals.solkeyTacletsDerived`.
+4. `node scripts/solkey-port.mjs --solkey tests/migration/solkey/keyext.solidity.examples`
+   writes the rows; `./scripts/check-testsuite.sh --solkey tests/migration/solkey/keyext.solidity.examples`
+   checks them (`--taclets` also fails while one is pending).
+
 ## The source baseline
 
 The runner proves every imported function of every snapshot source and
