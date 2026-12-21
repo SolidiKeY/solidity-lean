@@ -821,9 +821,27 @@ if __name__ == "__main__":
         failing = sorted({m for m in re.findall(r"^error: (Solidity/\S+?\.lean):", log, re.M)})
         have = set(subprocess.check_output(["git", "ls-tree", "-r", "--name-only", "origin/master"]).decode().split())
         failing = [f for f in failing if f in have]
-        if failing: subprocess.check_call(["git", "checkout", "origin/master", "--", *failing])
-        restore_missing("origin/master", seeds=failing); PINNED.update(sha_pinned()); prune_doc_rows()
-        print(f"cone-sweep: master copies for {len(failing)} failing files and their import closure")
+        # First the kept files whose master copy defines a name an error asks for (fine);
+        # only when none is found, the failing files with their whole import closure.
+        names = {n.strip(".").split(".")[-1] for n in UNKNOWN.findall(log)}
+        definers = set()
+        for n in sorted(names):
+            hits = subprocess.run(["git", "grep", "-l", "-E", r"^(@\[[^]]*\] *)?((private|protected|noncomputable|partial) +)*"
+                                   r"(theorem|lemma|def|abbrev|instance|structure|inductive|class|opaque) +([A-Za-z0-9_.]*\.)?"
+                                   + re.escape(n) + r"\b", "origin/master", "--", "Solidity/*.lean"],
+                                  capture_output=True, text=True).stdout.split()
+            for h in hits:
+                f = h.split(":", 1)[1]
+                if os.path.isfile(f) and subprocess.run(["git", "diff", "--quiet", "origin/master", "--", f]).returncode:
+                    definers.add(f)
+        if definers:
+            subprocess.check_call(["git", "checkout", "origin/master", "--", *sorted(definers)])
+            restore_missing("origin/master"); PINNED.update(sha_pinned()); prune_doc_rows()
+            print(f"cone-sweep: master copies of {len(definers)} files defining asked-for names")
+        else:
+            if failing: subprocess.check_call(["git", "checkout", "origin/master", "--", *failing])
+            restore_missing("origin/master", seeds=failing); PINNED.update(sha_pinned()); prune_doc_rows()
+            print(f"cone-sweep: master copies for {len(failing)} failing files and their import closure")
     elif "--honest-docs" in sys.argv:
         print(f"cone-sweep: {len(honest_docs())} files got master's body back (prose named cut declarations)")
     elif "--remerge" in sys.argv:
