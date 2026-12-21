@@ -2,9 +2,7 @@ import Solidity.Evm.MemoryCompile
 import Solidity.Source.Eval
 import Solidity.Lowering.V07.Scalar
 
-/-! G25-SHIFT-1104 runtime uint256 shifts. Actual Source local evaluation,
-public intrinsic compiler selection and the all-count numeric result law
-compose in the arbitrary-context General module.
+/-! Runtime uint256 shifts.
 No Source admission, calldata decoding or whole-CALL correspondence is asserted. -/
 namespace Solidity.Backend.PrimitivePackets.Shifts
 open Solidity
@@ -29,9 +27,6 @@ theorem public_selection {C : Contract} (b : Nat) (left : Bool) :
     compileVal b (Frag.init TargetCtx) (target (C:=C) left) = some (selected b left) := by
   first | rfl | (cases left <;> rfl)
 
-/-- No compiled certificate or desired machine run is an input. The certificate
-comes from the public compiler, and the complete saved machine is retained by
-ValOutT on its success branch. -/
 theorem selected_execution {C : Contract} {L b frame : Nat}
     (left : Bool) (state : State C TargetCtx) (base : Nat → Fin W)
     (machine : Machine)
@@ -49,8 +44,6 @@ abbrev Range (n : Int) := Source.IntTy.u256.lo ≤ n ∧ n ≤ Source.IntTy.u256
 def locals {E : Source.Env} (x : Int) (hx : Range x) (k : Int) (hk : Range k) :
     Source.Locals E.layout SourceCtx := .cons (.int x hx) (.cons (.int k hk) .nil)
 
-/-- Exact Source result and complete unchanged Source machine, including both
-operand locals. The shift amount is a runtime local. -/
 theorem source_execution {E : Source.Env} (global : Source.Glob E)
     (frame : Source.Fr) (extra : Nat) (left : Bool)
     (x : Int) (hx : Range x) (k : Int) (hk : Range k) (state : Source.St E) :
@@ -76,8 +69,6 @@ theorem source_value_saturated {D : Source.Layout} (left : Bool)
 
 def zero : PrimTy.uint.Denote := ⟨0, by decide⟩
 
-/-- The actual intrinsic shift returns zero at every saturated runtime count.
-No input run or desired output equality is a premise. -/
 theorem target_value_saturated {C : Contract} (left : Bool) (state : State C TargetCtx)
     (large : 256 ≤ (TEnv.get (.there .here : Idx TargetCtx (.val .uint)) state.env).val) :
     (target left).evalT state = .ok zero := by
@@ -93,7 +84,6 @@ theorem target_value_saturated {C : Contract} (left : Bool) (state : State C Tar
       BinOp.arithInt, high, nonnegative, TRes.ofOpt, zero, PrimTy.ofInt?,
       Option.bind_some, bind, Except.bind, dif_pos zeroRange]
 
-/-- Complete actual Source state survives a saturated local shift. -/
 theorem source_saturated {E : Source.Env} (global : Source.Glob E)
     (frame : Source.Fr) (extra : Nat) (left : Bool)
     (x : Int) (hx : Range x) (k : Int) (hk : Range k) (state : Source.St E)
@@ -106,9 +96,6 @@ theorem source_saturated {E : Source.Env} (global : Source.Glob E)
   | rw [source_execution, source_value_saturated left x hx k.toNat (by omega)]
     rfl
 
-/-- A genuine Source-to-selected-code result join at saturated counts. Initial
-local correspondence supplies the runtime shift amount; neither execution is
-assumed. The target result retains the entire saved machine via push. -/
 theorem saturated_transport {E : Source.Env} {C : Contract} {L b frameSize : Nat}
     (global : Source.Glob E) (frame : Source.Fr) (extra : Nat) (left : Bool)
     (x : Int) (hx : Range x) (k : Int) (hk : Range k) (source : Source.St E)
@@ -137,8 +124,7 @@ theorem saturated_transport {E : Source.Env} {C : Contract} {L b frameSize : Nat
       exact ⟨word,related,ran⟩
     · cases bad
 
-/-- The mathematical result word, with the exact existing SHL/SHR saturation.
-This is an output observation, not a new evaluator. -/
+/-- The result word, with SHL/SHR saturation. -/
 def resultWord (left : Bool) (x k : Fin W) : Fin W :=
   if left then
     if k.val < 256 then wmod (x.val * 2^k.val) else ⟨0,W_pos⟩
@@ -159,8 +145,6 @@ theorem selected_code {C : Contract} (b : Nat) (left : Bool) :
       [.mload (b+1),.mload b,if left then .shl else .shr] := by
   first | rfl | (cases left <;> rfl)
 
-/-- Exact emitted execution from actual runtime local words. All fields of m
-other than the newly pushed word, including its saved stack tail, are retained. -/
 theorem runtime_execution {C : Contract} (b : Nat) (left : Bool) (x k : Fin W)
     (m : Machine) (value : m.mem (b+1) = .val x) (amount : m.mem b = .val k) :
     run (selected (C:=C) b left).code m = .ok (m.push (.val (resultWord left x k))) 0 := by
@@ -176,8 +160,6 @@ theorem wrapped_word (x : Fin W) : Source.IntTy.u256.wrap (x.val : Int) = (x.val
     have bound := x.isLt
     apply Int.emod_eq_of_lt <;> omega
 
-/-- Independent Source shift and the actual native result agree at EVERY
-runtime word count, with no admitted length/depth cutoff. -/
 theorem source_word_value {D : Source.Layout} (left : Bool) (x k : Fin W) :
     Source.shiftVal false (sourceOp left) k.val
       (.int (x.val : Int) (word_range x) : Source.Val D (.int Source.IntTy.u256)) =
@@ -205,10 +187,7 @@ theorem source_word_value {D : Source.Layout} (left : Bool) (x k : Fin W) :
       unfold Source.intWrap
       congr 2
 
-/-- General unchecked uint256 local-to-selected-code transport. The two
-memory equations are INITIAL operand representations, not execution premises.
-Actual Source and emitted execution, typed value agreement, entire unchanged
-Source machine and entire saved target machine are all conclusions. -/
+/-- Unchecked uint256 local-to-selected-code transport. -/
 theorem transport {E : Source.Env} {C : Contract} (global : Source.Glob E)
     (frame : Source.Fr) (extra b : Nat) (left : Bool) (x k : Fin W)
     (state : Source.St E) (machine : Machine)
