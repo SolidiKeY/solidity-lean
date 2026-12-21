@@ -207,10 +207,31 @@ def retNames (f : SolcFun) : List (String × String) :=
   f.rets.zipIdx.map fun ((x, t), i) =>
     (if !x.isEmpty then x else if f.rets.length == 1 then "_ret" else s!"_ret{i}", t)
 
-/-- Whether a loop in the statement, at any depth, has a `return` inside. -/
-partial def hasLoopReturn (s : RawStmt) : Bool :=
-  ((s matches .whileLoop .. | .forLoop .. | .doWhile .. | .loop ..) && s.hasReturn) ||
-    s.blocks.any (·.any hasLoopReturn)
+mutual
+
+/-- Whether a loop in the statement, at any depth, has a `return` inside.
+Structural over the statement and its blocks (`RawStmt.blocks`);
+`Site/Playground/LoopReturn.lean` (`hasLoopReturn_eq`) proves the equation
+`((s matches loop forms) && s.hasReturn) || s.blocks.any (·.any hasLoopReturn)`. -/
+def hasLoopReturn : RawStmt → Bool
+  | .ite _ t e => anyHasLoopReturn t || anyHasLoopReturn e
+  | .unchecked b | .checked _ b | .block b => anyHasLoopReturn b
+  | .tryCall _ _ _ _ ok err _ pnc other =>
+    anyHasLoopReturn ok ||
+      (anyHasLoopReturn err || (anyHasLoopReturn pnc || anyHasLoopReturn other))
+  | s@(.whileLoop _ _ b) | s@(.doWhile _ b _) | s@(.loop _ _ b) => s.hasReturn || anyHasLoopReturn b
+  | s@(.forLoop _ i _ u b) =>
+    s.hasReturn || (anyHasLoopReturn i || (anyHasLoopReturn b || anyHasLoopReturn u))
+  | _ => false
+termination_by structural s => s
+
+/-- `ss.any hasLoopReturn`, structurally. -/
+def anyHasLoopReturn : List RawStmt → Bool
+  | [] => false
+  | s :: ss => hasLoopReturn s || anyHasLoopReturn ss
+termination_by structural ss => ss
+
+end
 
 /-- A body's loops lowered (`lowerLoops`), solkey's `LoopLowering` after its
 `ReturnLowering`: a `return` inside a loop becomes a flag, and the
