@@ -1,11 +1,10 @@
 import Solidity.Yul.Builtins
 import Solidity.Yul.World.AdapterRules
 import Solidity.Yul.World.ByteMemory
-/-! Intrinsic returndata leaf over the existing caller-local last buffer.
-Operands are already evaluated; size reuses Source.toWord. Exact natural
-size needs the real word-range premise. Unsupported leaf constructors return
-none, not admission refusal or an EVM halt certificate. Source last-call
-origin/noninterference and physical heap writeback remain producer obligations. -/
+/-! Intrinsic returndata leaf over the caller-local last buffer, with operands already
+evaluated. Exact natural size needs the real word-range premise. Unsupported leaf
+constructors return none, not admission refusal or an EVM halt certificate. Source
+last-call origin/noninterference and physical heap writeback remain producer obligations. -/
 namespace Solidity.Yul.World
 open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes)

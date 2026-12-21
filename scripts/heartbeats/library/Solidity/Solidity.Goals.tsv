@@ -6,7 +6,7 @@ CallSummarySound	511
 CertificateCheckSound	26	c06a57018b78f631
 CounterexamplesReplayed	1694
 DocHistoryPurged	16
-DocLintClean	16
+DocLintClean	16	c06a57018b78f631
 EditorFeaturesProposal	17565
 ElabKernelTotalV2	18
 ElabTotal	6895	c06a57018b78f631
@@ -30,7 +30,7 @@ LowerLoopsValidated	13	c06a57018b78f631
 LoweringDiagramV2	601
 LoweringDiagramV3	178
 LoweringSession	2451
-LoweringSessionV2	431	c06a57018b78f631
+LoweringSessionV2	1892	c06a57018b78f631
 LoweringSim	28
 LoweringUncheckedEntryV2	869
 OffCriticalPath	21	c06a57018b78f631

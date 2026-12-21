@@ -3,8 +3,7 @@ import Solidity.Frontend.LiteralGrammarH28.WordTable
 /-! # Unrestricted literal classification inversion
 
 Raw inputs are unrestricted. Priority branches yielding words, punctuation or
-numbers cannot masquerade as a nonnumeric literal token. Numeric values and
-EIP55 semantics are not modified or strengthened.
+numbers cannot masquerade as a nonnumeric literal token.
 -/
 namespace Solidity.Frontend.LiteralGrammarH28
 open Solidity.Source Solidity.Frontend.Checked

@@ -146,7 +146,8 @@ test('existing findings reject changed source, call, family, variant and either 
 });
 
 // Opt in with DF2_SOLC (pinned soljson) after building Solidity.Tools.Upstream and
-// Solidity.Tools.DifferentialObservationV2: one batch, both sides, one deployment each.
+// Solidity.Tools.DifferentialObservationV2.{ReadCorrespondence,StateWire}: one batch, both sides,
+// one deployment each.
 import {stateSequenceBatch, replayStateSequenceBatch} from './run.mjs';
 import {ReplayIdentityError} from './state-observation.mjs';
 test('real state sequences: agree, unadmitted, rejected, and replay by identity',

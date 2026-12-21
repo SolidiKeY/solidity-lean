@@ -32,7 +32,6 @@ def TPath.loc (G : Geometry) (P : Params) {p : PrimTy} : TPath C p → Goals.Shr
   | .root i => rootLoc i
   | @TPath.member _ n _ i j => G.field P (memberLayouts n) (rootLoc i) j.toNat
 
-/-- An expression's translation. -/
 def TExpr.compile (G : Geometry) (P : Params) {p : PrimTy} : TExpr C p → WExpr
   | .lit v => .lit (PrimTy.word p v)
   | .read q => .load 32 (q.loc G P)

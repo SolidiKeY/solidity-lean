@@ -5,7 +5,6 @@ No Source evaluator, try selector, function/frame or physical layout is replaced
 namespace Solidity.Yul.Composition.RuntimeBlockPhysical
 open Solidity.Yul.Views Solidity.Yul.Views.Controls LocalPhysicalControls
 
-/-- Real typed declaration; initializer reads the already bound bytes local. -/
 def aliasDecl {E : Source.Env} {Γ : Source.RCtx} (index : Source.Idx Γ (.bytes .memory)) :
     Source.RStmt E [] false ⟨false,false⟩ Γ (.bytes .memory::Γ) :=
   .declInit (.local index) rfl
@@ -17,7 +16,6 @@ def aliasItems {E : Source.Env} {Γ : Source.RCtx} (index : Source.Idx Γ (.byte
 def aliasBlock {E : Source.Env} {Γ : Source.RCtx} (index : Source.Idx Γ (.bytes .memory)) :
     Source.RStmt E [] false ⟨false,false⟩ Γ Γ := .block (aliasItems index)
 
-/-- Actual evalE local, convRV identity, getV and runtime local extension. -/
 theorem declare_run {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
     (index : Source.Idx Γ (.bytes .memory)) (inside : Source.Locals E.layout Γ) (state : Source.St E) :
     (Source.execS G F (fuel+2) 0 none (aliasDecl index) inside).run (.nil,state) =
@@ -55,7 +53,6 @@ theorem block_run {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : S
   unfold aliasBlock
   rw [Source.execS,Source.Hoare.run_bind,items_run G F fuel address bytes index inside state reference found]
 
-/-- Existing Source statement runner, with its actual empty evaluator context. -/
 def executeBound {E : Source.Env} {Γ Δ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
     (index : Source.Idx Δ (.bytes .memory)) (inside : Source.Locals E.layout Δ) : Source.EM E Γ (List UInt8) := do
   let _ ← Source.EM.sub .nil (Source.execS G F fuel 0 none (aliasBlock index) inside)
@@ -71,7 +68,6 @@ theorem execute_bound_run {E : Source.Env} {Γ Δ : Source.RCtx} (G : Source.Glo
   unfold executeBound
   rw [Source.Hoare.run_bind,ScopeCatchPhysical.sub_run,block_run G F fuel address bytes index inside state reference found]
 
-/-- Only a name for the ACTUAL Heap.alloc post-state used in allocRef's law. -/
 def allocatedState {E : Source.Env} (state : Source.St E) (bytes : List UInt8) : Source.St E :=
   {state with heap := (state.heap.alloc ⟨.bytes .memory,.bytes bytes⟩).1}
 
@@ -94,7 +90,6 @@ def runtime {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.
 def fromOutcome {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (outcome : Solidity.Roadmap.Outcome) :
     Source.EM E Γ (List UInt8) := runtime G F fuel (Source.reraise outcome)
 
-/-- No assumed execution oracle: the equation exposes the ACTUAL action run. -/
 theorem runtime_actual {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (fuel : Nat)
     (action : Source.EM E Γ (List UInt8)) (initial : Source.EMState E Γ) :
     (runtime G F fuel action).run initial =
@@ -113,7 +108,6 @@ theorem caught_revert {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F
     (outer,allocatedState state bytes) = _
   exact execute_bound_run G F fuel state.heap.next bytes .here _ outer _ rfl (Source.Heap.alloc_get _ _)
 
-/-- Actual reraise→attempt→allocRef/readback→declInit/evalE→block rethrow. -/
 theorem outcome_revert {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (bytes : List UInt8)
     (outer : Source.Locals E.layout Γ) (state : Source.St E) :
     (fromOutcome G F (fuel+4) (.revert bytes)).run (outer,state) =
@@ -134,7 +128,6 @@ theorem stuck {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Sourc
     (outer : Source.Locals E.layout Γ) (state : Source.St E) :
     (runtime G F fuel (Source.EM.halt (.stuck why))).run (outer,state) = (Except.error (.stuck why),(outer,state)) := rfl
 
-/-- Exact low-horizon controls of the REAL nested Source evaluator. -/
 theorem block_small {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
     (index : Source.Idx Γ (.bytes .memory)) (inside : Source.Locals E.layout Γ) (state : Source.St E) :
     ([0,1,2,3].map fun fuel => (Source.execS G F fuel 0 none (aliasBlock index) inside).run (.nil,state)) =
@@ -179,8 +172,6 @@ theorem short_return_caught {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob
   rw [runtime_actual,short_return]
   exact caught_revert G F fuel [] outer state
 
-/-- A real inhabited raw caller/heap/prefix from the existing physical catch
-witness. The supplied runtime action is ACTUAL Source.reraise, not an oracle. -/
 def sample (G : Source.Glob originEnv) (bytes : List UInt8) (fuel : Nat) :=
   AttemptPhysical.companion (fromOutcome G packedStepFrame fuel (.revert bytes))
     ScopeCatchPhysical.outer AttemptPhysical.input
@@ -252,8 +243,7 @@ theorem sample_no_clean_resume (G : Source.Glob originEnv) (bytes : List UInt8) 
     LocalState.runClean action (sample G bytes (fuel+4)).2 = none :=
   LocalState.runClean_refuses action _ (sample_raw_not_clean G bytes fuel)
 
-/-- A stuck runtime action keeps its actual prefix update; attempt is not a
-rollback operator. This equation executes modSt and halt, with no oracle. -/
+/-- A stuck runtime action keeps its actual prefix update; attempt is not a rollback operator. -/
 theorem stuck_post {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (why : String)
     (update : Source.St E → Source.St E) (outer : Source.Locals E.layout Γ) (state : Source.St E) :
     (runtime G F fuel (do Source.EM.modSt update; Source.EM.halt (.stuck why))).run (outer,state) =

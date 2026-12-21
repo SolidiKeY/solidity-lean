@@ -6,7 +6,6 @@ import Solidity.Backend.FailurePaths.Statements
 The existing typed expression/error constructors are retagged only at their
 phantom return signature. Actual execS equality proves this specialization;
 no general AST erasure, untyped IR, return convention or new evaluator is used.
-Literal and Boolean-custom recognition remains the published G21 decision.
 -/
 namespace Solidity.Backend.FailurePaths.Parametric
 open Source

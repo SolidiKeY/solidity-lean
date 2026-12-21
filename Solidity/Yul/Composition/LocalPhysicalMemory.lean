@@ -7,8 +7,6 @@ namespace Solidity.Yul.Composition
 open Solidity.Yul.Views
 open Solidity.Roadmap (Address)
 
-/-- The actual physical full word survives the actual local block, including
-owned dirty bytes and padding. Request/account/static/separation remain real. -/
 theorem local_persistent_word (ctx : Source.Ctx)
     (ps ts : (a : Address) → List (ScalarPath ctx.env.layout (ctx.env.lay a)))
     (q : PackedSlotRequest) (before : BoolEncodingJournal) (F : Source.Fr)
@@ -24,9 +22,7 @@ theorem local_persistent_word (ctx : Source.Ctx)
   rw [represented_local_source ctx ps ts q before F p s r code policy fuel done,← owner]
   exact represented_step_persistent_at_request F p s r static bank separated
 
-/-- A typed heap byte object remains present in the complete Source.St after
-raw writeback, so the real image/window/target copy theorem still applies.
-Placement/reserved/window/bounds are explicit; this is not G01 refinement. -/
+/-- Placement/reserved/window/bounds are explicit; this is not a public-correctness refinement. -/
 theorem local_heap_window_target (ctx : Source.Ctx)
     (ps ts : (a : Address) → List (ScalarPath ctx.env.layout (ctx.env.lay a)))
     (q : PackedSlotRequest) (before : BoolEncodingJournal) (F : Source.Fr)

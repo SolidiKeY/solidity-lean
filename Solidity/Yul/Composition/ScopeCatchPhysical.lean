@@ -13,7 +13,6 @@ theorem sub_run {E Γ Δ α} (inside : Source.Locals E.layout Δ) (m : Source.EM
       | (.ok value,(innerPost,post)) => (.ok (value,innerPost),(outer,post))
       | (.error halt,(_,post)) => (.error halt,(outer,post)) := rfl
 
-/-- Read the actual bound local, then dereference it with the actual evaluator. -/
 def readBound {E Γ} (F : Source.Fr) : Source.EM E (.bytes .memory :: Γ) (List UInt8) := do
   let ref ← Source.readLoc F (.local .here)
   Source.bytesOfRV F 32 (.val ref)
@@ -73,7 +72,6 @@ theorem input_next : AttemptPhysical.input.2.heap.next = 1 := by
   rw [CatchFunctionPhysical.caller_source_retained]
   rfl
 
-/-- Actual captured reference, not a supplied replacement bytes parameter. -/
 theorem bound_capture_result (bytes : List UInt8) :
     (run (.error (.revert bytes))).2.1.1 =
       .ok (.ok (.inr (.memRef rfl 1,(bytes,Source.Locals.cons (.memRef rfl 1) outer)))) := by
@@ -111,7 +109,6 @@ theorem stuck (why : String) : (run (.error (.stuck why))).2.1.1 = .ok (.error (
 theorem panic : (run (Source.panic .assert)).2.1.1 =
     .ok (.ok (.inr (.memRef rfl 1,(Source.panicData .assert,Source.Locals.cons (.memRef rfl 1) outer)))) := bound_capture_result _
 
-/-- Continuation consumes bytes actually read from the bound LOCAL. -/
 def continued (outcome : Except Source.Halt (List UInt8)) (fuel : Nat) :=
   let execution := (run outcome).2
   execution.1.1.map fun result => result.map fun branch =>

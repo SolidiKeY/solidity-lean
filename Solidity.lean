@@ -2222,6 +2222,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.IntermediateV2
 import Solidity.Correctness.Elab.KnotStable.StmtTryConditional
 import Solidity.Correctness.Elab.KnotV2
 import Solidity.Correctness.Elab.KnotV2Assembled
+import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
 import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
 import Solidity.Correctness.Elab.PowerBody
@@ -4630,6 +4631,8 @@ import Solidity.Tools.Counterexample
 import Solidity.Tools.CreationTryReplay
 import Solidity.Tools.DiffTest
 import Solidity.Tools.DifferentialObservationV2
+import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
+import Solidity.Tools.DifferentialObservationV2.StateWire
 import Solidity.Tools.DirectArithmetic
 import Solidity.Tools.DirectRuntime
 import Solidity.Tools.Elementary

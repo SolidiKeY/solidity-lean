@@ -1,20 +1,17 @@
 import Solidity.Backend.Environment.LoadV2
 import Solidity.Lowering.V08.AbiObservations
 
-/-! H274 general word-image adapter. Guards endian/normalization regressions:
-loading the actual independent Semantics.wordBytes image returns the entire
-original word, not its low byte or a supplied result. V1 remains unchanged;
-this is not physical heap ownership, emission provenance or consumer freeze. -/
+/-! General word-image adapter. Guards endian/normalization regressions: loading the actual
+independent Semantics.wordBytes image returns the entire original word, not its low byte or a
+supplied result. This is not physical heap ownership, emission provenance or consumer freeze. -/
 namespace Solidity.Yul.World.LoadV2Port
 open Solidity.Backend Solidity.Backend.Environment
 
-/-- Reuse the existing independent Source/intrinsic ABI encoding agreement. -/
 theorem word_image (value : Roadmap.Word) :
     ofBytesBE (Semantics.wordBytes value.val) = value.val := by
   rw [←Lowering.V08.wordBytes_transport value]
   exact Source.wordBytes_value value
 
-/-- Exact full-word readback from the actual initial byte image. -/
 theorem load_image (frame : Frame) (memory : Memory) (offset : Word)
     (value : Roadmap.Word) (tail : List Word)
     (image : readMemory memory offset.1.toNat 32 = Semantics.wordBytes value.val) :
@@ -22,11 +19,9 @@ theorem load_image (frame : Frame) (memory : Memory) (offset : Word)
       some ⟨lenU value.val value.isLt::tail,memory⟩ := by
   rw [LoadV2.load_actual,image,word_image,uintOfNat_eq_lenU value.isLt]
 
-/-- A single existing Backend program family indexed only by the word cell. -/
 def code (cell : Nat) : Program :=
   [push256 ⟨(32*cell) % (2^256),Nat.mod_lt _ (by decide)⟩,.op .MLOAD]
 
-/-- Actual defined PUSH/MLOAD execution on the complete initial byte image. -/
 theorem code_load (frame : Frame) (memory : Memory) (cell value : Roadmap.Word)
     (tail : List Word) (fits : 32*cell.val+32 ≤ 2^256)
     (image : readMemory memory (32*cell.val) 32 = Semantics.wordBytes value.val) :

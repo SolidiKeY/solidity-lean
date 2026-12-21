@@ -236,7 +236,8 @@ import Solidity.Theory.Mutability.Payable
 import Solidity.Theory.Mutability.Pure
 import Solidity.Theory.Reachable.CallerModel
 import Solidity.Tools.CallFunctionShare
-import Solidity.Tools.DifferentialObservationV2
+import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
+import Solidity.Tools.DifferentialObservationV2.StateWire
 import Solidity.Tools.ExecutableGoalBinding
 import Solidity.Tools.GoalPins.ObservedCorrect
 import Solidity.Tools.Inspect

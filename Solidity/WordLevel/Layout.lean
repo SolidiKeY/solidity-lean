@@ -22,7 +22,6 @@ namespace Solidity.WordLevel
 open Solidity.Goals.Shrink
 open Semantics (structDef)
 
-/-- Whether a type is primitive. -/
 def Ty.isPrim : Ty → Bool
   | .prim _ => true
   | .ref _ => false
@@ -72,7 +71,6 @@ inductive Pos : List (Name × Ty) → Ty → Type where
   | here {f : Name} {T : Ty} {fs : List (Name × Ty)} : Pos ((f, T) :: fs) T
   | there {g : Name} {U T : Ty} {fs : List (Name × Ty)} : Pos fs T → Pos ((g, U) :: fs) T
 
-/-- The position as a number. -/
 def Pos.toNat {fs : List (Name × Ty)} {T : Ty} : Pos fs T → Nat
   | .here => 0
   | .there p => p.toNat + 1
@@ -83,21 +81,17 @@ def Pos.slot {fs : List (Name × Ty)} {T : Ty} : Pos fs T → Nat
   | .here => 0
   | @Pos.there _ U _ _ p => Ty.slots U + p.slot
 
-/-- The value at a position. -/
 def SFields.at : {fs : List (Name × Ty)} → {T : Ty} → SFields fs → Pos fs T → SVal T
   | _, _, .cons v _, .here => v
   | _, _, .cons _ rest, .there p => SFields.at rest p
 
-/-- The value at a position replaced. -/
 def SFields.put : {fs : List (Name × Ty)} → {T : Ty} → SFields fs → Pos fs T → SVal T → SFields fs
   | _, _, .cons _ rest, .here, x => .cons x rest
   | _, _, .cons v rest, .there p, x => .cons v (SFields.put rest p x)
 
-/-- The primitive a primitive value holds. -/
 def SVal.prim! {p : PrimTy} : SVal (.prim p) → p.Denote
   | .prim v => v
 
-/-- The members a struct value holds. -/
 def SVal.fields! {n : Name} : SVal (.ref (.struct n)) → SFields (structDef n)
   | .struct fs => fs
 

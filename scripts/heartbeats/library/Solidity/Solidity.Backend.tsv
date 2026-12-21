@@ -256,34 +256,34 @@ Failure.Slice	3401
 Failure.SliceChecks	37537
 Failure.Unwind	1409
 Failure.UnwindChecks	4761
-FailurePaths.BooleanReturn	8065
+FailurePaths.BooleanReturn	8065	c06a57018b78f631
 FailurePaths.CheckedGuards	9166
 FailurePaths.EncodedError	24701
-FailurePaths.FramedEmission	4431
+FailurePaths.FramedEmission	4431	c06a57018b78f631
 FailurePaths.GuardBlockSelection	21060
 FailurePaths.GuardBodySelection	11275
 FailurePaths.GuardLowering	17182
 FailurePaths.GuardSequences	20285
-FailurePaths.Interface	290
+FailurePaths.Interface	290	c06a57018b78f631
 FailurePaths.LocalGuardSelection	12685
 FailurePaths.LogicalGuard	36082
 FailurePaths.LogicalGuardSelection	14095
-FailurePaths.Parametric	9113
+FailurePaths.Parametric	9113	c06a57018b78f631
 FailurePaths.PrefixFailure	8790
-FailurePaths.Premises	405
-FailurePaths.ReasonCodec	3871
+FailurePaths.Premises	405	c06a57018b78f631
+FailurePaths.ReasonCodec	3871	c06a57018b78f631
 FailurePaths.RelationalGuard	21045
-FailurePaths.RelationalGuardControls	37100
+FailurePaths.RelationalGuardControls	37127	c06a57018b78f631
 FailurePaths.RelationalGuardSelection	26776
-FailurePaths.Returns	1829
+FailurePaths.Returns	1829	c06a57018b78f631
 FailurePaths.RuntimeGuard	20932
-FailurePaths.Statements	10910
-FailurePaths.StorageEncoderTimeout	4387
-FailurePaths.TransientCallback	3514
-FailurePaths.TransientComposition	1994
-FailurePaths.TransientSharing	6157
+FailurePaths.Statements	10910	c06a57018b78f631
+FailurePaths.StorageEncoderTimeout	4387	c06a57018b78f631
+FailurePaths.TransientCallback	3514	c06a57018b78f631
+FailurePaths.TransientComposition	1994	c06a57018b78f631
+FailurePaths.TransientSharing	6157	c06a57018b78f631
 FailurePaths.TransientUnwind	9148
-FailurePaths.WorldUnwind	2219
+FailurePaths.WorldUnwind	2219	c06a57018b78f631
 FunctionValues.Controls	2112
 FunctionValues.Execution	3378
 FunctionValues.Inequality	1502
@@ -999,20 +999,34 @@ Passes.AssignmentSubtractionControls	17872
 Passes.AssignmentSubtractionPass	2606
 Passes.AssignmentSubtractionPins	69270
 Passes.AxiomPins	184525
-Passes.BitwiseValueContext	2751
+Passes.BitwiseValueContext	2751	c06a57018b78f631
 Passes.Boundary	1574
 Passes.Bytes.Coverage	63860
-Passes.Bytes.FullMachine.ExitObservation	27278
-Passes.Bytes.FullMachine.HeapRepresentation	16000
-Passes.Bytes.FullMachine.LocalFrame	22278
-Passes.Bytes.FullMachine.LocalFrameBase	11732
-Passes.Bytes.FullMachine.LocalInputStoreRead	3612
-Passes.Bytes.FullMachine.NumericMemory	15500
-Passes.Bytes.FullMachine.NumericSequence	6828
-Passes.Bytes.FullMachine.PhysicalFit	17957
-Passes.Bytes.FullMachine.ProducedExit	42221
-Passes.Bytes.FullMachine.ProducerEntry	41347
-Passes.Bytes.FullMachine.TerminalLifetime	4547
+Passes.Bytes.FullMachine.EntryRelocation	5057	c06a57018b78f631
+Passes.Bytes.FullMachine.EntryWrite	5337	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentEntry	10478	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentImageLossless	3302	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentInitialize	12991	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentIsolation	6258	c06a57018b78f631
+Passes.Bytes.FullMachine.EnvironmentTransfer	9729	c06a57018b78f631
+Passes.Bytes.FullMachine.ExitObservation	27294	c06a57018b78f631
+Passes.Bytes.FullMachine.FirstLocal	8838	c06a57018b78f631
+Passes.Bytes.FullMachine.HeapRepresentation	16009	c06a57018b78f631
+Passes.Bytes.FullMachine.LocalFrame	22278	c06a57018b78f631
+Passes.Bytes.FullMachine.LocalFrameBase	11732	c06a57018b78f631
+Passes.Bytes.FullMachine.LocalInputStoreRead	3612	c06a57018b78f631
+Passes.Bytes.FullMachine.NumericMemory	15500	c06a57018b78f631
+Passes.Bytes.FullMachine.NumericSequence	6828	c06a57018b78f631
+Passes.Bytes.FullMachine.PhysicalFit	17973	c06a57018b78f631
+Passes.Bytes.FullMachine.ProducedExit	42233	c06a57018b78f631
+Passes.Bytes.FullMachine.ProducerEntry	41350	c06a57018b78f631
+Passes.Bytes.FullMachine.TerminalLifetime	4549	c06a57018b78f631
+Passes.Bytes.FullMachine.WordImage	5250	c06a57018b78f631
+Passes.Bytes.FullMachine.WordRead	6762	c06a57018b78f631
+Passes.Bytes.FullMachine.WordSequence	6352	c06a57018b78f631
+Passes.Bytes.FullMachine.WordSequenceImage	6609	c06a57018b78f631
+Passes.Bytes.FullMachine.WordSequenceLossless	3009	c06a57018b78f631
+Passes.Bytes.FullMachine.WordWrite	10458	c06a57018b78f631
 Passes.Bytes.Stage	37457
 Passes.CaptureAliases	2047
 Passes.CaptureCases	7796
@@ -1239,7 +1253,7 @@ Passes.RuntimeVoidReflectionControls	38491
 Passes.RuntimeVoidReflectionPins	63690
 Passes.Sequence	1925
 Passes.SharedPair	1197
-Passes.ShiftCapture	27525
+Passes.ShiftCapture	27545	c06a57018b78f631
 Passes.ShortCircuitBoundary	7699
 Passes.ShortCircuitWitness	428
 Passes.SignedDivisionCapture	48989
@@ -1314,8 +1328,8 @@ PrimitivePackets.BitNot.Agreement	3872
 PrimitivePackets.BitNot.Selected	5744
 PrimitivePackets.BitNot.Source	3709
 PrimitivePackets.BitNot.Target	3414
-PrimitivePackets.Bitwise.Selected	5583
-PrimitivePackets.Bitwise.Source	27664
+PrimitivePackets.Bitwise.Selected	5577	c06a57018b78f631
+PrimitivePackets.Bitwise.Source	27658	c06a57018b78f631
 PrimitivePackets.CheckedAdd.Agreement	1413
 PrimitivePackets.CheckedAdd.Controls	11156
 PrimitivePackets.CheckedAdd.Selected	662
@@ -1339,8 +1353,8 @@ PrimitivePackets.Constants.Selected	376
 PrimitivePackets.Constants.Source	292
 PrimitivePackets.Constants.Target	1122
 PrimitivePackets.PanicBytes	1456
-PrimitivePackets.Shifts.General	15420
-PrimitivePackets.Shifts.Transport	27007
+PrimitivePackets.Shifts.General	15418	c06a57018b78f631
+PrimitivePackets.Shifts.Transport	26995	c06a57018b78f631
 PrimitivePackets.SignedCast.Agreement	4346
 PrimitivePackets.SignedCast.CastSource	740
 PrimitivePackets.SignedCast.Selected	19661
@@ -1425,10 +1439,10 @@ Selection.ExecutionTrace	12565
 Selection.FrameCapacityV2	3780
 Selection.FramedLowering	3932
 Selection.FramedLoweringInterface	1160
-Selection.IRBranchLowering	5028
-Selection.IRBranchPackets	4754
-Selection.IRLoopLowering	6173
-Selection.IRLoopPackets	3218
+Selection.IRBranchLowering	5028	c06a57018b78f631
+Selection.IRBranchPackets	4754	c06a57018b78f631
+Selection.IRLoopLowering	6173	c06a57018b78f631
+Selection.IRLoopPackets	3218	c06a57018b78f631
 Selection.Interface	1691
 Selection.InterfaceV2	339
 Selection.LiteralSelection	2408
@@ -1447,7 +1461,7 @@ Selection.ScalarSequenceResources	38580
 Selection.SignedSelection	27000
 Selection.StackSelection	43039
 Selection.StructuredExecution	1396
-Selection.StructuredIRComposition	2813
+Selection.StructuredIRComposition	2822	c06a57018b78f631
 Selection.UnsignedSelection	27436
 StorageOps.AbsentRootQueries	3741
 StorageOps.AggregatePop	12992
@@ -1597,29 +1611,29 @@ StorageOps.Traversal	8034
 StorageOps.TwoClearRepresentation	3661
 StructuredFlow.AssignmentBlocksCompiler	702
 StructuredFlow.AssignmentBlocksCompilerControls	8954
-StructuredFlow.BranchSelector	1239
+StructuredFlow.BranchSelector	1239	c06a57018b78f631
 StructuredFlow.ConditionalContinuationCompiler	1362
 StructuredFlow.ConditionalReturnCompiler	1292
 StructuredFlow.ConditionalReturnCompilerControls	24602
 StructuredFlow.ConditionalSequenceCompiler	2342
 StructuredFlow.ConditionalSourceCompiler	1254
 StructuredFlow.ConditionalSourceCompilerControls	10963
-StructuredFlow.CoreScopes	1129
-StructuredFlow.CoreSequence	570
+StructuredFlow.CoreScopes	1129	c06a57018b78f631
+StructuredFlow.CoreSequence	570	c06a57018b78f631
 StructuredFlow.DoWhileBreakCompiler	3008
 StructuredFlow.DoWhileContinueCompiler	3021
 StructuredFlow.DoWhileReturnCompiler	1000
-StructuredFlow.ExitSelector	512
+StructuredFlow.ExitSelector	512	c06a57018b78f631
 StructuredFlow.ForBreakCompiler	3761
 StructuredFlow.ForContinueCompiler	1758
 StructuredFlow.ForReturnCompiler	1988
-StructuredFlow.MappedBranch	3369
+StructuredFlow.MappedBranch	3368	c06a57018b78f631
 StructuredFlow.MappedCondition	3036
 StructuredFlow.MappedConditionControls	5048
 StructuredFlow.ReturnPairCompiler	2237
 StructuredFlow.ReturnTailCompiler	1478
 StructuredFlow.ReturnTailCompilerControls	16837
-StructuredFlow.ScopedMappedSequence	2274
+StructuredFlow.ScopedMappedSequence	2274	c06a57018b78f631
 StructuredFlow.SourceDispatch	6369
 StructuredFlow.SourceDispatchAxioms	151197
 StructuredFlow.SourceDispatchControls	16173

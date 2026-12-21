@@ -1,16 +1,15 @@
 import Solidity.Backend.Executable.CreationReturnInterfaceV1
 import Solidity.Yul.World.Raw
 
-/-! Conditional consumer of published P14 constructor-return observations.
-This inspects linked-address bytes in returned RUNTIME, not the created address
-and not the caller's last-returndata after successful CREATE (which is empty).
-No Source/CREATE/account/resource correspondence or Producer instance is supplied. -/
+/-! Conditional consumer of published constructor-return observations. This inspects
+linked-address bytes in returned RUNTIME, not the created address and not the caller's
+last-returndata after successful CREATE (which is empty). No Source/CREATE/account/resource
+correspondence or Producer instance is supplied. -/
 namespace Solidity.Yul.World.CreationReturnWindow
 open Solidity.Backend Solidity.Backend.Creation
 open Solidity.Backend.Executable.CreationReturnInterfaceV1
 
-/-- Strict bounded window derived from the exact returned-address field and
-actual constructor Exec premise. Bounds are derived, not assumed separately. -/
+/-- Bounds are derived, not assumed separately. -/
 theorem returned_window (producer : Producer) {Lib Key : Type}
     (a : Artifact Lib) (links : LinkTable a) (table : ImmutableTable a.runtime.length Key)
     (addresses : Lib → Vector UInt8 20) (h : compatible table links.sites = true)
@@ -25,8 +24,7 @@ theorem returned_window (producer : Producer) {Lib Key : Type}
   have bound : site.location.offset+20 ≤ output.length := by omega
   exact ⟨bound,by rw [returnWindow,if_pos bound,image]⟩
 
-/-- The producer's own witness requires genuinely nonempty runtime/arguments
-and immutable patches. It is not an existence theorem for Producer. -/
+/-- Not an existence theorem for Producer. -/
 theorem witnessed (producer : Producer) :
     let w := producer.witness
     let b := combinedArtifact w.artifact w.links w.table w.addresses w.compatible

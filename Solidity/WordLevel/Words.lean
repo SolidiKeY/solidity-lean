@@ -44,7 +44,6 @@ theorem PrimTy.word_lt : ∀ (p : PrimTy) (v : p.Denote), PrimTy.word p v < 2 ^ 
     have h2 : v.1 % (2 ^ 256 : Int) < 2 ^ 256 := Int.emod_lt_of_pos _ hp
     exact (Int.toNat_lt h1).mpr (by simpa only [Int.natCast_pow, Int.cast_ofNat_Int] using h2)
 
-/-- The full-word field of a slot. -/
 def f32 : Field := ⟨0, 32, by decide, by decide⟩
 
 variable {V : LayoutView} (hg : V.Geometric) (P : Params)

@@ -6,7 +6,7 @@ import Lean
 The proof uses closure under the existing matcher's primitive list cases,
 conditionals and constant-type equality transports. The proof tactic emits
 ordinary kernel-checked applications of those lemmas; it never evaluates a
-native decision oracle or changes an elaboration budget.
+native decision oracle.
 -/
 namespace Solidity.Frontend.LiteralGrammarH28
 open Solidity.Source Solidity.Frontend.Checked
