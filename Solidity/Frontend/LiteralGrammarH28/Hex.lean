@@ -3,9 +3,8 @@ import Solidity.Frontend.Checked.Lexer
 /-!
 # Hexadecimal string body grammar
 
-Pairs are adjacent or separated by one underscore. An underscore must have
-another pair after it. `HexBody` is independent of the decoder: its premises
-are byte classes, a boundary condition and recursive grammar evidence.
+`HexBody` is independent of the decoder: its premises are byte classes, a
+boundary condition and recursive grammar evidence.
 -/
 
 namespace Solidity.Frontend.LiteralGrammarH28
