@@ -1,4 +1,4 @@
-import Solidity.Semantics.ExternalTryWitness
+import Solidity.Semantics.Run
 
 /-!
 # Exact typed conditions for every try outcome

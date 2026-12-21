@@ -1,6 +1,6 @@
 import Solidity.Yul.Views.EnumeratedMemory
 import Solidity.Yul.Views.RetainedHeapAllocation
-import Solidity.Yul.Views.HeapAllocationReads
+import Solidity.Yul.Views.InventorySourceReads
 
 /-! Actual allocation extends the computed ordinary heap inventory. Sparse
 holes stay holes; occupied unsupported cells never become implicit coverage.

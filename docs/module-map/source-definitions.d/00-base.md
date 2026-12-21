@@ -39,7 +39,6 @@
 | `Frontend/Checked/TypePrintChecksum.lean` | G09 `print_checksum_flag`. |
 | `Frontend/Checked/TypePrintExamples.lean` | Re-export of the G09 printing modules (text, round trip, checksum); no declarations. |
 | `Frontend/Checked/TypePrintRoundtrip.lean` | G09 `print_roundtrip`, composed from the per-member round-trip certificates. |
-| `Frontend/Checked/TypePrintText.lean` | G09 `print_text`. |
 | `Frontend/Checked/TypeExamples.lean` | Entry point re-exporting the split G09 modules, with the two axiom guards. The controls: type-name trees, attribute layouts, recursive declaration references, printing round trips, type and declaration constructor coverage (`declCtors_covered`), refusals. |
 | `Frontend/Checked/ExprExamples.lean` | G10 controls: precedence and associativity lemmas over `Syn.precNode`, every operator, expression trees, refused ambiguous forms, expression constructor coverage (`exprCtors_covered`). |
 | `Frontend/Checked/Certificate.lean` | G11: G05's parse-stage instance: `Units`, `Parses`, `parseChecker` (`checkUnits_sound`), the producer (`produce_accepted`), `FrontendSpec.ofParse`. |

@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.JointSequential
+import Solidity.Yul.Views.JointRaw
 
 /-! Concrete canonical object decoding for the existing intrinsic heap inventory.
 No second source state or untyped IR. The result contains actual indexed Data,
