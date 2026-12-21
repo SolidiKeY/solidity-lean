@@ -287,9 +287,11 @@ association of `diagramV4` asks them to be the request's
 (`AssociationV2.AssocV2`). Runs at constructor-flagged sites are also
 quantified, though the ordinary callee binding excludes them
 (`CalleeAt.ordinaryEntry`). `BodiesBoundV3` binds only runs at an ordinary
-site (`ctor = false`) whose output context and names are the request's: two
-conditions on the shape of the elaborated run, nothing behavioural.
-`SessionLiftV4` is `SessionLiftV3` with `BodiesBoundV3`; v3 is unchanged.
+site (`ctor = false`) whose output context and names are the request's.
+This narrows the binding: runs at constructor-flagged sites, and runs whose
+context or names differ from the request's, are no longer bound to a Source
+body. `SessionLiftV4` is `SessionLiftV3` with `BodiesBoundV3`, so
+`SessionLiftV3` implies it (`sessionLiftV4_of`); v3 is unchanged.
 -/
 
 namespace Solidity.Goals
@@ -316,6 +318,11 @@ def BodiesBoundV3 (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (c : Com
       Production (Body.ofResolved rb raw returnSlots scope before site) u → Accepted u →
         ∃ m, D.Assoc (Body.ofResolved rb raw returnSlots scope before site) u m
 
+/-- `BodiesBoundV3` is `BodiesBound` over fewer runs. -/
+theorem bodiesBoundV3_of {D : Diagram} {E : Source.Env} {P : Source.SrcProg E} {c : Compilation}
+    (h : BodiesBound D P c) : BodiesBoundV3 D P c :=
+  fun d rb src _ _ _ _ _ _ hC calls _ _ _ prod acc => h d rb src _ _ _ _ _ _ hC calls prod acc
+
 /-- **The session-level lift, v4**: `SessionLiftV3` with `BodiesBoundV3`. -/
 def SessionLiftV4 (D : Diagram) : Prop :=
   ∀ (u : Source.Syn .unit) (pipeline : Roadmap.Pipeline) (el : Source.Elaborated)
@@ -323,6 +330,12 @@ def SessionLiftV4 (D : Diagram) : Prop :=
     Source.elaborate (Source.resolveUnit { pipeline } u) = some el →
     Origin (srcProgOf el fixed main) u c → c.Names (srcProgOf el fixed main) → c.Accepted →
       BodiesBoundV3 D (srcProgOf el fixed main) c ∧ LiftV3 D (srcProgOf el fixed main) c
+
+/-- The v3 lift implies the v4 lift. -/
+theorem sessionLiftV4_of (D : Diagram) (h : SessionLiftV3 D) : SessionLiftV4 D :=
+  fun u pipeline el fixed main c he o n a =>
+    let r := h u pipeline el fixed main c he o n a
+    ⟨bodiesBoundV3_of r.1, r.2⟩
 
 end Shrink.Lowering
 

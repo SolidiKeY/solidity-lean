@@ -114,7 +114,7 @@ example : sessionLiftV3DiagramV4 =
 
 end Solidity.Goals
 
-/-! ## Checks of the v4 lift: statuses, and that it only narrows the binding. -/
+/-! ## Checks of the v4 lift: statuses, statements, and that it only narrows the binding. -/
 namespace Solidity.Goals
 
 /--
@@ -129,22 +129,10 @@ info: open Solidity.Goals.sessionLiftV4DiagramV4 ← Solidity.Correctness.Loweri
 #guard_msgs in
 #roadmap_goal sessionLiftV4DiagramV4
 
-namespace Shrink.Lowering
-
-variable [FreshNames]
-
-/-- `BodiesBoundV3` is `BodiesBound` over fewer runs. -/
-theorem bodiesBoundV3_of {D : Diagram} {E : Source.Env} {P : Source.SrcProg E} {c : Compilation}
-    (h : BodiesBound D P c) : BodiesBoundV3 D P c :=
-  fun d rb src _ _ _ _ _ _ hC calls _ _ _ prod acc => h d rb src _ _ _ _ _ _ hC calls prod acc
-
-/-- The v3 lift implies the v4 lift. -/
-theorem sessionLiftV4_of (D : Diagram) (h : SessionLiftV3 D) : SessionLiftV4 D :=
-  fun u pipeline el fixed main c he o n a =>
-    let r := h u pipeline el fixed main c he o n a
-    ⟨bodiesBoundV3_of r.1, r.2⟩
-
-end Shrink.Lowering
+/-- The v4 lift only narrows the binding. -/
+example (D : Shrink.Lowering.Diagram) [FreshNames] (h : Shrink.Lowering.SessionLiftV3 D) :
+    Shrink.Lowering.SessionLiftV4 D :=
+  Shrink.Lowering.sessionLiftV4_of D h
 
 example : loweringBySimulationV6 =
     (letI : FreshNames := Shrink.Lowering.productionNames;
