@@ -6,10 +6,7 @@ import Solidity.Taclets.RequireAssert.Derived
 
 Every obligation of `Solkey.Taclets.RequireAssert.problems` is derived
 (`Derived.lean`), none refuted: the `RequireAssert` conjunct of
-`Solidity.Goals.solkeyTacletsDerived` (`Solidity/Goals/SolkeyTaclets.lean`).
-The theorems are chained in the order of `problems`, the source's.  The axioms
-are pinned by `Report.lean`: `#solkey_obligations` counts a function derived only
-when its theorem uses no axiom but propext, Classical.choice and Quot.sound.
+`Solidity.Goals.solkeyTacletsDerived`, chained in the order of `problems`.
 -/
 
 namespace Solidity.Taclets.RequireAssert
@@ -34,5 +31,11 @@ theorem settled : Settled Solkey.Taclets.RequireAssert.problems [] :=
     .cons_derived Solkey.Taclets.RequireAssert.storageAliasRebindOriginal.proved <|
     .cons_derived Solkey.Taclets.RequireAssert.testSimpleAssert.proved <|
     .nil
+
+/--
+info: 'Solidity.Taclets.RequireAssert.settled' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms settled
 
 end Solidity.Taclets.RequireAssert
