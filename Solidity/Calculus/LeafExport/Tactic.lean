@@ -10,7 +10,8 @@ and functions between them, with no `Fml`, `State` or `Storage` left, so
 
 1. the leaf read as `Fml.Valid (H.wrap φ)` (`sol_leaf_keep`, that is
    `Proves.closeValid`), unwrapped in a typed state and evaluated
-   (`sol_close_unwrap_th; intro σ; sol_close_eval; sol_close_landed`);
+   (`sol_close_unwrap_th; intro σ; sol_close_eval; sol_close_landed`),
+   not `sol_close_facts`, `sol_close_reads` (over the heartbeat budget on most benchmark leaves);
 2. each landed write `st'.find r = some v` read as an equation of integers
    (`LeafExport.rdU_of_find`);
 3. each `uint` read named: a root slot `rdU st r`, a slot of a `uint`-keyed
