@@ -3,16 +3,10 @@ import Solidity.Calculus.Surface
 /-!
 # Settled obligations
 
-`Settled obls refuted`: every obligation in `obls` is derived by `⊢`, except
-those listed in `refuted`, each of which is refuted (`¬ ⊢`).  None is left
-pending.  A listed formula cannot also be derived, so the list is exactly the
-set of obligations false in the model; the statement needs no comparison of
-formulas, and a derivation is checked by its type alone.
-
-`Solidity/Goals/SolkeyTaclets.lean` states it of each `taclets/` contract;
-`Settled.cons_derived`, `Settled.cons_refuted` and `Settled.nil` build it one
-obligation at a time, in the order of `N.problems`
-(`Solidity/Taclets/RequireAssert/Settled.lean`).
+`Settled obls refuted`: every obligation of `obls` is derived, but those listed in
+`refuted`, each refuted (`¬ ⊢`).  A listed one cannot also be derived, so the list
+is exactly the obligations false in the model, and no formula is compared.
+`Covered.cons_derived`/`cons_refuted`/`nil` build it in the order of `obls`.
 -/
 
 namespace Solidity.Taclets

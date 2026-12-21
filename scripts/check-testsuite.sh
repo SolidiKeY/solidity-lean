@@ -170,12 +170,14 @@ for (const file of tacletFiles) {
   const fx = JSON.parse(readFileSync(`tests/migration/solkey-taclets/ast/${file}.ast.json`, "utf8"));
   const cs = fx.ast.nodes.filter((n) => n.nodeType === "ContractDefinition" && n.name === file);
   if (cs.length !== 1) { fail(`${file}.sol: not one contract named after the file`); continue; }
+  const cdoc = cs[0].documentation;
+  const cspec = /^\s*@custom:key\s+(invariant|requires|ensures)\b/m.test(typeof cdoc === "string" ? cdoc : cdoc?.text ?? "");
   const want = cs[0].nodes.filter((f) => f.nodeType === "FunctionDefinition" && f.kind === "function" &&
     ["public", "external"].includes(f.visibility)).map((f) => {
     const doc = typeof f.documentation === "string" ? f.documentation : f.documentation?.text ?? "";
     const tags = [...doc.matchAll(/^\s*@custom:key\s+(\w+)/gm)].map((m) => m[1]);
     const kind = tags.includes("skip") ? "skip"
-      : tags.some((t) => ["requires", "ensures", "assignable", "invariant"].includes(t)) ? "specified"
+      : cspec || tags.some((t) => ["requires", "ensures", "invariant"].includes(t)) ? "specified"
       : tags.includes("box") ? "box" : "diamond";
     return `${f.name} ${kind}`;
   }).sort();
@@ -189,6 +191,17 @@ for (const file of tacletFiles) {
   for (const r of rows4) if ((r[4].split(";")[0] === "skip") !== (r[3] === "skip")) fail(`${file}.${r[2]}: skip row and skip tag disagree`);
   if (JSON.stringify(mine(freshRows)) !== JSON.stringify(rows4)) {
     fail(`${file}.sol: the rows are not what scripts/solkey-port.mjs writes (re-run it)`);
+  }
+  // the modalities by Lean's own reading of the tags (`tagOf`), the import's pinned summary
+  const lean = readFileSync(`Solidity/Solkey/Taclets/${file}.lean`, "utf8")
+    .match(/^info: (\d+) functions \(([^)]*)\)/m);
+  if (!lean) fail(`${file}: no pinned import summary`);
+  else {
+    const counts = Object.fromEntries(lean[2].split(", ").map((x) => x.split(" ").reverse()));
+    for (const k of ["diamond", "box", "skip", "specified"]) {
+      const n = rows4.filter((r) => r[4].split(";")[0] === k).length;
+      if (n !== Number(counts[k] ?? 0)) fail(`${file}.sol: ${n} ${k} rows, the import ${counts[k] ?? 0}`);
+    }
   }
   for (const r of rows4) tally[r[3]] = (tally[r[3]] ?? 0) + 1;
   if (tacletsComplete === "1") {

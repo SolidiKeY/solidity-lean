@@ -1697,13 +1697,15 @@ function tacletFunctions(file) {
   const contracts = fixture.ast.nodes.filter((n) => n.nodeType === "ContractDefinition" && n.name === file);
   if (contracts.length !== 1) throw new Error(`${file}.sol must declare exactly one contract ${file}`);
   const decls = contracts[0].nodes.filter((n) => n.nodeType === "FunctionDefinition" && n.kind === "function");
+  const cdoc = contracts[0].documentation;
+  const cspec = /^\s*@custom:key\s+(invariant|requires|ensures)\b/m.test(typeof cdoc === "string" ? cdoc : cdoc?.text ?? "");
   const uses = new Map();
   for (const d of decls) uses.set(d.name, (uses.get(d.name) ?? 0) + 1);
   const functions = decls.filter((n) => ["public", "external"].includes(n.visibility)).map((n) => {
     const doc = typeof n.documentation === "string" ? n.documentation : n.documentation?.text ?? "";
     const tags = [...doc.matchAll(/^\s*@custom:key\s+(\w+)/gm)].map((m) => m[1]);
     const modality = tags.includes("skip") ? "skip"
-      : tags.some((t) => ["requires", "ensures", "assignable", "invariant"].includes(t)) ? "specified"
+      : cspec || tags.some((t) => ["requires", "ensures", "invariant"].includes(t)) ? "specified"
       : tags.includes("box") ? "box" : "diamond";
     // an overloaded name is the import's `name__solc<id>`
     const lean = uses.get(n.name) > 1 ? `${n.name}__solc${n.id}` : n.name;
@@ -1781,7 +1783,11 @@ function tacletRows(file) {
       if (!module) throw new Error(`${file}.${fn.name}: derived by the report's pin, but no theorem`);
       row = ["derived", `\`${ns}.${fn.lean}.proved\` (\`${module}\`)`];
     }
-    rows.push([TACLETS.suite, file, fn.lean, row[0], note, row[1]]);
+    // the reason only where Lean names none: a derived or refuted row's theorem is
+    // `${ns}.f.proved`/`.refuted` (checked above), and the table stays under the
+    // hygiene size limit as files are derived
+    rows.push([TACLETS.suite, file, fn.lean, row[0], note,
+      ["skip", "unsupported", "excluded"].includes(row[0]) ? row[1] : ""]);
   }
   if (lean) {
     const n = (st) => rows.filter((r) => r[3] === st).length;

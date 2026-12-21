@@ -15,25 +15,15 @@ import Solidity.Solkey.Taclets.StorageArrays
 /-!
 # The plan goal `solkeyTacletsDerived` (`st0-solkey-taclets-import`)
 
-solkey's `keyext.solidity.examples/taclets/` (solkey `664dd69818`, one contract per
-theme file), imported from solc's AST as `Solkey.Taclets.<File>`
-(`Solidity/Solkey/Taclets/`): every obligation of every imported contract is
-derived (`⊢`) or refuted (`¬ ⊢`, a certified counterexample), none pending
-(`Settled`, `Solidity/Taclets/Common/Settled.lean`).  A file's obligations are
-the plain ones, `N.problems` (one per public function, box when tagged
-`@custom:key box`, diamond otherwise; none for a skipped or internal function,
-or for one the import reports `unsupported`), followed by the specified
-functions' `spec[N]{f}`.  Two specified functions of `Calls.sol` with an empty body,
-`specQuantifierOverEnumRange` and `specQuantifierOverTypeRange`, are no function
-of the imported contract, so `spec[N]{f}` does not elaborate for them: an
-importer gap, left out here until the import states them.  The `goal` status `proved` also asks that the proof
-use no axiom but propext, Classical.choice and Quot.sound.
-
-The refuted list of a file names the obligations false in the model.  It starts
-with the functions of the same name and the same body that Lean refuted in the
-old `TestSuite.sol` (`Solidity/TestSuite/Refuted.lean`); a step that refutes
-another adds it here, with its theorem, and a step that derives a listed one
-removes it.  Per file the pinned count is `Solidity/Taclets/<File>/Report.lean`.
+Every obligation of every `taclets/` contract (solkey `664dd69818`, imported as
+`Solkey.Taclets.<File>`, `Solidity/Solkey/Taclets/`) is derived or refuted, none
+pending (`Settled`).  A file's obligations are `N.problems` (one per public
+function not skipped, internal or `unsupported`; box when tagged `box`), then the
+specified functions' `spec[N]{f}`.  Not stated: `Calls.sol`'s empty-body
+`specQuantifierOverEnumRange` and `specQuantifierOverTypeRange`, no function of
+the imported contract (an importer gap).  The refuted lists start with the
+same-named, same-body functions Lean refuted in `TestSuite.sol`; a step that
+refutes another, or derives a listed one, edits its list here.
 -/
 
 namespace Solidity.Goals

@@ -564,35 +564,35 @@ taclets	TestSuite	testShiftRightNegativeRoundsDown	derived	diamond	`Solkey.TestS
 taclets	TestSuite	testShiftLeftFitsUint8	derived	diamond	`Solkey.TestSuite.testShiftLeftFitsUint8.proved` (`Solidity/TestSuite/Derived19.lean`)
 taclets	TestSuite	testShiftOperandEvaluation	derived	diamond	`Solkey.TestSuite.testShiftOperandEvaluation.proved` (`Solidity/TestSuite/Derived19.lean`)
 taclets	TestSuite	testUnsignedParameterNonnegative	derived	diamond; for all x	`Solkey.TestSuite.testUnsignedParameterNonnegative.proved` (`Solidity/TestSuite/Derived19.lean`)
-taclets	Calls	indexParameter	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	storageStructParameter	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	storageMappingParameter	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	pinWithInequality	pending	box; for all x, y	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	payableAddressParameter	pending	box; for all p	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	namedArgumentsBindByName	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	bitAndOneValues	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	bitAndGeneralValues	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	bitAndSymbolic	pending	diamond; for all x	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	bitAndOperandEvaluation	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	bitXorGeneralValues	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	bitXorSymbolic	pending	diamond; for all x	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	bitXorAverage	pending	diamond; for all x, y	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	bitXorOperandEvaluation	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	conditionalCallee	pending	diamond; for all choose	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	conditionalCalleeEffects	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	internalCallDeclaration	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	internalCallInExpression	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	internalCallToStorage	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnEarly	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleReturnPair	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleReturnReadsReturnVariables	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleReturnDiscardsComponents	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleReturnAssignsExisting	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleAssignmentRotates	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleDeclaration	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleStoresRightToLeft	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleStoresRightToLeftStorage	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleCallStoresRightToLeft	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
+taclets	Calls	indexParameter	pending	diamond	
+taclets	Calls	storageStructParameter	pending	diamond	
+taclets	Calls	storageMappingParameter	pending	diamond	
+taclets	Calls	pinWithInequality	pending	box; for all x, y	
+taclets	Calls	payableAddressParameter	pending	box; for all p	
+taclets	Calls	namedArgumentsBindByName	pending	diamond	
+taclets	Calls	bitAndOneValues	pending	diamond	
+taclets	Calls	bitAndGeneralValues	pending	diamond	
+taclets	Calls	bitAndSymbolic	pending	diamond; for all x	
+taclets	Calls	bitAndOperandEvaluation	pending	diamond	
+taclets	Calls	bitXorGeneralValues	pending	diamond	
+taclets	Calls	bitXorSymbolic	pending	diamond; for all x	
+taclets	Calls	bitXorAverage	pending	diamond; for all x, y	
+taclets	Calls	bitXorOperandEvaluation	pending	diamond	
+taclets	Calls	conditionalCallee	pending	diamond; for all choose	
+taclets	Calls	conditionalCalleeEffects	pending	diamond	
+taclets	Calls	internalCallDeclaration	pending	diamond	
+taclets	Calls	internalCallInExpression	pending	diamond	
+taclets	Calls	internalCallToStorage	pending	diamond	
+taclets	Calls	returnEarly	pending	diamond	
+taclets	Calls	tupleReturnPair	pending	diamond	
+taclets	Calls	tupleReturnReadsReturnVariables	pending	diamond	
+taclets	Calls	tupleReturnDiscardsComponents	pending	diamond	
+taclets	Calls	tupleReturnAssignsExisting	pending	diamond	
+taclets	Calls	tupleAssignmentRotates	pending	diamond	
+taclets	Calls	tupleDeclaration	pending	diamond	
+taclets	Calls	tupleStoresRightToLeft	pending	diamond	
+taclets	Calls	tupleStoresRightToLeftStorage	pending	diamond	
+taclets	Calls	tupleCallStoresRightToLeft	pending	diamond	
 taclets	Calls	tupleTargetIndexBeforeStores	unsupported	diamond	Calls.sol:351: xs[i]: a tuple's target that reads i, another
 taclets	Calls	tupleTargetKeyBeforeStores	unsupported	diamond	Calls.sol:357: valuesMap[i]: a tuple's target that reads i, another
 taclets	Calls	tupleCallTargetIndexBeforeStores	unsupported	diamond	Calls.sol:364: xs[i]: a tuple's target that reads i, another
@@ -600,783 +600,783 @@ taclets	Calls	tupleTargetBaseBeforeStores	unsupported	diamond	Calls.sol:372: xs[
 taclets	Calls	tupleStoragePointerBaseBeforeStores	unsupported	diamond	Calls.sol:380: p.value: a tuple's target that reads p, another
 taclets	Calls	tupleStorageStructCopiedAtStore	unsupported	diamond	Calls.sol:387: a tuple assignment to two targets that are not stack locals
 taclets	Calls	tupleStorageArrayCopiedAtStore	unsupported	diamond	Calls.sol:397: a tuple assignment to two targets that are not stack locals
-taclets	Calls	tupleStorageToMemoryCopiedBeforeStores	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
+taclets	Calls	tupleStorageToMemoryCopiedBeforeStores	pending	diamond	
 taclets	Calls	tupleStorageCopyAfterValues	unsupported	diamond	Calls.sol:411: tupleToken: a tuple's reference target must be a local alias
 taclets	Calls	tupleDeclarationCopiesAtStore	unsupported	diamond	Calls.sol:417: m: a reference type needs a data location
-taclets	Calls	tupleDiscardedComponentEvaluated	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleDeclarationDiscardedComponentEvaluated	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleReturnForwardsCall	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	tupleReturnForwardsConditional	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
+taclets	Calls	tupleDiscardedComponentEvaluated	pending	diamond	
+taclets	Calls	tupleDeclarationDiscardedComponentEvaluated	pending	diamond	
+taclets	Calls	tupleReturnForwardsCall	pending	diamond	
+taclets	Calls	tupleReturnForwardsConditional	pending	diamond	
 taclets	Calls	tupleStoragePointerFromCall	unsupported	diamond	Calls.sol:461: a tuple assignment to two targets that are not stack locals
 taclets	Calls	tupleStoragePointerFromConditional	unsupported	diamond; for all c	Calls.sol:468: a tuple assignment to two targets that are not stack locals
 taclets	Calls	tupleStorageArrayFromCall	unsupported	diamond	Calls.sol:482: a tuple assignment to two targets that are not stack locals
 taclets	Calls	tupleCallTargetBase	unsupported	diamond	Calls.sol:489: tupleTokenPointer().value: a tuple's target with an effect
-taclets	Calls	tupleLocalPointersSwap	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
+taclets	Calls	tupleLocalPointersSwap	pending	diamond	
 taclets	Calls	tupleTargetIndicesSideEffects	unsupported	diamond	Calls.sol:505: xs[i++]: a tuple's target with an effect
 taclets	Calls	tupleStorageIndexBoundBeforeStores	unsupported	diamond	Calls.sol:515: tupleLeft[0]: a tuple's target that reads tupleLeft, another
-taclets	Calls	returnLeavesNestedBlocks	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnOrFallThroughNamed	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnFromNestedCall	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnAfterRevertGuard	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
+taclets	Calls	returnLeavesNestedBlocks	pending	diamond	
+taclets	Calls	returnOrFallThroughNamed	pending	diamond	
+taclets	Calls	returnFromNestedCall	pending	diamond	
+taclets	Calls	returnAfterRevertGuard	pending	diamond	
 taclets	Calls	tryCalleeGet	skip	skip; for all x	Calls.sol:574: tagged `@custom:key skip`
-taclets	Calls	returnFromTryBranches	pending	box	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnFromVoidFunction	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnDefaultsAreZero	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnDefaultAddressIsZero	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnDefaultEnumIsFirstMember	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnDefaultMemoryArrayIsEmpty	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnInThenBranchElseIsDefault	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnInElseBranchThenIsDefault	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnDefaultIsFreshPerCall	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnEnumOtherBranchIsDefault	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnUnassignedComponentIsDefault	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	returnDefaultIsVisibleInBody	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	overloadedInternalCall	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	overloaded__solc3100	pending	box; for all a	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	overloaded__solc3127	pending	box; for all a, b	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	builtinNamedParameters	pending	box; for all msgValue, msgSender, self, selfBalance, result, old, oldNet, net	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	constantInlined	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	constantForwardReference	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	contractQualifiedConstantAndEnum	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	fileLevelConstantEnumAndFunction	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	fileLevelStructThroughLibrary	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	libraryCallAndUsingFor	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	libraryCallsLaterDeclaredFunction	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	valueTypeWrapUnwrap	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	typeBounds	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	addmodMulmod	pending	diamond	no `Solidity/Taclets/Calls/Report.lean` yet
-taclets	Calls	specFileLevelEnumAndStruct	pending	specified	no `Solidity/Taclets/Calls/Report.lean` yet
+taclets	Calls	returnFromTryBranches	pending	box	
+taclets	Calls	returnFromVoidFunction	pending	diamond	
+taclets	Calls	returnDefaultsAreZero	pending	diamond	
+taclets	Calls	returnDefaultAddressIsZero	pending	diamond	
+taclets	Calls	returnDefaultEnumIsFirstMember	pending	diamond	
+taclets	Calls	returnDefaultMemoryArrayIsEmpty	pending	diamond	
+taclets	Calls	returnInThenBranchElseIsDefault	pending	diamond	
+taclets	Calls	returnInElseBranchThenIsDefault	pending	diamond	
+taclets	Calls	returnDefaultIsFreshPerCall	pending	diamond	
+taclets	Calls	returnEnumOtherBranchIsDefault	pending	diamond	
+taclets	Calls	returnUnassignedComponentIsDefault	pending	diamond	
+taclets	Calls	returnDefaultIsVisibleInBody	pending	diamond	
+taclets	Calls	overloadedInternalCall	pending	diamond	
+taclets	Calls	overloaded__solc3100	pending	box; for all a	
+taclets	Calls	overloaded__solc3127	pending	box; for all a, b	
+taclets	Calls	builtinNamedParameters	pending	box; for all msgValue, msgSender, self, selfBalance, result, old, oldNet, net	
+taclets	Calls	constantInlined	pending	diamond	
+taclets	Calls	constantForwardReference	pending	diamond	
+taclets	Calls	contractQualifiedConstantAndEnum	pending	diamond	
+taclets	Calls	fileLevelConstantEnumAndFunction	pending	diamond	
+taclets	Calls	fileLevelStructThroughLibrary	pending	diamond	
+taclets	Calls	libraryCallAndUsingFor	pending	diamond	
+taclets	Calls	libraryCallsLaterDeclaredFunction	pending	diamond	
+taclets	Calls	valueTypeWrapUnwrap	pending	diamond	
+taclets	Calls	typeBounds	pending	diamond	
+taclets	Calls	addmodMulmod	pending	diamond	
+taclets	Calls	specFileLevelEnumAndStruct	pending	specified	
 taclets	Calls	specQuantifierOverEnumRange	unsupported	specified	an empty body: no function of the imported contract, so `spec[N]{f}` does not elaborate
 taclets	Calls	specQuantifierOverTypeRange	unsupported	specified	an empty body: no function of the imported contract, so `spec[N]{f}` does not elaborate
-taclets	EvaluationOrder	testMemoryEvaluationOrder	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testMemoryIndexWriteImpureIndexPrimitiveRhs	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testMemoryIndexWriteImpureIndexRefRhs	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testMemoryToStorageIndexCopyImpureIndex	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testNestedIndexWriteImpureIndexPrimitiveRhs	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testNestedIndexReadImpureIndex	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testNestedIndexWriteImpureReceiverAndIndex	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testNestedIndexReadImpureReceiverAndIndex	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testStorageDeleteImpureReceiver	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testStoragePushImpureReceiver	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testCompoundAssignImpureReceiver	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testMemoryFieldWriteImpureReceiver	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testIndexWriteReceiverReadsMutatedVar	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testStorageIndexWriteImpureIndexPrimitiveRhs	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testStorageIndexWriteImpureIndexRefRhs	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testStorageEvaluationOrder	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	testShiftOperandEvaluation	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexWriteRefSourceImpureIndex	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageFieldWriteRefSourceImpureReceiver	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageFieldWriteStorageRefImpureReceiver	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageFieldWriteRootRefImpureReceiver	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	memoryFieldWriteMemRefImpureReceiver	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexWriteRootRefImpureReceiver	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexWriteStorageRefImpureReceiver	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	memoryToStorageIndexImpureReceiver	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	memoryIndexWriteMemRefImpureReceiver	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	additionLeftImpureRightReadFirst	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	additionRightImpure	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	additionBothOperandsImpure	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	subtractionLeftImpureRightReadFirst	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	lessThanLeftImpureRightReadFirst	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	indexWriteBothImpureStorageRef	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	indexWriteBothImpureMemToStorage	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	indexWriteBothImpureMemoryValue	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	indexWriteBothImpureMemRef	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	memoryIndexWriteStorageRefImpureIndex	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexMappingPostincrementAssignmentIndexTarget	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexMappingPostdecrementAssignmentIndexTarget	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexArrayPostincrementAssignmentIndexTarget	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexArrayPostdecrementAssignmentIndexTarget	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	memoryIndexArrayPostincrementAssignmentIndexTarget	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	memoryIndexArrayPostdecrementAssignmentIndexTarget	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	localAssignPostincrementSelf	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	localAssignPostdecrementSelf	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	localAssignPostincrementOther	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexAddAssignStorageKey	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexSubAssignImpureIndex	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexMulAssignImpureIndex	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexDivAssignImpureIndex	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexModAssignImpureIndex	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	storageIndexAddAssignImpureReceiverAndIndex	pending	box	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	memoryIndexAddAssignMemoryKey	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	memoryIndexSubAssignImpureIndex	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	memoryIndexMulAssignImpureIndex	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	memoryIndexDivAssignImpureIndex	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	EvaluationOrder	memoryIndexModAssignImpureIndex	pending	diamond	no `Solidity/Taclets/EvaluationOrder/Report.lean` yet
-taclets	Expressions	additionBothStorage	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	additionSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	additionStorageRead	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	divisionSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	greaterEqualSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	greaterThanSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	lessEqualSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	lessThanSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	logicalAndSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	logicalAndShortCircuitRhs	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	logicalAndStorageAssignment	pending	diamond; for all left	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	logicalOrStorageAssignment	pending	diamond; for all left	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	unprovableStorageShortCircuitMutation	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	logicalNotSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	logicalOrSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	logicalOrShortCircuitRhs	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ternaryCaptureCond	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ternaryToIf	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ifUnfold	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ifElseUnfold	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ifSplit	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ifElseSplit	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ifTrue	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ifFalse	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ifElseTrue	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ifElseFalse	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ifElseNegated	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	moduloSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	multiplicationSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	notEqualSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	powerSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	unprovableZeroPowerWideExponent	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	unprovableShiftLeftKeepsWideValue	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	subtractionSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	subtractionStorageRead	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	unaryMinusSimple	pending	box; for all x	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	uninitialisedLocalsAreDefault	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	arithmeticAssignmentValues	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	arithmeticDiscardKeepsSideEffects	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	arithmeticDiscardKeepsZeroDivisorRevert	pending	box	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	arithmeticRemainderBoundAllSigns	pending	box; for all numerator, denominator	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	testUnsignedParameterNonnegative	pending	diamond; for all x	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	additionStorageWrite	pending	box; for all x, y	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localArithmeticInRange	pending	box; for all x	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	signedUnaryMinusInRange	pending	box; for all x	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	numberLiteralForms	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	literalRationalFolded	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	literalRationalConstant	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	literalLongConstantFolded	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localAddAssign	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localMulAssign	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localDivAssign	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localModAssign	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localPostincrement	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localPreincrementAssign	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localPostdecrement	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localPredecrement	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localDeclPostdecrement	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localDeclPredecrement	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	subAssignValueRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	mulAssignValueRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	divAssignValueRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	modAssignValueRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	addAssignStoragePathRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	subAssignStoragePathRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	mulAssignStoragePathRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	divAssignStoragePathRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	modAssignStoragePathRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	addAssignMemoryPathRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	subAssignMemoryPathRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	mulAssignMemoryPathRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	divAssignMemoryPathRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	modAssignMemoryPathRhsCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	boolInequalityCaptureLhs	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	boolInequalityCaptureRhs	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	greaterThanCaptureRhs	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	greaterEqualCaptureLhs	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	greaterEqualCaptureRhs	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	lessEqualCaptureLhs	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	lessEqualCaptureRhs	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	logicalNotCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	unaryMinusCapture	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	multiplicationUnfoldLeft	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	multiplicationUnfoldRight	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	divisionUnfoldLeft	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	divisionUnfoldRight	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	moduloUnfoldLeft	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	moduloUnfoldRight	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	signedDivisionTruncates	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	signedModuloTakesDividendSign	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	signedDivisionNegativeDividendBounds	pending	box; for all x, y	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	signedDivisionNegativeDivisorBounds	pending	box; for all x, y	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	powerSymbolicBase	pending	box; for all x	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	shiftSymbolicAmount	pending	box; for all x, n	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	powerUnfoldLeft	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	powerUnfoldRight	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	powerUnfoldLeftNarrowExponent	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	powerUnfoldRightNarrowExponent	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	subtractionUnfoldRight	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	parenthesizedRightOperand	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	parenthesizedLeftOperand	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	parenthesizedCondition	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ternaryToIfStorage	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ternaryStatementCaptureCond	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	ternaryStatementToIf	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	bitOrValue	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	bitOrNonSimpleOperands	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localBitwiseAssign	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localBitwiseAssignNonSimple	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	localBitwiseAssignValue	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Expressions	discardedOperators	pending	diamond	no `Solidity/Taclets/Expressions/Report.lean` yet
-taclets	Loops	whileCountsUp	pending	diamond	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	whileBodyDeclaresLocal	pending	diamond	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	whileBreakLeavesLoop	pending	diamond	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	whileContinueSkipsRest	pending	diamond	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	forContinueStillUpdates	pending	diamond	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	forBreakKeepsCounter	pending	diamond	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	doWhileRunsBodyFirst	pending	diamond	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	forWritesStorageArray	pending	box	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	returnLeavesNestedLoops	pending	diamond	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantCountsToBound	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantForCountsArrayLength	pending	diamond	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantClosedFormSum	pending	diamond	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantBreakLeavesInvariantRange	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantForContinueRunsUpdate	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantForBreakSkipsUpdate	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	unprovableInvariantBreakPostcondition	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	unprovableInvariantForContinueUpdate	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
+taclets	EvaluationOrder	testMemoryEvaluationOrder	pending	diamond	
+taclets	EvaluationOrder	testMemoryIndexWriteImpureIndexPrimitiveRhs	pending	diamond	
+taclets	EvaluationOrder	testMemoryIndexWriteImpureIndexRefRhs	pending	diamond	
+taclets	EvaluationOrder	testMemoryToStorageIndexCopyImpureIndex	pending	box	
+taclets	EvaluationOrder	testNestedIndexWriteImpureIndexPrimitiveRhs	pending	box	
+taclets	EvaluationOrder	testNestedIndexReadImpureIndex	pending	box	
+taclets	EvaluationOrder	testNestedIndexWriteImpureReceiverAndIndex	pending	box	
+taclets	EvaluationOrder	testNestedIndexReadImpureReceiverAndIndex	pending	box	
+taclets	EvaluationOrder	testStorageDeleteImpureReceiver	pending	box	
+taclets	EvaluationOrder	testStoragePushImpureReceiver	pending	box	
+taclets	EvaluationOrder	testCompoundAssignImpureReceiver	pending	box	
+taclets	EvaluationOrder	testMemoryFieldWriteImpureReceiver	pending	diamond	
+taclets	EvaluationOrder	testIndexWriteReceiverReadsMutatedVar	pending	box	
+taclets	EvaluationOrder	testStorageIndexWriteImpureIndexPrimitiveRhs	pending	box	
+taclets	EvaluationOrder	testStorageIndexWriteImpureIndexRefRhs	pending	box	
+taclets	EvaluationOrder	testStorageEvaluationOrder	pending	box	
+taclets	EvaluationOrder	testShiftOperandEvaluation	pending	diamond	
+taclets	EvaluationOrder	storageIndexWriteRefSourceImpureIndex	pending	box	
+taclets	EvaluationOrder	storageFieldWriteRefSourceImpureReceiver	pending	box	
+taclets	EvaluationOrder	storageFieldWriteStorageRefImpureReceiver	pending	box	
+taclets	EvaluationOrder	storageFieldWriteRootRefImpureReceiver	pending	box	
+taclets	EvaluationOrder	memoryFieldWriteMemRefImpureReceiver	pending	diamond	
+taclets	EvaluationOrder	storageIndexWriteRootRefImpureReceiver	pending	box	
+taclets	EvaluationOrder	storageIndexWriteStorageRefImpureReceiver	pending	box	
+taclets	EvaluationOrder	memoryToStorageIndexImpureReceiver	pending	box	
+taclets	EvaluationOrder	memoryIndexWriteMemRefImpureReceiver	pending	diamond	
+taclets	EvaluationOrder	additionLeftImpureRightReadFirst	pending	diamond	
+taclets	EvaluationOrder	additionRightImpure	pending	diamond	
+taclets	EvaluationOrder	additionBothOperandsImpure	pending	diamond	
+taclets	EvaluationOrder	subtractionLeftImpureRightReadFirst	pending	diamond	
+taclets	EvaluationOrder	lessThanLeftImpureRightReadFirst	pending	diamond	
+taclets	EvaluationOrder	indexWriteBothImpureStorageRef	pending	box	
+taclets	EvaluationOrder	indexWriteBothImpureMemToStorage	pending	box	
+taclets	EvaluationOrder	indexWriteBothImpureMemoryValue	pending	diamond	
+taclets	EvaluationOrder	indexWriteBothImpureMemRef	pending	diamond	
+taclets	EvaluationOrder	memoryIndexWriteStorageRefImpureIndex	pending	diamond	
+taclets	EvaluationOrder	storageIndexMappingPostincrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	storageIndexMappingPostdecrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	storageIndexArrayPostincrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	storageIndexArrayPostdecrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	memoryIndexArrayPostincrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	memoryIndexArrayPostdecrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	localAssignPostincrementSelf	pending	diamond	
+taclets	EvaluationOrder	localAssignPostdecrementSelf	pending	diamond	
+taclets	EvaluationOrder	localAssignPostincrementOther	pending	diamond	
+taclets	EvaluationOrder	storageIndexAddAssignStorageKey	pending	diamond	
+taclets	EvaluationOrder	storageIndexSubAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	storageIndexMulAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	storageIndexDivAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	storageIndexModAssignImpureIndex	pending	box	
+taclets	EvaluationOrder	storageIndexAddAssignImpureReceiverAndIndex	pending	box	
+taclets	EvaluationOrder	memoryIndexAddAssignMemoryKey	pending	diamond	
+taclets	EvaluationOrder	memoryIndexSubAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	memoryIndexMulAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	memoryIndexDivAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	memoryIndexModAssignImpureIndex	pending	diamond	
+taclets	Expressions	additionBothStorage	pending	diamond	
+taclets	Expressions	additionSimple	pending	diamond	
+taclets	Expressions	additionStorageRead	pending	diamond	
+taclets	Expressions	divisionSimple	pending	diamond	
+taclets	Expressions	greaterEqualSimple	pending	diamond	
+taclets	Expressions	greaterThanSimple	pending	diamond	
+taclets	Expressions	lessEqualSimple	pending	diamond	
+taclets	Expressions	lessThanSimple	pending	diamond	
+taclets	Expressions	logicalAndSimple	pending	diamond	
+taclets	Expressions	logicalAndShortCircuitRhs	pending	diamond	
+taclets	Expressions	logicalAndStorageAssignment	pending	diamond; for all left	
+taclets	Expressions	logicalOrStorageAssignment	pending	diamond; for all left	
+taclets	Expressions	unprovableStorageShortCircuitMutation	pending	diamond	
+taclets	Expressions	logicalNotSimple	pending	diamond	
+taclets	Expressions	logicalOrSimple	pending	diamond	
+taclets	Expressions	logicalOrShortCircuitRhs	pending	diamond	
+taclets	Expressions	ternaryCaptureCond	pending	diamond	
+taclets	Expressions	ternaryToIf	pending	diamond	
+taclets	Expressions	ifUnfold	pending	diamond	
+taclets	Expressions	ifElseUnfold	pending	diamond	
+taclets	Expressions	ifSplit	pending	diamond	
+taclets	Expressions	ifElseSplit	pending	diamond	
+taclets	Expressions	ifTrue	pending	diamond	
+taclets	Expressions	ifFalse	pending	diamond	
+taclets	Expressions	ifElseTrue	pending	diamond	
+taclets	Expressions	ifElseFalse	pending	diamond	
+taclets	Expressions	ifElseNegated	pending	diamond	
+taclets	Expressions	moduloSimple	pending	diamond	
+taclets	Expressions	multiplicationSimple	pending	diamond	
+taclets	Expressions	notEqualSimple	pending	diamond	
+taclets	Expressions	powerSimple	pending	diamond	
+taclets	Expressions	unprovableZeroPowerWideExponent	pending	diamond	
+taclets	Expressions	unprovableShiftLeftKeepsWideValue	pending	diamond	
+taclets	Expressions	subtractionSimple	pending	diamond	
+taclets	Expressions	subtractionStorageRead	pending	diamond	
+taclets	Expressions	unaryMinusSimple	pending	box; for all x	
+taclets	Expressions	uninitialisedLocalsAreDefault	pending	diamond	
+taclets	Expressions	arithmeticAssignmentValues	pending	diamond	
+taclets	Expressions	arithmeticDiscardKeepsSideEffects	pending	diamond	
+taclets	Expressions	arithmeticDiscardKeepsZeroDivisorRevert	pending	box	
+taclets	Expressions	arithmeticRemainderBoundAllSigns	pending	box; for all numerator, denominator	
+taclets	Expressions	testUnsignedParameterNonnegative	pending	diamond; for all x	
+taclets	Expressions	additionStorageWrite	pending	box; for all x, y	
+taclets	Expressions	localArithmeticInRange	pending	box; for all x	
+taclets	Expressions	signedUnaryMinusInRange	pending	box; for all x	
+taclets	Expressions	numberLiteralForms	pending	diamond	
+taclets	Expressions	literalRationalFolded	pending	diamond	
+taclets	Expressions	literalRationalConstant	pending	diamond	
+taclets	Expressions	literalLongConstantFolded	pending	diamond	
+taclets	Expressions	localAddAssign	pending	diamond	
+taclets	Expressions	localMulAssign	pending	diamond	
+taclets	Expressions	localDivAssign	pending	diamond	
+taclets	Expressions	localModAssign	pending	diamond	
+taclets	Expressions	localPostincrement	pending	diamond	
+taclets	Expressions	localPreincrementAssign	pending	diamond	
+taclets	Expressions	localPostdecrement	pending	diamond	
+taclets	Expressions	localPredecrement	pending	diamond	
+taclets	Expressions	localDeclPostdecrement	pending	diamond	
+taclets	Expressions	localDeclPredecrement	pending	diamond	
+taclets	Expressions	subAssignValueRhsCapture	pending	diamond	
+taclets	Expressions	mulAssignValueRhsCapture	pending	diamond	
+taclets	Expressions	divAssignValueRhsCapture	pending	diamond	
+taclets	Expressions	modAssignValueRhsCapture	pending	diamond	
+taclets	Expressions	addAssignStoragePathRhsCapture	pending	diamond	
+taclets	Expressions	subAssignStoragePathRhsCapture	pending	diamond	
+taclets	Expressions	mulAssignStoragePathRhsCapture	pending	diamond	
+taclets	Expressions	divAssignStoragePathRhsCapture	pending	diamond	
+taclets	Expressions	modAssignStoragePathRhsCapture	pending	diamond	
+taclets	Expressions	addAssignMemoryPathRhsCapture	pending	diamond	
+taclets	Expressions	subAssignMemoryPathRhsCapture	pending	diamond	
+taclets	Expressions	mulAssignMemoryPathRhsCapture	pending	diamond	
+taclets	Expressions	divAssignMemoryPathRhsCapture	pending	diamond	
+taclets	Expressions	modAssignMemoryPathRhsCapture	pending	diamond	
+taclets	Expressions	boolInequalityCaptureLhs	pending	diamond	
+taclets	Expressions	boolInequalityCaptureRhs	pending	diamond	
+taclets	Expressions	greaterThanCaptureRhs	pending	diamond	
+taclets	Expressions	greaterEqualCaptureLhs	pending	diamond	
+taclets	Expressions	greaterEqualCaptureRhs	pending	diamond	
+taclets	Expressions	lessEqualCaptureLhs	pending	diamond	
+taclets	Expressions	lessEqualCaptureRhs	pending	diamond	
+taclets	Expressions	logicalNotCapture	pending	diamond	
+taclets	Expressions	unaryMinusCapture	pending	diamond	
+taclets	Expressions	multiplicationUnfoldLeft	pending	diamond	
+taclets	Expressions	multiplicationUnfoldRight	pending	diamond	
+taclets	Expressions	divisionUnfoldLeft	pending	diamond	
+taclets	Expressions	divisionUnfoldRight	pending	diamond	
+taclets	Expressions	moduloUnfoldLeft	pending	diamond	
+taclets	Expressions	moduloUnfoldRight	pending	diamond	
+taclets	Expressions	signedDivisionTruncates	pending	diamond	
+taclets	Expressions	signedModuloTakesDividendSign	pending	diamond	
+taclets	Expressions	signedDivisionNegativeDividendBounds	pending	box; for all x, y	
+taclets	Expressions	signedDivisionNegativeDivisorBounds	pending	box; for all x, y	
+taclets	Expressions	powerSymbolicBase	pending	box; for all x	
+taclets	Expressions	shiftSymbolicAmount	pending	box; for all x, n	
+taclets	Expressions	powerUnfoldLeft	pending	diamond	
+taclets	Expressions	powerUnfoldRight	pending	diamond	
+taclets	Expressions	powerUnfoldLeftNarrowExponent	pending	diamond	
+taclets	Expressions	powerUnfoldRightNarrowExponent	pending	diamond	
+taclets	Expressions	subtractionUnfoldRight	pending	diamond	
+taclets	Expressions	parenthesizedRightOperand	pending	diamond	
+taclets	Expressions	parenthesizedLeftOperand	pending	diamond	
+taclets	Expressions	parenthesizedCondition	pending	diamond	
+taclets	Expressions	ternaryToIfStorage	pending	diamond	
+taclets	Expressions	ternaryStatementCaptureCond	pending	diamond	
+taclets	Expressions	ternaryStatementToIf	pending	diamond	
+taclets	Expressions	bitOrValue	pending	diamond	
+taclets	Expressions	bitOrNonSimpleOperands	pending	diamond	
+taclets	Expressions	localBitwiseAssign	pending	diamond	
+taclets	Expressions	localBitwiseAssignNonSimple	pending	diamond	
+taclets	Expressions	localBitwiseAssignValue	pending	diamond	
+taclets	Expressions	discardedOperators	pending	diamond	
+taclets	Loops	whileCountsUp	pending	diamond	
+taclets	Loops	whileBodyDeclaresLocal	pending	diamond	
+taclets	Loops	whileBreakLeavesLoop	pending	diamond	
+taclets	Loops	whileContinueSkipsRest	pending	diamond	
+taclets	Loops	forContinueStillUpdates	pending	diamond	
+taclets	Loops	forBreakKeepsCounter	pending	diamond	
+taclets	Loops	doWhileRunsBodyFirst	pending	diamond	
+taclets	Loops	forWritesStorageArray	pending	box	
+taclets	Loops	returnLeavesNestedLoops	pending	diamond	
+taclets	Loops	invariantCountsToBound	pending	box; for all n	
+taclets	Loops	invariantForCountsArrayLength	pending	diamond	
+taclets	Loops	invariantClosedFormSum	pending	diamond	
+taclets	Loops	invariantBreakLeavesInvariantRange	pending	box; for all n	
+taclets	Loops	invariantForContinueRunsUpdate	pending	box; for all n	
+taclets	Loops	invariantForBreakSkipsUpdate	pending	box; for all n	
+taclets	Loops	unprovableInvariantBreakPostcondition	pending	box; for all n	
+taclets	Loops	unprovableInvariantForContinueUpdate	pending	box; for all n	
 taclets	Loops	invariantConditionSideEffect	unsupported	box	Loops.sol:206: i++ < 3: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
 taclets	Loops	invariantConditionStorageSideEffect	unsupported	box	Loops.sol:215: ++total < 3: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
 taclets	Loops	unprovableInvariantConditionSideEffect	unsupported	box	Loops.sol:224: i++ < 3: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
 taclets	Loops	unprovableInvariantConditionStorageSideEffect	unsupported	box	Loops.sol:233: ++total < 3: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
-taclets	Loops	invariantVariantSkipsBreakIteration	pending	diamond; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
+taclets	Loops	invariantVariantSkipsBreakIteration	pending	diamond; for all n	
 taclets	Loops	invariantVariantConditionSideEffect	unsupported	diamond	Loops.sol:253: i++ < 3: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
 taclets	Loops	invariantVariantNegativeAtExit	unsupported	diamond	Loops.sol:262: a int where a uint is expected
 taclets	Loops	unprovableVariantConditionLowersBodyRestores	unsupported	diamond	Loops.sol:273: −−i == 0: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
-taclets	Loops	invariantDiamondBreakOutsideInvariant	pending	diamond; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantDiamondForBreakOutsideInvariant	pending	diamond; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	unprovableInvariantDiamondBreakPostcondition	pending	diamond; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	unprovableVariantUnreachableBreak	pending	diamond; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantOverStorageWrites	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantQuantifiedOverPrefix	pending	box	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantCalleeModifierWritesMemory	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantCalleeModifierReadsMemory	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantDoWhileExitsAtBound	pending	box	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantDoWhileCounter	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantDoWhileConditionReadsBodyFlag	pending	box	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantDoWhileBreakInFirstIteration	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantReturnLeavesLoop	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantReturnFromNestedLoop	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantDoWhileContinueInFirstIteration	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantDoWhileReturn	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantInInternalHelper	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantPureCallKeepsStorage	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantViewCallKeepsStorage	pending	box; for all n	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantInModifier	pending	diamond	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Loops	invariantQuantifiedOverUintPrefix	pending	specified	no `Solidity/Taclets/Loops/Report.lean` yet
-taclets	Memory	memoryWriteFromStoragePath	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	storagePushMemoryPathArgument	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	storagePushMemoryValueArgument	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryDeepField	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldAddAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldSubAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldMulAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldDivAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldModAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldAddAssignUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldAddAssignNse	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPreincrement	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPostincrement	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPredecrement	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPostdecrement	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPreincrementAssignment	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPostincrementAssignment	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPredecrementAssignment	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPostdecrementAssignment	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPreincrementUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldAlias	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldReferenceAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	newArrayLengthUnfold	pending	diamond; for all n	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	newArrayLengthUnfoldField	pending	diamond; for all n	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayAddAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArraySubAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayMulAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayDivAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayModAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayAddAssignUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPreincrementUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPreincrement	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPostdecrement	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPostincrementAssignment	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPredecrementAssignment	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexWriteNse	pending	box; for all i, lhs, rhs	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryRootAlias	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryRootDeleteFresh	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryStructArrayIndex	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryToStorage	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryToStorageIndexMappingCopyRootExample	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryToStorageIndexArrayCopyRootExample	pending	box	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryToStorageIndexArrayCopyRootOutOfBoundsReverts	pending	box	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	storageToMemory	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryAliasing	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryDeleteAlias	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryDeleteIdentityFieldFreshensSlot	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryDeletePrimitiveField	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryFieldShallowCopy	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryRootAlias	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryRootDeleteRebindsOnlyLocal	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryToStorageCopyComplexSource	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryToStorageCopyComplexTarget	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryToStorageCopyField	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryToStorageCopyRoot	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryTokenArrayAuxiliaryCases	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryUintArrayAuxiliaryCases	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryUintArrayPostdecrement	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryUintArrayPostincrement	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryUintArrayPredecrement	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryStructFixedMemberLength	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryFixedArrayLength	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryNestedFixedArrayLength	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testMemoryDynamicArrayDefaultLength	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testStorageToMemoryCopyComplexPath	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testStorageToMemoryCopyField	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	testStorageToMemoryCopyRoot	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	fixedArrayCopyFromMemory	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	storageArrayCopyShorterFromMemory	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryStructArrayCopyShorterIntoLonger	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	storageArrayCopyToMemory	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
+taclets	Loops	invariantDiamondBreakOutsideInvariant	pending	diamond; for all n	
+taclets	Loops	invariantDiamondForBreakOutsideInvariant	pending	diamond; for all n	
+taclets	Loops	unprovableInvariantDiamondBreakPostcondition	pending	diamond; for all n	
+taclets	Loops	unprovableVariantUnreachableBreak	pending	diamond; for all n	
+taclets	Loops	invariantOverStorageWrites	pending	box; for all n	
+taclets	Loops	invariantQuantifiedOverPrefix	pending	box	
+taclets	Loops	invariantCalleeModifierWritesMemory	pending	box; for all n	
+taclets	Loops	invariantCalleeModifierReadsMemory	pending	box; for all n	
+taclets	Loops	invariantDoWhileExitsAtBound	pending	box	
+taclets	Loops	invariantDoWhileCounter	pending	box; for all n	
+taclets	Loops	invariantDoWhileConditionReadsBodyFlag	pending	box	
+taclets	Loops	invariantDoWhileBreakInFirstIteration	pending	box; for all n	
+taclets	Loops	invariantReturnLeavesLoop	pending	box; for all n	
+taclets	Loops	invariantReturnFromNestedLoop	pending	box; for all n	
+taclets	Loops	invariantDoWhileContinueInFirstIteration	pending	box; for all n	
+taclets	Loops	invariantDoWhileReturn	pending	box; for all n	
+taclets	Loops	invariantInInternalHelper	pending	box; for all n	
+taclets	Loops	invariantPureCallKeepsStorage	pending	box; for all n	
+taclets	Loops	invariantViewCallKeepsStorage	pending	box; for all n	
+taclets	Loops	invariantInModifier	pending	diamond	
+taclets	Loops	invariantQuantifiedOverUintPrefix	pending	specified	
+taclets	Memory	memoryWriteFromStoragePath	pending	diamond	
+taclets	Memory	storagePushMemoryPathArgument	pending	diamond	
+taclets	Memory	storagePushMemoryValueArgument	pending	diamond	
+taclets	Memory	memoryDeepField	pending	diamond	
+taclets	Memory	memoryFieldAddAssign	pending	diamond	
+taclets	Memory	memoryFieldSubAssign	pending	diamond	
+taclets	Memory	memoryFieldMulAssign	pending	diamond	
+taclets	Memory	memoryFieldDivAssign	pending	diamond	
+taclets	Memory	memoryFieldModAssign	pending	diamond	
+taclets	Memory	memoryFieldAddAssignUnfold	pending	diamond	
+taclets	Memory	memoryFieldAddAssignNse	pending	diamond	
+taclets	Memory	memoryFieldPreincrement	pending	diamond	
+taclets	Memory	memoryFieldPostincrement	pending	diamond	
+taclets	Memory	memoryFieldPredecrement	pending	diamond	
+taclets	Memory	memoryFieldPostdecrement	pending	diamond	
+taclets	Memory	memoryFieldPreincrementAssignment	pending	diamond	
+taclets	Memory	memoryFieldPostincrementAssignment	pending	diamond	
+taclets	Memory	memoryFieldPredecrementAssignment	pending	diamond	
+taclets	Memory	memoryFieldPostdecrementAssignment	pending	diamond	
+taclets	Memory	memoryFieldPreincrementUnfold	pending	diamond	
+taclets	Memory	memoryFieldAlias	pending	diamond	
+taclets	Memory	memoryFieldReferenceAssign	pending	diamond	
+taclets	Memory	newArrayLengthUnfold	pending	diamond; for all n	
+taclets	Memory	newArrayLengthUnfoldField	pending	diamond; for all n	
+taclets	Memory	memoryIndexArrayAddAssign	pending	diamond	
+taclets	Memory	memoryIndexArraySubAssign	pending	diamond	
+taclets	Memory	memoryIndexArrayMulAssign	pending	diamond	
+taclets	Memory	memoryIndexArrayDivAssign	pending	diamond	
+taclets	Memory	memoryIndexArrayModAssign	pending	diamond	
+taclets	Memory	memoryIndexArrayAddAssignUnfold	pending	diamond	
+taclets	Memory	memoryIndexArrayPreincrementUnfold	pending	diamond	
+taclets	Memory	memoryIndexArrayPreincrement	pending	diamond	
+taclets	Memory	memoryIndexArrayPostdecrement	pending	diamond	
+taclets	Memory	memoryIndexArrayPostincrementAssignment	pending	diamond	
+taclets	Memory	memoryIndexArrayPredecrementAssignment	pending	diamond	
+taclets	Memory	memoryIndexWriteNse	pending	box; for all i, lhs, rhs	
+taclets	Memory	memoryRootAlias	pending	diamond	
+taclets	Memory	memoryRootDeleteFresh	pending	diamond	
+taclets	Memory	memoryStructArrayIndex	pending	diamond	
+taclets	Memory	memoryToStorage	pending	diamond	
+taclets	Memory	memoryToStorageIndexMappingCopyRootExample	pending	diamond	
+taclets	Memory	memoryToStorageIndexArrayCopyRootExample	pending	box	
+taclets	Memory	memoryToStorageIndexArrayCopyRootOutOfBoundsReverts	pending	box	
+taclets	Memory	storageToMemory	pending	diamond	
+taclets	Memory	testMemoryAliasing	pending	diamond	
+taclets	Memory	testMemoryDeleteAlias	pending	diamond	
+taclets	Memory	testMemoryDeleteIdentityFieldFreshensSlot	pending	diamond	
+taclets	Memory	testMemoryDeletePrimitiveField	pending	diamond	
+taclets	Memory	testMemoryFieldShallowCopy	pending	diamond	
+taclets	Memory	testMemoryRootAlias	pending	diamond	
+taclets	Memory	testMemoryRootDeleteRebindsOnlyLocal	pending	diamond	
+taclets	Memory	testMemoryToStorageCopyComplexSource	pending	diamond	
+taclets	Memory	testMemoryToStorageCopyComplexTarget	pending	diamond	
+taclets	Memory	testMemoryToStorageCopyField	pending	diamond	
+taclets	Memory	testMemoryToStorageCopyRoot	pending	diamond	
+taclets	Memory	testMemoryTokenArrayAuxiliaryCases	pending	diamond	
+taclets	Memory	testMemoryUintArrayAuxiliaryCases	pending	diamond	
+taclets	Memory	testMemoryUintArrayPostdecrement	pending	diamond	
+taclets	Memory	testMemoryUintArrayPostincrement	pending	diamond	
+taclets	Memory	testMemoryUintArrayPredecrement	pending	diamond	
+taclets	Memory	testMemoryStructFixedMemberLength	pending	diamond	
+taclets	Memory	testMemoryFixedArrayLength	pending	diamond	
+taclets	Memory	testMemoryNestedFixedArrayLength	pending	diamond	
+taclets	Memory	testMemoryDynamicArrayDefaultLength	pending	diamond	
+taclets	Memory	testStorageToMemoryCopyComplexPath	pending	diamond	
+taclets	Memory	testStorageToMemoryCopyField	pending	diamond	
+taclets	Memory	testStorageToMemoryCopyRoot	pending	diamond	
+taclets	Memory	fixedArrayCopyFromMemory	pending	diamond	
+taclets	Memory	storageArrayCopyShorterFromMemory	pending	diamond	
+taclets	Memory	memoryStructArrayCopyShorterIntoLonger	pending	diamond	
+taclets	Memory	storageArrayCopyToMemory	pending	diamond	
 taclets	Memory	storageMatrixCopyToMemory	unsupported	diamond	Memory.sol:652: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
-taclets	Memory	memoryDynamicArrayDeleteRebindsOnlyLocal	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFixedArrayDeleteReadsZero	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
+taclets	Memory	memoryDynamicArrayDeleteRebindsOnlyLocal	pending	diamond	
+taclets	Memory	memoryFixedArrayDeleteReadsZero	pending	diamond	
 taclets	Memory	memoryStructPushAfterPopReadsZero	unsupported	diamond	Memory.sol:679: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
 taclets	Memory	memoryStructCopyIntoStructArrayElementClearsOld	unsupported	diamond	Memory.sol:692: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
-taclets	Memory	memoryNestedStructArrayElementDeleteReadsZero	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryDeclDefault	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryArrayIndex	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryNewIntoStructField	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryNewIntoNestedField	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryNewIntoIndex	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	storageNewIntoField	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexWriteStorageRefRhsCapture	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexWriteStorageStructCopy	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexWriteStorageRefOutOfBoundsReverts	pending	box	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexWriteStorageRefSourceOutOfBoundsReverts	pending	box	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexWriteMemRefRhsCapture	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexDeleteNonSimpleIndexCapture	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldSubAssignUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldMulAssignUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldDivAssignUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldModAssignUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPostincrementUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPredecrementUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPostdecrementUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldDeleteUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldReadUnfoldResult	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexReadUnfoldResult	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArraySubAssignUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayMulAssignUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayDivAssignUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayModAssignUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPostincrementUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPredecrementUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPostdecrementUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayDeleteUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPostincrement	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPredecrement	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPreincrementAssignment	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexArrayPostdecrementAssignment	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPreincrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPostincrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPredecrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldPostdecrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexPreincrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexPostincrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexPredecrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexPostdecrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryFieldRead_unfold_rightSndRootResult	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryIndexRead_unfold_rightSndRootResult	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryBitwiseAssign	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryCallResultIndex	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryElementToStorageRoot	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryElementToStorageField	pending	diamond	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Memory	memoryElementToStorageIndex	pending	box	no `Solidity/Taclets/Memory/Report.lean` yet
-taclets	Modifiers	modifierCallsInternalFunction	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierLocalsArePerApplication	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierRepeatedReturnAndLocals	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierReentersArguments	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierSkippedPlaceholder	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierTakenPlaceholder	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierReturnResumesOuterSuffix	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierLoopBodyReturnStaysInFrame	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierWhileJumps	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierDoWhileJumps	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierArgument	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierResumesAfterReturn	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierFirstListedOutermost	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	Modifiers	modifierOnObligation	pending	diamond	no `Solidity/Taclets/Modifiers/Report.lean` yet
-taclets	NestedArrays	fixedMatrixStorageToMemoryIsDeep	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	fixedMatrixMemoryToStorageIsDeep	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	fixedMatrixSharedMemoryRowsCopyApart	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	dynamicMatrixMemoryToStorageIsDeep	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	dynamicMatrixSharedMemoryRowsCopyApart	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
+taclets	Memory	memoryNestedStructArrayElementDeleteReadsZero	pending	diamond	
+taclets	Memory	memoryDeclDefault	pending	diamond	
+taclets	Memory	memoryArrayIndex	pending	diamond	
+taclets	Memory	memoryNewIntoStructField	pending	diamond	
+taclets	Memory	memoryNewIntoNestedField	pending	diamond	
+taclets	Memory	memoryNewIntoIndex	pending	diamond	
+taclets	Memory	storageNewIntoField	pending	diamond	
+taclets	Memory	memoryIndexWriteStorageRefRhsCapture	pending	diamond	
+taclets	Memory	memoryIndexWriteStorageStructCopy	pending	diamond	
+taclets	Memory	memoryIndexWriteStorageRefOutOfBoundsReverts	pending	box	
+taclets	Memory	memoryIndexWriteStorageRefSourceOutOfBoundsReverts	pending	box	
+taclets	Memory	memoryIndexWriteMemRefRhsCapture	pending	diamond	
+taclets	Memory	memoryIndexDeleteNonSimpleIndexCapture	pending	diamond	
+taclets	Memory	memoryFieldSubAssignUnfold	pending	diamond	
+taclets	Memory	memoryFieldMulAssignUnfold	pending	diamond	
+taclets	Memory	memoryFieldDivAssignUnfold	pending	diamond	
+taclets	Memory	memoryFieldModAssignUnfold	pending	diamond	
+taclets	Memory	memoryFieldPostincrementUnfold	pending	diamond	
+taclets	Memory	memoryFieldPredecrementUnfold	pending	diamond	
+taclets	Memory	memoryFieldPostdecrementUnfold	pending	diamond	
+taclets	Memory	memoryFieldDeleteUnfold	pending	diamond	
+taclets	Memory	memoryFieldReadUnfoldResult	pending	diamond	
+taclets	Memory	memoryIndexReadUnfoldResult	pending	diamond	
+taclets	Memory	memoryIndexArraySubAssignUnfold	pending	diamond	
+taclets	Memory	memoryIndexArrayMulAssignUnfold	pending	diamond	
+taclets	Memory	memoryIndexArrayDivAssignUnfold	pending	diamond	
+taclets	Memory	memoryIndexArrayModAssignUnfold	pending	diamond	
+taclets	Memory	memoryIndexArrayPostincrementUnfold	pending	diamond	
+taclets	Memory	memoryIndexArrayPredecrementUnfold	pending	diamond	
+taclets	Memory	memoryIndexArrayPostdecrementUnfold	pending	diamond	
+taclets	Memory	memoryIndexArrayDeleteUnfold	pending	diamond	
+taclets	Memory	memoryIndexArrayPostincrement	pending	diamond	
+taclets	Memory	memoryIndexArrayPredecrement	pending	diamond	
+taclets	Memory	memoryIndexArrayPreincrementAssignment	pending	diamond	
+taclets	Memory	memoryIndexArrayPostdecrementAssignment	pending	diamond	
+taclets	Memory	memoryFieldPreincrementAssignmentUnfold	pending	diamond	
+taclets	Memory	memoryFieldPostincrementAssignmentUnfold	pending	diamond	
+taclets	Memory	memoryFieldPredecrementAssignmentUnfold	pending	diamond	
+taclets	Memory	memoryFieldPostdecrementAssignmentUnfold	pending	diamond	
+taclets	Memory	memoryIndexPreincrementAssignmentUnfold	pending	diamond	
+taclets	Memory	memoryIndexPostincrementAssignmentUnfold	pending	diamond	
+taclets	Memory	memoryIndexPredecrementAssignmentUnfold	pending	diamond	
+taclets	Memory	memoryIndexPostdecrementAssignmentUnfold	pending	diamond	
+taclets	Memory	memoryFieldRead_unfold_rightSndRootResult	pending	diamond	
+taclets	Memory	memoryIndexRead_unfold_rightSndRootResult	pending	diamond	
+taclets	Memory	memoryBitwiseAssign	pending	diamond	
+taclets	Memory	memoryCallResultIndex	pending	diamond	
+taclets	Memory	memoryElementToStorageRoot	pending	diamond	
+taclets	Memory	memoryElementToStorageField	pending	diamond	
+taclets	Memory	memoryElementToStorageIndex	pending	box	
+taclets	Modifiers	modifierCallsInternalFunction	pending	diamond	
+taclets	Modifiers	modifierLocalsArePerApplication	pending	diamond	
+taclets	Modifiers	modifierRepeatedReturnAndLocals	pending	diamond	
+taclets	Modifiers	modifierReentersArguments	pending	diamond	
+taclets	Modifiers	modifierSkippedPlaceholder	pending	diamond	
+taclets	Modifiers	modifierTakenPlaceholder	pending	diamond	
+taclets	Modifiers	modifierReturnResumesOuterSuffix	pending	diamond	
+taclets	Modifiers	modifierLoopBodyReturnStaysInFrame	pending	diamond	
+taclets	Modifiers	modifierWhileJumps	pending	diamond	
+taclets	Modifiers	modifierDoWhileJumps	pending	diamond	
+taclets	Modifiers	modifierArgument	pending	diamond	
+taclets	Modifiers	modifierResumesAfterReturn	pending	diamond	
+taclets	Modifiers	modifierFirstListedOutermost	pending	diamond	
+taclets	Modifiers	modifierOnObligation	pending	diamond	
+taclets	NestedArrays	fixedMatrixStorageToMemoryIsDeep	pending	diamond	
+taclets	NestedArrays	fixedMatrixMemoryToStorageIsDeep	pending	diamond	
+taclets	NestedArrays	fixedMatrixSharedMemoryRowsCopyApart	pending	diamond	
+taclets	NestedArrays	dynamicMatrixMemoryToStorageIsDeep	pending	diamond	
+taclets	NestedArrays	dynamicMatrixSharedMemoryRowsCopyApart	pending	diamond	
 taclets	NestedArrays	fixedMatrixIntoDynamicMatrix	unsupported	diamond	NestedArrays.sol:102: an array copy changes its element type
-taclets	NestedArrays	fixedOuterIntoDynamicOuter	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	fixedMemoryMatrixIntoDynamicRows	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	shorterFixedOuterEmptiesDynamicRow	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
+taclets	NestedArrays	fixedOuterIntoDynamicOuter	pending	diamond	
+taclets	NestedArrays	fixedMemoryMatrixIntoDynamicRows	pending	diamond	
+taclets	NestedArrays	shorterFixedOuterEmptiesDynamicRow	pending	diamond	
 taclets	NestedArrays	nestedFixedCopyClearsInnerAndOuterTails	unsupported	diamond	NestedArrays.sol:166: an array copy changes its element type
-taclets	NestedArrays	cubeStorageCopyIsDeep	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	cubeRowCopyIsDeep	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	cubeStorageToMemoryIsDeep	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	cubeMemoryToStorageIsDeep	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	dynamicCubeStorageToMemoryIsDeep	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	dynamicCubeMemoryToStorageIsDeep	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	dynamicCubeSharedMemoryRowsCopyApart	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	dynamicCubeDeleteResetsEveryLevel	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	NestedArrays	dynamicCubePushCopiesNestedElement	pending	diamond	no `Solidity/Taclets/NestedArrays/Report.lean` yet
-taclets	Payments	transferToOwner	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	Payments	transferUnfoldReceiver	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	Payments	transferUnfoldArgument	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	Payments	sendToOwner	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	Payments	sendUnfoldReceiver	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	Payments	sendUnfoldArgument	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	Payments	transferUnfundedKeepsStorage	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	Payments	sendFailureIsNoRevert	pending	diamond	no `Solidity/Taclets/Payments/Report.lean` yet
+taclets	NestedArrays	cubeStorageCopyIsDeep	pending	diamond	
+taclets	NestedArrays	cubeRowCopyIsDeep	pending	diamond	
+taclets	NestedArrays	cubeStorageToMemoryIsDeep	pending	diamond	
+taclets	NestedArrays	cubeMemoryToStorageIsDeep	pending	diamond	
+taclets	NestedArrays	dynamicCubeStorageToMemoryIsDeep	pending	diamond	
+taclets	NestedArrays	dynamicCubeMemoryToStorageIsDeep	pending	diamond	
+taclets	NestedArrays	dynamicCubeSharedMemoryRowsCopyApart	pending	diamond	
+taclets	NestedArrays	dynamicCubeDeleteResetsEveryLevel	pending	diamond	
+taclets	NestedArrays	dynamicCubePushCopiesNestedElement	pending	diamond	
+taclets	Payments	transferToOwner	pending	box	
+taclets	Payments	transferUnfoldReceiver	pending	box	
+taclets	Payments	transferUnfoldArgument	pending	box	
+taclets	Payments	sendToOwner	pending	box	
+taclets	Payments	sendUnfoldReceiver	pending	box	
+taclets	Payments	sendUnfoldArgument	pending	box	
+taclets	Payments	transferUnfundedKeepsStorage	pending	box	
+taclets	Payments	sendFailureIsNoRevert	pending	diamond	
 taclets	Payments	sendDiscardedResult	unsupported	box	Payments.sol:68: the printed text does not parse: <input>:1:53: expected '='
-taclets	Payments	callFailureIsNoRevert	pending	diamond	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	Payments	callUnfoldReceiver	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	Payments	unprovableValueCallKeepsStorage	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	Payments	callToSender	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
+taclets	Payments	callFailureIsNoRevert	pending	diamond	
+taclets	Payments	callUnfoldReceiver	pending	box	
+taclets	Payments	unprovableValueCallKeepsStorage	pending	box	
+taclets	Payments	callToSender	pending	box	
 taclets	Payments	tryCalleePing	skip	skip	Payments.sol:103: tagged `@custom:key skip`
-taclets	Payments	tryCallCatchKeepsState	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
+taclets	Payments	tryCallCatchKeepsState	pending	box	
 taclets	Payments	tryCalleeGet	skip	skip; for all x	Payments.sol:118: tagged `@custom:key skip`
-taclets	Payments	tryCallBindsReturnAndPanicCode	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	Payments	tryCallUnmatchedFailureReverts	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
+taclets	Payments	tryCallBindsReturnAndPanicCode	pending	box	
+taclets	Payments	tryCallUnmatchedFailureReverts	pending	box	
 taclets	Payments	externalCalleeCount	skip	skip	Payments.sol:149: tagged `@custom:key skip`
-taclets	Payments	externalCallKeepsStorage	pending	box	no `Solidity/Taclets/Payments/Report.lean` yet
-taclets	RequireAssert	requireGuardBox	derived	box; for all x	`Solkey.Taclets.RequireAssert.requireGuardBox.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	requireHoldsDiamond	derived	diamond	`Solkey.Taclets.RequireAssert.requireHoldsDiamond.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	requireTrueLiteral	derived	diamond	`Solkey.Taclets.RequireAssert.requireTrueLiteral.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	requireFalseLiteral	derived	box	`Solkey.Taclets.RequireAssert.requireFalseLiteral.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	testStorageComplexReceiverEmptyPush	derived	box	`Solkey.Taclets.RequireAssert.testStorageComplexReceiverEmptyPush.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	storageFieldDecomposition	derived	diamond	`Solkey.Taclets.RequireAssert.storageFieldDecomposition.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	storageFieldDeepValue	derived	diamond	`Solkey.Taclets.RequireAssert.storageFieldDeepValue.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	storageIndexDecomposition	derived	box	`Solkey.Taclets.RequireAssert.storageIndexDecomposition.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	storageIndexRootArray	derived	box	`Solkey.Taclets.RequireAssert.storageIndexRootArray.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	storageFieldDisjointFields	derived	diamond	`Solkey.Taclets.RequireAssert.storageFieldDisjointFields.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	storageFieldDisjointRoots	derived	diamond	`Solkey.Taclets.RequireAssert.storageFieldDisjointRoots.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	memoryAssignForms	derived	diamond	`Solkey.Taclets.RequireAssert.memoryAssignForms.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	memoryDelete	derived	diamond	`Solkey.Taclets.RequireAssert.memoryDelete.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	storageAliasRebindOriginal	derived	diamond	`Solkey.Taclets.RequireAssert.storageAliasRebindOriginal.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	RequireAssert	testSimpleAssert	derived	diamond	`Solkey.Taclets.RequireAssert.testSimpleAssert.proved` (`Solidity/Taclets/RequireAssert/Derived.lean`)
-taclets	Storage	storageAssignmentValueNested	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageAliasRebindAlias	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageDeepFieldPostincrement	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageDeepFieldPreincrement	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldAddAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldCopyStruct	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldCopyValueField	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldDeepDivAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldDeepModAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldDeepMulAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldDeepSubAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldDeepWriteRead	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldDelete	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldDeleteThenCopy	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldDeleteThenCopyDeep	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldDivAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldModAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldMulAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPostdecrementAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPostdecrement	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPostincrementAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPostincrement	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPredecrementAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPredecrement	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPreincrementAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPreincrement	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldReadBindLocal	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldReadStoreRoot	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldSubAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldWriteCaptureSrc	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldWriteRhsCapture	pending	box; for all x, y, z	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageLocalDeclSkip	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootAddAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootCopySource	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootCopyStruct	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootDeleteStruct	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootDeleteThenCopy	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootDelete	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootDisjoint	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootDivAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootModAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootMulAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootMultipleWrites	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootPostdecrementAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootPostincrementAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootPostincrement	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootPredecrement	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootPreincrementAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootPreincrement	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootSubAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootWriteRhsCapture	pending	box; for all x, y, z	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testDeleteLocalValue	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testNestedStorageWrites	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testStorageAliases	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testStorageDeletePaperCase	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testStorageFieldDeepCopy	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testStorageMapReadWriteAndDelete	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testStorageMapStructCopy	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testDeleteKeepsMappingElementEntries	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testStorageRootDeepCopy	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testStorageStructDeleteSkipsMappingMember	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testStorageWriteAndRead	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageShorterStaticCopyClearsTail	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testShiftRightNegativeRoundsDown	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testShiftLeftFitsUint8	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testShiftNonSimpleLeftOperand	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootReadWrite	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldWriteRead	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldDeepAddAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldGlobalAge	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageAliasWrite	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageBoolRootReadWrite	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageBoolRootCopy	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageBoolFieldRead	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageBoolMappingRead	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageBoolArrayRead	pending	box	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageBoolFieldStoreRoot	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFixedLengthStoreRoot	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testCopyRootKeepsValueMembers	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testCopyFieldNested	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testCopyOfCopy	pending	box	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testCopyIntoMappingEntry	pending	box; for all k	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testCopyArrayMemberElements	pending	box	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testCopyPrimitiveRoot	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testCopyStoreRootFromField	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testCopyStoreRootFromIndex	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	testPushCopyThenDeleteTarget	pending	box	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	nestedMappingWriteRead	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	nestedMappingRowAlias	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	arrayOfMappingsIndex	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	specArrayOfMappingsElement	pending	specified	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	specExistsWitnessBoundedByLength	pending	specified	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	mappingOfLedgerMember	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	mappingPointerTernary	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	mappingReadAsKey	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	memoryFieldAsMappingKey	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	mappingEntryThroughMemoryToMappingEntry	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	boolKeyMapping	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	boolIsTrueOrFalse	pending	diamond; for all b	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	boolKeyMappingSymbolicKey	pending	diamond; for all b	no `Solidity/Taclets/Storage/Report.lean` yet
+taclets	Payments	externalCallKeepsStorage	pending	box	
+taclets	RequireAssert	requireGuardBox	derived	box; for all x	
+taclets	RequireAssert	requireHoldsDiamond	derived	diamond	
+taclets	RequireAssert	requireTrueLiteral	derived	diamond	
+taclets	RequireAssert	requireFalseLiteral	derived	box	
+taclets	RequireAssert	testStorageComplexReceiverEmptyPush	derived	box	
+taclets	RequireAssert	storageFieldDecomposition	derived	diamond	
+taclets	RequireAssert	storageFieldDeepValue	derived	diamond	
+taclets	RequireAssert	storageIndexDecomposition	derived	box	
+taclets	RequireAssert	storageIndexRootArray	derived	box	
+taclets	RequireAssert	storageFieldDisjointFields	derived	diamond	
+taclets	RequireAssert	storageFieldDisjointRoots	derived	diamond	
+taclets	RequireAssert	memoryAssignForms	derived	diamond	
+taclets	RequireAssert	memoryDelete	derived	diamond	
+taclets	RequireAssert	storageAliasRebindOriginal	derived	diamond	
+taclets	RequireAssert	testSimpleAssert	derived	diamond	
+taclets	Storage	storageAssignmentValueNested	pending	diamond	
+taclets	Storage	storageAliasRebindAlias	pending	diamond	
+taclets	Storage	storageDeepFieldPostincrement	pending	diamond	
+taclets	Storage	storageDeepFieldPreincrement	pending	diamond	
+taclets	Storage	storageFieldAddAssign	pending	diamond	
+taclets	Storage	storageFieldCopyStruct	pending	diamond	
+taclets	Storage	storageFieldCopyValueField	pending	diamond	
+taclets	Storage	storageFieldDeepDivAssign	pending	diamond	
+taclets	Storage	storageFieldDeepModAssign	pending	diamond	
+taclets	Storage	storageFieldDeepMulAssign	pending	diamond	
+taclets	Storage	storageFieldDeepSubAssign	pending	diamond	
+taclets	Storage	storageFieldDeepWriteRead	pending	diamond	
+taclets	Storage	storageFieldDelete	pending	diamond	
+taclets	Storage	storageFieldDeleteThenCopy	pending	diamond	
+taclets	Storage	storageFieldDeleteThenCopyDeep	pending	diamond	
+taclets	Storage	storageFieldDivAssign	pending	diamond	
+taclets	Storage	storageFieldModAssign	pending	diamond	
+taclets	Storage	storageFieldMulAssign	pending	diamond	
+taclets	Storage	storageFieldPostdecrementAssign	pending	diamond	
+taclets	Storage	storageFieldPostdecrement	pending	diamond	
+taclets	Storage	storageFieldPostincrementAssign	pending	diamond	
+taclets	Storage	storageFieldPostincrement	pending	diamond	
+taclets	Storage	storageFieldPredecrementAssign	pending	diamond	
+taclets	Storage	storageFieldPredecrement	pending	diamond	
+taclets	Storage	storageFieldPreincrementAssign	pending	diamond	
+taclets	Storage	storageFieldPreincrement	pending	diamond	
+taclets	Storage	storageFieldReadBindLocal	pending	diamond	
+taclets	Storage	storageFieldReadStoreRoot	pending	diamond	
+taclets	Storage	storageFieldSubAssign	pending	diamond	
+taclets	Storage	storageFieldWriteCaptureSrc	pending	diamond	
+taclets	Storage	storageFieldWriteRhsCapture	pending	box; for all x, y, z	
+taclets	Storage	storageLocalDeclSkip	pending	diamond	
+taclets	Storage	storageRootAddAssign	pending	diamond	
+taclets	Storage	storageRootCopySource	pending	diamond	
+taclets	Storage	storageRootCopyStruct	pending	diamond	
+taclets	Storage	storageRootDeleteStruct	pending	diamond	
+taclets	Storage	storageRootDeleteThenCopy	pending	diamond	
+taclets	Storage	storageRootDelete	pending	diamond	
+taclets	Storage	storageRootDisjoint	pending	diamond	
+taclets	Storage	storageRootDivAssign	pending	diamond	
+taclets	Storage	storageRootModAssign	pending	diamond	
+taclets	Storage	storageRootMulAssign	pending	diamond	
+taclets	Storage	storageRootMultipleWrites	pending	diamond	
+taclets	Storage	storageRootPostdecrementAssign	pending	diamond	
+taclets	Storage	storageRootPostincrementAssign	pending	diamond	
+taclets	Storage	storageRootPostincrement	pending	diamond	
+taclets	Storage	storageRootPredecrement	pending	diamond	
+taclets	Storage	storageRootPreincrementAssign	pending	diamond	
+taclets	Storage	storageRootPreincrement	pending	diamond	
+taclets	Storage	storageRootSubAssign	pending	diamond	
+taclets	Storage	storageRootWriteRhsCapture	pending	box; for all x, y, z	
+taclets	Storage	testDeleteLocalValue	pending	diamond	
+taclets	Storage	testNestedStorageWrites	pending	diamond	
+taclets	Storage	testStorageAliases	pending	diamond	
+taclets	Storage	testStorageDeletePaperCase	pending	diamond	
+taclets	Storage	testStorageFieldDeepCopy	pending	diamond	
+taclets	Storage	testStorageMapReadWriteAndDelete	pending	diamond	
+taclets	Storage	testStorageMapStructCopy	pending	diamond	
+taclets	Storage	testDeleteKeepsMappingElementEntries	pending	diamond	
+taclets	Storage	testStorageRootDeepCopy	pending	diamond	
+taclets	Storage	testStorageStructDeleteSkipsMappingMember	pending	diamond	
+taclets	Storage	testStorageWriteAndRead	pending	diamond	
+taclets	Storage	storageShorterStaticCopyClearsTail	pending	diamond	
+taclets	Storage	testShiftRightNegativeRoundsDown	pending	diamond	
+taclets	Storage	testShiftLeftFitsUint8	pending	diamond	
+taclets	Storage	testShiftNonSimpleLeftOperand	pending	diamond	
+taclets	Storage	storageRootReadWrite	pending	diamond	
+taclets	Storage	storageFieldWriteRead	pending	diamond	
+taclets	Storage	storageFieldDeepAddAssign	pending	diamond	
+taclets	Storage	storageFieldGlobalAge	pending	diamond	
+taclets	Storage	storageAliasWrite	pending	diamond	
+taclets	Storage	storageBoolRootReadWrite	pending	diamond	
+taclets	Storage	storageBoolRootCopy	pending	diamond	
+taclets	Storage	storageBoolFieldRead	pending	diamond	
+taclets	Storage	storageBoolMappingRead	pending	diamond	
+taclets	Storage	storageBoolArrayRead	pending	box	
+taclets	Storage	storageBoolFieldStoreRoot	pending	diamond	
+taclets	Storage	storageFixedLengthStoreRoot	pending	diamond	
+taclets	Storage	testCopyRootKeepsValueMembers	pending	diamond	
+taclets	Storage	testCopyFieldNested	pending	diamond	
+taclets	Storage	testCopyOfCopy	pending	box	
+taclets	Storage	testCopyIntoMappingEntry	pending	box; for all k	
+taclets	Storage	testCopyArrayMemberElements	pending	box	
+taclets	Storage	testCopyPrimitiveRoot	pending	diamond	
+taclets	Storage	testCopyStoreRootFromField	pending	diamond	
+taclets	Storage	testCopyStoreRootFromIndex	pending	diamond	
+taclets	Storage	testPushCopyThenDeleteTarget	pending	box	
+taclets	Storage	nestedMappingWriteRead	pending	diamond	
+taclets	Storage	nestedMappingRowAlias	pending	diamond	
+taclets	Storage	arrayOfMappingsIndex	pending	diamond	
+taclets	Storage	specArrayOfMappingsElement	pending	specified	
+taclets	Storage	specExistsWitnessBoundedByLength	pending	specified	
+taclets	Storage	mappingOfLedgerMember	pending	diamond	
+taclets	Storage	mappingPointerTernary	pending	diamond	
+taclets	Storage	mappingReadAsKey	pending	diamond	
+taclets	Storage	memoryFieldAsMappingKey	pending	diamond	
+taclets	Storage	mappingEntryThroughMemoryToMappingEntry	pending	diamond	
+taclets	Storage	boolKeyMapping	pending	diamond	
+taclets	Storage	boolIsTrueOrFalse	pending	diamond; for all b	
+taclets	Storage	boolKeyMappingSymbolicKey	pending	diamond; for all b	
 taclets	Storage	recursiveStructMapping	unsupported	diamond	Storage.sol:822: struct `Tree` (line 13) is recursive through a mapping: its default value is infinite, and the model's are finite
-taclets	Storage	storageSignedDivModAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldWriteCallReceiver	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	shiftStorageOperands	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldDeleteUnfold	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPredecrementUnfold	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPostdecrementUnfold	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootPostdecrement	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootPredecrementAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPreincrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPostincrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPredecrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldPostdecrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageDeleteBoolKeyStruct	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageDeleteBoolKeyArray	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootBitwiseAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldBitwiseAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageIndexBitwiseAssign	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageRootCompoundValues	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageFieldCompoundValues	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	Storage	storageIndexCompoundValues	pending	diamond	no `Solidity/Taclets/Storage/Report.lean` yet
-taclets	StorageArrays	storageAssignmentValueIndexOnce	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageAssignmentValueRhsBeforeIndex	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	logicalAndStorageAssignmentSkipsIndex	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	logicalOrStorageAssignmentSkipsIndex	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexCopyValue	pending	box; for all i, j	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexCopysourceAfterPush	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexDecomposeAfterPush	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexDeleteMappingBool	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexDeleteMappingStruct	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexDeleteNseIndex	pending	box; for all k	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexDelete	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexDivAssign	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexModAssign	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMulAssign	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMultipleWrites	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPostdecrementAssign	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPostdecrement	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPostincrementAssign	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPostincrement	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPredecrementAssign	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPredecrement	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPreincrementAssign	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPreincrement	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexReadMappingStoreRoot	pending	box; for all k	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexReadNseIndex	pending	box; for all i	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexSubAssign	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexWriteNseChain	pending	box; for all i, x, y	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageMatrixNseIndex	pending	box; for all i, j, x, y	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageMatrixWriteRead	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePopAfterPush	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePopNonempty	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePopUnknownLength	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushEmpty	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushLengthPositive	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushLocalBind	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushNonsimpleArg	pending	box; for all x, y	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushReadBack	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushReturnAssign	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushReturnPrimitiveBind	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testDeepPopDoesNotResetMappingMember	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testDeleteArrayDoesNotResetElementMappingMember	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStorageArrayReadWrite	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStorageComplexReceiverPushFieldLvalue	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStorageComplexReceiverPushLvalueCopy	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStorageNestedPushReturnAlias	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStoragePushFieldLvalue	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStoragePushLvalueCopiesStorageSource	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStoragePushLvaluePrimitive	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStoragePushReturnAlias	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testArrayCopyClearsOldElements	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStorageIndexDeleteOutOfBoundsReverts	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedArrayDeleteKeepsLength	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedArrayLength	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedArrayIndexInBounds	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedStructArrayLength	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStructFixedMemberLength	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedElementOfDynamicArrayLength	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testNewArrayOfFixedElementLength	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testMappingOfFixedArrayLength	pending	diamond; for all k	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedStructArrayDeleteResetsElements	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStructWithFixedArrayDeleteKeepsLength	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testStructWithFixedArrayCopy	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedMappingArrayDeleteKeepsEntries	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testPopKeepsMappingElementEntries	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testPushBindMappingElement	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageStaticToDynamicCopyKeepsLength	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedArrayOfFixedArraysLength	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testPopPushValueResetsValue	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testShorterCopyThenEmptyPushClearsTail	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testPushMappingOfFixedArrayPreservesEntries	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testDeleteEntryOfMappingInArrayKeepsOtherKeys	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testDeleteArrayOfMappingsOfFixedArraysKeepsEntries	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testShapeCopyFixedTailAndSourceIndependence	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testShapeCopyDynamicShrinkClearsReusedSlot	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testShapeCopyNestedSelfAliasPreservesValues	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedArrayOfMappingsOfFixedArraysLength	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testDynamicArrayOfMappingsOfFixedArraysLength	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testPushIndexedPrimitiveSourceOnce	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testPushIndexedFixedArraySourceOnce	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedShapePopPushResetsFixedElement	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedShapeDeleteFixedElementKeepsLength	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedShapeDeleteDynamicThenPushFixedElement	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testFixedShapeFixedElementStorageAlias	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testDeleteArrayLeavesDataPastLength	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testDanglingReferenceSurvivesPush	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testArrayCopyKeepsDestinationTail	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	testDanglingInnerArrayReappearsAfterPush	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageArrayCopyLongerIntoShorter	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
+taclets	Storage	storageSignedDivModAssign	pending	diamond	
+taclets	Storage	storageFieldWriteCallReceiver	pending	diamond	
+taclets	Storage	shiftStorageOperands	pending	diamond	
+taclets	Storage	storageFieldDeleteUnfold	pending	diamond	
+taclets	Storage	storageFieldPredecrementUnfold	pending	diamond	
+taclets	Storage	storageFieldPostdecrementUnfold	pending	diamond	
+taclets	Storage	storageRootPostdecrement	pending	diamond	
+taclets	Storage	storageRootPredecrementAssign	pending	diamond	
+taclets	Storage	storageFieldPreincrementAssignmentUnfold	pending	diamond	
+taclets	Storage	storageFieldPostincrementAssignmentUnfold	pending	diamond	
+taclets	Storage	storageFieldPredecrementAssignmentUnfold	pending	diamond	
+taclets	Storage	storageFieldPostdecrementAssignmentUnfold	pending	diamond	
+taclets	Storage	storageDeleteBoolKeyStruct	pending	diamond	
+taclets	Storage	storageDeleteBoolKeyArray	pending	diamond	
+taclets	Storage	storageRootBitwiseAssign	pending	diamond	
+taclets	Storage	storageFieldBitwiseAssign	pending	diamond	
+taclets	Storage	storageIndexBitwiseAssign	pending	diamond	
+taclets	Storage	storageRootCompoundValues	pending	diamond	
+taclets	Storage	storageFieldCompoundValues	pending	diamond	
+taclets	Storage	storageIndexCompoundValues	pending	diamond	
+taclets	StorageArrays	storageAssignmentValueIndexOnce	pending	diamond	
+taclets	StorageArrays	storageAssignmentValueRhsBeforeIndex	pending	diamond	
+taclets	StorageArrays	logicalAndStorageAssignmentSkipsIndex	pending	diamond	
+taclets	StorageArrays	logicalOrStorageAssignmentSkipsIndex	pending	diamond	
+taclets	StorageArrays	storageIndexCopyValue	pending	box; for all i, j	
+taclets	StorageArrays	storageIndexCopysourceAfterPush	pending	box	
+taclets	StorageArrays	storageIndexDecomposeAfterPush	pending	box	
+taclets	StorageArrays	storageIndexDeleteMappingBool	pending	diamond	
+taclets	StorageArrays	storageIndexDeleteMappingStruct	pending	diamond	
+taclets	StorageArrays	storageIndexDeleteNseIndex	pending	box; for all k	
+taclets	StorageArrays	storageIndexDelete	pending	box	
+taclets	StorageArrays	storageIndexDivAssign	pending	box	
+taclets	StorageArrays	storageIndexModAssign	pending	box	
+taclets	StorageArrays	storageIndexMulAssign	pending	box	
+taclets	StorageArrays	storageIndexMultipleWrites	pending	box	
+taclets	StorageArrays	storageIndexPostdecrementAssign	pending	box	
+taclets	StorageArrays	storageIndexPostdecrement	pending	box	
+taclets	StorageArrays	storageIndexPostincrementAssign	pending	box	
+taclets	StorageArrays	storageIndexPostincrement	pending	box	
+taclets	StorageArrays	storageIndexPredecrementAssign	pending	box	
+taclets	StorageArrays	storageIndexPredecrement	pending	box	
+taclets	StorageArrays	storageIndexPreincrementAssign	pending	box	
+taclets	StorageArrays	storageIndexPreincrement	pending	box	
+taclets	StorageArrays	storageIndexReadMappingStoreRoot	pending	box; for all k	
+taclets	StorageArrays	storageIndexReadNseIndex	pending	box; for all i	
+taclets	StorageArrays	storageIndexSubAssign	pending	box	
+taclets	StorageArrays	storageIndexWriteNseChain	pending	box; for all i, x, y	
+taclets	StorageArrays	storageMatrixNseIndex	pending	box; for all i, j, x, y	
+taclets	StorageArrays	storageMatrixWriteRead	pending	box	
+taclets	StorageArrays	storagePopAfterPush	pending	box	
+taclets	StorageArrays	storagePopNonempty	pending	box	
+taclets	StorageArrays	storagePopUnknownLength	pending	diamond	
+taclets	StorageArrays	storagePushEmpty	pending	box	
+taclets	StorageArrays	storagePushLengthPositive	pending	diamond	
+taclets	StorageArrays	storagePushLocalBind	pending	box	
+taclets	StorageArrays	storagePushNonsimpleArg	pending	box; for all x, y	
+taclets	StorageArrays	storagePushReadBack	pending	diamond	
+taclets	StorageArrays	storagePushReturnAssign	pending	box	
+taclets	StorageArrays	storagePushReturnPrimitiveBind	pending	box	
+taclets	StorageArrays	testDeepPopDoesNotResetMappingMember	pending	box	
+taclets	StorageArrays	testDeleteArrayDoesNotResetElementMappingMember	pending	box	
+taclets	StorageArrays	testStorageArrayReadWrite	pending	box	
+taclets	StorageArrays	testStorageComplexReceiverPushFieldLvalue	pending	box	
+taclets	StorageArrays	testStorageComplexReceiverPushLvalueCopy	pending	box	
+taclets	StorageArrays	testStorageNestedPushReturnAlias	pending	box	
+taclets	StorageArrays	testStoragePushFieldLvalue	pending	box	
+taclets	StorageArrays	testStoragePushLvalueCopiesStorageSource	pending	box	
+taclets	StorageArrays	testStoragePushLvaluePrimitive	pending	box	
+taclets	StorageArrays	testStoragePushReturnAlias	pending	box	
+taclets	StorageArrays	testArrayCopyClearsOldElements	pending	diamond	
+taclets	StorageArrays	testStorageIndexDeleteOutOfBoundsReverts	pending	box	
+taclets	StorageArrays	testFixedArrayDeleteKeepsLength	pending	box	
+taclets	StorageArrays	testFixedArrayLength	pending	diamond	
+taclets	StorageArrays	testFixedArrayIndexInBounds	pending	diamond	
+taclets	StorageArrays	testFixedStructArrayLength	pending	diamond	
+taclets	StorageArrays	testStructFixedMemberLength	pending	diamond	
+taclets	StorageArrays	testFixedElementOfDynamicArrayLength	pending	box	
+taclets	StorageArrays	testNewArrayOfFixedElementLength	pending	diamond	
+taclets	StorageArrays	testMappingOfFixedArrayLength	pending	diamond; for all k	
+taclets	StorageArrays	testFixedStructArrayDeleteResetsElements	pending	box	
+taclets	StorageArrays	testStructWithFixedArrayDeleteKeepsLength	pending	box	
+taclets	StorageArrays	testStructWithFixedArrayCopy	pending	box	
+taclets	StorageArrays	testFixedMappingArrayDeleteKeepsEntries	pending	box	
+taclets	StorageArrays	testPopKeepsMappingElementEntries	pending	diamond	
+taclets	StorageArrays	testPushBindMappingElement	pending	diamond	
+taclets	StorageArrays	storageStaticToDynamicCopyKeepsLength	pending	diamond	
+taclets	StorageArrays	testFixedArrayOfFixedArraysLength	pending	diamond	
+taclets	StorageArrays	testPopPushValueResetsValue	pending	diamond	
+taclets	StorageArrays	testShorterCopyThenEmptyPushClearsTail	pending	diamond	
+taclets	StorageArrays	testPushMappingOfFixedArrayPreservesEntries	pending	diamond	
+taclets	StorageArrays	testDeleteEntryOfMappingInArrayKeepsOtherKeys	pending	diamond	
+taclets	StorageArrays	testDeleteArrayOfMappingsOfFixedArraysKeepsEntries	pending	diamond	
+taclets	StorageArrays	testShapeCopyFixedTailAndSourceIndependence	pending	diamond	
+taclets	StorageArrays	testShapeCopyDynamicShrinkClearsReusedSlot	pending	diamond	
+taclets	StorageArrays	testShapeCopyNestedSelfAliasPreservesValues	pending	diamond	
+taclets	StorageArrays	testFixedArrayOfMappingsOfFixedArraysLength	pending	diamond	
+taclets	StorageArrays	testDynamicArrayOfMappingsOfFixedArraysLength	pending	box	
+taclets	StorageArrays	testPushIndexedPrimitiveSourceOnce	pending	diamond	
+taclets	StorageArrays	testPushIndexedFixedArraySourceOnce	pending	diamond	
+taclets	StorageArrays	testFixedShapePopPushResetsFixedElement	pending	diamond	
+taclets	StorageArrays	testFixedShapeDeleteFixedElementKeepsLength	pending	diamond	
+taclets	StorageArrays	testFixedShapeDeleteDynamicThenPushFixedElement	pending	diamond	
+taclets	StorageArrays	testFixedShapeFixedElementStorageAlias	pending	diamond	
+taclets	StorageArrays	testDeleteArrayLeavesDataPastLength	pending	diamond	
+taclets	StorageArrays	testDanglingReferenceSurvivesPush	pending	diamond	
+taclets	StorageArrays	testArrayCopyKeepsDestinationTail	pending	diamond	
+taclets	StorageArrays	testDanglingInnerArrayReappearsAfterPush	pending	diamond	
+taclets	StorageArrays	storageArrayCopyLongerIntoShorter	pending	box	
 taclets	StorageArrays	storageMatrixCopyLongerIntoShorter	unsupported	box	StorageArrays.sol:1010: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
 taclets	StorageArrays	storageMatrixCopyShortIntoLonger	unsupported	box	StorageArrays.sol:1033: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
 taclets	StorageArrays	storageMatrixCopyShorterIntoLonger	unsupported	diamond	StorageArrays.sol:1053: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
-taclets	StorageArrays	storageArrayPopPushFreshElement	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
+taclets	StorageArrays	storageArrayPopPushFreshElement	pending	box	
 taclets	StorageArrays	storageMatrixPopPushDanglingRowReappears	unsupported	diamond	StorageArrays.sol:1093: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
-taclets	StorageArrays	mappingArrayCopyLongerIntoShorter	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	mappingArrayCopyShorterIntoLonger	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	mappingArrayPopPushFreshElement	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
+taclets	StorageArrays	mappingArrayCopyLongerIntoShorter	pending	diamond	
+taclets	StorageArrays	mappingArrayCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	mappingArrayPopPushFreshElement	pending	diamond	
 taclets	StorageArrays	mappingMatrixCopyShorterIntoLonger	unsupported	diamond	StorageArrays.sol:1162: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
 taclets	StorageArrays	mappingMatrixPopPushFreshRow	unsupported	diamond	StorageArrays.sol:1179: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
-taclets	StorageArrays	fixedRowsCopyLongerIntoShorter	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	fixedRowsCopyShorterIntoLonger	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	fixedRowsPopPushFreshRow	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	listTripleCopyResizesRows	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	listTriplePopPushFreshElement	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageBoolArrayPopPushFreshElement	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageSignedArrayCopyShorterIntoLonger	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	structArrayFieldCopyLongerIntoShorter	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	structArrayFieldCopyShorterIntoLonger	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	structArrayCopyLongerIntoShorter	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	structArrayCopyShorterIntoLonger	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	structArrayPopPushFreshElement	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	basketArrayElementCopyShorterIntoLonger	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
+taclets	StorageArrays	fixedRowsCopyLongerIntoShorter	pending	diamond	
+taclets	StorageArrays	fixedRowsCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	fixedRowsPopPushFreshRow	pending	diamond	
+taclets	StorageArrays	listTripleCopyResizesRows	pending	diamond	
+taclets	StorageArrays	listTriplePopPushFreshElement	pending	diamond	
+taclets	StorageArrays	storageBoolArrayPopPushFreshElement	pending	diamond	
+taclets	StorageArrays	storageSignedArrayCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	structArrayFieldCopyLongerIntoShorter	pending	diamond	
+taclets	StorageArrays	structArrayFieldCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	structArrayCopyLongerIntoShorter	pending	diamond	
+taclets	StorageArrays	structArrayCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	structArrayPopPushFreshElement	pending	diamond	
+taclets	StorageArrays	basketArrayElementCopyShorterIntoLonger	pending	diamond	
 taclets	StorageArrays	basketArrayPopPushFreshElement	unsupported	diamond	StorageArrays.sol:1411: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
-taclets	StorageArrays	structArrayFieldDeleteThenPushReadsZero	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
+taclets	StorageArrays	structArrayFieldDeleteThenPushReadsZero	pending	diamond	
 taclets	StorageArrays	basketArrayDeleteThenPushReadsZero	unsupported	diamond	StorageArrays.sol:1439: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
-taclets	StorageArrays	mappingStructArrayFieldDeleteThenPushReadsZero	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	structArrayDeleteThenPushReadsZero	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	structArrayElementDeleteReadsZero	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
+taclets	StorageArrays	mappingStructArrayFieldDeleteThenPushReadsZero	pending	diamond	
+taclets	StorageArrays	structArrayDeleteThenPushReadsZero	pending	diamond	
+taclets	StorageArrays	structArrayElementDeleteReadsZero	pending	diamond	
 taclets	StorageArrays	nestedStructArrayDeleteThenPushReadsZero	unsupported	diamond	StorageArrays.sol:1495: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
 taclets	StorageArrays	nestedStructArrayPopPushReadsZero	unsupported	diamond	StorageArrays.sol:1510: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
 taclets	StorageArrays	nestedStructArrayElementDeleteReadsZero	unsupported	diamond	StorageArrays.sol:1523: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
 taclets	StorageArrays	nestedStructArrayCopyShorterIntoLonger	unsupported	diamond	StorageArrays.sol:1538: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
 taclets	StorageArrays	nestedStructArrayCopyLongerIntoShorter	unsupported	diamond	StorageArrays.sol:1559: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
-taclets	StorageArrays	structArrayMemberDeleteThenPushReadsZero	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	structArrayMemberCopyShorterIntoLonger	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	mappingStructArrayPopDeletePushReadsZero	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	fixedStructArrayCopyShorterIntoLonger	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	fixedStructArrayElementDeleteReadsZero	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexRootMapping	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexAddAssign	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingAddAssign	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexArrayAddAssignOutOfBoundsReverts	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexArrayReadOutOfBoundsReverts	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexReadComplexReceiverBindLocalRoot	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexWriteComplexReceiverCopySource	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageFieldWriteRootRhsComplexReceiver	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexWriteRootRhsComplexReceiver	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushValue	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushComplexReceiverNonsimpleArg	pending	box; for all x, y	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushValueCopySource	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushMemoryCopySource	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushMemoryStructCopySource	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushReturnPrimitiveBindComplexReceiver	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushCompoundTarget	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushDivModTarget	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushIncrementTarget	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushCompoundSigned	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexWriteCallReceiver	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
+taclets	StorageArrays	structArrayMemberDeleteThenPushReadsZero	pending	diamond	
+taclets	StorageArrays	structArrayMemberCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	mappingStructArrayPopDeletePushReadsZero	pending	diamond	
+taclets	StorageArrays	fixedStructArrayCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	fixedStructArrayElementDeleteReadsZero	pending	diamond	
+taclets	StorageArrays	storageIndexRootMapping	pending	diamond	
+taclets	StorageArrays	storageIndexAddAssign	pending	box	
+taclets	StorageArrays	storageIndexMappingAddAssign	pending	diamond	
+taclets	StorageArrays	storageIndexArrayAddAssignOutOfBoundsReverts	pending	box	
+taclets	StorageArrays	storageIndexArrayReadOutOfBoundsReverts	pending	box	
+taclets	StorageArrays	storageIndexReadComplexReceiverBindLocalRoot	pending	box	
+taclets	StorageArrays	storageIndexWriteComplexReceiverCopySource	pending	box	
+taclets	StorageArrays	storageFieldWriteRootRhsComplexReceiver	pending	diamond	
+taclets	StorageArrays	storageIndexWriteRootRhsComplexReceiver	pending	diamond	
+taclets	StorageArrays	storagePushValue	pending	box	
+taclets	StorageArrays	storagePushComplexReceiverNonsimpleArg	pending	box; for all x, y	
+taclets	StorageArrays	storagePushValueCopySource	pending	box	
+taclets	StorageArrays	storagePushMemoryCopySource	pending	box	
+taclets	StorageArrays	storagePushMemoryStructCopySource	pending	box	
+taclets	StorageArrays	storagePushReturnPrimitiveBindComplexReceiver	pending	diamond	
+taclets	StorageArrays	storagePushCompoundTarget	pending	diamond	
+taclets	StorageArrays	storagePushDivModTarget	pending	diamond	
+taclets	StorageArrays	storagePushIncrementTarget	pending	diamond	
+taclets	StorageArrays	storagePushCompoundSigned	pending	diamond	
+taclets	StorageArrays	storageIndexWriteCallReceiver	pending	diamond	
 taclets	StorageArrays	storagePushDelete	unsupported	diamond	StorageArrays.sol:1864: values.push(…): the callee is not a function value
 taclets	StorageArrays	storagePushDeleteUnfoldReceiver	unsupported	diamond	StorageArrays.sol:1886: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
-taclets	StorageArrays	storagePushPopCallReceiver	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageArrayMethodReferences	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageArrayMethodReferencesComplexReceiver	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageArrayMethodReferencesComposedCallReceiver	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageArrayMethodReferencesCallReceiver	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePopReferenceOutOfBounds	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePopReferenceCallOutOfBounds	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	newArrayCaptureStorageRoot	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	indexWriteValueRhsCapture	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexAddAssignUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexSubAssignUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMulAssignUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexDivAssignUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexModAssignUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPreincrementUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPostincrementUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPredecrementUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPostdecrementUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingSubAssign	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingMulAssign	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingDivAssign	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingModAssign	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingPreincrement	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingPostincrement	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingPredecrement	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingPostdecrement	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingPreincrementAssignment	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingPostincrementAssignment	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingPredecrementAssignment	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexMappingPostdecrementAssignment	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexReadArrayStoreRoot	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	specFixedArrayOfMappingsElement	pending	specified	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePopUnfold	pending	box	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPreincrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPostincrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPredecrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexPostdecrementAssignmentUnfold	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexReadMappingStoreRootStaticToDynamic	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexReadArrayStoreRootStaticToDynamic	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageDeletedFixedRowCopy	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageDeletedFixedByKeyCopy	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageDeletedDynamicRowCopy	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageDeletedStructWithFixedCopy	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
+taclets	StorageArrays	storagePushPopCallReceiver	pending	diamond	
+taclets	StorageArrays	storageArrayMethodReferences	pending	diamond	
+taclets	StorageArrays	storageArrayMethodReferencesComplexReceiver	pending	diamond	
+taclets	StorageArrays	storageArrayMethodReferencesComposedCallReceiver	pending	diamond	
+taclets	StorageArrays	storageArrayMethodReferencesCallReceiver	pending	diamond	
+taclets	StorageArrays	storagePopReferenceOutOfBounds	pending	box	
+taclets	StorageArrays	storagePopReferenceCallOutOfBounds	pending	box	
+taclets	StorageArrays	newArrayCaptureStorageRoot	pending	diamond	
+taclets	StorageArrays	indexWriteValueRhsCapture	pending	diamond	
+taclets	StorageArrays	storageIndexAddAssignUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexSubAssignUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexMulAssignUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexDivAssignUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexModAssignUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPreincrementUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPostincrementUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPredecrementUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPostdecrementUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexMappingSubAssign	pending	diamond	
+taclets	StorageArrays	storageIndexMappingMulAssign	pending	diamond	
+taclets	StorageArrays	storageIndexMappingDivAssign	pending	diamond	
+taclets	StorageArrays	storageIndexMappingModAssign	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPreincrement	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPostincrement	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPredecrement	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPostdecrement	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPreincrementAssignment	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPostincrementAssignment	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPredecrementAssignment	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPostdecrementAssignment	pending	diamond	
+taclets	StorageArrays	storageIndexReadArrayStoreRoot	pending	box	
+taclets	StorageArrays	specFixedArrayOfMappingsElement	pending	specified	
+taclets	StorageArrays	storagePopUnfold	pending	box	
+taclets	StorageArrays	storageIndexPreincrementAssignmentUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPostincrementAssignmentUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPredecrementAssignmentUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPostdecrementAssignmentUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexReadMappingStoreRootStaticToDynamic	pending	diamond	
+taclets	StorageArrays	storageIndexReadArrayStoreRootStaticToDynamic	pending	diamond	
+taclets	StorageArrays	storageDeletedFixedRowCopy	pending	diamond	
+taclets	StorageArrays	storageDeletedFixedByKeyCopy	pending	diamond	
+taclets	StorageArrays	storageDeletedDynamicRowCopy	pending	diamond	
+taclets	StorageArrays	storageDeletedStructWithFixedCopy	pending	diamond	
 taclets	StorageArrays	storageRecursiveCopyDisjoint	unsupported	diamond	StorageArrays.sol:2323: it reads the state variable `nodeSpare`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
 taclets	StorageArrays	storageRecursiveCopySelf	unsupported	diamond	StorageArrays.sol:2333: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
 taclets	StorageArrays	storageRecursiveCopySibling	unsupported	diamond	StorageArrays.sol:2342: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
 taclets	StorageArrays	storageRecursiveCopyFromSiblingChild	unsupported	diamond	StorageArrays.sol:2353: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
 taclets	StorageArrays	storageRecursiveCopyCallReceiver	unsupported	diamond	StorageArrays.sol:2374: it reads the state variable `nodeSpare`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
-taclets	StorageArrays	storageFieldWriteCopySourcePrim	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexWriteMappingCopySourcePrim	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storageIndexWriteArrayCopySourcePrim	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
-taclets	StorageArrays	storagePushValueCopySourcePrim	pending	diamond	no `Solidity/Taclets/StorageArrays/Report.lean` yet
+taclets	StorageArrays	storageFieldWriteCopySourcePrim	pending	diamond	
+taclets	StorageArrays	storageIndexWriteMappingCopySourcePrim	pending	diamond	
+taclets	StorageArrays	storageIndexWriteArrayCopySourcePrim	pending	diamond	
+taclets	StorageArrays	storagePushValueCopySourcePrim	pending	diamond	
 taclets	StorageArrays	storageRecursiveCopyFromOwnChild	unsupported	diamond	StorageArrays.sol:2416: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
 taclets	StorageArrays	storageRecursiveCopyFromOwnChildMember	unsupported	diamond	StorageArrays.sol:2430: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
 taclets	StorageArrays	storageRecursiveCopyFromOwnChildArray	unsupported	diamond	StorageArrays.sol:2438: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself

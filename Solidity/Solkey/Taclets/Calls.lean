@@ -1,21 +1,12 @@
 import Solidity.Frontend.Problems
 import Solidity.Calculus.Surface
 
-/-!
-# solkey's `taclets/Calls.sol`, imported from solc's AST
-
-The fixture is `tests/migration/solkey-taclets/ast/Calls.ast.json`, written by
-`scripts/solc-ast.mjs` from the taclets snapshot
-(`tests/migration/solkey-taclets/solkey`, solkey `664dd69818`); the script
-rewrites the hash below.  The contract is named after its file.  The import is
-`testing`, which keeps the `@custom:key` clauses of a specified function, so
-`spec[N]{f}` states its obligation (`Solidity/Goals/SolkeyTaclets.lean`).
--/
+/-! solkey's `taclets/Calls.sol`, imported from solc's AST (`docs/solkey-migration.md`,
+"The taclets/ snapshot"; `testing` keeps a specified function's clauses for
+`spec[N]{f}`): what the import made of each function, then its obligations,
+unsupported ones having none. -/
 
 solc_import "../../../tests/migration/solkey-taclets/ast/Calls.ast.json" hash 0xaa474f2dd7fc0c82 as Solkey.Taclets.Calls testing
-
-/-! What the import made of each function: an unsupported one has no program
-and no obligation, with the reason. -/
 
 /--
 info: 122 functions (74 diamond, 6 box, 1 skip, 3 specified, 38 internal): 106 elaborated, 1 skipped, 0 excluded, 15 unsupported
@@ -38,10 +29,6 @@ skipped tryCalleeGet: Calls.sol:574: tagged `@custom:key skip`
 -/
 #guard_msgs in
 #eval IO.println (Solidity.Frontend.ImportRow.summary Solkey.Taclets.Calls.report)
-
-/-! Each obligation as solkey states it, `Solkey.Taclets.Calls.f.problem`, an
-entry of `Solkey.Taclets.Calls.problems` (`Frontend/Problems.lean`); not compiled:
-the scoped `sol_prove` reads an obligation by its value. -/
 
 /-- info: 65 obligations declared scoped -/
 #guard_msgs in
