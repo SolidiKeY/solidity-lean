@@ -4576,6 +4576,11 @@ import Solidity.Taclets.Common.Settled
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
+import Solidity.Taclets.Storage.Derived1
+import Solidity.Taclets.Storage.Derived2
+import Solidity.Taclets.Storage.Derived3
+import Solidity.Taclets.Storage.DerivedSpec
+import Solidity.Taclets.Storage.Report
 import Solidity.Theorems
 import Solidity.Theory.Bridge.Denote
 import Solidity.Theory.CallerModel.Static
