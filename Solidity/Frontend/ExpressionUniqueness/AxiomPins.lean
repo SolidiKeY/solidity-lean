@@ -98,7 +98,7 @@ import Solidity.Frontend.ExpressionUniqueness.YieldBalance
 import Solidity.Frontend.ExpressionUniqueness.YieldShape
 import Solidity.Frontend.ExpressionUniqueness.YieldSplit
 
-/-! Exact kernel-reported axiom pins for every declaration in this directory. -/
+/-! Exact kernel-reported axiom pins for every source declaration in this lane. -/
 
 /-- info: 'Solidity.Frontend.ExpressionUniqueness.parseCat_expression_accepted_unique' depends on axioms: [propext,
  Classical.choice,

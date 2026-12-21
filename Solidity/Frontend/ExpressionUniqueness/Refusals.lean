@@ -3,7 +3,9 @@ import Solidity.Frontend.Checked.Prec
 /-!
 # Whole-certificate refusal and precedence boundary families
 
-Refusal is at `Syn.prec`, not merely the root predicate.
+All controls quantify arbitrary intrinsic subtrees and operator values. Refusal
+is at `Syn.prec`, not merely the root predicate. These facts constrain accepted
+trees but do not prove same-yield root reconstruction or global uniqueness.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

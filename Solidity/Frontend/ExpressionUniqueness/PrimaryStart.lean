@@ -5,8 +5,9 @@ import Solidity.Frontend.ExpressionUniqueness.PrimaryPrefixParts
 /-!
 # Actual primary first-token classes
 
+The existing unindexed constructor enumeration distinguishes primary families.
 Literal and unit primaries share a header class; their follower-sensitive
-separation is proved separately.
+separation is proved separately, rather than assumed by this classifier.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

@@ -4,8 +4,9 @@ import Solidity.Frontend.Checked.Print
 /-!
 # Arbitrary-size inhabited expression controls
 
-Unbounded negative-prefix and grouping families with exact token yields and
-whole-certificate precedence witnesses.
+Unbounded negative-prefix and grouping families use the original intrinsic
+syntax, with exact token yields and whole-certificate precedence witnesses.
+They are controls for the uniqueness project, not a proof of its main target.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

@@ -4,8 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.Grouping
 /-!
 # Inhabited arbitrary unary-chain controls
 
-Every prefix operator nests directly. Suffix operators nest with the grouping
-the certificate requires; no frozen ungrouped refusal is relaxed.
+Every prefix operator has arbitrary direct nesting. Every suffix operator has
+arbitrary nesting with the grouping required by the original certificate. No
+frozen ungrouped refusal is relaxed. Exact tokens and nonvacuous markers follow.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

@@ -3,8 +3,9 @@ import Solidity.Frontend.ExpressionUniqueness.TypePrefixAlgebra
 /-!
 # Elementary type and path words have maximal prefix cuts
 
-The concrete type-atom boundary rejects payable and period continuations;
-certificate results derive it from the surrounding syntax.
+The concrete type-atom boundary rejects payable and period continuations. It
+will be derived from the original surrounding syntax in certificate results.
+All element dimensions and arbitrary path/string lengths remain quantified.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

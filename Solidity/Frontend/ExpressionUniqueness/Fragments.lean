@@ -3,7 +3,8 @@ import Solidity.Frontend.Checked.Print
 /-!
 # Reconstruction of concatenated literal payloads
 
-Zero-length fragments remain permitted.
+Arbitrary fragment lengths and byte lists are handled by induction. Zero-length
+fragments remain permitted. No layout equality premise is imposed.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

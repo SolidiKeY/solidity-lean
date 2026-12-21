@@ -3,8 +3,8 @@ import Solidity.Frontend.ExpressionUniqueness.MappingKeyIdentity
 /-!
 # Actual intrinsic mapping identity induction step
 
-The key-name/arrow and value-name fields derive their own maximal-prefix
-boundaries.
+The actual key-name/arrow and value-name fields derive their own maximal-prefix
+boundaries. Only the original value-type structural induction fact is recursive.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

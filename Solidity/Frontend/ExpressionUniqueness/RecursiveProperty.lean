@@ -3,8 +3,10 @@ import Solidity.Frontend.ExpressionUniqueness.AllRootLevels
 /-!
 # Structural induction predicates over existing intrinsic syntax
 
-Word comparison suits individual expressions/types/arguments. List comparison
-retains item boundaries, including empty tuple components.
+Word comparison is appropriate for individual expressions/types/arguments.
+List comparison retains item boundaries, including empty tuple components.
+These predicates organize recursive induction; no public uniqueness instance or
+new producer assumption is asserted here.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

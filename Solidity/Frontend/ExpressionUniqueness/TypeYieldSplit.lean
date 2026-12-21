@@ -4,7 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.AttributeTokens
 /-!
 # Invert actual type printer executions
 
-The function-type result recovers its attribute order and component executions.
+All existing fields and layout choices are retained. The function-type result
+recovers its actual attribute order and successful component executions.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

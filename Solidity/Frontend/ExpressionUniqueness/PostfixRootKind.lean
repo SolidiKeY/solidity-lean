@@ -6,7 +6,8 @@ import Solidity.Frontend.ExpressionUniqueness.MemberSpans
 # The five postfix constructor families reconstruct from actual words
 
 Trailing punctuation separates calls, options, members and square postfixes.
-The conditional-colon theorem separates index from slice.
+The established conditional-colon theorem separates index from slice. These
+natural-number tags classify existing intrinsic roots; they contain no AST.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

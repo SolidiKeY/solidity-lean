@@ -4,8 +4,10 @@ import Solidity.Frontend.ExpressionUniqueness.AttributeBalance
 /-!
 # Operand-mode algebra for literal fragments, types and attribute layouts
 
-Completion is forced by every atom and outer enclosure. Literal fragment vectors
-are nonempty by their layout certificate, even for empty payload bytes.
+Completion is forced by every atom and outer enclosure. Completed-state-preserving
+words form a monoid, including empty attribute words and arbitrary successful
+existing attribute orderings. Literal fragment vectors are nonempty by their
+actual layout certificate, even for empty payload bytes.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

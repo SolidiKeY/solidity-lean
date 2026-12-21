@@ -6,7 +6,8 @@ import Solidity.Frontend.ExpressionUniqueness.Refusals
 # Type-prefix inhabited families and necessary-boundary countercontrols
 
 The raw new-array/direct-new-index token collision is rejected by the ORIGINAL
-certificate. It is not a certified-tree ambiguity.
+certificate. It is not a certified-tree ambiguity. Concrete follower conditions
+prevent improper prefix cuts; they are not new exclusions of the original goal.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

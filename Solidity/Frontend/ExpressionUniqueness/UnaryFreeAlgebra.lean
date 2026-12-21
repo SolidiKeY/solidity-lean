@@ -4,7 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.ReverseSplit
 /-!
 # Unary-marker freedom above unary expression roots
 
-The selector includes all six prefix tokens and both suffix tokens.
+The selector includes all six prefix tokens and both suffix tokens. High-root
+expression and type/call-argument freedom is derived separately from original
+certificates; no original syntax or uniqueness target is restricted.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

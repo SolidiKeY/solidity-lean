@@ -4,7 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionBalance
 /-!
 # Actual postfix and call-argument printer inversion
 
-Recover intrinsic children and their successful state executions.
+Recover existing intrinsic children and their successful state executions. No
+root split or separate child Derives premise is supplied by the caller.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

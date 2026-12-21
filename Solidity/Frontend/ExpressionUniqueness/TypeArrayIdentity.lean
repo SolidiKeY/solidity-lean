@@ -5,8 +5,9 @@ import Solidity.Frontend.ExpressionUniqueness.PostfixSpans
 /-!
 # Reconstruct intrinsic array type roots and recursive identity
 
-Balanced dimension words and maximal atom prefixes separate arrays from all
-non-array types.
+Balanced dimension words and maximal actual atom prefixes separate arrays from
+all non-array types, even mapping/function atoms with arbitrary descendants.
+The array identity step uses only its actual structural child induction facts.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

@@ -3,8 +3,10 @@ import Solidity.Frontend.ExpressionUniqueness.OperandMode
 /-!
 # Operand-sensitive additive scans
 
-A top-level subtraction is selected only after a completed operand; a leading
-prefix minus from an unfinished state is not selected.
+A top-level subtraction is selected only after a completed operand. The skip
+machine starts in an explicitly supplied state; a leading prefix minus from an
+unfinished state is not selected. The last-marker scan ignores all earlier hits
+when a later hit exists, supporting arbitrary left-associative root prefixes.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

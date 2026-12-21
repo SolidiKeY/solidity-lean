@@ -11,6 +11,9 @@ import Solidity.Frontend.ExpressionUniqueness.Statement
 
 Exhaustive structural induction discharges every actual-child identity premise,
 including recursive expression/type/parameter/list/optional/argument cycles.
+The public theorem compares independent existing Syn.Derives witnesses and the
+original Syn.prec certificates. No parser determinism, root split or additional
+producer premise is used.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

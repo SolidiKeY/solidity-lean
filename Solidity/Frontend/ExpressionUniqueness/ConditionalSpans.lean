@@ -7,7 +7,8 @@ import Solidity.Frontend.ExpressionUniqueness.LowRoot
 
 The first joint low marker reconstructs the condition boundary. Actual true
 branch execution establishes paired conditional punctuation, so the first
-failing conditional-counter transition reconstructs the outer colon.
+failing conditional-counter transition reconstructs the outer colon. No desired
+colon split, parsing completeness or uniqueness is a premise.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

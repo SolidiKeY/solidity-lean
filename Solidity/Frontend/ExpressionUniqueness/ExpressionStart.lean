@@ -4,7 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.PostfixYieldSplit
 /-!
 # Actual expression-category yields never begin with an opening brace
 
-Call options have a nonempty base before their braces. Later braces are allowed.
+All 29 expression constructors and type/parameter/argument closure are covered.
+Call options have a nonempty existing base before their braces. This first-token
+invariant allows arbitrary later braces and uses no precedence premise.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

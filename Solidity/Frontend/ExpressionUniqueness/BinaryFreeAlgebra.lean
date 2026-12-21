@@ -3,8 +3,10 @@ import Solidity.Frontend.ExpressionUniqueness.LowFreeAlgebra
 /-!
 # Parameterized binary marker algebra
 
-Marker levels follow Syn.level. Prefix minus shares the level-10 marker, so the
-prefix helper states that precise limitation.
+Marker levels follow the existing Syn.level values. Their operator punctuation
+is disjoint from delimiters. Prefix minus shares the level-10 marker, so the
+prefix helper states that precise limitation; no expression uniqueness theorem
+is restricted or replaced by this intermediate token algebra.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

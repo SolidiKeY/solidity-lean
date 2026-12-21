@@ -4,8 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.Families
 /-!
 # Inhabited loose-root controls with arbitrary conditional middle assignments
 
-The first loose marker remains the outer question mark. These controls preserve
-the documented false-branch assignment refusal.
+Every assignment operator and arbitrary prefix depth occurs in the middle of a
+certified conditional. The first loose marker remains the outer question mark.
+These controls preserve the documented false-branch assignment refusal.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

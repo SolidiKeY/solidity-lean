@@ -3,7 +3,9 @@ import Solidity.Frontend.ExpressionUniqueness.BinaryRoot
 /-!
 # Certified binary marker classes distinguish lower roots from higher roots
 
+The existing root level is classified by exhaustive intrinsic constructors.
 Every token marker used below is derived from the original tree certificates.
+Rank-ten operand state and complete child-span/tree reconstruction remain open.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

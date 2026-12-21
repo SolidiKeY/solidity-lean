@@ -5,7 +5,8 @@ import Solidity.Frontend.ExpressionUniqueness.AttributeBalance
 # Operand-sensitive additive algebra
 
 Expression freedom starts unfinished. Type/argument atoms and enclosures finish
-from either bit; attribute/suffix words preserve a finished bit.
+from either bit; attribute/suffix words preserve a finished bit. Prefix and
+reset words explicitly state their different entry/exit modes.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

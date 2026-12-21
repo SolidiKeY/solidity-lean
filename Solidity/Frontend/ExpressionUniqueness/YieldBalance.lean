@@ -4,7 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.TokenSplit
 /-!
 # Balance algebra for the intrinsic expression printer
 
-String payload bytes never act as punctuation.
+These token and success-predicate lemmas support the recursive expression/type/
+argument category closure. Brackets are actual checked token constructors;
+string payload bytes never act as punctuation.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

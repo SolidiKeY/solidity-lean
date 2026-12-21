@@ -4,8 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.PostfixControls
 /-!
 # Arbitrary optional-hole vector identity and flattened collision control
 
-Flattening erases optional holes, so list recursion must retain vector
-boundaries. This is a list-word collision, not an expression ambiguity.
+Full item vectors determine these intrinsic lists against any certified list.
+Flattening erases their holes, so list recursion must retain vector boundaries.
+This is a list-word collision, not an expression ambiguity.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

@@ -4,7 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.TypeYieldSplit
 /-!
 # Actual type yields decompose into an existing atom and square payload words
 
-The atom is a typeName node; the list stores only payload token words.
+The atom is an existing intrinsic typeName node. The list stores only delimiter
+payload token words, not an alternative syntax tree. Every payload's balance
+and the atom's successful execution are derived from the actual original yield.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

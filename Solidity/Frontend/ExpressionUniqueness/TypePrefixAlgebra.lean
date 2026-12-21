@@ -3,7 +3,9 @@ import Solidity.Frontend.ExpressionUniqueness.LastEnclosure
 /-!
 # Maximal token runs and array-bracket spines
 
-The type/primary certificate results derive the follower conditions.
+These are token boundary lemmas, not a second AST or a producer interface.
+The type/primary certificate results must derive the concrete follower conditions
+internally. No uniqueness or desired root split is an assumption here.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

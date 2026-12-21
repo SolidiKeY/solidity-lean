@@ -3,8 +3,9 @@ import Solidity.Frontend.ExpressionUniqueness.AttributeBalance
 /-!
 # Intrinsic expression yields are delimiter-balanced
 
-The proof covers expressions, types, parameters and argument syntax, including
-their lists and options.
+The proof follows the existing indexed syntax through expressions, types,
+parameters and argument syntax, including their lists and options. It imposes no
+new certificate premise and does not prove uniqueness outside expression syntax.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

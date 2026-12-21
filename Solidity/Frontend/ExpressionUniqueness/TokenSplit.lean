@@ -3,7 +3,9 @@ import Solidity.Frontend.Checked.Token
 /-!
 # Delimiter execution and token splitting for expression uniqueness
 
-The machine reads checked tokens; its stack carries only delimiter kinds.
+The machine reads the existing checked tokens. Its stack carries only delimiter
+kinds, never an alternative AST. All statements quantify arbitrary token lists.
+These helpers do not yet establish root decomposition for certified expressions.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness
@@ -247,7 +249,9 @@ theorem firstTop_marker (p : Tok → Bool) (xs ys : List Tok) (t : Tok)
   simp only [firstTop, List.isEmpty_nil, Bool.true_and, hp, ↓reduceIte,
     Option.map_some, offset, Nat.zero_add]
 
-/-- Both the marker and the entire cut are reconstructed, for arbitrary sizes. -/
+/-- Both the marker and the entire cut are reconstructed, for arbitrary sizes.
+The skip hypotheses concern this token machine, not an assumed expression split.
+Deriving them from expression certificates is a separate open obligation. -/
 theorem firstTop_cut_unique (p : Tok → Bool) (xs ys xs' ys' : List Tok) (t t' : Tok)
     (hx : skip p [] xs = some []) (hx' : skip p [] xs' = some [])
     (ht : p t = true) (ht' : p t' = true)

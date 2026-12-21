@@ -4,8 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.PrimaryPrefix
 /-!
 # Primary expression leaf identity against every certified competitor
 
-Certified root levels and token heads derive the family. Literal/unit overlap is
-separated by the follower boundary.
+Actual certified root levels and token heads derive the family internally.
+Literal/unit overlap is separated by the original follower boundary; fragment
+layout witnesses remain independent and byte payload reconstruction is reused.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

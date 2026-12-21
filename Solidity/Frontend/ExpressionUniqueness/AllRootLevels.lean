@@ -6,7 +6,7 @@ import Solidity.Frontend.ExpressionUniqueness.RootLevels
 # Reconstruct every certified expression precedence level
 
 The final level-15/16 boundary follows from the primary spine and the actual
-primary prefix cut.
+primary prefix cut. No root split or uniqueness premise is introduced.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

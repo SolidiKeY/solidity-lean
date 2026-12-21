@@ -4,7 +4,10 @@ import Solidity.Frontend.ExpressionUniqueness.Families
 /-!
 # Inhabited arbitrary prefix and additive-root controls
 
+The old raw-marker countercontrol is handled by the new unfinished-state scan.
 Starting the same prefix at a finished state remains intentionally rejected.
+Every additive operator with arbitrarily many right-side prefix minuses has an
+exact yield, original precedence certificate and correct outer marker position.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

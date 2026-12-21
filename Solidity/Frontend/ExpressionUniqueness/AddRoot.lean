@@ -5,7 +5,9 @@ import Solidity.Frontend.ExpressionUniqueness.BinaryRank
 /-!
 # Certified additive roots use operand-sensitive last markers
 
-Prefix minus is not excluded.
+This closes the raw-rank-ten marker gap without excluding prefix minus.
+All ordinary binary root ranks can now be separated from higher certified roots.
+Complete child spans and recursive tree uniqueness remain separate obligations.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

@@ -4,7 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.AttributeTokens
 # Successful two-field attribute orders are exhaustive
 
 Arbitrary layout lists are inverted, not bounded by an assumed length or
-canonical order.
+canonical order. These token-printer lemmas recover the complete actual run for
+the original visibility/mutability fields.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

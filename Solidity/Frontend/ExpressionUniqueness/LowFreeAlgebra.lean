@@ -4,8 +4,10 @@ import Solidity.Frontend.ExpressionUniqueness.ReverseSplit
 /-!
 # Joint assignment and conditional marker algebra
 
-Conditional middle branches may contain arbitrary assignments, so the selector
-takes the first assignment or question-mark marker.
+The first loose-root selector includes every assignment operator and question
+mark. Conditional middle branches may contain arbitrary assignments; selecting
+the first marker is therefore essential. Expression precedence invariants are
+proved separately, not supplied as a new producer premise.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

@@ -3,8 +3,9 @@ import Solidity.Frontend.ExpressionUniqueness.Primary
 /-!
 # Structural facts about successful intrinsic expression yields
 
-A small success-predicate calculus for the state printer, over arbitrary inputs
-and remaining layouts.
+A small success-predicate calculus for the existing state printer proves facts
+about arbitrary inputs and arbitrary remaining layouts. It is not another syntax
+representation and does not assume a root split or expression uniqueness.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

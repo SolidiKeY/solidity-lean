@@ -3,8 +3,9 @@ import Solidity.Frontend.ExpressionUniqueness.TypePrefix
 /-!
 # Concrete followers of an existing primary expression
 
-The flag is the primary node's isNew value. Its first postfix can be
-call/options, or index/member only after the not-new guard.
+The flag is the original primary node's isNew value. Its first postfix can be
+call/options, or index/member only after the original not-new guard. Later
+postfixes preserve the first token. This is a token predicate, not another AST.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

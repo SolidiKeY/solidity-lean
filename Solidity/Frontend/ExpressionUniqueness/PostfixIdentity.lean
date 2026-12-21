@@ -4,8 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.PostfixRootKind
 /-!
 # Postfix expression identity structural steps
 
-Certified words identify all five root families and child spans. Call-options
-tails retain item vectors.
+Actual certified words identify all five root families and actual child spans.
+Option/list distinctions remain intrinsic; call-options tails retain item
+vectors. Recursive premises are structural facts for the original children.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

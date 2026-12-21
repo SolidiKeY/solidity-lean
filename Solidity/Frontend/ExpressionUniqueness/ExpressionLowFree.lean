@@ -5,6 +5,8 @@ import Solidity.Frontend.Checked.Prec
 # Certified high-precedence expressions avoid loose-root markers
 
 Types and call argument syntax are loose-root-free at their outer level.
+Expression nodes use only the existing recursive Syn.prec and root level bound.
+No desired token split or expression uniqueness assumption is introduced.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

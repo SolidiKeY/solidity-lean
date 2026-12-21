@@ -4,8 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.MappingKeyIdentity
 /-!
 # Recursive primary expression identity steps
 
-Keyword/enclosure shapes and comma vectors come from actual yields. Tuple holes
-remain full optional/list item components.
+Keyword/enclosure shapes and comma vectors come from actual original yields.
+Tuple holes remain full optional/list item components. Only structural identity
+for actual children is recursive; no primary split or uniqueness is assumed.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

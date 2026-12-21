@@ -3,8 +3,9 @@ import Solidity.Frontend.ExpressionUniqueness.YieldBalance
 /-!
 # Function-type attribute layout preserves delimiter balance
 
-Required by `new` and `type` expression descendants containing arbitrary
-function types.
+Only the existing token-layout combinators are analyzed. This is required by
+`new` and `type` expression descendants containing arbitrary function types.
+It proves no statement, function or unit uniqueness result.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

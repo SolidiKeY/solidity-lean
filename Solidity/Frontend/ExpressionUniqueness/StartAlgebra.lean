@@ -4,7 +4,8 @@ import Solidity.Frontend.ExpressionUniqueness.SeparatorSplit
 /-!
 # Balanced words which do not begin with an opening brace
 
-Internal and later braces are permitted.
+This is a first-token invariant only. Internal and later braces are permitted.
+The original call-option constructor uses its nonempty base to preserve it.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

@@ -4,7 +4,9 @@ import Solidity.Frontend.ExpressionUniqueness.ExpressionBalance
 /-!
 # Every successful intrinsic expression yield finishes an operand
 
-The completion bit starts arbitrarily; arbitrary layout suffixes are included.
+The completion bit starts arbitrarily. This unconditional shape invariant uses
+only actual successful printer states, including arbitrary layout suffixes.
+No precedence, root-split or uniqueness premise is needed.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

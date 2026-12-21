@@ -5,7 +5,9 @@ import Solidity.Frontend.ExpressionUniqueness.LowRoot
 /-!
 # Recover binary child words from actual certified printer executions
 
-Layouts may differ independently, and may have unconsumed suffixes.
+Layouts may differ independently, and may have unconsumed suffixes. The child
+executions and both token spans are conclusions derived from the original
+printer and recursive precedence certificate. No desired root cut is assumed.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

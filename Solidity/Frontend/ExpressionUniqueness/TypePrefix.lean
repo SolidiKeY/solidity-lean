@@ -3,8 +3,9 @@ import Solidity.Frontend.ExpressionUniqueness.TypeAtomPrefix
 /-!
 # Arbitrary intrinsic type words reconstruct their maximal prefix
 
-Follower conditions determine the maximal cut; certified expression results
-establish them from syntax and precedence.
+Actual execution derives the existing type atom and balanced array spine.
+Concrete follower conditions determine the maximal cut; certified expression
+results must establish those conditions from their original syntax/precedence.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness

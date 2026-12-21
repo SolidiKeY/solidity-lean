@@ -6,7 +6,7 @@ import Solidity.Frontend.Checked.Check
 
 The original parseCat_sound certificate supplies the lexical tokens, complete
 layout witness and precedence. Equality follows from certified yield uniqueness,
-not parser determinism.
+not parser determinism. The parser and certificate implementations are unchanged.
 -/
 
 namespace Solidity.Frontend.ExpressionUniqueness
