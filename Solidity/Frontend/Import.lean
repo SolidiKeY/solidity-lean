@@ -207,10 +207,29 @@ def retNames (f : SolcFun) : List (String × String) :=
   f.rets.zipIdx.map fun ((x, t), i) =>
     (if !x.isEmpty then x else if f.rets.length == 1 then "_ret" else s!"_ret{i}", t)
 
-/-- Whether a loop in the statement, at any depth, has a `return` inside. -/
-partial def hasLoopReturn (s : RawStmt) : Bool :=
+/-- Whether a loop in the statement, at any depth, has a `return` inside.
+Well-founded on the statement, its blocks (`RawStmt.blocks`) spelled out;
+`Site/Playground/LoopReturn.lean` (`hasLoopReturn_eq`) proves the equation
+`((s matches loop forms) && s.hasReturn) || s.blocks.any (·.any hasLoopReturn)`. -/
+def hasLoopReturn (s : RawStmt) : Bool :=
   ((s matches .whileLoop .. | .forLoop .. | .doWhile .. | .loop ..) && s.hasReturn) ||
-    s.blocks.any (·.any hasLoopReturn)
+    match s with
+    | .ite _ t e =>
+      t.attach.any (fun x => hasLoopReturn x.1) || e.attach.any (fun x => hasLoopReturn x.1)
+    | .unchecked b | .checked _ b | .block b => b.attach.any (fun x => hasLoopReturn x.1)
+    | .tryCall _ _ _ _ ok err _ pnc other =>
+      ok.attach.any (fun x => hasLoopReturn x.1) ||
+        (err.attach.any (fun x => hasLoopReturn x.1) ||
+          (pnc.attach.any (fun x => hasLoopReturn x.1) ||
+            other.attach.any (fun x => hasLoopReturn x.1)))
+    | .whileLoop _ _ b | .doWhile _ b _ | .loop _ _ b =>
+      b.attach.any (fun x => hasLoopReturn x.1)
+    | .forLoop _ i _ u b =>
+      i.attach.any (fun x => hasLoopReturn x.1) ||
+        (b.attach.any (fun x => hasLoopReturn x.1) || u.attach.any (fun x => hasLoopReturn x.1))
+    | _ => false
+termination_by s
+decreasing_by all_goals (have := List.sizeOf_lt_of_mem x.2; simp_wf; omega)
 
 /-- A body's loops lowered (`lowerLoops`), solkey's `LoopLowering` after its
 `ReturnLowering`: a `return` inside a loop becomes a flag, and the
