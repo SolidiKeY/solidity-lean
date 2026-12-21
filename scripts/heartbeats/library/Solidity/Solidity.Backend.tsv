@@ -256,34 +256,34 @@ Failure.Slice	3401
 Failure.SliceChecks	37537
 Failure.Unwind	1409
 Failure.UnwindChecks	4761
-FailurePaths.BooleanReturn	8065
+FailurePaths.BooleanReturn	8065	c06a57018b78f631
 FailurePaths.CheckedGuards	9166
 FailurePaths.EncodedError	24701
-FailurePaths.FramedEmission	4431
+FailurePaths.FramedEmission	4431	c06a57018b78f631
 FailurePaths.GuardBlockSelection	21060
 FailurePaths.GuardBodySelection	11275
 FailurePaths.GuardLowering	17182
 FailurePaths.GuardSequences	20285
-FailurePaths.Interface	290
+FailurePaths.Interface	290	c06a57018b78f631
 FailurePaths.LocalGuardSelection	12685
 FailurePaths.LogicalGuard	36082
 FailurePaths.LogicalGuardSelection	14095
-FailurePaths.Parametric	9113
+FailurePaths.Parametric	9113	c06a57018b78f631
 FailurePaths.PrefixFailure	8790
-FailurePaths.Premises	405
-FailurePaths.ReasonCodec	3871
+FailurePaths.Premises	405	c06a57018b78f631
+FailurePaths.ReasonCodec	3871	c06a57018b78f631
 FailurePaths.RelationalGuard	21045
-FailurePaths.RelationalGuardControls	37100
+FailurePaths.RelationalGuardControls	37127	c06a57018b78f631
 FailurePaths.RelationalGuardSelection	26776
-FailurePaths.Returns	1829
+FailurePaths.Returns	1829	c06a57018b78f631
 FailurePaths.RuntimeGuard	20932
-FailurePaths.Statements	10910
-FailurePaths.StorageEncoderTimeout	4387
-FailurePaths.TransientCallback	3514
-FailurePaths.TransientComposition	1994
-FailurePaths.TransientSharing	6157
+FailurePaths.Statements	10910	c06a57018b78f631
+FailurePaths.StorageEncoderTimeout	4387	c06a57018b78f631
+FailurePaths.TransientCallback	3514	c06a57018b78f631
+FailurePaths.TransientComposition	1994	c06a57018b78f631
+FailurePaths.TransientSharing	6157	c06a57018b78f631
 FailurePaths.TransientUnwind	9148
-FailurePaths.WorldUnwind	2219
+FailurePaths.WorldUnwind	2219	c06a57018b78f631
 FunctionValues.Controls	2112
 FunctionValues.Execution	3378
 FunctionValues.Inequality	1502
