@@ -29,16 +29,6 @@ theorem view {E Γ} (F : Source.Fr) (s : Source.EMState E Γ)
   simp only [Source.Transient.set,dif_pos]
   exact PackedCellUpdate.view cs c member separated _ m before value
 
-theorem reencode {E Γ} (F : Source.Fr) (s : Source.EMState E Γ)
-    (cs : List (ScalarPath E.layout (E.lay F.this))) (c : ScalarPath E.layout (E.lay F.this))
-    (member : c ∈ cs) (separated : finiteSeparated cs) (m : SlotView)
-    (before : finiteView cs (s.2.ex.transient.cells F.this) m)
-    (value : Source.Val E.layout (E.cellTy c.path))
-    (bank : E.transientRoot c.path=true) (allowed : F.static=false) :
-    finiteEncode cs (((Source.setCell F c.path (some value)).run s).2.2.ex.transient.cells F.this)
-      (packedMask cs m)=some (PackedCellUpdate.raw c value m) := by
-  rw [←PackedCellUpdate.complement cs c member value m]
-  exact finiteEncode_fromComplement cs _ _ separated (view F s cs c member separated m before value bank allowed)
 
 theorem persistent {E Γ} (F : Source.Fr) (s : Source.EMState E Γ)
     (c : ScalarPath E.layout (E.lay F.this)) (value : Source.Val E.layout (E.cellTy c.path))
@@ -64,21 +54,4 @@ theorem rollback {E Γ} (F : Source.Fr) (s : Source.EMState E Γ)
   rw [source F s c value bank allowed]
   exact companionRollback_run ⟨s.2.ex,residual⟩ [.transient F.this (fun store => store.write c.path value)] []
     F.this F.sender F.value F.cd F.static
-/-- Reset preserves the persistent bank, clears transient/default cells and
-closes both real journals. No zero-encoding assumption for arbitrary codecs. -/
-theorem endTx {E Γ} (F : Source.Fr) (s : Source.EMState E Γ)
-    (c : ScalarPath E.layout (E.lay F.this)) (value : Source.Val E.layout (E.cellTy c.path))
-    (residual : ResidualJournal complementCarrierOwnership)
-    (bank : E.transientRoot c.path=true) (allowed : F.static=false)
-    (address : Roadmap.Address) (path : Source.SPath) (slot : Roadmap.Word) :
-    let reached : ResidualCompanion E.layout E.lay E.lay complementCarrierOwnership :=
-      ⟨((Source.setCell F c.path (some value)).run s).2.2.ex,residual⟩
-    (companionEndTx reached).source.world=s.2.ex.world ∧
-    ((companionEndTx reached).source.transient.cells address).read path=Source.Val.default E.layout (E.lay address path) ∧
-    (companionEndTx reached).residual.cells (complementKey false address slot)=residual.cells (complementKey false address slot) ∧
-    (companionEndTx reached).residual.cells (complementKey true address slot)=0 ∧
-    (companionEndTx reached).source.journal=[] ∧ (companionEndTx reached).residual.journal=[] := by
-  dsimp only
-  exact ⟨persistent F s c value bank allowed,rfl,residualEndTx_persistent _ _ rfl,
-    residualEndTx_transient _ _ rfl,rfl,rfl⟩
 end Solidity.Yul.Views.TransientCellUpdate

@@ -63,9 +63,6 @@ theorem zero {env ctx expr} (proof : Supported env ctx expr)
     (pipeline : Solidity.Roadmap.Pipeline) (state : LocalState env ctx) :
     eval proof pipeline 0 state = (.error .timeout,state) := by cases proof <;> rfl
 
-theorem local_read {env ctx} (index : Solidity.Source.Idx ctx Ty)
-    (pipeline : Solidity.Roadmap.Pipeline) (fuel : Nat) (state : LocalState env ctx) :
-    eval (.local index) pipeline (fuel+1) state = (.ok (state.1.get index),state) := rfl
 
 theorem assign_step {env ctx expr} (index : Solidity.Source.Idx ctx Ty)
     (proof : Supported env ctx expr) (pipeline : Solidity.Roadmap.Pipeline)
@@ -154,23 +151,6 @@ theorem world {env ctx expr} (proof : Supported env ctx expr)
                               rw [rightRun] at after
                               exact after.trans before
 
-theorem evidence_unique {env ctx expr} (one two : Supported env ctx expr) : one = two := by
-  induction one with
-  | «local» index => cases two; rfl
-  | assign index child ih =>
-      cases two with
-      | assign _ other => exact congrArg (Supported.assign index) (ih other)
-  | add one next ihOne ihNext =>
-      cases two with
-      | add other more =>
-          cases ihOne other
-          cases ihNext more
-          rfl
 
-theorem evidence_independent {env ctx expr} (one two : Supported env ctx expr)
-    (pipeline : Solidity.Roadmap.Pipeline) (fuel : Nat) (state : LocalState env ctx) :
-    eval one pipeline fuel state = eval two pipeline fuel state := by
-  cases evidence_unique one two
-  rfl
 
 end Solidity.Yul.LocalU8Expr
