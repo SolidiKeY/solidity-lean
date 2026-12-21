@@ -1,5 +1,4 @@
 import Solidity.Yul.Views.AbiUintArrayControls
-import Solidity.Yul.Views.AbiDecodeSequence
 import Solidity.Yul.Views.RetainedEntryRun
 
 namespace Solidity.Yul.Views.Controls

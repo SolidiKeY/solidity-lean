@@ -82,7 +82,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/TermLaws/Fresh.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/StateFacts.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/ChainKit.lean` | [00-base.md](calculus.d/00-base.md) |  |
-| `Calculus/ChainRules.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Chains.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Chains/Strategy.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Chains/Proofs.lean` | [00-base.md](calculus.d/00-base.md) |  |
@@ -239,7 +238,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/DecisionUIntConstant.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/DecisionUIntSyntax.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/SolkeyAgreementH28/Freshness.lean` | [00-base.md](calculus.d/00-base.md) |  |
-| `Calculus/StorageOnlyHavoc.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/PrimitiveReturnTransport.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/StaticStorageTransport.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/DecisionMappingStruct.lean` | [decision-gap-foundations.md](calculus.d/decision-gap-foundations.md) |  |

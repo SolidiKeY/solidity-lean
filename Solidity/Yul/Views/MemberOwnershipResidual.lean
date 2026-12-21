@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.MemberOwnershipStable
+import Solidity.Yul.Views.MemberOwnershipBatch
 
 namespace Solidity.Yul.Views
 
