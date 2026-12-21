@@ -61,5 +61,14 @@ def prepareSeparatedPackedSlot {D : Source.Layout} {L T : Roadmap.Address → So
   if (if q.transient then packedSeparationCheck (ts q.address) else packedSeparationCheck (ps q.address)) then
     preparePackedSlot ps ts q else none
 
+theorem prepareSeparatedPackedSlot_layout {D L T ps ts} (q : PackedSlotRequest) (p : @PackedSlotPlan D L T ps ts)
+    (prepared : prepareSeparatedPackedSlot ps ts q = some p) :
+    (if q.transient then finiteSeparated (ts q.address) else finiteSeparated (ps q.address)) ∧ preparePackedSlot ps ts q = some p := by
+  cases tr : q.transient
+  all_goals simp only [prepareSeparatedPackedSlot,tr,Bool.false_eq_true,if_false,if_true] at prepared ⊢
+  all_goals split at prepared
+  all_goals first
+    | exact ⟨(packedSeparationCheck_iff _).mp (by assumption),prepared⟩
+    | cases prepared
 
 end Solidity.Yul.Views

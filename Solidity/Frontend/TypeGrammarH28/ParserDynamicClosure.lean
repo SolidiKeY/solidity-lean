@@ -1,7 +1,7 @@
 import Solidity.Frontend.TypeGrammarH28.ParserMapping
 
-/-! Dynamic array closure around mappings. No expression or producer is
-changed; the strict mapping value retains its independent certificate. -/
+/-! Dynamic array closure around mappings. The strict mapping value retains
+its independent certificate. -/
 namespace Solidity.Frontend.TypeGrammarH28.ParserDynamicClosure
 open Solidity.Source Solidity.Frontend.Checked ParserBasic ParserPath ParserArray ParserContext ParserMapping
 
@@ -174,8 +174,7 @@ theorem certified_dynamic_mapping (value : Syn .typeName) (hc : Certified value)
     exact hbound
 
 /-- A proof-only control family over actual Syn values: arbitrary mapping and
-dynamic-array interleavings. Function/static forms remain separate obligations;
-this family is never substituted for the assignment's original language. -/
+dynamic-array interleavings. Function/static forms remain separate obligations. -/
 inductive DynamicMappingGrammar : Syn .typeName → Prop where
   | elem (e : Elem) (depth : Nat) : DynamicMappingGrammar (dynamicTree (.elem e) depth)
   | user (p : IdPath) (depth : Nat) : DynamicMappingGrammar (dynamicTree (.userType p) depth)

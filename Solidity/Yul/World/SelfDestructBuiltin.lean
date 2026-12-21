@@ -3,12 +3,11 @@ import Solidity.Yul.World.LifecycleAdapter
 /-! Intrinsic SELFDESTRUCT binding to existing known-account lifecycle methods.
 Outcome.success [] is the existing terminal tag, not an interpreter-exit proof.
 Static/transfer refusal stays none. Environment credit, valid creation metadata,
-reachable code/frame, physical/G01/G51/compiler/resource adequacy remain open. -/
+reachable code/frame, physical/compiler/resource adequacy remain open. -/
 namespace Solidity.Yul.World
 open Solidity.Source
 open Solidity.Roadmap (Address Word Outcome)
 variable {D : Layout} {L T : Address → Solidity.Source.SPath → STy}
-/-- Known-account outcome-tagged leaf; actual interpreter exit remains external. -/
 def selfDestructBuiltin {a : Nat} (builtin : Solidity.Yul.Builtin a 0)
     (entry : Lifecycle D L T) (frame : CallFrame) (args : Fin a → Word) :
     Option (Lifecycle D L T × Outcome) :=

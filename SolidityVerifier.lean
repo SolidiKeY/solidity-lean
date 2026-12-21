@@ -44,6 +44,7 @@ import Solidity.Frontend.ExpressionUniqueness.ConditionalControls
 import Solidity.Frontend.ExpressionUniqueness.RootLevelControls
 import Solidity.Frontend.ExpressionUniqueness.SpanControls
 import Solidity.Frontend.ExpressionUniqueness.UnaryControls
+import Solidity.Frontend.LiteralGrammarH28.HexEncoding
 import Solidity.Frontend.NumericLiteralProofs.Controls
 import Solidity.Frontend.PaymentImport
 import Solidity.Frontend.SolcJson.CallMetadataControls
@@ -93,7 +94,8 @@ import Solidity.Storage.Representation.GraphCompatibility
 import Solidity.Theory.CallerModel.Static
 import Solidity.Theory.GovernanceLeaves.Snapshots
 import Solidity.Theory.Mutability.Closer
-import Solidity.Tools.DifferentialObservationV2
+import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
+import Solidity.Tools.DifferentialObservationV2.StateWire
 import Solidity.Tools.ExecutableGoalBinding
 import Solidity.Tools.GoalPins.ObservedCorrect
 import Solidity.Tools.Inspect

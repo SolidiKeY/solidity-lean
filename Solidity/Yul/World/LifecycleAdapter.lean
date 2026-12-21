@@ -23,6 +23,8 @@ def Lifecycle.destructTerminate (s : Lifecycle D L T) (static : Bool) (source be
     Option (Lifecycle D L T × Outcome) :=
   (s.destructKnown static source beneficiary).map (fun after => (after, .success []))
 
+theorem destructKnown_static (s : Lifecycle D L T) (source beneficiary : Address) :
+    s.destructKnown true source beneficiary = none := rfl
 
 theorem destructKnown_exact (s : Lifecycle D L T) (execution : ExecState D L T)
     (source beneficiary : Address)
@@ -31,8 +33,6 @@ theorem destructKnown_exact (s : Lifecycle D L T) (execution : ExecState D L T)
       ({ s with execution := execution }).schedule false source := by
   simp only [Lifecycle.destructKnown, Bool.false_eq_true, ↓reduceIte, h, bind, Option.bind_some]
 
-/-- The execution and metadata are derived from the actual successful output,
-not supplied as an unproved world-adequacy wrapper. -/
 theorem destructKnown_success (s after : Lifecycle D L T) (static : Bool) (source beneficiary : Address)
     (h : s.destructKnown static source beneficiary = some after) :
     static = false ∧
@@ -52,8 +52,6 @@ theorem destructKnown_success (s after : Lifecycle D L T) (static : Bool) (sourc
       refine ⟨rfl, ?_, hs.2.2.1, hs.2.2.2.1, hs.2.2.2.2⟩
       rw [hs.2.1]
 
-/-- Journal rollback consumes the actual post-destruction state, including
-its nonzero burn/transfer. Earlier caller entries are never assumed empty. -/
 theorem destructKnown_rollback (s after : Lifecycle D L T) (static : Bool) (source beneficiary : Address)
     (h : s.destructKnown static source beneficiary = some after)
     (a c : Address) (value : Word) (input : Bytes) (frameStatic : Bool) :
@@ -72,7 +70,6 @@ theorem destructKnown_rollback_all (s after : Lifecycle D L T) (static : Bool) (
     s.rollbackDestruction after a c value input frameStatic = s := by
   simp only [Lifecycle.rollbackDestruction, destructKnown_rollback _ _ _ _ _ h]
 
-/-- Only accounts actually created and scheduled in this transaction disappear. -/
 theorem destructKnown_fresh_finish (s after : Lifecycle D L T) (static : Bool) (source beneficiary : Address)
     (h : s.destructKnown static source beneficiary = some after) (created : s.created source = true) :
     after.finish.execution.world.accounts source = Account.empty (L source) := by
@@ -82,11 +79,30 @@ theorem destructKnown_fresh_finish (s after : Lifecycle D L T) (static : Bool) (
     exact created
   · rw [hs.2.2.2.1, created, Bool.or_true]
 
+theorem destructKnown_old_finish (s after : Lifecycle D L T) (static : Bool) (source beneficiary : Address)
+    (h : s.destructKnown static source beneficiary = some after) (created : s.created source = false) :
+    after.finish.execution.world.accounts source = after.execution.world.accounts source := by
+  apply finish_old
+  rw [(destructKnown_success _ _ _ _ _ h).2.2.1]
+  exact created
+
 theorem destructKnown_other (s after : Lifecycle D L T) (static : Bool) (source beneficiary other : Address)
     (h : s.destructKnown static source beneficiary = some after)
     (hs : other ≠ source) (hb : other ≠ beneficiary) :
     after.execution.world.accounts other = s.execution.world.accounts other :=
   destructTransfer_other _ _ _ _ _ _ (destructKnown_success _ _ _ _ _ h).2.1 hs hb
+
+theorem destructKnown_outer_rollback (entry after : Lifecycle D L T)
+    (prior later : List (Op D L T)) (static : Bool) (source beneficiary : Address)
+    (h : ({ entry with execution := entry.execution.run prior }).destructKnown static source beneficiary = some after)
+    (a c : Address) (value : Word) (input : Bytes) (frameStatic : Bool) :
+    entry.rollbackDestruction { after with execution := after.execution.run later }
+      a c value input frameStatic = entry := by
+  have ht := (destructKnown_success _ _ _ _ _ h).2.1
+  have hr := destructTransfer_outer_revert entry.execution after.execution prior later (entry.created source)
+    source beneficiary ht a c value input frameStatic
+  simpa only [Lifecycle.rollbackDestruction, CallFrame.commit] using
+    congrArg (fun execution => { entry with execution := execution }) hr
 
 theorem destructTerminate_success (s : Lifecycle D L T) (static : Bool) (source beneficiary : Address)
     (result : Lifecycle D L T × Outcome)
@@ -99,7 +115,21 @@ theorem destructTerminate_success (s : Lifecycle D L T) (static : Bool) (source 
     cases h
     exact ⟨rfl, rfl⟩
 
+/-- Lean-only terminating rule over the actual function, not a source dl rule. -/
+theorem destruct_termination_rule (s after : Lifecycle D L T) (static : Bool) (source beneficiary : Address)
+    (h : s.destructKnown static source beneficiary = some after) :
+    ∀ result, s.destructTerminate static source beneficiary = some result → result = (after, .success []) := by
+  intro result hr
+  rw [Lifecycle.destructTerminate, h, Option.map_some] at hr
+  exact (Option.some.inj hr).symm
 
+theorem static_destruction_rule (s : Lifecycle D L T) (source beneficiary : Address) :
+    ∀ result, s.destructTerminate true source beneficiary ≠ some result := by
+  intro result h
+  cases h
+
+/-- Opcode-facing context adapter: SELFDESTRUCT affects the frame's storage
+address, even when delegatecall selected code from a different address. -/
 def Lifecycle.destructAtFrame (s : Lifecycle D L T) (frame : CallFrame) (beneficiary : Address) :
     Option (Lifecycle D L T × Outcome) :=
   s.destructTerminate frame.static frame.this beneficiary

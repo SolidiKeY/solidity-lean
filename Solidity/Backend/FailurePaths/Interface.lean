@@ -2,10 +2,9 @@ import Solidity.Source.Eval
 import Solidity.Backend.Failure.Unwind
 
 /-!
-# G38 statement-path interfaces
+# Statement-path interfaces
 
-These predicates mention the existing indexed source statement and its actual
-execution. Target execution is the published checked terminal instruction slice;
+Target execution is the published checked terminal instruction slice;
 this interface does not identify it with the complete EVM evaluator. No producer
 or general compiler correctness theorem is postulated here.
 -/

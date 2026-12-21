@@ -39,6 +39,9 @@ structure ScalarCodec (D : Source.Layout) (τ : Source.STy) (f : Field) where
 def physicalSlot (H : Storage.Pre → Nat) (l : Storage.Loc) : Roadmap.Word :=
   ⟨l.word (2 ^ 256) H, by cases l <;> exact Nat.mod_lt _ (by decide)⟩
 
+/-- Split/recombine identity; no bit is discarded by an unchanged writeback. -/
+theorem split_join (w b : Nat) : w % b + b * (w / b) = w := by
+  exact Nat.mod_add_div w b
 
 theorem Field.save_unchanged (f : Field) (w : Nat) :
     f.save w ⟨f.find w, Nat.mod_lt _ (Nat.pow_pos (by decide))⟩ = w := by

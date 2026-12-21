@@ -47,6 +47,7 @@ import Solidity.Backend.PrimitivePackets.CheckedAdd.Controls
 import Solidity.Backend.PrimitivePackets.CheckedMul.Controls
 import Solidity.Backend.PrimitivePackets.CheckedSub.Controls
 import Solidity.Backend.PrimitivePackets.Constants.Controls
+import Solidity.Backend.PrimitivePackets.Shifts.Controls
 import Solidity.Backend.PrimitivePackets.SignedCheckedAdd.Controls
 import Solidity.Backend.PrimitivePackets.SignedCheckedMul.Controls
 import Solidity.Backend.PrimitivePackets.SignedCheckedSub.Controls
@@ -152,4 +153,7 @@ import Solidity.Yul.Composition.CorrectnessPublicControls
 import Solidity.Yul.Views.ByteHeapRealizationControls
 import Solidity.Yul.Views.NominalInventoryControls
 import Solidity.Yul.Views.ReadControls
+import Solidity.Yul.World.CreationReturnWindowControls
+import Solidity.Yul.World.LogBuiltinControls
+import Solidity.Yul.World.ReturndataByteLoadControls
 import Solidity.Yul.World.SelfDestructBuiltinControls

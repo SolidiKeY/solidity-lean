@@ -72,6 +72,7 @@ import Solidity.Backend.PrimitivePackets.CheckedAdd.Controls
 import Solidity.Backend.PrimitivePackets.CheckedMul.Controls
 import Solidity.Backend.PrimitivePackets.CheckedSub.Controls
 import Solidity.Backend.PrimitivePackets.Constants.Controls
+import Solidity.Backend.PrimitivePackets.Shifts.Controls
 import Solidity.Backend.PrimitivePackets.SignedCheckedAdd.Controls
 import Solidity.Backend.PrimitivePackets.SignedCheckedMul.Controls
 import Solidity.Backend.PrimitivePackets.SignedCheckedSub.Controls
@@ -114,6 +115,7 @@ import Solidity.Backend.WorldCalls.UnknownRevertControls
 import Solidity.Backend.WorldCalls.UnknownSourceControls
 import Solidity.Frontend.ConstantDepth.Controls
 import Solidity.Frontend.ExecutableAst.ControlTuple.IntrinsicControls
+import Solidity.Frontend.LiteralGrammarH28.HexControls
 import Solidity.Lowering.G19.AssignmentBlocksControls
 import Solidity.Lowering.G19.AssignmentDoWhileBreakControls
 import Solidity.Lowering.G19.AssignmentDoWhileContinueControls
@@ -309,5 +311,8 @@ import Solidity.Yul.Views.NominalInventoryControls
 import Solidity.Yul.Views.NominalMemoryControls
 import Solidity.Yul.Views.ReadControls
 import Solidity.Yul.Views.RetainedByteControls
+import Solidity.Yul.World.CreationReturnWindowControls
+import Solidity.Yul.World.LogBuiltinControls
+import Solidity.Yul.World.ReturndataByteLoadControls
 import Solidity.Yul.World.SelfDestructBuiltinControls
 import Solidity.Yul.World.SelfDestructControls

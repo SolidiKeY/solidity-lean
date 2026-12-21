@@ -18,6 +18,8 @@ def ValidRange (a n : Nat) : Prop := n = 0 ∨ a + n ≤ 2 ^ 256
 def saveByte (m : ByteView) (a : Nat) (v : UInt8) : ByteView :=
   fun b => if b = a then v else m b
 
+theorem find_saveByte (m : ByteView) (a : Nat) (v : UInt8) :
+    saveByte m a v a = v := by simp only [saveByte, ↓reduceIte]
 
 theorem find_saveByte_other (m : ByteView) {a b : Nat} (v : UInt8) (h : b ≠ a) :
     saveByte m a v b = m b := by simp only [saveByte, if_neg h]
@@ -43,6 +45,15 @@ theorem copyBytes_zero (dst src : ByteView) (to start : Nat) :
   have h : ¬ (to ≤ a ∧ a < to + 0) := by omega
   exact copyBytes_outside dst src to start 0 a h
 
+theorem mcopy_self (m : ByteView) (a n : Nat) : mcopy m a a n = m := by
+  funext b
+  unfold mcopy copyBytes
+  split
+  · rename_i h
+    rw [Nat.add_sub_of_le h.1]
+  · rfl
+
+/-- Big-endian word bytes: byte zero is most significant. -/
 def wordByte (w : Roadmap.Word) (i : Fin 32) : UInt8 :=
   UInt8.ofNat (w.val / 256 ^ (31 - i.val))
 

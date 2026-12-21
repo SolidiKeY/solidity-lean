@@ -14,7 +14,6 @@ def instruction : Source.BinOp → Instr
 
 def context : Ctx := [.val .uint, .val .uint]
 
-/-- The operands are locals, not embedded constants. -/
 def expression (C : Contract) (op : Source.BinOp) : Solidity.Val C context .uint :=
   .binop (coreOp op) (by cases op <;> rfl) (by cases op <;> rfl)
     (.simple (.local .here)) (.simple (.local (.there .here)))
@@ -22,7 +21,6 @@ def expression (C : Contract) (op : Source.BinOp) : Solidity.Val C context .uint
 def code (base : Nat) (op : Source.BinOp) : List Instr :=
   [.mload (base + 1), .mload base, instruction op]
 
-/-- Selection is proved for the public compiler, not supplied as a premise. -/
 theorem selected (C : Contract) (base : Nat) (op : Source.BinOp)
     (hop : Supported op) :
     (Memory.compileVal base (Frag.init context) (expression C op)).map
@@ -49,8 +47,6 @@ theorem execute (base : Nat) (op : Source.BinOp) (hop : Supported op)
       value, Nat.and_comm, Nat.or_comm, Nat.xor_comm] at * <;>
     congr 3 <;> simp only [Nat.mod_eq_of_lt hrW]
 
-/-- A selected-code client combines an actual compiler result with Source
-binVal and execution, without a CompiledVal or desired-run hypothesis. -/
 theorem source_selected {D : Source.Layout} (C : Contract) (checked : Bool)
     (base : Nat) (op : Source.BinOp) (hop : Supported op) (w : Fin 32)
     (x y : Nat) (hx : x < 2 ^ (unsigned w).bits) (hy : y < 2 ^ (unsigned w).bits)
@@ -66,7 +62,7 @@ theorem source_selected {D : Source.Layout} (C : Contract) (checked : Bool)
   simpa only [Option.map_map, Option.map_some, Function.comp_def,
     execute base op hop w x y hx hy m left right] using hs
 
-/-- The signed carrier: since H87 the memory compiler accepts `&`, `|`, `^` at
+/-- The signed carrier: the memory compiler accepts `&`, `|`, `^` at
 `int` (the opcode on two's-complement words, `Evm.stail_simT`). -/
 def signedExpression (C : Contract) (op : Source.BinOp) :
     Solidity.Val C [.val .int, .val .int] .int :=
@@ -77,6 +73,10 @@ theorem signed_accepted (C : Contract) (base : Nat) (op : Source.BinOp)
     (hop : Supported op) :
     (Memory.compileVal base (Frag.init _) (signedExpression C op)).isSome = true := by
   rcases hop with rfl | rfl | rfl <;> rfl
+
+/-- There is no dirty-word extension of the narrow Source operand relation. -/
+theorem dirty_refused (w : Fin 32) (x : Nat) (dirty : 2 ^ (unsigned w).bits ≤ x) :
+    ¬ x < 2 ^ (unsigned w).bits := by omega
 
 theorem evalE_selected {E : Source.Env} (G : Source.Glob E) (F : Source.Fr)
     (n : Nat) (s : Source.St E) (C : Contract) (base : Nat)

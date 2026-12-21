@@ -446,5 +446,16 @@ inductive Reachable (funding : Address → Word) (roles : K → Role)
   | step {w next : World contracts} (before : Reachable funding roles allowed w)
       (run : Step allowed w next) : Reachable funding roles allowed next
 
+/-- Transaction-reachable safety is distinct from validity on arbitrary typed
+states. All constructor, call, linking and environment obligations are visible
+in the transition premise. -/
+theorem reachable_invariant {funding : Address → Word} {roles : K → Role}
+    {allowed : World contracts → Operation contracts → Prop} {I : World contracts → Prop}
+    (initial : I (World.empty contracts funding roles))
+    (preserved : ∀ {w next}, I w → Step allowed w next → I next)
+    {w : World contracts} (reached : Reachable funding roles allowed w) : I w := by
+  induction reached with
+  | initial => exact initial
+  | step _ run ih => exact preserved ih run
 
 end Solidity.ContractWorld

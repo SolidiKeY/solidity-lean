@@ -44,8 +44,38 @@ def run (owner : Roadmap.Address) (static : Bool) : List Backend.Instr → State
     | .ok next => run owner static code next
     | .error why dirty => .error why dirty
 
+theorem tload (a : Roadmap.Address) (st : Bool) (s : State) (k : Word) (tail : List Evm.Word)
+    (stack : s.machine.stack=.val k::tail) :
+    step a st (.op .TLOAD) s=
+      .ok {s with machine := {s.machine with stack := .val (s.bank a k)::tail}} := by
+  simp only [step,stack]
 
+theorem tstore (a : Roadmap.Address) (s : State) (k v : Word) (tail : List Evm.Word)
+    (stack : s.machine.stack=.val k::.val v::tail) :
+    step a false (.op .TSTORE) s=
+      .ok {write s a k v with machine := {s.machine with stack := tail}} := by
+  simp only [step,stack,Bool.false_eq_true,↓reduceIte]
 
+theorem static_refusal (a : Roadmap.Address) (s : State) (k v : Word) (tail : List Evm.Word)
+    (stack : s.machine.stack=.val k::.val v::tail) :
+    step a true (.op .TSTORE) s=.error .staticWrite s := by
+  simp only [step,stack,↓reduceIte]
 
+/-- The existing machine executes the ordinary fragment. No ordinary opcode is
+redefined, and its full result (including skip, fault and revert) is retained. -/
+def ordinary (code : List Evm.Instr) (s : State) : Evm.Out := Evm.exec code 0 s.machine
 
+theorem ordinary_exact (code : List Evm.Instr) (s : State) :
+    ordinary code s=Evm.exec code 0 s.machine := rfl
+
+/-- Only a genuine successful zero-skip ordinary execution may be installed.
+The transient bank and its journal are unchanged even if persistent/memory
+machine fields changed. This is not Source/world adequacy. -/
+def resumeOrdinary (s : State) (out : Evm.Out) : Option State :=
+  match out with
+  | .ok machine 0 => some {s with machine := machine}
+  | _ => none
+
+theorem ordinary_frame (s : State) (m : Evm.Machine) :
+    resumeOrdinary s (.ok m 0)=some ⟨m,s.bank,s.journal⟩ := rfl
 end Solidity.Backend.Transient
