@@ -535,7 +535,10 @@ slot (`elemRoots`); element `i`'s root holds `xs.toList[i]`, which is what `SVal
 reads at `.atF i` (`fixed_roots_read`; for a member,
 `rootsOfVal_fixed_read`). Each top-level root is a `FieldMember` (`contractRoots_member`);
 a value member's root holds its value (`rootsOfVal_prim`), a value mapping's is the
-mapping at its slot (`rootsOfVal_mapping`). The completeness lemma
+mapping at its slot (`rootsOfVal_mapping`). Composed over nested structs, every root
+carries the value `SVal.find` reads in some root variable at some path
+(`contractRoots_read`, for fixed arrays of at most `2^256` elements); that theorem relates
+values only, not the root's slot or offset to the path. The completeness lemma
 `rootOf_prim_isSome` covers top-level value members only. Left out: dynamic arrays,
 fixed arrays of reference types, nested mappings, `bytesN` values and `bytesN` keys, so
 R2 over `obligations` can hold only for a world whose bytes at those roots (array
@@ -1200,5 +1203,103 @@ theorem rootsOfVal_mapping (widths : List (Name × Nat)) (es : List Layout.Entry
         | some s =>
           simp only [he, hk, hs, Option.bind_some] at h
           exact ⟨e, s, rfl, rfl, rfl, (Option.some.inj h).symm⟩
+
+/-! ### Every fragment root is a storage read -/
+
+/-- The value a root holds: a value root's scalar value, a mapping root's mapping. -/
+def Root.Holds : Root → {U : Ty} → SVal U → Prop
+  | .value _ y .., _, w => HEq w y
+  | .mapping _ m _, _, w => HEq w m
+
+/-- Shifting a root keeps the value it carries. -/
+theorem Root.shift_holds (b : Nat) (r : Root) {U : Ty} (w : SVal U) :
+    (r.shift b).Holds w ↔ r.Holds w := by
+  cases r <;> exact Iff.rfl
+
+/-- Every fixed array reached from `T` has at most `2^256` elements, so its indices are
+`uint`s: a premise on the type, the same as `FixedFitsAt` in `Typing/Fits.lean`. -/
+def FixedBounded (T : Ty) : Prop := ∀ E n, Path T (.ref (.fixed E n)) → n ≤ 2 ^ 256
+
+/-- `r` carries the value `SVal.find` reads in `v` at some path. This relates values only:
+nothing here ties the root's slot, offset or scalar to the path. -/
+def ReadIn {T : Ty} (v : SVal T) (r : Root) : Prop :=
+  ∃ (U : Ty) (P : Path T U) (w : SVal U), v.find P = some w ∧ r.Holds w
+
+theorem elemRoots_read {p : PrimTy} {n : Nat} (s : Scalar) (slot : Nat) (xs : SVec (.prim p) n)
+    (hn : n ≤ 2 ^ 256) (r : Root) (h : r ∈ elemRoots s slot 0 xs.toList) : ReadIn (SVal.fixed xs) r := by
+  obtain ⟨j, y, hy, rfl⟩ := elemRoots_mem s slot 0 _ r h
+  have hjn : j < n := by
+    have := (List.getElem?_eq_some_iff.mp hy).1
+    simpa [SVec.length_toList] using this
+  have hj : PrimTy.uint.inRange (j : Int) = true := by
+    simp only [PrimTy.inRange, decide_eq_true_eq]; omega
+  exact ⟨_, .atF ⟨(j : Int), hj⟩ .nil, y, fixed_find_elem xs j y (by simpa using hy) hj, HEq.rfl⟩
+
+mutual
+/-- Every root of a member value is a read of that value at some path. -/
+theorem rootsOfVal_read (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name) :
+    (T : Ty) → (v : SVal T) → FixedBounded T → ∀ r ∈ rootsOfVal widths es x T v, ReadIn v r
+  | _, @SVal.struct s fs, hF, r, h => by
+    simp only [rootsOfVal] at h
+    split at h
+    · rename_i e ms _ _
+      obtain ⟨r', h', rfl⟩ := List.mem_map.mp h
+      obtain ⟨f, T, hf, U, P, w, hw, hh⟩ :=
+        rootsOfFields_read _ ms fs (structDef_nodup s)
+          (fun f T hf E n q => hF E n (.field hf q)) r' h'
+      refine ⟨U, .field hf P, w, ?_, (Root.shift_holds _ _ _).2 hh⟩
+      rw [SVal.find_field]; exact hw
+    · simp at h
+  | _, .prim a, _, r, h => by
+    obtain ⟨e, s, _, _, rfl⟩ := rootsOfVal_prim widths es x _ r h
+    exact ⟨_, .nil, _, SVal.find_nil _, HEq.rfl⟩
+  | _, .array _ _ _, _, r, h => by simp [rootsOfVal, rootOf] at h
+  | _, @SVal.fixed (.prim p) n xs, hF, r, h => by
+    simp only [rootsOfVal] at h
+    split at h
+    · rename_i e s _ _
+      exact elemRoots_read s e.slot xs (hF _ _ .nil) r h
+    · simp at h
+  | _, @SVal.fixed (.ref _) _ _, _, r, h => by simp [rootsOfVal, rootOf] at h
+  | _, @SVal.map K (.prim p) m d, _, r, h => by
+    obtain ⟨e, s, _, _, _, rfl⟩ := rootsOfVal_mapping widths es x _ r h
+    exact ⟨_, .nil, _, SVal.find_nil _, HEq.rfl⟩
+  | _, @SVal.map K (.ref _) m d, _, r, h => by simp [rootsOfVal, rootOf] at h
+
+/-- Every root among members with distinct names is a read of some member at some path. -/
+theorem rootsOfFields_read (widths : List (Name × Nat)) (es : List Layout.Entry) :
+    {fs : List (Name × Ty)} → (st : SFields fs) → Semantics.nodupKeysB fs = true →
+    (∀ f T, Semantics.lookupBy f fs = some T → FixedBounded T) →
+    ∀ r ∈ rootsOfFields widths es st,
+      ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f fs = some T), ReadIn (st.get hf) r
+  | _, .nil, _, _, r, h => by simp [rootsOfFields] at h
+  | _, @SFields.cons x T fs v rest, hnd, hF, r, h => by
+    simp only [Semantics.nodupKeysB, Bool.and_eq_true] at hnd
+    have hx : Semantics.lookupBy x ((x, T) :: fs) = some T := by simp [Semantics.lookupBy]
+    simp only [rootsOfFields, List.mem_append] at h
+    rcases h with h | h
+    · refine ⟨x, T, hx, ?_⟩
+      rw [SFields.get_cons, dif_pos rfl]
+      exact rootsOfVal_read widths es x T v (hF x T hx) r h
+    · have hF' : ∀ f U, Semantics.lookupBy f fs = some U → FixedBounded U := fun f U hf => by
+        have hne : ¬f = x := by rintro rfl; rw [hf] at hnd; simp at hnd
+        exact hF f U (by simp only [Semantics.lookupBy, if_neg hne]; exact hf)
+      obtain ⟨y, U, hy, hr⟩ := rootsOfFields_read widths es rest hnd.2 hF' r h
+      have hne : ¬y = x := by rintro rfl; rw [hy] at hnd; simp at hnd
+      have hy' : Semantics.lookupBy y ((x, T) :: fs) = some U := by
+        simp only [Semantics.lookupBy, if_neg hne]; exact hy
+      exact ⟨y, U, hy', by rw [SFields.get_cons, dif_neg hne]; exact hr⟩
+end
+
+/-- Every root of a contract's fragment carries the value `SVal.find` reads in some root
+variable at some path (values only, not places), when the contract's fixed arrays have at most `2^256` elements. -/
+theorem contractRoots_read (C : Contract) (st : Storage C)
+    (hF : ∀ f T, Semantics.lookupBy f C.vars = some T → FixedBounded T) (r : Root)
+    (h : r ∈ contractRoots C st) :
+    ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f C.vars = some T), ReadIn (SFields.get st hf) r := by
+  unfold contractRoots at h
+  split at h
+  · exact rootsOfFields_read C.widths _ st C.vars_nodup hF r h
+  · simp at h
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
