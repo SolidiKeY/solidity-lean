@@ -6,8 +6,7 @@ import Solidity.Backend.PrimitivePackets.PanicBytes
 instantiates the arbitrary-state `success`/`overflow` theorems at the populated
 six-cell frame of `SignedDiv.Controls` with an arbitrary saved stack `tail`:
 both operand orders of `-2^255 * -1`, upper and lower overflow, and regular
-products of all four operand-sign combinations. `guard_classification` is the existing `Evm.smul_tail`
-at the selected guard, not a second arithmetic producer. -/
+products of all four operand-sign combinations. -/
 namespace Solidity.Backend.PrimitivePackets.SignedCheckedMul.Controls
 open Evm Evm.Memory Solidity.Lowering.V07 Source.SemanticsExamples
 

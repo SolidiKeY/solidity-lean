@@ -6,15 +6,12 @@ namespace Solidity.Backend.PrimitivePackets.Bitwise
 
 open Solidity.Source
 
-/-- Precisely the three Source constructors owned by this packet. -/
 def Supported (op : Source.BinOp) : Prop :=
   op = .bitAnd ∨ op = .bitOr ∨ op = .bitXor
 
-/-- Legal unsigned Source type, keeping its original dependent validity proof. -/
 def unsigned (w : Fin 32) : IntTy :=
   ⟨false, 8 * (w.val + 1), by omega⟩
 
-/-- The actual natural reading of these existing bitwise constructors. -/
 def value (op : Source.BinOp) (x y : Nat) : Nat :=
   match op with
   | .bitAnd => x &&& y
@@ -39,8 +36,7 @@ def operand {D : Layout} (w : Fin 32) (x : Nat)
     · omega
     · exact_mod_cast Nat.le_sub_one_of_lt hx)
 
-/-- Exact Source binVal result at every byte-multiple unsigned width. Checked
-and unchecked mode agree here; integer wrapping remains the existing operation. -/
+/-- Checked and unchecked mode agree here. -/
 theorem binVal_operand {D : Layout} (checked : Bool) (w : Fin 32)
     (op : Source.BinOp) (hop : Supported op) (x y : Nat)
     (hx : x < 2 ^ (unsigned w).bits) (hy : y < 2 ^ (unsigned w).bits) :
@@ -63,7 +59,6 @@ theorem binVal_operand {D : Layout} (checked : Bool) (w : Fin 32)
     congr 2
     exact Int.emod_eq_of_lt hb ht
 
-/-- The actual resolved Source local expression, for both evaluation orders. -/
 def sourceExpr (E : Source.Env) (w : Fin 32) (op : Source.BinOp) :
     Source.RExpr E [.int (unsigned w), .int (unsigned w)] (.int (unsigned w)) :=
   .binary op (.local .here) (.local (.there .here))
