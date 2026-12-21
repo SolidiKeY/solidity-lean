@@ -1635,7 +1635,58 @@ async function main() {
   console.log(`solkey ${commit}: ${rows.length} obligations:`, tally);
 }
 
-main().catch((error) => {
+// ─────────────────────────── the taclets/ snapshot ─────────────────────
+
+/**
+ * `taclets-snapshot <repo> <revision> <out>`: freeze solkey's
+ * `keyext.solidity.examples/taclets/` (its `.sol` files and `README.md`) and
+ * the compiler's Gradle pin at `revision`, in the format of
+ * `solkey-migration.mjs snapshot` (`snapshot.json` with each file's SHA-256,
+ * `<out>.pin.json` with the manifest's), so `solkey-migration.mjs verify <out>`
+ * checks it.  The scope is narrower than the inventory snapshot's
+ * (`tests/migration/solkey`), which it neither reads nor re-pins.  Immutable as
+ * that one: the same revision verifies and is reused; another is refused.
+ */
+function tacletsSnapshot(repo, revision, destination) {
+  const git = (a) => execFileSync("git", ["-C", repo, ...a], { maxBuffer: 64 * 1024 * 1024 });
+  const commit = git(["rev-parse", "--verify", `${revision}^{commit}`]).toString().trim();
+  const files = git(["ls-tree", "-r", "--name-only", commit]).toString().trim().split("\n").filter((p) =>
+    /^keyext\.solidity\.examples\/taclets\/[^/]+\.sol$/.test(p) ||
+    p === "keyext.solidity.examples/taclets/README.md" || p === "keyext.solidity.core/build.gradle");
+  if (existsSync(join(destination, "snapshot.json"))) {
+    const existing = verifySnapshot(destination);
+    if (existing.commit !== commit) throw new Error("taclets snapshot already pins another revision");
+    if (JSON.stringify(existing.files.map((f) => f.path)) !== JSON.stringify(files))
+      throw new Error("taclets snapshot file scope changed");
+    return existing;
+  }
+  if (existsSync(destination) && readdirSync(destination).length) throw new Error("snapshot destination must be empty");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const entries = [];
+  for (const path of files) {
+    const bytes = git(["show", `${commit}:${path}`]);
+    mkdirSync(dirname(join(destination, path)), { recursive: true });
+    writeFileSync(join(destination, path), bytes);
+    entries.push({ path, sha256: sha(bytes), bytes: bytes.length });
+  }
+  writeFileSync(join(destination, "snapshot.json"),
+    JSON.stringify({ version: 1, commit, files: entries }, null, 2) + "\n");
+  writeFileSync(destination + ".pin.json", JSON.stringify({ commit,
+    manifestSha256: sha(readFileSync(join(destination, "snapshot.json"))) }, null, 2) + "\n");
+  return verifySnapshot(destination);
+}
+
+if (args[0] === "taclets-snapshot") {
+  const [repo = join(ROOT, "../solkey"), revision = "HEAD",
+    out = join(ROOT, "tests/migration/solkey-taclets/solkey")] = args.slice(1);
+  try {
+    const m = tacletsSnapshot(repo, revision, out);
+    console.log(`${m.commit}: ${m.files.length} files`);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(2);
+  }
+} else main().catch((error) => {
   console.error(error.message);
   process.exit(1);
 });

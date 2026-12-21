@@ -3553,6 +3553,7 @@ import Solidity.Goals.ProseCalibrated
 import Solidity.Goals.ProseRatioRuleSound
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.Shrink
+import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SoundnessRedTeam
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
@@ -4292,6 +4293,17 @@ import Solidity.Solkey.ComputedRevert
 import Solidity.Solkey.Constructors
 import Solidity.Solkey.QuantifiedDiamond
 import Solidity.Solkey.ScopedFlip
+import Solidity.Solkey.Taclets.Calls
+import Solidity.Solkey.Taclets.EvaluationOrder
+import Solidity.Solkey.Taclets.Expressions
+import Solidity.Solkey.Taclets.Loops
+import Solidity.Solkey.Taclets.Memory
+import Solidity.Solkey.Taclets.Modifiers
+import Solidity.Solkey.Taclets.NestedArrays
+import Solidity.Solkey.Taclets.Payments
+import Solidity.Solkey.Taclets.RequireAssert
+import Solidity.Solkey.Taclets.Storage
+import Solidity.Solkey.Taclets.StorageArrays
 import Solidity.SortCheck.Annotations
 import Solidity.SortCheck.Faithfulness
 import Solidity.SortCheck.Parser
@@ -4598,6 +4610,10 @@ import Solidity.Syntax.Raw
 import Solidity.Syntax.Scoped
 import Solidity.Syntax.Splice
 import Solidity.Syntax.StringLaws
+import Solidity.Taclets.Common.Settled
+import Solidity.Taclets.RequireAssert.Derived
+import Solidity.Taclets.RequireAssert.Report
+import Solidity.Taclets.RequireAssert.Settled
 import Solidity.Theorems
 import Solidity.Theory.Bridge.Denote
 import Solidity.Theory.CallerModel.Static
