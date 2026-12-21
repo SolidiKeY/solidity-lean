@@ -528,7 +528,8 @@ by that check, a mapping value by its scalar's size (`scalarOf_le`). A struct ro
 contributes its members' roots, nested structs included, from the struct's slot by
 `memberLayout` and the struct's widths (`rootsOfVal`); a member's root holds the member's
 value, which (member names being distinct) is what `SVal.find` reads at the struct's
-`.field` path (`SVal.find_field`); no lemma here states that link.
+`.field` path (`SVal.find_field`; one level, shifted: `rootsOfVal_struct_member`, then
+`rootsOfVal_prim`).
 A fixed array of a value type contributes one root per element, packed from the array's
 slot (`elemRoots`); element `i`'s root holds `xs.toList[i]`, which is what `SVal.find`
 reads at `.atF i` (`fixed_roots_read`; for a member,
@@ -1155,6 +1156,26 @@ theorem rootsOfVal_fixed_read (widths : List (Name × Nat)) (es : List Layout.En
   split at h
   · rename_i e s he hs
     exact ⟨e, s, he, hs, fixed_roots_read s e.slot xs hn r h⟩
+  · simp at h
+
+/-- A struct member's roots are its own members' roots, shifted to the struct's slot: each,
+unshifted, is one of `rootsOfVal`'s roots (under the struct's widths and member layout) at the value
+`SVal.find` reads at `.field f` (`structDef_nodup`). -/
+theorem rootsOfVal_struct_member (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name)
+    {s : Name} (fs : SFields (Semantics.structDef s)) (r : Root)
+    (h : r ∈ rootsOfVal widths es x _ (SVal.struct fs)) :
+    ∃ e ms r', es.find? (·.label == x) = some e ∧ Layout.memberLayout s = some ms ∧
+      r = r'.shift e.slot ∧
+      ∃ (f : Name) (T : Ty) (hf : Semantics.lookupBy f (Semantics.structDef s) = some T) (v : SVal T),
+        (SVal.struct fs).find (.field hf .nil) = some v ∧
+        r' ∈ rootsOfVal (Semantics.structWidths s) ms f T v := by
+  simp only [rootsOfVal] at h
+  split at h
+  · rename_i e ms he hms
+    obtain ⟨r', hr', rfl⟩ := List.mem_map.mp h
+    obtain ⟨f, T, hf, hm⟩ := rootsOfFields_member _ ms fs (structDef_nodup s) r' hr'
+    exact ⟨e, ms, r', he, hms, rfl, f, T, hf, fs.get hf,
+      by rw [SVal.find_field, SVal.find_nil], hm⟩
   · simp at h
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
