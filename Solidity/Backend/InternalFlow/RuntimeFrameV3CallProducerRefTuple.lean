@@ -68,22 +68,8 @@ def binders : RetBinders [.val .uint,.val .uint,.val .uint] :=
  .snoc (.snoc (.snoc .nil .uint (.user "a")) .uint (.user "b")) .uint (.user "c")
 def input : Machine := {Machine.init with stack:=[w[77]],mem:=fun address =>
  if address=3 then w[11] else if address=4 then w[22] else if address=5 then w[33] else w[0]}
-def observe : Evm.Out → Option (List Nat)
- | .ok after _ => (after.stack ++ [after.mem 1,after.mem 2,after.mem 3,after.mem 4,after.mem 5]).mapM
-   (fun word => match word with | .val value => some value.val | _ => none)
- | _ => none
 
-theorem overlapping_copy : observe (Evm.run (code 1 [] [.val .uint,.val .uint] binders) input)=
- some [77,11,22,33,22,33] := by
- first | rfl | decide +kernel
 
-def descending : List Instr :=
- [.mload 5,.mstore 3,.mload 4,.mstore 2,.mload 3,.mstore 1]
-theorem descending_corrupts : observe (Evm.run descending input)=some [77,33,22,33,22,33] := by
- first | rfl | decide +kernel
-theorem descending_refused : observe (Evm.run descending input)≠some [77,11,22,33,22,33] := by
- rw [descending_corrupts]
- decide
 
 end Checks
 

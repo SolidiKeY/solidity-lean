@@ -46,30 +46,6 @@ theorem panicData_transport (code : Source.PanicCode) :
   simp only [Source.toWord, Nat.mod_eq_of_lt bound]
   rfl
 
-/-- Revert reasons retain all bytes. The explicit ABI length bound is not a
-source execution certificate and is not hidden in a decoder assumption. -/
-theorem errorData_transport (bytes : Roadmap.Bytes) (bound : bytes.length < 2 ^ 256) :
-    Source.errorData bytes = Semantics.encodeError bytes := by
-  unfold Source.errorData Semantics.encodeError
-  rw [wordBytes_transport, wordBytes_transport, pad32_transport]
-  simp only [Source.toWord, Nat.mod_eq_of_lt bound, Nat.mod_eq_of_lt (show 32 < 2 ^ 256 by decide +kernel)]
-  rfl
-
-/-- The existing catch decoder returns the same result on source and intrinsic bytes. -/
-theorem catch_error_transport (bytes : Roadmap.Bytes) (bound : bytes.length < 2 ^ 256) :
-    Semantics.decodeError (Source.errorData bytes) =
-      Semantics.decodeError (Semantics.encodeError bytes) :=
-  congrArg Semantics.decodeError (errorData_transport bytes bound)
-
-/-- Distinct source panic codes remain distinguishable intrinsic payloads. -/
-theorem panic_payload_injective {left right : Source.PanicCode}
-    (same : Semantics.encodePanic left.code = Semantics.encodePanic right.code) : left = right := by
-  apply Source.panic_distinct
-  unfold Source.revertOutcome
-  rw [panicData_transport, panicData_transport, same]
-
-/-- Sequences of already-typed words preserve their complete byte stream.
-This is observation composition, not a new aggregate ABI emitter. -/
 theorem wordSequence_transport (words : List Roadmap.Word) :
     words.flatMap Source.wordBytes =
       words.flatMap (fun word => Semantics.wordBytes word.val) := by
@@ -103,10 +79,5 @@ theorem errorData_transport_total (bytes : Roadmap.Bytes) :
   rw [natWordBytes_transport, natWordBytes_transport, pad32_transport]
   rfl
 
-/-- The existing reason decoder returns the same result for every source reason. -/
-theorem catch_error_transport_total (bytes : Roadmap.Bytes) :
-    Semantics.decodeError (Source.errorData bytes) =
-      Semantics.decodeError (Semantics.encodeError bytes) :=
-  congrArg Semantics.decodeError (errorData_transport_total bytes)
 
 end Solidity.Lowering.V08

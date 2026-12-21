@@ -165,11 +165,6 @@ theorem mapM_eq_none_iff {α β : Type} (f : α → Option β) (l : List α) :
       simp only [Option.bind_some, reduceCtorEq, false_or, ← ih]
       cases l.mapM f <;> simp only [Option.bind_none, Option.bind_some, reduceCtorEq]
 
-structure HexInput where
-  text : String
-  evenLength : text.length % 2 = 0
-  digits : ∀ c ∈ text.toList,
-    c.isDigit = true ∨ ('a' ≤ c ∧ c ≤ 'f') ∨ ('A' ≤ c ∧ c ≤ 'F')
 
 def ofHex (s : String) : Bytes :=
   let digit (c : Char) : Nat :=

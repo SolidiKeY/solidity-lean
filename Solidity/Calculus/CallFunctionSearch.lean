@@ -42,66 +42,6 @@ def subterms {s : Srt} (t : Tm C Γ s) : List (Tm C Γ (.val .uint)) :=
       (iha ++ ihb ++ ihc ++ uintAt (.app3 o a b c)).take proposalCap)
     (fun _ => []) t
 
-/-- The executable proposal walk is exactly its intrinsic definition. -/
-theorem subterms_eq {s : Srt} (t : Tm C Γ s) : subterms t = subtermsM t := by
-  induction t with
-  | pvV i => rfl
-  | pvP i => rfl
-  | pvS i => rfl
-  | pvI i => rfl
-  | pvZ i => rfl
-  | app0 o => rfl
-  | netOf i a ih => exact ih
-  | app1 o a ih =>
-    change (subterms a ++ uintAt (.app1 o a)).take proposalCap = _
-    rw [ih]
-    rfl
-  | app2 o a b iha ihb =>
-    change (subterms a ++ subterms b ++ uintAt (.app2 o a b)).take proposalCap = _
-    rw [iha, ihb]
-    rfl
-  | app3 o a b c iha ihb ihc =>
-    change (subterms a ++ subterms b ++ subterms c ++ uintAt (.app3 o a b c)).take proposalCap = _
-    rw [iha, ihb, ihc]
-    rfl
-
-/-- One intrinsic subterm contributes at most one UInt proposal. -/
-theorem uintAt_length {s : Srt} (t : Tm C Γ s) : (uintAt t).length ≤ 1 := by
-  cases s
-  case val p =>
-    cases p with
-    | bool => exact Nat.zero_le 1
-    | uint => exact Nat.le_refl 1
-    | int => exact Nat.zero_le 1
-  all_goals exact Nat.zero_le 1
-
-/-- The proposal cap limits retained entries, not the recursive traversal,
-preliminary variable list, transient allocations or search/checking time. -/
-theorem subterms_length {s : Srt} (t : Tm C Γ s) :
-    (subterms t).length ≤ proposalCap := by
-  induction t with
-  | pvV i => exact Nat.le_trans (uintAt_length (.pvV i)) (by decide : 1 ≤ proposalCap)
-  | pvP i => exact Nat.zero_le _
-  | pvS i => exact Nat.zero_le _
-  | pvI i => exact Nat.zero_le _
-  | pvZ i => exact Nat.zero_le _
-  | netOf i a ih => exact ih
-  | app0 o => exact Nat.le_trans (uintAt_length (Γ := Γ) (.app0 o)) (by decide : 1 ≤ proposalCap)
-  | app1 o a ih =>
-    change ((subterms a ++ uintAt (.app1 o a)).take proposalCap).length ≤ _
-    rw [List.length_take]
-    exact Nat.min_le_left _ _
-  | app2 o a b iha ihb =>
-    change ((subterms a ++ subterms b ++ uintAt (.app2 o a b)).take proposalCap).length ≤ _
-    rw [List.length_take]
-    exact Nat.min_le_left _ _
-  | app3 o a b c iha ihb ihc =>
-    change ((subterms a ++ subterms b ++ subterms c ++ uintAt (.app3 o a b c)).take proposalCap).length ≤ _
-    rw [List.length_take]
-    exact Nat.min_le_left _ _
-
-/-- Replace only the proposed old input position by the fresh intrinsic input;
-all other original locals are weakened, never substituted into one another. -/
 def abstract? (input : Idx Γ (.val .uint)) (candidate : Tm C Γ (.val .uint)) :
     Option (Tm C (.val .uint :: Γ) (.val .uint)) :=
   candidate.substE (SEnv.set input (.pvV .here, false)

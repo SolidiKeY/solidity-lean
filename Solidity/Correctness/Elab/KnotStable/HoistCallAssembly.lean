@@ -142,27 +142,6 @@ theorem genericCall_entry_cut_run (μ : ElabV2.Call → ElabScope → α) (cutof
       simp only [Bool.and_eq_true, Bool.eq_false_iff, shadowed, false_and, Bool.false_and, Bool.false_eq_true, not_false_eq_true]
     exact (callTail_entry_cut_run μ cutoff k f args sc st memo generic bytes earlier below).symm
 
-/-- Known encoding names discharge the earlier generic dispatch guards;
-only their original reached encoding footprint is required. -/
-theorem encodingBelow_generic (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
-    (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
-    (st : ECtx × Nat) (memo : CallMemo)
-    (route : f = "abi.encodeWithSelector" ∨ f = "abi.encodeWithSignature" ∨
-      f = "abi.encodeCall" ∨ f = "abi.encode" ∨ f = "abi.encodePacked" ∨
-      f = "string.concat" ∨ f = "bytes.concat")
-    (builtin : sc.funs.all (·.1 != f) = true)
-    (below : EncodingEntryBelow μ cutoff k f args sc st memo) :
-    GenericCallBelow μ cutoff k f args sc st memo := by
-  have hp : f.startsWith "#bytesPrefix" = false := by
-    apply prefix_first_ne_export _ _ (by decide)
-    rcases route with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  unfold GenericCallBelow
-  rw [builtin, if_pos rfl, hp]
-  rcases route with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals exact below
-
-/-- Actual call-entry routing: array type refusals require no callback descent;
-recognized literals and dedicated shapes select only their reached production body. -/
 def CallEntryBelow (μ : ElabV2.Call → ElabScope → α) (cutoff : α)
     (k : DecodeKnot C) (f : String) (args : List RawExpr) (sc : ElabScope)
     (st : ECtx × Nat) (memo : CallMemo) : Prop :=

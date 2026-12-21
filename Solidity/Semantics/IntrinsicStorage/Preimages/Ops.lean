@@ -75,25 +75,8 @@ theorem result_mapM (f : α → Audit β) (xs : List α) :
       simp only [List.mapM.loop, result_bind, ih]
   exact go xs []
 
-theorem failed_bind (a : Audit α) (f : α → Audit β) {e : THalt}
-    (h : a.result = .error e) : (a >>= f).inputs = a.inputs := by
-  change (bind a f).inputs = _
-  simp only [bind, h]
 
-theorem bind_slots_left (a : Audit α) (f : α → Audit β) {b : List UInt8}
-    (h : b ∈ a.inputs.slots) : b ∈ (a >>= f).inputs.slots := by
-  change b ∈ (bind a f).inputs.slots
-  unfold bind
-  cases a.result with
-  | error e => exact h
-  | ok x => exact List.mem_append_left _ h
 
-theorem bind_slots_right (a : Audit α) (f : α → Audit β) {x : α}
-    (hx : a.result = .ok x) {b : List UInt8} (h : b ∈ (f x).inputs.slots) :
-    b ∈ (a >>= f).inputs.slots := by
-  change b ∈ (bind a f).inputs.slots
-  simp only [bind, hx, Inputs.append]
-  exact List.mem_append_right _ h
 
 noncomputable def atRef {C : Contract} {T : Ty} (r : SRef C T) (a : TRes α) : Audit α :=
   ⟨a, ⟨(ancestry (reference r)).map encoded, []⟩⟩
@@ -171,17 +154,7 @@ theorem read_value {C : Contract} {T : Ty} (st : Solidity.Storage C) (r : SRef C
   simp only [read, hv]
   exact List.mem_append_right _ (valueInputs_covers v _ (reference_bounded r) hp)
 
-theorem write_value {C : Contract} {T : Ty} (st : Solidity.Storage C) (r : SRef C T)
-    (v : SVal T) {p : Pre} (hp : ValueInput v (reference r) p) :
-    encoded p ∈ (write st r v).inputs.slots := by
-  exact List.mem_append_left _ (List.mem_append_right _
-    (valueInputs_covers v _ (reference_bounded r) hp))
 
-theorem write_old {C : Contract} {T : Ty} (st : Solidity.Storage C) (r : SRef C T)
-    (v : SVal T) {old : SVal T} (hv : st.find r = some old) {p : Pre}
-    (hp : ValueInput old (reference r) p) : encoded p ∈ (write st r v).inputs.slots := by
-  simp only [write, hv]
-  exact List.mem_append_right _ (valueInputs_covers old _ (reference_bounded r) hp)
 
 def hashing {C : Contract} {Γ : Ctx} {R : RefTy} (σ : State C Γ)
     (k : HashKind) (r : HRef σ.H R) : Audit PrimTy.uint.Denote :=

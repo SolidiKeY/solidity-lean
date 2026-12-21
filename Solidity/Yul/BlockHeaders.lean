@@ -133,44 +133,11 @@ structure CheckedHeaders (visible : List String) (s : Syn (.list .yulStmt)) wher
   collected : HeadersD s headers
   fresh : Fresh visible (headers.map Prod.fst)
 
-def checkHeaders (visible : List String) (s : Syn (.list .yulStmt)) :
-    Option (CheckedHeaders visible s) :=
-  let headers := collectHeaders s
-  if h : fresh visible (headers.map Prod.fst) = true then
-    some ⟨headers, collectHeaders_sound s, (fresh_iff _ _).mp h⟩
-  else none
-
-theorem HeadersD.check_complete {s headers visible} (d : HeadersD s headers)
-    (hf : Fresh visible (headers.map Prod.fst)) :
-    checkHeaders visible s = some ⟨headers, d, hf⟩ := by
-  have he : collectHeaders s = headers := d.complete
-  subst headers
-  exact dif_pos ((fresh_iff _ _).mpr hf)
 
 
-theorem checkHeaders_iff (visible : List String) (s : Syn (.list .yulStmt)) :
-    (checkHeaders visible s).isSome = true ↔
-      ∃ headers, HeadersD s headers ∧ Fresh visible (headers.map Prod.fst) := by
-  constructor
-  · intro h
-    cases hc : checkHeaders visible s with
-    | none =>
-        simp only [hc, Option.isSome] at h
-        cases h
-    | some c => exact ⟨c.headers, c.collected, c.fresh⟩
-  · rintro ⟨headers, d, hf⟩
-    rw [d.check_complete hf]
-    rfl
 
-/-- Every direct declaration is available in the hoisted function table with
-its exact arity, even before its declaration. Reserved-name legality, expression
-callability and body checking remain separate obligations. -/
 def CheckedHeaders.hoist {visible s F} (h : CheckedHeaders visible s) (older : FunctionNames F) :
     FunctionNames (h.headers.map Prod.snd ++ F) := hoistNames h.headers older
 
-theorem CheckedHeaders.hoist_new {visible s F} (h : CheckedHeaders visible s)
-    (older : FunctionNames F) {sig i name} (d : NamedFunction h.headers (s := sig) i name) :
-    resolve (h.hoist older) name = some ⟨sig, i.append F⟩ :=
-  hoistNames_new older h.fresh.1 d
 
 end Solidity.Yul

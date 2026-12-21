@@ -219,15 +219,6 @@ theorem fixWidths_stable (base : Nat) (items : List (Item L Lib)) (W : Widths L)
     exact h l hl
   | case2 W _ ih => exact ih
 
-theorem fixWidths_le (base : Nat) (items : List (Item L Lib)) (W : Widths L) (l : L) :
-    (W l).val ≤ (fixWidths base items W l).val := by
-  fun_induction fixWidths base items W with
-  | case1 => exact Nat.le_refl _
-  | case2 W _ ih => exact Nat.le_trans (le_widen base items W l) ih
-
-/-! ## Emitting code -/
-
-/-- The 20-byte placeholder of an unlinked library address. -/
 def placeholder : Vector UInt8 20 := Vector.replicate 20 0
 
 /-- The instruction an item assembles to. -/

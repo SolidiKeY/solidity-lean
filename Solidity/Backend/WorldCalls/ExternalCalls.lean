@@ -29,29 +29,7 @@ theorem declared_return (p : Premises i) (f : FetchedPremises i p)
       (extReturn rs out).run (i.after.1, final) :=
   CallerResume.invocation i out final (p.sourceRaw _ _ _ _ _ (f.step _ _ _ _ h))
 
-theorem call_halt (p : Premises i) (f : FetchedPremises i p)
-    (initial : Evm.Machine) (halt : Halt) (final : St E) (target : Evm.Out)
-    (h : f.Fetched initial (.error halt) final target) :
-    (evalE i.global i.frame (i.horizon + 1)
-      (.extCall i.target i.declaration i.signature i.value i.arguments)).run i.before =
-      (.error halt, (i.after.1, final)) :=
-  CallerResume.invocation_halted i halt final (p.sourceRaw _ _ _ _ _ (f.step _ _ _ _ h))
 
-/-- Physical return/restoration is the frozen P1 contract, not an arbitrary
-frame-view equality. Callback.compiled_return composes it with this Step. -/
-theorem target_return (p : Premises i) (f : FetchedPremises i p)
-    (initial machine : Evm.Machine) (raw : Except Halt Outcome) (final : St E)
-    (h : f.Fetched initial raw final (.ok machine 0)) :
-    Evm.run p.code.full initial = .ok machine 0 :=
-  p.execution _ _ _ _ _ (f.step _ _ _ _ h)
-
-theorem continuation (p : Premises i) (f : FetchedPremises i p)
-    (initial machine : Evm.Machine) (raw : Except Halt Outcome) (final : St E)
-    (tail : List Evm.Instr) (h : f.Fetched initial raw final (.ok machine 0)) :
-    Evm.run (p.code.full ++ tail) initial = Evm.run tail machine :=
-  Callbacks.suffix p _ _ _ _ _ tail (f.step _ _ _ _ h)
-
-/-- The concrete caller decoder result/failure is transported verbatim. -/
 theorem decoded (p : Premises i) (f : FetchedPremises i p)
     (initial : Evm.Machine) (out : Outcome) (final : St E) (target : Evm.Out)
     (h : f.Fetched initial (.ok out) final target)

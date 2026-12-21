@@ -163,9 +163,6 @@ inductive RuleId where
   | yulLiteral | yulLocal | yulBuiltin | yulCall
   deriving DecidableEq, Repr
 
-def ruleIds : List RuleId :=
-  [.yulSkip,.yulLocalLiteralAssign,.yulPureLiteralAssign,.yulLeave,.yulBreak,
-   .yulContinue,.yulFunctionScope,.yulSequence,.yulAssign,.yulDiscard,.yulIf,.yulZero,.yulLet,.yulSwitch,.yulFor,.yulLoop,.yulLiteral,.yulLocal,.yulBuiltin,.yulCall]
 
 def Rule.id {n first second} (rule : @Rule n first second) : RuleId := by
   apply Rule.casesOn (motive := fun {n} _ _ _ => RuleId) rule
@@ -190,12 +187,6 @@ def Rule.id {n first second} (rule : @Rule n first second) : RuleId := by
   case yulBuiltin => intros; exact .yulBuiltin
   case yulCall => intros; exact .yulCall
 
-/-- Metadata covers these constructors only; it does not assert a rule exists
-for every program form or a terminating unrestricted rewrite strategy. -/
-theorem Rule.id_mem {n first second} (rule : @Rule n first second) : rule.id ∈ ruleIds := by
-  cases rule <;> dsimp only [Rule.id] <;> decide
 
-theorem ruleIds_nodup : ruleIds.Nodup := by decide
-theorem ruleIds_count : ruleIds.length = 20 := rfl
 
 end Solidity.Yul.Logic

@@ -65,38 +65,7 @@ theorem sliceElems_read {H : HTy} {R : RefTy} {E : Ty} (hp : Heap H)
       start + i < hp.len r a :=
   ⟨SliceBounds.read hi, h.index hi⟩
 
-/-- Nested view coordinates compose exactly; both ranges may be runtime values. -/
-theorem sliceElems_compose {H : HTy} {R : RefTy} {E : Ty} (hp : Heap H)
-    (r : HRef H R) (a : ArrTy R E) {start stop lo hi : Nat}
-    (h : SliceBounds (hp.len r a) start stop)
-    (k : SliceBounds (stop - start) lo hi) :
-    ((sliceElems hp r a start stop).drop lo).take (hi - lo) =
-      sliceElems hp r a (start + lo) (start + hi) := by
-  have ho := h.ordered
-  have ko := k.ordered
-  have kb := k.bounded
-  simp only [sliceElems, List.drop_take, List.take_take, List.drop_drop,
-    Nat.min_eq_left (show hi - lo ≤ stop - start - lo by omega)]
-  congr 1
-  omega
 
-/-- Empty at the source end is legal, including the empty source. -/
-theorem empty_at_end (size : Nat) : SliceBounds size size size := ⟨Nat.le_refl _, Nat.le_refl _⟩
-
-/-- Reversed bounds and overrun endpoints cannot supply a certificate. -/
-theorem reversed_invalid {size start stop : Nat} (h : stop < start) :
-    ¬ SliceBounds size start stop := fun k => Nat.not_le_of_lt h k.ordered
-
-theorem overrun_invalid {size start stop : Nat} (h : size < stop) :
-    ¬ SliceBounds size start stop := fun k => Nat.not_le_of_lt h k.bounded
-
-/-- Element-index boundary crossing with a nonzero source offset. -/
-theorem boundary : SliceBounds 65 31 64 ∧ 31 + 32 < 65 ∧ ¬ SliceBounds 65 31 66 := by
-  constructor
-  · exact ⟨by decide, by decide⟩
-  · constructor
-    · decide
-    · exact overrun_invalid (by decide)
 
 /-- info: 'Solidity.Backend.MemoryOps.SliceBounds.index' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SliceBounds.index

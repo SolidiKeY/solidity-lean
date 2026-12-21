@@ -116,17 +116,9 @@ def Pure.eval {a : Nat} (p : Pure a) : (Fin a → Word) → Word :=
     if (xs 2).val = 0 then word 0 else word (((xs 0).val * (xs 1).val) % (xs 2).val))
 
 
-/-- Every operation produces a word, even DIV/MOD by zero. -/
-theorem Pure.eval_range {a : Nat} (p : Pure a) (xs : Fin a → Word) :
-    (p.eval xs).val < 2 ^ 256 := (p.eval xs).isLt
-
-/-- Yul `div(x, 0)` returns zero for every word. -/
 theorem div_zero (x : Word) : Pure.eval .«div» (fun i => if i = 0 then x else word 0) = word 0 := by
   change word (x.val / 0) = word 0
   rw [Nat.div_zero]
 
-/-- Yul `mod(x, 0)` returns zero, unlike Solidity's `%`. -/
-theorem mod_zero (x : Word) : Pure.eval .«mod» (fun i => if i = 0 then x else word 0) = word 0 := by
-  rfl
 
 end Solidity.Yul

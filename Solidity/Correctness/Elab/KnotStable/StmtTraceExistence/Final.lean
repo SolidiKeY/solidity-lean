@@ -6,44 +6,6 @@ This exposes the caught-callback obstruction without changing the relation. -/
 namespace Solidity.ElabAgree.StmtTraceExistence
 open Semantics ElabV2
 
-/-- A successful trace under an everywhere-refusing knot cannot have observed
-a callback: its result must agree with every replacement knot, at the exact
-initial reader, state and memo. Caught failures require an additional trace rule. -/
-theorem trace_error_success_agree {C : Contract} {k : DecodeKnot C}
-    {β : Type} {F : DecodeKnot C → ElabM β} {sc st memo sites}
-    (trace : DecodeTrace C k F sc st memo sites)
-    (bad : ∀ i scope state store, k i scope state store = .error "bottom")
-    (other : DecodeKnot C) :
-    ∀ out, F k sc st memo = .ok out → F k sc st memo = F other sc st memo := by
-  induction trace with
-  | constant => intro _ _; rfl
-  | call i sc st memo =>
-      intro out h
-      have contra := (bad i sc st memo).symm.trans h
-      cases contra
-  | @bindError β γ F G sc st memo es err prior failed ih =>
-      intro out h
-      change (do let ((v, next), nextMemo) ← F k sc st memo
-                 G k v sc next nextMemo) = .ok out at h
-      simp only [failed, bind, Except.bind] at h
-      cases h
-  | @bindOk β γ F G sc st memo es v next nextMemo fs prior returned suffix ihPrefix ihSuffix =>
-      intro out h
-      have hp := ihPrefix _ returned
-      have hq : G k v sc next nextMemo = .ok out := by
-        change (do let ((v, next), nextMemo) ← F k sc st memo
-                   G k v sc next nextMemo) = .ok out at h
-        simpa only [returned, bind, Except.bind] using h
-      have hg := ihSuffix out hq
-      change (do let ((v, next), nextMemo) ← F k sc st memo
-                 G k v sc next nextMemo) =
-        (do let ((v, next), nextMemo) ← F other sc st memo
-            G other v sc next nextMemo)
-      simpa only [← hp, returned, bind, Except.bind] using hg
-  | reader f inner ih => exact ih
-
-/-- Additive trace interface: retain every v1 witness and additionally record
-caught refusals. An error handler starts in the original reader, state and memo. -/
 inductive DecodeTraceV2 (C : Contract) (k : DecodeKnot C) :
     {β : Type} → (DecodeKnot C → ElabM β) →
     ElabScope → (ECtx × Nat) → CallMemo → List DecodeSite → Prop
@@ -157,11 +119,6 @@ theorem catch_exists {C : Contract} {k : DecodeKnot C}
       exact ⟨es ++ fs, .catchError hp h hh⟩
 end DecodeTraceV2
 
-/-- Reachability for the additive interface includes callbacks in caught
-refusals and in the handlers actually selected by those refusals. -/
-def DecodeReachedV2 {C : Contract} {β : Type} (k : DecodeKnot C)
-    (F : DecodeKnot C → ElabM β) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (site : DecodeSite) : Prop := ∃ sites, DecodeTraceV2 C k F sc st memo sites ∧ site ∈ sites
 
 namespace TraceToolsV2
 open Lean Meta Elab Tactic
@@ -1004,26 +961,4 @@ theorem elabStmt1_trace_v2 (C : Contract) [FreshNames] (k : DecodeKnot C)
     | (dsimp -zeta only)
     | split
     | trace2_cases
-/-- H7412/H7455 conditional consumer for the actual final-field V2 producer.
-`chosen` retains one trace and correspondence for exactly its listed sites;
-`decreases` is applied only to those sites. The parent owns the matching V2
-preprocessing and headline composition. Production correspondence and decrease
-remain separate obligations: `elabStmt1_trace_v2` supplies trace existence only.
-The frozen `StmtConditional.knotF_stmt_cut_intermediate` uses `DecodeTrace`;
-this consumer uses `DecodeTraceV2` throughout and requires no V2-to-V1 converse. -/
-theorem elabStmt1_cut_selected_v2 (C : Contract) [FreshNames]
-    {α : Type} [WellFoundedRelation α]
-    [DecidableRel (WellFoundedRelation.rel (α := α))]
-    (μ : Call → ElabScope → α) (level : α) (k : DecodeKnot C)
-    (s : RawStmt) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (correspondence : DecodeSite → Prop)
-    (chosen : ∃ sites, DecodeTraceV2 C k
-      (fun K => (callBodyRec C K).elabStmt1 s) sc st memo sites ∧
-      ∀ site ∈ sites, correspondence site)
-    (decreases : ∀ site, correspondence site →
-      WellFoundedRelation.rel (μ site.entry site.scope) level) :
-    (callBodyRec C k).elabStmt1 s sc st memo =
-      (callBodyRec C (cut μ level k)).elabStmt1 s sc st memo := by
-  obtain ⟨sites, traced, produced⟩ := chosen
-  exact traced.cut_run μ level (fun site member => decreases site (produced site member))
 end Solidity.ElabAgree.StmtTraceExistence

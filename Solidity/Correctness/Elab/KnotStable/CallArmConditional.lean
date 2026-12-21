@@ -140,19 +140,5 @@ theorem callArm (p : Call → ElabScope → α)
   fun f args res w t c rn sf sc => funext fun st => funext fun memo =>
     (call_cut_agree C p _ sc f args res w t c rn sf (d f args res w t c rn sf sc) st memo).symm
 
-/-- Stability from the two remaining arms and the reached-site decreases. -/
-theorem stable (p : Call → ElabScope → α)
-    (hoistArm : ∀ e sc,
-      (knotF C (cut (ElabV3.weightedRank C p) (ElabV3.weightedRank C p (.hoist e) sc)
-          (knotWith (ElabV3.weightedRank C p) C)) (.hoist e)).run sc =
-        (knotF C (knotWith (ElabV3.weightedRank C p) C) (.hoist e)).run sc)
-    (stmtArm : ∀ s sc,
-      (knotF C (cut (ElabV3.weightedRank C p) (ElabV3.weightedRank C p (.stmt s) sc)
-          (knotWith (ElabV3.weightedRank C p) C)) (.stmt s)).run sc =
-        (knotF C (knotWith (ElabV3.weightedRank C p) C) (.stmt s)).run sc)
-    (d : ∀ f args res w t c rn sf sc, ReachedDecreases C p
-      (knotWith (ElabV3.weightedRank C p) C) sc f args res w t c rn sf) :
-    Stable (ElabV3.weightedRank C p) (knotF C) (knotWith (ElabV3.weightedRank C p) C) :=
-  stableOfArms C _ hoistArm stmtArm (callArm C p d)
 
 end Solidity.ElabKnotLaws.CallArm

@@ -49,35 +49,10 @@ def ExternalRef.wordWrite {X} (ref : ExternalRef X true)
     (allowed : Policy.ExternalP .A ref.ty) : WordCell X :=
   wordAccess ref.access ref.index allowed
 
-theorem WordCell.read_word {X} (cell : WordCell X)
-    (allowed : Policy.ExternalP .A cell.readRef.ty) :
-    cell.readRef.wordRead allowed = WordRead.cell cell := by
-  cases cell <;> rfl
 
-theorem WordCell.write_word {X} (cell : WordCell X)
-    (allowed : Policy.ExternalP .A cell.writeRef.ty) :
-    cell.writeRef.wordWrite allowed = cell := by
-  cases cell <;> rfl
 
-theorem ExternalRef.wordWrite_ref {X} (ref : ExternalRef X true)
-    (allowed : Policy.ExternalP .A ref.ty) :
-    (ref.wordWrite allowed).writeRef = ref := by
-  cases ref with
-  | mk index attr cap => cases cap <;> first | rfl | cases allowed
 
-theorem ExternalRef.wordRead_cell_ref {X} (ref : ExternalRef X false)
-    (allowed : Policy.ExternalP .A ref.ty) (cell : WordCell X)
-    (found : ref.wordRead allowed = .cell cell) : cell.readRef = ref := by
-  cases ref with
-  | mk index attr cap =>
-    cases cap <;> first | (cases found; rfl) | (cases allowed; done) | (cases found; done)
 
-theorem ExternalRef.wordRead_literal_type {X} (ref : ExternalRef X false)
-    (allowed : Policy.ExternalP .A ref.ty) (value : Word)
-    (found : ref.wordRead allowed = .literal value) : ref.ty = .constant value := by
-  cases ref with
-  | mk index attr cap =>
-    cases cap <;> first | (cases found; rfl) | (cases allowed; done) | (cases found; done)
 
 def WordRead.expression {F X n} (operand : WordRead X) (cells : WordCell X → Fin n) :
     Expr F [] n 1 :=

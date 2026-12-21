@@ -11,22 +11,6 @@ open Evm Evm.Memory
 variable {C : Contract} {Γ : Ctx} {L b frame : Nat} {F : Frag Γ}
   {σ : State C Γ} {base : Nat → Fin W} {m : Machine}
 
-/-- Input invariant for ONE runtime frame-word operation. This is a proof
-relation over the existing typed state and target machine, not another state.
-A later push must establish its next payload bounds and separation anew. -/
-structure Arena (L b frame : Nat) {Γ : Ctx} (F : Frag Γ) (σ : State C Γ)
-    (base : Nat → Fin W) (m : Machine) (pointerCell : Nat) (address : Fin W) : Prop where
-  state : StateRepr L b frame F σ base m
-  pointer : m.mem pointerCell = .val address
-  pointerAbove : b + Γ.length ≤ pointerCell
-  pointerBelow : pointerCell < frame
-  payloadAbove : b + Γ.length ≤ address.val
-  payloadBelow : address.val < frame
-  separate : pointerCell ≠ address.val
-  noWrap : 1 + address.val < W
-
-/-- Reserve an actual scratch/frame cell without changing any represented
-local, scalar/storage alias, array/struct/reference field, root or environment. -/
 theorem reserved_write (repr : StateRepr L b frame F σ base m)
     (address : Nat) (above : b + Γ.length ≤ address) (below : address < frame) (value : Word) :
     StateRepr L b frame F σ base (writeMachine m address value) := by
@@ -82,53 +66,4 @@ theorem save_word_run (m : Machine) (source pointerCell : Nat) (address : Fin W)
   rw [saveCode,Evm.run_append_ok load]
   exact Stack.push_run m pointerCell address _ pointer separate
 
-/-- Popping changes only the reserved pointer cell and evaluation stack, not
-any typed caller binding, root or represented heap object. -/
-theorem popped_repr (repr : StateRepr L b frame F σ base m)
-    (pointerCell : Nat) (address : Fin W)
-    (pointerAbove : b + Γ.length ≤ pointerCell) (pointerBelow : pointerCell < frame) :
-    StateRepr L b frame F σ base (Stack.popped m pointerCell address) :=
-  (reserved_write repr pointerCell pointerAbove pointerBelow (.val (wmod (address.val - 1)))).push
-    (m.mem (address.val - 1))
-
-/-- Save the REAL caller memory identity, including two aliases of the same
-object. No reference content or alias-liveness conclusion is inferred for a
-subsequent arbitrary mutating callee. -/
-theorem save_reference (repr : StateRepr L b frame F σ base m)
-    {R : RefTy} (index : Idx Γ (.mem R)) (pointerCell : Nat) (address : Fin W)
-    (pointer : m.mem pointerCell = .val address) (separate : pointerCell ≠ address.val)
-    (pointerAbove : b + Γ.length ≤ pointerCell) (pointerBelow : pointerCell < frame)
-    (payloadAbove : b + Γ.length ≤ address.val) (payloadBelow : address.val < frame) :
-    ∃ ref : HRef σ.H R, TEnv.get index σ.env = some ref ∧
-      Evm.run (saveCode (cellOf b index) pointerCell) m =
-        .ok (Stack.pushed m pointerCell address (.val (base ref.id))) 0 ∧
-      StateRepr L b frame F σ base (Stack.pushed m pointerCell address (.val (base ref.id))) ∧
-      (Stack.pushed m pointerCell address (.val (base ref.id))).mem address.val = .val (base ref.id) ∧
-      GrowsAllocator b frame 0 σ base m σ base (Stack.pushed m pointerCell address (.val (base ref.id))) := by
-  obtain ⟨ref,hasRef,pointerValue⟩ := repr.pointers index
-  refine ⟨ref,hasRef,?_,pushed_repr repr pointerCell address _ pointerAbove pointerBelow payloadAbove payloadBelow,?_,
-    pushed_allocator pointerCell address _ pointerAbove pointerBelow payloadAbove payloadBelow⟩
-  · have load : Evm.run [.mload (cellOf b index)] m = .ok (m.push (.val (base ref.id))) 0 := by
-      simp only [Evm.run,exec_cons_zero,Instr.step,Machine.next,pointerValue,Out.ok_bind,exec_nil,Machine.push]
-    rw [saveCode,Evm.run_append_ok load]
-    exact Stack.push_run m pointerCell address _ pointer separate
-  · simp only [Stack.pushed,upd,if_neg (Ne.symm separate),↓reduceIte]
-
-/-- Primitive values are saved with their actual ReprV proof, not a
-same-typed value selected independently of the caller destination. -/
-theorem save_scalar (repr : StateRepr L b frame F σ base m)
-    {p : PrimTy} (index : Idx Γ (.val p)) (pointerCell : Nat) (address : Fin W)
-    (pointer : m.mem pointerCell = .val address) (separate : pointerCell ≠ address.val)
-    (pointerAbove : b + Γ.length ≤ pointerCell) (pointerBelow : pointerCell < frame)
-    (payloadAbove : b + Γ.length ≤ address.val) (payloadBelow : address.val < frame) :
-    ∃ word : Word, ReprV p (TEnv.get index σ.env) word ∧
-      Evm.run (saveCode (cellOf b index) pointerCell) m = .ok (Stack.pushed m pointerCell address word) 0 ∧
-      StateRepr L b frame F σ base (Stack.pushed m pointerCell address word) ∧
-      (Stack.pushed m pointerCell address word).mem address.val = word := by
-  let word := m.mem (cellOf b index)
-  refine ⟨word,repr.core.vals index,?_,pushed_repr repr pointerCell address word pointerAbove pointerBelow payloadAbove payloadBelow,?_⟩
-  · have load : Evm.run [.mload (cellOf b index)] m = .ok (m.push word) 0 := rfl
-    rw [saveCode,Evm.run_append_ok load]
-    exact Stack.push_run m pointerCell address word pointer separate
-  · simp only [Stack.pushed,upd,if_neg (Ne.symm separate),↓reduceIte]
 end Solidity.Backend.InternalFlow.RuntimeFrame

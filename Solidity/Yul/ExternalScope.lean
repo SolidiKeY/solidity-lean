@@ -76,18 +76,6 @@ theorem ScopedExternalD.complete {rootTypes X decls scope write name suffix ref}
     rw [visibility.complete]
     rfl
 
-theorem checkScopedExternal_iff {rootTypes X} (decls : ExternalNames rootTypes)
-    (scope : ExternalScope rootTypes X) (name : String) (suffix : List String) (write : Bool) :
-    (checkScopedExternal decls scope name suffix write).isSome = true ↔
-      ∃ ref, Nonempty (ScopedExternalD decls scope write name suffix ref) := by
-  constructor
-  · intro h
-    cases found : checkScopedExternal decls scope name suffix write with
-    | none => rw [found] at h; cases h
-    | some pair => exact ⟨pair.1, ⟨pair.2⟩⟩
-  · rintro ⟨ref, ⟨d⟩⟩
-    rw [d.complete]
-    rfl
 
 def ExternalScope.inFunction {rootTypes X} (scope : ExternalScope rootTypes X) : Bool :=
   ExternalScope.casesOn (motive := fun _ _ => Bool) scope
@@ -105,34 +93,7 @@ theorem ScopeIndexD.function_global {rootTypes X ty} {scope : ExternalScope root
     (d : ScopeIndexD (.function scope) original current) : ty.isGlobal = true :=
   d.global_if_function rfl
 
-/-- Every global occurrence survives every number of function boundaries. -/
-theorem ExternalScope.index_global {rootTypes X} (scope : ExternalScope rootTypes X)
-    {ty} (original : Member rootTypes ty) (global : ty.isGlobal = true) :
-    (scope.index original).isSome = true := by
-  induction scope with
-  | root => rfl
-  | @function X parent ih =>
-    change (if h : ty.isGlobal = true then
-      (parent.index original).bind (fun ⟨j, dj⟩ =>
-        some (⟨j.intoGlobals h, ScopeIndexD.function dj h⟩ :
-          ((k : Member (globals X) ty) × ScopeIndexD (.function parent) original k))) else none).isSome = true
-    rw [dif_pos global]
-    cases found : parent.index original with
-    | none => rw [found] at ih; cases ih
-    | some pair => rfl
 
-theorem ExternalScope.index_function_iff {rootTypes X} (scope : ExternalScope rootTypes X)
-    {ty} (original : Member rootTypes ty) :
-    ((ExternalScope.function scope).index original).isSome = true ↔ ty.isGlobal = true := by
-  constructor
-  · intro h
-    cases found : (ExternalScope.function scope).index original with
-    | none => rw [found] at h; cases h
-    | some pair => exact pair.2.function_global
-  · intro global
-    exact (ExternalScope.function scope).index_global original global
-
-/-- This is external-variable assignment, not a ban on sstore/tstore effects. -/
 theorem ScopedExternalD.function_noWrites {rootTypes X decls name suffix ref}
     {scope : ExternalScope rootTypes X}
     (d : ScopedExternalD decls (.function scope) true name suffix ref) : False := by
@@ -145,13 +106,6 @@ theorem ScopedExternalD.function_noWrites {rootTypes X decls name suffix ref}
       rw [global] at nonglobal
       cases nonglobal
 
-theorem checkScopedExternal_function_write_refused {rootTypes X}
-    (decls : ExternalNames rootTypes) (scope : ExternalScope rootTypes X)
-    (name : String) (suffix : List String) :
-    (checkScopedExternal decls (.function scope) name suffix true).isSome = false := by
-  cases found : checkScopedExternal decls (.function scope) name suffix true with
-  | none => rfl
-  | some pair => exact False.elim pair.2.function_noWrites
 
 theorem checkScopedExternal_root {X} (decls : ExternalNames X) (name : String)
     (suffix : List String) (write : Bool) :

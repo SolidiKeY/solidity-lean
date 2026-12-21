@@ -108,12 +108,6 @@ theorem bodies_policy_words {F X signatures} (code : Bodies F X signatures)
 termination_by structural code
 end
 
-theorem checked_stmt_words {F c n} (code : Stmt F [] c n)
-    (checked : Policy.checkStmt .A code = .ok ()) : StmtWordP code :=
-  stmt_policy_words code (fun _ index => by cases index) ((Policy.stmt_iff .A code).mp checked)
 
-theorem checked_bodies_words {F signatures} (code : Bodies F [] signatures)
-    (checked : Policy.checkBodies .A code = .ok ()) : BodiesWordP code :=
-  bodies_policy_words code (fun _ index => by cases index) ((Policy.bodies_iff .A code).mp checked)
 
 end Solidity.Yul.Closed

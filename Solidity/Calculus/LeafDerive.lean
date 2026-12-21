@@ -55,12 +55,6 @@ section Ground
 def _root_.Solidity.Idx.toNatR {Γ : Ctx} {t : LTy} (i : Idx Γ t) : Nat :=
   Idx.rec (motive := fun _ _ _ => Nat) 0 (fun _ ih => ih + 1) i
 
-theorem _root_.Solidity.Idx.toNatR_eq {Γ : Ctx} {t : LTy} (i : Idx Γ t) : i.toNatR = i.toNat := by
-  induction i with
-  | here => rfl
-  | there i ih => exact congrArg (· + 1) ih
-
-/-- `Idx.wk` on positions: where a local of `Γ` sits in `Δ`. -/
 def _root_.Solidity.Thin.posWkM : {Γ Δ : Ctx} → Thin Γ Δ → Nat → Nat
   | _, _, .refl, n => n
   | _, _, .keep _, 0 => 0
@@ -74,15 +68,6 @@ def _root_.Solidity.Thin.posWk {Γ Δ : Ctx} (h : Thin Γ Δ) (n : Nat) : Nat :=
     (fun _ ih n => Nat.casesOn (motive := fun _ => Nat) n 0 (fun n => ih n + 1))
     (fun _ ih n => ih n + 1) h n
 
-theorem _root_.Solidity.Thin.posWk_eq_posWkM {Γ Δ : Ctx} (h : Thin Γ Δ) (n : Nat) :
-    h.posWk n = h.posWkM n := by
-  induction h generalizing n with
-  | refl => rfl
-  | keep h ih => cases n <;> simp only [Thin.posWkM, ← ih] <;> rfl
-  | drop h ih => simp only [Thin.posWkM, ← ih]; rfl
-
-/-- The positions a value right-hand side reads, when it is built from
-literals and value operators alone. -/
 def _root_.Solidity.Rhs.litPos {Γ : Ctx} {t : LTy} : Rhs C Γ t → Option (List Nat)
   | .val a => a.litVarsS.map (·.map (·.2.toNatR))
   | _ => none
@@ -114,17 +99,6 @@ def _root_.Solidity.Upd.resolveS {Γ Δ : Ctx} (U : Upd C Γ Δ) (n : Nat) : Opt
     (fun _ _ r ih n => Nat.casesOn (motive := fun _ => Option (List Nat)) n r.litPos ih)
     (fun _ h ih n => ih (n + h.depth)) (fun _ h ih n => ih (h.posWk n)) U n
 
-theorem _root_.Solidity.Upd.resolveS_eq_resolveSM {Γ Δ : Ctx} (U : Upd C Γ Δ) (n : Nat) :
-    U.resolveS n = U.resolveSM n := by
-  induction U generalizing n with
-  | nil => rfl
-  | snoc U e ih => cases e <;> simp only [Upd.resolveSM, ← ih] <;> rfl
-  | decl U x r ih => cases n <;> simp only [Upd.resolveSM, ← ih] <;> rfl
-  | pop U h ih | drop U h ih => simp only [Upd.resolveSM, ← ih]; rfl
-
-/-- The positions `xs` after the update, each replaced by what it reads
-before it (`Upd.resolveS`), none listed twice; `none` when one is bound to
-something other than a term of literals. -/
 def _root_.Solidity.Upd.groundStepS {Γ Δ : Ctx} (U : Upd C Γ Δ) : List Nat → Option (List Nat)
   | [] => some []
   | x :: xs =>
@@ -167,28 +141,6 @@ def _root_.Solidity.Hyps.groundInS {Γ₀ Γ : Ctx} (H : Hyps C Γ₀ Γ) (xs : 
     (fun _ _ _ ih xs => xs.isEmpty || (!xs.contains 0 && ih (xs.map (· - 1))))
     (fun _ ih xs => xs.isEmpty || ih xs) H xs
 
-theorem _root_.Solidity.Hyps.groundInS_eq_groundInSM {Γ₀ Γ : Ctx} (H : Hyps C Γ₀ Γ)
-    (xs : List Nat) : H.groundInS xs = H.groundInSM xs := by
-  induction H generalizing xs with
-  | nil => cases xs <;> rfl
-  | pre H a ih | havoc H ih | grow H ih =>
-    cases xs with
-    | nil => rfl
-    | cons x xs => simp only [Hyps.groundInSM, ← ih]; rfl
-  | upd H m U ih =>
-    cases xs with
-    | nil => rfl
-    | cons x xs => simp only [Hyps.groundInSM, ← ih]; rfl
-  | all H x p ih | bind H m x t ih | allocAll H x _ ih =>
-    cases xs with
-    | nil => rfl
-    | cons x xs => simp only [Hyps.groundInSM, ← ih]; rfl
-  | anon H ys ih =>
-    cases xs with
-    | nil => rfl
-    | cons x xs => simp only [Hyps.groundInSM, ← ih]; rfl
-
-/-- `Fml.litPos`' compiled twin. -/
 def _root_.Solidity.Fml.litPosM : {Γ : Ctx} → Fml C Γ → Option (List Nat)
   | _, .tt => some []
   | _, .eq a b =>
@@ -223,16 +175,6 @@ def _root_.Solidity.Fml.litPos {Γ : Ctx} (φ : Fml C Γ) : Option (List Nat) :=
     (fun _ _ _ _ => none) (fun _ _ _ _ _ => none) (fun _ _ => none) (fun _ _ _ _ => none)
     (fun _ _ _ _ _ => none) (fun _ _ _ => none) (fun _ _ _ _ => none) (fun _ _ => none) φ
 
-theorem _root_.Solidity.Fml.litPos_eq_litPosM {Γ : Ctx} (φ : Fml C Γ) :
-    φ.litPos = φ.litPosM := by
-  induction φ with
-  | not φ ih => simp only [Fml.litPosM, ← ih]; rfl
-  | and φ ψ ihφ ihψ | imp φ ψ ihφ ihψ => simp only [Fml.litPosM, ← ihφ, ← ihψ]; rfl
-  | _ => rfl
-
-/-- **Whether a split's condition `c` is ground in the context `H`**: it
-reads only locals the context binds, through its updates, to terms of
-literals and value operators. -/
 def _root_.Solidity.Hyps.groundS {Γ : Ctx} (H : Hyps C [] Γ) (c : Fml C Γ) : Bool :=
   match c.litPos with
   | some xs => H.groundInS xs
@@ -329,19 +271,6 @@ def LTm.reads {s : Srt} (t : LTm C s) : Reads → Reads :=
     (@fun _ _ _ _ _ _ iha ihb iht ihe r => ihe (iht (ihb (iha r))))
     (@fun _ r => r) s t
 
-theorem LTm.reads_eq_readsM {s : Srt} (t : LTm C s) (r : Reads) : t.reads r = t.readsM r := by
-  induction t generalizing r with
-  | var | app0 | err => rfl
-  | app1 o x ih => simp only [LTm.readsM, ← ih]; rfl
-  | app2 o x y ihx ihy => simp only [LTm.readsM, ← ihx, ← ihy]; rfl
-  | app3 o x y z ihx ihy ihz => simp only [LTm.readsM, ← ihx, ← ihy, ← ihz]; rfl
-  | index it q i ihq ihi => simp only [LTm.readsM, ← ihq, ← ihi]; rfl
-  | obsW q ih | obsL q ih | obsH q ih => simp only [LTm.readsM, ← ih]; rfl
-  | seq d a ihd iha => simp only [LTm.readsM, ← ihd, ← iha]; rfl
-  | orElse a b iha ihb => simp only [LTm.readsM, ← iha, ← ihb]; rfl
-  | kite a b t e iha ihb iht ihe => simp only [LTm.readsM, ← iha, ← ihb, ← iht, ← ihe]; rfl
-
-/-- `LFml.reads`' compiled twin. -/
 def LFml.readsM : LFml C → Reads → Reads
   | .tt, r => r
   | .eq a b, r => b.reads (a.reads r)
@@ -356,13 +285,6 @@ def LFml.reads (φ : LFml C) : Reads → Reads :=
     (fun _ ih r => ih r) (fun _ _ ihφ ihψ r => ihψ (ihφ r)) (fun _ _ ihφ ihψ r => ihψ (ihφ r))
     (fun _ _ _ ih r => ih r) φ
 
-theorem LFml.reads_eq_readsM (φ : LFml C) (r : Reads) : φ.reads r = φ.readsM r := by
-  induction φ generalizing r with
-  | tt | eq => rfl
-  | not φ ih | all k p φ ih => simp only [LFml.readsM, ← ih]; rfl
-  | and φ ψ ihφ ihψ | imp φ ψ ihφ ihψ => simp only [LFml.readsM, ← ihφ, ← ihψ]; rfl
-
-/-- `LFml.spine`'s compiled twin. -/
 def LFml.spineM : LFml C → List (LFml C) × Reads → List (LFml C) × Reads
   | .imp P ψ, a => ψ.spineM (P :: a.1, a.2)
   | .and φ ψ, a => ψ.spineM (φ.spineM a)
@@ -379,18 +301,6 @@ def LFml.spine (φ : LFml C) : List (LFml C) × Reads → List (LFml C) × Reads
     (fun _ _ ihφ ihψ a => ihψ (ihφ a)) (fun P _ _ ihψ a => ihψ (P :: a.1, a.2))
     (fun _ _ _ ih a => ih a) φ
 
-theorem LFml.spine_eq_spineM (φ : LFml C) (a : List (LFml C) × Reads) :
-    φ.spine a = φ.spineM a := by
-  induction φ generalizing a with
-  | tt => rfl
-  | eq | not => simp only [LFml.spineM]; rfl
-  | all k p φ ih => simp only [LFml.spineM, ← ih]; rfl
-  | and φ ψ ihφ ihψ => simp only [LFml.spineM, ← ihφ, ← ihψ]; rfl
-  | imp φ ψ ihφ ihψ => simp only [LFml.spineM, ← ihψ]; rfl
-
-/-- Whether a premise reading `s` bears on what `r` reads: it reads nothing
-(a ground fact, which may refute alone), or a position `r` reads, or the
-state where `r` reads it. -/
 def Reads.bears (r s : Reads) : Bool :=
   (s.1.isEmpty && !s.2) || (r.2 && s.2) || s.1.any r.1.contains
 

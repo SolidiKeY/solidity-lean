@@ -49,32 +49,8 @@ theorem BindingD.unique {X table original name first second}
     (two : BindingD table original name second) : first = second := by
   exact congrArg Subtype.val (Option.some.inj (one.complete.symm.trans two.complete))
 
-theorem select_iff {X} (table : DeclarationTable X) (original : Original) (name : String) :
-    (select table original name).isSome = true ↔ ∃ declaration, BindingD table original name declaration := by
-  constructor
-  · intro valid
-    cases chosen : select table original name with
-    | none => rw [chosen] at valid; cases valid
-    | some result => exact ⟨result.val,result.property⟩
-  · rintro ⟨declaration,proof⟩
-    rw [proof.complete]
-    rfl
 
-theorem select_blocked {X} (table : DeclarationTable X) (original : Original) (name : String)
-    (blocked : resolve original name = some none) : select table original name = none := by
-  unfold select
-  split <;> simp_all only [Option.some.injEq, reduceCtorEq]
 
-theorem select_unknown {X} (table : DeclarationTable X) (original : Original) (name : String)
-    (id : Nat) (named : resolve original name = some (some id))
-    (missing : identify table.entries id = none) : select table original name = none := by
-  unfold select
-  split <;> (try simp_all only [Option.some.injEq, reduceCtorEq])
-  all_goals subst_vars
-  all_goals split <;> simp_all only [reduceCtorEq]
-
-/-- Visible aliases are checked by identity, not by comparing with the stored
-declaration spelling. No occurrence/span/role provenance is implied here. -/
 structure ReferenceD {X} (table : DeclarationTable X) (original : Original)
     (visible : String) (reference : Reference table) : Type where
   named : Resolves original visible (some reference.declarationId)
@@ -91,18 +67,6 @@ theorem ReferenceD.complete {X table original visible reference}
   unfold checkReference
   simp only [resolve_complete d.named, dif_pos]
 
-theorem checkReference_iff {X} (table : DeclarationTable X) (original : Original)
-    (visible : String) (reference : Reference table) :
-    (checkReference table original visible reference).isSome = true ↔
-      Nonempty (ReferenceD table original visible reference) := by
-  constructor
-  · intro valid
-    cases found : checkReference table original visible reference with
-    | none => rw [found] at valid; cases valid
-    | some proof => exact ⟨proof⟩
-  · rintro ⟨proof⟩
-    rw [proof.complete]
-    rfl
 
 def ReferenceD.binding {X table original visible reference}
     (d : @ReferenceD X table original visible reference) :

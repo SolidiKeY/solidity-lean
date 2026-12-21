@@ -269,25 +269,6 @@ theorem ArgsD.complete {F X n} {E : ExprEnv F X n} {es a} (d : ArgsD E es a) :
 termination_by structural d
 end
 
-/-- The executable expression check is sound against the independent relation. -/
-theorem inferExpr_sound {F X n} {E : ExprEnv F X n} {e} (h : (inferExpr E e).isSome = true) :
-    ∃ r, Nonempty (ExprD E e r) := by
-  cases hc : inferExpr E e with
-  | none => rw [hc] at h; cases h
-  | some result => exact ⟨result.1, ⟨result.2⟩⟩
-
-/-- Complete static expression checking for the given intrinsic symbol tables.
-Tier, compiler-dependent and block-safety admission are separate checks. -/
-theorem inferExpr_iff {F X n} (E : ExprEnv F X n) (e : Syn .yulExpr) :
-    (inferExpr E e).isSome = true ↔ ∃ r, Nonempty (ExprD E e r) := by
-  constructor
-  · exact inferExpr_sound
-  · rintro ⟨r, ⟨d⟩⟩
-    rw [ExprD.complete d]
-    rfl
-
-/-- Two derivations for the same grammar tree and intrinsic environment agree
-as packed results, including their inferred arity. -/
 theorem ExprD.result_unique : ∀ (F : List Solidity.Yul.Sig) (X : List Solidity.Yul.ExternalType) (n : Nat)
  (E : Solidity.Yul.ExprEnv F X n) (tree : Solidity.Source.Syn .yulExpr) (firstCount secondCount : Nat)
  (first : Solidity.Yul.ExprD E tree firstCount)
@@ -306,31 +287,5 @@ theorem ArgsD.result_unique : ∀ (F : List Solidity.Yul.Sig) (X : List Solidity
   intro F X n E tree firstCount secondCount first second
   exact Option.some.inj ((ArgsD.complete first).symm.trans (ArgsD.complete second))
 
-/-- Packed derivation uniqueness transports to the generated intrinsic expression,
-retaining its arity. This is a typed consequence of result_unique. -/
-theorem ExprD.term_result_unique : ∀ (F : List Solidity.Yul.Sig) (X : List Solidity.Yul.ExternalType) (n : Nat)
- (E : Solidity.Yul.ExprEnv F X n) (tree : Solidity.Source.Syn .yulExpr) (firstCount secondCount : Nat)
- (first : Solidity.Yul.ExprD E tree firstCount)
- (second : Solidity.Yul.ExprD E tree secondCount),
- (⟨firstCount,Solidity.Yul.ExprD.term first⟩ : (count : Nat) × Solidity.Yul.Expr F X n count) =
- ⟨secondCount,Solidity.Yul.ExprD.term second⟩ := by
-  intro F X n E tree firstCount secondCount first second
-  exact congrArg
-    (fun result : (count : Nat) × ExprD E tree count =>
-      (⟨result.1,ExprD.term result.2⟩ : (count : Nat) × Expr F X n count))
-    (ExprD.result_unique F X n E tree firstCount secondCount first second)
-
-/-- Packed operand derivations determine the exact arity-indexed operand function. -/
-theorem ArgsD.terms_result_unique : ∀ (F : List Solidity.Yul.Sig) (X : List Solidity.Yul.ExternalType) (n : Nat)
- (E : Solidity.Yul.ExprEnv F X n) (tree : Solidity.Source.Syn (.list .yulExpr)) (firstCount secondCount : Nat)
- (first : Solidity.Yul.ArgsD E tree firstCount)
- (second : Solidity.Yul.ArgsD E tree secondCount),
- (⟨firstCount,Solidity.Yul.ArgsD.terms first⟩ : (count : Nat) × (Fin count → Solidity.Yul.Expr F X n 1)) =
- ⟨secondCount,Solidity.Yul.ArgsD.terms second⟩ := by
-  intro F X n E tree firstCount secondCount first second
-  exact congrArg
-    (fun result : (count : Nat) × ArgsD E tree count =>
-      (⟨result.1,ArgsD.terms result.2⟩ : (count : Nat) × (Fin count → Expr F X n 1)))
-    (ArgsD.result_unique F X n E tree firstCount secondCount first second)
 
 end Solidity.Yul

@@ -53,12 +53,6 @@ structure CallSpelling where
 
 namespace CallSpelling
 
-/-- The claimed name is internal (`#…`): no user function can be shadowed. -/
-def reserved (c : CallSpelling) : Bool := c.name.data.head? == some '#'
-
-/-- **Faithfulness obligation of one registered spelling** under the shared
-meaning `M`. Whatever the spelling returns has, in every reading context, the
-model's value of the raw call `name(args)` with the same arguments. -/
 def Faithful (M : Meaning) (c : CallSpelling) : Prop :=
   ∀ (args : List RawExpr) (t : Syn .expr), c.spell args = some t →
     ∀ (κ : M.Ctx) (v : M.Val), M.model κ (.call c.name args) v → M.source κ t v
@@ -76,12 +70,6 @@ def lookup (R : Registry) (f : String) : Option CallSpelling := R.find? (·.name
 /-- Whether a raw callee name is claimed. -/
 def claims (R : Registry) (f : String) : Bool := (R.lookup f).isSome
 
-/-- Names are distinct and internal. -/
-def WellFormed (R : Registry) : Prop :=
-  (R.map (·.name)).Nodup ∧ ∀ c ∈ R, c.reserved = true
-
-/-- **Faithfulness obligation of a registry** under the shared meaning `M`:
-one per registered spelling, all judged by the same `M`. -/
 def Faithful (M : Meaning) (R : Registry) : Prop := ∀ c ∈ R, c.Faithful M
 
 /-- No call anywhere in the expression is claimed. -/
@@ -183,22 +171,6 @@ def exprX_unclaimed_statement : Prop :=
 /-- The empty registry claims nothing. -/
 theorem claims_nil (f : String) : Registry.claims [] f = false := rfl
 
-/-- The empty registry is faithful under every shared meaning. -/
-theorem faithful_nil (M : Meaning) : Registry.Faithful M [] := nofun
-
-/-- With the empty registry, a version's own expression decoder conforms. -/
-theorem conforms_nil (T : Decode.Tables) : Conforms T [] T.expr :=
-  ⟨fun _ _ _ h => (nomatch h), fun _ _ => rfl⟩
-
-/-! ## The first registered spelling: fixed-bytes literals
-
-`#bytes(n₁, …, nₖ)` with numeral arguments, spelled by the existing
-`Decode.BytesLiteral.decode` (not a copy). Its faithfulness is judged by
-the shared meaning; the local value facts the binding step can use are
-`Decode.BytesLiteral.faithful` and `faithful_checked` (the model's
-`bytesAlign`/`toBytesAt` value equals the Source padding of the spelling). -/
-
-/-- The fixed-bytes literal spelling. -/
 def bytesSpelling : CallSpelling where
   name := bytesLitName
   spell args := Decode.BytesLiteral.decode (.call bytesLitName args)
@@ -210,15 +182,6 @@ def registry1 : Registry := [bytesSpelling]
 spelling is faithful under `M`. -/
 def bytesFaithfulStatement (M : Meaning) : Prop := bytesSpelling.Faithful M
 
-/-- **Statement (open until the shared meaning is bound):** the first registry
-is faithful under `M`. -/
-def registry1FaithfulStatement (M : Meaning) : Prop := registry1.Faithful M
 
-theorem registry1_wellFormed : registry1.WellFormed := by
-  refine ⟨by decide, ?_⟩
-  intro c hc
-  simp only [registry1, List.mem_singleton] at hc
-  subst hc
-  decide
 
 end Solidity.Correctness.Lowering.Total.CallSpellExt

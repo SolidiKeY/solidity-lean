@@ -126,16 +126,6 @@ def elementLayout (e : Shape) (i : Nat) : Nat × Nat :=
   | .value k => (i / (32 / k), i % (32 / k) * k)
   | .slots m => (i * m, 0)
 
-/-- The layout wire: `null` when no layout is derived. -/
-def layoutJson : Option (List Entry) → Lean.Json
-  | some es => .arr (es.map Entry.toJson).toArray
-  | none => .null
-
-/-- Everything `checkLayoutV2` compares: the variables and each own struct's members,
-by the name the struct is written by. -/
-def layoutReport (C : Contract) : Lean.Json :=
-  .mkObj [("storage", layoutJson (packedLayout C)),
-    ("structs", .mkObj (C.structs.map fun (n, enc) => (n, layoutJson (memberLayout enc))))]
 
 end Solidity.Tools.DifferentialObservationV2.Layout
 

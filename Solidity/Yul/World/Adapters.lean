@@ -105,13 +105,6 @@ theorem finishObserved_revert (entry : ObservedEffects D L T) (frame : CallFrame
     (finishObserved entry frame ⟨ops, trace, .revert data⟩).trace = rollbackTrace entry.trace trace := by
   exact ⟨complete_revert entry.effects frame.this frame.caller frame.value frame.input frame.static ops (committedLogs trace) data, rfl⟩
 
-theorem finishObserved_success (entry : ObservedEffects D L T) (frame : CallFrame)
-    (ops : List (Op D L T)) (trace : List Observation) (data : Bytes) :
-    (finishObserved entry frame ⟨ops, trace, .success data⟩).effects.execution =
-      entry.effects.execution.run ops ∧
-    (finishObserved entry frame ⟨ops, trace, .success data⟩).trace = entry.trace ++ trace := ⟨rfl, rfl⟩
-
-/-- No inference that an arbitrary supplied producer realizes source/EVM execution. -/
 theorem callAdapter_exact {Memory : Type} (port : BytePort Memory) (invoke : WorldPort D L T)
     (entry : ObservedEffects D L T) (memory : Memory) (parent : CallFrame) (kind : CallKind)
     (callee : Address) (gas value inputOffset inputSize outputOffset outputSize : Word)
@@ -151,9 +144,6 @@ def logAdapter {Memory : Type} (port : BytePort Memory) (entry : ObservedEffects
     let bytes ← port.load memory offset size
     pure (emitObserved entry ⟨emitter, count, topics, bytes⟩)
 
-theorem logAdapter_static {Memory : Type} (port : BytePort Memory) (entry : ObservedEffects D L T)
-    (memory : Memory) (emitter : Address) (count : Fin 5) (topics : Vector Word count.val) (offset size : Word) :
-    logAdapter port entry memory true emitter count topics offset size = none := rfl
 
 theorem logAdapter_exact {Memory : Type} (port : BytePort Memory) (entry : ObservedEffects D L T)
     (memory : Memory) (emitter : Address) (count : Fin 5) (topics : Vector Word count.val) (offset size : Word)
@@ -162,12 +152,6 @@ theorem logAdapter_exact {Memory : Type} (port : BytePort Memory) (entry : Obser
       some (emitObserved entry ⟨emitter, count, topics, bytes⟩) := by
   simp only [logAdapter, Bool.false_eq_true, ↓reduceIte, h, bind, Option.bind_some, pure]
 
-theorem emitObserved_world (entry : ObservedEffects D L T) (log : Log) :
-    (emitObserved entry log).effects.execution = entry.effects.execution ∧
-    (emitObserved entry log).effects.returndata = entry.effects.returndata := ⟨rfl, rfl⟩
-
-/-- A genuine failed child can include logging before it fails; completion
-removes that suffix's logs but retains every interaction in order. -/
 theorem finishObserved_logged_revert (entry : ObservedEffects D L T) (frame : CallFrame)
     (ops : List (Op D L T)) (trace : List Observation) (log : Log) (data : Bytes) :
     (finishObserved entry frame ⟨ops, trace ++ [.log log], .revert data⟩).effects =

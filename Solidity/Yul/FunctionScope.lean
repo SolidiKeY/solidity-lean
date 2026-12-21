@@ -53,21 +53,6 @@ theorem NamedFunction.mem {headers s i name} (d : NamedFunction headers (s := s)
   | head => exact List.mem_cons_self
   | tail _ ih => exact List.mem_cons_of_mem _ ih
 
-theorem groupNames_sound {headers : List (String × Sig)} {name : String}
-    {s : Sig} {i : Member (headers.map Prod.snd) s}
-    (h : resolve (groupNames headers) name = some ⟨s, i⟩) : NamedFunction headers i name := by
-  induction headers with
-  | nil => cases h
-  | cons p rest ih =>
-      rcases p with ⟨key, sig⟩
-      change (if name = key then some (⟨sig, .here⟩ : FunctionRef (sig :: rest.map Prod.snd)) else
-        resolve ((groupNames rest).map (fun p => (p.1, consFunctionRef sig p.2))) name) = some ⟨s, i⟩ at h
-      split at h
-      · next he => subst name; cases h; exact .head
-      · rw [resolve_map] at h
-        rcases Option.map_eq_some_iff.mp h with ⟨⟨s', j⟩, hj, he⟩
-        cases he
-        exact .tail (ih hj)
 
 theorem NamedFunction.complete {headers s i name}
     (d : NamedFunction headers (s := s) i name) :
@@ -89,25 +74,6 @@ def hoistNames {F : List Sig} (headers : List (String × Sig)) (older : Function
   (groupNames headers).map (fun p => (p.1, appendFunctionRef F p.2)) ++
     older.map (fun p => (p.1, prefixFunctionRef (headers.map Prod.snd) p.2))
 
-theorem hoistNames_new {F : List Sig} {headers : List (String × Sig)}
-    {s : Sig} {i : Member (headers.map Prod.snd) s} {name : String}
-    (older : FunctionNames F) (hn : (headers.map Prod.fst).Nodup)
-    (d : NamedFunction headers i name) :
-    resolve (hoistNames headers older) name = some ⟨s, i.append F⟩ := by
-  apply resolve_append_some
-  rw [resolve_map, d.complete hn]
-  rfl
 
-theorem hoistNames_old {F : List Sig} {headers : List (String × Sig)}
-    {s : Sig} {i : Member F s} {name : String} {older : FunctionNames F}
-    (hn : name ∉ headers.map Prod.fst) (h : resolve older name = some ⟨s, i⟩) :
-    resolve (hoistNames headers older) name = some ⟨s, i.prefix (headers.map Prod.snd)⟩ := by
-  have hl : resolve (groupNames headers) name = none := by
-    apply resolve_none_complete
-    rintro ⟨⟨sig, j⟩, d⟩
-    exact hn (groupNames_sound (resolve_complete d)).mem
-  change resolve (_ ++ _) name = _
-  rw [resolve_append_none (by rw [resolve_map, hl]; rfl), resolve_map, h]
-  rfl
 
 end Solidity.Yul

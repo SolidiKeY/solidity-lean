@@ -66,13 +66,7 @@ theorem callsBack_prog {pay : Bool} : {Γ Γ' : Ctx} → (P : Prog C Γ Γ') →
 
 end
 
-theorem hasTransfer_stmt {Γ Γ' Δ : Ctx} (s : Stmt C Γ Γ') (h : Thin Γ Δ) :
-    (s.wk h).2.2.hasTransfer = s.hasTransfer := by
-  rw [← Stmt.callsBack_true, ← Stmt.callsBack_true, callsBack_stmt s h]
 
-theorem hasTransfer_prog {Γ Γ' Δ : Ctx} (P : Prog C Γ Γ') (h : Thin Γ Δ) :
-    (P.wk h).2.2.hasTransfer = P.hasTransfer := by
-  rw [← Prog.callsBack_true, ← Prog.callsBack_true, callsBack_prog P h]
 
 theorem forksIn_stmt {pay : Bool} {Γ Γ' Δ : Ctx} (s : Stmt C Γ Γ') (h : Thin Γ Δ) :
     (s.wk h).2.2.forksIn pay = s.forksIn pay := by
@@ -83,11 +77,6 @@ theorem forksIn_stmt {pay : Bool} {Γ Γ' Δ : Ctx} (s : Stmt C Γ Γ') (h : Thi
     show (_ || (Prog.wk _ _).2.2.callsBack pay) = (_ || Prog.callsBack pay _)
     rw [callsBack_prog]
 
-theorem forks_stmt {Γ Γ' Δ : Ctx} (s : Stmt C Γ Γ') (h : Thin Γ Δ) :
-    (s.wk h).2.2.forks = s.forks := by
-  rw [← Stmt.forksIn_true, ← Stmt.forksIn_true, forksIn_stmt s h]
-
-/-- Callback outcomes related by local weakening, with the same halted/violated status. -/
 def CWkRel {Γ Δ : Ctx} {H : HTy} (h : Thin Γ Δ)
     (off : List ((t : LTy) × t.TDenote C H)) : COut C H Γ → COut C H Δ → Prop
   | .ok a, .ok b => TWkRel h off (.ok a) (.ok b)
@@ -703,17 +692,6 @@ theorem prog_wk (J : StateInv C) : {Γ Γ' : Ctx} → (P : Prog C Γ Γ') → Wk
 
 end
 
-/-- Add a fresh storage alias without losing any callback run; preserve it across scope exit. -/
-theorem prog_afterAlias {Γ Γ' : Ctx} {R : RefTy} (J : StateInv C) (P : Prog C Γ Γ')
-    (σ : State C Γ) (p : Option (SRef C (.ref R))) {o : COut C σ.H Γ'}
-    (he : ExecP J σ P o) :
-    ∃ o', ExecP J (σ.push (t := .alias R) p) (P.wk (.drop .refl)).2.2 o' ∧
-      o'.map (Out.drop (P.wk (.drop .refl)).2.2.ext) =
-        (o.map (Out.drop P.ext)).map (fun x => ⟨x.st.push (t := .alias R) p, x.ext⟩) := by
-  obtain ⟨u, hu, hr⟩ := prog_wk J P (.drop (t := .alias R) .refl) σ (p, σ.env) he
-  refine ⟨u, hu, ?_⟩
-  simpa only [Out.lift, State.lift, State.push, TEnv.put, TEnv.wk, LTy.TDenote.wk] using
-    (CWkRel.drop (Prog.wk_over P (.drop .refl)) hr).eq_lifted
 
 theorem _root_.Solidity.Stmt.exec_wk {Γ Γ' Δ : Ctx} (J : StateInv C) (s : Stmt C Γ Γ')
     (h : Thin Γ Δ) (σ : State C Γ) (d : TEnv C σ.H Δ) {o : COut C σ.H Γ'}
@@ -727,13 +705,5 @@ theorem _root_.Solidity.Prog.exec_wk {Γ Γ' Δ : Ctx} (J : StateInv C) (P : Pro
     ∃ o', ExecP J (σ.lift h d) (P.wk h).2.2 o' ∧
       CWkRel (P.wk h).2.1 (TEnv.off h d) o o' := prog_wk J P h σ d he
 
-/-- A fresh storage alias survives arbitrary callback execution and the program's scope end. -/
-theorem _root_.Solidity.Prog.exec_afterAlias {Γ Γ' : Ctx} {R : RefTy} (J : StateInv C)
-    (P : Prog C Γ Γ') (σ : State C Γ) (p : Option (SRef C (.ref R))) {o : COut C σ.H Γ'}
-    (he : ExecP J σ P o) :
-    ∃ o', ExecP J (σ.push (t := .alias R) p) (P.wk (.drop .refl)).2.2 o' ∧
-      o'.map (Out.drop (P.wk (.drop .refl)).2.2.ext) =
-        (o.map (Out.drop P.ext)).map (fun x => ⟨x.st.push (t := .alias R) p, x.ext⟩) :=
-  prog_afterAlias J P σ p he
 
 end Solidity.CallbackWk

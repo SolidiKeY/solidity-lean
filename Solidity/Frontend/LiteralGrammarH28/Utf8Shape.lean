@@ -60,28 +60,6 @@ theorem CodepointBytes.value {cp : Nat} {out : Bytes} (bound : cp < 65536)
     simp only [utf8Value, toNat_toUInt8]
     omega
 
-/-- Distinct four-digit escape values never collide in bytes (surrogates included). -/
-theorem utf8_injective {cp cp' : Nat} (bound : cp < 65536) (bound' : cp' < 65536)
-    (e : utf8 cp = utf8 cp') : cp = cp' := by
-  have v : utf8Value (utf8 cp) = cp := (codepoint_sound cp).value bound
-  have v' : utf8Value (utf8 cp') = cp' := (codepoint_sound cp').value bound'
-  rw [e] at v
-  exact v.symm.trans v'
-
-/-- Every `\uHHHH` escape emits a well-shaped, non-overlong byte sequence. -/
-theorem uniEscape_shape {a b c d : UInt8}
-    (ha : isHexDigit a = true) (hb : isHexDigit b = true)
-    (hc : isHexDigit c = true) (hd : isHexDigit d = true) :
-    Utf8Shape (utf8 (((hexVal a * 16 + hexVal b) * 16 + hexVal c) * 16 + hexVal d)) :=
-  (codepoint_sound _).shape (hexQuad_lt65536 ha hb hc hd)
-
-/-- The escape's code point is recovered exactly from its emitted bytes. -/
-theorem uniEscape_value {a b c d : UInt8}
-    (ha : isHexDigit a = true) (hb : isHexDigit b = true)
-    (hc : isHexDigit c = true) (hd : isHexDigit d = true) :
-    utf8Value (utf8 (((hexVal a * 16 + hexVal b) * 16 + hexVal c) * 16 + hexVal d)) =
-      ((hexVal a * 16 + hexVal b) * 16 + hexVal c) * 16 + hexVal d :=
-  (codepoint_sound _).value (hexQuad_lt65536 ha hb hc hd)
 
 /-- Inhabited controls: a surrogate keeps the three-byte shape (no scalar check). -/
 example : utf8 0xD800 = [0xED, 0xA0, 0x80] := by decide

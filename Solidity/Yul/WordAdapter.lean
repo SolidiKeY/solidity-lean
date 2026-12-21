@@ -26,23 +26,8 @@ theorem tabulate_get {α : Type} (a : Nat) (get : Fin a → α) (i : Fin a) :
 theorem tabulate_eq {α : Type} (a : Nat) (get : Fin a → α) :
     tabulate a get = get := funext (tabulate_get a get)
 
-theorem builtin_tabulate {F X n a r} (builtin : Builtin a r)
-    (args : Fin a → Expr F X n 1) :
-    Expr.builtin builtin (tabulate a args) = Expr.builtin builtin args :=
-  congrArg (fun operands : Fin a → Expr F X n 1 => Expr.builtin builtin operands)
-    (tabulate_eq a args)
 
-theorem call_tabulate {F X n sig} (function : Member F sig)
-    (args : Fin sig.args → Expr F X n 1) :
-    Expr.call function (tabulate sig.args args) = Expr.call function args :=
-  congrArg (fun operands : Fin sig.args → Expr F X n 1 => Expr.call function operands)
-    (tabulate_eq sig.args args)
 
-theorem assignment_tabulate {F X c n r} (targets : Fin r → Target X n)
-    (rhs : Expr F X n r) :
-    Stmt.assign (tabulate r targets) rhs = (Stmt.assign targets rhs : Stmt F X c n) :=
-  congrArg (fun writes : Fin r → Target X n => (Stmt.assign writes rhs : Stmt F X c n))
-    (tabulate_eq r targets)
 
 theorem operand_words {F X n} (operand : WordRead X) (cells : WordCell X → Fin n) :
     ExprWordP (operand.expression (F := F) cells) := by
@@ -253,8 +238,6 @@ theorem Outcome.decode_encode {X c n} (result : Outcome X c n) :
     change Outcome.mk (WordState.unpack state.pack) flow = Outcome.mk state flow
     rw [WordState.unpack_pack]
 
-theorem run_zero {X c n} (code : Stmt [] X c n) (policy : Policy.StmtP .A code)
-    (state : WordState X n) : run code policy 0 state = none := rfl
 
 theorem run_some_iff {X c n} (code : Stmt [] X c n) (policy : Policy.StmtP .A code)
     (fuel : Nat) (state : WordState X n) (result : Outcome X c n) :

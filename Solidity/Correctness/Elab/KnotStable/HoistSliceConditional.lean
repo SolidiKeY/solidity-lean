@@ -31,16 +31,6 @@ theorem Covered.cut_run {k : DecodeKnot C} {β : Type} {F : DecodeKnot C → Ela
   trace.cut_run μ a below
 
 omit [FreshNames] in
-/-- Coverage transfers along an implication between site predicates. -/
-theorem Covered.mono {k : DecodeKnot C} {β : Type} {F : DecodeKnot C → ElabM β}
-    {sc : ElabScope} {st : ECtx × Nat} {memo : CallMemo} {P Q : DecodeSite → Prop}
-    (h : Covered C k F sc st memo P) (imp : ∀ site, P site → Q site) :
-    Covered C k F sc st memo Q :=
-  let ⟨sites, trace, hp⟩ := h
-  ⟨sites, trace, fun site hs => imp site (hp site hs)⟩
-
-omit [FreshNames] in
-/-- A stage that ignores the knot reaches no callback. -/
 theorem Covered.const {k : DecodeKnot C} {β : Type} (op : ElabM β)
     {sc : ElabScope} {st : ECtx × Nat} {memo : CallMemo} {P : DecodeSite → Prop} :
     Covered C k (fun _ => op) sc st memo P :=

@@ -209,21 +209,6 @@ theorem run_bytes (site : Site) (a : RawExpr) (f : RawStmt → ElabM (SProg C)) 
   funext Γ
   split <;> simp_all only [Bind.bind, run_bind, run_pure, run_statements]
 
-/-- Byte capture cut agreement asks for strict decreases only at requests
-reached by its unchanged production implementation. -/
-theorem bytes_cut_run (site : Site) (a : RawExpr)
-    (μ : ElabV2.Call → ElabScope → α) (level : α)
-    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (hcapture : ∀ tag s sc' st' memo',
-      (bytes site a).reaches (fun s => k (.stmt s)) sc st memo tag s sc' st' memo' →
-      WellFoundedRelation.rel (μ (.stmt s) sc') level) :
-    abiMemBytesWith C (fun s => ElabV2.cut μ level k (.stmt s)) a sc st memo =
-      abiMemBytesWith C (fun s => k (.stmt s)) a sc st memo := by
-  rw [← run_bytes site a, ← run_bytes site a]
-  exact cut_run _ μ level k sc st memo hcapture
-
-/-- The production nested encoder with statement invocation tracking. -/
 def nested (args : List RawExpr) (marks : List (Option AbiKind))
     (sel : Option RawExpr) : EncodingM C (Option (SProg C × RawExpr)) := do
   let Γ ← lift ctx
@@ -306,25 +291,6 @@ theorem run_nested (args : List RawExpr) (marks : List (Option AbiKind))
       cases sel <;> simp only [Bind.bind, run_bind, run_pure, run_statements]
   · exact run_pure _ _
 
-/-- Nested encoding preserves its complete run over the cut. The premise
-ranges only over statement entries actually reached by the production run. -/
-theorem nested_cut_run (args : List RawExpr) (marks : List (Option AbiKind))
-    (sel : Option RawExpr) (μ : ElabV2.Call → ElabScope → α) (level : α)
-    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (h_nestedStatements : ∀ site s sc' st' memo',
-      (nested args marks sel).reaches (fun s => k (.stmt s)) sc st memo site s sc' st' memo' →
-      WellFoundedRelation.rel (μ (.stmt s) sc') level) :
-    abiEncodeNested? C (abiKind C) (abiMemBytesWith C (fun s => ElabV2.cut μ level k (.stmt s)))
-      (elabStmtsPWith C (fun s => ElabV2.cut μ level k (.stmt s))) args marks sel sc st memo =
-    abiEncodeNested? C (abiKind C) (abiMemBytesWith C (fun s => k (.stmt s)))
-      (elabStmtsPWith C (fun s => k (.stmt s))) args marks sel sc st memo := by
-  rw [← run_nested, ← run_nested]
-  exact cut_run _ μ level k sc st memo h_nestedStatements
-
-
-omit [FreshNames] in
-/-- Lifting an unchanged elaborator effect adds no callback requests. -/
 theorem run_lift (x : ElabM β) (f : RawStmt → ElabM (SProg C)) :
     (liftM x : EncodingM C β).run f = x := rfl
 
@@ -550,30 +516,6 @@ theorem standard_cut_run
   | scalarWord => exact h_scalarWord
   | body => exact h_body
 
-/-- Full encoding-family export for Hoist composition. Dispatch chooses the
-route; its owner discharges strict decreases at that route's reached requests.
-The packed/string route reuses its landed production proof. -/
-theorem abiEncode_cut_run
-    (μ : ElabV2.Call → ElabScope → α) (level : α)
-    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
-    (std strs : Bool) (args : List RawExpr) (marks : List (Option AbiKind))
-    (sel : Option RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (h_standardStatements : std = true →
-      ∀ site, StandardBelow μ level k strs args marks sel sc st memo site)
-    (h_packedStatements : std = false →
-      Packed.Below μ level k (Packed.encode C strs args marks sel) sc st memo) :
-    abiEncodeWith C (callBodyRec C (ElabV2.cut μ level k)) std strs args marks sel sc st memo =
-      abiEncodeWith C (callBodyRec C k) std strs args marks sel sc st memo := by
-  cases std with
-  | false =>
-    exact Packed.abiEncodePacked_cut_run C μ level k strs args marks sel sc st memo
-      (h_packedStatements rfl)
-  | true =>
-    exact standard_cut_run μ level k strs args marks sel sc st memo
-      (h_standardStatements rfl .selector) (h_standardStatements rfl .nestedBytes)
-      (h_standardStatements rfl .nestedBody) (h_standardStatements rfl .dynamicBytes)
-      (h_standardStatements rfl .dynamicLength) (h_standardStatements rfl .arrayLength)
-      (h_standardStatements rfl .scalarWord) (h_standardStatements rfl .body)
 
 end EncodingM
 end Solidity.ElabAgree.HoistEncodeConditional

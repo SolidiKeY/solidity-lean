@@ -52,101 +52,17 @@ theorem SourceLocalD.complete {ctx name ref} (d : SourceLocalD ctx name ref) :
         cases same
         rfl
 
-theorem checkSourceLocal_iff (ctx : Solidity.Source.Ctx) (name : String) :
-    (checkSourceLocal ctx name).isSome = true ↔
-      ∃ ref, Nonempty (SourceLocalD ctx name ref) := by
-  constructor
-  · intro h
-    cases found : checkSourceLocal ctx name with
-    | none => rw [found] at h; cases h
-    | some pair => exact ⟨pair.1, ⟨pair.2⟩⟩
-  · rintro ⟨ref, ⟨d⟩⟩
-    rw [d.complete]
-    rfl
-
-/-- Failed/local-ineligible classification must not retry another declaration.
-The original S01 resolution itself is the premise, not a filtered namespace. -/
-theorem checkSourceLocal_nonlocal (ctx : Solidity.Source.Ctx) (name : String)
-    (notLocal : ∀ position, ctx.resolve name ≠ some (.loc position)) :
-    checkSourceLocal ctx name = none := by
-  unfold checkSourceLocal
-  split
-  · rfl
-  · rfl
-  · rfl
-  · next position found => exact False.elim (notLocal position found)
-
-
-/-- Concrete S01 typing, using the ORIGINAL resolution and type position. -/
 def SourceLocalD.typed {ctx name ref} (d : SourceLocalD ctx name ref) :
     Solidity.Source.Typed ctx (.ident name) ref.ty :=
   SourceLocalD.casesOn (motive := fun ref _ =>
     Solidity.Source.Typed ctx (.ident name) ref.ty) d
     (intro := fun _ _ resolution typed => .loc resolution.resolve typed)
 
-def SourceLocalD.lvalue {ctx name ref} (d : SourceLocalD ctx name ref) :
-    Solidity.Source.LVal ctx (.ident name) ref.ty :=
-  SourceLocalD.casesOn (motive := fun ref _ =>
-    Solidity.Source.LVal ctx (.ident name) ref.ty) d
-    (intro := fun _ _ resolution typed => .loc resolution.resolve typed)
-
-/-- These adapters reach the EXISTING resolved terms with the exact selected
-handle; they do not embed a Yul statement or alter S02's clean value type. -/
 theorem SourceLocalD.typed_toR {ctx name ref} (d : SourceLocalD ctx name ref) :
     d.typed.toR = Solidity.Source.RExpr.local ref.index := by
   cases d
   rfl
 
-theorem SourceLocalD.lvalue_toR {ctx name ref} (d : SourceLocalD ctx name ref) :
-    d.lvalue.toR = Solidity.Source.RLVal.local ref.index := by
-  cases d
-  rfl
 
-
-/-- The existing S01 constructor keeps the exact numeric position. -/
-theorem sourceIdx_ofGet_position (types : Solidity.Source.RCtx) (position : Nat)
-    {ty : Solidity.Source.STy} (typed : types[position]? = some ty) :
-    (Solidity.Source.Idx.ofGet? types position typed).toNat = position := by
-  induction types generalizing position with
-  | nil => cases typed
-  | cons first rest ih =>
-    cases position with
-    | zero =>
-      have same : first = ty := Option.some.inj typed
-      cases same
-      rfl
-    | succ position => exact congrArg Nat.succ (ih position typed)
-
-theorem SourceLocalD.position_resolves {ctx name ref} (d : SourceLocalD ctx name ref) :
-    ctx.resolve name = some (.loc ref.index.toNat) := by
-  cases d with
-  | intro position resolution typed =>
-    change ctx.resolve name = some (.loc
-      (Solidity.Source.Idx.ofGet? ctx.tys position typed).toNat)
-    rw [sourceIdx_ofGet_position]
-    exact resolution.resolve
-
-/-- Every actual S01 local resolution has a type at its selected position.
-There is no caller-supplied type/range premise in this acceptance theorem. -/
-theorem checkSourceLocal_resolves_iff (ctx : Solidity.Source.Ctx) (name : String) :
-    (checkSourceLocal ctx name).isSome = true ↔
-      ∃ position, ctx.resolve name = some (.loc position) := by
-  rw [checkSourceLocal_iff]
-  constructor
-  · rintro ⟨ref, ⟨d⟩⟩
-    exact ⟨ref.index.toNat, d.position_resolves⟩
-  · rintro ⟨position, resolved⟩
-    have derivation := Solidity.Source.Env.resolve_sound resolved
-    cases derivation with
-    | inLocals position lookup =>
-      rw [List.idxOf?_eq_map_finIdxOf?_val] at lookup
-      rcases Option.map_eq_some_iff.mp lookup with ⟨index, found, same⟩
-      have bound : position < ctx.tys.length := by
-        rw [← same]
-        simpa only [Solidity.Source.Ctx.tys, List.length_map] using index.isLt
-      have typed : ctx.tys[position]? = some ctx.tys[position] :=
-        List.getElem?_eq_getElem bound
-      exact ⟨⟨Solidity.Source.Idx.ofGet? ctx.tys position typed⟩,
-        ⟨.intro position (Solidity.Source.Env.resolve_sound resolved) typed⟩⟩
 
 end Solidity.Yul

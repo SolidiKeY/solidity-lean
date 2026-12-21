@@ -18,20 +18,6 @@ namespace Solidity
 
 variable {C : Contract} {Γ : Ctx}
 
-/-- Counting the actual canonical list recovers precisely its clauses, including
-an internally conjunctive last clause; an arbitrary count is not substituted. -/
-theorem Fml.conjN_conj (clauses : List (Fml C Γ)) :
-    Fml.conjN clauses.length (Fml.conj clauses) = clauses := by
-  induction clauses with
-  | nil => rfl
-  | cons head tail ih =>
-    cases tail with
-    | nil => rfl
-    | cons next rest =>
-      simpa only [List.length_cons, Fml.conj, Fml.conjN] using congrArg (List.cons head) ih
-
-/-- A reported index names a member of the exact typed postcondition split,
-and that clause is false in the same typed state. No source location is inferred. -/
 def Fml.FailedPostSlot (n : Nat) (post : Fml C Γ) (σ : State C Γ) (i : Nat) : Prop :=
   ∃ clause : Fml C Γ,
     (i, clause) ∈ (List.range n).zip (Fml.conjN n post) ∧ ¬ holds σ clause
@@ -60,18 +46,6 @@ theorem Fml.failedPostSlot_of_modal_postFails {Γ₁ Γ₀ : Ctx}
   cases hresult
   exact Fml.failedPostSlot_of_mem dom n post finalState i hindex
 
-/-- With the actual canonical count, a certified split slot names one member
-of that same input clause list. This does not associate the list with source spans. -/
-theorem Fml.failedPostSlot_conj_iff (clauses : List (Fml C Γ))
-    (σ : State C Γ) (i : Nat) :
-    Fml.FailedPostSlot clauses.length (Fml.conj clauses) σ i ↔
-      ∃ clause : Fml C Γ,
-        (i, clause) ∈ (List.range clauses.length).zip clauses ∧ ¬ holds σ clause := by
-  simp only [Fml.FailedPostSlot, Fml.conjN_conj]
-
-/-- A successful existing update/run path reaches the exact false typed slot.
-Each update and run is the one used by postFails; the terminal clause carries
-¬ holds. This is a semantic witness, not another evaluator. -/
 def Fml.ReachedFailedPostSlotV1 (n i : Nat) : {Γ : Ctx} → State C Γ → Fml C Γ → Prop
   | _, state, .upd _ update body =>
     ∃ values, update.applyV state = some values ∧
@@ -261,12 +235,5 @@ theorem Fml.enteredNamedPostFailureV1_of_slot (n i : Nat) (family : TypedPostFam
   | imp pre body => exact ⟨failed.1, reachedNamedPostFailureV1_of_slot n i family body state failed.2 matched⟩
   | _ => exact False.elim failed
 
-/-- Constructor used by the opt-in proof builder: the equality is checked
-against the actual terminal typed clause, never a textual post label. -/
-theorem Fml.postSlotMatchesV1_modal (n i : Nat) (family : TypedPostFamilyV1 C)
-    {Γ₁ Γ₀ : Ctx} (mode : Modality) (program : Prog C Γ Γ₁) (frames : Frames C Γ₁ Γ₀)
-    (post clause : Fml C Γ₀) (selected : (Fml.conjN n post)[i]? = some clause)
-    (belongs : family = some clause) : PostSlotMatchesV1 n i family (.modal mode program frames post) :=
-  ⟨clause, selected, belongs⟩
 
 end Solidity

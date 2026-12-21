@@ -74,9 +74,6 @@ theorem signed_accepted (C : Contract) (base : Nat) (op : Source.BinOp)
     (Memory.compileVal base (Frag.init _) (signedExpression C op)).isSome = true := by
   rcases hop with rfl | rfl | rfl <;> rfl
 
-/-- There is no dirty-word extension of the narrow Source operand relation. -/
-theorem dirty_refused (w : Fin 32) (x : Nat) (dirty : 2 ^ (unsigned w).bits ≤ x) :
-    ¬ x < 2 ^ (unsigned w).bits := by omega
 
 theorem evalE_selected {E : Source.Env} (G : Source.Glob E) (F : Source.Fr)
     (n : Nat) (s : Source.St E) (C : Contract) (base : Nat)

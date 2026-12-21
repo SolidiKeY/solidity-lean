@@ -361,38 +361,6 @@ theorem modal_loop {F c n} (mode : Modality) (model : Model F) (condition : Term
           exact ⟨max fuel bodyFuel+1,_,loop_leave model condition step body vars middle values proof tested zero bodyRan,afterBody⟩
 
 
-theorem loop_completed_unique {F c n lo hi} (model : Model F) (condition : Term F n 1)
-    (step : Program F ⟨c.function,false⟩ n) (body : Program F ⟨c.function,true⟩ n) (vars : Values n)
-    {first second : Outcome c n}
-    (one : evalLoop lo model.environment model.words condition.code condition.words
-      step.code step.words body.code body.words vars = some first)
-    (two : evalLoop hi model.environment model.words condition.code condition.words
-      step.code step.words body.code body.words vars = some second) : first = second := by
-  have left := loop_stable (Nat.le_max_left lo hi) model condition step body vars one
-  have right := loop_stable (Nat.le_max_right lo hi) model condition step body vars two
-  exact Option.some.inj (left.symm.trans right)
 
-theorem loop_completed {F c n fuel} (mode : Modality) (model : Model F) (condition : Term F n 1)
-    (step : Program F ⟨c.function,false⟩ n) (body : Program F ⟨c.function,true⟩ n)
-    (post : Flow c → Fml n) (vars : Values n) (result : Outcome c n)
-    (completed : evalLoop fuel model.environment model.words condition.code condition.words
-      step.code step.words body.code body.words vars = some result) :
-    (Fml.loopModal c mode model condition step body post).holds vars ↔
-      (post result.flow).holds result.vars := by
-  cases mode with
-  | box =>
-    constructor
-    · intro all; exact all fuel result completed
-    · intro after other actual ran
-      have same := loop_completed_unique model condition step body vars completed ran
-      cases same
-      exact after
-  | diamond =>
-    constructor
-    · rintro ⟨other,actual,ran,after⟩
-      have same := loop_completed_unique model condition step body vars completed ran
-      cases same
-      exact after
-    · intro after; exact ⟨fuel,result,completed,after⟩
 
 end Solidity.Yul.Logic

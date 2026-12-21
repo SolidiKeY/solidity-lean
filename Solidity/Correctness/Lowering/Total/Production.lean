@@ -51,22 +51,5 @@ theorem universalProducerCorrect : UniversalProducerCorrect := by
   rw [(derive_eq_production_below _).1 input.returnSlots input.raw (Nat.lt_succ_self _)]
   exact run
 
-/-- The list-family projection of the public whole-computation equality. -/
-theorem derive_list_eq_lowerList [FreshNames] (depth : Nat) (rs : Option (List String))
-    (ss : List RawStmt) (below : listMeasure ss < depth) :
-    (derive depth).list rs ss = lowerList rs ss :=
-  (derive_eq_production_below depth).1 rs ss below
-
-/-- The statement-family projection includes both admitted and refused inputs. -/
-theorem derive_stmt_eq_lowerStmt [FreshNames] (depth : Nat) (rs : Option (List String))
-    (s : RawStmt) (below : stmtMeasure s < depth) :
-    (derive depth).stmt rs s = lowerStmt rs s :=
-  (derive_eq_production_below depth).2.1 rs s below
-
-/-- The loop-family projection retains arbitrary incoming loop flags. -/
-theorem derive_loop_eq_lowerLoop [FreshNames] (depth : Nat) (rs : Option (List String))
-    (s : RawStmt) (below : loopMeasure s < depth) :
-    (derive depth).loop rs s = lowerLoop rs s :=
-  (derive_eq_production_below depth).2.2 rs s below
 
 end Solidity.Correctness.Lowering.Total

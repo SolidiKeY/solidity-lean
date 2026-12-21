@@ -35,24 +35,8 @@ theorem origin_injective {X n m} (coordinates : Coordinates X n m)
   have located := congrArg coordinates.location same
   exact (coordinates.location_origin one).symm.trans (located.trans (coordinates.location_origin two))
 
-theorem local_injective {X n m} (coordinates : Coordinates X n m)
-    (one two : Fin n) (same : coordinates.locals one = coordinates.locals two) : one = two := by
-  have origins := congrArg coordinates.origin same
-  rw [coordinates.origin_local,coordinates.origin_local] at origins
-  exact Sum.inl.inj origins
 
-theorem cell_injective {X n m} (coordinates : Coordinates X n m)
-    (one two : WordCell X) (same : coordinates.cells one = coordinates.cells two) : one = two := by
-  have origins := congrArg coordinates.origin same
-  rw [coordinates.origin_cell,coordinates.origin_cell] at origins
-  exact Sum.inr.inj origins
 
-theorem disjoint {X n m} (coordinates : Coordinates X n m) (i : Fin n) (cell : WordCell X) :
-    coordinates.locals i ≠ coordinates.cells cell := by
-  intro same
-  have origins := congrArg coordinates.origin same
-  rw [coordinates.origin_local,coordinates.origin_cell] at origins
-  cases origins
 
 def canonical (X : List ExternalType) (n : Nat) : Coordinates X n (n+wordCellCount X) where
   locals := Fin.castAdd (wordCellCount X)

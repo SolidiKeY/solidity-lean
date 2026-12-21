@@ -704,7 +704,7 @@ def restore_decls(log):
     back |= wanted
     # Only when no failing file nor asked-for name lost declarations, its whole import
     # closure (an error from a deleted instance or simp lemma names nothing).
-    for f in (failing if not back else ()):
+    for f in (x for x in failing if x not in deleted):
             todo, seen = [mod_of(f)], set()
             while todo:
                 m = todo.pop()

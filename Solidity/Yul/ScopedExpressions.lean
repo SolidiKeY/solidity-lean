@@ -131,10 +131,6 @@ structure Checked {root X F n decls} (input : @ScopedNames.Checked root decls)
   typed : ExprD (input.readEnv scope locals functions) term arity
   correct : CorrectExpr input scope locals functions typed
 
-def Checked.toTyped {root X F n decls input scope locals functions term}
-    (c : @Checked root X F n decls input scope locals functions term) :
-    ((arity : Nat) × ExprD (input.readEnv scope locals functions) term arity) :=
-  ⟨c.arity, c.typed⟩
 
 def Checked.term {root X F n decls input scope locals functions term}
     (c : @Checked root X F n decls input scope locals functions term) : Expr F X n c.arity :=
@@ -195,20 +191,6 @@ theorem check_iff {root X F n decls} (input : @ScopedNames.Checked root decls)
     rw [c.complete]
     rfl
 
-/-- Concrete closed-instance erasure, including an original nonempty namespace
-projected to an empty current context. No assumed checker agreement is used. -/
-theorem closed_erasure {root F n decls} (input : @ScopedNames.Checked root decls)
-    (scope : ExternalScope root []) (locals : List (String × Fin n))
-    (functions : FunctionNames F) (term : Syn .yulExpr) :
-    (check input scope locals functions term).map Checked.toTyped =
-      inferExpr (input.readEnv scope locals functions) term := by
-  unfold check
-  cases actual : inferExpr (input.readEnv scope locals functions) term with
-  | none => rfl
-  | some pair => cases pair; rfl
-
-/-- The fixed supplemental scope-check input determines the entire certificate.
-The property still concerns external namespace resolution only. -/
 theorem Checked.unique : ∀ (root X : List Solidity.Yul.ExternalType) (F : List Solidity.Yul.Sig) (n : Nat)
  (decls : Solidity.Yul.ExternalNames root) (input : Solidity.Yul.ScopedNames.Checked decls)
  (scope : Solidity.Yul.ExternalScope root X) (locals : List (String × Fin n))
@@ -218,20 +200,5 @@ theorem Checked.unique : ∀ (root X : List Solidity.Yul.ExternalType) (F : List
   intro root X F n decls input scope locals functions tree first second
   exact Option.some.inj ((Checked.complete first).symm.trans (Checked.complete second))
 
-/-- Certificate uniqueness transports to the generated arity-indexed expression.
-This retains the supplemental property's existing scope. -/
-theorem Checked.term_result_unique : ∀ (root X : List Solidity.Yul.ExternalType) (F : List Solidity.Yul.Sig) (n : Nat)
- (decls : Solidity.Yul.ExternalNames root) (input : Solidity.Yul.ScopedNames.Checked decls)
- (scope : Solidity.Yul.ExternalScope root X) (locals : List (String × Fin n))
- (functions : Solidity.Yul.FunctionNames F) (tree : Solidity.Source.Syn .yulExpr)
- (first second : Solidity.Yul.ScopedExpressions.Checked input scope locals functions tree),
- (⟨first.arity,Solidity.Yul.ScopedExpressions.Checked.term first⟩ :
- (arity : Nat) × Solidity.Yul.Expr F X n arity) =
- ⟨second.arity,Solidity.Yul.ScopedExpressions.Checked.term second⟩ := by
-  intro root X F n decls input scope locals functions tree first second
-  exact congrArg
-    (fun certificate : Checked input scope locals functions tree =>
-      (⟨certificate.arity,Checked.term certificate⟩ : (arity : Nat) × Expr F X n arity))
-    (Checked.unique root X F n decls input scope locals functions tree first second)
 
 end Solidity.Yul.ScopedExpressions

@@ -51,25 +51,7 @@ theorem write_represents {E : Source.Env} {Γ : Source.RCtx} (slot : BoolSlot E)
     simp only [Source.Transient.set,dif_pos]
   rw [same,Source.Storage.write_read]
 
-/-- Full actual Source result and actual target instruction, not an assumed
-callee outcome. Selected-cell representation is derived, not assumed. -/
-theorem write_correspondence {E : Source.Env} {Γ : Source.RCtx} (slot : BoolSlot E)
-    (F : Source.Fr) (normal : F.static=false) (b : Bool) (s : Source.EMState E Γ)
-    (t : State) (tail : List Evm.Word)
-    (stack : t.machine.stack=.val slot.key::.val (boolWord b)::tail) :
-    (Source.writeAt F slot.path (.bool b)).run s=(.ok (),(s.1,sourceWrite slot F.this b s.2)) ∧
-    step F.this false (.op .TSTORE) t=
-      .ok {write t F.this slot.key (boolWord b) with machine := {t.machine with stack := tail}} ∧
-    Represents slot F.this (s.1,sourceWrite slot F.this b s.2)
-      {write t F.this slot.key (boolWord b) with machine := {t.machine with stack := tail}} :=
-  ⟨write_actual slot F normal b s,tstore F.this t slot.key (boolWord b) tail stack,
-    write_represents slot F.this b s t⟩
 
-theorem source_write_fields {E : Source.Env} (slot : BoolSlot E) (a : Roadmap.Address)
-    (b : Bool) (s : Source.St E) :
-    (sourceWrite slot a b s).ex.world=s.ex.world ∧
-    (sourceWrite slot a b s).heap=s.heap ∧ (sourceWrite slot a b s).events=s.events ∧
-    (sourceWrite slot a b s).logs=s.logs ∧ (sourceWrite slot a b s).fnLocals=s.fnLocals := ⟨rfl,rfl,rfl,rfl,rfl⟩
 
 theorem end_represents {E : Source.Env} {Γ : Source.RCtx} (slot : BoolSlot E)
     (owner : Roadmap.Address) (s : Source.EMState E Γ) (t : State) :
@@ -102,21 +84,7 @@ theorem read_actual {E : Source.Env} {Γ : Source.RCtx} (slot : BoolSlot E)
   exact congrArg (fun value : Source.Val E.layout .bool =>
     ((Except.ok value : Source.R (Source.Val E.layout .bool)),s)) (cancel _ slot.typed)
 
-theorem read_correspondence {E : Source.Env} {Γ : Source.RCtx} (slot : BoolSlot E)
-    (F : Source.Fr) (s : Source.EMState E Γ) (t : State)
-    (relation : Represents slot F.this s t) (tail : List Evm.Word)
-    (stack : t.machine.stack=.val slot.key::tail) :
-    ∃ b, (Source.readAt F slot.path .bool).run s=(.ok (.bool b),s) ∧
-      step F.this F.static (.op .TLOAD) t=
-        .ok {t with machine := {t.machine with stack := .val (boolWord b)::tail}} := by
-  obtain ⟨b,found,word⟩ := relation
-  refine ⟨b,read_actual slot F s b found,?_⟩
-  rw [tload F.this F.static t slot.key tail stack,word]
 
 
-theorem source_other_owner {E : Source.Env} (slot : BoolSlot E) (a other : Roadmap.Address)
-    (different : other≠a) (b : Bool) (s : Source.St E) :
-    (sourceWrite slot a b s).ex.transient.cells other=s.ex.transient.cells other := by
-  simp only [sourceWrite,Source.ExecState.apply,Source.Transient.set,dif_neg different]
 
 end Solidity.Backend.Transient

@@ -114,37 +114,5 @@ theorem arity_domain (i : Instr) (a b suffix : Nat) (stack : Scalar.Stack)
         omega
     all_goals exact numeric_domain _ _ _ _ _ hrow hlen
 
-/-- Raw control opcodes are excluded by static metadata, not a run premise. -/
-theorem InstrShape.no_control {i : Instr} {n m : Nat} (shape : InstrShape i n m) :
-    i ≠ .op .JUMP ∧ i ≠ .op .JUMPI ∧ i ≠ .op .JUMPDEST := by
-  rcases shape with ⟨a,b,suffix,row,hin,hout⟩
-  refine ⟨?_,?_,?_⟩ <;> intro hi <;> subst i <;>
-    simp only [arity, numericArity, Scalar.unary, Scalar.binary, Scalar.ternary,
-      reduceCtorEq] at row
-
-/-- The raw input is intrinsically sized; the actual fetched successor vector
-and height are derived internally from static shape and the existing evaluator. -/
-theorem InstrShape.fetched_step {i : Instr} {n m : Nat} (shape : InstrShape i n m)
-    (pre post : List UInt8) (stack : Vector Scalar.Word n) :
-    ∃ next : Vector Scalar.Word m,
-      step (pre ++ (i.encode ++ post)) ⟨pre.length,stack.toList⟩ =
-        some ⟨pre.length+i.size,next.toList⟩ := by
-  rcases shape with ⟨a,b,suffix,row,hin,hout⟩
-  have hlen : stack.toList.length = a+suffix := by rw [Vector.length_toList, hin]
-  obtain ⟨next,he,hnext⟩ := arity_domain i a b suffix stack.toList row hlen
-  refine ⟨⟨next.toArray,?_⟩,?_⟩
-  · simpa only [List.size_toArray] using hnext.trans hout.symm
-  · simp only [Vector.toList_mk]
-    rw [step_prefix]
-    exact effect_of_scalar _ _ _ _ _ he
-
-/-- The outer structured test's actual static peak is recoverable without
-identifying Code records that happen to contain the same instructions. -/
-theorem BlockShape.control_capacity {b : Block} {n m : Nat} (shape : BlockShape b n m) :
-    match b with
-    | .ite _ _ _ => n+2 ≤ 1024
-    | .loop _ _ => n+2 ≤ 1024
-    | _ => True := by
-  cases shape <;> first | exact True.intro | assumption
 
 end Solidity.Backend.LabelExec

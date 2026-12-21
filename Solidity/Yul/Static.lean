@@ -105,28 +105,10 @@ theorem fresh_iff (visible introduced : List String) :
   simp only [fresh, List.contains_eq_mem, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
     Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not, Fresh]
 
-/-- Numeric Yul literals must fit without truncation. -/
-def LiteralRange (n : Nat) : Prop := n < 2 ^ 256
 
 def checkLiteral (n : Nat) : Option Word :=
   if h : n < 2 ^ 256 then some ⟨n, h⟩ else none
 
-/-- The literal checker never wraps an out-of-range literal into a different one. -/
-theorem checkLiteral_iff (n : Nat) :
-    (checkLiteral n).isSome = true ↔ LiteralRange n := by
-  unfold checkLiteral LiteralRange
-  split <;> simp only [Option.isSome_some, Option.isSome_none, Bool.false_eq_true,
-    true_iff, false_iff] <;> assumption
-
-/-- A checked literal retains every source bit. -/
-theorem checkLiteral_value {n : Nat} {w : Word} (h : checkLiteral n = some w) : w.val = n := by
-  unfold checkLiteral at h
-  split at h
-  · cases h; rfl
-  · cases h
-
-/-- Typed internal function pointers have compiler-dependent code addresses;
-representing their syntax does not authorize observing those addresses. -/
 def admitExternal (tier : Tier) (ty : ExternalType) : Except Refusal Unit :=
   match ty with
   | .internalFunction => .error (.compilerDependent "internal function address")

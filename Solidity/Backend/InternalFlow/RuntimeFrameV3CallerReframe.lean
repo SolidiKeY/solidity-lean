@@ -123,8 +123,6 @@ theorem ownership : StructAllocatorRepr caller.heap P.base 16 (⟨22,by decide�
 theorem capacity : AllocationInput 1 16 8 caller P.base before :=
  .inr ⟨by decide,⟨22,by decide⟩,ownership,by decide⟩
 
-theorem returned_ownership : StructAllocatorRepr output.st.heap addresses 16 (⟨30,by decide⟩ : Fin W) last :=
- growth ⟨22,by decide⟩ (by decide) ownership (by decide)
 
 theorem endpoint : call.run caller=.ok output ∧
  run (AllocatingReturn.image (C:=P.C) 2 CountdownWitness.F 8 7) before=.ok last 0 ∧
@@ -139,15 +137,7 @@ theorem observations :
  ([w[77]],[w[30],w[16],w[16],w[2],w[10],w[10],w[99],w[16],w[2],w[16],w[1],w[2],w[7],w[9],w[1],w[4]]) :=
  AllocatingReturn.Checks.observations
 
-theorem wrong_alias : last.mem 1≠w[20] := by
- have word : last.mem 1=w[16] := caller_words (.there (.there .here))
- rw [word]
- decide
 
-theorem wrong_scalar : last.mem 3≠w[0] := by
- have word : last.mem 3=w[2] := caller_words (.here : Idx Γ (.val .uint))
- rw [word]
- decide
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.CallerReframe

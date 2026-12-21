@@ -25,49 +25,6 @@ def runClosed (fuel : Nat) {F c n} (environment : FunctionEnv F)
     (he : EnvWordP environment) (code : Stmt F [] c n) (hc : StmtWordP code)
     (vars : Values n) (machine : Machine) : Option (Result (Outcome c n)) :=
   (evalStmt fuel environment he code hc vars).map (fun value => ⟨value, machine⟩)
-/-- Open Solidity cells keep OpenRun's original tier-A policy and lexical
-function environment. The EVM machine is separate from those external cells. -/
-def runOpen (fuel : Nat) {F X c n} (environment : OpenFunctions.PureEnvironment F)
-    (code : Stmt F X c n) (policy : Policy.StmtP .A code)
-    (state : WordState X n) (machine : Machine) :
-    Option (Result (WordAdapter.Outcome X c n)) :=
-  (OpenRun.statement fuel environment code policy state).map (fun value => ⟨value, machine⟩)
-/-- Exact agreement includes exhaustion and the complete control-flow result. -/
-theorem runClosed_agrees (fuel : Nat) {F c n} (environment : FunctionEnv F)
-    (he : EnvWordP environment) (code : Stmt F [] c n) (hc : StmtWordP code)
-    (vars : Values n) (machine : Machine) :
-    (runClosed fuel environment he code hc vars machine).map Result.value =
-      evalStmt fuel environment he code hc vars := by
-  unfold runClosed
-  cases evalStmt fuel environment he code hc vars <;> rfl
-/-- Pure execution preserves all machine components, on every completed run. -/
-theorem runClosed_machine (fuel : Nat) {F c n} (environment : FunctionEnv F)
-    (he : EnvWordP environment) (code : Stmt F [] c n) (hc : StmtWordP code)
-    (vars : Values n) (machine : Machine) (result : Result (Outcome c n))
-    (done : runClosed fuel environment he code hc vars machine = some result) :
-    result.machine = machine := by
-  unfold runClosed at done
-  cases h : evalStmt fuel environment he code hc vars with
-  | none => simp only [h, Option.map_none] at done; cases done
-  | some value =>
-    simp only [h, Option.map_some, Option.some.injEq] at done
-    cases done
-    rfl
-/-- Reuse the established OpenRun correspondence, including its coordinate map;
-no new simulation assumption is introduced. -/
-theorem runOpen_agrees (fuel : Nat) {F X c n m} (coordinates : Coordinates X n m)
-    (environment : OpenFunctions.PureEnvironment F) (code : Stmt F X c n)
-    (policy : Policy.StmtP .A code) (state : WordState X n) (machine : Machine) :
-    (runOpen fuel environment code policy state machine).map
-        (fun result => Coordinates.encodeOutcome coordinates result.value) =
-      evalStmt fuel (OpenFunctions.lower environment) (OpenFunctions.lower_words environment)
-        (WordAdapter.statement code policy coordinates.locals coordinates.cells).code
-        (WordAdapter.statement code policy coordinates.locals coordinates.cells).words
-        (coordinates.pack state) := by
-  simp only [runOpen, Option.map_map, Function.comp_def]
-  exact OpenRun.statement_agrees fuel coordinates environment code policy state
-/-- Failures are distinct from both ordinary completion and EVM termination.
-The output bound is a host resource limit, not an EVM gas model. -/
 inductive Signal where
   | exhausted
   | unsupported (name : String)
@@ -294,20 +251,4 @@ def run (outputLimit fuel : Nat) (code : Stmt [] [] ⟨false, false⟩ 0)
     | .error (.halted machine) =>
       .ok (if machine.reverted then { machine with storage := initial.storage } else machine)
     | .error failure => .error failure
-theorem run_pure (limit fuel : Nat) (code : Stmt [] [] ⟨false, false⟩ 0)
-    (policy : Policy.StmtP .A code) (initial : Machine) :
-    run limit fuel code initial =
-      match evalStmt fuel .nil True.intro code
-          (stmt_policy_words code (fun _ i => by cases i) policy) Fin.elim0 with
-      | none => .error .exhausted
-      | some _ => .ok { initial with returnData := ByteArray.empty, reverted := false } := by
-  unfold run
-  dsimp only
-  split
-  · unfold runClosed
-    cases evalStmt fuel FunctionEnv.nil True.intro code
-      (stmt_policy_words code (fun _ i => by cases i) policy) Fin.elim0 <;> rfl
-  · next reason h =>
-    have bad := h.symm.trans ((Policy.stmt_iff .A code).mpr policy)
-    cases bad
 end Solidity.Yul.StatefulRun

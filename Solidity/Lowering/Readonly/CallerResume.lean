@@ -46,16 +46,5 @@ theorem invocation {dn : DeclName} {rs : List STy}
   exact success i.global i.frame i.horizon i.declaration rs i.captured i.after.1
     i.after.2 final outcome raw
 
-/-- Non-returning raw executions bypass decoding, retaining the exact halt
-and actual callee-final state after the real source argument capture. -/
-theorem invocation_halted {dn : DeclName} {rs : List STy}
-    (i : InvocationFrame.Invocation E Γ dn ps rs) (halt : Halt) (final : St E)
-    (raw : i.RawAt (.error halt) final) :
-    (evalE i.global i.frame (i.horizon + 1)
-      (.extCall i.target i.declaration i.signature i.value i.arguments)).run i.before =
-      (.error halt, (i.after.1, final)) := by
-  rw [external_captured _ _ _ _ _ _ _ _ _ _ _ i.execution]
-  exact halted i.global i.frame i.horizon i.declaration rs i.captured i.after.1
-    i.after.2 final halt raw
 
 end Solidity.Lowering.Readonly.CallerResume

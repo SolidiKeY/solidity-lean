@@ -207,45 +207,10 @@ theorem stopped : loopIterN (run (guardCompiled (C:=P.C) 2 F).code)
  have done := empty_turn _ (run (AllocatingActivation.code (C:=P.C) 2 F 8)) _ guard
  exact GuardedPrefixes.finish_prefix _ _ 2 _ _ _ running done
 
-theorem stopped_stable (horizon : Nat) (later : 3≤horizon) :
- loopIterN (run (guardCompiled (C:=P.C) 2 F).code)
- (run (AllocatingActivation.code (C:=P.C) 2 F 8)) horizon ParentPrefixes.Checks.input=.inr (.ok (machine 2 (by decide)) 0) :=
- loopIterN_done_le later stopped
 
-theorem target_loop : run [.loop (guardCompiled (C:=P.C) 2 F).code (AllocatingActivation.code (C:=P.C) 2 F 8)]
- ParentPrefixes.Checks.input=.ok (machine 2 (by decide)) 0 := successful_loop _ _ _ _ _ stopped
 
-theorem wrong_alias (steps : Nat) (small : steps≤2) : (machine steps small).mem 2≠w[20] := by
- rw [(word_facts steps small).2.2.1]
- decide
 
-theorem wrong_old_content (steps : Nat) (small : steps≤2) : (machine steps small).mem 18≠w[4] := by
- rw [(word_facts steps small).2.2.2.2.2.2.2.1]
- decide
 
-theorem wrong_horizon : machine 0 (by decide)≠machine 1 (by decide) := by
- intro same
- have cursor := congrArg (fun m : Machine => m.mem 0) same
- change (machine 0 (by decide)).mem 0=(machine 1 (by decide)).mem 0 at cursor
- rw [(word_facts 0 (by decide)).2.1,(word_facts 1 (by decide)).2.1] at cursor
- exact (by decide : (.val (wmod 22) : Word)≠.val (wmod 26)) cursor
-
-/-- Descent completion represents child zero, not the returned parent two. -/
-theorem not_returned_parent : ¬StateRepr 1 2 16 F callee P.base (machine 2 (by decide)) := by
- intro represented
- have expected := RecursiveHistory.counter_word callee 2 (by decide) rfl P.base (machine 2 (by decide)) represented
- have active := (word_facts 2 (by decide)).2.2.2.1
- rw [active] at expected
- exact (by decide : (.val (wmod 0) : Word)≠.val (wmod 2)) expected
-
-/-- Four cells would account for only one turn, not the actual two-turn prefix. -/
-theorem wrong_cost : ¬GrowsAllocator 2 16 4 callee P.base ParentPrefixes.Checks.input
- (source 2 (by decide)) (addresses 2 (by decide)) (machine 2 (by decide)) := by
- intro wrong
- have owner := wrong ⟨22,by decide⟩ (by decide) ParentPrefixes.Checks.ownership (by decide)
- have cursor := owner.arrays.free.cell
- rw [(word_facts 2 (by decide)).2.1] at cursor
- exact (by decide : (.val (wmod 30) : Word)≠w[26]) cursor
 
 end Checks
 

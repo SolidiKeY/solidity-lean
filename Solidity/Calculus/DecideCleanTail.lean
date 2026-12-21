@@ -185,14 +185,6 @@ def LTm.dropSeq {s : Srt} (t : LTm C s) : LTm C s :=
     (@fun _ _ a b t e _ _ _ _ => .kite a b t e)
     (@fun _ => .err) s t
 
-theorem LTm.dropSeq_eq_dropSeqM {s : Srt} (t : LTm C s) : t.dropSeq = t.dropSeqM := by
-  induction t with
-  | app2 o x y ihx ihy => rw [LTm.dropSeqM, ← ihx, ← ihy]; rfl
-  | seq d a _ iha => rw [LTm.dropSeqM, ← iha]; rfl
-  | _ => rfl
-
-/-- The index reads the live length of `q` wherever it returns: `obsL(q)`,
-or `obsL(q) + 1 - 1` (a `push` then `length - 1`), its guards dropped. -/
 def lenOf {E : Ty} (q : LTm C (.path (.ref (.array E)))) (i : LTm C (.val .uint)) : Bool :=
   i.dropSeq.beqR (LTm.obsL q) ||
     i.dropSeq.beqR (LTm.app2 (.binop .sub rfl) (LTm.app2 (.binop .add rfl) (LTm.obsL q) (LTm.nat 1))
@@ -254,17 +246,6 @@ def LTm.ctGuards {s : Srt} (t : LTm C s) : List (LTm C (.val .bool)) :=
     (@fun _ _ _ _ _ _ => []) (@fun _ _ _ _ _ => [])
     (@fun _ _ _ _ _ _ _ _ _ _ => []) (@fun _ => []) s t
 
-theorem LTm.ctGuards_eq_ctGuardsM {s : Srt} (t : LTm C s) : t.ctGuards = t.ctGuardsM := by
-  induction t with
-  | app1 o x ihx => rw [LTm.ctGuardsM, ← ihx]; rfl
-  | app2 o x y ihx => rw [LTm.ctGuardsM, ← ihx]; rfl
-  | index it q i ihq => rw [LTm.ctGuardsM, ← ihq]; rfl
-  | _ => rfl
-
-/-! ## The fold -/
-
-/-- The tests known on the way to a subterm: each the test of an `ite`
-whose branch it is in, and its value there. -/
 abbrev CTKnown (C : Contract) : Type := List (LTm C (.val .bool) × Bool)
 
 /-- The test `c` is known to read `b`. -/
@@ -331,21 +312,6 @@ def LTm.ctFoldK {s : Srt} (t : LTm C s) : CTKnown C → LTm C s :=
     (@fun _ _ _ _ _ _ iha ihb iht ihe K => .kite (iha K) (ihb K) (iht K) (ihe K))
     (@fun _ _ => .err) s t
 
-theorem LTm.ctFoldK_eq_ctFoldKM {s : Srt} (t : LTm C s) (K : CTKnown C) :
-    t.ctFoldK K = t.ctFoldKM K := by
-  induction t generalizing K with
-  | var | app0 | obsH | err => rfl
-  | app1 o x ihx => rw [LTm.ctFoldKM, ← ihx]; rfl
-  | app2 o x y ihx ihy => rw [LTm.ctFoldKM, ← ihx, ← ihy]; rfl
-  | app3 o x y z ihx ihy ihz => rw [LTm.ctFoldKM, ← ihx, ← ihy, ← ihz]; rfl
-  | index it q i ihq ihi => rw [LTm.ctFoldKM, ← ihq, ← ihi]; rfl
-  | obsW q => rw [LTm.ctFoldKM, ← LTm.ctGuards_eq_ctGuardsM]; rfl
-  | obsL q => rw [LTm.ctFoldKM, ← LTm.ctGuards_eq_ctGuardsM]; rfl
-  | seq d a ihd iha => rw [LTm.ctFoldKM, ← ihd, ← iha]; rfl
-  | orElse a b iha ihb => rw [LTm.ctFoldKM, ← iha, ← ihb]; rfl
-  | kite a b t e iha ihb iht ihe => rw [LTm.ctFoldKM, ← iha, ← ihb, ← iht, ← ihe]; rfl
-
-/-- **The clause** on a term, with nothing known. -/
 abbrev LTm.ctFold {s : Srt} (t : LTm C s) : LTm C s := t.ctFoldK []
 
 /-- `LFml.ctFold`'s compiled twin. -/
@@ -364,11 +330,6 @@ def LFml.ctFold (φ : LFml C) : LFml C :=
     (fun _ ih => .not ih) (fun _ _ ihφ ihψ => .and ihφ ihψ) (fun _ _ ihφ ihψ => .imp ihφ ihψ)
     (fun k p _ ih => .all k p ih) φ
 
-theorem LFml.ctFold_eq_ctFoldM (φ : LFml C) : φ.ctFold = φ.ctFoldM := by
-  induction φ with
-  | tt | eq => rfl
-  | not φ ih | all k p φ ih => simp only [LFml.ctFoldM, ← ih]; rfl
-  | and φ ψ ihφ ihψ | imp φ ψ ihφ ihψ => simp only [LFml.ctFoldM, ← ihφ, ← ihψ]; rfl
 
 /-! ## Soundness -/
 

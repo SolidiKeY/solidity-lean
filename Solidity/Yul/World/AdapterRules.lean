@@ -80,15 +80,5 @@ theorem log_step_eq (port : BytePort Memory) (emitter : Address)
   rw [h] at hh
   exact (Option.some.inj hh).symm
 
-/-- Static logging has no normal continuation. This does not replace the
-caller exceptional-halt/rollback transition required by final source embedding. -/
-theorem static_log_rule (port : BytePort Memory) (emitter : Address)
-    (count : Fin 5) (topics : Vector Word count.val) (offset size : Word)
-    (before : Configuration Memory D L T) :
-    Box (LogStep port true emitter count topics offset size) (fun _ => False) before := by
-  intro after hs
-  have h := hs.1
-  rw [logAdapter_static] at h
-  cases h
 
 end Solidity.Yul.World.AdapterRules

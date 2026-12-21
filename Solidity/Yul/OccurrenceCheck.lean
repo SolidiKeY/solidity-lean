@@ -219,38 +219,9 @@ theorem D.complete {names inside category term} (d : @D names inside category te
       rw [ih]
       rfl
 
-theorem check_iff {category} (names : List String) (inside : Bool) (term : Syn category) :
-    (check names inside term).isOk = true ↔ Nonempty (D names inside term) := by
-  constructor
-  · intro h
-    cases actual : check names inside term with
-    | error reason => rw [actual] at h; cases h
-    | ok d => exact ⟨d⟩
-  · rintro ⟨d⟩
-    rw [d.complete]
-    rfl
 
 
-theorem path_no_capture {names name parts} (d : D names true (.yulPath name parts)) :
-    ¬ SelectsLocal names name parts := by
-  cases d with
-  | path permitted =>
-      rcases permitted with impossible | safe
-      · cases impossible
-      · exact safe
 
-theorem path_capture_refused {names name parts} (selected : SelectsLocal names name parts) :
-    check names true (.yulPath name parts) = .error (.localCapture (externalKey name parts)) := by
-  have invalid : ¬ Allowed names true name parts := by
-    intro permitted
-    rcases permitted with impossible | safe
-    · cases impossible
-    · exact safe selected
-  exact dif_neg invalid
 
-theorem function_body {names inside name args rets body}
-    (d : D names inside (.yulFun name args rets body)) : Nonempty (D names true body) := by
-  cases d with
-  | function bodyD => exact ⟨bodyD⟩
 
 end Solidity.Yul.OccurrenceCheck

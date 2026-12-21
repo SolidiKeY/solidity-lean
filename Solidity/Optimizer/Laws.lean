@@ -3,11 +3,7 @@ import Solidity.Optimizer.Pass
 namespace Solidity.Optimizer
 universe u
 
-theorem Pass.id_comp {P : Type u} (pass : Pass P) :
-    (fun p => p).comp pass = pass := rfl
 
-theorem Pass.comp_id {P : Type u} (pass : Pass P) :
-    pass.comp (fun p => p) = pass := rfl
 
 theorem Pass.comp_assoc {P : Type u} (a b c : Pass P) :
     (a.comp b).comp c = a.comp (b.comp c) := rfl
@@ -20,14 +16,7 @@ def Validator.equality (P : Type u) [DecidableEq P] : Validator (fun p q : P => 
   validate p q := decide (p = q)
   sound _ _ accepted := of_decide_eq_true accepted
 
-theorem validated_reject {P : Type u} (Related : P → P → Prop) (proposal : Pass P) :
-    validated (Validator.reject Related) proposal = (fun p => p) := rfl
 
-theorem validated_accept {P : Type u} {Related : P → P → Prop}
-    (validator : Validator Related) (proposal : Pass P) (p : P)
-    (accepted : validator.validate p (proposal p) = true) :
-    validated validator proposal p = proposal p := by
-  simp only [validated, accepted, ite_true]
 
 theorem Validator.rejects_unsound {P : Type u} {Related : P → P → Prop}
     (validator : Validator Related) {p q : P} (changed : ¬ Related p q) :
@@ -36,11 +25,6 @@ theorem Validator.rejects_unsound {P : Type u} {Related : P → P → Prop}
   | false => rfl
   | true => exact False.elim (changed (validator.sound p q accepted))
 
-theorem validated_id {P : Type u} {Related : P → P → Prop}
-    (validator : Validator Related) : validated validator (fun p => p) = (fun p => p) := by
-  funext p
-  unfold validated
-  split <;> rfl
 
 def Pass.pipeline {P : Type u} : List (Pass P) → Pass P
   | [] => fun p => p

@@ -94,22 +94,8 @@ def classify (data : List UInt8) : Failure :=
     | some code => .panic code
     | none => .other
 
-theorem classify_error {data reason : List UInt8}
-    (h : decodeError data = some reason) : classify data = .error reason := by
-  simp only [classify, h]
 
-theorem classify_panic {data : List UInt8} {code : Word}
-    (error : decodeError data = none) (panic : decodePanic data = some code) :
-    classify data = .panic code := by simp only [classify, error, panic]
 
-theorem classify_other {data : List UInt8}
-    (error : decodeError data = none) (panic : decodePanic data = none) :
-    classify data = .other := by simp only [classify, error, panic]
-
-/-- This invokes the actual existing raw-catch decoder; no re-encoding occurs. -/
-theorem raw_data_exact (data : List UInt8) (bound : data.length < 2 ^ 256) :
-    CatchKind.raw.decode data = some data := by
-  simp only [CatchKind.decode, if_pos bound]
 
 /-- info: 'Solidity.ExternalReturnBytes.decode_ok' depends on axioms: [propext] -/
 #guard_msgs in

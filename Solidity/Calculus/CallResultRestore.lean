@@ -69,11 +69,6 @@ theorem holds_copyDrop (m : Modality) (h : Ext Γ Δ) (j : Idx Γ (.val p))
     rw [he]
     exact hp
 
-/-- The local copy and scope end introduce no exhaustion. -/
-theorem copyDrop_exh (h : Ext Γ Δ) (j : Idx Γ (.val p))
-    (r : Idx Δ (.val p)) (τ : State C Δ) : (copyDrop h j r).exh τ = false := rfl
-
-/-- Evaluate once in the extended context, then restore the exact caller. -/
 def leaf (m : Modality) (name : Var) (h : Ext Γ Δ) (j : Idx Γ (.val p))
     (t : Tm C Δ (.val p)) (φ : Fml C Γ) : Fml C Δ :=
   .upd m (CallResultCapture.capture name t)
@@ -126,15 +121,5 @@ theorem leaf_size (m : Modality) (name : Var) (h : Ext Γ Δ) (j : Idx Γ (.val 
     UpdElem.size, Rhs.size, Tm.size]
   omega
 
-/-- Even after arbitrary logical locals, the old target is apart from
-an additionally pushed result head, regardless of display names. -/
-theorem target_fresh (h : Ext Γ Δ) (j : Idx Γ (.val p)) :
-    (j.ext h).there ≠ (.here : Idx (.val p :: Δ) (.val p)) := by
-  intro he
-  cases he
-
-/-- The update contains its one read/copy and one typed scope end. -/
-theorem copyDrop_size (h : Ext Γ Δ) (j : Idx Γ (.val p)) (r : Idx Δ (.val p)) :
-    (copyDrop (C := C) h j r).tmSize = 2 := rfl
 
 end Solidity.CallResultRestore

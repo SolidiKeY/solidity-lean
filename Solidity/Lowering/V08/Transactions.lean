@@ -63,44 +63,6 @@ theorem transact_repeat {α β : Type} (w middle final : World contracts)
   rw [resetTransient_idem]
   exact two
 
-/-- The same rollback snapshot with a different halt is distinguishable. -/
-theorem transact_wrong_halt {α : Type} (w : World contracts)
-    (frame : World contracts → TRes (World contracts × α)) (actual wrong : THalt)
-    (failed : frame w.resetTransient = .error actual) (different : actual ≠ wrong) :
-    w.transact frame ≠ (w.resetTransient, .error wrong) := by
-  rw [World.transact_failure w frame actual failed]
-  intro same
-  exact different (Except.error.inj (congrArg Prod.snd same))
-
-/-- An atomic descendant status resumes at its own entry snapshot; successful
-outer work is retained. The supplied tail receives any THalt. This API law
-makes no Solidity-catchability claim, including for exhaustion or divergence. -/
-theorem transact_atomic_descendant {α β γ : Type} (w middle final : World contracts)
-    (outer : World contracts → TRes (World contracts × α))
-    (inner : World contracts → α → TRes (World contracts × β))
-    (tail : World contracts → TRes β → TRes (World contracts × γ))
-    (a : α) (c : γ) (halt : THalt)
-    (entered : outer w.resetTransient = .ok (middle, a))
-    (failed : inner middle a = .error halt)
-    (continued : tail middle (.error halt) = .ok (final, c)) :
-    w.transact (fun input => do
-      let (snapshot, value) ← outer input
-      let (after, status) := atomic snapshot (inner snapshot value)
-      tail after status) = (final.resetTransient, .ok c) := by
-  apply World.transact_commit
-  simp only [entered, bind, Except.bind, failed, atomic_failure, continued]
-
-/-- Any observation of a nested outer rollback reads exactly the entry
-snapshot, rather than any successful descendant's state. -/
-theorem rollback_observation {α β : Type} (w : World contracts)
-    (frame : World contracts → TRes (World contracts × α)) (halt : THalt)
-    (observe : World contracts → β) (failed : frame w.resetTransient = .error halt) :
-    observe (w.transact frame).1 = observe w.resetTransient := by
-  rw [World.transact_failure w frame halt failed]
-
-/-- Two distinct atomic snapshots. The inner completed failure resumes at
-`middle`; the later middle failure resumes at `outer`. Both status consumers
-are arbitrary THalt consumers, not Solidity catch handlers. Only transact resets. -/
 theorem transact_two_boundaries {α β γ δ ε : Type}
     (w outer middle final : World contracts)
     (enterOuter : World contracts → TRes (World contracts × α))

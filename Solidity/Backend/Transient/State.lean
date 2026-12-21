@@ -15,13 +15,6 @@ def put (bank : Bank) (owner : Address) (key value : Word) : Bank :=
 
 theorem put_same (bank : Bank) (a : Address) (k v : Word) : put bank a k v a k=v :=
   if_pos ⟨rfl,rfl⟩
-theorem put_other (bank : Bank) (a b : Address) (k j v : Word)
-    (other : b≠a ∨ j≠k) : put bank a k v b j=bank b j := by
-  apply if_neg
-  intro h
-  rcases other with h'|h'
-  · exact h' h.1
-  · exact h' h.2
 
 theorem put_restore (bank : Bank) (a : Address) (k v : Word) :
     put (put bank a k v) a k (bank a k)=bank := by
@@ -55,9 +48,6 @@ theorem undo_write (s : State) (a : Address) (k v : Word) : undo (write s a k v)
   simp only [write,undo,put_restore]
 
 def endTx (s : State) : State := ⟨s.machine,empty,[]⟩
-theorem endTx_fields (s : State) :
-    (endTx s).machine=s.machine ∧ (endTx s).bank=empty ∧ (endTx s).journal=[] := ⟨rfl,rfl,rfl⟩
-theorem endTx_idempotent (s : State) : endTx (endTx s)=endTx s := rfl
 
 theorem rollback_write (s : State) (a : Address) (k v : Word) :
     rollback s.journal.length (write s a k v)=s := by
@@ -68,6 +58,4 @@ theorem rollback_write (s : State) (a : Address) (k v : Word) :
   rw [length]
   exact undo_write s a k v
 
-theorem write_machine (s : State) (a : Address) (k v : Word) :
-    (write s a k v).machine=s.machine := rfl
 end Solidity.Backend.Transient

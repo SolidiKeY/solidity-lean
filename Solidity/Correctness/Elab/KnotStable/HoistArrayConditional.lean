@@ -23,22 +23,6 @@ def HoistArrayStmtReached
       HoistArrayStmtReached k sc ss next nextMemo t st' memo'
 
 omit [FreshNames] in
-/-- Every reached statement is one of the generated statements. -/
-theorem hoistArrayStmtReached_mem
-    (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (sc : ElabScope)
-    (ss : List RawStmt) (st : ECtx × Nat) (memo : CallMemo)
-    (t : RawStmt) (st' : ECtx × Nat) (memo' : CallMemo)
-    (h : HoistArrayStmtReached C k sc ss st memo t st' memo') : t ∈ ss := by
-  induction ss generalizing st memo with
-  | nil => exact h.elim
-  | cons s ss ih =>
-    rcases h with ⟨rfl, -, -⟩ | ⟨_, next, nextMemo, -, h⟩
-    · exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (ih next nextMemo h)
-
-omit [FreshNames] in
-/-- A generated block keeps its complete run under the cut when every reached
-statement callback decreases, including a failing one but not the tail after it. -/
 theorem hoistArrayStmts_cut_run
     (μ : ElabV2.Call → ElabScope → α) (level : α)
     (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (sc : ElabScope)
@@ -138,16 +122,6 @@ theorem hoistArray_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
       hoistArrayStmts_cut_run C μ level k sc _ _ memo (statement_lt T hT)]
     rfl
 
-/-- A refused inline type check is returned by every knot, with no callback. -/
-theorem hoistArray_refusal (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C))
-    (args : List RawExpr) (sc : ElabScope) (Γ : ECtx) (q : Nat) (memo : CallMemo)
-    (err : String) (hT : inlineArrayTy C Γ args = .error err) :
-    knotF C k (.hoist (.call "#array" args)) sc (Γ, q) memo = .error err := by
-  rw [knotF_hoist_callBodyRec]
-  rw [hoistWith_array_run, hT]
-
-/-- Conditional helper for the byte-literal arm of the knot body, from strict
-decreases only at the reached statement callbacks of its generated block. -/
 theorem hoistBytesLiteral_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
     (k : ElabV2.Knot ElabV2.Call (ElabV2.Call.Res C)) (f : String) (args : List RawExpr)
     (bs : List Nat) (hb : (RawExpr.call f args).bytesLit? = some bs)

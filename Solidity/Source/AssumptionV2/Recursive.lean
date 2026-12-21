@@ -423,11 +423,6 @@ theorem loop_refusal (G : Glob E) (F : Fr) (state : St E) :
       (.cons (.bool true) .nil)).run (.nil, state) =
       (.error (.refused ⟨[.bool], point, atGuard, atGuard⟩), (.nil, state)) := by rfl
 
-/-- With the condition initially false the body is not entered. -/
-theorem loop_skipped (G : Glob E) (F : Fr) (state : St E) :
-    ((family G (Program.legacy G.prog) none 12).items F true [] [] 0 none (loopItems E)
-      (.cons (.bool false) .nil)).run (.nil, state) =
-      (.ok (.normal (.cons (.bool false) .nil)), (.nil, state)) := by rfl
 
 def calleeDecl : Decl := ⟨.function, "callee", none, false,
   .function (.ident "callee") .nil (some .internal) none .nil false none .nil (.some (.block .nil))⟩
@@ -451,34 +446,7 @@ theorem callee_refusal (G : Glob E) (F : Fr) (state : St E) :
       (.call calleeDecl (by rfl) .nil : RExpr E [] (.ret []))).run (.nil, state) =
       (.error (.refused ⟨[], point, (.nil, state), (.nil, state)⟩), (.nil, state)) := by rfl
 
-/-- Zero fuel never becomes refusal, even for an annotated input. -/
-theorem items_timeout {R M k Γ Δ} (G : Glob E) (program : Program G.prog) (plan : FailureExecution.RuntimePlan)
-    (F : Fr) (known : Bool) (path : List Nat) (calls : List Decl) (nps : Nat) (ph : Option (Continuation E))
-    (items : Items E R M k Γ Δ) (locals : Locals E.layout Γ) (state : State E []) :
-    ((family G program plan 0).items F known path calls nps ph items locals).run state =
-      (.error (.source .timeout), state) := by rfl
 
-/-- True guards thread their mutation through actual closed item execution. -/
-theorem true_completion (G : Glob E) (F : Fr) (state : St E) :
-    let items : Items E [] false .body [.bool] [.bool] :=
-      .assume ⟨"true", .assign (.local .here) (.bool true)⟩ .nil
-    ((family G (Program.legacy G.prog) none 8).items F true [] [] 0 none items
-      (.cons (.bool false) .nil)).run (.nil, state) =
-      (.ok (.normal (.cons (.bool true) .nil)), (.nil, state)) := by rfl
-
-/-- The closed family retains ordinary assert panic and revert bytes. -/
-theorem ordinary_failures (G : Glob E) (F : Fr) (state : St E) :
-    let panic : Items E [] false .body [] [] := .legacy (.stmt (.expr (.builtin .assert (.cons (.bool false) .nil) rfl)) .nil)
-    let revert : Items E [] false .body [] [] := .legacy (.stmt (.expr (.builtin .revert .nil rfl)) .nil)
-    ((family G (Program.legacy G.prog) none 12).items F true [] [] 0 none panic .nil).run (.nil, state) =
-      (.error (.source (.revert (panicData .assert))), (.nil, state)) ∧
-    ((family G (Program.legacy G.prog) none 12).items F true [] [] 0 none revert .nil).run (.nil, state) =
-      (.error (.source (.revert [])), (.nil, state)) := by exact ⟨rfl, rfl⟩
-
-theorem ordinary_stuck (G : Glob E) (F : Fr) (state : St E) :
-    let items : Items E [] false .body [] [] := .legacy (.stmt (.expr (.unary .neg (.bool true))) .nil)
-    ((family G (Program.legacy G.prog) none 8).items F true [] [] 0 none items .nil).run (.nil, state) =
-      (.error (.source (.stuck "boolean unary")), (.nil, state)) := by rfl
 
 end FamilyExamples
 

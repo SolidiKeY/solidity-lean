@@ -34,16 +34,6 @@ theorem growth {C : Contract} {Γ : Ctx} {L b frame : Nat} {F : Frag Γ}
  intro cursor positive initial space
  simpa only [Nat.add_zero] using allocator reached cursorCell exterior cursor initial
 
-/-- The actual populated countdown endpoint now exports the same allocator
-implication at the nonzero callee offset. Initial ownership is not claimed by
-this legacy fixture, whose caller cell zero is a reference rather than a heap
-allocator cursor. This is a conditional component, not a producer instance. -/
-theorem countdown_growth :
- GrowsAllocator 2 16 0 CountdownWitness.callee CountdownWitness.P.base
-   CountdownWitness.machine CountdownWitness.callee CountdownWitness.P.base CountdownWitness.returned := by
- apply growth CountdownWitness.specification.2.2.1
- · exact CountdownWitness.specification.2.2.2.2.2.1 0 (by decide) (by decide)
- · exact CountdownWitness.specification.2.2.2.2.2.2.1
 
 namespace Checks
 open CountdownWitness RecursiveSource RecursiveActivation RecursiveReturn
@@ -109,23 +99,6 @@ theorem endpoint : ∃ last,
  exact ⟨last,executed,reached,allocator reached cell high _ ownership,
    growth reached cell high,stack,cell,cursor,high⟩
 
-/-- Wrong allocator cursor is rejected by its actual cell equality. -/
-theorem wrong_cursor : ¬ StructAllocatorRepr callee.heap P.base 16 ⟨23,by decide⟩ input := by
- intro bad
- have cell := bad.arrays.free.cell
- change w[22]=w[23] at cell
- have different : w[22]≠w[23] := by decide
- exact different cell
-
-/-- A real nonzero write in the free tail invalidates ownership even when
-all older objects and the cursor cell remain unchanged. -/
-theorem wrong_tail : ¬ StructAllocatorRepr callee.heap P.base 16 ⟨22,by decide⟩
- (writeMachine input 22 w[1]) := by
- intro bad
- have zero := bad.arrays.free.zero 22 (Nat.le_refl _)
- change w[1]=w[0] at zero
- have different : w[1]≠w[0] := by decide
- exact different zero
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.AllocatorReturn

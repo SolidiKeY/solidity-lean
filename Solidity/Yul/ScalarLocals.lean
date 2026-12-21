@@ -75,41 +75,14 @@ theorem ScalarView.write_other {X} (view : ScalarView X) (target other : ScalarR
     (value : Word) (different : other.position ≠ target.position) :
     (view.write target value) other = view other := if_neg different
 
-theorem ScalarView.write_shadow {X} (view : ScalarView X) (target : ScalarRef X)
-    (first second : Word) :
-    (view.write target first).write target second = view.write target second := by
-  funext ref
-  by_cases same : ref.position = target.position
-  · simp only [ScalarView.write, same, ↓reduceIte]
-  · simp only [ScalarView.write, same, ↓reduceIte]
 
-theorem ScalarView.write_commute {X} (view : ScalarView X) (first second : ScalarRef X)
-    (a b : Word) (different : first.position ≠ second.position) :
-    (view.write first a).write second b = (view.write second b).write first a := by
-  funext ref
-  by_cases one : ref.position = first.position
-  · simp only [ScalarView.write, one, different, ↓reduceIte]
-  · by_cases two : ref.position = second.position
-    · simp only [ScalarView.write, two, Ne.symm different, ↓reduceIte]
-    · simp only [ScalarView.write, one, two, ↓reduceIte]
-
-/-- Global projection contains no Solidity VALUE locals. Constants remain
-separate literal-valued references; physical globals are not scalar cells. -/
 theorem ScalarRef.not_globals {X} (ref : ScalarRef (globals X)) : False := by
   have member := ref.index.mem
   change ExternalType.value ref.encoding ∈ X.filter ExternalType.isGlobal at member
   have global := (List.mem_filter.mp member).2
   cases global
 
-def ScalarView.functionEmpty (X : List ExternalType) : ScalarView (globals X) :=
-  fun ref => False.elim ref.not_globals
 
-theorem ScalarView.function_unique {X} (first second : ScalarView (globals X)) : first = second := by
-  funext ref
-  exact False.elim ref.not_globals
-
-
-/-- Intrinsic conversion uses the actual Source type/context indices. -/
 def sourceIndexMember {types : Solidity.Source.RCtx} {ty}
     (index : Solidity.Source.Idx types ty) : Member types ty := by
   apply Solidity.Source.Idx.casesOn (motive := fun types ty _ => Member types ty) index
@@ -186,11 +159,6 @@ def SourceScalarCell.ofClassified {ctx name} (source : ClassifiedSourceLocal ctx
     (encoding : Encoding) (kind : source.kind = .value encoding) : SourceScalarCell ctx :=
   ⟨source.ref, encoding, kind ▸ source.shape⟩
 
-theorem SourceScalarCell.ofClassified_resolves {ctx name}
-    (source : ClassifiedSourceLocal ctx name) (encoding : Encoding)
-    (kind : source.kind = .value encoding) :
-    ctx.resolve name = some (.loc (SourceScalarCell.ofClassified source encoding kind).position) :=
-  source.identity.position_resolves
 
 abbrev SourceScalarView (ctx : Solidity.Source.Ctx) := SourceScalarCell ctx → Word
 
@@ -216,17 +184,7 @@ structure ScalarBinding (X : List ExternalType) (ctx : Solidity.Source.Ctx) wher
 def ScalarBinding.ref {X ctx} (binding : ScalarBinding X ctx) : ScalarRef X :=
   ⟨binding.source.encoding,binding.index⟩
 
-def ScalarBinding.readSource {X ctx} (binding : ScalarBinding X ctx)
-    (view : SourceScalarView ctx) : Word := view binding.source
 
-theorem ScalarBinding.write_source_read {X ctx} (binding : ScalarBinding X ctx)
-    (view : SourceScalarView ctx) (value : Word) :
-    binding.readSource (view.write binding.source value) = value :=
-  SourceScalarView.write_same view binding.source value
-
-
-/-- Real alias preservation for the supplied binding table, in both directions.
-The root-table constructor must prove this; distinct names are insufficient. -/
 def ScalarBindingsCoherent {X ctx} (bindings : List (ScalarBinding X ctx)) : Prop :=
   ∀ first ∈ bindings, ∀ second ∈ bindings,
     first.ref.position = second.ref.position ↔ first.source.position = second.source.position

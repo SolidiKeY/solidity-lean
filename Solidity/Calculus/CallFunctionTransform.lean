@@ -72,18 +72,6 @@ theorem holds_update (m : Modality) {Δ : Ctx} (U : Upd C Γ Δ)
     cases w
     exact CallFunctionEmit.holds_replace m _ _ φ σ
 
-/-- The complete contextual update replacement never enlarges its formula. -/
-theorem update_size (m : Modality) {Δ : Ctx} (U : Upd C Γ Δ) (φ : Fml C Δ) :
-    (update m U φ).tmSize ≤ (Fml.upd m U φ).tmSize := by
-  unfold update
-  split
-  · exact Nat.le_refl _
-  · rename_i w hw
-    cases w
-    exact CallFunctionEmit.replace_size m _ _ φ
-
-/-- Executable twin: traverse formula children only, never program bodies.
-Every binder and update retains its intrinsic source/target contexts. -/
 def transformM : {Γ : Ctx} → Fml C Γ → Fml C Γ
   | _, φ => Fml.casesOn (motive := fun Γ _ => Fml C Γ) φ
     .tt
@@ -121,48 +109,6 @@ def transform {Γ : Ctx} (φ : Fml C Γ) : Fml C Γ :=
     (fun x R _ ih => .allocAll x R ih)
     (fun _ ih => .grow ih) φ
 
-/-- The executable traversal is exactly its kernel recursor definition. -/
-theorem transform_eq {Γ : Ctx} (φ : Fml C Γ) : transform φ = transformM φ := by
-  induction φ with
-  | tt => rfl
-  | eq a b => rfl
-  | wellFormed s => rfl
-  | not φ ih =>
-    change Fml.not (transform φ) = .not (transformM φ)
-    rw [ih]
-  | and φ ψ ihφ ihψ =>
-    change Fml.and (transform φ) (transform ψ) = .and (transformM φ) (transformM ψ)
-    rw [ihφ, ihψ]
-  | imp φ ψ ihφ ihψ =>
-    change Fml.imp (transform φ) (transform ψ) = .imp (transformM φ) (transformM ψ)
-    rw [ihφ, ihψ]
-  | upd m U φ ih =>
-    change update m U (transform φ) = update m U (transformM φ)
-    rw [ih]
-  | modal m P κ φ ih =>
-    change Fml.modal m P κ (transform φ) = .modal m P κ (transformM φ)
-    rw [ih]
-  | havoc φ ih =>
-    change Fml.havoc (transform φ) = .havoc (transformM φ)
-    rw [ih]
-  | all x p φ ih =>
-    change Fml.all x p (transform φ) = .all x p (transformM φ)
-    rw [ih]
-  | bind m x t φ ih =>
-    change Fml.bind m x t (transform φ) = .bind m x t (transformM φ)
-    rw [ih]
-  | anon xs φ ih =>
-    change Fml.anon xs (transform φ) = .anon xs (transformM φ)
-    rw [ih]
-  | allocAll x R φ ih =>
-    change Fml.allocAll x R (transform φ) = .allocAll x R (transformM φ)
-    rw [ih]
-  | grow φ ih =>
-    change Fml.grow (transform φ) = .grow (transformM φ)
-    rw [ih]
-
-/-- Every complete transformed leaf preserves its exact observation in every
-state. Updates, heap binders and program modalities transport pointwise iff. -/
 theorem holds_transform {Γ : Ctx} (φ : Fml C Γ) :
     ∀ σ : State C Γ, holds σ (transform φ) ↔ holds σ φ := by
   induction φ with
@@ -190,34 +136,6 @@ theorem holds_transform {Γ : Ctx} (φ : Fml C Γ) :
   | allocAll x R φ ih => intro σ; exact forall_congr' (fun _ => ih _)
   | grow φ ih => intro σ; exact forall_congr' (fun _ => imp_congr Iff.rfl (ih _))
 
-/-- Size checks on actual emitted leaves lift through every old formula
-constructor. Program text and context metadata remain outside tmSize. -/
-theorem transform_size {Γ : Ctx} (φ : Fml C Γ) : (transform φ).tmSize ≤ φ.tmSize := by
-  induction φ with
-  | tt => exact Nat.le_refl _
-  | eq a b => exact Nat.le_refl _
-  | wellFormed s => exact Nat.le_refl _
-  | not φ ih => change 1 + (transform φ).tmSize ≤ 1 + φ.tmSize; omega
-  | and φ ψ ihφ ihψ =>
-    change 1 + (transform φ).tmSize + (transform ψ).tmSize ≤ 1 + φ.tmSize + ψ.tmSize
-    omega
-  | imp φ ψ ihφ ihψ =>
-    change 1 + (transform φ).tmSize + (transform ψ).tmSize ≤ 1 + φ.tmSize + ψ.tmSize
-    omega
-  | upd m U φ ih =>
-    have hb : (update m U (transform φ)).tmSize ≤ 1 + U.tmSize + (transform φ).tmSize :=
-      update_size m U (transform φ)
-    change (update m U (transform φ)).tmSize ≤ 1 + U.tmSize + φ.tmSize
-    omega
-  | modal m P κ φ ih => change 1 + (transform φ).tmSize ≤ 1 + φ.tmSize; omega
-  | havoc φ ih => change 1 + (transform φ).tmSize ≤ 1 + φ.tmSize; omega
-  | all x p φ ih => change 1 + (transform φ).tmSize ≤ 1 + φ.tmSize; omega
-  | bind m x t φ ih => change 1 + (transform φ).tmSize ≤ 1 + φ.tmSize; omega
-  | anon xs φ ih => change 1 + (transform φ).tmSize ≤ 1 + φ.tmSize; omega
-  | allocAll x R φ ih => change 1 + (transform φ).tmSize ≤ 1 + φ.tmSize; omega
-  | grow φ ih => change 1 + (transform φ).tmSize ≤ 1 + φ.tmSize; omega
-
-/-- Exact validity transport for the original closed scoped formula. -/
 theorem valid_iff (φ : Fml C []) : (transform φ).Valid ↔ φ.Valid :=
   forall_congr' (fun σ => holds_transform φ σ)
 

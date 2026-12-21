@@ -39,8 +39,6 @@ def linkedArtifact (a : Artifact Lib) (table : LinkTable a)
   linkBase := 0
   runtimeLinks := []
 
-theorem linked_args (a : Artifact Lib) (table : LinkTable a) (addresses : Lib → Vector UInt8 20) :
-    (linkedArtifact a table addresses).args = a.args := rfl
 
 theorem linked_installs (a : Artifact Lib) (table : LinkTable a) (addresses : Lib → Vector UInt8 20) :
     let b := linkedArtifact a table addresses
@@ -54,10 +52,6 @@ def deployable (a : Artifact Lib) : Option (List UInt8) :=
 theorem unresolved_refused (a : Artifact Lib) (h : a.runtimeLinks ≠ []) : deployable a = none := by
   simp only [deployable, List.isEmpty_iff, h, if_false]
 
-theorem linked_deployable (a : Artifact Lib) (table : LinkTable a) (addresses : Lib → Vector UInt8 20) :
-    deployable (linkedArtifact a table addresses) = some (linkedArtifact a table addresses).payload := rfl
-
-/-- Completion refuses a missing address before changing any bytes. -/
 def resolve (sites : List (LinkSite total Lib)) (addresses : Lib → Option (Vector UInt8 20)) :
     Option (List (Vector UInt8 20)) :=
   match sites with
@@ -67,30 +61,7 @@ def resolve (sites : List (LinkSite total Lib)) (addresses : Lib → Option (Vec
     let tail ← resolve rest addresses
     pure (address :: tail)
 
-theorem resolve_missing (sites : List (LinkSite total Lib)) (addresses : Lib → Option (Vector UInt8 20))
-    (s : LinkSite total Lib) (hs : s ∈ sites) (missing : addresses s.library = none) :
-    resolve sites addresses = none := by
-  induction sites with
-  | nil => cases hs
-  | cons t rest ih =>
-    rcases List.mem_cons.mp hs with he | hr
-    · subst t
-      simp only [resolve, missing]
-      rfl
-    · simp only [resolve]
-      rw [ih hr]
-      cases addresses t.library <;> rfl
 
-theorem link_payload_bounds (a : Artifact Lib) (_table : LinkTable a)
-    (s : LinkSite a.runtime.length Lib) :
-    a.runtimeStart ≤ a.runtimeStart + s.location.offset ∧
-      a.runtimeStart + s.location.offset + 20 ≤ a.argsStart := by
-  have hb : s.location.offset + 20 ≤ a.runtime.length := s.location.bounds
-  unfold Artifact.argsStart
-  omega
-
-/-- Argument length validation is separate from bytecode/linking; no ABI decoder
-is claimed here. A caller supplies the exact encoded argument length. -/
 def checkedArguments (a : Artifact Lib) (expected : Nat) : Option (List UInt8) :=
   if a.args.length = expected then some a.args else none
 

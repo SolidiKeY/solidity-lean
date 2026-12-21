@@ -21,9 +21,6 @@ structure Effects (D : Layout) (L T : Address → SPath → STy) where
 def freshChild (entry : Effects D L T) : Effects D L T :=
   { entry with returndata := [] }
 
-theorem freshChild_data (entry : Effects D L T) : (freshChild entry).returndata = [] := rfl
-
-/-- Context selection is shared by known and environment execution adapters. -/
 inductive CallKind where
   | call | staticcall | delegatecall
   deriving DecidableEq, Repr
@@ -36,20 +33,6 @@ def childContext (s : ExecState D L T) (parent : CallFrame) (kind : CallKind)
   | .staticcall => s.enter callee parent.this ⟨0, by decide⟩ input true
   | .delegatecall => s.enter parent.this parent.caller parent.value input parent.static
 
-theorem delegate_context (s : ExecState D L T) (p : CallFrame) (a : Address) (v : Word) (i : Bytes) :
-    (childContext s p .delegatecall a v i).this = p.this ∧
-    (childContext s p .delegatecall a v i).caller = p.caller ∧
-    (childContext s p .delegatecall a v i).value = p.value := ⟨rfl, rfl, rfl⟩
-
-/-- Descendants cannot clear a static context. This does not claim that
-arbitrary supplied operation lists respect static restrictions. -/
-theorem child_static (s : ExecState D L T) (p : CallFrame) (k : CallKind)
-    (a : Address) (v : Word) (i : Bytes) (h : p.static = true) :
-    (childContext s p k a v i).static = true := by
-  cases k <;> simp only [childContext, ExecState.enter, h]
-
-/-- Completion given actual callee operations/logs and outcome. The adapter
-must justify which operations, logs and outcome are possible. -/
 def complete (entry : Effects D L T) (this caller : Address) (value : Word) (input : Bytes)
     (static : Bool) (ops : List (Op D L T)) (logs : List Log) (outcome : Outcome) : Effects D L T :=
   let after := entry.execution.run ops
@@ -64,13 +47,6 @@ theorem complete_revert (entry : Effects D L T) (a c : Address) (v : Word) (i : 
       ⟨entry.execution, entry.logs, data⟩ := by
   simp only [complete, rollback_run]
 
-/-- No assumption of an empty journal or an empty log prefix. -/
-theorem nested_revert (entry : Effects D L T) (priorOps inner : List (Op D L T))
-    (prefixLogs innerLogs : List Log) (a c : Address) (v : Word) (i data : Bytes) (st : Bool) :
-    complete ⟨entry.execution.run priorOps, entry.logs ++ prefixLogs, entry.returndata⟩
-      a c v i st inner innerLogs (.revert data) =
-      ⟨entry.execution.run priorOps, entry.logs ++ prefixLogs, data⟩ :=
-  complete_revert _ _ _ _ _ _ _ _ _
 
 theorem complete_data (entry : Effects D L T) (a c : Address) (v : Word) (i : Bytes)
     (st : Bool) (ops : List (Op D L T)) (logs : List Log) (outcome : Outcome) :

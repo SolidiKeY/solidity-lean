@@ -53,12 +53,6 @@ theorem checkName_iff (name : String) : checkName name = true ↔ NameD name := 
     rw [lookup_none_complete d.noBuiltin]
     exact Bool.and_eq_true_iff.mpr ⟨beq_self_eq_true name, rfl⟩
 
-theorem checkName_reserved {name : String} (h : name ∈ reservedNames) : checkName name = false := by
-  unfold checkName
-  rw [if_pos h]
-
-/-- Names are fresh against ALL supplied visible names, including unavailable
-outer locals inside function bodies, and are individually legal declarations. -/
 structure NamesD (visible names : List String) : Prop where
   fresh : Fresh visible names
   legal : ∀ name ∈ names, NameD name
@@ -85,15 +79,6 @@ def checkLegalHeaders (visible : List String) (body : Solidity.Source.Syn (.list
   let headers := collectHeaders body
   if checkNames visible (headers.map Prod.fst) then some headers else none
 
-theorem checkLegalHeaders_sound {visible body headers}
-    (h : checkLegalHeaders visible body = some headers) : LegalHeadersD visible body headers := by
-  unfold checkLegalHeaders at h
-  dsimp only at h
-  split at h
-  · next hn =>
-    cases h
-    exact ⟨collectHeaders_sound body, (checkNames_iff _ _).mp hn⟩
-  · cases h
 
 theorem LegalHeadersD.complete {visible body headers}
     (d : LegalHeadersD visible body headers) : checkLegalHeaders visible body = some headers := by
@@ -102,19 +87,9 @@ theorem LegalHeadersD.complete {visible body headers}
   rw [d.collected.complete]
   rw [if_pos ((checkNames_iff _ _).mpr d.names)]
 
-theorem checkLegalHeaders_iff (visible : List String) (body : Solidity.Source.Syn (.list .yulStmt))
-    (headers : List (String × Sig)) :
-    checkLegalHeaders visible body = some headers ↔ LegalHeadersD visible body headers :=
-  ⟨checkLegalHeaders_sound, LegalHeadersD.complete⟩
 
 def LegalHeadersD.checked {visible body headers} (d : LegalHeadersD visible body headers) :
     CheckedHeaders visible body := ⟨headers, d.collected, d.names.fresh⟩
 
-theorem LegalHeadersD.callable {visible body headers F sig i name}
-    (d : LegalHeadersD visible body headers) (older : FunctionNames F)
-    (named : NamedFunction headers (s := sig) i name) :
-    NoBuiltin name ∧
-      resolve (d.checked.hoist older) name = some ⟨sig, i.append F⟩ :=
-  ⟨(d.names.legal name named.mem).noBuiltin, d.checked.hoist_new older named⟩
 
 end Solidity.Yul

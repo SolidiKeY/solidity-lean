@@ -467,68 +467,8 @@ def compileCall (b : Nat) {Γ ps rs Δ Γf : Ctx} (F : Frag Γ) (name : Name)
         pure (memoryReturn name args R result hd hm body out bound)
       else none)
     (fun _ _ _ => none) body
-/-- Transport an actual certificate across a PROVED equality of fragment
-flags. No flag is promoted, inferred from liveness, or silently discarded. -/
-def reflag {b : Nat} {Γ Δ : Ctx} {F G : Frag Γ} {s : Stmt C Γ Δ}
-    (equal : F = G) (selected : Statement b G s) : Statement b F s := equal.symm ▸ selected
 
-theorem reflag_code {b : Nat} {Γ Δ : Ctx} {F G : Frag Γ} {s : Stmt C Γ Δ}
-    (equal : F = G) (selected : Statement b G s) :
-    (reflag equal selected).checked.code = selected.checked.code := by
-  cases equal
-  rfl
 
-theorem reflag_fields {b : Nat} {Γ Δ : Ctx} {F G : Frag Γ} {s : Stmt C Γ Δ}
-    (equal : F = G) (selected : Statement b G s) :
-    ((reflag equal selected).checked.code,(reflag equal selected).checked.frag,
-      (reflag equal selected).checked.need,(reflag equal selected).checked.cost) =
-    (selected.checked.code,selected.checked.frag,selected.checked.need,selected.checked.cost) := by
-  cases equal
-  rfl
 
-theorem reflag_selection {b : Nat} {Γ ps rs Δ Γf : Ctx} {F G : Frag Γ}
-    (equal : F = G) (name : Name) (args : Args C Γ ps) (ret : CallRet Γ rs Δ)
-    (body : Prog C (rs ++ ps) Γf) (selected : Statement b G (.call name args ret body))
-    (actual : compileCall b G name args ret body = some selected) :
-    compileCall b F name args ret body = some (reflag equal selected) := by
-  cases equal
-  exact actual
-/-- Exact intrinsic normalization retains the source statement as the
-certificate index. The scratch proof follows the SAME code/need/cost, while
-source agreement is the existing checked statement_run theorem. -/
-def normalizeStatement {b : Nat} {Γ Δ : Ctx} {F : Frag Γ} (source : Stmt C Γ Δ)
-    (selected : Statement b F (RuntimeFrame.statement source)) : Statement b F source where
-  checked := {
-    frag := selected.checked.frag
-    code := selected.checked.code
-    need := selected.checked.need
-    cost := selected.checked.cost
-    allocates := selected.checked.allocates
-    zeroCost := selected.checked.zeroCost
-    sound := by
-      intro L frame σ base m repr room capacity
-      have result := selected.checked.sound repr room capacity
-      have same : (RuntimeFrame.statement source).run σ = source.run σ :=
-        congrFun (RuntimeFrame.statement_run source) σ
-      rw [same] at result
-      exact result }
-  safe := selected.safe
 
-/-- Actual callRec frame transport for a supported FINITE supplied body.
-No unrolling index is searched or exhausted execution replaced by success.
-Nested-call/loop coverage remains the structural selector's open work. -/
-def compileRecursive (b : Nat) {Γ ps rs Δ : Ctx} (F : Frag Γ) (name : Name) (depth : Nat)
-    (args : Args C Γ ps) (ret : CallRet Γ rs Δ)
-    (body : Unit → Prog C (rs ++ ps) (rs ++ ps)) :
-    Option (Statement b F (.callRec name depth args ret body)) :=
-  (compileCall b F name args ret (RuntimeFrame.program (body ()))).map
-    (normalizeStatement (.callRec name depth args ret body))
-
-theorem recursive_index {b : Nat} {Γ ps rs Δ : Ctx} (F : Frag Γ) (name : Name)
-    (first second : Nat) (args : Args C Γ ps) (ret : CallRet Γ rs Δ)
-    (body : Unit → Prog C (rs ++ ps) (rs ++ ps)) :
-    (compileRecursive b F name first args ret body).map (fun out => out.checked.code) =
-    (compileRecursive b F name second args ret body).map (fun out => out.checked.code) := by
-  simp only [compileRecursive,Option.map_map]
-  rfl
 end Solidity.Backend.InternalFlow.RuntimeFrame.Composition

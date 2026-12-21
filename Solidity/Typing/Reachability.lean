@@ -38,11 +38,7 @@ theorem Storage.init_canon : (Storage.init C).Canon :=
     (fun _ _ => ⟨by rw [SMap.toList_nil]; rfl, rfl⟩) C.vars
 
 
-abbrev canonInv (C : Contract) : RunInv C := heredInv C canonH
 
-theorem Prog.run_canon {Γ Γ' : Ctx} (P : Prog C Γ Γ') {σ : State C Γ} {o : Out C σ.H Γ'}
-    (hσ : (canonInv C).HoldsT σ) (h : P.run σ = .ok o) : o.st.storage.Canon :=
-  Prog.run_all canonH_run (fun _ => trivial) P hσ h
 
 
 def Reachable (C : Contract) (st : Storage C) : Prop :=
@@ -65,29 +61,10 @@ theorem reachable_canon {st : Storage C} (h : Reachable C st) : st.Canon :=
 
 section Witnesses
 
-def Balances : Contract := contract!{ mapping(uint => uint) balances; }
 
-def Balances.five : Storage Balances :=
-  .cons (.map .nil (.prim (PrimTy.ofLit .uint 5 rfl))) .nil
 
-def Balances.dup : Storage Balances :=
-  .cons (.map (.cons (PrimTy.ofLit .uint 1 rfl) (.prim (PrimTy.ofLit .uint 0 rfl))
-    (.cons (PrimTy.ofLit .uint 1 rfl) (.prim (PrimTy.ofLit .uint 1 rfl)) .nil))
-    (.prim (PrimTy.dflt .uint))) .nil
 
-theorem map_default_not_reachable : ¬ Reachable Balances Balances.five := by
-  intro h
-  have hc := reachable_canon h
-  simp only [Balances.five, SFields.All, SVal.All] at hc
-  have hd := hc.1.1.2
-  rw [SVal.dflt_prim] at hd
-  cases hd
 
-theorem map_dup_key_not_reachable : ¬ Reachable Balances Balances.dup := by
-  intro h
-  have hc := reachable_canon h
-  simp only [Balances.dup, SFields.All, SVal.All] at hc
-  exact absurd hc.1.1.1 (by simp only [SMap.toList]; decide)
 
 end Witnesses
 

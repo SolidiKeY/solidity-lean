@@ -251,19 +251,9 @@ theorem SourceSpec.allowed_ofSession (S : SourceSpec) {s : SessionEnv} (hs : s.A
     S.lang.Allowed (S.ofSession s) :=
   (S.allowed_iff _).2 (by rw [S.session_of]; exact hs)
 
-theorem EvmSpec.contract_faithful (V : EvmSpec) (art : Artifact) : (V.contract art).Faithful :=
-  ⟨fun _ hs => V.allowed_ofSession hs, V.session, V.session_of⟩
 
-theorem EvmSpec.contractGuarded_faithful (V : EvmSpec) (art : Artifact) :
-    (V.contractGuarded art).Faithful :=
-  ⟨fun _ hs => V.allowed_ofSession hs, V.session, V.session_of⟩
 
-theorem SourceSpec.contract_faithful (S : SourceSpec) (p : S.lang.Prog) : (S.contract p).Faithful :=
-  ⟨fun _ hs => S.allowed_ofSession hs, S.session, S.session_of⟩
 
-theorem SourceSpec.contractForward_faithful (S : SourceSpec) (p : S.lang.Prog) :
-    (S.contractForward p).Faithful :=
-  ⟨fun _ hs => S.allowed_ofSession hs, S.session, S.session_of⟩
 
 end Solidity.Roadmap
 

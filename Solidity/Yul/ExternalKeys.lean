@@ -25,19 +25,8 @@ def attributes : List Attribute :=
 theorem attribute_mem (a : Attribute) : a ∈ attributes := by
   cases a <;> decide
 
-theorem attributes_distinct : attributes.Nodup := by decide
 
-theorem suffix_derivation (a : Attribute) : SuffixD (suffix a) a := by
-  cases a
-  · exact .plain
-  · exact .slot
-  · exact .offset
-  · exact .length
-  · exact .selector
-  · exact .address
 
-theorem suffix_complete (a : Attribute) : checkSuffix (suffix a) = some a :=
-  (suffix_derivation a).complete
 
 theorem suffix_canonical {parts a} (d : SuffixD parts a) : parts = suffix a := by
   cases d <;> rfl
@@ -96,21 +85,6 @@ private theorem prefix_key {base : String} (canonical : NoDot base) (a : Attribu
   rw [key_data, List.takeWhile_append_of_pos good, tail_prefix]
   exact List.append_nil _
 
-private theorem tail_injective (a b : Attribute) : tail a = tail b → a = b := by
-  cases a <;> cases b <;> decide
-
-/-- The no-dot premises concern BOTH actual base names. They cannot be
-inferred from the external declaration table's type or unique IDs. -/
-theorem key_injective {left right : String} {a b : Attribute}
-    (leftCanonical : NoDot left) (rightCanonical : NoDot right)
-    (same : externalKey left (suffix a) = externalKey right (suffix b)) :
-    left = right ∧ a = b := by
-  have names := congrArg keyBase same
-  rw [prefix_key leftCanonical, prefix_key rightCanonical] at names
-  cases names
-  have chars := congrArg String.data same
-  rw [key_data, key_data] at chars
-  exact ⟨rfl, tail_injective _ _ (List.append_cancel_left chars)⟩
 
 private def payload (parts : List String) : List Char :=
   parts.flatMap (fun part => '.' :: part.data)

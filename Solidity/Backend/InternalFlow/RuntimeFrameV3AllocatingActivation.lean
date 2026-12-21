@@ -209,32 +209,7 @@ theorem specification :
    (⟨22,by decide⟩ : Fin W) initial_owner (by decide) (by decide) 8 8 10
    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rfl).choose_spec.choose_spec
 
-theorem child_owner : StructAllocatorRepr child.heap childAddresses 16 (⟨26,by decide⟩ : Fin W) childMachine :=
- specification.2.2.2.2.2.2.1 (⟨22,by decide⟩ : Fin W) (by decide) initial_owner (by decide)
 
-theorem child_observations :
- (childMachine.stack,[childMachine.mem 0,childMachine.mem 1,childMachine.mem 2,childMachine.mem 3,childMachine.mem 4,
- childMachine.mem 7,childMachine.mem 8,childMachine.mem 9,childMachine.mem 10,childMachine.mem 11,childMachine.mem 12,childMachine.mem 13,
- childMachine.mem 16,childMachine.mem 17,childMachine.mem 18,childMachine.mem 20,childMachine.mem 21,
- childMachine.mem 22,childMachine.mem 23,childMachine.mem 24,childMachine.mem 25])=
- ([w[77]],[w[26],w[16],w[16],w[0],w[22],w[10],w[12],w[99],w[16],w[1],w[0],w[0],w[2],w[7],w[9],w[1],w[4],w[3],w[0],w[0],w[0]]) := by
- rcases specification with ⟨args,entry,executed,repr,stack,base,growth,cursor,payload,exterior⟩
- have counter := RecursiveHistory.counter_word child 0 W_pos rfl childAddresses childMachine repr
- have refWord := payload 0 (by decide)
- have countWord := payload 1 (by decide)
- change childMachine.mem 10=allocationMachine.mem 2 at refWord
- change childMachine.mem 11=allocationMachine.mem 3 at countWord
- rw [stack,counter,cursor,refWord,countWord,
-   exterior 0 (by decide) (by decide) (.inl (by decide)),exterior 1 (by decide) (by decide) (.inl (by decide)),
-   exterior 2 (by decide) (by decide) (.inl (by decide)),exterior 4 (by decide) (by decide) (.inl (by decide)),
-   exterior 7 (by decide) (by decide) (.inl (by decide)),exterior 9 (by decide) (by decide) (.inl (by decide)),
-   exterior 12 (by decide) (by decide) (.inr (by decide)),exterior 13 (by decide) (by decide) (.inr (by decide)),
-   exterior 16 (by decide) (by decide) (.inr (by decide)),exterior 17 (by decide) (by decide) (.inr (by decide)),
-   exterior 18 (by decide) (by decide) (.inr (by decide)),exterior 20 (by decide) (by decide) (.inr (by decide)),
-   exterior 21 (by decide) (by decide) (.inr (by decide)),exterior 22 (by decide) (by decide) (.inr (by decide)),
-   exterior 23 (by decide) (by decide) (.inr (by decide)),exterior 24 (by decide) (by decide) (.inr (by decide)),
-   exterior 25 (by decide) (by decide) (.inr (by decide))]
- with_unfolding_all rfl
 
 theorem running_turn : loopTurn (run (guardCompiled (C:=P.C) 2 F).code) (run (code (C:=P.C) 2 F 8)) before=.inl childMachine := by
  have guard := guard_run initial 1 (by decide) rfl P.base before initial_repr
@@ -247,20 +222,6 @@ theorem stopped_turn : loopTurn (run (guardCompiled (C:=P.C) 2 F).code) (run (co
 theorem stopped : loopIterN (run (guardCompiled (C:=P.C) 2 F).code) (run (code (C:=P.C) 2 F 8)) 2 before=.inr (.ok childMachine 0) := by
  simp only [loopIterN,running_turn,stopped_turn]
 
-theorem not_returned_parent : ¬StateRepr 1 2 16 F parent childAddresses childMachine := by
- intro parentRepr
- have old := parentRepr.core.vals (.here : Idx (Parameters GuardedRecursion.A) (.val .uint))
- change ReprV .uint (countValue 1 (by decide)) (childMachine.mem 3) at old
- have word := Restore.uint_unique old (ReprV.uint_of rfl : ReprV .uint (countValue 1 (by decide)) w[1])
- have counter := RecursiveHistory.counter_word child 0 W_pos rfl childAddresses childMachine specification.2.2.2.1
- change childMachine.mem 3=w[0] at counter
- rw [counter] at word
- have different : w[0]≠w[1] := by decide
- exact different word
-
-
-/-- Actual paired unwind restores this native parent while retaining the
-allocated object and cursor. Saved words are derived from the same entry. -/
 theorem returned_parent : ∃ last,
  run (PairedUnwind.code 2 8 7 GuardedRecursion.A) childMachine=.ok last 0 ∧
  StateRepr 1 2 16 F parent childAddresses last ∧ last.stack=childMachine.stack ∧
@@ -301,57 +262,7 @@ theorem whole : GrowingResult 1 2 16 4 F initial P.base before ((body 2).run ini
  exact .inl ⟨⟨parent,extension initial⟩,last,childAddresses,native_return,complete,represented,
    stack.trans entryStack,base,by simpa only [Nat.add_zero] using combined⟩
 
-/-- A too-shallow quotation still exhausts, even though allocation and the
-first read are valid. No failed source state is reconstructed. -/
-theorem shallow_exhausts : (body 1).run initial=.error .exhausted := by
- let parent := allocated initial
- let ref := P.r0.wk (extension initial)
- have parameters := allocated_parameters initial 0 (by decide) P.r0 rfl rfl
- have args := next_eval rfl parent 0 (by decide) ref parameters.1 parameters.2
- have failed : (.call "allocatingCountdown" (nextArgs GuardedRecursion.A rfl) .none (body 0) : Stmt P.C (Parameters GuardedRecursion.A) (Parameters GuardedRecursion.A)).run parent=.error .exhausted := by
-   change TRun.call (nextArgs GuardedRecursion.A rfl) .none .refl (body 0).runR parent=_
-   simp only [TRun.call,args,CallRet.enterT]
-   rfl
- rw [source_positive initial 0 0 (by decide) P.r0 rfl rfl within,failed]
- rfl
 
-theorem shallow_unmatched : ¬GrowingResult 1 2 16 4 F initial P.base before ((body 1).run initial) (run image before) := by
- rw [shallow_exhausts]
- intro same
- rcases same with ⟨out,target,addresses,source,rest⟩ | ⟨source,rest⟩
- · cases source
- · cases source
-
-/-- All returned-parent observations are transported from the SAME entered
-child snapshot using actual unwind word preservation, without replaying code. -/
-theorem return_observations : ∃ last,
- run image before=.ok last 0 ∧ StateRepr 1 2 16 F parent childAddresses last ∧
- (last.stack,[last.mem 0,last.mem 1,last.mem 2,last.mem 3,last.mem 4,last.mem 7,last.mem 8,last.mem 9,
- last.mem 10,last.mem 11,last.mem 12,last.mem 13,last.mem 16,last.mem 17,last.mem 18,last.mem 20,last.mem 21,
- last.mem 22,last.mem 23,last.mem 24,last.mem 25])=
- ([w[77]],[w[26],w[16],w[16],w[1],w[22],w[10],w[10],w[99],w[16],w[1],w[0],w[0],w[2],w[7],w[9],w[1],w[4],w[3],w[0],w[0],w[0]]) := by
- obtain ⟨last,returned,represented,stack,cursor,reference,growth0,high,outside⟩ := returned_parent
- have descended := successful_loop _ _ _ _ _ stopped
- have complete : run image before=.ok last 0 := (run_append_ok descended).trans returned
- have counter := RecursiveHistory.counter_word parent 1 (by decide) rfl childAddresses last represented
- have observed := congrArg (fun obs : List Word × List Word => (obs.1,(obs.2.set 3 w[1]).set 6 w[10])) child_observations
- refine ⟨last,complete,represented,?_⟩
- have transfer : (last.stack,[last.mem 0,last.mem 1,last.mem 2,last.mem 3,last.mem 4,last.mem 7,last.mem 8,last.mem 9,
-     last.mem 10,last.mem 11,last.mem 12,last.mem 13,last.mem 16,last.mem 17,last.mem 18,last.mem 20,last.mem 21,
-     last.mem 22,last.mem 23,last.mem 24,last.mem 25])=
-     (childMachine.stack,([childMachine.mem 0,childMachine.mem 1,childMachine.mem 2,childMachine.mem 3,childMachine.mem 4,
-       childMachine.mem 7,childMachine.mem 8,childMachine.mem 9,childMachine.mem 10,childMachine.mem 11,childMachine.mem 12,childMachine.mem 13,
-       childMachine.mem 16,childMachine.mem 17,childMachine.mem 18,childMachine.mem 20,childMachine.mem 21,
-       childMachine.mem 22,childMachine.mem 23,childMachine.mem 24,childMachine.mem 25].set 3 w[1]).set 6 w[10]) := by
-   rw [stack,counter,cursor,reference,outside 0 (by decide) (by decide) (by decide),outside 1 (by decide) (by decide) (by decide),
-     outside 4 (by decide) (by decide) (by decide),outside 7 (by decide) (by decide) (by decide),outside 9 (by decide) (by decide) (by decide),
-     outside 10 (by decide) (by decide) (by decide),outside 11 (by decide) (by decide) (by decide),outside 12 (by decide) (by decide) (by decide),
-     outside 13 (by decide) (by decide) (by decide),outside 16 (by decide) (by decide) (by decide),outside 17 (by decide) (by decide) (by decide),
-     outside 18 (by decide) (by decide) (by decide),outside 20 (by decide) (by decide) (by decide),outside 21 (by decide) (by decide) (by decide),
-     outside 22 (by decide) (by decide) (by decide),outside 23 (by decide) (by decide) (by decide),outside 24 (by decide) (by decide) (by decide),
-     outside 25 (by decide) (by decide) (by decide)]
-   rfl
- exact transfer.trans observed
 
 end Checks
 

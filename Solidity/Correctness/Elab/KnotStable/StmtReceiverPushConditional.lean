@@ -12,12 +12,6 @@ abbrev receiverPush (k : DecodeKnot C) (f : String) (args : List RawExpr)
     (a : RawExpr) : ElabM (SProg C) :=
   (callBodyRec C k).elabCallReceiverPush f args a
 
-/-- Production dispatch selects this helper for exactly one push argument. -/
-theorem receiverPush_dispatch (k : DecodeKnot C) (f : String)
-    (args : List RawExpr) (a : RawExpr) :
-    elabStmt1With C (callBodyRec C k) (.call (.field (.call f args) "push") [a]) =
-      receiverPush C k f args a := by
-  rfl
 
 -- The indexed receiver matcher has no generated splitter; reduce its definition.
 set_option smartUnfolding false in
@@ -74,18 +68,5 @@ theorem receiverPush_trace (k : DecodeKnot C) (f : String) (args : List RawExpr)
 variable {α : Type} [WellFoundedRelation α]
   [DecidableRel (WellFoundedRelation.rel (α := α))]
 
-/-- Conditional agreement of complete runs. Only actually reached callbacks
-must decrease, including failing callbacks. No input restriction or agreement
-of the statement entry is assumed; the parent must discharge these premises. -/
-theorem receiverPush_cut_run (μ : ElabV2.Call → ElabScope → α) (level : α)
-    (k : DecodeKnot C) (f : String) (args : List RawExpr) (a : RawExpr)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (reached_lt : ∀ site,
-      DecodeReached k (fun K => receiverPush C K f args a) sc st memo site →
-        WellFoundedRelation.rel (μ site.entry site.scope) level) :
-    receiverPush C k f args a sc st memo =
-      receiverPush C (ElabV2.cut μ level k) f args a sc st memo := by
-  obtain ⟨sites, trace⟩ := receiverPush_trace C k f args a sc st memo
-  exact trace.cut_run μ level (fun site hs => reached_lt site ⟨sites, trace, hs⟩)
 
 end Solidity.ElabAgree

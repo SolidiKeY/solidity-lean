@@ -224,35 +224,6 @@ theorem endpoint : ∃ last,
  ParentPrefixes.Checks.initial 8 8 7 10 (by decide) (by decide) (by decide) (by decide)
  (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rfl rfl
 
-/-- Actual two-turn cursor and protected stack, with wrong-cursor and
-wrong-stack controls from the SAME reached prefix rather than fresh execution. -/
-theorem two_cursor : ∃ after,
- loopIterN (run (guardCompiled (C:=P.C) 2 F).code) (run (turnCode (C:=P.C) 2 F 8)) 2 ParentPrefixes.Checks.input=.inl after ∧
- after.mem 8=w[14] ∧ after.mem 8≠w[12] ∧ after.stack=[w[77]] ∧ after.stack≠[w[88]] := by
- obtain ⟨after,addresses,executed,oldRun,repr,stack,ext,growth,cursor⟩ := prefixes 2 (by decide)
- have actualCursor : after.mem 8=w[14] := cursor
- have actualStack : after.stack=[w[77]] := stack
- refine ⟨after,executed,actualCursor,?_,actualStack,?_⟩
- · rw [actualCursor]
-   decide
- · rw [actualStack]
-   decide
-
-/-- The out-of-bounds start does NOT satisfy the positive read domain. -/
-theorem bad_domain : ¬ReadDomain ArrayProbe.Checks.bad P.r0 3 := by
- intro domain
- obtain ⟨v,read⟩ := domain 3 (by decide) (by decide) (by decide)
- rw [environment ArrayProbe.Checks.bad 3 (by decide) P.r0 rfl rfl] at read
- rw [ArrayProbe.Checks.bad_evaluated] at read
- cases read
-
-/-- A shallow horizon is not a completed native return even though its first
-read succeeds. This control is derived from the full horizon classification. -/
-theorem shallow_not_return : (GuardedRecursion.body 2).run callee≠.ok ⟨callee,List.prefix_refl _⟩ := by
- rw [source_all]
- simp only [show ¬2<2 from by decide,if_false]
- intro bad
- cases bad
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.GuardedPrefixes

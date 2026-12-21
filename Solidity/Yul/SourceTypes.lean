@@ -81,21 +81,6 @@ theorem SourceScalarD.complete {ty encoding} (d : SourceScalarD ty encoding) :
     rfl
   | bool | address _ | contract _ => rfl
 
-theorem checkSourceScalar_iff (ty : Solidity.Source.STy) :
-    (checkSourceScalar ty).isSome = true ↔
-      ∃ encoding, Nonempty (SourceScalarD ty encoding) := by
-  constructor
-  · intro h
-    cases found : checkSourceScalar ty with
-    | none => rw [found] at h; cases h
-    | some pair => exact ⟨pair.1, ⟨pair.2⟩⟩
-  · rintro ⟨encoding, ⟨d⟩⟩
-    rw [d.complete]
-    rfl
-
-
-/-- Reference categories retain physical information for later VY2 semantics;
-this relation does not supply any slot/address/layout agreement. -/
 inductive SourceReferenceD : Solidity.Source.STy → ExternalType → Type where
   | bytesMemory : SourceReferenceD (.bytes .memory) .memory
   | stringMemory : SourceReferenceD (.string .memory) .memory
@@ -160,20 +145,6 @@ theorem SourceLocalTypeD.complete {ty kind} (d : SourceLocalTypeD ty kind) :
   | reference reference =>
     cases reference <;> rfl
 
-theorem checkSourceLocalType_iff (ty : Solidity.Source.STy) :
-    (checkSourceLocalType ty).isSome = true ↔
-      ∃ kind, Nonempty (SourceLocalTypeD ty kind) := by
-  constructor
-  · intro h
-    cases found : checkSourceLocalType ty with
-    | none => rw [found] at h; cases h
-    | some pair => exact ⟨pair.1, ⟨pair.2⟩⟩
-  · rintro ⟨kind, ⟨d⟩⟩
-    rw [d.complete]
-    rfl
-
-/-- Actual named-type node payloads, observed with a category-generalized
-recursor. No Source.Env.layout fallback is used for missing declarations. -/
 inductive EnumNodeD : {c : Solidity.Source.Cat} → Solidity.Source.Syn c → Nat → Prop where
   | intro {top name first rest} :
       EnumNodeD (Solidity.Source.Syn.enum (t := top) name first rest) (rest.length + 1)
@@ -286,20 +257,6 @@ theorem DeclaredSourceTypeD.complete {env ty kind} (d : DeclaredSourceTypeD env 
         rw [scalar.complete]
         rfl
 
-theorem checkDeclaredSourceType_iff (env : Solidity.Source.Env) (ty : Solidity.Source.STy) :
-    (checkDeclaredSourceType env ty).isSome = true ↔
-      ∃ kind, Nonempty (DeclaredSourceTypeD env ty kind) := by
-  constructor
-  · intro h
-    cases found : checkDeclaredSourceType env ty with
-    | none => rw [found] at h; cases h
-    | some pair => exact ⟨pair.1, ⟨pair.2⟩⟩
-  · rintro ⟨kind, ⟨d⟩⟩
-    rw [d.complete]
-    rfl
-
-/-- Concrete identity plus classification; it retains both original Source type
-and original typed local handle. No solc-ID is inferred from the name. -/
 structure ClassifiedSourceLocal (ctx : Solidity.Source.Ctx) (name : String) where
   ref : SourceLocalRef ctx
   identity : SourceLocalD ctx name ref
@@ -344,17 +301,6 @@ theorem checkDeclaredSourceType_enum_large (env : Solidity.Source.Env)
       rw [dif_neg (by omega)]
 
 
-theorem checkClassifiedSourceLocal_iff (ctx : Solidity.Source.Ctx) (name : String) :
-    (checkClassifiedSourceLocal ctx name).isSome = true ↔
-      Nonempty (ClassifiedSourceLocal ctx name) := by
-  constructor
-  · intro h
-    cases found : checkClassifiedSourceLocal ctx name with
-    | none => rw [found] at h; cases h
-    | some d => exact ⟨d⟩
-  · rintro ⟨d⟩
-    rw [d.complete]
-    rfl
 
 theorem DeclaredSourceTypeD.unique {env ty first second}
     (one : DeclaredSourceTypeD env ty first) (two : DeclaredSourceTypeD env ty second) :

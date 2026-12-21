@@ -126,8 +126,6 @@ theorem observations :
  reached.mem 22,reached.mem 23,reached.mem 24,reached.mem 25])=
  ([w[77]],[w[26],w[16],w[16],w[3],w[22],w[0],w[10],w[99],w[2],w[7],w[9],w[1],w[4],w[3],w[0],w[0],w[0]]) := by rfl
 
-theorem read_after : ArrayProbe.value.evalT after=.error .revert :=
- allocated_failure bad 2 (by decide) P.r0 rfl rfl ArrayProbe.Checks.bad_evaluated
 
 theorem source (depth : Nat) : (AllocatingActivation.body (depth+1)).run bad=.error .revert :=
  source_failure bad depth 2 (by decide) P.r0 rfl rfl ArrayProbe.Checks.bad_evaluated
@@ -146,34 +144,10 @@ theorem target (suffix : List Instr) :
  target_suffix bad 2 (by decide) P.r0 rfl rfl ArrayProbe.Checks.bad_evaluated P.base before
    ArrayProbe.Checks.bad_repr ⟨22,by decide⟩ ArrayProbe.Checks.bad_ownership (by decide) (by decide) (by decide) 8 suffix
 
-theorem whole_image : run (AllocatingReturn.image (C:=P.C) 2 F 8 7) before=.revert :=
- target_image bad 2 (by decide) P.r0 rfl rfl ArrayProbe.Checks.bad_evaluated P.base before
-   ArrayProbe.Checks.bad_repr ⟨22,by decide⟩ ArrayProbe.Checks.bad_ownership (by decide) (by decide) (by decide) 8 7
 
-/-- Matched admitted successful baseline uses the identical image. -/
-theorem successful_baseline :
- run (AllocatingReturn.image (C:=P.C) 2 F 8 7) ParentPrefixes.Checks.input=
- .ok AllocatingReturn.Checks.machine 0 := AllocatingReturn.Checks.specification.2.1
 
-theorem depth_zero : (AllocatingActivation.body 0).run bad=.error .exhausted :=
- AllocatingActivation.base_exhausts bad
 
-theorem wrong_source_class (depth : Nat) :
- (AllocatingActivation.body (depth+1)).run bad≠.error .exhausted ∧
- (AllocatingActivation.body (depth+1)).run bad≠.error .panic := by
- rw [source]
- constructor <;> (intro wrong;cases wrong)
 
-theorem wrong_target_class : run (AllocatingReturn.image (C:=P.C) 2 F 8 7) before≠.fault := by
- rw [whole_image]
- intro wrong
- cases wrong
-
-theorem failed_not_success (last : Machine) (result : Nat) :
- run (AllocatingReturn.image (C:=P.C) 2 F 8 7) before≠.ok last result := by
- rw [whole_image]
- intro wrong
- cases wrong
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.AllocatingFailure

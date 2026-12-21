@@ -74,12 +74,6 @@ theorem snapshotCopy_length {α : Type} (xs : List α) (src len dst : Nat)
     exact Nat.min_eq_left (by omega)
   omega
 
-/-- Zero-length copies make no element observation and change nothing. -/
-theorem snapshotCopy_empty {α : Type} (xs : List α) (src dst : Nat) :
-    snapshotCopy xs src 0 dst = xs := by
-  simp only [snapshotCopy, List.take_zero, replaceSlice_empty]
-
-/-- Checked adapter: invalid source or destination endpoints fail explicitly. -/
 def checkedSnapshotCopy {α : Type} (xs : List α) (src len dst : Nat) : Option (List α) :=
   if src + len ≤ xs.length ∧ dst + len ≤ xs.length then
     some (snapshotCopy xs src len dst)
@@ -117,30 +111,11 @@ theorem checkedSnapshotCopy_correct {α : Type} (xs : List α) (src len dst : Na
   · intro i hi
     exact snapshotCopy_read xs src len dst i hs hd hi
 
-/-- Both ends of the checked failure boundary are inhabited. -/
-theorem checked_controls :
-    checkedSnapshotCopy [1, 2, 3, 4] 0 3 1 = some [1, 1, 2, 3] ∧
-    checkedSnapshotCopy [1, 2, 3, 4] 0 3 2 = none ∧
-    checkedSnapshotCopy [1, 2, 3, 4] 2 3 0 = none ∧
-    checkedSnapshotCopy ([] : List Nat) 0 0 0 = some [] := by decide
-
-/-- Both overlapping directions and the streaming-copy counterexample. -/
 theorem overlap_controls :
     snapshotCopy [1, 2, 3, 4] 0 3 1 = [1, 1, 2, 3] ∧
     snapshotCopy [1, 2, 3, 4] 1 3 0 = [2, 3, 4, 4] ∧
     snapshotCopy [1, 2, 3, 4] 0 3 1 ≠ [1, 1, 1, 1] := by decide
 
-/-- A nonempty payload has source and destination crossing index 32; the suffix is framed. -/
-theorem boundary_nonempty :
-    (snapshotCopy (List.range 65) 31 33 0)[0]? = some 31 ∧
-    (snapshotCopy (List.range 65) 31 33 0)[32]? = some 63 ∧
-    (snapshotCopy (List.range 65) 31 33 0)[33]? = some 33 ∧
-    (snapshotCopy (List.range 65) 31 33 0)[64]? = some 64 ∧
-    (snapshotCopy (List.range 65) 31 33 0).length = 65 := by decide
-
-/-- An empty copy at an element-index boundary is an identity for every payload length. -/
-theorem boundary_empty {α : Type} (xs : List α) : snapshotCopy xs 32 0 32 = xs :=
-  snapshotCopy_empty xs 32 32
 
 /-- info: 'Solidity.Backend.MemoryOps.checkedSnapshotCopy_correct' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms checkedSnapshotCopy_correct

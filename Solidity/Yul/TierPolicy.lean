@@ -259,41 +259,7 @@ theorem stmt_iff (tier : Tier) {F X c n} (term : Stmt F X c n) :
   all_goals intros
   all_goals tier_iff_go
 
-theorem cases_iff (tier : Tier) {F X c n} (term : Cases F X c n) :
-    checkCases tier term = .ok () ↔ CasesP tier term := by
-  apply Cases.rec
-    (motive_1 := fun F X c n s => checkStmt tier s = .ok () ↔ StmtP tier s)
-    (motive_2 := fun F X c n arms => checkCases tier arms = .ok () ↔ CasesP tier arms)
-    (motive_3 := fun F X ss bodies => checkBodies tier bodies = .ok () ↔ BodiesP tier bodies)
-    (t := term)
-  all_goals intros
-  all_goals tier_iff_go
 
-theorem bodies_iff (tier : Tier) {F X ss} (term : Bodies F X ss) :
-    checkBodies tier term = .ok () ↔ BodiesP tier term := by
-  apply Bodies.rec
-    (motive_1 := fun F X c n s => checkStmt tier s = .ok () ↔ StmtP tier s)
-    (motive_2 := fun F X c n arms => checkCases tier arms = .ok () ↔ CasesP tier arms)
-    (motive_3 := fun F X ss bodies => checkBodies tier bodies = .ok () ↔ BodiesP tier bodies)
-    (t := term)
-  all_goals intros
-  all_goals tier_iff_go
 
-/-- General-block policy only. The existing canonical rethrow exception is
-handled by the existing frontend; this checker does not change it. The caller
-must establish the flag from separately checked metadata. It is not a proof
-of MemOK preservation. -/
-def checkGeneral (tier : Tier) (memorySafe : Bool) {X c n}
-    (body : Stmt [] X c n) : Except Refusal Unit := do
-  admitSafety memorySafe
-  checkStmt tier body
-
-theorem checkGeneral_iff (tier : Tier) (memorySafe : Bool) {X c n}
-    (body : Stmt [] X c n) :
-    checkGeneral tier memorySafe body = .ok () ↔ memorySafe = true ∧ StmtP tier body := by
-  change (admitSafety memorySafe >>= fun _ => checkStmt tier body) = .ok () ↔ _
-  rw [bind_iff, stmt_iff]
-  apply and_congr _ Iff.rfl
-  cases memorySafe <;> simp only [admitSafety, Bool.false_eq_true, ↓reduceIte, reduceCtorEq]
 
 end Solidity.Yul.Policy

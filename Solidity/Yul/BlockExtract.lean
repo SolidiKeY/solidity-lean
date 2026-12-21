@@ -264,29 +264,9 @@ theorem WalkD.splice_some {X scope F n E c body m final}
     exact ds.splice_some target h nextCode
 termination_by structural d
 
-/-- Thus the loop-init getD in extraction returns its ACTUAL spliced code;
-its default is unreachable, rather than an assumed/stub prerequisite. -/
-theorem WalkD.splice_getD {X scope F n E c body m final}
-    (d : @WalkD X scope F n E c body m final) (target : Control)
-    (h : ControlMap c target) (tail : Stmt F X target m) :
-    d.splice target h (some tail) =
-      some ((d.splice target h (some tail)).getD .skip) := by
-  rcases d.splice_some target h tail with ⟨code, hc⟩
-  rw [hc]
-  rfl
 
-theorem BlockD.codeAt_unique {X scope F n E c body}
-    (first second : @BlockD X scope F n E c body) (target : Control)
-    (h₁ h₂ : ControlMap c target) :
-    first.codeAt target h₁ = second.codeAt target h₂ := by
-  cases first.unique second
-  rfl
 
-theorem closeFunctions_nil {F X c n} (bodies : Bodies F (globals X) []) (code : Stmt F X c n) :
-    closeFunctions [] bodies code = code := rfl
 
-theorem appendCode_end {F X c n} (code : Stmt F X c n) :
-    appendCode code none = some code := rfl
 
 end Solidity.Yul.ScopedBlockTyping
 
@@ -368,29 +348,12 @@ theorem WalkD.splice_some {F n E c body m final}
     ∃ code, d.splice target h (some tail) = some code :=
   ScopedBlockTyping.WalkD.splice_some d target h tail
 
-theorem WalkD.splice_getD {F n E c body m final}
-    (d : @WalkD F n E c body m final) (target : Control)
-    (h : ControlMap c target) (tail : Stmt F [] target m) :
-    d.splice target h (some tail) =
-      some ((d.splice target h (some tail)).getD .skip) :=
-  ScopedBlockTyping.WalkD.splice_getD d target h tail
 
 theorem BlockD.unique {F n E c body} (first second : @BlockD F n E c body) :
     first = second :=
   ScopedBlockTyping.BlockD.unique first second
 
-theorem BlockD.codeAt_unique {F n E c body}
-    (first second : @BlockD F n E c body) (target : Control)
-    (h₁ h₂ : ControlMap c target) :
-    first.codeAt target h₁ = second.codeAt target h₂ :=
-  ScopedBlockTyping.BlockD.codeAt_unique first second target h₁ h₂
 
-theorem closeFunctions_nil {F c n} (bodies : Bodies F [] []) (code : Stmt F [] c n) :
-    closeFunctions [] bodies code = code :=
-  ScopedBlockTyping.closeFunctions_nil (X := []) bodies code
 
-theorem appendCode_end {F c n} (code : Stmt F [] c n) :
-    appendCode code none = some code :=
-  ScopedBlockTyping.appendCode_end code
 
 end Solidity.Yul.BlockTyping

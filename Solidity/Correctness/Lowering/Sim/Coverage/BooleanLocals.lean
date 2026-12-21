@@ -68,19 +68,6 @@ theorem primitive_bound_names {Γ : Source.Ctx} {ps : List (String × PrimTy)}
       Function.comp_def, hi]
   · simpa only [Source.Ctx.tys, hΓ, List.map_map, Function.comp_def] using ht
 
-/-- Boolean-only locals satisfy the raw first-binding condition, including repeats. -/
-theorem boolean_first_binding {names : List String} {x : String} (hx : x ∈ names) :
-    ((names.map (fun y => (y, PrimTy.bool))).find? (fun q => q.1 == x)).map Prod.snd =
-      some .bool := by
-  induction names with
-  | nil => cases hx
-  | cons y ys ih =>
-    by_cases hy : y = x
-    · subst y; simp
-    · have ht : x ∈ ys := (List.mem_cons.mp hx).resolve_left (Ne.symm hy)
-      simpa [List.find?_cons, hy] using ih ht
-
-/-- Actual lvalue inference succeeds at every positive fuel on a bound name. -/
 theorem bound_lval_infer_at {Γ : Source.Ctx} {names : List String} {x : String}
     (hΓ : BoundNames Γ names) (hx : x ∈ names)
     (n : Nat) : ∃ d : Source.LVal Γ (.ident x) .bool,
@@ -122,18 +109,5 @@ theorem bound_typed_infer_at {Γ : Source.Ctx} {names : List String} {x : String
   · simp_all only [Option.some.injEq, reduceCtorEq]
   · simp_all only [Option.some.injEq, Source.Denot.loc.injEq, imp_false, forall_eq']
 
-/-- Compatibility lvalue inference for the established Boolean-only context. -/
-theorem bound_lval_infer {Γ : Source.Ctx} {names : List String} {x : String}
-    (hΓ : Γ.locals = names.map (fun y => (y, Source.STy.bool))) (hx : x ∈ names)
-    (n : Nat) : ∃ d : Source.LVal Γ (.ident x) .bool,
-      Source.LVal.inferN (n + 1) Γ (.ident x) = some ⟨.bool, d⟩ :=
-  bound_lval_infer_at (bound_names hΓ) hx n
-
-/-- Compatibility expression inference for the established Boolean-only context. -/
-theorem bound_typed_infer {Γ : Source.Ctx} {names : List String} {x : String}
-    (hΓ : Γ.locals = names.map (fun y => (y, Source.STy.bool))) (hx : x ∈ names)
-    (n : Nat) : ∃ d : Source.Typed Γ (.ident x) .bool,
-      Source.Typed.inferN (n + 1) Γ (.ident x) = some ⟨.bool, d⟩ :=
-  bound_typed_infer_at (bound_names hΓ) hx n
 
 end Solidity.Correctness.Lowering.Sim.Coverage.BooleanDomain

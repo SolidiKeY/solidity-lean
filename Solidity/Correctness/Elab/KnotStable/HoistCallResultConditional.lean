@@ -204,51 +204,6 @@ theorem declaredCallResult_trace (k : DecodeKnot C) (f : String) (P : SProg C)
     next => exact ⟨[], .constant _ sc _ memo, noSite⟩
   next => exact ⟨[], .constant _ sc _ memo, noSite⟩
 
-/-- Result-part agreement from strict decreases named per return kind, each
-required only when that call is reached from this state. The refusals and the
-post-call declarations need no decrease. -/
-theorem declaredCallResult_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
-    (k : DecodeKnot C) (f : String) (P : SProg C) (args : List RawExpr)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (ordinary : (f == callValueName) = false)
-    (primitive_call_lt : ∀ g d r p, sc.funs.find? (·.1 == f) = some (g, d) →
-      d.ret = some (r, .prim p) →
-      WellFoundedRelation.rel (μ (.callRet f args (some (.fresh "se" st.2, p))
-        ((lookupBy r d.widths).getD 256) false false true false) sc) a)
-    (reference_call_lt : ∀ g d r R, sc.funs.find? (·.1 == f) = some (g, d) →
-      d.ret = some (r, .ref R) →
-      WellFoundedRelation.rel (μ (.callRet f args none 256 false false false false) sc) a) :
-    declaredCallResult C k f P args sc st memo =
-      declaredCallResult C (ElabV2.cut μ a k) f P args sc st memo := by
-  obtain ⟨sites, traced, reached⟩ := declaredCallResult_trace C k f P args sc st memo ordinary
-  apply traced.cut_run μ a
-  intro site member
-  obtain ⟨scope, -, -, g, d, found, ⟨r, p, ret, entry⟩ | ⟨r, R, ret, entry⟩⟩ := reached site member
-  · rw [entry, scope]; exact primitive_call_lt g d r p found ret
-  · rw [entry, scope]; exact reference_call_lt g d r R found ret
-
-omit [FreshNames] in
-/-- Two binds run alike when their first stages do and their continuations do
-at the complete output the first stage actually returned. -/
-theorem bind_run_eq {β γ : Type} (x y : ElabM β) (F G : β → ElabM γ) (sc st memo)
-    (first : x sc st memo = y sc st memo)
-    (rest : ∀ v next nextMemo, x sc st memo = .ok ((v, next), nextMemo) →
-      F v sc next nextMemo = G v sc next nextMemo) :
-    (x >>= F) sc st memo = (y >>= G) sc st memo := by
-  change (do let ((v, next), nextMemo) ← x sc st memo
-             F v sc next nextMemo) =
-    (do let ((v, next), nextMemo) ← y sc st memo
-        G v sc next nextMemo)
-  rw [← first]
-  cases returned : x sc st memo with
-  | error err => rfl
-  | ok result =>
-    obtain ⟨⟨v, next⟩, nextMemo⟩ := result
-    exact rest v next nextMemo returned
-
-/-- The arm's trace, from the argument-preparation trace taken as a hypothesis
-(the trace shape the call-arguments helper is to export); the result is traced
-only at the prepared arguments and complete state that preparation returned. -/
 theorem declaredCall_trace (k : DecodeKnot C) (f : String) (args : List RawExpr)
     (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
     (ordinary : (f == callValueName) = false)
@@ -261,34 +216,5 @@ theorem declaredCall_trace (k : DecodeKnot C) (f : String) (args : List RawExpr)
     declaredCallResult_trace C k f P prepared sc next nextMemo ordinary
   exact ⟨sites, traced⟩
 
-/-- Cut agreement of the declared-call arm from its argument preparation on.
-`arguments_cut_run` is the conclusion the call-arguments helper is to export
-at this state; the result decreases are required only at
-an output that preparation actually returned. -/
-theorem declaredCall_cut_run (μ : ElabV2.Call → ElabScope → α) (a : α)
-    (k : DecodeKnot C) (f : String) (args : List RawExpr)
-    (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (ordinary : (f == callValueName) = false)
-    (arguments_cut_run : (callBodyRec C k).hoistCallArgs f args sc st memo =
-      (callBodyRec C (ElabV2.cut μ a k)).hoistCallArgs f args sc st memo)
-    (primitive_call_lt : ∀ P prepared next nextMemo g d r p,
-      (callBodyRec C k).hoistCallArgs f args sc st memo =
-        .ok (((P, prepared), next), nextMemo) →
-      sc.funs.find? (·.1 == f) = some (g, d) → d.ret = some (r, .prim p) →
-      WellFoundedRelation.rel (μ (.callRet f prepared (some (.fresh "se" next.2, p))
-        ((lookupBy r d.widths).getD 256) false false true false) sc) a)
-    (reference_call_lt : ∀ P prepared next nextMemo g d r R,
-      (callBodyRec C k).hoistCallArgs f args sc st memo =
-        .ok (((P, prepared), next), nextMemo) →
-      sc.funs.find? (·.1 == f) = some (g, d) → d.ret = some (r, .ref R) →
-      WellFoundedRelation.rel
-        (μ (.callRet f prepared none 256 false false false false) sc) a) :
-    declaredCall C k f args sc st memo =
-      declaredCall C (ElabV2.cut μ a k) f args sc st memo := by
-  apply bind_run_eq _ _ _ _ sc st memo arguments_cut_run
-  rintro ⟨P, prepared⟩ next nextMemo returned
-  exact declaredCallResult_cut_run C μ a k f P prepared sc next nextMemo ordinary
-    (fun g d r p => primitive_call_lt P prepared next nextMemo g d r p returned)
-    (fun g d r R => reference_call_lt P prepared next nextMemo g d r R returned)
 
 end Solidity.ElabAgree.HoistCallResult

@@ -52,30 +52,7 @@ theorem word_compiled_write (path : Source.SPath) (typed : E.cellTy path=τ)
   ⟨word_write_actual path typed transient F normal value s,store_code F.this t key word,
     word_write_represents path typed key F.this value word encoded s t⟩
 
-theorem word_read_actual (path : Source.SPath) (typed : E.cellTy path=τ)
-    (transient : E.transientRoot path=true) (F : Source.Fr) (s : Source.EMState E Γ)
-    (value : Source.Val E.layout τ)
-    (found : (s.2.ex.transient.cells F.this).read path=some (wordValue path typed value)) :
-    (Source.readAt F path τ).run s=(.ok value,s) := by
-  have read : (Source.readCell F path : Source.EM E Γ _).run s=(.ok (wordValue path typed value),s) := by
-    simp only [Source.readCell,Source.Hoare.run_bind]
-    rw [show (Source.EM.st (E:=E) (Γ:=Γ)).run s=(.ok s.2,s) from rfl]
-    simp only [transient,↓reduceIte,found]
-    rfl
-  have cancel (type : Source.STy) (h : type=τ) : h ▸ (h.symm ▸ value)=value := by cases h; rfl
-  simp only [Source.readAt,Source.Hoare.run_bind,read,dif_pos typed]
-  exact congrArg (fun v : Source.Val E.layout τ => ((Except.ok v : Source.R (Source.Val E.layout τ)),s))
-    (cancel _ typed)
 
-theorem word_compiled_read (path : Source.SPath) (typed : E.cellTy path=τ)
-    (transient : E.transientRoot path=true) (F : Source.Fr) (key : Word)
-    (s : Source.EMState E Γ) (t : State) (relation : WordRepresents path typed key F.this s t) :
-    ∃ value : Source.Val E.layout τ, (Source.readAt F path τ).run s=(.ok value,s) ∧
-      value.word=some (t.bank F.this key) ∧
-      run F.this F.static (loadCode key) t=
-        .ok {t with machine := t.machine.push (.val (t.bank F.this key))} := by
-  obtain ⟨value,found,encoded⟩ := relation
-  exact ⟨value,word_read_actual path typed transient F s value found,encoded,load_code _ _ _ _⟩
 
 
 theorem word_end_represents (path : Source.SPath) (typed : E.cellTy path=τ)
@@ -91,23 +68,5 @@ theorem word_end_represents (path : Source.SPath) (typed : E.cellTy path=τ)
     exact default
   exact castDefault _ typed
 
-/-- Recommended Source-to-target entry: execute real context installation and
-actual code, rather than silently equating raw owner with machine.self. Caller
-machine restoration is valid for this transient-only body; G42 admission and
-fresh callee memory remain separate obligations. -/
-theorem word_framed_write (path : Source.SPath) (typed : E.cellTy path=τ)
-    (transient : E.transientRoot path=true) (F : Source.Fr) (normal : F.static=false)
-    (key : Word) (value : Source.Val E.layout τ) (word : Word) (encoded : value.word=some word)
-    (s : Source.EMState E Γ) (t : State) :
-    (Source.writeAt F path value).run s=
-      (.ok (),(s.1,wordSourceWrite path typed F.this value s.2)) ∧
-    (frameMachine F t.machine).self=addressWord F.this ∧
-    (frameMachine F t.machine).caller=addressWord F.sender ∧
-    (frameMachine F t.machine).callvalue=F.value ∧
-    callbackInFrame F (storeCode key word) t=.ok (write t F.this key word) ∧
-    WordRepresents path typed key F.this (s.1,wordSourceWrite path typed F.this value s.2)
-      (write t F.this key word) :=
-  ⟨word_write_actual path typed transient F normal value s,rfl,rfl,rfl,
-    framed_store F normal key word t,word_write_represents path typed key F.this value word encoded s t⟩
 
 end Solidity.Backend.Transient

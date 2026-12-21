@@ -55,8 +55,6 @@ def compiled (b : Nat) {C : Contract} {R : RefTy} (F : Frag (Parameters R)) :
  CompiledVal b F (decrement (C:=C) (R:=R)) :=
  ⟨_,.binary .sub rfl rfl _ _ _ _ (.core _ rfl) (.core _ rfl)⟩
 
-theorem public_selection (b : Nat) {C : Contract} {R : RefTy} (F : Frag (Parameters R)) :
- compileVal b F (decrement (C:=C) (R:=R))=some (compiled b F) := rfl
 
 def selected (b : Nat) {C : Contract} {R : RefTy} (F : Frag (Parameters R)) :
  Composition.Program (C:=C) b F (.cons (.assignLocal .here decrement) .nil) :=
@@ -187,8 +185,6 @@ def guardCompiled (b : Nat) {C : Contract} {R : RefTy} (F : Frag (Parameters R))
  CompiledVal b F (nonzero (C:=C) (R:=R)) :=
  ⟨_,.binary .gt rfl rfl _ _ _ _ (.core _ rfl) (.core _ rfl)⟩
 
-theorem public_guard_selection (b : Nat) {C : Contract} {R : RefTy} (F : Frag (Parameters R)) :
- compileVal b F (nonzero (C:=C) (R:=R))=some (guardCompiled b F) := rfl
 
 def descentCode {C : Contract} {R : RefTy} (b : Nat) (F : Frag (Parameters R)) (pointer : Nat) : List Instr :=
  [.loop (guardCompiled (C:=C) b F).code (activationCode (C:=C) b F pointer)]
@@ -232,14 +228,5 @@ theorem zero_turn {C : Contract} {R : RefTy} {L b frame : Nat} {F : Frag (Parame
  have guard := guard_run σ 0 W_pos counter base m repr
  simp only [loopTurn,guard,show decide (0<(0:Nat))=false from rfl,Machine.push,bword,Bool.false_eq_true,if_false,if_true]
 
-theorem decrement_failure {C : Contract} {R : RefTy} {L b frame : Nat} {F : Frag (Parameters R)}
- (σ : State C (Parameters R)) (base : Nat → Fin W) (m : Machine)
- (repr : StateRepr L b frame F σ base m) (source : (decrement (C:=C) (R:=R)).evalT σ=.error .revert) :
- run (selected (C:=C) b F).checked.code m=.revert := by
- rcases (compiled b F).cert.correct repr with ⟨v,w,evaluated,represented,actual⟩ | ⟨evaluated,actual⟩
- · rw [source] at evaluated
-   cases evaluated
- · change run (((compiled b F).code ++ [.mstore (cellOf b (.here : Idx (Parameters R) (.val .uint)))]) ++ []) m = _
-   rw [List.append_nil,Evm.run_append_revert actual]
 
 end Solidity.Backend.InternalFlow.RuntimeFrame.RecursiveActivation

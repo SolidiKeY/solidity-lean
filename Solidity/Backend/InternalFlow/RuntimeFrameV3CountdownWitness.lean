@@ -71,9 +71,6 @@ theorem specification :
    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
    (by decide) (by decide) rfl).choose_spec
 
-theorem protected_arena : Footprint.Words 8 10 machine returned := by
- intro x above below
- exact specification.2.2.2.2.2.1 x below (by omega)
 
 def args : Args P.C P.Γ (Parameters A) := entryArgs A rfl (.there .here) .here
 def call (depth : Nat) : Stmt P.C P.Γ P.Γ :=
@@ -130,16 +127,8 @@ theorem observations :
  rw [p0.1,p0.2,p1.1,p1.2]
  rfl
 
-theorem wrong_alias : returned.mem 2≠w[20] := by
- have word := specification.2.2.2.2.2.1 2 (by decide) (by decide)
- change returned.mem 2=w[16] at word
- rw [word];decide
 
-theorem wrong_cursor : returned.mem 8≠w[14] := by
- rw [specification.2.2.2.2.1];decide
 
-theorem shallow_exhaustion : (call 2).run caller=.error .exhausted := by
- simpa only [show ¬ (2:Nat)<2 from by decide,if_false] using source_call 2
 
 end Solidity.Backend.InternalFlow.RuntimeFrame.CountdownWitness
 

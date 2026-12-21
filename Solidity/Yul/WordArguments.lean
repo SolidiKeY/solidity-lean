@@ -135,43 +135,5 @@ theorem args_modal_iff {F n} (arity : Nat) (mode : Modality) (model : Model F) (
         exact ⟨max lastFuel restFuel,_,args_completed model args vars last rest lastRan restRan,done⟩
 
 
-theorem collected_at (arity : Nat) (read : Fin arity → Option Word) (values : Values arity)
-    (done : collectValues arity read = some values) (position : Fin arity) :
-    read position = some (values position) := by
-  induction arity with
-  | zero => exact Fin.elim0 position
-  | succ arity ih =>
-    change (do let last ← read (Fin.last arity)
-               let rest ← collectValues arity (fun i => read i.castSucc)
-               pure (appendArg last rest)) = some values at done
-    cases lastRan : read (Fin.last arity) with
-    | none => rw [lastRan] at done; cases done
-    | some last =>
-      rw [lastRan] at done
-      change (do let rest ← collectValues arity (fun i => read i.castSucc)
-                 pure (appendArg last rest)) = some values at done
-      cases restRan : collectValues arity (fun i => read i.castSucc) with
-      | none => rw [restRan] at done; cases done
-      | some rest =>
-        rw [restRan] at done
-        cases Option.some.inj done
-        apply Fin.lastCases (motive := fun i => read i = some (appendArg last rest i)) ?_ ?_ position
-        · simpa only [appendArg,Fin.lastCases_last] using lastRan
-        · intro i
-          simpa only [appendArg,Fin.lastCases_castSucc] using ih (fun i => read i.castSucc) rest restRan i
-
-/-- An incomplete operand prevents collection at that horizon. This does NOT
-assert divergence unless its caller proves incompletion for EVERY horizon. -/
-theorem evalArgs_none_at {F n arity} (fuel : Nat) (model : Model F)
-    (args : Fin arity → Term F n 1) (vars : Values n) (position : Fin arity)
-    (stuck : evalExpr fuel model.environment model.words (args position).code (args position).words vars = none) :
-    evalArgs fuel model arity args vars = none := by
-  cases ran : evalArgs fuel model arity args vars with
-  | none => rfl
-  | some values =>
-    unfold evalArgs at ran
-    have present := collected_at arity _ values ran position
-    rw [stuck] at present
-    cases present
 
 end Solidity.Yul.Logic

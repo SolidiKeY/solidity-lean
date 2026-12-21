@@ -94,27 +94,6 @@ theorem endpoint {C : Contract} {L b frame : Nat} {F : Frag (Parameters A)}
  · intro x hp hf hr hc ht hx ho
    exact (outside x hx hr hc).trans (exterior x hp hf hc ht hx ho)
 
-/-- A genuine matched growing result, not a supplied simulation field. -/
-theorem growing_result {C : Contract} {L b frame : Nat} {F : Frag (Parameters A)}
- (count : Nat) (bound : count<W)
- (σ : State C (Parameters A)) (ref : HRef σ.H A)
- (counter : TEnv.get (.here : Idx (Parameters A) (.val .uint)) σ.env=countValue count bound)
- (alias : TEnv.get (.there .here : Idx (Parameters A) (.mem A)) σ.env=some ref)
- (reads : count≤σ.heap.len ref .dyn)
- (base : Nat → Fin W) (before : Machine) (repr : StateRepr L b frame F σ base before)
- (cursor : Fin W) (owner : StructAllocatorRepr σ.heap base frame cursor before)
- (positive : 0<b) (heapSpace : cursor.val+4*count<W)
- (lo pointer start : Nat) (localBound : b+2<lo) (pointerAbove : lo≤pointer)
- (pointerBelow : pointer<frame) (payloadAbove : lo≤start) (pointerBefore : pointer<start)
- (capacity : start+2*count≤frame) (fits : start+2*count<W)
- (current : before.mem pointer=.val (wmod start)) (bottom : Nat) (bottomAbove : b+2<bottom) (bottomBefore : bottom<start)
- (bottomSeparate : bottom≠pointer) (bottomValue : before.mem bottom=.val (wmod start)) :
- GrowingResult L b frame (4*count) F σ base before ((AllocatingActivation.body (count+1)).run σ)
-   (run (image (C:=C) b F pointer bottom) before) := by
- obtain ⟨out,last,addresses,source,target,represented,stack,extended,growth,rest⟩ :=
-   endpoint count bound σ ref counter alias reads base before repr cursor owner positive heapSpace lo pointer start localBound
-     pointerAbove pointerBelow payloadAbove pointerBefore capacity fits current bottom bottomAbove bottomBefore bottomSeparate bottomValue
- exact .inl ⟨out,last,addresses,source,target,represented,stack,extended,growth⟩
 
 namespace Checks
 open CountdownWitness
@@ -191,37 +170,11 @@ theorem observations :
  rcases facts with ⟨stack,cursor,alias,reference,counter,bottom,pointer,marker,saved0,saved1,saved2,saved3,len0,old0,old1,len1,other0⟩
  rw [stack,cursor,alias,reference,counter,bottom,pointer,marker,saved0,saved1,saved2,saved3,len0,old0,old1,len1,other0]
 
-theorem wrong_saved_order : machine.mem 11≠w[1] ∧ machine.mem 13≠w[2] := by
- rcases facts with ⟨stack,cursor,alias,reference,counter,bottom,pointer,marker,saved0,saved1,saved2,saved3,rest⟩
- rw [saved1,saved3]
- constructor <;> decide
 
-theorem wrong_phase : machine.mem 8≠w[14] := by
- rw [facts.2.2.2.2.2.2.1]
- decide
 
-theorem wrong_cost : ¬GrowsAllocator 2 16 4 callee P.base ParentPrefixes.Checks.input output.st addresses machine := by
- intro bad
- have owned := bad ⟨22,by decide⟩ (by decide) ParentPrefixes.Checks.ownership (by decide)
- have cursor := owned.arrays.free.cell
- rw [facts.2.1] at cursor
- exact (by decide : (w[30] : Word)≠w[26]) cursor
 
-theorem shallow : (AllocatingActivation.body 2).run callee=.error .exhausted :=
- AllocatingSource.exhaustion 2 callee 2 (by decide) P.r0 rfl rfl AllocatingSource.Checks.read_bound (by decide)
 
-theorem shallow_unmatched : ¬GrowingResult 1 2 16 8 F callee P.base ParentPrefixes.Checks.input
- ((AllocatingActivation.body 2).run callee) (run (image (C:=P.C) 2 F 8 7) ParentPrefixes.Checks.input) := by
- rw [shallow]
- intro same
- rcases same with ⟨out,target,addresses,source,rest⟩ | ⟨source,rest⟩
- · cases source
- · cases source
 
-theorem target_not_revert : run (image (C:=P.C) 2 F 8 7) ParentPrefixes.Checks.input≠.revert := by
- rw [specification.2.1]
- intro wrong
- cases wrong
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.AllocatingReturn

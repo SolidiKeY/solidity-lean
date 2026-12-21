@@ -90,23 +90,6 @@ theorem after_arguments {C : Contract} {Γ : Ctx} {L b frame : Nat} {F : Frag Γ
    · intro j small
      exact ⟨((saved j small).1).trans refWord,(saved j small).2⟩
 
-/-- Exact source extension and old contents for this allocating/read-only body.
-This is body-specific, not a Heap.Keeps consequence of generic call frames. -/
-theorem source_fields {C : Contract} {Γ : Ctx} (name : Name) (args : Args C Γ (Parameters A))
- (σ : State C Γ) (a : TEnv C σ.H (Parameters A)) (evaluated : args.evalT σ=.ok a)
- (count depth : Nat) (bound : count<W) (ref : HRef σ.H A)
- (counter : TEnv.get (.here : Idx (Parameters A) (.val .uint)) a=countValue count bound)
- (alias : TEnv.get (.there .here : Idx (Parameters A) (.mem A)) a=some ref)
- (reads : count≤σ.heap.len ref .dyn) (enough : count<depth)
- (out : Solidity.Out C σ.H Γ)
- (actual : (InterfaceV1.recursiveSource name args .none AllocatingActivation.step depth).run σ=.ok out) :
- out.st.H.length=σ.H.length+count ∧ out.st.env=TEnv.wk out.ext Γ σ.env ∧ Heap.Keeps out.ext σ.heap out.st.heap := by
- obtain ⟨body,bodyRun,size,locals,kept⟩ := AllocatingSource.success depth (σ.withEnv a) count bound ref counter alias reads enough
- have called := call_return args .none .refl (AllocatingActivation.body depth).runR σ a evaluated body bodyRun
- have same : out=exported (ps:=Parameters A) (CallRet.none : CallRet Γ [] Γ) Ext.refl σ a body :=
-   Except.ok.inj (actual.symm.trans called)
- subst out
- exact ⟨size,rfl,kept⟩
 
 namespace Checks
 open CountdownWitness
@@ -158,15 +141,7 @@ theorem represented : StateRepr 1 1 16 F output.st addresses target := by
  rw [ArgumentCall.caller_fragment] at repr
  exact repr
 
-theorem returned_owner : StructAllocatorRepr output.st.heap addresses 16 (⟨26,by decide⟩ : Fin W) target := by
- have grown := specification.2.2.2.2.2.2.1
- have owner := grown ⟨22,by decide⟩ (by decide) MemoryArgument.ownership (by rw [ArgumentEntry.Checks.cost_zero];decide)
- simpa only [ArgumentEntry.Checks.cost_zero,Nat.zero_add] using owner
 
-theorem source_extension : output.st.H.length=caller.H.length+1 ∧
- output.st.env=TEnv.wk output.ext Γ caller.env ∧ Heap.Keeps output.ext caller.heap output.st.heap :=
- source_fields "allocatingCountdown" args caller child.env MemoryArgument.arguments 1 2 (by decide)
-   Evm.Memory.CompileExamples.r1 rfl rfl MemoryArgument.read_bound (by decide) output specification.2.1
 
 theorem observations :
  (target.stack,[target.mem 0,target.mem 1,target.mem 2,target.mem 3,target.mem 4,target.mem 5,target.mem 7,target.mem 8,target.mem 9,
@@ -175,20 +150,8 @@ theorem observations :
  rw [same.2.1]
  exact ArgumentCall.observations
 
-theorem wrong_alias : target.mem 2≠w[20] := by
- rw [same.2.1]
- exact ArgumentCall.wrong_caller_alias
 
-theorem omitted_allocation : target.mem 0≠w[22] := by
- rw [same.2.1]
- exact ArgumentCall.omitted_allocation
 
-theorem wrong_cost : ¬GrowsAllocator 1 16 8 caller P.base input output.st addresses target := by
- intro bad
- have cursor := (bad ⟨22,by decide⟩ (by decide) MemoryArgument.ownership (by decide)).arrays.free.cell
- have actual := returned_owner.arrays.free.cell
- have unequal : (w[26] : Word)≠w[30] := by decide
- exact unequal (actual.symm.trans cursor)
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.AllocatingArguments

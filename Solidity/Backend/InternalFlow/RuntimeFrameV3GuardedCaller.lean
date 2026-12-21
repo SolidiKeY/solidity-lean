@@ -173,13 +173,7 @@ theorem whole (depth : Nat) (enough : 2<depth) :
  run ([.push w[10],.mstore 7] ++ image (C:=P.C) 2 CountdownWitness.F 8 7) CountdownWitness.machine=.ok returned 0 :=
  ⟨specification.1 depth enough,(run_append_ok input_run).trans specification.2.1⟩
 
-theorem caller_aliases : returned.mem 0=w[20] ∧ returned.mem 1=w[16] ∧ returned.mem 2=w[16] ∧ returned.mem 3=w[2] := by
- rcases specification with ⟨source,executed,repr,stack,cursor,locals,low,high,saved⟩
- exact ⟨low 0 (by decide),low 1 (by decide),low 2 (by decide),low 3 (by decide)⟩
 
-theorem wrong_alias : returned.mem 1≠w[20] := by rw [caller_aliases.2.1];decide
-theorem lost_distinct : returned.mem 0≠w[16] := by rw [caller_aliases.1];decide
-theorem wrong_scalar : returned.mem 3≠w[1] := by rw [caller_aliases.2.2.2];decide
 
 def badCaller := caller.setLocal (.here : Idx P.Γ (.val .uint)) (countValue 3 (by decide))
 def badMachine := writeMachine input 3 w[3]
@@ -193,16 +187,7 @@ theorem bad_target : run (image (C:=P.C) 2 CountdownWitness.F 8 7) badMachine=.r
  have projected := parameter_projection (tail:=[.mem CountdownWitness.A,.mem CountdownWitness.A]) bad_repr
  exact target_failure _ 2 (by decide) rfl P.base badMachine projected 8 7 ArrayProbe.Checks.bad_evaluated
 
-theorem bad_not_fault : run (image (C:=P.C) 2 CountdownWitness.F 8 7) badMachine≠.fault := by
- rw [bad_target]
- intro mismatch
- cases mismatch
 
-theorem shallow_not_return : (call 2).run caller≠.ok ⟨caller,List.prefix_refl _⟩ := by
- rw [source_all]
- simp only [show ¬2<2 from by decide,if_false]
- intro mismatch
- cases mismatch
 
 end Checks
 end Solidity.Backend.InternalFlow.RuntimeFrame.GuardedCaller

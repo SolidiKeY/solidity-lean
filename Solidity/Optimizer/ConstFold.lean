@@ -23,33 +23,9 @@ def _root_.Solidity.Val.const? : {p : PrimTy} → Val C Γ p → Option p.Denote
   | _, .modular .. => none
   | _, .hash .. => none
 
-def _root_.Solidity.Simple.constView? : {p : PrimTy} → Simple C Γ p → Option p.Denote :=
-  fun {_} value => Simple.casesOn (motive := fun p _ => Option p.Denote) value
-    (fun {p} n h => some (PrimTy.ofLit p n h))
-    (fun b => some b)
-    (fun {_} _ => none)
-    (fun {_} _ _ => none)
 
-theorem _root_.Solidity.Simple.constView?_eq {p : PrimTy} (value : Simple C Γ p) :
-    value.constView? = value.const? := by
-  cases value <;> rfl
 
-def _root_.Solidity.Val.constView? : {p : PrimTy} → Val C Γ p → Option p.Denote :=
-  fun {_} value => Val.casesOn (motive_5 := fun p _ => Option p.Denote) value
-    (fun {_} s => s.constView?)
-    (fun {_} _ => none)
-    (fun {_ _} _ _ _ _ _ => none)
-    (fun {_ _} _ _ _ _ => none)
-    (fun {_} _ _ _ => none)
-    (fun {_} _ => none)
-    (fun {_ _} _ _ => none)
-    (fun {_ _} _ _ => none)
-    (fun _ _ _ _ => none)
-    (fun {_ _} _ _ _ => none)
 
-theorem _root_.Solidity.Val.constView?_eq {p : PrimTy} (value : Val C Γ p) :
-    value.constView? = value.const? := by
-  cases value <;> simp only [Val.constView?, Val.const?, Simple.constView?_eq]
 
 def litV : (p : PrimTy) → p.Denote → Val C Γ p
   | .bool, b => .simple (.bool b)
@@ -62,10 +38,6 @@ theorem litV_evalT (σ : State C Γ) : ∀ (p : PrimTy) (x : p.Denote),
   | .uint, _ => rfl
   | .int, _ => rfl
 
-theorem litV_const? : ∀ (p : PrimTy) (x : p.Denote), (litV p x : Val C Γ p).const? = some x
-  | .bool, _ => rfl
-  | .uint, _ => rfl
-  | .int, _ => rfl
 
 theorem const?_evalT (σ : State C Γ) {p : PrimTy} {v : Val C Γ p} {x : p.Denote}
     (h : v.const? = some x) : v.evalT σ = .ok x := by

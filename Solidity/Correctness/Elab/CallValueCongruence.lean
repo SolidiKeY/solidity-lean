@@ -6,35 +6,6 @@ open Solidity Semantics
 variable (C : Contract) [FreshNames]
 
 omit [FreshNames] in
-/-- Whole-run agreement is equality of the complete scoped computation. -/
-theorem Agree.eq {α : Type} {sc : ElabScope} {x y : ElabM α}
-    (h : Agree sc x y) : x sc = y sc := by
-  funext st m
-  exact h st m
-
-omit [FreshNames] in
-/-- Agreement transports exactly the successful outputs in both directions. -/
-theorem Agree.out_iff {α : Type} {sc : ElabScope} {x y : ElabM α}
-    (h : Agree sc x y) (a : α) : Out sc x a ↔ Out sc y a := by
-  unfold Out
-  rw [h.eq]
-
-omit [FreshNames] in
-/-- The branch compares its own statements at the production reader update. -/
-theorem elabBranchWith_agree (stmt stmt' : RawStmt → ElabM (SProg C))
-    (sc : ElabScope) (ss : List RawStmt)
-    (h : ∀ s ∈ ss, Agree { sc with top := false } (stmt s) (stmt' s)) :
-    Agree sc (elabBranchWith C stmt ss) (elabBranchWith C stmt' ss) := by
-  intro st m
-  have hs := elabStmtsPWith_agree C stmt stmt' { sc with top := false } ss h st m
-  change (do let ((P, s), n) ← elabStmtsPWith C stmt ss { sc with top := false } st m
-             pure ((P, (st.1, s.2)), n)) =
-    (do let ((P, s), n) ← elabStmtsPWith C stmt' ss { sc with top := false } st m
-        pure ((P, (st.1, s.2)), n))
-  rw [hs]
-
-/-- Exactly the callback-free production selection prefix, including the
-optional declaration and actual fresh capture. -/
 def callValueSelect (h : RawExpr) (args : List RawExpr)
     (res : Option (Var × PrimTy)) (resW : Nat) (resNew : Bool) :
     ElabM (Sum String (List RawStmt × ECtx)) := do
@@ -113,76 +84,5 @@ theorem callValueWith_eq_select (branch : List RawStmt → ElabM (SProg C))
   funext sc st m
   exact callValueWith_select C branch rc sc h args res resW resNew st m
 
-/-- Whole-run agreement restricted to the actual successful selection. -/
-theorem callValueWith_agree (branch branch' : List RawStmt → ElabM (SProg C))
-    (rc rc' : PanicProducerRec C) (sc : ElabScope) (h : RawExpr)
-    (args : List RawExpr) (res : Option (Var × PrimTy)) (resW : Nat) (resNew : Bool)
-    (hn : ∀ g, Out sc (callValueSelect C h args res resW resNew) (.inl g) →
-      Agree sc (do pure (← rc.elabCallRet g args res resW false false resNew false).1)
-        (do pure (← rc'.elabCallRet g args res resW false false resNew false).1))
-    (hb : ∀ ss Γ, Out sc (callValueSelect C h args res resW resNew) (.inr (ss, Γ)) →
-      Agree sc (branch ss) (branch' ss)) :
-    Agree sc (callValueWith C branch rc h args res resW resNew)
-      (callValueWith C branch' rc' h args res resW resNew) := by
-  intro st m
-  rw [callValueWith_select C branch rc sc h args res resW resNew st m,
-    callValueWith_select C branch' rc' sc h args res resW resNew st m]
-  apply agree_bind (agree_refl _ _) ?_ st m
-  intro selected ho
-  cases selected with
-  | inl g => exact hn g ho
-  | inr out =>
-    rcases out with ⟨ss, Γ⟩
-    unfold callValueSelected
-    apply agree_bind (hb ss Γ ho)
-    intro P _
-    exact agree_refl _ _
-
-/-- The actual assembled record used by `knotF` and `elabRecV2`: this
-supplies the `hv` invocation of `elabCallRetCore_agree` without a rank
-assumption. Only statements in the successfully selected list are compared. -/
-theorem callValue_callbacks_agree
-    (H K : RawExpr → ElabM (SProg C × RawExpr))
-    (S T : RawStmt → ElabM (SProg C)) (rc rc' : PanicProducerRec C)
-    (sc : ElabScope) (h : RawExpr) (args : List RawExpr)
-    (res : Option (Var × PrimTy)) (resW : Nat) (resNew : Bool)
-    (hn : ∀ g, Out sc (callValueSelect C h args res resW resNew) (.inl g) →
-      Agree sc (do pure (← rc.elabCallRet g args res resW false false resNew false).1)
-        (do pure (← rc'.elabCallRet g args res resW false false resNew false).1))
-    (hs : ∀ ss Γ, Out sc (callValueSelect C h args res resW resNew) (.inr (ss, Γ)) →
-      ∀ s ∈ ss, Agree {sc with top := false} (S s) (T s)) :
-    Agree sc
-      ((elabRecWithProducers C (elabRecWithCallbacks C H S (@rc.elabCallRet))
-        (panicProducerWithCallbacks C S (@rc.elabCallRet))).callValue h args res resW resNew)
-      ((elabRecWithProducers C (elabRecWithCallbacks C K T (@rc'.elabCallRet))
-        (panicProducerWithCallbacks C T (@rc'.elabCallRet))).callValue h args res resW resNew) := by
-  apply callValueWith_agree
-  · exact hn
-  · intro ss Γ ho
-    exact elabBranchWith_agree C S T sc ss (hs ss Γ ho)
-
-/-- The exact `hv` premise, for the real assembled records and original
-argument list, ready for `elabCallRetCore_agree`. -/
-theorem callValue_callbacks_hv
-    (H K : RawExpr → ElabM (SProg C × RawExpr))
-    (S T : RawStmt → ElabM (SProg C)) (rc rc' : PanicProducerRec C)
-    (sc : ElabScope) (args : List RawExpr)
-    (res : Option (Var × PrimTy)) (resW : Nat) (resNew : Bool)
-    (hn : ∀ h as, args = h :: as → ∀ g,
-      Out sc (callValueSelect C h as res resW resNew) (.inl g) →
-      Agree sc (do pure (← rc.elabCallRet g as res resW false false resNew false).1)
-        (do pure (← rc'.elabCallRet g as res resW false false resNew false).1))
-    (hs : ∀ h as, args = h :: as → ∀ ss Γ,
-      Out sc (callValueSelect C h as res resW resNew) (.inr (ss, Γ)) →
-      ∀ s ∈ ss, Agree {sc with top := false} (S s) (T s)) :
-    let lhs := elabRecWithProducers C (elabRecWithCallbacks C H S (@rc.elabCallRet))
-      (panicProducerWithCallbacks C S (@rc.elabCallRet))
-    let rhs := elabRecWithProducers C (elabRecWithCallbacks C K T (@rc'.elabCallRet))
-      (panicProducerWithCallbacks C T (@rc'.elabCallRet))
-    ∀ h as, args = h :: as →
-      Agree sc (lhs.callValue h as res resW resNew) (rhs.callValue h as res resW resNew) := by
-  intro lhs rhs h as he
-  exact callValue_callbacks_agree C H K S T rc rc' sc h as res resW resNew
-    (hn h as he) (hs h as he)
 
 end Solidity.ElabAgree
