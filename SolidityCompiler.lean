@@ -660,6 +660,8 @@ import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
 import Solidity.Taclets.Calls.Report
 import Solidity.Taclets.Calls.Settled
+import Solidity.Taclets.EvaluationOrder.Report
+import Solidity.Taclets.EvaluationOrder.Settled
 import Solidity.Theory.Progress.Program
 import Solidity.Tools.DiffTest
 import Solidity.Tools.FastMode.Engine
