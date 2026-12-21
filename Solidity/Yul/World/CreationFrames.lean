@@ -11,7 +11,6 @@ open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes Outcome)
 variable {D : Layout} {L T : Address → SPath → STy}
 
-/-- Existing typed account operation; no alternate account state. -/
 def creationNonceOp (creator : Address) : Op D L T :=
   .account creator (fun account => { account with nonce := account.nonce + 1 })
 
@@ -25,7 +24,6 @@ def prepareCreation (entry : ObservedEffects D L T) (creator : Address) :
       execution := entry.effects.execution.apply (creationNonceOp creator), returndata := [] } }
   else none
 
-/-- Exact account/trace preparation under the real nonce bound. -/
 theorem prepareCreation_exact (entry : ObservedEffects D L T) (creator : Address)
     (h : (entry.effects.execution.world.accounts creator).nonce < 2^64-1) :
     prepareCreation entry creator = some { entry with effects := { entry.effects with
@@ -46,8 +44,7 @@ theorem creationNonce_other (entry : ExecState D L T) (creator other : Address) 
     (entry.apply (creationNonceOp creator)).world.accounts other = entry.world.accounts other :=
   World.set_other _ h _
 
-/-- Constructor input context is EMPTY calldata, independently of raw initcode.
-The actual allocated address and creation value are explicit producer inputs. -/
+/-- Constructor input context is EMPTY calldata, independently of raw initcode. -/
 def constructorFrame (entry : ExecState D L T) (parent : CallFrame) (allocated : Address)
     (value : Word) : CallFrame := entry.enter allocated parent.this value [] false
 
@@ -91,8 +88,7 @@ theorem finishCreation_revert (prepared : ObservedEffects D L T) (frame : CallFr
     (finishObserved_revert prepared frame operations trace data).1
   exact he
 
-/-- Constructor failure restores the post-nonce entry; it must not roll back
-caller preparation. This conclusion retains the entire ordered trace. -/
+/-- Constructor failure restores the post-nonce entry; it must not roll back caller preparation. -/
 theorem failedCreation_keeps_nonce (entry : ObservedEffects D L T) (creator : Address)
     (h : (entry.effects.execution.world.accounts creator).nonce < 2^64-1)
     (prepared : ObservedEffects D L T) (hp : prepareCreation entry creator = some prepared)
@@ -124,12 +120,9 @@ structure CompletedCreation (D : Layout) (L T : Address → SPath → STy) where
   observed : ObservedEffects D L T
   returndata_eq : observed.effects.returndata = createReturnData initialization
 
-/-- Execute a constructor after caller preparation/admission, at the allocated
-address supplied by the creation producer. This is not the complete CREATE
-opcode: early funding/depth/resource checks, address selection, late collision failure,
-child allocation, lifecycle and code
-deposit are not silently delegated to assumptions. A missing producer result is
-an adapter refusal, not an EVM failure verdict. -/
+/-- Not the complete CREATE opcode: early funding/depth/resource checks, address selection, late
+collision failure, child allocation, lifecycle and code deposit are not silently delegated to
+assumptions. A missing producer result is an adapter refusal, not an EVM failure verdict. -/
 def initcodeAdapter {Memory : Type} (port : BytePort Memory) (invoke : InitcodePort D L T)
     (prepared : ObservedEffects D L T) (memory : Memory) (parent : CallFrame)
     (allocated : Address) (gas value offset size : Word) : Option (CompletedCreation D L T) :=

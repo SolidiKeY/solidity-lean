@@ -13,9 +13,7 @@ def computedOuterWrite {n k : Nat} (newer : Vector Word k) (i : Fin n)
   (pushPrefix newer.toList ++ (literalSum a b).code) ++
     (writeSlot ⟨k + i.val, accessible⟩ ++ popPrefix k)
 
-/-- The actual ADD result, including values greater than255, is stored into an indexed
-outer local. Newer locals are removed and the caller tail is retained exactly.
-This does not identify target words with Solidity narrow/dirty source locals. -/
+/-- This does not identify target words with Solidity narrow/dirty source locals. -/
 theorem computed_outer_write {n k : Nat} (locals : Vector Word n)
     (newer : Vector Word k) (i : Fin n) (accessible : k + i.val < 16)
     (a b : UInt8) (tail : Stack) :

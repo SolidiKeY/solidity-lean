@@ -2,7 +2,7 @@ import Solidity.Yul.World.Adapters
 import Solidity.Backend.Environment.ByteConstants
 
 /-! Concrete consumer instance for the existing target byte-memory functions.
-This reuses their implementation, not a second memory semantics. A VY2 source
+This reuses their implementation, not a second memory semantics. A source
 view adapter and layout/ownership/writeback agreement are still required.
 -/
 namespace Solidity.Yul.World.TargetMemory
@@ -28,7 +28,6 @@ theorem store_exact (memory : Memory) (offset : Word) (bytes : Bytes)
     port.store memory offset bytes = some (writeBytes memory offset.val bytes) := by
   simp only [port, h, ↓reduceIte]
 
-/-- Now an actual memory readback, using the existing implementation's theorem. -/
 theorem copy_readback {D : Solidity.Source.Layout} {L T : Solidity.Roadmap.Address → Solidity.Source.SPath → Solidity.Source.STy}
     (entry : Effects D L T) (memory : Memory) (destination source size : Word) (bytes : Bytes)
     (hs : returnWindow entry.returndata source.val size.val = some bytes)
@@ -38,7 +37,6 @@ theorem copy_readback {D : Solidity.Source.Layout} {L T : Solidity.Roadmap.Addre
   rw [copyReturndata_exact _ _ _ _ _ _ _ hs, store_exact _ _ _ hd]
   simp only [Option.map_some, Solidity.Backend.Environment.read_written]
 
-/-- Outside the actually copied bytes, the existing memory really is unchanged. -/
 theorem copy_frame {D : Solidity.Source.Layout} {L T : Solidity.Roadmap.Address → Solidity.Source.SPath → Solidity.Source.STy}
     (entry : Effects D L T) (memory : Memory) (destination source size : Word) (bytes : Bytes) (i : Nat)
     (hs : returnWindow entry.returndata source.val size.val = some bytes)
@@ -48,7 +46,6 @@ theorem copy_frame {D : Solidity.Source.Layout} {L T : Solidity.Roadmap.Address 
   rw [copyReturndata_exact _ _ _ _ _ _ _ hs, store_exact _ _ _ hd]
   simp only [Option.map_some, Solidity.Backend.Environment.writeBytes_frame _ _ _ _ outside]
 
-/-- A call output is bounded by the actual returned bytes, not its capacity. -/
 theorem output_frame (memory : Memory) (destination : Word) (data : Bytes) (capacity i : Nat)
     (hd : destination.val + (callOutput data capacity).length ≤ 2^256)
     (outside : i < destination.val ∨ destination.val + min capacity data.length ≤ i) :

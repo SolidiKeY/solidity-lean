@@ -2,7 +2,7 @@ import Solidity.Frontend.LiteralGrammarH28.EncodingValue
 
 /-! # Byte shape and value recovery of unicode escapes
 
-Backfill for the literal grammar lane. A `\uHHHH` escape names a code point
+A `\uHHHH` escape names a code point
 below 65536; the original arithmetic (`utf8`, related independently by
 `CodepointBytes`) emits a lead byte and continuation bytes with the UTF-8 bit
 patterns, never an overlong form, and the code point is recoverable from the
