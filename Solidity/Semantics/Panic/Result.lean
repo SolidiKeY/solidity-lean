@@ -3,8 +3,6 @@ import Solidity.Semantics.Run
 /-!
 # Panic-carrying typed results
 
-A parallel result interface; the existing `THalt`, `TRes` and run are unchanged.
-Origins are parameters, independent of the later typed-origin implementation.
 Successes retain their entire type (including `Out` or `Grew` and their proofs).
 The projection below forgets information in one result. It is not a theorem
 relating the old and new interpreters: a self-call's catch can observe a changed
