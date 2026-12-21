@@ -953,4 +953,52 @@ example : Scalar.dec (.uint 1) (read fragmentWorld ⟨slotM (u 3), 31, 1⟩) = 9
   rw [e3] at h3; rw [e5] at h5
   exact ⟨h3, h5⟩
 
+/-! The second fragment: the roots of `uint8 a; int16 s; mapping(uint8 => uint16) m;
+uint8[] xs;` holding `a = 7`, `s = -2`, `m[3] = 9`, from its storage and `packedLayout`
+(`xs`, an array, is left out). -/
+
+private def fragC : Contract :=
+  { vars := [("a", .prim .uint), ("s", .prim .int), ("m", .ref (.mapping .uint (.prim .uint))),
+      ("xs", .ref (.array (.prim .uint)))],
+    widths := [("a", 8), ("s", 16), ("m{}", 8), ("m[]", 16), ("xs[]", 8)] }
+
+private def fragStorage : Storage fragC :=
+  .cons (.prim (u 7)) (.cons (.prim (p := .int) ⟨-2, by decide⟩)
+    (.cons (.map (.cons (u 3) (.prim (u 9)) .nil) (.prim (u 0))) (.cons (.array .nil .nil (by decide)) .nil)))
+
+private def describe : Root → Scalar × Nat × Nat
+  | .value s _ slot start => (s, slot, start)
+  | .mapping s _ slot => (s, slot, 32)
+
+-- `a` at cell 31 and `s` at cells 29-30 of slot 0; `m` at slot 1 with `uint16` values.
+#guard (contractRoots fragC fragStorage).map describe == [(.uint 1, 0, 31), (.int 2, 0, 29), (.uint 2, 1, 32)]
+
+-- A `bytes4`-keyed mapping is left out: its key hashes left-aligned, not as a number.
+#guard (rootOf [("k{}#bytes", 4)] [⟨"k", 3, 0, 32, .null⟩] "k" (.ref (.mapping .uint (.prim .uint)))
+  (.map .nil (.prim (u 0)))).isNone
+
+#guard obligations toyHash (contractRoots fragC fragStorage) ==
+  [((⟨0, 31, 1⟩ : RLoc), [7]), ((⟨0, 29, 2⟩ : RLoc), [255, 254]),
+   ((⟨toyHash (keyWord (K := .uint) (u 3) ++ be 32 1), 30, 2⟩ : RLoc), [0, 9])]
+
+-- Widths give the scalar: an address 20 bytes, an enum one, a missing row a word; a
+-- `bytesN` is not a number.
+#guard [scalarOf [("d#address", 20)] "d" .uint, scalarOf [("e#enum", 1)] "e" .uint,
+  scalarOf [] "w" .int, scalarOf [("b#bytes", 4)] "b" .uint] ==
+  [some (.uint 20), some (.uint 1), some (.int 32), none]
+
+example (w : List (Name × Nat)) (path : String) (p : PrimTy) (s : Scalar) (h : scalarOf w path p = some s) :
+    Solidity.Tools.DifferentialObservationV2.Layout.valueBytes w path p = some s.bytes :=
+  scalarOf_bytes w path p s h
+
+/-- R7 for a contract's fragment roots, from R1, R2 and the stated premises. -/
+example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
+    (r1 : R1 W (obligations H (contractRoots C st))) (r2 : R2 W (obligations H (contractRoots C st)))
+    (ks : KeccakSeparated (fragmentPaths H (contractRoots C st)) (obligations H (contractRoots C st)))
+    (ir : InRanges (contractRoots C st)) (dz : DefaultsZero (contractRoots C st))
+    (p : FPath (contractRoots C st)) :
+    p.1.1.scalar.dec (read W ⟨(p.1.1.place H p.1.2).1, (p.1.1.place H p.1.2).2, p.1.1.scalar.bytes⟩) =
+      (p.1.1.find p.1.2).getD 0 :=
+  fragmentReadCorrespondence H _ W r1 r2 ks ir dz p
+
 end Solidity.Examples.DifferentialObservationV2.ReadCorrespondenceControls
