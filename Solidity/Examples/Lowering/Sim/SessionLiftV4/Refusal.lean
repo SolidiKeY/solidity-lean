@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.SessionLiftV4.HashFree
+import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 import Solidity.Source.SessionExamples
 
 /-! The refusals of `SessionLiftV4` on the `spin` contract of

@@ -1,8 +1,11 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightPushTuple
+import Solidity.Source.AssumptionV2.Recursive
+import Solidity.Correctness.Lowering.Total.Contract
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
 import Solidity.Tools.Run
 
 /-! Controls for the push, delete and tuple execution equations
-(`Correctness/Lowering/Total/Pipeline/Simulation/StraightPushTuple.lean`).
+(Correctness/Lowering/Total/Pipeline/Simulation/StraightPushTuple.lean (deleted; no longer checked)).
 
 Each program is elaborated by the production lowering (`sol[…]{ … }`) and run
 typed from `State.exampleStore` (`Prog.runT`).  An empty `pop` and a checked

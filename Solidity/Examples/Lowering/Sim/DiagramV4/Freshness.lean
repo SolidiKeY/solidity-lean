@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Sim.Match.DiagramV4.Freshness
 import Solidity.Examples.Lowering.Sim.CheckedOverflowV4
 import Solidity.Examples.Lowering.Sim.ConstructorV4
 import Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor

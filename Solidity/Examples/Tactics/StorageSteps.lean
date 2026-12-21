@@ -1,6 +1,5 @@
 import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
-import Solidity.Calculus.Sequents
 import Solidity.Tools.Inspect
 
 /-!
@@ -19,7 +18,7 @@ is a theorem `⊨ᶠ dl!{ … }`, proved one of two ways:
   `unfold r` for Steps 1 and 2, `update r` for Step 3, `empty` for
   `emptyModality`, `intro` for a precondition.  Put the cursor after an `apply`
   to see the next line as a sequent `dl{ Γ ⟹ φ }`, which the headline states
-  as a checked line, `show sequent!{ Γ ⟹ φ }` (`Calculus/Sequents.lean`).
+  as a checked line, `show sequent!{ Γ ⟹ φ }` (Calculus/Sequents.lean (deleted; no longer checked)).
   `sol_leaf` leaves the
   calculus, the sequent as `⊨ᶠ ψ` with `ψ` scoped, for `sol_close`.  The
   headline is proved both ways.

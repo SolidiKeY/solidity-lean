@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Sim.Match.CalleeResidualV4
 import Solidity.Examples.Lowering.Sim.ConstructorV4
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 

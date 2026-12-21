@@ -1,4 +1,6 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation.EmptyCallerInitial
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 namespace Solidity.Examples.Correctness.Lowering.EmptyCallerInitial
 

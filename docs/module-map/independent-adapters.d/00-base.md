@@ -26,9 +26,6 @@
 | `Backend/InternalFlow/RuntimeFrameV3*` | Version-3 runtime frames: allocating, argument, guarded, recursive and unwinding call producers over actual execution. |
 | `Backend/StructuredFlow/BranchSelector.lean`, Backend/StructuredFlow/ExitSelector.lean (deleted; no longer checked), `Backend/StructuredFlow/CoreScopes.lean`, `Backend/StructuredFlow/CoreSequence.lean` | Target branch/exit selectors and core-compiler scope adapters ([roadmap-g36-structured-flow](../feature-work/roadmap-g36-structured-flow.md)). |
 | `Backend/StructuredFlow/{Branch,Exit,CoreScope,CoreSequence}Controls.lean` | Concrete selector, exit and scope controls. |
-| `Backend/InternalDispatch.lean`, `Backend/InternalDispatch/Typed.lean`, `Backend/InternalDispatch/Agreement.lean`, `Backend/InternalDispatch/Chain.lean` | Typed dispatch tables, full-signature checks and the typed equality-guard chain (not emitted bytecode). |
-| `Backend/InternalDispatch/FrozenV1.lean`, `Backend/InternalDispatch/FrozenV2.lean`, `Backend/InternalDispatch/FrozenV3.lean` | Dispatch consumers of the frozen P1 v1–v3 `Pending*` families; v3 transports an approved input through profile agreement and coverage. |
-| `Backend/InternalDispatch/Controls.lean`, `Backend/InternalDispatch/FrozenV1Controls.lean`, `Backend/InternalDispatch/FrozenV2Controls.lean`, `Backend/InternalDispatch/FrozenV3Controls.lean` | Source-backed selector controls and refusals; empty-domain refusal for v3. |
 ## P9 checked call graphs and Source preservation/progress
 See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [source-preservation-allocations.md](../feature-work/source-preservation-allocations.md) and [source-progress-checked.md](../feature-work/source-progress-checked.md).
 
@@ -56,7 +53,6 @@ See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [sourc
 | `Source/FailureResources.lean` | Failure-point bound algebra; `no_horizon_retraction`; not wired into execution. |
 | `Lowering/P8b/Frozen.lean`, `Lowering/P8b/P8aInterface.lean` | Frozen P8b consumer signatures over `Lowering` and P8a `Producer`; model instance `planLowering` in `P8/PlanWitness.lean`. |
 | `Lowering/P8b/Domain.lean` | Structural pass/dom/agrees for a given emitter; `assemble`; wrong-emitter refutation. |
-| `Lowering/P8b/Controls.lean` | Toy identity certificate, wrong-emitter refusal, loop divergence. |
 | `Backend/FailurePaths/{CheckedGuards,CheckedGuardsControls,FramedEmission,FramedEmissionControls,Guard*,LocalGuardSelection,LocalGuardSelectionControls,Logical*,ReasonCodec,ReasonCodecControls,Relational*,RuntimeGuard,RuntimeGuardControls,TransientCallback,TransientComposition,TransientSharing,TransientSharingControls}` | Failure-path checkpoints for internal calls and storage reads; scope and retained premises are stated in each module. |
 | `Backend/Executable/{ConstructorArgumentObservations,ConstructorLocalArguments}` | Bounded checkpoint; typed scope and retained premises are in the module. |
 | `Backend/StructuredFlow/{MappedCondition,MappedConditionControls}` | Bounded checkpoint; typed scope and retained premises are in the module. |
@@ -85,12 +81,10 @@ See [p9-checked-callgraphs.md](../feature-work/p9-checked-callgraphs.md), [sourc
 | `Backend/CalldataPackets/RawAddress/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Frontend/SolcJson/IrImport.lean` | Extractor reproduces an already-given lookup selection; no completeness of selectContract against lookup. |
 | `Backend/CalldataPackets/RawUintN/Controls.lean` | Raw uintN[] calldata-to-memory decoding controls (no masking, dirty/truncated entries, uint248 top), no storage content. |
-| `Calculus/FixedArrayFloor.lean` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/CalldataPackets/RawBool/{Controls,Execution}` | Bounded checkpoint; typed scope and retained obligations are stated in the module. |
 | `Backend/PrimitivePackets/SignedCast/CastSource.lean` | Existing Source local signed casts at all approved byte widths, retaining the exact input state. |
 | `Backend/PrimitivePackets/SignedCast/Selected.lean` | Total public compiler selection at all approved signed byte widths, with no supplied certificate. |
 | `Backend/PrimitivePackets/SignedCast/Target.lean` | Selected intrinsic execution with complete caller frame and separate SIGNEXTEND/Source-wrap equality. |
 | `Backend/PrimitivePackets/SignedCast/Agreement.lean` | Source origin through selected code under explicit initial local-family and full representation premises. |
-| `Backend/PrimitivePackets/SignedCast/CastControls.lean` | Populated narrowing/widening, boundary, both-pipeline and wrong-width/index/tail controls. |
 
 

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Expression
+import Solidity.Source.AssumptionV2.ExpressionTraversal
 
 /-! Kernel-reduced controls exercise selected expression paths, receipt identity,
 and a finite-exhaustion comparison in the unchanged recursive evaluator. -/

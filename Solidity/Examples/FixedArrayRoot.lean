@@ -1,4 +1,3 @@
-import Solidity.Calculus.FixedArrayRoot
 import Solidity.Examples.FixedArrayFloor
 import Solidity.Examples.DecisionArrayGaps
 

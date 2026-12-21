@@ -1,4 +1,7 @@
-import Solidity.Correctness.Elab.KnotV2Assembled
+import Solidity.Correctness.Lowering.Sim.Match.CompositionV2
+import Solidity.Syntax.Elab.KnotV2
+import Solidity.Correctness.Elab.Total
+import Solidity.Correctness.Elab.StmtCongruence
 
 /-! Controls for the measured assembled induction, at the landed candidate
 measure `ElabV2.rank C` (`rankV3` is not yet a definition on master). -/

@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarLookup
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
 /-! Non-head scalar conversion, first-match shadowing and admitted parsed-name aliases. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarLookup
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

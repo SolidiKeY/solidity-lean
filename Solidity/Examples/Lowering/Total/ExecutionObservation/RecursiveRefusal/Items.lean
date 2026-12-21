@@ -1,4 +1,6 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceiptPropagation
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation.RecursiveRefusal.Items
 open Solidity.Source Solidity.Source.AssumptionV2 Solidity.Source.AssumptionV2.Traversal

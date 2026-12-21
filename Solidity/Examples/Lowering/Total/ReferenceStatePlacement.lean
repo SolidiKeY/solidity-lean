@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.ReferenceStatePlacement
+import Solidity.Correctness.Lowering.Total.ConstructorPlacement
 
 /-! Reference state roots and the constructor in assembled function units:
 mixed primitive/reference roots, root and initializer order, explicit and

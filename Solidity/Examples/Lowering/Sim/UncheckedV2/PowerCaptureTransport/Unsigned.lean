@@ -1,4 +1,8 @@
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.Unsigned
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
+import Solidity.Lowering.G16.Arithmetic
+import Solidity.Lowering.G16.UnsignedQuotRem
+import Solidity.Lowering.V07.P12ContextExtension
+import Solidity.Lowering.V07.SignedNegation
 
 /-! Kernel execution controls, not public elaborator receipts. -/
 namespace Solidity.Examples.Lowering.Sim.UncheckedV2.PowerCaptureTransport.Unsigned

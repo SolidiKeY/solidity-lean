@@ -206,7 +206,7 @@ loopEntry is full-pipeline Succeeds, association is independent Spells, and Full
 
 ### Every SemanticAdapter clause
 
-In `Solidity/Correctness/Lowering/Total/SemanticAdapter.lean`, DraftV3 Policy has rich observation and consistency. Policy.language retains all legacy allowed/resource/forward/guard fields; comparison.Dom=True. CoupledRefinement retains legacy PassCorrect, rich Cert using its environment abstraction, and exact need/resource-translation equality. Both refinement directions remain obligations.
+In Solidity/Correctness/Lowering/Total/SemanticAdapter.lean (deleted; no longer checked), DraftV3 Policy has rich observation and consistency. Policy.language retains all legacy allowed/resource/forward/guard fields; comparison.Dom=True. CoupledRefinement retains legacy PassCorrect, rich Cert using its environment abstraction, and exact need/resource-translation equality. Both refinement directions remain obligations.
 
 Specification fixes source/target rich policies and independent Source-only exhausted predicate. Matches maps target exhaustion to this predicate; all other target results require its negation and frozen Final. SimulatesAt quantifies **all** Source executions, with only related-local/global premises, and eventual matching. Bound requires each decoded successful pipeline to have positional simulation plus coupled refinement whose environment abstraction relates every target state to its Source state.
 
@@ -490,7 +490,7 @@ completed semantic theorem is strengthened by pretending these gaps are absent.
 
 ## SemanticAdapter clause formulas
 
-All paths here refer to `Solidity/Correctness/Lowering/Total/SemanticAdapter.lean`.
+All paths here refer to Solidity/Correctness/Lowering/Total/SemanticAdapter.lean (deleted; no longer checked).
 The following expands the retained field-name inventory; these are universally
 quantified obligations on fixed parameters, not extra per-execution assumptions.
 V3 was introduced at `e27631077bb2d8576076fedda92b8ece3db7f592`, the annotation

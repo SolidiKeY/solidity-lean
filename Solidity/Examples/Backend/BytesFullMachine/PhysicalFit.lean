@@ -1,5 +1,11 @@
 import Solidity.Backend.CompilerTotal
-import Solidity.Backend.Passes.Bytes.FullMachine.PhysicalFit
+import Solidity.Storage.Representation.Transport
+import Solidity.Backend.Passes.Bytes.Stage
+import Solidity.Yul.World.LoadV2Port
+import Solidity.Backend.Passes.ClosedValues
+import Solidity.Evm.MachineV3
+import Solidity.Backend.MemoryOps.PhysicalByteJournal
+import Solidity.Backend.Failure.Correct
 
 /-!
 # Checks of the physical-fit layout facts and their coverage boundary

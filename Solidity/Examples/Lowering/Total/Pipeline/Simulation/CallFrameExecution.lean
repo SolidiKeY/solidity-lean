@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameExecution
+import Solidity.Source.AssumptionV2.Recursive
+import Solidity.Semantics.Run
 
 /-! Kernel-checked controls for the internal-call frame equations: a single
 return, an early return, several return slots and a halting callee, on the

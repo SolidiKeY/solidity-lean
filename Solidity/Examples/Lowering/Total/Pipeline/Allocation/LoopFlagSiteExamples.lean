@@ -1,6 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.SpineReceipts
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Receipts
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Origins
+import Solidity.Correctness.Lowering.Total.Production
 
 namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSiteExamples
 

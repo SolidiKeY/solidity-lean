@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Occurrence
+import Solidity.Syntax.Elab.Arms
 
 namespace Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotLaws.Names
+import Solidity.Syntax.Elab.KnotV2
 
 /-! Checks for measured naming projections, dependent receivers, and the stable
 call-return clause with every argument. -/

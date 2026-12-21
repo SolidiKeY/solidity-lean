@@ -1,4 +1,6 @@
-import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
 
 namespace Solidity.Examples.ElabTotal.HoistCompoundAssignmentEntry
 

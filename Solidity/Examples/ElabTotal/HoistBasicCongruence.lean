@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.HoistBasicCongruence
+import Solidity.Correctness.Elab.HoistCongruence
 
 /-! Guards at the operand, ordered arguments, and generated call. -/
 namespace Solidity.Examples.ElabTotal.HoistBasicCongruence

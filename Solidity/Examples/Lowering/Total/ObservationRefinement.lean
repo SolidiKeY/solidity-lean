@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.ObservationRefinement
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 namespace Solidity.Examples.Lowering.Total.ObservationRefinement
 

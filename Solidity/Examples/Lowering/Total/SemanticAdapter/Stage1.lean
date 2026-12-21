@@ -1,5 +1,5 @@
-import Solidity.Correctness.Lowering.Total.SemanticAdapter.Stage1
-import Solidity.Correctness.Lowering.Total.RecursiveObservationRefinement
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 /-! Interface checks for the Stage 1 policy statement. The landed annotated,
 recursive and intrinsic policies discharge their side laws with the existing

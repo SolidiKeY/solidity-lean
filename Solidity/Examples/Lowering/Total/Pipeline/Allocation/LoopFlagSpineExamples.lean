@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.SpineReceipts
+import Solidity.Correctness.Lowering.Total.Production
 
 namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopFlagSpineExamples
 

@@ -1,5 +1,4 @@
 import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
-import Solidity.Syntax.Elab.CallFrameProducerV2
 
 /-! Compatibility and initial-matching contract checks, frame controls and
 complete producer-state erasure and ordinary coverage. Recursive coverage and caller provenance remain open. -/

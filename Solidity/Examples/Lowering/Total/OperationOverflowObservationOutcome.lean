@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ObservationOutcome
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowObservationOutcome
 

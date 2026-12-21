@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtDeclarations
+import Solidity.Correctness.Lowering.Total.Production
+import Solidity.Goals.ElabTotal
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
 /-! Concrete controls for the total statement arm, not the public partial knot.

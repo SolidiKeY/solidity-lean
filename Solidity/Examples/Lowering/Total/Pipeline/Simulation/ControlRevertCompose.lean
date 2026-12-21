@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlRevertCompose
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Source.AssumptionV2.Execution
 
 /-! Payload and capture controls. These kernel proofs concern the intrinsic
 model, not external EVM execution or the actual production lowering endpoint. -/

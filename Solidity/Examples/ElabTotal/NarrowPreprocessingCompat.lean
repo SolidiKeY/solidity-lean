@@ -1,4 +1,3 @@
-import Solidity.Syntax.Elab.NarrowPreprocessingCompat
 import Solidity.Syntax.Elab.MeasureV3.Foundation
 
 /-! Controls for the default-shape narrow bounds at custom and default fresh names. -/

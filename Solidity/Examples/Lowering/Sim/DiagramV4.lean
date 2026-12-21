@@ -2,7 +2,6 @@ import Solidity.Examples.Lowering.Sim.OrdinaryCalleeV4
 import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 import Solidity.Examples.Lowering.Sim.CheckedOverflowV4
 import Solidity.Examples.Lowering.Sim.ConstructorV4
-import Solidity.Correctness.Lowering.Sim.CoverageV3.Loop
 
 namespace Solidity.Examples.Lowering.Sim.DiagramV4
 open Solidity.Correctness.Lowering

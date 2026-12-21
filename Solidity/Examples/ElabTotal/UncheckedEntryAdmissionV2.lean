@@ -1,8 +1,8 @@
-import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Syntax.Checked
 import Solidity.Semantics.Run
 import Solidity.Syntax.Elab.Stmt
-import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 import Solidity.Syntax.Elab.UncheckedEntryV2
 import Solidity.Goals.LoweringDiagramV3
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings

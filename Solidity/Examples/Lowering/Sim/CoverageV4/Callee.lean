@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.CoverageV4.Callee
+import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 
 namespace Solidity.Examples.Lowering.Sim.CoverageV4.Callee
 

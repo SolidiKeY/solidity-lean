@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.RegisteredCalls
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.CalleeInference
 
 /-! Registered calls retain raw arguments, first-match refusal, and live Source
 lookup. These kernel-reduced examples check syntax and inference, not execution

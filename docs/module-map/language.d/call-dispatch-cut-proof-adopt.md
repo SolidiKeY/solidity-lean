@@ -1,2 +1,0 @@
-| `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional.lean` | Reached-site cut agreement for the memory, function-value, internal and external dispatch premises of `elabCallRetCore_agree`, at an arbitrary well-founded measure; decreases are required only after successful prefixes. |
-| `Solidity/Correctness/Elab/KnotStable/CallDispatchConditional/Checks.lean` | Check that `dispatch_premises_cut` feeds `elabCallRetCore_agree` unchanged. |

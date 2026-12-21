@@ -1,6 +1,7 @@
 import Lean.Elab.Term
 import Lean.Util.CollectAxioms
-import Solidity.Source.AssumptionV2.EventApproximation.Expressions
+import Solidity.Source.AssumptionV2.Stability
+import Solidity.Source.AssumptionV2.Provenance
 import Solidity.Source.SemanticsExamples
 
 namespace Solidity.Examples.Source.AssumptionV2EventExpressions

@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.KnotLaws.Induction
+import Solidity.Syntax.Elab.KnotV2
+import Solidity.Goals.ElabTotal
 
 /-! Measured induction at a refusing measure and at the candidate call rank. -/
 namespace Solidity.Examples.ElabTotal.KnotLaws.Induction

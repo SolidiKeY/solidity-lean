@@ -1,4 +1,3 @@
-import Solidity.Calculus.DecisionNegativeInstantiation
 import Solidity.Examples.DecisionArrayGaps
 
 /-!

@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Total.StructUnit
 import Solidity.Examples.Lowering.Total.ReferenceStatePlacement
 
 /-! Struct declarations, reference roots, the constructor and functions in one unit:

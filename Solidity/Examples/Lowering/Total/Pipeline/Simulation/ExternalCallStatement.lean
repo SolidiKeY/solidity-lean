@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
+import Solidity.Source.AssumptionV2.Recursive
+import Solidity.Correctness.Lowering.Total.Contract
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
 
 /-! Controls for the exact `try` and `send` equations: the intrinsic probe has one
 distinguishable clause per outcome; the Source controls take outcomes as hypotheses. -/

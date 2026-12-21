@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter
 import Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases
 
 namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.LoopCounterExamples

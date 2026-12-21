@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.Stmt.Main
+import Solidity.Correctness.Lowering.Unchecked.Relation
 import Solidity.Correctness.Lowering.Sim.Stmt.Framed
 
 /-!

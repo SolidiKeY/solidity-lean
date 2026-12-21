@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
+import Solidity.Source.Session
 
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation.SourceRollbackAdequacy
 open Solidity.Source

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation
+import Solidity.Syntax.Elab.Values
 
 /-! Logical state-transition checks, not successful-pipeline coverage. -/
 namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation

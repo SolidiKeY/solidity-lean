@@ -1,4 +1,9 @@
-import Solidity.Correctness.Lowering.Total.Versions.AddressEnvironment
+import Solidity.Correctness.Lowering.Total.Decode.Casts
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
+import Solidity.Lowering.V07.AddressConversions
 
 namespace Solidity.Examples.Lowering.Total.AddressEnvironment
 open Solidity.Correctness.Lowering.Total

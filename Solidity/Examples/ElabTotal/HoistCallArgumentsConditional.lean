@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 
 /-! Controls for the production argument-preparation route. The hooks model
 elaborator callbacks, not execution of the emitted program or EVM bytecode. -/

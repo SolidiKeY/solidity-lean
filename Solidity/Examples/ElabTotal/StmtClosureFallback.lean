@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.StmtClosureFallback
+import Solidity.Correctness.Elab.StmtCongruence
+import Solidity.Syntax.Elab.Stmt
 
 namespace Solidity.Examples.ElabTotal.StmtClosureFallback
 

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Receipts
+import Solidity.Correctness.Lowering.Total.Production
 
 /-! Native consumers of the actual local loop-flag transition laws.
 These checks retain arbitrary caller state and exercise noncanonical reuse. -/

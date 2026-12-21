@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Decode.FullDomain.RecordedThunk
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
+import Solidity.Goals.ElabTotal
 import Solidity.Correctness.Lowering.Total.Decode.Callee.Units
 
 /-! Controls for recorded frames on hand-built `RecursiveFrameInput.scope` values:

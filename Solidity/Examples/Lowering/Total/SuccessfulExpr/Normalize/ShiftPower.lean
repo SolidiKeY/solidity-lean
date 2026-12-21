@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.CalleeInference.Dispatch
+import Solidity.Correctness.Lowering.Total.CalleeSelection
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
 
 /-! Ordinary shift/power normalization fixtures with actual inference, full mode/state behavior and refusal boundaries. -/
 

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Subframes
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowSubframes
 

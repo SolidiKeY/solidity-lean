@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Tuple
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
 
 /-! Tuple-rooted scalar initializers in `uint256 x; bool b;`: the paren form `(e)` infers
 from its child at predecessor fuel and is decided by the child's type; `()`, holes and

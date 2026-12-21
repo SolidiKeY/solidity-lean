@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.ValuesV2
+import Solidity.Syntax.Elab.Values
 
 namespace Solidity.Examples.Syntax.Elab.ValuesV2
 

@@ -1,4 +1,4 @@
-import Solidity.Calculus.DecisionGivenHeapComputedBoundary
+import Solidity.Calculus.DecisionUIntGrammar
 import Solidity.Calculus.Surface
 import Solidity.Examples.DecisionGapData
 

@@ -1,4 +1,8 @@
-import Solidity.Correctness.Elab.UncheckedNegationEntryV2.Output
+import Solidity.Semantics.Run
+import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Final
 
 /-! Symbolic controls for the additive functional boundary; no recursive public
 entry, Source simulation, or external runtime acceptance is claimed. -/

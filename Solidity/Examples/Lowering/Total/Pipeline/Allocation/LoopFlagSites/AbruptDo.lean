@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.AbruptDo
+import Solidity.Correctness.Lowering.Total.Production
 
 /-! Actual raw `lowerLoops` controls for abrupt do-loops. These are compiler-run
 identities, not source/EVM semantic equivalence claims. -/

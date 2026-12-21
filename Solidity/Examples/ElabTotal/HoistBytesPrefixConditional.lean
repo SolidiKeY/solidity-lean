@@ -1,4 +1,6 @@
-import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
+import Solidity.Correctness.Elab.HoistCongruence
+import Solidity.Correctness.Elab.PowerBody
+import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 
 /-! Controls for the `#bytesPrefix<n>` cut: refusals agree at the empty cut

@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlAbrupt
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Source.AssumptionV2.Execution
 
 /-! Controls for the abrupt-statement executions: literal operands on the
 Source side, emitted statements on the target side. -/

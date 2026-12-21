@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.KnotStable.HoistEncodeFlatConditional
+import Solidity.Correctness.Elab.HoistEncodeCongruence
+import Solidity.Correctness.Elab.CallBodyCut
 
 /-! Success and refusal controls for the actual standard flat encoder. -/
 namespace Solidity.Examples.ElabTotal.HoistEncodeFlatConditional

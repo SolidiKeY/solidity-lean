@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr.Projections
+import Solidity.Correctness.Lowering.Total.Decode.Calls
 
 namespace Solidity.Examples.Lowering.Total.AnnotatedExpr.Projections
 open Solidity.Source Solidity.Source.EM

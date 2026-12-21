@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlBranch
+import Solidity.Source.AssumptionV2.StatementTraversal
+import Solidity.Correctness.Lowering.Total.Contract
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
 
 /-!
 Controls for the exact branch executions: both Boolean choices on both sides,

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulContext
+import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Functions
 
 /-! Coverage regression: even an empty successful caller does not certify the
 contract's declaration table. No full context decoder or mixed-unit coverage is

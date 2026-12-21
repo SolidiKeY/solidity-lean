@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Conditional
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
 
 /-! Kernel-checked successes and refusals for conditional scalar initializers.
 Child equations are discharged by computation at the production fuel; these

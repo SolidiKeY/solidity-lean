@@ -1,5 +1,4 @@
 import Solidity.Correctness.Lowering.Sim.Match.CheckedOverflowV4
-import Solidity.Correctness.Lowering.Sim.Coverage.LoweringReceipt
 import Solidity.Syntax.Elab.Panic
 import Solidity.Correctness.Panic.Capture
 

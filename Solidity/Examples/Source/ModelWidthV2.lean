@@ -1,4 +1,6 @@
-import Solidity.Source.ModelWidthV2.Evaluation
+import Solidity.Source.Agreement.Primitive
+import Solidity.Source.Eval
+import Solidity.Source.Hoare
 
 /-! Controls for the unfrozen carrier/typing prototype. These do not prove
 producer success, arithmetic evaluation, or accepted-input completeness. -/

@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.SelfConversion
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Fixed
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryIndex
 /-! Accepted declarations composed with three actual array captures (fixed storage, fixed and

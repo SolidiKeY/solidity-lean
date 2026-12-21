@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallFrameHalting
+import Solidity.Source.AssumptionV2.Recursive
+import Solidity.Semantics.Ends
 
 /-! Kernel-checked controls for halting arguments, a missing callee and a
 memory return slot, on the Source result functions and on actual intrinsic

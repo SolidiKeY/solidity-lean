@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.Session.Backward.NoDiagram
+import Solidity.Goals.LoweringSession
 
 /-! Checks of the backward lane of the session lift on a small session: the
 lowered world of a compilation that resolves no deployment and no entry, in an

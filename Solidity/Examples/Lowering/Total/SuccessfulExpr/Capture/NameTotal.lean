@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRetained
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarRecapture
 /-! The selection-free name theorem on an actual deep scalar run, and an actual successful

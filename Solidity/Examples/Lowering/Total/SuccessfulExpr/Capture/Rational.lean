@@ -1,5 +1,8 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
-import Solidity.Correctness.Lowering.Total.RawTypeAgreement.Leaf
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Fragment
 
 /-! Rational capture boundaries and actual Source initializer conversion checks. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture

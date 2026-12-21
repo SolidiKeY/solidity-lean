@@ -1,4 +1,11 @@
-import Solidity.Backend.Passes.Bytes.FullMachine.ProducedExit
+import Solidity.Storage.Representation.Transport
+import Solidity.Backend.Passes.Bytes.Stage
+import Solidity.Yul.World.LoadV2Port
+import Solidity.Backend.Passes.ClosedValues
+import Solidity.Evm.MachineV3
+import Solidity.Backend.MemoryOps.PhysicalByteJournal
+import Solidity.Backend.Scalar.Shifts
+import Solidity.Backend.Failure.Observe
 
 /-! Controls for the produced program's exit views, from `entry_of_input` of the
 compiled source `require(c)`. Master's scalar selection rejects that compilation

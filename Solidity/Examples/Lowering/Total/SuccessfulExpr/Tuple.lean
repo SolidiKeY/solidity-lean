@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Tuple
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
 
 /-! Positive and refusal-boundary checks for tuple components. These check
 Source inference and producer spelling, not runtime or external EVM behavior. -/

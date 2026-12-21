@@ -1,4 +1,9 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.ExternalCall
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.CalleeInference.Dispatch
+import Solidity.Correctness.Lowering.Total.CalleeSelection
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 
 /-! External-call scalar initializers `bool b = x.get(true)`, `bool b = x.pay{value: 1}()` at
 `S.at L`: successes and the arity, type, value-fit, payability and tuple refusals. -/

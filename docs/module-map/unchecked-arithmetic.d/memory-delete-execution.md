@@ -1,6 +1,6 @@
 # Intrinsic memory deletion execution
 
-`Solidity/Correctness/Lowering/Total/Pipeline/Simulation/MemoryDeleteExecution.lean`
+Solidity/Correctness/Lowering/Total/Pipeline/Simulation/MemoryDeleteExecution.lean (deleted; no longer checked)
 is an independent target execution helper for `Solidity.Goals.loweringBySimulationV3`.
 It fills the `deleteMem` gap explicitly left by `StraightPushTuple`.
 It proves no Source equivalence, decoder specialization, accepted-domain coverage,

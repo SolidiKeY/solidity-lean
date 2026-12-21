@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowActiveMemory
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.HeapSpaces
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RelatedMemoryReads
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowActiveMemory
 open Solidity.Correctness.Lowering.Total.OperationOverflowReference.Candidate

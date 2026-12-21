@@ -1,4 +1,3 @@
-import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Examples.DecisionSourceDiscovery
 
 /-! # Allocation-boundary witnesses

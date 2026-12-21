@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.MeasureV3.SlicePrelude
+import Solidity.Syntax.Elab.MeasureV3.Foundation
 
 /-! Production controls for local slice-bound declarations and guards. -/
 

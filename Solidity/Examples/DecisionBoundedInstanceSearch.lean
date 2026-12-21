@@ -1,4 +1,3 @@
-import Solidity.Calculus.DecisionBoundedInstanceSearch
 import Solidity.Examples.DecisionBoundedInstance
 
 /-! # Formula-derived literal search controls

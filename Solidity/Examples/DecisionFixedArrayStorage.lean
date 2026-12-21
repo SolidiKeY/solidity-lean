@@ -1,4 +1,3 @@
-import Solidity.Calculus.DecisionFixedArrayStorage
 import Solidity.Examples.DecisionFixedArrayPath
 
 /-! # Inhabited storage-prefix observation controls

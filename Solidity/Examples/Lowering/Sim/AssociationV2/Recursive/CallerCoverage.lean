@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive.CallerCoverage
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
+import Solidity.Goals.ElabTotal
 
 /-! Concrete assembly controls. These kernel statements retain complete mutable
 state and distinguish fresh checking, reuse without an event, and refusal.

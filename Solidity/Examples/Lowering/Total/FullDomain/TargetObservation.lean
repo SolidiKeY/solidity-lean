@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.FullDomain.TargetObservation
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 /-! Controls for the unreviewed target-observation draft options. They
 exercise the draft laws on actual target runs; they do not supply a

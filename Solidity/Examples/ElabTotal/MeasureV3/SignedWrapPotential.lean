@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.MeasureV3.SignedWrapPotential
+import Solidity.Syntax.Elab.MeasureV3.Foundation
 
 /-! Controls for local output bounds only. Both operator and cast credits remain explicit. -/
 

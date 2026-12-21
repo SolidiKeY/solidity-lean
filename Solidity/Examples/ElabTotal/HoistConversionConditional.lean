@@ -1,5 +1,6 @@
-import Solidity.Correctness.Elab.KnotStable.HoistConversionConditional
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
+import Solidity.Correctness.Lowering.Total.Versions.Marked
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 
 /-! Controls for the conversion arms of `hoistWith`: an address conversion, an
 enum conversion, an integer cast, arity refusals that reach no callback, the

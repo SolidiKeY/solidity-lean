@@ -14,11 +14,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/TryCall/ProducerInterface.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
 | `Backend/TryCall/PanicNormalization.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
 | `Backend/TryCall/PanicEmitter.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
-| `Backend/TryCall/PanicControls.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
 | `Backend/FunctionValues/Interface.lean`, Backend/FunctionValues/Premises.lean (deleted; no longer checked) | [00-base.md](memory-operations.d/00-base.md) |  |
-| `Backend/FunctionValues/Representation.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
-| `Backend/FunctionValues/Execution.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
-| `Backend/FunctionValues/Controls.lean` | [00-base.md](memory-operations.d/00-base.md) |  |
 | `Backend/MemoryOps/Physical*` | [00-base.md](memory-operations.d/00-base.md) |  |
 | `Backend/MemoryOps/{CheckedSnapshot,ContextTransport,CopyMirrorFrame,CopyMirrorSchedule,DisjointOverwrite,HeapSnapshot,Interstage*,IntervalOverwrite,MixedCalldataSequence,Overwrite*,RecaptureRestoration,SequentialSnapshot,SequentialTransport,SliceBounds,SliceExtension,Snapshot,Snapshot*}` | [00-base.md](memory-operations.d/00-base.md) |  |
 | `Backend/MemoryOps/Source*` | [00-base.md](memory-operations.d/00-base.md) |  |
@@ -96,9 +92,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/MemoryCopies/StorageRoundTripInterface.lean` | [memory-copies-storage-round-trip.md](memory-operations.d/memory-copies-storage-round-trip.md) |  |
 | `Backend/MemoryCopies/StorageRoundTrip.lean` | [memory-copies-storage-round-trip.md](memory-operations.d/memory-copies-storage-round-trip.md) |  |
 | `Backend/MemoryCopies/StorageRoundTripControls.lean` | [memory-copies-storage-round-trip.md](memory-operations.d/memory-copies-storage-round-trip.md) |  |
-| `Evm/MemoryLoopHorizonControls.lean` | [v14-payments-bytecode-help.md](memory-operations.d/v14-payments-bytecode-help.md) |  |
-| `Evm/MemoryLoopHorizonAllocControls.lean` | [v14-payments-bytecode-help.md](memory-operations.d/v14-payments-bytecode-help.md) |  |
-| `Evm/MemoryLoopFiniteHorizonControls.lean` | [v14-payments-bytecode-help.md](memory-operations.d/v14-payments-bytecode-help.md) |  |
 | `Backend/Aggregates/{Bool*,ByteSliceControls,ByteSlices,IntegerArrays,IntegerReadBoundaryWitness}` | [v14-payments-bytecode-help.md](memory-operations.d/v14-payments-bytecode-help.md) |  |
 | `Source/CalldataLayout.lean`, `Source/CalldataAggregates.lean`, `Backend/Aggregates/NestedCalldataControls.lean` | [v14-payments-bytecode-help.md](memory-operations.d/v14-payments-bytecode-help.md) |  |
 | `Source/CalldataCopy.lean`, `Backend/Aggregates/CalldataCopyControls.lean` | [v14-payments-bytecode-help.md](memory-operations.d/v14-payments-bytecode-help.md) |  |

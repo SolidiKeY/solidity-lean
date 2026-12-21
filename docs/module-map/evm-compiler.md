@@ -14,7 +14,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Checks.lean` | [00-base.md](evm-compiler.d/00-base.md) |  |
 | `Bridge/SolidityBridge/ExternalEvm/{TryPanicOperational,TryPanicRelative,TryPanicSourcePadding,TryPanicSourceScanner}` | [00-base.md](evm-compiler.d/00-base.md) |  |
 | `Backend/PrimitivePackets/Bitwise/{Selected,Source}` | [00-base.md](evm-compiler.d/00-base.md) |  |
-| `Frontend/SolcJson/TryPanicCallMetadata.lean` | [00-base.md](evm-compiler.d/00-base.md) |  |
 | `Goals/TotalWide.lean` | [ac-accepted-coverage.md](evm-compiler.d/ac-accepted-coverage.md) |  |
 | `Examples/Goals/TotalWide.lean` | [ac-accepted-coverage.md](evm-compiler.d/ac-accepted-coverage.md) |  |
 | `Backend/{CompilerTotalWide,CompilerTotalWide*}` | [ac-accepted-coverage.md](evm-compiler.d/ac-accepted-coverage.md) |  |
@@ -32,7 +31,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/Payments/Versioned.lean` | [paid-compilation-exactness.md](evm-compiler.d/paid-compilation-exactness.md) |  |
 | `Backend/Payments/VersionedControls.lean` | [paid-compilation-exactness.md](evm-compiler.d/paid-compilation-exactness.md) |  |
 | `Backend/Payments/Headlines.lean` | [paid-compilation-exactness.md](evm-compiler.d/paid-compilation-exactness.md) |  |
-| `Evm/Transient.lean` | [transient-storage-bank.md](evm-compiler.d/transient-storage-bank.md) |  |
-| `Evm/TransientExamples.lean` | [transient-storage-bank.md](evm-compiler.d/transient-storage-bank.md) |  |
-| `Evm/WideStack.lean` | [wide-stack-emission.md](evm-compiler.d/wide-stack-emission.md) |  |
-| `Evm/WideStackExamples.lean` | [wide-stack-emission.md](evm-compiler.d/wide-stack-emission.md) |  |
+| — | [transient-storage-bank.md](evm-compiler.d/transient-storage-bank.md) |  |
+| — | [wide-stack-emission.md](evm-compiler.d/wide-stack-emission.md) |  |

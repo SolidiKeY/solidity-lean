@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.HoistBranchCongruence
+import Solidity.Correctness.Elab.HoistCongruence
 
 /-! Guards on the statement-list producer exercise the generated callback sites. -/
 namespace Solidity.Examples.ElabTotal.HoistBranchCongruence

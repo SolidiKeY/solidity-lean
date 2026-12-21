@@ -1,4 +1,6 @@
-import Solidity.Correctness.Elab.KernelAssembly
+import Solidity.Syntax.Elab.KnotV2
+import Solidity.Correctness.Elab.Total
+import Solidity.Correctness.Elab.StmtCongruence
 
 namespace Solidity.Examples.ElabTotal.KernelAssembly
 open Solidity Semantics ElabKnotLaws

@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.CallInternalDispatch
+import Solidity.Correctness.Elab.Congruence
+import Solidity.Syntax.Elab.Stmt
 
 /-! # Internal scalar-dispatch checks
 Executable fallback, refusal, candidate-order and callback-effect checks,

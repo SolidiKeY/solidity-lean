@@ -507,7 +507,7 @@ The goals in question:
 - `loweringBySimulationV2` (`Goals/LoweringDiagramV2.lean:110`);
 - `loweringBySimulationV3` (`Goals/LoweringDiagramV3.lean:43`);
 - `SessionLift` (`Goals/LoweringSession.lean:249`);
-- the draft `CoupledRefinement` (`Correctness/Lowering/Total/SemanticAdapter.lean`).
+- the draft `CoupledRefinement` (Correctness/Lowering/Total/SemanticAdapter.lean (deleted; no longer checked)).
 
 `loweringBySimulation` and `loweringBySimulationV3` are parked (H9970).
 

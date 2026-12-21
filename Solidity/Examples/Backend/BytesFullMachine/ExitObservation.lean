@@ -1,4 +1,11 @@
-import Solidity.Backend.Passes.Bytes.FullMachine.ExitObservation
+import Solidity.Storage.Representation.Transport
+import Solidity.Backend.Passes.Bytes.Stage
+import Solidity.Backend.Scalar.Shifts
+import Solidity.Backend.Failure.Observe
+import Solidity.Yul.World.LoadV2Port
+import Solidity.Backend.Passes.ClosedValues
+import Solidity.Evm.MachineV3
+import Solidity.Backend.MemoryOps.PhysicalByteJournal
 
 /-! Checks and negative controls for the byte exit views. Each control is a
 wrong tag, payload, restored state or exit kind that the unchanged byte

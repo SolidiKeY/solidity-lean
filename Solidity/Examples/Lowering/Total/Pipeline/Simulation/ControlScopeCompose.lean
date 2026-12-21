@@ -1,4 +1,6 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScopeCompose
+import Solidity.Correctness.Lowering.Total.Contract
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
 
 /-! Concrete controls of scope composition, with complete results. These are
 kernel proofs about the model, not claims about assembled bytes or external EVM. -/

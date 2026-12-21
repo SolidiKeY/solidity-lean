@@ -1,4 +1,3 @@
-import Solidity.Source.AssumptionV2.EventApproximation.SuccessorCorollary
 import Solidity.Examples.Source.AssumptionV2EventSuccessor
 
 namespace Solidity.Examples.Source.AssumptionV2EventSuccessorCorollary

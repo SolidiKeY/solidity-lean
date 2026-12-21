@@ -1,5 +1,8 @@
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
+import Solidity.Lowering.G16.Arithmetic
+import Solidity.Lowering.G16.UnsignedQuotRem
+import Solidity.Lowering.V07.P12ContextExtension
+import Solidity.Lowering.V07.SignedNegation
 import Solidity.Source.SemanticsExamples
 
 /-! Acceptance controls for the narrow signed power transport. Each control runs

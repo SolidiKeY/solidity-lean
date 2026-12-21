@@ -1,4 +1,6 @@
-import Solidity.Correctness.Elab.HoistPowerCongruence
+import Solidity.Correctness.Elab.HoistCongruence
+import Solidity.Correctness.Elab.Total
+import Solidity.Correctness.Elab.PowerBody
 
 /-! The guarded power arm supplies an actual loop to the statement producer. -/
 namespace Solidity.Examples.ElabTotal.HoistPowerCongruence

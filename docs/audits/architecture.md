@@ -330,7 +330,7 @@ findings 2, 5 and 6.
 
 **Evidence.** `unreferenced.py`: 1,553 of 33,380 library theorems (5%) and
 136 of 19,284 defs (1%) whose name occurs nowhere else; Yul 803, Calculus
-247, Backend 245. Top files: `Lowering/V07/RegisteredScalarClients.lean` 17,
+247, Backend 245. Top files: Lowering/V07/RegisteredScalarClients.lean (deleted; no longer checked) 17,
 `Calculus/CloseScoped/Steps.lean` 17, `SolcValidation/IrCensusUnique.lean`
 16. Many are end results (a terminal theorem need not be cited), so this is
 an upper bound.

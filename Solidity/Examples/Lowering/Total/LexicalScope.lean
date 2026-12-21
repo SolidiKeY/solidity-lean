@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.LexicalScope
+import Solidity.Correctness.Lowering.Total.Decode
 import Solidity.Frontend.Checked.Print
 
 /-!

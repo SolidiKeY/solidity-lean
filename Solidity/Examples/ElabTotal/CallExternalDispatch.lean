@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.CallExternalDispatch
+import Solidity.Syntax.Elab.Stmt
+import Solidity.Correctness.Elab.Congruence
 
 /-! Whole-run and generated-input checks. Synthetic callbacks isolate this
 helper's contract; these checks make no claim about external EVM execution. -/

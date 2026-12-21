@@ -81,7 +81,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `SolcValidation/DataLayout.lean` | [00-base.md](frontend.d/00-base.md) |  |
 | `SolcValidation/DataResolution.lean` | [00-base.md](frontend.d/00-base.md) |  |
 | `Backend/PrimitivePackets/{UnsignedCast,Constants}/*` | [00-base.md](frontend.d/00-base.md) |  |
-| `Frontend/SolcJson/TryPanicCallMetadata.lean` | [00-base.md](frontend.d/00-base.md) |  |
 | `Frontend/ConstantDepth/Controls.lean` | [constant-depth.md](frontend.d/constant-depth.md) |  |
 | `Frontend/ConstantDepth/Correspondence.lean` | [constant-depth.md](frontend.d/constant-depth.md) |  |
 | `Frontend/ConstantDepth/Determinism.lean` | [constant-depth.md](frontend.d/constant-depth.md) |  |
@@ -96,11 +95,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Frontend/ExecutableCounterexampleMetadataV2.lean` | [executable-candidate-retention.md](frontend.d/executable-candidate-retention.md) |  |
 | `Frontend/ExecutableAst/Shared/ObligationCapture.lean` | [executable-obligation-capture.md](frontend.d/executable-obligation-capture.md) |  |
 | `Frontend/ExpressionUniqueness/*` | [expression-uniqueness.md](frontend.d/expression-uniqueness.md) |  |
-| `Solidity/Syntax/Elab/ExternalReturnAdmissionV2.lean` | [external-return-abi-routing.md](frontend.d/external-return-abi-routing.md) |  |
 | `Solidity/Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-abi-routing.md](frontend.d/external-return-abi-routing.md) |  |
-| `Syntax/Elab/ExternalReturnAdmissionV2.lean` | [external-return-admission.md](frontend.d/external-return-admission.md) |  |
 | `Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-admission.md](frontend.d/external-return-admission.md) |  |
-| `Solidity/Syntax/Elab/ExternalReturnAdmissionV2.lean` | [external-return-capture-routing.md](frontend.d/external-return-capture-routing.md) |  |
 | `Solidity/Examples/ElabTotal/ExternalReturnAdmissionV2.lean` | [external-return-capture-routing.md](frontend.d/external-return-capture-routing.md) |  |
 | `Frontend/LiteralGrammarH28/*` | [literal-grammar.md](frontend.d/literal-grammar.md) |  |
 | `Frontend/QualifiedUnits/*` | [qualified-units.md](frontend.d/qualified-units.md) |  |

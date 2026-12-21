@@ -1,5 +1,4 @@
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Conditional
 
 /-! Conditional allocation and distinct nominal identity refusal controls. -/
 

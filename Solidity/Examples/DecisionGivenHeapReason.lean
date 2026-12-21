@@ -1,5 +1,4 @@
 import Solidity.Calculus.DecisionGivenHeapBoundary
-import Solidity.Calculus.DecisionGivenHeapComputedBoundary
 import Solidity.Examples.DecisionGapCensus
 
 /-! # Inhabited given-heap source certificates and refusal controls

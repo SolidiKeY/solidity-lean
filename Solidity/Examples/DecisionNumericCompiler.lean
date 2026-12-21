@@ -1,4 +1,3 @@
-import Solidity.Calculus.DecisionNumericCompiler
 import Solidity.Examples.DecisionNumericStages
 import Solidity.Examples.DecisionNumericFlatten
 

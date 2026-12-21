@@ -1,5 +1,8 @@
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrow
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
+import Solidity.Lowering.G16.Arithmetic
+import Solidity.Lowering.G16.UnsignedQuotRem
+import Solidity.Lowering.V07.P12ContextExtension
+import Solidity.Lowering.V07.SignedNegation
 
 /-! Kernel controls for the narrow cast prefix. These exercise intrinsic
 execution; public producer selection and the parent diagram remain separate. -/

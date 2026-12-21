@@ -1,6 +1,8 @@
-import Solidity.Correctness.Elab.KnotStable.Hoist
-import Solidity.Correctness.Elab.KnotStable.HoistCallValueRefusal
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
+import Solidity.Correctness.Lowering.Total.Versions.Marked
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 
 /-! Kernel-checked production applications of decoder, arithmetic, conversion and byte-prefix stability.
 These checks retain an arbitrary well-founded measure and full run equality;

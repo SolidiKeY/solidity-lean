@@ -1,5 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ScalarConversion
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.FreshName
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
 /-! Actual `uint16` name captures keep the Source verdict of `T z = x` on both branches:
 widening, same width, sign change and narrowing. Source verdicts are read in the capture context. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.ScalarConversion

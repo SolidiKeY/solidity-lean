@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.MetadataRepresentation
+import Solidity.Correctness.Lowering.Total.Versions.CalleeBinding.Functions
 
 namespace Solidity.Examples.Lowering.Total.MetadataRepresentation
 

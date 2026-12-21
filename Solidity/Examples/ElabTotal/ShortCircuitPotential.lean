@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
+import Solidity.Correctness.Elab.CallBodyCut
+import Solidity.Correctness.Elab.HoistCongruence
 
 namespace Solidity.Examples.ElabTotal.ShortCircuitPotential
 

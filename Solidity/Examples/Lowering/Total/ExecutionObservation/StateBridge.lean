@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation.StateBridge
 import Solidity.Examples.Lowering.Total.ExecutionObservation
 /-! Controls for the state bridge: actual Source and intrinsic programs run from related entry
 states under one concrete relation (the storage word `x` agrees on both sides). -/

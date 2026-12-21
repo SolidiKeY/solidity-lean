@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Sim.Session.Forward
+import Solidity.Goals.LoweringSession
+import Solidity.Correctness.Lowering.Sim.Match
 import Solidity.Source.SessionExamples
 
 /-! The forward session diagram and its resource record on the session of

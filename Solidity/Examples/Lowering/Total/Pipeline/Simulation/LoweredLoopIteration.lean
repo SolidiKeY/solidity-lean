@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopIteration
+import Solidity.Source.AssumptionV2.StatementTraversal
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
+import Solidity.Correctness.Lowering.Total.Production
 
 /-!
 Controls for the exact loop iterations: zero iterations, `break`, `continue`, `return` inside a loop

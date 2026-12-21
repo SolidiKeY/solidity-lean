@@ -1,4 +1,3 @@
-import Solidity.Calculus.DecisionNestedFixedArray
 import Solidity.Examples.FixedArrayFloor
 
 /-! # Inhabited two-dimensional fixed-array reconstruction controls

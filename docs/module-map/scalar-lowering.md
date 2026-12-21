@@ -7,5 +7,5 @@ Canonical descriptions and source links are in the linked fragments.
 |---|---|---|
 | `Backend/Scalar/*` | [00-base.md](scalar-lowering.d/00-base.md) |  |
 | `Backend/Environment/{ByteConstants,Composition,CompositionChecks,Crypto,CryptoChecks,Frames,Metadata,MetadataChecks,Namespace,Observations,ObservationsChecks}` | [00-base.md](scalar-lowering.d/00-base.md) |  |
-| `Backend/Environment/LoadV2.lean` | [byte-load-compatibility.md](scalar-lowering.d/byte-load-compatibility.md) |  |
+| — | [byte-load-compatibility.md](scalar-lowering.d/byte-load-compatibility.md) |  |
 | — | [~tail.md](scalar-lowering.d/~tail.md) |  |

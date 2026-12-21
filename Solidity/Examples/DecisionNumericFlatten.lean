@@ -1,4 +1,3 @@
-import Solidity.Calculus.DecisionNumericFlatten
 import Solidity.Examples.DecisionNumericGround
 import Solidity.Examples.DecisionNumericBounds
 

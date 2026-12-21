@@ -1,4 +1,4 @@
-import Solidity.Calculus.DecisionNumericGround
+import Solidity.Calculus.DecisionNumericLogic
 import Solidity.Examples.DecisionCoefficientBoundary
 
 /-! # Inhabited closed numeric leaf controls -/

@@ -1,4 +1,4 @@
-import Solidity.Source.Progress.StaticDepthReachability
+import Solidity.Source.HorizonFuel
 
 /-!
 Regression for the static-value / call-depth guard order.

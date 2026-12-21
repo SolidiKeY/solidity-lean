@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalSelfTryCompose
+import Solidity.Correctness.Lowering.Total.Contract
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
+import Solidity.Source.AssumptionV2.StatementTraversal
 
 /-! Composition controls, including the non-interchangeability of Source
 callee errors and returned reverts. These use local execution equations, not

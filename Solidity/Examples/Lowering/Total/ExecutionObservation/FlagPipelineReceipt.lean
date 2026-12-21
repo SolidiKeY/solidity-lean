@@ -1,6 +1,8 @@
 import Solidity.Examples.Lowering.Total.ExecutionObservation
 import Solidity.Goals.ElabTotal
-import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStatements
+import Solidity.Correctness.Lowering.Sim.Expr.Operand
+import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStmtInference
+import Solidity.Correctness.Lowering.Sim.Coverage.ProductionV2
 
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation.FlagPipelineReceipt
 

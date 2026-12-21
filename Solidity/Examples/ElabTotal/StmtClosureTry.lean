@@ -1,4 +1,6 @@
-import Solidity.Correctness.Elab.StmtClosureTry
+import Solidity.Correctness.Elab.AbiDecodeCongruence
+import Solidity.Correctness.Elab.StmtCongruence
+import Solidity.Syntax.Elab.Stmt
 
 /-! Regression checks for direct statement closure and the generated try prefix. -/
 namespace Solidity.Examples.ElabTotal.StmtClosureTry

@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Sim.UncheckedShortCircuit
+import Solidity.Lowering.V07.ShortCircuit
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
 
 /-!
 Five-export acceptance inventory for the unchecked short-circuit simulation.

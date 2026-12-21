@@ -1,4 +1,6 @@
-import Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
+import Solidity.Correctness.Lowering.Total.CalleeInference
 namespace Solidity.Examples.Lowering.Total.AnnotatedExpr
 open Solidity.Correctness.Lowering.Total
 open Decode.RegisteredAnnotation CallSpellExt

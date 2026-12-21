@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlCheckCompose
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Source.AssumptionV2.Execution
 /-! Positive and separating controls for check composition. These are intrinsic
 model claims, not bytecode or external EVM tests. -/
 namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.ControlCheckCompose

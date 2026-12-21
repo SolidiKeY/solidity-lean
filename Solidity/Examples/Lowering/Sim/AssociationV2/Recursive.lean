@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Sim.Match.AssociationV2.Recursive
+import Solidity.Correctness.Lowering.Sim.Match.AssociationV2
+import Solidity.Goals.ElabTotal
 
 /-! Kernel-checked refusal controls for the public recursive trace bridge.
 An empty function-value call fails before the opaque calldata checker or frame callback.

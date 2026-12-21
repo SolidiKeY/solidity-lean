@@ -1,5 +1,6 @@
-import Solidity.Correctness.Lowering.Sim.CoverageBranch
-import Solidity.Correctness.Elab.KnotStable.HoistConditional
+import Solidity.Goals.ElabTotal
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
 /-! Kernel controls using the production knot bodies, with bounded unfolding

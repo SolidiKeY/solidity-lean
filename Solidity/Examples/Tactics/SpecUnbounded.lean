@@ -1,10 +1,9 @@
-import Solidity.Calculus.SpecUnbounded
 import Solidity.Examples.Tactics.SpecArithReading
 
 /-!
 # Controls for the opt-in KeY `int` reading of `ensures` clauses
 
-`spec_int!{ f }` (`Calculus/SpecUnbounded.lean`) reads the `ensures` of `f`
+`spec_int!{ f }` (Calculus/SpecUnbounded.lean (deleted; no longer checked)) reads the `ensures` of `f`
 over KeY's unbounded `int`, as SolKey's `SpecCompiler` does; `spec!{ f }`
 keeps Lean's checked reading.  The controls are SolKey's `OZMath.sol`
 (pin `8f0bb7a5`, `Examples/Benchmark/SolkeyOz/OZMath.lean`) at the clauses

@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.ActiveStateMemory
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.RelatedMemoryReads
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.History
 
 /-! Complete-state controls for the active heap write/read. -/
 namespace Solidity.Examples.Lowering.Total.OperationOverflowReference.ActiveStateMemory

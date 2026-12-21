@@ -1,5 +1,4 @@
 import Solidity.Calculus.Close
-import Solidity.Calculus.PaymentClose
 import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
 import Solidity.Calculus.CallbackSound

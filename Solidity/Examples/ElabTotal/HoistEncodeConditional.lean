@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.KnotStable.HoistEncodeConditional
+import Solidity.Correctness.Elab.HoistEncodeCongruence
+import Solidity.Correctness.Elab.CallBodyCut
 
 namespace Solidity.Examples.ElabTotal.HoistEncodeConditional
 open Semantics ElabAgree.HoistEncodeConditional

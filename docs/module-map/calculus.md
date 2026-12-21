@@ -121,7 +121,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/CallbackRules.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Callback.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/CallbackSound/Payments.lean` | [00-base.md](calculus.d/00-base.md) |  |
-| `Calculus/PaymentClose.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Examples/Tactics/PaymentRules.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Examples/Tactics/PaymentCorpus.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/PaymentConditions.lean` | [00-base.md](calculus.d/00-base.md) |  |
@@ -138,7 +137,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/CallbackSound/Calls.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/CapturePayments.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Surface.lean` | [00-base.md](calculus.d/00-base.md) |  |
-| `Calculus/Sequents.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/SequentNotation.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/WalkSyntax.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/Closers.lean` | [00-base.md](calculus.d/00-base.md) |  |
@@ -202,9 +200,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/DecideEval/Readers.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/DecideEval/Storages.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/DecideEval/Memory.lean` | [00-base.md](calculus.d/00-base.md) |  |
-| `Calculus/ElimWriteFree.lean` | [00-base.md](calculus.d/00-base.md) |  |
-| `Calculus/StepFragment.lean` | [00-base.md](calculus.d/00-base.md) |  |
-| `Calculus/SymexFragment.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/ElimFacts.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/DecideScoped.lean` | [00-base.md](calculus.d/00-base.md) |  |
 | `Calculus/ReadBounds.lean` | [00-base.md](calculus.d/00-base.md) |  |

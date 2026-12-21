@@ -1,8 +1,10 @@
 import Solidity.Correctness.Lowering.Total.Boundary
-import Solidity.Correctness.Lowering.Sim.CoverageControl
-import Solidity.Correctness.Lowering.Sim.CoverageBranch
-import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStatements
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
+import Solidity.Goals.ElabTotal
+import Solidity.Correctness.Lowering.Sim.Expr.Operand
+import Solidity.Correctness.Lowering.Sim.Coverage.BooleanStmtInference
+import Solidity.Correctness.Lowering.Sim.Coverage.ProductionV2
+import Solidity.Correctness.Lowering.Total.Versions.Marked
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 
 /-! A successful-pipeline allocation collision: the executable probe is backed
 by `pipeline_run` under the authorized kernel hypothesis. The frozen stage-1

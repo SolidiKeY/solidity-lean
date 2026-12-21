@@ -1,5 +1,4 @@
-import Solidity.Syntax.Elab.NarrowBounds
-import Solidity.Syntax.Elab.NarrowPreprocessingCompat
+import Solidity.Syntax.Elab.NarrowPreprocessingTraversal
 
 /-! Producer checks for signed and unsigned narrow preprocessing and its height bounds. -/
 namespace Solidity.Examples.ElabTotal.NarrowBounds

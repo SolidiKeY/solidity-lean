@@ -1,4 +1,6 @@
-import Solidity.Correctness.Lowering.Total.IntrinsicExhaustionSites
+import Solidity.Correctness.Lowering.Total.Contract
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
 
 /-! Checks distinguishing a successful iteration followed by refusal from a
 nonterminal zero horizon. The pipeline controls preserve exact emitted programs; finite Source timeout

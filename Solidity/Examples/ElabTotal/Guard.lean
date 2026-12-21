@@ -1,5 +1,4 @@
 import Solidity.Examples.ElabTotal.Measure
-import Solidity.Syntax.Elab.Guard
 
 /-!
 # Checks: no output guard over the five fields

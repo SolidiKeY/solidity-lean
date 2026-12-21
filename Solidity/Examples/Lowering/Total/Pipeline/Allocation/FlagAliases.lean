@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopProvenance
 import Solidity.Examples.Lowering.Total.BoundaryV2
 
 namespace Solidity.Examples.Lowering.Total.Pipeline.Allocation.FlagAliases

@@ -1,5 +1,6 @@
-import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
-import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
+import Solidity.Syntax.Raw
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Lowering.Total.Versions.Marked
 
 /-! Checks of the function-signature parser laws. Every `fnParts?` equation
 here is a kernel proof (`fnParts?_mk`, `fnParts?_fnTyStr`), none a `#guard`. -/

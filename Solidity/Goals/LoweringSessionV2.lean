@@ -9,7 +9,7 @@ import Solidity.Correctness.Lowering.Sim.Match.DiagramV4
 
 `SessionLift` refuses every ready compilation for every diagram: it takes `F`
 independently of `P.fixed`, so the sessions deploy at different addresses
-(`Sim/SessionLiftV4/AddressRefusal.lean`), and a funded request to an address
+(Sim/SessionLiftV4/AddressRefusal.lean (deleted; no longer checked)), and a funded request to an address
 without an instance shows `revert []` in `Source.runTx` but `success []` in
 `IntrinsicSession.request`. `SessionLiftV2` takes `F := P.fixed` and only
 environments whose requests address the deployed instance after it was created
@@ -118,7 +118,7 @@ witness; nothing is existential.
 * **`LiftV3`** is `LiftV2` with agreement at the deployed instance: the boundary
   state carries the instance's address and funds (`boundaryAt`). `AgreesV2`
   reads them from `State.init`, so it compares with Source address zero
-  (`Sim/Session/Binding/Agreement.lean`, `globRel_boundaryState`), not with
+  (Sim/Session/Binding/Agreement.lean (deleted; no longer checked), `globRel_boundaryState`), not with
   the deployed instance.
 
 Widening `Origin` (parameters, returns, modifiers, reference storage,

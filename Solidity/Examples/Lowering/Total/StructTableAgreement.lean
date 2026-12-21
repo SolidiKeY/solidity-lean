@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.StructTableAgreement
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
 
 /-! Nested struct references against their model tables: arrays, fixed arrays and
 mapping values; implicit fallback, ambiguous names, absent and ambiguous spellings,

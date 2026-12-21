@@ -1,4 +1,3 @@
-import Solidity.Calculus.DecisionNumericStages
 import Solidity.Examples.DecisionNumericBounds
 import Solidity.Examples.DecisionNumericGroundSource
 

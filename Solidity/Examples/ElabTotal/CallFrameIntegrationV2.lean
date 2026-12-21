@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.CallFrameIntegrationV2
+import Solidity.Syntax.Elab.Arms
 /-! Executable checks of traced call integration. These exercise Lean's model,
 not an external EVM or the public partial elaborator. -/
 namespace Solidity.Examples.ElabTotal.CallFrameIntegrationV2

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.PassList
+import Solidity.Goals.LoweringSim
 
 /-! A conditional consumer at the concrete Source and intrinsic endpoints. -/
 namespace Solidity.Examples.Lowering.Sim

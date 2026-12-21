@@ -27,9 +27,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/InternalFlow/RuntimeFrameV3*` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/StructuredFlow/BranchSelector.lean`, Backend/StructuredFlow/ExitSelector.lean (deleted; no longer checked), `Backend/StructuredFlow/CoreScopes.lean`, `Backend/StructuredFlow/CoreSequence.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/StructuredFlow/{Branch,Exit,CoreScope,CoreSequence}Controls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/InternalDispatch.lean`, `Backend/InternalDispatch/Typed.lean`, `Backend/InternalDispatch/Agreement.lean`, `Backend/InternalDispatch/Chain.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/InternalDispatch/FrozenV1.lean`, `Backend/InternalDispatch/FrozenV2.lean`, `Backend/InternalDispatch/FrozenV3.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/InternalDispatch/Controls.lean`, `Backend/InternalDispatch/FrozenV1Controls.lean`, `Backend/InternalDispatch/FrozenV2Controls.lean`, `Backend/InternalDispatch/FrozenV3Controls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Lowering/P9/ElaboratedCalls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Lowering/P9/ElaborationAdmission.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Lowering/P9/InferenceCuts.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
@@ -48,7 +45,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/FailureResources.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Lowering/P8b/Frozen.lean`, `Lowering/P8b/P8aInterface.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Lowering/P8b/Domain.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Lowering/P8b/Controls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/FailurePaths/{CheckedGuards,CheckedGuardsControls,FramedEmission,FramedEmissionControls,Guard*,LocalGuardSelection,LocalGuardSelectionControls,Logical*,ReasonCodec,ReasonCodecControls,Relational*,RuntimeGuard,RuntimeGuardControls,TransientCallback,TransientComposition,TransientSharing,TransientSharingControls}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/Executable/{ConstructorArgumentObservations,ConstructorLocalArguments}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/StructuredFlow/{MappedCondition,MappedConditionControls}` | [00-base.md](independent-adapters.d/00-base.md) |  |
@@ -77,13 +73,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Backend/CalldataPackets/RawAddress/{Controls,Execution}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Frontend/SolcJson/IrImport.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/CalldataPackets/RawUintN/Controls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Calculus/FixedArrayFloor.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/CalldataPackets/RawBool/{Controls,Execution}` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/PrimitivePackets/SignedCast/CastSource.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/PrimitivePackets/SignedCast/Selected.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/PrimitivePackets/SignedCast/Target.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/PrimitivePackets/SignedCast/Agreement.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
-| `Backend/PrimitivePackets/SignedCast/CastControls.lean` | [00-base.md](independent-adapters.d/00-base.md) |  |
 | `Backend/InternalFlow/{RuntimeFrameV3AllocatingCall*,RuntimeFrameV3AllocatingDeclarationCheck,RuntimeFrameV3AllocatingGuardedTurn,RuntimeFrameV3AllocatingHeadViews,RuntimeFrameV3AllocatingHeadViewsControls,RuntimeFrameV3AllocatingOuter*,RuntimeFrameV3AllocatingRecursiveCheck,RuntimeFrameV3AllocatingRecursiveCheckControls,RuntimeFrameV3AllocatingScalarLeaves,RuntimeFrameV3AllocatingScalarLeavesControls,RuntimeFrameV3AllocatingScope*,RuntimeFrameV3AllocatingSourceCertificate,RuntimeFrameV3AllocatingSourceCertificateControls,RuntimeFrameV3AllocatingSourceViews,RuntimeFrameV3AllocatingSourceViewsControls,RuntimeFrameV3AllocatingTurnViews,RuntimeFrameV3AllocatingTurnViewsControls,RuntimeFrameV3AllocatingValueViews,RuntimeFrameV3AllocationInventory,RuntimeFrameV3AllocationInventoryControls,RuntimeFrameV3FreshAllocationContents,RuntimeFrameV3FreshAllocationContentsControls,RuntimeFrameV3NativeAllocationCoherence,RuntimeFrameV3NativeAllocationCoherenceControls,RuntimeFrameV3NativeDescentHeap,RuntimeFrameV3NativeDescentHeapControls,RuntimeFrameV3NativeHeapProfile,RuntimeFrameV3NativeReturnRepresentation,RuntimeFrameV3NativeReturnRepresentationControls,RuntimeFrameV3NativeScalarAgreement,RuntimeFrameV3NativeScalarAgreementControls,RuntimeFrameV3OuterAllocatingCall,RuntimeFrameV3OuterScalarRestore,RuntimeFrameV3ScalarAllocatingDescent,RuntimeFrameV3ScalarDescentControls,RuntimeFrameV3ScalarDescentInterfaceV1,RuntimeFrameV3ScalarPaired*,RuntimeFrameV3StateShell,RuntimeFrameV3TypedHeapExtensionality,RuntimeFrameV3TypedHeapExtensionalityControls}` | [allocating-internal-call-flow.md](independent-adapters.d/allocating-internal-call-flow.md) |  |
 | `Backend/Executable/ConstructorArgumentControls.lean` | [constructor-argument-execution.md](independent-adapters.d/constructor-argument-execution.md) |  |
 | `Backend/Executable/ConstructorArgumentFailure.lean` | [constructor-argument-execution.md](independent-adapters.d/constructor-argument-execution.md) |  |

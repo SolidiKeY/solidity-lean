@@ -1,4 +1,4 @@
-import Solidity.Backend.Passes.Bytes.FullMachine.Intrinsic
+import Solidity.Backend.Payments.CompilerExact
 
 /-!
 # Negative controls for intrinsic compiler outcomes

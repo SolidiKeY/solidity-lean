@@ -1,4 +1,6 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation.SegmentEventHorizon
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Source.SemanticsExamples
 
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation.SegmentEventHorizon

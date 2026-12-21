@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Lookup
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
 /-! Deeper retained locals preserve first-match Source inference and shadowing. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.Lookup
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

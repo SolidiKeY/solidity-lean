@@ -1,4 +1,4 @@
-import Solidity.Source.AssumptionV2.EventApproximation
+import Solidity.Source.AssumptionV2.Stability
 import Solidity.Source.FailureEvaluatorApprox
 
 namespace Solidity.Examples.Source.AssumptionV2EventApproximation

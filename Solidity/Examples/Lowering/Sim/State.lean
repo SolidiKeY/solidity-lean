@@ -1,5 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.State.Calls
-import Solidity.Correctness.Lowering.Sim.State.Storage
+import Solidity.Correctness.Lowering.Sim.Match.Cases
 
 /-!
 # The state cases of the lowering diagram, used

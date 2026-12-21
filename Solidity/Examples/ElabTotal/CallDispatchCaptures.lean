@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.CallDispatchCaptures
+import Solidity.Correctness.Elab.AbiDecodeCongruence
+import Solidity.Syntax.Elab.Stmt
 
 /-! Executable rooted controls; the universal run facts are kernel proofs in
 `Correctness/Elab/CallDispatchCaptures`. These checks assert no semantics. -/

@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.HoistViewCongruence
+import Solidity.Correctness.Elab.HoistCongruence
+import Solidity.Correctness.Elab.StmtClosureCongruence
 
 /-! Guards and refusals at the view-related Hoist callbacks. -/
 namespace Solidity.Examples.ElabTotal.HoistViewCongruence

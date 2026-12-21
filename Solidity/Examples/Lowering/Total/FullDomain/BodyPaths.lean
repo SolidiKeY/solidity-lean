@@ -1,4 +1,10 @@
-import Solidity.Correctness.Lowering.Total.Decode.FullDomain.BodyPaths
+import Solidity.Correctness.Lowering.Total.ConstructorPlacement
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
+import Solidity.Goals.ElabTotal
+import Solidity.Correctness.Lowering.Sim.Expr.Operand
+import Solidity.Syntax.Elab.MeasureV2
 
 /-! Kernel-checked structural lookup controls; no decoder or semantic claims. -/
 namespace Solidity.Examples.Lowering.Total.FullDomain.BodyPaths

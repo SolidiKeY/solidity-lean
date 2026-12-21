@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.MeasureV3.StructLiterals
+import Solidity.Syntax.Elab.MeasureV3.Foundation
 
 /-! Kernel-checked exact callback shapes and bounds for both evaluation orders.
 The downstream production reference is read-only and is not imported. -/

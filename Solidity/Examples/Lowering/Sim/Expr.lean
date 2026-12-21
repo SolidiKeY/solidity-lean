@@ -1,7 +1,6 @@
 import Solidity.Correctness.Lowering.Sim.Expr.Strength
 import Solidity.Correctness.Lowering.Sim.Expr.Frame
 import Solidity.Correctness.Lowering.Sim.Expr.Operand
-import Solidity.Correctness.Lowering.Sim.Expr.Scope
 
 /-!
 # The expression cases: checks (ls2-expressions)

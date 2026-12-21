@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.HoistSliceIndexCongruence
+import Solidity.Correctness.Elab.HoistCongruence
 
 /-! Guards at the direct and held index branches of the slice subscript. -/
 namespace Solidity.Examples.ElabTotal.HoistSliceIndexCongruence

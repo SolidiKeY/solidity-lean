@@ -1,4 +1,4 @@
-import Solidity.Calculus.DecisionNumericFuel
+import Solidity.Calculus.DecisionNumericLogic
 import Solidity.Examples.Decision
 
 /-! # Adjacent numeric flattener resource controls

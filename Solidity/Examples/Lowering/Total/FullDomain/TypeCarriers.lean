@@ -1,4 +1,9 @@
-import Solidity.Correctness.Lowering.Total.Decode.FullDomain.TypeCarriers
+import Solidity.Correctness.Lowering.Total.ConstructorPlacement
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
+import Solidity.Goals.ElabTotal
+import Solidity.Correctness.Lowering.Sim.Expr.Operand
 
 /-! Kernel-checked controls for retained type positions, not semantic decoding. -/
 namespace Solidity.Examples.Lowering.Total.FullDomain.TypeCarriers

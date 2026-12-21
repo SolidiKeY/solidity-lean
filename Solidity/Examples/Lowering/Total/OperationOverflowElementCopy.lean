@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowElementCopy
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Outcomes
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.DataRepresentation
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowElementCopy
 open Solidity.Source

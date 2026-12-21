@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Normalize
 import Solidity.Examples.Lowering.Total.SuccessfulExpr.Normalize.ShiftPower
 
 /-! Concrete normalization, Source inference and annotated evaluation checks, including rational-fold

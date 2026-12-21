@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Sim.Match.DiagramV5
 import Solidity.Examples.Lowering.Sim.CalleeResidualV4.Constructor
 
 /-! Replay of the `CalleeResidualV4` residual controls against `diagramV5`.

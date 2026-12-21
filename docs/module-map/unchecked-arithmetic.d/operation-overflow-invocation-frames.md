@@ -1,6 +1,6 @@
 ### Invocation frames
 
-[`InvocationFrames.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowReference/InvocationFrames.lean)
+[InvocationFrames.lean (deleted; no longer checked)](../../../Solidity/Correctness/Lowering/Total/OperationOverflowReference/InvocationFrames.lean)
 suspends the caller's typed locals and captures when a call installs a fresh
 invocation. Explicit exit restores the actual saved caller and retains the
 reached global state, history, and next invocation identifier. The bounds and

@@ -1,5 +1,4 @@
 import Solidity.Goals.LoweringSessionV2
-import Solidity.Correctness.Lowering.Sim.SessionLiftV4.SilentV2
 
 /-! Checks of `loweringBySimulationV4`: its status, that it changes only the
 session lift of `loweringBySimulationV3`, and that `SessionLiftV2` keeps content

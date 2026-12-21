@@ -1,5 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryDeclaration
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UDVT
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
 /-! Actual nested memory-array capture, duplicate rows and Source location controls. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.MemoryIndex
 open Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

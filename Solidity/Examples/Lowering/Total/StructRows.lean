@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.StructRows
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
 
 /-! Struct member rows: support, first match, filtering and first failures. -/
 namespace Solidity.Examples.Lowering.Total.StructRows

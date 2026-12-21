@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.ReferenceDecode
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
 
 /-! The reference decoder on one signature, its Source types, named errors, and
 the same spellings from retained types as read. -/

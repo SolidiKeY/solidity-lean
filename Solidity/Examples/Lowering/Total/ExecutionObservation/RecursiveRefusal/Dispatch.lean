@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveRefusal.Dispatch
 import Solidity.Examples.Source.DispatchTraversal
 
 /-! Forward controls use the real dispatch family and actual prefixes. They do

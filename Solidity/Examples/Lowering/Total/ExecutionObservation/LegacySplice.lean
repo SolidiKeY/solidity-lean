@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation.LegacySplice
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
+import Solidity.Source.StmtProgress
 import Solidity.Source.SemanticsExamples
 
 namespace Solidity.Examples.Lowering.Total.ExecutionObservation.LegacySplice

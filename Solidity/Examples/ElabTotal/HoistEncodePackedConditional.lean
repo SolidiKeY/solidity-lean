@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.KnotStable.HoistEncodePackedConditional
+import Solidity.Correctness.Elab.CallBodyCut
 
 /-! Concrete producer checks and consumers of actual-request cut agreement.
 The marker knot is a test callback, not the public elaborator or an EVM. -/

@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.HoistWriteCongruence
+import Solidity.Correctness.Elab.HoistCongruence
+import Solidity.Syntax.Elab.Stmt
 
 namespace Solidity.Examples.ElabTotal.HoistWriteCongruence
 

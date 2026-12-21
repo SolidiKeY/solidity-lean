@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals
+import Solidity.Correctness.Lowering.Total.Production
+import Solidity.Goals.ElabTotal
 
 /-! # Controls: elaboration-side fresh-counter facts
 

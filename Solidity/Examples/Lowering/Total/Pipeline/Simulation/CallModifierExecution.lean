@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.CallModifierExecution
+import Solidity.Source.AssumptionV2.Recursive
+import Solidity.Semantics.Run
 
 /-! Kernel-checked (`rfl`) controls on concrete runs of the recursive family's
 modifier chains (`ModifierStep` with the family's `ModifierCalls`): one

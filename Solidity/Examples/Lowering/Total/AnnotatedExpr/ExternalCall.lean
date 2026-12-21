@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.AnnotatedExpr.ExternalCall
+import Solidity.Correctness.Lowering.Total.Decode.Calls
 import Solidity.Source.SemanticsExamples
 
 namespace Solidity.Examples.Lowering.Total.AnnotatedExpr.ExternalCall

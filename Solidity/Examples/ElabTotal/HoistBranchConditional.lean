@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
+import Solidity.Correctness.Elab.CallBodyCut
+import Solidity.Correctness.Elab.HoistCongruence
 /-! Reached and unreached Hoist branch controls with exact refusals and complete final states. -/
 namespace Solidity.Examples.ElabTotal.HoistBranchConditional
 open Solidity ElabAgree ElabAgree.HoistBranchConditional

@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.MeasureV3.WrittenCallBudgets
+import Solidity.Syntax.Elab.MeasureV3
 
 /-! Controls use members of the generated lists, including empty allocations,
 noninitial writes and mismatched field/value lengths. They do not prove the

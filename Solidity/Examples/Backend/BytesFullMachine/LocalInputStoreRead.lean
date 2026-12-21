@@ -1,4 +1,3 @@
-import Solidity.Backend.Passes.Bytes.FullMachine.LocalInputStoreRead
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
 
 /-! Concrete equal/distinct local checks for the Input-derived entry.

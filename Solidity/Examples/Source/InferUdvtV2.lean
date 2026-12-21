@@ -1,8 +1,9 @@
-import Solidity.Source.InferV2.UdvtTyping
+import Solidity.Source.Infer
+import Solidity.Source.UserOps
 
 /-!
 Controls for Source inference v2 on UDVT `wrap` and `unwrap`
-(`Solidity/Source/InferV2/Udvt.lean`): successful and nested conversions, a
+(Solidity/Source/InferV2/Udvt.lean (deleted; no longer checked)): successful and nested conversions, a
 mismatched nominal identity, a rejected underlying conversion and the retained
 v1 refusals.  `type W is uint256; type V is uint256;` with locals `w : W`,
 `v : V`, `b : bool`.

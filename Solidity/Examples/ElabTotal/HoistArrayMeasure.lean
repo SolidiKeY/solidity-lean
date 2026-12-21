@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.HoistArrayMeasure
+import Solidity.Correctness.Elab.HoistCongruence
 
 /-! Rooted measure guards at the unchanged production statement callbacks. -/
 namespace Solidity.Examples.ElabTotal.HoistArrayMeasure

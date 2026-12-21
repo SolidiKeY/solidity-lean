@@ -1,5 +1,7 @@
-import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
+import Solidity.Correctness.Elab.HoistCongruence
+import Solidity.Correctness.Elab.CallBodyCut
+import Solidity.Correctness.Lowering.Total.Versions.Marked
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 
 /-! Native controls for exact refusals and state-sensitive cut hypotheses.
 The ordinary call operands below go directly to the supplied knot; their

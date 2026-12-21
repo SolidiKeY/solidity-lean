@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.FunctionTypeDecode
+import Solidity.Correctness.Lowering.Total.Versions.Marked
 
 /-! Checks of the retained function-type signature component: concrete spellings
 by `#guard` (`fnParts?` does not reduce in the kernel), the rest proved on trees. -/

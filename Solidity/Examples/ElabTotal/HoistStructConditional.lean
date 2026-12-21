@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.KnotStable.HoistStructConditional
+import Solidity.Correctness.Elab.HoistEncodeCongruence
+import Solidity.Correctness.Elab.CallBodyCut
 import Solidity.Correctness.Panic.Dispatch
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 

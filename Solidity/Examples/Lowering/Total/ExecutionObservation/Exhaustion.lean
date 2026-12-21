@@ -1,4 +1,6 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation.Exhaustion
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 import Solidity.Source.SoundnessExamples
 import Solidity.Examples.Termination
 

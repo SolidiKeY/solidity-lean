@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Sim.Session.Binding
+import Solidity.Goals.LoweringSession
+import Solidity.Correctness.Lowering.Sim.Match
 import Solidity.Source.SemanticsExamples
 
 /-!

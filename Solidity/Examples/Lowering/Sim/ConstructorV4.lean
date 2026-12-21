@@ -1,5 +1,4 @@
 import Solidity.Correctness.Lowering.Sim.Match.ConstructorV4
-import Solidity.Correctness.Lowering.Sim.CoverageV3.Callee
 /-! A genuine constructor fixture with empty ambient
 tables. Kernel proofs and executable producer checks are distinguished below. -/
 namespace Solidity.Examples.Lowering.Sim.ConstructorV4

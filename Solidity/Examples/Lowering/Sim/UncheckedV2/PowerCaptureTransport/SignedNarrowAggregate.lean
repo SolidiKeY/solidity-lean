@@ -1,4 +1,8 @@
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.PowerCaptureTransport.SignedNarrowAcceptance
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
+import Solidity.Lowering.G16.Arithmetic
+import Solidity.Lowering.G16.UnsignedQuotRem
+import Solidity.Lowering.V07.P12ContextExtension
+import Solidity.Lowering.V07.SignedNegation
 
 /-! Controls consuming the narrow signed power aggregate at an int8 result/base and a uint16
 exponent, from its original premises only: the continuation law of `transport` and the exact

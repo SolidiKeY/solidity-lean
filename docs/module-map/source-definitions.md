@@ -82,8 +82,6 @@ Canonical descriptions and source links are in the linked fragments.
 | `Source/MonetaryFit.lean` | [balances-fit.md](source-definitions.d/balances-fit.md) |  |
 | `Source/InferHelpers.lean` | [infer-helpers.md](source-definitions.d/infer-helpers.md) |  |
 | `Source/ModelWidthV2.lean` | [ls3v-source-model-width-bridge.md](source-definitions.d/ls3v-source-model-width-bridge.md) |  |
-| `Source/ModelWidthV2/Typing.lean` | [ls3v-source-model-width-bridge.md](source-definitions.d/ls3v-source-model-width-bridge.md) |  |
-| `Source/ModelWidthV2/Evaluation.lean` | [ls3v-source-model-width-bridge.md](source-definitions.d/ls3v-source-model-width-bridge.md) |  |
 | `Source/Agreement/Normal*` | [revert-agreement.md](source-definitions.d/revert-agreement.md) |  |
 | `Source/Agreement/BoolSlot*` | [revert-agreement.md](source-definitions.d/revert-agreement.md) |  |
 | `Source/Agreement/Primitive{Slot,SavedAssign,CopySequence}*` | [revert-agreement.md](source-definitions.d/revert-agreement.md) |  |

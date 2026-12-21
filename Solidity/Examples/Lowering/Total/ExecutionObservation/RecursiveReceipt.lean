@@ -1,4 +1,6 @@
-import Solidity.Correctness.Lowering.Total.ExecutionObservation.RecursiveReceipt
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 /-! Controls for recursive refusal receipts: a refusal after loop-state mutation, a refusal
 inside an entered callee, a smaller horizon that times out first, an ordinary failure and the

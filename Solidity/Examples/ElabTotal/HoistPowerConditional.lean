@@ -1,4 +1,7 @@
-import Solidity.Correctness.Elab.KnotStable.HoistPowerConditional
+import Solidity.Correctness.Elab.CallBodyCut
+import Solidity.Correctness.Elab.HoistCongruence
+import Solidity.Correctness.Elab.Total
+import Solidity.Correctness.Elab.PowerBody
 
 /-! Power cut controls: both exported interfaces, generated syntax, reached
 statement failures and the strict cutoff boundary. No EVM execution claim. -/

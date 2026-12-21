@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.FunctionTypeFuelLaws
+import Solidity.Correctness.Lowering.Total.Versions.Marked
 
 /-! Checks of the function-type reader's fuel laws: nested readings, too little
 and more fuel on concrete spellings by `#guard` (`fnParts?` does not reduce in

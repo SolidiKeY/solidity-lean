@@ -1,1 +1,0 @@
-| `Correctness/Lowering/Total/ExecutionObservation/GuardPrefix.lean` | Links guard-prefix refusals from the actual Source interpreters with typed receipts that preserve both states, the continuation, predecessor fuel, and the two paths. |

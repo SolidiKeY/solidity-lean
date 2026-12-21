@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Fuel
+import Solidity.Source.Infer
 
 /-! Checks for exact-result fuel transport, insufficient fuel, and local-context threading. -/
 namespace Solidity.Examples.Lowering.Total.SuccessfulStmt.Fuel

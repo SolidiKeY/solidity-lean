@@ -1,4 +1,6 @@
-import Solidity.Correctness.Elab.KnotV2
+import Solidity.Syntax.Elab.KnotV2
+import Solidity.Correctness.Elab.Total
+import Solidity.Correctness.Elab.StmtCongruence
 
 namespace Solidity.Examples.ElabTotal.KnotV2Laws
 

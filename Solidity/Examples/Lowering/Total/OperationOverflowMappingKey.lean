@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowMappingKey
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StoragePrimitives
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.MemoryWriteCorrespondence
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowMappingKey
 open Solidity.Source

@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.ExternalReturnAdmissionV2
+import Solidity.Tools.Upstream
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
 namespace Solidity.Examples.ElabTotal.ExternalReturnAdmissionV2

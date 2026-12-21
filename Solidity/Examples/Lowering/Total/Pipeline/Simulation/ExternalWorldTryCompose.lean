@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ExternalWorldTryCompose
 import Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalCallStatement
 
 namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.ExternalWorldTryCompose

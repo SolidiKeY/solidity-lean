@@ -1,4 +1,6 @@
-import Solidity.Correctness.Elab.KnotStable.HoistConditional
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
 import Solidity.Semantics.Run
 
 /-! Kernel-checked controls for the actual slice-index entry, including a

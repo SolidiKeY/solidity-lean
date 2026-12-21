@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.StmtTry
+import Solidity.Correctness.Lowering.Total.Production
+import Solidity.Goals.ElabTotal
 
 /-! Execution controls of production try elaboration with explicit callbacks.
 These guards are not kernel proofs of recursive floors or runtime EVM claims. -/

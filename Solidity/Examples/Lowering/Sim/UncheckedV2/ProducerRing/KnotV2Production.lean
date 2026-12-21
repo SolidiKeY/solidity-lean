@@ -1,4 +1,6 @@
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.ProducerRing.KnotV2Production
+import Solidity.Correctness.Elab.KnotStable.StmtConditional
+import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerRing.SignedProduction
 
 /-! Controls on `elabStmtsPV2`: actual unsigned output and any signed receipt at every

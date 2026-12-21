@@ -12,11 +12,7 @@ These modules retain explicit Source/heap/word representation premises. Their pr
 | `Backend/TryCall/ProducerInterface.lean` | Typed obligations for checked try-call emitters (see [diamond-try-h8-source-model](../feature-work/diamond-try-h8-source-model.md)). |
 | `Backend/TryCall/PanicNormalization.lean` | Known-self Panic normalization for the checked try-call specialization. |
 | `Backend/TryCall/PanicEmitter.lean` | Checked core emitter for the bounded known-self Panic source. |
-| `Backend/TryCall/PanicControls.lean` | Represented positive and negative entries for the same checked emitter. |
 | `Backend/FunctionValues/Interface.lean`, Backend/FunctionValues/Premises.lean (deleted; no longer checked) | External function value boundary and declared-call premises (see [function values](../feature-work/g42-05-function-values.md)). |
-| `Backend/FunctionValues/Representation.lean` | Runtime words reuse the 24-byte source codec. |
-| `Backend/FunctionValues/Execution.lean` | Actual `Evm.run` observations for the low-192-bit convention. |
-| `Backend/FunctionValues/Controls.lean` | Inhabited source/compiled value controls. |
 | `Backend/MemoryOps/Physical*` | Physical memory: byte and pointer frames, materialization, stores and world unwinding. See [physical-memory-interface](../feature-work/physical-memory-interface.md). |
 | `Backend/MemoryOps/{CheckedSnapshot,ContextTransport,CopyMirrorFrame,CopyMirrorSchedule,DisjointOverwrite,HeapSnapshot,Interstage*,IntervalOverwrite,MixedCalldataSequence,Overwrite*,RecaptureRestoration,SequentialSnapshot,SequentialTransport,SliceBounds,SliceExtension,Snapshot,Snapshot*}` | Memory snapshots, overwrites, interstage correspondence and slice bounds for the memory operations. |
 | `Backend/MemoryOps/Source*` | Source memory statements: declarations, assignments, aliases, deletes, struct and calldata slices, with controls. |

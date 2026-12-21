@@ -1,4 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.StraightExecution
+import Solidity.Source.AssumptionV2.Recursive
+import Solidity.Correctness.Lowering.Total.Contract
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
 
 /-! Controls for exact straight-line executions: actual local writes and pushes,
 temporaries dropped, and each halt kind kept apart on both sides. -/

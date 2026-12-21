@@ -1,5 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlagSites.Receipts
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
+import Solidity.Correctness.Lowering.Total.Production
 
 namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoweredLoopGuards
 

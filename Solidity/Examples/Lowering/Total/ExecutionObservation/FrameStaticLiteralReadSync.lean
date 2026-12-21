@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Total.FrameSemanticAdapterV2.LiteralReadSync
 import Solidity.Examples.Lowering.Total.ExecutionObservation.FrameStatic
 
 /-!

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StorageProjection
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.StorageUpdates
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowStorageProjection
 

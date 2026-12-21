@@ -1,6 +1,6 @@
 ### Ordinary aggregate projection
 
-[`AggregateProjection.lean`](../../../Solidity/Correctness/Lowering/Total/OperationOverflowReference/AggregateProjection.lean)
+[AggregateProjection.lean (deleted; no longer checked)](../../../Solidity/Correctness/Lowering/Total/OperationOverflowReference/AggregateProjection.lean)
 projects staged data to its original typed form exactly when the structural
 representation relation holds. Arrays preserve every indexed child, and
 structs preserve their typed field list. An out-of-range staged element makes

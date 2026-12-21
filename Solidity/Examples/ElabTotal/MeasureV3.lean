@@ -1,8 +1,8 @@
 import Solidity.Examples.ElabTotal.MeasureV2
 import Solidity.Syntax.Elab.MeasureV3
 import Solidity.Correctness.Elab.KnotEdges
-import Solidity.Correctness.Elab.HoistPowerCongruence
-import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
+import Solidity.Correctness.Lowering.Total.Versions.Marked
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
 
 /-!
 # The v3 measure's synthetic-edge boundary

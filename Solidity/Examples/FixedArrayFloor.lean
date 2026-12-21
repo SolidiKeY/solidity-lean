@@ -1,4 +1,5 @@
-import Solidity.Calculus.FixedArrayFloor
+import Solidity.Calculus.ArrayCut
+import Solidity.Calculus.MemFloor
 
 /-! # Inhabited fixed storage-floor controls
 These kernel controls do not promote array decision coverage. -/

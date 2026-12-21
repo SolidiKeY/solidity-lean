@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.LoopIteration
+import Solidity.Source.AssumptionV2.Recursive
+import Solidity.Semantics.RunWk
 
 namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.LoopIteration
 

@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.EnumDecode
+import Solidity.Syntax.Raw
+import Solidity.Source.Machine
 
 /-!
 # Checks of the enum-declaration decoder

@@ -1,5 +1,7 @@
-import Solidity.Correctness.Lowering.Total.Decode.CaptureReferenceIndex
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Reference
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
 import Solidity.Syntax.Elab.KnotV2
 
 /-! Kernel-checked synthesis controls, not capture composition or external EVM tests. -/

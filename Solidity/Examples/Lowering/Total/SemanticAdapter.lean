@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.SemanticAdapter
+import Solidity.Correctness.Lowering.Total.Boundary
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
 
 /-! Interface checks only: no candidate boundary, exhaustion semantics or
 canonical goal binding is installed by the versioned draft. -/

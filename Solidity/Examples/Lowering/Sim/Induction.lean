@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.Induction.Knot
+import Solidity.Correctness.Lowering.Sim.Match.Cases
 
 /-! The intermediate elaborator-knot result under the production name policy.
 The loop-arm bridge is still a hypothesis; this is not producer simulation. -/

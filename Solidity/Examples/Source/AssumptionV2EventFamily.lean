@@ -1,4 +1,3 @@
-import Solidity.Source.AssumptionV2.EventApproximation.Family
 import Solidity.Examples.Source.AssumptionV2EventRuntime
 
 namespace Solidity.Examples.Source.AssumptionV2EventFamily

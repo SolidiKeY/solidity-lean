@@ -1,11 +1,9 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.SelfConversion
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NameTotal
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.ReferenceElement
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.NominalErasure
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.UdvtInferV2
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.StorageLookup
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.MemoryLookup
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.Decode.Callee.Parameters
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Fragment
+import Solidity.Source.UserOps
 /-!
 Declaration inventory of the Capture family (`captureExpr`), by what each headline theorem
 takes as a premise. It records proof status only: it proves nothing, releases no consumer, and

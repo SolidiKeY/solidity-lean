@@ -1,4 +1,5 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Allocation.ElabIntervals.HoistNamedCallValue
+import Solidity.Correctness.Lowering.Total.Production
+import Solidity.Goals.ElabTotal
 
 /-! Executed controls of the original `hoistWith` named-value route.
 Callbacks check argument order, entry locals/counter and selected scope fields,

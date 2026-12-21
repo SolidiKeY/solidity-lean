@@ -1,4 +1,6 @@
-import Solidity.Correctness.Elab.HoistArithmeticCongruence
+import Solidity.Correctness.Elab.HoistCongruence
+import Solidity.Correctness.Elab.Total
+import Solidity.Correctness.Elab.PowerBody
 
 namespace Solidity.Examples.ElabTotal.HoistArithmeticCongruence
 

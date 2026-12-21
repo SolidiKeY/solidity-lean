@@ -1,4 +1,8 @@
-import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.ScalarInitializerChildInference.Call
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr
+import Solidity.Correctness.Lowering.Total.Decode.SuccessfulStmt.Steps
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Correctness.Lowering.Total.CalleeInference
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Steps
 
 /-! Kernel-checked scalar initializers rooted in an unregistered call: alias-selected `f(true)`
 and builtin `keccak256(x)` accepted and refused by kind; several returns, unknown, ambiguous and

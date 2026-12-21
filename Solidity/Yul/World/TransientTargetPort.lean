@@ -1,5 +1,5 @@
 import Solidity.Yul.Views.TransientSlots
-import Solidity.Backend.Transient.CallbackObservation
+import Solidity.Backend.Transient.Frames
 /-! Transient Source/residual operations paired with local target execution.
 Checked preparation is adapter availability, not callee reachability. Only the
 requested slot is related after a write; no whole-bank framing or Bridge execution

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.ArithmeticInference
+import Solidity.Correctness.Lowering.Total.ArithmeticInference.Budget
 
 
 /-! Arithmetic argument inference: nested local/literal arithmetic, constant

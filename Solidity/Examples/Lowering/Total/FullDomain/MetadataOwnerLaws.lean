@@ -1,4 +1,9 @@
-import Solidity.Correctness.Lowering.Total.Decode.FullDomain.MetadataOwnerLaws
+import Solidity.Correctness.Lowering.Total.ConstructorPlacement
+import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Nat
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Correctness.Lowering.Total.LoopExhaustionReference
+import Solidity.Goals.ElabTotal
+import Solidity.Correctness.Lowering.Sim.Expr.Operand
 
 /-! Kernel controls for positional selection. These do not assert Source
 identity, successful-production completeness or execution correspondence. -/

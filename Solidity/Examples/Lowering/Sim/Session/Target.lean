@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Sim.Session.Target
+import Solidity.Correctness.Sim.Observation
 import Solidity.Examples.IntrinsicSession.Run
 
 /-! Checks of the session machine on the one-contract session of

@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Checkedness
+import Solidity.Correctness.Lowering.Total.Decode.WithExpr
 
 /-! Controls for the checkedness decoding component: what it reads under an
 unchecked caller scope, around explicit regions, and on a request the frozen

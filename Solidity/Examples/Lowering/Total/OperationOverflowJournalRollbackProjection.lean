@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.OperationOverflowReference.JournalRollbackProjection
+import Solidity.Correctness.Lowering.Total.OperationOverflowReference.Rollback
 
 namespace Solidity.Examples.Lowering.Total.OperationOverflowJournalRollbackProjection
 

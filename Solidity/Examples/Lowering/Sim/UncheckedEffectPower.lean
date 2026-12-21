@@ -1,4 +1,8 @@
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.EffectPower
+import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2
+import Solidity.Lowering.G16.Arithmetic
+import Solidity.Lowering.G16.UnsignedQuotRem
+import Solidity.Lowering.V07.P12ContextExtension
+import Solidity.Lowering.V07.SignedNegation
 
 -- Check each proof before elaborating the next to bound retained proof-task memory.
 set_option Elab.async false

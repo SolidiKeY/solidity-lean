@@ -1,5 +1,4 @@
 import Solidity.Correctness.Lowering.Sim.Match.OrdinaryCalleeV4
-import Solidity.Correctness.Lowering.Sim.CoverageV3.Callee
 
 /-! Kernel controls of explicit ordinary reconstruction, additive association and
 existing slot relations. Universal accepted-input coverage is a separate obligation. -/

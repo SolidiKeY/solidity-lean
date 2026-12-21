@@ -1,4 +1,4 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.MemoryDeleteExecution
+import Solidity.Semantics.RunFuel
 
 /-! Kernel-checked deletion controls. These are intrinsic execution tests, not
 Source equivalence or external EVM tests. -/

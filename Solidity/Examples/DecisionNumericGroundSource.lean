@@ -1,4 +1,4 @@
-import Solidity.Calculus.DecisionNumericGroundSource
+import Solidity.Calculus.DecisionNumericNormalization
 import Solidity.Examples.DecisionNumericGround
 
 /-! # Source-derived ground boundary and actual verdict clients -/

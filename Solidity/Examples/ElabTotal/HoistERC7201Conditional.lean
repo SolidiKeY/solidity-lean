@@ -1,4 +1,5 @@
-import Solidity.Correctness.Elab.KnotStable.HoistERC7201Conditional
+import Solidity.Correctness.Elab.HashCongruence
+import Solidity.Correctness.Elab.KnotStable.HoistDecodeConditional
 
 /-! Controls for conditional ERC-7201 cut agreement: refusals and literal
 folds under an empty cut, the strictness of the single reached decrease, and

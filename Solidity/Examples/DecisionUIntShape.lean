@@ -1,4 +1,4 @@
-import Solidity.Calculus.DecisionUIntShape
+import Solidity.Calculus.DecisionNumericCoverage
 import Solidity.Examples.DecisionUIntBridge
 
 /-! # Executable intrinsic grammar controls

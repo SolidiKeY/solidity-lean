@@ -1,4 +1,8 @@
-import Solidity.Correctness.Lowering.Sim.Match.UncheckedV2.NegationCastTransport
+import Solidity.Syntax.Elab.UncheckedEntryV2
+import Solidity.Lowering.V07.SignedNegation
+import Solidity.Lowering.V07.UnsignedAddition
+import Solidity.Correctness.Lowering.Total.Decode.Casts
+import Solidity.Semantics.RunFuel
 
 /-! Kernel controls for the helper's explicit two-capture sequence. These are
 not public elaboration receipts or a producer/Source simulation certificate. -/

@@ -1,4 +1,6 @@
-import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
+import Solidity.Correctness.Elab.KnotStable.HoistArgumentTrace
+import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
+import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence.Hoist
 
 /-! These callback probes isolate the production assignment entry body. They
 are not end-to-end proofs of source assignment validity: the ordinary target

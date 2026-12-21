@@ -1,4 +1,3 @@
-import Solidity.Correctness.Lowering.Total.Decode.FullDomain.Recursive
 import Solidity.Correctness.Lowering.Total.Decode.Callee.Units
 
 /-! Controls for the recursive full-domain decoding component: doubly nested

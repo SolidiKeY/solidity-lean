@@ -1,4 +1,4 @@
-import Solidity.Syntax.Elab.SliceOpenTotal
+import Solidity.Syntax.Elab.Context
 
 /-!
 # Checks: the slice-opening obstruction and the total v2 family

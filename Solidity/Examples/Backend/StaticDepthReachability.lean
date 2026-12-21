@@ -1,4 +1,4 @@
-import Solidity.Source.Progress.StaticDepthReachability
+import Solidity.Source.HorizonFuel
 
 /-!
 Uses of the static depth reachability theorems and the boundary control.

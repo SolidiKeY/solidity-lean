@@ -1,4 +1,5 @@
-import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicStorage
+import Solidity.Backend.CompilerTotal
+import Solidity.Hash.CompilerCorrect.Prefix
 import Solidity.Examples.Backend.BytesFullMachine.DenseLocals
 import Solidity.Precompiles.Osaka
 

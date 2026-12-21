@@ -102,7 +102,7 @@ Solidity meaning. They do not prove external conformance of the inherited model.
 | `d2d861d4fd4e90223cfc0f6f66a034dcbdd9c7b2`, `65ff7fc9ad3baf84f30e77ab5da96698210f26a0` | Additive legacy-preservation proofs. The latter keeps original placeholders, plans and calldata-knowledge flags, with full result/state equality. | No external Solidity fidelity follows from this internal equality. |
 | `6aa3bcbd3a556015e5722952c09e96212b2a31fe`, `e0c5255179249ae9808bd932ffafb262a6325ad3` | Reachability comments and example controls. | No evaluator change. |
 | `68a3ff07c64591f380d959ec380529484edaa117` | `Source/CalldataNestedCopyControls.lean:dynamic_elements_stuck` records an existing refusal. | Added control exposes a copy gap; it does not change copying to fit a compiler. The underlying complete external equivalence is UNVERIFIABLE. |
-| `32bc4776f42a7822166d4a4b1cd0cb35ff79ae42` | `Source/CalldataStaticCopyControls.lean` comment clarifies typed reachability. Same commit removes a stale backend gap theorem. | In-scope change is documentation only; the copy implementation change has external-equivalence limits recorded in the historical cohorts below. Co-change is not proof of accommodation. |
+| `32bc4776f42a7822166d4a4b1cd0cb35ff79ae42` | Source/CalldataStaticCopyControls.lean (deleted; no longer checked) comment clarifies typed reachability. Same commit removes a stale backend gap theorem. | In-scope change is documentation only; the copy implementation change has external-equivalence limits recorded in the historical cohorts below. Co-change is not proof of accommodation. |
 
 AssumptionV2 additions examined: `d9ebb80e231d479460c5194398275d478499c291`,
 `bcfd89a33384af900e2f9b6d2c99be4b2e66bb84`,

@@ -1,4 +1,4 @@
-import Solidity.Backend.Environment.LoadV2
+import Solidity.Backend.Environment.Composition
 import Solidity.Lowering.V08.AbiObservations
 
 /-! General word-image adapter. Guards endian/normalization regressions: loading the actual

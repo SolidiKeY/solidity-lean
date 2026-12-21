@@ -1,4 +1,6 @@
-import Solidity.Correctness.Lowering.Total.Pipeline.Simulation.ControlScope
+import Solidity.Correctness.Lowering.Total.Contract
+import Solidity.Semantics.ExecutionObservation
+import Solidity.Semantics.AllocBytes
 
 /-! Controls for the scope executions of `w3l-control-scope-execution`: a
 nested block shadowing a name, an unchecked overflow that wraps, a checked

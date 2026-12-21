@@ -1,4 +1,4 @@
-import Solidity.Calculus.DecisionNumericTwoPrefixFormula
+import Solidity.Calculus.DecisionNumericLogic
 import Solidity.Examples.DecisionNumericTwoPrefix
 
 /-! # Non-reflexive two-prefix equality producer client

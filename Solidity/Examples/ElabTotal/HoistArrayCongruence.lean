@@ -1,4 +1,4 @@
-import Solidity.Correctness.Elab.HoistArrayCongruence
+import Solidity.Correctness.Elab.HoistCongruence
 
 /-! Checked guards for the production array and byte-literal callback schedules. -/
 namespace Solidity.Examples.ElabTotal.HoistArrayCongruence

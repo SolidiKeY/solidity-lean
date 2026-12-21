@@ -1,4 +1,3 @@
-import Solidity.Calculus.DecisionFixedArrayPair
 import Solidity.Examples.DecisionFixedArrayPath
 
 /-! # Two-array reconstruction and overlap controls

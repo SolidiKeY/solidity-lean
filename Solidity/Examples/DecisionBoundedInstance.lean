@@ -1,4 +1,4 @@
-import Solidity.Calculus.DecisionBoundedInstanceSource
+import Solidity.Calculus.DecisionLeafEquality
 import Solidity.Examples.DecisionArrayGaps
 
 /-! # Actual keyed/field source clients and partial-read controls
