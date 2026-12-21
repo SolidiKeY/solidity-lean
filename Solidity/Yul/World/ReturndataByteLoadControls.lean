@@ -1,8 +1,8 @@
 import Solidity.Yul.World.ReturndataByteLoad
 import Solidity.Yul.World.AdapterChecks
 
-/-! Concrete copy/bounds witnesses plus a conditional use of the exact P6
-signature. No Producer instance or reachable callee is supplied by this fixture. -/
+/-! Concrete copy/bounds witnesses plus a conditional use of the exact signature.
+No Producer instance or reachable callee is supplied by this fixture. -/
 namespace Solidity.Yul.World.ReturndataByteLoadControls
 open Solidity.Source
 open Solidity.Roadmap (Word)
@@ -23,8 +23,7 @@ theorem copied : copyReturndata TargetMemory.port entry memory (toWord 64) (toWo
   rw [Environment.wordBytes_length]
   decide
 
-/-- Existing concrete copy, conditional byte-target execution, complete outside
-frame and saved stack: no scripted load program is presented as a producer. -/
+/-- No scripted load program is presented as a producer. -/
 def conditional {code : Nat → Backend.Program}
     (producer : MemoryOps.Physical.ByteWorld.Producer code)
     (frame : Environment.Frame) (tail : List Environment.Word) (room : tail.length+1≤1024) :=

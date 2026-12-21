@@ -2,10 +2,9 @@ import Solidity.Yul.Composition.LocalPhysicalMemory
 import Solidity.Yul.Composition.PhysicalControls
 import Solidity.Yul.LocalBlockLogic
 
-/-! Inhabited joint VY1/VY2 boundary in the SAME actual Source context.
-A real heap object backs the unchanged nonword local. Physical actions precede
-the raw block; the rollback comparison rebases St, never resumes old EM on raw
-locals. Raw-local rollback/function-frame semantics are NOT asserted. -/
+/-! Inhabited joint local/physical boundary in one Source context. The rollback
+comparison rebases St, never resumes old EM on raw locals. Raw-local
+rollback/function-frame semantics are not asserted. -/
 namespace Solidity.Yul.Composition.LocalPhysicalControls
 open Solidity.Yul.Views
 open Solidity.Yul.Views.Controls
@@ -93,8 +92,7 @@ theorem physical_checked :
     packedStepFrame ownedOriginPlan (Option.some_get owned_origin_prepared).symm rfl initial
     ownedOriginResidual _ initial_MemOK rfl rfl originChecked.separated
 
-/-- Raw words may be numerically canonical or dirty; writeback retags them.
-Neither literal clean-state identity nor runClean resumption follows. -/
+/-- Writeback retags raw words; neither clean-state identity nor runClean resumption follows. -/
 theorem raw_not_clean : LocalState.clean? completed.state = none := rfl
 
 theorem no_raw_resume (action : Source.EM originEnv ctx.tys Unit) :
@@ -116,8 +114,7 @@ theorem full_source_restored : restored = initial :=
   physical_child_state_rollback originRegistry originTempRegistry ownedOriginRequest boolEncodingInitial
     packedStepFrame ownedOriginPlan initial ownedOriginResidual PhysicalControls.childRequest PhysicalControls.childPlan rfl []
 
-/-- Every horizon transports the full raw result/control across the actual
-physical rollback. This rebases St only; raw local rollback is not asserted. -/
+/-- Rebases St only across the physical rollback; raw local rollback is not asserted. -/
 theorem rollback_rebase (fuel : Nat) :
     runLocalBlock ctx code (policy _) fuel (LocalValues.ofClean locals,restored.2) =
       (runLocalBlock ctx code (policy _) fuel (LocalValues.ofClean locals,childPhysical.1.1.2.2)).map
@@ -132,8 +129,7 @@ theorem static_halts (fuel : Nat) :
   congrArg Prod.snd (represented_local_static ctx originRegistry originTempRegistry ownedOriginRequest boolEncodingInitial
     {packedStepFrame with static:=true} ownedOriginPlan initial ownedOriginResidual code (policy _) fuel rfl)
 
-/-- Full completed result (raw values, source and control) is stable at every
-completed horizon; horizon exhaustion remains distinct from a physical halt. -/
+/-- Horizon exhaustion remains distinct from a physical halt. -/
 theorem completed_horizon (fuel : Nat) (result : LocalBlockOutcome ctx ⟨false,false⟩)
     (done : runLocalBlock ctx code (policy _) fuel (LocalState.ofClean firstPhysical.1.1.2) = some result) :
     result = completed :=

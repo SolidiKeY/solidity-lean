@@ -668,7 +668,7 @@ test('manifest digests are the exact file SHA-256 and the command quotes paths',
     assert.equal(contextBatchCommandV2('m "q".json', 'i', 'o'),
       'import Solidity.Tools.Upstream\n#upstream_batch_context "df2-context/reference-1" "m \\"q\\".json" "i" to "o"\n');
     assert.equal(contextBatchCommandV2('m', 'i', 'o', {observe:true}),
-      'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2\n' +
+      'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2.StateWire\n' +
       '#upstream_batch_context "df2-context/reference-1" "m" "i" observing ' +
       'Solidity.Tools.DifferentialObservationV2.Codec.StateWire.boundarySnap to "o"\n');
     assert.equal(contextBatchCommandV2('m', 'i', 'o', {}), contextBatchCommandV2('m', 'i', 'o'));
@@ -794,7 +794,7 @@ test('layout admission: any difference is invalid, never a mismatch', () => {
   assert.throws(() => layoutCommandV2('a\nb', 'G'), /fixture path/);
 });
 
-// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2.
+// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2.ReadCorrespondence.
 test('real layout: Lean derivation agrees with solc storageLayout; an imported enum is unadmitted',
   {skip: !process.env.DF2_SOLC, timeout: 600000}, async () => {
     const {compiler} = await import('../evm-reference/generated.mjs');
@@ -1016,7 +1016,7 @@ test('§3 vectors and sequence verdicts without an EVM', () => {
     reason:'reference step exhausted'}]);
 });
 
-// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2:
+// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2.{ReadCorrespondence,StateWire}:
 // the Lean interpreter writes its boundaries (observer route) and each one is checked
 // against the reference EVM at the same step, through the admitted layout.
 test('real end to end: Lean boundaries agree with the reference EVM at every step',
@@ -1149,3 +1149,69 @@ test('layout batch: one import header, indexed markers, read back in order', () 
     assert.throws(() => leanLayoutsV2('x.lean:1:2: error: no\n' + out, 11), /reported an error/);
   } finally { removeTree(dir, {recursive:true, force:true}); }
 });
+
+import {parseImmutablesV2, immutableWordV2, fillImmutablesV2} from './state-observation.mjs';
+test('R4 immutables: the pinned Lean wire, independent words, and filled code', () => {
+  // The exact string the Lean control pins (Examples/DifferentialObservationV2.lean).
+  const wire = '[{"fields":["12","uint8","7"],"tag":"immutable"},{"fields":["15","int16","-2"],"tag":"immutable"},' +
+    '{"fields":["21","bool","1"],"tag":"immutable"}]';
+  const ms = parseImmutablesV2(JSON.parse(wire));
+  assert.deepEqual(ms, [{id:12n, type:'uint8', value:7n}, {id:15n, type:'int16', value:-2n}, {id:21n, type:'bool', value:1n}]);
+  assert.throws(() => parseImmutablesV2([...JSON.parse(wire), JSON.parse(wire)[0]]), /duplicate id/);
+  const w = (type, value) => immutableWordV2(type, value).word;
+  assert.equal(w('uint8', 7n), '0'.repeat(63) + '7');
+  assert.equal(w('int16', -2n), 'f'.repeat(63) + 'e');
+  assert.equal(w('int16', 32767n), '0'.repeat(60) + '7fff');
+  assert.equal(w('address payable', 1n), '0'.repeat(63) + '1');
+  for (const [type, value] of [['uint8', 256n], ['int16', 32768n], ['int16', -32769n], ['bool', 2n], ['uint8', -1n]])
+    assert.deepEqual(immutableWordV2(type, value), {range:true}, type + ' ' + value);
+  for (const type of ['bytes32', 'uint7', 'uint', 'string'])
+    assert.deepEqual(immutableWordV2(type, 0n), {type:true}, type);
+  const object = '60' + '00'.repeat(32) + '60' + '00'.repeat(32) + 'f3';
+  const refs = {12:[{start:1, length:32}], 15:[{start:34, length:32}]};
+  const two = ms.slice(0, 2);
+  assert.equal(fillImmutablesV2(object, refs, two).code,
+    '60' + w('uint8', 7n) + '60' + w('int16', -2n) + 'f3');
+  assert.match(fillImmutablesV2(object, refs, ms.slice(0, 1)).invalid, /without a Lean value: 15/);
+  // An immutable runtime code never reads has no reference: its value is not needed.
+  assert.equal(fillImmutablesV2(object, refs, ms).code, fillImmutablesV2(object, refs, two).code);
+  assert.match(fillImmutablesV2(object, refs, [...two, two[0]]).invalid, /duplicate/);
+  assert.match(fillImmutablesV2(object, refs, [two[0], {...two[1], type:'bytes2'}]).invalid, /outside v1/);
+  assert.match(fillImmutablesV2(object, {12:refs[12], 15:[{start:20, length:32}]}, two).invalid, /overlapping/);
+  assert.match(fillImmutablesV2(object, refs, null).invalid, /not a list/);
+  assert.match(fillImmutablesV2(object, refs, [two[0], {...two[1], value:-40000n}]).mismatch, /immutable 15/);
+  assert.match(fillImmutablesV2(object, {12:[{start:66, length:32}], 15:refs[15]}, two).invalid, /malformed/);
+});
+
+// Opt in with DF2_SOLC: real solc immutableReferences on a real deployment; R4 agrees
+// only with the matching Lean values, and stays invalid without them (unchanged default).
+test('real R4: deployed code with immutables filled from hand-supplied values (stand-in for the Lean wire)',
+  {skip:!process.env.DF2_SOLC, timeout:300000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const program = 'pragma solidity 0.8.38; contract Generated { uint8 immutable k = 7; int16 immutable s = -2;' +
+      ' function run() external view returns (uint256) { return k + uint16(s); } }';
+    const out = compile({language:'Solidity', sources:{'generated.sol':{content:program}},
+      settings:{evmVersion:'osaka', metadata:{appendCBOR:false}, outputSelection:{'*':{'':['ast'],
+        '*':['evm.bytecode.object', 'evm.deployedBytecode.object', 'evm.deployedBytecode.immutableReferences']}}}});
+    const evm = out.contracts['generated.sol'].Generated.evm;
+    const ids = Object.fromEntries(out.sources['generated.sol'].ast.nodes.at(-1).nodes
+      .filter(n => n.mutability === 'immutable').map(n => [n.name, BigInt(n.id)]));
+    const seq = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(),
+      [{identity:'deploy', to:null, data:'0x' + evm.bytecode.object}]);
+    const step = seq.reached[0], before = step.boundaries.before.world, sender = '0x' + '12'.repeat(20);
+    const context = {target:step.created, sender, timestamp:0n,
+      senderBefore:BigInt(before.accounts.find(a => a.address === sender)?.account?.balance ?? '0'),
+      accountsBefore:before.accounts.filter(a => a.account !== null).map(a => a.address),
+      deployed:{object:evm.deployedBytecode.object, immutableReferences:evm.deployedBytecode.immutableReferences}};
+    const boundary = {storage:[], net:[], selfBalance:0n,
+      tx:{msgSender:BigInt(sender), selfAddress:0n, msgValue:0n, timestamp:0n, ext:[]}};
+    const check = immutables => checkStateRelationV2([], boundary, step.boundaries.after.world,
+      step.boundaries.after.transient, immutables === undefined ? context : {...context, immutables});
+    // No Lean producer exists yet (H12179 importer step): these values stand in for it.
+    const lean = [{id:ids.k, type:'uint8', value:7n}, {id:ids.s, type:'int16', value:-2n}];
+    assert.deepEqual([check(lean).status, check(lean).failures], ['agree', []]);
+    assert.deepEqual(check(undefined).failures.map(f => [f.relation, f.kind]), [['R4', 'invalid']]);
+    assert.equal(check([lean[0], {...lean[1], value:-3n}]).failures[0].reason, 'deployed code with immutables');
+    assert.equal(check([lean[0]]).status, 'invalid');
+  });

@@ -1,11 +1,10 @@
 import Solidity.Yul.World.AdapterRules
 
 /-! # Exact word-sized last-frame returndata length
-The abstract byte list is unbounded, unlike an actually executable EVM return
-buffer. Check representability instead of silently reducing length modulo2^256.
-A real producer must prove the bound; None here is an adapter refusal, not an
-EVM RETURNDATASIZE failure semantics or compiler noninterference theorem.
--/
+The abstract byte list is unbounded, unlike an actually executable EVM return buffer. Check
+representability instead of silently reducing length modulo2^256. A real producer must prove the
+bound; None here is an adapter refusal, not an EVM RETURNDATASIZE failure semantics or compiler
+noninterference theorem. -/
 namespace Solidity.Yul.World
 open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes)
@@ -46,8 +45,7 @@ theorem returndataSize_finished (entry : ObservedEffects D L T) (frame : CallFra
   rw [complete_data]
   exact checkedReturnSize_exact _ h
 
-/-- Size and source-copy failure agree exactly, including out-of-range size0.
-Destination write behavior remains the concrete byte port's obligation. -/
+/-- Destination write behavior remains the concrete byte port's obligation. -/
 theorem returndataSize_copy_refusal {Memory : Type} (port : BytePort Memory) (entry : Effects D L T)
     (memory : Memory) (count destination source size : Word)
     (hs : returndataSize entry = some count) (hb : count.val < source.val + size.val) :
@@ -59,7 +57,6 @@ namespace ReturnSizeRules
 open Solidity.Yul.World.AdapterRules (Configuration Box)
 variable {Memory : Type}
 
-/-- Exact read-only normal-return relation, with the resulting Word indexed. -/
 def Step (count : Word) (before after : Configuration Memory D L T) : Prop :=
   returndataSize before.observed.effects = some count ∧ after = before
 
