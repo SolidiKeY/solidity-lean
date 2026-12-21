@@ -1,26 +1,14 @@
 import Solidity.WordLevel.PassB
 import Solidity.WordLevel.Words
 
-/-!
-# Word-level pilot: Pass B simulates
-
-On full-word storage programs (`WStmt.Words`) and a view with the existing
-placements, the EVM code of a word statement runs to a machine that the
-statement's result represents: the view's machine is `physOf` of the
-EVM's, each word local `x` is the memory cell `x`, and the stack is as it
-was.
--/
 
 namespace Solidity.WordLevel
 
 open Solidity.Goals.Shrink
 open Solidity.Yul.Views
 
-/-- A word as an EVM stack word. -/
 def ew (n : Nat) : Evm.Word := .val ⟨n % Evm.W, Nat.mod_lt _ Evm.W_pos⟩
 
-/-- **Pass B's relation**: the view's machine is the EVM's storage read by
-`physOf`, every local is its memory cell. -/
 structure SimB (ws : WState) (e : Evm.Machine) : Prop where
   phys : ws.phys = physOf e
   locals : ∀ x, e.mem x = ew (ws.locals x)
@@ -44,7 +32,6 @@ theorem physOf_write (m : Evm.Machine) (k : Nat) (hk : k < 2 ^ 256) (v : Nat) (h
 variable {V : LayoutView} (hg : V.Geometric) (P : Params)
 
 include hg in
-/-- An expression's code pushes its word. -/
 theorem WExpr.toEvm_run {e : WExpr} (he : e.Words) {ws : WState} {m : Evm.Machine}
     (hs : SimB ws m) :
     ∃ v, e.eval V.geometry P ws = some v ∧ v < 2 ^ 256 ∧
@@ -69,8 +56,6 @@ theorem WExpr.toEvm_run {e : WExpr} (he : e.Words) {ws : WState} {m : Evm.Machin
       exact (Nat.mod_eq_of_lt (m.store.cells (.root k)).isLt).symm
 
 include hg in
-/-- **Pass B's statements**: a full-word storage statement and its code
-run in step, and keep `SimB`. -/
 theorem WStmt.toEvm_run : ∀ (s : WStmt), s.Words → ∀ (ws : WState) (m : Evm.Machine), SimB ws m →
     ∃ ws' m', s.run V.geometry P ws = some ws' ∧
       (∀ c, Evm.exec (s.toEvm ++ c) 0 m = Evm.exec c 0 m') ∧ SimB ws' m' ∧ m'.stack = m.stack
