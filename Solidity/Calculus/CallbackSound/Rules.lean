@@ -95,7 +95,8 @@ theorem holdsC_exit_after {I : Fml C []} {Γ₀ : Ctx} : {Γ : Ctx} → (κ : Fr
       exact holdsC_exit_after κ φ (σ.thin e)
         (Upd.afterT.of_lands h (Upd.lands_drop_nil e σ)) _ hκ
 
-/-- An empty rest gives the modality over it, with callbacks. -/
+/-- The rest of the program, gone into the frames when it is empty, gives
+the modality over it, with callbacks. -/
 theorem holdsC_modalK {I : Fml C []} {Γ Γ₁ Γ₀ : Ctx} (σ : State C Γ) (ω : Prog C Γ Γ₁)
     (κ : Frames C Γ₁ Γ₀) (φ : Fml C Γ₀) (h : holdsC I pay σ (Fml.modalK m ω κ φ)) :
     holdsC I pay σ (.modal m ω κ φ) := by
