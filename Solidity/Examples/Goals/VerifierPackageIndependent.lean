@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2262
+info: verifier 2264
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -299,6 +299,7 @@ Solidity.Theory.Reachable: CallerModel CleanTail Mode
 Solidity.Theory.Typed: Leaves Mem MemMirror Obs
 Solidity.Theory.Typed.Obs: Ops Paths Values
 Solidity.Tools: CallFunctionShare Common CompleteVerification Counterexample CreationTryReplay DifferentialObservationV2 DirectArithmetic DirectRuntime Elementary EntryReturn ExecutableGoalBinding Goal GoalPins Houdini Inspect Latex LatexSolkey LatexTerm LazyStorage LeafArithmetic LibraryTryReplay Preconditions ProgramTrace ProofTree QueryArithmetic Run Show SolCases SourceCounterexample Taclet U01Telemetry Upstream UpstreamEntry Verify
+Solidity.Tools.DifferentialObservationV2: ReadCorrespondence StateWire
 Solidity.Tools.GoalPins: Check Correct Decode EncodeDerive EncodeTerms EncodingPlan Laws ObservedCorrect
 Solidity.Tools.SmtRefute: Leaf Replay Run
 Solidity.Typing: CanonTest CleanTail CleanTailRun Constructibility Fits HeredRun Reachability Sorts Soundness Tight TypedRunInv Values
