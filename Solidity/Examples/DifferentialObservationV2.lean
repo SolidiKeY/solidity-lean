@@ -2,6 +2,7 @@ import Solidity.Tools.DifferentialObservationV2
 import Solidity.Tools.Upstream
 import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
 import Solidity.Tools.DifferentialObservationV2.StateWire
+import Solidity.Typing.Reachability
 
 /-! Kernel controls over actual fuelled execution. These are intrinsic controls,
 not bilateral compiler agreement or JSON codec roundtrip theorems. -/
@@ -990,6 +991,124 @@ private def describe : Root → Scalar × Nat × Nat
 example (w : List (Name × Nat)) (path : String) (p : PrimTy) (s : Scalar) (h : scalarOf w path p = some s) :
     Solidity.Tools.DifferentialObservationV2.Layout.valueBytes w path p = some s.bytes :=
   scalarOf_bytes w path p s h
+
+-- An entry that does not hold the scalar's bytes leaves the root out.
+#guard (rootOf [("a", 8)] [⟨"a", 0, 0, 2, .null⟩] "a" (.prim .uint) (.prim (u 7))).isNone
+#guard (rootOf [("a", 8)] [⟨"a", 0, 32, 1, .null⟩] "a" (.prim .uint) (.prim (u 7))).isNone
+
+-- `bool c; address d; uint8-backed enum e;` keep their roots: 1, 20 and 1 bytes in slot 0.
+private def scalarsC : Contract :=
+  { vars := [("c", .prim .bool), ("d", .prim .uint), ("e", .prim .uint)],
+    widths := [("d#address", 20), ("e#enum", 1)] }
+
+#guard (contractRoots scalarsC (.cons (.prim true) (.cons (.prim (u 5)) (.cons (.prim (u 2)) .nil)))).map describe ==
+  [(.bool, 0, 31), (.uint 20, 0, 11), (.uint 1, 0, 10)]
+
+/-- On `packedLayout`'s own entries the slot check keeps every persistent value member
+with a scalar form. -/
+example (C : Contract) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (hes : Solidity.Tools.DifferentialObservationV2.Layout.packedLayout C = some es) (x : Name) (p : PrimTy)
+    (v : SVal (.prim p)) (s : Scalar)
+    (hx : Semantics.lookupBy x (C.vars.filter fun (v : Name × Ty) => !C.transientRoots.contains v.1) =
+      some (.prim p))
+    (hs : scalarOf C.widths x p = some s) : (rootOf C.widths es x (.prim p) v).isSome :=
+  rootOf_prim_isSome C es hes x p v s hx hs
+
+/-- Every root of a contract's storage lies within one slot. -/
+example (C : Contract) (st : Storage C) (r : Root) (h : r ∈ contractRoots C st) : r.Fits :=
+  contractRoots_fits C st r h
+
+-- Without width rows every value is word-wide: `uint256`, `int256`, `bool`.
+private def wordC : Contract :=
+  { vars := [("x", .prim .uint), ("y", .prim .int), ("b", .prim .bool)], widths := [] }
+
+private def wordSt : Storage wordC :=
+  .cons (.prim (u 7)) (.cons (.prim (p := .int) ⟨-2, by decide⟩) (.cons (.prim false) .nil))
+
+#guard (contractRoots wordC wordSt).map (fun r => (describe r).1) ==
+  [wordScalar .uint, wordScalar .int, wordScalar .bool]
+
+/-- The contract's roots are word-wide, so `InRanges` holds for them outright. -/
+example : InRanges (contractRoots wordC wordSt) :=
+  inRanges_of_word _ (by
+    rw [show contractRoots wordC wordSt =
+      [.value (wordScalar .uint) (.prim (u 7)) 0 0, .value (p := .int) (wordScalar .int) (.prim ⟨-2, by decide⟩) 1 0,
+       .value (p := .bool) (wordScalar .bool) (.prim false) 2 31] from rfl]
+    intro r hr
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+    rcases hr with rfl | rfl | rfl <;> rfl)
+
+/-- An address root (20 bytes) is not word-wide: `InRanges` stays a premise for it. -/
+example : ¬ (Root.value (p := .uint) (.uint 20) (.prim (u 5)) 0 11).Word := by
+  simp [Root.Word, wordScalar, numScalar]
+
+/-- Word-wide roots discharge `InRanges` from their types: here an `int256` holding -2
+and a `mapping(uint => int)` root. -/
+example : InRanges [Root.value (p := .int) (wordScalar .int) (.prim ⟨-2, by decide⟩) 1 0,
+    Root.mapping (K := .uint) (p := .int) (wordScalar .int)
+      (.map (.cons (u 3) (.prim ⟨-5, by decide⟩) .nil) (.prim ⟨0, by decide⟩)) 2] :=
+  inRanges_of_word _ (by
+    intro r hr
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hr
+    rcases hr with rfl | rfl <;> rfl)
+
+/-! Canonical storage discharges `DefaultsZero`: every mapping default is its type's. -/
+
+private theorem rootOf_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry)
+    (x : Name) : (T : Ty) → (v : SVal T) → v.Canon → ∀ r ∈ rootOf w es x T v, r.DfltDefault
+  | .prim p, v, _, r, h => by
+    simp only [rootOf, Option.mem_def, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨e, -, s, -, h⟩ := h
+    split at h
+    · simp only [pure, Option.some.injEq] at h; subst h; trivial
+    · cases h
+  | .ref (.mapping K (.prim p)), v, hv, r, h => by
+    simp only [rootOf, Option.mem_def, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨e, -, _, -, s, -, h⟩ := h
+    simp only [pure, Option.some.injEq] at h; subst h
+    cases v with
+    | map m d =>
+      simp only [SVal.Canon, SVal.All_map] at hv
+      exact hv.1.2
+  | .ref (.mapping _ (.ref _)), _, _, _, h => by simp [rootOf] at h
+  | .ref (.array _), _, _, _, h => by simp [rootOf] at h
+  | .ref (.fixed _ _), _, _, _, h => by simp [rootOf] at h
+  | .ref (.struct _), _, _, _, h => by simp [rootOf] at h
+
+private theorem rootsOfFields_dflt (w : List (Name × Nat)) (es : List Solidity.Tools.DifferentialObservationV2.Layout.Entry) :
+    {fs : List (Name × Ty)} → (x : SFields fs) → x.All canonH → ∀ r ∈ rootsOfFields w es x, r.DfltDefault
+  | _, .nil, _, r, h => by simp [rootsOfFields] at h
+  | _, @SFields.cons y T _ v rest, hx, r, h => by
+    rw [SFields.All_cons] at hx
+    simp only [rootsOfFields, List.mem_append, Option.mem_toList] at h
+    rcases h with h | h
+    · exact rootOf_dflt w es y T v hx.1 r h
+    · exact rootsOfFields_dflt w es rest hx.2 r h
+
+/-- On canonical storage (a run invariant, `canonInv`; every reachable storage is, by
+`reachable_canon`), a contract's fragment roots
+satisfy `DefaultsZero`. -/
+theorem contractRoots_defaultsZero (C : Contract) (st : Storage C) (h : st.Canon) :
+    DefaultsZero (contractRoots C st) := by
+  apply defaultsZero_of_dflt
+  unfold contractRoots
+  split
+  · exact rootsOfFields_dflt _ _ st h
+  · simp
+
+/-- Every storage a run of `fragC` reaches satisfies `DefaultsZero`, the initial one included. -/
+example (st : Storage fragC) (h : Reachable fragC st) : DefaultsZero (contractRoots fragC st) :=
+  contractRoots_defaultsZero fragC st (reachable_canon h)
+
+example : DefaultsZero (contractRoots fragC (Storage.init fragC)) :=
+  contractRoots_defaultsZero fragC _ Storage.init_canon
+
+/-- The premise is not vacuous: a mapping whose default is 1 fails `DefaultsZero`. -/
+example : ¬ DefaultsZero [Root.mapping (K := .uint) (p := .uint) (.uint 1) (.map .nil (.prim (u 1))) 1] :=
+  fun h => by
+    have := h _ List.mem_cons_self (u 0) (by simp [Root.written, SMap.toList_nil, Semantics.lookupBy])
+    simp [Root.find, SVal.find_key, SMap.toList_nil, Semantics.lookupBy, SVal.find_nil, primInt,
+      PrimTy.key, u] at this
 
 /-- R7 for a contract's fragment roots, from R1, R2 and the stated premises. -/
 example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
