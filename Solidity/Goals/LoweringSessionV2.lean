@@ -267,8 +267,10 @@ namespace Solidity.Goals
 
 open Solidity.Goal
 
-/-- **The v3 session lift at `diagramV4`**, under production names, with no
-hypothesis about the elaborator. -/
+/-- **The v3 session lift at `diagramV4`**, under production names, proved
+without a named hypothesis about the elaborator: the facts such a hypothesis
+would state must come from the elaborator kernel's totality, so the goal waits
+on `elabKernelTotalV2`. -/
 @[goal Solidity.Correctness.Lowering.Sim.sessionLiftV3_diagramV4 "ls3v5-session-lift-elab-total" ←
     elabKernelTotalV2]
 def sessionLiftV3DiagramV4 : Prop :=
@@ -350,8 +352,10 @@ def loweringBySimulationV6 : Prop :=
     ∃ D : Shrink.Lowering.Diagram,
       D.SimulatesV2 ∧ D.FrameTotal ∧ D.TotalV2 ∧ Shrink.Lowering.SessionLiftV4 D
 
-/-- **The v4 session lift at `diagramV4`**, under production names, with no
-hypothesis about the elaborator. -/
+/-- **The v4 session lift at `diagramV4`**, under production names, proved
+without a named hypothesis about the elaborator: the facts such a hypothesis
+would state must come from the elaborator kernel's totality, so the goal waits
+on `elabKernelTotalV2`. -/
 @[goal Solidity.Correctness.Lowering.Sim.sessionLiftV4_diagramV4 "ls3v6-session-lift-elab-total" ←
     elabKernelTotalV2]
 def sessionLiftV4DiagramV4 : Prop :=
