@@ -1297,6 +1297,27 @@ example (s : Scalar) (slot : Nat) (r : Root)
       r = .value s y (slot + j / (32 / s.bytes)) (32 - j % (32 / s.bytes) * s.bytes - s.bytes) :=
   array_roots_read s slot _ _ _ (by simp [SList.toList]) r h
 
+-- Every root of `dynSt` is a `DynMember` (a `dynRoots` root of a member holding an array).
+example (r : Root) (h : r ∈ contractDynRoots toyHash dynC dynSt) :
+    DynMember toyHash dynC.widths
+      ((Solidity.Tools.DifferentialObservationV2.Layout.packedLayout dynC).getD []) dynSt r := by
+  obtain ⟨x, p, n, xs, sh, hn, hx, hg, es, e, s, hes, he, hs, hr⟩ :=
+    contractDynRoots_member toyHash dynC dynSt r h
+  rw [hes]
+  exact ⟨x, p, n, xs, sh, hn, hx, hg, e, s, he, hs, hr⟩
+
+-- `dynSt`'s data (live [1, 2], shadow [3]) at slot 0: each root is the length word 2 or a
+-- `.at` read from `toyHash (be 32 0)`.
+example (r : Root) (h : r ∈ dynRoots toyHash (.uint 1) 0 2 (by decide)
+    ((SVec.cons (.prim (u 1)) (.cons (.prim (u 2)) .nil)).toList ++ (SList.cons (.prim (u 3)) .nil).toList)) :
+    (∃ hn' : PrimTy.uint.inRange ((2 : Nat) : Int) = true,
+        r = .value (p := .uint) (.uint 32) (.prim ⟨(2 : Nat), hn'⟩) 0 0) ∨
+      ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim .uint)),
+        (SVal.array (.cons (.prim (u 1)) (.cons (.prim (u 2)) .nil)) (.cons (.prim (u 3)) .nil)
+          (by decide)).find (.at ⟨(j : Int), hj⟩ .nil) = some y ∧
+        r = .value (.uint 1) y (toyHash (be 32 0) + j / (32 / 1)) (32 - j % (32 / 1) * 1 - 1) :=
+  dynRoots_read toyHash (.uint 1) 0 _ _ _ (by simp [SList.toList]) r h
+
 /-- R7 for a contract's fragment roots, from R1, R2 and the stated premises. -/
 example (C : Contract) (st : Storage C) (H : List Nat → Nat) (W : World)
     (r1 : R1 W (obligations H (contractRoots C st))) (r2 : R2 W (obligations H (contractRoots C st)))

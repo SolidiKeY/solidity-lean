@@ -857,7 +857,9 @@ top-level persistent `T[]` of a value type `T`, the length root and one root per
 obligations are zero bytes, as solc leaves the slots it pops. The R7 theorem applies to
 `contractRoots C st ++ contractDynRoots hash C st`. Dynamic arrays inside structs or
 other arrays are left out. The roots cover the shadow too, so there are more element
-roots than the length word counts. -/
+roots than the length word counts. Each root is a `dynRoots` root of a member
+(`contractDynRoots_member`); when live and shadow together are shorter than `2^256` it is
+that member's length word or a `.at` read of it (`dynRoots_read`, premise `hlen`). -/
 
 /-- A dynamic value array at `slot`: its length word, then its elements from `hash slot`. -/
 def dynRoots (hash : List Nat → Nat) {p : PrimTy} (s : Scalar) (slot n : Nat) (hn : n < 2 ^ 256)
@@ -1005,5 +1007,82 @@ theorem array_roots_read {p : PrimTy} {n : Nat} (s : Scalar) (slot : Nat) (xs : 
   have hj : PrimTy.uint.inRange (j : Int) = true := by
     simp only [PrimTy.inRange, decide_eq_true_eq]; omega
   exact ⟨j, hj, y, array_find_elem xs sh hn j y hy hj, by simp⟩
+
+/-- A dynamic value array's roots are its length word, holding `n` at `slot`, and element
+reads at `.at j` from `hash slot`, shadow included. -/
+theorem dynRoots_read (hash : List Nat → Nat) {p : PrimTy} {n : Nat} (s : Scalar) (slot : Nat)
+    (xs : SVec (.prim p) n) (sh : SList (.prim p)) (hn : n < 2 ^ 256)
+    (hlen : n + sh.toList.length < 2 ^ 256) (r : Root)
+    (h : r ∈ dynRoots hash s slot n hn (xs.toList ++ sh.toList)) :
+    (∃ hn' : PrimTy.uint.inRange (n : Int) = true,
+        r = .value (p := .uint) (.uint 32) (.prim ⟨n, hn'⟩) slot 0) ∨
+      ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim p)),
+        (SVal.array xs sh hn).find (.at ⟨(j : Int), hj⟩ .nil) = some y ∧
+        r = .value s y (hash (be 32 slot) + j / (32 / s.bytes))
+          (32 - j % (32 / s.bytes) * s.bytes - s.bytes) := by
+  simp only [dynRoots, List.mem_cons] at h
+  rcases h with rfl | h
+  · exact .inl ⟨_, rfl⟩
+  · exact .inr (array_roots_read s _ xs sh hn hlen r h)
+
+/-- `r` is a `dynRoots` root of a member `x` of `st` whose value (`SFields.get`, the first
+member named `x`) is a dynamic value array. -/
+def DynMember (hash : List Nat → Nat) (widths : List (Name × Nat)) (es : List Layout.Entry)
+    {fs : List (Name × Ty)} (st : SFields fs) (r : Root) : Prop :=
+  ∃ (x : Name) (p : PrimTy) (n : Nat) (xs : SVec (.prim p) n) (sh : SList (.prim p))
+    (hn : n < 2 ^ 256) (hx : Semantics.lookupBy x fs = some (.ref (.array (.prim p)))),
+    st.get hx = SVal.array xs sh hn ∧
+    ∃ e s, es.find? (·.label == x) = some e ∧ scalarOf widths (x ++ "[]") p = some s ∧
+      r ∈ dynRoots hash s e.slot n hn (xs.toList ++ sh.toList)
+
+/-- Every root `dynFieldRoots` gives over members with distinct names is a `DynMember`. -/
+theorem dynFieldRoots_member (hash : List Nat → Nat) (widths : List (Name × Nat))
+    (es : List Layout.Entry) :
+    {fs : List (Name × Ty)} → (st : SFields fs) → Semantics.nodupKeysB fs = true →
+    ∀ r ∈ dynFieldRoots hash widths es st, DynMember hash widths es st r
+  | _, .nil, _, r, h => by simp [dynFieldRoots] at h
+  | _, @SFields.cons x T fs v rest, hnd, r, h => by
+    simp only [Semantics.nodupKeysB, Bool.and_eq_true] at hnd
+    have tail : r ∈ dynFieldRoots hash widths es rest → DynMember hash widths es (SFields.cons v rest) r :=
+      fun h' => by
+      obtain ⟨y, p, n, xs, sh, hn, hy, hget, hr⟩ := dynFieldRoots_member hash widths es rest hnd.2 r h'
+      have hne : ¬y = x := by
+        rintro rfl; rw [hy] at hnd; simp at hnd
+      have hy' : Semantics.lookupBy y ((x, T) :: fs) = some (.ref (.array (.prim p))) := by
+        simp only [Semantics.lookupBy, if_neg hne]; exact hy
+      exact ⟨y, p, n, xs, sh, hn, hy', by rw [SFields.get_cons, dif_neg hne]; exact hget, hr⟩
+    match T, v with
+    | .ref (.array (.prim p)), @SVal.array _ n xs sh hn =>
+      simp only [dynFieldRoots, List.mem_append] at h
+      rcases h with h | h
+      · split at h
+        · rename_i e s he hs
+          have hx : Semantics.lookupBy x ((x, .ref (.array (.prim p))) :: fs) = some (.ref (.array (.prim p))) := by
+            simp [Semantics.lookupBy]
+          exact ⟨x, p, n, xs, sh, hn, hx, by rw [SFields.get_cons, dif_pos rfl], e, s, he, hs, h⟩
+        · simp at h
+      · exact tail h
+    | _, .prim _ => exact tail (by simpa [dynFieldRoots] using h)
+    | _, .struct _ => exact tail (by simpa [dynFieldRoots] using h)
+    | _, @SVal.array (.ref _) _ _ _ _ => exact tail (by simpa [dynFieldRoots] using h)
+    | _, .fixed _ => exact tail (by simpa [dynFieldRoots] using h)
+    | _, .map _ _ => exact tail (by simpa [dynFieldRoots] using h)
+
+/-- A contract's dynamic-array roots come from its root variables (`vars_nodup`). -/
+theorem contractDynRoots_member (hash : List Nat → Nat) (C : Contract) (st : Storage C) (r : Root)
+    (h : r ∈ contractDynRoots hash C st) :
+    ∃ (x : Name) (p : PrimTy) (n : Nat) (xs : SVec (.prim p) n) (sh : SList (.prim p))
+      (hn : n < 2 ^ 256) (hx : Semantics.lookupBy x C.vars = some (.ref (.array (.prim p)))),
+      SFields.get st hx = SVal.array xs sh hn ∧
+      ∃ es e s, Layout.packedLayout C = some es ∧ es.find? (·.label == x) = some e ∧
+        scalarOf C.widths (x ++ "[]") p = some s ∧
+        r ∈ dynRoots hash s e.slot n hn (xs.toList ++ sh.toList) := by
+  unfold contractDynRoots at h
+  split at h
+  · rename_i es hes
+    obtain ⟨x, p, n, xs, sh, hn, hx, hg, e, s, he, hs, hr⟩ :=
+      dynFieldRoots_member hash C.widths es st C.vars_nodup r h
+    exact ⟨x, p, n, xs, sh, hn, hx, hg, es, e, s, hes, he, hs, hr⟩
+  · simp at h
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
