@@ -531,7 +531,8 @@ value, which (member names being distinct) is what `SVal.find` reads at the stru
 `.field` path (`SVal.find_field`); no lemma here states that link.
 A fixed array of a value type contributes one root per element, packed from the array's
 slot (`elemRoots`); element `i`'s root holds `xs.toList[i]`, which is what `SVal.find`
-reads at `.atF i` (no lemma here states that link). The completeness lemma
+reads at `.atF i` (`fixed_roots_read`, stated for `elemRoots`, not yet tied to
+`rootsOfVal`). The completeness lemma
 `rootOf_prim_isSome` covers top-level value members only. Left out: dynamic arrays,
 fixed arrays of reference types, nested mappings, `bytesN` values and `bytesN` keys, so
 R2 over `obligations` can hold only for a world whose bytes at those roots (array
@@ -944,5 +945,65 @@ theorem contractDynRoots_dflt (hash : List Nat → Nat) (C : Contract) (st : Sto
   split
   · exact dynFieldRoots_dflt hash _ _ st
   · simp
+
+/-! ### Element roots are the elements `SVal.find` reads -/
+
+/-- Each element root holds the element at its index `i + j`, placed by that index. -/
+theorem elemRoots_mem {p : PrimTy} (s : Scalar) (slot : Nat) :
+    ∀ (i : Nat) (ys : List (SVal (.prim p))) (r : Root), r ∈ elemRoots s slot i ys →
+      ∃ j y, ys[j]? = some y ∧ r = .value s y (slot + (i + j) / (32 / s.bytes))
+        (32 - (i + j) % (32 / s.bytes) * s.bytes - s.bytes)
+  | _, [], r, h => by simp [elemRoots] at h
+  | i, y :: ys, r, h => by
+    simp only [elemRoots, List.mem_cons] at h
+    rcases h with rfl | h
+    · exact ⟨0, y, rfl, by simp⟩
+    · obtain ⟨j, z, hz, rfl⟩ := elemRoots_mem s slot (i + 1) ys r h
+      refine ⟨j + 1, z, by simpa using hz, ?_⟩
+      rw [show i + (j + 1) = i + 1 + j by omega]
+
+/-- A fixed array's element `j`, read at `.atF j`. -/
+theorem fixed_find_elem {p : PrimTy} {n : Nat} (xs : SVec (.prim p) n) (j : Nat) (y : SVal (.prim p))
+    (hy : xs.toList[j]? = some y) (hj : PrimTy.uint.inRange (j : Int) = true) :
+    (SVal.fixed xs).find (.atF ⟨(j : Int), hj⟩ .nil) = some y := by
+  rw [SVal.find_atF]; simp [hy, SVal.find_nil]
+
+/-- A dynamic array's slot `j`, live or in the shadow, read at `.at j`. -/
+theorem array_find_elem {p : PrimTy} {n : Nat} (xs : SVec (.prim p) n) (sh : SList (.prim p))
+    (hn : n < 2 ^ 256) (j : Nat) (y : SVal (.prim p)) (hy : (xs.toList ++ sh.toList)[j]? = some y)
+    (hj : PrimTy.uint.inRange (j : Int) = true) :
+    (SVal.array xs sh hn).find (.at ⟨(j : Int), hj⟩ .nil) = some y := by
+  rw [SVal.find_at]; simp [hy, SVal.find_nil]
+
+/-- Every root of a fixed value array (fewer than `2^256` elements) holds what `SVal.find`
+reads at `.atF j` for its index `j`, placed by `j`. -/
+theorem fixed_roots_read {p : PrimTy} {n : Nat} (s : Scalar) (slot : Nat) (xs : SVec (.prim p) n)
+    (hn : n < 2 ^ 256) (r : Root) (h : r ∈ elemRoots s slot 0 xs.toList) :
+    ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim p)),
+      (SVal.fixed xs).find (.atF ⟨(j : Int), hj⟩ .nil) = some y ∧
+      r = .value s y (slot + j / (32 / s.bytes)) (32 - j % (32 / s.bytes) * s.bytes - s.bytes) := by
+  obtain ⟨j, y, hy, rfl⟩ := elemRoots_mem s slot 0 _ r h
+  have hjn : j < n := by
+    have := (List.getElem?_eq_some_iff.mp hy).1
+    simpa [SVec.length_toList] using this
+  have hj : PrimTy.uint.inRange (j : Int) = true := by
+    simp only [PrimTy.inRange, decide_eq_true_eq]; omega
+  exact ⟨j, hj, y, fixed_find_elem xs j y hy hj, by simp⟩
+
+/-- Every element root of a dynamic value array (live slots and shadow fewer than `2^256`,
+as `bndH` keeps them) holds what `SVal.find` reads at `.at j` for its index `j`. -/
+theorem array_roots_read {p : PrimTy} {n : Nat} (s : Scalar) (slot : Nat) (xs : SVec (.prim p) n)
+    (sh : SList (.prim p)) (hn : n < 2 ^ 256) (hlen : n + sh.toList.length < 2 ^ 256) (r : Root)
+    (h : r ∈ elemRoots s slot 0 (xs.toList ++ sh.toList)) :
+    ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim p)),
+      (SVal.array xs sh hn).find (.at ⟨(j : Int), hj⟩ .nil) = some y ∧
+      r = .value s y (slot + j / (32 / s.bytes)) (32 - j % (32 / s.bytes) * s.bytes - s.bytes) := by
+  obtain ⟨j, y, hy, rfl⟩ := elemRoots_mem s slot 0 _ r h
+  have hjn : j < n + sh.toList.length := by
+    have := (List.getElem?_eq_some_iff.mp hy).1
+    simpa [SVec.length_toList] using this
+  have hj : PrimTy.uint.inRange (j : Int) = true := by
+    simp only [PrimTy.inRange, decide_eq_true_eq]; omega
+  exact ⟨j, hj, y, array_find_elem xs sh hn j y hy hj, by simp⟩
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
