@@ -166,13 +166,13 @@ def main():
                 "edits": sorted(land["files_all"]), "added_modules": sorted(added),
                 "removed_modules": sorted(removed), "adds_modules": bool(added or removed),
                 "changes_imports": imports or bool(added or removed)}
-        step = cc.Step(data, graphs[tree])
+        step = cc.Step(data, graphs[tree], cc.FAMILIES)
         existing = {cc.module_of(p) for p in step.files} - {None} - added
         step.registries_file = cc.registry_keys(existing, added, data["changes_imports"], cc.FAMILIES,
                                                 removed, cc.parse_grain("file"))
         land["step_obj"] = step
         # The rule as deployed sees only the scope and guesses the rest (cone_conflict.Step).
-        land["guess_obj"] = cc.Step({"name": land["branch"], "scope": data["scope"]}, graphs[tree])
+        land["guess_obj"] = cc.Step({"name": land["branch"], "scope": data["scope"]}, graphs[tree], cc.FAMILIES)
         land["base"] = base
         if n % 100 == 0:
             print(f"  described {n} lands ({time.time() - t0:.0f}s)", file=sys.stderr)
@@ -227,7 +227,7 @@ def main():
     hits = collections.Counter()
     goal = "goal rule, default grain"
     variants = {
-        "files": ("files",),
+        "files (the shipped default)": ("files",),
         "files+cones": ("files", "cones"),
         "files+registries (default grain)": ("files",) + regs,
         "goal rule, every registry file-grain": ("files", "cones") + regs_file,
@@ -250,7 +250,7 @@ def main():
             out.add("reg_" + key.split(":", 1)[0])
         for key in sa.registries_file & sb.registries_file:
             out.add("regF_" + key.split(":", 1)[0])
-        if cc.overlap(a["guess_obj"], b["guess_obj"]):
+        if cc.overlap(a["guess_obj"], b["guess_obj"], use_cones=True):
             out.add("guessed")
         return out
 

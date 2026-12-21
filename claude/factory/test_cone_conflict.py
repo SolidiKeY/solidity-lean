@@ -45,7 +45,7 @@ class ConeConflictTest(unittest.TestCase):
 
     def step(self, **data):
         data.setdefault("name", "s")
-        return cc.Step(data, self.graph)
+        return cc.Step(data, self.graph, cc.FAMILIES)
 
     def test_imports_and_cones(self):
         self.assertEqual(cc.header_imports(FILES["Solidity/Core/B.lean"]), ["Solidity.Core.A"])
@@ -57,12 +57,12 @@ class ConeConflictTest(unittest.TestCase):
     def test_disjoint_cones_run_together(self):
         a = self.step(scope=["Solidity/Core/A.lean"], changes_imports=False)
         c = self.step(scope=["Solidity/Other/C.lean"], changes_imports=False)
-        self.assertEqual(cc.overlap(a, c), [])
+        self.assertEqual(cc.overlap(a, c, use_cones=True), [])
 
     def test_cone_overlap_conflicts(self):
         a = self.step(scope=["Solidity/Core/A.lean"], changes_imports=False)
         t = self.step(scope=["Solidity/Tools/T.lean"], changes_imports=False)
-        why = cc.overlap(a, t)
+        why = cc.overlap(a, t, use_cones=True)
         self.assertTrue(any(w.startswith("cones:") for w in why), why)
         self.assertEqual(cc.overlap(a, t, use_cones=False), [])
 
@@ -87,9 +87,9 @@ class ConeConflictTest(unittest.TestCase):
     def test_registry_collision_without_shared_files(self):
         a = self.step(scope=["Solidity/Other/New1.lean"])
         b = self.step(scope=["Solidity/Core/New2.lean"])
-        why = cc.overlap(a, b)
+        why = cc.overlap(a, b, use_cones=True)
         self.assertTrue(any(w.startswith("registries:") for w in why), why)
-        self.assertTrue(cc.overlap(b, a))
+        self.assertTrue(cc.overlap(b, a, use_cones=True))
         quiet = [cc.Step({"scope": ["Solidity/Other/New1.lean"]}, self.graph, families=("pins",)),
                  cc.Step({"scope": ["Solidity/Core/New2.lean"]}, self.graph, families=("pins",))]
         self.assertEqual(cc.overlap(*quiet), [])
@@ -103,13 +103,13 @@ class ConeConflictTest(unittest.TestCase):
         a = self.step(scope=["Solidity/Goals/Foo*.lean"])
         b = self.step(scope=["Solidity/Goals/Bar*.lean"])
         self.assertIn("roots:Solidity/Goals.lean", a.registries)
-        self.assertTrue(any(w.startswith("registries:") for w in cc.overlap(a, b)))
+        self.assertTrue(any(w.startswith("registries:") for w in cc.overlap(a, b, use_cones=True)))
 
     def test_generator_edit_meets_its_whole_family(self):
         gen = self.step(scope=["scripts/heartbeats/library/ratchet.py"])
         self.assertIn("heartbeats:*", gen.registries)
         edit = self.step(scope=["Solidity/Other/C.lean"], changes_imports=False)
-        why = cc.overlap(gen, edit)
+        why = cc.overlap(gen, edit, use_cones=True)
         self.assertTrue(any(w.startswith("registries:") for w in why), why)
 
     def test_grain(self):
@@ -133,24 +133,50 @@ class ConeConflictTest(unittest.TestCase):
         steps = [self.step(name="a", scope=["Solidity/Core/A.lean"], changes_imports=False),
                  self.step(name="c", scope=["Solidity/Other/C.lean"], changes_imports=False),
                  self.step(name="t", scope=["Solidity/Tools/T.lean"], changes_imports=False)]
-        self.assertEqual([[s.name for s in r] for r in cc.schedule(steps)], [["a", "c"], ["t"]])
+        self.assertEqual([[s.name for s in r] for r in cc.schedule(steps, use_cones=True)], [["a", "c"], ["t"]])
 
-    def test_cli_off_by_default(self):
-        a, b = (os.path.join(self.tmp.name, n) for n in ("a.json", "b.json"))
-        with open(a, "w") as f:
-            json.dump({"name": "a", "scope": ["docs/x.md"]}, f)
-        with open(b, "w") as f:
-            json.dump({"name": "b", "scope": ["docs/x.md"]}, f)
+    def test_shipped_default_is_files_and_scopes_only(self):
+        # Library defaults: no registries, no cones (Q-CP1-ON).
+        a = cc.Step({"scope": ["Solidity/Core/A.lean"]}, self.graph)
+        t = cc.Step({"scope": ["Solidity/Tools/T.lean"]}, self.graph)
+        self.assertEqual(a.registries, set())
+        self.assertEqual(cc.overlap(a, t), [])
+        n1 = cc.Step({"scope": ["Solidity/Other/New1.lean"]}, self.graph)
+        n2 = cc.Step({"scope": ["Solidity/Core/New2.lean"]}, self.graph)
+        self.assertEqual(cc.overlap(n1, n2), [])
+        self.assertTrue(cc.overlap(cc.Step({"scope": ["docs/x.md"]}, self.graph),
+                                   cc.Step({"scope": ["docs/*.md"]}, self.graph)))
+
+    def test_cli_on_by_default_with_opt_outs_and_opt_ins(self):
+        paths = {}
+        for name, scope in (("x1", "docs/x.md"), ("x2", "docs/x.md"),
+                            ("a", "Solidity/Core/A.lean"), ("t", "Solidity/Tools/T.lean"),
+                            ("n1", "Solidity/Other/New1.lean"), ("n2", "Solidity/Core/New2.lean")):
+            paths[name] = os.path.join(self.tmp.name, name + ".json")
+            with open(paths[name], "w") as f:
+                data = {"name": name, "scope": [scope]}
+                if not name.startswith("n"):
+                    data["changes_imports"] = False
+                json.dump(data, f)
         env = dict(os.environ)
         env.pop("FACTORY_CONE_PREDICT", None)
-        run = lambda *extra, e=env: subprocess.run([sys.executable, TOOL, "pair", a, b, "--rev", "HEAD", *extra],
-                                                    capture_output=True, text=True, env=e)
-        off = run()
-        self.assertEqual(off.returncode, 0, off.stderr)
-        self.assertIn("conflict", off.stdout)
-        self.assertEqual(run("--enforce").returncode, 1)
-        self.assertEqual(run(e={**env, "FACTORY_CONE_PREDICT": "1"}).returncode, 1)
-        self.assertEqual(run("--registries", "nope").returncode, 2)
+
+        def run(x, y, *extra, e=env):
+            return subprocess.run([sys.executable, TOOL, "pair", paths[x], paths[y], "--rev", "HEAD", *extra],
+                                  capture_output=True, text=True, env=e)
+        on = run("x1", "x2")
+        self.assertEqual(on.returncode, 1, on.stderr)
+        self.assertIn("conflict", on.stdout)
+        self.assertEqual(run("x1", "x2", "--report-only").returncode, 0)
+        self.assertEqual(run("x1", "x2", e={**env, "FACTORY_CONE_PREDICT": "0"}).returncode, 0)
+        self.assertEqual(run("x1", "x2", "--enforce").returncode, 1)
+        # Cones and registries only when asked for.
+        self.assertEqual(run("a", "t").returncode, 0)
+        self.assertEqual(run("a", "t", "--cones").returncode, 1)
+        self.assertEqual(run("n1", "n2").returncode, 0)
+        self.assertEqual(run("n1", "n2", "--registries", "all").returncode, 1)  # both rewrite Solidity.lean
+        self.assertEqual(run("n1", "n2", "--registries", "roots").returncode, 1)
+        self.assertEqual(run("a", "t", "--registries", "nope").returncode, 2)
 
 
 if __name__ == "__main__":

@@ -26,10 +26,18 @@ directory) is taken to add modules and change imports.
 The import graph is read from a git revision (default `origin/master`), never
 from the work tree, so the answer is the same on every checkout of that rev.
 
-CLI (exit 0 unless `--enforce`, or FACTORY_CONE_PREDICT=1, is given and a pair
-conflicts; then exit 1; 2 is a usage error):
+Shipped default (coordinator decision on Q-CP1-ON, H137/H517 maximal parallelism):
+ON, with files and scopes only. Registries and cones stay implemented and are
+selectable without code changes: `--registries all` (or a family list) and `--cones`.
+Measured over 30 days (2133 lands): files only kept apart 81.8% of 44 hand-resolved
+conflict pairs and serialized 0.4% of concurrent pairs; adding registries and cones
+gained one pair (84.1%) at 55-74% serialized. Generated-file conflicts are handled by
+regeneration at merge (H313/H6446).
 
-  cone_conflict.py pair A.json B.json [--rev REV] [--registries LIST]
+CLI (exit 1 when a pair conflicts or a step list needs more than one round; 0
+otherwise; 2 is a usage error; `--report-only` or FACTORY_CONE_PREDICT=0 always exits 0):
+
+  cone_conflict.py pair A.json B.json [--rev REV] [--registries all|LIST] [--cones]
   cone_conflict.py schedule STEPS.json [--rev REV]   # rounds of compatible steps
   cone_conflict.py write-set A.json [--rev REV]      # what the rule sees for A
 
@@ -55,8 +63,7 @@ that edits a generator (GENERATORS: register.sh, controls-classify.py, fragments
 check-axiom-pins.mjs, the heartbeat ratchet.py, ...) rewrites its whole family and
 collides with every writer of it.
 
-Off by default: without `--enforce` or FACTORY_CONE_PREDICT=1 the CLI always exits 0 and
-only reports. Before the factory switches it on, score it on recent history:
+Before enabling registries or cones, score the variant on recent history:
 
   git fetch --shallow-since=$(date -d '-40 days' +%F) origin master
   python3 claude/factory/measure_land_conflicts.py --days 30 --json "$TMPDIR/cone.json"
@@ -85,6 +92,9 @@ FINGERPRINT = "Solidity/Controls/ImportFingerprint.lean"
 PINS_AGGREGATE = "scripts/g07-axiom-pins.json"
 MODULE_MAP = "docs/module-map.md"
 FAMILIES = ("roots", "fingerprint", "pins", "modulemap", "heartbeats")
+# The shipped rule: files and scopes only (Q-CP1-ON). Pass FAMILIES / use_cones=True for the full rule.
+DEFAULT_FAMILIES = ()
+DEFAULT_CONES = False
 FRAGMENT_SOURCES = ("docs/README.md", "TERRA-TODO.md")
 
 
@@ -387,7 +397,7 @@ def new_lean_candidates(pattern):
 
 
 class Step:
-    def __init__(self, data, graph, families=FAMILIES, grain=None):
+    def __init__(self, data, graph, families=DEFAULT_FAMILIES, grain=None):
         self.name = data.get("name", "?")
         self.scope = list(data.get("scope", []))
         regexes = [glob_regex(p) for p in self.scope]
@@ -422,7 +432,7 @@ def is_wild(pattern):
     return pattern.endswith("/") or "*" in pattern or "?" in pattern
 
 
-def overlap(a, b, use_cones=True):
+def overlap(a, b, use_cones=DEFAULT_CONES):
     """Why `a` and `b` may not run together (an empty list: they may)."""
     why = []
     files = a.files & b.files
@@ -461,7 +471,7 @@ def scopes_meet(p, q):
     return sp.startswith(sq) or sq.startswith(sp)
 
 
-def schedule(steps, use_cones=True):
+def schedule(steps, use_cones=DEFAULT_CONES):
     """Greedy rounds: each step joins the first round where it overlaps no member."""
     rounds = []
     for s in steps:
@@ -475,7 +485,8 @@ def schedule(steps, use_cones=True):
 
 
 def enforcing(args):
-    return args.enforce or os.environ.get("FACTORY_CONE_PREDICT") == "1"
+    """On by default; `--report-only` or FACTORY_CONE_PREDICT=0 turns blocking off."""
+    return not args.report_only and os.environ.get("FACTORY_CONE_PREDICT") != "0"
 
 
 def main(argv=None):
@@ -483,13 +494,16 @@ def main(argv=None):
     ap.add_argument("mode", choices=["pair", "schedule", "write-set"])
     ap.add_argument("inputs", nargs="+")
     ap.add_argument("--rev", default="origin/master")
-    ap.add_argument("--registries", default=",".join(FAMILIES),
-                    help="registry families to count (comma list; empty for none)")
+    ap.add_argument("--registries", default=",".join(DEFAULT_FAMILIES),
+                    help="registry families to count: a comma list, `all`, or empty (default: none)")
     ap.add_argument("--grain", default="", help="registry grain: file, entry, or family=grain,... (default GRAIN)")
-    ap.add_argument("--no-cones", action="store_true", help="write sets only")
-    ap.add_argument("--enforce", action="store_true", help="exit 1 on a conflict (or FACTORY_CONE_PREDICT=1)")
+    ap.add_argument("--cones", dest="cones", action="store_true", default=DEFAULT_CONES,
+                    help="also require disjoint reverse-import cones")
+    ap.add_argument("--no-cones", dest="cones", action="store_false", help="write sets only (default)")
+    ap.add_argument("--report-only", action="store_true", help="always exit 0 (or FACTORY_CONE_PREDICT=0)")
+    ap.add_argument("--enforce", action="store_true", help="accepted for compatibility: enforcing is the default")
     args = ap.parse_args(argv)
-    families = tuple(f for f in args.registries.split(",") if f)
+    families = FAMILIES if args.registries == "all" else tuple(f for f in args.registries.split(",") if f)
     if set(families) - set(FAMILIES):
         ap.error(f"unknown registry family: {sorted(set(families) - set(FAMILIES))}")
     try:
@@ -510,11 +524,11 @@ def main(argv=None):
         if len(args.inputs) != 2:
             ap.error("pair takes two step files")
         a, b = load(args.inputs[0])[0], load(args.inputs[1])[0]
-        why = overlap(a, b, not args.no_cones)
+        why = overlap(a, b, args.cones)
         print(f"{a.name} | {b.name}: " + ("conflict\n  " + "\n  ".join(why) if why else "may run together"))
         return 1 if why and enforcing(args) else 0
     steps = load(args.inputs[0])
-    rounds = schedule(steps, not args.no_cones)
+    rounds = schedule(steps, args.cones)
     for k, r in enumerate(rounds, 1):
         print(f"round {k}: " + " ".join(s.name for s in r))
     return 1 if len(rounds) > 1 and enforcing(args) else 0
