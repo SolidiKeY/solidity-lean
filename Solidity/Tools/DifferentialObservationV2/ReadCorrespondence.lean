@@ -531,8 +531,9 @@ value, which (member names being distinct) is what `SVal.find` reads at the stru
 `.field` path (`SVal.find_field`); no lemma here states that link.
 A fixed array of a value type contributes one root per element, packed from the array's
 slot (`elemRoots`); element `i`'s root holds `xs.toList[i]`, which is what `SVal.find`
-reads at `.atF i` (`fixed_roots_read`, stated for `elemRoots`, not yet tied to
-`rootsOfVal`). The completeness lemma
+reads at `.atF i` (`fixed_roots_read`; for a member,
+`rootsOfVal_fixed_read`). Each top-level root is a `FieldMember` (`contractRoots_member`);
+a value member's root holds its value (`rootsOfVal_prim`). The completeness lemma
 `rootOf_prim_isSome` covers top-level value members only. Left out: dynamic arrays,
 fixed arrays of reference types, nested mappings, `bytesN` values and `bytesN` keys, so
 R2 over `obligations` can hold only for a world whose bytes at those roots (array
@@ -1083,6 +1084,77 @@ theorem contractDynRoots_member (hash : List Nat → Nat) (C : Contract) (st : S
     obtain ⟨x, p, n, xs, sh, hn, hx, hg, e, s, he, hs, hr⟩ :=
       dynFieldRoots_member hash C.widths es st C.vars_nodup r h
     exact ⟨x, p, n, xs, sh, hn, hx, hg, es, e, s, hes, he, hs, hr⟩
+  · simp at h
+
+/-! ### Contract roots come from members -/
+
+/-- `r` is one of `rootsOfVal`'s roots of a member `x` of `st`, at `x`'s value
+(`SFields.get`, the first member named `x`). -/
+def FieldMember (widths : List (Name × Nat)) (es : List Layout.Entry)
+    {fs : List (Name × Ty)} (st : SFields fs) (r : Root) : Prop :=
+  ∃ (x : Name) (T : Ty) (hx : Semantics.lookupBy x fs = some T),
+    r ∈ rootsOfVal widths es x T (st.get hx)
+
+/-- Every root `rootsOfFields` gives over members with distinct names is a `FieldMember`. -/
+theorem rootsOfFields_member (widths : List (Name × Nat)) (es : List Layout.Entry) :
+    {fs : List (Name × Ty)} → (st : SFields fs) → Semantics.nodupKeysB fs = true →
+    ∀ r ∈ rootsOfFields widths es st, FieldMember widths es st r
+  | _, .nil, _, r, h => by simp [rootsOfFields] at h
+  | _, @SFields.cons x T fs v rest, hnd, r, h => by
+    simp only [Semantics.nodupKeysB, Bool.and_eq_true] at hnd
+    simp only [rootsOfFields, List.mem_append] at h
+    rcases h with h | h
+    · have hx : Semantics.lookupBy x ((x, T) :: fs) = some T := by simp [Semantics.lookupBy]
+      exact ⟨x, T, hx, by rw [SFields.get_cons, dif_pos rfl]; exact h⟩
+    · obtain ⟨y, U, hy, hr⟩ := rootsOfFields_member widths es rest hnd.2 r h
+      have hne : ¬y = x := by
+        rintro rfl; rw [hy] at hnd; simp at hnd
+      have hy' : Semantics.lookupBy y ((x, T) :: fs) = some U := by
+        simp only [Semantics.lookupBy, if_neg hne]; exact hy
+      exact ⟨y, U, hy', by rw [SFields.get_cons, dif_neg hne]; exact hr⟩
+
+/-- A contract's fragment roots come from its root variables (`vars_nodup`). -/
+theorem contractRoots_member (C : Contract) (st : Storage C) (r : Root)
+    (h : r ∈ contractRoots C st) :
+    ∃ es, Layout.packedLayout C = some es ∧ FieldMember C.widths es st r := by
+  unfold contractRoots at h
+  split at h
+  · rename_i es hes
+    exact ⟨es, hes, rootsOfFields_member C.widths es st C.vars_nodup r h⟩
+  · simp at h
+
+/-- A value member's root holds the member's value, at the member's slot. -/
+theorem rootsOfVal_prim (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name)
+    {p : PrimTy} (v : SVal (.prim p)) (r : Root) (h : r ∈ rootsOfVal widths es x (.prim p) v) :
+    ∃ e s, es.find? (·.label == x) = some e ∧ scalarOf widths x p = some s ∧
+      r = .value s v e.slot (entryStart e) := by
+  cases v with
+  | prim a =>
+    simp only [rootsOfVal, rootOf, Option.mem_toList, Option.bind_eq_bind] at h
+    cases he : es.find? (·.label == x) with
+    | none => simp [he] at h
+    | some e =>
+      cases hs : scalarOf widths x p with
+      | none => simp [he, hs] at h
+      | some s =>
+        simp only [he, hs, Option.bind_some] at h
+        split at h
+        · exact ⟨e, s, rfl, rfl, (Option.some.inj h).symm⟩
+        · simp at h
+
+/-- A fixed value array member's roots are its elements' roots, each what `SVal.find`
+reads at `.atF j` (`fixed_roots_read`). -/
+theorem rootsOfVal_fixed_read (widths : List (Name × Nat)) (es : List Layout.Entry) (x : Name)
+    {p : PrimTy} {n : Nat} (xs : SVec (.prim p) n) (hn : n < 2 ^ 256) (r : Root)
+    (h : r ∈ rootsOfVal widths es x (.ref (.fixed (.prim p) n)) (SVal.fixed xs)) :
+    ∃ e s, es.find? (·.label == x) = some e ∧ scalarOf widths (x ++ "[]") p = some s ∧
+      ∃ (j : Nat) (hj : PrimTy.uint.inRange (j : Int) = true) (y : SVal (.prim p)),
+        (SVal.fixed xs).find (.atF ⟨(j : Int), hj⟩ .nil) = some y ∧
+        r = .value s y (e.slot + j / (32 / s.bytes)) (32 - j % (32 / s.bytes) * s.bytes - s.bytes) := by
+  simp only [rootsOfVal] at h
+  split at h
+  · rename_i e s he hs
+    exact ⟨e, s, he, hs, fixed_roots_read s e.slot xs hn r h⟩
   · simp at h
 
 end Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
