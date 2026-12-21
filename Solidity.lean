@@ -4573,6 +4573,14 @@ import Solidity.Syntax.Scoped
 import Solidity.Syntax.Splice
 import Solidity.Syntax.StringLaws
 import Solidity.Taclets.Common.Settled
+import Solidity.Taclets.Memory.Derived1
+import Solidity.Taclets.Memory.Derived2
+import Solidity.Taclets.Memory.Derived3
+import Solidity.Taclets.Memory.Derived4
+import Solidity.Taclets.Memory.Refuted
+import Solidity.Taclets.Memory.Report
+import Solidity.Taclets.NestedArrays.Derived
+import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
