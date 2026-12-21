@@ -10,8 +10,7 @@ observed root state variables of value type written, the transaction values
 read set. The candidate is then run by the interpreter on the original
 obligation (`Fml.eval3Peel`, the typed run with fuel; quantifiers tried on the
 pool of the model's integers). Only `ff` is a refutation
-(`Fml.not_valid_of_eval3Peel`); anything else stays pending. The solver is never
-trusted: its model is a hint the interpreter confirms or ignores.
+(`Fml.not_valid_of_eval3Peel`); anything else stays pending.
 -/
 
 open Lean

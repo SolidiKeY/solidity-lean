@@ -43,8 +43,6 @@ def counts (n : Nat) : Option (Nat × Nat) :=
     ((sessionFrom (progSpin el) envSpin (addr 0) n).events.length,
       (sessionFromEvents (progSpin el) envSpin (addr 0) n).events.length)
 
-/- One evaluation of each session, then the four checks: the plain session at fuel 30 has one
-event, the event session at 30 has more than one, it grows by fuel 60, and at 60 it is still open. -/
 #guard (elabSpin.map fun el =>
   let plain30 := (sessionFrom (progSpin el) envSpin (addr 0) 30).events.length
   let events30 := (sessionFromEvents (progSpin el) envSpin (addr 0) 30).events.length
@@ -156,7 +154,6 @@ def envK : SessionEnv := { envSpin with deployArgs := ElaborateExamples.arg 9, r
 def countsK (n : Nat) : Option Nat :=
   elabK.map fun el => (sessionFromEvents ⟨el.prog, .legacy, toyFixed, "K"⟩ envK (addr 0) n).events.length
 
-/- One evaluation of each session: events at fuel 30, more by 60, and still open at 60. -/
 #guard (elabK.map fun el =>
   let c := (sessionFromEvents ⟨el.prog, .legacy, toyFixed, "K"⟩ envK (addr 0) 30).events.length
   let s60 := sessionFromEvents ⟨el.prog, .legacy, toyFixed, "K"⟩ envK (addr 0) 60

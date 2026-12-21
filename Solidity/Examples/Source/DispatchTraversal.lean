@@ -39,8 +39,7 @@ example {E} (G : Glob E) (program : Program G.prog) plan
   rw [selected]
   exact Nat.succ_ne_self _
 
-/-! Parent integration checks reuse the landed proofs. Lookup and body equations
-are production contracts, not manufactured operational edges. These local
+/-! Lookup and body equations are production contracts, not manufactured operational edges. These local
 controls do not prove lowerLoopsCorrect, aggregate Source acceptance, external
 EVM equivalence, or the original parent provenance/freeze/binding obligations.
 The missing-signature equation below is defensive: picked_has_signature shows
@@ -288,7 +287,7 @@ example (G : Glob environment) (program : Program G.prog) plan
       child.before = (L0 environment, before.2) := by
   apply NamedSelectedChild.bool_refusal_child <;> assumption
 
-/-- Solidity `f(false)` with the landed inhabited lookup program: the body
+/-- Solidity `f(false)` with the inhabited lookup program: the body
 witness is computed, while the actual recursive refusal remains a premise. -/
 example (G : Glob environment) (program : Program lookupProgram) plan
     (n path calls) (before after : State environment []) receipt
@@ -327,7 +326,7 @@ theorem bool_input_size {E} (G : Glob E) (d : Decl) :
 
 /-- Solidity `f(false)` with the inhabited lookup program: the named
 `DispatchEdge` is constructed outright, with every gate (lookup, nonempty
-calldata, signature, payment, length) and decoding discharged from landed
+calldata, signature, payment, length) and decoding discharged from
 exports, so this branch edge is reachable rather than conditional. -/
 theorem inhabited_named_edge (G : Glob environment) (program : Program lookupProgram)
     (n path calls) (before : State environment []) :
