@@ -19,7 +19,9 @@ Not examined: agreement on external calls (the intrinsic frames read the empty
 ABI `IntrinsicSession.wire`).
 
 The additive v3 statements follow in this module, with v2 unchanged:
-`SessionLiftV3` and `loweringBySimulationV5`, and `sessionLiftV3DiagramV4`.
+`SessionLiftV3` and `loweringBySimulationV5`, and `sessionLiftV3DiagramV4`;
+then v4: `BodiesBoundV3`, `SessionLiftV4`, `loweringBySimulationV6` and
+`sessionLiftV4DiagramV4`.
 -/
 
 namespace Solidity.Goals
@@ -272,5 +274,90 @@ hypothesis about the elaborator. -/
 def sessionLiftV3DiagramV4 : Prop :=
   letI : FreshNames := Shrink.Lowering.productionNames
   Shrink.Lowering.SessionLiftV3 Correctness.Lowering.Sim.diagramV4
+
+end Solidity.Goals
+
+/-!
+## The session-level lift, v4: a binding over ordinary, context-aligned runs (additive)
+
+`BodiesBound` quantifies over every production run at a function's site, and
+`Production` leaves the run's output context `u.Γ` and fresh names free: an
+empty body elaborates in every context (`SProg.chain`), while every
+association of `diagramV4` asks them to be the request's
+(`AssociationV2.AssocV2`). Runs at constructor-flagged sites are also
+quantified, though the ordinary callee binding excludes them
+(`CalleeAt.ordinaryEntry`). `BodiesBoundV3` binds only runs at an ordinary
+site (`ctor = false`) whose output context and names are the request's.
+This narrows the binding: runs at constructor-flagged sites, and runs whose
+context or names differ from the request's, are no longer bound to a Source
+body. `SessionLiftV4` is `SessionLiftV3` with `BodiesBoundV3`, so
+`SessionLiftV3` implies it (`sessionLiftV4_of`); v3 is unchanged.
+-/
+
+namespace Solidity.Goals
+
+namespace Shrink.Lowering
+
+/-- A function's site outside the constructor. -/
+def Site.Ordinary : Site → Prop
+  | .loop => False
+  | .callee _ _ ctor _ _ _ _ | .recursive _ _ ctor _ _ _ _ _ _ => ctor = false
+
+variable [FreshNames]
+
+/-- **The binding, v3**: `BodiesBound` over runs at ordinary sites whose output
+context and fresh names are the request's. -/
+def BodiesBoundV3 (D : Diagram) {E : Source.Env} (P : Source.SrcProg E) (c : Compilation) : Prop :=
+  ∀ d rb, SrcFun P d rb →
+    ∀ raw returnSlots scope before site (u : Emitted), u.C = c.C → site.Calls c.C d.name →
+      site.Ordinary →
+      u.Γ = (Correctness.Lowering.Sim.request
+        (Body.ofResolved rb raw returnSlots scope before site) u).context.ctx →
+      u.output.names = (Correctness.Lowering.Sim.request
+        (Body.ofResolved rb raw returnSlots scope before site) u).context.names →
+      Production (Body.ofResolved rb raw returnSlots scope before site) u → Accepted u →
+        ∃ m, D.Assoc (Body.ofResolved rb raw returnSlots scope before site) u m
+
+/-- `BodiesBoundV3` is `BodiesBound` over fewer runs. -/
+theorem bodiesBoundV3_of {D : Diagram} {E : Source.Env} {P : Source.SrcProg E} {c : Compilation}
+    (h : BodiesBound D P c) : BodiesBoundV3 D P c :=
+  fun d rb src _ _ _ _ _ _ hC calls _ _ _ prod acc => h d rb src _ _ _ _ _ _ hC calls prod acc
+
+/-- **The session-level lift, v4**: `SessionLiftV3` with `BodiesBoundV3`. -/
+def SessionLiftV4 (D : Diagram) : Prop :=
+  ∀ (u : Source.Syn .unit) (pipeline : Roadmap.Pipeline) (el : Source.Elaborated)
+    (fixed : Roadmap.Fixed) (main : String) (c : Compilation),
+    Source.elaborate (Source.resolveUnit { pipeline } u) = some el →
+    Origin (srcProgOf el fixed main) u c → c.Names (srcProgOf el fixed main) → c.Accepted →
+      BodiesBoundV3 D (srcProgOf el fixed main) c ∧ LiftV3 D (srcProgOf el fixed main) c
+
+/-- The v3 lift implies the v4 lift. -/
+theorem sessionLiftV4_of (D : Diagram) (h : SessionLiftV3 D) : SessionLiftV4 D :=
+  fun u pipeline el fixed main c he o n a =>
+    let r := h u pipeline el fixed main c he o n a
+    ⟨bodiesBoundV3_of r.1, r.2⟩
+
+end Shrink.Lowering
+
+open Solidity.Goal
+
+/-- `loweringBySimulationV5` with the v4 session lift. -/
+@[goal Solidity.Correctness.Lowering.Sim.lowering_producer_v6 "ls3v6-lowering-compose" ←
+    intrinsicSessionSemantics intrinsicStorageAccounting]
+def loweringBySimulationV6 : Prop :=
+  letI : FreshNames := Shrink.Lowering.productionNames
+  Shrink.Lowering.CallerBound ∧
+    ∃ D : Shrink.Lowering.Diagram,
+      D.SimulatesV2 ∧ D.FrameTotal ∧ D.TotalV2 ∧ Shrink.Lowering.SessionLiftV4 D
+
+/-- **The v4 session lift at `diagramV4`**, under production names, proved
+without a named hypothesis about the elaborator: the facts such a hypothesis
+would state must come from the elaborator kernel's totality, so the goal waits
+on `elabKernelTotalV2`. -/
+@[goal Solidity.Correctness.Lowering.Sim.sessionLiftV4_diagramV4 "ls3v6-session-lift-elab-total" ←
+    elabKernelTotalV2]
+def sessionLiftV4DiagramV4 : Prop :=
+  letI : FreshNames := Shrink.Lowering.productionNames
+  Shrink.Lowering.SessionLiftV4 Correctness.Lowering.Sim.diagramV4
 
 end Solidity.Goals
