@@ -179,9 +179,17 @@ else
   fi
   # t2-controls-off-path: every *Controls module in exactly one root, moved ones unreachable.
   run_gate controls-roots python3 scripts/coord-tools/controls-classify.py --check
+  # bp1-statement-first: open stubs under Solidity/Goals/Stubs/ are one theorem per file, signature
+  # fixed since the merge base; after the build, no goal and no proof a goal names reaches one.
+  if [ -d Solidity/Goals ]; then
+    run_gate stub-layout node scripts/coord-tools/statement-first.mjs layout
+  fi
   [ "$failed" -eq 0 ] || { process_event gate-end "$failed"; exit "$failed"; }
   [ "$heartbeats" != 1 ] || rm -rf "$logs/heartbeats"  # a reused GATE_LOGS: no old records
   run_gate build-touched build_touched
+  if [ -d Solidity/Goals ] && [ "$failed" -eq 0 ]; then
+    run_gate stub-closure node scripts/coord-tools/statement-first.mjs closure
+  fi
   # A factory task step's done test: its target is proved (GATE_TASK_GOAL, set for task lanes).
   if [ "$mode" = touched ] && [ -n "${GATE_TASK_GOAL:-}" ] && [ "$failed" -eq 0 ]; then
     run_gate task-goal bash scripts/coord-tools/task-gate.sh goal
