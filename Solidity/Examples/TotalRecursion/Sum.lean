@@ -1,3 +1,4 @@
+import Solidity.Calculus.TotalRecursion.Goal
 import Solidity.Examples.TotalRecursion.Functions
 
 /-!
@@ -69,5 +70,67 @@ theorem add_total : ⊨ᶠ dl!{ x <= 1000 → y <= 1000 → ⟨ z = add(x, y); �
   rec_contract h
   case pre => sol_symex; sol_close
   case post => sol_symex; sol_close
+
+/-- The arguments `3` and `4`. -/
+def addArgs : Args Decreasing [.val .uint] [.val .uint, .val .uint] :=
+  (Args.nil.snoc .uint (.fresh "se" 1) (.simple (.lit 3 rfl))).snoc .uint (.fresh "se" 2)
+    (.simple (.lit 4 rfl))
+
+/-- **Strictly**: the source's call `z = add(3, 4);` runs to `.ok`, 1024 frames
+deep, in every state; a diamond alone also accepts an exhausted run. -/
+theorem add_runs (σ : State Decreasing [.val .uint]) :
+    ∃ o, Stmt.run σ (.callRec "add" recDepth addArgs
+      (.val .uint (.fresh "se" 3) (some .here)) (Add.callBody recDepth ())) = .ok o := by
+  have hr : holds (σ.withEnv (show TEnv Decreasing σ.H [.val .uint, .val .uint] from
+      ((⟨4, rfl⟩ : PrimTy.uint.Denote), (⟨3, rfl⟩ : PrimTy.uint.Denote), ()))) (Add.requires ()) :=
+    ⟨rfl, rfl⟩
+  obtain ⟨_, _, _, h⟩ := (recursive_decreases _ _ _ Add).1 (.inr ⟨_, add_measured⟩) () recDepth
+    _ _ "add" addArgs (.val .uint (.fresh "se" 3) (some .here)) σ _ rfl hr (add_weight _ hr).2
+  exact ⟨_, h⟩
+
+/-! The obligation of a frame, as KeY's: the measure is `r` where it is entered,
+and smaller at the call. -/
+
+/--
+info: ⊨ᶠ
+  dl{
+    ∀ uint x;
+      ∀ uint y;
+        ((x <= 1000 ∧ y <= 1000) ∧ y = ‹r.fst› ∧ true) →
+          { old := storage ‖ oldNet := net }
+            { r := 0 } ⟨ if (y == 0) {r = x;} else {uint se4;se4 = add(x, y - 1);r = se4 + 1;}; ⟩ r = x + y }
+---
+info: ⊨ᶠ
+  dl{
+    ∀ uint x;
+      ∀ uint y;
+        ((x <= 1000 ∧ y <= 1000) ∧ y = ‹r.fst› ∧ true) →
+          { old := storage ‖ oldNet := net }
+            { r := 0 }
+              { se5 := y == 0 }
+                (se5 = false →
+                    { se4 := 0 }
+                      { se1 := x }
+                        { se2 := y - 1 } ((se1 <= 1000 ∧ se2 <= 1000) ∧ (se2 < ‹r.fst› ∨ se2 = ‹r.fst› ∧ false))) }
+-/
+#guard_msgs in
+example (d : Unit → Nat) (t : (j : Unit) → Unit → Add.Body j) (r : LoopLex.UIntTuple 1)
+    (ih : RecContract .pure (t () ()) (.and (Add.requires ()) (below (Add.measure ()) r))
+      (Add.ensures ()) .diamond) :
+    FunContract (Γ := []) (.val .uint (.user "r") none) (Add.body () d t)
+      (.and (Add.requires ()) (equals (Add.measure ()) r)) (Add.ensures ()) .diamond := by
+  dsimp only [Add] at ih ⊢
+  apply FunContract.ofValidCtx [.user "y", .user "x"]
+  at_literals sol_step
+  run_tac do Lean.logInfo (← Lean.Elab.Tactic.getMainTarget)
+  at_literals sol_symex_rec
+  case h₁ => sol_close
+  case h₂ =>
+    rec_contract ih
+    case pre =>
+      at_literals sol_symex
+      run_tac do Lean.logInfo (← Lean.Elab.Tactic.getMainTarget)
+      sol_close
+    case post => at_literals sol_symex; sol_close
 
 end Solidity.Examples.TotalRecursion

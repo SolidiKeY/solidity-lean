@@ -105,6 +105,16 @@ def unfoldOrder (e : Expr) : MetaM Expr :=
 
 end Frames
 
+/-- A symbolic literal in `dl{ … }` is its value: `‹r.fst›`, a component of the
+measure's value `r`, for `‹Tm.app0 (Op0.lit r.fst)›`. -/
+@[app_delab Solidity.Tm.app0]
+def delabOpenLit : PrettyPrinter.Delaborator.Delab := do
+  let e ← PrettyPrinter.Delaborator.SubExpr.getExpr
+  unless e.isAppOfArity ``Tm.app0 4 && e.appArg!.isAppOfArity ``Op0.lit 3 &&
+    e.appArg!.appArg!.hasFVar do failure
+  PrettyPrinter.Delaborator.SubExpr.withAppArg <|
+    PrettyPrinter.Delaborator.SubExpr.withAppArg PrettyPrinter.Delaborator.delab
+
 /-- `at_literals tac`: `tac`, which leaves the local context as it is, on the
 goal with a numeral no program writes for each symbolic literal, and a
 variable for each `d i` and `t i` of a recursive call; both are put back in
@@ -161,6 +171,22 @@ theorem RecGroup.Measured.contract {μ : ι → Mutability} (h : F.Measured μ) 
   · refine unroll_induct (F := F) (base := fun _ => Prog.recBase) (base' := fun _ => Prog.recBase)
       (D := D) (fun i _ b _ => Prog.within (μ i) b = true ∧ writesRets (F.rs i).length b = true)
       (fun _ => ⟨rfl, rfl⟩) (fun _ hP => hP) (fun i _ d t _ ih => h.within i d t ih) i
+
+/-- **Refused**: a call that by its partial contract ends nowhere (the box
+contract `ensures false`, met by exhausted runs alone or by other halts) has
+neither obligation, whatever the group's measure (`ret`: some call can take its
+results). -/
+theorem RecGroup.refused {i : ι} {Γ Γ' : Ctx} (ret : CallRet Γ (F.rs i) Γ') {μ : Mutability} {req : Fml C (F.ps i)} (σ : State C (F.ps i))
+    (hr : holds σ (F.requires i)) (hq : holds σ req)
+    (h : ∀ D, RecContract μ (F.callBody D i ()) req (.not .tt) .box) :
+    ¬ F.Decreases ∧ ∀ μ, ¬ F.Measured μ := by
+  have hn : ∀ D, ¬ F.Returns i (F.callBody D i ()) σ := fun D hd => by
+    obtain ⟨o, ho, _⟩ := hd ret
+    have := ((h D).1 ret σ hq).1
+    rw [ho] at this
+    exact this trivial
+  exact ⟨fun hd => hn _ (hd.returns i _ σ hr (Nat.lt_succ_self _)),
+    fun μ hd => hn _ (hd.returns i _ σ hr (Nat.lt_succ_self _))⟩
 
 /-- `unbounded h`: the side condition `Unbounded` of a frame, by its syntax,
 the callees' by `h`. -/
