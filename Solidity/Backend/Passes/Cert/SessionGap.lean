@@ -6,11 +6,12 @@ import Solidity.Correctness.IntrinsicSession.Spec
 
 `machineV2` observes one call frame: its events are the calls the frame makes
 and their answers. A session shows its deployment as an event. A certificate
-keeps every event of an admissible source run, so a `Compilation` into
-`machineV2` exists only for an `IntrinsicSpec` whose runs show no deployment
-(`Compilation.no_deploy`). The concrete one, `IntrinsicSession.spec F`, shows
-it on every fresh start, so it has no such compilation and no `FrameStep`,
-whatever the passes. A `Compilation` of sessions needs an assembly language
+keeps every event of a source run it speaks of (allowed, admissible, in the
+forward bounds and under the premise), so a `Compilation` into `machineV2`
+exists only for an `IntrinsicSpec` whose such runs show no deployment
+(`compilation_no_deploy`). The concrete one, `IntrinsicSession.spec F`, has
+such a run that shows one (`emptyStart`), so it has no such compilation and no
+`FrameStep`, whatever the passes. A `Compilation` of sessions needs an assembly language
 that runs sessions.
 -/
 namespace Solidity.Backend.Passes.Cert
@@ -22,7 +23,6 @@ open Solidity.Semantics (IntrinsicSession.spec)
 
 variable {C : Contract} {Γ Δ : Ctx}
 
-/-- An event is a deployment. -/
 def IsDeploy : Event → Prop
   | .deploy .. => True
   | _ => False
@@ -44,9 +44,8 @@ theorem targetPrefix_no_deploy (self : Fin W) (k : Nat) (o : OutV2) :
   | revert cs d => exact eventsAfter_no_deploy _ _ _
   | fault => exact fun _ mem => (List.not_mem_nil mem).elim
 
-/-- What a compilation into frame code forces on the source: no admissible run
-in the forward bounds under the premise shows a deployment. -/
-theorem Compilation.no_deploy {I : IntrinsicSpec} (c : Roadmap.Compilation I (machineV2 C Γ))
+/-- A compilation into frame code forces the source to show no deployment. -/
+theorem compilation_no_deploy {I : IntrinsicSpec} (c : Roadmap.Compilation I (machineV2 C Γ))
     (w : I.World) (e : I.lang.Env) (r : I.lang.Res) (allowed : I.lang.Allowed e)
     (admissible : I.lang.Admissible r) (forward : I.lang.Forward (I.ofWorld w) e r)
     (guard : I.lang.Guard (I.ofWorld w) e r) :
@@ -77,7 +76,7 @@ def idleEnv : SessionEnv where
 /-- **No certified compilation of the concrete sessions into frame code.** -/
 theorem spec_no_compilation (F : Fixed)
     (c : Roadmap.Compilation (IntrinsicSession.spec F) (machineV2 C Γ)) : False := by
-  have silent := Compilation.no_deploy c emptyStart idleEnv { horizon := 0 }
+  have silent := compilation_no_deploy c emptyStart idleEnv { horizon := 0 }
     ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ _ _ => rfl⟩ trivial
     ⟨⟨rfl, fun _ => rfl⟩, show 0 < hashBound by decide⟩ (HashPremise.nil F)
   exact silent _ (List.mem_singleton_self _) trivial

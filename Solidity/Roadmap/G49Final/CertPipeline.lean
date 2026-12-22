@@ -8,8 +8,7 @@ import Solidity.Roadmap.G49Final.FoldedPublic
 compilation. `CertList.passes` turns a list of certificates into a `PassList`
 with one entry each, and `certPipeline` puts them between the lowering and the
 execution entries. Its fold has the environment map and the bound of
-`pipeline` at `CertList.compilation`, so `g49_g50_of_fold` and
-`PublicObligations` apply to a listed compilation as they stand.
+`pipeline` at `CertList.compilation`.
 -/
 namespace Solidity.Roadmap.G49Final
 
@@ -17,16 +16,6 @@ namespace Solidity.Roadmap.G49Final
 def PassList.append {a b c : Behaviour} : PassList a b → PassList b c → PassList a c
   | .nil _, ys => ys
   | .cons head tail, ys => .cons head (tail.append ys)
-
-def PassList.length {a b : Behaviour} : PassList a b → Nat
-  | .nil _ => 0
-  | .cons _ tail => tail.length + 1
-
-theorem PassList.length_append {a b c : Behaviour} : ∀ (xs : PassList a b) (ys : PassList b c),
-    (xs.append ys).length = xs.length + ys.length
-  | .nil _, _ => (Nat.zero_add _).symm
-  | .cons _ tail, ys => by
-    simp only [append, length, length_append tail ys, Nat.add_right_comm]
 
 /-- The fold of two lists in turn maps environments through both folds. -/
 theorem PassList.fold_append_envAbs {a b c : Behaviour} :
@@ -54,11 +43,6 @@ def passes {A B : Lang Event Outcome} {π : Pass A B} :
   | .one c, p, h => .cons (cert_adapter _ c p h _ rfl) (.nil _)
   | .cons head tail closed, p, h =>
     .cons (cert_adapter _ head p h _ rfl) (tail.passes _ (closed p h))
-
-theorem passes_length {A B : Lang Event Outcome} {π : Pass A B} :
-    ∀ (l : CertList π) (p : A.Prog) (h : π.Dom p), (l.passes p h).length = l.length
-  | .one _, _, _ => rfl
-  | .cons _ tail closed, _, h => congrArg (· + 1) (passes_length tail _ (closed _ h))
 
 theorem passes_envAbs {A B : Lang Event Outcome} {π : Pass A B} :
     ∀ (l : CertList π) (p : A.Prog) (h : π.Dom p) (e : B.Env),
@@ -97,10 +81,6 @@ def certPipeline : PassList
     ((l.passes _ (dom (lowering.lower source.resolved source.wellFormed source.inProfile art))).append
       (.cons (execution_adapter execution _ art artifact) (.nil _)))
 
-theorem certPipeline_length :
-    (certPipeline lowering l dom execution source art artifact).length = l.length + 2 := by
-  simp only [certPipeline, PassList.length, PassList.length_append, CertList.passes_length]
-
 /-- The same public environment map as `pipeline`. -/
 theorem certPipeline_envAbs (e : V.lang.Env) :
     (certPipeline lowering l dom execution source art artifact).fold.envAbs e =
@@ -129,6 +109,3 @@ theorem certPipeline_need (e : V.lang.Env) (r : S.lang.Res) :
 end Pipeline
 
 end Solidity.Roadmap.G49Final
-
-/-- info: 'Solidity.Roadmap.G49Final.certPipeline_need' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms Solidity.Roadmap.G49Final.certPipeline_need

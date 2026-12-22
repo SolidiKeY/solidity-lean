@@ -37,7 +37,8 @@ variable {C : Contract} {Γ Δ : Ctx}
 def backendPass : Pass (intrinsic C Γ Δ) (machineV2 C Γ) :=
   Pass.comp compilePass liftPass fun _ _ => trivial
 
-/-- The backend's certificates, one per transformation. -/
+/-- The backend's certificates: the checked entry (one entry for all of its
+branches, as `correct_exact` covers them) and the lift. -/
 noncomputable def backendCerts : CertList (backendPass (C := C) (Γ := Γ) (Δ := Δ)) :=
   .cons compileCert (.one liftCert) fun _ _ => trivial
 

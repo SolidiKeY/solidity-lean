@@ -1,13 +1,14 @@
 import Solidity.Roadmap.Contracts
 
 /-!
-# Certificates listed one per transformation
+# Certificates listed one per pass
 
 `CertList π` lists the certificates of the transformations a pass `π` is
 composed of. The index is the composed pass itself (`Pass.comp`), so a list
 cannot name a pass other than the one it certifies, and `cons` asks for the
 closure `Cert.comp` asks for: the rest is defined on every output of the head.
-An entry is a `Cert` and nothing else.
+An entry is a `Cert` and nothing else; how finely a compiler is split into
+entries is the list author's choice, not something the type checks.
 
 `CertList.cert` folds the list with `Cert.comp`, and `CertList.compilation`
 builds a `Compilation` whose `cert` is that fold, given that the composed pass
@@ -25,11 +26,6 @@ inductive CertList {E O : Type} : {A B : Lang E O} → Pass A B → Type 1 where
 namespace CertList
 
 variable {E O : Type}
-
-/-- How many transformations the list certifies. -/
-def length {A B : Lang E O} {π : Pass A B} : CertList π → Nat
-  | .one _ => 1
-  | .cons _ tail _ => tail.length + 1
 
 /-- The composed pass's certificate: `Cert.comp` along the list. -/
 def cert {A B : Lang E O} {π : Pass A B} : CertList π → Cert π

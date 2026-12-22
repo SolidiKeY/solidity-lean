@@ -9,6 +9,8 @@ runs (`SameRun`). `typed rs` is the source language of a compiler that still
 has the rewrites `rs` to apply: `intrinsic`, except that the forward bound
 `Admits` is that of the program the checked entry is finally given. This is
 the world premise `CompilerOptimizedEndpoint` uses; `typed []` is `intrinsic`.
+So the languages differ only in `Forward`, and a rewrite's language and domain
+name the later rewrites and the checked entry; its proof uses only its runs.
 
 `rewritePass r rs : Pass (typed (r :: rs)) (typed rs)` applies one rewrite and
 `rewriteCert` certifies it. `rewriteChain rs` lists one certificate per
@@ -42,8 +44,6 @@ def rewritten : List (Rewrite C Γ Δ) → Source C Γ Δ → Source C Γ Δ
 /-- Typed programs with the rewrites `rs` still to apply. -/
 def typed (rs : List (Rewrite C Γ Δ)) : Lang Event Outcome :=
   { intrinsic C Γ Δ with Forward := fun p e _ => (rewritten rs p).Admits e }
-
-theorem typed_nil : typed ([] : List (Rewrite C Γ Δ)) = intrinsic C Γ Δ := rfl
 
 /-- One rewrite, defined where the checked entry compiles the final program. -/
 def rewritePass (r : Rewrite C Γ Δ) (rs : List (Rewrite C Γ Δ)) :
@@ -90,12 +90,6 @@ noncomputable def rewriteChain : (rs : List (Rewrite C Γ Δ)) → RewriteChain 
     ⟨(rewritePass r rs).comp rest.pass fun p h => rest.dom (r.source p) h,
       .cons (rewriteCert r rs) rest.certs fun p h => rest.dom (r.source p) h, fun _ h => h⟩
 
-/-- The chain has one certificate per rewrite and the backend's two. -/
-theorem rewriteChain_length : ∀ rs : List (Rewrite C Γ Δ),
-    (rewriteChain rs).certs.length = rs.length + 2
-  | [] => rfl
-  | _ :: rs => congrArg (· + 1) (rewriteChain_length rs)
-
 /-- The chain emits the checked entry's code for the rewritten program, lifted,
 for the worlds the entry admits. -/
 theorem rewriteChain_run : ∀ (rs : List (Rewrite C Γ Δ)) (p : Source C Γ Δ)
@@ -105,5 +99,10 @@ theorem rewriteChain_run : ∀ (rs : List (Rewrite C Γ Δ)) (p : Source C Γ Δ
   | [], _, _, _ => rfl
   | r :: rs, p, h, compiles =>
     rewriteChain_run rs (r.source p) ((rewriteChain rs).dom _ h) compiles
+
+theorem rewriteChain_envAbs : ∀ (rs : List (Rewrite C Γ Δ)) (e : World C Γ MachineV2),
+    (rewriteChain rs).pass.envAbs e = e.toBase
+  | [], _ => rfl
+  | _ :: rs, e => rewriteChain_envAbs rs e
 
 end Solidity.Backend.Passes.Cert

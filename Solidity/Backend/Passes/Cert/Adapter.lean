@@ -17,7 +17,7 @@ whose `pass` is `Pass.comp step backendPass` and whose `cert` is the
 `Cert.comp` fold of the step's certificate and the backend's (`FrameStep.certs`).
 
 **Its scope is narrow.** `machineV2` observes one frame, so a `FrameStep`
-exists only for an `I` whose admitted runs show no deployment, and none exists
+exists only for an `I` whose guarded forward runs show no deployment, and none exists
 for the concrete `IntrinsicSession.spec` (`SessionGap.lean`). The record is a
 conditional adapter, not the obligation left for sessions: those need an
 assembly language that runs sessions, for which `CertList.compilation` is the
@@ -43,7 +43,7 @@ variable {I : IntrinsicSpec} {C : Contract} {Γ Δ : Ctx}
 def FrameStep.chain (s : FrameStep I C Γ Δ) : Pass I.lang (machineV2 C Γ) :=
   Pass.comp s.pass backendPass s.closed
 
-/-- The step's certificate, then the backend's, one per transformation. -/
+/-- The step's certificate, then the backend's. -/
 noncomputable def FrameStep.certs (s : FrameStep I C Γ Δ) : CertList s.chain :=
   .cons s.cert backendCerts s.closed
 

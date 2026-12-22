@@ -2,8 +2,7 @@ import Solidity.Backend.Passes.Cert.Optimize
 import Solidity.Backend.Passes.Cert.SessionGap
 
 /-! Checks of the backend certificate chain: the composed certificate has the
-type of a `Cert` of the composed pass, and the domain is inhabited. The
-adapter's and the optimizer's lists have one entry per transformation. -/
+type of a `Cert` of the composed pass, and the domain is inhabited. -/
 namespace Solidity.Backend.Passes.Cert.Checks
 
 open Solidity.Evm
@@ -35,18 +34,4 @@ theorem compilation_cert {I : Solidity.Roadmap.IntrinsicSpec} {C : Contract} {Γ
           (s.pass.run (I.ofWorld w) (s.dom w)).Admits⟩ :=
   ⟨rfl, FrameStep.compile_eq s⟩
 
-/-- The step's certificate and the backend's two. -/
-theorem compilation_length {I : Solidity.Roadmap.IntrinsicSpec} {C : Contract} {Γ Δ : Ctx}
-    (s : FrameStep I C Γ Δ) : s.certs.length = 3 := rfl
-
-/-- The optimizing chain is certified as a whole by its list's fold. -/
-theorem optimize_certified {C : Contract} {Γ Δ : Ctx} (n : Nat) :
-    (optimizeChain (C := C) (Γ := Γ) (Δ := Δ) n).certs.length = 11 * n + 2 ∧
-      Nonempty (Cert (optimizeChain (C := C) (Γ := Γ) (Δ := Δ) n).pass) :=
-  ⟨optimizeChain_length n, ⟨(optimizeChain n).certs.cert⟩⟩
-
 end Solidity.Backend.Passes.Cert.Checks
-
-#print axioms Solidity.Backend.Passes.Cert.compileOptimized_certified
-#print axioms Solidity.Backend.Passes.Cert.Checks.optimize_certified
-#print axioms Solidity.Backend.Passes.Cert.spec_no_compilation
