@@ -1,5 +1,6 @@
 import Solidity.Calculus.TotalRecursion.Unroll
 import Solidity.Calculus.TotalRecursion.Transfer
+import Solidity.Semantics.RunAccel
 
 /-!
 # Total correctness of a measured group
@@ -79,6 +80,20 @@ theorem holds_equals {Γ : Ctx} (σ : State C Γ) : {n : Nat} → (m : LoopMetri
     exact ⟨(holds_eq_of_eval (a := a.lower) (b := .app0 (.lit _)) ha rfl).2 rfl,
       holds_equals σ as hs⟩
 
+/-- A measure is defined within the bound every measure has. -/
+theorem inBox_words {Γ : Ctx} (σ : State C Γ) : {n : Nat} → (m : LoopMetrics C Γ n) →
+    {v : NatTuple n} → LoopMetrics.eval σ m = .ok v → InBox (words n) v
+  | 0, .nil, _, _ => trivial
+  | n + 1, .cons a as, v, h => by
+    change (a.evalT σ >>= fun x => LoopMetrics.eval σ as >>= fun vs =>
+      pure (x.1.toNat, vs)) = .ok v at h
+    obtain ⟨x, _, h⟩ := tbind_ok_inv h
+    obtain ⟨vs, hs, h⟩ := tbind_ok_inv h
+    cases h
+    have hx := PrimTy.uint_nonneg x
+    have hb := uint_bounds x
+    exact ⟨show x.1.toNat < 2 ^ 256 by omega, inBox_words σ as hs⟩
+
 /-- The least value of a measure. -/
 def zeros : (n : Nat) → UIntTuple n
   | 0 => ()
@@ -132,6 +147,19 @@ def DiamondBelow (F : RecGroup C ι n) (μ : ι → Mutability) (i : ι) (m : Na
       ((Prog.run (ret.enterT σ).st b).map fun o => o.st.drop b.ext)) ∧
   Prog.within (μ i) b = true ∧ writesRets (F.rs i).length b = true
 
+omit [DecidableEq ι] in
+/-- A frame is within its mutability where the frames below are: no call is owed
+a contract at the least measure. -/
+theorem Measured.within {μ : ι → Mutability} (h : F.Measured μ) (i : ι) (d : ι → Nat)
+    (t : (j : ι) → Unit → F.Body j) (ht : ∀ j, Prog.within (μ j) (t j ()) = true ∧
+      writesRets (F.rs j).length (t j ()) = true) :
+    Prog.within (μ i) (F.body i d t) = true ∧ writesRets (F.rs i).length (F.body i d t) = true :=
+  (h.frame i d t (zeros n) fun j => ⟨fun _ τ hτ => by
+    obtain ⟨xs, hx, he⟩ := h.defined.read hτ.1
+    have hlt := weight_lt (he ▸ h.defined.rank_inBox hτ.1) ((holds_below τ _ _ hx).1 hτ.2)
+    rw [weight_zeros] at hlt
+    exact absurd hlt (Nat.not_lt_zero _), ht j⟩).2
+
 theorem Measured.diamond {μ : ι → Mutability} (h : F.Measured μ) (i : ι) (D : Nat) :
     F.DiamondBelow μ i D (F.bodyOn (fun _ => diverges) D i ()) := by
   refine unroll_induct (F := F) (base := fun _ => diverges) (base' := fun _ => diverges) (D := D)
@@ -149,7 +177,7 @@ theorem Measured.diamond {μ : ι → Mutability} (h : F.Measured μ) (i : ι) (
       rw [he] at hlt
       exact (ih j).1 ret τ hτ.1
         (Nat.lt_of_lt_of_le (weight_lt (h.defined.rank_inBox hτ.1) hlt) hm), (ih j).2⟩
-  refine ⟨fun ret σ hr hw => ?_, (frame (zeros n) (by rw [weight_zeros]; exact Nat.zero_le _)).2⟩
+  refine ⟨fun ret σ hr hw => ?_, h.within i d t fun j => (ih j).2⟩
   obtain ⟨xs, hx, he⟩ := h.defined.read hr
   exact (frame xs (by rw [he]; exact Nat.le_of_lt_succ hw)).1 ret σ ⟨hr, holds_equals σ _ hx⟩
 
