@@ -205,20 +205,24 @@ theorem of_holds {b : Bool} (h : Holds b) : b = true := by
 /-- Closes `b = true` where the kernel evaluates `b` to `true`. -/
 elab "cube_eval" : tactic => withMainContext do
   let g ← getMainGoal
-  let some (_, b, _) := (← whnfR (← instantiateMVars (← g.getType))).eq? | throwError "cube_eval: not an equation"
+  let some (_, b, _) := (← whnfR (← instantiateMVars (← g.getType))).eq?
+    | throwError "cube_eval: not an equation"
   g.assign (mkApp2 (mkConst ``of_holds) b (mkConst ``True.intro))
 
-/-- A value the kernel computes, its constructors in head position at every
-depth; a stuck part is the first of `keep` it is, else the smaller of what
+/-- A value the kernel computes at the type `T`, its constructors in head
+position at every depth; a stuck part is the first of `keep` it is, else the smaller of what
 it was and where it is stuck. -/
-partial def nfVal (keep : Array Expr) (e : Expr) : MetaM Expr := do
+partial def nfVal (keep : Array Expr) (T e : Expr) : MetaM Expr := do
   let env ← getEnv
   let lctx ← getLCtx
   let w ← ofExceptKernelException (Kernel.whnf env lctx e)
   if w.isLit || w.isSort || w.isForall || w.isLambda || w.isFVar then return w
   let .const c us := w.getAppFn | return ← stuck env lctx w
   let some (.ctorInfo ci) := env.find? c | return ← stuck env lctx w
-  let args := w.getAppArgs
+  let mut args := w.getAppArgs
+  let T ← ofExceptKernelException (Kernel.whnf env lctx T)
+  if T.isAppOf ci.induct then
+    for a in T.getAppArgs, k in [0:ci.numParams] do args := args.set! k a
   if args.size != ci.numParams + ci.numFields then return w
   let mut ty := ci.type.instantiateLevelParams ci.levelParams us
   let mut out := mkConst c us
@@ -227,14 +231,20 @@ partial def nfVal (keep : Array Expr) (e : Expr) : MetaM Expr := do
     let mut a := args[k]
     if k ≥ ci.numParams then
       if ← isProp d then
-        unless d.hasFVar do
-          a ← try mkDecideProof d catch _ => pure a
+        a ← reprove env lctx d.headBeta a
       else unless (← whnf d).isSort do
-        a ← nfVal keep a
+        a ← nfVal keep d a
     out := .app out a
     ty := b.instantiate1 a
   return out
 where
+  /-- A small proof of `d`: the one that comes with a value holds the whole
+  run before it. -/
+  reprove (env : Environment) (lctx : LocalContext) (d a : Expr) : MetaM Expr := do
+    if let some (_, l, r) := d.eq? then
+      if Kernel.isDefEqGuarded env lctx l r then return ← mkEqRefl r
+    if d.hasFVar then return a
+    try mkDecideProof d catch _ => pure a
   stuck (env : Environment) (lctx : LocalContext) (w : Expr) : MetaM Expr := do
     for k in keep do
       if Kernel.isDefEqGuarded env lctx e k then return k
@@ -244,7 +254,8 @@ where
 `c`, its state computed; the tail `l` of an array's old slots is kept too. -/
 elab "cube_run " n:num " keep " ts:term,* : tactic => withMainContext do
   let g ← getMainGoal
-  let some (_, l, _) := (← whnfR (← instantiateMVars (← g.getType))).eq? | throwError "cube_run: not an equation"
+  let some (_, l, _) := (← whnfR (← instantiateMVars (← g.getType))).eq?
+    | throwError "cube_run: not an equation"
   let c := l.appArg!
   let keep ← ts.getElems.mapM fun t => do instantiateMVars (← elabTerm t none)
   let mut keep := keep
@@ -260,14 +271,12 @@ elab "cube_run " n:num " keep " ts:term,* : tactic => withMainContext do
   let r ← W run
   unless r.isAppOf ``Option.some do throwError "cube_run: the run halts or is stuck:{indentExpr r}"
   let d ← W r.appArg!
-  let σ ← W (d.getArg! 3)
-  let mut σ' := σ.getAppFn
-  for a in σ.getAppArgs, k in [0:9] do
-    σ' := .app σ' (← if k < 2 then pure a else nfVal keep a)
-  let d := mkAppN d.getAppFn #[d.getArg! 0, ← nfVal keep (d.getArg! 1), ← W (d.getArg! 2), σ', ← W (d.getArg! 4),
-    ← W (d.getArg! 5)]
-  let new ← mkFreshExprSyntheticOpaqueMVar (← mkEq (mkApp2 (mkConst ``Cfg.chk) C d) (mkConst ``Bool.true)) (← g.getTag)
+  let Γ ← nfVal keep (mkConst ``Ctx) (d.getArg! 1)
+  let σ ← nfVal keep (mkApp2 (mkConst ``State) C Γ) (d.getArg! 3)
+  let d := mkAppN d.getAppFn #[C, Γ, ← W (d.getArg! 2), σ, ← W (d.getArg! 4), ← W (d.getArg! 5)]
+  let goal ← mkEq (mkApp2 (mkConst ``Cfg.chk) C d) (mkConst ``Bool.true)
+  let new ← mkFreshExprSyntheticOpaqueMVar goal (← g.getTag)
   let hrun ← mkEqRefl (mkApp2 (mkConst ``Option.some [0]) (mkApp (mkConst ``Cfg) C) d)
-  g.assign (mkAppN (mkConst ``Cfg.chk_run) #[d.getArg! 0, mkRawNatLit n.getNat, c, d, hrun, new])
+  g.assign (mkAppN (mkConst ``Cfg.chk_run) #[C, mkRawNatLit n.getNat, c, d, hrun, new])
   replaceMainGoal [new.mvarId!]
 end Solidity.Taclets.Cube
