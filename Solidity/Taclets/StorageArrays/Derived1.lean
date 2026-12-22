@@ -1,8 +1,7 @@
 import Solidity.Solkey.Taclets.StorageArrays
 
-/-! `taclets/StorageArrays.sol` derived by `⊢`, part 1 of 5 (in the order of
-`problems`): a function of the same name in `TestSuite.sol` keeps its proof there
-(`Solidity/TestSuite/Derived*.lean`). -/
+/-! `taclets/StorageArrays.sol` derived by `⊢`, part 1 of 5 of `problems`: a function named
+as a `TestSuite.sol` one keeps its proof (`Solidity/TestSuite/Derived*.lean`). -/
 
 open Solidity
 open scoped Scoped

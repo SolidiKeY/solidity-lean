@@ -1,13 +1,9 @@
 import Solidity.Calculus.Surface
 
-/-!
-# Settled obligations
-
-`Settled obls refuted`: every obligation of `obls` is derived, but those listed in
+/-! `Settled obls refuted`: every obligation of `obls` is derived, but those listed in
 `refuted`, each refuted (`¬ ⊢`).  A listed one cannot also be derived, so the list
 is exactly the obligations false in the model, and no formula is compared.
-`Covered.cons_derived`/`cons_refuted`/`nil` build it in the order of `obls`.
--/
+`Covered.cons_derived`/`cons_refuted`/`nil` build it in the order of `obls`. -/
 
 namespace Solidity.Taclets
 
