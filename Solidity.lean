@@ -4641,6 +4641,7 @@ import Solidity.Taclets.Remaining.Cube.Run
 import Solidity.Taclets.Remaining.Cube.Shift
 import Solidity.Taclets.Remaining.Cube.Slots
 import Solidity.Taclets.Remaining.Cube.StorageCopy
+import Solidity.Taclets.Remaining.DynamicCube.Memory
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
