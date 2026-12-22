@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/Remaining/ZeroPowerRefuted.lean:Solkey.Taclets.Expressions.unprovableZeroPowerWideExponent.refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
