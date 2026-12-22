@@ -69,6 +69,19 @@ theorem FCtxt.fill_congr {φ ψ : Fml C Δ} (h : ∀ σ : State C Δ, holds σ �
       K.fill_congr h ((σ.alloc o).1.push (t := .mem R) (some (σ.alloc o).2))
   | _, .grow K, σ => forall_congr' fun g => imp_congr Iff.rfl (K.fill_congr h (σ.adopt g).1)
 
+/-- A specification has no program, whatever its closed calls stand for, so
+the leaf rule `Proves.closeValid` applies to it. -/
+theorem Form.expand_modalFree : {Δ : Ctx} → (φ : Form C Δ) → {Γ : Ctx} → (θ : Binding C Γ Δ) →
+    (φ.expand θ).modalFree = true
+  | _, .tt, _, _ | _, .eq _ _, _, _ | _, .wellFormed _, _, _ => rfl
+  | _, .not φ, _, θ => φ.expand_modalFree θ
+  | _, .and φ ψ, _, θ | _, .imp φ ψ, _, θ =>
+    Bool.and_eq_true_iff.2 ⟨φ.expand_modalFree θ, ψ.expand_modalFree θ⟩
+  | _, .all _ _ φ, _, θ => φ.expand_modalFree θ.lift
+  | _, .call _ b κ, _, θ => b.expand_modalFree (κ.comp θ)
+
+theorem Form.toFml_modalFree (φ : Form C Γ) : φ.toFml.modalFree = true := φ.expand_modalFree _
+
 /-! ## Bindings that always return -/
 
 /-- A unary symbol that returns where its argument does, a member, a ledger
