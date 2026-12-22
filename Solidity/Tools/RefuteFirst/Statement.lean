@@ -23,7 +23,7 @@ the counterexample, and the **gaps**, the parts it could not test.
 
 | evidence | meaning |
 |---|---|
-| `certified` | the kernel accepted a refutation of one instance |
+| `certified` | a hook's search found an instance, and the kernel accepted its refutation |
 | `evaluated` | the statement's own instance, decided by compiled code (`Res.refuted`) |
 | `modelled` | an executable model of the statement (`ModelProbe`) |
 

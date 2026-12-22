@@ -19,6 +19,31 @@ def premise : Prop := ∀ x : Nat, x < 100 → x * 2 < 150
 def guarded : Prop := ∀ x : Nat, x ≠ 7 → x < 3
 /-- Equal functions, at a drawn argument. -/
 def functions : Prop := (fun x : Nat => x + 1) = fun x => x * 2
+/-- `∨`: false at 2. -/
+def either : Prop := ∀ n : Nat, n < 2 ∨ n = 3
+/-- A definition to unfold. -/
+def Small (n : Nat) : Prop := n < 3
+def unfolded : Prop := ∀ n : Nat, Small n
+/-- Values that print but have no decidable equality. -/
+structure Box where
+  val : Nat
+  deriving Repr
+def boxes : Prop := ∀ n : Nat, Box.mk n = Box.mk 0
+/-- A premise with a generator and no decision procedure. -/
+def Big (n : Nat) : Prop := 2 < n
+instance : Arb {n : Nat // Big n} where
+  gen n := do return some ⟨3 + (← randBelow (n + 1)), by unfold Big; omega⟩
+  text n := toString n.1
+def constrained : Prop := ∀ n : Nat, Big n → n = 3
+/-- Refuted by hand, by a model, and by a hook: `∃` has no other tester. -/
+def probed : Prop := ∃ n : Nat, n + 1 = 0
+instance : Probe probed := ⟨fun _ => pure (.refuted (fun ⟨_, h⟩ => nomatch h) []), []⟩
+def modelled : Prop := ∃ n : Nat, n + 2 = 0
+instance : ModelProbe modelled := ⟨fun _ => pure (.hit []), []⟩
+def hooked : Prop := ∃ n : Nat, n + 3 = 0
+@[refute_hook] def hookedSearch : Hook := fun e _ => do
+  unless e.isConstOf ``hooked || e == (← Lean.getConstInfo ``hooked).value! do return none
+  return some { statement := "hooked", tally := { witness := some [], tried := 1 } }
 /-- `∃` is a gap, its neighbour is still tested. -/
 def beside : Prop := (∃ n : Nat, n > 3) ∧ ∀ xs : List Nat, xs.length ≤ 1
 /-- A random heap. -/
@@ -36,6 +61,9 @@ def side : Prop := ∀ n : Nat, (n = 12345678901 → n ≠ 0) ∧ n ≤ n + 1
 /-- False, and its data is there. -/
 def landed : Prop := ∀ a b : Nat, a = b
 instance : DataGoal landed := ⟨"nothing", false⟩
+/-- False, and its data is not there. -/
+def awaited : Prop := ∀ a b : Nat, a + b = 0
+instance : DataGoal awaited := ⟨"something", true⟩
 /-- True, one side untested. -/
 def half : Prop := (∃ n : Nat, n > 3) ∧ ∀ n : Nat, n ≤ n + 1
 /-- False, but not on any instance a finite search decides. -/
@@ -54,6 +82,13 @@ info: statement-false subtraction
 statement-false premise
 statement-false guarded
 statement-false functions
+statement-false either
+statement-false unfolded
+statement-false boxes
+statement-false constrained
+statement-false probed
+statement-false modelled
+statement-false hooked
 statement-false beside
 statement-false heap
 statement-false words
@@ -63,9 +98,11 @@ partly-tested inner
 untested rare
 untested side
 statement-false landed
+false-until-data awaited
 untested unseen
 -/
 #guard_msgs in
-#refute_verdicts subtraction premise guarded functions beside heap words reverse half inner rare side landed unseen
+#refute_verdicts subtraction premise guarded functions either unfolded boxes constrained probed
+  modelled hooked beside heap words reverse half inner rare side landed awaited unseen
 
 end Solidity.Tools.RefuteFirst.SelfTest
