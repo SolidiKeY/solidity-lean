@@ -4583,6 +4583,10 @@ import Solidity.Taclets.EvaluationOrder.Derived1
 import Solidity.Taclets.EvaluationOrder.Derived2
 import Solidity.Taclets.EvaluationOrder.Report
 import Solidity.Taclets.EvaluationOrder.Settled
+import Solidity.Taclets.Loops.Derived1
+import Solidity.Taclets.Loops.Derived2
+import Solidity.Taclets.Loops.Refuted
+import Solidity.Taclets.Loops.Report
 import Solidity.Taclets.Modifiers.Derived
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
