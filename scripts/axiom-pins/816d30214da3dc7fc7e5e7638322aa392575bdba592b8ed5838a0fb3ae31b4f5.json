@@ -1,7 +1,0 @@
-{
- "Solidity/Examples/CallFrames/BurnFrom.lean:Solidity.Examples.CallFrames.BurnFrom.burnFrom_funds": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ]
-}

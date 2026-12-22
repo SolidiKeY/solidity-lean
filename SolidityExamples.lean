@@ -192,9 +192,7 @@ import Solidity.Examples.BenchmarkCorpus.Refutations.WrappedEther
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
-import Solidity.Examples.CallFrames.BurnFrom
-import Solidity.Examples.CallFrames.Checks
-import Solidity.Examples.CallFrames.Transfer
+import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction
@@ -457,7 +455,6 @@ import Solidity.Examples.Goals.DocHistoryPurged
 import Solidity.Examples.Goals.DocLintClean
 import Solidity.Examples.Goals.EditorFeatures
 import Solidity.Examples.Goals.EditorFeaturesProposal
-import Solidity.Examples.Goals.EffectfulCallFrames
 import Solidity.Examples.Goals.ElabKernelTotalV2
 import Solidity.Examples.Goals.ElabTotal
 import Solidity.Examples.Goals.EndCleanup

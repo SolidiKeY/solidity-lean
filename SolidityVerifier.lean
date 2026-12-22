@@ -8,8 +8,7 @@ import Solidity.Automation.H28.Prove
 import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
-import Solidity.Calculus.CallFrames.Main
-import Solidity.Calculus.CallFrames.Notation
+import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.CloseTests
 import Solidity.Calculus.ContractWorld
@@ -165,7 +164,6 @@ import Solidity.Goals.DifferentialAgreement
 import Solidity.Goals.DocHistoryPurged
 import Solidity.Goals.EditorFeatures
 import Solidity.Goals.EditorFeaturesProposal
-import Solidity.Goals.EffectfulCallFrames
 import Solidity.Goals.EndCleanup
 import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees

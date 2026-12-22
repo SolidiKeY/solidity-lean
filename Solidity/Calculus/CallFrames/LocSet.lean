@@ -15,8 +15,6 @@ and read in a state as a `Shape`: the root's name and one label per step,
 `none` for a wildcard.  A shape *covers* a reference it is a prefix of
 (`balances` covers `balances[a]`) and is *apart* from one it parts from
 (`balances[a]` from `balances[b]`, `a ≠ b`).
-
-The frame of a storage outside a set is in `CallFrames/Frame.lean`.
 -/
 
 namespace Solidity.CallFrames
