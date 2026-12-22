@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { importsOf, isOpen, layoutErrors, reaching, stubErrors } from './statement-first.mjs';
+import { stubErrors } from '../check-trust.mjs';
+import { importsOf, isOpen, layoutErrors, reaching } from './statement-first.mjs';
 
 // Lean-free half only; `closure` needs a built tree.
 const F = 'Solidity/Goals/Stubs/Step/A.lean', G = 'Solidity/Goals/Stubs/Step/B.lean';

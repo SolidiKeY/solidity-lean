@@ -14,33 +14,19 @@
 //       module, whatever status is pinned. Without such stubs there is nothing to build.
 // Limit: the old statement is elaborated against the current tree, so editing a definition it uses
 // in another module is not seen.
+// The stub form (`stubErrors`) lives in check-trust.mjs, which refuses `sorry` anywhere else.
 // Exit 0: passed; 1: refused; 2: usage or setup error. `gate.sh` runs both.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { blankLean, findings } from '../check-trust.mjs';
+import { blankLean, findings, isStub, STUBS, stubErrors } from '../check-trust.mjs';
 
-const STUBS = 'Solidity/Goals/Stubs/';
 const AUDIT = 'scripts/coord-tools/statement-first.lean';
-const DECLARATION = new RegExp('^\\s*(?:@\\[[^\\]]*\\]\\s*|(?:private|protected|noncomputable|unsafe|partial|nonrec|scoped|local|public|meta)\\s+)*' +
-  '(theorem|lemma|def|abbrev|instance|structure|class|inductive|coinductive|example|opaque|axiom|alias|macro|macro_rules|syntax|notation|infix[lr]?|prefix|postfix|elab|elab_rules|initialize|mutual|deriving|attribute|run_cmd|run_elab|run_meta|set_option|#\\w+)(?![\\w.])', 'u');
 const NAME = /(?:^|\s)theorem\s+([^\s:({[]+)/u;
 
-export const isStub = file => file.startsWith(STUBS) && file.endsWith('.lean');
 export const isOpen = src => findings(src).some(f => ['sorry', 'sorryAx', 'admit'].includes(f.code));
-
-// Why an open stub file is not in stub form; [] when it is.
-export function stubErrors(src) {
-  const errors = [], text = blankLean(src);
-  const keywords = text.split('\n').flatMap(l => DECLARATION.exec(l)?.[1] ?? []);
-  if (keywords.join() !== 'theorem')
-    errors.push('an open stub file holds exactly one plain `theorem` and no other declaration');
-  if (findings(src).length !== 1 || !/:=\s*(?:by\s+)?sorry\s*(?:\n\s*end\b[^\n]*\s*)*$/u.test(text))
-    errors.push('the whole proof of an open stub is one `sorry` or `by sorry`, followed by `end` lines only');
-  return errors;
-}
 
 // `base` and `head` map stub files to sources; `changed` maps the other changed Lean files.
 export function layoutErrors(base, head, changed = new Map()) {

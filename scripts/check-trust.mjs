@@ -95,9 +95,28 @@ export function findings(src) {
   return out;
 }
 
+// Statement-first stubs (scripts/coord-tools/statement-first.mjs): the only files where `sorry`
+// is allowed, and only as the whole proof of the file's one theorem.
+export const STUBS = 'Solidity/Goals/Stubs/';
+const DECLARATION = new RegExp('^\\s*(?:@\\[[^\\]]*\\]\\s*|(?:private|protected|noncomputable|unsafe|partial|nonrec|scoped|local|public|meta)\\s+)*' +
+  '(theorem|lemma|def|abbrev|instance|structure|class|inductive|coinductive|example|opaque|axiom|alias|macro|macro_rules|syntax|notation|infix[lr]?|prefix|postfix|elab|elab_rules|initialize|mutual|deriving|attribute|run_cmd|run_elab|run_meta|set_option|#\\w+)(?![\\w.])', 'u');
+export const isStub = file => file.startsWith(STUBS) && file.endsWith('.lean');
+
+// Why an open stub file is not in stub form; [] when it is.
+export function stubErrors(src) {
+  const errors = [], text = blankLean(src);
+  const keywords = text.split('\n').flatMap(l => DECLARATION.exec(l)?.[1] ?? []);
+  if (keywords.join() !== 'theorem')
+    errors.push('an open stub file holds exactly one plain `theorem` and no other declaration');
+  if (findings(src).length !== 1 || !/:=\s*(?:by\s+)?sorry\s*(?:\n\s*end\b[^\n]*\s*)*$/u.test(text))
+    errors.push('the whole proof of an open stub is one `sorry` or `by sorry`, followed by `end` lines only');
+  return errors;
+}
+
 export function audit(files, inventory) {
   const actual = [], errors = [];
   for (const [file, src] of files) for (const f of findings(src)) {
+    if (f.code === 'sorry' && isStub(file) && !stubErrors(src).length) continue;
     if (f.kind === 'forbidden') errors.push(`${file}:${f.line}: forbidden ${f.code}`);
     else actual.push({ file, kind: f.kind, code: f.code });
   }

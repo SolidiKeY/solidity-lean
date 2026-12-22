@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { audit, findings } from './check-trust.mjs';
 
@@ -49,7 +49,10 @@ function cliFixture(t) {
     mkdirSync(join(root, dir), { recursive: true });
   for (const name of ['check-trust.sh', 'check-trust.mjs'])
     copyFileSync(new URL(name, import.meta.url), join(root, 'scripts', name));
-  const put = (name, text) => writeFileSync(join(root, name), text);
+  const put = (name, text) => {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), text);
+  };
   put('Solidity.lean', '-- root\n');
   put('tests/trust-inventory.json', '[]');
   const run = (command, args, input) => {
@@ -143,4 +146,26 @@ test('wrapper excludes ignored untracked files but checks force-tracked files', 
   assert.match(after.stderr, /IgnoredTracked\.lean:1: forbidden native_decide/);
   assert.doesNotMatch(after.stderr, /IgnoredUntracked/);
   assert.match(after.stdout, /trust: 2 sources, 0 inventoried implementation\/recovery sites, 1 findings/);
+});
+
+test('sorry passes only as the whole proof of a statement-first stub', t => {
+  const { put, run } = cliFixture(t);
+  const valid = 'import Solidity.X\n\ntheorem a : True := by sorry\n', stub = 'Solidity/Goals/Stubs/Step/A.lean';
+  const check = (file, src) => {
+    put(file, src);
+    const result = run(process.execPath, ['scripts/check-trust.mjs'], `Solidity.lean\0${file}\0`);
+    return [result.status, result.stderr];
+  };
+  assert.deepEqual(check(stub, valid), [0, '']);
+  for (const src of ['theorem a : True := by\n  have := (sorry : True)\n  exact this', 'def a : Nat := sorry',
+    'theorem a : (sorry : Prop) := by sorry', 'theorem a : True := by sorry\ntheorem b : True := by sorry',
+    'def P := True\ntheorem a : P := by sorry', 'axiom p : False\ntheorem a : True := by sorry',
+    'theorem a : True := sorryAx _ true', 'theorem a : True := by admit', 'theorem a : True := by native_decide']) {
+    const [status, stderr] = check(stub, src);
+    assert.equal(status, 1, src);
+    assert.match(stderr, /forbidden/, src);
+  }
+  for (const file of ['Solidity/Goals/A.lean', 'Solidity/Goals/Stubs.lean', 'Solidity/Goals/StubsX/A.lean',
+    'Solidity/Examples/Goals/Stubs/A.lean', 'vendor/LeanTeX/Solidity/Goals/Stubs/A.lean'])
+    assert.match(check(file, valid)[1], /forbidden sorry/, file);
 });
