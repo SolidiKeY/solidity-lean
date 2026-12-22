@@ -396,7 +396,8 @@ theorem bumpT_foot (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) {p : PrimTy}
 
 theorem push_foot {E : Ty} {b : SPath C Γ (.array E)} {v : Option (Src C Γ E)}
     (hF : oneStore (absSPath ρ b) = some F) (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ)
-    {o : Out C σ.H Γ} (h : TRun.push b v σ = .ok o) : Keeps σ₀ F σ o.st ∧ ∀ d W, TLocAgree d W σ.env o.st.env := by
+    {o : Out C σ.H Γ} (h : TRun.push b v σ = .ok o) :
+    Keeps σ₀ F σ o.st ∧ ∀ d W, TLocAgree d W σ.env o.st.env := by
   simp only [TRun.push] at h
   obtain ⟨r, hb, h⟩ := tbind_ok_inv h
   have h : ∃ x : Option (SVal E), (if σ.storage.full r then .error .exhausted else
