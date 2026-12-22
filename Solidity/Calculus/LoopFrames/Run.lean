@@ -551,6 +551,169 @@ theorem Rep.next {Γ' : Ctx} {ρ : AEnv C Γ₀ Γ} {σ : State C Γ} (hr : Rep 
     | _ => exact gen
   | _ => exact gen
 
+/-- `s` keeps everything outside its footprint, and writes only the locals
+`s.writesAt` lists. -/
+def KeepsFoot (σ₀ : State C Γ₀) {Γ Γ' : Ctx} (s : Stmt C Γ Γ') : Prop :=
+  ∀ {ρ : AEnv C Γ₀ Γ} {F : LoopFrame C Γ₀}, s.foot ρ = some F → ∀ {σ : State C Γ},
+    Rep σ₀ ρ σ.env → Fixed σ₀ σ → ∀ {o : Out C σ.H Γ'}, s.run σ = .ok o →
+      Keeps σ₀ F σ o.st ∧ ∀ d, TLocAgree d (s.writesAt d) σ.env (TEnv.drop s.ext o.st.env)
+
+/-- `bank.balances[i] = 0;` writes the place of its left side. -/
+theorem foot_assign {T : Ty} (l : Loc C Γ T) (r : Src C Γ T) :
+    KeepsFoot σ₀ (Stmt.assign (C := C) l r) := fun {ρ F} hF {σ} hr hf {o} h => by
+  change TRun.assign l r σ = .ok o at h
+  simp only [TRun.assign] at h
+  obtain ⟨_, _, h⟩ := tbind_ok_inv h
+  obtain ⟨ref, hl, h⟩ := tbind_ok_inv h
+  obtain ⟨st, hs, h⟩ := tbind_ok_inv h
+  cases h
+  obtain ⟨w, hw⟩ := Storage.write_some (TRes.ofOpt_ok hs)
+  exact ⟨keeps_save hF (fun _ h => absLoc_sound hr hf l h hl) hw, fun _ => TLocAgree.refl _⟩
+
+/-- `delete accounts[k];` writes the place it deletes. -/
+theorem foot_delete {T : Ty} (l : Loc C Γ T) :
+    KeepsFoot σ₀ (Stmt.delete (C := C) l) := fun {ρ F} hF {σ} hr hf {o} h => by
+  change TRun.delete l σ = .ok o at h
+  simp only [TRun.delete] at h
+  obtain ⟨ref, hl, h⟩ := tbind_ok_inv h
+  obtain ⟨st, hs, h⟩ := tbind_ok_inv h
+  cases h
+  obtain ⟨w, _, hw⟩ := Storage.delete_save (TRes.ofOpt_ok hs)
+  exact ⟨keeps_save hF (fun _ h => absLoc_sound hr hf l h hl) hw, fun _ => TLocAgree.refl _⟩
+
+/-- `accounts[k] = m;` writes the place of its left side. -/
+theorem foot_assignFromMem {R : RefTy} (l : Loc C Γ (.ref R)) (p : MPath C Γ (.ref R)) :
+    KeepsFoot σ₀ (Stmt.assignFromMem (C := C) l p) := fun {ρ F} hF {σ} hr hf {o} h => by
+  change TRun.assignFromMem l p σ = .ok o at h
+  simp only [TRun.assignFromMem] at h
+  obtain ⟨_, _, h⟩ := tbind_ok_inv h
+  obtain ⟨ref, hl, h⟩ := tbind_ok_inv h
+  obtain ⟨st, hs, h⟩ := tbind_ok_inv h
+  cases h
+  obtain ⟨w, hw⟩ := Storage.write_some (TRes.ofOpt_ok hs)
+  exact ⟨keeps_save hF (fun _ h => absLoc_sound hr hf l h hl) hw, fun _ => TLocAgree.refl _⟩
+
+/-- `xs[i] = 0;` writes the address of its left side. -/
+theorem foot_assignMem {T : Ty} (l : MLoc C Γ T) (r : MSrc C Γ T) :
+    KeepsFoot σ₀ (Stmt.assignMem (C := C) l r) := fun {ρ F} hF {σ} hr hf {o} h => by
+  change TRun.assignMem l r σ = .ok o at h
+  simp only [TRun.assignMem] at h
+  obtain ⟨_, _, h⟩ := tbind_ok_inv h
+  obtain ⟨a, hl, h⟩ := tbind_ok_inv h
+  obtain ⟨hp, hs, h⟩ := tbind_ok_inv h
+  cases h
+  cases hF
+  exact ⟨keeps_mem (absMLoc_sound hr hf hl) (TRes.ofOpt_ok hs), fun _ => TLocAgree.refl _⟩
+
+/-- `y = values.push();` writes the array and `y`. -/
+theorem foot_assignLocalPush {p : PrimTy} (i : Idx Γ (.val p)) (b : SPath C Γ (.array (.prim p))) :
+    KeepsFoot σ₀ (Stmt.assignLocalPush (C := C) i b) := fun {ρ F} hF {σ} hr hf {o} h => by
+  change TRun.assignLocalPush i b σ = .ok o at h
+  simp only [TRun.assignLocalPush] at h
+  obtain ⟨o', hp, h⟩ := tbind_ok_inv h
+  cases h
+  obtain ⟨h₁, h₂⟩ := push_foot hF hr hf hp
+  exact ⟨h₁.trans (Keeps.env _ _), fun d => (h₂ d _).trans (TLocAgree.set i _ _)⟩
+
+/-- `values.pop();` writes the array. -/
+theorem foot_pop {E : Ty} (b : SPath C Γ (.array E)) :
+    KeepsFoot σ₀ (Stmt.pop (C := C) b) := fun {ρ F} hF {σ} hr hf {o} h => by
+  change TRun.pop b σ = .ok o at h
+  simp only [TRun.pop] at h
+  obtain ⟨ref, hl, h⟩ := tbind_ok_inv h
+  obtain ⟨st, hs, h⟩ := tbind_ok_inv h
+  cases h
+  obtain ⟨w, hw⟩ := Storage.pop_save (TRes.ofOpt_ok hs)
+  exact ⟨keeps_save hF (fun _ h => absSPath_sound hr hf b h hl) hw, fun _ => TLocAgree.refl _⟩
+
+/-- `i = i + 1;` writes `i`. -/
+theorem foot_assignLocal {p : PrimTy} (i : Idx Γ (.val p)) (r : Val C Γ p) :
+    KeepsFoot σ₀ (Stmt.assignLocal (C := C) i r) := fun {ρ F} hF {σ} hr hf {o} h => by
+  change TRun.assignLocal i r σ = .ok o at h
+  simp only [TRun.assignLocal] at h
+  obtain ⟨_, _, h⟩ := tbind_ok_inv h
+  cases h
+  exact ⟨Keeps.env σ _, fun _ => TLocAgree.set i _ _⟩
+
+/-- `uint x = v;` writes nothing that was there. -/
+theorem foot_declLocal (p : PrimTy) (x : Var) (init : Option (Val C Γ p)) :
+    KeepsFoot σ₀ (Stmt.declLocal (C := C) p x init) := fun {ρ F} hF {σ} hr hf {o} h => by
+  change TRun.declLocal p init σ = .ok o at h
+  cases init with
+  | none =>
+    cases h
+    exact ⟨Keeps.env σ _, fun _ => TLocAgree.refl _⟩
+  | some e =>
+    simp only [TRun.declLocal] at h
+    obtain ⟨_, _, h⟩ := tbind_ok_inv h
+    cases h
+    exact ⟨Keeps.env σ _, fun _ => TLocAgree.refl _⟩
+
+/-- `a = accounts[k];` writes the alias `a`. -/
+theorem foot_rebind {R : RefTy} (i : Idx Γ (.alias R)) (r : ARhs C Γ R) :
+    KeepsFoot σ₀ (Stmt.rebind (C := C) i r) := fun {ρ F} hF {σ} hr hf {o} h => by
+  cases r with
+  | push => cases hF
+  | path p =>
+    change TRun.rebind i (.path p) σ = .ok o at h
+    simp only [TRun.rebind, ARhs.evalT] at h
+    obtain ⟨⟨st, ref⟩, hp, h⟩ := tbind_ok_inv h
+    obtain ⟨_, _, hp⟩ := tbind_ok_inv hp
+    cases hp
+    cases h
+    exact ⟨Keeps.env σ _, fun _ => TLocAgree.set i _ _⟩
+
+/-- `Acc storage a = accounts[k];` writes nothing that was there. -/
+theorem foot_declStorage (R : RefTy) (x : Var) (init : Option (ARhs C Γ R)) :
+    KeepsFoot σ₀ (Stmt.declStorage (C := C) R x init) := fun {ρ F} hF {σ} hr hf {o} h => by
+  change TRun.declStorage R init σ = .ok o at h
+  cases init with
+  | none =>
+    cases h
+    exact ⟨Keeps.env σ _, fun _ => TLocAgree.refl _⟩
+  | some r =>
+    cases r with
+    | push => cases hF
+    | path p =>
+      simp only [TRun.declStorage, ARhs.evalT] at h
+      obtain ⟨⟨st, ref⟩, hp, h⟩ := tbind_ok_inv h
+      obtain ⟨_, _, hp⟩ := tbind_ok_inv hp
+      cases hp
+      cases h
+      exact ⟨Keeps.env σ _, fun _ => TLocAgree.refl _⟩
+
+/-- `uint[] memory ys = xs;` writes nothing that was there. -/
+theorem foot_declMem (R : RefTy) (x : Var) (init : Option (MRhs C Γ R))
+    (hd : (init.isSome || (Ty.ref R).defaultOkS) = true) (hm : (Ty.ref R).mapFree = true) :
+    KeepsFoot σ₀ (Stmt.declMem (C := C) R x init hd hm) := fun {ρ F} hF {σ} hr hf {o} h => by
+  cases init with
+  | none => cases hF
+  | some r =>
+    cases r with
+    | «alias» p =>
+      change TRun.declMem R (some (.alias p)) hm σ = .ok o at h
+      simp only [TRun.declMem, MRhs.evalT] at h
+      obtain ⟨g, hp, h⟩ := tbind_ok_inv h
+      obtain ⟨_, _, hp⟩ := tbind_ok_inv hp
+      cases hp
+      cases h
+      exact ⟨Keeps.env σ _, fun _ => TLocAgree.refl _⟩
+    | _ => cases hF
+
+/-- `ys = xs;` writes the local `ys`. -/
+theorem foot_rebindMem {R : RefTy} (i : Idx Γ (.mem R)) (r : MRhs C Γ R) :
+    KeepsFoot σ₀ (Stmt.rebindMem (C := C) i r) := fun {ρ F} hF {σ} hr hf {o} h => by
+  cases r with
+  | «alias» p =>
+    change TRun.rebindMem i (.alias p) σ = .ok o at h
+    simp only [TRun.rebindMem, MRhs.evalT] at h
+    obtain ⟨g, hp, h⟩ := tbind_ok_inv h
+    obtain ⟨_, _, hp⟩ := tbind_ok_inv hp
+    cases hp
+    cases h
+    exact ⟨Keeps.env σ _, fun _ => TLocAgree.set i _ _⟩
+  | _ => cases hF
+
 mutual
 
 /-- **A statement keeps everything outside its footprint**, and writes only
@@ -559,128 +722,21 @@ theorem _root_.Solidity.Stmt.run_foot : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') �
     {F : LoopFrame C Γ₀} → s.foot ρ = some F → {σ : State C Γ} → Rep σ₀ ρ σ.env → Fixed σ₀ σ →
     {o : Out C σ.H Γ'} → s.run σ = .ok o →
       Keeps σ₀ F σ o.st ∧ ∀ d, TLocAgree d (s.writesAt d) σ.env (TEnv.drop s.ext o.st.env)
-  | _, _, .assign l r, ρ, F, hF, σ, hr, hf, o, h => by
-    change TRun.assign l r σ = .ok o at h
-    simp only [TRun.assign] at h
-    obtain ⟨_, _, h⟩ := tbind_ok_inv h
-    obtain ⟨ref, hl, h⟩ := tbind_ok_inv h
-    obtain ⟨st, hs, h⟩ := tbind_ok_inv h
-    cases h
-    obtain ⟨w, hw⟩ := Storage.write_some (TRes.ofOpt_ok hs)
-    exact ⟨keeps_save hF (fun _ h => absLoc_sound hr hf l h hl) hw, fun _ => TLocAgree.refl _⟩
-  | _, _, .delete l, ρ, F, hF, σ, hr, hf, o, h => by
-    change TRun.delete l σ = .ok o at h
-    simp only [TRun.delete] at h
-    obtain ⟨ref, hl, h⟩ := tbind_ok_inv h
-    obtain ⟨st, hs, h⟩ := tbind_ok_inv h
-    cases h
-    obtain ⟨w, _, hw⟩ := Storage.delete_save (TRes.ofOpt_ok hs)
-    exact ⟨keeps_save hF (fun _ h => absLoc_sound hr hf l h hl) hw, fun _ => TLocAgree.refl _⟩
-  | _, _, .assignFromMem l p, ρ, F, hF, σ, hr, hf, o, h => by
-    change TRun.assignFromMem l p σ = .ok o at h
-    simp only [TRun.assignFromMem] at h
-    obtain ⟨_, _, h⟩ := tbind_ok_inv h
-    obtain ⟨ref, hl, h⟩ := tbind_ok_inv h
-    obtain ⟨st, hs, h⟩ := tbind_ok_inv h
-    cases h
-    obtain ⟨w, hw⟩ := Storage.write_some (TRes.ofOpt_ok hs)
-    exact ⟨keeps_save hF (fun _ h => absLoc_sound hr hf l h hl) hw, fun _ => TLocAgree.refl _⟩
-  | _, _, .assignMem l r, ρ, F, hF, σ, hr, hf, o, h => by
-    change TRun.assignMem l r σ = .ok o at h
-    simp only [TRun.assignMem] at h
-    obtain ⟨_, _, h⟩ := tbind_ok_inv h
-    obtain ⟨a, hl, h⟩ := tbind_ok_inv h
-    obtain ⟨hp, hs, h⟩ := tbind_ok_inv h
-    cases h
-    cases hF
-    exact ⟨keeps_mem (absMLoc_sound hr hf hl) (TRes.ofOpt_ok hs), fun _ => TLocAgree.refl _⟩
+  | _, _, .assign l r, _, _, hF, _, hr, hf, _, h => foot_assign l r hF hr hf h
+  | _, _, .delete l, _, _, hF, _, hr, hf, _, h => foot_delete l hF hr hf h
+  | _, _, .assignFromMem l p, _, _, hF, _, hr, hf, _, h => foot_assignFromMem l p hF hr hf h
+  | _, _, .assignMem l r, _, _, hF, _, hr, hf, _, h => foot_assignMem l r hF hr hf h
   | _, _, .push b v _, ρ, F, hF, σ, hr, hf, o, h => by
     obtain ⟨h₁, h₂⟩ := push_foot hF hr hf (show TRun.push b v σ = .ok o from h)
     exact ⟨h₁, fun _ => h₂ _ _⟩
-  | _, _, .assignLocalPush i b, ρ, F, hF, σ, hr, hf, o, h => by
-    change TRun.assignLocalPush i b σ = .ok o at h
-    simp only [TRun.assignLocalPush] at h
-    obtain ⟨o', hp, h⟩ := tbind_ok_inv h
-    cases h
-    obtain ⟨h₁, h₂⟩ := push_foot hF hr hf hp
-    exact ⟨h₁.trans (Keeps.env _ _), fun d => (h₂ d _).trans (TLocAgree.set i _ _)⟩
-  | _, _, .pop b, ρ, F, hF, σ, hr, hf, o, h => by
-    change TRun.pop b σ = .ok o at h
-    simp only [TRun.pop] at h
-    obtain ⟨ref, hl, h⟩ := tbind_ok_inv h
-    obtain ⟨st, hs, h⟩ := tbind_ok_inv h
-    cases h
-    obtain ⟨w, hw⟩ := Storage.pop_save (TRes.ofOpt_ok hs)
-    exact ⟨keeps_save hF (fun _ h => absSPath_sound hr hf b h hl) hw, fun _ => TLocAgree.refl _⟩
-  | _, _, .assignLocal i r, ρ, F, hF, σ, hr, hf, o, h => by
-    change TRun.assignLocal i r σ = .ok o at h
-    simp only [TRun.assignLocal] at h
-    obtain ⟨_, _, h⟩ := tbind_ok_inv h
-    cases h
-    exact ⟨Keeps.env σ _, fun _ => TLocAgree.set i _ _⟩
-  | _, _, .declLocal p _ init, ρ, F, hF, σ, hr, hf, o, h => by
-    change TRun.declLocal p init σ = .ok o at h
-    cases init with
-    | none =>
-      cases h
-      exact ⟨Keeps.env σ _, fun _ => TLocAgree.refl _⟩
-    | some e =>
-      simp only [TRun.declLocal] at h
-      obtain ⟨_, _, h⟩ := tbind_ok_inv h
-      cases h
-      exact ⟨Keeps.env σ _, fun _ => TLocAgree.refl _⟩
-  | _, _, .rebind i r, ρ, F, hF, σ, hr, hf, o, h => by
-    cases r with
-    | push => cases hF
-    | path p =>
-      change TRun.rebind i (.path p) σ = .ok o at h
-      simp only [TRun.rebind, ARhs.evalT] at h
-      obtain ⟨⟨st, ref⟩, hp, h⟩ := tbind_ok_inv h
-      obtain ⟨_, _, hp⟩ := tbind_ok_inv hp
-      cases hp
-      cases h
-      exact ⟨Keeps.env σ _, fun _ => TLocAgree.set i _ _⟩
-  | _, _, .declStorage R _ init, ρ, F, hF, σ, hr, hf, o, h => by
-    change TRun.declStorage R init σ = .ok o at h
-    cases init with
-    | none =>
-      cases h
-      exact ⟨Keeps.env σ _, fun _ => TLocAgree.refl _⟩
-    | some r =>
-      cases r with
-      | push => cases hF
-      | path p =>
-        simp only [TRun.declStorage, ARhs.evalT] at h
-        obtain ⟨⟨st, ref⟩, hp, h⟩ := tbind_ok_inv h
-        obtain ⟨_, _, hp⟩ := tbind_ok_inv hp
-        cases hp
-        cases h
-        exact ⟨Keeps.env σ _, fun _ => TLocAgree.refl _⟩
-  | _, _, .declMem R _ init _ hm, ρ, F, hF, σ, hr, hf, o, h => by
-    cases init with
-    | none => cases hF
-    | some r =>
-      cases r with
-      | «alias» p =>
-        change TRun.declMem R (some (.alias p)) hm σ = .ok o at h
-        simp only [TRun.declMem, MRhs.evalT] at h
-        obtain ⟨g, hp, h⟩ := tbind_ok_inv h
-        obtain ⟨_, _, hp⟩ := tbind_ok_inv hp
-        cases hp
-        cases h
-        exact ⟨Keeps.env σ _, fun _ => TLocAgree.refl _⟩
-      | _ => cases hF
-  | _, _, .rebindMem i r, ρ, F, hF, σ, hr, hf, o, h => by
-    cases r with
-    | «alias» p =>
-      change TRun.rebindMem i (.alias p) σ = .ok o at h
-      simp only [TRun.rebindMem, MRhs.evalT] at h
-      obtain ⟨g, hp, h⟩ := tbind_ok_inv h
-      obtain ⟨_, _, hp⟩ := tbind_ok_inv hp
-      cases hp
-      cases h
-      exact ⟨Keeps.env σ _, fun _ => TLocAgree.set i _ _⟩
-    | _ => cases hF
+  | _, _, .assignLocalPush i b, _, _, hF, _, hr, hf, _, h => foot_assignLocalPush i b hF hr hf h
+  | _, _, .pop b, _, _, hF, _, hr, hf, _, h => foot_pop b hF hr hf h
+  | _, _, .assignLocal i r, _, _, hF, _, hr, hf, _, h => foot_assignLocal i r hF hr hf h
+  | _, _, .declLocal p x init, _, _, hF, _, hr, hf, _, h => foot_declLocal p x init hF hr hf h
+  | _, _, .rebind i r, _, _, hF, _, hr, hf, _, h => foot_rebind i r hF hr hf h
+  | _, _, .declStorage R x init, _, _, hF, _, hr, hf, _, h => foot_declStorage R x init hF hr hf h
+  | _, _, .declMem R x init hd hm, _, _, hF, _, hr, hf, _, h => foot_declMem R x init hd hm hF hr hf h
+  | _, _, .rebindMem i r, _, _, hF, _, hr, hf, _, h => foot_rebindMem i r hF hr hf h
   | _, _, .opAssign op _ _ l r, ρ, F, hF, σ, hr, hf, o, h => by
     change TRun.opAssign op l r σ = .ok o at h
     simp only [TRun.opAssign] at h
