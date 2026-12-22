@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/Payments/Settled.lean:Solidity.Taclets.Payments.settled": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
