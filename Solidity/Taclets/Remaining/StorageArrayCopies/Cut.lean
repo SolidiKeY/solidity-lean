@@ -2,6 +2,16 @@ import Solidity.Calculus.DecideComplete
 import Solidity.Calculus.SeqRewrite
 import Solidity.Calculus.UpdRuleScoped
 
+/-!
+# A leaf cut before a storage copy
+
+A leaf of a derivation whose program builds an array, copies it over another and reads the
+target is past the closer's bounds (`LFml.boundsOk`): each read after the copy goes through
+every write before it.  The reads need only a few facts of that history (the two lengths, the
+source's elements), so the leaf is cut before the copy (`Fml.Valid.of_cut`): its head gives the
+facts, and its rest is read from them in any state (`Fml.Valid.of_copy`).
+-/
+
 namespace Solidity
 
 variable {C : Contract}
@@ -130,7 +140,7 @@ or without it: after the facts of a cut that is the program's own assertion on t
 equation that rewrites away the range from which the closer reads that the array has the slot. -/
 def checkParts (φ : Fml C []) : Bool :=
   match φ.toLS true SymS.init with
-  | some l => l.boundsOk && l.parts.all fun ψ => ψ.dropSecond.decideMem || ψ.decideMem
+  | some l => l.boundsOk && l.parts.all fun ψ => ψ.decideMem || ψ.dropSecond.decideMem
   | none => false
 
 theorem checkParts_valid {φ : Fml C []} (h : checkParts φ = true) : Fml.Valid φ := by
@@ -140,8 +150,8 @@ theorem checkParts_valid {φ : Fml C []} (h : checkParts φ = true) : Fml.Valid 
     refine Fml.Valid.of_toLS hl fun g ν => LFml.parts_holds fun ψ hψ => ?_
     have hc := List.all_eq_true.1 (Bool.and_eq_true_iff.1 h).2 ψ hψ
     rcases Bool.or_eq_true_iff.1 hc with hc | hc
-    · exact LFml.dropSecond_valid (LFml.decideMem_valid hc) g ν
     · exact LFml.decideMem_valid hc g ν
+    · exact LFml.dropSecond_valid (LFml.decideMem_valid hc) g ν
   · cases h
 
 end Seq
