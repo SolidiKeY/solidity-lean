@@ -10,9 +10,12 @@ example := @MemMatrix.write
 example := @MemMatrix.writeRow
 example := @MemMatrix.copyMem
 example := @copySt_matrix
+example := @StorageMatrix.at1
+example := @StorageMatrix.root_some
 example := @StorageMatrix.write
 example := @StorageMatrix.whole
 example := @delete_matrix
 example := @write_matrix
+example := @storageMatrix_dyn
 
 end Solidity.FixedMatrix.Checks
