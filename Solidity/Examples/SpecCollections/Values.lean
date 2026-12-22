@@ -35,6 +35,23 @@ example (m : MSet Nat) : (m.update 1 5).count 2 = m.count 2 := by
 example (m : MSet Nat) : MSet.Mem 1 (m.add bag) ∧ (m.add bag).card = m.card + 3 :=
   ⟨MSet.mem_add.2 (.inr (.head _)), MSet.card_add m bag⟩
 
+/-- A difference stops at zero, an intersection takes the smaller multiplicity. -/
+example (m : MSet Nat) : (m.diff bag).count 1 = m.count 1 - 2 ∧
+    (m.inter bag).count 1 = min (m.count 1) 2 :=
+  ⟨MSet.count_diff 1 m bag, MSet.count_inter 1 m bag⟩
+
+/-- An element of the image comes from an element. -/
+example (m : MSet Nat) (h : MSet.Mem 3 (m.map (· + 1))) : MSet.Mem 2 m := by
+  obtain ⟨a, ha, e⟩ := MSet.mem_map.1 h
+  cases e; exact ha
+
+/-- A filter reads its condition at the elements only. -/
+example : bag.filter (· < 3) = bag.filter (fun _ => true) :=
+  MSet.filter_congr fun a h => by
+    have h : a ∈ [1, 1, 2] := h
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+    exact decide_eq_true (by omega)
+
 /-! ## Sets -/
 
 /-- `{1, 2}`. -/
@@ -51,6 +68,10 @@ def pair : FSet Nat := .ofList [1, 2, 1]
 example (f : Nat → Nat) (s : FSet Nat) : (s.image f).card ≤ (s.val.map f).card :=
   FSet.card_ofMSet_le _
 
+/-- An element's image is in the image. -/
+example (f : Nat → Nat) (s : FSet Nat) (h : FSet.Mem 1 s) : FSet.Mem (f 1) (s.image f) :=
+  FSet.mem_image.2 ⟨1, h, rfl⟩
+
 /-- Inclusion and exclusion. -/
 example (s : FSet Nat) : (s.union pair).card + (s.inter pair).card = s.card + 2 :=
   FSet.card_union s pair
@@ -65,6 +86,9 @@ example (s : FSet Nat) (h : ¬ FSet.Mem 7 s) : (s.union (.ofList [7])).card = s.
 def table : FMap Nat Nat := (FMap.empty.update 1 10).update 2 20
 
 #guard table = (FMap.empty.update 2 20).update 1 10
+/-- The empty map has no value anywhere. -/
+example (k : Nat) : FMap.get? FMap.empty k = (none : Option Nat) := rfl
+
 #guard table.get? 1 = some 10 && table.get? 3 = none
 #guard (table.remove 1).get? 1 = none && (table.remove 1).get? 2 = some 20
 #guard (table.override (FMap.empty.update 2 21)).get? 2 = some 21
