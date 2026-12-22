@@ -1721,6 +1721,7 @@ import Solidity.Calculus.AutoComplete
 import Solidity.Calculus.BitArith
 import Solidity.Calculus.Blocks
 import Solidity.Calculus.Budget
+import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFunctionAffine
 import Solidity.Calculus.CallFunctionBase
 import Solidity.Calculus.CallFunctionEmit
@@ -4616,8 +4617,16 @@ import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.Payments.Derived
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
+import Solidity.Taclets.Remaining.ComposedCallReceiver
+import Solidity.Taclets.Remaining.ComposedCallReceiver.Basket
+import Solidity.Taclets.Remaining.ComposedCallReceiver.Cut
+import Solidity.Taclets.Remaining.ComposedCallReceiver.Entry
+import Solidity.Taclets.Remaining.ComposedCallReceiver.FirstRow
+import Solidity.Taclets.Remaining.ComposedCallReceiver.Rows
+import Solidity.Taclets.Remaining.ComposedCallReceiver.Tails
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
+import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
