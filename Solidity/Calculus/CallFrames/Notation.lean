@@ -1,5 +1,6 @@
 import Solidity.Calculus.CallFrames.Keep
 import Solidity.Calculus.PrintStmt
+import Solidity.Calculus.Recursion
 
 /-!
 # Writing a location set: `locs![address to, uint v | balances[to], total]`
@@ -19,6 +20,9 @@ facts at the caller's locations `qs` kept (`keep`).  The callee is checked
 against `A` by `rfl`: one that may write elsewhere is refused.
 `core_contract_frame_walk` leaves "pre" and "post" as sequents.
 
+`core_contract_split` splits the conjunction an `if` or a `require` leaves.
+
+`callee% φ` is the body `φ`'s call runs, for `assigns` and `reads`;
 `LocSet.str` prints a location set over named locals.
 -/
 
@@ -183,6 +187,63 @@ private partial def hypNames (H : Expr) : MetaM (List Expr) := do
   | some ``Hyps.pre | some ``Hyps.havoc | some ``Hyps.grow => hypNames a[3]!
   | _ => return []
 
+/-- The context at the head of `φ`, its locals and the rest: `Contract.peel`,
+after the context another rule left written (`H.wrap φ`). -/
+private partial def peel (C φ : Expr) : MetaM (Expr × Expr × Expr) := do
+  let φ ← whnfR (← instantiateMVars φ)
+  let nil := ctxE []
+  if φ.isAppOfArity ``Hyps.wrap 5 then
+    let a := φ.getAppArgs
+    Contract.peel C a[3]! a[2]! a[4]!
+  else Contract.peel C (mkApp2 (mkConst ``Hyps.nil) C nil) nil φ
+
+/-- The names of a call's parameters as they print, innermost first. -/
+private partial def argNames (args : Expr) : MetaM (List Expr) := do
+  let args ← whnfR (← instantiateMVars args)
+  let a := args.getAppArgs
+  if a.size < 7 then return []
+  return a[5]! :: (← argNames a[3]!)
+
+/-- Printed names as strings. -/
+private def strs (ns : List Expr) : MetaM (List String) :=
+  ns.mapM fun x => return ((← ppVar? x).map (·.getId.toString false)).getD ""
+
+/-- A location set as `LocSet.str` prints it, or as a term. -/
+private def showLocs (C Γ L : Expr) (ns : List String) : MetaM MessageData := do
+  try
+    let e ← mkAppOptM ``LocSet.str #[C, Γ, toExpr ns, L]
+    return m!"{← unsafe evalExpr String (mkConst ``String) e}"
+  catch _ => return m!"{L}"
+
+/-- The call a formula starts with: the context before it, its locals, its
+arguments, the locals of its results and its callee's body. -/
+private def headCall (who : String) (C φ : Expr) :
+    MetaM (Expr × Expr × Expr × Expr × Expr) := do
+  let (H, Γ, χ) ← peel C φ
+  let none' {α} : MetaM α := throwError "{who}: no call at the head of the formula"
+  unless χ.isAppOf ``Fml.modal do none'
+  let P ← whnfR χ.getAppArgs[5]!
+  unless P.isAppOf ``Prog.cons do none'
+  let s ← whnfR P.getAppArgs[4]!
+  unless s.isAppOf ``Stmt.call do none'
+  let arg (n : Lean.Name) : MetaM Expr := do
+    let some x ← s.getAppArgs.findM? fun x => return (← whnfR (← inferType x)).isAppOf n
+      | none'
+    pure x
+  let ret ← whnfR (← inferType (← arg ``CallRet))
+  return (H, Γ, ← arg ``Args, ret.getAppArgs[1]!, ← arg ``Prog)
+
+/-- `callee% φ`: the body of the function `φ`'s first statement calls, for
+`assigns` and `reads`: `callee% dl!{ [ r = quote(a); ] true }`. -/
+syntax "callee% " term:max : term
+
+elab_rules : term
+  | `(callee% $φ) => do
+    let φ ← instantiateMVars (← withSynthesize <| elabTerm φ none)
+    let_expr Fml C _ := (← whnfR (← inferType φ)) | throwError "callee%: not a formula"
+    let (_, _, _, _, body) ← headCall "callee%" C φ
+    return body
+
 /-- `core_contract_frame` on `⊨ᶠ φ`: the call at the head of `φ`'s first box,
 behind its context, proved by `rule`, the goals `hc`, `pre` and `post` left.
 The caller's locations are read at the names of the goal's locals. -/
@@ -191,32 +252,16 @@ def run (rule : Lean.Name) (A : Lean.Term) (qs : TSyntax `spec_locs) (req ens : 
   let g ← getMainGoal
   let ty ← whnfR (← instantiateMVars (← g.getType))
   let_expr Fml.Valid C φ := ty | throwError "core_contract_frame: expected a goal `⊨ᶠ φ`, scoped"
-  let nil := ctxE []
-  let (H, Γ, χ) ← Contract.peel C (mkApp2 (mkConst ``Hyps.nil) C nil) nil φ
-  unless χ.isAppOf ``Fml.modal do
-    throwError "core_contract_frame: no modality at the head of the formula{indentExpr χ}"
-  let P ← whnfR χ.getAppArgs[5]!
-  let some s := (if P.isAppOf ``Prog.cons then some P.getAppArgs[4]! else none)
-    | throwError "core_contract_frame: no statement at the head of the box"
-  let s ← whnfR s
-  unless s.isAppOf ``Stmt.call do
-    throwError "core_contract_frame: no call at the head of the box"
-  let sa := s.getAppArgs
-  let arg (n : Lean.Name) : MetaM Expr := do
-    let some x ← sa.findM? fun x => return (← whnfR (← inferType x)).isAppOf n
-      | throwError "core_contract_frame: no call at the head of the box"
-    pure x
-  let args ← arg ``Args
-  let body ← arg ``Prog
-  let rs := (← whnfR (← inferType (← arg ``CallRet))).getAppArgs[1]!
+  let (H, Γ, args, rs, body) ← headCall "core_contract_frame" C φ
   let ps := (← whnfR (← inferType args)).getAppArgs[2]!
-  let ns ← (← hypNames H).mapM fun x => return ((← ppVar? x).map (·.getId.toString false)).getD ""
+  let ns ← strs (← hypNames H)
   let Q ← elabLocs C Γ ns qs
   let A ← Term.withSynthesize <| Term.elabTermEnsuringType A (some (mkApp2 (mkConst ``LocSet) C ps))
   let A ← instantiateMVars A
   -- the two checks first, for their own messages
   unless ← isDefEq (← mkAppOptM ``assigns #[C, ps, A, rs, none, body]) (mkConst ``Bool.true) do
-    throwError "core_contract_frame: the callee may write outside its frame{indentExpr A}"
+    throwError "core_contract_frame: the callee may write outside its frame, \
+      assignable {← showLocs C ps A (← strs (← argNames args))}"
   unless ← isDefEq (← mkAppM ``keeps #[A, args, Q]) (mkConst ``Bool.true) do
     throwErrorAt qs "core_contract_frame: a location the frame covers, or not a word or an array"
   let HS ← Term.exprToSyntax H
@@ -243,6 +288,18 @@ syntax "core_contract_frame " term:max " keep " "(" spec_locs ")" ppSpace term:m
 (`useContractFrame`), for a walk. -/
 syntax "core_contract_frame_walk " term:max " keep " "(" spec_locs ")" ppSpace term:max ppSpace
   term:max : tactic
+
+/-- `core_contract_split`: the two goals of a conjunction behind its context
+(`andRight` on `⊨ᶠ φ`), so that a call in a branch of an `if` or a `require`
+is at the head of a goal. -/
+elab "core_contract_split" : tactic => withMainContext do
+  let ty ← whnfR (← instantiateMVars (← (← getMainGoal).getType))
+  let_expr Fml.Valid C φ := ty | throwError "core_contract_split: expected a goal `⊨ᶠ φ`, scoped"
+  let (H, _, χ) ← peel C φ
+  unless χ.isAppOf ``Fml.and do
+    throwError "core_contract_split: no conjunction at the head of the formula"
+  let H ← Term.exprToSyntax H
+  evalTactic (← `(tactic| refine $(mkIdent ``Solidity.valid_wrap_and) (H := $H) ?_ ?_))
 
 elab_rules : tactic
   | `(tactic| core_contract_frame $A keep ($qs) $req $ens) =>
