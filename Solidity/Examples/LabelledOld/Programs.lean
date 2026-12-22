@@ -4,7 +4,7 @@ import Solidity.Calculus.FunContract
 /-!
 # Labelled programs over the standard example
 
-The programs and claims `Solidity/Goals/LabelledOld.lean` speaks of.  The
+The programs and claims the goal on labelled old states speaks of.  The
 source syntax of labels is a later step, so the marks are written as the
 constructors of `Labelled` and the statements between them as Solidity.
 -/
