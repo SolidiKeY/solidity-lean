@@ -662,6 +662,10 @@ import Solidity.Taclets.Calls.Report
 import Solidity.Taclets.Calls.Settled
 import Solidity.Taclets.EvaluationOrder.Report
 import Solidity.Taclets.EvaluationOrder.Settled
+import Solidity.Taclets.Modifiers.Report
+import Solidity.Taclets.Modifiers.Settled
+import Solidity.Taclets.Payments.Report
+import Solidity.Taclets.Payments.Settled
 import Solidity.Theory.Progress.Program
 import Solidity.Tools.DiffTest
 import Solidity.Tools.FastMode.Engine
