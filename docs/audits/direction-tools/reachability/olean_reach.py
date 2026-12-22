@@ -435,8 +435,8 @@ def main():
     unjudged = {g.context[m] for m, v in modules.items() if not g.bymod[m] and not v['generated_reasons']}
     read = {g.context[m] for m in script_read(r.git('show', base + ':scripts/check-testsuite.sh'), modules)}
     closed = g.close(roots | seeds | unjudged | read, whole_modules=True)
-    live = {nodes[i]['module'] for i in g.only_nodes(closed)}
-    rest = sorted(m for m in modules if g.bymod[m] and m not in live)
+    live = {nodes[i]['module'] for i in g.only_nodes(closed)} | {m for m in modules if not g.bymod[m]}
+    rest = sorted(m for m in modules if m not in live)
     unused = [m for m in rest if modules[m]['path'].startswith('Solidity/')]
     cone.update(dead_uses=g.uses(unused, set(unused), closed),
                 outside_uses=g.uses([m for m in rest if m not in unused], set(unused), closed))
