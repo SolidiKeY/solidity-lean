@@ -41,6 +41,9 @@ Preconditions	9438
 ProgramTrace	10722	c06a57018b78f631
 ProofTree	8669
 QueryArithmetic	1444
+RefuteFirst.Core	5375	c06a57018b78f631
+RefuteFirst.Gen	7486	c06a57018b78f631
+RefuteFirst.GenTest	25848	c06a57018b78f631
 Run	25381
 Show	3909
 SmtRefute.Leaf	27583	c06a57018b78f631
