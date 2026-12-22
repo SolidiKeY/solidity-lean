@@ -52,6 +52,12 @@ structure Heap.Over (n : Nat) (k : Heap K) (h : Heap H) : Prop where
   obj : ∀ {R : RefTy} (r : HRef K R) (s : HRef H R), s.id = n + r.id →
     MObj.Over n R (k.get r) (h.get s)
 
+/-- Every heap is over the empty one. -/
+theorem Heap.Over.empty (h : Heap H) : Heap.Over H.length Heap.empty h where
+  len := rfl
+  ty e := by cases e
+  obj r := by cases r.get?
+
 /-! ## Weakening -/
 
 theorem MVal.Over.wk (e : K <+: K') (e' : H <+: H') : (T : Ty) → {v : MVal K T} →
