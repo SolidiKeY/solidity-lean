@@ -16,13 +16,16 @@ namespace Solidity.Examples.CallFrames.Checks
 
 open Solidity.CallFrames
 
-/-- `credit` writes one entry, `creditAll` also `total`; `quote` reads. -/
+/-- `credit` writes one entry, `creditAll` also `total`, `record` also an
+entry of `log`; `quote` reads. -/
 def Bank : Contract := contract!{
   uint total;
   uint fee;
+  uint[] log;
   mapping(address => uint) balances;
   function credit(address to, uint v) { balances[to] = v; }
   function creditAll(address to, uint v) { balances[to] = v; total = v; }
+  function record(address to, uint i, uint v) { balances[to] = v; log[i] = v; }
   function quote(address a) returns (uint) { return balances[a] + fee; }
 }
 
@@ -60,7 +63,7 @@ theorem creditAll_refused : assigns (rs := []) locs![address to, uint v | balanc
     (callee% (dl!{ [ creditAll(a, 4); ] true })) = false := by rfl
 
 /--
-error: core_contract_frame: the callee may write outside its frame, assignable balances[se1]
+error: core_contract_frame: the callee may write outside its frame locs![address to, uint v | balances[to]]
 -/
 #guard_msgs in
 example : ⊨ᶠ dl!{ total == 0 → [ creditAll(to, 4); ] total == 0 } := by
@@ -77,7 +80,7 @@ longer a location to keep. -/
 theorem creditAll_assigns : assigns (rs := []) locs![address to, uint v | balances[to], total]
     (callee% (dl!{ [ creditAll(a, 4); ] true })) = true := by rfl
 
-/-- error: core_contract_frame: a location the frame covers, or not a word or an array -/
+/-- error: core_contract_frame: a location no key parts from the frame, or not a word or an array -/
 #guard_msgs in
 example : ⊨ᶠ dl!{ total == 0 → [ creditAll(to, 4); ] total == 0 } := by
   core_contract_frame locs![address to, uint v | balances[to], total]
@@ -93,12 +96,54 @@ theorem quote_reads : reads (rs := [.val .uint]) locs![address a | balances[a], 
 theorem quote_refused : reads (rs := [.val .uint]) locs![address a | balances[a]]
     (callee% (dl!{ [ r = quote(a); ] true })) = false := by rfl
 
-/-- A write of `total` is apart from what `quote` reads, so `quote` runs the
-same after it (`reads_framed`); one of `balances[*]` is not. -/
+/-- A write of `total` is apart from what `quote` reads; one of `balances[*]`
+is not. -/
 theorem total_apart :
     LocSet.disjoint locs![address a | total] locs![address a | balances[a], fee] = true ∧
     LocSet.disjoint locs![address a | balances[*]] locs![address a | balances[a], fee] = false :=
   ⟨rfl, rfl⟩
+
+/-- `quote(a)` runs the same, returning the same, after any change of `total`
+alone. -/
+theorem quote_same {Γ Γ' : Ctx} (ret : CallRet Γ [.val .uint] Γ') (hm : ret.noMem = true)
+    (σ : State Bank [.val .uint]) {st : Storage Bank}
+    (h : FramedBy (LocSet.shapes σ locs![address a | total]) σ.storage st) :
+    Prog.run ((ret.enterT σ).st.withStorage st) (callee% (dl!{ [ r = quote(a); ] true })) =
+      (Prog.run (ret.enterT σ).st (callee% (dl!{ [ r = quote(a); ] true }))).map (swap st) :=
+  (reads_framed quote_reads hm σ (LocSet.disjoint_sound total_apart.1 σ) h).2
+
+/-! ## The goals, as they print -/
+
+/--
+trace: ⊢ ⊨ᶠ
+    dl{
+      ∀ uint i;
+        ∀ uint to;
+          ∀ uint c;
+            (¬c = to ∧ find(storage, balances[c]) = 5 ∧ log.length = 2) →
+              { se1 := to }
+                { se2 := i }
+                  { se3 := 4 }
+                    { old := storage ‖ oldNet := net }
+                      { havoc }
+                        (((¬c = se1 → find(storage, balances[c]) = find(old, balances[c])) ∧
+                                log.length = find(old, log.length)) →
+                            true → find(storage, balances[c]) = 5 ∧ log.length = 2) }
+-/
+#guard_msgs in
+/-- The goal "post" assumes the kept locations under the keys' conditions; an
+entry written keeps its array's length. -/
+theorem post_prints : ⊨ᶠ dl!{ c != to ∧ balances[c] == 5 ∧ log.length == 2 →
+    [ record(to, i, 4); ] balances[c] == 5 && log.length == 2 } := by
+  core_contract_frame locs![address to, uint i, uint v | balances[to], log[i]]
+    keep (balances[c], log) cdlIn![uint a, uint j, uint v]{ true }
+    cdlIn![uint a, uint j, uint v, old, oldNet]{ true }
+  case hc => sol_symex; sol_close
+  case pre => sol_symex; sol_close
+  case post =>
+    sol_symex
+    trace_state
+    sol_close
 
 /-! ## A call in a branch -/
 

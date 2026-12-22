@@ -16,10 +16,10 @@ and read in a state as a `Shape`: the root's name and one label per step,
 (`balances` covers `balances[a]`) and is *apart* from one it parts from
 (`balances[a]` from `balances[b]`, `a ≠ b`).
 
-`Storage.FramedBy S st st'` is the frame: every value apart from `S` is kept,
+`FramedBy S st st'` is the frame: every value apart from `S` is kept,
 and every array not covered by `S` keeps its length, so a write of
 `values[i]` keeps `values.length`.  A save at a covered reference is framed
-(`Storage.FramedBy.save`), which the checker (`CallFrames/Check.lean`) lifts
+(`FramedBy.save`), which the checker (`CallFrames/Check.lean`) lifts
 to programs.
 -/
 
@@ -502,32 +502,6 @@ theorem refl (S : List Shape) (st : Storage C) : FramedBy S st st :=
 theorem trans (h : FramedBy S st st₁) (h' : FramedBy S st₁ st₂) : FramedBy S st st₂ :=
   ⟨fun r hr => (h'.find r hr).trans (h.find r hr), fun r hr => (h'.size r hr).trans (h.size r hr)⟩
 
-/-- An array outside the set's cover keeps its length. -/
-theorem len (h : FramedBy S st st₁) {E : Ty} (r : SRef C (.ref (.array E)))
-    (hr : ∀ s ∈ S, ¬ s.Covers r) : st₁.len r = st.len r := by
-  have hs := h.size r hr
-  unfold Storage.len
-  cases h₁ : st₁.find r with
-  | none =>
-    rw [h₁] at hs
-    cases h₀ : st.find r with
-    | none => rfl
-    | some v => rw [h₀] at hs; cases hs
-  | some v =>
-    rw [h₁] at hs
-    cases h₀ : st.find r with
-    | none => rw [h₀] at hs; cases hs
-    | some w =>
-      rw [h₀] at hs
-      cases v with
-      | array e sh hn =>
-        cases w with
-        | array e' sh' hn' =>
-          have hs := Option.some.inj hs
-          simp only [CallFrames.size] at hs
-          subst hs
-          rfl
-
 /-- **A save at a covered location is framed**: `balances[to] = v;` by
 `assignable balances[to]`. -/
 theorem save {U : Ty} {r : SRef C U} {v : SVal U} (hr : ∃ s ∈ S, s.Covers r)
@@ -608,12 +582,6 @@ theorem pop {E : Ty} {r : SRef C (.ref (.array E))} {keep : Bool}
   split at h
   · cases h
   · exact save hr h
-
-/-- A larger set frames more. -/
-theorem mono {S' : List Shape} (hS : ∀ s ∈ S, s ∈ S') (h : FramedBy S st st₁) :
-    FramedBy S' st st₁ :=
-  ⟨fun r hr => h.find r fun s hs => hr s (hS s hs),
-    fun r hr => h.size r fun s hs => hr s (hS s hs)⟩
 
 end FramedBy
 

@@ -4,7 +4,7 @@ import Solidity.Calculus.CallFrames.Reads
 /-!
 # The frame facts of a location set
 
-`keep A args qs` is the frame fact of `useContractFrame` at the caller's
+`keep A args qs` is the frame fact of `useContractFrame_of_valid` at the caller's
 locations `qs`, KeY's `selectOfAnon` at each: past `deposit(a, v);`,
 `assignable balances[to]`, the location `balances[c]` is where it was,
 
@@ -14,8 +14,9 @@ locations `qs`, KeY's `selectOfAnon` at each: past `deposit(a, v);`,
 
 the parameter `to` read at the argument.  The keys are compared by the
 formula where no state decides them; two roots, two members or two literal
-keys need no condition, and a location `A` covers in every state has no fact.
-An array's location gives its length, `len(storage, xs) = len(old, xs)`.
+keys need no condition, and a location no key parts from `A` has no fact.
+An array's location gives its length, `len(storage, xs) = len(old, xs)`, which
+a write of an entry `xs[i]` keeps too.
 
 A storage parameter's locations are read at the argument's:
 `assignable p.age` of `birthday(persons[i])` is `persons[i].age`.
@@ -410,6 +411,35 @@ theorem Sym.at_sound (args : Args C Γ ps) (d : Sym C ps) {σ : State C Γ} {a :
 
 /-! ## The facts -/
 
+/-- `d` is a step below `e`, on the same base: `values[i]` below `values`. -/
+def Sym.below {Δ : Ctx} (d e : Sym C Δ) : Bool :=
+  d.base.same e.base && decide (e.steps.length < d.steps.length)
+
+theorem length_of_covers : {s : List (Option Selector)} → {l : List Selector} → CoversL s l →
+    s.length ≤ l.length
+  | [], _, _ => Nat.zero_le _
+  | _ :: _, [], h => h.elim
+  | _ :: _, _ :: _, h => Nat.succ_le_succ (length_of_covers h.2)
+
+/-- A location below another is longer in every state. -/
+theorem Sym.below_length {Δ : Ctx} {τ : State C Δ} {d e : Sym C Δ} (h : d.below e = true)
+    {s t : Shape} (hs : d.shape τ = some s) (ht : e.shape τ = some t) :
+    t.steps.length < s.steps.length := by
+  obtain ⟨db, ds⟩ := d
+  obtain ⟨eb, es⟩ := e
+  simp only [Sym.below, Bool.and_eq_true, decide_eq_true_eq] at h
+  cases Base.same_sound h.1
+  unfold Sym.shape at hs ht
+  dsimp only at hs ht
+  cases hb : db.shape τ with
+  | none => rw [hb] at hs; cases hs
+  | some b =>
+    rw [hb] at hs ht
+    cases hs
+    cases ht
+    simp only [List.length_append, List.length_map]
+    exact Nat.add_lt_add_left h.2 _
+
 /-- The snapshot `old`, past the call. -/
 def oldTm (ps Γ : Ctx) : Tm C (Olds ++ (ps ++ Γ)) .st := .pvS (.there .here)
 
@@ -431,16 +461,27 @@ def unlessSame (e : Sym C (Olds ++ (ps ++ Γ))) (φ : Fml C (Olds ++ (ps ++ Γ))
     | some [] => none
     | some fs => some (.imp (.not (Fml.conj fs)) ψ)
 
+/-- The locations of `ds` a word's value or an array's length at `e` must part
+from: all, but for an array's length those a step below it. -/
+def against (T : Ty) (e : Sym C (Olds ++ (ps ++ Γ))) (ds : List (Sym C (Olds ++ (ps ++ Γ)))) :
+    List (Sym C (Olds ++ (ps ++ Γ))) :=
+  match T with
+  | .ref (.array _) => ds.filter fun d => !d.below e
+  | _ => ds
+
 /-- **The frame fact at the caller's location `q`**: `¬ (c = to) →
 find(storage, balances[c]) = find(old, balances[c])` for `assignable
-balances[to]`; `none` where `A` covers `q` in every state, or `q` is not a
+balances[to]`, `len(storage, values) = len(old, values)` for `assignable
+values[i]`; `none` where the keys do not part `q` from `A`, or `q` is not a
 word or an array. -/
 def keepAt (A : LocSet C ps) (args : Args C Γ ps) {T : Ty} (q : LocPat C Γ T) :
     Option (Fml C (Olds ++ (ps ++ Γ))) :=
   q.tm.bind fun t => (sameAt (t.wk (pastG ps Γ))).bind fun φ =>
-    unlessSame (q.sym.wk (pastG ps Γ)) φ (A.syms.map (Sym.at args))
+    unlessSame (q.sym.wk (pastG ps Γ)) φ
+      (against T (q.sym.wk (pastG ps Γ)) (A.syms.map (Sym.at args)))
 
-/-- **The frame facts at the caller's locations `qs`.** -/
+/-- **The frame facts at the caller's locations `qs`**, those that have one
+(`keeps`). -/
 def keep (A : LocSet C ps) (args : Args C Γ ps) (qs : LocSet C Γ) :
     Fml C (Olds ++ (ps ++ Γ)) :=
   Fml.conj (qs.filterMap fun q => keepAt A args q.2)
@@ -448,6 +489,57 @@ def keep (A : LocSet C ps) (args : Args C Γ ps) (qs : LocSet C Γ) :
 /-- Every location of `qs` has a frame fact. -/
 def keeps (A : LocSet C ps) (args : Args C Γ ps) (qs : LocSet C Γ) : Bool :=
   qs.all fun q => (keepAt A args q.2).isSome
+
+/-- Two storages with the same value at a word have the same word there. -/
+theorem word_of_find {st st' : Storage C} {p : PrimTy} {r : SRef C (.prim p)}
+    (h : st'.find r = st.find r) : st'.obs.word (.ref r) = st.obs.word (.ref r) := by
+  have h1 := congrArg (fun o : TVal (.prim p) => o.word .nil) (Storage.obs_find st' r)
+  have h2 := congrArg (fun o : TVal (.prim p) => o.word .nil) (Storage.obs_find st r)
+  rw [h] at h1
+  simp only [Obs.find_word] at h1 h2
+  rw [show (ObsLoc.app (SLoc.ref r) .nil : SLoc C _) = .ref r from
+    congrArg SLoc.ref (SRef.append_nil r)] at h1 h2
+  exact h1.trans h2.symm
+
+/-- Two storages with an array of one size at a location have one length
+there. -/
+theorem len_of_size {st st' : Storage C} {E : Ty} {r : SRef C (.ref (.array E))}
+    (h : (st'.find r).map size = (st.find r).map size) :
+    st'.obs.len (.ref r) = st.obs.len (.ref r) := by
+  have key : ∀ s : Storage C, s.obs.len (.ref r) = ((s.find r).map size).getD 0 := fun s => by
+    have h1 := congrArg (fun o : TVal _ => o.len .nil) (Storage.obs_find s r)
+    simp only [Obs.find_len] at h1
+    rw [show (ObsLoc.app (SLoc.ref r) .nil : SLoc C _) = .ref r from
+      congrArg SLoc.ref (SRef.append_nil r)] at h1
+    rw [h1]
+    cases s.find r with
+    | none => rfl
+    | some v => cases v; rfl
+  rw [key, key, h]
+
+/-- A location's term is the same in every storage: its keys are locals,
+literals and values of the environment. -/
+theorem LocPat.tm_withStorage {Γ : Ctx} (σ : State C Γ) (st : Storage C) :
+    {T : Ty} → (q : LocPat C Γ T) → {t : Tm C Γ (.path T)} → q.tm = some t →
+    t.denote (σ.withStorage st) = t.denote σ
+  | _, .root .., _, h => by cases h; rfl
+  | _, .alias (R := R) i, _, h => by
+    cases h
+    simp only [Tm.denote]
+    rw [show (TEnv.get i (σ.withStorage st).env : Option (SRef C (.ref R))) =
+      TEnv.get i σ.env from rfl]
+    cases (TEnv.get i σ.env : Option (SRef C (.ref R))) <;> rfl
+  | _, .field b _ _, _, h => by
+    obtain ⟨u, hu, rfl⟩ := Option.map_eq_some_iff.1 h
+    simp only [Tm.denote, LocPat.tm_withStorage σ st b hu]
+    rfl
+  | _, .index it b i, _, h => by
+    obtain ⟨u, hu, rfl⟩ := Option.map_eq_some_iff.1 h
+    have hi : i.lower.denote (σ.withStorage st) = i.lower.denote σ := by
+      rw [Simple.denote_lowerT, Simple.denote_lowerT]; cases i <;> rfl
+    simp only [Tm.denote, LocPat.tm_withStorage σ st b hu, hi]
+    cases it <;> rfl
+  | _, .all .., _, h => by cases h
 
 theorem unlessSame_sound {e : Sym C (Olds ++ (ps ++ Γ))} {φ : Fml C (Olds ++ (ps ++ Γ))}
     {τ : State C (Olds ++ (ps ++ Γ))} : (ds : List (Sym C (Olds ++ (ps ++ Γ)))) →
@@ -488,16 +580,20 @@ theorem keepAt_frame {A : LocSet C ps} {args : Args C Γ ps} {T : Ty} {q : LocPa
   refine unlessSame_sound (τ := pastSt σ a st) _ h fun hd => ?_
   have hq : (t.wk (pastG ps Γ)).denote (pastSt σ a st) = t.denote (σ.withStorage st) := by
     rw [Tm.denote_wk, pastSt_G]
-  have hout : ∀ r, t.denote (σ.withStorage st) = .ref r →
-      Outside (A.shapes (σ.withEnv a)) r := by
+  -- a location of `A` and `q` past the call, as shapes
+  have hsh : ∀ r, t.denote (σ.withStorage st) = .ref r → ∀ s ∈ A.shapes (σ.withEnv a),
+      ∃ d ∈ A.syms.map (Sym.at args), ∃ s' u, d.shape (pastSt σ a st) = some s' ∧
+        (q.sym.wk (pastG ps Γ)).shape (pastSt σ a st) = some u ∧ u.Fits r ∧
+        Shape.Within (C := C) s s' := by
     intro r hr s hs
     obtain ⟨d, hdA, hds⟩ := List.mem_filterMap.1 hs
-    obtain ⟨s', hs', -, hw⟩ := Sym.at_sound args d ha st hds
+    obtain ⟨s', hs', hw⟩ := Sym.at_sound args d ha st hds
     obtain ⟨u, hu, hur⟩ := LocPat.tm_fits (σ.withStorage st) q ht r hr
-    refine hw r ((hd _ (List.mem_map.2 ⟨d, hdA, rfl⟩) s' u hs' ?_).apart hur)
-    rw [Sym.shape_wk, pastSt_G, hu]
-  match T, t, φ, hφ, hq, hout with
-  | .prim p, t, _, hφ, hq, hout =>
+    exact ⟨_, List.mem_map.2 ⟨d, hdA, rfl⟩, s', u, hs', by rw [Sym.shape_wk, pastSt_G, hu], hur, hw⟩
+  generalize q.sym.wk (pastG ps Γ) = e at hsh hd
+  clear h ht
+  match T, t, φ, hφ, hq, hsh, hd with
+  | .prim p, t, _, hφ, hq, hsh, hd =>
     cases hφ
     show some (st.obs.word ((t.wk (pastG ps Γ)).denote (pastSt σ a st))) =
       some (σ.storage.obs.word ((t.wk (pastG ps Γ)).denote (pastSt σ a st)))
@@ -505,14 +601,10 @@ theorem keepAt_frame {A : LocSet C ps} {args : Args C Γ ps} {T : Ty} {q : LocPa
     cases hr : t.denote (σ.withStorage st) with
     | dangling => rfl
     | ref r =>
-      have h1 := congrArg (fun o : TVal (.prim p) => o.word .nil) (Storage.obs_find st r)
-      have h2 := congrArg (fun o : TVal (.prim p) => o.word .nil) (Storage.obs_find σ.storage r)
-      rw [hst.find r (hout r hr)] at h1
-      simp only [Obs.find_word] at h1 h2
-      rw [show (ObsLoc.app (SLoc.ref r) .nil : SLoc C _) = .ref r from
-        congrArg SLoc.ref (SRef.append_nil r)] at h1 h2
-      exact congrArg some (h1.trans h2.symm)
-  | .ref (.array E), t, _, hφ, hq, hout =>
+      refine congrArg some (word_of_find (hst.find r fun s hs => ?_))
+      obtain ⟨d, hdA, s', u, hs', hu, hur, _, hw⟩ := hsh r hr s hs
+      exact hw r ((hd d hdA s' u hs' hu).apart hur)
+  | .ref (.array E), t, _, hφ, hq, hsh, hd =>
     cases hφ
     show lenW (st.obs.len ((t.wk (pastG ps Γ)).denote (pastSt σ a st))) =
       lenW (σ.storage.obs.len ((t.wk (pastG ps Γ)).denote (pastSt σ a st)))
@@ -520,17 +612,22 @@ theorem keepAt_frame {A : LocSet C ps} {args : Args C Γ ps} {T : Ty} {q : LocPa
     cases hr : t.denote (σ.withStorage st) with
     | dangling => rfl
     | ref r =>
-      have h1 := congrArg (fun o : TVal _ => o.len .nil) (Storage.obs_find st r)
-      have h2 := congrArg (fun o : TVal _ => o.len .nil) (Storage.obs_find σ.storage r)
-      rw [hst.find r (hout r hr)] at h1
-      simp only [Obs.find_len] at h1 h2
-      rw [show (ObsLoc.app (SLoc.ref r) .nil : SLoc C _) = .ref r from
-        congrArg SLoc.ref (SRef.append_nil r)] at h1 h2
-      exact congrArg lenW (h1.trans h2.symm)
-  | .ref (.mapping _ _), _, _, hφ, _, _ | .ref (.struct _), _, _, hφ, _, _
-  | .ref (.fixed _ _), _, _, hφ, _, _ => cases hφ
+      refine congrArg lenW (len_of_size (hst.size r fun s hs => ?_))
+      obtain ⟨d, hdA, s', u, hs', hu, hur, hl, hw⟩ := hsh r hr s hs
+      cases hb : d.below e with
+      | true =>
+        intro hc
+        have h₁ := Sym.below_length hb hs' hu
+        have h₂ := length_of_covers hc.2
+        rw [hl, length_of_fits hur.2] at h₁
+        exact absurd h₂ (Nat.not_le.2 h₁)
+      | false =>
+        refine (hw r ((hd d (List.mem_filter.2 ⟨hdA, ?_⟩) s' u hs' hu).apart hur)).not_covers
+        rw [hb]; rfl
+  | .ref (.mapping _ _), _, _, hφ, _, _, _ | .ref (.struct _), _, _, hφ, _, _, _
+  | .ref (.fixed _ _), _, _, hφ, _, _, _ => cases hφ
 
-/-- **The frame facts at `qs` are a frame fact**: what `useContractFrame`
+/-- **The frame facts at `qs` are a frame fact**: what `useContractFrame_of_valid`
 assumes. -/
 theorem keep_frame (A : LocSet C ps) (args : Args C Γ ps) (qs : LocSet C Γ) :
     FrameFact A args (keep A args qs) := by
@@ -538,6 +635,24 @@ theorem keep_frame (A : LocSet C ps) (args : Args C Γ ps) (qs : LocSet C Γ) :
   refine (holds_conj _ _).2 fun F hF => ?_
   obtain ⟨q, _, hq⟩ := List.mem_filterMap.1 hF
   exact keepAt_frame hq σ a ha st hst
+
+/-- **The value of a location outside the frame is outside it**:
+`balances[c] == b` past `deposit(a, v);`, `assignable balances[to]`, where `c`
+is not `a`.  `v` is any value no storage changes, a local or a literal. -/
+theorem OutsideAt.loc {A : LocSet C ps} {args : Args C Γ ps} {σ : State C Γ} {p : PrimTy}
+    {q : LocPat C Γ (.prim p)} {t : Tm C Γ (.path (.prim p))} (ht : q.tm = some t)
+    {v : Tm C Γ (.val p)} (hv : ∀ st, v.denote (σ.withStorage st) = v.denote σ)
+    (h : ∀ a : TEnv C σ.H ps, args.evalT σ = .ok a → ∀ r, t.denote σ = .ref r →
+      Outside (A.shapes (σ.withEnv a)) r) :
+    OutsideAt A args (.eq (.app2 .find (.app0 .storage) t) v) σ := by
+  intro a ha st hst hψ
+  rw [holds_eq] at hψ ⊢
+  rw [hv, ← hψ]
+  show some (st.obs.word (t.denote (σ.withStorage st))) = some (σ.storage.obs.word (t.denote σ))
+  rw [LocPat.tm_withStorage σ st q ht]
+  cases hr : t.denote σ with
+  | dangling => rfl
+  | ref r => exact congrArg some (word_of_find (hst.find r (h a ha r hr)))
 
 end Call
 

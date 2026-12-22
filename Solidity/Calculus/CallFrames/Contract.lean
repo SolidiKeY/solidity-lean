@@ -5,9 +5,10 @@ import Solidity.Calculus.FunContract
 # A call by its callee's contract and frame
 
 `useContract` (`Calculus/FunContract.lean`) forgets the whole storage past a
-`nonpayable` callee (`{havoc}`).  `useContractFrame` keeps what the callee's
-`assignable` set leaves alone: the callee is checked against it (`assigns`,
-by `rfl`), and "post" assumes, beside `ensures`, any frame fact `F`.
+`nonpayable` callee (`{havoc}`).  `useContractFrame_of_valid` keeps what the
+callee's `assignable` set leaves alone: the callee is checked against it
+(`assigns`, by `rfl`), and "post" assumes, beside `ensures`, any frame fact
+`F`.
 
 ```
   "pre":   Γ ⟹ [ params := args ] requires
@@ -391,13 +392,16 @@ theorem holds_callContractFrame {f : Name} {args : Args C Γ ps}
   | storage => exact holds_callFrameStorage hc hμ hw hA hF hpre hpost
 
 /-- **A fact `ψ` of the caller outside the frame `A`** at `σ`: true of `σ`,
-it stays true in every storage framed by `A`. -/
+it stays true in every storage framed by `A`.  This is what `ψ` says, not
+where it reads; `OutsideAt.loc` (`CallFrames/Keep.lean`) gives it for the value
+of a location outside `A`: `balances[c] == b`, `c != to`. -/
 def OutsideAt (A : LocSet C ps) (args : Args C Γ ps) (ψ : Fml C Γ) (σ : State C Γ) : Prop :=
   ∀ (a : TEnv C σ.H ps), args.evalT σ = .ok a → ∀ st : Storage C,
     FramedBy (A.shapes (σ.withEnv a)) σ.storage st → holds σ ψ → holds (σ.withStorage st) ψ
 
 /-- `ψ`, read past the call: the parameters and the snapshots above the
-caller's locals. -/
+caller's locals.  Only a first-order `ψ` is read; one with an update or a
+modality becomes `true`. -/
 def Fml.past (ps : Ctx) (ψ : Fml C Γ) : Fml C (Olds ++ (ps ++ Γ)) :=
   ψ.wkD (Thin.ofExt (Ext.append Γ (Olds ++ ps)))
 
@@ -423,7 +427,7 @@ section RuleSeq
 
 variable {Γ ps rs Γ' Γf Γ₂ Γ₀ : Ctx} {m : Modality}
 
-/-- **`useContractFrame`** of a contract, its goals proved valid. -/
+/-- **`useContractFrame_of_valid`** of a contract, its goals proved valid. -/
 theorem useContractFrameC_of_valid {H : Hyps C [] Γ} {f : Name}
     {args : Args C Γ ps} {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf}
     {ω : Prog C Γ' Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps}
@@ -438,8 +442,9 @@ theorem useContractFrameC_of_valid {H : Hyps C [] Γ} {f : Name}
   fun σ => H.wrap_and (fun τ h₁ h₂ => holds_callContractFrame hc hμ hw hm hA (hF τ) h₁ h₂) σ
     («pre» σ) («post» σ)
 
-/-- **`useContractFrame`** with its goals proved valid, the contract by its
-obligation: what goals closed by `sol_symex; sol_close` give. -/
+/-- **`useContractFrame_of_valid`**: a call proved by its callee's contract
+and frame, the contract by its obligation: `deposit(a, v);` by `assignable
+balances[to]` with `balances[c]` kept. -/
 theorem useContractFrame_of_valid {H : Hyps C [] Γ} {f : Name}
     {args : Args C Γ ps} {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf}
     {ω : Prog C Γ' Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps}
@@ -454,42 +459,25 @@ theorem useContractFrame_of_valid {H : Hyps C [] Γ} {f : Name}
     Fml.Valid (H.wrap (.modal m (.cons (.call f args ret body) ω) κ φ)) :=
   useContractFrameC_of_valid (FunContract.ofValid' hc) hF «pre» «post» hA hμ hw hm
 
-/-- **`useContractFrame`**: a call proved by its callee's contract and
-frame, the goals `"pre"` and `"post"` derived (`⊢`). -/
-theorem useContractFrame {R : RuleSet} {H : Hyps C [] Γ} {f : Name}
-    {args : Args C Γ ps} {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf}
-    {ω : Prog C Γ' Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps}
-    {ens : Fml C (rs ++ (Olds ++ ps))} {A : LocSet C ps} {F : Fml C (Olds ++ (ps ++ Γ))}
-    (hF : FrameFact A args F)
-    (hc : Fml.Valid (Fml.allArgs args (FunContract.obligation ret body req ens m)))
-    («pre» : Proves C R [] H (Fml.callPre args req m))
-    («post» : Proves C R [] H (Fml.callPostF F args ret ens ω κ φ m))
-    (hA : assigns A body = true := by rfl)
-    (hμ : Prog.within .nonpayable body = true := by rfl)
-    (hw : writesRets ret.nVals body = true := by rfl) (hm : ret.noMem = true := by rfl) :
-    Fml.Valid (H.wrap (.modal m (.cons (.call f args ret body) ω) κ φ)) :=
-  useContractFrameC_of_valid (FunContract.ofValid' hc) hF «pre».sound «post».sound hA hμ hw hm
-
 /-- **`useContractKeep`**: a call proved by its callee's contract and frame,
 a fact `ψ` of the caller carried over it.  The goal "keep" is `ψ` before the
-call; `ψ` must be outside the frame (`OutsideAt`) wherever it holds:
-`c != a && balances[c] == 5` past `deposit(a, v);`, `assignable
-balances[to]`. -/
+call, with what puts it outside the frame there, `χ`: `balances[c] == 5` past
+`deposit(a, v);`, `assignable balances[to]`, where `χ` is `c != a`. -/
 theorem useContractKeep {H : Hyps C [] Γ} {f : Name}
     {args : Args C Γ ps} {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf}
     {ω : Prog C Γ' Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps}
-    {ens : Fml C (rs ++ (Olds ++ ps))} {A : LocSet C ps} {ψ : Fml C Γ}
-    (hψ : ∀ σ : State C Γ, OutsideAt A args ψ σ) (hc : FunContract ret body req ens m)
+    {ens : Fml C (rs ++ (Olds ++ ps))} {A : LocSet C ps} {χ ψ : Fml C Γ}
+    (hψ : ∀ σ : State C Γ, holds σ χ → OutsideAt A args ψ σ) (hc : FunContract ret body req ens m)
     («pre» : Fml.Valid (H.wrap (Fml.callPre args req m)))
-    («keep» : Fml.Valid (H.wrap ψ))
+    («keep» : Fml.Valid (H.wrap (.and χ ψ)))
     («post» : Fml.Valid (H.wrap (Fml.callPostF (Fml.past ps ψ) args ret ens ω κ φ m)))
     (hA : assigns A body = true := by rfl)
     (hμ : Prog.within .nonpayable body = true := by rfl)
     (hw : writesRets ret.nVals body = true := by rfl) (hm : ret.noMem = true := by rfl) :
     Fml.Valid (H.wrap (.modal m (.cons (.call f args ret body) ω) κ φ)) := fun σ =>
-  H.wrap_and (φ := .and (Fml.callPre args req m) ψ)
-    (fun τ h₁ h₂ => holds_callContractFrame hc hμ hw hm hA (.past h₁.2 (hψ τ)) h₁.1 h₂) σ
-    (H.wrap_and (χ := .and (Fml.callPre args req m) ψ) (fun _ h₁ h₂ => ⟨h₁, h₂⟩) σ
+  H.wrap_and (φ := .and (Fml.callPre args req m) (.and χ ψ))
+    (fun τ h₁ h₂ => holds_callContractFrame hc hμ hw hm hA (.past h₁.2.2 (hψ τ h₁.2.1)) h₁.1 h₂) σ
+    (H.wrap_and (χ := .and (Fml.callPre args req m) (.and χ ψ)) (fun _ h₁ h₂ => ⟨h₁, h₂⟩) σ
       («pre» σ) («keep» σ)) («post» σ)
 
 end RuleSeq

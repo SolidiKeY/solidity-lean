@@ -18,7 +18,6 @@ a local, a literal, `true`, `false`, `msg.sender`, `msg.value`,
 goal by its callee's contract and frame (`useContractFrame_of_valid`), the
 facts at the caller's locations `qs` kept (`keep`).  The callee is checked
 against `A` by `rfl`: one that may write elsewhere is refused.
-`core_contract_frame_walk` leaves "pre" and "post" as sequents.
 
 `core_contract_split` splits the conjunction an `if` or a `require` leaves.
 
@@ -197,24 +196,6 @@ private partial def peel (C φ : Expr) : MetaM (Expr × Expr × Expr) := do
     Contract.peel C a[3]! a[2]! a[4]!
   else Contract.peel C (mkApp2 (mkConst ``Hyps.nil) C nil) nil φ
 
-/-- The names of a call's parameters as they print, innermost first. -/
-private partial def argNames (args : Expr) : MetaM (List Expr) := do
-  let args ← whnfR (← instantiateMVars args)
-  let a := args.getAppArgs
-  if a.size < 7 then return []
-  return a[5]! :: (← argNames a[3]!)
-
-/-- Printed names as strings. -/
-private def strs (ns : List Expr) : MetaM (List String) :=
-  ns.mapM fun x => return ((← ppVar? x).map (·.getId.toString false)).getD ""
-
-/-- A location set as `LocSet.str` prints it, or as a term. -/
-private def showLocs (C Γ L : Expr) (ns : List String) : MetaM MessageData := do
-  try
-    let e ← mkAppOptM ``LocSet.str #[C, Γ, toExpr ns, L]
-    return m!"{← unsafe evalExpr String (mkConst ``String) e}"
-  catch _ => return m!"{L}"
-
 /-- The call a formula starts with: the context before it, its locals, its
 arguments, the locals of its results and its callee's body. -/
 private def headCall (who : String) (C φ : Expr) :
@@ -245,36 +226,30 @@ elab_rules : term
     return body
 
 /-- `core_contract_frame` on `⊨ᶠ φ`: the call at the head of `φ`'s first box,
-behind its context, proved by `rule`, the goals `hc`, `pre` and `post` left.
+behind its context, proved by
+`useContractFrame_of_valid`, the goals `hc`, `pre` and `post` left.
 The caller's locations are read at the names of the goal's locals. -/
-def run (rule : Lean.Name) (A : Lean.Term) (qs : TSyntax `spec_locs) (req ens : Lean.Term) :
+def run (A : Lean.Term) (qs : TSyntax `spec_locs) (req ens : Lean.Term) :
     TacticM Unit := withMainContext do
   let g ← getMainGoal
   let ty ← whnfR (← instantiateMVars (← g.getType))
   let_expr Fml.Valid C φ := ty | throwError "core_contract_frame: expected a goal `⊨ᶠ φ`, scoped"
   let (H, Γ, args, rs, body) ← headCall "core_contract_frame" C φ
   let ps := (← whnfR (← inferType args)).getAppArgs[2]!
-  let ns ← strs (← hypNames H)
+  let ns ← (← hypNames H).mapM fun x => return ((← ppVar? x).map (·.getId.toString false)).getD ""
   let Q ← elabLocs C Γ ns qs
-  let A ← Term.withSynthesize <| Term.elabTermEnsuringType A (some (mkApp2 (mkConst ``LocSet) C ps))
-  let A ← instantiateMVars A
+  let L ← Term.withSynthesize <| Term.elabTermEnsuringType A (some (mkApp2 (mkConst ``LocSet) C ps))
+  let L ← instantiateMVars L
   -- the two checks first, for their own messages
-  unless ← isDefEq (← mkAppOptM ``assigns #[C, ps, A, rs, none, body]) (mkConst ``Bool.true) do
-    throwError "core_contract_frame: the callee may write outside its frame, \
-      assignable {← showLocs C ps A (← strs (← argNames args))}"
-  unless ← isDefEq (← mkAppM ``keeps #[A, args, Q]) (mkConst ``Bool.true) do
-    throwErrorAt qs "core_contract_frame: a location the frame covers, or not a word or an array"
+  unless ← isDefEq (← mkAppOptM ``assigns #[C, ps, L, rs, none, body]) (mkConst ``Bool.true) do
+    throwError "core_contract_frame: the callee may write outside its frame {A}"
+  unless ← isDefEq (← mkAppM ``keeps #[L, args, Q]) (mkConst ``Bool.true) do
+    throwErrorAt qs "core_contract_frame: a location no key parts from the frame, or not a word or an array"
   let HS ← Term.exprToSyntax H
-  let AS ← Term.exprToSyntax A
-  let hF ← Term.exprToSyntax (← mkAppM ``keep_frame #[A, args, Q])
-  let r := mkIdent rule
-  let tac ← if rule == ``useContractFrame then
-      `(tactic| refine $r (R := RuleSet.all) (H := $HS) (A := $AS) (req := ?req) (ens := ?ens)
-        $hF ?hc ?pre ?post (by rfl) (by rfl) (by rfl) (by rfl))
-    else
-      `(tactic| refine $r (H := $HS) (A := $AS) (req := ?req) (ens := ?ens)
-        $hF ?hc ?pre ?post (by rfl) (by rfl) (by rfl) (by rfl))
-  evalTactic tac
+  let AS ← Term.exprToSyntax L
+  let hF ← Term.exprToSyntax (← mkAppM ``keep_frame #[L, args, Q])
+  evalTactic (← `(tactic| refine $(mkIdent ``useContractFrame_of_valid) (H := $HS) (A := $AS)
+    (req := ?req) (ens := ?ens) $hF ?hc ?pre ?post (by rfl) (by rfl) (by rfl) (by rfl)))
   evalTactic (← `(tactic| case req => exact $req))
   evalTactic (← `(tactic| case ens => exact $ens))
 
@@ -282,11 +257,6 @@ def run (rule : Lean.Name) (A : Lean.Term) (qs : TSyntax `spec_locs) (req ens : 
 and frame `A` (`useContractFrame_of_valid`), the caller's locations `qs`
 kept; its goals `hc`, `pre` and `post` left as `⊨ᶠ`. -/
 syntax "core_contract_frame " term:max " keep " "(" spec_locs ")" ppSpace term:max ppSpace
-  term:max : tactic
-
-/-- `core_contract_frame_walk`: the same, `pre` and `post` left as sequents
-(`useContractFrame`), for a walk. -/
-syntax "core_contract_frame_walk " term:max " keep " "(" spec_locs ")" ppSpace term:max ppSpace
   term:max : tactic
 
 /-- `core_contract_split`: the two goals of a conjunction behind its context
@@ -303,8 +273,6 @@ elab "core_contract_split" : tactic => withMainContext do
 
 elab_rules : tactic
   | `(tactic| core_contract_frame $A keep ($qs) $req $ens) =>
-    run ``useContractFrame_of_valid A qs req ens
-  | `(tactic| core_contract_frame_walk $A keep ($qs) $req $ens) =>
-    run ``useContractFrame A qs req ens
+    run A qs req ens
 
 end Solidity.CallFrames

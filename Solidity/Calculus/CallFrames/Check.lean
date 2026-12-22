@@ -4,9 +4,9 @@ import Solidity.Calculus.Blocks
 /-!
 # The checker of a callee against its location sets
 
-`Prog.framed A R body` checks a callee's body against what it declares: the
-locations `A` it may write (`assignable`, Dafny's `modifies`) and, when it
-declares any, the locations `R` it may read (`reads`).  It follows the body
+`assigns A body` checks a callee's body against the locations it may write
+(`assignable`, Dafny's `modifies`), `reads R body` a callee that writes no
+storage against the locations it may read (`reads`).  It follows the body
 once (`Prog.flow`), keeping for each local what it holds in terms of the
 callee's parameters: a value local the key it was assigned (`uint a = to;`),
 a storage local the location it names (`Person storage p = persons[i];`),
@@ -18,7 +18,9 @@ symbolic comparison (`Sym.covers`): `balances[a] = v;` is checked against
 Every branch, loop body and called body is followed; a loop starts from what
 its body does not overwrite, checked to be an invariant.  A write through a
 storage local that is not known, a payment, a `try`, a memory statement and
-an array operation on a returned receiver are refused: `none`.
+an array operation on a returned receiver are refused, and so is a call that
+returns memory: `none`.  `reads` refuses also every storage write, a read of
+memory, a hash and revert data.
 
 The definitions are `casesOn` recursions, which the kernel evaluates: a check
 is `rfl` (Gate G0, conditions 1 and 2).
@@ -251,12 +253,6 @@ def absLeave (α : AbsEnv C ps Γ) {rs Γ' : Ctx} (ret : CallRet Γ rs Γ') :
     (fun _ _ _ _ r => (r.1, α))
     (fun _ _ r => (r.1, α))
 
-/-- What an assignment's source reads. -/
-def readsS (R : List (Sym C ps)) (α : AbsEnv C ps Γ) {T : Ty} (s : Src C Γ T) : Bool :=
-  match s with
-  | .val v => readsV R α v
-  | _ => false
-
 end Exprs
 
 /-! ## Programs -/
@@ -292,8 +288,7 @@ def Stmt.flow (A : List (Sym C ps)) (R : Option (List (Sym C ps))) : {Γ Γ' : C
     Stmt C Γ Γ' → AbsEnv C ps Γ → Option (AbsEnv C ps Γ')
   | _, _, s => Stmt.casesOn
     (motive_1 := fun Γ Γ' _ => AbsEnv C ps Γ → Option (AbsEnv C ps Γ')) s
-    (assign := fun l r α => check (inSet A (symL α l))
-      (check (chkR R fun R => readsS R α r && readsL R α l) (some α)))
+    (assign := fun l _ α => check (inSet A (symL α l)) (some α))
     (rebind := fun i r α => (flowRhs A R α r).map fun y => AbsEnv.set i y α)
     (assignLocal := fun i r α => check (chkR R fun R => readsV R α r)
       (some (AbsEnv.set i (valOf α r) α)))
@@ -353,8 +348,10 @@ def Prog.flow (A : List (Sym C ps)) (R : Option (List (Sym C ps))) : {Γ Γ' : C
 end
 
 /-- **A callee checked against its location sets**, entered with its return
-variables `rs` on its parameters: it writes the locations `A` only and, when
-it declares `reads R`, reads the locations `R` only. -/
+variables `rs` on its parameters: it writes the locations `A` only and, where
+`A` is empty and `R` is given, reads the locations `R` only.  With both, the
+old value `total += v;` reads is not compared with `R`: use `assigns` and
+`reads`. -/
 def framed (A : LocSet C ps) (R : Option (LocSet C ps)) {rs Γf : Ctx}
     (body : Prog C (rs ++ ps) Γf) : Bool :=
   (Prog.flow A.syms (R.map (·.syms)) body

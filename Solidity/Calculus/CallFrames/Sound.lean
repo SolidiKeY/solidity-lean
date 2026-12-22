@@ -625,7 +625,6 @@ theorem Stmt.flow_sound {A : List (Sym C ps)} {R : Option (List (Sym C ps))} :
     Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ Γ' β o.st.env
   | _, _, .assign l r, α, β, hf, σ, hs, ha, o, h => by
     obtain ⟨hc, hf⟩ := check_some hf
-    obtain ⟨_, hf⟩ := check_some hf
     cases hf
     change TRun.assign l r σ = .ok o at h
     simp only [TRun.assign] at h
