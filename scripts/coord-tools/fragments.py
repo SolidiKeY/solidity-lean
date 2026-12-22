@@ -44,7 +44,11 @@ PIN_HELPER = pathlib.Path(__file__).resolve().parents[1] / "check-axiom-pins.mjs
 DOC_INDEX = "docs/document-index.md"
 PIN_FRAGMENT_ROOTS = ("scripts/g07-axiom-pins.d", "scripts/axiom-pins")
 AREAS = "docs/module-map"
+# Every file `register.sh` writes; `test_module_map_presentation.py` compares the two.
 ROOTS = ["Solidity.lean", "SolidityExamples.lean", "Bridge/SolidityBridge.lean",
+         "Solidity/Goals.lean", "SoliditySlowExamples.lean", "SolidityControls.lean",
+         "SolidityVerifier.lean", "SolidityVerifierExamples.lean", "SolidityVerifierControls.lean",
+         "SolidityCompiler.lean", "SolidityCompilerExamples.lean", "SolidityCompilerControls.lean",
          "Solidity/Controls/ImportFingerprint.lean"]
 JS = r"""let s="";process.stdin.setEncoding("utf8");process.stdin.on("data",c=>s+=c).on("end",()=>{
 const {dicts,compact}=JSON.parse(s),o={};for(const [p,d] of Object.entries(dicts)){
