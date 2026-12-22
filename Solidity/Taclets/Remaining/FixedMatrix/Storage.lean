@@ -67,6 +67,15 @@ theorem row_some (h : StorageMatrix st r a n cell) {i j : PrimTy.uint.Denote}
   | some x => exact ⟨x, rfl⟩
   | none => rw [hx] at hc; cases hc
 
+/-- The matrix itself, read whole. -/
+theorem root_some (h : StorageMatrix st r a n cell) (hn : 0 < n) (hk : 0 < k) :
+    ∃ x, st.find r = some x := by
+  obtain ⟨y, hy⟩ := h.row_some (i := PrimTy.dflt .uint) (j := PrimTy.dflt .uint) hn hk
+  rw [CloseS.index_append, Storage.find_append] at hy
+  cases hx : st.find r with
+  | some x => exact ⟨x, rfl⟩
+  | none => rw [hx] at hy; cases hy
+
 theorem at2 (h : StorageMatrix st r a n cell) {i j : PrimTy.uint.Denote} (hi : i.1.toNat < n)
     (hj : j.1.toNat < k) :
     st.atT (.arr .fixed) (r.index (.arr a) i) j = some (cellRef r a i j) := by
@@ -119,7 +128,7 @@ theorem holds_of_value (w : SVal (.ref (MatTy p n k))) : ∃ cell, Holds w cell 
   rw [hx]
   cases x; rfl
 
-theorem storageMatrix_iff {st : Storage C} {r : SRef C (.ref (MatTy p n k))}
+theorem storageMatrix_fixed {st : Storage C} {r : SRef C (.ref (MatTy p n k))}
     {w : SVal (.ref (MatTy p n k))} (hw : st.find r = some w)
     {cell : PrimTy.uint.Denote → PrimTy.uint.Denote → p.Denote} (h : Holds w cell) :
     StorageMatrix st r .fixed n cell := by
@@ -139,16 +148,23 @@ theorem StorageMatrix.value {st : Storage C} {r : SRef C (.ref (MatTy p n k))}
   rw [cellRef_fixed, Storage.find_append, hw, Option.bind_some, SVal.find_eq_findM] at hc
   exact hc
 
+/-- A storage matrix with an element, read whole. -/
+theorem StorageMatrix.whole {st : Storage C} {r : SRef C (.ref (MatTy p n k))}
+    {cell : PrimTy.uint.Denote → PrimTy.uint.Denote → p.Denote}
+    (h : StorageMatrix st r .fixed n cell) (hn : 0 < n) (hk : 0 < k) :
+    ∃ w, st.find r = some w ∧ Holds w cell :=
+  let ⟨w, hw⟩ := h.root_some hn hk
+  ⟨w, hw, h.value hw⟩
+
 /-- `delete r`: still a matrix. -/
-theorem delete_matrix {st : Storage C} {r : SRef C (.ref (MatTy p n k))}
-    {w : SVal (.ref (MatTy p n k))} (hw : st.find r = some w) :
-    ∃ st' cell, st.delete r = some st' ∧ (∃ w', st'.find r = some w') ∧
-      StorageMatrix st' r .fixed n cell := by
+theorem delete_matrix (st : Storage C) (r : SRef C (.ref (MatTy p n k)))
+    (ht : r.path.total = true) :
+    ∃ st' cell, st.delete r = some st' ∧ StorageMatrix st' r .fixed n cell := by
+  obtain ⟨w, hw⟩ := Option.ne_none_iff_exists'.1 (Storage.find_ne_none_total st r ht)
   obtain ⟨st', hs⟩ := save_of_find hw w.defaultOf
-  have hf := Storage.find_save_same hs
   obtain ⟨cell, hc⟩ := holds_of_value w.defaultOf
   exact ⟨st', cell, by simp only [Storage.delete, hw, Option.bind_eq_bind, Option.bind_some, hs],
-    ⟨_, hf⟩, storageMatrix_iff hf hc⟩
+    storageMatrix_fixed (Storage.find_save_same hs) hc⟩
 
 /-- `r = w`: the elements are the copied matrix's. -/
 theorem write_matrix {st : Storage C} {r : SRef C (.ref (MatTy p n k))}
@@ -158,7 +174,7 @@ theorem write_matrix {st : Storage C} {r : SRef C (.ref (MatTy p n k))}
   obtain ⟨st', hs⟩ := save_of_find hx (x.overlay w)
   refine ⟨st', by
     show ((st.find r).bind fun c => st.save r (c.overlay w)) = _
-    rw [hx, Option.bind_some, hs], storageMatrix_iff (Storage.find_save_same hs) ?_⟩
+    rw [hx, Option.bind_some, hs], storageMatrix_fixed (Storage.find_save_same hs) ?_⟩
   intro i j hi hj
   obtain ⟨y, z, -, hz, hyz⟩ := SVal.findM_overlay_direct x w (.atF i (.atF j .nil)) rfl (by
     simp only [Path.out, Bool.or_eq_false_iff, decide_eq_false_iff_not, Nat.not_le]
@@ -239,26 +255,33 @@ theorem push_matrix {st : Storage C} {r : SRef C (.ref (.array (.ref (Row p k)))
     exact ⟨hj, trivial⟩)
   rw [hx]; cases x; rfl
 
+theorem len_dyn {st : Storage C} {E : Ty} {r : SRef C (.ref (.array E))} {m : Nat}
+    {e : SVec E m} {sh : SList E} {hm : m < 2 ^ 256} (hw : st.find r = some (.array e sh hm)) :
+    st.len r = some (lenU m hm) := by
+  simp only [Storage.len, hw, Option.bind_eq_bind, Option.bind_some, SVal.view_array]
+
 /-- `r = w` into a dynamic array: `n` live rows, the copied matrix's. -/
 theorem write_fixedCopy {st : Storage C} {r : SRef C (.ref (.array (.ref (Row p k))))}
     {x : SVal (.ref (.array (.ref (Row p k))))} (hx : st.find r = some x)
     (c : FixedCopy (.ref (Row p k)) n (.array (.ref (Row p k)))) {w : SVal (.ref (MatTy p n k))}
     {cell : PrimTy.uint.Denote → PrimTy.uint.Denote → p.Denote} (h : Holds w cell) :
-    ∃ st', st.write r (c.apply w) = some st' ∧ StorageMatrix st' r .dyn n cell := by
+    ∃ st' h, st.write r (c.apply w) = some st' ∧ StorageMatrix st' r .dyn n cell ∧
+      st'.len r = some (lenU n h) := by
   obtain ⟨st', hs⟩ := save_of_find hx (x.overlay (c.apply w))
-  refine ⟨st', by
+  have hn : n < 2 ^ 256 := by cases c; assumption
+  refine ⟨st', hn, by
     show ((st.find r).bind fun y => st.save r (y.overlay (c.apply w))) = _
     rw [hx, Option.bind_some, hs], ?_⟩
   have hf := Storage.find_save_same hs
   cases c with
-  | dynamic hn =>
+  | dynamic _ =>
     cases w with
     | fixed vs =>
       cases x with
       | array e sh hm =>
         rw [show (FixedCopy.dynamic hn).apply (SVal.fixed vs) = SVal.array vs.strip .nil hn from rfl,
           SVal.overlay_array] at hf
-        refine storageMatrix_dyn hf fun i j hi hj => ?_
+        refine ⟨storageMatrix_dyn hf fun i j hi hj => ?_, len_dyn hf⟩
         have hc := h i j hi hj
         rw [SVal.findM_atF'] at hc
         cases hv : vs.toList[i.1.toNat]? with
