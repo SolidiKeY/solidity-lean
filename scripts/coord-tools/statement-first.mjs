@@ -14,17 +14,38 @@
 //       module, whatever status is pinned. Without such stubs there is nothing to build.
 // Limit: the old statement is elaborated against the current tree, so editing a definition it uses
 // in another module is not seen.
-// The stub form (`stubErrors`) lives in check-trust.mjs, which refuses `sorry` anywhere else.
+// scripts/check-trust.mjs still refuses every `sorry` under Solidity/, stubs included: until it
+// accepts files that pass `stubErrors`, this gate is ready but no open stub can land.
 // Exit 0: passed; 1: refused; 2: usage or setup error. `gate.sh` runs both.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { blankLean, findings, isStub, STUBS, stubErrors } from '../check-trust.mjs';
+import { blankLean, findings } from '../check-trust.mjs';
 
+export const STUBS = 'Solidity/Goals/Stubs/';
 const AUDIT = 'scripts/coord-tools/statement-first.lean';
 const NAME = /(?:^|\s)theorem\s+([^\s:({[]+)/u;
+
+// Commands that declare something or run code, anywhere in a line: Lean needs no line break
+// between commands. A string holding such a word is refused too; name it in another module.
+const DECLARATION = /(?<![\p{L}\p{N}_.'!?«])(?:theorem|lemma|def|abbrev|instance|structure|class|inductive|coinductive|example|opaque|axiom|alias|macro|macro_rules|syntax|declare_syntax_cat|notation|infix[lr]?|prefix|postfix|elab|elab_rules|simproc|dsimproc|simproc_decl|initialize|builtin_initialize|mutual|deriving|attribute|run_cmd|run_elab|run_meta|set_option|#\w+)(?![\p{L}\p{N}_.'!?])/gu;
+// What a line in column 0 may start with before the theorem.
+const PREAMBLE = /^(?:@\[|\]|(?:import|public|meta|open|namespace|section|noncomputable|end|variable|universe|include|omit|private|protected)(?![\p{L}\p{N}_.]))/u;
+export const isStub = file => file.startsWith(STUBS) && file.endsWith('.lean');
+
+// Why an open stub file is not in stub form; [] when it is.
+export function stubErrors(src) {
+  const errors = [], text = blankLean(src);
+  const keywords = text.replace(/@\[[^\]]*\]/gu, ' ').match(DECLARATION) ?? [];
+  const before = text.slice(0, text.search(/\btheorem\b/u)).split('\n');
+  if (keywords.join() !== 'theorem' || before.some(l => /^\S/u.test(l) && !PREAMBLE.test(l)))
+    errors.push('an open stub file holds exactly one plain `theorem` and no other declaration');
+  if (findings(src).length !== 1 || !/:=\s*(?:by\s+)?sorry\s*(?:\n\s*end\b[^\n]*\s*)*$/u.test(text))
+    errors.push('the whole proof of an open stub is one `sorry` or `by sorry`, followed by `end` lines only');
+  return errors;
+}
 
 export const isOpen = src => findings(src).some(f => ['sorry', 'sorryAx', 'admit'].includes(f.code));
 

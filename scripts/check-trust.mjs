@@ -95,33 +95,9 @@ export function findings(src) {
   return out;
 }
 
-// Statement-first stubs (scripts/coord-tools/statement-first.mjs): the only files where `sorry`
-// is allowed, and there only as the whole proof of the file's one theorem, as far as the source
-// shows; statement-first.mjs closure audits the elaborated constants.
-export const STUBS = 'Solidity/Goals/Stubs/';
-// Commands that declare something or run code, anywhere in a line: Lean needs no line break
-// between commands. A string holding such a word is refused too; name it in another module.
-const DECLARATION = /(?<![\p{L}\p{N}_.'!?«])(?:theorem|lemma|def|abbrev|instance|structure|class|inductive|coinductive|example|opaque|axiom|alias|macro|macro_rules|syntax|declare_syntax_cat|notation|infix[lr]?|prefix|postfix|elab|elab_rules|simproc|dsimproc|simproc_decl|initialize|builtin_initialize|mutual|deriving|attribute|run_cmd|run_elab|run_meta|set_option|#\w+)(?![\p{L}\p{N}_.'!?])/gu;
-// What a line in column 0 may start with before the theorem.
-const PREAMBLE = /^(?:@\[|\]|(?:import|public|meta|open|namespace|section|noncomputable|end|variable|universe|include|omit|private|protected)(?![\p{L}\p{N}_.]))/u;
-export const isStub = file => file.startsWith(STUBS) && file.endsWith('.lean');
-
-// Why an open stub file is not in stub form; [] when it is.
-export function stubErrors(src) {
-  const errors = [], text = blankLean(src);
-  const keywords = text.replace(/@\[[^\]]*\]/gu, ' ').match(DECLARATION) ?? [];
-  const before = text.slice(0, text.search(/\btheorem\b/u)).split('\n');
-  if (keywords.join() !== 'theorem' || before.some(l => /^\S/u.test(l) && !PREAMBLE.test(l)))
-    errors.push('an open stub file holds exactly one plain `theorem` and no other declaration');
-  if (findings(src).length !== 1 || !/:=\s*(?:by\s+)?sorry\s*(?:\n\s*end\b[^\n]*\s*)*$/u.test(text))
-    errors.push('the whole proof of an open stub is one `sorry` or `by sorry`, followed by `end` lines only');
-  return errors;
-}
-
 export function audit(files, inventory) {
   const actual = [], errors = [];
   for (const [file, src] of files) for (const f of findings(src)) {
-    if (f.code === 'sorry' && isStub(file) && !stubErrors(src).length) continue;
     if (f.kind === 'forbidden') errors.push(`${file}:${f.line}: forbidden ${f.code}`);
     else actual.push({ file, kind: f.kind, code: f.code });
   }

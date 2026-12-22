@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stubErrors } from '../check-trust.mjs';
-import { importsOf, isOpen, layoutErrors, reaching } from './statement-first.mjs';
+import { importsOf, isOpen, layoutErrors, reaching, stubErrors } from './statement-first.mjs';
 
-// Lean-free half only; `closure` needs a built tree.
+// Lean-free half; statement-first-closure.test.mjs runs `closure`.
 const F = 'Solidity/Goals/Stubs/Step/A.lean', G = 'Solidity/Goals/Stubs/Step/B.lean';
 const file = theorem =>
   `import Solidity.Tools.Goal\n\n/-! A \`sorry\` in a comment. -/\n\nnamespace S\n\nopen Nat\n\n${theorem}\n\nend S\n`;
