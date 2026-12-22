@@ -464,9 +464,7 @@ private theorem transfer_halt (sadr se : Simple C Γ .uint) {e : THalt}
   split at h <;> cases h
   rfl
 
-/-- **`transferWithCallbackBox` is sound with callbacks**: the invariant on
-exit after the booking, and the rest resumed after the callback, from any
-state the callee leaves in which the invariant holds. -/
+/-- **`transferWithCallbackBox` is sound with callbacks** (`ProvesC.callback`). -/
 theorem holdsC_transferCb (hI : I.FO = true) (hT : I.hasTransfer = false)
     (sadr se : Simple C Γ .uint)
     (hx : holdsC I pay σ (.upd .box (Upd.nil.snoc (UpdElem.payTo sadr se)) (Fml.closedAt I)))
@@ -500,10 +498,7 @@ theorem holdsC_transferCb (hI : I.FO = true) (hT : I.hasTransfer = false)
       (Upd.afterT.of_lands hr (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec st nt sb
         ((holdsC_closedAt_iff hI hT _).2 hJ')))
 
-/-- **`sendWithCallbackBox` is sound with callbacks**: the invariant on exit
-after the booking; the rest after the booking and `pv := true`, from any
-state the callee leaves in which the invariant holds; the rest after
-`pv := false`, nothing booked. -/
+/-- **`sendWithCallbackBox` is sound with callbacks** (`ProvesC.send`). -/
 theorem holdsC_sendCb {m : Modality} (hI : I.FO = true) (hT : I.hasTransfer = false)
     (pv : Idx Γ (.val .bool))
     (sadr se : Simple C Γ .uint) (full : Bool)
@@ -543,10 +538,7 @@ theorem holdsC_sendCb {m : Modality} (hI : I.FO = true) (hT : I.hasTransfer = fa
       (Upd.lands_snoc_local (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec pv
         (v := (true : Bool)) rfl) st nt sb ((holdsC_closedAt_iff hI hT _).2 hJ')))
 
-/-- **`tryCallWithCallbackBox` is sound with callbacks**: the invariant where
-control leaves; the call's success, from any state the callee leaves in which
-the invariant holds, for every value of its return data; each clause's block
-where the call reverted. -/
+/-- **`tryCallWithCallbackBox` is sound with callbacks** (`ProvesC.tryCall`). -/
 theorem holdsC_tryCb (hI : I.FO = true) (hT : I.hasTransfer = false)
     {ρ κc Γok Γe Γ₃ Γ₄ ps Γf : Ctx}
     (call : ExtCall C Γ) (rets : Binders ρ) (ok : Prog C (ρ ++ Γ) Γok) (err : Prog C Γ Γe)
@@ -704,11 +696,7 @@ theorem holdsC_tryPanicG {κc Γ₃ Γ₂ Γ₀ : Ctx} (call : ExtCall C Γ) (co
       have h₄ := h₃ _ (ExecP.require_true hg hP)
       rwa [COut.thenF_map_cat] at h₄
 
-/-- **`tryCallSelfBox` is sound with callbacks** (Lean, `docs/options.md`
-O8): the invariant where control leaves; the receiver the contract, the
-callee's body inlined (its runs with callbacks) then the success block; the
-receiver another, not at address `0`, the success block from any state the callee leaves in
-which the invariant holds; each clause's block where the call reverted. -/
+/-- **`tryCallSelfBox` is sound with callbacks** (Lean, `docs/options.md` O8; `ProvesC.trySelf`). -/
 theorem holdsC_trySelfCb (hI : I.FO = true) (hT : I.hasTransfer = false)
     {ρ κc Γok Γe Γ₃ Γ₄ ps Γf : Ctx}
     (call : ExtCall C Γ) (rets : Binders ρ) (ok : Prog C (ρ ++ Γ) Γok) (err : Prog C Γ Γe)
@@ -819,9 +807,7 @@ theorem holdsC_trySelfCb (hI : I.FO = true) (hT : I.hasTransfer = false)
         (.cons (.call call.fn sargs (.rets rets.toRet) sbody) ok))) _ φ h0 _
       (ExecP.require_true hc0 (ExecP.require_true hi (ExecP.violated hc)))
 
-/-- **`sendNoCallbackBox`, with callbacks unset**: a gas-limited send runs as
-its typed run, the payment booked and `pv` true, or nothing booked and `pv`
-false. -/
+/-- **`sendNoCallbackBox`, with callbacks unset** (`ProvesC.sendDet`). -/
 theorem holdsC_sendDet {m : Modality} (hp : pay = false) (pv : Idx Γ (.val .bool))
     (sadr se : Simple C Γ .uint)
     (hok : holdsC I pay σ (.upd m ((Upd.nil.snoc (UpdElem.payTo sadr se)).snoc

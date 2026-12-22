@@ -498,18 +498,7 @@ theorem holdsC_callMem {Γ ps Γf Γ₁ Γ₀ : Ctx} {m : Modality} {σ : State 
 
 end Calls
 
-/-! ## A loop by its invariant, with callbacks
-
-`whileInvariantBox` read over the callback runs (`ProvesC.invBox`): every
-loop head is a state the body's frame allows from the first
-(`ExecP.frame`: a callback replaces only the storage and the ledger, which a
-body that calls back may write, `Prog.frame`'s `hv`), so the premise read
-under `{anon(xs)}` (`{havoc}`) holds there (`holdsC_anonHavoc`); the
-invariant holds at every head by induction over the iterations
-(`ExecS.loop_box`: the typed run's where the body calls nobody back,
-`CallbackUnwk.LoopExec`'s otherwise).  Under the box only: a loop whose body
-calls back may diverge (`ExecS.loopDiverge`), which no diamond accepts
-(`holdsC_diamond_loop`). -/
+/-! ## A loop by its invariant, with callbacks -/
 
 section Inv
 
@@ -1043,11 +1032,6 @@ theorem holds_reclose {Γ Γ' : Ctx} : (φ : Fml C Γ) → {φ' : Fml C Γ'} →
 
 /-! ### The invariant assumed, at the end of a resumed program
 
-"Resume after callback" assumes the invariant past a frame end that drops
-every local (`Fml.closedAt`), and a goal past a program that ends where
-it is resumed is the postcondition past the frames' scope ends
-(`Frames.exit`).  Where the goal is the invariant read at its scope (a
-closed first-order formula, `Fml.reclose?`), the assumption is the goal:
 `Proves.assumeInv`, KeY's `close` on `I ⟹ I`. -/
 
 /-- Frames that only end scopes. -/
