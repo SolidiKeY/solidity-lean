@@ -6,12 +6,3 @@
 | `Examples/ElabTotal/ModifiedCallbackAssemblyV2.lean` | Control instantiating the whole-knot arm assembly at the measured modified knot. |
 | `Syntax/Elab/ModifiedCallbackClosureV2/Stratified.lean` | Fixed point of a callback functional from one premise on the functional: exact agreement below a query's level and refinement at it refine the query. Least fixed point at each level; a recursion that does not return is the refusal `diverged`, so no termination is claimed. |
 | `Correctness/Elab/ModifiedCallbackClosureV2/Refine.lean` | Refinement of complete elaborator runs up to one designated refusal, its congruences and the `up_run` tactic. |
-| `Correctness/Elab/ModifiedCallbackClosureV2/Hoist.lean` | The hoisting arm and its helpers refine with their callbacks. |
-| `Correctness/Elab/ModifiedCallbackClosureV2/Helpers.lean` | The dispatch, call, tuple and self-call helpers refine with their producers; an inlined self-call needs exact agreement, since its refusal is caught. |
-| `Correctness/Elab/ModifiedCallbackClosureV2/Call.lean` | The call arm refines with its dispatch callbacks, given exact agreement on the callee's body. |
-| `Correctness/Elab/ModifiedCallbackClosureV2/Stmt.lean` | The statement arm refines with its callbacks. |
-| `Correctness/Elab/ModifiedCallbackClosureV2/Entry.lean` | Statement preprocessing and the statement entry refine with their callbacks. |
-| `Correctness/Elab/ModifiedCallbackClosureV2/Functional.lean` | The three arms of `knotF` refine with the knot at the scopes near a query, exactly where a self-call is inlined; a direct call needs only its callee's body. |
-| `Correctness/Elab/ModifiedCallbackClosureV2/Level.lean` | Levels of the recursive functional by `callRank` and tier, and the closed knot of the modified functional: its equation at every scope that declares no function named `callValueName`. |
-| `Correctness/Elab/ModifiedCallbackClosureV2/Public.lean` | `publicTriple`, one recursive triple for `UncheckedPublicEntryV2.step`, with no premise on the contract or the names; the complete-action equation of each entry at unreserved scopes. A scope declaring the reserved name is refused and stays open. |
-| `Examples/ElabTotal/ModifiedCallbackClosureV2/Unreserved.lean` | Controls: a refusal-observing functional with no closed knot, recursive routing and context restoration of `unchecked`, preprocessing refusal, the replaced and the unmatched arm, a control for each entry, and the refusal at a reserved scope. |
