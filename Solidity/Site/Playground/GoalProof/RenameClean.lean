@@ -12,7 +12,7 @@ renaming a local named like a cast can make a condition effectful.
 Proved here, at the expression level only: `hasIncDec_rename`, renaming by keys
 that are not `castLike` (`KeysClean`) keeps `hasIncDec = false`; and
 `castLike_fresh`, fresh names (`se3`, `sp0`, `mv7`) are not `castLike`. The lift
-to statements (`renameStmts` keeping `effAnnFree`) is not proved here; it needs
+to statements (`renameStmts` keeping `effAnnFree`) is `RenamePost.renameStmts_ok`; it needs
 the source condition that no binder is named like a cast, which
 `Goals.playground` does not assume. -/
 
