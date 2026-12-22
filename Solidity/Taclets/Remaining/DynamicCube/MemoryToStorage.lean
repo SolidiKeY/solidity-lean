@@ -1,6 +1,6 @@
 import Solidity.Solkey.Taclets.NestedArrays
 import Solidity.Calculus.Closers
-import Solidity.Taclets.Remaining.DynamicCube.Step
+import Solidity.Taclets.Remaining.DynamicCube.Walk
 
 /-! `dynamicCubeMemoryToStorageIsDeep`: `dfdTarget = m` copies every level of a memory cube over
 what `dfdTarget` held, its length too. -/

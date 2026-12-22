@@ -1,6 +1,6 @@
 import Solidity.Solkey.Taclets.NestedArrays
 import Solidity.Calculus.Closers
-import Solidity.Taclets.Remaining.DynamicCube.Step
+import Solidity.Taclets.Remaining.DynamicCube.Walk
 
 /-! `dynamicCubeSharedMemoryRowsCopyApart`: `m[1] = m[0]` makes two rows of a memory cube one
 object, and `dfdTarget = m` copies it into storage twice, apart. -/

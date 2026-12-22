@@ -1,6 +1,6 @@
 import Solidity.Solkey.Taclets.NestedArrays
 import Solidity.Calculus.Closers
-import Solidity.Taclets.Remaining.DynamicCube.Step
+import Solidity.Taclets.Remaining.DynamicCube.Walk
 
 /-! `dynamicCubeStorageToMemoryIsDeep`: `m = dfd` copies every level of a storage cube, so a
 write on either side does not reach the other. The pushes into `dfd` may land on slots an

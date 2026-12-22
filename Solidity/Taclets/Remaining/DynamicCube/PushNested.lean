@@ -1,6 +1,6 @@
 import Solidity.Solkey.Taclets.NestedArrays
 import Solidity.Calculus.Closers
-import Solidity.Taclets.Remaining.DynamicCube.Step
+import Solidity.Taclets.Remaining.DynamicCube.Walk
 
 /-! `dynamicCubePushCopiesNestedElement`: `dfd.push(dfdTarget[0])` copies a row with its cells, so
 a later write to `dfdTarget[0]` does not reach `dfd[1]`. -/
