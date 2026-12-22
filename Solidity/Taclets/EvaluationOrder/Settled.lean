@@ -2,13 +2,9 @@ import Solidity.Taclets.Common.Settled
 import Solidity.Taclets.EvaluationOrder.Derived1
 import Solidity.Taclets.EvaluationOrder.Derived2
 
-/-!
-# solkey's `taclets/EvaluationOrder.sol`, settled
-
-Every obligation of `Solkey.Taclets.EvaluationOrder.problems` is derived
+/-! Every obligation of `Solkey.Taclets.EvaluationOrder.problems` is derived
 (`Derived1.lean`, `Derived2.lean`), none refuted: the `EvaluationOrder` conjunct of
-`Solidity.Goals.solkeyTacletsDerived`, chained in the order of `problems`.
--/
+`Solidity.Goals.solkeyTacletsDerived`, chained in the order of `problems`. -/
 
 namespace Solidity.Taclets.EvaluationOrder
 
