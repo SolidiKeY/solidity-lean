@@ -1898,6 +1898,7 @@ import Solidity.Calculus.FloorRegion
 import Solidity.Calculus.Fml
 import Solidity.Calculus.FunContract
 import Solidity.Calculus.GhostState.Run
+import Solidity.Calculus.GhostState.Source
 import Solidity.Calculus.GhostState.Spec
 import Solidity.Calculus.GhostState.Syntax
 import Solidity.Calculus.GhostState.Types
@@ -3483,6 +3484,7 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.Finish
 import Solidity.Goals.FrontendValidation
 import Solidity.Goals.GenericYulViewsPreserve
+import Solidity.Goals.GhostErasure
 import Solidity.Goals.GoalPinSpecBase
 import Solidity.Goals.GoalPinsObserved
 import Solidity.Goals.GoalPinsSpec
