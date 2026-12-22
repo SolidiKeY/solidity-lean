@@ -12,8 +12,6 @@ namespace Solidity.SpecCollections
 
 variable {C : Contract} {Γ : Ctx} {Δ : List CSrt} {p : PrimTy}
 
-theorem elems_mem {s : CSrt} (d : Dom s p) (a : p.Denote) (S : s.Den) :
-    (FSet.ofMSet (d.elems S)).Mem a ↔ (d.elems S).Mem a := FSet.mem_ofMSet
 
 /-! ## Sets -/
 

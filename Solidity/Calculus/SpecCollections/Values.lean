@@ -81,8 +81,6 @@ theorem mem_filter {a : α} {p : α → Bool} {m : MSet α} :
 theorem mem_map {b : β} {f : α → β} {m : MSet α} : Mem b (m.map f) ↔ ∃ a, Mem a m ∧ f a = b := by
   induction m using ind; simp
 
-theorem card_map (f : α → β) (m : MSet α) : (m.map f).card = m.card := by
-  induction m using ind; simp
 
 /-- A filter and its complement split the cardinality. -/
 theorem filter_congr {p q : α → Bool} {m : MSet α} (h : ∀ a, Mem a m → p a = q a) :
@@ -303,19 +301,6 @@ theorem card_ofMSet_le (m : MSet α) : (ofMSet m).card ≤ m.card := by
     | nil => exact Nat.le_refl _
     | cons a l ih => rw [dedupL]; split <;> simp only [List.length_cons] <;> omega
 
-/-- A list holds nothing twice exactly when its set is as large as it is. -/
-theorem card_ofList_eq {l : List α} : (ofList l).card = l.length ↔ l.Nodup := by
-  show (dedupL l).length = l.length ↔ _
-  induction l with
-  | nil => simp [dedupL]
-  | cons a l ih =>
-    have h : (dedupL l).length ≤ l.length := card_ofMSet_le (.ofList l)
-    rw [dedupL, List.nodup_cons]
-    by_cases hm : a ∈ l
-    · rw [if_pos hm, List.length_cons]
-      exact ⟨fun H => absurd H (by omega), fun H => absurd hm H.1⟩
-    · rw [if_neg hm, List.length_cons, List.length_cons, ← ih]
-      exact ⟨fun H => ⟨hm, by omega⟩, fun H => by rw [H.2]⟩
 
 end FSet
 

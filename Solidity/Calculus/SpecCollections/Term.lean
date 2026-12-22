@@ -473,8 +473,6 @@ def CFml.sat : {Γ : Ctx} → {Δ : List CSrt} → CFml C Γ Δ → State C Γ �
   | _, _, .letL t φ, σ, ρ => ∃ v, t.eval ρ σ = some v ∧ φ.sat σ (v, ρ)
   | _, _, .modal m P φ, σ, ρ => m.afterRunTR (fun o => φ.sat o.st ρ) (Prog.run σ P)
 
-/-- `φ` holds in every state. -/
-def CFml.Valid (φ : CFml C [] []) : Prop := ∀ σ : State C [], φ.sat σ ()
 
 /-- `∃ p x; φ`. -/
 def CFml.ex {Γ : Ctx} {Δ : List CSrt} (x : Var) (p : PrimTy) (φ : CFml C (.val p :: Γ) Δ) :
