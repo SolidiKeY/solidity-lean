@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""olean_reach.py on two compiled fixture modules (needs lean; no project build).
+"""olean_reach.py on two compiled fixture modules, and OleanExportControls.lean (needs lean; no project build).
 Run: python3 -B docs/audits/direction-tools/reachability/test_olean_reach.py
 """
 import importlib.util
@@ -62,6 +62,12 @@ def nodes_of(module, text):
         out.append(dict(module=module, name=words[1] if named else '@command%d' % k,
                         kind=words[0] if named else 'command', start=k, lines=1))
     return out
+
+
+class Export(unittest.TestCase):
+    def test_controls(self):
+        subprocess.run(['lean', HERE / 'OleanExportControls.lean'], cwd=o.ROOT, check=True,
+                       env=dict(os.environ, LEAN_PATH=str(o.exporter().parent)))
 
 
 class Fixture(unittest.TestCase):

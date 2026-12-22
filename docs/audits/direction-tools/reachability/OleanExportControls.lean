@@ -1,8 +1,8 @@
-import Solidity.Tools.OleanGraph.Export
+import OleanExport
 
 /-! What the exporter reads off an expression: projections, quoted names, triggers and tokens. -/
 
-namespace Solidity.OleanGraph.Controls
+namespace OleanGraph.Controls
 
 open Lean
 
@@ -39,11 +39,11 @@ unsafe def check : MetaM Unit := do
     (!(triggerOf {} (← getConstInfo ``Nat.add_zero).type (inv := true)).contains ``HAdd.hAdd)
   let boxOut := (triggerOf (({} : OutParams).insert ``HAdd #[2]) (mkApp3 (.const ``HAdd []) (.const ``Nat []) (.const ``Nat []) (.const ``Box [])))
   expect "an output parameter is not demanded" (boxOut.contains ``HAdd && !boxOut.contains ``Box)
-  expect "optional tokens are not mandatory" (atoms (← value `Solidity.OleanGraph.Controls.termBox_controlFrom__) == #["box_control"])
+  expect "optional tokens are not mandatory" (atoms (← value `OleanGraph.Controls.termBox_controlFrom__) == #["box_control"])
   expect "an unknown extension is not guessed" (registrations {} {} `unknownExt #[] |>.isNone)
   expect "usage error" ((← run []) == 2)
 
 #guard_msgs (drop info) in
 #eval check
 
-end Solidity.OleanGraph.Controls
+end OleanGraph.Controls

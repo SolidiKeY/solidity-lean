@@ -14,13 +14,13 @@ reach.py still supplies the source nodes, roots and accounting; only its lexical
 replaced.
 
 Edges, from the module that owns them:
-- compiled: Solidity/Tools/OleanGraph/Export.lean, every constant's uses;
+- compiled: OleanExport.lean, every constant's uses;
 - source: the .ilean references, by line (`simp [foo]` with a `rfl` lemma, `unfold foo` and
   `example` leave no trace in a constant);
 - syntax: a `syntax`/`notation` declaration is used by a declaration whose text holds all of
   its mandatory tokens and whose module imports it.
 Registrations are rules, not edges: an instance, simp or ext lemma, macro, elaborator, ...
-becomes reachable once everything it must match (Export.lean, `triggerOf`) is reachable and
+becomes reachable once everything it must match (OleanExport.lean, `triggerOf`) is reachable and
 a reachable module imports it. `lexical` in reach.json is the closure without these rules,
 `implicit_sensitivity` the closure with them; `unreachable` uses the latter, as reach.py does.
 A module with no .olean (Bridge/, tests/, scripts) keeps reach.py's lexical edges.
@@ -44,7 +44,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-EXPORT = ROOT / 'Solidity/Tools/OleanGraph/Export.lean'
+EXPORT = HERE / 'OleanExport.lean'
 LIB = ROOT / '.lake/build/lib/lean'
 WORK = ROOT / '.lake/olean-graph'
 
@@ -61,19 +61,19 @@ def load_reach(base):
 # ---- Compiled rows ------------------------------------------------------------------------
 
 def exporter():
-    """The native exporter, rebuilt when Export.lean or the toolchain changes."""
+    """The native exporter, rebuilt when OleanExport.lean or the toolchain changes."""
     key = hashlib.sha256(EXPORT.read_bytes() + (ROOT / 'lean-toolchain').read_bytes()).hexdigest()[:16]
-    out = WORK / ('export-' + key)
+    d = WORK / ('export-' + key); out = d / 'export'
     if out.exists(): return out
-    d = WORK / 'build'; (d / 'Solidity/Tools/OleanGraph').mkdir(parents=True, exist_ok=True)
+    d.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, LEAN_PATH=str(d))
-    (d / 'Main.lean').write_text('import Solidity.Tools.OleanGraph.Export\n'
-                                 'unsafe def main (args : List String) : IO UInt32 := Solidity.OleanGraph.run args\n')
+    (d / 'Main.lean').write_text('import OleanExport\n'
+                                 'unsafe def main (args : List String) : IO UInt32 := OleanGraph.run args\n')
     run = lambda *a: subprocess.run([str(x) for x in a], cwd=ROOT, env=env, check=True)
-    run('lean', '-R', ROOT, '-o', d / 'Solidity/Tools/OleanGraph/Export.olean', '-c', d / 'Export.c', EXPORT)
+    run('lean', '-R', HERE, '-o', d / 'OleanExport.olean', '-c', d / 'Export.c', EXPORT)
     run('lean', '-R', d, '-c', d / 'Main.c', d / 'Main.lean')
-    run('leanc', '-O2', '-o', d / 'export', d / 'Main.c', d / 'Export.c')
-    (d / 'export').rename(out)
+    run('leanc', '-O2', '-o', d / 'export.tmp', d / 'Main.c', d / 'Export.c')
+    (d / 'export.tmp').rename(out)
     return out
 
 

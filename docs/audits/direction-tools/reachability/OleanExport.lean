@@ -6,8 +6,8 @@ import Lean
 `run MODULES OUT` reads each `.olean` listed in `MODULES` (`module<TAB>path`) with
 `readModuleData` and writes what its constants use. Nothing is elaborated and no merged
 environment is built, so modules that declare the same name are all kept apart.
-`docs/audits/direction-tools/reachability/olean_reach.py` compiles this module, runs it on
-shards and turns the rows into the declaration graph.
+`olean_reach.py` compiles this file, runs it on shards and turns the rows into the
+declaration graph. It is not a library module: reading untyped entries needs `unsafeCast`.
 
 A constant uses every constant in its type and value, the structure of every projection
 node, its `inductive` block, constructors and recursor rules, and every declaration named
@@ -18,7 +18,7 @@ neither decoded nor in `inert` is reported under `undecoded`, and the census kee
 
 open Lean
 
-namespace Solidity.OleanGraph
+namespace OleanGraph
 
 /-- The value of a closed `Name` expression built by quotation. -/
 partial def nameLit? (e : Expr) : Option Name :=
@@ -309,4 +309,4 @@ unsafe def run (args : List String) : IO UInt32 := do
     h.putStrLn (← withModule p fun data => (moduleRow outs known simpSets simprocSets m data).compress)
   return 0
 
-end Solidity.OleanGraph
+end OleanGraph

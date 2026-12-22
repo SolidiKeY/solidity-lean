@@ -4688,7 +4688,6 @@ import Solidity.Tools.LatexTerm
 import Solidity.Tools.LazyStorage
 import Solidity.Tools.LeafArithmetic
 import Solidity.Tools.LibraryTryReplay
-import Solidity.Tools.OleanGraph.Export
 import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace
 import Solidity.Tools.Preconditions
