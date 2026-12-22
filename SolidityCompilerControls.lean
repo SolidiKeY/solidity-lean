@@ -67,6 +67,7 @@ import Solidity.Backend.Executable.CreationFreshnessControls
 import Solidity.Backend.FailurePaths.FramedEmissionControls
 import Solidity.Backend.FailurePaths.StorageEncoderTimeoutControls
 import Solidity.Backend.FailurePaths.TransientSharingControls
+import Solidity.Backend.FunctionValues.Controls
 import Solidity.Backend.InternalDispatch.FrozenV2Controls
 import Solidity.Backend.InternalDispatch.FrozenV3Controls
 import Solidity.Backend.InternalFlow.RuntimeFrameCodeAuthenticationControls
@@ -572,6 +573,7 @@ import Solidity.Yul.Views.HeapAllocationFreshnessControls
 import Solidity.Yul.Views.InventoryCandidateOrderControls
 import Solidity.Yul.Views.InventoryReplayControls
 import Solidity.Yul.Views.LayoutOriginNegativeControls
+import Solidity.Yul.Views.LocatedControls
 import Solidity.Yul.Views.MappingSlotControls
 import Solidity.Yul.Views.MemberDynamicBoundaryControls
 import Solidity.Yul.Views.MemoryImageOrderControls

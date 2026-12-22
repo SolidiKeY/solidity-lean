@@ -192,6 +192,7 @@ import Solidity.Examples.Goals.PartialVerificationSound
 import Solidity.Examples.Goals.Playground
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.ReentrancyShowcase
+import Solidity.Examples.Goals.SolkeyTaclets
 import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.SumInvariants
 import Solidity.Examples.Goals.TacletShapesAgree

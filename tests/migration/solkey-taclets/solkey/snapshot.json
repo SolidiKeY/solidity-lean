@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "commit": "664dd69818e9a7c6637b81d6c45123ce4a09781e",
+  "files": [
+    {
+      "path": "keyext.solidity.core/build.gradle",
+      "sha256": "0b699bb20407d774f00b09af537fb347abd699de4775579b35f182ff05b905a6",
+      "bytes": 18611
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/Calls.sol",
+      "sha256": "e78021c085d0a9aca574cd39808f2e10a2d9cdcfb9d3269dbf9c425ba2c62297",
+      "bytes": 23007
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/EvaluationOrder.sol",
+      "sha256": "8a36738de88c21bfb8485cba581058838aaa558ff9105f929ee0950524ae03be",
+      "bytes": 17394
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/Expressions.sol",
+      "sha256": "468cdf8254920d1e468cee41dc2243228f2bdae25690dce75899f8d0de776090",
+      "bytes": 18775
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/Loops.sol",
+      "sha256": "9eacf80516f45217c7dad77ffa414c1baaa9bfb774f24325da54e5bf11de5f82",
+      "bytes": 15016
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/Memory.sol",
+      "sha256": "7242f8bc19ea753bafd642bc97c1f9a7c21af33303418d31cf31dc761329b584",
+      "bytes": 32418
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/Modifiers.sol",
+      "sha256": "bf719f3834f8baca950232e4a1cccfe9fb981a60502b1262323cfcb4f769f9e0",
+      "bytes": 5693
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/NestedArrays.sol",
+      "sha256": "c34be6a750f8838a7f186016a822f9e0dc67307ea24b01c4f65984a026c997a8",
+      "bytes": 8544
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/Payments.sol",
+      "sha256": "b80f619cc711f1312de68c696e1166aa9e37c7c842ef3438baca74c0ef8fabbc",
+      "bytes": 4123
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/README.md",
+      "sha256": "fefb0204397a68f6c23c1e048194351ad01459f9cd15d7559f8d08ee395d81e1",
+      "bytes": 7541
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/RequireAssert.sol",
+      "sha256": "24130dce2775676ddc253dd4064c96b5172a7e8a910bfca5dacbbb2c722ae9fe",
+      "bytes": 3990
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/Storage.sol",
+      "sha256": "ecc95fb1291283b8c26db45a965cca1cc811d52c39b739583d6f3195de1526d5",
+      "bytes": 26716
+    },
+    {
+      "path": "keyext.solidity.examples/taclets/StorageArrays.sol",
+      "sha256": "0c695f7bbd4a2e1eaba42a726dc5321c10c0fe8c5811144116dc44a4eac51513",
+      "bytes": 77217
+    }
+  ]
+}

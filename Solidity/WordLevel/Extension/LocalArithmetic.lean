@@ -3,11 +3,7 @@ import Solidity.Evm.Sim
 import Solidity.Semantics.RunFrame
 
 /-!
-# Local variables and arithmetic for the word-level pilot
-
-Typed primitive locals live at the EVM compiler's frame levels (`Evm.lvl`). Arithmetic
-reuses the typed operator semantics (`BinOp.evalT`, `UnOp.evalT`) and the EVM guarded
-tails (`Evm.binTail`, `Evm.negCode`) through their simulation lemmas. The operator
+The operator
 domain is the existing EVM fragment (`Evm.binInFrag`): signed wrapping operators and
 short-circuit `&&`/`||` are outside it. Composing with the storage-write compiler,
 choose a positive frame base to keep its temporary cell `tmp = 0` free.
@@ -20,29 +16,22 @@ open Solidity.Goals.Shrink
 variable {C : Contract} {H : HTy} {Γ : Ctx} {base : Nat} {env : TEnv C H Γ}
   {ws : WState} {m : Evm.Machine}
 
-/-- The typed primitive locals occupy the existing EVM compiler frame levels. -/
 def LocalRel (base : Nat) (env : TEnv C H Γ) (ws : WState) : Prop :=
   ∀ (p : PrimTy) (i : Idx Γ (.val p)), ws.locals (Evm.lvl base i) = PrimTy.word p (TEnv.get i env)
 
-/-- After an assignment to local word `d`: the typed relation for the updated
-environment, Pass B simulation, unchanged physical state, storage and stack, and
-every other local word and memory cell intact. -/
 abbrev Assigned (base : Nat) (env' : TEnv C H Γ) (d : Nat) (ws ws' : WState)
     (m m' : Evm.Machine) : Prop :=
   LocalRel base env' ws' ∧ SimB ws' m' ∧ ws'.phys = ws.phys ∧ m'.store = m.store ∧
     m'.stack = m.stack ∧ ∀ x, x ≠ d → ws'.locals x = ws.locals x ∧ m'.mem x = m.mem x
 
-/-- The word-level read of a typed local. -/
 theorem LocalRel.read (h : LocalRel base env ws) (G : Geometry) (P : Params)
     {p : PrimTy} (i : Idx Γ (.val p)) :
     (WExpr.var (Evm.lvl base i)).eval G P ws = some (PrimTy.word p (TEnv.get i env)) :=
   congrArg some (h p i)
 
-/-- The relation depends only on the word locals. -/
 theorem LocalRel.of_locals {ws' : WState} (h : LocalRel base env ws)
     (he : ws'.locals = ws.locals) : LocalRel base env ws' := fun p i => he ▸ h p i
 
-/-- Updating a word local preserves the relation to the typed environment. -/
 theorem LocalRel.set (h : LocalRel base env ws) {p : PrimTy} (i : Idx Γ (.val p))
     (v : p.Denote) : LocalRel base (TEnv.set i v env)
       { ws with locals := fun x => if x = Evm.lvl base i then PrimTy.word p v else ws.locals x } := by
@@ -60,8 +49,6 @@ theorem LocalRel.set (h : LocalRel base env ws) {p : PrimTy} (i : Idx Γ (.val p
     simp only [if_neg hlevel, TEnv.get_set_ne i j v env hj]
     exact h q j
 
-/-- A pilot storage write changes no word local, so the typed relation survives it:
-local arithmetic composes with the existing storage-write pass. -/
 theorem LocalRel.store {ws' : WState} (h : LocalRel base env ws) {G : Geometry} {P : Params}
     {w : Nat} {l : Solidity.Goals.Shrink.Loc} {e : WExpr} (hr : (WStmt.store w l e).run G P ws = some ws') :
     LocalRel base env ws' := by
@@ -71,7 +58,6 @@ theorem LocalRel.store {ws' : WState} (h : LocalRel base env ws) {G : Geometry} 
   obtain ⟨_, _, _, _, rfl⟩ := hr
   rfl
 
-/-- Assigning a word expression to a typed local keeps physical state and other locals. -/
 theorem local_set_run (h : LocalRel base env ws) (G : Geometry) (P : Params)
     {p : PrimTy} (i : Idx Γ (.val p)) (v : p.Denote) {e : WExpr}
     (he : e.eval G P ws = some (PrimTy.word p v)) :
@@ -81,14 +67,12 @@ theorem local_set_run (h : LocalRel base env ws) (G : Geometry) (P : Params)
   refine ⟨_, ?_, h.set i v, rfl, fun x hx => if_neg hx⟩
   simp only [WStmt.run, he, Option.map_some]
 
-/-- The existing word-local load pushes the typed value's word on the EVM stack. -/
 theorem local_read_evm (hl : LocalRel base env ws) (hm : SimB ws m)
     {p : PrimTy} (i : Idx Γ (.val p)) : Evm.run (WExpr.var (Evm.lvl base i)).toEvm m =
       .ok (m.push (ew (PrimTy.word p (TEnv.get i env)))) 0 := by
   change Evm.Out.ok (m.push (m.mem (Evm.lvl base i))) 0 = _
   rw [hm.locals, hl p i]
 
-/-- Storing a typed result word into its local: the successor states are `Assigned`. -/
 theorem store_sim (hl : LocalRel base env ws) (hm : SimB ws m) {q : PrimTy}
     (dst : Idx Γ (.val q)) (v : q.Denote) : Assigned base (TEnv.set dst v env) (Evm.lvl base dst) ws
       {ws with locals := fun x => if x = Evm.lvl base dst then PrimTy.word q v else ws.locals x} m
@@ -100,7 +84,6 @@ theorem store_sim (hl : LocalRel base env ws) (hm : SimB ws m) {q : PrimTy}
   · simp only [if_pos hx]; exact PrimTy.word_lt _ v
   · simp only [if_neg hx]; exact hm.bound x
 
-/-- A local assignment through the existing Pass B code, related at both levels. -/
 theorem local_set_evm (hl : LocalRel base env ws) (hm : SimB ws m)
     {V : LayoutView} (hg : V.Geometric) (P : Params) {p : PrimTy}
     (i : Idx Γ (.val p)) (v : p.Denote) {e : WExpr} (he : e.Words)
@@ -114,7 +97,6 @@ theorem local_set_evm (hl : LocalRel base env ws) (hm : SimB ws m)
   · simp only [WStmt.run, hv, Option.map_some]
   · simp only [WStmt.toEvm, Evm.run, hc]; rfl
 
-/-- A signed pilot word agrees with the existing EVM two's-complement encoder. -/
 theorem int_word_eq (v : PrimTy.int.Denote) : PrimTy.word .int v = Evm.toWord v.val := by
   have hr := v.property
   simp only [PrimTy.inRange, decide_eq_true_eq] at hr
@@ -127,7 +109,6 @@ theorem int_word_eq (v : PrimTy.int.Denote) : PrimTy.word .int v = Evm.toWord v.
   · rw [Int.emod_eq_of_lt] <;> omega
   · rw [← Int.add_emod_right v.val (Evm.W : Int), Int.emod_eq_of_lt] <;> omega
 
-/-- The pilot's word is the canonical EVM representation, for every primitive type. -/
 theorem repr_word (p : PrimTy) (v : p.Denote) : Evm.ReprV p v (ew (PrimTy.word p v)) := by
   cases p with
   | bool => cases v <;> rfl
@@ -140,7 +121,6 @@ theorem repr_word (p : PrimTy) (v : p.Denote) : Evm.ReprV p v (ew (PrimTy.word p
     rw [Nat.mod_eq_of_lt hlt, Int.toNat_of_nonneg hr.1]
   | int => rw [int_word_eq]; exact Evm.ReprV.int_word v
 
-/-- A represented result has exactly the pilot's canonical encoded word. -/
 theorem repr_word_unique {p : PrimTy} {v : p.Denote} {w : Evm.Word}
     (h : Evm.ReprV p v w) : w = ew (PrimTy.word p v) := by
   have hc := repr_word p v
@@ -157,11 +137,9 @@ theorem repr_word_unique {p : PrimTy} {v : p.Denote} {w : Evm.Word}
     rw [hb]; congr 1; apply Fin.ext
     exact Evm.sgn_inj a.isLt b.isLt (ha.symm.trans hv)
 
-/-- Decode only words in range, using the existing primitive ABI decoder. -/
 def decodeLocal (p : PrimTy) (n : Nat) : Option p.Denote :=
   if n < 2 ^ 256 then PrimTy.ofWord? p (uintOfNat n) else none
 
-/-- Decoding inverts the pilot representation. -/
 theorem decodeLocal_word (p : PrimTy) (v : p.Denote) :
     decodeLocal p (PrimTy.word p v) = some v := by
   have hw := PrimTy.word_lt p v
@@ -196,14 +174,12 @@ theorem decodeLocal_word (p : PrimTy) (v : p.Denote) :
     simp only [PrimTy.ofInt?, v.property, dite_true]
     rfl
 
-/-- Binary operator on raw words: decode, typed operator (checks, failures), encode. -/
 def evalLocalBin (p : PrimTy) (op : BinOp) (hacc : op.accepts p = true)
     (a b : Nat) : Option Nat := do
   let x ← decodeLocal p a
   let y ← decodeLocal p b
   (op.evalT hacc x y).map (PrimTy.word (op.ret p))
 
-/-- Successes and failures agree with typed evaluation. -/
 theorem evalLocalBin_word (p : PrimTy) (op : BinOp) (hacc : op.accepts p = true)
     (a b : p.Denote) : evalLocalBin p op hacc (PrimTy.word p a) (PrimTy.word p b) =
       (op.evalT hacc a b).map (PrimTy.word (op.ret p)) := by
@@ -235,11 +211,9 @@ theorem uint_ofNat_word (n : Nat) : (PrimTy.ofInt? .uint (n : Int)).map (PrimTy.
     exact congrArg some (Int.toNat_natCast n)
   · rw [dif_neg (fun hc => h (Int.ofNat_lt.mp hc.2)), if_neg h]; rfl
 
-/-- A raw unsigned operand, as a typed value. -/
 def uintOfWord (a : Nat) (h : a < 2 ^ 256) : PrimTy.uint.Denote :=
   ⟨a, by simp only [PrimTy.inRange, decide_eq_true_eq]; exact ⟨Int.natCast_nonneg a, Int.ofNat_lt.mpr h⟩⟩
 
-/-- Unsigned arithmetic on in-range words, in terms of the raw integers. -/
 theorem evalLocalBin_uint_raw (op : BinOp) (ha : op.isArith = true)
     (hacc : op.accepts .uint = true) {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256) :
     evalLocalBin .uint op hacc a b =
@@ -248,7 +222,6 @@ theorem evalLocalBin_uint_raw (op : BinOp) (ha : op.isArith = true)
   rwa [show PrimTy.word .uint (uintOfWord a hA) = a from Int.toNat_natCast a,
     show PrimTy.word .uint (uintOfWord b hB) = b from Int.toNat_natCast b] at h
 
-/-- Checked unsigned addition: the sum, or failure on overflow. -/
 theorem evalLocalBin_uint_add {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256) :
     evalLocalBin .uint .add rfl a b = if a + b < 2 ^ 256 then some (a + b) else none := by
   rw [evalLocalBin_uint_raw .add rfl rfl hA hB]
@@ -265,7 +238,6 @@ theorem evalLocalBin_uint_addW {a b : Nat} (hA : a < 2 ^ 256) (hB : b < 2 ^ 256)
     rw [Int.natCast_emod, Int.natCast_add]; rfl
   rw [h, Option.bind_some, uint_ofNat_word, if_pos (Nat.mod_lt _ (by decide))]
 
-/-- The guarded EVM tail computes the same result word, or reverts; only the stack changes. -/
 theorem local_bin_tail {p : PrimTy} {op : BinOp} (hop : Evm.binInFrag op p = true)
     (hand : op ≠ .and) (hor : op ≠ .or) (hacc : op.accepts p = true) (a b : p.Denote)
     (m : Evm.Machine) : Evm.run (Evm.binTail p op)
@@ -279,12 +251,10 @@ theorem local_bin_tail {p : PrimTy} {op : BinOp} (hop : Evm.binInFrag op p = tru
   · rw [hv, ho, repr_word_unique hr] <;> rfl
   · rw [hv, ho] <;> rfl
 
-/-- Checked signed negation on a raw word. -/
 def evalLocalNeg (a : Nat) : Option Nat := do
   let x ← decodeLocal .int a
   (UnOp.neg.evalT rfl x).map (PrimTy.word .int)
 
-/-- The guarded EVM negation agrees with `evalLocalNeg`, reverting exactly on failure. -/
 theorem local_neg_tail (a : PrimTy.int.Denote) (m : Evm.Machine) :
     Evm.run Evm.negCode (m.push (ew (PrimTy.word .int a))) =
       match evalLocalNeg (PrimTy.word .int a) with
@@ -299,13 +269,11 @@ theorem local_neg_tail (a : PrimTy.int.Denote) (m : Evm.Machine) :
   · rw [hv, ho, repr_word_unique hr] <;> rfl
   · rw [hv, ho] <;> rfl
 
-/-- Word-level `dst := lhs op rhs` on locals; failure leaves no successor state. -/
 def runLocalBin (p : PrimTy) (op : BinOp) (hacc : op.accepts p = true)
     (dst lhs rhs : Nat) (ws : WState) : Option WState :=
   (evalLocalBin p op hacc (ws.locals lhs) (ws.locals rhs)).map fun r =>
     { ws with locals := fun x => if x = dst then r else ws.locals x }
 
-/-- A successful arithmetic write is the pilot's own local store of the result. -/
 theorem runLocalBin_set (G : Geometry) (P : Params) (p : PrimTy) (op : BinOp)
     (hacc : op.accepts p = true) (dst lhs rhs : Nat) (ws : WState) :
     runLocalBin p op hacc dst lhs rhs ws = (evalLocalBin p op hacc (ws.locals lhs)
@@ -313,12 +281,9 @@ theorem runLocalBin_set (G : Geometry) (P : Params) (p : PrimTy) (op : BinOp)
   unfold runLocalBin
   cases evalLocalBin p op hacc (ws.locals lhs) (ws.locals rhs) <;> rfl
 
-/-- EVM code of `dst := lhs op rhs`: existing loads, guarded tail, local store. -/
 def localBinCode (p : PrimTy) (op : BinOp) (dst lhs rhs : Nat) : List Evm.Instr :=
   [ .mload lhs, .mload rhs ] ++ Evm.binTail p op ++ [.mstore dst]
 
-/-- A typed local arithmetic assignment and its word and EVM executions agree, on
-success and on failure. Operands are read before the write, so `dst` may alias them. -/
 theorem local_bin_assign (hl : LocalRel base env ws) (hm : SimB ws m) {p : PrimTy} {op : BinOp}
     (hop : Evm.binInFrag op p = true) (hand : op ≠ .and) (hor : op ≠ .or)
     (hacc : op.accepts p = true) (dst : Idx Γ (.val (op.ret p))) (lhs rhs : Idx Γ (.val p)) :
@@ -346,12 +311,10 @@ theorem local_bin_assign (hl : LocalRel base env ws) (hm : SimB ws m) {p : PrimT
     simp only [hv, Option.map_some] at ht
     exact ⟨_, _, rfl, by rw [Evm.run_append_ok ht]; rfl, store_sim hl hm dst v⟩
 
-/-- Word-level `dst := -src` on signed locals; failure leaves no successor state. -/
 def runLocalNeg (dst src : Nat) (ws : WState) : Option WState :=
   (evalLocalNeg (ws.locals src)).map fun r =>
     { ws with locals := fun x => if x = dst then r else ws.locals x }
 
-/-- EVM code of `dst := -src`: existing load, guarded negation, local store. -/
 def localNegCode (dst src : Nat) : List Evm.Instr :=
   [.mload src] ++ Evm.negCode ++ [.mstore dst]
 

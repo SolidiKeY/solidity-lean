@@ -1,18 +1,6 @@
 import Solidity.WordLevel.WriteCorrect
 import Solidity.WordLevel.PassBCorrect
 
-/-!
-# Word-level pilot: the two passes composed
-
-Pass A's output is in Pass B's domain (`TStmt.compile_words`), and the
-composed simulation: from an EVM machine whose storage represents the typed
-storage through the view (`Rel` of `physOf`), with zero memory cells, the
-code of a typed statement runs to completion, with its stack as it was, to a
-machine whose storage represents the typed run's.
-
-`WordLevel/Cert.lean` packages it as the `Roadmap.Cert` of
-`Goals.wordLevelPipeline`.
--/
 
 namespace Solidity.WordLevel
 
@@ -21,7 +9,6 @@ open Solidity.Goals.Shrink
 variable {C : Contract} {V : LayoutView} (hg : V.Geometric) (P : Params)
 
 include hg in
-/-- **Pass A lands in Pass B's domain.** -/
 theorem TStmt.compile_words (hf : Frag C) : ∀ (s : TStmt C), (s.compile V.geometry P).Words
   | .skip => trivial
   | .seq a b => ⟨TStmt.compile_words hf a, TStmt.compile_words hf b⟩
@@ -37,8 +24,6 @@ theorem TStmt.compile_words (hf : Frag C) : ∀ (s : TStmt C), (s.compile V.geom
     exact (toWord _).isLt
 
 include hg in
-/-- **The composed simulation**: typed statements to EVM code through the
-word language. -/
 theorem TStmt.compile_evm (hf : Frag C) (s : TStmt C) (σ : Storage C) (e : Evm.Machine)
     (hr : Rel V.geometry P C σ (physOf e)) (hm : ∀ x, e.mem x = .val ⟨0, Evm.W_pos⟩) :
     ∃ e', Evm.run (WStmt.toEvm (s.compile V.geometry P)) e = .ok e' 0 ∧ e'.stack = e.stack ∧
