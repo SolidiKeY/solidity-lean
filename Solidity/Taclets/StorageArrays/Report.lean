@@ -10,7 +10,7 @@ import Solidity.Taclets.StorageArrays.DerivedSlow
 The specified `specFixedArrayOfMappingsElement` is derived as `⊢ spec[…]{…}` (`Derived5`).
 
 Pending, none refuted (`#counterexample` finds none in 2000 candidates): the closer leaves
-leaves after a whole-array copy into a nested or mapped array
+open leaves after a whole-array copy into a nested or mapped array
 (`mappingArrayCopy*`, `fixedRowsCopyShorterIntoLonger`, `structArrayCopyShorterIntoLonger`,
 `basketArrayElementCopyShorterIntoLonger`) and after a delete or pop of a nested array
 followed by empty pushes (`mappingStructArrayFieldDeleteThenPushReadsZero`,

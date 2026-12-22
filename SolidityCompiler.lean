@@ -672,6 +672,7 @@ import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.StorageArrayCopies
+import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.Storage.DerivedSpec
 import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.StorageArrays.Report
