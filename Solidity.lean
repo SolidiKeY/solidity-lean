@@ -2071,11 +2071,6 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
-import Solidity.Calculus.SpecPredicates.Goal
-import Solidity.Calculus.SpecPredicates.Lemmas
-import Solidity.Calculus.SpecPredicates.Print
-import Solidity.Calculus.SpecPredicates.Reading
-import Solidity.Calculus.SpecPredicates.Rewrites
 import Solidity.Calculus.SpecPredicates.Syntax
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
@@ -3525,7 +3520,6 @@ import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.Shrink
 import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SoundnessRedTeam
-import Solidity.Goals.SpecPredicates
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide

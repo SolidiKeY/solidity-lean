@@ -73,7 +73,6 @@ import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.Shrink
 import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SoundnessRedTeam
-import Solidity.Goals.SpecPredicates
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
