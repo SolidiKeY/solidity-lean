@@ -413,21 +413,21 @@ Lowering.Unchecked.Discarded	11931
 Lowering.Unchecked.IntegerOne	2036
 Lowering.Unchecked.IntegerUpdate	581
 Lowering.Unchecked.LocalUpdate	22910
-Lowering.Unchecked.NamedOne	2375
+Lowering.Unchecked.NamedOne	2375	c06a57018b78f631
 Lowering.Unchecked.PanicData	389
 Lowering.Unchecked.PowerCutoffWitness	3886
 Lowering.Unchecked.PowerV2Arithmetic	5304
 Lowering.Unchecked.RawOne	1747
 Lowering.Unchecked.Relation	386
 Lowering.Unchecked.SourceOne	12504
-Lowering.Unchecked.SourceSpelling	50245
+Lowering.Unchecked.SourceSpelling	50245	c06a57018b78f631
 Lowering.Unchecked.UpdateArithmetic	1284
 Lowering.Unchecked.VersionedPowerWitness	3348
-Lowering.Unchecked.WordAssociation	3275
-Lowering.Unchecked.WordOne	20700
-Lowering.Unchecked.WordProgram	4238
-Lowering.Unchecked.WordUpdateWitness	35964
-Lowering.Unchecked.WrappingArithmetic	8822
+Lowering.Unchecked.WordAssociation	3275	c06a57018b78f631
+Lowering.Unchecked.WordOne	20700	c06a57018b78f631
+Lowering.Unchecked.WordProgram	4238	c06a57018b78f631
+Lowering.Unchecked.WordUpdateWitness	36137	c06a57018b78f631
+Lowering.Unchecked.WrappingArithmetic	8822	c06a57018b78f631
 Panic.Capture	18505	c06a57018b78f631
 Panic.Dispatch	35740	c06a57018b78f631
 Panic.Guards.Arith	40558	c06a57018b78f631
