@@ -6,13 +6,10 @@ import Solidity.Correctness.IntrinsicSession.Spec
 
 `machineV2` observes one call frame: its events are the calls the frame makes
 and their answers. A session shows its deployment as an event. A certificate
-keeps every event of a source run it speaks of (allowed, admissible, in the
-forward bounds and under the premise), so a `Compilation` into `machineV2`
-exists only for an `IntrinsicSpec` whose such runs show no deployment
-(`compilation_no_deploy`). The concrete one, `IntrinsicSession.spec F`, has
-such a run that shows one, so it has no such compilation and no
-`FrameStep`, whatever the passes. A `Compilation` of sessions needs an assembly language
-that runs sessions.
+keeps every event of a source run it speaks of, so a `Compilation` into
+`machineV2` exists only for an `IntrinsicSpec` whose such runs show no
+deployment (`compilation_no_deploy`). `IntrinsicSession.spec F` has a run that
+shows one, so it has no such compilation and no `FrameStep`.
 -/
 namespace Solidity.Backend.Passes.Cert
 
