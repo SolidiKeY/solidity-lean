@@ -1,4 +1,4 @@
-import Solidity.Calculus.Closers
+import Solidity.Calculus.DecideComplete
 import Solidity.Calculus.Surface
 import Solidity.Taclets.Remaining.ComposedCallReceiver.Tails
 

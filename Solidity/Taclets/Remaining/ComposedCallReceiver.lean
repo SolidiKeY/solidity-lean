@@ -6,8 +6,8 @@ import Solidity.Taclets.Remaining.ComposedCallReceiver.Basket
 # `storageArrayMethodReferencesComposedCallReceiver` derived by `⊢`
 
 `sol_prove` closes this body's leaves through every push and delete at once and runs out
-of memory (`Solidity/Taclets/StorageArrays/Report.lean`).  Here the walk is checked once
-(`Tails`), its leaves are cut before `delete matrix` at `3 <= matrix.length` (`Entry`),
+of memory (`Solidity/Taclets/StorageArrays/Report.lean`).  Here the walk only collects its
+leaves (`Tails`), they are cut before `delete matrix` at `3 <= matrix.length` (`Entry`),
 and each is closed from that fact alone (`FirstRow`, `Rows`, `Basket`).
 -/
 

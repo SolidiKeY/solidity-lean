@@ -5,8 +5,9 @@ import Solidity.Taclets.Remaining.ComposedCallReceiver.Cut
 # The leaves of `storageArrayMethodReferencesComposedCallReceiver`
 
 The walk of the body leaves nine leaves: the eight `assert`s and the end.  Each starts
-with the contract's two premises and the three `matrix.push()` (`entry`); what is left
-starts at `delete matrix` (`tail 0`, the end, to `tail 8`, `assert(i == 1)`).
+with the obligation's two premises (the call's and `wt(storage)`) and the three
+`matrix.push()` (`entry`); what is left starts at `delete matrix` (`tail 0`, the end, to
+`tail 8`, `assert(i == 1)`).
 -/
 
 namespace Solidity.Taclets.Remaining.ComposedCallReceiver
