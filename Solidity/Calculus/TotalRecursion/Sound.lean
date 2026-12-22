@@ -109,12 +109,13 @@ namespace RecGroup
 
 variable {ι : Type} {n : Nat} {F : RecGroup C ι n}
 
-/-- The rank where `requires` holds, read three ways. -/
+/-- The rank is within the bound where `requires` holds. -/
 theorem Defined.rank_inBox (h : F.Defined) {i : ι} {σ : State C (F.ps i)}
     (hr : holds σ (F.requires i)) : InBox F.bound (F.rank i σ) := by
   obtain ⟨v, hv, hb⟩ := h i σ hr
   rwa [RecGroup.rank, LoopMetrics.rank_of_eval _ _ hv]
 
+/-- The measure's value there, as words. -/
 theorem Defined.read (h : F.Defined) {i : ι} {σ : State C (F.ps i)}
     (hr : holds σ (F.requires i)) :
     ∃ xs, LoopLex.readMetrics σ (F.measure i) = some xs ∧ xs.toNat = F.rank i σ := by

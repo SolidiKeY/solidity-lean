@@ -8,7 +8,7 @@ import Solidity.Examples.TotalRecursion.Functions
 measure, of any length and with any bound, has either obligation.
 -/
 
-namespace Solidity.Examples.TotalRecursion
+namespace Solidity.Examples.TotalRecursion.Refused
 
 open Solidity.TotalRecursion
 open scoped Scoped
@@ -59,4 +59,4 @@ theorem stay_refused : ¬ (Stay m b).Decreases ∧ ∀ μ, ¬ (Stay m b).Measure
     ((State.init Decreasing).push (t := .val .uint) (⟨1, rfl⟩ : PrimTy.uint.Denote))
     trivial (req := cdlIn![uint n]{ n == 1 }) rfl (stay_never m b)
 
-end Solidity.Examples.TotalRecursion
+end Solidity.Examples.TotalRecursion.Refused

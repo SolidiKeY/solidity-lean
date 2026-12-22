@@ -1,10 +1,11 @@
+import Solidity.Calculus.TotalRecursion.Goal
 import Solidity.Examples.TotalRecursion.Functions
 
 /-!
 # A recursion on two counters, measured lexicographically
 -/
 
-namespace Solidity.Examples.TotalRecursion
+namespace Solidity.Examples.TotalRecursion.Walk
 
 open Solidity.TotalRecursion
 open scoped Scoped
@@ -30,6 +31,7 @@ theorem walk_box (σ : State Decreasing [.val .uint, .val .uint]) (h : holds σ 
     σ.env.2.1.1 ≤ 100 ∧ σ.env.1.1 ≤ 5 :=
   ⟨of_decide_eq_true (Option.some.inj h.1), of_decide_eq_true (Option.some.inj h.2)⟩
 
+/-- `walk(m, n - 1)` keeps `m`; `walk(m - 1, 5)` lowers it. -/
 theorem walk_measured : Walk.Measured fun _ => .pure where
   defined _ σ h :=
     have := walk_box σ h
@@ -51,6 +53,7 @@ theorem walk_measured : Walk.Measured fun _ => .pure where
     dsimp only [Walk] at h ⊢
     unbounded h
 
+/-- The source's call runs the group's body. -/
 theorem walk_callBody (D : Nat) : Walk.callBody D () = fun _ => recUnroll Prog.recBase
     (fun n t => Walk.body () (fun _ => n) (fun _ => t)) D := rfl
 
@@ -63,7 +66,7 @@ theorem walk_weight (σ : State Decreasing [.val .uint, .val .uint])
   show σ.env.2.1.1.toNat * 6 + (σ.env.1.1.toNat * 1 + 0) < 1024
   omega
 
-/-- **The walk, totally.** -/
+/-- The walk's diamond, by the total contract. -/
 theorem walk_total : ⊨ᶠ dl!{ x <= 100 → y <= 5 → ⟨ z = walk(x, y); ⟩ z == 0 } := by
   have h := walk_measured.contract () recDepth walk_weight
   rw [walk_callBody] at h
@@ -71,4 +74,25 @@ theorem walk_total : ⊨ᶠ dl!{ x <= 100 → y <= 5 → ⟨ z = walk(x, y); ⟩
   case pre => sol_symex; sol_close
   case post => sol_symex; sol_close
 
-end Solidity.Examples.TotalRecursion
+/-- `walk(3, 4)`. -/
+def walkArgs : Args Decreasing [.val .uint] [.val .uint, .val .uint] :=
+  (Args.nil.snoc .uint (.fresh "se" 1) (.simple (.lit 3 rfl))).snoc .uint (.fresh "se" 2)
+    (.simple (.lit 4 rfl))
+
+example : walkCall = .cons (.declLocal .uint (.user "z") none)
+    (.cons (.callRec "walk" recDepth walkArgs (.val .uint (.fresh "se" 3) (some .here))
+      (Walk.callBody recDepth ())) .nil) := by rw [walk_callBody]; rfl
+
+/-- **Strictly**: the source's call `z = walk(3, 4);` runs to `.ok`. -/
+theorem walk_runs (σ : State Decreasing [.val .uint]) :
+    ∃ o, Stmt.run σ (.callRec "walk" recDepth walkArgs
+      (.val .uint (.fresh "se" 3) (some .here)) (Walk.callBody recDepth ())) = .ok o := by
+  have hr : holds (σ.withEnv (show TEnv Decreasing σ.H [.val .uint, .val .uint] from
+      ((⟨4, rfl⟩ : PrimTy.uint.Denote), (⟨3, rfl⟩ : PrimTy.uint.Denote), ())))
+      (Walk.requires ()) := ⟨rfl, rfl⟩
+  obtain ⟨_, _, _, h⟩ := (recursive_decreases _ _ _ Walk).1 (.inr ⟨_, walk_measured⟩) ()
+    recDepth _ _ "walk" walkArgs (.val .uint (.fresh "se" 3) (some .here)) σ _ rfl hr
+    (walk_weight _ hr).2
+  exact ⟨_, h⟩
+
+end Solidity.Examples.TotalRecursion.Walk

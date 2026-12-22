@@ -7,7 +7,8 @@ import Solidity.Calculus.TotalRecursion.Sound
 `rec_frame% P "f" ["f" ↦ i, "g" ↦ j]` is the frame of the function `f` in the
 program `P` (a definition by `sol{ … }`): what a `RecGroup.body` has at `f`'s
 index, each call of a function of the group taking its frames left and its body
-from the frame's arguments.  Nothing trusts it: `F.callBody recDepth i` is the
+from the frame's arguments.  Where `P` opens `f` at several places it is the
+first one's.  Nothing trusts it: `F.callBody recDepth i` is the
 body of the source's call by `rfl`, or the examples do not check.
 -/
 
@@ -106,7 +107,8 @@ def unfoldOrder (e : Expr) : MetaM Expr :=
 end Frames
 
 /-- A symbolic literal in `dl{ … }` is its value: `‹r.fst›`, a component of the
-measure's value `r`, for `‹Tm.app0 (Op0.lit r.fst)›`. -/
+measure's value `r`, for `‹Tm.app0 (Op0.lit r.fst)›`.  Printed
+so under `pp.sol.dl false` as well: `dl{ … }` prints its `‹ … ›` under it. -/
 @[app_delab Solidity.Tm.app0]
 def delabOpenLit : PrettyPrinter.Delaborator.Delab := do
   let e ← PrettyPrinter.Delaborator.SubExpr.getExpr
@@ -119,7 +121,8 @@ def delabOpenLit : PrettyPrinter.Delaborator.Delab := do
 goal with a numeral no program writes for each symbolic literal, and a
 variable for each `d i` and `t i` of a recursive call; both are put back in
 its proof and in the goals it leaves.  The kernel checks the proof put back:
-that of a tactic that read a numeral fails there. -/
+that of a tactic that read a numeral fails there, and a goal it left may then
+show a numeral. -/
 elab "at_literals " tac:tactic : tactic => do
   let g₁ ← Tactic.getMainGoal
   let rest := (← Tactic.getGoals).erase g₁
@@ -176,7 +179,8 @@ theorem RecGroup.Measured.contract {μ : ι → Mutability} (h : F.Measured μ) 
 contract `ensures false`, met by exhausted runs alone or by other halts) has
 neither obligation, whatever the group's measure (`ret`: some call can take its
 results). -/
-theorem RecGroup.refused {i : ι} {Γ Γ' : Ctx} (ret : CallRet Γ (F.rs i) Γ') {μ : Mutability} {req : Fml C (F.ps i)} (σ : State C (F.ps i))
+theorem RecGroup.refused {i : ι} {Γ Γ' : Ctx} (ret : CallRet Γ (F.rs i) Γ')
+    {μ : Mutability} {req : Fml C (F.ps i)} (σ : State C (F.ps i))
     (hr : holds σ (F.requires i)) (hq : holds σ req)
     (h : ∀ D, RecContract μ (F.callBody D i ()) req (.not .tt) .box) :
     ¬ F.Decreases ∧ ∀ μ, ¬ F.Measured μ := by

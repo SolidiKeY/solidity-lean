@@ -5,7 +5,7 @@ import Solidity.Examples.TotalRecursion.Functions
 # A recursive sum, measured by its second argument
 -/
 
-namespace Solidity.Examples.TotalRecursion
+namespace Solidity.Examples.TotalRecursion.Sum
 
 open Solidity.TotalRecursion
 open scoped Scoped
@@ -25,6 +25,7 @@ def Add : RecGroup Decreasing Unit 1 where
   funs := [()]
   complete _ := List.mem_singleton.2 rfl
 
+/-- `add(x, y - 1)` is at a smaller `y`, and `add` returns `x + y`. -/
 theorem add_measured : Add.Measured fun _ => .pure where
   defined _ σ _ := ⟨_, rfl, inBox_words σ (.cons (param .here) .nil) rfl⟩
   frame _ d t r ih := by
@@ -36,8 +37,7 @@ theorem add_measured : Add.Measured fun _ => .pure where
       case h₁ => sol_close
       case h₂ =>
         rec_contract ih
-        case pre => at_literals sol_symex
-                    sol_close
+        case pre => at_literals sol_symex; sol_close
         case post => at_literals sol_symex; sol_close
     · simp only [Prog.within, Stmt.within, ih.2.1, Bool.and_true]
       rfl
@@ -49,10 +49,14 @@ theorem add_measured : Add.Measured fun _ => .pure where
 theorem add_callBody (D : Nat) : Add.callBody D () = fun _ => recUnroll Prog.recBase
     (fun n t => Add.body () (fun _ => n) (fun _ => t)) D := rfl
 
+/-- The arguments `3` and `4`. -/
+def addArgs : Args Decreasing [.val .uint] [.val .uint, .val .uint] :=
+  (Args.nil.snoc .uint (.fresh "se" 1) (.simple (.lit 3 rfl))).snoc .uint (.fresh "se" 2)
+    (.simple (.lit 4 rfl))
+
 example : addCall = .cons (.declLocal .uint (.user "z") none)
-    (.cons (.callRec "add" recDepth ((Args.nil.snoc .uint (.fresh "se" 1) (.simple (.lit 3 rfl))).snoc .uint
-      (.fresh "se" 2) (.simple (.lit 4 rfl))) (.val .uint (.fresh "se" 3) (some .here)) (Add.callBody recDepth ()))
-      .nil) := by rw [add_callBody]; rfl
+    (.cons (.callRec "add" recDepth addArgs (.val .uint (.fresh "se" 3) (some .here))
+      (Add.callBody recDepth ())) .nil) := by rw [add_callBody]; rfl
 
 /-- The arguments are at most 1000: the measure is, and a call has more frames. -/
 theorem add_weight (σ : State Decreasing [.val .uint, .val .uint])
@@ -63,18 +67,13 @@ theorem add_weight (σ : State Decreasing [.val .uint, .val .uint])
   show σ.env.1.1.toNat * 1 + 0 < 1024
   omega
 
-/-- **The sum, totally**: the call returns `x + y`. -/
+/-- The sum's diamond, by the total contract (`add_runs`: the run is `.ok`). -/
 theorem add_total : ⊨ᶠ dl!{ x <= 1000 → y <= 1000 → ⟨ z = add(x, y); ⟩ z == x + y } := by
   have h := add_measured.contract () recDepth add_weight
   rw [add_callBody] at h
   rec_contract h
   case pre => sol_symex; sol_close
   case post => sol_symex; sol_close
-
-/-- The arguments `3` and `4`. -/
-def addArgs : Args Decreasing [.val .uint] [.val .uint, .val .uint] :=
-  (Args.nil.snoc .uint (.fresh "se" 1) (.simple (.lit 3 rfl))).snoc .uint (.fresh "se" 2)
-    (.simple (.lit 4 rfl))
 
 /-- **Strictly**: the source's call `z = add(3, 4);` runs to `.ok`, 1024 frames
 deep, in every state; a diamond alone also accepts an exhausted run. -/
@@ -133,4 +132,4 @@ example (d : Unit → Nat) (t : (j : Unit) → Unit → Add.Body j) (r : LoopLex
       sol_close
     case post => at_literals sol_symex; sol_close
 
-end Solidity.Examples.TotalRecursion
+end Solidity.Examples.TotalRecursion.Sum

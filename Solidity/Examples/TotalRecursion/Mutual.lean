@@ -1,3 +1,4 @@
+import Solidity.Calculus.TotalRecursion.Goal
 import Solidity.Examples.TotalRecursion.Functions
 
 /-!
@@ -7,7 +8,7 @@ import Solidity.Examples.TotalRecursion.Functions
 `(n, 0)` decrease at both calls, the first at an unchanged `n`.
 -/
 
-namespace Solidity.Examples.TotalRecursion
+namespace Solidity.Examples.TotalRecursion.Mutual
 
 open Solidity.TotalRecursion
 open scoped Scoped
@@ -38,12 +39,14 @@ def Down : RecGroup Decreasing Pair 2 where
   funs := [.down, .step]
   complete i := by cases i <;> decide
 
+/-- What `requires` says of the state. -/
 theorem down_box (i : Pair) (σ : State Decreasing [.val .uint]) (h : holds σ (Down.requires i)) :
     σ.env.1.1 ≤ 100 := by
   cases i
   · exact of_decide_eq_true (Option.some.inj h)
   · exact of_decide_eq_true (Option.some.inj h.1)
 
+/-- `step(n)` is at `(n, 0) < (n, 1)`, `down(n - 1)` at `(n - 1, 1) < (n, 0)`. -/
 theorem down_measured : Down.Measured fun _ => .pure where
   defined i σ h := by
     have := down_box i σ h
@@ -88,6 +91,7 @@ theorem down_callBody (D : Nat) : Down.callBody D .down = fun _ => recUnroll Pro
           Down.body .step (fun | .down => n | .step => n') (fun | .down => t | .step => t')) D)) D :=
   rfl
 
+/-- At most `100 * 2 + 1` tuples are below the measure. -/
 theorem down_weight (σ : State Decreasing [.val .uint]) (h : holds σ (Down.requires .down)) :
     holds σ (Down.requires .down) ∧ weight Down.bound (Down.rank .down σ) < recDepth := by
   refine ⟨h, ?_⟩
@@ -95,7 +99,7 @@ theorem down_weight (σ : State Decreasing [.val .uint]) (h : holds σ (Down.req
   show σ.env.1.1.toNat * 2 + (1 * 1 + 0) < 1024
   omega
 
-/-- **The mutual recursion, totally.** -/
+/-- The mutual recursion's diamond, by the total contract. -/
 theorem down_total : ⊨ᶠ dl!{ x <= 100 → ⟨ z = down(x); ⟩ z == x } := by
   have h := down_measured.contract .down recDepth down_weight
   rw [down_callBody] at h
@@ -103,4 +107,23 @@ theorem down_total : ⊨ᶠ dl!{ x <= 100 → ⟨ z = down(x); ⟩ z == x } := b
   case pre => sol_symex; sol_close
   case post => sol_symex; sol_close
 
-end Solidity.Examples.TotalRecursion
+/-- `down(3)`. -/
+def downArgs : Args Decreasing [.val .uint] [.val .uint] :=
+  Args.nil.snoc .uint (.fresh "se" 1) (.simple (.lit 3 rfl))
+
+example : downCall = .cons (.declLocal .uint (.user "z") none)
+    (.cons (.callRec "down" recDepth downArgs (.val .uint (.fresh "se" 2) (some .here))
+      (Down.callBody recDepth .down)) .nil) := by rw [down_callBody]; rfl
+
+/-- **Strictly**: the source's call `z = down(3);` runs to `.ok`. -/
+theorem down_runs (σ : State Decreasing [.val .uint]) :
+    ∃ o, Stmt.run σ (.callRec "down" recDepth downArgs
+      (.val .uint (.fresh "se" 2) (some .here)) (Down.callBody recDepth .down)) = .ok o := by
+  have hr : holds (σ.withEnv (show TEnv Decreasing σ.H [.val .uint] from
+      ((⟨3, rfl⟩ : PrimTy.uint.Denote), ()))) (Down.requires .down) := rfl
+  obtain ⟨_, _, _, h⟩ := (recursive_decreases _ _ _ Down).1 (.inr ⟨_, down_measured⟩) .down
+    recDepth _ _ "down" downArgs (.val .uint (.fresh "se" 2) (some .here)) σ _ rfl hr
+    (down_weight _ hr).2
+  exact ⟨_, h⟩
+
+end Solidity.Examples.TotalRecursion.Mutual

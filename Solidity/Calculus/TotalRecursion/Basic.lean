@@ -54,7 +54,9 @@ def words : (n : Nat) → NatTuple n
 /-- **A group of mutually recursive functions** `ι` (one: `Unit`), each with
 its contract and its `measured_by` tuple, all of one length.  `body i d t` is
 one frame of `i`, whose calls of `j` are `callRec _ (d j) _ _ (t j)`, as the
-elaborator writes them. -/
+elaborator writes them.  An index has one body, while the elaborator names a
+body's captures afresh wherever it opens the function: one opened at several
+places (called twice by its partner, say) needs an index for each. -/
 structure RecGroup (C : Contract) (ι : Type) (n : Nat) where
   ps : ι → Ctx
   rs : ι → Ctx
@@ -162,7 +164,9 @@ def diverges {Γ : Ctx} : Prog C Γ Γ := .cons (.loop .auto (.simple (.bool tru
 /-- **`P` is `Q` with its exhausted bottom frames replaced by divergent ones**,
 and no statement of either can be exhausted otherwise: the syntactic side
 condition of `Measured`.  Loops, blocks, branches and internal calls are
-followed; `try`, external calls and pushes are refused. -/
+followed.  Every statement that `quietStmt` does not list is refused: `try`,
+external and receiver calls, transfers, pushes, `revert` with data and all
+memory statements.  A frame with one of these has only `Decreases`. -/
 inductive Unbounded : {Γ Γ' : Ctx} → Prog C Γ Γ' → Prog C Γ Γ' → Prop where
   | nil {Γ : Ctx} : Unbounded (.nil : Prog C Γ Γ) .nil
   | bottom {Γ : Ctx} : Unbounded (diverges : Prog C Γ Γ) Prog.recBase
@@ -189,7 +193,8 @@ inductive Unbounded : {Γ Γ' : Ctx} → Prog C Γ Γ' → Prog C Γ Γ' → Pro
 `measured_by`): for each function and each value `r` of its measure, the
 diamond contract of a frame entered where the measure is `r`, whose calls have
 the callee's diamond contract with `measure < r` added to its `requires`.
-`sol_symex_rec` and `rec_contract` prove it as they prove a `RecContract`. -/
+`sol_symex_rec` (under `at_literals`, `Frames.lean`) and `rec_contract` prove it
+as they prove a `RecContract`. -/
 structure RecGroup.Measured {ι : Type} {n : Nat} (F : RecGroup C ι n) (μ : ι → Mutability) :
     Prop where
   defined : F.Defined
