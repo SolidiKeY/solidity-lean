@@ -215,9 +215,15 @@ theorem fnPure_encodeCall_height_step (C : Contract) (Γ : ECtx) (f : String)
     (ih : ∀ a, a.nodes < (RawExpr.call f (head :: args)).nodes → ∀ b,
       fnPure C Γ a = .ok b → ElabCallHeight.height b ≤ k * ElabCallHeight.height a)
     (h : fnPure C Γ (.call f (head :: args)) = .ok out) :
-    ElabCallHeight.height out ≤ k * ElabCallHeight.height (.call f (head :: args)) :=
-  FreshBounds.fnPure_encodeCall_height_step C Γ ⟨FreshBounds.encodeCallArg_height, encodeCallActual_height⟩
-    f head args out k hk hf ih h
+    ElabCallHeight.height out ≤ k * ElabCallHeight.height (.call f (head :: args)) := by
+  have hb := fnPure_encodeCall_limit C Γ f head args out
+    (k * (ElabCallHeight.heights (head :: args) + 2)) hf (by
+      intro a hn hh b eb
+      exact Nat.le_trans (ih a hn b eb) (Nat.mul_le_mul_left k hh)) h
+  have hfEq : f = "abi.encodeCall" := by simpa only [beq_iff_eq] using hf
+  have hc : ElabCallHeight.cost f = 4 := by rw [hfEq]; rfl
+  simp only [ElabCallHeight.height, hc, Nat.mul_add] at hb ⊢
+  omega
 
 /-- Every nonempty call branch transports the weighted-height induction bound. -/
 theorem fnPure_call_height_step (C : Contract) (Γ : ECtx) (f : String)
@@ -1422,5 +1428,76 @@ theorem fnStmt_entry_bytes_narrow_stmtHeight_fresh [FreshNames]
   have := fnStmt_entry_stmtHeight_fresh C Γf s f entry
   have := bytesStmt_narrow_stmtHeight_fresh C Γb Γn unc f mid out bytes narrow
   omega
+
+/-! Controls: the step bounds and the whole-stage bound on runs that succeed. -/
+
+section Controls
+
+private def controlContract : Contract :=
+  { vars := [], funs := [("handler", { params := [("x", .prim .uint)], body := [] }),
+      ("ping", { params := [], body := [] })] }
+
+private def controlArgs (receiver : RawExpr) : List RawExpr :=
+  [.field receiver "handler", .num 7]
+
+private theorem controlCall_run :
+    fnPure controlContract [] (.call callValueName (controlArgs (.name "this"))) =
+      .ok (.call callValueName (controlArgs (.env .selfAddress))) := by
+  have receiver : extMember? controlContract [] (.field (.name "this") "handler") =
+      some (.env .selfAddress, "handler") := rfl
+  unfold controlArgs
+  rw [fnPure_callValue controlContract [] callValueName _ _ (by decide) (by decide) (by decide)]
+  simp only [receiver, (fnPure_other controlContract []).2.2.2,
+    (fnPure_other controlContract []).1, List.mapM_cons, List.mapM_nil, pure_bind] <;> rfl
+
+/-- The call step holds on a call through `this.handler`, whose receiver is rewritten. -/
+example : ElabCallHeight.height (.call callValueName (controlArgs (.env .selfAddress))) ≤
+    12 * ElabCallHeight.height (.call callValueName (controlArgs (.name "this"))) :=
+  fnPure_call_height_step controlContract [] callValueName _ _ _
+    (fun a _ => fnPure_weighted_height controlContract [] a) controlCall_run
+
+/-- The ABI step holds on `abi.encodeCall(this.ping, ())`, which succeeds. -/
+example :
+    let source := RawExpr.call "abi.encodeCall" [.field (.name "this") "ping", .tuple []]
+    let out := RawExpr.call "abi.encodeCall" [.field (.env .selfAddress) "ping", .tuple []]
+    fnPure controlContract [] source = .ok out ∧
+      ElabCallHeight.height out ≤ 12 * ElabCallHeight.height source := by
+  intro source out
+  have receiver : extMember? controlContract [] (.field (.name "this") "ping") =
+      some (.env .selfAddress, "ping") := rfl
+  have types : encodeCallTypes? controlContract [] (.field (.name "this") "ping") = some [] := rfl
+  have run : fnPure controlContract [] source = .ok out := by
+    rw [fnPure_encodeCall controlContract [] _ _ _ (by decide)]
+    simp only [receiver, types, (fnPure_other controlContract []).2.2.2, pure_bind] <;> rfl
+  exact ⟨run, fnPure_encodeCall_height_step controlContract [] _ _ _ out 12 (by decide) (by decide)
+    (fun a _ => fnPure_weighted_height controlContract [] a) run⟩
+
+/-- The whole function stage runs its `#callValue` branch, then the byte and narrow
+passes, and its bound applies to the resulting statement. -/
+example :
+    let source := RawStmt.call (.name callValueName) (controlArgs (.name "this"))
+    let out := RawStmt.call (.name callValueName) (controlArgs (.env .selfAddress))
+    bytesStmt controlContract [] out = .ok out ∧
+      out.mapExprsM (narrowPure controlContract false []) = .ok out ∧
+      ElabV2.stmtHeight out ≤ 2112 * ElabV2.stmtHeight source + 1703 := by
+  intro source out
+  have bytes : bytesStmt controlContract [] out = .ok out := by
+    simp only [out, controlArgs, bytesStmt, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil,
+      bytesPure_field controlContract [] _ "handler" (by decide),
+      (bytesPure_other controlContract []).1, (bytesPure_other controlContract []).2.1,
+      (bytesPure_other controlContract []).2.2.2, pure_bind] <;> rfl
+  have narrow : out.mapExprsM (narrowPure controlContract false []) = .ok out := by
+    simp only [out, controlArgs, RawStmt.mapExprsM, List.mapM_cons, List.mapM_nil,
+      narrowPure_field, (narrowPure_other controlContract false []).1,
+      (narrowPure_other controlContract false []).2.1,
+      (narrowPure_other controlContract false []).2.2.2.1, pure_bind] <;> rfl
+  refine ⟨bytes, narrow, fnStmt_entry_bytes_narrow_stmtHeight_fresh controlContract [] [] []
+    false source out out out ?_ bytes narrow⟩
+  change (do
+    let e ← fnPure controlContract [] (.call callValueName (controlArgs (.name "this")))
+    pure (RawStmt.call (.name callValueName) (match e with | .call _ as => as | _ => _))) = _
+  rw [controlCall_run] <;> rfl
+
+end Controls
 
 end Solidity.ElabV3
