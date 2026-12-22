@@ -37,7 +37,9 @@ def solkeyTacletsDerived : Prop :=
       [spec[Solkey.Taclets.Calls]{specFileLevelEnumAndStruct}]) [] ∧
   Settled Solkey.Taclets.EvaluationOrder.problems [] ∧
   Settled Solkey.Taclets.Expressions.problems
-    [Solkey.Taclets.Expressions.unprovableStorageShortCircuitMutation.problem] ∧
+    [Solkey.Taclets.Expressions.unprovableStorageShortCircuitMutation.problem,
+     Solkey.Taclets.Expressions.unprovableShiftLeftKeepsWideValue.problem,
+     Solkey.Taclets.Expressions.unprovableZeroPowerWideExponent.problem] ∧
   Settled (Solkey.Taclets.Loops.problems ++
       [spec[Solkey.Taclets.Loops]{invariantQuantifiedOverUintPrefix}])
     [Solkey.Taclets.Loops.invariantClosedFormSum.problem,

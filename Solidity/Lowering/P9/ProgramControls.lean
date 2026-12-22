@@ -29,8 +29,7 @@ theorem derived_callsOK (fixed : Roadmap.Fixed) :
 theorem allowed_nonempty : ∃ d ∈ [declaration], (d.fnSig resolution.env).isSome = true :=
   ⟨declaration, List.mem_singleton.mpr rfl, rfl⟩
 
-/-- It is the derived certificate, rather than a hand-written certificate,
-that now supplies source progress. -/
+/-- The derived certificate supplies source progress. -/
 theorem checked_not_stuck (fixed : Roadmap.Fixed) (n : Nat) :
     NS (Source.evalE (glob fixed) caller n call) :=
   Source.evalE_callFrag_ns (derived_callsOK fixed) caller rfl n call

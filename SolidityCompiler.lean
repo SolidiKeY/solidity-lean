@@ -637,7 +637,7 @@ import Solidity.Semantics.Panic.Run.RunTests
 import Solidity.Semantics.Panic.Run.Tests
 import Solidity.Semantics.Panic.Run.UpdateTests
 import Solidity.Semantics.RecursiveStorage
-import Solidity.Site.Playground.LoopReturn
+import Solidity.Site.Playground.GoalProof.Commutes
 import Solidity.SolcValidation.IrCensus
 import Solidity.SolcValidation.IrEvalFuel
 import Solidity.SolcValidation.IrHex
@@ -662,11 +662,17 @@ import Solidity.Taclets.Calls.Report
 import Solidity.Taclets.Calls.Settled
 import Solidity.Taclets.EvaluationOrder.Report
 import Solidity.Taclets.EvaluationOrder.Settled
+import Solidity.Taclets.Expressions.Report
 import Solidity.Taclets.Loops.Report
+import Solidity.Taclets.Memory.Report
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
+import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
+import Solidity.Taclets.Storage.DerivedSpec
+import Solidity.Taclets.Storage.Report
+import Solidity.Taclets.StorageArrays.Report
 import Solidity.Theory.Progress.Program
 import Solidity.Tools.DiffTest
 import Solidity.Tools.FastMode.Engine

@@ -1,6 +1,6 @@
 import Solidity.Lowering.V07.UnsignedQuotRemGuard
 
-/-! Shared operational guard lemma for G16 scalar families. It preserves the published panic bytes, without asserting rollback or a session projection. -/
+/-! Shared operational guard lemma for the scalar arithmetic families. It preserves the published panic bytes, without asserting rollback or a session projection. -/
 namespace Solidity.Lowering.G16.PanicGuard
 
 /-- The existing intrinsic panic statement at the existing Source panic code. -/
