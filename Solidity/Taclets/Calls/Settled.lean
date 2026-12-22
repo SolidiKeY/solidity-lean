@@ -3,16 +3,12 @@ import Solidity.Taclets.Calls.Derived1
 import Solidity.Taclets.Calls.Derived2
 import Solidity.Taclets.Calls.Refuted
 
-/-!
-# solkey's `taclets/Calls.sol`, settled
-
-Every obligation of `Solkey.Taclets.Calls.problems`, then the `ensures` of
+/-! Every obligation of `Solkey.Taclets.Calls.problems`, then the `ensures` of
 `specFileLevelEnumAndStruct`, is derived (`Derived1.lean`, `Derived2.lean`),
 except `bitXorAverage`, which is refuted (`Refuted.lean`); the chain follows the
 order of `problems`.  The `Calls` conjunct of `Solidity.Goals.solkeyTacletsDerived`
 still lists nothing refuted, so it is not met until that list holds
-`bitXorAverage.problem`, which this theorem then gives.
--/
+`bitXorAverage.problem`, which this theorem then gives. -/
 
 namespace Solidity.Taclets.Calls
 
