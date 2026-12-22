@@ -6,3 +6,7 @@
 | `Examples/ElabTotal/ModifiedCallbackAssemblyV2.lean` | Control instantiating the whole-knot arm assembly at the measured modified knot. |
 | `Syntax/Elab/ModifiedCallbackClosureV2/Stratified.lean` | Fixed point of a callback functional from one premise on the functional: exact agreement below a query's level and refinement at it refine the query. Least fixed point at each level; a recursion that does not return is the refusal `diverged`, so no termination is claimed. |
 | `Correctness/Elab/ModifiedCallbackClosureV2/Refine.lean` | Refinement of complete elaborator runs up to one designated refusal, its congruences and the `up_run` tactic. |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Hoist.lean` | The hoisting arm and its helpers refine with their callbacks. |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Helpers.lean` | The dispatch, call, tuple and self-call helpers refine with their producers; an inlined self-call needs exact agreement, since its refusal is caught. |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Call.lean` | The call arm refines with its dispatch callbacks, given exact agreement on the callee's body. |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Stmt.lean` | The statement arm refines with its callbacks. |
