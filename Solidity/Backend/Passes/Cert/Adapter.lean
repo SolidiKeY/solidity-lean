@@ -13,18 +13,23 @@ The adapter takes the missing session-to-frame step as an explicit record,
 `FrameStep I C Γ Δ`: a certified pass from `I.lang` to `intrinsic C Γ Δ`,
 defined on every `I.ofWorld w`, whose outputs the checked entry compiles.
 From it, `FrameStep.compilation` is a `Roadmap.Compilation I (machineV2 C Γ)`
-whose `pass` is `Pass.comp step backendPass` and whose `cert` is
-`Cert.comp step.cert backendCert`. No `FrameStep` is constructed here. Its
-`cert.need_ok` must establish the compiler's `Compilation.Input` (the
-target's `Forward`, `Source.Admits`) at every allowed session environment,
-so it is the real remaining obligation, not a weakening.
+whose `pass` is `Pass.comp step backendPass` and whose `cert` is the
+`Cert.comp` fold of the step's certificate and the backend's (`FrameStep.certs`).
+
+**Its scope is narrow.** `machineV2` observes one frame, so a `FrameStep`
+exists only for an `I` whose admitted runs show no deployment, and none exists
+for the concrete `IntrinsicSession.spec` (`SessionGap.lean`). The record is a
+conditional adapter, not the obligation left for sessions: those need an
+assembly language that runs sessions, for which `CertList.compilation` is the
+general constructor.
 -/
 namespace Solidity.Backend.Passes.Cert
 
 open Solidity.Evm
 open Solidity.Roadmap (Event Outcome Lang Pass Cert IntrinsicSpec)
+open Solidity.Roadmap.G49Final (CertList)
 
-/-- The session-to-frame step the chain still needs: a certified pass into
+/-- A session-to-frame step, assumed as a record: a certified pass into
 the checked entry's language, total on `I`'s worlds, onto compiled programs. -/
 structure FrameStep (I : IntrinsicSpec) (C : Contract) (Γ Δ : Ctx) where
   pass : Pass I.lang (intrinsic C Γ Δ)
@@ -38,15 +43,15 @@ variable {I : IntrinsicSpec} {C : Contract} {Γ Δ : Ctx}
 def FrameStep.chain (s : FrameStep I C Γ Δ) : Pass I.lang (machineV2 C Γ) :=
   Pass.comp s.pass backendPass s.closed
 
-/-- **The adapter**: a `Roadmap.Compilation` whose certificate is
-`Cert.comp` of the step's and `backendCert`. -/
+/-- The step's certificate, then the backend's, one per transformation. -/
+noncomputable def FrameStep.certs (s : FrameStep I C Γ Δ) : CertList s.chain :=
+  .cons s.cert backendCerts s.closed
+
+/-- **The adapter**: a `Roadmap.Compilation` whose certificate is the fold of
+the listed ones. -/
 noncomputable def FrameStep.compilation (s : FrameStep I C Γ Δ) :
-    Solidity.Roadmap.Compilation I (machineV2 C Γ) where
-  compile w := (FrameStep.chain s).run (I.ofWorld w) (s.dom w)
-  pass := FrameStep.chain s
-  dom := s.dom
-  agrees _ := rfl
-  cert := Cert.comp s.cert backendCert s.closed
+    Solidity.Roadmap.Compilation I (machineV2 C Γ) :=
+  s.certs.compilation s.dom
 
 /-- The compiled world is the checked entry's code for the step's program,
 lifted, for the worlds the entry admits. -/

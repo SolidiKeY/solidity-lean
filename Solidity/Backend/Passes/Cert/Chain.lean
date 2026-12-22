@@ -1,11 +1,13 @@
 import Solidity.Backend.Passes.Cert.Compile
 import Solidity.Backend.Passes.Cert.Lift
+import Solidity.Roadmap.G49Final.CertList
 
 /-!
 # The backend certificate chain
 
 `backendPass` is `compilePass` followed by `liftPass` (`Pass.comp`; lifting
-is total, so the closure obligation is trivial) and `backendCert` is
+is total, so the closure obligation is trivial). `backendCerts` lists their
+certificates and `backendCert` is the list's fold,
 `Cert.comp compileCert liftCert`. Its type is
 `Cert (backendPass : Pass (intrinsic C Γ Δ) (machineV2 C Γ))`.
 
@@ -15,9 +17,9 @@ session-level environments, resources and hash premises. `intrinsic` has
 none of these: one world per environment, `Res := Unit`, every environment
 allowed, and a partial domain (`Source.Compiles`). No `IntrinsicSpec` can
 have it as its `lang`. `Adapter.lean` closes the gap given an explicit
-session-to-frame step (`FrameStep`), which no module constructs yet. The
-other remaining parts of ab10 are the Lowering/P8b and Execution passes and
-rewiring G49Final. `backend_run` shows the composed pass emits
+session-to-frame step (`FrameStep`), and `SessionGap.lean` shows that the
+concrete `IntrinsicSession.spec` has none. `Optimize.lean` puts the optimizer's
+stages in front of this chain. `backend_run` shows the composed pass emits
 the checked entry's own code, lifted. `backend_refines` is what the
 certificate gives for one program (`Cert.refines`). `nil_compiles` shows the
 domain is inhabited. No world satisfying `Admits` is exhibited here.
@@ -26,6 +28,7 @@ namespace Solidity.Backend.Passes.Cert
 
 open Solidity.Evm Solidity.Evm.Compiler
 open Solidity.Roadmap (Event Outcome Prefix Lang Pass Cert RefinesUnder)
+open Solidity.Roadmap.G49Final (CertList)
 open Solidity.Backend.InternalFlow.RuntimeFrame
 
 variable {C : Contract} {Γ Δ : Ctx}
@@ -34,9 +37,17 @@ variable {C : Contract} {Γ Δ : Ctx}
 def backendPass : Pass (intrinsic C Γ Δ) (machineV2 C Γ) :=
   Pass.comp compilePass liftPass fun _ _ => trivial
 
+/-- The backend's certificates, one per transformation. -/
+noncomputable def backendCerts : CertList (backendPass (C := C) (Γ := Γ) (Δ := Δ)) :=
+  .cons compileCert (.one liftCert) fun _ _ => trivial
+
 /-- **The composed backend certificate**: `Cert.comp` of the per-pass ones. -/
 def backendCert : Cert (backendPass (C := C) (Γ := Γ) (Δ := Δ)) :=
   Cert.comp compileCert liftCert fun _ _ => trivial
+
+/-- It is the list's fold. -/
+theorem backendCerts_cert :
+    (backendCerts (C := C) (Γ := Γ) (Δ := Δ)).cert = backendCert := rfl
 
 /-- The composed pass emits the accepted result's code, lifted, for the
 worlds the entry admits. -/
