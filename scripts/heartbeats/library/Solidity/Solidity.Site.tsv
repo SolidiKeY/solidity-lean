@@ -4,7 +4,9 @@ Playground	2287	c06a57018b78f631
 Playground.Compose	58	c06a57018b78f631
 Playground.CoveredRetry	221033	c06a57018b78f631
 Playground.Examples	663
+Playground.GoalProof.Checks	1086	c06a57018b78f631
 Playground.GoalProof.Commutes	6918	c06a57018b78f631
+Playground.GoalProof.RenameClean	10491	c06a57018b78f631
 Playground.GoalProof.RenameUnroll	24068	c06a57018b78f631
 Playground.LoopReturn	2813	c06a57018b78f631
 Playground.LoopReturnClosed	72	c06a57018b78f631
