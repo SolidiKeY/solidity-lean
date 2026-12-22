@@ -124,7 +124,7 @@ theorem checked_write {Γ : Ctx} {σ : State Ledger Γ} {d w : Sym Ledger Γ} {s
   obtain ⟨s', hs', hr⟩ := Sym.covers_sound hc hs hf
   exact ⟨s', hs', .write ⟨s', .head _, hr⟩ h⟩
 
-/-- A read of a location the comparison says meets the frame is not kept by it. -/
+/-- A location the comparison says meets the frame is not outside it. -/
 theorem met_not_outside {Γ : Ctx} {σ : State Ledger Γ} {d w : Sym Ledger Γ}
     {s : CallFrames.Shape} {r : SRef Ledger (.prim .uint)} (hm : d.meets w = true)
     (hs : w.shape σ = some s) (hf : s.Fits r) :

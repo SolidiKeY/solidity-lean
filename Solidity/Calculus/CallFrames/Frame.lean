@@ -1,4 +1,5 @@
 import Solidity.Calculus.CallFrames.LocSet
+import Solidity.Calculus.TermLaws.Storage
 
 /-!
 # The frame of a location set
@@ -19,37 +20,13 @@ variable {C : Contract} {Γ : Ctx}
 
 /-! ## Saves -/
 
-/-- Two typed paths whose labels part, part (`Path.Diverges`). -/
-theorem diverges_of_partL : {T U W : Ty} → (p : Path T U) → (q : Path T W) →
-    PartL p.labels q.labels → Path.Diverges p q
-  | _, _, _, .nil, q, h => by rw [Path.labels_nil] at h; exact h.elim
-  | _, _, _, .field hf p, .nil, h | _, _, _, .at _ p, .nil, h | _, _, _, .atF _ p, .nil, h
-  | _, _, _, .key _ p, .nil, h => by
-    simp only [Path.labels_nil, Path.labels_field, Path.labels_at, Path.labels_atF,
-      Path.labels_key, PartL] at h
-  | _, _, _, @Path.field s f T U hf p, @Path.field _ g T' _ hg q, h => by
-    rw [Path.labels_field, Path.labels_field] at h
-    by_cases e : f = g
-    · subst e
-      have hT : T = T' := Option.some.inj (hf.symm.trans hg)
-      subst hT
-      exact .fieldIn hf (diverges_of_partL p q (h.resolve_left fun h => h rfl))
-    · exact .field hf hg p q e
-  | _, _, _, .at i p, .at j q, h => by
-    rw [Path.labels_at, Path.labels_at] at h
-    by_cases e : i = j
-    · subst e; exact .atIn i (diverges_of_partL p q (h.resolve_left fun h => h rfl))
-    · exact .at p q e
-  | _, _, _, .atF i p, .atF j q, h => by
-    rw [Path.labels_atF, Path.labels_atF] at h
-    by_cases e : i = j
-    · subst e; exact .atFIn i (diverges_of_partL p q (h.resolve_left fun h => h rfl))
-    · exact .atF p q e
-  | _, _, _, .key i p, .key j q, h => by
-    rw [Path.labels_key, Path.labels_key] at h
-    by_cases e : i = j
-    · subst e; exact .keyIn i (diverges_of_partL p q (h.resolve_left fun h => h rfl))
-    · exact .key p q e
+/-- Parted labels are parted for the Theory. -/
+theorem diverges_of_partL : (l m : List Selector) → PartL l m → Theory.diverges l m = true
+  | a :: l, b :: m, h => by
+    simp only [Theory.diverges]
+    split
+    · next e => exact diverges_of_partL l m (h.resolve_left fun hn => hn e)
+    · rfl
 
 /-- The live length of an array, `0` at the other types: the part of a value
 a write below it keeps. -/
@@ -59,97 +36,12 @@ def size : {T : Ty} → SVal T → Nat
 
 /-- **A save strictly below a value keeps its length**: `values[i] = v;`
 keeps `values.length`. -/
-theorem size_saveM_below : {T U W : Ty} → (p : Path T U) → (q : Path T W) → (x x' : SVal T) →
-    (v : SVal U) → (∃ a t, p.labels = q.labels ++ a :: t) → x.saveM p v = some x' →
-    (x'.findM q).map size = (x.findM q).map size
-  | _, _, _, .nil, q, _, _, _, h, _ => by
-    obtain ⟨a, t, h⟩ := h
-    rw [Path.labels_nil] at h
-    exact absurd h.symm (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
-  | _, _, _, .field hf p, .nil, .struct fs, x', v, _, hs => by
-    simp only [SVal.saveM, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at hs
-    obtain ⟨_, _, rfl⟩ := hs
-    simp only [SVal.findM, Option.map_some, size]
-  | _, _, _, .at i p, .nil, .array e sh hn, x', v, _, hs => by
-    simp only [SVal.saveM] at hs
-    split at hs
-    · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at hs
-      obtain ⟨y, _, rfl⟩ := hs
-      simp only [SVal.findM, Option.map_some, size, List.length_take, List.length_set,
-        List.length_append, SVec.length_toList]
-      congr 1
-      omega
-    · simp only [reduceCtorEq] at hs
-  | _, _, _, .atF i p, .nil, .fixed e, x', v, _, hs => by
-    simp only [SVal.saveM] at hs
-    split at hs
-    · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at hs
-      obtain ⟨y, _, rfl⟩ := hs
-      simp only [SVal.findM, Option.map_some, size]
-    · simp only [reduceCtorEq] at hs
-  | _, _, _, .key k p, .nil, .map m d, x', v, _, hs => by
-    simp only [SVal.saveM] at hs
-    split at hs <;>
-    · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at hs
-      obtain ⟨y, _, rfl⟩ := hs
-      simp only [SVal.findM, Option.map_some, size]
-  | _, _, _, @Path.field s f T U hf p, @Path.field _ g T' _ hg q, .struct fs, x', v, h, hs => by
-    obtain ⟨a, t, h⟩ := h
-    rw [Path.labels_field, Path.labels_field, List.cons_append] at h
-    injection h with h₁ h₂
-    cases h₁
-    have hT : T = T' := Option.some.inj (hf.symm.trans hg)
-    subst hT
-    simp only [SVal.saveM, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at hs
-    obtain ⟨y, hy, rfl⟩ := hs
-    simp only [SVal.findM, SFields.get_set_same]
-    exact size_saveM_below p q _ _ v ⟨a, t, h₂⟩ hy
-  | _, _, _, .at i p, .at j q, .array e sh hn, x', v, h, hs => by
-    obtain ⟨a, t, h⟩ := h
-    rw [Path.labels_at, Path.labels_at, List.cons_append] at h
-    injection h with h₁ h₂
-    cases h₁
-    simp only [SVal.saveM] at hs
-    split at hs
-    · rename_i x0 hx
-      simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at hs
-      obtain ⟨y, hy, rfl⟩ := hs
-      have hl : i.1.toNat < (e.toList ++ sh.toList).length := (List.getElem?_eq_some_iff.mp hx).1
-      simp only [SVal.findM, SVec.toList_ofList, SList.toList_ofList, List.take_append_drop,
-        List.getElem?_set_self hl, hx]
-      exact size_saveM_below p q _ _ v ⟨a, t, h₂⟩ hy
-    · simp only [reduceCtorEq] at hs
-  | _, _, _, .atF i p, .atF j q, .fixed e, x', v, h, hs => by
-    obtain ⟨a, t, h⟩ := h
-    rw [Path.labels_atF, Path.labels_atF, List.cons_append] at h
-    injection h with h₁ h₂
-    cases h₁
-    simp only [SVal.saveM] at hs
-    split at hs
-    · rename_i x0 hx
-      simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at hs
-      obtain ⟨y, hy, rfl⟩ := hs
-      have hl : i.1.toNat < e.toList.length := (List.getElem?_eq_some_iff.mp hx).1
-      simp only [SVal.findM, SVec.toList_set, List.getElem?_set_self hl, hx]
-      exact size_saveM_below p q _ _ v ⟨a, t, h₂⟩ hy
-    · simp only [reduceCtorEq] at hs
-  | _, _, _, .key k p, .key j q, .map m d, x', v, h, hs => by
-    obtain ⟨a, t, h⟩ := h
-    rw [Path.labels_key, Path.labels_key, List.cons_append] at h
-    injection h with h₁ h₂
-    cases h₁
-    simp only [SVal.saveM] at hs
-    split at hs
-    · rename_i x0 hx
-      simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at hs
-      obtain ⟨y, hy, rfl⟩ := hs
-      simp only [SVal.findM, SMap.toList_ofList, Semantics.lookupBy_setBy_self, hx]
-      exact size_saveM_below p q _ _ v ⟨a, t, h₂⟩ hy
-    · rename_i hx
-      simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at hs
-      obtain ⟨y, hy, rfl⟩ := hs
-      simp only [SVal.findM, SMap.toList_ofList, Semantics.lookupBy_setBy_self, hx]
-      exact size_saveM_below p q _ _ v ⟨a, t, h₂⟩ hy
+theorem size_saveM {T U : Ty} {p : Path T U} {x x' : SVal T} {v : SVal U} (hp : p.labels ≠ [])
+    (h : x.saveM p v = some x') : size x' = size x := by
+  cases p with
+  | nil => exact absurd Path.labels_nil hp
+  | «at» i p => cases x; cases x'; exact SVal.saveM_at_n h
+  | field | atF | key => cases x; cases x'; rfl
 
 /-! ## The storage frame -/
 
@@ -176,37 +68,32 @@ theorem trans (h : FramedBy S st st₁) (h' : FramedBy S st₁ st₂) : FramedBy
 theorem save {U : Ty} {r : SRef C U} {v : SVal U} (hr : ∃ s ∈ S, s.Covers r)
     (h : st.save r v = some st₁) : FramedBy S st st₁ := by
   obtain ⟨s, hs, hroot, hsteps⟩ := hr
-  unfold Storage.save at h
-  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at h
-  obtain ⟨x, hx, rfl⟩ := h
-  rw [SVal.save_eq_saveM] at hx
   have key : ∀ {W : Ty} (q : SRef C W), (r.root = q.root → PartL r.path.labels q.path.labels) →
-      Storage.find (SFields.set st r.hroot x) q = st.find q := by
-    intro W q hq
-    unfold Storage.find
+      st₁.find q = st.find q := fun q hq => by
+    refine Storage.find_save_frame (diverges_of_partL _ _ ?_) h
+    simp only [SRef.labels, PartL]
     by_cases e : r.root = q.root
-    · obtain ⟨n, hn, p⟩ := r
-      obtain ⟨m, hm, q⟩ := q
-      cases e
-      have hT := Option.some.inj (hn.symm.trans hm)
-      subst hT
-      rw [SFields.get_set_same, SVal.find_eq_findM, SVal.find_eq_findM]
-      exact SVal.findM_saveM_diverges (diverges_of_partL p q (hq rfl)) _ v hx
-    · rw [SFields.get_set_ne _ _ _ e]
+    · exact Or.inr (hq e)
+    · exact Or.inl fun hc => e (Selector.root.inj hc)
   refine ⟨fun q hq => key q fun e => ?_, fun q hq => ?_⟩
   · exact partL_of_covers _ _ _ hsteps ((hq s hs).resolve_left fun hn => hn (hroot.trans e))
   · by_cases e : r.root = q.root
     · rcases part_or_above _ _ q.path.labels hsteps
-        (fun hc => hq s hs ⟨hroot.trans e, hc⟩) with hp | ha
+        (fun hc => hq s hs ⟨hroot.trans e, hc⟩) with hp | ⟨a, t, ha⟩
       · rw [key q fun _ => hp]
-      · obtain ⟨n, hn, p⟩ := r
+      · obtain ⟨x, hx, rfl⟩ := Storage.save_some h
+        obtain ⟨n, hn, p⟩ := r
         obtain ⟨m, hm, q⟩ := q
         cases e
-        have hT := Option.some.inj (hn.symm.trans hm)
-        subst hT
-        unfold Storage.find
-        rw [SFields.get_set_same, SVal.find_eq_findM, SVal.find_eq_findM]
-        exact size_saveM_below p q _ _ v ha hx
+        cases Option.some.inj (hn.symm.trans hm)
+        obtain ⟨p, rfl, hp⟩ := Path.split_of_labels q p ha
+        rw [SVal.save_eq_saveM] at hx
+        obtain ⟨y, y', hy, hy', hx'⟩ := SVal.saveM_append _ q p v hx
+        show ((SFields.get (SFields.set st hn x) hn).find q).map CallFrames.size =
+          ((st.get hn).find q).map CallFrames.size
+        rw [SFields.get_set_same, SVal.find_eq_findM, SVal.find_eq_findM,
+          SVal.findM_saveM _ q y' hx', hy]
+        exact congrArg some (size_saveM (hp ▸ List.cons_ne_nil _ _) hy')
     · rw [key q fun h => absurd h e]
 
 /-- An assignment at a covered location is framed. -/
@@ -221,21 +108,15 @@ theorem write {U : Ty} {r : SRef C U} {v : SVal U} (hr : ∃ s ∈ S, s.Covers r
 
 /-- `delete balances[a];` at a covered location is framed. -/
 theorem delete {U : Ty} {r : SRef C U} (hr : ∃ s ∈ S, s.Covers r)
-    (h : st.delete r = some st₁) : FramedBy S st st₁ := by
-  unfold Storage.delete at h
-  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-  obtain ⟨_, _, h⟩ := h
-  exact save hr h
+    (h : st.delete r = some st₁) : FramedBy S st st₁ :=
+  let ⟨_, _, h⟩ := Storage.delete_save h
+  save hr h
 
 /-- `values.push(v);` with `values` covered is framed. -/
 theorem push {E : Ty} {r : SRef C (.ref (.array E))} {val : SVal E → Option (SVal E)}
-    (hr : ∃ s ∈ S, s.Covers r) (h : st.push r val = some st₁) : FramedBy S st st₁ := by
-  unfold Storage.push at h
-  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-  obtain ⟨_, _, _, _, h⟩ := h
-  split at h
-  · exact save hr h
-  · cases h
+    (hr : ∃ s ∈ S, s.Covers r) (h : st.push r val = some st₁) : FramedBy S st st₁ :=
+  let ⟨_, h⟩ := Storage.push_save h
+  save hr h
 
 /-- `values.push()` as a place, with `values` covered, is framed. -/
 theorem pushPlace {E : Ty} {r : SRef C (.ref (.array E))} {n : PrimTy.uint.Denote}
@@ -244,13 +125,9 @@ theorem pushPlace {E : Ty} {r : SRef C (.ref (.array E))} {n : PrimTy.uint.Denot
 
 /-- `values.pop();` with `values` covered is framed. -/
 theorem pop {E : Ty} {r : SRef C (.ref (.array E))} {keep : Bool}
-    (hr : ∃ s ∈ S, s.Covers r) (h : st.pop keep r = some st₁) : FramedBy S st st₁ := by
-  unfold Storage.pop at h
-  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-  obtain ⟨_, _, h⟩ := h
-  split at h
-  · cases h
-  · exact save hr h
+    (hr : ∃ s ∈ S, s.Covers r) (h : st.pop keep r = some st₁) : FramedBy S st st₁ :=
+  let ⟨_, h⟩ := Storage.pop_save h
+  save hr h
 
 end FramedBy
 
