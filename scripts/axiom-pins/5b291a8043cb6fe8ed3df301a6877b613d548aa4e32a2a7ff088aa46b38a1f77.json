@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/EffectfulCallFrames.lean:Solidity.CallFrames.effectful_call_frames": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

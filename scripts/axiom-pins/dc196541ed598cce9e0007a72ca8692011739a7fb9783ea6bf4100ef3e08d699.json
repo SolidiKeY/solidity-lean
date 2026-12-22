@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/CallFrames/Transfer.lean:Solidity.Examples.CallFrames.Transfer.transfer_keeps": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
