@@ -15,6 +15,7 @@ AutoComplete	110027
 BitArith	26317
 Blocks	24176
 Budget	1788
+CallFrames.LocSet	9018	c06a57018b78f631
 CallFunctionAffine	4766
 CallFunctionBase	3522
 CallFunctionEmit	1329
@@ -191,6 +192,8 @@ FlattenTotality	183126
 FloorRegion	23448
 Fml	16739
 FunContract	68421
+GhostState.Syntax	11518	c06a57018b78f631
+GhostState.Types	13369	c06a57018b78f631
 Graft	103374
 HashComplete	23805
 HashKinds	160502
@@ -408,6 +411,8 @@ TermLib.Rules	107426
 TermSize	157992
 TermWk	14558
 TheoryRead	19581
+TotalRecursion.Basic	6160	c06a57018b78f631
+TotalRecursion.Unroll	5623	c06a57018b78f631
 TotalSpec.Basic	6954	c06a57018b78f631
 TotalSpec.Goal	406	c06a57018b78f631
 TraceReduction	1020

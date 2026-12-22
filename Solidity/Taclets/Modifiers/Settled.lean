@@ -1,13 +1,9 @@
 import Solidity.Taclets.Common.Settled
 import Solidity.Taclets.Modifiers.Derived
 
-/-!
-# solkey's `taclets/Modifiers.sol`, settled
-
-Every obligation of `Solkey.Taclets.Modifiers.problems` is derived
+/-! Every obligation of `Solkey.Taclets.Modifiers.problems` is derived
 (`Derived.lean`), none refuted: the `Modifiers` conjunct of
-`Solidity.Goals.solkeyTacletsDerived`, chained in the order of `problems`.
--/
+`Solidity.Goals.solkeyTacletsDerived`, chained in the order of `problems`. -/
 
 namespace Solidity.Taclets.Modifiers
 
