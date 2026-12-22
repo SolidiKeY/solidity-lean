@@ -4612,6 +4612,11 @@ import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
+import Solidity.Taclets.Storage.Derived1
+import Solidity.Taclets.Storage.Derived2
+import Solidity.Taclets.Storage.Derived3
+import Solidity.Taclets.Storage.DerivedSpec
+import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.StorageArrays.Derived1
 import Solidity.Taclets.StorageArrays.Derived2
 import Solidity.Taclets.StorageArrays.Derived3
