@@ -134,8 +134,9 @@ theorem Simple.kept_sound (he : Outside xs σ.env e) {p : PrimTy} {s : Simple C 
   | «local» i => exact keptLocal_sound he h
   | _ => rfl
 
-theorem lenU_eq {H : HTy} {a b : Heap H} 
-    (h : ∀ {R : RefTy} {E : Ty} (r : HRef H R) (x : ArrTy R E), b.len r x = a.len r x) {E : Ty} (r : HRef H (.array E)) : b.lenU r = a.lenU r := by
+theorem lenU_eq {H : HTy} {a b : Heap H}
+    (h : ∀ {R : RefTy} {E : Ty} (r : HRef H R) (x : ArrTy R E), b.len r x = a.len r x)
+    {E : Ty} (r : HRef H (.array E)) : b.lenU r = a.lenU r := by
   unfold Heap.lenU
   simp only [h r .dyn]
 

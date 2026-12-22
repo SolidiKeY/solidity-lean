@@ -76,7 +76,8 @@ abbrev accountsP {Γ : Ctx} : SPath Ledgers Γ (.ref (.mapping .uint (.ref accTy
   .loc (.root "accounts" rfl)
 
 /-- `i < n` -/
-abbrev clearCond : Val Ledgers ClearΓ .bool := ltU (loc (.there .here)) (loc (.there (.there .here)))
+abbrev clearCond : Val Ledgers ClearΓ .bool :=
+  ltU (loc (.there .here)) (loc (.there (.there .here)))
 
 /-- `bank.balances[i] = 0; i = i + 1;` -/
 abbrev clearBody : Prog Ledgers ClearΓ ClearΓ :=
@@ -122,10 +123,10 @@ abbrev nonceFact : Val Ledgers AliasΓ .bool :=
 /-! ## Memory
 
 `while (i < n) { xs[i] = 0; i = i + 1; }`, with
-`uint n; uint i; uint[] memory xs; uint[] memory ys; Acc memory p;`. -/
+`uint n; uint i; uint[] memory xs; uint[] memory ys; Account memory p;`. -/
 
 /-- The locals, the last first. -/
-abbrev MemΓ : Ctx := [.mem accTy, .mem (.array (.prim .uint)), .mem (.array (.prim .uint)),
+abbrev MemΓ : Ctx := [.mem (.struct "Account"), .mem (.array (.prim .uint)), .mem (.array (.prim .uint)),
   .val .uint, .val .uint]
 
 abbrev xsI : Idx MemΓ (.mem (.array (.prim .uint))) := .there (.there .here)
@@ -133,7 +134,8 @@ abbrev ysI : Idx MemΓ (.mem (.array (.prim .uint))) := .there .here
 abbrev memI : Idx MemΓ (.val .uint) := .there (.there (.there .here))
 
 /-- `i < n` -/
-abbrev memCond : Val Ledgers MemΓ .bool := ltU (loc memI) (loc (.there (.there (.there (.there .here)))))
+abbrev memCond : Val Ledgers MemΓ .bool :=
+  ltU (loc memI) (loc (.there (.there (.there (.there .here)))))
 
 /-- `xs[i] = 0; i = i + 1;` -/
 abbrev memBody : Prog Ledgers MemΓ MemΓ :=
@@ -148,9 +150,9 @@ def xsF : LoopFrame Ledgers MemΓ where
 def ysF : LoopFrame Ledgers MemΓ where
   mem := [⟨_, .at ysI, .index .dyn .any⟩]
 
-/-- `p.nonce == 1` -/
+/-- `p.balance == 1` -/
 abbrev memberFact : Val Ledgers MemΓ .bool :=
-  eqU (.readMem (.field (.var .here rfl) "nonce" rfl)) (num 1)
+  eqU (.readMem (.field (.var .here rfl) "balance" rfl)) (num 1)
 
 /-- `ys[0] == 1` -/
 abbrev elementFact : Val Ledgers MemΓ .bool :=

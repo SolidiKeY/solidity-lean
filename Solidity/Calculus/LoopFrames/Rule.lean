@@ -268,12 +268,14 @@ theorem loopFrameDiamond {Γ₂ Γ₀ : Ctx} (k : Nat) (a : LoopAnn C Γ) (I c :
   cases hd : d.evalT a.st with
   | error e =>
     rw [Val.lower_eval_error d a.st hd] at hglob
-    exact (hY.of_noExh hglob (Upd.exh_of_pushFree (by simp only [Upd.pushFree, Rhs.pushFree, Val.lower_pushFree, Bool.and_self]))).elim
+    exact (hY.of_noExh hglob (Upd.exh_of_pushFree
+      (by simp only [Upd.pushFree, Rhs.pushFree, Val.lower_pushFree, Bool.and_self]))).elim
   | ok dv =>
   cases hc : c.evalT a.st with
   | error e =>
     rw [Val.lower_eval_ok d a.st hd, Val.lower_eval_error c a.st hc] at hglob
-    exact (hY.of_noExh hglob (Upd.exh_of_pushFree (by simp only [Upd.pushFree, Rhs.pushFree, Val.lower_pushFree, Bool.and_self]))).elim
+    exact (hY.of_noExh hglob (Upd.exh_of_pushFree
+      (by simp only [Upd.pushFree, Rhs.pushFree, Val.lower_pushFree, Bool.and_self]))).elim
   | ok cv =>
   have hdl : (Rhs.val (p := .uint) d.lower).eval a.st =
       some (LTy.VDen.ofT (H := a.st.H) (.val .uint) dv) := by
@@ -334,7 +336,8 @@ theorem loopFrameDiamond {Γ₂ Γ₀ : Ctx} (k : Nat) (a : LoopAnn C Γ) (I c :
             ((d.lower.eval τ₀).bind fun _ => some τ₀.globG).bind fun g =>
               (c.lower.eval τ₀).bind fun _ => some g := rfl
         rw [Val.lower_eval_error d τ₀ hdx] at hglob'
-        exact (hY'.of_noExh hglob' (Upd.exh_of_pushFree (by simp only [Upd.pushFree,
+        exact (hY'.of_noExh hglob' (Upd.exh_of_pushFree
+      (by simp only [Upd.pushFree,
           Rhs.pushFree, Val.lower_pushFree, Bool.and_self]))).elim
       | ok x =>
         have hd₂ : (d.up.up (t := .val .bool)).evalT
