@@ -3,8 +3,8 @@ import Solidity.Calculus.CloseFrame
 /-! # A fixed matrix in memory
 
 `MemMatrix μ m row cell`: the memory `μ` holds at `m` an `E[n]` of `p[k]` rows, row `i`
-the object `row i`, whose element `j` is `cell i j`.  Rows may be shared: a write to an
-element then changes it in every row that is the same object. -/
+the object `row i`, whose element `j` is `cell i j`.  No row is `m` itself, but rows may be
+shared: a write to an element then changes it in every row that is the same object. -/
 
 namespace Solidity.FixedMatrix
 

@@ -20,14 +20,6 @@ structure StorageMatrix (st : Storage C) (r : SRef C (.ref R)) (a : ArrTy R (.re
   live : ∀ i, i.1.toNat < n → st.checkIndex r (.arr a) i = some ()
   cells : ∀ i j, i.1.toNat < n → j.1.toNat < k → st.find (cellRef r a i j) = some (.prim (cell i j))
 
-/-- A save returns where the storage reads. -/
-theorem save_of_find {st : Storage C} {U : Ty} {r : SRef C U} {y : SVal U}
-    (h : st.find r = some y) (v : SVal U) : ∃ st', st.save r v = some st' := by
-  rw [Storage.find, SVal.find_eq_findM] at h
-  obtain ⟨x, hx⟩ := SVal.saveM_of_findM _ _ h v
-  exact ⟨_, by simp only [Storage.save, SVal.save_eq_saveM, hx, Option.bind_eq_bind,
-    Option.bind_some]; rfl⟩
-
 theorem cellRef_fixed (r : SRef C (.ref (MatTy p n k))) (i j : PrimTy.uint.Denote) :
     cellRef r .fixed i j = r.append (.atF i (.atF j .nil)) := by
   simp only [cellRef, SRef.index, SRef.append, Path.index, Path.append_assoc, Path.append_atF,
@@ -89,7 +81,7 @@ theorem write (h : StorageMatrix st r a n cell) {i j : PrimTy.uint.Denote} (hi :
     (hj : j.1.toNat < k) (v : p.Denote) :
     ∃ st', st.write (cellRef r a i j) (.prim v) = some st' ∧
       StorageMatrix st' r a n (fun i' j' => if i' = i ∧ j' = j then v else cell i' j') := by
-  obtain ⟨st', hs⟩ := save_of_find (h.cells i j hi hj) (.prim v)
+  obtain ⟨st', hs⟩ := Storage.save_of_find (h.cells i j hi hj) (.prim v)
   refine ⟨st', hs, fun i' hi' => ?_, fun i' j' hi' hj' => ?_⟩
   · rw [Storage.checkIndex_save_frame _ _ ?_ hs, h.live i' hi']
     simp only [cellRef, labels_index, List.append_assoc]
@@ -161,7 +153,7 @@ theorem delete_matrix (st : Storage C) (r : SRef C (.ref (MatTy p n k)))
     (ht : r.path.total = true) :
     ∃ st' cell, st.delete r = some st' ∧ StorageMatrix st' r .fixed n cell := by
   obtain ⟨w, hw⟩ := Option.ne_none_iff_exists'.1 (Storage.find_ne_none_total st r ht)
-  obtain ⟨st', hs⟩ := save_of_find hw w.defaultOf
+  obtain ⟨st', hs⟩ := Storage.save_of_find hw w.defaultOf
   obtain ⟨cell, hc⟩ := holds_of_value w.defaultOf
   exact ⟨st', cell, by simp only [Storage.delete, hw, Option.bind_eq_bind, Option.bind_some, hs],
     storageMatrix_fixed (Storage.find_save_same hs) hc⟩
@@ -171,7 +163,7 @@ theorem write_matrix {st : Storage C} {r : SRef C (.ref (MatTy p n k))}
     {x w : SVal (.ref (MatTy p n k))} (hx : st.find r = some x)
     {cell : PrimTy.uint.Denote → PrimTy.uint.Denote → p.Denote} (h : Holds w cell) :
     ∃ st', st.write r w = some st' ∧ StorageMatrix st' r .fixed n cell := by
-  obtain ⟨st', hs⟩ := save_of_find hx (x.overlay w)
+  obtain ⟨st', hs⟩ := Storage.save_of_find hx (x.overlay w)
   refine ⟨st', by
     show ((st.find r).bind fun c => st.save r (c.overlay w)) = _
     rw [hx, Option.bind_some, hs], storageMatrix_fixed (Storage.find_save_same hs) ?_⟩
