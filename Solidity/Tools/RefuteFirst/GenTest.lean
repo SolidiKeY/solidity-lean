@@ -3,7 +3,7 @@ import Solidity.Tools.RefuteFirst.Gen
 /-!
 # Testers built by hand
 
-A planted falsehood for each combinator and each family of values, beside true statements:
+A planted falsehood for each combinator and each generator of `Gen`, beside true statements:
 `true` says that `Tester.check` refuted it. The last test tells an instance that held from
 one with an untested part.
 -/
@@ -32,6 +32,29 @@ def refutes {p : Prop} (t : Tester p) : Bool := (t.check 1 200 6).witness.isSome
   refutes (p := ∀ v : PrimTy.bool.Denote, v = true) (.all fun v => .leaf (@Eq Bool v true)),
   refutes (p := ∀ (H : HTy) (_ : Heap H), H.length ≤ 2) (.all fun _ => .all fun _ => .leaf _),
   refutes (p := ∀ xs : List Nat, xs.reverse.reverse = xs) (.all fun _ => .leaf _)]
+
+/-- Whether 200 cases refute that all values of `α` print the same. -/
+def varies (α : Type) [Arb α] : Bool :=
+  refutes (p := ∀ a b : α, Arb.text a = Arb.text b) (.all fun _ => .all fun _ => .leaf _)
+
+/-- One state variable. -/
+def one : Contract := { vars := [("x", .prim .uint)] }
+/-- Three arrays in memory. -/
+def arrays : HTy := [.array (.prim .uint), .array (.prim .uint), .array (.prim .uint)]
+
+/-- info: [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true] -/
+#guard_msgs in
+#eval [varies Nat, varies Int, varies Bool, varies String, varies PrimTy, varies (Fin 4),
+  varies PrimTy.uint.Denote, varies PrimTy.int.Denote, varies (Nat × Bool), varies (Option Bool),
+  varies (List Nat), varies (Array Nat), varies Ty, varies RefTy, varies (Storage one),
+  varies (State one []), varies (HRef arrays (.array (.prim .uint)))]
+
+/-- info: [true, true, false] -/
+#guard_msgs in
+#eval [
+  varies (MVal arrays (.prim .uint)), varies (MVal arrays (.ref (.array (.prim .uint)))),
+  -- there is only one
+  varies Unit]
 
 /-- Numbers above 2, drawn with the proof. -/
 local instance : Arb {n : Nat // 2 < n} where

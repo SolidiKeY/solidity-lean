@@ -39,7 +39,8 @@ class Arb (α : Type) where
   text : α → String
 
 /-- What an equation of `α` compares. Values that print differently are different; different
-values may print the same, so equal prints refute nothing and do not show equality. -/
+values may print the same, so equal prints refute nothing and do not show equality: a `State`
+prints its storage only. -/
 class Obs (α : Type) where
   obs : α → String
 
