@@ -169,11 +169,27 @@ theorem Solkey.Taclets.NestedArrays.fixedMemoryMatrixIntoDynamicRows.proved :
     matrix_go []
     exact trivial
 
-/-- info: 'Solkey.Taclets.NestedArrays.fixedMatrixStorageToMemoryIsDeep.proved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/--
+info: 'Solkey.Taclets.NestedArrays.fixedMatrixStorageToMemoryIsDeep.proved' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
 #guard_msgs in #print axioms Solkey.Taclets.NestedArrays.fixedMatrixStorageToMemoryIsDeep.proved
-/-- info: 'Solkey.Taclets.NestedArrays.fixedMatrixMemoryToStorageIsDeep.proved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/--
+info: 'Solkey.Taclets.NestedArrays.fixedMatrixMemoryToStorageIsDeep.proved' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
 #guard_msgs in #print axioms Solkey.Taclets.NestedArrays.fixedMatrixMemoryToStorageIsDeep.proved
-/-- info: 'Solkey.Taclets.NestedArrays.fixedMatrixSharedMemoryRowsCopyApart.proved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/--
+info: 'Solkey.Taclets.NestedArrays.fixedMatrixSharedMemoryRowsCopyApart.proved' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
 #guard_msgs in #print axioms Solkey.Taclets.NestedArrays.fixedMatrixSharedMemoryRowsCopyApart.proved
-/-- info: 'Solkey.Taclets.NestedArrays.fixedMemoryMatrixIntoDynamicRows.proved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/--
+info: 'Solkey.Taclets.NestedArrays.fixedMemoryMatrixIntoDynamicRows.proved' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
 #guard_msgs in #print axioms Solkey.Taclets.NestedArrays.fixedMemoryMatrixIntoDynamicRows.proved
