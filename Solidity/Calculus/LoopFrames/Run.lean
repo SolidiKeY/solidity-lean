@@ -39,11 +39,13 @@ structure Fixed (σ₀ : State C Γ₀) (σ : State C Γ) : Prop where
   tx : σ.tx = σ₀.tx
   bal : σ.selfBalance = σ₀.selfBalance
 
+/-- Nothing known is true of any value. -/
 theorem AVal.true_unknown {H : HTy} : (t : LTy) → (v : t.TDenote C H) →
     AVal.True σ₀ t (AVal.unknown t) v
   | .val _, _ | .alias _, _ | .mem _, _ => fun _ h => by cases h
   | .old, _ | .oldNet, _ | .kint, _ => trivial
 
+/-- What is known of a value, over an equal heap typing. -/
 theorem AVal.True.heq {H H' : HTy} (hH : H' = H) {t : LTy} {x : AVal C Γ₀ t}
     {v : t.TDenote C H} {v' : t.TDenote C H'} (h : HEq v' v) (hx : x.True σ₀ t v) :
     x.True σ₀ t v' := by
@@ -51,6 +53,7 @@ theorem AVal.True.heq {H H' : HTy} (hH : H' = H) {t : LTy} {x : AVal C Γ₀ t}
 
 namespace Rep
 
+/-- Where the loop starts, every local is itself. -/
 theorem start (σ : State C Γ) : Rep σ AEnv.start σ.env := by
   intro t i
   cases t with
@@ -74,6 +77,7 @@ theorem forget {W : List (LTy × Nat)} {e : TEnv C H Γ} {e' : TEnv C H' Γ} (hH
   · rename_i hi
     exact (h t i).heq hH (ha t i (Nat.zero_le _) hi)
 
+/-- A declared local, known by its initial value. -/
 theorem push {t : LTy} {x : AVal C Γ₀ t} {v : t.TDenote C H} {e : TEnv C H Γ}
     (hx : x.True σ₀ t v) (h : Rep σ₀ ρ e) :
     Rep σ₀ (ρ.push x) (show TEnv C H (t :: Γ) from (v, e)) := by
@@ -82,6 +86,7 @@ theorem push {t : LTy} {x : AVal C Γ₀ t} {v : t.TDenote C H} {e : TEnv C H Γ
   | here => exact hx
   | there i => exact h u i
 
+/-- A local assigned, known by its new value. -/
 theorem set {t : LTy} (i : Idx Γ t) {x : AVal C Γ₀ t} {v : t.TDenote C H} {e : TEnv C H Γ}
     (hx : x.True σ₀ t v) (h : Rep σ₀ ρ e) : Rep σ₀ (ρ.set i x) (TEnv.set i v e) := by
   intro u j
@@ -98,6 +103,7 @@ theorem set {t : LTy} (i : Idx Γ t) {x : AVal C Γ₀ t} {v : t.TDenote C H} {e
   · rename_i htu
     rw [TEnv.get_set_ne i j v e fun hij => htu (Idx.ty_eq_of_toNat hij)]; exact h _ j
 
+/-- A scope entered: `{ uint x; … }` knows what is outside it. -/
 theorem under : {Δ : Ctx} → (h : Ext Γ Δ) → {e : TEnv C H Δ} → Rep σ₀ ρ (TEnv.drop h e) →
     Rep σ₀ (ρ.under h) e
   | _, .refl, _, hr => hr
@@ -111,10 +117,12 @@ section Paths
 
 variable {ρ : AEnv C Γ₀ Γ} {σ : State C Γ}
 
+/-- `msg.sender` is the same all through the loop. -/
 theorem envVal_fixed (hf : Fixed σ₀ σ) (k : EnvKey) : σ.envVal k = σ₀.envVal k := by
   unfold State.envVal
   rw [hf.tx, hf.bal]
 
+/-- A simple value reads what it did where the loop starts. -/
 theorem absSimple_sound (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) {p : PrimTy} {s : Simple C Γ p}
     {v : Simple C Γ₀ p} (h : absSimple ρ s = some v) : s.evalT σ = v.evalT σ₀ := by
   cases s with
@@ -126,6 +134,7 @@ theorem absSimple_sound (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) {p : Pr
     subst hk
     exact envVal_fixed hf k
 
+/-- A value found to be one read where the loop starts evaluates to it. -/
 theorem absVal_sound (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) {p : PrimTy} {e : Val C Γ p}
     {v : Simple C Γ₀ p} {x : p.Denote} (h : absVal ρ e = some v) (hx : e.evalT σ = .ok x) :
     x = v.evalT σ₀ := by
@@ -136,6 +145,7 @@ theorem absVal_sound (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) {p : PrimT
     exact absSimple_sound hr hf h
   | _ => cases h
 
+/-- The index computed for a value names what it evaluates to. -/
 theorem ofO_is (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) {p : PrimTy} {e : Val C Γ p}
     {x : p.Denote} (hx : e.evalT σ = .ok x) (v : Simple C Γ₀ p)
     (h : FKey.ofO (absVal ρ e) = .at v) : x = v.evalT σ₀ := by
@@ -156,6 +166,7 @@ theorem absSPath_sound (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) : {T : T
     · cases h
   | _, .loc l, _, _, hl, h => absLoc_sound hr hf l hl h
 
+/-- **The location computed for a path is where it resolves**, alias or not. -/
 theorem absLoc_sound (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) : {T : Ty} → (b : Loc C Γ T) →
     {l : FLoc C Γ₀ T} → {r : SRef C T} → absLoc ρ b = some l → b.resolveT σ = .ok r →
       l.At σ₀ r.labels
@@ -181,6 +192,7 @@ theorem absLoc_sound (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) : {T : Ty}
 
 end
 
+/-- The local computed for a memory path points to its object. -/
 theorem absMPath_sound (hr : Rep σ₀ ρ σ.env) {R : RefTy} {p : MPath C Γ (.ref R)}
     {r : HRef σ.H R} (h : p.mvalT σ = .ok r) {j : Idx Γ₀ (.mem R)} (hj : absMPath ρ p = some j) :
     ∃ r₀ : HRef σ₀.H R, (TEnv.get j σ₀.env : Option (HRef σ₀.H R)) = some r₀ ∧ r₀.id = r.id := by
@@ -192,6 +204,7 @@ theorem absMPath_sound (hr : Rep σ₀ ρ σ.env) {R : RefTy} {p : MPath C Γ (.
     · cases h
   | loc => cases hj
 
+/-- The object computed for a memory path names its identity. -/
 theorem absObj_sound (hr : Rep σ₀ ρ σ.env) {R : RefTy} {p : MPath C Γ (.ref R)}
     {r : HRef σ.H R} (h : p.mvalT σ = .ok r) : (absObj ρ p).Is σ₀ r.id := by
   cases p with
@@ -223,6 +236,7 @@ theorem absMLoc_sound (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) {T : Ty} 
     | any => trivial
     | «at» v => exact ofO_is hr hf hx v ho
 
+/-- The arguments of a call, known as the callee's parameters. -/
 theorem absArgs_sound (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) : {ps : Ctx} →
     (as : Args C Γ ps) → {a : TEnv C σ.H ps} → as.evalT σ = .ok a → Rep σ₀ (absArgs ρ as) a
   | _, .nil, _, _ => fun _ i => nomatch i
@@ -256,9 +270,11 @@ section Ops
 
 variable {ρ : AEnv C Γ₀ Γ} {σ : State C Γ} {F : LoopFrame C Γ₀}
 
+/-- The surroundings stay the same through a kept change. -/
 theorem Fixed.keeps {τ : State C Δ} (hf : Fixed σ₀ σ) (h : Keeps σ₀ F σ τ) : Fixed σ₀ τ :=
   ⟨h.tx.trans hf.tx, h.bal.trans hf.bal⟩
 
+/-- A frame of one storage location is one where the location is known. -/
 theorem oneStore_some {T : Ty} {l : Option (FLoc C Γ₀ T)} (h : oneStore l = some F) :
     ∃ l', l = some l' ∧ F = ⟨[⟨T, l'⟩], []⟩ := by
   simp only [oneStore, Option.map_eq_some_iff] at h
@@ -278,6 +294,7 @@ theorem keeps_mem {T : Ty} {m : FMem C Γ₀} {a : MAddr σ.H T} (ha : m.Is σ�
     Keeps σ₀ ⟨[], [m]⟩ σ (σ.withHeap hp) :=
   Keeps.withHeap σ (KeptMem.write List.mem_cons_self ha h)
 
+/-- `bank.total += v;` at a resolved place writes that place. -/
 theorem opStoreT_foot {p : PrimTy} {l : Option (FLoc C Γ₀ (.prim p))} (hF : oneStore l = some F)
     {op : BinOp} {r : SRef C (.prim p)} (hr : ∀ l', l = some l' → l'.At σ₀ r.labels)
     {v : p.Denote} {o : Out C σ.H Γ} (h : opStoreT σ op r v = .ok o) :
@@ -289,6 +306,7 @@ theorem opStoreT_foot {p : PrimTy} {l : Option (FLoc C Γ₀ (.prim p))} (hF : o
   cases h
   exact ⟨keeps_save hF hr (TRes.ofOpt_ok hs), fun _ _ => TLocAgree.refl _⟩
 
+/-- `p.balance += v;` at a resolved address writes that address. -/
 theorem opMemT_foot {p : PrimTy} {m : FMem C Γ₀} {op : BinOp} {a : MAddr σ.H (.prim p)}
     (ha : m.Is σ₀ a) {v : p.Denote} {o : Out C σ.H Γ} (h : opMemT σ op a v = .ok o) :
     Keeps σ₀ ⟨[], [m]⟩ σ o.st ∧ ∀ d W, TLocAgree d W σ.env o.st.env := by
@@ -299,6 +317,7 @@ theorem opMemT_foot {p : PrimTy} {m : FMem C Γ₀} {op : BinOp} {a : MAddr σ.H
   cases h
   exact ⟨keeps_mem ha (TRes.ofOpt_ok hs), fun _ _ => TLocAgree.refl _⟩
 
+/-- `bank.total++;` at a resolved place writes that place. -/
 theorem bumpStoreT_foot {p : PrimTy} {l : Option (FLoc C Γ₀ (.prim p))} (hF : oneStore l = some F)
     {op : IncDec} {r : SRef C (.prim p)} (hr : ∀ l', l = some l' → l'.At σ₀ r.labels)
     {o : Out C σ.H Γ} {w : p.Denote} (h : bumpStoreT σ op r = .ok (o, w)) :
@@ -310,6 +329,7 @@ theorem bumpStoreT_foot {p : PrimTy} {l : Option (FLoc C Γ₀ (.prim p))} (hF :
   cases h
   exact ⟨keeps_save hF hr (TRes.ofOpt_ok hs), fun _ _ => TLocAgree.refl _⟩
 
+/-- `p.balance++;` at a resolved address writes that address. -/
 theorem bumpMemT_foot {p : PrimTy} {m : FMem C Γ₀} {op : IncDec} {a : MAddr σ.H (.prim p)}
     (ha : m.Is σ₀ a) {o : Out C σ.H Γ} {w : p.Denote} (h : bumpMemT σ op a = .ok (o, w)) :
     Keeps σ₀ ⟨[], [m]⟩ σ o.st ∧ ∀ d W, TLocAgree d W σ.env o.st.env := by
@@ -320,6 +340,7 @@ theorem bumpMemT_foot {p : PrimTy} {m : FMem C Γ₀} {op : IncDec} {a : MAddr �
   cases h
   exact ⟨keeps_mem ha (TRes.ofOpt_ok hs), fun _ _ => TLocAgree.refl _⟩
 
+/-- A compound assignment writes the place its frame names. -/
 theorem storeT_foot (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) {p : PrimTy} {op : BinOp}
     {l : OpLoc C Γ p} (hF : footOp ρ l = some F) {v : p.Denote} {o : Out C σ.H Γ}
     (h : l.storeT σ op v = .ok o) :
@@ -357,6 +378,7 @@ theorem storeT_foot (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) {p : PrimTy
     obtain ⟨h₁, h₂⟩ := opMemT_foot (absMLoc_sound hr hf hb) h
     exact ⟨h₁, fun _ => h₂ _ _⟩
 
+/-- An increment writes the place its frame names. -/
 theorem bumpT_foot (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) {p : PrimTy} {op : IncDec}
     {l : OpLoc C Γ p} (hF : footOp ρ l = some F) {o : Out C σ.H Γ} {w : p.Denote}
     (h : l.bumpT σ op = .ok (o, w)) :
@@ -394,6 +416,7 @@ theorem bumpT_foot (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ) {p : PrimTy}
     obtain ⟨h₁, h₂⟩ := bumpMemT_foot (absMLoc_sound hr hf hb) h
     exact ⟨h₁, fun _ => h₂ _ _⟩
 
+/-- `values.push(v);` writes the whole array, its length with it. -/
 theorem push_foot {E : Ty} {b : SPath C Γ (.array E)} {v : Option (Src C Γ E)}
     (hF : oneStore (absSPath ρ b) = some F) (hr : Rep σ₀ ρ σ.env) (hf : Fixed σ₀ σ)
     {o : Out C σ.H Γ} (h : TRun.push b v σ = .ok o) :
@@ -439,6 +462,7 @@ end Ops
 
 /-! ## The theorem -/
 
+/-- A joined frame is known where both its parts are. -/
 theorem joinO_some {F G : Option (LoopFrame C Γ₀)} {K : LoopFrame C Γ₀}
     (h : joinO F G = some K) : ∃ F' G', F = some F' ∧ G = some G' ∧ K = F'.join G' := by
   cases F with

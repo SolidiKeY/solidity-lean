@@ -43,6 +43,23 @@ theorem fillKeepsMember (σ : State Ledgers MemΓ) (h : memberFact.evalT σ = .o
     sol_close
   · exact holds_allCtx MemΓ names (by sol_symex; sol_close) σ
 
+/-- The same as a closed goal, by `core_loop_frame_mem`: the fact is asked for
+as one that evaluates (`factNow`), `p` being possibly unset. -/
+theorem fillKeepsMemberClosed :
+    ⊨ᶠ (.all (.user "n") .uint (.all (.user "i") .uint
+      (.bind .box (.user "xs") (.mem (.array (.prim .uint)))
+        (.bind .box (.user "ys") (.mem (.array (.prim .uint)))
+          (.bind .box (.user "p") (.mem (.struct "Account")) (.imp (factNow 1 memberFact)
+            cdlIn![uint n, uint i, uint[] memory xs, uint[] memory ys, Account memory p]{ [
+              /// @custom:key invariant 0 <= i
+              while (i < n) { xs[i] = 0; i = i + 1; }; ] p.balance == 1 }))))) :
+      Fml Ledgers []) := by
+  core_loop_frame_mem xsF memberFact names
+  · intro σ n i xs ys p h
+    exact ⟨h, holds_allCtx MemΓ names (by sol_symex; sol_close) _⟩
+  · sol_symex
+    sol_close
+
 /-- The loop is the goal's. -/
 example : cdlIn![uint n, uint i, uint[] memory xs, uint[] memory ys, Account memory p]{ [
       /// @custom:key invariant true

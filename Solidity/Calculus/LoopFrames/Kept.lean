@@ -44,27 +44,33 @@ def belowS {T : Ty} (l : Option (FLoc C Γ T)) : Bool :=
   | some l => F.store.all fun x => x.2.strictlyBelow l
   | none => false
 
+/-- A memory location `F` has no place in common with. -/
 def apartM (m : FMem C Γ) : Bool := F.mem.all fun x => x.apart m
 
+/-- A simple value that is no local of `xs`. -/
 def _root_.Solidity.Simple.kept {p : PrimTy} : Simple C Γ p → Bool
   | .local i => keptLocal xs i
   | _ => true
 
 mutual
 
+/-- A storage path that resolves alike: its alias is not one of `xs`. -/
 def _root_.Solidity.SPath.kept : {T : Ty} → SPath C Γ T → Bool
   | _, .alias i => keptLocal xs i
   | _, .loc l => l.kept
 
+/-- A location that resolves alike: its aliases, its keys and the bounds it checks kept. -/
 def _root_.Solidity.Loc.kept : {T : Ty} → Loc C Γ T → Bool
   | _, .root _ _ => true
   | _, .field b _ _ => b.kept
   | _, .index _ b i => b.kept && i.kept && belowS F (absSPath AEnv.start b)
 
+/-- A memory path that points to the same object. -/
 def _root_.Solidity.MPath.kept : {T : Ty} → MPath C Γ T → Bool
   | _, .var i _ => keptLocal xs i
   | _, .loc l => l.kept && apartM F (absMLoc AEnv.start l)
 
+/-- A memory location at the same address. -/
 def _root_.Solidity.MLoc.kept : {T : Ty} → MLoc C Γ T → Bool
   | _, .field b _ _ => b.kept
   | _, .index _ b i => b.kept && i.kept
@@ -91,6 +97,7 @@ end Kept
 
 section Sound
 
+/-- Two runs alike in their first step and in the rest. -/
 theorem tbind_congr {α β : Type} {x y : TRes α} {f g : α → TRes β} (h : x = y)
     (hf : ∀ a, y = .ok a → f a = g a) : (x >>= f) = (y >>= g) := by
   subst h
@@ -101,12 +108,14 @@ theorem tbind_congr {α β : Type} {x y : TRes α} {f g : α → TRes β} (h : x
 variable {F : LoopFrame C Γ} {xs : List ((t : LTy) × Idx Γ t)} {σ : State C Γ}
   {st : Storage C} {hp : Heap σ.H} {e : TEnv C σ.H Γ}
 
+/-- A local that is not one of `xs` has its value. -/
 theorem keptLocal_sound (he : Outside xs σ.env e) {t : LTy} {i : Idx Γ t}
     (h : keptLocal xs i = true) : TEnv.get i e = TEnv.get i σ.env := by
   refine eq_of_heq (he t i fun hm => ?_)
   have := List.all_eq_true.1 h _ hm
   simp only [beq_self_eq_true, Bool.not_true, Bool.false_eq_true] at this
 
+/-- A read apart from `F` finds what it did. -/
 theorem apartS_find (hs : KeptSt σ F σ.storage st) {T : Ty} {l : Option (FLoc C Γ T)}
     (h : apartS F l = true) {r : SRef C T} (hr : ∀ l', l = some l' → l'.At σ r.labels) :
     st.find r = σ.storage.find r := by
@@ -115,6 +124,7 @@ theorem apartS_find (hs : KeptSt σ F σ.storage st) {T : Ty} {l : Option (FLoc 
   | some l => exact hs.find r fun x hx p hp =>
       FLoc.apart_sound (List.all_eq_true.1 h x hx) hp (hr l rfl)
 
+/-- Writes strictly below an array leave the path of its length. -/
 theorem belowS_labels {T : Ty} {l : Option (FLoc C Γ T)} (h : belowS F l = true) {r : SRef C T}
     (hr : ∀ l', l = some l' → l'.At σ r.labels) :
     ∀ x ∈ F.store, ∀ p, x.2.At σ p →
@@ -124,16 +134,19 @@ theorem belowS_labels {T : Ty} {l : Option (FLoc C Γ T)} (h : belowS F l = true
   | some l => exact fun x hx p hp =>
       FLoc.strictlyBelow_sound (List.all_eq_true.1 h x hx) hp (hr l rfl)
 
+/-- A memory read apart from `F` reads what it did. -/
 theorem apartM_read (hm : KeptMem σ F σ.heap hp) {T : Ty} {m : FMem C Γ} (h : apartM F m = true)
     {a : MAddr σ.H T} (ha : m.Is σ a) : hp.readAddr a = σ.heap.readAddr a :=
   hm.read a fun x hx hi => FMem.apart_sound (List.all_eq_true.1 h x hx) hi ha
 
+/-- A kept simple value has its value. -/
 theorem Simple.kept_sound (he : Outside xs σ.env e) {p : PrimTy} {s : Simple C Γ p}
     (h : s.kept xs = true) : s.evalT (σ.reframe st hp e) = s.evalT σ := by
   cases s with
   | «local» i => exact keptLocal_sound he h
   | _ => rfl
 
+/-- An array's length as a number, from the lengths being equal. -/
 theorem lenU_eq {H : HTy} {a b : Heap H}
     (h : ∀ {R : RefTy} {E : Ty} (r : HRef H R) (x : ArrTy R E), b.len r x = a.len r x)
     {E : Ty} (r : HRef H (.array E)) : b.lenU r = a.lenU r := by
@@ -149,6 +162,7 @@ structure Past (F : LoopFrame C Γ) (xs : List ((t : LTy) × Idx Γ t)) (σ : St
 
 mutual
 
+/-- A kept storage path resolves alike. -/
 theorem _root_.Solidity.SPath.kept_sound (w : Past F xs σ st hp e) :
     {T : Ty} → (b : SPath C Γ T) → b.kept F xs = true →
     b.resolveT (σ.reframe st hp e) = b.resolveT σ
@@ -158,6 +172,7 @@ theorem _root_.Solidity.SPath.kept_sound (w : Past F xs σ st hp e) :
       simp only [SPath.resolveT, State.reframe, hi, hx]
   | _, .loc l, h => Loc.kept_sound w l h
 
+/-- A kept location resolves alike. -/
 theorem _root_.Solidity.Loc.kept_sound (w : Past F xs σ st hp e) :
     {T : Ty} → (l : Loc C Γ T) → l.kept F xs = true →
     l.resolveT (σ.reframe st hp e) = l.resolveT σ
@@ -174,6 +189,7 @@ theorem _root_.Solidity.Loc.kept_sound (w : Past F xs σ st hp e) :
       w.store.bounds r it k (belowS_labels h.2 fun _ hl =>
         absSPath_sound (Rep.start σ) (Fixed.refl σ) b hl hr)]
 
+/-- A kept memory path points to the same object. -/
 theorem _root_.Solidity.MPath.kept_sound (w : Past F xs σ st hp e) :
     {T : Ty} → (b : MPath C Γ T) → b.kept F xs = true →
     b.mvalT (σ.reframe st hp e) = b.mvalT σ
@@ -188,6 +204,7 @@ theorem _root_.Solidity.MPath.kept_sound (w : Past F xs σ st hp e) :
     exact congrArg TRes.ofOpt
       (apartM_read w.mem h.2 (absMLoc_sound (Rep.start σ) (Fixed.refl σ) ha))
 
+/-- A kept memory location is at the same address. -/
 theorem _root_.Solidity.MLoc.kept_sound (w : Past F xs σ st hp e) :
     {T : Ty} → (l : MLoc C Γ T) → l.kept F xs = true →
     l.addrT (σ.reframe st hp e) = l.addrT σ
@@ -306,6 +323,7 @@ def LoopFrame.roots (F : LoopFrame C Γ) : Option (List Name) :=
     | .root r, some L => some (if r ∈ L then L else r :: L)
     | _, _ => none) (some [])
 
+/-- Every storage location of the frame starts at one of its roots. -/
 theorem roots_mem {F : LoopFrame C Γ} {L : List Name} (h : F.roots = some L) :
     ∀ l ∈ F.store, ∃ r ∈ L, l.2.base = .root r := by
   obtain ⟨S, M⟩ := F

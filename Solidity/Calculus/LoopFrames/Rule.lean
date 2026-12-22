@@ -40,6 +40,7 @@ inductive FrameFml (C : Contract) (Γ : Ctx) : Type where
   | and (φ ψ : FrameFml C Γ)
   | anon (F : LoopFrame C Γ) (xs : List ((t : LTy) × Idx Γ t)) (φ : Fml C Γ)
 
+/-- What a premise over a frame says at `σ`. -/
 def FrameFml.holds (σ : State C Γ) : FrameFml C Γ → Prop
   | .fml φ => Solidity.holds σ φ
   | .and φ ψ => φ.holds σ ∧ ψ.holds σ
@@ -127,6 +128,7 @@ theorem loopStep_diamond {Γ₂ Γ₀ : Ctx} (k : Nat) (I c : Val C Γ .bool) (d
 
 /-! ## The heads of the loop are in the frame -/
 
+/-- A state has its own surroundings. -/
 theorem Fixed.refl (σ : State C Γ) : Fixed σ σ := ⟨rfl, rfl⟩
 
 /-- The locals the body does not write, as `Prog.locals` lists the others. -/

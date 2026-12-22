@@ -25,7 +25,8 @@ def fineLoopFrames : Prop :=
     body.admits F = true →
     (boxPremise F k (invFml I qs) (loopBreak brk c) c body ω κ φ).holds σ →
     holds σ (.modal .box (.cons (.loop (.inv I dec brk qs) c body) ω) κ φ)) ∧
-  -- … and the diamond rule, with a variant, the loop's end included.
+  -- … and the diamond rule, with a variant (a `push` past
+  -- the longest array satisfies both modalities, as in the root rules).
   (∀ (C : Contract) (Γ Γ₁ Γ₂ Γ₀ : Ctx) (F : LoopFrame C Γ) (k : Nat) (I c : Val C Γ .bool)
       (d : Val C Γ .uint) (brk : Bool) (qs : List (LoopQ C Γ)) (body : Prog C Γ Γ₁)
       (ω : Prog C Γ Γ₂) (κ : Frames C Γ₂ Γ₀) (φ : Fml C Γ₀) (σ : State C Γ),

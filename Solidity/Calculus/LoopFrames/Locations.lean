@@ -17,8 +17,9 @@ a slot of a memory object.
 * `LoopFrame C Γ` is a set of both.
 * `Prog.foot` computes the locations a program writes, following aliases:
   `Account storage a = accounts[k]; a.balance = 1;` writes `accounts[k].balance`.
-  It is `none` where a write cannot be named (an alias rebound in a loop), and
-  where the program allocates, pays or calls out.
+  It is `none` where a write cannot be named (an alias rebound in a loop), where
+  the program allocates, pays or calls out, and at a `delete` of memory and a
+  `values.push() += e;`, which it does not follow.
 * `Prog.admits` accepts a frame that covers what the program writes.
 -/
 
@@ -92,6 +93,7 @@ inductive FStep (C : Contract) (Γ : Ctx) : Type where
   | key {k : PrimTy} (v : Simple C Γ k)
   | idx (v : Simple C Γ .uint)
 
+/-- Where a location starts: `bank` for `bank.balances[*]`, `a` for `a.nonce`. -/
 def FLoc.base : {T : Ty} → FLoc C Γ T → FBase Γ
   | _, .root r _ => .root r
   | _, .alias i => .alias i
@@ -159,6 +161,7 @@ def belowSteps : List (FStep C Γ) → List (FStep C Γ) → Bool
   | _ :: _, [] => true
   | a :: p, b :: q => a.apart b || belowSteps p q
 
+/-- The same state variable, or the same alias local. -/
 def FBase.same : FBase Γ → FBase Γ → Bool
   | .root r, .root r' => decide (r = r')
   | .alias i, .alias j => i.toNat == j.toNat
@@ -192,26 +195,31 @@ elsewhere, or strictly below it (`xs[3]` and `xs`). -/
 def FLoc.strictlyBelow {T U : Ty} (l : FLoc C Γ T) (l' : FLoc C Γ U) : Bool :=
   l.base.apart C l'.base || (l.base.same l'.base && belowSteps l.steps l'.steps)
 
+/-- Every object the second names, the first does: `any` covers `xs`. -/
 def FObj.covers {R S : RefTy} : FObj Γ R → FObj Γ S → Bool
   | .any, _ => true
   | .at i, .at j => i.toNat == j.toNat
   | .at _, .any => false
 
+/-- Every index the second names, the first does: `[*]` covers `[k]`. -/
 def FKey.covers {p : PrimTy} : FKey C Γ p → FKey C Γ p → Bool
   | .any, _ => true
   | .at v, .at w => Simple.same v w
   | .at _, .any => false
 
+/-- Two indexes never equal: `[0]` and `[1]`; `[i]` and `[j]` may be. -/
 def FKey.apart {p : PrimTy} : FKey C Γ p → FKey C Γ p → Bool
   | .at v, .at w => Simple.differ v w
   | _, _ => false
 
+/-- Every slot the second names, the first does: `xs[*]` covers `xs[k]`. -/
 def FSlot.covers {R S : RefTy} : FSlot C Γ R → FSlot C Γ S → Bool
   | .any, _ => true
   | .field f, .field g => decide (f = g)
   | .index _ i, .index _ j => i.covers j
   | _, _ => false
 
+/-- Two slots of one object never the same: `p.balance` and `p.token`. -/
 def FSlot.apart {R S : RefTy} : FSlot C Γ R → FSlot C Γ S → Bool
   | .field f, .field g => !decide (f = g)
   | .index _ i, .index _ j => i.apart j
@@ -241,6 +249,7 @@ where the loop started; `none` where nothing is. -/
   | .mem R => Option (Idx Γ₀ (.mem R))
   | .old | .oldNet | .kint => Unit
 
+/-- Nothing known of a local. -/
 def AVal.unknown : (t : LTy) → AVal C Γ₀ t
   | .val _ | .alias _ | .mem _ => (none : Option _)
   | .old | .oldNet | .kint => ()
@@ -261,10 +270,12 @@ def start : AEnv C Γ Γ
 def forget (W : List (LTy × Nat)) (ρ : AEnv C Γ₀ Γ) : AEnv C Γ₀ Γ := fun t i =>
   if (t, i.toNat) ∈ W then AVal.unknown t else ρ t i
 
+/-- What is known, with a declared local in front: `Acc storage a = accounts[k];`. -/
 def push {t : LTy} (x : AVal C Γ₀ t) (ρ : AEnv C Γ₀ Γ) : AEnv C Γ₀ (t :: Γ)
   | _, .here => x
   | u, .there i => ρ u i
 
+/-- What is known after an assignment: `a = accounts[1];`. -/
 def set {t : LTy} (i : Idx Γ t) (x : AVal C Γ₀ t) (ρ : AEnv C Γ₀ Γ) : AEnv C Γ₀ Γ := fun u j =>
   if h : t = u then if i.toNat = j.toNat then h ▸ x else ρ u j else ρ u j
 
@@ -282,16 +293,19 @@ section Abs
 
 variable (ρ : AEnv C Γ₀ Γ)
 
+/-- A simple value as one read where the loop starts: `k` while nothing writes `k`. -/
 def absSimple {p : PrimTy} : Simple C Γ p → Option (Simple C Γ₀ p)
   | .lit n h => some (.lit n h)
   | .bool b => some (.bool b)
   | .local i => ρ _ i
   | .env k h => some (.env k h)
 
+/-- A value as one read where the loop starts; `none` for `i + 1`. -/
 def absVal {p : PrimTy} : Val C Γ p → Option (Simple C Γ₀ p)
   | .simple s => absSimple ρ s
   | _ => none
 
+/-- The index a known value names, `[*]` where it is not known. -/
 def FKey.ofO {p : PrimTy} : Option (Simple C Γ₀ p) → FKey C Γ₀ p
   | some v => .at v
   | none => .any
@@ -304,6 +318,7 @@ def absSPath : {T : Ty} → SPath C Γ T → Option (FLoc C Γ₀ T)
   | _, .alias i => ρ _ i
   | _, .loc l => absLoc l
 
+/-- A storage path where the loop starts: `a.balance` is `accounts[k].balance`. -/
 def absLoc : {T : Ty} → Loc C Γ T → Option (FLoc C Γ₀ T)
   | _, .root r h => some (.root r h)
   | _, .field b f h => (absSPath b).map fun l => .field l f h
@@ -318,6 +333,7 @@ def absObj {R : RefTy} : MPath C Γ (.ref R) → FObj Γ₀ R
     | none => .any
   | .loc _ => .any
 
+/-- The memory location of `p.balance` or `xs[i]`, its object where it is known. -/
 def absMLoc {T : Ty} : MLoc C Γ T → FMem C Γ₀
   | .field b f _ => ⟨_, absObj ρ b, .field f⟩
   | .index a b i => ⟨_, absObj ρ b, .index a (.ofO (absVal ρ i))⟩

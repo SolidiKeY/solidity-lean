@@ -44,12 +44,12 @@ def FSlot.show (ns : List Var) (o : String) : {R : RefTy} → FSlot C Γ R → S
   | _, .field f => s!"{o}.{f}"
   | _, .index _ i => s!"{o}[{i.show ns}]"
 
-/-- `any(Acc)`: every object of a type. -/
+/-- `‹Acc›`: every object of a type. -/
 def showAny : RefTy → String
-  | .struct s => s!"any({s.takeWhile (· != '{')})"
-  | R => s!"any({reprStr R})"
+  | .struct s => s!"‹{s.takeWhile (· != '{')}›"
+  | R => s!"‹{reprStr R}›"
 
-/-- `xs[*]`, `p.nonce`, `any(Acc).nonce`. -/
+/-- `xs[*]`, `p.nonce`, `‹Acc›.nonce`. -/
 def FMem.show (ns : List Var) (m : FMem C Γ) : String :=
   m.slot.show ns (match m.obj with
     | .at i => toString (i.name ns)
@@ -100,6 +100,7 @@ def ppFKey (ns : List Expr) (k : Expr) : MetaM (Option (TSyntax `sol_expr)) := d
   let k ← whnf k
   if k.isAppOf ``FKey.at then return some (← ppExprS ns k.appArg!) else return none
 
+/-- `bank.balances[*]`, from the location's term. -/
 partial def ppFLoc (ns : List Expr) (l : Expr) : MetaM (TSyntax `dl_floc) := do
   let l ← whnf l
   let a := l.getAppArgs
@@ -121,6 +122,7 @@ partial def ppFLoc (ns : List Expr) (l : Expr) : MetaM (TSyntax `dl_floc) := do
     | none => `(dl_floc| $b:dl_floc[*])
   | _ => failure
 
+/-- `xs[*]`, `p.balance`, from the memory location's term. -/
 def ppFMem (ns : List Expr) (m : Expr) : MetaM (TSyntax `dl_floc) := do
   let m ← whnf m
   if let some n ← fvarName? m then return ← `(dl_floc| $(nameIdent n):ident)
@@ -129,7 +131,11 @@ def ppFMem (ns : List Expr) (m : Expr) : MetaM (TSyntax `dl_floc) := do
   let b : TSyntax `dl_floc ← if o.isAppOf ``FObj.at then
       let some x ← ppVar? (← idxName ns o.appArg!) | failure
       `(dl_floc| $x:ident)
-    else `(dl_floc| ‹$(← escapeTerm (m.getArg! 2)):term›)
+    else
+      let R ← whnf (m.getArg! 2)
+      match ← (if R.isAppOf ``RefTy.struct then nameOf? R.appArg! else pure none) with
+      | some s => `(dl_floc| ‹$(mkIdent (.mkSimple (s.takeWhile (· != '{')))):ident›)
+      | none => `(dl_floc| ‹$(← escapeTerm R):term›)
   let s ← whnf (m.getArg! 4)
   match s.getAppFn.constName? with
   | some ``FSlot.field =>
@@ -158,6 +164,7 @@ def ppFrameLocals (ns : List Expr) (xs : Expr) : MetaM (Array Ident) := do
     let some x ← ppVar? (← idxName ns (← whnf x).appArg!) | failure
     return x
 
+/-- A formula over a frame, its connectives and `{ anon(F; xs) }`. -/
 partial def ppFrameFml (ns : List Expr) (e : Expr) : PrM (TSyntax `dl_fml) := do
   let e ← whnf e
   match e.getAppFn.constName? with

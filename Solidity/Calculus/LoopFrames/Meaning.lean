@@ -27,6 +27,7 @@ variable {C : Contract} {Γ₀ Γ Δ : Ctx}
 
 /-! ## Labels that part -/
 
+/-- A common start plays no part in whether two paths part. -/
 theorem diverges_append_same (b p q : List Selector) :
     diverges (b ++ p) (b ++ q) = diverges p q := by
   induction b with
@@ -47,6 +48,7 @@ theorem diverges_append {p q : List Selector} (h : diverges p q = true) (x y : L
       · rename_i e; rw [if_pos e] at h; exact ih h
       · rfl
 
+/-- Paths that part go on parted: `accounts[0]` and `accounts[1]`, then `.balance`. -/
 theorem diverges_append_left {p q : List Selector} (h : diverges p q = true) (x : List Selector) :
     diverges (p ++ x) q = true := by
   have := diverges_append h x []
@@ -54,6 +56,7 @@ theorem diverges_append_left {p q : List Selector} (h : diverges p q = true) (x 
 
 /-! ## Values where the loop starts -/
 
+/-- Values found the same are equal. -/
 theorem Simple.same_sound {p q : PrimTy} {v : Simple C Γ p} {w : Simple C Γ q}
     (h : Simple.same v w = true) (σ : State C Γ) :
     (⟨p, v.evalT σ⟩ : (p : PrimTy) × p.Denote) = ⟨q, w.evalT σ⟩ := by
@@ -69,6 +72,7 @@ theorem Simple.same_sound {p q : PrimTy} {v : Simple C Γ p} {w : Simple C Γ q}
     subst hp hq h
     rfl
 
+/-- Values found different differ: `0` and `1`. -/
 theorem Simple.differ_sound {p : PrimTy} {v w : Simple C Γ p}
     (h : Simple.differ v w = true) (σ : State C Γ) : v.evalT σ ≠ w.evalT σ := by
   cases v <;> cases w <;> simp only [Simple.differ, Bool.false_eq_true, Bool.not_eq_true',
@@ -82,6 +86,7 @@ theorem Simple.differ_sound {p : PrimTy} {v w : Simple C Γ p}
     | int => exact congrArg Subtype.val e
   · exact h
 
+/-- The same, for two types: the type and value together differ. -/
 theorem Simple.differ_sound' {p q : PrimTy} {v : Simple C Γ p} {w : Simple C Γ q}
     (h : Simple.differ v w = true) (σ : State C Γ) :
     (⟨p, v.evalT σ⟩ : (p : PrimTy) × p.Denote) ≠ ⟨q, w.evalT σ⟩ := by
@@ -98,6 +103,7 @@ def FStep.Is (σ₀ : State C Γ₀) : FStep C Γ₀ → Selector → Prop
   | .key v, s => s = .key ⟨_, v.evalT σ₀⟩
   | .idx v, s => s = .idx (v.evalT σ₀)
 
+/-- The selectors `accounts`, `[k]`, `.balance` are what the steps name. -/
 def StepsAre (σ₀ : State C Γ₀) : List (FStep C Γ₀) → List Selector → Prop
   | [], [] => True
   | a :: p, s :: q => a.Is σ₀ s ∧ StepsAre σ₀ p q
@@ -117,11 +123,13 @@ section Steps
 
 variable {σ₀ : State C Γ₀}
 
+/-- No step of a location is an array's length. -/
 theorem FStep.Is.ne_len {a : FStep C Γ₀} {s : Selector} (h : a.Is σ₀ s) : s ≠ .len := by
   cases a with
   | any => exact h
   | _ => rw [show s = _ from h]; exact fun e => by cases e
 
+/-- A covering step names what the covered one does. -/
 theorem FStep.covers_sound {a b : FStep C Γ₀} {s : Selector} (h : a.covers b = true)
     (hb : b.Is σ₀ s) : a.Is σ₀ s := by
   cases a with
@@ -137,6 +145,7 @@ theorem FStep.covers_sound {a b : FStep C Γ₀} {s : Selector} (h : a.covers b 
     refine hb.trans (congrArg Selector.idx ?_)
     exact eq_of_heq (Sigma.mk.inj (Simple.same_sound h σ₀)).2.symm
 
+/-- Steps found apart name different selectors: `.balance` and `.nonce`. -/
 theorem FStep.apart_sound {a b : FStep C Γ₀} {s t : Selector} (h : a.apart b = true)
     (ha : a.Is σ₀ s) (hb : b.Is σ₀ t) : s ≠ t := by
   intro e
@@ -147,6 +156,7 @@ theorem FStep.apart_sound {a b : FStep C Γ₀} {s t : Selector} (h : a.apart b 
   · exact Simple.differ_sound' h σ₀ (Selector.key.inj (ha.symm.trans hb))
   · exact Simple.differ_sound h σ₀ (Selector.idx.inj (ha.symm.trans hb))
 
+/-- One more step: `accounts[k]`, then `.balance`. -/
 theorem StepsAre.snoc {p : List (FStep C Γ₀)} {q : List Selector} {a : FStep C Γ₀} {s : Selector}
     (h : StepsAre σ₀ p q) (ha : a.Is σ₀ s) : StepsAre σ₀ (p ++ [a]) (q ++ [s]) := by
   induction p generalizing q with
@@ -159,6 +169,7 @@ theorem StepsAre.snoc {p : List (FStep C Γ₀)} {q : List Selector} {a : FStep 
     | nil => exact h.elim
     | cons t q => exact ⟨h.1, ih h.2⟩
 
+/-- Covered steps pass through a place the covering ones name. -/
 theorem coversSteps_sound : {p q : List (FStep C Γ₀)} → {s : List Selector} →
     coversSteps p q = true → StepsAre σ₀ q s → ∃ s₁ s₂, StepsAre σ₀ p s₁ ∧ s = s₁ ++ s₂
   | [], _, s, _, _ => ⟨[], s, trivial, rfl⟩
@@ -169,6 +180,7 @@ theorem coversSteps_sound : {p q : List (FStep C Γ₀)} → {s : List Selector}
     obtain ⟨s₁, s₂, h₁, rfl⟩ := coversSteps_sound h.2 hq.2
     exact ⟨s :: s₁, s₂, ⟨FStep.covers_sound h.1 hq.1, h₁⟩, rfl⟩
 
+/-- Steps found apart name paths that part. -/
 theorem apartSteps_sound : {p q : List (FStep C Γ₀)} → {s t : List Selector} →
     apartSteps p q = true → StepsAre σ₀ p s → StepsAre σ₀ q t → diverges s t = true
   | [], _, _, _, h, _, _ => by simp only [apartSteps, Bool.false_eq_true] at h
@@ -185,6 +197,7 @@ theorem apartSteps_sound : {p q : List (FStep C Γ₀)} → {s t : List Selector
       · exact apartSteps_sound h hp.2 hq.2
     · rfl
 
+/-- Steps strictly below an array part from its length: `values[*]` and `values.length`. -/
 theorem belowSteps_sound : {p q : List (FStep C Γ₀)} → {s t : List Selector} →
     belowSteps p q = true → StepsAre σ₀ p s → StepsAre σ₀ q t →
       diverges s (t ++ [Theory.lengthSeg]) = true
@@ -206,6 +219,7 @@ theorem belowSteps_sound : {p q : List (FStep C Γ₀)} → {s t : List Selector
 
 /-! ### Bases -/
 
+/-- Starts found the same are at one place. -/
 theorem FBase.same_sound {b b' : FBase Γ₀} {p p' : List Selector} (h : b.same b' = true)
     (hb : b.Is σ₀ p) (hb' : b'.Is σ₀ p') : p = p' := by
   cases b with
@@ -224,6 +238,7 @@ theorem FBase.same_sound {b b' : FBase Γ₀} {p p' : List Selector} (h : b.same
     cases hr'
     rfl
 
+/-- A start found the same is at the other's place. -/
 theorem FBase.same_is {b b' : FBase Γ₀} {p : List Selector} (h : b.same b' = true)
     (hb' : b'.Is σ₀ p) : b.Is σ₀ p := by
   cases b with
@@ -250,6 +265,7 @@ theorem root_ne_of_prim {r : Name} (h : primRoot C r = true) {R : RefTy} (q : SR
   | prim p => cases path
   | ref => simp only [Bool.false_eq_true] at h
 
+/-- Starts found apart are at paths that part: `bank` and `accounts`. -/
 theorem FBase.apart_sound {b b' : FBase Γ₀} {p p' : List Selector} (h : b.apart C b' = true)
     (hb : b.Is σ₀ p) (hb' : b'.Is σ₀ p') : diverges p p' = true := by
   cases b with
@@ -283,6 +299,7 @@ theorem FLoc.covers_sound {l : FLoc C Γ₀ T} {l' : FLoc C Γ₀ U} {p : List S
   obtain ⟨s₁, s₂, h₁, rfl⟩ := coversSteps_sound h.2 hs
   exact ⟨b ++ s₁, s₂, ⟨b, s₁, FBase.same_is h.1 hb, h₁, rfl⟩, (List.append_assoc ..).symm⟩
 
+/-- **Locations found apart are apart**: `bank.balances[*]` and `bank.total`. -/
 theorem FLoc.apart_sound {l : FLoc C Γ₀ T} {l' : FLoc C Γ₀ U} {p p' : List Selector}
     (h : l.apart l' = true) (hl : l.At σ₀ p) (hl' : l'.At σ₀ p') : diverges p p' = true := by
   obtain ⟨b, s, hb, hs, rfl⟩ := hl
@@ -294,6 +311,7 @@ theorem FLoc.apart_sound {l : FLoc C Γ₀ T} {l' : FLoc C Γ₀ U} {p p' : List
     rw [diverges_append_same]
     exact apartSteps_sound h' hs hs'
 
+/-- A location strictly below an array leaves its length alone. -/
 theorem FLoc.strictlyBelow_sound {l : FLoc C Γ₀ T} {l' : FLoc C Γ₀ U} {p p' : List Selector}
     (h : l.strictlyBelow l' = true) (hl : l.At σ₀ p) (hl' : l'.At σ₀ p') :
     diverges p (p' ++ [Theory.lengthSeg]) = true := by
@@ -307,6 +325,7 @@ theorem FLoc.strictlyBelow_sound {l : FLoc C Γ₀ T} {l' : FLoc C Γ₀ U} {p p
     rw [diverges_append_same]
     exact belowSteps_sound h' hs hs'
 
+/-- The place of `b.f` from that of `b`. -/
 theorem FLoc.At.field {s f : Name} {b : FLoc C Γ₀ (.ref (.struct s))}
     {h : C.fieldType s f = some T} {r : SRef C (.ref (.struct s))} (hb : b.At σ₀ r.labels) :
     (FLoc.field b f h).At σ₀ (r.field h).labels := by
@@ -316,6 +335,7 @@ theorem FLoc.At.field {s f : Name} {b : FLoc C Γ₀ (.ref (.struct s))}
   rw [← List.append_assoc, ← e]
   simp only [SRef.field, CloseS.labels_append, Path.labels]
 
+/-- The step of an index names its key's selector. -/
 theorem FKey.step_is {R : RefTy} {k : PrimTy} {V : Ty} (it : IndexTy R k V) {i : FKey C Γ₀ k}
     {x : k.Denote} (h : ∀ v, i = .at v → x = v.evalT σ₀) : (i.step it).Is σ₀ (it.label x) := by
   cases i with
@@ -324,6 +344,7 @@ theorem FKey.step_is {R : RefTy} {k : PrimTy} {V : Ty} (it : IndexTy R k V) {i :
     rw [h v rfl]
     cases it <;> rfl
 
+/-- The place of `b[i]` from that of `b`. -/
 theorem FLoc.At.index {R : RefTy} {k : PrimTy} {V : Ty} {it : IndexTy R k V}
     {b : FLoc C Γ₀ (.ref R)} {i : FKey C Γ₀ k} {r : SRef C (.ref R)} {x : k.Denote}
     (hb : b.At σ₀ r.labels) (h : ∀ v, i = .at v → x = v.evalT σ₀) :
@@ -342,18 +363,22 @@ def _root_.Solidity.MAddr.oid {H : HTy} {T : Ty} : MAddr H T → Nat
   | .field r _ => r.id
   | .index r _ _ => r.id
 
+/-- The type of the object an address is in: `uint[]` for `xs[i]`. -/
 def _root_.Solidity.MAddr.oty {H : HTy} {T : Ty} : MAddr H T → RefTy
   | @MAddr.field _ s _ _ _ _ => .struct s
   | @MAddr.index _ R _ _ _ _ => R
 
+/-- The index names `x`: any does, `[k]` only the value of `k`. -/
 def FKey.Is (σ₀ : State C Γ₀) {p : PrimTy} : FKey C Γ₀ p → p.Denote → Prop
   | .any, _ => True
   | .at v, x => x = v.evalT σ₀
 
+/-- The object names the identity `n`: any does, `xs` only what `xs` points to. -/
 def FObj.Is (σ₀ : State C Γ₀) {R : RefTy} : FObj Γ₀ R → Nat → Prop
   | .any, _ => True
   | .at i, n => ∃ r : HRef σ₀.H R, (TEnv.get i σ₀.env : Option (HRef σ₀.H R)) = some r ∧ r.id = n
 
+/-- The slot names the address `a` within its object. -/
 def FSlot.Is (σ₀ : State C Γ₀) {R : RefTy} {H : HTy} {T : Ty} : FSlot C Γ₀ R → MAddr H T → Prop
   | .any, _ => True
   | .field f, @MAddr.field _ _ g _ _ _ => f = g
@@ -368,6 +393,7 @@ section Mem
 
 variable {σ₀ : State C Γ₀} {H : HTy} {T U : Ty}
 
+/-- A covering index names what the covered one does. -/
 theorem FKey.covers_sound {p : PrimTy} {i j : FKey C Γ₀ p} {x : p.Denote}
     (h : i.covers j = true) (hj : j.Is σ₀ x) : i.Is σ₀ x := by
   cases i with
@@ -377,6 +403,7 @@ theorem FKey.covers_sound {p : PrimTy} {i j : FKey C Γ₀ p} {x : p.Denote}
     | any => simp only [FKey.covers, Bool.false_eq_true] at h
     | «at» w => exact Eq.trans hj (eq_of_heq (Sigma.mk.inj (Simple.same_sound h σ₀)).2.symm)
 
+/-- A covering memory location names what the covered one does. -/
 theorem FMem.covers_sound {m m' : FMem C Γ₀} {a : MAddr H T} (h : m.covers m' = true)
     (hm' : m'.Is σ₀ a) : m.Is σ₀ a := by
   obtain ⟨R, o, s⟩ := m
@@ -410,6 +437,7 @@ theorem FMem.covers_sound {m m' : FMem C Γ₀} {a : MAddr H T} (h : m.covers m'
         | index r b'' x => exact FKey.covers_sound hs hs'
       | any | field => simp only [FSlot.covers, Bool.false_eq_true] at hs
 
+/-- **Memory locations found apart name no common address.** -/
 theorem FMem.apart_sound {m m' : FMem C Γ₀} {a : MAddr H T} (h : m.apart m' = true)
     (hm : m.Is σ₀ a) (hm' : m'.Is σ₀ a) : False := by
   obtain ⟨R, o, s⟩ := m
@@ -506,9 +534,11 @@ section Kept
 
 variable {σ₀ : State C Γ₀} {F G : LoopFrame C Γ₀} {Ε : Ctx}
 
+/-- Nothing changed is all kept. -/
 theorem KeptSt.refl (st : Storage C) : KeptSt σ₀ F st st :=
   ⟨fun _ _ => rfl, fun _ _ _ _ => rfl, fun _ _ => rfl, fun L _ => Storage.Framed.refl L st⟩
 
+/-- Kept through one change and another is kept through both. -/
 theorem KeptSt.trans {a b c : Storage C} (h₁ : KeptSt σ₀ F a b) (h₂ : KeptSt σ₀ F b c) :
     KeptSt σ₀ F a c :=
   ⟨fun q h => (h₂.find q h).trans (h₁.find q h),
@@ -531,9 +561,11 @@ theorem KeptSt.save {T : Ty} {st st' : Storage C} {r : SRef C T} {v : SVal T}
       cases e
       exact Storage.Framed.save hn h⟩
 
+/-- Nothing changed is all kept. -/
 theorem KeptMem.refl {H : HTy} (hp : Heap H) : KeptMem σ₀ F hp hp :=
   ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl⟩
 
+/-- Kept through one change and another is kept through both. -/
 theorem KeptMem.trans {H : HTy} {a b c : Heap H} (h₁ : KeptMem σ₀ F a b)
     (h₂ : KeptMem σ₀ F b c) : KeptMem σ₀ F a c :=
   ⟨fun x h => (h₂.read x h).trans (h₁.read x h), fun r a => (h₂.len r a).trans (h₁.len r a),
@@ -570,6 +602,7 @@ theorem KeptMem.write {H : HTy} {T : Ty} {hp hp' : Heap H} {a : MAddr H T} {v : 
           cases s <;> exact id⟩
   · exact readAddr_writeAddr_other h hid
 
+/-- A larger frame keeps less: what `G` keeps, `F` over it does. -/
 theorem KeptSt.mono {st st' : Storage C}
     (hs : ∀ l' ∈ G.store, ∀ p, l'.2.At σ₀ p → ∃ l ∈ F.store, ∃ p₁ x, l.2.At σ₀ p₁ ∧ p = p₁ ++ x)
     (hb : ∀ l' ∈ G.store, ∃ l ∈ F.store, ∀ r, l.2.base = .root r → l'.2.base = .root r)
@@ -585,6 +618,7 @@ theorem KeptSt.mono {st st' : Storage C}
   obtain ⟨r, hrL, e⟩ := hL l hl
   exact ⟨r, hrL, hr r e⟩
 
+/-- A larger frame keeps less, in memory. -/
 theorem KeptMem.mono {H : HTy} {hp hp' : Heap H}
     (hm : ∀ m' ∈ G.mem, ∃ m ∈ F.mem, ∀ {T : Ty} (a : MAddr H T), m'.Is σ₀ a → m.Is σ₀ a)
     (h : KeptMem σ₀ G hp hp') : KeptMem σ₀ F hp hp' := by
@@ -599,9 +633,11 @@ theorem KeptMem.mono {H : HTy} {hp hp' : Heap H}
 
 namespace Keeps
 
+/-- A state is itself but at places of `F`. -/
 theorem refl (σ : State C Γ) : Keeps σ₀ F σ σ :=
   ⟨σ.storage, σ.heap, σ.env, rfl, KeptSt.refl _, KeptMem.refl _⟩
 
+/-- One statement after another: `s; t` changes what `s` or `t` does. -/
 theorem trans {σ : State C Γ} {τ : State C Δ} {υ : State C Ε} (h₁ : Keeps σ₀ F σ τ)
     (h₂ : Keeps σ₀ F τ υ) : Keeps σ₀ F σ υ := by
   obtain ⟨st, hp, e, rfl, hs, hm⟩ := h₁
@@ -628,6 +664,7 @@ theorem of_covers {σ : State C Γ} {τ : State C Δ} (hc : F.covers G = true)
   · obtain ⟨m, hm₁, hc'⟩ := hc.2 m' hm'
     exact ⟨m, hm₁, fun _ => FMem.covers_sound hc'⟩
 
+/-- A joined frame keeps what its first part does. -/
 theorem joinL {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) : Keeps σ₀ (F.join G) σ τ := by
   obtain ⟨st, hp, e, rfl, hs, hm⟩ := h
   exact ⟨st, hp, e, rfl,
@@ -635,6 +672,7 @@ theorem joinL {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) : Ke
       fun l hl => ⟨l, List.mem_append_left _ hl, fun _ h => h⟩,
     hm.mono fun m hm => ⟨m, List.mem_append_left _ hm, fun _ h => h⟩⟩
 
+/-- A joined frame keeps what its second part does. -/
 theorem joinR {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ G σ τ) : Keeps σ₀ (F.join G) σ τ := by
   obtain ⟨st, hp, e, rfl, hs, hm⟩ := h
   exact ⟨st, hp, e, rfl,
@@ -642,20 +680,25 @@ theorem joinR {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ G σ τ) : Ke
       fun l hl => ⟨l, List.mem_append_right _ hl, fun _ h => h⟩,
     hm.mono fun m hm => ⟨m, List.mem_append_right _ hm, fun _ h => h⟩⟩
 
+/-- The locals play no part at the end. -/
 theorem withEnv {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) (e : TEnv C τ.H Ε) :
     Keeps σ₀ F σ (τ.withEnv e) := by
   obtain ⟨st, hp, e', rfl, hs, hm⟩ := h
   exact ⟨st, hp, e, rfl, hs, hm⟩
 
+/-- Nor at the start. -/
 theorem envL {σ : State C Γ} {τ : State C Δ} (e : TEnv C σ.H Ε)
     (h : Keeps σ₀ F (σ.withEnv e) τ) : Keeps σ₀ F σ τ := h
 
+/-- A storage write kept to `F`: `bank.balances[i] = 0;`. -/
 theorem withStorage (σ : State C Γ) {st : Storage C} (h : KeptSt σ₀ F σ.storage st) :
     Keeps σ₀ F σ (σ.withStorage st) := ⟨st, σ.heap, σ.env, rfl, h, KeptMem.refl _⟩
 
+/-- A memory write kept to `F`: `xs[i] = 0;`. -/
 theorem withHeap (σ : State C Γ) {hp : Heap σ.H} (h : KeptMem σ₀ F σ.heap hp) :
     Keeps σ₀ F σ (σ.withHeap hp) := ⟨σ.storage, hp, σ.env, rfl, KeptSt.refl _, h⟩
 
+/-- A write to a local: `i = i + 1;`. -/
 theorem env (σ : State C Γ) (e : TEnv C σ.H Δ) : Keeps σ₀ F σ (σ.withEnv e) :=
   (refl σ).withEnv e
 
@@ -672,12 +715,15 @@ theorem ofView {σ : State C Γ} {τ : State C Δ} (h : TGFrame .view σ τ) : K
   cases hhp
   exact ⟨σ.storage, σ.heap, e, rfl, KeptSt.refl _, KeptMem.refl _⟩
 
+/-- No object is allocated. -/
 theorem heq_H {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) : τ.H = σ.H := by
   obtain ⟨st, hp, e, rfl, -⟩ := h; rfl
 
+/-- The transaction is the same. -/
 theorem tx {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) : τ.tx = σ.tx := by
   obtain ⟨st, hp, e, rfl, -⟩ := h; rfl
 
+/-- The contract's funds are the same. -/
 theorem bal {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) :
     τ.selfBalance = σ.selfBalance := by
   obtain ⟨st, hp, e, rfl, -⟩ := h; rfl

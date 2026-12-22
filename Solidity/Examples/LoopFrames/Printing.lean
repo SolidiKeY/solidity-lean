@@ -12,11 +12,16 @@ namespace Solidity.Examples.LoopFrames.Printing
 
 open Solidity Solidity.LoopFrames
 
-/-- `while (i < n) { bank.balances[i] = 0; i = i + 1; }` writes one entry a turn. -/
+/-- The locals `uint n; uint i; uint t;`, innermost first. -/
 def clearNames : List Var := [.user "t", .user "i", .user "n"]
 
-/-- `xs[i] = 0;` with `ys` and `p` beside `xs`. -/
+/-- The locals `uint n; uint i; uint[] memory xs; uint[] memory ys; Account memory p;`,
+innermost first. -/
 def memNames : List Var := [.user "p", .user "ys", .user "xs", .user "i", .user "n"]
+
+/-- `nonce` of every `Acc` in memory. -/
+def everyNonce : LoopFrame Ledgers [] where
+  mem := [⟨accTy, .any, .field "nonce"⟩]
 
 /-- info: "bank.balances[*]" -/
 #guard_msgs in #eval balancesF.show clearNames
@@ -44,6 +49,26 @@ moves, is a write at any key; a write through `a` is one at `a`. -/
 
 /-- info: some "xs[*]" -/
 #guard_msgs in #eval memBody.fineFrame.map (·.show memNames)
+
+/-- info: "‹Acc›.nonce" -/
+#guard_msgs in #eval LoopFrame.show [] everyNonce
+
+/-! ## Frames in `dl{ … }`
+
+A concrete frame and the locals the body writes; a local prints as `_` where
+no binder names it. -/
+
+/-- info: dl{ { anon(bank.balances[*]; _) } (true) } : FrameFml Ledgers ClearΓ -/
+#guard_msgs in #check FrameFml.anon balancesF clearBody.locals .tt
+
+/-- info: dl{ { anon(_[*]; _) } (true) } : FrameFml Ledgers MemΓ -/
+#guard_msgs in #check FrameFml.anon xsF memBody.locals .tt
+
+/-- info: dl{ { anon(‹Acc›.nonce; ) } (true) } : FrameFml Ledgers [] -/
+#guard_msgs in #check FrameFml.anon everyNonce [] .tt
+
+/-- info: dl{ true ∧ { anon(accounts[0].balance; ) } (true) } : FrameFml Ledgers AliasΓ -/
+#guard_msgs in #check FrameFml.and (.fml .tt) (.anon entryF [] .tt)
 
 /-! ## The premises
 

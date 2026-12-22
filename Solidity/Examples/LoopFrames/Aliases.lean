@@ -64,7 +64,8 @@ theorem payAliasKeepsNonce :
 
 /-- `Acc storage a = accounts[i]; a.balance = 7; i = i + 1;` -/
 abbrev payAliasBody : Prog Ledgers PayΓ (.alias accTy :: PayΓ) :=
-  .cons (.declStorage accTy (.user "a") (some (.path (.loc (.index .map accountsP (loc (.there (.there .here))))))))
+  .cons (.declStorage accTy (.user "a") 
+    (some (.path (.loc (.index .map accountsP (loc (.there (.there .here))))))))
   (.cons (.assign (.field (.alias .here) "balance" rfl) (.val (num 7)))
   (.cons (.assignLocal (.there (.there (.there .here)))
     (addU (loc (.there (.there (.there .here)))) (num 1))) .nil))
@@ -113,7 +114,7 @@ is taken, and leaves `a.nonce`; `accounts[0].balance` misses it. -/
 example : aliasBody.admits aliasF = true ∧ nonceFact.kept aliasF aliasBody.locals = true ∧
     aliasBody.admits entryF = false := by decide
 
-/-- `a.balance = 0; go = false; a = accounts[1];`: the write of the next turn
+/-- `a.balance = 0; a = accounts[1];`: the write of the next turn
 goes through an alias the loop has moved, which names no place where the loop
 starts, so no frame is taken. -/
 example : (Prog.cons (.assign (.field (.alias (.there .here)) "balance" rfl) (.val (num 0)))

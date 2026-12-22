@@ -12,9 +12,9 @@ struct Bank { mapping(uint => uint) balances; uint total; }
 struct Acc { uint balance; uint nonce; }
 Bank bank; mapping(uint => Acc) accounts;
 
-while (i < n) { bank.balances[i] = 0; i = i + 1; }          // `clearLoop`
-while (go) { a.balance = 0; go = false; }                   // `aliasLoop`
-while (i < n) { xs[i] = 0; i = i + 1; }                     // `memLoop`
+while (i < n) { bank.balances[i] = 0; i = i + 1; }          // `clearBody`
+while (go) { a.balance = 0; go = false; }                   // `aliasBody`
+while (i < n) { xs[i] = 0; i = i + 1; }                     // `memBody`
 ```
 -/
 
@@ -71,7 +71,10 @@ abbrev plainBox (c : Val C Γ .bool) (body : Prog C Γ Γ₁) (K : Val C Γ .boo
 /-- `uint n; uint i; uint t;`, the last first. -/
 abbrev ClearΓ : Ctx := [.val .uint, .val .uint, .val .uint]
 
+/-- `bank` -/
 abbrev bankP {Γ : Ctx} : SPath Ledgers Γ (.ref bankTy) := .loc (.root "bank" rfl)
+
+/-- `accounts` -/
 abbrev accountsP {Γ : Ctx} : SPath Ledgers Γ (.ref (.mapping .uint (.ref accTy))) :=
   .loc (.root "accounts" rfl)
 
@@ -123,14 +126,20 @@ abbrev nonceFact : Val Ledgers AliasΓ .bool :=
 /-! ## Memory
 
 `while (i < n) { xs[i] = 0; i = i + 1; }`, with
-`uint n; uint i; uint[] memory xs; uint[] memory ys; Account memory p;`. -/
+`uint n; uint i; uint[] memory xs; uint[] memory ys; Account memory p;`, where
+`struct Account { uint balance; Token token; }` is the model's own. -/
 
 /-- The locals, the last first. -/
 abbrev MemΓ : Ctx := [.mem (.struct "Account"), .mem (.array (.prim .uint)), .mem (.array (.prim .uint)),
   .val .uint, .val .uint]
 
+/-- `xs` -/
 abbrev xsI : Idx MemΓ (.mem (.array (.prim .uint))) := .there (.there .here)
+
+/-- `ys` -/
 abbrev ysI : Idx MemΓ (.mem (.array (.prim .uint))) := .there .here
+
+/-- `i` -/
 abbrev memI : Idx MemΓ (.val .uint) := .there (.there (.there .here))
 
 /-- `i < n` -/
@@ -228,6 +237,7 @@ def isOk (r : TRes Bool) (b : Bool) : Bool :=
   | .ok x => x == b
   | .error _ => false
 
+/-- What `isOk` decides. -/
 theorem isOk_eq {r : TRes Bool} {b : Bool} (h : isOk r b = true) : r = .ok b := by
   cases r with
   | error => cases h
