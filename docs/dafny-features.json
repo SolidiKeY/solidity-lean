@@ -263,12 +263,13 @@
         "tests/solc/SpecHygiene.sol",
         "scripts/spec-hygiene.test.mjs",
         "Solidity/Examples/Tactics/Loops.lean",
-        "Solidity/Examples/Tactics/QuantifiedDiamond.lean"
+        "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
+        "Solidity/Examples/DecisionFeatureScalars.lean"
       ],
       "shownBy": [
         {
-          "path": "Solidity/Examples/Decision.lean",
-          "name": "above"
+          "path": "Solidity/Examples/DecisionFeatureScalars.lean",
+          "name": "evenHyp_answers"
         },
         {
           "path": "Solidity/Examples/Tactics/Loops.lean",
@@ -343,7 +344,7 @@
         "Solidity/Examples/Tactics/Loops.lean",
         "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
         "Solidity/Tools/Houdini.lean",
-        "scripts/houdini/run.test.mjs"
+        "scripts/houdini/certified.mjs"
       ],
       "shownBy": [
         {
@@ -361,10 +362,6 @@
         {
           "path": "Solidity/Tools/Houdini.lean",
           "name": "invariant_candidates_filtered"
-        },
-        {
-          "path": "scripts/houdini/run.test.mjs",
-          "name": "Houdini over verify keeps only the true and inductive candidate"
         }
       ],
       "assessment": "Supported invariant loop rules have soundness proofs, and imported loops with quantified invariants are proved under the scalar diamond. A Houdini runner filters candidate invariants, keeping only a set the verifier accepts. Present does not cover every memory or callback body.",
@@ -823,7 +820,8 @@
         "Solidity/Examples/Tactics/Checked.lean",
         "Solidity/Examples/Tactics/Values.lean",
         "Solidity/Calculus/SpecUnbounded.lean",
-        "scripts/test-solidity.test.mjs"
+        "scripts/test-solidity.test.mjs",
+        "Solidity/Examples/Tactics/SpecUnbounded.lean"
       ],
       "shownBy": [
         {
@@ -839,15 +837,15 @@
           "name": "divisionByZeroBox"
         },
         {
-          "path": "Solidity/Calculus/SpecUnbounded.lean",
-          "name": "specObligationZ"
+          "path": "Solidity/Examples/Tactics/SpecUnbounded.lean",
+          "name": "average_int_valid"
         },
         {
           "path": "scripts/test-solidity.test.mjs",
           "name": "source types preserve overflow and declaration scope"
         }
       ],
-      "assessment": "Solidity bounded signed/unsigned arithmetic, checked at narrow widths and wrapping in unchecked blocks, and mathematical KeY int exist. Specifications also have an unbounded integer reading. These semantics deliberately differ from Dafny unbounded numeric defaults.",
+      "assessment": "Solidity bounded signed/unsigned arithmetic, checked at narrow widths and wrapping in unchecked blocks, and mathematical KeY int exist. In Lean, ensures clauses can opt in to an unbounded integer reading (spec_int!); source verification keeps the checked one. These semantics deliberately differ from Dafny unbounded numeric defaults.",
       "next": "Preserve widths, checked overflow and division failures when extending admitted arithmetic."
     },
     {
@@ -1304,7 +1302,9 @@
         "Solidity/Examples/Goals/CounterexamplesReplayed.lean",
         "Solidity/Tools/PositionedTrace.lean",
         "scripts/verify-foundry.test.mjs",
-        "vscode/test/features/trace/trace-wiring.test.cjs"
+        "vscode/test/features/trace/trace-wiring.test.cjs",
+        "Solidity/Examples/Tactics/PositionedTrace.lean",
+        "Solidity/Tools/SmtRefute/Run.lean"
       ],
       "shownBy": [
         {
@@ -1320,6 +1320,10 @@
           "name": "traceString"
         },
         {
+          "path": "Solidity/Examples/Tactics/PositionedTrace.lean",
+          "name": "run"
+        },
+        {
           "path": "scripts/counterexamples.test.mjs",
           "name": "certified source counterexamples preserve exact overloads, model values and source names"
         },
@@ -1330,9 +1334,13 @@
         {
           "path": "vscode/test/features/trace/trace-wiring.test.cjs",
           "name": "a refuted function gives positioned items that validate() accepts and the view shows"
+        },
+        {
+          "path": "Solidity/Tools/SmtRefute/Run.lean",
+          "name": "refute"
         }
       ],
-      "assessment": "The opt-in source pipeline exposes a kernel-certified refutation of the exact original Fml.Valid obligation with the same typed model prestate: arguments, transaction, storage, ledger and balance, under source names. Every refuted row of the committed scalar fixture table is replayed on solc 0.8.38 as a Foundry test. The editor shows model states at top-level statements. Positions inside nested statements and loops, reference-typed inputs, constructor reachability and general callback or recursive witnesses remain open.",
+      "assessment": "The opt-in source pipeline exposes a kernel-certified refutation of the exact original Fml.Valid obligation with the same typed model prestate: arguments, transaction, storage, ledger and balance, under source names. Every refuted row of the committed scalar fixture table is replayed as solc 0.8.38 bytecode on the repository's EthereumJS machine, and a Foundry test reproducing it is generated (its suite compiles but does not run it). An optional z3-guided refuter, outside verify, replays models on the interpreter and can refute pending direct-check rows. The editor shows model states at top-level statements. Positions inside nested statements and loops, reference-typed inputs, constructor reachability and general callback or recursive witnesses remain open.",
       "next": "Extend positioned states into nested statements and loops, and replay beyond the scalar fragment; refute more pending rows."
     },
     {
@@ -1380,7 +1388,7 @@
           "name": "counter_entry"
         }
       ],
-      "assessment": "Axiom and trusted-surface checks exist. Entry-condition auditing retains kernel-checked certificates of impossibility or possibility tied to the original scoped obligation; bounded failure is unknown. CLI and editor auditing are opt-in and impossible/unknown checks cannot pass strict suites. Mutation testing flags vacuous and weak fixture specifications. Reachability from construction can be proved in Lean but is not part of the source audit, and general dead-code analysis remains open.",
+      "assessment": "Axiom and trusted-surface checks exist. Entry-condition auditing retains kernel-checked certificates of impossibility or possibility tied to the original scoped obligation; bounded failure is unknown. CLI and editor auditing are opt-in and impossible/unknown checks cannot pass strict suites. The specification-strength report flags vacuous fixture specifications by the precondition audit and weak ones by surviving mutants. Reachability from construction can be proved in Lean but is not part of the source audit, and general dead-code analysis remains open.",
       "next": "Connect construction reachability to the source audit and cover unreachable branches; entry possibility alone does not establish a successful execution."
     },
     {
@@ -1417,7 +1425,7 @@
           "name": "every operator fires on a sample, and every mutant compiles"
         }
       ],
-      "assessment": "Source verification runners and checked fixtures exist. Certified counterexamples in the scalar fragment are exported as Foundry regression tests, and mutants measure specification strength. General Dafny-style coverage-guided test generation is not implemented.",
+      "assessment": "Source verification runners and checked fixtures exist. Certified counterexamples in the scalar fragment are exported as Foundry regression tests, which the test suite compiles but does not run, and mutants measure specification strength. General Dafny-style coverage-guided test generation is not implemented.",
       "next": "Export counterexamples beyond the scalar fragment; add coverage-guided inputs only for a concrete need."
     },
     {
@@ -1446,15 +1454,15 @@
           "name": "native verification retains checked positives, open goals, and import gaps"
         },
         {
-          "path": "scripts/verify-server.test.mjs",
-          "name": "the server re-checks only changed functions and agrees with a fresh run"
-        },
-        {
           "path": "Solidity/Examples/Goals/AgentServerAgrees.lean",
           "name": "transcript_agrees"
+        },
+        {
+          "path": "scripts/verify-server.test.mjs",
+          "name": "unit keys change only for the edited function and its callers"
         }
       ],
-      "assessment": "Lake artifacts, a solidity-lean CLI, versioned JSON reports and a persistent verify server exist. The server re-checks only changed functions, and its recorded transcript agrees with fresh runs. Dafny project files and library artifacts have no direct counterpart.",
+      "assessment": "Lake artifacts, a solidity-lean CLI, versioned JSON reports and a persistent verify server exist. The server re-checks an edited function and its callers, or the whole contract after a contract-level edit; a committed transcript agrees with one-shot runs. Dafny project files and library artifacts have no direct counterpart.",
       "next": "Preserve report status, source identity and configuration semantics across clients."
     },
     {
@@ -1500,7 +1508,8 @@
         "Solidity/Frontend/SourceUnits.lean",
         "scripts/solc-unit.mjs",
         "vscode/test/features/trace/trace-wiring.test.cjs",
-        "vscode/test/code-lens.test.cjs"
+        "vscode/test/code-lens.test.cjs",
+        "Solidity/Examples/Tactics/PositionedTrace.lean"
       ],
       "shownBy": [
         {
@@ -1510,6 +1519,10 @@
         {
           "path": "vscode/test/project.test.cjs",
           "name": "real project compiler and LSP support imports, project services and dependency changes"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/PositionedTrace.lean",
+          "name": "run"
         },
         {
           "path": "vscode/test/features/trace/trace-wiring.test.cjs",

@@ -65,17 +65,21 @@ test('a present or partial family needs a declaration or test that its evidence 
   m.features[1].shownBy = [{path: m.features[1].localEvidence[0], name: 'noSuchDeclaration'}];
   m.features[2].shownBy = [{path: 'lakefile.toml', name: 'name'}];
   m.features[3].shownBy = [null];
+  m.features[4].next = 'a | b';
   const errors = validateManifest(m);
   assert.ok(errors.includes('no declaration or test shows: preconditions'));
   assert.ok(errors.some(e => e.startsWith('evidence is not declared: postconditions')));
   assert.ok(errors.some(e => e.startsWith('invalid declaration evidence: old-state')));
   assert.ok(errors.some(e => e.startsWith('invalid declaration evidence: quantifiers')));
+  assert.ok(errors.includes('text breaks the Markdown table: function-frames'));
 });
 
 test('a mention, a prefix or a citation is not a declaration', () => {
   assert.ok(declares('a.lean', '@[simp] private theorem A.b? (x : Nat) : x = x := rfl', 'A.b?'));
   assert.ok(declares('a.lean', 'syntax "sol_chain" : tactic', 'sol_chain'));
   assert.ok(!declares('a.lean', '-- theorem foo\nexample := foo', 'foo'));
+  assert.ok(!declares('a.lean', '/- outer /- inner -/\ntheorem foo : True := trivial\n-/', 'foo'));
+  assert.ok(!declares('a.test.mjs', "/*\ntest('a title', () => {});\n*/", 'a title'));
   assert.ok(!declares('a.lean', 'theorem foobar : True := trivial', 'foo'));
   assert.ok(declares('a.test.mjs', "test('a title', () => {", 'a title'));
   assert.ok(!declares('a.test.mjs', "test('a title extended', () => {", 'a title'));

@@ -36,14 +36,20 @@ const relativePath = p => typeof p === 'string' && p.length > 0 &&
 const nonempty = s => typeof s === 'string' && s.trim().length > 0;
 
 const escaped = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Whether `text` declares `name`: a Lean declaration or tactic, or a JavaScript test with that title. */
+/** Lean source without its (nested) block comments. */
+function withoutLeanComments(text) {
+  const innermost = /\/-(?:(?!\/-|-\/)[\s\S])*-\//g;
+  for (let next; (next = text.replace(innermost, ' ')) !== text; text = next);
+  return text;
+}
+/** Whether `text` declares `name`: a Lean declaration or tactic, or a JavaScript test with that title (a skipped test counts). */
 export function declares(path, text, name) {
   if (path.endsWith('.lean')) {
     const modifiers = String.raw`(?:@\[[^\]]*\]\s*|(?:private|protected|noncomputable|unsafe|partial|local|scoped)\s+)*`;
     const keyword = String.raw`(?:theorem|lemma|def|abbrev|structure|inductive|elab|macro|syntax)`;
-    return new RegExp(`^\\s*${modifiers}${keyword}\\s+"?${escaped(name)}(?=["\\s:({\\[]|$)`, 'm').test(text);
+    return new RegExp(`^\\s*${modifiers}${keyword}\\s+"?${escaped(name)}(?=["\\s:({\\[]|$)`, 'm').test(withoutLeanComments(text));
   }
-  if (/\.[cm]js$/.test(path)) return new RegExp(`^\\s*test\\((['"])${escaped(name)}\\1`, 'm').test(text);
+  if (/\.[cm]js$/.test(path)) return new RegExp(`^\\s*test\\((['"])${escaped(name)}\\1`, 'm').test(text.replace(/^\s*\/\*[\s\S]*?\*\//gm, ''));
   return false;
 }
 
@@ -104,6 +110,7 @@ export function validateManifest(manifest, options = {}) {
     check(['runtime', 'specification', 'verification', 'host', 'tooling', 'notApplicable'].includes(feature?.relevance), `invalid relevance: ${id}`);
     check(['present', 'partial', 'missing', 'notApplicable'].includes(feature?.status), `invalid status: ${id}`);
     check(nonempty(feature?.assessment) && nonempty(feature?.next), `missing assessment or next action: ${id}`);
+    check(!/[|\r\n]/.test(`${feature?.assessment}${feature?.next}`), `text breaks the Markdown table: ${id}`);
     check(Array.isArray(feature?.upstream) && feature.upstream.length > 0, `missing upstream evidence: ${id}`);
     for (const ref of Array.isArray(feature?.upstream) ? feature.upstream : []) {
       check(inspectedPaths.includes(ref?.path) && seenSources.has(ref?.path), `uninspected upstream evidence: ${id}: ${ref?.path}`);
