@@ -2,11 +2,14 @@ import Solidity.Goals
 
 /-! Axiom-closure audit of the statement-first stubs, run by `statement-first.mjs closure`.
 
-That script prepends one import per module that reaches an open stub, and appends
+That script prepends one import per module that reaches an open or edited stub, and appends
 `#stub_audit` with the open stub modules it found in the source. The audit fails when
 * an `@[goal]` statement, or the proof a goal names, has `sorryAx` in its axiom closure
   (whatever status the goal's check module pins), or
-* the modules under `Solidity.Goals.Stubs` using `sorryAx` are not the ones announced. -/
+* the modules under `Solidity.Goals.Stubs` using `sorryAx` are not the ones announced.
+`#stub_type`, appended to the old text of a stub, prints its theorem and a hash of the
+elaborated type; `#stub_fixed` fails unless the edited module still declares that theorem
+with that type. -/
 
 open Lean Meta Elab Command
 
@@ -16,6 +19,25 @@ private def isStubModule (m : Name) : Bool := (`Solidity.Goals.Stubs).isPrefixOf
 private def direct (c : ConstantInfo) : Bool :=
   let hits (e : Expr) := e.getUsedConstants.contains ``sorryAx
   hits c.type || (c.value? (allowOpaque := true)).any hits
+
+/-- The hash ignores binder names; universe parameters count by position. -/
+private def typeHash (c : ConstantInfo) : UInt64 :=
+  let us := (List.range c.levelParams.length).map fun i => Level.param (.num `u i)
+  let t := c.instantiateTypeLevelParams us
+  mixHash t.hash (Hashable.hash (t.getUsedConstants.qsort Name.lt, c.levelParams.length))
+
+elab "#stub_type" : command => do
+  for (n, c) in (← getEnv).constants.map₂.toList do
+    if c matches .thmInfo _ then if direct c then logInfo m!"stub-type {n} {typeHash c}"
+
+elab "#stub_fixed " m:ident n:ident h:num : command => do
+  let env ← getEnv
+  let some c := env.find? n.getId | throwError "{m.getId}: the stub {n.getId} is gone; delete the file if nothing uses it"
+  unless (env.getModuleIdxFor? n.getId).map (env.header.moduleNames[·.toNat]!) == some m.getId do
+    throwError "{n.getId} is no longer declared in {m.getId}, its stub module"
+  unless c matches .thmInfo _ do throwError "{n.getId} is no longer a theorem"
+  unless (typeHash c).toNat == h.getNat do
+    throwError "{m.getId}: the statement of {n.getId} changed; dependents rely on it, so state the new form in a new stub"
 
 elab "#stub_audit" announced:ident* : command => do
   let env ← getEnv
