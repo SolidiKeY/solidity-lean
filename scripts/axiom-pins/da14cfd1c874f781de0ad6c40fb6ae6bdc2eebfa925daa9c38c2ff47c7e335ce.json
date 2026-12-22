@@ -1,0 +1,11 @@
+{
+ "Solidity/Examples/Site/Playground/LoopReturnClosed.lean:Solidity.Site.Playground.LoopReturnProof.any_hasLoopReturn_unrollLoops": [
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/LoopReturnClosed.lean:Solidity.Site.Playground.LoopReturnProof.hasLoopReturn_unrollStmt": [
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/LoopReturnClosed.lean:Solidity.Site.Playground.LoopReturnProof.hasLoopReturnEq": [
+  "propext"
+ ]
+}

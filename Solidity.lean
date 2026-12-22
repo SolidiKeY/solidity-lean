@@ -4213,7 +4213,9 @@ import Solidity.Site.Playground
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.CoveredRetry
 import Solidity.Site.Playground.Examples
+import Solidity.Site.Playground.GoalProof.RenameUnroll
 import Solidity.Site.Playground.LoopReturn
+import Solidity.Site.Playground.LoopReturnClosed
 import Solidity.Site.Playground.LoopReturnUnroll
 import Solidity.Site.Playground.LowerUnroll
 import Solidity.Site.Playground.Refuses
@@ -4604,6 +4606,13 @@ import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
+import Solidity.Taclets.StorageArrays.Derived1
+import Solidity.Taclets.StorageArrays.Derived2
+import Solidity.Taclets.StorageArrays.Derived3
+import Solidity.Taclets.StorageArrays.Derived4
+import Solidity.Taclets.StorageArrays.Derived5
+import Solidity.Taclets.StorageArrays.DerivedSlow
+import Solidity.Taclets.StorageArrays.Report
 import Solidity.Theorems
 import Solidity.Theory.Bridge.Denote
 import Solidity.Theory.CallerModel.Static
