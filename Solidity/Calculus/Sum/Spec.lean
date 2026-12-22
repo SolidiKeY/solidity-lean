@@ -22,7 +22,7 @@ def equals (m : MapSlot C) (p : SRef C (.prim .uint)) (s : Storage C) := m.sum s
 def conserved (hm : C.rootType "balanceOf" = some MapTy)
     (hp : C.rootType "totalSupply" = some (.prim .uint)) : Storage C → Prop :=
   equals ⟨"balanceOf", hm⟩ (.ofRoot "totalSupply" hp)
-/-- Preservation on committed calls. Panic freedom is a separate Spec.box obligation. -/
+/-- Preservation on committed calls. -/
 def Keeps {Γ Δ : Ctx} (I : Storage C → Prop) (P : Prog C Γ Δ) : Prop :=
   ∀ (σ : State C Γ) (o : Out C σ.H Δ), I σ.storage → Prog.run σ P = .ok o → I o.st.storage
 end Solidity.MappingSum
