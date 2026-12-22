@@ -88,7 +88,7 @@ def start_export(jobs, sources):
     for k in range(jobs):
         shard, out = WORK / f'shard{k}.tsv', WORK / f'rows{k}.ndjson'
         shard.write_text(''.join(map(line, have[k::jobs])))
-        procs.append((out, subprocess.Popen([exe, WORK / 'all.tsv', shard, out, *sets])))
+        procs.append((out, subprocess.Popen([exe, WORK / 'all.tsv', shard, out, *sets], cwd=ROOT)))
     return len(have), procs
 
 

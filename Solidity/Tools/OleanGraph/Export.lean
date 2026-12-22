@@ -259,6 +259,26 @@ unsafe def moduleRow (outs : OutParams) (known : Std.HashSet Name) (simpSets : N
       (r.trigger.map show').getD .null])),
     ("undecoded", toJson (undecoded.map fun (n, k) => (n.toString, k)))]
 
+/-- A copy of `n` that does not point into the mapped file it was read from. -/
+def copyName : Name → Name
+  | .anonymous => .anonymous
+  | .str p s => .str (copyName p) (s.foldl .push "")  -- `⟨s.data⟩` compiles to `s` itself
+  | .num p k => .num (copyName p) k
+
+/-- `xs.map f` in a new array; `map` returns an empty `xs` itself. -/
+def copyArray {α β} (f : α → β) (xs : Array α) : Array β := xs.foldl (init := #[]) fun acc x => acc.push (f x)
+
+/-- `f` on the module at `path`, whose file is unmapped afterwards: the result must be a copy.
+Mapped files would otherwise add up, and a file read twice would be loaded into the heap. -/
+@[noinline] unsafe def withModule {α} (path : System.FilePath) (f : ModuleData → α) : IO α := do
+  let (a, region) ← load
+  region.free
+  return a
+where
+  @[noinline] load : IO (α × CompactedRegion) := do
+    let (data, region) ← readModuleData path
+    return (f data, region)
+
 /-- `ALL SHARD OUT SIMPSET...`: names are kept when some module of `ALL` declares them; rows are
 written for the modules of `SHARD`. -/
 unsafe def run (args : List String) : IO UInt32 := do
@@ -270,22 +290,23 @@ unsafe def run (args : List String) : IO UInt32 := do
   let mut known : Std.HashSet Name := {}
   let mut outs : OutParams := {}
   let classes (data : ModuleData) := data.entries.foldl (init := #[]) fun acc (ext, es) =>
-    if ext == `Lean.classExtension then acc ++ (unsafeCast es : Array ClassEntry) else acc
+    if ext == `Lean.classExtension then
+      acc ++ (unsafeCast es : Array ClassEntry).map fun c => (copyName c.name, copyArray id c.outParams)
+    else acc
   -- Classes of the toolchain have output parameters too (`GetElem`, `HAdd`, `MonadExcept`).
-  for p in ← (System.FilePath.walkDir ((← findSysroot) / "lib" / "lean")) do
+  for p in ← System.FilePath.walkDir ((← findSysroot) / "lib" / "lean") do
     if p.extension == some "olean" then
-      for c in classes (← readModuleData p).1 do outs := outs.insert c.name c.outParams
+      for (c, out) in ← withModule p classes do outs := outs.insert c out
   for (_, p) in ← entries all do
-    let (data, _) ← readModuleData p
-    for n in data.constNames do known := known.insert n
-    for c in classes data do outs := outs.insert c.name c.outParams
+    let (names, cs) ← withModule p fun data => (copyArray copyName data.constNames, classes data)
+    known := known.insertMany names
+    for (c, out) in cs do outs := outs.insert c out
   let simpSets : NameSet := sets.foldl (fun s n => s.insert n.toName) (NameSet.empty.insert `Lean.Meta.simpExtension)
   let simprocSets : NameSet := sets.foldl (fun s n => s.insert (n ++ "_proc").toName)
     (NameSet.empty.insert `Lean.Meta.Simp.simprocExtension)
   let h ← IO.FS.Handle.mk out .write
   for (m, p) in ← entries shard do
-    let (data, _) ← readModuleData p
-    h.putStrLn (moduleRow outs known simpSets simprocSets m data).compress
+    h.putStrLn (← withModule p fun data => (moduleRow outs known simpSets simprocSets m data).compress)
   return 0
 
 end Solidity.OleanGraph
