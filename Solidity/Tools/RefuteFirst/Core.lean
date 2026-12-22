@@ -8,7 +8,8 @@ instance of the proposition `p` and either **refutes** it, with a Lean term of `
 finds that this instance holds, or discards it (a premise failed, or no value was
 drawn). Testers compose along the statement: `∀` draws a value (`Arb`), a premise is
 decided, a conjunction tests both sides, an equation compares what the two sides
-evaluate to, and a leaf runs its own `Decidable` instance.
+evaluate to, up to how the values print (`Obs`), and a leaf runs its own `Decidable`
+instance.
 
 `refuted` carries a proof, so a tester cannot refute a true proposition by a slip in its
 own logic: what remains trusted is the compiled evaluation of the instance found. The
@@ -21,8 +22,10 @@ namespace Solidity.Tools.RefuteFirst
 inductive Res (p : Prop) where
   /-- `p` is false; the values that show it, outermost first. -/
   | refuted (h : ¬ p) (trace : List String)
+  /-- Every part of the instance was tested and nothing was refuted. This proves nothing: an
+  equation is compared by what its sides print. -/
   | held
-  /-- A premise failed, or a generator drew nothing. -/
+  /-- A part was not tested: a premise failed, or a generator drew nothing. -/
   | discarded
 
 /-- One random instance of `p`, of the given size. -/
@@ -35,7 +38,8 @@ class Arb (α : Type) where
   shrink : α → List α := fun _ => []
   text : α → String
 
-/-- What an equation of `α` compares: values that print differently are different. -/
+/-- What an equation of `α` compares. Values that print differently are different; different
+values may print the same, so equal prints refute nothing and do not show equality. -/
 class Obs (α : Type) where
   obs : α → String
 
@@ -48,8 +52,7 @@ instance {α : Type} [Obs α] : Obs (List α) :=
 instance {ε α : Type} [Obs ε] [Obs α] : Obs (Except ε α) :=
   ⟨fun | .error e => s!"error: {Obs.obs e}" | .ok a => s!"ok: {Obs.obs a}"⟩
 
-/-- A tester written by hand for a proposition, used before its statement is read. `gaps`
-names what it leaves untested. -/
+/-- A tester written by hand for a proposition. `gaps` names what it leaves untested. -/
 class Probe (p : Prop) where
   test : Tester p
   gaps : List String := []
@@ -61,8 +64,7 @@ inductive ModelRes where
   | discarded
 
 /-- An executable **model** of a statement no tester can be composed for. Nothing in Lean
-ties a `hit` to `¬ p`: the instance's comment gives the argument, and the report says
-`modelled`, not `evaluated`. -/
+ties a `hit` to `¬ p`: the comment of an instance must give the argument. -/
 class ModelProbe (p : Prop) where
   run : Nat → Gen ModelRes
   gaps : List String := []
@@ -132,14 +134,15 @@ def allSub {P : α → Prop} [Arb {a // P a}] {r : (a : α) → P a → Prop}
 def imp [Decidable p] {r : p → Prop} (t : ∀ h, Tester (r h)) : Tester (∀ h, r h) := fun n =>
   if h : p then do return (← t h n).lift fun hn hr => hn (hr h) else pure .discarded
 
-/-- A conjunction: the first side refuted, else the second. -/
+/-- A conjunction: refuted by either side, and held only if both sides held. When one side is
+discarded the other is still tested, but the instance is not one of the whole statement. -/
 def and (s : Tester p) (t : Tester q) : Tester (p ∧ q) := fun n => do
   match ← s n with
   | .refuted h tr => return .refuted (fun hp => h hp.1) tr
-  | .held => return match ← t n with
+  | .held => return (← t n).lift fun h hp => h hp.2
+  | .discarded => return match ← t n with
     | .refuted h tr => .refuted (fun hp => h hp.2) tr
-    | _ => .held
-  | .discarded => return (← t n).lift fun h hp => h hp.2
+    | _ => .discarded
 
 /-- A disjunction: both sides refuted. -/
 def or (s : Tester p) (t : Tester q) : Tester (p ∨ q) := fun n => do
