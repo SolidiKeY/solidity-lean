@@ -674,6 +674,7 @@ import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.Remaining.ComposedCallReceiver
 import Solidity.Taclets.Remaining.Cube
+import Solidity.Taclets.Remaining.Cube.Shift
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.Storage.DerivedSpec
