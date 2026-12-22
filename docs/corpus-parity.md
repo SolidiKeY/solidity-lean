@@ -63,20 +63,20 @@ the file, else `pending`; the goal is `Solidity.Goals.solkeyTacletsDerived`
 (`Solidity/Goals/SolkeyTaclets.lean`).  A specified function's row is pending
 until its `spec[N]{f}` is derived.
 
-| File | derived | refuted | pending | unsupported | skip | total |
-|---|---:|---:|---:|---:|---:|---:|
-| `Calls.sol` | 0 | 0 | 66 | 17 | 1 | 84 |
-| `EvaluationOrder.sol` | 56 | 0 | 0 | 0 | 0 | 56 |
-| `Expressions.sol` | 0 | 0 | 111 | 0 | 0 | 111 |
-| `Loops.sol` | 0 | 0 | 39 | 7 | 0 | 46 |
-| `Memory.sol` | 119 | 2 | 2 | 3 | 0 | 126 |
-| `Modifiers.sol` | 14 | 0 | 0 | 0 | 0 | 14 |
-| `NestedArrays.sol` | 5 | 0 | 12 | 2 | 0 | 19 |
-| `Payments.sol` | 16 | 0 | 0 | 1 | 3 | 20 |
-| `RequireAssert.sol` | 15 | 0 | 0 | 0 | 0 | 15 |
-| `Storage.sol` | 0 | 0 | 120 | 1 | 0 | 121 |
-| `StorageArrays.sol` | 0 | 0 | 181 | 30 | 0 | 211 |
-| **all** | **225** | **2** | **531** | **61** | **4** | **823** |
+| File | derived | pending | unsupported | skip | total |
+|---|---:|---:|---:|---:|---:|
+| `Calls.sol` | 0 | 66 | 17 | 1 | 84 |
+| `EvaluationOrder.sol` | 0 | 56 | 0 | 0 | 56 |
+| `Expressions.sol` | 0 | 111 | 0 | 0 | 111 |
+| `Loops.sol` | 0 | 39 | 7 | 0 | 46 |
+| `Memory.sol` | 0 | 123 | 3 | 0 | 126 |
+| `Modifiers.sol` | 0 | 14 | 0 | 0 | 14 |
+| `NestedArrays.sol` | 0 | 17 | 2 | 0 | 19 |
+| `Payments.sol` | 0 | 16 | 1 | 3 | 20 |
+| `RequireAssert.sol` | 15 | 0 | 0 | 0 | 15 |
+| `Storage.sol` | 0 | 120 | 1 | 0 | 121 |
+| `StorageArrays.sol` | 0 | 181 | 30 | 0 | 211 |
+| **all** | **15** | **743** | **61** | **4** | **823** |
 
 ## The other suites
 
