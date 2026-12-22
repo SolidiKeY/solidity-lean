@@ -9,7 +9,7 @@ alone, which the last alternative gives as an equation. -/
 open Solidity
 open scoped Scoped
 
-local instance : InContract := ⟨Solkey.Taclets.StorageArrays⟩
+local instance StorageArrayCopies.inLongerIntoShorter : InContract := ⟨Solkey.Taclets.StorageArrays⟩
 
 sol_auto_theorem Solkey.Taclets.StorageArrays.mappingArrayCopyLongerIntoShorter.proved :
     ⊢ Solkey.Taclets.StorageArrays.mappingArrayCopyLongerIntoShorter.problem := by

@@ -4613,6 +4613,11 @@ import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.Payments.Derived
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
+import Solidity.Taclets.Remaining.StorageArrayCopies
+import Solidity.Taclets.Remaining.StorageArrayCopies.Basket
+import Solidity.Taclets.Remaining.StorageArrayCopies.Cut
+import Solidity.Taclets.Remaining.StorageArrayCopies.LongerIntoShorter
+import Solidity.Taclets.Remaining.StorageArrayCopies.ShorterIntoLonger
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled

@@ -9,7 +9,7 @@ to: the copied element and the cleared tail are read.  Each leaf is cut before t
 open Solidity
 open scoped Scoped
 
-local instance : InContract := ⟨Solkey.Taclets.StorageArrays⟩
+local instance StorageArrayCopies.inShorterIntoLonger : InContract := ⟨Solkey.Taclets.StorageArrays⟩
 
 sol_auto_theorem Solkey.Taclets.StorageArrays.mappingArrayCopyShorterIntoLonger.proved :
     ⊢ Solkey.Taclets.StorageArrays.mappingArrayCopyShorterIntoLonger.problem := by

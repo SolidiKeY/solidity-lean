@@ -10,7 +10,7 @@ gives as an equation. -/
 open Solidity
 open scoped Scoped
 
-local instance : InContract := ⟨Solkey.Taclets.StorageArrays⟩
+local instance StorageArrayCopies.inBasket : InContract := ⟨Solkey.Taclets.StorageArrays⟩
 
 sol_auto_theorem Solkey.Taclets.StorageArrays.basketArrayElementCopyShorterIntoLonger.proved :
     ⊢ Solkey.Taclets.StorageArrays.basketArrayElementCopyShorterIntoLonger.problem := by
