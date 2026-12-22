@@ -13,8 +13,8 @@ open Solidity
 
 variable {C : Contract}
 
-/-- `φ` cut at `mid`, past `n` more of the updates that leave no locals: what leads to the cut
-with `mid` in place of the rest, and the rest. -/
+/-- `φ` cut after the `n + 1`-st of its updates that leave no locals: what leads to the cut with
+`mid` in place of the rest, and the rest. -/
 def cutAt (mid : Fml C []) : {Γ : Ctx} → Nat → Fml C Γ → Option (Fml C Γ × Fml C [])
   | _, n, .imp a φ => (cutAt mid n φ).map fun r => (.imp a r.1, r.2)
   | _, n, .all x p φ => (cutAt mid n φ).map fun r => (.all x p r.1, r.2)
