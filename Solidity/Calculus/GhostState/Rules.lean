@@ -184,9 +184,10 @@ open Lean PrettyPrinter
   | `($_ $s $P) => `(gp{ $s ; $P })
   | _ => throw ()
 @[app_unexpander GProg.ghost] def printGhost : Unexpander
-  | `($_ ($f:ident $x $e) $P) =>
-    if f.getId.getString! == "set" then `(gp{ ghost $x := $e ; $P }) else throw ()
-  | `($_ ($_ $_ $x $e) $P) => `(gp{ ghostVar $x := $e ; $P })
+  | `($_ $s $P) => match s with
+    | `($_ $_ $x $e) => `(gp{ ghostVar $x := $e ; $P })
+    | `($_ $x $e) => `(gp{ ghost $x := $e ; $P })
+    | _ => throw ()
   | _ => throw ()
 @[app_unexpander GSpec.modal] def printModal : Unexpander
   | `($_ $m $P $φ) => `(dl{ ghostRun[$m] $P ; $φ })
@@ -281,7 +282,8 @@ theorem afterRunTR_map {α β : Type} (m : Modality) (p : β → Prop) (f : α �
   · cases e <;> simp [Except.map]
   · simp [Except.map]
 
-private theorem afterRunTR_bind {α β : Type} (m : Modality) (p : β → Prop) (r : TRes α)
+/-- A sequenced run, its postcondition read after the second part. -/
+theorem afterRunTR_bind {α β : Type} (m : Modality) (p : β → Prop) (r : TRes α)
     (k : α → TRes β) : m.afterRunTR p (r >>= k) ↔ m.afterRunTR (fun a => m.afterRunTR p (k a)) r := by
   unfold Modality.afterRunTR
   rcases r with e | a
@@ -307,6 +309,13 @@ theorem sat_modal_stmt {Γ Γ₁ Γ' : Ctx} {Δ Δ' : GCtx} (m : Modality) (s : 
   exact afterRunTR_bind m _ _ _ |>.trans (by
     refine iff_of_eq (congrArg (m.afterRunTR · _) (funext fun o' => propext ?_))
     simp [Modality.afterRunTR, pure, Except.pure])
+
+/-- A statement with no ghost code in it: the ghost state waits. -/
+theorem sat_modal_code {Γ Γ₁ Γ' : Ctx} {Δ Δ' : GCtx} (m : Modality) (s : Stmt C Γ Γ₁)
+    (P : GProg C F Γ₁ Δ Γ' Δ') (φ : GSpec C F Γ' Δ') (σ : State C Γ) (g : GSt F Δ) :
+    (GSpec.modal m (.stmt (.code s) P) φ).sat σ g ↔
+      m.afterRunTR (fun o => (GSpec.modal m P φ).sat o.st g) (s.runR σ) :=
+  (sat_modal_stmt m (.code s) P φ σ g).trans (afterRunTR_map m _ _ _)
 
 private theorem run_ghost {Γ Γ' : Ctx} {Δ Δ₁ Δ' : GCtx} (s : GhostStmt (Read C Γ) F Δ Δ₁)
     (P : GProg C F Γ Δ₁ Γ' Δ') (σ : State C Γ) (g : GSt F Δ) :
