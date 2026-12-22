@@ -66,15 +66,6 @@ structure LoopFrame (C : Contract) (Γ : Ctx) where
   store : List ((T : Ty) × FLoc C Γ T) := []
   mem : List (FMem C Γ) := []
 
-/-- Two sets joined. -/
-def LoopFrame.join (F G : LoopFrame C Γ) : LoopFrame C Γ :=
-  ⟨F.store ++ G.store, F.mem ++ G.mem⟩
-
-/-- Two computed sets joined, `none` where one is not known. -/
-def joinO : Option (LoopFrame C Γ) → Option (LoopFrame C Γ) → Option (LoopFrame C Γ)
-  | some F, some G => some (F.join G)
-  | _, _ => none
-
 /-! ## Locations as a base and steps -/
 
 /-- Where a location starts: a state variable, or an alias. -/
