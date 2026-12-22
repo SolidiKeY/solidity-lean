@@ -35,6 +35,37 @@ const relativePath = p => typeof p === 'string' && p.length > 0 &&
   !p.includes('\\') && !p.startsWith('/') && p.split('/').every(s => s && s !== '.' && s !== '..');
 const nonempty = s => typeof s === 'string' && s.trim().length > 0;
 
+const escaped = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Whether `text` declares `name`: a Lean declaration or tactic, or a JavaScript test with that title. */
+export function declares(path, text, name) {
+  if (path.endsWith('.lean')) {
+    const modifiers = String.raw`(?:@\[[^\]]*\]\s*|(?:private|protected|noncomputable|unsafe|partial|local|scoped)\s+)*`;
+    const keyword = String.raw`(?:theorem|lemma|def|abbrev|structure|inductive|elab|macro|syntax)`;
+    return new RegExp(`^\\s*${modifiers}${keyword}\\s+"?${escaped(name)}(?=["\\s:({\\[]|$)`, 'm').test(text);
+  }
+  if (/\.[cm]js$/.test(path)) return new RegExp(`^\\s*test\\((['"])${escaped(name)}\\1`, 'm').test(text);
+  return false;
+}
+
+/** The inventory-table row of `docs/dafny-parity.md` for one feature. */
+export function renderRow(feature) {
+  const pinned = `https://github.com/dafny-lang/dafny/blob/${commit}/`;
+  const upstream = feature.upstream.filter(r => r.path.startsWith('docs/DafnyRef/'))
+    .map(r => `[${r.path.split('/').pop()}:${r.line}](${pinned}${r.path}#L${r.line})`).join('; ');
+  const shown = (feature.shownBy ?? []).map(e => `[\`${e.name}\`](../${e.path})`).join(', ');
+  return `| \`${feature.id}\` | ${feature.relevance} | ${feature.status} | ${upstream} | ${feature.assessment}` +
+    `${shown && ` **Shown by:** ${shown}.`} **Next:** ${feature.next} |`;
+}
+
+/** The document's table must be the inventory's rows, in order. */
+export function validateTable(manifest, markdown) {
+  const actual = markdown.split(/\r?\n/).filter(line => /^\| `/.test(line));
+  const expected = manifest.features.map(renderRow);
+  const errors = expected.filter(row => !actual.includes(row)).map(row => `docs/dafny-parity.md lacks the row: ${row}`);
+  if (!errors.length && actual.join('\n') !== expected.join('\n')) errors.push('docs/dafny-parity.md has extra or reordered rows');
+  return errors;
+}
+
 /** Offline metadata/evidence checks; does not establish semantic parity or refetch Git blobs. */
 export function validateManifest(manifest, options = {}) {
   const errors = [];
@@ -85,6 +116,17 @@ export function validateManifest(manifest, options = {}) {
       try { check(statSync(resolve(localRoot, path)).isFile(), `local evidence is not a file: ${path}`); }
       catch { errors.push(`missing local evidence file: ${path}`); }
     }
+    const shownBy = feature?.shownBy ?? [];
+    check(Array.isArray(shownBy), `shownBy must be an array: ${id}`);
+    check(!['present', 'partial'].includes(feature?.status) || shownBy.length > 0, `no declaration or test shows: ${id}`);
+    for (const shown of Array.isArray(shownBy) ? shownBy : []) {
+      const label = `${id}: ${shown?.path}: ${shown?.name}`;
+      if (!nonempty(shown?.name) || !relativePath(shown?.path) || !feature.localEvidence?.includes?.(shown.path)) {
+        errors.push(`invalid declaration evidence: ${label}`); continue;
+      }
+      try { check(declares(shown.path, readFileSync(resolve(localRoot, shown.path), 'utf8'), shown.name), `evidence is not declared: ${label}`); }
+      catch { errors.push(`unreadable declaration evidence: ${label}`); }
+    }
   }
   for (const id of familyIds) check(seen.has(id), `missing feature family: ${id}`);
   for (const chapter of chapters) {
@@ -99,6 +141,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   try {
     const manifest = JSON.parse(readFileSync(resolve(root, 'docs/dafny-features.json'), 'utf8'));
     const errors = validateManifest(manifest);
+    if (!errors.length) errors.push(...validateTable(manifest, readFileSync(resolve(root, 'docs/dafny-parity.md'), 'utf8')));
     if (errors.length) { process.stderr.write(errors.join('\n') + '\n'); process.exitCode = 1; }
     else process.stdout.write(`Dafny inventory: ${manifest.features.length} families, ${manifest.upstream.sources.length} inspected paths; offline checks passed.\n`);
   } catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 1; }

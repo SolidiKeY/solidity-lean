@@ -122,7 +122,7 @@
       }
     ]
   },
-  "localBaseline": "23d23377",
+  "localBaseline": "c0a15907144f553bd9aec68febf7073fe503ba25",
   "scope": "Selected-section review of language, verification and tooling feature families, covering reference-manual chapters 3\u201315. Not an exhaustive AST-constructor audit or a claim of complete implementation.",
   "features": [
     {
@@ -139,10 +139,36 @@
       "localEvidence": [
         "Solidity/SpecSyntax.lean",
         "Solidity/Calculus/SurfaceSpec.lean",
-        "Solidity/Calculus/Spec.lean"
+        "Solidity/Calculus/Spec.lean",
+        "Solidity/Calculus/FunContract.lean",
+        "Solidity/Examples/Tactics/Specs.lean",
+        "Solidity/Examples/Goals/FailureReportsReadable.lean",
+        "scripts/verify.test.mjs"
       ],
-      "assessment": "Requires clauses and imported NatSpec preconditions already generate checked obligations.",
-      "next": "Preserve argument binding and definedness; add source-associated diagnostics."
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/Spec.lean",
+          "name": "specObligation"
+        },
+        {
+          "path": "Solidity/Calculus/FunContract.lean",
+          "name": "Fml.callPre"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Specs.lean",
+          "name": "tally_pay"
+        },
+        {
+          "path": "Solidity/Examples/Goals/FailureReportsReadable.lean",
+          "name": "fixtures_readable"
+        },
+        {
+          "path": "scripts/verify.test.mjs",
+          "name": "every non-proved fixture row has a source-level report"
+        }
+      ],
+      "assessment": "Requires clauses and imported NatSpec preconditions generate checked obligations, assumed at entry and proved by callers. Every non-proved row of the committed verify fixtures now has a source-level report (failure class, line and state names).",
+      "next": "Preserve argument binding and definedness; extend source-level failure reports beyond the committed fixture table."
     },
     {
       "id": "postconditions",
@@ -157,10 +183,36 @@
       ],
       "localEvidence": [
         "Solidity/SpecSyntax.lean",
-        "Solidity/Calculus/Spec.lean"
+        "Solidity/Calculus/Spec.lean",
+        "Solidity/Examples/Tactics/Specs.lean",
+        "Solidity/Examples/Goals/FailureReportsReadable.lean",
+        "Solidity/Examples/Goals/SpecStrengthChecked.lean",
+        "scripts/spec-strength/spec-strength.test.mjs"
       ],
-      "assessment": "Ensures, result values and contract invariants are already supported for admitted source shapes.",
-      "next": "Associate failed obligations with their source specifications."
+      "shownBy": [
+        {
+          "path": "Solidity/Examples/Tactics/Specs.lean",
+          "name": "tally_inc"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Specs.lean",
+          "name": "ordered_order"
+        },
+        {
+          "path": "Solidity/Examples/Goals/FailureReportsReadable.lean",
+          "name": "fixtures_readable"
+        },
+        {
+          "path": "Solidity/Examples/Goals/SpecStrengthChecked.lean",
+          "name": "checked"
+        },
+        {
+          "path": "scripts/spec-strength/spec-strength.test.mjs",
+          "name": "the report covers every fixture function and agrees with the recorded verdicts"
+        }
+      ],
+      "assessment": "Ensures, result values and contract invariants generate checked obligations for admitted source shapes. Failure reports name a source line and class, and a mutation report grades the strength of the fixture specifications. A function still has one combined obligation, not one verdict per ensures clause.",
+      "next": "Report which ensures clause failed, and extend failure and strength reports beyond their fixtures."
     },
     {
       "id": "old-state",
@@ -175,7 +227,18 @@
       ],
       "localEvidence": [
         "Solidity/SpecSyntax.lean",
-        "Solidity/Calculus/FunContract.lean"
+        "Solidity/Calculus/FunContract.lean",
+        "Solidity/Examples/Tactics/Specs.lean"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/FunContract.lean",
+          "name": "holds_snapOld"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Specs.lean",
+          "name": "tally_pay"
+        }
       ],
       "assessment": "Entry snapshots cover storage and ledger; there is no general labeled-state expression surface.",
       "next": "Add typed labeled snapshots and reusable two-state predicates if needed."
@@ -198,7 +261,27 @@
         "Solidity/Examples/Decision.lean",
         "Solidity/Calculus/SurfaceSpec.lean",
         "tests/solc/SpecHygiene.sol",
-        "scripts/spec-hygiene.test.mjs"
+        "scripts/spec-hygiene.test.mjs",
+        "Solidity/Examples/Tactics/Loops.lean",
+        "Solidity/Examples/Tactics/QuantifiedDiamond.lean"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/Examples/Decision.lean",
+          "name": "above"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Loops.lean",
+          "name": "countWithPrefix"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
+          "name": "quantified_post"
+        },
+        {
+          "path": "scripts/spec-hygiene.test.mjs",
+          "name": "existing specification quantifiers preserve ordinary lexical shadowing and hidden references"
+        }
       ],
       "assessment": "Both forall and exists are supported over primitive domains, including checked Presburger quantifier alternation and array-property fragments. General specification collection domains remain incomplete. The source compiler rejects snapshot/return binder capture and preserves primitive-binder shadowing of reference paths.",
       "next": "Extend typed specification domains and checked quantifier automation."
@@ -217,10 +300,32 @@
       "localEvidence": [
         "Solidity/SpecSyntax.lean",
         "Solidity/Calculus/Spec.lean",
-        "Solidity/Calculus/FunContract.lean"
+        "Solidity/Calculus/FunContract.lean",
+        "Solidity/Calculus/SurfaceSpec.lean",
+        "Solidity/Examples/Tactics/Specs.lean",
+        "Solidity/Automation/Summary/Run.lean",
+        "scripts/test-solidity.test.mjs"
       ],
-      "assessment": "Assignable syntax already names roots, fields, indices and wildcard descendants; general modular frame application remains limited. Dafny write restrictions and local final-state framing differ.",
-      "next": "Carry precise assigns information into effectful contract application."
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/SurfaceSpec.lean",
+          "name": "assignableFml"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Specs.lean",
+          "name": "tally_mark"
+        },
+        {
+          "path": "Solidity/Automation/Summary/Run.lean",
+          "name": "Specification.call_run_agrees"
+        },
+        {
+          "path": "scripts/test-solidity.test.mjs",
+          "name": "unsupported ledger frames stay local and retain their caller gaps"
+        }
+      ],
+      "assessment": "Assignable syntax names roots, fields, indices and wildcard descendants, and becomes a final-state equality in the obligation. Certified call summaries carry a state frame determined by the callee's mutability; finer assignable facts reach callers only through the proved postcondition. Dafny write restrictions and local final-state framing differ.",
+      "next": "Carry precise assignable information, not only the mutability frame, into effectful contract application."
     },
     {
       "id": "loop-invariants",
@@ -235,9 +340,34 @@
       ],
       "localEvidence": [
         "Solidity/Calculus/SoundLoops.lean",
-        "Solidity/Examples/Tactics/Loops.lean"
+        "Solidity/Examples/Tactics/Loops.lean",
+        "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
+        "Solidity/Tools/Houdini.lean",
+        "scripts/houdini/run.test.mjs"
       ],
-      "assessment": "Supported invariant loop rules have soundness proofs; present does not cover every memory or callback body.",
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/SoundLoops.lean",
+          "name": "Stmt.sound_loop"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Loops.lean",
+          "name": "countToN"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
+          "name": "quantified_post"
+        },
+        {
+          "path": "Solidity/Tools/Houdini.lean",
+          "name": "invariant_candidates_filtered"
+        },
+        {
+          "path": "scripts/houdini/run.test.mjs",
+          "name": "Houdini over verify keeps only the true and inductive candidate"
+        }
+      ],
+      "assessment": "Supported invariant loop rules have soundness proofs, and imported loops with quantified invariants are proved under the scalar diamond. A Houdini runner filters candidate invariants, keeping only a set the verifier accepts. Present does not cover every memory or callback body.",
       "next": "Extend explicitly unsupported loop-body shapes."
     },
     {
@@ -258,7 +388,18 @@
       "localEvidence": [
         "Solidity/Calculus/Blocks.lean",
         "Solidity/Semantics/RunFrame.lean",
-        "Solidity/Semantics/Storage/Anon.lean"
+        "Solidity/Semantics/Storage/Anon.lean",
+        "Solidity/Examples/Tactics/Loops.lean"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/Blocks.lean",
+          "name": "Prog.frame"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Loops.lean",
+          "name": "untouchedRoot"
+        }
       ],
       "assessment": "Computed loop anonymisation tracks storage roots. Aliases, memory and finer locations remain conservative.",
       "next": "Introduce typed finer location sets, alias-aware effects and memory frames."
@@ -293,7 +434,30 @@
         "Solidity/Calculus/LexDiamond.lean",
         "Solidity/Calculus/Sound/LoopLexDiamond.lean",
         "Solidity/Examples/Tactics/LexDiamond.lean",
-        "Solidity/Examples/LexTermSize.lean"
+        "Solidity/Examples/LexTermSize.lean",
+        "Solidity/Examples/Tactics/Loops.lean"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/Examples/Tactics/Loops.lean",
+          "name": "countToNDiamond"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/LexDiamond.lean",
+          "name": "pairCountdown"
+        },
+        {
+          "path": "Solidity/Calculus/Sound/LoopLexDiamond.lean",
+          "name": "diamondStep_sound"
+        },
+        {
+          "path": "Solidity/Examples/LexMetrics.lean",
+          "name": "phase_source_certificate"
+        },
+        {
+          "path": "scripts/lex-metrics.test.mjs",
+          "name": "tuple annotations preserve safety proofs and prove the supported ordinary diamond"
+        }
       ],
       "assessment": "Unsigned scalar variants and typed NatSpec tuple measures are supported. Ordinary diamond loops with an admitted frame, no break flag and no quantified invariant clauses generate lexicographic VCs that require all components to be defined and a strict decrease after every successful body turn. Box and callback proofs retain partial-correctness erasure. Ordinary diamonds still accept exhaustion; separate statement-indexed SourceCertificate values certify successful runs of the exact declared tuple. Signed/general source metrics and total recursive termination remain open.",
       "next": "Broaden admitted frames, invariant clauses and metric sorts; add checked first-iteration reasoning for do-while; connect automatic VCs to strict successful-termination certificates and establish callback and recursive total termination."
@@ -315,10 +479,33 @@
       ],
       "localEvidence": [
         "Solidity/Calculus/FunContract.lean",
-        "Solidity/Calculus/CallSummary.lean"
+        "Solidity/Calculus/CallSummary.lean",
+        "Solidity/Automation/SummaryContracts.lean",
+        "Solidity/Automation/Summary/Sound.lean",
+        "Solidity/Examples/Summaries/StorageChain.lean",
+        "Solidity/Calculus/TotalSpec/Goal.lean",
+        "Solidity/Examples/TotalSpecs/Benchmarks.lean"
       ],
-      "assessment": "UseContract already applies callee contracts. Automatic summaries cover restricted value computations and do not provide arbitrary precise effectful summaries.",
-      "next": "Add effectful summaries with checked frames and explicit read dependencies."
+      "shownBy": [
+        {
+          "path": "Solidity/Automation/Summary/Sound.lean",
+          "name": "call_summary_sound"
+        },
+        {
+          "path": "Solidity/Examples/Summaries/StorageChain.lean",
+          "name": "outerCertified"
+        },
+        {
+          "path": "Solidity/Calculus/TotalSpec/Goal.lean",
+          "name": "totalFunctionSpecs_proof"
+        },
+        {
+          "path": "Solidity/Examples/TotalSpecs/Benchmarks.lean",
+          "name": "burn_total"
+        }
+      ],
+      "assessment": "UseContract applies callee contracts. Certified function specifications are reused at call sites, including effectful storage-writing call chains, with a soundness theorem. A Lean-only total specification pairs a normal with a revert postcondition; exhaustion is still accepted and there is no NatSpec form. Automatically inferred summaries remain restricted to value computations.",
+      "next": "Infer effectful summaries with checked frames and explicit read dependencies; expose the normal/revert specification pair in source annotations."
     },
     {
       "id": "recursive-contracts",
@@ -334,7 +521,26 @@
       "localEvidence": [
         "Solidity/Calculus/Recursion.lean",
         "Solidity/Calculus/RecursionCallback.lean",
-        "Solidity/Examples/Tactics/Recursion.lean"
+        "Solidity/Examples/Tactics/Recursion.lean",
+        "scripts/test-solidity.test.mjs"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/Recursion.lean",
+          "name": "rec_auto"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Recursion.lean",
+          "name": "sumSpec"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Recursion.lean",
+          "name": "payDownAuto"
+        },
+        {
+          "path": "scripts/test-solidity.test.mjs",
+          "name": "recursion: calls by their contracts, proved by induction over the frames"
+        }
       ],
       "assessment": "Recursive contracts, including callbacks, are proved by induction over bounded unrolling with accepted exhaustion. This is not Dafny total-termination parity.",
       "next": "Add a separately stated total-correctness result with genuine decreases."
@@ -356,9 +562,26 @@
       ],
       "localEvidence": [
         "Solidity/Calculus/Fml.lean",
-        "Solidity/SpecSyntax.lean"
+        "Solidity/SpecSyntax.lean",
+        "Solidity/Calculus/CallPatterns/ERC20Ledger.lean",
+        "Solidity/Calculus/CallPatterns/Sound.lean",
+        "Solidity/Examples/Goals/SumInvariants.lean"
       ],
-      "assessment": "Lean supplies ghost proof variables; a source-level ghost declaration, update and erasure discipline is absent.",
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/CallPatterns/ERC20Ledger.lean",
+          "name": "TokenMove"
+        },
+        {
+          "path": "Solidity/Calculus/CallPatterns/Sound.lean",
+          "name": "externalCallPatterns_sound"
+        },
+        {
+          "path": "Solidity/Examples/Goals/SumInvariants.lean",
+          "name": "mapping_sum_invariants"
+        }
+      ],
+      "assessment": "Lean supplies ghost proof variables, a host ledger of ERC-20 token moves used by the external-call patterns, and mapping sums stated without a ghost total. A source-level ghost declaration, update and erasure discipline is absent.",
       "next": "If adding source ghost state, prove noninterference with runtime state."
     },
     {
@@ -374,9 +597,26 @@
       ],
       "localEvidence": [
         "Solidity/Calculus/Logic.lean",
-        "Solidity/SpecSyntax.lean"
+        "Solidity/SpecSyntax.lean",
+        "Solidity/Calculus/Sum/Spec.lean",
+        "Solidity/Calculus/Sum/Formula.lean",
+        "Solidity/Examples/Goals/SumInvariants.lean"
       ],
-      "assessment": "Lean definitions and theorems provide reusable lemmas; the source specification language has no general named predicate or lemma-call layer.",
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/Sum/Spec.lean",
+          "name": "Keeps"
+        },
+        {
+          "path": "Solidity/Calculus/Sum/Formula.lean",
+          "name": "sumInvariant"
+        },
+        {
+          "path": "Solidity/Examples/Goals/SumInvariants.lean",
+          "name": "mapping_sum_invariants"
+        }
+      ],
+      "assessment": "Lean definitions and theorems provide reusable predicates and lemmas, such as the mapping-sum invariant and its preservation. The source specification language has no general named predicate or lemma-call layer.",
       "next": "Expose checked reusable specification predicates without new trusted axioms."
     },
     {
@@ -392,7 +632,18 @@
       ],
       "localEvidence": [
         "Solidity/Calculus/Chains.lean",
-        "Solidity/Examples/ProofTree.lean"
+        "Solidity/Examples/ProofTree.lean",
+        "Solidity/Calculus/RewriteChains.lean"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/RewriteChains.lean",
+          "name": "sol_chain"
+        },
+        {
+          "path": "Solidity/Examples/ProofTree.lean",
+          "name": "guardedCopy"
+        }
       ],
       "assessment": "Lean tactic blocks and checked calculus chains provide proof authoring facilities; Dafny source syntax is not implemented.",
       "next": "Only add source-associated proof syntax for a concrete authoring need."
@@ -412,6 +663,16 @@
         "Solidity/Calculus/SeqRewrite.lean",
         "Solidity/Calculus/TermLaws.lean"
       ],
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/SeqRewrite.lean",
+          "name": "Fml.rwEqC_holds"
+        },
+        {
+          "path": "Solidity/Calculus/SeqRewrite.lean",
+          "name": "holds_upd_rwC"
+        }
+      ],
       "assessment": "Lean abstraction and explicit rewriting cover host proof control; there is no Dafny reveal statement in Solidity specs.",
       "next": "Use explicit checked rewrite lemmas; optional source proof surface remains separate."
     },
@@ -429,10 +690,27 @@
       "localEvidence": [
         "Solidity/Syntax/Scoped.lean",
         "Solidity/Calculus/Rules.lean",
-        "Solidity/Calculus/Logic.lean"
+        "Solidity/Calculus/Logic.lean",
+        "docs/cli.md",
+        "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
+        "scripts/solidity-lean.test.mjs"
       ],
-      "assessment": "Solidity assert panics at runtime whereas Dafny assert is erased. Proof assumptions must not be presented as proved runtime behavior.",
-      "next": "Keep ghost assertions distinct and report unchecked assumptions explicitly."
+      "shownBy": [
+        {
+          "path": "Solidity/Examples/Tactics/QuantifiedDiamond.lean",
+          "name": "falsePost_panics"
+        },
+        {
+          "path": "scripts/solidity-lean.test.mjs",
+          "name": "assumption policy: parsing, the shared decision table, and refusal reasons"
+        },
+        {
+          "path": "scripts/solidity-lean.test.mjs",
+          "name": "verify rows that state an obligation carry their record; every source row its profile"
+        }
+      ],
+      "assessment": "Solidity assert panics at runtime whereas Dafny assert is erased. Verification rows that state an obligation record its assumptions, and the CLI can require or deny them. There is no source ghost assertion or assumption.",
+      "next": "Keep ghost assertions distinct from runtime assert if a source form is added; keep reporting unchecked assumptions."
     },
     {
       "id": "spec-collections",
@@ -456,10 +734,34 @@
         "tests/solc/FilteredSets.sol",
         "scripts/filtered-spec-sets.test.mjs",
         "docs/feature-work/filtered-membership.md",
-        "docs/dafny-specification-research.json"
+        "docs/dafny-specification-research.json",
+        "scripts/finite-spec-sets.test.mjs",
+        "Solidity/Examples/Goals/SumInvariants.lean"
       ],
-      "assessment": "Explicitly typed finite equality-membership and literal-domain filtered membership are admitted in source specifications. Filter keys must denote values and guards use a typed inner scope; the existing equality-membership semantics for halting terms is unchanged. First-class collections, cardinality, sequences, multisets and mathematical maps remain absent from the source interface.",
-      "next": "Add reusable collection models and operations with explicit definedness and typed denotation; preserve the distinction from finite equality-membership."
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/FiniteMembership.lean",
+          "name": "holds_finiteMember"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/FiniteSets.lean",
+          "name": "echo_correct"
+        },
+        {
+          "path": "scripts/finite-spec-sets.test.mjs",
+          "name": "finite primitive membership compiles source specifications into checked proofs"
+        },
+        {
+          "path": "scripts/filtered-spec-sets.test.mjs",
+          "name": "filtered finite membership preserves typed binders, snapshots and checked source proofs"
+        },
+        {
+          "path": "Solidity/Examples/Goals/SumInvariants.lean",
+          "name": "mapping_sum_invariants"
+        }
+      ],
+      "assessment": "Explicitly typed finite equality-membership and literal-domain filtered membership are admitted in source specifications. Filter keys must denote values and guards use a typed inner scope; the existing equality-membership semantics for halting terms is unchanged. Mathematical sums over a mapping exist only as Lean statements. First-class collections, cardinality, sequences, multisets and mathematical maps remain absent from the source interface.",
+      "next": "Add reusable collection models and operations with explicit definedness and typed denotation, including a source form for mapping sums; preserve the distinction from finite equality-membership."
     },
     {
       "id": "comprehensions",
@@ -479,9 +781,28 @@
         "tests/solc/FilteredSets.sol",
         "scripts/filtered-spec-sets.test.mjs",
         "docs/feature-work/filtered-membership.md",
-        "docs/dafny-specification-research.json"
+        "docs/dafny-specification-research.json",
+        "Solidity/Examples/Goals/SumInvariants.lean"
       ],
-      "assessment": "Source specifications support finite literal-domain identity filters with a genuine typed guard binder. The key stays in the outer scope and must denote a value; every operand is checked even for an empty domain. Domains are primitive literals, guard equality retains existing KeY semantics, constants are handled conservatively and the new form is explicitly unsupported in loop annotations. General images, multiple binders and first-class collection values remain open.",
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/FilteredMembership.lean",
+          "name": "holds_filteredMember"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/FilteredSets.lean",
+          "name": "echo_correct"
+        },
+        {
+          "path": "scripts/filtered-spec-sets.test.mjs",
+          "name": "filtered finite membership preserves typed binders, snapshots and checked source proofs"
+        },
+        {
+          "path": "Solidity/Examples/Goals/SumInvariants.lean",
+          "name": "mapping_sum_invariants"
+        }
+      ],
+      "assessment": "Source specifications support finite literal-domain identity filters with a genuine typed guard binder. The key stays in the outer scope and must denote a value; every operand is checked even for an empty domain. Domains are primitive literals, guard equality retains existing KeY semantics, constants are handled conservatively and the new form is explicitly unsupported in loop annotations. Aggregation exists only as the Lean mapping sum. General images, multiple binders and first-class collection values remain open.",
       "next": "Extend domain and image fragments with typed denotation and explicit definedness; implement first-class collections and reusable source predicates separately."
     },
     {
@@ -498,9 +819,35 @@
       "localEvidence": [
         "Solidity/AST.lean",
         "Solidity/Signature.lean",
-        "docs/solidity-features.json"
+        "docs/solidity-features.json",
+        "Solidity/Examples/Tactics/Checked.lean",
+        "Solidity/Examples/Tactics/Values.lean",
+        "Solidity/Calculus/SpecUnbounded.lean",
+        "scripts/test-solidity.test.mjs"
       ],
-      "assessment": "Solidity bounded signed/unsigned arithmetic and mathematical KeY int exist. Their semantics deliberately differ from Dafny unbounded numeric defaults.",
+      "shownBy": [
+        {
+          "path": "Solidity/Examples/Tactics/Checked.lean",
+          "name": "overflowBox"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Checked.lean",
+          "name": "uncheckedWrap"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Values.lean",
+          "name": "divisionByZeroBox"
+        },
+        {
+          "path": "Solidity/Calculus/SpecUnbounded.lean",
+          "name": "specObligationZ"
+        },
+        {
+          "path": "scripts/test-solidity.test.mjs",
+          "name": "source types preserve overflow and declaration scope"
+        }
+      ],
+      "assessment": "Solidity bounded signed/unsigned arithmetic, checked at narrow widths and wrapping in unchecked blocks, and mathematical KeY int exist. Specifications also have an unbounded integer reading. These semantics deliberately differ from Dafny unbounded numeric defaults.",
       "next": "Preserve widths, checked overflow and division failures when extending admitted arithmetic."
     },
     {
@@ -535,7 +882,24 @@
       "localEvidence": [
         "Solidity/Scope.lean",
         "Solidity/Semantics/State.lean",
-        "Solidity/AST.lean"
+        "Solidity/AST.lean",
+        "Solidity/Semantics.lean",
+        "Solidity/Typing/Reachability.lean",
+        "scripts/test-solidity.test.mjs"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/Semantics.lean",
+          "name": "PrimTy.Denote"
+        },
+        {
+          "path": "Solidity/Typing/Reachability.lean",
+          "name": "reachable_canon"
+        },
+        {
+          "path": "scripts/test-solidity.test.mjs",
+          "name": "finite nominal declarations and nested tuples retain identity, snapshots and failures"
+        }
       ],
       "assessment": "Dependent contexts and bounded values encode invariants; Solidity value types follow Solidity semantics rather than Dafny subset/newtype rules.",
       "next": "Use host refinements for proof invariants; source refinements need their own checked interface."
@@ -553,7 +917,23 @@
       ],
       "localEvidence": [
         "Solidity/AST.lean",
-        "Solidity/Syntax/Scoped.lean"
+        "Solidity/Syntax/Scoped.lean",
+        "Solidity/Calculus/Fml.lean",
+        "Solidity/Examples/Tactics/OwnStructs.lean"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/AST.lean",
+          "name": "RefTy"
+        },
+        {
+          "path": "Solidity/Calculus/Fml.lean",
+          "name": "Fml"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/OwnStructs.lean",
+          "name": "namedLiteral"
+        }
       ],
       "assessment": "Lean inductive families already model syntax and proof data. Solidity enum and struct behavior remains separate.",
       "next": "No new runtime syntax required; optional ghost model types can remain host Lean."
@@ -573,7 +953,27 @@
         "Solidity/Semantics/State.lean",
         "Solidity/Semantics/Storage.lean",
         "Solidity/Semantics/Heap.lean",
-        "docs/solidity-features.json"
+        "docs/solidity-features.json",
+        "Solidity/Examples/Tactics/Memory.lean",
+        "Solidity/Examples/Tactics/Reachable.lean"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/Examples/Tactics/Memory.lean",
+          "name": "memoryDeclFreshAlloc"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Memory.lean",
+          "name": "memoryAliasWrite"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Memory.lean",
+          "name": "memoryNewArray"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Reachable.lean",
+          "name": "pushRead_fails_dangling"
+        }
       ],
       "assessment": "Typed storage, memory and aliases are implemented with explicit remaining source and recursive-type gaps. Fresh/allocated specification expressions are not generally exposed.",
       "next": "Add typed allocation observations and complete reference-bearing source shapes."
@@ -592,7 +992,23 @@
       "localEvidence": [
         "Solidity/AST.lean",
         "Solidity/SpecSyntax.lean",
-        "docs/solidity-features.json"
+        "docs/solidity-features.json",
+        "Solidity/Examples/Tactics/FunctionTypes.lean",
+        "scripts/test-solidity.test.mjs"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/Examples/Tactics/FunctionTypes.lean",
+          "name": "apply_"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/FunctionTypes.lean",
+          "name": "compose_"
+        },
+        {
+          "path": "scripts/test-solidity.test.mjs",
+          "name": "finite function values preserve source proofs and false obligations"
+        }
       ],
       "assessment": "Lean provides higher-order models. Solidity function values are separately inventoried; Dafny generic/lambda runtime semantics do not transfer directly.",
       "next": "Separate higher-order ghost models from Solidity function-value execution."
@@ -610,7 +1026,23 @@
       ],
       "localEvidence": [
         "Solidity/Frontend/SolcJson/Contract.lean",
-        "docs/solidity-features.json"
+        "docs/solidity-features.json",
+        "Solidity/Examples/Tactics/Inheritance.lean",
+        "scripts/test-solidity.test.mjs"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/Examples/Tactics/Inheritance.lean",
+          "name": "diamond_initialization"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Inheritance.lean",
+          "name": "base_constructors"
+        },
+        {
+          "path": "scripts/test-solidity.test.mjs",
+          "name": "inheritance resolves super in the most-derived C3 order"
+        }
       ],
       "assessment": "Contract inheritance, overrides and libraries already have a Solidity feature inventory; Dafny classes/traits are analogues, not equivalent semantics.",
       "next": "Follow solc declaration identity, initialization and dispatch requirements."
@@ -632,9 +1064,22 @@
       ],
       "localEvidence": [
         "Solidity.lean",
-        "docs/solidity-features.json"
+        "docs/solidity-features.json",
+        "Solidity/Frontend/SourceUnits.lean",
+        "scripts/source-units.test.mjs",
+        "Solidity/Frontend/SolcJson/HavocSound.lean"
       ],
-      "assessment": "Lean modules organize proofs; Solidity imports are separately modeled. Dafny abstract/export/refinement modules have no direct Solidity counterpart.",
+      "shownBy": [
+        {
+          "path": "scripts/source-units.test.mjs",
+          "name": "compilation provenance preserves every original source and compiler identity"
+        },
+        {
+          "path": "Solidity/Frontend/SolcJson/HavocSound.lean",
+          "name": "partialVerificationSound_proof"
+        }
+      ],
+      "assessment": "Lean modules organize proofs; Solidity imports are modeled as multi-file compilation units with source identities. Correctness relations are stated as explicit theorems. Dafny abstract/export/refinement modules have no direct Solidity counterpart.",
       "next": "Express contract refinement as explicit correctness theorems when required."
     },
     {
@@ -674,7 +1119,22 @@
         "scripts/lex-metrics.test.mjs",
         "Solidity/Frontend/SolcJson/Contract.lean",
         "tests/solc/Shadowing.sol",
-        "scripts/source-shadowing.test.mjs"
+        "scripts/source-shadowing.test.mjs",
+        "Solidity/Examples/Tactics/Loops.lean"
+      ],
+      "shownBy": [
+        {
+          "path": "Solidity/Examples/Tactics/Loops.lean",
+          "name": "breakKeepsBound"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Loops.lean",
+          "name": "doWhileFalseRunsBodyOnce"
+        },
+        {
+          "path": "scripts/source-shadowing.test.mjs",
+          "name": "source shadowing preserves reads, writes, source contracts and lexical scope"
+        }
       ],
       "assessment": "Assignments, calls, branches, loops and break/continue already exist; admitted shapes and remaining gaps are in the Solidity inventory. Tuple annotations survive loop-local scope, renaming, nested loops and break/continue/return lowering. Declaration-ID renaming preserves lexical shadowing, specification bindings, named call labels and counterexample source positions. Dafny match/binding guards are separate constructs.",
       "next": "Complete admitted Solidity shapes rather than introducing unrelated Dafny syntax."
@@ -692,10 +1152,32 @@
       ],
       "localEvidence": [
         "Solidity/Calculus/Fml.lean",
-        "Solidity/Semantics/Callback.lean"
+        "Solidity/Semantics/Callback.lean",
+        "Solidity/Examples/Tactics/Callback.lean",
+        "Solidity/Examples/Goals/ReentrancyShowcase.lean",
+        "Solidity/Calculus/CallPatterns/Sound.lean",
+        "Solidity/Frontend/SolcJson/HavocSound.lean"
       ],
-      "assessment": "Typed havoc and external response/callback abstractions exist. Such-that assignments and arbitrary ghost nondeterminism lack a general source surface.",
-      "next": "Retain explicit typed models and abstraction premises."
+      "shownBy": [
+        {
+          "path": "Solidity/Examples/Tactics/Callback.lean",
+          "name": "withdrawUnsafe_withCallback"
+        },
+        {
+          "path": "Solidity/Examples/Goals/ReentrancyShowcase.lean",
+          "name": "reentrancy_showcase"
+        },
+        {
+          "path": "Solidity/Calculus/CallPatterns/Sound.lean",
+          "name": "externalCallPatterns_sound"
+        },
+        {
+          "path": "Solidity/Frontend/SolcJson/HavocSound.lean",
+          "name": "partialVerificationSound_proof"
+        }
+      ],
+      "assessment": "Typed havoc and external response/callback abstractions exist, with a sound external-call pattern library. A semantic theorem lets havoced import gaps transfer proofs, but no import mode uses it yet. Such-that assignments and arbitrary ghost nondeterminism lack a general source surface.",
+      "next": "Retain explicit typed models and abstraction premises; connect the proved havoc transfer to an opt-in import mode."
     },
     {
       "id": "automation-budgets",
@@ -710,10 +1192,36 @@
       ],
       "localEvidence": [
         "Solidity/Calculus/ProveChunked.lean",
-        "scripts/test-solidity.mjs"
+        "scripts/test-solidity.mjs",
+        "Solidity/Calculus/Budget.lean",
+        "vscode/test/backend.test.cjs",
+        "vscode/test/worker-pool-concurrency.test.cjs",
+        "vscode/test/code-lens.test.cjs"
       ],
-      "assessment": "Bounded search, heartbeat limits, chunked proofs and runner timeouts exist; editor resource and cancellation behavior needs tests.",
-      "next": "Expose stable per-obligation timing and reliable cancellation."
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/Budget.lean",
+          "name": "bounded"
+        },
+        {
+          "path": "Solidity/Calculus/ProveChunked.lean",
+          "name": "proveChunked"
+        },
+        {
+          "path": "vscode/test/backend.test.cjs",
+          "name": "cancellation kills detached backend descendants"
+        },
+        {
+          "path": "vscode/test/worker-pool-concurrency.test.cjs",
+          "name": "cancelling stops queued and running tasks of a concurrent pool"
+        },
+        {
+          "path": "vscode/test/code-lens.test.cjs",
+          "name": "lenses retain overload identity and project result timing and status"
+        }
+      ],
+      "assessment": "Bounded search, heartbeat limits, chunked proofs and runner timeouts exist. Function reports can carry elapsed time, and tests cover cancellation of queued, running and detached jobs. There are no per-assertion budgets or source budget attributes.",
+      "next": "Expose stable per-obligation timing and budgets, and prove the stated budget goals."
     },
     {
       "id": "triggers-induction",
@@ -732,9 +1240,25 @@
       ],
       "localEvidence": [
         "Solidity/Calculus/Recursion.lean",
-        "Solidity/Calculus/Chains.lean"
+        "Solidity/Calculus/Chains.lean",
+        "Solidity/Automation/Certificate/Sound.lean",
+        "Solidity/Tools/Houdini.lean"
       ],
-      "assessment": "Lean induction and checked replay provide host proof automation. Dafny SMT trigger syntax is not implemented or necessary for existing kernel proofs.",
+      "shownBy": [
+        {
+          "path": "Solidity/Calculus/Recursion.lean",
+          "name": "rec_auto"
+        },
+        {
+          "path": "Solidity/Automation/Certificate/Sound.lean",
+          "name": "check_sound"
+        },
+        {
+          "path": "Solidity/Tools/Houdini.lean",
+          "name": "invariant_candidates_filtered"
+        }
+      ],
+      "assessment": "Lean induction, recursive-contract induction and checked certificate replay provide host proof automation; loop invariant candidates can be filtered but not invented. Dafny SMT trigger syntax is not implemented or necessary for existing kernel proofs.",
       "next": "Prefer checked reusable lemmas and bounded replay to unchecked solver claims."
     },
     {
@@ -776,10 +1300,40 @@
         "scripts/counterexamples.test.mjs",
         "scripts/source-locations.mjs",
         "vscode/src/counterexample.cjs",
-        "vscode/test/counterexample.test.cjs"
+        "vscode/test/counterexample.test.cjs",
+        "Solidity/Examples/Goals/CounterexamplesReplayed.lean",
+        "Solidity/Tools/PositionedTrace.lean",
+        "scripts/verify-foundry.test.mjs",
+        "vscode/test/features/trace/trace-wiring.test.cjs"
       ],
-      "assessment": "The opt-in source pipeline exposes a kernel-certified refutation of the exact original Fml.Valid obligation with the same typed model prestate. Primitive argument values, transaction, initial storage, ledger and balance are retained; exact declaration IDs and parameter indices add source names. The editor validates the transport and suppresses stale or unsolicited results. Positioned model-state sequences, general collection expansion, constructor reachability, replay, complete post-states and general callback or recursive witnesses remain open.",
-      "next": "Extend certified source witnesses to additional semantic readings and positioned intermediate model states."
+      "shownBy": [
+        {
+          "path": "Solidity/Tools/SourceCounterexample.lean",
+          "name": "refuteSource?"
+        },
+        {
+          "path": "Solidity/Examples/Goals/CounterexamplesReplayed.lean",
+          "name": "counterexamples_replayed"
+        },
+        {
+          "path": "Solidity/Tools/PositionedTrace.lean",
+          "name": "traceString"
+        },
+        {
+          "path": "scripts/counterexamples.test.mjs",
+          "name": "certified source counterexamples preserve exact overloads, model values and source names"
+        },
+        {
+          "path": "scripts/verify-foundry.test.mjs",
+          "name": "every refuted fixture row replays on solc 0.8.38 and matches the Lean goal table"
+        },
+        {
+          "path": "vscode/test/features/trace/trace-wiring.test.cjs",
+          "name": "a refuted function gives positioned items that validate() accepts and the view shows"
+        }
+      ],
+      "assessment": "The opt-in source pipeline exposes a kernel-certified refutation of the exact original Fml.Valid obligation with the same typed model prestate: arguments, transaction, storage, ledger and balance, under source names. Every refuted row of the committed scalar fixture table is replayed on solc 0.8.38 as a Foundry test. The editor shows model states at top-level statements. Positions inside nested statements and loops, reference-typed inputs, constructor reachability and general callback or recursive witnesses remain open.",
+      "next": "Extend positioned states into nested statements and loops, and replay beyond the scalar fragment; refute more pending rows."
     },
     {
       "id": "audit-vacuity-dead-code",
@@ -799,10 +1353,35 @@
         "Solidity/Calculus/Preconditions.lean",
         "Solidity/Tools/Preconditions.lean",
         "Solidity/Examples/Preconditions.lean",
-        "scripts/preconditions.test.mjs"
+        "scripts/preconditions.test.mjs",
+        "Solidity/TrustSurface/Closed.lean",
+        "Solidity/Examples/Goals/SpecStrengthChecked.lean",
+        "Solidity/Examples/Tactics/Reachable.lean"
       ],
-      "assessment": "Axiom checks remain. Entry-condition auditing now retains kernel-checked certificates of impossibility or possibility tied to the original scoped obligation; bounded failure is unknown. CLI and editor auditing are opt-in and impossible/unknown checks cannot pass strict suites. Constructor reachability and general dead-code analysis remain open.",
-      "next": "Extend assurance to constructor reachability and unreachable branches; entry possibility alone does not establish a successful execution."
+      "shownBy": [
+        {
+          "path": "Solidity/Tools/Preconditions.lean",
+          "name": "auditPreconditions"
+        },
+        {
+          "path": "scripts/preconditions.test.mjs",
+          "name": "source precondition audits retain kernel-checked possibility separately from postconditions"
+        },
+        {
+          "path": "Solidity/TrustSurface/Closed.lean",
+          "name": "trusted_surface_closed"
+        },
+        {
+          "path": "Solidity/Examples/Goals/SpecStrengthChecked.lean",
+          "name": "checked"
+        },
+        {
+          "path": "Solidity/Examples/Tactics/Reachable.lean",
+          "name": "counter_entry"
+        }
+      ],
+      "assessment": "Axiom and trusted-surface checks exist. Entry-condition auditing retains kernel-checked certificates of impossibility or possibility tied to the original scoped obligation; bounded failure is unknown. CLI and editor auditing are opt-in and impossible/unknown checks cannot pass strict suites. Mutation testing flags vacuous and weak fixture specifications. Reachability from construction can be proved in Lean but is not part of the source audit, and general dead-code analysis remains open.",
+      "next": "Connect construction reachability to the source audit and cover unreachable branches; entry possibility alone does not establish a successful execution."
     },
     {
       "id": "unit-tests-generation",
@@ -818,10 +1397,28 @@
       "localEvidence": [
         "scripts/test-solidity.mjs",
         "scripts/test-solidity.test.mjs",
-        "Solidity/Examples/Verify.lean"
+        "Solidity/Examples/Verify.lean",
+        "scripts/verify-foundry.mjs",
+        "scripts/verify-foundry.test.mjs",
+        "Solidity/Examples/Goals/CounterexamplesReplayed.lean",
+        "scripts/spec-strength/spec-strength.test.mjs"
       ],
-      "assessment": "Source verification runners and checked fixtures exist. General Dafny-style coverage-guided test generation is not implemented.",
-      "next": "Export certified counterexamples as reproducible regression inputs."
+      "shownBy": [
+        {
+          "path": "scripts/verify-foundry.test.mjs",
+          "name": "every refuted fixture row replays on solc 0.8.38 and matches the Lean goal table"
+        },
+        {
+          "path": "Solidity/Examples/Goals/CounterexamplesReplayed.lean",
+          "name": "counterexamples_replayed"
+        },
+        {
+          "path": "scripts/spec-strength/spec-strength.test.mjs",
+          "name": "every operator fires on a sample, and every mutant compiles"
+        }
+      ],
+      "assessment": "Source verification runners and checked fixtures exist. Certified counterexamples in the scalar fragment are exported as Foundry regression tests, and mutants measure specification strength. General Dafny-style coverage-guided test generation is not implemented.",
+      "next": "Export counterexamples beyond the scalar fragment; add coverage-guided inputs only for a concrete need."
     },
     {
       "id": "cli-project-artifacts",
@@ -837,9 +1434,27 @@
       "localEvidence": [
         "lakefile.toml",
         "scripts/test-solidity.mjs",
-        "docs/solidity-testing.md"
+        "docs/solidity-testing.md",
+        "docs/cli.md",
+        "scripts/solidity-lean.test.mjs",
+        "scripts/verify-server.test.mjs",
+        "Solidity/Examples/Goals/AgentServerAgrees.lean"
       ],
-      "assessment": "Lake artifacts, source runners and JSON reports exist. A stable editor/CLI protocol is a separate integration contract.",
+      "shownBy": [
+        {
+          "path": "scripts/solidity-lean.test.mjs",
+          "name": "native verification retains checked positives, open goals, and import gaps"
+        },
+        {
+          "path": "scripts/verify-server.test.mjs",
+          "name": "the server re-checks only changed functions and agrees with a fresh run"
+        },
+        {
+          "path": "Solidity/Examples/Goals/AgentServerAgrees.lean",
+          "name": "transcript_agrees"
+        }
+      ],
+      "assessment": "Lake artifacts, a solidity-lean CLI, versioned JSON reports and a persistent verify server exist. The server re-checks only changed functions, and its recorded transcript agrees with fresh runs. Dafny project files and library artifacts have no direct counterpart.",
       "next": "Preserve report status, source identity and configuration semantics across clients."
     },
     {
@@ -883,10 +1498,30 @@
         "vscode/src/solidity-text.cjs",
         "vscode/test/project.test.cjs",
         "Solidity/Frontend/SourceUnits.lean",
-        "scripts/solc-unit.mjs"
+        "scripts/solc-unit.mjs",
+        "vscode/test/features/trace/trace-wiring.test.cjs",
+        "vscode/test/code-lens.test.cjs"
       ],
-      "assessment": "The Solidity Lean extension provides a persistent LSP, original multi-file compilation units and scoped contract specifications, unsaved dependency snapshots, receiver completion, foreign navigation, workspace symbols, compiler-validated formatting, quick fixes and cross-file rename. Bounded workers schedule checked function selections. Diagnostics, Testing, entry audits and certified model prestates remain supported. Assertion splitting, specification-text refactoring, broader multi-source namespaces and positioned traces remain open.",
-      "next": "Extend complex receiver inference, specification-text refactoring, multi-source global/nominal/loop namespaces, assertion splitting and positioned traces."
+      "shownBy": [
+        {
+          "path": "vscode/test/lsp-real.test.cjs",
+          "name": "real Solidity LSP keeps Lean warm and verifies versioned in-memory snapshots"
+        },
+        {
+          "path": "vscode/test/project.test.cjs",
+          "name": "real project compiler and LSP support imports, project services and dependency changes"
+        },
+        {
+          "path": "vscode/test/features/trace/trace-wiring.test.cjs",
+          "name": "a refuted function gives positioned items that validate() accepts and the view shows"
+        },
+        {
+          "path": "vscode/test/code-lens.test.cjs",
+          "name": "lenses retain overload identity and project result timing and status"
+        }
+      ],
+      "assessment": "The Solidity Lean extension provides a persistent LSP, original multi-file compilation units and scoped contract specifications, unsaved dependency snapshots, receiver completion, foreign navigation, workspace symbols, compiler-validated formatting, quick fixes and cross-file rename. Bounded workers schedule checked function selections. Diagnostics, Testing, entry audits, certified model prestates, top-level positioned traces and code lenses with timing are supported. Assertion splitting, specification-text refactoring, broader multi-source namespaces and nested positioned traces remain open.",
+      "next": "Extend complex receiver inference, specification-text refactoring, multi-source global/nominal/loop namespaces, assertion splitting and nested positioned traces."
     },
     {
       "id": "plugins-backends",

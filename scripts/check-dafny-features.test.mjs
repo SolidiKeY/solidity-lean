@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { validateManifest } from './check-dafny-features.mjs';
+import { declares, validateManifest, validateTable } from './check-dafny-features.mjs';
 
 const original = JSON.parse(readFileSync(new URL('../docs/dafny-features.json', import.meta.url), 'utf8'));
+const table = readFileSync(new URL('../docs/dafny-parity.md', import.meta.url), 'utf8');
 const copy = () => structuredClone(original);
 
 test('checked inventory retains evidence files and all reference chapters', () => {
@@ -56,4 +57,37 @@ test('malformed entries and unsupported status never count as reviewed', () => {
   assert.ok(validateManifest(m).includes('invalid inspection date'));
   assert.ok(validateManifest(null).includes('manifest must be an object'));
   assert.ok(validateManifest({}).includes('features must be an array'));
+});
+
+test('a present or partial family needs a declaration or test that its evidence file states', () => {
+  const m = copy();
+  m.features[0].shownBy = [];
+  m.features[1].shownBy = [{path: m.features[1].localEvidence[0], name: 'noSuchDeclaration'}];
+  m.features[2].shownBy = [{path: 'lakefile.toml', name: 'name'}];
+  m.features[3].shownBy = [null];
+  const errors = validateManifest(m);
+  assert.ok(errors.includes('no declaration or test shows: preconditions'));
+  assert.ok(errors.some(e => e.startsWith('evidence is not declared: postconditions')));
+  assert.ok(errors.some(e => e.startsWith('invalid declaration evidence: old-state')));
+  assert.ok(errors.some(e => e.startsWith('invalid declaration evidence: quantifiers')));
+});
+
+test('a mention, a prefix or a citation is not a declaration', () => {
+  assert.ok(declares('a.lean', '@[simp] private theorem A.b? (x : Nat) : x = x := rfl', 'A.b?'));
+  assert.ok(declares('a.lean', 'syntax "sol_chain" : tactic', 'sol_chain'));
+  assert.ok(!declares('a.lean', '-- theorem foo\nexample := foo', 'foo'));
+  assert.ok(!declares('a.lean', 'theorem foobar : True := trivial', 'foo'));
+  assert.ok(declares('a.test.mjs', "test('a title', () => {", 'a title'));
+  assert.ok(!declares('a.test.mjs', "test('a title extended', () => {", 'a title'));
+  assert.ok(!declares('a.md', 'theorem foo : True', 'foo'));
+});
+
+test('the document table is the inventory, row by row', () => {
+  assert.deepEqual(validateTable(original, table), []);
+  const m = copy();
+  m.features[2].status = 'present';
+  assert.ok(validateTable(m, table).some(e => e.includes('lacks the row: | `old-state`')));
+  m.features[2].status = original.features[2].status;
+  m.features.pop();
+  assert.deepEqual(validateTable(m, table), ['docs/dafny-parity.md has extra or reordered rows']);
 });
