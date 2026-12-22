@@ -423,8 +423,102 @@ theorem call_swap {Γ Γ' qs rs Γf : Ctx} {σ : State C Γ} {α : AbsEnv C ps �
     change _ = (((Prog.run (ret.enterT (σ.withEnv a)).st body)) >>= _).map _
     cases Prog.run (ret.enterT (σ.withEnv a)).st body <;> rfl
 
+/-- Nothing is in the empty set. -/
+theorem no_write {y : Option (Sym C ps)} (h : inSet [] y = true) : False := by
+  cases y <;> cases h
+
+/-- `Person storage p = q;` followed. -/
+theorem declStorage_swap {Γ : Ctx} {α : AbsEnv C ps Γ} {σ : State C Γ} (hs : Sync σ₀ σ)
+    (ha : Agree σ₀ Γ α σ.env) (hr : AgreeOn (shapesOf σ₀ R) σ.storage st') (T : RefTy) (x : Var)
+    (init : Option (ARhs C Γ T))
+    {β : AbsEnv C ps (.alias T :: Γ)} (hf : Stmt.flow [] (some R) (.declStorage T x init) α = some β) :
+    Stmt.run (σ.withStorage st') (.declStorage T x init) = (Stmt.run σ (.declStorage T x init)).map (swap st') := by
+  change TRun.declStorage T init (σ.withStorage st') = (TRun.declStorage T init σ).map _
+  cases init with
+  | none => rfl
+  | some r =>
+    obtain ⟨y, hy, _⟩ := Option.map_eq_some_iff.1
+      (show (flowRhs [] (some R) α r).map _ = some β from hf)
+    cases r with
+    | path p =>
+      obtain ⟨hc, _⟩ := check_some hy
+      simp only [TRun.declStorage, ARhs.evalT, readsP_sound hs ha hr p hc]
+      cases p.resolveT σ <;> rfl
+    | push b _ => obtain ⟨hc, _⟩ := check_some hy; exact (no_write hc).elim
+
+/-- `x += e;` followed. -/
+theorem opAssign_swap {Γ : Ctx} {α : AbsEnv C ps Γ} {σ : State C Γ} (hs : Sync σ₀ σ)
+    (ha : Agree σ₀ Γ α σ.env) (hr : AgreeOn (shapesOf σ₀ R) σ.storage st') {p : PrimTy}
+    (op : BinOp) {hop : op.hasCompoundAssign = true} {hp : p.isNumeric = true}
+    (l : OpLoc C Γ p) (r : Val C Γ p)
+    {β : AbsEnv C ps (Γ)} (hf : Stmt.flow [] (some R) (.opAssign op hop hp l r) α = some β) :
+    Stmt.run (σ.withStorage st') (.opAssign op hop hp l r) = (Stmt.run σ (.opAssign op hop hp l r)).map (swap st') := by
+  obtain ⟨hc, hf⟩ := check_some hf
+  change TRun.opAssign op l r (σ.withStorage st') = (TRun.opAssign op l r σ).map _
+  simp only [TRun.opAssign, readsV_sound hs ha hr r hc]
+  cases r.evalT σ with
+  | error => rfl
+  | ok v =>
+    cases l with
+    | «local» i =>
+      simp only [ok_bind, OpLoc.storeT]
+      show (TRes.ofOpt (compoundT op _ (PrimTy.key (TEnv.get i σ.env)) (PrimTy.key v)) >>= _) = _
+      cases compoundT op _ (PrimTy.key (TEnv.get i σ.env)) (PrimTy.key v) <;> rfl
+    | root | field | index => unfold flowO at hf; obtain ⟨hc, _⟩ := check_some hf; exact (no_write hc).elim
+    | mfield | mindex => cases hf
+
+/-- A loop followed, given its body. -/
+theorem loop_swap {Γ : Ctx} {α : AbsEnv C ps Γ} {σ : State C Γ} (hs : Sync σ₀ σ)
+    (ha : Agree σ₀ Γ α σ.env) (hr : AgreeOn (shapesOf σ₀ R) σ.storage st') {Γ₁ : Ctx} (a : LoopAnn C Γ)
+    (c : Val C Γ .bool) (body : Prog C Γ Γ₁)
+    (ih : ∀ {α : AbsEnv C ps Γ} {β : AbsEnv C ps Γ₁}, Prog.flow [] (some R) body α = some β →
+      ∀ {τ : State C Γ}, Sync σ₀ τ → Agree σ₀ Γ α τ.env → AgreeOn (shapesOf σ₀ R) τ.storage st' →
+      Prog.run (τ.withStorage st') body = (Prog.run τ body).map (swap st'))
+    {β : AbsEnv C ps (Γ)} (hf : Stmt.flow [] (some R) (.loop a c body) α = some β) :
+    Stmt.run (σ.withStorage st') (.loop a c body) = (Stmt.run σ (.loop a c body)).map (swap st') := by
+  obtain ⟨hc, hf⟩ := check_some hf
+  rw [Bool.and_eq_true] at hc
+  obtain ⟨β', hb, hf⟩ := Option.bind_eq_some_iff.1 hf
+  obtain ⟨hle, _⟩ := check_some hf
+  show TLoop.run (fun o : Out C σ.H _ => (body.runR o.st).map
+      fun o' => ⟨o'.st.drop body.ext, o.ext.trans o'.ext⟩) (fun o => c.evalT o.st)
+      (swap st' ⟨σ, List.prefix_refl _⟩) = (TLoop.run (fun o : Out C σ.H _ =>
+        (body.runR o.st).map fun o' => ⟨o'.st.drop body.ext, o.ext.trans o'.ext⟩)
+        (fun o => c.evalT o.st) ⟨σ, List.prefix_refl _⟩).map (swap st')
+  refine TLoop_run_map (swap st')
+    (P := fun a : Out C σ.H _ => Kept [] σ a.st ∧ Agree σ₀ Γ _ a.st.env)
+    (fun a hP a' h => ?_) (fun a hP => ?_)
+    ⟨.same rfl rfl rfl rfl, Agree.le Γ hc.1 ha⟩
+  · unfold TLoop.step at h
+    dsimp only at h
+    split at h
+    · cases h
+    · cases h
+    · split at h
+      · cases h
+      · rename_i hr'
+        cases h
+        obtain ⟨o', hq, rfl⟩ := tmap_ok_inv hr'
+        obtain ⟨hk, hag⟩ := Prog.flow_sound body hb (hP.1.sync hs) hP.2 hq
+        exact ⟨hP.1.trans (hk.envR _), Agree.le Γ hle (hag.drop body.ext)⟩
+  · have hra := hr.keep hP.1.storage
+    have hsa := hP.1.sync hs
+    unfold TLoop.step
+    dsimp only
+    rw [show c.evalT (swap st' a).st = c.evalT a.st from readsV_sound hsa hP.2 hra c hc.2,
+      show body.runR (swap st' a).st = _ from ih hb hsa hP.2 hra]
+    rw [show body.runR a.st = Prog.run a.st body from rfl]
+    cases c.evalT a.st with
+    | error => rfl
+    | ok v =>
+      cases v with
+      | false => rfl
+      | true => cases Prog.run a.st body <;> rfl
+
 mutual
 
+/-- **A statement checked against `reads R`** runs the same from a storage
+that agrees on `R`. -/
 theorem Stmt.reads_run : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → {α : AbsEnv C ps Γ} →
     {β : AbsEnv C ps Γ'} → Stmt.flow [] (some R) s α = some β → {σ : State C Γ} → Sync σ₀ σ →
     Agree σ₀ Γ α σ.env → AgreeOn (shapesOf σ₀ R) σ.storage st' →
@@ -452,33 +546,10 @@ theorem Stmt.reads_run : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → {α : AbsEnv
       simp only [TRun.rebind, ARhs.evalT, readsP_sound hs ha hr p hc]
       cases p.resolveT σ <;> rfl
     | push b _ => obtain ⟨hc, _⟩ := check_some hy; exact (no_write hc).elim
-  | _, _, .declStorage T _ init, α, β, hf, σ, hs, ha, hr => by
-    change TRun.declStorage T init (σ.withStorage st') = (TRun.declStorage T init σ).map _
-    cases init with
-    | none => rfl
-    | some r =>
-      obtain ⟨y, hy, _⟩ := Option.map_eq_some_iff.1
-        (show (flowRhs [] (some R) α r).map _ = some β from hf)
-      cases r with
-      | path p =>
-        obtain ⟨hc, _⟩ := check_some hy
-        simp only [TRun.declStorage, ARhs.evalT, readsP_sound hs ha hr p hc]
-        cases p.resolveT σ <;> rfl
-      | push b _ => obtain ⟨hc, _⟩ := check_some hy; exact (no_write hc).elim
-  | _, _, .opAssign op _ _ l r, α, β, hf, σ, hs, ha, hr => by
-    obtain ⟨hc, hf⟩ := check_some hf
-    change TRun.opAssign op l r (σ.withStorage st') = (TRun.opAssign op l r σ).map _
-    simp only [TRun.opAssign, readsV_sound hs ha hr r hc]
-    cases r.evalT σ with
-    | error => rfl
-    | ok v =>
-      cases l with
-      | «local» i =>
-        simp only [ok_bind, OpLoc.storeT]
-        show (TRes.ofOpt (compoundT op _ (PrimTy.key (TEnv.get i σ.env)) (PrimTy.key v)) >>= _) = _
-        cases compoundT op _ (PrimTy.key (TEnv.get i σ.env)) (PrimTy.key v) <;> rfl
-      | root | field | index => unfold flowO at hf; obtain ⟨hc, _⟩ := check_some hf; exact (no_write hc).elim
-      | mfield | mindex => cases hf
+  | _, _, .declStorage T _ init, α, β, hf, σ, hs, ha, hr =>
+    declStorage_swap hs ha hr T _ init hf
+  | _, _, .opAssign op _ _ l r, α, β, hf, σ, hs, ha, hr =>
+    opAssign_swap hs ha hr op l r hf
   | _, _, .incDec op _ l, α, β, hf, σ, hs, ha, hr => by
     change TRun.incDec op l (σ.withStorage st') = (TRun.incDec op l σ).map _
     simp only [TRun.incDec, bump_swap op l hf]
@@ -531,45 +602,8 @@ theorem Stmt.reads_run : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → {α : AbsEnv
     rw [Bool.and_eq_true] at hc
     obtain ⟨β', hb, _⟩ := Option.map_eq_some_iff.1 hf
     exact call_swap hs ha hr args ret (body ()) hc.1 hc.2 (Prog.reads_run (body ()) hb)
-  | Γ, _, .loop _ c body, α, β, hf, σ, hs, ha, hr => by
-    obtain ⟨hc, hf⟩ := check_some hf
-    rw [Bool.and_eq_true] at hc
-    obtain ⟨β', hb, hf⟩ := Option.bind_eq_some_iff.1 hf
-    obtain ⟨hle, _⟩ := check_some hf
-    show TLoop.run (fun o : Out C σ.H _ => (body.runR o.st).map
-        fun o' => ⟨o'.st.drop body.ext, o.ext.trans o'.ext⟩) (fun o => c.evalT o.st)
-        (swap st' ⟨σ, List.prefix_refl _⟩) = (TLoop.run (fun o : Out C σ.H _ =>
-          (body.runR o.st).map fun o' => ⟨o'.st.drop body.ext, o.ext.trans o'.ext⟩)
-          (fun o => c.evalT o.st) ⟨σ, List.prefix_refl _⟩).map (swap st')
-    refine TLoop_run_map (swap st')
-      (P := fun a : Out C σ.H _ => Kept [] σ a.st ∧ Agree σ₀ Γ _ a.st.env)
-      (fun a hP a' h => ?_) (fun a hP => ?_)
-      ⟨.same rfl rfl rfl rfl, Agree.le Γ hc.1 ha⟩
-    · unfold TLoop.step at h
-      dsimp only at h
-      split at h
-      · cases h
-      · cases h
-      · split at h
-        · cases h
-        · rename_i hr'
-          cases h
-          obtain ⟨o', hq, rfl⟩ := tmap_ok_inv hr'
-          obtain ⟨hk, hag⟩ := Prog.flow_sound body hb (hP.1.sync hs) hP.2 hq
-          exact ⟨hP.1.trans (hk.envR _), Agree.le Γ hle (hag.drop body.ext)⟩
-    · have hra := hr.keep hP.1.storage
-      have hsa := hP.1.sync hs
-      unfold TLoop.step
-      dsimp only
-      rw [show c.evalT (swap st' a).st = c.evalT a.st from readsV_sound hsa hP.2 hra c hc.2,
-        show body.runR (swap st' a).st = _ from Prog.reads_run body hb hsa hP.2 hra]
-      rw [show body.runR a.st = Prog.run a.st body from rfl]
-      cases c.evalT a.st with
-      | error => rfl
-      | ok v =>
-        cases v with
-        | false => rfl
-        | true => cases Prog.run a.st body <;> rfl
+  | Γ, _, .loop _ c body, α, β, hf, σ, hs, ha, hr =>
+    loop_swap hs ha hr _ c body (Prog.reads_run body) hf
   | _, _, .block body, α, β, hf, σ, hs, ha, hr => by
     obtain ⟨β', hb, _⟩ := Option.map_eq_some_iff.1 hf
     change (body.runR (σ.withStorage st')).map _ = ((Prog.run σ body).map _).map _
@@ -599,8 +633,6 @@ theorem Stmt.reads_run : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → {α : AbsEnv
   | _, _, .callReceiverPush .., _, _, hf, _, _, _, _
   | _, _, .catchData .., _, _, hf, _, _, _, _ => by cases hf
 where
-  /-- Nothing is in the empty set. -/
-  no_write {y : Option (Sym C ps)} (h : inSet [] y = true) : False := by cases y <;> cases h
   bump_swap {Γ : Ctx} {α β : AbsEnv C ps Γ} {σ : State C Γ} (op : IncDec) {p : PrimTy}
       (l : OpLoc C Γ p) (hf : flowO [] α l = some β) :
       l.bumpT (σ.withStorage st') op = (l.bumpT σ op).map fun x => (swap st' x.1, x.2) := by

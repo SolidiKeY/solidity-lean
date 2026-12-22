@@ -612,6 +612,169 @@ theorem call_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) {Γ' qs 
   exact ⟨((hk.trans hk').envL a).envR _,
     leaveT_sound ret (ha.wk _ _) (Agree.take rs (hag'.drop body.ext))⟩
 
+/-- `uint x = e;` followed. -/
+theorem declLocal_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) (p : PrimTy) (x : Var)
+    (init : Option (Val C Γ p))
+    {β : AbsEnv C ps (.val p :: Γ)} (hf : Stmt.flow A R (.declLocal p x init) α = some β)
+    {o : Out C σ.H (.val p :: Γ)} (h : Stmt.run σ (.declLocal p x init) = .ok o) :
+    Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ (.val p :: Γ) β o.st.env := by
+  change TRun.declLocal p init σ = .ok o at h
+  cases init with
+  | none =>
+    cases hf
+    cases h
+    exact ⟨.same rfl rfl rfl rfl, Abs.holds_unk (.val p) _, ha⟩
+  | some e =>
+    obtain ⟨_, hf⟩ := check_some hf
+    cases hf
+    simp only [TRun.declLocal] at h
+    obtain ⟨_, hv, h⟩ := tbind_ok_inv h
+    cases h
+    exact ⟨.same rfl rfl rfl rfl, valOf_sound hs ha e hv, ha⟩
+
+/-- `p = q;` followed. -/
+theorem rebind_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) {T : RefTy} (i : Idx Γ (.alias T))
+    (r : ARhs C Γ T)
+    {β : AbsEnv C ps (Γ)} (hf : Stmt.flow A R (.rebind i r) α = some β)
+    {o : Out C σ.H (Γ)} (h : Stmt.run σ (.rebind i r) = .ok o) :
+    Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ (Γ) β o.st.env := by
+  change TRun.rebind i r σ = .ok o at h
+  obtain ⟨y, hy, rfl⟩ := Option.map_eq_some_iff.1 (show (flowRhs A R α r).map _ = some β from hf)
+  simp only [TRun.rebind] at h
+  obtain ⟨⟨st, ref⟩, hr, h⟩ := tbind_ok_inv h
+  cases h
+  obtain ⟨hk, hv⟩ := flowRhs_sound hs ha r hy hr
+  exact ⟨⟨hk, rfl, rfl, rfl⟩, ha.set i hv⟩
+
+/-- `Person storage p = q;` followed. -/
+theorem declStorage_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) (T : RefTy) (x : Var)
+    (init : Option (ARhs C Γ T))
+    {β : AbsEnv C ps (.alias T :: Γ)} (hf : Stmt.flow A R (.declStorage T x init) α = some β)
+    {o : Out C σ.H (.alias T :: Γ)} (h : Stmt.run σ (.declStorage T x init) = .ok o) :
+    Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ (.alias T :: Γ) β o.st.env := by
+  change TRun.declStorage T init σ = .ok o at h
+  cases init with
+  | none =>
+    cases hf
+    cases h
+    exact ⟨.same rfl rfl rfl rfl, Abs.holds_unset _, ha⟩
+  | some r =>
+    obtain ⟨y, hy, rfl⟩ :=
+      Option.map_eq_some_iff.1 (show (flowRhs A R α r).map _ = some β from hf)
+    simp only [TRun.declStorage] at h
+    obtain ⟨⟨st, ref⟩, hr, h⟩ := tbind_ok_inv h
+    cases h
+    obtain ⟨hk, hv⟩ := flowRhs_sound hs ha r hy hr
+    exact ⟨⟨hk, rfl, rfl, rfl⟩, hv, ha⟩
+
+/-- `y = x++;` followed. -/
+theorem assignIncDec_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) {p : PrimTy} (i : Idx Γ (.val p))
+    (op : IncDec) {hp : p.isNumeric = true} (l : OpLoc C Γ p) {hl : l.recvSimple = true}
+    {β : AbsEnv C ps (Γ)} (hf : Stmt.flow A R (.assignIncDec i op hp l hl) α = some β)
+    {o : Out C σ.H (Γ)} (h : Stmt.run σ (.assignIncDec i op hp l hl) = .ok o) :
+    Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ (Γ) β o.st.env := by
+  change TRun.assignIncDec i op l σ = .ok o at h
+  obtain ⟨γ, hg, rfl⟩ := Option.map_eq_some_iff.1 (show (flowO A α l).map _ = some β from hf)
+  simp only [TRun.assignIncDec] at h
+  obtain ⟨⟨o', w⟩, hb, h⟩ := tbind_ok_inv h
+  cases h
+  obtain ⟨hk, hag⟩ := flowO_bump hs ha op l hg hb
+  exact ⟨⟨hk.1, hk.2, hk.3, hk.4⟩, hag.set i (Abs.holds_unk (.val _) _)⟩
+
+/-- `y = xs.push();` followed. -/
+theorem assignLocalPush_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) {p : PrimTy} (i : Idx Γ (.val p))
+    (b : SPath C Γ (.array (.prim p)))
+    {β : AbsEnv C ps (Γ)} (hf : Stmt.flow A R (.assignLocalPush i b) α = some β)
+    {o : Out C σ.H (Γ)} (h : Stmt.run σ (.assignLocalPush i b) = .ok o) :
+    Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ (Γ) β o.st.env := by
+  obtain ⟨hc, hf⟩ := check_some hf
+  cases hf
+  change TRun.assignLocalPush i b σ = .ok o at h
+  simp only [TRun.assignLocalPush] at h
+  obtain ⟨o', hp, h⟩ := tbind_ok_inv h
+  cases h
+  obtain ⟨hk, hag⟩ := push_sound hs ha b none hc hp
+  exact ⟨⟨hk.1, hk.2, hk.3, hk.4⟩, hag.set i (Abs.holds_unk (.val _) _)⟩
+
+/-- `xs.push() += e;` followed. -/
+theorem pushOpAssign_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) {p : PrimTy} (op : BinOp)
+    {hop : op.hasCompoundAssign = true} {hp : p.isNumeric = true}
+    (b : SPath C Γ (.array (.prim p))) (r : Val C Γ p)
+    {β : AbsEnv C ps (Γ)} (hf : Stmt.flow A R (.pushOpAssign op hop hp b r) α = some β)
+    {o : Out C σ.H (Γ)} (h : Stmt.run σ (.pushOpAssign op hop hp b r) = .ok o) :
+    Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ (Γ) β o.st.env := by
+  obtain ⟨hc, hf⟩ := check_some hf
+  cases hf
+  change TRun.pushOpAssign op b r σ = .ok o at h
+  simp only [TRun.pushOpAssign] at h
+  obtain ⟨_, _, h⟩ := tbind_ok_inv h
+  obtain ⟨ref, hr, h⟩ := tbind_ok_inv h
+  split at h
+  · cases h
+  · obtain ⟨⟨st, n⟩, hp, h⟩ := tbind_ok_inv h
+    have hcov := inSet_sound hc (symP_sound hs ha b hr)
+    obtain ⟨hk, hag⟩ := opStoreT_sound (σ := σ.withStorage st) op ha (covers_slot hcov n) h
+    exact ⟨(Kept.withStorage (.pushPlace hcov (TRes.ofOpt_ok hp))).trans hk, hag⟩
+
+/-- `xs.push()++;` followed. -/
+theorem pushIncDec_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) {p : PrimTy} (op : IncDec)
+    {hp : p.isNumeric = true} (b : SPath C Γ (.array (.prim p)))
+    {β : AbsEnv C ps (Γ)} (hf : Stmt.flow A R (.pushIncDec op hp b) α = some β)
+    {o : Out C σ.H (Γ)} (h : Stmt.run σ (.pushIncDec op hp b) = .ok o) :
+    Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ (Γ) β o.st.env := by
+  obtain ⟨hc, hf⟩ := check_some hf
+  cases hf
+  change TRun.pushIncDec op b σ = .ok o at h
+  simp only [TRun.pushIncDec] at h
+  obtain ⟨ref, hr, h⟩ := tbind_ok_inv h
+  split at h
+  · cases h
+  · obtain ⟨⟨st, n⟩, hp, h⟩ := tbind_ok_inv h
+    obtain ⟨⟨o', w⟩, hb, h⟩ := tbind_ok_inv h
+    cases h
+    have hcov := inSet_sound hc (symP_sound hs ha b hr)
+    obtain ⟨hk, hag⟩ := bumpStoreT_sound (σ := σ.withStorage st) op ha (covers_slot hcov n) hb
+    exact ⟨(Kept.withStorage (.pushPlace hcov (TRes.ofOpt_ok hp))).trans hk, hag⟩
+
+/-- A loop followed, given its body. -/
+theorem loop_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) {Γ₁ : Ctx} (a : LoopAnn C Γ)
+    (c : Val C Γ .bool) (body : Prog C Γ Γ₁)
+    (ih : ∀ {α : AbsEnv C ps Γ} {β : AbsEnv C ps Γ₁}, Prog.flow A R body α = some β →
+      ∀ {τ : State C Γ} {o : Out C τ.H Γ₁}, Sync σ₀ τ → Agree σ₀ Γ α τ.env →
+      Prog.run τ body = .ok o → Kept (shapesOf σ₀ A) τ o.st ∧ Agree σ₀ Γ₁ β o.st.env)
+    {β : AbsEnv C ps (Γ)} (hf : Stmt.flow A R (.loop a c body) α = some β)
+    {o : Out C σ.H (Γ)} (h : Stmt.run σ (.loop a c body) = .ok o) :
+    Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ (Γ) β o.st.env := by
+  obtain ⟨hc, hf⟩ := check_some hf
+  rw [Bool.and_eq_true] at hc
+  obtain ⟨β', hb, hf⟩ := Option.bind_eq_some_iff.1 hf
+  obtain ⟨hle, hf⟩ := check_some hf
+  cases hf
+  change TLoop.run (fun o : Out C σ.H _ => (body.runR o.st).map
+      fun o' => ⟨o'.st.drop body.ext, o.ext.trans o'.ext⟩) (fun o => c.evalT o.st)
+      ⟨σ, List.prefix_refl _⟩ = .ok o at h
+  refine TLoop.run_induct
+    (P := fun a : Out C σ.H _ => Kept (shapesOf σ₀ A) σ a.st ∧ Agree σ₀ Γ _ a.st.env)
+    (Q := fun r => ∀ o, r = .ok o → Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ Γ _ o.st.env)
+    ⟨.same rfl rfl rfl rfl, Agree.le Γ hc.1 ha⟩ (fun a hP => ?_) (fun _ h => by cases h) o h
+  unfold TLoop.step
+  dsimp only
+  cases c.evalT a.st with
+  | error => dsimp only; intro _ h; cases h
+  | ok v =>
+    cases v with
+    | false => dsimp only; intro _ h; cases h; exact hP
+    | true =>
+      dsimp only
+      cases hr : (body.runR a.st).map
+          (fun o' => (⟨o'.st.drop body.ext, a.ext.trans o'.ext⟩ : Out C σ.H _)) with
+      | error => dsimp only; intro _ h; cases h
+      | ok a' =>
+        dsimp only
+        obtain ⟨o', hr', rfl⟩ := tmap_ok_inv hr
+        obtain ⟨hk, hag⟩ := ih hb (hP.1.sync hs) hP.2 hr'
+        exact ⟨hP.1.trans (hk.envR _), Agree.le Γ hle (hag.drop body.ext)⟩
+
 end Stmts
 
 mutual
@@ -650,43 +813,12 @@ theorem Stmt.flow_sound {A : List (Sym C ps)} {R : Option (List (Sym C ps))} :
     obtain ⟨_, hv, h⟩ := tbind_ok_inv h
     cases h
     exact ⟨.same rfl rfl rfl rfl, ha.set i (valOf_sound hs ha r hv)⟩
-  | _, _, .declLocal p _ init, α, β, hf, σ, hs, ha, o, h => by
-    change TRun.declLocal p init σ = .ok o at h
-    cases init with
-    | none =>
-      cases hf
-      cases h
-      exact ⟨.same rfl rfl rfl rfl, Abs.holds_unk (.val p) _, ha⟩
-    | some e =>
-      obtain ⟨_, hf⟩ := check_some hf
-      cases hf
-      simp only [TRun.declLocal] at h
-      obtain ⟨_, hv, h⟩ := tbind_ok_inv h
-      cases h
-      exact ⟨.same rfl rfl rfl rfl, valOf_sound hs ha e hv, ha⟩
-  | _, _, .rebind i r, α, β, hf, σ, hs, ha, o, h => by
-    change TRun.rebind i r σ = .ok o at h
-    obtain ⟨y, hy, rfl⟩ := Option.map_eq_some_iff.1 (show (flowRhs A R α r).map _ = some β from hf)
-    simp only [TRun.rebind] at h
-    obtain ⟨⟨st, ref⟩, hr, h⟩ := tbind_ok_inv h
-    cases h
-    obtain ⟨hk, hv⟩ := flowRhs_sound hs ha r hy hr
-    exact ⟨⟨hk, rfl, rfl, rfl⟩, ha.set i hv⟩
-  | _, _, .declStorage T _ init, α, β, hf, σ, hs, ha, o, h => by
-    change TRun.declStorage T init σ = .ok o at h
-    cases init with
-    | none =>
-      cases hf
-      cases h
-      exact ⟨.same rfl rfl rfl rfl, Abs.holds_unset _, ha⟩
-    | some r =>
-      obtain ⟨y, hy, rfl⟩ :=
-        Option.map_eq_some_iff.1 (show (flowRhs A R α r).map _ = some β from hf)
-      simp only [TRun.declStorage] at h
-      obtain ⟨⟨st, ref⟩, hr, h⟩ := tbind_ok_inv h
-      cases h
-      obtain ⟨hk, hv⟩ := flowRhs_sound hs ha r hy hr
-      exact ⟨⟨hk, rfl, rfl, rfl⟩, hv, ha⟩
+  | _, _, .declLocal p _ init, α, β, hf, σ, hs, ha, o, h =>
+    declLocal_sound hs ha p _ init hf h
+  | _, _, .rebind i r, α, β, hf, σ, hs, ha, o, h =>
+    rebind_sound hs ha i r hf h
+  | _, _, .declStorage T _ init, α, β, hf, σ, hs, ha, o, h =>
+    declStorage_sound hs ha T _ init hf h
   | _, _, .opAssign op _ _ l r, α, β, hf, σ, hs, ha, o, h => by
     obtain ⟨_, hf⟩ := check_some hf
     change TRun.opAssign op l r σ = .ok o at h
@@ -699,23 +831,10 @@ theorem Stmt.flow_sound {A : List (Sym C ps)} {R : Option (List (Sym C ps))} :
     obtain ⟨⟨o', w⟩, hb, h⟩ := tbind_ok_inv h
     cases h
     exact flowO_bump hs ha op l hf hb
-  | _, _, .assignIncDec i op _ l _, α, β, hf, σ, hs, ha, o, h => by
-    change TRun.assignIncDec i op l σ = .ok o at h
-    obtain ⟨γ, hg, rfl⟩ := Option.map_eq_some_iff.1 (show (flowO A α l).map _ = some β from hf)
-    simp only [TRun.assignIncDec] at h
-    obtain ⟨⟨o', w⟩, hb, h⟩ := tbind_ok_inv h
-    cases h
-    obtain ⟨hk, hag⟩ := flowO_bump hs ha op l hg hb
-    exact ⟨⟨hk.1, hk.2, hk.3, hk.4⟩, hag.set i (Abs.holds_unk (.val _) _)⟩
-  | _, _, .assignLocalPush i b, α, β, hf, σ, hs, ha, o, h => by
-    obtain ⟨hc, hf⟩ := check_some hf
-    cases hf
-    change TRun.assignLocalPush i b σ = .ok o at h
-    simp only [TRun.assignLocalPush] at h
-    obtain ⟨o', hp, h⟩ := tbind_ok_inv h
-    cases h
-    obtain ⟨hk, hag⟩ := push_sound hs ha b none hc hp
-    exact ⟨⟨hk.1, hk.2, hk.3, hk.4⟩, hag.set i (Abs.holds_unk (.val _) _)⟩
+  | _, _, .assignIncDec i op _ l _, α, β, hf, σ, hs, ha, o, h =>
+    assignIncDec_sound hs ha i op l hf h
+  | _, _, .assignLocalPush i b, α, β, hf, σ, hs, ha, o, h =>
+    assignLocalPush_sound hs ha i b hf h
   | _, _, .push b v _, α, β, hf, σ, hs, ha, o, h => by
     obtain ⟨hc, hf⟩ := check_some hf
     cases hf
@@ -729,33 +848,10 @@ theorem Stmt.flow_sound {A : List (Sym C ps)} {R : Option (List (Sym C ps))} :
     obtain ⟨st, hst, h⟩ := tbind_ok_inv h
     cases h
     exact ⟨.withStorage (.pop (inSet_sound hc (symP_sound hs ha b hr)) (TRes.ofOpt_ok hst)), ha⟩
-  | _, _, .pushOpAssign op _ _ b r, α, β, hf, σ, hs, ha, o, h => by
-    obtain ⟨hc, hf⟩ := check_some hf
-    cases hf
-    change TRun.pushOpAssign op b r σ = .ok o at h
-    simp only [TRun.pushOpAssign] at h
-    obtain ⟨_, _, h⟩ := tbind_ok_inv h
-    obtain ⟨ref, hr, h⟩ := tbind_ok_inv h
-    split at h
-    · cases h
-    · obtain ⟨⟨st, n⟩, hp, h⟩ := tbind_ok_inv h
-      have hcov := inSet_sound hc (symP_sound hs ha b hr)
-      obtain ⟨hk, hag⟩ := opStoreT_sound (σ := σ.withStorage st) op ha (covers_slot hcov n) h
-      exact ⟨(Kept.withStorage (.pushPlace hcov (TRes.ofOpt_ok hp))).trans hk, hag⟩
-  | _, _, .pushIncDec op _ b, α, β, hf, σ, hs, ha, o, h => by
-    obtain ⟨hc, hf⟩ := check_some hf
-    cases hf
-    change TRun.pushIncDec op b σ = .ok o at h
-    simp only [TRun.pushIncDec] at h
-    obtain ⟨ref, hr, h⟩ := tbind_ok_inv h
-    split at h
-    · cases h
-    · obtain ⟨⟨st, n⟩, hp, h⟩ := tbind_ok_inv h
-      obtain ⟨⟨o', w⟩, hb, h⟩ := tbind_ok_inv h
-      cases h
-      have hcov := inSet_sound hc (symP_sound hs ha b hr)
-      obtain ⟨hk, hag⟩ := bumpStoreT_sound (σ := σ.withStorage st) op ha (covers_slot hcov n) hb
-      exact ⟨(Kept.withStorage (.pushPlace hcov (TRes.ofOpt_ok hp))).trans hk, hag⟩
+  | _, _, .pushOpAssign op _ _ b r, α, β, hf, σ, hs, ha, o, h =>
+    pushOpAssign_sound hs ha op b r hf h
+  | _, _, .pushIncDec op _ b, α, β, hf, σ, hs, ha, o, h =>
+    pushIncDec_sound hs ha op b hf h
   | Γ, _, .ite c thn els, α, β, hf, σ, hs, ha, o, h => by
     obtain ⟨_, hf⟩ := check_some hf
     obtain ⟨β₁, h₁, hf⟩ := Option.bind_eq_some_iff.1 hf
@@ -799,36 +895,8 @@ theorem Stmt.flow_sound {A : List (Sym C ps)} {R : Option (List (Sym C ps))} :
     rw [Bool.and_eq_true] at hc
     obtain ⟨β', hb, rfl⟩ := Option.map_eq_some_iff.1 hf
     exact call_sound hs ha args ret (body ()) hc.1 (Prog.flow_sound (body ()) hb) h
-  | Γ, _, .loop _ c body, α, β, hf, σ, hs, ha, o, h => by
-    obtain ⟨hc, hf⟩ := check_some hf
-    rw [Bool.and_eq_true] at hc
-    obtain ⟨β', hb, hf⟩ := Option.bind_eq_some_iff.1 hf
-    obtain ⟨hle, hf⟩ := check_some hf
-    cases hf
-    change TLoop.run (fun o : Out C σ.H _ => (body.runR o.st).map
-        fun o' => ⟨o'.st.drop body.ext, o.ext.trans o'.ext⟩) (fun o => c.evalT o.st)
-        ⟨σ, List.prefix_refl _⟩ = .ok o at h
-    refine TLoop.run_induct
-      (P := fun a : Out C σ.H _ => Kept (shapesOf σ₀ A) σ a.st ∧ Agree σ₀ Γ _ a.st.env)
-      (Q := fun r => ∀ o, r = .ok o → Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ Γ _ o.st.env)
-      ⟨.same rfl rfl rfl rfl, Agree.le Γ hc.1 ha⟩ (fun a hP => ?_) (fun _ h => by cases h) o h
-    unfold TLoop.step
-    dsimp only
-    cases c.evalT a.st with
-    | error => dsimp only; intro _ h; cases h
-    | ok v =>
-      cases v with
-      | false => dsimp only; intro _ h; cases h; exact hP
-      | true =>
-        dsimp only
-        cases hr : (body.runR a.st).map
-            (fun o' => (⟨o'.st.drop body.ext, a.ext.trans o'.ext⟩ : Out C σ.H _)) with
-        | error => dsimp only; intro _ h; cases h
-        | ok a' =>
-          dsimp only
-          obtain ⟨o', hr', rfl⟩ := tmap_ok_inv hr
-          obtain ⟨hk, hag⟩ := Prog.flow_sound body hb (hP.1.sync hs) hP.2 hr'
-          exact ⟨hP.1.trans (hk.envR _), Agree.le Γ hle (hag.drop body.ext)⟩
+  | Γ, _, .loop _ c body, α, β, hf, σ, hs, ha, o, h =>
+    loop_sound hs ha _ c body (Prog.flow_sound body) hf h
   | _, _, .block body, α, β, hf, σ, hs, ha, o, h => by
     obtain ⟨β', hb, rfl⟩ := Option.map_eq_some_iff.1 hf
     change (body.runR σ).map (fun o => ⟨o.st.drop body.ext, o.ext⟩) = .ok o at h
