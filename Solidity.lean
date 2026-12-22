@@ -2115,6 +2115,9 @@ import Solidity.Calculus.TermSize
 import Solidity.Calculus.TermWk
 import Solidity.Calculus.TheoryRead
 import Solidity.Calculus.TotalRecursion.Basic
+import Solidity.Calculus.TotalRecursion.Goal
+import Solidity.Calculus.TotalRecursion.Sound
+import Solidity.Calculus.TotalRecursion.Transfer
 import Solidity.Calculus.TotalRecursion.Unroll
 import Solidity.Calculus.TotalSpec.Basic
 import Solidity.Calculus.TotalSpec.Goal
