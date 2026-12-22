@@ -4,9 +4,10 @@
   run.py                         every open goal of the roadmap
   run.py GOAL...                 these goals (a full name or its last part)
   run.py --module M --decl D     a plan step's goal_decl: any `def D : Prop` of module M
+  run.py --self-test             planted statements: the false ones must be caught
 
 Prints one JSON object per goal, with `verdict` one of statement-false, false-until-data,
-no-counterexample, untested; `--text` prints a readable report instead. The verdicts and
+no-counterexample, partly-tested, untested; `--text` prints a readable report instead. The verdicts and
 their evidence are described in Solidity/Tools/RefuteFirst/Statement.lean.
 
 Exit 0 = no statement is false, 1 = some statement-false, 2 = a goal could not be run.
@@ -87,17 +88,42 @@ def part(goal, module, k, args):
         if data.startswith("{"):
             return json.loads(data)
     gap = {"statement": f"conjunct {k}", "evidence": "", "tried": 0, "discarded": 0,
-           "witness": None, "gaps": [error or "no answer"]}
+           "witness": None, "gaps": [" ".join(error.split())[:300] or "no answer"]}
     return {"goal": goal, "verdict": "untested", "data": None, "parts": [gap]}
+
+
+def verdict(parts, data):
+    """`Report.verdict` over the conjuncts of a goal."""
+    if any(p["witness"] is not None for p in parts):
+        return "false-until-data" if data else "statement-false"
+    tested = [p["discarded"] < p["tried"] for p in parts]
+    return "no-counterexample" if all(tested) else "partly-tested" if any(tested) else "untested"
 
 
 def merge(reports):
     """One report from those of a goal's conjuncts."""
-    first = reports[0]
-    seen = {r["verdict"] for r in reports}
-    order = ["statement-false", "false-until-data", "no-counterexample", "untested"]
-    return {"goal": first["goal"], "verdict": next(v for v in order if v in seen),
-            "data": first["data"], "parts": [p for r in reports for p in r["parts"]]}
+    parts = [p for r in reports for p in r["parts"]]
+    data = next((r["data"] for r in reports if r["data"]), None)
+    return {"goal": reports[0]["goal"], "verdict": verdict(parts, data), "data": data, "parts": parts}
+
+
+PLANTED = {"subtraction": "statement-false", "beside": "statement-false", "heap": "statement-false",
+           "reverse": "no-counterexample", "half": "partly-tested", "unseen": "untested"}
+
+
+def self_test():
+    """The planted statements of SelfTest.lean through this script, and the goal listing."""
+    module = "Solidity.Tools.RefuteFirst.SelfTest"
+    r = subprocess.run([sys.executable, __file__, "--module", module,
+                        *(a for n in PLANTED for a in ("--decl", f"{module}.{n}"))],
+                       capture_output=True, text=True)
+    got = {x["goal"].rsplit(".", 1)[1]: x["verdict"] for x in map(json.loads, r.stdout.splitlines())}
+    ok = got == PLANTED and r.returncode == 1
+    goals = registry()
+    lost = sorted(set(pins()) - set(goals))
+    print(f"planted: {'ok' if ok else f'exit {r.returncode}, {got} {r.stderr}'}")
+    print(f"goals: {len(goals)}, pinned but not found: {', '.join(lost) or 'none'}")
+    return 0 if ok and not lost else 1
 
 
 def text(report):
@@ -128,7 +154,10 @@ def main():
     ap.add_argument("--text", action="store_true")
     ap.add_argument("--list", action="store_true", help="only list the goals that would run")
     ap.add_argument("--no-build", action="store_true", help="the modules are already built")
+    ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
+    if args.self_test:
+        return self_test()
     if bool(args.decl) != bool(args.module):
         ap.error("--module and --decl go together")
 

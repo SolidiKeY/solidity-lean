@@ -17,7 +17,8 @@ the counterexample, and the **gaps**, the parts it could not test.
 |---|---|
 | `statement-false` | an instance is false: fix the statement before a lane starts |
 | `false-until-data` | false on the committed data its step is to change (`DataGoal`) |
-| `no-counterexample` | some part was tested and none failed; read `gaps` |
+| `no-counterexample` | every conjunct was tested and none failed; read `gaps` |
+| `partly-tested` | the same, but some conjunct could not be tested at all |
 | `untested` | nothing could be tested; the statement may still be false |
 
 | evidence | meaning |
@@ -246,7 +247,8 @@ def Part.tested (p : Part) : Bool := p.tally.discarded < p.tally.tried
 def Report.verdict (r : Report) : String :=
   if r.parts.any (·.tally.witness.isSome) then
     if r.data.isSome then "false-until-data" else "statement-false"
-  else if r.parts.any Part.tested then "no-counterexample"
+  else if r.parts.all Part.tested then "no-counterexample"
+  else if r.parts.any Part.tested then "partly-tested"
   else "untested"
 
 def Report.json (r : Report) : Json :=

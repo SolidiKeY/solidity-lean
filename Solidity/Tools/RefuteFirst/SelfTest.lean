@@ -25,6 +25,8 @@ def heap : Prop := ∀ (H : HTy) (_ : Heap H), H.length ≤ 2
 def words : Prop := ∀ v : PrimTy.uint.Denote, v = v ∧ ∀ xs : List Int, xs.length < 3
 /-- True. -/
 def reverse : Prop := ∀ xs : List Nat, xs.reverse.reverse = xs
+/-- True, one side untested. -/
+def half : Prop := (∃ n : Nat, n > 3) ∧ ∀ n : Nat, n ≤ n + 1
 /-- False, but not on any instance a finite search decides. -/
 def unseen : Prop := ∃ n : Nat, ∀ m : Nat, m ≤ n
 
@@ -44,10 +46,11 @@ statement-false beside
 statement-false heap
 statement-false words
 no-counterexample reverse
+partly-tested half
 untested unseen
 -/
 #guard_msgs in
-#refute_verdicts subtraction premise functions beside heap words reverse unseen
+#refute_verdicts subtraction premise functions beside heap words reverse half unseen
 
 /-! The session model: a planted disagreement, and a session that agrees. -/
 
