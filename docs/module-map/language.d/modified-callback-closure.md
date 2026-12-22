@@ -12,3 +12,6 @@
 | `Correctness/Elab/ModifiedCallbackClosureV2/Stmt.lean` | The statement arm refines with its callbacks. |
 | `Correctness/Elab/ModifiedCallbackClosureV2/Entry.lean` | Statement preprocessing and the statement entry refine with their callbacks. |
 | `Correctness/Elab/ModifiedCallbackClosureV2/Functional.lean` | The three arms of `knotF` refine with the knot at the scopes near a query, exactly where a self-call is inlined; a direct call needs only its callee's body. |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Level.lean` | Levels of the recursive functional by `callRank` and tier, and the closed knot of the modified functional: its equation at every scope that declares no function named `callValueName`. |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Public.lean` | `publicTriple`, one recursive triple for `UncheckedPublicEntryV2.step`, with no premise on the contract or the names; the complete-action equation of each entry at unreserved scopes. A scope declaring the reserved name is refused and stays open. |
+| `Examples/ElabTotal/ModifiedCallbackClosureV2/Unreserved.lean` | Controls: a refusal-observing functional with no closed knot, recursive routing and context restoration of `unchecked`, preprocessing refusal, the replaced and the unmatched arm, a control for each entry, and the refusal at a reserved scope. |
