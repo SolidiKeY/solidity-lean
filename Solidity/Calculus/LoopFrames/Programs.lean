@@ -4,8 +4,7 @@ import Solidity.Calculus.LoopFrames.Locations
 # Loops a frame of locations tells apart
 
 The loops `Solidity.Goals.fineLoopFrames` names, as programs of the calculus,
-and the frames and facts it names.  `Calculus/LoopFrames/Witness.lean` proves
-what holds of them; `Examples/LoopFrames/` writes the same loops in Solidity.
+and the frames and facts it names.
 
 ```solidity
 struct Bank { mapping(uint => uint) balances; uint total; }

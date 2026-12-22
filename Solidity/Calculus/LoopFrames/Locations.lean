@@ -17,8 +17,6 @@ a slot of a memory object.
 * `LoopFrame C Γ` is a set of both.
 * `FLoc.covers`, `FLoc.apart` and `FLoc.strictlyBelow` compare two of them by
   their syntax; `LoopFrame.covers` compares two sets.
-
-`Calculus/LoopFrames/Footprint.lean` computes the set a program writes.
 -/
 
 namespace Solidity.LoopFrames
