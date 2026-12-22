@@ -59,8 +59,9 @@ def specPredicates : Prop :=
       (φ.foldAt? p P θ = some ψ ↔
         ∃ K : Ctxt C Δ Γ, K.pos = p ∧ φ = K.fill (P.unfold θ) ∧ ψ = K.fill (P.call θ))) ∧
   -- (7) Unfolding, folding and rewriting by a proved equivalence (at
-  -- arguments that return in every state) keep the meaning at every position `K` of a formula, under quantifiers, updates
-  -- and programs.
+  -- arguments that return in every state) keep the meaning
+  -- at every position `K` of a formula, under quantifiers, updates and
+  -- programs.
   (∀ φ ψ : Form C Γ, SpecTaclet C φ ψ → ∀ (Γ₀ : Ctx) (K : FCtxt C Γ Γ₀) (σ : State C Γ₀),
     holds σ (K.fill φ.toFml) ↔ holds σ (K.fill ψ.toFml)) ∧
   -- (8) A proved lemma is used in a sequent `H ⟹ φ` at arguments that
