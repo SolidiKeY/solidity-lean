@@ -11,7 +11,8 @@ scripts/ci/restore-lake-artifacts.py); an .olean older than its source is not de
   what still uses dead-modules.txt: `dead_uses` (listed module: the listed ones it needs) and
   `outside_uses` (the same for a module outside Solidity/ that no root needs, as in Bridge/);
 - dead-modules.txt: the Solidity/ modules that neither a census root nor a headline root
-  needs when every kept module (and each one without a source node) stays whole.
+  needs when every kept module stays whole; a module without a source node, or read from disk by
+  check-testsuite.sh, is kept.
 reach.py still supplies the source nodes, roots and accounting; only its lexical edges are
 replaced.
 
@@ -386,6 +387,14 @@ def headline_cone(r, g, nodes, modules, texts, lexical):
                 modules=sorted(m for m in keep if m in sol))
 
 
+def script_read(script, modules):
+    """Modules check-testsuite.sh reads from disk by directory. Their reports look `N.f.proved` up by
+    name (`#solkey_obligations`), so no edge leads from a report to the proofs it counts."""
+    dirs = tuple(d + '/' for d in re.findall(r'\bfiles\("(Solidity/[\w/]+)"\)', script))
+    if not dirs: raise SystemExit('olean_reach: scripts/check-testsuite.sh names no Solidity/ directory; update script_read')
+    return [m for m, v in modules.items() if v['path'].startswith(dirs)]
+
+
 def slice_check(g, live, needed, dead):
     """Module-grain check of a deletion slice; returns (summary, failed)."""
     out, failed = {}, False
@@ -424,7 +433,8 @@ def main():
     seeds, cone = headline_cone(r, g, nodes, modules, texts, lexical)
     # A module with no source node (`export`, `deriving instance`, `run_cmd`) is never judged: it stays.
     unjudged = {g.context[m] for m, v in modules.items() if not g.bymod[m] and not v['generated_reasons']}
-    closed = g.close(roots | seeds | unjudged, whole_modules=True)
+    read = {g.context[m] for m in script_read(r.git('show', base + ':scripts/check-testsuite.sh'), modules)}
+    closed = g.close(roots | seeds | unjudged | read, whole_modules=True)
     live = {nodes[i]['module'] for i in g.only_nodes(closed)}
     rest = sorted(m for m in modules if g.bymod[m] and m not in live)
     unused = [m for m in rest if modules[m]['path'].startswith('Solidity/')]

@@ -121,6 +121,15 @@ class Export(unittest.TestCase):
             subprocess.run(['lean', path], cwd=o.ROOT, check=True, env=dict(os.environ, LEAN_PATH=str(o.exporter().parent)))
 
 
+class ScriptRead(unittest.TestCase):
+    def test_directories_the_test_suite_script_reads(self):
+        modules = {m: dict(path=m.replace('.', '/') + '.lean') for m in
+                   ('Solidity.Taclets.Calls.Report', 'Solidity.Taclets.Calls.Derived1', 'Solidity.TacletsX', 'Solidity.Yul.A')}
+        script = (o.ROOT / 'scripts/check-testsuite.sh').read_text()
+        self.assertEqual(o.script_read(script, modules), ['Solidity.Taclets.Calls.Report', 'Solidity.Taclets.Calls.Derived1'])
+        with self.assertRaises(SystemExit): o.script_read('', modules)
+
+
 class Fixture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
