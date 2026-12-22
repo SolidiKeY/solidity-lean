@@ -4604,6 +4604,13 @@ import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
+import Solidity.Taclets.StorageArrays.Derived1
+import Solidity.Taclets.StorageArrays.Derived2
+import Solidity.Taclets.StorageArrays.Derived3
+import Solidity.Taclets.StorageArrays.Derived4
+import Solidity.Taclets.StorageArrays.Derived5
+import Solidity.Taclets.StorageArrays.DerivedSlow
+import Solidity.Taclets.StorageArrays.Report
 import Solidity.Theorems
 import Solidity.Theory.Bridge.Denote
 import Solidity.Theory.CallerModel.Static
