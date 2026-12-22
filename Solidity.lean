@@ -2071,16 +2071,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
-import Solidity.Calculus.SpecCollections.Comprehensions
-import Solidity.Calculus.SpecCollections.Definedness
-import Solidity.Calculus.SpecCollections.Lower
-import Solidity.Calculus.SpecCollections.Maps
-import Solidity.Calculus.SpecCollections.Notation
-import Solidity.Calculus.SpecCollections.Sequence
-import Solidity.Calculus.SpecCollections.Sets
-import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values
-import Solidity.Calculus.SpecCollections.Views
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
 import Solidity.Calculus.StatePartsScoped
@@ -3529,7 +3520,6 @@ import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.Shrink
 import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SoundnessRedTeam
-import Solidity.Goals.SpecCollections
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
