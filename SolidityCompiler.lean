@@ -673,6 +673,7 @@ import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.Remaining.ComposedCallReceiver
+import Solidity.Taclets.Remaining.Cube
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.Storage.DerivedSpec
@@ -685,6 +686,7 @@ import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace
+import Solidity.Tools.RefuteFirst.GenTest
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
 import Solidity.WordLevel.Extension.IntrinsicRun
