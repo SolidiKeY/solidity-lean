@@ -16,8 +16,10 @@ namespace Solidity
 
 variable {C : Contract}
 
-/-- A first-order formula that reads no local, read at the scope `Δ`; an atom that reads one is
-dropped (the cut then only has less to use: `Fml.holds_of_cut` holds for any formula). -/
+/-- A cut's facts read at the scope `Δ`: equations that read no local, under `¬`, `∧` and `→`.
+Anything else becomes `tt`.  Both sides of a cut read the facts this way, so `Fml.holds_of_cut`
+holds for any `A`.  The recursion is at a general `Γ`: at `[]` it is well-founded, which the
+kernel does not reduce. -/
 def Fml.rescope {Δ : Ctx} : {Γ : Ctx} → Fml C Γ → Fml C Δ
   | _, .eq a b =>
     match a.toNil?, b.toNil? with
@@ -38,7 +40,8 @@ theorem Fml.bindAll_holds : {Γ : Ctx} → {φ : Fml C Γ} → Fml.Valid φ.bind
   | _ :: _, φ, h, ⟨st, H, hp, (v, e), nt, sb, tx⟩ =>
     Fml.bindAll_holds (φ := .bind .box (.user "") _ φ) h ⟨st, H, hp, e, nt, sb, tx⟩ v
 
-/-- The first `n` premises and updates of `φ` (its binders not counted), then `A`. -/
+/-- The first `n` premises and updates of `φ` (its binders not counted), then `A`; `ff` where `φ`
+has fewer. -/
 def Fml.cutHead (A : Fml C []) : {Γ : Ctx} → Fml C Γ → Nat → Fml C Γ
   | _, .bind m x t φ, n => .bind m x t (Fml.cutHead A φ n)
   | _, .imp a φ, n + 1 => .imp a (Fml.cutHead A φ n)
@@ -46,7 +49,8 @@ def Fml.cutHead (A : Fml C []) : {Γ : Ctx} → Fml C Γ → Nat → Fml C Γ
   | _, _, 0 => A.rescope
   | _, _, _ => .ff
 
-/-- What follows the first `n` premises and updates of `φ`, under `A` alone. -/
+/-- What follows the first `n` premises and updates of `φ`, under `A` alone; `tt` where `φ` has
+fewer (`Fml.cutHead` is then `ff`). -/
 def Fml.cutTail (A : Fml C []) : {Γ : Ctx} → Fml C Γ → Nat → Fml C []
   | _, .bind _ _ _ φ, n => Fml.cutTail A φ n
   | _, .imp _ φ, n + 1 => Fml.cutTail A φ n
@@ -119,7 +123,7 @@ theorem LFml.dropFirst_holds {g : State C []} : ∀ {φ : LFml C} {ν : AEnv},
   | all k p φ ih => exact fun h v => ih (h v)
   | _ => exact fun h => h
 
-/-- An obligation without its second premise. -/
+/-- An obligation that starts with a premise, without its second one. -/
 def LFml.dropSecond : LFml C → LFml C
   | .imp φ ψ => .imp φ ψ.dropFirst
   | φ => φ
