@@ -8,6 +8,7 @@ import Solidity.Automation.H28.Prove
 import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
+import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.CloseTests
 import Solidity.Calculus.ContractWorld
@@ -31,6 +32,7 @@ import Solidity.Calculus.DecisionPartialOrSubComplete
 import Solidity.Calculus.DecisionResidue
 import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
+import Solidity.Calculus.GhostState.Syntax
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
 import Solidity.Calculus.LastLine
