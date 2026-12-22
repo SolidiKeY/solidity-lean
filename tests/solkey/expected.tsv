@@ -987,20 +987,20 @@ taclets	Memory	memoryCallResultIndex	derived	diamond
 taclets	Memory	memoryElementToStorageRoot	derived	diamond	
 taclets	Memory	memoryElementToStorageField	derived	diamond	
 taclets	Memory	memoryElementToStorageIndex	derived	box	
-taclets	Modifiers	modifierCallsInternalFunction	pending	diamond	
-taclets	Modifiers	modifierLocalsArePerApplication	pending	diamond	
-taclets	Modifiers	modifierRepeatedReturnAndLocals	pending	diamond	
-taclets	Modifiers	modifierReentersArguments	pending	diamond	
-taclets	Modifiers	modifierSkippedPlaceholder	pending	diamond	
-taclets	Modifiers	modifierTakenPlaceholder	pending	diamond	
-taclets	Modifiers	modifierReturnResumesOuterSuffix	pending	diamond	
-taclets	Modifiers	modifierLoopBodyReturnStaysInFrame	pending	diamond	
-taclets	Modifiers	modifierWhileJumps	pending	diamond	
-taclets	Modifiers	modifierDoWhileJumps	pending	diamond	
-taclets	Modifiers	modifierArgument	pending	diamond	
-taclets	Modifiers	modifierResumesAfterReturn	pending	diamond	
-taclets	Modifiers	modifierFirstListedOutermost	pending	diamond	
-taclets	Modifiers	modifierOnObligation	pending	diamond	
+taclets	Modifiers	modifierCallsInternalFunction	derived	diamond	
+taclets	Modifiers	modifierLocalsArePerApplication	derived	diamond	
+taclets	Modifiers	modifierRepeatedReturnAndLocals	derived	diamond	
+taclets	Modifiers	modifierReentersArguments	derived	diamond	
+taclets	Modifiers	modifierSkippedPlaceholder	derived	diamond	
+taclets	Modifiers	modifierTakenPlaceholder	derived	diamond	
+taclets	Modifiers	modifierReturnResumesOuterSuffix	derived	diamond	
+taclets	Modifiers	modifierLoopBodyReturnStaysInFrame	derived	diamond	
+taclets	Modifiers	modifierWhileJumps	derived	diamond	
+taclets	Modifiers	modifierDoWhileJumps	derived	diamond	
+taclets	Modifiers	modifierArgument	derived	diamond	
+taclets	Modifiers	modifierResumesAfterReturn	derived	diamond	
+taclets	Modifiers	modifierFirstListedOutermost	derived	diamond	
+taclets	Modifiers	modifierOnObligation	derived	diamond	
 taclets	NestedArrays	fixedMatrixStorageToMemoryIsDeep	pending	diamond	
 taclets	NestedArrays	fixedMatrixMemoryToStorageIsDeep	pending	diamond	
 taclets	NestedArrays	fixedMatrixSharedMemoryRowsCopyApart	pending	diamond	
@@ -1020,26 +1020,26 @@ taclets	NestedArrays	dynamicCubeMemoryToStorageIsDeep	pending	diamond
 taclets	NestedArrays	dynamicCubeSharedMemoryRowsCopyApart	pending	diamond	
 taclets	NestedArrays	dynamicCubeDeleteResetsEveryLevel	derived	diamond	
 taclets	NestedArrays	dynamicCubePushCopiesNestedElement	pending	diamond	
-taclets	Payments	transferToOwner	pending	box	
-taclets	Payments	transferUnfoldReceiver	pending	box	
-taclets	Payments	transferUnfoldArgument	pending	box	
-taclets	Payments	sendToOwner	pending	box	
-taclets	Payments	sendUnfoldReceiver	pending	box	
-taclets	Payments	sendUnfoldArgument	pending	box	
-taclets	Payments	transferUnfundedKeepsStorage	pending	box	
-taclets	Payments	sendFailureIsNoRevert	pending	diamond	
+taclets	Payments	transferToOwner	derived	box	
+taclets	Payments	transferUnfoldReceiver	derived	box	
+taclets	Payments	transferUnfoldArgument	derived	box	
+taclets	Payments	sendToOwner	derived	box	
+taclets	Payments	sendUnfoldReceiver	derived	box	
+taclets	Payments	sendUnfoldArgument	derived	box	
+taclets	Payments	transferUnfundedKeepsStorage	derived	box	
+taclets	Payments	sendFailureIsNoRevert	derived	diamond	
 taclets	Payments	sendDiscardedResult	unsupported	box	Payments.sol:68: the printed text does not parse: <input>:1:53: expected '='
-taclets	Payments	callFailureIsNoRevert	pending	diamond	
-taclets	Payments	callUnfoldReceiver	pending	box	
-taclets	Payments	unprovableValueCallKeepsStorage	pending	box	
-taclets	Payments	callToSender	pending	box	
+taclets	Payments	callFailureIsNoRevert	derived	diamond	
+taclets	Payments	callUnfoldReceiver	derived	box	
+taclets	Payments	unprovableValueCallKeepsStorage	derived	box	
+taclets	Payments	callToSender	derived	box	
 taclets	Payments	tryCalleePing	skip	skip	Payments.sol:103: tagged `@custom:key skip`
-taclets	Payments	tryCallCatchKeepsState	pending	box	
+taclets	Payments	tryCallCatchKeepsState	derived	box	
 taclets	Payments	tryCalleeGet	skip	skip; for all x	Payments.sol:118: tagged `@custom:key skip`
-taclets	Payments	tryCallBindsReturnAndPanicCode	pending	box	
-taclets	Payments	tryCallUnmatchedFailureReverts	pending	box	
+taclets	Payments	tryCallBindsReturnAndPanicCode	derived	box	
+taclets	Payments	tryCallUnmatchedFailureReverts	derived	box	
 taclets	Payments	externalCalleeCount	skip	skip	Payments.sol:149: tagged `@custom:key skip`
-taclets	Payments	externalCallKeepsStorage	pending	box	
+taclets	Payments	externalCallKeepsStorage	derived	box	
 taclets	RequireAssert	requireGuardBox	derived	box; for all x	
 taclets	RequireAssert	requireHoldsDiamond	derived	diamond	
 taclets	RequireAssert	requireTrueLiteral	derived	diamond	

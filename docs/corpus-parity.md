@@ -70,13 +70,13 @@ until its `spec[N]{f}` is derived.
 | `Expressions.sol` | 0 | 0 | 111 | 0 | 0 | 111 |
 | `Loops.sol` | 0 | 0 | 39 | 7 | 0 | 46 |
 | `Memory.sol` | 119 | 2 | 2 | 3 | 0 | 126 |
-| `Modifiers.sol` | 0 | 0 | 14 | 0 | 0 | 14 |
+| `Modifiers.sol` | 14 | 0 | 0 | 0 | 0 | 14 |
 | `NestedArrays.sol` | 5 | 0 | 12 | 2 | 0 | 19 |
-| `Payments.sol` | 0 | 0 | 16 | 1 | 3 | 20 |
+| `Payments.sol` | 16 | 0 | 0 | 1 | 3 | 20 |
 | `RequireAssert.sol` | 15 | 0 | 0 | 0 | 0 | 15 |
 | `Storage.sol` | 0 | 0 | 120 | 1 | 0 | 121 |
 | `StorageArrays.sol` | 0 | 0 | 181 | 30 | 0 | 211 |
-| **all** | **195** | **2** | **561** | **61** | **4** | **823** |
+| **all** | **225** | **2** | **531** | **61** | **4** | **823** |
 
 ## The other suites
 

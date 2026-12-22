@@ -4583,8 +4583,14 @@ import Solidity.Taclets.Memory.Derived3
 import Solidity.Taclets.Memory.Derived4
 import Solidity.Taclets.Memory.Refuted
 import Solidity.Taclets.Memory.Report
+import Solidity.Taclets.Modifiers.Derived
+import Solidity.Taclets.Modifiers.Report
+import Solidity.Taclets.Modifiers.Settled
 import Solidity.Taclets.NestedArrays.Derived
 import Solidity.Taclets.NestedArrays.Report
+import Solidity.Taclets.Payments.Derived
+import Solidity.Taclets.Payments.Report
+import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled

@@ -1,17 +1,6 @@
 import Solidity.WordLevel.Pipeline
 import Solidity.Goals.WordLevel
 
-/-!
-# Word-level pilot: the composed certificate
-
-`Goals.wordLevelPipeline`: a `Roadmap.Cert` of each pass (`certA` from
-Pass A's simulation, `certB` from Pass B's), composed by `Cert.comp`.  What
-the packaging adds: the view's observation of a related machine is the typed
-one (`physTrees_rel`), `Rel` is functional in the typed storage on the
-fragment (`rel_functional`, so `decode` returns the represented storage),
-every typed storage has a clean machine representing it (`encode`), and
-every clean view machine is an EVM machine's (`ofPhys`).
--/
 
 namespace Solidity.WordLevel
 
@@ -21,7 +10,6 @@ open Semantics (structDef)
 
 variable {C : Contract}
 
-/-! ## The observation -/
 
 theorem physTrees_rel (G : Geometry) (P : Params) (m : Phys) :
     ∀ {fs : List (Name × Ty)} (σ : SFields fs) (s : Nat),
@@ -39,7 +27,6 @@ theorem physTrees_rel (G : Geometry) (P : Params) (m : Phys) :
       simp only [Pos.slot, SFields.at, ← Nat.add_assoc] at this
       exact this]
 
-/-! ## `Rel` is functional on the fragment -/
 
 theorem PrimTy.word_inj : ∀ (p : PrimTy) (a b : p.Denote), PrimTy.word p a = PrimTy.word p b → a = b
   | .bool, a, b, h => by cases a <;> cases b <;> simp_all [PrimTy.word]
@@ -121,21 +108,17 @@ theorem decode_eq (G : Geometry) (P : Params) (hf : Frag C) {σ : Storage C} {m 
   simp only [decode, dif_pos hx]
   exact rel_functional G P hf hx.choose_spec h
 
-/-! ## Every typed storage has a machine -/
 
-/-- The `k`-th member word of a struct of primitives. -/
 def SFields.leafAt : {fs : List (Name × Ty)} → SFields fs → Nat → Nat
   | _, .nil, _ => 0
   | _, .cons v _, 0 => (SVal.word? v).getD 0
   | _, .cons _ rest, k + 1 => SFields.leafAt rest k
 
-/-- The word of slot `k` of a value laid out from its first slot. -/
 def SVal.cell {T : Ty} : SVal T → Nat → Nat
   | @SVal.prim p v, _ => PrimTy.word p v
   | .struct fs, k => SFields.leafAt fs k
   | _, _ => 0
 
-/-- The word of slot `a` of state variables laid out from slot `s`. -/
 def SFields.cellAt : {fs : List (Name × Ty)} → SFields fs → Nat → Nat → Nat
   | _, .nil, _, _ => 0
   | _, @SFields.cons _ T _ v rest, s, a =>
@@ -174,7 +157,6 @@ theorem SFields.cellAt_pos : ∀ {fs : List (Name × Ty)} {T : Ty} (σ : SFields
     rw [if_neg (by omega), show s + (Ty.slots U + i.slot) + k = (s + Ty.slots U) + i.slot + k by omega]
     exact SFields.cellAt_pos rest i _ k hk
 
-/-- A clean machine whose root slots hold a typed storage. -/
 def encode (σ : Storage C) : Evm.Machine :=
   { Evm.Machine.init with
     store := ⟨fun sl => match sl with
@@ -241,9 +223,7 @@ theorem encode_rel (hf : Frag C) (σ : Storage C) : Rel V.geometry P C σ (physO
         rfl
     | _ => simp [Ty.layout?] at hl
 
-/-! ## The certificates -/
 
-/-- A view machine as an EVM machine: its slot `w` the root slot `w`. -/
 def ofPhys (m : Phys) : Evm.Machine :=
   { Evm.Machine.init with
     store := ⟨fun sl => match sl with
@@ -262,7 +242,6 @@ theorem physOf_ofPhys {m : Phys} (h : Clean m) : physOf (ofPhys m) = m := by
 theorem physOf_clean (e : Evm.Machine) : Clean (physOf e) := ⟨rfl, rfl⟩
 
 include hg in
-/-- Pass A's two runs observe the same. -/
 theorem semA_eq (hf : Frag C) (p : TStmt C) (m : Phys) (hm : (wordLang V.geometry P C).Allowed m)
     (r r' : Nat) :
     (typedLang C).sem p (decode V.geometry P C m) r =
@@ -277,7 +256,6 @@ theorem semA_eq (hf : Frag C) (p : TStmt C) (m : Phys) (hm : (wordLang V.geometr
   rfl
 
 include hg in
-/-- Pass B's two runs observe the same. -/
 theorem semB_eq (p : WStmt) (hp : p.Words) (e : Evm.Machine)
     (he : (evmLang V.geometry P C).Allowed e) (r r' : Nat) :
     (wordLang V.geometry P C).sem p (physOf e) r = (evmLang V.geometry P C).sem p.toEvm e r' := by
@@ -291,7 +269,6 @@ theorem semB_eq (p : WStmt) (hp : p.Words) (e : Evm.Machine)
   rfl
 
 include hg in
-/-- **Pass A's certificate.** -/
 noncomputable def certA (hf : Frag C) : Roadmap.Cert (passA V.geometry P C) where
   envSound _ _ := trivial
   envOnto σ _ := ⟨physOf (encode σ), ⟨⟨σ, encode_rel hg P hf σ⟩, physOf_clean _⟩,
@@ -307,7 +284,6 @@ noncomputable def certA (hf : Frag C) : Roadmap.Cert (passA V.geometry P C) wher
     rw [semA_eq hg P hf p m hm r r]; exact Roadmap.Prefix.Le.refl _⟩
 
 include hg in
-/-- **Pass B's certificate.** -/
 def certB : Roadmap.Cert (passB V.geometry P C) where
   envSound _ he := he.1
   envOnto m hm := ⟨ofPhys m, ⟨by rw [physOf_ofPhys hm.2]; exact hm, rfl, fun _ => rfl⟩,
@@ -329,8 +305,6 @@ namespace Solidity.WordLevel
 open Solidity.Goals.Shrink
 open Solidity.Roadmap (Cert)
 
-/-- **The word-level pipeline**: Pass A's and Pass B's certificates, and
-their composition by `Cert.comp`. -/
 theorem pipeline_correct : Solidity.Goals.wordLevelPipeline := by
   intro V hg P C hf
   let cA := certA hg P hf
