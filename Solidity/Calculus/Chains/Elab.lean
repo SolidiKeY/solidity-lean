@@ -1,9 +1,7 @@
 import Solidity.Calculus.Chains.Proofs
 
 /-!
-# Chains, elaborated
-
-The chain elaborated, `φ ~~> ψ` on scoped lines, `sol_chain`, printing. -/
+# Chains, elaborated -/
 
 namespace Solidity
 
