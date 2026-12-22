@@ -24,6 +24,7 @@ section Loop
 variable {α β : Type} (p : α → β) {body' : α → TRes α} {c' : α → TRes Bool}
   {body : β → TRes β} {c : β → TRes Bool}
 
+/-- One turn of a mapped loop is the turn of the loop. -/
 private theorem step_map (hb : ∀ a, (body' a).map p = body (p a)) (hc : ∀ a, c' a = c (p a))
     (a : α) : TLoop.step body c (p a) =
       (TLoop.step body' c' a).elim (fun t => .inl (p t)) (fun r => .inr (r.map p)) := by
@@ -35,6 +36,7 @@ private theorem step_map (hb : ∀ a, (body' a).map p = body (p a)) (hc : ∀ a,
     | false => rfl
     | true => cases body' a <;> rfl
 
+/-- `n` turns of a mapped loop are `n` turns of the loop. -/
 private theorem iterN_map (hb : ∀ a, (body' a).map p = body (p a)) (hc : ∀ a, c' a = c (p a)) :
     (n : Nat) → (a : α) → TLoop.iterN body c n (p a) =
       (TLoop.iterN body' c' n a).elim (fun t => .inl (p t)) (fun r => .inr (r.map p))
@@ -69,6 +71,7 @@ end Loop
 
 namespace Refines
 
+/-- A scope left forgets its ghost locals. -/
 private theorem leave_map {Γ₁ : Ctx} {Δ₁ : GCtx} {H H' : HTy} (h : Ext Γ Γ₁) (k : GExt Δ Δ₁)
     (e : H <+: H') {r' : TRes (Out C H' Γ₁ × GSt F Δ₁)} {r : TRes (Out C H' Γ₁)}
     (hr : r'.map Prod.fst = r) :
@@ -76,13 +79,16 @@ private theorem leave_map {Γ₁ : Ctx} {Δ₁ : GCtx} {H H' : HTy} (h : Ext Γ 
       r.map fun o => (⟨o.st.drop h, e.trans o.ext⟩ : Out C H Γ) := by
   subst hr; cases r' <;> rfl
 
+/-- `total += v;`, no ghost code in it. -/
 theorem code {Γ' : Ctx} (s : TStep C Γ Γ') :
     Refines (GRun.code (F := F) (Δ := Δ) s) s := by
   intro σ g; unfold GRun.code; cases s σ <;> rfl
 
+/-- The empty sequence. -/
 theorem nil : Refines (GRun.nil (F := F) (Δ := Δ)) (TRun.nil (C := C) (Γ := Γ)) :=
   fun _ _ => rfl
 
+/-- `s; P`: ghost code in either part erases. -/
 theorem seq {Γ₁ Γ₂ : Ctx} {Δ₁ Δ₂ : GCtx} {s' : GStep C F Γ Δ Γ₁ Δ₁} {s : TStep C Γ Γ₁}
     {P' : GStep C F Γ₁ Δ₁ Γ₂ Δ₂} {P : TStep C Γ₁ Γ₂} (hs : Refines s' s) (hP : Refines P' P) :
     Refines (GRun.seq s' P') (TRun.seq s P) := by
@@ -104,6 +110,7 @@ theorem ghost {Γ₂ : Ctx} {Δ₁ Δ₂ : GCtx} (s : GhostStmt (Read C Γ) F Δ
   rw [← hP σ (s.run (Read.eval σ) g)]
   cases P' σ (s.run (Read.eval σ) g) <;> rfl
 
+/-- `if (c) { ghost h := e; … } else { … }` -/
 theorem ite {Γ₁ Γ₂ : Ctx} {Δ₁ Δ₂ : GCtx} (c : Val C Γ .bool) {h₁ : Ext Γ Γ₁} {k₁ : GExt Δ Δ₁}
     {t' : GStep C F Γ Δ Γ₁ Δ₁} {t : TStep C Γ Γ₁} {h₂ : Ext Γ Γ₂} {k₂ : GExt Δ Δ₂}
     {e' : GStep C F Γ Δ Γ₂ Δ₂} {e : TStep C Γ Γ₂} (ht : Refines t' t) (he : Refines e' e) :
@@ -118,6 +125,7 @@ theorem ite {Γ₁ Γ₂ : Ctx} {Δ₁ Δ₂ : GCtx} (c : Val C Γ .bool) {h₁ 
     · exact leave_map _ _ _ (he σ g)
     · exact leave_map _ _ _ (ht σ g)
 
+/-- `while (c) { ghost h := e; … }`, a run that diverges included. -/
 theorem loop {Γ₁ : Ctx} {Δ₁ : GCtx} (c : Val C Γ .bool) {h : Ext Γ Γ₁} {k : GExt Δ Δ₁}
     {b' : GStep C F Γ Δ Γ₁ Δ₁} {b : TStep C Γ Γ₁} (hb : Refines b' b) :
     Refines (GRun.loop c h k b') (TRun.loop c h b) := by
@@ -130,10 +138,12 @@ theorem loop {Γ₁ : Ctx} {Δ₁ : GCtx} (c : Val C Γ .bool) {h : Ext Γ Γ₁
     (fun a => leave_map h k a.1.ext (hb a.1.st a.2)) (fun _ => rfl)
     (⟨σ, List.prefix_refl _⟩, g)
 
+/-- `{ ghost h := e; … }` -/
 theorem block {Γ₁ : Ctx} {Δ₁ : GCtx} {h : Ext Γ Γ₁} {k : GExt Δ Δ₁}
     {b' : GStep C F Γ Δ Γ₁ Δ₁} {b : TStep C Γ Γ₁} (hb : Refines b' b) :
     Refines (GRun.block h k b') (TRun.block h b) := fun σ g => leave_map _ _ _ (hb σ g)
 
+/-- `f(v);`, ghost code in the body of `f`. -/
 theorem call {Γ' ps rs Γf : Ctx} {Δf : GCtx} (args : Args C Γ ps) (ret : CallRet Γ rs Γ')
     {h : Ext (rs ++ ps) Γf} {b' : GStep C F (rs ++ ps) [] Γf Δf} {b : TStep C (rs ++ ps) Γf}
     (hb : Refines b' b) :
@@ -147,6 +157,7 @@ theorem call {Γ' ps rs Γf : Ctx} {Δf : GCtx} (args : Args C Γ ps) (ret : Cal
     rw [← hb _ ⟨g.fields, ()⟩]
     cases b' (ret.enterT (σ.withEnv a)).st ⟨g.fields, ()⟩ <;> rfl
 
+/-- `f(v).pop();`, ghost code in the body of `f`. -/
 theorem callReceiver {ps Γf : Ctx} {Δf : GCtx} {E : Ty} (args : Args C Γ ps) (r : Var)
     {h : Ext ([.alias (.array E)] ++ ps) Γf}
     {b' : GStep C F ([.alias (.array E)] ++ ps) [] Γf Δf}
@@ -160,6 +171,7 @@ theorem callReceiver {ps Γf : Ctx} {Δf : GCtx} {E : Ty} (args : Args C Γ ps) 
   · show (TRun.receiverOp _ _ o.st >>= _ : TRes _).map _ = (TRun.receiverOp _ _ o.st >>= _ : TRes _)
     cases TRun.receiverOp (op.wk (.drop .refl)) (.alias .here) o.st <;> rfl
 
+/-- `f(v).push(e);`, ghost code in the body of `f`. -/
 theorem callReceiverPush {ps Γf Γv : Ctx} {Δf Δv : GCtx} {E : Ty} (args : Args C Γ ps) (r : Var)
     {hb : Ext ([.alias (.array E)] ++ ps) Γf}
     {b' : GStep C F ([.alias (.array E)] ++ ps) [] Γf Δf}
@@ -190,6 +202,8 @@ theorem callReceiverPush {ps Γf Γv : Ctx} {Δf Δv : GCtx} {E : Ty} (args : Ar
       | true => rfl
       | false => cases TRes.ofOpt (b.st.storage.push ref fun _ => some v.strip) <;> rfl
 
+/-- `try t.f(v) returns (uint r) { … } catch { … }`, ghost code in every
+clause and in a self-call's body. -/
 theorem tryCall {ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx} {Δ₁ Δ₂ Δ₃ Δ₄ Δf : GCtx} (call : ExtCall C Γ)
     (rets : Binders ρ)
     {h₁ : Ext (ρ ++ Γ) Γ₁} {k₁ : GExt Δ Δ₁} {ok' : GStep C F (ρ ++ Γ) Δ Γ₁ Δ₁}
@@ -204,7 +218,8 @@ theorem tryCall {ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx} {Δ₁ Δ₂ Δ₃ 
     (ho : Refines ok' ok) (he : Refines err' err) (hp : Refines pnc' pnc)
     (ht : Refines other' other) (hb : Refines sbody' sbody) :
     Refines
-      (GRun.tryCall call rets h₁ k₁ ok' h₂ k₂ err' code h₃ k₃ pnc' h₄ k₄ other' sargs hs sbody' self)
+      (GRun.tryCall call rets h₁ k₁ ok' h₂ k₂ err' code h₃ k₃ pnc' h₄ k₄ other' sargs hs
+        sbody' self)
       (TRun.tryCall call rets h₁ ok h₂ err code h₃ pnc h₄ other sargs hs sbody self) := by
   intro σ g
   delta GRun.tryCall TRun.tryCall
@@ -239,6 +254,7 @@ theorem tryCall {ρ κ Γ₁ Γ₂ Γ₃ Γ₄ ps Γf : Ctx} {Δ₁ Δ₂ Δ₃ 
     · exact leave_map _ _ _ (hp _ g)
     · exact leave_map _ _ _ (ht σ g)
 
+/-- `catch (bytes memory d) { ghost h := e; … }` -/
 theorem catchData {ρ ps Γf Γ₁ : Ctx} {Δ₁ : GCtx} (c : ExtCall C Γ) (rets : Binders ρ)
     (sargs : Args C Γ ps) (hs : Ext (ρ ++ ps) Γf) (sbody : TStep C (ρ ++ ps) Γf) (self : Bool)
     (kind : CatchKind) {h : Ext (.mem bytesR :: Γ) Γ₁} {k : GExt Δ Δ₁}
@@ -269,6 +285,7 @@ end Refines
 
 mutual
 
+/-- An annotated statement forgets to its erasure. -/
 theorem GStmt.refines : {Γ : Ctx} → {Δ : GCtx} → {Γ' : Ctx} → (s : GStmt C F Γ Δ Γ') →
     Refines s.run s.erase.runR
   | _, _, _, .code s => by
@@ -303,6 +320,7 @@ theorem GStmt.refines : {Γ : Ctx} → {Δ : GCtx} → {Γ' : Ctx} → (s : GStm
     unfold GStmt.run GStmt.erase
     exact .catchData c rets sargs _ _ self kind body.refines
 
+/-- An annotated program forgets to its erasure. -/
 theorem GProg.refines : {Γ : Ctx} → {Δ : GCtx} → {Γ' : Ctx} → {Δ' : GCtx} →
     (P : GProg C F Γ Δ Γ' Δ') → Refines P.run P.erase.runR
   | _, _, _, _, .nil => by

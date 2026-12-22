@@ -112,6 +112,7 @@ def GProg.ofProg {F : GCtx} {Δ : GCtx} : {Γ Γ' : Ctx} → Prog C Γ Γ' → G
   | _, _, .nil => .nil
   | _, _, .cons s P => .stmt (.code s) (ofProg P)
 
+/-- A program annotated with nothing erases to itself: `x = 1;`. -/
 theorem GProg.erase_ofProg {F Δ : GCtx} : {Γ Γ' : Ctx} → (P : Prog C Γ Γ') →
     (GProg.ofProg (F := F) (Δ := Δ) P).erase = P
   | _, _, .nil => rfl

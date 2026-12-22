@@ -77,6 +77,7 @@ def GVar.inst {ρ : GTy → Type} {Δ : GCtx} {T : GTy} (e : GExp ρ F Δ T) :
 def GExp.inst {ρ : GTy → Type} {Δ : GCtx} {T S : GTy} (a : GExp ρ F (T :: Δ) S)
     (e : GExp ρ F Δ T) : GExp ρ F Δ S := a.bind (GVar.inst e)
 
+/-- A substitution evaluates as the state that holds its values. -/
 theorem GExp.eval_bind {ρ : GTy → Type} {Δ Δ' : GCtx} (r : {T : GTy} → ρ T → T.Den)
     {s : {S : GTy} → GVar F Δ S → GExp ρ F Δ' S} {g : GSt F Δ'} {g' : GSt F Δ}
     (h : ∀ {S : GTy} (x : GVar F Δ S), (s x).eval r g = g'.get x) :
@@ -109,6 +110,7 @@ theorem GExp.eval_bind {ρ : GTy → Type} {Δ Δ' : GCtx} (r : {T : GTy} → ρ
   | _, .fst a => congrArg Prod.fst (eval_bind r h a)
   | _, .snd a => congrArg Prod.snd (eval_bind r h a)
 
+/-- One variable of an environment replaced. -/
 private theorem GIdx.eval_subst {ρ : GTy → Type} {Δ₀ : GCtx} (r : {T : GTy} → ρ T → T.Den)
     (g : GSt F Δ₀) : {Δ : GCtx} → {T S : GTy} → (i : GIdx Δ T) → (e : GExp ρ F Δ₀ T) →
     (j : GIdx Δ S) → (b : GExp ρ F Δ₀ S) → (env : GEnv Δ) → b.eval r g = GEnv.get j env →
@@ -129,6 +131,7 @@ theorem GExp.eval_subst {ρ : GTy → Type} {Δ : GCtx} (r : {T : GTy} → ρ T 
   · rfl
   · exact GIdx.eval_subst r g _ _ _ _ _ rfl
 
+/-- `h + 1` with the declared `h` replaced by `e` is `e + 1`. -/
 theorem GExp.eval_inst {ρ : GTy → Type} {Δ : GCtx} (r : {T : GTy} → ρ T → T.Den) (g : GSt F Δ)
     {T S : GTy} (e : GExp ρ F Δ T) (a : GExp ρ F (T :: Δ) S) :
     (a.inst e).eval r g = a.eval r (g.push (e.eval r g)) := by
@@ -143,6 +146,7 @@ def GExp.dflt {ρ : GTy → Type} {Δ : GCtx} : (T : GTy) → GExp ρ F Δ T
   | .map _ T => .const (dflt T)
   | .pair S T => .mk (dflt S) (dflt T)
 
+/-- `ghost seq<int> h;` holds `[]`. -/
 theorem GExp.eval_dflt {ρ : GTy → Type} {Δ : GCtx} (r : {T : GTy} → ρ T → T.Den) (g : GSt F Δ) :
     (T : GTy) → (GExp.dflt (ρ := ρ) T).eval r g = T.dflt
   | .val _ => rfl
@@ -284,7 +288,8 @@ theorem afterRunTR_map {α β : Type} (m : Modality) (p : β → Prop) (f : α �
 
 /-- A sequenced run, its postcondition read after the second part. -/
 theorem afterRunTR_bind {α β : Type} (m : Modality) (p : β → Prop) (r : TRes α)
-    (k : α → TRes β) : m.afterRunTR p (r >>= k) ↔ m.afterRunTR (fun a => m.afterRunTR p (k a)) r := by
+    (k : α → TRes β) :
+    m.afterRunTR p (r >>= k) ↔ m.afterRunTR (fun a => m.afterRunTR p (k a)) r := by
   unfold Modality.afterRunTR
   rcases r with e | a
   · cases e <;> simp [bind, Except.bind]
@@ -317,6 +322,7 @@ theorem sat_modal_code {Γ Γ₁ Γ' : Ctx} {Δ Δ' : GCtx} (m : Modality) (s : 
       m.afterRunTR (fun o => (GSpec.modal m P φ).sat o.st g) (s.runR σ) :=
   (sat_modal_stmt m (.code s) P φ σ g).trans (afterRunTR_map m _ _ _)
 
+/-- `ghost x := e; P` runs `P` where the assignment left the ghost state. -/
 private theorem run_ghost {Γ Γ' : Ctx} {Δ Δ₁ Δ' : GCtx} (s : GhostStmt (Read C Γ) F Δ Δ₁)
     (P : GProg C F Γ Δ₁ Γ' Δ') (σ : State C Γ) (g : GSt F Δ) :
     (GProg.ghost s P).run σ g = P.run σ (s.run (Read.eval σ) g) := by

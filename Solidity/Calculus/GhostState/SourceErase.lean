@@ -36,8 +36,10 @@ private theorem map_bind₁ {p : γ → δ} {m : EM E Γ α}
   rw [map_bind]
   exact bind_congr hk
 
+/-- A halt has no result to map: `revert();`. -/
 private theorem map_halt {p : γ → δ} (e : Halt) : p <$> (halt e : EM E Γ γ) = halt e := rfl
 
+/-- A map passes a lifted read. -/
 private theorem map_lift {p : γ → δ} {r' : Source.R γ} {r : Source.R δ} (h : p <$> r' = r) :
     p <$> (lift r' : EM E Γ γ) = lift r := by
   subst h; cases r' <;> rfl
@@ -51,6 +53,7 @@ variable {D : Layout} {Γ Γ' : RCtx} {Δ Δ' : GCtx}
 @[simp] theorem rt_of (g : GSt F Δ) (o : Source.Out D Γ Γ') : (of g o).rt = o := by
   cases o <;> rfl
 
+/-- Ghost scope `k` left, the runtime end is the same. -/
 theorem rt_up (Γ₀ : RCtx) {Δ₀ : GCtx} (k : GExt Δ₀ Δ) (o : GOut D F Γ Δ Γ' Δ') :
     rt <$> o.up Γ₀ k = o.rt.up Γ₀ := by
   cases o with
@@ -59,6 +62,7 @@ theorem rt_up (Γ₀ : RCtx) {Δ₀ : GCtx} (k : GExt Δ₀ Δ) (o : GOut D F Γ
   | cont l => show rt <$> (l.restore Γ₀ >>= _) = (l.restore Γ₀ >>= _); cases l.restore Γ₀ <;> rfl
   | ret l => show rt <$> (l.restore Γ₀ >>= _) = (l.restore Γ₀ >>= _); cases l.restore Γ₀ <;> rfl
 
+/-- A block closed, the runtime end is the same. -/
 theorem rt_close (k : GExt Δ Δ') (o : GOut D F Γ Δ Γ' Δ') : rt <$> o.close k = o.rt.close := by
   cases o with
   | normal l => show rt <$> (l.restore Γ >>= _) = (l.restore Γ >>= _); cases l.restore Γ <;> rfl
@@ -66,6 +70,7 @@ theorem rt_close (k : GExt Δ Δ') (o : GOut D F Γ Δ Γ' Δ') : rt <$> o.close
   | cont => rfl
   | ret => rfl
 
+/-- Ghost locals popped, the runtime end is the same. -/
 theorem rt_pop {Δ₀ : GCtx} (k : GExt Δ₀ Δ) (o : GOut D F Γ Δ Γ' Δ') : (o.pop k).rt = o.rt := by
   cases o <;> rfl
 
@@ -99,6 +104,7 @@ private theorem closes {Γ Γ' : RCtx} {Δ Δ' : GCtx} {m' : EM E [] (GOut E.lay
     GOut.rt <$> (do lift ((← m').close k)) = (do lift (← m).close) :=
   map_bind₂ h fun o => map_lift (o.rt_close k)
 
+/-- A nested block's end: `{ ghost h := e; return x; }`. -/
 private theorem upCloses {Γ₀ Γ Γ' : RCtx} {Δ Δ' : GCtx}
     {m' : EM E [] (GOut E.layout F Γ Δ Γ' Δ')} {m : EM E [] (Source.Out E.layout Γ Γ')}
     (k : GExt Δ Δ') (h : GOut.rt <$> m' = m) :
@@ -106,6 +112,7 @@ private theorem upCloses {Γ₀ Γ Γ' : RCtx} {Δ Δ' : GCtx}
       (do lift (← lift ((← m).up Γ₀)).close) :=
   map_bind₂ h fun o => map_bind₂ (map_lift (o.rt_up Γ₀ .refl)) fun o => map_lift (o.rt_close k)
 
+/-- A statement at the next fuel. -/
 private theorem stmt_succ {n : Nat} (ih : Erases (F := F) (R := R) (M := M) G n) {k : SCtx}
     {Γ Γ' : RCtx} {Δ : GCtx} (Fr₀ : Fr) (nps : Nat) (ph : Option (Ph E))
     (s : GStmt E F R M k Γ Δ Γ') (l : Locals E.layout Γ) (g : GSt F Δ)
@@ -195,6 +202,7 @@ private theorem stmt_succ {n : Nat} (ih : Erases (F := F) (R := R) (M := M) G n)
       | true => exact map_bind₁ fun text => upCloses _ (ih.items ..)
       | false => exact closes _ (ih.items ..)
 
+/-- A `for` turn at the next fuel. -/
 private theorem iter_succ {n : Nat} (ih : Erases (F := F) (R := R) (M := M) G n) {u : Bool}
     {Γ₁ Γ₂ : RCtx} {Δ : GCtx} (Fr₀ : Fr) (nps : Nat) (ph : Option (Ph E)) (c : ROptBool E Γ₁)
     (post : ROptExpr E Γ₁) (s : GStmt E F R M ⟨true, u⟩ Γ₁ Δ Γ₂) (l : Locals E.layout Γ₁)
@@ -223,6 +231,7 @@ private theorem iter_succ {n : Nat} (ih : Erases (F := F) (R := R) (M := M) G n)
     | brk => rfl
     | ret => rfl
 
+/-- A sequence at the next fuel. -/
 private theorem items_succ {n : Nat} (ih : Erases (F := F) (R := R) (M := M) G n) {k : SCtx}
     {Γ Γ' : RCtx} {Δ Δ' : GCtx} (Fr₀ : Fr) (nps : Nat) (ph : Option (Ph E))
     (b : GItems E F R M k Γ Δ Γ' Δ') (l : Locals E.layout Γ) (g : GSt F Δ)
@@ -256,6 +265,7 @@ private theorem items_succ {n : Nat} (ih : Erases (F := F) (R := R) (M := M) G n
     | cont => rfl
     | ret => rfl
 
+/-- Every annotated form erases, at every fuel. -/
 private theorem erases (G : Glob E) : (n : Nat) → Erases (F := F) (R := R) (M := M) G n
   | 0 => ⟨by intros; rfl, by intros; rfl, by intros; rfl⟩
   | n + 1 => ⟨stmt_succ (erases G n), iter_succ (erases G n), items_succ (erases G n)⟩

@@ -109,7 +109,8 @@ def Unpaid (s : Storage MatchedVault) : Prop := s.find paidAt = some (.prim (p :
 /-- `!paid` holds exactly at an unset slot. -/
 theorem notPaid_sat {Γ : Ctx} (σ : State MatchedVault Γ) :
     (notPaid (Γ := Γ)).sat σ ↔ Unpaid σ.storage := by
-  show (∃ v, (σ.storage.find paidAt).map SVal.view = some v ∧ some (show PrimTy.bool.Denote from false) = some v) ↔ _
+  show (∃ v, (σ.storage.find paidAt).map SVal.view = some v ∧
+    some (show PrimTy.bool.Denote from false) = some v) ↔ _
   unfold Unpaid
   cases σ.storage.find paidAt with
   | none => exact ⟨fun ⟨_, h, _⟩ => (nomatch h), fun h => (nomatch h)⟩
@@ -128,7 +129,8 @@ theorem notPaid_sat {Γ : Ctx} (σ : State MatchedVault Γ) :
 theorem inv_sat {Γ : Ctx} {Δ : GCtx} (σ : State MatchedVault Γ) (g : GSt Fields Δ) :
     (inv (Γ := Γ) (Δ := Δ)).sat σ g ↔
       readWord σ.storage totalAt = 2 * List.sum (α := Int) g.fields.1 ∧ Unpaid σ.storage := by
-  refine and_congr (iff_of_eq (congrArg (· = 2 * List.sum (α := Int) g.fields.1) ?_)) (notPaid_sat σ)
+  refine and_congr (iff_of_eq (congrArg (· = 2 * List.sum (α := Int) g.fields.1) ?_))
+    (notPaid_sat σ)
   show toInt (p := .uint) (((σ.storage.find totalAt).map SVal.view).getD (PrimTy.dflt .uint)) = _
   unfold readWord
   cases σ.storage.find totalAt with
@@ -148,12 +150,14 @@ private theorem box_ok {β : Type} {Q : β → Prop} {b : β} (h : Q b) :
     Modality.box.afterRunTR Q (.ok b) := by
   unfold Modality.afterRunTR; exact ⟨h, nofun⟩
 
+/-- A weaker postcondition. -/
 private theorem box_mono {β : Type} {Q R : β → Prop} (h : ∀ b, Q b → R b) {r : TRes β}
     (hr : Modality.box.afterRunTR Q r) : Modality.box.afterRunTR R r := by
   cases r with
   | error e => exact hr
   | ok b => exact box_ok (h b hr.1)
 
+/-- What the box says of a run that ends. -/
 private theorem box_inv {β : Type} {Q : β → Prop} {r : TRes β} {b : β} (hb : r = .ok b)
     (h : Modality.box.afterRunTR Q r) : Q b := by
   subst hb
@@ -199,12 +203,14 @@ private theorem payout_step {σ : State MatchedVault [.val .uint]}
       rw [ne]
       exact box_ok (box_ok h)
 
+/-- The history grown by `a` sums to `a` more. -/
 private theorem sum_snoc (a : Int) : (l : List Int) → (l ++ [a]).sum = l.sum + a
   | [] => by simp
   | b :: l => by
     show b + (l ++ [a]).sum = b + l.sum + a
     rw [sum_snoc a l, Int.add_assoc]
 
+/-- `total` and `paid` are different slots. -/
 private theorem total_paid : Theory.diverges totalAt.labels paidAt.labels = true := by
   rw [SRef.labels_eq, SRef.labels_eq]
   rfl

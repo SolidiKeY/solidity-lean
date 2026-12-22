@@ -132,7 +132,8 @@ def of (g : GSt F Δ) : Source.Out D Γ Γ' → GOut D F Γ Δ Γ' Δ
   | .ret l => .ret l g
 
 /-- `Out.up`: a jump leaves the scope that started with `Γ₀`, `Δ₀`. -/
-def up (Γ₀ : RCtx) {Δ₀ : GCtx} (k : GExt Δ₀ Δ) : GOut D F Γ Δ Γ' Δ' → Source.R (GOut D F Γ₀ Δ₀ Γ' Δ')
+def up (Γ₀ : RCtx) {Δ₀ : GCtx} (k : GExt Δ₀ Δ) : GOut D F Γ Δ Γ' Δ' →
+    Source.R (GOut D F Γ₀ Δ₀ Γ' Δ')
   | .normal l g => pure (.normal l g)
   | .brk l g => do pure (.brk (← l.restore Γ₀) (g.drop k))
   | .cont l g => do pure (.cont (← l.restore Γ₀) (g.drop k))
