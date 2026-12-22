@@ -8,8 +8,7 @@ instance of the proposition `p` and either **refutes** it, with a Lean term of `
 finds that this instance holds, or discards it (a premise failed, or no value was
 drawn). Testers compose along the statement: `∀` draws a value (`Arb`), a premise is
 decided, a conjunction tests both sides, an equation compares what the two sides
-evaluate to, and a leaf runs its own `Decidable` instance. `RefuteFirst/Statement.lean`
-builds the tester of a goal from its statement and reports the parts it cannot test.
+evaluate to, and a leaf runs its own `Decidable` instance.
 
 `refuted` carries a proof, so a tester cannot refute a true proposition by a slip in its
 own logic: what remains trusted is the compiled evaluation of the instance found. The
