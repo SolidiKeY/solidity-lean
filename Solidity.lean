@@ -2116,6 +2116,8 @@ import Solidity.Calculus.TermLib.Rules
 import Solidity.Calculus.TermSize
 import Solidity.Calculus.TermWk
 import Solidity.Calculus.TheoryRead
+import Solidity.Calculus.TotalRecursion.Basic
+import Solidity.Calculus.TotalRecursion.Unroll
 import Solidity.Calculus.TotalSpec.Basic
 import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Calculus.TraceReduction
@@ -3517,6 +3519,7 @@ import Solidity.Goals.Plan
 import Solidity.Goals.Playground
 import Solidity.Goals.ProseCalibrated
 import Solidity.Goals.ProseRatioRuleSound
+import Solidity.Goals.RecursiveDecreases
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.Shrink
 import Solidity.Goals.SolkeyTaclets
@@ -4615,6 +4618,8 @@ import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.Payments.Derived
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
+import Solidity.Taclets.Remaining.ExpressionsBounds
+import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled

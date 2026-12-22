@@ -1,7 +1,5 @@
 import Solidity.Goals.ExternalCallPatterns
 
-/-! The proof of `Solidity.Goals.externalCallPatterns`. -/
-
 namespace Solidity.CallPatterns
 
 open Semantics

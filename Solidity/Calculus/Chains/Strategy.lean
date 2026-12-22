@@ -5,10 +5,7 @@ import Solidity.Calculus.Delab
 import Solidity.Calculus.ExpandLaws
 
 /-!
-# Chains: the strategy
-
-The strategy as compiled code, a line's key, postconditions and the modality, printing a line,
-running the strategy. -/
+# Chains: the strategy -/
 
 namespace Solidity
 
@@ -46,7 +43,6 @@ def Fml.stepFocusAt (k : Nat) : {Γ : Ctx} → Fml C Γ → Option (Focus C × F
     (grow := fun φ => (Fml.stepFocusAt k φ).map fun (f, φ') => (f, .grow φ'))
   termination_by structural _ φ => φ
 
-/-- A focus, quoted. -/
 def Focus.quoteRaw (c : Lean.Expr) : Focus C → Lean.Expr
   | @Focus.stmt _ k m Γ Γ' s =>
     Lean.mkAppN (Lean.mkConst ``Focus.stmt) #[c, Lean.toExpr k, Lean.toExpr m, Quote.qCtxRaw Γ,
@@ -243,7 +239,6 @@ structure Splice where
 /-- Whether `e` is a postcondition `↑φ` over a variable. -/
 def isPost (e : Expr) : Bool := e.isAppOfArity ``Post.fml 3 && e.hasFVar
 
-/-- Whether a line holds a postcondition. -/
 def hasPost (e : Expr) : Bool := (e.find? isPost).isSome
 
 /-- The postconditions of `e`, in order, added to `sp`. -/
@@ -401,7 +396,6 @@ structure Prepared where
   fml : Expr
   modality : Option Expr
 
-/-- `φ` prepared (`Prepared`). -/
 def prepare (φ : Expr) : MetaM Prepared := do
   let (C, Γ) ← lineType φ
   let some name := (← whnfR C).constName?
