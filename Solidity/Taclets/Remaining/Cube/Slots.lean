@@ -1,5 +1,5 @@
 import Solidity.Solkey.Taclets.NestedArrays
-import Solidity.Taclets.Remaining.Cube.Transfer
+import Solidity.Taclets.Remaining.Cube.Run
 
 /-!
 # The cubes' old slots
@@ -117,13 +117,5 @@ theorem valid_of {ψ : Fml NA []}
     (h : ∀ (r : Rest) (e₀ e₁ f₀ f₁ : SVal Slot) (H : HTy) (hp : Heap H) (ω : Vals NA),
       Cfg.chk ⟨ψ, r.state e₀ e₁ f₀ f₁ hp, ω, 0⟩ = true) : Fml.Valid ψ :=
   state_cases fun r e₀ e₁ f₀ f₁ H hp => chk_sound ψ _ (h r e₀ e₁ f₀ f₁ H hp)
-
-/-- A leaf that reads only its own memory is valid where it runs to `true`
-from every state with no memory. -/
-theorem valid_of_noMem {ψ : Fml NA []} (hψ : ψ.elemMem = true)
-    (h : ∀ (r : Rest) (e₀ e₁ f₀ f₁ : SVal Slot) (ω : Vals NA),
-      Cfg.chk ⟨ψ, r.state e₀ e₁ f₀ f₁ Heap.empty, ω, 0⟩ = true) : Fml.Valid ψ :=
-  state_cases fun r e₀ e₁ f₀ f₁ _ _ => chk_sound ψ _ fun ω =>
-    chk_noMem ψ hψ _ ω (h r e₀ e₁ f₀ f₁ ω.unset)
 
 end Solidity.Taclets.Cube
