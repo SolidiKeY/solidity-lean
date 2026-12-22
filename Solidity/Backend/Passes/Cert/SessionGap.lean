@@ -10,7 +10,7 @@ keeps every event of a source run it speaks of (allowed, admissible, in the
 forward bounds and under the premise), so a `Compilation` into `machineV2`
 exists only for an `IntrinsicSpec` whose such runs show no deployment
 (`compilation_no_deploy`). The concrete one, `IntrinsicSession.spec F`, has
-such a run that shows one (`emptyStart`), so it has no such compilation and no
+such a run that shows one, so it has no such compilation and no
 `FrameStep`, whatever the passes. A `Compilation` of sessions needs an assembly language
 that runs sessions.
 -/
@@ -23,63 +23,48 @@ open Solidity.Semantics (IntrinsicSession.spec)
 
 variable {C : Contract} {Γ Δ : Ctx}
 
-def IsDeploy : Event → Prop
-  | .deploy .. => True
-  | _ => False
-
-theorem eventsAfter_no_deploy (self : Fin W) (k : Nat) (calls : List CallRec) :
-    ∀ ev ∈ P1LangV2.eventsAfter self k calls, ¬ IsDeploy ev := by
-  intro ev mem
-  simp only [P1LangV2.eventsAfter, List.mem_flatten, List.mem_map] at mem
-  obtain ⟨_, ⟨r, _, rfl⟩, mem⟩ := mem
-  simp only [P1LangV2.callEvents, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl <;> exact id
-
 /-- A frame shows no deployment. -/
 theorem targetPrefix_no_deploy (self : Fin W) (k : Nat) (o : OutV2) :
-    ∀ ev ∈ (P1LangV2.targetPrefix self k o).events, ¬ IsDeploy ev := by
+    ∀ s v a x t, Event.deploy s v a x t ∉ (P1LangV2.targetPrefix self k o).events := by
+  have calls (cs : List CallRec) :
+      ∀ s v a x t, Event.deploy s v a x t ∉ P1LangV2.eventsAfter self k cs := by
+    intro s v a x t mem
+    simp only [P1LangV2.eventsAfter, List.mem_flatten, List.mem_map] at mem
+    obtain ⟨_, ⟨r, _, rfl⟩, mem⟩ := mem
+    simp only [P1LangV2.callEvents, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at mem
   cases o with
-  | ok m s => cases s <;> exact eventsAfter_no_deploy _ _ _
-  | ret m d => exact eventsAfter_no_deploy _ _ _
-  | revert cs d => exact eventsAfter_no_deploy _ _ _
-  | fault => exact fun _ mem => (List.not_mem_nil mem).elim
+  | ok m s => cases s <;> exact calls _
+  | ret m d => exact calls _
+  | revert cs d => exact calls _
+  | fault => exact fun _ _ _ _ _ mem => (List.not_mem_nil mem).elim
 
 /-- A compilation into frame code forces the source to show no deployment. -/
 theorem compilation_no_deploy {I : IntrinsicSpec} (c : Roadmap.Compilation I (machineV2 C Γ))
     (w : I.World) (e : I.lang.Env) (r : I.lang.Res) (allowed : I.lang.Allowed e)
     (admissible : I.lang.Admissible r) (forward : I.lang.Forward (I.ofWorld w) e r)
     (guard : I.lang.Guard (I.ofWorld w) e r) :
-    ∀ ev ∈ (I.lang.sem (I.ofWorld w) e r).events, ¬ IsDeploy ev := by
+    ∀ s v a x t, Event.deploy s v a x t ∉ (I.lang.sem (I.ofWorld w) e r).events := by
   obtain ⟨e', allowed', rfl⟩ := c.cert.envOnto e allowed
   have below := (c.cert.need_ok _ (c.dom w) e' r allowed' admissible forward guard).2.2.2
-  exact fun ev mem => targetPrefix_no_deploy _ _ _ ev (below.1.subset mem)
+  exact fun s v a x t mem => targetPrefix_no_deploy _ _ _ s v a x t (below.1.subset mem)
 
-/-- A compilation input with no contract: its deployment reverts and hashes
-nothing. -/
-def emptyStart : Semantics.IntrinsicSession.Start where
-  code :=
-    { contracts := [], main := 0, roles := fun k => k.elim0, ctor := fun k => k.elim0,
-      entry := fun k => k.elim0 }
-  world := .fresh
-
-/-- A session environment without requests, code or answers. -/
-def idleEnv : SessionEnv where
-  deployer := Address.zero
-  deployNonce := 0
-  deployValue := 0
-  deployArgs := []
-  balance _ := 0
-  hasCode _ _ := false
-  requests _ _ := none
-  callee _ := .answer (.success [])
-
-/-- **No certified compilation of the concrete sessions into frame code.** -/
+/-- **No certified compilation of the concrete sessions into frame code.** The
+witness is an input without contracts, whose deployment reverts and hashes
+nothing, in an environment without requests, code or answers. -/
 theorem spec_no_compilation (F : Fixed)
     (c : Roadmap.Compilation (IntrinsicSession.spec F) (machineV2 C Γ)) : False := by
-  have silent := compilation_no_deploy c emptyStart idleEnv { horizon := 0 }
+  let start : Semantics.IntrinsicSession.Start :=
+    { code := { contracts := [], main := 0, roles := fun k => k.elim0, ctor := fun k => k.elim0,
+                entry := fun k => k.elim0 }
+      world := .fresh }
+  let env : SessionEnv :=
+    { deployer := Address.zero, deployNonce := 0, deployValue := 0, deployArgs := []
+      balance _ := 0, hasCode _ _ := false, requests _ _ := none
+      callee _ := .answer (.success []) }
+  have silent := compilation_no_deploy c start env { horizon := 0 }
     ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ _ _ => rfl⟩ trivial
     ⟨⟨rfl, fun _ => rfl⟩, show 0 < hashBound by decide⟩ (HashPremise.nil F)
-  exact silent _ (List.mem_singleton_self _) trivial
+  exact silent _ _ _ _ _ (List.mem_singleton_self _)
 
 /-- In particular no `FrameStep` starts from them. -/
 theorem spec_no_frameStep (F : Fixed)

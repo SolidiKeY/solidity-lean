@@ -28,10 +28,6 @@ def optimizerStages (Γ Δ : Ctx) : List (Rewrite C Γ Δ) :=
     ⟨_, cse_preserves Γ Δ⟩, ⟨_, rle_preserves Γ Δ⟩, ⟨_, dstore_preserves Γ Δ⟩,
     ⟨_, licm_preserves Γ Δ⟩, ⟨_, uve_preserves Γ Δ⟩]
 
-/-- They are the optimizer's stages, in its order. -/
-theorem optimizerStages_run :
-    (optimizerStages (C := C) Γ Δ).map Rewrite.run = stages Γ Δ := rfl
-
 /-- `n` rounds of the stages. -/
 def optimizerRounds (n : Nat) (Γ Δ : Ctx) : List (Rewrite C Γ Δ) :=
   (List.replicate n (optimizerStages Γ Δ)).flatten
@@ -48,8 +44,9 @@ theorem optimizerRounds_run : ∀ n : Nat,
   | n + 1 => by
     have ih := optimizerRounds_run n
     simp only [optimizerRounds] at ih
+    have order : (optimizerStages (C := C) Γ Δ).map Rewrite.run = stages Γ Δ := rfl
     simp only [optimizerRounds, List.replicate_succ, List.flatten_cons, List.map_append,
-      Pass.pipeline_append, ih, optimizerStages_run]
+      Pass.pipeline_append, ih, order]
     rfl
 
 /-- The rounds rewrite the program to `Prog.optimize n`. -/

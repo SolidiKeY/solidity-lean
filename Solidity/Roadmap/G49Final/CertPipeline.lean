@@ -81,26 +81,18 @@ def certPipeline : PassList
     ((l.passes _ (dom (lowering.lower source.resolved source.wellFormed source.inProfile art))).append
       (.cons (execution_adapter execution _ art artifact) (.nil _)))
 
-/-- The same public environment map as `pipeline`. -/
-theorem certPipeline_envAbs (e : V.lang.Env) :
-    (certPipeline lowering l dom execution source art artifact).fold.envAbs e =
-      (pipeline lowering (l.compilation dom) execution source art artifact).fold.envAbs e := by
+/-- The same public environment map and constructive bound as `pipeline`. -/
+theorem certPipeline_fold (e : V.lang.Env) (r : S.lang.Res) :
+    let listed := (certPipeline lowering l dom execution source art artifact).fold
+    let whole := (pipeline lowering (l.compilation dom) execution source art artifact).fold
+    listed.envAbs e = whole.envAbs e ∧ listed.need e r = whole.need e r := by
   let first := lowering_adapter lowering source.resolved source.wellFormed source.inProfile art
   let last := execution_adapter execution _ art artifact
   let middle := l.passes _ (dom (lowering.lower source.resolved source.wellFormed
     source.inProfile art))
-  refine (PassList.fold_append_envAbs (.cons first middle) (.cons last (.nil _)) e).trans ?_
-  exact congrArg first.envAbs (CertList.passes_envAbs l _ _ (last.envAbs e))
-
-/-- The same constructive bound as `pipeline`. -/
-theorem certPipeline_need (e : V.lang.Env) (r : S.lang.Res) :
-    (certPipeline lowering l dom execution source art artifact).fold.need e r =
-      (pipeline lowering (l.compilation dom) execution source art artifact).fold.need e r := by
-  let first := lowering_adapter lowering source.resolved source.wellFormed source.inProfile art
-  let last := execution_adapter execution _ art artifact
-  let middle := l.passes _ (dom (lowering.lower source.resolved source.wellFormed
-    source.inProfile art))
-  refine (PassList.fold_append_need (.cons first middle) (.cons last (.nil _)) e r).trans ?_
+  refine ⟨(PassList.fold_append_envAbs (.cons first middle) (.cons last (.nil _)) e).trans
+    (congrArg first.envAbs (CertList.passes_envAbs l _ _ (last.envAbs e))),
+    (PassList.fold_append_need (.cons first middle) (.cons last (.nil _)) e r).trans ?_⟩
   change last.need e (middle.fold.need (last.envAbs e)
     (first.need (middle.fold.envAbs (last.envAbs e)) r)) = _
   rw [CertList.passes_need, CertList.passes_envAbs]

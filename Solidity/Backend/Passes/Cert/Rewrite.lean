@@ -52,28 +52,27 @@ def rewritePass (r : Rewrite C Γ Δ) (rs : List (Rewrite C Γ Δ)) :
   run p _ := r.source p
   envAbs := id
 
-theorem Rewrite.observe (r : Rewrite C Γ Δ) (P : Solidity.Prog C Γ Δ) (σ : State C Γ) :
-    P1LangV2.sourcePrefix (P.run σ) = P1LangV2.sourcePrefix ((r.run P).run σ) := by
-  have same : P.runC = (r.run P).runC := r.preserves P
-  simp only [Solidity.Prog.run, Solidity.Prog.runR_eq, same]
-
 /-- **The certificate of one rewrite**, from its equality of runs. -/
-def rewriteCert (r : Rewrite C Γ Δ) (rs : List (Rewrite C Γ Δ)) : Cert (rewritePass r rs) where
-  envSound _ _ := trivial
-  envOnto e _ := ⟨e, trivial, rfl⟩
-  need _ _ _ _ := ()
-  need_ok p _ e _ _ _ admits _ := by
-    refine ⟨trivial, admits, trivial, ?_⟩
-    change (P1LangV2.sourcePrefix (p.prog.run e.state)).Le
-      (P1LangV2.sourcePrefix ((r.run p.prog).run e.state))
-    rw [r.observe]
-    exact Prefix.Le.refl _
-  back p _ e _ _ _ _ := by
-    refine ⟨(), trivial, trivial, ?_⟩
-    change (P1LangV2.sourcePrefix ((r.run p.prog).run e.state)).Le
-      (P1LangV2.sourcePrefix (p.prog.run e.state))
-    rw [← r.observe]
-    exact Prefix.Le.refl _
+def rewriteCert (r : Rewrite C Γ Δ) (rs : List (Rewrite C Γ Δ)) : Cert (rewritePass r rs) :=
+  have observe (P : Solidity.Prog C Γ Δ) (σ : State C Γ) :
+      P1LangV2.sourcePrefix (P.run σ) = P1LangV2.sourcePrefix ((r.run P).run σ) := by
+    have same : P.runC = (r.run P).runC := r.preserves P
+    simp only [Solidity.Prog.run, Solidity.Prog.runR_eq, same]
+  { envSound _ _ := trivial
+    envOnto e _ := ⟨e, trivial, rfl⟩
+    need _ _ _ _ := ()
+    need_ok p _ e _ _ _ admits _ := by
+      refine ⟨trivial, admits, trivial, ?_⟩
+      change (P1LangV2.sourcePrefix (p.prog.run e.state)).Le
+        (P1LangV2.sourcePrefix ((r.run p.prog).run e.state))
+      rw [observe]
+      exact Prefix.Le.refl _
+    back p _ e _ _ _ _ := by
+      refine ⟨(), trivial, trivial, ?_⟩
+      change (P1LangV2.sourcePrefix ((r.run p.prog).run e.state)).Le
+        (P1LangV2.sourcePrefix (p.prog.run e.state))
+      rw [← observe]
+      exact Prefix.Le.refl _ }
 
 /-- A compiler for programs with the rewrites `rs` still to apply: the composed
 pass, its list of certificates, and its domain. -/

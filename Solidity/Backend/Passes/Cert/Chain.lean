@@ -46,10 +46,6 @@ noncomputable def backendCerts : CertList (backendPass (C := C) (Γ := Γ) (Δ :
 def backendCert : Cert (backendPass (C := C) (Γ := Γ) (Δ := Δ)) :=
   Cert.comp compileCert liftCert fun _ _ => trivial
 
-/-- It is the list's fold. -/
-theorem backendCerts_cert :
-    (backendCerts (C := C) (Γ := Γ) (Δ := Δ)).cert = backendCert := rfl
-
 /-- The composed pass emits the accepted result's code, lifted, for the
 worlds the entry admits. -/
 theorem backend_run (p : Source C Γ Δ) (h : p.Compiles) :
