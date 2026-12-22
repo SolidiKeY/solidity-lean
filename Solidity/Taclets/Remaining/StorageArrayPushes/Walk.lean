@@ -12,11 +12,12 @@ in the leaf's update history, which `sol_prove`'s closer refuses to read past
 `LFml.boundsOk`, a bound on its work and no premise of its soundness
 (`LFml.decideMem_valid`).
 
-`Proves.of_walkCut` runs the same strategy (`Seq.run`) and closes every leaf by
-the same closer without that bound.  Where reading the whole history costs too
-much, a leaf is cut (KeY's `cut`) behind its first `n` premises and updates at a
-formula `χ`: the first part proves `χ`, such as `3 <= a.length` before the
-`delete`, and the rest is proved from `χ` alone.
+`Proves.of_walkCut` runs the same walk (`Seq.run`), both branches of every split
+walked, and closes each leaf by `LFml.decideMem` alone, without that bound.
+Where reading the whole history costs too much, a leaf is cut (KeY's `cut`)
+behind its first `n` premises and updates at a formula `χ`: the first part
+proves `χ`, such as `3 <= a.length` before the `delete`, and the rest is proved
+from `χ` alone.
 -/
 
 namespace Solidity
