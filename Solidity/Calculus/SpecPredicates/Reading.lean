@@ -455,6 +455,21 @@ theorem Form.holds_inst {θ : Binding C Γ Δ} {σ : State C Γ} {st : Storage C
   rw [Form.holds_toFml, Form.sem_inst, h.rd]
   exact (φ.holds_toFml (frame σ st n e)).symm
 
+/-- **`\old(φ)`** is `φ` with the snapshots as storage and ledger, the locals
+unchanged, whatever they hold. -/
+theorem Form.holds_old (φ : Form C Γ) (s : Idx Γ .old) (n : Idx Γ .oldNet) (σ : State C Γ) :
+    holds σ (φ.inst (.old s n)).toFml ↔
+      holds (frame σ (TEnv.get s σ.env) (TEnv.get n σ.env) σ.env) φ.toFml := by
+  have hs : SpecPred.rd (base σ) (.of σ) (.pvS s) = _ := rd_of σ (.pvS s)
+  have hn : rdArg (base σ) (.of σ) (.oldNet n) = _ := rdArg_of_is σ (.oldNet n) rfl
+  have : Binding.rd (base σ) (.of σ) (.old s n) =
+      Reading.of (frame σ (TEnv.get s σ.env) (TEnv.get n σ.env) σ.env) := by
+    unfold Binding.rd Binding.old
+    rw [hs, hn, rdArgs_vars]
+    rfl
+  rw [Form.holds_toFml, Form.sem_inst, this]
+  exact (φ.holds_toFml (frame σ (TEnv.get s σ.env) (TEnv.get n σ.env) σ.env)).symm
+
 /-- A call where its binding returns is its body in the state it returns. -/
 theorem Pred.holds_call {ps : Ctx} (P : Pred C ps) {θ : Binding C Γ ps} {σ : State C Γ}
     {st : Storage C} {n : Ledger} {e : TEnv C σ.H ps} (h : θ.Binds σ st n e) :

@@ -171,6 +171,10 @@ namespace Binding
 /-- The state as it is, every local itself. -/
 def id (Γ : Ctx) : Binding C Γ Γ := { args := .vars Γ }
 
+/-- `\old` as a binding: the snapshots as storage and ledger, every local
+itself.  `\old(φ)` is `φ.inst (.old s n)`. -/
+def old (s : Idx Γ .old) (n : Idx Γ .oldNet) : Binding C Γ Γ := ⟨.pvS s, .oldNet n, .vars Γ⟩
+
 /-- `κ` read under `θ`. -/
 def comp (κ : Binding C Δ Θ) (θ : Binding C Γ Δ) : Binding C Γ Θ :=
   ⟨instTm θ κ.st, κ.net.inst θ, κ.args.map (Arg.inst θ)⟩
@@ -239,7 +243,8 @@ structure Pred (C : Contract) (ps : Ctx) where
 first two parameters, `Olds` as in a contract's `ensures`. -/
 abbrev Pred₂ (C : Contract) (ps : Ctx) := Pred C (Olds ++ ps)
 
-/-- A state a call names: a storage and a ledger. -/
+/-- A state a call names: a storage and a ledger.  Memory, the contract's
+balance and `msg` are the caller's in either state. -/
 structure At (C : Contract) (Γ : Ctx) where
   st : Tm C Γ .st
   net : Arg C Γ .oldNet
@@ -261,11 +266,15 @@ def call (P : Pred C ps) (θ : Binding C Γ ps) : Form C Γ := .call P.name P.bo
 in the body still closed. -/
 def unfold (P : Pred C ps) (θ : Binding C Γ ps) : Form C Γ := P.body.inst θ
 
-/-- `P(args)` read in the state `a`: `\old(P(args))` is `P.callAt (.old s n)`. -/
+/-- `P(args)` with the body read in the state `a`, the arguments in the
+caller's: at `.old s n`, `P(total)` compares today's `total` with the old
+state.  `\old(P(args))`, old arguments too, is
+`(P.call { args }).inst (.old s n)`. -/
 def callAt (P : Pred C ps) (a : At C Γ) (args : ArgList C Γ ps) : Form C Γ :=
   P.call ⟨a.st, a.net, args⟩
 
-/-- A two-state call: `\old` reads `pre`, the rest `cur`. -/
+/-- A two-state call: in the body `\old` reads the storage and ledger `pre`,
+the rest `cur`.  The arguments are read in the caller's state. -/
 def call₂ (P : Pred₂ C ps) (pre cur : At C Γ) (args : ArgList C Γ ps) : Form C Γ :=
   P.call ⟨cur.st, cur.net, .cons pre.net (.cons (.store pre.st) args)⟩
 

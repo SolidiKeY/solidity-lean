@@ -97,7 +97,8 @@ theorem total1_eval (g : State C []) {a s : Srt} (o : Op1 C a s) (h : total1 o =
 
 /-- A term that returns in every state: a value local, a constant (a literal,
 `msg.sender`, a state variable's path, `storage`), a member of such a path,
-a ledger entry.  An index, an alias or a memory local may revert. -/
+a ledger entry.  A check, not a decision: any other term, a storage read or
+arithmetic too, is refused though it may always return. -/
 def returnsB : {s : Srt} → Tm C Γ s → Bool
   | _, .pvV _ | _, .pvS _ | _, .pvZ _ | _, .app0 _ => true
   | _, .netOf _ a => returnsB a
@@ -173,11 +174,13 @@ inductive SpecTaclet (C : Contract) : {Γ : Ctx} → Form C Γ → Form C Γ →
   /-- `body[args] ⇝ P(args)`. -/
   | predFold {Γ Δ ps : Ctx} (K : Ctxt C Δ Γ) (P : Pred C ps) (θ : Binding C Δ ps) :
       SpecTaclet C (K.fill (P.unfold θ)) (K.fill (P.call θ))
-  /-- `l[args] ⇝ r[args]` for a proved equivalence `l ↔ r`, its arguments
-  returning in every state: it is proved for typed values. -/
+  /-- `l[args] ⇝ r[args]` for a proved equivalence `l ↔ r`, which is
+  proved for values: `returns` owes that the arguments have one in every
+  state (`Binding.returnsB_binds` where `returnsB` checks it).  An argument
+  that may revert goes through `useLemma`. -/
   | lemmaRewrite {Γ Δ ps : Ctx} (K : Ctxt C Δ Γ) (l r : Form C ps) (θ : Binding C Δ ps)
       (proved : ∀ σ : State C ps, holds σ l.toFml ↔ holds σ r.toFml)
-      (returns : θ.returnsB = true) :
+      (returns : ∀ σ : State C Δ, ∃ st n e, θ.Binds σ st n e) :
       SpecTaclet C (K.fill (l.inst θ)) (K.fill (r.inst θ))
 
 theorem SpecTaclet.sound {φ ψ : Form C Γ} (r : SpecTaclet C φ ψ) (σ : State C Γ) :
@@ -187,7 +190,7 @@ theorem SpecTaclet.sound {φ ψ : Form C Γ} (r : SpecTaclet C φ ψ) (σ : Stat
   | predFold K P θ => exact K.fill_congr (fun τ => (P.holds_unfold θ τ).symm) σ
   | lemmaRewrite K l r θ h hθ =>
     refine K.fill_congr (fun τ => ?_) σ
-    obtain ⟨st, n, e, hb⟩ := Binding.returnsB_binds hθ τ
+    obtain ⟨st, n, e, hb⟩ := hθ τ
     exact (Form.holds_inst hb l).trans ((h _).trans (Form.holds_inst hb r).symm)
 
 /-! ## The rewrites, computed and checked -/
@@ -196,13 +199,6 @@ section DecEq
 
 instance {s : Srt} : DecidableEq (Tm C Γ s) := fun t u =>
   decidable_of_iff (t.beqR u = true) ⟨Tm.eq_of_beqR, fun h => h ▸ t.beqR_self⟩
-
-instance {t : LTy} : DecidableEq (Idx Γ t) := fun i j =>
-  decidable_of_iff (i.toNat = j.toNat) ⟨idx_inj i j, fun h => h ▸ rfl⟩
-where
-  idx_inj : {Γ : Ctx} → (i j : Idx Γ t) → i.toNat = j.toNat → i = j
-    | _, .here, .here, _ => rfl
-    | _, .there i, .there j, h => congrArg _ (idx_inj i j (Nat.succ.inj h))
 
 deriving instance DecidableEq for Arg
 deriving instance DecidableEq for ArgList
@@ -583,8 +579,10 @@ theorem holds_updBinding {U : Upd C Γ Δ} {η : Binding C Γ Δ} (hη : updBind
   rw [this]
   exact Iff.rfl
 
-/-- **`{U} φ ⇝ φ[U]`** (KeY's `applyOnRigidFormula`): an update of the
-storage and the locals goes into the bindings; every call stays closed. -/
+/-- **`{U} φ` from `φ[U]`**, under the box (KeY's `applyOnRigidFormula`, the
+direction a proof uses): an update of the storage and the locals goes into
+the bindings; every call stays closed.  `updBinding?` refuses an update that
+writes memory, a balance or the ledger, unsets an alias or empties a ledger. -/
 theorem applyOnPred {U : Upd C Γ Δ} {η : Binding C Γ Δ} (hη : updBinding? U = some η)
     (φ : Form C Δ) (σ : State C Γ) (h : holds σ (φ.inst η).toFml) :
     holds σ (.upd .box U φ.toFml) :=
