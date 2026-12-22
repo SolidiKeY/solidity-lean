@@ -1,19 +1,6 @@
 import Solidity.WordLevel.Layout
 import Solidity.Semantics.Storage.Ops
 
-/-!
-# Word-level pilot: the typed source fragment
-
-The pilot's typed programs: writes of storage scalars and of the primitive
-members of a struct state variable, from a literal or a typed read.  The
-state is the contract's typed storage (`Storage C`, the semantics' own
-values, `SVal`); a path is a position in the state variables and, for a
-member, in the struct's members, so a program is well typed by construction.
-
-This is the pilot's own typed language, a fragment of what
-`Syntax/Scoped.lean` writes as `x = e;` and `s.f = e;` over storage
-(`Semantics/Run.lean`); relating it to `Stmt.run` is left to an extension.
--/
 
 namespace Solidity.WordLevel
 
@@ -21,15 +8,11 @@ open Semantics (structDef)
 
 variable {C : Contract}
 
-/-- A primitive storage path of the pilot. -/
 inductive TPath (C : Contract) : PrimTy → Type where
-  /-- A primitive state variable. -/
   | root {p : PrimTy} (i : Pos C.vars (.prim p)) : TPath C p
-  /-- A primitive member of a struct state variable. -/
   | member {n : Name} {p : PrimTy} (i : Pos C.vars (.ref (.struct n)))
       (j : Pos (structDef n) (.prim p)) : TPath C p
 
-/-- A pilot expression: a literal or a read of a path. -/
 inductive TExpr (C : Contract) : PrimTy → Type where
   | lit {p : PrimTy} (v : p.Denote) : TExpr C p
   | read {p : PrimTy} (q : TPath C p) : TExpr C p
