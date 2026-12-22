@@ -216,12 +216,12 @@ class Graph:
                 v = self.home[m, name]
                 for u in uses: self.use(m, v, u)
             for kind, decl, trigger in row['registrations']:
+                self.stats['registrations'] += 1; self.stats['registrations:' + kind] += 1
+                if kind == 'parser': continue  # by its tokens, `syntax_edges`
                 need = {self.visible[m]}
                 for t in trigger or ():
                     need.update(v for _, v in self.resolve(m, t))
                 for _, v in self.resolve(m, decl): self.rules.append((need, v))
-                self.stats['registrations'] += 1
-                self.stats['registrations:' + kind] += 1
 
     def source_edges(self):
         for m in self.rows:

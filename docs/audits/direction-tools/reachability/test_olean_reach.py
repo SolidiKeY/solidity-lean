@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""olean_reach.py on two compiled fixture modules (needs lean; no project build).
+Run: python3 -B docs/audits/direction-tools/reachability/test_olean_reach.py
+"""
+import importlib.util
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('olean_reach', HERE / 'olean_reach.py')
+o = importlib.util.module_from_spec(spec); spec.loader.exec_module(o)
+
+# One declaration per line: a line is a node.
+LIB = '''import Lean
+namespace Fix
+structure Pair where (left right : Nat)
+def viaTerm : Nat := 1
+def viaUnfold : Nat := 2
+@[simp] theorem viaSimpArg (n : Nat) : n + viaTerm = n + 1 := rfl
+def trigger : Nat := 3
+@[simp] theorem firesOnTrigger : trigger = 3 := rfl
+def noTrigger : Nat := 4
+@[simp] theorem firesOnNoTrigger : noTrigger = 4 := rfl
+class Tagged (α : Type) where tag : Nat
+instance taggedPair : Tagged Pair := ⟨5⟩
+structure Other where (only : Nat)
+instance taggedOther : Tagged Other := ⟨6⟩
+def viaMacro : Nat := 7
+macro "fix_macro!" : term => `(viaMacro)
+notation "⟪unused⟫" => noTrigger
+def viaQuotedName : Nat := 8
+def quoted : Lean.Name := ``viaQuotedName
+def unused : Nat := viaUnfold
+theorem viaRw (n : Nat) (h : n = 0) : n + 0 = 0 := by rw [h]
+initialize started : IO.Ref Nat ← IO.mkRef 0
+def matched : Nat → Nat | 0 => 1 | _ => 0
+end Fix
+'''
+USE = '''import Fix.Lib
+namespace Fix
+theorem root₁ : trigger = 3 := by simp
+def root₂ (p : Pair) : Nat := p.1 + fix_macro!
+def root₃ := quoted
+example : viaUnfold = 2 := by unfold viaUnfold; rfl
+theorem root₄ : (0 : Nat) + viaTerm = 0 + 1 := by simp only [viaSimpArg]
+def root₅ : Nat := Tagged.tag Pair
+end Fix
+'''
+
+
+def nodes_of(module, text):
+    out = []
+    for k, line in enumerate(text.splitlines(), 1):
+        words = line.replace('@[simp] ', '').split()
+        if not words or words[0] in ('import', 'namespace', 'end', 'initialize'): continue
+        named = words[0] not in ('example', 'macro', 'notation')
+        out.append(dict(module=module, name=words[1] if named else '@command%d' % k,
+                        kind=words[0] if named else 'command', start=k, lines=1))
+    return out
+
+
+class Fixture(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(); d = Path(cls.tmp.name)
+        texts = {'Fix/Lib.lean': LIB, 'Fix/Use.lean': USE}
+        (d / 'Fix').mkdir()
+        for p, t in texts.items():
+            (d / p).write_text(t); stem = d / p[:-5]
+            subprocess.run(['lean', '-R', d, '-o', f'{stem}.olean', '-i', f'{stem}.ilean', d / p], cwd=o.ROOT,
+                           env=dict(os.environ, LEAN_PATH=str(d)), check=True)
+        modules = {'Fix.Lib': dict(path='Fix/Lib.lean', imports=['Lean']), 'Fix.Use': dict(path='Fix/Use.lean', imports=['Fix.Lib'])}
+        nodes = nodes_of('Fix.Lib', LIB) + nodes_of('Fix.Use', USE)
+        saved, o.LIB = o.LIB, d
+        try:
+            rows = o.compiled_rows(modules, texts, 1)
+            cls.graph = o.Graph(nodes, modules, texts, {}, rows)
+        finally: o.LIB = saved
+        cls.nodes, cls.rows = nodes, rows
+
+    @classmethod
+    def tearDownClass(cls): cls.tmp.cleanup()
+
+    def reached(self, *roots, **kw):
+        ids = [i for i, n in enumerate(self.nodes) if n['module'] == 'Fix.Use' and (n['name'] in roots or n['kind'] in roots)]
+        self.assertEqual(len(ids), len(roots))
+        return {self.nodes[i]['name'] for i in self.graph.only_nodes(self.graph.close(ids, **kw))}
+
+    def test_registrations_fire_on_their_trigger_only(self):
+        seen = self.reached('root₁')
+        self.assertIn('firesOnTrigger', seen)
+        self.assertNotIn('firesOnNoTrigger', seen); self.assertNotIn('noTrigger', seen)
+        # The trigger is in the statement; without the rules the rfl lemma leaves no trace.
+        self.assertNotIn('firesOnTrigger', self.reached('root₁', registrations=False))
+
+    def test_macro_text_and_projection(self):
+        seen = self.reached('root₂', registrations=False)
+        self.assertLessEqual({'viaMacro', 'Pair'}, seen)
+        self.assertNotIn('unused', seen)
+
+    def test_quoted_name(self): self.assertIn('viaQuotedName', self.reached('root₃', registrations=False))
+    def test_example_source_reference(self): self.assertIn('viaUnfold', self.reached('command', registrations=False))
+    def test_simp_argument(self): self.assertIn('viaSimpArg', self.reached('root₄', registrations=False))
+
+    def test_instances(self):
+        seen = self.reached('root₅')
+        self.assertIn('taggedPair', seen); self.assertNotIn('taggedOther', seen)
+
+    def test_unused_stays_unreachable(self):
+        seen = self.reached('root₁', 'root₂', 'root₃', 'command', 'root₄', 'root₅')
+        for name in ('unused', 'noTrigger', 'viaRw', 'matched', 'firesOnNoTrigger'): self.assertNotIn(name, seen)
+
+    def test_whole_modules(self):
+        self.assertIn('unused', self.reached('root₁', whole_modules=True))
+
+    def test_every_extension_is_decoded(self):
+        self.assertEqual(dict(self.graph.undecoded), {})
+        self.assertEqual(self.graph.stats['declarations_without_constant'], 0)
+
+
+if __name__ == '__main__': unittest.main()
