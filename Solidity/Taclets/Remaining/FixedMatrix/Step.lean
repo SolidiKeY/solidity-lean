@@ -1,6 +1,6 @@
 import Solidity.Taclets.Remaining.FixedMatrix.Attr
 import Solidity.Taclets.Remaining.FixedMatrix.Memory
-import Solidity.Taclets.Remaining.FixedMatrix.Storage
+import Solidity.Taclets.Remaining.FixedMatrix.Dynamic
 
 /-! # Stepping a leaf through its updates
 
@@ -180,6 +180,12 @@ macro "matrix_find " S:ident i:term:max j:term:max v:term:max : tactic => `(tact
     have h3 := ($S).cell_eq (i := $i) (j := $j) (v := $v) (by decide) (by decide)
       (by matrix_cell [])
     matrix_go [h1, h2, h3]))
+
+/-- `matrix_save` and `matrix_find` where the memory matrix `M` is kept. -/
+macro "matrix_save " S:ident i:term:max j:term:max v:term:max " keeping " M:ident : tactic =>
+  `(tactic| (matrix_push $M; matrix_save $S $i $j $v; matrix_keep $M))
+macro "matrix_find " S:ident i:term:max j:term:max v:term:max " keeping " M:ident : tactic =>
+  `(tactic| (matrix_push $M; matrix_find $S $i $j $v; matrix_keep $M))
 
 set_option hygiene false in
 /-- What an assertion leaves: its condition, or the rest after it. -/

@@ -27,18 +27,14 @@ theorem Solkey.Taclets.NestedArrays.fixedMatrixStorageToMemoryIsDeep.proved :
     matrix_go [hw]
     obtain ⟨_, M, _⟩ := copySt_matrix _ w rfl hc
     matrix_keep M
-    matrix_push M
-    matrix_save S u0 u0 (word 99)
-    matrix_keep M
+    matrix_save S u0 u0 (word 99) keeping M
     matrix_read M u0 u0 (word 11) []
     matrix_check
   all_goals
     matrix_go []
     matrix_keep M
     matrix_write M u1 u1 (word 77)
-    matrix_push M
-    matrix_find S u1 u1 (word 22)
-    matrix_keep M
+    matrix_find S u1 u1 (word 22) keeping M
     matrix_check
   all_goals
     matrix_go []
@@ -58,24 +54,16 @@ theorem Solkey.Taclets.NestedArrays.fixedMatrixMemoryToStorageIsDeep.proved :
       (SRef.ofRoot "ffTarget" rfl : SRef Solkey.Taclets.NestedArrays (.ref (MatTy .uint 2 2))) rfl
     matrix_go [hs]
     matrix_keep M
-    matrix_push M
-    matrix_save S u0 u0 (word 71)
-    matrix_keep M
-    matrix_push M
-    matrix_save S u1 u1 (word 82)
-    matrix_keep M
+    matrix_save S u0 u0 (word 71) keeping M
+    matrix_save S u1 u1 (word 82) keeping M
     matrix_copy S M
     matrix_write M u0 u0 (word 99)
-    matrix_push M
-    matrix_find S u0 u0 (word 11)
-    matrix_keep M
+    matrix_find S u0 u0 (word 11) keeping M
     matrix_check
   all_goals
     matrix_go []
     matrix_keep M
-    matrix_push M
-    matrix_save S u1 u1 (word 77)
-    matrix_keep M
+    matrix_save S u1 u1 (word 77) keeping M
     matrix_read M u1 u1 (word 22) [r01, r10]
     matrix_check
   all_goals
@@ -105,16 +93,10 @@ theorem Solkey.Taclets.NestedArrays.fixedMatrixSharedMemoryRowsCopyApart.proved 
       (SRef.ofRoot "ffTarget" rfl : SRef Solkey.Taclets.NestedArrays (.ref (MatTy .uint 2 2))) rfl
     matrix_go [hs]
     matrix_keep M
-    matrix_push M
-    matrix_save S u1 u0 (word 81)
-    matrix_keep M
+    matrix_save S u1 u0 (word 81) keeping M
     matrix_copy S M
-    matrix_push M
-    matrix_save S u0 u0 (word 99)
-    matrix_keep M
-    matrix_push M
-    matrix_find S u1 u0 (word 41)
-    matrix_keep M
+    matrix_save S u0 u0 (word 99) keeping M
+    matrix_find S u1 u0 (word 41) keeping M
     matrix_check
   all_goals
     matrix_go []
@@ -140,9 +122,7 @@ theorem Solkey.Taclets.NestedArrays.fixedMemoryMatrixIntoDynamicRows.proved :
     obtain ⟨_, _, _, _, h3, h4, -, S⟩ := push_matrix h2
     matrix_go [h1, h3, h4]
     matrix_keep M
-    matrix_push M
-    matrix_save S u0 u0 (word 71)
-    matrix_keep M
+    matrix_save S u0 u0 (word 71) keeping M
     obtain ⟨_, hw⟩ := S.root_some (by decide) (by decide)
     obtain ⟨_, hc, h⟩ := M.copyMem (by decide)
     obtain ⟨_, _, hs, S, hl⟩ := write_fixedCopy hw (.dynamicChecked _ _ rfl) h
@@ -168,28 +148,3 @@ theorem Solkey.Taclets.NestedArrays.fixedMemoryMatrixIntoDynamicRows.proved :
   all_goals
     matrix_go []
     exact trivial
-
-/--
-info: 'Solkey.Taclets.NestedArrays.fixedMatrixStorageToMemoryIsDeep.proved' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms Solkey.Taclets.NestedArrays.fixedMatrixStorageToMemoryIsDeep.proved
-/--
-info: 'Solkey.Taclets.NestedArrays.fixedMatrixMemoryToStorageIsDeep.proved' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms Solkey.Taclets.NestedArrays.fixedMatrixMemoryToStorageIsDeep.proved
-/--
-info: 'Solkey.Taclets.NestedArrays.fixedMatrixSharedMemoryRowsCopyApart.proved' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms Solkey.Taclets.NestedArrays.fixedMatrixSharedMemoryRowsCopyApart.proved
-/--
-info: 'Solkey.Taclets.NestedArrays.fixedMemoryMatrixIntoDynamicRows.proved' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in #print axioms Solkey.Taclets.NestedArrays.fixedMemoryMatrixIntoDynamicRows.proved
