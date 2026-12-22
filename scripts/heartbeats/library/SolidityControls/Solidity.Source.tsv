@@ -57,16 +57,16 @@ Progress.BoundCataloguePanicControls	68907
 Progress.BoundCatalogueParentControls	109790
 Progress.BoundParentControls	138509
 Progress.BoundParentPanicControls	153755
-Progress.BuiltinControls	65929
+Progress.BuiltinControls	65969	c06a57018b78f631
 Progress.CallCompositionControls	168016
-Progress.Controls	31251
+Progress.Controls	31277	c06a57018b78f631
 Progress.EffectCatalogueControls	123936
 Progress.ForwardingChainControls	145351
 Progress.ForwardingControls	220955
 Progress.InitializedChainControls	159808
 Progress.InitializedControls	255086
 Progress.InlineArrayParentControls	83321
-Progress.LiteralBuiltinControls	30290
+Progress.LiteralBuiltinControls	30290	c06a57018b78f631
 Progress.NewArrayControls	46152
 Progress.ParentArgumentControls	93435
 Progress.ParentArgumentFlowControls	79312
@@ -78,5 +78,5 @@ Progress.ReadyProgramControls	163191
 Progress.ReadyRebindingControls	48638
 Progress.ReadyReturnControls	150514
 Progress.ReadyScopeControls	43540
-Progress.ScalarBuiltinControls	44777
+Progress.ScalarBuiltinControls	44778	c06a57018b78f631
 Progress.StructParentControls	113405
