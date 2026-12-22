@@ -13,9 +13,9 @@ statement writes.
 
 **Definedness is explicit.**  `CTm.eval` answers `none` where a term is not
 defined, and nothing else makes a term undefined: a scalar halts (`Tm.eval`),
-an index or a slice is out of range, a key is not in a map's domain, an array
-view names no array, or a comprehension's body is undefined at an element of
-its domain.  `CFml.wd t` says a term is defined; the `wd…` rules
+an index or a slice is out of range, a multiplicity set is negative, a key is not
+in a map's domain, an array view names no array, or a comprehension's body is
+undefined at an element of its domain.  `CFml.wd t` says a term is defined; the `wd…` rules
 (`Calculus/SpecCollections/Definedness.lean`) reduce it, as KeY's `wd(…)` rules.
 A condition holds (`CFml.holds`) only where it is defined.  `c ? a : b`, hence
 `∧`, `∨` and `→` between conditions, reads only the operand it needs.

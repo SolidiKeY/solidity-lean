@@ -82,12 +82,12 @@ theorem mem_map {b : β} {f : α → β} {m : MSet α} : Mem b (m.map f) ↔ ∃
   induction m using ind; simp
 
 
-/-- A filter and its complement split the cardinality. -/
 theorem filter_congr {p q : α → Bool} {m : MSet α} (h : ∀ a, Mem a m → p a = q a) :
     m.filter p = m.filter q := by
   induction m using ind with
   | h l => exact congrArg ofList (List.filter_congr h)
 
+/-- A filter and its complement split the cardinality. -/
 theorem card_filter_not (p : α → Bool) (m : MSet α) :
     (m.filter p).card + (m.filter fun a => !p a).card = m.card := by
   induction m using ind with

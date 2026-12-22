@@ -5,7 +5,8 @@ import Solidity.Calculus.SpecCollections.Definedness
 
 KeY's `map.key` by name (`inDomainOfMapUpdate`, `getOfMapUpdate`, …).  KeY's
 `mapGet` answers `mapUndef` at a key without a value; here the lookup is not
-defined there, so a lookup rule needs no domain guard.
+defined there, so a lookup rule needs no domain guard.  `getOfMapFilter` is
+Lean-only.
 -/
 
 namespace Solidity.SpecCollections

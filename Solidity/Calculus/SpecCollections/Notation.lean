@@ -263,27 +263,34 @@ private partial def depth (h t : Lean.Name) : Term → Option Nat
     if (cs.drop k).head? == some h then some k else none
   | _ => none
 
-/-- `#0` in a binder's body, printed as its name; the outer ones one lower. -/
-private partial def named (x : Option Ident) (k : Nat) (s : Syntax) : UnexpandM Syntax := do
-  if let `(coll_tm| #$n:num) := s then
-    let m := n.getNat
-    if m < k then return s
-    if m == k then return ← match x with
-      | some x => return (← `(coll_tm| $x:ident)).raw
-      | none => return s
-    match x with
-    | some _ => return (← `(coll_tm| #$(quote (m - 1)))).raw
-    | none => return s
+/-- A binder's written name, `none` for `‹x›`; no value for another node. -/
+private def binderName? : Syntax → Option (Option Lean.Name)
+  | `(coll_binder| $y:ident) => some (some y.getId)
+  | `(coll_binder| ‹$_›) => some none
+  | _ => none
+
+/-- `#0` in the body of the binder `x`, printed as its name, at every depth `k` of
+binders inside it.  The reader counts every binder in `#n`, so the other indices
+stay; so do those a binder of the same name shadows, those after a modality,
+whose body has its own context, and those of a term read on its own (`dl{…}`). -/
+private partial def named (x : Ident) (k : Nat) (s : Syntax) : UnexpandM Syntax := do
   match s with
-  | .node i kind args => return .node i kind (← args.mapM (named x k))
-  | s => return s
+  | `(dl{cterm $_:coll_tm}) | `(dl{cfml $_:coll_fml}) | `(coll_fml| (⟨[$_]⟩[$_] $_)) => return s
+  | `(coll_tm| #$n:num) => if n.getNat == k then return ← `(coll_tm| $x:ident) else return s
+  | _ => pure ()
+  let .node i kind args := s | return s
+  let some y := args.findSome? binderName? | return .node i kind (← args.mapM (named x k))
+  -- the body is the last argument but the closing bracket
+  let b := args.size - 2
+  return .node i kind (← args.mapIdxM fun j a =>
+    if j != b then named x k a else if y == some x.getId then pure a else named x (k + 1) a)
 
 private def binder (x : Term) (t : Term) : UnexpandM (TSyntax `coll_binder × T) := do
   let t ← top t
   match x with
   | `($_ $s:str) =>
     let x := mkIdent (.mkSimple s.getString)
-    return (← `(coll_binder| $x:ident), ⟨← named (some x) 0 t⟩)
+    return (← `(coll_binder| $x:ident), ⟨← named x 0 t⟩)
   | x => return (← `(coll_binder| ‹$x›), t)
 
 private def fsub (φ : Term) : UnexpandM F := do
@@ -303,7 +310,7 @@ private def fbinder (x : Term) (φ : Term) : UnexpandM (TSyntax `coll_binder × 
   match x with
   | `($_ $s:str) =>
     let x := mkIdent (.mkSimple s.getString)
-    return (← `(coll_binder| $x:ident), ⟨← named (some x) 0 φ⟩)
+    return (← `(coll_binder| $x:ident), ⟨← named x 0 φ⟩)
   | x => return (← `(coll_binder| ‹$x›), φ)
 
 @[app_unexpander CTm.tm] def printTm : Unexpander

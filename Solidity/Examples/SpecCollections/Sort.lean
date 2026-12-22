@@ -9,9 +9,9 @@ receives the least element of the rest.  The run always ends; the loops keep the
 array's multiset by `List.set_set_perm` (`seqSwapPreservesMultiset`).
 -/
 
-namespace Solidity.Examples.SpecCollections
+namespace Solidity.Examples.SpecCollections.Sort
 
-open Solidity.SpecCollections
+open Solidity.SpecCollections Solidity.Examples.SpecCollections.Contracts Solidity.Examples.SpecCollections.Runs
 
 /-! ## Lists -/
 
@@ -23,6 +23,7 @@ def Settled (l : List U) (i : Nat) : Prop :=
 def LeastTo (l : List U) (i j : Nat) : Prop :=
   ∀ q x y, i < q → q < j → l[i]? = some x → l[q]? = some y → x.1 ≤ y.1
 
+/-- One more position is settled once it holds the least element of the rest. -/
 theorem Settled.succ {l : List U} {i : Nat} (h : Settled l i) (h' : LeastTo l i l.length) :
     Settled l (i + 1) := by
   intro p q x y hp hq hx hy
@@ -32,6 +33,7 @@ theorem Settled.succ {l : List U} {i : Nat} (h : Settled l i) (h' : LeastTo l i 
 
 variable {l : List U} {i j : Nat} {x y : U}
 
+/-- The next element is no smaller. -/
 theorem LeastTo.keep (h : LeastTo l i j) (hx : l[i]? = some x) (hy : l[j]? = some y)
     (hle : ¬ y.1 < x.1) : LeastTo l i (j + 1) := by
   intro q x' y' hq hj hx' hy'
@@ -52,6 +54,7 @@ theorem get_swap (hij : i < j) (hx : l[i]? = some x) (hy : l[j]? = some y) (q : 
     · subst e; rw [if_pos rfl, if_pos rfl, if_pos hi]
     · rw [if_neg (Ne.symm e), if_neg e]
 
+/-- An exchange past `i` keeps the settled positions. -/
 theorem Settled.swap (h : Settled l i) (hij : i < j) (hx : l[i]? = some x)
     (hy : l[j]? = some y) : Settled ((l.set i y).set j x) i := by
   intro p q a b hp hq ha hb
@@ -63,6 +66,7 @@ theorem Settled.swap (h : Settled l i) (hij : i < j) (hx : l[i]? = some x)
     · cases hb; exact h p j a y hp (by omega) ha hy
     · exact h p q a b hp hq ha hb
 
+/-- After an exchange the smaller element is at `i`. -/
 theorem LeastTo.swap (h : LeastTo l i j) (hij : i < j) (hx : l[i]? = some x)
     (hy : l[j]? = some y) (hlt : y.1 < x.1) : LeastTo ((l.set i y).set j x) i (j + 1) := by
   intro q a b hq hj ha hb
@@ -75,6 +79,7 @@ theorem LeastTo.swap (h : LeastTo l i j) (hij : i < j) (hx : l[i]? = some x)
     have := h q x b hq (by omega) hx hb
     omega
 
+/-- An exchange permutes the list. -/
 theorem perm_swap (hx : l[i]? = some x) (hy : l[j]? = some y) :
     ((l.set i y).set j x).Perm l := by
   obtain ⟨hi, rfl⟩ := List.getElem?_eq_some_iff.1 hx
@@ -84,7 +89,7 @@ theorem perm_swap (hx : l[i]? = some x) (hy : l[j]? = some y) :
 /-! ## The loops -/
 
 /-- The callee's locals: `j`, `i` and `a`. -/
-abbrev InnerCtx : Ctx := [.val .uint, .val .uint, .mem Words]
+abbrev InnerCtx : Ctx := [.val .uint, .val .uint, .mem WordArray]
 
 /-- What the inner loop keeps at `i`. -/
 def Inner {C : Contract} (l₀ : List U) (k : Nat) (i : U) (t : State C InnerCtx) : Prop :=
@@ -94,12 +99,12 @@ def Inner {C : Contract} (l₀ : List U) (k : Nat) (i : U) (t : State C InnerCtx
     LeastTo l i.1.toNat (TEnv.get .here t.env : U).1.toNat
 
 /-- What the outer loop keeps. -/
-def Outer {C : Contract} (l₀ : List U) (k : Nat) (t : State C [.val .uint, .mem Words]) : Prop :=
+def Outer {C : Contract} (l₀ : List U) (k : Nat) (t : State C [.val .uint, .mem WordArray]) : Prop :=
   ∃ l, Holds t (.there .here) k l ∧ l.Perm l₀ ∧ Settled l (TEnv.get .here t.env : U).1.toNat ∧
     (TEnv.get .here t.env : U).1.toNat ≤ l.length
 
 /-- `sort(a)` ends with `a` a permutation of itself, in order. -/
-theorem sort_ends {s : State ExchangeSort [.mem Words]} {k : Nat} {l₀ : List U}
+theorem sort_ends {s : State ExchangeSort [.mem WordArray]} {k : Nat} {l₀ : List U}
     (h : Holds s .here k l₀) :
     Ends s sortCall.runC fun t => ∃ l, Holds t (.there .here) k l ∧ l.Perm l₀ ∧
       Settled l l.length := by
@@ -122,7 +127,7 @@ theorem sort_ends {s : State ExchangeSort [.mem Words]} {k : Nat} {l₀ : List U
     generalize hi₀ : (TEnv.get .here t.env : U) = i at *
     have hi0 := PrimTy.uint_nonneg i
     have hb := ht.length_lt
-    obtain ⟨j₀, hj, hj₀⟩ := eval_addOne (a := .simple (.local (.here (Γ := [.mem Words]))))
+    obtain ⟨j₀, hj, hj₀⟩ := eval_addOne (a := .simple (.local (.here (Γ := [.mem WordArray]))))
       (b := Val.simple (.lit 1 rfl)) (s := t) (ha := rfl) (hr := rfl) (x := i) (y := ⟨1, rfl⟩)
       (congrArg _ hi₀) rfl (by show i.1 + 1 < _; omega)
     have hj₀ : j₀.1 = i.1 + 1 := hj₀
@@ -204,12 +209,13 @@ theorem sort_ends {s : State ExchangeSort [.mem Words]} {k : Nat} {l₀ : List U
       · show i'.1.toNat ≤ _; omega
       · exact hr i' hi'
 
+/-- A list settled throughout is in order. -/
 theorem Settled.le {l : List U} (h : Settled l l.length) {p q : Nat} {x y : U} (hpq : p < q)
     (hx : l[p]? = some x) (hy : l[q]? = some y) : x.1 ≤ y.1 :=
   h p q x y (List.getElem?_eq_some_iff.1 hx).1 hpq hx hy
 
 /-- `sortSpec` under both modalities. -/
-theorem sort_spec (m : Modality) (s : State ExchangeSort [.mem Words]) :
+theorem sort_spec (m : Modality) (s : State ExchangeSort [.mem WordArray]) :
     (sortSpec m).sat s () := by
   intro hw
   obtain ⟨l₀, h₀⟩ := sat_wd.1 hw
@@ -240,4 +246,4 @@ theorem sort_spec (m : Modality) (s : State ExchangeSort [.mem Words]) :
     _, eval_app1.2 ⟨_, eval_get.2 ⟨l, hl, j.1, eval_index.2 ⟨j, rfl, rfl⟩, hj, hy⟩, rfl⟩,
     hs.le (by omega) hx hy⟩
 
-end Solidity.Examples.SpecCollections
+end Solidity.Examples.SpecCollections.Sort

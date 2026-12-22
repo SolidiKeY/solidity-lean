@@ -7,33 +7,38 @@ import Solidity.Examples.SpecCollections.Contracts
 # The goal of the specification-only collections
 
 `a ⇝ b` on terms: wherever `a` is defined, `b` is, with the same value.  On
-formulas: both hold in the same states.  A term's `wd` rule says where it is
-defined, so a law never hides an undefined operand.  `#0` is the binder's value,
+formulas: both hold in the same states.  The right of a law on terms may be defined
+where its left is not; `collectionDefinedness` says where each symbol is.  `#0` is the binder's value,
 `‹t.up›` the term `t` under it; `%0` and `t.upL` the same for a logical variable.
 -/
 
 namespace Solidity.Goals
 
-open Solidity.Goal Solidity.SpecCollections Solidity.Examples.SpecCollections
+open Solidity.Goal Solidity.SpecCollections Solidity.Examples.SpecCollections.Contracts
 
 section Laws
 
 variable (C : Contract) (Γ : Ctx) (Δ : List CSrt)
 
-/-- Where each partial symbol and each comprehension is defined: an index in
-range, a key in the domain, a body defined at every element. -/
+/-- Where each symbol is defined: a total one where its arguments are, a partial
+one at an index in range or a key in the domain, a comprehension where its body is
+at every element. -/
 def collectionDefinedness : Prop :=
+  (∀ (a b s : CSrt) (o : COp1 a s) (o' : COp2 a b s) (x : CTm C Γ Δ a) (y : CTm C Γ Δ b),
+    dl{cfml wd(‹.app1 o x›) ⇝ wd(x)} ∧
+    (o'.total = true → dl{cfml wd(‹.app2 o' x y›) ⇝ wd(x) & wd(y)})) ∧
   ∀ (p q k v : PrimTy) (c : CSrt) (d : Dom c p) (x : Var) (S : CTm C Γ Δ c)
     (g : CTm C (.val p :: Γ) Δ (.val .bool)) (s : CTm C Γ Δ (.seq p)) (i j : CTm C Γ Δ .int)
     (a : CTm C Γ Δ (.val p)) (n : CTm C Γ Δ (.mset p)) (m : CTm C Γ Δ (.map k v))
-    (key : CTm C Γ Δ (.val k)) (T : CTm C Γ Δ (.set k)) (body : CTm C (.val k :: Γ) Δ (.val v))
-    (c' : CSrt) (e : Img c p c' q) (t : CTm C (.val p :: Γ) Δ (.val q))
+    (key : CTm C Γ Δ (.val k)) (w : CTm C Γ Δ (.val v)) (T : CTm C Γ Δ (.set k))
+    (body : CTm C (.val k :: Γ) Δ (.val v)) (c' : CSrt) (e : Img c p c' q) (t : CTm C (.val p :: Γ) Δ (.val q))
     (cond : CTm C Γ Δ (.val .bool)) (l r : CTm C Γ Δ c),
     dl{cfml wd(cond ? l : r) ⇝ wd(cond) & (cond -> wd(l)) & (¬cond -> wd(r))} ∧
     dl{cfml wd(s[i]) ⇝ wd(s) & wd(i) & 0 <= i & i < |s|} ∧
     dl{cfml wd(s[i .. j]) ⇝ 0 <= i & i <= j & j <= |s|} ∧
     dl{cfml wd(s[i := a]) ⇝ wd(a) & 0 <= i & i < |s|} ∧
     dl{cfml wd(msetUpdate(n, a, i)) ⇝ wd(n) & wd(a) & 0 <= i} ∧
+    dl{cfml wd(mapUpdate(m, key, w)) ⇝ wd(m) & wd(key) & wd(w)} ∧
     dl{cfml wd(mapGet(m, key)) ⇝ key ∈ m} ∧
     dl{cfml wd({‹x› ∈[d] S | g}) ⇝ wd(S) & (∀ ‹x› : p; #0 ∈[d] ‹S.up› -> wd(g))} ∧
     dl{cfml wd({‹x› ∈[e] S ↦ t}) ⇝ wd(S) & (∀ ‹x› : p; #0 ∈[e.dom] ‹S.up› -> wd(t))} ∧
@@ -192,6 +197,8 @@ def meaningPreserved : Prop :=
     FRule (Δ := Δ) dl{cfml base(.imp φ ψ)} dl{cfml base(φ) -> base(ψ)}) ∧
   (∀ (x : Var) (p : PrimTy) (φ : Fml C (.val p :: Γ)),
     FRule (Δ := Δ) dl{cfml base(.all x p φ)} dl{cfml (∀ ‹x› : p; base(φ))}) ∧
+  (∀ (Γ' : Ctx) (m : Modality) (P : Prog C Γ Γ') (φ : Fml C Γ'),
+    FRule (Δ := Δ) dl{cfml base(.modal m P .nil φ)} dl{cfml (⟨[P]⟩[m] base(φ))}) ∧
   (∀ c : Tm C Γ (.val .bool), FRule (Δ := Δ) dl{cfml tm(c)}
     dl{cfml wd(tm(c)) & base(.eq c (.app0 (.lit (p := .bool) true)))}) ∧
   ∀ (p : PrimTy) (a b : Tm C Γ (.val p)) (x : Var) (items : List (Tm C Γ (.val p)))

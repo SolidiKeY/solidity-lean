@@ -11,9 +11,9 @@ A membership in a finite set of scalars leaves a formula of the calculus, which
 `sol_prove` closes.
 -/
 
-namespace Solidity.Examples.SpecCollections
+namespace Solidity.Examples.SpecCollections.Rules
 
-open Solidity.SpecCollections
+open Solidity.SpecCollections Solidity.Examples.SpecCollections.Contracts
 
 /-! ## `sol_prove` closes what a rule leaves -/
 
@@ -76,4 +76,20 @@ variable {C : Contract} {Γ : Ctx} {Δ : List CSrt} {p : PrimTy}
 #guard_msgs in
 #check dl{cterm array2seq[a](st, r)[0 .. i] ++ [v]}
 
-end Solidity.Examples.SpecCollections
+/-! An index counts every binder, and a name reads back as the one it was printed for. -/
+
+variable (S' : CTm C (.val .uint :: Γ) Δ (.set .uint))
+
+/-- info: dl{cterm |{x ∈ S' | #1 == x}|} : CTm C (LTy.val PrimTy.uint :: Γ) Δ CSrt.int -/
+#guard_msgs in
+#check dl{cterm |{x ∈ S' | #1 == x}|}
+
+/-- info: dl{cterm {x ∈ S | (∃ y ∈ ‹S.up›, (∃ x ∈ ‹S.up.up›, (#2 == x) ∧ (y == x)))}} : CTm C Γ Δ (CSrt.set PrimTy.uint) -/
+#guard_msgs in
+#check dl{cterm {x ∈ S | (∃ y ∈ ‹S.up›, (∃ x ∈ ‹S.up.up›, (#2 == x) ∧ (y == x)))}}
+
+/-- info: dl{cfml (∀ x : PrimTy.uint; (⟨[Prog.nil]⟩[Modality.box] #0 == #0))} : CFml C Γ Δ -/
+#guard_msgs in
+#check (dl{cfml (∀ x : .uint; (⟨[(.nil : Prog C (.val .uint :: Γ) _)]⟩[.box] #0 == #0))} : CFml C Γ Δ)
+
+end Solidity.Examples.SpecCollections.Rules

@@ -1,6 +1,5 @@
 import Solidity.Calculus.SpecCollections.Comprehensions
 import Solidity.Calculus.SpecCollections.Views
-import Solidity.Calculus.FilteredMembership
 
 /-!
 # Collections and the formulas of the calculus
@@ -18,25 +17,39 @@ variable {C : Contract} {Γ Γ' : Ctx} {Δ : List CSrt} {p : PrimTy} {σ : State
 
 /-! ## Connectives -/
 
+/-- A negation under `base`. -/
 theorem baseNot (φ : Fml C Γ) : FRule (Δ := Δ) dl{cfml base(.not φ)} dl{cfml !base(φ)} :=
   fun _ _ => Iff.rfl
+/-- A conjunction under `base`. -/
 theorem baseAnd (φ ψ : Fml C Γ) :
     FRule (Δ := Δ) dl{cfml base(.and φ ψ)} dl{cfml base(φ) & base(ψ)} := fun _ _ => Iff.rfl
+/-- An implication under `base`. -/
 theorem baseImp (φ ψ : Fml C Γ) :
     FRule (Δ := Δ) dl{cfml base(.imp φ ψ)} dl{cfml base(φ) -> base(ψ)} := fun _ _ => Iff.rfl
+/-- A universal quantifier under `base`. -/
 theorem baseAll (x : Var) (φ : Fml C (.val p :: Γ)) :
     FRule (Δ := Δ) dl{cfml base(.all x p φ)} dl{cfml (∀ ‹x› : p; base(φ))} := fun _ _ => Iff.rfl
+/-- A modality with no pending frame is the one of the collection formulas. -/
+theorem baseModal {Γ' : Ctx} (m : Modality) (P : Prog C Γ Γ') (φ : Fml C Γ') :
+    FRule (Δ := Δ) dl{cfml base(.modal m P .nil φ)} dl{cfml (⟨[P]⟩[m] base(φ))} := by
+  intro σ _
+  show m.afterRunTR (holds · φ) (Prog.runFrames σ P .nil) ↔
+    m.afterRunTR (fun o => holds o.st φ) (Prog.run σ P)
+  have e : Prog.runFrames σ P .nil = (Prog.run σ P).map (·.st) := by
+    unfold Prog.runFrames
+    cases Prog.run σ P <;> rfl
+  rw [e]
+  cases Prog.run σ P with
+  | ok o => exact and_congr_right fun _ => ⟨fun _ h => (nomatch h), fun _ h => (nomatch h)⟩
+  | error e =>
+    exact and_congr_right fun _ =>
+      not_congr ⟨fun h => by cases h; rfl, fun h => by cases h; rfl⟩
 
 /-! ## Scalars -/
 
 /-- A scalar term that returns is read alike by both. -/
 theorem denote_of_eval {t : Tm C Γ (.val p)} {v : p.Denote} (h : t.eval σ = some v) :
     t.denote σ = some v := Tm.denote_eval σ t v h
-
-/-- A term that returns in every state (`Tm.Total`) is defined. -/
-theorem wdTotal {t : Tm C Γ (.val p)} (h : ∀ σ : State C Γ, ∃ v, t.eval σ = some v) :
-    FRule (Δ := Δ) dl{cfml wd(tm(t))} dl{cfml true} :=
-  fun σ _ => ⟨fun _ => rfl, fun _ => sat_wd.2 (h σ)⟩
 
 /-- An equation of scalars: both return, and the calculus's equation holds. -/
 theorem eqToBase (a b : Tm C Γ (.val p)) :

@@ -9,13 +9,15 @@ import Solidity.Examples.SpecCollections.Members
 
 namespace Solidity.Examples.Goals.SpecCollections
 
-open Solidity.SpecCollections Solidity.Examples.SpecCollections
+open Solidity.SpecCollections Solidity.Examples.SpecCollections.Sort
+  Solidity.Examples.SpecCollections.Members
 
 theorem spec_collections : Solidity.Goals.specCollections := by
   refine ⟨fun C Γ Δ => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, sort_spec, members_init, add_spec⟩
-  · intro p q k v c d x S g s i j a n m key T body c' e t cond l r
-    exact ⟨wdIte cond l r, wdSeqGet s i, wdSeqSub s i j, wdSeqUpd s i a, wdMsetUpd n a i, wdMapGet m key,
-      wdFilter d x S g, wdImage e x S t, wdMapForeach x T body, wdAll d x S g⟩
+  · refine ⟨fun _ _ _ o o' x y => ⟨wdUnary o x, fun h => wdBinary o' h x y⟩, ?_⟩
+    intro p q k v c d x S g s i j a n m key w T body c' e t cond l r
+    exact ⟨wdIte cond l r, wdSeqGet s i, wdSeqSub s i j, wdSeqUpd s i a, wdMsetUpd n a i,
+      wdMapUpdate m key w, wdMapGet m key, wdFilter d x S g, wdImage e x S t, wdMapForeach x T body, wdAll d x S g⟩
   · intro p s t i j k x
     exact ⟨lenOfSeqUpd s i x, lenOfSeqSingleton x, lenOfSeqConcat s t, lenOfSeqSub s i j,
       getOfSeqUpd s i j x, getOfSeqSingleton x i, getOfSeqConcat s t i, getOfSeqSub s i j k,
@@ -51,7 +53,8 @@ theorem spec_collections : Solidity.Goals.specCollections := by
       memory2seqOfGet a m o i, memory2seqOfWrite a m o i x,
       fun _ _ b o' y s σ ρ => memory2seqOfWriteFrame a b m o o' i y s σ ρ⟩
   · refine ⟨fun _ _ _ => Iff.rfl, fun φ ψ => ⟨baseNot φ, baseAnd φ ψ, baseImp φ ψ⟩,
-      fun x _ φ => baseAll x φ, condToBase, fun p a b x items vals g st r m o => ?_⟩
+      fun x _ φ => baseAll x φ,
+      fun _ m P φ => baseModal m P φ, condToBase, fun p a b x items vals g st r m o => ?_⟩
     exact ⟨eqToBase a b, memOfSetLit a items, memOfFilterLit x a vals g, memOfArray2seq a st r,
       memOfMemory2seq a m o⟩
 

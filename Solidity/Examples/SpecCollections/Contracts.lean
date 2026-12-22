@@ -9,7 +9,7 @@ counter.  The programs are the calls the spec compiler builds (`sumCall`); the
 formulas are what `Sort.lean` and `Members.lean` prove of them.
 -/
 
-namespace Solidity.Examples.SpecCollections
+namespace Solidity.Examples.SpecCollections.Contracts
 
 open Solidity.SpecCollections
 
@@ -80,4 +80,4 @@ end Invariant
 def addSpec (m : Modality) : CFml Members [.val .uint] [] :=
   dl{cfml fml(membersInv) -> (⟨[addCall]⟩[m] fml(membersInv))}
 
-end Solidity.Examples.SpecCollections
+end Solidity.Examples.SpecCollections.Contracts

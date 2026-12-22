@@ -4,8 +4,9 @@ import Solidity.Calculus.SpecCollections.Definedness
 # The laws of finite sets and multisets
 
 Sets follow KeY's `locSetsRules.key` (`elementOfUnion`, `equalityToElementOf`,
-…).  KeY has no multiset; its `seqPerm` is equality of two sequences' multisets,
-and `seqSwapPreservesMultiset` is its `seqPermFromSwap`.
+…); the cardinalities are Lean-only.  KeY has no multiset; its `seqPerm` is equality
+of two sequences' multisets, and `seqSwapPreservesMultiset` is its
+`seqSwapPreservesSeqPerm`.
 -/
 
 namespace Solidity.SpecCollections
@@ -166,13 +167,6 @@ theorem elementOfMset (x : CTm C Γ Δ (.val p)) (m : CTm C Γ Δ (.mset p)) :
   exact fun h => h ▸ congrArg some
     (decide_eq_decide.2 (MSet.mem_iff_count.trans Int.natCast_pos.symm)).symm
 
-/-- A member of the multiset of a collection is a member of it. -/
-theorem elementOfMsetOf {s : CSrt} (d : Dom s p) (x : CTm C Γ Δ (.val p)) (S : CTm C Γ Δ s) :
-    dl{cterm x ∈ multiset[d](S) ⇝ x ∈[d] S} := by
-  intro σ ρ v
-  coll_cases x, S
-  exact fun h => h
-
 /-- The multiset of a collection has its cardinality. -/
 theorem cardOfMsetOf {s : CSrt} (d : Dom s p) (S : CTm C Γ Δ s) :
     dl{cterm |multiset[d](S)| ⇝ |S|[d]} := by
@@ -180,17 +174,20 @@ theorem cardOfMsetOf {s : CSrt} (d : Dom s p) (S : CTm C Γ Δ s) :
   coll_cases S
   exact fun h => h
 
+/-- The cardinality of a sum of multisets. -/
 theorem cardOfMsetUnion (m n : CTm C Γ Δ (.mset p)) : dl{cterm |m ⊎ n| ⇝ |m| + |n|} := by
   intro σ ρ v
   coll_cases m, n
   exact fun h => h ▸ congrArg some (congrArg Int.ofNat (MSet.card_add _ _)).symm
 
+/-- The multiset of a concatenation. -/
 theorem msetOfSeqConcat (s t : CTm C Γ Δ (.seq p)) :
     dl{cterm multiset(s ++ t) ⇝ multiset(s) ⊎ multiset(t)} := by
   intro σ ρ v
   coll_cases s, t
   exact fun h => h
 
+/-- A multiset of one element. -/
 theorem countOfSingleton (x y : CTm C Γ Δ (.val p)) :
     dl{cterm count(multiset([x]), y) ⇝ (x == y) ? 1 : 0} := by
   intro σ ρ v h
@@ -205,12 +202,14 @@ theorem countOfSingleton (x y : CTm C Γ Δ (.val p)) :
   · subst h; rw [decide_eq_true rfl, beq_self_eq_true]; rfl
   · rw [decide_eq_false h, beq_false_of_ne h]; rfl
 
+/-- Multiplicities add in a sum. -/
 theorem countOfMsetUnion (m n : CTm C Γ Δ (.mset p)) (x : CTm C Γ Δ (.val p)) :
     dl{cterm count(m ⊎ n, x) ⇝ count(m, x) + count(n, x)} := by
   intro σ ρ v
   coll_cases m, n, x
   exact fun h => h ▸ congrArg some (congrArg Int.ofNat (MSet.count_add _ _ _)).symm
 
+/-- An intersection takes the smaller multiplicity. -/
 theorem countOfMsetInter (m n : CTm C Γ Δ (.mset p)) (x : CTm C Γ Δ (.val p)) :
     dl{cterm count(m ⊓ n, x) ⇝ (count(m, x) <= count(n, x)) ? count(m, x) : count(n, x)} := by
   intro σ ρ v h
@@ -228,6 +227,7 @@ theorem countOfMsetInter (m n : CTm C Γ Δ (.mset p)) (x : CTm C Γ Δ (.val p)
   · rw [decide_eq_false h]
     exact h₂.trans (congrArg some (e.trans (congrArg Int.ofNat (Nat.min_eq_right (by omega)))).symm)
 
+/-- A difference stops at zero. -/
 theorem countOfMsetMinus (m n : CTm C Γ Δ (.mset p)) (x : CTm C Γ Δ (.val p)) :
     dl{cterm count(m ∸ n, x) ⇝ (count(n, x) <= count(m, x)) ? count(m, x) - count(n, x) : 0} := by
   intro σ ρ v h
@@ -317,7 +317,7 @@ theorem countOfSeqUpd (s : CTm C Γ Δ (.seq p)) (i : CTm C Γ Δ .int) (x y : C
   rw [List.count_set hlt]
   omega
 
-/-- KeY's `seqPermFromSwap`: two elements exchanged leave the multiset as it is. -/
+/-- KeY's `seqSwapPreservesSeqPerm`: two elements exchanged leave the multiset as it is. -/
 theorem seqSwapPreservesMultiset (s : CTm C Γ Δ (.seq p)) (i j : CTm C Γ Δ .int) :
     dl{cterm multiset(s[i := s[j]][j := s[i]]) ⇝ multiset(s)} := by
   intro σ ρ v h

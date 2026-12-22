@@ -9,9 +9,9 @@ with the mapping true at exactly the set's elements, holds of the initial storag
 and is kept by `add`, for every argument.
 -/
 
-namespace Solidity.Examples.SpecCollections
+namespace Solidity.Examples.SpecCollections.Members
 
-open Solidity.SpecCollections
+open Solidity.SpecCollections Solidity.Examples.SpecCollections.Contracts Solidity.Examples.SpecCollections.Runs
 
 /-! ## The invariant on storages -/
 
@@ -25,6 +25,7 @@ def Counted (st : Storage Members) : Prop :=
     ((FSet.ofList (words .dyn v)).card : Int) = n.1 ∧
     ∀ x, st.find (isInRef x) = some (.prim (decide (x ∈ words .dyn v) : Bool))
 
+/-- A word read through its view is the word stored. -/
 theorem find_word {p : PrimTy} {st : Storage Members} {q : SRef Members (.prim p)} {x : p.Denote} :
     ((st.find q).bind fun v => some (SVal.view v : p.Denote)) = some x ↔
       st.find q = some (.prim x) := by
@@ -38,6 +39,7 @@ section Read
 
 variable {Γ : Ctx} {Δ : List CSrt} {ρ : CEnv Δ}
 
+/-- The value of `count`. -/
 theorem eval_count {s : State Members Γ} {n : Int} :
     (dl{cterm toInt(tm(countTm))} : CTm Members Γ Δ .int).eval ρ s = some n ↔
       ∃ x : U, s.storage.find countRef = some (.prim x) ∧ x.1 = n :=
@@ -45,10 +47,12 @@ theorem eval_count {s : State Members Γ} {n : Int} :
     show ((s.storage.find countRef).bind fun v => some (SVal.view v : U)) = some x ↔ _
     exact find_word)
 
+/-- The value of `isIn[x]`. -/
 theorem eval_isIn {s : State Members Γ} {x : U} {b : Bool} :
     (isInTm (Γ := Γ)).eval (s.push (t := .val .uint) x) = some b ↔
       s.storage.find (isInRef x) = some (.prim (p := .bool) b) := find_word
 
+/-- The value of `list[..]`. -/
 theorem eval_listSeq {s : State Members Γ} {l : List U} :
     (listSeq (Δ := Δ)).eval ρ s = some l ↔
       ∃ v, s.storage.find listRef = some v ∧ words .dyn v = l := by
@@ -57,6 +61,7 @@ theorem eval_listSeq {s : State Members Γ} {l : List U} :
   cases h; cases h'
   exact ⟨v, hv⟩
 
+/-- The invariant is `Counted` of the storage. -/
 theorem membersInv_iff {s : State Members Γ} : membersInv.sat s ρ ↔ Counted s.storage := by
   constructor
   · rintro ⟨h, h'⟩
@@ -105,105 +110,7 @@ theorem counted_init : Counted (Storage.init Members) := by
 
 /-! ## `add` keeps it -/
 
-/-- A run that ends in `Q`, or is out of gas (a push on a full array). -/
-def Safe {C : Contract} {Γ Γ₁ : Ctx} (s : State C Γ) (P : TStep C Γ Γ₁) (Q : State C Γ₁ → Prop) :
-    Prop := Ends s P Q ∨ P s = .error .exhausted
-
-section Safe
-
-variable {C : Contract} {Γ Γ₁ Γ₂ : Ctx} {s : State C Γ}
-
-theorem Safe.modal {P : Prog C Γ Γ₁} {Q : State C Γ₁ → Prop} (h : Safe s P.runC Q)
-    (m : Modality) : m.afterRunTR (fun o => Q o.st) (Prog.run s P) := by
-  rcases h with h | h
-  · exact h.modal m
-  · have e : Prog.run s P = .error .exhausted := by unfold Prog.run; rw [Prog.runR_eq]; exact h
-    rw [e]
-    exact ⟨by cases m <;> trivial, fun h => (nomatch h)⟩
-
-theorem Safe.mono {P : TStep C Γ Γ₁} {Q R : State C Γ₁ → Prop} (h : Safe s P Q)
-    (hq : ∀ t, Q t → R t) : Safe s P R := h.imp_left (·.mono hq)
-
-theorem Safe.seq {P : TStep C Γ Γ₁} {P' : TStep C Γ₁ Γ₂} {Q : State C Γ₂ → Prop}
-    (h : Safe s P fun t => Safe t P' Q) : Safe s (TRun.seq P P') Q := by
-  rcases h with ⟨o, e, h | h⟩ | h
-  · exact .inl (.seq ⟨o, e, h⟩)
-  · refine .inr ?_
-    unfold TRun.seq
-    rw [e]
-    exact congrArg (Except.map _) h
-  · refine .inr ?_
-    unfold TRun.seq
-    rw [h]
-
-theorem Safe.ite {c : Val C Γ .bool} {b : Bool} {h₁ : Ext Γ Γ₁} {h₂ : Ext Γ Γ₂}
-    {P : TStep C Γ Γ₁} {P' : TStep C Γ Γ₂} {Q : State C Γ → Prop} (hc : c.evalT s = .ok b)
-    (h : if b then Safe s P (fun t => Q (t.drop h₁)) else Safe s P' (fun t => Q (t.drop h₂))) :
-    Safe s (TRun.ite c h₁ P h₂ P') Q := by
-  cases b with
-  | true =>
-    exact h.imp (fun h => .ite hc h) fun h => by
-      unfold TRun.ite; rw [hc]; exact congrArg (Except.map _) h
-  | false =>
-    exact h.imp (fun h => .ite hc h) fun h => by
-      unfold TRun.ite; rw [hc]; exact congrArg (Except.map _) h
-
-/-- A call `f(x)` that returns nothing, for what it does to storage. -/
-theorem Safe.callWord {x : Var} {v : Val C Γ .uint} {n : U} {hb : Ext [.val .uint] Γ₁}
-    {body : TStep C [.val .uint] Γ₁} {R : Storage C → Prop} (hv : v.evalT s = .ok n)
-    (h : ∀ t : State C [.val .uint], t.storage = s.storage → TEnv.get .here t.env = n →
-      Safe t body fun u => R u.storage) :
-    Safe s (TRun.call (Args.nil.snoc .uint x v) (.rets .nil) hb body) fun u => R u.storage := by
-  have ha : (Args.nil.snoc .uint x v : Args C Γ _).evalT s =
-      .ok ((n, ()) : TEnv C s.H [.val .uint]) := by
-    simp only [Args.evalT, hv]; rfl
-  refine (h (s.withEnv ((n, ()) : TEnv C s.H [.val .uint])) rfl rfl).imp ?_ ?_
-  · rintro ⟨u, hu, hr⟩
-    have hx : s.H <+: u.st.H := u.ext
-    refine ⟨⟨u.st.withEnv (TEnv.wk hx Γ s.env), hx⟩, ?_, hr⟩
-    unfold TRun.call
-    rw [ha]
-    show (body (s.withEnv ((n, ()) : TEnv C s.H [.val .uint])) >>= _) = _
-    rw [hu]; rfl
-  · intro hu
-    unfold TRun.call
-    rw [ha]
-    show (body (s.withEnv ((n, ()) : TEnv C s.H [.val .uint])) >>= _) = _
-    rw [hu]; rfl
-
-end Safe
-
-/-- A push below the bound. -/
-theorem push_ok {C : Contract} {st : Storage C} {r : SRef C (.ref (.array (.prim .uint)))}
-    {v : SVal (.ref (.array (.prim .uint)))} (hv : st.find r = some v) (x : U) :
-    (st.full r = true) ∨ (st.full r = false ∧ (words .dyn v).length + 1 < 2 ^ 256 ∧
-      ∃ st', st.push r (fun _ => some (.prim x)) = some st') := by
-  cases v with
-  | array e sh hn =>
-    rename_i n
-    have hw : (words .dyn (.array e sh hn) : List U).length = n := by
-      show (e.toList.map _).length = n
-      rw [List.length_map, SVec.length_toList]
-    have hf : st.full r = !decide (n + 1 < 2 ^ 256) := by unfold Storage.full; rw [hv]; rfl
-    rw [hf, hw]
-    by_cases h : n + 1 < 2 ^ 256
-    · refine .inr ⟨by rw [decide_eq_true h]; rfl, h, ?_⟩
-      unfold Storage.push
-      simp only [hv, Option.bind_eq_bind, Option.bind_some, SVal.view_array, dif_pos h]
-      exact Storage.save_of_find hv _
-    · exact .inl (by rw [decide_eq_false h]; rfl)
-
-/-- `x++` at a storage word below the bound. -/
-theorem bumpStore_ok {C : Contract} {Γ : Ctx} {σ : State C Γ} {r : SRef C (.prim .uint)} {n m : U}
-    {st : Storage C} (hn : σ.storage.find r = some (.prim n))
-    (hm : PrimTy.uint.ofInt? (n.1 + 1) = some m) (hs : σ.storage.save r (.prim m) = some st) :
-    bumpStoreT σ .postInc r = .ok (⟨σ.withStorage st, List.prefix_refl _⟩, n) := by
-  have hm : bumpT .postInc .uint (PrimTy.key (p := .uint) (SVal.view (SVal.prim n))) = some m := hm
-  unfold bumpStoreT
-  rw [hn]
-  simp only [TRes.ofOpt, bind, Except.bind, hm, hs]
-  rfl
-
+/-- `add(x)` keeps `Counted`, or is out of gas. -/
 theorem add_safe {s : State Members [.val .uint]} (h : Counted s.storage) :
     Safe s addCall.runC fun t => Counted t.storage := by
   refine .seq (.mono (.callWord rfl fun t ht _ => ?_) fun t h => .inl (.nil h))
@@ -298,10 +205,11 @@ theorem add_safe {s : State Members [.val .uint]} (h : Counted s.storage) :
       rw [List.mem_append, List.mem_singleton]
       exact ⟨.inl, fun h => h.resolve_right (Ne.symm e)⟩
 
+/-- The invariant holds initially. -/
 theorem members_init : membersInv.sat (Δ := []) (State.init Members) () := membersInv_iff.2 counted_init
 
 /-- `addSpec` under both modalities. -/
 theorem add_spec (m : Modality) (s : State Members [.val .uint]) : (addSpec m).sat s () :=
   fun h => ((add_safe (membersInv_iff.1 h)).mono fun _ => membersInv_iff.2).modal m
 
-end Solidity.Examples.SpecCollections
+end Solidity.Examples.SpecCollections.Members
