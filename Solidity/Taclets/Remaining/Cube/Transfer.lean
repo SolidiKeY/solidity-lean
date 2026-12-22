@@ -4,11 +4,12 @@ import Solidity.Taclets.Remaining.Cube.Shift
 /-!
 # A leaf run in its own memory
 
-A leaf that reads and writes only the memory it makes runs from every heap as
-it does from the empty one (`chk_empty`), its identities shifted by the
-objects already there (`Heap.Over`).  `Fml.elemMem` is the test for such a
-leaf: its symbols address memory by array elements, no struct member, and
-hash nothing.
+A leaf that reads and writes only the memory it makes, and runs to `true` from
+the empty heap, does so from every heap (`chk_noMem`), its identities shifted
+by the objects already there (`Heap.Over`).  `Fml.elemMem` is the test for
+such a leaf: it assigns locals, the storage and the memory only, addresses
+memory by array elements, no struct member, and neither hashes nor pushes a
+value.
 -/
 
 namespace Solidity.Taclets.Cube

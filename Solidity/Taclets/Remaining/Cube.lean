@@ -10,24 +10,25 @@ import Solidity.Taclets.Remaining.Cube.MemoryToStorage
 leaves the leaves its closer cannot decide, each `wt(storage) → {U₁} … {Uₙ} φ`
 with the function's own writes and no premise on the old slots:
 
-* `cubeStorageCopyIsDeep` (4): `fdfTarget` after `fdfTarget = fdf` over two
-  cleared rows, `φ` being `fdfTarget[0].length == 1`,
-  `fdfTarget[0][0][0] == 11` past a write to `fdf`, `fdf[1][1][1] == 122` past
-  a write to `fdfTarget`, and `true` after them;
-* `cubeRowCopyIsDeep` (3): `fdf` after `fdf[1] = fdf[0]`, `φ` being
-  `fdf[1].length == 2`, `fdf[1][0][0] == 11` past a write to `fdf[0]`, `true`;
-* `cubeStorageToMemoryIsDeep` (3): `memory` after `copySt(memory, find(storage,
-  fdf))`, `φ` being `m[0][0][0] == 11` past a write to `fdf`,
-  `fdf[1][1][1] == 122` past a write to `m`, `true`;
-* `cubeMemoryToStorageIsDeep` (4): `fdfTarget` after `copyMem(mtSt, memory, m)`
-  over its cleared rows, `φ` being `fdfTarget[1].length == 2`,
-  `fdfTarget[0][0][0] == 11` past a write to `m`, `m[1][1][1] == 122` past a
-  write to `fdfTarget`, `true`.
+* `cubeStorageCopyIsDeep` (4): `fdfTarget = fdf` over a cube deleted and then
+  given two rows, then `fdf[0][0][0] = 99`; `φ` is `fdfTarget[0].length == 1`,
+  `fdfTarget[0][0][0] == 11`, and past `fdfTarget[1][1][1] = 77`
+  `fdf[1][1][1] == 122` and `true`;
+* `cubeRowCopyIsDeep` (3): `fdf[1] = fdf[0]`, two rows over one, then
+  `fdf[0][0][0] = 99`; `φ` is `fdf[1].length == 2`, `fdf[1][0][0] == 11` and
+  `true`;
+* `cubeStorageToMemoryIsDeep` (3): `memory := copySt(memory, find(storage,
+  fdf))`, then `fdf[0][0][0] = 99`; `φ` is `m[0][0][0] == 11`, and past
+  `m[1][1][1] = 77` `fdf[1][1][1] == 122` and `true`;
+* `cubeMemoryToStorageIsDeep` (4): `fdfTarget = copyMem(mtSt, memory, m)` over
+  a cube deleted and then given one row, then `m[0][0][0] = 99`; `φ` is
+  `fdfTarget[1].length == 2`, `fdfTarget[0][0][0] == 11`, and past
+  `fdfTarget[1][1][1] = 77` `m[1][1][1] == 122` and `true`.
 
-The closer stops at two places.  A copy or push over a cleared array of
-arrays exposes slots any earlier run may have left, and its memory laws
-follow a struct's members, not an array's elements.  The helpers under
-`Cube/` serve all four and any nested array:
+The closer stops at two places.  A push or copy over a deleted array of
+arrays exposes slots any earlier run may have left, and its memory laws do
+not follow an identity held in an array's element.  Under `Cube/`, the first
+three modules serve any contract and the last these two variables:
 
 * `Cube/Run.lean` runs a leaf on a state in the kernel, soundly for `holds`;
 * `Cube/Shift.lean` has the deep copies' laws: at every depth, a copy into

@@ -3,8 +3,8 @@ import Solidity.Taclets.Remaining.Cube.Slots
 /-!
 # `cubeMemoryToStorageIsDeep`
 
-`fdfTarget = m` copies a cube, three objects deep in memory, over the old
-rows of a cleared one.  The walk leaves four leaves, one per `assert` and one
+`fdfTarget = m` copies a cube, three objects deep in memory, over one
+deleted and then refilled.  The walk leaves four leaves, one per `assert` and one
 after the last.  They read only the memory they make, so each runs from the
 empty heap (`chk_noMem`), up to `delete fdfTarget` and then from the cases of
 `fdfTarget`'s old slots.

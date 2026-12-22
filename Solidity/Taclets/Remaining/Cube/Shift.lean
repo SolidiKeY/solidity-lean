@@ -226,11 +226,6 @@ theorem MVal.OverL.ofLen_eq {E : Ty} {f : MVal K E → SVal E} {g : MVal H E →
   | _, _ :: _, [], _, _, h => h.elim
   | 0, _ :: _, _ :: _, h, _, _ => absurd h (Nat.succ_ne_zero _)
 
-theorem SVal.array_congr {E : Ty} {l l' : List (SVal E)} (e : l = l') (h : l.length < 2 ^ 256)
-    (h' : l'.length < 2 ^ 256) :
-    SVal.array (SVec.ofList l) .nil h = SVal.array (SVec.ofList l') .nil h' := by
-  subst e; rfl
-
 mutual
 theorem MVal.over_copyAt {k : Heap K} {h : Heap H} (hk : Heap.Over n k h) (m : Nat)
     {ih : (T : Ty) → tyRank T < m → MVal K T → SVal T}
@@ -254,7 +249,7 @@ theorem MVal.over_copyRefAt {k : Heap K} {h : Heap H} (hk : Heap.Over n k h) (m 
   | .array E, _, r, r', e => by
     have := hk.obj r r' e
     rw [MVal.copyRefAt, MVal.copyRefAt]
-    exact SVal.array_congr (MVal.OverL.map_eq (MVal.over_copyAt hk m hi E _) this) _ _
+    exact SVal.array_ofList_congr (MVal.OverL.map_eq (MVal.over_copyAt hk m hi E _) this) _ _
   | .fixed E _, _, r, r', e => by
     have := hk.obj r r' e
     rw [MVal.copyRefAt, MVal.copyRefAt]

@@ -3,7 +3,7 @@ import Solidity.Taclets.Remaining.Cube.Slots
 /-!
 # `cubeStorageCopyIsDeep`
 
-`fdfTarget = fdf` copies a cube over the old rows of a cleared one.  The walk
+`fdfTarget = fdf` copies a cube over one deleted and then refilled.  The walk
 leaves four leaves, one per `assert` and one after the last.  Each runs from
 the cases of `fdf`'s old slots up to `delete fdfTarget`, then from those of
 `fdfTarget`'s.

@@ -136,6 +136,7 @@ theorem chk_sound {Γ : Ctx} (φ : Fml C Γ) : (σ : State C Γ) → (∀ ω, ch
     have e : Vals.cons (LTy.VDen.ofT t v) ω 0 t = LTy.VDen.ofT t v := dif_pos rfl
     rwa [e, ofV_ofT] at h
   | _ => exact fun _ h => Bool.noConfusion (h fun _ t => LTy.vdflt t)
+
 /-- A leaf partway run. -/
 structure Cfg (C : Contract) where
   {Γ : Ctx}
@@ -279,4 +280,5 @@ elab "cube_run " n:num " keep " ts:term,* : tactic => withMainContext do
   let hrun ← mkEqRefl (mkApp2 (mkConst ``Option.some [0]) (mkApp (mkConst ``Cfg) C) d)
   g.assign (mkAppN (mkConst ``Cfg.chk_run) #[C, mkRawNatLit n.getNat, c, d, hrun, new])
   replaceMainGoal [new.mvarId!]
+
 end Solidity.Taclets.Cube
