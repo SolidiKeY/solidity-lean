@@ -98,31 +98,32 @@ theorem checkCuts_valid : (cs : List (Cut C)) → {ψ : Fml C []} → checkCuts 
         (holds_allCtx c.ctx [] (checkCuts_valid cs h.2)) σ (Seq.checkCore_valid (eq_of_beq h.1) σ)
     · cases h
 
-/-- A leaf of the walk, closed at the cuts or left. -/
-def leafCuts (cs : List (Cut C)) {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fml C Γ) :
+/-- A leaf of the walk, closed by `check` or left. -/
+def leafBy (check : Fml C [] → Bool) {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fml C Γ) :
     Option (List (Seq.SLeaf C)) :=
-  if (H.wrap φ).modalFree && checkCuts cs (H.wrap φ) then some [] else some [⟨_, H, φ⟩]
+  if (H.wrap φ).modalFree && check (H.wrap φ) then some [] else some [⟨_, H, φ⟩]
 
-/-- `sol_prove`'s walk with its leaves closed at the cuts `cs`. -/
-def walkCuts (cs : List (Cut C)) (steps : Nat) (φ : Fml C []) : Option (List (Seq.SLeaf C)) :=
-  (Seq.run .all (leafCuts cs) (fun _ _ => false) steps .nil φ steps).map (·.1)
+/-- `sol_prove`'s walk with its leaves closed by `check`. -/
+def walkBy (check : Fml C [] → Bool) (steps : Nat) (φ : Fml C []) : Option (List (Seq.SLeaf C)) :=
+  (Seq.run .all (leafBy check) (fun _ _ => false) steps .nil φ steps).map (·.1)
 
-/-- **A problem whose walk closes every leaf at the cuts is derivable.** -/
-theorem of_walkCuts {cs : List (Cut C)} (steps : Nat) {φ : Fml C []}
-    (h : (walkCuts cs steps φ).any List.isEmpty = true) : Proves C .all [] .nil φ := by
-  unfold walkCuts at h
-  cases hr : Seq.run .all (leafCuts cs) (fun _ _ => false) steps .nil φ steps with
+/-- **A problem whose walk closes every leaf by a sound `check` is derivable.** -/
+theorem of_walkBy {check : Fml C [] → Bool} (hc : ∀ {ψ}, check ψ = true → Fml.Valid ψ)
+    (steps : Nat) {φ : Fml C []} (h : (walkBy check steps φ).any List.isEmpty = true) :
+    Proves C .all [] .nil φ := by
+  unfold walkBy at h
+  cases hr : Seq.run .all (leafBy check) (fun _ _ => false) steps .nil φ steps with
   | none => rw [hr] at h; cases h
   | some r =>
     rw [hr] at h
-    refine Seq.run_sound (P := fun _ => False) (rf := fun _ _ => false) (leaf := leafCuts cs)
+    refine Seq.run_sound (P := fun _ => False) (rf := fun _ _ => false) (leaf := leafBy check)
       ?_ ?_ steps .nil φ steps r.1 r.2 hr ?_
     · intro Γ H φ ls hl hls
-      simp only [leafCuts] at hl
+      simp only [leafBy] at hl
       split at hl
-      · rename_i hc
-        rw [Bool.and_eq_true] at hc
-        exact .closeHolds (checkCuts_valid cs hc.2) hc.1
+      · rename_i hφ
+        rw [Bool.and_eq_true] at hφ
+        exact .closeHolds (hc hφ.2) hφ.1
       · cases hl; exact (hls _ (List.mem_singleton_self _)).elim
     · intros; contradiction
     · intro l hl
@@ -140,7 +141,7 @@ local instance : InContract := ⟨Solkey.Taclets.Storage⟩
 /-- The two cuts: after the block on `balances[1]`, and after the one on `ledger.balances[2]`. -/
 theorem Solkey.Taclets.Storage.storageIndexBitwiseAssign.proved :
     ⊢ Solkey.Taclets.Storage.storageIndexBitwiseAssign.problem :=
-  of_walkCuts (cs := [
+  of_walkBy (checkCuts_valid [
     { writes := 4, mid := dl!{ balances[1] = 10 } },
     { writes := 4, mid := dl!{ balances[1] = 10 ∧ ledger.balances[2] = 10 } }]) 256
     (by decide +kernel)
