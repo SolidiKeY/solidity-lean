@@ -1,17 +1,5 @@
 import Solidity.WordLevel.Words
 
-/-!
-# Word-level pilot: Pass A preserves its relation
-
-On a `Frag` contract and a view with the existing placements
-(`Shrink.LayoutView.Geometric`), a compiled statement runs and keeps `Rel`:
-the typed run's storage is the tree the view reads after the word run.
-
-The view at a state variable reads its slots only (`viewAt`), and distinct
-state variables, and distinct members, occupy distinct slots below `2 ^ 256`
-(`Pos.disjoint`), so a write of one full word changes the tree of the path
-written and no other.
--/
 
 namespace Solidity.WordLevel
 
@@ -21,14 +9,11 @@ open Semantics (structDef)
 
 variable {C : Contract}
 
-/-! ## The view at a slot -/
 
-/-- The full words of the slots from `a`, one per member. -/
 def cellsFrom : List (Name × Ty) → Nat → SlotView → List Tree
   | [], _, _ => []
   | _ :: ds, a, st => .leaf (st (toWord a)).val :: cellsFrom ds (a + 1) st
 
-/-- What the view reads of a pilot type at slot `a`. -/
 def viewAt (T : Ty) (a : Nat) (st : SlotView) : Option Tree :=
   match T with
   | .prim _ => some (.leaf (st (toWord a)).val)
@@ -54,7 +39,6 @@ theorem readFields_words (defs : List (Name × Ty)) (b : Nat) (m : Phys) :
     simp [Nat.add_assoc]
 
 include hg in
-/-- **The view at a state variable reads its slots only.** -/
 theorem rootRead (T : Ty) (a : Nat) (ha : a < 2 ^ 256) (m : Phys) :
     (Ty.layout? T).bind (fun L => V.geometry.read P L ⟨.storage, (toWord a).val, 0⟩ m) =
       viewAt T a m.storage := by
@@ -112,7 +96,6 @@ theorem viewAt_saveSlot (T : Ty) (a : Nat) (st : SlotView) (s w : Roadmap.Word)
       · rfl
     | _ => rfl
 
-/-! ## Positions -/
 
 theorem Pos.eq_of_toNat : ∀ {fs : List (Name × Ty)} {T T' : Ty} (i : Pos fs T) (i' : Pos fs T'),
     i.toNat = i'.toNat → T = T' ∧ HEq i i'
@@ -128,7 +111,6 @@ theorem Pos.toNat_lt : ∀ {fs : List (Name × Ty)} {T : Ty} (i : Pos fs T), i.t
   | _, _, .here => by simp [Pos.toNat]
   | _, _, .there i => by have := Pos.toNat_lt i; simp [Pos.toNat]; omega
 
-/-- The slots used before the end of a position. -/
 def slotSum (fs : List (Name × Ty)) : Nat := (fs.map fun f => Ty.slots f.2).sum
 
 theorem Pos.slot_add_le : ∀ {fs : List (Name × Ty)} {T : Ty} (i : Pos fs T),
@@ -138,7 +120,6 @@ theorem Pos.slot_add_le : ∀ {fs : List (Name × Ty)} {T : Ty} (i : Pos fs T),
     have := Pos.slot_add_le i; simp only [Pos.slot, slotSum, List.map_cons, List.sum_cons] at *
     omega
 
-/-- **Distinct state variables occupy distinct slots.** -/
 theorem Pos.disjoint : ∀ {fs : List (Name × Ty)} {T T' : Ty} (i : Pos fs T) (i' : Pos fs T')
     (k k' : Nat), i.toNat ≠ i'.toNat → k < Ty.slots T → k' < Ty.slots T' →
       i.slot + k ≠ i'.slot + k'
@@ -165,7 +146,6 @@ theorem SFields.at_put_other : ∀ {fs : List (Name × Ty)} {T T' : Ty} (σ : SF
     simp only [Pos.toNat, ne_eq, Nat.add_right_cancel_iff] at h
     exact SFields.at_put_other rest i i' x h
 
-/-! ## A member write -/
 
 theorem leaves_put {p : PrimTy} (v : p.Denote) :
     ∀ {defs : List (Name × Ty)} (fs : SFields defs) (a : Nat) (j : Pos defs (.prim p))
@@ -197,7 +177,6 @@ theorem leaves_put {p : PrimTy} (v : p.Denote) :
     simp only [saveSlot, if_neg hne, h1]
     rfl
 
-/-! ## The relation through the view -/
 
 section geometric
 variable {V : LayoutView} (hg : V.Geometric) (P : Params)
@@ -211,7 +190,6 @@ theorem rel_iff (hb : slotSum C.vars < 2 ^ 256) (σ : Storage C) (m : Phys) :
   simp only [rootLoc]
   rw [rootRead hg P T i.slot (by omega) m]
 
-/-- The slots a path writes. -/
 def TPath.addr {p : PrimTy} : TPath C p → Nat
   | .root i => i.slot
   | .member i j => i.slot + j.toNat
@@ -241,8 +219,6 @@ theorem slots_struct {n : Name} (hp : (structDef n).all (fun f => Ty.isPrim f.2)
   exact slots_words _
 
 include hg in
-/-- **A path write keeps the relation**: the view's write of the value's
-word at the path's location is the typed write. -/
 theorem TPath.write_rel (hf : Frag C) {σ : Storage C} {m : Phys} (h : Rel V.geometry P C σ m)
     {p : PrimTy} (q : TPath C p) (v : p.Denote) :
     V.geometry.write P (.scalar 32) (q.loc V.geometry P) (.leaf (PrimTy.word p v)) m =
@@ -298,9 +274,6 @@ theorem TPath.write_rel (hf : Frag C) {σ : Storage C} {m : Phys} (h : Rel V.geo
         (toWord_inj (by omega) (by omega) he)
 
 include hg in
-/-- **Pass A's statements**: on a `Frag` contract, the translation of a
-typed statement runs, from any locals, to a machine related to the typed
-run's storage. -/
 theorem TStmt.compile_run (hf : Frag C) :
     ∀ (s : TStmt C) (σ : Storage C) (m : Phys) (ls : Nat → Nat),
       Rel V.geometry P C σ m →
