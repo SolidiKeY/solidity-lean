@@ -24,8 +24,8 @@ example (f : String) (args : List RawExpr) : incP (.call f args) = !castLike f :
 example (k : Nat) : castLike (toString (Var.fresh "sp" k)) = false :=
   castLike_fresh "sp" (.inr (.inl rfl)) k
 
-/-! ## The steps, by name (axioms: `propext`, `Quot.sound`, and `Classical.choice`
-for the last two) -/
+/-! ## The steps, by name -/
+
 
 example := @renameStmts_unrollLoops
 example := @lowerBodyLoops_unrollLoops_erase

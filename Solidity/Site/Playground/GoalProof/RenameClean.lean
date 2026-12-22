@@ -1,16 +1,20 @@
 import Solidity.Site.Playground.GoalProof.Commutes
 import Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws.Strings
 
-/-! # Fresh renaming keeps `effAnnFree`, under a source premise on names
+/-! # Renaming an expression keeps it free of effects, given clean keys
 
 Toward `RetryAgreeProof.ObligationsAgree` (plan step `pg2-playground-proof`,
-`Solidity.Goals.playground`; source premise allowed by the answer to Q-2).
-`RawExpr.rename` renames call heads as well as names, and
-`RawExpr.hasIncDec` reads a call head: a cast `uint256(x)`, a `bytesN(x)` or
-the bytes literal is not effectful, any other call is. So renaming a local
-named like a cast can make an annotated `while`'s condition effectful. The
-premise `CleanBinders`: no name the body binds is `castLike`. Fresh names
-(`se3`, `sp0`, `mv7`) are not `castLike` (`castLike_fresh`). -/
+`Solidity.Goals.playground`). `RawExpr.rename` renames call heads as well as
+names, and `RawExpr.hasIncDec` reads a call head: a cast `uint256(x)`, a
+`bytesN(x)` or the bytes literal is not effectful, any other call is. So
+renaming a local named like a cast can make a condition effectful.
+
+Proved here, at the expression level only: `hasIncDec_rename`, renaming by keys
+that are not `castLike` (`KeysClean`) keeps `hasIncDec = false`; and
+`castLike_fresh`, fresh names (`se3`, `sp0`, `mv7`) are not `castLike`. The lift
+to statements (`renameStmts` keeping `effAnnFree`) is not proved here; it needs
+the source condition that no binder is named like a cast, which
+`Goals.playground` does not assume. -/
 
 namespace Solidity.Site.Playground.GoalProof
 
@@ -24,7 +28,8 @@ open Solidity.Correctness.Lowering.Total.FunctionTypeParserLaws
 def castLike (f : String) : Bool :=
   (castTy? f).isSome || f == bytesLitName || (bytesTy? f).isSome
 
-/-- The first character of a name. -/
+/-- The first character of a name. `hd` and `hd_of_startsWith'` repeat
+`RawTypeAgreement/Leaf.lean`'s, whose import would bring 127 more modules. -/
 def hd (s : String) : Option Char := s.data.head?
 
 theorem hd_of_startsWith' {s p : String} {c : Char} (h : s.startsWith p = true)
@@ -120,12 +125,6 @@ theorem hasIncDec_false_iff (e : RawExpr) :
   simp only [Bool.or_eq_false_iff, List.any_eq_false, Bool.not_eq_true]
   constructor <;> rintro ⟨h1, h2⟩ <;> refine ⟨?_, h2⟩ <;> (cases e <;> exact h1)
 
-theorem mapM_id {α β : Type} (g : α → Id β) (l : List α) :
-    Id.run (l.mapM g) = l.map fun a => Id.run (g a) := by
-  induction l with
-  | nil => rfl
-  | cons a l ih => simp only [List.mapM_cons, List.map_cons]; rw [← ih]; rfl
-
 /-- A node with its parts rewritten by `g`. -/
 def mapParts (g : RawExpr → RawExpr) : RawExpr → RawExpr
   | .field a f => .field (g a) f
@@ -148,7 +147,7 @@ theorem mapMFuel_succ_id (f : RawExpr → Id RawExpr) (n : Nat) (e : RawExpr) :
       mapParts (fun a => Id.run (RawExpr.mapMFuel f n a)) (Id.run (f e)) := by
   rw [RawExpr.mapMFuel_succ]
   generalize f e = e'
-  cases e' <;> first | rfl | (simp only [mapParts, ← mapM_id]; rfl)
+  cases e' <;> first | rfl | (simp only [mapParts, ← List.idRun_mapM]; rfl)
 
 theorem incP_mapParts (g : RawExpr → RawExpr) (e : RawExpr) : incP (mapParts g e) = incP e := by
   cases e <;> rfl
