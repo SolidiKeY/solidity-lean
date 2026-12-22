@@ -302,7 +302,7 @@ Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.KnotStableHoist	42947	c06a57018b78f631
 ElabTotal.ModifiedCallbackAssemblyV2	1147	c06a57018b78f631
-ElabTotal.ModifiedCallbackClosureV2	117994	c06a57018b78f631
+ElabTotal.ModifiedCallbackClosureV2	121808	c06a57018b78f631
 ElabTotal.SliceOpenTotal	6426
 ElabTotal.StmtConditional	124795
 ElabTotal.StmtTraceExistence	675988

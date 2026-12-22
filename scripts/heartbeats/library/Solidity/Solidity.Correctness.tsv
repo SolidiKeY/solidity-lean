@@ -24,7 +24,11 @@ Elab.KnotV2	117	c06a57018b78f631
 Elab.KnotV2Assembled	69708
 Elab.ModifiedCallbackAssemblyV2	799	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2	537908	c06a57018b78f631
+Elab.ModifiedCallbackClosureV2.Call	35004	c06a57018b78f631
+Elab.ModifiedCallbackClosureV2.Entry	163949	c06a57018b78f631
+Elab.ModifiedCallbackClosureV2.Hoist	54771	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2.Refine	29808	c06a57018b78f631
+Elab.ModifiedCallbackClosureV2.Stmt	120612	c06a57018b78f631
 Elab.ModifiedCallbackFunctionalV2	189158	c06a57018b78f631
 Elab.Total	819086	c06a57018b78f631
 Elab.UncheckedNegationEntryV2	1260565	c06a57018b78f631
