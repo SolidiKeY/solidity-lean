@@ -15,6 +15,7 @@ const layout = (base, head, changed = {}) =>
 test('stub form', () => {
   assert.deepEqual(stubErrors(stub), []);
   for (const good of ['theorem a : True := sorry', '@[simp]\ntheorem a : True :=\n  sorry', '/-- D -/ theorem a : True := by sorry',
+    '@[simp, instance]\ntheorem a : x.prefix = \u00abdef\u00bb.class := by sorry', 'universe u\nvariable {p : Prop}\n  (h : p)\n\nprivate theorem a : p := sorry',
     'theorem a : f "(x := 1" \'(\' = 1 := by sorry', 'theorem a (x : Nat := 0) : let y := x; y = x := by sorry'])
     assert.deepEqual(stubErrors(file(good)), [], good);
   for (const bad of ['theorem a : True := by\n  have := (sorry : True)\n  exact this',

@@ -159,7 +159,9 @@ test('sorry passes only as the whole proof of a statement-first stub', t => {
   assert.deepEqual(check(stub, valid), [0, '']);
   for (const src of ['theorem a : True := by\n  have := (sorry : True)\n  exact this', 'def a : Nat := sorry',
     'theorem a : (sorry : Prop) := by sorry', 'theorem a : True := by sorry\ntheorem b : True := by sorry',
-    'def P := True\ntheorem a : P := by sorry', 'axiom p : False\ntheorem a : True := by sorry',
+    'def P := True\ntheorem a : P := by sorry', 'def P := True theorem a : P := by sorry',
+    'theorem b : True := trivial theorem a : True := by sorry', 'open Nat def P := True\ntheorem a : P := by sorry',
+    'my_command P\ntheorem a : P := by sorry', 'axiom p : False\ntheorem a : True := by sorry',
     'theorem a : True := sorryAx _ true', 'theorem a : True := by admit', 'theorem a : True := by native_decide']) {
     const [status, stderr] = check(stub, src);
     assert.equal(status, 1, src);
