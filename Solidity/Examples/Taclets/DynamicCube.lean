@@ -52,14 +52,19 @@ theorem copy_then_share_row (M : Mem) (v : SVal Cube) (hR : Cube.mapFree = true)
     (hf (.index (M.cpId v hR) (ArrTy.dyn (E := Row)) i) (.inr fun e => ?_)).trans hr, hx⟩
   subst e; exact Nat.lt_irrefl _ h
 
-/-- `s = m` after `m = v`: the value stored has `v`'s length, cells and words. -/
+/-- `m = v`, then `m` read back as a value (what `s = m` stores): it has `v`'s length, the
+lengths of `v`'s cells, empty ones too, and their words. -/
 theorem copy_round_trip (M : Mem) (v : SVal Cube) (hR : Cube.mapFree = true) :
-    ∃ w, (M.cp v hR).val (.array Row) (M.cpId v hR) = some w ∧
-      ∀ i j k : PrimTy.uint.Denote, i.1.toNat < len v → j.1.toNat < 2 → k.1.toNat < cellLen v i j →
-        cellLen w i j = cellLen v i j ∧ word w i j k = word v i j k := by
-  obtain ⟨w, hw, -, h⟩ := Mem.val_cube (Mem.ln_ref (M := M.cp v hR) ⟨_, M.cpId_is v hR⟩)
-  refine ⟨w, hw, fun i j k hi hj hk => ?_⟩
-  obtain ⟨r, c, l, hr, hc, hl, e, hx⟩ := copy_reads M v hR hi hj hk
-  exact ⟨((h i r j c hr hc).1 l hl).trans e, (h i r j c hr hc).2 k _ hx⟩
+    ∃ w, (M.cp v hR).val (.array Row) (M.cpId v hR) = some w ∧ len w = len v ∧
+      ∀ i j : PrimTy.uint.Denote, i.1.toNat < len v → j.1.toNat < 2 →
+        cellLen w i j = cellLen v i j ∧
+          ∀ k : PrimTy.uint.Denote, k.1.toNat < cellLen v i j → word w i j k = word v i j k := by
+  obtain ⟨w, hw, hl, h⟩ := Mem.val_cube (Mem.ln_ref (M := M.cp v hR) ⟨_, M.cpId_is v hR⟩)
+  have s := M.cp_shows v hR
+  refine ⟨w, hw, hl.trans (M.cp_len v hR), fun i j hi hj => ?_⟩
+  obtain ⟨r, hr⟩ := s.row i hi
+  obtain ⟨c, l, hc, hn, e⟩ := s.cell i r hr j hj
+  exact ⟨((h i r j c hr hc).1 l hn).trans e,
+    fun k hk => (h i r j c hr hc).2 k _ (s.word i r j c hr hc k hk)⟩
 
 end Solidity.Examples.DynamicCube

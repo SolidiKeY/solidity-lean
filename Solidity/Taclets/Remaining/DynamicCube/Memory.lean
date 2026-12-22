@@ -34,13 +34,16 @@ namespace Mem
 /-- The memory of a grown heap. -/
 def ofGrown {H : HTy} (m : Grown H (fun _ => Unit)) : Mem := ⟨m.H', m.heap⟩
 
+/-- The memory as a term reads it: the heap grown by nothing. -/
+def g (M : Mem) : Grown M.H (fun _ => Unit) := ⟨List.prefix_refl _, M.hp, ()⟩
+
 /-- A read, an object as its identity. -/
 def rd (M : Mem) {T : Ty} (a : MAddrT T) : Option (MvT T) :=
-  Grown.readId (⟨List.prefix_refl _, M.hp, ()⟩ : Grown M.H (fun _ => Unit)) a
+  M.g.readId a
 
 /-- A dynamic array's length. -/
 def ln (M : Mem) (E : Ty) (id : Nat) : Option PrimTy.uint.Denote :=
-  Grown.lenId (⟨List.prefix_refl _, M.hp, ()⟩ : Grown M.H (fun _ => Unit)) E id
+  M.g.lenId E id
 
 /-- The object `id` is an `R`. -/
 def Is (M : Mem) (id : Nat) (R : RefTy) : Prop := M.H[id]? = some R
@@ -63,15 +66,14 @@ theorem rd_index {M : Mem} {R : RefTy} {E : Ty} (r : HRef M.H R) (a : ArrTy R E)
   show (((HRef.ofId? M.H R r.id).map _).bind _).map _ = _
   rw [HRef.ofId?_self]; rfl
 
-theorem ln_ref {M : Mem} {E : Ty} (r : HRef M.H (.array E)) : M.ln E r.id = some (M.hp.lenU r) := by
-  show (HRef.ofId? _ _ _).bind _ = _
-  rw [HRef.ofId?_self]; rfl
+theorem ln_ref {M : Mem} {E : Ty} (r : HRef M.H (.array E)) : M.ln E r.id = some (M.hp.lenU r) :=
+  M.g.lenId_ref r
 
 theorem is_of_ln {M : Mem} {E : Ty} {id : Nat} {n : PrimTy.uint.Denote} (h : M.ln E id = some n) :
     M.Is id (.array E) := by
   cases hr : HRef.ofId? M.H (.array E) id with
   | some r => exact is_of_ofId? hr
-  | none => rw [show M.ln E id = none by show (HRef.ofId? _ _ _).bind _ = _; rw [hr]; rfl] at h; cases h
+  | none => rw [show M.ln E id = none by show (HRef.ofId? M.H _ _).bind _ = _; rw [hr]; rfl] at h; cases h
 
 /-- An identity read is an object of its type. -/
 theorem is_of_rd_ref {M : Mem} {R : RefTy} {a : MAddrT (.ref R)} {id : Nat}
@@ -94,9 +96,6 @@ abbrev rdWord (M : Mem) (c : Nat) (k : PrimTy.uint.Denote) : Option PrimTy.uint.
 abbrev lnCell (M : Mem) (c : Nat) : Option PrimTy.uint.Denote := M.ln (.prim .uint) c
 
 /-! ## Writes -/
-
-/-- The memory as a term reads it: the heap grown by nothing. -/
-def g (M : Mem) : Grown M.H (fun _ => Unit) := ⟨List.prefix_refl _, M.hp, ()⟩
 
 /-- A write, where it returns. -/
 def wr (M : Mem) {T : Ty} (a : MAddrT T) (v : MvT T) : Option Mem := (M.g.writeT a v).map ofGrown
@@ -279,6 +278,12 @@ theorem shows_of_mirrors {M : Mem} {n : Nat} (v : SVal Cube) (m : HRef M.H (.arr
 theorem cp_shows (M : Mem) (v : SVal Cube) (hR : Cube.mapFree = true) :
     (M.cp v hR).Shows (M.cpId v hR) v :=
   shows_of_mirrors (M := M.cp v hR) v (v.copyStToM M.hp hR).val (SVal.mirrors_copyStToM M.hp v hR)
+
+/-- The length of a copy, as `ln_ref` reads it. -/
+theorem cp_len (M : Mem) (v : SVal Cube) (hR : Cube.mapFree = true) :
+    ((M.cp v hR).hp.lenU (E := Row) ⟨M.cpId v hR, M.cpId_is v hR⟩).1.toNat = len v := by
+  refine (SVal.copyStToM_array_len M.hp v hR).trans ?_
+  exact (congrArg SVal.lenOf (SVal.findM_nil' v)).symm
 
 /-! The rows of a copy are different objects. -/
 
