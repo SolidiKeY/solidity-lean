@@ -31,6 +31,7 @@ import Solidity.Calculus.DecisionPartialOrSubComplete
 import Solidity.Calculus.DecisionResidue
 import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
+import Solidity.Calculus.GhostState.Syntax
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
 import Solidity.Calculus.LastLine

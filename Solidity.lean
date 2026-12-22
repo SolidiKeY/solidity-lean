@@ -1896,6 +1896,8 @@ import Solidity.Calculus.FlattenTotality
 import Solidity.Calculus.FloorRegion
 import Solidity.Calculus.Fml
 import Solidity.Calculus.FunContract
+import Solidity.Calculus.GhostState.Syntax
+import Solidity.Calculus.GhostState.Types
 import Solidity.Calculus.Graft
 import Solidity.Calculus.HashComplete
 import Solidity.Calculus.HashKinds
