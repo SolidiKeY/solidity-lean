@@ -1,0 +1,26 @@
+[
+  {
+    "id": "M10",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 n = 255; return a << n; } }"
+  },
+  {
+    "id": "M11",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = type(uint256).max; uint256 n = 255; return a >> n; } }"
+  },
+  {
+    "id": "M24",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 2; uint256 b = 3; uint256 k = 7; return mulmod(a, b, k); } }"
+  },
+  {
+    "id": "M25",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 1; uint256 k = 0; return addmod(a, b, k); } }"
+  },
+  {
+    "id": "M29",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (int256) { uint256 a = 2**255; return int256(a); } }"
+  },
+  {
+    "id": "M12",
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (int256) { int256 a = -1; uint256 n = 256; return a >> n; } }"
+  }
+]
