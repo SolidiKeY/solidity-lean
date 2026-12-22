@@ -11,7 +11,7 @@ scripts/ci/restore-lake-artifacts.py); an .olean older than its source is not de
   what still uses dead-modules.txt: `dead_uses` (listed module: the listed ones it needs) and
   `outside_uses` (the same for a module outside Solidity/ that no root needs, as in Bridge/);
 - dead-modules.txt: the Solidity/ modules that neither a census root nor a headline root
-  needs when every kept module stays whole.
+  needs when every kept module (and each one without a source node) stays whole.
 reach.py still supplies the source nodes, roots and accounting; only its lexical edges are
 replaced.
 
@@ -422,12 +422,16 @@ def main():
     g = Graph(nodes, modules, texts, lexical, rows)
     report, unreachable, roots = census(r, g, report, nodes, modules, texts)
     seeds, cone = headline_cone(r, g, nodes, modules, texts, lexical)
-    closed = g.close(roots | seeds, whole_modules=True)
+    # A module with no source node (`export`, `deriving instance`, `run_cmd`) is never judged: it stays.
+    unjudged = {g.context[m] for m, v in modules.items() if not g.bymod[m] and not v['generated_reasons']}
+    closed = g.close(roots | seeds | unjudged, whole_modules=True)
     live = {nodes[i]['module'] for i in g.only_nodes(closed)}
     rest = sorted(m for m in modules if g.bymod[m] and m not in live)
     unused = [m for m in rest if modules[m]['path'].startswith('Solidity/')]
     cone.update(dead_uses=g.uses(unused, set(unused), closed),
                 outside_uses=g.uses([m for m in rest if m not in unused], set(unused), closed))
+    listing = ''.join(m + '\n' for m in unused)
+    cone['dead_modules_sha256'] = hashlib.sha256(listing.encode()).hexdigest()
     args.out.mkdir(parents=True, exist_ok=True)
     for name, data in (('reach.json', report), ('compiled-cone.json', cone)):
         (args.out / name).write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
@@ -437,7 +441,7 @@ def main():
     result = dict(base=base, unreachable_declarations=sum(x['decls'] for x in unreachable),
                   unreachable_modules=len(unreachable), graph={k: v for k, v in report['graph'].items() if k != 'imports_outside_tracked_source'},
                   cone={k: v for k, v in cone.items() if isinstance(v, dict) and not k.endswith('_uses')})
-    (args.out / 'dead-modules.txt').write_text(''.join(m + '\n' for m in unused))
+    (args.out / 'dead-modules.txt').write_text(listing)
     result['dead_modules'] = len(unused)
     checks, failed = slice_check(g, live, args.needed, args.dead)
     print(json.dumps(dict(result, **checks), indent=1))

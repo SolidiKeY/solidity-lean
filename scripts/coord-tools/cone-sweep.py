@@ -31,7 +31,7 @@ Instead of one lane per directory, every step is a rule:
    new message names nothing the old one or master's copy did not; the guard is found by
    its old text.
 """
-import collections, concurrent.futures, glob, json, os, pathlib, re, runpy, subprocess, sys
+import collections, concurrent.futures, glob, hashlib, json, os, pathlib, re, runpy, subprocess, sys
 
 ROOT = pathlib.Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
 os.chdir(ROOT)
@@ -140,7 +140,6 @@ def prune_json(value, dead):
 
 def sha_pinned():
     """JSON files whose SHA-256 a tracked script pins: immutable baselines, never edited."""
-    import hashlib
     pins = set()
     texts = "\n".join(pathlib.Path(p).read_text(errors="ignore") for p in tracked("scripts")
                       if p.endswith((".mjs", ".js", ".py", ".sh")) and os.path.isfile(p))
@@ -354,23 +353,28 @@ def dead_modules(keep=()):
     than the list may use anything it imports)."""
     listed = {m for m in pathlib.Path(DEAD_LIST).read_text().split() if os.path.isfile(path_of(m))}
     run = json.load(open(COMPILED_CONE))
+    if hashlib.sha256(pathlib.Path(DEAD_LIST).read_bytes()).hexdigest() != run["dead_modules_sha256"]:
+        raise SystemExit(f"cone-sweep: {DEAD_LIST} and {COMPILED_CONE} are not from one olean_reach.py run")
     changed = {p for p in subprocess.check_output(
         ["git", "diff", "--name-only", "--no-renames", "--diff-filter=d", run["base"], "--", "*.lean"], text=True).split()
         if not p.startswith(SKIP_PREFIXES) and GENERATED_MARK not in pathlib.Path(p).read_text(errors="ignore")[:2000]}
     todo, kept = [mod_of(p) for p in kept_by_rule(listed) | set(keep)], set()
     todo += [m for uses in run["outside_uses"].values() for m in uses]
-    for p in changed: todo += ({mod_of(p)} | closure(mod_of(p))) & listed
+    newer = set().union(*(({mod_of(p)} | closure(mod_of(p))) & listed for p in changed))
+    todo += newer
     while todo:
         m = todo.pop()
         if m not in kept:
             kept.add(m); todo += run["dead_uses"].get(m, ())
-    print(f"cone-sweep: {len(listed)} listed modules, {len(kept & listed)} kept by rule or used by one kept")
+    print(f"cone-sweep: {len(listed)} listed modules, {len(kept & listed)} kept by rule or used by one kept "
+          f"({len(newer)} imported by the {len(changed)} files changed since {run['base'][:8]})")
     return sorted(path_of(m) for m in listed - kept)
 
 
 def kept_by_rule(listed):
     """Files of the listed modules that must stay although no root needs them: goal and data
-    roots, negative controls, generated files, and what generators, live scripts, ledgers,
+    roots, negative controls, generated files, modules that declare nothing (axiom pins,
+    guards, notation), and what generators, live scripts, ledgers,
     prose or a Lean file outside Solidity/ names."""
     reach = runpy.run_path("docs/audits/direction-tools/reachability/reach.py")
     names = cone_roots() | set(EXTRA_ROOTS) | set(registry_modules())
@@ -380,13 +384,16 @@ def kept_by_rule(listed):
             names |= set(header_imports(p))
     paths = {path_of(m) for m in listed}
     return (paths & {path_of(m) for m in names}) | (paths & script_cited(set(tracked()))) \
-        | {p for p in paths if NEGATIVE.search(p) or reach["generated"](p, pathlib.Path(p).read_text())} \
+        | {p for p in paths if NEGATIVE.search(p) or reach["generated"](p, pathlib.Path(p).read_text())
+           or not reach["DECL"].search(reach["clean"](pathlib.Path(p).read_text()))} \
         | named_outside_lean(sorted(paths))
 
 
 INVENTORIES = (":!*.lean", ":!docs/audits/", ":!docs/module-map*", ":!scripts/axiom-pins/",
                ":!scripts/check-tests-used-routes.json", ":!scripts/tests-inventory.json",
                ":!scripts/g07-axiom-pins.json")
+# The guard here prints every verifier and compiler module; --accept-guards re-pins it.
+LEAN_INVENTORIES = (":!Solidity/Examples/Goals/VerifierPackageIndependent.lean",)
 
 
 def named_outside_lean(paths):
@@ -400,7 +407,7 @@ def named_outside_lean(paths):
         # Lean prose or data naming it (a docstring calling it the active consumer, a test
         # listing module names), not its own file and not an import line.
         short = m.split(".")[-1]
-        hits = subprocess.run(["git", "grep", "-nw", "-e", short, "-e", m, "--", "*.lean", ":!" + p],
+        hits = subprocess.run(["git", "grep", "-nw", "-e", short, "-e", m, "--", "*.lean", ":!" + p, *LEAN_INVENTORIES],
                               capture_output=True, text=True).stdout.splitlines()
         return any(not re.match(r"^[^:]+:\d+:\s*(import|open)\b", h) and not re.search(re.escape(short) + r"\.\w", h)
                    for h in hits)
@@ -422,7 +429,9 @@ def closure(mod):
     if mod not in _CLOSURE:
         _CLOSURE[mod] = set()
         acc = set()
-        for d in header_imports(path_of(mod)) if os.path.isfile(path_of(mod)) else []:
+        # Bridge/ files are imported without that prefix.
+        path = next(filter(os.path.isfile, (path_of(mod), "Bridge/" + path_of(mod))), None)
+        for d in header_imports(path) if path else []:
             acc.add(d); acc |= closure(d)
         _CLOSURE[mod] = acc
     return _CLOSURE[mod]
