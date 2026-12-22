@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {OPS, apply, buildError, compareRow, familyOf, judge, options, segments, table, upstreamOrder} from './run.mjs';
+import {OPS, apply, buildError, compareRow, familyOf, judge, options, runOutcome, segments, table, upstreamOrder} from './run.mjs';
 
 const read = p => readFileSync(new URL('../../../' + p, import.meta.url), 'utf8');
 const mutants = JSON.parse(read('docs/audits/direction-tools/mutation-run/mutants.json'));
@@ -81,7 +81,8 @@ test('every witness names one Ops.lean mutant', () => {
   assert.equal(new Set(witnesses.map(w => w.id)).size, witnesses.length);
   for (const w of witnesses) {
     assert.ok(mutants.some(m => m.id === w.id && m.path === OPS));
-    assert.match(w.program, /contract Generated .*function run\(\)/);
+    assert.match(w.program, /contract Generated \{.*function run\(\).*\}$/);
+    assert.ok(w.generator && [undefined, 'run'].includes(w.via));
   }
 });
 
@@ -98,4 +99,9 @@ test('a build failure names its errors, and a crash stays visible', () => {
     'build failure: error: A.lean:1:2: `rfl` failed');
   assert.match(buildError('error: Lean exited with code 135\nerror: build failed'), /code 135/);
   assert.match(buildError('no such command'), /no such command/);
+});
+
+test('the outcome of #run is a value, a failure or unreadable', () => {
+  assert.deepEqual(['revert\n', 'panic\n', 'ok\nreturns 0\n', 'ok\nreturns -1\n'].map(runOutcome), ['failed', 'failed', '0', '-1']);
+  assert.match(runOutcome('error: unknown identifier'), /^unreadable/);
 });

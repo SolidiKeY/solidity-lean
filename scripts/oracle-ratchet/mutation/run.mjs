@@ -19,7 +19,10 @@
  *   survived  every manifest case ran and none differs;
  *   not-run   build failure, timeout, or a blocked case with no difference elsewhere.
  * `--witnesses` instead replays witnesses.json: each program must agree with solc on the
- * unmutated tree and mismatch on its mutant. */
+ * unmutated tree and mismatch on its mutant. The replay checks for a zero divisor in a guard before
+ * the operator, so a mutant of the operator's own zero case cannot show there; such a witness has
+ * `"via": "run"` and is run by `#run` instead, in the IR evaluation order (the legacy one checks a
+ * modulus first), against solc's IR pipeline, compared on the value or on failing at all. */
 import {execFileSync, spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -97,6 +100,10 @@ export const buildError = output => {
   const errors = String(output).split('\n').filter(l => /^error: /.test(l) && !/^error: (Lean exited with code 1|build failed)$/.test(l));
   return 'build failure: ' + (errors.join('; ') || String(output).slice(-500));
 };
+
+/** The outcome `#run` prints for `run()`: the value returned as a decimal, or `failed`. */
+export const runOutcome = output => /^(revert|panic)\s*$/.test(output) ? 'failed' :
+  /^ok\s+returns (-?\d+)\s*$/.exec(output)?.[1] ?? 'unreadable: ' + output.slice(0, 200);
 
 const cell = s => String(s).replace(/\s+/g, ' ').trim();
 /** The results as tab-separated text, one row per catalogued mutant. */
@@ -196,7 +203,17 @@ async function oracle(tree, compilerPath) {
       }
     }
   }
-  const witness = async (w, work) => ratchet.fuzzRow(w.id, (await differential.evaluateFuzzBatch(
+  const plainRun = async (w, work) => {
+    const file = join(work, w.id + '.lean'), body = /contract Generated (\{.*\})$/.exec(w.program)[1];
+    writeFileSync(file, `import Solidity.Tools.Run\nopen Solidity\ndef Generated : Contract := { contract!${body} with evalOrder := .viaIR }\n#run Generated.run()\n`);
+    const lean = runOutcome(execFileSync('lake', ['env', 'lean', file], {cwd: tree, encoding: 'utf8'}));
+    const solc = await differential.referenceFuzz(differential.prepareFuzz({program: w.program, function: 'run()', args: []}, compile,
+      {viaIR: true, optimizer: false}));
+    require(solc.status === 'observed', w.id + ': ' + solc.reason);
+    const reference = solc.failed ? 'failed' : String(BigInt(solc.returnData));
+    return {id: w.id, observed: /^unreadable/.test(lean) ? 'blocked' : lean === reference ? 'agree' : 'mismatch', lean, reference};
+  };
+  const witness = async (w, work) => w.via === 'run' ? plainRun(w, work) : ratchet.fuzzRow(w.id, (await differential.evaluateFuzzBatch(
     [{family: 'arithmetic', function: 'run()', args: [], program: w.program}], compile, work))[0]);
   return {pins, replay, witness};
 }

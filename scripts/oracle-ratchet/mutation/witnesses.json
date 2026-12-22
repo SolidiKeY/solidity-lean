@@ -6,18 +6,20 @@
   },
   {
     "id": "M04",
-    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 2; uint256 b = 3; return a ** b; } }",
-    "generator": "arithmetic: width 256 more often (now 1 program in 32), with a small base and exponent, so that the checked power fits"
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (int256) { int256 a = 2; uint256 b = 3; return a ** b; } }",
+    "generator": "arithmetic: width 256 more often (now 1 program in 32), with a small int256 base and exponent (a uint256 power is replayed as a loop of products, without this operator)"
   },
   {
     "id": "M05",
     "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 0; return a / b; } }",
-    "generator": "arithmetic: width 256 more often (now 1 program in 32), with a zero divisor"
+    "generator": "none: the replay's own zero-divisor guard fires first; needs a replay through #run (IR order), then arithmetic with a zero divisor",
+    "via": "run"
   },
   {
     "id": "M06",
     "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 0; return a % b; } }",
-    "generator": "arithmetic: width 256 more often (now 1 program in 32), with a zero divisor"
+    "generator": "none: the replay's own zero-divisor guard fires first; needs a replay through #run (IR order), then arithmetic with a zero divisor",
+    "via": "run"
   },
   {
     "id": "M10",
@@ -57,7 +59,8 @@
   {
     "id": "M25",
     "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 1; uint256 k = 0; return addmod(a, b, k); } }",
-    "generator": "arithmetic: addmod and mulmod statements with modulus 0"
+    "generator": "none: the replay's own zero-divisor guard fires first; needs a replay through #run (IR order), then arithmetic with addmod and mulmod by 0",
+    "via": "run"
   },
   {
     "id": "M29",
