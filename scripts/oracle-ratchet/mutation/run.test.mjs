@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {OPS, apply, compareRow, familyOf, judge, options, segments, table, upstreamOrder} from './run.mjs';
+import {OPS, apply, buildError, compareRow, familyOf, judge, options, segments, table, upstreamOrder} from './run.mjs';
 
 const read = p => readFileSync(new URL('../../../' + p, import.meta.url), 'utf8');
 const mutants = JSON.parse(read('docs/audits/direction-tools/mutation-run/mutants.json'));
@@ -91,4 +91,11 @@ test('the scratch worktree stays outside the checkout', () => {
   assert.deepEqual(options([...args, join(tmpdir(), 'x'), '--ids', 'M01,M02']).ids, ['M01', 'M02']);
   assert.throws(() => options([...args, tmpdir(), '--jobs', '0']), /invalid/);
   assert.throws(() => options([...args, tmpdir(), '--bogus']), /unknown or incomplete/);
+});
+
+test('a build failure names its errors, and a crash stays visible', () => {
+  assert.equal(buildError('✖ [1/2] Building A\nerror: A.lean:1:2: `rfl` failed\nerror: Lean exited with code 1\nerror: build failed'),
+    'build failure: error: A.lean:1:2: `rfl` failed');
+  assert.match(buildError('error: Lean exited with code 135\nerror: build failed'), /code 135/);
+  assert.match(buildError('no such command'), /no such command/);
 });

@@ -9,7 +9,8 @@
  * docs/audits/direction-tools/mutation-run/mutants.json, applied by their text in a detached
  * worktree DIR/tree of HEAD (outside the checkout). Cases, generators, row format and pins are
  * those of ../run.mjs and ../manifest.json, imported from that worktree so that they replay its
- * Lean build. The unmutated tree runs first, over every case, and must agree with the manifest.
+ * Lean build. DIR/cache is the run's own Lake artifact cache: a build rewrites files of the shared
+ * cache in place, which kills (SIGBUS) any other run that has them mapped. The unmutated tree runs first, over every case, and must agree with the manifest.
  *
  * Per mutant: rebuild Solidity.Tools.Upstream and Solidity.Tools.SolCases, replay the most
  * relevant part first, and stop at the first case (in replay order; one batch of 16 fuzz cases
@@ -90,6 +91,12 @@ export async function judge(pins, batches, {all = false} = {}) {
 /** The part or generator family of a case id. */
 export const familyOf = id => id.startsWith('fuzz:') ? id.split(':').slice(0, 2).join(':') :
   id.startsWith('finding:') ? 'finding:' + id.slice('finding:'.length).split('-')[0] : 'upstream';
+
+/** What a failed `lake build` says went wrong: its error lines, without the progress output. */
+export const buildError = output => {
+  const errors = String(output).split('\n').filter(l => /^error: /.test(l) && !/^error: (Lean exited with code 1|build failed)$/.test(l));
+  return 'build failure: ' + (errors.join('; ') || String(output).slice(-500));
+};
 
 const cell = s => String(s).replace(/\s+/g, ' ').trim();
 /** The results as tab-separated text, one row per catalogued mutant. */
@@ -204,6 +211,7 @@ export async function main(args) {
   const resultsPath = join(o.out, o.witnesses ? 'witnesses.json' : 'results.json');
   require(!existsSync(resultsPath), 'results exist: ' + resultsPath);
   const witnesses = o.witnesses ? json(join(HERE, 'witnesses.json')) : null;
+  process.env.LAKE_CACHE_DIR = join(o.out, 'cache'); // inherited by every build and replay
   const tree = prepareTree(o.out), ops = join(tree, OPS), original = readFileSync(ops, 'utf8');
   const known = json(join(tree, MUTANTS)).filter(m => m.path === OPS);
   const ids = o.ids ?? (witnesses ?? known).map(m => m.id);
@@ -234,7 +242,7 @@ export async function main(args) {
       writeFileSync(ops, apply(original, m));
       let olean;
       try { olean = build(tree, limit); }
-      catch (e) { result = {verdict: 'not-run', reason: 'build failure: ' + String(e.stdout || e.message).slice(-2000)}; }
+      catch (e) { result = {verdict: 'not-run', reason: buildError(e.stdout || e.message)}; }
       if (!result) {
         require(olean !== pristine, m.id + ': the built Ops.olean is the unmutated one');
         if (witnesses) {
