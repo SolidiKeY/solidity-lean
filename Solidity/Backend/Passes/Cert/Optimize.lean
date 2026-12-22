@@ -11,7 +11,8 @@ import Solidity.Backend.CompilerOptimized
 `compileOptimized` falls back to the unoptimized program when the checked entry
 refuses the optimized one. `compileOptimized_certified` covers both cases: the
 selected code is the output of the chain of `selected` rewrites, and
-`compileOptimized_refines` is what that chain's certificate then gives. As in `Compile.lean`, the selected program must have no `assert`.
+`compileOptimized_refines` is the backward half of that chain's certificate. As in
+`Compile.lean`, the selected program must have no `assert`.
 -/
 namespace Solidity.Backend.Passes.Cert
 
@@ -104,8 +105,8 @@ theorem compileOptimized_certified (n b : Nat) (F : Frag Γ) (P : Solidity.Prog 
     rw [none]
     exact rewriteChain_emits [] _ rfl hc noAssert
 
-/-- What the chain's certificate gives: on a world the selected result admits,
-the original program and the selected code show the same prefix. -/
+/-- The backward half of the chain's certificate: on a world the selected result
+admits, what the selected code shows is below what the original program shows. -/
 theorem compileOptimized_refines (n b : Nat) (F : Frag Γ) (P : Solidity.Prog C Γ Δ)
     {r : OptimizedCompilation b F P} (compiled : compileOptimized n b F P = some r)
     (noAssert : r.program.asserts = false) (e : World C Γ MachineV2)
