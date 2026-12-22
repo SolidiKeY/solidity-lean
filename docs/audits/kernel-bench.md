@@ -161,7 +161,18 @@ on 1 thread and 275 s on 4. The export takes 105 s for 1.4 GB.
 4. **A newer toolchain's kernel** was not measured. It would mean porting
    the repository; nanoda and lean4lean would then work unpatched.
 
-## 5. Reproducing
+## 5. Adopted: no kernel in the editor
+
+The language server's file workers run with `-Ddebug.skipKernelTC=true`
+(`scripts/lean-mcp/bin/lake` for the MCP server, `.vscode/settings.json`
+for VS Code). Measured with the server on RevertData: 144.8 s with the
+kernel, 42.2 s without, and no errors either way. `lake build`, `gate.sh`
+and CI are unchanged, so Lean's C++ kernel still checks every declaration
+before a merge. Kernel-only errors surface there instead of in the editor.
+Lake 4.24's `moreServerOptions` cannot carry this: for modules of a library,
+`lake setup-file` passes the build's `leanOptions` instead.
+
+## 6. Reproducing
 
 ```bash
 KERNELS_INSTALL=1 bash scripts/bench/kernels/setup.sh   # needs cargo

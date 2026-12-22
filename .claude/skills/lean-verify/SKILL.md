@@ -10,6 +10,13 @@ language server, repeat.
 
 ## Checking
 
+- The language server skips the kernel check (`debug.skipKernelTC`, set in
+  `scripts/lean-mcp/bin/lake` and `.vscode/settings.json`): proof-heavy files
+  elaborate about 3x faster, but a kernel-only error (a failing
+  `decide +kernel`, a term the kernel rejects) shows no diagnostic there.
+  `gate.sh per-file FILE` and `lake build` keep the kernel: run one before
+  committing a proof. `SOLIDITY_EDITOR_KERNEL=1` restores the kernel in the
+  MCP server.
 - After each edit: `lean_diagnostic_messages` on that file only,
   `interactive=false`, `severity="error"`, with `start_line`/`end_line` around
   the change (a cascade on a big file returns hundreds of kB).
