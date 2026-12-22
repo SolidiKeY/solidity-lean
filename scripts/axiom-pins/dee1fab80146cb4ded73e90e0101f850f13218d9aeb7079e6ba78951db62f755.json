@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/Remaining/ComposedCallReceiver.lean:Solkey.Taclets.StorageArrays.storageArrayMethodReferencesComposedCallReceiver.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

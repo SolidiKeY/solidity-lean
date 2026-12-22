@@ -17,7 +17,8 @@ open scoped Scoped
 theorem Solkey.Taclets.StorageArrays.storageArrayMethodReferencesComposedCallReceiver.proved :
     ⊢ Solkey.Taclets.StorageArrays.storageArrayMethodReferencesComposedCallReceiver.problem := by
   refine of_leafFmls 256 leafFmls_problem ?_ (by decide +kernel)
-  simp only [tails, List.map_cons, List.map_nil, List.forall_mem_cons]
+  simp only [show List.range 9 = [0, 1, 2, 3, 4, 5, 6, 7, 8] from rfl, List.map_cons, List.map_nil,
+    List.forall_mem_cons]
   exact ⟨valid_of_cut entry_threeRows tail0_valid, valid_of_cut entry_threeRows tail1_valid,
     valid_of_cut entry_threeRows tail2_valid, valid_of_cut entry_threeRows tail3_valid,
     valid_of_cut entry_threeRows tail4_valid, valid_of_cut entry_threeRows tail5_valid,

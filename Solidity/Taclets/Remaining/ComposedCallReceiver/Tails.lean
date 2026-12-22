@@ -6,24 +6,28 @@ import Solidity.Taclets.Remaining.ComposedCallReceiver.Cut
 
 The walk of the body leaves nine leaves: the eight `assert`s and the end.  Each starts
 with the contract's two premises and the three `matrix.push()` (`entry`); what is left
-starts at `delete matrix` (`tail0`, the end, to `tail8`, `assert(i == 1)`).
+starts at `delete matrix` (`tail 0`, the end, to `tail 8`, `assert(i == 1)`).
 -/
 
 namespace Solidity.Taclets.Remaining.ComposedCallReceiver
 
 open Solidity
 
-#cut_leaves 256 5 Solkey.Taclets.StorageArrays.storageArrayMethodReferencesComposedCallReceiver.problem
+/-- The first five entries of every leaf's context. -/
+noncomputable def entry : Hyps Solkey.Taclets.StorageArrays [] [] :=
+  ctxOf (cutLeaf 256 5
+    Solkey.Taclets.StorageArrays.storageArrayMethodReferencesComposedCallReceiver.problem 0)
 
-/-- The leaves behind `entry`, the end first. -/
-def tails : List (Fml Solkey.Taclets.StorageArrays []) :=
-  [tail0, tail1, tail2, tail3, tail4, tail5, tail6, tail7, tail8]
+/-- What is left of the `i`th leaf behind `entry`, the end first. -/
+noncomputable def tail (i : Nat) : Fml Solkey.Taclets.StorageArrays [] :=
+  goalOf (cutLeaf 256 5
+    Solkey.Taclets.StorageArrays.storageArrayMethodReferencesComposedCallReceiver.problem i)
 
 /-- The walk's leaves are the tails behind `entry`. -/
 theorem leafFmls_problem :
     leafFmls 256
       Solkey.Taclets.StorageArrays.storageArrayMethodReferencesComposedCallReceiver.problem =
-        some (tails.map entry.wrap) := by
+        some ((List.range 9).map fun i => entry.wrap (tail i)) := by
   kernel_eq
 
 end Solidity.Taclets.Remaining.ComposedCallReceiver

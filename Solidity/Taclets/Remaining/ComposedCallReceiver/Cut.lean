@@ -66,46 +66,21 @@ def cutAt (n : Nat) : {Γ : Ctx} → Hyps C [] Γ → Fml C Γ → Seq.SLeaf C
     if entries H < n then ⟨_, .allocAll H x A, φ⟩ else cutAt n H (.allocAll x A φ)
   | _, .grow H, φ => if entries H < n then ⟨_, .grow H, φ⟩ else cutAt n H (.grow φ)
 
-/-- The walk's leaves, each cut after `n` entries and quoted. -/
-def quoteCut (steps n : Nat) (c : Lean.Expr) (np : Option Nat) (φ : Fml C []) :
-    Option (List Lean.Expr) :=
-  (leaves steps φ).map (·.map fun l =>
-    let s := cutAt n l.2.1 l.2.2
-    Seq.SLeaf.quote c np s.2.1 s.2.2)
+/-- The `i`th leaf of the walk, cut after `n` entries. -/
+def cutLeaf (steps n : Nat) (φ : Fml C []) (i : Nat) : Seq.SLeaf C :=
+  match (leaves steps φ).bind (·[i]?) with
+  | some l => cutAt n l.2.1 l.2.2
+  | none => ⟨[], .nil, .ff⟩
 
-open Lean Meta Elab Command in
-/-- `#cut_leaves steps n φ`: walks `⊢ φ` and defines `entry`, the first `n` entries of
-every leaf's context, and `tail0`, `tail1`, …, the rest of each leaf.  Nothing is
-trusted: that they are the walk's leaves is for the kernel to check (`leafFmls`). -/
-elab "#cut_leaves " steps:num n:num φ:term:max : command => liftTermElabM do
-  let e ← Term.elabTerm φ none
-  Term.synthesizeSyntheticMVarsNoPostponing
-  let e ← instantiateMVars e
-  let ty ← whnf (← inferType e)
-  let_expr Fml C _ := ty | throwError "#cut_leaves: not a formula: {e}"
-  let some c := C.constName? | throwError "#cut_leaves: the contract is not a named constant"
-  let φe ← Symex.evaluable e
-  let nil := mkApp2 (mkConst ``Hyps.nil) C (ctxE [])
-  let np := toExpr (← Seq.paramCount nil φe)
-  let qTy := mkApp (mkConst ``Option [0]) (mkApp (mkConst ``List [0]) (mkConst ``Expr))
-  let some ls ← unsafe evalExpr (Option (List Expr)) qTy (mkAppN (mkConst ``quoteCut)
-      #[C, toExpr steps.getNat, toExpr n.getNat, quoteConstName c, np, φe])
-    | throwError "#cut_leaves: the walk does not end within {steps.getNat} steps"
-  let define (x : Lean.Name) (type value : Expr) : MetaM Unit := do
-    addAndCompile <| .defnDecl {
-      name := (← getCurrNamespace) ++ x, levelParams := [], type, value
-      hints := .abbrev, safety := .safe }
-  let mut first : Option Expr := none
-  for l in ls, i in [0:ls.length] do
-    let Γ := l.getArg! 2
-    let pr := l.getArg! 3
-    let H := pr.getArg! 2
-    match first with
-    | none =>
-      define `entry (mkApp3 (mkConst ``Hyps) C (ctxE []) Γ) H
-      first := some H
-    | some H' => unless H == H' do throwError "#cut_leaves: the leaves' first entries differ"
-    define (.mkSimple s!"tail{i}") (mkApp2 (mkConst ``Fml) C Γ) (pr.getArg! 3)
+/-- The context a cut leaf keeps, where it binds nothing. -/
+def ctxOf : Seq.SLeaf C → Hyps C [] []
+  | ⟨[], H, _⟩ => H
+  | _ => .nil
+
+/-- The goal of a cut leaf, where its context binds nothing. -/
+def goalOf : Seq.SLeaf C → Fml C []
+  | ⟨[], _, φ⟩ => φ
+  | _ => .ff
 
 open Lean Meta Elab Tactic in
 /-- `kernel_eq`: closes a closed `a = b` by `Eq.refl`, evaluated by the kernel alone, as

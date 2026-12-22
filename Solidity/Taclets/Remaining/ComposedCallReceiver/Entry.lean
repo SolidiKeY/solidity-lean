@@ -20,7 +20,7 @@ local instance : InContract := ⟨Solkey.Taclets.StorageArrays⟩
 def threeRows : Fml Solkey.Taclets.StorageArrays [] := dl!{ 3 <= matrix.length }
 
 /-- The three pushes leave at least three rows. -/
-theorem entry_threeRows : Fml.Valid (entry.wrap threeRows) := by
-  sol_decide
+theorem entry_threeRows : Fml.Valid (entry.wrap threeRows) :=
+  Seq.checkCore_valid (by decide +kernel)
 
 end Solidity.Taclets.Remaining.ComposedCallReceiver

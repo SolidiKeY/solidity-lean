@@ -7,15 +7,15 @@ namespace Solidity.Taclets.Remaining.ComposedCallReceiver
 open Solidity
 
 /-- `assert(i == 1)` -/
-theorem tail8_valid : Fml.Valid (.imp threeRows tail8) := by
-  sol_decide
+theorem tail8_valid : Fml.Valid (.imp threeRows (tail 8)) :=
+  Seq.checkCore_valid (by decide +kernel)
 
 /-- `assert(matrix.length == 1)` -/
-theorem tail7_valid : Fml.Valid (.imp threeRows tail7) := by
-  sol_decide
+theorem tail7_valid : Fml.Valid (.imp threeRows (tail 7)) :=
+  Seq.checkCore_valid (by decide +kernel)
 
 /-- `assert(matrix[0].length == 0)` -/
-theorem tail6_valid : Fml.Valid (.imp threeRows tail6) := by
-  sol_decide
+theorem tail6_valid : Fml.Valid (.imp threeRows (tail 6)) :=
+  Seq.checkCore_valid (by decide +kernel)
 
 end Solidity.Taclets.Remaining.ComposedCallReceiver
