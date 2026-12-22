@@ -496,6 +496,7 @@ import Solidity.Examples.Goals.Plan
 import Solidity.Examples.Goals.Playground
 import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.ProseRatioRuleSound
+import Solidity.Examples.Goals.RecursiveDecreases
 import Solidity.Examples.Goals.ReentrancyShowcase
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SolkeyTaclets
