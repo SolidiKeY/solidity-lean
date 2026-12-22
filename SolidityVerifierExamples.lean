@@ -11,8 +11,11 @@ import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
+import Solidity.Examples.CallFrames.BurnFrom
+import Solidity.Examples.CallFrames.Checks
 import Solidity.Examples.CallFrames.Frames
 import Solidity.Examples.CallFrames.Locations
+import Solidity.Examples.CallFrames.Transfer
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction
@@ -171,6 +174,7 @@ import Solidity.Examples.Goals.DifferentialAgreement
 import Solidity.Examples.Goals.DocHistoryPurged
 import Solidity.Examples.Goals.EditorFeatures
 import Solidity.Examples.Goals.EditorFeaturesProposal
+import Solidity.Examples.Goals.EffectfulCallFrames
 import Solidity.Examples.Goals.ElabTotal
 import Solidity.Examples.Goals.EndCleanup
 import Solidity.Examples.Goals.ExternalCallPatterns
