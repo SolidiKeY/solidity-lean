@@ -175,11 +175,14 @@ structure Tally where
   deriving Inhabited
 
 /-- Run `draw` on at most `cases` draws from `seed`, the size growing to `size`, up to the
-first counterexample. -/
+first counterexample. One generator runs through all draws: `mkStdGen` of neighbouring seeds
+starts with nearly equal numbers, so a generator per draw would repeat its first choice. -/
 def tally (draw : Nat → Gen ModelRes) (seed cases size : Nat) : Tally := Id.run do
   let mut out : Tally := {}
+  let mut g := mkStdGen seed
   for i in [0:cases] do
-    let (r, _) := (draw (1 + i * size / (cases - 1).max 1)).run (mkStdGen (seed * 1000003 + i))
+    let (r, g') := (draw (1 + i * size / (cases - 1).max 1)).run g
+    g := g'
     out := { out with tried := out.tried + 1 }
     match r with
     | .hit tr => return { out with witness := some (s!"case {i}, seed {seed}" :: tr) }

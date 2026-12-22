@@ -1,3 +1,4 @@
+import Solidity.Tools.RefuteFirst.GenSyntax
 import Solidity.Tools.RefuteFirst.Statement
 import Solidity.Syntax.Elab.Stmt
 

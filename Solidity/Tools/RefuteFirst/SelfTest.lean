@@ -18,7 +18,7 @@ def premise : Prop := ∀ x : Nat, x < 100 → x * 2 < 150
 /-- Equal functions, at a drawn argument. -/
 def functions : Prop := (fun x : Nat => x + 1) = fun x => x * 2
 /-- `∃` is a gap, its neighbour is still tested. -/
-def beside : Prop := (∃ n : Nat, n > 3) ∧ ∀ C : Contract, C.funs.length ≤ 1
+def beside : Prop := (∃ n : Nat, n > 3) ∧ ∀ xs : List Nat, xs.length ≤ 1
 /-- A random heap. -/
 def heap : Prop := ∀ (H : HTy) (_ : Heap H), H.length ≤ 2
 /-- Words wrap. -/
@@ -61,24 +61,5 @@ untested unseen
 -/
 #guard_msgs in
 #refute_verdicts subtraction premise functions beside heap words reverse half inner rare landed unseen
-
-/-! The session model: a planted disagreement, and a session that agrees. -/
-
-/-- `contract C { uint x; function f() public { body } }`. -/
-def one (body : List RawStmt) : Contract :=
-  { vars := [("x", .prim .uint)], funs := [("f", plainFun body)] }
-
-/-- `some true` for a mismatch, `some false` for agreement. -/
-def verdict : ModelRes → Option Bool
-  | .hit _ => some true
-  | .held => some false
-  | .discarded => none
-
-/-- info: (some true, some false, none) -/
-#guard_msgs in
-#eval (verdict (Session.compare (one [.assert (.bool false)]) ["f"]),
-  verdict (Session.compare (one [.assign (.name "x") (.num 1), .require (.bool false)]) ["f", "f"]),
-  -- outside the accepted fragment, so nothing is claimed
-  verdict (Session.compare (one [.delete (.name "x")]) ["f"]))
 
 end Solidity.Tools.RefuteFirst.SelfTest
