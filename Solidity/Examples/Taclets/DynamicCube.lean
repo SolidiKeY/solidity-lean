@@ -1,4 +1,5 @@
 import Solidity.Taclets.Remaining.DynamicCube.Memory
+import Solidity.Taclets.Remaining.DynamicCube.Storage
 
 /-! Copies of a dynamic cube (`uint[][2][]`) at work, with the lemmas of
 `Solidity/Taclets/Remaining/DynamicCube/`. -/
@@ -66,5 +67,48 @@ theorem copy_round_trip (M : Mem) (v : SVal Cube) (hR : Cube.mapFree = true) :
   obtain ⟨c, l, hc, hn, e⟩ := s.cell i r hr j hj
   exact ⟨((h i r j c hr hc).1 l hn).trans e,
     fun k hk => (h i r j c hr hc).2 k _ (s.word i r j c hr hc k hk)⟩
+
+/-! ## Storage
+
+`uint[][2][] r;`, a root of any contract, in any storage. -/
+
+section Storage
+
+variable {C : Contract} {r : Name} (hr : C.rootType r = some Cube) {st : Storage C}
+
+/-- `r[i][j][k] = x; r[i][j][k]`: after the assignment the place resolves step by step, and it
+reads `x`. -/
+theorem assign_then_read {i j k : PrimTy.uint.Denote} (x : PrimTy.uint.Denote)
+    (hi : i.1.toNat < len (st.get hr)) (hj : j.1.toNat < 2)
+    (hk : k.1.toNat < cellLen (st.get hr) i j) :
+    ∃ st', st.write (wordRef hr i j k) (.prim x) = some st' ∧
+      st'.atT (.arr .dyn) (SRef.ofRoot r hr) i = some (rowRef hr i) ∧
+      st'.atT (.arr (.fixed (n := 2))) (rowRef hr i) j = some (cellRef hr i j) ∧
+      st'.atT (.arr .dyn) (cellRef hr i j) k = some (wordRef hr i j k) ∧
+      ∃ w : SVal (.prim .uint), st'.find (wordRef hr i j k) = some w ∧ w.view = x := by
+  obtain ⟨st', h, -, hl, hc, hx, -⟩ := write_word hr hk x
+  rw [← hl] at hi
+  rw [← hc] at hk
+  exact ⟨st', h, at_row hr hi, at_cell hr hi hj, at_word hr hk, read_word hr hk hx⟩
+
+/-- `r[i][j][k] = x` leaves the words of every other cell: after it `r[a][b][c]` reads the
+word the cube showed there before. -/
+theorem assign_keeps_other_cell {i j k a b c : PrimTy.uint.Denote} (x : PrimTy.uint.Denote)
+    (hk : k.1.toNat < cellLen (st.get hr) i j) (hc : c.1.toNat < cellLen (st.get hr) a b)
+    (hne : ¬ (i = a ∧ j = b)) :
+    ∃ st', st.write (wordRef hr i j k) (.prim x) = some st' ∧
+      ∃ w : SVal (.prim .uint), st'.find (wordRef hr a b c) = some w ∧
+        w.view = word (st.get hr) a b c := by
+  obtain ⟨st', h, -, -, hl, -, hf⟩ := write_word hr hk x
+  exact ⟨st', h, read_word hr (by rw [hl]; exact hc) (hf a b c fun e => hne ⟨e.1, e.2.1⟩)⟩
+
+/-- `delete r; r.length` is `0`, and another cube root shows what it showed. -/
+theorem delete_empties {r' : Name} (hr' : C.rootType r' = some Cube) (hne : r' ≠ r) :
+    ∃ st', st.delete (SRef.ofRoot r hr) = some st' ∧
+      st'.len (SRef.ofRoot r hr) = some ⟨0, by decide⟩ ∧ (st'.get hr').obs = (st.get hr').obs := by
+  obtain ⟨st', h, ho, hl⟩ := delete_root hr (st := st)
+  exact ⟨st', h, read_len hr hl, ho hr' hne⟩
+
+end Storage
 
 end Solidity.Examples.DynamicCube
