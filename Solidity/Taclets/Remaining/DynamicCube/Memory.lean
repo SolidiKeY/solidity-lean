@@ -48,10 +48,6 @@ def Is (M : Mem) (id : Nat) (R : RefTy) : Prop := M.H[id]? = some R
 theorem Is.lt {M : Mem} {id : Nat} {R : RefTy} (h : M.Is id R) : id < M.H.length :=
   (List.getElem?_eq_some_iff.1 h).1
 
-/-- Objects of different types are different objects. -/
-theorem Is.ne {M : Mem} {x y : Nat} {R S : RefTy} (h : M.Is x R) (h' : M.Is y S) (n : R ≠ S) :
-    x ≠ y := fun e => n (Option.some.inj (h.symm.trans (e ▸ h')))
-
 theorem Is.ref {M : Mem} {id : Nat} {R : RefTy} (h : M.Is id R) :
     HRef.ofId? M.H R id = some ⟨id, h⟩ := dif_pos h
 
@@ -70,17 +66,6 @@ theorem rd_index {M : Mem} {R : RefTy} {E : Ty} (r : HRef M.H R) (a : ArrTy R E)
 theorem ln_ref {M : Mem} {E : Ty} (r : HRef M.H (.array E)) : M.ln E r.id = some (M.hp.lenU r) := by
   show (HRef.ofId? _ _ _).bind _ = _
   rw [HRef.ofId?_self]; rfl
-
-/-- What is read at an index is read in an object of the array's type. -/
-theorem is_of_rd {M : Mem} {R : RefTy} {E : Ty} {id : Nat} {a : ArrTy R E}
-    {i : PrimTy.uint.Denote} {v : MvT E} (h : M.rd (.index id a i) = some v) : M.Is id R := by
-  cases hr : HRef.ofId? M.H R id with
-  | some r => exact is_of_ofId? hr
-  | none =>
-    have : M.rd (.index id a i) = none := by
-      show (((HRef.ofId? M.H R id).map _).bind _).map _ = _
-      rw [hr]; rfl
-    rw [this] at h; cases h
 
 theorem is_of_ln {M : Mem} {E : Ty} {id : Nat} {n : PrimTy.uint.Denote} (h : M.ln E id = some n) :
     M.Is id (.array E) := by
@@ -176,17 +161,11 @@ def cp : Mem := ofGrown (M.g.then (v.copyStToM M.hp hR))
 def cpId : Nat := ((v.copyStToM M.hp hR).val : HRef _ R).id
 
 theorem cpId_is : (M.cp v hR).Is (M.cpId v hR) R := ((v.copyStToM M.hp hR).val : HRef _ R).get?
-theorem cpId_ge : M.H.length ≤ M.cpId v hR := SVal.copyStToM_id_ge M.hp v hR
 
 /-- A copy leaves what was there. -/
 theorem cp_rd {T : Ty} (b : MAddrT T) (h : b.id < M.H.length) :
     (M.cp v hR).rd b = M.rd b :=
   Grown.readFromCopyToStorageFrame M.g v hR b h
-
-theorem cp_is {id : Nat} {S : RefTy} (h : M.Is id S) : (M.cp v hR).Is id S := by
-  obtain ⟨t, ht⟩ := (v.copyStToM M.hp hR).ext
-  show (v.copyStToM M.hp hR).H'[id]? = some S
-  rw [← ht, List.getElem?_append_left h.lt]; exact h
 
 theorem cp_ln {E : Ty} {id : Nat} (h : M.Is id (.array E)) :
     (M.cp v hR).ln E id = M.ln E id := by
