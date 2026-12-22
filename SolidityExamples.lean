@@ -499,6 +499,7 @@ import Solidity.Examples.Goals.ReentrancyShowcase
 import Solidity.Examples.Goals.Shrink
 import Solidity.Examples.Goals.SolkeyTaclets
 import Solidity.Examples.Goals.SoundnessRedTeam
+import Solidity.Examples.Goals.SpecCollections
 import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.SumInvariants
@@ -984,6 +985,11 @@ import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
+import Solidity.Examples.SpecCollections.Contracts
+import Solidity.Examples.SpecCollections.Members
+import Solidity.Examples.SpecCollections.Rules
+import Solidity.Examples.SpecCollections.Runs
+import Solidity.Examples.SpecCollections.Sort
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
