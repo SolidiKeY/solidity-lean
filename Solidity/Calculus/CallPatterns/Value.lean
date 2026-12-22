@@ -3,8 +3,7 @@ import Solidity.Calculus.PaymentWitness
 
 namespace Solidity.CallPatterns
 
-/-- An empty-calldata, full-gas value call with a typed success destination.
-The intrinsic statement already has a printer for the low-level call. -/
+/-- An empty-calldata, full-gas value call with a typed success destination. -/
 structure ValueCall (C : Contract) (Γ : Ctx) where
   success : Idx Γ (.val .bool)
   recipient : Simple C Γ .uint
@@ -28,7 +27,6 @@ def result (call : ValueCall C Γ) (σ : State C Γ) : Out C σ.H Γ :=
   else
     ⟨σ.setLocal call.success (false : Bool), List.prefix_refl _⟩
 
-/-- Exact deterministic execution of the value call. -/
 theorem run (call : ValueCall C Γ) (σ : State C Γ) :
     call.stmt.runR σ = .ok (call.result σ) := by
   change TRun.send call.success (.simple call.recipient) (.simple call.amount) σ = _

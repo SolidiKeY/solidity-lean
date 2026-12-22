@@ -3,16 +3,13 @@ import Solidity.Calculus.CallPatterns.ERC20
 /-!
 # `balanceOf` and token balances
 
-`balanceOf` decodes its `uint256` (`BalanceOf.run`) and needs no premise.
-
 The token's balances are not part of this contract's state, so
 `balanceAccounting` and `noFeeOnTransfer` are assumptions about the token,
 stated on a ghost ledger before and after the move the call's arguments name
 (`SafeCall.move`): the sender is debited the amount, the receiver credited,
 nobody else changes; the receiver is credited the whole amount. The
 conclusions (`TokenMove.mirror_in`, `mirror_out`) follow from them by
-rewriting: what is checked is that each is named in the proof's type and
-that a token breaking one breaks the conclusion (`feeMove`, `Sound.lean`).
+rewriting; a token breaking one breaks the conclusion (`feeMove`, `Sound.lean`).
 -/
 
 namespace Solidity.CallPatterns

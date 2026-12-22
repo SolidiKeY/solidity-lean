@@ -1,9 +1,7 @@
 import Solidity.Calculus.Chains.Strategy
 
 /-!
-# Chains: the steps' proofs and written lines
-
-Proofs of the steps, naming the rule, written lines, past the program. -/
+# Chains: the steps' proofs and written lines -/
 
 namespace Solidity
 
@@ -117,11 +115,9 @@ partial def inactiveProof (A : Expr) : MetaM (Option Expr) := do
     return some (mkAppN (mkConst lem) #[C, Γ, a[2]!, a[3]!, h₁, h₂])
   | _ => return none
 
-/-- The type `Focus C × Fml C Γ`. -/
 def pairTy (C Γ : Expr) : Expr :=
   mkApp2 (mkConst ``Prod [0, 0]) (mkApp (mkConst ``Focus) C) (mkApp2 (mkConst ``Fml) C Γ)
 
-/-- `some (f, B)`. -/
 def someFocus (C Γ f B : Expr) : Expr :=
   mkApp2 (mkConst ``Option.some [0]) (pairTy C Γ)
     (mkApp4 (mkConst ``Prod.mk [0, 0]) (mkApp (mkConst ``Focus) C) (mkApp2 (mkConst ``Fml) C Γ) f B)
