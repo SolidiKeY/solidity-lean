@@ -1,7 +1,5 @@
 import Solidity.Goals.TotalSpecs
 
-/-! `Solidity.Goals.totalFunctionSpecs`, from `TotalSpec/Basic.lean`. -/
-
 namespace Solidity.TotalSpec
 
 open Solidity

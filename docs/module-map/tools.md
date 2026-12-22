@@ -54,6 +54,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
 | `Site/Playground/GoalProof/RenameUnroll.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
 | `Site/Playground/GoalProof/Commutes.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
+| `Site/Playground/GoalProof/RenameClean.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
+| `Site/Playground/GoalProof/RenamePost.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
+| `Site/Playground/GoalProof/ReturnPath.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
+| `Site/Playground/GoalProof/Checks.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
 | `Tools/SmtRefute/Leaf.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
 | `Examples/Tactics/SmtRefute/Leaf.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
 | `Tools/SmtRefute/Replay.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |

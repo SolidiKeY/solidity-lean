@@ -4213,8 +4213,12 @@ import Solidity.Site.Playground
 import Solidity.Site.Playground.Compose
 import Solidity.Site.Playground.CoveredRetry
 import Solidity.Site.Playground.Examples
+import Solidity.Site.Playground.GoalProof.Checks
 import Solidity.Site.Playground.GoalProof.Commutes
+import Solidity.Site.Playground.GoalProof.RenameClean
+import Solidity.Site.Playground.GoalProof.RenamePost
 import Solidity.Site.Playground.GoalProof.RenameUnroll
+import Solidity.Site.Playground.GoalProof.ReturnPath
 import Solidity.Site.Playground.LoopReturn
 import Solidity.Site.Playground.LoopReturnClosed
 import Solidity.Site.Playground.LoopReturnUnroll
@@ -4609,6 +4613,8 @@ import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.Payments.Derived
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
+import Solidity.Taclets.Remaining.ExpressionsBounds
+import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
