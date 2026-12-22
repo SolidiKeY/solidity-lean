@@ -192,6 +192,7 @@ import Solidity.Examples.BenchmarkCorpus.Refutations.WrappedEther
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
+import Solidity.Examples.CallFrames.Frames
 import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
