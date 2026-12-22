@@ -26,11 +26,11 @@ partial def nameLit? (e : Expr) : Option Name :=
   | .const c _ =>
     let args := e.getAppArgs
     if c == ``Name.anonymous && args.isEmpty then some .anonymous
-    else if c == ``Name.str && args.size == 2 then do
+    else if (c == ``Name.str || c == ``Name.mkStr) && args.size == 2 then do
       let .lit (.strVal s) := args[1]! | none
       return .str (← nameLit? args[0]!) s
-    else if c == ``Name.num && args.size == 2 then do
-      return .num (← nameLit? args[0]!) (← args[1]!.nat?)
+    else if (c == ``Name.num || c == ``Name.mkNum) && args.size == 2 then do
+      return .num (← nameLit? args[0]!) (← args[1]!.nat? <|> args[1]!.rawNatLit?)
     else if (c == ``Name.mkSimple || (``Name).isPrefixOf c && c.getString!.startsWith "mkStr") && !args.isEmpty then
       args.foldlM (init := .anonymous) fun n a =>
         match a with
@@ -76,13 +76,26 @@ unsafe def usesOf (ci : ConstantInfo) : NameSet :=
     | _ => pure ()
   (go.run {}).2.names
 
+/-- Output parameters of every class: an instance may fire before anything mentions them. -/
+abbrev OutParams := NameMap (Array Nat)
+
 /-- What a term must mention before an instance or rewrite rule of this type can fire: the
-constants of the conclusion, or of its left side when it is an equation. -/
-unsafe def triggerOf (type : Expr) : NameSet :=
+constants of the conclusion, or of its left side (right side when `inv`) when it is an equation.
+A conjunction gives several rules, so it demands nothing. -/
+unsafe def triggerOf (outs : OutParams) (type : Expr) (inv := false) : NameSet :=
   let c := type.getForallBody.consumeMData
-  let c := if (c.isAppOfArity ``Eq 3 || c.isAppOfArity ``Iff 2) then c.appFn!.appArg!
-    else if c.isAppOfArity ``HEq 4 then c.appFn!.appFn!.appArg! else c
-  ((visit c).run {}).2.names
+  if c.isAppOfArity ``And 2 then {} else
+  let side (l r : Expr) := #[if inv then r else l]
+  let args := c.getAppArgs
+  let parts := if c.isAppOfArity ``Eq 3 then side args[1]! args[2]!
+    else if c.isAppOfArity ``Iff 2 then side args[0]! args[1]!
+    else if c.isAppOfArity ``HEq 4 then side args[1]! args[3]!
+    else match c.getAppFn with
+      | .const n _ =>
+        let out := (outs.find? n).getD #[]
+        #[c.getAppFn] ++ (args.mapIdx fun i a => (i, a)).filterMap fun (i, a) => if out.contains i then none else some a
+      | _ => #[c]
+  (((parts.forM visit)).run {}).2.names
 
 /-- Literal tokens that every source text parsed by a `ParserDescr` contains. -/
 partial def atoms (e : Expr) : Array String :=
@@ -118,7 +131,7 @@ def inert : List Name := [
   `Lean.attributeExtension, `Lean.Meta.funIndInfoExt, `Lean.matchPatternAttr,
   `Lean.Compiler.specializeAttr, `Lean.Compiler.nospecializeAttr, `Lean.classExtension,
   `Lean.exportAttr, `Lean.Elab.PartialFixpoint.eqnInfoExt, `Lean.Meta.Simp.simprocDeclExt,
-  `Lean.Meta.coeExt, `Solidity.Goal.goalExt, `Solidity.GoalPins.pinExt,
+  `Lean.Meta.coeExt, `Solidity.GoalPins.pinExt,
   `Solidity.Seq.MemoryReplay.rigidFunctions]
 
 /-- Last components of private extension names treated like `inert`. -/
@@ -135,6 +148,13 @@ def keyedAttributes : List Name := [
 def combinators : List Name := [
   `Lean.PrettyPrinter.mkCombinatorFormatterAttribute, `Lean.PrettyPrinter.mkCombinatorParenthesizerAttribute]
 
+/-- The entry layout of `Solidity/Tools/Goal.lean`, repeated so that this module imports only `Lean`. -/
+structure GoalEntry where
+  decl : Name
+  proof : Name
+  deps : Array Name
+  plan : Option String
+
 /-- A registration: `kind`, the declaration it makes available, and the names that must all be
 in use before it can act (`none`: unknown here, so it acts wherever it is imported). -/
 structure Registration where
@@ -146,9 +166,9 @@ def unscoped {α} : ScopedEnvExtension.Entry α → α
   | .global a => a
   | .scoped _ a => a
 
-unsafe def registrations (types : NameMap Expr) (ext : Name) (es : Array EnvExtensionEntry) :
+unsafe def registrations (outs : OutParams) (types : NameMap Expr) (ext : Name) (es : Array EnvExtensionEntry) :
     Option (Array Registration) :=
-  let typed (n : Name) := (types.find? n).map triggerOf
+  let typed (n : Name) := (types.find? n).map (triggerOf outs)
   let one (n : Name) := some (({} : NameSet).insert n)
   let keyed (kind : String) := (unsafeCast es : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)).map
     fun e => let e := unscoped e; { kind, decl := e.declName, trigger := one e.key }
@@ -170,7 +190,12 @@ unsafe def registrations (types : NameMap Expr) (ext : Name) (es : Array EnvExte
   else if ext == `Lean.Compiler.implementedByAttr then
     some <| pairs.map fun (d, impl) => { kind := "implemented_by", decl := impl, trigger := one d }
   else if ext == `Lean.regularInitAttr then
-    some <| pairs.map fun (d, _) => { kind := "init", decl := d, trigger := none }
+    some <| pairs.flatMap fun (d, init) =>  -- an anonymous parameter: `d` runs itself
+      let self : Registration := { kind := "init", decl := d, trigger := none }
+      if init.isAnonymous then #[self] else #[self, { kind := "init", decl := init, trigger := one d }]
+  else if ext == `Solidity.Goal.goalExt then
+    some <| (unsafeCast es : Array GoalEntry).flatMap fun g =>
+      (#[g.proof] ++ g.deps).map fun n => { kind := "goal", decl := n, trigger := one g.decl }
   else if inert.contains ext || inertPrivate.contains ext.getString! then
     some #[]
   else if ext == `Solidity.eqnsAttr then
@@ -182,12 +207,12 @@ unsafe def registrations (types : NameMap Expr) (ext : Name) (es : Array EnvExte
   else none
 
 /-- `simp` and `simproc` sets carry the user's attribute name, so they are recognised by the caller. -/
-unsafe def simpRegistrations (types : NameMap Expr) (es : Array EnvExtensionEntry) : Array Registration :=
+unsafe def simpRegistrations (outs : OutParams) (types : NameMap Expr) (es : Array EnvExtensionEntry) : Array Registration :=
   (unsafeCast es : Array (ScopedEnvExtension.Entry Meta.SimpEntry)).filterMap fun e =>
     match unscoped e with
     | .thm t =>
       match t.origin with
-      | .decl n _ _ => some { kind := "simp", decl := n, trigger := (types.find? n).map triggerOf }
+      | .decl n _ inv => some { kind := "simp", decl := n, trigger := (types.find? n).map (triggerOf outs · inv) }
       | _ => none
     | _ => none  -- unfolding `f` needs `f` in the goal already
 
@@ -200,7 +225,7 @@ def kindOf : ConstantInfo → String
   | .opaqueInfo _ => "opaque" | .quotInfo _ => "quot" | .inductInfo _ => "inductive"
   | .ctorInfo _ => "constructor" | .recInfo _ => "recursor"
 
-unsafe def moduleRow (known : Std.HashSet Name) (simpSets : NameSet) (simprocSets : NameSet)
+unsafe def moduleRow (outs : OutParams) (known : Std.HashSet Name) (simpSets : NameSet) (simprocSets : NameSet)
     (module : String) (data : ModuleData) : Json := Id.run do
   let show' (s : NameSet) := toJson (s.toArray.filter known.contains |>.map (·.toString (escape := false)))
   let mut ranges : NameMap DeclarationRanges := {}
@@ -223,9 +248,9 @@ unsafe def moduleRow (known : Std.HashSet Name) (simpSets : NameSet) (simprocSet
   let mut undecoded := #[]
   for (ext, es) in data.entries do
     if es.isEmpty then continue
-    let rs? := if simpSets.contains ext then some (simpRegistrations types es)
+    let rs? := if simpSets.contains ext then some (simpRegistrations outs types es)
       else if simprocSets.contains ext then some (simprocRegistrations es)
-      else registrations types ext es
+      else registrations outs types ext es
     match rs? with
     | some rs => regs := regs ++ rs
     | none => undecoded := undecoded.push (ext, es.size)
@@ -243,16 +268,24 @@ unsafe def run (args : List String) : IO UInt32 := do
     return (← IO.FS.lines f).filterMap fun l =>
       match l.splitOn "\t" with | [m, p] => some (m, p) | _ => none
   let mut known : Std.HashSet Name := {}
+  let mut outs : OutParams := {}
+  let classes (data : ModuleData) := data.entries.foldl (init := #[]) fun acc (ext, es) =>
+    if ext == `Lean.classExtension then acc ++ (unsafeCast es : Array ClassEntry) else acc
+  -- Classes of the toolchain have output parameters too (`GetElem`, `HAdd`, `MonadExcept`).
+  for p in ← (System.FilePath.walkDir ((← findSysroot) / "lib" / "lean")) do
+    if p.extension == some "olean" then
+      for c in classes (← readModuleData p).1 do outs := outs.insert c.name c.outParams
   for (_, p) in ← entries all do
     let (data, _) ← readModuleData p
     for n in data.constNames do known := known.insert n
+    for c in classes data do outs := outs.insert c.name c.outParams
   let simpSets : NameSet := sets.foldl (fun s n => s.insert n.toName) (NameSet.empty.insert `Lean.Meta.simpExtension)
   let simprocSets : NameSet := sets.foldl (fun s n => s.insert (n ++ "_proc").toName)
     (NameSet.empty.insert `Lean.Meta.Simp.simprocExtension)
   let h ← IO.FS.Handle.mk out .write
   for (m, p) in ← entries shard do
     let (data, _) ← readModuleData p
-    h.putStrLn (moduleRow known simpSets simprocSets m data).compress
+    h.putStrLn (moduleRow outs known simpSets simprocSets m data).compress
   return 0
 
 end Solidity.OleanGraph

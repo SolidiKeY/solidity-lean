@@ -2,11 +2,12 @@
 """The reachability census of reach.py on the compiled declaration graph.
 
     olean_reach.py [--base REV] [--out DIR] [--needed FILE] [--dead FILE] [--jobs N]
+                   [--partial]
 
 Needs a build of REV (default HEAD) in .lake/build (after a cache fetch, run
-scripts/ci/restore-lake-artifacts.py). Writes, under --out (default .lake/olean-graph):
-- reach.json, unreachable.csv: reach.py's formats;
-- cone.json: the headline cone (variant B roots of reach.py --cone) by declaration;
+scripts/ci/restore-lake-artifacts.py); an .olean older than its source is not detected. Writes, under --out (default .lake/olean-graph):
+- reach.json, unreachable.csv: reach.py's formats, `graph` describing the compiled graph;
+- compiled-cone.json: the headline cone (variant B roots of reach.py --cone) by declaration;
 - dead-modules.txt: the Solidity/ modules that neither a census root nor a headline root
   needs when every kept module stays whole.
 reach.py still supplies the source nodes, roots and accounting; only its lexical edges are
@@ -208,7 +209,9 @@ class Graph:
     def resolve(self, m, name):
         """Vertices of `name` as seen from `m`. Names declared twice keep every visible home."""
         homes = self.byname.get(name, ())
-        if len(homes) > 1: homes = [h for h in homes if h in self.imports[m]]
+        if len(homes) > 1:
+            homes = [h for h in homes if h in self.imports[m]]
+            self.stats['ambiguous_names'] += len(homes) > 1
         return [(h, self.home[h, name]) for h in homes]
 
     def use(self, m, source, name):
@@ -321,8 +324,9 @@ def census(r, g, report, nodes, modules, texts):
                                'A registration is taken to act when everything it matches is reachable; it may not.',
                                'Namespaces that `open` needs and options set by `set_option` are not tracked.',
                                'No reachability fraction proves code removable; the build decides.'],
-                  graph=dict(nodes=len(nodes), vertices=len(g.edges), edges=sum(map(len, g.edges)), rules=len(g.rules),
-                             compiled_modules=len(g.rows), **dict(sorted(g.stats.items())),
+                  graph=dict(nodes=len(nodes), vertices=len(g.edges), candidate_edges=sum(map(len, g.edges)),
+                             ambiguous_token_sites=g.stats['ambiguous_names'], rules=len(g.rules),
+                             compiled_modules=len(g.rows), **{k: v for k, v in sorted(g.stats.items()) if k != 'ambiguous_names'},
                              undecoded_extensions=dict(sorted(g.undecoded.items())),
                              imports_outside_tracked_source=report['graph']['imports_outside_tracked_source']),
                   lexical=partitions(*strict), implicit_sensitivity=partitions(*implicit))
@@ -394,6 +398,7 @@ def main():
     ap.add_argument('--base', default='HEAD'); ap.add_argument('--out', type=Path, default=WORK)
     ap.add_argument('--needed'); ap.add_argument('--dead')
     ap.add_argument('--jobs', type=int, default=min(4, os.cpu_count() or 1))
+    ap.add_argument('--partial', action='store_true', help='accept Solidity/ modules without an .olean (lexical edges)')
     args = ap.parse_args()
     base = subprocess.check_output(['git', '-C', ROOT, 'rev-parse', args.base + '^{commit}'], text=True).strip()
     if subprocess.run(['git', '-C', ROOT, 'diff', '--quiet', base, '--', '*.lean']).returncode:
@@ -402,11 +407,15 @@ def main():
     started = start_export(args.jobs, (p.read_text() for p in (ROOT / 'Solidity').rglob('*.lean')))
     report, _, nodes, modules, texts, _, lexical = r.build()
     rows = finish_export(started, modules)
+    missing = [m for m, v in modules.items() if v['path'].startswith('Solidity/') and m not in rows]
+    if missing and not args.partial:
+        raise SystemExit('olean_reach: %d Solidity/ modules have no .olean (build them, or --partial): %s'
+                         % (len(missing), ' '.join(missing[:5])))
     g = Graph(nodes, modules, texts, lexical, rows)
     report, unreachable, roots = census(r, g, report, nodes, modules, texts)
     seeds, cone = headline_cone(r, g, nodes, modules, texts, lexical)
     args.out.mkdir(parents=True, exist_ok=True)
-    for name, data in (('reach.json', report), ('cone.json', cone)):
+    for name, data in (('reach.json', report), ('compiled-cone.json', cone)):
         (args.out / name).write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
     with (args.out / 'unreachable.csv').open('w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=['module', 'decls', 'lines', 'last_touched', 'generated', 'path'], lineterminator='\n')

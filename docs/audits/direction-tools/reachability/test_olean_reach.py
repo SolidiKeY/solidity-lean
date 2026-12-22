@@ -35,7 +35,9 @@ def viaQuotedName : Nat := 8
 def quoted : Lean.Name := ``viaQuotedName
 def unused : Nat := viaUnfold
 theorem viaRw (n : Nat) (h : n = 0) : n + 0 = 0 := by rw [h]
-initialize started : IO.Ref Nat ← IO.mkRef 0
+def viaInit : Nat := 9
+initialize started : IO.Ref Nat ←
+  IO.mkRef viaInit
 def matched : Nat → Nat | 0 => 1 | _ => 0
 end Fix
 '''
@@ -55,7 +57,7 @@ def nodes_of(module, text):
     out = []
     for k, line in enumerate(text.splitlines(), 1):
         words = line.replace('@[simp] ', '').split()
-        if not words or words[0] in ('import', 'namespace', 'end', 'initialize'): continue
+        if not words or words[0] in ('import', 'namespace', 'end', 'initialize', 'IO.mkRef'): continue
         named = words[0] not in ('example', 'macro', 'notation')
         out.append(dict(module=module, name=words[1] if named else '@command%d' % k,
                         kind=words[0] if named else 'command', start=k, lines=1))
@@ -104,6 +106,8 @@ class Fixture(unittest.TestCase):
     def test_quoted_name(self): self.assertIn('viaQuotedName', self.reached('root₃', registrations=False))
     def test_example_source_reference(self): self.assertIn('viaUnfold', self.reached('command', registrations=False))
     def test_simp_argument(self): self.assertIn('viaSimpArg', self.reached('root₄', registrations=False))
+
+    def test_initializer_body(self): self.assertIn('viaInit', self.reached('root₁'))
 
     def test_instances(self):
         seen = self.reached('root₅')
