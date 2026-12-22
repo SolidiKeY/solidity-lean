@@ -4613,6 +4613,15 @@ import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.Payments.Derived
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
+import Solidity.Taclets.Remaining.Cube
+import Solidity.Taclets.Remaining.Cube.MemoryToStorage
+import Solidity.Taclets.Remaining.Cube.RowCopy
+import Solidity.Taclets.Remaining.Cube.Run
+import Solidity.Taclets.Remaining.Cube.Shift
+import Solidity.Taclets.Remaining.Cube.Slots
+import Solidity.Taclets.Remaining.Cube.StorageCopy
+import Solidity.Taclets.Remaining.Cube.StorageToMemory
+import Solidity.Taclets.Remaining.Cube.Transfer
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
