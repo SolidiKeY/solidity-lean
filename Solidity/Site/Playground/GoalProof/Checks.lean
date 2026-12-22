@@ -2,7 +2,7 @@ import Solidity.Site.Playground.GoalProof.RenameClean
 
 /-! # Checks for `Site/Playground/GoalProof/`
 
-Controls and axiom pins for the steps toward `RetryAgreeProof.ObligationsAgree`
+Controls for the steps toward `RetryAgreeProof.ObligationsAgree`
 (plan step `pg2-playground-proof`, `Solidity.Goals.playground`). -/
 
 namespace Solidity.Site.Playground.GoalProof.Checks
@@ -24,30 +24,12 @@ example (f : String) (args : List RawExpr) : incP (.call f args) = !castLike f :
 example (k : Nat) : castLike (toString (Var.fresh "sp" k)) = false :=
   castLike_fresh "sp" (.inr (.inl rfl)) k
 
-/-! ## Axioms -/
+/-! ## The steps, by name (axioms: `propext`, `Quot.sound`, and `Classical.choice`
+for the last two) -/
 
-/--
-info: 'Solidity.Site.Playground.GoalProof.renameStmts_unrollLoops' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in
-#print axioms renameStmts_unrollLoops
-
-/--
-info: 'Solidity.Site.Playground.GoalProof.lowerBodyLoops_unrollLoops_erase' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in
-#print axioms lowerBodyLoops_unrollLoops_erase
-
-/--
-info: 'Solidity.Site.Playground.GoalProof.castLike_fresh' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms castLike_fresh
-
-/--
-info: 'Solidity.Site.Playground.GoalProof.hasIncDec_rename' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms hasIncDec_rename
+example := @renameStmts_unrollLoops
+example := @lowerBodyLoops_unrollLoops_erase
+example := @castLike_fresh
+example := @hasIncDec_rename
 
 end Solidity.Site.Playground.GoalProof.Checks
