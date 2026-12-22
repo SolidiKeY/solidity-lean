@@ -16,6 +16,9 @@
 # Ordinary explicit sparse registration retains its roots-only behavior; native
 # certificate admission requires a complete checkout and a working Lean scan.
 #
+# The pinned module inventory of `Solidity/Examples/Goals/VerifierPackageIndependent.lean`
+# is a function of the same tree: only that block is rewritten, the rest of the file is not.
+#
 # Exit 0 = roots up to date (or rewritten), 1 = --check found a stale root,
 # 2 = invalid input or another error.
 set -euo pipefail
@@ -163,14 +166,42 @@ def header_imports(module):
         out += found[1].split("--")[0].split()
     return out
 
-def split_roots(roots):
+def classification():
     # Into a file: node's process.exit drops piped output beyond 64 KiB.
     with tempfile.TemporaryFile("w+") as listing:
         run = subprocess.run(["node", SPLIT_CLASSIFIER, "--json"],
                              stdout=listing, stderr=subprocess.PIPE, text=True)
         if run.returncode not in (0, 1): raise ValueError("verifier-package-imports.mjs failed: " + run.stderr)
         listing.seek(0)
-        verifier = set(json.load(listing)["verifier"])
+        return json.load(listing)
+
+# The `#guard_msgs` block of this example pins the dump Lean computes from its own reader
+# (`dumpOf`); the text written here comes from the separate classifier, so a build still
+# compares the two.
+INVENTORY = "Solidity/Examples/Goals/VerifierPackageIndependent.lean"
+INVENTORY_BLOCK = re.compile(r"(?<=^/--\n)(?:[<=>|]{7}[^\n]*\n)*info: verifier .*?(?=^-/\n#guard_msgs \(pass warning)", re.M | re.S)
+
+def inventory_groups(names):
+    groups = {}
+    for name in names:
+        parent, _, leaf = name.rpartition(".")
+        groups.setdefault(parent or "(top)", []).append(leaf)
+    return [parent + ": " + " ".join(sorted(groups[parent])) for parent in sorted(groups)]
+
+def inventory(have):
+    # `have` with its inventory block regenerated from the working tree, roots included.
+    found = classification()
+    verifier, compiler = found["verifier"], found["compilerModules"]
+    edges = sorted(parent + " -> " + child for parent, child in found["crossingEdges"])
+    want = "\n".join([f"info: verifier {len(verifier)}", *inventory_groups(verifier),
+                      f"compiler {len(compiler)}", *inventory_groups(compiler),
+                      f"crossings {len(edges)}", *edges]) + "\n"
+    text, count = INVENTORY_BLOCK.subn(lambda _: want, have)
+    if count != 1: raise ValueError(f"{INVENTORY}: expected one inventory block, found {count}")
+    return text
+
+def split_roots(roots):
+    verifier = set(classification()["verifier"])
     out = []
     for root, source, inside in SPLIT_ROOTS:
         part = {m for m in roots[source] if (m in verifier) == inside}
@@ -258,6 +289,14 @@ def main():
             # Same-directory replacement is atomic; current files retain bytes,
             # inode and timestamps. Do not truncate a reader's generated file.
             atomic_write(path, want)
+    # After the roots are written: root modules are members of the inventory too.
+    path = pathlib.Path(INVENTORY)
+    if not sparse and path.is_file() and pathlib.Path(SPLIT_CLASSIFIER).is_file():
+        have = path.read_text()
+        want = inventory(have)
+        if have != want:
+            if check: stale=1; print(f"{INVENTORY}: stale module inventory")
+            else: atomic_write(path, want)
     if stale: print("register: stale roots; run scripts/coord-tools/register.sh",file=sys.stderr)
     return stale
 prepared = None
