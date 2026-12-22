@@ -32,27 +32,25 @@ def optimizerStages (Γ Δ : Ctx) : List (Rewrite C Γ Δ) :=
 def optimizerRounds (n : Nat) (Γ Δ : Ctx) : List (Rewrite C Γ Δ) :=
   (List.replicate n (optimizerStages Γ Δ)).flatten
 
-theorem rewritten_eq : ∀ (rs : List (Rewrite C Γ Δ)) (p : Source C Γ Δ),
-    rewritten rs p = { p with prog := Pass.pipeline (rs.map Rewrite.run) p.prog }
-  | [], _ => rfl
-  | r :: rs, p => rewritten_eq rs (r.source p)
-
-theorem optimizerRounds_run : ∀ n : Nat,
-    Pass.pipeline ((optimizerRounds (C := C) n Γ Δ).map Rewrite.run) =
-      Prog.optimize n
-  | 0 => rfl
-  | n + 1 => by
-    have ih := optimizerRounds_run n
-    simp only [optimizerRounds] at ih
-    have order : (optimizerStages (C := C) Γ Δ).map Rewrite.run = stages Γ Δ := rfl
-    simp only [optimizerRounds, List.replicate_succ, List.flatten_cons, List.map_append,
-      Pass.pipeline_append, ih, order]
-    rfl
-
 /-- The rounds rewrite the program to `Prog.optimize n`. -/
 theorem rewritten_rounds (n : Nat) (p : Source C Γ Δ) :
     rewritten (optimizerRounds n Γ Δ) p = { p with prog := p.prog.optimize n } := by
-  rw [rewritten_eq, optimizerRounds_run]
+  have chain (rs : List (Rewrite C Γ Δ)) : ∀ p : Source C Γ Δ,
+      rewritten rs p = { p with prog := Pass.pipeline (rs.map Rewrite.run) p.prog } := by
+    induction rs with
+    | nil => exact fun _ => rfl
+    | cons r rs ih => exact fun p => ih (r.source p)
+  have rounds : Pass.pipeline ((optimizerRounds (C := C) n Γ Δ).map Rewrite.run) =
+      Prog.optimize n := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      simp only [optimizerRounds] at ih
+      have order : (optimizerStages (C := C) Γ Δ).map Rewrite.run = stages Γ Δ := rfl
+      simp only [optimizerRounds, List.replicate_succ, List.flatten_cons, List.map_append,
+        Pass.pipeline_append, ih, order]
+      rfl
+  rw [chain, rounds]
 
 /-- A chain's output at an input whose rewritten program is `P` compiled to
 `r`: `r`'s code, lifted, for the worlds `r` admits. -/
@@ -66,7 +64,7 @@ theorem rewriteChain_emits (rs : List (Rewrite C Γ Δ)) (p : Source C Γ Δ) {b
     rw [eq]
     exact ⟨by rw [compiled]; rfl, noAssert⟩
   refine ⟨(rewriteChain rs).dom p compiles, ?_⟩
-  rw [rewriteChain_run rs p _ compiles]
+  rw [(rewriteChain_run rs).1 p _ compiles]
   revert compiles
   rw [eq]
   intro compiles
@@ -117,7 +115,7 @@ theorem compileOptimized_refines (n b : Nat) (F : Frag Γ) (P : Solidity.Prog C 
   obtain ⟨h, code, admits⟩ := compileOptimized_certified n b F P compiled noAssert
   obtain ⟨_, _, _, below⟩ := (rewriteChain _).certs.cert.back _ h e () trivial trivial
     ((admits e.toBase).mpr input)
-  rw [rewriteChain_envAbs] at below
+  rw [(rewriteChain_run _).2] at below
   rw [← code]
   exact below
 

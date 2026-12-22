@@ -17,21 +17,19 @@ def PassList.append {a b c : Behaviour} : PassList a b → PassList b c → Pass
   | .nil _, ys => ys
   | .cons head tail, ys => .cons head (tail.append ys)
 
-/-- The fold of two lists in turn maps environments through both folds. -/
-theorem PassList.fold_append_envAbs {a b c : Behaviour} :
+/-- The fold of two lists in turn maps environments through both folds and has
+the composed bound. -/
+theorem PassList.fold_append {a b c : Behaviour} :
     ∀ (xs : PassList a b) (ys : PassList b c) (e : c.Env),
-      (xs.append ys).fold.envAbs e = xs.fold.envAbs (ys.fold.envAbs e)
-  | .nil _, _, _ => rfl
-  | .cons head tail, ys, e => congrArg head.envAbs (fold_append_envAbs tail ys e)
-
-/-- The fold of two lists in turn has the composed bound. -/
-theorem PassList.fold_append_need {a b c : Behaviour} :
-    ∀ (xs : PassList a b) (ys : PassList b c) (e : c.Env) (r : a.Res),
-      (xs.append ys).fold.need e r = ys.fold.need e (xs.fold.need (ys.fold.envAbs e) r)
-  | .nil _, _, _, _ => rfl
-  | .cons head tail, ys, e, r => by
+      (xs.append ys).fold.envAbs e = xs.fold.envAbs (ys.fold.envAbs e) ∧
+        ∀ r : a.Res, (xs.append ys).fold.need e r =
+          ys.fold.need e (xs.fold.need (ys.fold.envAbs e) r)
+  | .nil _, _, _ => ⟨rfl, fun _ => rfl⟩
+  | .cons head tail, ys, e => by
+    obtain ⟨env, need⟩ := fold_append tail ys e
+    refine ⟨congrArg head.envAbs env, fun r => ?_⟩
     change (tail.append ys).fold.need e (head.need ((tail.append ys).fold.envAbs e) r) = _
-    rw [fold_append_need tail ys, fold_append_envAbs tail ys]
+    rw [need, env]
     rfl
 
 namespace CertList
@@ -44,22 +42,19 @@ def passes {A B : Lang Event Outcome} {π : Pass A B} :
   | .cons head tail closed, p, h =>
     .cons (cert_adapter _ head p h _ rfl) (tail.passes _ (closed p h))
 
-theorem passes_envAbs {A B : Lang Event Outcome} {π : Pass A B} :
+/-- The `PassList` fold has the pass's environment map and the `Cert.comp`
+fold's bound. -/
+theorem passes_fold {A B : Lang Event Outcome} {π : Pass A B} :
     ∀ (l : CertList π) (p : A.Prog) (h : π.Dom p) (e : B.Env),
-      (l.passes p h).fold.envAbs e = π.envAbs e
-  | .one _, _, _, _ => rfl
-  | .cons (π₁ := π₁) _ tail closed, _, h, e =>
-    congrArg π₁.envAbs (passes_envAbs tail _ (closed _ h) e)
-
-/-- The `PassList` fold's bound is the `Cert.comp` fold's. -/
-theorem passes_need {A B : Lang Event Outcome} {π : Pass A B} :
-    ∀ (l : CertList π) (p : A.Prog) (h : π.Dom p) (e : B.Env) (r : A.Res),
-      (l.passes p h).fold.need e r = l.cert.need p h e r
-  | .one _, _, _, _, _ => rfl
-  | .cons (π₁ := π₁) head tail closed, p, h, e, r => by
+      (l.passes p h).fold.envAbs e = π.envAbs e ∧
+        ∀ r : A.Res, (l.passes p h).fold.need e r = l.cert.need p h e r
+  | .one _, _, _, _ => ⟨rfl, fun _ => rfl⟩
+  | .cons (π₁ := π₁) head tail closed, p, h, e => by
+    obtain ⟨env, need⟩ := passes_fold tail (π₁.run p h) (closed p h) e
+    refine ⟨congrArg π₁.envAbs env, fun r => ?_⟩
     change (tail.passes (π₁.run p h) (closed p h)).fold.need e
       (head.need p h ((tail.passes (π₁.run p h) (closed p h)).fold.envAbs e) r) = _
-    rw [passes_need tail, passes_envAbs tail]
+    rw [need, env]
     rfl
 
 end CertList
@@ -90,12 +85,13 @@ theorem certPipeline_fold (e : V.lang.Env) (r : S.lang.Res) :
   let last := execution_adapter execution _ art artifact
   let middle := l.passes _ (dom (lowering.lower source.resolved source.wellFormed
     source.inProfile art))
-  refine ⟨(PassList.fold_append_envAbs (.cons first middle) (.cons last (.nil _)) e).trans
-    (congrArg first.envAbs (CertList.passes_envAbs l _ _ (last.envAbs e))),
-    (PassList.fold_append_need (.cons first middle) (.cons last (.nil _)) e r).trans ?_⟩
+  obtain ⟨env, need⟩ := PassList.fold_append (.cons first middle) (.cons last (.nil _)) e
+  obtain ⟨midEnv, midNeed⟩ := CertList.passes_fold l _ (dom (lowering.lower source.resolved
+    source.wellFormed source.inProfile art)) (last.envAbs e)
+  refine ⟨env.trans (congrArg first.envAbs midEnv), (need r).trans ?_⟩
   change last.need e (middle.fold.need (last.envAbs e)
     (first.need (middle.fold.envAbs (last.envAbs e)) r)) = _
-  rw [CertList.passes_need, CertList.passes_envAbs]
+  rw [midNeed, midEnv]
   rfl
 
 end Pipeline

@@ -23,30 +23,29 @@ open Solidity.Semantics (IntrinsicSession.spec)
 
 variable {C : Contract} {Γ Δ : Ctx}
 
-/-- A frame shows no deployment. -/
-theorem targetPrefix_no_deploy (self : Fin W) (k : Nat) (o : OutV2) :
-    ∀ s v a x t, Event.deploy s v a x t ∉ (P1LangV2.targetPrefix self k o).events := by
-  have calls (cs : List CallRec) :
-      ∀ s v a x t, Event.deploy s v a x t ∉ P1LangV2.eventsAfter self k cs := by
-    intro s v a x t mem
-    simp only [P1LangV2.eventsAfter, List.mem_flatten, List.mem_map] at mem
-    obtain ⟨_, ⟨r, _, rfl⟩, mem⟩ := mem
-    simp only [P1LangV2.callEvents, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at mem
-  cases o with
-  | ok m s => cases s <;> exact calls _
-  | ret m d => exact calls _
-  | revert cs d => exact calls _
-  | fault => exact fun _ _ _ _ _ mem => (List.not_mem_nil mem).elim
-
 /-- A compilation into frame code forces the source to show no deployment. -/
 theorem compilation_no_deploy {I : IntrinsicSpec} (c : Roadmap.Compilation I (machineV2 C Γ))
     (w : I.World) (e : I.lang.Env) (r : I.lang.Res) (allowed : I.lang.Allowed e)
     (admissible : I.lang.Admissible r) (forward : I.lang.Forward (I.ofWorld w) e r)
     (guard : I.lang.Guard (I.ofWorld w) e r) :
     ∀ s v a x t, Event.deploy s v a x t ∉ (I.lang.sem (I.ofWorld w) e r).events := by
+  -- A frame shows no deployment.
+  have calls (self : Fin W) (k : Nat) (cs : List CallRec) :
+      ∀ s v a x t, Event.deploy s v a x t ∉ P1LangV2.eventsAfter self k cs := by
+    intro s v a x t mem
+    simp only [P1LangV2.eventsAfter, List.mem_flatten, List.mem_map] at mem
+    obtain ⟨_, ⟨r, _, rfl⟩, mem⟩ := mem
+    simp only [P1LangV2.callEvents, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq] at mem
+  have silent (self : Fin W) (k : Nat) (o : OutV2) :
+      ∀ s v a x t, Event.deploy s v a x t ∉ (P1LangV2.targetPrefix self k o).events := by
+    cases o with
+    | ok m s => cases s <;> exact calls _ _ _
+    | ret m d => exact calls _ _ _
+    | revert cs d => exact calls _ _ _
+    | fault => exact fun _ _ _ _ _ mem => (List.not_mem_nil mem).elim
   obtain ⟨e', allowed', rfl⟩ := c.cert.envOnto e allowed
   have below := (c.cert.need_ok _ (c.dom w) e' r allowed' admissible forward guard).2.2.2
-  exact fun s v a x t mem => targetPrefix_no_deploy _ _ _ s v a x t (below.1.subset mem)
+  exact fun s v a x t mem => silent _ _ _ s v a x t (below.1.subset mem)
 
 /-- **No certified compilation of the concrete sessions into frame code.** The
 witness is an input without contracts, whose deployment reverts and hashes

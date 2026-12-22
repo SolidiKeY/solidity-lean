@@ -90,18 +90,15 @@ noncomputable def rewriteChain : (rs : List (Rewrite C Γ Δ)) → RewriteChain 
       .cons (rewriteCert r rs) rest.certs fun p h => rest.dom (r.source p) h, fun _ h => h⟩
 
 /-- The chain emits the checked entry's code for the rewritten program, lifted,
-for the worlds the entry admits. -/
-theorem rewriteChain_run : ∀ (rs : List (Rewrite C Γ Δ)) (p : Source C Γ Δ)
-    (h : (rewriteChain rs).pass.Dom p) (compiles : (rewritten rs p).Compiles),
-    (rewriteChain rs).pass.run p h =
-      ⟨lift ((rewritten rs p).result compiles).code, (rewritten rs p).Admits⟩
-  | [], _, _, _ => rfl
-  | r :: rs, p, h, compiles =>
-    rewriteChain_run rs (r.source p) ((rewriteChain rs).dom _ h) compiles
-
-theorem rewriteChain_envAbs : ∀ (rs : List (Rewrite C Γ Δ)) (e : World C Γ MachineV2),
-    (rewriteChain rs).pass.envAbs e = e.toBase
-  | [], _ => rfl
-  | _ :: rs, e => rewriteChain_envAbs rs e
+for the worlds the entry admits, and reads a version-2 world as its core world. -/
+theorem rewriteChain_run : ∀ rs : List (Rewrite C Γ Δ),
+    (∀ (p : Source C Γ Δ) (h : (rewriteChain rs).pass.Dom p) (compiles : (rewritten rs p).Compiles),
+      (rewriteChain rs).pass.run p h =
+        ⟨lift ((rewritten rs p).result compiles).code, (rewritten rs p).Admits⟩) ∧
+    ∀ e : World C Γ MachineV2, (rewriteChain rs).pass.envAbs e = e.toBase
+  | [] => ⟨fun _ _ _ => rfl, fun _ => rfl⟩
+  | r :: rs => ⟨fun p h compiles =>
+      (rewriteChain_run rs).1 (r.source p) ((rewriteChain rs).dom _ h) compiles,
+    (rewriteChain_run rs).2⟩
 
 end Solidity.Backend.Passes.Cert
