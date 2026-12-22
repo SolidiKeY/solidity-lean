@@ -65,11 +65,6 @@ theorem is_of_ofId? {M : Mem} {id : Nat} {R : RefTy} {r : HRef M.H R}
   have e := HRef.id_of_ofId? h
   subst e; exact r.get?
 
-theorem ofGrown_rd {H : HTy} (m : Grown H (fun _ => Unit)) {T : Ty} (a : MAddrT T) :
-    (ofGrown m).rd a = m.readId a := rfl
-theorem ofGrown_ln {H : HTy} (m : Grown H (fun _ => Unit)) (E : Ty) (id : Nat) :
-    (ofGrown m).ln E id = m.lenId E id := rfl
-
 theorem rd_index {M : Mem} {R : RefTy} {E : Ty} (r : HRef M.H R) (a : ArrTy R E)
     (i : PrimTy.uint.Denote) :
     M.rd (.index r.id a i) =

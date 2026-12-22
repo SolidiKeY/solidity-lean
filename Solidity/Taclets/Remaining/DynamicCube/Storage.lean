@@ -13,8 +13,6 @@ variable {C : Contract}
 
 /-! ## Observations of a cube -/
 
-theorem len_eq (v : SVal Cube) : len v = v.obs.len .nil := rfl
-
 theorem find_cell_len (o : TVal Cube) (i j : PrimTy.uint.Denote) :
     (o.find (.at i (.atF j .nil)) : TVal Cell).len .nil = o.len (.at i (.atF j .nil)) := by
   simp only [Obs.find_len, ObsLoc.app_path, Path.append_at, Path.append_atF, Path.append_nil]
@@ -434,16 +432,7 @@ theorem push_cell {st' : Storage C} {i j : PrimTy.uint.Denote}
       ∀ a b c, c.1.toNat < cellLen (st.get hr) a b → word (st'.get hr) a b c = word (st.get hr) a b c := by
   have := save_root hr (Storage.obs_push_slot h)
   refine ⟨this.2, cell_push (cellLen_lt _ _ _) (x := (SVal.dflt (.prim .uint)).obs) ?_⟩
-  rw [this.1, find_ref,
-    extendA_prim]
-
-/-- `r[i][j].push(x)`: only that the array of rows keeps its length is asked for. -/
-theorem push_cell_val {st' : Storage C} {i j : PrimTy.uint.Denote} {x : SVal (.prim .uint)}
-    (h : st.push (cellRef hr i j) (fun _ => some x) = some st') :
-    len (st'.get hr) = len (st.get hr) := by
-  have := save_root hr (Storage.obs_push h)
-  refine (cell_push (cellLen_lt _ _ _) (x := x.obs) (i := i) (j := j) ?_).1
-  rw [this.1, find_ref]
+  rw [this.1, find_ref, extendA_prim]
 
 /-- What another root shows is kept. -/
 theorem Others.keep {st' : Storage C} {r' : Name} (h : Others st st' r') (hne : r ≠ r') :
