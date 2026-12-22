@@ -253,6 +253,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/DecisionGapArrayNegatives.lean` | [decision-gap-foundations.md](calculus.d/decision-gap-foundations.md) |  |
 | `Examples/DecisionGapVoidBinder.lean` | [decision-gap-foundations.md](calculus.d/decision-gap-foundations.md) |  |
 | `Calculus/DecisionResidue.lean` | [decision-residue.md](calculus.d/decision-residue.md) |  |
+| `Calculus/TotalRecursion/Basic.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
+| `Calculus/TotalRecursion/Unroll.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
 | `Calculus/LeafExport/Reads.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/State.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/Tactic.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
