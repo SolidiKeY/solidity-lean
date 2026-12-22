@@ -1,9 +1,8 @@
 import Solidity.Solkey.Taclets.StorageArrays
 
 /-! `taclets/StorageArrays.sol` derived by `⊢`: the slow walk, apart so the other parts
-check fast.  Upstream changed this body from `TestSuite.sol`'s, which Lean refuted
-(`Solidity/TestSuite/Refuted.lean`): it now first pushes two rows and deletes the matrix,
-and is derived (about 4 min). -/
+check fast (about 4 min); unlike `TestSuite.sol`'s refuted body
+(`Solidity/TestSuite/Refuted.lean`), it first pushes two rows and deletes the matrix. -/
 
 open Solidity
 open scoped Scoped

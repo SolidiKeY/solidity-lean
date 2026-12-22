@@ -1,14 +1,10 @@
 import Solidity.Taclets.Common.Settled
 import Solidity.Taclets.Payments.Derived
 
-/-!
-# solkey's `taclets/Payments.sol`, settled
-
-Every obligation of `Solkey.Taclets.Payments.problems` is derived
+/-! Every obligation of `Solkey.Taclets.Payments.problems` is derived
 (`Derived.lean`), none refuted: the `Payments` conjunct of
 `Solidity.Goals.solkeyTacletsDerived`, chained in the order of `problems`. `sendDiscardedResult` has no obligation: the import marks it
-unsupported (`Solidity/Solkey/Taclets/Payments.lean`).
--/
+unsupported (`Solidity/Solkey/Taclets/Payments.lean`). -/
 
 namespace Solidity.Taclets.Payments
 

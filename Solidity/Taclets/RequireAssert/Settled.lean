@@ -1,13 +1,9 @@
 import Solidity.Taclets.Common.Settled
 import Solidity.Taclets.RequireAssert.Derived
 
-/-!
-# solkey's `taclets/RequireAssert.sol`, settled
-
-Every obligation of `Solkey.Taclets.RequireAssert.problems` is derived
+/-! Every obligation of `Solkey.Taclets.RequireAssert.problems` is derived
 (`Derived.lean`), none refuted: the `RequireAssert` conjunct of
-`Solidity.Goals.solkeyTacletsDerived`, chained in the order of `problems`.
--/
+`Solidity.Goals.solkeyTacletsDerived`, chained in the order of `problems`. -/
 
 namespace Solidity.Taclets.RequireAssert
 
