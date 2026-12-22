@@ -41,11 +41,16 @@ class DataGoal (p : Prop) where
   /-- What must be committed first. -/
   data : String
 
+/-- A proposition a hook tests as one, so it is not split into its conjuncts. -/
+class Whole (p : Prop) : Prop
+
 /-- How hard to look. -/
 structure Budget where
   seed : Nat := 1
   cases : Nat := 300
   size : Nat := 6
+  /-- Only this conjunct, counted from 0. -/
+  part : Option Nat := none
   deriving Inhabited
 
 /-- What testing one conjunct showed. -/
@@ -213,11 +218,11 @@ def testPart (e : Expr) (b : Budget) : MetaM (Array Part) := do
       catch err => pure { part with gaps := gaps.push s!"not executable: {(← err.toMessageData.toString).take 300}" }
   return out.push part
 
-/-- The conjuncts of a statement, definitions unfolded to reach them. A proposition with a
-probe or a model of its own is kept whole. -/
+/-- The conjuncts of a statement, definitions unfolded to reach them. A `Whole` proposition, and
+one with a probe, is kept whole. -/
 partial def conjuncts (e : Expr) (fuel : Nat := 16) : MetaM (Array Expr) := do
   let e := e.consumeMData.headBeta
-  if (← instance? ``Probe #[e]).isSome then return #[e]
+  if (← instance? ``Probe #[e]).isSome || (← instance? ``Whole #[e]).isSome then return #[e]
   if let (``And, #[p, q]) := e.getAppFnArgs then
     return (← conjuncts p fuel) ++ (← conjuncts q fuel)
   let .succ fuel := fuel | return #[e]
@@ -272,11 +277,25 @@ def refuteFirst (decl : Lean.Name) (b : Budget) : MetaM Report := do
   if let some (.defnInfo d) := (← getEnv).find? decl then
     if d.value.isConstOf ``Solidity.Goal.Unstated then
       return { goal := decl, data, parts := #[{ statement := "Unstated", gaps := #["the goal has no statement yet"] }] }
-  let parts ← (← conjuncts e).flatMapM (testPart · b)
+  let es ← conjuncts e
+  let es ← match b.part with
+    | none => pure es
+    | some k => match es[k]? with
+      | some x => pure #[x]
+      | none => throwError "#refute_first: {decl} has {es.size} conjuncts, no number {k}"
+  -- each conjunct has the default heartbeats of its own
+  let parts ← es.flatMapM fun x => withCurrHeartbeats (testPart x b)
   return { goal := decl, data, parts }
 
-/-- An option of `#refute_first`: `(cases := 500)`, `(seed := 7)` or `(size := 4)`. -/
+/-- An option of `#refute_first`: `(cases := 500)`, `(seed := 7)`, `(size := 4)`, or
+`(part := 0)`, only the first conjunct. -/
 syntax refuteOption := " (" ident " := " num ")"
+
+open Command in
+/-- `#refute_parts g`: the number of conjuncts of `g`, for `(part := k)`. -/
+elab "#refute_parts " id:ident : command => do
+  let n ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
+  logInfo m!"parts {(← liftTermElabM (conjuncts (mkConst n))).size}"
 
 open Command in
 /-- `#refute_first g₁ … gₙ (cases := c) (seed := s) (size := k)`: test each named proposition;
@@ -289,7 +308,8 @@ elab "#refute_first " j:(&"json ")? ids:ident+ os:refuteOption* : command => do
     | `cases => b := { b with cases := k }
     | `seed => b := { b with seed := k }
     | `size => b := { b with size := k }
-    | x => throwErrorAt o "#refute_first: no option {x}; there are cases, seed and size"
+    | `part => b := { b with part := some k }
+    | x => throwErrorAt o "#refute_first: no option {x}; there are cases, seed, size and part"
   for id in ids do
     let n ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
     let r ← liftTermElabM (refuteFirst n b)
