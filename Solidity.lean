@@ -4588,6 +4588,11 @@ import Solidity.Taclets.EvaluationOrder.Derived1
 import Solidity.Taclets.EvaluationOrder.Derived2
 import Solidity.Taclets.EvaluationOrder.Report
 import Solidity.Taclets.EvaluationOrder.Settled
+import Solidity.Taclets.Expressions.Derived1
+import Solidity.Taclets.Expressions.Derived2
+import Solidity.Taclets.Expressions.Derived3
+import Solidity.Taclets.Expressions.Refuted
+import Solidity.Taclets.Expressions.Report
 import Solidity.Taclets.Loops.Derived1
 import Solidity.Taclets.Loops.Derived2
 import Solidity.Taclets.Loops.Refuted
@@ -4609,6 +4614,11 @@ import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
+import Solidity.Taclets.Storage.Derived1
+import Solidity.Taclets.Storage.Derived2
+import Solidity.Taclets.Storage.Derived3
+import Solidity.Taclets.Storage.DerivedSpec
+import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.StorageArrays.Derived1
 import Solidity.Taclets.StorageArrays.Derived2
 import Solidity.Taclets.StorageArrays.Derived3
