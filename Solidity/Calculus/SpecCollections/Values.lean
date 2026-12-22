@@ -1,7 +1,7 @@
 /-!
 # Finite collections as values
 
-What the sorts of `Calculus/SpecCollections/Term.lean` denote: a sequence is a
+What the sorts of specification collections denote: a sequence is a
 `List`, a multiset (`MSet`) a list up to order, a set (`FSet`) a multiset that
 holds nothing twice, a map (`FMap`) a finite domain and a value at each key of
 it.  Equality is extensional for each (`MSet.ext`, `FSet.ext`, `FMap.ext`), and
