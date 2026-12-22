@@ -7,7 +7,9 @@
 Needs a build of REV (default HEAD) in .lake/build (after a cache fetch, run
 scripts/ci/restore-lake-artifacts.py); an .olean older than its source is not detected. Writes, under --out (default .lake/olean-graph):
 - reach.json, unreachable.csv: reach.py's formats, `graph` describing the compiled graph;
-- compiled-cone.json: the headline cone (variant B roots of reach.py --cone) by declaration;
+- compiled-cone.json: the headline cone (variant B roots of reach.py --cone) by declaration, and
+  what still uses dead-modules.txt: `dead_uses` (listed module: the listed ones it needs) and
+  `outside_uses` (the same for a module outside Solidity/ that no root needs, as in Bridge/);
 - dead-modules.txt: the Solidity/ modules that neither a census root nor a headline root
   needs when every kept module stays whole.
 reach.py still supplies the source nodes, roots and accounting; only its lexical edges are
@@ -273,25 +275,36 @@ class Graph:
             for v, text in spans:
                 self.edges[v].update(p for atoms, p in active if p != v and all(a in text for a in atoms))
 
-    def close(self, roots, registrations=True, whole_modules=False):
-        """Reachable vertices: least set closed under edges and, if asked, registration rules."""
+    def close(self, roots, registrations=True, whole_modules=False, rules=None, beyond=frozenset()):
+        """Reachable vertices outside the closed set `beyond`: least set closed under edges and,
+        if asked, registration rules (`rules`, default all)."""
+        rules = (self.rules if rules is None else rules) if registrations else []
         waiting, left = C.defaultdict(list), []
-        if registrations:
-            for k, (need, _) in enumerate(self.rules):
-                left.append(len(need))
-                for v in need: waiting[v].append(k)
+        for k, (need, _) in enumerate(rules):
+            left.append(len(need))
+            for v in need: waiting[v].append(k)
         whole = {self.context[m]: self.bymod[m] for m in self.modules} if whole_modules else {}
         extra = {self.context[m]: list(self.ranges[m].values()) for m in self.ranges} if whole_modules else {}
         seen, pending = set(), list(roots)
         while pending:
             v = pending.pop()
-            if v in seen: continue
+            if v in seen or v in beyond: continue
             seen.add(v); pending.extend(self.edges[v])
             pending.extend(whole.get(v, ())); pending.extend(extra.get(v, ()))
             for k in waiting.get(v, ()):
                 left[k] -= 1
-                if not left[k]: pending.append(self.rules[k][1])
+                if not left[k]: pending.append(rules[k][1])
         return seen
+
+    def uses(self, users, targets, live):
+        """{user: the other `targets` it needs}, for modules outside `live`, a set closed with
+        whole modules; users without any are left out."""
+        rules, out = [(need - live, v) for need, v in self.rules if v not in live], {}
+        for m in users:
+            seen = self.close([self.context[m]], whole_modules=True, rules=rules, beyond=live)
+            found = ({self.nodes[i]['module'] for i in self.only_nodes(seen)} & targets) - {m}
+            if found: out[m] = sorted(found)
+        return out
 
     def only_nodes(self, seen): return {v for v in seen if v < len(self.nodes)}
 
@@ -373,11 +386,6 @@ def headline_cone(r, g, nodes, modules, texts, lexical):
                 modules=sorted(m for m in keep if m in sol))
 
 
-def live_modules(g, nodes, roots):
-    """Modules with a reachable declaration when every kept module keeps all of its own."""
-    return {nodes[i]['module'] for i in g.only_nodes(g.close(roots, whole_modules=True))}
-
-
 def slice_check(g, live, needed, dead):
     """Module-grain check of a deletion slice; returns (summary, failed)."""
     out, failed = {}, False
@@ -414,6 +422,12 @@ def main():
     g = Graph(nodes, modules, texts, lexical, rows)
     report, unreachable, roots = census(r, g, report, nodes, modules, texts)
     seeds, cone = headline_cone(r, g, nodes, modules, texts, lexical)
+    closed = g.close(roots | seeds, whole_modules=True)
+    live = {nodes[i]['module'] for i in g.only_nodes(closed)}
+    rest = sorted(m for m in modules if g.bymod[m] and m not in live)
+    unused = [m for m in rest if modules[m]['path'].startswith('Solidity/')]
+    cone.update(dead_uses=g.uses(unused, set(unused), closed),
+                outside_uses=g.uses([m for m in rest if m not in unused], set(unused), closed))
     args.out.mkdir(parents=True, exist_ok=True)
     for name, data in (('reach.json', report), ('compiled-cone.json', cone)):
         (args.out / name).write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
@@ -422,9 +436,7 @@ def main():
         w.writeheader(); w.writerows(unreachable)
     result = dict(base=base, unreachable_declarations=sum(x['decls'] for x in unreachable),
                   unreachable_modules=len(unreachable), graph={k: v for k, v in report['graph'].items() if k != 'imports_outside_tracked_source'},
-                  cone={k: v for k, v in cone.items() if isinstance(v, dict)})
-    live = live_modules(g, nodes, roots | seeds)
-    unused = sorted(m for m, v in modules.items() if v['path'].startswith('Solidity/') and g.bymod[m] and m not in live)
+                  cone={k: v for k, v in cone.items() if isinstance(v, dict) and not k.endswith('_uses')})
     (args.out / 'dead-modules.txt').write_text(''.join(m + '\n' for m in unused))
     result['dead_modules'] = len(unused)
     checks, failed = slice_check(g, live, args.needed, args.dead)

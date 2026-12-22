@@ -9,9 +9,11 @@ Instead of one lane per directory, every step is a rule:
    `Solidity/` but generated library roots (tests, Bridge, executables, Corpus, TestSuite),
    EXTRA_ROOTS (modules named as data) and modules cited by SHA-pinned baselines.
    Delete every other `Solidity/**/*.lean`; commit.
-2. dead: delete modules, then declarations, none of which reach a goal or test in reach.py's
-   census; each `import M` of a deleted M becomes M's own imports. The build decides:
-   --restore-decls puts back what is used.
+2. dead: delete the modules of `docs/audits/end-cleanup/dead-modules.txt` (the compiled
+   graph of olean_reach.py: no goal, test or headline root needs them) that rule 3 does not
+   keep, then declarations none of which reach a goal or test in reach.py's census; each
+   `import M` of a deleted M becomes M's own imports. The build decides: --restore-decls puts
+   back what is used. `--dead-step KEEP --dry-run` only counts the modules per area.
 3. kept by rule: negative controls (refutations, counterexamples), modules generators name
   , Lean files live scripts and tests cite (CI, gate, node tests), and whatever master's
    newer work imports (--restore-missing, --remerge), each with its import closure.
@@ -29,7 +31,7 @@ Instead of one lane per directory, every step is a rule:
    new message names nothing the old one or master's copy did not; the guard is found by
    its old text.
 """
-import glob, json, os, pathlib, re, subprocess, sys
+import collections, concurrent.futures, glob, json, os, pathlib, re, runpy, subprocess, sys
 
 ROOT = pathlib.Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
 os.chdir(ROOT)
@@ -332,28 +334,54 @@ def run_all():
 
 def dead_step(pinned, keep):
     dead = dead_modules(keep)
-    print(f"cone-sweep: {len(dead)} modules with no reachable declaration")
+    print(f"cone-sweep: {len(dead)} modules to delete")
+    if DRY:
+        for area, n in sorted(collections.Counter(p.split("/")[1] for p in dead).items()): print(f"{area}\t{n}")
+        return
     print(f"cone-sweep: rewrote imports in {splice_imports(dead)} files")
     prune_registries(dead, pinned)
     regenerate()
     prune_doc_rows()
 
 
+DEAD_LIST = "docs/audits/end-cleanup/dead-modules.txt"  # olean_reach.py's modules no root needs
+COMPILED_CONE = "docs/audits/end-cleanup/compiled-cone.json"  # same run: its base, and who uses the listed modules
+
+
 def dead_modules(keep=()):
-    """Modules none of whose declarations reach a goal or a test (reach.py's census with
-    implicit dispatch, as the unreachable_declarations ratchet counts them)."""
-    import runpy
-    saved = sys.argv; sys.argv = ["quality"]
-    q = runpy.run_path("scripts/hygiene/quality.py")
-    sys.argv = saved
-    r = q["reach_module"](); r.BASE = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    _, unreachable, nodes, *_ = r.build()
-    named = named_outside_lean()
-    return sorted(row["path"] for row in unreachable if row["path"] not in named
-                  if row["path"].startswith("Solidity/") and row["decls"] > 0
-                  and row["decls"] == sum(1 for n in nodes if n["module"] == row["module"] and n["kind"] != "command")
-                  and not row["generated"] and row["module"] not in EXTRA_ROOTS
-                  and row["module"] not in cone_roots() and row["path"] not in keep)
+    """The listed modules, minus those a rule keeps and what these need: their recorded uses
+    for a module unchanged since the list's base, else the whole import closure (work newer
+    than the list may use anything it imports)."""
+    listed = {m for m in pathlib.Path(DEAD_LIST).read_text().split() if os.path.isfile(path_of(m))}
+    run = json.load(open(COMPILED_CONE))
+    changed = {p for p in subprocess.check_output(
+        ["git", "diff", "--name-only", "--no-renames", "--diff-filter=d", run["base"], "--", "*.lean"], text=True).split()
+        if not p.startswith(SKIP_PREFIXES) and GENERATED_MARK not in pathlib.Path(p).read_text(errors="ignore")[:2000]}
+    todo, kept = [mod_of(p) for p in kept_by_rule(listed) | set(keep)], set()
+    todo += [m for uses in run["outside_uses"].values() for m in uses]
+    for p in changed: todo += ({mod_of(p)} | closure(mod_of(p))) & listed
+    while todo:
+        m = todo.pop()
+        if m not in kept:
+            kept.add(m); todo += run["dead_uses"].get(m, ())
+    print(f"cone-sweep: {len(listed)} listed modules, {len(kept & listed)} kept by rule or used by one kept")
+    return sorted(path_of(m) for m in listed - kept)
+
+
+def kept_by_rule(listed):
+    """Files of the listed modules that must stay although no root needs them: goal and data
+    roots, negative controls, generated files, and what generators, live scripts, ledgers,
+    prose or a Lean file outside Solidity/ names."""
+    reach = runpy.run_path("docs/audits/direction-tools/reachability/reach.py")
+    names = cone_roots() | set(EXTRA_ROOTS) | set(registry_modules())
+    for p in tracked("*.lean"):
+        if not p.startswith(("Solidity/",) + SKIP_PREFIXES) \
+                and GENERATED_MARK not in pathlib.Path(p).read_text(errors="ignore")[:2000]:
+            names |= set(header_imports(p))
+    paths = {path_of(m) for m in listed}
+    return (paths & {path_of(m) for m in names}) | (paths & script_cited(set(tracked()))) \
+        | {p for p in paths if NEGATIVE.search(p) or reach["generated"](p, pathlib.Path(p).read_text())} \
+        | named_outside_lean(sorted(paths))
 
 
 INVENTORIES = (":!*.lean", ":!docs/audits/", ":!docs/module-map*", ":!scripts/axiom-pins/",
@@ -361,24 +389,23 @@ INVENTORIES = (":!*.lean", ":!docs/audits/", ":!docs/module-map*", ":!scripts/ax
                ":!scripts/g07-axiom-pins.json")
 
 
-def named_outside_lean():
-    """Lean files a test, generator, ledger, pin, note or other Lean file's prose names (by
-    module, path or short name): a dead-module cut keeps them. Generated inventories of
-    every module do not count."""
-    out = set()
-    for p in tracked("Solidity/*.lean"):
+def named_outside_lean(paths):
+    """The files of PATHS that a test, generator, ledger, pin, note or other Lean file's prose
+    names (by module, path or short name): a dead-module cut keeps them. Generated inventories
+    of every module do not count."""
+    def named(p):
         m, t = mod_of(p), p[len("Solidity/"):]
         if subprocess.run(["git", "grep", "-qF", "-e", m, "-e", t, "--", *INVENTORIES]).returncode == 0:
-            out.add(p); continue
+            return True
         # Lean prose or data naming it (a docstring calling it the active consumer, a test
         # listing module names), not its own file and not an import line.
         short = m.split(".")[-1]
         hits = subprocess.run(["git", "grep", "-nw", "-e", short, "-e", m, "--", "*.lean", ":!" + p],
                               capture_output=True, text=True).stdout.splitlines()
-        if any(not re.match(r"^[^:]+:\d+:\s*(import|open)\b", h) and not re.search(re.escape(short) + r"\.\w", h)
-               for h in hits):
-            out.add(p)
-    return out
+        return any(not re.match(r"^[^:]+:\d+:\s*(import|open)\b", h) and not re.search(re.escape(short) + r"\.\w", h)
+                   for h in hits)
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        return {p for p, hit in zip(paths, pool.map(named, paths)) if hit}
 
 
 def cone_roots():
@@ -465,8 +492,7 @@ def script_cited(have):
         for t in set(tok.findall(text)):
             hits = {t} if t in have else by_tail.get(t.lstrip("./"), set())
             if len(hits) == 1:
-                q = next(iter(hits))
-                if not os.path.isfile(q): out.add(q)
+                out |= hits
     return out
 
 
@@ -495,7 +521,7 @@ def restore_missing(rev, seeds=()):
     restored = []
     while True:
         want = {path_of(m) for m in registry_modules() if not os.path.isfile(path_of(m)) and path_of(m) in have}
-        want |= script_cited(have)
+        want |= {q for q in script_cited(have) if not os.path.isfile(q)}
         # Negative controls (refutations, counterexamples) are never reachable from a headline
         # goal, so the cone would cut them by construction: keep them.
         want |= {q for q in have if q.startswith("Solidity/") and q.endswith(".lean")

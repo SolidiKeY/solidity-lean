@@ -177,6 +177,12 @@ class Fixture(unittest.TestCase):
     def test_whole_modules(self):
         self.assertIn('unused', self.reached('root₁', whole_modules=True))
 
+    def test_uses_among_unreachable_modules(self):
+        live = self.graph.close([])
+        self.assertEqual(self.graph.uses(['Fix.Use', 'Fix.Lib'], {'Fix.Lib', 'Fix.Use'}, live), {'Fix.Use': ['Fix.Lib']})
+        live = self.graph.close([self.graph.context['Fix.Lib']], whole_modules=True)
+        self.assertEqual(self.graph.uses(['Fix.Use'], {'Fix.Lib'}, live), {})
+
     def test_every_extension_is_decoded(self):
         self.assertEqual(dict(self.graph.undecoded), {})
         self.assertEqual(self.graph.stats['declarations_without_constant'], 0)
