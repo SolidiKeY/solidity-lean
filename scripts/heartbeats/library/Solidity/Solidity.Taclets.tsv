@@ -10,6 +10,10 @@ EvaluationOrder.Derived1	920357	c06a57018b78f631
 EvaluationOrder.Derived2	129367	c06a57018b78f631
 EvaluationOrder.Report	16842	c06a57018b78f631
 EvaluationOrder.Settled	20470	c06a57018b78f631
+Loops.Derived1	1208361	c06a57018b78f631
+Loops.Derived2	1920806	c06a57018b78f631
+Loops.Refuted	3715	c06a57018b78f631
+Loops.Report	61710	c06a57018b78f631
 Modifiers.Derived	104629	c06a57018b78f631
 Modifiers.Report	16804	c06a57018b78f631
 Modifiers.Settled	17253	c06a57018b78f631
