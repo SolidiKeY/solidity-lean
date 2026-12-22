@@ -60,7 +60,7 @@ def bank : FLoc Ledgers AliasΓ (.ref bankTy) := .root "bank" rfl
 
 -- `xs[*]` covers `xs[i]`; it says nothing of `ys`, which may be the same array.
 #guard xsF.covers { mem := [⟨_, .at xsI, .index .dyn (.at (.local memI))⟩] }
-#guard !xsF.covers ysF
+#guard !xsF.covers ysF && !ysF.covers xsF
 #guard !(FMem.apart (C := Ledgers) ⟨_, .at xsI, .index .dyn .any⟩ ⟨_, .at ysI, .index .dyn .any⟩)
 
 -- Two members of one object part, as do objects of two types.
