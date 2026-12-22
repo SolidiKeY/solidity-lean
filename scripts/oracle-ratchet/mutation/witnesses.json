@@ -1,8 +1,8 @@
 [
   {
     "id": "M04",
-    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (int256) { int256 a = 2; uint256 b = 3; return a ** b; } }",
-    "generator": "arithmetic: width 256 more often (now 1 program in 32), with a small int256 base and exponent (a uint256 power is replayed as a loop of products, without this operator)"
+    "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (int64) { int64 a = 2; uint8 b = 3; return a ** b; } }",
+    "generator": "arithmetic: checked signed powers, at any width, with a small base (at least 2 in magnitude) and exponent, so that the result fits (a checked unsigned power is replayed as a loop of products, without this operator)"
   },
   {
     "id": "M05",
@@ -19,12 +19,12 @@
   {
     "id": "M10",
     "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 255; return a << b; } }",
-    "generator": "arithmetic: width 256 more often (now 1 program in 32), with shift amounts 255 and 256 (width - 1 and width)"
+    "generator": "arithmetic: width 256 more often (now 1 program in 32), with shift amount 255 (width - 1; only width is emitted now) and an odd value"
   },
   {
     "id": "M11",
     "program": "pragma solidity 0.8.38; contract Generated { function run() external pure returns (uint256) { uint256 a = type(uint256).max; uint256 b = 255; return a >> b; } }",
-    "generator": "arithmetic: width 256 more often (now 1 program in 32), with shift amounts 255 and 256 (width - 1 and width)"
+    "generator": "arithmetic: width 256 more often (now 1 program in 32), with shift amount 255 (width - 1; only width is emitted now) and an unsigned value of at least 2**255"
   },
   {
     "id": "M24",
