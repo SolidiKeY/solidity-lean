@@ -215,6 +215,8 @@ class Graph:
             for name, _, _, uses, _ in row['constants']:
                 v = self.home[m, name]
                 for u in uses: self.use(m, v, u)
+            # Entries nobody can read may be anything (a saved proof state): keep the module.
+            if row['undecoded']: self.rules += [({self.visible[m]}, i) for i in self.bymod[m]]
             for kind, decl, trigger in row['registrations']:
                 self.stats['registrations'] += 1; self.stats['registrations:' + kind] += 1
                 if kind == 'parser': continue  # by its tokens, `syntax_edges`

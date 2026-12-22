@@ -13,7 +13,7 @@ A constant uses every constant in its type and value, the structure of every pro
 node, its `inductive` block, constructors and recursor rules, and every declaration named
 by a quoted `Name` (syntax kinds, preresolved identifiers and names in macros and tactics).
 Registrations come from the extension entries; an entry list of an extension that is
-neither decoded nor in `inert` is reported under `undecoded`.
+neither decoded nor in `inert` is reported under `undecoded`, and the census keeps its module.
 -/
 
 open Lean
@@ -103,8 +103,8 @@ partial def atoms (e : Expr) : Array String :=
     else #[]
   | _ => #[]
 
-/-- Extensions whose entries only describe their own declaration, or are compiler, documentation
-or completion data: they make no other declaration necessary. -/
+/-- Extensions whose entries only describe their own declaration, or are compiler, documentation,
+completion or cache data: they make no other declaration necessary. -/
 def inert : List Name := [
   `Lean.IR.declMapExt, `Lean.Compiler.LCNF.monoExt, `Lean.IR.UnreachableBranches.functionSummariesExt,
   `Lean.declRangeExt, `Lean.Compiler.LCNF.UnreachableBranches.functionSummariesExt,
@@ -118,7 +118,8 @@ def inert : List Name := [
   `Lean.attributeExtension, `Lean.Meta.funIndInfoExt, `Lean.matchPatternAttr,
   `Lean.Compiler.specializeAttr, `Lean.Compiler.nospecializeAttr, `Lean.classExtension,
   `Lean.exportAttr, `Lean.Elab.PartialFixpoint.eqnInfoExt, `Lean.Meta.Simp.simprocDeclExt,
-  `Lean.Meta.coeExt, `Solidity.Goal.goalExt, `Solidity.GoalPins.pinExt]
+  `Lean.Meta.coeExt, `Solidity.Goal.goalExt, `Solidity.GoalPins.pinExt,
+  `Solidity.Seq.MemoryReplay.rigidFunctions]
 
 /-- Last components of private extension names treated like `inert`. -/
 def inertPrivate : List String := ["structureExt", "moduleDocExt", "inheritDocStringExt"]
@@ -220,10 +221,8 @@ unsafe def moduleRow (known : Std.HashSet Name) (simpSets : NameSet) (simprocSet
       toJson (kindOf ci), range, show' ((usesOf ci).erase ci.name), descr]
   let mut regs := #[]
   let mut undecoded := #[]
-  let mut namespaces := #[]
   for (ext, es) in data.entries do
     if es.isEmpty then continue
-    if ext == `Lean.namespacesExt then namespaces := (unsafeCast es : Array Name)
     let rs? := if simpSets.contains ext then some (simpRegistrations types es)
       else if simprocSets.contains ext then some (simprocRegistrations es)
       else registrations types ext es
@@ -231,7 +230,6 @@ unsafe def moduleRow (known : Std.HashSet Name) (simpSets : NameSet) (simprocSet
     | some rs => regs := regs ++ rs
     | none => undecoded := undecoded.push (ext, es.size)
   return .mkObj [("module", toJson module), ("constants", .arr constants),
-    ("namespaces", toJson (namespaces.map (·.toString (escape := false)))),
     ("registrations", .arr (regs.map fun r => Json.arr #[toJson r.kind, toJson (r.decl.toString (escape := false)),
       (r.trigger.map show').getD .null])),
     ("undecoded", toJson (undecoded.map fun (n, k) => (n.toString, k)))]
