@@ -36,6 +36,9 @@ import Solidity.Calculus.JoinSequenceSize
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
+import Solidity.Calculus.LoopFrames.Print
+import Solidity.Calculus.LoopFrames.Sound
+import Solidity.Calculus.LoopFrames.Tactic
 import Solidity.Calculus.MemoryLoopReplay
 import Solidity.Calculus.PaymentClose
 import Solidity.Calculus.PaymentConditions

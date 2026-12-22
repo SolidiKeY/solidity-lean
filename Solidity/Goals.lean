@@ -22,6 +22,7 @@ import Solidity.Goals.Endpoint
 import Solidity.Goals.ExternalCallPatterns
 import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
+import Solidity.Goals.FineLoopFrames
 import Solidity.Goals.Finish
 import Solidity.Goals.FrontendValidation
 import Solidity.Goals.GenericYulViewsPreserve
