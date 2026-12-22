@@ -52,6 +52,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Site/Playground.lean` | [pg-playground-unsupported-label.md](tools.d/pg-playground-unsupported-label.md) |  |
 | `Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
 | `Examples/Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
+| `Site/Playground/GoalProof/RenameUnroll.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
 | `Tools/SmtRefute/Leaf.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
 | `Examples/Tactics/SmtRefute/Leaf.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
 | `Tools/SmtRefute/Replay.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
