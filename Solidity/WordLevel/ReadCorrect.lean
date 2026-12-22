@@ -1,13 +1,5 @@
 import Solidity.WordLevel.PassA
 
-/-!
-# Word-level pilot: Pass A reads
-
-Under `Rel` and on a `Frag` contract, the translation of a typed expression
-evaluates to the word of the typed value, for every geometry: no law of the
-view is used, only its recursion (`Geometry.read` of a struct is the reads
-of its members at `Geometry.field`).
--/
 
 namespace Solidity.WordLevel
 
@@ -24,7 +16,6 @@ theorem SVal.word?_prim {p : PrimTy} (x : SVal (.prim p)) :
     SVal.word? x = some (PrimTy.word p (SVal.prim! x)) := by
   cases x; rfl
 
-/-- A `Frag` contract's state variables all have a layout. -/
 theorem Frag.layout {T : Ty} (h : C.vars.all (fun f => (Ty.layout? f.2).isSome) = true) :
     ∀ {fs : List (Name × Ty)}, fs.all (fun f => (Ty.layout? f.2).isSome) = true →
       Pos fs T → (Ty.layout? T).isSome = true
@@ -32,7 +23,6 @@ theorem Frag.layout {T : Ty} (h : C.vars.all (fun f => (Ty.layout? f.2).isSome) 
   | _, hs, .there p => by
     simp only [List.all_cons, Bool.and_eq_true] at hs; exact Frag.layout h hs.2 p
 
-/-- A struct with a layout has the layout of its members. -/
 theorem layout?_struct {n : Name} {L : Layout} (h : Ty.layout? (.ref (.struct n)) = some L) :
     L = .struct (memberLayouts n) := by
   simp only [Ty.layout?] at h
@@ -40,7 +30,6 @@ theorem layout?_struct {n : Name} {L : Layout} (h : Ty.layout? (.ref (.struct n)
   · cases h; rfl
   · cases h
 
-/-- The leaves of a struct of primitives exist. -/
 theorem SFields.leaves_isSome :
     ∀ {defs : List (Name × Ty)} (fs : SFields defs),
       defs.all (fun f => Ty.isPrim f.2) = true → (SFields.leaves fs).isSome = true
@@ -53,7 +42,6 @@ theorem SFields.leaves_isSome :
       obtain ⟨ts, hts⟩ := Option.isSome_iff_exists.mp (SFields.leaves_isSome rest h.2)
       simp [SFields.leaves, SVal.word?_prim, hts]
 
-/-- The member reads of a struct whose leaves are the typed members. -/
 theorem readFields_at (G : Geometry) (P : Params) (all : List Layout) (l : Goals.Shrink.Loc)
     (m : Phys) :
     ∀ {defs : List (Name × Ty)} (fs : SFields defs) (k : Nat) {p : PrimTy}
@@ -81,8 +69,6 @@ theorem readFields_at (G : Geometry) (P : Params) (all : List Layout) (l : Goals
     subst h; cases hs
     exact readFields_at G P all l m rest (k + 1) j xs hxs hr
 
-/-- **A path read**: the view's scalar read at the path's location is the
-typed value's word. -/
 theorem TPath.read_loc (G : Geometry) (P : Params) {σ : Storage C} {m : Phys}
     (hf : Frag C) (h : Rel G P C σ m) {p : PrimTy} (q : TPath C p) :
     G.read P (.scalar 32) (q.loc G P) m = some (.leaf (PrimTy.word p (q.get σ))) := by
@@ -116,8 +102,6 @@ theorem TPath.read_loc (G : Geometry) (P : Params) {σ : Storage C} {m : Phys}
       have := readFields_at G P (memberLayouts n) (rootLoc i) m fs 0 j ts e hts
       simpa only [Nat.zero_add, SVal.fields!] using this
 
-/-- **Pass A's expressions**: the translation evaluates to the word of the
-typed value, whatever the locals. -/
 theorem TExpr.compile_eval (G : Geometry) (P : Params) {σ : Storage C} {m : Phys}
     (hf : Frag C) (h : Rel G P C σ m) (ls : Nat → Nat) {p : PrimTy} (e : TExpr C p) :
     (e.compile G P).eval G P ⟨ls, m⟩ = some (PrimTy.word p (e.eval σ)) := by

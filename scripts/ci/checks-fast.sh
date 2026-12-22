@@ -3,7 +3,11 @@
 # CI's `checks` job and `scripts/coord-tools/gate.sh` (touched, checkpoint, full) both run
 # this one script, so a tree that passes the lane gate cannot turn `checks` red.
 # Needs node >= 22, python3 and the full Git history (the H107/H112 shrink-only baselines
-# compare every merge parent). Writes nothing in the tree: logs go to $TMPDIR, else the Git directory.
+# compare every merge parent). Writes nothing in the tree: logs go to $TMPDIR, else the Git directory;
+# the one exception is `taclets-fixtures`, which makes the git-ignored solc fixtures of
+# Solidity/Solkey/Taclets (scripts/ci/taclets-fixtures.mjs) before any Lean step reads them, so a
+# later build (and the heartbeat ratchet, which binds a module's fixtures before compiling it)
+# finds them in place instead of generating them mid-build.
 #
 # Usage: scripts/ci/checks-fast.sh [--list] [--serial] [NAME...]
 #   NAME...   run only the named checks (see --list)
@@ -21,6 +25,7 @@ cd "$root" || exit 2
 # minute without its cache under the Git directory) first, so it overlaps the rest.
 checks=$(cat <<'EOF'
 quality-reach	python3 -B scripts/hygiene/quality.py --only unreachable_declarations
+taclets-fixtures	node scripts/ci/taclets-fixtures.mjs
 trust-test	node --test scripts/check-trust.test.mjs
 trust	bash scripts/check-trust.sh
 private-paths	bash scripts/check-private-paths.sh
