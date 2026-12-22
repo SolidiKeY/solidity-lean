@@ -1,5 +1,5 @@
 import Solidity.Examples.SpecCollections.Runs
-import Solidity.Calculus.Sum.Syntax
+import Solidity.Examples.SpecCollections.Contracts
 
 /-!
 # A sort that preserves its array's multiset
@@ -12,23 +12,6 @@ array's multiset by `List.set_set_perm` (`seqSwapPreservesMultiset`).
 namespace Solidity.Examples.SpecCollections
 
 open Solidity.SpecCollections
-
-def ExchangeSort : Contract := contract!{
-  function sort(uint[] memory a) public pure {
-    uint i = 0;
-    while (i < a.length) {
-      uint j = i + 1;
-      while (j < a.length) {
-        if (a[j] < a[i]) { uint t = a[i]; a[i] = a[j]; a[j] = t; }
-        j++;
-      }
-      i++;
-    }
-  }
-}
-
-/-- The call `sort(a)` the spec compiler builds. -/
-abbrev sortCall := sumCall[ExchangeSort]{ sort }
 
 /-! ## Lists -/
 
@@ -220,5 +203,41 @@ theorem sort_ends {s : State ExchangeSort [.mem Words]} {k : Nat} {l₀ : List U
         rwa [show j.1.toNat = l.length by omega] at hl
       · show i'.1.toNat ≤ _; omega
       · exact hr i' hi'
+
+theorem Settled.le {l : List U} (h : Settled l l.length) {p q : Nat} {x y : U} (hpq : p < q)
+    (hx : l[p]? = some x) (hy : l[q]? = some y) : x.1 ≤ y.1 :=
+  h p q x y (List.getElem?_eq_some_iff.1 hx).1 hpq hx hy
+
+/-- `sortSpec` under both modalities. -/
+theorem sort_spec (m : Modality) (s : State ExchangeSort [.mem Words]) :
+    (sortSpec m).sat s () := by
+  intro hw
+  obtain ⟨l₀, h₀⟩ := sat_wd.1 hw
+  obtain ⟨k, hk⟩ := holds_iff.1 h₀
+  refine ⟨MSet.ofList l₀, eval_app1.2 ⟨l₀, h₀, rfl⟩, ((sort_ends hk).mono ?_).sat m⟩
+  rintro t ⟨l, hl, hp, hs⟩
+  refine ⟨sat_eq.2 ⟨MSet.ofList l₀, eval_app1.2 ⟨l, holds_iff.2 ⟨k, hl⟩, MSet.ofList_eq.2 hp⟩, rfl⟩,
+    fun i j hij => ?_⟩
+  have hl : Holds ((t.push (t := .val .uint) i).push (t := .val .uint) j)
+    (.there (.there (.there .here))) k l := hl
+  have hl := holds_iff (Δ := [.mset .uint]) (ρ := (MSet.ofList l₀, ())).2 ⟨k, hl⟩
+  obtain ⟨h₁, h₂⟩ := sat_and.1 hij
+  obtain ⟨_, ha, _, hb, h₁⟩ := sat_lt.1 h₁
+  obtain ⟨_, hc, _, hd, h₂⟩ := sat_lt.1 h₂
+  obtain ⟨_, ha', rfl⟩ := eval_index.1 ha
+  obtain ⟨_, hb', rfl⟩ := eval_index.1 hb
+  obtain ⟨_, hc', rfl⟩ := eval_index.1 hc
+  obtain ⟨_, hd', rfl⟩ := eval_len.1 hd
+  cases ha'; cases hb'; cases hc'
+  cases hl.symm.trans hd'
+  have h₁ : i.1 < j.1 := h₁
+  have h₂ : j.1 < (l.length : Int) := h₂
+  have hi := PrimTy.uint_nonneg i
+  have hj := PrimTy.uint_nonneg j
+  have hx := List.getElem?_eq_getElem (l := l) (i := i.1.toNat) (by omega)
+  have hy := List.getElem?_eq_getElem (l := l) (i := j.1.toNat) (by omega)
+  exact sat_le.2 ⟨_, eval_app1.2 ⟨_, eval_get.2 ⟨l, hl, i.1, eval_index.2 ⟨i, rfl, rfl⟩, hi, hx⟩, rfl⟩,
+    _, eval_app1.2 ⟨_, eval_get.2 ⟨l, hl, j.1, eval_index.2 ⟨j, rfl, rfl⟩, hj, hy⟩, rfl⟩,
+    hs.le (by omega) hx hy⟩
 
 end Solidity.Examples.SpecCollections

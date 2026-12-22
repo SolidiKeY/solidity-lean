@@ -1,5 +1,5 @@
 import Solidity.Examples.SpecCollections.Runs
-import Solidity.Calculus.Sum.Syntax
+import Solidity.Examples.SpecCollections.Contracts
 
 /-!
 # A cardinality invariant
@@ -12,38 +12,6 @@ and is kept by `add`, for every argument.
 namespace Solidity.Examples.SpecCollections
 
 open Solidity.SpecCollections
-
-def Members : Contract := contract!{
-  uint[] list;
-  mapping(uint => bool) isIn;
-  uint count;
-  function add(uint x) public {
-    if (!isIn[x]) { isIn[x] = true; list.push(x); count++; }
-  }
-}
-
-/-- The call `add(x)` the spec compiler builds. -/
-abbrev addCall := sumCall[Members]{ add }
-
-section Invariant
-
-variable {Γ : Ctx} {Δ : List CSrt}
-
-/-- `list[..]`. -/
-abbrev listSeq : CTm Members Γ Δ (.seq .uint) :=
-  dl{cterm array2seq[.dyn](.app0 .storage, .app0 (.root "list" rfl))}
-/-- `count`. -/
-abbrev countTm : Tm Members Γ (.val .uint) := .app2 .find (.app0 .storage) (.app0 (.root "count" rfl))
-/-- `isIn[x]`, `x` the innermost local. -/
-abbrev isInTm : Tm Members (.val .uint :: Γ) (.val .bool) :=
-  .app2 .find (.app0 .storage) (.app2 (.at .map) (.app0 (.root "isIn" rfl)) (.pvV .here))
-
-/-- `|set(list[..])| == count`, and `isIn[x]` where `x` is in the set. -/
-def membersInv : CFml Members Γ Δ :=
-  dl{cfml |set(listSeq)| == toInt(tm(countTm)) &
-    (∀ x : .uint; tm(isInTm) == (x ∈ set(listSeq)))}
-
-end Invariant
 
 /-! ## The invariant on storages -/
 
@@ -329,5 +297,11 @@ theorem add_safe {s : State Members [.val .uint]} (h : Counted s.storage) :
         (decide_eq_decide.2 ?_))
       rw [List.mem_append, List.mem_singleton]
       exact ⟨.inl, fun h => h.resolve_right (Ne.symm e)⟩
+
+theorem members_init : membersInv.sat (Δ := []) (State.init Members) () := membersInv_iff.2 counted_init
+
+/-- `addSpec` under both modalities. -/
+theorem add_spec (m : Modality) (s : State Members [.val .uint]) : (addSpec m).sat s () :=
+  fun h => ((add_safe (membersInv_iff.1 h)).mono fun _ => membersInv_iff.2).modal m
 
 end Solidity.Examples.SpecCollections

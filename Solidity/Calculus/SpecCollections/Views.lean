@@ -448,6 +448,41 @@ theorem array2seqOfPop (st : Tm C Γ .st) (r : Tm C Γ (.path (.ref (.array (.pr
     show _ = List.take _ _
     congr 1; omega
 
+/-- A save under another state variable leaves the view, … -/
+theorem array2seqOfSaveFrame {T : Ty} (a : ArrTy R (.prim p)) (st : Tm C Γ .st)
+    (q : Tm C Γ (.path T)) (x : Tm C Γ (.sv T)) (r : Tm C Γ (.path (.ref R)))
+    (hne : ∀ (σ : State C Γ) (s : SRef C T) (t : SRef C (.ref R)),
+      q.eval σ = some s → r.eval σ = some t → s.root ≠ t.root) :
+    TRule (Δ := Δ) dl{cterm array2seq[a](.app3 .save st q x, r)} dl{cterm array2seq[a](st, r)} := by
+  intro σ ρ l h
+  obtain ⟨s', hs', t, ht, w, hw, rfl⟩ := eval_storSeq.1 h
+  change (st.eval σ).bind (fun s => (q.eval σ).bind fun t => (x.eval σ).bind fun y =>
+    s.write t y) = some s' at hs'
+  obtain ⟨s, hs, hs'⟩ := Option.bind_eq_some_iff.1 hs'
+  obtain ⟨u, hu, hs'⟩ := Option.bind_eq_some_iff.1 hs'
+  obtain ⟨y, _, hs'⟩ := Option.bind_eq_some_iff.1 hs'
+  refine eval_storSeq.2 ⟨s, hs, t, ht, w, Eq.trans (Eq.symm ?_) hw, rfl⟩
+  unfold Storage.write at hs'
+  split at hs'
+  · exact find_save_root (hne σ u t hu ht) hs'
+  · obtain ⟨_, _, hs'⟩ := Option.bind_eq_some_iff.1 hs'
+    exact find_save_root (hne σ u t hu ht) hs'
+
+/-- … and so does a push on another state variable. -/
+theorem array2seqOfPushFrame {E : Ty} (a : ArrTy R (.prim p)) (st : Tm C Γ .st)
+    (q : Tm C Γ (.path (.ref (.array E)))) (x : Tm C Γ (.sv E)) (r : Tm C Γ (.path (.ref R)))
+    (hne : ∀ (σ : State C Γ) (s : SRef C (.ref (.array E))) (t : SRef C (.ref R)),
+      q.eval σ = some s → r.eval σ = some t → s.root ≠ t.root) :
+    TRule (Δ := Δ) dl{cterm array2seq[a](.app3 .push st q x, r)} dl{cterm array2seq[a](st, r)} := by
+  intro σ ρ l h
+  obtain ⟨s', hs', t, ht, w, hw, rfl⟩ := eval_storSeq.1 h
+  change (st.eval σ).bind (fun s => (q.eval σ).bind fun t =>
+    s.push t fun _ => (x.eval σ).map SVal.strip) = some s' at hs'
+  obtain ⟨s, hs, hs'⟩ := Option.bind_eq_some_iff.1 hs'
+  obtain ⟨u, hu, hs'⟩ := Option.bind_eq_some_iff.1 hs'
+  obtain ⟨_, _, _, _, _, _, _, _, hs'⟩ := Storage.push_some hs'
+  exact eval_storSeq.2 ⟨s, hs, t, ht, w, (find_save_root (hne σ u t hu ht) hs').symm.trans hw, rfl⟩
+
 /-- `lenOfArray2seq`, memory. -/
 theorem lenOfMemory2seq (m : Tm C Γ .mem) (o : Tm C Γ (.ident (.array (.prim p)))) :
     TRule (Δ := Δ) dl{cterm |memory2seq[.dyn](m, o)|}

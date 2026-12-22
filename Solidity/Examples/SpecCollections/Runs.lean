@@ -26,6 +26,9 @@ theorem Ends.modal {P : Prog C Γ Γ₁} {Q : State C Γ₁ → Prop} (h : Ends 
   rw [e]
   exact ⟨hq, fun h => (nomatch h)⟩
 
+theorem Ends.sat {Δ : List CSrt} {P : Prog C Γ Γ₁} {φ : CFml C Γ₁ Δ} {ρ : CEnv Δ}
+    (h : Ends s P.runC fun t => φ.sat t ρ) (m : Modality) : (CFml.modal m P φ).sat s ρ := h.modal m
+
 theorem Ends.mono {P : TStep C Γ Γ₁} {Q R : State C Γ₁ → Prop} (h : Ends s P Q)
     (hq : ∀ t, Q t → R t) : Ends s P R := let ⟨o, e, h⟩ := h; ⟨o, e, hq _ h⟩
 

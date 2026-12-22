@@ -332,14 +332,18 @@ private def fbinder (x : Term) (φ : Term) : UnexpandM (TSyntax `coll_binder × 
     | some a => `(dl{cterm memory2seq[$a]($s, $r)})
     | none => `(dl{cterm memory2seq($s, $r)})
   | _ => throw ()
+/-- A constant symbol, printed with no hygiene mark. -/
+private def word (n : Lean.Name) : UnexpandM Syntax := do
+  let x := mkIdent n
+  `(dl{cterm $x:ident})
 @[app_unexpander CTm.app0] def printApp0 : Unexpander
   | `($_ $o) => match o with
     | `($f $n:num) => if last f == `num then `(dl{cterm $n:num}) else throw ()
-    | `($_ $n:ident) => if last n == `true then `(dl{cterm true}) else
-        if last n == `false then `(dl{cterm false}) else throw ()
+    | `($_ $n:ident) => if last n == `true then word `true else
+        if last n == `false then word `false else throw ()
     | f => match last f with
-      | `seqEmpty => `(dl{cterm seqEmpty})
-      | `mapEmpty => `(dl{cterm mapEmpty})
+      | `seqEmpty => word `seqEmpty
+      | `mapEmpty => word `mapEmpty
       | _ => throw ()
   | _ => throw ()
 @[app_unexpander CTm.app1] def printApp1 : Unexpander
