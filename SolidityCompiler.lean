@@ -670,7 +670,9 @@ import Solidity.Taclets.Modifiers.Settled
 import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
+import Solidity.Taclets.Remaining.ComposedCallReceiver
 import Solidity.Taclets.Remaining.ExpressionsBounds
+import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.Storage.DerivedSpec
 import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.StorageArrays.Report

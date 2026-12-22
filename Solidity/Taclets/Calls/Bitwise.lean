@@ -1,14 +1,10 @@
 import Solidity.Semantics.Ops
 
-/-!
-# `^` laws for `taclets/Calls.sol`
-
-`bitXorSymbolic` reads `^` symbolically, where the scoped closer's lemmas
-(`Close.uintBitwise_and_*`) know only `&`: `x ^ 0`, `0 ^ x` and `x ^ x` on
+/-! `^` laws for `taclets/Calls.sol`: `bitXorSymbolic` reads `^` symbolically, where the
+scoped closer's lemmas (`Close.uintBitwise_and_*`) know only `&`: `x ^ 0`, `0 ^ x` and `x ^ x` on
 `Semantics.uintBitwise`, proved here and given to that function's leaves
 (`Derived1.lean`).  A closer case for a separate step: these belong with
-`Close.uintBitwise_and_*` in the scoped closer's simp set.
--/
+`Close.uintBitwise_and_*` in the scoped closer's simp set. -/
 
 namespace Solidity.Taclets.Calls
 
