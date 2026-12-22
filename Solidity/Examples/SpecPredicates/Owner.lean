@@ -1,3 +1,4 @@
+import Solidity.Calculus.SpecPredicates.Lemmas
 import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.Sound
 import Solidity.Calculus.SurfaceNotation

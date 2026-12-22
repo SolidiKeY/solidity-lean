@@ -1,4 +1,4 @@
-import Solidity.Calculus.SpecPredicates.Rules
+import Solidity.Calculus.SpecPredicates.Rewrites
 import Solidity.Calculus.DelabRules
 
 /-!

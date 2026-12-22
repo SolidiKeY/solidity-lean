@@ -1,3 +1,4 @@
+import Solidity.Calculus.SpecPredicates.Lemmas
 import Solidity.Calculus.SpecPredicates.Print
 
 /-! The rewrites on predicate calls and the notation, as they print. -/

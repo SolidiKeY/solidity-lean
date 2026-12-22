@@ -1,6 +1,6 @@
 import Solidity.Goals.SpecPredicates
 
-/-! `Solidity.Goals.specPredicates`, from `SpecPredicates/Rules.lean`. -/
+/-! `Solidity.Goals.specPredicates`, from `SpecPredicates/`. -/
 
 namespace Solidity.SpecPred
 

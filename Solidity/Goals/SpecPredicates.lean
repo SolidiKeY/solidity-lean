@@ -1,5 +1,5 @@
 import Solidity.Tools.Goal
-import Solidity.Calculus.SpecPredicates.Rules
+import Solidity.Calculus.SpecPredicates.Lemmas
 
 /-! Named specification predicates and lemmas (dv4, new modules; Dafny's
 `predicate`, `twostate predicate`, `opaque`/`reveal` and lemma calls; Lean
