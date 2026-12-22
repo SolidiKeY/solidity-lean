@@ -1,13 +1,5 @@
 import Solidity.WordLevel.ReadCorrect
 
-/-!
-# Word-level pilot: full-word storage facts of a geometric view
-
-What Pass A's writes use of `Shrink.LayoutView.Geometric`: a full-word
-scalar at offset `0` of a storage slot reads as the slot's word and writes
-as `saveSlot`, and the members of a struct of full words lie one per slot
-from the struct's slot.  Words below `2 ^ 256` are their own `toWord`.
--/
 
 namespace Solidity.WordLevel
 
@@ -49,7 +41,6 @@ def f32 : Field := ⟨0, 32, by decide, by decide⟩
 variable {V : LayoutView} (hg : V.Geometric) (P : Params)
 
 include hg in
-/-- A full word reads as the slot's word. -/
 theorem read32 (s : Roadmap.Word) (m : Phys) :
     V.geometry.read P (.scalar 32) ⟨.storage, s.val, 0⟩ m = some (.leaf (m.storage s).val) := by
   have h := (hg.scalar P .storage f32 s m trivial).1
@@ -63,7 +54,6 @@ theorem read32 (s : Roadmap.Word) (m : Phys) :
   rw [Nat.mod_eq_of_lt (m.storage s).isLt]
 
 include hg in
-/-- A full word writes as `saveSlot`. -/
 theorem write32 (s : Roadmap.Word) (v : Nat) (hv : v < 2 ^ 256) (m : Phys) :
     V.geometry.write P (.scalar 32) ⟨.storage, s.val, 0⟩ (.leaf v) m =
       some (m.withStorage (saveSlot m.storage s (toWord v))) := by
@@ -83,7 +73,6 @@ theorem write32 (s : Roadmap.Word) (v : Nat) (hv : v < 2 ^ 256) (m : Phys) :
     rw [Nat.div_eq_of_lt hw]; simp
   simp only [Phys.withSlots, patchScalarSlot, Phys.slots, hs]
 
-/-- Struct members of full words start a slot each. -/
 theorem memberStart_words : ∀ (ds : List (Name × Ty)) (c i : Nat), c % 32 = 0 → i < ds.length →
     Layout.memberStart (ds.map fun _ => .scalar 32) c i = c + 32 * i
   | [], _, _, _, h => absurd h (by simp)
@@ -94,7 +83,6 @@ theorem memberStart_words : ∀ (ds : List (Name × Ty)) (c i : Nat), c % 32 = 0
     rw [memberStart_words ds (c + 32) i (by omega) (by simp at h; omega)]
     omega
 
-/-- The end of a struct of full words. -/
 theorem memberEnd_words : ∀ (ds : List (Name × Ty)) (c : Nat), c % 32 = 0 →
     Layout.memberEnd (ds.map fun _ => .scalar 32) c = c + 32 * ds.length
   | [], _, _ => by simp [Layout.memberEnd]
@@ -104,7 +92,6 @@ theorem memberEnd_words : ∀ (ds : List (Name × Ty)) (c : Nat), c % 32 = 0 →
     rw [memberEnd_words ds (c + 32) (by omega)]
     omega
 
-/-- A struct of full words takes one slot per member. -/
 theorem slots_words (ds : List (Name × Ty)) :
     Layout.slots (.struct (ds.map fun _ => .scalar 32)) = ds.length := by
   simp only [Layout.slots]
@@ -112,7 +99,6 @@ theorem slots_words (ds : List (Name × Ty)) :
   omega
 
 include hg in
-/-- Member `i` of a struct of full words at slot `base` is slot `base + i`. -/
 theorem field32 (ds : List (Name × Ty)) (base i : Nat) (hi : i < ds.length) :
     V.geometry.field P (ds.map fun _ => .scalar 32) ⟨.storage, base, 0⟩ i =
       ⟨.storage, (toWord (base + i)).val, 0⟩ := by
