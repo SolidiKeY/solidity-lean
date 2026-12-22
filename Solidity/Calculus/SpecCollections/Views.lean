@@ -214,6 +214,28 @@ theorem words_pop {st st' : Storage C} {keep : Bool} {r : SRef C (.ref (.array (
         · show (SVec.toList (SVec.ofList _)).map _ = (e.toList.map _).dropLast
           rw [SVec.toList_ofList, List.map_dropLast]
 
+/-- A save under one state variable leaves the others. -/
+theorem find_save_root {T U : Ty} {st st' : Storage C} {q : SRef C T} {r : SRef C U} {x : SVal T}
+    (hne : q.root ≠ r.root) (h : st.save q x = some st') : st'.find r = st.find r := by
+  unfold Storage.save at h
+  obtain ⟨y, _, h⟩ := Option.bind_eq_some_iff.1 h
+  cases h
+  unfold Storage.find
+  exact congrArg (fun v => SVal.find v r.path) (SFields.get_set_ne st _ _ hne y)
+
+/-- A save at one key of a mapping leaves the others. -/
+theorem find_save_key {K : PrimTy} {V : Ty} {st st' : Storage C}
+    {r : SRef C (.ref (.mapping K V))} {i j : K.Denote} {x : SVal V} (hne : i ≠ j)
+    (h : st.save (r.index .map i) x = some st') :
+    st'.find (r.index .map j) = st.find (r.index .map j) := by
+  rw [SRef.index, Path.index_map] at h ⊢
+  rw [Storage.save_append] at h
+  obtain ⟨v, hv, h⟩ := Option.bind_eq_some_iff.1 h
+  obtain ⟨v', hs, h⟩ := Option.bind_eq_some_iff.1 h
+  rw [Storage.find_appendM, Storage.find_appendM, hv, Storage.find_save_same h, Option.bind_some,
+    Option.bind_some]
+  exact SVal.findM_saveM_diverges (.key _ _ hne) v x hs
+
 /-! ### Memory -/
 
 theorem memSeqV_eq {a : ArrTy R (.prim p)} {H : HTy} {hp : Heap H} {id : Nat}
