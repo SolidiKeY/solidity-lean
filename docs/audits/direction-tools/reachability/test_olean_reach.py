@@ -76,7 +76,7 @@ class Fixture(unittest.TestCase):
         nodes = nodes_of('Fix.Lib', LIB) + nodes_of('Fix.Use', USE)
         saved, o.LIB = o.LIB, d
         try:
-            rows = o.compiled_rows(modules, texts, 1)
+            rows = o.finish_export(o.start_export(1, texts.values()), modules)
             cls.graph = o.Graph(nodes, modules, texts, {}, rows)
         finally: o.LIB = saved
         cls.nodes, cls.rows = nodes, rows

@@ -4,10 +4,13 @@
     olean_reach.py [--base REV] [--out DIR] [--needed FILE] [--dead FILE] [--jobs N]
 
 Needs a build of REV (default HEAD) in .lake/build (after a cache fetch, run
-scripts/ci/restore-lake-artifacts.py). Writes, under --out (default .lake/olean-graph),
-reach.json and unreachable.csv in reach.py's format, and cone.json: the headline cone
-(variant B roots of reach.py --cone) by declaration. reach.py still supplies the source
-nodes, roots and accounting; only its lexical edges are replaced.
+scripts/ci/restore-lake-artifacts.py). Writes, under --out (default .lake/olean-graph):
+- reach.json, unreachable.csv: reach.py's formats;
+- cone.json: the headline cone (variant B roots of reach.py --cone) by declaration;
+- dead-modules.txt: the Solidity/ modules that neither a census root nor a headline root
+  needs when every kept module stays whole.
+reach.py still supplies the source nodes, roots and accounting; only its lexical edges are
+replaced.
 
 Edges, from the module that owns them:
 - compiled: Solidity/Tools/OleanGraph/Export.lean, every constant's uses;
@@ -23,7 +26,7 @@ A module with no .olean (Bridge/, tests/, scripts) keeps reach.py's lexical edge
 
 --needed / --dead FILE (one module per line) check a deletion slice at module grain, where a
 kept module keeps all its declarations: exit 1 when a needed module is unreachable, or a dead
-one is reachable, from the census roots.
+one is reachable, from the census and headline roots.
 """
 import argparse
 import bisect
@@ -73,27 +76,32 @@ def exporter():
     return out
 
 
-def compiled_rows(modules, texts, jobs):
-    """{module: exporter row} for every tracked module with an .olean."""
+def start_export(jobs, sources):
+    """Start the exporter on every built .olean; `sources` are the tracked Lean texts."""
     WORK.mkdir(parents=True, exist_ok=True)
-    have = [(m, LIB / (m.replace('.', '/') + '.olean')) for m in sorted(modules)]
-    have = [(m, p) for m, p in have if p.exists()]
+    have = sorted((p.relative_to(LIB).with_suffix('').as_posix().replace('/', '.'), p) for p in LIB.rglob('*.olean'))
     line = lambda mp: '%s\t%s\n' % mp
     (WORK / 'all.tsv').write_text(''.join(map(line, have)))
-    sets = sorted({x for t in texts.values() for x in re.findall(r'^register_simp_attr\s+(\S+)', t, re.M)})
+    sets = sorted({x for t in sources for x in re.findall(r'^register_simp_attr\s+(\S+)', t, re.M)})
     exe, procs = exporter(), []
     for k in range(jobs):
         shard, out = WORK / f'shard{k}.tsv', WORK / f'rows{k}.ndjson'
         shard.write_text(''.join(map(line, have[k::jobs])))
         procs.append((out, subprocess.Popen([exe, WORK / 'all.tsv', shard, out, *sets])))
-    rows = {}
+    return len(have), procs
+
+
+def finish_export(started, modules):
+    """{module: exporter row} of the tracked modules; a stale .olean of a deleted one is dropped."""
+    (expected, procs), rows, seen = started, {}, 0
     if any([p.wait() for _, p in procs]): raise SystemExit('olean_reach: the exporter failed')
     for out, _ in procs:
         with out.open() as f:
             for text in f:
-                row = json.loads(text); rows[row['module']] = row
+                row = json.loads(text); seen += 1
+                if row['module'] in modules: rows[row['module']] = row
         out.unlink()
-    if len(rows) != len(have): raise SystemExit('olean_reach: exporter rows are missing')
+    if seen != expected: raise SystemExit('olean_reach: exporter rows are missing')
     return rows
 
 
@@ -355,16 +363,19 @@ def headline_cone(r, g, nodes, modules, texts, lexical):
                  whole_modules=g.close(seeds, whole_modules=True))
     cones = {k: g.only_nodes(v) for k, v in cones.items()}
     keep = {nodes[i]['module'] for i in cones['compiled_with_registrations']}
-    return dict(schema=1, base=r.BASE, roots=variant['roots'], proofs_not_found=variant['proofs_not_found'], seeds=len(seeds),
+    return seeds, dict(schema=1, base=r.BASE, roots=variant['roots'], proofs_not_found=variant['proofs_not_found'], seeds=len(seeds),
                 total=size(range(len(nodes))), import_cone=dict(modules=len(sol) - len(outside), module_lines=sum(v['nl'] for m, v in sol.items()) - sum(sol[m]['nl'] for m in outside)),
                 lexical=size(seen), **{k: size(v) for k, v in cones.items()},
                 modules=sorted(m for m in keep if m in sol))
 
 
-def slice_check(g, nodes, roots, needed, dead):
+def live_modules(g, nodes, roots):
+    """Modules with a reachable declaration when every kept module keeps all of its own."""
+    return {nodes[i]['module'] for i in g.only_nodes(g.close(roots, whole_modules=True))}
+
+
+def slice_check(g, live, needed, dead):
     """Module-grain check of a deletion slice; returns (summary, failed)."""
-    seen = g.only_nodes(g.close(roots, whole_modules=True))
-    live = {nodes[i]['module'] for i in seen}
     out, failed = {}, False
     for label, path, want in (('needed', needed, True), ('dead', dead, False)):
         if not path: continue
@@ -388,11 +399,12 @@ def main():
     if subprocess.run(['git', '-C', ROOT, 'diff', '--quiet', base, '--', '*.lean']).returncode:
         raise SystemExit('olean_reach: the working tree differs from --base in .lean files; the build would not match')
     r = load_reach(base)
+    started = start_export(args.jobs, (p.read_text() for p in (ROOT / 'Solidity').rglob('*.lean')))
     report, _, nodes, modules, texts, _, lexical = r.build()
-    rows = compiled_rows(modules, texts, args.jobs)
+    rows = finish_export(started, modules)
     g = Graph(nodes, modules, texts, lexical, rows)
     report, unreachable, roots = census(r, g, report, nodes, modules, texts)
-    cone = headline_cone(r, g, nodes, modules, texts, lexical)
+    seeds, cone = headline_cone(r, g, nodes, modules, texts, lexical)
     args.out.mkdir(parents=True, exist_ok=True)
     for name, data in (('reach.json', report), ('cone.json', cone)):
         (args.out / name).write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
@@ -402,7 +414,11 @@ def main():
     result = dict(base=base, unreachable_declarations=sum(x['decls'] for x in unreachable),
                   unreachable_modules=len(unreachable), graph={k: v for k, v in report['graph'].items() if k != 'imports_outside_tracked_source'},
                   cone={k: v for k, v in cone.items() if isinstance(v, dict)})
-    checks, failed = slice_check(g, nodes, roots, args.needed, args.dead)
+    live = live_modules(g, nodes, roots | seeds)
+    unused = sorted(m for m, v in modules.items() if v['path'].startswith('Solidity/') and g.bymod[m] and m not in live)
+    (args.out / 'dead-modules.txt').write_text(''.join(m + '\n' for m in unused))
+    result['dead_modules'] = len(unused)
+    checks, failed = slice_check(g, live, args.needed, args.dead)
     print(json.dumps(dict(result, **checks), indent=1))
     return 1 if failed else 0
 
