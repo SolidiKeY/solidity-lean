@@ -2,11 +2,7 @@ import Solidity.Calculus.PortedMemory
 import Solidity.Calculus.DelabRules
 
 /-!
-# Printing the ported memory taclets
-
-`PortedMemoryTaclet C k m s p` prints as the line that wrote it,
-`dl[PortedMemoryTaclet C k]{ ⟨[ s; ]⟩ ⇝ p }`, by the rule table's printer (`tacletLine?`,
-`Calculus/DelabRules.lean`), its side conditions and carried proofs out of sight as the table's are. -/
+# Printing the ported memory taclets -/
 
 namespace Solidity.Delab
 

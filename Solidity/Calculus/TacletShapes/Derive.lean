@@ -12,8 +12,7 @@ with solkey's spelling (`keySpelling`). Notation conventions: the
 `\find`'s bracket is the modality; `h ⟹ p` is `\add(h ==>)` with `p`; the
 postcondition is `post`; a declared local is new (`["\\new", x]`) and its type
 `T`; a statement variable or block carries its own `;`; a type with no solkey
-sort is `lean:` and its head.  `#derive_lean_shapes` writes a table's shapes as
-a definition the kernel evaluates.
+sort is `lean:` and its head.
 -/
 
 namespace Solidity.TacletShapes

@@ -1,0 +1,2 @@
+| `Calculus/TotalRecursion/Basic.lean` | Groups of (mutually) recursive functions with contracts and lexicographic measures (`RecGroup`), their unrolled calls (`callBody`), the `weight` that numbers measure values, and the obligations `Decreases` (over runs) and `Measured` (diamond contracts, bodies `Unbounded`). |
+| `Calculus/TotalRecursion/Unroll.lean` | `weight` is monotone in the lexicographic order; induction over the unrolling of a group (`unroll_induct`). |
