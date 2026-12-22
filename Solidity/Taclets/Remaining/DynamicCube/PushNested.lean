@@ -11,10 +11,6 @@ open scoped Scoped
 private theorem hD : Solkey.Taclets.NestedArrays.rootType "dfd" = some Cube := rfl
 private theorem hT : Solkey.Taclets.NestedArrays.rootType "dfdTarget" = some Cube := rfl
 
-/-- `sol_auto_theorem` walks by `sol_derive`, which stops at the nested place `m[i][j]` where
-`sol_prove`'s walk goes on; here the walk is `sol_prove`'s. -/
-local macro_rules | `(tactic| sol_derive) => `(tactic| sol_prove)
-
 sol_auto_theorem Solkey.Taclets.NestedArrays.dynamicCubePushCopiesNestedElement.proved :
     ⊢ Solkey.Taclets.NestedArrays.dynamicCubePushCopiesNestedElement.problem := by
     refine valid_of_run fun st M ℓ => ?_
@@ -87,12 +83,12 @@ sol_auto_theorem Solkey.Taclets.NestedArrays.dynamicCubePushCopiesNestedElement.
     rw [l8] at l9 c9 w9
     have t9 := (o9.keep hT TD).1.trans t8
     have k9 := (o9.keep hT TD).2.1 n0 n0
-    have a0 : 0 < cellLen (st9.get hD) n1 n0 := by rw [show n1 = uintOfNat 1 from by decide, c9 _ (by decide), cy]; exact k7
+    have a0 : 0 < cellLen (st9.get hD) n1 n0 := by rw [show n1 = uintOfNat 1 from by decide, c9 _, cy]; exact k7
     have a1 : 0 < cellLen (st9.get hD) n1 n1 := by
-      have := c9 n1 (by decide); rw [cy] at this
+      have := c9 n1; rw [cy] at this
       exact Nat.lt_of_lt_of_le j7 (Nat.le_of_eq this.symm)
-    have b0 := (w9 n0 n0 (by decide) (by rw [cy]; exact k7)).trans ((wy _ _).trans v8)
-    have b1 := (w9 n1 n0 (by decide) (by rw [cy]; exact j7)).trans ((wy _ _).trans w8)
+    have b0 := (w9 n0 n0 (by rw [cy]; exact k7)).trans ((wy _ _).trans v8)
+    have b1 := (w9 n1 n0 (by rw [cy]; exact j7)).trans ((wy _ _).trans w8)
     clear p
     have p := at_row hT (st := st9) (i := n0) (by rw [t9]; decide)
     have q := at_cell hT (st := st9) (i := n0) (j := n0) (by rw [t9]; decide) (by decide)

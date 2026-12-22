@@ -3,7 +3,7 @@ import Solidity.Theory.Typed.Obs.Ops
 
 /-! Memory by identity, for the dynamic-cube copies (`uint[][2][]`): a heap with its
 typing (`Mem`), read, written and grown by a deep copy.  An address's object is followed
-through every array level of a copy (`Mem.copy_cube`), which `sol_decide`'s memory
+through every array level of a copy (`Mem.cp_shows`), which `sol_decide`'s memory
 clauses (`Calculus/MemRead/Laws.lean`) do at a struct's member only. -/
 
 namespace Solidity.DynamicCube
@@ -28,11 +28,6 @@ def word (v : SVal Cube) (i j k : PrimTy.uint.Denote) : PrimTy.uint.Denote :=
 structure Mem where
   H : HTy
   hp : Heap H
-
-theorem uintNonneg (n : PrimTy.uint.Denote) : 0 ≤ n.1 := by
-  have h : PrimTy.uint.inRange n.1 = true := n.2
-  simp only [PrimTy.inRange, decide_eq_true_eq] at h
-  exact h.1
 
 namespace Mem
 
@@ -486,7 +481,7 @@ theorem new_cube (M : Mem) (n : PrimTy.uint.Denote) (h : (RefTy.array Row).newAr
   · refine (ln_ref (M := M') ((newArrT (.array Row) n h).copyStToM M.hp hR).val).trans (congrArg some ?_)
     exact lenU_eq _ _ (by
       rw [show M'.hp.len _ _ = _ from newArrT_copy_len M.hp Row n h hR]
-      exact Int.toNat_of_nonneg (uintNonneg n))
+      exact Int.toNat_of_nonneg (PrimTy.uint_nonneg n))
   · obtain ⟨r, hr⟩ := hs.row i (hl ▸ hi)
     exact ⟨r, hr, fun j hj => let ⟨c, l, hc, hln, _⟩ := hs.cell i r hr j hj; ⟨c, hc, l, hln⟩⟩
 
@@ -503,7 +498,7 @@ theorem new_cell (M : Mem) (n : PrimTy.uint.Denote) (h : (RefTy.array (.prim .ui
       (congrArg some ?_)
     exact lenU_eq _ _ (by
       rw [show M'.hp.len _ _ = _ from newArrT_copy_len M.hp (.prim .uint) n h hR]
-      exact Int.toNat_of_nonneg (uintNonneg n))
+      exact Int.toNat_of_nonneg (PrimTy.uint_nonneg n))
   · refine (rd_index (M := M') ((newArrT (.array (.prim .uint)) n h).copyStToM M.hp hR).val .dyn k).trans ?_
     have := newArrT_copy_prim_index M.hp .uint n k h
     rw [if_pos hk] at this

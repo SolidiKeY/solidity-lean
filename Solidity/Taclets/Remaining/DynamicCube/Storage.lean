@@ -1,3 +1,4 @@
+import Solidity.Theory.Typed.Leaves
 import Solidity.Taclets.Remaining.DynamicCube.Memory
 
 /-! Storage at a dynamic-cube root (`uint[][2][]`): what each operation the four functions
@@ -248,7 +249,7 @@ theorem len_root : ∃ n, st.len (SRef.ofRoot r hr) = some n ∧ n.1.toNat = len
 
 theorem uint_ext {a b : PrimTy.uint.Denote} (h : a.1.toNat = b.1.toNat) : a = b :=
   Subtype.ext (by
-    rw [← Int.toNat_of_nonneg (uintNonneg a), ← Int.toNat_of_nonneg (uintNonneg b), h])
+    rw [← Int.toNat_of_nonneg (PrimTy.uint_nonneg a), ← Int.toNat_of_nonneg (PrimTy.uint_nonneg b), h])
 
 /-- `r.length`, known. -/
 theorem read_len {n : PrimTy.uint.Denote} (h : len (st.get hr) = n.1.toNat) :
@@ -371,6 +372,8 @@ theorem delete_root :
   show (st'.get hr).obs.len _ = _
   rw [this.1]; rfl
 
+theorem find_nil_obs (v : SVal Cube) : v.obs.find .nil = v.obs := TVal.find_nil_self _
+
 /-- `r = v`, a cube. -/
 theorem write_root (v : SVal Cube) :
     ∃ st', st.write (SRef.ofRoot r hr) v = some st' ∧ Others st st' r ∧
@@ -381,13 +384,7 @@ theorem write_root (v : SVal Cube) :
   obtain ⟨st', h⟩ := write_of_find (find_root hr (st := st)) v
   have := save_root hr (Storage.obs_write h)
   refine ⟨st', h, this.2, overlay_live (v := st.get hr) ?_⟩
-  rw [this.1, find_ref]
-  have : (st.get hr).obs.find .nil = (st.get hr).obs := by
-    rw [SVal.obs_find, SVal.findM_nil']; rfl
-  rw [this]; rfl
-
-theorem find_nil_obs (v : SVal Cube) : v.obs.find .nil = v.obs := by
-  rw [SVal.obs_find, SVal.findM_nil']; rfl
+  rw [this.1, find_ref, find_nil_obs]; rfl
 
 /-- `r.push()`. -/
 theorem push_root {st' : Storage C} (h : st.push (SRef.ofRoot r hr) some = some st') :
@@ -403,14 +400,13 @@ theorem push_root {st' : Storage C} (h : st.push (SRef.ofRoot r hr) some = some 
 theorem push_row {st' : Storage C} {x : SVal Row}
     (h : st.push (SRef.ofRoot r hr) (fun _ => some x.strip) = some st') :
     Others st st' r ∧ len (st'.get hr) = len (st.get hr) + 1 ∧
-      (∀ b, b.1.toNat < 2 →
-        cellLen (st'.get hr) (uintOfNat (len (st.get hr))) b = x.obs.len (.atF b .nil)) ∧
-      ∀ b c, b.1.toNat < 2 → c.1.toNat < x.obs.len (.atF b .nil) →
+      (∀ b, cellLen (st'.get hr) (uintOfNat (len (st.get hr))) b = x.obs.len (.atF b .nil)) ∧
+      ∀ b c, c.1.toNat < x.obs.len (.atF b .nil) →
         word (st'.get hr) (uintOfNat (len (st.get hr))) b c = x.obs.word (.atF b (.at c .nil)) := by
   have := save_root hr (Storage.obs_push h)
   rw [find_ref, find_nil_obs] at this
   have hp := row_push (len_lt (st.get hr)) (v' := st'.get hr) (x := x.strip.obs) (by rw [this.1]; rfl)
-  refine ⟨this.2, hp.1, fun b _ => (hp.2.2.2.1 b).trans ?_, fun b c _ hc => (hp.2.2.2.2 b c).trans ?_⟩
+  refine ⟨this.2, hp.1, fun b => (hp.2.2.2.1 b).trans ?_, fun b c hc => (hp.2.2.2.2 b c).trans ?_⟩
   · rw [SVal.obs_strip]
     show ((x.obs.find (.atF b .nil)) : TVal Cell).len .nil = _
     simp only [Obs.find_len, ObsLoc.app_path, Path.append_atF, Path.append_nil]
