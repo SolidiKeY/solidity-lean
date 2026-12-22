@@ -11,8 +11,8 @@ import { execFile, execFileSync, spawnSync } from 'node:child_process';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const skip = spawnSync('lake', ['--version']).status === 0 ? false : 'no lake on PATH';
 const STUB = 'Solidity/Goals/Stubs/Step/A.lean', GOAL = 'Solidity/Goals/G.lean';
-const stub = (proof, statement = 'n + 0 = n', name = 'a') =>
-  `namespace S\n\ntheorem ${name} (n : Nat) : ${statement} := ${proof}\n\nend S\n`;
+const stub = (proof, statement = 'n + 0 = n', name = 'a', binder = '(n : Nat)') =>
+  `namespace S\n\ntheorem ${name} ${binder} : ${statement} := ${proof}\n\nend S\n`;
 const goal = (proof, statement = '∀ n : Nat, n + 0 = n') => `import Solidity.Tools.Goal
 import Solidity.Goals.Stubs.Step.A
 
@@ -51,7 +51,16 @@ function project(t, files) {
 
 const viaLemma = goal('viaLemma').replace('theorem gProof', 'theorem viaLemma : g := S.a\n\ntheorem gProof');
 const inStatement = goal('trivial', '(fun _ : 0 + 0 = 0 => True) (S.a 0)');
-// Each case edits a base commit with the open stub: [name, exit status, output, edits].
+// A statement with a `match`, which a helper lemma above the theorem can share.
+const M = '(match n with | 0 => 0 | k + 1 => k + 1) = n', byCases = 'by cases n <;> rfl';
+const helped = stub(byCases, M).replace('theorem a', `theorem helper (n : Nat) : ${M} := ${byCases}\n\ntheorem a`);
+// A top-level `open` that would make a name of the audit ambiguous.
+const opened = proof => `import Solidity.Tools.Goal\nimport Solidity.Names\n\nopen Solidity\n\n${stub(proof)}`;
+const names = { 'Solidity/Names.lean': 'namespace Solidity\nabbrev Name := Nat\nend Solidity\n' };
+const slow = { 'SoliditySlowExamples.lean': 'import Solidity.Goals.Slow\n',
+  'Solidity/Goals/Slow.lean': 'import Solidity.Goals.Stubs.Step.A\n#eval (throw (IO.userError "built") : IO Unit)\n' };
+// Each case edits a base commit with the open stub:
+// [name, exit status, output, edits, base files that differ].
 const cases = [
   ['an unused stub lands', 0, /1 open stubs \[S\.a\]; 1 goal statements and 1 named proofs are free of sorryAx/, {}],
   ['a dependent uses a stub', 0, /free of sorryAx/, { [GOAL]: `${goal('fun _ => rfl')}\ntheorem user : 1 + 0 = 1 := S.a 1\n` }],
@@ -62,11 +71,16 @@ const cases = [
   ['the statement changes', 1, /the statement of S\.a changed/, { [STUB]: stub('Nat.zero_add n', '0 + n = n') }],
   ['the theorem is renamed', 1, /the stub S\.a is gone/, { [STUB]: stub('rfl', 'n + 0 = n', 'b') }],
   ['a proof hides its hole', 1, /uses sorryAx but its source shows no stub/, { [STUB]: stub('by\n  stop\n  rfl') }],
+  ['a binder becomes implicit', 1, /the statement of S\.a changed/, { [STUB]: stub('rfl', 'n + 0 = n', 'a', '{n : Nat}') }],
+  ['a binder is renamed', 1, /the statement of S\.a changed/, { [STUB]: stub('rfl', 'm + 0 = m', 'a', '(m : Nat)') }],
+  ['a helper shares the matcher', 0, /0 open stubs/, { [STUB]: helped }, { [STUB]: stub('by sorry', M) }],
+  ['a stub opens a namespace', 0, /0 open stubs/, { [STUB]: opened('rfl') }, { [STUB]: opened('by sorry'), ...names }],
+  ['a slow example is not built', 0, /slow examples not audited here: Solidity\.Goals\.Slow/, {}, slow],
 ];
 
 test('closure audit on an open stub', { skip, concurrency: 3 }, async t => {
-  await Promise.all(cases.map(([name, expected, message, edits]) => t.test(name, async t => {
-    const [status, output] = await project(t, { [STUB]: stub('by sorry'), [GOAL]: goal('fun _ => rfl') })(edits);
+  await Promise.all(cases.map(([name, expected, message, edits, base]) => t.test(name, async t => {
+    const [status, output] = await project(t, { [STUB]: stub('by sorry'), [GOAL]: goal('fun _ => rfl'), ...base })(edits);
     assert.equal(status, expected, output);
     assert.match(output, message);
   })));

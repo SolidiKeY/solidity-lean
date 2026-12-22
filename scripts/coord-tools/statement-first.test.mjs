@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { importsOf, isOpen, layoutErrors, reaching, stubErrors } from './statement-first.mjs';
+import { importsOf, isOpen, layoutErrors, reaching, stubErrors, withoutImports } from './statement-first.mjs';
 
 // Lean-free half; statement-first-closure.test.mjs runs `closure`.
 const F = 'Solidity/Goals/Stubs/Step/A.lean', G = 'Solidity/Goals/Stubs/Step/B.lean';
@@ -14,7 +14,7 @@ const layout = (base, head, changed = {}) =>
 test('stub form', () => {
   assert.deepEqual(stubErrors(stub), []);
   for (const good of ['theorem a : True := sorry', '@[simp]\ntheorem a : True :=\n  sorry', '/-- D -/ theorem a : True := by sorry',
-    '@[simp, instance]\ntheorem a : x.prefix = \u00abdef\u00bb.class := by sorry', 'universe u\nvariable {p : Prop}\n  (h : p)\n\nprivate theorem a : p := sorry',
+    '@[simp, instance]\ntheorem a : x.prefix = \u00abdef\u00bb.class := by sorry', 'universe u\nvariable {p : Prop}\n  (h : p)\n\nprotected theorem a : p := sorry',
     'theorem a : f "(x := 1" \'(\' = 1 := by sorry', 'theorem a (x : Nat := 0) : let y := x; y = x := by sorry'])
     assert.deepEqual(stubErrors(file(good)), [], good);
   for (const bad of ['theorem a : True := by\n  have := (sorry : True)\n  exact this',
@@ -23,6 +23,7 @@ test('stub form', () => {
     'def P := True\ntheorem a : P := by sorry', '  def helper : Nat := 0\ntheorem a : True := by sorry',
     '/- c -/ local notation "P" => True\ntheorem a : P := by sorry', '#eval 1\ntheorem a : True := by sorry',
     'theorem a : True := sorryAx _ true', 'theorem a : True := by admit', 'instance : Inhabited Nat := by sorry',
+    'private theorem a : True := by sorry', 'theorem a (n : Nat) : n + 0 = n := h n\nwhere h (n : Nat) : n + 0 = n := by sorry',
     'set_option maxHeartbeats 0 in\ntheorem a : True := by sorry'])
     assert.notDeepEqual(stubErrors(file(bad)), [], bad);
 });
@@ -43,4 +44,5 @@ test('a stub is proved in its own file or withdrawn', () => {
 test('importers are followed transitively', () => {
   assert.deepEqual(reaching([['A', ['S']], ['B', ['A']], ['C', ['D']], ['S', []]], ['S']), ['A', 'B', 'S']);
   assert.deepEqual(importsOf('/- import X -/\nimport A.B\npublic import C -- D\n\ndef x := 1'), ['A.B', 'C']);
+  assert.equal(withoutImports('/- import X -/\nimport A.B\ndef x := 1'), '/- import X -/\n\ndef x := 1');
 });

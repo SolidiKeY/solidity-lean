@@ -7,9 +7,11 @@ That script prepends one import per module that reaches an open or edited stub, 
 * an `@[goal]` statement, or the proof a goal names, has `sorryAx` in its axiom closure
   (whatever status the goal's check module pins), or
 * the modules under `Solidity.Goals.Stubs` using `sorryAx` are not the ones announced.
-`#stub_type`, appended to the old text of a stub, prints its theorem and a hash of the
+`#stub_type`, run after the old text of a stub, prints its theorem and a hash of the
 elaborated type; `#stub_fixed` fails unless the edited module still declares that theorem
 with that type. -/
+
+namespace StatementFirst
 
 open Lean Meta Elab Command
 
@@ -20,15 +22,34 @@ private def direct (c : ConstantInfo) : Bool :=
   let hits (e : Expr) := e.getUsedConstants.contains ``sorryAx
   hits c.type || (c.value? (allowOpaque := true)).any hits
 
-/-- The hash ignores binder names; universe parameters count by position. -/
-private def typeHash (c : ConstantInfo) : UInt64 :=
+/-- Unfolds the matchers and auxiliary proofs Lean names itself: a helper lemma written above the
+theorem can change which name the same statement gets. -/
+private partial def unfoldAux (env : Environment) (e : Expr) : Expr :=
+  e.replace fun
+    | .const n us => do
+      guard (n.isInternalDetail && !isPrivateName n)
+      let c ← env.find? n
+      let v ← c.value? (allowOpaque := true)
+      return unfoldAux env (v.instantiateLevelParams c.levelParams us)
+    | _ => none
+
+/-- The arguments as a dependent passes them: name and kind of each. -/
+private def binders : Expr → List (Name × UInt64)
+  | .forallE n _ b i => (n.eraseMacroScopes, Hashable.hash i) :: binders b
+  | _ => []
+
+/-- Hash of the elaborated type and of its leading binders' names and kinds; universe parameters
+count by position. -/
+private def typeHash (env : Environment) (c : ConstantInfo) : UInt64 :=
   let us := (List.range c.levelParams.length).map fun i => Level.param (.num `u i)
-  let t := c.instantiateTypeLevelParams us
-  mixHash t.hash (Hashable.hash (t.getUsedConstants.qsort Name.lt, c.levelParams.length))
+  let t := unfoldAux env (c.instantiateTypeLevelParams us)
+  mixHash (mixHash t.hash (Hashable.hash (binders t)))
+    (Hashable.hash (t.getUsedConstants.qsort Name.lt, c.levelParams.length))
 
 elab "#stub_type" : command => do
-  for (n, c) in (← getEnv).constants.map₂.toList do
-    if c matches .thmInfo _ then if direct c then logInfo m!"stub-type {n} {typeHash c}"
+  let env ← getEnv
+  for (n, c) in env.constants.map₂.toList do
+    if c matches .thmInfo _ then if direct c then logInfo m!"stub-type {n} {typeHash env c}"
 
 elab "#stub_fixed " m:ident n:ident h:num : command => do
   let env ← getEnv
@@ -36,7 +57,7 @@ elab "#stub_fixed " m:ident n:ident h:num : command => do
   unless (env.getModuleIdxFor? n.getId).map (env.header.moduleNames[·.toNat]!) == some m.getId do
     throwError "{n.getId} is no longer declared in {m.getId}, its stub module"
   unless c matches .thmInfo _ do throwError "{n.getId} is no longer a theorem"
-  unless (typeHash c).toNat == h.getNat do
+  unless (typeHash env c).toNat == h.getNat do
     throwError "{m.getId}: the statement of {n.getId} changed; dependents rely on it, so state the new form in a new stub"
 
 elab "#stub_audit" announced:ident* : command => do
@@ -68,3 +89,5 @@ elab "#stub_audit" announced:ident* : command => do
     let proofs := (entries.filter fun e => env.contains e.proof).size
     logInfo m!"{stubs.size} open stubs {(stubs.map (·.2)).toList}; {entries.size} goal statements and {
       proofs} named proofs are free of sorryAx"
+
+end StatementFirst

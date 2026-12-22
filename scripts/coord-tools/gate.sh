@@ -188,7 +188,8 @@ else
   [ "$heartbeats" != 1 ] || rm -rf "$logs/heartbeats"  # a reused GATE_LOGS: no old records
   run_gate build-touched build_touched
   if [ -d Solidity/Goals ] && [ "$failed" -eq 0 ]; then
-    run_gate stub-closure node scripts/coord-tools/statement-first.mjs closure
+    stub_slow=0; [ "$mode" != full ] || stub_slow=1  # H109: only full builds the slow examples
+    run_gate stub-closure env STUB_SLOW="$stub_slow" node scripts/coord-tools/statement-first.mjs closure
   fi
   # A factory task step's done test: its target is proved (GATE_TASK_GOAL, set for task lanes).
   if [ "$mode" = touched ] && [ -n "${GATE_TASK_GOAL:-}" ] && [ "$failed" -eq 0 ]; then
