@@ -46,7 +46,7 @@ def candidates (b : Budget) : Nat := max 20 (b.cases / 5)
 /-- The search of one obligation: its witness, and whether the kernel accepted it. -/
 def refute? (cE φE : Expr) (C : Contract) (budget : Nat) : MetaM (Option (List String × Bool)) := do
   let ty ← inferType φE
-  let φ ← unsafe evalExpr (Fml C []) ty (← Symex.evaluable φE)
+  let φ ← evalAs (Fml C []) ty (← Symex.evaluable φE)
 
   let some w := (searchFml C φ budget).witness | return none
   let c := w.cand
@@ -61,7 +61,7 @@ listed obligation is a name and a table entry a formula, so both are compared by
 @[refute_hook]
 def settled : Hook := fun e b => do
   let (``Solidity.Taclets.Settled, #[cE, obls, refuted]) := e.getAppFnArgs | return none
-  let C ← unsafe evalExpr Contract (mkConst ``Contract) cE
+  let C ← evalAs Contract (mkConst ``Contract) cE
   let known ← (← elements refuted).mapM (Symex.evaluable ·)
   let open' := (← (← elements obls).mapM (Symex.evaluable ·)).filter (!known.contains ·)
   let called ← names cE.constName!

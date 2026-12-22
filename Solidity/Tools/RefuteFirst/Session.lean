@@ -15,8 +15,8 @@ statement's own definitions:
 * the unit spells the contract as `Origin` asks: one plain contract, `Decode.stateVars` of
   its variables, no constructor, functions with no parameters, returns or modifiers, bodies
   by `Decode.tables1.items` (`items_spellsT`); the compilation is `ctorArgs := fun _ => some []`,
-  `entries := entryOf …`. `Names` holds because the unit and the contract have the same
-  functions. `Accepted` and `Origin.enters` are checked by running the elaborator:
+  `entries` picks the function by the first four bytes, as `entryOf` does. `Names` holds because
+  the unit and the contract have the same functions. `Accepted` and `Origin.enters` are checked by running the elaborator:
   every entry must elaborate, to a program `okProg` returns a proof of `ProgOk` for;
 * the environment is allowed and `ToDeployed`: every request is addressed to the created
   address, and is issued only when the history has the successful deployment;
@@ -29,7 +29,8 @@ statement's own definitions:
   so an event of the Source session that the full lowered session does not have at its
   place is missing at every `D.fuel n`.
 
-What stays argued, not proved, is the first, third and last steps, because the elaborator is
+What stays argued, neither proved nor run, is `Names`, `Origin.plain`, `Origin.spelled` and
+`Origin.entries` of the first step, and the hash guard and the last step, because the elaborator is
 `partial`; hence the evidence `modelled`.
 -/
 
@@ -416,7 +417,7 @@ def compare (C : Contract) (calls : List Name) : ModelRes := Id.run do
   let env := environment (calls.filterMap fun f => (table.find? (·.2 = f)).map (·.1))
   let c : Compilation := {
     C, ctorArgs := fun _ => some []
-    entries := fun input => (table.lookup input).map fun f => ⟨f, [], fun _ _ => .ok [], false⟩ }
+    entries := fun input => (table.lookup (input.take 4)).map fun f => ⟨f, [], fun _ _ => .ok [], false⟩ }
   -- `Compilation.Accepted` and `Origin.enters`, function by function
   for (input, _) in table do
     match c.entry input with

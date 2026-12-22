@@ -15,14 +15,14 @@ namespace Solidity.Tools.RefuteFirst
 
 open Solidity.EndCleanup
 
-instance : DataGoal Solidity.Goals.docLintClean := ⟨"the linted document corpus must be clean"⟩
-instance : DataGoal Solidity.Goals.docHistoryPurged :=
-  ⟨"the document corpus must be free of history identifiers"⟩
+instance : DataGoal Solidity.Goals.docLintClean := { data := "the linted document corpus must be clean" }
+instance : DataGoal Solidity.Goals.docHistoryPurged := { data := "the document corpus must be free of history identifiers" }
 instance : DataGoal Solidity.Goals.masterIsHeadlineCone :=
-  ⟨"`committedTree` and `cleanupPins` must be committed"⟩
+  ⟨"`committedTree` and `cleanupPins` must be committed", committedTree.isNone || cleanupPins.isNone⟩
 instance : DataGoal Solidity.Goals.endCleanupPreserves :=
-  ⟨"`committedTree` and `cleanupPins` must be committed"⟩
-instance : DataGoal Solidity.Goals.sizeRatchetGated := ⟨"`sizeGate` must be committed"⟩
+  ⟨"`committedTree` and `cleanupPins` must be committed", committedTree.isNone || cleanupPins.isNone⟩
+instance : DataGoal Solidity.Goals.sizeRatchetGated :=
+  ⟨"`sizeGate` must be committed", sizeGate.isNone⟩
 
 /-- A goal `∃ t p, o₁ = some t ∧ o₂ = some p ∧ …` is false while the data is missing. -/
 def missing {α β : Type} (o₁ : Option α) (o₂ : Option β) (r : α → β → Prop) :

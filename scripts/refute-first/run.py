@@ -10,9 +10,10 @@ Prints one JSON object per goal, with `verdict` one of statement-false, false-un
 no-counterexample, partly-tested, untested; `--text` prints a readable report instead. The verdicts and
 their evidence are described in Solidity/Tools/RefuteFirst/Statement.lean.
 
-Exit 0 = no statement is false, 1 = some statement-false, 2 = a goal could not be run.
+Exit 0 = no statement is false, 1 = some statement-false, 2 = none is, but a goal or one of
+its conjuncts could not be run (an error or a timeout).
 """
-import argparse, collections, concurrent.futures, json, os, pathlib, re, subprocess, sys, tempfile
+import argparse, collections, concurrent.futures, json, os, pathlib, re, signal, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ALL = "Solidity.Tools.RefuteFirst.All"
@@ -57,21 +58,28 @@ def lean(module, command, timeout):
     with tempfile.NamedTemporaryFile("w", suffix=".lean", prefix="refute-") as f:
         f.write(f"import {ALL}\nimport {module}\n{command}\n")
         f.flush()
+        p = subprocess.Popen(["lake", "env", "lean", "--json", "--tstack=131072", f.name], cwd=ROOT,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             start_new_session=True)
         try:
-            r = subprocess.run(["lake", "env", "lean", "--json", "--tstack=131072", f.name],
-                               cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+            out, err = p.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
             return [], f"timed out after {timeout} s"
+        finally:
+            # `lean` is a child of `lake`: end the whole group this call started
+            if p.poll() is None:
+                os.killpg(p.pid, signal.SIGKILL)
+                p.communicate()
     infos, errors = [], []
-    for line in r.stdout.splitlines():
+    for line in out.splitlines():
         try:
             message = json.loads(line)
         except ValueError:
             errors.append(line)
             continue
         (errors if message["severity"] == "error" else infos).append(message["data"])
-    if not errors and r.returncode:
-        errors.append(r.stderr.strip() or f"lean exited with code {r.returncode}")
+    if not errors and p.returncode:
+        errors.append(err.strip() or f"lean exited with code {p.returncode}")
     return infos, "\n".join(errors)
 
 
@@ -89,7 +97,7 @@ def part(goal, module, k, args):
             return json.loads(data)
     gap = {"statement": f"conjunct {k}", "evidence": "", "tried": 0, "discarded": 0,
            "witness": None, "gaps": [" ".join(error.split())[:300] or "no answer"]}
-    return {"goal": goal, "verdict": "untested", "data": None, "parts": [gap]}
+    return {"goal": goal, "verdict": "untested", "data": None, "parts": [gap], "error": True}
 
 
 def verdict(parts, data):
@@ -97,7 +105,7 @@ def verdict(parts, data):
     if any(p["witness"] is not None for p in parts):
         return "false-until-data" if data else "statement-false"
     tested = [p["discarded"] < p["tried"] for p in parts]
-    return "no-counterexample" if all(tested) else "partly-tested" if any(tested) else "untested"
+    return "no-counterexample" if all(tested) and not any(p["gaps"] for p in parts) else "partly-tested" if any(tested) else "untested"
 
 
 def merge(reports):
@@ -108,7 +116,7 @@ def merge(reports):
 
 
 PLANTED = {"subtraction": "statement-false", "beside": "statement-false", "heap": "statement-false",
-           "reverse": "no-counterexample", "half": "partly-tested", "unseen": "untested"}
+           "reverse": "no-counterexample", "half": "partly-tested", "inner": "partly-tested", "rare": "untested", "unseen": "untested"}
 
 
 def self_test():
@@ -199,11 +207,13 @@ def main():
                 failed = True
                 print(f"{g}: {errors[g]}", file=sys.stderr)
                 continue
-            report = merge([f.result() for f in parts[g]])
+            reports = [f.result() for f in parts[g]]
+            failed |= any(r.get("error") for r in reports)
+            report = merge(reports)
             report["step"] = status.get(g, (None, None))[1]
             false |= report["verdict"] == "statement-false"
             print(text(report) if args.text else json.dumps(report), flush=True)
-    return 2 if failed else 1 if false else 0
+    return 1 if false else 2 if failed else 0
 
 
 if __name__ == "__main__":

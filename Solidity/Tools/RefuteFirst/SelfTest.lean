@@ -25,6 +25,13 @@ def heap : Prop := ∀ (H : HTy) (_ : Heap H), H.length ≤ 2
 def words : Prop := ∀ v : PrimTy.uint.Denote, v = v ∧ ∀ xs : List Int, xs.length < 3
 /-- True. -/
 def reverse : Prop := ∀ xs : List Nat, xs.reverse.reverse = xs
+/-- True, a part untested, under a binder. -/
+def inner : Prop := ∀ n : Nat, (∃ m : Nat, m > n) ∧ n ≤ n + 1
+/-- False only where the premise holds, which no draw reaches: nothing is tested. -/
+def rare : Prop := ∀ n : Nat, n = 12345678901 → False
+/-- False, and its data is there. -/
+def landed : Prop := ∀ a b : Nat, a = b
+instance : DataGoal landed := ⟨"nothing", false⟩
 /-- True, one side untested. -/
 def half : Prop := (∃ n : Nat, n > 3) ∧ ∀ n : Nat, n ≤ n + 1
 /-- False, but not on any instance a finite search decides. -/
@@ -47,10 +54,13 @@ statement-false heap
 statement-false words
 no-counterexample reverse
 partly-tested half
+partly-tested inner
+untested rare
+statement-false landed
 untested unseen
 -/
 #guard_msgs in
-#refute_verdicts subtraction premise functions beside heap words reverse half unseen
+#refute_verdicts subtraction premise functions beside heap words reverse half inner rare landed unseen
 
 /-! The session model: a planted disagreement, and a session that agrees. -/
 
@@ -64,9 +74,10 @@ def verdict : ModelRes → Option Bool
   | .held => some false
   | .discarded => none
 
-/-- info: (some false, none) -/
+/-- info: (some true, some false, none) -/
 #guard_msgs in
-#eval (verdict (Session.compare (one [.assign (.name "x") (.num 1), .require (.bool false)]) ["f", "f"]),
+#eval (verdict (Session.compare (one [.assert (.bool false)]) ["f"]),
+  verdict (Session.compare (one [.assign (.name "x") (.num 1), .require (.bool false)]) ["f", "f"]),
   -- outside the accepted fragment, so nothing is claimed
   verdict (Session.compare (one [.delete (.name "x")]) ["f"]))
 

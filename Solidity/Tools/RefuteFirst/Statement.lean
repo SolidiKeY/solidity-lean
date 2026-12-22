@@ -17,8 +17,8 @@ the counterexample, and the **gaps**, the parts it could not test.
 |---|---|
 | `statement-false` | an instance is false: fix the statement before a lane starts |
 | `false-until-data` | false on the committed data its step is to change (`DataGoal`) |
-| `no-counterexample` | every conjunct was tested and none failed; read `gaps` |
-| `partly-tested` | the same, but some conjunct could not be tested at all |
+| `no-counterexample` | the whole statement was tested, no gaps, and nothing failed |
+| `partly-tested` | nothing failed, but `gaps` names parts that were not tested |
 | `untested` | nothing could be tested; the statement may still be false |
 
 | evidence | meaning |
@@ -41,6 +41,8 @@ open Lean Meta Elab
 class DataGoal (p : Prop) where
   /-- What must be committed first. -/
   data : String
+  /-- Whether it is still missing. Once it is there, a counterexample is `statement-false`. -/
+  missing : Bool := true
 
 /-- A proposition a hook tests as one, so it is not split into its conjuncts. -/
 class Whole (p : Prop) : Prop
@@ -89,6 +91,14 @@ def short (e : Expr) (width : Nat := 160) : MetaM String := do
   let s := " ".intercalate (s.split Char.isWhitespace |>.filter (· ≠ ""))
   return if s.length ≤ width then s else s.take width ++ " …"
 
+/-- The value of the closed expression `e : ty`, by its compiled code. `α` must be what `ty`
+denotes. Every evaluation of the tester goes through here. -/
+def evalAs (α : Type) (ty e : Expr) : MetaM α := unsafe evalExpr α ty e
+
+/-- The value of a closed list of strings. -/
+def evalStrings (e : Expr) : MetaM (List String) := do
+  evalAs (List String) (← mkAppM ``List #[mkConst ``String]) e
+
 /-- An instance of the class `c` at `args`, if there is one. -/
 def instance? (c : Lean.Name) (args : Array Expr) : MetaM (Option Expr) := do
   try synthInstance? (← mkAppM c args) catch _ => return none
@@ -128,15 +138,17 @@ partial def buildTester (e : Expr) (fuel : Nat := 64) : MetaM Built := do
   let .succ fuel := fuel | return ← gap "statement too deep"
   if let some i ← instance? ``Probe #[e] then
     -- an instance under a binder cannot be evaluated here: its gaps go unnamed
-    let gaps ← (unsafe evalExpr (List String) (← mkAppM ``List #[mkConst ``String])
-        (mkApp2 (mkConst ``Probe.gaps) e i)) <|> pure ["the gaps of a probe under a binder"]
+    let gaps ← evalStrings (mkApp2 (mkConst ``Probe.gaps) e i) <|> pure ["the gaps of a probe under a binder"]
     return (some (mkApp2 (mkConst ``Probe.test) e i), gaps.toArray)
   if let (``And, #[p, q]) := e.getAppFnArgs then
     return andBuilt p q (← buildTester p fuel) (← buildTester q fuel)
   if let (``Or, #[p, q]) := e.getAppFnArgs then
     return orBuilt p q (← buildTester p fuel) (← buildTester q fuel)
   if let some i ← instance? ``Decidable #[e] then
-    if e.isForall then
+    if let .forallE _ d _ _ := e then
+      -- an implication is split even when it is decidable, so that a false premise is discarded
+      if ← isProp d then
+        if let (some t, gs) ← buildAll e fuel then return (some t, gs)
       if let (some t, _) ← buildAll e fuel then
         return (some (mkApp3 (mkConst ``Tester.leafAll) e i t), #[])
     return (some (mkApp2 (mkConst ``Tester.leaf) e i), #[])
@@ -197,7 +209,7 @@ end
 def runTally (f : Expr) (b : Budget) : MetaM Tally := do
   let nat := mkConst ``Nat
   let ty ← mkArrow nat (← mkArrow nat (← mkArrow nat (mkConst ``Tally)))
-  return (← unsafe evalExpr (Nat → Nat → Nat → Tally) ty f) b.seed b.cases b.size
+  return (← evalAs (Nat → Nat → Nat → Tally) ty f) b.seed b.cases b.size
 
 /-- What the tagged searches, a model and the tester of one conjunct show. -/
 def testPart (e : Expr) (b : Budget) : MetaM (Array Part) := do
@@ -206,8 +218,7 @@ def testPart (e : Expr) (b : Budget) : MetaM (Array Part) := do
   let mut out := #[]
   if let some i ← instance? ``ModelProbe #[e] then
     let run := mkApp2 (mkConst ``ModelProbe.run) e i
-    let gaps ← unsafe evalExpr (List String) (← mkAppM ``List #[mkConst ``String])
-      (mkApp2 (mkConst ``ModelProbe.gaps) e i)
+    let gaps ← evalStrings (mkApp2 (mkConst ``ModelProbe.gaps) e i)
     let t ← runTally (mkApp (mkConst ``tally) run) b
     out := out.push { statement := ← short e, evidence := "modelled", tally := t, gaps := gaps.toArray }
   let (t, gaps) ← buildTester e
@@ -244,10 +255,13 @@ structure Report where
 
 def Part.tested (p : Part) : Bool := p.tally.discarded < p.tally.tried
 
+/-- Tested, and with nothing left out. -/
+def Part.whole (p : Part) : Bool := p.tested && p.gaps.isEmpty
+
 def Report.verdict (r : Report) : String :=
   if r.parts.any (·.tally.witness.isSome) then
     if r.data.isSome then "false-until-data" else "statement-false"
-  else if r.parts.all Part.tested then "no-counterexample"
+  else if r.parts.all Part.whole then "no-counterexample"
   else if r.parts.any Part.tested then "partly-tested"
   else "untested"
 
@@ -274,8 +288,9 @@ def refuteFirst (decl : Lean.Name) (b : Budget) : MetaM Report := do
   let ci ← getConstInfo decl
   unless ci.type == .sort .zero do throwError "#refute_first: {decl} is not a definition of type `Prop`"
   let e := mkConst decl
-  let data ← (← instance? ``DataGoal #[e]).mapM fun i => unsafe evalExpr String (mkConst ``String)
-    (mkApp2 (mkConst ``DataGoal.data) e i)
+  let data ← (← instance? ``DataGoal #[e]).bindM fun i => do
+    unless ← evalAs Bool (mkConst ``Bool) (mkApp2 (mkConst ``DataGoal.missing) e i) do return none
+    return some (← evalAs String (mkConst ``String) (mkApp2 (mkConst ``DataGoal.data) e i))
   if let some (.defnInfo d) := (← getEnv).find? decl then
     if d.value.isConstOf ``Solidity.Goal.Unstated then
       return { goal := decl, data, parts := #[{ statement := "Unstated", gaps := #["the goal has no statement yet"] }] }
