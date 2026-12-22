@@ -22,6 +22,7 @@ export PATH=$HOME/.elan/bin:$PATH LEAN_NUM_THREADS=1
 run() { # name threads cmd...
   local name=$1 thr=$2; shift 2
   local log="$OUT/$mod.$mode.$name.$thr.log"
+  rm -f "$log.time" # a timeout or crash must not report the previous run's time
   timeout "$TO" python3 -I "$here/ptime.py" "$log.time" "$@" > "$log" 2>&1
   local rc=$? wall=NA rss=NA
   [[ -s "$log.time" ]] && read -r wall rss < "$log.time"
@@ -39,9 +40,11 @@ cfg() { # file export threads
   printf '{"export_file_path":"%s","num_threads":%s,"stack_size_bytes":1073741824,
  "permitted_axioms":["propext","Classical.choice","Quot.sound","Lean.trustCompiler"],
  "unpermitted_axiom_hard_error":false,"nat_extension":true,"string_extension":true,
- "print_success_message":true}\n' "$2" "$3" > "$1"
+ "print_success_message":true,"print_axioms":false}\n' "$2" "$3" > "$1"
 }
 nanoda() { # tag export modules...
+  # Re-export when the module was rebuilt after the last export.
+  [[ -s $2 && $2 -nt $olean ]] || rm -f "$2"
   if [[ ! -s $2 ]]; then # write to a temporary name: a failed export must not be checked
     run "export-$1" 1 bash -c 'lake env "$0" "${@:2}" > "$1.part" && mv "$1.part" "$1"' \
       "$K/lean4export/.lake/build/bin/lean4export" "$2" "${@:3}"

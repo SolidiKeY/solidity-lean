@@ -14,30 +14,39 @@ unchanged.
   kernel take its place. The only way around it is `debug.skipKernelTC`
   followed by a separate check, which changes what a green build means
   (see §4).
-* **On the trust replay (A04), nanoda is 3–4× faster end to end.**
-  `scripts/trust/trust-recheck.sh` uses `lean4checker --fresh
-  Solidity.Theorems`, which took 476–620 s. lean4export plus nanoda on
-  4 threads took 126–152 s (export 67 s, check 59–85 s), and nanoda is an
-  independent second kernel. It checked all 129,941 declarations with only
+* **On the trust replay (A04), nanoda is 3–4× faster end to end on 4
+  threads, and 1.7–1.9× on 1 thread.** `scripts/trust/trust-recheck.sh`
+  runs `lean4checker --fresh Solidity.Theorems`, which is single-threaded
+  and took 476–620 s. lean4export plus nanoda took 126–152 s on 4 threads
+  (export 67 s, check 59–85 s) and 252–359 s on 1 thread. Comparisons pair
+  runs from the same time window. nanoda is also an independent second
+  kernel. It checked all 129,941 declarations with only
   `propext`, `Classical.choice`, `Quot.sound` and `Lean.trustCompiler`
   allowed. Note: the script's default `TRUST_REPLAY_TIMEOUT=300` is below
   the C++ replay's time on this VM.
-* **nanoda's speed depends on the workload.** On the hotspots it is
-  sometimes slower. Measured on single-threaded declaration sums against
-  the C++ kernel: 0.39–0.47× the time on the `Solidity.Theorems` closure,
-  0.64× on RevertData's proofs, and **1.10×** (slower) on the OpenLoops
-  walk stages.
+* **nanoda's speed depends on the workload, and on the hotspots it gives
+  no clear gain.** Single-threaded, nanoda's time as a fraction of the C++
+  kernel's:
+  * `Solidity.Theorems` closure: 0.39–0.47× (whole-process wall time).
+  * RevertData's proofs: 0.64× (sum of per-declaration times). Subtracting
+    an imports-only run instead gives about 134 s, slower than C++, but
+    that estimate also includes parsing a 1.1 GB larger export and a
+    different time window.
+  * OpenLoops walk stages: about the same; nanoda's per-declaration sum
+    was 1.10× the C++ process time, measured in a different window and
+    within this VM's noise.
 * **lean4lean is not a candidate.** It is 1.25× slower than C++ per
-  declaration. At v4.24 it needs patches, and its `--fresh` mode rejects
-  `FloatSpec.mk` from Lean's own `Init`; that universe-level bug is fixed
-  upstream only on later toolchains.
+  declaration and needs patches at v4.24. With the `--fresh` backport it
+  rejects `FloatSpec.mk` from Lean's own `Init` ("universe level … too
+  big"). Whether the old level normalizer or the backport causes this was
+  not investigated; upstream has rewritten level normalization since.
 * **Running the same kernel on more threads does not help.** RevertData
   takes 151 s at `-j1`, 159 s at `-j4` and 170 s at `-j4 -DElab.async=true`.
 * **For hotspot modules, the lever is reducing the kernel's work.** Kernel
   time is 76 % of RevertData's elaboration: 151 s, or 36 s with
-  `debug.skipKernelTC`; peak memory 6.1 GB, or 1.7 GB. Two declarations and
-  their helper lemmas (`customData`, `panicSelector`) take 86 s of the
-  122 s. OpenLoops' stages grow 28 → 74 → 114 → 222 s. These are the
+  `debug.skipKernelTC`; peak memory 6.1 GB, or 1.7 GB. In a replay of the
+  module's declarations, two of them and their helper lemmas (`customData`,
+  `panicSelector`) take 86 s of the 122 s of C++ kernel time. OpenLoops' stages grow 28 → 74 → 114 → 222 s. These are the
   targets of [U03 and U04](../feature-work/trust-usability.md): leaf
   deciders by reflection, and small certificates instead of replaying the
   search. A faster kernel multiplies whatever cost remains, so the two
@@ -97,9 +106,9 @@ declarations, Init included; this is the trust-replay workload):
 |---|---|---|
 | C++ (`lean4checker --fresh`) | 475.8, 619.5 | 2.0 GB |
 | nanoda, 1 thread | 185.5, 232.7, 291.9 | 1.4 GB |
-| nanoda, 4 threads | 58.9, 85.1, 80.7; 71.9 with the strict axiom list | 1.5 GB |
+| nanoda, 4 threads | 58.9, 85.1, 80.7; 71.9 with the strict axiom list (skips `sorryAx`, `Lean.ofReduceBool`, `Lean.ofReduceNat`, which nothing uses) | 1.5–1.6 GB |
 | lean4export | 66.8 | 2.6 GB |
-| lean4lean `--fresh` | fails in `Init` (`FloatSpec.mk`) | |
+| lean4lean `--fresh` | fails in `Init` (`FloatSpec.mk`); see §1 | |
 
 **OpenLoops `binomialRowsNine`**, now split into Stage1–3 and Finish, own
 declarations:
@@ -112,8 +121,10 @@ declarations:
 | Finish | 222.2 (9.0 GB) | 228.5 |
 | total | 438.2 | 481.3 |
 
-The C++ figures include each process's environment load, so the C++
-kernel's real advantage here is slightly larger than shown. nanoda's
+The C++ figures are process wall times, which include environment loading;
+nanoda's are sums of per-declaration times. The C++ runs (19:41–19:49) and
+the nanoda run (19:51–20:05) were sequential, so VM drift affects the
+comparison. nanoda's
 closure check, which takes in Lean's metaprogramming library, needs 847 s
 on 1 thread and 275 s on 4. The export takes 105 s for 1.4 GB.
 
