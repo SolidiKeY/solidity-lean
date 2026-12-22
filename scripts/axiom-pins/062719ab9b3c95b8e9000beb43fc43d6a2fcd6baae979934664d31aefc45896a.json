@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/StorageArrays/Report.lean:Solkey.Taclets.StorageArrays.specFixedArrayOfMappingsElement.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

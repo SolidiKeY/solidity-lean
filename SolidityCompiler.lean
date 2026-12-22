@@ -669,6 +669,7 @@ import Solidity.Taclets.Modifiers.Settled
 import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
+import Solidity.Taclets.StorageArrays.Report
 import Solidity.Theory.Progress.Program
 import Solidity.Tools.DiffTest
 import Solidity.Tools.FastMode.Engine
