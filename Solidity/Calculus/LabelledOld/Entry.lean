@@ -1,4 +1,4 @@
-import Solidity.Calculus.LabelledOld.Sound
+import Solidity.Calculus.LabelledOld.Simulation
 
 /-!
 # The entry label is today's `\old`

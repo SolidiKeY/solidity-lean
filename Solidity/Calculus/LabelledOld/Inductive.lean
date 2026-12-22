@@ -1,4 +1,4 @@
-import Solidity.Calculus.LabelledOld.Entry
+import Solidity.Calculus.LabelledOld.Sound
 import Solidity.Calculus.UpdRuleScoped
 
 /-!

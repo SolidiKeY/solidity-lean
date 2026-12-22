@@ -1,4 +1,6 @@
 import Solidity.Goals.LabelledOld
+import Solidity.Calculus.LabelledOld.Entry
+import Solidity.Calculus.LabelledOld.Paths
 import Solidity.Examples.LabelledOld.Loop
 
 /-! Proof of the labelled old state goal. -/

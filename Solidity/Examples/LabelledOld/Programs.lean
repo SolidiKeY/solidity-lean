@@ -1,4 +1,4 @@
-import Solidity.Calculus.LabelledOld.Rules
+import Solidity.Calculus.LabelledOld.Program
 import Solidity.Calculus.FunContract
 
 /-!
