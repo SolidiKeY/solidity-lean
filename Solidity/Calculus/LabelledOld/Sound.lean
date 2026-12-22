@@ -350,6 +350,97 @@ theorem Good.scope {Γ Γ₁ Γ' Δ : Ctx} {θ : Thin Γ Δ} {Λ : Scope Δ} {R 
     · obtain ⟨Δ', e', θ', Λ', ψ, τ', hp, h₁, h₂, h₃, h₄⟩ := (next u hu).ends t h
       exact ⟨Δ', e', θ', Λ', ψ, τ', hp, h₁, h₂, Ext.eq_of_depth Q.ext W.ext ▸ h₃, h₄⟩
 
+/-- **`whileInvariantBox` is sound**: the invariant holds at every head, each
+one a state of the loop's frame past the first. -/
+theorem Good.loop {Γ Γ₁ Γ' Δ : Ctx} {θ : Thin Γ Δ} {Λ : Scope Δ} {I : Claim C Γ} {c : Val C Γ .bool}
+    {body : Labelled C Γ Γ₁} {Q : Labelled C Γ Γ'} {post : Post C Γ' Δ} {ι φ φ₁ : Fml C Δ}
+    {xs : List ((t : LTy) × Idx Δ t)} {hv : Option (List Name)} {s : Config C Γ} {σ' : State C Δ}
+    (hI : Λ.resolve θ I = .ok ι) (hf : (body.erase.wk θ).2.2.frame = some (xs, hv))
+    (ih : ∀ (s : Config C Γ) (σ' : State C Δ), Sim θ Λ s σ' → holds σ' φ → Good θ Λ Q post s)
+    (ih₁ : ∀ (s : Config C Γ) (σ' : State C Δ), Sim θ Λ s σ' → holds σ' φ₁ →
+      Good θ Λ body (Post.pop ι) s) (hs : Sim θ Λ s σ')
+    (hφ : holds σ' (.and ι (Fml.anonHavoc xs hv (.imp ι (splitFml (c.wk θ) φ₁ φ))))) :
+    Good θ Λ (.loop I c body Q) post s := by
+  obtain ⟨hι, hA⟩ := hφ
+  obtain ⟨μ, hwμ⟩ := Prog.frame_within hf
+  have hxs := (Prog.frame_some hf).2
+  -- a loop head: the ghost state agrees with `σ'` but where the body writes
+  let K : Config C _ → Prop := fun u => (∀ x ∈ Λ, u.2 x.1 = s.2 x.1) ∧
+    ∃ τ' : State C _, Sim θ Λ u τ' ∧ TGFrame μ σ' τ' ∧ FrameKeeps hv σ' τ' ∧
+      TLocAgree 0 (Prog.writesAt 0 (body.erase.wk θ).2.2) σ'.env τ'.env ∧ holds τ' ι
+  have hK0 : K s := ⟨fun _ _ => rfl, σ', hs, TGFrame.refl σ', FrameKeeps.refl _ σ', TLocAgree.refl _, hι⟩
+  -- the body from a head where the condition holds, and the rest where it does not
+  have hbody : ∀ u, K u → c.evalT u.1 = .ok true → Good θ Λ body (Post.pop ι) u := by
+    rintro u ⟨_, τ', hsim, hg, hk, hag, hi⟩ hc
+    exact ih₁ _ _ hsim ((holds_anonHavoc hxs hg hag hk hA hi).1 (hsim.cond c hc))
+  have hrest : ∀ u, K u → c.evalT u.1 = .ok false → Good θ Λ Q post u := by
+    rintro u ⟨_, τ', hsim, hg, hk, hag, hi⟩ hc
+    exact ih _ _ hsim ((holds_anonHavoc hxs hg hag hk hA hi).2 (hsim.cond c hc))
+  have hturn : ∀ u, K u → c.evalT u.1 = .ok true → ∀ v, body.run u = .ok v →
+      K (Labelled.dropC body.ext v) := by
+    intro u hKu hc v hv'
+    have g := hbody u hKu hc
+    obtain ⟨hh, τ', hsim, hg, hk, hag, hi⟩ := hKu
+    -- the invariant, at the end of the body
+    have hIv : I.Holds (Labelled.dropC body.ext v) := by
+      obtain ⟨Δ', e, θ', Λ', ψ, τ₂, hp, h₁, h₂, h₃, h₄⟩ := g.ends _ hv'
+      cases hp
+      exact ((h₁.pop h₃ h₄ hs.off).resolve hI).1 ((holds_upd_popNil .box e τ₂ ι).1 h₂)
+    -- the frame, from the erased body's run
+    have her : Prog.runSt u.1 body.erase = .ok v.1 := by rw [← Labelled.run_erase, hv']; rfl
+    obtain ⟨o, ho, hsim'⟩ := hsim.code body.erase her
+    have hpop := hsim'.pop (Λ := Λ) (.of_over (Prog.wk_over body.erase θ)) (fun _ h => h) hs.off
+    have hsim₁ : Sim θ Λ (Labelled.dropC body.ext v) (o.st.drop (body.erase.wk θ).2.2.ext) :=
+      ⟨hpop.st, fun x hx => (g.keeps v hv' x hx).trans (hpop.read x hx), hs.off⟩
+    obtain ⟨hg', ha'⟩ := Prog.run_frame _ hwμ 0 ho
+    exact ⟨fun x hx => (g.keeps v hv' x hx).trans (hh x hx), _, hsim₁, hg.trans (hg'.withEnv _),
+      hk.trans (Prog.frame_keeps hf ho), hag.trans ha', (hsim₁.resolve hI).2 hIv⟩
+  have hloop : (∀ u, TLoop.run (fun s => (body.run s).map (Labelled.dropC body.ext))
+        (fun s => c.evalT s.1) s = .ok u → K u ∧ c.evalT u.1 = .ok false) ∧
+      TLoop.run (fun s => (body.run s).map (Labelled.dropC body.ext)) (fun s => c.evalT s.1) s ≠
+        .error .panic := by
+    refine TLoop.run_induct (P := K)
+      (Q := fun r => (∀ u, r = .ok u → K u ∧ c.evalT u.1 = .ok false) ∧ r ≠ .error .panic)
+      hK0 (fun u hu => ?_) ⟨fun _ h => (by cases h), fun h => (by cases h)⟩
+    unfold TLoop.step
+    dsimp only
+    cases hc : c.evalT u.1 with
+    | error e => exact ⟨fun _ h => (by cases h), fun h => (by cases h; exact Val.evalT_noPanic u.1 c hc)⟩
+    | ok b =>
+      cases b with
+      | false => exact ⟨fun _ h => (by cases h; exact ⟨hu, hc⟩), fun h => (by cases h)⟩
+      | true =>
+        have g := hbody u hu hc
+        have ht := hturn u hu hc
+        revert g ht
+        cases hb : body.run u with
+        | error e => exact fun g _ => ⟨fun _ h => (by cases h), fun h => (by cases h; exact g.noPanic hb)⟩
+        | ok v => exact fun _ ht => ht v rfl
+  have hr : ∀ r, (Labelled.loop I c body Q).run s = r →
+      (∃ e, e ≠ .panic ∧ r = .error e) ∨ ∃ u, K u ∧ c.evalT u.1 = .ok false ∧ Q.run u = r := by
+    intro r e
+    change Except.bind (TLoop.run _ _ s) _ = r at e
+    cases hl : TLoop.run (fun s => (body.run s).map (Labelled.dropC body.ext))
+        (fun s => c.evalT s.1) s with
+    | error e' => rw [hl] at e; exact .inl ⟨e', fun h => hloop.2 (h ▸ hl), e.symm⟩
+    | ok u => rw [hl] at e; exact .inr ⟨u, (hloop.1 u hl).1, (hloop.1 u hl).2, e⟩
+  refine ⟨fun B t h => ?_, fun h => ?_, fun t e x hx => ?_, fun t e => ?_⟩
+  · refine h.loop rfl K hK0 fun u hu => ⟨?_, fun hc => ⟨(hbody u hu hc).arrives, hturn u hu hc⟩,
+      fun hc => (hrest u hu hc).arrives⟩
+    obtain ⟨_, _, hsim, _, _, _, hi⟩ := hu
+    exact (hsim.resolve hI).1 hi
+  · rcases hr _ h with ⟨e, he, h⟩ | ⟨u, hu, hc, h⟩
+    · cases h; exact he rfl
+    · exact (hrest u hu hc).noPanic h
+  · rcases hr _ e with ⟨_, _, h⟩ | ⟨u, hu, hc, h⟩
+    · cases h
+    · exact ((hrest u hu hc).keeps t h x hx).trans (hu.1 x hx)
+  · rcases hr _ e with ⟨_, _, h⟩ | ⟨u, hu, hc, h⟩
+    · cases h
+    · obtain ⟨Δ', e', θ', Λ', ψ, τ', hp, h₁, h₂, h₃, h₄⟩ := (hrest u hu hc).ends t h
+      exact ⟨Δ', e', θ', Λ', ψ, τ', hp, h₁, h₂,
+        Ext.eq_of_depth Q.ext (Labelled.loop I c body Q).ext ▸ h₃, h₄⟩
+
 /-- **The rules are sound.** -/
 theorem Derives.sound {Γ Γ' Δ : Ctx} {θ : Thin Γ Δ} {Λ : Scope Δ} {P : Labelled C Γ Γ'}
     {post : Post C Γ' Δ} {φ : Fml C Δ} (h : Derives θ Λ P @post φ) :
@@ -458,87 +549,7 @@ theorem Derives.sound {Γ Γ' Δ : Ctx} {θ : Thin Γ Δ} {Λ : Scope Δ} {P : L
           cases ht : els.run s with
           | error => rw [ht] at hr; cases hr
           | ok u => rw [ht] at hr; cases hr; exact .inr ⟨u, rfl, h⟩
-  | @whileInvariantBox _ _ _ _ θ Λ I c body Q post ι φ φ₁ xs hv hI hf _ _ ih ih₁ =>
-    intro s σ' hs hφ
-    obtain ⟨hι, hA⟩ := hφ
-    obtain ⟨μ, hwμ⟩ := Prog.frame_within hf
-    have hxs := (Prog.frame_some hf).2
-    -- a loop head: the ghost state agrees with `σ'` but where the body writes
-    let K : Config C _ → Prop := fun u => (∀ x ∈ Λ, u.2 x.1 = s.2 x.1) ∧
-      ∃ τ' : State C _, Sim θ Λ u τ' ∧ TGFrame μ σ' τ' ∧ FrameKeeps hv σ' τ' ∧
-        TLocAgree 0 (Prog.writesAt 0 (body.erase.wk θ).2.2) σ'.env τ'.env ∧ holds τ' ι
-    have hK0 : K s := ⟨fun _ _ => rfl, σ', hs, TGFrame.refl σ', FrameKeeps.refl _ σ', TLocAgree.refl _, hι⟩
-    -- the body from a head where the condition holds, and the rest where it does not
-    have hbody : ∀ u, K u → c.evalT u.1 = .ok true → Good θ Λ body (Post.pop ι) u := by
-      rintro u ⟨_, τ', hsim, hg, hk, hag, hi⟩ hc
-      exact ih₁ _ _ hsim ((holds_anonHavoc hxs hg hag hk hA hi).1 (hsim.cond c hc))
-    have hrest : ∀ u, K u → c.evalT u.1 = .ok false → Good θ Λ Q post u := by
-      rintro u ⟨_, τ', hsim, hg, hk, hag, hi⟩ hc
-      exact ih _ _ hsim ((holds_anonHavoc hxs hg hag hk hA hi).2 (hsim.cond c hc))
-    have hturn : ∀ u, K u → c.evalT u.1 = .ok true → ∀ v, body.run u = .ok v →
-        K (Labelled.dropC body.ext v) := by
-      intro u hKu hc v hv'
-      have g := hbody u hKu hc
-      obtain ⟨hh, τ', hsim, hg, hk, hag, hi⟩ := hKu
-      -- the invariant, at the end of the body
-      have hIv : I.Holds (Labelled.dropC body.ext v) := by
-        obtain ⟨Δ', e, θ', Λ', ψ, τ₂, hp, h₁, h₂, h₃, h₄⟩ := g.ends _ hv'
-        cases hp
-        exact ((h₁.pop h₃ h₄ hs.off).resolve hI).1 ((holds_upd_popNil .box e τ₂ ι).1 h₂)
-      -- the frame, from the erased body's run
-      have her : Prog.runSt u.1 body.erase = .ok v.1 := by rw [← Labelled.run_erase, hv']; rfl
-      obtain ⟨o, ho, hsim'⟩ := hsim.code body.erase her
-      have hpop := hsim'.pop (Λ := Λ) (.of_over (Prog.wk_over body.erase θ)) (fun _ h => h) hs.off
-      have hsim₁ : Sim θ Λ (Labelled.dropC body.ext v) (o.st.drop (body.erase.wk θ).2.2.ext) :=
-        ⟨hpop.st, fun x hx => (g.keeps v hv' x hx).trans (hpop.read x hx), hs.off⟩
-      obtain ⟨hg', ha'⟩ := Prog.run_frame _ hwμ 0 ho
-      exact ⟨fun x hx => (g.keeps v hv' x hx).trans (hh x hx), _, hsim₁, hg.trans (hg'.withEnv _),
-        hk.trans (Prog.frame_keeps hf ho), hag.trans ha', (hsim₁.resolve hI).2 hIv⟩
-    have hloop : (∀ u, TLoop.run (fun s => (body.run s).map (Labelled.dropC body.ext))
-          (fun s => c.evalT s.1) s = .ok u → K u ∧ c.evalT u.1 = .ok false) ∧
-        TLoop.run (fun s => (body.run s).map (Labelled.dropC body.ext)) (fun s => c.evalT s.1) s ≠
-          .error .panic := by
-      refine TLoop.run_induct (P := K)
-        (Q := fun r => (∀ u, r = .ok u → K u ∧ c.evalT u.1 = .ok false) ∧ r ≠ .error .panic)
-        hK0 (fun u hu => ?_) ⟨fun _ h => (by cases h), fun h => (by cases h)⟩
-      unfold TLoop.step
-      dsimp only
-      cases hc : c.evalT u.1 with
-      | error e => exact ⟨fun _ h => (by cases h), fun h => (by cases h; exact Val.evalT_noPanic u.1 c hc)⟩
-      | ok b =>
-        cases b with
-        | false => exact ⟨fun _ h => (by cases h; exact ⟨hu, hc⟩), fun h => (by cases h)⟩
-        | true =>
-          have g := hbody u hu hc
-          have ht := hturn u hu hc
-          revert g ht
-          cases hb : body.run u with
-          | error e => exact fun g _ => ⟨fun _ h => (by cases h), fun h => (by cases h; exact g.noPanic hb)⟩
-          | ok v => exact fun _ ht => ht v rfl
-    have hr : ∀ r, (Labelled.loop I c body Q).run s = r →
-        (∃ e, e ≠ .panic ∧ r = .error e) ∨ ∃ u, K u ∧ c.evalT u.1 = .ok false ∧ Q.run u = r := by
-      intro r e
-      change Except.bind (TLoop.run _ _ s) _ = r at e
-      cases hl : TLoop.run (fun s => (body.run s).map (Labelled.dropC body.ext))
-          (fun s => c.evalT s.1) s with
-      | error e' => rw [hl] at e; exact .inl ⟨e', fun h => hloop.2 (h ▸ hl), e.symm⟩
-      | ok u => rw [hl] at e; exact .inr ⟨u, (hloop.1 u hl).1, (hloop.1 u hl).2, e⟩
-    refine ⟨fun B t h => ?_, fun h => ?_, fun t e x hx => ?_, fun t e => ?_⟩
-    · refine h.loop rfl K hK0 fun u hu => ⟨?_, fun hc => ⟨(hbody u hu hc).arrives, hturn u hu hc⟩,
-        fun hc => (hrest u hu hc).arrives⟩
-      obtain ⟨_, _, hsim, _, _, _, hi⟩ := hu
-      exact (hsim.resolve hI).1 hi
-    · rcases hr _ h with ⟨e, he, h⟩ | ⟨u, hu, hc, h⟩
-      · cases h; exact he rfl
-      · exact (hrest u hu hc).noPanic h
-    · rcases hr _ e with ⟨_, _, h⟩ | ⟨u, hu, hc, h⟩
-      · cases h
-      · exact ((hrest u hu hc).keeps t h x hx).trans (hu.1 x hx)
-    · rcases hr _ e with ⟨_, _, h⟩ | ⟨u, hu, hc, h⟩
-      · cases h
-      · obtain ⟨Δ', e', θ', Λ', ψ, τ', hp, h₁, h₂, h₃, h₄⟩ := (hrest u hu hc).ends t h
-        exact ⟨Δ', e', θ', Λ', ψ, τ', hp, h₁, h₂,
-          Ext.eq_of_depth Q.ext (Labelled.loop I c body Q).ext ▸ h₃, h₄⟩
+  | whileInvariantBox hI hf _ _ ih ih₁ => exact fun _ _ hs hφ => Good.loop hI hf ih ih₁ hs hφ
 
 /-- **A labelled program with a valid obligation does what its claims say.** -/
 theorem Labelled.correct_of_obligation {Γ Γ' : Ctx} {req : Fml C Γ} {P : Labelled C Γ Γ'}
