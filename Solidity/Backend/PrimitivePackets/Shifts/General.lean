@@ -41,8 +41,6 @@ def expression (left : Bool) (i j : Source.Idx srcΓ (.int Source.IntTy.u256)) :
     Source.RExpr E srcΓ (.int Source.IntTy.u256) :=
   .shiftLike (sourceOp left) (.local i) (.local j) rfl
 
-/-- The V07 pure local-pair producer supplies BOTH pipeline orders. No
-individual argument execution or whole-expression equation is a premise. -/
 theorem source_execution (global : Source.Glob E) (frame : Source.Fr) (extra : Nat)
     (left : Bool) (i j : Source.Idx srcΓ (.int Source.IntTy.u256))
     (locals : Source.Locals E.layout srcΓ) (state : Source.St E) (x k : Fin W)
@@ -62,8 +60,7 @@ theorem source_execution (global : Source.Glob E) (frame : Source.Fr) (extra : N
       Int.toNat_natCast, source_word_value, bind, pure, ExceptT.bind, ExceptT.pure,
       ExceptT.bindCont, ExceptT.run, ExceptT.mk, StateT.bind, StateT.pure, Except.pure]
 
-/-- General unsigned256 runtime shift transport, including equal local indices
-when their initial reads agree. No public context-length or count cutoff. -/
+/-- Includes equal local indices when their initial reads agree. -/
 theorem transport (global : Source.Glob E) (frame : Source.Fr) (extra b : Nat)
     (left : Bool) (si sj : Source.Idx srcΓ (.int Source.IntTy.u256))
     (ti tj : Idx Γ (.val .uint)) (locals : Source.Locals E.layout srcΓ)

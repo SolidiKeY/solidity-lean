@@ -33,7 +33,6 @@ theorem burn_then_finish :
     (burned.finish.execution.world.accounts (addr 1)).balance = toWord 100 := by
   exact ⟨rfl, rfl, rfl, rfl, destructKnown_fresh_finish _ _ _ _ _ burn_actual (by decide), rfl⟩
 
-/-- Full actual returned state rollback keeps the existing two-entry journal. -/
 theorem burn_rollback :
     fundedPrefix.journal.length = 2 ∧
     unscheduledLife.rollbackDestruction burned (addr 2) (addr 1) (toWord 23) [17] false = unscheduledLife :=

@@ -192,6 +192,7 @@ import Solidity.Examples.Goals.PartialVerificationSound
 import Solidity.Examples.Goals.Playground
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.ReentrancyShowcase
+import Solidity.Examples.Goals.SolkeyTaclets
 import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.SumInvariants
 import Solidity.Examples.Goals.TacletShapesAgree
@@ -283,6 +284,7 @@ import Solidity.Examples.Roadmap.V16.SessionControls
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
 import Solidity.Examples.Site.Playground.LoopReturn
+import Solidity.Examples.Site.Playground.LoopReturnClosed
 import Solidity.Examples.Site.Playground.LowerUnroll
 import Solidity.Examples.Site.Playground.Refuses
 import Solidity.Examples.Site.Playground.RetryAgree

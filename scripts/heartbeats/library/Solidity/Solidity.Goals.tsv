@@ -6,7 +6,7 @@ CallSummarySound	511
 CertificateCheckSound	26	c06a57018b78f631
 CounterexamplesReplayed	1694
 DocHistoryPurged	16
-DocLintClean	16
+DocLintClean	16	c06a57018b78f631
 EditorFeaturesProposal	17565
 ElabKernelTotalV2	18
 ElabTotal	6895	c06a57018b78f631
@@ -30,15 +30,15 @@ LowerLoopsValidated	13	c06a57018b78f631
 LoweringDiagramV2	601
 LoweringDiagramV3	178
 LoweringSession	2451
-LoweringSessionV2	431	c06a57018b78f631
+LoweringSessionV2	1892	c06a57018b78f631
 LoweringSim	28
 LoweringUncheckedEntryV2	869
 OffCriticalPath	21	c06a57018b78f631
 OracleRatchetGated	67025
-Panic	15
-PanicProvenance	74
-PanicRun	2556
-PanicSource	10635
+Panic	15	c06a57018b78f631
+PanicProvenance	74	c06a57018b78f631
+PanicRun	2556	c06a57018b78f631
+PanicSource	10635	c06a57018b78f631
 PartialVerificationSound	218	c06a57018b78f631
 Pins	641131	c06a57018b78f631
 Pins.Stable	19188711	c06a57018b78f631
@@ -48,6 +48,7 @@ ProseCalibrated	5007	c06a57018b78f631
 ProseRatioRuleSound	5291	c06a57018b78f631
 ReentrancyShowcase	151
 Shrink	1245
+SolkeyTaclets	1683	c06a57018b78f631
 SoundnessRedTeam	15	c06a57018b78f631
 SpecStrengthChecked	2469
 StructuralTotalWide	364

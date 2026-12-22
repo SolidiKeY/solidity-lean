@@ -24,7 +24,6 @@ theorem body_run {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M u}
   rw [Source.execS,Source.Hoare.run_bind,
     UncheckedLoopPhysical.items_run G F fuel nps address ph bytes index inside state reference found]
 
-/-- Arbitrary actual condition is unreachable on body revert, even a poison read. -/
 theorem rethrow_run {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M l u}
     (G : Source.Glob E) (F : Source.Fr) (fuel nps address : Nat) (ph : Option (Source.Ph E))
     (bytes : List UInt8) (index : Source.Idx Γ (.bytes .memory)) (inside : Source.Locals E.layout Γ)
@@ -57,8 +56,7 @@ theorem continue_false {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy}
       (.doWhile .cont (.bool false) : Source.RStmt E R M ⟨l,u⟩ Γ Γ) inside).run (.nil,state) =
       (.ok (.normal inside),(.nil,state)) := rfl
 
-/-- Continue reaches the actual assignment condition; old clean typed flag changes.
-The independent dirty raw companion is never used as a clean Source local. -/
+/-- The independent dirty raw companion is never used as a clean Source local. -/
 theorem continue_assign {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M l u}
     (G : Source.Glob E) (F : Source.Fr) (fuel nps : Nat) (ph : Option (Source.Ph E))
     (flag : Source.Idx Γ .bool) (inside : Source.Locals E.layout Γ) (state : Source.St E) :
@@ -66,8 +64,6 @@ theorem continue_assign {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy
       (.doWhile .cont (.assign (.local flag) (.bool false)) : Source.RStmt E R M ⟨l,u⟩ Γ Γ) inside).run (.nil,state) =
       (.ok (.normal (inside.set flag (.bool false))),(.nil,state)) := rfl
 
-/-- A real declaration extends the body's scope; doWhile restores it BEFORE
-reading the original flag, so the fresh true is removed before the old flag is assigned. -/
 theorem normal_restore {E : Source.Env} {Γ : Source.RCtx} {R : List Source.STy} {M l u}
     (G : Source.Glob E) (F : Source.Fr) (fuel nps : Nat) (ph : Option (Source.Ph E))
     (flag : Source.Idx Γ .bool) (inside : Source.Locals E.layout Γ) (state : Source.St E) :
@@ -191,8 +187,6 @@ theorem sample_wrong_alias (G : Source.Glob originEnv) (fuel : Nat) :
     firstPhysical.1.2 firstPhysical.2 rfl
   rfl
 
-/-- Non-revert continuation retains the complete Source state and outer scope;
-only the actual clean typed flag changes. Dirty raw companion remains separate. -/
 theorem execute_continue {E : Source.Env} {Γ Δ : Source.RCtx} {R : List Source.STy} {M l u}
     (G : Source.Glob E) (F : Source.Fr) (fuel : Nat) (flag : Source.Idx Δ .bool)
     (inside : Source.Locals E.layout Δ) (outer : Source.Locals E.layout Γ) (state : Source.St E) :

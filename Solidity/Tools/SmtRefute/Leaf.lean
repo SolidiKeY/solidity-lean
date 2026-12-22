@@ -22,9 +22,8 @@ open Solidity.Decide
 
 /-! ## The direct checker's walk
 
-`DirectRuntime` keeps its leaf preparation private; this is its formula part,
-without the soundness proofs a tool that proves nothing does not need: a
-leaf left open here is only a place to look for a model. -/
+`DirectRuntime` keeps its leaf preparation private; this is its formula part
+without the soundness proofs: an open leaf is only a place to look for a model. -/
 
 private def positions? {Γ : Ctx} : List ((t : LTy) × Idx Γ t) → Option (AnonLocalCapture.Positions Γ)
   | [] => some []

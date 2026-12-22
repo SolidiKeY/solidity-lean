@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/Modifiers/Settled.lean:Solidity.Taclets.Modifiers.settled": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

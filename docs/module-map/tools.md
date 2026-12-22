@@ -33,6 +33,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/GoalPins/Probe.lean` | [gp-probe.md](tools.d/gp-probe.md) |  |
 | `Site/Playground/LoopReturnUnroll.lean` | [pg-hasloopreturn-total-rest.md](tools.d/pg-hasloopreturn-total-rest.md) |  |
 | `Examples/Site/Playground/LoopReturn.lean` | [pg-hasloopreturn-total-rest.md](tools.d/pg-hasloopreturn-total-rest.md) |  |
+| `Site/Playground/LoopReturn.lean` | [pg-hasloopreturn-total.md](tools.d/pg-hasloopreturn-total.md) |  |
 | `Site/Playground/LowerUnroll.lean` | [pg-lowerloops-unroll-relation.md](tools.d/pg-lowerloops-unroll-relation.md) |  |
 | `Examples/Site/Playground/LowerUnroll.lean` | [pg-lowerloops-unroll-relation.md](tools.d/pg-lowerloops-unroll-relation.md) |  |
 | `Site/Playground/Compose.lean` | [pg-playground-compose.md](tools.d/pg-playground-compose.md) |  |
@@ -51,6 +52,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Site/Playground.lean` | [pg-playground-unsupported-label.md](tools.d/pg-playground-unsupported-label.md) |  |
 | `Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
 | `Examples/Site/Playground/Witnessed.lean` | [pg-playground-witnessed.md](tools.d/pg-playground-witnessed.md) |  |
+| `Site/Playground/GoalProof/RenameUnroll.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
+| `Site/Playground/GoalProof/Commutes.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
+| `Site/Playground/GoalProof/RenameClean.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
+| `Site/Playground/GoalProof/Checks.lean` | [pg2-playground-proof.md](tools.d/pg2-playground-proof.md) |  |
 | `Tools/SmtRefute/Leaf.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
 | `Examples/Tactics/SmtRefute/Leaf.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |
 | `Tools/SmtRefute/Replay.lean` | [smt-refute.md](tools.d/smt-refute.md) |  |

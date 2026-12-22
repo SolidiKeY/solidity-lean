@@ -33,8 +33,6 @@ theorem destructKnown_exact (s : Lifecycle D L T) (execution : ExecState D L T)
       ({ s with execution := execution }).schedule false source := by
   simp only [Lifecycle.destructKnown, Bool.false_eq_true, ↓reduceIte, h, bind, Option.bind_some]
 
-/-- The execution and metadata are derived from the actual successful output,
-not supplied as an unproved world-adequacy wrapper. -/
 theorem destructKnown_success (s after : Lifecycle D L T) (static : Bool) (source beneficiary : Address)
     (h : s.destructKnown static source beneficiary = some after) :
     static = false ∧
@@ -54,8 +52,6 @@ theorem destructKnown_success (s after : Lifecycle D L T) (static : Bool) (sourc
       refine ⟨rfl, ?_, hs.2.2.1, hs.2.2.2.1, hs.2.2.2.2⟩
       rw [hs.2.1]
 
-/-- Journal rollback consumes the actual post-destruction state, including
-its nonzero burn/transfer. Earlier caller entries are never assumed empty. -/
 theorem destructKnown_rollback (s after : Lifecycle D L T) (static : Bool) (source beneficiary : Address)
     (h : s.destructKnown static source beneficiary = some after)
     (a c : Address) (value : Word) (input : Bytes) (frameStatic : Bool) :
@@ -74,7 +70,6 @@ theorem destructKnown_rollback_all (s after : Lifecycle D L T) (static : Bool) (
     s.rollbackDestruction after a c value input frameStatic = s := by
   simp only [Lifecycle.rollbackDestruction, destructKnown_rollback _ _ _ _ _ h]
 
-/-- Only accounts actually created and scheduled in this transaction disappear. -/
 theorem destructKnown_fresh_finish (s after : Lifecycle D L T) (static : Bool) (source beneficiary : Address)
     (h : s.destructKnown static source beneficiary = some after) (created : s.created source = true) :
     after.finish.execution.world.accounts source = Account.empty (L source) := by
@@ -91,16 +86,12 @@ theorem destructKnown_old_finish (s after : Lifecycle D L T) (static : Bool) (so
   rw [(destructKnown_success _ _ _ _ _ h).2.2.1]
   exact created
 
-/-- Full records at addresses outside both endpoints survive the actual step. -/
 theorem destructKnown_other (s after : Lifecycle D L T) (static : Bool) (source beneficiary other : Address)
     (h : s.destructKnown static source beneficiary = some after)
     (hs : other ≠ source) (hb : other ≠ beneficiary) :
     after.execution.world.accounts other = s.execution.world.accounts other :=
   destructTransfer_other _ _ _ _ _ _ (destructKnown_success _ _ _ _ _ h).2.1 hs hb
 
-/-- Successful child destruction stays in the enclosing journal. Caller writes
-before/after the child are rolled back at the actual outer entry, with its
-metadata snapshot; the existing caller journal may already be nonempty. -/
 theorem destructKnown_outer_rollback (entry after : Lifecycle D L T)
     (prior later : List (Op D L T)) (static : Bool) (source beneficiary : Address)
     (h : ({ entry with execution := entry.execution.run prior }).destructKnown static source beneficiary = some after)
@@ -113,7 +104,6 @@ theorem destructKnown_outer_rollback (entry after : Lifecycle D L T)
   simpa only [Lifecycle.rollbackDestruction, CallFrame.commit] using
     congrArg (fun execution => { entry with execution := execution }) hr
 
-/-- Inversion of the actual terminating transition retains its exact outcome. -/
 theorem destructTerminate_success (s : Lifecycle D L T) (static : Bool) (source beneficiary : Address)
     (result : Lifecycle D L T × Outcome)
     (h : s.destructTerminate static source beneficiary = some result) :
@@ -125,9 +115,7 @@ theorem destructTerminate_success (s : Lifecycle D L T) (static : Bool) (source 
     cases h
     exact ⟨rfl, rfl⟩
 
-/-- Lean-only terminating rule over the actual function, not a source dl rule.
-Both state and outcome are fixed; successful SELFDESTRUCT cannot continue with
-an arbitrary return buffer or be relabelled as a reverted call. -/
+/-- Lean-only terminating rule over the actual function, not a source dl rule. -/
 theorem destruct_termination_rule (s after : Lifecycle D L T) (static : Bool) (source beneficiary : Address)
     (h : s.destructKnown static source beneficiary = some after) :
     ∀ result, s.destructTerminate static source beneficiary = some result → result = (after, .success []) := by

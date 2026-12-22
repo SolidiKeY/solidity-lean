@@ -13,13 +13,21 @@
 #      `testSuiteFunctions` (every public or external function of
 #      TestSuite.sol not tagged `@custom:key skip`; an internal helper has no
 #      obligation) plus the skipped ones, and the table is what
-#      scripts/solkey-port.mjs writes from the pins today.
+#      scripts/solkey-port.mjs writes from the pins today;
+#   4. taclets/: for each file of solkey's `taclets/` (snapshot
+#      tests/migration/solkey-taclets/solkey, imported in Solidity/Solkey/Taclets/),
+#      its rows of expected.tsv are the contract's public and external
+#      functions (name and box/diamond/skip/specified, from the `@custom:key`
+#      tags), one each, as solkey-port.mjs writes them; trust (1) also scans
+#      Solidity/Taclets/, and axioms (2) every Solidity/Taclets/*/Report.lean.
 #
 # Usage: scripts/check-testsuite.sh [--complete] [--solkey <keyext.solidity.examples>]
 #   --solkey    the checkout TestSuite was imported from (default:
 #               $SOLKEY_EXAMPLES, else ../solkey/keyext.solidity.examples)
 #   --complete  also fail while a function is pending: the goal is
 #               testSuiteFunctions = derived + refuted + excluded + divergent.
+#   --taclets   also fail while a taclets/ row is pending (the goal
+#               `Solidity.Goals.solkeyTacletsDerived`).
 # Exit 0 = clean, 1 = a finding.
 set -euo pipefail
 
@@ -27,9 +35,12 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
 complete=0
+taclets=0
 args=()
 for a in "$@"; do
-  if [ "$a" = "--complete" ]; then complete=1; else args+=("$a"); fi
+  if [ "$a" = "--complete" ]; then complete=1
+  elif [ "$a" = "--taclets" ]; then taclets=1
+  else args+=("$a"); fi
 done
 solkey="${SOLKEY_EXAMPLES:-$repo_root/../solkey/keyext.solidity.examples}"
 for ((i = 0; i < ${#args[@]}; i++)); do
@@ -40,11 +51,11 @@ scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 node scripts/solkey-port.mjs --solkey "$solkey" --out "$scratch" >/dev/null
 
-node --input-type=module - "$solkey" "$scratch" "$complete" <<'EOF'
-import { readFileSync, readdirSync, statSync } from "node:fs";
+node --input-type=module - "$solkey" "$scratch" "$complete" "$taclets" <<'EOF'
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
-const [solkey, scratch, complete] = process.argv.slice(2);
+const [solkey, scratch, complete, tacletsComplete] = process.argv.slice(2);
 let ok = true;
 const fail = (msg) => { console.log(`check-testsuite: ${msg}`); ok = false; };
 
@@ -80,7 +91,7 @@ const files = (dir) => readdirSync(dir).flatMap((f) => {
   return statSync(p).isDirectory() ? files(p) : p.endsWith(".lean") ? [p] : [];
 });
 let scanned = 0;
-for (const file of [...files("Solidity/TestSuite"), ...files("Solidity/Solkey")]) {
+for (const file of [...files("Solidity/TestSuite"), ...files("Solidity/Solkey"), ...files("Solidity/Taclets")]) {
   scanned++;
   strip(readFileSync(file, "utf8")).split("\n").forEach((line, k) => {
     const m = line.match(/\b(native_decide|sorry|admit|maxHeartbeats|skipKernelTC)\b|\bdecide\s*\+native\b/);
@@ -92,11 +103,15 @@ console.log(`trust: ${scanned} modules: ` +
     : "FAILED"));
 
 // 2. axioms: the pin lists no unsound or mismatched theorem
-const report = readFileSync("Solidity/TestSuite/Report.lean", "utf8");
+const tacletReports = readdirSync("Solidity/Taclets")
+  .map((d) => join("Solidity/Taclets", d, "Report.lean")).filter((p) => existsSync(p));
 let axOk = true;
-for (const m of report.matchAll(/^(unsound|mismatched|unstated) (\w+)$/gm)) {
-  fail(`Report.lean pins \`${m[1]} ${m[2]}\``);
-  axOk = false;
+for (const path of ["Solidity/TestSuite/Report.lean", ...tacletReports]) {
+  const report = readFileSync(path, "utf8");
+  for (const m of report.matchAll(/^(unsound|mismatched|unstated) (\w+)$/gm)) {
+    fail(`${path} pins \`${m[1]} ${m[2]}\``);
+    axOk = false;
+  }
 }
 console.log("axioms: " + (axOk
   ? "#solkey_obligations counts a theorem derived only with propext, " +
@@ -143,6 +158,59 @@ console.log(`parity: ${provable.size} testSuiteFunctions = ${n("derived")} deriv
 if (complete === "1" && closed !== provable.size) {
   fail(`${provable.size - closed} of ${provable.size} not derived, refuted, excluded or divergent`);
 }
+
+// 4. taclets/: per file, the rows are the contract's public functions with their tags
+const snapshot = JSON.parse(readFileSync("tests/migration/solkey-taclets/solkey/snapshot.json", "utf8"));
+const tacletFiles = snapshot.files.map((f) => f.path.match(/^keyext\.solidity\.examples\/taclets\/(\w+)\.sol$/)?.[1])
+  .filter(Boolean).sort();
+const allRows = readFileSync("tests/solkey/expected.tsv", "utf8").split("\n").map((l) => l.split("\t"));
+const freshRows = readFileSync(join(scratch, "tests/solkey/expected.tsv"), "utf8").split("\n").map((l) => l.split("\t"));
+const tally = {};
+for (const file of tacletFiles) {
+  const fx = JSON.parse(readFileSync(`tests/migration/solkey-taclets/ast/${file}.ast.json`, "utf8"));
+  const cs = fx.ast.nodes.filter((n) => n.nodeType === "ContractDefinition" && n.name === file);
+  if (cs.length !== 1) { fail(`${file}.sol: not one contract named after the file`); continue; }
+  const cdoc = cs[0].documentation;
+  const cspec = /^\s*@custom:key\s+(invariant|requires|ensures)\b/m.test(typeof cdoc === "string" ? cdoc : cdoc?.text ?? "");
+  const want = cs[0].nodes.filter((f) => f.nodeType === "FunctionDefinition" && f.kind === "function" &&
+    ["public", "external"].includes(f.visibility)).map((f) => {
+    const doc = typeof f.documentation === "string" ? f.documentation : f.documentation?.text ?? "";
+    const tags = [...doc.matchAll(/^\s*@custom:key\s+(\w+)/gm)].map((m) => m[1]);
+    const kind = tags.includes("skip") ? "skip"
+      : cspec || tags.some((t) => ["requires", "ensures", "invariant"].includes(t)) ? "specified"
+      : tags.includes("box") ? "box" : "diamond";
+    return `${f.name} ${kind}`;
+  }).sort();
+  const mine = (rs) => rs.filter((r) => r[0] === "taclets" && r[1] === file);
+  const rows4 = mine(allRows);
+  const have = rows4.map((r) => `${r[2].replace(/__solc\d+$/, "")} ${r[4].split(";")[0]}`).sort();
+  if (JSON.stringify(have) !== JSON.stringify(want)) {
+    fail(`${file}.sol: the rows are not its functions: missing ${want.filter((x) => !have.includes(x)).join(", ") || "-"}; ` +
+      `extra ${have.filter((x) => !want.includes(x)).join(", ") || "-"}`);
+  }
+  for (const r of rows4) if ((r[4].split(";")[0] === "skip") !== (r[3] === "skip")) fail(`${file}.${r[2]}: skip row and skip tag disagree`);
+  if (JSON.stringify(mine(freshRows)) !== JSON.stringify(rows4)) {
+    fail(`${file}.sol: the rows are not what scripts/solkey-port.mjs writes (re-run it)`);
+  }
+  // the modalities by Lean's own reading of the tags (`tagOf`), the import's pinned summary
+  const lean = readFileSync(`Solidity/Solkey/Taclets/${file}.lean`, "utf8")
+    .match(/^info: (\d+) functions \(([^)]*)\)/m);
+  if (!lean) fail(`${file}: no pinned import summary`);
+  else {
+    const counts = Object.fromEntries(lean[2].split(", ").map((x) => x.split(" ").reverse()));
+    for (const k of ["diamond", "box", "skip", "specified"]) {
+      const n = rows4.filter((r) => r[4].split(";")[0] === k).length;
+      if (n !== Number(counts[k] ?? 0)) fail(`${file}.sol: ${n} ${k} rows, the import ${counts[k] ?? 0}`);
+    }
+  }
+  for (const r of rows4) tally[r[3]] = (tally[r[3]] ?? 0) + 1;
+  if (tacletsComplete === "1") {
+    const open = rows4.filter((r) => r[3] === "pending").length;
+    if (open) fail(`${file}.sol: ${open} pending`);
+  }
+}
+console.log(`taclets: ${tacletFiles.length} files, ${Object.values(tally).reduce((a, b) => a + b, 0)} public functions: ` +
+  Object.entries(tally).map(([k, n]) => `${n} ${k}`).join(", "));
 process.exit(ok ? 0 : 1);
 EOF
 echo "check-testsuite: ok"

@@ -387,6 +387,7 @@ import Solidity.Examples.ElabTotal.MeasureV3.StatementChildren
 import Solidity.Examples.ElabTotal.MeasureV3.StructLiterals
 import Solidity.Examples.ElabTotal.MeasureV3.WrittenCallBudgets
 import Solidity.Examples.ElabTotal.MeasureV3SlicePrelude
+import Solidity.Examples.ElabTotal.ModifiedCallbackAssemblyV2
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
@@ -496,6 +497,7 @@ import Solidity.Examples.Goals.ProseCalibrated
 import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.ReentrancyShowcase
 import Solidity.Examples.Goals.Shrink
+import Solidity.Examples.Goals.SolkeyTaclets
 import Solidity.Examples.Goals.SoundnessRedTeam
 import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.StructuralTotalWide
@@ -938,6 +940,7 @@ import Solidity.Examples.ScopedRuns
 import Solidity.Examples.Site.Playground.Compose
 import Solidity.Examples.Site.Playground.CoveredRetry
 import Solidity.Examples.Site.Playground.LoopReturn
+import Solidity.Examples.Site.Playground.LoopReturnClosed
 import Solidity.Examples.Site.Playground.LowerUnroll
 import Solidity.Examples.Site.Playground.Refuses
 import Solidity.Examples.Site.Playground.RetryAgree

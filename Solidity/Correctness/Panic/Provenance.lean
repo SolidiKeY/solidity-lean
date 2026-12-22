@@ -9,8 +9,7 @@ Every failure of `Run.stmt` and `Run.program` is coded: an intrinsic halt
 carries the code of the site its retained origin failed at
 (`code_provenance`, the goal `Solidity.Goals.panicCodeProvenance`).
 
-The leaves still missing are those of `Semantics/Panic/Run/Receivers.lean` and
-`Semantics/Panic/Run/Data.lean`. One mutual induction over `Run.stmt` and
+One mutual induction over `Run.stmt` and
 `Run.program` then applies one leaf per constructor to the induction hypotheses
 of its sub-programs. An external revert payload is never an intrinsic halt:
 `Coded` holds of it by constructor disjointness (`externalRevert_ne_intrinsic`),

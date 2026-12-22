@@ -32,15 +32,11 @@ import Solidity.Source.Agreement.NormalDefaults
 import Solidity.Source.Agreement.NormalStatement
 import Solidity.Source.Agreement.NormalStep
 import Solidity.Source.Agreement.Primitive
-import Solidity.Source.Agreement.PrimitiveCopySequence
 import Solidity.Source.Agreement.PrimitiveCopySequenceControls
-import Solidity.Source.Agreement.PrimitiveSavedAssign
 import Solidity.Source.Agreement.PrimitiveSavedAssignControls
 import Solidity.Source.Agreement.PrimitiveSlot
-import Solidity.Source.Agreement.PrimitiveSlotAssign
 import Solidity.Source.Agreement.PrimitiveSlotAssignControls
 import Solidity.Source.Agreement.PrimitiveSlotControls
-import Solidity.Source.Agreement.PrimitiveSlotReverse
 import Solidity.Source.Agreement.PrimitiveSlotReverseControls
 import Solidity.Source.Agreement.PrimitiveTypes
 import Solidity.Source.Calldata

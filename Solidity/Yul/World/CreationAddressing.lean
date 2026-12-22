@@ -11,8 +11,6 @@ open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes Fixed)
 variable {D : Layout} {L T : Address → SPath → STy}
 
-/-- None selects CREATE; Some salt selects CREATE2. Both reuse the approved raw
-address definitions. Nonce is intrinsically bounded, never silently truncated. -/
 def selectCreationAddress (F : Fixed) (creator : Address) (nonce : Fin (2^64))
     (salt : Option Word) (initcode : Bytes) : Address :=
   match salt with
@@ -84,8 +82,6 @@ def Step (F : Fixed) (salt : Option Word) (port : BytePort Memory) (invoke : Ini
   ∃ result, addressedCreation F salt port invoke before.observed before.memory parent gas value offset size = some result ∧
     result.initialization = outcome ∧ after.observed = result.observed ∧ after.memory = before.memory
 
-/-- Equation-indexed normal-return determinism for the address-selected function.
-Preparation and selection are part of that function, not a producer assumption. -/
 theorem addressed_step_eq (F : Fixed) (salt : Option Word) (port : BytePort Memory)
     (invoke : InitcodePort D L T) (parent : CallFrame) (gas value offset size : Word)
     (before : Configuration Memory D L T) (result : CompletedCreation D L T)

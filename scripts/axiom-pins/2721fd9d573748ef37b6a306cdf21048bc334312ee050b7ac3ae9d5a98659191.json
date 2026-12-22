@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/Storage/DerivedSpec.lean:Solidity.Taclets.Storage.specArrayOfMappingsElement": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
