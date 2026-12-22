@@ -4630,6 +4630,7 @@ import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
 import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Remaining.StorageArrayCopies.Basket
+import Solidity.Taclets.Remaining.StorageArrayCopies.Checks
 import Solidity.Taclets.Remaining.StorageArrayCopies.Cut
 import Solidity.Taclets.Remaining.StorageArrayCopies.LongerIntoShorter
 import Solidity.Taclets.Remaining.StorageArrayCopies.ShorterIntoLonger
