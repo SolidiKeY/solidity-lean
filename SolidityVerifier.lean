@@ -8,6 +8,7 @@ import Solidity.Automation.H28.Prove
 import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
+import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.CloseTests
 import Solidity.Calculus.ContractWorld
@@ -55,6 +56,7 @@ import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.TacletShapes.Key
 import Solidity.Calculus.TacletShapes.Lean
 import Solidity.Calculus.TargetProfile
+import Solidity.Calculus.TotalRecursion.Unroll
 import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Controls.OffPath
 import Solidity.Controls.VerifierPackageIndependent
@@ -169,6 +171,7 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.OracleRatchetGated
+import Solidity.Goals.RecursiveDecreases
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SpecStrengthChecked

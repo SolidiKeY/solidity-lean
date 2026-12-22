@@ -11,6 +11,7 @@ import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
+import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction
@@ -191,6 +192,7 @@ import Solidity.Examples.Goals.PanicSource
 import Solidity.Examples.Goals.PartialVerificationSound
 import Solidity.Examples.Goals.Playground
 import Solidity.Examples.Goals.ProseRatioRuleSound
+import Solidity.Examples.Goals.RecursiveDecreases
 import Solidity.Examples.Goals.ReentrancyShowcase
 import Solidity.Examples.Goals.SolkeyTaclets
 import Solidity.Examples.Goals.SpecStrengthChecked
