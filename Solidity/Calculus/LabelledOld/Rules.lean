@@ -75,6 +75,17 @@ def consRen {Γ Δ : Ctx} {u : LTy} (i : Idx Δ u) (r : Ren Γ Δ) : Ren (u :: �
     | .here => i
     | .there j => r.f j
 
+/-- One more local under the snapshots. -/
+def underOlds (Δ : Ctx) (u : LTy) : Ren (Olds ++ Δ) (Olds ++ (u :: Δ)) :=
+  consRen .here (consRen (.there .here) ⟨fun j => .there (.there (.there j))⟩)
+
+/-- **The snapshots moved to the top**: from the frame a contract's
+postcondition reads (returns, `Olds`, parameters) to the frame of a claim at
+`entry` (`Olds`, returns, parameters). -/
+def Ren.olds : (rs ps : Ctx) → Ren (rs ++ (Olds ++ ps)) (Olds ++ (rs ++ ps))
+  | [], _ => ⟨fun i => i⟩
+  | u :: rs, ps => consRen (.there (.there .here)) ⟨fun i => (underOlds _ u).f ((Ren.olds rs ps).f i)⟩
+
 /-- The locals a claim at the labels `Ls` reads, as the locals in scope. -/
 def Scope.ren {Γ Δ : Ctx} (Λ : Scope Δ) (θ : Thin Γ Δ) :
     (Ls : List Label) → Except Refusal (Ren (Snaps Ls Γ) Δ)

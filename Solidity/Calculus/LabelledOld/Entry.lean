@@ -70,10 +70,6 @@ theorem Labelled.run_entry : {Γ Γ' : Ctx} → (P : Labelled C Γ Γ') → (s :
     | error => rw [hr] at h; cases h
     | ok u => rw [hr] at h; exact (run_entry Q u t h).trans (hl u hr)
 
-/-- One more local under the snapshots. -/
-def underOlds (Δ : Ctx) (u : LTy) : Ren (Olds ++ Δ) (Olds ++ (u :: Δ)) :=
-  consRen .here (consRen (.there .here) ⟨fun j => .there (.there (.there j))⟩)
-
 theorem get_underOlds {H : HTy} {Δ : Ctx} {u t : LTy} (i : Idx (Olds ++ Δ) t)
     (n : Ledger) (s : Storage C) (v : u.TDenote C H) (E : TEnv C H Δ) :
     TEnv.get ((underOlds Δ u).f i) (TEnv.olds n s ((v, E) : TEnv C H (u :: Δ))) =
@@ -83,13 +79,6 @@ theorem get_underOlds {H : HTy} {Δ : Ctx} {u t : LTy} (i : Idx (Olds ++ Δ) t)
   | there i => cases i with
     | here => rfl
     | there j => rfl
-
-/-- **The snapshots moved to the top**: from the frame a contract's
-postcondition reads (returns, `Olds`, parameters) to the frame of a claim at
-`entry` (`Olds`, returns, parameters). -/
-def Ren.olds : (rs ps : Ctx) → Ren (rs ++ (Olds ++ ps)) (Olds ++ (rs ++ ps))
-  | [], _ => ⟨fun i => i⟩
-  | u :: rs, ps => consRen (.there (.there .here)) ⟨fun i => (underOlds _ u).f ((Ren.olds rs ps).f i)⟩
 
 theorem TEnv.eq_of_get {H : HTy} : {Γ : Ctx} → (a b : TEnv C H Γ) →
     (∀ (t : LTy) (i : Idx Γ t), TEnv.get i a = TEnv.get i b) → a = b
