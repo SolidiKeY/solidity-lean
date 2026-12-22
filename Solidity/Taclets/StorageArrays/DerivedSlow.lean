@@ -8,5 +8,4 @@ and is derived (about 4 min). -/
 open Solidity
 open scoped Scoped
 
-theorem Solkey.Taclets.StorageArrays.storageArrayMethodReferencesComplexReceiver.proved : ⊢ Solkey.Taclets.StorageArrays.storageArrayMethodReferencesComplexReceiver.problem := by
-  sol_prove
+theorem Solkey.Taclets.StorageArrays.storageArrayMethodReferencesComplexReceiver.proved : ⊢ Solkey.Taclets.StorageArrays.storageArrayMethodReferencesComplexReceiver.problem := by sol_prove
