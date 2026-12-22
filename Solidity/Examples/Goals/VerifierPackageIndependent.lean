@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2284
+info: verifier 2292
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -130,6 +130,7 @@ Solidity.Calculus.Chains: Elab Proofs Strategy
 Solidity.Calculus.CloseScoped: Leaf Steps
 Solidity.Calculus.Closer: Bytes Facts Leaf Normal
 Solidity.Calculus.DecideEval: Memory Readers Storages
+Solidity.Calculus.GhostState: Run Spec Syntax Types
 Solidity.Calculus.LeafExport: Reads State Tactic
 Solidity.Calculus.MemRead: Laws Ok Pass Spine
 Solidity.Calculus.PortedMemory: Delab Origins
@@ -201,6 +202,7 @@ Solidity.Examples.Finish: VerifierAssembly
 Solidity.Examples.Frontend: AdditionalConstructorInitializationV1
 Solidity.Examples.FrontendValidation: ConstValTotal SolcJson
 Solidity.Examples.FrontendValidation.SolcJson: BodyHelpers CallMetadata
+Solidity.Examples.GhostState: Run Syntax
 Solidity.Examples.GoalPins: Check Decode EncodeDerive EncodeTerms
 Solidity.Examples.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus CallSummarySound CertificateCheckSound CommentsAsCode CounterexamplesReplayed DifferentialAgreement DocHistoryPurged EditorFeatures EditorFeaturesProposal ElabTotal EndCleanup ExternalCallPatterns FailureReportsReadable FastModeAgrees GenericYulViewsPreserve GoalPinsCorrect GoalPinsObserved GoalPinsSpec IntrinsicSession IntrinsicStorage InvariantCandidatesFiltered LeanInventorySound OffCriticalPath OracleRatchetGated Panic PanicProvenance PanicRun PanicSource PartialVerificationSound Playground ProseRatioRuleSound RecursiveDecreases ReentrancyShowcase SolkeyTaclets SpecStrengthChecked SumInvariants TacletShapesAgree Taclets TotalSpecs Verifier VerifierPackageIndependent
 Solidity.Examples.GovernanceLeaves: ModelLeaves
@@ -233,6 +235,7 @@ Solidity.Examples.SumInvariants: Accounting Operations Tokens
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
 Solidity.Examples.Syntax: QuoteMemoV2
 Solidity.Examples.Syntax.Elab: ValuesV2
+Solidity.Examples.Taclets: DynamicCube
 Solidity.Examples.Tactics: AbiFeatures AbiFeaturesImport AbiHexCall AggregateSlices Aggregates AggregatesImport AllLeftLater AnonLocalCapture ApplySteps ArrayScans ArrayShapeCopy Assumptions AuditRepairs Branch Bytes CallExceptions CallFunctionAffine CallFunctionBase CallFunctionEmit CallFunctionLeaf CallFunctionOperationalBase CallFunctionPlan CallFunctionSearch CallFunctionShare CallFunctionShareControls CallFunctionTable CallFunctionTermPower CallFunctionTransform CallOperands CallResultCapture CallResultRestore CallSharingDefault CallSummary Callback CallbackRuns CallbackStrategy CallbackUnwk CallbackWk CallerModel Calls Chains Checked CheckedBlock CleanTail ComputedRevert Constructors ContractWorld ContractWorldSource Contracts CreationTrySource CreationTrySourceIR CrossDomain Dangling Decide DeclarationMetadata DeferredCallback DeferredCorrespondence DeferredSource Derive DirectWalkHang DlNotation EntryReturn EntryReturnFlow EntryReturnFlowIR EntryReturnFunction EntryReturnMetadata EvaluationOrder ExternalReturnBytes ExternalTryFormula ExternalTryUniversal ExternalTryWitness FilteredSets FiniteSets FunctionTypes Hashing HashingNames Houdini Inheritance InheritedSelectorsImport Join JoinControls JoinIntervals JoinSequence JoinSigned JoinWalk Latex LedgerDelete LexAnnotations LexDiamond LibraryTryControls LibraryTrySource LibraryTrySourceIR Lifetime LocalBindings LongContext LoopNotices Loops LoopsImport Memory MemoryPush MemoryReturns ModularArithmetic Mutability NativeDeferred NativeDeferredCallback NativeDeferredSource NestedArrays Net NewArrays Nonlinear Nonvacuity Notation OpenLoops OperatorAliasesImport OwnStructs Payment PaymentConditions PaymentCorpus PaymentRules PaymentSource PaymentWitness PolySize PrimitiveReturnProjection Print ProgramTrace ProofTree PublicGetters PushReceiver PushSource PushSuffixGuards PushSuffixRules PushSuffixRun PushSuffixSource QuantifiedDiamond Reachable Recovery Recursion ReferenceParameters Revert RevertData RevertFormulas Rigid Rules RunnerAudit SelectOnSaveConsr SelfCall SelfPowerData Sequents SignedCasts SignedNumericImport SliceCopies SliceCopiesImport SliceReferenceCopies SolSpec SolcOpen SourceAdmissionImport SourceIdentifiersImport SourceLiteralsImport SourceUnitsImport SourceUnitsMetadata Spec SpecArithReading SpecUnbounded Specs StaticStorageCompatibility Step StorageDangling StorageDelete StorageReturns StorageSteps StorageSuite Surface SymbolicCounterexample Symex TailMode TermTaclets Theory Tour TransientSourceImport TransientStorage TransientWorld TransientWorldSource TryCatch TryConditions UpdRulesScoped UpdateRules Values
 Solidity.Examples.Tactics.OpenLoops: RowsNine
 Solidity.Examples.Tactics.OpenLoops.RowsNine: Checkpoint Finish Stage1 Stage2 Stage3
@@ -293,6 +296,7 @@ Solidity.Syntax: Checked Contract DispatchChain Elab Grammar Inlined Join LoopWa
 Solidity.Syntax.Elab: Arms CallFrameIntegrationV2 CallFrameProducerV2 CallFrameTrace CallMeasure CallOutput Context Guard KnotV2 Lower Measure MeasureV2 MeasureV3 NarrowBounds NarrowPreprocessingCompat NarrowPreprocessingHeight NarrowPreprocessingTraversal Panic SliceCopy SliceOpenTotal StatementPreprocessingControl Stmt Values ValuesV2
 Solidity.Syntax.Elab.MeasureV3: Foundation Narrow Preprocessing SignedWrapPotential SlicePrelude StatementChildren StructLiterals WrittenCallBudgets
 Solidity.Taclets.Common: Settled
+Solidity.Taclets.Remaining.DynamicCube: Memory
 Solidity.Taclets.RequireAssert: Derived Report Settled
 Solidity.TestSuite: Derived1 Derived10 Derived11 Derived12 Derived13 Derived14 Derived15 Derived16 Derived17 Derived17MemoryLoop Derived18 Derived19 Derived2 Derived20 Derived21 Derived3 Derived4 Derived5 Derived6 Derived7 Derived8 Derived9 Problems Refuted Report ScopedProblems Suggestions
 Solidity.TestSuite.MemoryLoopReplay: Assemble00 Assemble01 Assemble02 Assemble03 Assemble04 Assemble05 Assemble06 Assemble07 Assemble08 Assemble09 Discover00 Discover01 Discover02 Discover03 Discover04 Discover05 Discover06 Discover07 Discover08 Discover09 FallbackPairControls Refusals
