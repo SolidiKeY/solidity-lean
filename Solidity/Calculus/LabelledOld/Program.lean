@@ -108,6 +108,7 @@ def _root_.Solidity.Prog.followedBy : {Γ Γ₁ Γ' : Ctx} → Prog C Γ Γ₁ �
   | _, _, _, .nil, Q => Q
   | _, _, _, .cons s P, Q => .cons s (P.followedBy Q)
 
+/-- `P`, then `Q`, runs `P` and then `Q` from where it ended. -/
 theorem _root_.Solidity.Prog.runSt_followedBy : {Γ Γ₁ Γ' : Ctx} → (P : Prog C Γ Γ₁) → (Q : Prog C Γ₁ Γ') →
     (σ : State C Γ) → Prog.runSt σ (P.followedBy Q) = (Prog.runSt σ P).bind (Prog.runSt · Q)
   | _, _, _, .nil, _, _ => rfl

@@ -8,7 +8,9 @@ the return variables and the parameters.  A claim at the label `entry` reads
 the same pair on top of all the locals.  `Ren.olds` moves one to the other,
 and `funContract_iff_entry` says that a contract holds exactly where its
 postcondition, read as a claim at `entry`, holds after the body, whatever
-labels the body captures on the way.
+labels the body captures on the way.  It asks for a postcondition the renaming
+reads (`Fml.ren?`): one without programs or updates.  `funContract_of_correct`
+takes a labelled program proved correct to the contract.
 -/
 
 namespace Solidity.LabelledOld
@@ -70,6 +72,7 @@ theorem Labelled.run_entry : {Γ Γ' : Ctx} → (P : Labelled C Γ Γ') → (s :
     | error => rw [hr] at h; cases h
     | ok u => rw [hr] at h; exact (run_entry Q u t h).trans (hl u hr)
 
+/-- What is read under the snapshots is read past one more local. -/
 theorem get_underOlds {H : HTy} {Δ : Ctx} {u t : LTy} (i : Idx (Olds ++ Δ) t)
     (n : Ledger) (s : Storage C) (v : u.TDenote C H) (E : TEnv C H Δ) :
     TEnv.get ((underOlds Δ u).f i) (TEnv.olds n s ((v, E) : TEnv C H (u :: Δ))) =
@@ -80,18 +83,14 @@ theorem get_underOlds {H : HTy} {Δ : Ctx} {u t : LTy} (i : Idx (Olds ++ Δ) t)
     | here => rfl
     | there j => rfl
 
-theorem TEnv.eq_of_get {H : HTy} : {Γ : Ctx} → (a b : TEnv C H Γ) →
-    (∀ (t : LTy) (i : Idx Γ t), TEnv.get i a = TEnv.get i b) → a = b
-  | [], _, _, _ => rfl
-  | _ :: _, _, _, h => Prod.ext (h _ .here) (TEnv.eq_of_get _ _ fun t i => h t (.there i))
-
+/-- The environment of a claim at `entry`, read as a contract's frame. -/
 theorem TEnv.pull_olds {H : HTy} (n : Ledger) (s : Storage C) (ps : Ctx) : (rs : Ctx) →
     (E : TEnv C H (rs ++ ps)) →
     Solidity.Decide.TEnv.pull (Ren.olds rs ps) (TEnv.olds n s E) =
       TEnv.append rs (TEnv.take rs E) (TEnv.olds n s (TEnv.drop (Ext.append ps rs) E))
-  | [], E => TEnv.eq_of_get _ _ fun _ i => by rw [Solidity.Decide.TEnv.get_pull]; rfl
+  | [], E => TEnv.ext fun _ i => by rw [Solidity.Decide.TEnv.get_pull]; rfl
   | u :: rs, E => by
-    refine Prod.ext rfl (Eq.trans (TEnv.eq_of_get _ _ fun t i => ?_) (pull_olds n s ps rs E.2))
+    refine Prod.ext rfl (Eq.trans (TEnv.ext fun t i => ?_) (pull_olds n s ps rs E.2))
     show TEnv.get (.there i) (Solidity.Decide.TEnv.pull (Ren.olds (u :: rs) ps) (TEnv.olds n s E)) = _
     rw [Solidity.Decide.TEnv.get_pull, Solidity.Decide.TEnv.get_pull]
     exact get_underOlds ((Ren.olds rs ps).f i) n s E.1 E.2
@@ -114,7 +113,8 @@ theorem holds_withOlds {rs ps : Ctx} {ens : Fml C (rs ++ (Olds ++ ps))}
 /-- **The entry label agrees with today's `\old`**: a contract of a labelled
 body's program holds exactly where the body, run with its captures, ends
 where the postcondition holds as a claim at `entry`.  The two readings of
-`r == \old(total) + 1` are one, under either modality. -/
+`r == \old(total) + 1` are one, under either modality, for a postcondition
+without programs or updates (`Fml.ren?`). -/
 theorem funContract_iff_entry {Γ rs Γ' ps Γf : Ctx} {ret : CallRet Γ rs Γ'} {P : Labelled C (rs ++ ps) Γf}
     {req : Fml C ps} {ens : Fml C (rs ++ (Olds ++ ps))} {ens' : Fml C (Olds ++ (rs ++ ps))}
     (h : ens.ren? (Ren.olds rs ps) = some ens') (m : Modality) :
@@ -142,5 +142,35 @@ theorem funContract_iff_entry {Γ rs Γ' ps Γf : Ctx} {ret : CallRet Γ rs Γ'}
     intro hk
     have hx := holds_withOlds h σ (t.1.drop P.ext) t.2 ((hk t rfl).trans (by simp [History.entry, History.capture]))
     cases m <;> exact and_congr hx (hne (.ok t))
+
+/-- Entering a call's frame leaves the storage and the ledger. -/
+theorem entry_enterT {Γ rs Γ' ps : Ctx} (ret : CallRet Γ rs Γ') (σ : State C ps) :
+    History.entry (ret.enterT σ).st = History.entry σ := by
+  have h : (ret.enterT σ).st.storage = σ.storage ∧ (ret.enterT σ).st.net = σ.net := by
+    cases ret with
+    | none => exact ⟨rfl, rfl⟩
+    | val => exact ⟨rfl, rfl⟩
+    | rets bs => exact ⟨(bs.enterT_keeps σ).1, (bs.enterT_keeps σ).2.1⟩
+    | mem => exact ⟨rfl, rfl⟩
+    | storage => exact ⟨rfl, rfl⟩
+  unfold History.entry History.capture
+  rw [h.1, h.2]
+
+/-- **Today's contract from a labelled proof**: a body correct from `req'`,
+which the frame entered from `req` meets, to a claim that gives the
+postcondition once the body's locals are popped, keeps its contract. -/
+theorem funContract_of_correct {Γ rs Γ' ps Γf : Ctx} {ret : CallRet Γ rs Γ'} {P : Labelled C (rs ++ ps) Γf}
+    {req : Fml C ps} {ens : Fml C (rs ++ (Olds ++ ps))} {ens' : TwoState C (rs ++ ps)}
+    {req' : Fml C (rs ++ ps)} {post : Claim C Γf} (h : ens.ren? (Ren.olds rs ps) = some ens')
+    (hc : Correct req' P post) (hreq : ∀ σ : State C ps, holds σ req → holds (ret.enterT σ).st req')
+    (hpost : ∀ t, post.Holds t → (ens'.since .entry).Holds (Labelled.dropC P.ext t)) :
+    FunContract ret P.erase req ens .box := by
+  refine (funContract_iff_entry h .box).2 fun σ hσ => ?_
+  have hm := (hc _ (hreq σ hσ)).2
+  rw [entry_enterT] at hm
+  revert hm
+  cases P.run ((ret.enterT σ).st, History.entry σ) with
+  | error e => exact fun hm => ⟨trivial, fun he => hm.2 (by cases he; rfl)⟩
+  | ok t => exact fun hm => ⟨hpost t hm.1, fun he => by cases he⟩
 
 end Solidity.LabelledOld

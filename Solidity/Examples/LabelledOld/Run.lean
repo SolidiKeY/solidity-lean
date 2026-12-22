@@ -25,6 +25,7 @@ def turns {α : Type} (body : α → TRes α) (c : α → TRes Bool) : Nat → �
     | .inl t => turns body c n t
     | .inr r => some r
 
+/-- A run that ends within `n` turns is the loop's run. -/
 theorem run_of_turns {α : Type} {body : α → TRes α} {c : α → TRes Bool} : (n : Nat) → (s : α) →
     {r : TRes α} → turns body c n s = some r → TLoop.run body c s = r
   | n + 1, s, r, h => by

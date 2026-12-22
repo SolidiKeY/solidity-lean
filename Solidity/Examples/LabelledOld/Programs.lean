@@ -70,7 +70,7 @@ end Grow
 def sameSince : Claim StandardExample [] :=
   TwoState.since (cdlIn![old, oldNet]{ find(storage, total) = find(old, total) }) (.named "here")
 
-/-- `flag`, some condition: `total < age`. -/
+/-- `total < age` -/
 def someTest : Val StandardExample [] .bool :=
   .binop .lt rfl rfl (.read (.root "total" rfl)) (.read (.root "age" rfl))
 

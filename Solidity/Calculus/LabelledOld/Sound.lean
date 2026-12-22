@@ -30,11 +30,13 @@ def OffAt (C : Contract) {Γ Δ : Ctx} {t : LTy} (θ : Thin Γ Δ) (i : Idx Δ t
 def At.Off (C : Contract) {Γ Δ : Ctx} (θ : Thin Γ Δ) (a : At Δ) : Prop :=
   OffAt C θ a.store ∧ OffAt C θ a.ledger
 
+/-- Such a position stays one past a program's locals. -/
 theorem OffAt.over {Γ Γ' Δ Δ' : Ctx} {t : LTy} {e : Ext Γ Γ'} {θ : Thin Γ Δ} {e' : Ext Δ Δ'}
     {θ' : Thin Γ' Δ'} (ho : Thin.Over e θ e' θ') {i : Idx Δ t} (h : OffAt C θ i) :
     OffAt C θ' (i.ext e') := fun H x d => by
   rw [TEnv.get_ext_drop i e', TEnv.get_ext_drop i e', (ho.tenv x d).1, h]
 
+/-- Such a position stays one under one more ghost local. -/
 theorem OffAt.drop {Γ Δ : Ctx} {t u : LTy} {θ : Thin Γ Δ} {i : Idx Δ t} (h : OffAt C θ i) :
     OffAt C (θ.drop (t := u)) (.there i) := fun H x d => h H x d.2
 
@@ -49,6 +51,7 @@ def EndsAs (C : Contract) {Γ Γ' Δ Δ' : Ctx} (e : Ext Γ Γ') (θ : Thin Γ �
     (θ' : Thin Γ' Δ') : Prop :=
   ∀ (H : HTy) (d : TEnv C H Δ'), TEnv.thin θ (TEnv.drop e' d) = TEnv.drop e (TEnv.thin θ' d)
 
+/-- A weakened program's end pops what the program's does. -/
 theorem EndsAs.of_over {Γ Γ' Δ Δ' : Ctx} {e : Ext Γ Γ'} {θ : Thin Γ Δ}
     {e' : Ext Δ Δ'} {θ' : Thin Γ' Δ'} (ho : Thin.Over e θ e' θ') : EndsAs C e θ e' θ' := by
   intro H d
@@ -56,6 +59,7 @@ theorem EndsAs.of_over {Γ Γ' Δ Δ' : Ctx} {e : Ext Γ Γ'} {θ : Thin Γ Δ}
   | refl => rfl
   | push _ ih => exact ih d.2
 
+/-- Two ends in a row. -/
 theorem EndsAs.trans {Γ Γ₁ Γ₂ Δ Δ₁ Δ₂ : Ctx} {e₁ : Ext Γ Γ₁} {e₂ : Ext Γ₁ Γ₂} {e : Ext Γ Γ₂}
     {θ : Thin Γ Δ} {θ₁ : Thin Γ₁ Δ₁} {θ₂ : Thin Γ₂ Δ₂} {e₁' : Ext Δ Δ₁} {e₂' : Ext Δ₁ Δ₂}
     (h₁ : EndsAs C e₁ θ e₁' θ₁) (h₂ : EndsAs C e₂ θ₁ e₂' θ₂) :
@@ -71,6 +75,7 @@ structure Sim {Γ Δ : Ctx} (θ : Thin Γ Δ) (Λ : Scope Δ) (s : Config C Γ) 
   read : ∀ x ∈ Λ, s.2 x.1 = some (x.2.read σ')
   off : ∀ x ∈ Λ, x.2.Off C θ
 
+/-- A label's snapshots, read past more locals, are the ones below them. -/
 theorem At.read_ext {Δ Δ' : Ctx} (a : At Δ) (e : Ext Δ Δ') (σ : State C Δ') :
     (a.ext e).read σ = a.read (σ.drop e) := by
   simp only [At.read, At.ext, State.drop, TEnv.get_ext_drop]
@@ -183,6 +188,7 @@ theorem Sim.cond {Γ Δ : Ctx} {θ : Thin Γ Δ} {Λ : Scope Δ} {s : Config C �
 
 /-! ## Claims, looked up -/
 
+/-- A label found is in scope. -/
 theorem Scope.at?_mem {Δ : Ctx} {Λ : Scope Δ} {L : Label} {a : At Δ} (h : Λ.at? L = some a) :
     (L, a) ∈ Λ := by
   obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.1 h
@@ -191,19 +197,16 @@ theorem Scope.at?_mem {Δ : Ctx} {Λ : Scope Δ} {L : Label} {a : At Δ} (h : Λ
   subst this
   exact List.mem_of_find?_eq_some hx
 
+/-- A label not found is not in scope. -/
 theorem Scope.at?_none {Δ : Ctx} {Λ : Scope Δ} {L : Label} (h : Λ.at? L = none) : ∀ x ∈ Λ, x.1 ≠ L := by
   intro x hx
   have := List.find?_eq_none.1 (Option.map_eq_none_iff.1 h) x hx
   simpa only [decide_eq_true_eq] using this
 
-theorem TEnv.pull_wk_thin {H : HTy} : {Γ Δ : Ctx} → (θ : Thin Γ Δ) → (d : TEnv C H Δ) →
-    Solidity.Decide.TEnv.pull (Γ := Γ) ⟨fun i => i.wk θ⟩ d = TEnv.thin θ d := by
-  have ext : ∀ {Γ : Ctx} (a b : TEnv C H Γ), (∀ (t : LTy) (i : Idx Γ t), TEnv.get i a = TEnv.get i b) → a = b := by
-    intro Γ
-    induction Γ with
-    | nil => intros; rfl
-    | cons t Γ ih => exact fun a b h => Prod.ext (h _ .here) (ih _ _ fun t i => h t (.there i))
-  exact fun {_ _} θ d => ext _ _ fun t i => by rw [Solidity.Decide.TEnv.get_pull, TEnv.get_thin_wk]
+/-- Reading through a weakening is thinning the environment. -/
+theorem TEnv.pull_wk_thin {H : HTy} {Γ Δ : Ctx} (θ : Thin Γ Δ) (d : TEnv C H Δ) :
+    Solidity.Decide.TEnv.pull (Γ := Γ) ⟨fun i => i.wk θ⟩ d = TEnv.thin θ d :=
+  TEnv.ext fun t i => by rw [Solidity.Decide.TEnv.get_pull, TEnv.get_thin_wk]
 
 /-- What a resolved claim reads is what the history recalls. -/
 theorem Sim.recall {Γ Δ : Ctx} {θ : Thin Γ Δ} {Λ : Scope Δ} {s : Config C Γ} {σ' : State C Δ}
@@ -273,6 +276,7 @@ structure Good {Γ Γ' Δ : Ctx} (θ : Thin Γ Δ) (Λ : Scope Δ) (P : Labelled
     (ψ : Fml C Δ') (τ' : State C Δ'), post e θ' Λ' ψ ∧ Sim θ' Λ' t τ' ∧ holds τ' ψ ∧
       EndsAs C P.ext θ e θ' ∧ ∀ x ∈ Λ.ext e, x ∈ Λ'
 
+/-- A scope past two runs of locals, one after the other. -/
 theorem Scope.ext_trans {Δ Δ₁ Δ₂ : Ctx} (Λ : Scope Δ) (e : Ext Δ Δ₁) (e' : Ext Δ₁ Δ₂) :
     Λ.ext (e.trans e') = (Λ.ext e).ext e' := by
   have hi : ∀ {t : LTy} (i : Idx Δ t), i.ext (e.trans e') = (i.ext e).ext e' := fun i =>
@@ -592,11 +596,13 @@ theorem Scope.resolve_labels {Γ Δ : Ctx} {Λ : Scope Δ} {θ : Thin Γ Δ} {A 
 /-- The labels in scope are all on the path. -/
 def Scope.On {Δ : Ctx} (Λ : Scope Δ) (ls : List Label) : Prop := ∀ x ∈ Λ, x.1 ∈ ls
 
+/-- Locals do not change the labels in scope. -/
 theorem Scope.On.ext {Δ Δ' : Ctx} {Λ : Scope Δ} {ls : List Label} (h : Λ.On ls) (e : Ext Δ Δ') :
     (Λ.ext e).On ls := fun x hx => by
   obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
   exact h y hy
 
+/-- A capture puts its label on the path. -/
 theorem Scope.On.capture {Δ : Ctx} {Λ : Scope Δ} {ls : List Label} (h : Λ.On ls) (L : Label) :
     (Λ.capture L).On (L :: ls) := fun x hx => by
   cases hx with
@@ -618,6 +624,7 @@ theorem Reaches.loop {Γ Γ' : Ctx} {P : Labelled C Γ Γ'} {ls Ls ls' : List La
   | turn h₁ _ ih => intro _ _ _ _ _ e K hK hm hs; cases e; exact ih rfl K (hm _ _ hK h₁.mono) hm hs
   | done h => intro _ _ _ _ _ e K hK _ hs; cases e; exact (hs _ hK).2.2 _ _ h
 
+/-- A path through a loop leaves it past at least the labels it came with. -/
 theorem Exits.loop {Γ Γ' : Ctx} {P : Labelled C Γ Γ'} {ls ls' : List Label}
     (h : Exits P ls ls') : ∀ {Γ₂ : Ctx} {I : Claim C Γ} {c : Val C Γ .bool}
       {body : Labelled C Γ Γ₂} {Q : Labelled C Γ Γ'}, P = .loop I c body Q →

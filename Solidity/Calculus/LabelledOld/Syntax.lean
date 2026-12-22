@@ -4,7 +4,7 @@ import Lean.PrettyPrinter.Delaborator.Builtins
 /-!
 # The rules of labelled programs, as they print
 
-`dl{ Λ, θ ⊢ [ P ] post ⇝ φ }` is `Derives θ Λ P post φ`, and a labelled program
+`dl{ labelled Λ, θ ⊢ [ P ] post ⇝ φ }` is `Derives θ Λ P post φ`, and a labelled program
 prints with its marks as Dafny writes them: `label L: ω`, `assert A; ω`,
 `if (c) { P₁ } else { P₂ } ω`, `while (c) invariant (I) { P } ω`.
 -/
@@ -48,31 +48,38 @@ def progOf (t : Term) : UnexpandM (TSyntax `labelled_prog) := match t with
   | `(dl{ labelled $P }) => pure P
   | t => `(labelled_prog| ‹$t›)
 
+/-- Prints `nil` as written above. -/
 @[app_unexpander Labelled.nil] def printNil : Unexpander
   | `($_) => `(dl{ labelled skip })
 
+/-- Prints `code` as written above. -/
 @[app_unexpander Labelled.code] def printCode : Unexpander
   | `($_ $P $Q) => do `(dl{ labelled {$P} $(← progOf Q) })
   | _ => throw ()
 
+/-- Prints `label` as written above. -/
 @[app_unexpander Labelled.label] def printLabel : Unexpander
   | `($_ $L $Q) => do `(dl{ labelled label $L:term : $(← progOf Q) })
   | _ => throw ()
 
+/-- Prints `assert` as written above. -/
 @[app_unexpander Labelled.assert] def printAssert : Unexpander
   | `($_ $A $Q) => do `(dl{ labelled assert $A; $(← progOf Q) })
   | _ => throw ()
 
+/-- Prints `ite` as written above. -/
 @[app_unexpander Labelled.ite] def printIte : Unexpander
   | `($_ $c $P $P' $Q) => do
     `(dl{ labelled if ($c) { $(← progOf P) } else { $(← progOf P') } $(← progOf Q) })
   | _ => throw ()
 
+/-- Prints `loop` as written above. -/
 @[app_unexpander Labelled.loop] def printLoop : Unexpander
   | `($_ $I $c $P $Q) => do
     `(dl{ labelled while ($c) invariant ($I) { $(← progOf P) } $(← progOf Q) })
   | _ => throw ()
 
+/-- Prints `Derives` as written above. -/
 @[app_unexpander Derives] def printDerives : Unexpander
   | `($_ $θ $Λ $P $post $φ) => do `(dl{ labelled $Λ, $θ ⊢ [ $(← progOf P) ] $post ⇝ $φ })
   | _ => throw ()

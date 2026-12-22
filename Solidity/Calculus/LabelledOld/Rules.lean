@@ -7,12 +7,12 @@ import Solidity.Calculus.SoundLoops
 A labelled program is proved in the calculus of `Fml` over a ghost context
 `Δ`: its own locals `Γ` (`θ : Thin Γ Δ`) and a pair of snapshot locals per
 label in scope (`Scope Δ`).  `Derives θ Λ P post φ`, printed
-`dl{ Λ ⊢ [ P ] post ⇝ φ }`, has one rule a mark, each named after its
+`dl{ labelled Λ, θ ⊢ [ P ] post ⇝ φ }`, has one rule a mark, each named after its
 nearest KeY rule where there is one:
 
 * `labelCapture`: `[ label L: ω ] φ ⇝ {old@L := storage ‖ oldNet@L := net} [ ω ] φ`, the
   update solkey's obligations take at a function's entry (`{old := storage ‖ …}`), anywhere;
-* `labelAssert`: `[ assert A; ω ] φ ⇝ A ∧ (A → [ ω ] φ)`, KeY's `jmlAssert`;
+* `labelAssert`: `[ assert A; ω ] φ ⇝ A ∧ (A → [ ω ] φ)`, as KeY treats a JML assertion;
 * `ifElseSplit` and `whileInvariantBox`: solkey's, the invariant a claim over labels;
 * `labelCode`: statements without marks, `[ P ω ] φ ⇝ [ P ][ ω ] φ`.
 
@@ -131,7 +131,7 @@ def Post.pop {Γ' Δ : Ctx} (φ : Fml C Δ) : Post C Γ' Δ :=
 def splitFml {Δ : Ctx} (c : Val C Δ .bool) (φ ψ : Fml C Δ) : Fml C Δ :=
   .and (.imp (.isBool c.lower true) φ) (.imp (.isBool c.lower false) ψ)
 
-/-- **`dl{ Λ ⊢ [ P ] post ⇝ φ }`**: `φ` is what the rules leave of `[ P ] post`
+/-- **`dl{ labelled Λ, θ ⊢ [ P ] post ⇝ φ }`**: `φ` is what the rules leave of `[ P ] post`
 where the labels `Λ` are in scope and `P`'s locals are `θ`'s. -/
 inductive Derives {C : Contract} : {Γ Γ' Δ : Ctx} → Thin Γ Δ → Scope Δ → Labelled C Γ Γ' →
     Post C Γ' Δ → Fml C Δ → Prop where

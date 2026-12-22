@@ -22,7 +22,8 @@ of today's `\old`.  For every contract:
 3. *Erasure.*  The marks do not change what the program does.
 4. *Entry.*  The entry's capture is the update of today's obligations, and a
    function contract holds exactly where its postcondition, read as a claim at
-   `entry`, holds after the body, under either modality.
+   `entry`, holds after the body, under either modality (for a postcondition
+   without programs or updates, which is what the renaming `Fml.ren?` reads).
 5. *Refusal.*  Where some control path to a read does not capture the label
    it reads, the program has no obligation.
 6. *Soundness.*  Where the obligation is valid, every claim the run comes to
