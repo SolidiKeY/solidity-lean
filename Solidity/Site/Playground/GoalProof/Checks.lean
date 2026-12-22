@@ -1,4 +1,4 @@
-import Solidity.Site.Playground.GoalProof.RenamePost
+import Solidity.Site.Playground.GoalProof.ReturnPath
 
 /-! # Checks for `Site/Playground/GoalProof/`
 
@@ -33,5 +33,7 @@ example := @castLike_fresh
 example := @hasIncDec_rename
 example := @renameStmts_ok
 example := @renameLower_unrollLoops
+example := @prepareRet_unrollLoops
+example := @declName_unrollStmt
 
 end Solidity.Site.Playground.GoalProof.Checks

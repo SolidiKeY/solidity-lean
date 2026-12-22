@@ -3,20 +3,12 @@ import Solidity.Calculus.Closers
 /-!
 # A leaf's storage reads as functions on integers
 
-`sol_export` (module `Solidity.Calculus.LeafExport.Tactic`) turns a leaf into a goal over
-`Int`, `Bool` and functions between them.  A read of a `uint` slot at the end
-of zero, one or two `uint`-keyed mapping keys is the value of one function of
-the keys: `LeafExport.m1 st r h a`, `LeafExport.m2 st r h a b`.  A key out of
+A read of a `uint` slot at the end of zero, one or two `uint`-keyed mapping
+keys is the value of one function of the keys: `LeafExport.m1 st r h a`, `LeafExport.m2 st r h a b`.  A key out of
 range reads the slot at the default key; every key a leaf reads carries its
 range, so the read lemmas below apply to it.  A read the lemmas do not
 match (a non-`uint` key or value, a struct member, an array slot) is left
 as it is.
-
-Each lemma here is an equation or an implication between reads of one typed
-storage: nothing in this file changes what a leaf says.  What
-`sol_export` adds to a leaf is a read named, a frame instantiated, a range
-recalled; what it drops is the state, by `generalize` and `clear`, which
-only strengthen a goal.
 -/
 namespace Solidity.LeafExport
 

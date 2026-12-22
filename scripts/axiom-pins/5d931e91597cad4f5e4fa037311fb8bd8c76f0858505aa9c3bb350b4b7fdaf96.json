@@ -1,0 +1,22 @@
+{
+ "Solidity/Taclets/Remaining/ExpressionsBounds.lean:Solkey.Taclets.Expressions.powerSymbolicBase.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/ExpressionsBounds.lean:Solkey.Taclets.Expressions.shiftSymbolicAmount.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/ExpressionsBounds.lean:Solkey.Taclets.Expressions.signedDivisionNegativeDividendBounds.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/ExpressionsBounds.lean:Solkey.Taclets.Expressions.signedDivisionNegativeDivisorBounds.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
