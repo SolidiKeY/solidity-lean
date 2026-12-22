@@ -28,6 +28,11 @@ NestedArrays.Report	16798	c06a57018b78f631
 Payments.Derived	116843	c06a57018b78f631
 Payments.Report	16798	c06a57018b78f631
 Payments.Settled	17283	c06a57018b78f631
+Storage.Derived1	101346	c06a57018b78f631
+Storage.Derived2	124101	c06a57018b78f631
+Storage.Derived3	273453	c06a57018b78f631
+Storage.DerivedSpec	27595	c06a57018b78f631
+Storage.Report	16921	c06a57018b78f631
 StorageArrays.Derived1	299508	c06a57018b78f631
 StorageArrays.Derived2	255551	c06a57018b78f631
 StorageArrays.Derived3	486448	c06a57018b78f631
