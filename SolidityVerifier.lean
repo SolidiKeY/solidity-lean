@@ -242,6 +242,7 @@ import Solidity.Tools.ExecutableGoalBinding
 import Solidity.Tools.GoalPins.ObservedCorrect
 import Solidity.Tools.Inspect
 import Solidity.Tools.LeafArithmetic
+import Solidity.Tools.OleanGraph.Export
 import Solidity.Tools.ProgramTrace
 import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.SmtRefute.Run

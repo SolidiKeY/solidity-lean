@@ -54,3 +54,4 @@ import Solidity.Storage.Representation.GraphControls
 import Solidity.Storage.Representation.TransportControls
 import Solidity.Storage.Representation.UpdateControls
 import Solidity.Syntax.NumericV2Controls
+import Solidity.Tools.OleanGraph.Controls

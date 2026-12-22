@@ -703,6 +703,7 @@ import Solidity.Storage.Representation.TransportControls
 import Solidity.Storage.Representation.UpdateControls
 import Solidity.Syntax.NumericV2Controls
 import Solidity.Theory.Progress.Controls
+import Solidity.Tools.OleanGraph.Controls
 import Solidity.Yul.Adapters.AllocatedComputedFrameControls
 import Solidity.Yul.Adapters.CheckedResidualStoreControls
 import Solidity.Yul.Adapters.ComputedFrameHeapControls
