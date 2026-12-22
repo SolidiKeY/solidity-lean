@@ -469,8 +469,9 @@ end Mem
 /-! ## What a frame keeps -/
 
 /-- **Storage changed only at places of `F`**: a reference that parts from
-all of them reads as before, and an array none of them replaces keeps its
-length and its bounds. -/
+all of them reads as before, an array none of them replaces keeps its length
+and its bounds, and a frame of state variables' places keeps the others whole
+(`Storage.Framed`, what the frame of roots says). -/
 structure KeptSt (σ₀ : State C Γ₀) (F : LoopFrame C Γ₀) (st st' : Storage C) : Prop where
   find : ∀ {U : Ty} (q : SRef C U),
     (∀ l ∈ F.store, ∀ p, l.2.At σ₀ p → diverges p q.labels = true) → st'.find q = st.find q
@@ -481,6 +482,7 @@ structure KeptSt (σ₀ : State C Γ₀) (F : LoopFrame C Γ₀) (st st' : Stora
   len : ∀ {E : Ty} (q : SRef C (.ref (.array E))),
     (∀ l ∈ F.store, ∀ p, l.2.At σ₀ p → diverges p (q.labels ++ [Theory.lengthSeg]) = true) →
       st'.len q = st.len q
+  framed : ∀ L : List Name, (∀ l ∈ F.store, ∃ r ∈ L, l.2.base = .root r) → Storage.Framed L st st'
 
 /-- **Memory changed only at places of `F`**: every other address reads as
 before, and every array keeps its length. -/
@@ -505,13 +507,14 @@ section Kept
 variable {σ₀ : State C Γ₀} {F G : LoopFrame C Γ₀} {Ε : Ctx}
 
 theorem KeptSt.refl (st : Storage C) : KeptSt σ₀ F st st :=
-  ⟨fun _ _ => rfl, fun _ _ _ _ => rfl, fun _ _ => rfl⟩
+  ⟨fun _ _ => rfl, fun _ _ _ _ => rfl, fun _ _ => rfl, fun L _ => Storage.Framed.refl L st⟩
 
 theorem KeptSt.trans {a b c : Storage C} (h₁ : KeptSt σ₀ F a b) (h₂ : KeptSt σ₀ F b c) :
     KeptSt σ₀ F a c :=
   ⟨fun q h => (h₂.find q h).trans (h₁.find q h),
     fun q it i h => (h₂.bounds q it i h).trans (h₁.bounds q it i h),
-    fun q h => (h₂.len q h).trans (h₁.len q h)⟩
+    fun q h => (h₂.len q h).trans (h₁.len q h),
+    fun L h => (h₁.framed L h).trans (h₂.framed L h)⟩
 
 /-- **A write at a place of `F` keeps the rest**: `bank.balances[i] = 1;`
 under a frame with `bank.balances[*]`. -/
@@ -520,7 +523,13 @@ theorem KeptSt.save {T : Ty} {st st' : Storage C} {r : SRef C T} {v : SVal T}
     (h : st.save r v = some st') : KeptSt σ₀ F st st' :=
   ⟨fun _ hq => Storage.find_save_frame (hq l hl _ hr) h,
     fun _ it i hq => Storage.checkIndex_save_frame it i (hq l hl _ hr) h,
-    fun _ hq => Storage.len_save_frame (hq l hl _ hr) h⟩
+    fun _ hq => Storage.len_save_frame (hq l hl _ hr) h, fun L hL => by
+      obtain ⟨n, hn, hb⟩ := hL l hl
+      obtain ⟨b, s, hb', -, e⟩ := hr
+      rw [hb] at hb'
+      rw [show b = [Selector.root n] from hb', SRef.labels_eq] at e
+      cases e
+      exact Storage.Framed.save hn h⟩
 
 theorem KeptMem.refl {H : HTy} (hp : Heap H) : KeptMem σ₀ F hp hp :=
   ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl⟩
@@ -563,14 +572,18 @@ theorem KeptMem.write {H : HTy} {T : Ty} {hp hp' : Heap H} {a : MAddr H T} {v : 
 
 theorem KeptSt.mono {st st' : Storage C}
     (hs : ∀ l' ∈ G.store, ∀ p, l'.2.At σ₀ p → ∃ l ∈ F.store, ∃ p₁ x, l.2.At σ₀ p₁ ∧ p = p₁ ++ x)
+    (hb : ∀ l' ∈ G.store, ∃ l ∈ F.store, ∀ r, l.2.base = .root r → l'.2.base = .root r)
     (h : KeptSt σ₀ G st st') : KeptSt σ₀ F st st' := by
   have key : ∀ q : List Selector, (∀ l ∈ F.store, ∀ p, l.2.At σ₀ p → diverges p q = true) →
       ∀ l' ∈ G.store, ∀ p, l'.2.At σ₀ p → diverges p q = true := by
     intro q hq l' hl' p hp
     obtain ⟨l, hl, p₁, x, h₁, rfl⟩ := hs l' hl' p hp
     exact diverges_append_left (hq l hl p₁ h₁) x
-  exact ⟨fun q hq => h.find q (key _ hq), fun q it i hq => h.bounds q it i (key _ hq),
-    fun q hq => h.len q (key _ hq)⟩
+  refine ⟨fun q hq => h.find q (key _ hq), fun q it i hq => h.bounds q it i (key _ hq),
+    fun q hq => h.len q (key _ hq), fun L hL => h.framed L fun l' hl' => ?_⟩
+  obtain ⟨l, hl, hr⟩ := hb l' hl'
+  obtain ⟨r, hrL, e⟩ := hL l hl
+  exact ⟨r, hrL, hr r e⟩
 
 theorem KeptMem.mono {H : HTy} {hp hp' : Heap H}
     (hm : ∀ m' ∈ G.mem, ∃ m ∈ F.mem, ∀ {T : Ty} (a : MAddr H T), m'.Is σ₀ a → m.Is σ₀ a)
@@ -600,22 +613,33 @@ theorem of_covers {σ : State C Γ} {τ : State C Δ} (hc : F.covers G = true)
     (h : Keeps σ₀ G σ τ) : Keeps σ₀ F σ τ := by
   simp only [LoopFrame.covers, Bool.and_eq_true, List.all_eq_true, List.any_eq_true] at hc
   obtain ⟨st, hp, e, rfl, hs, hm⟩ := h
-  refine ⟨st, hp, e, rfl, hs.mono fun l' hl' p hp => ?_, hm.mono fun m' hm' => ?_⟩
+  refine ⟨st, hp, e, rfl, hs.mono (fun l' hl' p hp => ?_) (fun l' hl' => ?_),
+    hm.mono fun m' hm' => ?_⟩
   · obtain ⟨l, hl, hc'⟩ := hc.1 l' hl'
     exact ⟨l, hl, FLoc.covers_sound hc' hp⟩
+  · obtain ⟨l, hl, hc'⟩ := hc.1 l' hl'
+    refine ⟨l, hl, fun r e => ?_⟩
+    simp only [FLoc.covers, Bool.and_eq_true] at hc'
+    have hs' := hc'.1
+    rw [e] at hs'
+    cases hb : l'.2.base <;> rw [hb] at hs' <;>
+      simp only [FBase.same, Bool.false_eq_true, decide_eq_true_eq] at hs'
+    rw [hs']
   · obtain ⟨m, hm₁, hc'⟩ := hc.2 m' hm'
     exact ⟨m, hm₁, fun _ => FMem.covers_sound hc'⟩
 
 theorem joinL {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) : Keeps σ₀ (F.join G) σ τ := by
   obtain ⟨st, hp, e, rfl, hs, hm⟩ := h
   exact ⟨st, hp, e, rfl,
-    hs.mono fun l hl p hp => ⟨l, List.mem_append_left _ hl, p, [], hp, (List.append_nil p).symm⟩,
+    hs.mono (fun l hl p hp => ⟨l, List.mem_append_left _ hl, p, [], hp, (List.append_nil p).symm⟩)
+      fun l hl => ⟨l, List.mem_append_left _ hl, fun _ h => h⟩,
     hm.mono fun m hm => ⟨m, List.mem_append_left _ hm, fun _ h => h⟩⟩
 
 theorem joinR {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ G σ τ) : Keeps σ₀ (F.join G) σ τ := by
   obtain ⟨st, hp, e, rfl, hs, hm⟩ := h
   exact ⟨st, hp, e, rfl,
-    hs.mono fun l hl p hp => ⟨l, List.mem_append_right _ hl, p, [], hp, (List.append_nil p).symm⟩,
+    hs.mono (fun l hl p hp => ⟨l, List.mem_append_right _ hl, p, [], hp, (List.append_nil p).symm⟩)
+      fun l hl => ⟨l, List.mem_append_right _ hl, fun _ h => h⟩,
     hm.mono fun m hm => ⟨m, List.mem_append_right _ hm, fun _ h => h⟩⟩
 
 theorem withEnv {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) (e : TEnv C τ.H Ε) :
