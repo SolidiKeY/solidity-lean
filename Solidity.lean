@@ -2217,7 +2217,11 @@ import Solidity.Correctness.Elab.KnotV2
 import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Call
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Entry
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Hoist
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Refine
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Stmt
 import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
 import Solidity.Correctness.Elab.PowerBody
 import Solidity.Correctness.Elab.StmtClosureCongruence
