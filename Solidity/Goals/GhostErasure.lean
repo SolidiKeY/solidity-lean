@@ -12,7 +12,9 @@ open Solidity.Goal Solidity.GhostState
 Ghost variables hold typed values (`GTy`) in a state of their own (`GSt`);
 ghost code assigns or declares them from ghost and runtime reads.
 
-For the calculus's programs, with ghost code in every body a statement has:
+For the calculus's programs, with ghost code in every body that a run enters
+(the callee a `catch` runs again, only to read its revert data, is plain),
+read by the typed run `Prog.run`:
 
 1. from every runtime state and every ghost state, the annotated program with
    its ghost state forgotten runs as the erased one.  The equation is on the
@@ -25,7 +27,9 @@ For the calculus's programs, with ghost code in every body a statement has:
    runtime state it started in: ghost code cannot call, revert or diverge.
 
 Those programs have no `emit`.  For the bodies the Source evaluator runs,
-which have, at every fuel:
+which have, at every fuel, for one body at a time (what it calls, and the
+function a modifier wraps, run as the plain program table has them, and leave
+the ghost state alone):
 
 4. the annotated body, its ghost state forgotten, is the evaluator's own
    computation on the erased body: from every state the same end or halt (a

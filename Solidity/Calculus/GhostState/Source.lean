@@ -13,8 +13,9 @@ copied with the ghost state threaded through.
 
 A ghost expression reads the runtime state by a function of the frame, the
 locals and the state (`SrcRead`), which can neither change them nor halt.
-Internal callees run the body the program table holds, so theirs is not
-annotated here; the erasure of an annotated body is a body of that table.
+One body is annotated at a time: every callee, and the function a modifier's
+`_` stands for, runs as the program table holds it, with no ghost code.  A
+branch or loop body without braces has no place for ghost code; a block has.
 -/
 
 namespace Solidity.GhostState.Src

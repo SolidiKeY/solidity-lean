@@ -14,7 +14,12 @@ that names none, and leaves the plain program to the calculus of
 
 A ghost update is resolved by substitution (`GExp.subst`), KeY's update
 application on a rigid equation; it passes through the connectives, and is
-dropped by a statement that names no ghost variable.
+dropped by a statement that names no ghost variable.  `GhostSteps` chains the
+rules, at any position.
+
+No rule runs a runtime statement before a postcondition that names ghost
+state, or enters an annotated body: those steps are by the run
+(`sat_modal_code`, `sat_modal_stmt`).
 -/
 
 namespace Solidity.GhostState
@@ -168,6 +173,14 @@ scoped syntax "gp{" &"ghostVar " term " := " term " ; " term " }" : term
 scoped syntax "dl{" &"ghostRun" "[" term "] " term " ; " term " }" : term
 scoped syntax "dl{" &"ghostUpd " term " := " term " ; " term " }" : term
 scoped syntax "dl{" &"ghostDecl " term " := " term " ; " term " }" : term
+/-- The formulas: one that names no ghost variable, the ghost atoms, the
+connectives. -/
+scoped syntax "dl{" &"ghostFree " term " }" : term
+scoped syntax "dl{" &"ghostEq " term " , " term " }" : term
+scoped syntax "dl{" &"ghostLe " term " , " term " }" : term
+scoped syntax "dl{" &"ghostNot " term " }" : term
+scoped syntax "dl{" &"ghostAnd " term " , " term " }" : term
+scoped syntax "dl{" &"ghostImp " term " , " term " }" : term
 /-- A ghost rule, conclusion first. -/
 scoped syntax "dl{" &"ghostRule " term " ⇝ " term " }" : term
 
@@ -179,6 +192,12 @@ macro_rules
   | `(dl{ ghostRun[$m] $P ; $φ }) => `(GSpec.modal $m $P $φ)
   | `(dl{ ghostUpd $x := $e ; $φ }) => `(GSpec.upd $x $e $φ)
   | `(dl{ ghostDecl $x := $e ; $φ }) => `(GSpec.decl $x $e $φ)
+  | `(dl{ ghostFree $φ }) => `(GSpec.base $φ)
+  | `(dl{ ghostEq $a , $b }) => `(GSpec.eq $a $b)
+  | `(dl{ ghostLe $a , $b }) => `(GSpec.le $a $b)
+  | `(dl{ ghostNot $φ }) => `(GSpec.not $φ)
+  | `(dl{ ghostAnd $φ , $ψ }) => `(GSpec.and $φ $ψ)
+  | `(dl{ ghostImp $φ , $ψ }) => `(GSpec.imp $φ $ψ)
 
 open Lean PrettyPrinter
 
@@ -201,6 +220,24 @@ open Lean PrettyPrinter
   | _ => throw ()
 @[app_unexpander GSpec.decl] def printDecl : Unexpander
   | `($_ $x $e $φ) => `(dl{ ghostDecl $x := $e ; $φ })
+  | _ => throw ()
+@[app_unexpander GSpec.base] def printFree : Unexpander
+  | `($_ $φ) => `(dl{ ghostFree $φ })
+  | _ => throw ()
+@[app_unexpander GSpec.eq] def printEq : Unexpander
+  | `($_ $a $b) => `(dl{ ghostEq $a , $b })
+  | _ => throw ()
+@[app_unexpander GSpec.le] def printLe : Unexpander
+  | `($_ $a $b) => `(dl{ ghostLe $a , $b })
+  | _ => throw ()
+@[app_unexpander GSpec.not] def printNot : Unexpander
+  | `($_ $φ) => `(dl{ ghostNot $φ })
+  | _ => throw ()
+@[app_unexpander GSpec.and] def printAnd : Unexpander
+  | `($_ $φ $ψ) => `(dl{ ghostAnd $φ , $ψ })
+  | _ => throw ()
+@[app_unexpander GSpec.imp] def printImp : Unexpander
+  | `($_ $φ $ψ) => `(dl{ ghostImp $φ , $ψ })
   | _ => throw ()
 
 end Notation
@@ -238,7 +275,7 @@ inductive GhostTaclet : {Γ : Ctx} → {Δ : GCtx} → GSpec C F Γ Δ → GSpec
   /-- KeY's `emptyModality`. -/
   | ghostEmptyModality {Γ : Ctx} {Δ : GCtx} (m : Modality) (φ : GSpec C F Γ Δ) :
       dl{ ghostRule dl{ ghostRun[m] gp{ } ; φ } ⇝ φ }
-  /-- KeY's `simplifyUpdate`: an update of a ghost variable `φ` does not name. -/
+  /-- KeY's `simplifyUpdate1`: an update of a ghost variable `φ` does not name. -/
   | ghostUpdateDrop {Γ : Ctx} {Δ : GCtx} {T : GTy} (x : GVar F Δ T) (e : GExp (Read C Γ) F Δ T)
       (φ : Spec C Γ) : dl{ ghostRule dl{ ghostUpd x := e ; .base φ } ⇝ .base φ }
   | ghostDeclDrop {Γ : Ctx} {Δ : GCtx} {T : GTy} (x : Var)
@@ -271,6 +308,17 @@ inductive GhostTaclet : {Γ : Ctx} → {Δ : GCtx} → GSpec C F Γ Δ → GSpec
       (φ ψ : GSpec C F Γ Δ) :
       dl{ ghostRule dl{ ghostUpd x := e ; .imp φ ψ } ⇝
         .imp dl{ ghostUpd x := e ; φ } dl{ ghostUpd x := e ; ψ } }
+  | ghostDeclNot {Γ : Ctx} {Δ : GCtx} {T : GTy} (x : Var) (e : Option (GExp (Read C Γ) F Δ T))
+      (φ : GSpec C F Γ (T :: Δ)) :
+      dl{ ghostRule dl{ ghostDecl x := e ; .not φ } ⇝ .not dl{ ghostDecl x := e ; φ } }
+  | ghostDeclAnd {Γ : Ctx} {Δ : GCtx} {T : GTy} (x : Var) (e : Option (GExp (Read C Γ) F Δ T))
+      (φ ψ : GSpec C F Γ (T :: Δ)) :
+      dl{ ghostRule dl{ ghostDecl x := e ; .and φ ψ } ⇝ 
+        .and dl{ ghostDecl x := e ; φ } dl{ ghostDecl x := e ; ψ } }
+  | ghostDeclImp {Γ : Ctx} {Δ : GCtx} {T : GTy} (x : Var) (e : Option (GExp (Read C Γ) F Δ T))
+      (φ ψ : GSpec C F Γ (T :: Δ)) :
+      dl{ ghostRule dl{ ghostDecl x := e ; .imp φ ψ } ⇝ 
+        .imp dl{ ghostDecl x := e ; φ } dl{ ghostDecl x := e ; ψ } }
 
 @[app_unexpander GhostTaclet] def printRule : Lean.PrettyPrinter.Unexpander
   | `($_ $φ $ψ) => `(dl{ ghostRule $φ ⇝ $ψ })
@@ -372,5 +420,45 @@ theorem GhostTaclet.sound {Γ : Ctx} {Δ : GCtx} {φ ψ : GSpec C F Γ Δ} (h : 
   | ghostUpdateNot => rfl
   | ghostUpdateAnd => rfl
   | ghostUpdateImp => rfl
+  | ghostDeclNot => rfl
+  | ghostDeclAnd => rfl
+  | ghostDeclImp => rfl
+
+/-- **A derivation by the ghost rules**: rules in sequence, applied anywhere
+in a formula, as KeY's `\find` rewrites at any position. -/
+inductive GhostSteps : {Γ : Ctx} → {Δ : GCtx} → GSpec C F Γ Δ → GSpec C F Γ Δ → Prop where
+  | refl {Γ : Ctx} {Δ : GCtx} (φ : GSpec C F Γ Δ) : GhostSteps φ φ
+  | rule {Γ : Ctx} {Δ : GCtx} {φ ψ : GSpec C F Γ Δ} (h : GhostTaclet φ ψ) : GhostSteps φ ψ
+  | trans {Γ : Ctx} {Δ : GCtx} {φ ψ χ : GSpec C F Γ Δ} (h : GhostSteps φ ψ)
+      (h' : GhostSteps ψ χ) : GhostSteps φ χ
+  | not {Γ : Ctx} {Δ : GCtx} {φ φ' : GSpec C F Γ Δ} (h : GhostSteps φ φ') :
+      GhostSteps (.not φ) (.not φ')
+  | and {Γ : Ctx} {Δ : GCtx} {φ φ' ψ ψ' : GSpec C F Γ Δ} (h : GhostSteps φ φ')
+      (h' : GhostSteps ψ ψ') : GhostSteps (.and φ ψ) (.and φ' ψ')
+  | imp {Γ : Ctx} {Δ : GCtx} {φ φ' ψ ψ' : GSpec C F Γ Δ} (h : GhostSteps φ φ')
+      (h' : GhostSteps ψ ψ') : GhostSteps (.imp φ ψ) (.imp φ' ψ')
+  | modal {Γ Γ' : Ctx} {Δ Δ' : GCtx} (m : Modality) (P : GProg C F Γ Δ Γ' Δ')
+      {φ φ' : GSpec C F Γ' Δ'} (h : GhostSteps φ φ') :
+      GhostSteps (.modal m P φ) (.modal m P φ')
+  | upd {Γ : Ctx} {Δ : GCtx} {T : GTy} (x : GVar F Δ T) (e : GExp (Read C Γ) F Δ T)
+      {φ φ' : GSpec C F Γ Δ} (h : GhostSteps φ φ') : GhostSteps (.upd x e φ) (.upd x e φ')
+  | decl {Γ : Ctx} {Δ : GCtx} {T : GTy} (x : Var) (e : Option (GExp (Read C Γ) F Δ T))
+      {φ φ' : GSpec C F Γ (T :: Δ)} (h : GhostSteps φ φ') :
+      GhostSteps (.decl x e φ) (.decl x e φ')
+
+/-- **A derivation is sound**: its two ends hold in the same states. -/
+theorem GhostSteps.sound {Γ : Ctx} {Δ : GCtx} {φ ψ : GSpec C F Γ Δ} (h : GhostSteps φ ψ) :
+    ∀ (σ : State C Γ) (g : GSt F Δ), φ.sat σ g ↔ ψ.sat σ g := by
+  induction h with
+  | refl => exact fun _ _ => Iff.rfl
+  | rule h => exact h.sound
+  | trans _ _ ih ih' => exact fun σ g => (ih σ g).trans (ih' σ g)
+  | not _ ih => exact fun σ g => not_congr (ih σ g)
+  | and _ _ ih ih' => exact fun σ g => and_congr (ih σ g) (ih' σ g)
+  | imp _ _ ih ih' => exact fun σ g => imp_congr (ih σ g) (ih' σ g)
+  | modal m P _ ih =>
+    exact fun σ g => iff_of_eq (congrArg (m.afterRunTR · _) (funext fun o => propext (ih _ _)))
+  | upd x e _ ih => exact fun σ g => ih σ _
+  | decl x e _ ih => exact fun σ g => ih σ _
 
 end Solidity.GhostState

@@ -22,7 +22,10 @@ contract MatchedVault {
 `paid` is never set, but `!paid` alone is not kept by `deposit`: from
 `total == 1`, `deposit(3)` sets it (`notPaid_not_inductive`).  With the ghost
 history of the deposits the invariant is `total == 2 * sum(history) && !paid`,
-and `deposit` keeps it (`deposit_keeps`).  Erasure carries the ghost-free half
+and `deposit` keeps it (`deposit_keeps`): it says what `total` is made of,
+which no statement about the contract's own state does.  (To keep `paid` unset
+its consequence "`total` is even" would do; the ghost variable is where the
+invariant comes from, not the only way to it.)  Erasure carries the ghost-free half
 back to the contract, whose function has no ghost code: after any sequence of
 deposits `paid` is `false` (`never_paid`).
 -/
