@@ -1115,17 +1115,6 @@ theorem requireErr_lower_bounds (C : Contract) (c : RawExpr) (e : String)
       simp only [true_and]
       omega
 
-/-- Traversing checking steps in `ElabM` is the lift of the `Except`
-traversal; in particular this introduces no scope, state or memo changes. -/
-private theorem mapM_lift_eq {α β : Type} (f : α → Except String β) (xs : List α) :
-    xs.mapM (fun a => ElabM.lift (f a)) = ElabM.lift (xs.mapM f) := by
-  induction xs with
-  | nil => rfl
-  | cons a xs ih =>
-    simp only [List.mapM_cons, ih]
-    funext sc st memo
-    cases ha : f a <;> cases hs : xs.mapM f <;> rfl
-
 /-- The guarded custom-error bound for arbitrary fresh-name choices, retaining
 lookup fallback, arity rejection and the observed context read. -/
 theorem errorArgs_observed_height_fresh [FreshNames] (C : Contract) (e : String)
@@ -1137,23 +1126,8 @@ theorem errorArgs_observed_height_fresh [FreshNames] (C : Contract) (e : String)
           (d.params.zip args).mapM (fun ((n, _), a) =>
             ElabM.lift (toBytesAt? C Γ (lookupBy (n ++ "#bytes") d.widths) a a))
         else throw s!"`{e}` takes {d.params.length} arguments, given {args.length}")
-      (fun out => ElabCallHeight.heights out ≤ ElabCallHeight.heights args + 10) := by
-  split
-  next => exact ElabControlProof.obs_pure (by omega)
-  next d hd =>
-    split
-    next =>
-      apply ElabControlProof.obs_any
-      intro Γ
-      rw [mapM_lift_eq]
-      apply ElabControlProof.obs_lift
-      intro out h
-      apply mapM_height_limit _ _ out _ _ h
-      intro p hp converted hc
-      have := toBytesAt?_height_fresh C Γ _ _ _ converted hc
-      have := ElabCallHeight.mem_height_le (List.of_mem_zip hp).2
-      omega
-    next => exact ElabControlProof.obs_throw
+      (fun out => ElabCallHeight.heights out ≤ ElabCallHeight.heights args + 10) :=
+  ElabControlProof.errorArgs_height C e args
 
 /-- The guarded custom-error conversion, now observed in the elaborator monad.
 The context is read during execution; the bound holds for every scope, state and
