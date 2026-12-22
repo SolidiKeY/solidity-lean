@@ -64,10 +64,14 @@ theorem Solkey.Taclets.NestedArrays.cubeMemoryToStorageIsDeep.proved :
 #guard_msgs in
 #print axioms Solkey.Taclets.NestedArrays.cubeRowCopyIsDeep.proved
 
-/-- info: 'Solkey.Taclets.NestedArrays.cubeStorageToMemoryIsDeep.proved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solkey.Taclets.NestedArrays.cubeStorageToMemoryIsDeep.proved' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms Solkey.Taclets.NestedArrays.cubeStorageToMemoryIsDeep.proved
 
-/-- info: 'Solkey.Taclets.NestedArrays.cubeMemoryToStorageIsDeep.proved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Solkey.Taclets.NestedArrays.cubeMemoryToStorageIsDeep.proved' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms Solkey.Taclets.NestedArrays.cubeMemoryToStorageIsDeep.proved
