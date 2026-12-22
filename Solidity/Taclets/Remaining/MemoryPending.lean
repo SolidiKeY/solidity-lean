@@ -9,12 +9,12 @@ fresh over a memory the other is older than (`LTm.identApart?`).  It misses two 
 functions need, and `skipF` adds them:
 
 * `older`: an object allocated before writes that have further allocations above them
-  (`LTm.boundedIn` drops only the writes above the last allocation);
+  (`LTm.boundedIn` keeps the writes below a default allocation, `addM`);
 * `elemFresh?`: a struct element of a new array, `list[0]` of `new Account[](1)`, is fresh over
   the memory the array was allocated in (`LTm.copyFresh?` knows members only).
 
-`checkSkip` is the scoped closer with this pass before its fold, within the same bounds
-(`LFml.boundsOk`). -/
+`checkSkip` is `LFml.decideMem` with this pass before its walk of the reads (`LFml.closeMem`),
+within the scoped closer's bounds (`LFml.boundsOk`). -/
 
 namespace Solidity.Taclets.Remaining
 open Solidity Decide
@@ -511,7 +511,7 @@ theorem skipF_holds (φ : LFml C) : ∀ (ν : AEnv), (skipF φ).holds g ν ↔ �
   | imp φ ψ ihφ ihψ => intro ν; exact imp_congr (ihφ ν) (ihψ ν)
   | all k p φ ih => intro ν; exact forall_congr' fun v => ih _
 
-/-- `LFml.decideMem` with `skipF` before the fold. -/
+/-- `LFml.decideMem` with `skipF` before `LFml.closeMem`. -/
 def decideSkip (φ : LFml C) : Bool := (skipF (φ.nfE.elimF {})).closeMem
 
 /-- What `decideSkip` closes is valid. -/
@@ -520,7 +520,7 @@ theorem decideSkip_valid {φ : LFml C} (h : decideSkip φ = true) : φ.Valid := 
     ((skipF_holds _ ν).1 (LFml.closeMem_valid h g ν)))
 end
 
-/-- `Seq.checkCore` with `decideSkip` for its closer. -/
+/-- `decideSkip` on a leaf, within `Seq.checkCore`'s bounds. -/
 def checkSkip (ψ : Fml C []) : Bool :=
   match ψ.toLS true SymS.init with
   | some l => l.boundsOk && decideSkip l

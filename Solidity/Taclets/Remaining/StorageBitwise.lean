@@ -4,7 +4,7 @@ import Solidity.Calculus.Recursion
 
 /-! `storageIndexBitwiseAssign` of `taclets/Storage.sol` derived by `⊢`.
 
-Its ten compound assignments write storage ten times, past the bounds of the closer
+Its three plain and nine compound assignments write storage twelve times, past the bounds of the closer
 (`Seq.fitsCore`).  The walk is `sol_prove`'s; each of its leaves is cut after each block
 of four assignments (`Cut`): a formula `mid` on what the block wrote is proved of the writes
 before the cut and assumed, on any state, by the writes after it. -/
