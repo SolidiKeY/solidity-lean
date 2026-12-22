@@ -2217,6 +2217,7 @@ import Solidity.Correctness.Elab.KnotV2
 import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Refine
 import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
 import Solidity.Correctness.Elab.PowerBody
 import Solidity.Correctness.Elab.StmtClosureCongruence
@@ -4547,6 +4548,7 @@ import Solidity.Syntax.Elab.MeasureV3.StatementChildren
 import Solidity.Syntax.Elab.MeasureV3.StructLiterals
 import Solidity.Syntax.Elab.MeasureV3.WrittenCallBudgets
 import Solidity.Syntax.Elab.ModifiedCallbackClosureV2
+import Solidity.Syntax.Elab.ModifiedCallbackClosureV2.Stratified
 import Solidity.Syntax.Elab.NarrowBounds
 import Solidity.Syntax.Elab.NarrowPreprocessingCompat
 import Solidity.Syntax.Elab.NarrowPreprocessingHeight
@@ -4626,6 +4628,11 @@ import Solidity.Taclets.Remaining.ComposedCallReceiver.Entry
 import Solidity.Taclets.Remaining.ComposedCallReceiver.FirstRow
 import Solidity.Taclets.Remaining.ComposedCallReceiver.Rows
 import Solidity.Taclets.Remaining.ComposedCallReceiver.Tails
+import Solidity.Taclets.Remaining.Cube
+import Solidity.Taclets.Remaining.Cube.RowCopy
+import Solidity.Taclets.Remaining.Cube.Run
+import Solidity.Taclets.Remaining.Cube.Slots
+import Solidity.Taclets.Remaining.Cube.StorageCopy
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
