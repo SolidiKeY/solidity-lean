@@ -3,13 +3,7 @@ import Solidity.WordLevel.Words
 import Solidity.WordLevel.WriteCorrect
 import Solidity.WordLevel.PassBCorrect
 
-/-!
-# Word-level pilot: pass lemmas
-
-The Pass A read and write theorems, the full-word storage facts, and the
-Pass B simulation. The composed certificate that consumes them arrives in a
-later merge.
--/
+/-! Word-level pilot: pass lemmas. -/
 
 namespace Solidity.Examples.WordLevel.Reads
 open Solidity.WordLevel
