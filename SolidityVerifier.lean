@@ -32,10 +32,12 @@ import Solidity.Calculus.DecisionPartialOrSubComplete
 import Solidity.Calculus.DecisionResidue
 import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
+import Solidity.Calculus.GhostState.Erase
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
 import Solidity.Calculus.LabelledOld.Entry
 import Solidity.Calculus.LabelledOld.Paths
+import Solidity.Calculus.LabelledOld.Simulation
 import Solidity.Calculus.LabelledOld.Syntax
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
@@ -52,7 +54,7 @@ import Solidity.Calculus.Sequents
 import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
-import Solidity.Calculus.SpecCollections.Symbols
+import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecUnbounded
