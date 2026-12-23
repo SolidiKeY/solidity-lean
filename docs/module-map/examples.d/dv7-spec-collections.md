@@ -1,1 +1,3 @@
+| `Examples/SpecCollections/Symbols.lean` | Every collection symbol at concrete values, with its undefined cases, and two storage arrays as sequences. |
+| `Examples/SpecCollections/Term.lean` | Each kind of collection term and formula in an example, some terms undefined, and the weakening lemmas used. |
 | `Examples/SpecCollections/Values.lean` | The collection operations on concrete values, and the cardinality laws used. |

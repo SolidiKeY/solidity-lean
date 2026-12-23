@@ -34,6 +34,7 @@ class SerialBuildTests(unittest.TestCase):
         self.tools.kept.return_value = {}
         self.tools.foreign.return_value = 0
         self.tools.env = {"LAKE_CACHE_DIR": str(self.directory / "cache")}
+        self.tools.current_tables.return_value = {}
         patch = mock.patch.object(ratchet, "Tools", return_value=self.tools)
         self.plugin = patch.start()
         self.addCleanup(patch.stop)
@@ -71,6 +72,28 @@ class SerialBuildTests(unittest.TestCase):
         self.assertEqual(self.run_build([(0, []), (0, [])]), 0)
         self.assertEqual(self.events, [("instrumented", "First"), ("instrumented", "Second")])
         self.assertEqual((self.directory / "targets").read_text(), "First\nSecond\n")
+
+    def test_unestablished_import_tables_fail_before_any_target_is_built(self):
+        self.tools.current_tables.side_effect = ValueError("stale even after a rebuild")
+        with mock.patch("builtins.print") as output:
+            self.assertEqual(self.run_build([]), 1)
+        self.assertEqual(self.events, [])
+        self.assertIn("stale even after a rebuild", output.call_args.args[0])
+
+    def test_every_lake_call_of_a_build_uses_the_measured_tree_tables(self):
+        self.tools.current_tables.return_value = {"LAKE_CACHE_DIR": "/private"}
+        seen = []
+        def lake(args, env):
+            seen.append(env["LAKE_CACHE_DIR"])
+            return 1, []
+        def plain(args, **kwargs):
+            seen.append(kwargs["env"]["LAKE_CACHE_DIR"])
+            return 0
+        with mock.patch.object(ratchet, "lake", side_effect=lake), \
+             mock.patch.object(ratchet.subprocess, "call", side_effect=plain):
+            self.assertEqual(ratchet.build(self.directory, ["First"]), 0)
+        self.assertEqual(seen, ["/private", "/private"])
+        self.tools.current_tables.assert_called_once_with(["First"])
 
     def test_plugin_initialization_failure_builds_every_target(self):
         raw = self.directory / "build-records"
@@ -726,6 +749,22 @@ class MeasurementInputsTests(unittest.TestCase):
         tools.setups["A.Top"]["options"] = {"diagnostics": True}
         with self.assertRaisesRegex(ValueError, "unsupported setup"):
             tools.kept(["A.Top"])
+
+    def test_tables_replaced_after_the_setup_are_refused(self):
+        reader = self.root / ratchet.source(ratchet.TABLES)
+        reader.parent.mkdir(parents=True)
+        reader.touch()
+        (self.root / "A/Top.lean").write_text(f"import {ratchet.TABLES}\n")
+        tools = self.tools({"A.Top": "1", ratchet.TABLES: "2"})
+        tools.external_inputs = lambda *args: {}
+        tools.current_tables = mock.Mock()
+        tools.tables_match = mock.Mock(return_value=True)
+        self.assertIn("A.Top", tools.inputs(["A.Top"]))
+        tools.current_tables.assert_called_once_with(["A.Top"])
+        tools.tables_match.assert_called_once_with({ratchet.TABLES: tools.paths[ratchet.TABLES]})
+        tools.tables_match.return_value = False
+        with self.assertRaisesRegex(ValueError, "no longer matches the tree"):
+            tools.inputs(["A.Top"])
 
     def test_fixture_change_with_unchanged_olean(self):
         tools = self.tools({"A.Top": "1"})
@@ -2196,6 +2235,233 @@ exec /usr/bin/git "$@"
         self.assertEqual(kept.read_text(), "1\t1\t8201000\tdefinition x\n2\t2\t1\teoi\n")
         rows, provenance, err = self.collect(same)
         self.assertEqual((rows["A.Top"][0][2], provenance), (8201000, {"A.Top": "kept"}))
+
+
+# Lake 4.24's artifact cache, reduced to what the tests need: the input map is read before
+# the local trace, and an artifact is named after its content. The reader's .olean is the
+# Git listing, any other one names the .olean files it was built against.
+FAKE_LAKE = """#!{python}
+import hashlib, json, os, pathlib, re, subprocess, sys
+cache = os.environ.get("LAKE_CACHE_DIR") or None
+inputs = cache and pathlib.Path(cache, "inputs/fixture.jsonl")
+known = dict(map(json.loads, inputs.read_text().splitlines())) if cache and inputs.exists() else {{}}
+sha = lambda text: hashlib.sha256(text.encode()).hexdigest()[:16]
+def artifact(module):
+    source = pathlib.Path(module.replace(".", "/") + ".lean").read_text()
+    imports = [artifact(m) for m in re.findall("(?m)^import (Solidity.*)", source)]
+    key = sha(source + "".join(sha(p.read_text()) for p in imports))
+    local = pathlib.Path(".lake/build/lib/lean", module.replace(".", "/") + ".olean")
+    trace = local.with_suffix(".trace")
+    if key not in known:
+        if trace.exists() and json.loads(trace.read_text())[0] == key:
+            known[key] = json.loads(trace.read_text())[1]
+        else:
+            text = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard"], text=True) \\
+                if module == {tables!r} else module + "".join(" " + sha(p.read_text()) for p in imports)
+            known[key] = {{"o": [sha(text)]}}
+            local.parent.mkdir(parents=True, exist_ok=True)
+            local.write_text(text)
+            trace.write_text(json.dumps([key, known[key]]))
+            if cache:
+                stored = pathlib.Path(cache, "artifacts", sha(text) + ".olean")
+                stored.parent.mkdir(parents=True, exist_ok=True)
+                stored.write_text(text)
+            with open(os.environ["FAKE_BUILDS"], "a") as log:
+                log.write(module + "\\n")
+    return pathlib.Path(cache, "artifacts", known[key]["o"][0] + ".olean") if cache else local
+assert sys.argv[1:3] == ["query", "--json"], sys.argv
+for arg in sys.argv[3:]:
+    print(json.dumps(str(artifact(arg[1:].removesuffix(":olean")))))
+if cache:
+    inputs.parent.mkdir(parents=True, exist_ok=True)
+    inputs.write_text("".join(json.dumps(e) + "\\n" for e in known.items()))
+"""
+FAKE_LEAN = """#!{python}
+import json, pathlib, subprocess, sys
+setup = json.loads(pathlib.Path(sys.argv[sys.argv.index("--setup") + 1]).read_text())
+tables = pathlib.Path(setup["importArts"][{tables!r}][0]).read_text()
+if tables != subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard"], text=True):
+    sys.exit("Probe.lean:2:0: error: " + {stale!r})
+"""
+
+
+class ImportTablesTests(unittest.TestCase):
+    """TABLES must come from the measured tree, whatever Lake's artifact cache holds (H12531)."""
+
+    GUARD = "Solidity.Examples.Goals.VerifierPackageIndependent"
+    LEAF, READER, CHECK = "-- leaf\n", "import Solidity.Leaf\n-- reader\n", "-- guard\n"
+    CACHE = True
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name).resolve()
+        self.root, self.cache, self.log = base / "root", base / "cache", base / "builds"
+        self.log.touch()
+        for name, text in {"Solidity/Leaf.lean": self.LEAF, ratchet.source(ratchet.TABLES): self.READER,
+                           ratchet.source(self.GUARD): f"import {ratchet.TABLES}\n{self.CHECK}",
+                           "Solidity/Examples/Old.lean": "", ".gitignore": ".lake/\n",
+                           "lakefile.toml": 'name = "fixture"\nenableArtifactCache = true\n'
+                                            '[[lean_lib]]\nname = "Solidity"\n'}.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(text)
+        patches = [mock.patch.object(ratchet, "ROOT", self.root),
+                   mock.patch.dict(os.environ, {"LAKE_CACHE_DIR": str(self.cache) if self.CACHE else "",
+                                                "FAKE_BUILDS": str(self.log), **self.toolchain(base)})]
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+        ratchet.subprocess.check_call(["git", "init", "-q"], cwd=self.root)
+        self.old = self.artifacts(self.tools())  # the artifacts of the previous tree
+        if self.CACHE:  # as in a new checkout: only the shared cache is left
+            ratchet.shutil.rmtree(self.root / ".lake")
+        self.log.write_text("")
+
+    def toolchain(self, base):
+        for name, text in {"lake": FAKE_LAKE, "lean": FAKE_LEAN}.items():
+            path = base / "bin" / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(text.format(python=sys.executable, tables=ratchet.TABLES, stale=ratchet.TABLES_STALE))
+            path.chmod(0o755)
+        self.lean = str(base / "bin/lean")
+        return {"PATH": f"{base / 'bin'}{os.pathsep}{os.environ['PATH']}"}
+
+    def tools(self):
+        tools = object.__new__(ratchet.Tools)
+        tools.env, tools.lean, tools.weak = dict(os.environ), self.lean, []
+        return tools
+
+    def artifacts(self, tools):
+        """What Lake gives a measurement: the reader's and its importer's .olean bytes."""
+        paths = tools.lake_query([f"+{ratchet.TABLES}:olean", f"+{self.GUARD}:olean"])
+        return [(self.root / p).read_bytes() for p in paths]
+
+    def builds(self):
+        done = self.log.read_text().split()
+        self.log.write_text("")
+        return done
+
+    def changed_tree(self):
+        # The defect: Lake alone returns the previous tree's tables.
+        self.assertEqual(self.artifacts(self.tools()), self.old)
+        self.assertEqual(self.builds(), [])
+        shared = self.cache / "inputs/fixture.jsonl"
+        before = ratchet.read_input_map(shared)
+        tools = self.tools()
+        with mock.patch("builtins.print") as output:
+            tools.current_tables([self.GUARD])
+        self.assertIn("; rebuilt it (", output.call_args.args[0])
+        new = self.artifacts(tools)
+        self.assertNotEqual(new[0], self.old[0])
+        self.assertNotEqual(new[1], self.old[1])  # built against the new tables
+        self.assert_current(new)
+        self.assertEqual(self.builds(), self.expected_builds(ratchet.TABLES, self.GUARD))
+        # A later step of the run (check, write) reuses that artifact.
+        later = self.tools()
+        with mock.patch("builtins.print") as output:
+            later.current_tables([self.GUARD])
+        if self.CACHE:
+            self.assertIn("; reused an earlier rebuild (", output.call_args.args[0])
+            # The entry other checkouts read is untouched.
+            self.assertEqual(ratchet.read_input_map(shared), before)
+        self.assertEqual(self.artifacts(later), new)
+        self.assertEqual(self.builds(), [])
+        # Publishing adds the importer built on the new tables and keeps every old entry.
+        later.publish_input_map()
+        if self.CACHE:
+            after = ratchet.read_input_map(shared)
+            self.assertEqual({k: after[k] for k in before}, before)
+            self.assertEqual(len(after), len(before) + 1)
+            self.assertEqual(self.artifacts(self.tools()), self.old)
+
+    def expected_builds(self, *modules):
+        return list(modules)
+
+    def assert_current(self, new):
+        listed = ratchet.subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard"], cwd=self.root)
+        self.assertEqual(new[0], listed)
+
+    def test_example_only_addition(self):
+        (self.root / "Solidity/Examples/New.lean").touch()
+        self.changed_tree()
+
+    def test_example_only_deletion(self):
+        (self.root / "Solidity/Examples/Old.lean").unlink()
+        self.changed_tree()
+
+    def test_unchanged_tree_rebuilds_nothing(self):
+        tools = self.tools()
+        self.assertEqual(tools.current_tables([self.GUARD]), {})
+        self.assertEqual(self.artifacts(tools), self.old)
+        self.assertEqual(self.builds(), [])
+        self.assertFalse((self.root / ".lake/heartbeats-lake-cache").exists())
+
+
+class UncachedImportTablesTests(ImportTablesTests):
+    """The same with Lake's artifact cache off: the old build directory is what is stale."""
+
+    CACHE = False
+
+
+class ImportTablesFailureTests(ImportTablesTests):
+    test_example_only_addition = test_example_only_deletion = test_unchanged_tree_rebuilds_nothing = None
+
+    def test_targets_without_the_reader_ask_lake_nothing(self):
+        with mock.patch.object(ratchet.Tools, "lake_query") as query:
+            self.assertEqual(self.tools().current_tables(["Solidity.Leaf"]), {})
+        query.assert_not_called()
+
+    def test_tables_stale_after_a_rebuild_fail(self):
+        with mock.patch.object(ratchet.Tools, "tables_match", return_value=False), \
+             self.assertRaisesRegex(ValueError, "stale even after a rebuild"):
+            self.tools().current_tables([self.GUARD])
+
+    def test_failed_comparison_is_neither_stale_nor_current(self):
+        Path(self.lean).write_text("#!/bin/sh\necho INTERNAL PANIC; exit 3\n")
+        with self.assertRaisesRegex(ValueError, "cannot compare(?s:.*)exit status 3\nINTERNAL PANIC"):
+            self.tools().current_tables([self.GUARD])
+
+    def test_reader_defines_the_command_and_the_message(self):
+        text = (Path(__file__).resolve().parents[3] / ratchet.source(ratchet.TABLES)).read_text()
+        self.assertIn(f'elab "{ratchet.TABLES_CHECK}" : command', text)
+        self.assertIn(f'throwError "{ratchet.TABLES_STALE}', text)
+
+
+@unittest.skipUnless(ratchet.shutil.which("lake"), "needs the Lean toolchain")
+class LakeImportTablesTests(ImportTablesTests):
+    """The same scenarios with the pinned Lake and Lean and a small reader."""
+
+    LEAF = "def leaf := 0\n"
+    READER = f"""import Solidity.Leaf
+import Lean
+open Lean Elab Command
+def listing : IO String := do
+  return (← IO.Process.output {{ cmd := "git", args := #["ls-files", "-co", "--exclude-standard"] }}).stdout
+elab "#tables" : command => do
+  elabCommand (← `(def $(mkIdent `tables) : String := $(quote (← listing))))
+#tables
+elab "{ratchet.TABLES_CHECK}" : command => do
+  unless (← getConstInfoDefn `tables).value == mkStrLit (← listing) do throwError "{ratchet.TABLES_STALE}"
+"""
+    CHECK = f"{ratchet.TABLES_CHECK}\ndef guarded := tables\n"
+
+    def toolchain(self, base):
+        pinned = Path(__file__).resolve().parents[3] / "lean-toolchain"
+        (self.root / "lean-toolchain").write_bytes(pinned.read_bytes())
+        self.lean = ratchet.subprocess.check_output(["lake", "env", "printenv", "LEAN"], cwd=self.root, text=True).strip()
+        return {}
+
+    def builds(self):
+        return []
+
+    def expected_builds(self, *modules):
+        return []  # Lake keeps no build log; the artifacts are compared instead
+
+    def assert_current(self, new):
+        # The importer elaborated, so its own TABLES_CHECK passed on the new tables.
+        for name in ("New", "Old"):
+            path = f"Solidity/Examples/{name}.lean"
+            self.assertEqual(path.encode() in new[0], (self.root / path).exists())
 
 
 class EnvironmentTests(unittest.TestCase):
