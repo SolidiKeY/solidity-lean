@@ -3,7 +3,7 @@
 // Source: Solidity/Examples/Benchmark/Swc/WalletRefundNoSub.lean
 pragma solidity 0.8.34;
 
-// Local Contract definition Wallet at source line 30
+// Local Contract definition Wallet at source line 31
 contract Wallet {
 
   address creator;

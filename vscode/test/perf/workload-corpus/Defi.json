@@ -5,10 +5,10 @@
     {
       "input": "Solidity/Examples/Benchmark/Defi/ERC4626.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
-        "inputSha256": "96f837e18ef5ddf691000c990a370b84f433165ff3f0864d87faa76516ae8bea",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+        "inputSha256": "46f17b9029f6788b8e1138ac7dd3b42be1f50c8ec613fe29fbe43eb104d9ea48",
         "fixture": "fixtures/Defi/ERC4626.sol",
-        "fixtureSha256": "1cb3ee655633f6c50c4ec51660d436094d1ef140c7346b24b08d247d7d110eb2"
+        "fixtureSha256": "7bb3360cd1a1efd297731324cbd5e21be837c75e64ca78d84ec0712986a4acf3"
       },
       "workload": {
         "source": {
@@ -23,7 +23,7 @@
             "root": "baseline",
             "path": "fixtures/Defi/ERC4626.sol"
           },
-          "sha256": "1cb3ee655633f6c50c4ec51660d436094d1ef140c7346b24b08d247d7d110eb2",
+          "sha256": "7bb3360cd1a1efd297731324cbd5e21be837c75e64ca78d84ec0712986a4acf3",
           "role": "unchanged-baseline"
         },
         {
@@ -138,27 +138,27 @@
               "root": "baseline",
               "path": "fixtures/Defi/ERC4626.sol"
             },
-            "sha256": "1cb3ee655633f6c50c4ec51660d436094d1ef140c7346b24b08d247d7d110eb2",
-            "id": 53,
-            "src": "471:138:1",
-            "nameSrc": "480:16:1",
+            "sha256": "7bb3360cd1a1efd297731324cbd5e21be837c75e64ca78d84ec0712986a4acf3",
+            "id": 76,
+            "src": "739:138:1",
+            "nameSrc": "748:16:1",
             "range": {
               "start": {
-                "line": 12,
+                "line": 19,
                 "character": 2
               },
               "end": {
-                "line": 14,
+                "line": 21,
                 "character": 3
               }
             },
             "nameRange": {
               "start": {
-                "line": 12,
+                "line": 19,
                 "character": 11
               },
               "end": {
-                "line": 12,
+                "line": 19,
                 "character": 27
               }
             }
@@ -200,7 +200,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Defi/Escrow.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "3e91de9eea63497a10433d0f25a24d2eba75ecf2d5fb19c4e4bb890bbdeb7c8a",
         "fixture": "fixtures/Defi/Escrow.sol",
         "fixtureSha256": "bc0e7df68fbfaa376ddaee5078266350b04a95f225e80e3ac10ac1f23e1b7f64"
@@ -395,7 +395,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Defi/FixedRateVault.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "9dfba77dfa4039ed44b7a5bd5a1e533825e4f3eeda04a422318b216cf7fb2682",
         "fixture": "fixtures/Defi/FixedRateVault.sol",
         "fixtureSha256": "e72f36822b956930d927befa16645c24071c73194d4581271f360f368f538a5a"
@@ -590,7 +590,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Defi/PaymentSplitter.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "2cb1d77efd2b24e552ec73ff85146c8c5a030d3fdf6245e6b48dd92a356c2f9e",
         "fixture": "fixtures/Defi/PaymentSplitter.sol",
         "fixtureSha256": "f3de5b62d6d004704caef5d9513dab69253f421e273fcbcea8efaa1233f44bbf"
@@ -785,7 +785,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Defi/RefundEscrow.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "cfd77ee57348e41f8eb85bf5718f367fa05a1eb7a3b33e6d109b658896bf6c37",
         "fixture": "fixtures/Defi/RefundEscrow.sol",
         "fixtureSha256": "5972e90f9223d342528c9df26e564cee86f39e9c38da261453f186f90d29c6ff"
@@ -980,7 +980,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Defi/StakingPool.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "dcae8f76a14e0014fec63451638f7b5610338bd7b1a7aa50fe940090bbf39bd0",
         "fixture": "fixtures/Defi/StakingPool.sol",
         "fixtureSha256": "86825501b25324b4ff8dd7011840655121e68239a53696a9284a5007496bff45"
@@ -1175,7 +1175,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Defi/StakingRewards.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "14f88358d4d0ddaf16aa9cb04e492d45ddca531cbceba911fb24acd6066be7c3",
         "fixture": "fixtures/Defi/StakingRewards.sol",
         "fixtureSha256": "fb4a8476a7106db24965c4e57be3766d0df21d96fce65753ab318832d2a88f09"
@@ -1655,7 +1655,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Defi/VestingWallet.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "ae8511e8ee0e820a5353f0d7d31266199f8b7971763c1a063c52007c7c6702e7",
         "fixture": "fixtures/Defi/VestingWallet.sol",
         "fixtureSha256": "63cdfab6ab64d7b6d03d9c1812c72bf2b93402fe61052e8ca5f397214b19057a"
@@ -1850,7 +1850,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Defi/WrappedEther.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "7e70a4a2f5fd0dae8eee4acdd92f0262737c948f6c159dd8b2fd601497c35593",
         "fixture": "fixtures/Defi/WrappedEther.sol",
         "fixtureSha256": "20099c614eb28959832da9b325960a18ace38d2215649476117d653d0e6d8117"

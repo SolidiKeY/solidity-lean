@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/DataStructures/BitMap.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "d3feab9e6f1e006d93b250e9f89e8405d2a0e031e530c8e1f27af59062e3d405",
         "fixture": "fixtures/DataStructures/BitMap.sol",
         "fixtureSha256": "d755caf923d95773d525b8380155cbea2895ee0fa1f5e4c07c4ebfaa3fc795a1"
@@ -200,7 +200,7 @@
     {
       "input": "Solidity/Examples/Benchmark/DataStructures/EnumerableSet.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "893cd963ced2327332a7174c1f7680f9f21d25d744e37ad66165cadbd87e3a2a",
         "fixture": "fixtures/DataStructures/EnumerableSet.sol",
         "fixtureSha256": "5419ac7a29132db91a9c0cc14ede9a7303481c3590ee358eb4943a9a8697932d"
@@ -395,7 +395,7 @@
     {
       "input": "Solidity/Examples/Benchmark/DataStructures/LinkedList.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "94a8937e3b2baf3f6085f6e19a366eebb066ac9ce75bac4ec794fb5e445c7ccb",
         "fixture": "fixtures/DataStructures/LinkedList.sol",
         "fixtureSha256": "c6db18c57d5f88cf2fe943efa883c9418900e5c5da45bc97682692b8d81ce73e"
@@ -685,7 +685,7 @@
     {
       "input": "Solidity/Examples/Benchmark/DataStructures/Queue.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "c200a74ee2b5fd8687dc1d5a559dbf10a00454d6e58576f64ea4e315f4952903",
         "fixture": "fixtures/DataStructures/Queue.sol",
         "fixtureSha256": "960776adad7b945f306205eac0657701385486301c56ca952657d36609395977"
@@ -880,7 +880,7 @@
     {
       "input": "Solidity/Examples/Benchmark/DataStructures/RingBuffer.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "8228d6dffc6c87eed240785d6519c51eee034c23d09aec03f31dcfad6e44409c",
         "fixture": "fixtures/DataStructures/RingBuffer.sol",
         "fixtureSha256": "a99340d6ed6bf008bbab51193970c46506db83ed10ccc17e785f3af365848268"
@@ -1075,7 +1075,7 @@
     {
       "input": "Solidity/Examples/Benchmark/DataStructures/Stack.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "377a09ba452a58fda80978537f78a81ca420112eeaa0d06c5b929e4611648e14",
         "fixture": "fixtures/DataStructures/Stack.sol",
         "fixtureSha256": "5f50404fb226ab23672c0fac003db523ea080d2cb3ae3ef817d64b36085ccfd9"

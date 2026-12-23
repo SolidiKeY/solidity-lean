@@ -54,7 +54,7 @@ end Solidity.Taclets.Remaining.LoopsDoWhile
 /-- "Invariant initially valid" fails: `1 <= i` at `i = 0`, before the body has run. -/
 theorem Solkey.Taclets.Loops.invariantDoWhileExitsAtBound.residual :
     ¬ (⊢ (walkLeaves Solkey.Taclets.Loops.invariantDoWhileExitsAtBound.problem).getD 0 .tt) :=
-  not_proves_of_fails (head 0) (σ₀ _) (by decide +kernel)
+  not_proves_of_fails (atUint 0) [] (σ₀ _) (by decide +kernel)
 
 /-- The obligation is true in the model. -/
 theorem Solkey.Taclets.Loops.invariantDoWhileExitsAtBound.valid : Fml.Valid Solkey.Taclets.Loops.invariantDoWhileExitsAtBound.problem :=
@@ -64,7 +64,8 @@ theorem Solkey.Taclets.Loops.invariantDoWhileExitsAtBound.valid : Fml.Valid Solk
 which sets `x = 2`. -/
 theorem Solkey.Taclets.Loops.invariantDoWhileCounter.residual :
     ¬ (⊢ (walkLeaves Solkey.Taclets.Loops.invariantDoWhileCounter.problem).getD 1 .tt) :=
-  not_proves_of_fails (head 1) (σ₀ _) (by decide +kernel)
+  not_proves_of_fails (atUint 1)
+    [(0, .bool true), (1, .uint (PrimTy.ofIntD .uint 1))] (σ₀ _) (by decide +kernel)
 
 /-- The obligation is true in the model. -/
 theorem Solkey.Taclets.Loops.invariantDoWhileCounter.valid : Fml.Valid Solkey.Taclets.Loops.invariantDoWhileCounter.problem :=
