@@ -2786,6 +2786,7 @@ import Solidity.Counterexamples.DiamondTry
 import Solidity.Counterexamples.PreFixSortAnnotations
 import Solidity.Counterexamples.StaticRuntimeSort
 import Solidity.DecreasesSpec.Data
+import Solidity.DecreasesSpec.Group
 import Solidity.DecreasesSpec.Translate
 import Solidity.Dedup.Preserved
 import Solidity.DocLint.Calibration

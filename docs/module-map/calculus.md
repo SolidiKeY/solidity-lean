@@ -255,6 +255,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/DecisionResidue.lean` | [decision-residue.md](calculus.d/decision-residue.md) |  |
 | `DecreasesSpec/Data.lean` | [dv10a-function-decreases-core.md](calculus.d/dv10a-function-decreases-core.md) |  |
 | `DecreasesSpec/Translate.lean` | [dv10a-function-decreases-core.md](calculus.d/dv10a-function-decreases-core.md) |  |
+| `DecreasesSpec/Group.lean` | [dv10a-function-decreases-core.md](calculus.d/dv10a-function-decreases-core.md) |  |
 | `Calculus/TotalRecursion/Basic.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
 | `Calculus/TotalRecursion/Unroll.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
 | `Calculus/TotalRecursion/Transfer.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
