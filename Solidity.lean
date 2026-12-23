@@ -2097,6 +2097,7 @@ import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
 import Solidity.Calculus.SpecCollections.Symbols
+import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values
 import Solidity.Calculus.SpecPredicates.Capture
 import Solidity.Calculus.SpecPredicates.Goal
