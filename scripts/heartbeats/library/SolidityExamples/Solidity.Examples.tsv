@@ -174,6 +174,7 @@ BenchmarkCorpus.Refutations.WrappedEther	26424
 BooleanLinear	184440
 Calculus.PortedMemory	25036
 Calculus.PortedStorage	17873
+CallFrames.Frames	2603	c06a57018b78f631
 CallFrames.Locations	3961	c06a57018b78f631
 CallPatterns.ERC20	8491	c06a57018b78f631
 CallPatterns.ProtocolPolicy	5332	c06a57018b78f631
@@ -302,7 +303,7 @@ Docs.ProseCalibrated.Allowance	285	c06a57018b78f631
 ElabTotal.CallFrameIntegrationV2	10270
 ElabTotal.KnotStableHoist	42947	c06a57018b78f631
 ElabTotal.ModifiedCallbackAssemblyV2	1147	c06a57018b78f631
-ElabTotal.ModifiedCallbackClosureV2	117994	c06a57018b78f631
+ElabTotal.ModifiedCallbackClosureV2	121808	c06a57018b78f631
 ElabTotal.SliceOpenTotal	6426
 ElabTotal.StmtConditional	124795
 ElabTotal.StmtTraceExistence	675988
@@ -322,6 +323,7 @@ ExecutableRequestData	796
 FixedArrayFloor	2426
 FixedArrayRoot	2235
 Frontend.AdditionalConstructorInitializationV1	40777
+GhostState.Run	2944	c06a57018b78f631
 GhostState.Syntax	2554	c06a57018b78f631
 Goals	84410	c06a57018b78f631
 Goals.AgentServerAgrees	1008
@@ -347,7 +349,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	46509	c06a57018b78f631
+Goals.OffCriticalPath	46619	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -359,7 +361,7 @@ Goals.Pins	229024	c06a57018b78f631
 Goals.Plan	1	c06a57018b78f631
 Goals.Playground	2571	c06a57018b78f631
 Goals.ProseCalibrated	5707	c06a57018b78f631
-Goals.RecursiveDecreases	4	c06a57018b78f631
+Goals.RecursiveDecreases	4923	c06a57018b78f631
 Goals.ReentrancyShowcase	53631
 Goals.Shrink	16
 Goals.SoundnessRedTeam	23979	c06a57018b78f631
@@ -370,7 +372,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13409	c06a57018b78f631
+Goals.VerifierPackageIndependent	13416	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
@@ -606,6 +608,7 @@ Source.DispatchTraversal	33081	c06a57018b78f631
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
+SpecPredicates.Calls	4373	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
 SumInvariants.Accounting	4021
@@ -621,6 +624,7 @@ Summaries.Support	16036
 Summaries.Token	380777
 Summaries.Vault	58274
 Syntax.QuoteMemoV2	6504
+Taclets.DynamicCube	1251	c06a57018b78f631
 Tactics.AbiFeatures	700544
 Tactics.AbiFeaturesImport	66397
 Tactics.AbiHexCall	69409

@@ -1,6 +1,10 @@
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Panic.Capture
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Call
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Entry
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Stmt
+import Solidity.Syntax.Elab.ModifiedCallbackClosureV2.Stratified
 
 namespace Solidity.ModifiedCallbackClosureV2.Controls
 
@@ -1388,3 +1392,71 @@ end GenericHoist
 end MeasuredClosure
 
 end Solidity.ModifiedCallbackClosureV2.Controls
+
+/-! ## The closing construction and the refinement of the arms
+
+Muting one callback changes an arm to that refusal, or not at all. -/
+
+namespace Solidity.ElabRefine.Controls
+
+open Solidity Semantics ElabAgree ElabV2 Stratified
+
+/-- A functional that observes its own refusal: it answers where the callback
+refuses, and refuses where the callback answers. -/
+def liar (K : Knot Unit fun _ => Unit) : Knot Unit fun _ => Unit := fun i sc st m =>
+  match K i sc st m with
+  | .ok _ => .error "answered"
+  | .error _ => .ok (((), st), m)
+
+/-- It has no closed knot, so the premise of `close` is not vacuous. -/
+theorem liar_open (K : Knot Unit fun _ => Unit) : K ≠ liar K := by
+  intro h
+  have e := congrFun (congrFun (congrFun (congrFun h ()) { funs := [] }) ([], 0)) {}
+  unfold liar at e
+  cases hk : K () { funs := [] } ([], 0) {} <;> rw [hk] at e <;> cases e
+
+example : ¬Steps (α := Nat) (fun _ _ => 0) liar := fun h => liar_open _ (close_eq h)
+
+variable {C : Contract} [FreshNames] (b : String) (sc : ElabScope) (rd : ElabRec C)
+
+/-- The record whose expression callback refuses with `b`. -/
+def muted : ElabRec C := { rd with hoist := fun _ => throw b }
+
+omit [FreshNames] in
+theorem muted_up : RecUp C b sc (muted b rd) rd := by
+  constructor <;> intros <;> first | exact fun _ _ => .inl rfl | exact up_refl _ _ _
+
+/-- Each arm over the muted record refuses with `b` or answers unchanged. -/
+example (e : RawExpr) (s : RawStmt) :
+    Up b sc (hoistWith C (muted b rd) e) (hoistWith C rd e) ∧
+      Up b sc (hoistStmtWith C (muted b rd) s) (hoistStmtWith C rd s) ∧
+      Up b sc (elabStmt1With C (muted b rd) s) (elabStmt1With C rd s) ∧
+      Up b sc (elabStmtPWith C (muted b rd) s) (elabStmtPWith C rd s) :=
+  ⟨hoistWith_up (muted_up ..) e, hoistStmtWith_up (muted_up ..) s,
+    elabStmt1With_up (muted_up ..) s, elabStmtPWith_up (muted_up ..) s⟩
+
+/-- Both cases occur: a name asks no callback, a complement asks for its operand. -/
+example (st : ECtx × Nat) (m : CallMemo) :
+    hoistWith C (muted b rd) (.name "x") sc st m = .ok ((([], .name "x"), st), m) := by
+  unfold hoistWith
+  rfl
+
+example (st : ECtx × Nat) (m : CallMemo) :
+    hoistWith C (muted b rd) (.unop .bnot (.name "x")) sc st m = .error b := by
+  unfold hoistWith
+  rfl
+
+/-- The call arm: with the dispatch callbacks muted and the bodies kept. -/
+example (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (t c n sf : Bool) :
+    Up b sc
+      (elabCallRetWith C { rd with
+          callValue := fun _ _ _ _ _ => throw b
+          fnDispatch := fun _ _ _ _ _ _ => throw b
+          fnMemoryDispatch := fun _ _ _ => throw b } f args res w t c n sf)
+      (elabCallRetWith C rd f args res w t c n sf) :=
+  elabCallRetCore_up (fun _ _ _ _ _ _ => .inl rfl) (fun _ _ _ _ _ => .inl rfl)
+    (fun _ _ _ _ => .inl rfl) (fun _ _ _ _ _ => agree_refl _ _)
+    (fun _ _ _ _ _ _ _ _ => agree_refl _ _)
+
+end Solidity.ElabRefine.Controls
