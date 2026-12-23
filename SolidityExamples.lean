@@ -51,6 +51,7 @@ import Solidity.Examples.Benchmark.DataStructures.RingBuffer
 import Solidity.Examples.Benchmark.DataStructures.Stack
 import Solidity.Examples.Benchmark.Defi.ConstantProduct
 import Solidity.Examples.Benchmark.Defi.ERC4626
+import Solidity.Examples.Benchmark.Defi.ERC4626.Shares
 import Solidity.Examples.Benchmark.Defi.Escrow
 import Solidity.Examples.Benchmark.Defi.FixedRateVault
 import Solidity.Examples.Benchmark.Defi.PaymentSplitter
@@ -501,6 +502,7 @@ import Solidity.Examples.Goals.LoweringDiagramV2
 import Solidity.Examples.Goals.LoweringDiagramV3
 import Solidity.Examples.Goals.LoweringSessionV2
 import Solidity.Examples.Goals.LoweringSim
+import Solidity.Examples.Goals.MachineSpecs
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OpcodeEval
 import Solidity.Examples.Goals.Optimized
@@ -565,6 +567,7 @@ import Solidity.Examples.LexMetrics
 import Solidity.Examples.LexRuleSyntax
 import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
+import Solidity.Examples.LifetimeMachine.Job
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Keeps
@@ -873,6 +876,7 @@ import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.Abrupt
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.ExternalCatch
 import Solidity.Examples.Lowering.Total.SuccessfulStmt.Steps.LibraryCatch
 import Solidity.Examples.Lowering.Total.TransientDecode
+import Solidity.Examples.MachineSpec.PiggyBank
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeCountermodel
@@ -1250,6 +1254,7 @@ import Solidity.Examples.Tactics.UpdRulesScoped
 import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
+import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.Tools
 import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Mutual
