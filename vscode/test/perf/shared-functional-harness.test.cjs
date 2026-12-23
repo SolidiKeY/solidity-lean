@@ -30,7 +30,7 @@ function missingFixtureTree(t){
   for(const p of ['scripts','vscode/src','vscode/package.json'])fs.symlinkSync(path.join(repository,p),path.join(root,p));
   const perf=path.join(root,'vscode/test/perf'),read=file=>JSON.parse(fs.readFileSync(path.join(perf,file),'utf8'));
   const published=new Set(read('workload-manifest.json').fragments.flatMap(f=>read(f.path).workloads.map(row=>row.input)));
-  for(const fragment of read('corpus-manifest.json').fragments){
+  for(const fragment of read('corpus-current.json').fragments){
     const rows=read(fragment),entry=rows.find(e=>e.kind==='reconstructed'&&!e.constructCorrespondence&&!published.has(e.input));
     if(!entry)continue;
     fs.unlinkSync(path.join(perf,entry.fixture));Object.assign(entry,{kind:'unresolved',fixture:null,fixtureSha256:null,openQuestion:'TEST-MISSING-FIXTURE'});

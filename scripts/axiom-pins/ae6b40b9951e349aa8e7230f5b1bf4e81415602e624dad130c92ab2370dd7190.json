@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/NestedArrays/Settled.lean:Solidity.Taclets.NestedArrays.settled": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
