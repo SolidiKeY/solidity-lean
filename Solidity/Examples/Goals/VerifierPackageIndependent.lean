@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2355
+info: verifier 2357
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -131,7 +131,7 @@ Solidity.Calculus.CloseScoped: Leaf Steps
 Solidity.Calculus.Closer: Bytes Facts Leaf Normal
 Solidity.Calculus.DecideEval: Memory Readers Storages
 Solidity.Calculus.GhostState: Run Source Spec Syntax Types
-Solidity.Calculus.LabelledOld: Entry Paths Program Rules Simulation Syntax
+Solidity.Calculus.LabelledOld: Entry Paths Program Rules Simulation Sound Syntax
 Solidity.Calculus.LeafExport: Reads State Tactic
 Solidity.Calculus.LoopFrames: Footprint Keeps Locations Meaning Programs
 Solidity.Calculus.MemRead: Laws Ok Pass Spine
@@ -214,7 +214,7 @@ Solidity.Examples.IntrinsicSession: Run Spec Step
 Solidity.Examples.IntrinsicSession.Laws: Boundary Common Frames Structure
 Solidity.Examples.IntrinsicStorage: Accounting
 Solidity.Examples.IntrinsicStorage.Preimages: Frames Ops
-Solidity.Examples.LabelledOld: Entry Lookup Meaning Programs Refusals Rules
+Solidity.Examples.LabelledOld: Entry Ledger Lookup Meaning Programs Refusals Rules
 Solidity.Examples.LeanInventory: Sound
 Solidity.Examples.LoopFrames: Footprints Keeps Locations Places
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
