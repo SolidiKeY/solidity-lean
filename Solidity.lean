@@ -1969,6 +1969,7 @@ import Solidity.Calculus.LexDiamond
 import Solidity.Calculus.LexVariant
 import Solidity.Calculus.LexVariantSound
 import Solidity.Calculus.Lifetime
+import Solidity.Calculus.LifetimeMachine
 import Solidity.Calculus.LiftTotality
 import Solidity.Calculus.LinearCountermodel
 import Solidity.Calculus.LinearDecision

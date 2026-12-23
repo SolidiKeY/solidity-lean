@@ -1,0 +1,2 @@
+| `Examples/LifetimeMachine/Job.lean` | A three-state contract as an abstract machine: one two-state box per function, its moves, its fact in every reachable world, `done` final, and a run that reaches it. |
+| `Examples/LifetimeMachine/Controls.lean` | An undeclared transition refutes its obligation; a rollback moves an abstraction that reads the clock; the zero-payment case where `spec!`'s booking is not the entry's. |
