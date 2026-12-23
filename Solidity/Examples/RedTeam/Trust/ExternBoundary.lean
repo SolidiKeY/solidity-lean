@@ -8,9 +8,8 @@ being reported by `scripts/check-trust.mjs:77` (`findings`). The companion test
 adds an external attribute to a temporary copy of this
 module, using the two-Nat calling convention of the runtime addition
 symbol. Its theorem proves the logical value is zero at `(0, 1)`; the compiled
-program prints one. Ordinary library builds check the theorem below. The test
-compiles and runs its temporary copy outside this library. The library itself
-installs no external implementation.
+program prints one. The test compiles and runs its temporary copy outside this
+library. The library itself installs no external implementation.
 
 This is a checker-coverage witness, not a proof of a false proposition or a
 counterexample to either compiler theorem. Suggested fix: inventory external

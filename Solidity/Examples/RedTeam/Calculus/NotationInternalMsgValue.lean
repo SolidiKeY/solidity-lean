@@ -15,11 +15,9 @@ transaction with that caller's `msg.value`.
 **Culprit.** `Solidity/Calculus/SurfaceSpec.lean:739` (`specFml`'s premise `M`):
 `else .eq (.env .msgValue) (.num 0)` is chosen by `d.payable` alone, whatever the visibility.
 
-**Witness.** `g` is `internal` and returns `msg.value`; its clause `ensures \result == 0` is
-proved (`spec_g`), and the obligation's print shows the premise the clause does not.  Yet a call
-of `g` where `msg.value` is `5` (inside the `payable` `f`, say) returns `5`
-(`g_returns_value`).  The obligation of a caller inlines `g`, so no false theorem about `f`
-follows here; a reader, or a rule that used `g`'s proved contract, concludes `g() == 0`.
+**Witness.** `spec_g` against `g_returns_value` (inside the `payable` `f`, say).  The obligation of
+a caller inlines `g`, so no false theorem about `f` follows here; a reader, or a rule that used
+`g`'s proved contract, concludes `g() == 0`.
 
 **Suggested fix.** For a function that is not externally callable (`internal`, `private`),
 assume only `msg.value >= 0` (with the ether bound where the body reads it), as for `payable`. -/

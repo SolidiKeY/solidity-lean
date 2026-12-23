@@ -35,7 +35,6 @@ theorem unsigned_valid : ⊨ᶠ dl!{ ¬ x < 0 where uint x } := by sol_close
 /-- info: dl{ ¬x < 0 } : Fml K [] -/
 #guard_msgs in #check dl!{ ¬ x < 0 where uint x }
 
--- Signed: the same print.
 /-- info: dl{ ¬x < 0 } : Fml K [] -/
 #guard_msgs in #check dl!{ ¬ x < 0 where int x }
 

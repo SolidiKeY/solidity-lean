@@ -1833,6 +1833,15 @@ def added_lines(merge, path):
     return ranges
 
 
+# A replay killed by a signal (SIGBUS from a file mapped under a parallel land) or an input
+# touched mid-run (a concurrent `git status` refreshing the worktree index) says nothing about
+# the branch; the whole collection is run once more from scratch.
+def transient_failure(error):
+    text = str(error)
+    return (("pinned measurement failed for" in text and "killed by SIG" in text) or
+            "measurement input changed" in text)
+
+
 def check(directory):
     tolerance = float(os.environ.get("GATE_HEARTBEATS_TOLERANCE") or TOLERANCE)
     targets_file = pathlib.Path(directory) / "targets"
@@ -1846,11 +1855,17 @@ def check(directory):
         print("FAIL heartbeats: missing or empty target list")
         return 1
     provenance = {}
-    try:
-        rows = collect(directory, targets, provenance=provenance)
-    except (OSError, subprocess.CalledProcessError, KeyError, ValueError) as error:
-        print(f"heartbeats: cannot record ({error})")
-        return 1
+    for attempt in (1, 2):
+        try:
+            rows = collect(directory, targets, provenance=provenance)
+            break
+        except (OSError, subprocess.CalledProcessError, KeyError, ValueError) as error:
+            if attempt == 1 and transient_failure(error):
+                print(f"heartbeats: retrying once after a transient failure ({str(error).splitlines()[0]})")
+                provenance = {}
+                continue
+            print(f"heartbeats: cannot record ({error})")
+            return 1
     measured = {}
     base = read_baselines(measured)
     run_fp, run_env = rows.environment
