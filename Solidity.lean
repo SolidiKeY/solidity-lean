@@ -1083,6 +1083,10 @@ import Solidity.Backend.Passes.Cert.Checks
 import Solidity.Backend.Passes.Cert.Compile
 import Solidity.Backend.Passes.Cert.Langs
 import Solidity.Backend.Passes.Cert.Lift
+import Solidity.Backend.Passes.Cert.Optimize
+import Solidity.Backend.Passes.Cert.OptimizeChecks
+import Solidity.Backend.Passes.Cert.Rewrite
+import Solidity.Backend.Passes.Cert.SessionGap
 import Solidity.Backend.Passes.CheckedAdditionCapture
 import Solidity.Backend.Passes.CheckedAdditionCaptureControls
 import Solidity.Backend.Passes.CheckedAdditionCapturePins
@@ -4099,6 +4103,8 @@ import Solidity.Roadmap.Controls
 import Solidity.Roadmap.Evm
 import Solidity.Roadmap.Frontend
 import Solidity.Roadmap.G49Final.BridgeGoal
+import Solidity.Roadmap.G49Final.CertList
+import Solidity.Roadmap.G49Final.CertPipeline
 import Solidity.Roadmap.G49Final.FoldedPublic
 import Solidity.Roadmap.G49Final.PassChain
 import Solidity.Roadmap.G49Final.PassCorrect
@@ -4654,6 +4660,9 @@ import Solidity.Taclets.Remaining.Cube.Transfer
 import Solidity.Taclets.Remaining.DynamicCube.Memory
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
+import Solidity.Taclets.Remaining.FixedMatrix.Checks
+import Solidity.Taclets.Remaining.FixedMatrix.Memory
+import Solidity.Taclets.Remaining.FixedMatrix.Storage
 import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.StorageBitwise
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
