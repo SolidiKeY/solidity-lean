@@ -43,6 +43,12 @@ theorem diverges_append {p q : List Selector} (h : diverges p q = true) (x y : L
       · rename_i e; rw [if_pos e] at h; exact ih h
       · rfl
 
+/-- Paths that part go on parted: `accounts[0]` and `accounts[1]`, then `.balance`. -/
+theorem diverges_append_left {p q : List Selector} (h : diverges p q = true) (x : List Selector) :
+    diverges (p ++ x) q = true := by
+  have := diverges_append h x []
+  rwa [List.append_nil] at this
+
 /-! ## Values where the loop starts -/
 
 /-- Values found the same are equal. -/

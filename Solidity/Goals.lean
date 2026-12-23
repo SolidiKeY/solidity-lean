@@ -34,6 +34,7 @@ import Solidity.Goals.Headline
 import Solidity.Goals.IntrinsicSession
 import Solidity.Goals.IntrinsicStorage
 import Solidity.Goals.InvariantCandidatesFiltered
+import Solidity.Goals.LabelledOld
 import Solidity.Goals.LeanInventorySound
 import Solidity.Goals.Loops
 import Solidity.Goals.LowerLoopsValidated
@@ -75,6 +76,7 @@ import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.Shrink
 import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SoundnessRedTeam
+import Solidity.Goals.SpecPredicates
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
