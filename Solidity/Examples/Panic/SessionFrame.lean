@@ -72,5 +72,15 @@ example : Matches (frame revertBody []).2 (.revert []) := ⟨rfl, _, rfl, fun _ 
  Classical.choice,
  Quot.sound] -/
 #guard_msgs in #print axioms runner_not_refinement_with
+/-- info: 'Solidity.Correctness.Panic.SessionFrame.start_enters' depends on axioms: [propext] -/
+#guard_msgs in #print axioms start_enters
+/-- info: 'Solidity.Correctness.Panic.SessionFrame.overflow_stays' depends on axioms: [propext] -/
+#guard_msgs in #print axioms overflow_stays
+/-- info: 'Solidity.Correctness.Panic.SessionFrame.catch_stays' depends on axioms: [propext] -/
+#guard_msgs in #print axioms catch_stays
+/-- info: 'Solidity.Correctness.Panic.SessionFrame.catch_bytes_current' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms catch_bytes_current
+/-- info: 'Solidity.Correctness.Panic.SessionFrame.catch_bytes_program' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms catch_bytes_program
 
 end Solidity.Examples.Panic.SessionFrame

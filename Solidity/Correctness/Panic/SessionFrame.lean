@@ -7,9 +7,8 @@ import Solidity.Semantics.Panic.Run
 `IntrinsicSession.Laws.transacts` reads a transaction whose body never leaves
 its contract (`Prog.callsBack true = false`) as `World.transact` of `World.call`,
 over the current run. Replacing that run by `Panic.Run.program` is not a
-refinement on this fragment. Two bodies show it; each meets the premises of
-`transacts` about the frame (an installed instance, a zero payment, a result no
-response table changes):
+refinement on this fragment. Two intrinsic bodies show it, in a call of an
+installed instance without payment whose result no response table changes:
 
 * `overflowBody`, a checked overflow. The current run halts with `revert`, which
   has empty data; the runner halts with the intrinsic code `0x11`. `Result.toV1`
@@ -18,10 +17,13 @@ response table changes):
 * `catchBody`, a `Stmt.catchData` of the contract's own failing function.
   `callsBack` looks inside the statement but does not count it. The callee's
   division by zero gives the current handler no bytes and the runner's handler 36,
-  so the current frame commits a changed world where the runner reverts.
+  so the current frame commits a changed world where the runner reverts. The
+  elaborator builds `catchData` only inside a `tryCall`, which `callsBack` counts;
+  the laws quantify over every typed body.
 
 So neither the projection to the current frame nor `Matches` of the new outcome
-holds for the whole fragment. No panic-carrying frame is defined here.
+holds for the whole fragment. No panic-carrying frame is defined here, and the
+session premises of the law and `World.create` are not treated.
 -/
 
 namespace Solidity.Correctness.Panic.SessionFrame
@@ -72,7 +74,8 @@ theorem start_enters (body : Prog cell [] [])
 def one : Val cell [] .uint := .simple (.lit 1 (by decide))
 def zero : Val cell [] .uint := .simple (.lit 0 (by decide))
 
-/-- `uint y = 0 - 1;` -/
+/-- A block declaring `y` as the checked `0 - 1` (an intrinsic term; solc folds
+constants). -/
 def overflowBody : Prog cell [] [] :=
   .cons (.block (.cons (.declLocal .uint (.user "y") (some (.binop .sub rfl rfl zero one))) .nil))
     .nil
@@ -100,7 +103,8 @@ theorem overflow_not_projected (ext : List (Semantics.ExtKey × Semantics.ExtRes
 
 /-- The session law admits no `Panic(0x11)` data for this transaction. -/
 theorem overflow_not_matches (ext : List (Semantics.ExtKey × Semantics.ExtResult)) :
-    ¬ Matches (frame overflowBody ext).2 (.revert (Semantics.encodePanic Code.arithmetic.code)) := by
+    ¬ Matches (frame overflowBody ext).2
+      (.revert (Semantics.encodePanic Code.arithmetic.code)) := by
   rw [overflow_frame]
   rintro ⟨_, d, same, data⟩
   have empty : d = [] := data (by decide)
@@ -112,7 +116,7 @@ theorem overflow_not_matches (ext : List (Semantics.ExtKey × Semantics.ExtResul
 /-- `this.f()`, the contract's own function. -/
 def selfCall : ExtCall cell [] := ⟨.lit 1 (by decide), "f", [], .call, .unknown⟩
 
-/-- `uint y = 1 / 0;` -/
+/-- A declaration of `y` as the checked `1 / 0`, also an intrinsic term. -/
 def divBody : Prog cell [] [.val .uint] :=
   .cons (.declLocal .uint (.user "y") (some (.binop .div rfl rfl one zero))) .nil
 
@@ -148,7 +152,15 @@ def isRevert {α : Type} : EvalResult α → Bool
   | .error .revert => true
   | _ => false
 
-/-- The runner reverts from the same state: its handler sees 36 bytes. -/
+/-- The current run gives the handler no data. -/
+theorem catch_bytes_current : TRun.catchBytes selfCall .nil .nil divBody.ext divBody.runR true
+    (start []) = .ok [] := rfl
+
+/-- The runner gives it the data of `Panic(0x12)`. -/
+theorem catch_bytes_program : Run.catchBytes selfCall .nil .nil divBody.ext (Run.program divBody)
+    true (start []) = .ok (Semantics.encodePanic Code.divZero.code) := rfl
+
+/-- The runner reverts from the same state. -/
 theorem catch_program : Run.program catchBody (start []) = .error .revert := by
   have reverts : isRevert (Run.program catchBody (start [])) = true := by decide +kernel
   revert reverts
@@ -173,14 +185,14 @@ theorem catch_not_matches (data : Roadmap.Bytes) :
 
 /-! ## The refinement fails on the fragment -/
 
-/-- Two bodies that never leave their contract refute the projection. The second
-also refutes every reading of the codes: its runs differ in success. -/
+/-- The projection to the current run fails on the fragment (`overflowBody`). -/
 theorem runner_not_refinement :
     ¬ ∀ (C : Contract) (body : Prog C [] []) (σ : State C []),
       Prog.callsBack true body = false → (Run.program body σ).toV1 = body.run σ :=
   fun all => overflow_not_projected [] (all cell overflowBody (start []) overflow_stays)
 
-/-- No local reading of the intrinsic codes repairs it. -/
+/-- No local reading of the intrinsic codes repairs it: on `catchBody` the runs
+differ in success. -/
 theorem runner_not_refinement_with (read : Code → Raised → THalt) :
     ¬ ∀ (C : Contract) (body : Prog C [] []) (σ : State C []),
       Prog.callsBack true body = false →
