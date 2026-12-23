@@ -1,8 +1,6 @@
 import Solidity.Finish.Assembly
 
-/-! Checks for `Solidity.Finish.project_finished_of_open` and the audit of the
-finish contract. Not a finish claim: `Solidity.Finish.project_finished`
-stays undeclared until fl-project-finished. -/
+/-! Not a finish claim: `Solidity.Finish.project_finished` stays undeclared. -/
 
 namespace Solidity.Finish.Examples
 
@@ -10,7 +8,6 @@ namespace Solidity.Finish.Examples
 #guard_msgs in
 #print axioms Solidity.Finish.project_finished_of_open
 
--- Not the finish claim.
 open Lean in
 run_cmd do
   if (← getEnv).contains `Solidity.Finish.project_finished then

@@ -1,13 +1,7 @@
 import Solidity.Calculus.TotalSpec.Basic
 
-/-!
-# Reading a callee off a call
-
-`call_part% i φ`: the arguments (`0`), the return (`1`) or the body (`2`)
-of the first call in the scoped formula `φ`, as it elaborates them.
-`total_contract` applies `useTotalC` or `useTotalBoxC` to the call at the
-head of a goal, as `core_contract` does.
--/
+/-! `call_part% i φ`: the arguments (`0`), the return (`1`) or the body (`2`)
+of the first call in the scoped formula `φ`, as it elaborates them. -/
 
 namespace Solidity.Examples.TotalSpecs.Support
 
