@@ -8,7 +8,7 @@ import Solidity.Automation.H28.Prove
 import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
-import Solidity.Calculus.CallFrames.LocSet
+import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.CloseTests
 import Solidity.Calculus.ContractWorld
@@ -32,12 +32,14 @@ import Solidity.Calculus.DecisionPartialOrSubComplete
 import Solidity.Calculus.DecisionResidue
 import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
-import Solidity.Calculus.GhostState.Syntax
+import Solidity.Calculus.GhostState.Spec
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
+import Solidity.Calculus.LabelledOld.Program
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
+import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.MemoryLoopReplay
 import Solidity.Calculus.PaymentClose
 import Solidity.Calculus.PaymentConditions
@@ -48,6 +50,8 @@ import Solidity.Calculus.Sequents
 import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
+import Solidity.Calculus.SpecCollections.Values
+import Solidity.Calculus.SpecPredicates.Syntax
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
 import Solidity.Calculus.Sum.Formula
@@ -57,7 +61,7 @@ import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.TacletShapes.Key
 import Solidity.Calculus.TacletShapes.Lean
 import Solidity.Calculus.TargetProfile
-import Solidity.Calculus.TotalRecursion.Unroll
+import Solidity.Calculus.TotalRecursion.Goal
 import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Controls.OffPath
 import Solidity.Controls.VerifierPackageIndependent
@@ -172,7 +176,6 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.OracleRatchetGated
-import Solidity.Goals.RecursiveDecreases
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SpecStrengthChecked
