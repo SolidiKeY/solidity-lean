@@ -249,8 +249,9 @@ LinearForms	2841
 LinearHypotheses	1169
 LinearSyntax	4467
 Logic	2184
-LoopFrames.Locations	7971	c06a57018b78f631
-LoopFrames.Programs	5410	c06a57018b78f631
+LoopFrames.Footprint	8134	c06a57018b78f631
+LoopFrames.Locations	8154	c06a57018b78f631
+LoopFrames.Programs	8898	c06a57018b78f631
 LoopInvariantWk	2027
 Lower	7726
 LowerRun	69370
