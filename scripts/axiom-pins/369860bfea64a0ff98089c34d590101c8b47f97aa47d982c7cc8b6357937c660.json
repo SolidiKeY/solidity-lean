@@ -1,0 +1,12 @@
+{
+ "Solidity/MachineSpec/ObligationRun/Clause.lean:Solidity.MachineSpec.holdsN_congr": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/MachineSpec/ObligationRun/Clause.lean:Solidity.MachineSpec.sat_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
