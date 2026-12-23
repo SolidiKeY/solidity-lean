@@ -1,0 +1,22 @@
+{
+ "Solidity/MachineSpec/ClauseMeaning.lean:Solidity.MachineSpec.machine_translation": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/MachineSpec/ClauseMeaning.lean:Solidity.MachineSpec.Machine.isIn_compiles_iff": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/MachineSpec/ClauseMeaning.lean:Solidity.MachineSpec.Machine.sat_fact": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/MachineSpec/ClauseMeaning.lean:Solidity.MachineSpec.Machine.sat_isIn": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

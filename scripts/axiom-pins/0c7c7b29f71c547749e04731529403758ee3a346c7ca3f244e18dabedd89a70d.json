@@ -1,0 +1,7 @@
+{
+ "Solidity/MachineSpec/ClauseMeaning/Range.lean:Solidity.MachineSpec.sat_isIn_needs_compiles": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
