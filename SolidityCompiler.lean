@@ -293,6 +293,7 @@ import Solidity.Backend.WorldCalls.SelfCalls
 import Solidity.Backend.WorldCalls.SourceCallHistory
 import Solidity.Backend.WorldCalls.SourceExpressionFailure
 import Solidity.Backend.WorldCalls.SourceSelfDispatch
+import Solidity.Correctness.Elab.KnotStable.CallDecreases.Prefixes
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
