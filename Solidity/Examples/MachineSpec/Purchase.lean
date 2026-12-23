@@ -7,9 +7,9 @@ import Solidity.Examples.Benchmark.Purchase
 The port `Examples/Benchmark/Purchase.lean` with its states as clause data, the
 obligations of the generated clauses, and what of the port's theorems they imply.
 
-The port writes no clause in the contract: its specifications are theorems, and
-none relates a state to another fact, so the machine has no `in` line. Its
-constructor is marked `skip;` and so has no obligation; `Base` clears that mark.
+The port writes no clause in the contract: its specifications are theorems. It
+has no invariant, so no fact that holds in a state, and the machine has no `in`
+line. Its constructor is marked `skip;` and so has no obligation; `Base` clears that mark.
 -/
 
 namespace Solidity.Examples.MachineSpec.Purchase
@@ -130,55 +130,50 @@ local macro "compile_clause" : tactic => `(tactic|
   (simp only [post, SpecExpr.fml, SpecExpr.termPair, SpecExpr.term, SpecExpr.read, SpecExpr.path,
     SpecExpr.memPath, List.mapM_cons, List.mapM_nil]; rfl))
 
+/-- `hand` is the clause's `state == T`, or its `\old(state) \in(S)`. -/
+local macro "implied" : tactic => `(tactic|
+  (refine ⟨_, _, by compile_clause, by compile_clause, ?_⟩
+   first
+     | exact fun _ h => h.2
+     | exact fun _ h => Classical.byContradiction fun n => h.1 ⟨n, fun k => k trivial⟩))
+
 /-- `abort()`'s `state == State.Inactive`. -/
 theorem abort_post : Implies (purchase.callClause "abort") (spec!(state == State.Inactive)) :=
-  show Implies (step "Created" "Inactive") _ from
-    ⟨_, _, by compile_clause, by compile_clause, by exact fun _ h => h.2⟩
+  show Implies (step "Created" "Inactive") _ by implied
 
 /-- `abort()`'s premise `state == State.Created`. -/
 theorem abort_pre : Implies (purchase.callClause "abort") (spec!(\old(state) == State.Created)) :=
-  show Implies (step "Created" "Inactive") _ from
-    ⟨_, _, by compile_clause, by compile_clause, by
-      exact fun _ h => Classical.byContradiction fun n => h.1 ⟨n, fun k => k trivial⟩⟩
+  show Implies (step "Created" "Inactive") _ by implied
 
 /-- `confirmPurchase()`'s `state == State.Locked`. -/
 theorem confirmPurchase_post :
     Implies (purchase.callClause "confirmPurchase") (spec!(state == State.Locked)) :=
-  show Implies (step "Created" "Locked") _ from
-    ⟨_, _, by compile_clause, by compile_clause, by exact fun _ h => h.2⟩
+  show Implies (step "Created" "Locked") _ by implied
 
 /-- `confirmPurchase()`'s premise `state == State.Created`. -/
 theorem confirmPurchase_pre :
     Implies (purchase.callClause "confirmPurchase") (spec!(\old(state) == State.Created)) :=
-  show Implies (step "Created" "Locked") _ from
-    ⟨_, _, by compile_clause, by compile_clause, by
-      exact fun _ h => Classical.byContradiction fun n => h.1 ⟨n, fun k => k trivial⟩⟩
+  show Implies (step "Created" "Locked") _ by implied
 
 /-- `confirmReceived()`'s `state == State.Release`. -/
 theorem confirmReceived_post :
     Implies (purchase.callClause "confirmReceived") (spec!(state == State.Release)) :=
-  show Implies (step "Locked" "Release") _ from
-    ⟨_, _, by compile_clause, by compile_clause, by exact fun _ h => h.2⟩
+  show Implies (step "Locked" "Release") _ by implied
 
 /-- `confirmReceived()`'s premise `state == State.Locked`. -/
 theorem confirmReceived_pre :
     Implies (purchase.callClause "confirmReceived") (spec!(\old(state) == State.Locked)) :=
-  show Implies (step "Locked" "Release") _ from
-    ⟨_, _, by compile_clause, by compile_clause, by
-      exact fun _ h => Classical.byContradiction fun n => h.1 ⟨n, fun k => k trivial⟩⟩
+  show Implies (step "Locked" "Release") _ by implied
 
 /-- `refundSeller()`'s `state == State.Inactive`. -/
 theorem refundSeller_post :
     Implies (purchase.callClause "refundSeller") (spec!(state == State.Inactive)) :=
-  show Implies (step "Release" "Inactive") _ from
-    ⟨_, _, by compile_clause, by compile_clause, by exact fun _ h => h.2⟩
+  show Implies (step "Release" "Inactive") _ by implied
 
 /-- `refundSeller()`'s premise `state == State.Release`. -/
 theorem refundSeller_pre :
     Implies (purchase.callClause "refundSeller") (spec!(\old(state) == State.Release)) :=
-  show Implies (step "Release" "Inactive") _ from
-    ⟨_, _, by compile_clause, by compile_clause, by
-      exact fun _ h => Classical.byContradiction fun n => h.1 ⟨n, fun k => k trivial⟩⟩
+  show Implies (step "Release" "Inactive") _ by implied
 
 /-! ### Not implied
 
@@ -212,18 +207,19 @@ theorem confirmPurchase_buyer_kept :
     not_implies (by compile_clause) (by compile_clause) (after 1)
       (by exact ⟨fun h => h.1 rfl, rfl⟩) (by exact fun h => nomatch h)
 
+private theorem initial_kept {hand : SpecExpr} {ψ : Fml Specified [.old]} (hψ : post hand = .ok ψ)
+    (n : ¬ holds (after 0) ψ) : ¬ Implies purchase.initialClause hand :=
+  show ¬ Implies (.member .uint (.name "state") [E "Created"]) _ from
+    not_implies (by compile_clause) hψ (after 0) (by exact fun h => h.1 rfl) n
+
 /-- The constructor's `seller == msgSender`. -/
 theorem constructor_seller_kept : ¬ Implies purchase.initialClause (spec!(seller == msgSender)) :=
-  show ¬ Implies (.member .uint (.name "state") [E "Created"]) _ from
-    not_implies (by compile_clause) (by compile_clause) (after 0)
-      (by exact fun h => h.1 rfl) (by exact fun h => nomatch h)
+  initial_kept (by compile_clause) (by exact fun h => nomatch h)
 
 /-- The constructor's `value + value == msgValue`. -/
 theorem constructor_value_kept :
     ¬ Implies purchase.initialClause (spec!(value + value == msgValue)) :=
-  show ¬ Implies (.member .uint (.name "state") [E "Created"]) _ from
-    not_implies (by compile_clause) (by compile_clause) (after 0)
-      (by exact fun h => h.1 rfl) (by exact fun h => nomatch h)
+  initial_kept (by compile_clause) (by exact fun h => nomatch h)
 
 /-! ## Axioms -/
 
