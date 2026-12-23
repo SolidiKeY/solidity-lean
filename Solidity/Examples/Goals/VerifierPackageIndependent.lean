@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2413
+info: verifier 2412
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -274,7 +274,7 @@ Solidity.Goals: AgentServerAgrees AuditData BenchmarkBudgetsMet BenchmarkCorpus 
 Solidity.Hash: Adaptive Bridge CollisionBound CollisionBridge CollisionBridgeCompiler CollisionBridgeControls
 Solidity.Language: Features
 Solidity.LeanInventory: Sound
-Solidity.PredicateSpec: Accepted Data Meaning Translate
+Solidity.PredicateSpec: Data Meaning Translate
 Solidity.Roadmap: Contracts Controls Evm TypedRun
 Solidity.Roadmap.V16: Relational SpecificationControls Specifications TransactionControls Transactions Transport TransportControls
 Solidity.Roadmap.V16.SSCP2: NewAllocation NewAllocationControls

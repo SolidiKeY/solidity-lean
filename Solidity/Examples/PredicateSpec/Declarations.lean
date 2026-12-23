@@ -1,4 +1,4 @@
-import Solidity.PredicateSpec.Accepted
+import Solidity.PredicateSpec.Meaning
 import Solidity.Calculus.Spec
 
 /-!
@@ -111,11 +111,5 @@ in predicate late: two-state predicate grew is called where there is only one st
 
 /-- info: 'Solidity.PredicateSpec.call_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms call_ok
-/-- info: 'Solidity.PredicateSpec.accepted_body' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms accepted_body
-/-- info: 'Solidity.PredicateSpec.accepted_call' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms accepted_call
-/-- info: 'Solidity.PredicateSpec.accepted_acyclic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms accepted_acyclic
 
 end Solidity.Examples.PredicateSpec
