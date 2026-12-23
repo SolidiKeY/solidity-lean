@@ -355,11 +355,15 @@ Finish.VerifierAssembly	11066	c06a57018b78f631
 FixedArrayFloor	2426
 FixedArrayRoot	2235
 Frontend.AdditionalConstructorInitializationV1	40772	c06a57018b78f631
+FrontendValidation.ConstValTotal	44227	c06a57018b78f631
 GhostState.History	26833	c06a57018b78f631
 GhostState.Rules	1074	c06a57018b78f631
 GhostState.Run	4239	c06a57018b78f631
 GhostState.Source	1723	c06a57018b78f631
 GhostState.Syntax	2554	c06a57018b78f631
+GoalPins.Check	3229	c06a57018b78f631
+GoalPins.EncodeTerms	1396	c06a57018b78f631
+GoalPins.Probe	82035	c06a57018b78f631
 Goals	84410	c06a57018b78f631
 Goals.AgentServerAgrees	1008
 Goals.AuditData	785
@@ -413,7 +417,7 @@ Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
 Goals.VerifierPackageIndependent	13541	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
-GovernanceLeaves.ModelLeaves	760857
+GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
 IntrinsicStorage.Preimages.Ops	1765
@@ -630,8 +634,8 @@ RedTeam.Typing.BytesIntMix	1459	c06a57018b78f631
 RedTeam.Typing.EnumConversions	1626	c06a57018b78f631
 RedTeam.Typing.Mutability	1508	c06a57018b78f631
 Reentrancy.Locked	94007	c06a57018b78f631
-Reentrancy.NoLock	5073
-Reentrancy.Position	8243
+Reentrancy.NoLock	5072	c06a57018b78f631
+Reentrancy.Position	8233	c06a57018b78f631
 Roadmap.V16.AbiEntryConsumer	945
 Roadmap.V16.CalculusConsumer	2220
 Roadmap.V16.CallbackConsumers	688
