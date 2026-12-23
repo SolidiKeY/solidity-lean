@@ -4143,6 +4143,7 @@ import Solidity.Lowering.V08.WorldImageAccess
 import Solidity.Lowering.V08.WorldReset
 import Solidity.MachineSpec.Basic
 import Solidity.MachineSpec.ClauseMeaning
+import Solidity.MachineSpec.ClauseMeaning.Agree
 import Solidity.MachineSpec.ClauseMeaning.Call
 import Solidity.MachineSpec.ClauseMeaning.Range
 import Solidity.MachineSpec.Exact
