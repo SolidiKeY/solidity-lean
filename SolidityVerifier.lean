@@ -34,6 +34,7 @@ import Solidity.Calculus.DecisionPartialOrSubComplete
 import Solidity.Calculus.DecisionResidue
 import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
+import Solidity.Calculus.GhostState.Goal
 import Solidity.Calculus.GhostState.Rules
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
@@ -170,7 +171,6 @@ import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case42
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case43
 import Solidity.Frontend.StatementGrammarH28.FixtureControls.Case44
 import Solidity.Frontend.WorldImport
-import Solidity.GhostSpec.Erase
 import Solidity.Goals.AgentServerAgrees
 import Solidity.Goals.BenchmarkBudgetsMet
 import Solidity.Goals.BenchmarkCorpus
