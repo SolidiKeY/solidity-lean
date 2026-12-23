@@ -1,12 +1,15 @@
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Call
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Entry
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Stmt
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Helpers
+import Solidity.Correctness.Elab.CallBodyCut
 
 /-!
-# The records assembled over a knot refine with it
+# The recursive functional refines with its knot
 
 `KnotUp`: two knots refine at every scope `Near` the current one, and agree
-exactly where an arm observes a refusal, the inlined self-calls.
+exactly where an arm observes a refusal, the inlined self-calls.  The call arm
+needs the callee's body exactly, at the callee's lower scope.
 -/
 
 namespace Solidity.ElabRefine
@@ -227,5 +230,75 @@ theorem KnotUp.recOf (h : KnotUp C b sc K K') {H H' : RawExpr → ElabM (SProg C
     elabTuple := elabTupleWith_up base hp }
   rw [hd, hd]
   exact body.setStmt1 (elabStmt1ClosedWith_up body)
+
+/-- The structural hoister over a knot, by its bounded structural recursion. -/
+theorem KnotUp.structural (h : KnotUp C b sc K K') (e : RawExpr) :
+    Up b sc
+      (hoistWithCallbacks C (fun e => K (.hoist e)) (fun s => K (.stmt s))
+        (fun f args res w t c n sf => K (.callRet f args res w t c n sf)) e)
+      (hoistWithCallbacks C (fun e => K' (.hoist e)) (fun s => K' (.stmt s))
+        (fun f args res w t c n sf => K' (.callRet f args res w t c n sf)) e) := by
+  have h0 (e) := h.hoist e _ (.refl sc)
+  have hn (e : RawExpr) : Up b sc
+      (ElabHoist.namedClosure C (ElabRefine.recOf (fun e => K (.hoist e)) K) (fun e => K (.hoist e)) e)
+      (ElabHoist.namedClosure C (ElabRefine.recOf (fun e => K' (.hoist e)) K')
+        (fun e => K' (.hoist e)) e) := by
+    unfold ElabHoist.namedClosure
+    split
+    · exact hoistWith_up (h.recOf h0) _
+    · exact h0 _
+  unfold hoistWithCallbacks ElabHoist.namedStructural ElabHoist.hoistStructural
+  generalize e.nodes = n
+  induction n generalizing e with
+  | zero => exact hn e
+  | succ n ih =>
+    unfold ElabHoist.hoistFuel
+    split
+    · exact hoistWith_up { h.recOf ih with
+        hoist := ih
+        elabStmtsP := elabStmtsPWith_up fun s => h.stmt s _ (.refl sc)
+        hoistArgs := hoistArgsWith_up ih
+        hoistBinop := hoistBinopWith_up ih } e
+    · exact hn e
+
+/-- The record `knotF` runs its arms over. -/
+theorem KnotUp.body (h : KnotUp C b sc K K') : RecUp C b sc (callBodyRec C K) (callBodyRec C K') :=
+  h.recOf h.structural
+
+/-- The knots agree at every statement of a body the call arm at `sc` enters. -/
+structure BodyAgree (sc : ElabScope) (f : String) (ctor : Bool)
+    (K K' : Knot Call (Call.Res C)) : Prop where
+  stmt : ∀ s sc', sc'.top = false →
+    ((sc'.recs = sc.recs ∧ (ctor = true ∨
+        ∃ i, sc.funs.findIdx? (·.1 == f) = some i ∧ sc'.funs = sc.funs.take i)) ∨
+      (isRecursiveC C f = true ∧ sc.recs.find? (·.name == f) = none ∧
+        ∃ rf : RecFrame, rf.name = f ∧ sc'.recs = rf :: sc.recs)) →
+    Agree sc' (K (.stmt s)) (K' (.stmt s))
+
+/-- A call through a value: it reaches the dispatch helpers, not a callee. -/
+def Dynamic (sc : ElabScope) (f : String) (ctor : Bool) : Prop :=
+  (!ctor && f == callValueName) = true ∨ (!ctor && sc.funs.all (·.1 != f)) = true
+
+/-- **The call arm** refines; only a dynamic call reads the knot near its scope. -/
+theorem knotF_call_up {f : String} {args : List RawExpr} {res : Option (Var × PrimTy)}
+    {w : Nat} {t c n sf : Bool} (hb : BodyAgree sc f c K K')
+    (h : Dynamic sc f c → KnotUp C b sc K K') :
+    Up b sc (knotF C K (.callRet f args res w t c n sf))
+      (knotF C K' (.callRet f args res w t c n sf)) :=
+  elabCallRetCore_up (fun hd => (h hd).body.fnMemoryDispatch)
+    (fun hd h' as => (h (.inl hd)).body.callValue h' as res w n)
+    (fun hd ty => (h (.inr hd)).body.fnDispatch f ty args res w n)
+    (fun sc' body ht hr hs => elabStmtsPWith_agree C _ _ sc' body fun s _ =>
+      hb.stmt s sc' ht (.inl ⟨hr, hs⟩))
+    (fun hrec hnone rf sc' body hn ht hr => elabStmtsPWith_agree C _ _ sc' body fun s _ =>
+      hb.stmt s sc' ht (.inr ⟨hrec, hnone, rf, hn, hr⟩))
+
+/-- **The expression arm** refines with the knot. -/
+theorem knotF_hoist_up (h : KnotUp C b sc K K') (e : RawExpr) :
+    Up b sc (knotF C K (.hoist e)) (knotF C K' (.hoist e)) := hoistWith_up h.body e
+
+/-- **The statement arm** refines with the knot. -/
+theorem knotF_stmt_up (h : KnotUp C b sc K K') (s : RawStmt) :
+    Up b sc (knotF C K (.stmt s)) (knotF C K' (.stmt s)) := elabStmtPClosedWith_up h.body s
 
 end Solidity.ElabRefine
