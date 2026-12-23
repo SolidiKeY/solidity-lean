@@ -1,3 +1,4 @@
+import Solidity.Solkey.Taclets.NestedArrays
 import Solidity.Taclets.Remaining.DynamicCube.MemoryOps
 import Solidity.Taclets.Remaining.DynamicCube.Step
 import Solidity.Taclets.Remaining.DynamicCube.StorageOps
@@ -121,6 +122,10 @@ macro "dc_walk" : tactic => `(tactic| repeat dc_step)
 /-- The indices the four functions write. -/
 def n0 : PrimTy.uint.Denote := ⟨0, by decide⟩
 def n1 : PrimTy.uint.Denote := ⟨1, by decide⟩
+
+/-- The storage cubes of the four functions. -/
+theorem hD : Solkey.Taclets.NestedArrays.rootType "dfd" = some Cube := rfl
+theorem hT : Solkey.Taclets.NestedArrays.rootType "dfdTarget" = some Cube := rfl
 
 /-- A leaf as a run from any storage, memory and locals. -/
 theorem valid_of_run {φ : Fml C []} (h : ∀ st M ℓ, Run st M ℓ φ) : φ.Valid := fun σ =>
