@@ -665,6 +665,7 @@ import Solidity.Taclets.Calls.Settled
 import Solidity.Taclets.EvaluationOrder.Report
 import Solidity.Taclets.EvaluationOrder.Settled
 import Solidity.Taclets.Expressions.Report
+import Solidity.Taclets.Expressions.Settled
 import Solidity.Taclets.Loops.Report
 import Solidity.Taclets.Memory.Report
 import Solidity.Taclets.Modifiers.Report
@@ -675,15 +676,13 @@ import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.Remaining.ComposedCallReceiver
 import Solidity.Taclets.Remaining.Cube
 import Solidity.Taclets.Remaining.Cube.Examples
-import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
 import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Remaining.StorageArrayCopies.Checks
 import Solidity.Taclets.Remaining.StorageArrayPushes
-import Solidity.Taclets.Remaining.ZeroPowerRefuted
-import Solidity.Taclets.Storage.DerivedSpec
 import Solidity.Taclets.Storage.Report
+import Solidity.Taclets.Storage.Settled
 import Solidity.Taclets.StorageArrays.Report
 import Solidity.Theory.Progress.Program
 import Solidity.Tools.DiffTest
