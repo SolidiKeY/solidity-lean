@@ -49,23 +49,23 @@ local macro "head_facts" : tactic => `(tactic| (
   all_goals (try intros)))
 
 /-- The body preserves the invariant where it does not `continue`. -/
-theorem doWhileContinue_preserved : leafOf% leaf1 doWhileContinue := by
+theorem doWhileContinue_preserved : residual% leaf1 doWhileContinue := by
   head_facts
   rw [if_pos (by omega), if_pos (by omega)]
   rfl
 
 /-- It does not `continue` past the first turn: `i + 1 == 1` is false. -/
-theorem doWhileContinue_continues : leafOf% leaf2 doWhileContinue := by
+theorem doWhileContinue_continues : residual% leaf2 doWhileContinue := by
   head_facts
   sol_close_finish
 
 /-- At the exit `s == n - 1`. -/
-theorem doWhileContinue_sum : leafOf% leaf3 doWhileContinue := by
+theorem doWhileContinue_sum : residual% leaf3 doWhileContinue := by
   head_facts
   sol_close_finish
 
 /-- At the exit `i == n`. -/
-theorem doWhileContinue_exit : leafOf% leaf4 doWhileContinue := by
+theorem doWhileContinue_exit : residual% leaf4 doWhileContinue := by
   head_facts
   sol_close_finish
 

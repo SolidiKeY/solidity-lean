@@ -1,7 +1,7 @@
 import Solidity.Taclets.Remaining.LoopsDoWhile
+import Solidity.Taclets.Remaining.LoopsReturn
 import Solidity.Taclets.Remaining.LoopsUnwound.Continue
 import Solidity.Taclets.Remaining.LoopsUnwound.Kept
-import Solidity.Taclets.Remaining.LoopsUnwound.Return
 import Solidity.Taclets.Remaining.LoopsUnwound.Settled
 
 /-!
@@ -20,8 +20,8 @@ The obligations stay pending until a rule that unwinds is registered: no `f.prov
 | `invariantDoWhileBreakInFirstIteration` | 1 | `unwind 0` | `doWhileBreak_proved` |
 | `invariantDoWhileContinueInFirstIteration` | 1 | `I && !first` | `doWhileContinue_proved` |
 | `invariantDoWhileReturn` | 3 | `unwind 0` | `doWhileReturn_proved` |
-| `invariantReturnLeavesLoop` | 4 | `unwind 0` | `returnLeavesLoop_proved` |
-| `invariantReturnFromNestedLoop` | 2, and 2 of each inner loop | `unwind 0` | `returnFromNestedLoop_proved` |
+| `invariantReturnLeavesLoop` | 4 | `unwind 0` | `LoopsReturn.returnLeavesLoopUnwound_proved` |
+| `invariantReturnFromNestedLoop` | 2, and 2 of each inner loop | `unwind 0` | `LoopsReturn.returnFromNestedLoopUnwound_proved` |
 | `invariantCalleeModifierWritesMemory` | 1 | `unwind 0` | `calleeModifierWritesMemory_proved` |
 | `invariantCalleeModifierReadsMemory` | 2 | `unwind 0` | `calleeModifierReadsMemory_proved` |
 | `invariantInModifier` | 5 | `unwind 0` | `inModifier_proved` |
@@ -41,13 +41,13 @@ open scoped Scoped
 /-- **The eleven formulas with their loops unwound are derived.** -/
 theorem derived :
     (⊢ LoopsDoWhile.exitsAtBound) ∧ (⊢ LoopsDoWhile.counter) ∧ (⊢ conditionReadsBodyFlag) ∧
-      (⊢ doWhileBreak) ∧ (⊢ doWhileContinue) ∧ (⊢ doWhileReturn) ∧ (⊢ returnLeavesLoop) ∧
-      (⊢ returnFromNestedLoop) ∧ (⊢ calleeModifierWritesMemory) ∧
-      (⊢ calleeModifierReadsMemory) ∧ (⊢ inModifier) :=
+      (⊢ doWhileBreak) ∧ (⊢ doWhileContinue) ∧ (⊢ doWhileReturn) ∧
+      (⊢ LoopsReturn.returnLeavesLoopUnwound) ∧ (⊢ LoopsReturn.returnFromNestedLoopUnwound) ∧
+      (⊢ calleeModifierWritesMemory) ∧ (⊢ calleeModifierReadsMemory) ∧ (⊢ inModifier) :=
   ⟨LoopsDoWhile.exitsAtBound_proved, LoopsDoWhile.counter_proved, conditionReadsBodyFlag_proved,
-    doWhileBreak_proved, doWhileContinue_proved, doWhileReturn_proved, returnLeavesLoop_proved,
-    returnFromNestedLoop_proved, calleeModifierWritesMemory_proved,
-    calleeModifierReadsMemory_proved, inModifier_proved⟩
+    doWhileBreak_proved, doWhileContinue_proved, doWhileReturn_proved,
+    LoopsReturn.returnLeavesLoopUnwound_proved, LoopsReturn.returnFromNestedLoopUnwound_proved,
+    calleeModifierWritesMemory_proved, calleeModifierReadsMemory_proved, inModifier_proved⟩
 
 /-- info: 'Solidity.Taclets.Remaining.LoopsUnwound.derived' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms derived

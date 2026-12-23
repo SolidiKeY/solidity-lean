@@ -4738,10 +4738,11 @@ import Solidity.Taclets.Remaining.LoopsDoWhileJumps
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Leaves
 import Solidity.Taclets.Remaining.LoopsModifiers
 import Solidity.Taclets.Remaining.LoopsModifiers.Unwound
+import Solidity.Taclets.Remaining.LoopsReturn
+import Solidity.Taclets.Remaining.LoopsReturn.Instance
 import Solidity.Taclets.Remaining.LoopsUnwound
 import Solidity.Taclets.Remaining.LoopsUnwound.Continue
 import Solidity.Taclets.Remaining.LoopsUnwound.Kept
-import Solidity.Taclets.Remaining.LoopsUnwound.Return
 import Solidity.Taclets.Remaining.LoopsUnwound.Settled
 import Solidity.Taclets.Remaining.LoopsUnwound.Turns
 import Solidity.Taclets.Remaining.MemoryPending
