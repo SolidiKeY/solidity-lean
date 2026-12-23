@@ -62,7 +62,6 @@ import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
-import Solidity.Calculus.Sum.Formula
 import Solidity.Calculus.Sum.Rules
 import Solidity.Calculus.SurfaceRevert
 import Solidity.Calculus.SymexFragment
@@ -190,6 +189,7 @@ import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.SumInvariants
+import Solidity.Goals.TokenSpecs
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.LeanInventory.Sound
 import Solidity.Roadmap.Controls

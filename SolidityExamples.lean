@@ -522,6 +522,7 @@ import Solidity.Examples.Goals.StructuralTotalWide
 import Solidity.Examples.Goals.SumInvariants
 import Solidity.Examples.Goals.TacletShapesAgree
 import Solidity.Examples.Goals.Taclets
+import Solidity.Examples.Goals.TokenSpecs
 import Solidity.Examples.Goals.Total
 import Solidity.Examples.Goals.TotalSpecs
 import Solidity.Examples.Goals.TotalWide
@@ -1244,6 +1245,7 @@ import Solidity.Examples.Tactics.UpdRulesScoped
 import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
+import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.Tools
 import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Mutual
