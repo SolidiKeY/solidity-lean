@@ -53,6 +53,7 @@ unsupported storageRecursiveCopyIntoOwnChildIndex
 unsupported storageRecursiveCopyIntoOwnChildMember
 unsupported storageRecursiveCopyIntoOwnChildPush
 unsupported storageRecursiveCopyIntoOwnChildUnlessApart
+pending:
 -/
 #guard_msgs in
 #solkey_obligations Solkey.Taclets.StorageArrays
