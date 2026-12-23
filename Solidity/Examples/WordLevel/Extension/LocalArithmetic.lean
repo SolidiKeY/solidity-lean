@@ -5,7 +5,6 @@ namespace Solidity.Examples.WordLevel.LocalArithmetic
 
 open Solidity.WordLevel
 
-/-- `uint256` and `int256` operators on raw words: checked, wrapping, failing. -/
 example : evalLocalBin .uint .add rfl 7 9 = some 16 := by decide +kernel
 example : evalLocalBin .uint .add rfl (2 ^ 256 - 1) 1 = none := by decide +kernel
 example : evalLocalBin .uint .sub rfl 0 1 = none := by decide +kernel
@@ -20,7 +19,6 @@ example : evalLocalBin .int .div rfl (2 ^ 255) (2 ^ 256 - 1) = none := by decide
 example : evalLocalNeg 1 = some (2 ^ 256 - 1) := by decide +kernel
 example : evalLocalNeg (2 ^ 255) = none := by decide +kernel
 
-/-- For every `uint256` `a > 0`: `(2^256 - a) + a` overflows; unchecked it is `0`. -/
 example (a : Nat) (hA : a < 2 ^ 256) (h : 0 < a) :
     evalLocalBin .uint .add rfl (2 ^ 256 - a) a = none ∧
       evalLocalBin .uint .addW rfl (2 ^ 256 - a) a = some 0 := by
