@@ -1971,6 +1971,7 @@ import Solidity.Calculus.LexDiamond
 import Solidity.Calculus.LexVariant
 import Solidity.Calculus.LexVariantSound
 import Solidity.Calculus.Lifetime
+import Solidity.Calculus.LifetimeMachine
 import Solidity.Calculus.LiftTotality
 import Solidity.Calculus.LinearCountermodel
 import Solidity.Calculus.LinearDecision
@@ -2228,6 +2229,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistArithmeticConditional
 import Solidity.Correctness.Elab.KnotStable.HoistArrayConditional
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistBranchConditional
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Reached
 import Solidity.Correctness.Elab.KnotStable.HoistBytesIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistBytesPrefixConditional
 import Solidity.Correctness.Elab.KnotStable.HoistBytesTupleIndexRefusal
@@ -2265,6 +2269,8 @@ import Solidity.Correctness.Elab.KnotStable.ShortCircuitPotential
 import Solidity.Correctness.Elab.KnotStable.SignedCompoundBudgets
 import Solidity.Correctness.Elab.KnotStable.StmtArmConditional
 import Solidity.Correctness.Elab.KnotStable.StmtConditional
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases
+import Solidity.Correctness.Elab.KnotStable.StmtDecreases.Certificate
 import Solidity.Correctness.Elab.KnotStable.StmtLoopConditional
 import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTraceExistence
@@ -3568,6 +3574,7 @@ import Solidity.Goals.LoweringSession
 import Solidity.Goals.LoweringSessionV2
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.LoweringUncheckedEntryV2
+import Solidity.Goals.MachineSpecs
 import Solidity.Goals.OffCriticalPath
 import Solidity.Goals.OpcodeEvalUniversal
 import Solidity.Goals.Optimized
@@ -4126,6 +4133,9 @@ import Solidity.Lowering.V08.WorldContextComposition
 import Solidity.Lowering.V08.WorldImage
 import Solidity.Lowering.V08.WorldImageAccess
 import Solidity.Lowering.V08.WorldReset
+import Solidity.MachineSpec.Basic
+import Solidity.MachineSpec.Exact
+import Solidity.MachineSpec.Lifetime
 import Solidity.Optimizer.CSE
 import Solidity.Optimizer.ConstFold
 import Solidity.Optimizer.DeadCode
@@ -4700,6 +4710,7 @@ import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
 import Solidity.Taclets.NestedArrays.Derived
 import Solidity.Taclets.NestedArrays.Report
+import Solidity.Taclets.NestedArrays.Settled
 import Solidity.Taclets.Payments.Derived
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
@@ -4750,6 +4761,8 @@ import Solidity.Taclets.Remaining.LoopsModifiers
 import Solidity.Taclets.Remaining.LoopsModifiers.Unwound
 import Solidity.Taclets.Remaining.LoopsReturn
 import Solidity.Taclets.Remaining.LoopsReturn.Instance
+import Solidity.Taclets.Remaining.LoopsSpecPrefix
+import Solidity.Taclets.Remaining.LoopsSpecPrefix.Read
 import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Remaining.StorageArrayPushes
@@ -4771,6 +4784,7 @@ import Solidity.Taclets.StorageArrays.Derived4
 import Solidity.Taclets.StorageArrays.Derived5
 import Solidity.Taclets.StorageArrays.DerivedSlow
 import Solidity.Taclets.StorageArrays.Report
+import Solidity.Taclets.StorageArrays.Settled
 import Solidity.Theorems
 import Solidity.Theory.Bridge.Denote
 import Solidity.Theory.CallerModel.Static
@@ -4797,6 +4811,10 @@ import Solidity.Theory.Typed.Obs
 import Solidity.Theory.Typed.Obs.Ops
 import Solidity.Theory.Typed.Obs.Paths
 import Solidity.Theory.Typed.Obs.Values
+import Solidity.TokenSpec.Clauses
+import Solidity.TokenSpec.Conservation
+import Solidity.TokenSpec.Obligation
+import Solidity.TokenSpec.Translate
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.Common
 import Solidity.Tools.CompleteVerification
