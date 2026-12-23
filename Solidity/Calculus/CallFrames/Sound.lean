@@ -19,6 +19,52 @@ variable {C : Contract} {ps : Ctx}
 
 variable {σ₀ : State C ps}
 
+section Loop
+
+variable {A : List (Sym C ps)} {R : Option (List (Sym C ps))} {Γ : Ctx} {σ : State C Γ}
+  {α : AbsEnv C ps Γ}
+
+/-- A loop followed, given its body. -/
+theorem loop_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) {Γ₁ : Ctx} (a : LoopAnn C Γ)
+    (c : Val C Γ .bool) (body : Prog C Γ Γ₁)
+    (ih : ∀ {α : AbsEnv C ps Γ} {β : AbsEnv C ps Γ₁}, Prog.flow A R body α = some β →
+      ∀ {τ : State C Γ} {o : Out C τ.H Γ₁}, Sync σ₀ τ → Agree σ₀ Γ α τ.env →
+      Prog.run τ body = .ok o → Kept (shapesOf σ₀ A) τ o.st ∧ Agree σ₀ Γ₁ β o.st.env)
+    {β : AbsEnv C ps (Γ)} (hf : Stmt.flow A R (.loop a c body) α = some β)
+    {o : Out C σ.H (Γ)} (h : Stmt.run σ (.loop a c body) = .ok o) :
+    Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ (Γ) β o.st.env := by
+  obtain ⟨hc, hf⟩ := check_some hf
+  rw [Bool.and_eq_true] at hc
+  obtain ⟨β', hb, hf⟩ := Option.bind_eq_some_iff.1 hf
+  obtain ⟨hle, hf⟩ := check_some hf
+  cases hf
+  change TLoop.run (fun o : Out C σ.H _ => (body.runR o.st).map
+      fun o' => ⟨o'.st.drop body.ext, o.ext.trans o'.ext⟩) (fun o => c.evalT o.st)
+      ⟨σ, List.prefix_refl _⟩ = .ok o at h
+  refine TLoop.run_induct
+    (P := fun a : Out C σ.H _ => Kept (shapesOf σ₀ A) σ a.st ∧ Agree σ₀ Γ _ a.st.env)
+    (Q := fun r => ∀ o, r = .ok o → Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ Γ _ o.st.env)
+    ⟨.same rfl rfl rfl rfl, Agree.le Γ hc.1 ha⟩ (fun a hP => ?_) (fun _ h => by cases h) o h
+  unfold TLoop.step
+  dsimp only
+  cases c.evalT a.st with
+  | error => dsimp only; intro _ h; cases h
+  | ok v =>
+    cases v with
+    | false => dsimp only; intro _ h; cases h; exact hP
+    | true =>
+      dsimp only
+      cases hr : (body.runR a.st).map
+          (fun o' => (⟨o'.st.drop body.ext, a.ext.trans o'.ext⟩ : Out C σ.H _)) with
+      | error => dsimp only; intro _ h; cases h
+      | ok a' =>
+        dsimp only
+        obtain ⟨o', hr', rfl⟩ := tmap_ok_inv hr
+        obtain ⟨hk, hag⟩ := ih hb (hP.1.sync hs) hP.2 hr'
+        exact ⟨hP.1.trans (hk.envR _), Agree.le Γ hle (hag.drop body.ext)⟩
+
+end Loop
+
 mutual
 
 /-- **A followed statement is framed** by the locations `A`, and leaves the
