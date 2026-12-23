@@ -326,6 +326,10 @@ theorem withEnv {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) (e
   obtain ⟨st, hp, e', rfl, hs, hm⟩ := h
   exact ⟨st, hp, e, rfl, hs, hm⟩
 
+/-- Nor at the start. -/
+theorem envL {σ : State C Γ} {τ : State C Δ} (e : TEnv C σ.H Ε)
+    (h : Keeps σ₀ F (σ.withEnv e) τ) : Keeps σ₀ F σ τ := h
+
 /-- A storage write kept to `F`: `bank.balances[i] = 0;`. -/
 theorem withStorage (σ : State C Γ) {st : Storage C} (h : KeptSt σ₀ F σ.storage st) :
     Keeps σ₀ F σ (σ.withStorage st) := ⟨st, σ.heap, σ.env, rfl, h, KeptMem.refl _⟩
@@ -337,6 +341,19 @@ theorem withHeap (σ : State C Γ) {hp : Heap σ.H} (h : KeptMem σ₀ F σ.heap
 /-- A write to a local: `i = i + 1;`. -/
 theorem env (σ : State C Γ) (e : TEnv C σ.H Δ) : Keeps σ₀ F σ (σ.withEnv e) :=
   (refl σ).withEnv e
+
+/-- A run that changes locals only. -/
+theorem ofView {σ : State C Γ} {τ : State C Δ} (h : TGFrame .view σ τ) : Keeps σ₀ F σ τ := by
+  obtain ⟨st, H, hp, e, net, sb, tx⟩ := τ
+  obtain ⟨hH, hhp, hsb, htx, hk⟩ := h
+  have hk' : st = σ.storage ∧ net = σ.net := hk (by decide)
+  have hsb' : sb = σ.selfBalance := hsb (by decide)
+  clear hk hsb
+  dsimp only at hH hhp htx
+  subst hH htx hsb'
+  obtain ⟨rfl, rfl⟩ := hk'
+  cases hhp
+  exact ⟨σ.storage, σ.heap, e, rfl, KeptSt.refl _, KeptMem.refl _⟩
 
 /-- No object is allocated. -/
 theorem heq_H {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) : τ.H = σ.H := by
