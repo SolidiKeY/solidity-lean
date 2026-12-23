@@ -321,6 +321,7 @@ ElabTotal.HoistSliceCopyEntry	647611	c06a57018b78f631
 ElabTotal.HoistSliceIndexEntry	49677	c06a57018b78f631
 ElabTotal.HoistViewCongruence	5202	c06a57018b78f631
 ElabTotal.KnotEdges	29146	c06a57018b78f631
+ElabTotal.KnotStableAssembly	26915	c06a57018b78f631
 ElabTotal.KnotStableHoist	42947	c06a57018b78f631
 ElabTotal.MeasureV3	43837	c06a57018b78f631
 ElabTotal.MeasureV3.StatementChildren	2634	c06a57018b78f631
@@ -390,7 +391,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	47306	c06a57018b78f631
+Goals.OffCriticalPath	47319	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -415,7 +416,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13550	c06a57018b78f631
+Goals.VerifierPackageIndependent	13552	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
