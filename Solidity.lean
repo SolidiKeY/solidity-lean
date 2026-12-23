@@ -1972,6 +1972,7 @@ import Solidity.Calculus.LoopFrames.Keeps
 import Solidity.Calculus.LoopFrames.Locations
 import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs
+import Solidity.Calculus.LoopFrames.Writes
 import Solidity.Calculus.LoopInvariantWk
 import Solidity.Calculus.Lower
 import Solidity.Calculus.LowerRun
