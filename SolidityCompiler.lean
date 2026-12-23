@@ -678,6 +678,7 @@ import Solidity.Taclets.Remaining.ComposedCallReceiver
 import Solidity.Taclets.Remaining.Cube
 import Solidity.Taclets.Remaining.Cube.Examples
 import Solidity.Taclets.Remaining.ExpressionsBounds
+import Solidity.Taclets.Remaining.FixedMatrix.Checks
 import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.Storage.DerivedSpec
