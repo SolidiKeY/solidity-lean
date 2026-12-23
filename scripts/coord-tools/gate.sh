@@ -5,6 +5,14 @@ usage() { echo "usage: gate.sh per-file FILE... | touched | checkpoint | full" >
 mode=$1; shift
 case "$mode" in per-file) [ $# -gt 0 ] || usage;; touched|checkpoint|full) [ $# -eq 0 ] || usage;; *) usage;; esac
 root=$(git rev-parse --show-toplevel) || exit 2
+# Every Lake call below uses a private copy of Lake's artifact cache: Lake rewrites a shared
+# artifact in place, which kills a Lean process that has it mapped (H12608). The session owns
+# the copy and removes it when this script ends. A tree without a lakefile has nothing to build.
+isolate=scripts/coord-tools/lake-cache-isolate.py
+if [ -f "$root/lakefile.toml" ] && [ -z "${LAKE_CACHE_ISOLATION:-}" ]; then
+  exec python3 -B "$root/$isolate" session -- bash "${BASH_SOURCE[0]}" "$mode" "$@"
+fi
+lake_session=${LAKE_CACHE_ISOLATION:-}; unset LAKE_CACHE_ISOLATION
 # Opt-in heartbeat ratchet (H1076); unset so the test gates of checks-fast do not inherit it.
 heartbeats=${GATE_HEARTBEATS:-0}; unset GATE_HEARTBEATS
 # Opt-in oracle ratchet (or1-oracle-ratchet); unset for the same reason.
@@ -31,12 +39,22 @@ process_event() {
   printf '%s\0' "$1" "${index:-0}" "${name:-}" "${attempt:-}" "$2" "${EPOCHREALTIME:-unknown}" "${cmd:-}" >> "$logs/process-stages.nul" || :
 }
 failed=0; index=0
+# isolated OPTIONS COMMAND...: OPTIONS name what COMMAND builds ("" for a plain `lake build`
+# or `lake lean`, which say so themselves). gates.tsv records COMMAND alone.
+isolated() {
+  local options=$1; shift
+  if [ -z "$lake_session" ]; then "$@"; return; fi
+  # shellcheck disable=SC2086
+  LAKE_CACHE_ISOLATION=$lake_session python3 -B "$isolate" step $options -- "$@"
+}
 run_gate() {
   local name=$1; shift
+  local runner=()
+  if [ "$1" = isolated ]; then runner=(isolated "$2"); shift 2; fi
   index=$((index+1)); local log="$logs/$index.log" start end seconds status cmd attempt=1 command_status
   printf -v cmd "%q " "$@"; start=$(date +%s)
   process_event start ""
-  if "$@" >"$log" 2>&1; then
+  if "${runner[@]}" "$@" >"$log" 2>&1; then
     process_event end 0
     status=PASS
   else
@@ -53,7 +71,7 @@ run_gate() {
           fi
           echo "RETRY-SIGBUS $name" | tee -a "$log"
           attempt=2; process_event start ""
-          if "$@" >>"$log" 2>&1; then
+          if "${runner[@]}" "$@" >>"$log" 2>&1; then
             process_event end 0; status=PASS
           else
             command_status=$?; process_event end "$command_status"
@@ -152,13 +170,13 @@ PY
   [ -n "$targets" ] || return 0
   if [ "$heartbeats" = 1 ] && [ "$mode" = touched ]; then
     # The same build; each module Lean compiles also records its heartbeats.
-    LEAN_NUM_THREADS=1 python3 -B scripts/heartbeats/library/ratchet.py build "$logs/heartbeats" $targets
+    LAKE_CACHE_ISOLATION=$lake_session LEAN_NUM_THREADS=1 python3 -B scripts/heartbeats/library/ratchet.py build "$logs/heartbeats" $targets
   else
-    LEAN_NUM_THREADS=1 lake build $targets
+    LEAN_NUM_THREADS=1 isolated "" lake build $targets
   fi
 }
 if [ "$mode" = per-file ]; then
-  for file in "${files[@]}"; do run_gate "lean:$file" lake lean "$file" -- --tstack=131072; done
+  for file in "${files[@]}"; do run_gate "lean:$file" isolated "" lake lean "$file" -- --tstack=131072; done
 else
   # Merge pre-gates use touched mode: reject the prospective tree before builds.
   run_gate layers node scripts/check-layers.mjs
@@ -189,51 +207,51 @@ else
   run_gate build-touched build_touched
   if [ -d Solidity/Goals ] && [ "$failed" -eq 0 ]; then
     stub_slow=0; [ "$mode" != full ] || stub_slow=1  # H109: only full builds the slow examples
-    run_gate stub-closure env STUB_SLOW="$stub_slow" node scripts/coord-tools/statement-first.mjs closure
+    run_gate stub-closure isolated --stubs env STUB_SLOW="$stub_slow" node scripts/coord-tools/statement-first.mjs closure
   fi
   # A factory task step's done test: its target is proved (GATE_TASK_GOAL, set for task lanes).
   if [ "$mode" = touched ] && [ -n "${GATE_TASK_GOAL:-}" ] && [ "$failed" -eq 0 ]; then
-    run_gate task-goal bash scripts/coord-tools/task-gate.sh goal
+    run_gate task-goal isolated --task-goal bash scripts/coord-tools/task-gate.sh goal
   fi
   # Checking-speed ratchet (scripts/heartbeats/library/ratchet.py), opt-in: the factory sets
   # it. Fails when a rebuilt module exceeds its heartbeat baseline by more than the tolerance.
   if [ "$heartbeats" = 1 ] && [ "$mode" = touched ] && [ "$failed" -eq 0 ]; then
-    run_gate heartbeats python3 -B scripts/heartbeats/library/ratchet.py check "$logs/heartbeats"
+    LAKE_CACHE_ISOLATION=$lake_session run_gate heartbeats python3 -B scripts/heartbeats/library/ratchet.py check "$logs/heartbeats"
   fi
   # Statement-level duplicates and changes (scripts/decl-index/decl_index.py), opt-in because
   # a checkpoint indexes the whole library (about 4 min, 5 GB): the factory sets it.
   if [ "${GATE_DECL_INDEX:-0}" = 1 ] && [ "$mode" = touched ] && [ "$failed" -eq 0 ]; then
-    run_gate decl-index python3 -B scripts/decl-index/decl_index.py gate touched
+    run_gate decl-index isolated --changed python3 -B scripts/decl-index/decl_index.py gate touched
   fi
   # Oracle ratchet (or1-oracle-ratchet), opt-in: solc/EVM and semanticTests vs the committed baseline.
-  if [ "$oracle" = 1 ]; then run_gate oracle env GATE_ORACLE=1 bash scripts/oracle-ratchet/gate.sh; fi
+  if [ "$oracle" = 1 ]; then run_gate oracle isolated "--target Solidity.Goals.OracleRatchetGated --target Solidity.Tools.Upstream" env GATE_ORACLE=1 bash scripts/oracle-ratchet/gate.sh; fi
   if [ "$mode" != touched ]; then
     if [ "$mode" = full ]; then
       # H134: each slow example under its own 600 s one-core budget, as in CI
       # (after the libraries it imports); run-lean.sh then finds them built.
-      run_gate library lake build Solidity SolidityExamples SolidityControls
+      run_gate library isolated "" lake build Solidity SolidityExamples SolidityControls
       if [ "${GATE_DECL_INDEX:-0}" = 1 ] && [ "$failed" -eq 0 ]; then
-        run_gate decl-index python3 -B scripts/decl-index/decl_index.py gate full
+        run_gate decl-index isolated "--target Solidity" python3 -B scripts/decl-index/decl_index.py gate full
       fi
-      run_gate slow-examples bash scripts/ci/build-slow-examples.sh
-      run_gate run-lean bash run-lean.sh
+      run_gate slow-examples isolated "--target SoliditySlowExamples --target hbcollect" bash scripts/ci/build-slow-examples.sh
+      run_gate run-lean isolated "--defaults --target SolkeyTestSuite --target SoliditySlowExamples" bash run-lean.sh
     else
       # A checkpoint builds the library alone; a lane touching the core also
       # builds the examples and the TestSuite (`docs/contributing.md`).
       # A verifier-only change (build-touched wrote core.split) builds the verifier roots.
       if [ -s "$logs/core.split" ]; then
-        run_gate library lake build +SolidityVerifier
+        run_gate library isolated "" lake build +SolidityVerifier
       else
-        run_gate library lake build Solidity
+        run_gate library isolated "" lake build Solidity
       fi
       if [ "${GATE_DECL_INDEX:-0}" = 1 ] && [ "$failed" -eq 0 ]; then
-        run_gate decl-index python3 -B scripts/decl-index/decl_index.py gate checkpoint
+        run_gate decl-index isolated "--target Solidity" python3 -B scripts/decl-index/decl_index.py gate checkpoint
       fi
       if [ -s "$logs/core" ] || [ "${GATE_EXAMPLES:-0}" = 1 ]; then
         if [ -s "$logs/core.split" ]; then
-          run_gate examples lake build +SolidityVerifierExamples SolkeyTestSuite
+          run_gate examples isolated "" lake build +SolidityVerifierExamples SolkeyTestSuite
         else
-          run_gate examples lake build SolidityExamples SolkeyTestSuite
+          run_gate examples isolated "" lake build SolidityExamples SolkeyTestSuite
         fi
       fi
     fi
@@ -243,7 +261,7 @@ else
   fi
   if [ "$mode" = full ]; then
     run_gate testsuite bash scripts/check-testsuite.sh
-    run_gate corpus bash scripts/check-corpus.sh
+    run_gate corpus isolated "--target SolidityCorpus" bash scripts/check-corpus.sh
     run_gate automatic-strict node scripts/check-automatic.mjs --strict
   fi
 fi
