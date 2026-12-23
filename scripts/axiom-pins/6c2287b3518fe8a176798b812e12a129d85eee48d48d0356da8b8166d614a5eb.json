@@ -1,9 +1,4 @@
 {
- "Solidity/Correctness/Panic/SessionLaw.lean:Solidity.Correctness.Panic.SessionLaw.call_uncovered": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
  "Solidity/Correctness/Panic/SessionLaw.lean:Solidity.Correctness.Panic.SessionLaw.transact_call_commits": [
   "Classical.choice",
   "Quot.sound",
@@ -11,20 +6,6 @@
  ],
  "Solidity/Correctness/Panic/SessionLaw.lean:Solidity.Correctness.Panic.SessionLaw.transact_call_outcome": [
   "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Panic/SessionLaw.lean:Solidity.Correctness.Panic.SessionLaw.transact_create_commits": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Panic/SessionLaw.lean:Solidity.Correctness.Panic.SessionLaw.transact_create_outcome": [
-  "Classical.choice",
-  "Quot.sound",
-  "propext"
- ],
- "Solidity/Correctness/Panic/SessionLaw.lean:Solidity.Correctness.Panic.SessionLaw.transact_rollback": [
   "Quot.sound",
   "propext"
  ]

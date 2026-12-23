@@ -275,18 +275,6 @@ theorem call_ok {w next : World contracts} {k : K} {r : Handle k}
     cases h : w.storage? r <;> rw [h] at hs <;> cases hs
     rfl
 
-/-- A halt of the body, once entered, is the frame's failure, unchanged. -/
-theorem call_body_error {w : World contracts} {k : K} {r : Handle k}
-    {entry : Entry (contracts k) α} {ctx : Context} {st : Storage (contracts k)}
-    {σ : State (contracts k) []} {halt : Halt Raised}
-    (open_ : (w.isLibrary k || (ctx.isStatic && !(emptyBody entry.body))) = false)
-    (stored : w.storage? r = some st) (entered : w.enter r.address ctx st entry.payable = .ok σ)
-    (failed : Run.program entry.body σ = .error halt) :
-    call w r entry ctx = .error (.body halt) := by
-  unfold call
-  simp only [open_, stored, entered, failed, TRes.ofOpt, outer, inner, Except.mapError, bind,
-    Except.bind, Bool.false_eq_true, if_false]
-
 /-- **A successful transaction commits the runner's final state**, with the
 transaction-local cells reset, and returns what the decoder reads there. -/
 theorem transact_call_commits {w : World contracts} {k : K} {r : Handle k}
@@ -339,14 +327,6 @@ theorem call_uncovered {w : World contracts} {k : K} {r : Handle k}
       cases eq
       exact ⟨σ, o, inner_ok.1 ran, h⟩
     · cases halted
-
-/-- An entry whose decoder never halts with `THalt.panic` is always covered. -/
-theorem call_covered {w : World contracts} {k : K} {r : Handle k}
-    {entry : Entry (contracts k) α} {ctx : Context}
-    (coded : ∀ σ, entry.result σ ≠ .error .panic) : covered (call w r entry ctx) = true := by
-  cases h : covered (call w r entry ctx) with
-  | true => rfl
-  | false => obtain ⟨_, o, _, bad⟩ := call_uncovered h; exact (coded _ bad).elim
 
 /-- **Every completed covered transaction has exactly one outcome.** -/
 theorem transact_call_outcome {w : World contracts} {k : K} {r : Handle k}
