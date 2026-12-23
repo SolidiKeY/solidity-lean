@@ -2117,6 +2117,7 @@ import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values
 import Solidity.Calculus.SpecPredicates.Capture
+import Solidity.Calculus.SpecPredicates.GlobalUpdates
 import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Lemmas
 import Solidity.Calculus.SpecPredicates.Print

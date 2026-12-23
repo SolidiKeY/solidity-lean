@@ -58,6 +58,7 @@ import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
 import Solidity.Calculus.SpecCollections.Definedness
 import Solidity.Calculus.SpecCollections.Print
+import Solidity.Calculus.SpecPredicates.GlobalUpdates
 import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecUnbounded
