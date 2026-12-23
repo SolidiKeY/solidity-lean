@@ -24,7 +24,7 @@ test('retained Simple discovery authenticates identity and closure before select
   const fragmentBytes = fs.readFileSync(fragmentFile), catalogBytes = fs.readFileSync(catalogFile);
   function positive() {
     const discovery = W.discoverWorkloads(root, perf);
-    assert.equal(discovery.baseline.inputs.length, 153);
+    assert.equal(discovery.baseline.inputs.length, 152);
     assert.equal(W.selectWorkloads(discovery, input)[0].input, input);
     return discovery;
   }

@@ -14,7 +14,7 @@ DirectRuntime	14931	c06a57018b78f631
 Elementary	47919	c06a57018b78f631
 EntryReturn	5821
 ExecutableGoalBinding	1371
-FastMode.Engine	14831	c06a57018b78f631
+FastMode.Engine	14876	c06a57018b78f631
 FastMode.Meta	20893	c06a57018b78f631
 Goal	6239
 GoalPins	52959
@@ -43,10 +43,14 @@ ProofTree	8669
 QueryArithmetic	1444
 RefuteFirst.All	1	c06a57018b78f631
 RefuteFirst.Core	5375	c06a57018b78f631
+RefuteFirst.Elab	2398	c06a57018b78f631
 RefuteFirst.Gen	7486	c06a57018b78f631
+RefuteFirst.GenSyntax	14759	c06a57018b78f631
 RefuteFirst.GenTest	25848	c06a57018b78f631
-RefuteFirst.SelfTest	7113	c06a57018b78f631
+RefuteFirst.SelfTest	7093	c06a57018b78f631
 RefuteFirst.Statement	23199	c06a57018b78f631
+RefuteFirst.SyntaxTest	11990	c06a57018b78f631
+RefuteFirst.Taclets	7411	c06a57018b78f631
 Run	25381
 Show	3909
 SmtRefute.Leaf	27583	c06a57018b78f631

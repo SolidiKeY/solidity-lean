@@ -3,23 +3,8 @@ import Solidity.Examples.Benchmark.Counter
 import Solidity.Examples.Benchmark.ERC20
 import Solidity.Examples.TotalSpecs.Support
 
-/-!
-# Total specifications of benchmark functions that revert on bad input
-
-`Counter.dec` (`count -= 1;`) reverts at `count == 0`; ERC20's `_burn`
-(`balanceOf[holder] -= amount; totalSupply -= amount;`) where the balance or
-the supply is short; `Coin.mint` (`require(msg.sender == minter);
-balances[receiver] += amount;`) where the caller is not the minter or the
-balance overflows.  Each total specification says: where `requires` holds the
-call returns with `ensures` and the frame, otherwise it reverts.  A caller of
-`dec()` proves the call returns (`decReturns`, the diamond rule) and, at the
-box, owes no `requires` (`decBox`).
-
-`AlwaysReverts`: `dec()` with its body replaced by `revert();` meets `dec`'s
-box contract, proved by the strategy as for the real body (`box_spec`), but
-not its total specification (`not_total`): where `count >= 1` (reached by
-`bump`) the body reverts instead of returning.
--/
+/-! Total specifications of benchmark functions that revert on bad input: where `requires`
+holds the call returns with `ensures` and the frame, otherwise it reverts. -/
 
 namespace Solidity.Examples.TotalSpecs.Benchmarks
 
@@ -106,7 +91,6 @@ end Coin
 
 namespace AlwaysReverts
 
-/-- `Counter` with `dec()`'s body replaced by `revert();`. -/
 def RevCounter : Contract := contract!{
   uint256 count;
   function dec() { revert(); }
