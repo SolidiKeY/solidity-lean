@@ -95,13 +95,13 @@
       "call": {
         "byteOffset": 1532,
         "byteLength": 16,
-        "line": 32,
+        "line": 31,
         "character": 21
       },
       "definition": {
         "byteOffset": 748,
         "byteLength": 16,
-        "line": 20,
+        "line": 19,
         "character": 11
       }
     }

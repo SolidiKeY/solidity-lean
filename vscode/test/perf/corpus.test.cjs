@@ -254,7 +254,7 @@ test('the recorded list agrees with its own Git proof and is not the accepted li
     ['Defi/ERC4626.lean','Swc/WalletOk.lean','Swc/WalletRefundNoSub.lean','Tokens/ERC20.lean','Tokens/SolmateERC20.lean']);
   // The record cannot stand in for the accepted list: current files refuse it.
   assert.throws(()=>validate(old,root,__dirname),/Current bytes differ from corpus revision/);
-  assert.throws(()=>requireOriginals(record));
+  assert.throws(()=>requireOriginals(record),/recorded list is not acceptance evidence/);
   // It needs neither current sources nor fixtures.
   assert.deepEqual(validateRecord(recordTree(t).perf),record);
 });

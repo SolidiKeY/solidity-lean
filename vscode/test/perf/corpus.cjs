@@ -583,6 +583,7 @@ function validateRecord(fixtureRoot,expectedDigest=recordDigest){
   return {record:true,corpusRevision:manifest.corpusRevision,inputs:manifest.inputs.length,exclusions:manifest.exclusions.length};
 }
 function requireOriginals(result){
+  assert.ok(result.record!==true,'The recorded list is not acceptance evidence');
   assert.equal(result.unresolved.length,0,'Original corpus equivalence remains UNVERIFIABLE; reconstruction is not acceptance');
   assert.equal(result.physicalFixtures,result.inputs,'Every original input requires a physical workload');
 }

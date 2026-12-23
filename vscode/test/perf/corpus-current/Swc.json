@@ -363,13 +363,13 @@
       "call": {
         "byteOffset": 1678,
         "byteLength": 8,
-        "line": 45,
+        "line": 44,
         "character": 45
       },
       "definition": {
         "byteOffset": 773,
         "byteLength": 8,
-        "line": 19,
+        "line": 18,
         "character": 11
       }
     }
@@ -418,13 +418,13 @@
       "call": {
         "byteOffset": 1657,
         "byteLength": 8,
-        "line": 44,
+        "line": 43,
         "character": 45
       },
       "definition": {
         "byteOffset": 782,
         "byteLength": 8,
-        "line": 19,
+        "line": 18,
         "character": 11
       }
     }
