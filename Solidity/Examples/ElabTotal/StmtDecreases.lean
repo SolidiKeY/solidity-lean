@@ -1,7 +1,7 @@
 import Solidity.Correctness.Elab.KnotStable.StmtDecreases
 
-/-! `StmtBounds` is satisfiable: the lowering's statement weight meets every
-inequality, so the block, unchecked and checked decreases hold at it with no
+/-! `StmtBounds` is satisfiable: the lowering's statement weight, with every
+request at zero, meets every inequality, so the block, unchecked and checked decreases hold at it with no
 other premise. A constant potential does not. This is not `rankV3`. -/
 namespace Solidity.Examples.ElabTotal.StmtDecreases
 open Semantics ElabV2 ElabAgree.StmtArmConditional ElabAgree.StmtDecreases CalleeKernel
@@ -12,24 +12,23 @@ def weight : Call → ElabScope → Nat
   | _, _ => 0
 
 theorem weight_bounds : StmtBounds weight where
-  child s _ b hb t ht := by
+  block _ _ t ht := by
     have le := (mem_le ht).2.2
-    cases s <;> simp only [RawStmt.blocks, List.mem_cons, List.not_mem_nil, or_false] at hb
-    all_goals
-      rcases hb with rfl | rfl | rfl | rfl <;> simp only [weight, stmtWeight] <;> omega
+    simp only [weight, stmtWeight]
+    omega
   unchecked ss body _ lowered t ht := by
     have le := (mem_le ht).2.2
     have same := uncheckStmts_weight ss body lowered
     simp only [weight, stmtWeight]
     omega
-  checked _ _ _ t ht := by
+  checked _ _ _ _ t ht := by
     have le := (mem_le ht).2.2
     simp only [weight, stmtWeight]
     omega
 
 /-- A potential that ignores its entry pays for no nested statement. -/
 example (n : Nat) (sc : ElabScope) : ¬StmtBounds fun _ _ => n := fun b =>
-  Nat.lt_irrefl _ (b.child (.block [.brk]) sc [.brk] (by simp [RawStmt.blocks]) .brk (by simp))
+  Nat.lt_irrefl _ (b.block [.brk] sc .brk (by simp))
 
 variable (C : Contract) [FreshNames]
 

@@ -12,14 +12,13 @@ open Semantics ElabV2 StmtTraceExistence StmtArmConditional
 
 /-- Inequalities on the potential alone, at the readers production uses. -/
 structure StmtBounds (p : Call → ElabScope → Nat) : Prop where
-  /-- A statement of a nested block is below its parent, at the block's reader. -/
-  child : ∀ s sc, ∀ b ∈ s.blocks, ∀ t ∈ b,
-    p (.stmt t) {sc with top := false} < p (.stmt s) sc
+  /-- A block's statements, at its body reader. -/
+  block : ∀ ss sc, ∀ t ∈ ss, p (.stmt t) {sc with top := false} < p (.stmt (.block ss)) sc
   /-- Unchecked bodies are entered after their pure lowering. -/
   unchecked : ∀ ss body sc, uncheckStmts ss = .ok body → ∀ t ∈ body,
     p (.stmt t) {sc with unchecked := true, top := false} < p (.stmt (.unchecked ss)) sc
-  /-- Checked bodies are entered with their mode recorded. -/
-  checked : ∀ o ss sc, ∀ t ∈ ss,
+  /-- Checked bodies are entered with their mode recorded, unless the nesting is refused. -/
+  checked : ∀ o ss sc, sc.overflow = none ∨ sc.overflow = some o → ∀ t ∈ ss,
     p (.stmt t) {sc with overflow := some o, top := false} < p (.stmt (.checked o ss)) sc
 
 variable (C : Contract)
@@ -56,7 +55,7 @@ theorem block_below (k : DecodeKnot C) (B : DecodeSite → Prop) (ss : List RawS
 theorem block (b : StmtBounds p) (ss : List RawStmt) (sc st memo) :
     StmtSelectedDecreasesAt C p (.block ss) sc st memo :=
   block_below _ _ ss sc st memo fun t ht _ _ =>
-    under_branch rfl rfl rfl (b.child (.block ss) sc ss (by simp [RawStmt.blocks]) t ht)
+    under_branch rfl rfl rfl (b.block ss sc t ht)
 
 /-- `unchecked { ss }`: a refused lowering reaches nothing. -/
 theorem unchecked (b : StmtBounds p) (ss : List RawStmt) (sc st memo) :
@@ -84,12 +83,14 @@ theorem checked (b : StmtBounds p) (o : OFMode) (ss : List RawStmt) (sc st memo)
           (pure (P.flatMap (SStmt.withOF o (sc.selfFrame || sc.retainFailureData))) : ElabM (SProg C)))
       (fun K => by rw [StmtConditional.knotF_checked, mode]; rfl) ?_
     exact .bind (.reader _ (branch_below ss _ st memo fun t ht _ _ =>
-      under_branch rfl rfl rfl (b.checked o ss sc t ht))) fun _ _ _ _ => .const _ sc _ _
+      under_branch rfl rfl rfl (b.checked o ss sc (.inl mode) t ht))) fun _ _ _ _ => .const _ sc _ _
   | some o' =>
     by_cases same : (o' == o) = true
     · exact .transfer (fun K => by rw [StmtConditional.knotF_checked, mode]; simp only [same, if_true])
-        (branch_below ss sc st memo fun t ht _ _ => under_branch rfl rfl rfl
-          (b.child (.checked o ss) sc ss (by simp [RawStmt.blocks]) t ht))
+        (branch_below ss sc st memo fun t ht _ _ => under_branch rfl rfl rfl (by
+          have own : sc.overflow = some o := by rw [mode, eq_of_beq same]
+          have h := b.checked o ss sc (.inr own) t ht
+          rwa [← own] at h))
     · exact .transfer (G := fun _ => throw
           "`checked { … }` and `ignoringOverflow { … }` do not nest in each other")
         (fun K => by rw [StmtConditional.knotF_checked, mode]; simp only [same]; rfl)
