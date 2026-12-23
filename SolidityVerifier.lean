@@ -32,7 +32,7 @@ import Solidity.Calculus.DecisionPartialOrSubComplete
 import Solidity.Calculus.DecisionResidue
 import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
-import Solidity.Calculus.GhostState.Erase
+import Solidity.Calculus.GhostState.Goal
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
 import Solidity.Calculus.LabelledOld.Entry
@@ -43,7 +43,7 @@ import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.LoopFrames.Programs
-import Solidity.Calculus.LoopFrames.Writes
+import Solidity.Calculus.LoopFrames.Run
 import Solidity.Calculus.MemoryLoopReplay
 import Solidity.Calculus.PaymentClose
 import Solidity.Calculus.PaymentConditions
@@ -179,7 +179,6 @@ import Solidity.Goals.EndCleanup
 import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
-import Solidity.Goals.GhostErasure
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
@@ -239,7 +238,9 @@ import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.QuoteMemoV2
+import Solidity.Taclets.Remaining.DynamicCube.PushNested
 import Solidity.Taclets.Remaining.DynamicCube.SharedRows
+import Solidity.Taclets.Remaining.DynamicCube.StorageToMemory
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
 import Solidity.Theory.CallerModel.Static

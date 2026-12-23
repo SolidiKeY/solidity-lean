@@ -144,7 +144,8 @@ or without it: after the facts of a cut that is the program's own assertion on t
 equation that rewrites away the range from which the closer reads that the array has the slot. -/
 def checkParts (φ : Fml C []) : Bool :=
   match φ.toLS true SymS.init with
-  | some l => l.boundsOk && l.parts.all fun ψ => ψ.decideMem || ψ.dropSecond.decideMem
+  | some l => l.boundsOk &&
+    (LFml.parts l).all fun ψ => ψ.decideMem || (LFml.dropSecond ψ).decideMem
   | none => false
 
 theorem checkParts_valid {φ : Fml C []} (h : checkParts φ = true) : Fml.Valid φ := by

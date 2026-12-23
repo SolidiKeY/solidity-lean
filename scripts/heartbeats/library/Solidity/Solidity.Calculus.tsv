@@ -196,8 +196,10 @@ FloorRegion	23448
 Fml	16739
 FunContract	68421
 GhostState.Erase	18643	c06a57018b78f631
+GhostState.Goal	424	c06a57018b78f631
 GhostState.Run	7537	c06a57018b78f631
 GhostState.Source	29083	c06a57018b78f631
+GhostState.SourceErase	25622	c06a57018b78f631
 GhostState.Spec	3902	c06a57018b78f631
 GhostState.Syntax	11518	c06a57018b78f631
 GhostState.Types	13369	c06a57018b78f631
@@ -258,10 +260,11 @@ LinearHypotheses	1169
 LinearSyntax	4467
 Logic	2184
 LoopFrames.Footprint	8134	c06a57018b78f631
-LoopFrames.Keeps	7053	c06a57018b78f631
+LoopFrames.Keeps	7346	c06a57018b78f631
 LoopFrames.Locations	8154	c06a57018b78f631
 LoopFrames.Meaning	9223	c06a57018b78f631
 LoopFrames.Programs	8898	c06a57018b78f631
+LoopFrames.Run	42246	c06a57018b78f631
 LoopFrames.Writes	14033	c06a57018b78f631
 LoopInvariantWk	2027
 Lower	7726

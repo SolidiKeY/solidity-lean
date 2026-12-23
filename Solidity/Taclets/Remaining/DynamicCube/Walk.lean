@@ -3,7 +3,7 @@ import Solidity.Taclets.Remaining.DynamicCube.Step
 import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 
 /-! The walk of a leaf by the step rules of `DynamicCube/Step.lean`, and its rules for
-an array made in memory. -/
+an array made or a cube copied into memory. -/
 
 namespace Solidity.DynamicCube
 
@@ -54,6 +54,16 @@ theorem run_new_cell {h h' : (RefTy.array (.prim .uint)).newArrOk = true}
   run_copy hR hR' (ev_newArr h ha) (ev_newArr h' ha') (CloseS.set_push_here _ _ _)
     (hn _ _ f.1 f.2.1 f.2.2 (fun hi => ⟨M.cp_is _ hR hi, M.cpId_ne _ hR hi⟩) (M.cp_keep _ hR)
       (M.cp_keep_ln _ hR))
+
+/-- `m = r`, a cube out of storage: `m` shows it. -/
+theorem run_copy_cube {hR hR' : (Ty.ref (.array Row)).mapFree = true}
+    {w : (LTy.mem (.array Row)).VDen C} {x x' : Tm C (.mem (.array Row) :: Γ) (.sv Cube)}
+    {v : SVal Cube} {m : Modality} {φ : Fml C (.mem (.array Row) :: Γ)}
+    (hx : Ev st M (ℓ.push w) x fun _ => v) (hx' : Ev st M (ℓ.push w) x' fun _ => v)
+    (hn : ∀ M' m, M'.Shows m v → Run st M' (ℓ.push (some m)) φ) :
+    Run st M (ℓ.push w) (.upd m (.snoc (.snoc .nil (.local .here (.mref (.app2 (.copy hR)
+      (.app0 .memory) x)))) (.memory (.app2 (.copySt hR') (.app0 .memory) x'))) φ) :=
+  run_copy hR hR' hx hx' (CloseS.set_push_here _ _ _) (hn _ _ (M.cp_shows v hR))
 
 /-! ## The walk
 
