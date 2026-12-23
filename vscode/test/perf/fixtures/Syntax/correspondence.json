@@ -12,7 +12,7 @@
  },
  "originalEquivalence": {
   "status": "UNVERIFIABLE",
-  "reason": "No frozen original Solidity bytes or identity mapping supplied; the construct fixtures are verbatim local DSL text in generated envelopes and do not establish historical original-source equivalence. Frontend acceptance or refusal of a construct is a fact about that text under solc 0.8.34, not about the local elaboration."
+  "reason": "Final disposition (H9841, H12464): no authentic original Solidity source of this module is in the record, so original identity stays UNVERIFIABLE (H151). What is accepted is the per-construct coverage: each construct is a verbatim span of the accepted workload or has a verbatim refusal fixture with solc's exact errors. No frozen original Solidity bytes or identity mapping supplied; the construct fixtures are verbatim local DSL text in generated envelopes and do not establish historical original-source equivalence. Frontend acceptance or refusal of a construct is a fact about that text under solc 0.8.34, not about the local elaboration. Evidence-only fixtures (constructCorrespondence.evidenceOnly) are transformed text and count for neither."
  },
  "coverage": {
   "constructs": 55,
@@ -2065,5 +2065,336 @@
     }
    ]
   }
- ]
+ ],
+ "evidenceOnly": {
+  "counted": false,
+  "note": "H12464: the refusal fixture with declared edits of its context, and the frontend verdict on the construct's own text. Evidence only: no entry counts towards coverage, correspondence or acceptance; the verbatim refusal fixture stays the accepted coverage (H9841).",
+  "fixtures": [
+   {
+    "construct": "L34.45",
+    "refusalFixture": "fixtures/Syntax/Line34Member45.sol",
+    "path": "fixtures/Syntax/Line34Member45Evidence.sol",
+    "sha256": "41dee033171974085b287959b0abcc72cfe83604ec13efb73e0a7e3d9759d2ce",
+    "edits": [
+     {
+      "byteOffset": 619,
+      "remove": "owner",
+      "insert": "uint160(address(owner))",
+      "reason": "Converts owner in onlyOwner, which compares it with a uint."
+     },
+     {
+      "byteOffset": 715,
+      "remove": ";",
+      "insert": "",
+      "reason": "Drops the `;` after the if block in inPhase, an empty statement Solidity has no syntax for."
+     }
+    ],
+    "frontend": {
+     "outcome": "refused",
+     "errors": [
+      {
+       "type": "TypeError",
+       "errorCode": "9553",
+       "message": "Invalid type for argument in function call. Invalid implicit conversion from uint256 to address requested.",
+       "byteOffset": 957,
+       "byteLength": 3
+      }
+     ]
+    }
+   },
+   {
+    "construct": "L108",
+    "refusalFixture": "fixtures/Syntax/Line108.sol",
+    "path": "fixtures/Syntax/Line108Evidence.sol",
+    "sha256": "00b7d251786e4101ab6d4db0a7200c6ee230ca97700ebeba79bbe18b2e76508c",
+    "edits": [
+     {
+      "byteOffset": 405,
+      "remove": "",
+      "insert": "struct Pair { uint a; uint b; }\n  ",
+      "reason": "Declares struct Pair, which the module takes from the model's struct table (members a and b, both uint) and never declares in Solidity."
+     }
+    ],
+    "frontend": {
+     "outcome": "accepted"
+    }
+   },
+   {
+    "construct": "L112",
+    "refusalFixture": "fixtures/Syntax/Line112.sol",
+    "path": "fixtures/Syntax/Line112Evidence.sol",
+    "sha256": "91550dfa23f5e6921d1d189a0c222db47078aeb87d23343ea7eb7c0ef72423df",
+    "edits": [
+     {
+      "byteOffset": 405,
+      "remove": "",
+      "insert": "struct Pair { uint a; uint b; }\n  ",
+      "reason": "Declares struct Pair, which the module takes from the model's struct table (members a and b, both uint) and never declares in Solidity."
+     }
+    ],
+    "frontend": {
+     "outcome": "accepted"
+    }
+   },
+   {
+    "construct": "L116",
+    "refusalFixture": "fixtures/Syntax/Line116.sol",
+    "path": "fixtures/Syntax/Line116Evidence.sol",
+    "sha256": "7aba5add24b164a43c5949d0a83cbaec965ce6600dd2bac2fe1052c1b852e7b5",
+    "edits": [
+     {
+      "byteOffset": 384,
+      "remove": "",
+      "insert": "struct Pair { uint a; uint b; }\n  ",
+      "reason": "Declares struct Pair, which the module takes from the model's struct table (members a and b, both uint) and never declares in Solidity."
+     }
+    ],
+    "frontend": {
+     "outcome": "accepted"
+    }
+   },
+   {
+    "construct": "L121",
+    "refusalFixture": "fixtures/Syntax/Line121.sol",
+    "path": "fixtures/Syntax/Line121Evidence.sol",
+    "sha256": "3aa59387888793fd529946d9ccb922b42a96d75ba0ce9a469e56ad85d498c2cd",
+    "edits": [
+     {
+      "byteOffset": 384,
+      "remove": "",
+      "insert": "struct Pair { uint a; uint b; }\n  ",
+      "reason": "Declares struct Pair, which the module takes from the model's struct table (members a and b, both uint) and never declares in Solidity."
+     }
+    ],
+    "frontend": {
+     "outcome": "refused",
+     "errors": [
+      {
+       "type": "TypeError",
+       "errorCode": "9755",
+       "message": "Wrong argument count for struct constructor: 1 arguments given but expected 2.",
+       "byteOffset": 528,
+       "byteLength": 12
+      }
+     ]
+    }
+   },
+   {
+    "construct": "L124",
+    "refusalFixture": "fixtures/Syntax/Line124.sol",
+    "path": "fixtures/Syntax/Line124Evidence.sol",
+    "sha256": "fb525008da67e8d30b788185a66cdd4c7d45396478c8d37dfc17efd2dfbb46d0",
+    "edits": [
+     {
+      "byteOffset": 384,
+      "remove": "",
+      "insert": "struct Pair { uint a; uint b; }\n  ",
+      "reason": "Declares struct Pair, which the module takes from the model's struct table (members a and b, both uint) and never declares in Solidity."
+     }
+    ],
+    "frontend": {
+     "outcome": "refused",
+     "errors": [
+      {
+       "type": "TypeError",
+       "errorCode": "9755",
+       "message": "Wrong argument count for struct constructor: 1 arguments given but expected 2.",
+       "byteOffset": 528,
+       "byteLength": 7
+      }
+     ]
+    }
+   },
+   {
+    "construct": "L135",
+    "refusalFixture": "fixtures/Syntax/Line135.sol",
+    "path": "fixtures/Syntax/Line135Evidence.sol",
+    "sha256": "c4eba7ef72bf4d1aa1e4db8856a470dd19008a08a61f7a942af89453c43b9995",
+    "edits": [
+     {
+      "byteOffset": 592,
+      "remove": "uint",
+      "insert": "address",
+      "reason": "Types the parameter of onlyOwner as the address it is compared with."
+     },
+     {
+      "byteOffset": 715,
+      "remove": ";",
+      "insert": "",
+      "reason": "Drops the `;` after the if block in inPhase, an empty statement Solidity has no syntax for."
+     },
+     {
+      "byteOffset": 777,
+      "remove": "uint",
+      "insert": "address",
+      "reason": "Types the parameter who of pay as the address its call and its event take."
+     },
+     {
+      "byteOffset": 795,
+      "remove": "external",
+      "insert": "public",
+      "reason": "Makes pay callable from inside the contract, as its call here needs."
+     }
+    ],
+    "frontend": {
+     "outcome": "accepted"
+    }
+   },
+   {
+    "construct": "L155",
+    "refusalFixture": "fixtures/Syntax/Line155.sol",
+    "path": "fixtures/Syntax/Line155Evidence.sol",
+    "sha256": "2c5aced59986e4c0adfcbb844b386b2b81c487dafa8006b7e1195f54ea04ec68",
+    "edits": [
+     {
+      "byteOffset": 471,
+      "remove": "",
+      "insert": " public",
+      "reason": "Gives f the visibility Solidity requires."
+     },
+     {
+      "byteOffset": 481,
+      "remove": "",
+      "insert": "(owner)",
+      "reason": "Supplies the argument onlyOwner takes; its absence, the reason the original refuses, stays recorded by the refusal fixture."
+     }
+    ],
+    "frontend": {
+     "outcome": "accepted"
+    }
+   },
+   {
+    "construct": "L167",
+    "refusalFixture": "fixtures/Syntax/Line167.sol",
+    "path": "fixtures/Syntax/Line167Evidence.sol",
+    "sha256": "6931f09f1b4410bbdc867df25ec502573b3aacd86debb77b1646a89603ff790e",
+    "edits": [
+     {
+      "byteOffset": 448,
+      "remove": "",
+      "insert": " public",
+      "reason": "Gives h the visibility Solidity requires."
+     }
+    ],
+    "frontend": {
+     "outcome": "accepted"
+    }
+   },
+   {
+    "construct": "L179",
+    "refusalFixture": "fixtures/Syntax/Line179.sol",
+    "path": "fixtures/Syntax/Line179Evidence.sol",
+    "sha256": "677aabb468b9654b20fabf6f9258c0b570fad657c6957909e56d071eb909e75a",
+    "edits": [
+     {
+      "byteOffset": 441,
+      "remove": "",
+      "insert": " public",
+      "reason": "Gives f the visibility Solidity requires."
+     }
+    ],
+    "frontend": {
+     "outcome": "accepted"
+    }
+   },
+   {
+    "construct": "L193",
+    "refusalFixture": "fixtures/Syntax/Line193.sol",
+    "path": "fixtures/Syntax/Line193Evidence.sol",
+    "sha256": "b438c3d48b4a508088596819dab0eca94db250e7686d7a1d6ece7c39faeae2c3",
+    "edits": [
+     {
+      "byteOffset": 427,
+      "remove": "",
+      "insert": " public",
+      "reason": "Gives f the visibility Solidity requires."
+     },
+     {
+      "byteOffset": 490,
+      "remove": "",
+      "insert": " public",
+      "reason": "Gives g the visibility Solidity requires."
+     }
+    ],
+    "frontend": {
+     "outcome": "accepted"
+    }
+   },
+   {
+    "construct": "L234",
+    "refusalFixture": "fixtures/Syntax/Line234.sol",
+    "path": "fixtures/Syntax/Line234Evidence.sol",
+    "sha256": "0dffbec53bfac3f2ada14f398be536d59b01a031e5d9c720e7e46368093f7dd2",
+    "edits": [
+     {
+      "byteOffset": 428,
+      "remove": "",
+      "insert": " public",
+      "reason": "Gives f the visibility Solidity requires."
+     },
+     {
+      "byteOffset": 431,
+      "remove": "constructor();",
+      "insert": "",
+      "reason": "Drops the constructor call from the body of f, the context text solc cannot parse."
+     }
+    ],
+    "frontend": {
+     "outcome": "accepted"
+    }
+   },
+   {
+    "construct": "L237",
+    "refusalFixture": "fixtures/Syntax/Line237.sol",
+    "path": "fixtures/Syntax/Line237Evidence.sol",
+    "sha256": "75406bc96fd7d2a09df21d805cf5371f7f62096daaba4f986d585929199ba0a3",
+    "edits": [
+     {
+      "byteOffset": 431,
+      "remove": "constructor();",
+      "insert": "",
+      "reason": "Drops the constructor call from the body of f, the context text solc cannot parse. The missing visibility of f is left as is: the parser error in the construct masks it."
+     }
+    ],
+    "frontend": {
+     "outcome": "refused",
+     "errors": [
+      {
+       "type": "ParserError",
+       "errorCode": "6933",
+       "message": "Expected primary expression.",
+       "byteOffset": 540,
+       "byteLength": 11
+      }
+     ]
+    }
+   },
+   {
+    "construct": "L240",
+    "refusalFixture": "fixtures/Syntax/Line240.sol",
+    "path": "fixtures/Syntax/Line240Evidence.sol",
+    "sha256": "a9061ddf6b8b3960a37bab7b5d592513b91475cae24776a6abacc677696283da",
+    "edits": [
+     {
+      "byteOffset": 431,
+      "remove": "constructor();",
+      "insert": "",
+      "reason": "Drops the constructor call from the body of f, the context text solc cannot parse. The missing visibility of f is left as is: the parser error in the construct masks it."
+     }
+    ],
+    "frontend": {
+     "outcome": "refused",
+     "errors": [
+      {
+       "type": "ParserError",
+       "errorCode": "6933",
+       "message": "Expected primary expression.",
+       "byteOffset": 543,
+       "byteLength": 11
+      }
+     ]
+    }
+   }
+  ]
+ }
 }
