@@ -16,6 +16,7 @@ import Solidity.Examples.CallFrames.Callees
 import Solidity.Examples.CallFrames.Frames
 import Solidity.Examples.CallFrames.Known
 import Solidity.Examples.CallFrames.Locations
+import Solidity.Examples.CallFrames.SameRuns
 import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
