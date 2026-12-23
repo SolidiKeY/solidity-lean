@@ -566,6 +566,7 @@ import Solidity.Examples.LexMetrics
 import Solidity.Examples.LexRuleSyntax
 import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
+import Solidity.Examples.LifetimeMachine.Job
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Keeps

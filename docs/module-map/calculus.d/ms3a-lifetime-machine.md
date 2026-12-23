@@ -1,0 +1,1 @@
+| `Calculus/LifetimeMachine.lean` | From per-function two-state boxes to an abstract state machine: what the entry snapshots `old` and `oldNet` are (`World.enter_ok`, payment included), the bridges `System.relates_of_{snapshot,entry}_box`, moves per step (`Step.moves`), facts in every reachable world (`AG.facts`) and absorbing states (`Trace.absorbing`). |

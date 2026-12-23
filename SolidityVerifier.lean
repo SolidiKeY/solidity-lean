@@ -44,6 +44,7 @@ import Solidity.Calculus.LabelledOld.Paths
 import Solidity.Calculus.LabelledOld.Syntax
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
+import Solidity.Calculus.LifetimeMachine
 import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.LoopFrames.Run
