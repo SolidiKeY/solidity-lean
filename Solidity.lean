@@ -1958,6 +1958,7 @@ import Solidity.Calculus.LinearForms
 import Solidity.Calculus.LinearHypotheses
 import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.Logic
+import Solidity.Calculus.LoopFrames.Footprint
 import Solidity.Calculus.LoopFrames.Locations
 import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.LoopInvariantWk
@@ -4664,8 +4665,10 @@ import Solidity.Taclets.Remaining.Cube.Run
 import Solidity.Taclets.Remaining.Cube.Shift
 import Solidity.Taclets.Remaining.Cube.Slots
 import Solidity.Taclets.Remaining.Cube.StorageCopy
+import Solidity.Taclets.Remaining.Cube.Transfer
 import Solidity.Taclets.Remaining.DynamicCube.Memory
 import Solidity.Taclets.Remaining.DynamicCube.Storage
+import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
@@ -4757,9 +4760,12 @@ import Solidity.Tools.Preconditions
 import Solidity.Tools.ProgramTrace
 import Solidity.Tools.ProofTree
 import Solidity.Tools.QueryArithmetic
+import Solidity.Tools.RefuteFirst.All
 import Solidity.Tools.RefuteFirst.Core
 import Solidity.Tools.RefuteFirst.Gen
 import Solidity.Tools.RefuteFirst.GenTest
+import Solidity.Tools.RefuteFirst.SelfTest
+import Solidity.Tools.RefuteFirst.Statement
 import Solidity.Tools.Run
 import Solidity.Tools.Show
 import Solidity.Tools.SmtRefute.Leaf
