@@ -5,15 +5,13 @@ import Solidity.Calculus.CallFrames.Locals
 
 Lemmas for some of the statements the check follows: `y = x++`, declarations of
 value and storage locals, a storage local rebound, `y = xs.push()`,
-`xs.push() ⊕= e`, `xs.push()++` and a call, and for the write that `x ⊕= e`,
-`x++` and `xs.push(e)` end in.  Where the check accepts it, a run writes the
-locations `A` only, and what the check knows of the locals after it is true.  A
-call takes this of its body.
+`xs.push() ⊕= e`, `xs.push()++`, a call and a loop, and for the write that
+`x ⊕= e`, `x++` and `xs.push(e)` end in.  Where the check accepts it, a run
+writes the locations `A` only, and what the check knows of the locals after it
+is true.  A call and a loop take this of their body.
 
-The other statements (`l = e`, `delete`, `pop`, `if`, `require`, `assert`,
-`revert`, a loop, a block, an assignment of a value local) have no lemma here.
-They are cases of the induction over `Stmt.flow`, which this module does not
-prove.
+The other statements are cases of `Stmt.flow_sound` (`CallFrames/Sound.lean`),
+the induction over `Stmt.flow` these lemmas are for.
 -/
 
 namespace Solidity.CallFrames
@@ -378,6 +376,45 @@ theorem pushIncDec_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) {p
     have hcov := inSet_sound hc (symP_sound hs ha b hr)
     obtain ⟨hk, hag⟩ := bumpStoreT_sound (σ := σ.withStorage st) op ha (covers_slot hcov n) hb
     exact ⟨(Kept.withStorage (.pushPlace hcov (TRes.ofOpt_ok hp))).trans hk, hag⟩
+
+/-- A loop followed, given its body. -/
+theorem loop_sound (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) {Γ₁ : Ctx} (a : LoopAnn C Γ)
+    (c : Val C Γ .bool) (body : Prog C Γ Γ₁)
+    (ih : ∀ {α : AbsEnv C ps Γ} {β : AbsEnv C ps Γ₁}, Prog.flow A R body α = some β →
+      ∀ {τ : State C Γ} {o : Out C τ.H Γ₁}, Sync σ₀ τ → Agree σ₀ Γ α τ.env →
+      Prog.run τ body = .ok o → Kept (shapesOf σ₀ A) τ o.st ∧ Agree σ₀ Γ₁ β o.st.env)
+    {β : AbsEnv C ps (Γ)} (hf : Stmt.flow A R (.loop a c body) α = some β)
+    {o : Out C σ.H (Γ)} (h : Stmt.run σ (.loop a c body) = .ok o) :
+    Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ (Γ) β o.st.env := by
+  obtain ⟨hc, hf⟩ := check_some hf
+  rw [Bool.and_eq_true] at hc
+  obtain ⟨β', hb, hf⟩ := Option.bind_eq_some_iff.1 hf
+  obtain ⟨hle, hf⟩ := check_some hf
+  cases hf
+  change TLoop.run (fun o : Out C σ.H _ => (body.runR o.st).map
+      fun o' => ⟨o'.st.drop body.ext, o.ext.trans o'.ext⟩) (fun o => c.evalT o.st)
+      ⟨σ, List.prefix_refl _⟩ = .ok o at h
+  refine TLoop.run_induct
+    (P := fun a : Out C σ.H _ => Kept (shapesOf σ₀ A) σ a.st ∧ Agree σ₀ Γ _ a.st.env)
+    (Q := fun r => ∀ o, r = .ok o → Kept (shapesOf σ₀ A) σ o.st ∧ Agree σ₀ Γ _ o.st.env)
+    ⟨.same rfl rfl rfl rfl, Agree.le Γ hc.1 ha⟩ (fun a hP => ?_) (fun _ h => by cases h) o h
+  unfold TLoop.step
+  dsimp only
+  cases c.evalT a.st with
+  | error => dsimp only; intro _ h; cases h
+  | ok v =>
+    cases v with
+    | false => dsimp only; intro _ h; cases h; exact hP
+    | true =>
+      dsimp only
+      cases hr : (body.runR a.st).map
+          (fun o' => (⟨o'.st.drop body.ext, a.ext.trans o'.ext⟩ : Out C σ.H _)) with
+      | error => dsimp only; intro _ h; cases h
+      | ok a' =>
+        dsimp only
+        obtain ⟨o', hr', rfl⟩ := tmap_ok_inv hr
+        obtain ⟨hk, hag⟩ := ih hb (hP.1.sync hs) hP.2 hr'
+        exact ⟨hP.1.trans (hk.envR _), Agree.le Γ hle (hag.drop body.ext)⟩
 
 end Stmts
 
