@@ -1,8 +1,10 @@
 import Solidity.Calculus.ProvesDerive
 
 /-!
-Premise selection is an untrusted optimization: any selection is sound when
-its stronger residual closes. Refusal always returns to the original closer.
+Premise selection (`trimmed`, `check`) is an untrusted optimization: any
+selection is sound when its stronger residual closes, and a refusal of `check`
+returns to the original closer. `folded` closes a leaf whose updates fold it to
+literals, and `walked` a whole goal whose leaves fold or the closer closes.
 Neither a negative candidate result nor failed lowering refutes the input.
 -/
 namespace Solidity.Automation.Leaf
@@ -69,8 +71,9 @@ After a run of literal writes (the bytes of a revert's data, say) pushing the
 updates in (`Upd.toLS`) already reads each value back as a literal.  Such a
 leaf holds by its conclusion, a literal equal to itself; the refutation of a
 branch the run does not take holds by its last premise, which equates two
-different literals.  `folds` reads that one equation and evaluates no other
-premise and no box update's guard, which `LFml.boundsOk` counts. -/
+different literals (a condition of any other shape is left to the closer).
+`folds` reads those equations through the updates; it evaluates no other
+premise and no box update's guard, which the closer's bounds count. -/
 
 /-- Whether the two sides, pushed in, are equal literals; `none` where one
 is not a literal. -/
@@ -120,61 +123,39 @@ def isNot {Γ : Ctx} (φ : Fml C Γ) : Bool :=
     (fun _ _ _ => false) (fun _ _ _ _ => false) (fun _ => false) (fun _ _ _ => false)
     (fun _ _ _ _ => false) (fun _ _ => false) (fun _ _ _ => false) (fun _ => false)
 
-/-- `folds`' compiled twin. -/
-def foldsM : {Γ : Ctx} → Fml C Γ → SymS C Γ → Bool
-  | _, .tt, _ => true
-  | _, .eq a b, ρ => (litEq a b ρ).getD false
-  | _, .and φ ψ, ρ => foldsM φ ρ && foldsM ψ ρ
-  | _, .imp a ψ, ρ => bif isNot ψ then absurdAt a ρ else foldsM ψ ρ
-  | _, .upd m U φ, ρ => match U.toLS ρ with
-    | some p => (match m with | .diamond => p.2.isTT | .box => true) && foldsM φ p.1
-    | none => false
-  | _, .all _ p φ, ρ => foldsM φ (ρ.pushQ p)
-  | _, .bind _ _ t φ, ρ => foldsM φ (ρ.pushB t)
-  | _, _, _ => false
-
 /-- **Whether a leaf folds**: its conclusion a literal equal to itself, or,
 where it concludes a negation (a refuted branch's `false`), the premise in
 front of it false on literals.  A diamond's updates must also be seen
-to land; a box's need not.  By the recursor. -/
-@[implemented_by foldsM]
-def folds {Γ : Ctx} (φ : Fml C Γ) (ρ : SymS C Γ) : Bool :=
-  @Fml.rec C (fun Γ _ => SymS C Γ → Bool)
-    (fun _ => true) (fun a b ρ => (litEq a b ρ).getD false)
-    (fun _ _ => false) (fun _ _ _ => false)
-    (fun _ _ ihφ ihψ ρ => ihφ ρ && ihψ ρ)
-    (fun a ψ _ ihψ ρ => bif isNot ψ then absurdAt a ρ else ihψ ρ)
-    (fun m U _ ih ρ => match U.toLS ρ with
-      | some p => (match m with | .diamond => p.2.isTT | .box => true) && ih p.1
-      | none => false)
-    (fun _ _ _ _ _ _ => false) (fun _ _ _ => false)
-    (fun _ p _ ih ρ => ih (ρ.pushQ p)) (fun _ _ t _ ih ρ => ih (ρ.pushB t))
-    (fun _ _ _ _ => false) (fun _ _ _ _ _ => false) (fun _ _ _ => false) _ φ ρ
+to land; a box's need not. -/
+def folds : {Γ : Ctx} → Fml C Γ → SymS C Γ → Bool
+  | _, .tt, _ => true
+  | _, .eq a b, ρ => (litEq a b ρ).getD false
+  | _, .and φ ψ, ρ => folds φ ρ && folds ψ ρ
+  | _, .imp a ψ, ρ => bif isNot ψ then absurdAt a ρ else folds ψ ρ
+  | _, .upd m U φ, ρ => match U.toLS ρ with
+    | some p => (match m with | .diamond => p.2.isTT | .box => true) && folds φ p.1
+    | none => false
+  | _, .all _ p φ, ρ => folds φ (ρ.pushQ p)
+  | _, .bind _ _ t φ, ρ => folds φ (ρ.pushB t)
+  | _, _, _ => false
 
-theorem folds_eq_foldsM {Γ : Ctx} (φ : Fml C Γ) (ρ : SymS C Γ) : folds φ ρ = foldsM φ ρ := by
-  induction φ with
-  | and φ ψ ihφ ihψ => simp only [foldsM, ← ihφ, ← ihψ]; rfl
-  | imp a ψ _ ihψ => simp only [foldsM, ← ihψ]; rfl
-  | upd m U φ ih | all x p φ ih | bind m x t φ ih => simp only [foldsM, ← ih]; rfl
-  | _ => rfl
-
-theorem foldsM_sound {g₀ : State C []} : ∀ {Γ : Ctx} (φ : Fml C Γ) {ρ : SymS C Γ},
-    foldsM φ ρ = true → ∀ (τ : State C Γ) (ν : AEnv), Agrees g₀ ν ρ τ → ρ.Fresh → holds τ φ
+theorem folds_sound {g₀ : State C []} : ∀ {Γ : Ctx} (φ : Fml C Γ) {ρ : SymS C Γ},
+    folds φ ρ = true → ∀ (τ : State C Γ) (ν : AEnv), Agrees g₀ ν ρ τ → ρ.Fresh → holds τ φ
   | _, .tt, _, _, _, _, _, _ => trivial
   | _, .eq a b, ρ, h, _, _, hA, _ => by
     cases hl : litEq a b ρ with
-    | none => rw [foldsM, hl] at h; cases h
-    | some r => rw [foldsM, hl] at h; exact (litEq_denote hA hl).1 h
+    | none => rw [folds, hl] at h; cases h
+    | some r => rw [folds, hl] at h; exact (litEq_denote hA hl).1 h
   | _, .and φ ψ, _, h, τ, ν, hA, hF => by
-    rw [foldsM, Bool.and_eq_true] at h
-    exact ⟨foldsM_sound φ h.1 τ ν hA hF, foldsM_sound ψ h.2 τ ν hA hF⟩
+    rw [folds, Bool.and_eq_true] at h
+    exact ⟨folds_sound φ h.1 τ ν hA hF, folds_sound ψ h.2 τ ν hA hF⟩
   | _, .imp a ψ, _, h, τ, ν, hA, hF => by
-    rw [foldsM] at h
+    rw [folds] at h
     cases hn : isNot ψ
-    · rw [hn, cond_false] at h; exact fun _ => foldsM_sound ψ h τ ν hA hF
+    · rw [hn, cond_false] at h; exact fun _ => folds_sound ψ h τ ν hA hF
     · rw [hn, cond_true] at h; exact fun ha => absurd ha (absurdAt_sound hA h)
   | _, .upd m U φ, ρ, h, τ, ν, hA, hF => by
-    rw [foldsM] at h
+    rw [folds] at h
     split at h
     case h_2 => cases h
     rename_i p hU
@@ -182,7 +163,7 @@ theorem foldsM_sound {g₀ : State C []} : ∀ {Γ : Ctx} (φ : Fml C Γ) {ρ : 
     obtain ⟨hg, hag, hf', -⟩ := Upd.toLS_sound hA hF U hU
     refine guardM_holds (ν := ν) (g₀ := g₀) (x := none) (ψ := .tt) m U nofun hg
       (fun q hq _ σ' hσ hl => ?_) ?_
-    · refine foldsM_sound (g₀ := g₀) φ h.2 σ' ν ?_ hf'
+    · refine folds_sound (g₀ := g₀) φ h.2 σ' ν ?_ hf'
       have hl' : σ'.locV = q.2 := funext fun _ => funext fun i => hl i
       show AgreesV g₀ ν p.1 σ'.glob σ'.locV
       rw [hσ, hl']
@@ -191,17 +172,17 @@ theorem foldsM_sound {g₀ : State C []} : ∀ {Γ : Ctx} (φ : Fml C Γ) {ρ : 
       | box => exact fun _ => trivial
       | diamond => exact ⟨(LFml.holds_rets _ _ _).2 ⟨true, LTm.isTT_eval h.1⟩, trivial⟩
   | _, .all _ p φ, ρ, h, τ, ν, hA, hF => fun v =>
-    foldsM_sound φ h (τ.push (t := .val p) v) (ν.set p ρ.next v) (hA.pushQ hF p v) (hF.pushQ p)
+    folds_sound φ h (τ.push (t := .val p) v) (ν.set p ρ.next v) (hA.pushQ hF p v) (hF.pushQ p)
   | _, .bind _ _ t φ, _, h, _, _, hA, hF => fun v =>
-    Fml.allB_push (ψ₁ := .tt) hA hF (fun τ' ν' hA' hF' _ => foldsM_sound φ h τ' ν' hA' hF')
+    Fml.allB_push (ψ₁ := .tt) hA hF (fun τ' ν' hA' hF' _ => folds_sound φ h τ' ν' hA' hF')
       (by cases t <;> first | exact fun _ => trivial | trivial) v
 
 /-- A leaf that folds from the starting state. -/
 def folded (ψ : Fml C []) : Bool := ψ.modalFree && folds ψ SymS.init
 
 theorem folded_valid {ψ : Fml C []} (h : folded ψ = true) : Fml.Valid ψ := by
-  rw [folded, Bool.and_eq_true, folds_eq_foldsM] at h
-  exact fun τ => foldsM_sound ψ h.2 τ AEnv.dflt (Agrees.init τ AEnv.dflt) SymS.Fresh.init
+  rw [folded, Bool.and_eq_true] at h
+  exact fun τ => folds_sound ψ h.2 τ AEnv.dflt (Agrees.init τ AEnv.dflt) SymS.Fresh.init
 
 /-! ## A goal walked, its leaves folded
 

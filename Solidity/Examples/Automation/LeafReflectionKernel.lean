@@ -51,7 +51,8 @@ example : Leaf.folded (C := C) (.imp (oneEq 1) (oneEq 2)) = false := rfl
 /-- A branch is refuted by its false condition, not by a true one. -/
 example : Leaf.folded (C := C) (.imp (oneEq 2) .ff) = true := rfl
 example : Leaf.folded (C := C) (.imp (oneEq 1) .ff) = false := rfl
-/-- A false goal is refused. -/
+/-- A goal with a true conclusion is closed, a false one refused. -/
+example : Leaf.walked (C := C) 8 (.imp (oneEq 2) (oneEq 1)) = true := rfl
 example : Leaf.walked (C := C) 8 (oneEq 2) = false := rfl
 example : Leaf.walked (C := C) 8 .ff = false := rfl
 
