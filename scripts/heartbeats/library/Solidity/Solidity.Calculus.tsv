@@ -19,6 +19,7 @@ CallFrames.Check	10749	c06a57018b78f631
 CallFrames.Frame	5513	c06a57018b78f631
 CallFrames.LocSet	9018	c06a57018b78f631
 CallFrames.Locals	13914	c06a57018b78f631
+CallFrames.Stmts	12351	c06a57018b78f631
 CallFunctionAffine	4766
 CallFunctionBase	3522
 CallFunctionEmit	1329
@@ -197,7 +198,7 @@ Fml	16739
 FunContract	68421
 GhostState.Erase	18643	c06a57018b78f631
 GhostState.Goal	424	c06a57018b78f631
-GhostState.Rules	34619	c06a57018b78f631
+GhostState.Rules	34778	c06a57018b78f631
 GhostState.Run	7537	c06a57018b78f631
 GhostState.Source	29083	c06a57018b78f631
 GhostState.SourceErase	25622	c06a57018b78f631
