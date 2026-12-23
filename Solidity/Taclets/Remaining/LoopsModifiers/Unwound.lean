@@ -9,8 +9,8 @@ import Solidity.Taclets.Remaining.ComposedCallReceiver.Cut
 annotation of a loop without a specification, which `whileUnwind` unwinds.  A run ignores
 the annotation (`Stmt.run_loop`), so `f` and `unwound% f` hold in the same states by `Iff.rfl`.
 
-`falseLeaves n f` are the leaves of the walk of `⊢ f` whose goal is `false`: where a rule
-closed a statement to `false` (`Premise.done false`).
+`falseLeaves n f` are the leaves of the walk of `⊢ f` whose goal is `false`, as where a rule
+closes a statement to `false` (`Premise.done false`).
 -/
 
 namespace Solidity.Taclets.Remaining.LoopsModifiers
@@ -45,7 +45,7 @@ def σ0 : State Solkey.Taclets.Loops [] :=
 def nIs (k : Int) : List (Var × Semantics.CallValue) :=
   [(Var.ofName "n", .uint (PrimTy.ofIntD .uint k))]
 
-/-- The walk of `⊢ φ` has one `false` leaf, and it is not valid: its context holds at a state. -/
+/-- The walk of `⊢ φ` has one `false` leaf, and it is not valid. -/
 def Stuck (φ : Fml Solkey.Taclets.Loops []) : Prop :=
   ∃ ψ, falseLeaves 512 φ = [ψ] ∧ ¬ Fml.Valid ψ
 

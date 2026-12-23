@@ -11,17 +11,20 @@ a context that holds at a state (`f.stuck`):
 
 * the two callee modifiers: `whileClose`.  Inlined, the modifier binds its memory parameter
   by a `declMem`, which no frame admits (`Stmt.within`; the writer's `a[0] = 9` neither), so
-  the body has none (`Prog.frame`); the leaf is `…, { se := n == 1 }, se = true,
-  { arr := freshId(…) ‖ memory := copySt(…) }, { i := 0 } ⟹ false` (`n == 2` and the write
-  `arr[0] = 4` for the reader);
+  the body has none (`Prog.frame`).  The writer's leaf is `…, { se := n == 1 }, se = true,
+  { arr := freshId(…) ‖ memory := copySt(…) }, { i := 0 } ⟹ false`; the reader's has
+  `n == 2`, and `{ memory := write(memory, arr[0], 4) }, { s := 0 }` before `{ i := 0 }`;
 * the loop in a modifier: `whileNoVariantDiamond`.  The obligation is the diamond and the
   loop has no `decreases`; the leaf is `…, { se1 := 5 }, { se2 := 0 } ⟹ false`.
 
-solkey unwinds the loop in both cases (`docs/lean-key-rule-map.md`).  With the invariant
-read as `LoopAnn.auto` (`f.unwound`) `sol_prove` derives each as it is
-(`f.unwound_proved`), so the missing rule is that one: an annotated loop which `whileClose` or
-`whileNoVariantDiamond` closes goes on as the unannotated loop, sound by
-`Premise.sound_loopAnnotation`.
+`f.stuck` is about the walk; that no other derivation of `f` exists is not proved here.
+
+With the invariant read as `LoopAnn.auto` (`f.unwound`) `sol_prove` derives each as it is
+(`f.unwound_proved`).  So one rule is enough for all three: an annotated loop which
+`whileClose` or `whileNoVariantDiamond` closes goes on as the unannotated loop, sound by
+`Premise.sound_loopAnnotation`.  solkey unwinds a body that writes memory and a diamond loop
+with no variant (`docs/lean-key-rule-map.md`); the reader writes none, and its refusal is
+Lean's own.
 -/
 
 namespace Solidity.Taclets.Remaining.LoopsModifiers
