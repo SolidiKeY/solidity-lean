@@ -1252,6 +1252,7 @@ import Solidity.Examples.Tactics.UpdRulesScoped
 import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
+import Solidity.Examples.TokenSpec.Coin
 import Solidity.Examples.Tools
 import Solidity.Examples.TotalRecursion.Functions
 import Solidity.Examples.TotalRecursion.Mutual

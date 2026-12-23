@@ -4808,6 +4808,10 @@ import Solidity.Theory.Typed.Obs
 import Solidity.Theory.Typed.Obs.Ops
 import Solidity.Theory.Typed.Obs.Paths
 import Solidity.Theory.Typed.Obs.Values
+import Solidity.TokenSpec.Clauses
+import Solidity.TokenSpec.Conservation
+import Solidity.TokenSpec.Obligation
+import Solidity.TokenSpec.Translate
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.Common
 import Solidity.Tools.CompleteVerification
