@@ -58,7 +58,9 @@ def Ensured : Reading := fun C f e before t =>
 
 /-- (a) **A valid obligation holds of every call**: from the invariants in the
 world before, read in the transaction before its payment is booked, a
-successful run ends with the `ensures` clauses and the invariants. -/
+successful run ends with the `ensures` clauses and the invariants. For a payable
+`f` called with no value the obligation's update adds a ledger entry `0` for an
+unlisted sender where `World.enter` adds none: the proof must respect that. -/
 def CallHolds (E : Reading) : Prop :=
   ∀ (C : Contract) (f : Name) (d : FunDecl) (s : World C) (tx : TTx) (σ : State C []) (t : World C),
     f ≠ "constructor" → lookupBy f C.funs = some d → Proved C f →
@@ -96,7 +98,8 @@ def FactHolds : Prop :=
 
 /-- (d) **A persistent clause keeps its truth value** between two states that
 leave the same world, up to a later timestamp: the end of a transaction and
-the world it commits, a world and the frame entered from it, waiting. -/
+the world it commits, a world and what a transaction reads before its payment
+is booked, waiting. A booked payment changes the world and is not covered. -/
 def PersistentKeeps : Prop :=
   ∀ (C : Contract) (e : SpecExpr) (σ τ : State C []), Persistent C e →
     σ.tx.timestamp.1 ≤ τ.tx.timestamp.1 →
