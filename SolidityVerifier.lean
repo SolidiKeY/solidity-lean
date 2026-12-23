@@ -35,11 +35,11 @@ import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
-import Solidity.Calculus.LabelledOld.Program
+import Solidity.Calculus.LabelledOld.Paths
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
-import Solidity.Calculus.LoopFrames.Footprint
+import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.MemoryLoopReplay
 import Solidity.Calculus.PaymentClose
@@ -52,7 +52,7 @@ import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
 import Solidity.Calculus.SpecCollections.Values
-import Solidity.Calculus.SpecPredicates.Reading
+import Solidity.Calculus.SpecPredicates.Lemmas
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
 import Solidity.Calculus.Sum.Formula
@@ -62,7 +62,7 @@ import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.TacletShapes.Key
 import Solidity.Calculus.TacletShapes.Lean
 import Solidity.Calculus.TargetProfile
-import Solidity.Calculus.TotalRecursion.Goal
+import Solidity.Calculus.TotalRecursion.Frames
 import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Controls.OffPath
 import Solidity.Controls.VerifierPackageIndependent

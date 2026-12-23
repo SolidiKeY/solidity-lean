@@ -1930,7 +1930,9 @@ import Solidity.Calculus.KIntEncode
 import Solidity.Calculus.KIntTwoAnchors
 import Solidity.Calculus.KeyTaclets
 import Solidity.Calculus.KeyValues
+import Solidity.Calculus.LabelledOld.Paths
 import Solidity.Calculus.LabelledOld.Program
+import Solidity.Calculus.LabelledOld.Rules
 import Solidity.Calculus.Lands
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafArithmetic
@@ -1960,6 +1962,7 @@ import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.Logic
 import Solidity.Calculus.LoopFrames.Footprint
 import Solidity.Calculus.LoopFrames.Locations
+import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.LoopInvariantWk
 import Solidity.Calculus.Lower
@@ -2088,7 +2091,10 @@ import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
 import Solidity.Calculus.SpecCollections.Values
+import Solidity.Calculus.SpecPredicates.Capture
+import Solidity.Calculus.SpecPredicates.Lemmas
 import Solidity.Calculus.SpecPredicates.Reading
+import Solidity.Calculus.SpecPredicates.Rewrites
 import Solidity.Calculus.SpecPredicates.Syntax
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
@@ -2134,6 +2140,7 @@ import Solidity.Calculus.TermSize
 import Solidity.Calculus.TermWk
 import Solidity.Calculus.TheoryRead
 import Solidity.Calculus.TotalRecursion.Basic
+import Solidity.Calculus.TotalRecursion.Frames
 import Solidity.Calculus.TotalRecursion.Goal
 import Solidity.Calculus.TotalRecursion.Sound
 import Solidity.Calculus.TotalRecursion.Transfer
@@ -2238,6 +2245,8 @@ import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Call
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Entry
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Functional
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Helpers
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Hoist
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Refine
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Stmt
@@ -4673,10 +4682,15 @@ import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 import Solidity.Taclets.Remaining.DynamicCube.Walk
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
+import Solidity.Taclets.Remaining.FixedMatrix
+import Solidity.Taclets.Remaining.FixedMatrix.Attr
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
+import Solidity.Taclets.Remaining.FixedMatrix.Dynamic
 import Solidity.Taclets.Remaining.FixedMatrix.Memory
+import Solidity.Taclets.Remaining.FixedMatrix.Step
 import Solidity.Taclets.Remaining.FixedMatrix.Storage
 import Solidity.Taclets.Remaining.MemoryPending
+import Solidity.Taclets.Remaining.StorageArrayPushes
 import Solidity.Taclets.Remaining.StorageBitwise
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.RequireAssert.Derived

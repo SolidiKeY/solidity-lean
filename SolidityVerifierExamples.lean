@@ -218,14 +218,14 @@ import Solidity.Examples.IntrinsicSession.Step
 import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
-import Solidity.Examples.LabelledOld.Meaning
+import Solidity.Examples.LabelledOld.Refusals
 import Solidity.Examples.LeanInventory.Sound
 import Solidity.Examples.LexDiamond
 import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
-import Solidity.Examples.LoopFrames.Locations
+import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.MemoryFloor
@@ -332,7 +332,8 @@ import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.SpecCollections.Values
-import Solidity.Examples.SpecPredicates.Meaning
+import Solidity.Examples.SpecPredicates.Rewriting
+import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
@@ -511,5 +512,7 @@ import Solidity.Examples.Tactics.TryConditions
 import Solidity.Examples.Tactics.UpdRulesScoped
 import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
+import Solidity.Examples.TotalRecursion.Refused
+import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
