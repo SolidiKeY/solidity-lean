@@ -4,22 +4,14 @@ import Solidity.Calculus.Close
 import Solidity.Calculus.ProvesDerive
 import Solidity.Syntax.Splice
 
-/-!
-# The ported storage rules, used
-
-`Calculus/PortedStorage.lean`'s seven rules: the lines they print, four of
-the forms against what `sol{ … }` elaborates their source to, the discard's
-refutation at an unset pointer under the diamond, and one derivation per
-rule: the rule's step, then the calculus on its premise (`sol_derive`).  The forms are written by their constructors: no source
-reader gives a statement the elaborator lowers away.
--/
+/-! The ported storage rules' forms are written by their constructors: no source
+reader gives a statement the elaborator lowers away. -/
 
 namespace Solidity.Examples.Calculus.PortedStorage
 
 open Solidity.PortedStorage
 open scoped Solidity.Scoped
 
-/-- State variables and three getters that return storage pointers. -/
 def Ported : Contract := contract!{
   uint total; uint[] values; uint[][] matrix; Person alice; Person[] people;
   function valuesRef() returns (uint[] storage r) { r = values; }

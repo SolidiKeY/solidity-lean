@@ -1,17 +1,12 @@
 import Solidity.Docs.HistoryPurged
 
-/-!
-Regression cases for `historyLine` on each identifier shape in
-`Solidity/Docs/HistoryPurged/Corpus.lean`. Every shape has a line that is
-flagged and a reworded line that is not, so a purge that only rewords a token
-shows up here.
--/
+/-! `historyLine` on each identifier shape in `Solidity/Docs/HistoryPurged/Corpus.lean`:
+lines that are flagged and reworded lines that are not. -/
 
 namespace Solidity.Examples.Docs.HistoryPurgedShapes
 
 open Solidity.Docs.HistoryPurged
 
--- Process ids H<n> with 1 to 5 digits.
 #guard historyLine "427: H1"
 #guard historyLine "1: H68 H68"
 #guard historyLine "15: H232"
@@ -23,7 +18,6 @@ open Solidity.Docs.HistoryPurged
 #guard !historyLine "see H4692x"
 #guard !historyLine "see H-12345"
 
--- Process ids G<n>.
 #guard historyLine "32: G00"
 #guard historyLine "102: G04 G28"
 #guard !historyLine "32: Goo"
@@ -36,7 +30,6 @@ open Solidity.Docs.HistoryPurged
 #guard !historyLine "1: \x48ello"
 #guard !historyLine "278: \x47o"
 
--- Step slugs with digits and hyphens.
 #guard historyLine "sf4-fix-entry-worlds"
 #guard historyLine "23: g07-\x61xiom-pins (plain spelling)"
 #guard historyLine "23: g07-\x61xiom-pins"
@@ -58,7 +51,6 @@ open Solidity.Docs.HistoryPurged
 #guard !historyLine "1243: abcd1-abi-entry-fixtures"
 #guard !historyLine "4: p16-"
 
--- Dated landed/merged/was lines.
 #guard historyLine "2026-12-14: landed"
 #guard historyLine "Merged on 2026-01-02."
 #guard historyLine "the gate was red until 2025-07-31"

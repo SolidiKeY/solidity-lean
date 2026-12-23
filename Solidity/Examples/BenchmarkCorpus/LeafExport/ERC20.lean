@@ -11,6 +11,9 @@ turns the leaf into a goal over `Int` and functions `Int → Int → Int`
 (`allowance` before and after the write, the frame as a disequality of
 keys), and `grind` closes it.  The proof goes back to the calculus through
 `sol_leaf_keep` (`Proves.closeValid`, that is `Proves.closeHolds`).
+This module lives outside `Examples/Benchmark/` because that directory is the frozen
+editor corpus (`vscode/test/perf/corpus-manifest.json`) and this proof is no input of it;
+its declarations keep the names the census reads.
 -/
 namespace Solidity.Examples.Benchmark.LeafExport.ERC20
 

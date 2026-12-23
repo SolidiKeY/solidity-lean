@@ -20,10 +20,8 @@ it would report `h` twice from the first overload's proof.  `docs/solc-alignment
 elaboration "can accept and select the first" of overloads that differ in return types only
 (which solc rejects); these differ in arity (which solc accepts).
 
-**Witness.** `h()` returns `1` and `h(uint)` returns `2` with the clause
-`ensures false`.  `⊢ spec!{h}` is proved (`spec_h`), and `K` holds both declarations, each with
-its clause (`two_overloads`).  Not shown false: any theorem; the second overload cannot be run
-or specified here at all, so its false clause is simply never asked for.
+**Witness.** `spec_h` and `two_overloads`.  Not shown false: any theorem; the second overload cannot
+be run or specified here at all, so its clause `ensures false` is simply never asked for.
 
 **Suggested fix.** Refuse a repeated function name in `contract!{ … }` (or in `specPieces`) until
 calls and `spec!` resolve overloads by signature. -/
