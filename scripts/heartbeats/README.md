@@ -161,7 +161,7 @@ build's observer stream has the same bytes as the accepted record), `kept for th
 inputs` (a sealed store entry under the same key), `compiled now` (replayed by this
 command) or `unequal` to its build record. On a difference the build log names the first
 differing command, both rows, the raw totals and the input and environment fingerprints.
-The store (`$HEARTBEATS_STORE`, else `$LAKE_CACHE_DIR/heartbeats`, else
+The store (`$HEARTBEATS_STORE`, else `heartbeats` in the shared Lake cache, else
 `.lake/build/heartbeats`, in a subdirectory per observer source and toolchain) is read
 only through the seal: a torn, damaged, incomplete or concurrently published entry is a
 miss and the module is replayed. A replay is published only after every acceptance check
@@ -218,12 +218,34 @@ modules alone, Lake's cache returns the tables of another tree (H12531). When a 
 import closure contains the module, an instrumented `build` (before the first target),
 `check` and `write` therefore run its own `#check_verifier_package_imports` on the artifact Lake selects. A
 stale one is elaborated again and its importers are built against the new artifact, through
-an input map private to the checkout (`.lake/heartbeats-lake-cache`, with the shared
-artifact folder). Nothing else is rebuilt; `build` adds its other results to the shared
+an input map private to the checkout (`.lake/heartbeats-lake-cache`, which holds no
+artifacts). Nothing else is rebuilt; a successful `build` adds its other results to the shared
 map, which keeps its entry for the module. The log names
 the replacement and the time it added. The check runs again on the artifact selected for the
 replay once the inventory is bound. If the tables still differ from the tree, or cannot be
 compared, `build` stops before the first target and `check` fails.
+
+### Private Lake cache
+
+Lake 4.24 rewrites an artifact of its cache in place, even with identical bytes, and a Lean
+process that has the file mapped then dies of SIGBUS (exit 135, H12608). So `build`, `check`
+and `write`, and every Lake step of `gate.sh`, run with a private `LAKE_CACHE_DIR`
+(`scripts/coord-tools/lake-cache-isolate.py`): `<shared cache>/isolated/run-*`, which holds
+independent copies (reflinks where the file system has them) of the artifacts the targets
+need. One directory serves a whole `gate.sh` run, or a ratchet command run by hand. After a
+successful step, new artifacts and then their input mappings are renamed into the shared
+cache; an artifact already there is not touched. A failed step publishes nothing. The
+directory is removed on success, failure and interruption (after SIGKILL, by the next run).
+If it cannot be made, for example on a full disk, the step fails; it never uses the shared
+cache instead. Record keys and saved setups name the shared paths, so records are reused.
+`LAKE_CACHE_ISOLATE_STATS=1` prints the number and size of the copies and the time they took.
+
+Without reflinks the copies cost time and disk space for the length of the run: about 1.5 GB
+for the imports of `Solidity.Goals.Pins`, up to the size of the library's artifacts for a
+whole-library build. Lake builds outside these two scripts still write the shared cache in
+place. They cannot disturb a gate's readers, but they can still kill each other's. One that
+saves its mappings while a gate publishes can lose its new entries (a later rebuild, nothing
+worse). A copy is taken only of an artifact that has not changed for a second.
 
 ### Fail-closed fallback
 
