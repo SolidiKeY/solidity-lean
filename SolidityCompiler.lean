@@ -296,6 +296,7 @@ import Solidity.Backend.WorldCalls.SourceSelfDispatch
 import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
+import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases
 import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
