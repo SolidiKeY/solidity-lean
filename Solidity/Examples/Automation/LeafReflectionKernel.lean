@@ -33,4 +33,27 @@ example : Leaf.check (C := C) Leaf.dropAll .tt = some true := rfl
 
 example : Leaf.check (C := C) Leaf.dropTrue .tt = some true := rfl
 
+/-! ## Leaves that fold -/
+
+/-- A consumer can use every accepted goal as a validity proof. -/
+theorem walked_consumer {P : Prop} {steps : Nat} {φ : Fml C []}
+    (consume : Fml.Valid φ → P) (h : Leaf.walked steps φ = true) : P :=
+  consume (Leaf.walked_valid h)
+
+/-- `1 = n`, on `uint` literals. -/
+private def oneEq (n : Nat) : Fml C [] :=
+  .eq (p := .uint) (.app0 (.lit (uintOfNat 1))) (.app0 (.lit (uintOfNat n)))
+
+/-- Equal literals fold, whatever the premise in front of them. -/
+example : Leaf.folded (C := C) (.imp (oneEq 2) (oneEq 1)) = true := rfl
+/-- Different literals do not. -/
+example : Leaf.folded (C := C) (.imp (oneEq 1) (oneEq 2)) = false := rfl
+/-- A branch is refuted by its false condition, not by a true one. -/
+example : Leaf.folded (C := C) (.imp (oneEq 2) .ff) = true := rfl
+example : Leaf.folded (C := C) (.imp (oneEq 1) .ff) = false := rfl
+/-- A goal with a true conclusion is closed, a false one refused. -/
+example : Leaf.walked (C := C) 8 (.imp (oneEq 2) (oneEq 1)) = true := rfl
+example : Leaf.walked (C := C) 8 (oneEq 2) = false := rfl
+example : Leaf.walked (C := C) 8 .ff = false := rfl
+
 end Solidity.Examples.Automation.LeafReflectionKernel
