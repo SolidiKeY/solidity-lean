@@ -264,3 +264,16 @@ test("the dump parser reads groups, top-level names and edges", () => {
     { verifier: ["Top", "A.B.C", "A.B.D"], compiler: ["E.F"], crossings: ["A.B.C -> E.F"] });
   assert.throws(() => parseLeanDump("info: verifier 2\nA: B\ncompiler 0\ncrossings 0\n-/"), /verifier count/);
 });
+
+test("the merge resolver stages every file register.sh generates", () => {
+  const read = (name) => readFileSync(new URL(`coord-tools/${name}`, import.meta.url), "utf8");
+  const register = read("register.sh");
+  const generated = new Set([
+    ...[...register.matchAll(/\(\s*"([\w/]+\.lean)",/g)].map((m) => m[1]),
+    ...[...register.matchAll(/^\s*(?:INVENTORY|fingerprint) = "([\w/]+\.lean)"/gm)].map((m) => m[1]),
+  ]);
+  const roots = /^ROOTS = \[([^\]]*)\]/m.exec(read("fragments.py"));
+  const staged = new Set([...roots[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]));
+  assert.ok(generated.size >= 14, [...generated].join(" "));
+  assert.deepEqual([...staged].sort(), [...generated].sort());
+});

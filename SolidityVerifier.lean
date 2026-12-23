@@ -32,7 +32,7 @@ import Solidity.Calculus.DecisionPartialOrSubComplete
 import Solidity.Calculus.DecisionResidue
 import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
-import Solidity.Calculus.GhostState.Syntax
+import Solidity.Calculus.GhostState.Spec
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
 import Solidity.Calculus.LastLine
@@ -48,6 +48,7 @@ import Solidity.Calculus.Sequents
 import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
+import Solidity.Calculus.SpecPredicates.Syntax
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
 import Solidity.Calculus.Sum.Formula
@@ -230,6 +231,7 @@ import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.QuoteMemoV2
+import Solidity.Taclets.Remaining.DynamicCube.Memory
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
 import Solidity.Theory.CallerModel.Static

@@ -15,6 +15,7 @@ AutoComplete	110027
 BitArith	26317
 Blocks	24176
 Budget	1788
+CallFrames.Frame	5513	c06a57018b78f631
 CallFrames.LocSet	9018	c06a57018b78f631
 CallFunctionAffine	4766
 CallFunctionBase	3522
@@ -192,6 +193,8 @@ FlattenTotality	183126
 FloorRegion	23448
 Fml	16739
 FunContract	68421
+GhostState.Run	7537	c06a57018b78f631
+GhostState.Spec	3902	c06a57018b78f631
 GhostState.Syntax	11518	c06a57018b78f631
 GhostState.Types	13369	c06a57018b78f631
 Graft	103374
@@ -367,6 +370,7 @@ SoundStep	4145
 SoundStore	29679
 SoundSummary	66939
 Spec	9299
+SpecPredicates.Syntax	12328	c06a57018b78f631
 SpecUnbounded	10864
 StateFacts	18774
 StatePartsScoped	105760
