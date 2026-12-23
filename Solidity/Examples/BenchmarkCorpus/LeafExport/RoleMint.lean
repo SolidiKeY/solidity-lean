@@ -12,6 +12,9 @@ clause is `mintCore_supplyFrame`).
 `Int` and the storage reads as functions on `Int`; `sol_plain` closes it.
 Back to the calculus through `sol_leaf_keep` (`Proves.closeValid`, that is
 `Proves.closeHolds`).  The obligation is the benchmark's own, unchanged.
+This module lives outside `Examples/Benchmark/` because that directory is the frozen
+editor corpus (`vscode/test/perf/corpus-manifest.json`) and this proof is no input of it;
+its declarations keep the names the census reads.
 -/
 namespace Solidity.Examples.Benchmark.LeafExport.RoleMint
 

@@ -31,7 +31,6 @@ open Solidity
 
 def Mix : Contract := contract!{ }
 
-/-- `uint8 a = 200; bytes1 b = a; uint8 c = b; bytes2 d = 0x01; assert(c == 200);` -/
 def mix := sol[Mix]{
   uint8 a = 200; bytes1 b = a; uint8 c = b; bytes2 d = 0x01; assert(c == 200); }
 
@@ -39,7 +38,6 @@ def mix := sol[Mix]{
 theorem mix_runs : (Prog.run (State.ofStorage (Storage.init Mix)) mix).halt? = none := by
   decide +kernel
 
-/-- `bytes1 d = 0x80; bytes1 e = d + d;` -/
 def add := sol[Mix]{ bytes1 d = 0x80; bytes1 e = d + d; }
 
 /-- The `bytes1` sum solc refuses to type runs, as an overflowing `uint8` sum. -/

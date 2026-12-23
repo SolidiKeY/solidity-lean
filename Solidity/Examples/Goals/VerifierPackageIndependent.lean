@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2399
+info: verifier 2406
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -123,7 +123,7 @@ Solidity.Automation.Certificate: Basic Sound
 Solidity.Automation.H28: Chain Context Prove
 Solidity.Automation.Summary: Run Sound
 Solidity.Calculus: ActiveReadConstraints AliasConstraints AllLeft AnonLocalCapture Arms ArrayBlock ArrayCut ArrayFold ArrayProperty ArrayReduction Assumptions AutoComplete BitArith Blocks Budget CallFunctionAffine CallFunctionBase CallFunctionEmit CallFunctionGraph CallFunctionLeaf CallFunctionLeafMetrics CallFunctionOperationalBase CallFunctionPlan CallFunctionSearch CallFunctionTable CallFunctionTermPower CallFunctionTransform CallResultCapture CallResultRestore CallSummary Callback CallbackDerive CallbackFrameMem CallbackHolds CallbackRules CallbackSound CallerModel CallerModelRun CallerModelValid CapturePayments ChainGen ChainKit Chains CheckedBool CheckedLinear CheckedScalar CleanTailBoundary Close CloseAll CloseCallSharing CloseFrame CloseLemmas CloseNonlin CloseScoped CloseTests Closer Closers Completeness CondLift ContractWorld Correct CorrectCallback CutTotality DataIn Decide DecideCleanTail DecideComplete DecideEval DecideLang DecideScoped DecideTyped Decision DecisionArrayReasons DecisionBlockRefute DecisionBoundedInstance DecisionBoundedInstanceSearch DecisionBoundedInstanceSource DecisionBoundedUInt DecisionCoefficientBoundary DecisionCompoundCertificate DecisionCompoundCoverage DecisionCompoundExtension DecisionCompoundFieldReason DecisionFixedArrayPair DecisionFixedArrayPath DecisionFixedArrayStorage DecisionGapAnswer DecisionGivenHeapBoundary DecisionGivenHeapComputedBoundary DecisionGivenHeapComputedExtension DecisionGivenHeapComputedReason DecisionGivenHeapExtension DecisionGivenHeapFixedBoundary DecisionGivenHeapFixedExtension DecisionGivenHeapFixedReason DecisionGivenHeapReason DecisionHaltingOrBoundary DecisionHaltingOrCertificate DecisionHaltingOrReason DecisionLeafEquality DecisionLeafPreparation DecisionMappingFieldBoundary DecisionMappingFieldReason DecisionMappingStruct DecisionMemoryCoverage DecisionMemoryExtension DecisionNegativeInstantiation DecisionNestedFixedArray DecisionNormalizationResidue DecisionNumericBounds DecisionNumericCompiler DecisionNumericCoverage DecisionNumericFlatten DecisionNumericFormula DecisionNumericFuel DecisionNumericGround DecisionNumericGroundSource DecisionNumericLogic DecisionNumericNormalization DecisionNumericStages DecisionNumericTraversal DecisionNumericTwoPrefix DecisionNumericTwoPrefixFormula DecisionPartialOrFloor DecisionPartialOrSub DecisionPartialOrSubComplete DecisionPrefixNormalizationResidue DecisionResidue DecisionResidueReasons DecisionSourceAnswer DecisionSourceBoundary DecisionSourceChain DecisionSourceDiscovery DecisionSourceInstance DecisionThresholdStore DecisionUIntConstant DecisionUIntFormula DecisionUIntFormulaRecognizer DecisionUIntGrammar DecisionUIntPrefix DecisionUIntRecognizer DecisionUIntShape DecisionUIntSyntax DeclarationFacts DeclarationReduction DeclarationStaticReduction Delab DelabErase DelabLean DelabRules DependentReduction Deploy Derive Elementary ElimFacts ElimWriteFree EvalEqs ExactReduction ExactRun ExactUpdates ExpandLaws FilteredMembership FiniteMembership FirstOrder FixedArrayFloor FixedArrayRoot FlattenReads FlattenTotality FloorRegion Fml FunContract Graft HashComplete HashKinds HashKinds3 HashMove HashPremise HashReduction HashRelabel HashSwap HashWritten HashWrittenInput HashWrittenRealize Hyp InputLayout InputReduction JoinSequence JoinSequenceSize KIntBinder KIntEncode KIntTwoAnchors KeyTaclets KeyValues Lands LastLine LeafArithmetic LeafDerive LeafInputs LeafShare LeafSplit LeafTotality LedgerArithmetic LedgerBlock LedgerCut LedgerReduction LedgerTotality LexDiamond LexVariant LexVariantSound Lifetime LiftTotality LinearCountermodel LinearDecision LinearForms LinearHypotheses LinearSyntax Logic LoopInvariantWk Lower LowerRun MemContract MemFloor MemHoist MemInst MemNegPrep MemObserve MemRead MemStructCut MemStructWitness MemSwap MemoryLoopReplay MemoryWitness Merge NamedTerm Notation NotationResolve OccurrenceLayout OrLift ParameterLayout ParameterReduction PathGuards PaymentClose PaymentConditions PaymentWitness PortedMemory PortedStorage Preconditions PremiseSound Prenex PresburgerDecision PrimitiveReturnTransport Print PrintStmt PrintTerm PrintedRules Problem ProgramReduction ProofTree ProveChunked Proves ProvesDerive ProvesSound QuantArithmetic QuantExpand QuantHoist QuantLedger QuantReduction QuantTotality QueryArithmetic QueryReadBounds QueryReduction Quote QuotientCut ReadBounds ReadBoundsStack ReadBoundsStackCorrect ReadFlattening ReadFree ReadLayout ReadQuery ReadRealization ReadTrace ReadWrite Recursion RecursionCallback RefInputs RewriteChainGen RewriteChains RewriteLaws RewritePast RewriteScoped RewriteSyntax Rigid RuleExists RuleKit RuleShapes RuleSyntax Rules RunFrameMem RunFrameOwn ScalarCode SeqRewrite SequentNotation Sequents Shift SolSpec SolkeyFragment SolkeyProves Sound SoundArms SoundCalls SoundCapture SoundCatch SoundControl SoundKit SoundLocal SoundLoops SoundMem SoundPush SoundStep SoundStore SoundSummary Spec SpecUnbounded StateFacts StatePartsScoped StaticInvocation StaticLinear StaticStorageTransport Step StepFragment StmtSound Surface SurfaceNotation SurfaceRevert SurfaceSpec SymbolicPaths Symex SymexFragment SyntaxSize Taclet TacticSyntax TailMode TargetProfile TermAgree TermEq TermEval TermLaws TermLib TermSize TermWk TheoryRead TraceReduction Transient TreeData TypedLinear UpdRuleScoped UpdateRules VisitedSet WalkSyntax WkOver
-Solidity.Calculus.CallFrames: Agree Check Frame LocSet Locals ReadsStmts Sound Stmts
+Solidity.Calculus.CallFrames: Agree Check Frame LocSet Locals Parting Reads ReadsStmts Sound Stmts
 Solidity.Calculus.CallPatterns: ERC20 ERC20Ledger Sound Value
 Solidity.Calculus.CallbackSound: Calls Payments Rules
 Solidity.Calculus.Chains: Elab Proofs Strategy
@@ -141,7 +141,7 @@ Solidity.Calculus.RewritePast: Apply Merge Scope
 Solidity.Calculus.RuleSyntax: Grammar Print Schemas
 Solidity.Calculus.SolkeyAgreementH28: Freshness
 Solidity.Calculus.Sound: ExternalTryWitness JoinSequence LoopLexDiamond LoopLexErase TryConditions
-Solidity.Calculus.SpecCollections: Notation Print Symbols Term Values
+Solidity.Calculus.SpecCollections: Eval Notation Print Symbols Term Values
 Solidity.Calculus.SpecPredicates: Capture Goal Lemmas Print Reading Rewrites Syntax
 Solidity.Calculus.Sum: Formula Rules Spec Syntax Update
 Solidity.Calculus.TacletShapes: Checkpoint Derive Key Lean Shape
@@ -158,7 +158,7 @@ Solidity.Correctness.IntrinsicSession: EnvironmentProjection Main Run Spec Step 
 Solidity.Correctness.IntrinsicSession.Laws: Boundary Common Frames Structure
 Solidity.Correctness.IntrinsicSession.Laws.Frames: Steps
 Solidity.Correctness.IntrinsicSession.Storage: Complete Control Frames Fuel Program Session
-Solidity.Correctness.Panic: Capture Dispatch Main Provenance
+Solidity.Correctness.Panic: Capture Dispatch Main Provenance SessionFrame
 Solidity.Correctness.Panic.Guards: Arith State
 Solidity.Correctness.Panic.Provenance: Control Eval Updates
 Solidity.Counterexamples: DiamondTry
@@ -178,7 +178,6 @@ Solidity.Examples.Benchmark.Defi: ConstantProduct ERC4626 Escrow FixedRateVault 
 Solidity.Examples.Benchmark.FixedPoint: BondingCurve FeeSplit LinearInterest RayMath Vesting WadMath
 Solidity.Examples.Benchmark.Governance: AccessControl DutchAuction EnglishAuction GovernorCounting Multisig Ownable Ownable2Step Pausable Timelock Voting
 Solidity.Examples.Benchmark.Inheritance: AbstractHook ConstructorArgs ConstructorOrder ExplicitBase ModifierOrder ModifierOverride ModifierStacking SuperInConstructor UsingFor
-Solidity.Examples.Benchmark.LeafExport: AccessRestriction ERC20 RoleMint WalletOk WalletRefundNoSub
 Solidity.Examples.Benchmark.MathLib: Average CeilDiv Log2 MinMax MulDiv64 Saturating SignedAbs Sqrt
 Solidity.Examples.Benchmark.MemoryAlgorithms: ArrayEquals BubbleSort CountOccurrences Dedupe IsSorted PairSum PrefixSums Rotate
 Solidity.Examples.Benchmark.Patterns: CircuitBreaker CommitReveal Mutex RateLimiter StateMachine TwoStepOwnership Withdrawal
@@ -192,9 +191,10 @@ Solidity.Examples.Benchmark.Swc: HashForEther HashForEtherFixed IntegerOverflowM
 Solidity.Examples.Benchmark.TokenExtensions: AllowanceDelta Burnable CappedSupply FeeOnTransfer RoleMint VestingWallet
 Solidity.Examples.Benchmark.Tokens: ERC1155 ERC1155Supply ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC721 ERC721Burnable HardhatToken SolmateERC20
 Solidity.Examples.BenchmarkCorpus: CorpusCensus CorpusStatement CorpusVerdicts
+Solidity.Examples.BenchmarkCorpus.LeafExport: AccessRestriction ERC20 RoleMint WalletOk WalletRefundNoSub
 Solidity.Examples.BenchmarkCorpus.Refutations: HashForEther IntegerOverflowMinimal MultiOwnedVulnerable TimeLock WalletRefundNoSub WrappedEther
 Solidity.Examples.Calculus: PortedMemory PortedStorage
-Solidity.Examples.CallFrames: Bodies Callees Frames Known Locations SameRuns Steps
+Solidity.Examples.CallFrames: Bodies Callees Frames Known Locations SameRuns Steps Views
 Solidity.Examples.CallPatterns: ERC20 ProtocolPolicy
 Solidity.Examples.Chains: Arithmetic CheckedArithmetic EvaluationOrder FixedLength Memory MemoryArrays MemoryCoverage MemoryDelete MemoryToStorage Payment Storage StorageArrays StorageCoverage StorageDelete StorageToMemory
 Solidity.Examples.Correctness: ExternalReturnDataV2
@@ -219,7 +219,7 @@ Solidity.Examples.LeanInventory: Sound
 Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
-Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result Source
+Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame Source
 Solidity.Examples.RedTeam.Backend: ShortErrorData
 Solidity.Examples.RedTeam.Calculus: DiamondRecursion NotationAndPrecedence NotationHiddenBinder NotationInternalMsgValue NotationNarrowSpec NotationUndefinedEq NotationUpdateBox PreconditionsNested SpecInvariantNoCtor SpecOldBalance SpecOverload SpecReturnShadow StmtAssignableDangling TermsHaltingIndex TermsWtSymbol
 Solidity.Examples.RedTeam.Frontend: AttachedCallLegacy ConstantWrapViaIR FallbackInvariant ForcedBalanceInvariant IndexedEmitLegacy NamedArgsViaIR QuotedInvariant
@@ -237,7 +237,7 @@ Solidity.Examples.Site.Playground: Compose CoveredRetry LoopReturn LoopReturnClo
 Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMembers SolcConstructors SolcControlFlow SolcFunctionCalls SolcHigherLevel SolcLoops SolcPayments SolcSmtControlFlow SolcStructsMappings SolcTypes
 Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation AssumptionV2EventCallbacks AssumptionV2EventControl AssumptionV2EventExpressions AssumptionV2EventFamily AssumptionV2EventHorizon AssumptionV2EventRuntime AssumptionV2EventSuccessor AssumptionV2EventSuccessorCorollary DispatchTraversal ExpressionTraversal InferUdvtV2 LoopTraversal ModelWidthV2 ModifierTraversal StatementTraversal TraceClosure
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
-Solidity.Examples.SpecCollections: Notation Print Symbols Term Values
+Solidity.Examples.SpecCollections: Eval Notation Print Symbols Term Values
 Solidity.Examples.SpecPredicates: Calls Closed Meaning Printed Rewriting UseLemma
 Solidity.Examples.SumInvariants: Accounting Operations Tokens
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
