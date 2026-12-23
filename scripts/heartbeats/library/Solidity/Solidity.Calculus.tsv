@@ -195,6 +195,7 @@ FlattenTotality	183126
 FloorRegion	23448
 Fml	16739
 FunContract	68421
+GhostState.Erase	18643	c06a57018b78f631
 GhostState.Run	7537	c06a57018b78f631
 GhostState.Source	29083	c06a57018b78f631
 GhostState.Spec	3902	c06a57018b78f631
