@@ -1,3 +1,4 @@
+| `Examples/SpecCollections/Eval.lean` | Facts about conditions, sequences and comprehensions, each proved from the values of its terms. |
 | `Examples/SpecCollections/Notation.lean` | What each spelling of a collection term or formula reads as, and how spellings nest. |
 | `Examples/SpecCollections/Print.lean` | Every collection term, symbol, formula and rule printed and read back as itself. |
 | `Examples/SpecCollections/Symbols.lean` | Every collection symbol at concrete values, with its undefined cases, and two storage arrays as sequences. |
