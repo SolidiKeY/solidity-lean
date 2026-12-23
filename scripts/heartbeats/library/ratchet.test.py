@@ -701,6 +701,7 @@ class ProtectedHeartbeatTests(unittest.TestCase):
         (root / "inside").write_text("contained")
         self.assertEqual(set(ratchet.protected_tree_hashes(root, [Path("inside")])), {"inside"})
 
+    @mock.patch.dict(os.environ, LAKE_CACHE_DIR="")  # no cache to copy, no toolchain needed
     def test_ordinary_check_dispatch_is_unchanged(self):
         with mock.patch.object(ratchet, "check", return_value=7) as ordinary:
             self.assertEqual(ratchet.main(["check", "fixture-directory"]), 7)

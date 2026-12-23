@@ -30,7 +30,7 @@ The heartbeat store stays with the shared cache (HEARTBEATS_STORE is set for COM
 LAKE_CACHE_ISOLATE_STATS=1 prints what was copied and published, with times.
 """
 import concurrent.futures, contextlib, ctypes, errno, fcntl, json, os, pathlib, re, shutil, signal
-import subprocess, sys, tempfile, time
+import subprocess, sys, tempfile, threading, time
 
 # What a session tells its steps: its directory, "off" (Lake's cache is), or "!" and why it has none.
 SESSION = "LAKE_CACHE_ISOLATION"
@@ -98,12 +98,19 @@ def stop_descendants(grace=5.0):
 @contextlib.contextmanager
 def interruptible():
     """Turn the first signal into Interrupted, after stopping the children; ignore later ones."""
+    ended = threading.Event()
+
+    def keep_stopping():  # a thread pool may start its next child before it sees the exception
+        while not ended.wait(0.1):
+            stop_descendants()
+
     def handler(signum, _):
-        for s in SIGNALS:
-            signal.signal(s, signal.SIG_IGN)
+        for s in old:
+            signal.signal(s, lambda *_: None)  # not SIG_IGN, which a new child would inherit
         stop_descendants()
+        threading.Thread(target=keep_stopping, daemon=True).start()
         raise Interrupted(signum)
-    old = {s: signal.signal(s, handler) for s in SIGNALS}
+    old = replace_handlers(handler)
     try:
         yield
     except Interrupted:
@@ -111,15 +118,23 @@ def interruptible():
             private.close()
         raise
     finally:
+        ended.set()
         for s, action in old.items():
             signal.signal(s, action)
+
+
+def replace_handlers(handler):
+    """Handle the signals this process was not told to ignore (nohup, a script's `&`)."""
+    return {s: signal.signal(s, handler) for s in SIGNALS if signal.getsignal(s) != signal.SIG_IGN}
 
 
 def end_by(signum):
     """End with the status the signal alone would have given."""
     sys.stdout.flush()
     signal.signal(signum, signal.SIG_DFL)
+    signal.pthread_sigmask(signal.SIG_UNBLOCK, [signum])
     os.kill(os.getpid(), signum)
+    os._exit(128 + signum)
 
 
 # ---- Files ------------------------------------------------------------------------------------
@@ -142,11 +157,14 @@ def copy_file(source, dest, reflink=True):
 
 
 def copy_settled(source, dest, reflink=True, patience=60.0):
-    """Copy a shared artifact that another Lake may be rewriting in place right now."""
+    """Copy a shared artifact that another Lake may be rewriting in place right now. One that
+    stays empty was left by a killed Lake and counts as missing."""
     deadline = time.monotonic() + patience
     while True:
         before = os.stat(source)
         age = time.time() - before.st_mtime
+        if not before.st_size and not 0 <= age < SETTLED:
+            raise FileNotFoundError(source)
         if before.st_size and not 0 <= age < SETTLED:
             cloned = copy_file(source, dest, reflink)
             after = os.stat(source)
@@ -388,7 +406,18 @@ class PrivateCache:
                     shutil.rmtree(old, ignore_errors=True)
 
     def __enter__(self):
+        self.own_outputs()
         return self
+
+    def own_outputs(self):
+        """restore-lake-artifacts.py hard-links shared artifacts into .lake/build, and Lean writes
+        .c and .ilean files in place (an .olean it renames into place): unshare those."""
+        for folder, _, names in os.walk(self.root / ".lake/build"):
+            for name in names:
+                path = os.path.join(folder, name)
+                if name.endswith((".c", ".ilean")) and os.lstat(path).st_nlink > 1:
+                    copy_file(path, path + TEMPORARY, self.reflink)
+                    os.replace(path + TEMPORARY, path)
 
     def __exit__(self, *_):
         try:
@@ -577,11 +606,16 @@ class PrivateCache:
                     with contextlib.suppress(OSError):
                         if time.time() - os.stat(dest / name).st_mtime > 86400:
                             os.unlink(dest / name)
-            for name in sorted(self.mark() - present):
+            mine = self.mark()
+            empty = {n for n in mine & present if not os.stat(dest / n).st_size and os.stat(source / n).st_size}
+            for name in sorted(mine - present | empty):
                 part = dest / f"{TEMPORARY}{self.dir.name}-{name}"
                 try:
                     copy_file(source / name, part, self.reflink)
-                    self.stats["published"] += rename_new(part, dest / name)
+                    if name in empty:  # left by a killed Lake; nothing can have it mapped
+                        os.replace(part, dest / name)
+                    else:
+                        self.stats["published"] += rename_new(part, dest / name)
                 except BaseException:
                     with contextlib.suppress(OSError):
                         os.unlink(part)
@@ -595,7 +629,9 @@ class PrivateCache:
             self.stats["publish_s"] += time.monotonic() - start
 
     def publish_entries(self, path, hashes):
-        """Add new entries. One already there stays unless an artifact it names is gone."""
+        """Add new entries. One already there stays unless an artifact it names is gone.
+        An outside Lake waiting for the lock meanwhile saves to the replaced file: its new
+        entries are lost, which costs a later rebuild and nothing else."""
         ours = {k: e for k, e in read_entries(path).items() if output_hashes(e[1]) <= hashes}
         target = self.shared / "inputs" / path.name
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -661,7 +697,7 @@ def session(root, command):
         if child:
             with contextlib.suppress(OSError):
                 child.send_signal(signum)
-    old = {s: signal.signal(s, forward) for s in SIGNALS}
+    old = replace_handlers(forward)
     try:
         try:
             private = attach(root, None)

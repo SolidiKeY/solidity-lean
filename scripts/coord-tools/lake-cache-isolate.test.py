@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """lake-cache-isolate.py on a stub Lake that saves artifacts as Lake 4.24 does: in place."""
 import importlib.util
-import json
 import os
 from pathlib import Path
 import shutil
@@ -268,6 +267,23 @@ class Publication(Fixture):
             isolate.copy_settled(source, self.base / "copy", patience=0.2)
         self.assertFalse((self.base / "copy").exists())
 
+    def test_empty_artifact_of_a_killed_lake_counts_as_missing(self):
+        self.build("A")
+        (path,) = self.artifacts().values()
+        path.write_text("")
+        os.utime(path, (1, 1))
+        self.assertEqual(self.build("A"), ["built", "A"])
+        self.assertEqual(path.read_text(), "a")
+
+    def test_output_linked_to_a_shared_artifact_is_unshared(self):
+        self.build("A")
+        (path,) = self.artifacts().values()
+        output = self.root / ".lake/build/ir/A.c"
+        output.parent.mkdir(parents=True)
+        os.link(path, output)
+        self.assertEqual(self.step("sh", "-c", "echo changed > .lake/build/ir/A.c").returncode, 0)
+        self.assertEqual((path.read_text(), output.read_text()), ("a", "changed\n"))
+
     def test_heartbeat_store_stays_shared(self):
         show = ("sh", "-c", 'echo "$HEARTBEATS_STORE"; echo "$LAKE_CACHE_DIR"')
         store, cache = self.step(*show).stdout.split()
@@ -309,6 +325,36 @@ class Cleanup(Fixture):
     def test_keyboard_interrupt_of_a_session(self):
         nested = " ".join(self.command("lake", "build", "S"))
         self.interrupted("session", ["bash", "-c", nested + "; exit 0"], signal.SIGINT, group=True)
+
+    def test_interrupt_ends_a_pool_that_starts_new_children(self):
+        script = f"""
+import concurrent.futures, importlib.util, subprocess
+spec = importlib.util.spec_from_file_location("i", {str(HERE / "lake-cache-isolate.py")!r})
+i = importlib.util.module_from_spec(spec); spec.loader.exec_module(i)
+try:
+    with i.interruptible(), concurrent.futures.ThreadPoolExecutor(2) as pool:
+        print("ready", flush=True)
+        list(pool.map(lambda _: subprocess.run(["sleep", "30"]), range(40)))
+except i.Interrupted as stop:
+    i.end_by(stop.signum)
+"""
+        process = subprocess.Popen([sys.executable, "-c", script], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(process.stdout.close)
+        self.assertEqual(process.stdout.readline(), "ready\n")
+        time.sleep(.3)
+        start = time.monotonic()
+        process.terminate()
+        self.assertEqual(process.wait(25), -signal.SIGTERM)
+        self.assertLess(time.monotonic() - start, 4)
+
+    def test_ignored_signal_stays_ignored(self):
+        for kind in ("step", "session"):
+            process = subprocess.Popen(
+                self.command("sh", "-c", "echo ready; sleep 1; echo done", kind=kind), cwd=self.root, env=self.env,
+                stdout=subprocess.PIPE, text=True, preexec_fn=lambda: signal.signal(signal.SIGHUP, signal.SIG_IGN))
+            self.assertEqual(process.stdout.readline(), "ready\n")
+            process.send_signal(signal.SIGHUP)
+            self.assertEqual((process.communicate(timeout=20)[0], process.returncode), ("done\n", 0))
 
     def test_directory_of_a_killed_run_is_swept_and_a_live_one_kept(self):
         dead, live = self.cache / "isolated/run-dead", isolate.PrivateCache(self.root, self.cache)

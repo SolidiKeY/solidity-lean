@@ -243,8 +243,9 @@ cache instead. Record keys and saved setups name the shared paths, so records ar
 Without reflinks the copies cost time and disk space for the length of the run: about 1.5 GB
 for the imports of `Solidity.Goals.Pins`, up to the size of the library's artifacts for a
 whole-library build. Lake builds outside these two scripts still write the shared cache in
-place. They cannot disturb a gate's readers, but they can still kill each other's. A copy is
-taken only of an artifact that has not changed for a second.
+place. They cannot disturb a gate's readers, but they can still kill each other's. One that
+saves its mappings while a gate publishes can lose its new entries (a later rebuild, nothing
+worse). A copy is taken only of an artifact that has not changed for a second.
 
 ### Fail-closed fallback
 
