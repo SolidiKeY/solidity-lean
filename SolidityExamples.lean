@@ -538,6 +538,7 @@ import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.LabelledOld.Meaning
 import Solidity.Examples.LabelledOld.Programs
+import Solidity.Examples.LabelledOld.Refusals
 import Solidity.Examples.LeanInventory.Sound
 import Solidity.Examples.LexDiamond
 import Solidity.Examples.LexMetrics
@@ -1000,6 +1001,7 @@ import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.Calls
 import Solidity.Examples.SpecPredicates.Meaning
+import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
@@ -1216,6 +1218,9 @@ import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
 import Solidity.Examples.Tools
+import Solidity.Examples.TotalRecursion.Functions
+import Solidity.Examples.TotalRecursion.Refused
+import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TypedLinear

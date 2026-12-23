@@ -47,6 +47,8 @@ Elab.ModifiedCallbackAssemblyV2	799	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2	537908	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2.Call	35004	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2.Entry	163949	c06a57018b78f631
+Elab.ModifiedCallbackClosureV2.Functional	5474	c06a57018b78f631
+Elab.ModifiedCallbackClosureV2.Helpers	109035	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2.Hoist	54771	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2.Refine	29808	c06a57018b78f631
 Elab.ModifiedCallbackClosureV2.Stmt	120612	c06a57018b78f631

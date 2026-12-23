@@ -1,0 +1,17 @@
+{
+ "Solidity/Taclets/Remaining/StorageArrayPushes.lean:Solkey.Taclets.StorageArrays.mappingStructArrayFieldDeleteThenPushReadsZero.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/StorageArrayPushes.lean:Solkey.Taclets.StorageArrays.mappingStructArrayPopDeletePushReadsZero.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/StorageArrayPushes.lean:Solkey.Taclets.StorageArrays.storagePushCompoundSigned.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
