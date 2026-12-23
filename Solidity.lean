@@ -1962,6 +1962,7 @@ import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.Logic
 import Solidity.Calculus.LoopFrames.Footprint
 import Solidity.Calculus.LoopFrames.Locations
+import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.LoopInvariantWk
 import Solidity.Calculus.Lower
@@ -2092,6 +2093,7 @@ import Solidity.Calculus.Spec
 import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Values
 import Solidity.Calculus.SpecPredicates.Capture
+import Solidity.Calculus.SpecPredicates.Lemmas
 import Solidity.Calculus.SpecPredicates.Reading
 import Solidity.Calculus.SpecPredicates.Rewrites
 import Solidity.Calculus.SpecPredicates.Syntax
@@ -4673,6 +4675,7 @@ import Solidity.Taclets.Remaining.Cube.Slots
 import Solidity.Taclets.Remaining.Cube.StorageCopy
 import Solidity.Taclets.Remaining.Cube.Transfer
 import Solidity.Taclets.Remaining.DynamicCube.Memory
+import Solidity.Taclets.Remaining.DynamicCube.MemoryOps
 import Solidity.Taclets.Remaining.DynamicCube.Storage
 import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 import Solidity.Taclets.Remaining.ExpressionsBounds

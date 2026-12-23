@@ -225,7 +225,7 @@ import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
-import Solidity.Examples.LoopFrames.Locations
+import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.MemoryFloor
@@ -333,8 +333,8 @@ import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.SpecCollections.Symbols
 import Solidity.Examples.SpecCollections.Values
-import Solidity.Examples.SpecPredicates.Meaning
 import Solidity.Examples.SpecPredicates.Rewriting
+import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
