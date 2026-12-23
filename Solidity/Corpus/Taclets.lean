@@ -15,18 +15,19 @@ import Solidity.Taclets.Storage.Settled
 The corpus rows of solkey's `taclets/` directory: one theorem per file, from the
 file's `Settled` theorem and the soundness of `⊢` (`Proves.fmlValid`), not one
 corollary per function as in `Corpus/TestSuite.lean`.  Each says that every
-obligation of the file is listed as refuted or holds at the contract's initial
-state (`HoldsInit`).  `taclets_holdsInit` covers all eleven files, from the goal
-`Solidity.Goals.solkeyTacletsDerived` as a hypothesis.
+obligation the goal `Solidity.Goals.solkeyTacletsDerived` lists for the file is
+refuted or holds at the contract's initial state (`HoldsInit`).
+`taclets_holdsInit` covers all eleven files, from the goal as a hypothesis.
 
 **Against `Obligation.Diamond` and `Obligation.Box`** (`Corpus/Imported.lean`).
 Those name the program and state its run, with the input premise proved.  Here
-`holds (State.init C) φ` is the whole obligation, so a function's parameters stay
-quantified and a specification keeps its `ensures`; it also keeps both premises,
-the input premise and `wt(storage)`.  The second is true at the initial state
-(`initStorage_wt`): `holds_init_wt` removes it.  For an unspecified function of no
-parameters, `diamond_of_holds` and `box_of_holds` then give the older form from a
-proof of the input premise.
+`holds (State.init C) φ` is the whole obligation, a function's parameters still
+quantified.  A plain obligation (`N.problems`) keeps both its premises, the input
+premise and `wt(storage)`; the second is true at the initial state
+(`initStorage_wt`), and `holds_init_wt` removes it where there are no parameters.
+`diamond_of_holds` and `box_of_holds` then give the older form from a proof of the
+input premise.  A specification (`spec[N]{f}`) has one premise of its own, with no
+`wt(storage)` to remove, and keeps its `ensures`: the older form has no place for it.
 -/
 
 namespace Solidity.Corpus
