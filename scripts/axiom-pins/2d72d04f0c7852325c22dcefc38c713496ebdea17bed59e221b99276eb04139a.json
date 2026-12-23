@@ -1,0 +1,32 @@
+{
+ "Solidity/Taclets/Remaining/LoopsModifiers.lean:Solidity.Taclets.Remaining.LoopsModifiers.invariantCalleeModifierReadsMemory.stuck": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsModifiers.lean:Solidity.Taclets.Remaining.LoopsModifiers.invariantCalleeModifierReadsMemory.valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsModifiers.lean:Solidity.Taclets.Remaining.LoopsModifiers.invariantCalleeModifierWritesMemory.stuck": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsModifiers.lean:Solidity.Taclets.Remaining.LoopsModifiers.invariantCalleeModifierWritesMemory.valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsModifiers.lean:Solidity.Taclets.Remaining.LoopsModifiers.invariantInModifier.stuck": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsModifiers.lean:Solidity.Taclets.Remaining.LoopsModifiers.invariantInModifier.valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
