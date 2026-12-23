@@ -1,5 +1,6 @@
 import Solidity.Taclets.Remaining.DynamicCube.Memory
 import Solidity.Taclets.Remaining.DynamicCube.MemoryOps
+import Solidity.Taclets.Remaining.DynamicCube.SharedRows
 import Solidity.Taclets.Remaining.DynamicCube.Storage
 import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 
@@ -221,5 +222,21 @@ theorem assign_then_push_row {r' : Name} (hr' : C.rootType r' = some Cube) (hne 
   refine (pw j k (by rw [hxl, hc i j hi]; exact hk)).trans ((hxw j k).trans (hw i j k hi hk))
 
 end Storage
+
+/-! ## The functions of `taclets/NestedArrays.sol` -/
+
+/-- For a function's problem `a → b → ⟨body⟩ψ`: from every state where `a` and `b` hold, the
+body does not panic, so none of its assertions fails. -/
+def NeverPanics {C : Contract} : Fml C [] → Prop
+  | .imp a (.imp b (.modal _ P κ _)) =>
+      ∀ σ, holds σ a → holds σ b → Prog.runFrames σ P κ ≠ .error .panic
+  | _ => False
+
+open Solkey.Taclets.NestedArrays in
+/-- After `m[1] = m[0]` a write below `m[0]` shows below `m[1]`, and `dfdTarget = m` copies the
+one row twice: the assertions of `dynamicCubeSharedMemoryRowsCopyApart` hold. -/
+theorem shared_rows_never_panics :
+    NeverPanics dynamicCubeSharedMemoryRowsCopyApart.problem :=
+  fun σ ha hb => (dynamicCubeSharedMemoryRowsCopyApart.proved.fmlValid σ ha hb).2
 
 end Solidity.Examples.DynamicCube
