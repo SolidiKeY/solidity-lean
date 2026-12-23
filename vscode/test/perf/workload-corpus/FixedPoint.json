@@ -678,6 +678,201 @@
       ]
     },
     {
+      "input": "Solidity/Examples/Benchmark/FixedPoint/LinearInterest.lean",
+      "baseline": {
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
+        "inputSha256": "0eef116d948196c87dae89902869891dab4f4aef1e63ee003dbbea98948fe642",
+        "fixture": "fixtures/FixedPoint/LinearInterest.sol",
+        "fixtureSha256": "c99d280de50c583be6dd87575f61e4f8f3281c999e26a4f9d7ef39ffe898dbbd"
+      },
+      "workload": {
+        "source": {
+          "root": "workload",
+          "path": "FixedPoint/LinearInterestCaller.sol"
+        },
+        "sha256": "da64dad4c4e2fa69804bedb2c1eec399ec170520ba15f114f8e53ed4db863ceb"
+      },
+      "sources": [
+        {
+          "source": {
+            "root": "baseline",
+            "path": "fixtures/FixedPoint/LinearInterest.sol"
+          },
+          "sha256": "c99d280de50c583be6dd87575f61e4f8f3281c999e26a4f9d7ef39ffe898dbbd",
+          "role": "unchanged-baseline"
+        },
+        {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/LinearInterestCaller.sol"
+          },
+          "sha256": "da64dad4c4e2fa69804bedb2c1eec399ec170520ba15f114f8e53ed4db863ceb",
+          "role": "caller"
+        }
+      ],
+      "scenario": {
+        "contract": "LinearInterestWorkload",
+        "signature": "scenario(uint256)",
+        "definition": {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/LinearInterestCaller.sol"
+          },
+          "sha256": "da64dad4c4e2fa69804bedb2c1eec399ec170520ba15f114f8e53ed4db863ceb",
+          "id": 15,
+          "src": "403:93:0",
+          "nameSrc": "412:8:0",
+          "range": {
+            "start": {
+              "line": 9,
+              "character": 4
+            },
+            "end": {
+              "line": 11,
+              "character": 5
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 9,
+              "character": 13
+            },
+            "end": {
+              "line": 9,
+              "character": 21
+            }
+          }
+        },
+        "call": {
+          "source": {
+            "root": "workload",
+            "path": "FixedPoint/LinearInterestCaller.sol"
+          },
+          "sha256": "da64dad4c4e2fa69804bedb2c1eec399ec170520ba15f114f8e53ed4db863ceb",
+          "id": 20,
+          "src": "541:18:0",
+          "nameSrc": "541:8:0",
+          "range": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 26
+            }
+          },
+          "nameRange": {
+            "start": {
+              "line": 14,
+              "character": 8
+            },
+            "end": {
+              "line": 14,
+              "character": 16
+            }
+          }
+        }
+      },
+      "originalCalleeRefs": [
+        {
+          "contract": "LinearInterest",
+          "signature": "calculateLinearInterest(uint256,uint256)",
+          "call": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/LinearInterestCaller.sol"
+            },
+            "sha256": "da64dad4c4e2fa69804bedb2c1eec399ec170520ba15f114f8e53ed4db863ceb",
+            "id": 12,
+            "src": "457:32:0",
+            "nameSrc": "457:23:0",
+            "range": {
+              "start": {
+                "line": 10,
+                "character": 8
+              },
+              "end": {
+                "line": 10,
+                "character": 40
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 10,
+                "character": 8
+              },
+              "end": {
+                "line": 10,
+                "character": 31
+              }
+            }
+          },
+          "definition": {
+            "source": {
+              "root": "baseline",
+              "path": "fixtures/FixedPoint/LinearInterest.sol"
+            },
+            "sha256": "c99d280de50c583be6dd87575f61e4f8f3281c999e26a4f9d7ef39ffe898dbbd",
+            "id": 52,
+            "src": "549:257:1",
+            "nameSrc": "558:23:1",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 2
+              },
+              "end": {
+                "line": 12,
+                "character": 3
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 11
+              },
+              "end": {
+                "line": 9,
+                "character": 34
+              }
+            }
+          },
+          "scenarioParameter": {
+            "source": {
+              "root": "workload",
+              "path": "FixedPoint/LinearInterestCaller.sol"
+            },
+            "sha256": "da64dad4c4e2fa69804bedb2c1eec399ec170520ba15f114f8e53ed4db863ceb",
+            "id": 6,
+            "src": "421:12:0",
+            "nameSrc": "429:4:0",
+            "range": {
+              "start": {
+                "line": 9,
+                "character": 22
+              },
+              "end": {
+                "line": 9,
+                "character": 34
+              }
+            },
+            "nameRange": {
+              "start": {
+                "line": 9,
+                "character": 30
+              },
+              "end": {
+                "line": 9,
+                "character": 34
+              }
+            }
+          },
+          "argumentIndex": 0
+        }
+      ]
+    },
+    {
       "input": "Solidity/Examples/Benchmark/FixedPoint/RayMath.lean",
       "baseline": {
         "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",

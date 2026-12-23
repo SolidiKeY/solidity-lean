@@ -25,7 +25,7 @@
     {
       "family": "FixedPoint",
       "path": "workload-corpus/FixedPoint.json",
-      "sha256": "05f1250db434810dfb9df4ae8767184f14c7b011ffd4cf22cb7c3584ccc6a63a"
+      "sha256": "286b7bc797652e8510f07e81f9a92b81e64784c2d7dc78a8ee97124a6b170d70"
     },
     {
       "family": "Governance",
