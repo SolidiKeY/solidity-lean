@@ -20,8 +20,6 @@ compares where the reading returns.
 **Culprit.** `Solidity/Theory/Bridge/Denote.lean:49` (`| .wt, _ => some true`);
 compare `.cleanTail` on line 55, which tests its argument.
 
-**Witness.** `wtTerm_valid`, `wtPredicate_not_valid`, `wtTerm_not_predicate`.
-
 **Suggested fix.** Give `Op1.wt` the denotation that tests the storage's
 observations (as `.cleanTail` does: `some true` where they are well formed,
 `none` otherwise), or have `dl!{ }` reject `wt(s)` in term position.
