@@ -31,7 +31,8 @@ end Solidity.Taclets.Remaining.LoopsDoWhile
 body, which sets `y = 1`. -/
 theorem Solkey.Taclets.Loops.invariantDoWhileConditionReadsBodyFlag.residual :
     ¬ (⊢ (walkLeaves Solkey.Taclets.Loops.invariantDoWhileConditionReadsBodyFlag.problem).getD 1 .tt) :=
-  not_proves_of_fails (head 3) (σ₀ _) (by decide +kernel)
+  not_proves_of_fails (atUint 0)
+    [(0, .bool true), (1, .int (PrimTy.ofIntD .int 0)), (2, .uint (PrimTy.ofIntD .uint 3))] (σ₀ _) (by decide +kernel)
 
 /-- The obligation is true in the model: an annotation plays no part in a run. -/
 theorem Solkey.Taclets.Loops.invariantDoWhileConditionReadsBodyFlag.valid :

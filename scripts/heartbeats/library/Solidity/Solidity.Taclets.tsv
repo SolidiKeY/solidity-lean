@@ -15,7 +15,7 @@ Expressions.Derived1	76080	c06a57018b78f631
 Expressions.Derived2	103816	c06a57018b78f631
 Expressions.Derived3	78292	c06a57018b78f631
 Expressions.Refuted	4238	c06a57018b78f631
-Expressions.Report	39415	c06a57018b78f631
+Expressions.Report	18008	c06a57018b78f631
 Expressions.Settled	26888	c06a57018b78f631
 Loops.Derived1	1208361	c06a57018b78f631
 Loops.Derived2	1920806	c06a57018b78f631
@@ -26,7 +26,7 @@ Memory.Derived2	110384	c06a57018b78f631
 Memory.Derived3	514054	c06a57018b78f631
 Memory.Derived4	116424	c06a57018b78f631
 Memory.Refuted	5138	c06a57018b78f631
-Memory.Report	38096	c06a57018b78f631
+Memory.Report	17562	c06a57018b78f631
 Modifiers.Derived	104629	c06a57018b78f631
 Modifiers.Report	16804	c06a57018b78f631
 Modifiers.Settled	17253	c06a57018b78f631
@@ -74,6 +74,8 @@ Remaining.LoopsDoWhileJumps	24717	c06a57018b78f631
 Remaining.LoopsDoWhileJumps.Leaves	2106	c06a57018b78f631
 Remaining.LoopsModifiers	101061	c06a57018b78f631
 Remaining.LoopsModifiers.Unwound	3142	c06a57018b78f631
+Remaining.LoopsReturn	233770	c06a57018b78f631
+Remaining.LoopsReturn.Instance	7563	c06a57018b78f631
 Remaining.MemoryPending	247856	c06a57018b78f631
 Remaining.StorageArrayCopies	281621	c06a57018b78f631
 Remaining.StorageBitwise	40528	c06a57018b78f631
@@ -83,7 +85,7 @@ Storage.Derived1	101346	c06a57018b78f631
 Storage.Derived2	124101	c06a57018b78f631
 Storage.Derived3	273453	c06a57018b78f631
 Storage.DerivedSpec	27595	c06a57018b78f631
-Storage.Report	16921	c06a57018b78f631
+Storage.Report	17302	c06a57018b78f631
 StorageArrays.Derived1	299508	c06a57018b78f631
 StorageArrays.Derived2	255551	c06a57018b78f631
 StorageArrays.Derived3	486448	c06a57018b78f631
