@@ -98,32 +98,6 @@ theorem Reads.pair (ha : Reads a Γ σ u) (na : a.checkAt? = none) {p}
       obtain ⟨_, w, h⟩ := ok_bind h
       obtain ⟨rfl, rfl⟩ := widen_uint w
       cases h; exact .uint ex am
-theorem Reads.pair' (ha : Reads a Γ σ u) (na : a.checkAt? = none) {p}
-    (h : NTm.resolvePairV t a Γ = .ok p) : Pair σ t u p.1 p.2.2 p.2.1 := by
-  obtain ⟨x, ex, rx⟩ := ha.resolveV
-  obtain ⟨x', ex', sx, cx⟩ := ha
-  unfold NTm.resolvePairV at h
-  simp only [na, Option.isSome_none, Option.isNone_none, Bool.and_true] at h
-  split at h
-  · obtain ⟨_, e, h⟩ := ok_bind h; cases rx.symm.trans e
-    obtain ⟨y, e, h⟩ := ok_bind h; cases h
-    exact .uint ex (amountOf_check ‹_› e)
-  · rename_i nt
-    obtain ⟨v, r, h⟩ := ok_bind h
-    simp only [Bool.false_eq_true, ↓reduceIte] at h
-    obtain ⟨_, e, h⟩ := ok_bind h; cases e
-    obtain ⟨_, e, h⟩ := ok_bind h; cases sx.symm.trans e
-    unfold NTm.resolveV at r
-    obtain ⟨⟨s, y⟩, e, r⟩ := ok_bind r
-    have am := amountOf_resolve (σ := σ) nt e
-    cases s with
-    | val q => 
-      cases r
-      cases q with
-      | uint => cases h; exact .uint ex' am
-      | _ => cases h
-    | kint => cases r; cases h; exact .kint ex' am
-    | _ => cases r
 theorem ofInt_val {n : Int} {v : Word} (h : PrimTy.uint.ofInt? n = some v) : v.1 = n := by
   obtain ⟨_, h⟩ := Option.dite_none_right_eq_some.mp h; cases h; rfl
 /-- `b == a ⊕ t`, a sum or difference: no side overflows, or it is false. -/
@@ -174,33 +148,6 @@ theorem Reads.sum {op : BinOp} (hop : op = .add ∨ op = .sub) (hb : Reads b Γ 
         cases e.symm.trans e''; cases e'
         obtain ⟨z, hz, am⟩ := Option.bind_eq_some_iff.mp am
         exact ⟨z, hz, (Option.some.inj am).symm⟩
-/-- `t <= a`. -/
-theorem Reads.le (ha : Reads a Γ σ u) (na : a.checkAt? = none)
-    (h : NRead.bool (.binop .le t a) Γ = .ok φ) (hφ : holds σ φ) :
-    ∃ z, amountOf t Γ σ = some z ∧ z ≤ u.1 := by
-  obtain ⟨p, hp, h⟩ := ok_bind h
-  obtain ⟨⟨_, y⟩, r, hp⟩ := ok_bind hp
-  obtain ⟨⟨_, y⟩, r, r'⟩ := ok_bind r
-  obtain ⟨⟨_, ty, ax⟩, hq, r⟩ := ok_bind r
-  have P := ha.pair' na hq
-  cases P with
-  | uint ex am =>
-    have e : Tm.denote (Γ := Γ.ctx) (s := .val .uint) σ ax = some u := Tm.denote_eval σ _ _ ex
-    rw [am]
-    cases r; cases r'; cases hp; cases h
-    obtain ⟨z, hz, hφ⟩ := Option.bind_eq_some_iff.mp hφ
-    obtain ⟨_, e', hφ⟩ := Option.bind_eq_some_iff.mp hφ
-    cases e.symm.trans e'
-    exact ⟨z.1, congrArg (Option.map _) hz, of_decide_eq_true (Option.some.inj hφ)⟩
-  | @kint x _ ex am =>
-    have e : x.denote σ = some u := Tm.denote_eval σ _ _ ex
-    rw [am]
-    cases r; cases r'; cases hp; cases h
-    obtain ⟨z, hz, hφ⟩ := Option.bind_eq_some_iff.mp hφ
-    obtain ⟨_, e', hφ⟩ := Option.bind_eq_some_iff.mp hφ
-    obtain ⟨_, e'', e'⟩ := Option.map_eq_some_iff.mp e'
-    cases e.symm.trans e''; cases e'
-    exact ⟨z, hz, of_decide_eq_true (Option.some.inj hφ)⟩
 /-! ## Storage reads -/
 /-- `S` is the storage `s`. -/
 def Stores (S : NSTerm D) (Γ : NCtx) (σ : State D Γ.ctx) (s : Storage D) : Prop :=

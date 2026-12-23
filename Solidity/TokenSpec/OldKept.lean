@@ -2,8 +2,8 @@ import Solidity.Typing.HeredRun
 
 /-! # A run leaves the snapshot `old` alone
 
-No statement writes a local of type `.old` and none declares one, so after any run each
-still holds the storage it was set to. -/
+No statement writes a local of type `.old` and none declares one, so where each holds one
+storage `s₀`, each still does after a successful run. -/
 
 namespace Solidity.TokenSpec
 variable {C : Contract} {s₀ : Storage C}
@@ -74,7 +74,7 @@ theorem litWrites_old {Γ₁ : Ctx} {k : TStep C (.mem bytesR :: Γ) Γ₁} (hk 
     · exact RunInv.tkeeps_seq (assignMem_old _ _) (litWrites_old hk bs (i + 1))
     · exact hk
 mutual
-/-- After any run every local of type `.old` still holds `s₀`. -/
+/-- After a successful run every local of type `.old` still holds `s₀`. -/
 theorem Stmt.old : {Γ Γ' : Ctx} → (s : Stmt C Γ Γ') → (oldInv s₀).TKeeps (Stmt.runR s)
   | _, _, .assign l r => fun σ o hσ h => by
     change TRun.assign l r σ = _ at h; unfold TRun.assign at h; old_step h hσ
