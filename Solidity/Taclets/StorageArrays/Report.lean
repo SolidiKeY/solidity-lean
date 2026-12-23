@@ -14,7 +14,9 @@ The specified `specFixedArrayOfMappingsElement` is derived as `⊢ spec[…]{…
 Pending, none refuted (`#counterexample` finds none in 2000 candidates): the closer leaves
 open leaves after a whole-array copy into a nested or mapped array
 (`mappingArrayCopy*`, `fixedRowsCopyShorterIntoLonger`, `structArrayCopyShorterIntoLonger`,
-`basketArrayElementCopyShorterIntoLonger`); `settled_of` (`Settled.lean`) assumes these five. -/
+`basketArrayElementCopyShorterIntoLonger`); `settled_of` (`Settled.lean`) assumes these five.
+`sol_prove` runs out of memory on `storageArrayMethodReferencesComposedCallReceiver`, derived in
+`Solidity/Taclets/Remaining/ComposedCallReceiver.lean`. -/
 
 /--
 info: 216 functions: 175 derived, 5 pending, 36 other
