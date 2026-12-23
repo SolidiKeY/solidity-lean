@@ -331,6 +331,7 @@ import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
+import Solidity.Examples.SpecCollections.Symbols
 import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.SpecPredicates.UseLemma
