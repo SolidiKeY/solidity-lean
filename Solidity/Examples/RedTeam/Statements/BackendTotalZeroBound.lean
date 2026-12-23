@@ -11,11 +11,9 @@ and no conjunct that an accepted world exists) together with `Solidity/Evm/Repr.
 (`ReprAt.array` demands `k < L`) and `Solidity/Backend/Passes/WholeProgram/Refusal.lean:39`
 (the core check is only `Lmax < L + pushes P`).
 
-**Witness.** For the contract `C` with one dynamic storage array, every `ProgOk []` program (the
-empty one included) at `L = 0` gets a result with `staticRefused r 0 frame = false`, while
-`r.Input 0 frame base σ m` is false for every base map, state and machine: the conclusion of
-`compilerTotal` holds exactly where every input is refused. The goal therefore does not deliver
-"cannot come from refusing every input"; it only says the static check does not fire.
+**Witness.** `passes_yet_no_input`: the conclusion of `compilerTotal` holds exactly where every
+input is refused. The goal therefore does not deliver "cannot come from refusing every input"; it
+only says the static check does not fire.
 
 **Suggested fix.** Quantify over `0 < L` (as `initStorage_repr` does), or add the missing
 conjunct `∃ base σ m, r.Input L frame base σ m`, or weaken the docstring to "the static check
@@ -49,7 +47,6 @@ theorem passes_yet_no_input {Γ Δ : Ctx} (P : Prog C Γ Δ) (hP : ProgOk [] P) 
 /-- The premise is inhabited: the empty program is in the domain. -/
 example := passes_yet_no_input (Γ := []) .nil .nil 0 0
 
--- Reject any dependency outside Lean's three standard logical axioms.
 open Lean Elab Command in
 run_elab do
   for target in [``passes_yet_no_input] do
