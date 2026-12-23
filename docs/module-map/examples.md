@@ -359,6 +359,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Summaries/StorageChain.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/Summaries/Support.lean` | [cs-examples.md](examples.d/cs-examples.md) |  |
 | `Examples/DecisionResidue.lean` | [decision-residue-controls.md](examples.d/decision-residue-controls.md) |  |
+| `Examples/SpecCollections/Values.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/ExecutableGoalBinding.lean` | [executable-goal-binding.md](examples.d/executable-goal-binding.md) |  |
 | `Examples/ExecutableRequestData.lean` | [executable-request-data.md](examples.d/executable-request-data.md) |  |
 | `Examples/Benchmark/LeafExport/WalletOk.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |

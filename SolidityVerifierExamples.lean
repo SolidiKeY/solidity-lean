@@ -215,6 +215,7 @@ import Solidity.Examples.IntrinsicSession.Step
 import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
+import Solidity.Examples.LabelledOld.Meaning
 import Solidity.Examples.LeanInventory.Sound
 import Solidity.Examples.LexDiamond
 import Solidity.Examples.LexTermSize
@@ -326,6 +327,7 @@ import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
+import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.Calls
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear

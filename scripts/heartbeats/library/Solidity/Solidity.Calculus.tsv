@@ -219,6 +219,7 @@ KIntEncode	116032
 KIntTwoAnchors	9211
 KeyTaclets	86273
 KeyValues	11978
+LabelledOld.Program	9452	c06a57018b78f631
 Lands	80357
 LastLine	6000
 LeafArithmetic	4203
@@ -372,6 +373,7 @@ SoundStep	4145
 SoundStore	29679
 SoundSummary	66939
 Spec	9299
+SpecCollections.Values	12600	c06a57018b78f631
 SpecPredicates.Syntax	12328	c06a57018b78f631
 SpecUnbounded	10864
 StateFacts	18774

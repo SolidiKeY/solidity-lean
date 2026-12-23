@@ -35,6 +35,7 @@ import Solidity.Calculus.DecisionUIntShape
 import Solidity.Calculus.GhostState.Spec
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
+import Solidity.Calculus.LabelledOld.Program
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
@@ -49,6 +50,7 @@ import Solidity.Calculus.Sequents
 import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
+import Solidity.Calculus.SpecCollections.Values
 import Solidity.Calculus.SpecPredicates.Syntax
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport

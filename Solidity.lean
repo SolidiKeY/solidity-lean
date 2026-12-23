@@ -1924,6 +1924,7 @@ import Solidity.Calculus.KIntEncode
 import Solidity.Calculus.KIntTwoAnchors
 import Solidity.Calculus.KeyTaclets
 import Solidity.Calculus.KeyValues
+import Solidity.Calculus.LabelledOld.Program
 import Solidity.Calculus.Lands
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafArithmetic
@@ -2079,6 +2080,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecCollections.Values
 import Solidity.Calculus.SpecPredicates.Syntax
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
