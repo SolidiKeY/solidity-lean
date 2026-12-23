@@ -1964,6 +1964,7 @@ import Solidity.Calculus.LinearHypotheses
 import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.Logic
 import Solidity.Calculus.LoopFrames.Footprint
+import Solidity.Calculus.LoopFrames.Keeps
 import Solidity.Calculus.LoopFrames.Locations
 import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs
@@ -2096,7 +2097,9 @@ import Solidity.Calculus.Spec
 import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Values
 import Solidity.Calculus.SpecPredicates.Capture
+import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Lemmas
+import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecPredicates.Reading
 import Solidity.Calculus.SpecPredicates.Rewrites
 import Solidity.Calculus.SpecPredicates.Syntax
@@ -3565,6 +3568,7 @@ import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.Shrink
 import Solidity.Goals.SolkeyTaclets
 import Solidity.Goals.SoundnessRedTeam
+import Solidity.Goals.SpecPredicates
 import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.StmtTraceExistence
 import Solidity.Goals.StructuralTotalWide
@@ -4681,8 +4685,11 @@ import Solidity.Taclets.Remaining.Cube.StorageCopy
 import Solidity.Taclets.Remaining.Cube.Transfer
 import Solidity.Taclets.Remaining.DynamicCube.Memory
 import Solidity.Taclets.Remaining.DynamicCube.MemoryOps
+import Solidity.Taclets.Remaining.DynamicCube.SharedRows
+import Solidity.Taclets.Remaining.DynamicCube.Step
 import Solidity.Taclets.Remaining.DynamicCube.Storage
 import Solidity.Taclets.Remaining.DynamicCube.StorageOps
+import Solidity.Taclets.Remaining.DynamicCube.Walk
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
 import Solidity.Taclets.Remaining.FixedMatrix
