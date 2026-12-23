@@ -98,4 +98,34 @@ not the empty revert. -/
 example : panicBytes 0x11 = Semantics.encodePanic 0x11 ∧ (panicBytes 0x11).length = 36 ∧
     ¬ Matches (run overflow).2 (.revert []) := by decide +kernel
 
+/-- An exhausted body has no outcome. -/
+example : ¬ ∃ out, Matches (run (.cons .assumeFalse .nil)).2 out := by
+  rw [exists_matches]
+  decide +kernel
+
+/-- The transaction of an entry whose return decoder halts with the codeless `THalt.panic`. -/
+def uncoded : FrameResult Bytes :=
+  (transact world fun w => call w target ⟨[], succeeds, fun _ => .error .panic, true⟩ ctx).2
+
+/-- It completed, but is outside the fragment and has no outcome. -/
+example : completed uncoded = true ∧ ¬ ∃ out, Matches uncoded out := by
+  rw [exists_matches]
+  decide +kernel
+
+/-! ## Creations -/
+
+def fresh : Address := ⟨⟨3, by decide⟩, by decide +kernel⟩
+
+/-- `user` deploys `C` at `fresh` with the constructor `ctor` and no value. -/
+def deploy (ctor : Prog C [] []) : World (fun _ : Unit => C) × FrameResult (Handle ()) :=
+  transact world fun w => create w () fresh ctor { sender := user }
+
+/-- An overflow in the constructor: `Panic(0x11)`, no address, nothing installed. -/
+example : MatchesCreation (deploy overflow).2 (.revert (panicBytes 0x11)) none ∧
+    ((deploy overflow).1.accounts fresh).isNone = true := by decide +kernel
+
+/-- A successful creation shows its address and installs the constructor's storage. -/
+example : MatchesCreation (deploy succeeds).2 (.success []) (some ⟨3, by decide +kernel⟩) ∧
+    ((deploy succeeds).1.accounts fresh).isSome = true := by decide +kernel
+
 end Solidity.Examples.Panic.SessionLaw
