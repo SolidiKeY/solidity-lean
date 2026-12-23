@@ -1206,6 +1206,9 @@ import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
 import Solidity.Examples.Tools
+import Solidity.Examples.TotalRecursion.Functions
+import Solidity.Examples.TotalRecursion.Refused
+import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TypedLinear

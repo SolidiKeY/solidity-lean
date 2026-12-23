@@ -58,6 +58,7 @@ import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.TacletShapes.Key
 import Solidity.Calculus.TacletShapes.Lean
 import Solidity.Calculus.TargetProfile
+import Solidity.Calculus.TotalRecursion.Frames
 import Solidity.Calculus.TotalRecursion.Goal
 import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Controls.OffPath

@@ -504,5 +504,7 @@ import Solidity.Examples.Tactics.TryConditions
 import Solidity.Examples.Tactics.UpdRulesScoped
 import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
+import Solidity.Examples.TotalRecursion.Refused
+import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify
