@@ -20,6 +20,8 @@ CallFrames.Check	10749	c06a57018b78f631
 CallFrames.Frame	5513	c06a57018b78f631
 CallFrames.LocSet	9018	c06a57018b78f631
 CallFrames.Locals	13914	c06a57018b78f631
+CallFrames.Parting	8229	c06a57018b78f631
+CallFrames.Reads	20123	c06a57018b78f631
 CallFrames.ReadsStmts	12973	c06a57018b78f631
 CallFrames.Sound	19712	c06a57018b78f631
 CallFrames.Stmts	12351	c06a57018b78f631

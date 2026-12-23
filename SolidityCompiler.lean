@@ -677,6 +677,7 @@ import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.Remaining.ComposedCallReceiver
 import Solidity.Taclets.Remaining.Cube.Examples
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
+import Solidity.Taclets.Remaining.LoopsDoWhile
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps
 import Solidity.Taclets.Remaining.LoopsModifiers
 import Solidity.Taclets.Remaining.StorageArrayCopies
