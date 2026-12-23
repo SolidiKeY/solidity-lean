@@ -22,7 +22,7 @@ variable it also declares; KeY declares outside the formula
 
 No rule runs a runtime statement before a postcondition that names ghost
 state, or enters an annotated body: those steps are by the run
-(`sat_modal_code`, `sat_modal_stmt`).
+(`sat_modal_stmt`).
 -/
 
 namespace Solidity.GhostState
@@ -340,13 +340,6 @@ theorem sat_modal_stmt {Γ Γ₁ Γ' : Ctx} {Δ Δ' : GCtx} (m : Modality) (s : 
   refine (m.afterRunTR_bind_iff _ (s.run σ g) _).trans (m.afterRunTR_congr_iff _ _ _ fun o => ?_)
   exact (m.afterRunTR_bind_iff _ (P.run o.1.st o.2) _).trans
     (m.afterRunTR_congr_iff _ _ _ fun _ => ⟨And.left, fun h => ⟨h, nofun⟩⟩)
-
-/-- A statement with no ghost code in it: the ghost state waits. -/
-theorem sat_modal_code {Γ Γ₁ Γ' : Ctx} {Δ Δ' : GCtx} (m : Modality) (s : Stmt C Γ Γ₁)
-    (P : GProg C F Γ₁ Δ Γ' Δ') (φ : GSpec C F Γ' Δ') (σ : State C Γ) (g : GSt F Δ) :
-    (GSpec.modal m (.stmt (.code s) P) φ).sat σ g ↔
-      m.afterRunTR (fun o => (GSpec.modal m P φ).sat o.st g) (s.runR σ) :=
-  (sat_modal_stmt m (.code s) P φ σ g).trans (afterRunTR_map m _ _ _)
 
 /-- `ghost x := e; P` runs `P` where the assignment left the ghost state. -/
 theorem run_ghost {Γ Γ' : Ctx} {Δ Δ₁ Δ' : GCtx} (s : GhostStmt (Read C Γ) F Δ Δ₁)
