@@ -4649,6 +4649,8 @@ import Solidity.Taclets.Remaining.Cube.StorageCopy
 import Solidity.Taclets.Remaining.DynamicCube.Memory
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
+import Solidity.Taclets.Remaining.MemoryPending
+import Solidity.Taclets.Remaining.StorageBitwise
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
