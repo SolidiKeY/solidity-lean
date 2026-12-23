@@ -154,6 +154,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalLifetime
 import Solidity.Backend.Passes.CaptureMutation
 import Solidity.Backend.Passes.Cert.Checks
+import Solidity.Backend.Passes.Cert.OptimizeChecks
 import Solidity.Backend.Passes.CheckedAdditionCapturePins
 import Solidity.Backend.Passes.CheckedAdditionReachedOverflowPins
 import Solidity.Backend.Passes.CheckedAdditionSequenceSuccessPins
