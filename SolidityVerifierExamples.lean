@@ -12,6 +12,7 @@ import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
 import Solidity.Examples.CallFrames.Bodies
+import Solidity.Examples.CallFrames.Callees
 import Solidity.Examples.CallFrames.Frames
 import Solidity.Examples.CallFrames.Known
 import Solidity.Examples.CallFrames.Locations
@@ -344,6 +345,7 @@ import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.SpecCollections.Notation
+import Solidity.Examples.SpecCollections.Print
 import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.Closed
