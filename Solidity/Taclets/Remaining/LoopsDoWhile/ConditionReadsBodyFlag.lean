@@ -7,9 +7,9 @@ import Solidity.Taclets.Remaining.LoopsDoWhile.Residual
 open Solidity Solidity.Taclets.Remaining.LoopsDoWhile
 open scoped Scoped
 
-local instance : InContract := ⟨Solkey.Taclets.Loops⟩
-
 namespace Solidity.Taclets.Remaining.LoopsDoWhile
+
+local instance : InContract := ⟨Solkey.Taclets.Loops⟩
 
 /-- The function's program as lowered, its invariant also saying what holds at the first
 head, `x == 0`: with it the invariant is preserved.  Not the obligation, whose annotation
