@@ -45,6 +45,7 @@ import Solidity.Goals.LoweringSession
 import Solidity.Goals.LoweringSessionV2
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.LoweringUncheckedEntryV2
+import Solidity.Goals.MachineSpecs
 import Solidity.Goals.OffCriticalPath
 import Solidity.Goals.OpcodeEvalUniversal
 import Solidity.Goals.Optimized

@@ -3558,6 +3558,7 @@ import Solidity.Goals.LoweringSession
 import Solidity.Goals.LoweringSessionV2
 import Solidity.Goals.LoweringSim
 import Solidity.Goals.LoweringUncheckedEntryV2
+import Solidity.Goals.MachineSpecs
 import Solidity.Goals.OffCriticalPath
 import Solidity.Goals.OpcodeEvalUniversal
 import Solidity.Goals.Optimized
@@ -4115,6 +4116,9 @@ import Solidity.Lowering.V08.WorldContextComposition
 import Solidity.Lowering.V08.WorldImage
 import Solidity.Lowering.V08.WorldImageAccess
 import Solidity.Lowering.V08.WorldReset
+import Solidity.MachineSpec.Basic
+import Solidity.MachineSpec.Exact
+import Solidity.MachineSpec.Lifetime
 import Solidity.Optimizer.CSE
 import Solidity.Optimizer.ConstFold
 import Solidity.Optimizer.DeadCode
