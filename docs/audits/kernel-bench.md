@@ -169,6 +169,11 @@ for VS Code). Measured with the server on RevertData: 144.8 s with the
 kernel, 42.2 s without, and no errors either way. `lake build`, `gate.sh`
 and CI are unchanged, so Lean's C++ kernel still checks every declaration
 before a merge. Kernel-only errors surface there instead of in the editor.
+The reverse also happens: the memory-replay commands
+(`Solidity/Calculus/MemoryLoopReplay.lean`) refuse to run when the kernel is
+skipped, so the `TestSuite` files using them report "memory replay requires
+kernel checking" in the editor only. Open those with
+`SOLIDITY_EDITOR_KERNEL=1` (MCP server) or without the VS Code flag.
 Lake 4.24's `moreServerOptions` cannot carry this: for modules of a library,
 `lake setup-file` passes the build's `leanOptions` instead.
 
