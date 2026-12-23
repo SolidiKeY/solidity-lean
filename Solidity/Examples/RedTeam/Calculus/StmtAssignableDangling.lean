@@ -15,9 +15,8 @@ the final length, which the run keeps (`Examples/Tactics/Dangling.lean`), as sol
 
 **Witness.** From `ps.length == 0`, solc 0.8 runs `poison()` as `push()`, `r` = the slot
 `keccak(ps.slot)`, `pop()` (the slot cleared), then `r.age = 5`: an `SSTORE` that stays.
-`poison_assigns_nothing` proves the `assignable \nothing` obligation all the same;
-`poison_is_seen` proves the write is observable: after `ps.push();`, `ps[0].age` reads `5`
-(under solc too), where a reader of `assignable \nothing` expects what was there before.
+`poison_is_seen` holds under solc too, where a reader of `assignable \nothing` expects what was
+there before.
 
 **Suggested fix.** Owe every index in `frameAt` (no `k < length` guard for the elements a
 location does not cover), or refuse the frame obligation of a body that writes through a storage

@@ -18,11 +18,9 @@ arm): `this.balance` compiles to `.env .selfBalance` whatever the context, also 
 update snapshots no funds (`snap`, `:717`).  A memory read under `\old` is refused for the same
 missing snapshot (`:268`); this one is accepted silently.  No doc states it.
 
-**Witness.** `pay()` transfers 1 wei to its sender.  Its clause `this.balance == \old(this.balance)`
-compiles to `selfBalance = selfBalance` (the print) and is proved (`spec_pay`); yet from a balance
-of `10` the call leaves `9` whenever the sender is not the contract itself (`pay_debits`), as under
-solc.  Not shown: a false theorem about a caller (a caller's obligation inlines `pay`); the
-`payable` booking of `msg.value` is not involved (`pay` is not `payable`).
+**Witness.** `spec_pay` against `pay_debits`, which is what solc does.  Not shown: a false theorem
+about a caller (a caller's obligation inlines `pay`); the `payable` booking of `msg.value` is not
+involved (`pay` is not `payable`).
 
 **Suggested fix.** Snapshot the funds with the ledger (`oldBalance := selfBalance` where an
 `\old(…)` reads `this.balance`) and read it under `SpecCtx.old`; or refuse `this.balance` under
