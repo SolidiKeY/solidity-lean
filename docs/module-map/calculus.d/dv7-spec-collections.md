@@ -1,3 +1,4 @@
+| `Calculus/SpecCollections/Definedness.lean` | The `wd…` rules: when each collection symbol, conditional and comprehension is defined. |
 | `Calculus/SpecCollections/Eval.lean` | When a symbol applied to terms, a conditional or a comprehension has a value and which, and when a condition holds; `coll_cases` splits on the values. |
 | `Calculus/SpecCollections/Notation.lean` | `dl{cterm …}` and `dl{cfml …}`: how collection terms, formulas and their rules are read. |
 | `Calculus/SpecCollections/Print.lean` | How collection terms, formulas and rules print, in the spelling `dl{cterm …}` and `dl{cfml …}` read. |

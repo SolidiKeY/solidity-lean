@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Coin.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "48bc816c31d78106f666456e2c5d2d2fa2411852169bb5aeab0ce09707627daf",
         "fixture": "fixtures/Coin.sol",
         "fixtureSha256": "372050e21ca490640f81f7ee9cbbc67747f7fbd40a76594571d70f1334ab1cba"
@@ -200,7 +200,7 @@
     {
       "input": "Solidity/Examples/Benchmark/ERC20.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "d5c27797cee4fd327475e45e7890af94a566a9b849c6f237f3900ed62741c808",
         "fixture": "fixtures/ERC20.sol",
         "fixtureSha256": "6d4f4e73e9a1b7bddf76fa017176955277516945eb0b763c0b3ecec0ac933318"
@@ -395,7 +395,7 @@
     {
       "input": "Solidity/Examples/Benchmark/EtherWallet.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "21e73b5a3c7f10301c69ae62eb43e97f15a640f944efc62a7aa0771afd28a803",
         "fixture": "fixtures/EtherWallet.sol",
         "fixtureSha256": "9c7ec49fed9f6f2ecb4aab221200dff797d87c78b78982075f9d21ad6171b6bd"
@@ -590,7 +590,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Mapping.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "412d45a9e2d9eb724c1a253dbe48e38d049944bdd66fb00f6056845855d036cc",
         "fixture": "fixtures/Mapping.sol",
         "fixtureSha256": "50e44af9167e83a199b1911f5bd44e786367e7815d4b9f0b815243304fb008c8"
@@ -785,7 +785,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Purchase.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "f26224ef9c98cc11f3766c28d4985c7acb2e2c9123a4eb79c97985e53604ef3b",
         "fixture": "fixtures/Purchase.sol",
         "fixtureSha256": "962e67a0c3fe245a35b494e7c8c36cfa9e7c2d37256e3ce0cf6ea322ed4765ae"
@@ -980,7 +980,7 @@
     {
       "input": "Solidity/Examples/Benchmark/SimpleStorage.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "394d7039960b8583d42272156b95975897d48d561d99a204e9202293289578a5",
         "fixture": "fixtures/SimpleStorage.sol",
         "fixtureSha256": "44281a448a6c5e9e698a88bab2ef5add4abccc4b0cd1e810fc2b30dc8b3404ad"
