@@ -275,6 +275,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/LifetimeMachine.lean` | [ms3a-lifetime-machine.md](calculus.d/ms3a-lifetime-machine.md) |  |
 | `MachineSpec/ClauseMeaning.lean` | [ms3c-machine-clause-meaning.md](calculus.d/ms3c-machine-clause-meaning.md) |  |
 | `MachineSpec/ClauseMeaning/Range.lean` | [ms3c-machine-clause-meaning.md](calculus.d/ms3c-machine-clause-meaning.md) |  |
+| `MachineSpec/ClauseMeaning/Call.lean` | [ms3c-machine-clause-meaning.md](calculus.d/ms3c-machine-clause-meaning.md) |  |
 | `Calculus/PortedMemory.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedMemory/Delab.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedStorage.lean` | [ported-storage-taclets.md](calculus.d/ported-storage-taclets.md) |  |
