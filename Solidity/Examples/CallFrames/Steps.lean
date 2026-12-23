@@ -37,9 +37,9 @@ def totalOnly : LocSet Book Params := [⟨_, .root "total" rfl⟩]
 /-- `assignable log;`. -/
 def logOnly : LocSet Book Params := [⟨_, .root "log" rfl⟩]
 
-/-- The statement `s`, entered with the parameters, keeps what is outside `A`. -/
-def Keeps (A : LocSet Book Params) {Γ : Ctx} (s : Stmt Book Params Γ) : Prop :=
-  ∀ (σ : State Book Params) (o : Out Book σ.H Γ), Stmt.run σ s = .ok o →
+/-- The statement `s`, entered with the parameters `ps`, keeps what is outside `A`. -/
+def Keeps {ps Γ : Ctx} (A : LocSet Book ps) (s : Stmt Book ps Γ) : Prop :=
+  ∀ (σ : State Book ps) (o : Out Book σ.H Γ), Stmt.run σ s = .ok o →
     Kept (LocSet.shapes σ A) σ o.st
 
 /-- `v = total++;` writes `total`. -/
@@ -63,9 +63,33 @@ theorem declLocal_keeps (x : Var) : Keeps [] (.declLocal .uint x (some v)) :=
   fun σ _ h => (declLocal_sound (A := []) (R := none) ⟨rfl, rfl⟩ (.self σ) _ x _ rfl h).1
 
 /-- `uint[] storage p = archive.push();` writes `archive`. -/
-theorem declStorage_keeps (x : Var) : Keeps [⟨_, .root "archive" rfl⟩]
+theorem declStorage_keeps (x : Var) : Keeps (ps := Params) [⟨_, .root "archive" rfl⟩]
     (.declStorage (.array (.prim .uint)) x (some (.push (.loc (.root "archive" rfl)) rfl))) :=
   fun σ _ h => (declStorage_sound (A := LocSet.syms [⟨_, .root "archive" rfl⟩]) (R := none)
     ⟨rfl, rfl⟩ (.self σ) _ x _ rfl h).1
+
+/-- `p = archive[1];` over `uint[] storage p` writes nothing. -/
+theorem rebind_keeps : Keeps (ps := [.alias (.array (.prim .uint))]) [] (.rebind .here
+    (.path (.loc (.index (.arr .dyn) (.loc (.root "archive" rfl)) (.simple (.lit 1 rfl)))))) :=
+  fun σ _ h => (rebind_sound (A := []) (R := none) ⟨rfl, rfl⟩ (.self σ) _ _ rfl h).1
+
+/-- `total += w;` writes `total`, in any function. -/
+theorem addTotal {ps Γ : Ctx} {σ₀ : State Book ps} {σ : State Book Γ} {α : AbsEnv Book ps Γ}
+    (hs : Sync σ₀ σ) (ha : Agree σ₀ Γ α σ.env) (w : Val Book Γ .uint) {o : Out Book σ.H Γ}
+    (h : Stmt.run σ (.opAssign .add rfl rfl (.root "total" rfl) w) = .ok o) :
+    Kept (LocSet.shapes σ₀ [⟨_, .root "total" rfl⟩]) σ o.st ∧ Agree σ₀ Γ α o.st.env := by
+  change TRun.opAssign .add (.root "total" rfl) w σ = .ok o at h
+  simp only [TRun.opAssign] at h
+  obtain ⟨_, _, h⟩ := tbind_ok_inv h
+  exact flowO_store hs ha .add (.root "total" rfl) rfl h
+
+/-- `add(v);` with the body `total += w;` writes `total`. -/
+theorem call_keeps (f : Name) (x : Var) : Keeps totalOnly (.call f (.snoc .nil .uint x v) .none
+    (.cons (.opAssign .add rfl rfl (.root "total" rfl) (.simple (.local .here))) .nil)) := by
+  refine fun σ _ h => (call_sound (σ₀ := σ) (A := totalOnly.syms) ⟨rfl, rfl⟩ (.self σ) _ .none _
+    rfl (fun hs ha hb => ?_) h).1
+  obtain ⟨o, ho, hb⟩ := tbind_ok_inv hb
+  cases hb
+  exact addTotal hs ha _ ho
 
 end Solidity.Examples.CallFrames.Steps
