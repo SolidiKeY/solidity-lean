@@ -459,7 +459,7 @@ or of a sequent with hypotheses, is "mismatched"; one that uses `sorry` or
 `native_decide` is "unsound".  One false in the model is "refuted" by a
 theorem `N.f.refuted : ¬ (⊢ N.f.problem)` (a certified counterexample,
 `sol_refute`), under the same axioms.  The axioms are collected once for all the
-theorems, and per theorem only when that union is not standard. -/
+derived and refuted theorems, and per theorem only when that union is not standard. -/
 @[command_elab solkeyObligations]
 def elabSolkeyObligations : CommandElab := fun stx => do
   let N := stx[1].getId
@@ -493,7 +493,10 @@ def elabSolkeyObligations : CommandElab := fun stx => do
         | none => pending := pending.push r.name
     else other := other.push s!"{r.status.toStr} {r.name}"
   let std (n : Lean.Name) : Bool := standardAxioms.contains n
-  let union := (((matched.forM fun (p : String × Lean.Name) => CollectAxioms.collect p.2).run env).run {}).2.axioms
+  -- one traversal for the derived and the refuted theorems together: each refutation's
+  -- closure is the calculus's soundness, shared with every other one
+  let union := ((((matched ++ refutedM).forM fun (p : String × Lean.Name) =>
+    CollectAxioms.collect p.2).run env).run {}).2.axioms
   let mut derived : Array String := #[]
   for (name, t) in matched do
     -- not `union.all std || (← collectAxioms t).all std`: `do` hoists the `←`
@@ -502,7 +505,8 @@ def elabSolkeyObligations : CommandElab := fun stx => do
     else if (← collectAxioms t).all std then derived := derived.push name
     else other := other.push s!"unsound {name}"
   for (name, t) in refutedM do
-    if (← collectAxioms t).all std then other := other.push s!"refuted {name}"
+    if union.all std then other := other.push s!"refuted {name}"
+    else if (← collectAxioms t).all std then other := other.push s!"refuted {name}"
     else other := other.push s!"unsound {name}"
   let mut lines : Array String := #[]
   for x in pending, i in [0:pending.size] do

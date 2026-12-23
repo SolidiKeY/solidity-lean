@@ -17,6 +17,8 @@ a slot of a memory object.
 * `LoopFrame C Γ` is a set of both.
 * `FLoc.covers`, `FLoc.apart` and `FLoc.strictlyBelow` compare two of them by
   their syntax; `LoopFrame.covers` compares two sets.
+
+`Calculus/LoopFrames/Footprint.lean` computes the set a program writes.
 -/
 
 namespace Solidity.LoopFrames
@@ -65,6 +67,15 @@ structure FMem (C : Contract) (Γ : Ctx) where
 structure LoopFrame (C : Contract) (Γ : Ctx) where
   store : List ((T : Ty) × FLoc C Γ T) := []
   mem : List (FMem C Γ) := []
+
+/-- Two sets joined. -/
+def LoopFrame.join (F G : LoopFrame C Γ) : LoopFrame C Γ :=
+  ⟨F.store ++ G.store, F.mem ++ G.mem⟩
+
+/-- Two computed sets joined, `none` where one is not known. -/
+def joinO : Option (LoopFrame C Γ) → Option (LoopFrame C Γ) → Option (LoopFrame C Γ)
+  | some F, some G => some (F.join G)
+  | _, _ => none
 
 /-! ## Locations as a base and steps -/
 
