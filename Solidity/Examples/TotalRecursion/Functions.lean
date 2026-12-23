@@ -4,12 +4,11 @@ import Solidity.Calculus.Closers
 import Solidity.Calculus.TotalRecursion.Frames
 
 /-!
-# Recursive functions that terminate
+# The recursive functions of the examples
 
-A recursive sum (measure `y`), a recursion on two counters (measure `(m, n)`,
-where `n` grows back when `m` drops) and two mutually recursive functions
-(measures `(n, 1)` and `(n, 0)`: the call of `step` keeps `n`).  Each group's
-frames are the ones the elaborator writes (`rec_frame%`, the `rfl` examples).
+`add` decreases its second argument (`Sum.lean`); `stay` decreases nothing and
+is refused (`Refused.lean`).  Each group's frame is the one the elaborator
+writes at a source call (`rec_frame%`), checked by an `rfl` example there.
 -/
 
 namespace Solidity.Examples.TotalRecursion
@@ -21,13 +20,6 @@ def Decreasing : Contract := contract!{
     if (y == 0) { return x; }
     return add(x, y - 1) + 1;
   }
-  function walk(uint m, uint n) returns (uint r) {
-    if (n > 0) { return walk(m, n - 1); }
-    if (m > 0) { return walk(m - 1, 5); }
-    return 0;
-  }
-  function down(uint n) returns (uint r) { if (n == 0) { return 0; } return step(n); }
-  function step(uint n) returns (uint r) { return down(n - 1) + 1; }
   function stay(uint n) returns (uint r) { if (n == 0) { return 0; } return stay(n); }
 }
 

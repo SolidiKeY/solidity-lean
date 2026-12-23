@@ -32,6 +32,15 @@ def Stay {k : Nat} (m : LoopMetrics Decreasing [.val .uint] k) (b : LoopMetrics.
 
 variable {k : Nat} (m : LoopMetrics Decreasing [.val .uint] k) (b : LoopMetrics.NatTuple k)
 
+/-- The source's call runs the group's body, `recDepth` frames deep. -/
+theorem stay_callBody (D : Nat) : (Stay m b).callBody D () = fun _ => recUnroll Prog.recBase
+    (fun n t => (Stay m b).body () (fun _ => n) (fun _ => t)) D := rfl
+
+example : stayCall = .cons (.declLocal .uint (.user "z") none)
+    (.cons (.callRec "stay" recDepth (Args.nil.snoc .uint (.fresh "se" 1) (.simple (.lit 1 rfl)))
+      (.val .uint (.fresh "se" 2) (some .here)) ((Stay m b).callBody recDepth ())) .nil) := by
+  rw [stay_callBody]; rfl
+
 /-- Entered at 1, `stay` ends at no depth. -/
 theorem stay_never (D : Nat) :
     RecContract (ps := [.val .uint]) (rs := [.val .uint]) .pure ((Stay m b).callBody D () ())

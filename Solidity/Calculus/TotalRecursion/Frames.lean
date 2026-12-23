@@ -1,5 +1,5 @@
 import Solidity.Calculus.Symex
-import Solidity.Calculus.TotalRecursion.Sound
+import Solidity.Calculus.TotalRecursion.Goal
 
 /-!
 # A group's frames, read off a source call, and its use rule
@@ -189,8 +189,7 @@ theorem RecGroup.refused {i : ι} {Γ Γ' : Ctx} (ret : CallRet Γ (F.rs i) Γ')
     have := ((h D).1 ret σ hq).1
     rw [ho] at this
     exact this trivial
-  exact ⟨fun hd => hn _ (hd.returns i _ σ hr (Nat.lt_succ_self _)),
-    fun μ hd => hn _ (hd.returns i _ σ hr (Nat.lt_succ_self _))⟩
+  exact (recursive_decreases _ _ _ F).2 ⟨i, σ, hr, hn⟩
 
 /-- `unbounded h`: the side condition `Unbounded` of a frame, by its syntax,
 the callees' by `h`. -/
