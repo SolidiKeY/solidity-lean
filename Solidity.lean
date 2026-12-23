@@ -1730,6 +1730,7 @@ import Solidity.Calculus.CallFrames.Check
 import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFrames.Locals
+import Solidity.Calculus.CallFrames.ReadsStmts
 import Solidity.Calculus.CallFrames.Sound
 import Solidity.Calculus.CallFrames.Stmts
 import Solidity.Calculus.CallFunctionAffine
@@ -2106,6 +2107,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecCollections.Eval
 import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecCollections.Print
 import Solidity.Calculus.SpecCollections.Symbols
@@ -4677,6 +4679,7 @@ import Solidity.Taclets.Memory.Derived3
 import Solidity.Taclets.Memory.Derived4
 import Solidity.Taclets.Memory.Refuted
 import Solidity.Taclets.Memory.Report
+import Solidity.Taclets.Memory.Settled
 import Solidity.Taclets.Modifiers.Derived
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
@@ -4724,9 +4727,12 @@ import Solidity.Taclets.Remaining.FixedMatrix.Step
 import Solidity.Taclets.Remaining.FixedMatrix.Storage
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Leaves
+import Solidity.Taclets.Remaining.LoopsModifiers
+import Solidity.Taclets.Remaining.LoopsModifiers.Unwound
 import Solidity.Taclets.Remaining.LoopsSpecPrefix
 import Solidity.Taclets.Remaining.LoopsSpecPrefix.Read
 import Solidity.Taclets.Remaining.MemoryPending
+import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Remaining.StorageArrayPushes
 import Solidity.Taclets.Remaining.StorageBitwise
 import Solidity.Taclets.Remaining.ZeroPowerRefuted

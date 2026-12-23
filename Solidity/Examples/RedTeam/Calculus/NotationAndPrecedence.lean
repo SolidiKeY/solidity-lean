@@ -15,10 +15,8 @@ of `¬` (`:121`), of an update (`:124`) and of a modality (`:132`, `:134`) is pa
 is at 35 (`:122`).  So `¬ a && b` is `¬(a ∧ b)`, `{U} a && b` is `{U}(a ∧ b)` and `[P] a && b` is
 `[P](a ∧ b)`, where the same lines with `∧` are `(¬a) ∧ b`, `({U} a) ∧ b`, `([P] a) ∧ b`.
 
-**Witness.** `¬ x == 1 && x == 2` ("x is not 1, and x is 2", false at `x = 0`) is valid, for
-every `x`; the same line with `∧` is refuted (its negation has a witness).  Likewise
-`{ x := 1 } x == 1 && x == 1` is valid and its `∧` twin refuted.  The printer shows the
-difference, so the print is honest; the written text is not.
+**Witness.** The theorems below.  The printer shows the difference, so the print is honest; the
+written text is not.
 
 **Suggested fix.** Document the level, or refuse `&&` under a bare `¬`/`{U}`/modality: level 35
 would re-read posts `[P] a && b` (`Examples/Benchmark/SolkeyData/IterableMapping.lean`). -/
