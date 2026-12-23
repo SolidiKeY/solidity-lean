@@ -157,6 +157,7 @@ import Solidity.Examples.Finish.VerifierAssembly
 import Solidity.Examples.FixedArrayRoot
 import Solidity.Examples.FreshNamesLaw
 import Solidity.Examples.Frontend.AdditionalConstructorInitializationV1
+import Solidity.Examples.Frontend.MachineDirectives
 import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers

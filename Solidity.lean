@@ -3341,6 +3341,7 @@ import Solidity.Frontend.SolcJson.HavocPlan
 import Solidity.Frontend.SolcJson.HavocSound
 import Solidity.Frontend.SolcJson.IrImport
 import Solidity.Frontend.SolcJson.IrImportControls
+import Solidity.Frontend.SolcJson.MachineDirectives
 import Solidity.Frontend.SolcJson.TryPanicCallMetadata
 import Solidity.Frontend.SolcJson.TryPanicSourceCaller
 import Solidity.Frontend.SolcJson.TryPanicSourceData
