@@ -3,6 +3,7 @@ import Solidity.Calculus.Close
 import Solidity.Calculus.Surface
 import Solidity.Calculus.Closers
 import Solidity.Tools.Inspect
+import Solidity.Automation.LeafReflection
 
 /-!
 # Revert data reaches a `catch`
@@ -166,12 +167,14 @@ local instance : InContract := ⟨Custom⟩
   fun τ => Tools.fmtStorageLine Custom τ.storage
 
 /-- **A custom error's data reaches `catch (bytes memory d)`**: its selector
-and its argument. -/
+and its argument.  Its 36 bytes are written one by one, a long walk with
+leaves that fold on literals, so it is closed by reflection
+(`Automation.Leaf.walked`): `sol_symex` would have the kernel compare the
+quoted leaf with the walk, at several times the cost. -/
 theorem customData : ⊨ᶠ dl!{ [ try this.failE() { } catch (bytes memory d) {
     assert(d.length == 0 || d.length == 36 && d[1] == 47 && d[3] == 103 && d[35] == 7);
-    }; ] true } := by
-  sol_symex
-  sol_prove
+    }; ] true } :=
+  Automation.Leaf.walked_valid (steps := 1024) (by decide +kernel)
 
 /-- A callee that reverts with a custom error of a symbolic argument and
 with a reason: the custom datum cannot decode as `Error`
@@ -296,11 +299,11 @@ theorem plainOverflowCode : ⊨ᶠ dl!{ ∀ uint y; [ try this.plain(y) { } catc
   sol_symex
   sol_close
 
-/-- The raw data: `Panic`'s selector (`0x4e487b71`), then the code's word. -/
+/-- The raw data: `Panic`'s selector (`0x4e487b71`), then the code's word
+(by reflection, as `customData`). -/
 theorem panicSelector : ⊨ᶠ dl!{ [ try this.failAssert(5) { } catch (bytes memory d) {
-    assert(d.length == 0 || d[0] == 78 && d[3] == 113 && d[35] == 1); }; ] true } := by
-  sol_symex
-  sol_decide
+    assert(d.length == 0 || d[0] == 78 && d[3] == 113 && d[35] == 1); }; ] true } :=
+  Automation.Leaf.walked_valid (steps := 1024) (by decide +kernel)
 
 end Panics
 
