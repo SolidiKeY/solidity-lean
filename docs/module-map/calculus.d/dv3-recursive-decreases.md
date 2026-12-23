@@ -3,3 +3,4 @@
 | `Calculus/TotalRecursion/Transfer.lean` | A run on divergent bottom frames that returns is the run on exhausted ones (`Unbounded.returns`). |
 | `Calculus/TotalRecursion/Sound.lean` | Soundness of both obligations: the call returns with its contract (`Decreases.returns`, `Measured.returns`, `returns_call`). |
 | `Calculus/TotalRecursion/Goal.lean` | Proof of `Solidity.Goals.recursiveDecreases`. |
+| `Calculus/TotalRecursion/Frames.lean` | Using a group: its frames read off a source call (`rec_frame%`), the strategy on a frame's goal (`at_literals`), the use rule (`RecGroup.Measured.contract`) and refusal (`RecGroup.refused`). |
