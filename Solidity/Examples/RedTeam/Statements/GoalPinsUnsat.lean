@@ -2,15 +2,15 @@ import Solidity.Goals.GoalPinsSpec
 /-! # `goalPinsCorrect` is false as stated
 
 **Claim**: `goalPinsCorrect := ∃ ops, GoalPinSpecV2.Laws ops` asks for a pin checker that
-refines the reference graphs exactly (goal "gp-goal-pins", still open).
+refines the reference graphs exactly.
 **Culprit**: `Solidity/Goals/GoalPinsSpec.lean:387` (`Laws.check_exact`). `→` binds tighter
 than `↔`, so the law reads `(ObservedSnapshot s → check … = out) ↔ CheckGraph … out`. For a
 snapshot that no `readSnapshot` run returns the left side holds for every `out`, so
 `CheckGraph` must relate it to every output, against `Laws.check_deterministic`.
 **Witness**: `laws_force_observed` (any `Laws ops` makes every `Snapshot` observed), `not_observed`
 (`⟨env, []⟩` never is: `GoalPinSpec.required` returns a nonempty list), so `¬ goalPinsCorrect`.
-**Status**: a recorded limitation, not a pending repair. The law stays frozen as it is; the claim stays unproven until the all-snapshots-observed obligation has
-an authoritative solution. (The parenthesized reading `ObservedSnapshot s → (… ↔ …)` was declined.)
+**Status**: a recorded limitation, not a pending repair; the claim stays unproven until the
+all-snapshots-observed obligation has an authoritative solution.
 Second witness, a documented boundary (`GoalPinsSpec.lean:96`): `folded_ignores_body`, the pin
 graph of a folded (data or non-`Solidity`) definition never reads its body. -/
 namespace Solidity.Examples.RedTeam.Statements.GoalPinsUnsat
@@ -110,7 +110,6 @@ theorem folded_ignores_body (t : Task) (d d' : DefinitionVal) (args : List Task)
     (h : d.toConstantVal = d'.toConstantVal) : folded t (.defnInfo d) args = folded t (.defnInfo d') args := by
   simp [folded, template, ConstantInfo.type, ConstantInfo.name, ConstantInfo.levelParams, ConstantInfo.toConstantVal, h]
 
--- Reject any dependency outside Lean's three standard logical axioms.
 open Lean Elab Command in
 run_elab do
   for target in [``goalPinsCorrect_false, ``folded_ignores_body] do

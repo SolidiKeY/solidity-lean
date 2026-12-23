@@ -19,11 +19,9 @@ initializers run (`Contract.inits`).  `#verify C` lists `C.funs` only (`Tools/Ve
 read, not run here), so it asks for no deployment either.  The error text states the refusal;
 no doc says that the invariant is then assumed unestablished.
 
-**Witness.** `a` is initialized to `4`, the invariant says `a == 5`, there is no constructor.
-`spec!{get}`, "`get` returns `5`", is proved (`spec_get`) and is the contract's only obligation.
-The deployment (the implicit constructor from the empty storage) followed by `get()` ends and
-returns `4` (`deployed_get`, a diamond), as under solc.  Each theorem is true as stated; what is
-false is the reading "every obligation of `K` is proved, so `get` returns `5`".
+**Witness.** `spec_get` proves the contract's only obligation; `deployed_get` returns `4`, as under
+solc.  Each theorem is true as stated; what is false is the reading "every obligation of `K` is
+proved, so `get` returns `5`".
 
 **Suggested fix.** Give an implicit constructor its obligation whenever the contract has an
 invariant (`{storage := mtSt ‖ …} [ constructor(); ] I`), and have `#verify C` ask for it. -/
