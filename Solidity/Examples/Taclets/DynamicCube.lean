@@ -1,4 +1,6 @@
 import Solidity.Taclets.Remaining.DynamicCube.Memory
+import Solidity.Taclets.Remaining.DynamicCube.Storage
+import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 
 /-! Copies of a dynamic cube (`uint[][2][]`) at work, with the lemmas of
 `Solidity/Taclets/Remaining/DynamicCube/`. -/
@@ -66,5 +68,99 @@ theorem copy_round_trip (M : Mem) (v : SVal Cube) (hR : Cube.mapFree = true) :
   obtain ⟨c, l, hc, hn, e⟩ := s.cell i r hr j hj
   exact ⟨((h i r j c hr hc).1 l hn).trans e,
     fun k hk => (h i r j c hr hc).2 k _ (s.word i r j c hr hc k hk)⟩
+
+/-! ## Storage
+
+`uint[][2][] r;`, a root of any contract, in any storage. -/
+
+section Storage
+
+variable {C : Contract} {r : Name} (hr : C.rootType r = some Cube) {st : Storage C}
+
+/-- `r[i][j][k] = x; r[i][j][k]`: after the assignment the place resolves step by step, and it
+reads `x`. -/
+theorem assign_then_read {i j k : PrimTy.uint.Denote} (x : PrimTy.uint.Denote)
+    (hi : i.1.toNat < len (st.get hr)) (hj : j.1.toNat < 2)
+    (hk : k.1.toNat < cellLen (st.get hr) i j) :
+    ∃ st', st.write (wordRef hr i j k) (.prim x) = some st' ∧
+      st'.atT (.arr .dyn) (SRef.ofRoot r hr) i = some (rowRef hr i) ∧
+      st'.atT (.arr (.fixed (n := 2))) (rowRef hr i) j = some (cellRef hr i j) ∧
+      st'.atT (.arr .dyn) (cellRef hr i j) k = some (wordRef hr i j k) ∧
+      ∃ w : SVal (.prim .uint), st'.find (wordRef hr i j k) = some w ∧ w.view = x := by
+  obtain ⟨st', h, -, hl, hc, hx, -⟩ := write_word hr hk x
+  rw [← hl] at hi
+  rw [← hc] at hk
+  exact ⟨st', h, at_row hr hi, at_cell hr hi hj, at_word hr hk, read_word hr hk hx⟩
+
+/-- `r[i][j][k] = x` leaves the words of every other cell: after it `r[a][b][c]` reads the
+word the cube showed there before. -/
+theorem assign_keeps_other_cell {i j k a b c : PrimTy.uint.Denote} (x : PrimTy.uint.Denote)
+    (hk : k.1.toNat < cellLen (st.get hr) i j) (hc : c.1.toNat < cellLen (st.get hr) a b)
+    (hne : ¬ (i = a ∧ j = b)) :
+    ∃ st', st.write (wordRef hr i j k) (.prim x) = some st' ∧
+      ∃ w : SVal (.prim .uint), st'.find (wordRef hr a b c) = some w ∧
+        w.view = word (st.get hr) a b c := by
+  obtain ⟨st', h, -, -, hl, -, hf⟩ := write_word hr hk x
+  exact ⟨st', h, read_word hr (by rw [hl]; exact hc) (hf a b c fun e => hne ⟨e.1, e.2.1⟩)⟩
+
+/-- `delete r; r.length` is `0`, and another cube root shows what it showed. -/
+theorem delete_empties {r' : Name} (hr' : C.rootType r' = some Cube) (hne : r' ≠ r) :
+    ∃ st', st.delete (SRef.ofRoot r hr) = some st' ∧
+      st'.len (SRef.ofRoot r hr) = some ⟨0, by decide⟩ ∧ (st'.get hr').obs = (st.get hr').obs := by
+  obtain ⟨st', h, ho, hl⟩ := delete_root hr (st := st)
+  exact ⟨st', h, read_len hr hl, ho hr' hne⟩
+
+/-- `delete r; r.push();`: the length is `1`, and the cell `r[0][j]` can be pushed onto.
+What it holds is not said: `delete` leaves old slots, and an empty push exposes them. -/
+theorem delete_then_push {st₁ st₂ : Storage C} (h₁ : st.delete (SRef.ofRoot r hr) = some st₁)
+    (h₂ : st₁.push (SRef.ofRoot r hr) some = some st₂) {j : PrimTy.uint.Denote}
+    (hj : j.1.toNat < 2) :
+    st₂.len (SRef.ofRoot r hr) = some ⟨1, by decide⟩ ∧
+      ∃ x : SVal Cell, st₂.find (cellRef hr ⟨0, by decide⟩ j) = some x := by
+  obtain ⟨st', h, -, hl⟩ := delete_root hr (st := st)
+  cases h₁.symm.trans h
+  have l₂ := (push_root hr h₂).2.1
+  rw [hl] at l₂
+  exact ⟨read_len hr l₂, find_cell hr (by rw [l₂]; decide) hj⟩
+
+/-- `r[i][j].push(); r[i][j][n] = x;`, `n` the cell's length before: the new slot takes `x`,
+the cell is one longer, and its old words read as before. -/
+theorem push_then_assign {st₁ : Storage C} {i j n k : PrimTy.uint.Denote} (x : PrimTy.uint.Denote)
+    (h : st.push (cellRef hr i j) some = some st₁) (hn : n.1.toNat = cellLen (st.get hr) i j)
+    (hk : k.1.toNat < cellLen (st.get hr) i j) :
+    ∃ st₂, st₁.write (wordRef hr i j n) (.prim x) = some st₂ ∧
+      word (st₂.get hr) i j n = x ∧
+      cellLen (st₂.get hr) i j = cellLen (st.get hr) i j + 1 ∧
+      word (st₂.get hr) i j k = word (st.get hr) i j k := by
+  obtain ⟨-, -, hc, -, hw⟩ := push_cell hr h
+  obtain ⟨st₂, h₂, -, -, hl, hx, hf⟩ :=
+    write_word hr (st := st₁) (i := i) (j := j) (k := n) (by rw [hc, hn]; exact Nat.lt_succ_self _) x
+  refine ⟨st₂, h₂, hx, (hl i j).trans hc, (hf i j k fun e => ?_).trans (hw i j k hk)⟩
+  rw [← e.2.2, hn] at hk
+  exact Nat.lt_irrefl _ hk
+
+/-- `r = v; r'.push(r[i]);`, `r'` another cube root: the row pushed shows `v[i]`, and `r`
+keeps `v`'s length and that row. -/
+theorem assign_then_push_row {r' : Name} (hr' : C.rootType r' = some Cube) (hne : r ≠ r')
+    (v : SVal Cube) {i : PrimTy.uint.Denote} (hi : i.1.toNat < len v) :
+    ∃ st₁, st.write (SRef.ofRoot r hr) v = some st₁ ∧
+      ∃ x : SVal Row, st₁.find (rowRef hr i) = some x ∧
+        ∀ st₂, st₁.push (SRef.ofRoot r' hr') (fun _ => some x.strip) = some st₂ →
+          len (st₂.get hr) = len v ∧
+          ∀ j, cellLen (st₂.get hr) i j = cellLen v i j ∧
+            cellLen (st₂.get hr') (uintOfNat (len (st₁.get hr'))) j = cellLen v i j ∧
+            ∀ k : PrimTy.uint.Denote, k.1.toNat < cellLen v i j →
+              word (st₂.get hr) i j k = word v i j k ∧
+              word (st₂.get hr') (uintOfNat (len (st₁.get hr'))) j k = word v i j k := by
+  obtain ⟨st₁, h₁, -, hl, hc, hw⟩ := write_root hr (st := st) v
+  obtain ⟨x, hx, hxl, hxw⟩ := find_row hr (st := st₁) (i := i) (by rw [hl]; exact hi)
+  refine ⟨st₁, h₁, x, hx, fun st₂ h₂ => ?_⟩
+  obtain ⟨ho, -, pl, pw⟩ := push_row hr' h₂
+  obtain ⟨kl, kc, kw⟩ := ho.keep hr hne
+  refine ⟨kl.trans hl, fun j => ⟨(kc i j).trans (hc i j hi),
+    (pl j).trans ((hxl j).trans (hc i j hi)), fun k hk => ⟨(kw i j k).trans (hw i j k hi hk), ?_⟩⟩⟩
+  refine (pw j k (by rw [hxl, hc i j hi]; exact hk)).trans ((hxw j k).trans (hw i j k hi hk))
+
+end Storage
 
 end Solidity.Examples.DynamicCube

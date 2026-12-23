@@ -1,0 +1,32 @@
+diff --git a/src/tc.rs b/src/tc.rs
+index bafc3f0..346edfa 100644
+--- a/src/tc.rs
++++ b/src/tc.rs
+@@ -80,6 +80,14 @@ pub struct TypeChecker<'x, 't, 'p> {
+ impl<'p> ExportFile<'p> {
+     /// The entry point for checking a declaration `d`.
+     pub fn check_declar(&self, d: &Declar<'p>) {
++        use Declar::*;
++        // bench instrumentation: name each declaration and its check time
++        let __t = std::time::Instant::now();
++        let __trace = std::env::var_os("NANODA_TRACE").is_some();
++        self.check_declar_inner(d);
++        if __trace { let __us = __t.elapsed().as_micros(); self.with_ctx(|ctx| eprintln!("TIME {} {:?}", __us, ctx.debug_print(d.info().name))); }
++    }
++    fn check_declar_inner(&self, d: &Declar<'p>) {
+         use Declar::*;
+         match d {
+             Axiom { .. } => self.with_tc_and_declar(*d.info(), |tc| tc.check_declar_info(d).unwrap()),
+diff --git a/src/util.rs b/src/util.rs
+index cdb8cc7..284ce1a 100644
+--- a/src/util.rs
++++ b/src/util.rs
+@@ -762,7 +762,7 @@ impl<'a> LeanDag<'a> {
+             quot_lift: self.find_name("Quot.lift"),
+             quot_ind: self.find_name("Quot.ind"),
+             string: self.find_name("String"),
+-            string_of_list: self.find_name("String.ofList"),
++            string_of_list: self.find_name("String.ofList").or_else(|| self.find_name("String.mk")), // v4.24: String.mk
+             nat: self.find_name("Nat"),
+             nat_zero: self.find_name("Nat.zero"),
+             nat_succ: self.find_name("Nat.succ"),

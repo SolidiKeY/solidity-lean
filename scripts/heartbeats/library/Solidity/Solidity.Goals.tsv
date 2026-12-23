@@ -16,6 +16,7 @@ ExternalCallPatterns	485	c06a57018b78f631
 FailureReportsReadable	3706
 Finish	25
 FrontendValidation	2824	c06a57018b78f631
+GhostErasure	310	c06a57018b78f631
 GoalPinSpecBase	11851
 GoalPinsObserved	484
 GoalPinsSpec	14360
@@ -52,6 +53,7 @@ Shrink	1245
 SolkeyTaclets	1683	c06a57018b78f631
 SoundnessRedTeam	15	c06a57018b78f631
 SpecStrengthChecked	2469
+StmtTraceExistence	206	c06a57018b78f631
 StructuralTotalWide	364
 SumInvariants	2835
 Taclets	186
