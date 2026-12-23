@@ -503,8 +503,10 @@ does not claim coverage of the wider upstream syntax.
 
 `Calculus/SpecCollections/`: rewrites of the terms `dl{cterm …}` and the formulas
 `dl{cfml …}`, for specifications only.  SolKey's Solidity rules have no counterpart; the
-KeY names are those of its own theories at solkey `5d04e53`, here
-`wdSeqRules.key`, `wdLocSetRules.key` and, for the operator `L`, `wdFormulaRules.key`.
+KeY names are those of its own theories at solkey `5d04e53`: `wdSeqRules.key`,
+`wdLocSetRules.key` and, for the operator `L`, `wdFormulaRules.key`; `seqRules.key`,
+`seqCoreRules.key` and `map.key`.  A KeY rule answers `seqGetOutside` or `mapUndef` where
+the term is undefined here, so the Lean rule has no such branch.
 
 | KeY | Lean (`Solidity.SpecCollections`) | Status | Note |
 |---|---|---|---|
@@ -517,6 +519,21 @@ KeY names are those of its own theories at solkey `5d04e53`, here
 | `wd_Logical_Quant_All` | `wdAll` | Lean only | bounded by a collection, which must be defined |
 | — | `wdSeqUpd`, `wdMsetUpd`, `wdMapUpdate`, `wdMapGet` | Lean only | KeY has no `wd` rule for these symbols; an index off the sequence, a negative multiplicity and a key off the domain are undefined |
 | — | `wdFilter`, `wdMapForeach` | Lean only | the condition or the body at each element of the domain |
+| `lenNonNegative` | same | Lean only | a rewrite to `wd(S)`, for any collection; KeY adds `0 <= seqLen(seq)` |
+| `lenOfSeqEmpty`, `lenOfSeqSingleton`, `lenOfSeqConcat`, `lenOfSeqUpd` | same | Lean only | the same right-hand sides |
+| `lenOfSeqSub` | same | Lean only | `j - i`; KeY answers 0 for bounds out of order, undefined here |
+| `getOfSeqSingleton`, `getOfSeqSub` | same | Lean only | without KeY's range test |
+| `getOfSeqConcat` | same | Lean only | the same right-hand side |
+| `getOfSeqUpd` | same | Lean only | the test is `i == j`, without KeY's range test |
+| `seqConcatWithSeqEmpty1`, `seqConcatWithSeqEmpty2`, `subSeqComplete`, `subSeqEmpty` | same | Lean only | the same right-hand sides |
+| `equalityToSeqGetAndSeqLen` | same | Lean only | the same conjuncts |
+| — | `subSeqSplit`, `subSeqSnoc`, `memToSeqGet`, `memOfSeqConcat` | Lean only | a sequence as two slices, a slice grown by one, membership of a sequence |
+| `inDomainOfMapEmpty`, `inDomainOfMapRemove`, `inDomainOfMapOverride` | same | Lean only | the same right-hand sides |
+| `inDomainOfMapUpdate` | same | Lean only | the two disjuncts in the other order |
+| `getOfMapUpdate`, `getOfMapOverride` | same | Lean only | the same right-hand sides |
+| `getOfMapRemove` | same | Lean only | `mapGet(m, a)`, without the test for the removed key |
+| `defMapEquality` | same | Lean only | equal domains are one equation of sets, not an equivalence at each key |
+| — | `getOfMapFilter` | Lean only | a restriction reads as the map |
 
 ## Update algebra (`updateRules.key`)
 

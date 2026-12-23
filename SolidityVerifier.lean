@@ -56,8 +56,9 @@ import Solidity.Calculus.Sequents
 import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
-import Solidity.Calculus.SpecCollections.Definedness
+import Solidity.Calculus.SpecCollections.Maps
 import Solidity.Calculus.SpecCollections.Print
+import Solidity.Calculus.SpecCollections.Sequence
 import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecUnbounded

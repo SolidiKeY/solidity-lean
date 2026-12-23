@@ -261,8 +261,10 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/TotalRecursion/Frames.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
 | `Calculus/SpecCollections/Definedness.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Eval.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
+| `Calculus/SpecCollections/Maps.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Notation.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Print.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
+| `Calculus/SpecCollections/Sequence.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Symbols.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Term.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/SpecCollections/Values.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |

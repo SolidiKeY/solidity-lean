@@ -1,5 +1,6 @@
 | `Examples/SpecCollections/Definedness.lean` | The `wd…` rules used on nested terms, terms that are never defined, and two rules printed. |
 | `Examples/SpecCollections/Eval.lean` | Facts about conditions, sequences and comprehensions, each proved from the values of its terms. |
+| `Examples/SpecCollections/Laws.lean` | The laws of sequences and maps used on small terms. |
 | `Examples/SpecCollections/Notation.lean` | What each spelling of a collection term or formula reads as, and how spellings nest. |
 | `Examples/SpecCollections/Print.lean` | Every collection term, symbol, formula and rule printed and read back as itself. |
 | `Examples/SpecCollections/Symbols.lean` | Every collection symbol at concrete values, with its undefined cases, and two storage arrays as sequences. |
