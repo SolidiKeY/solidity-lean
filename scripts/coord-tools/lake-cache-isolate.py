@@ -34,7 +34,8 @@ import subprocess, sys, tempfile, threading, time
 
 # What a session tells its steps: its directory, "off" (Lake's cache is), or "!" and why it has none.
 SESSION = "LAKE_CACHE_ISOLATION"
-TEMPORARY = ".isolate-"  # prefix of a file being published
+TEMPORARY = ".isolate-"  # marks a file being written, to be renamed when complete
+LEFT = re.compile(re.escape(TEMPORARY) + r"(run-\w+)-\d+$")  # the run that was writing it
 FICLONE = 0x40049409
 SETTLED = 1.0  # seconds without a change before a shared artifact is taken as complete
 NATIVE = re.compile(r"^✖ \[\d+/\d+\] Building (\S+):(dynlib|shared|static)\b", re.M)
@@ -128,6 +129,16 @@ def replace_handlers(handler):
     return {s: signal.signal(s, handler) for s in SIGNALS if signal.getsignal(s) != signal.SIG_IGN}
 
 
+@contextlib.contextmanager
+def signals_wait():
+    """Let a signal act only after the block, so that it cannot leave the work half done."""
+    mask = signal.pthread_sigmask(signal.SIG_BLOCK, SIGNALS)
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, mask)
+
+
 def end_by(signum):
     """End with the status the signal alone would have given."""
     sys.stdout.flush()
@@ -140,19 +151,26 @@ def end_by(signum):
 # ---- Files ------------------------------------------------------------------------------------
 
 def copy_file(source, dest, reflink=True):
-    """An independent copy with the source's mode and times; returns whether it is a reflink."""
-    with open(source, "rb") as src, open(dest, "xb") as dst:
-        stat = os.fstat(src.fileno())
-        cloned = False
-        if reflink:
-            with contextlib.suppress(OSError):
-                fcntl.ioctl(dst.fileno(), FICLONE, src.fileno())
-                cloned = True
-        if not cloned:
-            shutil.copyfileobj(src, dst, 1 << 20)
-            dst.flush()
-        os.fchmod(dst.fileno(), stat.st_mode & 0o777)
-        os.utime(dst.fileno(), ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    """An independent copy with the source's mode and times; returns whether it is a reflink.
+    A copy that fails leaves no file."""
+    with open(source, "rb") as src, signals_wait():
+        dst = open(dest, "xb")
+        try:
+            with dst:
+                stat = os.fstat(src.fileno())
+                cloned = False
+                if reflink:
+                    with contextlib.suppress(OSError):
+                        fcntl.ioctl(dst.fileno(), FICLONE, src.fileno())
+                        cloned = True
+                if not cloned:
+                    shutil.copyfileobj(src, dst, 1 << 20)
+                    dst.flush()
+                os.fchmod(dst.fileno(), stat.st_mode & 0o777)
+                os.utime(dst.fileno(), ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        except BaseException:
+            os.unlink(dest)
+            raise
     return cloned
 
 
@@ -227,16 +245,17 @@ def read_entries(path):
 
 
 def write_entries(path, entries, mode=0o644):
-    fd, name = tempfile.mkstemp(prefix=TEMPORARY, dir=path.parent)
-    try:
-        with open(fd, "w") as part:
-            part.writelines(json.dumps(e, separators=(",", ":")) + "\n" for e in entries.values())
-            os.fchmod(part.fileno(), mode)
-        os.replace(name, path)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            os.unlink(name)
-        raise
+    with signals_wait():
+        fd, name = tempfile.mkstemp(prefix=TEMPORARY, dir=path.parent)
+        try:
+            with open(fd, "w") as part:
+                part.writelines(json.dumps(e, separators=(",", ":")) + "\n" for e in entries.values())
+                os.fchmod(part.fileno(), mode)
+            os.replace(name, path)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.unlink(name)
+            raise
 
 
 def by_hash(folder):
@@ -385,8 +404,9 @@ class PrivateCache:
         parent.mkdir(parents=True, exist_ok=True)
         self.sweep(parent)
         while True:
-            self.dir = pathlib.Path(tempfile.mkdtemp(prefix="run-", dir=parent))
-            self.lock = open(self.dir / "lock", "w")
+            with signals_wait():
+                self.dir = pathlib.Path(tempfile.mkdtemp(prefix="run-", dir=parent))
+                self.lock = open(self.dir / "lock", "w")
             fcntl.flock(self.lock, fcntl.LOCK_SH)
             if os.path.exists(self.dir / "lock"):  # else a sweep came first
                 return
@@ -406,28 +426,55 @@ class PrivateCache:
                     shutil.rmtree(old, ignore_errors=True)
 
     def __enter__(self):
-        self.own_outputs()
+        try:
+            self.own_outputs()
+        except BaseException as error:  # `with` calls __exit__ only after __enter__ returned
+            self.close()
+            if isinstance(error, OSError):
+                raise self.failure(error) from error
+            raise
         return self
+
+    def replace_output(self, path, write):
+        """Replace a file of .lake/build by what `write` puts at the path it is given."""
+        part = f"{path}{TEMPORARY}{self.dir.name}-{os.getpid()}"
+        with signals_wait():
+            try:
+                write(part)
+                os.replace(part, path)
+            except BaseException:
+                with contextlib.suppress(OSError):
+                    os.unlink(part)
+                raise
 
     def own_outputs(self):
         """restore-lake-artifacts.py hard-links shared artifacts into .lake/build, and Lean writes
-        .c and .ilean files in place (an .olean it renames into place): unshare those."""
+        .c and .ilean files in place (an .olean it renames into place): unshare those.
+        Also remove what replace_output left in a run that SIGKILL ended."""
         for folder, _, names in os.walk(self.root / ".lake/build"):
             for name in names:
                 path = os.path.join(folder, name)
-                if name.endswith((".c", ".ilean")) and os.lstat(path).st_nlink > 1:
-                    copy_file(path, path + TEMPORARY, self.reflink)
-                    os.replace(path + TEMPORARY, path)
+                run = LEFT.search(name)
+                with contextlib.suppress(FileNotFoundError):  # another build in this checkout
+                    if run and not (self.shared / "isolated" / run[1]).exists():
+                        os.unlink(path)
+                    elif name.endswith((".c", ".ilean")) and os.lstat(path).st_nlink > 1:
+                        self.replace_output(path, lambda part: copy_file(path, part, self.reflink))
 
-    def __exit__(self, *_):
-        try:
-            self.forget_paths()
-        finally:
-            self.close()
+    def __exit__(self, kind, *_):
+        with signals_wait():
+            try:
+                self.forget_paths()
+            except OSError as error:
+                problem = f"cannot remove the paths of {self.dir} from .lake/build ({error})"
+                if kind is None:
+                    raise IsolationError(problem) from error
+                print(f"lake-cache-isolate: {problem}", file=sys.stderr)  # keep the first error
+            finally:
+                self.close()
 
     def close(self, patience=30.0):
-        mask = signal.pthread_sigmask(signal.SIG_BLOCK, SIGNALS)
-        try:
+        with signals_wait():
             if self.owner and self.dir:
                 deadline = time.monotonic() + patience  # an interrupted step may still be stopping
                 while self.lock and time.monotonic() < deadline:
@@ -444,8 +491,6 @@ class PrivateCache:
                 self.lock.close()
                 self.lock = None
             LIVE.discard(self)
-        finally:
-            signal.pthread_sigmask(signal.SIG_SETMASK, mask)
 
     def variables(self):
         """What a process needs to use this cache and still share heartbeat records."""
@@ -564,8 +609,11 @@ class PrivateCache:
                 sizes[name] = os.stat(source / name).st_size
 
         def one(name):
+            part = dest / f"{TEMPORARY}{os.getpid()}-{name}"  # a step may be killed: never half an artifact
             try:
-                return copy_settled(source / name, dest / name, self.reflink)
+                cloned = copy_settled(source / name, part, self.reflink)
+                os.replace(part, dest / name)
+                return cloned
             except FileNotFoundError:
                 return True  # evicted since the listing: Lake builds it
 
@@ -585,7 +633,7 @@ class PrivateCache:
     # After a build
 
     def mark(self):
-        return set(os.listdir(self.dir / "artifacts"))
+        return {n for n in os.listdir(self.dir / "artifacts") if not n.startswith(TEMPORARY)}
 
     def discard(self, before):
         """Drop what a failed build added: an interrupted Lake can leave half an artifact."""
@@ -609,7 +657,7 @@ class PrivateCache:
             mine = self.mark()
             empty = {n for n in mine & present if not os.stat(dest / n).st_size and os.stat(source / n).st_size}
             for name in sorted(mine - present | empty):
-                part = dest / f"{TEMPORARY}{self.dir.name}-{name}"
+                part = dest / f"{TEMPORARY}{self.dir.name}-{os.getpid()}-{name}"
                 try:
                     copy_file(source / name, part, self.reflink)
                     if name in empty:  # left by a killed Lake; nothing can have it mapped
@@ -664,10 +712,10 @@ class PrivateCache:
                         continue
                     text = pathlib.Path(path).read_text(errors="surrogateescape")
                     if str(self.dir) in text:
-                        part = path + TEMPORARY
-                        pathlib.Path(part).write_text(self.canonical(text), errors="surrogateescape")
-                        os.utime(part, ns=(stat.st_atime_ns, stat.st_mtime_ns))
-                        os.replace(part, path)
+                        def write(part):
+                            pathlib.Path(part).write_text(self.canonical(text), errors="surrogateescape")
+                            os.utime(part, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+                        self.replace_output(path, write)
 
     def report(self):
         if os.environ.get("LAKE_CACHE_ISOLATE_STATS"):

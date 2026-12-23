@@ -76,6 +76,34 @@ while not (stub / "truncated").exists():
 print(bytes(data).decode())
 (stub / "touched").touch()
 """
+# Runs a step in which one stage stops half-way: by a signal, or by a full disk (signal 0).
+STOPPED = """
+import errno, importlib.util, os, sys
+helper, stage, signum, *argv = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("i", helper)
+i = importlib.util.module_from_spec(spec); spec.loader.exec_module(i)
+root, cache = os.getcwd(), os.environ["LAKE_CACHE_DIR"]
+places = {"unshare": root + "/.lake/build/", "seed": cache + "/isolated/", "publish": cache + "/artifacts/"}
+def stop():
+    print("stopped", flush=True)
+    if signum == "0":
+        raise OSError(errno.ENOSPC, "No space left on device")
+    os.kill(os.getpid(), int(signum))
+def copy(src, dst, _):
+    data = src.read()
+    dst.write(data[:1]); dst.flush()
+    if stage in places and dst.name.startswith(places[stage]):
+        stop()
+    dst.write(data[1:])
+i.shutil.copyfileobj, i.FICLONE = copy, 0  # 0: no reflinks
+canonical = i.PrivateCache.canonical
+def forget(self, text):
+    if stage == "forget":
+        stop()
+    return canonical(self, text)
+i.PrivateCache.canonical = forget
+sys.exit(i.main(argv))
+"""
 
 
 class Fixture(unittest.TestCase):
@@ -346,6 +374,63 @@ except i.Interrupted as stop:
         process.terminate()
         self.assertEqual(process.wait(25), -signal.SIGTERM)
         self.assertLess(time.monotonic() - start, 4)
+
+    def stopped(self, stage, signum):
+        """A command for a step that stops in the stage, after making every stage necessary."""
+        shutil.rmtree(self.root / ".lake", ignore_errors=True)
+        shutil.rmtree(self.cache, ignore_errors=True)
+        self.build("A")
+        (path,) = self.artifacts().values()
+        path.write_text("a long text")
+        os.utime(path, (1, 1))
+        output = self.root / ".lake/build/ir/A.c"
+        output.parent.mkdir(parents=True)
+        os.link(path, output)
+        self.source("N", "new")
+        return [sys.executable, "-B", "-c", STOPPED, str(HERE / "lake-cache-isolate.py"), stage, str(int(signum)),
+                "step", "--", "lake", "build", "A", "N"]
+
+    def assert_recovered(self):
+        self.assertEqual(self.build("A", "N")[1::2], ["A", "N"])
+        self.assertEqual(sorted(p.read_text() for p in self.artifacts().values()), ["a long text", "new"])
+        self.assertEqual((self.root / ".lake/build/ir/A.c").read_text(), "a long text")
+        self.assert_no_part()
+
+    def assert_no_part(self):
+        self.assertEqual([p for p in self.base.rglob("*") if isolate.TEMPORARY in p.name], [])
+
+    def test_a_stop_in_any_stage_leaves_nothing_behind(self):
+        for stage in ("unshare", "seed", "publish", "forget"):
+            for signum in (0, signal.SIGTERM):
+                with self.subTest(stage=stage, signum=signum):
+                    done = subprocess.run(self.stopped(stage, signum), cwd=self.root, env=self.env, text=True,
+                                          capture_output=True, timeout=60)
+                    self.assertIn("stopped", done.stdout)
+                    self.assertEqual(done.returncode, -signum or 2, done.stderr)
+                    if not signum:
+                        self.assertIn("No space left", done.stderr)
+                        self.assertNotIn("Traceback", done.stderr)
+                    self.assertEqual(list((self.cache / "isolated").iterdir()), [])
+                    self.assert_no_part()
+                    if signum:  # a full disk can also prevent the rewriting of paths
+                        self.assert_clean()
+                    self.assert_recovered()
+
+    def test_next_run_removes_what_a_killed_one_left_in_the_build(self):
+        for stage in ("unshare", "forget"):
+            with self.subTest(stage=stage):
+                done = subprocess.run(self.stopped(stage, signal.SIGKILL), cwd=self.root, env=self.env, timeout=60,
+                                      stdout=subprocess.DEVNULL)
+                self.assertEqual(done.returncode, -signal.SIGKILL)
+                self.assert_recovered()
+
+    def test_killed_step_leaves_no_half_artifact_to_its_session(self):
+        command = self.stopped("seed", signal.SIGKILL)
+        again = " ".join(self.command("sh", "-c", "'lake build A && cat $LAKE_CACHE_DIR/artifacts/*.olean'",
+                                      options=("--target", "A")))
+        done = self.step("bash", "-c", '"$@"; ' + again, "bash", *command, kind="session")
+        self.assertEqual((done.returncode, done.stdout), (0, "stopped\nfetched A\na long text"), done.stderr)
+        self.assert_recovered()
 
     def test_ignored_signal_stays_ignored(self):
         for kind in ("step", "session"):
