@@ -35,6 +35,7 @@ Benchmark.DataStructures.RingBuffer	44436
 Benchmark.DataStructures.Stack	20028
 Benchmark.Defi.ConstantProduct	44015
 Benchmark.Defi.ERC4626	130384	c06a57018b78f631
+Benchmark.Defi.ERC4626.Shares	308565	c06a57018b78f631
 Benchmark.Defi.Escrow	99453
 Benchmark.Defi.FixedRateVault	72940
 Benchmark.Defi.PaymentSplitter	68856
