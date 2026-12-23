@@ -8,7 +8,7 @@ what is left is the typed run of its erasure, the state of a normal end
 (storage, transient cells, memory, locals, ledger, own balance) and the halt
 alike (a revert and its data, a panic, exhaustion, divergence).  Each
 combinator of `GRun` is shown to refine the one of `TRun` it copies
-(`Refines`); a loop by a map of its iterations (`loop_map`).
+(`Refines`); a loop by a map of its iterations (`TLoop.run_map`).
 
 So a statement that names no ghost variable carries over (`sat_modal_base`),
 and ghost code alone ends normally where it starts (`GProg.run_ghostOnly`).
@@ -21,56 +21,6 @@ variable {C : Contract} {F : GCtx} {Γ : Ctx} {Δ : GCtx}
 /-- `s'` is `s` once the ghost state is forgotten, wherever it starts. -/
 def Refines {Γ' : Ctx} {Δ' : GCtx} (s' : GStep C F Γ Δ Γ' Δ') (s : TStep C Γ Γ') : Prop :=
   ∀ σ g, (s' σ g).map Prod.fst = s σ
-
-section Loop
-
-variable {α β : Type} (p : α → β) {body' : α → TRes α} {c' : α → TRes Bool}
-  {body : β → TRes β} {c : β → TRes Bool}
-
-/-- One turn of a mapped loop is the turn of the loop. -/
-private theorem step_map (hb : ∀ a, (body' a).map p = body (p a)) (hc : ∀ a, c' a = c (p a))
-    (a : α) : TLoop.step body c (p a) =
-      (TLoop.step body' c' a).elim (fun t => .inl (p t)) (fun r => .inr (r.map p)) := by
-  unfold TLoop.step
-  rw [← hc a, ← hb a]
-  cases c' a with
-  | error => rfl
-  | ok b => cases b with
-    | false => rfl
-    | true => cases body' a <;> rfl
-
-/-- `n` turns of a mapped loop are `n` turns of the loop. -/
-private theorem iterN_map (hb : ∀ a, (body' a).map p = body (p a)) (hc : ∀ a, c' a = c (p a)) :
-    (n : Nat) → (a : α) → TLoop.iterN body c n (p a) =
-      (TLoop.iterN body' c' n a).elim (fun t => .inl (p t)) (fun r => .inr (r.map p))
-  | 0, _ => rfl
-  | n + 1, a => by
-    unfold TLoop.iterN
-    rw [step_map p hb hc a]
-    cases TLoop.step body' c' a with
-    | inl t => exact iterN_map hb hc n t
-    | inr r => rfl
-
-/-- A loop whose iterations map to another's runs to the image of its
-outcome, a divergence included. -/
-theorem loop_map (hb : ∀ a, (body' a).map p = body (p a)) (hc : ∀ a, c' a = c (p a)) (a : α) :
-    (TLoop.run body' c' a).map p = TLoop.run body c (p a) := by
-  by_cases h : ∃ r n, TLoop.iterN body' c' n a = .inr r
-  · obtain ⟨r, n, h⟩ := h
-    rw [TLoop.run_of_iterN h]
-    refine (TLoop.run_of_iterN (n := n) ?_).symm
-    rw [iterN_map p hb hc, h]
-    rfl
-  · have h' : ¬ ∃ r n, TLoop.iterN body c n (p a) = .inr r := by
-      rintro ⟨r, n, hn⟩
-      rw [iterN_map p hb hc] at hn
-      cases hi : TLoop.iterN body' c' n a with
-      | inl t => rw [hi] at hn; exact nomatch hn
-      | inr r' => exact h ⟨r', n, hi⟩
-    rw [TLoop.run, dif_neg h, TLoop.run, dif_neg h']
-    rfl
-
-end Loop
 
 namespace Refines
 
@@ -134,12 +84,11 @@ theorem loop {Γ₁ : Ctx} {Δ₁ : GCtx} (c : Val C Γ .bool) {h : Ext Γ Γ₁
     Refines (GRun.loop c h k b') (TRun.loop c h b) := by
   intro σ g
   unfold GRun.loop TRun.loop
-  exact loop_map (α := Out C σ.H Γ × GSt F Δ) (β := Out C σ.H Γ) Prod.fst
-    (body' := fun o => (b' o.1.st o.2).map (GRun.leave h k o.1.ext))
-    (body := fun o => (b o.st).map fun o' => ⟨o'.st.drop h, o.ext.trans o'.ext⟩)
-    (c' := fun o => c.evalT o.1.st) (c := fun o => c.evalT o.st)
-    (fun a => leave_map h k a.1.ext (hb a.1.st a.2)) (fun _ => rfl)
-    (⟨σ, List.prefix_refl _⟩, g)
+  exact (TLoop.run_map (Prod.fst : Out C σ.H Γ × GSt F Δ → Out C σ.H Γ)
+    (body := fun o => (b' o.1.st o.2).map (GRun.leave h k o.1.ext))
+    (body' := fun o => (b o.st).map fun o' => ⟨o'.st.drop h, o.ext.trans o'.ext⟩)
+    (c := fun o => c.evalT o.1.st) (c' := fun o => c.evalT o.st) (fun _ => rfl) (fun a => (leave_map h k a.1.ext (hb a.1.st a.2)).symm)
+    (⟨σ, List.prefix_refl _⟩, g)).symm
 
 /-- `{ ghost h := e; … }` -/
 theorem block {Γ₁ : Ctx} {Δ₁ : GCtx} {h : Ext Γ Γ₁} {k : GExt Δ Δ₁}
