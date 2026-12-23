@@ -23,7 +23,6 @@ def splitFuel : Nat := 128
 /-- Bound on the split components after the root; the largest goal has 870 today. -/
 def splitLimit : Nat := 4096
 
-/-- Fail unless a digest is 32 bytes. -/
 def expect (name : Lean.Name) : Except Solidity.Goals.GoalPinSpecV2.Error (List Nat) →
     CommandElabM Unit
   | .ok bytes =>
@@ -31,11 +30,9 @@ def expect (name : Lean.Name) : Except Solidity.Goals.GoalPinSpecV2.Error (List 
       throwError "goal pin probe: {name} digest has {bytes.length} bytes"
   | .error err => throwError "goal pin probe: {name}: {Solidity.GoalPins.errorLabel err}"
 
-/-- Fail unless `name` has a 32-byte reference digest within `probeFuel`. -/
 def probe (name : Lean.Name) : CommandElabM Unit := do
   expect name (Solidity.GoalPins.digest (← getEnv) probeFuel name)
 
-/-- Fail unless `name` has a 32-byte split digest within `splitFuel` and `splitLimit`. -/
 def probeSplit (name : Lean.Name) : CommandElabM Unit := do
   expect name (Solidity.GoalPins.Split.digest (← getEnv) splitFuel splitLimit name)
 
