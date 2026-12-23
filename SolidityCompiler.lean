@@ -293,8 +293,10 @@ import Solidity.Backend.WorldCalls.SelfCalls
 import Solidity.Backend.WorldCalls.SourceCallHistory
 import Solidity.Backend.WorldCalls.SourceExpressionFailure
 import Solidity.Backend.WorldCalls.SourceSelfDispatch
+import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
 import Solidity.Correctness.Elab.KnotStable.HoistAssignmentEntry
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistIndexConditional
 import Solidity.Correctness.Elab.KnotV2Assembled
@@ -672,10 +674,10 @@ import Solidity.Taclets.Memory.Settled
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
 import Solidity.Taclets.NestedArrays.Report
+import Solidity.Taclets.NestedArrays.Settled
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.Remaining.ComposedCallReceiver
-import Solidity.Taclets.Remaining.Cube
 import Solidity.Taclets.Remaining.Cube.Examples
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
 import Solidity.Taclets.Remaining.LoopsDoWhile

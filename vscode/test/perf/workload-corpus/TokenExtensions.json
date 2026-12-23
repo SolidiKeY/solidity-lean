@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/TokenExtensions/AllowanceDelta.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "e9275d380a8b738e09e0aee01deed70821e703b194c572ef76dbc2fefe5c68db",
         "fixture": "fixtures/TokenExtensions/AllowanceDelta.sol",
         "fixtureSha256": "c051d4517f3522e16082bda9e937c090219248b42fa2804df32e44df6f555717"
@@ -295,7 +295,7 @@
     {
       "input": "Solidity/Examples/Benchmark/TokenExtensions/Burnable.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "5728092b02cef2fde84010f4c4e7bfe0e3c1afd31385f5c3eff7f7fd5a14f50c",
         "fixture": "fixtures/TokenExtensions/Burnable.sol",
         "fixtureSha256": "490882754da790e8c189bf04d9beb13a9dd284c2c3282f522c84e93a3cb0aa82"
@@ -680,7 +680,7 @@
     {
       "input": "Solidity/Examples/Benchmark/TokenExtensions/CappedSupply.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "161b70a1beb706cd1ee1cd4124b5b37e90e1acf2b76d3b3e92c35a59c49f4153",
         "fixture": "fixtures/TokenExtensions/CappedSupply.sol",
         "fixtureSha256": "47d86b3fdd10f55c95956c5add916ce86df74f79c21da574847129cdeb766651"
@@ -970,7 +970,7 @@
     {
       "input": "Solidity/Examples/Benchmark/TokenExtensions/FeeOnTransfer.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "8d6d57e2a54972b31e129d3ea77e88383fdc75933fe005a4ed84c3e6aaa112a9",
         "fixture": "fixtures/TokenExtensions/FeeOnTransfer.sol",
         "fixtureSha256": "54e52260c6aaee3a9d3c57f5a75593ddeaa191618dbeebacefa0d038936647a4"
@@ -1260,7 +1260,7 @@
     {
       "input": "Solidity/Examples/Benchmark/TokenExtensions/RoleMint.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "047fa0d951995284f7541105609702ad78501266a571ab55a4ef671d9850a17a",
         "fixture": "fixtures/TokenExtensions/RoleMint.sol",
         "fixtureSha256": "a0a1e3c0ca9aafbdd790f70f67ba804a11f42103ac29cf5dfcbc0842cb2a6eda"
@@ -1550,7 +1550,7 @@
     {
       "input": "Solidity/Examples/Benchmark/TokenExtensions/VestingWallet.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "f6891196e868ce1797420d5a14f52de008b3994bb9b7b7ae86ccb27b25b09c07",
         "fixture": "fixtures/TokenExtensions/VestingWallet.sol",
         "fixtureSha256": "c92d13fe6867da049258b619cd148964245f6df781a3e0f4a125d3da344e2843"
