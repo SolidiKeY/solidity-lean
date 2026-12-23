@@ -1935,6 +1935,7 @@ import Solidity.Calculus.KIntTwoAnchors
 import Solidity.Calculus.KeyTaclets
 import Solidity.Calculus.KeyValues
 import Solidity.Calculus.LabelledOld.Entry
+import Solidity.Calculus.LabelledOld.Inductive
 import Solidity.Calculus.LabelledOld.Paths
 import Solidity.Calculus.LabelledOld.Program
 import Solidity.Calculus.LabelledOld.Rules
@@ -3535,6 +3536,7 @@ import Solidity.Goals.Headline
 import Solidity.Goals.IntrinsicSession
 import Solidity.Goals.IntrinsicStorage
 import Solidity.Goals.InvariantCandidatesFiltered
+import Solidity.Goals.LabelledOld
 import Solidity.Goals.LeanInventorySound
 import Solidity.Goals.Loops
 import Solidity.Goals.LowerLoopsValidated
