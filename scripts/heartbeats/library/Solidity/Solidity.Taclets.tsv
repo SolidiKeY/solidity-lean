@@ -51,8 +51,11 @@ Remaining.Cube.StorageCopy	217750	c06a57018b78f631
 Remaining.Cube.Transfer	26743	c06a57018b78f631
 Remaining.DynamicCube.Memory	11554	c06a57018b78f631
 Remaining.DynamicCube.MemoryOps	3118	c06a57018b78f631
+Remaining.DynamicCube.SharedRows	351872	c06a57018b78f631
+Remaining.DynamicCube.Step	8049	c06a57018b78f631
 Remaining.DynamicCube.Storage	7209	c06a57018b78f631
 Remaining.DynamicCube.StorageOps	14816	c06a57018b78f631
+Remaining.DynamicCube.Walk	9444	c06a57018b78f631
 Remaining.FixedMatrix.Checks	94	c06a57018b78f631
 Remaining.FixedMatrix.Memory	7614	c06a57018b78f631
 Remaining.FixedMatrix.Storage	4688	c06a57018b78f631

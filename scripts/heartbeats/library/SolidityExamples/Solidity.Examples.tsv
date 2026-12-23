@@ -176,6 +176,7 @@ Calculus.PortedMemory	25036
 Calculus.PortedStorage	17873
 CallFrames.Bodies	16716	c06a57018b78f631
 CallFrames.Frames	2603	c06a57018b78f631
+CallFrames.Known	2083	c06a57018b78f631
 CallFrames.Locations	3961	c06a57018b78f631
 CallPatterns.ERC20	8491	c06a57018b78f631
 CallPatterns.ProtocolPolicy	5332	c06a57018b78f631
@@ -227,12 +228,12 @@ DecisionFixedArrayPath	1373
 DecisionFixedArrayStorage	1916
 DecisionGapArrayNegatives	125656
 DecisionGapBinderChecks	106084
-DecisionGapBlockChecks	109850
+DecisionGapBlockChecks	86404	c06a57018b78f631
 DecisionGapCensus	1554
 DecisionGapData	920
 DecisionGapKIntResidue	5897
 DecisionGapLiteralChecks	95202
-DecisionGapMembershipChecks	89473
+DecisionGapMembershipChecks	2067	c06a57018b78f631
 DecisionGapModularChecks	99965
 DecisionGapOperators	295133
 DecisionGapPartialOrFloor	122322
@@ -316,6 +317,7 @@ ElabTotal.MeasureV3.StatementChildren	2634	c06a57018b78f631
 ElabTotal.MeasureV3.WrittenCallBudgets	2968	c06a57018b78f631
 ElabTotal.ModifiedCallbackAssemblyV2	1147	c06a57018b78f631
 ElabTotal.ModifiedCallbackClosureV2	122583	c06a57018b78f631
+ElabTotal.ModifiedCallbackClosureV2.Unreserved	3681	c06a57018b78f631
 ElabTotal.SliceOpenTotal	6426
 ElabTotal.StatementPreprocessingControl	15024	c06a57018b78f631
 ElabTotal.StmtArmConditional	38226	c06a57018b78f631
@@ -369,7 +371,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	46892	c06a57018b78f631
+Goals.OffCriticalPath	46938	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -380,11 +382,12 @@ Goals.PartialVerificationSound	7117	c06a57018b78f631
 Goals.Pins	229024	c06a57018b78f631
 Goals.Plan	1	c06a57018b78f631
 Goals.Playground	2571	c06a57018b78f631
-Goals.ProseCalibrated	5707	c06a57018b78f631
+Goals.ProseCalibrated	5708	c06a57018b78f631
 Goals.RecursiveDecreases	4923	c06a57018b78f631
 Goals.ReentrancyShowcase	53631	c06a57018b78f631
 Goals.Shrink	16
 Goals.SoundnessRedTeam	23979	c06a57018b78f631
+Goals.SpecPredicates	6330	c06a57018b78f631
 Goals.SpecStrengthChecked	3032
 Goals.SumInvariants	4620
 Goals.TacletShapesAgree	22672
@@ -392,15 +395,17 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13459	c06a57018b78f631
+Goals.VerifierPackageIndependent	13477	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
 IntrinsicStorage.Preimages.Ops	1765
+LabelledOld.Entry	2351	c06a57018b78f631
 LabelledOld.Meaning	4674	c06a57018b78f631
 LabelledOld.Programs	3746	c06a57018b78f631
 LabelledOld.Refusals	905	c06a57018b78f631
+LabelledOld.Rules	947	c06a57018b78f631
 LexDiamond	8630
 LexMetrics	8938
 LexRuleSyntax	17340
@@ -634,9 +639,12 @@ Source.DispatchTraversal	33081	c06a57018b78f631
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
+SpecCollections.Symbols	8468	c06a57018b78f631
 SpecCollections.Values	3654	c06a57018b78f631
 SpecPredicates.Calls	4373	c06a57018b78f631
+SpecPredicates.Closed	2638	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
+SpecPredicates.Printed	923	c06a57018b78f631
 SpecPredicates.Rewriting	2574	c06a57018b78f631
 SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
@@ -654,7 +662,7 @@ Summaries.Support	16036
 Summaries.Token	380777
 Summaries.Vault	58274
 Syntax.QuoteMemoV2	6504
-Taclets.DynamicCube	4978	c06a57018b78f631
+Taclets.DynamicCube	6380	c06a57018b78f631
 Tactics.AbiFeatures	700544
 Tactics.AbiFeaturesImport	66397
 Tactics.AbiHexCall	69409	c06a57018b78f631
