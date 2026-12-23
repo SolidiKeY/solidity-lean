@@ -369,7 +369,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	46799	c06a57018b78f631
+Goals.OffCriticalPath	46892	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -392,7 +392,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13456	c06a57018b78f631
+Goals.VerifierPackageIndependent	13459	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
@@ -400,6 +400,7 @@ IntrinsicStorage.Preimages.Frames	1554
 IntrinsicStorage.Preimages.Ops	1765
 LabelledOld.Meaning	4674	c06a57018b78f631
 LabelledOld.Programs	3746	c06a57018b78f631
+LabelledOld.Refusals	905	c06a57018b78f631
 LexDiamond	8630
 LexMetrics	8938
 LexRuleSyntax	17340
@@ -408,6 +409,7 @@ LexVariant	1322
 LinearDecision	19890
 LoopFrames.Footprints	11212	c06a57018b78f631
 LoopFrames.Locations	11876	c06a57018b78f631
+LoopFrames.Places	11476	c06a57018b78f631
 Lowering.Sim.AssociationV2	9626
 Lowering.Sim.AssociationV2.Occurrence	7845
 Lowering.Sim.AssociationV2.Provenance	48456
@@ -636,6 +638,7 @@ SpecCollections.Values	3654	c06a57018b78f631
 SpecPredicates.Calls	4373	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
 SpecPredicates.Rewriting	2574	c06a57018b78f631
+SpecPredicates.UseLemma	2443	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
 SumInvariants.Accounting	4021
@@ -848,6 +851,9 @@ Tactics.UpdateRules	40045
 Tactics.Values	192675
 Termination	7877
 Tools	34756
+TotalRecursion.Functions	662	c06a57018b78f631
+TotalRecursion.Refused	21031	c06a57018b78f631
+TotalRecursion.Sum	274672	c06a57018b78f631
 TotalSpecs.Benchmarks	243073	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TypedLinear	12422
