@@ -30,3 +30,4 @@ Canonical descriptions and source links are in the linked fragments.
 | `Typing/CleanTailFlow/Accepts.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
 | `Typing/CleanTailFlow/Live.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
 | `Typing/CleanTailFlow/Steps.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
+| `Typing/CleanTailFlow/Leaves.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
