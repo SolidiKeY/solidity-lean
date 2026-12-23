@@ -4145,6 +4145,7 @@ import Solidity.MachineSpec.Basic
 import Solidity.MachineSpec.ClauseMeaning
 import Solidity.MachineSpec.ClauseMeaning.Agree
 import Solidity.MachineSpec.ClauseMeaning.Call
+import Solidity.MachineSpec.ClauseMeaning.Persistent
 import Solidity.MachineSpec.ClauseMeaning.Range
 import Solidity.MachineSpec.ClauseMeaning.Terms
 import Solidity.MachineSpec.Exact

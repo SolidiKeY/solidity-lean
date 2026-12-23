@@ -3,3 +3,4 @@
 | `MachineSpec/ClauseMeaning/Call.lean` | The clause of a function that holds in a call's final state moves the machine (`moves_of_callClause`); the constructor's puts it in an initial state. |
 | `MachineSpec/ClauseMeaning/Agree.lean` | Terms that compile and read the same in two states that agree on the persistent storage, the address and some locals (`Good`), one lemma for each kind of term. |
 | `MachineSpec/ClauseMeaning/Terms.lean` | A value that names no transient variable and no transaction field is compiled to such terms (`term_good`). |
+| `MachineSpec/ClauseMeaning/Persistent.lean` | A `Persistent` clause has one truth value whatever transaction is observed at the contract's address, after waiting and after transient cells are cleared (`persistent_sat`, `persistent_tx`), and on entry to a call the value it has with the payment booked (`persistent_enter`). |
