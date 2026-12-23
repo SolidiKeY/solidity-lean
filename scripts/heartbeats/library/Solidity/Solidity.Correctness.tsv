@@ -7,6 +7,7 @@ Elab.KernelAssembly	3504	c06a57018b78f631
 Elab.KnotEdges	1112958	c06a57018b78f631
 Elab.KnotLaws.Fix	2775	c06a57018b78f631
 Elab.KnotLaws.Induction	15690	c06a57018b78f631
+Elab.KnotStable.Assembly	1561	c06a57018b78f631
 Elab.KnotStable.CallArmConditional	2945	c06a57018b78f631
 Elab.KnotStable.Hoist	340595	c06a57018b78f631
 Elab.KnotStable.HoistArgumentTrace	1295	c06a57018b78f631
