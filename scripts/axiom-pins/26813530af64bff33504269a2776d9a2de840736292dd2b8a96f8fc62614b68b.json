@@ -1,0 +1,22 @@
+{
+ "Solidity/Calculus/LifetimeMachine.lean:Solidity.Lifetime.AG.facts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Calculus/LifetimeMachine.lean:Solidity.Lifetime.Step.moves": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Calculus/LifetimeMachine.lean:Solidity.Lifetime.System.relates_of_entry_box": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Calculus/LifetimeMachine.lean:Solidity.Lifetime.Trace.absorbing": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
