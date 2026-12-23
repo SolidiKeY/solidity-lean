@@ -17,7 +17,6 @@ example (s : Snapshot) : CheckGraph s manifest [malformed] 0 (.error .malformedP
   apply (check_exact s 0 manifest [malformed] _).1
   simp [Solidity.GoalPins.Check.check, structural, Unique, malformed, Pin.WellFormed, bind, Except.bind]
 
-/-- A concrete malformed input has only one relational result. -/
 example (s : Snapshot) (out : Except Error Unit)
     (h : CheckGraph s manifest [malformed] 0 out) : out = .error .malformedPin := by
   apply check_graph_deterministic s manifest [malformed] 0 out _ h
@@ -31,11 +30,9 @@ private theorem empty_check_ok (env : Environment) (fuel : Nat) :
     AuthorizedTriples, collect, encodeAll, matchBytes, bind, Except.bind,
     Pure.pure, Except.pure]
 
-/-- The executable checker accepts the clean empty fixture with no fuel. -/
 example (env : Environment) : Solidity.GoalPins.Check.check ⟨env, []⟩ 0 manifest [] = .ok () := by
   exact empty_check_ok env 0
 
-/-- At zero fuel the reference graph also has exactly the successful empty result. -/
 example (env : Environment) (out : Except Error Unit)
     (h : CheckGraph ⟨env, []⟩ manifest [] 0 out) : out = .ok () := by
   apply check_graph_deterministic ⟨env, []⟩ manifest [] 0 out _ h
