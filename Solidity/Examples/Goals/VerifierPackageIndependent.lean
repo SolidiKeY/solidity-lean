@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2331
+info: verifier 2333
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -133,7 +133,7 @@ Solidity.Calculus.DecideEval: Memory Readers Storages
 Solidity.Calculus.GhostState: Run Source Spec Syntax Types
 Solidity.Calculus.LabelledOld: Paths Program Rules
 Solidity.Calculus.LeafExport: Reads State Tactic
-Solidity.Calculus.LoopFrames: Footprint Locations Meaning Programs
+Solidity.Calculus.LoopFrames: Footprint Keeps Locations Meaning Programs
 Solidity.Calculus.MemRead: Laws Ok Pass Spine
 Solidity.Calculus.PortedMemory: Delab Origins
 Solidity.Calculus.PortedStorage: Origins Print
@@ -216,7 +216,7 @@ Solidity.Examples.IntrinsicStorage: Accounting
 Solidity.Examples.IntrinsicStorage.Preimages: Frames Ops
 Solidity.Examples.LabelledOld: Meaning Programs Refusals
 Solidity.Examples.LeanInventory: Sound
-Solidity.Examples.LoopFrames: Footprints Locations Places
+Solidity.Examples.LoopFrames: Footprints Keeps Locations Places
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
 Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result Source
