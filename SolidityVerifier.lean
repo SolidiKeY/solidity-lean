@@ -8,8 +8,7 @@ import Solidity.Automation.H28.Prove
 import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
-import Solidity.Calculus.CallFrames.Agree
-import Solidity.Calculus.CallFrames.Sound
+import Solidity.Calculus.CallFrames.ReadsStmts
 import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.CloseTests
 import Solidity.Calculus.ContractWorld
@@ -253,7 +252,6 @@ import Solidity.Theory.GovernanceLeaves.Snapshots
 import Solidity.Theory.Mutability.Assignable
 import Solidity.Theory.Mutability.Closer
 import Solidity.Theory.Mutability.Payable
-import Solidity.Theory.Mutability.Pure
 import Solidity.Theory.Reachable.CallerModel
 import Solidity.Tools.CallFunctionShare
 import Solidity.Tools.DifferentialObservationV2.ReadCorrespondence
