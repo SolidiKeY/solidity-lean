@@ -228,6 +228,7 @@ LabelledOld.Paths	7091	c06a57018b78f631
 LabelledOld.Program	9452	c06a57018b78f631
 LabelledOld.Rules	10193	c06a57018b78f631
 LabelledOld.Simulation	5672	c06a57018b78f631
+LabelledOld.Sound	17188	c06a57018b78f631
 LabelledOld.Syntax	9825	c06a57018b78f631
 Lands	80357
 LastLine	6000
@@ -261,6 +262,7 @@ LoopFrames.Keeps	7053	c06a57018b78f631
 LoopFrames.Locations	8154	c06a57018b78f631
 LoopFrames.Meaning	9223	c06a57018b78f631
 LoopFrames.Programs	8898	c06a57018b78f631
+LoopFrames.Writes	14033	c06a57018b78f631
 LoopInvariantWk	2027
 Lower	7726
 LowerRun	69370
