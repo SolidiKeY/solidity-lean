@@ -13,7 +13,6 @@ def H : Solidity.Storage.Pre → Nat | .data w => 1000 + w | .entry k _ => 2000 
 def P : Params := ⟨H, false, .viaIR⟩
 def a3 : SVec (.prim .uint) 3 := .cons (.prim (u 10)) (.cons (.prim (u 20)) (.cons (.prim (u 30)) .nil))
 def d2 : SVec (.prim .uint) 2 := .cons (.prim (u 7)) (.cons (.prim (u 8)) .nil)
-/-- Slots `5, 6, 7` hold `a`; `0` the length `2` and `1000, 1001` the elements of `d`. -/
 def m0 : Phys := ⟨fun s => toWord (if s.val = 5 then 10 else if s.val = 6 then 20 else
   if s.val = 7 then 30 else if s.val = 0 then 2 else if s.val = 1000 then 7 else
   if s.val = 1001 then 8 else 0), fun _ => toWord 0, fun _ => 0⟩
@@ -69,12 +68,10 @@ example : ∃ x, (SVal.map (.ofList (Semantics.setBy (u 7) (.prim (u 42)) (SMap.
   obtain ⟨x, hx, hw⟩ := hr.find (List.mem_singleton_self _)
   exact ⟨x, hx, by rw [← hw]; rfl⟩
 
-/-- The separation, untouched-storage, read and write lemmas later composition uses. -/
 example : True := by
   have := @dynSlot_ne_root; have := @keySlot_ne_root; have := @keySlot_ne; have := @DynAt.save
   have := @WordsAt.saveSlot_ne; have := @MapAt.saveSlot_ne; have := @FixedAt.find; trivial
 
-/-- The view refuses a whole mapping write. -/
 example (t : Tree) : Yul.Layout.view.geometry.write P (.mapping (.scalar 32)) ⟨.storage, 1, 0⟩ t m0 =
     none := write_mapping _ _ _ _ _ _
 
