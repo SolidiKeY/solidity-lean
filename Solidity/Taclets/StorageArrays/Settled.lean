@@ -6,12 +6,13 @@ import Solidity.Taclets.StorageArrays.Derived4
 import Solidity.Taclets.StorageArrays.Derived5
 import Solidity.Taclets.StorageArrays.DerivedSlow
 import Solidity.Taclets.Remaining.StorageArrayPushes
+import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Remaining.ComposedCallReceiver
 
 /-! Every obligation of `Solkey.Taclets.StorageArrays.problems`, then the `ensures` of
-`specFixedArrayOfMappingsElement`, is derived once five whole-array copies are: they are
-the hypotheses of `settled_of`, whose conclusion is the `StorageArrays` conjunct of
-`Solidity.Goals.solkeyTacletsDerived`.  The chain follows the order of `problems`. -/
+`specFixedArrayOfMappingsElement`, is derived; none is refuted.  The chain follows the order
+of `problems`.  `settled` is the `StorageArrays` conjunct of
+`Solidity.Goals.solkeyTacletsDerived`. -/
 
 namespace Solidity.Taclets.StorageArrays
 
@@ -83,16 +84,7 @@ theorem covered_first : Covered (Solkey.Taclets.StorageArrays.problems.take 60) 
   .nil
 
 /-- Obligations 61 to 120. -/
-theorem covered_middle
-    (mappingArrayCopyLongerIntoShorter :
-      ⊢ Solkey.Taclets.StorageArrays.mappingArrayCopyLongerIntoShorter.problem)
-    (mappingArrayCopyShorterIntoLonger :
-      ⊢ Solkey.Taclets.StorageArrays.mappingArrayCopyShorterIntoLonger.problem)
-    (fixedRowsCopyShorterIntoLonger : ⊢ Solkey.Taclets.StorageArrays.fixedRowsCopyShorterIntoLonger.problem)
-    (structArrayCopyShorterIntoLonger : ⊢ Solkey.Taclets.StorageArrays.structArrayCopyShorterIntoLonger.problem)
-    (basketArrayElementCopyShorterIntoLonger :
-      ⊢ Solkey.Taclets.StorageArrays.basketArrayElementCopyShorterIntoLonger.problem) :
-    Covered ((Solkey.Taclets.StorageArrays.problems.drop 60).take 60) [] :=
+theorem covered_middle : Covered ((Solkey.Taclets.StorageArrays.problems.drop 60).take 60) [] :=
   .cons_derived Solkey.Taclets.StorageArrays.testStructWithFixedArrayDeleteKeepsLength.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.testStructWithFixedArrayCopy.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.testFixedMappingArrayDeleteKeepsEntries.proved <|
@@ -122,11 +114,11 @@ theorem covered_middle
   .cons_derived Solkey.Taclets.StorageArrays.testDanglingInnerArrayReappearsAfterPush.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.storageArrayCopyLongerIntoShorter.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.storageArrayPopPushFreshElement.proved <|
-  .cons_derived mappingArrayCopyLongerIntoShorter <|
-  .cons_derived mappingArrayCopyShorterIntoLonger <|
+  .cons_derived Solkey.Taclets.StorageArrays.mappingArrayCopyLongerIntoShorter.proved <|
+  .cons_derived Solkey.Taclets.StorageArrays.mappingArrayCopyShorterIntoLonger.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.mappingArrayPopPushFreshElement.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.fixedRowsCopyLongerIntoShorter.proved <|
-  .cons_derived fixedRowsCopyShorterIntoLonger <|
+  .cons_derived Solkey.Taclets.StorageArrays.fixedRowsCopyShorterIntoLonger.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.fixedRowsPopPushFreshRow.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.listTripleCopyResizesRows.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.listTriplePopPushFreshElement.proved <|
@@ -135,9 +127,9 @@ theorem covered_middle
   .cons_derived Solkey.Taclets.StorageArrays.structArrayFieldCopyLongerIntoShorter.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.structArrayFieldCopyShorterIntoLonger.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.structArrayCopyLongerIntoShorter.proved <|
-  .cons_derived structArrayCopyShorterIntoLonger <|
+  .cons_derived Solkey.Taclets.StorageArrays.structArrayCopyShorterIntoLonger.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.structArrayPopPushFreshElement.proved <|
-  .cons_derived basketArrayElementCopyShorterIntoLonger <|
+  .cons_derived Solkey.Taclets.StorageArrays.basketArrayElementCopyShorterIntoLonger.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.structArrayFieldDeleteThenPushReadsZero.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.mappingStructArrayFieldDeleteThenPushReadsZero.proved <|
   .cons_derived Solkey.Taclets.StorageArrays.structArrayDeleteThenPushReadsZero.proved <|
@@ -219,31 +211,19 @@ theorem covered_last : Covered ((Solkey.Taclets.StorageArrays.problems.drop 60).
   .cons_derived Solkey.Taclets.StorageArrays.storagePushValueCopySourcePrim.proved <|
   .nil
 
-theorem settled_of
-    (mappingArrayCopyLongerIntoShorter :
-      ⊢ Solkey.Taclets.StorageArrays.mappingArrayCopyLongerIntoShorter.problem)
-    (mappingArrayCopyShorterIntoLonger :
-      ⊢ Solkey.Taclets.StorageArrays.mappingArrayCopyShorterIntoLonger.problem)
-    (fixedRowsCopyShorterIntoLonger : ⊢ Solkey.Taclets.StorageArrays.fixedRowsCopyShorterIntoLonger.problem)
-    (structArrayCopyShorterIntoLonger : ⊢ Solkey.Taclets.StorageArrays.structArrayCopyShorterIntoLonger.problem)
-    (basketArrayElementCopyShorterIntoLonger :
-      ⊢ Solkey.Taclets.StorageArrays.basketArrayElementCopyShorterIntoLonger.problem) :
+theorem settled :
     Settled (Solkey.Taclets.StorageArrays.problems ++
       [spec[Solkey.Taclets.StorageArrays]{specFixedArrayOfMappingsElement}]) [] := by
   refine Settled.of_covered_nil (.append ?_
     (.cons_derived Solkey.Taclets.StorageArrays.specFixedArrayOfMappingsElement.proved .nil))
   rw [← List.take_append_drop 60 Solkey.Taclets.StorageArrays.problems,
     ← List.take_append_drop 60 (Solkey.Taclets.StorageArrays.problems.drop 60)]
-  exact .append covered_first (.append
-    (covered_middle mappingArrayCopyLongerIntoShorter mappingArrayCopyShorterIntoLonger
-      fixedRowsCopyShorterIntoLonger structArrayCopyShorterIntoLonger
-      basketArrayElementCopyShorterIntoLonger)
-    covered_last)
+  exact .append covered_first (.append covered_middle covered_last)
 
 /--
-info: 'Solidity.Taclets.StorageArrays.settled_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Solidity.Taclets.StorageArrays.settled' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms settled_of
+#print axioms settled
 
 end Solidity.Taclets.StorageArrays

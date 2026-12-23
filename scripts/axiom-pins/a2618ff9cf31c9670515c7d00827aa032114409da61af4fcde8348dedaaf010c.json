@@ -1,5 +1,5 @@
 {
- "Solidity/Taclets/StorageArrays/Settled.lean:Solidity.Taclets.StorageArrays.settled_of": [
+ "Solidity/Taclets/StorageArrays/Settled.lean:Solidity.Taclets.StorageArrays.settled": [
   "Classical.choice",
   "Quot.sound",
   "propext"

@@ -5,21 +5,18 @@ import Solidity.Taclets.StorageArrays.Derived4
 import Solidity.Taclets.StorageArrays.Derived5
 import Solidity.Taclets.StorageArrays.DerivedSlow
 import Solidity.Taclets.Remaining.ComposedCallReceiver
+import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Remaining.StorageArrayPushes
 
 /-! What is derived of `taclets/StorageArrays.sol`: a function counts derived only when
 `f.proved : ⊢ f.problem` uses no axiom but Lean's three (`#solkey_obligations`).
 The specified `specFixedArrayOfMappingsElement` is derived as `⊢ spec[…]{…}` (`Derived5`).
 
-Pending, none refuted (`#counterexample` finds none in 2000 candidates): the closer leaves
-open leaves after a whole-array copy into a nested or mapped array
-(`mappingArrayCopy*`, `fixedRowsCopyShorterIntoLonger`, `structArrayCopyShorterIntoLonger`,
-`basketArrayElementCopyShorterIntoLonger`); `settled_of` (`Settled.lean`) assumes these five.
 `sol_prove` runs out of memory on `storageArrayMethodReferencesComposedCallReceiver`, derived in
 `Solidity/Taclets/Remaining/ComposedCallReceiver.lean`. -/
 
 /--
-info: 216 functions: 175 derived, 5 pending, 36 other
+info: 216 functions: 180 derived, 0 pending, 36 other
 unsupported storageMatrixCopyLongerIntoShorter
 unsupported storageMatrixCopyShortIntoLonger
 unsupported storageMatrixCopyShorterIntoLonger
@@ -56,8 +53,6 @@ unsupported storageRecursiveCopyIntoOwnChildIndex
 unsupported storageRecursiveCopyIntoOwnChildMember
 unsupported storageRecursiveCopyIntoOwnChildPush
 unsupported storageRecursiveCopyIntoOwnChildUnlessApart
-pending:
-mappingArrayCopyLongerIntoShorter mappingArrayCopyShorterIntoLonger fixedRowsCopyShorterIntoLonger structArrayCopyShorterIntoLonger basketArrayElementCopyShorterIntoLonger
 -/
 #guard_msgs in
 #solkey_obligations Solkey.Taclets.StorageArrays
