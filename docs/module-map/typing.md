@@ -28,7 +28,3 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/Tactics/StorageDangling.lean` | [00-base.md](typing.d/00-base.md) |  |
 | `Typing/CleanTailFlow.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
 | `Typing/CleanTailFlow/Accepts.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
-| `Typing/CleanTailFlow/Live.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
-| `Typing/CleanTailFlow/Steps.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
-| `Typing/CleanTailFlow/Leaves.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
-| `Typing/CleanTailFlow/Sound.lean` | [ct1a-clean-tail-flow.md](typing.d/ct1a-clean-tail-flow.md) |  |
