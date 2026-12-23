@@ -1,0 +1,7 @@
+{
+ "Solidity/MachineSpec/ObligationRun/LedgerRun.lean:Solidity.MachineSpec.run_sameNet": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

@@ -6,3 +6,4 @@
 | `MachineSpec/ObligationRun/Fit.lean` | What a clause names (`Fit`), and that its parts name no more. |
 | `MachineSpec/ObligationRun/Compile.lean` | A clause's terms read no more than the clause names (`term_blind`). |
 | `MachineSpec/ObligationRun/Clause.lean` | An invariant as the obligation compiles it is `Sat` in the world its state commits to, if it is `Persistent` (`sat_iff`), and keeps when time passes (`Sat.atTime`). |
+| `MachineSpec/ObligationRun/LedgerRun.lean` | From ledgers with the same entries a program halts alike or ends alike (`run_sameNet`). |
