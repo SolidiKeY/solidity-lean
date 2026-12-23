@@ -1,2 +1,4 @@
 | `MachineSpec/ObligationRun/Place.lean` | The block `SProg.chain` places in a context without snapshots, placed past `old` and `oldNet`: the two runs agree and the snapshots keep their values (`Past.chain_run`). |
 | `MachineSpec/ObligationRun/Pieces.lean` | What the pieces of `specObligation` are (`shape`) and which of them `MachineSpec.entry` reads (`entry_pieces`): the same parameters, facts, requires and call, the invariants only in the obligation. |
+| `MachineSpec/ObligationRun/Ledger.lean` | Two ledgers with the same entries (`SameNet`); no expression reads the ledger, and assignments, array operations and payments read it through its entries only (`ByEntry`). |
+| `MachineSpec/ObligationRun/Land.lean` | The update of an obligation lands on the entered state, with the storage and the ledger before the payment in its snapshots (`resolve_lands`). |

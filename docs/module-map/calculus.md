@@ -275,6 +275,8 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/LifetimeMachine.lean` | [ms3a-lifetime-machine.md](calculus.d/ms3a-lifetime-machine.md) |  |
 | `MachineSpec/ObligationRun/Place.lean` | [ms3b-machine-obligation-run.md](calculus.d/ms3b-machine-obligation-run.md) |  |
 | `MachineSpec/ObligationRun/Pieces.lean` | [ms3b-machine-obligation-run.md](calculus.d/ms3b-machine-obligation-run.md) |  |
+| `MachineSpec/ObligationRun/Ledger.lean` | [ms3b-machine-obligation-run.md](calculus.d/ms3b-machine-obligation-run.md) |  |
+| `MachineSpec/ObligationRun/Land.lean` | [ms3b-machine-obligation-run.md](calculus.d/ms3b-machine-obligation-run.md) |  |
 | `Calculus/PortedMemory.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedMemory/Delab.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedStorage.lean` | [ported-storage-taclets.md](calculus.d/ported-storage-taclets.md) |  |
