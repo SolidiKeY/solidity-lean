@@ -1,4 +1,4 @@
-import Solidity.Calculus.LoopFrames.Keeps
+import Solidity.Calculus.LoopFrames.Writes
 import Solidity.Examples.LoopFrames.Locations
 
 /-!
@@ -58,5 +58,31 @@ example {ρ₀ ρ : State Ledgers MemΓ} {a : MAddr ρ.H (.prim .uint)} {b : MAd
   refine ⟨.withHeap ρ hk, hk.read b fun m hm hi => ?_⟩
   cases List.mem_singleton.1 hm
   exact FMem.apart_sound (by decide) hi hb
+
+/-! ## Writes at their footprint
+
+`a.balance += v`, `a.balance++` and a `push` at the head of a loop: each keeps
+all but the location its footprint names.  A call's parameters and returns are
+known as its arguments are. -/
+
+example {v : PrimTy.uint.Denote} {o : Out Ledgers σ.H AliasΓ}
+    (h : (OpLoc.field (.alias (.there .here)) "balance" rfl).storeT σ .add v = .ok o) :
+    Keeps σ aliasF σ o.st := (storeT_foot (Rep.start σ) (.refl σ) rfl h).1
+
+example {w : PrimTy.uint.Denote} {o : Out Ledgers σ.H AliasΓ}
+    (h : (OpLoc.field (.alias (.there .here)) "balance" rfl).bumpT σ .postInc = .ok (o, w)) :
+    Keeps σ aliasF σ o.st := (bumpT_foot (Rep.start σ) (.refl σ) rfl h).1
+
+example {C : Contract} {σ : State C [.alias (.array (.prim .uint))]} {o : Out C σ.H _}
+    (h : TRun.push (.alias .here) none σ = .ok o) :
+    Keeps σ ⟨[⟨_, .alias .here⟩], []⟩ σ o.st := (push_foot rfl (Rep.start σ) (.refl σ) h).1
+
+example (as : Args Ledgers AliasΓ [.val .uint]) {e : TEnv Ledgers σ.H [.val .uint]}
+    (ret : CallRet AliasΓ [.val .uint] AliasΓ) (h : as.evalT σ = .ok e) (hm : ret.noMem = true) :
+    Rep σ ((absArgs AEnv.start as).under (Ext.append [.val .uint] [.val .uint]))
+      (ret.enterT (σ.withEnv e)).st.env :=
+  enterT_env ret hm _ (absArgs_sound (Rep.start σ) (.refl σ) as h)
+
+example (h : Keeps σ₀ aliasF σ₀ σ) : Fixed σ₀ σ := Fixed.keeps (.refl σ₀) h
 
 end Solidity.Examples.LoopFrames.Keeps
