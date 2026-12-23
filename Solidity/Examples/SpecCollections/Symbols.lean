@@ -87,7 +87,7 @@ def small (x : PrimTy.uint.Denote) : Bool := decide (x.1 < 2)
 
 /-- The elements of an image are the images of the elements. -/
 example {a b : CSrt} {p q : PrimTy} (d : Img a p b q) (g : p.Denote → q.Denote) (x : a.Den)
-    {v : p.Denote} (h : (d.dom.elems x).Mem v) : (d.cod.elems (d.apply g x)).Mem (g v) := by
+    {v : p.Denote} (h : ((Img.dom d).elems x).Mem v) : ((Img.cod d).elems (d.apply g x)).Mem (g v) := by
   cases d with
   | set => exact FSet.mem_image.2 ⟨v, h, rfl⟩
   | seq => exact List.mem_map_of_mem h

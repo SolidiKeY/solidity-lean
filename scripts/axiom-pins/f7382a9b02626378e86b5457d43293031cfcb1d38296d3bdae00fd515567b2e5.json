@@ -1,5 +1,15 @@
 {
+ "Solidity/Examples/Goals/GhostErasure.lean:Solidity.Examples.GhostState.History.never_paid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/Goals/GhostErasure.lean:Solidity.GhostState.ghost_erasure": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Goals/GhostErasure.lean:Solidity.GhostState.GhostTaclet.sound": [
   "Classical.choice",
   "Quot.sound",
   "propext"
