@@ -17,8 +17,8 @@ expressions keep arbitrary precision, `(2**800 + 1) - 2**800` is `1` and
 | `(1 << 2) / 8 * 2` | `1` | `0` |
 | `2 ** 256 - 1` | `2^256 - 1` | revert (checked overflow) |
 
-The solc column follows the documented literal semantics; no solc binary was
-available to run in the lane that wrote this module.
+The solc column follows the documented literal semantics; it was not
+checked against a solc run.
 
 Culprit: `Solidity/Syntax/Elab/Context.lean:842` (`RawExpr.constRat?`) folds
 only numerals, unary `-`, `+`, binary `-`, `*` and `/`; any `%`, `**`, shift or bitwise
@@ -47,7 +47,6 @@ def Lits : Contract := contract!{
   function powMax() returns (uint) { return 2 ** 256 - 1; }
 }
 
--- solc: `1`.
 /--
 info: ok
 returns 0
@@ -55,7 +54,6 @@ n = 0
 -/
 #guard_msgs in #run Lits.modDiv()
 
--- solc: `1`.
 /--
 info: ok
 returns 0
@@ -63,7 +61,6 @@ n = 0
 -/
 #guard_msgs in #run Lits.powDiv()
 
--- solc: `1`.
 /--
 info: ok
 returns 0
@@ -71,7 +68,6 @@ n = 0
 -/
 #guard_msgs in #run Lits.shlDiv()
 
--- solc: `115792089237316195423570985008687907853269984665640564039457584007913129639935`.
 /-- info: revert -/
 #guard_msgs in #run Lits.powMax()
 

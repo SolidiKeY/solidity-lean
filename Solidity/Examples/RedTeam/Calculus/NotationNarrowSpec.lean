@@ -18,10 +18,6 @@ its width, so `+` is the 256-bit checked `binop`.  `dl!{ … }` reads `u8 + 1` t
 (`SurfaceSpec.lean:187`, `rangeFml`: `u8 <= 2^256 - 1`), so the true `ensures u8 < 256` of an
 empty function does not follow from it (not exercised here).
 
-**Witness.** `top()` returns the `uint8` `255`; `ensures \result + 1 == 256` is proved
-(`spec_top`).  `bump()` computes the same sum in its body and always reverts: `ensures false`
-is proved (`spec_bump`).  In a formula, `u8 == 255 → u8 + 1 == 256` is valid.
-
 **Suggested fix.** Carry the declared width into `SpecCtx.locals`/`result` and the state
 variables' reads, and check a clause's arithmetic (and `rangeFml`) at it; or say in the module
 text that a clause's arithmetic is at 256 bits whatever the operands' types. -/
