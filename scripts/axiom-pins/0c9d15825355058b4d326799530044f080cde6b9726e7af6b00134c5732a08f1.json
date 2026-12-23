@@ -1,0 +1,76 @@
+{
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.catch_bytes_current": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.catch_bytes_program": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.catch_frame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.catch_frame_ext": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.catch_not_matches": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.catch_not_projected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.catch_program": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.catch_stays": [
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.overflow_frame": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.overflow_not_matches": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.overflow_not_projected": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.overflow_program": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.overflow_stays": [
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.runner_not_refinement": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.runner_not_refinement_with": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/Panic/SessionFrame.lean:Solidity.Correctness.Panic.SessionFrame.start_enters": [
+  "propext"
+ ]
+}
