@@ -1725,10 +1725,13 @@ import Solidity.Calculus.AutoComplete
 import Solidity.Calculus.BitArith
 import Solidity.Calculus.Blocks
 import Solidity.Calculus.Budget
+import Solidity.Calculus.CallFrames.Agree
 import Solidity.Calculus.CallFrames.Check
 import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFrames.Locals
+import Solidity.Calculus.CallFrames.Sound
+import Solidity.Calculus.CallFrames.Stmts
 import Solidity.Calculus.CallFunctionAffine
 import Solidity.Calculus.CallFunctionBase
 import Solidity.Calculus.CallFunctionEmit
@@ -1906,6 +1909,7 @@ import Solidity.Calculus.Fml
 import Solidity.Calculus.FunContract
 import Solidity.Calculus.GhostState.Erase
 import Solidity.Calculus.GhostState.Goal
+import Solidity.Calculus.GhostState.Rules
 import Solidity.Calculus.GhostState.Run
 import Solidity.Calculus.GhostState.Source
 import Solidity.Calculus.GhostState.SourceErase
@@ -2102,6 +2106,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values
@@ -4658,6 +4663,7 @@ import Solidity.Taclets.Expressions.Derived2
 import Solidity.Taclets.Expressions.Derived3
 import Solidity.Taclets.Expressions.Refuted
 import Solidity.Taclets.Expressions.Report
+import Solidity.Taclets.Expressions.Settled
 import Solidity.Taclets.Loops.Derived1
 import Solidity.Taclets.Loops.Derived2
 import Solidity.Taclets.Loops.LoopRun
@@ -4695,8 +4701,10 @@ import Solidity.Taclets.Remaining.Cube.Slots
 import Solidity.Taclets.Remaining.Cube.StorageCopy
 import Solidity.Taclets.Remaining.Cube.StorageToMemory
 import Solidity.Taclets.Remaining.Cube.Transfer
+import Solidity.Taclets.Remaining.DynamicCube
 import Solidity.Taclets.Remaining.DynamicCube.Memory
 import Solidity.Taclets.Remaining.DynamicCube.MemoryOps
+import Solidity.Taclets.Remaining.DynamicCube.MemoryToStorage
 import Solidity.Taclets.Remaining.DynamicCube.PushNested
 import Solidity.Taclets.Remaining.DynamicCube.SharedRows
 import Solidity.Taclets.Remaining.DynamicCube.Step
@@ -4727,6 +4735,7 @@ import Solidity.Taclets.Storage.Derived2
 import Solidity.Taclets.Storage.Derived3
 import Solidity.Taclets.Storage.DerivedSpec
 import Solidity.Taclets.Storage.Report
+import Solidity.Taclets.Storage.Settled
 import Solidity.Taclets.StorageArrays.Derived1
 import Solidity.Taclets.StorageArrays.Derived2
 import Solidity.Taclets.StorageArrays.Derived3
