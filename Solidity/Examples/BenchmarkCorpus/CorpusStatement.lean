@@ -368,7 +368,7 @@ elab "#bench_census" : command => do
 
 #bench_census
 
-#guard censusCounts == (158, 285, 19, 138)
+#guard censusCounts == (153, 285, 19, 138)
 
 /-! ## The governance UNKNOWN ledger and the DutchAuction exclusion, as recorded
 

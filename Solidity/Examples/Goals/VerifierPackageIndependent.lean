@@ -178,7 +178,6 @@ Solidity.Examples.Benchmark.Defi: ConstantProduct ERC4626 Escrow FixedRateVault 
 Solidity.Examples.Benchmark.FixedPoint: BondingCurve FeeSplit LinearInterest RayMath Vesting WadMath
 Solidity.Examples.Benchmark.Governance: AccessControl DutchAuction EnglishAuction GovernorCounting Multisig Ownable Ownable2Step Pausable Timelock Voting
 Solidity.Examples.Benchmark.Inheritance: AbstractHook ConstructorArgs ConstructorOrder ExplicitBase ModifierOrder ModifierOverride ModifierStacking SuperInConstructor UsingFor
-Solidity.Examples.Benchmark.LeafExport: AccessRestriction ERC20 RoleMint WalletOk WalletRefundNoSub
 Solidity.Examples.Benchmark.MathLib: Average CeilDiv Log2 MinMax MulDiv64 Saturating SignedAbs Sqrt
 Solidity.Examples.Benchmark.MemoryAlgorithms: ArrayEquals BubbleSort CountOccurrences Dedupe IsSorted PairSum PrefixSums Rotate
 Solidity.Examples.Benchmark.Patterns: CircuitBreaker CommitReveal Mutex RateLimiter StateMachine TwoStepOwnership Withdrawal
@@ -192,6 +191,7 @@ Solidity.Examples.Benchmark.Swc: HashForEther HashForEtherFixed IntegerOverflowM
 Solidity.Examples.Benchmark.TokenExtensions: AllowanceDelta Burnable CappedSupply FeeOnTransfer RoleMint VestingWallet
 Solidity.Examples.Benchmark.Tokens: ERC1155 ERC1155Supply ERC20 ERC20Burnable ERC20Capped ERC20Pausable ERC721 ERC721Burnable HardhatToken SolmateERC20
 Solidity.Examples.BenchmarkCorpus: CorpusCensus CorpusStatement CorpusVerdicts
+Solidity.Examples.BenchmarkCorpus.LeafExport: AccessRestriction ERC20 RoleMint WalletOk WalletRefundNoSub
 Solidity.Examples.BenchmarkCorpus.Refutations: HashForEther IntegerOverflowMinimal MultiOwnedVulnerable TimeLock WalletRefundNoSub WrappedEther
 Solidity.Examples.Calculus: PortedMemory PortedStorage
 Solidity.Examples.CallFrames: Bodies Callees Frames Known Locations SameRuns Steps
