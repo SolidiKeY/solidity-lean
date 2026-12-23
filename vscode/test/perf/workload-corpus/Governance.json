@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Governance/AccessControl.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "2393387ecb2de354f7856b383b42c793f671158f2fbc7a64ca5098152186823c",
         "fixture": "fixtures/Governance/AccessControl.sol",
         "fixtureSha256": "c298a85049f6d343a74cd60f47835151fa800dce4f6f7d52fd0bae871dfc421f"
@@ -295,7 +295,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Governance/GovernorCounting.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "4beb5f1dd0f0f8e48e73d5317b3132dd8e4eed8a1596c4d2dea58d2242d29dbe",
         "fixture": "fixtures/Governance/GovernorCounting.sol",
         "fixtureSha256": "be40b1c20ac31064bf8e7f18f93b107c55d9201be5282a456632e760c0215009"
@@ -490,7 +490,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Governance/Multisig.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "64728da94ce6b92c186e2a0a46b223c9d2a1b1c4bd09dafa2df07842eaaaf0a4",
         "fixture": "fixtures/Governance/Multisig.sol",
         "fixtureSha256": "a0e19b0f70ebca89da70dcff723454aa80cefd2d4b74f02b9a924cf2cf617414"
@@ -685,7 +685,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Governance/Ownable.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "2f4e2e735560dcbef67b961ae5812cb926d18fa60061dd585827d1ec1498c478",
         "fixture": "fixtures/Governance/Ownable.sol",
         "fixtureSha256": "6da3358b0c96531bfd81741acf98407229351a84e521a22f86220c91c2abb7e3"
@@ -880,7 +880,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Governance/Ownable2Step.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "d2fa3e0e45142ae71b90b2743d963d41c0a134a78873c0b72d25376676907ec4",
         "fixture": "fixtures/Governance/Ownable2Step.sol",
         "fixtureSha256": "004fbff7415299491304cb35bd40a11ba485c8c34c3dc70018be4c21a00bfc53"
@@ -1075,7 +1075,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Governance/Timelock.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "49a18417f6b3c3f576e5a686b7529f140227e5bb9ea44f4dbf0be170065c3404",
         "fixture": "fixtures/Governance/Timelock.sol",
         "fixtureSha256": "717b3c42b7eeda014a229fe779db0d788fb4b7001dde5be188161b390b04ca85"
@@ -1270,7 +1270,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Governance/Voting.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "23fd265ab067d1bdc99aee5a634259723a126691d13fd8a3360e2640033a1387",
         "fixture": "fixtures/Governance/Voting.sol",
         "fixtureSha256": "0beaaa3c250149e36a2ba14cff3451348a8047a5f832afbda94023d377da4a65"

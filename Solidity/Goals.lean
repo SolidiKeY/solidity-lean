@@ -15,6 +15,7 @@ import Solidity.Goals.DocHistoryPurged
 import Solidity.Goals.DocLintClean
 import Solidity.Goals.EditorFeatures
 import Solidity.Goals.EditorFeaturesProposal
+import Solidity.Goals.EditorFeaturesProposalV2
 import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.EndCleanup
@@ -66,6 +67,7 @@ import Solidity.Goals.Pins.Stable.ProseRatioRuleSound
 import Solidity.Goals.Pins.Stable.Taclets
 import Solidity.Goals.Pins.Stable.Total
 import Solidity.Goals.Pins.Stable.TrustedSurfaceClosed
+import Solidity.Goals.Pins.Stable.Verifier
 import Solidity.Goals.Pins.Stable.YulAcceptedCompilesWithArtifact
 import Solidity.Goals.Plan
 import Solidity.Goals.Playground
