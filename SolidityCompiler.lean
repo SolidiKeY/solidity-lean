@@ -692,8 +692,7 @@ import Solidity.Tools.FastMode.Meta
 import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace
-import Solidity.Tools.RefuteFirst.GenTest
-import Solidity.Tools.RefuteFirst.SelfTest
+import Solidity.Tools.RefuteFirst.SyntaxTest
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
 import Solidity.Typing.CleanTailFlow.Accepts
