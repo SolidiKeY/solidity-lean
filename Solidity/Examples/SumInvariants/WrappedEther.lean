@@ -10,7 +10,6 @@ import Solidity.Calculus.Sum.Syntax
 `withdraw` over arbitrary typed stores and says that the missing global
 invariant is what rules the counterexamples out. This module proves that
 claim, with `conserved` as a visible hypothesis:
-
 * `initially`, `deposit_keeps`, `withdraw_keeps`: the invariant holds of the
   initial storage and both calls keep it;
 * `deposit_no_wrap`, `withdraw_no_wrap`: neither unchecked update wraps;
@@ -30,9 +29,10 @@ is `TRun.transfer`: it needs the funds and the callee's acceptance and then
 only books the payment (`State.pay`: balance and ledger). The callee runs no
 code, so the storage is unchanged and the theorems above need no premise about
 it. Only the callback semantics (`ExecP`, not used by the obligations) lets the
-callee replace storage, ledger and balance, by any that keep its invariant.
-`withdraw_callback` covers it: the invariant survives with no further premise;
-the clauses take the premise `Undisturbed`, used there and nowhere else.
+callee replace storage, ledger and balance, by any that keep the invariant (that
+the callee keeps it is an assumption of `ExecP`). `withdraw_callback` covers it:
+the invariant holds when the payment leaves, so also at the end; the clauses
+take the premise `Undisturbed`, used there and nowhere else.
 
 The first two namespaces are not specific to this contract.
 -/
@@ -269,12 +269,13 @@ abbrev withdrawCall := sumCall[WrappedEther]{ withdraw }
 
 /-! ## Neither unchecked update wraps -/
 /-- `unchecked { balanceOf[msg.sender] += msg.value; }` does not wrap once
-`totalSupply += msg.value` passed its check. -/
+`totalSupply += msg.value` passed its check (`s` is the entry store; the first
+write leaves this balance as it was, `mint_exact`). -/
 theorem deposit_no_wrap {s : Storage WrappedEther} (hi : wethInv s) (k v : Word)
     (h : total s + v.val < Semantics.uintBound) :
     0 ≤ balance s k + v.val ∧ balance s k + v.val < Semantics.uintBound := credit_fits hi k h
 /-- `unchecked { totalSupply -= amount; }` does not wrap once
-`balanceOf[msg.sender] -= amount` passed its check. -/
+`balanceOf[msg.sender] -= amount` passed its check (`burn_exact`, likewise). -/
 theorem withdraw_no_wrap {s : Storage WrappedEther} (hi : wethInv s) (k v : Word)
     (h : 0 ≤ balance s k - v.val) :
     0 ≤ total s - v.val ∧ total s - v.val < Semantics.uintBound := burn_fits hi k h
@@ -419,11 +420,11 @@ structure Undisturbed (p t : State WrappedEther [.oldNet, .old, .val .uint]) (w 
   balance : balance t.storage w = balance p.storage w
   supply : total t.storage = total p.storage
   net : netAt t w = netAt p w
-/-- `withdraw` where the payment calls back. The run never pays with the
-invariant broken and ends with it kept. It ends where the plain run `o` does,
-up to what the callee did to storage, ledger and balance; so the clauses hold
-if the callee left what they read `Undisturbed`. That premise is needed only
-here: `withdraw_run` has no callback. -/
+/-- `withdraw` where the payment calls back. The invariant holds when the payment
+leaves; `ExecP` assumes that the callee keeps it, so it holds at the end. The run
+ends where the plain run `o` does, up to storage, ledger and balance; the clauses
+follow if the callee left what they read `Undisturbed`. That premise is used only
+here; that the clauses fail without it is not proved. -/
 theorem withdraw_callback {σ : State WrappedEther [.oldNet, .old, .val .uint]}
     (hi : wethInv σ.storage) : AfterC callee σ withdrawCall fun t => wethInv t.storage ∧
       ∃ o, Prog.run σ withdrawCall = .ok o ∧ (∃ st nt sb, t = o.st.havoc st nt sb) ∧
@@ -443,9 +444,9 @@ theorem withdraw_callback {σ : State WrappedEther [.oldNet, .old, .val .uint]}
   refine ⟨show wethInv o₃.st.storage from (congrArg State.storage ho) ▸ hw.inv,
     fun st nt sb hj => ?_⟩
   apply AfterC.nil; intro _; apply AfterC.nil
-  exact ⟨hj, o, hr, ⟨st, nt, sb, by rw [ho]; rfl⟩, fun hq => ⟨hj,
-    hq.balance.trans hw.balance, hq.supply.trans hw.supply, fun h => hq.net.trans (hw.net h), fun h => hq.net.trans (hw.netSelf h),
-    (congrArg State.tx ho).symm.trans hw.tx, rfl, rfl, rfl⟩⟩
+  exact ⟨hj, o, hr, ⟨st, nt, sb, by rw [ho]; rfl⟩, fun hq => ⟨hj, hq.balance.trans hw.balance,
+    hq.supply.trans hw.supply, fun h => hq.net.trans (hw.net h),
+    fun h => hq.net.trans (hw.netSelf h), (congrArg State.tx ho).symm.trans hw.tx, rfl, rfl, rfl⟩⟩
 
 /-! ## The existing counterexamples -/
 open Lean Elab Term in
@@ -474,8 +475,8 @@ theorem counterexamples_not_conserved :
     ¬ wethInv (refutedStore (2 ^ 256 - 1)) ∧ ¬ wethInv (refutedStore 1) :=
   ⟨refuted_store_not_conserved (by decide) (by decide),
     refuted_store_not_conserved (by decide) (by decide)⟩
-/-- The results together: the invariant holds at deployment and is kept, the
-formulas of both obligations are true in every conserved state, and the stores
+/-- The results on plain runs together: the invariant holds at deployment and is
+kept, the formulas of both obligations are true in every conserved state, and the stores
 that refute the obligations are not conserved. -/
 theorem wrapped_ether_sum_invariant :
     (wethInv (Storage.init WrappedEther) ∧ Keeps wethInv sumCall[WrappedEther]{ deposit } ∧
