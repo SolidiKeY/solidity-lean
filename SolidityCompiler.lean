@@ -679,8 +679,6 @@ import Solidity.Taclets.Remaining.Cube.Examples
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
 import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.StorageArrayCopies
-import Solidity.Taclets.Remaining.StorageArrayCopies.Checks
-import Solidity.Taclets.Remaining.StorageArrayPushes
 import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.Storage.Settled
 import Solidity.Taclets.StorageArrays.Report

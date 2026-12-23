@@ -1,11 +1,38 @@
-import Solidity.Taclets.Remaining.StorageArrayCopies.LongerIntoShorter
-import Solidity.Taclets.Remaining.StorageArrayCopies.ShorterIntoLonger
-import Solidity.Taclets.Remaining.StorageArrayCopies.Basket
+import Solidity.Taclets.Remaining.StorageArrayPushes
 
-/-! The whole-array copies of `taclets/StorageArrays.sol` into a nested or mapped array, derived
-by `⊢`: the five functions whose leaves are past the closer's bounds, each leaf cut before the
-copy (`Fml.Valid.of_copy`, `StorageArrayCopies/Cut.lean`).  The proofs use no axiom but Lean's
-three. -/
+/-! The functions of `taclets/StorageArrays.sol` that copy a storage array over a longer or a
+shorter one and read the target back, derived by `⊢`.
+
+Each read after the copy goes through every write before it, which puts the leaves past the
+bounds of the closer (`LFml.boundsOk`), as for the pushes of `StorageArrayPushes`: the walk is
+`sol_prove`'s (`of_walkBy`) and its leaves are closed without those bounds (`checkFree`). -/
+
+open Solidity
+open scoped Scoped
+open Solidity.Taclets.Remaining Solidity.Taclets.Remaining.StorageArrayPushes
+
+local instance StorageArrayCopies.inContract : InContract := ⟨Solkey.Taclets.StorageArrays⟩
+
+/-- The longest of these programs: its walk takes more than 256 steps. -/
+theorem Solkey.Taclets.StorageArrays.mappingArrayCopyLongerIntoShorter.proved :
+    ⊢ Solkey.Taclets.StorageArrays.mappingArrayCopyLongerIntoShorter.problem :=
+  of_walkBy checkFree_valid 320 (by decide +kernel)
+
+theorem Solkey.Taclets.StorageArrays.mappingArrayCopyShorterIntoLonger.proved :
+    ⊢ Solkey.Taclets.StorageArrays.mappingArrayCopyShorterIntoLonger.problem :=
+  of_walkBy checkFree_valid 256 (by decide +kernel)
+
+theorem Solkey.Taclets.StorageArrays.fixedRowsCopyShorterIntoLonger.proved :
+    ⊢ Solkey.Taclets.StorageArrays.fixedRowsCopyShorterIntoLonger.problem :=
+  of_walkBy checkFree_valid 256 (by decide +kernel)
+
+theorem Solkey.Taclets.StorageArrays.structArrayCopyShorterIntoLonger.proved :
+    ⊢ Solkey.Taclets.StorageArrays.structArrayCopyShorterIntoLonger.problem :=
+  of_walkBy checkFree_valid 256 (by decide +kernel)
+
+theorem Solkey.Taclets.StorageArrays.basketArrayElementCopyShorterIntoLonger.proved :
+    ⊢ Solkey.Taclets.StorageArrays.basketArrayElementCopyShorterIntoLonger.problem :=
+  of_walkBy checkFree_valid 256 (by decide +kernel)
 
 /--
 info: 'Solkey.Taclets.StorageArrays.mappingArrayCopyLongerIntoShorter.proved' depends on axioms: [propext,
