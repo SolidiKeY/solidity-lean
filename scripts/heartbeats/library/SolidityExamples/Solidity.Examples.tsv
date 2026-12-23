@@ -144,8 +144,8 @@ Benchmark.Swc.IntegerOverflowMinimal	1772
 Benchmark.Swc.IntegerOverflowMinimalFixed	9654
 Benchmark.Swc.MultiOwnedFixed	33759
 Benchmark.Swc.MultiOwnedVulnerable	28526
-Benchmark.Swc.WalletOk	15543
-Benchmark.Swc.WalletRefundNoSub	14395
+Benchmark.Swc.WalletOk	15543	c06a57018b78f631
+Benchmark.Swc.WalletRefundNoSub	14395	c06a57018b78f631
 Benchmark.Syntax	39369
 Benchmark.TokenExtensions.AllowanceDelta	114871
 Benchmark.TokenExtensions.Burnable	70627
@@ -163,14 +163,19 @@ Benchmark.Tokens.ERC721	262983
 Benchmark.Tokens.ERC721Burnable	41438
 Benchmark.Tokens.HardhatToken	31865
 Benchmark.Tokens.SolmateERC20	11493
-BenchmarkCorpus.CorpusCensus	95810	c06a57018b78f631
-BenchmarkCorpus.CorpusStatement	320787	c06a57018b78f631
+BenchmarkCorpus.CorpusCensus	95649	c06a57018b78f631
+BenchmarkCorpus.CorpusStatement	320705	c06a57018b78f631
 BenchmarkCorpus.CorpusVerdicts	13	c06a57018b78f631
+BenchmarkCorpus.LeafExport.AccessRestriction	103517	c06a57018b78f631
+BenchmarkCorpus.LeafExport.ERC20	93670	c06a57018b78f631
+BenchmarkCorpus.LeafExport.RoleMint	220479	c06a57018b78f631
+BenchmarkCorpus.LeafExport.WalletOk	46001	c06a57018b78f631
+BenchmarkCorpus.LeafExport.WalletRefundNoSub	46000	c06a57018b78f631
 BenchmarkCorpus.Refutations.HashForEther	443
 BenchmarkCorpus.Refutations.IntegerOverflowMinimal	5956
 BenchmarkCorpus.Refutations.MultiOwnedVulnerable	10606
 BenchmarkCorpus.Refutations.TimeLock	12616
-BenchmarkCorpus.Refutations.WalletRefundNoSub	4335
+BenchmarkCorpus.Refutations.WalletRefundNoSub	4335	c06a57018b78f631
 BenchmarkCorpus.Refutations.WrappedEther	26424
 BooleanLinear	184440
 Calculus.PortedMemory	25033	c06a57018b78f631
