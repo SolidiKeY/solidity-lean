@@ -227,8 +227,9 @@ def certify (pre : Lean.Name) (C R start : Expr) (steps max : Nat) :
       let claim := mkApp3 (mkConst ``Eq [1]) optTy
         (mkAppN (mkConst ``segment) #[C, R, mkConst (sName seg.src), seg.cert]) some'
       let h ←
-        try withCurrHeartbeats <| Derive.kernelLemma claim
-          (mkApp2 (mkConst ``Eq.refl [1]) optTy some')
+        try
+          withCurrHeartbeats <|
+            Derive.kernelLemma claim (mkApp2 (mkConst ``Eq.refl [1]) optTy some')
         catch e => throwError "certify: the kernel rejects a segment:{indentD e.toMessageData}"
       checks := (seg, h, ls) :: checks
     let checks' := checks

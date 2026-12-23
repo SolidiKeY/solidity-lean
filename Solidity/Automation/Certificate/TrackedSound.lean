@@ -180,11 +180,9 @@ theorem upd (h : Tracks H ρ k) {Δ : Ctx} (m : Modality) (U : Upd C Γ Δ) :
           cases hs
           obtain ⟨ρ₁, g, hU, hi⟩ := readUpd_sound hr
           exact ⟨ρ₀, l, ρ₁, g, rfl, hU, hi, hρ'.2⟩
-        · split at hs
-          · rename_i hU
-            cases hs
-            exact ⟨ρ₀, l, _, _, rfl, hU, fun _ _ _ hA hF => ⟨hA, hF⟩, hρ'.2⟩
-          · cases hs
+        · rw [Track.updSym_eq, Option.map_eq_some_iff] at hs
+          obtain ⟨⟨ρ₁, g⟩, hU, rfl⟩ := hs
+          exact ⟨ρ₀, l, ρ₁, g, rfl, hU, fun _ _ _ hA hF => ⟨hA, hF⟩, hρ'.2⟩
       · cases hρ
     · cases hρ
   refine ⟨by rw [h.idx]; rfl, fun ρ' hρ => ?_, fun ρ' hρ hl => ?_⟩ <;>

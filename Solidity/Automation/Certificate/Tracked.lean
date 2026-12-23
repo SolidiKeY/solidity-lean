@@ -81,64 +81,46 @@ namespace Track
 def pre {Γ : Ctx} (ρ : Track C Γ) (a : Fml C Γ) : Track C Γ := cond a.modalFree ρ none
 
 /-- `UpdElem.toLS`'s state alone.  The guard a memory write leaves
-(`seqMemL`) reads the whole memory; the walk never asks for it, so the kernel
-never forms it, and compiled code, which would, takes this twin. -/
-def elemM {Γ Δ : Ctx} (ρ₀ : SymS C Γ) (e : UpdElem C Γ Δ) (ρ : SymS C Δ) : Option (SymS C Δ) :=
+(`seqMemL`) reads the whole memory, and the walk never asks for it. -/
+def elemSym {Γ Δ : Ctx} (ρ₀ : SymS C Γ) (e : UpdElem C Γ Δ) (ρ : SymS C Δ) : Option (SymS C Δ) :=
   match e with
   | .memory m => (m.toL ρ₀).map fun m' => ⟨ρ.loc, ρ.stor, m', ρ.bal, ρ.next, ρ.netW⟩
   | e => (e.toLS ρ₀ ρ).map Prod.fst
 
-theorem elemM_eq {Γ Δ : Ctx} (ρ₀ : SymS C Γ) (e : UpdElem C Γ Δ) (ρ : SymS C Δ) :
-    elemM ρ₀ e ρ = (e.toLS ρ₀ ρ).map Prod.fst := by
+theorem elemSym_eq {Γ Δ : Ctx} (ρ₀ : SymS C Γ) (e : UpdElem C Γ Δ) (ρ : SymS C Δ) :
+    elemSym ρ₀ e ρ = (e.toLS ρ₀ ρ).map Prod.fst := by
   cases e with
   | memory m =>
     show (m.toL ρ₀).map _ = ((m.toL ρ₀).map _).map Prod.fst
     rw [Option.map_map]; rfl
   | _ => rfl
 
-/-- `Upd.toLS`'s state alone (`elemM`). -/
-def stateM {Γ : Ctx} (ρ₀ : SymS C Γ) : {Δ : Ctx} → Upd C Γ Δ → Option (SymS C Δ)
+/-- `Upd.toLS`'s state alone (`elemSym`). -/
+def updSym {Γ : Ctx} (ρ₀ : SymS C Γ) : {Δ : Ctx} → Upd C Γ Δ → Option (SymS C Δ)
   | _, .nil => some ρ₀
-  | _, .snoc U e => (stateM ρ₀ U).bind (elemM ρ₀ e)
-  | _, .decl U _ r => (stateM ρ₀ U).bind fun ρ => (r.toL ρ₀).map fun b => ρ.push (some b.1)
-  | _, .pop U h => (stateM ρ₀ U).map fun ρ =>
+  | _, .snoc U e => (updSym ρ₀ U).bind (elemSym ρ₀ e)
+  | _, .decl U _ r => (updSym ρ₀ U).bind fun ρ => (r.toL ρ₀).map fun b => ρ.push (some b.1)
+  | _, .pop U h => (updSym ρ₀ U).map fun ρ =>
     ⟨ρ.loc.drop h, ρ.stor, ρ.mem, ρ.bal, ρ.next, ρ.netW⟩
-  | _, .drop U h => (stateM ρ₀ U).map fun ρ =>
+  | _, .drop U h => (updSym ρ₀ U).map fun ρ =>
     ⟨ρ.loc.thin h, ρ.stor, ρ.mem, ρ.bal, ρ.next, ρ.netW⟩
 
-theorem stateM_eq {Γ Δ : Ctx} (ρ₀ : SymS C Γ) (U : Upd C Γ Δ) :
-    stateM ρ₀ U = (U.toLS ρ₀).map Prod.fst := by
+theorem updSym_eq {Γ Δ : Ctx} (ρ₀ : SymS C Γ) (U : Upd C Γ Δ) :
+    updSym ρ₀ U = (U.toLS ρ₀).map Prod.fst := by
   rw [Upd.toLS_eq_toLSM]
   induction U with
   | nil => rfl
   | snoc U e ih | decl U _ r ih | pop U h ih | drop U h ih =>
-    simp only [stateM, Upd.toLSM, ih, funext (elemM_eq ρ₀ _)]
+    simp only [updSym, Upd.toLSM, ih, funext (elemSym_eq ρ₀ _)]
     cases U.toLSM ρ₀ <;> simp only [Option.map_none, Option.map_some, Option.bind_none,
       Option.bind_some, Option.map_map] <;> rfl
 
-/-- `sym`'s compiled twin. -/
-def symM {Γ Δ : Ctx} (ρ : SymS C Γ) (U : Upd C Γ Δ) : Option (SymS C Δ) :=
-  match readUpd ρ U with
-  | some ρ' => some ρ'
-  | none => stateM ρ U
-
 /-- The state past an update: the update pushed in, a read of the memory
 bound without the guards of the writes it walks past (`readUpd`). -/
-@[implemented_by symM]
 def sym {Γ Δ : Ctx} (ρ : SymS C Γ) (U : Upd C Γ Δ) : Option (SymS C Δ) :=
   match readUpd ρ U with
   | some ρ' => some ρ'
-  | none => match U.toLS ρ with
-    | some (ρ', _) => some ρ'
-    | none => none
-
-/-- The compiled twin computes `sym`. -/
-theorem sym_eq_symM {Γ Δ : Ctx} (ρ : SymS C Γ) (U : Upd C Γ Δ) : sym ρ U = symM ρ U := by
-  unfold sym symM
-  split
-  · rfl
-  · rw [stateM_eq]
-    cases U.toLS ρ <;> rfl
+  | none => updSym ρ U
 
 /-- Whether an update lands: under a box it owes nothing. -/
 def updOk {Γ Δ : Ctx} (ρ : SymS C Γ) (m : Modality) (U : Upd C Γ Δ) : Bool :=

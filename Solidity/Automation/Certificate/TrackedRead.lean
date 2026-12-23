@@ -21,36 +21,17 @@ variable {C : Contract}
 
 /-! ## Terms with no variable -/
 
-/-- `noVar` by `match`, its compiled form. -/
-def noVarM : {s : Srt} → LTm C s → Bool
+/-- Whether a term of the reduction reads no quantified variable. -/
+def noVar : {s : Srt} → LTm C s → Bool
   | _, .var _ => false
   | _, .app0 _ | _, .err => true
-  | _, .app1 _ x | _, .obsW x | _, .obsL x | _, .obsH x => noVarM x
-  | _, .app2 _ x y | _, .index _ x y | _, .seq x y | _, .orElse x y => noVarM x && noVarM y
-  | _, .app3 _ x y z => noVarM x && noVarM y && noVarM z
-  | _, .kite a b t e => noVarM a && noVarM b && noVarM t && noVarM e
-
-/-- Whether a term of the reduction reads no quantified variable. -/
-@[implemented_by noVarM]
-def noVar {s : Srt} (t : LTm C s) : Bool :=
-  @LTm.rec C (fun _ _ => Bool) (fun _ => false) (fun _ => true) (fun _ _ h => h)
-    (fun _ _ _ h h' => h && h') (fun _ _ _ _ h h' h'' => h && h' && h'')
-    (fun _ _ _ h h' => h && h') (fun _ h => h) (fun _ h => h) (fun _ h => h)
-    (fun _ _ h h' => h && h') (fun _ _ h h' => h && h')
-    (fun _ _ _ _ h h' h'' h''' => h && h' && h'' && h''') true s t
-
-theorem noVar_eq_noVarM {s : Srt} (t : LTm C s) : noVar t = noVarM t := by
-  induction t with
-  | var | app0 | err => rfl
-  | app1 _ _ ih | obsW _ ih | obsL _ ih | obsH _ ih => exact ih
-  | app2 _ _ _ ih ih' | index _ _ _ ih ih' | seq _ _ ih ih' | orElse _ _ ih ih' =>
-    simp only [noVarM, ← ih, ← ih']; rfl
-  | app3 _ _ _ _ ih ih' ih'' => simp only [noVarM, ← ih, ← ih', ← ih'']; rfl
-  | kite _ _ _ _ ih ih' ih'' ih''' => simp only [noVarM, ← ih, ← ih', ← ih'', ← ih''']; rfl
+  | _, .app1 _ x | _, .obsW x | _, .obsL x | _, .obsH x => noVar x
+  | _, .app2 _ x y | _, .index _ x y | _, .seq x y | _, .orElse x y => noVar x && noVar y
+  | _, .app3 _ x y z => noVar x && noVar y && noVar z
+  | _, .kite a b t e => noVar a && noVar b && noVar t && noVar e
 
 theorem noVar_eval {s : Srt} (t : LTm C s) (h : noVar t = true) (g : State C []) (ν ν' : AEnv) :
     t.eval g ν = t.eval g ν' := by
-  rw [noVar_eq_noVarM] at h
   induction t with
   | var => cases h
   | app0 | err => rfl
@@ -58,23 +39,23 @@ theorem noVar_eval {s : Srt} (t : LTm C s) (h : noVar t = true) (g : State C [])
   | obsW x ih | obsL x ih | obsH x ih =>
     exact congrArg (fun r => Option.bind r _) (ih h)
   | app2 o x y ih ih' =>
-    simp only [noVarM, Bool.and_eq_true] at h
+    simp only [noVar, Bool.and_eq_true] at h
     rw [LTm.eval_app2, LTm.eval_app2, ih h.1, ih' h.2]
   | index it x y ih ih' =>
-    simp only [noVarM, Bool.and_eq_true] at h
+    simp only [noVar, Bool.and_eq_true] at h
     rw [LTm.eval_index, LTm.eval_index, ih h.1, ih' h.2]
   | seq x y ih ih' =>
-    simp only [noVarM, Bool.and_eq_true] at h
+    simp only [noVar, Bool.and_eq_true] at h
     rw [LTm.eval_seq, LTm.eval_seq, ih h.1, ih' h.2]
   | orElse x y ih ih' =>
-    simp only [noVarM, Bool.and_eq_true] at h
+    simp only [noVar, Bool.and_eq_true] at h
     show Option.or (LTm.eval g ν x) (LTm.eval g ν y) = Option.or (LTm.eval g ν' x) (LTm.eval g ν' y)
     rw [ih h.1, ih' h.2]
   | app3 o x y z ih ih' ih'' =>
-    simp only [noVarM, Bool.and_eq_true] at h
+    simp only [noVar, Bool.and_eq_true] at h
     rw [LTm.eval_app3, LTm.eval_app3, ih h.1.1, ih' h.1.2, ih'' h.2]
   | kite a b t e ih ih' ih'' ih''' =>
-    simp only [noVarM, Bool.and_eq_true] at h
+    simp only [noVar, Bool.and_eq_true] at h
     rw [LTm.eval_kite, LTm.eval_kite, ih h.1.1.1, ih' h.1.1.2, ih'' h.1.2, ih''' h.2]
 
 theorem noVar_fresh {s : Srt} {t : LTm C s} (h : noVar t = true) (n : Nat) : Fresh n t :=
