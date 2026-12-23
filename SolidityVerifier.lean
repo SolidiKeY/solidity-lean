@@ -178,7 +178,7 @@ import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DifferentialAgreement
 import Solidity.Goals.DocHistoryPurged
 import Solidity.Goals.EditorFeatures
-import Solidity.Goals.EditorFeaturesProposal
+import Solidity.Goals.EditorFeaturesProposalV2
 import Solidity.Goals.EndCleanup
 import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees

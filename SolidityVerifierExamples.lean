@@ -181,6 +181,7 @@ import Solidity.Examples.Goals.DifferentialAgreement
 import Solidity.Examples.Goals.DocHistoryPurged
 import Solidity.Examples.Goals.EditorFeatures
 import Solidity.Examples.Goals.EditorFeaturesProposal
+import Solidity.Examples.Goals.EditorFeaturesProposalV2
 import Solidity.Examples.Goals.ElabTotal
 import Solidity.Examples.Goals.EndCleanup
 import Solidity.Examples.Goals.ExternalCallPatterns
