@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2372
+info: verifier 2374
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -249,7 +249,7 @@ Solidity.Examples.Tactics.OpenLoops: RowsNine
 Solidity.Examples.Tactics.OpenLoops.RowsNine: Checkpoint Finish Stage1 Stage2 Stage3
 Solidity.Examples.Tactics.Recursion: CallbackMemoryAndNonlinear
 Solidity.Examples.Tactics.SmtRefute: Leaf Replay
-Solidity.Examples.TotalRecursion: Functions Refused Sum
+Solidity.Examples.TotalRecursion: Functions Mutual Refused Sum Walk
 Solidity.Examples.TotalSpecs: Benchmarks Support
 Solidity.Finish: Calculus Taclets Verifier VerifierAssembly
 Solidity.Frontend: AdditionalConstructorInitializationV1 CreationTryImport Import LibraryTryImport PaymentImport PaymentPlan Problems SolcJson Source SourceUnits Testing WorldImport
