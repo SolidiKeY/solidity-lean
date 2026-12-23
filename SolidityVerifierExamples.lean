@@ -221,6 +221,7 @@ import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.LabelledOld.Entry
+import Solidity.Examples.LabelledOld.Lookup
 import Solidity.Examples.LabelledOld.Refusals
 import Solidity.Examples.LabelledOld.Rules
 import Solidity.Examples.LeanInventory.Sound
@@ -229,6 +230,7 @@ import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
+import Solidity.Examples.LoopFrames.Keeps
 import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution

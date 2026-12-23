@@ -1,10 +1,20 @@
 {
+ "Solidity/Taclets/Remaining/Cube.lean:Solkey.Taclets.NestedArrays.cubeMemoryToStorageIsDeep.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Taclets/Remaining/Cube.lean:Solkey.Taclets.NestedArrays.cubeRowCopyIsDeep.proved": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
  "Solidity/Taclets/Remaining/Cube.lean:Solkey.Taclets.NestedArrays.cubeStorageCopyIsDeep.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/Cube.lean:Solkey.Taclets.NestedArrays.cubeStorageToMemoryIsDeep.proved": [
   "Classical.choice",
   "Quot.sound",
   "propext"
