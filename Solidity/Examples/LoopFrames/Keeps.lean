@@ -85,4 +85,8 @@ example (as : Args Ledgers AliasΓ [.val .uint]) {e : TEnv Ledgers σ.H [.val .u
 
 example (h : Keeps σ₀ aliasF σ₀ σ) : Fixed σ₀ σ := Fixed.keeps (.refl σ₀) h
 
+/-- After a turn, what is known of the locals it does not write still is. -/
+example {ρ : AEnv Ledgers AliasΓ AliasΓ} {W : List (LTy × Nat)} {e : TEnv Ledgers σ.H AliasΓ}
+    (h : Rep σ ρ σ.env) (ha : TLocAgree 0 W σ.env e) : Rep σ (ρ.forget W) e := Rep.forget rfl h ha
+
 end Solidity.Examples.LoopFrames.Keeps
