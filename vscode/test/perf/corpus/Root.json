@@ -3024,7 +3024,7 @@
               "byteOffset": 431,
               "remove": "constructor();",
               "insert": "",
-              "reason": "Drops the constructor call from the body of f, the context text solc cannot parse."
+              "reason": "Drops the constructor call from the body of f, the context text solc cannot parse. The missing visibility of f is left as is: the parser error in the construct masks it."
             }
           ],
           "frontend": {
@@ -3050,7 +3050,7 @@
               "byteOffset": 431,
               "remove": "constructor();",
               "insert": "",
-              "reason": "Drops the constructor call from the body of f, the context text solc cannot parse."
+              "reason": "Drops the constructor call from the body of f, the context text solc cannot parse. The missing visibility of f is left as is: the parser error in the construct masks it."
             }
           ],
           "frontend": {

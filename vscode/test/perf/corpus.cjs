@@ -62,16 +62,17 @@ function solidityBlocks(source){
   }
   return blocks;
 }
-// Every trace of Solidity in a module, Lean comments included: an excluded module
-// must have none. This errs towards refusal; a module that quotes Solidity in
+// The recognized traces of Solidity in a module, Lean comments included: an
+// excluded module must have none. This errs towards refusal; a module that quotes Solidity in
 // prose, imports a compiled source or names a contract instance stays an input.
 const solidityTraces=[
   ['a Solidity block opener',/\b(?:contract!|sol)\s*(?:\[[^\]\n]*\])?\s*\{/],
-  ['a Solidity code fence',/(?:```|~~~)\s*sol/i],
+  ['a code fence',/```|~~~/],
   ['a contract value',/\bContract\b|\bInContract\b/],
   ['a compiler import',/\bsolc_import\b/],
   ['a Solidity source name',/\.sol\b|\bpragma\s+solidity\b/],
-  ['a Solidity declaration',/\b(?:contract|interface|library|struct|enum)\s+[A-Za-z_$][\w$]*[^.;{}\n]*\{|\b(?:function|modifier|event|error)\s+[A-Za-z_$][\w$]*\s*\(|\bconstructor\s*\(/]
+  ['a Solidity declaration',/\b(?:contract|interface|library|struct|enum)\s+[A-Za-z_$][\w$]*[^.;{}]*\{|\b(?:function|modifier|event|error)\s+[A-Za-z_$][\w$]*\s*\(|\b(?:constructor|receive|fallback|mapping)\s*\(/],
+  ['a Solidity variable',/\b(?:u?int\d*|address|bool|string|bytes\d*)(?:\s*\[[^\]\n]*\])*\s+(?:(?:public|private|internal|constant|immutable|payable|memory|storage|calldata)\s+)*[A-Za-z_$][\w$]*\s*(?:=|;)/]
 ];
 function solidityText(source){
   return [...solidityBlocks(source).map(block=>'a Solidity block at line '+block.start.line),...solidityTraces.filter(([,pattern])=>pattern.test(source)).map(([what])=>what)];
@@ -306,7 +307,8 @@ function validateConstructs(entry,inputText,fixtureRoot){
     assert.equal(sha256(bytes),item.sha256,'Fixture changed: '+item.path);
     assert.ok(bytes.equals(evidence.bytes),where+' must be exactly its refusal fixture with the declared edits');
     checkFrontend(item.frontend);
-    // The edits leave no error in context, so the verdict is on the construct's own text.
+    // The frontend reports no error in context, so the verdict is on the construct's
+    // own text; a parser error there can still mask a later check of the context.
     for(const error of item.frontend.errors??[])assert.ok(contains(evidence.span,error),where+' still has a frontend error outside the construct');
   }
   return {evidenceOnly:table.evidenceOnly.map(item=>({input:entry.input,construct:item.construct,path:item.path,refusalFixture:item.refusalFixture,frontend:item.frontend})),

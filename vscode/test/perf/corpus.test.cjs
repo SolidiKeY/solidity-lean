@@ -278,11 +278,12 @@ test('an excluded module needs its name, reason, digest and decision, and must e
   f.write(f.root,f.excluded.input,'def helper := 3\n');mutate(e=>{e.inputSha256=sha256('def helper := 3\n');},/Current bytes differ from corpus revision/);
   fs.unlinkSync(path.join(f.root,f.excluded.input));assert.throws(()=>f.check(),/Excluded module is missing/);
 });
-test('a module holding Solidity text in any form cannot be excluded',t=>{
+test('a module holding any recognized form of Solidity text cannot be excluded',t=>{
   const f=fixture(t);
   for(const text of ['def C : Contract := contract!{ uint n; }','example : sol{ n = 1; } = x := rfl','example : sol[C]{ f(); } = x := rfl','solc_import "C.ast.json"',
     '/-- `C.sol` -/\ndef a := 1','/--\n```solidity\nn = 1;\n```\n-/\ndef a := 1','/-- function f() public {} -/\ndef a := 1','/-- contract C { uint n; } -/\ndef a := 1',
-    'local instance : InContract := ⟨C⟩','/- sol{ n = 1; } -/']){
+    'local instance : InContract := ⟨C⟩','/- sol{ n = 1; } -/',
+    '/- contract C is A\n{ } -/','/- struct P\n{ uint n; } -/','/- receive() external payable { } -/','/- mapping(address => uint) m; -/','/- uint public x = 5; -/','/- address[] owners; -/','/-\n```\nn = 1;\n```\n-/']){
     assert.notDeepEqual(solidityText(text),[],text);
     f.write(f.root,f.excluded.input,text);const m=structuredClone(f.manifest);m.exclusions[0].inputSha256=sha256(text);
     assert.throws(()=>f.check(m),/Excluded module contains Solidity text/,text);
@@ -300,6 +301,7 @@ test('committed corpus owes 152 inputs and excludes exactly LeafKit',()=>{
 test('the exclusion list is exactly LeafKit, the one corpus module without Solidity text',()=>{
   const root=path.resolve(__dirname,'../../..'),manifest=loadManifest(__dirname),read=file=>fs.readFileSync(path.join(root,file),'utf8');
   assert.deepEqual(manifest.exclusions.map(e=>[e.input,e.inputSha256,e.decision]),[[prefix+'Algorithms/LeafKit.lean','42994f61d91e5ac6fbf8824998af0c89f7b006f27d52a0772eaed59be06e1643','H12463']]);
+  assert.match(manifest.exclusions[0].reason,/^Proof-helper module with no Solidity text/);
   assert.equal(sha256(read(manifest.exclusions[0].input)),manifest.exclusions[0].inputSha256);
   assert.deepEqual(solidityText(read(manifest.exclusions[0].input)),[]);
   assert.equal(manifest.inputs.length,152);
