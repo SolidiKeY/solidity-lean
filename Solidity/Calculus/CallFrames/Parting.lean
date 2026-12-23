@@ -1,19 +1,16 @@
 import Solidity.Calculus.CallFrames.Agree
-import Solidity.Calculus.CallFrames.Locals
 import Solidity.Calculus.Sound
 import Solidity.Calculus.TermWk
 
 /-!
 # The conditions two locations part under
 
-A pattern read with more locals around it (`Sym.wk`), the term it names
+A symbolic location read with more locals around it (`Sym.wk`), the term it names
 (`LocPat.tm`), and formulas such that two locations share no storage where one
 fails (`Sym.same`): `c = to` for `balances[to]` and `balances[c]`.
 -/
 
 namespace Solidity.CallFrames
-
-open Semantics (Selector)
 
 variable {C : Contract}
 
@@ -40,9 +37,7 @@ def Sym.wk (y : Sym C Γ) : Sym C Δ := ⟨y.base.wk h, y.steps.map (Step.wk h)�
 
 theorem Simple.evalT_thin {p : PrimTy} (s : Simple C Γ p) (σ : State C Δ) :
     (s.wk h).evalT σ = s.evalT (σ.thin h) := by
-  cases s with
-  | «local» i => exact (TEnv.get_thin_wk h i σ.env).symm
-  | _ => rfl
+  simpa only [State.lift_thin] using Simple.evalT_wk h (σ.thin h) σ.env s
 
 theorem Step.label_wk (σ : State C Δ) (d : Step C Γ) :
     (d.wk h).label σ = d.label (σ.thin h) := by
@@ -132,9 +127,9 @@ section Cond
 
 variable {Δ : Ctx}
 
-/-- What makes two steps the same: `none` where they part in every state, the
-equation of the keys where the state decides, nothing where they are the same
-or `[*]`. -/
+/-- What holds where two steps are the same: `none` where `Step.parts` tells
+them apart, the equation of two keys of one type or two indices, and otherwise
+no condition. -/
 def Step.same (d e : Step C Δ) : Option (List (Fml C Δ)) :=
   if d.parts e then none else if d.le e then some [] else
     match d, e with

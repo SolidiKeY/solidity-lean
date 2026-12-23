@@ -4,17 +4,14 @@ import Solidity.Calculus.CallFrames.ReadsStmts
 # A checked callee reads its location set only
 
 Dafny's `reads` for a function: `reads R body` (`CallFrames/Check.lean`) says
-the callee writes nothing and reads the locations `R` only.  Then its run is
-the same from any two storages that agree on `R` (`reads_sound`): it halts
-the same way or returns the same values.  An effectful callee whose
-`assignable` set shares no storage with `R` leaves such a storage
-(`AgreeOn.ofFrame`), so `getOwner()` returns after `deposit(v);` what it
-returned before (`reads_framed`).
+the callee writes nothing and reads the locations `R` only.  If it returns no
+memory, its run is the same from any two storages that agree on `R`
+(`reads_sound`): it halts the same way or returns the same values.  A storage
+framed by a set disjoint from `R` is one (`reads_framed`), so `getOwner()`
+returns past a write of `balances[to]` what it returned before.
 -/
 
 namespace Solidity.CallFrames
-
-open Semantics (Selector lookupBy structDef)
 
 variable {C : Contract} {ps : Ctx}
 
@@ -179,9 +176,9 @@ end
 
 end Progs
 
-/-- **A callee checked against `reads R` depends on `R` only**: entered from a
-storage that agrees on `R` it starts the same but for the storage, and then it
-runs the same, halting the same way or leaving the same locals, its return
+/-- **A callee checked against `reads R` that returns no memory depends on `R`
+only**: entered from a storage that agrees on `R` it starts the same but for
+the storage, and then it runs the same, halting the same way or leaving the same locals, its return
 values among them.  `function getOwner() reads owner;` returns the same
 whatever `balances` holds. -/
 theorem reads_sound {R : LocSet C ps} {rs Γf Γ Γ' : Ctx} {ret : CallRet Γ rs Γ'}
@@ -195,8 +192,8 @@ theorem reads_sound {R : LocSet C ps} {rs Γf Γ Γ' : Ctx} {ret : CallRet Γ rs
   exact ⟨enterT_swap ret hm σ,
     Prog.reads_run body hf (hk.sync ⟨rfl, rfl⟩) (hag (Agree.self σ)) (h.keep hk.storage)⟩
 
-/-- **A call framed by `S` keeps what a function disjoint from it returns**:
-`getOwner()` after `deposit(v);`, framed by `balances[*]`. -/
+/-- **A change framed by `S` keeps what a function that reads disjointly from
+`S` returns**: `getOwner()` past a change of `balances[*]`. -/
 theorem reads_framed {R : LocSet C ps} {rs Γf Γ Γ' : Ctx} {ret : CallRet Γ rs Γ'}
     {body : Prog C (rs ++ ps) Γf} (hc : reads R body = true) (hm : ret.noMem = true)
     (σ : State C ps) {S : List Shape} {st' : Storage C} (hd : DisjointShapes S (R.shapes σ))
