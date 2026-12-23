@@ -22,11 +22,6 @@ variable {C : Contract} {Γ₀ Γ Δ : Ctx}
 
 /-! ## The places of a memory location -/
 
-/-- The object of an address, and its type. -/
-def _root_.Solidity.MAddr.oid {H : HTy} {T : Ty} : MAddr H T → Nat
-  | .field r _ => r.id
-  | .index r _ _ => r.id
-
 /-- The type of the object an address is in: `uint[]` for `xs[i]`. -/
 def _root_.Solidity.MAddr.oty {H : HTy} {T : Ty} : MAddr H T → RefTy
   | @MAddr.field _ s _ _ _ _ => .struct s
@@ -51,7 +46,7 @@ def FSlot.Is (σ₀ : State C Γ₀) {R : RefTy} {H : HTy} {T : Ty} : FSlot C Γ
 
 /-- **`a` is a place of `m`**: `xs[*]` has one for every element of `xs`. -/
 def FMem.Is (σ₀ : State C Γ₀) (m : FMem C Γ₀) {H : HTy} {T : Ty} (a : MAddr H T) : Prop :=
-  m.R = a.oty ∧ m.obj.Is σ₀ a.oid ∧ m.slot.Is σ₀ a
+  m.R = a.oty ∧ m.obj.Is σ₀ a.id ∧ m.slot.Is σ₀ a
 
 section Mem
 
@@ -135,26 +130,6 @@ theorem FMem.apart_sound {m m' : FMem C Γ₀} {a : MAddr H T} (h : m.apart m' =
           | any => simp only [FSlot.apart, FKey.apart, Bool.false_eq_true] at h
           | «at» w => exact Simple.differ_sound h σ₀ (Eq.trans (Eq.symm hs) hs')
     | any | field => simp only [FSlot.apart, Bool.false_eq_true] at h
-
-/-- A write at one object leaves every other. -/
-theorem readAddr_writeAddr_other {hp hp' : Heap H} {a : MAddr H T} {b : MAddr H U} {v : MVal H T}
-    (h : hp.writeAddr a v = some hp') (hne : a.oid ≠ b.oid) : hp'.readAddr b = hp.readAddr b := by
-  have key : ∀ {R : RefTy} (r : HRef H R) (o : MObj H R), r.id ≠ b.oid →
-      (hp.set r o).readAddr b = hp.readAddr b := by
-    intro R r o hr
-    cases b with
-    | field r' hf => simp only [Heap.readAddr, Heap.field, Heap.get_set_ne _ r r' hr]
-    | index r' a' j => simp only [Heap.readAddr, Heap.index, Heap.get_set_ne _ r r' hr]
-  cases a with
-  | field r hf =>
-    simp only [Heap.writeAddr, Option.some.injEq] at h
-    subst h
-    exact key r _ hne
-  | index r a i =>
-    simp only [Heap.writeAddr, Heap.setIndex] at h
-    split at h
-    · cases h; exact key r _ hne
-    · cases h
 
 end Mem
 
@@ -242,7 +217,7 @@ theorem KeptMem.write {H : HTy} {T : Ty} {hp hp' : Heap H} {a : MAddr H T} {v : 
     KeptMem σ₀ F hp hp' := by
   refine ⟨fun {U} b hb => ?_, fun r x => Heap.len_writeAddr h r x,
     fun e => absurd (e ▸ hm) List.not_mem_nil⟩
-  by_cases hid : a.oid = b.oid
+  by_cases hid : a.id = b.id
   · refine Heap.readAddr_writeAddr_apart h (Classical.byContradiction fun hap => hb m hm ?_)
     obtain ⟨hR, ho, hs⟩ := ha
     cases a with
@@ -264,7 +239,7 @@ theorem KeptMem.write {H : HTy} {T : Ty} {hp hp' : Heap H} {a : MAddr H T} {v : 
           revert hs; subst hij
           obtain ⟨R, o, s⟩ := m
           cases s <;> exact id⟩
-  · exact readAddr_writeAddr_other h hid
+  · exact Heap.readAddr_writeAddr_frame h (.inl hid)
 
 /-- A larger frame keeps less: what `G` keeps, `F` over it does. -/
 theorem KeptSt.mono {st st' : Storage C}
@@ -328,21 +303,22 @@ theorem of_covers {σ : State C Γ} {τ : State C Δ} (hc : F.covers G = true)
   · obtain ⟨m, hm₁, hc'⟩ := hc.2 m' hm'
     exact ⟨m, hm₁, fun _ => FMem.covers_sound hc'⟩
 
-/-- A joined frame keeps what its first part does. -/
-theorem joinL {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) : Keeps σ₀ (F.join G) σ τ := by
-  obtain ⟨st, hp, e, rfl, hs, hm⟩ := h
+/-- What `G` keeps, a frame with every location of `G` does. -/
+theorem of_subset {σ : State C Γ} {τ : State C Δ} (hs : ∀ l ∈ G.store, l ∈ F.store)
+    (hm : ∀ m ∈ G.mem, m ∈ F.mem) (h : Keeps σ₀ G σ τ) : Keeps σ₀ F σ τ := by
+  obtain ⟨st, hp, e, rfl, hks, hkm⟩ := h
   exact ⟨st, hp, e, rfl,
-    hs.mono (fun l hl p hp => ⟨l, List.mem_append_left _ hl, p, [], hp, (List.append_nil p).symm⟩)
-      fun l hl => ⟨l, List.mem_append_left _ hl, fun _ h => h⟩,
-    hm.mono fun m hm => ⟨m, List.mem_append_left _ hm, fun _ h => h⟩⟩
+    hks.mono (fun l hl p hp => ⟨l, hs l hl, p, [], hp, (List.append_nil p).symm⟩)
+      fun l hl => ⟨l, hs l hl, fun _ h => h⟩,
+    hkm.mono fun m h => ⟨m, hm m h, fun _ h => h⟩⟩
+
+/-- A joined frame keeps what its first part does. -/
+theorem joinL {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) : Keeps σ₀ (F.join G) σ τ :=
+  h.of_subset (fun _ => List.mem_append_left _) fun _ => List.mem_append_left _
 
 /-- A joined frame keeps what its second part does. -/
-theorem joinR {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ G σ τ) : Keeps σ₀ (F.join G) σ τ := by
-  obtain ⟨st, hp, e, rfl, hs, hm⟩ := h
-  exact ⟨st, hp, e, rfl,
-    hs.mono (fun l hl p hp => ⟨l, List.mem_append_right _ hl, p, [], hp, (List.append_nil p).symm⟩)
-      fun l hl => ⟨l, List.mem_append_right _ hl, fun _ h => h⟩,
-    hm.mono fun m hm => ⟨m, List.mem_append_right _ hm, fun _ h => h⟩⟩
+theorem joinR {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ G σ τ) : Keeps σ₀ (F.join G) σ τ :=
+  h.of_subset (fun _ => List.mem_append_right _) fun _ => List.mem_append_right _
 
 /-- The locals play no part at the end. -/
 theorem withEnv {σ : State C Γ} {τ : State C Δ} (h : Keeps σ₀ F σ τ) (e : TEnv C τ.H Ε) :
