@@ -1,4 +1,4 @@
-import Solidity.Calculus.GhostState.Spec
+import Solidity.Calculus.GhostState.Erase
 import Solidity.Syntax.Splice
 
 /-!
@@ -12,7 +12,8 @@ contract Steps {
 ```
 
 What a run leaves in the ghost state: after a block, a branch, a loop, a call
-and a revert; and what a statement over ghost state says of it.
+and a revert; what a statement over ghost state says of it; and that the
+runtime end is the one of the program without ghost code.
 -/
 
 namespace Solidity.Examples.GhostState.Run
@@ -78,5 +79,28 @@ example : ¬ (GSpec.eq (.len (.var history)) (.num 0) : GSpec Steps Fields [] []
 example (σ : State Steps []) : (specModal .box (.cons bump .nil) .tt).sat σ ↔
     Modality.box.afterRunTR (fun o : Out Steps σ.H [] => Spec.tt.sat o.st)
       (Prog.run σ (.cons bump .nil)) := specModal_sat .box _ .tt σ
+
+/-! ## Without the ghost code -/
+
+/-- `while (total < 3) { total += 1; ghost history := history + [total]; }` -/
+private abbrev count : GProg Steps Fields [] [] [] [] := .stmt (.loop .auto small step) .nil
+
+/-- `while (total < 3) { total += 1; }` -/
+private abbrev plainCount : Prog Steps [] [] :=
+  .cons (.loop .auto small (.cons bump .nil)) .nil
+
+/-- The annotated loop ends, or halts, as the plain one does. -/
+example (σ : State Steps []) (g : GSt Fields []) :
+    (count.run σ g).map Prod.fst = Prog.run σ plainCount := count.run_erase σ g
+
+/-- What names no ghost variable is proved of either. -/
+example (m : Modality) (φ : Spec Steps []) (σ : State Steps []) (g : GSt Fields []) :
+    (GSpec.modal m count (.base φ)).sat σ g ↔ (specModal m plainCount φ).sat σ :=
+  sat_modal_base m count φ σ g
+
+/-- `ghost history := history + [total];` ends normally, in the state it starts in. -/
+example (σ : State Steps []) (g : GSt Fields []) :
+    ∃ g', (GProg.ghost note .nil).run σ g = .ok (⟨σ, List.prefix_refl _⟩, g') :=
+  GProg.run_ghostOnly _ rfl σ g
 
 end Solidity.Examples.GhostState.Run
