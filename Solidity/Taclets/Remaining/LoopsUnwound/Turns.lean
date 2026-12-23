@@ -1,3 +1,4 @@
+import Solidity.Solkey.Taclets.Loops
 import Solidity.Calculus.Sound.LoopAnnUnwind
 import Solidity.Taclets.Remaining.LoopsDoWhile.FirstIteration
 import Solidity.Calculus.ProvesDerive
@@ -9,10 +10,10 @@ import Solidity.Tools.Counterexample
 What the rule of `Calculus/Sound/LoopAnnUnwind.lean` gives of an obligation, written so that
 the rules `Proves` has now derive the rest:
 
-* `turns% k f`: every written invariant of `f` read as `unwind k`, also in a called body or a
-  modifier.  `k` turns and `loopExit`: at such a loop `Stmt.step` gives the rule's own premise
-  with `unwind (k - 1)` left (`step_unwind_eq`).  A run reads no annotation, so `f` and
-  `turns% k f` hold in the same states by `Iff.rfl`.
+* `turns% k f`: every `inv` annotation of `f` read as `unwind k`, also in a called body or a
+  modifier.  At such a loop `Stmt.step` gives the rule's own premise, `unwind (k - 1)` left
+  (`step_unwind_eq`).  That a derivation of `turns% k f` becomes one of `f` with `k` uses of
+  the rule is expected, not proved.
 * `LoopsDoWhile.unwindFml f`: one turn, the loop left with `I && !first` (`unwound_eq`).
 * `turnKept% f`: one turn, the loop left with the invariant `I` as written.
 
@@ -31,26 +32,30 @@ variable {C : Contract} {Γ Γ₁ : Ctx}
 theorem unwound_eq (a : LoopAnn C Γ) (c : Val C Γ .bool) (body : Prog C Γ Γ₁) :
     LoopsDoWhile.unwound a c body = loopTurns a c body 1 := rfl
 
-open Lean Meta Elab Term in
+open Lean Meta Elab Term
+
+/-- The formula `f` names, rewritten by `g`; an error where `g` changes nothing. -/
+def rewriteLoops (f : Ident) (g : Lean.Expr → Option Lean.Expr) : TermElabM Lean.Expr := do
+  let e ← Symex.evaluable (Lean.mkConst (← realizeGlobalConstNoOverloadWithInfo f))
+  let r := e.replace g
+  if r == e then throwErrorAt f "no loop with a written invariant"
+  return r
+
 /-- `turns% k f`: the formula `f` names, each `LoopAnn.inv …` in it `LoopAnn.unwind k`. -/
 elab "turns% " k:num f:ident : term => do
-  let e ← Symex.evaluable (Lean.mkConst (← realizeGlobalConstNoOverloadWithInfo f))
-  return e.replace fun s =>
-    if s.isAppOfArity ``LoopAnn.inv 6 then
-      some (mkApp3 (Lean.mkConst ``LoopAnn.unwind) (s.getArg! 0) (s.getArg! 1) (mkNatLit k.getNat))
+  rewriteLoops f fun s => if s.isAppOfArity ``LoopAnn.inv 6 then
+    some (mkApp3 (Lean.mkConst ``LoopAnn.unwind) (s.getArg! 0) (s.getArg! 1) (mkNatLit k.getNat))
     else none
 
-open Lean Meta Elab Term in
 /-- `turnKept% f`: the formula `f` names, one turn of each outermost loop with a written
 invariant written out, the loop left with that invariant. -/
 elab "turnKept% " f:ident : term => do
-  let e ← Symex.evaluable (Lean.mkConst (← realizeGlobalConstNoOverloadWithInfo f))
-  return e.replace fun s =>
+  rewriteLoops f fun s =>
     if s.isAppOfArity ``Stmt.loop 6 && (s.getArg! 3).isAppOf ``LoopAnn.inv then
       some (mkAppN (Lean.mkConst ``loopTurns) (s.getAppArgs.push (mkNatLit 1)))
     else none
 
-open Lean Meta Elab Term Tactic in
+open Tactic in
 /-- `leafOf% leafN φ`: the sequent `sol_prove (steps := 512)` leaves of `⊢ φ` as `leafN`. -/
 elab "leafOf% " n:ident φ:term : term => do
   let ty ← elabType (← `(⊢ $φ))
@@ -73,17 +78,12 @@ def atHead : {Γ : Ctx} → Hyps C [] Γ → Fml C Γ → Option (Seq.SLeaf C)
   | _, .allocAll H x A, φ => atHead H (.allocAll x A φ)
   | _, .grow H, φ => atHead H (.grow φ)
 
-theorem wrap_atHead : {Γ : Ctx} → (H : Hyps C [] Γ) → (φ : Fml C Γ) → ∀ {l},
-    atHead H φ = some l → l.2.1.wrap l.2.2 = H.wrap φ
-  | _, .nil, _, _, h => nomatch h
-  | _, .pre H a, φ, _, h => wrap_atHead H (.imp a φ) h
-  | _, .upd H m U, φ, _, h => wrap_atHead H (.upd m U φ) h
-  | _, .havoc H, φ, _, h => wrap_atHead H (.havoc φ) h
-  | _, .all H x p, φ, _, h => wrap_atHead H (.all x p φ) h
-  | _, .bind H m x t, φ, _, h => wrap_atHead H (.bind m x t φ) h
-  | _, .anon _ _, _, _, h => by cases h; rfl
-  | _, .allocAll H x A, φ, _, h => wrap_atHead H (.allocAll x A φ) h
-  | _, .grow H, φ, _, h => wrap_atHead H (.grow φ) h
+theorem wrap_atHead {H : Hyps C [] Γ} {φ : Fml C Γ} {l : Seq.SLeaf C}
+    (h : atHead H φ = some l) : l.2.1.wrap l.2.2 = H.wrap φ := by
+  fun_induction atHead H φ with
+  | case1 => cases h
+  | case7 => cases h; rfl
+  | _ => rename_i ih; exact ih h
 
 /-- **A leaf from its loop head on**: it is derived where what follows the head holds in every
 state there. -/
@@ -91,6 +91,6 @@ theorem fromHead {Γ Δ : Ctx} {H : Hyps C [] Γ} {φ : Fml C Γ} {H' : Hyps C [
     (h : atHead H φ = some ⟨Δ, H', ψ⟩) (hv : ∀ σ : State C Δ, holds σ ψ)
     (hb : H'.boxOnly = true := by rfl) (hm : (H.wrap φ).modalFree = true := by rfl) :
     Proves C .all [] H φ :=
-  .closeHolds (by rw [← wrap_atHead H φ h]; exact H'.wrap_valid hb hv) hm
+  .closeHolds (by rw [← wrap_atHead h]; exact H'.wrap_valid hb hv) hm
 
 end Solidity.Taclets.Remaining.LoopsUnwound

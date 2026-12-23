@@ -1,4 +1,3 @@
-import Solidity.Solkey.Taclets.Loops
 import Solidity.Taclets.Remaining.LoopsDoWhile.Residual
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Leaves
 import Solidity.Taclets.Remaining.LoopsUnwound.Turns
@@ -10,7 +9,7 @@ The bound `n` is a parameter, so the loop left keeps an invariant.  With `I && !
 obligation is derived.  Three of its four leaves pass the closer's heartbeats as they stand,
 so each is proved from its loop head on: `head_facts` reads the invariant there as
 `i <= n`, `1 <= i`, `s + 1 = i` and `!first`, and arithmetic does the rest.  With `I` alone a
-leaf is false (`doWhileContinueKept_residual`).
+leaf is false (`kept_residual`).
 -/
 
 namespace Solidity.Taclets.Remaining.LoopsUnwound
@@ -76,10 +75,5 @@ theorem doWhileContinue_proved : ⊢ doWhileContinue := by
   case leaf2 => exact doWhileContinue_continues
   case leaf3 => exact doWhileContinue_sum
   case leaf4 => exact doWhileContinue_exit
-
-/-- **`invariantDoWhileContinueInFirstIteration` holds in the model.** -/
-theorem doWhileContinue_valid :
-    Fml.Valid Solkey.Taclets.Loops.invariantDoWhileContinueInFirstIteration.problem :=
-  valid_of_unwindFml doWhileContinue_proved
 
 end Solidity.Taclets.Remaining.LoopsUnwound

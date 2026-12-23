@@ -1,17 +1,16 @@
 import Solidity.Taclets.Remaining.LoopsDoWhile
 import Solidity.Taclets.Remaining.LoopsUnwound.Continue
-import Solidity.Taclets.Remaining.LoopsUnwound.DoWhile
 import Solidity.Taclets.Remaining.LoopsUnwound.Kept
-import Solidity.Taclets.Remaining.LoopsUnwound.Modifiers
 import Solidity.Taclets.Remaining.LoopsUnwound.Return
+import Solidity.Taclets.Remaining.LoopsUnwound.Settled
 
 /-!
 # The pending loops of `taclets/Loops.sol`, their annotated loops unwound
 
-Eleven functions stay pending because `loopStep` gives a loop with a written invariant the
-invariant rule alone.  With the turns the rule of `Calculus/Sound/LoopAnnUnwind.lean` would
-write out, the rules `Proves` has derive all eleven.  The obligations themselves stay pending
-until that rule is registered: no `f.proved` is here.
+Eleven functions stay pending because `loopStep` gives a loop annotated `inv` the invariant
+rule alone.  Here the rules `Proves` has derive a formula of each in which its loops are
+unwound: one turn written out, or the annotation read as `unwind k` (`LoopsUnwound/Turns.lean`).
+The obligations stay pending until a rule that unwinds is registered: no `f.proved` is here.
 
 | Function | Turns | The loop left | Derived |
 |---|---|---|---|
@@ -27,19 +26,19 @@ until that rule is registered: no `f.proved` is here.
 | `invariantCalleeModifierReadsMemory` | 2 | `unwind 0` | `calleeModifierReadsMemory_proved` |
 | `invariantInModifier` | 5 | `unwind 0` | `inModifier_proved` |
 
-**The invariant kept as written is not enough** for the first, second and fifth.  The body
-writes the flag `first` of a lowered `do … while`, so `{anon(…)}` forgets that the first turn
-cleared it, and "body preserves invariant" is read at a head with `first = true` too, where
-the condition does not bound the counter.  That leaf is false (`…Kept_residual`).  So the rule
-must take the annotation of the loop left as an argument, not copy the written one.
+**After one turn, the invariant kept as written** leaves a false leaf for the first, second and
+fifth (`kept_residual`): `{anon(…)}` forgets that the turn cleared the flag `first` of the
+lowered `do … while`, and at a head with `first = true` the condition does not bound the
+counter.  The second and fifth have a symbolic bound, so no one `unwind k` ends them
+for every `n`: the rule must take the annotation of the loop left as an argument.
 -/
 
 namespace Solidity.Taclets.Remaining.LoopsUnwound
 
-open Solidity LoopsDoWhileJumps
+open Solidity
 open scoped Scoped
 
-/-- **Each of the eleven obligations is derived with its turns written out.** -/
+/-- **The eleven formulas with their loops unwound are derived.** -/
 theorem derived :
     (⊢ LoopsDoWhile.exitsAtBound) ∧ (⊢ LoopsDoWhile.counter) ∧ (⊢ conditionReadsBodyFlag) ∧
       (⊢ doWhileBreak) ∧ (⊢ doWhileContinue) ∧ (⊢ doWhileReturn) ∧ (⊢ returnLeavesLoop) ∧
@@ -52,27 +51,6 @@ theorem derived :
 
 /-- info: 'Solidity.Taclets.Remaining.LoopsUnwound.derived' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms derived
-
-/-- **The three `do … while` boxes with jumps hold in the model.** -/
-theorem jumps_valid :
-    Fml.Valid Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.problem ∧
-      Fml.Valid Solkey.Taclets.Loops.invariantDoWhileContinueInFirstIteration.problem ∧
-      Fml.Valid Solkey.Taclets.Loops.invariantDoWhileReturn.problem :=
-  ⟨doWhileBreak_valid, doWhileContinue_valid, doWhileReturn_valid⟩
-
-/-- info: 'Solidity.Taclets.Remaining.LoopsUnwound.jumps_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms jumps_valid
-
-/-- **With the invariant kept as written, three of them have a false leaf.** -/
-theorem kept_residual :
-    (∃ ψ, (leaves (turnKept% Solkey.Taclets.Loops.invariantDoWhileExitsAtBound.problem))[1]? =
-      some ψ ∧ ¬ Fml.Valid ψ) ∧
-    (∃ ψ, (leaves (turnKept% Solkey.Taclets.Loops.invariantDoWhileCounter.problem))[1]? =
-      some ψ ∧ ¬ Fml.Valid ψ) ∧
-    ∃ ψ, (leaves (turnKept%
-      Solkey.Taclets.Loops.invariantDoWhileContinueInFirstIteration.problem))[6]? =
-      some ψ ∧ ¬ Fml.Valid ψ :=
-  ⟨exitsAtBoundKept_residual, counterKept_residual, doWhileContinueKept_residual⟩
 
 /-- info: 'Solidity.Taclets.Remaining.LoopsUnwound.kept_residual' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms kept_residual
