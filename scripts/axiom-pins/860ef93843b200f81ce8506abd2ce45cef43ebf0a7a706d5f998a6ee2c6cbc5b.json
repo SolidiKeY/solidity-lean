@@ -29,6 +29,11 @@
   "Quot.sound",
   "propext"
  ],
+ "Solidity/Examples/SpecPredicates/TotalUpdates.lean:Solidity.SpecPred.useBox": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/SpecPredicates/TotalUpdates.lean:Solidity.SpecPred.usePred": [
   "Classical.choice",
   "Quot.sound",

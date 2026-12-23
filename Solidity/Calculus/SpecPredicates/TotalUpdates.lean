@@ -116,8 +116,8 @@ def elemReturnsB : UpdElem C Γ Δ → Bool
   | .selfBalance .. => false
 
 /-- **The update returns in every state**, read off its terms.  A check, not
-a decision: it may refuse an update that always returns.  It refuses a
-Solidity operator (also one that cannot overflow, a comparison), a balance
+a decision: it may refuse an update that always returns.  Among others it
+refuses a Solidity operator (also one that cannot overflow, a comparison), a balance
 moved by an amount, a place in an array, a `push` or `pop`, a read or write
 of memory, and an alias or memory local read (it may be unset). -/
 def updReturnsB : {Δ : Ctx} → Upd C Γ Δ → Bool

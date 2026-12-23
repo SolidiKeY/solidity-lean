@@ -73,7 +73,7 @@ example : Fml.Valid (.imp
 
 /-! ## What the check reads -/
 
-/-- `balances[7]` and `alice.age`, at which a write always returns. -/
+/-- `balances[7]`, a mapping's entry, at which a write always returns. -/
 def balance₇ : Tm E [] (.path .uint) :=
   .app2 (.at .map) (.app0 (.root "balances" (T := .ref (.mapping .uint .uint)) rfl)) (lit 7)
 
@@ -131,6 +131,8 @@ theorem returns_needed : ¬ ∀ (U : Upd E [] []) (η : Binding E [] []), updBin
 #guard_msgs in #print axioms returns_needed
 /-- info: 'Solidity.SpecPred.holds_diamond_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms holds_diamond_iff
+/-- info: 'Solidity.SpecPred.useBox' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms useBox
 /-- info: 'Solidity.SpecPred.usePred' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms usePred
 
