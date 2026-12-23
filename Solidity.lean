@@ -2249,6 +2249,8 @@ import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Entry
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Functional
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Helpers
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Hoist
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Level
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Public
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Refine
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Stmt
 import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
