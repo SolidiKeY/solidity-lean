@@ -11,11 +11,9 @@ context `Gamma`. `Frag.init` (`Solidity/Evm/Compile.lean:77`) flags every storag
 `SimL.aliases` (`Solidity/Evm/Sim.lean:204`) then asks `PathSlot C true` of each: a path through
 no array index.
 
-**Witness.** In the contract `uint[][] rows;` with the entry context `uint[] storage row` (the
-parameter of `f(rows[i])`), every alias of that type goes through an index. So for every
-`ProgOk []` program, every `L ≤ Lmax` and every frame the conclusion of `compilerTotal` holds
-while no base map, state and machine is an `Input`. This is not the `L = 0` case of
-`Examples/RedTeam/Statements/BackendTotalZeroBound.lean`: here `L` is arbitrary.
+**Witness.** `passes_yet_no_input`, where `uint[] storage row` is the parameter of `f(rows[i])`.
+This is not the `L = 0` case of `Examples/RedTeam/Statements/BackendTotalZeroBound.lean`: here
+`L` is arbitrary.
 
 **Suggested fix.** Restrict `compilerTotal` to entry contexts with no storage alias, or quantify
 over `Kinds`/`Matches K F` (which `compile_core` already supports) instead of `Frag.init`, and add
@@ -68,7 +66,6 @@ def readLen : Prog C Γ (.val .uint :: Γ) :=
 example := passes_yet_no_input readLen (.cons (.declSome _ _ (.len rfl (.alias _))) .nil)
   1 1 4096 (by decide)
 
--- Reject any dependency outside Lean's three standard logical axioms.
 open Lean Elab Command in
 run_elab do
   for target in [``passes_yet_no_input] do
