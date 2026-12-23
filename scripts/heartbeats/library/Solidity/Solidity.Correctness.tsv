@@ -18,6 +18,9 @@ Elab.KnotStable.HoistBytesTupleIndexRefusal	1897	c06a57018b78f631
 Elab.KnotStable.HoistCallArgumentsConditional	39061	c06a57018b78f631
 Elab.KnotStable.HoistCallAssembly	13762	c06a57018b78f631
 Elab.KnotStable.HoistCallResultConditional	127592	c06a57018b78f631
+Elab.KnotStable.HoistCallTailDecreases.Bounds	2035	c06a57018b78f631
+Elab.KnotStable.HoistCallTailDecreases.Operands	43690	c06a57018b78f631
+Elab.KnotStable.HoistCallTailDecreases.Traces	1963	c06a57018b78f631
 Elab.KnotStable.HoistCallValueRefusal	1453	c06a57018b78f631
 Elab.KnotStable.HoistCompoundAssignmentEntry	8237	c06a57018b78f631
 Elab.KnotStable.HoistConditional	787728	c06a57018b78f631
@@ -470,6 +473,8 @@ Panic.Provenance.Control	6578	c06a57018b78f631
 Panic.Provenance.Eval	11114	c06a57018b78f631
 Panic.Provenance.Updates	16044	c06a57018b78f631
 Panic.SessionFrame	19696	c06a57018b78f631
+Panic.SessionLaw	2220	c06a57018b78f631
+Panic.SessionLaw.Transaction	9187	c06a57018b78f631
 Sim.Examples	1350
 Sim.Lang	397
 Sim.Observation	1786

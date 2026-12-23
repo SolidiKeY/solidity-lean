@@ -9,6 +9,7 @@ import Solidity.Goals.Pins.Stable.OpcodeEvalUniversal
 import Solidity.Goals.Pins.Stable.DedupStatementsPreserved
 import Solidity.Goals.Pins.Stable.PanicRun
 import Solidity.Goals.Pins.Stable.Total
+import Solidity.Goals.Pins.Stable.Verifier
 
 /-! Reviewed statement digest rows independent of the import-fingerprint graph, one module
 per goal module (`Goals/Pins/Stable/`). -/

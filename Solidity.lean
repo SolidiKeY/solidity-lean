@@ -7,6 +7,7 @@ import Solidity.AST
 import Solidity.AuditData.RegenerationSound
 import Solidity.Automation.Certificate.Basic
 import Solidity.Automation.Certificate.Sound
+import Solidity.Automation.Certificate.TrackedRead
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
@@ -2232,6 +2233,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistBytesTupleIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Bounds
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Traces
 import Solidity.Correctness.Elab.KnotStable.HoistCallValueRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
@@ -2775,6 +2779,8 @@ import Solidity.Correctness.Panic.Provenance.Control
 import Solidity.Correctness.Panic.Provenance.Eval
 import Solidity.Correctness.Panic.Provenance.Updates
 import Solidity.Correctness.Panic.SessionFrame
+import Solidity.Correctness.Panic.SessionLaw
+import Solidity.Correctness.Panic.SessionLaw.Transaction
 import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Sim.Lang
 import Solidity.Correctness.Sim.Observation
@@ -3530,6 +3536,7 @@ import Solidity.Goals.DocHistoryPurged
 import Solidity.Goals.DocLintClean
 import Solidity.Goals.EditorFeatures
 import Solidity.Goals.EditorFeaturesProposal
+import Solidity.Goals.EditorFeaturesProposalV2
 import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.EndCleanup
@@ -3581,6 +3588,7 @@ import Solidity.Goals.Pins.Stable.ProseRatioRuleSound
 import Solidity.Goals.Pins.Stable.Taclets
 import Solidity.Goals.Pins.Stable.Total
 import Solidity.Goals.Pins.Stable.TrustedSurfaceClosed
+import Solidity.Goals.Pins.Stable.Verifier
 import Solidity.Goals.Pins.Stable.YulAcceptedCompilesWithArtifact
 import Solidity.Goals.Plan
 import Solidity.Goals.Playground

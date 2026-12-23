@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/MathLib/Average.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "b719c5b7432f2ca2e301a889f70ce13696b07c0e6e8420d617a8e6b3db2e2b06",
         "fixture": "fixtures/MathLib/Average.sol",
         "fixtureSha256": "a4c5064568417de05088f47cc0cc107da4cb7e4306f57a37a182aca511ecd9bd"
@@ -295,7 +295,7 @@
     {
       "input": "Solidity/Examples/Benchmark/MathLib/MulDiv64.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "d70dca47db836bdcc0b56c08794825c0a0eebe413d9a2ba4abad6ee6010c4154",
         "fixture": "fixtures/MathLib/MulDiv64.sol",
         "fixtureSha256": "1aa3e6d5487e0acabb231fbad947335084e66f73b9f669b8d5d5d6e104d503fe"
@@ -680,7 +680,7 @@
     {
       "input": "Solidity/Examples/Benchmark/MathLib/Saturating.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "4b6995cb90842f61c0751a2ba89752796f0ec24839cb12a8fe7790cff64ad439",
         "fixture": "fixtures/MathLib/Saturating.sol",
         "fixtureSha256": "26307b2f13fe3dbc6fe5e9e0ca52fce58986eadb582b99c0790e4e3121609096"
@@ -970,7 +970,7 @@
     {
       "input": "Solidity/Examples/Benchmark/MathLib/SignedAbs.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "1173e57cdf6ddc42ba5d971c9c4da7f830a51b885f5be1d90198554fa602fdeb",
         "fixture": "fixtures/MathLib/SignedAbs.sol",
         "fixtureSha256": "5043e53881833a065676b3728050f0674d3017f4430f635912d7ed72cb0c11b9"
