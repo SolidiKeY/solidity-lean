@@ -87,14 +87,16 @@ theorem hash_below (B : BuiltinBounds R p) {k : DecodeKnot C} (out : OutputsWith
 /-- The routes of `GenericCallBelow` left to later parts of the step. -/
 def GenericOpen (C : Contract) (p : Potential) (k : DecodeKnot C) (f : String)
     (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo) : Prop :=
-  (sc.funs.all (·.1 != f) = true → HashKind.ofName? f = none) →
+  Conversion.dedicated f args = false → (RawExpr.call f args).bytesLit? = none →
+    (sc.funs.all (·.1 != f) = true → HashKind.ofName? f = none) →
     GenericCallBelow (ElabV3.weightedRank C p)
       (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo
 
 /-- **The call entry**, from the bounds and the decreases of the open routes. -/
 theorem callEntry_below (B : BuiltinBounds R p) {k : DecodeKnot C} (out : OutputsWithin R k)
     (f : String) (args : List RawExpr) (sc : ElabScope) (st : ECtx × Nat) (memo : CallMemo)
-    (slices : Conversion.dedicated f args = true → SliceEntryBelow (ElabV3.weightedRank C p)
+    (slices : f ≠ "#array" → Conversion.dedicated f args = true → SliceEntryBelow
+      (ElabV3.weightedRank C p)
       (ElabV3.weightedRank C p (.hoist (.call f args)) sc) k f args sc st memo)
     (rest : GenericOpen C p k f args sc st memo) :
     CallEntryBelow (ElabV3.weightedRank C p)
@@ -103,7 +105,7 @@ theorem callEntry_below (B : BuiltinBounds R p) {k : DecodeKnot C} (out : Output
   split
   · subst f; exact array_below B k args sc st memo
   split
-  · exact slices ‹_›
+  · exact slices ‹_› ‹_›
   split
   · exact bytesLiteral_below B k f args _ ‹_› sc st memo
   by_cases h : sc.funs.all (·.1 != f) = true ∧ ∃ kind, HashKind.ofName? f = some kind
@@ -119,6 +121,7 @@ theorem callEntry_below (B : BuiltinBounds R p) {k : DecodeKnot C} (out : Output
     unfold GenericCallBelow
     rw [if_pos builtin, early, if_neg Bool.false_ne_true, h]
     exact hash_below B out kind args sc st memo
-  · exact rest fun b => Option.eq_none_iff_forall_ne_some.mpr fun k s => h ⟨b, k, s⟩
+  · exact rest (Bool.eq_false_iff.mpr ‹_›) ‹_› fun b =>
+      Option.eq_none_iff_forall_ne_some.mpr fun k s => h ⟨b, k, s⟩
 
 end Solidity.ElabAgree.HoistBuiltinDecreases

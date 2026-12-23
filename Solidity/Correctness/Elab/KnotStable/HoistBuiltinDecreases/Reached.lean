@@ -1,5 +1,6 @@
 import Solidity.Correctness.Elab.HoistBasicCongruence
 import Solidity.Correctness.Elab.HoistWriteCongruence
+import Solidity.Correctness.Elab.UncheckedNegationEntryV2
 import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
 
 /-!
@@ -8,31 +9,11 @@ import Solidity.Correctness.Elab.KnotStable.HoistBuiltinDecreases.Bounds
 Every callback site a trace records matters to the run: a producer that keeps
 its result over all knots agreeing on a set of requests reaches only requests
 of that set (`reached_of_agree`). The landed congruences of the Hoist arms then
-bound every site reached while an operand is hoisted (`hoist_reached`).
+confine the structural hoister to lower requests (`hoist_agree`).
 -/
 namespace Solidity.ElabAgree.HoistBuiltinDecreases
 open Semantics ElabCaptureProof
 variable {C : Contract}
-
-/-- A run depends only on the knot's answers at its recorded sites. -/
-theorem trace_agree {k K : DecodeKnot C} {β : Type} {F : DecodeKnot C → ElabM β}
-    {sc st memo sites} (trace : DecodeTrace C k F sc st memo sites)
-    (same : ∀ site ∈ sites, k site.entry site.scope site.state site.memo =
-      K site.entry site.scope site.state site.memo) :
-    F k sc st memo = F K sc st memo := by
-  induction trace with
-  | constant => rfl
-  | call i sc st memo => exact same ⟨i, sc, st, memo⟩ (List.mem_singleton.mpr rfl)
-  | @bindError β γ F G sc st memo es err prior failed ih =>
-    change (F k sc st memo >>= fun v => G k v.1.1 sc v.1.2 v.2) =
-      (F K sc st memo >>= fun v => G K v.1.1 sc v.1.2 v.2)
-    rw [← ih same, failed]; rfl
-  | @bindOk β γ F G sc st memo es v next nextMemo fs prior returned suffix ih ih' =>
-    change (F k sc st memo >>= fun v => G k v.1.1 sc v.1.2 v.2) =
-      (F K sc st memo >>= fun v => G K v.1.1 sc v.1.2 v.2)
-    rw [← ih fun s h => same s (List.mem_append.mpr (.inl h)), returned]
-    exact ih' fun s h => same s (List.mem_append.mpr (.inr h))
-  | reader f inner ih => exact ih same
 
 /-- A knot failing off `Φ` makes the run fail with its own error as soon as one
 recorded site lies off `Φ`. -/
@@ -55,7 +36,8 @@ theorem trace_fails {k : DecodeKnot C} {β : Type} {F : DecodeKnot C → ElabM �
     change (F K sc st memo >>= fun v => G K v.1.1 sc v.1.2 v.2) = _
     by_cases h : ∃ site ∈ es, ¬Φ site.entry site.scope
     · rw [ih h]; rfl
-    · rw [← trace_agree prior fun s hs => good _ _ (Classical.not_not.mp fun n => h ⟨s, hs, n⟩) _ _,
+    · rw [← UncheckedNegationEntryV2.trace_agree_sites prior fun s hs =>
+          good _ _ (Classical.not_not.mp fun n => h ⟨s, hs, n⟩) _ _,
         returned]
       obtain ⟨s, hs, n⟩ := off
       exact ih' ⟨s, (List.mem_append.mp hs).resolve_left fun hl => h ⟨s, hl, n⟩, n⟩
@@ -125,8 +107,10 @@ private theorem leaf_agree (k K : DecodeKnot C) (sc : ElabScope) (e : RawExpr)
   intro st memo
   cases h : e.foldConst with
   | error err =>
-    exact trace_agree (decodeHoistFoldError_trace C k (callBodyRec C) e err h sc st memo) (by simp)
-  | ok s => exact trace_agree (decodeHoistTerminal_trace C k (callBodyRec C) e s h
+    exact UncheckedNegationEntryV2.trace_agree_sites
+      (decodeHoistFoldError_trace C k (callBodyRec C) e err h sc st memo) (by simp)
+  | ok s =>
+    exact UncheckedNegationEntryV2.trace_agree_sites (decodeHoistTerminal_trace C k (callBodyRec C) e s h
       (by have := leaf s h; cases s <;> first | trivial | exact this.elim) sc st memo) (by simp)
 
 omit [FreshNames] in

@@ -26,8 +26,8 @@ def operands : RawExpr → List RawExpr
   | .call _ args => args
   | _ => []
 
-/-- Expressions hoisted again while `e` is hoisted: operands, a named call in
-member order, and `ecrecover`'s encoded input. -/
+/-- Expressions hoisted again while `e` is hoisted: operands, a named call with
+any list of its arguments and zero defaults (production takes one per member), and `ecrecover`'s encoded input. -/
 inductive Request : RawExpr → RawExpr → Prop
   | operand {e a : RawExpr} (h : a ∈ operands e) : Request e a
   | named (f : String) (ns : List String) (args args' : List RawExpr)
