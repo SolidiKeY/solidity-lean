@@ -667,6 +667,7 @@ import Solidity.Taclets.EvaluationOrder.Settled
 import Solidity.Taclets.Expressions.Report
 import Solidity.Taclets.Loops.Report
 import Solidity.Taclets.Memory.Report
+import Solidity.Taclets.Memory.Settled
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
 import Solidity.Taclets.NestedArrays.Report
@@ -677,7 +678,6 @@ import Solidity.Taclets.Remaining.Cube
 import Solidity.Taclets.Remaining.Cube.Examples
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
-import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.StorageArrayPushes
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.Storage.DerivedSpec

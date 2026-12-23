@@ -4655,6 +4655,7 @@ import Solidity.Taclets.Memory.Derived3
 import Solidity.Taclets.Memory.Derived4
 import Solidity.Taclets.Memory.Refuted
 import Solidity.Taclets.Memory.Report
+import Solidity.Taclets.Memory.Settled
 import Solidity.Taclets.Modifiers.Derived
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
