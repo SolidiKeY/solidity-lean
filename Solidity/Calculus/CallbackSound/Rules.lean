@@ -8,11 +8,6 @@ import Solidity.Semantics.CallbackFrame
 
 /-!
 # Callback soundness: the rules and taclets
-
-First-order formulas read alike, outcomes through the frames, a rule with
-callbacks, the context read with callbacks, the callback taclets.
-
-A piece of `Calculus/CallbackSound.lean`, whose docstring describes the whole.
 -/
 
 namespace Solidity
@@ -23,8 +18,7 @@ variable {C : Contract} {pay : Bool}
 
 /-! ## First-order formulas read alike (`State.ReadsAs`) -/
 
-/-- **A first-order formula holds alike in two typed states a term reads
-alike.** -/
+/-- **A first-order formula holds alike in states a term reads alike.** -/
 theorem holds_FO_reads {Γ : Ctx} (φ : Fml C Γ) (_ : φ.FO = true) {σ σ' : State C Γ}
     (e : σ.ReadsAs σ') : holds σ φ ↔ holds σ' φ := by
   rw [State.eq_of_readsAs e]
@@ -58,8 +52,7 @@ theorem COut.thenF_map_cat {H : HTy} {Γ₁ Γ₂ Γ₀ : Ctx} (o₁ : Out C H �
     (o.map (Out.cat o₁)).thenF J κ m p ↔ o.thenF J κ m p := by
   cases o <;> exact Iff.rfl
 
-/-- The rest `ω` and then the frames `κ`, from what `ω` with callbacks
-gives the frames. -/
+/-- The rest `ω` and then the frames `κ`, with callbacks. -/
 theorem COut.after_seq {Γ Γ₁ Γ₀ : Ctx} {τ : State C Γ} {ω : Prog C Γ Γ₁} {κ : Frames C Γ₁ Γ₀}
     {p : State C Γ₀ → Prop} (h : ∀ o, ExecP J τ ω o → o.thenF J κ m p) :
     ∀ o', ExecF J τ (.seq ω κ) o' → o'.after m p := by
@@ -78,8 +71,7 @@ theorem COut.thenF_drop {H : HTy} {Γ Γ' Γ₀ : Ctx} {b : BlockKind} {e : Ext 
   | halt _ => exact h
   | violated => exact h
 
-/-- **A finished program's frames, with callbacks**, from the formula
-`emptyModality` leaves (`Frames.exit`). -/
+/-- **A finished program's frames, with callbacks** (`Frames.exit`). -/
 theorem holdsC_exit_after {I : Fml C []} {Γ₀ : Ctx} : {Γ : Ctx} → (κ : Frames C Γ Γ₀) →
     ∀ (φ : Fml C Γ₀) (σ : State C Γ), holdsC I pay σ (κ.exit m φ) →
       ∀ o', ExecF (I.stateInv pay) σ κ o' → o'.after m (holdsC I pay · φ)
@@ -115,8 +107,7 @@ theorem holdsC_modalK {I : Fml C []} {Γ Γ₁ Γ₀ : Ctx} (σ : State C Γ) (�
     exact holdsC_exit_after κ φ σ h
   | cons s ω => exact h
 
-/-- **A statement and the rest, with callbacks**: what each callback run of
-the statement leaves gives the rest and the frames. -/
+/-- **A statement and the rest, with callbacks.** -/
 theorem holdsC_cons {I : Fml C []} {Γ Γ' Γ₁ Γ₀ : Ctx} {σ : State C Γ} {s : Stmt C Γ Γ'}
     {ω : Prog C Γ' Γ₁} {κ : Frames C Γ₁ Γ₀} {φ : Fml C Γ₀}
     (h : ∀ o₁, ExecS (I.stateInv pay) σ s o₁ →
@@ -143,8 +134,7 @@ section Rules
 variable {I : Fml C []} {m : Modality} {Γ Γ' Γ₁ Γ₀ : Ctx} {σ : State C Γ}
   {ω : Prog C Γ' Γ₁} {κ : Frames C Γ₁ Γ₀} {φ : Fml C Γ₀}
 
-/-- Two outcomes that end alike, up to the halt, are read alike after the
-frames. -/
+/-- Outcomes that end alike, up to the halt, read alike after the frames. -/
 theorem COut.thenF_of_sim {J : StateInv C} {H : HTy} {Δ : Ctx} {κ' : Frames C Δ Γ₀}
     {p : State C Γ₀ → Prop} {r r' : TRes (Out C H Δ)}
     (hs : TRes.Sim (r.map (·.st)) (r'.map (·.st))) (h : (COut.ofRes r).thenF J κ' m p) :
@@ -216,8 +206,7 @@ theorem holdsC_update {s : Stmt C Γ Γ'} {U : Upd C Γ Γ'} (hs : s.callsBack p
       · have he := hd rfl hx
         exact (Upd.afterT.of_noExh h (Upd.globT_none_of_applyV he.1) he.2).elim
 
-/-- Two sequential updates, such as the append then save in
-`a.push() += x`, preserve the callback reading of the continuation. -/
+/-- Two sequential updates (`a.push() += x`) keep the callback reading. -/
 theorem holdsC_updates {Δ : Ctx} {s : Stmt C Γ Γ'} {U : Upd C Γ Δ} {V : Upd C Δ Γ'}
     (hs : s.forksIn pay = false) (hr : Premise.Runs m s (.updates U V) σ)
     (h : holdsC I pay σ (.upd m U (.upd m V (Fml.modalK m ω κ φ)))) :
@@ -278,8 +267,7 @@ theorem holdsC_unfoldReceiver {ps Γf Γv : Ctx} {E : Ty} {f : Name}
   obtain ⟨u, hu, rfl⟩ := (NativeDeferred.capture_iff k f args r body code value).mpr he
   exact COut.thenF_drop _ (h _ hu)
 
-/-- **A capture, with callbacks**: whatever the rest calls, the statement
-runs as the captured program (`Stmt.CapturesAs`), its fresh locals popped. -/
+/-- **A capture, with callbacks** (`Stmt.CapturesAs`), its fresh locals popped. -/
 theorem holdsC_capture {Γ'' : Ctx} {s : Stmt C Γ Γ'} {P : Prog C Γ Γ''} {e : Ext Γ' Γ''}
     (hc : s.CapturesAs pay m P e)
     (h : holdsC I pay σ (.modal m P (.pop .capture e (.seq ω κ)) φ)) :
@@ -289,8 +277,7 @@ theorem holdsC_capture {Γ'' : Ctx} {s : Stmt C Γ Γ'} {P : Prog C Γ Γ''} {e 
   · exact ⟨hm, hp⟩
   · exact COut.thenF_drop _ (h _ ho')
 
-/-- `loopExit`'s "unwound to the end", `{ b := cond } (b = FALSE)`: the
-condition evaluates to `false`. -/
+/-- `loopExit`'s `{ b := cond } (b = FALSE)`: the condition is `false`. -/
 theorem loopExit_cond {Γ : Ctx} (x : Var) {c : Val C Γ .bool} {σ : State C Γ}
     (h : holds σ (.upd .diamond (Upd.nil.decl x (.val (p := .bool) c.lower))
       (Fml.isBool (Tm.pvV (p := .bool) .here) false))) : c.evalT σ = .ok false := by
@@ -393,8 +380,7 @@ theorem holdsC_done {s : Stmt C Γ Γ'} {b : Bool} (hs : s.forksIn pay = false)
       obtain ⟨h₁, h₂⟩ := (afterRunTR_error m _ e).1 H
       exact ⟨h₂, fun hm => by subst hm; exact h₁⟩
 
-/-- **`assertSimple`, with callbacks**: the condition holds, and the rest
-where it does. -/
+/-- **`assertSimple`, with callbacks.** -/
 theorem holdsC_assert {v : Simple C Γ .bool} {ω : Prog C Γ Γ₁}
     (h : holdsC I pay σ (.and (.imp (Fml.isBool v.lower true) (Fml.modalK m ω κ φ))
       (Fml.isBool v.lower true))) :
@@ -464,8 +450,7 @@ section Taclets
 variable {I : Fml C []} {Γ Γ₁ Γ₀ : Ctx} {σ : State C Γ} {ω : Prog C Γ Γ₁} {κ : Frames C Γ₁ Γ₀}
   {φ : Fml C Γ₀}
 
-/-- A transfer's booking, by its no-callback twin's update: where the
-transfer returns, the booking ends in its state. -/
+/-- Where a transfer returns, its booking ends in its state. -/
 theorem transfer_booking (sadr se : Simple C Γ .uint) {o₁ : Out C σ.H Γ}
     (h : TRun.transfer (.simple sadr) (.simple se) σ = .ok o₁) :
     (Upd.nil.snoc (UpdElem.payTo sadr se)).applyP σ = some (o₁.st.glob, o₁.st.locV) :=
@@ -479,9 +464,7 @@ private theorem transfer_halt (sadr se : Simple C Γ .uint) {e : THalt}
   split at h <;> cases h
   rfl
 
-/-- **`transferWithCallbackBox` is sound with callbacks**: the invariant on
-exit after the booking, and the rest resumed after the callback, from any
-state the callee leaves in which the invariant holds. -/
+/-- **`transferWithCallbackBox` is sound with callbacks** (`ProvesC.callback`). -/
 theorem holdsC_transferCb (hI : I.FO = true) (hT : I.hasTransfer = false)
     (sadr se : Simple C Γ .uint)
     (hx : holdsC I pay σ (.upd .box (Upd.nil.snoc (UpdElem.payTo sadr se)) (Fml.closedAt I)))
@@ -515,10 +498,7 @@ theorem holdsC_transferCb (hI : I.FO = true) (hT : I.hasTransfer = false)
       (Upd.afterT.of_lands hr (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec st nt sb
         ((holdsC_closedAt_iff hI hT _).2 hJ')))
 
-/-- **`sendWithCallbackBox` is sound with callbacks**: the invariant on exit
-after the booking; the rest after the booking and `pv := true`, from any
-state the callee leaves in which the invariant holds; the rest after
-`pv := false`, nothing booked. -/
+/-- **`sendWithCallbackBox` is sound with callbacks** (`ProvesC.send`). -/
 theorem holdsC_sendCb {m : Modality} (hI : I.FO = true) (hT : I.hasTransfer = false)
     (pv : Idx Γ (.val .bool))
     (sadr se : Simple C Γ .uint) (full : Bool)
@@ -558,10 +538,7 @@ theorem holdsC_sendCb {m : Modality} (hI : I.FO = true) (hT : I.hasTransfer = fa
       (Upd.lands_snoc_local (Upd.lands_of_applyP (transfer_booking sadr se h)).choose_spec pv
         (v := (true : Bool)) rfl) st nt sb ((holdsC_closedAt_iff hI hT _).2 hJ')))
 
-/-- **`tryCallWithCallbackBox` is sound with callbacks**: the invariant where
-control leaves; the call's success, from any state the callee leaves in which
-the invariant holds, for every value of its return data; each clause's block
-where the call reverted. -/
+/-- **`tryCallWithCallbackBox` is sound with callbacks** (`ProvesC.tryCall`). -/
 theorem holdsC_tryCb (hI : I.FO = true) (hT : I.hasTransfer = false)
     {ρ κc Γok Γe Γ₃ Γ₄ ps Γf : Ctx}
     (call : ExtCall C Γ) (rets : Binders ρ) (ok : Prog C (ρ ++ Γ) Γok) (err : Prog C Γ Γe)
@@ -600,8 +577,7 @@ theorem holdsC_tryCb (hI : I.FO = true) (hT : I.hasTransfer = false)
     rw [show (Ext.append Γ []).trans other.ext = other.ext from Subsingleton.elim _ _] at hoth
     exact COut.thenF_drop _ (holdsC_modalK σ other _ φ hoth _ hP)
 
-/-- A `require` whose condition holds, with callbacks: the rest's runs from
-where it is. -/
+/-- A `require` whose condition holds, with callbacks. -/
 theorem ExecP.require_true {J : StateInv C} {Δ Δ' : Ctx} {τ : State C Δ}
     {c : Val C Δ .bool} (h : c.evalT τ = .ok true) {P : Prog C Δ Δ'} {o : COut C τ.H Δ'}
     (hP : ExecP J τ P o) :
@@ -720,11 +696,7 @@ theorem holdsC_tryPanicG {κc Γ₃ Γ₂ Γ₀ : Ctx} (call : ExtCall C Γ) (co
       have h₄ := h₃ _ (ExecP.require_true hg hP)
       rwa [COut.thenF_map_cat] at h₄
 
-/-- **`tryCallSelfBox` is sound with callbacks** (Lean, `docs/options.md`
-O8): the invariant where control leaves; the receiver the contract, the
-callee's body inlined (its runs with callbacks) then the success block; the
-receiver another, not at address `0`, the success block from any state the callee leaves in
-which the invariant holds; each clause's block where the call reverted. -/
+/-- **`tryCallSelfBox` is sound with callbacks** (Lean, `docs/options.md` O8; `ProvesC.trySelf`). -/
 theorem holdsC_trySelfCb (hI : I.FO = true) (hT : I.hasTransfer = false)
     {ρ κc Γok Γe Γ₃ Γ₄ ps Γf : Ctx}
     (call : ExtCall C Γ) (rets : Binders ρ) (ok : Prog C (ρ ++ Γ) Γok) (err : Prog C Γ Γe)
@@ -835,9 +807,7 @@ theorem holdsC_trySelfCb (hI : I.FO = true) (hT : I.hasTransfer = false)
         (.cons (.call call.fn sargs (.rets rets.toRet) sbody) ok))) _ φ h0 _
       (ExecP.require_true hc0 (ExecP.require_true hi (ExecP.violated hc)))
 
-/-- **`sendNoCallbackBox`, with callbacks unset**: a gas-limited send runs as
-its typed run, the payment booked and `pv` true, or nothing booked and `pv`
-false. -/
+/-- **`sendNoCallbackBox`, with callbacks unset** (`ProvesC.sendDet`). -/
 theorem holdsC_sendDet {m : Modality} (hp : pay = false) (pv : Idx Γ (.val .bool))
     (sadr se : Simple C Γ .uint)
     (hok : holdsC I pay σ (.upd m ((Upd.nil.snoc (UpdElem.payTo sadr se)).snoc

@@ -1,0 +1,40 @@
+mutant	change	verdict	family	case	witness	generator to widen
+M01	some (x + y) => some (x - y)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:6:f3c44a71676a		
+M02	some (x - y) => some (x + y)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:6:f3c44a71676a		
+M03	some (x * y) => some (x + y)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:82:8b600d5fef16		
+M04	if y < 0 then none else some (x ^ y.toNat) => if y < 0 then none else some (x ^ (y.toNat + 1))	survived		all 1040 cases as pinned	contract Generated { function run() external pure returns (int64) { int64 a = 2; uint8 b = 3; return a ** b; } }	arithmetic: checked signed powers, at any width, with a small base (at least 2 in magnitude) and exponent, so that the result fits (a checked unsigned power is replayed as a loop of products, without this operator)
+M05	if y = 0 then none else some (Int.tdiv x y) => if y = 0 then some 0 else some (Int.tdiv x y)	survived		all 1040 cases as pinned	contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 0; return a / b; } }	none: the replay's own zero-divisor guard fires first; needs a replay through #run (IR order), then arithmetic with a zero divisor
+M06	if y = 0 then none else some (Int.tmod x y) => if y = 0 then some 0 else some (Int.tmod x y)	survived		all 1040 cases as pinned	contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 0; return a % b; } }	none: the replay's own zero-divisor guard fires first; needs a replay through #run (IR order), then arithmetic with a zero divisor
+M07	(· &&& ·) => (· ||| ·)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:10:22ee68a69d49		
+M08	(· ||| ·) => (· &&& ·)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:18:36077febc8c9		
+M09	(· ^^^ ·) => (· ||| ·)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:29:85f4cb73c3a9		
+M10	n < 256 then a * => n < 255 then a *	survived		all 1040 cases as pinned	contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 255; return a << b; } }	arithmetic: width 256 more often (now 1 program in 32), with shift amount 255 (width - 1; only width is emitted now) and an odd value
+M11	n < 256 then a / => n < 255 then a /	survived		all 1040 cases as pinned	contract Generated { function run() external pure returns (uint256) { uint256 a = type(uint256).max; uint256 b = 255; return a >> b; } }	arithmetic: width 256 more often (now 1 program in 32), with shift amount 255 (width - 1; only width is emitted now) and an unsigned value of at least 2**255
+M12	if a < 0 then -1 else 0 => if a < 0 then 0 else 0	caught	fuzz:arithmetic	fuzz:arithmetic:1212:18:36077febc8c9		
+M13	some ((x + y) % Semantics.uintBound) => some ((x - y) % Semantics.uintBound)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:28:4f8baf541790		
+M14	some ((x - y) % Semantics.uintBound) => some ((x + y) % Semantics.uintBound)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:2:d647121ef3a6		
+M15	some (x * y % Semantics.uintBound) => some ((x + y) % Semantics.uintBound)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:4:279b627e9424		
+M16	x ^ y.toNat % Semantics.uintBound => x ^ (y.toNat + 1) % Semantics.uintBound	caught	fuzz:arithmetic	fuzz:arithmetic:1212:21:8b9354ee6be7		
+M17	decide (x < y) => decide (x ≤ y)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:111:bc3920a1b78f		
+M18	decide (y < x) => decide (y ≤ x)	caught	fuzz:storage	fuzz:storage:1212:0:f6ab0ab836a6		
+M19	decide (x ≤ y) => decide (x < y)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:35:bc0278d199a2		
+M20	decide (y ≤ x) => decide (y < x)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:73:a7ca073e643a		
+M21	some (a && b) => some (a || b)	not-run		build failure: error: Solidity/Signature.lean:536:45: Tactic `rfl` failed: The left-hand side		
+M22	some (a || b) => some (a && b)	not-run		build failure: error: Solidity/Signature.lean:536:45: Tactic `rfl` failed: The left-hand side		
+M23	| .addmod, x, y => x + y => | .addmod, x, y => x - y	caught	upstream	upstream:test/libsolidity/semanticTests/arithmetics/addmod_mulmod.sol		
+M24	| .mulmod, x, y => x * y => | .mulmod, x, y => x + y	survived		all 1040 cases as pinned	contract Generated { function run() external pure returns (uint256) { uint256 a = 2; uint256 b = 3; uint256 k = 7; return mulmod(a, b, k); } }	arithmetic: mulmod statements (no family emits one)
+M25	if k.val = 0 then none => if k.val = 0 then some (PrimTy.dflt .uint)	survived		all 1040 cases as pinned	contract Generated { function run() external pure returns (uint256) { uint256 a = 1; uint256 b = 1; uint256 k = 0; return addmod(a, b, k); } }	none: the replay's own zero-divisor guard fires first; needs a replay through #run (IR order), then arithmetic with addmod and mulmod by 0
+M26	PrimTy.int.ofInt? (-a.1) => PrimTy.int.ofInt? (a.1)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:14:d21bb9db8016		
+M27	some (!a) => some a	not-run		build failure: error: Solidity/Calculus/Blocks.lean:815:2: Tactic `rfl` failed: The left-hand side		
+M28	Semantics.uintBound - 1 - a.1 => Semantics.uintBound - 2 - a.1	caught	fuzz:arithmetic	fuzz:arithmetic:1212:129:1f81e9be4f14		
+M29	a.1 < Semantics.intBound => a.1 ≤ Semantics.intBound	caught	upstream	upstream:test/libsolidity/semanticTests/various/flipping_sign_tests.sol		
+M30	(a.1 % Semantics.uintBound) => ((a.1 + 1) % Semantics.uintBound)	caught	fuzz:arithmetic	fuzz:arithmetic:1212:2:d647121ef3a6		
+M31	| .error .panic => true => | .error .panic => false	out-of-reach		Solidity/Calculus/Closers.lean		
+M32	| .error .exhausted => false => | .error .exhausted => true	out-of-reach		Solidity/Calculus/Closers.lean		
+M33	def H : Nat := 2 ^ 255 => def H : Nat := 2 ^ 254	out-of-reach		Solidity/Evm/Machine.lean		
+M34	| .root o, i => .root (o + i) => | .root o, i => .root (o + i + 1)	out-of-reach		Solidity/Evm/Machine.lean		
+M35	.op .ADD, .op (.DUP ⟨1, by decide⟩), .op .GT] => .op .SUB, .op (.DUP ⟨1, by decide⟩), .op .GT]	out-of-reach		Solidity/Backend/Scalar/Checked.lean		
+M36	.op (.DUP ⟨1, by decide⟩), .op .LT] => .op (.DUP ⟨1, by decide⟩), .op .GT]	out-of-reach		Solidity/Backend/Scalar/Checked.lean		
+M37	if (xs 1).val = 0 then word 0 else word ((xs 0).val % (xs 1).val) => if (xs 1).val = 0 then word 1 else word ((xs 0).val % (xs 1).val)	out-of-reach		Solidity/Yul/Words.lean		
+M38	if (xs 0).val ≥ 256 then word 0 else word ((xs 1).val <<< (xs 0).val) => if (xs 0).val ≥ 256 then word 1 else word ((xs 1).val <<< (xs 0).val)	out-of-reach		Solidity/Yul/Words.lean		
+M39	def signed : Source.IntTy := ⟨true,256,by decide⟩ => def signed : Source.IntTy := ⟨true,128,by decide⟩	out-of-reach		Solidity/Lowering/V07/WordCasts.lean		

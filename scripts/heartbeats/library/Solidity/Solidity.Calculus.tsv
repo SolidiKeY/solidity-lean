@@ -37,14 +37,14 @@ CallResultCapture	4992
 CallResultRestore	3914
 CallSummary	45643
 Callback	18975
-CallbackDerive	87808
+CallbackDerive	87808	c06a57018b78f631
 CallbackFrameMem	103822
 CallbackHolds	9360
 CallbackRules	2132
-CallbackSound	1
-CallbackSound.Calls	88345
-CallbackSound.Payments	25681
-CallbackSound.Rules	44818
+CallbackSound	1	c06a57018b78f631
+CallbackSound.Calls	88341	c06a57018b78f631
+CallbackSound.Payments	25681	c06a57018b78f631
+CallbackSound.Rules	44814	c06a57018b78f631
 CallerModel	12986
 CallerModelRun	229433
 CallerModelValid	15103
@@ -194,6 +194,7 @@ FloorRegion	23448
 Fml	16739
 FunContract	68421
 GhostState.Run	7537	c06a57018b78f631
+GhostState.Source	29083	c06a57018b78f631
 GhostState.Spec	3902	c06a57018b78f631
 GhostState.Syntax	11518	c06a57018b78f631
 GhostState.Types	13369	c06a57018b78f631
@@ -322,7 +323,7 @@ ReadRealization	4077
 ReadTrace	3343
 ReadWrite	1159
 Recursion	76884
-RecursionCallback	118848
+RecursionCallback	118848	c06a57018b78f631
 RefInputs	940
 RewriteChainGen	3832
 RewriteChains	24521
@@ -374,6 +375,7 @@ SoundStore	29679
 SoundSummary	66939
 Spec	9299
 SpecCollections.Values	12600	c06a57018b78f631
+SpecPredicates.Reading	42925	c06a57018b78f631
 SpecPredicates.Syntax	12328	c06a57018b78f631
 SpecUnbounded	10864
 StateFacts	18774
