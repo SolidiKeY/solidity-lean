@@ -87,6 +87,9 @@ import Solidity.Examples.Benchmark.Inheritance.ModifierOverride
 import Solidity.Examples.Benchmark.Inheritance.ModifierStacking
 import Solidity.Examples.Benchmark.Inheritance.SuperInConstructor
 import Solidity.Examples.Benchmark.Inheritance.UsingFor
+import Solidity.Examples.Benchmark.MachineSpec.OzTransitions
+import Solidity.Examples.Benchmark.MachineSpec.PurchaseTransitions
+import Solidity.Examples.Benchmark.MachineSpec.SimpleAuctionTransitions
 import Solidity.Examples.Benchmark.Mapping
 import Solidity.Examples.Benchmark.MathLib.Average
 import Solidity.Examples.Benchmark.MathLib.CeilDiv
