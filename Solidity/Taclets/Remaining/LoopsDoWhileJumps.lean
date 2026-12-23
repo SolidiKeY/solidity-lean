@@ -10,11 +10,14 @@ walk of `f.problem` leaves a false leaf, so no closer finishes it.
   invariant is owed before the body has run.  solkey's `LoopLowering` peels that iteration
   off a `do … while` with a specification.
 * Return: "body preserves invariant" at `i == 2`, where the body sets `r = 9` and its return
-  flag, and still owes `r == 0`.  The rule's break test (`loopBreak`) reads the `break` flag
-  alone; solkey's `\getLoopBreak` is the disjunction of the break and the return flag.
+  flag, and still owes `r == 0`.  `lowerLoop` turns the rule's break test (`loopBreak`) on
+  for a `break` alone; solkey's `\getLoopBreak` is the disjunction of the break and the
+  return flag.
 
-A false leaf does not make the obligation false: `Proves` has no rule that unwinds a loop
-with an invariant or strengthens the invariant, which is why these are not `f.refuted`. -/
+`Proves` has no rule that unwinds a loop with an invariant or changes the invariant, so the
+false leaf is not avoidable by another walk; that is read off its constructors, not proved
+here.  A false leaf does not make the obligation false, and `sol_refute` finds no
+counterexample to any of the three, so none is `f.refuted`. -/
 
 open Solidity Solidity.Tools Solidity.Taclets.Remaining.LoopsDoWhileJumps
 
@@ -32,13 +35,13 @@ def three : TDom
 
 end Solidity.Taclets.Remaining.LoopsDoWhileJumps
 
-/-- Leaf 1 of 4, `i := 0 ⟹ i == 1` ("invariant initially valid"), is false. -/
+/-- The first leaf, `i := 0 ⟹ i == 1` ("invariant initially valid"), is false. -/
 theorem Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.residual :
     ∃ ψ, (leaves Solkey.Taclets.Loops.invariantDoWhileBreakInFirstIteration.problem)[0]? = some ψ ∧
       ¬ Fml.Valid ψ :=
   ⟨_, rfl, not_valid_of_fails three [] σ0 (by decide +kernel)⟩
 
-/-- Leaf 1 of 5, `i := 0, s := 0 ⟹ i <= n && i >= 1 && s + 1 == i` ("invariant initially
+/-- The first leaf, `i := 0, s := 0 ⟹ i <= n && i >= 1 && s + 1 == i` ("invariant initially
 valid"), is false. -/
 theorem Solkey.Taclets.Loops.invariantDoWhileContinueInFirstIteration.residual :
     ∃ ψ, (leaves Solkey.Taclets.Loops.invariantDoWhileContinueInFirstIteration.problem)[0]? =
