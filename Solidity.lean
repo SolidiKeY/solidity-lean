@@ -4144,6 +4144,8 @@ import Solidity.Lowering.V08.WorldReset
 import Solidity.MachineSpec.Basic
 import Solidity.MachineSpec.Exact
 import Solidity.MachineSpec.Lifetime
+import Solidity.MachineSpec.ObligationRun.Blind
+import Solidity.MachineSpec.ObligationRun.Fit
 import Solidity.MachineSpec.ObligationRun.Land
 import Solidity.MachineSpec.ObligationRun.Ledger
 import Solidity.MachineSpec.ObligationRun.Pieces
