@@ -4,9 +4,8 @@ import Solidity.Goals.Endpoint
 /-!
 # Trust audit of the registered headline and endpoint
 
-Check the exact registered propositions as well as the transitive dependencies
-of their proofs. These checks concern the intrinsic model and instruction-list
-endpoint; they establish no claim about solc, assembled bytes, or native verdicts.
+These checks concern the intrinsic model and instruction-list endpoint; they
+establish no claim about solc, assembled bytes, or native verdicts.
 -/
 namespace Solidity.Examples.RedTeam.Trust.HeadlineAxioms
 
@@ -20,7 +19,6 @@ namespace Solidity.Examples.RedTeam.Trust.HeadlineAxioms
 #print axioms Solidity.Backend.compiler_endpoint_of_stages
 #print axioms Solidity.Backend.static_stage
 
--- Reject any dependency outside Lean's three standard logical axioms.
 open Lean Elab Command in
 run_elab do
   for target in [``Solidity.Main.compiler_correct_v2,

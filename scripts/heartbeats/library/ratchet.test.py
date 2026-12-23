@@ -137,6 +137,23 @@ class SerialBuildTests(unittest.TestCase):
         with mock.patch.object(ratchet, "collect", return_value=ratchet.Measurements({}, (None, None))):
             self.assertEqual(ratchet.check(self.directory), 1)
 
+    def test_transient_replay_failure_is_retried_once(self):
+        (self.directory / "targets").write_text("First\n")
+        crash = ValueError("heartbeats: pinned measurement failed for M: killed by SIGBUS (exit status -7)")
+        empty = ratchet.Measurements({}, (None, None))
+        with mock.patch.object(ratchet, "collect", side_effect=[crash, empty]) as collect:
+            self.assertEqual(ratchet.check(self.directory), 1)  # retried, then no measurement
+            self.assertEqual(collect.call_count, 2)
+        with mock.patch.object(ratchet, "collect", side_effect=[crash, crash]) as collect:
+            self.assertEqual(ratchet.check(self.directory), 1)
+            self.assertEqual(collect.call_count, 2)
+        real = ValueError("heartbeats: pinned measurement failed for M: exit status 1")
+        with mock.patch.object(ratchet, "collect", side_effect=[real]) as collect:
+            self.assertEqual(ratchet.check(self.directory), 1)
+            self.assertEqual(collect.call_count, 1)
+        changed = ValueError("heartbeats: measurement input changed: /r/.git/worktrees/w/index")
+        self.assertTrue(ratchet.transient_failure(changed))
+
     def test_unrecognized_failure_final_plain_retry(self):
         self.assertEqual(self.run_build([(1, []), (0, [])], [0]), 0)
         self.assertEqual(self.events, [("instrumented", "First"), ("plain", "First"),
