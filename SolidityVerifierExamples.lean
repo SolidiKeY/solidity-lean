@@ -202,6 +202,7 @@ import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.RecursiveDecreases
 import Solidity.Examples.Goals.ReentrancyShowcase
 import Solidity.Examples.Goals.SolkeyTaclets
+import Solidity.Examples.Goals.SpecPredicates
 import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.SumInvariants
 import Solidity.Examples.Goals.TacletShapesAgree
@@ -220,6 +221,8 @@ import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
 import Solidity.Examples.LabelledOld.Entry
+import Solidity.Examples.LabelledOld.Ledger
+import Solidity.Examples.LabelledOld.Lookup
 import Solidity.Examples.LabelledOld.Refusals
 import Solidity.Examples.LabelledOld.Rules
 import Solidity.Examples.LeanInventory.Sound
@@ -228,7 +231,9 @@ import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
+import Solidity.Examples.LoopFrames.Keeps
 import Solidity.Examples.LoopFrames.Places
+import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.MemoryFloor
@@ -334,8 +339,10 @@ import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
-import Solidity.Examples.SpecCollections.Symbols
+import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values
+import Solidity.Examples.SpecPredicates.Closed
+import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
