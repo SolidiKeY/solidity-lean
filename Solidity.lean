@@ -1729,6 +1729,7 @@ import Solidity.Calculus.CallFrames.Check
 import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFrames.Locals
+import Solidity.Calculus.CallFrames.Stmts
 import Solidity.Calculus.CallFunctionAffine
 import Solidity.Calculus.CallFunctionBase
 import Solidity.Calculus.CallFunctionEmit
@@ -2103,6 +2104,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values

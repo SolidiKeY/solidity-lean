@@ -196,6 +196,7 @@ import Solidity.Examples.CallFrames.Bodies
 import Solidity.Examples.CallFrames.Frames
 import Solidity.Examples.CallFrames.Known
 import Solidity.Examples.CallFrames.Locations
+import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction
@@ -1012,6 +1013,7 @@ import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
+import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Symbols
 import Solidity.Examples.SpecCollections.Term
 import Solidity.Examples.SpecCollections.Values
