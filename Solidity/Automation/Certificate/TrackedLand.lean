@@ -294,7 +294,8 @@ theorem updLands_sound {ρ : SymS C Γ} {τ : State C Γ} (hA : Agrees g ν ρ �
       exact elemLands_sound h.2 hX h₂
     | decl U x r ih =>
       simp only [updLands, Bool.and_eq_true] at h
-      have hU' : (U.toLS ρ).bind (fun p => (r.toL ρ).map fun b => (p.1.push (some b.1), seqL p.2 b.2)) =
+      have hU' : (U.toLS ρ).bind (fun p => (r.toL ρ).map fun b =>
+        (p.1.push (some b.1), seqL p.2 b.2)) =
         some (ρ', gd) := hU
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hU'
       obtain ⟨⟨ρ₁, g₁⟩, h₁, ⟨b, g₂⟩, h₂, h₃⟩ := hU'

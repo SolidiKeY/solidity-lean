@@ -8,9 +8,10 @@ The walk of `binomialRowsNine` is about two thousand rule applications.  Each
 stage certifies four segments of 128 of them (`#certify_walk`,
 `Automation/Certificate/TrackedWalk.lean`): the kernel checks the selected
 rules and the local leaf witnesses against the state the walk has reached,
-not the search or the context before it, so a stage late in the walk costs
-about what the first one does.  A stage exports the sequent it leaves and the
-theorem that its goal suffices; a walk that branches is refused.
+not the search.  That state holds the memory written so far, so it still
+grows with the walk; the context behind it is not read again.  A stage
+exports the sequent it leaves and the theorem that its goal suffices; one that
+leaves more than one sequent is refused.
 -/
 namespace Solidity.Examples.Tactics.OpenLoops.RowsNine.Checkpoint
 

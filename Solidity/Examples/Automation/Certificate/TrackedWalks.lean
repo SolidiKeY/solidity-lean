@@ -22,7 +22,8 @@ local instance : InContract := ⟨StandardExample⟩
 
 -- A loop unrolled: each guard is decided at the state reached.
 #certify_walk sumTo3 (steps := 200) (segments := 1) :
-  ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; }; assert(x == 3); ⟩ true }
+  ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
+    assert(x == 3); ⟩ true }
 
 -- An array in memory: its writes land and its reads are walked at the state.
 #certify_walk memoryArray (steps := 200) (segments := 1) :
@@ -31,7 +32,8 @@ local instance : InContract := ⟨StandardExample⟩
 
 -- The same loop cut after ten rule applications …
 #certify_walk cut (steps := 10) (segments := 1) :
-  ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; }; assert(x == 3); ⟩ true }
+  ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = x + i; i = i + 1; };
+    assert(x == 3); ⟩ true }
 
 -- … and gone on with from the goal left.
 #certify_walk rest (steps := 200) (segments := 1) : cutGoal
@@ -47,6 +49,11 @@ example : ⊢ cdl!{ ⟨ uint x = 0; uint i = 0; uint n = 3; while (i < n) { x = 
 /-- error: certify: no rule or closer applies to sequent 1 of the walk -/
 #guard_msgs in -- A false assertion leaves a sequent open, and that is no proof.
 #certify_walk wrong (steps := 200) (segments := 9) : ⊢ cdl!{ ⟨ uint x = 2; assert(x == 3); ⟩ true }
+
+/-- error: certify: no rule or closer applies to sequent 1 of the walk -/
+#guard_msgs in -- Nor where the walk sticks in the last segment allowed.
+#certify_walk wrongLast (steps := 200) (segments := 1) :
+  ⊢ cdl!{ ⟨ uint x = 2; assert(x == 3); ⟩ true }
 
 /-- error: #certify_walk: 2 sequents are left open, expected one -/
 #guard_msgs in -- Nor does the command drop one of two open sequents.
@@ -72,36 +79,38 @@ def branchWalk (st l : TEntry) : List TEntry :=
     .rule updIntro, .rule updIntro, l]
 
 /-- The verdict the kernel gives. -/
-def accepted (n : Nat) (cs : List TEntry) : Bool := (segment .all (branch n) cs).isSome
+def accepted (s : TSeq StandardExample) (cs : List TEntry) : Bool := (segment .all s cs).isSome
 
-theorem branch_check : segment .all (branch 1) (branchWalk (.live true) (.leaf .scoped)) = some [] :=
-  rfl
+theorem branch_check :
+    segment .all (branch 1) (branchWalk (.live true) (.leaf .scoped)) = some [] := rfl
 
 /-- The program's goal from its certificate alone. -/
 example : ⊢ cdl!{ ⟨ uint x = 3; if (x > 2) { total = 1; } else { total = 2; }; ⟩ total == 1 } :=
   TSeq.Goal.start (.of_segment _ branch_check TSeq.nil)
 
 /-- The live branch is not refuted: `x > 2` holds. -/
-example : accepted 1 (branchWalk (.live false) (.leaf .scoped)) = false := by decide
+example : accepted (branch 1) (branchWalk (.live false) (.leaf .scoped)) = false := by decide
 
 /-- A split is not a check. -/
-example : accepted 1 (branchWalk .holds (.leaf .scoped)) = false := by decide
+example : accepted (branch 1) (branchWalk .holds (.leaf .scoped)) = false := by decide
 
 /-- Nor is it the rule another entry names. -/
-example : accepted 1 (branchWalk (.rule unfold) (.leaf .scoped)) = false := by decide
+example : accepted (branch 1) (branchWalk (.rule unfold) (.leaf .scoped)) = false := by decide
 
 /-- A false leaf: `total == 2`. -/
-example : accepted 2 (branchWalk (.live true) (.leaf .scoped)) = false := by decide
+example : accepted (branch 2) (branchWalk (.live true) (.leaf .scoped)) = false := by decide
 
 /-- Nor is it closed at the state reached. -/
-example : accepted 2 (branchWalk (.live true) .here) = false := by decide
+example : accepted (branch 2) (branchWalk (.live true) .here) = false := by decide
 
 /-- A goal with its program still to run is no leaf. -/
-example : accepted 1 [.here] = false := by decide
+example : accepted (branch 1) [.here] = false := by decide
 
 /-- Too few entries, or one left over, refuse the certificate. -/
-example : accepted 1 (branchWalk (.live true) (.leaf .scoped)).dropLast = false := by decide
-example : accepted 1 (branchWalk (.live true) (.leaf .scoped) ++ [.stop]) = false := by decide
+example : accepted (branch 1) (branchWalk (.live true) (.leaf .scoped)).dropLast = false := by
+  decide
+example : accepted (branch 1) (branchWalk (.live true) (.leaf .scoped) ++ [.stop]) = false := by
+  decide
 
 /-! ## An update that may halt
 
@@ -118,11 +127,12 @@ def writeAt (i : Nat) : TSeq StandardExample where
     cdl!{ ⟨ uint[] memory a = new uint[](2); a[2] = 5; ⟩ true }
 
 /-- The bound write lands. -/
-example : (segment .all (writeAt 0) [.rule bind, .rule update, .rule update, .here]).isSome = true := by
-  decide
+example : accepted (writeAt 0) [.rule bind, .rule update, .rule update, .here] = true := by decide
 
-/-- The other does not: the state closes `true`, the context owes the write. -/
-example : (segment .all (writeAt 2) [.rule bind, .rule update, .rule update, .here]).isSome = false := by
-  decide
+/-- The other's walk is accepted up to its leaf … -/
+example : accepted (writeAt 2) [.rule bind, .rule update, .rule update, .stop] = true := by decide
+
+/-- … which does not close: the state closes `true`, the context owes the write. -/
+example : accepted (writeAt 2) [.rule bind, .rule update, .rule update, .here] = false := by decide
 
 end Solidity.Examples.Automation.Certificate.TrackedWalks

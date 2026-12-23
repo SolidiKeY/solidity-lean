@@ -16,7 +16,8 @@ left, which a later module goes on from.
 
 Nothing here is trusted: compiled code only suggests.  A certificate the
 kernel does not accept, a walk no rule or closer goes on with, and one left
-open in more than one sequent are errors.
+open in more than one sequent are errors.  Each definition, the proposal and
+each segment's check run under the ordinary heartbeat limit, counted anew.
 -/
 
 namespace Solidity.Automation.Certificate
@@ -42,7 +43,8 @@ partial def walk (R : RuleSet) {Γ : Ctx} (H : Hyps C [] Γ) (ρ : Track C Γ) (
   let one (r : RuleName) (x : StateM Nat (List TEntry)) : StateM Nat (List TEntry) :=
     return .rule r :: (← x)
   let leaf (_ : Unit) : List TEntry :=
-    if ρ.lands && ρ.closedAt φ then [.here] else if Witness.scoped.decide H φ then [.leaf .scoped] else [.stop]
+    if ρ.lands && ρ.closedAt φ then [.here]
+    else if Witness.scoped.decide H φ then [.leaf .scoped] else [.stop]
   match φ with
   | .tt => return if H.boxOnly then [.rule .closeTrue] else leaf ()
   | .and ψ χ =>
@@ -161,10 +163,15 @@ structure Seg where
 /-- `max` segments of `steps` entries from the sequents `todo`, each with its
 number, the first one first; and the numbers of those still open. `name i` is
 the constant of the context of sequent `i`. -/
-partial def segments (R : RuleSet) (c : Expr) (name : Nat → Lean.Name) (steps : Nat) (max next : Nat)
-    (todo : List (Nat × TSeq C)) (acc : List Seg := []) : Except String (List Seg × List Nat) := do
+partial def segments (R : RuleSet) (c : Expr) (name : Nat → Lean.Name) (steps : Nat)
+    (max next : Nat) (todo : List (Nat × TSeq C)) (acc : List Seg := []) :
+    Except String (List Seg × List Nat) := do
   match max, todo with
-  | 0, _ | _, [] => return (acc.reverse, todo.map (·.1))
+  | 0, _ | _, [] =>
+    for (i, s) in todo do
+      if ((Propose.walk R s.H s.ρ s.k s.φ).run' 1).run == [.stop] then
+        throw s!"no rule or closer applies to sequent {i} of the walk"
+    return (acc.reverse, todo.map (·.1))
   | max + 1, (i, s) :: todo =>
     let cs := ((Propose.walk R s.H s.ρ s.k s.φ).run' steps).run
     if cs == [.stop] then throw s!"no rule or closer applies to sequent {i} of the walk"
@@ -190,7 +197,8 @@ def certify (pre : Lean.Name) (C R start : Expr) (steps max : Nat) :
   let hName := contextName pre
   let sName (i : Nat) := pre ++ Lean.Name.mkSimple s!"s{i}"
   let seqTy := mkApp (mkConst ``TSeq) C
-  let define (n : Lean.Name) (type value : Expr) : MetaM Unit := withOptions (Elab.async.set · false) <|
+  let define (n : Lean.Name) (type value : Expr) : MetaM Unit :=
+    withOptions (Elab.async.set · false) <|
     withCurrHeartbeats <| addAndCompile <| .defnDecl
       { name := n, levelParams := [], type, value, hints := .abbrev, safety := .safe }
   let ctx (e : Expr) := mkApp3 (mkConst ``Hyps) C (mkApp (mkConst ``List.nil [0]) (mkConst ``LTy)) e
@@ -202,8 +210,8 @@ def certify (pre : Lean.Name) (C R start : Expr) (steps max : Nat) :
   let pairTy ← mkAppM ``Prod #[mkConst ``Nat, seqTy]
   let todo ← mkListLit pairTy [← mkAppM ``Prod.mk #[toExpr 0, mkConst (sName 0)]]
   let nameFn := mkApp (mkConst ``contextName) (toExpr pre)
-  let run := mkAppN (mkConst ``segments) #[C, R, quoteConstName cn, nameFn, toExpr steps, toExpr max,
-    toExpr 1, todo, mkApp (mkConst ``List.nil [0]) (mkConst ``Seg)]
+  let run := mkAppN (mkConst ``segments) #[C, R, quoteConstName cn, nameFn, toExpr steps,
+    toExpr max, toExpr 1, todo, mkApp (mkConst ``List.nil [0]) (mkConst ``Seg)]
   match ← withCurrHeartbeats <| unsafe evalExpr (Except String (List Seg × List Nat)) resTy run with
   | .error e => throwError "certify: {e}"
   | .ok (segs, left) =>
@@ -219,7 +227,8 @@ def certify (pre : Lean.Name) (C R start : Expr) (steps max : Nat) :
       let claim := mkApp3 (mkConst ``Eq [1]) optTy
         (mkAppN (mkConst ``segment) #[C, R, mkConst (sName seg.src), seg.cert]) some'
       let h ←
-        try withCurrHeartbeats <| Derive.kernelLemma claim (mkApp2 (mkConst ``Eq.refl [1]) optTy some')
+        try withCurrHeartbeats <| Derive.kernelLemma claim
+          (mkApp2 (mkConst ``Eq.refl [1]) optTy some')
         catch e => throwError "certify: the kernel rejects a segment:{indentD e.toMessageData}"
       checks := (seg, h, ls) :: checks
     let checks' := checks
@@ -232,7 +241,8 @@ def certify (pre : Lean.Name) (C R start : Expr) (steps max : Nat) :
           hl := mkAppN (mkConst ``TSeq.cons) #[C, R, mkConst (sName j), rest, proofs[j]!, hl]
           rest := mkApp3 (mkConst ``List.cons [0]) seqTy (mkConst (sName j)) rest
         proofs := proofs.insert seg.src
-          (mkAppN (mkConst ``TSeq.Goal.of_segment) #[C, R, mkConst (sName seg.src), seg.cert, ls, h, hl])
+          (mkAppN (mkConst ``TSeq.Goal.of_segment) #[C, R, mkConst (sName seg.src),
+            seg.cert, ls, h, hl])
       return proofs[0]!)
 
 /-- The tracked sequent the goal `ty` asks for, and the proof of `ty` from its

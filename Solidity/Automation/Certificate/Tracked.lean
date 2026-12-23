@@ -19,14 +19,14 @@ pre-order, and the leaf witnesses: which branch of a split is live, the
 other one refuted at the tracked state (`live`); that a check's condition
 holds there (`holds`); or a decider over the sequent (`leaf`).  `stop` leaves
 the sequent reached, its state and its largest index, as a goal
-(`TSeq`): the next segment of the walk starts there and reads nothing of the
-context before it.  `Certificate/TrackedSound.lean` proves an accepted
-segment a derivation.
+(`TSeq`): the next segment of the walk starts there, and only its
+`closeTrue` and `leaf` entries read the context before it.
+`Certificate/TrackedSound.lean` proves an accepted segment a derivation.
 
-A context entry the state does not follow (`havoc`, `anon`, an update
-outside the reduction's fragment) loses it (`none`): the walk goes on and
-only the `leaf` deciders are left.  A rule of a kind `tpremise` does not list
-refuses the certificate.
+An update outside the reduction's fragment, or a premise with a modality,
+loses the state (`none`): the walk goes on and only the `leaf` deciders are
+left.  A formula or a rule of a kind `twalk` and `tpremise` do not list
+(`havoc`, `anon`, a loop's invariant) refuses the certificate.
 -/
 
 namespace Solidity.Automation.Certificate
@@ -132,6 +132,7 @@ def sym {Γ Δ : Ctx} (ρ : SymS C Γ) (U : Upd C Γ Δ) : Option (SymS C Δ) :=
     | some (ρ', _) => some ρ'
     | none => none
 
+/-- The compiled twin computes `sym`. -/
 theorem sym_eq_symM {Γ Δ : Ctx} (ρ : SymS C Γ) (U : Upd C Γ Δ) : sym ρ U = symM ρ U := by
   unfold sym symM
   split
@@ -233,7 +234,7 @@ def tpremise (r : {Γ : Ctx} → Hyps C [] Γ → Track C Γ → Nat → Fml C �
 
 /-- **The tracked walk**: the certificate's next entry is the rule applied to
 `H ⊢ φ`, `ρ` the state past `H` and `k` its largest index.  `n` bounds the
-depth; nothing is searched, and `H` is read by `leaf` entries alone. -/
+depth; nothing is searched, and `H` is read by `closeTrue` and `leaf` entries alone. -/
 def twalk (R : RuleSet) : Nat → {Γ : Ctx} → Hyps C [] Γ → Track C Γ → Nat → Fml C Γ →
     List TEntry → TRes C
   | 0, _, _, _, _, _, _ => none
