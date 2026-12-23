@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CLASSES, coverage, render} from './check-taclets-coverage.mjs';
+import {CLASSES, coverage, exitCode, render} from './check-taclets-coverage.mjs';
 
 // ids and positions are fresh for every node, so that no two fixtures share them
 let next = 1;
@@ -121,6 +121,41 @@ test('a changed helper under an unchanged body is noted', () => {
   assert.deepEqual(run('1').matches[0].uses, []);
   assert.deepEqual(run('2').matches[0].uses, ['h()']);
   assert.match(render([run('2')]), /A\.f derived \[uses changed h\(\)\]/);
+});
+
+test('of two used declarations with one name, a change of either is noted', () => {
+  const file = (name, first) => {
+    const [a, b] = [fn('add', first, {visibility: 'internal'}), fn('add', '2', {visibility: 'internal'})];
+    const lib = (l, d) => at({nodeType: 'ContractDefinition', contractKind: 'library', name: l, nodes: [d]});
+    const f = fixture(name, [fn('f', '1', {body: [ret(use(a)), ret(use(b))]})]);
+    f.ast.nodes.push(lib('L1', a), lib('L2', b));
+    return f;
+  };
+  const uses = (first) => coverage({TestSuite: file('TestSuite', '1'), A: file('A', first)},
+    rows({TestSuite: {f: 'derived'}, A: {f: 'derived'}}))[0].matches[0].uses;
+  assert.deepEqual(uses('1'), []);
+  assert.deepEqual(uses('3'), ['add()']);
+});
+
+test('modifiers, returns, payability, loop clauses and contract clauses count', () => {
+  const changes = (more) => one(fn('f', '1'), [{...fn('f', '1'), ...more}], {f: 'derived'}).matches[0].changes;
+  assert.deepEqual(changes({}), []);
+  assert.deepEqual(changes({modifiers: [{nodeType: 'ModifierInvocation', modifierName: {name: 'm'}}]}), ['body']);
+  assert.deepEqual(changes({returnParameters: {nodeType: 'ParameterList', parameters: [param('r')]}}), ['body']);
+  assert.deepEqual(changes({stateMutability: 'payable'}), ['body']);
+  const loop = (clause) => fn('f', '1', {body: [{nodeType: 'WhileStatement', loopSpec: [clause]}]});
+  assert.equal(one(loop('invariant i <= n'), [loop('invariant i < n')], {f: 'derived'}).class, 'changed');
+  const specified = fixture('A', [fn('f', '1')]);
+  specified.ast.nodes[0].documentation = {text: '@custom:key invariant x == 0'};
+  const r = coverage({TestSuite: fixture('TestSuite', [fn('f', '1')]), A: specified},
+    rows({TestSuite: {f: 'derived'}, A: {f: 'derived'}}))[0];
+  assert.deepEqual(r.matches[0].changes, ['tag']);
+});
+
+test('only --strict fails, and only on a surviving derived function', () => {
+  const lost = [one(fn('f', '1'), [fn('f', '1')], {f: 'pending'})];
+  const fine = [one(fn('f', '1'), [fn('f', '1')], {f: 'derived'}), one(fn('f', '1'), [], {})];
+  assert.deepEqual([exitCode(lost, false), exitCode(lost, true), exitCode(fine, true)], [0, 1, 0]);
 });
 
 test('only derived and refuted functions are reported, and the counts end the report', () => {

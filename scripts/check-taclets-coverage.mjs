@@ -49,7 +49,8 @@ const NOT_STATED = ["unsupported", "excluded", "internal", "skip"];
 
 /** Fields that hold positions, ids, or metadata only one of the two fixture formats records. */
 const DROPPED = new Set(["src", "line", "id", "referencedDeclaration", "typeIdentifier", "commonType",
-  "tryCall", "functionSelector", "keyName", "implemented"]);
+  "tryCall", "functionSelector", "keyName", "implemented",
+  "nativeSrc", "declaration"]);
 
 const docText = (n) => (typeof n.documentation === "string" ? n.documentation : n.documentation?.text) ?? "";
 /** The `@custom:key` clauses of a doc comment, each with its continuation lines. */
@@ -116,7 +117,11 @@ function codeOf(n, contract) {
     payable: n.stateMutability === "payable", modifiers: n.modifiers ?? [], body: n.body ?? null }, contract));
 }
 
-/** The declarations outside `fn` that its code uses, transitively: `kind name` to their text. */
+/**
+ * The declarations outside `fn` that its code uses, transitively: name to their texts
+ * (one each: a state variable and a struct's member may share a name).
+ * Not errors and events: the legacy format has no ids for them, and a use's type shows their parameters.
+ */
 function usedDeclarations(fn) {
   const { contract } = fn;
   const inside = new Set();
@@ -130,7 +135,7 @@ function usedDeclarations(fn) {
   const visit = (n) => {
     if (!n || typeof n !== "object") return;
     const d = Array.isArray(n) ? undefined : contract.byId.get(n.referencedDeclaration);
-    if (d && !inside.has(d.id) && !seen.has(d.id)) {
+    if (d && !["ErrorDefinition", "EventDefinition"].includes(d.nodeType) && !inside.has(d.id) && !seen.has(d.id)) {
       seen.add(d.id);
       // a library called by name: the functions used are referenced on their own
       if (d.nodeType === "ContractDefinition" && d.contractKind === "library") return Object.values(n).forEach(visit);
@@ -138,7 +143,8 @@ function usedDeclarations(fn) {
       const code = ["FunctionDefinition", "ModifierDefinition"].includes(d.nodeType);
       const types = code ? `(${d.parameters.parameters.map((p) =>
         clean(p.typeDescriptions.typeString, contract, "typeString")).join(",")})` : "";
-      used.set(`${d.name}${types}`, code ? codeOf(d, contract) : JSON.stringify(clean(d, contract)));
+      const key = `${d.name}${types}`;
+      used.set(key, [...used.get(key) ?? [], code ? codeOf(d, contract) : JSON.stringify(clean(d, contract))].sort());
       visit(d);
     }
     Object.values(n).forEach(visit);
@@ -151,7 +157,7 @@ function usedDeclarations(fn) {
 /** The names of used declarations that differ between two functions of the same code. */
 function changedDeclarations(a, b) {
   const [x, y] = [usedDeclarations(a), usedDeclarations(b)];
-  return [...new Set([...x.keys(), ...y.keys()])].filter((k) => x.get(k) !== y.get(k)).sort();
+  return [...new Set([...x.keys(), ...y.keys()])].filter((k) => JSON.stringify(x.get(k)) !== JSON.stringify(y.get(k))).sort();
 }
 
 /** `contract` to a map from Lean name to status, of the `taclets` rows of expected.tsv. */
@@ -243,6 +249,8 @@ export function render(results) {
   return out.join("\n");
 }
 
+export const exitCode = (results, strict) => (strict && results.some((r) => r.lost) ? 1 : 0);
+
 async function main(args) {
   const unknown = args.filter((a) => a !== "--strict");
   if (unknown.length) throw new Error(`unknown argument ${unknown[0]} (usage: [--strict])`);
@@ -258,7 +266,7 @@ async function main(args) {
   }
   const results = coverage(fixtures, read("tests/solkey/expected.tsv"));
   console.log(render(results));
-  return args.includes("--strict") && results.some((r) => r.lost) ? 1 : 0;
+  return exitCode(results, args.includes("--strict"));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
