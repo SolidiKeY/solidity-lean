@@ -17,6 +17,22 @@ open Semantics (Selector lookupBy structDef)
 
 variable {C : Contract} {ps : Ctx}
 
+/-! ## Shapes -/
+
+theorem Sym.shape_some {Γ : Ctx} {σ : State C Γ} {y : Sym C Γ} {s : Shape} :
+    y.shape σ = some s ↔
+      ∃ b, y.base.shape σ = some b ∧ ⟨b.root, b.steps ++ y.steps.map (Step.label σ)⟩ = s :=
+  Option.map_eq_some_iff
+
+/-- Steps fit the labels they cover to the end. -/
+theorem fitsL_iff : {s : List (Option Selector)} → {l : List Selector} →
+    (FitsL s l ↔ CoversL s l ∧ s.length = l.length)
+  | [], [] => ⟨fun _ => ⟨trivial, rfl⟩, fun _ => trivial⟩
+  | [], _ :: _ => ⟨False.elim, nofun⟩
+  | _ :: _, [] => ⟨False.elim, fun h => h.1⟩
+  | _ :: _, _ :: _ => by
+    simp only [FitsL, CoversL, fitsL_iff, List.length_cons, Nat.add_right_cancel_iff, and_assoc]
+
 /-! ## What the locals hold -/
 
 /-- What is known of a local is true of its value `v`, the parameters read

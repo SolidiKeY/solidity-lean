@@ -204,10 +204,6 @@ def Base.shape (σ : State C Γ) : Base C Γ → Option Shape
 def Sym.shape (σ : State C Γ) (y : Sym C Γ) : Option Shape :=
   (y.base.shape σ).map fun s => ⟨s.root, s.steps ++ y.steps.map (Step.label σ)⟩
 
-theorem Sym.shape_some {σ : State C Γ} {y : Sym C Γ} {s : Shape} : y.shape σ = some s ↔
-    ∃ b, y.base.shape σ = some b ∧ ⟨b.root, b.steps ++ y.steps.map (Step.label σ)⟩ = s :=
-  Option.map_eq_some_iff
-
 /-- The shapes of symbolic locations in a state. -/
 def shapesOf (σ : State C Γ) (L : List (Sym C Γ)) : List Shape := L.filterMap (Sym.shape σ)
 
@@ -277,15 +273,6 @@ theorem fitsL_append {s t : List (Option Selector)} {l m : List Selector}
   | cons a s ih => cases l with
     | nil => exact h.elim
     | cons b l => exact ⟨h.1, ih h.2⟩
-
-/-- Steps fit the labels they cover to the end. -/
-theorem fitsL_iff : {s : List (Option Selector)} → {l : List Selector} →
-    (FitsL s l ↔ CoversL s l ∧ s.length = l.length)
-  | [], [] => ⟨fun _ => ⟨trivial, rfl⟩, fun _ => trivial⟩
-  | [], _ :: _ => ⟨False.elim, nofun⟩
-  | _ :: _, [] => ⟨False.elim, fun h => h.1⟩
-  | _ :: _, _ :: _ => by
-    simp only [FitsL, CoversL, fitsL_iff, List.length_cons, Nat.add_right_cancel_iff, and_assoc]
 
 /-- Exact labels match exactly themselves. -/
 theorem fitsL_some : (l m : List Selector) → (FitsL (l.map some) m ↔ l = m)
