@@ -107,6 +107,16 @@ example : (CFml.letL xs (.holds (.app2 .eq (.app1 (.card .seq) (.lvar .here)) (i
 /-- Some `uint` is below 2. -/
 example : (CFml.ex (.user "x") .uint (.holds below2)).sat (Δ := []) σ () := fun h => h (u 1) rfl
 
+/-- `xs[..]` is defined, and `xs[0]` being defined implies any `φ`. -/
+example (φ : CFml Arrays [] []) :
+    (CFml.and (.wd xs) (.imp (.wd (.app2 .seqGet xs (int 0))) φ)).sat (Δ := []) σ () :=
+  ⟨(by decide +kernel : (val xs).isSome = true),
+    fun h => absurd (show (val (.app2 .seqGet xs (int 0))).isSome = true from h)
+      (by decide +kernel : ¬ (val (.app2 .seqGet xs (int 0))).isSome = true)⟩
+
+/-- The bound variable is defined at every value it takes. -/
+example : (CFml.all (.user "x") .uint (.wd (.tm (.pvV .here)))).sat (Δ := []) σ () := fun _ => rfl
+
 /-- `base φ` is `φ`, at the meaning the calculus gives it. -/
 example {C : Contract} {Γ : Ctx} (φ : Fml C Γ) (τ : State C Γ) :
     (CFml.base φ).sat (Δ := []) τ () ↔ holds τ φ := Iff.rfl
