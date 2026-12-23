@@ -8,6 +8,7 @@ import Solidity.Automation.H28.Prove
 import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
+import Solidity.Calculus.CallFrames.Check
 import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.CloseTests
@@ -38,6 +39,7 @@ import Solidity.Calculus.LabelledOld.Program
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
+import Solidity.Calculus.LoopFrames.Footprint
 import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.MemoryLoopReplay
 import Solidity.Calculus.PaymentClose
@@ -50,7 +52,7 @@ import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
 import Solidity.Calculus.SpecCollections.Values
-import Solidity.Calculus.SpecPredicates.Rewrites
+import Solidity.Calculus.SpecPredicates.Lemmas
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
 import Solidity.Calculus.Sum.Formula
@@ -233,7 +235,7 @@ import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.QuoteMemoV2
-import Solidity.Taclets.Remaining.DynamicCube.Storage
+import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
 import Solidity.Theory.CallerModel.Static

@@ -1473,5 +1473,15 @@
     "file": "Solidity/Frontend/ExecutableCounterexampleMetadataV2.lean",
     "kind": "kernel-option",
     "code": "return debug.skipKernelTC.set (Elab.async.set (maxHeartbeats.set options limit) false) false"
+  },
+  {
+    "file": "Solidity/Tools/RefuteFirst/Statement.lean",
+    "kind": "unsafe",
+    "code": "def evalAs (α : Type) (ty e : Expr) : MetaM α := unsafe evalExpr α ty e"
+  },
+  {
+    "file": "Solidity/Tools/RefuteFirst/Statement.lean",
+    "kind": "unsafe",
+    "code": "if let some p ← (← unsafe evalConst Hook h) e b then return #[p]"
   }
 ]

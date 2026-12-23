@@ -301,8 +301,7 @@ import Solidity.Correctness.Elab.KnotV2Assembled
 import Solidity.Correctness.Elab.ModifiedCallbackAssemblyV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Call
-import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Entry
-import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Stmt
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Functional
 import Solidity.Correctness.Elab.UncheckedNegationEntryV2.Output
 import Solidity.Correctness.Frontend.ValidatorsExercised
 import Solidity.Correctness.IntrinsicSession.Storage.RunV2Bridge
@@ -693,6 +692,7 @@ import Solidity.Tools.GoalPins.Split
 import Solidity.Tools.PaymentReplay
 import Solidity.Tools.PositionedTrace
 import Solidity.Tools.RefuteFirst.GenTest
+import Solidity.Tools.RefuteFirst.SelfTest
 import Solidity.TrustSurface.Closed
 import Solidity.TrustSurface.CompiledTwinMigrationV2
 import Solidity.WordLevel.Extension.IntrinsicRun
