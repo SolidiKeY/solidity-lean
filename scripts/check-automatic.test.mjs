@@ -118,8 +118,20 @@ test('taclets: a proof in Remaining of a pending obligation is reported, and cou
   assert.equal(now.bad, false);
   const twice = run({'Remaining/G.lean': thm('A.g', 'exact h'), 'A/Derived.lean': thm('A.g'), 'A/Report.lean': pin('A', 1)});
   assert.match(twice.lines[0], /A: 1 automatic, 0 with a step budget, 0 manual/);
-  assert.equal(twice.lines.at(-1), '  proved twice: Solkey.Taclets.A.g.proved in A/Derived.lean and Remaining/G.lean');
+  assert.equal(twice.lines.at(-1), '  proved twice: Solkey.Taclets.A.g.proved in A/Derived.lean and Remaining/G.lean, there manual: starts with `exact h`');
   assert.equal(twice.bad, true);
+});
+test('taclets: a proof the parser does not read is a finding, not a silent pending', () => {
+  const report = pin('A', 0, {pending: ['g']});
+  const n = 'Solkey.Taclets.A.g.proved';
+  for (const src of [`theorem ${n}: P := by\n  exact h\n`, `@[simp] theorem ${n} : P := by\n  exact h\n`,
+    `theorem ${n}.{u} : P := by\n  exact h\n`, `theorem\n    ${n} : P := by\n  exact h\n`, `/-- d -/ theorem ${n} : P := h\n`]) {
+    const r = run({'Remaining/G.lean': src, 'A/Report.lean': report});
+    assert.equal(r.bad, true, src);
+    assert.match(r.lines.at(-1), /^  not read: Remaining\/G\.lean Solkey\.Taclets\.A\.g\.proved: /);
+  }
+  const quoted = run({'Remaining/G.lean': `/-! no theorem ${n}: here -/\n-- theorem ${n}: P\n#print axioms ${n}\n`, 'A/Report.lean': report});
+  assert.equal(quoted.bad, false);
 });
 
 test('command line: the default mode reads TestSuite alone, and --taclets the taclets files', (t) => {

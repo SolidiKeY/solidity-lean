@@ -193,6 +193,21 @@ export function pinOf(report, file) {
 }
 
 /**
+ * The `.proved` and `.refuted` declarations `proofs` does not read, by name: one
+ * after an attribute, a modifier or a comment on its line, or with no space
+ * after its name.
+ */
+export function unread(src) {
+  const out = [];
+  for (const cmd of commands(src)) {
+    const text = cmd.join("\n").replace(/\/-[\s\S]*?-\//g, " ").replace(/--.*$/gm, "");
+    const m = text.match(/\b(?:theorem|lemma|def|abbrev|instance)\s+(?:_root_\.)?([^\s:({\[]+\.(?:proved|refuted))(?![\w'!?])/);
+    if (m && !proofs(cmd.join("\n")).some((p) => p.full === m[1])) out.push(m[1]);
+  }
+  return out;
+}
+
+/**
  * Classify the proofs of `Solidity/Taclets` file by file.  `modules` is every
  * module there, `{ path, src }` with `path` relative to that directory; a file
  * is a `<File>/Report.lean`.  A theorem belongs to the file its full name says,
@@ -215,6 +230,9 @@ export function taclets(modules) {
     .map((m) => [m.path.split("/")[0], { report: m.src, proofs: new Map() }]));
   const fault = (l) => { bad = true; return l; };
   const stray = [];
+  const clip = (w) => (w.length > 100 ? `${w.slice(0, 98)}…\`` : w);
+  for (const m of modules) for (const n of unread(m.src))
+    stray.push(fault(`not read: ${m.path} ${n}: write it \`theorem ${n} : …\` at the line's start`));
   // a file's own modules first, so a second proof elsewhere is the one set aside
   const own = (m, file) => m.path.startsWith(`${file}/`);
   const all = modules.flatMap((m) => proofs(m.src).map((p) => ({ ...p, module: m.path,
@@ -223,15 +241,18 @@ export function taclets(modules) {
   for (const p of all) {
     const at = files.get(p.id[1])?.proofs;
     if (!at) stray.push(fault(`no Report.lean: ${p.module} ${p.full}`));
-    else if (at.has(p.full)) stray.push(fault(`proved twice: ${p.full} in ${at.get(p.full).module} and ${p.module}`));
-    else at.set(p.full, { ...p, f: p.id[2], ...judge(p, p.module === `${p.id[1]}/Refuted.lean`), theorem: p.kind });
+    else {
+      const c = judge(p, p.module === `${p.id[1]}/Refuted.lean`);
+      if (!at.has(p.full)) at.set(p.full, { ...p, f: p.id[2], ...c, theorem: p.kind });
+      else stray.push(fault(`proved twice: ${p.full} in ${at.get(p.full).module} and ${p.module}` +
+        (c.kind === "manual" ? `, there manual: ${clip(c.why)}` : "")));
+    }
   }
   const zero = { auto: 0, budget: 0, manual: 0, refuted: 0, refutedManual: 0, pending: 0, settled: 0, settledManual: 0 };
   const total = { ...zero };
   const show = (n) => `${n.auto} automatic, ${n.budget} with a step budget, ${n.manual} manual; ` +
     `${n.refuted} refuted${n.refutedManual ? ` (${n.refutedManual} manual)` : ""}; ` +
     `${n.pending} pending${n.settled ? ` in the pin (${n.settled} settled outside it, ${n.settledManual} manual)` : ""}`;
-  const clip = (w) => (w.length > 100 ? `${w.slice(0, 98)}…\`` : w);
   for (const [file, { report, proofs: ps }] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const pin = pinOf(report, file);
     const pending = new Map((pin?.pending ?? []).map((f) => [f, null]));
