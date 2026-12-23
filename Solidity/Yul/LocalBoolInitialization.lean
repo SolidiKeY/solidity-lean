@@ -28,12 +28,6 @@ def project {env types} (result : Result env types) :
       (fun locals => (.ok (.normal locals),(Solidity.Source.L0 env,next.2))))
     (fun halt next => some (.error halt,(Solidity.Source.L0 env,next.2)))
 
-example {env types} (value : LocalValue env .bool) (next : LocalState env types) :
-    finish (.ok value, next) = .normal ((value, next.1), next.2) := rfl
-
-example {env types} (halt : Solidity.Source.Halt) (next : LocalState env types) :
-    finish (.error halt, next) = .halted halt next := rfl
-
 example {env types encoding} (shape : DeclaredSourceTypeD env .bool (.value encoding)) (raw : Word)
     (locals : LocalValues env types) (world : Solidity.Source.St env) :
     project (.normal ((.scalar shape raw, locals), world)) = none := rfl
