@@ -77,9 +77,10 @@ def dispatchTree (tag : RawExpr) (as : List RawExpr) (dst : String) (fail : RawS
     [.assign (.name dst) (.call g as)] [rest]) fail
 
 /-- **The inequalities of the call tail** for a potential `p`, one field per
-kind of request, always against the requesting call at the same scope. Each
-quantifies over every callee name, not only those whose route makes the
-request, so a rank that separates the routes is asked slightly more than needed. -/
+kind of request, always against the requesting call at the same scope.
+`argument`, `callRet`, `lateCopy` and the struct fields quantify over every
+callee name, not only those whose route makes the request, so a rank that
+separates the routes is asked slightly more than needed. -/
 structure CallTailBounds (C : Contract) (R : RawExpr → RawExpr → Prop)
     (p : Call → ElabScope → Nat) : Prop where
   /-- Hoisting an argument: conversions, declared calls, a `.push` receiver. -/
