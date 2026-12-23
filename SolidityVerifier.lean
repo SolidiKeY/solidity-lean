@@ -93,6 +93,7 @@ import Solidity.Correctness.Elab.KnotStable.StmtReceiverPushConditional
 import Solidity.Correctness.Elab.KnotStable.StmtTryConditional
 import Solidity.Correctness.Panic.Main
 import Solidity.Correctness.Panic.SessionFrame
+import Solidity.Correctness.Panic.SessionLaw
 import Solidity.Counterexamples.DiamondTry
 import Solidity.Docs.ProseRatio
 import Solidity.Finish.Verifier
@@ -178,7 +179,7 @@ import Solidity.Goals.CounterexamplesReplayed
 import Solidity.Goals.DifferentialAgreement
 import Solidity.Goals.DocHistoryPurged
 import Solidity.Goals.EditorFeatures
-import Solidity.Goals.EditorFeaturesProposal
+import Solidity.Goals.EditorFeaturesProposalV2
 import Solidity.Goals.EndCleanup
 import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
