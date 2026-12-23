@@ -132,32 +132,20 @@ macro "decreases_measure " C:ident D:ident f:str hg:ident : tactic => `(tactic|
 
 /-! ## The command -/
 
-/-- What `decreases_group` writes of the group of `f`, quoted at the contract
-`c`: the call graph, the group, its bound, and of `f` its `ps`, `rs`,
-`requires`, `ensures` and `measure`. -/
-def quoteMember [FreshNames] (C : Contract) (c : Expr) (D : List Clause) (f : String) :
-    Except String (Graph × List String × List Nat × List Expr) := do
-  let M ← (translate C D f).mapError Error.toStr
-  let ⟨ps, rs, req, ens⟩ ← recSpecContract C f
-  let fs := group (graph C).calls f
-  let rec list : {n : Nat} → NatTuple n → List Nat
-    | 0, _ => [] | _ + 1, b => b.1 :: list b.2
-  return (graph C, fs, list (groupBound (tuplesOf D fs) M.clause.tuple.length),
-    [toExpr ps, toExpr rs, Fml.quote c req, Fml.quote c ens,
-      M.metrics.quote c (toExpr M.ctx.toNCtx.ctx)])
-
-/-- `quoteMember` of each function of `gs`, evaluated. -/
-unsafe def evalMembers (c D : Lean.Name) (gs : Array (TSyntax `str)) :
-    TermElabM (Array (Graph × List String × List Nat × List Expr)) :=
-  gs.mapM fun g => do
-    let e ← Term.elabTerm
-      (← `(quoteMember $(mkCIdent c) (mkConst $(quote c)) $(mkCIdent D) $g)) none
-    Term.synthesizeSyntheticMVarsNoPostponing
-    let e ← instantiateMVars e
-    match ← evalExpr (Except String (Graph × List String × List Nat × List Expr))
-      (← inferType e) e with
-    | .ok r => return r
-    | .error m => throwErrorAt g m
+/-- What `decreases_group` writes of the function `f` of the group `fs`, quoted
+at the contract `c`, as the arguments of one application: `ps`, `rs`,
+`requires`, `ensures`, `measure`, and the group's bound. -/
+def quoteMember [FreshNames] (C : Contract) (c : Expr) (D : List Clause) (fs : List String)
+    (f : String) : TermElabM Expr := do
+  let M ← ofExcept (translate C D f)
+  let ⟨ps, rs, req, ens⟩ ← ofExcept (recSpecContract C f)
+  let whole := group (graph C).calls f
+  unless whole == fs do throwError "decreases_group: the recursive group of {f} is {whole}"
+  let rec bounds : {n : Nat} → NatTuple n → List Expr
+    | 0, _ => [] | _ + 1, b => mkRawNatLit b.1 :: bounds b.2
+  return mkAppN (mkConst ``Reads) <| #[toExpr ps, toExpr rs, Fml.quote c req,
+    Fml.quote c ens, M.metrics.quote c (toExpr M.ctx.toNCtx.ctx)] ++
+    bounds (groupBound (tuplesOf D fs) M.clause.tuple.length)
 
 /-- `decreases_group F := P D ["f" ↦ i, …]`: see the module's docstring.  The
 functions are in declaration order, and their indices are patterns that cover
@@ -166,7 +154,7 @@ syntax (name := decreasesGroup) (docComment)? "decreases_group " ident " := " id
   " [" (str " ↦ " term),* "]" : command
 
 open Command in
-@[command_elab decreasesGroup] unsafe def elabDecreasesGroup : CommandElab := fun stx => do
+@[command_elab decreasesGroup] def elabDecreasesGroup : CommandElab := fun stx => do
   let `($[$doc?:docComment]? decreases_group $F := $P $D [$[$gs ↦ $is],*]) := stx
     | throwUnsupportedSyntax
   let gs : Array (TSyntax `str) := gs.map (⟨·.raw⟩)
@@ -176,10 +164,11 @@ open Command in
   let info ← getConstInfo P'
   let some c := (info.type.getArg! 0).constName?
     | throwErrorAt P "decreases_group: {P'} is no program of a named contract"
-  let members ← liftTermElabM <| evalMembers c D' gs
-  let some (G, group, bound, _) := members[0]?
-    | throwErrorAt F "decreases_group: a group has a function"
-  unless group == fs do throwErrorAt F "decreases_group: the recursive group of {fs[0]!} is {group}"
+  if fs.isEmpty then throwErrorAt F "decreases_group: a group has a function"
+  let members ← liftTermElabM <| Term.withoutErrToSorry <| gs.mapM fun g => do
+    let member ← `(quoteMember $(mkCIdent c) (mkConst $(quote c)) $(mkCIdent D') $(quote fs) $g)
+    return (← Term.elabTerm (← `(by_elab $member:term)) none).getAppArgs
+  let bound := members[0]!.toList.drop 5 |>.filterMap (·.rawNatLit?)
   let cases (ts : Array Term) : TermElabM Term := `(fun $[| $is => $ts]*)
   -- a field all functions share is constant, so that it reduces at any index
   let family (ts : Array Term) (same : Bool) : TermElabM Term :=
@@ -200,7 +189,7 @@ open Command in
     let type := mkApp3 (mkConst ``RecGroup) (mkConst c) ι (toExpr bound.length)
     define F' false type do
       let quoted (k : Nat) : TermElabM Term := do
-        let es := members.map fun m => m.2.2.2[k]!
+        let es := members.map (·[k]!)
         family (← es.mapM Term.exprToSyntax) (es.all (· == es[0]!))
       let bodies ← family (← gs.mapM fun g => `(rec_frame% $P $g:str [$[$gs:str ↦ $is],*]))
         (fs.length == 1)
@@ -222,7 +211,8 @@ open Command in
   let proofs (tac : TSyntax `str → CommandElabM (TSyntax `tactic)) : CommandElabM Term := do
     let ts ← gs.mapM fun g => do `(by $(← tac g):tactic)
     liftTermElabM <| cases ts
-  elabCommand <| ← `(theorem $g : graph $C = ⟨$(quote G.calls), $(quote G.unreadable)⟩ := by
+  elabCommand <| ← `(theorem $g : graph $C =
+      ⟨by_elab return toExpr (graph $C).calls, by_elab return toExpr (graph $C).unreadable⟩ := by
     decreases_graph $C)
   elabCommand <| ← `(theorem $(id "reads") : Reads $C $D $F $name where
     group := $(← proofs fun _ => `(tactic| (rw [$g:ident]; decide +kernel)))
