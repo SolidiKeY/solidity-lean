@@ -7,6 +7,7 @@ import Solidity.AST
 import Solidity.AuditData.RegenerationSound
 import Solidity.Automation.Certificate.Basic
 import Solidity.Automation.Certificate.Sound
+import Solidity.Automation.Certificate.TrackedRead
 import Solidity.Automation.H28.Chain
 import Solidity.Automation.H28.Context
 import Solidity.Automation.H28.Prove
@@ -2233,6 +2234,9 @@ import Solidity.Correctness.Elab.KnotStable.HoistBytesTupleIndexRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCallArgumentsConditional
 import Solidity.Correctness.Elab.KnotStable.HoistCallAssembly
 import Solidity.Correctness.Elab.KnotStable.HoistCallResultConditional
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Bounds
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Operands
+import Solidity.Correctness.Elab.KnotStable.HoistCallTailDecreases.Traces
 import Solidity.Correctness.Elab.KnotStable.HoistCallValueRefusal
 import Solidity.Correctness.Elab.KnotStable.HoistCompoundAssignmentEntry
 import Solidity.Correctness.Elab.KnotStable.HoistConditional
@@ -3585,6 +3589,7 @@ import Solidity.Goals.Pins.Stable.ProseRatioRuleSound
 import Solidity.Goals.Pins.Stable.Taclets
 import Solidity.Goals.Pins.Stable.Total
 import Solidity.Goals.Pins.Stable.TrustedSurfaceClosed
+import Solidity.Goals.Pins.Stable.Verifier
 import Solidity.Goals.Pins.Stable.YulAcceptedCompilesWithArtifact
 import Solidity.Goals.Plan
 import Solidity.Goals.Playground
