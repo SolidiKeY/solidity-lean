@@ -218,7 +218,7 @@ import Solidity.Examples.IntrinsicSession.Step
 import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
-import Solidity.Examples.LabelledOld.Meaning
+import Solidity.Examples.LabelledOld.Refusals
 import Solidity.Examples.LeanInventory.Sound
 import Solidity.Examples.LexDiamond
 import Solidity.Examples.LexTermSize
