@@ -2109,6 +2109,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecCollections.Definedness
 import Solidity.Calculus.SpecCollections.Eval
 import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecCollections.Print
@@ -4676,6 +4677,7 @@ import Solidity.Taclets.Loops.LoopRun
 import Solidity.Taclets.Loops.Refuted
 import Solidity.Taclets.Loops.RefutedLong
 import Solidity.Taclets.Loops.Report
+import Solidity.Taclets.Loops.Settled
 import Solidity.Taclets.Memory.Derived1
 import Solidity.Taclets.Memory.Derived2
 import Solidity.Taclets.Memory.Derived3
@@ -4829,10 +4831,14 @@ import Solidity.Tools.ProofTree
 import Solidity.Tools.QueryArithmetic
 import Solidity.Tools.RefuteFirst.All
 import Solidity.Tools.RefuteFirst.Core
+import Solidity.Tools.RefuteFirst.Elab
 import Solidity.Tools.RefuteFirst.Gen
+import Solidity.Tools.RefuteFirst.GenSyntax
 import Solidity.Tools.RefuteFirst.GenTest
 import Solidity.Tools.RefuteFirst.SelfTest
 import Solidity.Tools.RefuteFirst.Statement
+import Solidity.Tools.RefuteFirst.SyntaxTest
+import Solidity.Tools.RefuteFirst.Taclets
 import Solidity.Tools.Run
 import Solidity.Tools.Show
 import Solidity.Tools.SmtRefute.Leaf
