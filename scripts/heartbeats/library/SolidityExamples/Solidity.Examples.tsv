@@ -228,12 +228,12 @@ DecisionFixedArrayPath	1373
 DecisionFixedArrayStorage	1916
 DecisionGapArrayNegatives	125656
 DecisionGapBinderChecks	106084
-DecisionGapBlockChecks	109850
+DecisionGapBlockChecks	86404	c06a57018b78f631
 DecisionGapCensus	1554
 DecisionGapData	920
 DecisionGapKIntResidue	5897
 DecisionGapLiteralChecks	95202
-DecisionGapMembershipChecks	89473
+DecisionGapMembershipChecks	2067	c06a57018b78f631
 DecisionGapModularChecks	99965
 DecisionGapOperators	295133
 DecisionGapPartialOrFloor	122322
