@@ -31,7 +31,7 @@ theorem ledgerWriteOk_valid : Fml.Valid ledgerWriteOk := by
   · rw [Semantics.lookupBy_setBy_self, Option.getD_some]; omega
 
 /-- The verdict, from validity by `decideLeaf_proved_iff`: the interpreter
-took about two minutes to compute it (`docs/audits/build-speed.md`, F4). -/
+took 115 s to compute it (2026-12-23; finding F4 of `docs/audits/build-speed.md`). -/
 theorem ledgerWriteOk_verdict : verdict ledgerWriteOk = "proved" := by
   have h : decideGoal ledgerWriteOk = .proved :=
     (if_neg Bool.false_ne_true).trans (ledgerWriteOk_iff.mpr ledgerWriteOk_valid)

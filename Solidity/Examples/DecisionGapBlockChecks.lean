@@ -47,7 +47,7 @@ theorem gapPartialGuard_valid : Fml.Valid gapPartialGuard := by
   rw [PrimTy.ofInt?, dif_pos hr, Option.bind_some, decide_eq_true (by omega : (1 : Int) < x.1 - 1)]
 
 /-- The verdict, from validity by `decideLeaf_proved_iff`: the interpreter
-took about a minute to compute it (`docs/audits/build-speed.md`, F4). -/
+took 56 s to compute it (2026-12-23; finding F4 of `docs/audits/build-speed.md`). -/
 theorem gapPartialGuard_verdict : verdict gapPartialGuard = "proved" := by
   have h : decideGoal gapPartialGuard = .proved :=
     (if_neg Bool.false_ne_true).trans
