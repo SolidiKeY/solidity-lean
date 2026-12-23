@@ -37,7 +37,7 @@ import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
 import Solidity.Calculus.LabelledOld.Entry
 import Solidity.Calculus.LabelledOld.Paths
-import Solidity.Calculus.LabelledOld.Simulation
+import Solidity.Calculus.LabelledOld.Sound
 import Solidity.Calculus.LabelledOld.Syntax
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
@@ -238,7 +238,9 @@ import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.QuoteMemoV2
+import Solidity.Taclets.Remaining.DynamicCube.PushNested
 import Solidity.Taclets.Remaining.DynamicCube.SharedRows
+import Solidity.Taclets.Remaining.DynamicCube.StorageToMemory
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
 import Solidity.Theory.CallerModel.Static
