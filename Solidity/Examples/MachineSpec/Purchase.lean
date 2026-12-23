@@ -5,7 +5,7 @@ import Solidity.Examples.Benchmark.Purchase
 # Purchase as a state machine
 
 The port `Examples/Benchmark/Purchase.lean` with its states as clause data, the
-obligations of the generated clauses, and what of the port's theorems they imply.
+obligations of the generated clauses, and which of the port's state clauses they imply.
 
 The port writes no clause in the contract: its specifications are theorems. It
 has no invariant, so no fact that holds in a state, and the machine has no `in`
@@ -26,8 +26,8 @@ def Base : Contract :=
 
 /-- There is no hand-written clause to remove. -/
 example : (Port.inv.length, (Port.funs.map (·.2) ++ Port.ctor.toList).map fun d =>
-    (d.spec.requires.length, d.spec.ensures.length)) =
-    (0, [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0)]) := rfl
+    (d.spec.requires.length, d.spec.ensures.length, d.spec.assignable.isSome)) =
+    (0, List.replicate 5 (0, 0, false)) := rfl
 
 /-- Its machine: `State` starts at `Created`, its first member. -/
 def purchase : Machine where
@@ -112,11 +112,15 @@ theorem refundSeller_spec : ⊢ spec[Specified]{refundSeller} := by
 
 /-! ## Against the hand-written specifications
 
-The port's theorem of each function assumes `state == S` before the call and
-ensures `state == T` after it. The generated clause implies both, the first as
-`\old(state) == S`. -/
+Of the state, the port's theorem of each function assumes `state == S` before the
+call and ensures `state == T` after it. The generated clause implies the second,
+and `\old(state) == S` in place of the first: a call that returns began in `S`.
+The clauses are compared one by one; the port's theorems are not derived. Their
+premises on `msgSender` and `msgValue` say nothing of the state, and the
+obligations above do without them. -/
 
-/-- The clause `e` as an `ensures` is compiled, with `\old`'s snapshot in scope. -/
+/-- The clause `e` as an `ensures` is compiled, with `\old`'s snapshot in scope
+(which the constructor's clause does not read). -/
 def post (e : SpecExpr) : Except String (Fml Specified [.old]) := do
   let φ ← e.fml Specified { storage := .storage, ensures := true, locals := [], result := none }
   φ [(oldVar, .old)]
@@ -177,8 +181,8 @@ theorem refundSeller_pre :
 
 /-! ### Not implied
 
-What the port ensures of `buyer`, `seller` and `value` is no fact of a state, so
-it stays an ordinary clause. -/
+What the port ensures of `buyer`, `seller` and `value` the machine cannot say:
+it needs an ordinary `ensures`, and until then stays in the port's theorems. -/
 
 private theorem not_implies {e hand : SpecExpr} {φ ψ : Fml Specified [.old]} (hφ : post e = .ok φ)
     (hψ : post hand = .ok ψ) (σ : State Specified [.old]) (h : holds σ φ) (n : ¬ holds σ ψ) :
