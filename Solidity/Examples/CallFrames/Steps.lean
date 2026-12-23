@@ -83,13 +83,22 @@ theorem addTotal {ps Γ : Ctx} {σ₀ : State Book ps} {σ : State Book Γ} {α 
   obtain ⟨_, _, h⟩ := tbind_ok_inv h
   exact flowO_store hs ha .add (.root "total" rfl) rfl h
 
-/-- `add(v);` with the body `total += w;` writes `total`. -/
-theorem call_keeps (f : Name) (x : Var) : Keeps totalOnly (.call f (.snoc .nil .uint x v) .none
-    (.cons (.opAssign .add rfl rfl (.root "total" rfl) (.simple (.local .here))) .nil)) := by
-  refine fun σ _ h => (call_sound (σ₀ := σ) (A := totalOnly.syms) ⟨rfl, rfl⟩ (.self σ) _ .none _
-    rfl (fun hs ha hb => ?_) h).1
-  obtain ⟨o, ho, hb⟩ := tbind_ok_inv hb
-  cases hb
-  exact addTotal hs ha _ ho
+/-- The body `total += w;` of a function `add(uint w)`. -/
+def addBody : Prog Book ([] ++ [.val .uint]) [.val .uint] :=
+  .cons (.opAssign .add rfl rfl (.root "total" rfl) (.simple (.local .here))) .nil
+
+/-- `add(v);` writes `total`. -/
+theorem call_keeps (f : Name) (x : Var) :
+    Keeps totalOnly (.call f (.snoc .nil .uint x v) .none addBody) := by
+  intro σ o h
+  refine (call_sound (A := totalOnly.syms) (β := (some (.local .here), ())) ⟨rfl, rfl⟩ (.self σ)
+    (.snoc .nil .uint x v) .none addBody rfl (fun {τ o} hs ha hb => ?_) h).1
+  change TRun.seq _ TRun.nil τ = .ok o at hb
+  unfold TRun.seq at hb
+  split at hb
+  · rename_i ho
+    cases hb
+    exact addTotal hs ha _ ho
+  · cases hb
 
 end Solidity.Examples.CallFrames.Steps
