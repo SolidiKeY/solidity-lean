@@ -401,7 +401,8 @@ def testDirectObligation (N : Lean.Name) (r : ImportRow)
       let value := mkApp2 (mkConst ``directResult) C (← Symex.evaluable φ)
       -- Only a throwaway executable returning JSON is compiled here. No
       -- theorem is added, and evalExpr restores the temporary environment.
-      let result ← U01Telemetry.withPhase "native-check" <| withOptions (debug.skipKernelTC.set · true) <|
+      let result ← withOptions (debug.skipKernelTC.set · true) <|
+        U01Telemetry.withPhase "native-check" <|
         unsafe Meta.evalExpr Json (mkConst ``Json) value
       benchmarkEnd "direct-executable" r.name executableStart
       let status ← Lean.ofExcept (result.getObjValAs? String "status")
