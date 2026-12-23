@@ -158,9 +158,10 @@ Solidity.Correctness.IntrinsicSession: EnvironmentProjection Main Run Spec Step 
 Solidity.Correctness.IntrinsicSession.Laws: Boundary Common Frames Structure
 Solidity.Correctness.IntrinsicSession.Laws.Frames: Steps
 Solidity.Correctness.IntrinsicSession.Storage: Complete Control Frames Fuel Program Session
-Solidity.Correctness.Panic: Capture Dispatch Main Provenance SessionFrame
+Solidity.Correctness.Panic: Capture Dispatch Main Provenance SessionFrame SessionLaw
 Solidity.Correctness.Panic.Guards: Arith State
 Solidity.Correctness.Panic.Provenance: Control Eval Updates
+Solidity.Correctness.Panic.SessionLaw: Transaction
 Solidity.Counterexamples: DiamondTry
 Solidity.Docs: HistoryPurged ProseRatio
 Solidity.Docs.HistoryPurged: Corpus
@@ -220,7 +221,7 @@ Solidity.Examples.LeanInventory: Sound
 Solidity.Examples.LoopFrames: Footprints Keeps Locations Places Runs
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
 Solidity.Examples.Lowering.Total: CaptureRationalExecution
-Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame Source
+Solidity.Examples.Panic: Capture Eval GuardsArith GuardsState Origins ProvenanceControl ProvenanceEval ProvenanceUpdates Result SessionFrame SessionLaw Source
 Solidity.Examples.RedTeam.Backend: ShortErrorData
 Solidity.Examples.RedTeam.Calculus: DiamondRecursion NotationAndPrecedence NotationHiddenBinder NotationInternalMsgValue NotationNarrowSpec NotationUndefinedEq NotationUpdateBox PreconditionsNested SpecInvariantNoCtor SpecOldBalance SpecOverload SpecReturnShadow StmtAssignableDangling TermsHaltingIndex TermsWtSymbol
 Solidity.Examples.RedTeam.Frontend: AttachedCallLegacy ConstantWrapViaIR FallbackInvariant ForcedBalanceInvariant IndexedEmitLegacy NamedArgsViaIR QuotedInvariant

@@ -1,0 +1,12 @@
+{
+ "Solidity/Correctness/Panic/SessionLaw.lean:Solidity.Correctness.Panic.SessionLaw.transact_call_commits": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Correctness/Panic/SessionLaw.lean:Solidity.Correctness.Panic.SessionLaw.transact_call_outcome": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
