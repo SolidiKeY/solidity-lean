@@ -410,32 +410,9 @@
     "input": "Solidity/Examples/Benchmark/Algorithms/LeafKit.lean",
     "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
     "inputSha256": "42994f61d91e5ac6fbf8824998af0c89f7b006f27d52a0772eaed59be06e1643",
-    "fixture": null,
-    "fixtureSha256": null,
-    "kind": "unresolved",
-    "openQuestion": "DP3-Q8",
-    "recordedAnswer": "H9821 (DP3-Q8, option B): not accepted as having no editor workload. An authentic physical Solidity input with a correspondence to this module is required; none has been supplied, so the entry stays unfinished. No exclusion, fabricated input or synthetic fixture.",
-    "source": {
-      "revision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
-      "path": "Solidity/Examples/Benchmark/Algorithms/LeafKit.lean",
-      "sha256": "42994f61d91e5ac6fbf8824998af0c89f7b006f27d52a0772eaed59be06e1643"
-    },
-    "provenance": [
-      {
-        "kind": "local-module-narrative",
-        "text": "# Hand-closed loop leaves of the algorithm benchmarks\n\n`sol_prove` walks an annotated loop and leaves its initialization, step and\nexit sequents as leaves.  Where `sol_close` runs past the declaration's\nheartbeats on such a leaf, the benchmark closes it by hand, one declaration\nper leaf: a `\u2026Leaves` definition runs the walk once and hands back each open\nleaf as a `Prop` (a `PSigma` of the leaf statements and the proof of the\nspecification from them), and each leaf lemma opens it with `algo_leaf`\n(the first passes of `sol_close_quantified`, read off\n`Calculus/CloseScoped/Steps.lean`) and finishes it in plain Lean.  Nothing\nhere changes a closer or raises a limit."
-      }
-    ],
-    "transformations": [],
-    "sourceCorrespondence": {
-      "contractDefinitions": [],
-      "scope": "Local Benchmark DSL adaptation, not upstream repository or textbook source bytes",
-      "unresolvedReason": "Lean-only tactic and theorem helper (algo_leaf and integer witness lemmas); no contract or executable Solidity program is present. No synthetic contract is invented to stand in for the required input."
-    },
-    "originalEquivalence": {
-      "status": "UNVERIFIABLE",
-      "reason": "No authentic physical input can be derived (H9821, DP3-Q8 option B): LeafKit.lean at inputRevision b8cea4f11a575cd9433973d2df2e58e7970da583 (sha256 42994f61d91e5ac6fbf8824998af0c89f7b006f27d52a0772eaed59be06e1643) contains no Solidity text. Its 52 lines are Lean imports (1-4), a module doc comment (6-18), the algo_leaf tactic macro (23-33) and the Lean theorems uint_witness, uint_nonneg and int_witness (36-50); corpus.cjs solidityBlocks returns no block for it. There is no Solidity construct to map, so no fixture or correspondence file is written and no input is invented."
-    }
+    "kind": "excluded",
+    "decision": "H12463",
+    "reason": "Proof-helper module with no Solidity text, so there is no editor input to measure (H12463, DP3-Q8-LEAFKIT option C; supersedes H9821 for this module). Its 52 lines are Lean imports (1-4), a module doc comment (6-18), the algo_leaf tactic macro (23-33) and the Lean theorems uint_witness, uint_nonneg and int_witness (36-50)."
   },
   {
     "input": "Solidity/Examples/Benchmark/Algorithms/LinearSearch.lean",
