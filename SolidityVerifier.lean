@@ -54,7 +54,7 @@ import Solidity.Calculus.Sequents
 import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
-import Solidity.Calculus.SpecCollections.Term
+import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecUnbounded
