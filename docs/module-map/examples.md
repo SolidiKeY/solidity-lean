@@ -364,6 +364,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/TotalRecursion/Refused.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Walk.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
 | `Examples/TotalRecursion/Mutual.lean` | [dv3-recursive-decreases.md](examples.d/dv3-recursive-decreases.md) |  |
+| `Examples/SpecCollections/Eval.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Notation.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Print.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/SpecCollections/Symbols.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
@@ -371,11 +372,11 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/SpecCollections/Values.lean` | [dv7-spec-collections.md](examples.d/dv7-spec-collections.md) |  |
 | `Examples/ExecutableGoalBinding.lean` | [executable-goal-binding.md](examples.d/executable-goal-binding.md) |  |
 | `Examples/ExecutableRequestData.lean` | [executable-request-data.md](examples.d/executable-request-data.md) |  |
-| `Examples/Benchmark/LeafExport/WalletOk.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
-| `Examples/Benchmark/LeafExport/WalletRefundNoSub.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
-| `Examples/Benchmark/LeafExport/AccessRestriction.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
-| `Examples/Benchmark/LeafExport/ERC20.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
-| `Examples/Benchmark/LeafExport/RoleMint.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
+| `Examples/BenchmarkCorpus/LeafExport/WalletOk.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
+| `Examples/BenchmarkCorpus/LeafExport/WalletRefundNoSub.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
+| `Examples/BenchmarkCorpus/LeafExport/AccessRestriction.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
+| `Examples/BenchmarkCorpus/LeafExport/ERC20.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
+| `Examples/BenchmarkCorpus/LeafExport/RoleMint.lean` | [leaf-export-controls.md](examples.d/leaf-export-controls.md) |  |
 | `Examples/Tactics/OpenLoops/RowsNine.lean` | [native-browser-h109.md](examples.d/native-browser-h109.md) |  |
 | `Examples/Calculus/PortedMemory.lean` | [ported-memory-controls.md](examples.d/ported-memory-controls.md) |  |
 | `Examples/Calculus/PortedStorage.lean` | [ported-storage-controls.md](examples.d/ported-storage-controls.md) |  |

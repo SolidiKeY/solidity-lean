@@ -22,7 +22,7 @@ a diamond rejects for every other revert.  `docs/solc-alignment.md` ("Exhaustion
 both modalities accept model exhaustion; this is its consequence for plain source recursion: a
 proof of termination, with any postcondition, for a function that never returns.
 
-**Suggested fix** (it revisits decision 15). Keep the recursion bound out of the diamond (a halt of its own
+**Suggested fix.** Keep the recursion bound out of the diamond (a halt of its own
 for `Prog.recBase`, accepted by the box only), and ask the diamond's recursive contract for a
 `decreases` measure, as the loop rule asks for a variant (`Calculus/LexVariant.lean`). -/
 
