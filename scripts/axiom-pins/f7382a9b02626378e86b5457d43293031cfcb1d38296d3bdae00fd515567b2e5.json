@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/GhostErasure.lean:Solidity.GhostState.ghost_erasure": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
