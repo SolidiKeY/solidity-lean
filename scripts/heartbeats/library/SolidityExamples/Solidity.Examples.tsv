@@ -355,11 +355,15 @@ Finish.VerifierAssembly	11066	c06a57018b78f631
 FixedArrayFloor	2426
 FixedArrayRoot	2235
 Frontend.AdditionalConstructorInitializationV1	40772	c06a57018b78f631
+FrontendValidation.ConstValTotal	44227	c06a57018b78f631
 GhostState.History	26833	c06a57018b78f631
 GhostState.Rules	1074	c06a57018b78f631
 GhostState.Run	4239	c06a57018b78f631
 GhostState.Source	1723	c06a57018b78f631
 GhostState.Syntax	2554	c06a57018b78f631
+GoalPins.Check	3229	c06a57018b78f631
+GoalPins.EncodeTerms	1396	c06a57018b78f631
+GoalPins.Probe	82035	c06a57018b78f631
 Goals	84410	c06a57018b78f631
 Goals.AgentServerAgrees	1008
 Goals.AuditData	785
@@ -386,7 +390,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	47193	c06a57018b78f631
+Goals.OffCriticalPath	47306	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -411,9 +415,9 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13541	c06a57018b78f631
+Goals.VerifierPackageIndependent	13550	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
-GovernanceLeaves.ModelLeaves	760857
+GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
 IntrinsicStorage.Preimages.Ops	1765
@@ -577,6 +581,7 @@ Panic.ProvenanceControl	1280	c06a57018b78f631
 Panic.ProvenanceEval	1961	c06a57018b78f631
 Panic.ProvenanceUpdates	6896	c06a57018b78f631
 Panic.Result	2578	c06a57018b78f631
+Panic.SessionFrame	16229	c06a57018b78f631
 Panic.Source	15548	c06a57018b78f631
 ParameterReduction	172381
 Preconditions	29253
@@ -630,8 +635,8 @@ RedTeam.Typing.BytesIntMix	1459	c06a57018b78f631
 RedTeam.Typing.EnumConversions	1626	c06a57018b78f631
 RedTeam.Typing.Mutability	1508	c06a57018b78f631
 Reentrancy.Locked	94007	c06a57018b78f631
-Reentrancy.NoLock	5073
-Reentrancy.Position	8243
+Reentrancy.NoLock	5072	c06a57018b78f631
+Reentrancy.Position	8233	c06a57018b78f631
 Roadmap.V16.AbiEntryConsumer	945
 Roadmap.V16.CalculusConsumer	2220
 Roadmap.V16.CallbackConsumers	688
@@ -676,6 +681,7 @@ Source.DispatchTraversal	33081	c06a57018b78f631
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
+SpecCollections.Definedness	4692	c06a57018b78f631
 SpecCollections.Eval	4286	c06a57018b78f631
 SpecCollections.Notation	21305	c06a57018b78f631
 SpecCollections.Print	28954	c06a57018b78f631
