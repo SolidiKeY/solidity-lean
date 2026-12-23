@@ -2109,6 +2109,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecCollections.Definedness
 import Solidity.Calculus.SpecCollections.Eval
 import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecCollections.Print
@@ -2215,6 +2216,7 @@ import Solidity.Correctness.Elab.KnotEdges
 import Solidity.Correctness.Elab.KnotLaws.Fix
 import Solidity.Correctness.Elab.KnotLaws.Induction
 import Solidity.Correctness.Elab.KnotLaws.Names
+import Solidity.Correctness.Elab.KnotStable.Assembly
 import Solidity.Correctness.Elab.KnotStable.CallArmConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional
 import Solidity.Correctness.Elab.KnotStable.CallDispatchConditional.Checks
@@ -2773,6 +2775,8 @@ import Solidity.Correctness.Panic.Provenance.Control
 import Solidity.Correctness.Panic.Provenance.Eval
 import Solidity.Correctness.Panic.Provenance.Updates
 import Solidity.Correctness.Panic.SessionFrame
+import Solidity.Correctness.Panic.SessionLaw
+import Solidity.Correctness.Panic.SessionLaw.Transaction
 import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Sim.Lang
 import Solidity.Correctness.Sim.Observation
@@ -3529,6 +3533,7 @@ import Solidity.Goals.DocHistoryPurged
 import Solidity.Goals.DocLintClean
 import Solidity.Goals.EditorFeatures
 import Solidity.Goals.EditorFeaturesProposal
+import Solidity.Goals.EditorFeaturesProposalV2
 import Solidity.Goals.ElabKernelTotalV2
 import Solidity.Goals.ElabTotal
 import Solidity.Goals.EndCleanup
@@ -4677,6 +4682,7 @@ import Solidity.Taclets.Loops.LoopRun
 import Solidity.Taclets.Loops.Refuted
 import Solidity.Taclets.Loops.RefutedLong
 import Solidity.Taclets.Loops.Report
+import Solidity.Taclets.Loops.Settled
 import Solidity.Taclets.Memory.Derived1
 import Solidity.Taclets.Memory.Derived2
 import Solidity.Taclets.Memory.Derived3

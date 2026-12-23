@@ -25,7 +25,7 @@ const {RpcPeer}=require('../../src/rpc.cjs');
 const {WorkerPool,fingerprint}=require('../../src/worker-pool.cjs');
 const language=require('../../src/language-services.cjs');
 const {tokens}=require('../../src/solidity-text.cjs');
-const {loadManifest,validate,validateExclusions}=require('./corpus.cjs');
+const {lists,loadManifest,validate,validateExclusions}=require('./corpus.cjs');
 const {discoverWorkloads,selectWorkloads,bindWorkload}=require('./workloads.cjs');
 const {validateCounterexample}=require('../../src/counterexample.cjs');
 const {view,assertViewEvidence,assertWorkloadViewEvidence}=require('./view.cjs');
@@ -39,7 +39,7 @@ function sources(directory,suffix='.sol'){return fs.readdirSync(directory,{withF
 // on the exclusion list, which corpus.cjs checks here in every mode. A tree
 // without a corpus manifest has no list, so all of its modules are owed.
 function owedOriginals(repository,fixtureRoot){
-  const excluded=new Set(fs.existsSync(path.join(fixtureRoot,'corpus-manifest.json'))?validateExclusions(loadManifest(fixtureRoot),repository):[]);
+  const excluded=new Set(fs.existsSync(path.join(fixtureRoot,lists.accepted.manifest))?validateExclusions(loadManifest(fixtureRoot),repository):[]);
   return sources(path.join(repository,'Solidity/Examples/Benchmark'),'.lean').map(file=>path.relative(repository,file).split(path.sep).join('/')).filter(input=>!excluded.has(input));
 }
 // Stdout must say how much of the original corpus a passing run measured: a
