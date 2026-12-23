@@ -1730,6 +1730,8 @@ import Solidity.Calculus.CallFrames.Check
 import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFrames.Locals
+import Solidity.Calculus.CallFrames.Parting
+import Solidity.Calculus.CallFrames.Reads
 import Solidity.Calculus.CallFrames.ReadsStmts
 import Solidity.Calculus.CallFrames.Sound
 import Solidity.Calculus.CallFrames.Stmts
@@ -4725,10 +4727,16 @@ import Solidity.Taclets.Remaining.FixedMatrix.Dynamic
 import Solidity.Taclets.Remaining.FixedMatrix.Memory
 import Solidity.Taclets.Remaining.FixedMatrix.Step
 import Solidity.Taclets.Remaining.FixedMatrix.Storage
+import Solidity.Taclets.Remaining.LoopsDoWhile
+import Solidity.Taclets.Remaining.LoopsDoWhile.ConditionReadsBodyFlag
+import Solidity.Taclets.Remaining.LoopsDoWhile.FirstIteration
+import Solidity.Taclets.Remaining.LoopsDoWhile.Residual
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Leaves
 import Solidity.Taclets.Remaining.LoopsModifiers
 import Solidity.Taclets.Remaining.LoopsModifiers.Unwound
+import Solidity.Taclets.Remaining.LoopsReturn
+import Solidity.Taclets.Remaining.LoopsReturn.Instance
 import Solidity.Taclets.Remaining.LoopsSpecPrefix
 import Solidity.Taclets.Remaining.LoopsSpecPrefix.Read
 import Solidity.Taclets.Remaining.MemoryPending
