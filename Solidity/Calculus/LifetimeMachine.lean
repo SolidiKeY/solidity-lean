@@ -103,8 +103,10 @@ theorem Reads.of_wk {Γ : Ctx} {Q : Prog C [] []} {h : Thin [] Γ} {P P' : Prog 
 `lands` says what they are: `U` ends in the entered state `σ` (`World.enter_ok`:
 the world `s` with the payment credited) with the snapshots `snaps s tx σ`.
 Then `post`, read in the final state with those snapshots, is what `reflect` may
-use to relate `s` to the committed world. A `spec!{ f }` is read this way; where
-`f` is payable its update books the value itself, and `lands` is about that. -/
+use to relate `s` to the committed world. The `spec!{ f }` of a function with no
+parameter and no result has this shape if it reads `\old`. For a payable `f` its
+`oldNet` is `s.net`, before the payment, and `lands` is false for a zero payment
+by a sender the ledger does not list (it adds an entry `0`): exclude that by `F` or `allowCall`. -/
 theorem System.relates_of_snapshot_box {M : System C D A} {a : A} {F : World C → Prop}
     {R : World C → World C → Prop} {Γ : Ctx} {h : Thin [] Γ} {P : Prog C Γ Γ}
     (reads : Reads (M.call a) h P) {U : Upd C [] Γ} {pre : Fml C []} {post : Fml C Γ}
@@ -115,7 +117,7 @@ theorem System.relates_of_snapshot_box {M : System C D A} {a : A} {F : World C �
       ∃ g, U.Lands (start s tx σ) g (σ.withEnv (snaps s tx σ)))
     (entry : ∀ s tx σ, M.Enters s a tx σ → F s → holds (start s tx σ) pre)
     (reflect : ∀ s tx σ (o : Out C σ.H []), M.Enters s a tx σ → F s →
-      holds (o.st.withEnv (TEnv.wk o.ext Γ (snaps s tx σ))) post → R s (World.ofState o.st)) :
+      (M.call a).run σ = .ok o → holds (o.st.withEnv (TEnv.wk o.ext Γ (snaps s tx σ))) post → R s (World.ofState o.st)) :
     M.Relates a F R := by
   intro s tx t accepted allowed hF run
   obtain ⟨σ, o, en, ran, rfl⟩ := System.run_enters accepted allowed run
@@ -127,7 +129,7 @@ theorem System.relates_of_snapshot_box {M : System C D A} {a : A} {F : World C �
   change Modality.afterRunTR .box (holds · post) (Prog.runFrames _ P .nil) at hb
   rw [show Prog.runFrames (σ.withEnv (snaps s tx σ)) P .nil = .ok (o.st.lift h _) by
     unfold Prog.runFrames; rw [show Prog.run _ P = _ from hr]; rfl] at hb
-  refine reflect s tx σ o en hF ?_
+  refine reflect s tx σ o en hF ran ?_
   rw [← put_closed h o.st.env (TEnv.wk o.ext Γ (snaps s tx σ))]
   exact hb.1
 
@@ -142,12 +144,12 @@ theorem System.relates_of_entry_box {M : System C D A} {a : A} {F : World C → 
     (reads : Reads (M.call a) h P) {pre : Fml C []} {post : Fml C Olds}
     (proved : Fml.Valid (.imp pre (.upd .box snapOld (.modal .box P .nil post))))
     (entry : ∀ s tx σ, M.Enters s a tx σ → F s → holds σ pre)
-    (reflect : ∀ s tx σ (τ : State C []), M.Enters s a tx σ → F s →
-      holds (τ.withEnv (TEnv.olds (s.booked tx) (Storage.resetTransient s.storage) τ.env)) post →
-      R s (World.ofState τ)) : M.Relates a F R := by
+    (reflect : ∀ s tx σ (o : Out C σ.H []), M.Enters s a tx σ → F s → (M.call a).run σ = .ok o →
+      holds (o.st.withEnv (TEnv.olds (s.booked tx) (Storage.resetTransient s.storage) o.st.env))
+        post → R s (World.ofState o.st)) : M.Relates a F R := by
   refine relates_of_snapshot_box reads proved (fun _ _ σ => σ)
     (fun s tx _ => TEnv.olds (s.booked tx) (Storage.resetTransient s.storage) ())
-    (fun s tx σ en _ => ?_) entry fun s tx σ o => reflect s tx σ o.st
+    (fun s tx σ en _ => ?_) entry reflect
   obtain ⟨b, -, rfl⟩ := World.enter_ok en.entered
   exact ⟨_, Upd.lands_decl (Upd.lands_decl (Upd.lands_nil _) _ rfl) _ rfl⟩
 

@@ -7,7 +7,8 @@ import Solidity.Calculus.Closers
 
 `phase` is `0`, `1` or `2`. Each function has a hand-written postcondition over
 the entry snapshots; from them follow the machine's moves, that `phase` spells
-the abstract state in every reachable world, and that `done` is final.
+the abstract state in every reachable world, and that `done` is final. `Rushed` takes a
+transition that is not declared, and does not meet the same obligation.
 -/
 
 namespace Solidity.Examples.LifetimeMachine.Job
@@ -97,7 +98,7 @@ theorem relates (a : Action) : model.Relates a (fun w => Fact (abs w) w)
   cases a
   · refine System.relates_of_entry_box (.of_wk rfl fun _ => rfl) start_box
       (fun _ _ _ _ _ => trivial) ?_
-    intro s tx σ τ _ _ post
+    intro s tx σ ⟨τ, _⟩ _ _ _ post
     rw [kept] at post
     obtain ⟨st, _, _, _, _⟩ := s
     obtain ⟨st', _, _, _, _, _, _⟩ := τ
@@ -113,7 +114,7 @@ theorem relates (a : Action) : model.Relates a (fun w => Fact (abs w) w)
     · intro s tx σ en _
       obtain ⟨b, -, rfl⟩ := World.enter_ok en.entered
       exact ⟨phase_range _, congrArg some (Subtype.ext (en.unpaid rfl))⟩
-    · intro s tx σ o en _ post
+    · intro s tx σ o en _ _ post
       obtain ⟨b, -, rfl⟩ := World.enter_ok en.entered
       obtain ⟨⟨st', _, _, _, _, _, _⟩, _⟩ := o
       change
@@ -177,9 +178,59 @@ theorem to_done : ∃ t, Lifetime.Reachable model t ∧ abs t = .done ∧ t.bala
         (t := world ⟨1, rfl⟩ [(⟨1, rfl⟩, 7)] ⟨7, rfl⟩) ⟨rfl, Int.le_refl _, by decide⟩ trivial rfl))
       (.commit (a := .finish) (tx := tx) ⟨rfl, Int.le_refl _, by decide⟩ trivial rfl), rfl, rfl⟩
 
+/-! ## An undeclared transition -/
+
+/-- `Job` with `finish` missing its `require`: it also goes from `0` to `2`. -/
+def Rushed : Contract := contract!{
+  uint phase;
+  constructor() { phase = 0; }
+  function finish() public { phase = 2; }
+}
+
+def rushed : System Rushed Unit Unit where
+  deploy := fun _ => sol[Rushed]{ constructor(); }
+  call := fun _ => sol[Rushed]{ finish(); }
+
+private def at_ (n : PrimTy.uint.Denote) : World Rushed :=
+  ⟨.cons (.prim n) .nil, [], ⟨0, rfl⟩, ⟨9, rfl⟩, ⟨0, rfl⟩⟩
+
+/-- The committed call from `0` to `2`. -/
+theorem jumps : Step rushed (at_ ⟨0, rfl⟩) (.call () tx) (at_ ⟨2, rfl⟩) :=
+  .commit ⟨rfl, Int.le_refl _, by decide⟩ trivial rfl
+
+/-- `Job` declares no such move. -/
+theorem undeclared (a : Action) : ¬ Allowed a .opened .done := nofun
+
+/-- **`finish`'s obligation, `Job`'s postcondition, is not valid here**: by the
+bridge it would bind the run `jumps`, which leaves `0`. -/
+theorem obligation_fails :
+    ¬ (⊨ᶠ Fml.imp .tt (.upd .box snapOld (.modal .box
+      ((rushed.call ()).wk (.drop (.drop .refl))).2.2 .nil
+        cdlIn[Rushed | old, oldNet]{ find(old, phase) = 1 ∧ phase = 2 }))) := by
+  intro valid
+  have rel : rushed.Relates () (fun w => w = at_ ⟨0, rfl⟩) fun _ _ => False :=
+    System.relates_of_entry_box (.of_wk rfl fun _ => rfl) valid (fun _ _ _ _ _ => trivial)
+      fun s tx σ o _ at0 _ post => by
+        subst at0
+        exact absurd
+          (show (0 : Int) = 1 from congrArg Subtype.val (Option.some.inj post.1)) (by decide)
+  exact rel _ tx (at_ ⟨2, rfl⟩) ⟨rfl, Int.le_refl _, by decide⟩ trivial rfl rfl
+
+/-! ## The timestamp -/
+
+/-- Without `TimeBlind`, a rolled-back call moves the abstract state, not only
+waiting: the payment is undone, the clock is not. -/
+theorem rollback_moves_clock : ∃ t : World Job,
+    Step model (world ⟨1, rfl⟩ [] ⟨0, rfl⟩) (.call .start
+      { tx with msgValue := ⟨7, rfl⟩, timestamp := ⟨3, rfl⟩ }) t ∧
+      t.balance.1 = 0 ∧ t.timestamp.1 = 3 :=
+  ⟨_, .rollback ⟨rfl, by decide, by decide⟩ trivial rfl (.inl rfl), rfl, rfl⟩
+
 /-- info: 'Solidity.Examples.LifetimeMachine.Job.always' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms always
 /-- info: 'Solidity.Examples.LifetimeMachine.Job.done_final' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms done_final
+/-- info: 'Solidity.Examples.LifetimeMachine.Job.obligation_fails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms obligation_fails
 
 end Solidity.Examples.LifetimeMachine.Job
