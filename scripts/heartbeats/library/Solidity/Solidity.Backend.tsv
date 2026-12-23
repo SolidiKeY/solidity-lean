@@ -1036,11 +1036,15 @@ Passes.CaptureTransport	7507
 Passes.CapturedReadback	510
 Passes.CapturedValueStability	31676
 Passes.Cert.Adapter	871	c06a57018b78f631
-Passes.Cert.Chain	1284	c06a57018b78f631
+Passes.Cert.Chain	1325	c06a57018b78f631
 Passes.Cert.Checks	477	c06a57018b78f631
 Passes.Cert.Compile	1419	c06a57018b78f631
 Passes.Cert.Langs	1006	c06a57018b78f631
 Passes.Cert.Lift	638	c06a57018b78f631
+Passes.Cert.Optimize	3708	c06a57018b78f631
+Passes.Cert.OptimizeChecks	998	c06a57018b78f631
+Passes.Cert.Rewrite	2515	c06a57018b78f631
+Passes.Cert.SessionGap	1570	c06a57018b78f631
 Passes.CheckedAdditionCapture	14657
 Passes.CheckedAdditionCaptureControls	19135
 Passes.CheckedAdditionCapturePins	20498

@@ -154,6 +154,7 @@ import Solidity.Backend.Passes.Bytes.FullMachine.SymbolicStorage
 import Solidity.Backend.Passes.Bytes.FullMachine.TerminalLifetime
 import Solidity.Backend.Passes.CaptureMutation
 import Solidity.Backend.Passes.Cert.Checks
+import Solidity.Backend.Passes.Cert.OptimizeChecks
 import Solidity.Backend.Passes.CheckedAdditionCapturePins
 import Solidity.Backend.Passes.CheckedAdditionReachedOverflowPins
 import Solidity.Backend.Passes.CheckedAdditionSequenceSuccessPins
@@ -677,6 +678,8 @@ import Solidity.Taclets.Remaining.ComposedCallReceiver
 import Solidity.Taclets.Remaining.Cube
 import Solidity.Taclets.Remaining.Cube.Examples
 import Solidity.Taclets.Remaining.ExpressionsBounds
+import Solidity.Taclets.Remaining.FixedMatrix.Checks
+import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.Storage.DerivedSpec
 import Solidity.Taclets.Storage.Report

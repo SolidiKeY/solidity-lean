@@ -1083,6 +1083,10 @@ import Solidity.Backend.Passes.Cert.Checks
 import Solidity.Backend.Passes.Cert.Compile
 import Solidity.Backend.Passes.Cert.Langs
 import Solidity.Backend.Passes.Cert.Lift
+import Solidity.Backend.Passes.Cert.Optimize
+import Solidity.Backend.Passes.Cert.OptimizeChecks
+import Solidity.Backend.Passes.Cert.Rewrite
+import Solidity.Backend.Passes.Cert.SessionGap
 import Solidity.Backend.Passes.CheckedAdditionCapture
 import Solidity.Backend.Passes.CheckedAdditionCaptureControls
 import Solidity.Backend.Passes.CheckedAdditionCapturePins
@@ -1721,6 +1725,8 @@ import Solidity.Calculus.AutoComplete
 import Solidity.Calculus.BitArith
 import Solidity.Calculus.Blocks
 import Solidity.Calculus.Budget
+import Solidity.Calculus.CallFrames.Check
+import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFunctionAffine
 import Solidity.Calculus.CallFunctionBase
@@ -1897,6 +1903,9 @@ import Solidity.Calculus.FlattenTotality
 import Solidity.Calculus.FloorRegion
 import Solidity.Calculus.Fml
 import Solidity.Calculus.FunContract
+import Solidity.Calculus.GhostState.Run
+import Solidity.Calculus.GhostState.Source
+import Solidity.Calculus.GhostState.Spec
 import Solidity.Calculus.GhostState.Syntax
 import Solidity.Calculus.GhostState.Types
 import Solidity.Calculus.Graft
@@ -1921,6 +1930,7 @@ import Solidity.Calculus.KIntEncode
 import Solidity.Calculus.KIntTwoAnchors
 import Solidity.Calculus.KeyTaclets
 import Solidity.Calculus.KeyValues
+import Solidity.Calculus.LabelledOld.Program
 import Solidity.Calculus.Lands
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafArithmetic
@@ -1948,6 +1958,8 @@ import Solidity.Calculus.LinearForms
 import Solidity.Calculus.LinearHypotheses
 import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.Logic
+import Solidity.Calculus.LoopFrames.Locations
+import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.LoopInvariantWk
 import Solidity.Calculus.Lower
 import Solidity.Calculus.LowerRun
@@ -2074,6 +2086,9 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecCollections.Values
+import Solidity.Calculus.SpecPredicates.Reading
+import Solidity.Calculus.SpecPredicates.Syntax
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
 import Solidity.Calculus.StatePartsScoped
@@ -2118,6 +2133,9 @@ import Solidity.Calculus.TermSize
 import Solidity.Calculus.TermWk
 import Solidity.Calculus.TheoryRead
 import Solidity.Calculus.TotalRecursion.Basic
+import Solidity.Calculus.TotalRecursion.Goal
+import Solidity.Calculus.TotalRecursion.Sound
+import Solidity.Calculus.TotalRecursion.Transfer
 import Solidity.Calculus.TotalRecursion.Unroll
 import Solidity.Calculus.TotalSpec.Basic
 import Solidity.Calculus.TotalSpec.Goal
@@ -3483,6 +3501,7 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.Finish
 import Solidity.Goals.FrontendValidation
 import Solidity.Goals.GenericYulViewsPreserve
+import Solidity.Goals.GhostErasure
 import Solidity.Goals.GoalPinSpecBase
 import Solidity.Goals.GoalPinsObserved
 import Solidity.Goals.GoalPinsSpec
@@ -4090,6 +4109,8 @@ import Solidity.Roadmap.Controls
 import Solidity.Roadmap.Evm
 import Solidity.Roadmap.Frontend
 import Solidity.Roadmap.G49Final.BridgeGoal
+import Solidity.Roadmap.G49Final.CertList
+import Solidity.Roadmap.G49Final.CertPipeline
 import Solidity.Roadmap.G49Final.FoldedPublic
 import Solidity.Roadmap.G49Final.PassChain
 import Solidity.Roadmap.G49Final.PassCorrect
@@ -4611,7 +4632,9 @@ import Solidity.Taclets.Expressions.Refuted
 import Solidity.Taclets.Expressions.Report
 import Solidity.Taclets.Loops.Derived1
 import Solidity.Taclets.Loops.Derived2
+import Solidity.Taclets.Loops.LoopRun
 import Solidity.Taclets.Loops.Refuted
+import Solidity.Taclets.Loops.RefutedLong
 import Solidity.Taclets.Loops.Report
 import Solidity.Taclets.Memory.Derived1
 import Solidity.Taclets.Memory.Derived2
@@ -4642,8 +4665,14 @@ import Solidity.Taclets.Remaining.Cube.Shift
 import Solidity.Taclets.Remaining.Cube.Slots
 import Solidity.Taclets.Remaining.Cube.StorageCopy
 import Solidity.Taclets.Remaining.DynamicCube.Memory
+import Solidity.Taclets.Remaining.DynamicCube.Storage
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
+import Solidity.Taclets.Remaining.FixedMatrix.Checks
+import Solidity.Taclets.Remaining.FixedMatrix.Memory
+import Solidity.Taclets.Remaining.FixedMatrix.Storage
+import Solidity.Taclets.Remaining.MemoryPending
+import Solidity.Taclets.Remaining.StorageBitwise
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
 import Solidity.Taclets.RequireAssert.Derived
 import Solidity.Taclets.RequireAssert.Report
