@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/CleanTailFlowCheck.lean:Solidity.CleanTailFlow.clean_tail_flow_check": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
