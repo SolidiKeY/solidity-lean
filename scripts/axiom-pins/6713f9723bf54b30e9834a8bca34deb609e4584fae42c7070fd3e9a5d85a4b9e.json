@@ -1,4 +1,19 @@
 {
+ "Solidity/Examples/PredicateSpec/Declarations.lean:Solidity.PredicateSpec.accepted_acyclic": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PredicateSpec/Declarations.lean:Solidity.PredicateSpec.accepted_body": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Examples/PredicateSpec/Declarations.lean:Solidity.PredicateSpec.accepted_call": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
  "Solidity/Examples/PredicateSpec/Declarations.lean:Solidity.PredicateSpec.call_ok": [
   "Classical.choice",
   "Quot.sound",
