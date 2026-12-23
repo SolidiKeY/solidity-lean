@@ -258,6 +258,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/TotalRecursion/Transfer.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
 | `Calculus/TotalRecursion/Sound.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
 | `Calculus/TotalRecursion/Goal.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
+| `Calculus/TotalRecursion/Frames.lean` | [dv3-recursive-decreases.md](calculus.d/dv3-recursive-decreases.md) |  |
 | `Calculus/SpecCollections/Values.lean` | [dv7-spec-collections.md](calculus.d/dv7-spec-collections.md) |  |
 | `Calculus/LeafExport/Reads.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/State.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |

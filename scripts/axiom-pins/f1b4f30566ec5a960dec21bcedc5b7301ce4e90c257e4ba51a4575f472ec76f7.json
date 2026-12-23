@@ -1,0 +1,17 @@
+{
+ "Solidity/Taclets/Loops/RefutedLong.lean:Solkey.Taclets.Loops.invariantDiamondBreakOutsideInvariant.refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Loops/RefutedLong.lean:Solkey.Taclets.Loops.invariantDiamondForBreakOutsideInvariant.refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Loops/RefutedLong.lean:Solkey.Taclets.Loops.unprovableVariantUnreachableBreak.refuted": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

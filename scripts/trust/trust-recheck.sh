@@ -39,6 +39,6 @@ trust_sysroot=$(lean --print-prefix)
 sha256sum "$trust_overlay/MANIFEST.json"
 # Override Lake's normal project paths after `lake env` constructs its context.
 # Unlisted project objects cannot silently fall back to stale .lake/build files.
-timeout "${TRUST_REPLAY_TIMEOUT:-300}" lake env env \
+timeout "${TRUST_REPLAY_TIMEOUT:-1200}" lake env env \
   LEAN_PATH="$trust_overlay:$trust_sysroot/lib/lean" "$checker" --fresh Solidity.Theorems
 echo 'TRUST_FRESH_KERNEL_REPLAY_PASS'

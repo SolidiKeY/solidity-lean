@@ -15,6 +15,7 @@ AutoComplete	110027
 BitArith	26317
 Blocks	24176
 Budget	1788
+CallFrames.Check	10749	c06a57018b78f631
 CallFrames.Frame	5513	c06a57018b78f631
 CallFrames.LocSet	9018	c06a57018b78f631
 CallFunctionAffine	4766
@@ -220,7 +221,9 @@ KIntEncode	116032
 KIntTwoAnchors	9211
 KeyTaclets	86273
 KeyValues	11978
+LabelledOld.Paths	7091	c06a57018b78f631
 LabelledOld.Program	9452	c06a57018b78f631
+LabelledOld.Rules	9636	c06a57018b78f631
 Lands	80357
 LastLine	6000
 LeafArithmetic	4203
@@ -248,8 +251,9 @@ LinearForms	2841
 LinearHypotheses	1169
 LinearSyntax	4467
 Logic	2184
-LoopFrames.Locations	7971	c06a57018b78f631
-LoopFrames.Programs	5410	c06a57018b78f631
+LoopFrames.Footprint	8134	c06a57018b78f631
+LoopFrames.Locations	8154	c06a57018b78f631
+LoopFrames.Programs	8898	c06a57018b78f631
 LoopInvariantWk	2027
 Lower	7726
 LowerRun	69370
@@ -375,7 +379,9 @@ SoundStore	29679
 SoundSummary	66939
 Spec	9299
 SpecCollections.Values	12600	c06a57018b78f631
+SpecPredicates.Capture	3691	c06a57018b78f631
 SpecPredicates.Reading	42925	c06a57018b78f631
+SpecPredicates.Rewrites	31109	c06a57018b78f631
 SpecPredicates.Syntax	12328	c06a57018b78f631
 SpecUnbounded	10864
 StateFacts	18774
@@ -422,6 +428,7 @@ TermSize	157992
 TermWk	14558
 TheoryRead	19581
 TotalRecursion.Basic	6160	c06a57018b78f631
+TotalRecursion.Frames	16730	c06a57018b78f631
 TotalRecursion.Goal	244	c06a57018b78f631
 TotalRecursion.Sound	8163	c06a57018b78f631
 TotalRecursion.Transfer	7022	c06a57018b78f631

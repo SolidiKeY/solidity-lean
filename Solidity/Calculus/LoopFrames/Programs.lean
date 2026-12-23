@@ -3,7 +3,7 @@ import Solidity.Calculus.LoopFrames.Locations
 /-!
 # Loops a frame of locations tells apart
 
-The contract, the locals and the frames of the loops that
+The contract, the bodies and the frames of the loops that
 `Solidity.Goals.fineLoopFrames` is about.
 
 ```solidity
@@ -34,12 +34,31 @@ def Ledgers : Contract where
   structs := [("Bank", "Bank{balances:mapping(uint=>uint);total:uint}"),
     ("Acc", "Acc{balance:uint;nonce:uint}")]
 
+/-- A number. -/
+abbrev num (n : Int) (h : PrimTy.uint.inRange n = true := by rfl) : Val C Γ .uint :=
+  .simple (.lit n h)
+
+/-- A value local. -/
+abbrev loc {p : PrimTy} (i : Idx Γ (.val p)) : Val C Γ p := .simple (.local i)
+
+/-- `a + b` on `uint`. -/
+abbrev addU (a b : Val C Γ .uint) : Val C Γ .uint := .binop .add rfl rfl a b
+
 /-! ## One mapping entry a turn
 
 `while (i < n) { bank.balances[i] = 0; i = i + 1; }`, with `uint n, i, t`. -/
 
 /-- `uint n; uint i; uint t;`, the last first. -/
 abbrev ClearΓ : Ctx := [.val .uint, .val .uint, .val .uint]
+
+/-- `bank` -/
+abbrev bankP {Γ : Ctx} : SPath Ledgers Γ (.ref bankTy) := .loc (.root "bank" rfl)
+
+/-- `bank.balances[i] = 0; i = i + 1;` -/
+abbrev clearBody : Prog Ledgers ClearΓ ClearΓ :=
+  .cons (.assign (.index .map (.loc (.field bankP "balances" rfl)) (loc (.there .here)))
+    (.val (num 0)))
+  (.cons (.assignLocal (.there .here) (addU (loc (.there .here)) (num 1))) .nil)
 
 /-- `bank.balances[*]`: every entry of the mapping, nothing beside it. -/
 def balancesF : LoopFrame Ledgers ClearΓ where
@@ -51,6 +70,11 @@ def balancesF : LoopFrame Ledgers ClearΓ where
 
 /-- `Acc storage a; bool go;`, the last first. -/
 abbrev AliasΓ : Ctx := [.val .bool, .alias accTy]
+
+/-- `a.balance = 0; go = false;` -/
+abbrev aliasBody : Prog Ledgers AliasΓ AliasΓ :=
+  .cons (.assign (.field (.alias (.there .here)) "balance" rfl) (.val (num 0)))
+  (.cons (.assignLocal .here (.simple (.bool false))) .nil)
 
 /-- `accounts[0].balance`, which leaves out what `a` points to. -/
 def entryF : LoopFrame Ledgers AliasΓ where
@@ -78,6 +102,11 @@ abbrev ysI : Idx MemΓ (.mem (.array (.prim .uint))) := .there .here
 
 /-- `i` -/
 abbrev memI : Idx MemΓ (.val .uint) := .there (.there (.there .here))
+
+/-- `xs[i] = 0; i = i + 1;` -/
+abbrev memBody : Prog Ledgers MemΓ MemΓ :=
+  .cons (.assignMem (.index .dyn (.var xsI rfl) (loc memI)) (.val (num 0)))
+  (.cons (.assignLocal memI (addU (loc memI) (num 1))) .nil)
 
 /-- `xs[*]` -/
 def xsF : LoopFrame Ledgers MemΓ where
