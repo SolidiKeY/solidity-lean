@@ -4703,6 +4703,7 @@ import Solidity.Taclets.Storage.Derived2
 import Solidity.Taclets.Storage.Derived3
 import Solidity.Taclets.Storage.DerivedSpec
 import Solidity.Taclets.Storage.Report
+import Solidity.Taclets.Storage.Settled
 import Solidity.Taclets.StorageArrays.Derived1
 import Solidity.Taclets.StorageArrays.Derived2
 import Solidity.Taclets.StorageArrays.Derived3
