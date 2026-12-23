@@ -1,7 +1,7 @@
 import Solidity.Examples.MachineSpec.PiggyBank
 import Solidity.MachineSpec.Lifetime
 import Solidity.Calculus.SolSpec
-import Solidity.Tools.Counterexample
+import Solidity.Tools.Verify
 
 /-!
 # The PiggyBank machine's obligations
@@ -34,10 +34,19 @@ theorem spec_breakPiggyBank : ⊨ᶠ spec[Specified]{breakPiggyBank} := by sol_s
 /-- `total` keeps the state and the facts. -/
 theorem spec_total : ⊨ᶠ spec[Specified]{total} := by sol_spec
 
-/-- `addMoney`'s obligation is false: the owner calls from `state = 3`. -/
+/-- `addMoney`'s obligation is false; the witness is pinned below. -/
 theorem spec_addMoney_refuted : ¬ (⊨ᶠ spec[Specified]{addMoney}) := by sol_refute
 
-/-- The missing precondition: `addMoney`'s own obligation, once `state` is a
+/--
+info: ✗ addMoney (certified):
+  msg.sender = 2, msg.value = 0
+  before: owner = 2; state = 3; balance = 0
+  after: owner = 2; state = 1; balance = 0
+  fails: ensures \in uint (\old(state); PiggyBankState.Unused, PiggyBankState.InUse) && state == PiggyBankState.InUse
+-/
+#guard_msgs in #verify Specified.addMoney
+
+/-- A precondition that suffices: `addMoney`'s own obligation, once `state` is a
 member of the enum. `sol_spec` leaves three goals: it does not read
 `msg.sender = owner` as an equation of ledger keys, nor the last write back. -/
 theorem spec_addMoney_of_enum :
@@ -99,7 +108,8 @@ theorem not_proved {C : Contract} {f : Name} {φ : Fml C []}
     (h : specObligation C f = .ok φ) (hn : ¬ (⊨ᶠ φ)) : ¬ Proved C f :=
   fun ⟨_, h', hv⟩ => hn (Except.ok.inj (h.symm.trans h') ▸ hv)
 
-/-- So the premise for every external function fails for `Specified`. -/
+/-- So the premise for every external function fails for `Specified`, given what
+`addMoney`'s obligation compiles to. -/
 theorem not_proved_external
     (h : specObligation Specified "addMoney" = .ok spec[Specified]{addMoney}) :
     ¬ ∀ f ∈ piggy.external, Proved Specified f :=
@@ -117,8 +127,10 @@ def Reopening : Contract := contract!{
 /-- `PiggyBank` with `reopen`. -/
 def Reopened : Contract := { PiggyBank with funs := PiggyBank.funs ++ Reopening.funs }
 
-/-- `piggy` with `reopen` external, and no line for it. -/
-def reopened : Machine := { piggy with external := piggy.external ++ ["reopen"] }
+/-- `piggy` with `reopen` external and no line for it; without facts, so that
+the missing line is all `reopen` can break. -/
+def reopened : Machine :=
+  { piggy with external := piggy.external ++ ["reopen"], facts := [] }
 
 /-- Its translated contract. -/
 def ReopenedSpec : Contract := reopened.annotate Reopened
@@ -128,6 +140,15 @@ example : reopened.translate Reopened = .ok ReopenedSpec := rfl
 
 /-- `reopen` owes `state == \old(state)`, which it breaks. -/
 theorem spec_reopen_refuted : ¬ (⊨ᶠ spec[ReopenedSpec]{reopen}) := by sol_refute
+
+/--
+info: ✗ reopen (certified):
+  msg.sender = 0, msg.value = 0
+  before: owner = 0; state = 0; balance = 0
+  after: owner = 0; state = 1; balance = 0
+  fails: ensures state == \old(state)
+-/
+#guard_msgs in #verify ReopenedSpec.reopen
 
 /-! ## What the kernel cannot unfold -/
 
