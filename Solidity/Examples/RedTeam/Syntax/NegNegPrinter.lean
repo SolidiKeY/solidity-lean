@@ -36,10 +36,8 @@ def N : Contract := contract!{
 /-- The printer: `z = -(-y);` comes back as `z = --y;`. -/
 example : Prog.toStr [] (sol[N]{ z = -(-y); } : Prog N [] _) = "z = --y;" := rfl
 
--- The clause printer has the same defect: `- -x` comes back as `--x`.
 #guard Tools.SpecExpr.fmt (spec!(- -x)) == "--x"
 
--- The program as written: `z` gets `y`, `y` is unchanged.
 /--
 info: ok
 y = 3
@@ -47,7 +45,6 @@ z = 3
 -/
 #guard_msgs in #run N.negNeg() with y := 3
 
--- The printed program, read as Solidity: `y` is decremented first.
 /--
 info: ok
 y = 2
