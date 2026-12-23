@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Inheritance/ConstructorArgs.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "d753d82847a219a4da51ae5d777b74324b0aa6e180898f1716aca9909e6849b0",
         "fixture": "fixtures/Inheritance/ConstructorArgs.sol",
         "fixtureSha256": "d040ca7a15c07c2cf7dca20dcd1dccefd271ac775ec3554c58016f011d6cea8c"
@@ -200,7 +200,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Inheritance/UsingFor.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "923eed31bdeb670579cc1468795eefd182fbbf6c923fe56136984c8c27150131",
         "fixture": "fixtures/Inheritance/UsingFor.sol",
         "fixtureSha256": "68af07be0dd5264e62e4e9c2a21b0157c542b96664f61a239c887b3271189ee0"
@@ -395,7 +395,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Inheritance/ConstructorOrder.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "f42f669056c98752fdca25742626ed18df16206b5dba9ae2beee043722b33928",
         "fixture": "fixtures/Inheritance/ConstructorOrder.sol",
         "fixtureSha256": "96e04bd53864ce6b08e81c5d33513361fe64e65ff1e256084d53752e3e21516a"
@@ -590,7 +590,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Inheritance/ModifierOrder.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "0c1e87159e732c48f2950fbdc284838aa67d1074ca1091a684fa2ab0a47121cb",
         "fixture": "fixtures/Inheritance/ModifierOrder.sol",
         "fixtureSha256": "a50548acf8ba36eb041b7392cbe0dcff373d8fd90910e7e5053abaae624ed205"

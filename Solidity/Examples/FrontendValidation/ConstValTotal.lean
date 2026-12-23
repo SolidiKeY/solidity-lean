@@ -1,8 +1,7 @@
 import Solidity.Frontend.SolcJson.ConstValTotal
 
-/-! Evaluated results of the total `Frontend.constVal` on inline nodes of every
-kind, operator and refusal (the values the former partial definition gave), and
-kernel-checked uses of its defining equations and canonicality lemmas. -/
+/-! Evaluated results of the total `Frontend.constVal`, then kernel-checked uses
+of its defining equations and canonicality lemmas. -/
 namespace Solidity.Examples.FrontendValidation.ConstValTotal
 open Lean (Json)
 open Solidity.Frontend Solidity.Frontend.ConstVal
@@ -90,8 +89,6 @@ def both (js : List Json) : List (Option (Int × Nat)) :=
   Json.mkObj [("nodeType", "TupleExpression"), ("components", .null)],
   Json.mkObj [("nodeType", "TupleExpression"), ("components", lit "1")]]
 
-/-! Kernel-checked uses. -/
-
 example {j : Json} {q : Q} (h : constVal j = some q) :
     0 < q.den ∧ Nat.gcd q.num.natAbs q.den = 1 := constVal_canonical h
 example {j : Json} {q : Q} (h : constVal j = some q) : q.den ≠ 0 :=
@@ -136,7 +133,6 @@ example (P : Nat → Prop) (s : String) (h : P 0) (hf : ∀ n (c : Char), P n �
     P (String.foldlAux (fun n c => n + c.toNat) s s.endPos 0 0) := foldlAux_inv P _ hf _ _ _ _ h
 example : constAnd (-2) 10 = 10 ∧ constOr (-4) 10 = -2 ∧ constXor (-3) (-5) = 6 := by decide
 
-/-! The former `SolcJson.ConstValTotal` names are the same declarations. -/
 example : @SolcJson.ConstValTotal.constVal = @constVal := rfl
 example : @SolcJson.ConstValTotal.constBinary = @constBinary := rfl
 example {j : Json} {q : Q} (h : SolcJson.ConstValTotal.constVal j = some q) :
