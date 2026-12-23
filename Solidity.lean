@@ -1905,6 +1905,7 @@ import Solidity.Calculus.FlattenTotality
 import Solidity.Calculus.FloorRegion
 import Solidity.Calculus.Fml
 import Solidity.Calculus.FunContract
+import Solidity.Calculus.GhostState.Erase
 import Solidity.Calculus.GhostState.Run
 import Solidity.Calculus.GhostState.Source
 import Solidity.Calculus.GhostState.Spec
@@ -1937,6 +1938,7 @@ import Solidity.Calculus.LabelledOld.Paths
 import Solidity.Calculus.LabelledOld.Program
 import Solidity.Calculus.LabelledOld.Rules
 import Solidity.Calculus.LabelledOld.Simulation
+import Solidity.Calculus.LabelledOld.Sound
 import Solidity.Calculus.LabelledOld.Syntax
 import Solidity.Calculus.Lands
 import Solidity.Calculus.LastLine
@@ -1970,6 +1972,7 @@ import Solidity.Calculus.LoopFrames.Keeps
 import Solidity.Calculus.LoopFrames.Locations
 import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs
+import Solidity.Calculus.LoopFrames.Writes
 import Solidity.Calculus.LoopInvariantWk
 import Solidity.Calculus.Lower
 import Solidity.Calculus.LowerRun
@@ -2097,6 +2100,7 @@ import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
 import Solidity.Calculus.SpecCollections.Symbols
+import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values
 import Solidity.Calculus.SpecPredicates.Capture
 import Solidity.Calculus.SpecPredicates.Goal
@@ -4689,10 +4693,12 @@ import Solidity.Taclets.Remaining.Cube.StorageToMemory
 import Solidity.Taclets.Remaining.Cube.Transfer
 import Solidity.Taclets.Remaining.DynamicCube.Memory
 import Solidity.Taclets.Remaining.DynamicCube.MemoryOps
+import Solidity.Taclets.Remaining.DynamicCube.PushNested
 import Solidity.Taclets.Remaining.DynamicCube.SharedRows
 import Solidity.Taclets.Remaining.DynamicCube.Step
 import Solidity.Taclets.Remaining.DynamicCube.Storage
 import Solidity.Taclets.Remaining.DynamicCube.StorageOps
+import Solidity.Taclets.Remaining.DynamicCube.StorageToMemory
 import Solidity.Taclets.Remaining.DynamicCube.Walk
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
