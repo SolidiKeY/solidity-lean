@@ -2,13 +2,14 @@ import Solidity.Taclets.Remaining.Cube.Run
 import Solidity.Taclets.Remaining.Cube.Shift
 
 /-!
-# A term evaluated in its own memory
+# A leaf run in its own memory
 
-A term that reads and writes only the memory it makes, and has a value from
-the empty heap, has it from every heap (`Tm.eval_noMem`), its identities
-shifted by the objects already there (`Heap.Over`).  `Tm.elemMem` is the test
-for such a term: it addresses memory by array elements, no struct member, and
-neither hashes nor pushes a value.
+A leaf that reads and writes only the memory it makes, and runs to `true` from
+the empty heap, does so from every heap (`chk_noMem`), its identities shifted
+by the objects already there (`Heap.Over`).  `Fml.elemMem` is the test for
+such a leaf: it assigns locals, the storage and the memory only, addresses
+memory by array elements, no struct member, and neither hashes nor pushes a
+value.
 -/
 
 namespace Solidity.Taclets.Cube
@@ -245,6 +246,219 @@ theorem Tm.over {κ σ : State C Γ} (h : StOver n κ σ) : {s : Srt} → (t : T
     simp only [Tm.elemMem, Bool.and_eq_true] at ht
     exact Op3.over o ht.1.1.1 (Tm.over h x ht.1.1.2) (Tm.over h y ht.1.2) (Tm.over h z ht.2)
 
+/-! ## Updates and leaves -/
+
+/-- A right-hand side whose terms pass `Tm.elemMem`. -/
+def _root_.Solidity.Rhs.elemMem : {t : LTy} → Rhs C Γ t → Bool
+  | _, .val t => t.elemMem
+  | _, .path t => t.elemMem
+  | _, .mref t => t.elemMem
+  | _, .store t => t.elemMem
+  | _, .zint t => t.elemMem
+  | _, _ => true
+
+theorem Rhs.over {κ σ : State C Γ} (h : StOver n κ σ) {t : LTy} (r : Rhs C Γ t)
+    (hr : r.elemMem = true) {v : t.VDen C} (hv : r.eval κ = some v) :
+    ∃ w, r.eval σ = some w ∧ LOver n t v w := by
+  cases r with
+  | val t => exact Tm.over h t hr v hv
+  | zint t => exact Tm.over h t hr v hv
+  | unset => cases hv; exact ⟨_, rfl, rfl⟩
+  | saveNet => cases hv; exact ⟨_, rfl, h.glob.net.symm⟩
+  | saveNetMt => cases hv; exact ⟨_, rfl, rfl⟩
+  | path t =>
+    obtain ⟨a, ha, hv⟩ := Option.bind_eq_some_iff.1 hv
+    cases hv
+    obtain ⟨b, hb, e⟩ := Tm.over h t hr _ ha
+    cases e
+    exact ⟨_, Option.bind_eq_some_iff.2 ⟨_, hb, rfl⟩, rfl⟩
+  | store t =>
+    obtain ⟨a, ha, hv⟩ := Option.bind_eq_some_iff.1 hv
+    cases hv
+    obtain ⟨b, hb, e⟩ := Tm.over h t hr _ ha
+    cases e
+    exact ⟨_, Option.bind_eq_some_iff.2 ⟨_, hb, rfl⟩, rfl⟩
+  | mref t =>
+    obtain ⟨a, ha, hv⟩ := Option.bind_eq_some_iff.1 hv
+    cases hv
+    obtain ⟨b, hb, e⟩ := Tm.over h t hr _ ha
+    refine ⟨_, Option.bind_eq_some_iff.2 ⟨b, hb, rfl⟩, fun i hi => ?_⟩
+    cases hi
+    exact congrArg some e
+
+/-- An assignment to a local, the storage or the memory whose terms pass. -/
+def _root_.Solidity.UpdElem.elemMem {Δ : Ctx} : UpdElem C Γ Δ → Bool
+  | .local _ r => r.elemMem
+  | .storage t => t.elemMem
+  | .memory t => t.elemMem
+  | _ => false
+
+/-- An update of those. -/
+def _root_.Solidity.Upd.elemMem : {Δ : Ctx} → Upd C Γ Δ → Bool
+  | _, .nil => true
+  | _, .snoc U e => U.elemMem && e.elemMem
+  | _, .decl U _ r => U.elemMem && r.elemMem
+  | _, .pop U _ => U.elemMem
+  | _, .drop U _ => U.elemMem
+
+/-- What an update leaves in one state over what it leaves in the other. -/
+def AOver (n : Nat) {K H : HTy} {Δ : Ctx} (p : GlobT C K × LocsV C Δ)
+    (q : GlobT C H × LocsV C Δ) : Prop :=
+  GOver n p.1.1 q.1.1 ∧ ∀ (t : LTy) (i : Idx Δ t), LOver n t (p.2 t i) (q.2 t i)
+
+theorem UpdElem.over {κ σ : State C Γ} (h : StOver n κ σ) {Δ : Ctx} (e : UpdElem C Γ Δ)
+    (he : e.elemMem = true) {p p' : GlobT C κ.H × LocsV C Δ} {q : GlobT C σ.H × LocsV C Δ}
+    (hpq : AOver n p q) (hp : e.applyV κ p.1 p.2 = some p') :
+    ∃ q', e.applyV σ q.1 q.2 = some q' ∧ AOver n p' q' := by
+  rw [UpdElem.applyV_eq_applyVM] at hp
+  simp only [UpdElem.applyV_eq_applyVM]
+  obtain ⟨⟨hst, hnet, hsb, htx, hh⟩, hl⟩ := hpq
+  cases e with
+  | «local» i r =>
+    obtain ⟨v, hv, hp⟩ := Option.bind_eq_some_iff.1 hp
+    cases hp
+    obtain ⟨w, hw, hvw⟩ := Rhs.over h r he hv
+    refine ⟨_, Option.bind_eq_some_iff.2 ⟨w, hw, rfl⟩, ⟨hst, hnet, hsb, htx, hh⟩, fun u j => ?_⟩
+    by_cases hij : i.toNat = j.toNat
+    · obtain rfl := Idx.ty_eq_of_toNat hij
+      obtain rfl := Idx.toNat_inj i j hij
+      show LOver n _ (p.2.set i v _ i) (q.2.set i w _ i)
+      rw [LocsV.set_same, LocsV.set_same]
+      exact hvw
+    · show LOver n _ (p.2.set i v _ j) (q.2.set i w _ j)
+      rw [LocsV.set_ne _ i j hij, LocsV.set_ne _ i j hij]
+      exact hl u j
+  | storage t =>
+    obtain ⟨g, hg, hp⟩ := Option.bind_eq_some_iff.1 hp
+    cases hp
+    obtain ⟨v, hv, hg⟩ := Option.bind_eq_some_iff.1 hg
+    cases hg
+    obtain ⟨w, hw, hvw⟩ := Tm.over h t he v hv
+    cases hvw
+    exact ⟨_, Option.bind_eq_some_iff.2 ⟨_, Option.bind_eq_some_iff.2 ⟨v, hw, rfl⟩, rfl⟩,
+      ⟨rfl, hnet, hsb, htx, hh⟩, hl⟩
+  | memory t =>
+    obtain ⟨g, hg, hp⟩ := Option.bind_eq_some_iff.1 hp
+    cases hp
+    obtain ⟨v, hv, hg⟩ := Option.bind_eq_some_iff.1 hg
+    cases hg
+    obtain ⟨w, hw, hvw⟩ := Tm.over h t he v hv
+    exact ⟨_, Option.bind_eq_some_iff.2 ⟨_, Option.bind_eq_some_iff.2 ⟨w, hw, rfl⟩, rfl⟩,
+      ⟨hst, hnet, hsb, htx, hvw⟩, hl⟩
+  | _ => cases he
+
+theorem Upd.over {κ σ : State C Γ} (h : StOver n κ σ) : {Δ : Ctx} → (U : Upd C Γ Δ) →
+    U.elemMem = true → {p : GlobT C κ.H × LocsV C Δ} → U.applyV κ = some p →
+    ∃ q, U.applyV σ = some q ∧ AOver n p q
+  | _, .nil, _, _, hp => by cases hp; exact ⟨_, rfl, h.glob, fun _ i => h.loc i⟩
+  | _, .snoc U e, hU, _, hp => by
+    simp only [Upd.elemMem, Bool.and_eq_true] at hU
+    obtain ⟨p₁, h₁, hp⟩ := Option.bind_eq_some_iff.1 hp
+    obtain ⟨q₁, hq₁, ho⟩ := Upd.over h U hU.1 h₁
+    obtain ⟨q, hq, ho⟩ := UpdElem.over h e hU.2 ho hp
+    exact ⟨q, Option.bind_eq_some_iff.2 ⟨q₁, hq₁, hq⟩, ho⟩
+  | _, .decl U _ r, hU, _, hp => by
+    simp only [Upd.elemMem, Bool.and_eq_true] at hU
+    obtain ⟨p₁, h₁, hp⟩ := Option.bind_eq_some_iff.1 hp
+    obtain ⟨v, hv, hp⟩ := Option.bind_eq_some_iff.1 hp
+    cases hp
+    obtain ⟨q₁, hq₁, ho⟩ := Upd.over h U hU.1 h₁
+    obtain ⟨w, hw, hvw⟩ := Rhs.over h r hU.2 hv
+    refine ⟨_, Option.bind_eq_some_iff.2 ⟨q₁, hq₁, Option.bind_eq_some_iff.2 ⟨w, hw, rfl⟩⟩,
+      ho.1, fun t i => ?_⟩
+    cases i with
+    | here => exact hvw
+    | there i => exact ho.2 t i
+  | _, .pop U hx, hU, _, hp => by
+    obtain ⟨p₁, h₁, hp⟩ := Option.bind_eq_some_iff.1 hp
+    cases hp
+    obtain ⟨q₁, hq₁, ho⟩ := Upd.over h U hU h₁
+    exact ⟨_, Option.bind_eq_some_iff.2 ⟨q₁, hq₁, rfl⟩, ho.1, fun t i => ho.2 t (i.ext hx)⟩
+  | _, .drop U hx, hU, _, hp => by
+    obtain ⟨p₁, h₁, hp⟩ := Option.bind_eq_some_iff.1 hp
+    cases hp
+    obtain ⟨q₁, hq₁, ho⟩ := Upd.over h U hU h₁
+    exact ⟨_, Option.bind_eq_some_iff.2 ⟨q₁, hq₁, rfl⟩, ho.1, fun t i => ho.2 t (i.wk hx)⟩
+
+/-- A bare value typed again keeps the relation. -/
+theorem LOver.ofV {k g : State C []} (hg : GOver n k g) {t : LTy} {a b : t.VDen C}
+    (h : LOver n t a b) :
+    LOver n t (LTy.VDen.ofT t (ofV k.H t a)) (LTy.VDen.ofT t (ofV g.H t b)) := by
+  cases t with
+  | mem R =>
+    intro i hi
+    obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.1 hi
+    obtain ⟨j, hj, hr⟩ := Option.bind_eq_some_iff.1 hr
+    obtain ⟨s, hs, hid⟩ := hg.heap.ofId? hr
+    exact Option.map_eq_some_iff.2 ⟨s, Option.bind_eq_some_iff.2 ⟨n + j, h j hj, hs⟩, hid⟩
+  | _ => exact h
+
+theorem getV_land {Δ : Ctx} (g : State C []) (ℓ : LocsV C Δ) {t : LTy} (i : Idx Δ t) :
+    (land g ℓ).getV i = LTy.VDen.ofT t (ofV g.H t (ℓ t i)) := by
+  show LTy.VDen.ofT t (TEnv.get i (envOf g.H Δ ℓ)) = _
+  induction i with
+  | here => rfl
+  | there i ih => exact ih _
+
+theorem StOver.land {Δ : Ctx} {k g : State C []} {ℓ ℓ' : LocsV C Δ} (hg : GOver n k g)
+    (hl : ∀ (t : LTy) (i : Idx Δ t), LOver n t (ℓ t i) (ℓ' t i)) :
+    StOver n (land k ℓ) (land g ℓ') :=
+  ⟨hg, fun i => by rw [getV_land, getV_land]; exact (hl _ i).ofV hg⟩
+
+/-- A leaf whose updates and last equation pass. -/
+def _root_.Solidity.Fml.elemMem : {Γ : Ctx} → Fml C Γ → Bool
+  | _, .tt => true
+  | _, .eq a b => a.elemMem && b.elemMem
+  | _, .imp _ ψ => ψ.elemMem
+  | _, .upd _ U φ => U.elemMem && φ.elemMem
+  | _, .bind _ _ _ φ => φ.elemMem
+  | _, _ => false
+
+theorem chk_over {Γ : Ctx} (φ : Fml C Γ) : φ.elemMem = true → {κ σ : State C Γ} →
+    StOver n κ σ → {ω ω' : Vals C} → (∀ k t, LOver n t (ω k t) (ω' k t)) →
+    chk φ κ ω = true → chk φ σ ω' = true := by
+  induction φ with
+  | tt => exact fun _ _ _ _ _ _ _ _ => rfl
+  | eq a b =>
+    intro hφ κ σ h ω ω' _ hc
+    simp only [Fml.elemMem, Bool.and_eq_true] at hφ
+    change eqB (a.eval κ) (b.eval κ) = true at hc
+    show eqB (a.eval σ) (b.eval σ) = true
+    cases ha : a.eval κ with
+    | none => rw [ha] at hc; cases hc
+    | some x =>
+      cases hb : b.eval κ with
+      | none => rw [ha, hb] at hc; cases hc
+      | some y =>
+        obtain ⟨x', hx, ex⟩ := Tm.over h a hφ.1 x ha
+        obtain ⟨y', hy, ey⟩ := Tm.over h b hφ.2 y hb
+        cases ex
+        cases ey
+        rw [hx, hy]
+        rw [ha, hb] at hc
+        exact hc
+  | imp _ ψ _ ih => exact fun hφ _ _ h _ _ hω hc => ih hφ h hω hc
+  | upd m U φ ih =>
+    intro hφ κ σ h ω ω' hω hc
+    simp only [Fml.elemMem, Bool.and_eq_true] at hφ
+    change ((U.applyV κ).map fun q => chk φ (land q.1.1 q.2) ω).getD false = true at hc
+    show ((U.applyV σ).map fun q => chk φ (land q.1.1 q.2) ω').getD false = true
+    cases hp : U.applyV κ with
+    | none => rw [hp] at hc; cases hc
+    | some p =>
+      obtain ⟨q, hq, ho⟩ := Upd.over h U hφ.1 hp
+      rw [hp] at hc
+      rw [hq]
+      exact ih hφ.2 (.land ho.1 ho.2) hω hc
+  | bind m x t φ ih =>
+    intro hφ κ σ h ω ω' hω hc
+    refine ih hφ (κ := κ.push (ofV κ.H t (ω 0 t))) (σ := σ.push (ofV σ.H t (ω' 0 t)))
+      ⟨h.glob, fun i => ?_⟩ (fun k => hω (k + 1)) hc
+    cases i with
+    | here => exact LOver.ofV (k := κ.glob) (g := σ.glob) h.glob (hω 0 t)
+    | there i => exact h.loc i
+  | _ => intro hφ; cases hφ
+
 /-! ## From no memory -/
 
 /-- The state with no memory. -/
@@ -260,5 +474,23 @@ theorem Tm.eval_noMem {p : PrimTy} (t : Tm C [] (.val p)) (ht : t.elemMem = true
   obtain ⟨w, hw, e⟩ := Tm.over (.noMem σ) t ht v h
   cases e
   exact hw
+
+/-- The values, each memory local unset. -/
+def Vals.unset (ω : Vals C) : Vals C := fun k t =>
+  match t with
+  | .mem _ => none
+  | .val p => ω k (.val p)
+  | .alias R => ω k (.alias R)
+  | .old => ω k .old
+  | .oldNet => ω k .oldNet
+  | .kint => ω k .kint
+
+/-- **A leaf that runs to `true` with no memory does so over any.** -/
+theorem chk_noMem (φ : Fml C []) (hφ : φ.elemMem = true) (σ : State C []) (ω : Vals C)
+    (h : chk φ (Cube.noMem σ) ω.unset = true) : chk φ σ ω = true := by
+  refine chk_over φ hφ (.noMem σ) (fun k t => ?_) h
+  cases t with
+  | mem R => intro i hi; cases hi
+  | _ => rfl
 
 end Solidity.Taclets.Cube

@@ -4658,11 +4658,13 @@ import Solidity.Taclets.Remaining.ComposedCallReceiver.Rows
 import Solidity.Taclets.Remaining.ComposedCallReceiver.Tails
 import Solidity.Taclets.Remaining.Cube
 import Solidity.Taclets.Remaining.Cube.Examples
+import Solidity.Taclets.Remaining.Cube.MemoryToStorage
 import Solidity.Taclets.Remaining.Cube.RowCopy
 import Solidity.Taclets.Remaining.Cube.Run
 import Solidity.Taclets.Remaining.Cube.Shift
 import Solidity.Taclets.Remaining.Cube.Slots
 import Solidity.Taclets.Remaining.Cube.StorageCopy
+import Solidity.Taclets.Remaining.Cube.StorageToMemory
 import Solidity.Taclets.Remaining.Cube.Transfer
 import Solidity.Taclets.Remaining.DynamicCube.Memory
 import Solidity.Taclets.Remaining.DynamicCube.Storage
