@@ -4691,6 +4691,10 @@ import Solidity.Taclets.Remaining.FixedMatrix.Dynamic
 import Solidity.Taclets.Remaining.FixedMatrix.Memory
 import Solidity.Taclets.Remaining.FixedMatrix.Step
 import Solidity.Taclets.Remaining.FixedMatrix.Storage
+import Solidity.Taclets.Remaining.LoopsDoWhile
+import Solidity.Taclets.Remaining.LoopsDoWhile.ConditionReadsBodyFlag
+import Solidity.Taclets.Remaining.LoopsDoWhile.FirstIteration
+import Solidity.Taclets.Remaining.LoopsDoWhile.Residual
 import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.StorageArrayPushes
 import Solidity.Taclets.Remaining.StorageBitwise
