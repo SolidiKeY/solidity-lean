@@ -190,6 +190,7 @@ import Solidity.Examples.Goals.GoalPinsSpec
 import Solidity.Examples.Goals.IntrinsicSession
 import Solidity.Examples.Goals.IntrinsicStorage
 import Solidity.Examples.Goals.InvariantCandidatesFiltered
+import Solidity.Examples.Goals.LabelledOld
 import Solidity.Examples.Goals.LeanInventorySound
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OracleRatchetGated
@@ -226,6 +227,7 @@ import Solidity.Examples.LabelledOld.Ledger
 import Solidity.Examples.LabelledOld.Lookup
 import Solidity.Examples.LabelledOld.Refusals
 import Solidity.Examples.LabelledOld.Rules
+import Solidity.Examples.LabelledOld.Run
 import Solidity.Examples.LeanInventory.Sound
 import Solidity.Examples.LexDiamond
 import Solidity.Examples.LexTermSize
@@ -234,6 +236,7 @@ import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Keeps
 import Solidity.Examples.LoopFrames.Places
+import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
 import Solidity.Examples.MemoryFloor
@@ -523,7 +526,9 @@ import Solidity.Examples.Tactics.TryConditions
 import Solidity.Examples.Tactics.UpdRulesScoped
 import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
+import Solidity.Examples.TotalRecursion.Mutual
 import Solidity.Examples.TotalRecursion.Refused
 import Solidity.Examples.TotalRecursion.Sum
+import Solidity.Examples.TotalRecursion.Walk
 import Solidity.Examples.TypedLinear
 import Solidity.Examples.Verify

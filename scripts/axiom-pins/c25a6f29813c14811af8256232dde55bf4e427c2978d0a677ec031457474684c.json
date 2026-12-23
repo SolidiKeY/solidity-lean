@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/LabelledOld.lean:Solidity.Examples.Goals.LabelledOld.labelled_old": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

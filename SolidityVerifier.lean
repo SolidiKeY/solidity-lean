@@ -37,14 +37,14 @@ import Solidity.Calculus.GhostState.Rules
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
 import Solidity.Calculus.LabelledOld.Entry
+import Solidity.Calculus.LabelledOld.Inductive
 import Solidity.Calculus.LabelledOld.Paths
-import Solidity.Calculus.LabelledOld.Sound
 import Solidity.Calculus.LabelledOld.Syntax
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.LoopFrames.Programs
-import Solidity.Calculus.LoopFrames.Writes
+import Solidity.Calculus.LoopFrames.Run
 import Solidity.Calculus.MemoryLoopReplay
 import Solidity.Calculus.PaymentClose
 import Solidity.Calculus.PaymentConditions
@@ -181,6 +181,7 @@ import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
+import Solidity.Goals.LabelledOld
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets
