@@ -1,27 +1,35 @@
-import Solidity.Calculus.Sound
-import Solidity.Calculus.Symex
 import Solidity.Calculus.Sound.LoopAnnUnwind
+import Solidity.Taclets.Remaining.LoopsDoWhile.FirstIteration
+import Solidity.Calculus.ProvesDerive
+import Solidity.Tools.Counterexample
 
 /-!
-# An obligation with turns of its annotated loops unwound
+# An obligation with its annotated loops unwound
 
-Two forms of what the rule of `Calculus/Sound/LoopAnnUnwind.lean` gives of an obligation `f`,
-both in the rules `Proves` has:
+What the rule of `Calculus/Sound/LoopAnnUnwind.lean` gives of an obligation, written so that
+the rules `Proves` has now derive the rest:
 
 * `turns% k f`: every written invariant of `f` read as `unwind k`, also in a called body or a
-  modifier.  It is `k` turns by the rule, then `loopExit`: `Stmt.step` gives such a loop the
-  rule's own premise (`step_unwind_eq`).  A run reads no annotation, so `f` and `turns% k f`
-  hold in the same states by `Iff.rfl`.
-* `unwindFml n g φ`: each annotated loop of `φ`'s own program with `n` turns written out
-  (`loopTurns`), the loop left annotated `g` of what was written.  `valid_of_unwindFml`: `φ`
-  holds where it is derived.
+  modifier.  `k` turns and `loopExit`: at such a loop `Stmt.step` gives the rule's own premise
+  with `unwind (k - 1)` left (`step_unwind_eq`).  A run reads no annotation, so `f` and
+  `turns% k f` hold in the same states by `Iff.rfl`.
+* `LoopsDoWhile.unwindFml f`: one turn, the loop left with `I && !first` (`unwound_eq`).
+* `turnKept% f`: one turn, the loop left with the invariant `I` as written.
+
+`fromHead` closes a leaf from its loop head on, the context before it dropped, and
+`leafOf% leafN φ` states a leaf, so that each is a declaration with a budget of its own.
 -/
 
 namespace Solidity.Taclets.Remaining.LoopsUnwound
 
 open Solidity
+open scoped Scoped
 
 variable {C : Contract} {Γ Γ₁ : Ctx}
+
+/-- The first iteration `unwindFml` writes out is one turn of the rule. -/
+theorem unwound_eq (a : LoopAnn C Γ) (c : Val C Γ .bool) (body : Prog C Γ Γ₁) :
+    LoopsDoWhile.unwound a c body = loopTurns a c body 1 := rfl
 
 open Lean Meta Elab Term in
 /-- `turns% k f`: the formula `f` names, each `LoopAnn.inv …` in it `LoopAnn.unwind k`. -/
@@ -29,75 +37,60 @@ elab "turns% " k:num f:ident : term => do
   let e ← Symex.evaluable (Lean.mkConst (← realizeGlobalConstNoOverloadWithInfo f))
   return e.replace fun s =>
     if s.isAppOfArity ``LoopAnn.inv 6 then
-      some (mkApp3 (Lean.mkConst ``LoopAnn.unwind) (s.getArg! 0) (s.getArg! 1)
-        (mkNatLit k.getNat))
+      some (mkApp3 (Lean.mkConst ``LoopAnn.unwind) (s.getArg! 0) (s.getArg! 1) (mkNatLit k.getNat))
     else none
 
-open Lean Elab Term in
-/-- `written% f`: the formula `f` names, as a term with code. -/
-elab "written% " f:ident : term => do
-  Symex.evaluable (Lean.mkConst (← realizeGlobalConstNoOverloadWithInfo f))
+open Lean Meta Elab Term in
+/-- `turnKept% f`: the formula `f` names, one turn of each outermost loop with a written
+invariant written out, the loop left with that invariant. -/
+elab "turnKept% " f:ident : term => do
+  let e ← Symex.evaluable (Lean.mkConst (← realizeGlobalConstNoOverloadWithInfo f))
+  return e.replace fun s =>
+    if s.isAppOfArity ``Stmt.loop 6 && (s.getArg! 3).isAppOf ``LoopAnn.inv then
+      some (mkAppN (Lean.mkConst ``loopTurns) (s.getAppArgs.push (mkNatLit 1)))
+    else none
 
-/-- How a rule's use annotates the loop left: from the loop's condition and annotation. -/
-abbrev Choice := {C : Contract} → {Γ : Ctx} → Val C Γ .bool → LoopAnn C Γ → LoopAnn C Γ
+open Lean Meta Elab Term Tactic in
+/-- `leafOf% leafN φ`: the sequent `sol_prove (steps := 512)` leaves of `⊢ φ` as `leafN`. -/
+elab "leafOf% " n:ident φ:term : term => do
+  let ty ← elabType (← `(⊢ $φ))
+  synthesizeSyntheticMVarsNoPostponing
+  let g ← mkFreshExprSyntheticOpaqueMVar (← instantiateMVars ty)
+  for l in ← Tactic.run g.mvarId! (evalTactic (← `(tactic| sol_prove (steps := 512)))) do
+    if (← l.getTag).eraseMacroScopes == n.getId then return ← instantiateMVars (← l.getType)
+  throwErrorAt n "`sol_prove` leaves no such leaf"
 
-/-- The written annotation kept. -/
-def kept : Choice := fun _ a => a
+/-- A sequent cut at its last `{anon(xs)}`, the loop head: the entries from there on moved into
+the goal. -/
+def atHead : {Γ : Ctx} → Hyps C [] Γ → Fml C Γ → Option (Seq.SLeaf C)
+  | _, .nil, _ => none
+  | _, .pre H a, φ => atHead H (.imp a φ)
+  | _, .upd H m U, φ => atHead H (.upd m U φ)
+  | _, .havoc H, φ => atHead H (.havoc φ)
+  | _, .all H x p, φ => atHead H (.all x p φ)
+  | _, .bind H m x t, φ => atHead H (.bind m x t φ)
+  | _, .anon H xs, φ => some ⟨_, H, .anon xs φ⟩
+  | _, .allocAll H x A, φ => atHead H (.allocAll x A φ)
+  | _, .grow H, φ => atHead H (.grow φ)
 
-/-- The written invariant `I` kept past the first head of a lowered `do … while`, whose
-condition is `first || c`: `I && !first`.  Any other annotation as it is. -/
-def keptPastFirst : Choice
-  | _, _, .binop .or _ _ (@Val.simple _ _ .bool (.local x)) _, .inv I dec brk qs =>
-    .inv (.binop (p := .bool) .and rfl rfl I
-      (.unop (p := .bool) .not rfl rfl (.simple (.local x)))) dec brk qs
-  | _, _, _, a => a
+theorem wrap_atHead : {Γ : Ctx} → (H : Hyps C [] Γ) → (φ : Fml C Γ) → ∀ {l},
+    atHead H φ = some l → l.2.1.wrap l.2.2 = H.wrap φ
+  | _, .nil, _, _, h => nomatch h
+  | _, .pre H a, φ, _, h => wrap_atHead H (.imp a φ) h
+  | _, .upd H m U, φ, _, h => wrap_atHead H (.upd m U φ) h
+  | _, .havoc H, φ, _, h => wrap_atHead H (.havoc φ) h
+  | _, .all H x p, φ, _, h => wrap_atHead H (.all x p φ) h
+  | _, .bind H m x t, φ, _, h => wrap_atHead H (.bind m x t φ) h
+  | _, .anon _ _, _, _, h => by cases h; rfl
+  | _, .allocAll H x A, φ, _, h => wrap_atHead H (.allocAll x A φ) h
+  | _, .grow H, φ, _, h => wrap_atHead H (.grow φ) h
 
-/-- A loop with a written invariant, `n` turns written out; another statement as it is. -/
-def unwindStmt (n : Nat) (g : Choice) : {Γ Γ₁ : Ctx} → Stmt C Γ Γ₁ → Stmt C Γ Γ₁
-  | _, _, .loop (.inv I dec brk qs) c body => loopTurns (g c (.inv I dec brk qs)) c body n
-  | _, _, s => s
-
-theorem runSt_unwindStmt (n : Nat) (g : Choice) (s : Stmt C Γ Γ₁) (σ : State C Γ) :
-    Stmt.runSt σ (unwindStmt n g s) = Stmt.runSt σ s := by
-  cases s with
-  | loop a c body => cases a <;> first | rfl | exact Stmt.runSt_loopTurns _ _ _ _ n σ
-  | _ => rfl
-
-/-- `unwindStmt` at each statement of a program, not inside them. -/
-def unwindProg (n : Nat) (g : Choice) : {Γ Γ₁ : Ctx} → Prog C Γ Γ₁ → Prog C Γ Γ₁
-  | _, _, .nil => .nil
-  | _, _, .cons s P => .cons (unwindStmt n g s) (unwindProg n g P)
-
-theorem runSt_unwindProg (n : Nat) (g : Choice) : {Γ Γ₁ : Ctx} → (P : Prog C Γ Γ₁) →
-    ∀ σ : State C Γ, Prog.runSt σ (unwindProg n g P) = Prog.runSt σ P
-  | _, _, .nil, _ => rfl
-  | _, _, .cons s P, σ => by
-    unfold unwindProg
-    rw [Prog.runSt_cons, Prog.runSt_cons, runSt_unwindStmt]
-    exact congrArg _ (funext fun τ => runSt_unwindProg n g P τ)
-
-/-- `unwindProg` in the program of an obligation, behind its premises and parameters. -/
-def unwindFml (n : Nat) (g : Choice) : {Γ : Ctx} → Fml C Γ → Fml C Γ
-  | _, .imp a φ => .imp a (unwindFml n g φ)
-  | _, .all x p φ => .all x p (unwindFml n g φ)
-  | _, .modal m P κ φ => .modal m (unwindProg n g P) κ φ
-  | _, φ => φ
-
-theorem holds_unwindFml (n : Nat) (g : Choice) : {Γ : Ctx} → (φ : Fml C Γ) →
-    ∀ σ : State C Γ, holds σ (unwindFml n g φ) → holds σ φ
-  | _, .imp _ φ, σ, h => fun ha => holds_unwindFml n g φ σ (h ha)
-  | _, .all _ _ φ, _, h => fun v => holds_unwindFml n g φ _ (h v)
-  | _, .modal m P κ φ, σ, h => by
-    unfold unwindFml at h
-    rw [holds_modal_iff, runSt_unwindProg] at h
-    exact (holds_modal_iff σ P κ φ).2 h
-  | _, .tt, _, h | _, .eq .., _, h | _, .wellFormed _, _, h | _, .not _, _, h
-  | _, .and .., _, h | _, .upd .., _, h | _, .havoc _, _, h | _, .bind .., _, h
-  | _, .anon .., _, h | _, .allocAll .., _, h | _, .grow _, _, h => h
-
-/-- **An obligation holds in the model where its unwound form is derived.** -/
-theorem valid_of_unwindFml {n : Nat} {g : Choice} {φ : Fml C []}
-    (h : Proves C .all [] .nil (unwindFml n g φ)) : Fml.Valid φ :=
-  fun σ => holds_unwindFml n g φ σ (h.fmlValid σ)
+/-- **A leaf from its loop head on**: it is derived where what follows the head holds in every
+state there. -/
+theorem fromHead {Γ Δ : Ctx} {H : Hyps C [] Γ} {φ : Fml C Γ} {H' : Hyps C [] Δ} {ψ : Fml C Δ}
+    (h : atHead H φ = some ⟨Δ, H', ψ⟩) (hv : ∀ σ : State C Δ, holds σ ψ)
+    (hb : H'.boxOnly = true := by rfl) (hm : (H.wrap φ).modalFree = true := by rfl) :
+    Proves C .all [] H φ :=
+  .closeHolds (by rw [← wrap_atHead H φ h]; exact H'.wrap_valid hb hv) hm
 
 end Solidity.Taclets.Remaining.LoopsUnwound

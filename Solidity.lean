@@ -2092,6 +2092,7 @@ import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound
 import Solidity.Calculus.Sound.ExternalTryWitness
 import Solidity.Calculus.Sound.JoinSequence
+import Solidity.Calculus.Sound.LoopAnnUnwind
 import Solidity.Calculus.Sound.LoopLexDiamond
 import Solidity.Calculus.Sound.LoopLexErase
 import Solidity.Calculus.Sound.TryConditions
@@ -4735,6 +4736,13 @@ import Solidity.Taclets.Remaining.LoopsDoWhileJumps
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Leaves
 import Solidity.Taclets.Remaining.LoopsModifiers
 import Solidity.Taclets.Remaining.LoopsModifiers.Unwound
+import Solidity.Taclets.Remaining.LoopsUnwound
+import Solidity.Taclets.Remaining.LoopsUnwound.Continue
+import Solidity.Taclets.Remaining.LoopsUnwound.DoWhile
+import Solidity.Taclets.Remaining.LoopsUnwound.Kept
+import Solidity.Taclets.Remaining.LoopsUnwound.Modifiers
+import Solidity.Taclets.Remaining.LoopsUnwound.Return
+import Solidity.Taclets.Remaining.LoopsUnwound.Turns
 import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Remaining.StorageArrayPushes
