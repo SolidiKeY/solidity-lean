@@ -5,8 +5,7 @@ import Solidity.Calculus.Lifetime
 # Scoped consumers of existing box, diamond and function specifications
 
 These consequences use actual Spec.sat, Lifetime.Invariant.ofSpecs and actual
-run witnesses. They change no rule, Fml.inTarget, SolKey map or search budget.
-They do not supply runtime/deployment/callback or loop correspondence.
+run witnesses. They do not supply runtime/deployment/callback or loop correspondence.
 -/
 namespace Solidity.Roadmap.V16
 
@@ -49,7 +48,7 @@ theorem diamond_commit {C : Contract} {D A : Type} {M : Lifetime.System C D A}
     entered, bind, Except.bind, run, pure, Except.pure]
 
 /-- Function boxes establish the SOURCE invariant using the published rule;
-NEW backward reachable-state induction then transports it to every target
+backward reachable-state induction then transports it to every target
 reachable state. Deployment, entry/payment/time, interface coverage, backward
 steps and predicate reflection remain visible premises, not discharged work. -/
 theorem specification_invariant_transport

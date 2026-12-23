@@ -95,8 +95,7 @@ private def prepareLeaf {C : Contract} : Nat → {Γ : Ctx} → (φ : Fml C Γ) 
   | _+1, _, φ => ⟨φ, fun _ h => h⟩
 
 /-- Apply the compiled arithmetic decision procedure to each symbolic leaf,
-including the preservation/exit leaves produced by loop invariants. Applying
-it only to the original modal formula misses these ordinary arithmetic goals. -/
+including the preservation/exit leaves produced by loop invariants. -/
 private def arithmeticLeaf {C : Contract} {Γ : Ctx} (H : Hyps C [] Γ) (φ : Fml C Γ) :
     Option (List (Seq.SLeaf C)) :=
   match SpecProposal.leaf H φ with
@@ -148,8 +147,7 @@ private def openBranch {C : Contract} (index : Nat) (leaf : Seq.SLeaf C) : Json 
   Json.mkObj [("id", toJson s!"open/{index + 1}"), ("sequent", toJson text),
     ("names", toJson names.toArray), ("stop", stop)]
 
-/-- A pure native verdict. The walk's own remaining sequents are diagnostic
-branches, rather than guesses reconstructed from source syntax. -/
+/-- A pure native verdict; the walk's remaining sequents are the diagnostic branches. -/
 def decodeMetadata (encoded : String) : Json :=
   (Json.parse encoded).toOption.getD (Json.mkObj [])
 

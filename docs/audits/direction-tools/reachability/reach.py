@@ -413,8 +413,189 @@ def render():
             'summary.json':json.dumps(summary,indent=2,ensure_ascii=False)+'\n','unreachable.csv':out.getvalue()}
 
 
+# End-cleanup cone (ec1-headline-cone-measure): the import cone of the kept roots
+# that `Solidity.Goals.masterIsHeadlineCone` (Solidity/Goals/EndCleanup.lean)
+# states, measured on a chosen base, plus the lexical declaration cone of the
+# same roots. Run: reach.py --cone --base REV (writes) or reach.py --cone --check.
+CONE_OUT = ROOT / 'docs/audits/end-cleanup'
+COMPILER_AREAS = ('Backend', 'Yul', 'Lowering')
+GOAL = re.compile(r"@\[goal\b([^\]]*)\]\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable)\s+)*(?:def|abbrev|theorem)\s+([^\s:(]+)")
+SCOPE = re.compile(r"^[ \t]*(?:noncomputable[ \t]+)?(namespace|section|mutual|end)\b[ \t]*([^\s\-]*)", re.M)
+
+
+def area(module):
+    """`Tree.areaLines`'s area: the second component of `Solidity.A.B…`."""
+    return module.split('.')[1] if module.count('.') else ''
+
+
+def is_goal_module(m):
+    return m in ('Solidity.Goals', 'Solidity.Examples.Goals') or m.startswith(('Solidity.Goals.', 'Solidity.Examples.Goals.'))
+
+
+def scopes(ct):
+    """Namespace in force at each scope directive: sorted [(offset, namespace)]."""
+    stack, out = [], [(0, '')]
+    for x in SCOPE.finditer(ct):
+        kind, arg = x.group(1), x.group(2)
+        if kind == 'end':
+            if stack: stack.pop()
+        else: stack.append(arg if kind == 'namespace' else None)
+        out.append((x.start(), '.'.join(p for p in stack if p)))
+    return out
+
+
+def qualify(table, pos, name):
+    import bisect
+    ns = table[bisect.bisect_right([o for o, _ in table], pos) - 1][1]
+    if name.startswith('_root_.'): return name.removeprefix('_root_.')
+    return ns + '.' + name if ns else name
+
+
+def goals(texts, module_path):
+    """Registered goals: every `@[goal PROOF …] def NAME` of Solidity/Goals/**."""
+    out = []
+    for p, t in sorted(texts.items()):
+        if not (p.startswith('Solidity/Goals/') or p == 'Solidity/Goals.lean'): continue
+        ct = clean(t); table = scopes(ct)
+        for x in GOAL.finditer(ct):
+            args = x.group(1).split()
+            proof = args[0] if args and args[0] != '←' else None
+            out.append(dict(goal=qualify(table, x.start(2), x.group(2)), proof=proof, module=module_path[p]))
+    return out
+
+
+def declared(nodes, texts, modules):
+    """Fully qualified lexical name -> [(module, node index)] of every parsed declaration."""
+    out, tables = C.defaultdict(list), {}
+    for i, n in enumerate(nodes):
+        if n['kind'] == 'command' or n['name'].startswith('@'): continue
+        m = n['module']
+        if m not in tables:
+            ct = clean(texts[modules[m]['path']]); lines = [0]
+            for line in ct.splitlines(True): lines.append(lines[-1] + len(line))
+            tables[m] = (scopes(ct), lines)
+        table, lines = tables[m]
+        out[qualify(table, lines[n['start'] - 1], n['name'])].append((m, i))
+    return out
+
+
+def cone_variant(name, sol, nodes, graph, bymod, registry, proofs, parked, drop_areas):
+    """Module and lexical declaration cone of one variant's kept roots."""
+    is_parked = lambda g: g['goal'].split('.')[-1] in parked or g['goal'] in parked or (g['proof'] or '') in parked
+    bygoalmod = C.defaultdict(list)
+    for g in registry: bygoalmod[g['module']].append(g)
+    dropped_goal_modules = {m for m, gs in bygoalmod.items() if all(map(is_parked, gs))} if parked else set()
+    dropped_goal_modules |= {m.replace('Solidity.Goals.', 'Solidity.Examples.Goals.', 1) for m in dropped_goal_modules}
+    dropped = {m for m in sol if area(m) in drop_areas} | (dropped_goal_modules & sol.keys())
+    kept_goals = [g for g in registry if not (parked and is_parked(g))]
+    pinned, blockers, missing = [], [], []
+    for g in kept_goals:
+        homes = proofs.get(g['proof'], []) if g['proof'] else []
+        if not g['proof']: continue
+        if not homes: missing.append(g); continue
+        for m, i in homes:
+            pinned.append(dict(goal=g['goal'], proof=g['proof'], module=m))
+            if m in dropped: blockers.append(dict(goal=g['goal'], proof=g['proof'], module=m))
+    roots = sorted({m for m in sol if is_goal_module(m) and m not in dropped} |
+                   {p['module'] for p in pinned if p['module'] in sol and p['module'] not in dropped})
+    graph_m = {m: [d for d in sol[m]['imports'] if d in sol and d not in dropped] for m in sol if m not in dropped}
+    cone = closure(graph_m, roots)
+    broken = sorted({(m, d) for m in cone for d in sol[m]['imports'] if d in dropped and m not in ('Solidity.Goals', 'Solidity.Examples.Goals')})
+    outside = sorted(set(sol) - cone)
+    # The same roots without force-cutting the dropped areas: what goes with no rework.
+    goal_drop = dropped_goal_modules & sol.keys()
+    natural = closure({m: [d for d in sol[m]['imports'] if d in sol and d not in goal_drop] for m in sol if m not in goal_drop}, roots)
+    # Lexical declaration cone over reach's candidate graph, dropped modules removed.
+    seeds = {i for m in roots if is_goal_module(m) for i in bymod[m]} | {i for p in pinned if p['module'] in cone for _, i in proofs[p['proof']] if nodes[i]['module'] == p['module']}
+    seen, pending = set(), list(seeds)
+    while pending:
+        i = pending.pop()
+        if i in seen or nodes[i]['module'] in dropped: continue
+        seen.add(i); pending.extend(graph[i])
+    per = C.defaultdict(lambda: dict(modules=0, lines=0, outside_modules=0, outside_lines=0, decl_span_lines=0, decl_span_lines_outside=0))
+    for m, v in sol.items():
+        a = per[area(m)]; a['modules'] += 1; a['lines'] += v['nl']
+        if m not in cone: a['outside_modules'] += 1; a['outside_lines'] += v['nl']
+        for i in bymod[m]:
+            a['decl_span_lines'] += nodes[i]['lines']
+            if i not in seen: a['decl_span_lines_outside'] += nodes[i]['lines']
+    tot = lambda k: sum(a[k] for a in per.values())
+    return dict(variant=name, dropped_areas=list(drop_areas), parked_goals_dropped=bool(parked),
+                dropped_goal_modules=sorted(dropped_goal_modules & sol.keys()),
+                roots=roots, pinned_proofs=pinned, proofs_outside_solidity=[p for p in pinned if p['module'] not in sol], proofs_not_found=[dict(goal=g['goal'], proof=g['proof']) for g in missing],
+                blockers=blockers, broken_imports=[dict(module=m, imports=d) for m, d in broken],
+                totals=dict(modules=len(sol), lines=tot('lines'), cone_modules=len(cone), outside_modules=len(outside),
+                            outside_lines=tot('outside_lines'), decl_span_lines=tot('decl_span_lines'),
+                            decl_span_lines_outside=tot('decl_span_lines_outside'),
+                            outside_lines_without_rework=sum(v['nl'] for m, v in sol.items() if m not in natural),
+                            dropped_area_lines_kept_without_rework=sum(v['nl'] for m, v in sol.items() if m in natural and area(m) in drop_areas),
+                            modules_with_broken_imports=len({m for m, _ in broken})),
+                areas={k: per[k] for k in sorted(per)}), outside
+
+
+def outside_rows(sol, outside):
+    """Outside modules, a directory whose modules are all outside collapsed to `Dir.*`."""
+    under = C.defaultdict(set)
+    for m in sol:
+        parts = m.split('.')
+        for k in range(2, len(parts)): under['.'.join(parts[:k])].add(m)
+    rows, covered = [], set()
+    for d in sorted(under, key=lambda d: (d.count('.'), d)):
+        ms = under[d]
+        if len(ms) > 1 and ms <= outside and not ms & covered:
+            covered |= ms; rows.append([d + '.*', area(d + '.x'), len(ms), sum(sol[m]['nl'] for m in ms)])
+    rows += [[m, area(m), 1, sol[m]['nl']] for m in outside - covered]
+    return sorted(rows, key=lambda r: (r[1], r[0]))
+
+
+def render_cone(base):
+    global BASE
+    BASE = base
+    report, unreachable, nodes, modules, texts, generators, graph = build()
+    module_path = {v['path']: m for m, v in modules.items()}
+    sol = {m: dict(v, nl=texts[v['path']].count('\n')) for m, v in modules.items() if v['path'].startswith('Solidity/')}
+    bymod = C.defaultdict(list)
+    for i, n in enumerate(nodes): bymod[n['module']].append(i)
+    registry = goals(texts, module_path)
+    names = declared(nodes, texts, modules)
+    proofs = {g['proof']: names.get(g['proof'], []) for g in registry if g['proof']}
+    allow = json.loads(git('show', base + ':scripts/lean-budget/allow.json'))
+    parked = frozenset(allow['closure']['parked_goals'])
+    variants, files = {}, {}
+    for key, drop, park in (('A', COMPILER_AREAS, parked), ('B', (), frozenset())):
+        v, outside = cone_variant(key, sol, nodes, graph, bymod, registry, proofs, park, drop)
+        variants[key] = v
+        out = io.StringIO(); w = csv.writer(out, delimiter='\t', lineterminator='\n')
+        w.writerow(['module_or_subtree', 'area', 'modules', 'lines'])
+        for row in outside_rows(sol, set(outside)): w.writerow(row)
+        files['outside-%s.tsv' % key] = out.getvalue()
+    data = dict(schema=1, base=base, command='python3 -B docs/audits/direction-tools/reachability/reach.py --cone --base ' + base,
+                statement='Solidity.Goals.masterIsHeadlineCone (Solidity/Goals/EndCleanup.lean)',
+                method=dict(modules='every .lean module under Solidity/; lines = newline count (as preCutLines); area = second name component (EndCleanup.area)',
+                            roots='goal modules (EndCleanup.isGoalModule) and the home module of every lexically found proof named by a registered @[goal] of Solidity/Goals/**; no extra kept examples',
+                            module_cone='import closure of the roots (Controls.ImportClosure); exact over source imports',
+                            declaration_cone='lexical candidate graph of reach.build (overconnects; not an elaborated dependency proof); seeds are every declaration of a kept goal module and each pinned proof',
+                            variant_A='Backend, Yul, Lowering removed and the goals of allow.json closure.parked_goals not kept (a goal module whose goals are all parked, and its Examples/Goals check, is dropped); imports into removed modules are cut and listed as broken_imports',
+                            variant_B='nothing removed; every registered goal kept'),
+                parked_goals=sorted(parked), goals=registry, variants=variants)
+    files['cone.json'] = json.dumps(data, indent=1, ensure_ascii=False) + '\n'
+    return files
+
+
 def main():
-    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--check',action='store_true');args=ap.parse_args()
+    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--check',action='store_true')
+    ap.add_argument('--cone',action='store_true',help='end-cleanup cone into docs/audits/end-cleanup/')
+    ap.add_argument('--base',help='with --cone: the revision to measure (default: the base in cone.json)');args=ap.parse_args()
+    if args.cone:
+        base=args.base or json.loads((CONE_OUT/'cone.json').read_text())['base']
+        base=git('rev-parse',base+'^{commit}').strip()
+        for name,text in render_cone(base).items():
+            if len(text.encode())>=1_000_000: raise SystemExit(name+' exceeds small data limit')
+            if args.check:
+                if not (CONE_OUT/name).exists() or (CONE_OUT/name).read_text()!=text: raise SystemExit('stale '+name)
+            else: CONE_OUT.mkdir(exist_ok=True);(CONE_OUT/name).write_text(text)
+        print('PASS reproducible end-cleanup cone at '+base if args.check else 'WROTE cone.json outside-A.tsv outside-B.tsv at '+base)
+        return
     if git('rev-parse',BASE).strip()!=BASE: raise SystemExit('pinned base missing')
     # All measured source/helper inputs come from BASE, even after integration.
     for name,text in render().items():

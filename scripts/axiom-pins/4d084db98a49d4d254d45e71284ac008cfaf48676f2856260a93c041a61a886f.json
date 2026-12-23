@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/RecursiveDecreases.lean:Solidity.TotalRecursion.recursive_decreases": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

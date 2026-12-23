@@ -1,7 +1,7 @@
 import Solidity.Backend.FailurePaths.ReasonCodec
 import Solidity.Backend.FailurePaths.ParametricControls
 
-/-! Inhabited G41 consumer: actual reference-signature source statements,
+/-! Inhabited consumer: actual reference-signature source statements,
 constant-packet execution, complete readback and malformed-selector refusal. -/
 namespace Solidity.Backend.FailurePaths.ReasonCodecControls
 open Source Lowering.V08.SourceCustomErrorControls

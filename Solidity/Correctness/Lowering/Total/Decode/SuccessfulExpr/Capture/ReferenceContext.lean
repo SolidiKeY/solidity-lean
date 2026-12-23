@@ -44,4 +44,18 @@ theorem capture_reference_selected_context (S : Source.Ctx) (locals : ECtx)
   | some binding =>
     obtain ⟨τ, retained, source, child⟩ := context.infer_lookup S x raw
     exact .inl ⟨binding, τ, rfl, retained, source, child⟩
+/-- Reference assignment is a refusal boundary: an assignment or compound assignment has no
+successful capture, whatever the context (synthesis throws before any capture). -/
+theorem capture_assign_refused (sc : ElabScope) (locals : ECtx) (next : Nat) (memo : CallMemo) :
+    (∀ l r, captureExpr C (.assign l r) sc (locals, next) memo =
+      .error "an assignment inside an expression in a conditional's branch") ∧
+    (∀ op l r, captureExpr C (.opAssign op l r) sc (locals, next) memo =
+      .error "an assignment inside an expression in a conditional's branch") := by
+  constructor <;> intros <;>
+    simp only [captureExpr, RawExpr.isLit, synthM, nctx, ctx, bind, get, getThe,
+      MonadStateOf.get, pure, liftM, monadLift, MonadLift.monadLift, Bool.false_or,
+      Bool.false_eq_true, if_false, ReaderT.bind, StateT.bind, ReaderT.pure, StateT.pure,
+      StateT.get, ElabM.lift, StateT.lift, Except.bind, Except.pure] <;>
+    rw [synth] <;> rfl
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

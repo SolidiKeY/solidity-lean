@@ -1,6 +1,9 @@
 import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Panic.Capture
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Call
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Functional
+import Solidity.Syntax.Elab.ModifiedCallbackClosureV2.Stratified
 
 namespace Solidity.ModifiedCallbackClosureV2.Controls
 
@@ -1255,4 +1258,230 @@ theorem terminalCertifiedReason [FreshNames] (C : Contract)
     pure, StateT.pure, Except.pure]
   cases sc.selfFrame || sc.retainFailureData <;> rfl
 
+namespace MeasuredClosure
+
+variable {α : Type} [WellFoundedRelation α]
+  [DecidableRel (WellFoundedRelation.rel (α := α))]
+
+/-- At every measure, with no stability premise, the measured triple routes the
+guarded unchecked negation to the callback-free leaf with exact state and memo. -/
+theorem measuredNegationLeaf [FreshNames] (C : Contract) (μ : ElabV2.Call → ElabScope → α)
+    (Γ : ECtx) (dst arg : String) (dstWidth argWidth counter : Nat)
+    (dstMeta argMeta : List (String × Nat)) (sc : ElabScope) (memo : CallMemo)
+    (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy dst Γ = some (.val .int dstWidth dstMeta))
+    (ha : Semantics.lookupBy arg Γ = some (.val .int argWidth argMeta)) :
+    (measuredPublic μ C).statement (.assign (.name dst) (.unop .neg (.name arg)))
+      sc (Γ,counter) memo = negationLeaf C argWidth dst arg sc (Γ,counter) memo := by
+  change ((ElabV2.fix μ (modifiedKnotF C)
+    (.stmt (.assign (.name dst) (.unop .neg (.name arg))))).run sc) (Γ,counter) memo = _
+  rw [ElabV2.fix_eq]
+  simp only [ReaderT.run, modifiedKnotF, ha, hd, unc, if_true]
+
+/-- Original-knot stability at the measured modified knot closes the public
+triple under the published rank; the stability premise is still open. -/
+example [FreshNames] (C : Contract)
+    (h : ElabV2.Stable (ElabV2.rank C) (knotF C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) :
+    measuredPublic (ElabV2.rank C) C =
+      UncheckedPublicEntryV2.step C (measuredPublic (ElabV2.rank C) C) :=
+  measuredPublic_closed _ C (modified_stable_of_stable C _ _ h)
+
+/-- A closed triple stable under the original functional is the measured one. -/
+example [FreshNames] (C : Contract) (k : UncheckedPublicEntryV2.Callbacks C)
+    (hk : k = UncheckedPublicEntryV2.step C k)
+    (h : ElabV2.Stable (ElabV2.rank C) (knotF C) (toKnot C k)) :
+    k = measuredPublic (ElabV2.rank C) C :=
+  measuredPublic_unique _ C k hk (modified_stable_of_stable C _ _ h)
+
+/-- Closure from the original arms outside the guarded leaf, at the measured
+modified knot; the arm premises are the open stability obligation. -/
+example [FreshNames] (C : Contract)
+    (hoistArm : ∀ e sc, (knotF C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.hoist e) sc)
+        (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) (.hoist e)).run sc =
+      (knotF C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C)) (.hoist e)).run sc)
+    (stmtArm : ∀ s sc Γ n memo, ¬ Guarded s sc Γ →
+      knotF C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.stmt s) sc)
+          (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) (.stmt s) sc (Γ,n) memo =
+        knotF C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C)) (.stmt s) sc (Γ,n) memo)
+    (callArm : ∀ f args res w t c rn sf sc,
+      (knotF C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.callRet f args res w t c rn sf) sc)
+          (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) (.callRet f args res w t c rn sf)).run sc =
+        (knotF C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+          (.callRet f args res w t c rn sf)).run sc) :
+    measuredPublic (ElabV2.rank C) C =
+      UncheckedPublicEntryV2.step C (measuredPublic (ElabV2.rank C) C) :=
+  measuredPublic_closed _ C (modified_stable_of_arms C _ _ hoistArm stmtArm callArm)
+
+/-- The guarded unchecked negation is excluded from the statement-arm premise. -/
+example (dst arg : String) (sc : ElabScope) (Γ : ECtx) (dw aw : Nat)
+    (dm am : List (String × Nat)) (unc : sc.unchecked = true)
+    (hd : Semantics.lookupBy dst Γ = some (.val .int dw dm))
+    (ha : Semantics.lookupBy arg Γ = some (.val .int aw am)) :
+    Guarded (.assign (.name dst) (.unop .neg (.name arg))) sc Γ :=
+  ⟨dst, arg, aw, dw, am, dm, rfl, unc, ha, hd⟩
+
+section GenericHoist
+variable [FreshNames] (C : Contract)
+
+/-- The generic nonrecursive hoist assembly discharges the hoist premise at the
+measured modified knot under the published rank, for an actual literal. -/
+example (sc : ElabScope) :
+    (knotF C (ElabV2.cut (ElabV2.rank C) (ElabV2.rank C (.hoist (.num 7)) sc)
+        (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))) (.hoist (.num 7))).run sc =
+      (knotF C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C)) (.hoist (.num 7))).run sc :=
+  Generic.modified_nonrecursive_dispatch _ _ sc trivial
+
+/-! Every generic refusal and leaf assembly instantiates at the modified knot. -/
+example := @Generic.opAssign_refusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.numericUnary_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.decodeBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.erc7201Literal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.publicDecodeTuple_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.internalDecodeMalformed_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafUnary_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafBinary_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafShortCircuit_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafConditional_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.conversionBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafAccess_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.bytesPrefixRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafConversion_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.bytesPrefixTypeRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafModular_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.leafIncDec_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.namedRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorEmptyRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorCallBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorCallCalleeRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.erc7201BadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.zeroModulus_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.hashTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.tuple_refused C _ (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorCallFieldRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+
+/-- A tuple-field receiver of `abi.encodeCall` is refused at the empty context. -/
+example : encodeSelector? C ([] : ECtx) "abi.encodeCall" [.field (.tuple []) "f", .tuple []] =
+    .error "abi.encodeCall: an external function member is required" :=
+  Generic.badField_refused C [] _ _ trivial
+example := @Generic.packedTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.standardTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @Generic.selectorTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+
+/-- At the modified knot, a single tuple argument list refuses with the structural message. -/
+example : (ElabAgree.callBodyRec C (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))).hoistArgs
+    [.tuple [.num 1]] = throw Generic.tupleRefusal :=
+  Generic.tuple_args_refused _ _
+example := @GenericRefusal.bytesIndexTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.bytesIndexTupleIndexRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.callValueRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceAtTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceCopyTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceDecodeTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceLengthTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.structBadArity_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceIndexTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.selectorPayloadTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.signaturePayloadTupleRefusal_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceDescriptorLength_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceDescriptorNumericLength_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.sliceDescriptorLeafLength_dispatch C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+example := @GenericRefusal.opAssign_entry_cut C _ ElabV2.Rank _ _ (ElabV2.rank C) (ElabV2.fix (ElabV2.rank C) (modifiedKnotF C))
+end GenericHoist
+
+end MeasuredClosure
+
 end Solidity.ModifiedCallbackClosureV2.Controls
+
+/-! ## The closing construction and the refinement of the arms
+
+Over muted callbacks, each run of an arm is that refusal or unchanged. -/
+
+namespace Solidity.ElabRefine.Controls
+
+open Solidity Semantics ElabAgree ElabV2 Stratified
+
+/-- A functional that observes its own refusal: it answers where the callback
+refuses, and refuses where the callback answers. -/
+def liar (K : Knot Unit fun _ => Unit) : Knot Unit fun _ => Unit := fun i sc st m =>
+  match K i sc st m with
+  | .ok _ => .error "answered"
+  | .error _ => .ok (((), st), m)
+
+/-- It has no closed knot, so the premise of `close` can fail. -/
+theorem liar_open (K : Knot Unit fun _ => Unit) : K ≠ liar K := by
+  intro h
+  have e := congrFun (congrFun (congrFun (congrFun h ()) { funs := [] }) ([], 0)) {}
+  unfold liar at e
+  cases hk : K () { funs := [] } ([], 0) {} <;> rw [hk] at e <;> cases e
+
+example : ¬Steps (α := Nat) (fun _ _ => 0) liar := fun h => liar_open _ (close_eq h)
+
+/-- The premise can hold: the identity functional steps at one level. -/
+example : Steps (ι := Unit) (β := fun _ => Unit) (α := Nat) (fun _ _ => 0) (fun K => K) :=
+  fun _ _ i sc _ h st m => h i sc rfl st m
+
+variable {C : Contract} [FreshNames] (b : String) (sc : ElabScope) (rd : ElabRec C)
+
+/-- The record whose expression callback refuses with `b`. -/
+def muted : ElabRec C := { rd with hoist := fun _ => throw b }
+
+omit [FreshNames] in
+theorem muted_up : RecUp C b sc (muted b rd) rd := by
+  constructor <;> intros <;> first | exact fun _ _ => .inl rfl | exact up_refl _ _ _
+
+/-- Each arm over the muted record refuses with `b` or answers unchanged. -/
+example (e : RawExpr) (s : RawStmt) :
+    Up b sc (hoistWith C (muted b rd) e) (hoistWith C rd e) ∧
+      Up b sc (hoistStmtWith C (muted b rd) s) (hoistStmtWith C rd s) ∧
+      Up b sc (elabStmt1With C (muted b rd) s) (elabStmt1With C rd s) ∧
+      Up b sc (elabStmtPWith C (muted b rd) s) (elabStmtPWith C rd s) :=
+  ⟨hoistWith_up (muted_up ..) e, hoistStmtWith_up (muted_up ..) s,
+    elabStmt1With_up (muted_up ..) s, elabStmtPWith_up (muted_up ..) s⟩
+
+/-- For the expression arm both cases occur: a name asks no callback, a complement asks for its operand. -/
+example (st : ECtx × Nat) (m : CallMemo) :
+    hoistWith C (muted b rd) (.name "x") sc st m = .ok ((([], .name "x"), st), m) := by
+  unfold hoistWith
+  rfl
+
+example (st : ECtx × Nat) (m : CallMemo) :
+    hoistWith C (muted b rd) (.unop .bnot (.name "x")) sc st m = .error b := by
+  unfold hoistWith
+  rfl
+
+/-- The call arm: with the dispatch callbacks muted and the bodies kept. -/
+example (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : Nat)
+    (t c n sf : Bool) :
+    Up b sc
+      (elabCallRetWith C { rd with
+          callValue := fun _ _ _ _ _ => throw b
+          fnDispatch := fun _ _ _ _ _ _ => throw b
+          fnMemoryDispatch := fun _ _ _ => throw b } f args res w t c n sf)
+      (elabCallRetWith C rd f args res w t c n sf) :=
+  elabCallRetCore_up (fun _ _ _ _ _ _ => .inl rfl) (fun _ _ _ _ _ => .inl rfl)
+    (fun _ _ _ _ => .inl rfl) (fun _ _ _ _ _ => agree_refl _ _)
+    (fun _ _ _ _ _ _ _ _ => agree_refl _ _)
+
+/-- The knot that keeps only the inlined self-calls and refuses all else with `b`. -/
+def mutedKnot (K : Knot Call (Call.Res C)) : Knot Call (Call.Res C)
+  | .hoist _ => throw b
+  | .stmt _ => throw b
+  | .callRet f as res w t c n sf => if sf then K (.callRet f as res w t c n sf) else throw b
+
+omit [FreshNames] in
+theorem mutedKnot_up (K : Knot Call (Call.Res C)) : KnotUp C b sc (mutedKnot b K) K where
+  hoist _ _ _ := fun _ _ => .inl rfl
+  stmt _ _ _ := fun _ _ => .inl rfl
+  call _ _ _ _ _ _ _ sf _ _ _ := by
+    cases sf
+    · exact fun _ _ => .inl rfl
+    · exact up_refl _ _ _
+  self _ _ _ _ _ _ := agree_refl _ _
+
+/-- The records assembled over the two knots refine, and an arm over them does. -/
+example (K : Knot Call (Call.Res C)) (e : RawExpr) :
+    Up b sc (hoistWith C (recOf (fun e => mutedKnot b K (.hoist e)) (mutedKnot b K)) e)
+      (hoistWith C (recOf (fun e => K (.hoist e)) K) e) :=
+  hoistWith_up ((mutedKnot_up b sc K).recOf fun _ _ _ => .inl rfl) e
+
+end Solidity.ElabRefine.Controls

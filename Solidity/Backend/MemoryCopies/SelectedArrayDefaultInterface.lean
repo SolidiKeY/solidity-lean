@@ -1,4 +1,5 @@
-import Solidity.Backend.MemoryCopies.RuntimeArrayInterface
+import Solidity.Backend.MemoryCopies.NestedDefaultInterface
+import Solidity.Evm.MemoryReferenceDefaultSource
 
 /-! Runtime reference arrays over any child selected by the existing default compiler.
 Fixed dimensions wrap an existing reference type; no code selector is added. -/

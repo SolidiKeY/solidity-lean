@@ -105,6 +105,61 @@ test('assumption policy: parsing, the shared decision table, and refusal reasons
   assert.equal(admitted(policyOf([], parseAtoms('tails=solc')), rowAssumptions({reading:'solc'})).tails, 'clean');
 });
 
+test('verify policy uses optional protocol assumptions from obligation rows', () => {
+  const ordinary = {status:'proved', reading:'solc'};
+  const token = {...ordinary, protocolAssumptions:['standardERC20', 'noFeeOnTransfer']};
+  const report = {results:[ordinary, token], errors:[]};
+  for (const flag of ['--deny', '--require']) {
+    for (const name of ['standardERC20', 'noFeeOnTransfer', 'noCallbackDuringCall', 'balanceAccounting']) {
+      const atom = `${name}=assumed`;
+      const {policy} = parseArgs(['verify', 'Token.sol', flag, atom]).options;
+      assert.deepEqual(policy[flag.slice(2)], [atom]);
+    }
+  }
+  const key = 'noFeeOnTransfer=assumed';
+  const options = flag => parseArgs(['verify', 'Token.sol', flag, key]).options;
+  const denied = annotate('verify', report, options('--deny'));
+  assert.deepEqual(denied.results.map(row => row.status), ['proved', 'refused']);
+  assert.deepEqual(denied.results[1].policy.refused, [key]);
+  assert.equal(reportExitCode('verify', denied), 1);
+  const required = annotate('verify', report, options('--require'));
+  assert.deepEqual(required.results.map(row => row.status), ['refused', 'proved']);
+  assert.deepEqual(required.results[0].policy.refused, [`missing ${key}`]);
+  assert.equal(required.results[0].reason, 'required assumptions absent from verifier row: noFeeOnTransfer=assumed');
+  assert.equal(required.results[1].policy.under.standardERC20, 'assumed');
+  const cleanRequired = parseArgs(['verify', 'Token.sol', '--deny', 'tails=solc', '--require', key]).options;
+  const mixed = annotate('verify', report, cleanRequired);
+  assert.deepEqual(mixed.results[0].policy.refused, [`missing ${key}`]);
+  assert.equal(mixed.results[0].reason, required.results[0].reason);
+  assert.equal(mixed.results[1].policy.under.tails, 'clean');
+  assert.equal(annotate('verify', {results:[{...token, status:'pending'}], errors:[]},
+    options('--require')).results[0].status, 'pending');
+  assert.throws(() => rowAssumptions({...token, protocolAssumptions:['tails']}), /invalid protocol assumptions/);
+  assert.throws(() => parseAtoms('noFeeOnTransfer=none'));
+});
+
+test('ERC4626 token claim: the keys Lean reports, and --deny of any refuses it', () => {
+  // `deposit_tokens_keys` in Examples/Benchmark/Defi/ERC4626.lean pins, by `rfl`,
+  // the keys `ProtocolPremise.reportKeys` reads off `deposit_tokens`'s type.
+  const lean = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)),
+    '../Solidity/Examples/Benchmark/Defi/ERC4626.lean'), 'utf8');
+  const pinned = /theorem deposit_tokens_keys[\s\S]*?=\s*\[([^\]]*)\] := rfl/.exec(lean);
+  assert.ok(pinned, 'deposit_tokens_keys not found');
+  const keys = JSON.parse(`[${pinned[1]}]`);
+  assert.deepEqual(keys, ['standardERC20', 'balanceAccounting', 'noFeeOnTransfer']);
+  const row = {status:'proved', reading:'solc', protocolAssumptions:keys};
+  const report = {results:[row], errors:[]};
+  const run = (...args) => annotate('verify', report, parseArgs(['verify', 'Vault.sol', ...args]).options);
+  assert.equal(run('--require', 'standardERC20=assumed').results[0].status, 'proved');
+  for (const key of keys) {
+    const denied = run('--deny', `${key}=assumed`);
+    assert.equal(denied.results[0].status, 'refused');
+    assert.deepEqual(denied.results[0].policy.refused, [`${key}=assumed`]);
+    assert.equal(reportExitCode('verify', denied), 1);
+  }
+  assert.equal(run('--deny', 'noCallbackDuringCall=assumed').results[0].status, 'proved');
+});
+
 test('the exhaustive table Lean checks is this module\'s output', () => {
   // Examples/Tactics/Assumptions.lean checks each line against Policy.verdict.
   const table = policyTable();

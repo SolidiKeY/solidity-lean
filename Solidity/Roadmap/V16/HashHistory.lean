@@ -3,8 +3,7 @@ import Solidity.Roadmap.Contracts
 /-!
 # Per-run history premises at transaction boundaries
 
-Consume the approved G01 HashPremise, retaining cross-transaction collision and
-region obligations. Separate local premises are not substituted for history.
+Separate local premises are not substituted for history.
 -/
 namespace Solidity.Roadmap.V16
 

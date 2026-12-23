@@ -3,7 +3,10 @@ import Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture.Primiti
 import Solidity.Correctness.Lowering.Total.Decode.CaptureComponents.Function
 
 /-! Nominal erasure through actual scalar capture at any context depth and in function-type
-components: both Source declaration outcomes for a supplied target witness. -/
+components: both Source declaration outcomes for a supplied target witness. A retained slot at a
+contract or UDVT type has the erased primitive and width (`RetainedBinding.contract_exact`,
+`RetainedBinding.udvt_exact`), so a name of such a type captures at any depth with no
+incompatible case (`capture_contract_name`, `capture_udvt_name`). -/
 
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
 open Source (Syn STy Typed StmtD)
@@ -250,5 +253,120 @@ theorem capture_erased_name (S : Source.Ctx) (locals : ECtx) (L : List (String �
     subst key
     exact (aligned "" (by simp [metadataPositions])).trans
       (scalar_lookup_observation C locals x p bits rows found).symm
+
+omit [FreshNames] in
+/-- A retained scalar slot read at a contract or interface type is a 256-bit `uint`, whatever
+other rows it keeps: the address erasure. -/
+theorem RetainedBinding.contract_exact {p : PrimTy} {bits : Nat} {rows : List (String × Nat)}
+    {d : Source.DeclName} (binding : RetainedBinding (.val p bits rows) (.contract d)) :
+    p = .uint ∧ bits = 256 := by
+  generalize slotEq : LocalTy.val p bits rows = slot at binding
+  generalize type : STy.contract d = τ at binding
+  cases binding with
+  | existing relation =>
+    cases relation with
+    | scalar scalar =>
+      cases scalar with
+      | ofKind j ws markers => rcases j with _ | _ | (_ | _) | _ <;> cases type
+    | enumeration | function => cases type
+    | storage | memory => cases slotEq
+  | scalar C S witness retained =>
+    cases slotEq
+    cases witness with
+    | existing structural =>
+      cases structural with
+      | atom spelling shape child => cases shape <;> cases type
+      | _ => cases type
+    | contract path decl lookup kind child =>
+      refine ⟨rfl, ?_⟩
+      have width := congrArg Prod.fst (retained "" (by simp [metadataPositions]))
+      simpa [rowObservation, addressRows, Semantics.lookupBy] using width.symm
+    | _ => cases type
+  | _ => cases slotEq
+
+omit [FreshNames] in
+/-- A retained scalar slot read at a UDVT type has the primitive and width of the UDVT's
+underlying elementary type's model, whatever other rows it keeps. -/
+theorem RetainedBinding.udvt_exact {p : PrimTy} {bits : Nat} {rows : List (String × Nat)}
+    {d : Source.DeclName} (binding : RetainedBinding (.val p bits rows) (.udvt d)) :
+    ∃ el ws, AtomModel el (.prim p) ws ∧ (Semantics.lookupBy "" ws).getD 256 = bits := by
+  generalize slotEq : LocalTy.val p bits rows = slot at binding
+  generalize type : STy.udvt d = τ at binding
+  cases binding with
+  | existing relation =>
+    cases relation with
+    | scalar scalar =>
+      cases scalar with
+      | ofKind j ws markers => rcases j with _ | _ | (_ | _) | _ <;> cases type
+    | enumeration | function => cases type
+    | storage | memory => cases slotEq
+  | scalar C S witness retained =>
+    cases slotEq
+    cases witness with
+    | existing structural =>
+      cases structural with
+      | atom spelling shape child => cases shape <;> cases type
+      | _ => cases type
+    | udvt path name scope top lookup spelling shape child =>
+      have width := congrArg Prod.fst (retained "" (by simp [metadataPositions]))
+      exact ⟨_, _, shape, by simpa [rowObservation, Semantics.lookupBy] using width⟩
+    | _ => cases type
+  | _ => cases slotEq
+
+/-- Capture of a name of contract or interface type at any context depth: the slot is a 256-bit
+`uint` (address erasure) and Source infers the name at its nominal type; the run keeps the name, or
+binds a fresh `se` slot of that nominal type with the retained context extended. -/
+theorem capture_contract_name (S : Source.Ctx) (locals : ECtx) (L : List (String × STy))
+    (context : RetainedContext locals L) (x : String) (p : PrimTy) (bits : Nat)
+    (rows : List (String × Nat))
+    (selected : locals.toNCtx.lookupTy (Var.ofName x) = some (.val p))
+    (found : Semantics.lookupBy x locals = some (.val p bits rows))
+    (d : Source.DeclName) (named : Semantics.lookupBy x L = some (.contract d))
+    {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.name x) sc (locals, next) memo =
+      .ok ((out, (locals1, next1)), memo1)) :
+    let y := toString (Var.fresh "se" next)
+    p = .uint ∧ bits = 256 ∧ memo1 = memo ∧
+      (∃ dd, Typed.infer (S.at L) (.ident x) = some ⟨.contract d, dd⟩) ∧
+      ((out = ([], .name x) ∧ locals1 = locals ∧ next1 = next ∧ RetainedContext locals1 L) ∨
+        (out.2 = .name y ∧ locals1 = (y, .val p bits (scalarShape C locals (.name x))) :: locals ∧
+          next1 = next + 1 ∧ RetainedContext locals1 ((y, .contract d) :: L))) := by
+  obtain ⟨σ, lookup, child, same, result⟩ :=
+    capture_scalar_name_retained C S locals L context x p bits rows selected found run
+  cases Option.some.inj (lookup.symm.trans named)
+  obtain ⟨σ1, lookup1, binding⟩ := context.lookup x found
+  cases Option.some.inj (lookup1.symm.trans named)
+  obtain ⟨primitive, width⟩ := binding.contract_exact
+  refine ⟨primitive, width, same, child, ?_⟩
+  rcases result with kept | ⟨_, output, bindings, counter, _, _, retained, _⟩
+  · exact .inl kept
+  · exact .inr ⟨congrArg Prod.snd output, bindings, counter, retained⟩
+
+/-- The UDVT counterpart of `capture_contract_name`: the slot has the primitive and width of the
+underlying type's model. -/
+theorem capture_udvt_name (S : Source.Ctx) (locals : ECtx) (L : List (String × STy))
+    (context : RetainedContext locals L) (x : String) (p : PrimTy) (bits : Nat)
+    (rows : List (String × Nat))
+    (selected : locals.toNCtx.lookupTy (Var.ofName x) = some (.val p))
+    (found : Semantics.lookupBy x locals = some (.val p bits rows))
+    (d : Source.DeclName) (named : Semantics.lookupBy x L = some (.udvt d))
+    {sc next memo out locals1 next1 memo1}
+    (run : captureExpr C (.name x) sc (locals, next) memo =
+      .ok ((out, (locals1, next1)), memo1)) :
+    let y := toString (Var.fresh "se" next)
+    (∃ el ws, AtomModel el (.prim p) ws ∧ (Semantics.lookupBy "" ws).getD 256 = bits) ∧
+      memo1 = memo ∧ (∃ dd, Typed.infer (S.at L) (.ident x) = some ⟨.udvt d, dd⟩) ∧
+      ((out = ([], .name x) ∧ locals1 = locals ∧ next1 = next ∧ RetainedContext locals1 L) ∨
+        (out.2 = .name y ∧ locals1 = (y, .val p bits (scalarShape C locals (.name x))) :: locals ∧
+          next1 = next + 1 ∧ RetainedContext locals1 ((y, .udvt d) :: L))) := by
+  obtain ⟨σ, lookup, child, same, result⟩ :=
+    capture_scalar_name_retained C S locals L context x p bits rows selected found run
+  cases Option.some.inj (lookup.symm.trans named)
+  obtain ⟨σ1, lookup1, binding⟩ := context.lookup x found
+  cases Option.some.inj (lookup1.symm.trans named)
+  refine ⟨binding.udvt_exact, same, child, ?_⟩
+  rcases result with kept | ⟨_, output, bindings, counter, _, _, retained, _⟩
+  · exact .inl kept
+  · exact .inr ⟨congrArg Prod.snd output, bindings, counter, retained⟩
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

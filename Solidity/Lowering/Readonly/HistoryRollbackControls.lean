@@ -21,7 +21,7 @@ def dispatched (static : Bool) :=
 def dirty : St EB := {credited with ex := credited.ex.apply (.account thisC fun old => old.withBalance (word 7))}
 
 /-- Kernel observations of real writes/revert, inherited-static refusal and
-live versus stale marks; no expected fixture or budget was changed. -/
+live versus stale marks. -/
 theorem observations :
 (Solidity.Lowering.Readonly.HistoryRollbackControls.child false).1 = .ok (.revert []) ∧
  Solidity.Source.SemanticsExamples.readX (Solidity.Lowering.Readonly.HistoryRollbackControls.child false).2.2 = some 4 ∧

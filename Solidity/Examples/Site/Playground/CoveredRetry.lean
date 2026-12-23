@@ -62,8 +62,7 @@ example := @checkWithGoals_retrySound_of -- `RetrySound` from `Sound` and agreem
 example := @checkWithGoals_retrySound_of_agree -- `Sound` discharged; agreement open
 /-! `RetrySound`'s premise (b) is about `unrollLoops d.body`. `unrollLoops` and
 `hasAnnotatedLoop`, which selects the retry, are total definitions the kernel
-unfolds (plan step `pg-playground-retry-agree`, H10038,
-`Site/Playground/RetryAgree.lean`). -/
+unfolds (see `Site/Playground/RetryAgree.lean`). -/
 run_cmd do
   for n in [``unrollLoops, ``hasAnnotatedLoop] do
     unless (← getEnv).find? n matches some (.defnInfo _) do

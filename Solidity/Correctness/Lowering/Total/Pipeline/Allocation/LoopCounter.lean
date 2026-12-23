@@ -354,4 +354,53 @@ theorem derive_preserves_flags [FreshNames] (depth : Nat) :
         after.1 = before.1 ∧ before.2 ≤ after.2 ∧ cache = memo) :=
   keep_derive depth
 
+/-- Replays the head of a run (`get`, `set`, one call `x`): the rest runs as it would after `x`,
+from the state `x` reached, when `x` is replaced by restoring its flags and returning its value. -/
+private theorem replay_prefix {α β : Type} (g : LoopFlags → LoopFlags) (x : LowerM α)
+    (K : LoopFlags → α → LowerM β) (flags : LoopFlags) (scope : ElabScope) (before : ECtx × Nat)
+    (memo : CallMemo) (r : ((β × LoopFlags) × (ECtx × Nat)) × CallMemo)
+    (run : (get >>= fun o => set (g o) >>= fun _ => x >>= K o : LowerM β) flags scope before memo = .ok r) :
+    ∃ inner flMid mid memoMid, x (g flags) scope before memo = .ok (((inner, flMid), mid), memoMid) ∧
+      (get >>= fun o => set (g o) >>= fun _ => (set flMid >>= fun _ => pure inner : LowerM α) >>= K o : LowerM β)
+        flags scope mid memoMid = .ok r := by
+  cases hx : x (g flags) scope before memo with
+  | error e =>
+    change (x (g flags) scope before memo >>= _) = _ at run
+    rw [hx] at run
+    cases run
+  | ok rc =>
+    obtain ⟨⟨⟨v, fl⟩, mid⟩, m⟩ := rc
+    refine ⟨v, fl, mid, m, rfl, ?_⟩
+    rw [← run]
+    show _ = (x (g flags) scope before memo >>= _)
+    rw [hx]
+    rfl
+
+/-- The fresh-name counter inside one loop (`loopFinish`): the body's lowering `x` runs first, from
+the incoming counter and locals with the loop's flags set, then the emitted first flag, continue
+flag, update guard, exit guard and heads. Each part keeps the locals and the memo, and the counter
+only grows: from the loop's start to the body's end, and from there to the loop's end. -/
+theorem loopFinish_counter_split [FreshNames] (spec : RawLoopSpec) (c : RawExpr)
+    (init upd : List RawStmt) (isDo : Bool) (x : LowerM (List RawStmt × List Abrupt))
+    (hx : ∀ fl scope before memo value fl' after memo', x fl scope before memo =
+      .ok (((value, fl'), after), memo') → after.1 = before.1 ∧ before.2 ≤ after.2 ∧ memo' = memo)
+    (flags flags' : LoopFlags) (scope : ElabScope) (before after : ECtx × Nat) (memo memo' : CallMemo)
+    (out : RawStmt × List Abrupt)
+    (run : loopFinish spec c init upd isDo x flags scope before memo = .ok (((out, flags'), after), memo')) :
+    ∃ body flMid mid memoMid,
+      x { ret := if !flags.inLoop then none else flags.ret, inLoop := true } scope before memo =
+        .ok (((body, flMid), mid), memoMid) ∧
+      mid.1 = before.1 ∧ before.2 ≤ mid.2 ∧ memoMid = memo ∧
+      after.1 = mid.1 ∧ mid.2 ≤ after.2 ∧ memo' = memoMid := by
+  unfold loopFinish at run
+  obtain ⟨body, flMid, mid, memoMid, hb, hr⟩ := replay_prefix
+    (fun outer => { ret := if !outer.inLoop then none else outer.ret, inLoop := true }) x _ flags scope
+    before memo _ run
+  have tail := keep_loopFinish spec c init upd isDo (x := set flMid >>= fun _ => pure body)
+    (keep_bind (keep_set _) fun _ => keep_pure _) flags scope mid memoMid out flags' after memo'
+    (by unfold loopFinish; exact hr)
+  have head := hx _ scope before memo body flMid mid memoMid hb
+  exact ⟨body, flMid, mid, memoMid, hb, head.1, head.2.1, head.2.2, tail⟩
+
+#print axioms loopFinish_counter_split
 end Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopCounter

@@ -24,13 +24,15 @@ this executable construction alone is not a source-transport theorem. -/
 def primitiveReturnObligation (lowerBodyLoops : BodyLoopLowerer)
     (callPre : PlainEntryPre) (C : Contract) (d : FunDecl) (box : Bool) :
     Except String (Fml C []) := do
-  unless d.rets.all (fun nt => nt.2 matches .prim _) && d.widths.isEmpty do
+  -- `#address` marker rows carry no width (`FunDecl.paramCtx` reads 256 bits)
+  unless d.rets.all (fun nt => nt.2 matches .prim _) &&
+      d.widths.all (fun w => w.1.endsWith "#address") do
     throw "plain return obligation"
   unless d.params.all (fun nt => nt.2 matches .prim _) do
     throw "plain reference obligation"
   Scope.validateScopes (d.params.map (·.1) ++ d.rets.map (·.1)) d.body
   let ctx ← d.paramCtx
-  let declarations : List RawStmt := d.rets.map fun (name, T) => RawStmt.decl (rawTyW [] T name) name none
+  let declarations : List RawStmt := d.rets.map fun (name, T) => RawStmt.decl (rawTyW d.widths T name) name none
   let prepare : ElabM (List String × List RawStmt) := do
     let body ← renameStmts [] (declarations ++ d.body)
     let returns : List String := (body.take d.rets.length).filterMap fun
@@ -69,11 +71,14 @@ def assertionObligation (lowerBodyLoops : BodyLoopLowerer) (callPre : PlainEntry
     (.imp (Fml.wt C) (.modal m program .nil .tt)))
 
 /-- One executable choice of the existing specified/plain formula builders.
-The explicit callbacks must be the reviewed producer helpers at source call sites. -/
+The explicit callbacks must be the reviewed producer helpers at source call sites.
+A contract invariant makes every obligation the specified one, which assumes and
+owes it (`specPieces`), as solkey's `tagOf` does (`isSpecified contract`). -/
 def obligation (lowerBodyLoops : BodyLoopLowerer) (callPre : PlainEntryPre)
     (C : Contract) (name : String) (specified box : Bool) :
     Except String (Fml C []) :=
   if specified then specObligation C name
-  else assertionObligation lowerBodyLoops callPre C name box
+  else if C.inv.isEmpty then assertionObligation lowerBodyLoops callPre C name box
+  else specObligation C name
 
 end Solidity.Frontend.ExecutableAst.Shared

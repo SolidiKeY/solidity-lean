@@ -130,6 +130,19 @@ theorem unwrap_capture : inferTy (S.at [("a", wTy)]) unwrapA = some aTy ∧
   exact ⟨rfl, fresh_slot (capture_unwrap_v2 C (S := S) (L := [("a", wTy)])
     (Tb := Decode.tablesT) (registry := reg "W" "unwrap") (τ := aTy) rfl .address .address rfl
     (.claimed rfl rfl) rfl rfl ht rfl rfl run).2.2.2.2 (.cons _ asW .nil)⟩
+/-- **v1's refusal derived**: `W` resolves to the UDVT declaration, so v1 types neither
+`W.wrap(a)` nor `W.unwrap(a)` (`conversion_v1_refused`). -/
+theorem conversion_refused_derived : Typed.infer (S.at [("a", aTy)]) wrapA = none ∧
+    Typed.infer (S.at [("a", wTy)]) unwrapA = none :=
+  ⟨conversion_v1_refused _ (.inl rfl) rfl (udvt_varTy_none _ _ _ _ _),
+    conversion_v1_refused _ (.inr rfl) rfl (udvt_varTy_none _ _ _ _ _)⟩
+/-- `W se1 = W.wrap(a)` again, with v1's refusal derived from the resolution of `W`
+(`capture_wrap_resolved`). -/
+theorem wrap_capture_resolved : RetainedContext ec1 [("se1", wTy), ("a", aTy)] := by
+  obtain ⟨s, v, ht, run⟩ := run0
+  exact (fresh_slot (capture_wrap_resolved C (S := S) (L := [("a", aTy)])
+    (Tb := Decode.tablesT) (registry := reg "W" "wrap") (τ := wTy) rfl .address .address rfl
+    (.claimed rfl rfl) rfl ht rfl rfl run).2.2.2.2 (.cons _ asA .nil)).2.2
 /-- **Nested correlation**: `V.wrap(se1)` over the slot has the type of `V.wrap(W.unwrap(a))`,
 by the checked correlation and not by evaluating in the slot's context. -/
 theorem retag_correlated : inferTy (S.at L1) (wrapE "V" (.ident "se1")) =

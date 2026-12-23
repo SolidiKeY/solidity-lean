@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/RequireAssert/Settled.lean:Solidity.Taclets.RequireAssert.settled": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

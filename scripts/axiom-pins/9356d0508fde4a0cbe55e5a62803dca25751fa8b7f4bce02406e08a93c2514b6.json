@@ -1,0 +1,14 @@
+{
+ "Solidity/Examples/Site/Playground/LoopReturn.lean:Solidity.Site.Playground.LoopReturnProof.any_hasLoopReturn_unrollLoops_of_eq": [
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/LoopReturn.lean:Solidity.Site.Playground.LoopReturnProof.hasLoopReturn_unrollStmt_of_eq": [
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/LoopReturn.lean:Solidity.Site.Playground.LoopReturnProof.hasReturn_unrollStmt_of_eq": [
+  "propext"
+ ],
+ "Solidity/Examples/Site/Playground/LoopReturn.lean:Solidity.Site.Playground.LoopReturnProof.lowerBodyLoops_cond_unrollLoops_of_eq": [
+  "propext"
+ ]
+}

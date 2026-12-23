@@ -52,7 +52,7 @@ theorem elem_parseCat_complete (e : Elem) (src : Bytes) (ps : List Piece)
   rw [locate_toks]
   exact ht
 
-/-- Source-level parseType corollary; lexical success is the independent G08
+/-- Source-level parseType corollary; lexical success is the independent lexer
 boundary, not an assumed type-parser success premise. -/
 theorem parseType_elem_complete (e : Elem) (src : Bytes) (ps : List Piece)
     (hlex : lex src = .ok ps) (ht : tokensOf ps = e.toks) :

@@ -4,10 +4,7 @@ import Solidity.Roadmap.Controls
 /-!
 # V16 transport controls
 
-Reuse G07's existing toy semantics and certificate unchanged. These controls
-are not a source compiler or an EVM agreement theorem. In particular, the
-failure-bound control prevents interpreting no-failure looping as divergence
-at every admissible resource bound.
+These controls are not a source compiler or an EVM agreement theorem.
 -/
 
 namespace Solidity.Roadmap.V16.Checks

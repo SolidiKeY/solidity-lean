@@ -1,6 +1,6 @@
 import Solidity.Lowering.Readonly.SourceDispatchEffects
 
-/-! H69 reachable dispatch interface V2. V1 remains frozen in
+/-! Reachable dispatch interface V2. V1 remains frozen in
 SourceDispatchEffects; no Source evaluator or admission rule changes here. -/
 namespace Solidity.Lowering.Readonly.SourceDispatchV2
 open Solidity.Source Solidity.Roadmap

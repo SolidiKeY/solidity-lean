@@ -41,6 +41,19 @@ proof uses it, never derived from a machine model.
   modality, and a computed or rethrown reason is still bound as any bytes by
   `Fml.allocAll`), the data the model drops outside a self-call frame
   (string reasons, custom errors, panics), and logs (not modelled, X07).
+- **Partial verification (havoc).** An inline `assembly` block, or an
+  external call to a contract the source does not declare, can be read as a
+  havoc of what it may write: this contract's storage, the balances, memory
+  and the locals it assigns, or any halt (`Frontend/SolcJson/Havoc.lean`,
+  goal `partialVerificationSound`, [options.md](options.md) O14). The
+  abstraction over-approximates the typed run, so a row proved on it holds of
+  the contract, assuming the construct stays in its footprint. Open: the
+  grammar has no `havoc` statement and the import has no partial mode yet,
+  so assembly is still refused; an assembly block's footprint can be planned
+  (`HavocPlan`), calls have no plan; a block that ends the call successfully
+  (`return`, `stop`, `selfdestruct`) or rebinds a pointer stays refused. An
+  `emit` is no hole: logs are not modelled, so dropping it is exact once its
+  arguments are evaluated.
 - **Callbacks.** A diamond over a loop whose body calls back never holds
   (`holdsC_diamond_loop`, `docs/options.md` O3): refused, not open. An
   `allocAll` goal whose rest calls back has no `ProvesC` rule; the callback

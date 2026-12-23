@@ -94,4 +94,51 @@ theorem retainedRows_scalar_index (C : Contract) [FreshNames] (memory : Bool)
   have rebase := rowObservation_array_rebase_eq "" canonical
   simp only [String.append_empty] at rebase
   exact rebase.symm.trans input
+/-- `scalarShape_array_index` at any index `k`: the producer's markers ignore the index. -/
+theorem scalarShape_array_index_at (C : Contract) [FreshNames] (memory : Bool)
+    (x : String) (k : RawExpr) (p : PrimTy) (rows : List (String × Nat)) (locals : ECtx)
+    (bits : Nat) :
+    scalarShape C ((x, if memory then .mem (.array (.prim p)) rows else
+      .alias (.array (.prim p)) rows) :: locals) (.index (.name x) k) =
+    scalarShape C ((x, .val p bits (shapeUnder rows "[]")) :: locals) (.name x) := by
+  have raw (Γ : ECtx) := rawFnTyOfExpr?_other C Γ (.index (.name x) k)
+    (by simp) (by simp) (by simp)
+  have canon (Γ : ECtx) := fnTyOfExpr_other C Γ (.index (.name x) k)
+    (by simp) (by simp) (by simp)
+  have fn := fnRow_array_under "" (.inl rfl) rows
+  simp only [String.append_empty] at fn
+  have ma : Semantics.lookupBy "#address" (shapeUnder rows "[]") =
+      Semantics.lookupBy "[]#address" rows := array_marker rows "address"
+  have mb : Semantics.lookupBy "#bytes" (shapeUnder rows "[]") =
+      Semantics.lookupBy "[]#bytes" rows := array_marker rows "bytes"
+  have me : Semantics.lookupBy "#enum" (shapeUnder rows "[]") =
+      Semantics.lookupBy "[]#enum" rows := array_marker rows "enum"
+  cases memory <;>
+    simp only [Bool.false_eq_true, ↓reduceIte, scalarShape,
+      widthPath?, Semantics.lookupBy, ↓reduceIte, bind, Option.bind, pure,
+      raw, canon, extMember?, rawFnTyOfExpr?_name, fnTyOfExpr_name,
+      fnTyOf?, localFn?, localShape, LocalTy.shape, bytesOf?_index, bytesOf?_name,
+      localBytes?, markOf?, localMark?, Option.isSome_none, Bool.false_eq_true,
+      String.empty_append, fn, mb]
+  all_goals
+    cases hf : fnRow? rows "[]" <;>
+      cases hb : Semantics.lookupBy "[]#bytes" rows <;>
+      cases ha : Semantics.lookupBy "[]#address" rows <;>
+      cases he : Semantics.lookupBy "[]#enum" rows <;>
+      simp [ma, me, hb, ha, he, Id.run, pure, Bind.bind, LocalTy.shape]
+
+/-- `retainedRows_scalar_index` at any index `k`. -/
+theorem retainedRows_scalar_index_at (C : Contract) [FreshNames] (memory : Bool)
+    (x : String) (k : RawExpr) (p : PrimTy) (rows canonical : List (String × Nat))
+    (locals : ECtx)
+    (aligned : RetainedRows (.array (.prim p))
+      (canonical.map fun (k,n) => ("[]" ++ k,n)) rows) :
+    RetainedRows (.prim p) canonical
+      (("", (Semantics.lookupBy "[]" rows).getD 256) ::
+        scalarShape C ((x, if memory then .mem (.array (.prim p)) rows else
+          .alias (.array (.prim p)) rows) :: locals) (.index (.name x) k)) := by
+  rw [scalarShape_array_index_at C memory x k p rows locals ((Semantics.lookupBy "[]" rows).getD 256)]
+  have same := retainedRows_scalar_index C memory x p rows canonical locals aligned
+  rwa [scalarShape_array_index C memory x p rows locals
+    ((Semantics.lookupBy "[]" rows).getD 256)] at same
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

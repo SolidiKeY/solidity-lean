@@ -1,6 +1,6 @@
 import Solidity.Lowering.V07.P12ContextExtension
 
-/-! Execute an arbitrary effectful primitive operand and store its captured value before private locals are dropped; caller writes, heap growth and halts are retained. The existing Boolean API remains unchanged. This native helper asserts no Source admission or whole compiler pass. storePrimitiveOperand_run: Universal primitive capture, including failed prefixes/reads; controls reject lost temporaries, caller effects and ignored halts. -/
+/-! Execute an arbitrary effectful primitive operand and store its captured value before private locals are dropped; caller writes, heap growth and halts are retained. The existing Boolean API remains unchanged. This native helper asserts no Source admission or whole compiler pass. -/
 namespace Solidity.Lowering.G17
 
 variable {C : Contract} {Γ : Ctx}

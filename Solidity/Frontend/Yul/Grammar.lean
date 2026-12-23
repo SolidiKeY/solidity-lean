@@ -3,7 +3,7 @@ import Solidity.Frontend.Checked.Check
 /-!
 # Checked assembly grammar entry point
 
-This adapter reuses G08–G11 unchanged. It parses an entire Solidity assembly
+This adapter reuses the existing lexer and parser unchanged. It parses an entire Solidity assembly
 statement, allowing the existing lexer to enter/leave Yul mode. Successful
 results retain the existing yield/precedence certificate. Neither syntax-level
 profile admission nor Yul static checking is asserted by this grammar adapter.

@@ -244,4 +244,81 @@ theorem ScalarInitializerConversion.accepted {k S L x z σ p bits rows locals ne
   · rcases after with ⟨bad, _⟩ | ⟨_, inferred, _⟩
     · exact absurd (verdict.symm.trans bad) (by decide)
     · exact .inr ⟨output ▸ rfl, inferred⟩
+omit [FreshNames] in
+/-- Nonempty integer/boolean metadata: a plain (integer or Boolean) witness retains any rows
+that carry none of the observed markers and no function-type row, whatever else they hold. -/
+theorem ScalarKind.retainedRows_plain (k : ScalarKind)
+    (plain : k = .boolean ∨ ∃ i, k = .integer i)
+    {S : Source.Ctx} {raw model canonical t τ}
+    (witness : ErasedWitness C S .memory raw model canonical t τ) (type : τ = k.ty)
+    (ws : List (String × Nat))
+    (absent : ∀ m ∈ ["#address", "#bytes", "#enum", "#string", "#hash"],
+      Semantics.lookupBy m ws = none)
+    (fn : fnRow? ws "" = none) :
+    RetainedRows model canonical (("", k.bits) :: ws) := by
+  cases witness with
+  | existing structural =>
+    cases structural with
+    | atom spelling shape child =>
+      rcases plain with rfl | ⟨i, rfl⟩ <;> cases shape <;> cases type
+      all_goals
+        intro key hk
+        simp only [metadataPositions, List.mem_singleton] at hk
+        subst hk
+        have ha := absent "#address" (by simp)
+        have hb := absent "#bytes" (by simp)
+        have he := absent "#enum" (by simp)
+        have hs := absent "#string" (by simp)
+        have hh := absent "#hash" (by simp)
+        have hf (b : Nat) : fnRow? (("", b) :: ws) "" = none := by
+          rw [FunctionTypeRoundTrip.fnRow?_skip "" b ws (by decide)]; exact fn
+        simp only [rowObservation, hf, List.map_cons, List.map_nil, String.empty_append]
+        simp [Semantics.lookupBy, ha, hb, he, hs, hh, fnRow?, ScalarKind.bits]
+        try split <;> simp_all [fnRow?, Semantics.lookupBy]
+    | _ => rcases plain with rfl | ⟨i, rfl⟩ <;> cases type
+  | _ => rcases plain with rfl | ⟨i, rfl⟩ <;> cases type
+
+omit [FreshNames] in
+/-- A plain scalar binding with nonempty marker-free rows is retained at its kind's type. -/
+theorem ScalarKind.retainedBinding_plain (k : ScalarKind)
+    (plain : k = .boolean ∨ ∃ i, k = .integer i) {S : Source.Ctx} {raw canonical t}
+    (witness : ErasedWitness C S .memory raw (.prim k.prim) canonical t k.ty)
+    (ws : List (String × Nat))
+    (absent : ∀ m ∈ ["#address", "#bytes", "#enum", "#string", "#hash"],
+      Semantics.lookupBy m ws = none)
+    (fn : fnRow? ws "" = none) :
+    RetainedBinding (.val k.prim k.bits ws) k.ty :=
+  .scalar C S witness (k.retainedRows_plain C plain witness rfl ws absent fn)
+
+/-- Plain scalar captures with nonempty metadata: `scalar_retained_context_outcome` with its
+output-rows premise discharged by `retainedRows_plain`; the captured shape needs only to carry
+no observed marker and no function row. Child synthesis and inference stay premises. -/
+theorem plain_retained_context_outcome (k : ScalarKind)
+    (plain : k = .boolean ∨ ∃ i, k = .integer i) (S : Source.Ctx) (L : List (String × STy))
+    {T : Tables} {registry : CallSpellExt.Registry} {e : RawExpr} {a : Syn .expr}
+    {locals locals' : ECtx} {next next' : Nat} {out : SProg C × RawExpr}
+    {raw canonical stx σ} {d : Typed (S.at L) a σ}
+    {t : TExpr C locals.toNCtx.ctx} {v : Val C locals.toNCtx.ctx k.prim}
+    (witness : ErasedWitness C S .memory raw (.prim k.prim) canonical stx k.ty)
+    (child : CallSpellExt.ExprX T registry e a ∧ Typed.infer (S.at L) a = some ⟨σ, d⟩)
+    (location : Source.locOK k.ty none true = true)
+    (conversion : σ.implicit S.isBase S.mapFree k.ty = true)
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨k.prim, v⟩)
+    (hw : widthIn C locals e = k.bits)
+    (absent : ∀ m ∈ ["#address", "#bytes", "#enum", "#string", "#hash"],
+      Semantics.lookupBy m (scalarShape C locals e) = none)
+    (fn : fnRow? (scalarShape C locals e) "" = none)
+    (context : RetainedContext locals L) (outcome : Outcome C e locals next out locals' next') :
+    (out = ([], e) ∧ locals' = locals) ∨ ∃ x : Var,
+      out.2 = .name (toString x) ∧ Var.ofName (toString x) = x ∧
+      locals' = (toString x, .val k.prim k.bits (scalarShape C locals e)) :: locals ∧
+      RetainedContext locals' ((toString x, k.ty) :: L) ∧
+      (∃ sd, Source.StmtD.inferSimple S (k := .body) L
+        (.declVar (.varDecl stx none (toString x)) (.some a)) =
+          some ⟨(toString x, k.ty) :: L, sd⟩) ∧
+      ∃ d', Typed.infer (S.at ((toString x, k.ty) :: L)) (.ident (toString x)) =
+        some ⟨k.ty, d'⟩ :=
+  scalar_retained_context_outcome C S L witness child location conversion ht hv hw
+    (k.retainedRows_plain C plain witness rfl _ absent fn) context outcome
+
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

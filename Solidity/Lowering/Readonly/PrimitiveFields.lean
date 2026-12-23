@@ -170,7 +170,7 @@ def representation {C : Contract} (layout : Layout E C) (caller : Solidity.Roadm
   relates := Rel layout.fields caller
   unique := fun source left right hl hr => unique layout.fields caller source left right hl hr
 
-/-- The same-invocation P2 transport now uses a fieldwise, typed, named layout
+/-- The same-invocation P2 transport uses a fieldwise, typed, named layout
 certificate. Actual P1/P3 production and whole-body coverage remain explicit. -/
 theorem caller_storage {C : Contract} {Γ : RCtx} {dn : DeclName} {ps rs : List STy}
     (i : Invocation E Γ dn ps rs) (result : Except Halt Solidity.Roadmap.Outcome) (final : St E)

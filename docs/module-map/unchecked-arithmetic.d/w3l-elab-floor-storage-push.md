@@ -1,0 +1,2 @@
+| `Correctness/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistStoragePush` | Storage-push early return of call-through-value elaboration: exact production run from the receiver's state, receiver/generated/shape refusals, and the floor from local receiver and generated-statement obligations. |
+| `Examples/Lowering/Total/Pipeline/Allocation/ElabIntervals/HoistStoragePush` | Executable early-return sequencing and refusal controls with instrumented callbacks, and kernel instances of the floor. |

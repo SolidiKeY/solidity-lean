@@ -8,8 +8,10 @@ Actual scalar capture of UDVT `T.wrap(a)` and `T.unwrap(a)` under Source inferen
 its correlation with the conversion over a captured operand, and nominal erasure of both.
 `DeclV2` is v1's `declInit` premise list with the initializer typed by v2; Source has no v2
 declaration judgment, so no v2 `StmtD.inferSimple` equation is stated. v1's refusal of a
-conversion call is a premise throughout, as in the Source bridge, and so is the difference
-between a slot name and the type name. `Solidity.Goals.lowerLoopsCorrect` is not touched.
+conversion call is a premise of `capture_wrap_v2` and `capture_unwrap_v2`, as in the Source
+bridge; where `T` resolves to the UDVT declaration it is derived (`conversion_v1_refused`,
+`capture_wrap_resolved`, `capture_unwrap_resolved`). The difference between a slot name and the
+type name stays a premise. `Solidity.Goals.lowerLoopsCorrect` is not touched.
 -/
 
 namespace Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture
@@ -316,5 +318,93 @@ theorem capture_unwrap_v2
   rcases result with kept | ⟨x, output, name1, bindings, _, refused, premises, read, extend⟩
   · exact Or.inl kept
   · exact Or.inr ⟨x, output, name1, bindings, refused v1, premises.1 self, read, extend self⟩
+
+omit [FreshNames] in
+/-- v1 refuses a name that resolves to one declaration with no variable type, at every fuel. -/
+private theorem inferN_udvt_ident_none {Γ : Source.Ctx} {T : String} {d : Source.Decl}
+    (n : Nat) (hr : Γ.resolve T = some (.decls [d])) (refused : d.varTy Γ.env = none) :
+    Typed.inferN n Γ (.ident T) = none := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    show Option.orElse none _ = _
+    simp only [Option.orElse]
+    split
+    all_goals try (rename_i h; rw [hr] at h; cases h)
+    all_goals first
+      | rfl
+      | (split
+         · rename_i hv; rw [refused] at hv; cases hv
+         · rfl)
+
+omit [FreshNames] in
+/-- **v1 refusal of `T.wrap(x)` and `T.unwrap(x)`**: where `T` resolves to one declaration with no
+variable type (a UDVT), v1 types neither call: the argument is no `abi.decode` pair, `T` is not
+the `abi` builtin, and the receiver `T` has no v1 type. -/
+theorem conversion_v1_refused {Γ : Source.Ctx} {T f : String} {d : Source.Decl} (x : Syn .expr)
+    (member : f = "wrap" ∨ f = "unwrap")
+    (hr : Γ.resolve T = some (.decls [d])) (refused : d.varTy Γ.env = none) :
+    Typed.infer Γ (.call (.member (.ident T) f) (.positional (.cons x .nil))) = none := by
+  unfold Typed.infer
+  generalize (Syn.call (.member (.ident T) f) (.positional (.cons x .nil))).nodes.length = n
+  rcases member with rfl | rfl
+  all_goals
+    rw [Typed.inferN]
+    conv => lhs; whnf
+    cases hA : Source.TypedArgs.inferN n Γ (x.cons Syn.nil) with
+    | none => rfl
+    | some r =>
+      conv => lhs; whnf
+      split
+      · rename_i h
+        have ho : Source.AbiKind.ofMember "wrap" = none ∧ Source.AbiKind.ofMember "unwrap" = none :=
+          ⟨rfl, rfl⟩
+        dsimp only at h
+        split at h
+        · rename_i hk; first | rw [ho.1] at hk | rw [ho.2] at hk
+          cases hk
+        · cases h
+      · show (Typed.inferN n Γ (.ident T) >>= _) = none
+        rw [inferN_udvt_ident_none n hr refused]
+        rfl
+
+omit [FreshNames] in
+/-- A UDVT declaration has no variable type. -/
+theorem udvt_varTy_none (E : Source.Env) (name : String) (scope : Option String) (top : Bool)
+    (el : Source.Elem) :
+    Source.Decl.varTy E ⟨.udvt, name, scope, top, .udvt name el⟩ = none := by
+  unfold Source.Decl.varTy
+  split <;> simp_all
+
+/-- `capture_wrap_v2` with its v1-refusal premise derived (`conversion_v1_refused`) and its
+lookup read from the resolution of `T` at the declaration's context. -/
+theorem capture_wrap_resolved
+    (hr : (S.at L).resolve T = some (.decls [⟨.udvt, name, scope, top, .udvt name el⟩]))
+    (spelling : AtomSpelling s el) (shape : AtomModel el (.prim q) canonical) (plain : Semantics.lookupBy s C.enums = none)
+    (spelled : CallSpellExt.ExprX Tb registry e (wrapE T a))
+    (typed : inferTy (S.at L) (wrapE T a) = some τ)
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨q, v⟩) (hw : widthIn C locals e = bits)
+    (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals1, next1)), memo1)) :
+    τ = .udvt ⟨scope, name⟩ ∧
+    (∃ σ, inferTy (S.at L) a = some σ ∧
+      σ.implicit S.isBase S.mapFree (el.ty .memory) = true) ∧
+    memo1 = memo ∧ Outcome C e locals next out locals1 next1 ∧
+    ConvSlot C S L (.userType ⟨T, []⟩) (wrapE T a) τ q bits canonical e locals out locals1 :=
+  capture_wrap_v2 C (lookup_of_resolve S L T _ hr) spelling shape plain spelled
+    (conversion_v1_refused a (.inl rfl) hr (udvt_varTy_none _ _ _ _ _)) typed ht hv hw run
+
+/-- `capture_unwrap_v2` with its v1-refusal premise derived, as `capture_wrap_resolved`. -/
+theorem capture_unwrap_resolved
+    (hr : (S.at L).resolve T = some (.decls [⟨.udvt, name, scope, top, .udvt name el⟩]))
+    (spelling : AtomSpelling s el) (shape : AtomModel el (.prim q) canonical) (plain : Semantics.lookupBy s C.enums = none)
+    (spelled : CallSpellExt.ExprX Tb registry e (unwrapE T a))
+    (typed : inferTy (S.at L) (unwrapE T a) = some τ)
+    (ht : synth C locals.toNCtx e = .ok t) (hv : t.toVal? = some ⟨q, v⟩) (hw : widthIn C locals e = bits)
+    (run : captureExpr C e sc (locals, next) memo = .ok ((out, (locals1, next1)), memo1)) :
+    τ = el.ty .memory ∧ inferTy (S.at L) a = some (.udvt ⟨scope, name⟩) ∧
+    memo1 = memo ∧ Outcome C e locals next out locals1 next1 ∧
+    ConvSlot C S L (.elem el) (unwrapE T a) τ q bits canonical e locals out locals1 :=
+  capture_unwrap_v2 C (lookup_of_resolve S L T _ hr) spelling shape plain spelled
+    (conversion_v1_refused a (.inr rfl) hr (udvt_varTy_none _ _ _ _ _)) typed ht hv hw run
 
 end Solidity.Correctness.Lowering.Total.Decode.SuccessfulExpr.Capture

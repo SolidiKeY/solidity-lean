@@ -8,7 +8,6 @@ namespace Solidity.Yul.Composition.Controls
 open Solidity.Source
 open Solidity.Source.StateExamples
 
-/-- Nonempty supplied frame operations affecting caller account: slot7 becomes42 and nonce grows. -/
 def writes : List (Op D₀ LW LW) :=
   [.account (addr 1) fun a => { a with nonce := a.nonce + 1, storage := a.storage.write countPath (.int 42 (by decide)) }]
 

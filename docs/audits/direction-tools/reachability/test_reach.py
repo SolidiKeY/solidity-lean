@@ -32,6 +32,20 @@ class Parser(unittest.TestCase):
         self.assertEqual(found[:3],[('theorem','α'),('theorem','β'),('opaque','hidden')])
         self.assertEqual(found[3][0],'instance');self.assertIsNone(found[3][1])
 
+    def test_cone_scopes_and_goals(self):
+        text=('namespace Solidity.Goals\nsection\n/-- doc @[goal X.fake] -/\n@[goal Solidity.P.proof "plan" ← a b]\ndef target : Prop := True\n'
+              'end\n@[goal]\ndef bare : Prop := True\nend Solidity.Goals\nnamespace Solidity.P\ntheorem proof : True := trivial\n'
+              'theorem _root_.top : True := trivial\nend Solidity.P\n')
+        found=r.goals({'Solidity/Goals/T.lean':text},{'Solidity/Goals/T.lean':'Solidity.Goals.T'})
+        self.assertEqual([(g['goal'],g['proof']) for g in found],[('Solidity.Goals.target','Solidity.P.proof'),('Solidity.Goals.bare',None)])
+        ct=r.clean(text);table=r.scopes(ct)
+        names=[r.qualify(table,x.start(),x.group(2)) for x in r.DECL.finditer(ct)]
+        self.assertEqual(names,['Solidity.Goals.target','Solidity.Goals.bare','Solidity.P.proof','top'])
+        sol={m:{'nl':n} for m,n in [('Solidity.Y.A',2),('Solidity.Y.B.C',3),('Solidity.Y',1),('Solidity.Z.D',4),('Solidity.Z.E',5)]}
+        self.assertEqual(r.outside_rows(sol,{'Solidity.Y.A','Solidity.Y.B.C','Solidity.Y','Solidity.Z.D'}),
+                         [['Solidity.Y','Y',1,1],['Solidity.Y.*','Y',2,5],['Solidity.Z.D','Z',1,4]])
+        self.assertEqual(r.area('Solidity.Backend.A.B'),'Backend');self.assertTrue(r.is_goal_module('Solidity.Examples.Goals.X'))
+
     def test_generated_candidates_not_confirmed(self):
         self.assertEqual(r.generated('Solidity/Source/Agreement/Example.lean','theorem t : True := trivial'),[])
         self.assertTrue(r.generated('Solidity/Corpus/Test.lean',''))

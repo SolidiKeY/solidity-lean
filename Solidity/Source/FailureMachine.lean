@@ -14,7 +14,6 @@ theorem frame_none {α : Type} (body : EM E Γ α) : frame none body = body := r
 theorem emit_none (event : Roadmap.Event) :
     (emit none event : EM E Γ Unit) = modSt fun s => { s with events := s.events ++ [event] } := rfl
 
-/- BEGIN GENERATED H16 AXIOM PINS -/
 /-- info: 'Solidity.Source.FailureExecution.check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Source.FailureExecution.check
 /-- info: 'Solidity.Source.FailureExecution.pending' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -23,6 +22,5 @@ theorem emit_none (event : Roadmap.Event) :
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Source.FailureExecution.frame
 /-- info: 'Solidity.Source.FailureExecution.emit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms Solidity.Source.FailureExecution.emit
-/- END GENERATED H16 AXIOM PINS -/
 
 end Solidity.Source.FailureExecution

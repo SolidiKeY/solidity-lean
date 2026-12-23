@@ -55,8 +55,6 @@ def destructTransfer (s : ExecState D L T) (created : Bool) (a beneficiary : Add
   if a = beneficiary then some (selfBeneficiary s created a)
   else s.transferNat a beneficiary (s.world.accounts a).balance
 
-/-- Finalization erases only the accounts both created and scheduled in this
-transaction, then clears transient storage, journal and lifecycle flags. -/
 def Lifecycle.finish (s : Lifecycle D L T) : Lifecycle D L T :=
   ⟨⟨⟨fun a => if s.created a && s.doomed a then Account.empty (L a)
       else s.execution.world.accounts a⟩, Transient.empty, []⟩,
@@ -107,8 +105,7 @@ theorem schedule_none_iff (s : Lifecycle D L T) (static : Bool) (a : Address) :
   cases static <;> simp only [Lifecycle.schedule, Bool.false_eq_true, ↓reduceIte,
     reduceCtorEq]
 
-/-- Successful scheduling determines the exact pointwise metadata; no
-well-formedness or reachability of arbitrary supplied flags is inferred. -/
+/-- No well-formedness or reachability of arbitrary supplied flags is inferred. -/
 theorem schedule_exact (s t : Lifecycle D L T) (static : Bool) (a : Address)
     (h : s.schedule static a = some t) :
     static = false ∧ t.execution = s.execution ∧ t.created = s.created ∧
@@ -137,8 +134,6 @@ theorem finish_journal (s : Lifecycle D L T) : s.finish.execution.journal = [] :
 
 theorem finish_idempotent (s : Lifecycle D L T) : s.finish.finish = s.finish := rfl
 
-/-- Prior-transaction creations cannot be scheduled for deletion in a new
-transaction unless a new successful creation records them again. -/
 theorem schedule_after_finish (s t : Lifecycle D L T) (a : Address)
     (h : s.finish.schedule false a = some t) :
     t.execution = s.finish.execution ∧ t.created = (fun _ => false) ∧
@@ -150,7 +145,6 @@ theorem schedule_after_finish (s t : Lifecycle D L T) (a : Address)
 
 /-! ## Actual balance-changing outputs and journal rollback -/
 
-/-- The actual burn is one ordinary account operation (old accounts do none). -/
 theorem selfBeneficiary_run (s : ExecState D L T) (created : Bool) (a : Address) :
     selfBeneficiary s created a = s.run
       (if created then [.account a (fun old => { old with balance := 0 })] else []) := by
@@ -168,16 +162,12 @@ theorem selfBeneficiary_other (s : ExecState D L T) (created : Bool) (a b : Addr
   | false => rfl
   | true => exact World.set_other _ h _
 
-/-- The frame's mark is the actual entry journal length, without assuming an
-empty caller journal. Its context value need not equal the burned balance. -/
 theorem rollback_selfBeneficiary (s : ExecState D L T) (created : Bool) (target a c : Address)
     (v : Word) (input : Bytes) (static : Bool) :
     (s.enter a c v input static).rollback (selfBeneficiary s created target) = s := by
   rw [selfBeneficiary_run]
   exact rollback_run _ _ _ _ _ _ _
 
-/-- A successful actual known transfer, not an arbitrary operation/outcome
-assumption, is undone at its actual frame-entry mark. -/
 theorem rollback_destructTransfer (s out : ExecState D L T) (created : Bool)
     (src dst : Address) (h : destructTransfer s created src dst = some out)
     (a c : Address) (v : Word) (input : Bytes) (static : Bool) :
@@ -189,8 +179,6 @@ theorem rollback_destructTransfer (s out : ExecState D L T) (created : Bool)
   · simp only [destructTransfer, heq, ↓reduceIte] at h
     exact rollback_transferNat s out heq _ h a c v input static
 
-/-- Successful outputs are concretely journaled by the existing owner
-implementation. This existential is proved, never an adequacy premise. -/
 theorem destructTransfer_run (s out : ExecState D L T) (created : Bool) (src dst : Address)
     (h : destructTransfer s created src dst = some out) :
     ∃ ops : List (Op D L T), out = s.run ops := by
@@ -222,8 +210,6 @@ theorem destructTransfer_other (s out : ExecState D L T) (created : Bool)
       simp only [ExecState.apply, World.set_other _ hd, World.set_other _ hs]
     · cases h
 
-/-- A successful child with its actual balance-changing output remains
-rollbackable by the enclosing frame, before or after further caller writes. -/
 theorem destructTransfer_outer_revert (entry out : ExecState D L T)
     (prior later : List (Op D L T)) (created : Bool) (src dst : Address)
     (h : destructTransfer (entry.run prior) created src dst = some out)
@@ -234,9 +220,8 @@ theorem destructTransfer_outer_revert (entry out : ExecState D L T)
   rw [hout]
   exact rollback_outer_after_commit entry prior ops later a c v input static
 
-/-- An inner revert restores the actual nonempty caller prefix; an enclosing
-revert then restores the earlier entry. The operation list is only the caller
-prefix, not a substitute for proving the actual transfer output reversible. -/
+/-- The operation list is only the caller prefix, not a substitute for proving
+the actual transfer output reversible. -/
 theorem destructTransfer_prefix_revert (entry out : ExecState D L T)
     (prior : List (Op D L T)) (created : Bool) (src dst : Address)
     (h : destructTransfer (entry.run prior) created src dst = some out)

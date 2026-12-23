@@ -1,39 +1,12 @@
 import Solidity.Site.PlaygroundDraft
 import Solidity.Calculus.Sound
 
-/-! # The playground's `Sound` conjunct
-
-`checkWithGoals_sound`: every goal a successful `DirectRuntime.checkWithGoals`
-run captures is `Backed`: a result shown as proved means `ValidA` of the
-captured obligation at the invariant `⊤` under `assumptionsOf`, a result shown
-as wrong means its negation, anything else claims nothing. This is the `Sound`
-conjunct of `Solidity.Goals.playground`; the other conjuncts and the
-composition are other steps.
-
-The proof follows the runtime and reuses the existing soundness theorems:
-
-* the request plan only verifies goals whose contract the shared decoder built,
-  and that contract reads in the legacy order (`contract_order`), so the order
-  component of `ValidA` holds; listing captures carry no result (`Good`,
-  `requestPlan_good`);
-* `compiledResult` answers `proved` only where nothing calls back and the walk
-  `Seq.run` closes every leaf (`Seq.run_sound`, `Proves.fmlValid`; the
-  runtime's arithmetic leaf closer by `SpecProposal.leaf_sound` and its own
-  `Stronger.sound`), and otherwise defers to `Frontend.directResult`;
-* `directResult` answers `proved` from `SpecProposal.sound` or the arithmetic
-  decision's proof, and `refuted` only with a state `Fml.eval3Peel` evaluated to
-  false (`Fml.not_valid_of_eval3Peel`).
-
-The runtime's definitions are private to `Solidity.Tools.DirectRuntime`; they
-are named here by their private names, not copied. -/
-
 namespace Solidity.Site.Playground.SoundProof
 
 open Lean Solidity Solidity.Tools.DirectRuntime Solidity.Site.PlaygroundDraft
 open Solidity.Frontend Solidity.Frontend.ExecutableAst.Shared
 
 open Lean Elab Command in
-/-- Name private declarations of an imported module (no copy is made). -/
 local elab "open_private " ids:ident* " from " mod:ident " in " ns:ident : command =>
   modifyScope fun sc => { sc with openDecls := ids.toList.map (fun id =>
     OpenDecl.explicit id.getId (mkPrivateNameCore mod.getId (ns.getId ++ id.getId))) ++ sc.openDecls }
@@ -44,10 +17,6 @@ open_private compiledResult arithmeticLeaf Stronger.sound RequestPlan RequestPla
 open_private decodeContract from Solidity.Frontend.ExecutableAst.Shared.Translate
   in Solidity.Frontend.ExecutableAst.Shared
 
-
-/-! ## Successful results of an `Except` computation -/
-
-/-- Every successful result of `x` satisfies `P`. -/
 def Post {ε α : Type} (P : α → Prop) (x : Except ε α) : Prop := ∀ a, x = .ok a → P a
 
 theorem post_pure {ε α : Type} {P : α → Prop} {a : α} (h : P a) : Post P (pure a : Except ε α) :=
@@ -67,7 +36,6 @@ theorem post_bind' {ε α β : Type} {P : β → Prop} {x : Except ε α}
     {f : α → Except ε β} (hf : ∀ a, Post P (f a)) : Post P (x >>= f) :=
   post_bind (Q := fun _ => True) (fun _ _ => trivial) (fun a _ => hf a)
 
-/-- `Q` holds whenever `x` answers. -/
 def Reach {α : Type} (Q : Prop) (x : Option α) : Prop := ∀ a, x = some a → Q
 
 theorem reach_none {α : Type} {Q : Prop} : Reach Q (none : Option α) := fun _ h => nomatch h
@@ -81,8 +49,6 @@ theorem reach_bind {α β : Type} {Q : Prop} {x : Option α} {f : α → Option 
   cases x with
   | none => cases h
   | some a => exact hf a b h
-
-/-! ## The decoder's contract reads in the legacy order -/
 
 theorem decodeContract_order (read : Reader) (j : Json) :
     Post (fun C => C.evalOrder = {}) (decodeContract read j) := by
@@ -106,17 +72,12 @@ theorem contract_order (read : Reader) (j : Json) :
     | split
     | dsimp only
 
-
-/-! ## What a result object shows -/
-
 theorem shownOf_status (status reason : String) :
     shownOf (Json.mkObj [("status", toJson status), ("reason", toJson reason)]) = shown status := rfl
 
 theorem shownOf_witness (status reason : String) (witness : Json) :
     shownOf (Json.mkObj [("status", toJson status), ("reason", toJson reason),
       ("counterexample", witness)]) = shown status := rfl
-
-/-! ## Validity under the runtime's assumption record -/
 
 theorem holds_of_valid {C : Contract} {φ : Fml C []} (ho : C.evalOrder = {})
     (hcb : φ.callsBack false = false) (hv : Fml.Valid φ) : Holds φ := by
@@ -130,9 +91,6 @@ theorem not_holds_of_not_valid {C : Contract} {φ : Fml C []}
     (hcb : φ.callsBack false = false) (hv : ¬ Fml.Valid φ) : ¬ Holds φ :=
   fun h => hv ((validC_false_iff hcb).1 h.2)
 
-/-! ## The runtime's two deciders -/
-
-/-- The source witness search answers only with a state it evaluated to false. -/
 theorem directSourceWitness_refutes {C : Contract} {φ : Fml C []} {witness : Json}
     (h : Tools.directSourceWitness C φ = some witness) : ¬ Fml.Valid φ := by
   refine (?_ : Reach (¬ Fml.Valid φ) (Tools.directSourceWitness C φ)) witness h
@@ -148,7 +106,6 @@ theorem directSourceWitness_refutes {C : Contract} {φ : Fml C []} {witness : Js
     exact Fml.not_valid_of_eval3Peel _ _
       (eq_of_beq ‹(Fml.eval3Peel _ _ _ φ == Tools.Tri.ff) = true›)
 
-/-- `Frontend.directResult`: the shared checker's verdict is true. -/
 theorem directResult_claims (C : Contract) (φ : Fml C []) (ho : C.evalOrder = {}) :
     Claims (shownOf (directResult C φ)) φ := by
   unfold directResult
@@ -171,7 +128,6 @@ theorem directResult_claims (C : Contract) (φ : Fml C []) (ho : C.evalOrder = {
           exact not_holds_of_not_valid hcb (directSourceWitness_refutes hw)
         · exact trivial
 
-/-- The runtime's own arithmetic leaf closer proves the sequent it closes. -/
 theorem arithmeticLeaf_sound {C : Contract} {R : RuleSet} {Γ : Ctx} (H : Hyps C [] Γ)
     (φ : Fml C Γ) (ls : List (Seq.SLeaf C)) (h : arithmeticLeaf H φ = some ls)
     (hl : ∀ l ∈ ls, Proves C R [] l.2.1 l.2.2) : Proves C R [] H φ := by
@@ -186,7 +142,6 @@ theorem arithmeticLeaf_sound {C : Contract} {R : RuleSet} {Γ : Ctx} (H : Hyps C
       exact Proves.closeHolds (fun σ => Stronger.sound _ σ (hv σ)) hc.1
     · exact SpecProposal.leaf_sound H φ ls h hl
 
-/-- `compiledResult`: the verdict the runtime records is true of its obligation. -/
 theorem compiledResult_claims (C : Contract) (φ : Fml C []) (ho : C.evalOrder = {}) :
     Claims (shownOf (compiledResult C φ)) φ := by
   unfold compiledResult
@@ -206,9 +161,6 @@ theorem compiledResult_claims (C : Contract) (φ : Fml C []) (ho : C.evalOrder =
         _ _ _ _ _ _ hr Seq.SLeaf.nil))
   · exact directResult_claims C φ ho
 
-/-! ## The request plan -/
-
-/-- A plan whose goals read in the legacy order and whose listing goals carry no result. -/
 inductive Good : RequestPlan → Prop
   | done (result : Except String Json) : Good (RequestPlan.done result)
   | listing (goal : RequestGoalCapture) (next : Unit → RequestPlan) :
@@ -305,11 +257,6 @@ theorem requestPlan_good (request : Json) : Post Good (requestPlan request) := b
                    exact post_pure hbase
                · exact hpush _ _ _)
 
-/-! ## The playground's `Sound` conjunct -/
-
-/-- **Every captured verdict of a successful run is true of its obligation**
-under the runtime's assumption record (`Sound`, a conjunct of
-`Solidity.Goals.playground`). -/
 theorem checkWithGoals_sound : ∀ (request rows : Lean.Json)
     (goals : Array Solidity.Tools.DirectRuntime.RequestGoalCapture),
     Solidity.Tools.DirectRuntime.checkWithGoals request = .ok (rows, goals) →

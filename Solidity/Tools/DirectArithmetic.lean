@@ -7,6 +7,35 @@ A closed derivative walk proves validity; refutation or exhaustion leaves this
 helper undecided. Runtime proof fields are erased by Lean's C compiler. -/
 namespace Solidity.Linear.AFml
 
+-- Sparse forms have long runs of zeros before a live coefficient. Compute the
+-- trimmed tail once, including when a leading zero precedes a nonempty tail.
+private def trimOnce : Lin → Lin
+  | [] => []
+  | a :: as =>
+    match trimOnce as with
+    | [] => if a = 0 then [] else [a]
+    | b :: bs => a :: b :: bs
+
+private theorem trimOnce_eq (a : Lin) : trimOnce a = a.trim := by
+  induction a with
+  | nil => rfl
+  | cons a as ih =>
+    simp only [trimOnce, Lin.trim, ← ih]
+    cases trimOnce as with
+    | nil => simp only [and_true]
+    | cons b bs => simp only [List.cons_ne_nil, and_false, if_false]
+
+private def normOnce : AFml → AFml
+  | .eq a c => atomEq (trimOnce a) c
+  | .le a c => atomLe (trimOnce a) c
+  | .not f => f.normOnce.nNot
+  | .and f g => f.normOnce.nAnd g.normOnce
+  | .imp f g => f.normOnce.nImp g.normOnce
+  | f => f
+
+private theorem normOnce_eq (f : AFml) : f.normOnce = f.norm := by
+  induction f <;> simp_all only [normOnce, AFml.norm, trimOnce_eq]
+
 def boundedWalk (F : AFml) (fuel : Nat) : Walk (AFml × Nat) (Reached F) :=
   walk Reached.st stateHash Reached.kids (fun r => r.formula.atZero) fuel
     (HSet.leaf.insert (stateHash (Reached.initial F).st) (Reached.initial F).st)
@@ -34,8 +63,8 @@ theorem boundedWalk_closed {F : AFml} {fuel : Nat} {V : HSet (AFml × Nat)}
     exact this
 
 def boundedValid (F : AFml) (fuel : Nat) : Option (PLift F.Valid) :=
-  match h : F.norm.boundedWalk fuel with
-  | .closed _ => some ⟨fun x => (holds_norm x F).1 (boundedWalk_closed h x)⟩
+  match h : F.normOnce.boundedWalk fuel with
+  | .closed _ => some ⟨fun x => (holds_norm x F).1 (normOnce_eq F ▸ boundedWalk_closed h x)⟩
   | _ => none
 
 end Solidity.Linear.AFml
@@ -86,22 +115,23 @@ private def fromBounds? (hs : List AFml) (f : AFml) :
   let t ← target f
   for ha : a in hs do
     for u in uppers a do
-      if h : u.coefficients.trim = t.coefficients.trim then
+      if h : trimOnce u.coefficients = trimOnce t.coefficients then
         if hb : u.bound ≤ t.bound then
           return ⟨fun x hx => t.correct x (by
             have hu := u.correct x (hx a ha)
             have he : u.coefficients.eval x = t.coefficients.eval x := by
-              rw [← Lin.eval_trim, h, Lin.eval_trim]
+              simpa only [trimOnce_eq, Lin.eval_trim] using congrArg (fun a : Lin => a.eval x) h
             omega)⟩
       for hbmem : b in hs do
         for v in uppers b do
-          if h : (u.coefficients.add v.coefficients).trim = t.coefficients.trim then
+          if h : trimOnce (u.coefficients.add v.coefficients) = trimOnce t.coefficients then
             if hb : u.bound + v.bound ≤ t.bound then
               return ⟨fun x hx => t.correct x (by
                 have hu := u.correct x (hx a ha)
                 have hv := v.correct x (hx b hbmem)
                 have he : u.coefficients.eval x + v.coefficients.eval x = t.coefficients.eval x := by
-                  rw [← Lin.eval_add, ← Lin.eval_trim, h, Lin.eval_trim]
+                  simpa only [trimOnce_eq, Lin.eval_trim, Lin.eval_add] using
+                    congrArg (fun a : Lin => a.eval x) h
                 omega)⟩
   none
 
@@ -129,8 +159,8 @@ private def linearProof? : (fuel : Nat) → (hs : List AFml) → (f : AFml) →
     | g => fromBounds? hs g
 
 def propagateValid (f : AFml) : Option (PLift f.Valid) := do
-  let h ← linearProof? 128 [] f.norm
-  pure ⟨fun x => (holds_norm x f).1 (h.down x (fun _ h => nomatch h))⟩
+  let h ← linearProof? 128 [] f.normOnce
+  pure ⟨fun x => (holds_norm x f).1 (normOnce_eq f ▸ h.down x (fun _ h => nomatch h))⟩
 
 end Solidity.Linear.AFml
 

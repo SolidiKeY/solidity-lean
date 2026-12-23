@@ -8,27 +8,23 @@ open Solidity.Goal
 
 /-! Code-relative prose ratchet (plan step pb2-prose-ratio-rule): area `a`, category
 `k` allows `r * C + m` prose lines (process-id tokens), with eligible code count `C`.
+Frozen `Scope` and `Entries` fix area mapping, generated-file list, path kinds, ratios and
+margins before measuring `Tree`. `accepts` takes policy and tree separately: even candidate
+policy bytes cannot supply or raise policy; proposed entries enter only through `shrink`.
+Ratios `num / den` require `0 < den` and compare by cross multiplication. Margins are whole
+lines; `Allowance.lines` floors the ratio part, while `accepts` decides the cross-multiplied
+inequality without division. Eligible Lean lines count once if a code segment outside
+comments is nonblank. Comments, docstrings and process ids are prose, never code. Docs lines
+are `docs` prose, not code; docs areas hold no code, so their bounds are margins alone.
+Generated files, `docs/audits` (until r1-regen-out-of-git, via its own `Exclusion`
+constructor) and `outside` paths contribute neither code nor prose. Missing entries allow
+zero, never unbounded prose.
 
-* Frozen `Scope` and `Entries` fix area mapping, generated-file list, path kinds,
-  ratios and margins before measuring `Tree`. `accepts` takes policy and tree
-  separately: even candidate policy bytes cannot supply or raise policy; proposed
-  entries enter only through `shrink`.
-* Ratios `num / den` require `0 < den` and compare by cross multiplication.
-  Margins are whole lines; `Allowance.lines` floors the ratio part, while `accepts`
-  decides the cross-multiplied inequality without division.
-* Eligible Lean lines count once if a code segment outside comments is nonblank.
-  Comments, docstrings and process ids are prose, never code. Docs lines are `docs`
-  prose, not code; docs areas hold no code, so their bounds are margins alone. Generated files,
-  `docs/audits` (until r1-regen-out-of-git, via its own `Exclusion` constructor),
-  and `outside` paths contribute neither code nor prose.
-* Missing entries allow zero, never unbounded prose.
-
-`proseRatioRuleSound` certifies only arithmetic over classified lines. Separate
-obligations remain: the `Segment` lexer, Python checker, Git provenance of frozen
-policy (including generated list and path kinds), generator-output equality,
-registered-module process-id exemption, lexer Unicode blankness, history-calibrated
-ratios and margins, and merged-head CI. Counts do not establish added code's
-usefulness; splitting code across lines raises `C`. -/
+`proseRatioRuleSound` certifies only arithmetic over classified lines. Separate obligations
+remain: the `Segment` lexer, Python checker, Git provenance of frozen policy (including
+generated list and path kinds), generator-output equality, registered-module process-id
+exemption, lexer Unicode blankness, history-calibrated ratios and margins, and merged-head
+CI. Counts do not establish added code's usefulness; splitting code across lines raises `C`. -/
 namespace ProseRatio
 
 /-- A repository path by components, e.g. `["docs", "audits", "x.md"]`. -/

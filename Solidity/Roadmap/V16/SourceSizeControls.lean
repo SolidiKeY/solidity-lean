@@ -50,7 +50,7 @@ def premise (pipeline : Roadmap.Pipeline) (bytes : Roadmap.Bytes) :
   oversized := by decide
   failure := baseline pipeline bytes
 
-/-- Instantiates the NEW derived law on an actual populated, mutating run. -/
+/-- Instantiates the derived law on an actual populated, mutating run. -/
 theorem applied_failure (pipeline : Roadmap.Pipeline) (bytes : Roadmap.Bytes) :
     (Source.evalE (global pipeline) F0 4 allocation).run (before bytes) =
       (Source.panic .alloc, reached bytes) :=

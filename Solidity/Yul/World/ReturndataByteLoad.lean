@@ -1,21 +1,18 @@
 import Solidity.Yul.World.ByteMemory
 import Solidity.Backend.MemoryOps.PhysicalByteWorldInterface
 
-/-! H26 conditional consumer of the published P6 byte-load producer.
-The code is indexed only by its cell, never current memory or a desired result.
-copyReturndata and write/readback are the existing concrete functions. No
-emitted RETURNDATACOPY opcode implementation is established. Only the
-final byte-target load uses the explicit pending Producer field. No inhabitant,
-Source heap/world/compiler/resource or native MLOAD adequacy is inferred. -/
+/-! Conditional consumer of the published byte-load producer. The code is indexed only by its
+cell, never current memory or a desired result. No emitted RETURNDATACOPY opcode implementation is
+established. Only the final byte-target load uses the explicit pending Producer field. No
+inhabitant, Source heap/world/compiler/resource or native MLOAD adequacy is inferred. -/
 namespace Solidity.Yul.World.ReturndataByteLoad
 open Solidity.Source
 open Solidity.Roadmap (Address Word)
 open Solidity.Backend
 variable {D : Layout} {L T : Address → Solidity.Source.SPath → Solidity.Source.STy}
 
-/-- Copy an actual last-frame word window, then load its exact numeric image
-through the published P6 signature. Alignment, source bounds and capacity are
-real initial premises; an output/run equation is never a premise. -/
+/-- Alignment, source bounds and capacity are real initial premises; an output/run equation is
+never a premise. -/
 theorem copy_load {code : Nat → Backend.Program}
     (producer : MemoryOps.Physical.ByteWorld.Producer code)
     (frame : Environment.Frame) (entry : Effects D L T) (memory : Environment.Memory)

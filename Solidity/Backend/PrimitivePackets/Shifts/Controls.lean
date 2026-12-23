@@ -122,9 +122,6 @@ theorem wrong_masked_count (C : Contract) :
 
 def Client : Contract := {vars:=[]}
 
-/-- An inhabited client of the arbitrary-context theorem, for arbitrary input
-words and bytes, BOTH real pipelines and either static mode. No execution or
-post-state equation is supplied to the transport. -/
 theorem client (pipeline : Roadmap.Pipeline) (static left : Bool) (bytes : Roadmap.Bytes)
     (x k : Fin W) :
     (Source.evalE (G0 pipeline) {F0 with static:=static,checked:=false} 3

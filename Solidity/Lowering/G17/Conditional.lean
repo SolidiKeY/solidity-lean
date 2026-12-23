@@ -1,7 +1,7 @@
 import Solidity.Lowering.G17.ShortCircuitSource
 import Solidity.Lowering.V07.ConditionalAssignments
 
-/-! Effectful Boolean conditional composition through the existing P12 condition contract. Only the selected branch runs, at the condition's reached state. This does not supply admission/origin or fuel/stuck adequacy and is not a whole-pass theorem or a claim about non-Boolean conditional results. conditionalOperand_run: Evaluate the condition once, then exactly one branch, retaining all caller writes, heap growth and halts without any branch-success premise. conditionalCondition: Compose independent Boolean condition/branch contracts at their actual reached states. No execution law for the complete conditional is a premise. -/
+/-! Effectful Boolean conditional composition through the existing P12 condition contract. Only the selected branch runs, at the condition's reached state. This does not supply admission/origin or fuel/stuck adequacy and is not a whole-pass theorem or a claim about non-Boolean conditional results. -/
 namespace Solidity.Lowering.G17
 open V07 V07.P12NextInterface
 variable {C : Contract} {Γ : Ctx}

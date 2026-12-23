@@ -4,15 +4,13 @@ import Solidity.Calculus.Lands
 /-!
 # Snapshot leaves for indexed storage and payment
 
-These laws concern the existing intrinsic state operations. Successful storage
-writes remain explicit hypotheses; payment funding and recipient acceptance
+Successful storage writes remain explicit hypotheses; payment funding and recipient acceptance
 are checked by the operational caller, not asserted by these leaves.
 -/
 namespace Solidity.GovernanceLeaves
 open Semantics
 variable {C : Contract} {Γ : Ctx}
 
-/-- Read a saved value using the snapshot's equal numeric index. -/
 theorem find_saved_snapshot_index {R : RefTy} {V : Ty}
     {before after : Storage C} (r : SRef C (.ref R))
     (it : IndexTy R .uint V) (current captured : PrimTy.uint.Denote)
@@ -24,8 +22,7 @@ theorem find_saved_snapshot_index {R : RefTy} {V : Ty}
   exact Storage.find_save_same saved
 
 /-- Clearing a slot and restoring its captured value restores every storage
-observation, including frames outside the slot. Map representation equality
-is deliberately not needed. -/
+observation, including frames outside the slot. -/
 theorem restore_snapshot_observations {U : Ty} {before cleared restored : Storage C}
     {r : SRef C U} {old temporary : SVal U}
     (read : before.find r = some old)
@@ -37,7 +34,6 @@ theorem restore_snapshot_observations {U : Ty} {before cleared restored : Storag
     rfl
   rw [← snapshot, Obs.save_find]
 
-/-- A payment leaves the captured ledger local intact, even for self-payment. -/
 theorem pay_preserves_oldNet (σ : State C Γ) (recipient : PrimTy.uint.Denote)
     (amount : Int) (snapshot : Idx Γ .oldNet) :
     (σ.pay recipient amount).locV .oldNet snapshot = σ.locV .oldNet snapshot := rfl
@@ -56,7 +52,7 @@ theorem pay_snapshot_debit (σ : State C Γ) (recipient : PrimTy.uint.Denote)
   · simp only [State.pay, if_neg self, lookupBy_setBy_self, Option.getD_some]
 
 /-- Writing the same value at two mapping keys preserves both reads even
-when the keys alias. No distinct-key premise is required. -/
+when the keys alias. -/
 theorem mapping_same_value_reads {L : Ty → Type} [ObsLoc L] {K : PrimTy} {V : Ty}
     (before : Obs L) (mapping : L (.ref (.mapping K V)))
     (first second : K.Denote) (value : TVal V) :

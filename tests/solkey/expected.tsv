@@ -564,6 +564,829 @@ taclets	TestSuite	testShiftRightNegativeRoundsDown	derived	diamond	`Solkey.TestS
 taclets	TestSuite	testShiftLeftFitsUint8	derived	diamond	`Solkey.TestSuite.testShiftLeftFitsUint8.proved` (`Solidity/TestSuite/Derived19.lean`)
 taclets	TestSuite	testShiftOperandEvaluation	derived	diamond	`Solkey.TestSuite.testShiftOperandEvaluation.proved` (`Solidity/TestSuite/Derived19.lean`)
 taclets	TestSuite	testUnsignedParameterNonnegative	derived	diamond; for all x	`Solkey.TestSuite.testUnsignedParameterNonnegative.proved` (`Solidity/TestSuite/Derived19.lean`)
+taclets	Calls	indexParameter	pending	diamond	
+taclets	Calls	storageStructParameter	pending	diamond	
+taclets	Calls	storageMappingParameter	pending	diamond	
+taclets	Calls	pinWithInequality	pending	box; for all x, y	
+taclets	Calls	payableAddressParameter	pending	box; for all p	
+taclets	Calls	namedArgumentsBindByName	pending	diamond	
+taclets	Calls	bitAndOneValues	pending	diamond	
+taclets	Calls	bitAndGeneralValues	pending	diamond	
+taclets	Calls	bitAndSymbolic	pending	diamond; for all x	
+taclets	Calls	bitAndOperandEvaluation	pending	diamond	
+taclets	Calls	bitXorGeneralValues	pending	diamond	
+taclets	Calls	bitXorSymbolic	pending	diamond; for all x	
+taclets	Calls	bitXorAverage	pending	diamond; for all x, y	
+taclets	Calls	bitXorOperandEvaluation	pending	diamond	
+taclets	Calls	conditionalCallee	pending	diamond; for all choose	
+taclets	Calls	conditionalCalleeEffects	pending	diamond	
+taclets	Calls	internalCallDeclaration	pending	diamond	
+taclets	Calls	internalCallInExpression	pending	diamond	
+taclets	Calls	internalCallToStorage	pending	diamond	
+taclets	Calls	returnEarly	pending	diamond	
+taclets	Calls	tupleReturnPair	pending	diamond	
+taclets	Calls	tupleReturnReadsReturnVariables	pending	diamond	
+taclets	Calls	tupleReturnDiscardsComponents	pending	diamond	
+taclets	Calls	tupleReturnAssignsExisting	pending	diamond	
+taclets	Calls	tupleAssignmentRotates	pending	diamond	
+taclets	Calls	tupleDeclaration	pending	diamond	
+taclets	Calls	tupleStoresRightToLeft	pending	diamond	
+taclets	Calls	tupleStoresRightToLeftStorage	pending	diamond	
+taclets	Calls	tupleCallStoresRightToLeft	pending	diamond	
+taclets	Calls	tupleTargetIndexBeforeStores	unsupported	diamond	Calls.sol:351: xs[i]: a tuple's target that reads i, another
+taclets	Calls	tupleTargetKeyBeforeStores	unsupported	diamond	Calls.sol:357: valuesMap[i]: a tuple's target that reads i, another
+taclets	Calls	tupleCallTargetIndexBeforeStores	unsupported	diamond	Calls.sol:364: xs[i]: a tuple's target that reads i, another
+taclets	Calls	tupleTargetBaseBeforeStores	unsupported	diamond	Calls.sol:372: xs[0]: a tuple's target that reads xs, another
+taclets	Calls	tupleStoragePointerBaseBeforeStores	unsupported	diamond	Calls.sol:380: p.value: a tuple's target that reads p, another
+taclets	Calls	tupleStorageStructCopiedAtStore	unsupported	diamond	Calls.sol:387: a tuple assignment to two targets that are not stack locals
+taclets	Calls	tupleStorageArrayCopiedAtStore	unsupported	diamond	Calls.sol:397: a tuple assignment to two targets that are not stack locals
+taclets	Calls	tupleStorageToMemoryCopiedBeforeStores	pending	diamond	
+taclets	Calls	tupleStorageCopyAfterValues	unsupported	diamond	Calls.sol:411: tupleToken: a tuple's reference target must be a local alias
+taclets	Calls	tupleDeclarationCopiesAtStore	unsupported	diamond	Calls.sol:417: m: a reference type needs a data location
+taclets	Calls	tupleDiscardedComponentEvaluated	pending	diamond	
+taclets	Calls	tupleDeclarationDiscardedComponentEvaluated	pending	diamond	
+taclets	Calls	tupleReturnForwardsCall	pending	diamond	
+taclets	Calls	tupleReturnForwardsConditional	pending	diamond	
+taclets	Calls	tupleStoragePointerFromCall	unsupported	diamond	Calls.sol:461: a tuple assignment to two targets that are not stack locals
+taclets	Calls	tupleStoragePointerFromConditional	unsupported	diamond; for all c	Calls.sol:468: a tuple assignment to two targets that are not stack locals
+taclets	Calls	tupleStorageArrayFromCall	unsupported	diamond	Calls.sol:482: a tuple assignment to two targets that are not stack locals
+taclets	Calls	tupleCallTargetBase	unsupported	diamond	Calls.sol:489: tupleTokenPointer().value: a tuple's target with an effect
+taclets	Calls	tupleLocalPointersSwap	pending	diamond	
+taclets	Calls	tupleTargetIndicesSideEffects	unsupported	diamond	Calls.sol:505: xs[i++]: a tuple's target with an effect
+taclets	Calls	tupleStorageIndexBoundBeforeStores	unsupported	diamond	Calls.sol:515: tupleLeft[0]: a tuple's target that reads tupleLeft, another
+taclets	Calls	returnLeavesNestedBlocks	pending	diamond	
+taclets	Calls	returnOrFallThroughNamed	pending	diamond	
+taclets	Calls	returnFromNestedCall	pending	diamond	
+taclets	Calls	returnAfterRevertGuard	pending	diamond	
+taclets	Calls	tryCalleeGet	skip	skip; for all x	Calls.sol:574: tagged `@custom:key skip`
+taclets	Calls	returnFromTryBranches	pending	box	
+taclets	Calls	returnFromVoidFunction	pending	diamond	
+taclets	Calls	returnDefaultsAreZero	pending	diamond	
+taclets	Calls	returnDefaultAddressIsZero	pending	diamond	
+taclets	Calls	returnDefaultEnumIsFirstMember	pending	diamond	
+taclets	Calls	returnDefaultMemoryArrayIsEmpty	pending	diamond	
+taclets	Calls	returnInThenBranchElseIsDefault	pending	diamond	
+taclets	Calls	returnInElseBranchThenIsDefault	pending	diamond	
+taclets	Calls	returnDefaultIsFreshPerCall	pending	diamond	
+taclets	Calls	returnEnumOtherBranchIsDefault	pending	diamond	
+taclets	Calls	returnUnassignedComponentIsDefault	pending	diamond	
+taclets	Calls	returnDefaultIsVisibleInBody	pending	diamond	
+taclets	Calls	overloadedInternalCall	pending	diamond	
+taclets	Calls	overloaded__solc3100	pending	box; for all a	
+taclets	Calls	overloaded__solc3127	pending	box; for all a, b	
+taclets	Calls	builtinNamedParameters	pending	box; for all msgValue, msgSender, self, selfBalance, result, old, oldNet, net	
+taclets	Calls	constantInlined	pending	diamond	
+taclets	Calls	constantForwardReference	pending	diamond	
+taclets	Calls	contractQualifiedConstantAndEnum	pending	diamond	
+taclets	Calls	fileLevelConstantEnumAndFunction	pending	diamond	
+taclets	Calls	fileLevelStructThroughLibrary	pending	diamond	
+taclets	Calls	libraryCallAndUsingFor	pending	diamond	
+taclets	Calls	libraryCallsLaterDeclaredFunction	pending	diamond	
+taclets	Calls	valueTypeWrapUnwrap	pending	diamond	
+taclets	Calls	typeBounds	pending	diamond	
+taclets	Calls	addmodMulmod	pending	diamond	
+taclets	Calls	specFileLevelEnumAndStruct	pending	specified	
+taclets	Calls	specQuantifierOverEnumRange	unsupported	specified	an empty body: no function of the imported contract, so `spec[N]{f}` does not elaborate
+taclets	Calls	specQuantifierOverTypeRange	unsupported	specified	an empty body: no function of the imported contract, so `spec[N]{f}` does not elaborate
+taclets	EvaluationOrder	testMemoryEvaluationOrder	pending	diamond	
+taclets	EvaluationOrder	testMemoryIndexWriteImpureIndexPrimitiveRhs	pending	diamond	
+taclets	EvaluationOrder	testMemoryIndexWriteImpureIndexRefRhs	pending	diamond	
+taclets	EvaluationOrder	testMemoryToStorageIndexCopyImpureIndex	pending	box	
+taclets	EvaluationOrder	testNestedIndexWriteImpureIndexPrimitiveRhs	pending	box	
+taclets	EvaluationOrder	testNestedIndexReadImpureIndex	pending	box	
+taclets	EvaluationOrder	testNestedIndexWriteImpureReceiverAndIndex	pending	box	
+taclets	EvaluationOrder	testNestedIndexReadImpureReceiverAndIndex	pending	box	
+taclets	EvaluationOrder	testStorageDeleteImpureReceiver	pending	box	
+taclets	EvaluationOrder	testStoragePushImpureReceiver	pending	box	
+taclets	EvaluationOrder	testCompoundAssignImpureReceiver	pending	box	
+taclets	EvaluationOrder	testMemoryFieldWriteImpureReceiver	pending	diamond	
+taclets	EvaluationOrder	testIndexWriteReceiverReadsMutatedVar	pending	box	
+taclets	EvaluationOrder	testStorageIndexWriteImpureIndexPrimitiveRhs	pending	box	
+taclets	EvaluationOrder	testStorageIndexWriteImpureIndexRefRhs	pending	box	
+taclets	EvaluationOrder	testStorageEvaluationOrder	pending	box	
+taclets	EvaluationOrder	testShiftOperandEvaluation	pending	diamond	
+taclets	EvaluationOrder	storageIndexWriteRefSourceImpureIndex	pending	box	
+taclets	EvaluationOrder	storageFieldWriteRefSourceImpureReceiver	pending	box	
+taclets	EvaluationOrder	storageFieldWriteStorageRefImpureReceiver	pending	box	
+taclets	EvaluationOrder	storageFieldWriteRootRefImpureReceiver	pending	box	
+taclets	EvaluationOrder	memoryFieldWriteMemRefImpureReceiver	pending	diamond	
+taclets	EvaluationOrder	storageIndexWriteRootRefImpureReceiver	pending	box	
+taclets	EvaluationOrder	storageIndexWriteStorageRefImpureReceiver	pending	box	
+taclets	EvaluationOrder	memoryToStorageIndexImpureReceiver	pending	box	
+taclets	EvaluationOrder	memoryIndexWriteMemRefImpureReceiver	pending	diamond	
+taclets	EvaluationOrder	additionLeftImpureRightReadFirst	pending	diamond	
+taclets	EvaluationOrder	additionRightImpure	pending	diamond	
+taclets	EvaluationOrder	additionBothOperandsImpure	pending	diamond	
+taclets	EvaluationOrder	subtractionLeftImpureRightReadFirst	pending	diamond	
+taclets	EvaluationOrder	lessThanLeftImpureRightReadFirst	pending	diamond	
+taclets	EvaluationOrder	indexWriteBothImpureStorageRef	pending	box	
+taclets	EvaluationOrder	indexWriteBothImpureMemToStorage	pending	box	
+taclets	EvaluationOrder	indexWriteBothImpureMemoryValue	pending	diamond	
+taclets	EvaluationOrder	indexWriteBothImpureMemRef	pending	diamond	
+taclets	EvaluationOrder	memoryIndexWriteStorageRefImpureIndex	pending	diamond	
+taclets	EvaluationOrder	storageIndexMappingPostincrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	storageIndexMappingPostdecrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	storageIndexArrayPostincrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	storageIndexArrayPostdecrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	memoryIndexArrayPostincrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	memoryIndexArrayPostdecrementAssignmentIndexTarget	pending	diamond	
+taclets	EvaluationOrder	localAssignPostincrementSelf	pending	diamond	
+taclets	EvaluationOrder	localAssignPostdecrementSelf	pending	diamond	
+taclets	EvaluationOrder	localAssignPostincrementOther	pending	diamond	
+taclets	EvaluationOrder	storageIndexAddAssignStorageKey	pending	diamond	
+taclets	EvaluationOrder	storageIndexSubAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	storageIndexMulAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	storageIndexDivAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	storageIndexModAssignImpureIndex	pending	box	
+taclets	EvaluationOrder	storageIndexAddAssignImpureReceiverAndIndex	pending	box	
+taclets	EvaluationOrder	memoryIndexAddAssignMemoryKey	pending	diamond	
+taclets	EvaluationOrder	memoryIndexSubAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	memoryIndexMulAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	memoryIndexDivAssignImpureIndex	pending	diamond	
+taclets	EvaluationOrder	memoryIndexModAssignImpureIndex	pending	diamond	
+taclets	Expressions	additionBothStorage	pending	diamond	
+taclets	Expressions	additionSimple	pending	diamond	
+taclets	Expressions	additionStorageRead	pending	diamond	
+taclets	Expressions	divisionSimple	pending	diamond	
+taclets	Expressions	greaterEqualSimple	pending	diamond	
+taclets	Expressions	greaterThanSimple	pending	diamond	
+taclets	Expressions	lessEqualSimple	pending	diamond	
+taclets	Expressions	lessThanSimple	pending	diamond	
+taclets	Expressions	logicalAndSimple	pending	diamond	
+taclets	Expressions	logicalAndShortCircuitRhs	pending	diamond	
+taclets	Expressions	logicalAndStorageAssignment	pending	diamond; for all left	
+taclets	Expressions	logicalOrStorageAssignment	pending	diamond; for all left	
+taclets	Expressions	unprovableStorageShortCircuitMutation	pending	diamond	
+taclets	Expressions	logicalNotSimple	pending	diamond	
+taclets	Expressions	logicalOrSimple	pending	diamond	
+taclets	Expressions	logicalOrShortCircuitRhs	pending	diamond	
+taclets	Expressions	ternaryCaptureCond	pending	diamond	
+taclets	Expressions	ternaryToIf	pending	diamond	
+taclets	Expressions	ifUnfold	pending	diamond	
+taclets	Expressions	ifElseUnfold	pending	diamond	
+taclets	Expressions	ifSplit	pending	diamond	
+taclets	Expressions	ifElseSplit	pending	diamond	
+taclets	Expressions	ifTrue	pending	diamond	
+taclets	Expressions	ifFalse	pending	diamond	
+taclets	Expressions	ifElseTrue	pending	diamond	
+taclets	Expressions	ifElseFalse	pending	diamond	
+taclets	Expressions	ifElseNegated	pending	diamond	
+taclets	Expressions	moduloSimple	pending	diamond	
+taclets	Expressions	multiplicationSimple	pending	diamond	
+taclets	Expressions	notEqualSimple	pending	diamond	
+taclets	Expressions	powerSimple	pending	diamond	
+taclets	Expressions	unprovableZeroPowerWideExponent	pending	diamond	
+taclets	Expressions	unprovableShiftLeftKeepsWideValue	pending	diamond	
+taclets	Expressions	subtractionSimple	pending	diamond	
+taclets	Expressions	subtractionStorageRead	pending	diamond	
+taclets	Expressions	unaryMinusSimple	pending	box; for all x	
+taclets	Expressions	uninitialisedLocalsAreDefault	pending	diamond	
+taclets	Expressions	arithmeticAssignmentValues	pending	diamond	
+taclets	Expressions	arithmeticDiscardKeepsSideEffects	pending	diamond	
+taclets	Expressions	arithmeticDiscardKeepsZeroDivisorRevert	pending	box	
+taclets	Expressions	arithmeticRemainderBoundAllSigns	pending	box; for all numerator, denominator	
+taclets	Expressions	testUnsignedParameterNonnegative	pending	diamond; for all x	
+taclets	Expressions	additionStorageWrite	pending	box; for all x, y	
+taclets	Expressions	localArithmeticInRange	pending	box; for all x	
+taclets	Expressions	signedUnaryMinusInRange	pending	box; for all x	
+taclets	Expressions	numberLiteralForms	pending	diamond	
+taclets	Expressions	literalRationalFolded	pending	diamond	
+taclets	Expressions	literalRationalConstant	pending	diamond	
+taclets	Expressions	literalLongConstantFolded	pending	diamond	
+taclets	Expressions	localAddAssign	pending	diamond	
+taclets	Expressions	localMulAssign	pending	diamond	
+taclets	Expressions	localDivAssign	pending	diamond	
+taclets	Expressions	localModAssign	pending	diamond	
+taclets	Expressions	localPostincrement	pending	diamond	
+taclets	Expressions	localPreincrementAssign	pending	diamond	
+taclets	Expressions	localPostdecrement	pending	diamond	
+taclets	Expressions	localPredecrement	pending	diamond	
+taclets	Expressions	localDeclPostdecrement	pending	diamond	
+taclets	Expressions	localDeclPredecrement	pending	diamond	
+taclets	Expressions	subAssignValueRhsCapture	pending	diamond	
+taclets	Expressions	mulAssignValueRhsCapture	pending	diamond	
+taclets	Expressions	divAssignValueRhsCapture	pending	diamond	
+taclets	Expressions	modAssignValueRhsCapture	pending	diamond	
+taclets	Expressions	addAssignStoragePathRhsCapture	pending	diamond	
+taclets	Expressions	subAssignStoragePathRhsCapture	pending	diamond	
+taclets	Expressions	mulAssignStoragePathRhsCapture	pending	diamond	
+taclets	Expressions	divAssignStoragePathRhsCapture	pending	diamond	
+taclets	Expressions	modAssignStoragePathRhsCapture	pending	diamond	
+taclets	Expressions	addAssignMemoryPathRhsCapture	pending	diamond	
+taclets	Expressions	subAssignMemoryPathRhsCapture	pending	diamond	
+taclets	Expressions	mulAssignMemoryPathRhsCapture	pending	diamond	
+taclets	Expressions	divAssignMemoryPathRhsCapture	pending	diamond	
+taclets	Expressions	modAssignMemoryPathRhsCapture	pending	diamond	
+taclets	Expressions	boolInequalityCaptureLhs	pending	diamond	
+taclets	Expressions	boolInequalityCaptureRhs	pending	diamond	
+taclets	Expressions	greaterThanCaptureRhs	pending	diamond	
+taclets	Expressions	greaterEqualCaptureLhs	pending	diamond	
+taclets	Expressions	greaterEqualCaptureRhs	pending	diamond	
+taclets	Expressions	lessEqualCaptureLhs	pending	diamond	
+taclets	Expressions	lessEqualCaptureRhs	pending	diamond	
+taclets	Expressions	logicalNotCapture	pending	diamond	
+taclets	Expressions	unaryMinusCapture	pending	diamond	
+taclets	Expressions	multiplicationUnfoldLeft	pending	diamond	
+taclets	Expressions	multiplicationUnfoldRight	pending	diamond	
+taclets	Expressions	divisionUnfoldLeft	pending	diamond	
+taclets	Expressions	divisionUnfoldRight	pending	diamond	
+taclets	Expressions	moduloUnfoldLeft	pending	diamond	
+taclets	Expressions	moduloUnfoldRight	pending	diamond	
+taclets	Expressions	signedDivisionTruncates	pending	diamond	
+taclets	Expressions	signedModuloTakesDividendSign	pending	diamond	
+taclets	Expressions	signedDivisionNegativeDividendBounds	pending	box; for all x, y	
+taclets	Expressions	signedDivisionNegativeDivisorBounds	pending	box; for all x, y	
+taclets	Expressions	powerSymbolicBase	pending	box; for all x	
+taclets	Expressions	shiftSymbolicAmount	pending	box; for all x, n	
+taclets	Expressions	powerUnfoldLeft	pending	diamond	
+taclets	Expressions	powerUnfoldRight	pending	diamond	
+taclets	Expressions	powerUnfoldLeftNarrowExponent	pending	diamond	
+taclets	Expressions	powerUnfoldRightNarrowExponent	pending	diamond	
+taclets	Expressions	subtractionUnfoldRight	pending	diamond	
+taclets	Expressions	parenthesizedRightOperand	pending	diamond	
+taclets	Expressions	parenthesizedLeftOperand	pending	diamond	
+taclets	Expressions	parenthesizedCondition	pending	diamond	
+taclets	Expressions	ternaryToIfStorage	pending	diamond	
+taclets	Expressions	ternaryStatementCaptureCond	pending	diamond	
+taclets	Expressions	ternaryStatementToIf	pending	diamond	
+taclets	Expressions	bitOrValue	pending	diamond	
+taclets	Expressions	bitOrNonSimpleOperands	pending	diamond	
+taclets	Expressions	localBitwiseAssign	pending	diamond	
+taclets	Expressions	localBitwiseAssignNonSimple	pending	diamond	
+taclets	Expressions	localBitwiseAssignValue	pending	diamond	
+taclets	Expressions	discardedOperators	pending	diamond	
+taclets	Loops	whileCountsUp	pending	diamond	
+taclets	Loops	whileBodyDeclaresLocal	pending	diamond	
+taclets	Loops	whileBreakLeavesLoop	pending	diamond	
+taclets	Loops	whileContinueSkipsRest	pending	diamond	
+taclets	Loops	forContinueStillUpdates	pending	diamond	
+taclets	Loops	forBreakKeepsCounter	pending	diamond	
+taclets	Loops	doWhileRunsBodyFirst	pending	diamond	
+taclets	Loops	forWritesStorageArray	pending	box	
+taclets	Loops	returnLeavesNestedLoops	pending	diamond	
+taclets	Loops	invariantCountsToBound	pending	box; for all n	
+taclets	Loops	invariantForCountsArrayLength	pending	diamond	
+taclets	Loops	invariantClosedFormSum	pending	diamond	
+taclets	Loops	invariantBreakLeavesInvariantRange	pending	box; for all n	
+taclets	Loops	invariantForContinueRunsUpdate	pending	box; for all n	
+taclets	Loops	invariantForBreakSkipsUpdate	pending	box; for all n	
+taclets	Loops	unprovableInvariantBreakPostcondition	pending	box; for all n	
+taclets	Loops	unprovableInvariantForContinueUpdate	pending	box; for all n	
+taclets	Loops	invariantConditionSideEffect	unsupported	box	Loops.sol:206: i++ < 3: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
+taclets	Loops	invariantConditionStorageSideEffect	unsupported	box	Loops.sol:215: ++total < 3: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
+taclets	Loops	unprovableInvariantConditionSideEffect	unsupported	box	Loops.sol:224: i++ < 3: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
+taclets	Loops	unprovableInvariantConditionStorageSideEffect	unsupported	box	Loops.sol:233: ++total < 3: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
+taclets	Loops	invariantVariantSkipsBreakIteration	pending	diamond; for all n	
+taclets	Loops	invariantVariantConditionSideEffect	unsupported	diamond	Loops.sol:253: i++ < 3: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
+taclets	Loops	invariantVariantNegativeAtExit	unsupported	diamond	Loops.sol:262: a int where a uint is expected
+taclets	Loops	unprovableVariantConditionLowersBodyRestores	unsupported	diamond	Loops.sol:273: −−i == 0: a loop's condition needs a statement before it (an effect, a call, a cast, a narrow operation or a constructor), and is evaluated again each iteration
+taclets	Loops	invariantDiamondBreakOutsideInvariant	pending	diamond; for all n	
+taclets	Loops	invariantDiamondForBreakOutsideInvariant	pending	diamond; for all n	
+taclets	Loops	unprovableInvariantDiamondBreakPostcondition	pending	diamond; for all n	
+taclets	Loops	unprovableVariantUnreachableBreak	pending	diamond; for all n	
+taclets	Loops	invariantOverStorageWrites	pending	box; for all n	
+taclets	Loops	invariantQuantifiedOverPrefix	pending	box	
+taclets	Loops	invariantCalleeModifierWritesMemory	pending	box; for all n	
+taclets	Loops	invariantCalleeModifierReadsMemory	pending	box; for all n	
+taclets	Loops	invariantDoWhileExitsAtBound	pending	box	
+taclets	Loops	invariantDoWhileCounter	pending	box; for all n	
+taclets	Loops	invariantDoWhileConditionReadsBodyFlag	pending	box	
+taclets	Loops	invariantDoWhileBreakInFirstIteration	pending	box; for all n	
+taclets	Loops	invariantReturnLeavesLoop	pending	box; for all n	
+taclets	Loops	invariantReturnFromNestedLoop	pending	box; for all n	
+taclets	Loops	invariantDoWhileContinueInFirstIteration	pending	box; for all n	
+taclets	Loops	invariantDoWhileReturn	pending	box; for all n	
+taclets	Loops	invariantInInternalHelper	pending	box; for all n	
+taclets	Loops	invariantPureCallKeepsStorage	pending	box; for all n	
+taclets	Loops	invariantViewCallKeepsStorage	pending	box; for all n	
+taclets	Loops	invariantInModifier	pending	diamond	
+taclets	Loops	invariantQuantifiedOverUintPrefix	pending	specified	
+taclets	Memory	memoryWriteFromStoragePath	derived	diamond	
+taclets	Memory	storagePushMemoryPathArgument	pending	diamond	
+taclets	Memory	storagePushMemoryValueArgument	derived	diamond	
+taclets	Memory	memoryDeepField	derived	diamond	
+taclets	Memory	memoryFieldAddAssign	derived	diamond	
+taclets	Memory	memoryFieldSubAssign	derived	diamond	
+taclets	Memory	memoryFieldMulAssign	derived	diamond	
+taclets	Memory	memoryFieldDivAssign	derived	diamond	
+taclets	Memory	memoryFieldModAssign	derived	diamond	
+taclets	Memory	memoryFieldAddAssignUnfold	derived	diamond	
+taclets	Memory	memoryFieldAddAssignNse	derived	diamond	
+taclets	Memory	memoryFieldPreincrement	derived	diamond	
+taclets	Memory	memoryFieldPostincrement	derived	diamond	
+taclets	Memory	memoryFieldPredecrement	derived	diamond	
+taclets	Memory	memoryFieldPostdecrement	derived	diamond	
+taclets	Memory	memoryFieldPreincrementAssignment	derived	diamond	
+taclets	Memory	memoryFieldPostincrementAssignment	derived	diamond	
+taclets	Memory	memoryFieldPredecrementAssignment	derived	diamond	
+taclets	Memory	memoryFieldPostdecrementAssignment	derived	diamond	
+taclets	Memory	memoryFieldPreincrementUnfold	derived	diamond	
+taclets	Memory	memoryFieldAlias	derived	diamond	
+taclets	Memory	memoryFieldReferenceAssign	derived	diamond	
+taclets	Memory	newArrayLengthUnfold	refuted	diamond; for all n	
+taclets	Memory	newArrayLengthUnfoldField	refuted	diamond; for all n	
+taclets	Memory	memoryIndexArrayAddAssign	derived	diamond	
+taclets	Memory	memoryIndexArraySubAssign	derived	diamond	
+taclets	Memory	memoryIndexArrayMulAssign	derived	diamond	
+taclets	Memory	memoryIndexArrayDivAssign	derived	diamond	
+taclets	Memory	memoryIndexArrayModAssign	derived	diamond	
+taclets	Memory	memoryIndexArrayAddAssignUnfold	derived	diamond	
+taclets	Memory	memoryIndexArrayPreincrementUnfold	derived	diamond	
+taclets	Memory	memoryIndexArrayPreincrement	derived	diamond	
+taclets	Memory	memoryIndexArrayPostdecrement	derived	diamond	
+taclets	Memory	memoryIndexArrayPostincrementAssignment	derived	diamond	
+taclets	Memory	memoryIndexArrayPredecrementAssignment	derived	diamond	
+taclets	Memory	memoryIndexWriteNse	derived	box; for all i, lhs, rhs	
+taclets	Memory	memoryRootAlias	derived	diamond	
+taclets	Memory	memoryRootDeleteFresh	derived	diamond	
+taclets	Memory	memoryStructArrayIndex	derived	diamond	
+taclets	Memory	memoryToStorage	derived	diamond	
+taclets	Memory	memoryToStorageIndexMappingCopyRootExample	derived	diamond	
+taclets	Memory	memoryToStorageIndexArrayCopyRootExample	derived	box	
+taclets	Memory	memoryToStorageIndexArrayCopyRootOutOfBoundsReverts	derived	box	
+taclets	Memory	storageToMemory	derived	diamond	
+taclets	Memory	testMemoryAliasing	derived	diamond	
+taclets	Memory	testMemoryDeleteAlias	derived	diamond	
+taclets	Memory	testMemoryDeleteIdentityFieldFreshensSlot	derived	diamond	
+taclets	Memory	testMemoryDeletePrimitiveField	derived	diamond	
+taclets	Memory	testMemoryFieldShallowCopy	derived	diamond	
+taclets	Memory	testMemoryRootAlias	derived	diamond	
+taclets	Memory	testMemoryRootDeleteRebindsOnlyLocal	derived	diamond	
+taclets	Memory	testMemoryToStorageCopyComplexSource	derived	diamond	
+taclets	Memory	testMemoryToStorageCopyComplexTarget	derived	diamond	
+taclets	Memory	testMemoryToStorageCopyField	derived	diamond	
+taclets	Memory	testMemoryToStorageCopyRoot	derived	diamond	
+taclets	Memory	testMemoryTokenArrayAuxiliaryCases	derived	diamond	
+taclets	Memory	testMemoryUintArrayAuxiliaryCases	derived	diamond	
+taclets	Memory	testMemoryUintArrayPostdecrement	derived	diamond	
+taclets	Memory	testMemoryUintArrayPostincrement	derived	diamond	
+taclets	Memory	testMemoryUintArrayPredecrement	derived	diamond	
+taclets	Memory	testMemoryStructFixedMemberLength	derived	diamond	
+taclets	Memory	testMemoryFixedArrayLength	derived	diamond	
+taclets	Memory	testMemoryNestedFixedArrayLength	derived	diamond	
+taclets	Memory	testMemoryDynamicArrayDefaultLength	derived	diamond	
+taclets	Memory	testStorageToMemoryCopyComplexPath	derived	diamond	
+taclets	Memory	testStorageToMemoryCopyField	derived	diamond	
+taclets	Memory	testStorageToMemoryCopyRoot	derived	diamond	
+taclets	Memory	fixedArrayCopyFromMemory	derived	diamond	
+taclets	Memory	storageArrayCopyShorterFromMemory	derived	diamond	
+taclets	Memory	memoryStructArrayCopyShorterIntoLonger	derived	diamond	
+taclets	Memory	storageArrayCopyToMemory	derived	diamond	
+taclets	Memory	storageMatrixCopyToMemory	unsupported	diamond	Memory.sol:652: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	Memory	memoryDynamicArrayDeleteRebindsOnlyLocal	derived	diamond	
+taclets	Memory	memoryFixedArrayDeleteReadsZero	derived	diamond	
+taclets	Memory	memoryStructPushAfterPopReadsZero	unsupported	diamond	Memory.sol:679: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	Memory	memoryStructCopyIntoStructArrayElementClearsOld	unsupported	diamond	Memory.sol:692: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	Memory	memoryNestedStructArrayElementDeleteReadsZero	derived	diamond	
+taclets	Memory	memoryDeclDefault	derived	diamond	
+taclets	Memory	memoryArrayIndex	derived	diamond	
+taclets	Memory	memoryNewIntoStructField	derived	diamond	
+taclets	Memory	memoryNewIntoNestedField	derived	diamond	
+taclets	Memory	memoryNewIntoIndex	derived	diamond	
+taclets	Memory	storageNewIntoField	derived	diamond	
+taclets	Memory	memoryIndexWriteStorageRefRhsCapture	derived	diamond	
+taclets	Memory	memoryIndexWriteStorageStructCopy	derived	diamond	
+taclets	Memory	memoryIndexWriteStorageRefOutOfBoundsReverts	derived	box	
+taclets	Memory	memoryIndexWriteStorageRefSourceOutOfBoundsReverts	derived	box	
+taclets	Memory	memoryIndexWriteMemRefRhsCapture	derived	diamond	
+taclets	Memory	memoryIndexDeleteNonSimpleIndexCapture	derived	diamond	
+taclets	Memory	memoryFieldSubAssignUnfold	derived	diamond	
+taclets	Memory	memoryFieldMulAssignUnfold	derived	diamond	
+taclets	Memory	memoryFieldDivAssignUnfold	derived	diamond	
+taclets	Memory	memoryFieldModAssignUnfold	derived	diamond	
+taclets	Memory	memoryFieldPostincrementUnfold	derived	diamond	
+taclets	Memory	memoryFieldPredecrementUnfold	derived	diamond	
+taclets	Memory	memoryFieldPostdecrementUnfold	derived	diamond	
+taclets	Memory	memoryFieldDeleteUnfold	derived	diamond	
+taclets	Memory	memoryFieldReadUnfoldResult	derived	diamond	
+taclets	Memory	memoryIndexReadUnfoldResult	derived	diamond	
+taclets	Memory	memoryIndexArraySubAssignUnfold	derived	diamond	
+taclets	Memory	memoryIndexArrayMulAssignUnfold	derived	diamond	
+taclets	Memory	memoryIndexArrayDivAssignUnfold	derived	diamond	
+taclets	Memory	memoryIndexArrayModAssignUnfold	derived	diamond	
+taclets	Memory	memoryIndexArrayPostincrementUnfold	derived	diamond	
+taclets	Memory	memoryIndexArrayPredecrementUnfold	derived	diamond	
+taclets	Memory	memoryIndexArrayPostdecrementUnfold	derived	diamond	
+taclets	Memory	memoryIndexArrayDeleteUnfold	derived	diamond	
+taclets	Memory	memoryIndexArrayPostincrement	derived	diamond	
+taclets	Memory	memoryIndexArrayPredecrement	derived	diamond	
+taclets	Memory	memoryIndexArrayPreincrementAssignment	derived	diamond	
+taclets	Memory	memoryIndexArrayPostdecrementAssignment	derived	diamond	
+taclets	Memory	memoryFieldPreincrementAssignmentUnfold	derived	diamond	
+taclets	Memory	memoryFieldPostincrementAssignmentUnfold	derived	diamond	
+taclets	Memory	memoryFieldPredecrementAssignmentUnfold	derived	diamond	
+taclets	Memory	memoryFieldPostdecrementAssignmentUnfold	derived	diamond	
+taclets	Memory	memoryIndexPreincrementAssignmentUnfold	derived	diamond	
+taclets	Memory	memoryIndexPostincrementAssignmentUnfold	derived	diamond	
+taclets	Memory	memoryIndexPredecrementAssignmentUnfold	derived	diamond	
+taclets	Memory	memoryIndexPostdecrementAssignmentUnfold	derived	diamond	
+taclets	Memory	memoryFieldRead_unfold_rightSndRootResult	derived	diamond	
+taclets	Memory	memoryIndexRead_unfold_rightSndRootResult	derived	diamond	
+taclets	Memory	memoryBitwiseAssign	pending	diamond	
+taclets	Memory	memoryCallResultIndex	derived	diamond	
+taclets	Memory	memoryElementToStorageRoot	derived	diamond	
+taclets	Memory	memoryElementToStorageField	derived	diamond	
+taclets	Memory	memoryElementToStorageIndex	derived	box	
+taclets	Modifiers	modifierCallsInternalFunction	pending	diamond	
+taclets	Modifiers	modifierLocalsArePerApplication	pending	diamond	
+taclets	Modifiers	modifierRepeatedReturnAndLocals	pending	diamond	
+taclets	Modifiers	modifierReentersArguments	pending	diamond	
+taclets	Modifiers	modifierSkippedPlaceholder	pending	diamond	
+taclets	Modifiers	modifierTakenPlaceholder	pending	diamond	
+taclets	Modifiers	modifierReturnResumesOuterSuffix	pending	diamond	
+taclets	Modifiers	modifierLoopBodyReturnStaysInFrame	pending	diamond	
+taclets	Modifiers	modifierWhileJumps	pending	diamond	
+taclets	Modifiers	modifierDoWhileJumps	pending	diamond	
+taclets	Modifiers	modifierArgument	pending	diamond	
+taclets	Modifiers	modifierResumesAfterReturn	pending	diamond	
+taclets	Modifiers	modifierFirstListedOutermost	pending	diamond	
+taclets	Modifiers	modifierOnObligation	pending	diamond	
+taclets	NestedArrays	fixedMatrixStorageToMemoryIsDeep	pending	diamond	
+taclets	NestedArrays	fixedMatrixMemoryToStorageIsDeep	pending	diamond	
+taclets	NestedArrays	fixedMatrixSharedMemoryRowsCopyApart	pending	diamond	
+taclets	NestedArrays	dynamicMatrixMemoryToStorageIsDeep	derived	diamond	
+taclets	NestedArrays	dynamicMatrixSharedMemoryRowsCopyApart	derived	diamond	
+taclets	NestedArrays	fixedMatrixIntoDynamicMatrix	unsupported	diamond	NestedArrays.sol:102: an array copy changes its element type
+taclets	NestedArrays	fixedOuterIntoDynamicOuter	derived	diamond	
+taclets	NestedArrays	fixedMemoryMatrixIntoDynamicRows	pending	diamond	
+taclets	NestedArrays	shorterFixedOuterEmptiesDynamicRow	derived	diamond	
+taclets	NestedArrays	nestedFixedCopyClearsInnerAndOuterTails	unsupported	diamond	NestedArrays.sol:166: an array copy changes its element type
+taclets	NestedArrays	cubeStorageCopyIsDeep	pending	diamond	
+taclets	NestedArrays	cubeRowCopyIsDeep	pending	diamond	
+taclets	NestedArrays	cubeStorageToMemoryIsDeep	pending	diamond	
+taclets	NestedArrays	cubeMemoryToStorageIsDeep	pending	diamond	
+taclets	NestedArrays	dynamicCubeStorageToMemoryIsDeep	pending	diamond	
+taclets	NestedArrays	dynamicCubeMemoryToStorageIsDeep	pending	diamond	
+taclets	NestedArrays	dynamicCubeSharedMemoryRowsCopyApart	pending	diamond	
+taclets	NestedArrays	dynamicCubeDeleteResetsEveryLevel	derived	diamond	
+taclets	NestedArrays	dynamicCubePushCopiesNestedElement	pending	diamond	
+taclets	Payments	transferToOwner	pending	box	
+taclets	Payments	transferUnfoldReceiver	pending	box	
+taclets	Payments	transferUnfoldArgument	pending	box	
+taclets	Payments	sendToOwner	pending	box	
+taclets	Payments	sendUnfoldReceiver	pending	box	
+taclets	Payments	sendUnfoldArgument	pending	box	
+taclets	Payments	transferUnfundedKeepsStorage	pending	box	
+taclets	Payments	sendFailureIsNoRevert	pending	diamond	
+taclets	Payments	sendDiscardedResult	unsupported	box	Payments.sol:68: the printed text does not parse: <input>:1:53: expected '='
+taclets	Payments	callFailureIsNoRevert	pending	diamond	
+taclets	Payments	callUnfoldReceiver	pending	box	
+taclets	Payments	unprovableValueCallKeepsStorage	pending	box	
+taclets	Payments	callToSender	pending	box	
+taclets	Payments	tryCalleePing	skip	skip	Payments.sol:103: tagged `@custom:key skip`
+taclets	Payments	tryCallCatchKeepsState	pending	box	
+taclets	Payments	tryCalleeGet	skip	skip; for all x	Payments.sol:118: tagged `@custom:key skip`
+taclets	Payments	tryCallBindsReturnAndPanicCode	pending	box	
+taclets	Payments	tryCallUnmatchedFailureReverts	pending	box	
+taclets	Payments	externalCalleeCount	skip	skip	Payments.sol:149: tagged `@custom:key skip`
+taclets	Payments	externalCallKeepsStorage	pending	box	
+taclets	RequireAssert	requireGuardBox	derived	box; for all x	
+taclets	RequireAssert	requireHoldsDiamond	derived	diamond	
+taclets	RequireAssert	requireTrueLiteral	derived	diamond	
+taclets	RequireAssert	requireFalseLiteral	derived	box	
+taclets	RequireAssert	testStorageComplexReceiverEmptyPush	derived	box	
+taclets	RequireAssert	storageFieldDecomposition	derived	diamond	
+taclets	RequireAssert	storageFieldDeepValue	derived	diamond	
+taclets	RequireAssert	storageIndexDecomposition	derived	box	
+taclets	RequireAssert	storageIndexRootArray	derived	box	
+taclets	RequireAssert	storageFieldDisjointFields	derived	diamond	
+taclets	RequireAssert	storageFieldDisjointRoots	derived	diamond	
+taclets	RequireAssert	memoryAssignForms	derived	diamond	
+taclets	RequireAssert	memoryDelete	derived	diamond	
+taclets	RequireAssert	storageAliasRebindOriginal	derived	diamond	
+taclets	RequireAssert	testSimpleAssert	derived	diamond	
+taclets	Storage	storageAssignmentValueNested	pending	diamond	
+taclets	Storage	storageAliasRebindAlias	pending	diamond	
+taclets	Storage	storageDeepFieldPostincrement	pending	diamond	
+taclets	Storage	storageDeepFieldPreincrement	pending	diamond	
+taclets	Storage	storageFieldAddAssign	pending	diamond	
+taclets	Storage	storageFieldCopyStruct	pending	diamond	
+taclets	Storage	storageFieldCopyValueField	pending	diamond	
+taclets	Storage	storageFieldDeepDivAssign	pending	diamond	
+taclets	Storage	storageFieldDeepModAssign	pending	diamond	
+taclets	Storage	storageFieldDeepMulAssign	pending	diamond	
+taclets	Storage	storageFieldDeepSubAssign	pending	diamond	
+taclets	Storage	storageFieldDeepWriteRead	pending	diamond	
+taclets	Storage	storageFieldDelete	pending	diamond	
+taclets	Storage	storageFieldDeleteThenCopy	pending	diamond	
+taclets	Storage	storageFieldDeleteThenCopyDeep	pending	diamond	
+taclets	Storage	storageFieldDivAssign	pending	diamond	
+taclets	Storage	storageFieldModAssign	pending	diamond	
+taclets	Storage	storageFieldMulAssign	pending	diamond	
+taclets	Storage	storageFieldPostdecrementAssign	pending	diamond	
+taclets	Storage	storageFieldPostdecrement	pending	diamond	
+taclets	Storage	storageFieldPostincrementAssign	pending	diamond	
+taclets	Storage	storageFieldPostincrement	pending	diamond	
+taclets	Storage	storageFieldPredecrementAssign	pending	diamond	
+taclets	Storage	storageFieldPredecrement	pending	diamond	
+taclets	Storage	storageFieldPreincrementAssign	pending	diamond	
+taclets	Storage	storageFieldPreincrement	pending	diamond	
+taclets	Storage	storageFieldReadBindLocal	pending	diamond	
+taclets	Storage	storageFieldReadStoreRoot	pending	diamond	
+taclets	Storage	storageFieldSubAssign	pending	diamond	
+taclets	Storage	storageFieldWriteCaptureSrc	pending	diamond	
+taclets	Storage	storageFieldWriteRhsCapture	pending	box; for all x, y, z	
+taclets	Storage	storageLocalDeclSkip	pending	diamond	
+taclets	Storage	storageRootAddAssign	pending	diamond	
+taclets	Storage	storageRootCopySource	pending	diamond	
+taclets	Storage	storageRootCopyStruct	pending	diamond	
+taclets	Storage	storageRootDeleteStruct	pending	diamond	
+taclets	Storage	storageRootDeleteThenCopy	pending	diamond	
+taclets	Storage	storageRootDelete	pending	diamond	
+taclets	Storage	storageRootDisjoint	pending	diamond	
+taclets	Storage	storageRootDivAssign	pending	diamond	
+taclets	Storage	storageRootModAssign	pending	diamond	
+taclets	Storage	storageRootMulAssign	pending	diamond	
+taclets	Storage	storageRootMultipleWrites	pending	diamond	
+taclets	Storage	storageRootPostdecrementAssign	pending	diamond	
+taclets	Storage	storageRootPostincrementAssign	pending	diamond	
+taclets	Storage	storageRootPostincrement	pending	diamond	
+taclets	Storage	storageRootPredecrement	pending	diamond	
+taclets	Storage	storageRootPreincrementAssign	pending	diamond	
+taclets	Storage	storageRootPreincrement	pending	diamond	
+taclets	Storage	storageRootSubAssign	pending	diamond	
+taclets	Storage	storageRootWriteRhsCapture	pending	box; for all x, y, z	
+taclets	Storage	testDeleteLocalValue	pending	diamond	
+taclets	Storage	testNestedStorageWrites	pending	diamond	
+taclets	Storage	testStorageAliases	pending	diamond	
+taclets	Storage	testStorageDeletePaperCase	pending	diamond	
+taclets	Storage	testStorageFieldDeepCopy	pending	diamond	
+taclets	Storage	testStorageMapReadWriteAndDelete	pending	diamond	
+taclets	Storage	testStorageMapStructCopy	pending	diamond	
+taclets	Storage	testDeleteKeepsMappingElementEntries	pending	diamond	
+taclets	Storage	testStorageRootDeepCopy	pending	diamond	
+taclets	Storage	testStorageStructDeleteSkipsMappingMember	pending	diamond	
+taclets	Storage	testStorageWriteAndRead	pending	diamond	
+taclets	Storage	storageShorterStaticCopyClearsTail	pending	diamond	
+taclets	Storage	testShiftRightNegativeRoundsDown	pending	diamond	
+taclets	Storage	testShiftLeftFitsUint8	pending	diamond	
+taclets	Storage	testShiftNonSimpleLeftOperand	pending	diamond	
+taclets	Storage	storageRootReadWrite	pending	diamond	
+taclets	Storage	storageFieldWriteRead	pending	diamond	
+taclets	Storage	storageFieldDeepAddAssign	pending	diamond	
+taclets	Storage	storageFieldGlobalAge	pending	diamond	
+taclets	Storage	storageAliasWrite	pending	diamond	
+taclets	Storage	storageBoolRootReadWrite	pending	diamond	
+taclets	Storage	storageBoolRootCopy	pending	diamond	
+taclets	Storage	storageBoolFieldRead	pending	diamond	
+taclets	Storage	storageBoolMappingRead	pending	diamond	
+taclets	Storage	storageBoolArrayRead	pending	box	
+taclets	Storage	storageBoolFieldStoreRoot	pending	diamond	
+taclets	Storage	storageFixedLengthStoreRoot	pending	diamond	
+taclets	Storage	testCopyRootKeepsValueMembers	pending	diamond	
+taclets	Storage	testCopyFieldNested	pending	diamond	
+taclets	Storage	testCopyOfCopy	pending	box	
+taclets	Storage	testCopyIntoMappingEntry	pending	box; for all k	
+taclets	Storage	testCopyArrayMemberElements	pending	box	
+taclets	Storage	testCopyPrimitiveRoot	pending	diamond	
+taclets	Storage	testCopyStoreRootFromField	pending	diamond	
+taclets	Storage	testCopyStoreRootFromIndex	pending	diamond	
+taclets	Storage	testPushCopyThenDeleteTarget	pending	box	
+taclets	Storage	nestedMappingWriteRead	pending	diamond	
+taclets	Storage	nestedMappingRowAlias	pending	diamond	
+taclets	Storage	arrayOfMappingsIndex	pending	diamond	
+taclets	Storage	specArrayOfMappingsElement	pending	specified	
+taclets	Storage	specExistsWitnessBoundedByLength	pending	specified	
+taclets	Storage	mappingOfLedgerMember	pending	diamond	
+taclets	Storage	mappingPointerTernary	pending	diamond	
+taclets	Storage	mappingReadAsKey	pending	diamond	
+taclets	Storage	memoryFieldAsMappingKey	pending	diamond	
+taclets	Storage	mappingEntryThroughMemoryToMappingEntry	pending	diamond	
+taclets	Storage	boolKeyMapping	pending	diamond	
+taclets	Storage	boolIsTrueOrFalse	pending	diamond; for all b	
+taclets	Storage	boolKeyMappingSymbolicKey	pending	diamond; for all b	
+taclets	Storage	recursiveStructMapping	unsupported	diamond	Storage.sol:822: struct `Tree` (line 13) is recursive through a mapping: its default value is infinite, and the model's are finite
+taclets	Storage	storageSignedDivModAssign	pending	diamond	
+taclets	Storage	storageFieldWriteCallReceiver	pending	diamond	
+taclets	Storage	shiftStorageOperands	pending	diamond	
+taclets	Storage	storageFieldDeleteUnfold	pending	diamond	
+taclets	Storage	storageFieldPredecrementUnfold	pending	diamond	
+taclets	Storage	storageFieldPostdecrementUnfold	pending	diamond	
+taclets	Storage	storageRootPostdecrement	pending	diamond	
+taclets	Storage	storageRootPredecrementAssign	pending	diamond	
+taclets	Storage	storageFieldPreincrementAssignmentUnfold	pending	diamond	
+taclets	Storage	storageFieldPostincrementAssignmentUnfold	pending	diamond	
+taclets	Storage	storageFieldPredecrementAssignmentUnfold	pending	diamond	
+taclets	Storage	storageFieldPostdecrementAssignmentUnfold	pending	diamond	
+taclets	Storage	storageDeleteBoolKeyStruct	pending	diamond	
+taclets	Storage	storageDeleteBoolKeyArray	pending	diamond	
+taclets	Storage	storageRootBitwiseAssign	pending	diamond	
+taclets	Storage	storageFieldBitwiseAssign	pending	diamond	
+taclets	Storage	storageIndexBitwiseAssign	pending	diamond	
+taclets	Storage	storageRootCompoundValues	pending	diamond	
+taclets	Storage	storageFieldCompoundValues	pending	diamond	
+taclets	Storage	storageIndexCompoundValues	pending	diamond	
+taclets	StorageArrays	storageAssignmentValueIndexOnce	pending	diamond	
+taclets	StorageArrays	storageAssignmentValueRhsBeforeIndex	pending	diamond	
+taclets	StorageArrays	logicalAndStorageAssignmentSkipsIndex	pending	diamond	
+taclets	StorageArrays	logicalOrStorageAssignmentSkipsIndex	pending	diamond	
+taclets	StorageArrays	storageIndexCopyValue	pending	box; for all i, j	
+taclets	StorageArrays	storageIndexCopysourceAfterPush	pending	box	
+taclets	StorageArrays	storageIndexDecomposeAfterPush	pending	box	
+taclets	StorageArrays	storageIndexDeleteMappingBool	pending	diamond	
+taclets	StorageArrays	storageIndexDeleteMappingStruct	pending	diamond	
+taclets	StorageArrays	storageIndexDeleteNseIndex	pending	box; for all k	
+taclets	StorageArrays	storageIndexDelete	pending	box	
+taclets	StorageArrays	storageIndexDivAssign	pending	box	
+taclets	StorageArrays	storageIndexModAssign	pending	box	
+taclets	StorageArrays	storageIndexMulAssign	pending	box	
+taclets	StorageArrays	storageIndexMultipleWrites	pending	box	
+taclets	StorageArrays	storageIndexPostdecrementAssign	pending	box	
+taclets	StorageArrays	storageIndexPostdecrement	pending	box	
+taclets	StorageArrays	storageIndexPostincrementAssign	pending	box	
+taclets	StorageArrays	storageIndexPostincrement	pending	box	
+taclets	StorageArrays	storageIndexPredecrementAssign	pending	box	
+taclets	StorageArrays	storageIndexPredecrement	pending	box	
+taclets	StorageArrays	storageIndexPreincrementAssign	pending	box	
+taclets	StorageArrays	storageIndexPreincrement	pending	box	
+taclets	StorageArrays	storageIndexReadMappingStoreRoot	pending	box; for all k	
+taclets	StorageArrays	storageIndexReadNseIndex	pending	box; for all i	
+taclets	StorageArrays	storageIndexSubAssign	pending	box	
+taclets	StorageArrays	storageIndexWriteNseChain	pending	box; for all i, x, y	
+taclets	StorageArrays	storageMatrixNseIndex	pending	box; for all i, j, x, y	
+taclets	StorageArrays	storageMatrixWriteRead	pending	box	
+taclets	StorageArrays	storagePopAfterPush	pending	box	
+taclets	StorageArrays	storagePopNonempty	pending	box	
+taclets	StorageArrays	storagePopUnknownLength	pending	diamond	
+taclets	StorageArrays	storagePushEmpty	pending	box	
+taclets	StorageArrays	storagePushLengthPositive	pending	diamond	
+taclets	StorageArrays	storagePushLocalBind	pending	box	
+taclets	StorageArrays	storagePushNonsimpleArg	pending	box; for all x, y	
+taclets	StorageArrays	storagePushReadBack	pending	diamond	
+taclets	StorageArrays	storagePushReturnAssign	pending	box	
+taclets	StorageArrays	storagePushReturnPrimitiveBind	pending	box	
+taclets	StorageArrays	testDeepPopDoesNotResetMappingMember	pending	box	
+taclets	StorageArrays	testDeleteArrayDoesNotResetElementMappingMember	pending	box	
+taclets	StorageArrays	testStorageArrayReadWrite	pending	box	
+taclets	StorageArrays	testStorageComplexReceiverPushFieldLvalue	pending	box	
+taclets	StorageArrays	testStorageComplexReceiverPushLvalueCopy	pending	box	
+taclets	StorageArrays	testStorageNestedPushReturnAlias	pending	box	
+taclets	StorageArrays	testStoragePushFieldLvalue	pending	box	
+taclets	StorageArrays	testStoragePushLvalueCopiesStorageSource	pending	box	
+taclets	StorageArrays	testStoragePushLvaluePrimitive	pending	box	
+taclets	StorageArrays	testStoragePushReturnAlias	pending	box	
+taclets	StorageArrays	testArrayCopyClearsOldElements	pending	diamond	
+taclets	StorageArrays	testStorageIndexDeleteOutOfBoundsReverts	pending	box	
+taclets	StorageArrays	testFixedArrayDeleteKeepsLength	pending	box	
+taclets	StorageArrays	testFixedArrayLength	pending	diamond	
+taclets	StorageArrays	testFixedArrayIndexInBounds	pending	diamond	
+taclets	StorageArrays	testFixedStructArrayLength	pending	diamond	
+taclets	StorageArrays	testStructFixedMemberLength	pending	diamond	
+taclets	StorageArrays	testFixedElementOfDynamicArrayLength	pending	box	
+taclets	StorageArrays	testNewArrayOfFixedElementLength	pending	diamond	
+taclets	StorageArrays	testMappingOfFixedArrayLength	pending	diamond; for all k	
+taclets	StorageArrays	testFixedStructArrayDeleteResetsElements	pending	box	
+taclets	StorageArrays	testStructWithFixedArrayDeleteKeepsLength	pending	box	
+taclets	StorageArrays	testStructWithFixedArrayCopy	pending	box	
+taclets	StorageArrays	testFixedMappingArrayDeleteKeepsEntries	pending	box	
+taclets	StorageArrays	testPopKeepsMappingElementEntries	pending	diamond	
+taclets	StorageArrays	testPushBindMappingElement	pending	diamond	
+taclets	StorageArrays	storageStaticToDynamicCopyKeepsLength	pending	diamond	
+taclets	StorageArrays	testFixedArrayOfFixedArraysLength	pending	diamond	
+taclets	StorageArrays	testPopPushValueResetsValue	pending	diamond	
+taclets	StorageArrays	testShorterCopyThenEmptyPushClearsTail	pending	diamond	
+taclets	StorageArrays	testPushMappingOfFixedArrayPreservesEntries	pending	diamond	
+taclets	StorageArrays	testDeleteEntryOfMappingInArrayKeepsOtherKeys	pending	diamond	
+taclets	StorageArrays	testDeleteArrayOfMappingsOfFixedArraysKeepsEntries	pending	diamond	
+taclets	StorageArrays	testShapeCopyFixedTailAndSourceIndependence	pending	diamond	
+taclets	StorageArrays	testShapeCopyDynamicShrinkClearsReusedSlot	pending	diamond	
+taclets	StorageArrays	testShapeCopyNestedSelfAliasPreservesValues	pending	diamond	
+taclets	StorageArrays	testFixedArrayOfMappingsOfFixedArraysLength	pending	diamond	
+taclets	StorageArrays	testDynamicArrayOfMappingsOfFixedArraysLength	pending	box	
+taclets	StorageArrays	testPushIndexedPrimitiveSourceOnce	pending	diamond	
+taclets	StorageArrays	testPushIndexedFixedArraySourceOnce	pending	diamond	
+taclets	StorageArrays	testFixedShapePopPushResetsFixedElement	pending	diamond	
+taclets	StorageArrays	testFixedShapeDeleteFixedElementKeepsLength	pending	diamond	
+taclets	StorageArrays	testFixedShapeDeleteDynamicThenPushFixedElement	pending	diamond	
+taclets	StorageArrays	testFixedShapeFixedElementStorageAlias	pending	diamond	
+taclets	StorageArrays	testDeleteArrayLeavesDataPastLength	pending	diamond	
+taclets	StorageArrays	testDanglingReferenceSurvivesPush	pending	diamond	
+taclets	StorageArrays	testArrayCopyKeepsDestinationTail	pending	diamond	
+taclets	StorageArrays	testDanglingInnerArrayReappearsAfterPush	pending	diamond	
+taclets	StorageArrays	storageArrayCopyLongerIntoShorter	pending	box	
+taclets	StorageArrays	storageMatrixCopyLongerIntoShorter	unsupported	box	StorageArrays.sol:1010: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	storageMatrixCopyShortIntoLonger	unsupported	box	StorageArrays.sol:1033: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	storageMatrixCopyShorterIntoLonger	unsupported	diamond	StorageArrays.sol:1053: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	storageArrayPopPushFreshElement	pending	box	
+taclets	StorageArrays	storageMatrixPopPushDanglingRowReappears	unsupported	diamond	StorageArrays.sol:1093: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	mappingArrayCopyLongerIntoShorter	pending	diamond	
+taclets	StorageArrays	mappingArrayCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	mappingArrayPopPushFreshElement	pending	diamond	
+taclets	StorageArrays	mappingMatrixCopyShorterIntoLonger	unsupported	diamond	StorageArrays.sol:1162: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	mappingMatrixPopPushFreshRow	unsupported	diamond	StorageArrays.sol:1179: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	fixedRowsCopyLongerIntoShorter	pending	diamond	
+taclets	StorageArrays	fixedRowsCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	fixedRowsPopPushFreshRow	pending	diamond	
+taclets	StorageArrays	listTripleCopyResizesRows	pending	diamond	
+taclets	StorageArrays	listTriplePopPushFreshElement	pending	diamond	
+taclets	StorageArrays	storageBoolArrayPopPushFreshElement	pending	diamond	
+taclets	StorageArrays	storageSignedArrayCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	structArrayFieldCopyLongerIntoShorter	pending	diamond	
+taclets	StorageArrays	structArrayFieldCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	structArrayCopyLongerIntoShorter	pending	diamond	
+taclets	StorageArrays	structArrayCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	structArrayPopPushFreshElement	pending	diamond	
+taclets	StorageArrays	basketArrayElementCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	basketArrayPopPushFreshElement	unsupported	diamond	StorageArrays.sol:1411: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	structArrayFieldDeleteThenPushReadsZero	pending	diamond	
+taclets	StorageArrays	basketArrayDeleteThenPushReadsZero	unsupported	diamond	StorageArrays.sol:1439: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	mappingStructArrayFieldDeleteThenPushReadsZero	pending	diamond	
+taclets	StorageArrays	structArrayDeleteThenPushReadsZero	pending	diamond	
+taclets	StorageArrays	structArrayElementDeleteReadsZero	pending	diamond	
+taclets	StorageArrays	nestedStructArrayDeleteThenPushReadsZero	unsupported	diamond	StorageArrays.sol:1495: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	nestedStructArrayPopPushReadsZero	unsupported	diamond	StorageArrays.sol:1510: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	nestedStructArrayElementDeleteReadsZero	unsupported	diamond	StorageArrays.sol:1523: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	nestedStructArrayCopyShorterIntoLonger	unsupported	diamond	StorageArrays.sol:1538: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	nestedStructArrayCopyLongerIntoShorter	unsupported	diamond	StorageArrays.sol:1559: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	structArrayMemberDeleteThenPushReadsZero	pending	diamond	
+taclets	StorageArrays	structArrayMemberCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	mappingStructArrayPopDeletePushReadsZero	pending	diamond	
+taclets	StorageArrays	fixedStructArrayCopyShorterIntoLonger	pending	diamond	
+taclets	StorageArrays	fixedStructArrayElementDeleteReadsZero	pending	diamond	
+taclets	StorageArrays	storageIndexRootMapping	pending	diamond	
+taclets	StorageArrays	storageIndexAddAssign	pending	box	
+taclets	StorageArrays	storageIndexMappingAddAssign	pending	diamond	
+taclets	StorageArrays	storageIndexArrayAddAssignOutOfBoundsReverts	pending	box	
+taclets	StorageArrays	storageIndexArrayReadOutOfBoundsReverts	pending	box	
+taclets	StorageArrays	storageIndexReadComplexReceiverBindLocalRoot	pending	box	
+taclets	StorageArrays	storageIndexWriteComplexReceiverCopySource	pending	box	
+taclets	StorageArrays	storageFieldWriteRootRhsComplexReceiver	pending	diamond	
+taclets	StorageArrays	storageIndexWriteRootRhsComplexReceiver	pending	diamond	
+taclets	StorageArrays	storagePushValue	pending	box	
+taclets	StorageArrays	storagePushComplexReceiverNonsimpleArg	pending	box; for all x, y	
+taclets	StorageArrays	storagePushValueCopySource	pending	box	
+taclets	StorageArrays	storagePushMemoryCopySource	pending	box	
+taclets	StorageArrays	storagePushMemoryStructCopySource	pending	box	
+taclets	StorageArrays	storagePushReturnPrimitiveBindComplexReceiver	pending	diamond	
+taclets	StorageArrays	storagePushCompoundTarget	pending	diamond	
+taclets	StorageArrays	storagePushDivModTarget	pending	diamond	
+taclets	StorageArrays	storagePushIncrementTarget	pending	diamond	
+taclets	StorageArrays	storagePushCompoundSigned	pending	diamond	
+taclets	StorageArrays	storageIndexWriteCallReceiver	pending	diamond	
+taclets	StorageArrays	storagePushDelete	unsupported	diamond	StorageArrays.sol:1864: values.push(…): the callee is not a function value
+taclets	StorageArrays	storagePushDeleteUnfoldReceiver	unsupported	diamond	StorageArrays.sol:1886: a member of a pushed element (`x.push().f`) other than an assignment's left-hand side of a constant or a declaration's whole initial value: hoisting the push would change solc's order of evaluation
+taclets	StorageArrays	storagePushPopCallReceiver	pending	diamond	
+taclets	StorageArrays	storageArrayMethodReferences	pending	diamond	
+taclets	StorageArrays	storageArrayMethodReferencesComplexReceiver	pending	diamond	
+taclets	StorageArrays	storageArrayMethodReferencesComposedCallReceiver	pending	diamond	
+taclets	StorageArrays	storageArrayMethodReferencesCallReceiver	pending	diamond	
+taclets	StorageArrays	storagePopReferenceOutOfBounds	pending	box	
+taclets	StorageArrays	storagePopReferenceCallOutOfBounds	pending	box	
+taclets	StorageArrays	newArrayCaptureStorageRoot	pending	diamond	
+taclets	StorageArrays	indexWriteValueRhsCapture	pending	diamond	
+taclets	StorageArrays	storageIndexAddAssignUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexSubAssignUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexMulAssignUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexDivAssignUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexModAssignUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPreincrementUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPostincrementUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPredecrementUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPostdecrementUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexMappingSubAssign	pending	diamond	
+taclets	StorageArrays	storageIndexMappingMulAssign	pending	diamond	
+taclets	StorageArrays	storageIndexMappingDivAssign	pending	diamond	
+taclets	StorageArrays	storageIndexMappingModAssign	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPreincrement	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPostincrement	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPredecrement	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPostdecrement	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPreincrementAssignment	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPostincrementAssignment	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPredecrementAssignment	pending	diamond	
+taclets	StorageArrays	storageIndexMappingPostdecrementAssignment	pending	diamond	
+taclets	StorageArrays	storageIndexReadArrayStoreRoot	pending	box	
+taclets	StorageArrays	specFixedArrayOfMappingsElement	pending	specified	
+taclets	StorageArrays	storagePopUnfold	pending	box	
+taclets	StorageArrays	storageIndexPreincrementAssignmentUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPostincrementAssignmentUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPredecrementAssignmentUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexPostdecrementAssignmentUnfold	pending	diamond	
+taclets	StorageArrays	storageIndexReadMappingStoreRootStaticToDynamic	pending	diamond	
+taclets	StorageArrays	storageIndexReadArrayStoreRootStaticToDynamic	pending	diamond	
+taclets	StorageArrays	storageDeletedFixedRowCopy	pending	diamond	
+taclets	StorageArrays	storageDeletedFixedByKeyCopy	pending	diamond	
+taclets	StorageArrays	storageDeletedDynamicRowCopy	pending	diamond	
+taclets	StorageArrays	storageDeletedStructWithFixedCopy	pending	diamond	
+taclets	StorageArrays	storageRecursiveCopyDisjoint	unsupported	diamond	StorageArrays.sol:2323: it reads the state variable `nodeSpare`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopySelf	unsupported	diamond	StorageArrays.sol:2333: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopySibling	unsupported	diamond	StorageArrays.sol:2342: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopyFromSiblingChild	unsupported	diamond	StorageArrays.sol:2353: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopyCallReceiver	unsupported	diamond	StorageArrays.sol:2374: it reads the state variable `nodeSpare`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageFieldWriteCopySourcePrim	pending	diamond	
+taclets	StorageArrays	storageIndexWriteMappingCopySourcePrim	pending	diamond	
+taclets	StorageArrays	storageIndexWriteArrayCopySourcePrim	pending	diamond	
+taclets	StorageArrays	storagePushValueCopySourcePrim	pending	diamond	
+taclets	StorageArrays	storageRecursiveCopyFromOwnChild	unsupported	diamond	StorageArrays.sol:2416: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopyFromOwnChildMember	unsupported	diamond	StorageArrays.sol:2430: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopyFromOwnChildArray	unsupported	diamond	StorageArrays.sol:2438: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopyFromOwnChildAnyKidLength	unsupported	box; for all i	StorageArrays.sol:2453: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopyFromOwnChildPreservesLaterMember	unsupported	box	StorageArrays.sol:2464: it reads the state variable `chainRoot`: struct `Chain` (line 16) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopyFromOwnChildLaterMember	unsupported	diamond	StorageArrays.sol:2473: it reads the state variable `chainRoot`: struct `Chain` (line 16) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopyIntoOwnChildIndex	unsupported	box	StorageArrays.sol:2488: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopyIntoOwnChildMember	unsupported	box	StorageArrays.sol:2497: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopyIntoOwnChildPush	unsupported	box	StorageArrays.sol:2506: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
+taclets	StorageArrays	storageRecursiveCopyIntoOwnChildUnlessApart	unsupported	box; for all i, j	StorageArrays.sol:2515: it reads the state variable `nodeTree`: struct `Node` (line 15) is recursive through an array: the struct table is well-founded by rank (`structDef_rank_lt`), so no struct contains itself
 solc	SolcExpressions	postIncrementYieldsOldValue	proved	`T r = x++;` split into `T r; r = x++;`	kernel-checked concrete run
 solc	SolcExpressions	preIncrementYieldsNewValue	proved	`T r = x++;` split into `T r; r = x++;`	kernel-checked concrete run
 solc	SolcExpressions	incDecChainOnLocal	proved	`T r = x++;` split into `T r; r = x++;`	kernel-checked concrete run

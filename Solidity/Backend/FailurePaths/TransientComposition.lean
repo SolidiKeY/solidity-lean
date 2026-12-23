@@ -1,9 +1,9 @@
 import Solidity.Backend.FailurePaths.TransientSharing
 import Solidity.Backend.Transient.Mixed
 
-/-! G39 actual target composition: transient write, ordinary persistent/memory
+/-! Actual target composition: transient write, ordinary persistent/memory
 instructions, and a later observed same-owner read. This target theorem does
-not supply Source persistent/memory lowering or G24/full-world representation. -/
+not supply Source persistent/memory lowering or full-world representation. -/
 namespace Solidity.Backend.FailurePaths.TransientComposition
 open Source
 

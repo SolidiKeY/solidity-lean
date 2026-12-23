@@ -4,9 +4,9 @@ import Solidity.Lowering.Readonly.SourceEnvironmentEffects
 import Solidity.Lowering.Readonly.CallbackFrame
 import Solidity.Lowering.Readonly.SourceDispatchInterfaceV2
 
-/-! Versioned mutual Source journal-history induction through H69 reachable dispatch.
-V1 SourceAllHistories remains frozen and unchanged. Only Source execution is
-covered; no frontend/capture/native/target representation adequacy follows. -/
+/-! Versioned mutual Source journal-history induction through reachable dispatch.
+Only Source execution is covered; no frontend/capture/native/target
+representation adequacy follows. -/
 namespace Solidity.Lowering.Readonly.SourceDispatchV2
 open Solidity.Lowering.Readonly.SourceHistory
 open Solidity.Source
@@ -40,7 +40,7 @@ theorem all_at (global : Glob E) (n : Nat) : At global n := by
     }
 
 /-- Actual admitted callbacks, with their credit and live child checkpoint,
-are now produced rather than postulated. -/
+are produced. -/
 theorem all_callbacks (global : Glob E) (mode : Bool) (bound : Nat) :
     EnvironmentHistory.CallbackHistories global mode bound := by
   apply CallbackFrame.callbacks

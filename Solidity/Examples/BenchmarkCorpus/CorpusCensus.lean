@@ -91,8 +91,7 @@ import Solidity.Examples.Benchmark.MemoryAlgorithms.Rotate
 /-! # Benchmark corpus census, part one (draft, unfrozen)
 
 The verdict census behind the draft candidate for `Solidity.Goals.benchmarkCorpus`
-(the module `Solidity.Examples.BenchmarkCorpus.CorpusStatement`, the second merge of H9259's split,
-states it and checks the whole census; H7326 review pending).  This module holds the census's types, its entry
+(`Solidity.Examples.BenchmarkCorpus.CorpusStatement` states it and checks the whole census).  This module holds the census's types, its entry
 notation `md%`, the closer `bench_close`, and the entries of the modules before `Patterns`, with
 `census1Closed`: every proved and refuted entry among them holds at its type.  It binds nothing,
 and no module but the generated root and the statement module imports it.
@@ -101,8 +100,7 @@ An entry `md% M "row" { C: [f ✓ t, g ✗ u, h ⁇ o] }` lists, for the corpus 
 `Solidity.Examples.Benchmark.M` and its contract `C`, each specified function with its verdict:
 `f ✓ t` proved by the theorem `t` (`spec_f` when omitted), elaborated as `⊢ spec[C]{f}`; `g ✗ u`
 refuted by the theorem `u`, as `¬ ⊢ spec[C]{g}`; `h ⁇ o` unknown, `o` the corpus definition of
-`spec[C]{h}` where one exists (checked by `rfl`).  `"row"` describes remaining gaps. It draws on the module-map fragments
-(`docs/module-map/examples.d/bc-*.md`) and reflects verdicts recorded in the census. -/
+`spec[C]{h}` where one exists (checked by `rfl`).  `"row"` describes remaining gaps. -/
 
 namespace Solidity.Examples.Benchmark.CorpusCensus
 

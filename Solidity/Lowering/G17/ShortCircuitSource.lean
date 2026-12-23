@@ -1,7 +1,7 @@
 import Solidity.Lowering.G17.ShortCircuit
 import Solidity.Source.ValueProgress
 
-/-! Compositional Source-to-native lazy Boolean lowering using the published P12 condition contract. The operands' existing producers supply their own success/revert proofs; no execution of the whole binary is a premise. This retains P12's explicit boundary: no admission/origin producer, Source fuel/stuck adequacy, physical gas, callback oracle or whole-pass claim. source_short_step: Exact Source lazy step after the left operand reaches its value. shortCondition: One family constructor for both lazy Boolean operators. The RHS producer is invoked at the actual reached state only on the taken branch. Independent world/value relations and all caller bindings are retained through composition. -/
+/-! Compositional Source-to-native lazy Boolean lowering using the published P12 condition contract. The operands' existing producers supply their own success/revert proofs; no execution of the whole binary is a premise. This retains P12's explicit boundary: no admission/origin producer, Source fuel/stuck adequacy, physical gas, callback oracle or whole-pass claim. -/
 namespace Solidity.Lowering.G17
 open V07 V07.P12NextInterface
 variable {E : Source.Env} {C : Contract} {srcΓ : Source.RCtx} {Γ : Ctx}

@@ -1,7 +1,7 @@
 import Solidity.Frontend.Checked.Parser
 
 /-! Constructive raw-parser contracts. Locations and existing layout suffixes
-remain arbitrary. These lemmas do not change parser fuel or source admission. -/
+remain arbitrary. -/
 namespace Solidity.Frontend.TypeGrammarH28.ParserBasic
 open Solidity.Source Solidity.Frontend.Checked
 

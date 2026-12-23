@@ -1,0 +1,138 @@
+diff --git a/Lean4Lean/Environment/Basic.lean b/Lean4Lean/Environment/Basic.lean
+index 9d12e85..6c529dc 100644
+--- a/Lean4Lean/Environment/Basic.lean
++++ b/Lean4Lean/Environment/Basic.lean
+@@ -59,11 +59,12 @@ def checkName (env : Environment) (n : Name)
+       throw <| .other s!"unexpected use of primitive name {n}"
+ 
+ open private subsumesInfo Kernel.Environment.mk moduleNames moduleNameMap parts toEffectiveImport
++  ImportedModule.mainModule?
+   from Lean.Environment
+ 
+-def empty (mainModule : Name) (trustLevel : UInt32 := 0) : Environment :=
++def empty (mainModule : Name) (trustLevel : UInt32 := 0) (stage₁ := true) : Environment :=
+   Kernel.Environment.mk
+-    (constants := {})
++    (constants := { stage₁ })
+     (quotInit := false)
+     (diagnostics := {})
+     (const2ModIdx := {})
+@@ -82,7 +83,7 @@ def finalizeImport (s : ImportState) (imports : Array Import) (mainModule : Name
+     (trustLevel : UInt32 := 0) : Except Exception Environment := do
+   let modules := (moduleNames s).filterMap ((moduleNameMap s)[·]?)
+   let moduleData ← modules.mapM fun mod => do
+-    let some data := mod.mainModule? |
++    let some data := ImportedModule.mainModule? mod |
+       throw <| .other s!"missing data file for module {mod.module}"
+     return data
+   let numPrivateConsts := moduleData.foldl (init := 0) fun numPrivateConsts data => Id.run do
+diff --git a/Lean4Lean/TypeChecker.lean b/Lean4Lean/TypeChecker.lean
+index 1522f17..9cc54b0 100644
+--- a/Lean4Lean/TypeChecker.lean
++++ b/Lean4Lean/TypeChecker.lean
+@@ -439,7 +439,7 @@ def whnf' (e : Expr) : RecM Expr := do
+     if let some t ← reduceNat t then return t
+     let some t := unfoldDefinition env t | return t
+     loop t fuel
+-  let r ← loop e 1000
++  let r ← loop e 100000000
+   modify fun s => { s with whnfCache := s.whnfCache.insert e r }
+   return r
+ 
+@@ -610,7 +610,7 @@ def isDefEqOffset (t s : Expr) : RecM LBool := do
+   | some t', some s' => toLBoolM <| isDefEqCore t' s'
+   | _, _ => return .undef
+ 
+-def lazyDeltaReduction (tn sn : Expr) : RecM ReductionStatus := loop tn sn 1000 where
++def lazyDeltaReduction (tn sn : Expr) : RecM ReductionStatus := loop tn sn 100000000 where
+   loop tn sn
+   | 0 => throw .deterministicTimeout
+   | fuel+1 => do
+diff --git a/Main.lean b/Main.lean
+index e23b981..1097bfb 100644
+--- a/Main.lean
++++ b/Main.lean
+@@ -122,7 +122,15 @@ def addDecl (d : Declaration) : M Unit := do
+   match Lean4Lean.addDecl (← get).env d true with
+   | .ok env =>
+     let t2 ← IO.monoMsNow
+-    if t2 - t1 > 1000 then
++    if (← read).compare then
++      -- bench: time Lean's C++ kernel on the same declaration in the same environment
++      let t3a ← IO.monoNanosNow
++      match (← get).env.addDecl {} d with
++      | .ok _ => pure ()
++      | .error ex => _root_.throwKernelException ex
++      let t3b ← IO.monoNanosNow
++      println! "CMP {d.name} lean4lean_ms={t2 - t1} cpp_us={(t3b - t3a) / 1000}"
++    else if t2 - t1 > 1000 then
+       if (← read).compare then
+         let t3 ← match (← get).env.addDecl {} d with
+         | .ok _ => IO.monoMsNow
+@@ -244,7 +252,7 @@ def checkQuotInit : M Unit := do
+     throw <| IO.userError s!"initial import (Init.Core) didn't initialize quotient module"
+ 
+ /-- "Replay" some constants into an `Environment`, sending them to the kernel for checking. -/
+-def replay (ctx : Context) (env : Environment) (decl : Option Name := none) :
++def replay (ctx : Context) (env : Environment) (decl : Option Name := none) (checkQuot := true) :
+     IO (Nat × Environment) := do
+   let mut remaining : NameSet := ∅
+   for (n, ci) in ctx.newConstants.toList do
+@@ -261,7 +269,7 @@ def replay (ctx : Context) (env : Environment) (decl : Option Name := none) :
+           replayConstant n
+       checkPostponedConstructors
+       checkPostponedRecursors
+-      checkQuotInit
++      if checkQuot then checkQuotInit
+   return (s.numAdded, s.env)
+ 
+ open private ImportedModule.mk from Lean.Environment in
+@@ -284,9 +292,9 @@ unsafe def replayFromImports (module : Name) (verbose := false) (compare := fals
+ 
+ unsafe def replayFromFresh (module : Name)
+     (verbose := false) (compare := false) (decl : Option Name := none) : IO Nat := do
+-  Lean.withImportModules #[] {} (trustLevel := 0) fun env => do
++  Lean.withImportModules #[module] {} (trustLevel := 0) fun env => do
+     let ctx := { newConstants := env.constants.map₁, verbose, compare }
+-    Prod.fst <$> replay ctx (.empty module) decl
++    Prod.fst <$> replay ctx (.empty module (stage₁ := false)) decl (checkQuot := false)
+ 
+ /-- Read the name of the main module from the `lake-manifest`. -/
+ -- This has been copied from `ImportGraph.getCurrentModule` in the
+diff --git a/lake-manifest.json b/lake-manifest.json
+index ad39250..c88da5d 100644
+--- a/lake-manifest.json
++++ b/lake-manifest.json
+@@ -5,10 +5,10 @@
+    "type": "git",
+    "subDir": null,
+    "scope": "",
+-   "rev": "d117e2c28cba42e974bc22568ac999492a34e812",
++   "rev": "8da40b72fece29b7d3fe3d768bac4c8910ce9bee",
+    "name": "batteries",
+    "manifestFile": "lake-manifest.json",
+-   "inputRev": "v4.23.0",
++   "inputRev": "v4.24.0",
+    "inherited": false,
+    "configFile": "lakefile.toml"}],
+  "name": "lean4lean",
+diff --git a/lakefile.toml b/lakefile.toml
+index 8bbd508..5ed75a1 100644
+--- a/lakefile.toml
++++ b/lakefile.toml
+@@ -4,7 +4,7 @@ defaultTargets = ["Lean4Lean", "lean4lean", "Lean4Lean.Theory", "Lean4Lean.Verif
+ [[require]]
+ name = "batteries"
+ git = "https://github.com/leanprover-community/batteries"
+-rev = "v4.23.0"
++rev = "v4.24.0"
+ 
+ [[lean_lib]]
+ name = "Lean4Lean"
+diff --git a/lean-toolchain b/lean-toolchain
+index 7f254a9..c00a535 100644
+--- a/lean-toolchain
++++ b/lean-toolchain
+@@ -1 +1 @@
+-leanprover/lean4:v4.23.0
++leanprover/lean4:v4.24.0
