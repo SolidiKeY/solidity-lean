@@ -2772,6 +2772,8 @@ import Solidity.Correctness.Panic.Provenance
 import Solidity.Correctness.Panic.Provenance.Control
 import Solidity.Correctness.Panic.Provenance.Eval
 import Solidity.Correctness.Panic.Provenance.Updates
+import Solidity.Correctness.Panic.SessionLaw
+import Solidity.Correctness.Panic.SessionLaw.Transaction
 import Solidity.Correctness.Sim.Examples
 import Solidity.Correctness.Sim.Lang
 import Solidity.Correctness.Sim.Observation
