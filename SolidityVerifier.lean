@@ -53,7 +53,8 @@ import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
 import Solidity.Calculus.SpecCollections.Symbols
-import Solidity.Calculus.SpecPredicates.Lemmas
+import Solidity.Calculus.SpecPredicates.Goal
+import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
 import Solidity.Calculus.Sum.Formula
