@@ -233,7 +233,7 @@ import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.QuoteMemoV2
-import Solidity.Taclets.Remaining.DynamicCube.Memory
+import Solidity.Taclets.Remaining.DynamicCube.Storage
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
 import Solidity.Theory.CallerModel.Static
