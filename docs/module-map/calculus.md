@@ -269,6 +269,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/LeafExport/Reads.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/State.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
 | `Calculus/LeafExport/Tactic.lean` | [leaf-export.md](calculus.d/leaf-export.md) |  |
+| `Calculus/LifetimeMachine.lean` | [ms3a-lifetime-machine.md](calculus.d/ms3a-lifetime-machine.md) |  |
 | `Calculus/PortedMemory.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedMemory/Delab.lean` | [ported-memory-taclets.md](calculus.d/ported-memory-taclets.md) |  |
 | `Calculus/PortedStorage.lean` | [ported-storage-taclets.md](calculus.d/ported-storage-taclets.md) |  |
@@ -280,6 +281,9 @@ Canonical descriptions and source links are in the linked fragments.
 | `Calculus/Sum/Rules.lean` | [si1-sum-invariants.md](calculus.d/si1-sum-invariants.md) |  |
 | `Calculus/Sum/Formula.lean` | [si1-sum-invariants.md](calculus.d/si1-sum-invariants.md) |  |
 | `Calculus/Sum/Syntax.lean` | [si1-sum-invariants.md](calculus.d/si1-sum-invariants.md) |  |
+| `TokenSpec/Clauses.lean`, `TokenSpec/Translate.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
+| `TokenSpec/Conservation.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
+| `TokenSpec/Obligation.lean` | [tk1a-token-spec-core.md](calculus.d/tk1a-token-spec-core.md) |  |
 | `Calculus/CallPatterns/Value.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
 | `Calculus/CallPatterns/ERC20.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
 | `Calculus/CallPatterns/Sound.lean` | [xc1-external-call-patterns.md](calculus.d/xc1-external-call-patterns.md) |  |
