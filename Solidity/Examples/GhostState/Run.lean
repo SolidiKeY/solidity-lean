@@ -42,7 +42,8 @@ private abbrev small {Γ : Ctx} : Val Steps Γ .bool :=
 
 /-- The history a program leaves, from deployment; `none` where it halts. -/
 private def left {Γ : Ctx} {Δ : GCtx} (P : GProg Steps Fields [] [] Γ Δ) : Option (List Int) :=
-  (P.run (State.init Steps) ⟨GEnv.dflt Fields, ()⟩).toOption.map fun o => o.2.fields.1
+  (P.run { State.init Steps with tx := { selfAddress := ⟨7, rfl⟩ } }
+    ⟨GEnv.dflt Fields, ()⟩).toOption.map fun o => o.2.fields.1
 
 /-- `total += 1; ghost history := history + [total];` -/
 private abbrev step {Γ : Ctx} {Δ : GCtx} : GProg Steps Fields Γ Δ Γ Δ :=
@@ -61,6 +62,18 @@ private abbrev step {Γ : Ctx} {Δ : GCtx} : GProg Steps Fields Γ Δ Γ Δ :=
 #guard left (.stmt (.call "f" .nil .none step) step) = some [1, 2]
 -- `…; revert();` leaves no ghost state, as it leaves no runtime state.
 #guard left (.stmt (.block step) (.stmt (.code .revert) .nil)) = none
+
+/-- `try this.f() { ghost history := history + [total]; } catch { … }`, the
+same ghost code in every clause; the body of `f` is `body`. -/
+private def tried {Δf : GCtx} (body : GProg Steps Fields [] [] [] Δf) :
+    GProg Steps Fields [] [] [] [] :=
+  .stmt (.tryCall ⟨.env .selfAddress rfl, "f", [], .call, .site 0⟩ .nil (.ghost note .nil)
+    (.ghost note .nil) .none (.ghost note .nil) (.ghost note .nil) .nil body true) .nil
+
+-- `f` ends: what its body noted stays.
+#guard left (tried step) = some [1, 1]
+-- `f` reverts: its note is undone with its write, and the `catch` notes `total == 0`.
+#guard left (tried (.stmt (.block step) (.stmt (.code .revert) .nil))) = some [0]
 
 /-! ## Statements over ghost state -/
 
