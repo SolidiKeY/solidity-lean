@@ -196,6 +196,7 @@ import Solidity.Examples.CallFrames.Bodies
 import Solidity.Examples.CallFrames.Frames
 import Solidity.Examples.CallFrames.Known
 import Solidity.Examples.CallFrames.Locations
+import Solidity.Examples.CallFrames.Steps
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
 import Solidity.Examples.CallReduction

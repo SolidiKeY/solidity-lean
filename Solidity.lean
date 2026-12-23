@@ -1729,6 +1729,7 @@ import Solidity.Calculus.CallFrames.Check
 import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFrames.Locals
+import Solidity.Calculus.CallFrames.Stmts
 import Solidity.Calculus.CallFunctionAffine
 import Solidity.Calculus.CallFunctionBase
 import Solidity.Calculus.CallFunctionEmit
