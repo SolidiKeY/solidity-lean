@@ -4,6 +4,8 @@ import Solidity.Taclets.StorageArrays.Derived3
 import Solidity.Taclets.StorageArrays.Derived4
 import Solidity.Taclets.StorageArrays.Derived5
 import Solidity.Taclets.StorageArrays.DerivedSlow
+import Solidity.Taclets.Remaining.ComposedCallReceiver
+import Solidity.Taclets.Remaining.StorageArrayPushes
 
 /-! What is derived of `taclets/StorageArrays.sol`: a function counts derived only when
 `f.proved : ⊢ f.problem` uses no axiom but Lean's three (`#solkey_obligations`).
@@ -12,13 +14,10 @@ The specified `specFixedArrayOfMappingsElement` is derived as `⊢ spec[…]{…
 Pending, none refuted (`#counterexample` finds none in 2000 candidates): the closer leaves
 open leaves after a whole-array copy into a nested or mapped array
 (`mappingArrayCopy*`, `fixedRowsCopyShorterIntoLonger`, `structArrayCopyShorterIntoLonger`,
-`basketArrayElementCopyShorterIntoLonger`) and after a delete or pop of a nested array
-followed by empty pushes (`mappingStructArrayFieldDeleteThenPushReadsZero`,
-`mappingStructArrayPopDeletePushReadsZero`, `storagePushCompoundSigned`);
-`storageArrayMethodReferencesComposedCallReceiver`'s walk runs out of memory past 17 min. -/
+`basketArrayElementCopyShorterIntoLonger`); `settled_of` (`Settled.lean`) assumes these five. -/
 
 /--
-info: 216 functions: 171 derived, 9 pending, 36 other
+info: 216 functions: 175 derived, 5 pending, 36 other
 unsupported storageMatrixCopyLongerIntoShorter
 unsupported storageMatrixCopyShortIntoLonger
 unsupported storageMatrixCopyShorterIntoLonger
@@ -56,8 +55,7 @@ unsupported storageRecursiveCopyIntoOwnChildMember
 unsupported storageRecursiveCopyIntoOwnChildPush
 unsupported storageRecursiveCopyIntoOwnChildUnlessApart
 pending:
-mappingArrayCopyLongerIntoShorter mappingArrayCopyShorterIntoLonger fixedRowsCopyShorterIntoLonger structArrayCopyShorterIntoLonger basketArrayElementCopyShorterIntoLonger mappingStructArrayFieldDeleteThenPushReadsZero
-mappingStructArrayPopDeletePushReadsZero storagePushCompoundSigned storageArrayMethodReferencesComposedCallReceiver
+mappingArrayCopyLongerIntoShorter mappingArrayCopyShorterIntoLonger fixedRowsCopyShorterIntoLonger structArrayCopyShorterIntoLonger basketArrayElementCopyShorterIntoLonger
 -/
 #guard_msgs in
 #solkey_obligations Solkey.Taclets.StorageArrays
