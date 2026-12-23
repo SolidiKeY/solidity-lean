@@ -1931,9 +1931,11 @@ import Solidity.Calculus.KIntEncode
 import Solidity.Calculus.KIntTwoAnchors
 import Solidity.Calculus.KeyTaclets
 import Solidity.Calculus.KeyValues
+import Solidity.Calculus.LabelledOld.Entry
 import Solidity.Calculus.LabelledOld.Paths
 import Solidity.Calculus.LabelledOld.Program
 import Solidity.Calculus.LabelledOld.Rules
+import Solidity.Calculus.LabelledOld.Syntax
 import Solidity.Calculus.Lands
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafArithmetic
@@ -2091,6 +2093,7 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Values
 import Solidity.Calculus.SpecPredicates.Capture
 import Solidity.Calculus.SpecPredicates.Lemmas
@@ -2249,6 +2252,8 @@ import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Entry
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Functional
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Helpers
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Hoist
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Level
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Public
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Refine
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Stmt
 import Solidity.Correctness.Elab.ModifiedCallbackFunctionalV2
@@ -4675,6 +4680,7 @@ import Solidity.Taclets.Remaining.Cube.Slots
 import Solidity.Taclets.Remaining.Cube.StorageCopy
 import Solidity.Taclets.Remaining.Cube.Transfer
 import Solidity.Taclets.Remaining.DynamicCube.Memory
+import Solidity.Taclets.Remaining.DynamicCube.MemoryOps
 import Solidity.Taclets.Remaining.DynamicCube.Storage
 import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 import Solidity.Taclets.Remaining.ExpressionsBounds

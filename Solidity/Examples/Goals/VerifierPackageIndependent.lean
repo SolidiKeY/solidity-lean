@@ -113,7 +113,7 @@ def staleMembers (fresh : Snapshot) : List String × List String :=
 
 open Lean Elab Command in
 /--
-info: verifier 2335
+info: verifier 2342
 (top): LeanTeX SolidityCorpus SolidityVerifierControls SolkeyTestSuite
 LeanTeX: Basic Builtins Defs LatexChar LatexCmd MkAppN RuleSyntax
 Solidity: AST ERC7201 Eqns FreshNames Hashes Keccak KeySort RevertBytes Scope Secp256k1 Semantics Signature SpecSyntax Syntax TypeGraph Update
@@ -131,7 +131,7 @@ Solidity.Calculus.CloseScoped: Leaf Steps
 Solidity.Calculus.Closer: Bytes Facts Leaf Normal
 Solidity.Calculus.DecideEval: Memory Readers Storages
 Solidity.Calculus.GhostState: Run Source Spec Syntax Types
-Solidity.Calculus.LabelledOld: Paths Program Rules
+Solidity.Calculus.LabelledOld: Entry Paths Program Rules Syntax
 Solidity.Calculus.LeafExport: Reads State Tactic
 Solidity.Calculus.LoopFrames: Footprint Locations Meaning Programs
 Solidity.Calculus.MemRead: Laws Ok Pass Spine
@@ -141,7 +141,7 @@ Solidity.Calculus.RewritePast: Apply Merge Scope
 Solidity.Calculus.RuleSyntax: Grammar Print Schemas
 Solidity.Calculus.SolkeyAgreementH28: Freshness
 Solidity.Calculus.Sound: ExternalTryWitness JoinSequence LoopLexDiamond LoopLexErase TryConditions
-Solidity.Calculus.SpecCollections: Values
+Solidity.Calculus.SpecCollections: Symbols Values
 Solidity.Calculus.SpecPredicates: Capture Lemmas Reading Rewrites Syntax
 Solidity.Calculus.Sum: Formula Rules Spec Syntax Update
 Solidity.Calculus.TacletShapes: Checkpoint Derive Key Lean Shape
@@ -214,7 +214,7 @@ Solidity.Examples.IntrinsicSession: Run Spec Step
 Solidity.Examples.IntrinsicSession.Laws: Boundary Common Frames Structure
 Solidity.Examples.IntrinsicStorage: Accounting
 Solidity.Examples.IntrinsicStorage.Preimages: Frames Ops
-Solidity.Examples.LabelledOld: Meaning Programs Refusals
+Solidity.Examples.LabelledOld: Entry Meaning Programs Refusals Rules
 Solidity.Examples.LeanInventory: Sound
 Solidity.Examples.LoopFrames: Footprints Locations Places
 Solidity.Examples.Lowering.Sim.UncheckedV2: ProducerQuotRem
@@ -237,7 +237,7 @@ Solidity.Examples.Site.Playground: Compose CoveredRetry LoopReturn LoopReturnClo
 Solidity.Examples.SolkeyOpen: ArrayRemoveByShifting SolcArithmetic SolcArrayMembers SolcConstructors SolcControlFlow SolcFunctionCalls SolcHigherLevel SolcLoops SolcPayments SolcSmtControlFlow SolcStructsMappings SolcTypes
 Solidity.Examples.Source: AggregateTraversal AssumptionV2EventApproximation AssumptionV2EventCallbacks AssumptionV2EventControl AssumptionV2EventExpressions AssumptionV2EventFamily AssumptionV2EventHorizon AssumptionV2EventRuntime AssumptionV2EventSuccessor AssumptionV2EventSuccessorCorollary DispatchTraversal ExpressionTraversal InferUdvtV2 LoopTraversal ModelWidthV2 ModifierTraversal StatementTraversal TraceClosure
 Solidity.Examples.Source.DispatchTraversal: CalldataSpecial EmptySpecial Getter NamedAdmission NamedSelectedChild
-Solidity.Examples.SpecCollections: Values
+Solidity.Examples.SpecCollections: Symbols Values
 Solidity.Examples.SpecPredicates: Calls Meaning Rewriting UseLemma
 Solidity.Examples.SumInvariants: Accounting Operations Tokens
 Solidity.Examples.Summaries: ArgumentHalts BodyHalts CallChain Library Pricing StorageChain Support Token Vault
@@ -305,7 +305,7 @@ Solidity.Syntax: Checked Contract DispatchChain Elab Grammar Inlined Join LoopWa
 Solidity.Syntax.Elab: Arms CallFrameIntegrationV2 CallFrameProducerV2 CallFrameTrace CallMeasure CallOutput Context Guard KnotV2 Lower Measure MeasureV2 MeasureV3 NarrowBounds NarrowPreprocessingCompat NarrowPreprocessingHeight NarrowPreprocessingTraversal Panic SliceCopy SliceOpenTotal StatementPreprocessingControl Stmt Values ValuesV2
 Solidity.Syntax.Elab.MeasureV3: Foundation Narrow Preprocessing SignedWrapPotential SlicePrelude StatementChildren StructLiterals WrittenCallBudgets
 Solidity.Taclets.Common: Settled
-Solidity.Taclets.Remaining.DynamicCube: Memory Storage StorageOps
+Solidity.Taclets.Remaining.DynamicCube: Memory MemoryOps Storage StorageOps
 Solidity.Taclets.RequireAssert: Derived Report Settled
 Solidity.TestSuite: Derived1 Derived10 Derived11 Derived12 Derived13 Derived14 Derived15 Derived16 Derived17 Derived17MemoryLoop Derived18 Derived19 Derived2 Derived20 Derived21 Derived3 Derived4 Derived5 Derived6 Derived7 Derived8 Derived9 Problems Refuted Report ScopedProblems Suggestions
 Solidity.TestSuite.MemoryLoopReplay: Assemble00 Assemble01 Assemble02 Assemble03 Assemble04 Assemble05 Assemble06 Assemble07 Assemble08 Assemble09 Discover00 Discover01 Discover02 Discover03 Discover04 Discover05 Discover06 Discover07 Discover08 Discover09 FallbackPairControls Refusals

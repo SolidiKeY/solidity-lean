@@ -18,6 +18,7 @@ Budget	1788
 CallFrames.Check	10749	c06a57018b78f631
 CallFrames.Frame	5513	c06a57018b78f631
 CallFrames.LocSet	9018	c06a57018b78f631
+CallFrames.Locals	13914	c06a57018b78f631
 CallFunctionAffine	4766
 CallFunctionBase	3522
 CallFunctionEmit	1329
@@ -221,9 +222,11 @@ KIntEncode	116032
 KIntTwoAnchors	9211
 KeyTaclets	86273
 KeyValues	11978
+LabelledOld.Entry	6125	c06a57018b78f631
 LabelledOld.Paths	7091	c06a57018b78f631
 LabelledOld.Program	9452	c06a57018b78f631
-LabelledOld.Rules	9636	c06a57018b78f631
+LabelledOld.Rules	10193	c06a57018b78f631
+LabelledOld.Syntax	9825	c06a57018b78f631
 Lands	80357
 LastLine	6000
 LeafArithmetic	4203
@@ -379,6 +382,7 @@ SoundStep	4145
 SoundStore	29679
 SoundSummary	66939
 Spec	9299
+SpecCollections.Symbols	14023	c06a57018b78f631
 SpecCollections.Values	12600	c06a57018b78f631
 SpecPredicates.Capture	3691	c06a57018b78f631
 SpecPredicates.Lemmas	19038	c06a57018b78f631
