@@ -5,6 +5,8 @@ Controls	17892
 Evm	13827
 Frontend	6326
 G49Final.BridgeGoal	497
+G49Final.CertList	1353	c06a57018b78f631
+G49Final.CertPipeline	3998	c06a57018b78f631
 G49Final.FoldedPublic	2823
 G49Final.PassChain	1152
 G49Final.PassCorrect	1708
@@ -18,7 +20,7 @@ V16.NativeParentConsumer	71922
 V16.NativeRevertConsumer	45693
 V16.Relational	596	c06a57018b78f631
 V16.RelationalGuardSpec	78862	c06a57018b78f631
-V16.SSCP2.NewAllocation	8040
+V16.SSCP2.NewAllocation	8041	c06a57018b78f631
 V16.SourceTransactionConsumer	96663
 V16.Specifications	913	c06a57018b78f631
 V16.Transactions	558

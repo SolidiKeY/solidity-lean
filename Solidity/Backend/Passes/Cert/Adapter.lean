@@ -14,17 +14,18 @@ The adapter takes the missing session-to-frame step as an explicit record,
 defined on every `I.ofWorld w`, whose outputs the checked entry compiles.
 From it, `FrameStep.compilation` is a `Roadmap.Compilation I (machineV2 C Γ)`
 whose `pass` is `Pass.comp step backendPass` and whose `cert` is
-`Cert.comp step.cert backendCert`. No `FrameStep` is constructed here. Its
-`cert.need_ok` must establish the compiler's `Compilation.Input` (the
-target's `Forward`, `Source.Admits`) at every allowed session environment,
-so it is the real remaining obligation, not a weakening.
+`Cert.comp step.cert backendCert`, the fold of `.cons step.cert backendCerts`.
+
+**Its scope is narrow.** `machineV2` observes one frame, so no `FrameStep`
+exists for the concrete `IntrinsicSession.spec` (`SessionGap.lean`): sessions
+need an assembly language that runs sessions.
 -/
 namespace Solidity.Backend.Passes.Cert
 
 open Solidity.Evm
 open Solidity.Roadmap (Event Outcome Lang Pass Cert IntrinsicSpec)
 
-/-- The session-to-frame step the chain still needs: a certified pass into
+/-- A session-to-frame step, assumed as a record: a certified pass into
 the checked entry's language, total on `I`'s worlds, onto compiled programs. -/
 structure FrameStep (I : IntrinsicSpec) (C : Contract) (Γ Δ : Ctx) where
   pass : Pass I.lang (intrinsic C Γ Δ)
