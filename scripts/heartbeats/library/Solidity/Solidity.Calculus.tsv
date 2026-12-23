@@ -379,8 +379,10 @@ SoundStep	4145
 SoundStore	29679
 SoundSummary	66939
 Spec	9299
+SpecCollections.Symbols	14023	c06a57018b78f631
 SpecCollections.Values	12600	c06a57018b78f631
 SpecPredicates.Capture	3691	c06a57018b78f631
+SpecPredicates.Lemmas	19038	c06a57018b78f631
 SpecPredicates.Reading	42925	c06a57018b78f631
 SpecPredicates.Rewrites	31109	c06a57018b78f631
 SpecPredicates.Syntax	12328	c06a57018b78f631
