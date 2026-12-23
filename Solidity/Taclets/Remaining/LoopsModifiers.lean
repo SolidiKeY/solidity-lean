@@ -9,8 +9,9 @@ import Solidity.Taclets.Remaining.LoopsModifiers.Unwound
 loop one premise, `false` for all three, and the walk is left with `false` to prove behind
 a context that holds at a state (`f.stuck`):
 
-* the two callee modifiers: `whileClose`.  The body passes `arr` to a call, so it has no
-  frame (`Prog.frame` is `none`); the leaf is `…, { se := n == 1 }, se = true,
+* the two callee modifiers: `whileClose`.  Inlined, the modifier binds its memory parameter
+  by a `declMem`, which no frame admits (`Stmt.within`; the writer's `a[0] = 9` neither), so
+  the body has none (`Prog.frame`); the leaf is `…, { se := n == 1 }, se = true,
   { arr := freshId(…) ‖ memory := copySt(…) }, { i := 0 } ⟹ false` (`n == 2` and the write
   `arr[0] = 4` for the reader);
 * the loop in a modifier: `whileNoVariantDiamond`.  The obligation is the diamond and the
