@@ -15,10 +15,6 @@ accepts that or not (`m.onHalt`); the box does.  `Solidity/Calculus/SurfaceNotat
 the diamond, `dl![.box]{ … }` the box), and the printer writes `{U} ψ` "whatever the modality it
 is judged at" (`SurfaceNotation.lean:22`).  Both are documented (and `Update.lean:22`); the consequence below is not.
 
-**Witness.** `dl![.box]{ { x := 0 - 1 } false }` is valid; `dl!{ { x := 0 - 1 } false }` is refuted
-(its negation is valid); both print `dl{ { x := 0 - 1 } false }`.  At the box an update is thereby
-an assumption: `{ x := y - 1 } x < y` is valid for every `y`, `y = 0` included.
-
 **Suggested fix.** Print the modality of an update that no modal operator under it fixes (or
 refuse such an update outside a derivation line), and state in `docs/key-equality.md` that a box
 update assumes its right-hand sides return. -/

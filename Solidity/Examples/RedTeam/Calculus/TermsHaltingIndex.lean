@@ -22,8 +22,6 @@ closer: a gap in what `Fml.Valid` means, not a derivation.
 `di.getD (PrimTy.dflt _)`), `:93` (`.atIn`); likewise `:42` (`.sval`: a
 halting value is saved as `0`) and `:43` (`.newArr`).
 
-**Witness.** `mapping_index` against `index_is_not_zero`.
-
 **Suggested fix.** Let a location with a halting index denote no slot of the
 storage (as `pvP` does for a dangling alias, `SLoc.dangling`), or have
 `dl!{ }`/`ensures` reject an index that is not a local or a literal; and
