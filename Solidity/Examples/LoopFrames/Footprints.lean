@@ -16,19 +16,19 @@ open Solidity Solidity.LoopFrames
 /-! ## One entry a turn: `bank.balances[i] = 0; i = i + 1;` -/
 
 -- `i` changes from turn to turn, so the write is one to `bank.balances[*]`.
-#guard clearBody.admits balancesF && !clearBody.admits {}
+#guard Prog.admits clearBody balancesF && !Prog.admits clearBody {}
 
 -- The entry `bank.balances[i]` of the first turn is not all of it.
-#guard !clearBody.admits
+#guard !Prog.admits clearBody
   { store := [⟨_, .index .map (.field (.root "bank" rfl) "balances" rfl) (.at (.local (.there .here)))⟩] }
 
 -- The only local it writes is `i`.
-#guard clearBody.locals.map (fun ⟨_, i⟩ => i.toNat) == [1]
+#guard (Prog.locals clearBody).map (fun ⟨_, i⟩ => i.toNat) == [1]
 
 /-! ## Aliases -/
 
 -- `a.balance = 0;`: the frame `accounts[0].balance` misses the write, whatever `a` is.
-#guard aliasBody.admits aliasF && !aliasBody.admits entryF
+#guard Prog.admits aliasBody aliasF && !Prog.admits aliasBody entryF
 
 /-- `accounts[key].balance` -/
 def balanceAt (key : FKey Ledgers AliasΓ .uint) : LoopFrame Ledgers AliasΓ where
@@ -55,6 +55,9 @@ abbrev movedAlias : Prog Ledgers AliasΓ AliasΓ :=
 
 #guard movedAlias.fineFrame.isNone && !movedAlias.admits aliasF
 
+-- Run once, from locals all known, the same statements write `a.balance`.
+#guard (Prog.foot movedAlias AEnv.start).any aliasF.covers
+
 /-- `a = accounts[0]; a.balance = 0;`: bound anew in each turn before the write. -/
 abbrev reboundAlias : Prog Ledgers AliasΓ AliasΓ :=
   .cons (.rebind (.there .here) (.path (entryP (num 0))))
@@ -73,7 +76,7 @@ abbrev branches : Prog Ledgers AliasΓ AliasΓ :=
 
 /-! ## Memory: `xs[i] = 0; i = i + 1;` -/
 
-#guard memBody.admits xsF && !memBody.admits ysF && !memBody.admits {}
+#guard Prog.admits memBody xsF && !Prog.admits memBody ysF && !Prog.admits memBody {}
 
 /-- `uint[] memory zs;` allocates an array, which no footprint names. -/
 abbrev allocates : Prog Ledgers MemΓ (.mem (.array (.prim .uint)) :: MemΓ) :=
