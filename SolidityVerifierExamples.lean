@@ -157,6 +157,7 @@ import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
+import Solidity.Examples.GhostState.Rules
 import Solidity.Examples.GhostState.Run
 import Solidity.Examples.GhostState.Source
 import Solidity.Examples.GhostState.Syntax
