@@ -11,7 +11,7 @@ namespace Solidity.Examples.MachineSpec
 
 open Solidity.MachineSpec
 
-/-- The contract, without specifications. -/
+/-- The contract; paying itself would leave `net(owner)` as it is, hence the `requires`. -/
 def PiggyBank : Contract := contract!{
   enum PiggyBankState { Unused, InUse, Broken }
   address owner;
@@ -24,6 +24,7 @@ def PiggyBank : Contract := contract!{
     balance = balance + msg.value;
     state = PiggyBankState.InUse;
   }
+  requires msg.sender != this;
   function breakPiggyBank() public {
     require(msg.sender == owner);
     require(state == PiggyBankState.InUse);

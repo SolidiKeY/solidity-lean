@@ -120,8 +120,9 @@ abbrev EnumVar : Prop :=
 abbrev Callable (f : Name) : Prop :=
   f ∈ m.external ∧ (lookupBy f C.funs).isSome ∧ f ≠ "constructor"
 
-/-- The constructor or a transition ends in `S`. -/
-abbrev Reached (S : Name) : Prop := S ∈ m.initial ∨ ∃ l ∈ m.lines, l.2.target = S
+/-- The constructor or a transition with a source ends in `S`. -/
+abbrev Reached (S : Name) : Prop :=
+  S ∈ m.initial ∨ ∃ l ∈ m.lines, l.2.target = S ∧ l.2.sources ≠ []
 
 /-- No parameter or return hides `VAR` in a clause of `d`, no parameter the enum. -/
 abbrev Visible (d : FunDecl) : Prop :=

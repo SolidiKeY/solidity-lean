@@ -36,12 +36,13 @@ def Persistent (C : Contract) (e : SpecExpr) : Prop :=
     e.any (fun | .field (.name b) k => if (EnvKey.ofParts b k).isSome then some true else none
                | _ => none) = false
 
-/-- The generated obligation of `f` exists and is valid. -/
+/-- The generated obligation of `f` exists and is valid; a function marked `skip` has none. -/
 def Proved (C : Contract) (f : Name) : Prop :=
   ∃ φ, specObligation C f = .ok φ ∧ Fml.Valid φ
 
 /-- The parameters of `f`, what its obligation assumes besides the invariants
-(the parameters' ranges, `msg.value` and the `requires`), and the call it runs. -/
+(the value ranges, `msg.value`, also below `2^128` where a payable body reads
+it, and the `requires`), and the call it runs. -/
 def entry (C : Contract) (f : Name) : Except String ((Γ : NCtx) × Fml C Γ.ctx × Blk C Γ.ctx) := do
   let (facts, stated, _, call, _) ← specPieces C f
   let Γ ← specParams C f

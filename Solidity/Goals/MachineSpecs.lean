@@ -36,7 +36,7 @@ its invariants read nothing a world forgets between transactions (no
 `msg.sender`, `msg.value`, `block.timestamp` or transient variable); the
 obligations of the constructor and of every external function are valid; `M`
 lists every external function and nothing else, and its successful calls meet
-the functions' `requires`.
+the functions' `requires` and the bound `msg.value < 2^128` their obligations assume.
 
 Then in `M`'s transition system each committed call of `f` moves the state along
 one of `f`'s transitions (or keeps it, when `f` has none), and every reachable
