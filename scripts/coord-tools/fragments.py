@@ -44,7 +44,12 @@ PIN_HELPER = pathlib.Path(__file__).resolve().parents[1] / "check-axiom-pins.mjs
 DOC_INDEX = "docs/document-index.md"
 PIN_FRAGMENT_ROOTS = ("scripts/g07-axiom-pins.d", "scripts/axiom-pins")
 AREAS = "docs/module-map"
+# Every file register.sh writes; one missing here stays conflicted after `--resolve`.
 ROOTS = ["Solidity.lean", "SolidityExamples.lean", "Bridge/SolidityBridge.lean",
+         "Solidity/Goals.lean", "SoliditySlowExamples.lean", "SolidityControls.lean",
+         "SolidityVerifier.lean", "SolidityVerifierExamples.lean", "SolidityVerifierControls.lean",
+         "SolidityCompiler.lean", "SolidityCompilerExamples.lean", "SolidityCompilerControls.lean",
+         "Solidity/Examples/Goals/VerifierPackageIndependent.lean",
          "Solidity/Controls/ImportFingerprint.lean"]
 JS = r"""let s="";process.stdin.setEncoding("utf8");process.stdin.on("data",c=>s+=c).on("end",()=>{
 const {dicts,compact}=JSON.parse(s),o={};for(const [p,d] of Object.entries(dicts)){
@@ -170,6 +175,17 @@ def json_parts(t, d, errors):
 
 
 AREA_INDEX = "Canonical descriptions and source links are in the linked fragments.\n"
+FRAGMENT_RELATIVE_LINKS = "<!-- fragment-relative-links -->"
+
+
+def rebase_source_link(link, fragment, area):
+    """Project an explicit ./ or ../ URL while retaining its query, anchor and label."""
+    match = re.search(r"\]\((\.\.?/[^\s<>()?#]+)(?=[\s?#)])", link)
+    if match is None:
+        return link
+    destination = posixpath.join(posixpath.dirname(fragment), match[1])
+    target = posixpath.relpath(destination, posixpath.dirname(area))
+    return link[:match.start(1)] + target + link[match.end(1):]
 
 
 def area_directory(d):
@@ -186,16 +202,20 @@ def area_index(c, fragments):
         label = pathlib.PurePosixPath(path).name
         labels = []
         sources = _navigation.source_links(text)
+        fragment_relative = text.startswith(FRAGMENT_RELATIVE_LINKS + "\n")
         for line in text.splitlines():
             cell = line.split("|", 2)[1].strip() if line.startswith("|") else ""
             if "`" in cell:
-                labels.append(cell)
-                # Linked module labels already preserve their own source URLs.
+                # Linked module labels already include their own source URLs.
                 for link in _navigation.source_links(cell):
                     if link in sources:
                         sources.remove(link)
-        # Canonical URLs historically resolve relative to the aggregate. Keep
-        # them here with the same base, without copying their surrounding prose.
+                    if fragment_relative:
+                        cell = cell.replace(link, rebase_source_link(link, path, c))
+                labels.append(cell)
+        # Keep the historical aggregate-relative convention unless a fragment opts in.
+        if fragment_relative:
+            sources = [rebase_source_link(link, path, c) for link in sources]
         for index, cell in enumerate(labels or ["—"]):
             links = " ".join(sources) if index == 0 else ""
             out.append(f"| {cell} | [{label}]({target}) | {links} |\n")
@@ -373,9 +393,13 @@ def resolve(lane, ours_lane):
         if r.returncode:
             notes.append("register.sh: " + (r.stdout + r.stderr)[-300:]); left |= {x for x in ROOTS if x in unmerged} or {"register.sh"}
         else:
-            for x in ROOTS:
+            # register.sh rewrites one block of the inventory file and skips roots in a sparse
+            # checkout: never stage a file that still holds conflict markers.
+            done = [x for x in ROOTS if not (os.path.isfile(x) and re.search(
+                r"^(?:<<<<<<<|>>>>>>>)", pathlib.Path(x).read_text(errors="replace"), re.M))]
+            for x in done:
                 if os.path.isfile(x): git("add", "--", x)
-            resolved |= {x for x in ROOTS if x in unmerged}
+            resolved |= {x for x in done if x in unmerged}
     if DOC_INDEX in unmerged:
         # Generated catalog: rebuild it from the merged tree instead of merging two catalogs.
         r = subprocess.run([sys.executable, "scripts/check-doc-navigation.py", "--write"], capture_output=True, text=True)

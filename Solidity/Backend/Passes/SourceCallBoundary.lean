@@ -18,11 +18,11 @@ theorem call_zero (G : Glob E) (F : Fr) (a : Address) (v : Word)
     callAddr G F 0 a v input requested = halt .timeout := by
   rw [callAddr]
 
-/-- Depth failure precedes value/static checks and does not execute a callee. -/
-theorem call_depth (G : Glob E) (F : Fr) (n : Nat) (a : Address) (v : Word)
-    (input : Bytes) (requested : Bool) (h : F.depth ≥ 1024) :
+/-- Past the static-value check (EVM order), depth failure executes no callee. -/
+theorem call_depth (G : Glob E) (F : Fr) (n : Nat) (a : Address) (v : Word) (input : Bytes)
+    (requested : Bool) (guard : (F.static && decide (v.val ≠ 0)) = false) (h : F.depth ≥ 1024) :
     callAddr G F (n + 1) a v input requested = pure (.revert []) := by
-  simp only [callAddr, h, ↓reduceIte]
+  simp only [callAddr, guard, h, Bool.false_eq_true, ↓reduceIte]; rfl
 
 /-- A value-bearing call in an inherited static frame halts the caller,
 not a catchable callee outcome; receiver identity is unrestricted. -/

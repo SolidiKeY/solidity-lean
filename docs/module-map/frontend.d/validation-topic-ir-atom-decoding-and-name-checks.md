@@ -1,0 +1,1 @@
+| `Correctness/Frontend/ValidatorsExercised/IrAtoms.lean` | `irAtoms : Interfaces.FrontendValidation.IrAtoms`: all ten clauses about the unchanged IR atoms (`toByte?`, `hexDigit?`, `stringWord`, `findVar`, `findFn`, `freshNames`, `namesNodup`, `escapeByte`, `decodeString` against `DecodedBytes`, `LitTok.decode`). |

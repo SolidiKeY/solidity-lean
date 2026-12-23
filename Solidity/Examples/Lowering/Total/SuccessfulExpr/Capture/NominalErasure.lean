@@ -232,4 +232,21 @@ example : ErasedWitness C S .storage (.mapping (.named "address") (.array (.name
     (.mapping (.path ⟨"I", []⟩) none (.array vSyn .none) none) (mapTy iTy vTy) :=
   wM ⟨"I", []⟩ (wI _) rfl (wV _)
 
+/-- `K k` cannot sit in a `uint8` slot: a slot retained at a contract type is a 256-bit `uint`
+(`RetainedBinding.contract_exact`). -/
+theorem contract_not_narrow (rows : List (String × Nat)) :
+    ¬ RetainedBinding (.val .uint 8 rows) kTy := fun b => by
+  cases b.contract_exact.2
+
+/-- A `bool` slot of width 7 is no UDVT's: a boolean model keeps no width row, so its width is 256
+(`RetainedBinding.udvt_exact`). -/
+theorem udvt_bool_width (rows : List (String × Nat)) :
+    ¬ RetainedBinding (.val .bool 7 rows) wTy := fun b => by
+  obtain ⟨el, ws, model, width⟩ := b.udvt_exact
+  generalize hm : Ty.prim PrimTy.bool = m at model
+  cases model with
+  | boolean => cases width
+  | integer signed n v => cases signed <;> cases hm
+  | _ => cases hm
+
 end Solidity.Examples.Lowering.Total.SuccessfulExpr.Capture.NominalErasure

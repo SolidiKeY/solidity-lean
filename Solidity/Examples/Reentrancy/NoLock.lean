@@ -5,15 +5,9 @@ import Solidity.Tools.Counterexample
 /-!
 # Without a lock, a re-entrant `liquidate()` liquidates a healthy position
 
-`NoLock.takeF`, "healthy and not liquidated before `take()`, healthy after it,
-not liquidated", is false with callbacks.  The counterexample tool
-(`Tools/Counterexample.lean`) refutes it with a re-entrant `liquidate()`
-inlined for the callback (`NoLock.replayF`; `#counterexample`, `sol_refute`,
-and its certificate `replay_certified` at the printed state).  From that same
-state `take()` runs with its callee calling back into `liquidate()`, which the
-absent lock lets through (`takeF_fails`, `nonReentrant NoLock.entries`), so
-the claim fails under that model and under `any` (`ValidM.weaken`).  That
-`replayF` is `takeF` so inlined is by inspection: the tool reads no callback.
+`NoLock.takeF` is false with callbacks.  The counterexample tool refutes it with
+`liquidate()` inlined for the callback (`NoLock.replayF`).  That `replayF` is
+`takeF` so inlined is by inspection: the tool reads no callback.
 -/
 
 namespace Solidity.Examples.Reentrancy.NoLock
@@ -43,8 +37,6 @@ theorem replay_certified :
 theorem replay_refuted : ¬ Fml.Valid NoLock.replayF := by
   sol_refute
 
-/-! **The tool's counterexample**, printed: its start state is `witness`, and
-the run with `liquidate()` inlined leaves the position healthy and liquidated. -/
 /--
 info: counterexample (certified):
   msg.sender = 1, msg.value = 0
@@ -72,9 +64,9 @@ theorem takeF_fails :
       (.cons (ExecSM.transferResume (st := posSt false false true) rfl rfl trivial trivial
           (.tail (.refl _) ⟨.liquidate, .inl rfl, {}, _, rfl, rfl, ExecP.of_run rfl, rfl⟩))
         (.cons (execOfRun rfl rfl) .nil)))
-  have H2 := H _ ExecFM.nil
-  simp only [COut.after, holdsR, holds] at H2
-  exact absurd H2 (by with_unfolding_all decide)
+  have replayPost := H _ ExecFM.nil
+  simp only [COut.after, holdsR, holds] at replayPost
+  exact absurd replayPost (by with_unfolding_all decide)
   case pre => exact ⟨rfl, rfl⟩
 
 /-- **Refuted when callees may call the contract's entries.** -/

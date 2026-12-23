@@ -23,6 +23,8 @@
  * `excluded` and `skip`.  `Corpus/TestSuite.lean` states each derived
  * obligation with no parameters at the initial storage, as a corollary.
  * The script fails when the pins disagree with the source or each other.
+ * `Corpus/Taclets.lean`, the `taclets/` rows at the initial state, is hand-written;
+ * the script only imports it in `SolidityCorpus.lean`.
  *
  * ## The obligation
  *
@@ -138,12 +140,13 @@
  *             read from this repository's `tests/solkey/expected.tsv`
  */
 
-import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
-import { join, basename, dirname, relative } from "node:path";
+import { copyFileSync, readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
+import { join, basename, dirname, relative, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { verifySnapshot } from "./solkey-migration.mjs";
+import { ensureFixture } from "./ci/taclets-fixtures.mjs";
 
 const args = process.argv.slice(2);
 const optionOf = (flag, fallback) => {
@@ -1302,9 +1305,20 @@ const OPEN_CAUSES = {
 };
 
 /** `docs/corpus-parity.md`: the scoreboard, generated from the rows. */
-function parityDoc(allRows, internal, commit) {
+function parityDoc(allRows, internal, commit, tacletRowList = []) {
   const importedRows = allRows.filter((r) => r[1] === IMPORTED.contract);
-  const rows = allRows.filter((r) => r[1] !== IMPORTED.contract);
+  const tacletSet = new Set(tacletRowList);
+  const rows = allRows.filter((r) => r[1] !== IMPORTED.contract && !tacletSet.has(r));
+  const tacletStatuses = IMPORTED_STATUSES.filter((st) => tacletRowList.some((r) => r[3] === st));
+  const tacletTable = [
+    `| File | ${tacletStatuses.join(" | ")} | total |`,
+    `|---|${tacletStatuses.map(() => "---:").join("|")}|---:|`,
+    ...TACLETS.files.map((f) => {
+      const fr = tacletRowList.filter((r) => r[1] === f);
+      return `| \`${f}.sol\` | ${tacletStatuses.map((st) => fr.filter((r) => r[3] === st).length).join(" | ")} | ${fr.length} |`;
+    }),
+    `| **all** | ${tacletStatuses.map((st) => `**${tacletRowList.filter((r) => r[3] === st).length}**`).join(" | ")} | **${tacletRowList.length}** |`,
+  ];
   const byContract = new Map();
   for (const [, contract, , status] of rows) {
     if (!byContract.has(contract)) byContract.set(contract, {});
@@ -1407,6 +1421,18 @@ function parityDoc(allRows, internal, commit) {
     "",
     ...notDerivedTable,
     "",
+    "## taclets/, by `⊢`",
+    "",
+    "solkey's `taclets/` directory (one contract per theme file) is imported the same",
+    "way from the snapshot `tests/migration/solkey-taclets/solkey`, each file as",
+    "`Solkey.Taclets.<File>` (`Solidity/Solkey/Taclets/`).  The statuses are those",
+    "above, read off `Solidity/Taclets/<File>/Report.lean` where a step has derived",
+    "the file, else `pending`; the goal is `Solidity.Goals.solkeyTacletsDerived`",
+    "(`Solidity/Goals/SolkeyTaclets.lean`).  A specified function's row is pending",
+    "until its `spec[N]{f}` is derived.",
+    "",
+    ...tacletTable,
+    "",
     "## The other suites",
     "",
     "Handwritten `.key` problems listed as proved cite their typed theorem. The generated",
@@ -1451,6 +1477,7 @@ async function main() {
 
   // TestSuite: read off Lean's pins, not translated; checked first, as it is cheap.
   const imported = importedRows(importedSource(), readImported());
+  const taclets = TACLETS.files.flatMap(tacletRows);
 
   for (const { file, suite } of CONTRACTS) {
     const contract = basename(file, ".sol");
@@ -1493,9 +1520,13 @@ async function main() {
 
   const corpusDir = join(OUT, "Solidity/Corpus");
   mkdirSync(corpusDir, { recursive: true });
-  const modules = ["Solidity.Corpus.Basic", "Solidity.Corpus.Imported", "Solidity.Corpus.TestSuite"];
+  const modules = ["Solidity.Corpus.Basic", "Solidity.Corpus.Imported", "Solidity.Corpus.TestSuite",
+    "Solidity.Corpus.Taclets"];
+  // hand-written, so carried over to a scratch `--out`, which check-corpus.sh compares
+  if (resolve(OUT) !== resolve(ROOT))
+    copyFileSync(join(ROOT, "Solidity/Corpus/Taclets.lean"), join(corpusDir, "Taclets.lean"));
 
-  rows.push(...imported.rows);
+  rows.push(...imported.rows, ...taclets);
   writeFileSync(join(corpusDir, `${IMPORTED.contract}.lean`),
     importedModule(imported.corollaries, imported.rows, imported.internal, commit));
 
@@ -1626,7 +1657,7 @@ async function main() {
     rows.map((row) => row.join("\t")).join("\n") + "\n");
 
   mkdirSync(join(OUT, "docs"), { recursive: true });
-  writeFileSync(join(OUT, "docs/corpus-parity.md"), parityDoc(rows, imported.internal, commit));
+  writeFileSync(join(OUT, "docs/corpus-parity.md"), parityDoc(rows, imported.internal, commit, taclets));
 
   const tally = rows.reduce((acc, [, , , status]) => {
     acc[status] = (acc[status] || 0) + 1;
@@ -1635,7 +1666,201 @@ async function main() {
   console.log(`solkey ${commit}: ${rows.length} obligations:`, tally);
 }
 
-main().catch((error) => {
+// ─────────────────────────── the imported taclets/ ──────────────────────
+
+/**
+ * solkey's `keyext.solidity.examples/taclets/` (one contract per theme file,
+ * named after it), imported like `TestSuite.sol` (`Solidity/Solkey/Taclets/<File>.lean`)
+ * from the snapshot `tests/migration/solkey-taclets/solkey` (`taclets-snapshot`
+ * below), never from the checkout.  A file's rows are read off three pins, with no
+ * Lean run: the fixture's functions (each source must be the snapshot's), the
+ * import's summary (`unsupported`, `excluded`, `skipped`, with the reason), and,
+ * once a step derives the file, `Solidity/Taclets/<File>/Report.lean`'s
+ * `#solkey_obligations` with the theorems of `Solidity/Taclets/<File>/` and
+ * `Solidity/Taclets/Remaining/`.  A file
+ * with no report yet has every stated obligation `pending`.
+ */
+const TACLETS = {
+  snapshot: "tests/migration/solkey-taclets/solkey", ast: "tests/migration/solkey-taclets/ast",
+  suite: "taclets",
+  files: ["Calls", "EvaluationOrder", "Expressions", "Loops", "Memory", "Modifiers",
+    "NestedArrays", "Payments", "RequireAssert", "Storage", "StorageArrays"],
+};
+
+/** Specified functions whose obligation `spec[N]{f}` does not elaborate: no goal conjunct. */
+const TACLET_GAPS = {
+  "Calls.specQuantifierOverEnumRange": "an empty body: no function of the imported contract, so `spec[N]{f}` does not elaborate",
+  "Calls.specQuantifierOverTypeRange": "an empty body: no function of the imported contract, so `spec[N]{f}` does not elaborate",
+};
+
+/** The public functions of `taclets/<file>.sol`, from its fixture, with their Lean names and tags. */
+function tacletFunctions(file) {
+  const manifest = verifySnapshot(join(ROOT, TACLETS.snapshot));
+  const path = `keyext.solidity.examples/taclets/${file}.sol`;
+  const entry = manifest.files.find((f) => f.path === path);
+  if (!entry) throw new Error(`${path} is not in the taclets snapshot`);
+  ensureFixture(file); // generated, not committed (scripts/ci/taclets-fixtures.mjs)
+  const fixture = JSON.parse(readFileSync(join(ROOT, TACLETS.ast, `${file}.ast.json`), "utf8"));
+  if (fixture.header.sourceSha256 !== entry.sha256 || fixture.header.solkeyCommit !== manifest.commit)
+    throw new Error(`${TACLETS.ast}/${file}.ast.json was not imported from the snapshot's ${path}: re-run scripts/solc-ast.mjs`);
+  const contracts = fixture.ast.nodes.filter((n) => n.nodeType === "ContractDefinition" && n.name === file);
+  if (contracts.length !== 1) throw new Error(`${file}.sol must declare exactly one contract ${file}`);
+  const decls = contracts[0].nodes.filter((n) => n.nodeType === "FunctionDefinition" && n.kind === "function");
+  const cdoc = contracts[0].documentation;
+  const cspec = /^\s*@custom:key\s+(invariant|requires|ensures)\b/m.test(typeof cdoc === "string" ? cdoc : cdoc?.text ?? "");
+  const uses = new Map();
+  for (const d of decls) uses.set(d.name, (uses.get(d.name) ?? 0) + 1);
+  const functions = decls.filter((n) => ["public", "external"].includes(n.visibility)).map((n) => {
+    const doc = typeof n.documentation === "string" ? n.documentation : n.documentation?.text ?? "";
+    const tags = [...doc.matchAll(/^\s*@custom:key\s+(\w+)/gm)].map((m) => m[1]);
+    const modality = tags.includes("skip") ? "skip"
+      : cspec || tags.some((t) => ["requires", "ensures", "invariant"].includes(t)) ? "specified"
+      : tags.includes("box") ? "box" : "diamond";
+    // an overloaded name is the import's `name__solc<id>`
+    const lean = uses.get(n.name) > 1 ? `${n.name}__solc${n.id}` : n.name;
+    return { name: n.name, lean, modality, params: n.parameters.parameters.map((p) => p.name) };
+  });
+  return { functions, internal: decls.length - functions.length, commit: manifest.commit };
+}
+
+/** The rows of `taclets/<file>.sol`, checked against the import's summary pin and the report's. */
+function tacletRows(file) {
+  const { functions, internal } = tacletFunctions(file);
+  const ns = `Solkey.Taclets.${file}`;
+  const summary = pinnedInfo(`Solidity/Solkey/Taclets/${file}.lean`,
+    `#eval IO.println (Solidity.Frontend.ImportRow.summary ${ns}.report)`);
+  const head = summary.split("\n")[0].match(/^(\d+) functions \(([^)]*)\)/);
+  if (!head) throw new Error(`${file}: unexpected import summary \`${summary.split("\n")[0]}\``);
+  const tally = Object.fromEntries(head[2].split(", ").map((x) => x.split(" ").reverse()));
+  const mine = (k) => functions.filter((f) => f.modality === k).length;
+  for (const k of ["diamond", "box", "skip", "specified"]) {
+    if (Number(tally[k] ?? 0) !== mine(k))
+      throw new Error(`${file}: the import counts ${tally[k] ?? 0} ${k}, the fixture's tags ${mine(k)}`);
+  }
+  if (Number(head[1]) !== functions.length + internal || Number(tally.internal ?? 0) !== internal)
+    throw new Error(`${file}: the import counts ${head[1]} functions, ${tally.internal ?? 0} internal`);
+  const why = new Map();
+  for (const m of summary.matchAll(/^(\w+) (\w+): (.*)$/gm)) why.set(m[2], [m[1], m[3]]);
+  const reportPath = `Solidity/Taclets/${file}/Report.lean`;
+  let lean = null;
+  if (existsSync(join(ROOT, reportPath))) {
+    const [first, ...rest] = pinnedInfo(reportPath, `#solkey_obligations ${ns}`).split("\n");
+    const counts = first.match(/^(\d+) functions: (\d+) derived, (\d+) pending, (\d+) other$/);
+    if (!counts) throw new Error(`${reportPath}: unexpected pin \`${first}\``);
+    const cut = rest.indexOf("pending:");
+    const other = new Map(rest.slice(0, cut).filter(Boolean).map((l) => l.split(" ").reverse()));
+    const pending = new Set(rest.slice(cut + 1).join(" ").split(/\s+/).filter(Boolean));
+    const proved = new Map();
+    const refuted = new Map();
+    // a file's later proofs are under `Remaining/`, which its report imports
+    const sources = [file, "Remaining"].flatMap((d) =>
+      readdirSync(join(ROOT, "Solidity/Taclets", d), { recursive: true })
+        .filter((f) => f.endsWith(".lean")).sort().map((f) => `Solidity/Taclets/${d}/${f}`));
+    for (const f of sources) {
+      const src = readFileSync(join(ROOT, f), "utf8");
+      for (const m of src.matchAll(new RegExp(`^(?:sol_auto_)?theorem ${ns.replace(/\./g, "\\.")}\\.(\\S+)\\.(proved|refuted)\\b`, "gm")))
+        (m[2] === "proved" ? proved : refuted).set(m[1].replace(/^«(.*)»$/, "$1"), f);
+    }
+    lean = { total: Number(counts[1]), derived: Number(counts[2]), pendingCount: Number(counts[3]),
+      other, pending, proved, refuted };
+    if (lean.total !== functions.length + internal)
+      throw new Error(`${reportPath} counts ${lean.total} functions, the fixture ${functions.length + internal}`);
+  }
+  const rows = [];
+  for (const fn of functions) {
+    const note = fn.params.length ? `${fn.modality}; for all ${fn.params.join(", ")}` : fn.modality;
+    const imported = why.get(fn.lean);
+    let row;
+    if (fn.modality === "skip") {
+      if (imported?.[0] !== "skipped") throw new Error(`${file}.${fn.name}: tagged skip, but the import did not skip it`);
+      row = ["skip", imported[1]];
+    } else if (imported) {
+      if (!["unsupported", "excluded"].includes(imported[0]))
+        throw new Error(`${file}.${fn.name}: the import ${imported[0]} it`);
+      row = [imported[0], imported[1]];
+    } else if (TACLET_GAPS[`${file}.${fn.lean}`]) {
+      row = ["unsupported", TACLET_GAPS[`${file}.${fn.lean}`]];
+    } else if (!lean) {
+      row = ["pending", `no \`Solidity/Taclets/${file}/Report.lean\` yet`];
+    } else if (lean.pending.has(fn.lean) || lean.other.get(fn.lean) === "specified") {
+      row = ["pending", lean.pending.has(fn.lean) ? "not derived yet" : "specified: `spec[N]{f}` not derived yet"];
+    } else if (lean.other.get(fn.lean) === "refuted") {
+      const module = lean.refuted.get(fn.lean);
+      if (!module) throw new Error(`${file}.${fn.name}: refuted by the report's pin, but no theorem`);
+      row = ["refuted", `\`${ns}.${fn.lean}.refuted\` (\`${module}\`)`];
+    } else if (lean.other.has(fn.lean)) {
+      throw new Error(`${reportPath} lists \`${lean.other.get(fn.lean)} ${fn.lean}\`: fix it in Lean first`);
+    } else {
+      const module = lean.proved.get(fn.lean);
+      if (!module) throw new Error(`${file}.${fn.name}: derived by the report's pin, but no theorem`);
+      row = ["derived", `\`${ns}.${fn.lean}.proved\` (\`${module}\`)`];
+    }
+    // the reason only where Lean names none: a derived or refuted row's theorem is
+    // `${ns}.f.proved`/`.refuted` (checked above), and the table stays under the
+    // hygiene size limit as files are derived
+    rows.push([TACLETS.suite, file, fn.lean, row[0], note,
+      ["skip", "unsupported", "excluded"].includes(row[0]) ? row[1] : ""]);
+  }
+  if (lean) {
+    const n = (st) => rows.filter((r) => r[3] === st).length;
+    if (n("derived") !== lean.derived)
+      throw new Error(`${file}: ${n("derived")} derived, ${reportPath} ${lean.derived}`);
+  }
+  return rows;
+}
+
+// ─────────────────────────── the taclets/ snapshot ─────────────────────
+
+/**
+ * `taclets-snapshot <repo> <revision> <out>`: freeze solkey's
+ * `keyext.solidity.examples/taclets/` (its `.sol` files and `README.md`) and
+ * the compiler's Gradle pin at `revision`, in the format of
+ * `solkey-migration.mjs snapshot` (`snapshot.json` with each file's SHA-256,
+ * `<out>.pin.json` with the manifest's), so `solkey-migration.mjs verify <out>`
+ * checks it.  The scope is narrower than the inventory snapshot's
+ * (`tests/migration/solkey`), which it neither reads nor re-pins.  Immutable as
+ * that one: the same revision verifies and is reused; another is refused.
+ */
+function tacletsSnapshot(repo, revision, destination) {
+  const git = (a) => execFileSync("git", ["-C", repo, ...a], { maxBuffer: 64 * 1024 * 1024 });
+  const commit = git(["rev-parse", "--verify", `${revision}^{commit}`]).toString().trim();
+  const files = git(["ls-tree", "-r", "--name-only", commit]).toString().trim().split("\n").filter((p) =>
+    /^keyext\.solidity\.examples\/taclets\/[^/]+\.sol$/.test(p) ||
+    p === "keyext.solidity.examples/taclets/README.md" || p === "keyext.solidity.core/build.gradle");
+  if (existsSync(join(destination, "snapshot.json"))) {
+    const existing = verifySnapshot(destination);
+    if (existing.commit !== commit) throw new Error("taclets snapshot already pins another revision");
+    if (JSON.stringify(existing.files.map((f) => f.path)) !== JSON.stringify(files))
+      throw new Error("taclets snapshot file scope changed");
+    return existing;
+  }
+  if (existsSync(destination) && readdirSync(destination).length) throw new Error("snapshot destination must be empty");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const entries = [];
+  for (const path of files) {
+    const bytes = git(["show", `${commit}:${path}`]);
+    mkdirSync(dirname(join(destination, path)), { recursive: true });
+    writeFileSync(join(destination, path), bytes);
+    entries.push({ path, sha256: sha(bytes), bytes: bytes.length });
+  }
+  writeFileSync(join(destination, "snapshot.json"),
+    JSON.stringify({ version: 1, commit, files: entries }, null, 2) + "\n");
+  writeFileSync(destination + ".pin.json", JSON.stringify({ commit,
+    manifestSha256: sha(readFileSync(join(destination, "snapshot.json"))) }, null, 2) + "\n");
+  return verifySnapshot(destination);
+}
+
+if (args[0] === "taclets-snapshot") {
+  const [repo = join(ROOT, "../solkey"), revision = "HEAD",
+    out = join(ROOT, "tests/migration/solkey-taclets/solkey")] = args.slice(1);
+  try {
+    const m = tacletsSnapshot(repo, revision, out);
+    console.log(`${m.commit}: ${m.files.length} files`);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(2);
+  }
+} else main().catch((error) => {
   console.error(error.message);
   process.exit(1);
 });

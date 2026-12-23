@@ -16,12 +16,15 @@
 # Ordinary explicit sparse registration retains its roots-only behavior; native
 # certificate admission requires a complete checkout and a working Lean scan.
 #
+# The pinned module inventory of `Solidity/Examples/Goals/VerifierPackageIndependent.lean`
+# is a function of the same tree: only that block is rewritten, the rest of the file is not.
+#
 # Exit 0 = roots up to date (or rewritten), 1 = --check found a stale root,
 # 2 = invalid input or another error.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 exec python3 - "$@" <<'PY'
-import os,pathlib,re,runpy,subprocess,sys,tempfile
+import json,os,pathlib,re,runpy,subprocess,sys,tempfile
 
 # H109: the three slow examples and DecisionGaps reverse-import closure.
 SLOW_EXAMPLES = ['Solidity.Examples.DecisionGaps', 'Solidity.Examples.DecisionAPF', 'Solidity.Examples.DecisionBlocks', 'Solidity.Examples.DecisionGapCore', 'Solidity.Examples.DecisionGapHashes', 'Solidity.Examples.DecisionGapKInt', 'Solidity.Examples.DecisionLedger', 'Solidity.Examples.DecisionOperators', 'Solidity.Examples.DecisionRefutations', 'Solidity.Examples.DecisionResidue', 'Solidity.Examples.DecisionStorageArrays', 'Solidity.Examples.DecisionThreeKindCoverage', 'Solidity.Examples.Tactics.OpenLoops', 'Solidity.Examples.Tactics.RevertData', 'Solidity.Examples.Tactics.OpenLoops.RowsNine']
@@ -128,6 +131,88 @@ def prepare_fingerprint():
         return path, original
     return None
 
+# pk1-verifier-package-split: the verifier library is the import-closed candidate of
+# `Solidity/Controls/VerifierPackageImports.lean` (its members as
+# `scripts/verifier-package-imports.mjs` lists them); the compiler library is the rest.
+# Each part of the three default roots gets a root of its own, so every split root is a
+# subset of a root that already builds. A split root imports the modules of its part that
+# no other module of that part imports; Lake builds the rest of the part through them.
+# The verifier library also takes the `SolkeyTestSuite` and `SolidityCorpus` roots
+# (lakefile.toml); gate.sh reads these roots to build a verifier-only change alone.
+# (split root, source root, in the verifier library); literal names, so scripts reading
+# the generated roots from this file (lean-budget) find them.
+SPLIT_ROOTS = [("SolidityVerifier.lean", "Solidity.lean", True),
+               ("SolidityVerifierExamples.lean", "SolidityExamples.lean", True),
+               ("SolidityVerifierControls.lean", "SolidityControls.lean", True),
+               ("SolidityCompiler.lean", "Solidity.lean", False),
+               ("SolidityCompilerExamples.lean", "SolidityExamples.lean", False),
+               ("SolidityCompilerControls.lean", "SolidityControls.lean", False)]
+SPLIT_CLASSIFIER = "scripts/verifier-package-imports.mjs"
+HEADER_IMPORT = re.compile(r"(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?(.*)")
+
+def header_imports(module):
+    # The import header: comments and blank lines skipped, stops at the first command.
+    path = pathlib.Path(module.replace(".", "/") + ".lean")
+    if not path.is_file(): return []
+    out, depth = [], 0
+    for line in path.read_text(errors="replace").splitlines():
+        text = line.strip()
+        if depth or text.startswith("/-"):
+            depth += text.count("/-") - text.count("-/")
+            continue
+        if not text or text.startswith("--"): continue
+        found = HEADER_IMPORT.fullmatch(text)
+        if not found: break
+        out += found[1].split("--")[0].split()
+    return out
+
+def classification():
+    # Into a file: node's process.exit drops piped output beyond 64 KiB.
+    with tempfile.TemporaryFile("w+") as listing:
+        run = subprocess.run(["node", SPLIT_CLASSIFIER, "--json"],
+                             stdout=listing, stderr=subprocess.PIPE, text=True)
+        if run.returncode not in (0, 1): raise ValueError("verifier-package-imports.mjs failed: " + run.stderr)
+        listing.seek(0)
+        return json.load(listing)
+
+# The `#guard_msgs` block of this example pins the dump Lean computes from its own reader
+# (`dumpOf`); the text written here comes from the separate classifier, so a build still
+# compares the two.
+INVENTORY = "Solidity/Examples/Goals/VerifierPackageIndependent.lean"
+INVENTORY_BLOCK = re.compile(r"(?<=^/--\n)(?:[<=>|]{7}[^\n]*\n)*info: verifier .*?(?=^-/\n#guard_msgs \(pass warning)", re.M | re.S)
+
+def inventory_groups(names):
+    groups = {}
+    for name in names:
+        parent, _, leaf = name.rpartition(".")
+        groups.setdefault(parent or "(top)", []).append(leaf)
+    return [parent + ": " + " ".join(sorted(groups[parent])) for parent in sorted(groups)]
+
+def inventory(have):
+    # `have` with its inventory block regenerated from the working tree, roots included.
+    found = classification()
+    verifier, compiler = found["verifier"], found["compilerModules"]
+    edges = sorted(parent + " -> " + child for parent, child in found["crossingEdges"])
+    want = "\n".join([f"info: verifier {len(verifier)}", *inventory_groups(verifier),
+                      f"compiler {len(compiler)}", *inventory_groups(compiler),
+                      f"crossings {len(edges)}", *edges]) + "\n"
+    text, count = INVENTORY_BLOCK.subn(lambda _: want, have)
+    if count != 1: raise ValueError(f"{INVENTORY}: expected one inventory block, found {count}")
+    return text
+
+def split_roots(roots):
+    verifier = set(classification()["verifier"])
+    out = []
+    for root, source, inside in SPLIT_ROOTS:
+        part = {m for m in roots[source] if (m in verifier) == inside}
+        imported = {i for m in part for i in header_imports(m)}
+        library = "SolidityVerifier" if inside else "SolidityCompiler"
+        out.append((root, sorted(part - imported),
+                    [f"-- A root of the `{library}` library (pk1-verifier-package-split): the modules of",
+                     f"-- `{source}` {'in' if inside else 'outside'} the verifier library that no other such module imports.",
+                     "-- Generated by `scripts/coord-tools/register.sh`; do not edit."]))
+    return out
+
 def main():
     args=sys.argv[1:]
     certificate_check = args == ["--certificate-check"]
@@ -163,6 +248,10 @@ def main():
                     ["-- The root of the `SolidityControls` library, a default target: the `*Controls`",
                      "-- modules no other library module imports (`controls-classify.py`).",
                      "-- Generated by `scripts/coord-tools/register.sh`; do not edit."]))
+    # Fixture trees without the classifier have no split roots.
+    if not sparse and pathlib.Path(SPLIT_CLASSIFIER).is_file() and all(
+            any(r == source for r,_,_ in gen) for _,source,_ in SPLIT_ROOTS):
+        gen += split_roots({r: mods for r, mods, _ in gen})
     known={m for _,mods,_ in gen for m in mods}
     for m in args:
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+",m) or m not in known:
@@ -200,6 +289,14 @@ def main():
             # Same-directory replacement is atomic; current files retain bytes,
             # inode and timestamps. Do not truncate a reader's generated file.
             atomic_write(path, want)
+    # After the roots are written: root modules are members of the inventory too.
+    path = pathlib.Path(INVENTORY)
+    if not sparse and path.is_file() and pathlib.Path(SPLIT_CLASSIFIER).is_file():
+        have = path.read_text()
+        want = inventory(have)
+        if have != want:
+            if check: stale=1; print(f"{INVENTORY}: stale module inventory")
+            else: atomic_write(path, want)
     if stale: print("register: stale roots; run scripts/coord-tools/register.sh",file=sys.stderr)
     return stale
 prepared = None

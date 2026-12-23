@@ -1,0 +1,1 @@
+| `Yul/Layout/Laws/Read.lean` | `local_read`: `Shrink.LayoutView.Laws.local_read` for `geometry`, for every layout, location, parameters and pair of states: a read depends only on the cells of `geometry.cells` taken in the first state. One mutual recursion over the layout; the length footprint fixes the length and the data location of a dynamic array or `bytes`. |

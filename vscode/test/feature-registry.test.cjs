@@ -116,7 +116,7 @@ test('extension activates features once after client identity and dispatches com
     api=require('../src/extension.cjs').activate(context);
     assert.deepEqual(events,[]);
     // The package.json list minus the core extension's own commands is exactly the former hard-coded feature list.
-    assert.deepEqual([...created.commands].sort(),['solidityLean.runFunction','solidityLean.showCounterexample','solidityLean.showObligation']);
+    assert.deepEqual([...created.commands].sort(),['solidityLean.cancelVerifySymbol','solidityLean.runFunction','solidityLean.showCounterexample','solidityLean.showObligation','solidityLean.verifySymbol']);
     const contributed=editor.contributedCommands();assert.ok(contributed.every(name=>e.commands.has(name)),'every contributed command has a handler');
     e.commands.get('solidityLean.runFunction')();assert.match(notices.pop(),/not available in this build/);
     instance.emit('identity',{serverInfo:{version:'ready'}});instance.emit('identity',{serverInfo:{version:'again'}});

@@ -3,7 +3,8 @@ import Solidity.Tools.Run
 
 /-! Kernel-checked actual evaluator controls. Fixed Source statements use the
 closed recursive family; intrinsic programs use production elaboration and
-`Prog.runT`. SC2 still prevents Source push/pop controls and pairing. -/
+`Prog.runT` or the intrinsic statement evaluators. Source has no push/pop, so
+those intrinsic forms pair with a Source expression statement. -/
 namespace Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightCompose
 open Correctness.Lowering.Total.Pipeline.Simulation.StraightCompose
 
@@ -170,6 +171,88 @@ example : (Prog.runT State.exampleStore (sol[StandardExample]{ delete alice.age;
 /-- Deleting an absent array element fails. -/
 example : (Prog.runT State.exampleStore (sol[StandardExample]{ delete values[0]; })).isOk = false := by decide +kernel
 
+/-- The `values` storage array of `StandardExample`, empty in `exampleStore`. -/
+abbrev vals : SPath StandardExample [] (.array (.prim .uint)) := .loc (.root "values" rfl)
+/-- `1 / 0`, whose evaluation halts. -/
+abbrev divZero {Γ : Ctx} : Val StandardExample Γ .uint :=
+  .binop .div rfl rfl (.simple (.lit 1 rfl)) (.simple (.lit 0 rfl))
+/-- The halt of an intrinsic result, decidable where the result is not. -/
+def haltOf {α : Type} : TRes α → Option THalt | .error e => some e | .ok _ => none
+theorem of_haltOf {α : Type} {x : TRes α} {e : THalt} (h : haltOf x = some e) : x = .error e := by
+  cases x <;> cases h; rfl
+
+section Composed
+open Solidity.Source Solidity.Source.AssumptionV2
+variable {E : Env} (G : Glob E) (F : Fr) (st : St E)
+/-- The closed family's statement and expression callbacks at horizon `h`. -/
+abbrev ops (h : Nat) := (family G (Program.legacy G.prog) none h).statementCalls true
+abbrev ecalls (h : Nat) := (family G (Program.legacy G.prog) none h).expressionCalls F true []
+
+/-- Mixed: the Source statement succeeds, the intrinsic pop of an empty array fails. -/
+theorem pop_mixed :
+    ((StatementStep.old (R := []) (M := false) (k := .body) G F 8 0 none (ops G 8) [] []
+      (.expr (.bool true)) .nil).run (.nil, st)).1.isOk = true ∧
+    (TRun.pop vals State.exampleStore).isOk = false := by
+  apply pop_compose_total (R := []) (M := false) (k := .body) G F 8 0 none (ops G 8) [] []
+    .nil .nil st (.bool true) rfl State.exampleStore vals rfl
+    (fun s i => s.1.isOk = true ∧ i.isOk = false)
+  constructor <;> intro a b c hs hi
+  · cases hs
+  · cases hs
+  · exact ⟨rfl, rfl⟩
+  · change TRun.pop vals State.exampleStore = _ at hi
+    have h : (TRun.pop vals State.exampleStore).isOk = false := by decide +kernel
+    rw [hi] at h; cases h
+
+/-- Both fail, each with its own halt: Source times out, the intrinsic pop reverts. -/
+theorem pop_both_fail :
+    (StatementStep.old (R := []) (M := false) (k := .body) G F 8 0 none (ops G 0) [] []
+      (.expr (.bool true)) .nil).run (.nil, st) = (.error (.source .timeout), (.nil, st)) ∧
+    TRun.pop vals State.exampleStore = .error .revert :=
+  pop_fail (R := []) (M := false) (k := .body) G F 8 0 none (ops G 0) [] []
+    .nil .nil st (.bool true) rfl State.exampleStore vals rfl rfl
+    (of_haltOf (x := TRun.pop vals State.exampleStore) (by decide +kernel))
+
+/-- Local agreement (both succeed) carries the relation through `values.push();`. -/
+theorem push_both :
+    ((StatementStep.old (R := []) (M := false) (k := .body) G F 8 0 none (ops G 8) [] []
+      (.expr (.bool true)) .nil).run (.nil, st)).1.isOk = true ∧
+    (TRun.push vals none State.exampleStore).isOk = true := by
+  apply push_compose (R := []) (M := false) (k := .body) G F 8 0 none (ops G 8) [] []
+    .nil .nil st (.bool true) rfl State.exampleStore vals none rfl rfl
+    (fun s i => s.1.isOk = true ∧ i.isOk = true)
+  · exact trivial
+  · intro w after e hs _; cases hs
+  · intro v after o _ _; exact ⟨rfl, rfl⟩
+
+/-- `b = true` to a value local succeeds on both expression-level evaluators. -/
+theorem assign_both :
+    ((ExpressionStep.run G F 8 true (ecalls G F 8) [] (.assign (.local .here) (.bool true))).run
+      (.cons (.bool false) .nil, st)).1.isOk = true ∧
+    (TRun.assignLocal (Γ := [.val .bool]) .here (.simple (.bool true))
+      (State.exampleStore.push (t := .val .bool) false)).isOk = true := by
+  apply assignLocal_compose_total G F 8 true _ [] (.cons (.bool false) .nil, st)
+    (State.exampleStore.push (t := .val .bool) false) (.simple (.bool true)) rfl
+    (.local .here) (.bool true) rfl rfl .here (fun s i => s.1.isOk = true ∧ i.isOk = true)
+  constructor <;> intro a b c hs hi
+  · cases hs
+  · cases hs
+  · cases hi
+  · exact ⟨rfl, rfl⟩
+
+/-- Both fail with their own halts: Source times out, intrinsic `x = 1 / 0` reverts. -/
+theorem assign_both_fail :
+    (ExpressionStep.run G F 8 true (ecalls G F 0) [] (.assign (.local .here) (.bool true))).run
+      (.cons (.bool false) .nil, st) = (.error (.source .timeout), (.cons (.bool false) .nil, st)) ∧
+    TRun.assignLocal (Γ := [.val .uint]) .here divZero
+      (State.exampleStore.push (t := .val .uint) (PrimTy.dflt .uint)) = .error .revert :=
+  assignLocal_fail G F 8 true _ [] (.cons (.bool false) .nil, st)
+    (State.exampleStore.push (t := .val .uint) (PrimTy.dflt .uint)) divZero rfl
+    (.local .here) (.bool true) rfl rfl .here rfl
+    (of_haltOf (x := TRun.assignLocal (Γ := [.val .uint]) .here divZero
+      (State.exampleStore.push (t := .val .uint) (PrimTy.dflt .uint))) (by decide +kernel))
+end Composed
+
 #print axioms declVar_compose_total
 #print axioms declVar_compose
 #print axioms declInit_compose_total
@@ -187,4 +270,28 @@ example : (Prog.runT State.exampleStore (sol[StandardExample]{ Person storage p 
 #print axioms storageInit_compose
 #print axioms delete_compose_total
 #print axioms delete_compose
+/-! Every new form: its pair, agreement, paired lemmas and compositions (standard axioms only). -/
+open Correctness.Lowering.Total.Pipeline.Simulation
+#check @StraightCompose.pushFrom #check @StraightCompose.pushOpAssignFrom
+#check @StraightCompose.pushIncDecFrom #check @StraightCompose.popFrom
+#print axioms StraightCompose.push #check @PushAgree
+#print axioms push_fail #print axioms push_ok #print axioms push_compose_total #print axioms push_compose
+#print axioms StraightCompose.pushOpAssign #check @PushOpAssignAgree
+#print axioms pushOpAssign_fail #print axioms pushOpAssign_ok #print axioms pushOpAssign_compose_total #print axioms pushOpAssign_compose
+#print axioms StraightCompose.pushIncDec #check @PushIncDecAgree
+#print axioms pushIncDec_fail #print axioms pushIncDec_ok #print axioms pushIncDec_compose_total #print axioms pushIncDec_compose
+#print axioms StraightCompose.pop #check @PopAgree
+#print axioms pop_fail #print axioms pop_ok #print axioms pop_compose_total #print axioms pop_compose
+#print axioms StraightCompose.assignLocalPush #check @AssignLocalPushAgree
+#print axioms assignLocalPush_fail #print axioms assignLocalPush_ok #print axioms assignLocalPush_compose_total #print axioms assignLocalPush_compose
+#print axioms StraightCompose.rebind #check @RebindAgree
+#print axioms rebind_fail #print axioms rebind_ok #print axioms rebind_compose_total #print axioms rebind_compose
+#print axioms StraightCompose.declPush #check @DeclPushAgree
+#print axioms declPush_fail #print axioms declPush_ok #print axioms declPush_compose_total #print axioms declPush_compose
+#print axioms StraightCompose.assignLocal #check @AssignLocalAgree
+#print axioms assignLocal_fail #print axioms assignLocal_ok #print axioms assignLocal_compose_total #print axioms assignLocal_compose
+#print axioms StraightCompose.assignStorage #check @AssignStorageAgree
+#print axioms assignStorage_fail #print axioms assignStorage_ok #print axioms assignStorage_compose_total #print axioms assignStorage_compose
+#print axioms StraightCompose.compound #check @CompoundAgree
+#print axioms compound_fail #print axioms compound_ok #print axioms compound_compose_total #print axioms compound_compose
 end Solidity.Examples.Lowering.Total.Pipeline.Simulation.StraightCompose

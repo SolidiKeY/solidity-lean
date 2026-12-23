@@ -1,7 +1,7 @@
 import Solidity.Tools.Goal
 import Solidity.Hashes
 
-/-! The goal-pin vocabulary `GoalPinSpec`, moved out of `Goals/Plan.lean`. -/
+/-! Goal-pin vocabulary. -/
 
 namespace Solidity.Goals
 
@@ -34,10 +34,9 @@ def finishLeaves : Expr → Option (List Lean.Name)
   | .mdata _ e => finishLeaves e
   | _ => none
 
-/-- Coverage from the current environment, using the roadmap classifier itself.
-The aggregate itself is included so its component occurrences are pinned. The
-integration command must load the complete goal registry after the proof is
-available; this operation does not establish import completeness. -/
+/-- Current-environment coverage uses the roadmap classifier and includes the aggregate
+to pin component occurrences. After the proof is available, integration must load
+the complete goal registry; this operation does not establish import completeness. -/
 def required : MetaM (Except CoverageError (List Lean.Name)) :=
   tryCatchRuntimeEx (do
     let env ← getEnv
@@ -57,13 +56,11 @@ def required : MetaM (Except CoverageError (List Lean.Name)) :=
     let proved := rs.toList.filterMap fun (e, s) => if s == .proved then some e.decl else none
     return .ok (entry.decl :: components ++ proved).eraseDups) fun _ => pure (.error .statusFailed)
 
-/-! Canonical unfolding nodes retain the source application, including the fully
-qualified declaration identity, universe arguments and term arguments. The
-unfolding spine retains the literal constant head and independently normalized
-arguments, without unfolding that head again. Data bodies remain folded.
-Encoding removes metadata and binder names, and retains binder annotations and
-universe syntax. Encoding alone does not validate
-source declarations, typing or the unfolding relation. -/
+/-! Canonical unfolding nodes retain the source application: fully qualified declaration
+identity, universe arguments and term arguments. The unfolding spine retains the literal
+constant head and independently normalized arguments, without unfolding that head again.
+Data bodies remain folded. Encoding erases metadata and binder names, retaining binder annotations
+and universe syntax; alone it does not validate source declarations, typing or unfolding. -/
 inductive Canonical where
   | bvar (index : Nat)
   | sort (level : Lean.Level)
@@ -272,13 +269,7 @@ def Unique (pins : List Pin) : Prop := (pins.map Pin.goal).Nodup
 def Covers (requiredNames : List Lean.Name) (pins : List Pin) : Prop :=
   ∀ n ∈ requiredNames, ∃ p ∈ pins, p.goal = n
 
-/-! Operational acceptance remains an integration obligation: stale or mismatched
-pins must fail elaboration; an isolated weakening of `CompilerEndpointWith` must
-be rejected without editing production endpoint files; and a compiling added
-`Compilation` branch passes only when canonical `Input` is unchanged, otherwise
-requiring a recorded decision and pin update. CI must reject pin-file edits without
-a `Goal-Change: H<n>` trailer bound to a recorded decision. These checks are not
-established by the Lean specification alone. -/
+/-! `GoalPinsSpec.lean` specifies operational acceptance; Lean alone does not establish it. -/
 
 end GoalPinSpec
 

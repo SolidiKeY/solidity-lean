@@ -1,4 +1,4 @@
-import Solidity.Yul.Views.DynamicAccess
+import Solidity.Yul.Views.DynamicSeparation
 
 namespace Solidity.Yul.Views.Controls
 

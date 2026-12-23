@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Patterns/CommitReveal.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "489d00a6423cd86569d760c4b9070a53fc983b93e63659017156ae741dad6aa4",
         "fixture": "fixtures/Patterns/CommitReveal.sol",
         "fixtureSha256": "04aaaeed3bf85894947869db11fe2d88976f851da5b60fad18cc94ce597064fd"
@@ -200,7 +200,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Patterns/RateLimiter.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "094d586afcf88ff4d71f0bdc70f350cccb2694927f5d3be884ada6a07eb1f4d7",
         "fixture": "fixtures/Patterns/RateLimiter.sol",
         "fixtureSha256": "311cf5aa945dfc323d11d21f7861a2e1b3198cce5b829a112269c68fcbe59060"
@@ -395,7 +395,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Patterns/TwoStepOwnership.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "d340ab400f6d3c85ebb0fec3446d8fdc2c943fc36ccd8a2312dfeee00a8bd9ad",
         "fixture": "fixtures/Patterns/TwoStepOwnership.sol",
         "fixtureSha256": "833dae12d581346cbfae67ba146e8ee99e34f7fd05ca359a5cb24cd198ae2f10"

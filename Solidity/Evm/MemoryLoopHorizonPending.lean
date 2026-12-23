@@ -1,10 +1,6 @@
 import Solidity.Evm.MemoryLoopFiniteHorizon
 
-/-! Actual pending target observations expose the corresponding counted source
-prefix and its complete represented physical-state facts. This consumes the
-published relation and finite transport; no target/source agreement is assumed
-as an output field, and a pending prefix is not classified as completion or
-divergence. Exact accumulated allocation cost and base growth are retained. -/
+/-! An actual pending target yields a counted source prefix with exact cost, base growth and allocator provenance. Pending is distinct from completion and divergence. -/
 namespace Solidity.Evm.Memory
 variable {C : Contract} {Γ Δ : Ctx}
 

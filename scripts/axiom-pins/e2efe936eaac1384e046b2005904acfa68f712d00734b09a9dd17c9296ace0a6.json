@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Goals/WordLevel.lean:Solidity.WordLevel.pipeline_correct": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

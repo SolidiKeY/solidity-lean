@@ -1,10 +1,8 @@
 import Solidity.Evm.Machine
 
-/-! G36.01 target selector over the existing EVM instruction semantics.
-No new AST or source evaluator is introduced. The post-condition machine is
-explicit: a condition prefix may have effects. G24 must separately supply the
-actual condition/body compilation and representation facts at that machine.
-Nonzero body skips are preserved, never silently interpreted as source return.
+/-! Target selector over the EVM instruction semantics. A condition prefix
+may have effects; callers supply the condition/body compilation and
+representation facts at the post-condition machine. Nonzero body skips are preserved, never silently interpreted as source return.
 -/
 namespace Solidity.Backend.StructuredFlow.Branch
 open Solidity.Evm
@@ -15,7 +13,7 @@ def emit (condition left right : List Instr) : List Instr :=
     (left ++ ([.jump right.length] ++ right)))
 
 /-- False selects the entire right outcome, including an escaping skip.
-The skipped left arm cannot affect any field of the actual machine. -/
+-/
 theorem false_run {condition left right : List Instr} {initial post : Machine}
     (test : run condition initial = .ok (post.push (.val (bword false))) 0) :
     run (emit condition left right) initial = run right post := by
@@ -25,8 +23,7 @@ theorem false_run {condition left right : List Instr} {initial post : Machine}
     exec_skip_append]
   rfl
 
-/-- True executes the actual left code and retains its precise pending skip.
-This law makes the continuation boundary visible to abrupt-control clients. -/
+/-- True executes the left code and retains its pending skip. -/
 theorem true_run {condition left right : List Instr} {initial post : Machine}
     (test : run condition initial = .ok (post.push (.val (bword true))) 0) :
     run (emit condition left right) initial =
@@ -37,8 +34,7 @@ theorem true_run {condition left right : List Instr} {initial post : Machine}
   rw [exec_append]
   rfl
 
-/-- Normally completing left code skips the entire right arm. The exact
-returned machine retains every frame/world/stack fact supplied by G24. -/
+/-- Normally completing left code skips the entire right arm. -/
 theorem true_success {condition left right : List Instr} {initial post final : Machine}
     (test : run condition initial = .ok (post.push (.val (bword true))) 0)
     (body : run left post = .ok final 0) :

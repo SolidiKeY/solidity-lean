@@ -86,6 +86,10 @@ goal's update level and reads what it adds there: nothing to port.
 | `functionFrameEmpty` | `functionBodyExpand`, `internalCallExpand` | merged | a call's body is a frame closed over its parameters and returns (`Stmt.call`, `Syntax/Scoped.lean`); the expansion's premise (`Premise.inline`) drops the frame under the return variables it exports once the body is done, which is `function-frame{} ⇝` with nothing printed (the frame's end is a `Thin`, `Calculus/Delab.lean`).  Claimed since the intrinsic refactor; the SolKey reader excuses the row, the pairing being one its shapes cannot see (decision 74) |
 | — | `LeanTaclet.functionCallArgCapture` | Lean only | `unfoldArgument`, which solkey's `docs/net.md` lists as missing: the leftmost non-simple argument is captured into a fresh `se` first, so that `Stmt.step` has one rule per call |
 | — | `LeanTaclet.internalCallSummary` | Lean only | KeY's contract-based method call (`methodCall` with an operation contract) with the contract derived, not written, which solkey's strategy does not run (it inlines, `internalCallExpand`): a call of one value assigned to a value local (`y = f(a);`, `T y = f(a);`), its arguments simple, whose callee calls and has a summary is one update, `⟨[ y = f(args); ]⟩ ⇝ { y := R(args) } ⟨[ ]⟩`. The summary `R` is the callee's body run symbolically once, in its own frame (`Prog.sym`, `CallRet.sumOf`, `Calculus/CallSummary.lean`): value declarations and assignments, blocks, and calls of the same kind, each read through its callee's summary at its arguments; a term that may revert stays owed by its local until a term that always reads it takes it over, so the update fails exactly where the call reverts. Gated (`Tm.sumGate`): the summary reads value locals only, pushes nothing and is smaller than `16 * body.size + 16`, so `Stmt.step_tmSize_le` still holds. `internalCallExpand` carries the converse side condition (`CallRet.summary? … = none`), so a call has one rule. Sound by `Premise.sound_callSummary` (`Calculus/SoundSummary.lean`: `Prog.sym_sound`, `CallRet.summary_agrees`); `docs/automation.md`, M6 |
+| — | `SpecTaclet.predUnfold`, `Form.unfoldAt?` (`Calculus/SpecPredicates/Rewrites.lean`) | Lean only | `P(as) ⇝ body[as]`, one step, at any position; Dafny's `reveal`; the shape is KeY's rewrite taclet for an observer's definition |
+| — | `SpecTaclet.predFold`, `Form.foldAt?` | Lean only | `body[as] ⇝ P(as)` |
+| — | `SpecTaclet.lemmaRewrite` | Lean only | `l[as] ⇝ r[as]` for a proved `l ↔ r`, at arguments that return in every state |
+| — | `SpecPred.useLemma` (`Calculus/SpecPredicates/Lemmas.lean`) | Lean only | the branches of KeY's `useOperationContract` for a lemma without a program: Returns (the arguments), Pre, Post |
 | `expand_function_body` parameter declarations | `Args.snocStorage`, `Args.snocMemory`, `Args.declsThen` | same | reference formals retain their data location: storage paths bind aliases, memory paths bind identities, without allocation. The source elaborator's ordered preparation (`hoistCallArgs`) is Lean-only normalization; it emits ordinary reference declarations and storage-to-memory copy statements before the call. Pure value/path evaluations return or revert (`Semantics/RevertOnly.lean`), which justifies primitive capture past an earlier reference without changing failure priority. The SolKey program-rule fragment checks every argument's `keyValues`, including reference indices; the verified EVM fragment currently excludes reference arguments. |
 | `emptyModality` | `Proves.empty` (also `Proves.emptyModality`) | ⊢ rule | `⟨[ ]⟩ φ ⇝ φ` under either modality, as KeY's `#allmodal`; the proof tree prints the step under this name (`Calculus/ProofTree.lean`) |
 | `impRight` (`propRule.key`) | `Proves.intro` (also `Proves.impRight`) | ⊢ rule | `⟹ a → φ` becomes `a ⟹ φ` |
@@ -468,7 +472,51 @@ does not claim coverage of the wider upstream syntax.
 |---|---|---|---|
 | `useContract_g` (planned: one per specified function, behind `functionTreatment:contract`; not at the pin) | `useContract` (`Calculus/FunContract.lean`) | ⊢ rule | a derived theorem, sound from the typed run (`useContract_of_valid`, from `FunContract.ofValid`), not a `Taclet`. Goals "pre" `[ params := args ] requires` and "post" `[ params := args ] {old := storage ‖ oldNet := net} {havoc} ∀ T r. (ensures → [ res = r; ..ω ] φ)`, `{havoc}` for a `nonpayable` callee only (`Fml.anonC`; `pure`/`view` by `Prog.within`). Box only |
 | the obligation `requires -> [g(args)@C] ensures` (planned) | `FunContract.obligation` (the formula), `FunContract.ofValid` (a contract from its proof) | — | over the callee's block `T r; body`, the parameters free; `ensures ∧ typed(r)` (KeY's `inUInt(result)`) |
+| `useOperationContract` with `measured_by` (KeY's Java calculus) | `RecGroup.Measured`, `RecGroup.Measured.contract` (`Calculus/TotalRecursion/`) | Lean only | total contract of a (mutually) recursive call: a frame uses its callees' contracts only at a lexicographically smaller measure; the use rule adds `weight < D`, the measure under the frames left. The run is `.ok`, never exhausted (`TotalRecursion.recursive_decreases`), where the diamond alone accepts exhaustion |
 | `SpecCompiler.visitAdd`, `visitMul` (`+`, `-`, `*` as KeY's on `int`; `/`, `%` as `div`, `mod`, `intHeader.key`, `intDiv.key`) | `Calculus/SurfaceSpec.lean` (a clause's arithmetic at its operands' Solidity type, checked) | deviation | SolKey reads a clause's arithmetic over unbounded KeY `int` (a `uint` parameter's quantifier range, `SpecCompiler.range`, is `>= 0` with no upper bound); Lean reads it as checked `uint256`/`int256` (but beside `net(a)`): an overflowing term halts, and a relation or an `==` with one halting side is false. Where no intermediate of a clause leaves its type's range, the readings agree on `+`, `-`, `*` and on `/`, `%` of nonnegative operands with a nonzero divisor; where one does, they can differ (the witnesses) or still agree (the control). They also differ without overflow on signed `/`, `%` (Lean truncates, `Int.tdiv`/`Int.tmod`; KeY's `div`/`mod` are Euclidean: `-7 / 2` is `-3` against `-4`) and on a zero divisor (Lean halts; KeY's `div(a, 0)` is unspecified). Witnesses: OpenZeppelin's `ceilDiv` (`r * b >= a` at `a = 2²⁵⁶ - 1`, `b = 2`) and `average` (`r == (a + b) / 2` at `a = b = 2²⁵⁶ - 1`), refuted under Lean's reading and true under SolKey's; control `tryAdd`, proved here and true for every argument over `Int` (`Examples/Tactics/SpecArithReading.lean`, `docs/solc-alignment.md`). Not repaired: changing the reading is a semantic change |
+
+## Labelled old states
+
+| KeY | Lean | Status | Note |
+|---|---|---|---|
+| `emptyModality` | `LabelledOld.Derives.emptyModality` | Lean only | end of a labelled program: the postcondition, its labels resolved |
+| — | `LabelledOld.Derives.labelCode` | Lean only | `[ P ω ] φ ⇝ [ P ][ ω ] φ`, `P` without marks |
+| — | `LabelledOld.Derives.labelCapture` | Lean only | `[ label L: ω ] φ ⇝ {old@L := storage ‖ oldNet@L := net} [ ω ] φ`, `L` not in scope; solkey's entry update `{old := storage ‖ oldNet := net}` (`snapOld`), at any label |
+| — | `LabelledOld.Derives.labelAssert` | Lean only | `[ assert A; ω ] φ ⇝ A ∧ (A → [ ω ] φ)`, a ghost assertion over the labels in scope |
+| `ifElseSplit` | `LabelledOld.Derives.ifElseSplit` | Lean only | the taclet's two goals; a label of a branch is out of scope after it |
+| `whileInvariantBox` | `LabelledOld.Derives.whileInvariantBox` | Lean only | `I ∧ {anon(P)} (I → (c → [ P ] I) ∧ (¬c → [ ω ] φ))`, `I` a claim over the labels in scope; box only, no break flag |
+
+## Ghost state
+
+| KeY | Lean | Status | Note |
+|---|---|---|---|
+| `SetStatementRule`, `assignment` | `GhostTaclet.ghostAssignment` | Lean only | `⟨[ ghost x := e; P ]⟩ φ ⇝ {x := e} ⟨[ P ]⟩ φ` |
+| `variableDeclarationGhostAssign`, `variableDeclarationGhost`, `assignment` | `GhostTaclet.ghostVariableDeclaration` | Lean only | one step; without `e` the default of the type, where KeY leaves it unknown |
+| — | `GhostTaclet.ghostErasure` | Lean only | `⟨[ P ]⟩ φ ⇝ ⟨[ erase P ]⟩ φ`, `φ` without ghost variables |
+| — | `GhostTaclet.ghostSequence` | Lean only | a runtime statement split from the program after it |
+| `emptyModality` | `GhostTaclet.ghostEmptyModality` | Lean only | on ghost formulas |
+| `simplifyUpdate1` | `GhostTaclet.ghostUpdateDrop`, `ghostDeclDrop` | Lean only | only before a statement of the runtime state |
+| `applyOnRigidFormula`, `applyOnRigidTerm`, `applyOnPV` | `GhostTaclet.ghostUpdateEq`, `ghostUpdateLe`, `ghostDeclEq`, `ghostDeclLe` | Lean only | substitution to the variables in one step |
+| `applyOnRigidFormula` | `GhostTaclet.ghostUpdateNot`, `ghostUpdateAnd`, `ghostUpdateImp`, `ghostDeclNot`, `ghostDeclAnd`, `ghostDeclImp` | Lean only | through a connective |
+
+## Specification collections
+
+`Calculus/SpecCollections/`: rewrites of the terms `dl{cterm …}` and the formulas
+`dl{cfml …}`, for specifications only.  SolKey's Solidity rules have no counterpart; the
+KeY names are those of its own theories at solkey `5d04e53`, here
+`wdSeqRules.key`, `wdLocSetRules.key` and, for the operator `L`, `wdFormulaRules.key`.
+
+| KeY | Lean (`Solidity.SpecCollections`) | Status | Note |
+|---|---|---|---|
+| `wd_Seq_Length`, `wd_Seq_Singleton` | `wdUnary` | Lean only | one rule for every unary symbol |
+| `wd_Seq_Concat`, `wd_LocSet_Union`, `wd_LocSet_Intersect`, `wd_LocSet_Diff`, `wd_LocSet_Pred_Subset` | `wdBinary` | Lean only | one rule for every binary symbol but the two lookups |
+| `wd_Seq_Get` | `wdSeqGet` | Lean only | the same conjuncts |
+| `wd_Seq_Sub` | `wdSeqSub` | Lean only | without `wd` of the arguments, which the comparisons imply |
+| `wd_Seq_Def` | `wdImage` | Lean only | over the elements of a collection, not a range of integers |
+| `wd_Logical_Op_Cond_Expr` | `wdIte` | Lean only | the same conjuncts |
+| `wd_Logical_Quant_All` | `wdAll` | Lean only | bounded by a collection, which must be defined |
+| — | `wdSeqUpd`, `wdMsetUpd`, `wdMapUpdate`, `wdMapGet` | Lean only | KeY has no `wd` rule for these symbols; an index off the sequence, a negative multiplicity and a key off the domain are undefined |
+| — | `wdFilter`, `wdMapForeach` | Lean only | the condition or the body at each element of the domain |
 
 ## Update algebra (`updateRules.key`)
 
@@ -498,6 +546,7 @@ position (`Calculus/UpdRuleScoped.lean`, "What the scope changes").
 | `applyOnRigidFormula` | `UpdRuleS.applyOnRigid` (`Fml.substU`); + through `∧`, `→`, `¬` (`FmlRw.applyOnRigid`, `Calculus/RewriteScoped.lean`) | done | one direction (`UpdRuleS.sound`), for an update that cannot halt (`Upd.totalB`) or under the box.  On a scoped line: `FmlRw.applyOnRigid`, one direction, for an update that cannot halt (`Upd.totalS`: locals, and storage writes and deletes at a root or a member of one of values that cannot halt, `Tm.totalW` — KeY's updates never halt, a Lean one only where a path checks an index) or under the box; the first-order parts applied (`Fml.substU`), the update kept in front of the rest (`Fml.pushS`); through the scope ends under it, merged in first (`FmlRw.applyOnRigidPops`, `Fml.absorbPops`), so `{U}{pop} true` is `true`.  Past the program every rewrite reads through the premises a line begins with (`FmlRw.inPath`: an obligation's `wt(storage) → ψ` rewrites `ψ`) |
 | `applyOnRigidFormula`, under the box | `Proves.applyOnRigidBox`; `sol_apply_upd` | done | one direction, **no totality premise**: the last update of the context is applied to a first-order goal and dropped (`Fml.substU`, `Tm.denote_substH`), for a goal reading no global part the update writes; a halting box update proves what follows; derived from `Proves.closeHolds`.  On a chain's scoped line while the program is open, `~[applyOnRigidBox]~>` is `FmlRw.applyOnRigid`: under the box any update, under the diamond or `m` one that cannot halt (proposal 105); `~[applyStorageBox]~>` is `FmlRw.applyStorageBox`, the box's only and an update of the storage and locals only (`Fml.pushStAt`, `Upd.stOnly`) |
 | `applyOnRigidFormula` on a lone storage write, a chain's line past the program | `FmlRw.applyStorageBoxP` (`Calculus/RewritePast.lean`) | done (W9.4), box only | `{storage := S}_□ φ ⇝ φ[S/storage]` for a first-order `φ` (`Fml.substSt`, the storage merge's `Tm.substP`) |
+| `applyOnRigidFormula`, on closed predicate calls | `SpecPred.applyOnPred` (`Calculus/SpecPredicates/Lemmas.lean`) | done, box only | one direction: `{U} φ` from `φ[U]`, `U` an update of the storage and the locals; the calls stay closed |
 | — (`delAtExpand`, a chain's line past the program) | `FmlRw.expandPast .delAt` (`Calculus/ExpandLaws.lean`) | Lean only | `delAt(s, p) ⇝ save(…save(s, p.l₁, 0)…, p.lₙ, 0)` over the leaves of a type `Ty.expandable` accepts (finite shape, 1–64 words); exact (`Tm.eval_delAtLeaves`, from `Storage.delete_expand`), under either modality (`holds_upd_expand_iff`); a link only, never tried by `~=>` |
 | — (`copyExpand`, idem) | `FmlRw.expandPast .copy` | Lean only | `save(s, p, find(s, q)) ⇝ save(…save(s, p.l₁, select(s, q.l₁))…)`, the words read in `s` (`Tm.eval_copyLeaves`, from `Storage.write_find_expand`); at a type that is no word |
 | — (`pushExpand`, idem) | `FmlRw.expandPast .push` | Lean only | `push(s, p, x) ⇝ save(pushSlot(s, p), p[p.length]@s, x)` for an array of words (`Tm.eval_pushWord`, from `Storage.push_prim`); out of gas alike at a full array (`Tm.exhB_pushWord`) |
@@ -739,6 +788,26 @@ counterexample point when `z < k`. A typed shape certificate and
 `Fml.holds_kintTwoAnchor` prove equivalence at every state and polarity.
 No term/formula syntax or printer is added. Other shapes, including
 symbolic multiplication, are not admitted by this preparation.
+
+### Mapping sums (Lean-only, after KeY's `\bsum`)
+
+SolKey's Solidity rules (pin `41aa6f4ec0`) have no sum over a mapping; these
+rows follow KeY's `\bsum` taclets and are **Lean-only**, excluded from the
+SolKey fragment. The sum is a spec-level term over intrinsic storage, no ghost
+state: `MapSlot.sum` (`Calculus/Sum/Spec.lean`) reads every `uint` key below
+`2^256` (the whole intrinsic key domain, missing entries read as the default)
+and extends by zero beyond it, so the bound is the fixed word range rather than
+a finite support set. Formulas are `Formula` (`Calculus/Sum/Formula.lean`),
+printed as `dl{ bsum m ; p }`, `dl{ committed P ; φ }`, `dl{ sumRule φ ⇝ ψ }`.
+
+| KeY taclet | Lean | Status | Notes |
+|---|---|---|---|
+| `bsum_empty` | `bsum_empty` (`Calculus/Sum/Update.lean`) | Lean-only | `bsum f 0 = 0` |
+| `bsum_induct_upper` | `bsum_step` | Lean-only | `bsum f (n+1) = bsum f n + f n` |
+| none (sum over a mapping write) | `MapSlot.sum_save`, `sumSave` (`Calculus/Sum/Formula.lean`) | Lean-only | after `m[k] := v`, `sum = sum - m[k] + v`; one summand changes (`bsum_replace`), the others frame (`read_frame`) |
+| none (frame) | `MapSlot.frame` | Lean-only | a save to another root keeps the sum |
+| none (initial storage) | `MapSlot.initial` | Lean-only | the sum of the default storage is `0` |
+| none (contract invariant) | `sumInvariant` | Lean-only | `dl{ sumRule dl{ bsum m ; p } ⇝ dl{ committed P ; dl{ bsum m ; p } } }` for every state iff `Keeps (equals m p) P`; the call is then split by the continuation rules `keeps`, `seq`, `decl`, `localWrite`, `branch`, `invoke`, `done` (`Calculus/Sum/Rules.lean`) |
 
 ### The update vocabulary (`Solidity/Update.lean`)
 

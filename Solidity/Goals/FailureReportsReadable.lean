@@ -2,10 +2,9 @@ import Solidity.Tools.Goal
 
 /-! `failureReportsReadable` (`ag3-failure-reports`) checks a committed snapshot.
 
-This table pairs `scripts/verify.test.mjs`'s `verify` fixture rows with their
-`scripts/verify-report.mjs` reports. The test fails if the builder prints a
-different table, but no gate runs it by default; the snapshot claim applies to
-the builder only as far as that test is run. -/
+The table pairs `scripts/verify.test.mjs` fixture rows with
+`scripts/verify-report.mjs` reports. The test compares the builder output but
+no default gate runs it, so the builder binding depends on running that test. -/
 
 namespace Solidity.Goals.FailureReports
 

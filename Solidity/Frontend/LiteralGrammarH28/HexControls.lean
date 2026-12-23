@@ -5,8 +5,7 @@ import Solidity.Frontend.LiteralGrammarH28.HexEncoding
 Rows are enumerated independently from the decoder recursion: empty; every
 pair digit category and case; adjacent and separated groups; odd counts;
 leading/trailing/doubled/intra-pair separators; invalid first/second digits
-in adjacent and separated groups; and whitespace. These finite controls
-supplement the universal proofs; they are not completeness by sampling.
+in adjacent and separated groups; and whitespace.
 -/
 namespace Solidity.Frontend.LiteralGrammarH28
 open Solidity.Source Solidity.Frontend.Checked

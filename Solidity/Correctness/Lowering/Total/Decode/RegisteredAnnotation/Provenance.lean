@@ -1351,4 +1351,93 @@ theorem annotateSlots_eq_iff {Γ s τs} (slots : Source.TypedSlots Γ s τs)
   · intro same
     exact annotateSlots_modes_of_eq slots ambient left right (congrArg AnnotatedExpr.Args.mode same)
   · exact annotateSlots_modes_congr slots ambient left right
+
+section NormalizeModes
+open SuccessfulExpr.Normalize (orderNamedStep orderNamedFuel descend)
+/-- The actual named-ordering callback never changes a root's wrapping flag. -/
+theorem rootMode_orderNamedStep {funs e root} (ambient : Bool)
+    (step : orderNamedStep funs e = .ok root) : rootMode ambient root = rootMode ambient e := by
+  cases e <;> simp only [orderNamedStep] at step <;> (repeat' split at step) <;>
+    first | (cases step; rfl) | (simp [bind, Except.bind, pure, Except.pure] at step) | skip
+/-- Off named roots the callback keeps every original child, in order, including a modular rewrite. -/
+theorem children_orderNamedStep {funs e root} (notNamed : ∀ f ns as, e ≠ .named f ns as)
+    (step : orderNamedStep funs e = .ok root) : children root = children e := by
+  cases e <;> simp only [orderNamedStep] at step <;> (repeat' split at step) <;>
+    first | (cases step; rfl) | (simp [bind, Except.bind, pure, Except.pure] at step) | skip
+  all_goals first | exact absurd rfl (notNamed _ _ _) | (cases step; simp_all [children, RawExpr.parts])
+/-- Producer descent keeps the root flag and runs the actual callback on each child in order. -/
+theorem descend_children {H root out} (ambient : Bool) (run : descend H root = .ok out) :
+    rootMode ambient out = rootMode ambient root ∧ (children root).mapM H = .ok (children out) := by
+  cases root <;> simp only [descend, bind, Except.bind, pure, Except.pure] at run <;>
+    (repeat' split at run) <;> cases run <;>
+    simp_all [children, RawExpr.parts, rootMode, List.mapM_cons, bind, Except.bind, pure, Except.pure]
+/-- No named call anywhere, including inside registered data arguments. This also excludes
+unresolved named nodes, which the producer leaves in place. -/
+def namedFree (e : RawExpr) : Bool :=
+  (match e with | .named .. => false | _ => true) && (children e).attach.all fun c => namedFree c.1
+termination_by sizeOf e
+decreasing_by exact RawExpr.measure_sizeOf.part e _ c.2
+theorem namedFree_root {e} (free : namedFree e = true) : ∀ f ns as, e ≠ .named f ns as := by
+  rintro f ns as rfl; rw [namedFree] at free; simp at free
+theorem namedFree_child {e c} (free : namedFree e = true) (mem : c ∈ children e) :
+    namedFree c = true := by
+  rw [namedFree.eq_def, Bool.and_eq_true, List.all_eq_true] at free
+  exact free.2 ⟨c, mem⟩ (List.mem_attach _ _)
+/-- A successful `Except` traversal relates each input to the output at the same index. -/
+theorem mapM_ok_getElem {α β ε} {g : α → Except ε β} : ∀ {xs : List α} {ys : List β},
+    xs.mapM g = .ok ys →
+      ys.length = xs.length ∧ ∀ i (hx : i < xs.length) (hy : i < ys.length), g xs[i] = .ok ys[i]
+  | [], ys, run => by
+    simp only [List.mapM_nil, pure, Except.pure, Except.ok.injEq] at run; subst run; simp
+  | x :: xs, ys, run => by
+    simp only [List.mapM_cons, bind, Except.bind, pure, Except.pure] at run
+    split at run; · cases run
+    rename_i y hx; split at run; · cases run
+    rename_i zs hxs; cases run
+    obtain ⟨len, each⟩ := mapM_ok_getElem hxs
+    refine ⟨by simp [len], fun i hi hj => ?_⟩
+    cases i with
+    | zero => exact hx
+    | succ i => exact each i (by simpa using hi) (by simpa using hj)
+/-- At any fuel, the actual named-ordering producer keeps the complete syntax-derived
+mode tree of a named-free input: every original path keeps its flag, and no path
+appears or disappears. Open for composition: recursive transport through named
+nodes at any depth, combining root selection (`named_selected_subtrees`) with this. -/
+theorem orderNamed_fromRaw_at {funs} (ambient : Bool) : ∀ (n : Nat) {e out : RawExpr},
+    namedFree e = true → RawExpr.mapMFuel (orderNamedStep funs) n e = .ok out → ∀ path,
+      ((Tree.fromRaw ambient out).at path).map (·.2.checked) =
+        ((Tree.fromRaw ambient e).at path).map (·.2.checked)
+  | 0, _, _, _, run, _ => by cases run
+  | n + 1, e, out, free, run, path => by
+    have unfold : RawExpr.mapMFuel (orderNamedStep funs) (n + 1) e =
+        (orderNamedStep funs e >>= descend (RawExpr.mapMFuel (orderNamedStep funs) n)) := rfl
+    rw [unfold] at run
+    cases step : orderNamedStep funs e with
+    | error _ => simp [step, bind, Except.bind] at run
+    | ok root =>
+      simp only [step, bind, Except.bind] at run
+      obtain ⟨flag, kids⟩ := descend_children ambient run
+      rw [children_orderNamedStep (namedFree_root free) step] at kids
+      obtain ⟨len, each⟩ := mapM_ok_getElem kids
+      cases path with
+      | nil =>
+        simp only [Tree.at, Option.map_some, Tree.checked_fromRaw, flag,
+          rootMode_orderNamedStep ambient step]
+      | cons i rest =>
+        by_cases hi : i < (children e).length
+        · have hi' : i < (children out).length := len ▸ hi
+          rw [Tree.fromRaw_at_child ambient (List.getElem?_eq_getElem hi'),
+            Tree.fromRaw_at_child ambient (List.getElem?_eq_getElem hi)]
+          exact orderNamed_fromRaw_at ambient n (namedFree_child free (List.getElem_mem hi))
+            (each i hi hi') rest
+        · have hi' : ¬ i < (children out).length := len ▸ hi
+          simp only [Tree.at, hi, hi', dite_false]
+/-- The actual normalizer's output has exactly the input's syntax-derived mode. -/
+theorem orderNamed_fromRaw_mode {funs e out} (ambient fallback : Bool)
+    (free : namedFree e = true) (run : e.orderNamed funs = .ok out) :
+    (Tree.fromRaw ambient out).mode fallback = (Tree.fromRaw ambient e).mode fallback := by
+  funext path
+  simp only [Tree.mode]
+  rw [orderNamed_fromRaw_at ambient _ free run path]
+end NormalizeModes
 end Solidity.Correctness.Lowering.Total.Decode.RegisteredAnnotation

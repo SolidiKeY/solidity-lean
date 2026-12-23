@@ -1,0 +1,1 @@
+| `Correctness/Frontend/ValidatorsExercised/Reader.lean` | `readerChecks`: a successful `readContract` returns the requested name and a record whose readable bodies have no scope diagnostic and a recorded declaration, whose recorded declarations are in `sourceDecls`, and whose initializer gap keeps `members` and refuses the constructor body (the `ReaderChecks` conjunct). |

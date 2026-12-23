@@ -490,6 +490,36 @@ theorem break_duplicate_guard_threading [FreshNames] (alias : String) (sc : Elab
   have fresh := receipt.2.2.2.2.2.2.2 [.brk, .brk, .ret] .cnt
   exact (fresh rfl).1
 
+/-- After a real break body, the complete ordered guard allocates continue fresh,
+reuses the body break, keeps an arbitrary held return spelling and revisits continue. -/
+theorem mixed_guard_order_threading [FreshNames] (alias : String) (sc : ElabScope) (locals : ECtx)
+    (memo : CallMemo) (extra : List String) (start : Nat) :
+    let names := Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals
+    let n := ValuesV2.nextIndex names start
+    let outer : LoopFlags := { ret := some alias, inLoop := true }
+    let b := FreshNames.name "brk" n
+    let c := FreshNames.name "cnt" (n + 1)
+    let bodyfl : LoopFlags := { brk := some b, ret := some alias, inLoop := true }
+    let final : LoopFlags := { brk := some b, cnt := some c, ret := some alias, inLoop := true }
+    ((((do let _ ← lowerList none [.brk]
+           [.cnt, .brk, .ret, .cnt].mapM fun k =>
+             do pure (RawExpr.unop .not (.name (← LoopFlags.flag k))) :
+         LowerM (List RawExpr)).run (entry outer)).run sc).run (locals, n)).run memo =
+      .ok ((([c, b, alias, c].map (fun x => RawExpr.unop .not (.name x)), final),
+        (locals, n + 1 + 1)), memo) ∧
+    ∀ x ∈ [c, b, alias, c], ReservedOrigin bodyfl (n + 1) names x := by
+  let n := ValuesV2.nextIndex (Solidity.Correctness.Lowering.Total.Pipeline.Allocation.LoopFlags.protectedNames extra sc locals) start
+  let outer : LoopFlags := { ret := some alias, inLoop := true }
+  let bodyfl : LoopFlags :=
+    { brk := some (FreshNames.name "brk" n), ret := some alias, inLoop := true }
+  have run : ((((lowerList none [.brk]).run (entry outer)).run sc).run (locals, n)).run memo =
+      .ok (((([.setBool (FreshNames.name "brk" n) true], [.brk]), bodyfl), (locals, n + 1)), memo) := by
+    rw [← Solidity.Correctness.Lowering.Total.derive_list_eq_lowerList _ none _ (Nat.lt_succ_self _)]
+    rfl
+  have receipt := entry_body_guard_receipt none [.brk] _ [.brk] [.cnt, .brk, .ret, .cnt] outer bodyfl
+    sc locals memo (locals, n + 1) memo extra start run
+  exact ⟨receipt.2.2.2.1, receipt.2.2.2.2.2.1⟩
+
 private theorem clause_loop_head [FreshNames] (guarded : Bool) (outer : LoopFlags) (sc : ElabScope)
     (locals : ECtx) (memo : CallMemo) (names : List String) (start n : Nat)
     (floor : ValuesV2.nextIndex names start ≤ n) :

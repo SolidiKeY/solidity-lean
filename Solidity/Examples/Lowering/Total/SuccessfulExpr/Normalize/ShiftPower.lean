@@ -1395,7 +1395,7 @@ example : Typed.inferN 2 (externalΓ true) (.call (.member (.ident "x") "missing
 -- Complete payment execution reaches the depth refusal, beyond operand evaluation.
 example (send : Bool) (ma mv : Decode.AnnotatedExpr.Mode) (G : Glob (unaryΓ (.address true)).env)
     (F : Fr) (state : Source.St (unaryΓ (.address true)).env) (x : Solidity.Roadmap.Address) :
-    ((paymentAnnotated send (unaryLocal _) paymentOne rfl ma mv false).eval G {F with depth := 1024} 5).run
+    ((paymentAnnotated send (unaryLocal _) paymentOne rfl ma mv false).eval G {F with depth := 1024, static := false} 5).run
       (.cons (.address x) .nil, state) =
         (paymentResult (E := (unaryΓ (.address true)).env) (Δ := (unaryΓ (.address true)).tys)
           send (.revert [])).run (.cons (.address x) .nil, state) := by

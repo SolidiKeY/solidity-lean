@@ -3,13 +3,14 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {execFileSync}=require('node:child_process');
-const {sha256,validate,requireOriginals,loadManifest,solidityBlocks,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture}=require('./corpus.cjs');
+const {sha256,lists,validateRecord,validate,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture}=require('./corpus.cjs');
 const {createProof}=require('./git-corpus.cjs');
 require('./git-corpus.test.cjs');
 const prefix='Solidity/Examples/Benchmark/';
 // A small module with every construct shape: a contract block the frontend
 // refuses as a whole, split into members; an accepted statement block; a statement
-// block and an anonymous contract block the original refuses.
+// block and an anonymous contract block the original refuses; a statement block
+// refused only through its context.
 const constructInput=prefix+'Syn.lean',constructSource=[
   '/-! Construct source. `sol{ … }` in prose is no block. -/',
   '/-- Elaborated. -/',
@@ -26,6 +27,8 @@ const constructInput=prefix+'Syn.lean',constructSource=[
   '',
   '/-- error: unknown type uint7 -/',
   '#guard_msgs in #check contract!{ uint7 small; }',
+  '',
+  'example : sol{ pair = pair; } = y := rfl',
   ''].join('\n');
 function constructTable(entry,write,perf){
   const rows=solidityBlocks(constructSource).map(b=>({id:'L'+b.start.line,form:b.form,contract:blockContract(constructSource,b),start:b.start,end:b.end,text:b.text,original:originalOutcome(constructSource,b.opener)}));
@@ -36,16 +39,28 @@ function constructTable(entry,write,perf){
   const layout=[['fixtures/Syn.sol',['L3.3','L3.5','L9'],'Ok',null],
     ['fixtures/Syn/Line3.sol',['L3'],'Ok',pair],['fixtures/Syn/Line3Member4.sol',['L3.4'],'Ok',pair],
     ['fixtures/Syn/Line12.sol',['L3.3','L12'],'Ok',{at:'parsecs',type:'ParserError',errorCode:'2314',message:"Expected ';' but got identifier"}],
-    ['fixtures/Syn/Line15.sol',['L15'],'Line15',{at:'uint7',type:'DeclarationError',errorCode:'7920',message:'Identifier not found or not unique.'}]];
+    ['fixtures/Syn/Line15.sol',['L15'],'Line15',{at:'uint7',type:'DeclarationError',errorCode:'7920',message:'Identifier not found or not unique.'}],
+    ['fixtures/Syn/Line17.sol',['L3.4','L17'],'Ok',{...pair,context:true}]];
   const fixtures=layout.map(([file,ids,name,refusal])=>{
     const contracts=[{name,rows:ids}],g=renderConstructFixture(header,contracts,byId);write(perf,file,g.bytes);
     for(const span of g.spans)if(!refusal||span.row===ids.at(-1)){const {row,...rest}=span;byId[row].fixture=file;byId[row].fixtureSpan=rest;}
     const frontend=refusal?{outcome:'refused',errors:[{type:refusal.type,errorCode:refusal.errorCode,message:refusal.message,
-      byteOffset:g.spans.at(-1).byteOffset+byId[ids.at(-1)].text.indexOf(refusal.at),byteLength:refusal.at.length}]}:{outcome:'accepted'};
+      byteOffset:g.spans.at(refusal.context?0:-1).byteOffset+byId[ids.at(refusal.context?0:-1)].text.indexOf(refusal.at),byteLength:refusal.at.length}]}:{outcome:'accepted'};
     return {path:file,sha256:sha256(g.bytes),contracts,frontend};
   });
   entry.fixture=fixtures[0].path;entry.fixtureSha256=fixtures[0].sha256;
-  entry.constructCorrespondence={constructs:rows,fixtures};
+  // The one construct refused only through context has evidence beside its refusal.
+  const home=byId.L17,refusal=fs.readFileSync(path.join(perf,home.fixture));
+  const edits=[{byteOffset:refusal.indexOf('Pair pair;'),remove:'',insert:'struct Pair { uint a; }\n  ',reason:'Declares struct Pair.'}];
+  const evidence={construct:'L17',refusalFixture:home.fixture,path:'fixtures/Syn/Line17Evidence.sol',edits,frontend:{outcome:'accepted'}};
+  entry.constructCorrespondence={constructs:rows,fixtures,evidenceOnly:[evidence]};
+  writeEvidence(entry,evidence,write,perf);
+}
+// Fresh bytes and digest for an evidence fixture whose edits changed.
+function writeEvidence(entry,item,write,perf){
+  const row=entry.constructCorrespondence.constructs.find(r=>r.id===item.construct);
+  const g=renderEvidenceFixture(fs.readFileSync(path.join(perf,row.fixture)),Buffer.byteLength(constructFixtureHeader(entry.input,entry.inputRevision)),row.fixtureSpan,item.edits,evidenceFixtureHeader(row.fixture,entry.input,entry.inputRevision));
+  write(perf,item.path,g.bytes);item.sha256=sha256(g.bytes);return g;
 }
 function fixture(t,withConstructs=false){
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'editor-corpus-')),root=path.join(directory,'repo'),perf=path.join(directory,'perf');
@@ -61,6 +76,7 @@ function fixture(t,withConstructs=false){
   const original={
     [prefix+'A.lean']:'/- Local adaptation source. -/\ndef A := 1\n',
     [prefix+'Algorithms/LeafKit.lean']:'/- Lean-only helper. -/\ndef helper := 2\n',
+    [prefix+'Open.lean']:'/- Undecided module. -/\ndef undecided := 4\n',
     [prefix+'Coin.lean']:'/- '+repository+'/blob/'+remoteRevision+'/'+remotePath+'; snapshot candidate '+snapshotPath+' -/\ndef Coin := 3\n',
     [prefix+'Defi/StakingPool.lean']:'solc_import "StakingPool.ast.json"\n'
   };
@@ -80,13 +96,14 @@ function fixture(t,withConstructs=false){
   const entry=(input,kind,fixture,bytes)=>{
     const e={input,inputRevision:revision,inputSha256:sha256(original[input]),fixture,fixtureSha256:fixture?sha256(bytes):null,kind,
       source:{revision,path:input,sha256:sha256(original[input])},transformations:kind==='reconstructed'?['Reconstructed fixture from local source.']:[],
-      provenance:[{kind:'local-module-narrative',text:input.endsWith('LeafKit.lean')?'Lean-only helper.':input===constructInput?'Construct source.':'Local adaptation source.'}],
+      provenance:[{kind:'local-module-narrative',text:input.endsWith('Open.lean')?'Undecided module.':input===constructInput?'Construct source.':'Local adaptation source.'}],
       originalEquivalence:{status:'UNVERIFIABLE',reason:'No original-equivalence claim.'}};
     if(fixture)write(perf,fixture,bytes);
     return e;
   };
   const reconstructed=entry(prefix+'A.lean','reconstructed','fixtures/A.sol','pragma solidity 0.8.34; contract A {}\n');
-  const unresolved=entry(prefix+'Algorithms/LeafKit.lean','unresolved',null,null);unresolved.openQuestion='DP3-Q8';
+  const unresolved=entry(prefix+'Open.lean','unresolved',null,null);unresolved.openQuestion='DP3-Q0';
+  const helper=prefix+'Algorithms/LeafKit.lean',excluded={input:helper,inputRevision:revision,inputSha256:sha256(original[helper]),kind:'excluded',decision:'H12463',reason:'Lean-only helper.'};
   const remote=entry(prefix+'Coin.lean','pinned-source','fixtures/Coin.sol',sourceBytes);
   remote.source={repository,revision:remoteRevision,path:remotePath,sha256:sha256(sourceBytes),url,trackedCandidate:{repository,revision:snapshotRevision,path:snapshotPath,sha256:sha256(sourceBytes),trackedPath:'tests/migration/solkey/'+snapshotPath,snapshotManifestSha256:snapshotHash}};
   remote.provenance=[{kind:'historical-citation',url,revision:remoteRevision,path:remotePath,sha256:sha256(sourceBytes),snapshotByteIdentity:true}];
@@ -94,12 +111,15 @@ function fixture(t,withConstructs=false){
   adjacent.source={repository:'https://github.com/SolidiKeY/solidity-lean',revision,path:stakingPath,sha256:sha256(stakingBytes)};
   adjacent.provenance=[{kind:'adjacent-solc-import',path:astPath,sha256:sha256(astBytes)}];
   adjacent.originalEquivalence={status:'verified-adjacent-source',reason:'Exact adjacent source bytes only.'};
-  const manifest={schemaVersion:1,corpusRevision:revision,gitProof:'git-corpus-proof.json',inputs:[reconstructed,unresolved,remote,adjacent]};
+  const manifest={schemaVersion:1,corpusRevision:revision,gitProof:'git-corpus-proof.json',inputs:[reconstructed,unresolved,remote,adjacent],exclusions:[excluded]};
   let constructs;
   if(withConstructs){constructs=entry(constructInput,'reconstructed',null,null);constructTable(constructs,write,perf);manifest.inputs.push(constructs);}
   const bound=[...Object.keys(original),stakingPath,astPath,'tests/migration/solkey.pin.json','tests/migration/solkey/snapshot.json',remote.source.trackedCandidate.trackedPath];
   write(perf,manifest.gitProof,JSON.stringify(createProof(root,revision,bound,prefix)));
-  return {root,perf,manifest,reconstructed,unresolved,remote,adjacent,constructs,write,git,check:m=>validate(m??manifest,root,perf)};
+  // Republish correspondence.json for a manifest whose construct table changed.
+  const publish=(m=manifest)=>{const result=validate(m,root,perf,{checkCorrespondence:false});for(const c of result.correspondences)write(perf,c.workload.fixture.replace(/\.sol$/,'/correspondence.json'),correspondenceText(c));};
+  if(withConstructs)publish();
+  return {root,perf,manifest,reconstructed,unresolved,excluded,remote,adjacent,constructs,write,git,publish,check:m=>validate(m??manifest,root,perf)};
 }
 test('corpus validates Git-bound bytes while preserving every unresolved original',t=>{
   const f=fixture(t),result=f.check();
@@ -213,16 +233,54 @@ test('committed corpus provenance matches frozen and working source bytes',()=>{
   const manifest=loadManifest(__dirname);
   validate(manifest,path.resolve(__dirname,'../../..'),__dirname);
 });
+// H12613: the replaced list is a record. It is checked against its own proof and
+// its pinned bytes; only the accepted list is compared with current files.
+function recordTree(t){
+  const perf=fs.mkdtempSync(path.join(os.tmpdir(),'corpus-record-'));t.after(()=>fs.rmSync(perf,{recursive:true,force:true}));
+  for(const name of [lists.record.manifest,lists.record.directory,'git-corpus-proof.json'])fs.cpSync(path.join(__dirname,name),path.join(perf,name),{recursive:true});
+  const names=()=>{const m=JSON.parse(fs.readFileSync(path.join(perf,lists.record.manifest)));return [lists.record.manifest,m.gitProof,...m.fragments].sort();};
+  const digest=()=>sha256(names().map(name=>name+' '+sha256(fs.readFileSync(path.join(perf,name)))+'\n').join(''));
+  const edit=(name,change)=>{const file=path.join(perf,name),value=JSON.parse(fs.readFileSync(file));change(value);fs.writeFileSync(file,JSON.stringify(value));};
+  return {perf,digest,edit};
+}
+test('the recorded list agrees with its own Git proof and is not the accepted list',t=>{
+  const root=path.resolve(__dirname,'../../..'),record=validateRecord(__dirname),accepted=loadManifest(__dirname),old=loadManifest(__dirname,lists.record);
+  assert.deepEqual(record,{record:true,corpusRevision:'b8cea4f11a575cd9433973d2df2e58e7970da583',inputs:152,exclusions:1});
+  assert.notEqual(accepted.corpusRevision,record.corpusRevision);assert.notEqual(accepted.gitProof,old.gitProof);
+  assert.deepEqual(accepted.inputs.map(e=>e.input),old.inputs.map(e=>e.input),'both lists owe the same inputs');
+  assert.deepEqual(accepted.exclusions.map(e=>[e.input,e.inputSha256]),old.exclusions.map(e=>[e.input,e.inputSha256]));
+  // The five modules whose bytes changed since the record, and no other.
+  assert.deepEqual(accepted.inputs.filter((e,i)=>e.inputSha256!==old.inputs[i].inputSha256).map(e=>e.input.slice(prefix.length)),
+    ['Defi/ERC4626.lean','Swc/WalletOk.lean','Swc/WalletRefundNoSub.lean','Tokens/ERC20.lean','Tokens/SolmateERC20.lean']);
+  // The record cannot stand in for the accepted list: current files refuse it.
+  assert.throws(()=>validate(old,root,__dirname),/Current bytes differ from corpus revision/);
+  assert.throws(()=>requireOriginals(record),/recorded list is not acceptance evidence/);
+  // It needs neither current sources nor fixtures.
+  assert.deepEqual(validateRecord(recordTree(t).perf),record);
+});
+test('the record check refuses changed bytes, and a consistent rewrite that its proof does not support',t=>{
+  const refuses=(change,reason)=>{const f=recordTree(t);change(f);
+    assert.throws(()=>validateRecord(f.perf),/must stay byte for byte unchanged|exactly match declared index/);assert.throws(()=>validateRecord(f.perf,f.digest()),reason);};
+  const first='corpus/Algorithms.json';
+  {const f=recordTree(t);fs.appendFileSync(path.join(f.perf,first),'\n');assert.throws(()=>validateRecord(f.perf),/must stay byte for byte unchanged/);}
+  refuses(f=>f.edit(first,rows=>rows.pop()),/own frozen Git inventory/);
+  refuses(f=>f.edit(first,rows=>{rows[0].input=rows[0].input.replace('.lean','X.lean');}),/own frozen Git inventory/);
+  refuses(f=>f.edit(first,rows=>{rows[0].inputRevision='0'.repeat(40);}),/Recorded input revision/);
+  refuses(f=>f.edit(first,rows=>{rows[0].inputSha256='';}),/must be SHA256/);
+  refuses(f=>f.edit(lists.record.manifest,m=>{m.corpusRevision='0'.repeat(40);}),/only the exact frozen commit/);
+  refuses(f=>f.edit('git-corpus-proof.json',p=>{delete p.objects[Object.keys(p.objects)[0]];}),/proof/i);
+  assert.throws(()=>loadManifest(__dirname,{...lists.record}),/Unknown corpus list/);
+});
 test('an unresolved input must cite its open question and a resolved one must not',t=>{
   const f=fixture(t);
-  assert.deepEqual(f.check().openObligations,[{input:f.unresolved.input,openQuestion:'DP3-Q8'}]);
-  for(const value of [undefined,null,'','q8','DP3','see DP3-Q8',7]){
+  assert.deepEqual(f.check().openObligations,[{input:f.unresolved.input,openQuestion:'DP3-Q0'}]);
+  for(const value of [undefined,null,'','q8','DP3','see DP3-Q0',7]){
     const m=structuredClone(f.manifest);
     if(value===undefined)delete m.inputs[1].openQuestion;else m.inputs[1].openQuestion=value;
     assert.throws(()=>f.check(m),/must cite its open question/);
   }
   for(const at of [0,2,3]){
-    const m=structuredClone(f.manifest);m.inputs[at].openQuestion='DP3-Q8';
+    const m=structuredClone(f.manifest);m.inputs[at].openQuestion='DP3-Q0';
     assert.throws(()=>f.check(m),/Only an unresolved input cites an open question/);
     const answered=structuredClone(f.manifest);answered.inputs[at].recordedAnswer='Accepted.';
     assert.throws(()=>f.check(answered),/Only an unresolved input cites an open question/);
@@ -232,18 +290,60 @@ test('an unresolved input must cite its open question and a resolved one must no
   const result=f.check(answered);assert.equal(result.physicalFixtures,3);assert.equal(result.openObligations.length,1);
   for(const value of ['',null,7]){const m=structuredClone(answered);m.inputs[1].recordedAnswer=value;assert.throws(()=>f.check(m),/Recorded answer/);}
 });
-// H9821: LeafKit holds no Solidity text, so no authentic physical input can be
-// derived from it; it stays the one open obligation. H9841: Syntax is resolved by
-// its per-construct correspondence.
-test('committed corpus keeps exactly LeafKit unresolved, citing its question',()=>{
+// H12463: a module with no Solidity text owes no editor input. It leaves the
+// corpus only by name, with a reason and its digest, never by omission.
+test('an excluded module needs its name, reason, digest and decision, and must exist',t=>{
+  const f=fixture(t);
+  assert.deepEqual(f.check().exclusions,[f.excluded]);assert.equal(f.check().inputs,4);
+  const mutate=(change,pattern)=>{const m=structuredClone(f.manifest);change(m.exclusions[0],m);assert.throws(()=>f.check(m),pattern);};
+  // Neither in the corpus nor on the list, on both, or listed twice.
+  mutate((e,m)=>{m.exclusions=[];},/neither in the corpus nor excluded: .*LeafKit\.lean/);
+  mutate((e,m)=>{m.inputs.shift();},/neither in the corpus nor excluded: .*A\.lean/);
+  mutate((e,m)=>{delete m.exclusions;},/needs its list of excluded modules/);
+  mutate((e,m)=>{m.exclusions.push(structuredClone(e));},/exactly once, in the corpus or on the exclusion list/);
+  mutate((e,m)=>{m.inputs.push({...structuredClone(m.inputs[1]),input:e.input});},/exactly once, in the corpus or on the exclusion list/);
+  for(const field of ['input','inputRevision','inputSha256','kind','decision','reason'])mutate(e=>{delete e[field];},/Excluded module missing/);
+  for(const value of ['',null,'  '])mutate(e=>{e.reason=value;},/Exclusion reason/);
+  for(const value of ['',null,'DP3-Q8'])mutate(e=>{e.decision=value;},/must cite its decision/);
+  mutate(e=>{e.inputSha256='0'.repeat(64);},/Excluded module digest mismatch/);
+  mutate(e=>{e.inputRevision='0'.repeat(40);},/revision must equal frozen/);
+  mutate(e=>{e.fixture='fixtures/Invented.sol';},/unknown field fixture/);
+  mutate(e=>{e.input='../LeafKit.lean';},/canonical relative path/);
+  mutate(e=>{e.input=prefix+'Gone.lean';},/Excluded module is missing/);
+  // A new benchmark is not covered by the list, and a listed one cannot disappear.
+  f.write(f.root,prefix+'Extra.lean','def extra := 0');assert.throws(()=>f.check(),/frozen Git inventory/);fs.unlinkSync(path.join(f.root,prefix+'Extra.lean'));
+  // Edited bytes stay refused when the list follows them.
+  f.write(f.root,f.excluded.input,'def helper := 3\n');mutate(e=>{e.inputSha256=sha256('def helper := 3\n');},/Current bytes differ from corpus revision/);
+  fs.unlinkSync(path.join(f.root,f.excluded.input));assert.throws(()=>f.check(),/Excluded module is missing/);
+});
+test('a module holding any recognized form of Solidity text cannot be excluded',t=>{
+  const f=fixture(t);
+  for(const text of ['def C : Contract := contract!{ uint n; }','example : sol{ n = 1; } = x := rfl','example : sol[C]{ f(); } = x := rfl','solc_import "C.ast.json"',
+    '/-- `C.sol` -/\ndef a := 1','/--\n```solidity\nn = 1;\n```\n-/\ndef a := 1','/-- function f() public {} -/\ndef a := 1','/-- contract C { uint n; } -/\ndef a := 1',
+    'local instance : InContract := ⟨C⟩','/- sol{ n = 1; } -/',
+    '/- contract C is A\n{ } -/','/- struct P\n{ uint n; } -/','/- receive() external payable { } -/','/- mapping(address => uint) m; -/','/- uint public x = 5; -/','/- address[] owners; -/','/-\n```\nn = 1;\n```\n-/']){
+    assert.notDeepEqual(solidityText(text),[],text);
+    f.write(f.root,f.excluded.input,text);const m=structuredClone(f.manifest);m.exclusions[0].inputSha256=sha256(text);
+    assert.throws(()=>f.check(m),/Excluded module contains Solidity text/,text);
+  }
+  assert.deepEqual(solidityText('/-- `sol_prove` closes the contract leaf of a function by `sol_close`. -/\ntheorem t : True := trivial'),[]);
+});
+test('committed corpus owes 152 inputs and excludes exactly LeafKit',()=>{
   const root=path.resolve(__dirname,'../../..'),manifest=loadManifest(__dirname),result=validate(manifest,root,__dirname);
-  assert.equal(result.inputs,153);assert.equal(result.physicalFixtures,152);
-  assert.deepEqual(result.openObligations,[{input:prefix+'Algorithms/LeafKit.lean',openQuestion:'DP3-Q8'}]);
-  assert.deepEqual(manifest.inputs.filter(e=>e.kind==='unresolved'||e.fixture===null).map(e=>e.input),result.openObligations.map(o=>o.input));
+  assert.equal(result.inputs,152);assert.equal(result.physicalFixtures,152);
+  assert.deepEqual(result.openObligations,[]);assert.ok(manifest.inputs.every(e=>e.kind!=='unresolved'&&e.fixture!==null));
+  // Original identity is still claimed for the adjacent source alone.
   assert.equal(result.originalCoverageComplete,false);assert.throws(()=>requireOriginals(result),/UNVERIFIABLE/);
-  const leafKit=manifest.inputs.find(e=>e.kind==='unresolved');
-  assert.match(leafKit.recordedAnswer,/^H9821 .*authentic physical Solidity input.*stays unfinished/);
-  assert.deepEqual(solidityBlocks(fs.readFileSync(path.join(root,leafKit.input),'utf8')),[],'LeafKit contains no Solidity text to derive an input from');
+});
+// Needs no frozen checkout: the list, the entries and the modules' own text.
+test('the exclusion list is exactly LeafKit, the one corpus module without Solidity text',()=>{
+  const root=path.resolve(__dirname,'../../..'),manifest=loadManifest(__dirname),read=file=>fs.readFileSync(path.join(root,file),'utf8');
+  assert.deepEqual(manifest.exclusions.map(e=>[e.input,e.inputSha256,e.decision]),[[prefix+'Algorithms/LeafKit.lean','42994f61d91e5ac6fbf8824998af0c89f7b006f27d52a0772eaed59be06e1643','H12463']]);
+  assert.match(manifest.exclusions[0].reason,/^Proof-helper module with no Solidity text/);
+  assert.equal(sha256(read(manifest.exclusions[0].input)),manifest.exclusions[0].inputSha256);
+  assert.deepEqual(solidityText(read(manifest.exclusions[0].input)),[]);
+  assert.equal(manifest.inputs.length,152);
+  for(const entry of manifest.inputs)assert.notDeepEqual(solidityText(read(entry.input)),[],'a module without Solidity text is no input: '+entry.input);
 });
 test('committed Syntax input maps every original construct to a fixture span or a pinned refusal',()=>{
   const root=path.resolve(__dirname,'../../..'),manifest=loadManifest(__dirname),result=validate(manifest,root,__dirname);
@@ -268,26 +368,62 @@ test('committed Syntax input maps every original construct to a fixture span or 
   assert.deepEqual(refused.filter(c=>c.refusedBy==='context'&&c.original==='elaborates').map(c=>c.id),['L34.45','L108','L112','L116','L135','L167','L179','L193']);
   assert.ok(refused.every(c=>['construct','context'].includes(c.refusedBy))&&accepted.every(c=>!Object.hasOwn(c,'refusedBy')));
   assert.equal(new Set(refused.map(c=>c.fixture)).size,38);assert.equal(result.constructFixtures.length,39);
+  // The published table (its bytes are checked by validate) covers each construct once.
+  const [published]=result.correspondences;
+  assert.deepEqual(published,JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/Syntax/correspondence.json'),'utf8')));
+  assert.deepEqual({...published.coverage,note:undefined},{constructs:55,fixtureSpan:17,refusalFixture:38,refusedByConstruct:24,refusedByContext:14,note:undefined});
+  assert.deepEqual(published.constructs.map(c=>c.id),table.map(row=>row.id));
+  // H12464: the 14 refused only through context have evidence, which adds to no count.
+  const context=refused.filter(c=>c.refusedBy==='context').map(c=>c.id);
+  assert.equal(context.length,14);assert.deepEqual(result.evidenceOnly.map(e=>e.construct),context);
+  assert.deepEqual(result.evidenceOnly.filter(e=>e.frontend.outcome==='accepted').map(e=>e.construct),['L108','L112','L116','L135','L155','L167','L179','L193','L234']);
+  const evidence=new Set(result.evidenceOnly.map(e=>e.path));assert.equal(evidence.size,14);
+  assert.ok(result.constructs.every(c=>!evidence.has(c.fixture))&&result.constructFixtures.every(x=>!evidence.has(x.path))&&manifest.inputs.every(e=>!evidence.has(e.fixture)));
+  // Final disposition: accepted per construct, original identity never claimed.
+  assert.match(entry.originalEquivalence.reason,/^Final disposition \(H9841, H12464\)/);assert.deepEqual(published.originalEquivalence,entry.originalEquivalence);
+  assert.ok(result.unresolved.some(u=>u.input===input));
 });
 // The expected refusals are compiler facts: without the pinned compiler this
 // fails, rather than trusting the recorded outcomes.
 test('pinned compiler accepts the Syntax workload and refuses each refusal fixture exactly as recorded',async()=>{
-  const root=path.resolve(__dirname,'../../..'),result=validate(loadManifest(__dirname),root,__dirname);
-  const {compileFixture}=await import('../../../scripts/solc-ast.mjs');
-  const out=fs.mkdtempSync(path.join(os.tmpdir(),'editor-corpus-constructs-'));
+  const root=path.resolve(__dirname,'../../..'),result=validate(loadManifest(__dirname),root,__dirname),{outcomeOf,close}=await compiler(root);
   try{
     assert.ok(result.constructFixtures.length);
-    for(const item of result.constructFixtures){
-      let frontend={outcome:'accepted'};
-      try{compileFixture({args:['--source',path.join(__dirname,item.path),'--out',path.join(out,'row.json'),'--no-wrapper','--project-root',root],analysisOnly:true,quiet:true});}
-      catch(error){
-        assert.ok(Array.isArray(error.diagnostics),item.path+': '+error.message);
-        frontend={outcome:'refused',errors:error.diagnostics.filter(d=>d.severity==='error').map(d=>({type:d.type,errorCode:d.errorCode,message:d.message,byteOffset:d.sourceLocation.start,byteLength:d.sourceLocation.end-d.sourceLocation.start}))};
-      }
-      assert.deepEqual(frontend,item.frontend,'frontend outcome changed: '+item.path);
-    }
-  }finally{fs.rmSync(out,{recursive:true,force:true});}
+    for(const item of result.constructFixtures)assert.deepEqual(outcomeOf(path.join(__dirname,item.path)),item.frontend,'frontend outcome changed: '+item.path);
+  }finally{close();}
 });
+// Reads only the manifest and the fixtures, so it runs on any checkout.
+test('pinned compiler reports each evidence verdict as recorded, and every declared edit is needed for it',async()=>{
+  const root=path.resolve(__dirname,'../../..'),entry=loadManifest(__dirname).inputs.find(e=>e.constructCorrespondence),table=entry.constructCorrespondence;
+  const {outcomeOf,out,close}=await compiler(root),bodyOffset=Buffer.byteLength(constructFixtureHeader(entry.input,entry.inputRevision));
+  try{
+    assert.equal(table.evidenceOnly.length,14);
+    for(const item of table.evidenceOnly){
+      assert.deepEqual(outcomeOf(path.join(__dirname,item.path)),item.frontend,'evidence verdict changed: '+item.path);
+      const row=table.constructs.find(r=>r.id===item.construct),refusal=fs.readFileSync(path.join(__dirname,row.fixture));
+      for(const edit of item.edits){
+        // Without any one edit the frontend refuses, with an error outside the
+        // construct or, for an accepted construct, with one it no longer reports.
+        const g=renderEvidenceFixture(refusal,bodyOffset,row.fixtureSpan,item.edits.filter(e=>e!==edit),''),file=path.join(out,'less.sol');
+        fs.writeFileSync(file,g.bytes);const less=outcomeOf(file);
+        assert.equal(less.outcome,'refused','unneeded edit: '+item.path+': '+edit.reason);
+        if(item.frontend.outcome==='refused')assert.ok(less.errors.some(e=>e.byteOffset<g.span.byteOffset||e.byteOffset+e.byteLength>g.span.byteOffset+g.span.byteLength),'unneeded edit: '+item.path+': '+edit.reason);
+      }
+    }
+  }finally{close();}
+});
+async function compiler(root){
+  const {compileFixture}=await import('../../../scripts/solc-ast.mjs');
+  const out=fs.mkdtempSync(path.join(os.tmpdir(),'editor-corpus-constructs-'));
+  function outcomeOf(file){
+    try{compileFixture({args:['--source',file,'--out',path.join(out,'row.json'),'--no-wrapper','--project-root',root],analysisOnly:true,quiet:true});return {outcome:'accepted'};}
+    catch(error){
+      assert.ok(Array.isArray(error.diagnostics),file+': '+error.message);
+      return {outcome:'refused',errors:error.diagnostics.filter(d=>d.severity==='error').map(d=>({type:d.type,errorCode:d.errorCode,message:d.message,byteOffset:d.sourceLocation.start,byteLength:d.sourceLocation.end-d.sourceLocation.start}))};
+    }
+  }
+  return {outcomeOf,out,close:()=>fs.rmSync(out,{recursive:true,force:true})};
+}
 // Rebuild a table after moving constructs between fixtures, with fresh bytes, digests and spans.
 function relayout(f,table,layout){
   const rows=Object.fromEntries(table.constructs.map(r=>[r.id,r])),header=constructFixtureHeader(constructInput,f.constructs.inputRevision);
@@ -300,9 +436,9 @@ function relayout(f,table,layout){
 }
 test('construct correspondence is exhaustive, verbatim and regenerated from input spans',t=>{
   const f=fixture(t,true),result=f.check();
-  assert.equal(result.inputs,5);assert.equal(result.physicalFixtures,4);assert.equal(result.constructFixtures.length,5);
+  assert.equal(result.inputs,5);assert.equal(result.physicalFixtures,4);assert.equal(result.constructFixtures.length,6);
   assert.deepEqual(result.constructs.map(c=>[c.id,c.original,c.frontend,c.refusedBy]),[['L3','elaborates','refused','construct'],['L3.3','elaborates','accepted',undefined],['L3.4','elaborates','refused','construct'],
-    ['L3.5','elaborates','accepted',undefined],['L9','elaborates','accepted',undefined],['L12','refused','refused','construct'],['L15','refused','refused','construct']]);
+    ['L3.5','elaborates','accepted',undefined],['L9','elaborates','accepted',undefined],['L12','refused','refused','construct'],['L15','refused','refused','construct'],['L17','elaborates','refused','context']]);
   const mutate=(change,pattern)=>{const m=structuredClone(f.manifest);change(m.inputs[4].constructCorrespondence,m.inputs[4]);assert.throws(()=>f.check(m),pattern);};
   const at=(c,id)=>c.constructs.find(row=>row.id===id);
   // Omitted, duplicated or invented constructs.
@@ -338,7 +474,59 @@ test('construct correspondence is exhaustive, verbatim and regenerated from inpu
   mutate(c=>{c.fixtures[4].path='fixtures/Other/Line15.sol';},/lie in its directory/);
   // Offline, a recorded outcome is only a claim; the compiler test pins the committed ones.
   {const m=structuredClone(f.manifest);m.inputs[4].constructCorrespondence.fixtures[3].frontend={outcome:'accepted'};
+    assert.throws(()=>f.check(m),/Construct correspondence is stale/);f.publish(m);
     assert.deepEqual(f.check(m).constructs.find(c=>c.id==='L12'),{input:constructInput,id:'L12',original:'refused',frontend:'accepted',fixture:'fixtures/Syn/Line12.sol'});}
+});
+test('evidence-only fixtures are declared context edits beside a refusal and are never counted',t=>{
+  const f=fixture(t,true),result=f.check(),table=f.constructs.constructCorrespondence;
+  assert.deepEqual(result.evidenceOnly,[{input:constructInput,construct:'L17',path:'fixtures/Syn/Line17Evidence.sol',refusalFixture:'fixtures/Syn/Line17.sol',frontend:{outcome:'accepted'}}]);
+  // An accepted evidence verdict changes no count and no construct's coverage.
+  assert.equal(result.physicalFixtures,4);assert.equal(result.constructFixtures.length,6);assert.equal(result.constructs.find(c=>c.id==='L17').frontend,'refused');
+  const [published]=result.correspondences;assert.equal(published.evidenceOnly.counted,false);
+  assert.deepEqual({...published.coverage,note:undefined},{constructs:8,fixtureSpan:3,refusalFixture:5,refusedByConstruct:4,refusedByContext:1,note:undefined});
+  const mutate=(change,pattern)=>{const m=structuredClone(f.manifest),c=m.inputs[4].constructCorrespondence;change(c.evidenceOnly[0],c,m);assert.throws(()=>f.check(m),pattern);};
+  // Counting it: as a construct fixture, as a construct's home, or as a workload.
+  mutate((e,c)=>{c.fixtures.push({path:e.path,sha256:e.sha256,contracts:c.fixtures[5].contracts,frontend:{outcome:'accepted'}});},/exactly its input spans/);
+  mutate((e,c)=>{c.constructs.find(r=>r.id==='L17').fixture=e.path;},/Construct fixture is not declared/);
+  mutate((e,c,m)=>{m.inputs[0].fixture=e.path;m.inputs[0].fixtureSha256=e.sha256;},/evidence-only fixture is never counted/);
+  mutate((e,c,m)=>{m.inputs[4].fixture=e.path;m.inputs[4].fixtureSha256=e.sha256;},/Construct fixture must be the workload or lie in its directory|workload fixture must be a construct fixture/);
+  // Exactly the constructs refused through context, each beside its refusal.
+  mutate((e,c)=>{c.evidenceOnly=[];},/Exactly the constructs refused only through context/);
+  mutate((e,c)=>{delete c.evidenceOnly;},/Construct correspondence missing evidenceOnly/);
+  mutate(e=>{e.construct='L12';},/Exactly the constructs refused only through context/);
+  mutate((e,c)=>{c.evidenceOnly.push(structuredClone(e));},/Exactly the constructs refused only through context/);
+  mutate(e=>{e.refusalFixture='fixtures/Syn/Line12.sol';},/must name the refusal fixture/);
+  mutate(e=>{e.path='fixtures/Syn/Other.sol';},/must stand beside its refusal fixture/);
+  mutate(e=>{e.counted=true;},/Evidence-only fixture unknown field/);
+  // The transformation is declared, explained and complete.
+  mutate(e=>{e.edits=[];},/must declare its transformation/);
+  mutate(e=>{e.edits[0].reason='';},/Evidence edit reason/);
+  mutate(e=>{e.edits[0].insert='';},/changes nothing/);
+  mutate(e=>{e.edits[0].insert='struct Pair { uint b; }\n  ';},/exactly its refusal fixture with the declared edits/);
+  mutate(e=>{e.edits[0].remove='Other';},/removes text the refusal fixture does not have/);
+  mutate(e=>{e.edits.push(structuredClone(e.edits[0]));e.edits[1].byteOffset--;},/ascending and disjoint/);
+  mutate(e=>{e.edits[0].byteOffset=0;},/context only/);
+  const own=table.constructs.find(r=>r.id==='L17').fixtureSpan;
+  mutate(e=>{e.edits[0]={byteOffset:own.byteOffset,remove:'pair',insert:'x',reason:'Rewrites the construct.'};},/context only/);
+  // The verdict is a recorded outcome about the construct, not about its context.
+  mutate(e=>{e.frontend={outcome:'UNVERIFIABLE'};},/Unknown frontend outcome/);
+  mutate(e=>{e.frontend={outcome:'refused',errors:[]};},/Frontend refusal needs its expected errors/);
+  const error=byteOffset=>({outcome:'refused',errors:[{type:'TypeError',errorCode:'1',message:'x',byteOffset,byteLength:1}]});
+  mutate(e=>{e.frontend=error(0);},/still has a frontend error outside the construct/);
+  {const m=structuredClone(f.manifest),e=m.inputs[4].constructCorrespondence.evidenceOnly[0],bytes=fs.readFileSync(path.join(f.perf,e.path));
+    e.frontend=error(bytes.indexOf('pair = pair;'));f.publish(m);assert.deepEqual(f.check(m).evidenceOnly[0].frontend,e.frontend);f.publish();f.check();}
+  // The file itself: changed, or present without being declared.
+  const file=table.evidenceOnly[0].path,bytes=fs.readFileSync(path.join(f.perf,file));
+  f.write(f.perf,file,bytes+'// more\n');assert.throws(()=>f.check(),/Fixture changed/);f.write(f.perf,file,bytes);
+  f.write(f.perf,'fixtures/Syn/Line12Evidence.sol','contract X {}');assert.throws(()=>f.check(),/exactly match declared workload/);
+});
+test('the published correspondence must be the table derived from the manifest',t=>{
+  const f=fixture(t,true),file='fixtures/Syn/correspondence.json',value=JSON.parse(fs.readFileSync(path.join(f.perf,file),'utf8'));f.check();
+  for(const change of [v=>{v.constructs.pop();},v=>{v.coverage.fixtureSpan++;},v=>{v.constructs.at(-1).coverage='fixture-span';},v=>{v.constructs.at(-1).expectedRefusal=[];},
+    v=>{v.constructs.at(-1).refusalFixture=v.evidenceOnly.fixtures[0].path;},v=>{v.evidenceOnly.counted=true;},v=>{v.originalEquivalence.status='verified-adjacent-source';},v=>{v.compiler='other';}]){
+    const v=structuredClone(value);change(v);f.write(f.perf,file,correspondenceText(v));assert.throws(()=>f.check(),/Construct correspondence is stale/);
+  }
+  fs.unlinkSync(path.join(f.perf,file));assert.throws(()=>f.check(),/ENOENT/);
 });
 test('construct context is derived and the workload cannot shed or absorb constructs',t=>{
   const accepted={outcome:'accepted'};
@@ -391,7 +579,7 @@ test('construct fixtures admit no text beyond input spans and no undeclared file
 test('Solidity blocks are found outside Lean comments with their contract and original outcome',()=>{
   const blocks=solidityBlocks(constructSource);
   assert.deepEqual(blocks.map(b=>[b.start.line,b.form,blockContract(constructSource,b),originalOutcome(constructSource,b.opener).outcome]),
-    [[3,'contract','Ok','elaborates'],[9,'statements','Ok','elaborates'],[12,'statements','Ok','refused'],[15,'contract','Line15','refused']]);
+    [[3,'contract','Ok','elaborates'],[9,'statements','Ok','elaborates'],[12,'statements','Ok','refused'],[15,'contract','Line15','refused'],[17,'statements','Ok','elaborates']]);
   assert.equal(blocks[0].text,'uint n;\n  Pair pair;\n  function get() public view returns (uint) { return n; }');
   assert.deepEqual(solidityBlocks('/- sol{ a; } /- contract!{ b } -/ -/ def x := 1'),[]);
   // A line comment hides neither a later block nor a comment opener's text.
@@ -407,13 +595,14 @@ test('Solidity blocks are found outside Lean comments with their contract and or
 });
 
 test('fragment index refuses duplicate, escaped and undeclared fragments',t=>{
-  const f=fixture(t),index={schemaVersion:1,corpusRevision:f.manifest.corpusRevision,disposition:'Preparatory only',gitProof:f.manifest.gitProof,fragments:['corpus/Inputs.json']};
-  const save=()=>f.write(f.perf,'corpus-manifest.json',JSON.stringify(index));
-  f.write(f.perf,'corpus/Inputs.json',JSON.stringify(f.manifest.inputs));save();
+  const f=fixture(t),index={schemaVersion:1,corpusRevision:f.manifest.corpusRevision,disposition:'Preparatory only',gitProof:f.manifest.gitProof,fragments:['corpus-current/Inputs.json']};
+  const save=()=>f.write(f.perf,'corpus-current.json',JSON.stringify(index));
+  f.write(f.perf,'corpus-current/Inputs.json',JSON.stringify([...f.manifest.inputs,...f.manifest.exclusions]));save();
+  assert.deepEqual(loadManifest(f.perf).exclusions,f.manifest.exclusions);assert.deepEqual(loadManifest(f.perf).inputs,f.manifest.inputs);
   assert.doesNotThrow(()=>validate(loadManifest(f.perf),f.root,f.perf));
-  index.fragments.push('corpus/Inputs.json');save();assert.throws(()=>loadManifest(f.perf),/Duplicate corpus fragment/);
-  index.fragments=['corpus/../Inputs.json'];save();assert.throws(()=>loadManifest(f.perf),/canonical relative path/);
-  index.fragments=['corpus/Inputs.json'];save();f.write(f.perf,'corpus/Unlisted.json','[]');
+  index.fragments.push('corpus-current/Inputs.json');save();assert.throws(()=>loadManifest(f.perf),/Duplicate corpus fragment/);
+  index.fragments=['corpus-current/../Inputs.json'];save();assert.throws(()=>loadManifest(f.perf),/canonical relative path/);
+  index.fragments=['corpus-current/Inputs.json'];save();f.write(f.perf,'corpus-current/Unlisted.json','[]');
   assert.throws(()=>loadManifest(f.perf),/exactly match declared index/);
 });
 

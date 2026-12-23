@@ -4,8 +4,7 @@ namespace Solidity.Examples.GoalPins.EncodeTerms
 
 open Lean Solidity.Goals.GoalPinSpec Solidity.Goals Solidity.GoalPins.Encode
 
--- These executable checks exercise the concrete observations; the examples below
--- use the kernel-checked theorem under those observation equations.
+-- The guards evaluate the observations that the first two examples assume.
 #guard match GoalPinSpecV2.raw [] 0 (.lit (.natVal 7)) with
   | .ok (.natLit 7) => true
   | _ => false
@@ -43,7 +42,6 @@ example : ∃ bytes, GoalPinSpecV2.EncodingV2.encode
     | root => exact label_encodable _ (by simp)
     | descend member _ => simp at member
 
--- A nonempty syntax payload connects canonical terms, label bytes, and trees.
 example : ∃ bytes, GoalPinSpecV2.EncodingV2.encode
     (.node ⟨2, [], [0, 0], [.natLit 7]⟩ []) = some bytes := by
   apply encode_from_labels

@@ -17,10 +17,10 @@ visibility is erased. Unlike that port, msg.sender remains msg.sender.
 The natural global invariant is totalSupply = the mathematical finite-support
 sum of balanceOf over all addresses, for storage reachable from zero-initialized
 balances and supply. Arbitrary typed mappings need not have finite support.
-This invariant is UNKNOWN: the specification language
-has quantifiers but no finite-support mapping sum. This is not replaced by a
-fixed-address sum or assumed as a new axiom. A sum term with extensional
-write/debit/credit laws is needed before its preservation can be stated here.
+It is not a clause below: the bounded mapping sum of
+`Calculus/Sum/Spec.lean` (all words below 2^256, no fixed-address sum and no
+new axiom) states it, and `Examples/Goals/SumInvariants.lean` proves it from
+initial storage and its preservation by every committed accounting call.
 
 The clauses below specify successful executions (box obligations). They do not
 prove that a call succeeds: checked arithmetic may revert. In particular there

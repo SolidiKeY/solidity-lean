@@ -1,0 +1,1 @@
+| `Correctness/Frontend/ValidatorsExercised/YulStructural.lean` | Clauses 1 and 9–16 of `Interfaces.FrontendValidation.YulChecks`, verbatim: `declarationTable`, `scopedJson`, `forwardJson`, `checkedExpression`, `wordsChecked`, `scopedParse`, `builtinParsed`, `builtinJsonChecked`, `attachedUse`. The `JsonText` clauses are stated separately. |

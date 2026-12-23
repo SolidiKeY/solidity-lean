@@ -11,10 +11,8 @@ closer's own reduction (`prepareLeaf`, `Fml.toLS`, `LFml.nfE`, `LFml.elimF`)
 and is printed as SMT-LIB (`query`). Operators without an exact encoding
 become uninterpreted functions with an uninterpreted definedness predicate.
 
-A `sat` answer is only a hint: `Tools/SmtRefute/Replay.lean` reads the
-model back and replays it on the interpreter (`Fml.eval3Peel`), and only a
-failing replay is reported as a refutation. An `unsat` answer is never used.
-Adapted from the leaf translator of branch exp/velvet-smt (commit d1b46f73).
+A `sat` answer is only a hint, checked by `Tools/SmtRefute/Replay.lean`;
+an `unsat` answer is never used.
 -/
 
 open Lean Solidity.Frontend Solidity.Frontend.ExecutableAst.Shared
@@ -24,9 +22,8 @@ open Solidity.Decide
 
 /-! ## The direct checker's walk
 
-`DirectRuntime` keeps its leaf preparation private; this is its formula part,
-without the soundness proofs a tool that proves nothing does not need: a
-leaf left open here is only a place to look for a model. -/
+`DirectRuntime` keeps its leaf preparation private; this is its formula part
+without the soundness proofs: an open leaf is only a place to look for a model. -/
 
 private def positions? {Γ : Ctx} : List ((t : LTy) × Idx Γ t) → Option (AnonLocalCapture.Positions Γ)
   | [] => some []

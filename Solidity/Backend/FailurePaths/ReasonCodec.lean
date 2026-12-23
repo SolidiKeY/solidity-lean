@@ -1,7 +1,7 @@
 import Solidity.Backend.FailurePaths.Parametric
 import Solidity.Backend.AbiWorld.ErrorRoundtrip
 
-/-! Source Error(string) failures, checked emission and published G41 readback.
+/-! Source Error(string) failures, checked emission and published readback.
 Only the published codec laws are discharged here; general encodeVals and
 internal-frame transport remain separate obligations. -/
 namespace Solidity.Backend.FailurePaths.ReasonCodec
@@ -11,7 +11,7 @@ def statement {E : Source.Env} {R : List STy} {Γ : RCtx} (reason : Roadmap.Byte
     RStmt E R false .body Γ Γ :=
   .expr (Lowering.V08.LiteralFailureLowering.revertReason reason)
 
-/-- Exact Source packet fields, derived from the published G41 codec. -/
+/-- Exact Source packet fields, derived from the published codec. -/
 theorem layout (reason : Roadmap.Bytes) :
     ((Source.errorData reason).drop 4).take 32 = Semantics.wordBytes 32 ∧
     ((Source.errorData reason).drop 36).take 32 = Semantics.wordBytes reason.length ∧

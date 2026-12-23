@@ -56,8 +56,8 @@ theorem noLiquidation_not_any :
           (.cons (ExecSM.transferResume (st := lockedSt false true true) (nt := [])
               (sb := lockedStart.selfBalance) rfl rfl trivial trivial trivial)
             (.cons (NoLock.execOfRun rfl rfl) (.cons (NoLock.execOfRun rfl rfl) .nil))))))
-  have H2 := H _ ExecFM.nil
-  simp only [COut.after, holdsR, holds] at H2
-  exact absurd H2 (by with_unfolding_all decide)
+  have replayPost := H _ ExecFM.nil
+  simp only [COut.after, holdsR, holds] at replayPost
+  exact absurd replayPost (by with_unfolding_all decide)
 
 end Solidity.Examples.Goals.ReentrancyShowcase

@@ -10,27 +10,24 @@ open Solidity.Source
 open Solidity.Roadmap (Address Word Bytes Outcome)
 variable {D : Layout} {L T : Address → SPath → STy}
 
-/-- Full observations and their committed-log projection agree intrinsically. -/
 structure ObservedEffects (D : Layout) (L T : Address → SPath → STy) where
   effects : Effects D L T
   trace : List Observation
   logs_eq : committedLogs trace = effects.logs
 
-/-- The exact callee boundary consumed here. An actual world producer must
-justify these operations/outcome and the FULL ordered trace, not projections. -/
+/-- An actual world producer must justify these operations/outcome and the FULL
+ordered trace, not projections. -/
 structure FrameAnswer (D : Layout) (L T : Address → SPath → STy) where
   operations : List (Op D L T)
   trace : List Observation
   outcome : Outcome
 
-/-- Consumer interface while the physical package is transferred. No laws are
-assumed as fields. An instance is not a source/memory adequacy certificate. -/
+/-- No laws are assumed as fields. An instance is not a source/memory adequacy certificate. -/
 structure BytePort (Memory : Type) where
   acceptOutput : Memory → Word → Word → Bool
   load : Memory → Word → Word → Option Bytes
   store : Memory → Word → Bytes → Option Memory
 
-/-- Existing typed world inputs, context and exact raw input bytes. -/
 abbrev WorldPort (D : Layout) (L T : Address → SPath → STy) :=
   ObservedEffects D L T → CallKind → Address → Word → CallFrame → Bytes → Option (FrameAnswer D L T)
 
@@ -46,15 +43,14 @@ def finishObserved (entry : ObservedEffects D L T) (frame : CallFrame)
   logs_eq := by
     cases answer.outcome <;> simp only [complete, logs_append, rollback_logs, entry.logs_eq]
 
-/-- Bounded RETURNDATACOPY delegates the destination write to the actual port;
-source bounds are checked even at size zero. -/
+/-- Bounded RETURNDATACOPY: source bounds are checked even at size zero. -/
 def copyReturndata {Memory : Type} (port : BytePort Memory) (entry : Effects D L T)
     (memory : Memory) (destination source size : Word) : Option Memory :=
   (returnWindow entry.returndata source.val size.val).bind (port.store memory destination)
 
-/-- A completed world invocation is retained even when the memory producer
-refuses the output write. Refusal is not silently recoded as callee revert.
-The enclosing source-fault/physical rollback adapter remains a producer input. -/
+/-- A completed world invocation is retained even when the memory producer refuses the output
+write; refusal is not recoded as callee revert. The enclosing source-fault/physical rollback
+adapter remains a producer input. -/
 structure CompletedCall (Memory : Type) (D : Layout) (L T : Address → SPath → STy) where
   outcome : Outcome
   observed : ObservedEffects D L T
@@ -73,9 +69,7 @@ def callPreflight (parent : CallFrame) (kind : CallKind) (value : Word) : Bool :
   | .call => if parent.static then decide (value.val = 0) else true
   | .staticcall | .delegatecall => true
 
-/-- Execute input loading, invoke the supplied actual world producer with those
-bytes and inherited call context, complete the source journal/trace, and copy
-only min(output capacity, actual returndata length) output bytes. -/
+/-- Copies only min(output capacity, actual returndata length) output bytes. -/
 def callAdapter {Memory : Type} (port : BytePort Memory) (invoke : WorldPort D L T)
     (entry : ObservedEffects D L T) (memory : Memory) (parent : CallFrame) (kind : CallKind)
     (callee : Address) (gas value inputOffset inputSize outputOffset outputSize : Word) :
@@ -117,8 +111,7 @@ theorem finishObserved_success (entry : ObservedEffects D L T) (frame : CallFram
       entry.effects.execution.run ops ∧
     (finishObserved entry frame ⟨ops, trace, .success data⟩).trace = entry.trace ++ trace := ⟨rfl, rfl⟩
 
-/-- Actual adapter execution, with concrete producer/port successes explicit.
-No inference that an arbitrary supplied producer realizes source/EVM execution. -/
+/-- No inference that an arbitrary supplied producer realizes source/EVM execution. -/
 theorem callAdapter_exact {Memory : Type} (port : BytePort Memory) (invoke : WorldPort D L T)
     (entry : ObservedEffects D L T) (memory : Memory) (parent : CallFrame) (kind : CallKind)
     (callee : Address) (gas value inputOffset inputSize outputOffset outputSize : Word)

@@ -232,6 +232,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/UncheckedNegationEntryV2.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
 | `Correctness/Elab/UncheckedNegationEntryV2/Output.lean` | [additive-unchecked-negation.md](language.d/additive-unchecked-negation.md) |  |
 | — | [audit-stream.md](language.d/audit-stream.md) |  |
+| `Syntax/Elab/MeasureV3/PreprocessingGeneral.lean` | [byte-height-general.md](language.d/byte-height-general.md) |  |
 | `Correctness/Elab/CallBodyCut.lean` | [call-body-cut-agreement.md](language.d/call-body-cut-agreement.md) |  |
 | `Examples/ElabTotal/CallBodyCut.lean` | [call-body-cut-agreement.md](language.d/call-body-cut-agreement.md) |  |
 | `Solidity/Correctness/Elab/CallDispatchCaptures.lean` | [call-dispatch-captures-bounds.md](language.d/call-dispatch-captures-bounds.md) |  |
@@ -358,6 +359,19 @@ Canonical descriptions and source links are in the linked fragments.
 | `Examples/ElabTotal/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackClosureV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackFunctionalV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackAssemblyV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Examples/ElabTotal/ModifiedCallbackAssemblyV2.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Syntax/Elab/ModifiedCallbackClosureV2/Stratified.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Refine.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Hoist.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Helpers.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Call.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Stmt.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Entry.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Functional.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Level.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Public.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Examples/ElabTotal/ModifiedCallbackClosureV2/Unreserved.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Syntax/Elab/NarrowPreprocessingHeight.lean` | [narrow-division-height.md](language.d/narrow-division-height.md) |  |
 | `Syntax/Elab/NarrowBounds.lean` | [narrow-preprocessing-bounds.md](language.d/narrow-preprocessing-bounds.md) |  |
 | `Examples/ElabTotal/NarrowBounds.lean` | [narrow-preprocessing-bounds.md](language.d/narrow-preprocessing-bounds.md) |  |
@@ -394,6 +408,7 @@ Canonical descriptions and source links are in the linked fragments.
 | `Semantics/Panic/Source.lean` | [panic-source.md](language.d/panic-source.md) |  |
 | `Syntax/Elab/Panic.lean` | [panic-source.md](language.d/panic-source.md) |  |
 | `Examples/Panic/Source.lean` | [panic-source.md](language.d/panic-source.md) |  |
+| `Correctness/IntrinsicSession/EnvironmentProjection.lean` | [pk1-environment-projection-shared.md](language.d/pk1-environment-projection-shared.md) |  |
 | `Correctness/Elab/CaptureAtoms.lean` | [power-capture-producer-extraction.md](language.d/power-capture-producer-extraction.md) |  |
 | `Correctness/Elab/PowerBody.lean` | [power-capture-producer-extraction.md](language.d/power-capture-producer-extraction.md) |  |
 | `Solidity/Semantics/IntrinsicStorage/Preimages/Calls.lean` | [pre-calls.md](language.d/pre-calls.md) |  |

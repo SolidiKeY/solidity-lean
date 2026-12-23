@@ -1,10 +1,9 @@
 import Solidity.Backend.Executable.CreationReturnInterfaceV1Controls
 
-/-! Scoped G50/G51 consumer of the actual finite constructor-copy execution.
+/-! Scoped consumer of the actual finite constructor-copy execution.
 Postconditions observe the COMPLETE returned byte list. No Source constructor,
 account installation, gas/resource adequacy or fetched external EVM bridge is
-claimed. In particular the pending CreationReturnInterfaceV1.Producer is NOT
-assumed or constructed: executions below come from combined_installs itself. -/
+claimed. -/
 namespace Solidity.Roadmap.V16.CreationReturnConsumer
 open Solidity.Backend Solidity.Backend.Creation
 

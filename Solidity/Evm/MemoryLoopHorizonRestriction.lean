@@ -1,10 +1,6 @@
 import Solidity.Evm.MemoryLoopFiniteHorizon
 
-/-! A finite capacity certificate can be restricted to any smaller requested
-horizon. Consumers retain the published counted-prefix relation, actual source
-and target iterators, allocator provenance and exact cost. No infinite room or
-termination premise is introduced, and the existing theorem statements remain
-unchanged. -/
+/-! Restrict finite room to a smaller horizon while retaining the counted relation, actual iterators, exact cost and allocator provenance. -/
 namespace Solidity.Evm.Memory
 variable {C : Contract} {Γ Δ : Ctx}
 

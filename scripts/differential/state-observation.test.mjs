@@ -481,3 +481,737 @@ test('actual internal refund and reverted logs are not replaced by merged output
   failure.execution.value.result.execResult.runState.interpreter._result.logs[0][2][0] = 0;
   assert.equal(canonicalWireV2(failed), saved);
 });
+
+
+import {observeReferenceSequenceV2, tallySequenceV2, replayIdentityV2, sealReplayV2,
+  checkReplayV2, ReplayIdentityError, sequenceSchemaV2, replaySchemaV2} from './state-observation.mjs';
+const hex = bytes => '0x' + Buffer.from(bytes).toString('hex');
+// Empty calldata adds `step` to slot0; nonempty calldata writes 99 then reverts with aa.
+const counter = step => '36600e5760005460' + step + '01600055005b606360005560aa60005360016000fd';
+const counterCalls = step => [
+  {identity:'deploy', to:null, data:hex(creationCode(counter(step)))},
+  {identity:'bump-1', to:{deployed:'0'}, data:'0x'},
+  {identity:'bump-2', to:{deployed:'0'}, data:'0x'},
+  {identity:'revert', to:{deployed:'0'}, data:'0x00'},
+  {identity:'bump-3', to:{deployed:'0'}, data:'0x'}];
+const slot0 = (step, deployed) => cellAt(step.boundaries.after.world, deployed, '0x' + '0'.repeat(64));
+
+test('sequence schemas are versioned separately from the wire profile', () => {
+  assert.equal(sequenceSchemaV2, 'df2-observation-sequence/2.2.0');
+  assert.equal(replaySchemaV2, 'df2-observation-replay/2.2.0');
+});
+
+test('successive real calls on one deployment retain updates, rollback and complete failure payload', async () => {
+  const seq = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), counterCalls('01'));
+  assert.equal(seq.complete, true);
+  assert.deepEqual(seq.remaining, []);
+  assert.deepEqual(seq.reached.map(s => s.status), ['succeeded','succeeded','succeeded','failed','succeeded']);
+  const deployed = seq.reached[0].created;
+  assert.ok(deployed);
+  assert.deepEqual(seq.reached.slice(1).map(s => s.created), [null, null, null, null]);
+  assert.deepEqual(seq.reached.slice(1).map(s => slot0(s, deployed)), ['0x01','0x02','0x02','0x03']);
+  assert.equal(seq.reached[3].exception, 'revert');
+  assert.equal(seq.reached[3].returnData, '0xaa');
+  // The reverted write of 99 is absent from the failed frame's committed world.
+  assert.deepEqual(seq.reached[3].boundaries.frames[0].committed.world.storage,
+    seq.reached[3].boundaries.frames[0].entered.world.storage);
+  assert.deepEqual(tallySequenceV2(seq), {succeeded:4, failed:1, invalid:0, exhausted:0,
+    interrupted:0, incomplete:0, unexecuted:0});
+});
+
+test('state-only differences survive identical statuses and return bytes', async () => {
+  const one = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), counterCalls('01'));
+  const two = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), counterCalls('02'));
+  const projection = seq => seq.reached.slice(1).map(s => [s.status, s.exception, s.returnData]);
+  assert.deepEqual(projection(one), projection(two));
+  assert.equal(slot0(one.reached[4], one.reached[0].created), '0x03');
+  assert.equal(slot0(two.reached[4], two.reached[0].created), '0x06');
+  assert.notEqual(wireDigestV2(one.reached[4]), wireDigestV2(two.reached[4]));
+});
+
+test('non-revert EVM failure is an outcome; host exhaustion stops and retains the unexecuted suffix', async () => {
+  const failing = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), [
+    {identity:'deploy', to:null, data:hex(creationCode('fe'))},
+    {identity:'invalid-op', to:{deployed:'0'}, data:'0x'},
+    {identity:'after', to:{deployed:'0'}, data:'0x'}]);
+  assert.deepEqual(failing.reached.map(s => s.status), ['succeeded','failed','failed']);
+  assert.equal(failing.reached[1].exception, 'invalid opcode');
+  const vm = await referenceBoundaryMachineV2(20);
+  const looping = await observeReferenceSequenceV2(vm, [
+    {identity:'deploy', to:null, data:hex(creationCode('5b600056'))},
+    {identity:'loop', to:{deployed:'0'}, data:'0x'},
+    {identity:'never-1', to:{deployed:'0'}, data:'0x'},
+    {identity:'never-2', to:null, data:'0x'}]);
+  assert.deepEqual(looping.reached.map(s => s.status), ['succeeded','exhausted']);
+  assert.match(looping.reached[1].error, /budget exhausted/);
+  assert.deepEqual(looping.reached[1].boundaries.unfinishedFrames, ['0']);
+  assert.deepEqual(looping.remaining, ['never-1','never-2']);
+  assert.equal(looping.complete, false);
+  assert.deepEqual(tallySequenceV2(looping), {succeeded:1, failed:0, invalid:0, exhausted:1,
+    interrupted:0, incomplete:0, unexecuted:2});
+  const invalid = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), [
+    {identity:'missing', to:{deployed:'0'}, data:'0x'}, {identity:'later', to:null, data:'0x'}]);
+  assert.deepEqual(invalid.reached.map(s => s.status), ['invalid']);
+  assert.deepEqual(invalid.remaining, ['later']);
+  // A reverted creation still reports an address; it is not a deployment.
+  const undeployed = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), [
+    {identity:'deploy', to:null, data:'0x60006000fd'}, {identity:'call', to:{deployed:'0'}, data:'0x'}]);
+  assert.deepEqual(undeployed.reached.map(s => [s.status, s.created ?? null]), [['failed', null], ['invalid', null]]);
+});
+
+test('a refused call keeps the reached prefix and the unexecuted suffix', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  const real = vm.call;
+  let n = 0;
+  vm.call = options => n++ === 1 ? Promise.reject(Error('continuation unavailable')) : real(options);
+  const seq = await observeReferenceSequenceV2(vm, [{identity:'a', to:null, data:'0x'},
+    {identity:'b', to:null, data:'0x'}, {identity:'c', to:null, data:'0x'}]);
+  assert.deepEqual(seq.reached.map(s => s.status), ['succeeded', 'interrupted']);
+  assert.match(seq.reached[1].error, /continuation unavailable/);
+  assert.deepEqual(seq.remaining, ['c']);
+  assert.equal(tallySequenceV2(seq).interrupted, 1);
+});
+
+test('capture errors make a sequence incomplete without changing the actual outcome', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  vm.evm.stateManager.extraUnauditedField = true;
+  const seq = await observeReferenceSequenceV2(vm, [{identity:'empty', to:'0x' + '0'.repeat(37) + '777', data:'0x'}]);
+  assert.equal(seq.reached[0].status, 'succeeded');
+  assert.equal(seq.reached[0].observation, 'incomplete');
+  assert.equal(seq.complete, false);
+  assert.equal(tallySequenceV2(seq).incomplete, 1);
+});
+
+test('call descriptions are exact wire data', async () => {
+  const vm = await referenceBoundaryMachineV2();
+  for (const [bad, reason] of [[[{identity:'x', to:null, data:'0xAB'}], /lowercase hex/],
+    [[{identity:'x', to:null, data:'0x', gas:'1'}], /unknown call field/],
+    [[{identity:'', to:null, data:'0x'}], /nonempty string/],
+    [[{identity:'x', to:null, data:'0x', value:'01'}], /decimal/],
+    [[{identity:'x', to:'0xAB' + '0'.repeat(38), data:'0x'}], /lowercase address/],
+    [[{identity:'x', to:{deployed:'00'}, data:'0x'}], /\{deployed\}/],
+    [[{identity:'x', to:null, data:'0x'}, {identity:'x', to:null, data:'0x'}], /duplicate call identity/],
+    [[{identity:'x', data:1}], /typed string encoding|only null/]])
+    await assert.rejects(observeReferenceSequenceV2(vm, bad), reason);
+  await assert.rejects(observeReferenceSequenceV2(await machine(), []), /boundary machine/);
+});
+
+test('replay re-executes deterministically and rejects every changed identity component', async () => {
+  const calls = counterCalls('01');
+  const components = {fixture:{name:'counter'}, source:{runtime:counter('01')}, calls,
+    compiler:{bytecode:'hand-assembled'}, observation:{schema:schemaV2, sequence:sequenceSchemaV2,
+      policy:comparisonPolicyV2, machine:{stepLimit:'5000000', captureCreations:false, captureCalls:false}}};
+  const first = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), calls);
+  const saved = parseCanonicalWireV2(canonicalWireV2(sealReplayV2(components, first)));
+  const again = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), calls);
+  assert.equal(checkReplayV2(saved, components, again), 'replayed');
+  for (const key of Object.keys(components)) {
+    const changed = {...components, [key]:{changed:key}};
+    assert.throws(() => checkReplayV2(saved, changed, again),
+      e => e instanceof ReplayIdentityError && e.changed.length === 1 && e.changed[0] === key);
+  }
+  // Calls and machine configuration are bound to what actually executed.
+  const other = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), counterCalls('02'));
+  assert.throws(() => checkReplayV2(saved, components, other), e => e.changed?.join() === 'calls');
+  assert.throws(() => sealReplayV2(components, other), e => e.changed?.join() === 'calls');
+  const budget = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(1000), calls);
+  assert.throws(() => checkReplayV2(saved, components, budget), e => e.changed?.join() === 'observation');
+  // Same identity, different result (hidden pre-state): nondeterministic, not a mismatch.
+  const perturbed = await referenceBoundaryMachineV2();
+  await perturbed.evm.stateManager.putAccount(address(5n), new Account(0n, 1n));
+  assert.equal(checkReplayV2(saved, components, await observeReferenceSequenceV2(perturbed, calls)),
+    'nondeterministic');
+  assert.throws(() => replayIdentityV2({...components, extra:'1'}), /exactly/);
+  const {fixture, ...missing} = components;
+  assert.throws(() => replayIdentityV2(missing), /exactly/);
+  assert.throws(() => checkReplayV2({...saved, schema:'df2-observation-replay/2.1.0'}, components, again), /schema/);
+  // Call order is identity: a permuted sequence is a different replay.
+  assert.notEqual(replayIdentityV2(components).calls,
+    replayIdentityV2({...components, calls:[...calls].reverse()}).calls);
+});
+
+
+import {referenceProfileV2, generatedManifestV2, contextBatchCommandV2, checkContextV2} from './state-observation.mjs';
+import {mkdtempSync as tempDir, writeFileSync as writeFile, rmSync as removeTree, readFileSync as readFile, copyFileSync}
+  from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, resolve as resolvePath} from 'node:path';
+import {execFileSync} from 'node:child_process';
+
+test('context profile is bound on the observation identity and on every Lean row', () => {
+  assert.equal(referenceProfileV2, 'df2-context/reference-1');
+  const m = 'ab'.repeat(32);
+  const components = {fixture:{manifestSha256:m}, observation:{context:referenceProfileV2}};
+  const row = {context:referenceProfileV2, manifestSha256:m};
+  assert.equal(checkContextV2(components, [row, row]), referenceProfileV2);
+  for (const [c, rows] of [[{...components, observation:{}}, [row]],
+    [{...components, observation:{context:'df2-context/reference-2'}}, [row]],
+    [components, [row, {manifestSha256:m}]], [components, [{...row, context:'df2-context/solc-ef-1'}]]])
+    assert.throws(() => checkContextV2(c, rows), e => e instanceof ReplayIdentityError && e.changed[0] === 'observation');
+  // The manifest the rows report must be the one bound in the fixture identity.
+  for (const [c, rows] of [[{observation:components.observation}, [row]], [components, [{...row, manifestSha256:'cd'.repeat(32)}]],
+    [{...components, fixture:{manifestSha256:'AB'.repeat(32)}}, [row]]])
+    assert.throws(() => checkContextV2(c, rows), e => e instanceof ReplayIdentityError && e.changed[0] === 'fixture');
+  assert.throws(() => checkContextV2(components, []), /needs Lean rows/);
+});
+
+test('manifest digests are the exact file SHA-256 and the command quotes paths', () => {
+  const dir = tempDir(join(tmpdir(), 'ctx-'));
+  try {
+    const a = join(dir, 'a.json'), b = join(dir, 'b.json');
+    writeFile(a, '{"x":1}'); writeFile(b, '{"x":2}');
+    assert.deepEqual(generatedManifestV2([a, b]).map(r => r.sha256),
+      [a, b].map(f => createHash('sha256').update(readFile(f)).digest('hex')));
+    assert.throws(() => generatedManifestV2([]), /generated fixtures/);
+    for (const bad of ['a\bb', 'a\fb', 'a\nb', 'a\u0000', '\ud800', ''])
+      assert.throws(() => contextBatchCommandV2(bad, 'i', 'o'), /batch path/);
+    assert.equal(contextBatchCommandV2('m "q".json', 'i', 'o'),
+      'import Solidity.Tools.Upstream\n#upstream_batch_context "df2-context/reference-1" "m \\"q\\".json" "i" to "o"\n');
+    assert.equal(contextBatchCommandV2('m', 'i', 'o', {observe:true}),
+      'import Solidity.Tools.Upstream\nimport Solidity.Tools.DifferentialObservationV2.StateWire\n' +
+      '#upstream_batch_context "df2-context/reference-1" "m" "i" observing ' +
+      'Solidity.Tools.DifferentialObservationV2.Codec.StateWire.boundarySnap to "o"\n');
+    assert.equal(contextBatchCommandV2('m', 'i', 'o', {}), contextBatchCommandV2('m', 'i', 'o'));
+    assert.throws(() => contextBatchCommandV2('m', 'i', 'o', {observe:'yes'}), /observe flag/);
+  } finally { removeTree(dir, {recursive:true, force:true}); }
+});
+
+// Opt in with the pinned compiler (DF2_SOLC=path/to/soljson) after building
+// Solidity.Tools.Upstream: real importer + typed interpreter + reference EVM.
+test('real profile batch: Lean sender agrees with the reference EVM; admission is checked',
+  {skip: !process.env.DF2_SOLC, timeout: 600000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const {prepareFuzz, referenceFuzz, leanFuzzObservation, compareFuzz} = await import('./run.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const program = 'pragma solidity 0.8.38; contract Generated { function run() external view returns (uint256) ' +
+      '{ return uint256(uint160(msg.sender)); } }';
+    const prepared = prepareFuzz({program, function:'run()', args:[]}, compile);
+    assert.equal(prepared.status, 'ready');
+    const reference = await referenceFuzz(prepared);
+    assert.equal(reference.returnData, '0x' + '0'.repeat(24) + '12'.repeat(20));
+    const root = resolvePath(import.meta.dirname, '../..');
+    const dir = tempDir(join(tmpdir(), 'ctx-real-'));
+    try {
+      const generated = join(dir, 'generated.json'), unlisted = join(dir, 'unlisted.json');
+      writeFile(generated, JSON.stringify(prepared.fixture));
+      writeFile(unlisted, JSON.stringify(prepared.fixture) + ' ');
+      const upstream = join(root, 'tests/upstream/ErrorCaptureLocations.legacy.ast.json');
+      const manifest = join(dir, 'manifest.json');
+      // The upstream fixture is listed too: the path rule alone must refuse it.
+      writeFile(manifest, JSON.stringify(generatedManifestV2([generated, upstream])));
+      const vectors = [{signature:'run()', args:[], failure:false, expected:['0'], revertBytes:[]}];
+      const job = (path, fixture, extra = {}) => ({path, fixture, contract:'Generated', pipeline:'legacy', vectors, ...extra});
+      const jobs = [job('0', generated), job('1', unlisted), job('2', upstream),
+        job('3', generated, {hostContext:{kind:'direct-self-try', selfAddress:'1'}}), {path:'4', vectors},
+        job('5', join(dir, 'missing.json'))];
+      const input = join(dir, 'jobs.json'), output = join(dir, 'ctx.json'), legacyOut = join(dir, 'legacy.json');
+      writeFile(input, JSON.stringify(jobs));
+      const run = (name, text) => {
+        const file = join(dir, name); writeFile(file, text);
+        execFileSync('lake', ['env', 'lean', '--tstack=131072', '-j1', file],
+          {cwd:root, env:{...process.env, LEAN_NUM_THREADS:'1'}, encoding:'utf8', timeout:300000});
+      };
+      run('Ctx.lean', contextBatchCommandV2(manifest, input, output));
+      const rows = JSON.parse(readFile(output, 'utf8'));
+      assert.deepEqual(rows.map(r => [r.path, r.status, r.context]), [['0', 'broken', referenceProfileV2],
+        ['1', 'blocked', referenceProfileV2], ['2', 'blocked', referenceProfileV2],
+        ['3', 'blocked', referenceProfileV2], ['4', 'blocked', referenceProfileV2],
+        ['5', 'blocked', referenceProfileV2]]);
+      assert.match(rows[5].reason, /unreadable/);
+      const manifestSha256 = createHash('sha256').update(readFile(manifest)).digest('hex');
+      assert.ok(rows.every(r => r.manifestSha256 === manifestSha256));
+      assert.match(rows[1].reason, /generated families/); assert.match(rows[2].reason, /generated families/);
+      assert.match(rows[3].reason, /host-context/); assert.match(rows[4].reason, /requires a fixture/);
+      const bound = {fixture:{manifestSha256}, observation:{context:referenceProfileV2}};
+      assert.equal(checkContextV2(bound, rows), referenceProfileV2);
+      assert.equal(compareFuzz(leanFuzzObservation(rows[0]), reference).status, 'agree');
+      // The legacy command is unchanged: no context tag, legacy sender, so it disagrees.
+      writeFile(input, JSON.stringify([job('0', generated)]));
+      run('Legacy.lean', 'import Solidity.Tools.Upstream\n#upstream_batch ' + JSON.stringify(input) +
+        ' to ' + JSON.stringify(legacyOut) + '\n');
+      const [legacy] = JSON.parse(readFile(legacyOut, 'utf8'));
+      assert.equal(Object.hasOwn(legacy, 'context'), false);
+      assert.deepEqual(legacy.observed[0].values, ['103164821458651970696730694074090566015747358738']);
+      assert.equal(compareFuzz(leanFuzzObservation(legacy), reference).status, 'mismatch');
+      assert.throws(() => checkContextV2(bound, [legacy]), ReplayIdentityError);
+      // Any other profile string, or a malformed manifest, is an elaboration error.
+      assert.throws(() => run('Bad.lean', contextBatchCommandV2(manifest, input, output)
+        .replace(referenceProfileV2, 'df2-context/reference-2')));
+      writeFile(manifest, JSON.stringify([{sha256:'XYZ'}]));
+      assert.throws(() => run('BadManifest.lean', contextBatchCommandV2(manifest, input, output)));
+    } finally { removeTree(dir, {recursive:true, force:true}); }
+  });
+
+import {layoutCommandV2, leanLayoutV2, solcLayoutV2, checkLayoutV2, layoutMarkerV2} from './state-observation.mjs';
+
+test('layout admission: any difference is invalid, never a mismatch', () => {
+  const types = {t_uint8:{label:'uint8', numberOfBytes:'1', encoding:'inplace'},
+    t_uint256:{label:'uint256', numberOfBytes:'32', encoding:'inplace'},
+    t_string_storage:{label:'string', numberOfBytes:'32', encoding:'bytes'},
+    't_struct(S)1_storage':{label:'struct G.S', numberOfBytes:'64', encoding:'inplace',
+      members:[{label:'x', slot:'0', offset:0, type:'t_uint8'}, {label:'y', slot:'1', offset:0, type:'t_uint256'}]}};
+  const solc = solcLayoutV2({storage:[{label:'a', slot:'0', offset:0, type:'t_uint8'},
+    {label:'s', slot:'1', offset:0, type:'t_struct(S)1_storage'}], types});
+  const w = (label, slot, offset, bytes, encoding = 'inplace') => ({label, slot, offset, type:{bytes, encoding}});
+  const members = [w('x', '0', 0, '1'), w('y', '1', 0, '32')];
+  const sRoot = {label:'s', slot:'1', offset:0, type:{bytes:'64', encoding:'inplace', members}};
+  const lean = {storage:[w('a', '0', 0, '1'), sRoot], structs:{S:members}};
+  assert.deepEqual(checkLayoutV2(solc, lean), {status:'admitted'});
+  const bad = (l, where) => {
+    const r = checkLayoutV2(solc, l);
+    assert.equal(r.status, 'invalid'); assert.equal(r.differences[0].where, where);
+  };
+  bad({...lean, storage:[{...lean.storage[0], offset:1}, lean.storage[1]]}, 'storage');
+  bad({...lean, storage:[w('a', '0', 0, '32'), lean.storage[1]]}, 'storage');
+  bad({...lean, storage:[lean.storage[0]]}, 'storage');
+  bad({...lean, storage:null}, 'storage');
+  bad({...lean, structs:{}}, 'struct S');
+  // Members travel in the type tree too: a struct root without them differs.
+  bad({...lean, storage:[lean.storage[0], w('s', '1', 0, '64')]}, 'storage');
+  bad({...lean, storage:[lean.storage[0], w('s', '1', 0, '64', 'mapping')]}, 'storage');
+  // A `string` root takes one slot as a dynamic array does; only its encoding differs.
+  const str = solcLayoutV2({storage:[{label:'t', slot:'0', offset:0, type:'t_string_storage'}], types});
+  assert.equal(checkLayoutV2(str, {storage:[w('t', '0', 0, '32', 'dynamic_array')], structs:{}}).status, 'invalid');
+  bad({...lean, structs:{S:[lean.structs.S[1], lean.structs.S[0]]}}, 'struct S');
+  assert.throws(() => solcLayoutV2({storage:[], types:{...types,
+    't_struct(S)2_storage':{...types['t_struct(S)1_storage']}}}), /two solc struct types/);
+  assert.throws(() => solcLayoutV2({storage:[{label:'q', slot:'0', offset:0, type:'t_missing'}], types}), /solc layout type/);
+  assert.deepEqual(leanLayoutV2('noise\n' + layoutMarkerV2 + '{"storage":[]}\n'), {storage:[]});
+  assert.throws(() => leanLayoutV2('noise\n'), /exactly one/);
+  assert.throws(() => leanLayoutV2('f.lean:3:0: error: x\n' + layoutMarkerV2 + '{}\n'), /reported an error/);
+  // A slot total hides an element's width: `E[] es` is 32 bytes on both sides.
+  const arr = solcLayoutV2({storage:[{label:'es', slot:'0', offset:0, type:'t_array(E)dyn_storage'}],
+    types:{'t_array(E)dyn_storage':{label:'enum E[]', numberOfBytes:'32', encoding:'dynamic_array', base:'t_enum(E)'},
+      't_enum(E)':{label:'enum E', numberOfBytes:'1', encoding:'inplace'}}});
+  const es = (k) => ({storage:[{label:'es', slot:'0', offset:0, type:{bytes:'32', encoding:'dynamic_array',
+    base:{bytes:k, encoding:'inplace'}}}], structs:{}});
+  assert.deepEqual(checkLayoutV2(arr, es('1')), {status:'admitted'});
+  assert.equal(checkLayoutV2(arr, es('32')).status, 'invalid');
+  // A file-level struct is labelled `struct S`, a contract one `struct G.S`.
+  const fileLevel = {...types['t_struct(S)1_storage'], label:'struct S'};
+  assert.deepEqual(Object.keys(solcLayoutV2({storage:[], types:{...types, 't_struct(S)1_storage':fileLevel}}).structs), ['S']);
+  assert.throws(() => layoutCommandV2('x.json', 'Bad Name'), /contract name/);
+  assert.throws(() => layoutCommandV2('a\nb', 'G'), /fixture path/);
+});
+
+// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2.ReadCorrespondence.
+test('real layout: Lean derivation agrees with solc storageLayout; an imported enum is unadmitted',
+  {skip: !process.env.DF2_SOLC, timeout: 600000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const {prepareFuzz} = await import('./run.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const root = resolvePath(import.meta.dirname, '../..');
+    const dir = tempDir(join(tmpdir(), 'layout-real-'));
+    const body = (decl) => 'pragma solidity 0.8.38; contract Generated { ' + decl +
+      ' function run() external view returns (uint256) { return 0; } }';
+    const packed = 'struct S { uint8 x; uint256 y; bool z; } struct T { int16 p; S q; address r; }' +
+      ' uint8 a; uint16 b; bool c; address d; uint256 e; int8 g; S s; T t; mapping(uint8 => uint16) m;' +
+      ' uint8[] xs; uint8[3] fx; uint16[17] wide; S[2] ss; int16 last; bool[40] flags;';
+    try {
+      const layoutOf = (decl, tag) => {
+        const sources = {'generated.sol':{content:body(decl)}, 'Empty.sol':{content:'pragma solidity 0.8.38;'}};
+        const prepared = prepareFuzz({program:body(decl), function:'run()', args:[]}, compile);
+        assert.equal(prepared.status, 'ready');
+        const out = compile({language:'Solidity', sources, settings:{evmVersion:'osaka',
+          outputSelection:{'*':{'*':['storageLayout']}}}});
+        const solc = solcLayoutV2(out.contracts['generated.sol'].Generated.storageLayout);
+        const fixture = join(dir, tag + '.json'), file = join(dir, tag + '.lean');
+        writeFile(fixture, JSON.stringify(prepared.fixture));
+        writeFile(file, layoutCommandV2(fixture, 'Generated'));
+        const stdout = execFileSync('lake', ['env', 'lean', '--tstack=131072', '-j1', file],
+          {cwd:root, env:{...process.env, LEAN_NUM_THREADS:'1'}, encoding:'utf8', timeout:300000});
+        return checkLayoutV2(solc, leanLayoutV2(stdout));
+      };
+      assert.deepEqual(layoutOf(packed, 'packed'), {status:'admitted'});
+      const withEnum = layoutOf('enum E {X, Y} uint8 a; E f; int8 g;', 'enum');
+      assert.equal(withEnum.status, 'invalid');
+      assert.equal(withEnum.differences[0].solc.label, 'f');
+      // The slot total of an enum array agrees; its element width does not.
+      const enumArray = layoutOf('enum E {X, Y} uint8 a; E[] es;', 'enumArray');
+      assert.equal(enumArray.status, 'invalid');
+      assert.equal(enumArray.differences[0].solc.label, 'es');
+    } finally { removeTree(dir, {recursive:true, force:true}); }
+  });
+
+import {parseBoundaryV2} from './state-observation.mjs';
+
+test('boundary wire: the Lean control bytes parse; non-canonical wires are refused', () => {
+  // The exact wire of `BoundaryWireControls.sample` (#guard in the Lean examples).
+  const text = '{"fields":[[{"fields":[{"fields":["7"],"tag":"uint"}],"tag":"prim"},' +
+    '{"fields":[[{"fields":[{"fields":["3"],"tag":"uint"},{"fields":[{"fields":[true],' +
+    '"tag":"bool"}],"tag":"prim"}],"tag":"entry"}],{"fields":[{"fields":[false],' +
+    '"tag":"bool"}],"tag":"prim"}],"tag":"map"}],[{"fields":["18","-2"],"tag":"net"}],' +
+    '"0",{"fields":["18","0","0","0",[{"fields":[{"fields":["1","f()",[]],"tag":"key"},' +
+    '{"fields":["0xab"],"tag":"error"}],"tag":"external"}]],"tag":"tx"}],"tag":"boundary"}';
+  const b = parseBoundaryV2(JSON.parse(text));
+  assert.deepEqual(b.storage[0], {prim:{uint:7n}});
+  assert.deepEqual(b.storage[1].map.entries, [{key:{uint:3n}, value:{prim:{bool:true}}}]);
+  assert.deepEqual(b.net, [{address:18n, amount:-2n}]);
+  assert.equal(b.tx.msgSender, 18n);
+  assert.deepEqual(b.tx.ext[0].result, {error:'0xab'});
+  // The exact wire of `BoundaryWireControls.rich` (#guard in the Lean examples).
+  const rich = '{"fields":[[{"fields":[[{"fields":[{"fields":["-1"],"tag":"int"}],"tag":"prim"}]],"tag":' +
+    '"struct"},{"fields":[[{"fields":[{"fields":["0"],"tag":"uint"}],"tag":"prim"},{"fields":' +
+    '[{"fields":["2"],"tag":"uint"}],"tag":"prim"}]],"tag":"fixed"},{"fields":["1",[{"fields"' +
+    ':[{"fields":[true],"tag":"bool"}],"tag":"prim"}],[{"fields":[{"fields":[true],"tag":"boo' +
+    'l"}],"tag":"prim"}]],"tag":"array"},{"fields":[[{"fields":[{"fields":["-3"],"tag":"int"}' +
+    ',{"fields":[[]],"tag":"struct"}],"tag":"entry"}],{"fields":[[]],"tag":"struct"}],"tag":"' +
+    'map"}],[],"5",{"fields":["1","2","0","3",[{"fields":[{"fields":["4","g(uint8)",[{"fields' +
+    '":["9"],"tag":"uint"}]],"tag":"key"},{"fields":[["1","2"]],"tag":"ok"}],"tag":"external"' +
+    '},{"fields":[{"fields":["4","h()",[]],"tag":"key"},{"fields":["17"],"tag":"panic"}],"tag' +
+    '":"external"},{"fields":[{"fields":["4","\\"q\\"",[]],"tag":"key"},{"fields":["0x"],"tag":' +
+    '"other"}],"tag":"external"}]],"tag":"tx"}],"tag":"boundary"}';
+  const r = parseBoundaryV2(JSON.parse(rich));
+  assert.deepEqual(r.storage[0], {struct:[{prim:{int:-1n}}]});
+  assert.deepEqual(r.storage[2].array, {length:1n, live:[{prim:{bool:true}}], shadow:[{prim:{bool:true}}]});
+  assert.deepEqual(r.storage[3].map.entries[0].key, {int:-3n});
+  assert.deepEqual(r.tx.ext.map(e => e.result), [{ok:[1n, 2n]}, {panic:17n}, {other:'0x'}]);
+  assert.equal(r.tx.ext[2].key.fn, '"q"');
+  for (const bad of [rich.replace('["1",[{', '["2",[{'), rich.replace('"-3"', '"' + (1n << 255n) + '"'),
+    rich.replace('"fields":["0"],"tag":"uint"', '"fields":["-1"],"tag":"uint"'), rich.replace('"5"', '"-5"')])
+    assert.throws(() => parseBoundaryV2(JSON.parse(bad)), /boundary wire/);
+  const negative = {fields:[[{fields:['-1', [], []], tag:'array'}], [], '0',
+    {fields:['0', '0', '0', '0', []], tag:'tx'}], tag:'boundary'};
+  assert.throws(() => parseBoundaryV2(negative), /natural/);
+  for (const bad of [text.replace('"7"', '"07"'), text.replace('"-2"', '"-0"'), text.replace('"0xab"', '"0xAB"'),
+    text.replace('"tag":"map"', '"tag":"mapping"'), text.replace('{"fields":["18","-2"],"tag":"net"}',
+      '{"fields":["18","-2"],"tag":"net","x":1}'), text.replace('["18","-2"]', '["18"]'), text.replace('[true]', '["true"]')])
+    assert.throws(() => parseBoundaryV2(JSON.parse(bad)), /boundary wire/);
+});
+
+import {checkStateRelationV2, checkSubsetV2} from './state-observation.mjs';
+
+// Opt in with DF2_SOLC: the relation against the real reference EVM, with the Lean
+// boundary written by hand (no runner produces it yet) and the solc layout standing
+// in for the admitted Lean layout (checkLayoutV2 requires them equal).
+test('real relation: R1-R6 agree on a reached state; perturbations are caught',
+  {skip: !process.env.DF2_SOLC, timeout: 600000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const source = 'pragma solidity 0.8.38; contract G { uint8 a; int16 b; mapping(uint256 => uint8) m;' +
+      ' uint8[] xs; struct S { uint8 p; bool q; } S s; int8 c;' +
+      ' function set() external { a = 7; b = -2; m[5] = 9; xs.push(3); xs.push(4); s.p = 1; s.q = true; c = -1; } }';
+    const out = compile({language:'Solidity', sources:{'g.sol':{content:source}}, settings:{evmVersion:'osaka',
+      outputSelection:{'*':{'*':['storageLayout', 'evm.bytecode.object', 'evm.deployedBytecode.object',
+        'evm.deployedBytecode.immutableReferences', 'evm.methodIdentifiers']}}}});
+    const g = out.contracts['g.sol'].G;
+    const layout = solcLayoutV2(g.storageLayout).storage;
+    assert.deepEqual(checkSubsetV2(g.storageLayout), {status:'admitted'});
+    const seq = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), [
+      {identity:'deploy', to:null, data:'0x' + g.evm.bytecode.object},
+      {identity:'set', to:{deployed:'0'}, data:'0x' + g.evm.methodIdentifiers['set()']}]);
+    assert.deepEqual(seq.reached.map(s => s.status), ['succeeded', 'succeeded']);
+    const before = seq.reached[0].boundaries.before.world, after = seq.reached[1].boundaries.after;
+    const sender = '0x' + '12'.repeat(20);
+    const context = {target:seq.reached[0].created, sender,
+      senderBefore:BigInt(before.accounts.find(a => a.address === sender)?.account?.balance ?? '0'),
+      accountsBefore:before.accounts.filter(a => a.account !== null).map(a => a.address),
+      deployed:{object:g.evm.deployedBytecode.object, immutableReferences:g.evm.deployedBytecode.immutableReferences},
+      timestamp:0n};
+    const u = v => ({prim:{uint:v}}), i = v => ({prim:{int:v}});
+    const storage = [u(7n), i(-2n), {map:{entries:[{key:{uint:5n}, value:u(9n)}], dflt:u(0n)}},
+      {array:{length:2n, live:[u(3n), u(4n)], shadow:[]}}, {struct:[u(1n), {prim:{bool:true}}]}, i(-1n)];
+    const boundary = {storage, net:[], selfBalance:0n,
+      tx:{msgSender:BigInt(sender), selfAddress:0n, msgValue:0n, timestamp:0n, ext:[]}};
+    const check = (b, ctx = context) => checkStateRelationV2(layout, b, after.world, after.transient, ctx);
+    const ok = check(boundary);
+    assert.deepEqual([ok.status, ok.failures], ['agree', []]);
+    assert.equal(ok.credit, 'partial');
+    assert.deepEqual(ok.assumptions, ['keccak256 collision/second-preimage resistance']);
+    const at = (k, v) => ({...boundary, storage:storage.map((x, j) => j === k ? v : x)});
+    const first = r => [r.status, r.failures[0]?.relation];
+    assert.deepEqual(first(check(at(0, u(8n)))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check(at(0, u(256n)))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check(at(5, i(-129n)))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check(at(1, i(2n)))), ['mismatch', 'R1']);
+    // The entry dropped from Lean leaves its EVM byte unexplained.
+    assert.deepEqual(first(check(at(2, {map:{entries:[], dflt:u(0n)}}))), ['mismatch', 'R2']);
+    assert.deepEqual(first(check(at(2, {map:{entries:storage[2].map.entries, dflt:u(1n)}}))), ['mismatch', 'R1']);
+    // A nonzero shadow element has no EVM image.
+    assert.deepEqual(first(check(at(3, {array:{length:2n, live:[u(3n), u(4n)], shadow:[u(5n)]}}))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check(at(3, {array:{length:1n, live:[u(3n)], shadow:[]}}))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check(at(4, {struct:[u(1n), {prim:{bool:false}}]}))), ['mismatch', 'R1']);
+    assert.deepEqual(first(check({...boundary, storage:storage.slice(1)})), ['invalid', 'L']);
+    assert.deepEqual(first(check(at(0, {struct:[]}))), ['invalid', 'L']);
+    assert.deepEqual(first(check({...boundary, selfBalance:1n})), ['mismatch', 'R3']);
+    assert.deepEqual(first(check({...boundary, tx:{...boundary.tx, msgSender:103164821458651970696730694074090566015747358738n}})),
+      ['mismatch', 'R5']);
+    assert.deepEqual(first(check(boundary, {...context, accountsBefore:[]})), ['mismatch', 'R4']);
+    assert.deepEqual(first(check(boundary, {...context, deployed:{...context.deployed, object:'00'}})), ['mismatch', 'R4']);
+    assert.deepEqual(first(check(boundary, {...context, deployed:{...context.deployed, immutableReferences:{1:[]}}})),
+      ['invalid', 'R4']);
+    assert.deepEqual(first(check(boundary, {...context, deployed:{...context.deployed, linkReferences:{'l.sol':{}}}})),
+      ['invalid', 'R4']);
+    assert.deepEqual(first(checkStateRelationV2(layout, boundary, after.world, null, context)), ['invalid', 'R6']);
+    assert.deepEqual(first(check({...boundary, net:[{address:5n, amount:1n}, {address:5n, amount:-1n}]})), ['invalid', 'R3']);
+    assert.equal(check(at(0, u(8n))).credit, 'none');
+    assert.deepEqual(first(checkStateRelationV2(layout, boundary, after.world, {[context.target]:{['0x' + '0'.repeat(64)]:'0x01'}},
+      context)), ['mismatch', 'R6']);
+  });
+
+test('relation: overlapping obligations are unadmitted; cells and addresses are checked', () => {
+  const t = (bytes) => ({bytes, encoding:'inplace'});
+  const layout = [{label:'a', slot:'0', offset:0, type:t('1')}, {label:'b', slot:'0', offset:0, type:t('1')}];
+  const target = '0x' + 'ab'.repeat(20), sender = '0x' + '12'.repeat(20);
+  const boundary = {storage:[{prim:{uint:0n}}, {prim:{uint:0n}}], net:[], selfBalance:0n,
+    tx:{msgSender:BigInt(sender), selfAddress:0n, msgValue:0n, timestamp:0n, ext:[]}};
+  const world = {accounts:[{address:target, account:{balance:'0'}}], code:[{address:target, bytes:'0x00'}], storage:[]};
+  const context = {target, sender, senderBefore:0n, accountsBefore:[], deployed:{object:'00', immutableReferences:{}}, timestamp:0n};
+  const r = checkStateRelationV2(layout, boundary, world, {}, context);
+  assert.deepEqual([r.status, r.failures[0].relation], ['invalid', 'R7']);
+  assert.deepEqual(r.assumptions, []);
+  const ok = checkStateRelationV2([layout[0]], {...boundary, storage:[{prim:{uint:0n}}]}, world, {}, context);
+  assert.equal(ok.status, 'agree');
+  // A transient root (or any extra root) the layout does not list is unadmitted.
+  assert.equal(checkStateRelationV2([layout[0]], boundary, world, {}, context).status, 'invalid');
+  assert.throws(() => checkStateRelationV2([layout[0]], boundary, {...world,
+    storage:[{key:target + '_0x' + '0'.repeat(64), bytes:'0x' + '00'.repeat(33)}]}, {}, context), /longer than a word/);
+  assert.throws(() => checkStateRelationV2(layout, boundary, world, {}, {...context, target:'0xAB'}), /relation address/);
+  assert.throws(() => checkStateRelationV2(layout, boundary, world, {}, {...context, timestamp:0}), /BigInt/);
+  assert.equal(checkStateRelationV2(null, boundary, world, {}, context).status, 'invalid');
+  // A bool in a word-wide position is a shape error (unadmitted), not a range mismatch.
+  const wide = [{label:'a', slot:'0', offset:0, type:t('32')}];
+  const r2 = checkStateRelationV2(wide, {...boundary, storage:[{prim:{bool:false}}]}, world, {}, context);
+  assert.deepEqual([r2.status, r2.failures[0].relation], ['invalid', 'L']);
+  // A static array of the wrong length is unadmitted even when its slots agree.
+  const fixed = [{label:'f', slot:'0', offset:0, type:{bytes:'32', encoding:'inplace', base:t('1'), length:'3'}}];
+  const two = {...boundary, storage:[{fixed:[{prim:{uint:0n}}, {prim:{uint:0n}}]}]};
+  assert.equal(checkStateRelationV2(fixed, two, world, {}, context).status, 'invalid');
+  assert.equal(checkStateRelationV2(fixed, {...two, storage:[{fixed:[...two.storage[0].fixed, {prim:{uint:0n}}]}]},
+    world, {}, context).status, 'agree');
+});
+
+test('subset (§1a) by solc type names', () => {
+  const layout = (labels) => ({storage:[], types:Object.fromEntries(labels.map((label, i) => [String(i), {label}]))});
+  assert.deepEqual(checkSubsetV2(layout(['bool', 'uint8', 'int256', 'address', 'enum G.E', 'struct G.S',
+    'mapping(uint256 => uint8)', 'uint8[]', 'struct G.S[2]'])), {status:'admitted'});
+  for (const bad of ['bytes4', 'bytes', 'string', 'contract G', 'MyType', 'function () external', 'uint7', 'uint264'])
+    assert.equal(checkSubsetV2(layout(['bool', bad])).status, 'invalid', bad);
+});
+
+import {stepVectorsV2, compareStateSequenceV2, boundaryObserverV2} from './state-observation.mjs';
+
+test('§3 vectors and sequence verdicts without an EVM', () => {
+  const call = (status, returnData, extra = {}) => ({identity:'c', status, returnData, observation:'captured', ...extra});
+  const seq = {calls:[{}, {}, {}, {}], remaining:[], reached:[call('succeeded', '0x', {created:'0x' + '11'.repeat(20)}),
+    call('succeeded', '0x' + '0'.repeat(63) + 'f'), call('failed', '0x08c379a0'), {identity:'x', status:'interrupted'}]};
+  assert.deepEqual(stepVectorsV2(seq, ['a()', 'b()', 'c()']), [
+    {signature:'a()', args:[], failure:false, expected:['15'], revertBytes:[]},
+    {signature:'b()', args:[], failure:true, expected:[], revertBytes:[8, 195, 121, 160]},
+    {signature:'c()', args:[], failure:false, expected:[], revertBytes:[]}]);
+  assert.throws(() => stepVectorsV2(seq, ['a()']), /one signature per call/);
+  assert.throws(() => stepVectorsV2({...seq, reached:[seq.reached[0], call('succeeded', '0x01')]}, ['a()', 'b()', 'c()']),
+    /static returns only/);
+  assert.throws(() => stepVectorsV2({...seq, reached:[seq.reached[0], call('failed', '0x0')]}, ['a()', 'b()', 'c()']),
+    /return data/);
+  assert.throws(() => stepVectorsV2({...seq, calls:[{}]}, []), /one signature per call/);
+  const row = {status:'blocked', reason:'deployment exhausted loop fuel/resources', context:referenceProfileV2,
+    observer:boundaryObserverV2, observed:[], boundaries:[]};
+  const sigs = ['a()', 'b()', 'c()'];
+  const verdict = compareStateSequenceV2([], row, seq, {}, sigs);
+  assert.deepEqual([verdict.status, verdict.at, verdict.credited, verdict.steps[0].verdict], ['inconclusive', null, 0, 'inconclusive']);
+  assert.equal(compareStateSequenceV2([], {...row, context:'other'}, seq, {}, sigs).status, 'invalid');
+  const exhausted = {...seq, reached:[{identity:'d', status:'exhausted'}], remaining:['a', 'b', 'c']};
+  assert.deepEqual(compareStateSequenceV2([], row, exhausted, {}, sigs).steps, [{index:0, identity:'d', verdict:'inconclusive',
+    reason:'reference step exhausted'}]);
+});
+
+// Opt in with DF2_SOLC after building Solidity.Tools.Upstream and DifferentialObservationV2.{ReadCorrespondence,StateWire}:
+// the Lean interpreter writes its boundaries (observer route) and each one is checked
+// against the reference EVM at the same step, through the admitted layout.
+test('real end to end: Lean boundaries agree with the reference EVM at every step',
+  {skip: !process.env.DF2_SOLC, timeout: 600000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const {prepareFuzz} = await import('./run.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const program = 'pragma solidity 0.8.38; contract Generated { uint8 a; int16 b; mapping(uint256 => uint8) m;' +
+      ' uint8[] xs; function set() external { a = 7; b = -2; m[5] = 9; xs.push(3); xs.push(4); }' +
+      ' function pop() external { xs.pop(); a = a + 1; } function run() external view returns (uint256) { return a; }' +
+      ' function bad() external { a = 99; m[5] = 1; require(false); } }';
+    const prepared = prepareFuzz({program, function:'run()', args:[]}, compile);
+    assert.equal(prepared.status, 'ready');
+    const sources = {'generated.sol':{content:program}, 'Empty.sol':{content:'pragma solidity 0.8.38;'}};
+    const meta = compile({language:'Solidity', sources, settings:{evmVersion:'osaka',
+      outputSelection:{'*':{'*':['storageLayout', 'evm.methodIdentifiers', 'evm.deployedBytecode.immutableReferences']}}}})
+      .contracts['generated.sol'].Generated;
+    assert.deepEqual(checkSubsetV2(meta.storageLayout), {status:'admitted'});
+    const root = resolvePath(import.meta.dirname, '../..');
+    const dir = tempDir(join(tmpdir(), 'e2e-'));
+    try {
+      const fixture = join(dir, 'g.json'), manifest = join(dir, 'm.json'), input = join(dir, 'i.json'), output = join(dir, 'o.json');
+      writeFile(fixture, JSON.stringify(prepared.fixture));
+      writeFile(manifest, JSON.stringify(generatedManifestV2([fixture])));
+      // The reference first: deployment, then the calls on the same deployment; its
+      // outcomes are the Lean vectors' expectations (§3).
+      const ids = meta.evm.methodIdentifiers, signatures = ['set()', 'run()', 'pop()', 'run()', 'bad()'];
+      const seq = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(), [
+        {identity:'deploy', to:null, data:'0x' + prepared.artifact.bytecode.object},
+        ...signatures.map((f, k) => ({identity:'call' + k, to:{deployed:'0'}, data:'0x' + ids[f]}))]);
+      assert.deepEqual(seq.reached.map(s => s.status), [...Array(5).fill('succeeded'), 'failed']);
+      const vectors = stepVectorsV2(seq, signatures);
+      const vector = (signature, expected = []) => ({signature, args:[], failure:false, expected, revertBytes:[]});
+      assert.deepEqual(vectors, [vector('set()'), vector('run()', ['7']), vector('pop()'), vector('run()', ['8']),
+        {...vector('bad()'), failure:true}]);
+      writeFile(input, JSON.stringify([{path:'0', fixture, contract:'Generated', pipeline:'legacy', vectors}]));
+      const lean = (name, text) => {
+        const file = join(dir, name); writeFile(file, text);
+        return execFileSync('lake', ['env', 'lean', '--tstack=131072', '-j1', file],
+          {cwd:root, env:{...process.env, LEAN_NUM_THREADS:'1'}, encoding:'utf8', timeout:300000});
+      };
+      lean('Batch.lean', contextBatchCommandV2(manifest, input, output, {observe:true}));
+      const [row] = JSON.parse(readFile(output, 'utf8'));
+      assert.equal(row.status, 'working', row.reason);
+      assert.equal(row.observer, 'Solidity.Tools.DifferentialObservationV2.Codec.StateWire.boundarySnap');
+      assert.equal(row.boundaries.length, 6);
+      // The Lean layout of the same fixture, admitted against solc.
+      writeFile(join(dir, 'g2.json'), JSON.stringify(prepared.fixture));
+      const layout = leanLayoutV2(lean('Layout.lean', layoutCommandV2(join(dir, 'g2.json'), 'Generated')));
+      assert.deepEqual(checkLayoutV2(solcLayoutV2(meta.storageLayout), layout), {status:'admitted'});
+      const sender = '0x' + '12'.repeat(20), before = seq.reached[0].boundaries.before.world;
+      const context = {target:seq.reached[0].created, sender,
+        senderBefore:BigInt(before.accounts.find(a => a.address === sender)?.account?.balance ?? '0'),
+        accountsBefore:before.accounts.filter(a => a.account !== null).map(a => a.address),
+        deployed:{object:prepared.artifact.deployedBytecode.object, immutableReferences:meta.evm.deployedBytecode.immutableReferences},
+        timestamp:0n};
+      // Every Lean boundary against every EVM step: agreement exactly where the committed
+      // states coincide (deploy; set = run; pop = run = the reverted bad), so a shifted
+      // pairing or a boundary that kept the reverted writes is caught.
+      const verdict = (k, j) => {
+        const after = seq.reached[j].boundaries.after;
+        return checkStateRelationV2(layout.storage, parseBoundaryV2(row.boundaries[k]), after.world, after.transient, context);
+      };
+      row.boundaries.forEach((_, k) => assert.deepEqual(verdict(k, k).failures, [], 'step ' + k));
+      const classes = [0, 1, 1, 2, 2, 2];
+      const matrix = classes.map((_, k) => classes.map((_, j) => verdict(k, j).status));
+      assert.deepEqual(matrix, classes.map(c => classes.map(d => c === d ? 'agree' : 'mismatch')));
+      // After the pop one element is live and the popped one is a shadow (R1 reads it as zero).
+      const popped = parseBoundaryV2(row.boundaries[3]).storage[3].array;
+      assert.deepEqual([popped.length, popped.live.length, popped.shadow.length], [1n, 1, 1]);
+      // §3 over the whole sequence, and its refusals on altered Lean rows.
+      const compare = r => compareStateSequenceV2(layout.storage, r, seq, context, signatures);
+      const agreed = compare(row);
+      assert.deepEqual([agreed.status, agreed.at, agreed.credited], ['agree', null, 6]);
+      const swapped = {...row, boundaries:[row.boundaries[0], row.boundaries[3], ...row.boundaries.slice(2)]};
+      assert.deepEqual([compare(swapped).status, compare(swapped).at], ['mismatch', 1]);
+      const wrong = {...row, observed:row.observed.map((o, i) => i === 1 ? {...o, values:['8']} : o)};
+      const outcome = compare(wrong);
+      assert.deepEqual([outcome.status, outcome.at, outcome.steps[2].reason, outcome.credited], ['mismatch', 2, 'outcome', 2]);
+      const kept = {...row, boundaries:[...row.boundaries.slice(0, 5), row.boundaries[1]]};
+      assert.deepEqual([compare(kept).status, compare(kept).at], ['mismatch', 5]);
+      const stopped = {...row, status:'blocked', reason:'execution exhausted loop fuel', observed:row.observed.slice(0, 4),
+        boundaries:row.boundaries.slice(0, 5)};
+      assert.deepEqual([compare(stopped).status, compare(stopped).at, compare(stopped).credited], ['inconclusive', null, 5]);
+      assert.equal(compare({...row, observer:undefined}).status, 'invalid');
+      assert.equal(compare({...row, boundaries:[...row.boundaries, row.boundaries[5]]}).status, 'invalid');
+      assert.equal(compare({...row, boundaries:row.boundaries.slice(0, 5)}).status, 'invalid');
+      assert.equal(compare({...row, observed:row.observed.map((o, i) => i === 1 ? {...o, signature:'pop()'} : o)}).status, 'invalid');
+      // A mismatch stands when a later step is invalid.
+      const late = compare({...swapped, observed:row.observed.map((o, i) => i === 3 ? {...o, signature:'x()'} : o)});
+      assert.deepEqual([late.status, late.at, late.steps[4].verdict], ['mismatch', 1, 'invalid']);
+      assert.equal(compare({...row, status:'blocked', reason:'x'}).status, 'invalid');
+      // A genuine broken row: Lean's second outcome differs, the replay stops there.
+      const broken = {...row, status:'broken', reason:'runtime expectation mismatch: run()',
+        observed:[row.observed[0], {...row.observed[1], values:['8']}], boundaries:row.boundaries.slice(0, 2)};
+      assert.deepEqual([compare(broken).status, compare(broken).at, compare(broken).credited], ['mismatch', 2, 2]);
+      // The last call as a Lean model panic, against an ABI panic (inconclusive) or not (mismatch);
+      // and a reference failure other than revert (triage).
+      const panicked = {...row, status:'blocked', reason:'generic model panic does not retain the ABI panic code',
+        observed:row.observed.slice(0, 4), boundaries:row.boundaries.slice(0, 5)};
+      const lastAs = extra => ({...seq, reached:[...seq.reached.slice(0, 5), {...seq.reached[5], ...extra}]});
+      const abiPanic = compareStateSequenceV2(layout.storage, panicked,
+        lastAs({returnData:'0x4e487b71' + '0'.repeat(63) + '1'}), context, signatures);
+      assert.deepEqual([abiPanic.status, abiPanic.at, abiPanic.credited], ['inconclusive', null, 5]);
+      assert.deepEqual([compare(panicked).status, compare(panicked).at], ['mismatch', 5]);
+      const triage = compareStateSequenceV2(layout.storage, row, lastAs({exception:'out of gas'}), context, signatures);
+      assert.deepEqual([triage.status, triage.at, triage.steps[5].reason], ['mismatch', 5, 'triage: reference out of gas']);
+      const failedDeploy = {...row, status:'broken', reason:'unexpected default deployment failure', observed:[], boundaries:[]};
+      assert.deepEqual([compare(failedDeploy).status, compare(failedDeploy).at], ['mismatch', 0]);
+    } finally { removeTree(dir, {recursive:true, force:true}); }
+  });
+
+import {layoutBatchCommandV2, leanLayoutsV2} from './state-observation.mjs';
+test('layout batch: one import header, indexed markers, read back in order', () => {
+  const dir = tempDir(join(tmpdir(), 'lb-'));
+  try {
+    const f = join(dir, 'f.json'); writeFile(f, '{}');
+    const text = layoutBatchCommandV2([{fixture:f, contract:'G'}, {fixture:f, contract:'H'}]);
+    assert.equal(text.match(/^import /gm).length, 2);
+    assert.deepEqual(text.match(/as DF2Layout[0-9]+\.«[GH]»/g), ['as DF2Layout0.«G»', 'as DF2Layout1.«H»']);
+    assert.equal(text.split('\n').slice(2).join('\n'), layoutCommandV2(f, 'G').split('\n').slice(2).join('\n')
+      .replaceAll('DF2Layout.', 'DF2Layout0.').replace('"DF2-LAYOUT "', '"DF2-LAYOUT 0 "') +
+      layoutCommandV2(f, 'H').split('\n').slice(2).join('\n')
+      .replaceAll('DF2Layout.', 'DF2Layout1.').replace('"DF2-LAYOUT "', '"DF2-LAYOUT 1 "'));
+    assert.throws(() => layoutBatchCommandV2([]), /layout batch entries/);
+    assert.throws(() => layoutBatchCommandV2([{fixture:f, contract:'1x'}]), /layout contract name/);
+    const out = Array.from({length:11}, (_, i) => 'DF2-LAYOUT ' + i + ' ' + JSON.stringify({i})).reverse().join('\n');
+    assert.deepEqual(leanLayoutsV2(out, 11).map(x => x.i), [...Array(11).keys()]);
+    assert.throws(() => leanLayoutsV2(out, 12), /entry 11/);
+    assert.throws(() => leanLayoutsV2('x.lean:1:2: error: no\n' + out, 11), /reported an error/);
+  } finally { removeTree(dir, {recursive:true, force:true}); }
+});
+
+import {parseImmutablesV2, immutableWordV2, fillImmutablesV2} from './state-observation.mjs';
+test('R4 immutables: the pinned Lean wire, independent words, and filled code', () => {
+  // The exact string the Lean control pins (Examples/DifferentialObservationV2.lean).
+  const wire = '[{"fields":["12","uint8","7"],"tag":"immutable"},{"fields":["15","int16","-2"],"tag":"immutable"},' +
+    '{"fields":["21","bool","1"],"tag":"immutable"}]';
+  const ms = parseImmutablesV2(JSON.parse(wire));
+  assert.deepEqual(ms, [{id:12n, type:'uint8', value:7n}, {id:15n, type:'int16', value:-2n}, {id:21n, type:'bool', value:1n}]);
+  assert.throws(() => parseImmutablesV2([...JSON.parse(wire), JSON.parse(wire)[0]]), /duplicate id/);
+  const w = (type, value) => immutableWordV2(type, value).word;
+  assert.equal(w('uint8', 7n), '0'.repeat(63) + '7');
+  assert.equal(w('int16', -2n), 'f'.repeat(63) + 'e');
+  assert.equal(w('int16', 32767n), '0'.repeat(60) + '7fff');
+  assert.equal(w('address payable', 1n), '0'.repeat(63) + '1');
+  for (const [type, value] of [['uint8', 256n], ['int16', 32768n], ['int16', -32769n], ['bool', 2n], ['uint8', -1n]])
+    assert.deepEqual(immutableWordV2(type, value), {range:true}, type + ' ' + value);
+  for (const type of ['bytes32', 'uint7', 'uint', 'string'])
+    assert.deepEqual(immutableWordV2(type, 0n), {type:true}, type);
+  const object = '60' + '00'.repeat(32) + '60' + '00'.repeat(32) + 'f3';
+  const refs = {12:[{start:1, length:32}], 15:[{start:34, length:32}]};
+  const two = ms.slice(0, 2);
+  assert.equal(fillImmutablesV2(object, refs, two).code,
+    '60' + w('uint8', 7n) + '60' + w('int16', -2n) + 'f3');
+  assert.match(fillImmutablesV2(object, refs, ms.slice(0, 1)).invalid, /without a Lean value: 15/);
+  // An immutable runtime code never reads has no reference: its value is not needed.
+  assert.equal(fillImmutablesV2(object, refs, ms).code, fillImmutablesV2(object, refs, two).code);
+  assert.match(fillImmutablesV2(object, refs, [...two, two[0]]).invalid, /duplicate/);
+  assert.match(fillImmutablesV2(object, refs, [two[0], {...two[1], type:'bytes2'}]).invalid, /outside v1/);
+  assert.match(fillImmutablesV2(object, {12:refs[12], 15:[{start:20, length:32}]}, two).invalid, /overlapping/);
+  assert.match(fillImmutablesV2(object, refs, null).invalid, /not a list/);
+  assert.match(fillImmutablesV2(object, refs, [two[0], {...two[1], value:-40000n}]).mismatch, /immutable 15/);
+  assert.match(fillImmutablesV2(object, {12:[{start:66, length:32}], 15:refs[15]}, two).invalid, /malformed/);
+});
+
+// Opt in with DF2_SOLC: real solc immutableReferences on a real deployment; R4 agrees
+// only with the matching Lean values, and stays invalid without them (unchanged default).
+test('real R4: deployed code with immutables filled from hand-supplied values (stand-in for the Lean wire)',
+  {skip:!process.env.DF2_SOLC, timeout:300000}, async () => {
+    const {compiler} = await import('../evm-reference/generated.mjs');
+    const compile = compiler(process.env.DF2_SOLC);
+    const program = 'pragma solidity 0.8.38; contract Generated { uint8 immutable k = 7; int16 immutable s = -2;' +
+      ' function run() external view returns (uint256) { return k + uint16(s); } }';
+    const out = compile({language:'Solidity', sources:{'generated.sol':{content:program}},
+      settings:{evmVersion:'osaka', metadata:{appendCBOR:false}, outputSelection:{'*':{'':['ast'],
+        '*':['evm.bytecode.object', 'evm.deployedBytecode.object', 'evm.deployedBytecode.immutableReferences']}}}});
+    const evm = out.contracts['generated.sol'].Generated.evm;
+    const ids = Object.fromEntries(out.sources['generated.sol'].ast.nodes.at(-1).nodes
+      .filter(n => n.mutability === 'immutable').map(n => [n.name, BigInt(n.id)]));
+    const seq = await observeReferenceSequenceV2(await referenceBoundaryMachineV2(),
+      [{identity:'deploy', to:null, data:'0x' + evm.bytecode.object}]);
+    const step = seq.reached[0], before = step.boundaries.before.world, sender = '0x' + '12'.repeat(20);
+    const context = {target:step.created, sender, timestamp:0n,
+      senderBefore:BigInt(before.accounts.find(a => a.address === sender)?.account?.balance ?? '0'),
+      accountsBefore:before.accounts.filter(a => a.account !== null).map(a => a.address),
+      deployed:{object:evm.deployedBytecode.object, immutableReferences:evm.deployedBytecode.immutableReferences}};
+    const boundary = {storage:[], net:[], selfBalance:0n,
+      tx:{msgSender:BigInt(sender), selfAddress:0n, msgValue:0n, timestamp:0n, ext:[]}};
+    const check = immutables => checkStateRelationV2([], boundary, step.boundaries.after.world,
+      step.boundaries.after.transient, immutables === undefined ? context : {...context, immutables});
+    // No Lean producer exists yet (H12179 importer step): these values stand in for it.
+    const lean = [{id:ids.k, type:'uint8', value:7n}, {id:ids.s, type:'int16', value:-2n}];
+    assert.deepEqual([check(lean).status, check(lean).failures], ['agree', []]);
+    assert.deepEqual(check(undefined).failures.map(f => [f.relation, f.kind]), [['R4', 'invalid']]);
+    assert.equal(check([lean[0], {...lean[1], value:-3n}]).failures[0].reason, 'deployed code with immutables');
+    assert.equal(check([lean[0]]).status, 'invalid');
+  });

@@ -1,0 +1,1 @@
+| `Yul/Layout/ScalarPilot.lean` | `scalarPilot`: `geometry` satisfies all 4 fields of `Shrink.LayoutView.ScalarPilot`, for every allocator; `scalarPathRead` and `scalarPathWrite` in both slot regions through the `.scalar` case of `Geometry.read`/`Geometry.write`. |

@@ -9,6 +9,15 @@ const prefix='Solidity/Examples/Benchmark/';
 const adjacentInput=prefix+'Defi/StakingPool.lean';
 const solkeyRepository='https://github.com/SolidiKeY/solkey';
 const ownRepository='https://github.com/SolidiKeY/solidity-lean';
+// Two lists (H12613). `accepted` is pinned to a current master commit, checked
+// against the working files, and the only list used for acceptance and
+// measurement. `record` is the list it replaced: it stays byte for byte as it was
+// and is checked against its own Git proof only (validateRecord).
+const lists=Object.freeze({
+  accepted:Object.freeze({manifest:'corpus-current.json',directory:'corpus-current/'}),
+  record:Object.freeze({manifest:'corpus-manifest.json',directory:'corpus/'})
+});
+const recordDigest='b4835db3451e986ba34370e641c7c21bfc35948112e3886e771efbce84a88e81';
 const sha256=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const object=(value,label)=>assert.ok(value&&typeof value==='object'&&!Array.isArray(value),label+' must be an object');
 const text=(value,label)=>assert.ok(typeof value==='string'&&value.trim().length,label+' must be nonempty text');
@@ -62,6 +71,21 @@ function solidityBlocks(source){
   }
   return blocks;
 }
+// The recognized traces of Solidity in a module, Lean comments included: an
+// excluded module must have none. This errs towards refusal; a module that quotes Solidity in
+// prose, imports a compiled source or names a contract instance stays an input.
+const solidityTraces=[
+  ['a Solidity block opener',/\b(?:contract!|sol)\s*(?:\[[^\]\n]*\])?\s*\{/],
+  ['a code fence',/```|~~~/],
+  ['a contract value',/\bContract\b|\bInContract\b/],
+  ['a compiler import',/\bsolc_import\b/],
+  ['a Solidity source name',/\.sol\b|\bpragma\s+solidity\b/],
+  ['a Solidity declaration',/\b(?:contract|interface|library|struct|enum)\s+[A-Za-z_$][\w$]*[^.;{}]*\{|\b(?:function|modifier|event|error)\s+[A-Za-z_$][\w$]*\s*\(|\b(?:constructor|receive|fallback|mapping)\s*\(/],
+  ['a Solidity variable',/\b(?:u?int\d*|address|bool|string|bytes\d*)(?:\s*\[[^\]\n]*\])*\s+(?:(?:public|private|internal|constant|immutable|payable|memory|storage|calldata)\s+)*[A-Za-z_$][\w$]*\s*(?:=|;)/]
+];
+function solidityText(source){
+  return [...solidityBlocks(source).map(block=>'a Solidity block at line '+block.start.line),...solidityTraces.filter(([,pattern])=>pattern.test(source)).map(([what])=>what)];
+}
 // The original's own verdict: a block is refused exactly when the docstring
 // attached to its `#guard_msgs` command (no blank line between) pins an
 // `error:` message.
@@ -103,6 +127,26 @@ function renderConstructFixture(header,contracts,rows){
   }
   return {bytes:Buffer.concat(chunks),spans};
 }
+// Evidence-only fixtures (H12464). For a construct whose refusal lies only in
+// context, the refusal fixture with declared edits of that context: its verdict
+// is evidence about the construct's own text, never correspondence or acceptance.
+function evidenceFixtureHeader(refusalFixture,input,inputRevision){
+  return '// H12464 evidence only: '+refusalFixture+' with declared edits, not input text.\n// Never counted as correspondence or acceptance; the refusal fixture stays the accepted coverage (H9841).\n// Input: '+input+'\n// Input revision: '+inputRevision+
+    '\n// Edits and compiler verdict: corpus manifest, constructCorrespondence.evidenceOnly.\npragma solidity 0.8.34;\n';
+}
+// `edits` are ascending byte ranges of the refusal fixture; `span` is the
+// construct's span in it. Returns the bytes and the construct's span in them.
+function renderEvidenceFixture(refusalBytes,bodyOffset,span,edits,header){
+  const chunks=[Buffer.from(header)];let at=bodyOffset,length=chunks[0].length,byteOffset;
+  const emit=bytes=>{chunks.push(bytes);length+=bytes.length;};
+  const copy=to=>{
+    if(byteOffset===undefined&&span.byteOffset<to)byteOffset=length+span.byteOffset-at;
+    emit(refusalBytes.subarray(at,to));at=to;
+  };
+  for(const edit of edits){copy(edit.byteOffset);emit(Buffer.from(edit.insert));at+=Buffer.byteLength(edit.remove);}
+  copy(refusalBytes.length);
+  return {bytes:Buffer.concat(chunks),span:{byteOffset,byteLength:span.byteLength}};
+}
 const identifier=/^[A-Za-z_][A-Za-z0-9_]*$/;
 // The name a contract member declares, and the members a text reaches by name
 // (transitively): the only context a construct is given.
@@ -116,9 +160,22 @@ function reachedMembers(subject,members){
   return members.filter(member=>reached.has(member)).map(member=>member.id);
 }
 function point(value,label){shape(value,['line','character'],[],label);assert.ok(Number.isSafeInteger(value.line)&&value.line>0&&Number.isSafeInteger(value.character)&&value.character>=0,label+' must be a source position');}
+function checkFrontend(frontend){
+  object(frontend,'Frontend outcome');
+  if(frontend.outcome==='refused'){
+    shape(frontend,['outcome','errors'],[],'Frontend refusal');
+    assert.ok(Array.isArray(frontend.errors)&&frontend.errors.length,'Frontend refusal needs its expected errors');
+    for(const error of frontend.errors){
+      shape(error,['type','errorCode','message','byteOffset','byteLength'],[],'Expected frontend error');
+      text(error.type,'Frontend error type');assert.match(error.errorCode??'',/^[0-9]+$/,'Frontend error code');text(error.message,'Frontend error message');
+      assert.ok(Number.isSafeInteger(error.byteOffset)&&error.byteOffset>=0&&Number.isSafeInteger(error.byteLength)&&error.byteLength>=0,'Frontend error span');
+    }
+  }else{shape(frontend,['outcome'],[],'Frontend outcome');assert.equal(frontend.outcome,'accepted','Unknown frontend outcome');}
+}
+const contains=(span,error)=>span.byteOffset<=error.byteOffset&&error.byteOffset+error.byteLength<=span.byteOffset+span.byteLength;
 function validateConstructs(entry,inputText,fixtureRoot){
   const table=entry.constructCorrespondence;
-  shape(table,['constructs','fixtures'],[],'Construct correspondence');
+  shape(table,['constructs','fixtures','evidenceOnly'],[],'Construct correspondence');
   assert.equal(entry.kind,'reconstructed','Construct correspondence belongs to a reconstructed input');
   assert.ok(Array.isArray(table.constructs)&&table.constructs.length,'Construct correspondence needs every construct');
   assert.ok(Array.isArray(table.fixtures)&&table.fixtures.length,'Construct correspondence needs its fixtures');
@@ -180,16 +237,7 @@ function validateConstructs(entry,inputText,fixtureRoot){
     const bytes=fs.readFileSync(inside(fixtureRoot,fixture.path));
     assert.equal(sha256(bytes),fixture.sha256,'Fixture changed: '+fixture.path);
     assert.ok(bytes.equals(generated.bytes),'Construct fixture must be exactly its input spans in the generated envelope: '+fixture.path);
-    object(fixture.frontend,'Frontend outcome');
-    if(fixture.frontend.outcome==='refused'){
-      shape(fixture.frontend,['outcome','errors'],[],'Frontend refusal');
-      assert.ok(Array.isArray(fixture.frontend.errors)&&fixture.frontend.errors.length,'Frontend refusal needs its expected errors');
-      for(const error of fixture.frontend.errors){
-        shape(error,['type','errorCode','message','byteOffset','byteLength'],[],'Expected frontend error');
-        text(error.type,'Frontend error type');assert.match(error.errorCode??'',/^[0-9]+$/,'Frontend error code');text(error.message,'Frontend error message');
-        assert.ok(Number.isSafeInteger(error.byteOffset)&&error.byteOffset>=0&&Number.isSafeInteger(error.byteLength)&&error.byteLength>=0,'Frontend error span');
-      }
-    }else{shape(fixture.frontend,['outcome'],[],'Frontend outcome');assert.equal(fixture.frontend.outcome,'accepted','Unknown frontend outcome');}
+    checkFrontend(fixture.frontend);
     seen.set(fixture.path,{fixture,generated,subjects:[]});
   }
   const workload=seen.get(entry.fixture);assert.ok(workload,'The workload fixture must be a construct fixture');
@@ -235,17 +283,97 @@ function validateConstructs(entry,inputText,fixtureRoot){
   // a refusal of the construct's own text.
   const refusedBy={};
   for(const {fixture,generated,subjects} of seen.values())for(const error of fixture.frontend.errors??[]){
-    const part=generated.spans.find(span=>span.byteOffset<=error.byteOffset&&error.byteOffset+error.byteLength<=span.byteOffset+span.byteLength);
+    const part=generated.spans.find(span=>contains(span,error));
     assert.ok(part,'Frontend error must lie in input text, not in the envelope: '+fixture.path);
     assert.ok(part.row===subjects[0]||refusedRows.has(part.row),'Frontend error in context that is not itself a pinned refusal: '+fixture.path);
     if(part.row===subjects[0])refusedBy[subjects[0]]='construct';else refusedBy[subjects[0]]??='context';
   }
   // Negative coverage is retained: what the original refuses never hides in the workload.
   for(const row of table.constructs)if(row.original.outcome==='refused')assert.notEqual(row.fixture,entry.fixture,'An originally refused construct keeps its own fixture: '+row.id);
-  return {fixtures:[...seen.values()].map(({fixture})=>({input:entry.input,path:fixture.path,frontend:fixture.frontend})),
+  // Exactly the constructs refused only through context carry evidence, one
+  // fixture each, beside the refusal fixture that remains their coverage.
+  assert.ok(Array.isArray(table.evidenceOnly),'Evidence-only fixtures must be listed');
+  for(const item of table.evidenceOnly)shape(item,['construct','refusalFixture','path','sha256','edits','frontend'],[],'Evidence-only fixture');
+  assert.deepEqual(table.evidenceOnly.map(item=>item.construct),table.constructs.filter(row=>refusedBy[row.id]==='context').map(row=>row.id),'Exactly the constructs refused only through context need one evidence-only fixture, in order');
+  for(const item of table.evidenceOnly){
+    const row=rows[item.construct],where='Evidence for '+item.construct,home=seen.get(row.fixture);
+    assert.equal(item.refusalFixture,row.fixture,where+' must name the refusal fixture that covers it');
+    assert.equal(item.path,row.fixture.replace(/\.sol$/,'Evidence.sol'),where+' must stand beside its refusal fixture');
+    assert.ok(!seen.has(item.path),where+' cannot be a counted construct fixture');
+    assert.ok(Array.isArray(item.edits)&&item.edits.length,where+' must declare its transformation');
+    const refusal=home.generated.bytes;let last=0;
+    for(const edit of item.edits){
+      shape(edit,['byteOffset','remove','insert','reason'],[],'Evidence edit');text(edit.reason,'Evidence edit reason');
+      assert.ok(typeof edit.remove==='string'&&typeof edit.insert==='string'&&edit.remove!==edit.insert,where+' has an edit that changes nothing');
+      const range={byteOffset:edit.byteOffset,byteLength:Buffer.byteLength(edit.remove)},end=range.byteOffset+range.byteLength;
+      assert.ok(Number.isSafeInteger(edit.byteOffset)&&edit.byteOffset>=last,where+' edits must be ascending and disjoint');last=end;
+      assert.ok(home.generated.spans.some(span=>span.row!==row.id&&contains(span,range)),where+' may edit context only, never the construct or the envelope');
+      assert.ok(refusal.subarray(range.byteOffset,end).equals(Buffer.from(edit.remove)),where+' removes text the refusal fixture does not have there');
+    }
+    const evidence=renderEvidenceFixture(refusal,Buffer.byteLength(header),row.fixtureSpan,item.edits,evidenceFixtureHeader(row.fixture,entry.input,entry.inputRevision));
+    digest(item.sha256,'Evidence fixture digest');
+    const bytes=fs.readFileSync(inside(fixtureRoot,item.path));
+    assert.equal(sha256(bytes),item.sha256,'Fixture changed: '+item.path);
+    assert.ok(bytes.equals(evidence.bytes),where+' must be exactly its refusal fixture with the declared edits');
+    checkFrontend(item.frontend);
+    // The frontend reports no error in context, so the verdict is on the construct's
+    // own text; a parser error there can still mask a later check of the context.
+    for(const error of item.frontend.errors??[])assert.ok(contains(evidence.span,error),where+' still has a frontend error outside the construct');
+  }
+  return {evidenceOnly:table.evidenceOnly.map(item=>({input:entry.input,construct:item.construct,path:item.path,refusalFixture:item.refusalFixture,frontend:item.frontend})),
+    correspondence:correspondence(entry,seen,refusedRows,refusedBy),
+    fixtures:[...seen.values()].map(({fixture})=>({input:entry.input,path:fixture.path,frontend:fixture.frontend})),
     constructs:table.constructs.map(row=>({input:entry.input,id:row.id,original:row.original.outcome,frontend:refusedRows.has(row.id)?'refused':'accepted',...(refusedRows.has(row.id)?{refusedBy:refusedBy[row.id]}:{}),fixture:row.fixture}))};
 }
-function validate(manifest,root,fixtureRoot){
+// The published per-construct table: every construct is covered by its span in the
+// accepted workload or by its refusal fixture. Evidence-only fixtures are listed
+// apart and enter no coverage count.
+const pinnedCompiler='0.8.34+commit.80d5c536.Emscripten.clang';
+function correspondence(entry,seen,refusedRows,refusedBy){
+  const table=entry.constructCorrespondence,folders=entry.input.slice(prefix.length).split('/');
+  const constructs=table.constructs.map(row=>{
+    const home=seen.get(row.fixture),base={id:row.id,form:row.form,contract:row.contract,...(row.parent?{parent:row.parent}:{}),input:{start:row.start,end:row.end},text:row.text,original:row.original};
+    if(!refusedRows.has(row.id)){
+      assert.equal(home.fixture.frontend.outcome,'accepted','A construct without a refusal must be accepted: '+row.id);
+      return {...base,coverage:'fixture-span',fixture:row.fixture,fixtureSha256:home.fixture.sha256,span:row.fixtureSpan};
+    }
+    // Each error names the construct whose verbatim text it lies in: the
+    // construct itself, or context that has a pinned refusal of its own.
+    const expectedRefusal=home.fixture.frontend.errors.map(error=>({...error,within:home.generated.spans.find(span=>contains(span,error)).row}));
+    return {...base,coverage:'refusal-fixture',refusalFixture:row.fixture,fixtureSha256:home.fixture.sha256,span:row.fixtureSpan,refusedBy:refusedBy[row.id],expectedRefusal};
+  });
+  const count=(key,value)=>constructs.filter(c=>c[key]===value).length;
+  return {schemaVersion:1,input:entry.input,inputRevision:entry.inputRevision,inputSha256:entry.inputSha256,
+    manifest:lists.accepted.directory+(folders.length>1?folders[0]:'Root')+'.json',pathsRelativeTo:'vscode/test/perf',compiler:pinnedCompiler,
+    workload:{fixture:entry.fixture,sha256:entry.fixtureSha256},
+    originalEquivalence:entry.originalEquivalence,
+    coverage:{constructs:constructs.length,fixtureSpan:count('coverage','fixture-span'),refusalFixture:count('coverage','refusal-fixture'),
+      refusedByConstruct:count('refusedBy','construct'),refusedByContext:count('refusedBy','context'),
+      note:'refusedBy "context": every frontend error lies in context text that is itself a pinned refusal, so the frontend verdict on the construct\'s own text is not observed.'},
+    constructs,
+    evidenceOnly:{counted:false,note:'H12464: the refusal fixture with declared edits of its context, and the frontend verdict on the construct\'s own text. Evidence only: no entry counts towards coverage, correspondence or acceptance; the verbatim refusal fixture stays the accepted coverage (H9841).',
+      fixtures:table.evidenceOnly}};
+}
+const correspondenceText=value=>JSON.stringify(value,null,1)+'\n';
+// Returns the checked paths. The excluded modules (H12463) are an explicit list, each with its reason and
+// digest. An excluded module owes no editor input, so it must hold no Solidity.
+function validateExclusions(manifest,root){
+  assert.ok(Array.isArray(manifest.exclusions),'Corpus manifest needs its list of excluded modules');
+  for(const item of manifest.exclusions){
+    shape(item,['input','inputRevision','inputSha256','kind','decision','reason'],[],'Excluded module');
+    relativeFile(item.input,'Excluded module path');assert.ok(item.input.startsWith(prefix)&&item.input.endsWith('.lean'),'Expected excluded corpus module');
+    assert.equal(item.kind,'excluded','Excluded module kind');assert.match(item.decision??'',/^H[0-9]+$/,'Exclusion must cite its decision: '+item.input);
+    text(item.reason,'Exclusion reason');digest(item.inputSha256,'Excluded module digest');
+    assert.equal(item.inputRevision,manifest.corpusRevision,'Excluded module revision must equal frozen corpus revision');
+    assert.ok(fs.existsSync(path.join(root,item.input)),'Excluded module is missing: '+item.input);
+    const bytes=fs.readFileSync(inside(root,item.input));
+    assert.equal(sha256(bytes),item.inputSha256,'Excluded module digest mismatch: '+item.input);
+    assert.deepEqual(solidityText(bytes.toString('utf8')),[],'Excluded module contains Solidity text: '+item.input);
+  }
+  return manifest.exclusions.map(item=>item.input);
+}
+// `checkCorrespondence:false` is for the generator of correspondence.json alone.
+function validate(manifest,root,fixtureRoot,{checkCorrespondence=true}={}){
   object(manifest,'Corpus manifest');
   assert.equal(manifest.schemaVersion,1,'Unknown corpus manifest schema');
   revision(manifest.corpusRevision,'Corpus revision');
@@ -265,14 +393,17 @@ function validate(manifest,root,fixtureRoot){
     }
     return cached.get(file);
   }
+  const excluded=validateExclusions(manifest,root);
   const expected=proof.inventory(prefix,'.lean').sort();
   assert.ok(expected.length,'Frozen Git corpus must not be empty');
   const current=files(path.join(root,prefix),'.lean').map(f=>path.relative(root,f).split(path.sep).join('/')).sort();
   assert.deepEqual(current,expected,'Current corpus must exactly match frozen Git inventory');
   assert.ok(Array.isArray(manifest.inputs)&&manifest.inputs.length,'Corpus manifest needs every original input');
   for(const entry of manifest.inputs)object(entry,'Corpus input');
-  assert.deepEqual(manifest.inputs.map(e=>e.input).sort(),expected,'Manifest must retain every original input exactly once');
-  const fixtureNames=new Set(),constructFixtures=[],constructs=[],unresolved=[],externalRetrievalClaims=[],openObligations=[];
+  for(const input of expected)assert.ok(excluded.includes(input)||manifest.inputs.some(e=>e.input===input),'Manifest must retain every original input exactly once; neither in the corpus nor excluded: '+input);
+  assert.deepEqual([...manifest.inputs.map(e=>e.input),...excluded].sort(),expected,'Manifest must retain every original input exactly once, in the corpus or on the exclusion list');
+  excluded.forEach(boundBytes);
+  const fixtureNames=new Set(),constructFixtures=[],constructs=[],evidenceOnly=[],correspondences=[],unresolved=[],externalRetrievalClaims=[],openObligations=[];
   function trackedSource(source){
     shape(source,['repository','revision','path','sha256','trackedPath','snapshotManifestSha256'],[],'Tracked source');
     assert.equal(source.repository,solkeyRepository,'Tracked source repository must be the pinned Solkey repository');
@@ -391,7 +522,11 @@ function validate(manifest,root,fixtureRoot){
       assert.ok(entry.fixture,'Construct correspondence needs a physical workload');
       const table=validateConstructs(entry,inputText,fixtureRoot);
       for(const item of table.fixtures)if(item.path!==entry.fixture)assert.ok(!constructFixtures.some(other=>other.path===item.path),'Construct fixture is shared between inputs: '+item.path);
-      constructFixtures.push(...table.fixtures);constructs.push(...table.constructs);
+      constructFixtures.push(...table.fixtures);constructs.push(...table.constructs);evidenceOnly.push(...table.evidenceOnly);correspondences.push(table.correspondence);
+      if(checkCorrespondence){
+        const file=entry.fixture.replace(/\.sol$/,'/correspondence.json');
+        assert.equal(fs.readFileSync(inside(fixtureRoot,file),'utf8'),correspondenceText(table.correspondence),'Construct correspondence is stale: '+file);
+      }
     }
     if(entry.originalEquivalence.status==='verified-adjacent-source'){
       assert.equal(entry.input,adjacentInput,'Only exact adjacent StakingPool identity may be marked verified');
@@ -406,28 +541,49 @@ function validate(manifest,root,fixtureRoot){
   const physical=files(fixtureRoot,'.sol').map(f=>path.relative(fixtureRoot,f).split(path.sep).join('/')).sort();
   const declaredFixtures=new Set(fixtureNames);
   for(const item of constructFixtures){assert.ok(item.path===manifest.inputs.find(e=>e.input===item.input).fixture||!fixtureNames.has(item.path),'Construct fixture is another input\'s workload: '+item.path);declaredFixtures.add(item.path);}
+  // Evidence is declared so that no file is unaccounted for, and only that.
+  for(const item of evidenceOnly){assert.ok(!declaredFixtures.has(item.path),'An evidence-only fixture is never counted: '+item.path);declaredFixtures.add(item.path);}
   assert.deepEqual([...declaredFixtures].sort(),physical,'Physical Solidity fixtures must exactly match declared workload mappings');
-  return {inputs:manifest.inputs.length,physicalFixtures:fixtureNames.size,unresolved,openObligations,externalRetrievalClaims,constructFixtures,constructs,originalCoverageComplete:unresolved.length===0};
+  return {inputs:manifest.inputs.length,physicalFixtures:fixtureNames.size,unresolved,openObligations,externalRetrievalClaims,constructFixtures,constructs,evidenceOnly,correspondences,exclusions:manifest.exclusions,originalCoverageComplete:unresolved.length===0};
 }
-function loadManifest(fixtureRoot){
-  const manifest=JSON.parse(fs.readFileSync(inside(fixtureRoot,'corpus-manifest.json'),'utf8'));
+function loadManifest(fixtureRoot,list=lists.accepted){
+  assert.ok(Object.values(lists).includes(list),'Unknown corpus list');
+  const manifest=JSON.parse(fs.readFileSync(inside(fixtureRoot,list.manifest),'utf8'));
   shape(manifest,['schemaVersion','corpusRevision','disposition','fragments','gitProof'],[],'Corpus index');
   text(manifest.disposition,'Corpus disposition');
   assert.ok(Array.isArray(manifest.fragments)&&manifest.fragments.length,'Corpus index needs fragments');
   assert.equal(new Set(manifest.fragments).size,manifest.fragments.length,'Duplicate corpus fragment');
-  const inputs=[];
+  const inputs=[],exclusions=[];
   for(const file of manifest.fragments){
     relativeFile(file,'Corpus fragment path');
-    assert.ok(file.startsWith('corpus/')&&file.endsWith('.json'),'Corpus fragment must stay in corpus directory');
+    assert.ok(file.startsWith(list.directory)&&file.endsWith('.json'),'Corpus fragment must stay in corpus directory');
     const rows=JSON.parse(fs.readFileSync(inside(fixtureRoot,file),'utf8'));
     assert.ok(Array.isArray(rows)&&rows.length,'Corpus fragment must contain inputs');
-    inputs.push(...rows);
+    for(const row of rows)(row?.kind==='excluded'?exclusions:inputs).push(row);
   }
-  const physical=files(path.join(fixtureRoot,'corpus'),'.json').map(f=>path.relative(fixtureRoot,f).split(path.sep).join('/')).sort();
+  const physical=files(path.join(fixtureRoot,list.directory),'.json').map(f=>path.relative(fixtureRoot,f).split(path.sep).join('/')).sort();
   assert.deepEqual([...manifest.fragments].sort(),physical,'Corpus fragments must exactly match declared index');
-  return {...manifest,inputs};
+  return {...manifest,inputs,exclusions};
+}
+// The replaced list, as a record: its own bytes are pinned, and its inventory and
+// revisions must agree with its own Git proof. It says nothing about current files
+// or fixtures, and its result carries no coverage, so it cannot serve acceptance.
+function validateRecord(fixtureRoot,expectedDigest=recordDigest){
+  const manifest=loadManifest(fixtureRoot,lists.record),names=[lists.record.manifest,manifest.gitProof,...manifest.fragments].sort();
+  const actual=sha256(names.map(name=>name+' '+sha256(fs.readFileSync(inside(fixtureRoot,name)))+'\n').join(''));
+  assert.equal(actual,expectedDigest,'The recorded corpus list must stay byte for byte unchanged');
+  assert.equal(manifest.schemaVersion,1,'Unknown corpus manifest schema');revision(manifest.corpusRevision,'Corpus revision');
+  const proof=openProof(JSON.parse(fs.readFileSync(inside(fixtureRoot,manifest.gitProof),'utf8')),manifest.corpusRevision);
+  const rows=[...manifest.inputs,...manifest.exclusions];
+  assert.deepEqual(rows.map(row=>row.input).sort(),proof.inventory(prefix,'.lean').sort(),'The recorded list must match its own frozen Git inventory exactly');
+  for(const row of rows){
+    assert.equal(row.inputRevision,manifest.corpusRevision,'Recorded input revision must equal its corpus revision: '+row.input);
+    digest(row.inputSha256,'Recorded input digest');proof.blob(row.input);
+  }
+  return {record:true,corpusRevision:manifest.corpusRevision,inputs:manifest.inputs.length,exclusions:manifest.exclusions.length};
 }
 function requireOriginals(result){
+  assert.ok(result.record!==true,'The recorded list is not acceptance evidence');
   assert.equal(result.unresolved.length,0,'Original corpus equivalence remains UNVERIFIABLE; reconstruction is not acceptance');
   assert.equal(result.physicalFixtures,result.inputs,'Every original input requires a physical workload');
 }
@@ -435,8 +591,9 @@ if(require.main===module){
   try{
     const root=path.resolve(__dirname,'../../..');
     const result=validate(loadManifest(__dirname),root,__dirname);
+    result.record=validateRecord(__dirname);
     console.log(JSON.stringify(result,null,2));
     if(process.argv.includes('--require-originals'))requireOriginals(result);
   }catch(error){console.error(error.message);process.exitCode=1;}
 }
-module.exports={sha256,validate,requireOriginals,loadManifest,solidityBlocks,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture};
+module.exports={sha256,lists,validateRecord,validate,validateExclusions,requireOriginals,loadManifest,correspondenceText,solidityBlocks,solidityText,evidenceFixtureHeader,renderEvidenceFixture,originalOutcome,blockContract,constructFixtureHeader,renderConstructFixture};

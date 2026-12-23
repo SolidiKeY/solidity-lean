@@ -1,10 +1,15 @@
 import Solidity.Evm.MemoryStructGrow
 import Solidity.Evm.Compiler
 
-/-! Populated structs, a separate array and reserved locals exercise the
-representation, allocator and public compiler. The checked source programs
-retain shared and independent objects across mixed writes, scopes and array
-allocation; failed field RHS evaluation reverts on both sides. -/
+/-! Populated structs, a separate array and reserved locals exercise the representation,
+allocator and public compiler. Checked source programs retain shared and independent objects
+across mixed writes, scopes and array allocation; failed field RHS evaluation reverts on both
+sides. The combined allocator relation separates populated source objects. The fixture's struct
+write preserves the other struct, array, cursor and zero tail; a subsequent array write preserves
+both primitive structs. Its real fresh array preserves the older array and populated structs; its
+fresh headerless struct coexists with older populated objects and is owned, so an immediate field
+write is safe. Older identities remain usable after both allocations; an empty array still reserves
+its header and preserves new structs. -/
 namespace Solidity.Evm.Memory.StructExamples
 open Semantics
 
@@ -89,7 +94,6 @@ private theorem arrayRepr : ArrayRepr hp a0 (base 2) machine := by
       | zero => cases hv; exact ⟨wmod 5, rfl, rfl⟩
       | succ i => cases hv
 
-/-- The combined allocator relation has populated, separated source objects. -/
 theorem fixture_repr : StructAllocatorRepr hp base 8 (wmod 64) machine := by
   constructor
   · constructor
@@ -149,11 +153,9 @@ theorem fixture_repr : StructAllocatorRepr hp base 8 (wmod 64) machine := by
 private def writtenHeap := hp.setField r0 (f := "n") rfl (u (wmod 12))
 private def writtenMachine := writeMachine machine 33 w[12]
 
-/-- A struct write keeps the other struct, array, cursor and zero tail represented. -/
 theorem written_repr : StructAllocatorRepr writtenHeap base 8 (wmod 64) writtenMachine :=
   fixture_repr.setStruct r0 (f := "n") rfl (u (wmod 12)) w[12] ⟨wmod 12, rfl, rfl⟩
 
-/-- Array writes after a struct write preserve both primitive struct objects. -/
 theorem array_written_repr :
     StructAllocatorRepr (writtenHeap.set a0 (MObj.setElem .dyn (writtenHeap.get a0) 0 (u (wmod 6))))
       base 8 (wmod 64) (writeMachine writtenMachine 49 w[6]) :=
@@ -164,7 +166,6 @@ private def grownArrayHeap : Heap (H ++ [.array (.prim .uint)]) :=
 private def grownArrayBase : Nat → Fin W := upd base H.length (wmod 64)
 private def grownArrayMachine : Machine := allocateMachine writtenMachine (wmod 64) (wmod 3)
 
-/-- A real fresh array preserves both populated structs and the older array. -/
 theorem array_allocated_repr :
     StructAllocatorRepr grownArrayHeap grownArrayBase 8 (wmod 68) grownArrayMachine :=
   written_repr.allocateArray .uint (wmod 3) (by decide +kernel)
@@ -189,12 +190,10 @@ private def grownStructMachine : Machine := allocateStructMachine grownArrayMach
 private def freshToggle : HRef (H ++ [.array (.prim .uint)] ++ [.struct "Toggle"]) (.struct "Toggle") :=
   (grownArrayHeap.alloc newToggle).2
 
-/-- A fresh headerless struct coexists with all older populated objects. -/
 theorem struct_allocated_repr :
     StructAllocatorRepr grownStructHeap grownStructBase 8 (wmod 70) grownStructMachine :=
   array_allocated_repr.allocateStruct newToggle newToggle_defaults (by decide +kernel)
 
-/-- The freshly allocated struct is owned, so an immediate field write is safe. -/
 theorem allocated_written_repr :
     StructAllocatorRepr (grownStructHeap.setField freshToggle (f := "on") rfl true)
       grownStructBase 8 (wmod 70) (writeMachine grownStructMachine 68 w[1]) :=
@@ -207,7 +206,6 @@ private def oldArray : HRef (H ++ [.array (.prim .uint)] ++ [.struct "Toggle"]) 
   (a0.wk (List.prefix_append H [.array (.prim .uint)])).wk
   (List.prefix_append (H ++ [.array (.prim .uint)]) [.struct "Toggle"])
 
-/-- Older source identities remain usable after both kinds of allocation. -/
 theorem allocated_old_array_written_repr :
     StructAllocatorRepr
       (grownStructHeapWritten.set oldArray (MObj.setElem .dyn (grownStructHeapWritten.get oldArray) 0 (u (wmod 6))))
@@ -215,7 +213,6 @@ theorem allocated_old_array_written_repr :
   allocated_written_repr.setArray oldArray 0 (by decide +kernel) (u (wmod 6)) w[6]
     ⟨wmod 6, rfl, rfl⟩
 
-/-- Empty array allocation still reserves its header and preserves new structs. -/
 theorem repeated_array_allocated_repr :
     StructAllocatorRepr (grownStructHeapWritten.alloc (defaultArray .bool (wmod 0))).1
       (upd grownStructBase (H ++ [RefTy.array (.prim .uint)] ++ [RefTy.struct "Toggle"]).length (wmod 70))
@@ -261,7 +258,6 @@ private def code := [.push w[12], .push (Word.val (base r0.id))] ++ writeFieldCo
 example : observe (run code machine) = some [12, 77, 64, 99, 1, 12, 0, 9, 2, 4, 5] := by
   decide +kernel
 
--- No length header is inserted before the first member.
 example : observe (run (readFieldCode 0) (machine.push (.val (base r0.id)))) =
     some [1, 77, 64, 99, 1, 7, 0, 9, 2, 4, 5] := by decide +kernel
 

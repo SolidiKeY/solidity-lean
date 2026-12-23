@@ -1344,8 +1344,8 @@ def callAddr (G : Glob E) (F : Fr) (n : Nat) (a : Address) (v : Word) (input : B
   match n with
   | 0 => halt .timeout
   | n + 1 => FailureExecution.preflight plan do
+    if F.static && v.val ≠ 0 then return (← halt (.revert []))
     if F.depth ≥ 1024 then return .revert []
-    if F.static && v.val ≠ 0 then halt (.revert [])
     match ← instanceAt G a with
     | some c =>
       let m ← mark

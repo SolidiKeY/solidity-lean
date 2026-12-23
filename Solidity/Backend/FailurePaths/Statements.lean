@@ -5,7 +5,7 @@ import Solidity.Lowering.V08.BoolErrorStatement
 /-!
 # Completed failure statements
 
-The compiler reuses G21's literal recognizer and Boolean custom-error selector.
+The compiler reuses the published literal recognizer and Boolean custom-error selector.
 The new statement bridge accounts for the actual source statement boundary and
 its reached state. This remains checked instruction-slice compilation: no full
 EVM representation, gas adequacy or arbitrary runtime ABI encoder is inferred.

@@ -3,9 +3,9 @@ import Solidity.Roadmap.V16.Transport
 /-!
 # Relational finite-prefix, observation and resource composition
 
-These laws consume the existing G01 relations/certificates. Forward/Guard are
-carried across the middle language only by an actual certificate; no transitivity
-of arbitrary guarded relations (which would be false) is asserted.
+Forward/Guard are carried across the middle language only by an actual
+certificate; no transitivity of arbitrary guarded relations (which would be
+false) is asserted.
 -/
 namespace Solidity.Roadmap.V16
 

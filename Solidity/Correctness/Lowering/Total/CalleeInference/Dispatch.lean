@@ -14,6 +14,11 @@ structure NotOther (Γ : Ctx) (f : String) : Prop where
 theorem tryConst_call {c : Syn .expr} {a : Syn .callArgs} :
     Source.tryConst Γ (.call c a) = none := rfl
 
+example (k : Unit → Option (Source.Inferred Γ (.call (.ident f) (.positional .nil)))) :
+    Source.inferConv Γ f .nil [] .nil k = k () := by
+  unfold Source.inferConv Source.inferConvAt
+  split <;> rfl
+
 theorem inferN_call_args_none (h : TypedArgs.inferN n Γ args = none) :
     Typed.inferN (n + 1) Γ (.call (.ident f) (.positional args)) = none := by
   rw [Typed.inferN]

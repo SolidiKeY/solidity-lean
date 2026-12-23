@@ -6,10 +6,8 @@ import Solidity.Backend.CompilerTotalWideStructuralCopyConstructionSyntax
 import Solidity.Backend.CompilerTotalWideStructuralMemoryCopySyntax
 import Solidity.Backend.CompilerTotalWideStructuralCallsSyntax
 
-/-! Structural accepted-language totality, separate from the frozen recognizer
-preimage theorem. Each domain below is independent source syntax. This retains
-unconditional acceptance and exact conditional resource boundaries for both the
-candidate and selected compilation, without requiring those boundaries as premises. -/
+/-! Independent structural source syntax characterizes the recognizer preimages,
+with unconditional acceptance and separate exact candidate and selected bounds. -/
 namespace Solidity.Goals.StructuralCoverage
 open Backend.CompilerTotalWide.Structural
 
@@ -34,8 +32,7 @@ def BranchDomain {C : Contract} {Γ Δ : Ctx} (family : AcceptedCoverage.Branch)
 def Domain {C : Contract} {Γ Δ : Ctx} (b : Nat) (P : Prog C Γ Δ) : Prop :=
   ∃ family, BranchDomain family b P
 
-/-- Bidirectional recognition plus candidate and public acceptance. The selected
-result may belong to an earlier branch and has its own resource characterization. -/
+/-- Bidirectional recognition and acceptance; an earlier branch may select the public result. -/
 def BranchTotal (family : AcceptedCoverage.Branch) : Prop :=
   ∀ (C : Contract) (Γ Δ : Ctx) (b : Nat) (P : Prog C Γ Δ),
     (BranchDomain family b P ↔ ∃ branchResult,
@@ -53,9 +50,8 @@ end Solidity.Goals.StructuralCoverage
 namespace Solidity.Goals
 open Solidity.Goal
 
-/-- Exact structural language coverage of the frozen public compiler endpoint.
-This is admission and static-refusal coverage, not a new source/world, byte-level
-or external-EVM correctness claim. The original ProgOk fragment remains included. -/
+/-- Frozen endpoint admission and static-refusal coverage includes ProgOk; it asserts no
+source/world, byte-level or external-EVM correctness. -/
 @[goal Solidity.Backend.compiler_structural_total_wide "ac-accepted-coverage"]
 def compilerStructuralTotalWide : Prop :=
   (∀ family, StructuralCoverage.BranchTotal family) ∧

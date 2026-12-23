@@ -1,13 +1,10 @@
 import Solidity.Evm.MemoryLoopHorizon
 
-/-! Finite-turn allocation demand over actual source prefixes, without requiring
-capacity for unreachable turns beyond the requested horizon. Body execution is
-still the owner's actual `body.run`, not recursive statement fuel. -/
+/-! Allocation demand over reached finite prefixes. Each body uses `body.run` with no recursive statement fuel. -/
 namespace Solidity.Evm.Memory
 variable {C : Contract} {Γ Δ : Ctx}
 
-/-- Proof-only reached prefixes, adding the successful-body count to the
-owner's exact source execution and allocation cost. -/
+/-- Reached prefixes indexed by successful-body count and exact allocation cost. -/
 inductive CountedLoopPrefix (c : Val C Γ .bool) (body : Prog C Γ Δ) (σ : State C Γ) :
     Solidity.Out C σ.H Γ → Nat → Nat → Prop where
   | start : CountedLoopPrefix c body σ ⟨σ, List.prefix_refl _⟩ 0 0
@@ -25,7 +22,6 @@ theorem CountedLoopPrefix.forget {c : Val C Γ .bool} {body : Prog C Γ Δ}
   | start => exact .start
   | next hp hc hs ih => exact .next ih hc hs
 
-/-- Extending an actual pending iterator by one turn executes its actual step. -/
 theorem iterN_succ_of_pending {α : Type} {f : α → TRes α} {c : α → TRes Bool}
     {n : Nat} {σ τ : α} (h : TLoop.iterN f c n σ = .inl τ) :
     TLoop.iterN f c (n + 1) σ = TLoop.step f c τ := by
@@ -43,7 +39,7 @@ theorem iterN_succ_of_pending {α : Type} {f : α → TRes α} {c : α → TRes 
       rw [hs] at h
       cases h
 
-/-- Every counted prefix is the real source observation at that count. -/
+/-- A counted prefix gives the actual observation at that count. -/
 theorem CountedLoopPrefix.iterN_eq {c : Val C Γ .bool} {body : Prog C Γ Δ}
     {σ : State C Γ} {o : Solidity.Out C σ.H Γ} {cost turns : Nat}
     (h : CountedLoopPrefix c body σ o cost turns) :
@@ -55,8 +51,7 @@ theorem CountedLoopPrefix.iterN_eq {c : Val C Γ .bool} {body : Prog C Γ Δ}
     rw [iterN_succ_of_pending ih]
     simp only [TLoop.step, hc, horizonBody, hs, Except.map]
 
-/-- Conversely, successful pending source iterations construct their exact
-counted prefix and allocation cost; this is not an assumed trace coverage law. -/
+/-- Conversely, pending source observations yield counted prefixes with exact cost. -/
 theorem CountedLoopPrefix.extend_pending {c : Val C Γ .bool} {body : Prog C Γ Δ}
     {σ : State C Γ} :
     ∀ n {o : Solidity.Out C σ.H Γ} {cost turns : Nat},
@@ -90,8 +85,7 @@ theorem countedPrefix_of_iterN_pending {c : Val C Γ .bool} {body : Prog C Γ Δ
     ∃ cost, CountedLoopPrefix c body σ o cost n := by
   simpa only [Nat.zero_add] using CountedLoopPrefix.extend_pending n .start h
 
-/-- Exact initial-cursor room for true-condition turns reached strictly before
-`horizon`. A reverting body still requires its reached allocation cost. -/
+/-- Initial-cursor room for reached true turns strictly below the horizon, including reverting bodies. -/
 def FiniteLoopRoom (b frame : Nat) (c : Val C Γ .bool) (body : Prog C Γ Δ)
     (σ : State C Γ) (base : Nat → Fin W) (m : Machine) (horizon : Nat) : Prop :=
   ∀ (o : Solidity.Out C σ.H Γ) (cost turns : Nat),
@@ -111,8 +105,7 @@ theorem finiteLoopRoom_zero (b frame : Nat) (c : Val C Γ .bool) (body : Prog C 
   intro _ _ turns _ ht _
   omega
 
-/-- Pending means exactly `turns` successful bodies; completion uses strictly
-fewer successful bodies because its exit condition consumes a turn. -/
+/-- Pending has exactly `turns` successful bodies. Completion spends one turn on the exit condition. -/
 inductive CountedHorizonRelation (L b frame : Nat) (F : Frag Γ) (c : Val C Γ .bool)
     (body : Prog C Γ Δ) (σ : State C Γ) (base : Nat → Fin W) (m₀ : Machine) (turns : Nat) :
     Solidity.Out C σ.H Γ ⊕ TRes (Solidity.Out C σ.H Γ) → Machine ⊕ Out → Prop where
@@ -141,7 +134,6 @@ theorem CountedHorizonRelation.forget {L b frame : Nat} {F : Frag Γ}
   | done hp _ _ hr hs he hg => exact .done hp.forget hr hs he hg
   | revert => exact .revert
 
-/-- One actual condition/body turn, including condition and body reverts. -/
 theorem LoopCert.finite_horizon_step {b L frame : Nat} {F : Frag Γ}
     {c : Val C Γ .bool} {body : Prog C Γ Δ} {cond code : List Instr}
     (cert : LoopCert b F c body cond code) {σ : State C Γ} {base : Nat → Fin W} {m₀ : Machine}
@@ -188,8 +180,7 @@ theorem LoopCert.finite_horizon_step {b L frame : Nat} {F : Frag Γ}
     rw [hv, hc']
     exact .revert
 
-/-- Transport with room only for reached turns strictly before the finite
-budget. Current successful-turn count plus remaining horizon cannot exceed it. -/
+/-- The successful-body count plus the remaining turns must fit in the room horizon. -/
 theorem LoopCert.finite_horizon_iter {b L frame horizon : Nat} {F : Frag Γ}
     {c : Val C Γ .bool} {body : Prog C Γ Δ} {cond code : List Instr}
     (cert : LoopCert b F c body cond code) {σ : State C Γ} {base : Nat → Fin W} {m₀ : Machine}
@@ -219,8 +210,7 @@ theorem LoopCert.finite_horizon_iter {b L frame horizon : Nat} {F : Frag Γ}
     | done hp hcount hstop hr hs he hg => exact .done hp (by omega) hstop hr hs he hg
     | revert => exact .revert
 
-/-- Public finite-only allocation interface. No room is required for the next
-turn after the requested horizon, including horizon zero. -/
+/-- Room is vacuous at zero and excludes the next turn at the horizon. -/
 theorem LoopCert.correct_finite_horizon {b L frame : Nat} {F : Frag Γ}
     {c : Val C Γ .bool} {body : Prog C Γ Δ} {cond code : List Instr}
     (cert : LoopCert b F c body cond code) {σ : State C Γ} {base : Nat → Fin W} {m : Machine}
@@ -234,8 +224,6 @@ theorem LoopCert.correct_finite_horizon {b L frame : Nat} {F : Frag Γ}
     (cert.finite_horizon_iter room cap n 0 (by omega) .start repr rfl
       (BaseExtends.refl base) (fun _ _ ha _ => ha))
 
-/-- Compatibility: consumers of the original public relation can use the
-strictly finite capacity interface directly. -/
 theorem LoopCert.correct_horizon_of_finite_room {b L frame : Nat} {F : Frag Γ}
     {c : Val C Γ .bool} {body : Prog C Γ Δ} {cond code : List Instr}
     (cert : LoopCert b F c body cond code) {σ : State C Γ} {base : Nat → Fin W} {m : Machine}

@@ -5,8 +5,6 @@ runtime programs do not assert frontend derivation or general modifier adequacy.
 namespace Solidity.Yul.Composition.ModifierPhysical
 open Solidity.Yul.Views Solidity.Yul.Views.Controls LocalPhysicalControls
 
-/-- Actual modifier declaration key and single-placeholder resolved body.
-No claim that the frontend has derived this runtime program is made. -/
 def aroundDecl : Source.Decl :=
   ⟨.modifier,"ownedAround",none,false,
     .modifier "ownedAround" (.some .nil) false none
@@ -23,7 +21,6 @@ def aroundBody (E : Source.Env) : Source.RBody E where
 def invocation (E : Source.Env) (Γ : Source.RCtx) : Source.RModInv E Γ := ⟨aroundDecl,[],.nil⟩
 
 
-/-- Parameters account for the initial context; returns are empty. -/
 def body {E : Source.Env} {Γ : Source.RCtx} (index : Source.Idx Γ (.bytes .memory)) : Source.RBody E where
   ps := Γ.reverse
   rs := []
@@ -33,7 +30,6 @@ def body {E : Source.Env} {Γ : Source.RCtx} (index : Source.Idx Γ (.bytes .mem
   items := RuntimeBlockPhysical.aliasItems index
   mods := [invocation E Γ]
 
-/-- Parameter-count metadata is irrelevant for these actual local/rethrow leaves. -/
 theorem body_items {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
     (fuel address : Nat) (bytes : List UInt8) (index : Source.Idx Γ (.bytes .memory))
     (values : Source.Locals E.layout Γ) (state : Source.St E)
@@ -59,8 +55,6 @@ def withAround {E : Source.Env} (G : Source.Glob E) : Source.Glob E :=
 theorem lookup_around {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) :
     (withAround G).prog.body ((withAround G).dispatchMod F.contract aroundDecl) = some (aroundBody E) := rfl
 
-/-- The ACTUAL placeholder enters the rest/body through both pipeline branches.
-There are no return slots to reset; parameters remain the supplied typed values. -/
 theorem placeholder_revert {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
     (fuel address : Nat) (bytes : List UInt8) (index : Source.Idx Γ (.bytes .memory))
     (values : Source.Locals E.layout Γ) (state : Source.St E)
@@ -104,8 +98,6 @@ theorem modifier_items_revert {E : Source.Env} {Γ : Source.RCtx} (G : Source.Gl
   unfold aroundBody
   rw [Source.execItems,Source.Hoare.run_bind,placeholder_revert G F fuel address bytes index values state reference found]
 
-/-- Actual dispatch, argument evaluation, frame install, placeholder execution,
-error capture, and FINALLY saved-frame restoration. No execution assumption. -/
 theorem one_modifier {E : Source.Env} {Γ : Source.RCtx} (G : Source.Glob E) (F : Source.Fr)
     (fuel address : Nat) (bytes : List UInt8) (index : Source.Idx Γ (.bytes .memory))
     (values : Source.Locals E.layout Γ) (state : Source.St E)
@@ -163,7 +155,6 @@ theorem lookup_function {E : Source.Env} (G : Source.Glob E) (F : Source.Fr)
     (index : Source.Idx Parameters (.bytes .memory)) :
     (program G index).prog.body ((program G index).dispatchFn F.contract functionDecl) = some (body (E:=E) index) := rfl
 
-/-- Actual parameter order and return-frame equality, not a call agreement premise. -/
 theorem parameters_onto {E : Source.Env} (old current : Nat) :
     (arguments (E:=E) old current).onto (Source.L0 E) = parameterValues old current := rfl
 
@@ -256,8 +247,6 @@ theorem modifier_args_timeout {E : Source.Env} {Γ : Source.RCtx} (G : Source.Gl
     (Source.runMods (withAround G) F 1 (body (E:=E) index) [invocation E Γ] values).run (.nil,state) =
       (Except.error .timeout,(.nil,state)) := rfl
 
-/-- Eight actual low-horizon controls include timeout AFTER temporary frame
-installation; the original arbitrary saved frame is restored on that error. -/
 theorem internal_low {E : Source.Env} (G : Source.Glob E) (F : Source.Fr) (old current : Nat) (state : Source.St E) :
     ([0,1,2,3,4,5,6,7].map fun fuel =>
       (Source.callInternal (program G .here) F fuel functionDecl (arguments old current) []).run (.nil,state)) =

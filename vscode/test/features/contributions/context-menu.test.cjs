@@ -25,6 +25,16 @@ test('every submenu item names a contributed command and keeps the trusted file 
   for(const name of ['build','buildCustomArgs','run','test','showVerificationTrace','hideVerificationTrace','copyVerificationTrace'])assert.ok(names.includes('solidityLean.'+name));
 });
 
+test('submenu items use one 7_SolidityLean group in Dafny order, Solidity-only actions after them',()=>{
+  // Dafny 7_Dafny@N orders (H10166): trace show 1, hide/copy 2, build 5, custom build 6, run 7, test 8.
+  const expected={showVerificationTrace:1,hideVerificationTrace:2,copyVerificationTrace:2,build:5,buildCustomArgs:6,run:7,test:8,
+    verify:9,list:10,cancel:11,showOutput:12,openStatusBarMenu:13,restartServer:14};
+  const items=menus['solidityLean.context'];
+  assert.deepEqual(items.map(i=>i.command.slice('solidityLean.'.length)).sort(),Object.keys(expected).sort());
+  for(const item of items)assert.equal(item.group,'7_SolidityLean@'+expected[item.command.slice('solidityLean.'.length)],item.command);
+  assert.equal(menus['editor/context'][0].group,'7_SolidityLean@5');
+});
+
 test('every extra menu condition is a context key that production code sets',()=>{
   const text=fs.readdirSync(src).filter(f=>f.endsWith('.cjs')).map(f=>fs.readFileSync(path.join(src,f),'utf8')).join('\n');
   for(const item of menus['solidityLean.context'].filter(i=>i.when!==scope)){

@@ -28,7 +28,9 @@ def project {env types} (result : Result env types) :
       (fun locals => (.ok (.normal locals),(Solidity.Source.L0 env,next.2))))
     (fun halt next => some (.error halt,(Solidity.Source.L0 env,next.2)))
 
-
+example {env types encoding} (shape : DeclaredSourceTypeD env .bool (.value encoding)) (raw : Word)
+    (locals : LocalValues env types) (world : Solidity.Source.St env) :
+    project (.normal ((.scalar shape raw, locals), world)) = none := rfl
 
 theorem project_finish_ofClean {env types} (value : Bool)
     (locals : Solidity.Source.Locals env.layout types) (world : Solidity.Source.St env) :

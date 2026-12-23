@@ -3,7 +3,7 @@ import Solidity.Yul.World.ByteMemory
 import Solidity.Yul.World.WorldChecks
 
 /-! Kernel consumer controls. Scripted WorldPort witnesses exercise actual typed
-journal operations, not a claim that they are reachable G42/solc callees. -/
+journal operations, not a claim that they are reachable solc callees. -/
 namespace Solidity.Yul.World.AdapterChecks
 open Solidity.Source
 open Solidity.Source.StateExamples
@@ -30,8 +30,6 @@ theorem input_loaded : TargetMemory.port.load memory (toWord 7) (toWord 3) = som
 def done (fail : Bool) := finishObserved observed
   (childContext fundedPrefix parent .call (addr 3) (toWord 0) [17, 34, 51]) (answer fail [17, 34, 51])
 
-/-- Real input load and producer invocation return the same typed completed
-call; output writes a two-byte prefix, while returndata retains all three. -/
 theorem call_plumbing (fail : Bool) :
     (callAdapter TargetMemory.port (producer fail) observed memory parent .call (addr 3)
       (toWord 100000) (toWord 0) (toWord 7) (toWord 3) (toWord 31) (toWord 2)).map
@@ -40,8 +38,6 @@ theorem call_plumbing (fail : Bool) :
   rw [callAdapter_exact _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ rfl rfl input_loaded rfl]
   cases fail <;> rfl
 
-/-- Failure preserves the nonempty caller journal and every caller observation,
-removes only failed logs and exposes the raw callee failure bytes. -/
 theorem reverted_call :
     (done true).effects.execution = fundedPrefix ∧
     (done true).trace = rollbackTrace callerTrace calleeTrace ∧
@@ -56,7 +52,6 @@ theorem successful_call :
     (done false).trace = callerTrace ++ calleeTrace ∧
     callFlag (answer false [17, 34, 51]).outcome = toWord 1 := ⟨rfl, rfl, rfl⟩
 
-/-- Concrete returndata source-end check and destination-memory framing. -/
 theorem actual_copy :
     (copyReturndata TargetMemory.port (done true).effects memory (toWord 31) (toWord 1) (toWord 2)).map
       (fun m => (readMemory m 31 2, m 30, m 33)) = some ([34, 51], 255, 255) ∧
@@ -160,8 +155,6 @@ theorem loaded_log_revert :
     (finishObserved observed parent ⟨havoc, calleeTrace ++ [.log loadedLog], .revert [254]⟩).trace =
       rollbackTrace callerTrace calleeTrace := finishObserved_logged_revert _ _ _ _ _ _
 
-/-- Successful child storage/log effects form the exact prefix of a later
-failure, including a nonempty source journal and complete mixed observations. -/
 theorem nested_failure_control :
     (finishObserved (done false) (childContext (done false).effects.execution parent .call (addr 4) (toWord 0) []) ⟨callOps, [.log loadedLog, .event (.credit (addr 8) (toWord 10))], .revert []⟩).effects.execution =
       (done false).effects.execution ∧
@@ -178,7 +171,7 @@ theorem loaded_log_negative :
     callerTrace ++ [.log loadedLog] ≠ callerTrace := by decide
 
 /-- Inhabited local semantic rules over the actual copy/log consumer code.
-They are not source dl/tm embeddings or G51 transport certificates. -/
+They are not source dl/tm embeddings or transport certificates. -/
 theorem copy_step_eq_control :
     AdapterRules.Box (AdapterRules.CopyStep TargetMemory.port (toWord 31) (toWord 1) (toWord 2))
       (fun after => after.observed = done true ∧ after.memory = writeBytes memory 31 [34, 51])

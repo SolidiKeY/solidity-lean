@@ -3,7 +3,7 @@ import Solidity.Lowering.Readonly.SourceAllHistoriesV2
 import Solidity.Lowering.Readonly.SourceDispatchControls
 
 /-! Each V2 dispatch constructor has an actual selector witness. The two frozen
-V1 empty-selected premises have no witness; their theorems remain unchanged. -/
+V1 empty-selected premises have no witness. -/
 namespace Solidity.Lowering.Readonly.SourceDispatchV2.Controls
 open Solidity.Source Solidity.Source.SemanticsExamples Solidity.Source.Examples
 open Solidity.Roadmap

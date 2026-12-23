@@ -3,15 +3,12 @@ import Solidity.Goals.LoweringDiagramV2
 /-!
 # Caller-placed lowering diagram, v3
 
-The frozen `Production` leaves the emitted context and names free, so the
-candidate diagram cannot satisfy its `Total` contract. This additive boundary
-fixes placement to the caller's locals, exactly as the proof-side
-contract does. Loop callers use their input locals; callee and recursive
-callers reset to their declared frame locals. Placement uses production names.
-
-`SimulatesV2`, `FrameTotal` and `SessionLift` are unchanged. Only coverage uses
-`ProductionV2`. This states the boundary; it proves neither coverage nor the
-simulation, and leaves both earlier goal modules unchanged.
+Frozen `Production` leaves emitted context and names free, so the candidate
+diagram cannot satisfy its `Total` contract. This additive boundary matches the proof-side
+contract: loops use input locals; calls and recursion use declared frame locals,
+with production names. Only coverage uses `ProductionV2`; `SimulatesV2`,
+`FrameTotal`, `SessionLift` and both earlier goal modules are unchanged. This
+states the boundary, proving neither coverage nor simulation.
 -/
 
 namespace Solidity.Goals

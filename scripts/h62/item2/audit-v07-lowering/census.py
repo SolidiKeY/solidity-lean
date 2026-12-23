@@ -65,7 +65,9 @@ def masked(source):
 
 
 def census(repo):
-    map_path = repo / 'docs/module-map/v07-lowering.md'
+    map_path = repo / 'docs/module-map/source-lowering.md'
+    if not map_path.is_file():
+        map_path = repo / 'docs/module-map/v07-lowering.md'
     map_text = map_path.read_text()
     names = sorted(set(re.findall(r'`(Lowering/V07/[A-Za-z0-9_/]+)(?:\.lean)?`', map_text)))
     # Extension-less map rows name Lean modules too.
@@ -95,7 +97,7 @@ def census(repo):
         records.extend(dict(item, path=str(path)) for item in found)
     keys = [(x['path'], x['offset']) for x in records]
     assert len(keys) == len(set(keys))
-    return {'schema': 1, 'scope': 'docs/module-map/v07-lowering.md',
+    return {'schema': 1, 'scope': map_path.relative_to(repo).as_posix(),
             'map_sha256': hashlib.sha256(map_text.encode()).hexdigest(),
             'boundary': 'Lexical candidates only; no witness or statement-fidelity claim.',
             'module_count': len(modules), 'candidate_count': len(records),

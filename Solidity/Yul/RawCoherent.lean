@@ -38,6 +38,11 @@ theorem prepare_coherent {ctx} (state : RawFrame.State ctx) (same : coherent sta
   unfold prepare
   rw [if_pos same]
 
+example {ctx} (state : RawFrame.State ctx)
+    (differs : RawFrame.view state ≠ localWordCells ctx (LocalValues.ofClean state.clean)) :
+    prepare state = RawFrame.materialize state :=
+  if_neg (mt (coherent_iff state).mp differs)
+
 def capture {ctx} (initial : RawFrame.State ctx) (next : LocalState ctx.env ctx.tys) :
     RawFrame.State ctx :=
   ⟨(LocalValues.clean? ctx.tys next.1).getD initial.clean,
@@ -45,6 +50,17 @@ def capture {ctx} (initial : RawFrame.State ctx) (next : LocalState ctx.env ctx.
 
 theorem capture_view {ctx} (initial : RawFrame.State ctx) (next : LocalState ctx.env ctx.tys) :
     RawFrame.view (capture initial next) = localWordCells ctx next.1 := rfl
+
+example {ctx} (initial : RawFrame.State ctx) (next : LocalState ctx.env ctx.tys)
+    (raw : LocalValues.clean? ctx.tys next.1 = none) :
+    (capture initial next).clean = initial.clean := by
+  simp only [capture, raw, Option.getD_none]
+
+example {ctx : Solidity.Source.Ctx} {name ty rest encoding}
+    (initial : RawFrame.State { ctx with locals := (name, ty) :: rest })
+    (shape : DeclaredSourceTypeD ctx.env ty (.value encoding)) (raw : Word)
+    (locals : LocalValues ctx.env (rest.map Prod.snd)) (world : Solidity.Source.St ctx.env) :
+    (capture initial ((.scalar shape raw, locals), world)).clean = initial.clean := rfl
 
 theorem capture_ofClean {ctx : Solidity.Source.Ctx} (initial : RawFrame.State ctx)
     (locals : Solidity.Source.Locals ctx.env.layout ctx.tys) (world : Solidity.Source.St ctx.env) :

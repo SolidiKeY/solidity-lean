@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Roadmap S00: the constructor-level definitions over `Syn`."""
+"""Generate or check (`--check`, `--write`) the constructor-level definitions over `Syn`."""
 import argparse, re, sys
 from pathlib import Path
 

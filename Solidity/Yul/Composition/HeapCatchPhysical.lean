@@ -6,7 +6,6 @@ No general Source try dispatch/catch variable or raw Source frame is invented. -
 namespace Solidity.Yul.Composition.HeapCatchPhysical
 open Solidity.Yul.Views Solidity.Yul.Views.Controls LocalPhysicalControls
 
-/-- Actual allocRef and actual bytesOfRV/heapBytes, not a copied allocator. -/
 def allocateRead {E Γ} (F : Source.Fr) (data : List UInt8) :
     Source.EM E Γ (Source.Val E.layout (.bytes .memory) × List UInt8) := do
   let ref ← Source.allocRef (Source.Data.bytes (l:=.memory) data)
@@ -55,7 +54,6 @@ theorem allocateRead_run {E : Source.Env} {Γ : Source.RCtx} (F : Source.Fr) (da
   rw [bind_run,bytesOf_ref_run F state.heap.next data locals _ (Source.Heap.alloc_get state.heap _)]
   rfl
 
-/-- Uses the previous ACTUAL attempt capture, allocating only on revert. -/
 def captureAllocate {α} (F : Source.Fr) (result : Except Source.Halt α) :
     Source.EM originEnv [] (α ⊕ (Source.Val originEnv.layout (.bytes .memory) × List UInt8)) :=
   match AttemptPhysical.classify result with
@@ -72,7 +70,6 @@ def capture (result : Except Source.Halt (List UInt8)) :=
   let actual := AttemptPhysical.companion (AttemptPhysical.action result) .nil AttemptPhysical.input
   (actual,AttemptPhysical.companion (afterCaptured actual.1.1) .nil actual.2)
 
-/-- Concrete byte allocation carrier; exposes actual typed reference/readback. -/
 def capturedPost (result : Except Source.Halt (List UInt8)) :=
   (AttemptPhysical.companion (AttemptPhysical.action result) .nil AttemptPhysical.input).2
 
@@ -113,7 +110,6 @@ theorem prior_object_retained (data : List UInt8) (address : Nat) (different : a
   rw [allocated_heap]
   exact Source.Heap.alloc_other _ _ different
 
-/-- Read bytes back from the actual allocated typed object before continuing. -/
 def continued (data : List UInt8) (fuel : Nat) :=
   (allocated data).1.1.map fun outcome => outcome.map fun pair =>
     runLocalBlock ctx (AttemptPhysical.continuationCode pair.2) (AttemptPhysical.continuationPolicy pair.2) fuel (allocated data).2
@@ -225,8 +221,6 @@ theorem dangling_read_refused :
     (Source.heapBytes 2 : Source.EM originEnv [] _).run (.nil,(allocated [0xde,0xad]).2.2) =
       (Except.error (.stuck "dangling memory reference"),(.nil,(allocated [0xde,0xad]).2.2)) := rfl
 
-/-- Conditional physical image theorem: all real allocation/layout/window/range
-premises retained. A logical heap index is NOT an EVM pointer. -/
 theorem physical_window (data : List UInt8) (bound : data.length < 2^256)
     (placement : Placement (allocated data).2.2.heap)
     (memory : ByteView) (reserved : ReservedOK memory placement.free)

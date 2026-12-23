@@ -4,13 +4,11 @@ import Solidity.Yul.Views.MemoryControls
 
 /-! Read/copy agreement for an ACTUAL intrinsic heap byte object, over every
 valid producer placement. This is not an allocator implementation, global heap
-writeback, full MemOK preservation, or the G01 allocation-refinement theorem. -/
+writeback, full MemOK preservation, or the allocation-refinement theorem. -/
 namespace Solidity.Yul.Composition
 open Solidity.Yul.Views
 
-/-- The payload read is derived from the concrete MemoryImage encoder and the
-actual heap lookup. Placement, byte bound, reserved words, strict source window
-and target extent are real inputs; no whole-view adequacy theorem is supplied. -/
+/-- No whole-view adequacy theorem is supplied. -/
 theorem allocated_bytes_window_target {D : Source.Layout} {h : Source.Heap D}
     (p : Placement h) (id : Nat) (bytes : List UInt8) (bound : bytes.length < 2^256)
     (found : h.get id = some ⟨.bytes .memory,.bytes bytes⟩)
@@ -57,8 +55,6 @@ def caller : Solidity.Backend.Environment.Slice := ⟨[Solidity.uintOfNat 99],fu
 def image (gap : Fin 65) : MemoryImage (placementShift gap) (Source.Data.bytes (l := .memory) [0xaa]) :=
   .bytes [0xaa] (by decide)
 
-/-- Every one of the producer's65 valid (including unaligned) placements
-supplies the SAME byte to target copy. No pointer equality is assumed. -/
 theorem all_placements_same_copy (gap : Fin 65) :
     ReservedOK ((image gap).encode (reservedView gap) ((placementShift gap).address 0)) (placementShift gap).free ∧
     Solidity.Backend.Environment.runData (Solidity.Backend.Environment.materialize 31 [0xaa]) caller =

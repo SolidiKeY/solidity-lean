@@ -25,7 +25,7 @@ const {RpcPeer}=require('../../src/rpc.cjs');
 const {WorkerPool,fingerprint}=require('../../src/worker-pool.cjs');
 const language=require('../../src/language-services.cjs');
 const {tokens}=require('../../src/solidity-text.cjs');
-const {loadManifest,validate}=require('./corpus.cjs');
+const {lists,loadManifest,validate,validateExclusions}=require('./corpus.cjs');
 const {discoverWorkloads,selectWorkloads,bindWorkload}=require('./workloads.cjs');
 const {validateCounterexample}=require('../../src/counterexample.cjs');
 const {view,assertViewEvidence,assertWorkloadViewEvidence}=require('./view.cjs');
@@ -35,6 +35,13 @@ const featureBudgets=Object.freeze({hover:300,completion:300,signatureHelp:300,d
 const trialsPerFile=20;
 const hash=text=>createHash('sha256').update(text).digest('hex');
 function sources(directory,suffix='.sol'){return fs.readdirSync(directory,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>e.isDirectory()?sources(path.join(directory,e.name),suffix):e.isFile()&&e.name.endsWith(suffix)?[path.join(directory,e.name)]:[]);}
+// The original inputs that owe a measurement: every corpus module except those
+// on the exclusion list, which corpus.cjs checks here in every mode. A tree
+// without a corpus manifest has no list, so all of its modules are owed.
+function owedOriginals(repository,fixtureRoot){
+  const excluded=new Set(fs.existsSync(path.join(fixtureRoot,lists.accepted.manifest))?validateExclusions(loadManifest(fixtureRoot),repository):[]);
+  return sources(path.join(repository,'Solidity/Examples/Benchmark'),'.lean').map(file=>path.relative(repository,file).split(path.sep).join('/')).filter(input=>!excluded.has(input));
+}
 // Stdout must say how much of the original corpus a passing run measured: a
 // one-file or --input pass is a budget check for those inputs, not acceptance.
 // originals/measured are original .lean input paths; default mode measures the
@@ -172,7 +179,7 @@ function assertLabels(perFile,load,head){
 // A subset smoke run is never original-corpus acceptance.
 function discoverPrepared(repository=root,fixtureRoot=__dirname){
   const manifest=loadManifest(fixtureRoot),provenance=validate(manifest,repository,fixtureRoot);
-  assert.equal(manifest.inputs.length,153,'Prepared corpus must preserve all 153 original inputs');
+  assert.equal(manifest.inputs.length,152,'Prepared corpus must preserve all 152 original inputs');
   return {manifest,provenance,entries:manifest.inputs.map(entry=>({input:entry.input,
     file:entry.fixture===null?null:path.join(fixtureRoot,entry.fixture),provenance:entry}))};
 }
@@ -536,6 +543,7 @@ async function run({prepared=false,workloads=false,only,concurrent=false,reposit
   assert.ok(!inputs||prepared||workloads,'--input requires --prepared or --workloads');
   const each=select=>inputs?inputs.flatMap(input=>select(input)):select(undefined);
   const selected=workloadDiscovery?each(input=>selectWorkloads(workloadDiscovery,input)).map(w=>({file:w.sourceFile,workload:w})):discovery?each(input=>selectPrepared(discovery,input)):null;
+  const owed=owedOriginals(root,perfRoot);
   const workloadByFile=new Map((selected||[]).filter(e=>e.workload).map(e=>[e.file,e.workload]));
   const files=selected?selected.map(e=>e.file):sources(corpus);assert.ok(files.length,'No benchmark Solidity sources');
   const expectedFiles=files.map(file=>path.relative(root,file));
@@ -566,7 +574,7 @@ async function run({prepared=false,workloads=false,only,concurrent=false,reposit
   const results=summarize(samples),label='['+(load.mode==='concurrent'?'concurrent, '+load.workers+' workers':'serial')+', '+headText(head)+']';
   assertAccounting(perFile,expectedFiles,samples);
   const rel=file=>path.relative(root,file).split(path.sep).join('/');
-  const coverage=originalCoverage(sources(corpus,'.lean').map(rel),
+  const coverage=originalCoverage(owed,
     selected?selected.map(e=>e.input??e.workload.input):files.map(rel).map(file=>file.replace(/\.sol$/,'.lean')).filter(input=>fs.existsSync(path.join(root,input))),
     {subset:!!inputs,equivalenceComplete:discovery?discovery.provenance.originalCoverageComplete===true:true});
   console.error('coverage '+label+': measured '+coverage.measuredInputs+' of '+coverage.originalInputs+' original inputs; '+coverage.statement);
@@ -645,4 +653,4 @@ else if(require.main===module)Promise.resolve().then(()=>run(cliOptions(process.
   if(error.missing)console.error(JSON.stringify({kind:'unmet-prerequisites',code:error.code,message:error.message,missing:error.missing}));
   console.error(error);process.exitCode=1;
 });
-module.exports={sources,originalCoverage,moved,percentile,summarize,assertBudgets,assertAccounting,loadLabel,loadText,headLabel,overlap,mergeMeasurements,labelRows,assertLabels,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};
+module.exports={sources,owedOriginals,originalCoverage,moved,percentile,summarize,assertBudgets,assertAccounting,loadLabel,loadText,headLabel,overlap,mergeMeasurements,labelRows,assertLabels,cliOptions,discoverPrepared,selectPrepared,adaptFunctional,sourceLinkedResult,assertSourceLinkedResult,viewEvidence,run};

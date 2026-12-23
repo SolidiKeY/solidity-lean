@@ -28,5 +28,5 @@ Canonical descriptions and source links are in the linked fragments.
 | `Lowering/G19/ConditionalSequenceControls.lean` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Lowering/G19/{AssignmentReturnFlagControls,AssignmentWhileBreakControls}` | [00-base.md](label-execution.d/00-base.md) |  |
 | `Lowering/G19/AssignmentWhileBreak.lean` | [00-base.md](label-execution.d/00-base.md) |  |
-| `Backend/Transient/PayloadV2.lean` | [vy4-world.md](label-execution.d/vy4-world.md) |  |
-| `Backend/Transient/PayloadV2Controls.lean` | [vy4-world.md](label-execution.d/vy4-world.md) |  |
+| `Backend/Transient/PayloadV2.lean` | [transient-payload-exits.md](label-execution.d/transient-payload-exits.md) |  |
+| `Backend/Transient/PayloadV2Controls.lean` | [transient-payload-exits.md](label-execution.d/transient-payload-exits.md) |  |

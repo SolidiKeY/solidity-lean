@@ -1,5 +1,4 @@
 import Solidity.Yul.Views.PrimitiveDynamicSequence
-import Solidity.Yul.Views.PrimitiveOwnershipStable
 
 namespace Solidity.Yul.Views.Controls
 

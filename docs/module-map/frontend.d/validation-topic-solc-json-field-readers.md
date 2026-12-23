@@ -1,0 +1,1 @@
+| `Correctness/Frontend/ValidatorsExercised/JsonFields.lean` | `jsonFields`: the solc JSON field readers (`J.get`, `opt`, `str`, `arr`, `str?`, `arr?`, `ref?`, `id?`, `intField`, `boolField`, `memberAt`) return only what the object holds at the key (the `JsonFields` conjunct). |

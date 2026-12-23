@@ -33,9 +33,9 @@ theorem reentrant_revert : readX (reentrant (.revert [7,9])).2.2 = some 4 ∧
 theorem inherited_value_halt :
     ((callAddr (global (.success [])) {FC with static := true} 30 ext (word 1) [] false).run (L0 EB,entry)).1 =
       .error (.revert []) := by rfl
-theorem depth_before_value_guard :
+theorem value_guard_before_depth :
     ((callAddr (global (.success [])) {FC with static := true, depth := 1024} 30 ext (word 1) [] false).run
-      (L0 EB,entry)).1 = .ok (.revert []) := by rfl
+      (L0 EB,entry)).1 = .error (.revert []) := by rfl
 theorem closed_positive_bound : SourceHistory.At (global (.success [1,2])) 30 :=
   SourceDispatchV2.all_at _ _
 theorem closed_callbacks : EnvironmentHistory.CallbackHistories (global (.success [1,2])) true 30 :=
