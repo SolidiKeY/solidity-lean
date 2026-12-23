@@ -21,15 +21,16 @@ callee's `assignable` set leaves alone: the callee is checked against it
 KeY's `useOperationContract` anonymises the heap at the assignable set only
 (`heap := anon(heap, A, anonHeap)`) and reads it by `selectOfAnon`: a
 location outside `A` is where it was.  `F` may be that reading at a location
-the caller names, `find(storage, balances[c]) = find(old, balances[c])` where
-`c` is not a key of `A`; whoever uses the rule proves it a frame fact.
+the caller names, with what puts it outside `A` as its condition: `c != to →
+find(storage, balances[c]) = find(old, balances[c])` for `balances[to]`.
+Whoever uses the rule proves `F` a frame fact.
 
 **A frame fact** (`FrameFact`) is a formula of the caller's locals, the
 parameters and the snapshots, true in every state where the storage is framed
 by `A` and the ledger and the balance are the ones the call was entered with.
-The rule takes any of them, so it keeps every fact outside the frame:
-`useContractKeep` is the instance that carries a formula `ψ` of the caller
-over the call.
+The rule takes any of them.  `useContractKeep` carries a first-order formula
+`ψ` of the caller over the call: `ψ` need be outside the frame only where the
+call is entered, with the condition `χ` there.
 
 The callee is `nonpayable` (a `pure` or `view` one keeps the storage by
 `useContract`), and returns no memory: the check refuses memory statements.
@@ -152,7 +153,7 @@ theorem useContractFrameC_of_valid {H : Hyps C [] Γ} {f : Name}
 
 /-- **`useContractFrame_of_valid`**: a call proved by its callee's contract
 and frame, the contract by its obligation: `deposit(a, v);` by `assignable
-balances[to]` with `balances[c]` kept. -/
+balances[to]`, with `balances[c]` kept where `c != a`. -/
 theorem useContractFrame_of_valid {H : Hyps C [] Γ} {f : Name}
     {args : Args C Γ ps} {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf}
     {ω : Prog C Γ' Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps}
@@ -168,9 +169,10 @@ theorem useContractFrame_of_valid {H : Hyps C [] Γ} {f : Name}
   useContractFrameC_of_valid (FunContract.ofValid' hc) hF «pre» «post» hA hμ hw hm
 
 /-- **`useContractKeep`**: a call proved by its callee's contract and frame,
-a fact `ψ` of the caller carried over it.  The goal "keep" is `ψ` before the
-call, with what puts it outside the frame there, `χ`: `balances[c] == 5` past
-`deposit(a, v);`, `assignable balances[to]`, where `χ` is `c != a`. -/
+a first-order fact `ψ` of the caller carried over it (`Fml.past`).  The goal
+"keep" is `ψ` before the call, with what puts it outside the frame there, `χ`:
+`balances[c] == 5` past `deposit(a, v);`, `assignable balances[to]`, where `χ`
+is `c != a`. -/
 theorem useContractKeep {H : Hyps C [] Γ} {f : Name}
     {args : Args C Γ ps} {ret : CallRet Γ rs Γ'} {body : Prog C (rs ++ ps) Γf}
     {ω : Prog C Γ' Γ₂} {κ : Frames C Γ₂ Γ₀} {φ : Fml C Γ₀} {req : Fml C ps}
