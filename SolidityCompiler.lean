@@ -677,8 +677,9 @@ import Solidity.Taclets.Remaining.Cube
 import Solidity.Taclets.Remaining.Cube.Examples
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
 import Solidity.Taclets.Remaining.LoopsDoWhileJumps
+import Solidity.Taclets.Remaining.LoopsModifiers
 import Solidity.Taclets.Remaining.MemoryPending
-import Solidity.Taclets.Remaining.StorageArrayPushes
+import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Storage.Report
 import Solidity.Taclets.Storage.Settled
 import Solidity.Taclets.StorageArrays.Report
