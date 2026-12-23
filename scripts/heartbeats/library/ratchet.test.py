@@ -2350,7 +2350,7 @@ class ImportTablesTests(unittest.TestCase):
         tools = self.tools()
         with mock.patch("builtins.print") as output:
             tools.current_tables([self.GUARD])
-        self.assertIn("rebuilt artifact in use", output.call_args.args[0])
+        self.assertIn("; rebuilt it (", output.call_args.args[0])
         new = self.artifacts(tools)
         self.assertNotEqual(new[0], self.old[0])
         self.assertNotEqual(new[1], self.old[1])  # built against the new tables
@@ -2361,11 +2361,18 @@ class ImportTablesTests(unittest.TestCase):
         with mock.patch("builtins.print") as output:
             later.current_tables([self.GUARD])
         if self.CACHE:
-            self.assertIn("reused the rebuilt artifact", output.call_args.args[0])
+            self.assertIn("; reused an earlier rebuild (", output.call_args.args[0])
             # The entry other checkouts read is untouched.
             self.assertEqual(ratchet.read_input_map(shared), before)
         self.assertEqual(self.artifacts(later), new)
         self.assertEqual(self.builds(), [])
+        # Publishing adds the importer built on the new tables and keeps every old entry.
+        later.publish_input_map()
+        if self.CACHE:
+            after = ratchet.read_input_map(shared)
+            self.assertEqual({k: after[k] for k in before}, before)
+            self.assertEqual(len(after), len(before) + 1)
+            self.assertEqual(self.artifacts(self.tools()), self.old)
 
     def expected_builds(self, *modules):
         return list(modules)

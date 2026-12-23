@@ -269,21 +269,25 @@ def olean_hashes(value):
     return {str(h) for h in (found if isinstance(found, list) else [found])}
 
 
-def read_input_map(path):
-    """Lake's input map (one `[input hash, outputs]` per line), under Lake's own file lock."""
+def input_entries(lines):
+    """Lake's input map: one `[input hash, outputs]` per line."""
     out = {}
+    for line in lines:
+        try:
+            key, value = json.loads(line)
+        except ValueError:
+            continue  # Lake skips such a line too
+        out[key] = value
+    return out
+
+
+def read_input_map(path):
     try:
         with path.open() as stream:
-            fcntl.flock(stream, fcntl.LOCK_SH)
-            for line in stream:
-                try:
-                    key, value = json.loads(line)
-                except ValueError:
-                    continue  # Lake skips such a line too
-                out[key] = value
+            fcntl.flock(stream, fcntl.LOCK_SH)  # Lake's own lock
+            return input_entries(stream)
     except FileNotFoundError:
-        pass
-    return out
+        return {}
 
 
 class Tools:
@@ -936,8 +940,8 @@ class Tools:
             paths = {m: (ROOT / p).resolve(strict=True) for m, p in zip(closure, found)}
             if self.tables_match(paths):
                 if attempt:
-                    how = "reused the rebuilt" if paths[TABLES].stem in known else "rebuilt"
-                    print(f"heartbeats: the cached {TABLES} predates this tree; {how} artifact in use "
+                    how = "reused an earlier rebuild" if paths[TABLES].stem in known else "rebuilt it"
+                    print(f"heartbeats: the cached {TABLES} predates this tree; {how} "
                           f"({time.monotonic() - start:.1f} s added)", file=sys.stderr)
                 return self.lake_vars
             stale.add(paths[TABLES].stem)
@@ -970,6 +974,20 @@ class Tools:
             known.update(*map(olean_hashes, entries.values()))
         self.lake_vars = {"LAKE_CACHE_DIR": str(private)}
         return known
+
+    def publish_input_map(self):
+        """Give other checkouts what was built under the private map. Only new input hashes: the
+        shared entry of TABLES stays, and its importers' hashes name the tables they were built on."""
+        if not self.lake_vars:
+            return
+        for path in (pathlib.Path(self.lake_vars["LAKE_CACHE_DIR"]) / "inputs").glob("*.jsonl"):
+            private, shared = read_input_map(path), ROOT / self.env["LAKE_CACHE_DIR"] / "inputs" / path.name
+            with shared.open("a") as stream:
+                fcntl.flock(stream, fcntl.LOCK_EX)
+                with shared.open() as current:
+                    known = input_entries(current)
+                stream.writelines(json.dumps(entry, separators=(",", ":")) + "\n"
+                                  for entry in private.items() if entry[0] not in known)
 
     def tables_match(self, paths):
         """Whether TABLES_CHECK, run as a replay runs, accepts the artifact at paths[TABLES]."""
@@ -1427,6 +1445,7 @@ def build(directory, targets):
         # A later target must not erase an unresolved earlier failure.
         if status == 0:
             status = current
+    tools.publish_input_map()
     (directory / "plain").write_text("".join(m + "\n" for m in sorted(plain)))
     if status == 0:
         fresh = sorted(record.stem for record in built.glob("*.tsv"))
