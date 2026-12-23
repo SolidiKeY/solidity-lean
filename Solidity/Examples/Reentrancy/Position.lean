@@ -6,21 +6,17 @@ import Solidity.Tools.Counterexample
 # A lending position with a callback: the two contracts
 
 The scenario of Verity's `ReentrancyRelyGuarantee` example (lfglabs-dev/verity
-at `c8e9371c`), as Solidity: slots `bool healthy; bool locked; bool
-liquidated;`, and two entrypoints.  `take()` makes the position unhealthy, runs
-the trader's untrusted callback (`payable(msg.sender).transfer(0)`, a callee
-that may call back) and closes healthy; `NoLock`'s takes no lock, `Locked`'s
-holds `locked` for the trade.  `liquidate()` liquidates an unhealthy, unlocked
-position.  The entries are each contract's re-entrant callers (`Reentry`,
-`Calculus/CallerModel.lean`), guarded by the lock in `Locked` only.  The
-`*_body` theorems check that each formula's program is the entry's body.
+at `c8e9371c`), as Solidity.  `take()` makes the position unhealthy, runs the
+trader's untrusted callback (`payable(msg.sender).transfer(0)`, a callee that
+may call back) and closes healthy.  `liquidate()` liquidates an unhealthy,
+unlocked position.  The `*_body` theorems check that each formula's program is
+the entry's body.
 -/
 
 namespace Solidity.Examples.Reentrancy.Position
 
 open scoped Scoped
 
-/-- The entrypoints of a position: `take()` and `liquidate()`. -/
 inductive Entry where
   | take
   | liquidate
@@ -35,11 +31,9 @@ section NoLockSec
 
 local instance : InContract := ⟨NoLock⟩
 
-/-- `take()` without a lock. -/
 def NoLock.take : Prog NoLock [] [] :=
   sol{ healthy = false; payable(msg.sender).transfer(0); healthy = true; }
 
-/-- `liquidate()`. -/
 def NoLock.liquidate : Prog NoLock [] [] :=
   sol{ require(!healthy); require(!locked); liquidated = true; }
 
@@ -82,16 +76,13 @@ section LockedSec
 
 local instance : InContract := ⟨Locked⟩
 
-/-- `take()` with a lock. -/
 def Locked.take : Prog Locked [] [] :=
   sol{ require(!locked); locked = true; healthy = false; payable(msg.sender).transfer(0);
     healthy = true; locked = false; }
 
-/-- `liquidate()`. -/
 def Locked.liquidate : Prog Locked [] [] :=
   sol{ require(!healthy); require(!locked); liquidated = true; }
 
-/-- The lock held: `locked == true`. -/
 def Locked.held (st : Storage Locked) : Prop :=
   holds ({ storage := st, H := [], heap := Heap.empty, env := () } : State Locked [])
     dl!{ locked == true }
@@ -105,7 +96,6 @@ def Locked.entries : Reentry Locked where
   guarded := fun _ => true
   held := Locked.held
 
-/-- The invariant `healthy || locked`. -/
 def Locked.inv : Invariant Locked := ⟨dl!{ healthy == true ∨ locked == true }, rfl⟩
 
 /-- `take()` keeps `healthy || locked`. -/

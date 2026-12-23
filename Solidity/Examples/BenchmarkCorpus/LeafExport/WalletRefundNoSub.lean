@@ -1,20 +1,23 @@
-import Solidity.Examples.Benchmark.Swc.WalletOk
+import Solidity.Examples.Benchmark.Swc.WalletRefundNoSub
 import Solidity.Calculus.LeafExport.Tactic
 
 /-!
 # `Wallet.deposit` closed as a plain Lean goal
 
-`Examples/Benchmark/Swc/WalletOk.lean` leaves `deposit_obligation` unknown
-(`deposit`: unknown. `sol_prove` leaves one leaf: after the payable snapshot `{ old := storage ‖ net := … ‖ selfBalance := … }` and the save of `balances[msg.sender]`, `find(storage, balances[msg.sender]) = find(old, balances[msg.sender]) + msg.value`. The closer does not resolve `old` through the parallel payable update (the gap of `Benchmark/Defi/Escrow.lean`'s `deposit`).)
+`Examples/Benchmark/Swc/WalletRefundNoSub.lean` leaves `deposit_obligation` unknown
+(`deposit`: unknown, the stuck payable-snapshot leaf of the identical `WalletOk.deposit_obligation` (`Swc/WalletOk.lean`).)
 
 `sol_export` (`Calculus/LeafExport/Tactic.lean`) reads its leaf as a goal over
 `Int` and the storage reads as functions on `Int`; `omega` closes it.
 Back to the calculus through `sol_leaf_keep` (`Proves.closeValid`, that is
 `Proves.closeHolds`).  The obligation is the benchmark's own, unchanged.
+This module lives outside `Examples/Benchmark/` because that directory is the frozen
+editor corpus (`vscode/test/perf/corpus-manifest.json`) and this proof is no input of it;
+its declarations keep the names the census reads.
 -/
-namespace Solidity.Examples.Benchmark.LeafExport.WalletOk
+namespace Solidity.Examples.Benchmark.LeafExport.WalletRefundNoSub
 
-open Solidity.Examples.Benchmark.Swc.WalletOk
+open Solidity.Examples.Benchmark.Swc.WalletRefundNoSub
 
 local instance : InContract := ⟨Wallet⟩
 open scoped Scoped
@@ -42,4 +45,4 @@ function deposit() public payable {
 -/
 theorem deposit_proved : ⊢ deposit_obligation := depositLeaves.2 deposit_leaf
 
-end Solidity.Examples.Benchmark.LeafExport.WalletOk
+end Solidity.Examples.Benchmark.LeafExport.WalletRefundNoSub

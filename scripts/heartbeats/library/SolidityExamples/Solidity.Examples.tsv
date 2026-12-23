@@ -144,8 +144,8 @@ Benchmark.Swc.IntegerOverflowMinimal	1772
 Benchmark.Swc.IntegerOverflowMinimalFixed	9654
 Benchmark.Swc.MultiOwnedFixed	33759
 Benchmark.Swc.MultiOwnedVulnerable	28526
-Benchmark.Swc.WalletOk	15543
-Benchmark.Swc.WalletRefundNoSub	14395
+Benchmark.Swc.WalletOk	15543	c06a57018b78f631
+Benchmark.Swc.WalletRefundNoSub	14395	c06a57018b78f631
 Benchmark.Syntax	39369
 Benchmark.TokenExtensions.AllowanceDelta	114871
 Benchmark.TokenExtensions.Burnable	70627
@@ -163,14 +163,19 @@ Benchmark.Tokens.ERC721	262983
 Benchmark.Tokens.ERC721Burnable	41438
 Benchmark.Tokens.HardhatToken	31865
 Benchmark.Tokens.SolmateERC20	11493
-BenchmarkCorpus.CorpusCensus	95810	c06a57018b78f631
-BenchmarkCorpus.CorpusStatement	320787	c06a57018b78f631
+BenchmarkCorpus.CorpusCensus	95649	c06a57018b78f631
+BenchmarkCorpus.CorpusStatement	320705	c06a57018b78f631
 BenchmarkCorpus.CorpusVerdicts	13	c06a57018b78f631
+BenchmarkCorpus.LeafExport.AccessRestriction	103517	c06a57018b78f631
+BenchmarkCorpus.LeafExport.ERC20	93670	c06a57018b78f631
+BenchmarkCorpus.LeafExport.RoleMint	220479	c06a57018b78f631
+BenchmarkCorpus.LeafExport.WalletOk	46001	c06a57018b78f631
+BenchmarkCorpus.LeafExport.WalletRefundNoSub	46000	c06a57018b78f631
 BenchmarkCorpus.Refutations.HashForEther	443
 BenchmarkCorpus.Refutations.IntegerOverflowMinimal	5956
 BenchmarkCorpus.Refutations.MultiOwnedVulnerable	10606
 BenchmarkCorpus.Refutations.TimeLock	12616
-BenchmarkCorpus.Refutations.WalletRefundNoSub	4335
+BenchmarkCorpus.Refutations.WalletRefundNoSub	4335	c06a57018b78f631
 BenchmarkCorpus.Refutations.WrappedEther	26424
 BooleanLinear	184440
 Calculus.PortedMemory	25033	c06a57018b78f631
@@ -182,6 +187,7 @@ CallFrames.Known	2083	c06a57018b78f631
 CallFrames.Locations	3961	c06a57018b78f631
 CallFrames.SameRuns	4005	c06a57018b78f631
 CallFrames.Steps	4373	c06a57018b78f631
+CallFrames.Views	2212	c06a57018b78f631
 CallPatterns.ERC20	8491	c06a57018b78f631
 CallPatterns.ProtocolPolicy	5332	c06a57018b78f631
 CallReduction	195971
@@ -349,11 +355,15 @@ Finish.VerifierAssembly	11066	c06a57018b78f631
 FixedArrayFloor	2426
 FixedArrayRoot	2235
 Frontend.AdditionalConstructorInitializationV1	40772	c06a57018b78f631
+FrontendValidation.ConstValTotal	44227	c06a57018b78f631
 GhostState.History	26833	c06a57018b78f631
 GhostState.Rules	1074	c06a57018b78f631
 GhostState.Run	4239	c06a57018b78f631
 GhostState.Source	1723	c06a57018b78f631
 GhostState.Syntax	2554	c06a57018b78f631
+GoalPins.Check	3229	c06a57018b78f631
+GoalPins.EncodeTerms	1396	c06a57018b78f631
+GoalPins.Probe	82035	c06a57018b78f631
 Goals	84410	c06a57018b78f631
 Goals.AgentServerAgrees	1008
 Goals.AuditData	785
@@ -380,7 +390,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	47189	c06a57018b78f631
+Goals.OffCriticalPath	47306	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -405,9 +415,9 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13536	c06a57018b78f631
+Goals.VerifierPackageIndependent	13550	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
-GovernanceLeaves.ModelLeaves	760857
+GovernanceLeaves.ModelLeaves	760857	c06a57018b78f631
 InputReduction	146472
 IntrinsicStorage.Preimages.Frames	1554
 IntrinsicStorage.Preimages.Ops	1765
@@ -571,6 +581,7 @@ Panic.ProvenanceControl	1280	c06a57018b78f631
 Panic.ProvenanceEval	1961	c06a57018b78f631
 Panic.ProvenanceUpdates	6896	c06a57018b78f631
 Panic.Result	2578	c06a57018b78f631
+Panic.SessionFrame	16229	c06a57018b78f631
 Panic.Source	15548	c06a57018b78f631
 ParameterReduction	172381
 Preconditions	29253
@@ -583,21 +594,24 @@ ReadRealization	3268
 ReadTrace	42798
 RecursiveCopy	16880
 RecursiveStorage	15459
+RedTeam.Backend.AliasNoWorld	10854	c06a57018b78f631
+RedTeam.Backend.TransientSstore	12325	c06a57018b78f631
 RedTeam.Backend.YulCommentCarriageReturn	389	c06a57018b78f631
-RedTeam.Calculus.DiamondRecursion	6234
-RedTeam.Calculus.NotationAndPrecedence	4062
-RedTeam.Calculus.NotationHiddenBinder	4701
-RedTeam.Calculus.NotationInternalMsgValue	4282
-RedTeam.Calculus.NotationNarrowSpec	5063
-RedTeam.Calculus.NotationUndefinedEq	6053
-RedTeam.Calculus.NotationUpdateBox	5686
-RedTeam.Calculus.SpecInvariantNoCtor	4292
-RedTeam.Calculus.SpecOldBalance	4979
-RedTeam.Calculus.SpecOverload	2039
+RedTeam.Calculus.DiamondRecursion	6234	c06a57018b78f631
+RedTeam.Calculus.NotationAndPrecedence	4062	c06a57018b78f631
+RedTeam.Calculus.NotationHiddenBinder	4701	c06a57018b78f631
+RedTeam.Calculus.NotationInternalMsgValue	4282	c06a57018b78f631
+RedTeam.Calculus.NotationNarrowSpec	5063	c06a57018b78f631
+RedTeam.Calculus.NotationUndefinedEq	6053	c06a57018b78f631
+RedTeam.Calculus.NotationUpdateBox	5686	c06a57018b78f631
+RedTeam.Calculus.PreconditionsNested	218	c06a57018b78f631
+RedTeam.Calculus.SpecInvariantNoCtor	4292	c06a57018b78f631
+RedTeam.Calculus.SpecOldBalance	4979	c06a57018b78f631
+RedTeam.Calculus.SpecOverload	2039	c06a57018b78f631
 RedTeam.Calculus.SpecReturnShadow	5315
-RedTeam.Calculus.StmtAssignableDangling	12324
-RedTeam.Calculus.TermsHaltingIndex	2762
-RedTeam.Calculus.TermsWtSymbol	1585
+RedTeam.Calculus.StmtAssignableDangling	12324	c06a57018b78f631
+RedTeam.Calculus.TermsHaltingIndex	2762	c06a57018b78f631
+RedTeam.Calculus.TermsWtSymbol	1585	c06a57018b78f631
 RedTeam.Frontend.AttachedCallLegacy	3876	c06a57018b78f631
 RedTeam.Frontend.ConstantWrapViaIR	1007	c06a57018b78f631
 RedTeam.Frontend.FallbackInvariant	7309	c06a57018b78f631
@@ -606,11 +620,23 @@ RedTeam.Frontend.IndexedEmitLegacy	3326	c06a57018b78f631
 RedTeam.Frontend.NamedArgsViaIR	3345	c06a57018b78f631
 RedTeam.Frontend.QuotedInvariant	2168	c06a57018b78f631
 RedTeam.Panic.CoverageReview	315	c06a57018b78f631
-RedTeam.Source.InlineArrayMobile	788
-RedTeam.Statement	27382	c06a57018b78f631
+RedTeam.Source.InlineArrayMobile	784	c06a57018b78f631
+RedTeam.Statement	27380	c06a57018b78f631
+RedTeam.Statements.BackendTotalZeroBound	10420	c06a57018b78f631
+RedTeam.Statements.GoalPinsUnsat	16204	c06a57018b78f631
+RedTeam.Statements.InFragmentNames	6465	c06a57018b78f631
+RedTeam.StorageLayout.BoolPacking	2163	c06a57018b78f631
+RedTeam.Syntax.LiteralFolding	1869	c06a57018b78f631
+RedTeam.Syntax.NegNegPrinter	1578	c06a57018b78f631
+RedTeam.Trust.AxiomInjectionLint	6807	c06a57018b78f631
+RedTeam.Trust.ExternBoundary	3291	c06a57018b78f631
+RedTeam.Trust.HeadlineAxioms	56254	c06a57018b78f631
+RedTeam.Typing.BytesIntMix	1459	c06a57018b78f631
+RedTeam.Typing.EnumConversions	1626	c06a57018b78f631
+RedTeam.Typing.Mutability	1508	c06a57018b78f631
 Reentrancy.Locked	94007	c06a57018b78f631
-Reentrancy.NoLock	5073
-Reentrancy.Position	8243
+Reentrancy.NoLock	5072	c06a57018b78f631
+Reentrancy.Position	8233	c06a57018b78f631
 Roadmap.V16.AbiEntryConsumer	945
 Roadmap.V16.CalculusConsumer	2220
 Roadmap.V16.CallbackConsumers	688
@@ -655,6 +681,7 @@ Source.DispatchTraversal	33081	c06a57018b78f631
 Source.ModifierTraversal	3989
 Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
+SpecCollections.Definedness	4692	c06a57018b78f631
 SpecCollections.Eval	4286	c06a57018b78f631
 SpecCollections.Notation	21305	c06a57018b78f631
 SpecCollections.Print	28954	c06a57018b78f631
