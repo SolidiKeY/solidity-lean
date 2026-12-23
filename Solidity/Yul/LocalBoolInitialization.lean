@@ -34,9 +34,9 @@ example {env types} (value : LocalValue env .bool) (next : LocalState env types)
 example {env types} (halt : Solidity.Source.Halt) (next : LocalState env types) :
     finish (.error halt, next) = .halted halt next := rfl
 
-example {env types} (next : LocalState env (.bool :: types))
-    (raw : LocalValues.clean? (.bool :: types) next.1 = none) : project (.normal next) = none := by
-  simp only [project, raw, Option.map_none]
+example {env types encoding} (shape : DeclaredSourceTypeD env .bool (.value encoding)) (raw : Word)
+    (locals : LocalValues env types) (world : Solidity.Source.St env) :
+    project (.normal ((.scalar shape raw, locals), world)) = none := rfl
 
 theorem project_finish_ofClean {env types} (value : Bool)
     (locals : Solidity.Source.Locals env.layout types) (world : Solidity.Source.St env) :

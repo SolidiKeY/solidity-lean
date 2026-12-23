@@ -56,6 +56,12 @@ example {ctx} (initial : RawFrame.State ctx) (next : LocalState ctx.env ctx.tys)
     (capture initial next).clean = initial.clean := by
   simp only [capture, raw, Option.getD_none]
 
+example {ctx : Solidity.Source.Ctx} {name ty rest encoding}
+    (initial : RawFrame.State { ctx with locals := (name, ty) :: rest })
+    (shape : DeclaredSourceTypeD ctx.env ty (.value encoding)) (raw : Word)
+    (locals : LocalValues ctx.env (rest.map Prod.snd)) (world : Solidity.Source.St ctx.env) :
+    (capture initial ((.scalar shape raw, locals), world)).clean = initial.clean := rfl
+
 theorem capture_ofClean {ctx : Solidity.Source.Ctx} (initial : RawFrame.State ctx)
     (locals : Solidity.Source.Locals ctx.env.layout ctx.tys) (world : Solidity.Source.St ctx.env) :
     capture initial (LocalState.ofClean (locals, world)) =
