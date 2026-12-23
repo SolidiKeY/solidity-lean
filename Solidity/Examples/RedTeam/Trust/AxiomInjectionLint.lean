@@ -7,7 +7,7 @@ Claim: a Lean module can introduce an unchecked logical dependency — an
 injected `.axiomDecl`, or a declaration added through the kernel's
 unchecked entry point — from ordinary **safe** elaboration code, without any
 finding from `scripts/check-trust.mjs` (`findings`, the forbidden-token scan)
-and therefore without failing the lane gate (`scripts/ci/checks-fast.sh:25`
+and therefore without failing the fast gate (`scripts/ci/checks-fast.sh:25`
 runs only that lint, never the transitive audit).
 
 The culprit is the forbidden-token regex at `scripts/check-trust.mjs:77`:
@@ -27,7 +27,7 @@ transitive audit (`scripts/AxiomAudit.lean`, and `collectAxioms` as used by
 dependency on every declaration that reaches it, and on an in-scope free
 constant directly. The gap is that this stronger audit runs only in the full
 build jobs (`.github/workflows/lean.yml:125`, `trust.yml:59`), not in the fast
-`checks`/`gate.sh` path that lanes merge against.
+`checks`/`gate.sh` path.
 
 Suggested fix: extend the forbidden-token scan at `scripts/check-trust.mjs:77`
 to the injection surface (`axiomDecl`, `addDeclWithoutChecking`,
