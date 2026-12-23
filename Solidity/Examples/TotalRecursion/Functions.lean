@@ -6,9 +6,12 @@ import Solidity.Calculus.TotalRecursion.Frames
 /-!
 # The recursive functions of the examples
 
-`add` decreases its second argument (`Sum.lean`); `stay` decreases nothing and
-is refused (`Refused.lean`).  Each group's frame is the one the elaborator
-writes at a source call (`rec_frame%`), checked by an `rfl` example there.
+`add` decreases its second argument (`Sum.lean`), `walk` the pair `(m, n)`,
+where `n` grows back when `m` drops (`Walk.lean`), and `down` and `step` call
+each other, measured `(n, 1)` and `(n, 0)` (`Mutual.lean`); `stay` decreases
+nothing and is refused (`Refused.lean`).  Each group's frame is the one the
+elaborator writes at a source call (`rec_frame%`), checked by an `rfl` example
+there.
 -/
 
 namespace Solidity.Examples.TotalRecursion
@@ -20,6 +23,13 @@ def Decreasing : Contract := contract!{
     if (y == 0) { return x; }
     return add(x, y - 1) + 1;
   }
+  function walk(uint m, uint n) returns (uint r) {
+    if (n > 0) { return walk(m, n - 1); }
+    if (m > 0) { return walk(m - 1, 5); }
+    return 0;
+  }
+  function down(uint n) returns (uint r) { if (n == 0) { return 0; } return step(n); }
+  function step(uint n) returns (uint r) { return down(n - 1) + 1; }
   function stay(uint n) returns (uint r) { if (n == 0) { return 0; } return stay(n); }
 }
 

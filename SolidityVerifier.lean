@@ -33,11 +33,12 @@ import Solidity.Calculus.DecisionResidue
 import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
 import Solidity.Calculus.GhostState.Goal
+import Solidity.Calculus.GhostState.Rules
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
 import Solidity.Calculus.LabelledOld.Entry
+import Solidity.Calculus.LabelledOld.Inductive
 import Solidity.Calculus.LabelledOld.Paths
-import Solidity.Calculus.LabelledOld.Sound
 import Solidity.Calculus.LabelledOld.Syntax
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
@@ -54,7 +55,7 @@ import Solidity.Calculus.Sequents
 import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
-import Solidity.Calculus.SpecCollections.Term
+import Solidity.Calculus.SpecCollections.Notation
 import Solidity.Calculus.SpecPredicates.Goal
 import Solidity.Calculus.SpecPredicates.Print
 import Solidity.Calculus.SpecUnbounded
@@ -180,6 +181,7 @@ import Solidity.Goals.FailureReportsReadable
 import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
+import Solidity.Goals.LabelledOld
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets

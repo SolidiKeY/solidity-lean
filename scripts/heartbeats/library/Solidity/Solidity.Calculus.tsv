@@ -19,6 +19,7 @@ CallFrames.Check	10749	c06a57018b78f631
 CallFrames.Frame	5513	c06a57018b78f631
 CallFrames.LocSet	9018	c06a57018b78f631
 CallFrames.Locals	13914	c06a57018b78f631
+CallFrames.Stmts	12351	c06a57018b78f631
 CallFunctionAffine	4766
 CallFunctionBase	3522
 CallFunctionEmit	1329
@@ -197,6 +198,7 @@ Fml	16739
 FunContract	68421
 GhostState.Erase	18643	c06a57018b78f631
 GhostState.Goal	424	c06a57018b78f631
+GhostState.Rules	34619	c06a57018b78f631
 GhostState.Run	7537	c06a57018b78f631
 GhostState.Source	29083	c06a57018b78f631
 GhostState.SourceErase	25622	c06a57018b78f631
@@ -226,6 +228,7 @@ KIntTwoAnchors	9211
 KeyTaclets	86273
 KeyValues	11978
 LabelledOld.Entry	6125	c06a57018b78f631
+LabelledOld.Inductive	1151	c06a57018b78f631
 LabelledOld.Paths	7091	c06a57018b78f631
 LabelledOld.Program	9452	c06a57018b78f631
 LabelledOld.Rules	10193	c06a57018b78f631
@@ -390,6 +393,7 @@ SoundStep	4145
 SoundStore	29679
 SoundSummary	66939
 Spec	9299
+SpecCollections.Notation	52555	c06a57018b78f631
 SpecCollections.Symbols	14023	c06a57018b78f631
 SpecCollections.Term	24559	c06a57018b78f631
 SpecCollections.Values	12600	c06a57018b78f631
