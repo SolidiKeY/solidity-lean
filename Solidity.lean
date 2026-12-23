@@ -1904,6 +1904,7 @@ import Solidity.Calculus.FlattenTotality
 import Solidity.Calculus.FloorRegion
 import Solidity.Calculus.Fml
 import Solidity.Calculus.FunContract
+import Solidity.Calculus.GhostState.Erase
 import Solidity.Calculus.GhostState.Run
 import Solidity.Calculus.GhostState.Source
 import Solidity.Calculus.GhostState.Spec
