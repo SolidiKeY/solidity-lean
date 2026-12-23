@@ -1,0 +1,7 @@
+{
+ "Solidity/Examples/Benchmark/MachineSpec/PurchaseTransitions.lean:Solidity.Examples.Benchmark.MachineSpec.PurchaseTransitions.facts": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
