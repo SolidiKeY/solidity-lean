@@ -27,8 +27,7 @@ transitive audit (`scripts/AxiomAudit.lean`, and `collectAxioms` as used by
 dependency on every declaration that reaches it, and on an in-scope free
 constant directly. The gap is that this stronger audit runs only in the full
 build jobs (`.github/workflows/lean.yml:125`, `trust.yml:59`), not in the fast
-`checks`/`gate.sh` path that lanes merge against. The present module installs
-no injected declaration; it is library-safe and audits clean.
+`checks`/`gate.sh` path that lanes merge against.
 
 Suggested fix: extend the forbidden-token scan at `scripts/check-trust.mjs:77`
 to the injection surface (`axiomDecl`, `addDeclWithoutChecking`,
@@ -54,8 +53,6 @@ guard. A library-safe declaration that installs nothing has an empty axiom
 closure, so this witness module introduces no logical dependency of its own. -/
 theorem clean : True := trivial
 
--- The transitive query is the compile-time assertion; an empty closure here
--- means this witness module introduces no logical dependency of its own.
 run_elab do
   let dependencies ← collectAxioms ``clean
   unless dependencies.isEmpty do
