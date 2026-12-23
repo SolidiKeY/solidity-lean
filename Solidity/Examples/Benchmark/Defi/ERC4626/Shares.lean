@@ -12,14 +12,14 @@ Facts about `deposit` and `redeem` of `Benchmark/Defi/ERC4626.lean`, unchanged.
   storage. `deposit_others`/`redeem_others`, `deposit_sum`/`redeem_sum` need no premise.
 * `ExecP J` (`Semantics/Callback.lean`): control leaves only where `J` holds, and
   comes back in *any* storage satisfying `J`. What the callee keeps is the
-  hypothesis `callee : CalleeKeeps J K` of the `_callback` theorems. It is used
-  once in each, at the call: `deposit` calls before its share writes, so `K` is
-  owed of the starting storage; `redeem` calls after both of them, so `K` is
-  owed, and holds, with the shares already burned.
+  hypothesis `callee : CalleeKeeps J K` of the `_callback` theorems (`J` is exactly
+  `K`; for a stronger `J` use `deposit_keeps`/`redeem_keeps`). It is used at the
+  call only, for the exit and for the return: `deposit` calls before its share
+  writes, `redeem` after both, so there `K` is owed with the shares burned.
 
-The premises are needed: a callee that keeps the sum may be a holder's own
-deposit, which changes that holder's entry (`others_need_premise`), and one that
-keeps nothing breaks the sum (`sum_needs_premise`).
+In this reading each premise is needed: a callee that keeps the sum may be a
+holder's own deposit, which changes that holder's entry (`others_need_premise`);
+`sum_needs_premise` lets the callee leave any storage, not one shown reachable.
 
 The first section is not about this contract: callback runs (`AfterC`, `Reaches`)
 and the storage step of a mint or burn (`Moved`).
@@ -323,17 +323,17 @@ theorem redeem_sum : Keeps backed sumCall[ERC4626]{ redeem } := fun σ o h hr =>
 
 section
 variable {J : StateInv ERC4626} {holder v : Word}
-/-- `deposit` keeps the sum if the token's callee does. -/
+/-- `deposit` keeps the sum if the callee does (`callee`: used at the call, before its share writes). -/
 theorem deposit_sum_callback (callee : CalleeKeeps J backed) {σ : State ERC4626 _}
     (h : backed σ.storage) :
     AfterC J σ sumCall[ERC4626]{ deposit } (backed ·.storage) :=
   deposit_keeps callee (fun _ _ m => m.keeps) h
-/-- `redeem` keeps the sum if the token's callee does. -/
+/-- `redeem` keeps the sum if the callee does (`callee`: used at the call, after both share writes). -/
 theorem redeem_sum_callback (callee : CalleeKeeps J backed) {σ : State ERC4626 _}
     (h : backed σ.storage) :
     AfterC J σ sumCall[ERC4626]{ redeem } (backed ·.storage) :=
   redeem_keeps callee (fun _ _ m => m.keeps) h
-/-- `deposit` leaves `holder`'s shares if the token's callee does. -/
+/-- `deposit` leaves `holder`'s shares if the callee does (`callee`: used at the call). -/
 theorem deposit_others_callback
     (callee : CalleeKeeps J fun s => readWord s (shares.cell holder) = v.val)
     {σ : State ERC4626 _} (ne : holder ≠ σ.tx.msgSender)
@@ -341,7 +341,7 @@ theorem deposit_others_callback
     AfterC J σ sumCall[ERC4626]{ deposit } fun t =>
       readWord t.storage (shares.cell holder) = v.val :=
   deposit_keeps callee (fun _ _ m => (m.others _ ne).trans) h
-/-- `redeem` leaves `holder`'s shares if the token's callee does. -/
+/-- `redeem` leaves `holder`'s shares if the callee does (`callee`: used at the call). -/
 theorem redeem_others_callback
     (callee : CalleeKeeps J fun s => readWord s (shares.cell holder) = v.val)
     {σ : State ERC4626 _} (ne : holder ≠ σ.tx.msgSender)
@@ -366,7 +366,7 @@ def entering (sender amount : Word) : State ERC4626 [.old, .val .uint] :=
     tx := { msgSender := sender, selfAddress := ⟨9, rfl⟩,
             ext := [(⟨⟨1, rfl⟩, "transferFrom", [.uint ⟨7, rfl⟩, .uint ⟨9, rfl⟩, .uint ⟨1, rfl⟩]⟩,
               .ok [⟨1, by decide⟩])] } }
-/-- What the callee leaves when `7` deposits `1` during the call: a real `deposit` run. -/
+/-- What `7`'s deposit of `1` leaves, from `base`: a real `deposit` run. -/
 def reentered : Storage ERC4626 :=
   match Prog.run (entering ⟨7, rfl⟩ ⟨1, rfl⟩) sumCall[ERC4626]{ deposit } with
   | .ok o => o.st.storage
@@ -375,7 +375,7 @@ theorem reentered_sum : backed reentered := by
   unfold reentered; split
   · rename_i o h; exact deposit_sum _ o base_sum h
   · exact base_sum
-/-- A share for `7` that the supply does not count. -/
+/-- A share for `7` that the supply does not count: any storage, not a reachable one. -/
 def forged : Storage ERC4626 := (base.save (shares.cell ⟨7, rfl⟩) (.prim ⟨1, rfl⟩)).getD base
 attribute [local irreducible] base reentered forged
 /-- `7` holds one share and the supply is `n`. -/
