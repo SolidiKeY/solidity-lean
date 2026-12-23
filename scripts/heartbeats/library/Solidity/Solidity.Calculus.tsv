@@ -377,7 +377,9 @@ SoundStore	29679
 SoundSummary	66939
 Spec	9299
 SpecCollections.Values	12600	c06a57018b78f631
+SpecPredicates.Capture	3691	c06a57018b78f631
 SpecPredicates.Reading	42925	c06a57018b78f631
+SpecPredicates.Rewrites	31109	c06a57018b78f631
 SpecPredicates.Syntax	12328	c06a57018b78f631
 SpecUnbounded	10864
 StateFacts	18774
@@ -424,6 +426,7 @@ TermSize	157992
 TermWk	14558
 TheoryRead	19581
 TotalRecursion.Basic	6160	c06a57018b78f631
+TotalRecursion.Frames	16730	c06a57018b78f631
 TotalRecursion.Goal	244	c06a57018b78f631
 TotalRecursion.Sound	8163	c06a57018b78f631
 TotalRecursion.Transfer	7022	c06a57018b78f631
