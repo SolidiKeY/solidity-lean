@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/SolcVerify/Simple.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "bba2eab4d04320eab93c53ffc351baee4a4b54abfc9bf64854c35995ffd1b7bf",
         "fixture": "fixtures/SolcVerify/Simple.sol",
         "fixtureSha256": "fc034118e82b6efe087bf5949e48c7ddf89faed9557e336e071ba000926dc410"
@@ -200,7 +200,7 @@
     {
       "input": "Solidity/Examples/Benchmark/SolcVerify/OldExpr.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "ef81ddc18d8af28e201ea1347e6d7dd36e23e9a71051afbda74a06c0f136cf00",
         "fixture": "fixtures/SolcVerify/OldExpr.sol",
         "fixtureSha256": "73cc299a48d7071f0bbafed170bca97188bb421ba32063e0c0f084263be78d3b"
@@ -395,7 +395,7 @@
     {
       "input": "Solidity/Examples/Benchmark/SolcVerify/Storage.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "b4eaf01e334367a4fdd03b6bfbc5e0e09009f75e7d552e49dfac0546ea995657",
         "fixture": "fixtures/SolcVerify/Storage.sol",
         "fixtureSha256": "5b8b0e1aaa78c039ba8427bf4077a5b957b4a6c354c4f79e52c649e985cb87da"
@@ -590,7 +590,7 @@
     {
       "input": "Solidity/Examples/Benchmark/SolcVerify/StructMapping.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "3f573f73d2d26dd8632414897e697bcb3ccb189183a8dac9c71701f4bb0dae86",
         "fixture": "fixtures/SolcVerify/StructMapping.sol",
         "fixtureSha256": "82af145846674dab9126cce33be830f9041281ee6899b965c524fa90b6aa49b8"

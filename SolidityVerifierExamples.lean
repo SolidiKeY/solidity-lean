@@ -181,6 +181,7 @@ import Solidity.Examples.Goals.DifferentialAgreement
 import Solidity.Examples.Goals.DocHistoryPurged
 import Solidity.Examples.Goals.EditorFeatures
 import Solidity.Examples.Goals.EditorFeaturesProposal
+import Solidity.Examples.Goals.EditorFeaturesProposalV2
 import Solidity.Examples.Goals.ElabTotal
 import Solidity.Examples.Goals.EndCleanup
 import Solidity.Examples.Goals.ExternalCallPatterns
@@ -196,6 +197,7 @@ import Solidity.Examples.Goals.IntrinsicStorage
 import Solidity.Examples.Goals.InvariantCandidatesFiltered
 import Solidity.Examples.Goals.LabelledOld
 import Solidity.Examples.Goals.LeanInventorySound
+import Solidity.Examples.Goals.MachineSpecs
 import Solidity.Examples.Goals.OffCriticalPath
 import Solidity.Examples.Goals.OracleRatchetGated
 import Solidity.Examples.Goals.Panic
@@ -243,6 +245,7 @@ import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.LoopFrames.Runs
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
+import Solidity.Examples.MachineSpec.PiggyBank
 import Solidity.Examples.MemoryFloor
 import Solidity.Examples.MemoryInstantiation
 import Solidity.Examples.MemoryNegativeDecision
@@ -255,6 +258,7 @@ import Solidity.Examples.Panic.Origins
 import Solidity.Examples.Panic.ProvenanceUpdates
 import Solidity.Examples.Panic.Result
 import Solidity.Examples.Panic.SessionFrame
+import Solidity.Examples.Panic.SessionLaw
 import Solidity.Examples.Panic.Source
 import Solidity.Examples.ParameterReduction
 import Solidity.Examples.Preconditions
@@ -347,6 +351,7 @@ import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
+import Solidity.Examples.SpecCollections.Definedness
 import Solidity.Examples.SpecCollections.Eval
 import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Print
