@@ -35,6 +35,7 @@ Benchmark.DataStructures.RingBuffer	44436
 Benchmark.DataStructures.Stack	20028
 Benchmark.Defi.ConstantProduct	44015
 Benchmark.Defi.ERC4626	130384	c06a57018b78f631
+Benchmark.Defi.ERC4626.Shares	308565	c06a57018b78f631
 Benchmark.Defi.Escrow	99453
 Benchmark.Defi.FixedRateVault	72940
 Benchmark.Defi.PaymentSplitter	68856
@@ -123,6 +124,7 @@ Benchmark.SolkeyData.ArrayReplaceFromEnd	52628
 Benchmark.SolkeyData.Enum	7868
 Benchmark.SolkeyData.IterableMapping	216989
 Benchmark.SolkeyData.NestedMapping	31600
+Benchmark.SolkeyGames.EtherGame	232020	c06a57018b78f631
 Benchmark.SolkeyGames.EtherStore	10278
 Benchmark.SolkeyGames.KingOfEther	181212
 Benchmark.SolkeyGames.SendEther	4232
@@ -164,7 +166,7 @@ Benchmark.Tokens.ERC721Burnable	41438
 Benchmark.Tokens.HardhatToken	31865
 Benchmark.Tokens.SolmateERC20	11493
 BenchmarkCorpus.CorpusCensus	95649	c06a57018b78f631
-BenchmarkCorpus.CorpusStatement	320705	c06a57018b78f631
+BenchmarkCorpus.CorpusStatement	320802	c06a57018b78f631
 BenchmarkCorpus.CorpusVerdicts	13	c06a57018b78f631
 BenchmarkCorpus.LeafExport.AccessRestriction	103517	c06a57018b78f631
 BenchmarkCorpus.LeafExport.ERC20	93670	c06a57018b78f631
@@ -724,6 +726,7 @@ Tactics.AbiHexCall	69409	c06a57018b78f631
 Tactics.AggregateSlices	23085
 Tactics.Aggregates	30953
 Tactics.AggregatesImport	51669	c06a57018b78f631
+Tactics.AllLeftLater	72657	c06a57018b78f631
 Tactics.AnonLocalCapture	57975
 Tactics.ApplySteps	19873
 Tactics.ArrayScans	365139
@@ -749,6 +752,7 @@ Tactics.CallFunctionTransform	18638
 Tactics.CallOperands	200520
 Tactics.CallResultCapture	5251
 Tactics.CallResultRestore	7246
+Tactics.CallSharingDefault	333811	c06a57018b78f631
 Tactics.CallSummary	503689
 Tactics.Callback	429958	c06a57018b78f631
 Tactics.CallbackRuns	4190	c06a57018b78f631
