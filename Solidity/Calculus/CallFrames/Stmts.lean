@@ -3,15 +3,16 @@ import Solidity.Calculus.CallFrames.Locals
 /-!
 # Statements of a checked callee, framed
 
-Lemmas for some of the statements the check follows: `x ⊕= e`, `x++` and
-`y = x++`, declarations of value and storage locals, a storage local rebound,
-the forms of `push`, a call and a loop.  Where the check accepts the statement,
-a run of it writes the locations `A` only, and what the check knows of the
-locals after it is true.  A call and a loop take this of their body.
+Lemmas for some of the statements the check follows: `y = x++`, declarations of
+value and storage locals, a storage local rebound, `y = xs.push()`,
+`xs.push() ⊕= e`, `xs.push()++`, a call and a loop, and for the write that
+`x ⊕= e`, `x++` and `xs.push(e)` end in.  Where the check accepts it, a run
+writes the locations `A` only, and what the check knows of the locals after it
+is true.  A call and a loop take this of their body.
 
-`l = e`, an assignment of a value local, `delete`, `pop`, `if`, `require`,
-`assert` and a block have no lemma here: each is a case of the induction over
-`Stmt.flow`, which this module does not prove.
+The other statements (`l = e`, `delete`, `pop`, `if`, `require`, `assert`,
+`revert`, a block, an assignment of a value local) have no lemma here.  They are
+cases of the induction over `Stmt.flow`, which this module does not prove.
 -/
 
 namespace Solidity.CallFrames
