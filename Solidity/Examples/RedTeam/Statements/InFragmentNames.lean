@@ -21,9 +21,9 @@ no entries (`accepted_of_no_entries`); only `BodiesBound` and `Lift` carry conte
 to the Source program's ABI (every external function selected, `ctorArgs` total) before
 asking `Accepted`.
 
-**Status.** An additive v2 statement binds `ctorArgs`/`entries` to the program's
-ABI (versioned pair, a Goals-owned step, then consumer migration). This v1 statement stays as it
-is; the witness stays as its evidence. -/
+**Status.** This v1 statement stays as it is; the additive `SessionLiftV3`
+(`Solidity/Goals/LoweringSessionV2.lean`) binds `entries` to the Source dispatch and passes no
+constructor arguments. -/
 
 namespace Solidity.Examples.RedTeam.Statements.InFragmentNames
 
@@ -42,7 +42,6 @@ theorem inFragment_iff_names {E : Source.Env} (P : Source.SrcProg E) :
   ⟨fun ⟨c, h, _⟩ => ⟨c, h⟩,
    fun ⟨c, h⟩ => ⟨⟨c.C, fun _ => none, fun _ => none⟩, h, accepted_of_no_entries c.C⟩⟩
 
--- Reject any dependency outside Lean's three standard logical axioms.
 open Lean Elab Command in
 run_elab do
   for target in [``accepted_of_no_entries, ``inFragment_iff_names] do
