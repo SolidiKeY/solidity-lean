@@ -1,0 +1,12 @@
+{
+ "Solidity/Taclets/Remaining/LoopsDoWhile/ConditionReadsBodyFlag.lean:Solkey.Taclets.Loops.invariantDoWhileConditionReadsBodyFlag.residual": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/LoopsDoWhile/ConditionReadsBodyFlag.lean:Solkey.Taclets.Loops.invariantDoWhileConditionReadsBodyFlag.valid": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
