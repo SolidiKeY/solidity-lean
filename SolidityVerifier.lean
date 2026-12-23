@@ -35,7 +35,9 @@ import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
+import Solidity.Calculus.LabelledOld.Entry
 import Solidity.Calculus.LabelledOld.Paths
+import Solidity.Calculus.LabelledOld.Syntax
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
