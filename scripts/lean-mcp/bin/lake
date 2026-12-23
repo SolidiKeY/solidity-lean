@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# `lake` with a bigger thread stack for `lake serve`, and nothing else.
+# `lake` with a bigger thread stack and no kernel check for `lake serve`, and nothing else.
 #
 # The MCP server's client (`leanclient`) spawns the language server as a
 # hardcoded `lake serve -- -Dserver.reportDelayMs=0`, so there is no
@@ -35,12 +35,20 @@ for entry in $PATH; do
 done
 unset IFS
 
-# Only `serve` gets the flag, and only after the `--` that separates lake's
+# Fast editing: the server's file workers skip the kernel check
+# (`debug.skipKernelTC`). Elaboration errors still show; kernel-only errors
+# (a `decide +kernel` that fails, a term the kernel rejects) appear only in
+# `gate.sh per-file`, `lake build` and CI, which keep the kernel. RevertData:
+# 145 s -> 42 s (docs/audits/kernel-bench.md). SOLIDITY_EDITOR_KERNEL=1 keeps it.
+kernel_flag=(-Ddebug.skipKernelTC=true)
+[ "${SOLIDITY_EDITOR_KERNEL:-0}" = 1 ] && kernel_flag=()
+
+# Only `serve` gets the flags, and only after the `--` that separates lake's
 # own arguments from the server's.
 for arg in "$@"; do
   case "$arg" in
     +*) continue ;;
-    serve) PATH="$filtered_path" exec lake "$@" --tstack=131072 ;;
+    serve) PATH="$filtered_path" exec lake "$@" --tstack=131072 "${kernel_flag[@]}" ;;
     *) break ;;
   esac
 done

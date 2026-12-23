@@ -1725,6 +1725,7 @@ import Solidity.Calculus.AutoComplete
 import Solidity.Calculus.BitArith
 import Solidity.Calculus.Blocks
 import Solidity.Calculus.Budget
+import Solidity.Calculus.CallFrames.Check
 import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFunctionAffine
@@ -1903,6 +1904,7 @@ import Solidity.Calculus.FloorRegion
 import Solidity.Calculus.Fml
 import Solidity.Calculus.FunContract
 import Solidity.Calculus.GhostState.Run
+import Solidity.Calculus.GhostState.Source
 import Solidity.Calculus.GhostState.Spec
 import Solidity.Calculus.GhostState.Syntax
 import Solidity.Calculus.GhostState.Types
@@ -1956,6 +1958,7 @@ import Solidity.Calculus.LinearForms
 import Solidity.Calculus.LinearHypotheses
 import Solidity.Calculus.LinearSyntax
 import Solidity.Calculus.Logic
+import Solidity.Calculus.LoopFrames.Footprint
 import Solidity.Calculus.LoopFrames.Locations
 import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.LoopInvariantWk
@@ -2085,6 +2088,7 @@ import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
 import Solidity.Calculus.SpecCollections.Values
+import Solidity.Calculus.SpecPredicates.Reading
 import Solidity.Calculus.SpecPredicates.Syntax
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
@@ -3496,6 +3500,7 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.Finish
 import Solidity.Goals.FrontendValidation
 import Solidity.Goals.GenericYulViewsPreserve
+import Solidity.Goals.GhostErasure
 import Solidity.Goals.GoalPinSpecBase
 import Solidity.Goals.GoalPinsObserved
 import Solidity.Goals.GoalPinsSpec
@@ -4626,7 +4631,9 @@ import Solidity.Taclets.Expressions.Refuted
 import Solidity.Taclets.Expressions.Report
 import Solidity.Taclets.Loops.Derived1
 import Solidity.Taclets.Loops.Derived2
+import Solidity.Taclets.Loops.LoopRun
 import Solidity.Taclets.Loops.Refuted
+import Solidity.Taclets.Loops.RefutedLong
 import Solidity.Taclets.Loops.Report
 import Solidity.Taclets.Memory.Derived1
 import Solidity.Taclets.Memory.Derived2
@@ -4657,6 +4664,7 @@ import Solidity.Taclets.Remaining.Cube.Shift
 import Solidity.Taclets.Remaining.Cube.Slots
 import Solidity.Taclets.Remaining.Cube.StorageCopy
 import Solidity.Taclets.Remaining.DynamicCube.Memory
+import Solidity.Taclets.Remaining.DynamicCube.Storage
 import Solidity.Taclets.Remaining.ExpressionsBounds
 import Solidity.Taclets.Remaining.ExpressionsBounds.Arithmetic
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
