@@ -1,0 +1,12 @@
+{
+ "Solidity/Corpus/Taclets.lean:Solidity.Corpus.holdsInit_of_settled": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Corpus/Taclets.lean:Solidity.Corpus.Taclets.taclets_holdsInit": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
