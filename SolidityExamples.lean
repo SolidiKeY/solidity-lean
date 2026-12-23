@@ -442,6 +442,8 @@ import Solidity.Examples.FrontendValidation.ConstValTotal
 import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
+import Solidity.Examples.GhostSpec.History
+import Solidity.Examples.GhostSpec.Refusals
 import Solidity.Examples.GhostState.History
 import Solidity.Examples.GhostState.Rules
 import Solidity.Examples.GhostState.Run
