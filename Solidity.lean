@@ -4782,6 +4782,7 @@ import Solidity.Taclets.StorageArrays.Derived4
 import Solidity.Taclets.StorageArrays.Derived5
 import Solidity.Taclets.StorageArrays.DerivedSlow
 import Solidity.Taclets.StorageArrays.Report
+import Solidity.Taclets.StorageArrays.Settled
 import Solidity.Theorems
 import Solidity.Theory.Bridge.Denote
 import Solidity.Theory.CallerModel.Static
