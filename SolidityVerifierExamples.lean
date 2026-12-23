@@ -202,6 +202,7 @@ import Solidity.Examples.Goals.ProseRatioRuleSound
 import Solidity.Examples.Goals.RecursiveDecreases
 import Solidity.Examples.Goals.ReentrancyShowcase
 import Solidity.Examples.Goals.SolkeyTaclets
+import Solidity.Examples.Goals.SpecPredicates
 import Solidity.Examples.Goals.SpecStrengthChecked
 import Solidity.Examples.Goals.SumInvariants
 import Solidity.Examples.Goals.TacletShapesAgree
@@ -228,6 +229,7 @@ import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
+import Solidity.Examples.LoopFrames.Keeps
 import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
@@ -336,6 +338,8 @@ import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.SpecCollections.Symbols
 import Solidity.Examples.SpecCollections.Values
+import Solidity.Examples.SpecPredicates.Closed
+import Solidity.Examples.SpecPredicates.Printed
 import Solidity.Examples.SpecPredicates.Rewriting
 import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
