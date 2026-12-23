@@ -15,10 +15,12 @@ AutoComplete	110027
 BitArith	26317
 Blocks	24176
 Budget	1788
+CallFrames.Agree	3588	c06a57018b78f631
 CallFrames.Check	10749	c06a57018b78f631
 CallFrames.Frame	5513	c06a57018b78f631
 CallFrames.LocSet	9018	c06a57018b78f631
 CallFrames.Locals	13914	c06a57018b78f631
+CallFrames.Sound	19712	c06a57018b78f631
 CallFrames.Stmts	12351	c06a57018b78f631
 CallFunctionAffine	4766
 CallFunctionBase	3522
@@ -394,6 +396,7 @@ SoundStore	29679
 SoundSummary	66939
 Spec	9299
 SpecCollections.Notation	52555	c06a57018b78f631
+SpecCollections.Print	55051	c06a57018b78f631
 SpecCollections.Symbols	14023	c06a57018b78f631
 SpecCollections.Term	24559	c06a57018b78f631
 SpecCollections.Values	12600	c06a57018b78f631
