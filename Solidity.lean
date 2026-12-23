@@ -4656,6 +4656,7 @@ import Solidity.Taclets.Calls.Refuted
 import Solidity.Taclets.Calls.Report
 import Solidity.Taclets.Calls.Settled
 import Solidity.Taclets.Common.Settled
+import Solidity.Taclets.Compose
 import Solidity.Taclets.EvaluationOrder.Derived1
 import Solidity.Taclets.EvaluationOrder.Derived2
 import Solidity.Taclets.EvaluationOrder.Report

@@ -661,17 +661,14 @@ import Solidity.Syntax.Elab.UncheckedClosedPublicEntryV2
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.FullwidthReceiptLaws
 import Solidity.Syntax.Elab.UncheckedQuotRemProducerV2.WideningReceiptLaws
 import Solidity.Taclets.Calls.Report
+import Solidity.Taclets.Compose
 import Solidity.Taclets.EvaluationOrder.Report
-import Solidity.Taclets.EvaluationOrder.Settled
 import Solidity.Taclets.Expressions.Report
-import Solidity.Taclets.Expressions.Settled
 import Solidity.Taclets.Loops.Report
 import Solidity.Taclets.Memory.Report
 import Solidity.Taclets.Modifiers.Report
-import Solidity.Taclets.Modifiers.Settled
 import Solidity.Taclets.NestedArrays.Report
 import Solidity.Taclets.Payments.Report
-import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.Remaining.ComposedCallReceiver
 import Solidity.Taclets.Remaining.Cube
 import Solidity.Taclets.Remaining.Cube.Examples
@@ -680,7 +677,6 @@ import Solidity.Taclets.Remaining.LoopsDoWhileJumps
 import Solidity.Taclets.Remaining.MemoryPending
 import Solidity.Taclets.Remaining.StorageArrayPushes
 import Solidity.Taclets.Storage.Report
-import Solidity.Taclets.Storage.Settled
 import Solidity.Taclets.StorageArrays.Report
 import Solidity.Theory.Progress.Program
 import Solidity.Tools.DiffTest
