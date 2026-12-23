@@ -1725,10 +1725,13 @@ import Solidity.Calculus.AutoComplete
 import Solidity.Calculus.BitArith
 import Solidity.Calculus.Blocks
 import Solidity.Calculus.Budget
+import Solidity.Calculus.CallFrames.Agree
 import Solidity.Calculus.CallFrames.Check
 import Solidity.Calculus.CallFrames.Frame
 import Solidity.Calculus.CallFrames.LocSet
 import Solidity.Calculus.CallFrames.Locals
+import Solidity.Calculus.CallFrames.ReadsStmts
+import Solidity.Calculus.CallFrames.Sound
 import Solidity.Calculus.CallFrames.Stmts
 import Solidity.Calculus.CallFunctionAffine
 import Solidity.Calculus.CallFunctionBase
@@ -2104,7 +2107,9 @@ import Solidity.Calculus.SoundStep
 import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
+import Solidity.Calculus.SpecCollections.Eval
 import Solidity.Calculus.SpecCollections.Notation
+import Solidity.Calculus.SpecCollections.Print
 import Solidity.Calculus.SpecCollections.Symbols
 import Solidity.Calculus.SpecCollections.Term
 import Solidity.Calculus.SpecCollections.Values
@@ -4661,6 +4666,7 @@ import Solidity.Taclets.Expressions.Derived2
 import Solidity.Taclets.Expressions.Derived3
 import Solidity.Taclets.Expressions.Refuted
 import Solidity.Taclets.Expressions.Report
+import Solidity.Taclets.Expressions.Settled
 import Solidity.Taclets.Loops.Derived1
 import Solidity.Taclets.Loops.Derived2
 import Solidity.Taclets.Loops.LoopRun
@@ -4673,6 +4679,7 @@ import Solidity.Taclets.Memory.Derived3
 import Solidity.Taclets.Memory.Derived4
 import Solidity.Taclets.Memory.Refuted
 import Solidity.Taclets.Memory.Report
+import Solidity.Taclets.Memory.Settled
 import Solidity.Taclets.Modifiers.Derived
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
@@ -4718,7 +4725,12 @@ import Solidity.Taclets.Remaining.FixedMatrix.Dynamic
 import Solidity.Taclets.Remaining.FixedMatrix.Memory
 import Solidity.Taclets.Remaining.FixedMatrix.Step
 import Solidity.Taclets.Remaining.FixedMatrix.Storage
+import Solidity.Taclets.Remaining.LoopsDoWhileJumps
+import Solidity.Taclets.Remaining.LoopsDoWhileJumps.Leaves
+import Solidity.Taclets.Remaining.LoopsModifiers
+import Solidity.Taclets.Remaining.LoopsModifiers.Unwound
 import Solidity.Taclets.Remaining.MemoryPending
+import Solidity.Taclets.Remaining.StorageArrayCopies
 import Solidity.Taclets.Remaining.StorageArrayPushes
 import Solidity.Taclets.Remaining.StorageBitwise
 import Solidity.Taclets.Remaining.ZeroPowerRefuted
@@ -4730,6 +4742,7 @@ import Solidity.Taclets.Storage.Derived2
 import Solidity.Taclets.Storage.Derived3
 import Solidity.Taclets.Storage.DerivedSpec
 import Solidity.Taclets.Storage.Report
+import Solidity.Taclets.Storage.Settled
 import Solidity.Taclets.StorageArrays.Derived1
 import Solidity.Taclets.StorageArrays.Derived2
 import Solidity.Taclets.StorageArrays.Derived3
