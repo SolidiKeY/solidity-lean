@@ -10,6 +10,9 @@ Prints one JSON object per goal, with `verdict` one of statement-false, false-un
 no-counterexample, partly-tested, untested; `--text` prints a readable report instead. The verdicts and
 their evidence are described in Solidity/Tools/RefuteFirst/Statement.lean.
 
+It builds the modules it needs first. Do not start two runs, or a run beside another build, in one
+checkout while something is left to build: a process can then die of SIGBUS.
+
 Exit 0 = no statement is false, 1 = some statement-false, 2 = none is, but a goal or one of
 its conjuncts could not be run (an error or a timeout).
 """
