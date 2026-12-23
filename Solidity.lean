@@ -4699,6 +4699,7 @@ import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
 import Solidity.Taclets.NestedArrays.Derived
 import Solidity.Taclets.NestedArrays.Report
+import Solidity.Taclets.NestedArrays.Settled
 import Solidity.Taclets.Payments.Derived
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled

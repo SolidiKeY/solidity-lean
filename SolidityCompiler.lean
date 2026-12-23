@@ -674,10 +674,10 @@ import Solidity.Taclets.Memory.Settled
 import Solidity.Taclets.Modifiers.Report
 import Solidity.Taclets.Modifiers.Settled
 import Solidity.Taclets.NestedArrays.Report
+import Solidity.Taclets.NestedArrays.Settled
 import Solidity.Taclets.Payments.Report
 import Solidity.Taclets.Payments.Settled
 import Solidity.Taclets.Remaining.ComposedCallReceiver
-import Solidity.Taclets.Remaining.Cube
 import Solidity.Taclets.Remaining.Cube.Examples
 import Solidity.Taclets.Remaining.FixedMatrix.Checks
 import Solidity.Taclets.Remaining.LoopsDoWhile
