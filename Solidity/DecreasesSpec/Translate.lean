@@ -228,7 +228,7 @@ theorem translate_eval {D : List Clause} {f : String} {M : Measure C}
   all_goals cases h
 
 /-- **An accepted declaration measures whole groups**: a function on a cycle of
-calls through a declared one is declared, with a tuple of the same length. -/
+calls by name through a declared one is declared, with a tuple of the same length. -/
 theorem translate_group {D : List Clause} {f g : String} {M : Measure C}
     (h : translate C D f = .ok M) (hg : Relation.TransGen (Calls (calls C.funs)) f g)
     (hf : Relation.TransGen (Calls (calls C.funs)) g f) :

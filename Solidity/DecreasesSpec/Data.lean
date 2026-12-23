@@ -6,7 +6,7 @@ import Solidity.Syntax.Elab.Values
 A tuple of clauses of the specification language (`SpecExpr`) for each named
 function (KeY's `measured_by`), the errors its checks report, and the groups of
 mutually recursive functions the tuples are compared in, by the raw contract's
-calls.  A call that names no function (`unreadableCall`) is refused.
+calls by name.  A function with another call (`unreadableCall`) is refused.
 -/
 
 namespace Solidity.DecreasesSpec
@@ -14,8 +14,8 @@ namespace Solidity.DecreasesSpec
 open Semantics (lookupBy)
 
 /-- A component of a `decreases` tuple.  `bound`, if given, is a number the
-component stays *below* where the function is entered (`RecGroup.bound`): it
-is owed with the measure, not assumed. -/
+component stays *below* where the function is entered.  A group owes one bound
+of its functions' (`RecGroup.bound`, `RecGroup.Defined`), not each its own. -/
 structure Component where
   expr : SpecExpr
   bound : Option Nat := none
@@ -63,7 +63,8 @@ instance : ToString Error := ⟨Error.toStr⟩
 /-! ## Recursive groups
 
 Computed on the table of the calls by name, which the kernel evaluates; the
-functions a function reaches are the elaborator's `reachable` (`reach_calls`). -/
+functions a function reaches are the elaborator's `reachable` (`reach_calls`),
+which `reachableC` extends by calls through values: `unreadableCall` refuses them. -/
 
 /-- Each function with what it calls by name (casts and built-ins among them). -/
 def calls (funs : List (Name × FunDecl)) : List (String × List String) :=
@@ -106,7 +107,7 @@ private theorem rounds_forIn (funs : List (Name × FunDecl)) : (k i : Nat) →
     · rfl
     · exact rounds_forIn funs k _ _ _
 
-/-- The functions reached are those of the elaborator's call graph. -/
+/-- The functions reached are those of the elaborator's calls by name. -/
 theorem reach_calls (funs : List (Name × FunDecl)) (f : String) :
     reach (calls funs) f = reachable funs f := by
   unfold reach
@@ -189,7 +190,7 @@ theorem mem_reach {t : List (String × List String)} {f g : String}
   | single h => exact (reach_closed t f).1 _ h
   | tail _ h ih => exact (reach_closed t f).2 _ ih _ h
 
-/-- **The group is complete**: every function on a cycle of calls through `f`. -/
+/-- **The group is complete**: every function on a cycle of calls by name through `f`. -/
 theorem mem_group {t : List (String × List String)} {f g : String}
     (h : Relation.TransGen (Calls t) f g) (h' : Relation.TransGen (Calls t) g f) :
     g ∈ group t f := by
@@ -211,7 +212,7 @@ function value (also a variable named as a function), an external call
 `a.f(…)`, `try a.f(…)` and `a.call{value: v}("")`, which may re-enter. -/
 def unreadableCall (C : Contract) (d : FunDecl) : Option String :=
   let stmts := d.body ++ d.mods.flatMap (·.body)
-  let vars := d.params.map (·.1) ++ RawStmt.declsList stmts ++
+  let vars := (d.params ++ d.rets).map (·.1) ++ RawStmt.declsList stmts ++
     d.mods.flatMap (·.params.map (·.1)) ++ C.vars.map (·.1)
   (d.callees.findSome? fun h =>
     if h == callValueName then some "a call through a function value"
