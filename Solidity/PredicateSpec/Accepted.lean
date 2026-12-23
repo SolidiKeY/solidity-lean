@@ -31,6 +31,27 @@ theorem form_mono {E E' : Env C} (hE : ∀ P a, E.find P = some a → E'.find P 
     next a ha =>
     rw [hE P a ha]
     exact ⟨h, fun Q hQ => by cases List.mem_singleton.1 hQ; rw [ha]; rfl⟩
+  | readAt x L e φ ih =>
+    intro sc Γ ψ h
+    unfold Clause.form at h ⊢
+    split at h <;> try cases h
+    next hx =>
+    obtain ⟨s, hs, h⟩ := bind_ok.1 h
+    obtain ⟨⟨_ | _, t⟩, ht, h⟩ := bind_ok.1 h <;> try cases h
+    obtain ⟨t', ht', h⟩ := bind_ok.1 h
+    obtain ⟨χ, hχ, h⟩ := bind_ok.1 h
+    rw [if_neg hx]
+    exact ⟨bind_ok.2 ⟨s, hs, bind_ok.2 ⟨_, ht, bind_ok.2 ⟨t', ht', bind_ok.2 ⟨χ, (ih hχ).1, h⟩⟩⟩⟩,
+      (ih hχ).2⟩
+  | old L φ ih =>
+    intro sc Γ ψ h
+    obtain ⟨s, hs, h⟩ := bind_ok.1 h
+    exact ⟨bind_ok.2 ⟨s, hs, (ih h).1⟩, (ih h).2⟩
+  | since L φ ih =>
+    intro sc Γ ψ h
+    obtain ⟨s, hs, h⟩ := bind_ok.1 h
+    obtain ⟨χ, hχ, h⟩ := bind_ok.1 h
+    exact ⟨bind_ok.2 ⟨s, hs, bind_ok.2 ⟨χ, (ih hχ).1, h⟩⟩, (ih hχ).2⟩
   | not φ ih =>
     intro sc Γ ψ h
     obtain ⟨χ, hχ, h⟩ := bind_ok.1 h

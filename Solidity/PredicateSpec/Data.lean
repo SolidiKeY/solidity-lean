@@ -2,24 +2,30 @@ import Solidity.Calculus.SurfaceSpec
 import Solidity.Calculus.LabelledOld.Rules
 
 /-!
-# Named predicates, as read
+# Predicates and labelled reads, as read
 
-What a specification with named predicates says, before it is typed: `SpecExpr`
-for all it can express, and around it the calls.  `Translate.lean` gives each
-its formula, or a `SpecError`.
+What a specification with named predicates and labels says, before it is typed:
+`SpecExpr` for all it can express, and around it the calls of predicates and
+the reads at a label.  `Translate.lean` gives each its formula, or a `SpecError`.
 -/
 
 namespace Solidity.PredicateSpec
 
-open Solidity.LabelledOld (Label)
+open Solidity.LabelledOld (Label Refusal)
 
-/-- **A clause with predicate calls.**  Only the connectives a call may stand
-under are here; the rest of a clause is an `expr`. -/
+/-- **A clause with predicate calls and labels.**  Only the connectives a call
+or a read may stand under are here; the rest of a clause is an `expr`. -/
 inductive Clause where
   /-- A clause without calls; its `\old` reads the entry. -/
   | expr (e : SpecExpr)
   /-- `P(args)`; the `\old` of a two-state `P` is the caller's. -/
   | call (P : String) (args : List SpecExpr)
+  /-- `φ` where the local `x` is the value `\old@L(e)`. -/
+  | readAt (x : String) (L : Label) (e : SpecExpr) (φ : Clause)
+  /-- `\old@L(φ)`: all of `φ`, its calls and their arguments, read at `L`. -/
+  | old (L : Label) (φ : Clause)
+  /-- `φ` with `L` as its entry: `\old` and two-state calls in `φ` read `L`. -/
+  | since (L : Label) (φ : Clause)
   | not (φ : Clause)
   | and (φ ψ : Clause)
   | imp (φ ψ : Clause)
@@ -30,8 +36,18 @@ inductive Clause where
 def Clause.calls : Clause → List String
   | .expr _ => []
   | .call P _ => [P]
-  | .not φ | .all _ _ φ => φ.calls
+  | .readAt _ _ _ φ | .old _ φ | .since _ φ | .not φ | .all _ _ φ => φ.calls
   | .and φ ψ | .imp φ ψ => φ.calls ++ ψ.calls
+
+/-- The labels a clause reads: the entry for `\old` and, as `P` may have two
+states, for a call. -/
+def Clause.labels : Clause → List Label
+  | .expr e => if e.usesOld then [.entry] else []
+  | .call _ _ => [.entry]
+  | .readAt _ L _ φ | .old L φ => L :: φ.labels
+  | .since L φ => L :: φ.labels.filter (· ≠ .entry)
+  | .not φ | .all _ _ φ => φ.labels
+  | .and φ ψ | .imp φ ψ => φ.labels ++ ψ.labels
 
 /-- `predicate` or `twostate predicate`. -/
 inductive Kind where
@@ -60,6 +76,11 @@ inductive SpecError where
   /-- A two-state predicate where there is only one state. -/
   | oneState (P : String)
   | unknownLabel (L : Label)
+  /-- A label read where there is only one state, or under another `\old`. -/
+  | noStates (L : Label)
+  | notOnEveryPath (L : Name)
+  /-- Any other reason a labelled program has no obligation. -/
+  | refused (r : Refusal)
   /-- What the compiler of `SpecExpr` says. -/
   | expr (msg : String)
   | inPredicate (P : String) (e : SpecError)
@@ -79,6 +100,12 @@ def SpecError.text : SpecError → String
   | .recursive c => s!"recursive predicate: {" calls ".intercalate c}"
   | .oneState P => s!"two-state predicate {P} is called where there is only one state"
   | .unknownLabel L => s!"unknown label {labelText L}"
+  | .noStates L => s!"label {labelText L} is read where there is only one state"
+  | .notOnEveryPath L => s!"label {L} is not on every path to its use, or its block has ended"
+  | .refused (.outOfScope L) => s!"label {labelText L} is not in scope"
+  | .refused (.redeclared L) => s!"label {L} is declared where it is in scope"
+  | .refused .notFirstOrder => "a claim that is not a first-order formula"
+  | .refused .noFrame => "a loop whose body has no frame"
   | .expr msg => msg
   | .inPredicate P e => s!"in predicate {P}: {e.text}"
 
