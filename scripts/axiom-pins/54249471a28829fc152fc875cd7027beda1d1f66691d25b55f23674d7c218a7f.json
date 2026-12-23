@@ -1,0 +1,22 @@
+{
+ "Solidity/Taclets/Remaining/DynamicCube.lean:Solkey.Taclets.NestedArrays.dynamicCubeMemoryToStorageIsDeep.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/DynamicCube.lean:Solkey.Taclets.NestedArrays.dynamicCubePushCopiesNestedElement.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/DynamicCube.lean:Solkey.Taclets.NestedArrays.dynamicCubeSharedMemoryRowsCopyApart.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "Solidity/Taclets/Remaining/DynamicCube.lean:Solkey.Taclets.NestedArrays.dynamicCubeStorageToMemoryIsDeep.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}

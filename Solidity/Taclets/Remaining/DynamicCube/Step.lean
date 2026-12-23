@@ -200,6 +200,71 @@ theorem ev_save {T : Ty} {a : Tm C Γ (.path T)} {r : SRef C T} {x : Tm C Γ (.s
     s.write y w) = _
   rw [ha σ hσ, hx σ hσ, hσ.1, Option.bind_some, Option.bind_some, Option.bind_some, h]
 
+/-- A push that does not land is onto a full array. -/
+theorem full_of_push_none {E : Ty} {st : Storage C} {r : SRef C (.ref (.array E))}
+    {w : SVal (.ref (.array E))} (hf : st.find r = some w) (val : SVal E → SVal E)
+    (h : st.push r (fun s => some (val s)) = none) : st.full r = true := by
+  unfold Storage.full
+  rw [hf]
+  by_cases hb : (SVal.view w : ArrView E).n + 1 < 2 ^ 256
+  · unfold Storage.push at h
+    simp only [hf, Option.bind_eq_bind, Option.bind_some, dif_pos hb] at h
+    obtain ⟨st', hs⟩ := Storage.save_of_find hf (.array (SVec.ofList ((SVal.view w : ArrView E).elems.toList ++
+      [val (pushSlot E (SVal.view w : ArrView E).shadow.toList).1]))
+      (.ofList (pushSlot E (SVal.view w : ArrView E).shadow.toList).2)
+      (SVec.snoc_lt_bound _ _ hb))
+    rw [hs] at h; cases h
+  · show (!decide _) = true
+    rw [decide_eq_false hb]; rfl
+
+/-- An empty push: it lands, or the array is full. -/
+theorem run_pushSlot {E : Ty} {a : Tm C Γ (.path (.ref (.array E)))} {r : SRef C (.ref (.array E))}
+    {φ : Fml C Γ} (ha : Ev st M ℓ a fun _ => r) {w : SVal (.ref (.array E))} (hf : st.find r = some w)
+    (h : ∀ st', st.push r some = some st' → Run st' M ℓ φ) :
+    Run st M ℓ (.upd .diamond (.snoc .nil (.storage (.app2 .pushSlot (.app0 .storage) a))) φ) := by
+  have ev : ∀ σ, On st M ℓ σ →
+      (Tm.app2 .pushSlot (.app0 .storage) a).eval σ = st.push r some := fun σ hσ => by
+    show (some σ.storage).bind (fun s => (a.eval σ).bind fun y => s.push y some) = _
+    rw [ha σ hσ, hσ.1]; rfl
+  cases hp : st.push r some with
+  | some st' => exact run_storage (fun σ hσ => (ev σ hσ).trans hp) (h st' hp)
+  | none =>
+    intro σ hσ
+    refine (CloseS.holds_upd σ _ _ φ).2 (.inr ⟨rfl, ?_⟩)
+    have hfull := full_of_push_none hf id hp
+    have e : (Tm.app2 .pushSlot (.app0 .storage) a).exhB σ = true := by
+      have : (Op2.pushSlot (C := C) (E := E)).exhB (H := σ.H) (some σ.storage) (a.eval σ) = true := by
+        rw [ha σ hσ, hσ.1]; exact hfull
+      simp only [Tm.exhB, Bool.or_eq_true]
+      exact .inl this
+    simp only [Upd.exh, Upd.exhAny, Upd.exhOk, UpdElem.exhB, e, Bool.or_true, Bool.and_self]
+
+/-- A push of a value: it lands, or the array is full. -/
+theorem run_push {E : Ty} {a : Tm C Γ (.path (.ref (.array E)))} {r : SRef C (.ref (.array E))}
+    {x : Tm C Γ (.sv E)} {v : SVal E}
+    {φ : Fml C Γ} (ha : Ev st M ℓ a fun _ => r) (hx : Ev st M ℓ x fun _ => v)
+    {w : SVal (.ref (.array E))} (hf : st.find r = some w)
+    (h : ∀ st', st.push r (fun _ => some v.strip) = some st' → Run st' M ℓ φ) :
+    Run st M ℓ (.upd .diamond (.snoc .nil (.storage (.app3 .push (.app0 .storage) a x))) φ) := by
+  have ev : ∀ σ, On st M ℓ σ →
+      (Tm.app3 .push (.app0 .storage) a x).eval σ = st.push r (fun _ => some v.strip) := fun σ hσ => by
+    show (some σ.storage).bind (fun s => (a.eval σ).bind fun y =>
+      s.push y fun _ => (x.eval σ).map SVal.strip) = _
+    rw [ha σ hσ, hx σ hσ, hσ.1]; rfl
+  cases hp : st.push r (fun _ => some v.strip) with
+  | some st' => exact run_storage (fun σ hσ => (ev σ hσ).trans hp) (h st' hp)
+  | none =>
+    intro σ hσ
+    refine (CloseS.holds_upd σ _ _ φ).2 (.inr ⟨rfl, ?_⟩)
+    have hfull := full_of_push_none hf (fun _ => v.strip) hp
+    have e : (Tm.app3 .push (.app0 .storage) a x).exhB σ = true := by
+      have : (Op3.push (C := C) (E := E)).exhB (H := σ.H) (some σ.storage) (a.eval σ) (x.eval σ) =
+          true := by
+        rw [ha σ hσ, hx σ hσ, hσ.1]; exact hfull
+      simp only [Tm.exhB, Bool.or_eq_true]
+      exact .inl this
+    simp only [Upd.exh, Upd.exhAny, Upd.exhOk, UpdElem.exhB, e, Bool.or_true, Bool.and_self]
+
 theorem run_write {T : Ty} {a : Tm C Γ (.addr T)} {x : Tm C Γ (.mv T)} {ad : MAddrT T} {v : MvT T}
     {M' : Mem} {m : Modality} {φ : Fml C Γ}
     (ha : Ev st M ℓ a fun _ => ad) (hx : Ev st M ℓ x fun _ => v) (hw : M.wr ad v = some M')

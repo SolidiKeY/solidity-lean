@@ -1,8 +1,4 @@
-import Solidity.Taclets.Remaining.DynamicCube.Memory
-import Solidity.Taclets.Remaining.DynamicCube.MemoryOps
-import Solidity.Taclets.Remaining.DynamicCube.SharedRows
-import Solidity.Taclets.Remaining.DynamicCube.Storage
-import Solidity.Taclets.Remaining.DynamicCube.StorageOps
+import Solidity.Taclets.Remaining.DynamicCube
 
 /-! Copies of a dynamic cube (`uint[][2][]`) at work, with the lemmas of
 `Solidity/Taclets/Remaining/DynamicCube/`. -/
@@ -238,5 +234,26 @@ one row twice: the assertions of `dynamicCubeSharedMemoryRowsCopyApart` hold. -/
 theorem shared_rows_never_panics :
     NeverPanics dynamicCubeSharedMemoryRowsCopyApart.problem :=
   fun σ ha hb => (dynamicCubeSharedMemoryRowsCopyApart.proved.fmlValid σ ha hb).2
+
+open Solkey.Taclets.NestedArrays in
+/-- `m = dfd` copies every level: the assertions of `dynamicCubeStorageToMemoryIsDeep`, after a
+write on either side, hold. -/
+theorem storage_to_memory_never_panics :
+    NeverPanics dynamicCubeStorageToMemoryIsDeep.problem :=
+  fun σ ha hb => (dynamicCubeStorageToMemoryIsDeep.proved.fmlValid σ ha hb).2
+
+open Solkey.Taclets.NestedArrays in
+/-- `dfd.push(dfdTarget[0])` copies the row: the assertions of
+`dynamicCubePushCopiesNestedElement`, after a write to the row copied, hold. -/
+theorem push_copies_never_panics :
+    NeverPanics dynamicCubePushCopiesNestedElement.problem :=
+  fun σ ha hb => (dynamicCubePushCopiesNestedElement.proved.fmlValid σ ha hb).2
+
+open Solkey.Taclets.NestedArrays in
+/-- `dfdTarget = m` copies every level over what the root held: the assertions of
+`dynamicCubeMemoryToStorageIsDeep`, after a write on either side, hold. -/
+theorem memory_to_storage_never_panics :
+    NeverPanics dynamicCubeMemoryToStorageIsDeep.problem :=
+  fun σ ha hb => (dynamicCubeMemoryToStorageIsDeep.proved.fmlValid σ ha hb).2
 
 end Solidity.Examples.DynamicCube
