@@ -221,9 +221,11 @@ KIntEncode	116032
 KIntTwoAnchors	9211
 KeyTaclets	86273
 KeyValues	11978
+LabelledOld.Entry	6125	c06a57018b78f631
 LabelledOld.Paths	7091	c06a57018b78f631
 LabelledOld.Program	9452	c06a57018b78f631
-LabelledOld.Rules	9636	c06a57018b78f631
+LabelledOld.Rules	10193	c06a57018b78f631
+LabelledOld.Syntax	9825	c06a57018b78f631
 Lands	80357
 LastLine	6000
 LeafArithmetic	4203
