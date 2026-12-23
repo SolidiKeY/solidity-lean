@@ -24,6 +24,7 @@
  * `Solidity/TestSuite/Report.lean`.
  *
  * Usage: node scripts/check-automatic.mjs [--strict] [--build-log <file>] [--budget-s <n>] [--replay-group-results <file>]
+ *        node scripts/check-automatic.mjs --taclets [--strict]
  *   --strict     exit 1 on a manual proof or a pending obligation (the
  *                gate); without it only manual proofs fail.  A step budget
  *                is the stage `sol_prove` found by itself (`Seq.prove`'s
@@ -33,14 +34,19 @@
  *                module it built must have taken at most `--budget-s`
  *                seconds (default 300; the slowest takes about 100 s on a
  *                laptop).  A module the cache replayed is not timed.
+ *   --taclets    classify the proofs of `Solidity/Taclets` instead, one line
+ *                per `Solidity/Taclets/<File>/Report.lean` (`taclets` below),
+ *                by the same rules and exit codes.  Nothing is timed, so the
+ *                timing options are refused.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import {readTiming} from "./check-memory-loop-timing.mjs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = join(ROOT, "Solidity/TestSuite");
+const TACLETS = join(ROOT, "Solidity/Taclets");
 const strict = process.argv.includes("--strict");
 const optionOf = (name, dflt) => {
   const i = process.argv.indexOf(name);
@@ -93,6 +99,18 @@ export function classify(lines) {
 }
 
 /**
+ * Classify one theorem of `proofs`: `classify` on its body, except that a
+ * `set_option` makes it manual, and a refutation is automatic only when it
+ * is `sol_refute` alone, in `Refuted.lean` (`inRefuted`).
+ */
+export function judge(p, inRefuted) {
+  if (p.kind === "refuted")
+    return !inRefuted || p.opts || p.body.join("; ") !== "sol_refute"
+      ? { kind: "manual", why: `refuted by \`${p.body.join("; ")}\`` } : { kind: "auto", steps: null };
+  return p.opts ? { kind: "manual", why: `\`${p.opts}\`` } : classify(p.body);
+}
+
+/**
  * The module's commands: each starts at a column-0 line outside a comment
  * and runs to the next one, so a statement or a body is never cut short or
  * run on into the next declaration.
@@ -114,15 +132,25 @@ export function commands(src) {
 }
 
 /**
- * Every `theorem … := by` and `sol_auto_theorem` of a module: its name, its
+ * Every `theorem … := by` and `sol_auto_theorem` of a module: its name (the
+ * last component), its full name (in the namespaces open there), its
  * body's lines (trimmed, line comments dropped; a block comment in a body
  * makes it manual), and the `set_option … in` that precedes it, if any.
  */
 export function proofs(src) {
   const out = [];
   let opts = null;
+  // the open scopes, one per name component; a section's names nothing
+  const scopes = [];
+  const full = (n) => n.startsWith("_root_.") ? n.slice(7) : [...scopes.filter(Boolean), n].join(".");
   for (const cmd of commands(src)) {
     const head = cmd[0];
+    const scope = head.match(/^(?:(?:@\[[^\]]*\]|noncomputable|public|meta) )*(namespace|section|mutual|end)(?: +([^\s-]\S*))?(?=\s|$)/);
+    if (scope) {
+      const parts = scope[2]?.split(".") ?? [""];
+      if (scope[1] === "end") scopes.splice(Math.max(0, scopes.length - parts.length));
+      else scopes.push(...parts.map((c) => (scope[1] === "namespace" ? c : "")));
+    }
     if (head.startsWith("/-")) continue;
     if (head.startsWith("set_option ")) { opts = head; continue; }
     const name = (n) => n.replace(/\.(proved|refuted)$/, "").split(".").pop();
@@ -132,18 +160,159 @@ export function proofs(src) {
     if (a) {
       const rest = cmd.slice(1).map((l) => l.replace(/--.*$/, "").trim()).filter(Boolean);
       const body = rest.length === 0 && !/:=/.test(head) ? ["sol_auto"] : ["sol_auto_theorem with a proof"];
-      out.push({ name: name(a[1]), kind: kind(a[1]), body, opts });
+      out.push({ name: name(a[1]), full: full(a[1]), kind: kind(a[1]), body, opts });
     } else if (t) {
       const text = cmd.join("\n");
       const k = text.indexOf(":= by");
       const after = k < 0 ? "" : text.slice(k + 5);
       const body = k < 0 ? ["(no tactic proof)"] : after.includes("/-") ? ["(a comment in the proof)"]
         : after.split("\n").map((l) => l.replace(/--.*$/, "").trim()).filter(Boolean);
-      out.push({ name: name(t[1]), kind: kind(t[1]), body, opts });
+      out.push({ name: name(t[1]), full: full(t[1]), kind: kind(t[1]), body, opts });
     }
     opts = null;
   }
   return out;
+}
+
+/**
+ * The `#solkey_obligations Solkey.Taclets.<file>` pin of a `Report.lean`: its
+ * counts, its pending names, and the kind of each other name (`refuted`,
+ * `internal`, …).  It is the doc comment two commands before, `#guard_msgs in`
+ * between them; `null` when there is none.
+ */
+export function pinOf(report, file) {
+  const cmds = commands(report);
+  const i = cmds.findIndex((c) => c[0].trim() === `#solkey_obligations Solkey.Taclets.${file}`);
+  if (i < 2 || !cmds[i - 1][0].startsWith("#guard_msgs")) return null;
+  const text = cmds[i - 2].join("\n");
+  const m = text.match(/^info: \d+ functions: (\d+) derived, (\d+) pending, (\d+) other\n([\s\S]*?)^pending:\n([\s\S]*?)^-\/$/m);
+  if (!m) return null;
+  const other = new Map(m[4].split("\n").filter(Boolean).map((l) => l.split(" ").reverse()));
+  return { derived: Number(m[1]), pendingCount: Number(m[2]), otherCount: Number(m[3]),
+    other, pending: m[5].split(/\s+/).filter(Boolean) };
+}
+
+/**
+ * The `.proved` and `.refuted` declarations `proofs` does not read, by name: one
+ * after an attribute, a modifier or a comment on its line, or with no space
+ * after its name.
+ */
+export function unread(src) {
+  const out = [];
+  for (const cmd of commands(src)) {
+    const text = cmd.join("\n").replace(/\/-[\s\S]*?-\//g, " ").replace(/--.*$/gm, "");
+    const m = text.match(/\b(?:theorem|lemma|def|abbrev|instance)\s+(?:_root_\.)?([^\s:({\[]+\.(?:proved|refuted))(?![\w'!?])/);
+    if (m && !proofs(cmd.join("\n")).some((p) => p.full === m[1])) out.push(m[1]);
+  }
+  return out;
+}
+
+/**
+ * Classify the proofs of `Solidity/Taclets` file by file.  `modules` is every
+ * module there, `{ path, src }` with `path` relative to that directory; a file
+ * is a `<File>/Report.lean`.  A theorem belongs to the file its full name says,
+ * `Solkey.Taclets.<File>.<f>.proved` or `.refuted`, wherever it is proved.
+ *
+ * What the pin derives is counted automatic, with a step budget or manual, and
+ * must be as many as the pin says; what the pin refutes is counted refuted, by
+ * name.  What the pin has pending is counted pending alone, even when it is
+ * proved (in `Remaining/`, which no pin imports); the proof is then named, and
+ * a manual one is a manual proof all the same.  A proof of a function the pin
+ * lists as other (`specified`) is in none of its counts, and is named too.
+ *
+ * Returns the lines to print, and whether anything is manual or miscounted
+ * (`bad`) or pending (`open`).
+ */
+export function taclets(modules) {
+  const lines = [];
+  let bad = false, open = false;
+  const files = new Map(modules.filter((m) => /^[^/]+\/Report\.lean$/.test(m.path))
+    .map((m) => [m.path.split("/")[0], { report: m.src, proofs: new Map() }]));
+  const fault = (l) => { bad = true; return l; };
+  const stray = [];
+  const clip = (w) => (w.length > 100 ? `${w.slice(0, 98)}…\`` : w);
+  for (const m of modules) for (const n of unread(m.src))
+    stray.push(fault(`not read: ${m.path} ${n}: write it \`theorem ${n} : …\` at the line's start`));
+  // a file's own modules first, so a second proof elsewhere is the one set aside
+  const own = (m, file) => m.path.startsWith(`${file}/`);
+  const all = modules.flatMap((m) => proofs(m.src).map((p) => ({ ...p, module: m.path,
+    id: p.full.match(/^Solkey\.Taclets\.([^.]+)\.(.+)\.(?:proved|refuted)$/), m }))).filter((p) => p.id);
+  all.sort((p, q) => own(q.m, q.id[1]) - own(p.m, p.id[1]));
+  for (const p of all) {
+    const at = files.get(p.id[1])?.proofs;
+    if (!at) stray.push(fault(`no Report.lean: ${p.module} ${p.full}`));
+    else {
+      const c = judge(p, p.module === `${p.id[1]}/Refuted.lean`);
+      if (!at.has(p.full)) at.set(p.full, { ...p, f: p.id[2], ...c, theorem: p.kind });
+      else stray.push(fault(`proved twice: ${p.full} in ${at.get(p.full).module} and ${p.module}` +
+        (c.kind === "manual" ? `, there manual: ${clip(c.why)}` : "")));
+    }
+  }
+  const zero = { auto: 0, budget: 0, manual: 0, refuted: 0, refutedManual: 0, pending: 0, settled: 0, settledManual: 0 };
+  const total = { ...zero };
+  const show = (n) => `${n.auto} automatic, ${n.budget} with a step budget, ${n.manual} manual; ` +
+    `${n.refuted} refuted${n.refutedManual ? ` (${n.refutedManual} manual)` : ""}; ` +
+    `${n.pending} pending${n.settled ? ` in the pin (${n.settled} settled outside it, ${n.settledManual} manual)` : ""}`;
+  for (const [file, { report, proofs: ps }] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const pin = pinOf(report, file);
+    const pending = new Map((pin?.pending ?? []).map((f) => [f, null]));
+    const n = { ...zero, pending: pending.size };
+    const found = [];
+    const refuted = new Set();
+    for (const p of ps.values()) {
+      const manual = p.kind === "manual";
+      let note = "";
+      if (pending.has(p.f)) {
+        if (!pending.get(p.f)) {
+          n.settled++;
+          if (manual) n.settledManual++;
+        }
+        pending.set(p.f, p);
+        note = "pending in the pin";
+      } else if (p.theorem === "refuted") {
+        refuted.add(p.f);
+        n.refuted++;
+        if (manual) n.refutedManual++;
+      } else if (pin?.other.has(p.f)) {
+        note = `${pin.other.get(p.f)} in the pin, not counted`;
+      } else n[p.kind]++;
+      if (manual) bad = true;
+      if (manual || note)
+        found.push(`${manual ? "manual" : `${p.theorem}, automatic`}: ${p.module} ${p.full}` +
+          `${manual ? `: ${clip(p.why)}` : ""}${note ? ` (${note})` : ""}`);
+    }
+    for (const [f, p] of pending) if (!p) found.push(`pending: Solkey.Taclets.${file}.${f}`);
+    if (pending.size > 0) open = true;
+    const derived = n.auto + n.budget + n.manual;
+    if (!pin) found.push(fault(`counts: no #solkey_obligations Solkey.Taclets.${file} pin read in ${file}/Report.lean`));
+    else {
+      const pinned = [...pin.other].filter(([, k]) => k === "refuted").map(([f]) => f);
+      if (derived !== pin.derived || pin.pendingCount !== pending.size || pin.otherCount !== pin.other.size)
+        found.push(fault(`counts: ${derived} proved here, the pin has ${pin.derived} derived, ` +
+          `${pin.pendingCount} pending (${pending.size} listed), ${pin.otherCount} other (${pin.other.size} listed)`));
+      for (const f of pinned) if (!refuted.has(f)) found.push(fault(`counts: ${f} is refuted in the pin, not here`));
+      for (const f of refuted) if (!pinned.includes(f)) found.push(fault(`counts: ${f} is refuted here, not in the pin`));
+    }
+    for (const k of Object.keys(total)) total[k] += n[k];
+    lines.push(`check-automatic: ${file}: ${show(n)}`, ...found.map((l) => `  ${l}`));
+  }
+  if (files.size === 0) stray.push(fault("no <File>/Report.lean to read"));
+  lines.push(`check-automatic: ${files.size} taclets files: ${show(total)}`, ...stray.map((l) => `  ${l}`));
+  return { lines, bad, open };
+}
+
+function mainTaclets() {
+  const timed = ["--build-log", "--budget-s", "--replay-group-results"].filter((o) => process.argv.includes(o));
+  if (timed.length > 0) {
+    console.error(`check-automatic: --taclets times nothing, so it takes no ${timed.join(", ")}`);
+    process.exit(2);
+  }
+  const paths = existsSync(TACLETS) ? readdirSync(TACLETS, { recursive: true }) : [];
+  const { lines, bad, open } = taclets(paths.map((p) => p.replaceAll("\\", "/"))
+    .filter((p) => p.endsWith(".lean")).sort()
+    .map((path) => ({ path, src: readFileSync(join(TACLETS, path), "utf8") })));
+  for (const l of lines) console.log(l);
+  process.exitCode = bad || (strict && open) ? 1 : 0;
 }
 
 function main() {
@@ -153,18 +322,9 @@ function main() {
   const modules = readdirSync(DIR).filter((f) => /^(Derived\d+|Derived17MemoryLoop|Refuted)\.lean$/.test(f)).sort();
   for (const f of modules) {
     for (const p of proofs(readFileSync(join(DIR, f), "utf8"))) {
-      if (p.kind === "refuted") {
-        // a refutation is automatic when it is `sol_refute` alone, in `Refuted.lean`
-        refuted++;
-        if (f !== "Refuted.lean" || p.opts || p.body.join("; ") !== "sol_refute") {
-          counts.manual++;
-          findings.push(`manual: ${f} ${p.name}: refuted by \`${p.body.join("; ")}\``);
-        }
-        continue;
-      }
-      let c = classify(p.body);
-      if (p.opts) c = { kind: "manual", why: `\`${p.opts}\`` };
-      counts[c.kind]++;
+      const c = judge(p, f === "Refuted.lean");
+      if (p.kind === "refuted") refuted++;
+      if (p.kind !== "refuted" || c.kind === "manual") counts[c.kind]++;
       if (c.kind === "manual") findings.push(`manual: ${f} ${p.name}: ${c.why}`);
     }
   }
@@ -206,4 +366,4 @@ function main() {
   process.exit(fail ? 1 : 0);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (import.meta.url === `file://${process.argv[1]}`) (process.argv.includes("--taclets") ? mainTaclets : main)();

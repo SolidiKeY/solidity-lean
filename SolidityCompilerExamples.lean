@@ -36,6 +36,7 @@ import Solidity.Examples.ElabTotal.HoistSliceCopyEntry
 import Solidity.Examples.ElabTotal.HoistSliceIndexEntry
 import Solidity.Examples.ElabTotal.HoistStructConditional
 import Solidity.Examples.ElabTotal.KnotEdges
+import Solidity.Examples.ElabTotal.KnotStableAssembly
 import Solidity.Examples.ElabTotal.KnotStableHoist
 import Solidity.Examples.ElabTotal.KnotV2Assembled
 import Solidity.Examples.ElabTotal.MeasureV3
@@ -44,8 +45,8 @@ import Solidity.Examples.ElabTotal.ModifiedCallbackAssemblyV2
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2.Unreserved
 import Solidity.Examples.ElabTotal.StatementPreprocessingControl
-import Solidity.Examples.ElabTotal.StmtArmConditional
 import Solidity.Examples.ElabTotal.StmtConditional
+import Solidity.Examples.ElabTotal.StmtDecreases
 import Solidity.Examples.ElabTotal.StmtTraceExistence.Final
 import Solidity.Examples.ElabTotal.StmtTraceExistence.Hoist
 import Solidity.Examples.ElabTotal.StmtTraceExistence.IntermediateV2
