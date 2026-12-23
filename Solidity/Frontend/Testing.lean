@@ -76,7 +76,11 @@ elab "#solkey_benchmark " phase:str " in " cmd:command : command => do
 
 elab "sol_benchmark " phase:str " in " tac:tactic : tactic => do
   let start ← benchmarkStart
-  try Tactic.evalTactic tac
+  let run := Tactic.evalTactic tac
+  try match phase.getString with
+    | "symbolic-execution" => U01Telemetry.withPhase "walk" run
+    | "closing-preparation" | "closing-solver" => U01Telemetry.withPhase "close" run
+    | _ => run
   finally benchmarkEnd phase.getString "" start
 
 private def ImportRow.displayName (r : ImportRow) : String :=
@@ -383,11 +387,11 @@ logical environment. Unsupported readings remain unknown. -/
 def testDirectObligation (N : Lean.Name) (r : ImportRow)
     (counterexampleOutput : IO.Ref (Option Json)) : CommandElabM (String × String × TailMode) :=
   withScope (fun sc => { sc with openDecls := .simple `Solidity [] :: sc.openDecls }) <|
-    liftTermElabM <| withCurrHeartbeats <| tryCatchRuntimeEx (do
+    liftTermElabM <| withCurrHeartbeats <| U01Telemetry.withPhase "prepare" <| tryCatchRuntimeEx (do
       unless r.tag == .specified || (← getEnv).contains (r.declName N ++ `problem) do
         return ("unsupported", "unknown: no scoped obligation", .solc)
       let directStart ← benchmarkStart
-      let φ ← U01Telemetry.withPhase "prepare" (testFormula N r)
+      let φ ← testFormula N r
       benchmarkEnd "direct-formula" r.name directStart
       if ← hasCallRec N φ then
         return ("unsupported", "unknown: direct checker does not handle recursive or callback readings", .solc)
@@ -397,13 +401,13 @@ def testDirectObligation (N : Lean.Name) (r : ImportRow)
       let value := mkApp2 (mkConst ``directResult) C (← Symex.evaluable φ)
       -- Only a throwaway executable returning JSON is compiled here. No
       -- theorem is added, and evalExpr restores the temporary environment.
-      let result ← withOptions (debug.skipKernelTC.set · true) <|
+      let result ← U01Telemetry.withPhase "native-check" <| withOptions (debug.skipKernelTC.set · true) <|
         unsafe Meta.evalExpr Json (mkConst ``Json) value
       benchmarkEnd "direct-executable" r.name executableStart
       let status ← Lean.ofExcept (result.getObjValAs? String "status")
       let reason ← Lean.ofExcept (result.getObjValAs? String "reason")
       if status == "pending" then
-        if ← directSemantic C φ then
+        if ← U01Telemetry.withPhase "walk" (directSemantic C φ) then
           benchmarkEnd "direct" r.name directStart
           return ("proved", "", .solc)
       if let .ok witness := result.getObjVal? "counterexample" then
@@ -460,6 +464,13 @@ private def closedSpecProof? (C formula : Expr) : TermElabM (Option Expr) := do
   if result.isNone then saved.restore else Core.setMessageLog messages
   return result
 
+/-- `scopedSearch` at `oneCheckSteps`, its walk and its leaf searches in separate spans. -/
+private def phasedSearch (g : MVarId) (shareCheck : Bool) : Tactic.TacticM Derive.Search := do
+  let_expr Proves C R _ Γ H φ := ← g.getType | throwError "expected a scoped `⊢ φ`"
+  U01Telemetry.withPhase "close" <| Derive.proveSearch g (stopAtOpen := true) (fits := Seq.goalFits) fun g =>
+    U01Telemetry.withPhase "walk" <|
+      Seq.prove g C R Γ H φ (oneCheck := oneCheckSteps) (shareCheck := shareCheck)
+
 /-- Test one imported obligation. Search constructs a proof term; `addDecl`
 checks it in the kernel before it can be reported as proved. Open goals are
 pending; budget exhaustion is an error. Neither is evidence a claim is false. -/
@@ -477,6 +488,7 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
     liftTermElabM <| withCurrHeartbeats do
       let usedShared ← IO.mkRef false
       let attempt (share : Bool) : TermElabM (String × String × TailMode) :=
+        U01Telemetry.withPhase "prepare" <|
         withOptions (·.setBool `sol.prove.sharedResidues false) <| tryCatchRuntimeEx (do
         let prepared ← benchmarkStart
         let C := mkConst N
@@ -485,7 +497,7 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
             -- a specification that does not elaborate is an error, not a
             -- `sorry`; logged too, as the import reports it
             let φ ← try
-                U01Telemetry.withPhase "prepare" (testFormula N r)
+                testFormula N r
               catch e => logException e; throw e
             if φ.hasSorry then throwError "the specification does not elaborate"
             pure (some φ)
@@ -519,7 +531,7 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
           let g ← mkFreshExprSyntheticOpaqueMVar goalTy
           let tac ← `(tactic| rec_auto_c)
           let pendingMsg := "a recursive call under the callback reading (O7) its contract does not prove"
-          let some goals ← tryCatchRuntimeEx (some <$> Tactic.run g.mvarId! (Tactic.evalTactic tac))
+          let some goals ← tryCatchRuntimeEx (some <$> U01Telemetry.withPhase "walk" (Tactic.run g.mvarId! (Tactic.evalTactic tac)))
               fun _ => pure none
             | return ("pending", pendingMsg, .solc)
           unless goals.isEmpty do return ("pending", pendingMsg, .solc)
@@ -540,7 +552,7 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
           let g ← mkFreshExprSyntheticOpaqueMVar goalTy
           let tac ← `(tactic| rec_auto)
           let pendingMsg := "a recursive call its callee's contract does not prove"
-          let some goals ← tryCatchRuntimeEx (some <$> Tactic.run g.mvarId! (Tactic.evalTactic tac))
+          let some goals ← tryCatchRuntimeEx (some <$> U01Telemetry.withPhase "walk" (Tactic.run g.mvarId! (Tactic.evalTactic tac)))
               fun _ => pure none
             | return ("pending", pendingMsg, .solc)
           unless goals.isEmpty do return ("pending", pendingMsg, .solc)
@@ -574,7 +586,7 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
           else
             let ty := ProofTree.provesE C problem
             pure (ty, ty)
-        let g ← U01Telemetry.withPhase "prepare" (mkFreshExprSyntheticOpaqueMVar goalTy)
+        let g ← mkFreshExprSyntheticOpaqueMVar goalTy
         let selectedShare := share && testingShares goalTy.appArg!
         benchmarkEnd "goal" r.name prepared
         let search ← benchmarkStart
@@ -585,10 +597,10 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
             -- only whether a leaf is left is reported: stop at the first
             withOptions (fun o => o.setBool `sol.prove.stopAtOpen true
                 |>.setBool `sol.prove.sharedResidues selectedShare) <|
-              Tactic.run g.mvarId! (Tactic.evalTactic tac)
+              U01Telemetry.withPhase "walk" <| Tactic.run g.mvarId! (Tactic.evalTactic tac)
           else if r.tag == .specified then do
             let candidate ← if share && sol.testing.closedSpecs.get (← getOptions) then
-                closedSpecProof? C obligation
+                U01Telemetry.withPhase "walk" (closedSpecProof? C obligation)
               else pure none
             if let some proof := candidate then
               usedShared.set true
@@ -597,7 +609,8 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
               pure []
             else
               trace[Solidity.Frontend.specProposal] "semantic: {r.name}"
-              let tac ← if sol.benchmark.tactics.get (← getOptions) then
+              let tac ← if sol.benchmark.tactics.get (← getOptions) ||
+                  (← IO.getEnv "SOLKEY_U01_TELEMETRY").isSome then
                   `(tactic| ((sol_benchmark "symbolic-execution" in sol_symex); all_goals ((sol_benchmark "closing-preparation" in sol_spec_prep); all_goals try (sol_benchmark "closing-solver" in sol_spec_finish))))
                 else `(tactic| sol_spec_try)
               Tactic.run g.mvarId! (Tactic.evalTactic tac)
@@ -608,7 +621,7 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
             let _ ← withOptions (·.setBool `sol.prove.sharedResidues selectedShare) <|
                 Tactic.run g.mvarId! do
               -- a walk past one kernel check: in chunks, each leaf searched
-              try out.set (some (← scopedSearch g.mvarId! (oneCheck := oneCheckSteps) (shareCheck := selectedShare)))
+              try out.set (some (← phasedSearch g.mvarId! selectedShare))
               catch e =>
                 unless (← e.toMessageData.toString).startsWith Seq.longWalkNote do throw e
                 long.set true
@@ -627,7 +640,7 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
         unless goals.isEmpty do
           if r.tag == .specified && !cb then
             if let some output := counterexampleOutput then
-              if let some witness ← testCounterexample ty (f ++ `refuted) r then
+              if let some witness ← U01Telemetry.withPhase "close" (testCounterexample ty (f ++ `refuted) r) then
                 output.set (some witness)
                 return ("refuted", "kernel-checked counterexample to the tested obligation", mode)
           let detail ← if showGoals then do
@@ -673,10 +686,10 @@ def testObligation (N : Lean.Name) (r : ImportRow) (tail : TailMode := .solc)
 /-- Check a specified row's entry condition separately from its postcondition. -/
 def testPreconditions (N : Lean.Name) (r : ImportRow) : CommandElabM (String × String) :=
   withScope (fun sc => { sc with openDecls := .simple `Solidity [] :: sc.openDecls }) <|
-    liftTermElabM <| withCurrHeartbeats <| tryCatchRuntimeEx (do
+    liftTermElabM <| withCurrHeartbeats <| U01Telemetry.withPhase "prepare" <| tryCatchRuntimeEx (do
       let φ ← elabClosed (← `(cspec[$(mkCIdent N)]{ $(mkIdent (.mkSimple r.name)) }))
       let name := r.declName N ++ `entryAudited
-      match ← Tools.auditPreconditions φ name with
+      match ← U01Telemetry.withPhase "audit" (Tools.auditPreconditions φ name) with
       | .impossible => pure ("impossible", s!"kernel-checked: {name}")
       | .possible => pure ("possible", s!"kernel-checked: {name}")
       | .unknown reason => pure ("unknown", reason))
@@ -704,7 +717,7 @@ def elabSolkeyTest : CommandElab := fun stx => do
   let directFields := if direct then [("verification", toJson "direct")] else []
   let auditFields (status reason : String) : List (String × Json) :=
     if audit then [("preconditions", toJson status), ("preconditionReason", toJson reason)] else []
-  let allRows ← reportRows N
+  let allRows ← U01Telemetry.withPhase "prepare" (reportRows N)
   let selected := (allRows.filter fun r => only?.all r.matchesSelector).drop first
   let rows := count?.map (selected.take ·) |>.getD selected
   if rows.isEmpty && (!allRows.isEmpty || only?.isSome) then
@@ -723,7 +736,7 @@ def elabSolkeyTest : CommandElab := fun stx => do
   IO.FS.writeFile output (Json.arr results).pretty
   -- the tails reading (O6): clean where every function exposes nothing
   let tailStart ← liftCoreM benchmarkStart
-  let tail ← if direct then pure TailMode.solc else contractTailMode N allRows
+  let tail ← if direct then pure TailMode.solc else U01Telemetry.withPhase "prepare" (contractTailMode N allRows)
   liftCoreM <| benchmarkEnd "tails" "" tailStart
   for r in rows, i in [:rows.length] do
     let t0 ← IO.monoMsNow

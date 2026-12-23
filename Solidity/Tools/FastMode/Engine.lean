@@ -206,11 +206,11 @@ certification occurs during elaboration. -/
 syntax (name := exportInput) "#fast_export " ident : command
 
 @[command_elab exportInput]
-def elabExportInput : CommandElab := fun stx => do
+def elabExportInput : CommandElab := fun stx => U01Telemetry.withPhase "native-prepare" do
   let N ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo stx[1]
   let rows ← reportRows N
   let tail ← contractTailMode N rows
-  let body ← U01Telemetry.withPhase "native-prepare" <| liftTermElabM do
+  let body ← liftTermElabM do
     let mut cases : List Expr := []
     let caseType := mkApp2 (mkConst ``Prod [0, 0]) (mkConst ``Int)
       (mkConst ``Input)
