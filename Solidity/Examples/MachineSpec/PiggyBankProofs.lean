@@ -14,8 +14,8 @@ assumed on entry the obligation is valid.
 
 `Proved C f` also asks for `specObligation C f = .ok φ`. That equation stays a
 hypothesis here: `spec[C]{f}` is `φ` by evaluating the compiler, and the kernel
-cannot repeat it, since the compiler runs through opaque `partial def`s (pinned
-at the end).
+cannot repeat it, since the compiler runs through opaque `partial def`s (three
+of them are pinned at the end). So no unconditional `Proved` is claimed.
 -/
 
 namespace Solidity.Examples.MachineSpec
