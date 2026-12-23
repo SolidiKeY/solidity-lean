@@ -1,4 +1,4 @@
-import Solidity.Goals.CleanTailFlowCheck
+import Solidity.Typing.CleanTailFlow.Accepts
 import Solidity.Typing.CleanTailFlow.Leaves
 
 /-!
@@ -106,7 +106,12 @@ theorem Prog.run_cleanTail_flow {Γ Γ' : Ctx} (P : Prog C Γ Γ') (hP : P.expos
   obtain ⟨q, hq⟩ := Option.isSome_iff_exists.mp hP
   exact (P.keeps_flow false [] q hq σ o ⟨hσ, .of_all _ (env_noAlias _ hΓ _)⟩ h).1.1
 
-theorem CleanTailFlow.clean_tail_flow_check : Goals.cleanTailFlowCheck := fun P =>
+/-- The goal `cleanTailFlowCheck` (`Goals/CleanTailFlowCheck.lean`), spelled out:
+the core does not import goals. -/
+theorem CleanTailFlow.clean_tail_flow_check {C : Contract} {Γ Γ' : Ctx} (P : Prog C Γ Γ') :
+    (P.exposesNone = true → P.exposesNoneFlow = true) ∧
+    (P.exposesNoneFlow = true → ∀ (σ : State C Γ), σ.storage.CleanTail → Γ.hasAlias = false →
+      ∀ (o : Out C σ.H Γ'), P.run σ = .ok o → o.st.storage.CleanTail) :=
   ⟨P.exposesNoneFlow_of_exposesNone, fun hP _ hσ hΓ _ h => P.run_cleanTail_flow hP hσ hΓ h⟩
 
 end Solidity
