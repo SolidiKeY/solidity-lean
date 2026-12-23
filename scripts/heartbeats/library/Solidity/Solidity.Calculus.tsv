@@ -15,10 +15,12 @@ AutoComplete	110027
 BitArith	26317
 Blocks	24176
 Budget	1788
+CallFrames.Agree	3588	c06a57018b78f631
 CallFrames.Check	10749	c06a57018b78f631
 CallFrames.Frame	5513	c06a57018b78f631
 CallFrames.LocSet	9018	c06a57018b78f631
 CallFrames.Locals	13914	c06a57018b78f631
+CallFrames.Sound	19712	c06a57018b78f631
 CallFrames.Stmts	12351	c06a57018b78f631
 CallFunctionAffine	4766
 CallFunctionBase	3522
