@@ -41,7 +41,7 @@ theorem invariantCalleeModifierWritesMemory.unwound_proved : ⊢ invariantCallee
   sol_prove (steps := 512)
 
 theorem invariantCalleeModifierWritesMemory.valid : Fml.Valid Solkey.Taclets.Loops.invariantCalleeModifierWritesMemory.problem :=
-  show Fml.Valid invariantCalleeModifierWritesMemory.unwound from invariantCalleeModifierWritesMemory.unwound_proved.fmlValid
+  show Fml.Valid invariantCalleeModifierWritesMemory.unwound from (invariantCalleeModifierWritesMemory.unwound_proved).fmlValid
 
 theorem invariantCalleeModifierWritesMemory.stuck : Stuck Solkey.Taclets.Loops.invariantCalleeModifierWritesMemory.problem :=
   .at (nIs 1) (by kernel_eq) (by kernel_eq)
@@ -55,7 +55,7 @@ theorem invariantCalleeModifierReadsMemory.unwound_proved : ⊢ invariantCalleeM
   sol_prove (steps := 512)
 
 theorem invariantCalleeModifierReadsMemory.valid : Fml.Valid Solkey.Taclets.Loops.invariantCalleeModifierReadsMemory.problem :=
-  show Fml.Valid invariantCalleeModifierReadsMemory.unwound from invariantCalleeModifierReadsMemory.unwound_proved.fmlValid
+  show Fml.Valid invariantCalleeModifierReadsMemory.unwound from (invariantCalleeModifierReadsMemory.unwound_proved).fmlValid
 
 theorem invariantCalleeModifierReadsMemory.stuck : Stuck Solkey.Taclets.Loops.invariantCalleeModifierReadsMemory.problem :=
   .at (nIs 2) (by kernel_eq) (by kernel_eq)
@@ -69,7 +69,7 @@ theorem invariantInModifier.unwound_proved : ⊢ invariantInModifier.unwound := 
   sol_prove (steps := 512)
 
 theorem invariantInModifier.valid : Fml.Valid Solkey.Taclets.Loops.invariantInModifier.problem :=
-  show Fml.Valid invariantInModifier.unwound from invariantInModifier.unwound_proved.fmlValid
+  show Fml.Valid invariantInModifier.unwound from (invariantInModifier.unwound_proved).fmlValid
 
 theorem invariantInModifier.stuck : Stuck Solkey.Taclets.Loops.invariantInModifier.problem :=
   .at [] (by kernel_eq) (by kernel_eq)
