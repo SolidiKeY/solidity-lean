@@ -347,6 +347,7 @@ import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
+import Solidity.Examples.SpecCollections.Definedness
 import Solidity.Examples.SpecCollections.Eval
 import Solidity.Examples.SpecCollections.Notation
 import Solidity.Examples.SpecCollections.Print
