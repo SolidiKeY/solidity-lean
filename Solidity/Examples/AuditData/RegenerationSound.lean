@@ -2,7 +2,6 @@ import Solidity.AuditData.RegenerationSound
 
 namespace Solidity.Examples.AuditData.RegenerationSound
 
-/- A successful finite regeneration check matches every recorded byte list. -/
 /-- info: 'Solidity.AuditData.regeneration_check_sound' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms Solidity.AuditData.regeneration_check_sound
 
