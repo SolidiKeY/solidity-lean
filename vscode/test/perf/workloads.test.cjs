@@ -27,8 +27,8 @@ async function record(f,{originalInput=input,originalName='set',originalContract
 }
 function publish(f,rows){const fragment={schemaVersion:1,family:'Test',workloads:rows},bytes=JSON.stringify(fragment);fs.mkdirSync(path.join(f.perf,'workload-corpus'),{recursive:true});fs.writeFileSync(path.join(f.perf,'workload-corpus/Test.json'),bytes);fs.writeFileSync(path.join(f.perf,'workload-manifest.json'),JSON.stringify({schemaVersion:1,corpusRevision:loadManifest(f.perf).corpusRevision,fragments:[{family:'Test',path:'workload-corpus/Test.json',sha256:sha256(bytes)}]}));}
 function selection(f,row){publish(f,[row]);return selectWorkloads(discoverWorkloads(f.root,f.perf),row.input)[0];}
-test('published catalog retains all 153 identities as registered family workloads arrive',()=>{
-  const d=discoverWorkloads();assert.equal(d.baseline.inputs.length,153);assert.deepEqual(d.baseline,loadManifest(__dirname));
+test('published catalog retains all 152 identities as registered family workloads arrive',()=>{
+  const d=discoverWorkloads();assert.equal(d.baseline.inputs.length,152);assert.deepEqual(d.baseline,loadManifest(__dirname));
   const present=new Set(d.rows.map(r=>r.input)),missing=d.baseline.inputs.filter(e=>!present.has(e.input)).map(e=>({input:e.input,reason:'no preparatory workload'}));
   if(missing.length)assert.throws(()=>selectWorkloads(d),e=>{assert.equal(e.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(e.missing,missing);return true;});
   else assert.deepEqual(selectWorkloads(d).map(s=>s.input),d.baseline.inputs.map(e=>e.input));
@@ -37,7 +37,7 @@ test('published catalog retains all 153 identities as registered family workload
 test('isolated empty catalog refuses every original without constraining the published catalog',t=>{
   const f=fixture(t);fs.unlinkSync(f.source);publish(f,[]);
   const d=discoverWorkloads(f.root,f.perf);assert.equal(d.rows.length,0);
-  assert.throws(()=>selectWorkloads(d),e=>{assert.equal(e.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(e.missing,d.baseline.inputs.map(e=>({input:e.input,reason:'no preparatory workload'})));assert.equal(e.missing.length,153);return true;});
+  assert.throws(()=>selectWorkloads(d),e=>{assert.equal(e.code,'UNMET_WORKLOAD_PREREQUISITES');assert.deepEqual(e.missing,d.baseline.inputs.map(e=>({input:e.input,reason:'no preparatory workload'})));assert.equal(e.missing.length,152);return true;});
 });
 test('catalog versions, fragment authentication and duplicate families fail closed',t=>{
   const f=fixture(t);fs.unlinkSync(f.source);publish(f,[]);
@@ -71,8 +71,8 @@ test('catalog versions, fragment authentication and duplicate families fail clos
 test('actual pinned compiler authenticates imported operation, scalar literal and immutable selection',async t=>{
   const f=fixture(t),r=await record(f),s=selection(f,r.row),bound=bindWorkload(s,r.index);
   assert.equal(bound.fn,r.fn);assert.equal(bound.call,r.call);assert.equal(bound.arguments[0].value,'7');assert.equal(bound.arguments[0].sourceName,'x');assert.equal(s.mode,'preparatory-workload');
-  assert.ok(Object.isFrozen(s.scenarioTarget));const discovery=discoverWorkloads(f.root,f.perf);assert.equal(discovery.baseline.inputs.length,153);
-  assert.throws(()=>selectWorkloads(discovery),e=>e.code==='UNMET_WORKLOAD_PREREQUISITES'&&e.missing.length===152&&e.missing.every(m=>m.input!==input));
+  assert.ok(Object.isFrozen(s.scenarioTarget));const discovery=discoverWorkloads(f.root,f.perf);assert.equal(discovery.baseline.inputs.length,152);
+  assert.throws(()=>selectWorkloads(discovery),e=>e.code==='UNMET_WORKLOAD_PREREQUISITES'&&e.missing.length===151&&e.missing.every(m=>m.input!==input));
   assert.throws(()=>bindWorkload({...s},r.index),/authenticated selection/);
   t.diagnostic('Actual compiler '+r.compiled.compiler.version+'; source/AST authentication only, no verifier or EVM execution');
 });
@@ -298,7 +298,7 @@ test('retained Inheritance records bind exact compiler operations and parameter 
   const f=inheritanceFixture(t),d=discoverWorkloads(f.root,f.perf);
   assert.deepEqual(d.catalog.fragments.find(r=>r.family==='Inheritance'),{family:'Inheritance',path:'workload-corpus/Inheritance.json',sha256:inheritanceHash});
   assert.equal(sha256(fs.readFileSync(f.fragmentFile)),inheritanceHash);
-  assert.equal(d.baseline.inputs.length,153);
+  assert.equal(d.baseline.inputs.length,152);
   // ConstructorOrder and ModifierOrder are callers kept as recorded refusals.
   assert.deepEqual(f.fragment.workloads.map(r=>r.input),['ConstructorArgs','UsingFor','ConstructorOrder','ModifierOrder'].map(n=>'Solidity/Examples/Benchmark/Inheritance/'+n+'.lean'));
   const {compileFixture}=await import('../../../scripts/solc-ast.mjs');

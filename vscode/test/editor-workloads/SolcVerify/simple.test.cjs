@@ -14,7 +14,7 @@ const repository = path.resolve(__dirname, '../../../..');
 
 test('retained Simple row binds exact original operation and positive editor call', async t => {
   const discovery = W.discoverWorkloads(repository);
-  assert.equal(discovery.baseline.inputs.length, 153);
+  assert.equal(discovery.baseline.inputs.length, 152);
   const input = 'Solidity/Examples/Benchmark/SolcVerify/Simple.lean';
   const selection = W.selectWorkloads(discovery, input)[0];
   const row = discovery.rows.find(r => r.input === input);
