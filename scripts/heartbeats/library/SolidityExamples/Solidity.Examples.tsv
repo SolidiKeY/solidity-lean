@@ -315,7 +315,7 @@ ElabTotal.MeasureV3	43837	c06a57018b78f631
 ElabTotal.MeasureV3.StatementChildren	2634	c06a57018b78f631
 ElabTotal.MeasureV3.WrittenCallBudgets	2968	c06a57018b78f631
 ElabTotal.ModifiedCallbackAssemblyV2	1147	c06a57018b78f631
-ElabTotal.ModifiedCallbackClosureV2	121808	c06a57018b78f631
+ElabTotal.ModifiedCallbackClosureV2	122583	c06a57018b78f631
 ElabTotal.SliceOpenTotal	6426
 ElabTotal.StatementPreprocessingControl	15024	c06a57018b78f631
 ElabTotal.StmtArmConditional	38226	c06a57018b78f631
@@ -369,7 +369,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	46754	c06a57018b78f631
+Goals.OffCriticalPath	46887	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -392,7 +392,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13447	c06a57018b78f631
+Goals.VerifierPackageIndependent	13459	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
@@ -400,13 +400,16 @@ IntrinsicStorage.Preimages.Frames	1554
 IntrinsicStorage.Preimages.Ops	1765
 LabelledOld.Meaning	4674	c06a57018b78f631
 LabelledOld.Programs	3746	c06a57018b78f631
+LabelledOld.Refusals	905	c06a57018b78f631
 LexDiamond	8630
 LexMetrics	8938
 LexRuleSyntax	17340
 LexTermSize	1480
 LexVariant	1322
 LinearDecision	19890
+LoopFrames.Footprints	11212	c06a57018b78f631
 LoopFrames.Locations	11876	c06a57018b78f631
+LoopFrames.Places	11476	c06a57018b78f631
 Lowering.Sim.AssociationV2	9626
 Lowering.Sim.AssociationV2.Occurrence	7845
 Lowering.Sim.AssociationV2.Provenance	48456
@@ -634,6 +637,7 @@ SourceCounterexample	29802
 SpecCollections.Values	3654	c06a57018b78f631
 SpecPredicates.Calls	4373	c06a57018b78f631
 SpecPredicates.Meaning	1290	c06a57018b78f631
+SpecPredicates.Rewriting	2574	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
 SumInvariants.Accounting	4021
@@ -649,7 +653,7 @@ Summaries.Support	16036
 Summaries.Token	380777
 Summaries.Vault	58274
 Syntax.QuoteMemoV2	6504
-Taclets.DynamicCube	2134	c06a57018b78f631
+Taclets.DynamicCube	3539	c06a57018b78f631
 Tactics.AbiFeatures	700544
 Tactics.AbiFeaturesImport	66397
 Tactics.AbiHexCall	69409	c06a57018b78f631
@@ -846,6 +850,9 @@ Tactics.UpdateRules	40045
 Tactics.Values	192675
 Termination	7877
 Tools	34756
+TotalRecursion.Functions	662	c06a57018b78f631
+TotalRecursion.Refused	21031	c06a57018b78f631
+TotalRecursion.Sum	274672	c06a57018b78f631
 TotalSpecs.Benchmarks	243073	c06a57018b78f631
 TotalSpecs.Support	5790	c06a57018b78f631
 TypedLinear	12422
