@@ -23,6 +23,19 @@ def S : (CSrt.set .uint).Den := COp1.eval (.setOf .seq) s
 /-- Its multiset `{1, 1, 2}`. -/
 def m : (CSrt.mset .uint).Den := COp1.eval (.msetOf .seq) s
 
+/-! ## Constants, integers and equality -/
+
+#guard (COp0.num (-3)).eval = (-3 : Int) && (COp0.bool true).eval = true && (COp0.bool false).eval = false
+#guard COp2.add.eval (2 : Int) (3 : Int) = some (5 : Int)
+-- integers are mathematical: a difference may be negative
+#guard COp2.sub.eval (2 : Int) (3 : Int) = some (-1 : Int)
+#guard COp2.lt.eval (2 : Int) (3 : Int) = some true && COp2.lt.eval (3 : Int) (3 : Int) = some false
+#guard COp2.le.eval (3 : Int) (3 : Int) = some true && COp2.le.eval (4 : Int) (3 : Int) = some false
+-- equality is extensional: a set and a multiset have no order, a sequence has
+#guard COp2.eq.eval S (.ofList [u 2, u 1]) = some true
+#guard COp2.eq.eval m (.ofList [u 2, u 1]) = some false
+#guard COp2.eq.eval s [u 1, u 1, u 2] = some false && COp2.eq.eval s s = some true
+
 /-! ## Sequences -/
 
 #guard COp1.eval (.card .seq) s = (3 : Int) && COp1.toInt.eval (u 7) = (7 : Int)

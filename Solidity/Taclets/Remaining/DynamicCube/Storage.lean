@@ -161,24 +161,17 @@ theorem at_word {i j k : PrimTy.uint.Denote} (hk : k.1.toNat < cellLen (st.get h
 
 /-! ### Operations: each is a save below one root -/
 
-/-- A value found can be replaced. -/
-theorem save_of_find {U : Ty} {q : SRef C U} {w : SVal U} (h : st.find q = some w)
-    (v : SVal U) : ∃ st', st.save q v = some st' := by
-  obtain ⟨x, hx⟩ := SVal.saveM_of_findM (st.get q.hroot) q.path
-    ((SVal.find_eq_findM _ _).symm.trans h) v
-  exact ⟨_, by rw [Storage.save, SVal.save_eq_saveM, hx]; rfl⟩
-
 theorem write_of_find {U : Ty} {q : SRef C U} {w : SVal U} (h : st.find q = some w)
     (v : SVal U) : ∃ st', st.write q v = some st' := by
   unfold Storage.write
   split
-  · exact save_of_find h v
-  · rw [h]; exact save_of_find h (w.overlay v)
+  · exact Storage.save_of_find h v
+  · rw [h]; exact Storage.save_of_find h (w.overlay v)
 
 theorem delete_of_find {U : Ty} {q : SRef C U} {w : SVal U} (h : st.find q = some w) :
     ∃ st', st.delete q = some st' := by
   unfold Storage.delete
-  rw [h]; exact save_of_find h w.defaultOf
+  rw [h]; exact Storage.save_of_find h w.defaultOf
 
 /-- Every other cube root shows in `st'` what it showed in `st`. -/
 def Others (st st' : Storage C) (r : Name) : Prop :=
