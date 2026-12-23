@@ -9,7 +9,12 @@
   // gives the same number to `lake build` as `weakLeanArgs`; the language
   // server does not read that, so it is repeated here. The watchdog forwards
   // the flag to each file worker (as `-s`), which is where the crash is.
+  // `debug.skipKernelTC`: the editor skips the kernel check, which is most of
+  // the time on proof-heavy files (RevertData 145 s -> 42 s). Kernel-only
+  // errors then show in `gate.sh per-file`, `lake build` and CI, never here.
+  // Delete the line to see them in the editor (docs/audits/kernel-bench.md).
   "lean4.serverArgs": [
-    "--tstack=131072"
+    "--tstack=131072",
+    "-Ddebug.skipKernelTC=true"
   ]
 }

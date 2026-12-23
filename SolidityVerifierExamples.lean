@@ -11,6 +11,7 @@ import Solidity.Examples.BenchmarkCorpus.CorpusVerdicts
 import Solidity.Examples.BooleanLinear
 import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
+import Solidity.Examples.CallFrames.Bodies
 import Solidity.Examples.CallFrames.Frames
 import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallPatterns.ERC20
@@ -156,6 +157,7 @@ import Solidity.Examples.FrontendValidation.SolcJson
 import Solidity.Examples.FrontendValidation.SolcJson.BodyHelpers
 import Solidity.Examples.FrontendValidation.SolcJson.CallMetadata
 import Solidity.Examples.GhostState.Run
+import Solidity.Examples.GhostState.Source
 import Solidity.Examples.GhostState.Syntax
 import Solidity.Examples.GoalPins.Check
 import Solidity.Examples.GoalPins.Decode
@@ -179,6 +181,7 @@ import Solidity.Examples.Goals.ExternalCallPatterns
 import Solidity.Examples.Goals.FailureReportsReadable
 import Solidity.Examples.Goals.FastModeAgrees
 import Solidity.Examples.Goals.GenericYulViewsPreserve
+import Solidity.Examples.Goals.GhostErasure
 import Solidity.Examples.Goals.GoalPinsCorrect
 import Solidity.Examples.Goals.GoalPinsObserved
 import Solidity.Examples.Goals.GoalPinsSpec
@@ -221,6 +224,7 @@ import Solidity.Examples.LexDiamond
 import Solidity.Examples.LexTermSize
 import Solidity.Examples.LexVariant
 import Solidity.Examples.LinearDecision
+import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Locations
 import Solidity.Examples.Lowering.Sim.UncheckedV2.ProducerQuotRem
 import Solidity.Examples.Lowering.Total.CaptureRationalExecution
@@ -328,7 +332,7 @@ import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
 import Solidity.Examples.SpecCollections.Values
-import Solidity.Examples.SpecPredicates.Calls
+import Solidity.Examples.SpecPredicates.Meaning
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
