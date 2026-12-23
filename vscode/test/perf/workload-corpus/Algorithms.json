@@ -5,7 +5,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Algorithms/BinarySearch.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "27960b0a507c79caf3289d474f85a0d20ff1bda959877b7e1b7bc3eba26b09d7",
         "fixture": "fixtures/Algorithms/BinarySearch.sol",
         "fixtureSha256": "9cf1b761a155b01498a85cb9192ba55164aed68c68438d9c30c1324593bde743"
@@ -295,7 +295,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Algorithms/FindIndex.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "4446ffc9356bc839976c75409a7325ea9e4e852f115487e416a20235a265a2d5",
         "fixture": "fixtures/Algorithms/FindIndex.sol",
         "fixtureSha256": "4ebc9f94d995247f8673aace0fd21b9ee3dd3cd481aca7c7860eb10c9605b3a4"
@@ -490,7 +490,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Algorithms/InsertionSort.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "034aec928f919e450c8f3b011dbd823f39704496da395ce1e3894c56fad6a512",
         "fixture": "fixtures/Algorithms/InsertionSort.sol",
         "fixtureSha256": "dc79224ee4acab6ab2804204d11f3e3ee80d4559cc87f0ca6270b6424a6d802f"
@@ -685,7 +685,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Algorithms/LinearSearch.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "d1e4a46ae40e21675dbeeffca4092713fdb8f73bf147eaad60dd7b3b755b3845",
         "fixture": "fixtures/Algorithms/LinearSearch.sol",
         "fixtureSha256": "1c41b15c993361ea4ed2e5ca3709efa094bde4cd9a9697386d3f0f521c208df4"
@@ -975,7 +975,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Algorithms/Maximum.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "26e47a80d8c68fbb4ba2ded084d05b02db35c3ef31e3a8d33373f280f1054404",
         "fixture": "fixtures/Algorithms/Maximum.sol",
         "fixtureSha256": "a2705505df9ba84ec459b01796ff5ace7eb058322a9dd2acd072ddc02273e54d"
@@ -1170,7 +1170,7 @@
     {
       "input": "Solidity/Examples/Benchmark/Algorithms/Sum.lean",
       "baseline": {
-        "inputRevision": "b8cea4f11a575cd9433973d2df2e58e7970da583",
+        "inputRevision": "23fd97e7a7c322a3b9c82806f1bd4fc8fcadfe83",
         "inputSha256": "fd68f23f00d9b86a18d8436742c82ccb53630eac3986cb90768b7b9b0cc7a1f6",
         "fixture": "fixtures/Algorithms/Sum.sol",
         "fixtureSha256": "73cb7c58e169cdb85dbb5977ac940517d4696c0df8875135c8a059192e46ffd9"
