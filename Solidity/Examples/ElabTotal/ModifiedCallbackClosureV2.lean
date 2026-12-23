@@ -2,8 +2,7 @@ import Solidity.Correctness.Lowering.Total.FunctionTypeRoundTrip.Leaves
 import Solidity.Correctness.Panic.Capture
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2
 import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Call
-import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Entry
-import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Stmt
+import Solidity.Correctness.Elab.ModifiedCallbackClosureV2.Functional
 import Solidity.Syntax.Elab.ModifiedCallbackClosureV2.Stratified
 
 namespace Solidity.ModifiedCallbackClosureV2.Controls
@@ -1395,7 +1394,7 @@ end Solidity.ModifiedCallbackClosureV2.Controls
 
 /-! ## The closing construction and the refinement of the arms
 
-Muting one callback changes an arm to that refusal, or not at all. -/
+Over muted callbacks, each run of an arm is that refusal or unchanged. -/
 
 namespace Solidity.ElabRefine.Controls
 
@@ -1408,7 +1407,7 @@ def liar (K : Knot Unit fun _ => Unit) : Knot Unit fun _ => Unit := fun i sc st 
   | .ok _ => .error "answered"
   | .error _ => .ok (((), st), m)
 
-/-- It has no closed knot, so the premise of `close` is not vacuous. -/
+/-- It has no closed knot, so the premise of `close` can fail. -/
 theorem liar_open (K : Knot Unit fun _ => Unit) : K ≠ liar K := by
   intro h
   have e := congrFun (congrFun (congrFun (congrFun h ()) { funs := [] }) ([], 0)) {}
@@ -1416,6 +1415,10 @@ theorem liar_open (K : Knot Unit fun _ => Unit) : K ≠ liar K := by
   cases hk : K () { funs := [] } ([], 0) {} <;> rw [hk] at e <;> cases e
 
 example : ¬Steps (α := Nat) (fun _ _ => 0) liar := fun h => liar_open _ (close_eq h)
+
+/-- The premise can hold: the identity functional steps at one level. -/
+example : Steps (ι := Unit) (β := fun _ => Unit) (α := Nat) (fun _ _ => 0) (fun K => K) :=
+  fun _ _ i sc _ h st m => h i sc rfl st m
 
 variable {C : Contract} [FreshNames] (b : String) (sc : ElabScope) (rd : ElabRec C)
 
@@ -1435,7 +1438,7 @@ example (e : RawExpr) (s : RawStmt) :
   ⟨hoistWith_up (muted_up ..) e, hoistStmtWith_up (muted_up ..) s,
     elabStmt1With_up (muted_up ..) s, elabStmtPWith_up (muted_up ..) s⟩
 
-/-- Both cases occur: a name asks no callback, a complement asks for its operand. -/
+/-- For the expression arm both cases occur: a name asks no callback, a complement asks for its operand. -/
 example (st : ECtx × Nat) (m : CallMemo) :
     hoistWith C (muted b rd) (.name "x") sc st m = .ok ((([], .name "x"), st), m) := by
   unfold hoistWith
@@ -1458,5 +1461,27 @@ example (f : String) (args : List RawExpr) (res : Option (Var × PrimTy)) (w : N
   elabCallRetCore_up (fun _ _ _ _ _ _ => .inl rfl) (fun _ _ _ _ _ => .inl rfl)
     (fun _ _ _ _ => .inl rfl) (fun _ _ _ _ _ => agree_refl _ _)
     (fun _ _ _ _ _ _ _ _ => agree_refl _ _)
+
+/-- The knot that keeps only the inlined self-calls and refuses all else with `b`. -/
+def mutedKnot (K : Knot Call (Call.Res C)) : Knot Call (Call.Res C)
+  | .hoist _ => throw b
+  | .stmt _ => throw b
+  | .callRet f as res w t c n sf => if sf then K (.callRet f as res w t c n sf) else throw b
+
+omit [FreshNames] in
+theorem mutedKnot_up (K : Knot Call (Call.Res C)) : KnotUp C b sc (mutedKnot b K) K where
+  hoist _ _ _ := fun _ _ => .inl rfl
+  stmt _ _ _ := fun _ _ => .inl rfl
+  call _ _ _ _ _ _ _ sf _ _ _ := by
+    cases sf
+    · exact fun _ _ => .inl rfl
+    · exact up_refl _ _ _
+  self _ _ _ _ _ _ := agree_refl _ _
+
+/-- The records assembled over the two knots refine, and an arm over them does. -/
+example (K : Knot Call (Call.Res C)) (e : RawExpr) :
+    Up b sc (hoistWith C (recOf (fun e => mutedKnot b K (.hoist e)) (mutedKnot b K)) e)
+      (hoistWith C (recOf (fun e => K (.hoist e)) K) e) :=
+  hoistWith_up ((mutedKnot_up b sc K).recOf fun _ _ _ => .inl rfl) e
 
 end Solidity.ElabRefine.Controls

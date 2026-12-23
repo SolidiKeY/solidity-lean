@@ -8,8 +8,7 @@ import Solidity.Automation.H28.Prove
 import Solidity.Automation.LeafSpine
 import Solidity.Automation.Summary.Sound
 import Solidity.Automation.SummaryTests
-import Solidity.Calculus.CallFrames.Check
-import Solidity.Calculus.CallFrames.Frame
+import Solidity.Calculus.CallFrames.Locals
 import Solidity.Calculus.CallPatterns.Sound
 import Solidity.Calculus.CloseTests
 import Solidity.Calculus.ContractWorld
@@ -35,11 +34,13 @@ import Solidity.Calculus.DecisionSourceBoundary
 import Solidity.Calculus.DecisionUIntShape
 import Solidity.Calculus.HashWritten
 import Solidity.Calculus.JoinSequenceSize
-import Solidity.Calculus.LabelledOld.Program
+import Solidity.Calculus.LabelledOld.Entry
+import Solidity.Calculus.LabelledOld.Paths
+import Solidity.Calculus.LabelledOld.Syntax
 import Solidity.Calculus.LastLine
 import Solidity.Calculus.LeafExport.Tactic
 import Solidity.Calculus.LinearSyntax
-import Solidity.Calculus.LoopFrames.Footprint
+import Solidity.Calculus.LoopFrames.Meaning
 import Solidity.Calculus.LoopFrames.Programs
 import Solidity.Calculus.MemoryLoopReplay
 import Solidity.Calculus.PaymentClose
@@ -51,8 +52,8 @@ import Solidity.Calculus.Sequents
 import Solidity.Calculus.SolkeyAgreementH28.Freshness
 import Solidity.Calculus.SolkeyProves
 import Solidity.Calculus.Sound.TryConditions
-import Solidity.Calculus.SpecCollections.Values
-import Solidity.Calculus.SpecPredicates.Reading
+import Solidity.Calculus.SpecCollections.Symbols
+import Solidity.Calculus.SpecPredicates.Lemmas
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StaticStorageTransport
 import Solidity.Calculus.Sum.Formula
@@ -62,7 +63,7 @@ import Solidity.Calculus.SymexFragment
 import Solidity.Calculus.TacletShapes.Key
 import Solidity.Calculus.TacletShapes.Lean
 import Solidity.Calculus.TargetProfile
-import Solidity.Calculus.TotalRecursion.Goal
+import Solidity.Calculus.TotalRecursion.Frames
 import Solidity.Calculus.TotalSpec.Goal
 import Solidity.Controls.OffPath
 import Solidity.Controls.VerifierPackageIndependent
@@ -235,7 +236,8 @@ import Solidity.Syntax.Elab.SliceOpenTotal
 import Solidity.Syntax.Elab.ValuesV2
 import Solidity.Syntax.NumericV2Correct
 import Solidity.Syntax.QuoteMemoV2
-import Solidity.Taclets.Remaining.DynamicCube.Storage
+import Solidity.Taclets.Remaining.DynamicCube.MemoryOps
+import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 import Solidity.Taclets.RequireAssert.Report
 import Solidity.Taclets.RequireAssert.Settled
 import Solidity.Theory.CallerModel.Static

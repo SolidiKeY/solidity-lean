@@ -194,6 +194,7 @@ import Solidity.Examples.Calculus.PortedMemory
 import Solidity.Examples.Calculus.PortedStorage
 import Solidity.Examples.CallFrames.Bodies
 import Solidity.Examples.CallFrames.Frames
+import Solidity.Examples.CallFrames.Known
 import Solidity.Examples.CallFrames.Locations
 import Solidity.Examples.CallPatterns.ERC20
 import Solidity.Examples.CallPatterns.ProtocolPolicy
@@ -392,6 +393,7 @@ import Solidity.Examples.ElabTotal.MeasureV3.WrittenCallBudgets
 import Solidity.Examples.ElabTotal.MeasureV3SlicePrelude
 import Solidity.Examples.ElabTotal.ModifiedCallbackAssemblyV2
 import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2
+import Solidity.Examples.ElabTotal.ModifiedCallbackClosureV2.Unreserved
 import Solidity.Examples.ElabTotal.NarrowBounds
 import Solidity.Examples.ElabTotal.NarrowPreprocessingCompat
 import Solidity.Examples.ElabTotal.NarrowPreprocessingTraversal
@@ -536,8 +538,11 @@ import Solidity.Examples.IntrinsicSession.Step
 import Solidity.Examples.IntrinsicStorage.Accounting
 import Solidity.Examples.IntrinsicStorage.Preimages.Frames
 import Solidity.Examples.IntrinsicStorage.Preimages.Ops
+import Solidity.Examples.LabelledOld.Entry
 import Solidity.Examples.LabelledOld.Meaning
 import Solidity.Examples.LabelledOld.Programs
+import Solidity.Examples.LabelledOld.Refusals
+import Solidity.Examples.LabelledOld.Rules
 import Solidity.Examples.LeanInventory.Sound
 import Solidity.Examples.LexDiamond
 import Solidity.Examples.LexMetrics
@@ -547,6 +552,7 @@ import Solidity.Examples.LexVariant
 import Solidity.Examples.LinearDecision
 import Solidity.Examples.LoopFrames.Footprints
 import Solidity.Examples.LoopFrames.Locations
+import Solidity.Examples.LoopFrames.Places
 import Solidity.Examples.Lowering.Sim.AssociationV2
 import Solidity.Examples.Lowering.Sim.AssociationV2.Occurrence
 import Solidity.Examples.Lowering.Sim.AssociationV2.Provenance
@@ -996,9 +1002,12 @@ import Solidity.Examples.Source.ModifierTraversal
 import Solidity.Examples.Source.StatementTraversal
 import Solidity.Examples.Source.TraceClosure
 import Solidity.Examples.SourceCounterexample
+import Solidity.Examples.SpecCollections.Symbols
 import Solidity.Examples.SpecCollections.Values
 import Solidity.Examples.SpecPredicates.Calls
 import Solidity.Examples.SpecPredicates.Meaning
+import Solidity.Examples.SpecPredicates.Rewriting
+import Solidity.Examples.SpecPredicates.UseLemma
 import Solidity.Examples.StaticCallOrder
 import Solidity.Examples.StaticLinear
 import Solidity.Examples.StringLaws
@@ -1215,6 +1224,9 @@ import Solidity.Examples.Tactics.UpdateRules
 import Solidity.Examples.Tactics.Values
 import Solidity.Examples.Termination
 import Solidity.Examples.Tools
+import Solidity.Examples.TotalRecursion.Functions
+import Solidity.Examples.TotalRecursion.Refused
+import Solidity.Examples.TotalRecursion.Sum
 import Solidity.Examples.TotalSpecs.Benchmarks
 import Solidity.Examples.TotalSpecs.Support
 import Solidity.Examples.TypedLinear

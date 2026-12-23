@@ -1,5 +1,7 @@
 import Solidity.Taclets.Remaining.DynamicCube.Memory
+import Solidity.Taclets.Remaining.DynamicCube.MemoryOps
 import Solidity.Taclets.Remaining.DynamicCube.Storage
+import Solidity.Taclets.Remaining.DynamicCube.StorageOps
 
 /-! Copies of a dynamic cube (`uint[][2][]`) at work, with the lemmas of
 `Solidity/Taclets/Remaining/DynamicCube/`. -/
@@ -68,6 +70,64 @@ theorem copy_round_trip (M : Mem) (v : SVal Cube) (hR : Cube.mapFree = true) :
   exact ⟨((h i r j c hr hc).1 l hn).trans e,
     fun k hk => (h i r j c hr hc).2 k _ (s.word i r j c hr hc k hk)⟩
 
+/-! ### New arrays and writes -/
+
+/-- `m = new uint[][2][](n); m[i][j] = new uint[](k); m[i][j][p] = x;`: `m.length` is `n`,
+`m[i][j].length` is `k`, `m[i][j][p]` is `x` and every other word of `m[i][j]` is `0`. -/
+theorem build_cube (M : Mem) {n k i j p : PrimTy.uint.Denote} (x : PrimTy.uint.Denote)
+    (hn : (RefTy.array Row).newArrOk = true) (hR : Cube.mapFree = true)
+    (hk : (RefTy.array (.prim .uint)).newArrOk = true) (hC : Cell.mapFree = true)
+    (hi : i.1.toNat < n.1.toNat) (hj : j.1.toNat < 2) (hp : p.1.toNat < k.1.toNat) :
+    let M₁ := M.cp (newArrT (.array Row) n hn) hR
+    let m := M.cpId (newArrT (.array Row) n hn) hR
+    let M₂ := M₁.cp (newArrT (.array (.prim .uint)) k hk) hC
+    let c := M₁.cpId (newArrT (.array (.prim .uint)) k hk) hC
+    ∃ r M₃ M₄, M₂.rdRow m i = some r ∧
+      M₂.wr (.index r (ArrTy.fixed (E := Cell) (n := 2)) j) c = some M₃ ∧
+      M₃.wr (.index c (ArrTy.dyn (E := .prim .uint)) p) x = some M₄ ∧
+      M₄.ln Row m = some n ∧ M₄.rdRow m i = some r ∧ M₄.rdCell r j = some c ∧
+      M₄.lnCell c = some k ∧ M₄.rdWord c p = some x ∧
+      ∀ q, q.1.toNat < k.1.toNat → p ≠ q → M₄.rdWord c q = some (PrimTy.dflt .uint) := by
+  intro M₁ m M₂ c
+  obtain ⟨hm, hrow, -⟩ := M.new_cube n hn hR
+  obtain ⟨r, hr, hcell⟩ := hrow i hi
+  obtain ⟨c₀, h₀, -⟩ := hcell j hj
+  obtain ⟨hc, hl, hw⟩ := M₁.new_cell k hk hC
+  have hr₂ := M₁.cp_keep (newArrT (.array (.prim .uint)) k hk) hC hr
+  obtain ⟨M₃, w₃, c₃, r₃, x₃, -, l₃, -⟩ := Mem.wr_cell (M₁.cp_keep _ hC h₀) hc
+  obtain ⟨M₄, w₄, x₄, r₄, c₄, f₄, l₄, -⟩ := Mem.wr_word x ((x₃ _ _).trans (hw p hp))
+  refine ⟨r, M₃, M₄, hr₂, w₃, w₄, ?_, (r₄ _ _).trans ((r₃ _ _).trans hr₂), (c₄ _ _).trans c₃,
+    (l₄ _ _).trans ((l₃ _ _).trans hl), x₄, fun q hq hne =>
+      (f₄ c q fun e => hne e.2).trans ((x₃ _ _).trans (hw q hq))⟩
+  exact (l₄ _ _).trans ((l₃ _ _).trans (M₁.cp_keep_ln _ hC hm))
+
+/-- `m[i'] = m[i]; m[i][j][p] = x;`: `m[i'][j][p]` is `x` too, `m[i']` being the row that was `m[i]`. -/
+theorem shared_row_write {M : Mem} {m r r' c : Nat} {i i' j p old : PrimTy.uint.Denote}
+    (x : PrimTy.uint.Denote) (hr : M.rdRow m i = some r) (hr' : M.rdRow m i' = some r')
+    (hc : M.rdCell r j = some c) (hw : M.rdWord c p = some old) :
+    ∃ M₁ M₂, M.wr (.index m (ArrTy.dyn (E := Row)) i') r = some M₁ ∧
+      M₁.wr (.index c (ArrTy.dyn (E := .prim .uint)) p) x = some M₂ ∧
+      M₂.rdRow m i' = some r ∧ M₂.rdCell r j = some c ∧ M₂.rdWord c p = some x := by
+  obtain ⟨M₁, w₁, r₁, c₁, x₁, -⟩ := Mem.wr_row hr' (Mem.is_of_rd_ref hr)
+  obtain ⟨M₂, w₂, x₂, r₂, c₂, -⟩ := Mem.wr_word x ((x₁ c p).trans hw)
+  exact ⟨M₁, M₂, w₁, w₂, (r₂ _ _).trans r₁, (c₂ _ _).trans ((c₁ _ _).trans hc), x₂⟩
+
+/-- `c = new uint[](n); c[p] = x;` leaves an array `a` made before: it is still a `uint[]`,
+another object than `c`, and `a[q]` reads what it read. -/
+theorem new_array_apart (M : Mem) {n p q y : PrimTy.uint.Denote} (x : PrimTy.uint.Denote)
+    (hn : (RefTy.array (.prim .uint)).newArrOk = true) (hC : Cell.mapFree = true)
+    (hp : p.1.toNat < n.1.toNat) {a : Nat} (ha : M.Is a (.array (.prim .uint)))
+    (hq : M.rdWord a q = some y) :
+    let M₁ := M.cp (newArrT (.array (.prim .uint)) n hn) hC
+    let c := M.cpId (newArrT (.array (.prim .uint)) n hn) hC
+    a ≠ c ∧ ∃ M₂, M₁.wr (.index c (ArrTy.dyn (E := .prim .uint)) p) x = some M₂ ∧
+      M₂.Is a (.array (.prim .uint)) ∧ M₂.rdWord a q = some y := by
+  intro M₁ c
+  have hne : a ≠ c := M.cpId_ne _ hC ha
+  obtain ⟨M₂, w₂, -, -, -, f₂, -, i₂⟩ := Mem.wr_word x ((M.new_cell n hn hC).2.2 p hp)
+  exact ⟨hne, M₂, w₂, (i₂ _ _).2 (M.cp_is _ hC ha),
+    (f₂ a q fun e => hne e.1.symm).trans (M.cp_keep _ hC hq)⟩
+
 /-! ## Storage
 
 `uint[][2][] r;`, a root of any contract, in any storage. -/
@@ -108,6 +168,57 @@ theorem delete_empties {r' : Name} (hr' : C.rootType r' = some Cube) (hne : r' �
       st'.len (SRef.ofRoot r hr) = some ⟨0, by decide⟩ ∧ (st'.get hr').obs = (st.get hr').obs := by
   obtain ⟨st', h, ho, hl⟩ := delete_root hr (st := st)
   exact ⟨st', h, read_len hr hl, ho hr' hne⟩
+
+/-- `delete r; r.push();`: the length is `1`, and the cell `r[0][j]` can be pushed onto.
+What it holds is not said: `delete` leaves old slots, and an empty push exposes them. -/
+theorem delete_then_push {st₁ st₂ : Storage C} (h₁ : st.delete (SRef.ofRoot r hr) = some st₁)
+    (h₂ : st₁.push (SRef.ofRoot r hr) some = some st₂) {j : PrimTy.uint.Denote}
+    (hj : j.1.toNat < 2) :
+    st₂.len (SRef.ofRoot r hr) = some ⟨1, by decide⟩ ∧
+      ∃ x : SVal Cell, st₂.find (cellRef hr ⟨0, by decide⟩ j) = some x := by
+  obtain ⟨st', h, -, hl⟩ := delete_root hr (st := st)
+  cases h₁.symm.trans h
+  have l₂ := (push_root hr h₂).2.1
+  rw [hl] at l₂
+  exact ⟨read_len hr l₂, find_cell hr (by rw [l₂]; decide) hj⟩
+
+/-- `r[i][j].push(); r[i][j][n] = x;`, `n` the cell's length before: the new slot takes `x`,
+the cell is one longer, and its old words read as before. -/
+theorem push_then_assign {st₁ : Storage C} {i j n k : PrimTy.uint.Denote} (x : PrimTy.uint.Denote)
+    (h : st.push (cellRef hr i j) some = some st₁) (hn : n.1.toNat = cellLen (st.get hr) i j)
+    (hk : k.1.toNat < cellLen (st.get hr) i j) :
+    ∃ st₂, st₁.write (wordRef hr i j n) (.prim x) = some st₂ ∧
+      word (st₂.get hr) i j n = x ∧
+      cellLen (st₂.get hr) i j = cellLen (st.get hr) i j + 1 ∧
+      word (st₂.get hr) i j k = word (st.get hr) i j k := by
+  obtain ⟨-, -, hc, -, hw⟩ := push_cell hr h
+  obtain ⟨st₂, h₂, -, -, hl, hx, hf⟩ :=
+    write_word hr (st := st₁) (i := i) (j := j) (k := n) (by rw [hc, hn]; exact Nat.lt_succ_self _) x
+  refine ⟨st₂, h₂, hx, (hl i j).trans hc, (hf i j k fun e => ?_).trans (hw i j k hk)⟩
+  rw [← e.2.2, hn] at hk
+  exact Nat.lt_irrefl _ hk
+
+/-- `r = v; r'.push(r[i]);`, `r'` another cube root: the row pushed shows `v[i]`, and `r`
+keeps `v`'s length and that row. -/
+theorem assign_then_push_row {r' : Name} (hr' : C.rootType r' = some Cube) (hne : r ≠ r')
+    (v : SVal Cube) {i : PrimTy.uint.Denote} (hi : i.1.toNat < len v) :
+    ∃ st₁, st.write (SRef.ofRoot r hr) v = some st₁ ∧
+      ∃ x : SVal Row, st₁.find (rowRef hr i) = some x ∧
+        ∀ st₂, st₁.push (SRef.ofRoot r' hr') (fun _ => some x.strip) = some st₂ →
+          len (st₂.get hr) = len v ∧
+          ∀ j, cellLen (st₂.get hr) i j = cellLen v i j ∧
+            cellLen (st₂.get hr') (uintOfNat (len (st₁.get hr'))) j = cellLen v i j ∧
+            ∀ k : PrimTy.uint.Denote, k.1.toNat < cellLen v i j →
+              word (st₂.get hr) i j k = word v i j k ∧
+              word (st₂.get hr') (uintOfNat (len (st₁.get hr'))) j k = word v i j k := by
+  obtain ⟨st₁, h₁, -, hl, hc, hw⟩ := write_root hr (st := st) v
+  obtain ⟨x, hx, hxl, hxw⟩ := find_row hr (st := st₁) (i := i) (by rw [hl]; exact hi)
+  refine ⟨st₁, h₁, x, hx, fun st₂ h₂ => ?_⟩
+  obtain ⟨ho, -, pl, pw⟩ := push_row hr' h₂
+  obtain ⟨kl, kc, kw⟩ := ho.keep hr hne
+  refine ⟨kl.trans hl, fun j => ⟨(kc i j).trans (hc i j hi),
+    (pl j).trans ((hxl j).trans (hc i j hi)), fun k hk => ⟨(kw i j k).trans (hw i j k hi hk), ?_⟩⟩⟩
+  refine (pw j k (by rw [hxl, hc i j hi]; exact hk)).trans ((hxw j k).trans (hw i j k hi hk))
 
 end Storage
 

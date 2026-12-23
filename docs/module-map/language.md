@@ -364,9 +364,14 @@ Canonical descriptions and source links are in the linked fragments.
 | `Syntax/Elab/ModifiedCallbackClosureV2/Stratified.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackClosureV2/Refine.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackClosureV2/Hoist.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Helpers.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackClosureV2/Call.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackClosureV2/Stmt.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Correctness/Elab/ModifiedCallbackClosureV2/Entry.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Functional.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Level.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Correctness/Elab/ModifiedCallbackClosureV2/Public.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
+| `Examples/ElabTotal/ModifiedCallbackClosureV2/Unreserved.lean` | [modified-callback-closure.md](language.d/modified-callback-closure.md) |  |
 | `Syntax/Elab/NarrowPreprocessingHeight.lean` | [narrow-division-height.md](language.d/narrow-division-height.md) |  |
 | `Syntax/Elab/NarrowBounds.lean` | [narrow-preprocessing-bounds.md](language.d/narrow-preprocessing-bounds.md) |  |
 | `Examples/ElabTotal/NarrowBounds.lean` | [narrow-preprocessing-bounds.md](language.d/narrow-preprocessing-bounds.md) |  |
