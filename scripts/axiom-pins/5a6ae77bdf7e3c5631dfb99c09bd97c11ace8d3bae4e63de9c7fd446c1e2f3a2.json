@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/Remaining/StorageBitwise.lean:Solkey.Taclets.Storage.storageIndexBitwiseAssign.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
