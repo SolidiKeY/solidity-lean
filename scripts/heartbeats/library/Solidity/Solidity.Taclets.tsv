@@ -66,6 +66,10 @@ Remaining.DynamicCube.Walk	10586	c06a57018b78f631
 Remaining.FixedMatrix.Checks	94	c06a57018b78f631
 Remaining.FixedMatrix.Memory	7614	c06a57018b78f631
 Remaining.FixedMatrix.Storage	4688	c06a57018b78f631
+Remaining.LoopsDoWhileJumps	24717	c06a57018b78f631
+Remaining.LoopsDoWhileJumps.Leaves	2106	c06a57018b78f631
+Remaining.LoopsModifiers	101061	c06a57018b78f631
+Remaining.LoopsModifiers.Unwound	3142	c06a57018b78f631
 Remaining.MemoryPending	247856	c06a57018b78f631
 Remaining.StorageBitwise	40528	c06a57018b78f631
 Remaining.ZeroPowerRefuted	13191	c06a57018b78f631
