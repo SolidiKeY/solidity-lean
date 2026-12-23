@@ -1904,6 +1904,7 @@ import Solidity.Calculus.FloorRegion
 import Solidity.Calculus.Fml
 import Solidity.Calculus.FunContract
 import Solidity.Calculus.GhostState.Run
+import Solidity.Calculus.GhostState.Source
 import Solidity.Calculus.GhostState.Spec
 import Solidity.Calculus.GhostState.Syntax
 import Solidity.Calculus.GhostState.Types
@@ -2086,6 +2087,7 @@ import Solidity.Calculus.SoundStore
 import Solidity.Calculus.SoundSummary
 import Solidity.Calculus.Spec
 import Solidity.Calculus.SpecCollections.Values
+import Solidity.Calculus.SpecPredicates.Reading
 import Solidity.Calculus.SpecPredicates.Syntax
 import Solidity.Calculus.SpecUnbounded
 import Solidity.Calculus.StateFacts
@@ -3497,6 +3499,7 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.Finish
 import Solidity.Goals.FrontendValidation
 import Solidity.Goals.GenericYulViewsPreserve
+import Solidity.Goals.GhostErasure
 import Solidity.Goals.GoalPinSpecBase
 import Solidity.Goals.GoalPinsObserved
 import Solidity.Goals.GoalPinsSpec
@@ -4627,7 +4630,9 @@ import Solidity.Taclets.Expressions.Refuted
 import Solidity.Taclets.Expressions.Report
 import Solidity.Taclets.Loops.Derived1
 import Solidity.Taclets.Loops.Derived2
+import Solidity.Taclets.Loops.LoopRun
 import Solidity.Taclets.Loops.Refuted
+import Solidity.Taclets.Loops.RefutedLong
 import Solidity.Taclets.Loops.Report
 import Solidity.Taclets.Memory.Derived1
 import Solidity.Taclets.Memory.Derived2

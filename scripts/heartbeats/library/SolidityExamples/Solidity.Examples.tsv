@@ -174,6 +174,7 @@ BenchmarkCorpus.Refutations.WrappedEther	26424
 BooleanLinear	184440
 Calculus.PortedMemory	25036
 Calculus.PortedStorage	17873
+CallFrames.Bodies	16716	c06a57018b78f631
 CallFrames.Frames	2603	c06a57018b78f631
 CallFrames.Locations	3961	c06a57018b78f631
 CallPatterns.ERC20	8491	c06a57018b78f631
@@ -341,6 +342,7 @@ FixedArrayFloor	2426
 FixedArrayRoot	2235
 Frontend.AdditionalConstructorInitializationV1	40777
 GhostState.Run	2944	c06a57018b78f631
+GhostState.Source	1723	c06a57018b78f631
 GhostState.Syntax	2554	c06a57018b78f631
 Goals	84410	c06a57018b78f631
 Goals.AgentServerAgrees	1008
@@ -357,6 +359,7 @@ Goals.Endpoint	8292
 Goals.ExternalCallPatterns	6571	c06a57018b78f631
 Goals.FailureReportsReadable	1404
 Goals.Finish	6288
+Goals.GhostErasure	12	c06a57018b78f631
 Goals.GoalPinsObserved	9032
 Goals.GoalPinsSpec	9
 Goals.Hash	11398
@@ -366,7 +369,7 @@ Goals.Loops	208794
 Goals.LoopsProducer	13768
 Goals.LowerLoopsValidated	9	c06a57018b78f631
 Goals.LoweringSessionV2	1428	c06a57018b78f631
-Goals.OffCriticalPath	46642	c06a57018b78f631
+Goals.OffCriticalPath	46754	c06a57018b78f631
 Goals.OpcodeEval	486	c06a57018b78f631
 Goals.OracleRatchetGated	1308
 Goals.Panic	9379	c06a57018b78f631
@@ -389,7 +392,7 @@ Goals.Taclets	57
 Goals.Total	5901
 Goals.TotalSpecs	46883	c06a57018b78f631
 Goals.Verifier	52240
-Goals.VerifierPackageIndependent	13438	c06a57018b78f631
+Goals.VerifierPackageIndependent	13447	c06a57018b78f631
 Goals.WordLevel	2345	c06a57018b78f631
 GovernanceLeaves.ModelLeaves	760857
 InputReduction	146472
@@ -630,6 +633,7 @@ Source.StaticDepthElaborated	102053
 SourceCounterexample	29802
 SpecCollections.Values	3654	c06a57018b78f631
 SpecPredicates.Calls	4373	c06a57018b78f631
+SpecPredicates.Meaning	1290	c06a57018b78f631
 StaticCallOrder	2394
 StaticLinear	76909
 SumInvariants.Accounting	4021
