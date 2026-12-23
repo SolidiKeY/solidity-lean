@@ -187,6 +187,7 @@ import Solidity.Goals.FastModeAgrees
 import Solidity.Goals.GenericYulViewsPreserve
 import Solidity.Goals.InvariantCandidatesFiltered
 import Solidity.Goals.LabelledOld
+import Solidity.Goals.MachineSpecs
 import Solidity.Goals.OracleRatchetGated
 import Solidity.Goals.ReentrancyShowcase
 import Solidity.Goals.SolkeyTaclets
@@ -194,6 +195,7 @@ import Solidity.Goals.SpecStrengthChecked
 import Solidity.Goals.SumInvariants
 import Solidity.Hash.CollisionBridgeCompiler
 import Solidity.LeanInventory.Sound
+import Solidity.MachineSpec.Exact
 import Solidity.Roadmap.Controls
 import Solidity.Roadmap.V16.Relational
 import Solidity.Roadmap.V16.Specifications
