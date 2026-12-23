@@ -1,0 +1,7 @@
+{
+ "Solidity/Taclets/Remaining/LoopsSpecPrefix.lean:Solkey.Taclets.Loops.invariantQuantifiedOverUintPrefix.proved": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ]
+}
